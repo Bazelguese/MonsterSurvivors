@@ -5,7 +5,7 @@ import numpy as np
 
 import rig_lemur
 import rig_lemur_lamp
-from rig_core import Part, ellipse, smooth_shape, step
+from rig_core import Part, ellipse, poly_mask, smooth_shape, step
 from rig_lemur import late
 from rig_moves import cycle, keys, paw, wave
 
@@ -34,9 +34,11 @@ BONES = [
     ("an1", "chest", (142, 160), (192, 163)), ("an2", "an1", (192, 163), (224, 160)),
     ("hf1", "body", (102, 196), (90, 216)), ("hf2", "hf1", (90, 216), (96, 236)), ("hf3", "hf2", (96, 236), (74, 244)),
     ("hn1", "body", (142, 198), (156, 218)), ("hn2", "hn1", (156, 218), (152, 240)), ("hn3", "hn2", (152, 240), (140, 250)),
+    ("show_dark", "t6", (122, 46), (88, 40)),
 ] + rig_lemur.lid_bones(EYES)
 LOOSE = [("t3", 0.12, 90.0, 11.0), ("t4", 0.16, 90.0, 10.0), ("t5", 0.2, 90.0, 10.0), ("t6", 0.25, 90.0, 9.0), ("ear_far", 0.4, 140.0, 9.0), ("ear_near", 0.4, 140.0, 9.0), ("af2", 0.35, 120.0, 9.0), ("an2", 0.35, 120.0, 9.0)]
 
+BULB = [(56, 0), (124, 0), (126, 20), (120, 40), (118, 60), (128, 76), (112, 90), (56, 90)]
 HEAD = [(86, 97), (98, 97), (98, 70), (105, 70), (113, 88), (118, 94), (134, 94), (138, 100), (142, 98), (143, 90), (149, 83), (156.6, 83), (156.6, 105), (161, 108), (161, 114), (157, 119), (151, 121), (150, 130), (142, 136), (136, 139), (122, 140), (104, 141), (94, 133), (93, 116), (86, 113)]
 ARM_FAR = [(24, 136), (62, 136), (62, 154), (88, 154), (92, 150), (98, 146), (98, 140), (103, 141), (103, 146), (112, 152), (113, 156), (107, 162), (104, 170), (106, 175), (106, 185), (80, 186), (60, 182), (24, 182)]
 ARM_NEAR = [(137, 156), (140, 150), (147, 144), (152, 141), (157, 152), (160, 156.5), (196, 156.5), (198, 140), (230, 140), (230, 180), (212, 178), (205, 173), (196, 170), (190, 174), (181, 178), (173, 182), (165, 185), (152, 185), (149, 176), (146, 172), (143, 164)]
@@ -64,7 +66,7 @@ def build_parts(src):
     an.reach(ellipse(140, 160, 12, 11), shade=0.94)
     an.take(src, ARM_NEAR)
     torso = new("torso", ["body", "chest"])
-    torso.reach(smooth_shape([(112, 116), (140, 116), (142, 150), (146, 184), (160, 206), (156, 230), (124, 236), (92, 230), (86, 206), (106, 184), (106, 150)]), shade=0.94)
+    torso.reach(smooth_shape([(112, 116), (140, 116), (142, 150), (146, 184), (152, 206), (148, 228), (124, 236), (102, 228), (96, 206), (106, 184), (106, 150)]), shade=0.94)
     hf = new("leg_far", ["hf1", "hf2", "hf3"])
     hf.take(src, LEG_FAR)
     hn = new("leg_near", ["hn1", "hn2", "hn3"])
@@ -73,7 +75,13 @@ def build_parts(src):
     head.take(src, HEAD)
     torso.take_rest(src, [(98, 136), (142, 136), (152, 148), (159, 160), (159, 196), (150, 198), (150, 237), (100, 237), (100, 180)], [af, an, hf, hn, head])
     tail.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], [af, an, torso, hf, hn, head])
-    return [tail, af, an, torso, hf, hn, head] + rig_lemur.lids(EYES, BLOCK, INK, (62, 66, 92))
+    # Il bulbo spento: lo stesso disegno, senza luce. Si mostra al posto di quello acceso quando sfarfalla o quando e' a terra.
+    dark = new("show_dark", ["show_dark"])
+    light = src[..., :3].max(-1)
+    dark.under = src.copy()
+    dark.under[..., 3] *= (poly_mask(BULB) > 0.5) & (src[..., 3] > 0.5)
+    dark.under[..., :3] = np.where(light[..., None] > 0.45, np.array([0.20, 0.17, 0.17]) + 0.26 * src[..., :3].mean(-1, keepdims=True) * np.array([1.0, 0.88, 0.72]), src[..., :3])
+    return [tail, dark, af, an, torso, hf, hn, head] + rig_lemur.lids(EYES, BLOCK, INK, (62, 66, 92))
 
 
 def weigh(part, w):
@@ -96,7 +104,7 @@ def weigh(part, w):
         a = step(100, 88, y) * step(118, 108, x)
         b = step(106, 94, y) * step(138, 146, x)
         w.put("ear_far", a).put("ear_near", b).put("head", 1 - a - b)
-    elif part.name.startswith("lid"):
+    elif part.name.startswith(("lid", "show")):
         w.put(part.name, np.ones(len(x)))
     else:
         w.leg(part.bones, -4.0, 4.0)
@@ -150,7 +158,7 @@ def waddle(s, far, high, lean, ground=0.6, flight=0.0):
 
 
 def clips():
-    lying = rig_lemur_lamp.laid(rig_lemur.fall(body, down=16.0, lean=12.0, trunk=34.0, head=38.0, arms=-20.0, tail=-120.0, curl=0.0), [bone[1:] for bone in BONES if bone[0] in TAIL])
+    lying = rig_lemur_lamp.felled(body, [bone[1:] for bone in BONES if bone[0] in TAIL])
     made = rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), waddle(0.36, 50.0, 24.0, 16.0, 0.24, 18.0), lying, droop=-46.0)
-    made.update(rig_lemur_lamp.own(body))
+    made.update(rig_lemur_lamp.own(body), si_rialza=rig_lemur_lamp.risen(body, lying))
     return made

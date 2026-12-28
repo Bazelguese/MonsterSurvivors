@@ -7,6 +7,7 @@ import numpy as np
 import rig_moods
 
 from rig_core import Part, ellipse
+from rig_four import curve
 from rig_moves import MOODS, RATE, keys
 
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "sferza", "leap": "piomba", "cast": "scarica", "place": "posa", "call": "chiama",
@@ -37,15 +38,17 @@ def lid_bones(eyes):
     return [(name, "head", (x, y - high), (x, y + high)) for name, (x, y, wide, high) in eyes.items()]
 
 
-def act(body, s, beats, more=None, **gestures):
-    g = {name: keys(s, gestures.get(name, [(0, 0), (s, 0)])) for name in GESTURES}
+def act(body, s, beats, more=None, loop=False, **gestures):
+    """I gesti si scrivono a momenti, o in una riga come in rig_four ("quando:quanto ..."). more = ossa mosse a parte, in piu'."""
+    def line(how):
+        if isinstance(how, list) and isinstance(how[0], tuple):
+            return keys(s, how)
+        return curve(s, how, loop)
+    g = {name: line(gestures.get(name, 0.0)) for name in GESTURES}
     tracks = body(s, g)
     for name, points in (more or {}).items():
-        if name in tracks:
-            tracks[name] = tracks[name] + keys(s, points)
-        else:
-            tracks[name] = keys(s, points)
-    clip = {"seconds": s, "loop": False, "tracks": tracks}
+        tracks[name] = tracks[name] + line(points) if name in tracks else line(points)
+    clip = {"seconds": s, "loop": loop, "tracks": tracks}
     if beats:
         clip["beats"] = beats
     return clip

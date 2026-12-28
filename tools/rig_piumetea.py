@@ -2,11 +2,12 @@
 Si sforna con python3 tools/rig_bake.py piumetea."""
 
 import numpy as np
+from PIL import Image
 
 import rig_bird
 import rig_bird_chick
 from rig_bird import Bird
-from rig_core import Part, ellipse, smooth_shape, step
+from rig_core import RES, ROOT, Part, ellipse, smooth_shape, step
 
 NAME = "colibri_vortice_1"
 PICTURE = "colibri_vortice_1"
@@ -49,7 +50,18 @@ TAIL = [(191, 219), (197, 214), (203, 212), (213, 214), (213, 243), (190, 243), 
 FRONT = smooth_shape([(104, 138), (90, 146), (82, 158), (79, 172), (81, 186), (88, 200), (112, 200), (124, 170), (122, 142)])
 
 
+def as_in_game(src):
+    """Qui un pixel grosso e' largo quasi tre: ritagliato piu' grande, il bordo cade un poco piu' in la' che nello sprite del gioco,
+    e gli angoli che avanzano restavano puntini neri fuori dal filo di luce. La sagoma e' quella dello sprite."""
+    sprite = np.asarray(Image.open(ROOT / f"art/sprites/{PICTURE}.png").convert("RGBA"), dtype=np.float32) / 255.0
+    sprite = sprite.repeat(RES, 0).repeat(RES, 1)
+    lone = (src[..., 3] < 0.5) & (sprite[..., 3] >= 0.5)
+    src[lone] = sprite[lone]
+    src[..., 3] = sprite[..., 3]
+
+
 def build_parts(src):
+    as_in_game(src)
     far = Part("far", ["fara", "farb"], BLOCK, INK).reach(ellipse(205, 140, 13, 13), line=6.0, grow=0.0).take(src, FAR)
     leg1 = Part("leg1", ["leg1"], BLOCK, INK).reach(ellipse(94, 206, 13, 11), line=6.0, grow=0.0).take(src, LEG1)
     leg2 = Part("leg2", ["leg2"], BLOCK, INK).reach(ellipse(148, 228, 13, 11), line=6.0, grow=0.0).take(src, LEG2)

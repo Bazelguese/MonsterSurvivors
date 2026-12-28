@@ -97,17 +97,20 @@ def weigh(part, w):
         w.put(part.bones[0], np.ones(len(x)))
 
 
-def tilted(degrees):
-    """Di quanto sale la palla quando si inclina: dondola sul suo fondo tondo, senza entrare nella terra."""
+def tilted(degrees, wide, tall):
+    """Di quanto sale la palla quando si inclina: dondola sul suo fondo tondo, senza entrare nella terra.
+    Schiacciata e' piu' larga e piu' bassa, e il bordo tocca prima."""
     a = np.radians(degrees)
-    return np.hypot(122.0 * np.sin(a), 46.0 * np.cos(a)) - 46.0
+    across, up = 122.0 * (1.0 + wide) * np.sin(a), 46.0 * (1.0 + tall) * np.cos(a)
+    return np.hypot(across, up) - up
 
 
 def body(s, g):
     """La palla si schiaccia e si allunga, e chi ci sta seduto sale e scende con lei."""
     tall = -0.017 * g["crouch"]
     top = 82.0 * tall
-    t = {"body.y": g["up"] + tilted(0.5 * g["lean"]), "body.x": g["ahead"], "body.giro": 0.5 * g["lean"], "ball.lungo": tall, "ball.largo": -0.55 * np.minimum(tall, 0.0) - 0.3 * np.maximum(tall, 0.0),
+    wide = -0.55 * np.minimum(tall, 0.0) - 0.3 * np.maximum(tall, 0.0)
+    t = {"body.y": g["up"] + tilted(0.5 * g["lean"], wide, tall), "body.x": g["ahead"], "body.giro": 0.5 * g["lean"], "ball.lungo": tall, "ball.largo": wide,
          "tip.x": -52.0 * tall, "tip.y": 60.0 * tall, "tip.giro": late(-0.55 * g["tail"] + 0.9 * g["curl"], 0.03), "tip.lungo": late(0.009 * np.maximum(g["tail"], 0.0), 0.02), "tip.largo": late(0.002 * np.maximum(g["tail"], 0.0), 0.02),
          "hips.y": late(top, 0.02) - 0.25 * g["crouch"], "hips.giro": 0.9 * g["trunk"], "hips.x": late(-0.3 * g["trunk"], 0.02), "chest.giro": late(0.6 * g["trunk"], 0.02), "chest.lungo": -0.006 * g["crouch"],
          "head.giro": late(0.8 * g["head"], 0.02), "arm.giro": late(-1.5 * g["arms"], 0.02), "bib.giro": late(0.8 * g["trunk"], 0.05),
@@ -157,7 +160,7 @@ def slam():
 
 
 def clips():
-    lying = rig_lemur.fall(body, down=17.0, lean=6.0, trunk=24.0, head=26.0, arms=-6.0, tail=-46.0, curl=10.0)
+    lying = rig_lemur_ball.topple(body)
     made = rig_lemur.clips(body, idle(), bounce(0.62, 12.0, 46.0), bounce(0.44, 18.0, 64.0), bounce(0.33, 40.0, 370.0, 0.06), lying)
     made["sferza"] = slam()
     made.update(rig_lemur_ball.own(body))

@@ -38,7 +38,11 @@ def act(bird, s, beats, x, y, turn, flap=1.0, lift=0.0, rate=1.0, head=0.0, tail
     spin = quanto si agita la tromba d'aria, sink = quanto si e' sgonfiata (sotto zero = cresce), trail = quanto resta indietro,
     roll = rotola attorno al suo mezzo (gradi, + = in avanti), squash = schiacciato."""
     n = int(round(s * RATE)) + 1
-    k = lambda points: keys(s, points) if isinstance(points, (list, tuple)) else curve(s, points, loop)
+    def k(points):
+        """Un canale: momenti, una riga, un numero, una curva gia' fatta, o una lista di queste cose da sommare."""
+        if isinstance(points, (list, tuple)) and isinstance(points[0], tuple):
+            return keys(s, points)
+        return curve(s, points, loop)
     size, t, at = bird.size, {}, np.arange(n) / RATE
     fast, much, high = k(rate) * bird.beats / 2.4, k(flap), k(lift)
     turns = np.concatenate([[0.0], np.cumsum((fast[1:] + fast[:-1]) / 2 / RATE)])
@@ -220,7 +224,7 @@ def rise(b, lying):
         if abs(v) < 1e-6:
             continue
         leave = [(0, v), (0.16, v), (0.32, v * 0.4), (0.42, 0), (s, 0)] if name.startswith("lid") else [(0, v), (0.16, v), (0.46, v * 0.12), (0.58, -0.1 * v), (0.74, 0), (s, 0)]
-        t[name] = np.asarray(t[name]) + keys(s, leave)
+        t[name] = np.asarray(t.get(name, 0.0)) + keys(s, leave)
     return back
 
 
