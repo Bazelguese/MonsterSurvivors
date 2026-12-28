@@ -55,6 +55,9 @@ func strikes() -> bool:
 ## disegni li ha già attorno, o tutta la squadra).
 func wearer() -> int:
 	return _receivers[0] if _act == Act.SUPPORT and _receivers.size() == 1 else -1
+## Con DuelFlow: la mossa chiude (c'è il taglio a tutto schermo), e in quale modo la si riprende.
+var _closing: bool = false
+var _way: int = -1
 
 
 ## Per le prove: su chi è andata la luce dell'ultima mossa di sostegno.
@@ -101,7 +104,12 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	_aimed = NOBODY
 	var figure: DuelFigure = stage.figure_of(fighter)
 	var forward: Vector3 = config.line() * config.cast_step
-	stage.look(stage.shot_on(config.confirm_shot, fighter), _numbers.charge - (config.cut_seconds if closing else 0.0), fighter)
+	_closing = closing
+	_way += 1
+	if config.flow != null and not closing:
+		stage.travel([_first_view(fighter), _last_view(fighter)], PackedFloat32Array([_numbers.charge, _numbers.impact() + config.flow.settle]), _star(fighter))
+	else:
+		stage.look(stage.shot_on(config.confirm_shot, fighter), _numbers.charge - (config.cut_seconds if closing else 0.0), fighter)
 	match _act:
 		Act.ASSAULT:
 			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)
@@ -158,16 +166,36 @@ func _launch(fighter: int, choice: int, color: Color) -> void:
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var figure: DuelFigure = stage.figure_of(fighter)
-	# Chi colpisce non ha compagni davanti; chi aiuta li vuole tutti in vista.
-	# Chi tira da lontano resta al suo posto: deve vedersi anche se sta indietro.
-	var far: bool = _act in [Act.SHOT, Act.SKY, Act.PLACE]
-	stage.look(config.holding(_numbers.shot, stage.place_of(fighter)) if far else _numbers.shot, _numbers.travel + config.follow_seconds, DuelStage.EVERYONE if _act == Act.SUPPORT else fighter)
+	if config.flow == null:
+		stage.look(_last_view(fighter), _numbers.travel + config.follow_seconds, _star(fighter))
+	elif _closing:
+		# Sotto al taglio a tutto schermo si è già spostata: da lì corre col colpo.
+		stage.travel([_first_view(fighter), _last_view(fighter)], PackedFloat32Array([0.0, _numbers.travel + config.flow.settle]), _star(fighter))
 	match _act:
 		Act.ASSAULT, Act.LEAP:
 			stage.kick_ground(figure.home)
 		Act.SUPPORT:
 			for who: int in _receivers:
 				stage.sparks().flash(Kind.BEAM, stage.figure_of(who).home, color, config.beam_height, _numbers.travel + _numbers.after * 0.8)
+
+
+# Da dove si vede arrivare il colpo. Chi tira da lontano resta al suo posto: deve
+# vedersi anche se sta indietro.
+func _last_view(fighter: int) -> DuelShot:
+	var config: DuelStageConfig = stage.numbers()
+	var shot: DuelShot = config.holding(_numbers.shot, stage.place_of(fighter)) if _act in [Act.SHOT, Act.SKY, Act.PLACE] else _numbers.shot
+	return config.flow.bent(shot, _way, true) if config.flow != null else shot
+
+
+# Da dove si vede chi si carica, con la camera sempre in movimento.
+func _first_view(fighter: int) -> DuelShot:
+	var config: DuelStageConfig = stage.numbers()
+	return config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false)
+
+
+# Chi colpisce non ha compagni davanti; chi aiuta li vuole tutti in vista.
+func _star(fighter: int) -> int:
+	return DuelStage.EVERYONE if _act == Act.SUPPORT else fighter
 
 
 ## Una mossa lanciata un giro fa sta per scoppiare: la luce si raccoglie dove
@@ -279,7 +307,14 @@ func make_good(color: Color) -> void:
 		return
 	_good = true
 	var config: DuelStageConfig = stage.numbers()
-	stage.look(config.impact_shot, config.impact_seconds)
+	var flow: DuelFlow = config.flow
+	if flow != null:
+		# Il mondo quasi si ferma e la camera gira attorno al boss.
+		stage.look(flow.orbited(config.impact_shot), flow.orbit_seconds)
+		stage.slow(flow.slow_seconds)
+		stage.occupy(_numbers.after + flow.slow_seconds)
+	else:
+		stage.look(config.impact_shot, config.impact_seconds)
 	stage.freeze(config.hit_stop_seconds)
 	stage.quake(config.good_shake)
 	# Un colpo disegnato per il duello ha già il suo lampo: niente che lo copra.
@@ -287,7 +322,7 @@ func make_good(color: Color) -> void:
 		stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 1.7, 0.34)
 		stage.sparks().flash(Kind.RING, stage.hit_point(), color, config.star_size * 2.0, 0.45, 0.05)
 	if not _is_base:
-		stage.occupy(_numbers.after + config.good_seconds)
+		stage.occupy(_numbers.after + config.good_seconds + (flow.slow_seconds if flow != null else 0.0))
 
 
 # Su chi va la luce: il bersaglio scelto; sé stesso per le mosse che non hanno

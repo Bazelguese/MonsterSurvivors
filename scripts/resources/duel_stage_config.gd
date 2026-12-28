@@ -110,6 +110,8 @@ const FRAME_SIDE: float = 1.35
 @export var defeat_shot: DuelShot
 
 @export_group("Movimenti della camera")
+## La camera sempre in movimento (data/config/duel_flow.tres). Vuoto = come prima.
+@export var flow: DuelFlow
 ## L'ondeggiare durante la scelta: gradi di lato, in alto, di pendenza, e
 ## quanti secondi dura un'andata e ritorno.
 @export var sway_turn: float = 0.0

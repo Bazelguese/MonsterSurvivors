@@ -6190,3 +6190,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - **Fatto**: misurati tre duelli interi (la camera cambia una volta al secondo e corre), scritto il progetto in `docs/superpowers/specs/2026-12-28-camera-duello-design.md` con le scelte di Davide: misto, ma di base sempre in movimento; la fase di difesa è la sua preferita ed è il modello. Nel gioco non è cambiato niente.
 - Aperto: l'ok di Davide al progetto; poi il passo K1, un giro filmato prima e dopo.
+
+## 2026-12-28 — La camera del duello, K1: un giro filmato prima e dopo
+
+- Chiesto da Davide: "Vai fammi vedere con qualche video come verrebbe".
+- Fatto: la camera sempre in movimento, costruita accanto a quella di prima. **Nel gioco è spenta**: si accende dando `data/config/duel_flow.tres` al campo `flow` di `duel_stage.tres`; oggi lo fa solo la scena di prova `scenes/tests/test_duel_flow.tscn`, che gioca da sola un giro sempre uguale (`--old` = la camera di prima; `--write-movie` per filmare).
+- Come: `DuelCamera.travel` passa da più inquadrature in un movimento solo e riparte da dov'è con la velocità che ha; arrivata, continua a scivolare piano. Una mossa è un viaggio solo dal mostro che si carica al boss; tre modi di riprenderla, a rotazione (`ways`); colpo buono = mezzo secondo di rallentatore con la camera che gira attorno al boss; stacco solo quando la strada è lunga e non c'è nessuno da seguire, e sotto il taglio del CHIUDE!. Un viaggio che correrebbe troppo dura di più.
+- Misure sullo stesso giro (specialista, 3 mostri): velocità massima da 122 a 49 unità al secondo e da 421 a 146 gradi; tempo a più di 30 unità dal 5,4% all'1,9%; camera del tutto ferma dal 22% all'1%; il giro dura 38,7 secondi invece di 35,7. Il limite di 30 unità del progetto si supera ancora per qualche attimo (gli scossoni dei colpi, e la rincorsa delle mosse da vicino).
+- Aperto: il giudizio di Davide sui video. Con la camera nuova non sono ancora provati: tutte le 108 mosse, All-Out, ordini, momenti forti, trappole, attacco speciale, Il Padrone (passi K2-K4, che non partono senza il suo ok).

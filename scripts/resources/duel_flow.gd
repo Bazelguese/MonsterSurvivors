@@ -1,0 +1,91 @@
+class_name DuelFlow
+extends Resource
+## La camera del duello sempre in movimento
+## (docs/superpowers/specs/2026-12-28-camera-duello-design.md). Se DuelStageConfig ha
+## questo nel campo flow la camera non scatta e non si ferma; vuoto = la camera di
+## prima. I valori sono in data/config/duel_flow.tres.
+
+@export_group("Le azioni")
+## Quante volte più lunghe la carica e il viaggio del colpo: la camera scende sul
+## mostro e parte con lui in un movimento solo.
+@export var charge_times: float = 2.0
+@export var travel_times: float = 1.6
+## Quanto dopo l'impatto la camera finisce di arrivare.
+@export var settle: float = 0.25
+## I modi di riprendere la stessa azione, uno dopo l'altro: di quanto gira e si alza
+## la camera sul mostro (x, y, gradi) e sul boss (z, w).
+@export var ways: Array[Vector4] = []
+## Il colpo buono: il mondo rallenta per tanti secondi, a questo passo, e intanto la
+## camera gira attorno al boss di tanti gradi.
+@export var slow_seconds: float = 0.55
+@export_range(0.05, 1.0, 0.01) var slow_pace: float = 0.12
+@export var orbit: float = 18.0
+@export var orbit_seconds: float = 1.0
+## Quanto più da lontano e più in alto guarda, perché il volto del boss resti sotto la sua barra.
+@export var orbit_room: float = 1.18
+@export var orbit_up: float = 0.45
+
+@export_group("La scelta")
+@export var choice_seconds: float = 0.75
+@export var swap_seconds: float = 0.45
+@export var lean_seconds: float = 0.8
+@export_range(0.0, 1.0, 0.01) var lean_share: float = 0.3
+@export_range(0.0, 0.5, 0.01) var lean_near: float = 0.12
+## Quante volte più larga ondeggia la vista generale rispetto a quella da vicino.
+@export var general_sway: float = 2.0
+
+@export_group("Il turno del boss")
+@export var help_charge: float = 0.5
+@export var help_move: float = 0.5
+@export var help_dash: float = 0.45
+
+@export_group("Il movimento")
+## Arrivata, continua a girare piano fino a tanti gradi e ad avvicinarsi fino a tanta
+## parte della distanza; in tanti secondi fa due terzi della strada.
+@export var drift_turn: float = 6.0
+@export_range(0.0, 0.3, 0.01) var drift_near: float = 0.05
+@export var drift_seconds: float = 2.0
+## Se non c'è nessuno da seguire e la strada è più lunga di così (unità), stacco.
+@export var cut_distance: float = 8.0
+## Un viaggio che correrebbe di più (unità e gradi al secondo) dura di più, al massimo
+## tante volte tanto. Quelli che inseguono un colpo no: devono arrivare con lui.
+@export var fastest: float = 30.0
+@export var fastest_turn: float = 130.0
+@export_range(1.0, 3.0, 0.05) var longest: float = 1.6
+## Con l'anello da premere si ferma in tanti secondi, senza strappo.
+@export var still_seconds: float = 0.12
+
+
+## I numeri della scena con questi al posto dei loro.
+func applied(to: DuelStageConfig) -> DuelStageConfig:
+	var out: DuelStageConfig = to.duplicate() as DuelStageConfig
+	for what: StringName in [&"choice_seconds", &"swap_seconds", &"lean_seconds", &"lean_share", &"lean_near", &"help_charge", &"help_move", &"help_dash", &"slow_pace"]:
+		out.set(what, get(what))
+	for what: StringName in [&"base_act", &"assault", &"leap", &"shot", &"sky", &"place", &"support"]:
+		var act: DuelAct = (to.get(what) as DuelAct).duplicate() as DuelAct
+		act.charge *= charge_times
+		act.travel *= travel_times
+		out.set(what, act)
+	return out
+
+
+## L'inquadratura girata e alzata secondo il modo numero way; on_boss = quella d'arrivo.
+func bent(shot: DuelShot, way: int, on_boss: bool) -> DuelShot:
+	if ways.is_empty():
+		return shot
+	var by: Vector4 = ways[way % ways.size()]
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
+	out.turn += by.z if on_boss else by.x
+	out.tilt += by.w if on_boss else by.y
+	return out
+
+
+## La stessa inquadratura, girata attorno a quello che guarda.
+func orbited(shot: DuelShot) -> DuelShot:
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
+	out.turn += orbit
+	out.distance *= orbit_room
+	out.look_at.y += orbit_up
+	return out
