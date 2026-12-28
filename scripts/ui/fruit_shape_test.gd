@@ -145,12 +145,17 @@ func _once(names: Array, seconds: float) -> void:
 
 func _ghosts() -> void:
 	var seen: Array[int] = [0]
-	var watch: Callable = func(ghosts: Array[FruitGuests.Echo]) -> void: seen[0] = maxi(seen[0], ghosts.size())
+	var tall: Array[float] = [0.0]
+	var watch: Callable = func(ghosts: Array[FruitGuests.Echo]) -> void:
+		seen[0] = maxi(seen[0], ghosts.size())
+		if not ghosts.is_empty():
+			tall[0] = ghosts[0].texture.get_height() * ghosts[0].pixel_size
 	_squad.ghosts_changed.connect(watch)
 	await _once(["fantasmango"], 1.0)
 	_check(_areas.size() == 2 and _areas[1].a == _areas[0].a and _areas[1].b == _areas[0].b and _damages()[0] == _damages()[1] and _near(_areas[1].at - _areas[0].at, 0.6, 0.05), "il fantasma ripete la stoccata dopo 0,6 secondi, da dove stava il mostro", _areas)
 	_check(_areas.size() == 2 and _areas[0].attack.counts_struck and not _areas[1].attack.counts_struck and _near(_areas[1].attack.elite_multiplier, 0.35, 0.001), "ma non accende l'ardore, e agli élite fa un terzo", _areas.size())
 	_check(seen[0] == 1, "la sagoma è una", seen)
+	_check(_near(tall[0], _squad._sprite_size(FERRET), 0.02), "ed è alta quanto lui", [tall[0], _squad._sprite_size(FERRET)])
 	await _once(["fantasmango*"], 1.6)
 	_same(_areas.size(), 3, "maturo: due volte")
 	await _once(["fantasmango", "boomerancia"], 1.0)

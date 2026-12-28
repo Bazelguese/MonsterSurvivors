@@ -422,13 +422,13 @@ const FRAME_SIDE: float = 1.35
 ## Le strade: in quanto arriva il colpo, da quanto lontano, quanto è lungo.
 @export var fruit_road_seconds: float = 0.36
 @export var fruit_road_far: float = 5.0
-@export var fruit_road_size: float = 1.6
+@export var fruit_road_size: float = 3.4
 ## Il picciolo: quanto è spesso e per quanto si vede.
 @export var fruit_stem_width: float = 0.35
 @export var fruit_stem_seconds: float = 0.35
 ## Il fantasma: quanto sta di fianco e indietro rispetto al mostro (parti della sua altezza).
 @export var fruit_ghost_step: Vector2 = Vector2(0.55, 0.35)
-@export var fruit_ghost_tint: Color = Color(0.8, 0.93, 1.0, 0.45)
+@export var fruit_ghost_tint: Color = Color(0.8, 0.93, 1.0, 0.6)
 ## In guardia davanti al domatore: quanto avanti (parte della sua altezza), quanto grande.
 @export var fruit_guard_ahead: float = 0.6
 @export var fruit_guard_size: float = 1.1

@@ -5,7 +5,7 @@ extends "res://scripts/ui/duel_acts_test.gd"
 ## -- --only=tutte --part=1/8 ... 8/8: ogni coppia di frutti e venti terne su tutti e otto i mostri
 ## Con xvfb-run: --shots=<cartella> --takes=furetto_mascherato:doppianana+pomodorosso*,lemure  (* = maturo)
 ## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni, DIDASCALIA cosa scriverci sotto).
-## Con --left in più: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
+## Con --early prima dell'impatto (il colpo che arriva per la sua strada). Con --left: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
 const LOOKS: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const LEAD_SLACK: float = 0.04
@@ -396,9 +396,15 @@ func _check_ghosts() -> void:
 func _check_guarded() -> void:
 	await _open_with("avvocado", 2)
 	await _one_more()
+	await _until(func() -> bool: return _stage.figure_of(DuelStage.TAMER).shown > 0.9)
 	var tamer: DuelFigure = _stage.figure_of(DuelStage.TAMER)
 	var at: PackedVector3Array = _view().places(Duel.GUARD_TAMER)
 	_check("Avvocado: è davanti al domatore", at.size() == 1 and (at[0] - tamer.home).dot(_stage.numbers().line()) > 0.3 and at[0].distance_to(tamer.middle()) < tamer.side, str(at))
+	_stage.on_overview_changed(false)
+	await _pause(0.8)
+	_check("da vicino a un mostro sparisce col domatore", _view().places(Duel.GUARD_TAMER).is_empty())
+	_stage.on_overview_changed(true)
+	await _pause(0.8)
 	_duel._fruits.cushion_used()
 	_check("preso il colpo scoppia e non c'è più", _view().places(Duel.GUARD_TAMER).is_empty() and _view().popping() > 0)
 
@@ -567,7 +573,7 @@ func _shoot(folder: String) -> void:
 		var impact: float = _stage.numbers().numbers_of(DuelMoveData.Act.ASSAULT, true).impact()
 		_play(0)
 		var photos: Array[Image] = []
-		for moment: float in [-0.03, 0.06, 0.2, 0.42]:
+		for moment: float in ([-0.3, -0.2, -0.1, 0.06] if OS.get_cmdline_user_args().has("--early") else [-0.03, 0.06, 0.2, 0.42]):
 			while _clock - from < impact + moment:
 				RenderingServer.render_loop_enabled = _clock - from > impact + moment - 0.06
 				await get_tree().process_frame
@@ -595,6 +601,13 @@ func _shoot_left(folder: String) -> void:
 		_duel._dealt_by[0] += 10000
 		var photos: Array[Image] = []
 		await _one_more()
+		if parts[1].contains("fantasmango"):
+			# Il fantasma nasce al secondo attacco.
+			_duel._tamer_hp = 100000
+			await _round_over()
+			_duel.on_action_chosen(0)
+			await _wait_for("action_resolved", 2)
+			await _pause(2.0)
 		await _pause(1.2)
 		photos.append(await _photo())
 		_stage.on_overview_changed(false)

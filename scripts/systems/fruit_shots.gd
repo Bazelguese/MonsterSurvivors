@@ -21,7 +21,8 @@ const JUMP_CLEARANCE: float = 0.7
 ## Quante sagome di fantasmi insieme, quanto si vedono, quanto si piegano colpendo, e quanto prima
 ## di colpire compaiono (secondi).
 const GHOSTS: int = 10
-const GHOST_TINT: Color = Color(0.82, 0.93, 1.0, 0.5)
+const GHOST_TINT: Color = Color(0.82, 0.93, 1.0, 0.6)
+const GHOST_SHADER: Shader = preload("res://shaders/ghost_sprite.gdshader")
 const GHOST_LEAN: float = 0.21
 const GHOST_COMES: float = 0.35
 
@@ -191,11 +192,7 @@ func _ready() -> void:
 	for sheet: VfxSheet in config.sheets:
 		_add_view(sheet, config.drawn_max)
 	for n: int in GHOSTS:
-		var ghost: Sprite3D = Sprite3D.new()
-		ghost.modulate = GHOST_TINT
-		ghost.shaded = false
-		ghost.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		ghost.visible = false
+		var ghost: Sprite3D = new_ghost()
 		add_child(ghost)
 		_ghosts.append(ghost)
 
@@ -856,16 +853,34 @@ func on_ghosts_changed(echoes: Array[FruitGuests.Echo]) -> void:
 		var ghost: Sprite3D = _ghosts[used]
 		used += 1
 		ghost.visible = true
-		ghost.texture = echo.texture
+		dress_ghost(ghost, echo.texture, GHOST_TINT, 1.0 - clampf(-echo.left / FruitGuests.LINGERS, 0.0, 1.0) if echo.left <= 0.0 else 1.0 - echo.left / GHOST_COMES)
 		ghost.pixel_size = echo.pixel_size
 		ghost.flip_h = echo.flip
 		ghost.offset = Vector2(0.0, echo.texture.get_height() * 0.5)
 		var struck: float = clampf(-echo.left / FruitGuests.LINGERS, 0.0, 1.0)
 		var lean: float = GHOST_LEAN * (1.0 - struck if echo.left <= 0.0 else 0.0) * (1.0 if echo.flip else -1.0)
-		ghost.modulate.a = GHOST_TINT.a * (1.0 - struck if echo.left <= 0.0 else 1.0 - echo.left / GHOST_COMES)
 		ghost.transform = Transform3D(Basis(_right, _up, _right.cross(_up)).rotated(_right.cross(_up), lean), TerrainData.ground(terrain, echo.at, GroundShapes.HEIGHT))
 	for n: int in range(used, GHOSTS):
 		_ghosts[n].visible = false
+
+
+## Una sagoma di fantasma, spenta. La usa anche il duello.
+static func new_ghost() -> Sprite3D:
+	var ghost: Sprite3D = Sprite3D.new()
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = GHOST_SHADER
+	ghost.material_override = material
+	ghost.visible = false
+	return ghost
+
+
+## shown: quanto si vede, 0-1.
+static func dress_ghost(ghost: Sprite3D, texture: Texture2D, tint: Color, shown: float) -> void:
+	var material: ShaderMaterial = ghost.material_override
+	if ghost.texture != texture:
+		ghost.texture = texture
+		material.set_shader_parameter(&"picture", texture)
+	material.set_shader_parameter(&"tint", Color(tint, tint.a * shown))
 
 
 # --- Collegamenti ----------------------------------------------------------------

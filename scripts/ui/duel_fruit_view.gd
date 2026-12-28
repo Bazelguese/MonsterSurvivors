@@ -194,7 +194,8 @@ func places(kind: Duel) -> PackedVector3Array:
 				if _haunts(thing):
 					spots.append(_ghost_place(thing.mark.slot))
 			Duel.GUARD_TAMER:
-				spots.append(_guard_place(thing.mark.id))
+				if _stage.figure_of(DuelStage.TAMER).shown > 0.5:
+					spots.append(_guard_place(thing.mark.id))
 	return spots
 
 
@@ -444,20 +445,16 @@ func _draw_ghosts() -> void:
 		ghost.visible = texture != null
 		if texture == null:
 			continue
-		ghost.texture = texture
+		FruitShots.dress_ghost(ghost, texture, _config.fruit_ghost_tint, minf(thing.age / GROWS, 1.0) if thing != null else 1.0)
 		ghost.pixel_size = figure.side / texture.get_height()
 		ghost.offset = Vector2(0.0, texture.get_height() * 0.5)
 		ghost.flip_h = picture["mirrored"]
 		ghost.basis = _view
 		ghost.position = _along(flight, flight.age / flight.seconds) - Vector3.UP * figure.side * 0.5 * flight.age / flight.seconds if flight != null else _ghost_place(slot) + Vector3.UP * (0.08 + 0.05 * sin(_clock * 2.2))
-		ghost.modulate.a = _config.fruit_ghost_tint.a * (minf(thing.age / GROWS, 1.0) if thing != null else 1.0)
 
 
 func _new_ghost() -> Sprite3D:
-	var ghost: Sprite3D = Sprite3D.new()
-	ghost.modulate = _config.fruit_ghost_tint
-	ghost.shaded = false
-	ghost.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var ghost: Sprite3D = FruitShots.new_ghost()
 	add_child(ghost)
 	return ghost
 
@@ -498,7 +495,8 @@ func _draw_thing(thing: Thing) -> void:
 				for k: int in _config.fruit_thorns:
 					var angle: float = _clock * _config.fruit_spin + k * TAU / _config.fruit_thorns
 					_draw_shot(thing.mark, _thorn_place(thing, k), Vector3(-sin(angle), 0.0, cos(angle)), grown * _config.fruit_thorn_size)
-		Duel.GUARD_TAMER:
+		Duel.GUARD_TAMER when _stage.figure_of(DuelStage.TAMER).shown > 0.5:
+			# Da vicino a un mostro il domatore sfuma: anche lui, o coprirebbe tutto lo schermo.
 			_draw_shot(thing.mark, _guard_place(thing.mark.id), _config.line(), grown * _config.fruit_guard_size)
 
 

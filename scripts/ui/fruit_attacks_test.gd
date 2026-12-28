@@ -770,8 +770,8 @@ func _test_tutte() -> void:
 			part = arg.trim_prefix("--part=").split("/")
 	_grown(1)
 	# Niente esperienza né obiettivi: un'evoluzione fermerebbe il gioco a metà.
-	for system: Node in [_game.get_node(^"MovesSystem"), _game.get_node(^"MonsterLevels")] as Array[Node]:
-		_cut_links_to(system)
+	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
+		_cut_links_to(_game.get_node(system))
 	var groups: Array[Array] = _groups()
 	var bad: Array[String] = []
 	var most: int = 0
