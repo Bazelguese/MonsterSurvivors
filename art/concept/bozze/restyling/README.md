@@ -1,6 +1,6 @@
 # Restyling approvati · 28 dicembre 2026
 
-Sei proposte approvate per il terzo stadio. Gli sprite in gioco restano invariati.
+Sette linee con restyling approvati. Gli sprite in gioco restano invariati.
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
@@ -13,3 +13,11 @@ Sei proposte approvate per il terzo stadio. Gli sprite in gioco restano invariat
 |---|---|---|
 | ![Lombrico](15_lombrico.png) | ![Cavalluccio](21_cavalluccio.webp) | ![Martin pescatore](30_martin_pescatore.png) |
 | Occhi bianchi, corona di fulmini, segmenti percorsi da scariche e zampe rocciose alla base. | Fiore azzurro sul dorso, fronde separate e coda a spirale ben visibile. | Collo allungato, gola bianca e piume d’acciaio blu sovrapposte. |
+
+
+## 29 · Cuculo
+
+| Secondo stadio | Terzo stadio |
+|---|---|
+| ![Cuculo a terra](29_cuculo_2.webp) | ![Cuculo in volo](29_cuculo_3.png) |
+| Becco spalancato e due filamenti fucsia ai lati della gola. | Collare di piume aperto, ala lontana visibile dietro la spalla e coda azzurra a ventaglio. |
