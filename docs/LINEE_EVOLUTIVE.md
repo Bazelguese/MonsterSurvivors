@@ -3229,7 +3229,7 @@ the tip of its tail ending in a cluster of ochre amber crystal shards like a clu
 
 ---
 
-## 40. Natura — Diavolo spinoso dal fiore (idea scelta, 2026-12-28)
+## 40. Natura — Diavolo spinoso dal fiore (stadio 1 scelto, 2026-12-28)
 
 ### L'idea: la finta testa che fiorisce
 
@@ -3265,7 +3265,21 @@ Da noi è tutto cactus: spine, colori, e allo stadio 3 dalla finta testa **sbocc
 baby thorny devil nature monster, small round lizard low to the ground covered in short cactus spines, two small horns above its eyes, cactus green body with sand-colored spines, cream belly, short stubby legs, short tail, big round eyes, cute, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, flowers, second head, frill, scarecrow, red, purple, pink, blue, standing upright, arms --sref [LINK_STILE]
 ```
 
-**Cosa guardare:** una lucertolina tonda e bassa, verde cactus con le spine sabbia, due cornetti sopra gli occhi, quattro zampette; niente fiori, niente seconda testa, niente faccia da spaventapasseri. Gli stadi 2 e 3 si scrivono dopo, sullo stile dello stadio 1 scelto.
+**Stadio 1 scelto (2026-12-28):** `art/concept/diavolo_1.png`, sprite `art/sprites/diavolo_1.png`. Lucertolina tonda verde cactus, spine e cornetti sabbia, ventre crema, a pixel grossi come gli altri stadi 1 del sesto giro; zampette a moncherino con le spine.
+
+**Stadio 2** (la posa in testa al prompt; lo stadio 1 solo come `--sref`, senza immagine di riferimento)
+
+```text
+thorny devil nature monster walking mid-stride with its tail raised, longer lizard body covered in long cactus spines, a round spiny false head bump growing on the back of its neck, two bigger horns above its eyes, cactus green body with sand-colored spines, cream belly, four short sturdy legs, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round ball body, sitting, flowers, frill, scarecrow, red, purple, pink, blue, standing upright, arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Stadio 3** (il fiore è bianco e giallo pallido come quello del saguaro: niente rosa, che è della Corruzione)
+
+```text
+thorny devil nature monster in a defensive pose with its real head tucked down low between its front legs and one big round eye peeking out, a large spiny false head on the back of its neck with a big white and pale yellow cactus flower blooming on top of it, wide low body covered in long needle-like cactus spines, cactus green body with sand-colored spines, cream belly, four sturdy legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, head held high, frill, scarecrow, face on the flower, red, purple, pink, blue, standing upright, arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Cosa guardare:** stadio 2 più lungo, a metà passo, con la gobba spinosa sulla nuca che sembra una seconda testa; stadio 3 con la testa vera giù fra le zampe e il fiore grande in cima alla finta testa, niente faccia sul fiore. Se viene simile allo stadio 1, `--sw 25`.
 
 ---
 
