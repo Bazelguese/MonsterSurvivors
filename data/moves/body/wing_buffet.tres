@@ -33,6 +33,7 @@ display_name = "Wing Buffet"
 type = ExtResource("2")
 cooldown = 6.0
 move_kind = 3
+skeletons = 32
 gesture = 5
 body_part = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_wing_buffet_trade")])

@@ -13,6 +13,7 @@ display_name = "Clamp Down"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 1
+skeletons = 1
 shape = 2
 vfx_sheet = ExtResource("vfx_own")
 attack_range = 2.8

@@ -104,6 +104,12 @@ func _tell_flame() -> void:
 
 # --- Whetstone ---------------------------------------------------------------
 
+## Chi è affilato lo resta di più.
+func lengthen(seconds: float) -> void:
+	for monster: int in _sharp:
+		_sharp[monster] += seconds
+
+
 func is_sharp(monster: int) -> bool:
 	return _sharp.has(monster)
 

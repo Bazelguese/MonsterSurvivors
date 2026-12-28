@@ -12,6 +12,7 @@ display_name = "Bear Trap"
 type = ExtResource("2")
 cooldown = 5.0
 move_kind = 1
+skeletons = 64
 shape = 1
 attack_range = 4.0
 radius = 0.8

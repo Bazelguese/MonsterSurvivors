@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="InterlockConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/interlock_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/interlock_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="water"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="air"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="metal"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="corruption"]
+
+[sub_resource type="Resource" id="burn"]
+script = ExtResource("2")
+state = 1
+element = ExtResource("fire")
+skeleton = 32
+display_name = "il fuoco si sparge"
+horde_text = "chi sposti accende chi tocca"
+duel_text = "uno strato di bruciatura in più"
+help_text = "uno strato di bruciatura in più"
+
+[sub_resource type="Resource" id="slow"]
+script = ExtResource("2")
+state = 2
+element = ExtResource("water")
+skeleton = 64
+display_name = "non riescono a uscirne"
+horde_text = "chi è lento non esce da qui"
+duel_text = "resta in campo un giro in più"
+help_text = "scattano due trappole insieme"
+duel_other_text = "si riapre per il turno dopo, a metà"
+
+[sub_resource type="Resource" id="unbalanced"]
+script = ExtResource("2")
+state = 3
+element = ExtResource("earth")
+skeleton = 1
+display_name = "caduta a catena"
+horde_text = "chi cade sbilancia i vicini"
+duel_text = "lo avvicina alla caduta"
+help_text = "il colpo lo avvicina alla caduta"
+
+[sub_resource type="Resource" id="weakened"]
+script = ExtResource("2")
+state = 4
+element = ExtResource("nature")
+skeleton = 8
+display_name = "forza presa ai deboli"
+horde_text = "gli indeboliti vicini danno vita"
+duel_text = "la cura vale il {n}% in più"
+help_text = "la cura vale il {n}% in più"
+
+[sub_resource type="Resource" id="confused"]
+script = ExtResource("2")
+state = 5
+element = ExtResource("air")
+skeleton = 16
+display_name = "sbattono e cadono"
+horde_text = "i confusi ci sbattono e cadono"
+duel_text = "se ferma un colpo, resta confuso"
+help_text = "resta confuso per un altro attacco"
+
+[sub_resource type="Resource" id="charged"]
+script = ExtResource("2")
+state = 6
+element = ExtResource("lightning")
+skeleton = 1
+display_name = "scarica a catena"
+horde_text = "la scarica corre ai carichi vicini"
+duel_text = "fa la scarica: {n} danni"
+help_text = "fa anche la scarica: {n} danni"
+
+[sub_resource type="Resource" id="armor"]
+script = ExtResource("2")
+state = 7
+element = ExtResource("metal")
+skeleton = 2
+display_name = "stato a fondo"
+horde_text = "lo stato dura il doppio"
+duel_text = "lo stato dura un giro in più"
+help_text = "lo stato dura un giro in più"
+
+[sub_resource type="Resource" id="corrupted"]
+script = ExtResource("2")
+state = 8
+element = ExtResource("corruption")
+skeleton = 4
+display_name = "potenziamento più lungo"
+horde_text = "ogni corrotto battuto lo allunga"
+duel_text = "dura un giro in più"
+help_text = "vale per due mosse"
+duel_other_text = "vale per una mossa in più"
+
+[resource]
+script = ExtResource("1")
+list = Array[ExtResource("2")]([SubResource("burn"), SubResource("slow"), SubResource("unbalanced"), SubResource("weakened"), SubResource("confused"), SubResource("charged"), SubResource("armor"), SubResource("corrupted")])

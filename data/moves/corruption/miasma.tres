@@ -30,6 +30,7 @@ display_name = "Miasma"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 2
+skeletons = 3
 gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_miasma_stronger")])
 gesture_alterations_ready = PackedInt32Array(1)

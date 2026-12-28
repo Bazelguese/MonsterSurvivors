@@ -6194,6 +6194,18 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
 - Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
 
+## 2026-12-28 — Gli otto incastri fra stati e mosse ("Sì, parti dagli incastri")
+
+- **Fatto**: ogni stato rende più forte un tipo di mossa, nell'orda, nel duello e in difesa (tabella in `DESIGN.md`, "Gli incastri fra stati e mosse"). La carta lo dice prima di confermare; quando scatta compare "INCASTRO: ...".
+- **Tasti di prova**: Maiusc+F2 in partita dà tutti gli stati ai nemici vicini per 20 secondi; I nel duello di prova li dà al boss.
+- **Trovato e corretto per strada**: Spallata lanciata per prima nella raffica non spostava nessuno, perché il carattere Ancora inchiodava il nemico nello stesso istante. Ora prima finisce la spinta, poi resta fermo.
+- **Misurato**: nel duello le vittorie non cambiano (98, 89 e 81% con 2, 3 e 4 mostri; senza 93, 91 e 83%). Nell'orda, due partite automatiche da 24 mosse che non li cercano: nella prima (furetto, medusa, talpa, lemure) il fuoco si è sparso 22 volte su 120 nemici, nella seconda (colibrì, lumaca, tartaruga, tasso) non è scattato niente. Giocando a caso si vedono poco: vanno cercati.
+- **Verificato**: prove nuove `test_interlocks` (54) e `test_duel_interlocks`, gruppo `interlocks` di `test_duel_hud` e `test_duel_help`; le prove di mosse, stati, colpi legati, firme, passive e duello; partite automatiche in arena, brughiera e canyon. L'orda senza incastri dà le stesse impronte di prima.
+- `test_common_moves`, gruppo "assalto", ogni tanto fallisce a caso: lo fa anche sul ramo principale senza questo lavoro (4 volte su 8).
+- Aperto: il giudizio di Davide. Poi, uno alla volta: le 28 reazioni nel duello, le difese che preparano, le otto mosse miste nuove.
+
+## 2026-12-28 — Il Coro: il giudizio sul corpo
+
 - Il Coro, giudizio di Davide: le facce "molto belle", ma il tessuto che esce attorno alle maschere no, e il corpo non lo convince. Preparate tre bozze di corpo con le stesse facce (serpente più grosso, braccia che le reggono, manto in piedi): aspettano la sua scelta. Il gioco non è cambiato.
 
 ## 2026-12-28 — Il Coro: le braccia e il corpo grosso
@@ -6215,6 +6227,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — La prova dell'uscita dalla raffica che sbagliava 2 controlli
+
+- Causa, un difetto della prova e non della telecamera: nel Focus il lemure continua a girare attorno al domatore (0,6 unità al secondo) e la telecamera, che è morbida, lo segue restando sempre 0,072 unità indietro. Sullo schermo sono al più 0,005 dal suo posto, ma la prova confrontava due momenti presi in punti diversi del giro: in due punti opposti la differenza arriva a 0,0103, e il limite era 0,010. Dove si trova il lemure cambia da un lancio all'altro, quindi falliva "ogni tanto", anche col solo gruppo `reopen`.
+- Misurato in 24 inquadrature: tolto quel ritardo il lemure sta sempre in (0,3; 0,5), dopo una raffica come in un Focus aperto con calma. Terreno (lì è piatto), scosse e casi precedenti non c'entrano.
+- Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
+- Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
+- Aperto: niente.
 
 ## 2026-12-28 — Il Coro, passo C2: si muove ("Corpo ok, fai C2")
 
