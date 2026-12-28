@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 import model_core as mc
+from padrone_paint import HOLE
 import padrone_body as body
 import padrone_bones as bones
 from padrone_proportions import grow
@@ -161,9 +162,9 @@ def whole(pose):
 
 
 def portrait(m, sheet, pose):
-    """Il suo ritratto per mappa e schermate, senza sfondo: in piedi, quando sembra ancora un uomo."""
+    """Il suo ritratto per mappa e schermate, senza sfondo: in piedi e tutto intero, quando sembra ancora un uomo."""
     side, fine, empty = 512, 2, (255, 0, 255)
-    shot = mc.snapshot(m, sheet, pose, -24, 4, side * fine, side * fine, 5.3, 2.5, back=empty, glow=True)
+    shot = mc.snapshot(m, sheet, pose, -24, 4, side * fine, side * fine, 6.3, 3.08, back=empty, glow=True, gone=HOLE)
     seen = (shot != empty).any(2)[:, :, None]
     fold = lambda a: a.reshape(side, fine, side, fine, -1).mean((1, 3))
     cover = fold(seen.astype(float))

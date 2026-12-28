@@ -1791,17 +1791,30 @@ func _blow_spots() -> PackedVector3Array:
 	return out
 
 
-# Da dove a dove passa la mano che prende tutti: i due mostri più lontani fra loro, visti dal boss.
+# Dove passa la mano che prende tutti: i mostri in fila, da un capo all'altro, visti dal boss.
 func _sweep_path() -> PackedVector3Array:
+	if not takes_everyone():
+		return PackedVector3Array()
 	var ends: Vector2i = _sweep_ends()
-	return PackedVector3Array([_spot_on(ends.x), _spot_on(ends.y)]) if takes_everyone() else PackedVector3Array()
+	var row: PackedVector3Array = PackedVector3Array([_spot_on(ends.x)])
+	var between: Array[int] = []
+	between.assign(Array(standing()).filter(func(who: int) -> bool: return who != TAMER and who != ends.x and who != ends.y and can_move(who)))
+	between.sort_custom(func(a: int, b: int) -> bool: return place_of(a).dot(_across()) < place_of(b).dot(_across()))
+	for who: int in between:
+		row.append(_spot_on(who))
+	row.append(_spot_on(ends.y))
+	return row
+
+
+func _across() -> Vector3:
+	return (boss_place() - _numbers.tamer_at).cross(Vector3.UP).normalized()
 
 
 # Da chi a chi passa quella mano (lo stesso due volte = non passa da nessuna parte).
 func _sweep_ends() -> Vector2i:
 	if not takes_everyone():
 		return Vector2i(TAMER, TAMER)
-	var across: Vector3 = (boss_place() - _numbers.tamer_at).cross(Vector3.UP).normalized()
+	var across: Vector3 = _across()
 	var first: int = TAMER
 	var last: int = TAMER
 	for who: int in standing():

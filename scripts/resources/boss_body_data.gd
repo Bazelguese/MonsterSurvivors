@@ -26,6 +26,8 @@ extends Resource
 ## In quanto la sua mano passa dal primo all'ultimo, e quanta strada (unità) la fa già il gesto.
 @export var sweep_seconds: float = 0.17
 @export var sweep_carry: float = 3.0
+## Vero se la mano passa per il posto di ognuno (i mostri stanno ad arco); falso = dritta dal primo all'ultimo.
+@export var sweep_through: bool = false
 ## Come incassa chi viene colpito, per ogni gesto (vuoto = come sempre).
 @export var victims: Array[DuelReaction] = []
 ## Le schegge che saltano da terra: quante per un colpo, di che colore.

@@ -490,7 +490,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 func _strike(blow: Blow) -> void:
 	var seconds: float = maxf(blow.lands - _attack_time, 0.05)
 	_spot += 1
-	_passing = blow if _kind == BossAttackData.Gesture.SWEEP and _path.size() == 2 else null
+	_passing = blow if _kind == BossAttackData.Gesture.SWEEP and _path.size() >= 2 else null
 	if STRIKES.has(_kind):
 		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
 	else:
@@ -514,17 +514,28 @@ func _landing() -> Vector3:
 # Dov'è adesso la mano che passa su tutti: tocca il primo quando il colpo arriva, e l'ultimo poco dopo.
 # L'ultimo tratto lo fa già il gesto da sé.
 func _path_at(blow: Blow) -> Vector3:
-	var ends: PackedVector3Array = _path.duplicate()
+	var row: PackedVector3Array = _path.duplicate()
 	if blow.side == "R":
-		ends.reverse()
-	var across: Vector3 = ends[1] - ends[0]
-	var gone: float = clampf((_attack_time - blow.lands) / _body.sweep_seconds, 0.0, 1.0)
-	return ends[0] + across.normalized() * maxf(across.length() - _body.sweep_carry, 0.0) * gone
+		row.reverse()
+	var left: float = maxf(_row_length(row) - _body.sweep_carry, 0.0) * clampf((_attack_time - blow.lands) / _body.sweep_seconds, 0.0, 1.0)
+	for k: int in row.size() - 1:
+		var step: float = row[k].distance_to(row[k + 1])
+		if left <= step or k == row.size() - 2:
+			return row[k].move_toward(row[k + 1], left)
+		left -= step
+	return row[0]
+
+
+func _row_length(row: PackedVector3Array) -> float:
+	var out: float = 0.0
+	for k: int in row.size() - 1:
+		out += row[k].distance_to(row[k + 1])
+	return out
 
 
 # Fra quanto la mano che passa su tutti arriva a figure.
 func _reached_in(figure: DuelFigure) -> float:
-	var across: Vector3 = _path[1] - _path[0]
+	var across: Vector3 = _path[-1] - _path[0]
 	var share: float = clampf((figure.home - _path[0]).dot(across) / maxf(across.length_squared(), 0.01), 0.0, 1.0)
 	return (1.0 - share if String(_model.current_movement()).ends_with("R") else share) * _body.sweep_seconds
 
@@ -537,11 +548,11 @@ func scatter(spots: PackedVector3Array) -> void:
 		_model.retarget(_landing())
 
 
-## Prima di attack, se il colpo prende tutti: da dove a dove passa la mano (il capo dalla parte della
-## sua sinistra, poi l'altro). Vuoto = va su uno solo.
+## Prima di attack, se il colpo prende tutti: dove sta ognuno, in fila (la mano passa dal primo all'ultimo).
+## Chi ha il braccio lungo va dritto da un capo all'altro. Vuoto = va su uno solo.
 func pass_over(path: PackedVector3Array) -> void:
-	_path = path
-	if path.size() == 2 and to_model(path[0]).x < to_model(path[1]).x:
+	_path = path if path.size() < 2 or _body.sweep_through else PackedVector3Array([path[0], path[-1]])
+	if path.size() >= 2 and to_model(path[0]).x < to_model(path[-1]).x:
 		_path.reverse()
 
 

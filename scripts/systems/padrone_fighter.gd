@@ -277,8 +277,8 @@ func _facing(at: Vector3) -> float:
 func _leap_at(id: StringName) -> void:
 	var there: Vector3 = to_local(_target)
 	var planned: Vector3 = _planned[_beast.form][id]
-	if exact and _at > config.strike_at[id]:
-		# Nella tana il bersaglio può muoversi ancora (la spazzata): conta dove sta la mano adesso.
+	if (exact or String(id).begins_with(SWEEP)) and _at > config.strike_at[id]:
+		# Il bersaglio può muoversi ancora (nella tana, e la spazzata che prende tutti): conta dove sta la mano adesso.
 		_beast.position = Vector3.ZERO
 		_beast.rotation.y = 0.0
 		planned = to_local(strike_point())

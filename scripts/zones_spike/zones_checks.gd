@@ -7608,6 +7608,7 @@ func _sight_shots() -> void:
 	if count > 0:
 		await _still("boss_annuncio_%d" % count)
 	await _key(KEY_M)
+	_map.board().opening().hurry()
 	await _frames(20)
 	await _still("boss_mappa_%d" % count)
 	await _key(KEY_M)
