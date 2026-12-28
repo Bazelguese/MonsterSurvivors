@@ -28,8 +28,8 @@ BONES = [
     ("show_b", "head", (78, 146), (4, 155)),
     ("show_c", "head", (78, 146), (4, 155)),
     ("ruff", "head", (102, 162), (103, 184)),
-    ("lid_near", "head", (95, 115.5), (95, 146)),
-    ("lid_far", "head", (51, 106), (51, 131)),
+    ("lid_near", "head", (95, 111.5), (95, 146)),
+    ("lid_far", "head", (51, 104.5), (51, 131)),
     ("c1", "chest", (100, 70), (99, 10)),
     ("c2", "body", (124, 78), (138, 24)),
     ("c3", "body", (150, 104), (178, 4)),
@@ -126,11 +126,13 @@ def build_parts(src):
     head.take(src, HEAD)
     parts.append(head)
 
-    for name, eye, low in (("lid_near", ellipse(93.3, 130, 16.4, 18.2), ellipse(93.3, 130, 14.4, 15.8, 16, 0.12 * np.pi, 0.88 * np.pi)), ("lid_far", ellipse(51.5, 118.5, 11.2, 13.8), ellipse(51.5, 118.5, 9.6, 11.8, 16, 0.12 * np.pi, 0.88 * np.pi))):
+    # La palpebra scende dall'alto con l'orlo quasi dritto, piu' basso dalla parte della trivella: lo sguardo si stringe e resta
+    # duro. Chiusa e' una riga corta e dritta (tonda sembrava un sorriso). Niente giro nero: sembrava un paio di occhiali.
+    for name, eye, edge in (("lid_near", [(77, 128), (79, 119), (86, 113), (93, 111.5), (101, 113), (107, 119), (110, 128), (109, 145), (103, 148), (84, 153)], [(85, 149), (107, 140)]),
+                            ("lid_far", [(40, 116), (43, 108), (49, 104.5), (55, 104.5), (61, 109), (63, 117), (62, 131), (58, 133), (41, 131.5)], [(43, 129), (59.5, 130.5)])):
         lid = Part(name, [name], BLOCK, INK)
-        # Niente giro nero: sembrava un paio di occhiali. Solo l'orlo di sotto, che scende con la palpebra.
         lid.fill(eye, STONE)
-        lid.stroke(low, 2.6, STONE_DARK)
+        lid.stroke(edge, 3.6, (44, 22, 16))
         lid.outlined = False
         parts.append(lid)
     return parts
