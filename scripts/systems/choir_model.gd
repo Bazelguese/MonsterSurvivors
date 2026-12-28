@@ -19,8 +19,9 @@ signal dropped()
 signal changed_body()
 
 enum Form { BODY, FACE }
-## Le smorfie del volto grande, nell'ordine di tools/choir_looks.py; OWN = quella che dice il movimento, o a riposo.
-enum Look { OWN = -1, SCORN, SCREAM, GRIN, WEEP, RAGE, HUSH }
+## I volti grandi, nell'ordine di tools/choir_looks.py: fisso, aperto, con la mascella sganciata, senza occhi;
+## OWN = quello che dice il movimento, o a riposo.
+enum Look { OWN = -1, STARE, OPEN, LOOSE, BLIND }
 
 @export var config: ChoirModelConfig
 @export var moves: ChoirMovesData
@@ -117,7 +118,7 @@ var _sides: PackedVector3Array = PackedVector3Array()
 ## Dove guarda ognuna (se è di schiena, dove guarderebbe).
 var _looks: PackedVector3Array = PackedVector3Array()
 var _kept: PackedVector3Array = PackedVector3Array()
-## La smorfia che il volto ha adesso, quella che ha ognuna (cambiano a onda), da quanto è cominciata l'onda e
+## Il volto grande di adesso, quello che ha ognuna (cambiano a onda), da quanto è cominciata l'onda e
 ## da che parte arriva.
 var _look: int = 0
 var _worn: PackedInt32Array = PackedInt32Array()
@@ -409,7 +410,7 @@ func _wear(which: Form) -> void:
 		_hands[kind].visible_instance_count = _crowds[kind].visible_instance_count if form == Form.BODY else 0
 
 
-## Il volto tiene questa smorfia, qualunque cosa faccia (OWN = torna a decidere da sé).
+## Tiene questo volto, qualunque cosa faccia (OWN = torna a decidere da sé).
 func set_expression(which: Look) -> void:
 	expression = which
 
@@ -663,6 +664,8 @@ func _happen(what: ChoirMove.Event) -> void:
 		ChoirMove.Event.GATHER:
 			for i: int in _visible:
 				_shed.recall(i, _places[i], _turns[i] * config.gather_wave, config.gather_seconds)
+			# Le braccia le ha solo il corpo: il volto ha molte più facce.
+			for i: int in _seats.size():
 				_limbs.recall(i, _turns[i] * config.gather_wave * 0.6, config.limb_back_seconds)
 				_limp_in[i] = INF
 		ChoirMove.Event.LIMP:
@@ -736,9 +739,9 @@ func _pose(seconds: float) -> void:
 		elif form == Form.FACE:
 			dye = Color(config.face_shadow.lerp(config.face_light, _lit[i]), 0.0)
 			gaze *= config.face_eyes
-			# Più chiara della luce piena: è un dente.
-			if _lit[i] > 1.1:
-				dye = Color(config.tooth_color, TINTED)
+			# Più di uno: è un dente, e il resto è quanto è chiaro.
+			if _lit[i] > 1.0:
+				dye = Color(config.tooth_color * (_lit[i] - 1.0), TINTED)
 		if _marked and i == DYED:
 			dye = Color(_mark, TINTED)
 		# Bocca e occhi stanno in un numero solo: la parte intera è la bocca in 64 passi, il resto gli occhi.
@@ -1171,7 +1174,7 @@ func _facing(from: Vector3, to: Vector3, roll: float) -> Basis:
 
 
 # Ogni maschera va verso l'espressione di adesso: chi si deve voltare si volta, e la pelle si muove.
-# Che smorfia deve avere: quella chiesta, quella del movimento, o a riposo una dopo l'altra.
+# Che volto deve avere: quello chiesto, quello del movimento, o a riposo uno dopo l'altro.
 func _wanted_look(seconds: float) -> int:
 	if expression != Look.OWN:
 		return expression
@@ -1182,8 +1185,8 @@ func _wanted_look(seconds: float) -> int:
 	return config.rest_looks[int(_rested / config.rest_look_seconds) % config.rest_looks.size()]
 
 
-# La smorfia cambia a onda, da un lato all'altro: dove passa, ogni maschera si volta, e si rigira dove serve
-# nella smorfia nuova. Così non si attraversano: chi non ha ancora un posto non si vede.
+# Il volto cambia a onda, da un lato all'altro: dove passa, ogni maschera si volta, e si rigira dove serve
+# in quello nuovo. Così non si attraversano: chi non ha ancora un posto non si vede.
 func _ease_face(seconds: float) -> void:
 	var wants: int = _wanted_look(seconds)
 	if wants != _look:
@@ -1212,11 +1215,16 @@ func _ease_face(seconds: float) -> void:
 			_lit[i] = face.lights[c]
 			_skin[i] = face.normals[c]
 		if worn == _look:
-			var full: float = 1.0 if _cells[i] < 0 else face.shown[worn * face.count + _cells[i]]
+			var full: float = float(_has_eyes(worn)) if _cells[i] < 0 else face.shown[worn * face.count + _cells[i]]
 			if seconds == INF:
 				_shown[i] = full
 			elif full < 1.0 or _changing > _front(_spots[i].x) + config.face_flip:
 				_shown[i] = move_toward(_shown[i], full, turn)
+
+
+# Un volto senza occhi ha le orbite larghe zero.
+func _has_eyes(look: int) -> bool:
+	return face.eye_halves[look * 2].x > 0.0
 
 
 # Quando l'onda passa di qui (secondi).

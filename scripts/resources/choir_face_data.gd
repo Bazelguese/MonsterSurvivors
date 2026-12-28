@@ -1,6 +1,6 @@
 class_name ChoirFaceData
 extends Resource
-## Il volto grande del Coro: dove sta ogni maschera, quanto è in luce e chi si volta in ogni smorfia
+## Il volto grande del Coro: dove sta ogni maschera, quanto è in luce e chi si volta in ogni volto
 ## (ChoirModel.Look, nello stesso ordine: gli elenchi le hanno in fila; le disegna tools/choir_looks.py). Lo scrive tools/choir_model.py: non si
 ## ritocca a mano. Misure con il volto alto 1.
 
@@ -9,7 +9,8 @@ extends Resource
 ## Quante sono, e dove stanno (di lato e in alto).
 @export var count: int = 0
 @export var cells: PackedVector2Array = PackedVector2Array()
-## Quanto è avanti, verso dove guarda la pelle in quel punto, quanta luce prende, e se mostra la faccia (1)
+## Quanto è avanti, verso dove guarda la pelle in quel punto, quanta luce prende (sopra 1 è un dente: 1 + quanto è
+## chiaro), e se mostra la faccia (1)
 ## o si volta e lascia il buio (0).
 @export var depths: PackedFloat32Array = PackedFloat32Array()
 @export var normals: PackedVector3Array = PackedVector3Array()
@@ -17,7 +18,7 @@ extends Resource
 @export var shown: PackedFloat32Array = PackedFloat32Array()
 ## Quanto scende ognuna quando la mandibola cade (0-1).
 @export var jaws: PackedFloat32Array = PackedFloat32Array()
-## Gli occhi, due per smorfia: dove sta la pupilla e quanto è avanti, mezza larghezza e altezza del buco, e
+## Gli occhi, due per volto: dove sta la pupilla e quanto è avanti, mezza larghezza e altezza del buco (zero = non ne ha), e
 ## quanto è grande la pupilla.
 @export var eyes: PackedVector3Array = PackedVector3Array()
 @export var eye_halves: PackedVector2Array = PackedVector2Array()

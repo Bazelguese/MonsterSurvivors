@@ -168,14 +168,14 @@ extends Resource
 @export var tooth_color: Color = Color(1.0, 0.94, 0.78)
 ## Quanto in fretta il volto si gira verso chi guarda.
 @export var face_turn: float = 1.6
-## Cambia smorfia: un'onda lo attraversa in face_wave secondi, e ogni maschera ci mette face_flip a voltarsi e
+## Cambia volto: un'onda lo attraversa in face_wave secondi, e ogni maschera ci mette face_flip a voltarsi e
 ## altrettanto a rigirarsi, già al suo posto nuovo.
 @export var face_wave: float = 0.3
 @export var face_flip: float = 0.09
 ## Di quanto scende la mandibola quando cade del tutto (parte dell'altezza del volto).
 @export var face_jaw: float = 0.05
-## A riposo: le smorfie che tiene, una dopo l'altra, e ogni quanti secondi cambia.
-@export var rest_looks: PackedInt32Array = PackedInt32Array([0, 3, 0, 4])
+## A riposo: i volti che tiene, uno dopo l'altra, e ogni quanti secondi cambia.
+@export var rest_looks: PackedInt32Array = PackedInt32Array([0, 0, 3])
 @export var rest_look_seconds: float = 6.5
 ## Le pupille: quanto sono più grandi delle altre, quanto si spostano dentro l'occhio (parte della sua mezza
 ## misura) e quanto stanno in fuori.

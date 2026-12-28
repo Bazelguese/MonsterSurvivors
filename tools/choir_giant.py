@@ -1,14 +1,15 @@
-"""Il volto grande del Coro (metà vita): alto quanto lui, fatto di maschere. Le smorfie sono in choir_looks.py;
+"""Il volto grande del Coro (metà vita): alto quanto lui, fatto di maschere. I volti sono in choir_looks.py;
 qui si decide quale maschera va dove in ognuna, quanto è avanti, e si fa la stoffa che sta dietro: un cappuccio
 solo, enorme. Misure a grandezza 1 del volto (alto 1)."""
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from choir_faces import ease, width
-from choir_looks import LOOKS, SIZE, STEP, height, in_eye, in_mouth, jaw, light, place
+from choir_looks import LOOKS, SIZE, STEP, height, jaw, light, place
 from model_core import hexes, noise, ramp
 
-SPARE = 2                  # quante maschere in più di quelle che servono alla smorfia più fitta
+BEHIND = .10               # e chi aspetta, ancora più indietro
+SPARE = 2                  # quante maschere in più di quelle che servono alla faccia più fitta
 
 
 def stacked(p, z):
@@ -23,28 +24,44 @@ def stacked(p, z):
     return z
 
 
-def hollows(f):
-    """I posti nel buio di occhi e bocca, dove aspetta chi in questa smorfia non serve."""
-    g = np.array([(x, y) for y in np.arange(-.5, .5, STEP[1] * .5) for x in np.arange(-.4, .4, STEP[0] * .5)])
-    return g[(np.min([in_eye(g[:, 0], g[:, 1], e) for e in f["eyes"]], 0) < .7) | in_mouth(g[:, 0], g[:, 1], f, -SIZE * .4)]
+BACK = .075                # quanto il fondo nero sta dietro al volto più incavato
+
+
+def floor(p):
+    """Il fondo nero del cappuccio: dietro a tutti i volti."""
+    return np.min([height(p[:, 0], p[:, 1], f) for f in LOOKS], 0) - BACK
 
 
 def build():
-    """Le smorfie una per una: in ognuna le maschere sono le stesse, e ci arrivano facendo meno strada possibile."""
+    """I volti uno per uno: in ognuno le maschere sono le stesse, e ci arrivano facendo meno strada possibile. Chi non
+    serve aspetta dietro al fondo nero: non si vede, e chi passa non ci sbatte."""
     drawn = [(f,) + place(f) for f in LOOKS]; count = max(len(p) for _f, p, _k in drawn) + SPARE; looks = []
+    g = np.array([(x, y) for y in np.arange(-.40, .41, STEP[1] * 1.25) for x in np.arange(-.30, .31, STEP[0] * 1.25)])
+    wait = g[np.abs(g[:, 0]) < width(g[:, 1]) - .06]
     for f, p, kind in drawn:
-        value, n = light(p, kind, f); z = stacked(p, height(p[:, 0], p[:, 1], f)); holes = hollows(f)
+        value, n = light(p, kind, f); z = stacked(p, height(p[:, 0], p[:, 1], f))
         at = np.zeros((count, 2)); deep, lit, fall, shown = np.zeros(count), np.zeros(count), np.zeros(count), np.zeros(count); skin = np.tile([0., 0., 1.], (count, 1))
         if looks:
             far = np.linalg.norm((p[:, None] - looks[0]["p"][None]) / STEP, axis=2); mine = linear_sum_assignment(far)[1]; spare = np.setdiff1d(np.arange(count), mine)
-            dark = np.linalg.norm((looks[0]["p"][spare][:, None] - holes[None]) / STEP, axis=2)
-            h = holes[linear_sum_assignment(dark)[1]] if len(spare) <= len(holes) else holes[np.argmin(dark, 1)]
+            h = wait[linear_sum_assignment(np.linalg.norm((looks[0]["p"][spare][:, None] - wait[None]) / STEP, axis=2))[1]]
         else:
-            mine, spare = np.arange(len(p)), np.arange(len(p), count); h = holes[np.linspace(0, len(holes) - 1, len(spare)).astype(int)]
+            mine, spare = np.arange(len(p)), np.arange(len(p), count); h = wait[np.linspace(0, len(wait) - 1, len(spare)).astype(int)]
         at[mine], deep[mine], lit[mine], skin[mine], fall[mine], shown[mine] = p, z, value, n, jaw(p, f), 1
-        at[spare], deep[spare], fall[spare] = h, height(h[:, 0], h[:, 1], f) - .045, jaw(h, f)
-        looks.append(dict(name=f["name"], p=at, z=deep, n=skin, light=lit, shown=shown, jaw=fall, eyes=f["eyes"], face=f))
+        at[spare], deep[spare] = h, floor(h) - BEHIND
+        looks.append(dict(name=f["name"], p=at, z=deep, n=skin, light=lit, shown=shown, jaw=fall, eyes=pupils(f), face=f))
     return looks[0]["p"], looks
+
+
+def pupils(f):
+    """Le due pupille: dove stanno, quanto sono avanti, il buco in cui si muovono, quanto sono grandi. Un volto senza
+    occhi le ha dietro al fondo, con un buco largo zero: il gioco le tiene spente."""
+    out = []
+    for k, x in enumerate((-.148, .148)):
+        if f["eyes"]:
+            e = f["eyes"][k]; at = np.array([e["at"]]); out.append((*e["at"], height(at[:, 0], at[:, 1], f)[0], *e["half"], e["pupil"]))
+        else:
+            at = np.array([(x, .105)]); out.append((x, .105, floor(at)[0] - BEHIND * 2, 0, 0, .42))
+    return out
 
 
 # --- La stoffa dietro --------------------------------------------------------------------------------
@@ -65,7 +82,7 @@ def shroud(looks):
                 F.extend([(s[a, b], s[a + 1, b], s[a + 1, b + 1]), (s[a, b], s[a + 1, b + 1], s[a, b + 1])])
     ys = np.linspace(.5, -.5, 13); us = np.linspace(-1, 1, 11)
     p = np.array([[(u * float(width(y)), y) for u in us] for y in ys]); flat = p.reshape(-1, 2)
-    z = np.min([height(flat[:, 0], flat[:, 1], f) for f in LOOKS], 0) - .075
+    z = floor(flat)
     grid(np.dstack([p, z.reshape(p.shape[:2])]), np.dstack([np.full(p.shape[:2], .02) + (p[..., 0] + .5) * .1, .9 + (p[..., 1] + .5) * .05]), np.zeros(p.shape[:2]))
     turn = np.pi / 2 - 2 * np.pi * np.arange(AROUND + 1) / AROUND; rng = np.random.default_rng(6)
     wild = rng.normal(0, 1, (len(RINGS), AROUND)); wild = np.c_[wild, wild[:, :1]]
@@ -105,18 +122,13 @@ def paint_shroud():
     return out
 
 
-def pupil_at(e):
-    """Dove sta la pupilla quando guarda dritto: in mezzo a quel che si vede dell'occhio."""
-    up = e["half"][1] * (.5 if e["cut"] else 0); return e["at"][0] - np.sin(e["tilt"]) * up, e["at"][1] + np.cos(e["tilt"]) * up
-
-
 def write_places(path, p, looks):
     """Dove sta ognuna, per il gioco (ChoirFaceData)."""
     line = lambda name, kind, a: "%s = %s(%s)" % (name, kind, ", ".join("%.4g" % x for x in np.asarray(a, float).ravel()))
     text = ['[gd_resource type="Resource" script_class="ChoirFaceData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/choir_face_data.gd" id="1"]', "", "[resource]", 'script = ExtResource("1")', "size = %.4g" % SIZE, "count = %d" % len(p),
             line("cells", "PackedVector2Array", [l["p"] for l in looks]), line("depths", "PackedFloat32Array", [l["z"] for l in looks]), line("normals", "PackedVector3Array", [l["n"] for l in looks]),
             line("lights", "PackedFloat32Array", [l["light"] for l in looks]), line("shown", "PackedFloat32Array", [l["shown"] for l in looks]),
-            line("jaws", "PackedFloat32Array", [l["jaw"] for l in looks]), line("eyes", "PackedVector3Array", [(*pupil_at(e), height(*np.array(pupil_at(e))[:, None], l["face"])[0]) for l in looks for e in l["eyes"]]),
-            line("eye_halves", "PackedVector2Array", [e["half"] for l in looks for e in l["eyes"]]), line("pupils", "PackedFloat32Array", [e["pupil"] for l in looks for e in l["eyes"]])]
+            line("jaws", "PackedFloat32Array", [l["jaw"] for l in looks]), line("eyes", "PackedVector3Array", [e[:3] for l in looks for e in l["eyes"]]),
+            line("eye_halves", "PackedVector2Array", [e[3:5] for l in looks for e in l["eyes"]]), line("pupils", "PackedFloat32Array", [e[5] for l in looks for e in l["eyes"]])]
     with open(path, "w") as f:
         f.write("\n".join(text) + "\n")

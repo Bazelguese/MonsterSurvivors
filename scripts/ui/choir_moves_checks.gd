@@ -180,6 +180,8 @@ func _watch(name: String, seconds: float, on: int) -> void:
 	var body: bool = _choir.form == ChoirModel.Form.BODY
 	var count: int = _choir.masks_shown()
 	var spine: PackedVector3Array = PackedVector3Array()
+	var worn: PackedInt32Array = PackedInt32Array()
+	var shown: PackedFloat32Array = PackedFloat32Array()
 	for k: int in roundi(seconds / FRAME):
 		_choir.advance(FRAME)
 		_clock += FRAME
@@ -197,9 +199,13 @@ func _watch(name: String, seconds: float, on: int) -> void:
 		if not before.is_empty():
 			var row: PackedFloat32Array = PackedFloat32Array()
 			for i: int in count:
-				row.append(now[i].distance_to(before[i]))
+				# Chi cambia posto passando a un altro volto lo fa di schiena, nel buio: non si vede, non è uno scatto.
+				var swaps: bool = worn.size() == count and worn[i] != _choir._worn[i] and (shown[i] < 0.1 or _choir.turned_of(i) > 0.85)
+				row.append(0.0 if swaps else now[i].distance_to(before[i]))
 			masks.append(row)
 		before = now
+		worn = _choir._worn.duplicate() if not body else PackedInt32Array()
+		shown = _choir._shown.duplicate()
 		if body:
 			used = maxf(used, _choir._path.used(_choir._mover.neck))
 			var here: PackedVector3Array = PackedVector3Array()

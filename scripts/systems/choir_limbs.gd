@@ -230,7 +230,11 @@ func _slip(i: int, held: Transform3D, shoulder: Vector3, bend: float, inside: Pa
 	var now: Vector3 = _on_road(road, gone)
 	_roots[i] = _on_road(road, gone + long)
 	var before: Vector3 = (shoulder - wrist).normalized()
-	var ahead: Vector3 = (_on_road(road, gone + long * 0.4) - now).normalized()
+	# In fondo alla stoffa non c'è più un davanti: tiene il verso da cui è arrivata.
+	var ahead: Vector3 = _on_road(road, gone + long * 0.4) - now
+	if ahead.length() < 0.01:
+		ahead = now - _on_road(road, maxf(gone - long * 0.4, 0.0))
+	ahead = ahead.normalized() if ahead.length() > 0.001 else before
 	var turned: Basis = Basis(Quaternion(before, ahead)) if before.dot(ahead) > -0.98 else Basis.IDENTITY
 	var basis: Basis = (Basis(Quaternion.IDENTITY.slerp(turned.get_rotation_quaternion(), smoothstep(0.0, 0.5, u))) * held.basis).scaled_local(Vector3.ONE * lerpf(1.0, 0.55, u * u))
 	_places[i] = Transform3D(basis, now - basis * _wrist(i))

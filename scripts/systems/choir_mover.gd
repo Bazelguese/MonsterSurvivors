@@ -11,7 +11,7 @@ var at: float = 0.0
 ## Il collo adesso, dalle spire alla cima, e i numeri della posa (ChoirPose).
 var neck: PackedVector3Array = PackedVector3Array()
 var now: PackedFloat32Array = PackedFloat32Array()
-## Che smorfia fa il volto (-1 = quella che ha a riposo).
+## Quale volto ha (-1 = quello che ha a riposo).
 var look: int = -1
 ## Quello che è successo nell'ultimo passo.
 var events: Array[ChoirMove.Event] = []

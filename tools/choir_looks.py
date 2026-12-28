@@ -1,48 +1,52 @@
-"""Le smorfie del volto grande del Coro (metà vita). Ognuna è un disegno: contorno, occhi, bocca, denti,
-sopracciglia, naso, pieghe. Le maschere si dispongono prima lungo i tratti, poi a riempire la pelle: per questo un
-ghigno ha due file di denti fatte di facce. Misure con il volto alto 1; un tratto è largo una maschera.
-La usa choir_giant.py. Per una smorfia nuova si aggiunge una voce a LOOKS, il suo nome a ChoirModel.Look, e si risforna."""
+"""I volti grandi del Coro (metà vita), scelti da Davide il 2026-12-28: grotteschi, non smorfie. Luce dal basso e fronte
+al buio; il sbagliato è il volto, non l'espressione. Ognuno è un disegno: occhi, bocche, denti, naso, orbite. Le maschere
+si dispongono prima lungo i tratti, poi a riempire la pelle: i denti sono file di facce. Misure con il volto alto 1; un
+tratto è largo una maschera. Lo usa choir_giant.py. Per un volto nuovo si aggiunge una voce a LOOKS, il suo nome a
+ChoirModel.Look, e si risforna."""
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from choir_faces import ease, width
 
 STEP = np.array([.0480, .0555])      # ogni quanto sta una maschera
 SIZE = .0640                        # quanto è alta una maschera
-TOOTH = 1.25                        # quanta luce prende un dente
+# Da dove viene la luce, e quanto è chiara ogni fila di denti (quella dietro è in ombra).
+LOW = np.array([-.28, -.62, .66]); LOW /= np.linalg.norm(LOW)
+TEETH = (1., .42, .13)
 curve = lambda *p: PchipInterpolator(*np.array(sorted(p)).T, extrapolate=True)
 
 
-def eye(x, y, w, h, tilt=0., cut=0., pupil=1.):
-    """Dove sta, mezza larghezza e altezza, quanto è storto, quanto lo spinge la guancia da sotto, e la sua pupilla."""
-    return dict(at=(x, y), half=(w, h), tilt=np.radians(tilt), cut=cut, pupil=pupil)
+def eye(x, y, w=.092, h=.086, pupil=.42):
+    """Dove sta, mezza larghezza e altezza dell'orbita, e la sua pupilla."""
+    return dict(at=(x, y), half=(w, h), tilt=0., cut=0., pupil=pupil)
 
 
-# bocca: top e low sono le due labbra (punti x, y); denti: quante file sopra e sotto.
+def two(y, w=.092, h=.086, x=.148):
+    return [eye(-x, y, w, h), eye(x, y, w, h)]
+
+
+def mouth(top, low, rows=1, side=9.):
+    """Le due labbra (punti x, y), quante file di denti, e fin dove arrivano di lato (oltre c'è la guancia tirata)."""
+    return dict(top=top, low=low, teeth=(1, 1), at=np.zeros(2), turn=0., rows=rows, side=side)
+
+
+def look(name, eyes, jaws, nose, jaw=1., hollow=0, sock=None):
+    """hollow = guance scavate; sock = dove la carne affonda come in un'orbita, se non è dove sono gli occhi."""
+    out = dict(name=name, eyes=eyes, mouths=[jaws], noses=[nose], brows=[], jaw=jaw, tip=.03, hollow=hollow)
+    return out if sock is None else out | dict(sock=sock)
+
+
+SHUT = mouth([(-.250, -.205), (-.15, -.212), (0, -.216), (.15, -.212), (.250, -.205)], [(-.250, -.205), (-.18, -.318), (0, -.330), (.18, -.318), (.250, -.205)])
 LOOKS = [
- dict(name="sdegno", eyes=[eye(-.158, .110, .098, .068, 8), eye(.150, .062, .082, .036, -10, 0, .75)],
-      brows=[[(-.30, .205), (-.22, .275), (-.13, .270), (-.04, .195)], [(.03, .105), (.12, .128), (.21, .150), (.30, .128)]],
-      top=[(-.205, -.335), (-.12, -.262), (-.02, -.240), (.08, -.252), (.20, -.212)], low=[(-.205, -.335), (-.12, -.285), (-.02, -.268), (.08, -.272), (.20, -.212)], teeth=(0, 0), lips=(1.2, 1.7),
-      nose=[(.0, .13), (.012, .02), (-.012, -.06), (-.005, -.125)], tip=.068, folds=[[(-.09, -.09), (-.17, -.17), (-.235, -.30)], [(.09, -.08), (.17, -.12), (.255, -.20)]], cheeks=[(-.24, -.06, .5), (.235, .0, .9)], jaw=1.0),
- dict(name="urlo", eyes=[eye(-.150, .180, .070, .105, 14), eye(.150, .180, .070, .105, -14)],
-      brows=[[(-.27, .235), (-.20, .330), (-.12, .375), (-.045, .390)], [(.27, .235), (.20, .330), (.12, .375), (.045, .390)]],
-      top=[(-.150, -.26), (-.125, -.13), (-.06, -.065), (0, -.05), (.06, -.065), (.125, -.13), (.150, -.26)], low=[(-.150, -.26), (-.125, -.385), (-.06, -.44), (0, -.455), (.06, -.44), (.125, -.385), (.150, -.26)], teeth=(1, 0), lips=(1.3, 1.3),
-      nose=[(0, .12), (0, .06), (0, .025)], tip=.050, folds=[[(-.10, .02), (-.19, -.10), (-.215, -.30)], [(.10, .02), (.19, -.10), (.215, -.30)]], cheeks=[(-.25, .02, .8), (.25, .02, .8)], jaw=.82),
- dict(name="ghigno", eyes=[eye(-.170, .118, .118, .088, -20, .40, .85), eye(.170, .118, .118, .088, 20, .40, .85)],
-      brows=[[(-.32, .325), (-.23, .295), (-.13, .225), (-.035, .125)], [(.32, .325), (.23, .295), (.13, .225), (.035, .125)]],
-      top=[(-.315, .030), (-.24, -.115), (-.12, -.165), (0, -.175), (.12, -.165), (.24, -.115), (.315, .030)], low=[(-.315, .030), (-.24, -.225), (-.12, -.345), (0, -.375), (.12, -.345), (.24, -.225), (.315, .030)], teeth=(1, 1), lips=(1.1, 1.4),
-      nose=[(0, .06), (0, .0), (0, -.075)], tip=.066, folds=[], cheeks=[(-.215, -.005, 1.3), (.215, -.005, 1.3)], jaw=1.08),
- dict(name="pianto", eyes=[eye(-.165, .100, .108, .060, 32), eye(.165, .100, .108, .060, -32)],
-      brows=[[(-.31, .135), (-.22, .215), (-.13, .290), (-.05, .345)], [(.31, .135), (.22, .215), (.13, .290), (.05, .345)]],
-      top=[(-.235, -.405), (-.17, -.265), (-.08, -.200), (0, -.185), (.08, -.200), (.17, -.265), (.235, -.405)], low=[(-.235, -.405), (-.17, -.345), (-.08, -.300), (0, -.290), (.08, -.300), (.17, -.345), (.235, -.405)], teeth=(0, 1), lips=(1.2, 1.5),
-      nose=[(0, .12), (0, .0), (0, -.09)], tip=.060, folds=[], tears=[[(-.215, -.03), (-.235, -.12), (-.245, -.24)], [(.215, -.03), (.235, -.12), (.245, -.24)]], cheeks=[(-.16, -.09, .8), (.16, -.09, .8)], jaw=1.05),
- dict(name="furia", eyes=[eye(-.160, .115, .110, .100, pupil=.9), eye(.165, .085, .085, .026, 16, 0, .62)],
-      brows=[[(-.31, .265), (-.22, .285), (-.12, .255), (-.05, .165)], [(.31, .180), (.22, .150), (.12, .108), (.04, .070)]],
-      top=[(-.165, -.330), (-.08, -.265), (.02, -.205), (.12, -.120), (.22, -.035), (.300, -.030)], low=[(-.165, -.330), (-.08, -.330), (.02, -.330), (.12, -.310), (.22, -.250), (.300, -.030)], teeth=(1, 1), lips=(1.2, 1.4),
-      nose=[(.01, .12), (.03, .02), (.0, -.055), (-.03, -.10)], tip=.064, folds=[[(-.10, -.07), (-.17, -.16), (-.20, -.28)]], cheeks=[(-.25, -.07, .5), (.255, .035, 1.0)], jaw=1.0),
- dict(name="zitto", eyes=[eye(-.160, .130, .115, .118, 0, pupil=.7), eye(.160, .130, .115, .118, 0, pupil=.7)],
-      brows=[[(-.28, .315), (-.20, .365), (-.12, .375), (-.05, .350)], [(.28, .315), (.20, .365), (.12, .375), (.05, .350)]],
-      top=[(-.030, -.300), (0, -.285), (.030, -.300)], low=[(-.030, -.300), (0, -.318), (.030, -.300)], teeth=(0, 0), lips=(1.7, 1.7), pucker=1,
-      nose=[(0, .10), (0, .0), (0, -.10)], tip=.050, folds=[], cheeks=[(-.225, -.09, .4), (.225, -.09, .4)], jaw=.9),
+    # Orbite enormi, pupille piccolissime, tutti i denti scoperti: resta così a fissarti.
+    look("fisso", two(.105), SHUT, [(0, .06), (0, .0), (0, -.075)]),
+    # È lui che si apre: la fila di sopra resta dov'è, quella di sotto cade, e dietro ce n'è un'altra.
+    look("aperto", two(.165), mouth([(-.255, -.20), (-.250, -.120), (-.15, -.105), (0, -.100), (.15, -.105), (.250, -.120), (.255, -.20)],
+        [(-.255, -.20), (-.235, -.365), (-.13, -.430), (0, -.445), (.13, -.430), (.235, -.365), (.255, -.20)], 2, .215), [(0, .12), (0, .05), (0, -.015)], jaw=1.12),
+    # La mascella si è sganciata: la bocca è un buco fino al mento.
+    look("sganciato", two(.215, .090, .084, .143), mouth([(-.165, -.17), (-.150, -.03), (-.10, .010), (0, .020), (.10, .010), (.150, -.03), (.165, -.17)],
+        [(-.165, -.17), (-.170, -.33), (-.12, -.425), (0, -.445), (.12, -.425), (.170, -.33), (.165, -.17)], 1, .125), [(0, .19), (0, .13), (0, .095)], hollow=1),
+    # Dove ci sono gli occhi, pelle liscia. I denti sono gli stessi.
+    look("senza occhi", [], SHUT, [(0, .06), (0, .0), (0, -.075)], sock=[]),
 ]
 
 
@@ -58,14 +62,18 @@ def in_eye(x, y, e, grow=0.):
     return q
 
 
-def mouth(f):
-    t, l = curve(*f["top"]), curve(*f["low"]); a, b = f["top"][0][0], f["top"][-1][0]
-    return t, l, a, b
+def local(m, x, y):
+    c, s = np.cos(m["turn"]), np.sin(m["turn"]); X, Y = x - m["at"][0], y - m["at"][1]; return X * c + Y * s, -X * s + Y * c
 
+def world(m, p):
+    c, s = np.cos(m["turn"]), np.sin(m["turn"]); return np.stack([p[:, 0] * c - p[:, 1] * s, p[:, 0] * s + p[:, 1] * c], 1) + m["at"]
 
 def in_mouth(x, y, f, grow=0.):
-    t, l, a, b = mouth(f); X = np.clip(x, a, b); return (x > a - grow) & (x < b + grow) & (y < t(X) + grow) & (y > l(X) - grow)
-
+    out = np.zeros(np.shape(x), bool)
+    for m in f["mouths"]:
+        u, v = local(m, x, y); t, l = curve(*m["top"]), curve(*m["low"]); a, b = m["top"][0][0], m["top"][-1][0]; U = np.clip(u, a, b)
+        out |= (u > a - grow) & (u < b + grow) & (v < t(U) + grow) & (v > l(U) - grow)
+    return out
 
 def along(points, step=1., start=0.):
     """Punti lungo una curva, uno ogni passo (misurato nella misura di una maschera)."""
@@ -87,19 +95,22 @@ def rim(e, k=.55):
 
 
 def lines(f):
-    """I tratti: (punti, che cos'è)."""
-    out = []; t, l, a, b = mouth(f)
-    xs = np.linspace(a, b, 60); gap = .62
-    big = np.max(t(xs) - l(xs)) > .03
-    up = np.stack([xs, t(xs)], 1); dn = np.stack([xs, l(xs)], 1)
+    out = []
     def off(c, sign, k):
         g = np.gradient(c, axis=0); n = np.stack([-g[:, 1], g[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); return c + n * sign * STEP * k
-    if f["teeth"][0]: out.append((off(up, -1, .50)[5:-5], "tooth"))
-    if f["teeth"][1]: out.append((off(dn, 1, .50)[5:-5], "tooth"))
-    out.append((off(up, 1, .55), "lip")); out.append((off(dn, -1, .55)[4:-4], "low"))
+    for m in f["mouths"]:
+        a, b = m["top"][0][0], m["top"][-1][0]; xs = (a + b) / 2 - np.cos(np.linspace(0, np.pi, 90)) * (b - a) / 2
+        up = world(m, np.stack([xs, curve(*m["top"])(xs)], 1)); dn = world(m, np.stack([xs, curve(*m["low"])(xs)], 1))
+        cut = lambda c, k: c[k:-k] if k else c
+        full = cut; cut = lambda c, k: full(c, k)[np.abs(local(m, *full(c, k).T)[0]) < m["side"]]
+        for r in range(m["rows"]):
+            if m["teeth"][0]: out.append((cut(off(up, -1, .50 + 1.12 * r), 9 if m["rows"] == 1 else 2 + 6 * r), "tooth%d" % r))
+            if m["teeth"][1]: out.append((cut(off(dn, 1, .50 + 1.12 * r), 9 if m["rows"] == 1 else 2 + 6 * r), "tooth%d" % r))
+        out.append((off(up, 1, .55), "lip")); out.append((full(off(dn, -1, .55), 5), "low"))
     for w in f["brows"]: out.append((w, "brow"))
-    out.append((f["nose"], "nose"))
-    for e in f["eyes"]: out.append((rim(e), "rim"))
+    for w in f["noses"]: out.append((w, "nose"))
+    for e in f["eyes"]:
+        if not in_mouth(np.array([e["at"][0]]), np.array([e["at"][1]]), f)[0]: out.append((rim(e), "rim"))
     return out
 
 
@@ -111,7 +122,7 @@ def place(f):
         for p in q:
             if len(fixed) == 0 or np.min(np.linalg.norm((fixed - p) / STEP, axis=1)) > .74:
                 fixed = np.vstack([fixed, p]); kind.append(what)
-    bad = lambda p, g: (np.min([in_eye(p[:, 0], p[:, 1], e, g) for e in f["eyes"]], 0) < 1) | in_mouth(p[:, 0], p[:, 1], f, g) | (np.abs(p[:, 0]) > outline(p[:, 1], f) - SIZE * .25) | (np.abs(p[:, 1]) > .5 - .01) | (np.max([near(p[:, 0], p[:, 1], t, .030) for t in f.get("tears", [])] or [np.zeros(len(p))], 0) > .5)
+    bad = lambda p, g: (np.min([in_eye(p[:, 0], p[:, 1], e, g) for e in f["eyes"]] + [np.full(len(p), 9.)], 0) < 1) | in_mouth(p[:, 0], p[:, 1], f, g) | (np.abs(p[:, 0]) > outline(p[:, 1], f) - SIZE * .25) | (np.abs(p[:, 1]) > .5 - .01) | (np.max([np.zeros(len(p))], 0) > .5)
     rows = np.arange(-12, 13); g = np.array([((c + .5 * (r % 2)) * STEP[0], r * STEP[1]) for r in rows for c in range(-12, 13)])
     g = g[~bad(g, .006)]; g = g[np.min(np.linalg.norm((g[:, None] - fixed[None]) / STEP, axis=2), 1) > .62]
     dense = np.array([(x, y) for y in np.arange(-.49, .5, .012) for x in np.arange(-.42, .43, .012)]); dense = dense[~bad(dense, .004)]
@@ -132,37 +143,34 @@ def place(f):
 def height(x, y, f):
     """Quanto è avanti il volto in un punto."""
     e = np.clip(np.sqrt(x * x + .0004) / np.maximum(outline(y, f), .02), 0, 1); tall = np.clip(1 - np.abs(y / .5) ** 3.2, 0, 1)
-    z = .235 * (1 - e ** 2.5) ** .72 * tall ** .55
-    for b in f["brows"]: z += .050 * near(x, y, b, .042)
-    z += .085 * near(x, y, f["nose"], .036) + .050 * np.exp(-((x - f["nose"][-1][0]) ** 2 + (y - f["nose"][-1][1]) ** 2) / f["tip"] ** 2)
-    for cx, cy, k in f["cheeks"]: z += .045 * k * np.exp(-((x - cx) / .075) ** 2 - ((y - cy) / .060) ** 2)
-    for q in f["folds"]: z -= .030 * near(x, y, q, .026)
+    z = .30 * (1 - e ** 2.3) ** .75 * tall ** .55
+    G = lambda cx, cy, sx, sy: np.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
+    sockets = f.get("sock", [e["at"] + e["half"] for e in f["eyes"] if e["half"][0] > .03])
+    for cx, cy, w, h in sockets:
+        big = min(w / .085, 1.2)
+        z -= .075 * big * G(cx, cy, w * 1.25, h * 1.6); z += .055 * big * G(cx, cy + h * 2.1, w * 1.5, .030)
+        if len(sockets) <= 3: z += .050 * G(cx + .07 * np.sign(cx), cy - (h + .075), .075, .045)
+    for q in f["noses"]: z += .085 * near(x, y, q, .030) + .040 * np.exp(-((x - q[-1][0]) ** 2 + (y - q[-1][1]) ** 2) / f["tip"] ** 2)
+    if f.get("hollow"): z -= .060 * (G(-.215, -.165, .070, .10) + G(.215, -.165, .070, .10))
     for pts, what in lines(f):
-        if what in ("lip", "low"): z += .030 * f["lips"][what == "low"] * near(x, y, pts, .032)
-    for v in f["eyes"]: z -= .055 * np.exp(-np.maximum(in_eye(x, y, v, .03) - 1, 0) * 1.5)
-    if f.get("pucker"): z += .05 * np.exp(-(x / .10) ** 2 - ((y + .295) / .09) ** 2)
+        if what in ("lip", "low"): z += .028 * near(x, y, pts, .030)
     return z
 
-
 def light(p, kind, f):
-    """Quanta luce prende ogni maschera, e verso dove guarda la pelle lì sotto."""
+    """Quanta luce prende ogni maschera (sopra 1: è un dente, 1 + quanto è chiaro), e verso dove guarda la pelle lì sotto."""
     x, y = p.T; h = .004
     gx = (height(x + h, y, f) - height(x - h, y, f)) / (2 * h); gy = (height(x, y + h, f) - height(x, y - h, f)) / (2 * h)
-    n = np.stack([-gx, -gy, np.ones_like(x)], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); v = .10 + .82 * np.clip(n @ np.array([-.38, .66, .62]), 0, 1) ** 1.3
-    for q in f["folds"]: v *= 1 - .75 * near(x, y, q, .026)
-    for b in f["brows"]: v *= 1 - .55 * near(x, y, np.array(b) - [0, .062], .030)
-    for e in f["eyes"]: v *= 1 - .45 * np.exp(-np.maximum(in_eye(x, y, e, .016) - 1, 0) * 2.2)
-    for cx, cy, k in f["cheeks"]: v += .30 * k * np.exp(-((x - cx) / .055) ** 2 - ((y - cy - .012) / .045) ** 2)
-    if f.get("pucker"):
-        a = np.arctan2(y + .295, x); r = np.hypot(x / 1., y + .295); v *= 1 - .55 * (np.sin(a * 7) > .1) * (r > .05) * (r < .15)
-    v *= 1 - .55 * ease(.70, 1.0, np.abs(x) / outline(y, f));
-    v = np.where(kind == "brow", np.maximum(v, .80), v); v = np.where(kind == "lip", np.maximum(v * .9, .52), v); v = np.where(kind == "low", np.maximum(v, .78), v); v = np.where(kind == "nose", np.maximum(v, .72), v)
-    under = np.max([ease(.01, -.03, y - e["at"][1]) * (np.hypot(x - e["at"][0], (y - e["at"][1])) < .16) for e in f["eyes"]], 0)
-    v = np.where(kind == "rim", .16 + .58 * under, v)
-    return np.clip(np.where(kind == "tooth", TOOTH, v), .04, 1.3), n
+    n = np.stack([-gx, -gy, np.ones_like(x)], 1); n /= np.linalg.norm(n, axis=1, keepdims=True)
+    v = .03 + 1.05 * np.clip(n @ LOW, 0, 1) ** 1.8 + .10 * np.clip(n @ np.array([.55, .55, .5]), 0, 1)
+    v *= 1 - .60 * ease(-.05, .5, y)        # viene dal basso: la fronte resta al buio
+    v *= 1 - .5 * ease(.75, 1.0, np.abs(x) / outline(y, f))
+    v = np.where(kind == "rim", v * .55, v)
+    v = np.clip(v, .02, 1.0)
+    for row, bright in enumerate(TEETH): v = np.where(kind == "tooth%d" % row, 1 + bright, v)     # sopra 1 è un dente
+    return v, n
 
 
 def jaw(p, f):
     """Quanto scende ogni maschera quando la mandibola cade (0-1): sotto la bocca tutto, sopra niente."""
-    t, l, a, b = mouth(f); x = np.clip(p[:, 0], a + .02, b - .02); up, low = t(x), l(x); mid = (up + low) / 2; far = np.maximum(up - low, .03) * .5
-    return ease(0, 1, (mid + far - p[:, 1]) / (2 * far))
+    m = f["mouths"][0]; t, l = curve(*m["top"]), curve(*m["low"]); x = np.clip(p[:, 0], m["top"][0][0] + .02, m["top"][-1][0] - .02)
+    up, low = t(x), l(x); far = np.maximum(up - low, .03) * .5; return ease(0, 1, ((up + low) / 2 + far - p[:, 1]) / (2 * far))

@@ -1,6 +1,6 @@
 # Il Coro, boss in 3D: progetto
 
-**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezioni "Il corpo rifatto" e "Le braccia"), approvato lo stesso giorno ("Corpo ok, fai C2"). C2 è fatto e aspetta il suo giudizio (sezione "I movimenti"); C3 non parte prima.
+**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezioni "Il corpo rifatto" e "Le braccia"), approvato lo stesso giorno ("Corpo ok, fai C2"). C2 è fatto; giudizio: "Tutto molto bello", con braccia e volto grande da rifare. Rifatti lo stesso giorno (sezione "Braccia e volti"), aspettano il suo giudizio; C3 non parte prima.
 
 **Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
 
@@ -107,3 +107,10 @@ Tutti i momenti e i cinque colpi del progetto, col corpo e col volto. Quello che
 - **Il morso** del volto: il cappuccio si allunga come un telo teso e copre il bersaglio.
 - I tempi dei colpi sono quelli dei movimenti; nel duello (C3) si stirano sui tempi della Sfinge.
 - Non ci sono ancora onde, suoni ed effetti dei colpi da lontano (C4), né la tana (C5).
+
+## Braccia e volti (C2, dopo il giudizio, 2026-12-28)
+
+- **Le braccia** non spariscono più ("o facciamo che cadono come fossero braccia di legno tipo da burattino o che si ritraggono nella stoffa"). A terra e alla fine cadono: penzolano, si staccano, sbattono e restano sparse. A metà vita scivolano nella stoffa. Rialzandosi tornano su prima delle facce.
+- **Il volto grande** ("non smorfia, ho detto grottesco", "devono mettere tensione, dare fastidio"). Dopo due giri di bozze (`docs/bozze/coro/volti_inquietanti.jpg`, `volti_secondo_giro.jpg`) Davide ne ha scelti quattro: **Fisso**; **Aperto** (1B, Fisso che si apre); **Sganciato** (1A); **Senza occhi** (6C).
+- **Quando si vedono** (proposta di Claude, nei dati delle pose): a riposo è Fisso, e ogni tanto resta senza occhi. A metà vita nasce senza occhi, poi gli si accendono, poi si apre. Aperto nel morso, nel Canone e nella Voltata; Sganciato nella Voce, quando è colpito e alla fine; nello Sguardo è senza occhi finché non colpisce.
+- **Il tema**, detto da Davide lo stesso giorno, è in `docs/TEMI_BOSS.md`. Idea di Claude da proporgli con C3, non decisa: il giudizio cade su chi ha più identità, cioè sul mostro che si è fatto più notare.

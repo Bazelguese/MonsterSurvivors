@@ -37,7 +37,7 @@ const CLOSE: Vector4 = Vector4(6.5, 0.0, -48.0, 6.6)
 const ASIDE: Vector4 = Vector4(24.0, 6.0, 14.0, 3.0)
 const FRONT: Vector4 = Vector4(14.0, -2.0, -60.0, 5.6)
 const FACE: Vector4 = Vector4(20.0, 0.0, -48.0, 5.2)
-const LOOKS: Array[String] = ["sdegno", "urlo", "ghigno", "pianto", "furia", "zitto"]
+const LOOKS: Array[String] = ["fisso", "aperto", "sganciato", "senza_occhi"]
 ## Gli elementi dell'enigma da far vedere.
 const RIDDLES: Array[Color] = [Color(0.35, 0.85, 1.0), Color(0.45, 1.0, 0.35), Color(1.0, 0.85, 0.2)]
 ## Foto: nome, volto grande, vista, espressione, chi guardano (-1 = la telecamera), bocche, enigma.
@@ -54,12 +54,10 @@ const SHOTS: Array[Array] = [
 	["corpo_mostro", false, Vector4(19.0, 5.0, -44.0, 4.2), 0, 0, 0.0, -1],
 	["corpo_canta", false, Vector4(12.0, 0.0, -48.0, 5.6), 0, -1, 1.0, -1],
 	["corpo_enigma", false, Vector4(12.0, 0.0, -48.0, 5.6), 0, -1, 0.0, 0],
-	["volto_sdegno", true, Vector4(20.0, 0.0, -48.0, 5.2), 0, -1, 0.0, -1],
-	["volto_urlo", true, Vector4(20.0, 0.0, -48.0, 5.2), 1, -1, 1.0, -1],
-	["volto_ghigno", true, Vector4(20.0, 0.0, -48.0, 5.2), 2, -1, 0.0, -1],
-	["volto_pianto", true, Vector4(20.0, 0.0, -48.0, 5.2), 3, -1, 0.4, -1],
-	["volto_furia", true, Vector4(20.0, 0.0, -48.0, 5.2), 4, -1, 0.0, -1],
-	["volto_zitto", true, Vector4(20.0, 0.0, -48.0, 5.2), 5, -1, 0.0, -1],
+	["volto_fisso", true, Vector4(20.0, 0.0, -48.0, 5.2), 0, -1, 0.0, -1],
+	["volto_aperto", true, Vector4(20.0, 0.0, -48.0, 5.2), 1, -1, 1.0, -1],
+	["volto_sganciato", true, Vector4(20.0, 0.0, -48.0, 5.2), 2, -1, 1.0, -1],
+	["volto_senza_occhi", true, Vector4(20.0, 0.0, -48.0, 5.2), 3, -1, 0.0, -1],
 	["volto_squadra", true, Vector4(25.0, 6.0, -20.0, 5.0), 0, 0, 0.0, -1],
 	["volto_vicino", true, Vector4(8.0, 0.0, -48.0, 6.6), 0, -1, 0.0, -1],
 	["volto_alto", true, Vector4(28.0, 45.0, -44.0, 4.0), 0, -1, 0.0, -1],
@@ -393,21 +391,27 @@ func _tour(part: String) -> void:
 		await _fly(_view, 0.6)
 		_start_move("hit")
 		await _fly(_view, 1.6)
-		_help.text = "A terra: cadono le facce, le mani le cercano, la stoffa si svuota"
+		_help.text = "A terra: cadono le facce, le mani le cercano, poi cadono anche le braccia"
 		_cut(Vector4(16.0, 7.0, -40.0, 3.6), 1)
 		await _fly(_view, 0.5)
 		_start_move("fall")
-		await _fly(Vector4(14.0, 10.0, -30.0, 2.6), 4.0)
+		await _fly(Vector4(14.0, 10.0, -30.0, 2.6), 4.8)
 		_help.text = "Si rialza, prima di schiena"
 		_choir.rise()
 		await _fly(Vector4(16.0, 4.0, -44.0, 4.2), 4.2)
-		_help.text = "Metà vita"
+		_help.text = "Metà vita: è cieco, poi ti trova, poi si apre"
 		_cut(Vector4(21.0, 2.0, -52.0, 4.6), -1)
 		await _fly(_view, 0.6)
 		_choir.split()
-		await _fly(Vector4(19.0, -2.0, -58.0, 5.0), 6.4)
+		await _fly(Vector4(19.0, -2.0, -58.0, 5.0), 8.0)
 	if part in ["", "5/6"]:
 		_choir.set_form(ChoirModel.Form.FACE)
+		_help.text = "I suoi quattro volti"
+		_cut(Vector4(19.0, -2.0, -50.0, 5.2), -1)
+		for look: ChoirModel.Look in [ChoirModel.Look.STARE, ChoirModel.Look.OPEN, ChoirModel.Look.LOOSE, ChoirModel.Look.BLIND]:
+			_choir.set_expression(look)
+			await _fly(_view + Vector4(-0.5, 0.0, 0.0, 0.0), 1.9)
+		_choir.set_expression(ChoirModel.Look.OWN)
 		await _show("L'Abbraccio diventa un morso", "embrace", Vector4(26.0, 6.0, 12.0, 4.2), 0.4)
 		await _show("Lo stesso, da chi lo prende", "embrace", Vector4(15.0, -2.0, -60.0, 5.0), 0.0)
 		await _show("Canone, con la bocca grande", "canon", Vector4(19.0, -2.0, -60.0, 5.0), 0.0)
@@ -583,7 +587,7 @@ func _check_time() -> void:
 func _check_face() -> void:
 	_view = FACE
 	_look()
-	_choir.set_expression(ChoirModel.Look.SCORN)
+	_choir.set_expression(ChoirModel.Look.STARE)
 	_choir.set_form(ChoirModel.Form.FACE)
 	var before: PackedVector2Array = PackedVector2Array()
 	for look: int in LOOKS.size():
@@ -608,14 +612,14 @@ func _check_face() -> void:
 	for k: int in 30:
 		_steps(1.0)
 		seen[_choir._look] = true
-	_expect(seen.size() >= 3, "a riposo cambia smorfia da solo (%d in 30 secondi)" % seen.size())
+	_expect(seen.size() >= 2, "a riposo cambia volto da solo (%d in 30 secondi)" % seen.size())
 	_expect(_choir.eyes().size() == 2 and _choir.eyes()[0].y > 6.0, "gli occhi del boss sono due, in alto")
 
 
 # Da ogni parte e in movimento: nessuna maschera ne buca un'altra, entra nella stoffa o va sotto terra.
 func _check_touching() -> void:
-	# Il corpo che guarda te, un mostro e il domatore; il volto nelle sue sei smorfie.
-	for round_of: int in 9:
+	# Il corpo che guarda te, un mostro e il domatore; i quattro volti grandi.
+	for round_of: int in 3 + LOOKS.size():
 		if _option("--round=") != "" and int(_option("--round=")) != round_of:
 			continue
 		var face: bool = round_of >= 3

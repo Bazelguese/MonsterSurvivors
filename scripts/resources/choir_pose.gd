@@ -37,7 +37,7 @@ enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOU
 @export var press: float = 0.0
 ## Il volto grande: di lato, in alto, a che parte della strada verso il bersaglio; quanto si china (gradi);
 ## quanto è girato verso il bersaglio invece che verso chi guarda; quanto è caduta la mandibola; quanto è alzato
-## da terra; e che smorfia fa (ChoirModel.Look; -1 = quella che ha a riposo): cambia appena si va verso questa posa.
+## da terra; e che volto ha (ChoirModel.Look; -1 = quello che ha a riposo): cambia appena si va verso questa posa.
 @export var face: Vector3 = Vector3.ZERO
 @export var pitch: float = 0.0
 @export var aimed: float = 0.0
