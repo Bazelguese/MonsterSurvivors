@@ -2,9 +2,9 @@ extends Node
 ## I controlli della prova "partire da soli" (docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md):
 ## la creatura vicino alla partenza, dal sorteggio al patto. Gira in scenes/moor_solo.tscn.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
-## Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
+## A pezzi, da lanciare insieme: --only=draw|meet|leave. Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 51
+const EXPECTED: int = 56
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -24,6 +24,7 @@ var _config: ZonesConfig
 var _field: PackedInt32Array = PackedInt32Array()
 var _radar: PackedVector2Array = PackedVector2Array()
 var _shots: String = ""
+var _only: String = ""
 var _checks: int = 0
 var _failures: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -42,6 +43,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=")
 		if arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
 			RenderingServer.render_loop_enabled = false
@@ -70,19 +73,28 @@ func _run() -> void:
 	for wire: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired]:
 		for link: Dictionary in wire.get_connections():
 			wire.disconnect(link["callable"])
-	_draw_checks()
-	await _meet_checks()
-	await _pact_checks()
-	await _decline_checks()
-	await _leave_checks()
+	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
+	for group: String in groups:
+		if _only.is_empty() or _only == group:
+			await groups[group].call()
 	OS.remove_logger(_errors)
 	CollectionSandbox.leave()
 	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
-	if _checks != EXPECTED:
+	if _only.is_empty() and _checks != EXPECTED:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, EXPECTED])
 	print("DA SOLI, LA PRIMA CREATURA: %d controlli, %d sbagliati" % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
+
+
+func _meet_and_pact() -> void:
+	await _meet_checks()
+	await _pact_checks()
+
+
+func _decline_and_leave() -> void:
+	await _decline_checks()
+	await _leave_checks()
 
 
 # --- Il sorteggio -------------------------------------------------------------------------
@@ -92,75 +104,71 @@ func _draw_checks() -> void:
 	for kind: EnemyData in _draw.config.guardians:
 		if not lines.has(kind.monster):
 			lines.append(kind.monster)
-	var own: int = 0
-	var uncovered: int = 0
-	var hard: int = 0
-	var far: int = 0
-	var tight: int = 0
-	var same: int = 0
-	var seen: Dictionary[MonsterData, bool] = {}
-	var changed: int = 0
 	var solo: ZonesSoloConfig = _draw.solo
-	for n: int in CODES:
-		var one: MonsterData = lines[n % lines.size()]
-		var team: Array[MonsterData] = [one]
-		var code: String = "SOLO%02d" % n
-		var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[n % 3]
-		var drawn: ZonesConfig = _drawn(code, team, tamer_class)
-		var again: ZonesConfig = _drawn(code, team, tamer_class)
-		_draw.solo = null
-		var plain: ZonesConfig = _drawn(code, team, tamer_class)
-		_draw.solo = solo
-		seen[drawn.first_kind.monster] = true
-		own += 1 if drawn.first_kind.monster == one else 0
-		hard += 1 if _draw.chart.is_resisted(one.primary_type, drawn.first_kind.monster.elements()) else 0
-		var can: bool = lines.any(func(line: MonsterData) -> bool: return line != one and ZonesOffers.covers(_draw.chart, one, line))
-		uncovered += 1 if can and not ZonesOffers.covers(_draw.chart, one, drawn.first_kind.monster) else 0
-		var away: float = drawn.first_at.distance_to(drawn.start)
-		far += 1 if away < solo.creature_far.x - 0.1 or away > solo.creature_far.y + 0.1 else 0
-		tight += 1 if _room(drawn) < solo.creature_clear * 0.6 or maxf(absf(drawn.first_at.x), absf(drawn.first_at.y)) > 225.0 else 0
-		same += 1 if again.first_kind == drawn.first_kind and again.first_at == drawn.first_at else 0
-		changed += 1 if plain.first_kind != null or _told(plain) != _told(drawn) else 0
-	_check("mai la linea che si ha già", own == 0, str(own))
-	_check("copre una debolezza del primo", uncovered == 0, str(uncovered))
-	_check("e non resiste ai suoi colpi", hard == 0, str(hard))
-	_check("escono creature diverse", seen.size() >= 4, str(seen.size()))
-	_check("a poca strada dalla partenza", far == 0, str(far))
-	_check("fuori da luoghi, tana e attività, e dentro la mappa", tight == 0, str(tight))
-	_check("con lo stesso codice è la stessa, nello stesso posto", same == CODES, str(same))
-	_check("il resto della partita è quello di sempre", changed == 0, str(changed))
-	_collection_checks(lines)
-
-
-# Con una collezione: la creatura è di una linea che manca, finché si può.
-func _collection_checks(lines: Array[MonsterData]) -> void:
-	var known: int = 0
-	var hard: int = 0
-	var moved: int = 0
+	var wrong: Dictionary[String, int] = {}
+	for told: String in ["number", "own", "hard", "cover", "new", "apart", "far", "tight", "same", "changed", "plain"]:
+		wrong[told] = 0
+	var seen: Dictionary[MonsterData, bool] = {}
+	var new_first: int = 0
 	var tried: int = 0
-	var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[0]
 	for first: int in lines.size():
 		var one: MonsterData = lines[first]
+		var fair: Array[MonsterData] = lines.filter(func(line: MonsterData) -> bool: return line != one and not _draw.chart.is_resisted(one.primary_type, line.elements()))
 		for n: int in CODES:
-			var code: String = "COLL%02d" % n
-			_draw.on_collection_told([], null, null)
+			var code: String = "SOLO%02d" % n
+			var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[n % 3]
+			_draw.solo = null
 			var plain: ZonesConfig = _drawn(code, [one], tamer_class)
-			for count: int in [1, 4, 7, 8]:
-				# Il primo, e gli altri in giro da lui.
+			_draw.solo = solo
+			wrong["plain"] += 0 if plain.first_kinds.is_empty() and plain.first_spots.is_empty() else 1
+			for count: int in [0, 1, 4, 7, 8]:
 				var kept: Array[MonsterData] = []
 				for k: int in count:
 					kept.append(lines[(first + k * (1 + 2 * (n % 2))) % lines.size()])
 				_draw.on_collection_told(kept, null, null)
 				var drawn: ZonesConfig = _drawn(code, [one], tamer_class)
 				tried += 1
-				var fits: bool = lines.any(func(line: MonsterData) -> bool: return not kept.has(line) and not _draw.chart.is_resisted(one.primary_type, line.elements()))
-				known += 1 if fits and kept.has(drawn.first_kind.monster) else 0
-				hard += 1 if _draw.chart.is_resisted(one.primary_type, drawn.first_kind.monster.elements()) or drawn.first_kind.monster == one else 0
-				moved += 1 if (count == 8 and drawn.first_kind != plain.first_kind) or _told(drawn) != _told(plain) else 0
+				var three: Array[MonsterData] = []
+				for kind: EnemyData in drawn.first_kinds:
+					three.append(kind.monster)
+					seen[kind.monster] = true
+				if three.size() != solo.tracks or drawn.first_spots.size() != solo.tracks or three.any(func(line: MonsterData) -> bool: return three.count(line) > 1):
+					wrong["number"] += 1
+					continue
+				wrong["own"] += 1 if three.has(one) else 0
+				wrong["hard"] += 1 if three.any(func(line: MonsterData) -> bool: return not fair.has(line)) else 0
+				var covers: Callable = func(line: MonsterData) -> bool: return ZonesOffers.covers(_draw.chart, one, line)
+				wrong["cover"] += 1 if fair.any(covers) and not three.any(covers) else 0
+				var lacks: Callable = func(line: MonsterData) -> bool: return not kept.has(line)
+				wrong["new"] += 1 if fair.any(lacks) and not three.any(lacks) else 0
+				new_first += 1 if count == 7 and lacks.call(three[0]) else 0
+				for k: int in three.size():
+					var spot: Vector2 = drawn.first_spots[k]
+					for other: int in k:
+						var turn: float = (spot - drawn.start).angle_to(drawn.first_spots[other] - drawn.start)
+						wrong["apart"] += 1 if absf(rad_to_deg(turn)) < solo.tracks_apart - 0.1 else 0
+					var away: float = spot.distance_to(drawn.start)
+					wrong["far"] += 1 if away < solo.creature_far.x - 0.1 or away > solo.creature_far.y + 0.1 else 0
+					wrong["tight"] += 1 if _room(drawn, spot) < solo.creature_clear - 0.1 or maxf(absf(spot.x), absf(spot.y)) > 225.0 else 0
+				if n % 5 == 0:
+					var again: ZonesConfig = _drawn(code, [one], tamer_class)
+					wrong["same"] += 0 if again.first_kinds == drawn.first_kinds and again.first_spots == drawn.first_spots else 1
+				wrong["changed"] += 1 if _told(plain) != _told(drawn) else 0
 	_draw.on_collection_told([], null, null)
-	_check("finché ne manca una adatta, la creatura è di una linea nuova (%d partite)" % tried, known == 0, str(known))
-	_check("e nemmeno così è la sua, o una che gli resiste", hard == 0, str(hard))
-	_check("con la collezione piena, e per tutto il resto, è il sorteggio di sempre", moved == 0, str(moved))
+	print("%d partite sorteggiate" % tried)
+	_check("ogni volta tre creature di linee diverse", wrong["number"] == 0, str(wrong["number"]))
+	_check("mai la linea che si ha già in squadra", wrong["own"] == 0, str(wrong["own"]))
+	_check("nessuna resiste ai suoi colpi", wrong["hard"] == 0, str(wrong["hard"]))
+	_check("almeno una copre una debolezza del primo", wrong["cover"] == 0, str(wrong["cover"]))
+	_check("almeno una manca alla collezione, finché ce n'è una adatta", wrong["new"] == 0, str(wrong["new"]))
+	_check("e non sta sempre nella stessa direzione", new_first > 0 and new_first < lines.size() * CODES * 0.7, str(new_first))
+	_check("escono tutte le linee", seen.size() == lines.size(), str(seen.size()))
+	_check("in tre direzioni ben diverse", wrong["apart"] == 0, str(wrong["apart"]))
+	_check("a poca strada dalla partenza", wrong["far"] == 0, str(wrong["far"]))
+	_check("fuori da luoghi, tana e attività, e dentro la mappa", wrong["tight"] == 0, str(wrong["tight"]))
+	_check("con lo stesso codice sono le stesse, negli stessi posti", wrong["same"] == 0, str(wrong["same"]))
+	_check("il resto della partita è quello di sempre", wrong["changed"] == 0, str(wrong["changed"]))
+	_check("e nella partita di sempre non ci sono", wrong["plain"] == 0, str(wrong["plain"]))
 
 
 func _drawn(code: String, team: Array[MonsterData], tamer_class: ClassData) -> ZonesConfig:
@@ -180,19 +188,19 @@ func _told(drawn: ZonesConfig) -> String:
 	return str(parts)
 
 
-func _room(drawn: ZonesConfig) -> float:
-	var room: float = drawn.first_at.distance_to(drawn.lair) - drawn.lair_radius
+func _room(drawn: ZonesConfig, spot: Vector2) -> float:
+	var room: float = spot.distance_to(drawn.lair) - drawn.lair_radius
 	for place: StrongholdData in drawn.places:
-		room = minf(room, place.depth(drawn.first_at))
+		room = minf(room, place.depth(spot))
 	for errand: ZonesErrandData in drawn.errands:
-		room = minf(room, drawn.first_at.distance_to(errand.at))
+		room = minf(room, spot.distance_to(errand.at))
 	return room
 
 
 # --- L'incontro ----------------------------------------------------------------------------
 
 func _meet_checks() -> void:
-	var kind: EnemyData = _config.first_kind
+	var kind: EnemyData = _config.first_kinds[0]
 	await _put(_config.start)
 	await _frames(20)
 	_check("all'inizio lo si legge, e la freccia la indica", _reads("Una creatura qui vicino") and _hud.points(), _titles())
@@ -234,7 +242,7 @@ func _meet_checks() -> void:
 func _pact_checks() -> void:
 	_wound(1000.0)
 	await _frames(5)
-	_check("a zero va a terra, e resta lì", _first.state() == ZonesFirst.State.DOWN and _reads("%s è a terra" % _config.first_kind.monster.name_at(0)), _titles())
+	_check("a zero va a terra, e resta lì", _first.state() == ZonesFirst.State.DOWN and _reads("%s è a terra" % _config.first_kinds[0].monster.name_at(0)), _titles())
 	var down: Vector2 = _first.at()
 	_check("e lo si legge anche se si è appena andati via", _hud._open_left > 0.0)
 	await _put(down + Vector2(0.0, 80.0))
@@ -242,7 +250,7 @@ func _pact_checks() -> void:
 	var signs: Array = ($Main/EliteBars as EliteBars).shown_bars().map(func(bar: Dictionary) -> String: return str(bar.get("text", "")))
 	_check("senza un conto alla rovescia", signs == [EliteBars.DEFEATED_WORD], str(signs))
 	_check("aspetta anche se ci si allontana", _first.state() == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points() and _radar.has(down), str(_first.state()))
-	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _config.first_kind.monster.name_at(0)), _titles())
+	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _config.first_kinds[0].monster.name_at(0)), _titles())
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	await _key(KEY_E)
@@ -255,15 +263,15 @@ func _pact_checks() -> void:
 	if _pact._step == PactSystem.Step.MOVES:
 		_pact.on_moves_picked(_pact_screen.picked_moves())
 	await _frames(5)
-	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _config.first_kind.monster and _field.has(1), str(_squad.monsters.size()))
+	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _config.first_kinds[0].monster and _field.has(1), str(_squad.monsters.size()))
 	_check("e non la si cerca più", _first.state() == ZonesFirst.State.TAKEN and not _hud.points() and not _radar.has(down))
-	var kept_name: String = "%s è con te per sempre" % _config.first_kind.monster.name_at(0)
-	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_config.first_kind.monster], _titles())
+	var kept_name: String = "%s è con te per sempre" % _config.first_kinds[0].monster.name_at(0)
+	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_config.first_kinds[0].monster], _titles())
 	await _seconds(2.0)
 	_check("la partita va avanti", _time.sim_speed == 1.0 and _squad._world_positions[1].distance_to(_at()) < 12.0, "%.1f" % _squad._world_positions[1].distance_to(_at()))
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _frames(3)
-	_pact.pact_accepted.emit(77, _config.first_kind, null, 1)
+	_pact.pact_accepted.emit(77, _config.first_kinds[0], null, 1)
 	await _frames(3)
 	_check("un secondo patto con la stessa linea non annuncia niente", ($Main/StoryKeeper as StoryKeeper).story().kept.size() == 1)
 	_check("la prima roccaforte non cambia niente per chi l'ha presa", _first.state() == ZonesFirst.State.TAKEN)

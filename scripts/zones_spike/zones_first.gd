@@ -50,8 +50,8 @@ func at() -> Vector2:
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
-	_kind = drawn.first_kind
-	_at = drawn.first_at
+	_kind = drawn.first_kinds[0] if not drawn.first_kinds.is_empty() else null
+	_at = drawn.first_spots[0] if not drawn.first_spots.is_empty() else Vector2.ZERO
 	_share = 1.0
 	_elite = -1
 	# Finché la partenza non è detta il domatore è ancora dov'era.

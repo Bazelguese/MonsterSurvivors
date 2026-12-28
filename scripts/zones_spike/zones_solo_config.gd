@@ -13,6 +13,9 @@ extends Resource
 @export var creature_size: float = 1.0
 @export var creature_radius: float = 0.4
 @export var creature_speed: float = 1.0
+## Quante sono, e quanto sono lontane fra loro le direzioni in cui stanno (gradi).
+@export var tracks: int = 0
+@export var tracks_apart: float = 0.0
 ## Quanto è lontana dalla partenza, da quanto a quanto, e quanto sta alla larga da luoghi,
 ## tana e attività.
 @export var creature_far: Vector2 = Vector2.ZERO
