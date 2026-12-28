@@ -57,4 +57,5 @@ recover_seconds = 0.22
 charged_glow = 0.7
 end_seconds = 9.7
 end_beats = PackedFloat32Array(1.2)
-pips_at = Vector2(0.1, 0.72)
+pips_bone = "chest"
+pips_up = -1.45

@@ -384,12 +384,11 @@ const FRAME_SIDE: float = 1.35
 @export var fruit_pip_sheet: VfxSheet
 @export var fruit_pop_sheet: VfxSheet
 @export var fruit_pool_sheet: VfxSheet
-## Acini: quanto distanti fra loro e da quelli di un altro mostro (parti dell'altezza del boss), quanto
-## grandi, e quanto svelti lo seguono. Dove stanno lo dice il corpo del boss (pips_at).
+## Acini: quanto distanti fra loro e da quelli di un altro mostro (parti dell'altezza del boss) e quanto
+## grandi. Dove stanno lo dice il corpo del boss (pips_bone).
 @export var fruit_pip_ring: float = 0.07
 @export var fruit_lane: float = 0.17
 @export var fruit_pip_size: float = 0.36
-@export var fruit_follow: float = 7.0
 ## Lo scoppio di un acino (raggio).
 @export var fruit_pop_size: float = 0.9
 ## Chiodi: quanti, quanto davanti al boss, quanto distanti, quanto grandi.

@@ -4,11 +4,13 @@ extends "res://scripts/ui/duel_acts_test.gd"
 ## -- --only=colpo|frutti|resta --quit-at-end   (--headless --fixed-fps 60)
 ## -- --only=tutte --part=1/8 ... 8/8: ogni coppia di frutti e venti terne su tutti e otto i mostri
 ## Con xvfb-run: --shots=<cartella> --takes=furetto_mascherato:doppianana+pomodorosso*,lemure  (* = maturo)
-## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni).
+## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni, DIDASCALIA cosa scriverci sotto).
 ## Con --left in più: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
 const LOOKS: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const LEAD_SLACK: float = 0.04
+## Quanto possono stare lontani gli acini dalla schiena del boss, in parti della sua altezza.
+const STUCK_FAR: float = 0.5
 
 ## Chi è in campo, dal primo posto; e cosa ha mangiato ("doppianana", maturo con "*").
 var _crew: PackedStringArray = ["furetto_mascherato"]
@@ -289,6 +291,7 @@ func _check_left() -> void:
 	await _check_return()
 	await _check_who_leaves()
 	await _check_boss_moves()
+	await _check_attacks()
 	await _check_hurried()
 
 
@@ -390,6 +393,29 @@ func _check_boss_moves() -> void:
 	_check("il boss cade: gli acini scendono con lui", after[0].y < before[0].y - 0.5 and not _on_eyes(after[0]), "%.1f -> %.1f" % [before[0].y, after[0].y])
 	_stage.on_duel_ending(true)
 	_check("duello finito: non resta niente", _view().places(Duel.PIPS).is_empty() and _view().places(Duel.POOL).is_empty())
+
+
+# Per tutto ogni suo attacco, corsa e balzo compresi, gli acini gli restano addosso.
+func _check_attacks() -> void:
+	var played: DuelConfig = load("res://data/config/duel.tres")
+	played.interventions = true
+	await _open_with("uvalanga+orbitangerino", 1)
+	var attacks: Array[BossAttackData] = _duel.boss.attack_list()
+	for attack: BossAttackData in attacks:
+		await _open_with("uvalanga+orbitangerino", 1)
+		_duel.boss.body = _duel.boss.body.duplicate() as BossBodyData
+		_duel.boss.body.attacks = [] as Array[BossAttackData]
+		_duel.boss.attacks = [attack] as Array[BossAttackData]
+		_duel.interventions_offered.connect(func(_fighter: int, _rows: Array) -> void: _duel.on_action_chosen.call_deferred(0))
+		await _one_more()
+		await _until(func() -> bool: return _count("boss_attack_started") > 0)
+		var boss: DuelBoss = _stage.boss_figure()
+		var worst: float = 0.0
+		while _count("boss_attack_finished") == 0 or _view().flying() > 0:
+			worst = maxf(worst, _view().chest().distance_to(boss.model().joint("spine")) / boss.side)
+			await get_tree().process_frame
+		_check("%s: gli acini restano addosso al boss" % attack.display_name, worst < STUCK_FAR, "%.2f" % worst)
+	played.interventions = false
 
 
 # Il duello che non aspetta la scena: niente resta appeso.
@@ -534,15 +560,6 @@ const FILM: Array[Array] = [
 
 
 func _film_tour() -> void:
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.layer = 120
-	add_child(layer)
-	var title: Label = Label.new()
-	title.position = Vector2(60.0, 150.0)
-	title.add_theme_font_size_override("font_size", 44)
-	title.add_theme_constant_override("outline_size", 14)
-	title.add_theme_color_override("font_outline_color", Color.BLACK)
-	layer.add_child(title)
 	var part: PackedStringArray = _option("part", "1/1").split("/")
 	for k: int in range(part[0].to_int() - 1, FILM.size(), part[1].to_int()):
 		var take: Array = FILM[k]
@@ -552,7 +569,7 @@ func _film_tour() -> void:
 		for fruit: String in (take[1] as String).split("+", false):
 			var data: FruitData = load("res://data/fruits/%s.tres" % fruit.trim_suffix("*"))
 			lines.append(data.display_name + (" maturo" if fruit.ends_with("*") else "") + ": " + data.duel_text)
-		title.text = "\n".join(lines)
+		print("DIDASCALIA %02d %s" % [k, " | ".join(lines)])
 		await _pause(0.6)
 		var cut: int = Engine.get_frames_drawn()
 		await _one_more()

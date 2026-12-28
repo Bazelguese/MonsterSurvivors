@@ -6642,5 +6642,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Per provarlo**: dal titolo, Modalità, B; F5 apre il pannello dei frutti (1-8 un frutto, E il mostro dopo, X svuota); poi si attacca con l'attacco base.
 - **Corretto guardando le foto**: i colpi grandi coprivano la testa del boss, due stoccate sembravano una, gli acini sembravano fari, sul Padrone stavano per aria.
 - **Verificato**: `test_duel_fruit_look` (tutte le coppie e venti terne su tutti e otto, anche col Padrone), `test_duel_fruits` (145), e le prove di coreografie, interventi, attacchi del boss, momenti forti, schermata e cambio.
+- **Revisione indipendente**: corretto un difetto (quando il Padrone si buttava addosso a qualcuno gli acini restavano per aria); le piccolezze rimandate sono nel documento delle scelte.
 - **Trovato, non toccato**: `test_duel_alarm -- --only=rush --boss=padrone --boss-torn` ha un errore da prima (con quattro mostri, in un caso, gli occhi del Padrone escono di pochi pixel dallo schermo).
 - Aperto: il giudizio di Davide ("guardando il campo capisci che frutti ha mangiato chi attacca?"). Poi, col suo sì, F3.

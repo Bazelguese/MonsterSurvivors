@@ -12,4 +12,15 @@
 - (compito 3) Gli acini sono acini d'uva, del colore del colpo: spuntoni e anelli in miniatura sul petto del boss non si capivano — tre disegni.
 - (compito 3) Pozza e chiodi restano a terra dove sono anche se il boss scatta in avanti; gli acini lo seguono — una riga.
 - (compito 3) Un segnale in più, `fruit_struck`: dice quale cosa è scoppiata e di chi — nessun costo.
-- (compito 4) Dove stanno gli acini lo dice il corpo del boss (`pips_at`): il Padrone ha la testa molto in avanti e finivano per aria — un numero per ogni corpo nuovo.
+- (compito 4) Gli acini stanno attaccati a un osso del boss, detto dal suo corpo (`pips_bone`, `pips_up`): il Padrone ha la testa molto in avanti e finivano per aria — due righe per ogni corpo nuovo.
+
+## Trovato dalla revisione e corretto
+
+- Quando il Padrone si buttava addosso a qualcuno gli acini restavano indietro, per aria. Adesso gli stanno addosso, e una prova lo guarda per tutto ogni attacco.
+
+## Piccolezze trovate dalla revisione, rimandate
+
+- Mentre il boss tiene qualcuno in mano (la Presa), un acino può vedersi un attimo sopra un suo dito.
+- Alcuni tempi del disegno (quanto ci mette a comparire una cosa) stanno nel codice e non nel file dei numeri.
+- La prova del mostro che esce dal campo è fatta a tavolino, non con un cambio vero (la revisione l'ha provato davvero, e va).
+- Un mostro nuovo col suo colpo non messo nell'elenco dei fogli darebbe un errore: oggi non succede con nessuno degli otto.

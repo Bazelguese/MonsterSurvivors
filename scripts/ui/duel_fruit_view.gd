@@ -65,8 +65,6 @@ var _pops: Array[Pop] = []
 var _views: Dictionary[VfxSheet, View] = {}
 var _view: Basis = Basis.IDENTITY
 var _clock: float = 0.0
-## Il petto del boss, che segue la sua testa con calma (INF = non ancora visto).
-var _chest: Vector3 = Vector3.INF
 
 
 func setup(stage: DuelStage, config: DuelStageConfig) -> void:
@@ -178,16 +176,11 @@ func popping() -> int:
 
 # --- Dove stanno ---
 
-## Il petto del boss, un passo verso la camera: lì si attaccano gli acini e arrivano i colpi.
+## Il petto del boss, un passo verso la camera: lì si attaccano gli acini e arrivano i colpi. È un suo
+## osso, così ci restano anche quando corre, si butta addosso a qualcuno o cade.
 func chest() -> Vector3:
-	return (_chest if _chest.is_finite() else _chest_now()) + _toward() * _config.hit_ahead
-
-
-func _chest_now() -> Vector3:
-	var feet: Vector3 = _stage.boss_place()
-	var eyes: Vector3 = _stage.boss_figure().eyes_point()
-	var share: Vector2 = _stage.boss_figure().body().pips_at
-	return feet + Vector3(eyes.x - feet.x, 0.0, eyes.z - feet.z) * share.x + Vector3.UP * (eyes.y - feet.y) * share.y
+	var boss: DuelBoss = _stage.boss_figure()
+	return boss.model().joint(boss.body().pips_bone) + Vector3.UP * boss.body().pips_up + _toward() * _config.hit_ahead
 
 
 func _toward() -> Vector3:
@@ -285,11 +278,6 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if _stage == null or _stage.boss_figure() == null:
 		return
-	if not _things.is_empty() or not _flights.is_empty():
-		var now: Vector3 = _chest_now()
-		_chest = now if not _chest.is_finite() else _chest.lerp(now, 1.0 - exp(-delta * _config.fruit_follow))
-	else:
-		_chest = Vector3.INF
 	for thing: Thing in _things:
 		thing.age += delta
 		thing.away -= delta
