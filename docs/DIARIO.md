@@ -6215,3 +6215,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
+
+## 2026-12-28 — Il corpo base del domatore
+
+- Fatto: guardando il modello base insieme ai 12 set è venuto fuori che sotto i vestiti non c'è un corpo (solo collo e sciarpa), e che ogni set rifà le stesse gambe e spalle. Davide: "Fai il corpo base". Nuova ricetta `tools/tamer_base.py`: maglia a maniche arrotolate, avambracci e mani nudi, pantaloni, stivali, viso intero anche senza sciarpa; stesse ossa e movimenti. Vetrina `scenes/tests/test_tamer_base.tscn`. Corretti nel domatore di oggi e nei set sei difetti: buchi in cima a capelli e cappello, polsino staccato, ciuffi che galleggiavano, tacchi neri, puntini sul viso.
+- Aperto: il corpo aspetta il giudizio di Davide e non è ancora nel gioco. Poi va progettato con lui come l'equipaggiamento ci si mette sopra a pezzi, e cosa fare dei 12 set.
