@@ -1998,7 +1998,7 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 
 # Le viste vanno bene per com'è adesso: dritto è alto, a quattro zampe bastano quelle di tutti.
 func _fit_views() -> void:
-	_numbers = _plain.for_body(_boss.body()) if _boss.model().worn_body() == 0 else _plain
+	_numbers = _plain.for_body(_boss.body()) if _boss.model().worn_body() == 0 else _plain.for_low_body(_boss.body())
 
 
 ## Un attacco su tutti: la vista larga; più larga e più alta per chi si butta addosso con tutto il corpo, se no la testa

@@ -46,8 +46,8 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 - **P3, il duello (fatto il 2026-12-27, solo nel duello di prova):** Davide ha rimandato il posto ("Ci pensiamo poi") e ha scelto "Padrone nel duello": tasto B, poi Tab. Vita, elementi e attacchi sono quelli di Rampasso, in prestito. Colpisce buttandosi addosso con tutto il corpo: zampata, artigliata, morso, e da lontano sputa. A metà vita si strappa la faccia e combatte a quattro zampe.
 - **P3, correzioni (2026-12-27):** Davide: "sembra piccolo", "le animazioni fanno ridere", "non guarda mai il bersaglio", "sono da rifinire le animazioni da attacco". Fra i due corpi di prova ha scelto "lunghissimo", con la testa più grande ("se viene sproporzionata va bene, purché resti inquietante e non esageratamente ridicola"). Rifatti: proporzioni (`tools/padrone_proportions.py`), tutti i movimenti (pesanti, testa bassa, niente voli), attacchi (carica, corpo che ci cade sopra, tempo di rialzarsi), sguardo sul bersaglio (`BossModel.watch`, misurato da una prova). Approvate il 2026-12-28.
 - **P4, gli attacchi e la regola:** sezione "P4" qui sotto, in due parti (P4a e P4b).
-- **P5, la tana.** Compresi i movimenti dell'ingresso (`arise`, `bow`, `leer`, `command`, `crush`, `stir`), che ha solo L'ultimo domatore.
-- **P6, la prova generale.**
+- **P5, la tana (fatto il 2026-12-28):** corpo e tre scene sue, ingresso, caduta e 20:00, tutte approvate.
+- **P6, nella partita e prova generale (fatto il 2026-12-28, "Scene ok, mettilo"):** nel sorteggio della brughiera al posto di Rampasso. Restano da fare i due movimenti nuovi di P4b e l'attacco speciale suo.
 
 ## Il carattere in piedi (scelto da Davide il 2026-12-28)
 

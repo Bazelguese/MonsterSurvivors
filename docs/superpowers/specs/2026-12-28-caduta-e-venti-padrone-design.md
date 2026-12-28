@@ -1,6 +1,6 @@
 # Il Padrone: la caduta e le 20:00
 
-*2026-12-28. Terzo e quarto pezzo della sua tana, dopo l'ingresso (`2026-12-28-ingresso-padrone-design.md`). Davide: "Camera ok, vai avanti". **Tavole approvate ("Tavole ok, costruisci") e scene costruite lo stesso giorno: aspettano il suo giudizio sul video.***
+*2026-12-28. Terzo e quarto pezzo della sua tana, dopo l'ingresso (`2026-12-28-ingresso-padrone-design.md`). Davide: "Camera ok, vai avanti". **Tavole approvate ("Tavole ok, costruisci") e scene costruite lo stesso giorno. Giudizio sul video: "Scene ok, mettilo".***
 
 Tavole: `docs/bozze/caduta_e_venti_padrone/caduta.jpg` e `venti.jpg` (in `attrezzi/` i file usa e getta con cui sono fatte).
 

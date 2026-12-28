@@ -68,6 +68,7 @@ impact_up = 0.8
 words_aside = 0.1
 alarm_tilt = 2.0
 choice_tilt = 2.0
+choice_tilt_low = 3.6
 wide_room = 1.12
 wide_up = 0.8
 cast_share = 0.5

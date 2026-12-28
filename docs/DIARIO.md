@@ -6753,3 +6753,13 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 
 - Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
 - Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
+
+## 2026-12-28 — Il Padrone nella brughiera, al posto di Rampasso
+
+- Davide: "Scene ok, mettilo". Nel sorteggio della brughiera (e della notte nel Bosco, che copia lo stesso elenco) adesso ci sono Il Padrone, Lombrico, Squalo e Sfinge; arena e canyon tengono L'ultimo domatore col set di Rampasso.
+- Il suo shader si prepara durante il caricamento, così la prima volta che compare il gioco non scatta.
+- Corretto: la spazzata con 3 o 4 mostri passava lontana da quelli in mezzo (braccio e corpo si sommavano, e la strada era dritta mentre i mostri stanno ad arco); adesso la mano tocca ognuno. Il ritratto era rimasto a una posa vecchia, con la testa tagliata e senza occhi rossi: rifatto intero. A quattro zampe, da vicino, il menu gli copriva gli occhi quando ringhiava: la telecamera guarda un po' più in basso.
+- Misurato con 60 duelli per riga, livello 12, 2-3-4 mostri: scegliendo bene si vince il 98, 93 e 100% (Rampasso 98, 97, 100), intervenendo a caso il 98, 95 e 80% (95, 88, 85). Nessun numero toccato.
+- Provato con partite automatiche: tana, caduta e duello vinto in 6 giri; arrivo delle 20:00 e duello vinto in 8; le 20:00 anche nel Bosco. Nessun errore.
+- La prova delle attese (`test_duel_moments -- --only=whole`, ora anche `--count=N`) misura a parte la scena in cui si strappa la faccia, che dura di più e capita una volta sola.
+- Aperto: due movimenti nuovi e l'attacco speciale suo (oggi è quello di Rampasso), `DESIGN.md` da aggiornare col sì di Davide, 12 pose estreme dello sguardo su 388 in cui testa e corpo si toccano (`tools/padrone_gaze.py`), il giudizio di Davide giocando.

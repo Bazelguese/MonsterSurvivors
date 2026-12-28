@@ -57,6 +57,8 @@ extends Resource
 @export var alarm_tilt: float = 0.0
 ## E di quanti gradi guarda più in su mentre si sceglie una mossa, addosso a un mostro.
 @export var choice_tilt: float = 0.0
+## E di quanti gradi guarda più in giù quando ha cambiato corpo e sta basso: se no il menu gli copre gli occhi.
+@export var choice_tilt_low: float = 0.0
 ## Lo stesso, quando il colpo prende tutti e la vista è quella larga.
 @export var wide_room: float = 1.0
 @export var wide_up: float = 0.0

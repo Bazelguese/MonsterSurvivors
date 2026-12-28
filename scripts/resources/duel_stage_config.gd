@@ -700,6 +700,16 @@ func for_body(body: BossBodyData) -> DuelStageConfig:
 	return out
 
 
+## Lo stesso, per un boss che ha cambiato corpo e adesso sta basso (choice_tilt_low).
+func for_low_body(body: BossBodyData) -> DuelStageConfig:
+	if body == null or body.choice_tilt_low == 0.0:
+		return self
+	var out: DuelStageConfig = duplicate() as DuelStageConfig
+	out.choice_shot = _raised(choice_shot, 0.0, 1.0)
+	out.choice_shot.tilt += body.choice_tilt_low
+	return out
+
+
 func _raised(shot: DuelShot, up: float, room: float) -> DuelShot:
 	var out: DuelShot = shot.duplicate() as DuelShot
 	out.source = shot.origin()
