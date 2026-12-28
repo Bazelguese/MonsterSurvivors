@@ -6407,3 +6407,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Al loro posto una parola intera di un materiale solo. Tre versioni fra cui scegliere: smalto, sciarpa, pietra (`docs/bozze/interfaccia/22_parole_grandi.jpg`).
 - Scelta di Davide, lo stesso giorno: "Mi piace molto lo smalto". Tolte le altre due versioni e il codice delle lettere ritagliate; le prove misurano la parola nuova, coda e ombra comprese (stava troppo in basso, alzata).
 - Aperto: il giudizio di Davide su S6; poi S7, la prova generale.
+
+## 2026-12-28 — L'interfaccia mentre si gioca, S7: la prova generale
+
+- Giudizio di Davide su S6: "Va bene, fai S7".
+- Partite automatiche intere coi menu aperti ogni tanto, con 2, 3 e 4 mostri; partite fotografate a 20, 45 e 70 gradi, di notte, con la ruggine e nella nebbia.
+- Trovati e corretti: l'opzione "Avvisi" finiva fuori dallo schermo; un avviso si apriva vuoto per un attimo; "Liv. N!" e il nome di chi si è evoluto avevano ancora il carattere di Godot; gli elementi di un ostacolo potevano finire sotto un avviso.
+- Errore mio nelle prove dei passi S2-S6: davo alla partita automatica i numeri al posto dei nomi (`--class=1`), e lei giocava sempre con lo Specialista. Ora un nome sbagliato la ferma.
+- Aperto: il giudizio di Davide sul piano intero; gli fps sul suo PC; se scrivere lo smalto in `docs/DESIGN.md`; il guardaroba e il titolo, ancora nella veste di prima.

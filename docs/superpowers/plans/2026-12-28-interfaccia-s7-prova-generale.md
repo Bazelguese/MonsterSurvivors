@@ -9,3 +9,8 @@
 - *Avvisi:* aprendosi, per un attimo il nastro era aperto e vuoto. Ora ogni riga compare appena il nastro le arriva sotto.
 - *Scritte sul campo:* "Liv. N!" e il nome di chi si è evoluto avevano ancora il carattere di Godot. Ora sono in smalto.
 - *Partita automatica:* `--class` e `--squad` vogliono i nomi (`stratega`, `colibri_vortice`), non i numeri; coi numeri ripiegava in silenzio sullo Specialista. **Nei passi S2-S6 le "tre classi" delle partite automatiche erano quindi sempre lo Specialista**; i casi con 2 e 4 mostri li coprivano solo le prove delle schermate. Ora un nome sbagliato la ferma, e le tre classi sono state giocate davvero qui.
+- *Ostacoli:* i nomi dei due elementi sopra un ostacolo potevano finire sotto un avviso; ora si spostano come gli altri nomi sul campo.
+
+**Foto:** `docs/bozze/interfaccia/23_prova_generale/`.
+
+**Visto e lasciato com'è:** nella scena di luce dell'evoluzione il nome del mostro è in un altro carattere (maiuscolo, bianco); quella scena l'ha approvata Davide così, quindi si cambia solo se lo dice lui.
