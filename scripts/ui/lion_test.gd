@@ -296,12 +296,13 @@ func _test_tre() -> void:
 	for on: bool in [false, true]:
 		_give(SELF, "collezionista" if on else "")
 		var i: int = _place(_at(SELF) + Vector2(2.5, 0.0))
+		await _ready_again(FERRET_HERE)
+		_hold(0.0)
+		# Dopo l'attesa, se no la bruciatura può finire prima del colpo.
 		_ignite(i)
 		_horde._status[i] |= Horde.STATUS_SLOW
 		_horde._slow_left[i] = 6.0
 		_horde._write_look(i)
-		await _ready_again(FERRET_HERE)
-		_hold(0.0)
 		await _launch(FERRET_HERE, SPORES, _at(FERRET_HERE), _horde._pos[i])
 		await _frames(4)
 		_check((_horde._state[i] == Horde.STATE_DOWNED) == on, "il terzo stato lo manda a terra" if on else "senza la passiva no", _horde._states_on(i))
