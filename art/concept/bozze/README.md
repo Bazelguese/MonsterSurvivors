@@ -1,4 +1,4 @@
-# Bozze evolutive 40–48
+# Bozze evolutive 40–49
 
 [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
 
@@ -18,6 +18,7 @@ Immagini di riferimento. **Davide, 2026-12-28: vanno bene così come sono**, non
 | 47A · Granchio scultore | ![47A · Granchio scultore, stadio 1](granchio_1.webp) | ![47A · Granchio scultore, stadio 2](granchio_2.webp) | ![47A · Granchio scultore, stadio 3](granchio_3.webp) |
 | 47C · Ratto canguro | ![47C · Ratto canguro, stadio 1](ratto_canguro_1.webp) | ![47C · Ratto canguro, stadio 2](ratto_canguro_2.webp) | ![47C · Ratto canguro, stadio 3](ratto_canguro_3.png) |
 | 48A · Serpente delle correnti | ![48A · Serpente delle correnti, stadio 1](serpente_1.webp) | ![48A · Serpente delle correnti, stadio 2](serpente_2.png) | ![48A · Serpente delle correnti, stadio 3](serpente_3.webp) |
+| 49A · Geco elettrostatico | ![Geco 1](geco_1.webp) | ![Geco 2](geco_2.png) | ![Geco 3](geco_3.png) |
 
 [Variante bipede del primo cactus](cactus_1_variante.webp)
 
@@ -122,3 +123,15 @@ Stadio 3 ritoccato con gambe più grosse e punte ripristinate. Proposta per il C
 | Da nero | Ricciolo | S verticale | Grande arco con cresta e corna |
 
 Un solo ricciolo in tutti gli stadi, con la versione corretta al secondo. Proposta per Attorno. Le correnti sollevano i nemici e li trascinano lungo il bordo del ciclone.
+
+## 49A. Fulmine — Geco elettrostatico (bozza)
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Prima scintilla | Scarica tra i palmi | Conduzione lungo il corpo |
+| Cosa c'è di nuovo | Cuscinetti azzurri | Piccole spine dorsali | Cresta conduttrice fino alla coda |
+| Cosa si aggiorna | Un palmo acceso | Due dischi sui palmi | Polpastrelli turchesi e coda ad arco |
+| Posa | Una zampa alzata | In piedi, mani aperte | Accovacciato, braccia divaricate |
+| Da nero | Testa tonda e ricciolo | Busto eretto e coda spessa | Dorso dentellato sotto un grande arco |
+
+Stadi 2 e 3 corretti con cinque dita per mano. Proposta per il Campo. Le impronte cariche si collegano con archi elettrici.

@@ -4,11 +4,11 @@
 
 Sviluppare una sola creatura alla volta. Proporre sempre tre prompt Midjourney A, B e C per lo stesso stadio della stessa creatura, con sagome diverse e una preferenza motivata. Davide sceglie quali provare. Tenere qui le idee interessanti rimandate, senza avviare altre linee in parallelo. I numeri delle alternative restano quelli originali.
 
-## In lavorazione · 49A, geco elettrostatico
+## Bozza completa · 49A, geco elettrostatico
 
 Fulmine puro. Primo stadio scelto in chat. Giallo limone, ventre crema, occhi viola con maschera antracite, piccolo dente, coda fasciata che sale in un solo ricciolo. La zampa rivolta verso chi guarda ha un cuscinetto luminoso centrale collegato ai polpastrelli azzurri.
 
-Per il secondo stadio provare un corpo allungato in arrampicata diagonale. Le zampe anteriori si aprono a ventaglio e la carica passa a entrambe. Preservare la leggibilità dei cuscinetti. Proposta per il Campo, impronte che si collegano con un arco elettrico.
+[Tre stadi in galleria](../art/concept/bozze/README.md#49a-fulmine--geco-elettrostatico-bozza). Stadi 2 e 3 corretti con cinque dita per mano. Proposta per il Campo, impronte che si collegano con un arco elettrico.
 
 ## Idee da riprendere
 
