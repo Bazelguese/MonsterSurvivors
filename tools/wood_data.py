@@ -201,7 +201,8 @@ def main():
     # Dove passano creatura rara e Colosso, e quanto lontano comincia il temporale: il Bosco è più largo della brughiera.
     put("roam", "Rect2(-590, -285, 550, 685)")
     put("storm_ends", "380.0")
-    put("quarter_areas", "Array[Rect2]([])")
+    put("quarter_areas", "Array[Rect2]([%s])" % ", ".join("Rect2(%g, %g, %g, %g)" % q for q in wood.QUARTERS))
+    put("quarter_edge", "Rect2(%g, %g, %g, %g)" % wood.EDGE)
     (ROOT / "data/config/zones_wood.tres").write_text(text)
     (ROOT / "data/config/wood_arena.tres").write_text('''[gd_resource type="Resource" script_class="ArenaConfig" format=3]
 

@@ -405,6 +405,7 @@ func _quarter(drawn: ZonesConfig, monsters: Array[MonsterData]) -> ZonesQuarterD
 	var quarter: ZonesQuarterData = kinds[0].duplicate()
 	quarter.wind = Vector2.RIGHT.rotated(rng.randi() % 4 * PI * 0.5).round()
 	quarter.chance = rng.randf() * TAU
+	quarter.edge = config.quarter_edge
 	var best: int = -1
 	for area: Rect2 in areas:
 		var one: ZonesQuarterData = quarter.duplicate()

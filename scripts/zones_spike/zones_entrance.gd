@@ -54,6 +54,8 @@ signal fall_ended
 ## La scena in cui sbuca alle 20:00, dovunque sia.
 @export var rise_config: ZonesEntranceConfig
 @export var terrain: TerrainData
+## La mappa coi suoi tronchi, se ne ha: chi sbuca fra gli alberi si guarda da dove non lo coprono.
+@export var map_shape: MapShape
 ## Il centro della mappa: la tana si apre da quella parte (come in ZonesConfig).
 @export var middle: Vector2 = Vector2.ZERO
 ## Spento, si passa subito alla fine: per le prove che parlano d'altro.
@@ -72,6 +74,7 @@ const PARRY_ARC: float = 0.5
 ## Il disegno sta in piedi sul suo punto: la mano la prende con le zampe davanti, non coi piedi.
 const PARRY_LOW: float = 0.9
 const PARRY_FALLS: float = 0.5
+const SIGHT_FAR: float = 45.0
 
 ## La scena che si gioca, e se è la caduta.
 var _now: ZonesEntranceConfig
@@ -84,6 +87,8 @@ var _is_out: bool = false
 var _tamer: Vector2 = Vector2.ZERO
 ## Le costruzioni della brughiera: dove, e quanto sono larghe.
 var _solids: PackedVector3Array = PackedVector3Array()
+## Quelle, e i tronchi, vicini alla scena che si sta girando.
+var _between: PackedVector3Array = PackedVector3Array()
 var _home: Vector2 = Vector2.ZERO
 ## Verso il varco, e a destra guardando di là.
 var _way: Vector2 = Vector2.DOWN
@@ -489,6 +494,7 @@ func _clearest(wanted: Vector2, center_of: Callable) -> Vector2:
 	var before: Array[Vector2] = [_home, _way]
 	var best: Vector2 = wanted
 	var least: float = INF
+	_between = SightLine.around(center_of.call(wanted), SIGHT_FAR, _solids, terrain, map_shape)
 	for n: int in WAYS if _now != null else 0:
 		var turned: float = TAU * n / WAYS
 		_face(wanted.rotated(turned))
@@ -508,7 +514,7 @@ func _clearest(wanted: Vector2, center_of: Callable) -> Vector2:
 func _hidden(shot: ZonesShot) -> float:
 	var look: Vector3 = _spot(shot.look_to)
 	var eye: Vector3 = look + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.y))) * CameraConfig.eye_offset_for(shot.tilt.y, shot.distance.y)
-	return SightLine.hidden(eye, look, terrain, null, _solids)
+	return SightLine.hidden(eye, look, terrain, map_shape, _between)
 
 ## Dove sta il boss alla fine della scena.
 func boss_at() -> Vector2:

@@ -378,13 +378,14 @@ func _clearest(wanted: float) -> float:
 	var best: float = wanted
 	var least: float = INF
 	var distance: float = maxf(_distance_for(_cast.timing.shares.x), _distance_for(_cast.timing.shares.z))
+	var solids: PackedVector3Array = SightLine.around(_cast.at, distance, _solids, terrain, map_shape)
 	for n: int in config.ways:
 		# Uno di qua e uno di là, sempre più lontano: a pari merito vince il più vicino.
 		var turned: float = 360.0 / config.ways * ceili(n * 0.5) * (1.0 if n % 2 == 0 else -1.0)
 		var way: Basis = Basis(Vector3.UP, deg_to_rad(wanted + turned))
 		var hidden: float = config.turn_weight * absf(turned) / 180.0
 		for tilt: float in [_cast.timing.tilts.x, _cast.timing.tilts.z] as Array[float]:
-			hidden += SightLine.hidden(_middle() + way * CameraConfig.eye_offset_for(tilt, distance), _middle(), terrain, map_shape, _solids)
+			hidden += SightLine.hidden(_middle() + way * CameraConfig.eye_offset_for(tilt, distance), _middle(), terrain, map_shape, solids)
 		hidden += config.people_weight * _people_between(way, distance)
 		if hidden < least - 0.001:
 			least = hidden

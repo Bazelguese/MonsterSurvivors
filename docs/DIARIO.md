@@ -6781,3 +6781,13 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prova nuova: `test_duel_boss_attacks -- --only=feet` (12 colpi per forma: un piede appoggiato non scivola di più di 0,6). Nella prova della spazzata, per chi sta piantato la mano può passare a 2,3 unità da ognuno invece di 2: non va più a cercarlo spostando il corpo.
 - Ogni attacco dura circa un secondo in più, perché al suo posto ci torna a passi. L'ultimo domatore non cambia.
 - Aperto: il giudizio di Davide sui colpi; poi unire la PR e scrivere Il Padrone in `docs/DESIGN.md`, col suo sì.
+
+## 2026-12-28 — Bosco: ostacoli e zona che cambia (fine di N4), prova generale (N6)
+
+- Davide: "Unisci e vai avanti". PR 223 unita. Nel Bosco ci sono i quattro ostacoli e le quattro regole della zona che cambia: la terra rotta e quella del quarto hanno gli stessi disegni della brughiera (ora in comune), schiariti per la notte; nell'incendio bruciano anche le chiome degli alberi, l'Albero padre no. La mappa mostra la zona.
+- Difetto trovato e corretto: attività e ostacoli avevano la foschia della brughiera, che oltre 240 unità dal centro copre tutto, e nel Bosco sparivano.
+- Provato: 26 controlli sul Bosco e quelli della mappa e della brughiera toccati, 0 sbagliati; tre notti del bot con attività, eventi e ostacoli (4 o 5 roccaforti libere in 11-12 minuti di gioco, mai nessuno dentro un tronco, menu a posto), ognuna con una regola diversa.
+- Altre tre notti fino in fondo, una per classe (fiori, incendio, allagato): tutte vinte, duello in 5, 6 e 5 giri con 4 roccaforti libere, nessun errore e nessuno dentro un tronco. Il piano N1-N6 è finito.
+- Aperto: giudizio di Davide sulla notte nel Bosco, fps sul suo PC (F1), conferma delle due scelte di Claude (grande carica fuori, via passerella e segni).
+- Corretto: le scene dell'evoluzione e del boss che sbuca alle 20:00 non sapevano dei tronchi, e nel Bosco un albero poteva finire davanti alla telecamera. Ora i tronchi li conta `SightLine.around`, uguale per tutte e due.
+- `test_wood` ha `--reel=S`: filma le zone che cambiano e gli ostacoli che si rompono (40 secondi mandati a Davide).
