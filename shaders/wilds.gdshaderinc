@@ -23,6 +23,15 @@ uniform float haze_most = 0.9;
 // Nel bosco l'aria è più verde e più vicina.
 uniform vec3 wood_air : source_color = vec3(0.4, 0.5, 0.35);
 uniform float in_woods = 0.0;
+// La notte del Bosco (0 = la Terra intatta di giorno): a terra terriccio, muschio, foglie, funghi. I colori
+// arrivano dalle ore (WildsHourData); dream = quanto fanno luce funghi e fiori.
+uniform int enchanted = 0;
+uniform float dream = 0.0;
+uniform vec3 mist_color : source_color = vec3(0.3);
+uniform float mist_most = 0.0;
+uniform vec3 glow_color : source_color = vec3(0.3, 0.9, 0.8);
+uniform vec3 moss_low : source_color = vec3(0.1);
+uniform vec3 moss_high : source_color = vec3(0.3);
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) {
@@ -48,7 +57,16 @@ float storm_light(vec2 p) {
 	return mix(1.0, 0.56 + 0.26 * smoothstep(0.35, 0.65, roll), s * 0.85) + storm_flash * (0.25 + 0.55 * s);
 }
 
-vec3 aired(vec3 c, vec3 world, vec3 eye) {
+// La foschia della notte, a banchi e bassa: sta ai piedi degli alberi e mai addosso a chi guarda.
+float mist_at(vec3 world, vec3 eye) {
+	float d = length(world - eye);
+	if (mist_most <= 0.0 || d < 9.0) { return 0.0; }
+	float bank = smoothstep(0.36, 0.66, fbm(world.xz * 0.032 + vec2(clock * 0.012, 3.0)));
+	return mist_most * bank * smoothstep(3.6, 0.2, world.y - ground_at(world.xz)) * smoothstep(9.0, 38.0, d);
+}
+
+// mist = mist_at, che piante e alberi contano una volta per punto e non per pixel.
+vec3 aired_in(vec3 c, vec3 world, vec3 eye, float mist) {
 	c *= storm_light(world.xz);
 	vec3 ray = world - eye;
 	float d = length(ray);
@@ -57,8 +75,9 @@ vec3 aired(vec3 c, vec3 world, vec3 eye) {
 	vec3 air = mix(haze_color, haze_sun, pow(max(dot(ray, sun_way), 0.0), 3.0));
 	c = mix(c, air, much);
 	float near = in_woods * 0.55 * (1.0 - exp(-max(d - 22.0, 0.0) / 110.0)) * smoothstep(420.0, 90.0, d);
-	return mix(c, wood_air, near);
+	return mix(mix(c, wood_air, near), mist_color, mist);
 }
+vec3 aired(vec3 c, vec3 world, vec3 eye) { return aired_in(c, world, eye, mist_at(world, eye)); }
 // Le pozze (Fonte calda, Torbiera): x, z, raggio (0 = non c'è), e com'è, come in moor_ground: 0 acqua, sotto zero
 // acqua che bolle, 1 fango, 2 fango secco.
 uniform vec4 pools[9];
@@ -89,5 +108,7 @@ float healed(vec2 p) {
 	}
 	return most;
 }
+// Dove le piante crescono a gruppi: larghi (x) e stretti (y: i funghi; tools/wilds_bake.py ce li posa).
+vec2 patches(vec2 p) { return vec2(vnoise(p * 0.055 + 33.0), vnoise(p * 0.12 + 71.0)); }
 // Pieno sole o ombra, con un gradino netto.
 vec3 lit_by(vec3 c, float light) { return c * mix(shade_color, sun_color, light); }

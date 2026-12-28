@@ -14,20 +14,23 @@ MATERIALS = ["ground", "water", "fall", "sky", "trees", "grey", "red", "black", 
 EXT = [("PackedScene", "res://scenes/moor.tscn", "base"), ("Resource", "res://data/config/zones_wood.tres", "wood_zones"), ("Resource", "res://data/wilds/wood_terrain.tres", "wood_terrain"),
        ("Resource", "res://data/config/wood_arena.tres", "wood_arena"), ("Resource", "res://data/wilds/wood_shape.tres", "shape"), ("Resource", "res://data/wilds/land.tres", "data"),
        ("Resource", "res://data/config/wilds.tres", "numbers"), ("Script", "res://scripts/zones_spike/zones_wood.gd", "s_wood"),
-       ("Script", "res://scripts/systems/wilds_land.gd", "s_land"), ("Script", "res://scripts/systems/wilds_growth.gd", "s_growth"), ("Resource", "res://data/wood/map_art.tres", "map_art")]
+       ("Script", "res://scripts/systems/wilds_land.gd", "s_land"), ("Script", "res://scripts/systems/wilds_growth.gd", "s_growth"), ("Script", "res://scripts/systems/wilds_glimmer.gd", "s_glimmer"), ("Resource", "res://data/wood/map_art.tres", "map_art")]
+SHADERS = ["wilds_spark", "wilds_beam", "wilds_ground", "wilds_tree", "wilds_plant", "wilds_rock", "wilds_water", "wilds_fall", "hub_sky"]  # si preparano durante il caricamento
+EXT += [("Shader", f"res://shaders/{s}.gdshader", f"sh_{s}") for s in SHADERS]
 EXT += [("Material", f"res://data/wilds/{m}.tres", f"w_{m}") for m in MATERIALS]
 MORE = {  # che altro cambia nei nodi della brughiera
-    "Moor": 'script = ExtResource("s_wood")\nland = NodePath("../Land")\ngrowth = NodePath("../Growth")\ncamera = NodePath("../CameraRig")\nshape = ExtResource("shape")\ndata = ExtResource("data")\n'
+    "Moor": 'script = ExtResource("s_wood")\nland = NodePath("../Land")\ngrowth = NodePath("../Growth")\nglimmer = NodePath("../Glimmer")\ncamera = NodePath("../CameraRig")\nshape = ExtResource("shape")\ndata = ExtResource("data")\n'
             'numbers = ExtResource("numbers")\nfog_span = Vector2(90, 420)\nis_built = false\n',
     "Arena": "draws_ground = false\n",
     "ZonesStory": 'art = ExtResource("map_art")\noutside = "nel Bosco vecchio"\n',
     "ZonesEvents": 'map_shape = ExtResource("shape")\n',
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": 'map_shape = ExtResource("shape")\nmiddle = Vector2(-300, 60)\n',
+    "ShaderWarmup": "place_shaders = Array[Shader]([" + ", ".join(f'ExtResource("sh_{s}")' for s in SHADERS) + "])\n",
     "ZonesErrandView": "fog_span = Vector2(90, 420)\n",
     "ZonesObstacleView": "fog_span = Vector2(90, 420)\n",
 }
-LISTS = {"Moor": 'node_paths=PackedStringArray("land", "growth", "camera")'}
+LISTS = {"Moor": 'node_paths=PackedStringArray("land", "growth", "glimmer", "camera")'}
 WILD = '''[node name="Land" type="Node3D" parent="." index="0"]
 script = ExtResource("s_land")
 config = ExtResource("numbers")
@@ -49,6 +52,12 @@ terrain = ExtResource("wood_terrain")
 data = ExtResource("data")
 plant_material = ExtResource("w_plants")
 tree_material = ExtResource("w_trees")
+is_night = true
+
+[node name="Glimmer" type="Node3D" parent="." index="0"]
+script = ExtResource("s_glimmer")
+config = ExtResource("numbers")
+terrain = ExtResource("wood_terrain")
 '''
 parts = []
 for name in list(nodes) + sorted({*shaped, *MORE} - set(nodes)):

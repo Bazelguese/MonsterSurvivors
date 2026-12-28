@@ -1056,7 +1056,8 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 - **Gemme** per ciò che si conta o si preme: tasti, posto nella coda, mosse in ricarica.
 - **Un carattere solo**, Grenze nero corsivo, mai sotto i 24 punti. **Bianco** per leggere, **giallo** per ciò che conta, **rosso** per il pericolo.
 - **Parole grandi di smalto solo nei momenti forti:** patto, evoluzione, All-Out. Intere: niente lettere ritagliate né iniziali su una tessera (Davide: "è troppo uguale a persona"; lo smalto l'ha scelto lui fra tre versioni).
-- **Mai** bagliori, sfumature lisce, toni cupi, caselle tutte uguali.
+- **Mai** bagliori, sfumature lisce, toni cupi nei pezzi, caselle tutte uguali.
+- **Dietro, i luoghi veri del gioco** (Davide, 2026-12-28: "voglio delle schermate più dark in tal senso", "se abbiamo dei begli ambienti sfruttiamoli al meglio"). Al posto degli sfondi finti: fuori dalla partita la cabina e quello che le sta attorno, in partita il luogo dove si è. Cupo è il posto, accesi restano i pezzi da leggere e da premere. Taglio da cinema: inquadrature che cambiano con la scelta, telecamera che si muove senza stacchi, pochi pezzi sopra. Si fa una schermata alla volta; la prima è il guardaroba.
 
 **Mentre si gioca lo schermo respira** (Davide, 2026-12-28: la prima versione: "molto bello ma forse troppo"). A riposo quasi niente, e mai un fondo nero dietro. Un pezzo cresce quando gli succede qualcosa, poi si ritira. Tenendo premuto **Tab** si legge tutto.
 
@@ -1079,7 +1080,7 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 - **I menu e le schermate "luogo"** (pausa, mappa, squadra, cimeli, prima schermata, fine della partita): ognuno è un posto vero, col suo disegno, fatto di stoffa e di scritte gotiche.
 - **Il duello col boss:** resta in veste Elettrico; se cambiarlo si decide dopo.
-- **Il guardaroba** (scelto da Davide fra tre bozze il 2026-12-28): il domatore grande sui raggi del colore del set; quattro lame (tutto, testa, mani, vestito) dicono da dove viene ogni pezzo; i set stanno in fila sotto.
+- **Il guardaroba** (Davide, 2026-12-28): è la sartoria nella via delle botteghe, dietro la porta della cabina. Si arriva dal fondo della via; ogni lama ha la sua inquadratura (tutto, testa, mani, vestito) e dice da dove viene il pezzo, se sono mescolati; i set stanno in fila nella banda nera sotto, il nome è scritto grande.
 - **Il titolo e i caricamenti** (approvati da Davide il 2026-12-28, "La brughiera, procedi"): il gioco si apre sul tramonto, con Parti (la brughiera), Modalità (tutte le altre partite e le prove, ognuna con una frase), Opzioni, Esci. Ogni passaggio ha la stessa schermata: uno dei mostri corre verso il sole, e quanto gli manca è quanto manca; sotto, un consiglio. Da ogni posto si torna al titolo. Ricominciare e passare dalla tana al duello restano immediati.
 
 ## Style bible e pipeline AI

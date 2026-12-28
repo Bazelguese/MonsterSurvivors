@@ -6,8 +6,11 @@ extends Node3D
 const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres")
 ## Quelli del duello e della vetrina delle mappe non servono alla partita, e nemmeno la polvere in cui si
 ## disfa il boss: succede solo nel duello.
+## Gli habitat ("habitat") sono di "Chi ti segue?", prima della partita: si preparano lì, mentre è buio.
 ## Il Coro si vede solo nella sua vetrina; i brandelli del Padrone, quando si strappa la faccia, solo nel duello.
-const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "hub_", "wilds"]
+const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "hub_", "wilds", "habitat"]
+## Quelli del canyon che si usano solo nella sua vetrina.
+const SHOWCASE: PackedStringArray = ["map_figure.gdshader", "map_measure.gdshader", "map_silhouette.gdshader"]
 
 var _checks: int = 0
 var _wrong: int = 0
@@ -16,6 +19,7 @@ var _wrong: int = 0
 func _ready() -> void:
 	_check_list()
 	_check_scenes()
+	_check_places()
 	_check_letters()
 	await _check_run()
 	print("FLUIDITÀ: %d controlli, %d sbagliati" % [_checks, _wrong])
@@ -47,6 +51,20 @@ func _check_scenes() -> void:
 		var warmup: ShaderWarmup = game.get_node_or_null(^"ShaderWarmup") as ShaderWarmup
 		_check(warmup != null and warmup.config == CONFIG, "la preparazione c'è in %s" % path.get_file())
 		game.free()
+
+
+# Un posto con una terra sua prepara anche i suoi: tutti quelli dei materiali che ha in scena.
+func _check_places() -> void:
+	for place: Array in [["res://scenes/wood.tscn", "wilds"], ["res://scenes/tests/test_canyon_game.tscn", "map_"]]:
+		var game: Node = (load(place[0]) as PackedScene).instantiate()
+		var ready_ones: Array[Shader] = (game.get_node(^"ShaderWarmup") as ShaderWarmup).place_shaders
+		game.free()
+		var missing: PackedStringArray = PackedStringArray()
+		for file: String in DirAccess.get_files_at("res://shaders"):
+			if file.ends_with(".gdshader") and file.begins_with(place[1]) and not file in SHOWCASE \
+					and not ready_ones.any(func(shader: Shader) -> bool: return shader.resource_path.get_file() == file):
+				missing.append(file)
+		_check(missing.is_empty(), "%s prepara gli shader della sua terra (mancano: %s)" % [place[0].get_file(), ", ".join(missing)])
 
 
 func _check_letters() -> void:

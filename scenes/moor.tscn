@@ -1073,6 +1073,7 @@ chart = ExtResource("chart")
 [connection signal="focus_changed" from="TimeSystem" to="ZonesEventHud" method="on_focus_changed"]
 [connection signal="code_drawn" from="ZonesDraw" to="ZonesOffers" method="on_code_drawn"]
 [connection signal="first_chosen" from="SquadSelect" to="ZonesOffers" method="on_first_chosen"]
+[connection signal="level_wanted" from="ZonesOfferScreen" to="Sounds" method="hold"]
 [connection signal="offered" from="ZonesOffers" to="ZonesOfferScreen" method="on_offered"]
 [connection signal="moves_asked" from="ZonesOffers" to="ZonesOfferScreen" method="on_moves_asked"]
 [connection signal="offer_picked" from="ZonesOfferScreen" to="ZonesOffers" method="on_offer_picked"]

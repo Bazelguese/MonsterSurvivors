@@ -10,7 +10,17 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_wood.gd" id="s_wood"]
 [ext_resource type="Script" path="res://scripts/systems/wilds_land.gd" id="s_land"]
 [ext_resource type="Script" path="res://scripts/systems/wilds_growth.gd" id="s_growth"]
+[ext_resource type="Script" path="res://scripts/systems/wilds_glimmer.gd" id="s_glimmer"]
 [ext_resource type="Resource" path="res://data/wood/map_art.tres" id="map_art"]
+[ext_resource type="Shader" path="res://shaders/wilds_spark.gdshader" id="sh_wilds_spark"]
+[ext_resource type="Shader" path="res://shaders/wilds_beam.gdshader" id="sh_wilds_beam"]
+[ext_resource type="Shader" path="res://shaders/wilds_ground.gdshader" id="sh_wilds_ground"]
+[ext_resource type="Shader" path="res://shaders/wilds_tree.gdshader" id="sh_wilds_tree"]
+[ext_resource type="Shader" path="res://shaders/wilds_plant.gdshader" id="sh_wilds_plant"]
+[ext_resource type="Shader" path="res://shaders/wilds_rock.gdshader" id="sh_wilds_rock"]
+[ext_resource type="Shader" path="res://shaders/wilds_water.gdshader" id="sh_wilds_water"]
+[ext_resource type="Shader" path="res://shaders/wilds_fall.gdshader" id="sh_wilds_fall"]
+[ext_resource type="Shader" path="res://shaders/hub_sky.gdshader" id="sh_hub_sky"]
 [ext_resource type="Material" path="res://data/wilds/ground.tres" id="w_ground"]
 [ext_resource type="Material" path="res://data/wilds/water.tres" id="w_water"]
 [ext_resource type="Material" path="res://data/wilds/fall.tres" id="w_fall"]
@@ -44,14 +54,21 @@ terrain = ExtResource("wood_terrain")
 data = ExtResource("data")
 plant_material = ExtResource("w_plants")
 tree_material = ExtResource("w_trees")
+is_night = true
 
-[node name="Moor" parent="." node_paths=PackedStringArray("land", "growth", "camera")]
+[node name="Glimmer" type="Node3D" parent="." index="0"]
+script = ExtResource("s_glimmer")
+config = ExtResource("numbers")
+terrain = ExtResource("wood_terrain")
+
+[node name="Moor" parent="." node_paths=PackedStringArray("land", "growth", "glimmer", "camera")]
 script = ExtResource("s_wood")
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
 arena = ExtResource("wood_arena")
 land = NodePath("../Land")
 growth = NodePath("../Growth")
+glimmer = NodePath("../Glimmer")
 camera = NodePath("../CameraRig")
 shape = ExtResource("shape")
 data = ExtResource("data")
@@ -331,3 +348,6 @@ map_shape = ExtResource("shape")
 
 [node name="EliteAttacks" parent="."]
 map_shape = ExtResource("shape")
+
+[node name="ShaderWarmup" parent="."]
+place_shaders = Array[Shader]([ExtResource("sh_wilds_spark"), ExtResource("sh_wilds_beam"), ExtResource("sh_wilds_ground"), ExtResource("sh_wilds_tree"), ExtResource("sh_wilds_plant"), ExtResource("sh_wilds_rock"), ExtResource("sh_wilds_water"), ExtResource("sh_wilds_fall"), ExtResource("sh_hub_sky")])

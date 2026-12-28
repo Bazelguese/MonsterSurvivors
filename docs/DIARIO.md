@@ -6720,6 +6720,54 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
 - **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
 
+## 2026-12-28 — "Chi ti segue?": un habitat per tipo (bozze, da approvare)
+
+Davide, visto il filmato della conca: "vorrei che fosse la telecamera ad andare dal mostro mentre è nel suo habitat a farsi i fatti suoi, un po' alla persona, le mosse anche dovrebbero seguire una logica simile", e "un habitat per tipo ovviamente, non a testa". Bozze fotografate nel motore in `docs/bozze/interfaccia/25_luoghi/` (6-9, sorgenti in `sorgenti/habitat/`): otto angoli della conca, uno per elemento (è la sua scelta per il rifugio, "un angolo per ogni ambiente"); la telecamera vola dall'uno all'altro senza stacchi; nelle mosse resta lì, gira attorno al mostro e lui prova quella che si guarda.
+**Giudizio di Davide, 2026-12-28: "Non mi fanno impazzire, costruiscili e contestualizzali meglio, si devono poter muovere nell'habitat, deve anche sembrare che ci vivano quindi una pozza non basta".**
+
+Allora ogni habitat è un posto suo, scolpito intero (forno nuovo `tools/habitat_model.py`: griglia da scolpire, pochi triangoli, ombre nelle pieghe; una ricetta per elemento), con dove si dorme, dove si mangia, cosa si fa, e i segni di chi ci passa ogni giorno. Fatti i primi due, da giudicare in movimento prima degli altri sei: **Terra** (`habitat_earth.py`: sala scavata con gallerie, geode, nido di paglia, dispensa coi tuberi, muro che si sta scavando, sassi belli messi in fila, impronte) e **Acqua** (`habitat_water.py`: grotta allagata col tetto crollato, cascata, tronco cavo col letto di muschio, pietre consumate, gusci vuoti dove si mangia). Shader `habitat` e `habitat_water`. Filmati con `sorgenti/habitat_vivi/film.gd`. **Non sono ancora nel gioco.**
+**Giudizio di Davide sui primi due, 2026-12-28: "Sì, fai gli altri sei".** Fatti gli altri sei, stesso metodo (ricette `tools/habitat_<elemento>.py`, cose comuni in `habitat_props.py`: pezzi torniti, ingranaggi, funghi, nidi, catene, lampadine), ognuno filmato con un giorno del suo mostro: dorme, mangia, fa la sua cosa, si accorge di te.
+
+- **Fuoco** (Scintillo): vecchia fornace crollata; si dorme nel crogiolo rovesciato, castagne sulla pietra calda, braci mai spente, paiolo e catene.
+- **Natura** (Germolo): sottobosco visto dal basso; letto di muschio sotto il fungo più largo, foglia grande già mangiata, la bava della strada di ogni giorno.
+- **Aria** (Piumetea): mensola su una parete a picco, nido grande e nidi vecchi nei buchi, pino piegato dal vento coi nastri trovati, luna e nuvole sotto.
+- **Fulmine** (Voltino): chioma di un albero colpito tante volte, cuore bruciato dove la corrente gira ancora, lampadine raccolte e appese, frutti.
+- **Metallo** (Ferruga): ventre di un relitto; letto in una caldaia, ingranaggi in fila per misura, bulloni a mucchi, oblò.
+- **Corruzione** (Demonasso): tana fra le radici di un albero morto; mucchio di cose rubate, coperte altrui, pentola del miele, funghi con dentro un occhio.
+
+Foto 10-17 in `docs/bozze/interfaccia/25_luoghi/`, luci e giornate in `sorgenti/habitat_vivi/`. Ogni posto ha 28-42 mila triangoli. Non sono ancora nel gioco e non hanno una prova; gli fps vanno misurati sul PC di Davide.
+Resta aperto: il suo giudizio sui sei; poi la schermata (telecamera da un habitat all'altro, mosse provate sul posto), un gesto di vita per creatura, le prove. La versione di adesso (le creature che arrivano) resta nel ramo finché non decide.
+
+**Giudizio di Davide sui sei, 2026-12-28: "Sì, fai la schermata". Fatta.** "Chi ti segue?" adesso è negli otto habitat, nel gioco: la telecamera va da una creatura all'altra con una frustata e la segue mentre vive (ognuna la si trova a un altro punto della giornata); a destra il nome sul suo colore e tutto quello che se ne sa, in basso i tre ritratti; presa una, corre davanti e prova davvero la mossa che si guarda, col disegno che ha in partita. Ogni posto ha il suo suono di fondo. I posti sono dati (`data/habitats/`, scritti da `tools/habitat_days.py`). Tolta la versione della conca (`OfferStage`, `MeadowGuest`, `tamer_meadow.py`).
+Scelte di Claude: la frustata fra un posto e l'altro; il domatore qui non si vede; se si torna indietro dalle mosse la creatura riprende la sua giornata. Sistemato nell'acqua un ciuffo di canne che copriva Gocciolo.
+Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 31 / 30, giro nella partita vera 8, guardaroba 47, hub 29, titolo 34, fluidità 5, schermo pulito 16.
+**Giudizio di Davide sulla schermata, 2026-12-28: "Va bene così".** Resta aperto: gli fps sul suo PC; i gesti di vita fatti apposta (oggi mangiano col movimento con cui posano una cosa, più le briciole).
+
+## 2026-12-28 — Bozze: le schermate dentro i luoghi veri
+
+- Davide: "sostituire alcuni sfondi con gli elementi di gioco tipo l'interno della cabina", "schermate più dark in tal senso". Cinque bozze in `docs/bozze/interfaccia/25_luoghi/`: il guardaroba nella sartoria del cortile, "Chi ti segue?" nella conca di notte, la schermata col titolo (che manca) davanti alla cabina, le carte del level-up nella brughiera dove si sta giocando, la conferma della tana con la luna e l'orda vere. Gli sfondi sono fotografati nel motore, coi modelli del gioco; i pezzi di smalto sono quelli veri. Sorgenti usa e getta accanto; testi e numeri sono d'esempio.
+- Principio proposto da Claude: fuori dalla partita si sceglie nella cabina e attorno, in partita nel luogo dove si è; cupo il posto, accesi i pezzi da leggere e da premere. `DESIGN.md` oggi dice "mai toni cupi": se Davide approva va corretto.
+- Nel gioco non è cambiato niente. Aperto: il suo giudizio, da quale schermata cominciare, poi piano e costruzione.
+- La schermata col titolo intanto l'ha costruita un'altra sessione, sul tramonto (voce qui sopra): la bozza 3 è quindi una proposta di cambiarle lo sfondo, non una schermata che manca.
+
+## 2026-12-28 — Il guardaroba nella sartoria
+
+- Davide: "Sì, parti dal guardaroba", e mentre si costruiva: "voglio un taglio molto più cinematografico, se abbiamo dei begli ambienti sfruttiamoli al meglio". Quindi non solo lo sfondo della bozza: una scena. La telecamera parte dal fondo della via con le lanterne e scende davanti alla bottega; testa, mani e vestito hanno la loro inquadratura e ci si va girando attorno al domatore, senza stacchi. Le scritte sono ridotte a due bande nere, quattro linguette e il nome grande.
+- Scelte di Claude: quando si cambia, la lampadina manca un colpo; il filo di luce sul bordo prende il colore del set; "a caso" adesso mescola sempre davvero.
+- `DESIGN.md` corretto come detto a Davide: cupo può essere il luogo, non i pezzi.
+- Prove passate: guardaroba (47), hub, prima schermata, titolo, domatore in partita e nel duello, domande, shader, passaggi fra le scene.
+- Aperto: il suo giudizio e gli fps sul suo PC; poi "Chi ti segue?" nella conca, le scelte in partita, la tana.
+
+## 2026-12-28 — "Chi ti segue?" nella conca di notte
+
+- Davide sul guardaroba nella sartoria: "Va bene, fai la conca".
+- Fatto: la scelta dei compagni non è più lo schermo in tre fette. È la conca della cabina di notte, in una ripresa sola: la telecamera arriva dal lago, il domatore è di spalle con la lanterna, le tre creature escono dal buio con gli occhi accesi. Quella guardata fa un balzo nella luce e la telecamera le va incontro; presa, le altre se ne vanno, lui si china e le tende la mano mentre si scelgono le mosse. Chi è già in squadra gli sta accanto, posto dopo posto.
+- Informazioni: le stesse di prima, nelle due bande nere; i posti della squadra sono passati in alto.
+- Scelte di Claude, da confermare: il gesto della mano (movimento nuovo, `tools/tamer_meadow.py`); la squadra che si vede crescere; vento e cascata piano in sottofondo; mentre la telecamera arriva il primo tasto fa comparire le scritte e non sceglie.
+- Base comune col guardaroba: `HubFilm`.
+- Verificato: scelte della brughiera (offerte 22), squadra offerta con le tre classi (32 con la prima), giro nella partita vera (8), guardaroba 47, titolo e passaggi fra le scene, shader pronti. Costruire la conca costa 26 millesimi di secondo senza contare la scheda grafica.
+- Aperto: il suo giudizio e gli fps sul suo PC; poi le scelte in partita nel luogo dove si gioca, e la conferma della tana con la luna vera.
+
 ## 2026-12-28 — Terra intatta: le regole del mondo, da approvare
 
 - Davide: "Prima di prrogettarla chiariamo bene come va fatta altrimenti buttiamo tempo". Tre giri di domande a scelta: di giorno si esplora quello che è libero (frutti, cimeli, segreti), di notte si libera una regione in circa 20 minuti col suo boss, e alla fine i mostri tornano sempre al livello 1. Resta la collezione, più un dono per regione.
@@ -6801,6 +6849,31 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - La catena in anteprima è un esempio attorno al mostro: chi colpirà davvero lo sa solo l'orda.
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
+
+- 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
+
+## 2026-12-28 — La prova del viaggio (`--only=trip`) di nuovo a posto
+
+- Era la prova a essere vecchia, non il gioco: da quando "Chi ti segue?" è negli habitat il primo tasto fa solo comparire le scritte, e la prova restava indietro di un tasto. Prendeva un compagno in meno, la partita non partiva e il boss restava vuoto (116 errori di script). Ora aspetta che la schermata accetti la scelta.
+- La prova prende gli altri mostri finché la squadra è completa, e controlla che siano quanti ne vuole la classe (prima il numero 3 era scritto fisso: con `--class=0` e `--class=2` non poteva passare). In fondo conta anche gli errori, come le altre.
+- Trovato nel frattempo: senza schermo, ogni tanto, un errore del motore mentre un habitat si costruiva e altri modelli si leggevano in sottofondo (nei sorgenti di Godot l'elenco delle forme senza schermo non è protetto; con la scheda grafica sì). Senza schermo ora si leggono uno alla volta. In partita non cambia niente.
+- Provato: `trip` con le tre classi, 11 controlli, 0 sbagliati (19 lanci da quando è corretta); squadra offerta con le tre classi, `test_moor_choices -- --only=offers`, `test_choice_tour -- --only=offers`, `test_start_scene`.
+
+## 2026-12-28 — Bosco: giudizio di Davide e scatti
+
+- Davide ha giocato la notte nel Bosco: "incredibile, molto bello anche se sicuramente è da migliorare". Da migliorare: **l'aspetto del bosco**. Ha vinto, ma "il bilanciamento al momento è fittizio, me ne occuperò dopo". Fluidità: "scattava ogni tanto".
+- Scatti: gli shader del Bosco (e del canyon) non erano fra quelli preparati durante il caricamento, quindi la scheda video li preparava alla prima comparsa (qui da 150 ms a un secondo l'uno). Ora `ShaderWarmup` ha anche `place_shaders`, l'elenco del posto. Da confermare sul suo PC.
+- Misurato anche: processore 8,7 ms a fotogramma contro 6,1 della brughiera, disegno circa un quarto in più: niente da correggere.
+- Aspetto del bosco: tre bozze nel motore, da scegliere (A. Antico, B. Luci nella notte, C. Autunno), in `docs/bozze/ambienti/bosco_aspetto/`. Nel gioco non è cambiato niente.
+
+## 2026-12-28 — Bosco: "Luci nella notte" (scelta di Davide: "Sì direi B")
+
+- La bozza B è nel gioco (Modalità, L): notte blu, raggi di luna all'orlo delle ombre, lucciole, funghi e fiori che fanno luce, foschia bassa. A terra terriccio, muschio, foglie una per una, sentiero coi sassi, cinque piante nuove, cespugli di rami. Al tramonto è ancora caldo e le luci si accendono appena; con la Luna rossa i funghi sono rossi.
+- 850 cose posate dal forno (120 tronchi caduti, 100 ceppi, 210 sassi, 420 gruppi di funghi). I primi tre fermano chi cammina, orda compresa; mai in radure, strade, falò e tane.
+- Le piante alte stanno sotto gli alberi e si abbassano attorno al domatore e fra lui e la telecamera.
+- La Terra intatta di giorno (tasto J) non cambia: tutto è acceso solo di notte (`is_night`, `enchanted`).
+- Tre notti automatiche intere: nessuno dentro tronchi o sassi, mai fermi contro un ostacolo, 0 errori. Specialista e Stratega vincono (7 e 5 giri), il Cacciatore perde a 8:36 dopo tre roccaforti; il bilanciamento non si tocca.
+- Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).
 
 ## 2026-12-28 — Il Padrone: il latrato è la sua voce
 

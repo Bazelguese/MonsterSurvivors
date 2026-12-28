@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HabitatConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/habitat_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://scripts/resources/habitat_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/resources/duel_gesture.gd" id="gesture"]
+[ext_resource type="Resource" path="res://data/habitats/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/habitats/water.tres" id="water"]
+[ext_resource type="Resource" path="res://data/habitats/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/habitats/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/habitats/air.tres" id="air"]
+[ext_resource type="Resource" path="res://data/habitats/lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://data/habitats/metal.tres" id="metal"]
+[ext_resource type="Resource" path="res://data/habitats/corruption.tres" id="corruption"]
+
+[sub_resource type="Resource" id="joy"]
+script = ExtResource("gesture")
+role = "triumph"
+times = PackedFloat32Array(0, 0.55, 0.65, 0.85, 1.05, 1.15, 1.35, 1.55, 1.7)
+lift = PackedFloat32Array(0, 0, 0, 0.26, 0, 0, 0.18, 0, 0)
+
+[resource]
+script = ExtResource("cfg")
+places = Array[ExtResource("data")]([ExtResource("earth"), ExtResource("water"), ExtResource("fire"), ExtResource("nature"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption")])
+joy = SubResource("joy")
