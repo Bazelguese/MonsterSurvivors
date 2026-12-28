@@ -94,7 +94,7 @@ func _test_dati() -> void:
 			var move: TechniqueData = entry.move
 			_check(move.duel != null and move.character != null and move.trains >= 0 and move.skeletons != 0 and move.vfx_sheet != null and move.duel.hit_sheet != null or move.duel != null and not move.duel.strikes() and move.vfx_sheet != null, "%s: duello, carattere, statistica e disegni" % move.display_name, [move.duel, move.character, move.trains, move.skeletons, move.vfx_sheet, move.duel.hit_sheet])
 			print("      %s" % TechniqueInfo.describe(move))
-	_check(_line.base_attack_vfx_sheet != null and _line.stages.all(func(stage: StageData) -> bool: return stage.rig != ""), "l'attacco base ha il suo disegno e i tre corpi hanno le ossa")
+	_check((_line.base_attack_vfx_sheet != null or _line.base_attack_kind == MonsterData.BaseAttack.PROJECTILE) and _line.stages.all(func(stage: StageData) -> bool: return stage.rig != ""), "l'attacco base ha il suo disegno e i tre corpi hanno le ossa")
 	_check(_line.passives.size() == 2 and _line.hidden_passive != null and _line.gauge != null, "due passive, quella nascosta, e la sua riserva")
 
 

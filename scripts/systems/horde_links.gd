@@ -913,6 +913,9 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 		var center: Vector2 = pieces[k] if shape == circle else pieces[k].lerp(pieces[k + 1], LaunchForecast.AIMED_SHARE)
 		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY
 		strikes.append([_chosen_in(move, shape, pieces[k], pieces[k + 1], size) if single else _in_area(shape, pieces[k], pieces[k + 1], size, hole), center])
+		if shape == TechniqueData.Shape.LINE and move.end_burst_damage > 0.0 and move.effect == TechniqueData.Effect.DAMAGE:
+			# Lo scoppio in fondo alla linea.
+			strikes.append([_in_area(circle, pieces[k + 1], pieces[k + 1], size * move.end_burst), pieces[k + 1]])
 	return strikes
 
 

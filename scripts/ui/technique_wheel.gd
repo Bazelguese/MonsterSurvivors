@@ -609,6 +609,8 @@ var _guardian: int = -1
 var _guarded: int = -1
 var _asleep: PackedInt32Array = PackedInt32Array()
 var _passives: Array[PassiveData] = []
+var _only: Dictionary[int, TechniqueData] = {}  # mostro -> l'unica mossa che può usare
+var _spare_places: int = 0
 var _tamer_hp: int = 0
 var _tamer_max_hp: int = 0
 
@@ -624,6 +626,24 @@ func on_guard_changed(guardian: int, guarded: int, _share: float) -> void:
 func on_asleep_changed(monsters: PackedInt32Array) -> void:
 	_asleep = monsters
 	_refresh()
+
+
+## Da collegare al segnale only_move_changed della squadra (Idea fissa).
+func on_only_move_changed(monster: int, move: TechniqueData) -> void:
+	_only[monster] = move
+	_refresh()
+
+
+## Da collegare al segnale spare_places_changed della squadra (Risparmiatore).
+func on_spare_places_changed(count: int) -> void:
+	_spare_places = count
+	_refresh()
+
+
+# Idea fissa: il suo mostro adesso pensa a un'altra mossa.
+func _is_shut(slot: int) -> bool:
+	var only: TechniqueData = _only.get(_owner_slots[slot]) if slot < _owner_slots.size() else null
+	return only != null and _techniques[slot].source_file() != only
 
 
 ## Da collegare al segnale active_passives_changed della squadra.
@@ -898,7 +918,7 @@ func _emit_spotlight() -> void:
 func _is_available(slot: int) -> bool:
 	if slot < _owner_slots.size() and (_knocked_out.has(_owner_slots[slot]) or _asleep.has(_owner_slots[slot])):
 		return false
-	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full(slot) \
+	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _is_shut(slot) and not _queue_full(slot) \
 			and _affords(slot)
 
 
@@ -915,7 +935,7 @@ func _quick_place(entering: int = -1) -> int:
 	for slot: int in _queue + (PackedInt32Array([entering]) if entering != -1 else PackedInt32Array()):
 		moves.append(_techniques[slot])
 		owners.append(_owner_slots[slot])
-	return LinkRules.quick_place(moves, owners, _passives)
+	return LinkRules.quick_place(moves, owners, _passives, _spare_places)
 
 
 # Le gemme della coda, in ordine, più quella della tecnica entering in fondo
@@ -993,6 +1013,8 @@ func _technique_status(slot: int) -> String:
 		return "in coda (%d)" % (place + 1)
 	if _asleep.has(_owner_slots[slot]):
 		return "dorme"
+	if _is_shut(slot):
+		return "pensa ad altro"
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left
@@ -1024,7 +1046,7 @@ func _monster_status(monster: int) -> Array:
 	var affords: bool = false
 	var cheapest: float = INF
 	for slot: int in slots:
-		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot):
+		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _is_shut(slot):
 			ready_count += 1
 			if not _queue_full(slot):
 				fits = true

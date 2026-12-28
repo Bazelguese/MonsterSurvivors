@@ -863,6 +863,9 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 			if screen.size() > 1:
 				screen.append(screen[0])
 				Enamel.trail(_overlay, screen, tones, OUTLINE_WIDTH)
+			if technique.shape == TechniqueData.Shape.LINE and technique.end_burst > 0.0:
+				# Lo scoppio in fondo.
+				_draw_ring(camera, end, technique.width * technique.end_burst, tones, grow)
 			# Frecce che corrono dal mostro verso la fine, nel verso del colpo.
 			var side: Vector2 = direction.orthogonal() * minf(technique.width if technique.shape == TechniqueData.Shape.LINE else 1.0, 1.2) * 0.35
 			for n: int in 3:

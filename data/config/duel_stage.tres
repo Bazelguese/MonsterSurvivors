@@ -137,6 +137,8 @@
 [ext_resource type="Resource" path="res://data/vfx/harbinger_hit.tres" id="harbinger_hit"]
 [ext_resource type="Resource" path="res://data/vfx/heatseeker_hit.tres" id="heatseeker_hit"]
 [ext_resource type="Resource" path="res://data/vfx/fire_lily_hit.tres" id="fire_lily_hit"]
+[ext_resource type="Resource" path="res://data/vfx/coil_shot_hit.tres" id="coil_shot_hit"]
+[ext_resource type="Resource" path="res://data/vfx/tide_cannon_hit.tres" id="tide_cannon_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -614,6 +616,8 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("tide_cannon_hit"): 0.23,
+ExtResource("coil_shot_hit"): 0.1,
 ExtResource("fire_lily_hit"): 0.33,
 ExtResource("heatseeker_hit"): 0.15,
 ExtResource("harbinger_hit"): 0.25,

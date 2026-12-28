@@ -29,6 +29,12 @@ MOVES = {
     "fire_lily": ("Fire Lily", "fire", "snowball", dict(
         shape=NO_AIM, radius=2.6, damage=16.0, cooldown=13.0, burn_damage_per_second=4.0, burn_seconds=4.0, burn_head_start=3,
         gauge_spend=ALL, gauge_text="spende tutto il calore", gauge_damage_bonus=2.0, gauge_area_bonus=1.0, effect="DAMAGE")),
+    "coil_shot": ("Coil Shot", "lightning", "hook", dict(
+        shape=LINE, attack_range=16.0, width=0.9, damage=11.0, cooldown=1.5,
+        gauge_spend=1, gauge_needs=1, gauge_text="spende un anello", effect="DAMAGE")),
+    "tide_cannon": ("Tide Cannon", "water", "snowball", dict(
+        shape=LINE, attack_range=16.0, width=1.5, damage=14.0, cooldown=14.0, end_burst=1.5, end_burst_damage=1.0, end_burst_sheet="tide_burst",
+        gauge_spend=ALL, gauge_text="spende tutti gli anelli", gauge_damage_bonus=2.0, gauge_area_bonus=0.5, effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -41,6 +47,12 @@ DUEL = {
                     [("TAKE", dict(amount=0.45)), ("NOTCHES", dict(count=1, only_if=True, bonus=dict(when="BURN")))])),
     "fire_lily": (HEAVY, CLOSE, "ASSAULT", "Un'ondata di fuoco. Preparata, spende tutto il calore: ogni tacca aggiunge danno. Il boss resta a bruciare forte.",
                   "bruciatura: +{burning} strati", dict(damage=36.0, state_amount=3, notch_spend=ALL, notch_damage=0.12), [], []),
+    "coil_shot": (LIGHT, PREPARE, "SHOT", "Spende un anello: ferisce il boss e gli lascia una carica, che scatta al colpo dopo.",
+                  "lascia una carica", dict(damage=15.0, notch_spend=1, notch_needs=1), [], [],
+                  (DEFLECTS, "Gli spara mentre attacca: −25%, 8 danni. Spende un anello.",
+                   [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=8.0)), ("NOTCHES", dict(count=-1))])),
+    "tide_cannon": (HEAVY, CLOSE, "SHOT", "Una cannonata d'acqua. Preparata, spende tutti gli anelli: ognuno aggiunge danno. Il boss resta rallentato.",
+                    "lo rallenta", dict(damage=34.0, notch_spend=ALL, notch_damage=0.14), [], []),
 }
 
 
@@ -55,6 +67,11 @@ def move_file(key, effects):
            f'[ext_resource type="Resource" path="res://data/characters/{character}.tres" id="character"]'] + refs + [
            "", "[resource]", 'script = ExtResource("1")'] + lines + [f'display_name = "{name}"', 'type = ExtResource("2")', "move_kind = 1"]
     for field, v in numbers.items():
+        if field == "end_burst_sheet":
+            if (ROOT / f"data/vfx/{v}.tres").exists():
+                out.insert(6, f'[ext_resource type="Resource" path="res://data/vfx/{v}.tres" id="end_burst"]')
+                out.append('end_burst_sheet = ExtResource("end_burst")')
+            continue
         out.append(f"{field} = {effects.index(v) if field == 'effect' else value(v)}")
     out += ['duel = ExtResource("duel_version")', 'character = ExtResource("character")']
     return path, "\n".join(out) + "\n"

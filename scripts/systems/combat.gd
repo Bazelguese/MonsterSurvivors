@@ -3352,14 +3352,14 @@ func _air_extras(technique: TechniqueData, shape: TechniqueData.Shape, start: Ve
 			_add_burn([start, b, size, _state_only(attack, technique), technique.trail_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.CRACKS)
 		if technique.end_burst > 0.0:
 			var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
-			_end_bursts.append([travel, b, size * technique.end_burst, _end_burst_attack(technique, attack), color])
+			_end_bursts.append([travel, b, size * technique.end_burst, _end_burst_attack(technique, attack), color, technique.end_burst_sheet])
 			if travel <= 0.0:
 				_update_end_bursts(0.0)
 		return
 	if technique.end_burst > 0.0:
 		var pieces: PackedVector2Array = technique.line_pieces(start, b, size)
 		for k: int in range(0, pieces.size(), 2):
-			_end_burst(pieces[k + 1], size * technique.end_burst, _end_burst_attack(technique, attack), color)
+			_end_burst(pieces[k + 1], size * technique.end_burst, _end_burst_attack(technique, attack), color, technique.end_burst_sheet)
 
 
 # Il colpo dello scoppio del Finale degli scatti e delle linee: una copia del
@@ -3378,9 +3378,9 @@ static func _end_burst_attack(technique: TechniqueData, attack: AttackInfo) -> A
 	return hit
 
 
-func _end_burst(center: Vector2, radius: float, hit: AttackInfo, color: Color) -> void:
+func _end_burst(center: Vector2, radius: float, hit: AttackInfo, color: Color, sheet: VfxSheet = null) -> void:
 	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, radius, hit)
-	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, sheet)
 
 
 # Gli scoppi del Finale degli scatti: quando il mostro arriva.
@@ -3393,7 +3393,7 @@ func _update_end_bursts(sim_delta: float) -> void:
 			k += 1
 			continue
 		_end_bursts.remove_at(k)
-		_end_burst(burst[1], burst[2], burst[3], burst[4])
+		_end_burst(burst[1], burst[2], burst[3], burst[4], burst[5])
 
 
 ## Quanto prima della fine dello scatto Slipstream lascia il domatore.

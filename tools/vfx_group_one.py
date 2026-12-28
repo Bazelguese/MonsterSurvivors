@@ -10,10 +10,11 @@ import math
 import numpy as np
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
-from vfx_duel import CHEST, Hit, clamp01, join, oval, pop, spray
-from vfx_duel_far import HOT, Shot, flame, stream
-from vfx_line_volumes import burst, dust_ring, part
-from vfx_lines import Effect, capsule
+from vfx_duel import CHEST, Hit, clamp01, join, lightning, oval, pop, spray
+from vfx_duel_far import HOT, MUZZLE, Shot, flame, mix, stream
+from vfx_line_volumes import burst, dust_ring, part, stood
+from vfx_lines import Effect, bolt, capsule, star, zigzag
+from vfx_moves import span_volume
 from vfx_volume import Emitter, around
 
 
@@ -28,6 +29,41 @@ def petal(frame, x0, y0, x1, y1, wide, bands, alpha=1.0, ramp=MAIN, belly=0.42):
     there = (u >= 0.0) & (u <= 1.0)
     for share, step in bands:
         frame.fill(there & (off <= wide * 0.5 * shape * share + (0.5 if share > 0.6 else 0.0)) & (v >= 1.0 - share - 0.25), step, ramp, alpha)
+
+
+def crests(turn, seed, count, sharp=2.2):
+    """Quanto è alta l'acqua in ogni direzione (0-1): creste disuguali, strette in punta."""
+    turn = np.asarray(turn, dtype=float)
+    wave = np.abs(np.cos(turn * count * 0.5 + seed + 0.35 * np.sin(turn * 2.0 + seed * 1.7))) ** sharp
+    return wave * (0.72 + 0.28 * np.sin(turn * 3.0 + seed * 2.3))
+
+
+def splash(frame, x, y, reach, seed, count, hollow=0.0, drop=0.0, squash=1.0, alpha=1.0):
+    """Uno schizzo che si apre da un punto: un corpo solo con le creste a raggiera, scuro sul bordo e chiaro dentro. hollow: quanto si è svuotato in mezzo; drop: quanto è già ricaduto."""
+    if reach < 2.0:
+        return
+    dx, dy = frame.px - x, (frame.py - y) / squash
+    turn = np.arctan2(dy, dx)
+    size = np.hypot(dx, dy - drop * (dx / reach) ** 2)
+    edge = reach * (0.56 + 0.44 * crests(turn + 0.22 * np.sin(turn * 3.0 + seed), seed, count, 1.4))
+    for share, step in ((1.0, 2), (0.86, 3), (0.7, 4), (0.5, 5), (0.22, 7)):
+        frame.fill((size <= edge * share) & (size >= edge * hollow * (1.0 + (1.0 - share) * 0.5)), step, MAIN, alpha)
+
+
+def crown(frame, x, y, reach, tall, seed, count, flare=0.45, alpha=1.0, squash=GROUND):
+    """Una corona d'acqua: un velo che si alza tutto attorno, più largo in alto, con la schiuma sull'orlo. Prima il fianco dietro, poi quello davanti."""
+    if tall < 2.0:
+        return
+    for turn in sorted(np.linspace(0.0, math.tau, int(reach * 5), endpoint=False), key=math.sin):
+        c, s = math.cos(turn), math.sin(turn)
+        top = tall * (0.42 + 0.58 * float(crests(turn, seed, count, 1.5))) * (1.0 if s < 0.0 else 0.8)
+        streak = math.sin(turn * count * 1.5 + seed) > 0.25
+        for h in range(int(top) + 1):
+            k = h / max(tall, 1.0)
+            wide = reach * (1.0 + flare * k * k)
+            step = 7 if h >= top - 2.0 else (3 if s < 0.0 else 5) + (1 if streak else 0) - (1 if k < 0.2 else 0)
+            for across, down in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                frame.put(x + c * wide + across, y + s * wide * squash - h + down, step, MAIN, alpha)
 
 
 # ---------------------------------------------------------------------------
@@ -220,12 +256,184 @@ class FireLily3D:
         return out
 
 
+# ---------------------------------------------------------------------------
+# Il barracuda nella partita
+# ---------------------------------------------------------------------------
+
+class CoilShot(Effect):
+    """Coil Shot: tre bobine si accendono in fila davanti al muso, una scarica sottile le infila e corre dritta fino in fondo; dove passa restano anelli che si allargano."""
+
+    RADIUS = 16.0
+    WIDTH = 0.9
+    SIZE = (int(RADIUS * PPU) + 32, 44)
+    ORIGIN = (12, 22)
+    SECONDS = 0.42
+    RUN = 0.12
+    FLAT = True
+    PREVIEW = "lightning"
+    COILS = (6, 16, 27)
+
+    def draw(self, frame):
+        t = self.t
+        length = self.RADIUS * PPU
+        head = length * clamp01(t / self.RUN)
+        left = 1.0 - clamp01((t - self.RUN) / 0.2)
+        # Il solco: largo quando passa, poi un filo che si spezza.
+        if left > 0.0:
+            thick = 3.4 * left + 0.5
+            capsule(frame, 0, 0, max(head - 4, 1), 0, thick, 3, MAIN, 0.9 * left)
+            capsule(frame, 0, 0, max(head - 4, 1), 0, thick * 0.62, 5, MAIN, left)
+            capsule(frame, 0, 0, max(head - 2, 1), 0, thick * 0.3, 7, MAIN, left)
+        beat = int(t * 30)
+        if head > 20 and left > 0.15:
+            bolt(frame, zigzag(1401 + beat, 0, 0, head, 0, 5.0, max(int(head / 11), 3)), 7, 5, MAIN, 0.9 * left, 0.9)
+        # Gli anelli lasciati lungo la strada.
+        for n in range(7):
+            x = length * (0.18 + 0.13 * n)
+            u = (t - self.RUN * x / length) / 0.24
+            if 0.0 < u < 1.0:
+                k = ease_out(u)
+                oval(frame, x + 3 * k, 0, 1.5 + 3.0 * k, 4 + 11 * k, 1.9 * (1.0 - u) + 0.5, 6 - int(3 * u), MAIN, 1.0 - u * 0.7)
+        # Le bobine: grosse e nette, strette attorno al colpo.
+        for n, x in enumerate(self.COILS):
+            lit = clamp01((t + 0.05 - 0.02 * n) / 0.05) * (1.0 - clamp01((t - 0.2) / 0.16))
+            if lit > 0.0:
+                oval(frame, x, 0, 3.6, 11 - 2 * n, 2.8, 4, MAIN, lit)
+                oval(frame, x, 0, 3.6, 11 - 2 * n, 1.2, 7, MAIN, lit)
+        if t < self.RUN + 0.05:
+            star(frame, head, 0, 9, 7)
+            frame.disc(head, 0, 3.0, 7)
+            frame.glow(head, 0, 14.0, 0.6)
+        frame.glow(12, 0, 18.0, 0.5 * left)
+
+
+def coil_shot_bits():
+    r = Rng(1402)
+    out = Emitter()
+    length = CoilShot.RADIUS * PPU
+    for _ in range(26):
+        x = r.range(10, length)
+        out.add(SPARK, (x, 11, 0), (r.range(20, 110), r.range(-10, 70), r.sign() * r.range(30, 120)), r.range(0.1, 0.24), delay=x / length * CoilShot.RUN, bounce=False)
+    return out
+
+
+class TideCannon(Effect):
+    """Tide Cannon: una palla d'acqua grossa e tesa attraversa il campo tirandosi dietro una coda che si sfilaccia in creste di schiuma."""
+
+    RADIUS = 16.0
+    WIDTH = 1.5
+    SIZE = (int(RADIUS * PPU) + 40, 60)
+    ORIGIN = (14, 30)
+    SECONDS = 0.6
+    RUN = 0.24
+    FLAT = True
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        t = self.t
+        length = self.RADIUS * PPU
+        v = clamp01(t / self.RUN)
+        head = length * v
+        gone = clamp01((t - self.RUN) / 0.32)
+        tail = length * clamp01((t - 0.12) / 0.42) ** 1.3
+        # La coda: larga dietro la palla, il bordo mosso, due vene chiare dentro.
+        if tail < head - 6:
+            x = frame.px
+            u = np.clip((x - tail) / max(head - tail, 1.0), 0.0, 1.0)
+            edge = 11.5 * (0.35 + 0.65 * u) * (1.0 - 0.55 * gone) + 2.0 * np.sin(x * 0.23 - t * 34) + 1.2 * np.sin(x * 0.51 + t * 21)
+            inside = (x >= tail) & (x <= head)
+            for share, step in ((1.0, 2), (0.8, 4), (0.46, 5)):
+                frame.fill(inside & (np.abs(frame.py) <= edge * share), step)
+            for off, way in ((-0.42, 1.0), (0.3, -1.0)):
+                vein = off * edge + way * 1.6 * np.sin(x * 0.17 - t * 26)
+                frame.fill(inside & (np.abs(frame.py - vein) <= 1.0) & (np.sin(x * 0.12 + way * 2 - t * 18) > -0.3), 7)
+            # Creste che si staccano dai fianchi.
+            for n in range(9):
+                at = length * (0.08 + 0.105 * n)
+                w = (t - self.RUN * at / length) / 0.3
+                if 0.0 < w < 1.0:
+                    side = -1.0 if n % 2 else 1.0
+                    y = side * (9 + 10 * ease_out(w))
+                    petal(frame, at - 9 * w, side * 7, at - 14 - 6 * w, y + side * 4, 7.0 * (1.0 - w), ((1.0, 4), (0.6, 7)), 1.0)
+        # La palla.
+        if gone < 0.12:
+            wide = 13.0 + 1.0 * math.sin(t * 50)
+            frame.disc(head, 0, wide, 2)
+            frame.disc(head, 0, wide - 1.6, 4)
+            frame.disc(head + 2.5, 0, wide - 4.5, 5)
+            frame.disc(head + 5.5, -2.5, wide * 0.42, 7)
+            frame.ring(head, 0, wide + 1.0, 1.4, 7, MAIN, 1.0, 1.0, 1)
+            frame.glow(head, 0, 24.0, 0.35)
+        if t < 0.12:
+            for n in range(5):
+                k = clamp01(t / 0.1)
+                oval(frame, 2 + 5 * n, 0, 3.0, (15 - 2 * n) * (0.6 + 0.4 * k), 1.8, 7 if n % 2 else 5, WARM, 1.0 - clamp01((t - 0.06) / 0.06))
+
+
+def tide_cannon_bits():
+    r = Rng(1412)
+    out = Emitter()
+    length = TideCannon.RADIUS * PPU
+    for _ in range(46):
+        x, side = r.range(6, length), r.sign()
+        out.add(SPARK, (x, 12, side * 8), (r.range(-20, 70), r.range(30, 120), side * r.range(30, 110)), r.range(0.25, 0.5), r.pick([1, 1, 2]), delay=x / length * TideCannon.RUN, step=r.pick([5, 6, 7]))
+    return out
+
+
+class TideBurst(Effect):
+    """Lo scoppio in fondo a Tide Cannon: la palla si schianta, l'acqua si alza a corona e ricade in un cerchio di schiuma."""
+
+    RADIUS = 2.25
+    SIZE = (104, 100)
+    ORIGIN = (52, 66)
+    SECONDS = 0.7
+    PREVIEW = "water"
+    COUNT = 11
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        wave = ease_out(clamp01(t / 0.24))
+        gone = clamp01((t - 0.28) / 0.34)
+        for size, thick, step in ((0.96, 5.0, 4), (0.93, 2.2, 7), (0.6, 2.0, 5)):
+            frame.ring(0, 0, reach * size * (0.25 + 0.75 * wave), thick * (1.0 - gone) + 0.5, step, MAIN, 1.0 - gone)
+        rise = math.sin(math.pi * clamp01(t / 0.54)) ** 0.75 if t < 0.54 else 0.0
+        crown(frame, 0, 0, reach * (0.2 + 0.46 * wave), 27 * rise, 1.1 + 2.0 * t, 11)
+        if t < 0.16:
+            frame.disc(0, -8, 15 * (1.0 - t / 0.16), 7)
+        frame.glow(0, -6, 34.0, 0.45 * (1.0 - gone))
+
+
+class TideBurst3D:
+    """Lo scoppio di Tide Cannon: la corona in piedi, la schiuma a terra, gli schizzi che volano e ricadono."""
+
+    RADIUS = TideBurst.RADIUS
+    GROUND = "tide_burst3d_ground"
+    BODY = "tide_burst3d_body"
+    LIGHT = (0.7, 2.6, 0.03, 0.35)
+
+    @staticmethod
+    def particles():
+        r = Rng(1421)
+        out = Emitter()
+        for _ in range(38):
+            turn, push = around(r), r.range(40, 130)
+            out.add(SPARK, (math.cos(turn) * 8, 8, math.sin(turn) * 8), (math.cos(turn) * push, r.range(70, 190), math.sin(turn) * push), r.range(0.35, 0.65), r.pick([1, 2, 2]), step=r.pick([5, 6, 7]))
+        dust_ring(out, r, 12, 10, (40, 80), (0.3, 0.5), (3, 4))
+        return out
+
+
 ONE_SHEETS = {"heat_flash": HeatFlash, "heat_flash3d_ground": part(HeatFlash, "ground"), "heat_flash3d_body": part(HeatFlash, "body"),
               "heatseeker": Heatseeker, "heatseeker3d_ground": part(Heatseeker, "ground"), "heatseeker3d_body": part(Heatseeker, "body"),
-              "fire_lily": FireLily, "fire_lily3d_ground": part(FireLily, "ground"), "fire_lily3d_one": LilyOne}
-ONE_VOLUMES = {"heat_flash3d": HeatFlash3D, "heatseeker3d": Heatseeker3D, "fire_lily3d": FireLily3D}
-ONE_LINKS = {"signatures/heatseeker": "heatseeker", "signatures/fire_lily": "fire_lily"}
-ONE_EXTRA_LIBRARY = ["heat_flash"]
+              "fire_lily": FireLily, "fire_lily3d_ground": part(FireLily, "ground"), "fire_lily3d_one": LilyOne,
+              "coil_shot": CoilShot, "coil_shot3d_one": stood(CoilShot), "tide_cannon": TideCannon, "tide_cannon3d_one": stood(TideCannon),
+              "tide_burst": TideBurst, "tide_burst3d_ground": part(TideBurst, "ground"), "tide_burst3d_body": part(TideBurst, "body")}
+ONE_VOLUMES = {"heat_flash3d": HeatFlash3D, "heatseeker3d": Heatseeker3D, "fire_lily3d": FireLily3D,
+               "coil_shot3d": span_volume("CoilShot3D", CoilShot.__doc__, "coil_shot3d_one", CoilShot.RADIUS, 11, 3.0, coil_shot_bits, (0.8, 1.4, 0.0, 0.25)),
+               "tide_cannon3d": span_volume("TideCannon3D", TideCannon.__doc__, "tide_cannon3d_one", TideCannon.RADIUS, 13, 14.0, tide_cannon_bits),
+               "tide_burst3d": TideBurst3D}
+ONE_LINKS = {"signatures/heatseeker": "heatseeker", "signatures/fire_lily": "fire_lily", "signatures/coil_shot": "coil_shot", "signatures/tide_cannon": "tide_cannon"}
+ONE_EXTRA_LIBRARY = ["heat_flash", "tide_burst"]
 
 
 # ---------------------------------------------------------------------------
@@ -325,8 +533,117 @@ class FireLilyHit(Shot):
                     spray(1322, 46, 0, 56, (60, 200), (20, 190), 0.6, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8), size=(1, 2)))
 
 
+class CoilShotHit(Shot):
+    """Coil Shot: la scarica infila tre bobine sempre più larghe, buca il petto del boss e gli resta addosso: archi che gli girano attorno."""
+
+    PREVIEW = "lightning"
+    BITE = 0.07
+    SECONDS = 0.95
+    BEATS = (0.16,)
+
+    def draw(self, frame):
+        t, u = self.t, self.after()
+        aim, end = (0, CHEST), (64, CHEST - 34)
+        beat = int(t * 30) // 2
+        head = clamp01(t / self.BITE)
+        left = 1.0 - clamp01((u - 0.04) / 0.26)
+        turn = math.atan2(aim[1] - MUZZLE[1], aim[0] - MUZZLE[0])
+        if left > 0.0:
+            stream(frame, MUZZLE, end if u > 0.0 else aim, 9 * left + 1, 13 * left + 1, head + 0.01, 0.0, 0.0, ((1.0, 2), (0.7, 5), (0.36, 7)), alpha=min(1.0, left * 2))
+            lightning(frame, 1430 + beat, *MUZZLE, *mix(MUZZLE, aim, head), 8.0, 7, 2.4, left)
+        # Le bobine sulla strada.
+        for n, v in enumerate((0.12, 0.36, 0.62)):
+            lit = clamp01((t - 0.012 * n) / 0.03) * (1.0 - clamp01((t - 0.24 - 0.05 * n) / 0.2))
+            if lit > 0.0:
+                x, y = mix(MUZZLE, aim, v)
+                wide = 1.0 + 0.25 * clamp01(t / 0.3)
+                for thick, step in ((4.6, 3), (3.0, 5), (1.4, 7)):
+                    oval(frame, x, y, (4.5 + 2.5 * n) * wide, (13 + 7 * n) * wide, thick, step, MAIN, lit)
+        if u >= 0.0:
+            fade = self.shown()
+            burst_left = 1.0 - clamp01(u / 0.26)
+            for k in range(8):
+                spread = turn + (k - 3.5) * 0.24
+                near, far = 12 + 40 * (1.0 - burst_left), 26 + 54 * (1.0 - burst_left)
+                capsule(frame, near * math.cos(spread), CHEST + near * math.sin(spread), far * math.cos(spread), CHEST + far * math.sin(spread), 2.4 * burst_left, 7, MAIN, burst_left)
+            # La carica che resta: archi attorno al corpo, da un punto all'altro.
+            for n in range(4):
+                w = u - 0.1 - 0.05 * n
+                if w > 0.0:
+                    state = np.random.RandomState(1440 + n + beat // 2 * 11)
+                    y, wide = -18 - 23 * n + state.uniform(-4, 4), (30, 38, 36, 24)[n]
+                    tilt, sag = state.uniform(-12, 12), 13
+                    points = [(math.sin(a) * wide, y + tilt * math.sin(a) + sag * math.cos(a) + state.uniform(-3.5, 3.5)) for a in np.linspace(-1.75, 1.75, 9)]
+                    bolt(frame, points, 7, 5, MAIN, fade, 1.9)
+                    star(frame, *points[int(state.randint(2, 7))], 6, 7, MAIN, fade)
+        pop(frame, 0, CHEST, u, 30, 50.0, 0.14)
+        pop(frame, 0, CHEST + 14, u - 0.16, 22, 44.0, 0.14)
+        frame.glow(0, CHEST, 60, 0.55 * self.shown())
+
+    @staticmethod
+    def particles():
+        return join(spray(1461, 34, 4, 54, (50, 180), (-20, 170), 0.07, side=90, life=(0.15, 0.4)), spray(1462, 22, 0, 40, (40, 120), (-20, 130), 0.23, life=(0.15, 0.4)))
+
+
+class TideCannonHit(Shot):
+    """Tide Cannon: una palla d'acqua alta quasi quanto il boss gli finisce addosso, si schiaccia sul petto e lo avvolge in una corona che ricade a scroscio."""
+
+    PREVIEW = "water"
+    SIZE = (230, 170)
+    ORIGIN = (115, 152)
+    BITE = 0.2
+    SECONDS = 1.35
+    FADE = 0.3
+    BEATS = (0.16, 0.32)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        aim = (-6, CHEST)
+        if u < 0.0:
+            v = clamp01(t / self.BITE)
+            v = v * v * (0.4 + 0.6 * v)
+            x, y = mix(MUZZLE, aim, v)
+            size = 9 + 27 * v
+            stream(frame, MUZZLE, (x, y), 8, size * 1.7, 1.0, max(0.0, v - 0.75), 0.0, ((1.0, 2), (0.8, 4), (0.5, 5)), 2.0, t * 60, 0.95)
+            for grow, step, shift in ((1.0, 2, 0.0), (0.88, 4, 0.02), (0.66, 5, 0.14), (0.3, 7, 0.42)):
+                frame.disc(x + size * shift, y - size * shift * 0.8, size * grow, step)
+            oval(frame, x, y, size * 0.96, size * 0.96, 2.0, 7)
+            for n in range(3):
+                oval(frame, MUZZLE[0] + 6 + 9 * n, MUZZLE[1] - 5 * n, 4 + n, 14 + 3 * n, 2.4, 7 if n != 1 else 5, WARM, 1.0 - clamp01(t / 0.16))
+            return
+        # Lo schianto: la palla si apre in uno schizzo solo, largo più del boss; poi si svuota e ricade.
+        out = ease_out(clamp01(u / 0.16))
+        fall = clamp01((u - 0.2) / 0.42)
+        if fall < 1.0:
+            splash(frame, aim[0], CHEST + 26 * fall * fall, 38 + 50 * out + 8 * fall, 0.6, 10, 0.92 * fall, 40 * fall * fall, 0.86, 1.0 - 0.8 * clamp01((fall - 0.55) / 0.45))
+        for n in range(16):
+            turn = -math.pi * 0.5 + (n - 7.5) / 7.5 * 2.3 + 0.2 * math.sin(n * 4.1)
+            far = (58 + 44 * abs(math.sin(n * 2.7))) * ease_out(clamp01(u / 0.3))
+            if u > 0.06 and fall < 1.0:
+                frame.disc(aim[0] + math.cos(turn) * far * 1.1, min(CHEST + math.sin(turn) * far + 110 * fall * fall, 6), 4.2 * (1.0 - 0.5 * fall), 4)
+                frame.disc(aim[0] + math.cos(turn) * far * 1.1 - 0.8, min(CHEST + math.sin(turn) * far + 110 * fall * fall, 6) - 0.8, 2.4 * (1.0 - 0.5 * fall), 7)
+        # L'acqua che ricade rimbalza in una corona attorno alle gambe.
+        up = clamp01((u - 0.3) / 0.62)
+        if 0.0 < up < 1.0:
+            crown(frame, 0, 0, 44 + 26 * ease_out(up), 48 * math.sin(math.pi * up) ** 0.8, 2.0 + u, 13, 0.3, 1.0, 0.26)
+        # Lo scroscio ai piedi.
+        for n in range(3):
+            w = (u - 0.26 - 0.12 * n) / 0.42
+            if 0.0 < w < 1.0:
+                oval(frame, 0, 2, 18 + 80 * ease_out(w), 4 + 11 * ease_out(w), 4.0 * (1.0 - w) + 0.8, 7 - 2 * (n % 2), MAIN, 1.0 - w)
+        pop(frame, *aim, u, 36, 70.0, 0.16)
+        frame.glow(0, CHEST, 80, 0.4 * alpha * (1.0 - fall))
+
+    @staticmethod
+    def particles():
+        return join(spray(1471, 60, -4, 54, (60, 210), (10, 230), 0.2, steps=(5, 6, 7), size=(1, 2, 2), life=(0.4, 0.8)),
+                    spray(1472, 34, 0, 60, (30, 120), (40, 170), 0.4, steps=(4, 6, 7), size=(1, 2), life=(0.4, 0.8)))
+
+
 ONE_HITS = {
     "signatures/heatseeker": ("heatseeker_hit", HeatseekerHit, "PUSH"),
     "signatures/fire_lily": ("fire_lily_hit", FireLilyHit, "SQUEEZE"),
+    "signatures/coil_shot": ("coil_shot_hit", CoilShotHit, "SHOCK"),
+    "signatures/tide_cannon": ("tide_cannon_hit", TideCannonHit, "PUSH"),
 }
 ONE_MOMENTS = {}

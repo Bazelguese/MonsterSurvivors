@@ -35,6 +35,9 @@
 [ext_resource type="Texture2D" path="res://art/sprites/scarabeo_1.png" id="s_scarabeo_1"]
 [ext_resource type="Texture2D" path="res://art/sprites/scarabeo_2.png" id="s_scarabeo_2"]
 [ext_resource type="Texture2D" path="res://art/sprites/scarabeo_3.png" id="s_scarabeo_3"]
+[ext_resource type="Texture2D" path="res://art/sprites/barracuda_1.png" id="s_barracuda_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/barracuda_2.png" id="s_barracuda_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/barracuda_3.png" id="s_barracuda_3"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
@@ -208,6 +211,21 @@ script = ExtResource("2")
 sprite = ExtResource("s_scarabeo_3")
 eyes = PackedVector3Array(0.283, 0.63, 0.028, 0.205, 0.625, 0.016)
 
+[sub_resource type="Resource" id="e_barracuda_1"]
+script = ExtResource("2")
+sprite = ExtResource("s_barracuda_1")
+eyes = PackedVector3Array(0.33, 0.42, 0.08)
+
+[sub_resource type="Resource" id="e_barracuda_2"]
+script = ExtResource("2")
+sprite = ExtResource("s_barracuda_2")
+eyes = PackedVector3Array(0.2, 0.72, 0.028)
+
+[sub_resource type="Resource" id="e_barracuda_3"]
+script = ExtResource("2")
+sprite = ExtResource("s_barracuda_3")
+eyes = PackedVector3Array(0.305, 0.655, 0.022)
+
 [resource]
 script = ExtResource("1")
-sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e_falena_1"), SubResource("e_falena_2"), SubResource("e_falena_3"), SubResource("e_scarabeo_1"), SubResource("e_scarabeo_2"), SubResource("e_scarabeo_3")])
+sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e_falena_1"), SubResource("e_falena_2"), SubResource("e_falena_3"), SubResource("e_scarabeo_1"), SubResource("e_scarabeo_2"), SubResource("e_scarabeo_3"), SubResource("e_barracuda_1"), SubResource("e_barracuda_2"), SubResource("e_barracuda_3")])

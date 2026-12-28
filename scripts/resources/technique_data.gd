@@ -635,6 +635,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var end_burst: float = 0.0
 @export var end_burst_damage: float = 0.0
 @export var end_burst_push: float = 0.0
+## Il disegno dello scoppio (vuoto = l'onda di sempre).
+@export var end_burst_sheet: VfxSheet
 ## Headwind, Forma: chi è preso è spinto di lato verso l'asse del cono (la
 ## linea dal mostro alla mira) invece che lontano dal mostro, e lì si
 ## ammucchia (non va oltre l'asse). Senza asse (cono diventato cerchio) spinge

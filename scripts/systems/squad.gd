@@ -213,6 +213,11 @@ signal taunted(monster: int, seconds: float)
 signal asleep_changed(monsters: PackedInt32Array)
 ## Fuori tiro: un mostro in riserva recupera questa quota della sua vita.
 signal reserve_healed(monster: int, share: float)
+## Idea fissa: il mostro monster adesso può usare solo la mossa move (il file d'origine;
+## null = tutte).
+signal only_move_changed(monster: int, move: TechniqueData)
+## Risparmiatore: la prossima coda ha count posti in più.
+signal spare_places_changed(count: int)
 ## Angelo custode: chi può scegliere chi proteggere (-1 = nessuno), chi protegge (-1 = il
 ## domatore) e con quanta vita lo lascia.
 signal guard_changed(guardian: int, guarded: int, share: float)
@@ -1212,6 +1217,7 @@ func _process(delta: float) -> void:
 						_surface_left[i] = data.base_attack_hits * _hit_gap(i, data)
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
+					_inborn.landed(i)
 			elif _surface_left[i] > 0.0:
 				# Fermo ancora un momento (Trivella, In formazione).
 				_surface_left[i] = 0.0 if _lost_grip(i) else _surface_left[i] - sim_delta
@@ -1994,7 +2000,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
-	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster):
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster) or _inborn.shuts(monster, _techniques[slot]):
 		return
 	if _techniques[slot].helps_ally():
 		var ally: int = _ally_near(slot, a)
@@ -2026,13 +2032,14 @@ func _quick_place(entering: int) -> int:
 	for slot: int in _queue_slots + PackedInt32Array([entering]):
 		moves.append(_techniques[slot])
 		owners.append(_technique_owner[slot])
-	return LinkRules.quick_place(moves, owners, _inborn.shining())
+	return LinkRules.quick_place(moves, owners, _inborn.shining(), _inborn.spare_places)
 
 
 # La coda è cambiata: lo sanno tutti, e la mira sa da dove partono le mosse.
 func _tell_queue() -> void:
 	technique_queue_changed.emit(_queue_slots)
 	_inborn.tell_starts()
+	_inborn.tell_only()
 
 
 # Via dalla coda la mossa del posto k.
@@ -3360,6 +3367,13 @@ func _update_cannon(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
 
 
+# Il posto nuovo del barracuda: in mezzo al lato con più nemici, contato dal domatore.
+func _next_post(i: int) -> Vector2:
+	_target_side[i] = _busiest_side(_target_side[i])
+	_loop_pos[i] = fposmod(_side_start(_target_side[i]) + _side_length(_target_side[i]) * 0.5, _loop_length)
+	return _point_on_loop(_loop_pos[i])
+
+
 # ORBIT: gira in tondo attorno al domatore, alla sua distanza e alla sua velocità.
 func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
 	var speed: float = _move_speed(i)
@@ -4325,7 +4339,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
+		var held_before: float = gauges.get(monster, _gauges.value(monster))
 		var worth: Vector3 = _gauges.forecast(monster, move, gauges, forecast)
+		if _inborn.fires_again(monster, held_before, gauges.get(monster, held_before)):
+			forecast.note = SquadPassives.AGAIN_NOTE if forecast.note == "" else "%s  ·  %s" % [forecast.note, SquadPassives.AGAIN_NOTE]
 		forecast.power *= worth.x
 		forecast.area *= worth.y
 		move.duration *= worth.z
@@ -4552,7 +4569,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Richiamo: partita per ultima, è subito pronta.
 	var gem: MoveGemData = _gem_of(slot)
 	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
-	_start_cooldown(slot, 0.0 if recalled else 1.0)
+	_start_cooldown(slot, 0.0 if recalled or _inborn.keeps_ready(monster, technique) else 1.0)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	state_lent.emit(slot, _inborn.lent_element(monster, _ardor[monster]))

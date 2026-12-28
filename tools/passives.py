@@ -112,7 +112,7 @@ PASSIVES = {
         "la sua mossa toglie uno stato al boss e non costa Focus. Una volta per giro.", {}),
     "ultimo_colpo": ("Ultimo colpo", "LAST_RING",
         "Speso l'ultimo anello scatta in un posto nuovo, e da lì parte un Coil Shot gratis.",
-        "speso l'ultimo anello parte un Coil Shot gratis. Una volta per giro.", {"speed": 30.0}),
+        "speso l'ultimo anello parte un Coil Shot gratis. Una volta per giro.", {"speed": 30.0, "move": "signatures/coil_shot"}),
     "risparmiatore": ("Risparmiatore", "SAVER",
         "Dopo una raffica di due mosse, la prossima può averne quattro.",
         "un'azione avanzata si usa al giro dopo. Una sola.", {}),
@@ -162,9 +162,11 @@ def file_of(name: str, numbers: dict) -> str:
     body = ["", "[resource]", 'script = ExtResource("1")', f'display_name = "{title}"', f'description = "{text}"', f'duel_text = "{duel}"']
     if "opening" in values:
         head.append(f'[ext_resource type="Resource" path="res://data/duel_openings/{values["opening"]}.tres" id="2"]')
+    if "move" in values:
+        head.append(f'[ext_resource type="Resource" path="res://data/moves/{values["move"]}.tres" id="move"]')
     body.append(f"effect = {numbers[effect]}")
     for key, value in values.items():
-        body.append('duel_opening = ExtResource("2")' if key == "opening" else f"{key} = {value}")
+        body.append('duel_opening = ExtResource("2")' if key == "opening" else 'move = ExtResource("move")' if key == "move" else f"{key} = {value}")
     return "\n".join(head + body) + "\n"
 
 

@@ -119,6 +119,9 @@
 [ext_resource type="Resource" path="res://data/enemies/scarabeo.tres" id="enemy_scarabeo"]
 [ext_resource type="Resource" path="res://data/enemies/scarabeo_2.tres" id="enemy_scarabeo_2"]
 [ext_resource type="Resource" path="res://data/enemies/scarabeo_elite.tres" id="enemy_scarabeo_elite"]
+[ext_resource type="Resource" path="res://data/enemies/barracuda.tres" id="enemy_barracuda"]
+[ext_resource type="Resource" path="res://data/enemies/barracuda_2.tres" id="enemy_barracuda_2"]
+[ext_resource type="Resource" path="res://data/enemies/barracuda_elite.tres" id="enemy_barracuda_elite"]
 
 [node name="Main" type="Node3D"]
 
@@ -161,7 +164,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -1240,6 +1243,8 @@ script = ExtResource("duel_announce")
 [connection signal="snags_changed" from="CombatSystem" to="Horde" method="on_snags_changed"]
 [connection signal="downed_struck" from="Horde" to="Squad" method="on_downed_struck"]
 [connection signal="asleep_changed" from="Squad" to="TechniqueWheel" method="on_asleep_changed"]
+[connection signal="only_move_changed" from="Squad" to="TechniqueWheel" method="on_only_move_changed"]
+[connection signal="spare_places_changed" from="Squad" to="TechniqueWheel" method="on_spare_places_changed"]
 [connection signal="taunted" from="Squad" to="EliteAttacks" method="on_taunted"]
 [connection signal="reserve_healed" from="Squad" to="MonsterHealth" method="on_reserve_healed"]
 [connection signal="guard_changed" from="Squad" to="MonsterHealth" method="on_guard_changed"]

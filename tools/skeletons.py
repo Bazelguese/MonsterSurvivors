@@ -18,17 +18,17 @@ MOVES = os.path.join(ROOT, "data", "moves")
 # Nello stesso ordine di TechniqueData.skeletons: ogni riga è un bit.
 SKELETONS = {
     "Colpo": """assalto backlash ball_lightning battering_ram bayonet_charge bloodletting
-        blow_a_fuse boulder_toss can_opener chomp clamp_down contagion coup_de_grace
+        blow_a_fuse boulder_toss can_opener chomp clamp_down contagion coil_shot coup_de_grace
         crystal_shower downdraft eye_beam fault_line feast feather_dart flame_lance flare
         flash_flood flash_step fleche flotsam flurry fire_lily forked_lightning frond_fan grave_burst
         ground_pound heartpiercer heatseeker hedgehog hit_and_run hot_breath live_wire miasma
         nectar_theft needlestorm pass_the_torch powder_keg railshot ravage rend riposte
         ripple rogue_wave shrapnel sirocco skybolt slipstream spore_burst stampede
-        static_pulse tail_sweep taproot thorn_volley tremor undermine unfurl upheaval
+        static_pulse tail_sweep taproot thorn_volley tide_cannon tremor undermine unfurl upheaval
         water_jet whetstone whiplash wind_shear wither""",
-    "Disturbo": """backdraft ball_lightning can_opener contagion crosswind doomlight fire_lily evil_eye fan_the_flames
+    "Disturbo": """backdraft ball_lightning can_opener coil_shot contagion crosswind doomlight fire_lily evil_eye fan_the_flames
         harbinger hot_breath latch_on miasma ravage scapegoat sea_spray sirocco spore_burst stuzzica
-        tangle third_eye transfix tremor upheaval""",
+        tangle third_eye tide_cannon transfix tremor upheaval""",
     "Potenziamento": """bloodlust incoraggia jump_start nectar_theft overclock pass_the_torch quick_charge
         second_wind stampede whetstone wing_frenzy""",
     "Cura": """bloodletting ebb_tide feast hot_spring jump_start lecca_ferite mud_pack taproot""",

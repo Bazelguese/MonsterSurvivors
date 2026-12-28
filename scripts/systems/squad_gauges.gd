@@ -146,6 +146,7 @@ func near_fire(m: int, reach: float) -> bool:
 func moving(m: int, on: bool) -> void:
 	if on:
 		_moving[m] = true
+		_squad._check_timer[m] = 0.0  # guarda subito dove sono i nemici
 	else:
 		_moving.erase(m)
 
@@ -203,7 +204,9 @@ func spent(m: int, slot: int, move: TechniqueData) -> void:
 	var full: float = share(m)
 	if move.gauge_damage_bonus > 0.0 or move.gauge_area_bonus > 0.0:
 		_squad.technique_ardor_used.emit(slot, 1.0 + move.gauge_damage_bonus * full, 1.0 + move.gauge_area_bonus * full)
-	_put(m, value(m) - price(move, value(m)))
+	var before: float = value(m)
+	_put(m, before - price(move, before))
+	_squad._inborn.emptied(m, before, value(m))
 	if of(m).fill == GaugeData.Fill.STANDING and value(m) < 1.0:
 		# Finiti: cambia posto.
 		moving(m, true)
