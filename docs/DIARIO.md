@@ -6036,4 +6036,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 ## 2026-12-28 — Il Padrone: tre caratteri per i suoi movimenti (prova)
 Davide vuole prima dei movimenti più caratteristici, poi la scena d'ingresso. Tre prove usa e getta filmate nel motore: A la testa non si muove mai e il corpo le va sotto; B un cane ritto sulle zampe di dietro; C sta dritto come un uomo e copia gli ordini del domatore, sempre peggio. Attrezzi in `docs/bozze/padrone_movimenti/` (vanno sopra il ramo della PR 162; nel gioco non è cambiato niente).
-Aperto: quale carattere sceglie Davide; poi si rifanno i movimenti e si riguarda la tavola dell'ingresso.
+**Scartati da Davide:** "Non mi piace questa cosa di copiare, deve imitare l'umano che lo teneva ma deve restare mostruoso". Seconda prova, da giudicare: rifà i gesti con cui un padrone tratta il suo cane (mani dietro la schiena, "vieni qui", "giù!", schiaffo, passeggio col guinzaglio che non c'è), lento e composto; poi in due fotogrammi gli esce la bestia, e si ricompone come se niente fosse (`padrone_gesti.py`).
+Aperto: il suo giudizio. Se va bene si rifanno così tutti i movimenti, e la tavola dell'ingresso va corretta: le inquadrature 2 e 9 lo mostrano che copia il domatore. Anche la regola del duello "ti imita", proposta nella PR 162, va riguardata con lui.
