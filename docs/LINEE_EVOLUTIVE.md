@@ -2893,6 +2893,342 @@ Generate da Davide coi prompt qui sopra. Concept in `art/concept/bruco_1..3.png`
 
 ---
 
+## Il sesto giro: una seconda linea per ogni elemento (2026-12-27)
+
+Chiesto da Davide ("vorrei creare nuovi mostri"). Con le 36 linee ogni combinazione di elementi ha già il suo mostro (8 a un elemento e 28 coppie, ogni elemento 8 volte), quindi un mostro nuovo non porta una combinazione nuova. Deciso da Davide il 2026-12-27, fra quattro strade proposte da Claude: **una seconda linea a un elemento per ogni elemento** (8 linee, 37-44). Oggi le 8 linee a un elemento sono il roster della scelta della squadra, una per elemento: una seconda darebbe una scelta vera già alla partenza e più varietà all'orda. Se entrano nel roster della scelta lo decide Davide più avanti.
+
+**Il criterio** (proposta di Claude, tenuta da Davide): ogni linea nuova è diversa dalla prima del suo elemento per **corpo, zona e modo di combattere**, e preferisce i corpi poco usati nel roster (ci sono già circa 13 quadrupedi a pelo; pochi senza zampe, piantati, uccelli, nuotatori). Le zone si decidono con la scheda in `MOSTRI.md`; qui c'è solo la direzione, per bilanciare (oggi fra le 8 a un elemento 4 sono nel Campo, 2 Attorno e 2 sul Perimetro).
+
+| Elemento | La prima linea | Direzione per la seconda |
+| --- | --- | --- |
+| Fuoco | Furetto, Campo, duellista corpo a corpo | Attorno o Perimetro, corpo non a quattro zampe |
+| Acqua | Medusa, Attorno, paralizza | Campo o Perimetro |
+| Terra | Talpa, Perimetro, imboscata | Campo o Attorno |
+| Natura | Lumaca, Campo, rovi | Attorno o Perimetro |
+| Aria | Colibrì, Perimetro, cecchino | Campo o Attorno |
+| Fulmine | Lemure, Attorno, batteria | Campo o Perimetro |
+| Metallo | Tartaruga, Campo, esca e morso | Attorno o Perimetro |
+| Corruzione | Tasso, Campo, sbrana | Attorno o Perimetro |
+
+**Regola nata dalla canocchia (2026-12-27):** per gli stadi 2 e 3 lo stadio 1 si dà **solo come `--sref`** (lo stile), mai come immagine di riferimento, che fa copiare corpo e posa; **la posa e la sagoma nuove vanno all'inizio del prompt**; e nei `--no` non si vieta mai la posa che si chiede (si vieta quella vecchia). **Metodo:** come il quinto giro, una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono tutte le regole qui sopra e le lezioni di `STUDIO_MONSTER_DESIGN.md`. Animali da non riproporre: quelli delle 36 linee e la lista del quinto giro.
+
+---
+
+## 37. Fuoco — Grillo lottatore (tre stadi scelti, 2026-12-27)
+
+### L'idea: il lottatore che canta le scintille
+
+Idea di Claude, scelta da Davide il 2026-12-27 fra tre (scartati il fenicottero della palude caustica, troppo vicino a Flamigo, e la ballerina di mare, la lumaca di mare rossa che balla). Un elemento solo, il Fuoco.
+
+**Da dove viene la logica.** Due fatti veri del grillo:
+
+- **Il canto è uno sfregamento.** Il maschio alza le ali davanti e le sfrega: il raschietto di un'ala passa sul pettine di denti dell'altra, e il suono nasce a ogni chiusura ([Wikipedia](https://www.wikipedia.com/wiki/Crickets), [KQED](https://www.kqed.org/science/1952589/crickets-chirp-to-flirt)).
+- **Il cucciolo non ha ali.** Le ninfe hanno solo gli abbozzi delle ali, che crescono muta dopo muta e diventano ali vere all'ultima, quando il grillo è adulto; gli studiosi distinguono le età proprio dagli abbozzi ([preprint sullo sviluppo di *Gryllus bimaculatus*](https://www.biorxiv.org/content/10.1101/2021.02.24.432775.full.pdf); per le grillotalpe lo dice [l'Università della Florida](https://entnemdept.ufl.edu/molecrickets/mcri000a.htm)).
+
+Da noi lo sfregamento scalda come due legnetti: il fuoco nasce dal corpo stesso del grillo. Il cucciolo non può ancora cantare, e il fuoco lo fanno i salti: le **ginocchia** delle grosse zampe da salto sono roventi (scelta di Davide). Crescendo spuntano gli abbozzi delle ali, già caldi; da adulto alza le ali per cantare, e il canto fa le scintille.
+
+### Prima prova: cresceva solo di grandezza (Davide, 2026-12-27)
+
+La prima stesura (sotto, superata) dava al grillo **la stessa sagoma ingrandita**: ginocchia in fiamme dallo stadio 1, poi abbozzi d'ala minuscoli, poi ali sottili alzate. Davide, guardando le prove: "non c'è una vera particolarità, qualcosa che si evolve, semplicemente la creatura diventa più grossa"; le linee riuscite **aggiungono una cosa nuova a ogni stadio, aggiornano le vecchie, e a volte cambiano posa e forma**. Di quelle prove tiene **lo stadio 1** (il cucciolo tondo con l'occhio grande, le zampe scure e le fiammelle sulle ginocchia). Indicazione di Davide per tutte le linee: **design semplici ma intelligenti**; Claude può chiedergli di fondere concetti e idee insieme.
+
+**La storia rifatta: il lottatore** (proposta di Claude, scelta da Davide fra il lottatore e la corona di spine dei weta). Un fatto vero in più: in Cina da più di mille anni si fanno combattere i grilli maschi; i migliori hanno **mandibole forti e collo grosso**, e chi perde scappa e **smette di cantare** ([Wikipedia](https://en.wikipedia.com/wiki/Cricket_fighting), [NPR](https://www.npr.org/2021/10/23/1045988512/china-cricket-fighting)). Da noi il fuoco dello sfregamento diventa la grinta del lottatore: il cucciolo salta, il giovane combatte, il campione canta, e il suo canto incendia le ali.
+
+| | Stadio 1 (piccolo, scelto) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il saltatore: il fuoco è nei salti | Il giovane lottatore in guardia | Il campione che canta |
+| **Cosa c'è di nuovo** | — | Testa grande con **due mandibole ricurve roventi** e un **collare grosso** dietro la testa | Le **ali cresciute, aperte dietro come un ventaglio di fiamme** |
+| **Cosa si aggiorna** | — | Corpo più lungo; abbozzi d'ala sul dorso; ginocchia in fiamme più alte | Mandibole più grosse; il collare prende una cresta di brace; ginocchia e antenne restano |
+| **Posa** | Basso, accucciato | Davanti alzato, testa in avanti: in guardia | Davanti alzato e petto in fuori: fiero, mentre canta |
+| **Sagoma da nera** | Una pallina con due ginocchia a punta e le antenne | Una testa grossa con le tenaglie, il davanti alzato | Un ventaglio alto dietro un lottatore a testa alta |
+| **Cosa cambia e perché** | — | Il grillo che combatte ha mandibole forti e collo grosso, come quelli veri; la grinta scalda le mandibole | Il campione canta: le ali, finalmente intere, sfregate si incendiano |
+
+- **Una cosa nuova per stadio** (indicazione di Davide): allo stadio 2 mandibole e collare, allo stadio 3 il ventaglio di fiamme. Niente altro, perché la sagoma resti pulita (regola 11 di `STUDIO_MONSTER_DESIGN.md`).
+- **Si aggiunge, non si toglie** (regola 14): ginocchia in fiamme, antenne lunghissime, occhio grande, zampe scure, corpo rosso-arancio e pancia crema restano in tutti e tre.
+- **Postura:** sei zampe a terra in tutti e tre; si alza solo il davanti, sempre di più (accucciato, in guardia, fiero). Mai in piedi su due zampe.
+- **Somiglianze da guardare:** **Kricketune** (in piedi, baffi, braccia a lama): qui sei zampe a terra e niente baffi. Lo **scarabeo** (linea 10) apre le ali di lato col giglio di fuoco in mezzo: il grillo le apre **dietro**, come un ventaglio alto. Mandibole a tenaglia: anche lo scarabeo cervo, che non abbiamo.
+- **Come si generano:** lo stadio 1 scelto è in pixel grossi, come furetto e barracuda: stadi 2 e 3 hanno la stessa coda di stile "chunky" e **lo stadio 1 come `--sref`** (`[LINK_GRILLO_1]`, il suo link Midjourney) e come immagine di riferimento, per tenere colori, occhio e zampe scure. Se la sagoma resta troppo simile allo stadio 1, si toglie l'immagine di riferimento e si tiene solo `--sref`.
+- **Lo stadio 1** (`art/concept/grillo_1.png`, sprite `art/sprites/grillo_1.png`): le fiamme delle ginocchia hanno il cuore giallo nonostante il `--no yellow`; per ora restano, come le fiamme delle altre linee di Fuoco.
+
+**Stadio 2** (riferimento: lo stadio 1 scelto)
+
+```text
+young fire cricket monster in a fighting stance, big head with two large curved mandibles glowing red-hot at the tips, thick armored collar behind its head, front of its body raised and head pushed forward, two short wing buds on its back, huge jumping hind legs with the knees sticking up high above its back, flames rising from its knees, very long thin dark antennae curving backward, big round eyes, red-orange body, dark brown legs and antennae, cream belly, six legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, full wings, open wings, yellow, green, blue, purple, pink, grey, standing upright on two legs, arms, mustache, fine details, soft shading, painterly, thin outline --sref [LINK_GRILLO_1]
+```
+
+**Stadio 3** (riferimento: lo stadio 1 scelto)
+
+```text
+adult fire cricket champion monster singing, its grown front wings spread wide behind it like a big fan of flames, the wing veins burning orange, sparks flying where the wings rub together, big head with two huge curved red-hot mandibles, thick armored collar with a glowing ember crest, front of its body raised proudly with its chest out, huge jumping hind legs with the knees sticking up high, flames rising from its knees, very long thin dark antennae swept backward, big round eyes, red-orange body, dark brown legs, cream belly, six legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, yellow sparks, lightning, green, blue, purple, pink, grey, beetle shell, wings spread to the sides, standing upright on two legs, arms, mustache, blade arms, fine details, soft shading, painterly, thin outline --sref [LINK_GRILLO_1]
+```
+
+**Cosa guardare nei risultati:** lo stadio 2 ha la testa grossa con due mandibole roventi e il davanti alzato in guardia, non è lo stadio 1 ingrandito? Allo stadio 3 le ali sono un ventaglio di fiamme **dietro**, alto, non aperte di lato come lo scarabeo? Le ginocchia in fiamme, le antenne lunghe e l'occhio grande ci sono in tutti e tre? Sei zampe a terra, niente baffi né braccia?
+
+### Stadio 2 scelto, stadio 3 da rifare (Davide, 2026-12-27)
+
+**Stadio 2:** tenuto (`art/concept/grillo_2.png`, sprite `art/sprites/grillo_2.png`): testa con le mandibole a tenaglia roventi, davanti alzato, ginocchia in fiamme, zampe con le punte arancio. Accanto allo stadio 1 si legge come la stessa creatura cresciuta.
+
+**Stadio 3, prima prova:** "non mi convince troppo, devi cambiare prompt e dobbiamo enfatizzare di più anche le gambe". Analisi di Claude: il "ventaglio di fiamme" è diventato fuoco su tutto il dorso, e da nero la sagoma è una macchia (regola 11 di `STUDIO_MONSTER_DESIGN.md`); "singing" ha dato una bocca spalancata che urla; le zampe da salto, il tratto più forte delle prime due, sono sparite sotto il fuoco.
+
+**Cosa cambia nel prompt:**
+
+- **Le zampe da salto sono le protagoniste:** enormi, muscolose, ripiegate alte; lungo gli stinchi le **file di spine** che i grilli veri hanno sulle zampe di dietro; le ginocchia accese come torce, con fiamme più alte.
+- **Le ali sono ali, non fuoco:** un ventaglio di piastre solide rosso-arancio con le venature scure, alzato dietro; brucia **solo il bordo**. Nei `--no` "wings made of fire" e "fire covering the body".
+- **Bocca chiusa**; nei `--no` "open mouth" e "screaming".
+- Riferimento: **lo stadio 2** come immagine (per faccia, mandibole e colori), lo stadio 1 come `--sref` (per lo stile a pixel grossi).
+
+**Stadio 3, seconda prova** (riferimento: lo stadio 2; `--sref` lo stadio 1)
+
+```text
+adult fire cricket champion monster, two enormous thick muscular jumping hind legs folded high above its back, rows of sharp spines along its hind shins, its big knees burning like torches with tall flames, front of its body raised proudly with its chest out, big head with two huge curved red-hot mandibles, mouth closed, thick armored collar with a glowing ember crest, its front wings raised behind it as a big solid fan of red-orange wing plates with dark brown veins, only the edges of the wings burning, very long thin dark antennae swept backward, big round eyes, red-orange body, dark brown legs, cream belly, six legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, open mouth, screaming, wings made of fire, fire covering the body, smoke, yellow, lightning, green, blue, purple, pink, grey, beetle shell, wings spread to the sides, standing upright on two legs, arms, mustache, blade arms, fine details, soft shading, painterly, thin outline --sref [LINK_GRILLO_1]
+```
+
+**Cosa guardare:** le zampe da salto sono la cosa più grossa della sagoma, con le spine sugli stinchi e le ginocchia come torce? Le ali sono piastre solide col bordo in fiamme, non fuoco? Bocca chiusa? Da nero si legge un lottatore col ventaglio dietro, non una macchia?
+
+**Seconda prova dello stadio 3 (Davide, 2026-12-27):** le zampe da salto sono protagoniste (lunghe, spinose, ginocchia come torce), sul collare è nata una **cresta di fiamme**, bocca chiusa; da nero è la sagoma più forte delle tre. Mancano però **le ali**, e le punte roventi delle mandibole dello stadio 2 sono diventate rosse e basta (regola 14). Scelta di Davide: si tiene questa prova, **si aggiungono le ali nell'editor di Midjourney**, poi Claude riaccende le punte delle mandibole sullo sprite (ritocco di colore, `tools/sprite_retouch.json`).
+
+**Come si aggiungono le ali:** nell'editor, col pennello Erase piccolo si cancella il dorso fra la cresta del collare e l'attacco delle zampe di dietro, più l'aria sopra il dorso fino all'altezza delle fiamme delle ginocchia (dove andrà il ventaglio). Zampe, cresta, testa e antenne non si toccano. Poi si rigenera la zona col prompt qui sotto, che descrive solo le ali ([documentazione di Midjourney](https://docs.midjourney.com/docs/the-web-editor)).
+
+**Prompt per la zona cancellata (solo le ali)**
+
+```text
+two front wings raised high behind its back like a solid fan, red-orange wing plates with dark brown veins, only the edges of the wings burning with small flames, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, plain light grey background --no text, shadow, yellow, purple, wings made of fire, fire covering the body, smoke, transparent wings --sref [LINK_GRILLO_1]
+```
+
+**Cosa guardare:** le ali sono piastre solide che salgono dietro il dorso a ventaglio, col bordo in fiamme e le venature scure? Non coprono le zampe spinose e la cresta? Il contorno resta grosso come nel resto del grillo?
+
+**Stadio 3 scelto (2026-12-27):** la seconda prova con le ali aggiunte nell'editor (`art/concept/grillo_3.png`, sprite `art/sprites/grillo_3.png`). Due correzioni di Claude:
+
+- **i colori:** passando dall'editor tutto il grillo era cambiato di tinta (zampe quasi nere, pancia grigia, testa più spenta). Il `concept` è già corretto: i colori sono riportati a quelli della seconda prova, contati sulle parti che l'editor non doveva toccare (scarto medio da 18 a 5 su 255). Le ali restano come le ha fatte l'editor;
+- **i ritocchi dello sprite** (`grillo_3` in `tools/sprite_retouch.json`): le punte delle mandibole tornano arancio acceso come allo stadio 2 (regola 14), e il riflesso dell'occhio, venuto verde acqua, diventa bianco caldo.
+
+Da nero: stadio 1 pallina con le ginocchia a punta, stadio 2 testa con le tenaglie, stadio 3 ventaglio alto dietro un lottatore con le zampe spinose.
+
+### La prima stesura (superata il 2026-12-27)
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il saltatore muto: il fuoco è nei salti | Spuntano le ali, già calde | Il canto: le ali si sfregano e fanno le scintille |
+| **Il corpo** | Testa grande e tonda, occhi grandi, corpo corto e tondo senza ali, due grosse zampe da salto con le ginocchia alte sopra la schiena, antenne lunghissime | Corpo più lungo, testa più piccola, zampe più lunghe; sul dorso due abbozzi d'ala corti | Corpo lungo, testa piccola, ali davanti alzate sopra il dorso come una tenda, zampe da salto grandi |
+| **Il fuoco** | Fiammelle sulle ginocchia | Ginocchia in fiamme; gli abbozzi d'ala roventi | Ginocchia in fiamme; i bordi delle ali incandescenti, scintille e fiammelle dove si sfregano |
+| **Sagoma da nera** | Una pallina con due ginocchia a punta sopra la schiena e due antenne lunghe | Un corpo allungato con due pennette sul dorso e le ginocchia alte | Una tenda alta sopra il dorso (le ali), le ginocchia ai lati, le antenne lunghe all'indietro |
+| **Cosa cambia e perché** | — | Il grillo cresce come quello vero: muta dopo muta spuntano le ali, e il calore dei salti sale sul dorso | All'ultima muta le ali sono vere: le alza per cantare, e lo sfregamento le fa ardere |
+
+- **Tratto che sporge:** le ginocchia delle zampe da salto, alte sopra la schiena, con le fiammelle, in tutti e tre gli stadi; e le antenne lunghissime.
+- **Si aggiunge, non si toglie** (regola 14): ginocchia in fiamme, antenne lunghe e occhi grandi restano in tutti e tre.
+- **Postura:** sempre basso, su sei zampe; da uno stadio all'altro si allunga, e allo stadio 3 alza solo le ali. Mai in piedi su due zampe.
+- **Colori (scelta di Davide):** corpo **rosso-arancio**, zampe e antenne marrone scuro, pancia crema (col contorno scuro). Niente giallo (Fulmine: le scintille sono arancio e rosse, non gialle), niente verde (Natura: i grilli veri spesso lo sono). Da guardare nelle prove: con lo stesso colore del furetto (linea 1) e dello scarabeo (linea 10) il grillo si deve riconoscere dalla sagoma.
+- **Equilibrio (Sugimori):** allo stadio 3 restano occhi grandi e antenne lunghissime, ciò che lo stadio 1 ha di tenero.
+- **Somiglianze:** **Kricketot e Kricketune**, i grilli dei Pokémon, stanno in piedi su due zampe, rossi, coi baffi e le braccia a lama ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Kricketune_(Pok%C3%A9mon))): il nostro resta basso a sei zampe, senza baffi né braccia. **Nymble e Lokix**, le cavallette ([Bulbapedia](https://m.bulbapedia.bulbagarden.net/wiki/Nymble), [Bogleech](https://bogleech.com/pokemon/p919nymble)): grigie, e Lokix in piedi con l'armatura; qui nessuna delle due cose. Nel nostro roster: lo **scarabeo** (linea 10) apre le ali di lato allo stadio 3; il grillo le alza insieme sopra il dorso, a tenda. Da controllare nelle prove che le due sagome non si confondano, come già falena e scarabeo.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`): la sagoma cambia molto e i riferimenti la terrebbero ferma. Se fra gli stadi cambiano troppo i colori, si rifanno lo stadio 2 e il 3 con lo stadio 1 come riferimento.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire cricket monster, two huge thick jumping hind legs folded with the knees sticking up high above its back, small flames rising from its knees, very long thin dark antennae curving backward, oversized round head, big round eyes, short round wingless body, red-orange body, dark brown legs and antennae, cream belly, standing low on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, wing buds, yellow, green, blue, purple, pink, grey, flames on its back, standing upright, arms, mustache --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire cricket monster, two short wing buds on its back glowing red-hot, huge jumping hind legs with the knees sticking up high above its back, flames rising from its knees, longer body, longer legs, smaller head, very long thin dark antennae curving backward, big eyes, red-orange body, dark brown legs and antennae, cream belly, standing low on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, full wings, open wings, yellow, green, blue, purple, pink, grey, standing upright, arms, mustache --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire cricket monster singing, both front wings raised high above its back like a tall tent, the edges of its wings glowing red-hot, orange sparks and small flames flying where the wings rub together, huge jumping hind legs with the knees sticking up high, flames rising from its knees, very long thin dark antennae swept backward, long body, small head, big eyes, red-orange body, dark brown veins on the wings, dark brown legs, cream belly, standing low on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, yellow sparks, lightning, green, blue, purple, pink, grey, wings spread to the sides, beetle shell, standing upright, arms, mustache --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** lo stadio 1 è una pallina tonda senza ali, con le ginocchia delle zampe da salto alte sopra la schiena e le fiammelle sopra? Le antenne sono lunghissime in tutti e tre? Allo stadio 2 gli abbozzi d'ala sono corti e roventi, non ali intere? Allo stadio 3 le ali sono alzate insieme sopra il dorso a tenda, non aperte di lato come lo scarabeo, con le scintille arancio dove si sfregano? Il corpo resta rosso-arancio in tutti e tre, senza giallo e senza verde? È sempre basso a sei zampe, mai in piedi come Kricketune?
+
+---
+
+## 38. Acqua — Canocchia dal pugno che fa bollire l'acqua (tre stadi scelti, 2026-12-27)
+
+### L'idea: il pugno che fa scoppiare l'acqua
+
+Idea di Claude, scelta da Davide il 2026-12-27 fra tre: l'anguilla che torna a casa (Perimetro) e il tardigrado che si chiude a barilotto (Campo, protettore), consigliato da Claude, sono rimasti fuori. Un elemento solo, l'Acqua. Zona proposta: **Campo**, picchiatore (la medusa sta Attorno e paralizza).
+
+**Da dove viene la logica.** Un fatto vero della canocchia (stomatopode):
+
+- **Il pugno più veloce del mondo animale.** Colpisce con due clave a circa 23 metri al secondo (circa 80 km/h). Il colpo abbassa così tanto la pressione dell'acqua davanti alla clava che l'acqua si apre in bolle di vapore; le bolle scoppiano con calore, suono e **un lampo di luce**. Ogni pugno colpisce quindi **due volte**: la clava, poi la bolla ([National Geographic](https://www.nationalgeographic.com/science/article/the-mantis-shrimp-has-the-worlds-fastest-punch), [laboratorio di Sheila Patek, Duke](https://pateklab.biology.duke.edu/research/mechanics-of-ultrafast-movement/mechanics-of-movement-mantis-shrimp/), [Patek e altri, Nature 2004](https://doi.org/10.1038%2F428819a)).
+
+Da noi è **l'Acqua come forza pura**: ogni colpo arriva due volte, e il secondo è una bolla che scoppia. Gli occhi sugli steli con la fascia chiara in mezzo e la coda a ventaglio sono dell'animale vero.
+
+**Le scelte di Davide (2026-12-27):** corpo **blu e turchese con le clave rosso corallo**, come guantoni da pugile; allo stadio 3 arrivano **tutte e due** le cose nuove proposte, le bolle luminose attorno alle clave e il ventaglio della coda con le macchie a occhio.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il piccolo: le claviette ripiegate | Il pugile in guardia | Il campione: il pugno fa scoppiare l'acqua |
+| **Cosa c'è di nuovo** | — | **Clave grosse alzate davanti al muso** come guantoni | **Bolle luminose che girano attorno alle clave** e la **coda aperta a ventaglio** con due macchie a occhio |
+| **Cosa si aggiorna** | — | Davanti alzato; piastre del dorso più spesse; steli degli occhi più alti | Clave enormi e corazzate; piastre pesanti; occhi e zampine restano |
+| **Posa** | Basso e lungo, claviette ripiegate sotto il petto come una mantide | Davanti alzato, clave in guardia | In guardia, ventaglio aperto dietro: minaccia |
+| **Da nero** | Bastoncino basso con due palline sopra (gli occhi) | Una L: corpo basso, davanti ritto con due pugni | La L col ventaglio largo dietro e le bolle attorno ai pugni |
+
+- **Somiglianze da evitare:** **Clauncher e Clawitzer** dei Pokémon, i gamberi pistola che sparano bolle con **una chela gigante** (il gamberetto pistola l'avevamo scartato per questo). Qui: **niente chele**, due clave ripiegate come una mantide; colpo a pugni, non a cannone; occhi sugli steli con la fascia; ventaglio della coda. Nei `--no`: claws, pincers, one big claw, cannon. Anche il grillo (linea 37) è un lottatore: lui morde ed è di Fuoco, la canocchia picchia a pugni.
+- **Regola 14:** le clave corallo e gli occhi a fascia ci sono in tutti e tre gli stadi; lo stadio 3 aggiunge, non toglie.
+- **Come si generano:** prima lo stadio 1 (`[LINK_STILE]` come `--sref`); scelto quello, stadi 2 e 3 con lo stadio 1 come immagine di riferimento e, se è a pixel grossi come il grillo, la coda di stile "chunky" e lo stadio 1 come `--sref`.
+
+**Stadio 1 scelto (2026-12-27):** `art/concept/canocchia_1.png`, sprite `art/sprites/canocchia_1.png`, a pixel grossi come il grillo. Corpo lungo e basso a segmenti, clave corallo piegate in giù, coda a ventaglio chiusa, pancia crema. Midjourney ha fatto gli occhi come quelli della canocchia vera (due mezze palle con la fascia in mezzo), ma **rossi**, il segno dei nemici corrotti: scelta di Davide, **occhi ambra**, ricolorati con un ritocco (`canocchia_1` in `tools/sprite_retouch.json`); la fascia resta. Stadi 2 e 3: coda di stile "chunky", occhi ambra, `red eyes` nei `--no`, e lo stadio 1 come `--sref` (`[LINK_CANOCCHIA_1]`) e come immagine di riferimento.
+
+### Prompt
+
+**Stadio 1**
+
+```text
+small water mantis shrimp monster, long low segmented body close to the ground, two little club arms folded under its chest like a praying mantis, big round eyes on short stalks each crossed by a thin bright band, small closed tail fan, short walking legs, blue and turquoise body, coral red clubs, cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, raised arms, bubbles --sref [LINK_STILE]
+```
+
+**Stadio 2**
+
+```text
+young water mantis shrimp monster in a boxing stance, front of its body raised high, two big rounded club arms raised in front of its face like boxing gloves, thicker segmented armor plates on its back, big round amber eyes on tall stalks each crossed by a bright band, small closed tail fan, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, standing upright on two legs, human arms, bubbles, open tail fan, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
+```
+
+**Stadio 3**
+
+```text
+adult water mantis shrimp champion monster in a boxing stance, front of its body raised high, two huge armored club arms raised like boxing gloves, glowing water bubbles circling around the clubs, its tail fan spread wide open behind it like a fan with two big eye spots, heavy segmented armor plates, big round amber eyes on tall stalks each crossed by a bright band, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, standing upright on two legs, human arms, lightning, fire, smoke, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
+```
+
+**Cosa guardare:** niente chele; le clave sono due pugni ripiegati (stadio 1) o alzati (2 e 3), di colore corallo; gli occhi sono sugli steli con la fascia chiara; allo stadio 3 il ventaglio della coda è aperto e si vede da nero, e le bolle stanno attorno alle clave, non sparse dappertutto.
+
+---
+
+### Prima prova degli stadi 2 e 3: "non cambia mai" (Davide, 2026-12-27)
+
+Trentadue prove, tutte lo stadio 1 (il bruco lungo e basso) con guantoni, ventaglio e bolle appoggiati sopra: cambiano gli oggetti, non la sagoma. Davide: "c'è sempre il solito problema, non cambia mai". Le cause, nei prompt di Claude:
+
+1. **lo stadio 1 come immagine di riferimento** fa copiare il corpo e la posa;
+2. **contraddizione:** si chiedeva il davanti alzato e nei `--no` c'era `standing upright on two legs`;
+3. **la posa stava in mezzo al prompt**, dopo il corpo che Midjourney conosceva già.
+
+**Cosa cambia:** ogni stadio cambia forma. Stadio 1 orizzontale (un bastoncino basso); **stadio 2 verticale**, ritto sulla coda arricciata come un pugile (da nero una I con due pugni in alto); **stadio 3 verticale e massiccio con un disco grande dietro** (il ventaglio aperto a ruota). La posa sta all'inizio del prompt; niente immagine di riferimento, solo `--sref` dello stadio 1 per lo stile, con `--sw 50` perché copi meno; nei `--no` "lying down, long low body, crawling, caterpillar, horizontal body".
+
+**Stadio 2, seconda prova**
+
+```text
+mantis shrimp monster standing tall and upright like a boxer, its body raised vertically on its curled tail and short back legs, chest out, two big coral red club fists raised high in front of its face like boxing gloves, big round amber eyes on tall stalks each crossed by a bright band, small closed tail fan curled under it, blue and turquoise armored body, cream belly, tall vertical silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, lying down, long low body, crawling, caterpillar, horizontal body, claws, pincers, crab, lobster, crayfish, cannon, human body, human face, green, purple, pink, bubbles, open tail fan, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
+```
+
+**Stadio 3, seconda prova**
+
+```text
+huge armored mantis shrimp champion monster standing tall and upright, wide heavy shoulders of thick blue armor plates, two enormous coral red club fists raised in a boxing guard, glowing water bubbles circling only around the fists, its tail fan spread wide open behind its back like a big round peacock fan with two large eye spots, big round amber eyes on tall stalks each crossed by a bright band, blue and turquoise body, cream belly, tall silhouette with a big round fan behind, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, lying down, long low body, crawling, caterpillar, horizontal body, claws, pincers, crab, lobster, crayfish, cannon, human body, human face, lightning, fire, smoke, green, purple, pink, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
+```
+
+**Cosa guardare:** da nero lo stadio 2 è verticale e lo stadio 3 ha il disco dietro, e nessuno dei due è il bruco sdraiato. Se viene ancora sdraiato, si abbassa `--sw` a 25.
+
+**Stadi 2 e 3 scelti (2026-12-27, Davide: "ora è andato molto meglio"):** `art/concept/canocchia_2.png` e `canocchia_3.png`, sprite in `art/sprites/`. Da nero: orizzontale, poi ritto a S, poi ritto col disco del ventaglio dietro. Ritocchi di Claude (`canocchia_2` e `canocchia_3` in `tools/sprite_retouch.json`): occhi ambra come allo stadio 1 (erano arancio-rossi e pesca); tolte le bolle che galleggiavano a sinistra dello stadio 3, una delle quali restava attaccata al contorno della clava; restano quelle sopra le clave. Allo stadio 3 le clave sono aperte a C, più vicine a una chela che a un pugno: **Davide le tiene così** (2026-12-28, "vanno bene così").
+
+## 39. Terra — Casuario dall'elmo di cristallo (tre stadi scelti, 2026-12-28)
+
+### L'idea: l'elmo che cresce
+
+Idea di Claude, scelta da Davide il 2026-12-28 fra tre (scartati il fornaio che alza muretti di fango, sesto uccello del roster, e l'armadillo a tre fasce che rotola, quadrupede vicino al pangolino già scartato). Un elemento solo, la Terra. Zona proposta: **Campo**, a calci (la talpa sta sul Perimetro e fa imboscate).
+
+**Da dove viene la logica.** Fatti veri del casuario:
+
+- **I calci.** Ogni piede ha tre dita e sul dito interno un artiglio a pugnale lungo fino a 10 cm; scalcia in avanti e in basso e salta fino al petto di una persona ([Wikipedia](https://en.wikipedia.com/wiki/Cassowary), [Scientific American](https://www.scientificamerican.com/blog/tetrapod-zoology/how-dangerous-are-cassowaries-really/)).
+- **L'elmo.** In testa ha un elmo spugnoso coperto di cheratina, che spunta a 1-2 anni; a cosa serva è ancora discusso, forse a farsi strada nel sottobosco ([San Diego Zoo](https://animals.sandiegozoo.org/animals/cassowary)).
+- **Le età si vedono.** I pulcini sono a righe, i giovani bruni e senza elmo, gli adulti scuri con l'elmo.
+- **Le ali.** Sono minuscole, con le penne ridotte a pochi aculei rigidi senza barbe ([Wikipedia](https://en.wikipedia.com/wiki/Cassowary), [Animal Diversity Web](https://animaldiversity.org/accounts/Casuariidae/)).
+
+Da noi **l'elmo è un cristallo di roccia che cresce**: un punto appena visibile nel pulcino, una scheggia alta nel giovane, un grande cristallo da adulto, che a quel punto si allarga anche agli aculei delle ali. I calci spaccano il terreno.
+
+**Le scelte di Davide (2026-12-28):** elmo di **cristallo** (fra righe che diventano strati di roccia, cristallo e stalagmite); colori **bruno scuro e ocra**: piume bruno scuro, collo color sabbia, bargigli terracotta, cristallo ocra-ambra.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il pulcino a righe | Il giovane corridore | L'adulto che scalcia |
+| **Cosa c'è di nuovo** | — | **Collo lungo** e l'elmo di cristallo che diventa una scheggia alta | **Aculei di cristallo sulle ali** e l'artiglio a pugnale |
+| **Cosa si aggiorna** | — | Le righe sbiadiscono; zampe lunghe | Elmo grande, corpo massiccio, bargigli terracotta |
+| **Posa** | Tondo, piantato sulle zampe grosse | Ritto, collo in alto, a metà corsa | Piegato in avanti, una zampa alzata per il calcio |
+| **Da nero** | Una palla su due zampe grosse | Un collo alto con la punta in testa | Una massa inclinata con la cresta e gli aculei, zampa alzata |
+
+- **Somiglianze da evitare:** la **talpa-geode** (linea 3, la prima di Terra) ha una corona di cristalli **di tanti colori**: qui **un cristallo solo, ocra-ambra**, e nei `--no` "multicolored crystals, many crystals". **Doduo e Dodrio** dei Pokémon sono uccelli corridori, ma a più teste e senza elmo.
+- **Regola 14:** zampe grosse e cristallo ci sono in tutti e tre gli stadi; le righe del pulcino sbiadiscono come nell'animale vero (crescendo cambia livrea, non perde una parte).
+- **Come si generano** (regola nata dalla canocchia): stadi 2 e 3 con lo stadio 1 **solo come `--sref`**, la posa nuova all'inizio del prompt, niente immagine di riferimento.
+
+### Prompt
+
+**Stadio 1**
+
+```text
+baby cassowary earth monster, round fluffy chick standing on sturdy thick legs with three-toed feet, bold cream and dark brown stripes along its whole body, a tiny ochre amber crystal tip poking out of the top of its head, short neck, small beak, big round eyes, sand-colored throat, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, adult bird --sref [LINK_STILE]
+```
+
+**Stadio 1 scelto (2026-12-28):** `art/concept/casuario_1.png`, sprite `art/sprites/casuario_1.png`. Pulcino a righe crema e bruno, zampe ocra a tre dita, punta di cristallo ocra in testa, occhi neri; a pixel grossi come grillo e canocchia. Il collo è già un po' lungo: allo stadio 2 dev'essere molto più lungo e il corpo alto e snello.
+
+**Stadio 2, prima prova (superata il 2026-12-28)**
+
+```text
+cassowary earth monster standing tall and upright mid-stride, very long thin neck stretched high, long powerful legs with big three-toed feet, a tall pointed ochre amber crystal shard growing on top of its head as a casque, dark brown feathers with faint fading cream stripes, sand-colored neck, small terracotta wattles on its throat, big round eyes, tall slim silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, short neck, crouching, bold stripes, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Stadio 3, prima prova (superata il 2026-12-28)**
+
+```text
+huge cassowary earth monster leaning forward with one huge leg raised high to kick, a long dagger claw on its inner toe, a large ochre amber crystal casque on its head, its small wings ending in a few stiff ochre crystal quills, massive dark brown shaggy body, sand-colored neck, long terracotta wattles hanging from its throat, big round eyes, fierce, heavy forward-leaning silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, stripes, standing still, blue, purple, pink, green, multicolored crystals, crystals all over the body, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Cosa guardare:** da nero lo stadio 2 è alto e snello col collo in su (non il pulcino ingrandito); lo stadio 3 è piegato in avanti con una zampa alzata, e il cristallo sta solo sull'elmo e sugli aculei delle ali, non su tutto il corpo. Se viene ancora simile allo stadio 1, `--sw 25`.
+
+### Prima prova degli stadi 2 e 3: "sempre il solito problema" (Davide, 2026-12-28)
+
+Le prove erano un casuario vero che cresce: giovane col collo lungo, adulto coi bargigli (sembrava un tacchino); il cristallo era un accessorio sulla testa. Lo stesso difetto del grillo: la creatura diventa solo più grande. Questa volta il problema era l'idea, non il prompt.
+
+**La trasformazione nuova** (Davide, fra tre proposte di Claude: "A e B"): **torna dinosauro** e **l'elmo diventa un ariete**. Il casuario è un "fossile vivente" (gli uccelli discendono dai dinosauri, e ha ancora un artiglio sull'ala); crescendo va indietro nel tempo, e da adulto è un dinosauro piumato a testa bassa con un elmo di cristallo a cupola, come il **pachicefalosauro**, la cui cupola d'osso forse serviva a caricarsi di fronte: il 22% delle cupole studiate ha ferite in cima, come negli arieti, ma altri studiosi ne dubitano ([PLoS ONE 2013](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3712952/), [National Geographic](https://www.nationalgeographic.com/science/article/butting-heads-over-skull-injuries-and-dinosaur-head-butts)). I dinosauri bipedi tenevano la coda lunga orizzontale per bilanciarsi ([PLoS ONE 2013, Pittman e altri](https://pmc.ncbi.nlm.nih.gov/articles/PMC3655181)): la posa da carica viene da sé.
+
+| | Stadio 1 (scelto) | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Momento** | Il pulcino a righe | Il dinosauro si sveglia | Il dinosauro che carica |
+| **Cosa c'è di nuovo** | — | **Coda ossea lunga** e **braccia corte ad artiglio** (dalle ali) | **Elmo a cupola di cristallo** che copre la testa, come un ariete |
+| **Posa** | Tondo, piantato sulle zampe | Ritto, coda dietro | **Orizzontale**, testa bassa, coda tesa indietro |
+| **Da nero** | Una palla su due zampe | Una figura ritta con coda e braccine | Una T coricata: cupola davanti, coda dietro |
+
+- **Somiglianze:** **Archen e Archeops** dei Pokémon (uccelli-dinosauro di Roccia) volano e non hanno elmo; **Cranidos e Rampardos** sono pachicefalosauri: il nostro è piumato, col cristallo ocra al posto della cupola d'osso blu e senza spuntoni. Il **montone** (linea 17) carica a testa bassa, ma è un quadrupede con le corna: nei `--no` "horns, ram horns". Contro il tacchino: "turkey, big wattles".
+
+**Stadio 2, seconda prova**
+
+```text
+cassowary earth monster turning into a small dinosaur, standing upright on long powerful legs, a long bony tail growing out behind it, short clawed arms grown from its small wings, a thick pointed ochre amber crystal casque on its head, dark brown feathers with faint fading cream stripes, sand-colored neck, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, crouching, bold stripes, turkey, big wattles, ostrich, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Stadio 3, seconda prova**
+
+```text
+feathered dinosaur earth monster charging with its head lowered and body held horizontal, a huge rounded ochre amber crystal dome helmet covering the top of its head like a battering ram, a long thick tail stretched straight out behind it for balance, powerful running legs with big three-toed feet and dagger claws, short clawed arms, dark brown shaggy feathers on its body, sand-colored neck, big round eyes, low horizontal silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, stripes, standing upright, turkey, big wattles, ostrich, horns, ram horns, blue, purple, pink, green, multicolored crystals, crystals all over the body, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Cosa guardare:** stadio 2 con la coda lunga e le braccine ad artiglio (non solo un collo più lungo); stadio 3 orizzontale con la cupola di cristallo davanti e la coda tesa dietro, senza bargigli da tacchino. Se Midjourney resta sul casuario vero, si toglie "cassowary" dal prompt dello stadio 3.
+
+**Stadio 2 scelto (2026-12-28):** `art/concept/casuario_2.png`, sprite `art/sprites/casuario_2.png`: piccolo dinosauro con coda, braccine ad artiglio, righe che sbiadiscono e la scheggia di cristallo alta.
+
+**Stadio 3, seconda prova:** la posa orizzontale con la coda tesa funziona, ma l'elmo è una mezza sfera appoggiata come un cappello che copre gli occhi: "così è solo buffo" (Davide). **Scelte di Davide (2026-12-28):** l'elmo diventa un **cuneo in avanti**, la scheggia dello stadio 2 cresciuta e piegata come la prua di un ariete, che esce dal cranio e lascia vedere l'occhio; e **altri cristalli**, sempre ocra-ambra, **in punta alla coda** (un grappolo come una mazza) e **negli artigli dei piedi**. Si fa nell'editor di Midjourney sulla seconda prova, in due passaggi ([documentazione](https://docs.midjourney.com/docs/the-web-editor)).
+
+**Passaggio 1, l'elmo.** Col pennello Erase si cancellano tutta la mezza sfera e la cima della testa sotto di essa, più un po' d'aria davanti alla fronte (dove andrà la punta del cuneo); becco, collo e braccine non si toccano.
+
+```text
+a large wedge-shaped ochre amber crystal ram growing out of the top of its skull and pointing forward like the prow of a battering ram, faceted crystal with darker amber veins, its big round eye visible under the crystal brow, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, plain light grey background --no text, hat, mushroom, shell, round dome, helmet covering the eyes, blue, purple, pink, green, multicolored crystals, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Passaggio 2, coda e artigli** (sull'immagine uscita dal passaggio 1). Si cancellano l'ultimo terzo della coda con un po' d'aria attorno, e gli artigli dei due piedi.
+
+```text
+the tip of its tail ending in a cluster of ochre amber crystal shards like a club, its long toe claws made of ochre amber crystal, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, plain light grey background --no text, blue, purple, pink, green, multicolored crystals, crystals all over the body, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Cosa guardare:** il cuneo esce dal cranio e punta in avanti, a facce, con l'occhio visibile sotto; niente cappello né guscio. In punta alla coda un grappolo di schegge, artigli color ambra; il resto del corpo resta piume brune. Dopo l'editor si confrontano i colori col resto, come per le ali del grillo.
+
+**Stadio 3 scelto (2026-12-28):** la seconda prova passata nell'editor, con l'elmo a cuneo che esce dal cranio, il grappolo di cristallo in punta alla coda e gli artigli d'ambra (`art/concept/casuario_3.png`, sprite `art/sprites/casuario_3.png`).
+
+**Le dita (Davide, 2026-12-28: "hanno una zampa con 3 dita e una con 2").** In tutti e tre gli stadi la zampa dietro aveva due dita. Claude le ha sistemate sui `concept` (gli originali sono nella storia del repository): il terzo dito della zampa davanti copiato sulla zampa dietro, allo stesso posto del piede, senza l'alone chiaro del disegno, e le fessure chiuse col contorno nero. Guardati ingranditi: tre dita per zampa, nessuna riga dritta né buco. Allo stadio 3 l'artiglio aggiunto puntava in giù sotto lo stinco mentre gli altri due puntavano avanti: "sembrano montate male, soprattutto la terza" (Davide). Lì la zampa dietro è stata rifatta tutta: tolta sotto lo stinco e sostituita con una copia della zampa davanti (tre artigli a ventaglio e il tallone), un po' più in alto perché è più lontana; dove si sovrappongono resta davanti la zampa vera.
+
+**Da decidere:** allo stadio 3 il corpo è quasi nero (allo stadio 2 è bruno) e l'elmo è un ocra spento, più scuro dei cristalli di coda e artigli.
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
