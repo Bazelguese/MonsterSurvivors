@@ -574,11 +574,11 @@ func _went_wide(shot: LinkShot) -> bool:
 	return shot.strikes and not shot.hit
 
 
-# Perno: dà ai legati la spinta verso il centro (gli élite no).
+# Perno: dà ai legati la spinta verso il centro (gli élite e chi è inchiodato no).
 func _pull_linked(shot: LinkShot, linked: PackedInt32Array) -> void:
 	if shot.has(MoveCharacterData.Id.PIVOT):
 		for i: int in linked:
-			if _elite_id[i] < 0:
+			if _elite_id[i] < 0 and _pin_left[i] <= 0.0:
 				_knock[i] = _pull_to(shot.center, i)
 
 

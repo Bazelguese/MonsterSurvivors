@@ -204,6 +204,7 @@ func _only_launches() -> void:
 
 # Lo slot di una mossa di chi è in campo: può averla anche chi sta in riserva.
 func _give(monster: int, moves: Array[TechniqueData]) -> void:
+	_all_back()
 	super(monster, moves)
 	for move: TechniqueData in moves:
 		_given[move] = monster
@@ -253,7 +254,7 @@ func _catalog() -> Array[TechniqueData]:
 # o (roaming) dove li ha lasciati la raffica di prima.
 func _open(roaming: bool = false) -> void:
 	await _until(func() -> bool: return not _time._burst_lock and _squad._queue_slots.is_empty())
-	await _all_back()
+	await _until(func() -> bool: return _squad._arriving.count(1) == 0)
 	_forget()
 	_struck.clear()
 	_broke.clear()
@@ -274,13 +275,10 @@ func _open(roaming: bool = false) -> void:
 # Chi è uscito con Hit and Run rientra: le prove danno le mosse ai primi quattro.
 func _all_back() -> void:
 	var reserve: ReserveSystem = _game.get_node("Reserve")
-	var moved: bool = false
 	for monster: int in 4:
 		if reserve.reserve().has(monster):
 			var guests: Array = Array(reserve.field()).filter(func(other: int) -> bool: return other >= 4)
-			moved = reserve.swap(guests[0], monster) or moved
-	if moved:
-		await _until(func() -> bool: return _squad._arriving.count(1) == 0)
+			reserve.swap(guests[0], monster)
 
 
 # Mette in coda [mossa, punto] e aspetta che l'anteprima risponda.

@@ -6262,6 +6262,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato e corretto per strada**: nel duello ogni Flare finiva con un lampo a tutto schermo (gli ultimi due fotogrammi del disegno erano pieni); Whetstone e Incoraggia senza compagni in piedi davano un errore; le scritte volanti lunghe uscivano dallo schermo.
 - **Misurato**: con le reazioni si vince tra l'87 e il 92% con 2, 3 e 4 mostri; prima 97, 90 e 83%.
 - **Verificato**: prove nuove `test_duel_reactions` (125) e `test_reaction_hints` (24), gruppo `reactions` di `test_duel_hud` e `test_duel_acts`, e le prove di duello, orda, mosse, colpi legati e passive. Senza segni l'orda dà le stesse impronte di prima.
-- Corretta anche `test_link_focus`, rossa da quando c'è Hit and Run: chi la usava usciva dal campo e restava fuori per tutta la prova. Era sbagliata la prova, non il gioco.
+- Corretta anche `test_link_focus`, rossa da quando c'è Hit and Run: chi la usava usciva dal campo e restava fuori per tutta la prova. Rimessa a posto, ha trovato un difetto vero degli incastri: un nemico inchiodato da una mossa Ancora si faceva tirare da una mossa Perno. Corretto.
 - Ogni tanto è rossa, anche senza questo lavoro, `test_common_moves` "assalto" (provata sulle due versioni).
 - Aperto: il giudizio di Davide. Poi le difese che preparano e le otto mosse miste nuove.
