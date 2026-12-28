@@ -6036,4 +6036,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Misurato con la partita automatica, un mostro solo: le 17 coppie che prima non capitavano finiscono tutte, da 7 a 73 secondi; le più lente sono Gocciolo contro Demonasso (72-73) e Germolo contro Voltino (62).
 - Trovato dalla rilettura e corretto: con "Riparti" (R) la creatura vicina poteva essere una che si aveva già; aprire la prova cambiava il mostro in memoria nella partita di sempre; chi era nuovo tornava in luce ogni volta.
 - Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
-- Aperto: il giudizio di Davide ("hai voglia di ricominciare col mostro nuovo?"); la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.
+- Giudizio di Davide: "Sì", gli viene voglia di ricominciare col mostro nuovo. PR 179 unita.
+- Aperto: la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.

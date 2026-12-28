@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: approvato da Davide il 2026-12-28** ("Approvo, costruisci"), scelte di Claude comprese. **Costruito il 2026-12-28; aspetta il suo giudizio.** Diverso dal piano: il file è `user://collezione.json` (un `.cfg` rovinato farebbe scrivere un errore al motore); chi è nuovo va in luce da solo la prima volta, poi resta segnato ma in luce c'è l'ultimo usato.
+**Stato: approvato da Davide il 2026-12-28** ("Approvo, costruisci"), scelte di Claude comprese. **Costruito il 2026-12-28 e approvato da Davide lo stesso giorno.** Diverso dal piano: il file è `user://collezione.json` (un `.cfg` rovinato farebbe scrivere un errore al motore); chi è nuovo va in luce da solo la prima volta, poi resta segnato ma in luce c'è l'ultimo usato.
 
 1. **La prima volta** che premi O ci sono le domande sul lago, come adesso. Il mostro che scegli alla fine è il primo della tua collezione. Gli altri due che ti venivano incontro no: quelli vanno presi.
 2. **Fai un patto con una linea nuova:** compare "Voltino è con te per sempre", e si salva in quel momento. Resta anche se perdi, se lo lasci per un altro o se chiudi il gioco.
