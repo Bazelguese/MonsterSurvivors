@@ -8,15 +8,13 @@ extends Node
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
-## Le durate massime della sezione 8 del piano (secondi).
-const BASE_MAX: float = 0.9
-const MOVE_MAX: float = 1.3
-## Una mossa buona (debolezza o reazione): si ferma di più sull\'impatto.
-const GOOD_MAX: float = 1.8
+## Le durate massime della sezione 8 del piano (secondi); quelle delle mosse stanno in duel_acts_test.
 const PASS_MAX: float = 0.8
 const PREPARE_MAX: float = 0.6
 const FRAME: float = 0.035
 const NEAR: float = 0.02
+
+const Acts = preload("res://scripts/ui/duel_acts_test.gd")
 
 var _scene: Node3D
 var _duel: DuelSystem
@@ -108,7 +106,7 @@ func _check_choice() -> void:
 	_check("generale: si vedono tutti", _all_seen())
 	for who: int in 3:
 		var view: DuelShot = _camera.aim()
-		_check("generale: la camera si sporge verso il %d" % (who + 1), _stage.speaker() == who and view.origin() == _stage.config.wide_shot and view.look_at.distance_to(_stage.config.leaning(_stage.place_of(who)).look_at) < NEAR, _where())
+		_check("generale: la camera si sporge verso il %d" % (who + 1), _stage.speaker() == who and view.origin() == _stage.config.wide_shot and view.look_at.distance_to(_stage.numbers().leaning(_stage.place_of(who)).look_at) < NEAR, _where())
 		_duel.on_fighter_selected(1)
 		await _pause(0.5)
 	# Invio: addosso a lui, spariscono gli altri. Esc: tornano.
@@ -180,7 +178,7 @@ func _check_action() -> void:
 	await _open(3)
 	await _wait_for("choices_offered", 1)
 	await _pause(0.6)
-	for case: Array in [["attacco base", 0, BASE_MAX], ["mossa", 1, MOVE_MAX]]:
+	for case: Array in [["attacco base", 0, Acts.BASE_MAX], ["mossa", 1, Acts.MOVE_MAX]]:
 		_events.clear()
 		var who: int = _stage.speaker()
 		var from: float = _clock
@@ -195,8 +193,8 @@ func _check_action() -> void:
 		var gap: float = _stage.figure_of(who).feet.distance_to(boss.home)
 		_check("%s: quando il numero nasce il mostro è %s" % [case[0], "dal boss" if runs else "al suo posto"], gap < 4.5 if runs else _stage.figure_of(who).feet.distance_to(_stage.place_of(who)) < 1.2, "%.1f" % gap)
 		await get_tree().process_frame
-		var good: bool = _camera.aim() == _stage.config.impact_shot and case[1] > 0
-		var limit: float = GOOD_MAX if good else case[2]
+		var good: bool = _camera.aim().origin() == _stage.config.impact_shot and case[1] > 0
+		var limit: float = Acts.GOOD_MAX if good else case[2]
 		await _wait_for("choices_offered", 1)
 		var took: float = _clock - from
 		_check("%s: dura al massimo %.1f s" % [case[0], limit], took <= limit + FRAME, "%.2f" % took)
@@ -225,7 +223,9 @@ func _check_boss_turn() -> void:
 		_check("bersaglio %d: la camera è alle sue spalle" % target, _camera.aim().origin() == _stage.config.defense_shot and _follows(_camera.aim(), _stage.config.defense_shot, target))
 		_check("bersaglio %d: il boss ha gli occhi accesi" % target, (_stage.get("_boss") as DuelFigure).material_override.get("shader_parameter/eye_glow") > _stage.corruption.eye_glow)
 		# Da qui all'ultimo colpo la camera non si muove di un millimetro, neanche
-		# se i colpi vanno a segno.
+		# se i colpi vanno a segno. Quella sempre in movimento ci mette un attimo a fermarsi.
+		if _stage.numbers().flow != null:
+			await _pause(_stage.numbers().flow.still_seconds * 2.0)
 		var still: Transform3D = _camera.transform
 		var moved: float = 0.0
 		while _times("boss_attack_finished") == 0:

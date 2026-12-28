@@ -70,6 +70,14 @@ func on_mood_shown(mood: MapMood) -> void:
 		material.set_shader_parameter(&"fog_density", mood.fog_density)
 
 
+## Da collegare al segnale grass_parted della scena dell'evoluzione: gli oggetti si aprono davanti a chi evolve.
+func on_grass_parted(at: Vector2, way: Vector2, radius: float, amount: float) -> void:
+	for material: ShaderMaterial in [_material, _shadow_material]:
+		if material != null:
+			material.set_shader_parameter(&"parted", Vector4(at.x, at.y, radius, amount))
+			material.set_shader_parameter(&"parted_way", way)
+
+
 ## Da collegare al segnale water_time_changed di MapTerrain: il vento va col tempo
 ## del gioco, come l'acqua (in Focus rallenta, a gioco fermo si ferma).
 func on_water_time_changed(seconds: float, period: float) -> void:
