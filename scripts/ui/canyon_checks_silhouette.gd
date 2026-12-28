@@ -35,10 +35,6 @@ const MAX_BARE_SHARE: float = 0.01
 ## Quanti pixel possono cambiare fuori dalla parte coperta, in quota della figura: uno, isolato,
 ## sull'orlo del disegno. E per un mostro a terra: la riga in cui entra nel terreno.
 const MAX_ASTRAY_SHARE: float = 0.0001
-## Sull'orlo della figura il taglio del disegno può cadere un pixel più in là fra la maschera e la
-## sagoma, che è la stessa figura avvicinata alla camera: dove si chiede "niente fuori posto" se ne
-## accettano al più tanti (o la quota qui sopra), e ognuno deve toccare un pixel coperto.
-const EDGE_ASTRAY: int = 2
 const MAX_BURIED_SHARE: float = 0.01
 ## Un élite davanti alla roccia non prende nemmeno un pixel della sagoma di chi è dietro, tranne
 ## dove il suo disegno, più largo del posto che il gioco gli chiede, entra con una punta nella
@@ -681,9 +677,7 @@ func _attached_checks() -> void:
 	await _settle()
 	var covered: MapChecksSilhouette.Covered = await _covered([front], "f_tutto_addosso")
 	_test._check("ombra, aloni, anello, barra e scritta di chi è coperto non diventano sagoma",
-			covered.changed >= LEAST and covered.loose == 0
-			and covered.astray <= maxf(EDGE_ASTRAY, covered.whole * MAX_ASTRAY_SHARE),
-			"%s; staccati dalla parte coperta %d" % [covered.told(), covered.loose])
+			covered.changed >= LEAST and covered.astray == 0, covered.told())
 	for thing: Array in [["la scritta del livello", _squad._level_labels[0]], ["la barra della vita", _bars._bar_quads[0]]]:
 		var node: Node3D = thing[1]
 		_show([front])
@@ -1498,7 +1492,6 @@ func _covered(bodies: Array[GeometryInstance3D], title: String, with_ground: boo
 		result.changed += 1
 		if not is_covered:
 			result.astray += 1
-			result.loose += int(not _touches_covered(whole, seen, pixel, region.size))
 			continue
 		kinds[pixel] = 2
 		if MapChecksSilhouette._is_tinted(plain, with, pixel * 3, tint, _look.silhouette_alpha):
@@ -1512,18 +1505,7 @@ func _covered(bodies: Array[GeometryInstance3D], title: String, with_ground: boo
 	var far: int = _count_different(plain_image, with_image)
 	result.changed += far
 	result.astray += far
-	result.loose += far
 	return result
-
-
-# Vero se uno degli otto pixel attorno è una parte coperta della figura.
-static func _touches_covered(whole: PackedByteArray, seen: PackedByteArray, pixel: int, size: Vector2i) -> bool:
-	var at := Vector2i(pixel % size.x, pixel / size.x)
-	for y: int in range(maxi(at.y - 1, 0), mini(at.y + 2, size.y)):
-		for x: int in range(maxi(at.x - 1, 0), mini(at.x + 2, size.x)):
-			if whole[y * size.x + x] == 1 and seen[y * size.x + x] == 0:
-				return true
-	return false
 
 
 static func _is_clean(covered: MapChecksSilhouette.Covered, stray: float = MAX_ASTRAY_SHARE) -> bool:

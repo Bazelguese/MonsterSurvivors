@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="DuelFlow" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_flow.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ways = Array[Vector4]([Vector4(-10, -7, -3, -2), Vector4(18, 0, 5, 1), Vector4(-4, 5, -5, 2)])

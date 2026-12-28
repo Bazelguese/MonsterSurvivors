@@ -64,7 +64,15 @@ func begin(fighter: int, choice: int, color: Color, aimed: int) -> void:
 	_drawn_until = 0.0
 	_striking = false
 	var figure: DuelFigure = stage.figure_of(fighter)
-	stage.look(stage.shot_on(config.confirm_shot, fighter), config.help_charge * 0.8, fighter)
+	if config.flow != null:
+		# Se il bersaglio è lontano la camera parte un po' prima di chi aiuta, per non correre.
+		var near: DuelShot = stage.shot_on(config.confirm_shot, fighter)
+		var ends: float = config.help_charge + config.help_move
+		var leaves: float = clampf(ends - config.flow.seconds_for(near, stage.blow_view(aimed)), config.help_charge * 0.4, config.help_charge)
+		stage.travel([near, stage.blow_view(aimed)], PackedFloat32Array([leaves, ends]), aimed, fighter)
+		stage.camera().steer(-1.0)
+	else:
+		stage.look(stage.shot_on(config.confirm_shot, fighter), config.help_charge * 0.8, fighter)
 	figure.gather(config.help_charge, 0.0)
 	stage.sparks().flash(Glow.DRAW, figure.middle(), color, figure.side * 1.7, config.help_charge * 1.2)
 	stage.sparks().flash(Glow.RING, figure.middle(), color, figure.side * 1.4, 0.3, config.help_charge)
@@ -377,7 +385,7 @@ func _strike(sheet: VfxSheet, impact: float) -> void:
 		return
 	fallen(_helper)
 	stage.kick_ground(figure.feet)
-	stage.look(config.strike_shot, impact, _helper)
+	stage.look(config.strike_shot, impact + (config.flow.settle if config.flow != null else 0.0), _helper)
 	figure.strike(stage.reach_of(_helper), 0.0, impact, config.back_seconds)
 
 
