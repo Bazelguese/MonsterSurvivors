@@ -68,7 +68,7 @@ const GIANT_CIRCLE: float = 8.0
 const PAW_KEEP: float = 1.5
 
 ## Oltre questi avvisi in fila la partita automatica dice quali sono.
-const ONE_PIECE: Array[String] = ["luogo e righe", "domatore e riserva"]
+const ONE_PIECE: Array[String] = ["All-Out e domatore", "luogo e righe", "domatore e riserva"]
 const LONG_QUEUE: int = 4
 var _most_waiting: int = 0
 var _most_notices: int = 0

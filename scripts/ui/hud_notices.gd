@@ -73,12 +73,18 @@ func put(source: StringName, message: HudMessage) -> void:
 		else:
 			_gone.erase(source)
 			_held[source] = message
+			# Chi resta dice già tutto: il suo annuncio, con lo stesso titolo, non si legge due volte.
+			_queue = _queue.filter(func(waiting_one: HudMessage) -> bool: return waiting_one.title != message.title)
+			if _now != null and _now.title == message.title:
+				_next()
 		return
 	if message == null:  # cambia tutto (si scende dal gigante): la fila non serve più
 		_queue.clear()
 		_past.clear()
 		_now = null
 		_hurry = false
+		return
+	if _held.values().any(func(held: HudMessage) -> bool: return held.title == message.title):
 		return
 	if _now != null and _same(_now, message):
 		_elapsed = 0.0  # lo stesso avviso di nuovo: resta quello

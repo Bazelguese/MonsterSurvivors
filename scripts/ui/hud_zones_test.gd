@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 49, "game": 31, "texts": 9}
+const EXPECTED: Dictionary[String, int] = {"pieces": 50, "game": 31, "texts": 9}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -237,6 +237,10 @@ func _drawer() -> void:
 	_check(not _notices.is_drawer_open() and _titles().is_empty() and _notices.tabs() == PackedStringArray(["Conto 1", "Conto 0"]), "N lo richiude", _notices.tabs())
 	_tell(HudMessage.Zone.NOTICE, &"d2", _counted("Un'altra cosa", 80.0))
 	_check(_titles() == PackedStringArray(["Un'altra cosa"]), "se ha altro da dire, si riapre", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Un'altra cosa", "annunciata"))
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Conto 9", "annunciato"))
+	_tell(HudMessage.Zone.NOTICE, &"d2", _counted("Conto 9", 80.0))
+	_check(_titles() == PackedStringArray(["Conto 9"]), "un annuncio e il suo conto alla rovescia non si leggono due volte", _titles())
 	_hud.on_notices_open_changed(false)
 	_tell(HudMessage.Zone.NOTICE, &"d3", _counted("Arriva chiuso", 80.0))
 	var moment: HudMessage = HudMessage.say("Un momento")
