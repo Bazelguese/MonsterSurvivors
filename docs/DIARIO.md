@@ -6590,3 +6590,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova generale**: tre duelli interi, prima e dopo; tabella nel progetto. La camera era ferma il 21-31% del tempo, adesso quasi mai; la velocità massima scende da 189 a 39.
 - **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
 - **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
+
+## 2026-12-28 — In sella andando avanti: la bestia da sella, tre bozze
+
+- **Chiesto da Davide**: i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito). Idea sua: una bestia apposta, "un mostro ti dà il suo potere e si trasforma nella bestia cavalcabile".
+- **Fatto, solo bozze** (`docs/bozze/bestia_da_sella/`, niente nel gioco): tre corpi in 3D fotografati nella brughiera col domatore in groppa, Veltro, Mole e Bardatura, e gli otto segni dei mostri. Provata anche la strada veloce, girare il disegno di oggi verso dove si va: aiuta i quadrupedi, non la medusa.
+- **Aperto**: quale corpo sceglie. Poi il progetto a passi, da approvare prima di costruire.
