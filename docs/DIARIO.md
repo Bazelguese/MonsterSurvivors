@@ -6573,4 +6573,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: i colori dei set sono più accesi e diversi fra loro (tabella `SHOWN`); la fila in basso parte sempre dagli abiti della classe.
 - La B resta fra le bozze, da riusare: gli è piaciuta molto.
 - Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
-- Aperto: il giudizio di Davide; tre righe di DESIGN.md dicono ancora che il guardaroba ha lo stile di prima, da correggere col suo ok. Manca la schermata col titolo.
+- Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
