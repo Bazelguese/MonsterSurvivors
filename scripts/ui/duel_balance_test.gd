@@ -821,6 +821,7 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				# L'enigma della Sfinge: la carta giusta lo dice.
 				if not _duel._rule.boost_text(_elements[choice]).is_empty():
 					score += 40.0
+			score -= _echo_cost(choice)
 			# Chi rientra non spreca il premio con una mossa debole.
 			var back: float = _duel._class.return_bonus(_fighter)
 			if back > 0.0:
@@ -831,6 +832,26 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				_best_matchup = _matchups[choice]
 		_next_monster()
 	return out
+
+
+# Il Padrone: quanto costa finire il giro con questa voce, perché la copia o se la prende con chi l'ha
+# fatta. Conta solo per l'ultima azione.
+func _echo_cost(choice: int) -> float:
+	var rule: DuelBossRule = _duel._rule
+	if not rule._is(BossRuleData.Kind.MIMIC) or not _duel.is_last_action(_fighter):
+		return 0.0
+	if rule.resents():
+		# Meglio che agisca per ultimo chi sta bene.
+		return 40.0 * (1.0 - _life_share(_fighter))
+	var copy: BossAttackData = rule.echo_of(_duel._setup.fighters[_fighter], choice)
+	if copy == null:
+		return 0.0
+	var worst: float = 0.0
+	for i: int in _count:
+		if _duel._targetable(i):
+			var on: Array[TypeData] = _duel._setup.fighters[i].monster.elements()
+			worst = maxf(worst, 1.5 if _duel.chart.hits_weakness(copy.type, on) else (0.6 if _duel.chart.is_resisted(copy.type, on) else 1.0))
+	return 25.0 * worst
 
 
 # Con --road=2: vero se in questo round si va di attacchi base, perché il Focus

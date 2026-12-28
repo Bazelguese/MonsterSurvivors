@@ -37,6 +37,10 @@ extends Resource
 @export var blow_heights: PackedFloat32Array = PackedFloat32Array()
 ## Quanto resta giù una mano prima che parta l'altra, in una raffica.
 @export var blow_hold: float = 0.06
+## Per chi colpisce buttandosi addosso con tutto il corpo: quanto più indietro sta la camera dei
+## colpi (1 = come per gli altri), e di quanto guarda più in alto.
+@export var blow_room: float = 1.0
+@export var blow_up: float = 0.0
 ## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
 @export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.

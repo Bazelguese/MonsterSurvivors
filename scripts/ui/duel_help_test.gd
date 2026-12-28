@@ -116,7 +116,8 @@ func _check_reading() -> void:
 		_check("%s: è intervenuto chi doveva" % who, _hud.state.has_helped(helper))
 		if await _to_help():
 			_check("%s: al secondo attacco lui non c'è più" % who, _hud.state.fighter != helper)
-			_reads("%s: e si legge ancora" % who, "è intervenuto", "squad")
+			# Se intanto è andato a terra, lì c'è scritto KO.
+			_reads("%s: e si legge ancora" % who, "KO" if _hud.state.knocked.has(helper) else "è intervenuto", "squad")
 	# Le mosse che servono solo ad attaccare restano nel menu, spente, e dicono
 	# perché; chi ha solo quelle non viene chiamato (passo N7).
 	var plain: DuelSetup = _squad(3)
@@ -433,7 +434,7 @@ func _check_rings() -> void:
 		_check("speciale %s: l'anello arriva" % how, await _wait_ring())
 		_reads("speciale %s: il tasto" % how, "SPAZIO", "meters")
 		_reads("speciale %s: quando" % how, "quando l'anello si chiude", "meters")
-		_check("speciale %s: la camera è alle spalle del domatore" % how, _behind(-1))
+		_check("speciale %s: la camera è alle spalle del domatore, o di fianco se il boss gli balza addosso" % how, _beside(-1) if _stage.boss_figure().body().blow_room > 1.0 else _behind(-1))
 		_check("speciale %s: un anello solo" % how, (_stage.get("_rings") as Array).size() == 1)
 		var before: int = _hud.state.tamer_hp
 		await _press_at_end(on_time)

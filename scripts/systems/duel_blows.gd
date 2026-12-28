@@ -23,7 +23,7 @@ static func spread_of(boss: BossData, attack: BossAttackData) -> Spread:
 		return Spread.ONE
 	if attack.scattered:
 		return Spread.SCATTERED
-	return Spread.ALL if attack.gesture == BossAttackData.Gesture.SWEEP and not boss.body.sweep_shares.is_empty() else Spread.ONE
+	return Spread.ALL if (attack.takes_all or attack.gesture == BossAttackData.Gesture.SWEEP) and not boss.body.sweep_shares.is_empty() else Spread.ONE
 
 
 ## Comincia un attacco di hits colpi; chosen è il bersaglio che il boss aveva in mente (-1 = il

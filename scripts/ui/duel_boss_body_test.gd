@@ -199,13 +199,13 @@ func _check_end(low: bool) -> void:
 	var tamer_at: float = -1.0
 	var order: bool = true
 	var before: float = 0.0
-	while not ended[0] and clock < 12.0:
+	while not ended[0] and clock < 16.0:
 		await get_tree().process_frame
 		clock += get_process_delta_time()
-		var out: float = material.get_shader_parameter(&"eyes_out")
+		var out: float = body.eyes_out()
 		order = order and out >= before
 		before = out
-		if gone_at < 0.0 and material.get_shader_parameter(&"cage_gone") >= 1.0:
+		if gone_at < 0.0 and body.cage_gone() >= 1.0:
 			gone_at = clock
 		if face_at < 0.0 and out >= 9.0:
 			face_at = clock
@@ -213,9 +213,9 @@ func _check_end(low: bool) -> void:
 			tamer_at = clock
 	_check("%s: la massa si disfa tutta" % when, gone_at > 0.0)
 	_check("%s: gli occhi si spengono in fila, quelli del volto per ultimi" % when, order and face_at >= gone_at, "%.2f %.2f" % [gone_at, face_at])
-	_check("%s: non dura più di quanto promette" % when, tamer_at <= DuelBoss.LONGEST + _stage.numbers().finale_slow)
+	_check("%s: non dura più di quanto promette" % when, tamer_at <= DuelBoss.longest(_duel.boss.body) + _stage.numbers().finale_slow)
 	_check("%s: poi si guarda il domatore" % when, tamer_at >= face_at and tamer_at > 0.0, "%.2f %.2f" % [face_at, tamer_at])
-	_check("%s: il risultato arriva alla fine" % when, ended[0] and clock < 9.5, "%.2f" % clock)
+	_check("%s: il risultato arriva alla fine" % when, ended[0] and clock < DuelBoss.longest(_duel.boss.body) + 3.5, "%.2f" % clock)
 	_check("%s: il corpo resta lì" % when, _moves() == BossModel.DIE and body.body().is_visible_in_tree() and material.get_shader_parameter(&"gone") == null)
 
 
@@ -323,7 +323,7 @@ func _tour_down() -> void:
 	_hud.on_boss_downed(false)
 	_duel._boss_hp = roundi(_duel._boss_max_hp * _duel.config.low_hp_fraction) - 1
 	_duel._end_player_turn()
-	await _pause(5.0)
+	await _pause(4.0 + _boss.model().split_seconds())
 
 
 func _tour_end() -> void:
