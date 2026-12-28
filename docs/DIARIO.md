@@ -6012,3 +6012,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretta una palpebra di Facciala (gruppo 3), che non si chiudeva.
 - Prove: la vetrina passa per tutti e 72. Risfornando tutto, i file dei 60 di prima escono identici.
 - Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
+- 2026-12-28. Canocchia chiusa: le clave a C dello stadio 3 restano (Davide). Si passa alla seconda linea di Terra (39).
