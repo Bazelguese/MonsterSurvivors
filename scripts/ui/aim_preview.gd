@@ -200,6 +200,8 @@ var _fall_from: Vector2 = Vector2.ZERO
 var _fall: float = 0.0
 var _open: float = 0.0
 var _aim_age: float = 0.0
+# Quanti nemici hanno il presagio della falena.
+var _omened: int = 0
 var _card: AimCard = AimCard.new()
 
 
@@ -678,7 +680,22 @@ func _aims_at_nobody() -> bool:
 	if _techniques[_chosen].swaps_out:
 		# Hit and Run: se non trova un nemico, non parte.
 		return _enemy_count == 0
+	if _techniques[_chosen].fulfils_omens:
+		return _omened == 0 and not _omens_coming()
 	return map_shape != null and _is_a_point(drawn_move(_chosen).shape, _aim_a, _aim_b)
+
+
+# Se in coda c'è già una mossa che metterà dei presagi prima di questa.
+func _omens_coming() -> bool:
+	for slot: int in _queue:
+		if _techniques[slot].omens > 0 or (_techniques[slot].is_glance and _owners[slot].omen_max > 0):
+			return true
+	return false
+
+
+## Da collegare al segnale omens_changed dell'orda: quanti nemici hanno un presagio.
+func on_omens_changed(enemies: int) -> void:
+	_omened = enemies
 
 
 # Il fantasma si aggiorna solo quando la mira si sposta davvero.
@@ -923,6 +940,14 @@ func card_lines() -> Array:
 	var lines: Array = []
 	if technique.helps_ally():
 		lines.append(["Nessuno da aiutare", 30, NOTE_RESIST] if _ally == TechniqueData.ALLY_NONE else ["Per %s" % _ally_name(), 36, NOTE_WEAK])
+	elif technique.fulfils_omens:
+		# Doomlight: conta chi è stato guardato, dovunque sia.
+		if _aims_at_nobody():
+			lines.append(["Nessuno ha il presagio", 30, NOTE_RESIST])
+		elif _omened == 0:
+			lines.append(["Prima i presagi, poi il fuoco", 30, NOTE_WEAK])
+		else:
+			lines.append(["%d %s fuoco" % [_omened, "prende" if _omened == 1 else "prendono"], AimCard.HEAD, white])
 	elif _area_active and _aims_at_nobody():
 		lines.append(["Niente da colpire qui", 30, NOTE_RESIST])
 	elif _area_active:

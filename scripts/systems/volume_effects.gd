@@ -325,6 +325,9 @@ func _step(sim_delta: float) -> void:
 			var volume: VfxVolume = _e_volume[e]
 			if _e_age[e] < _e_duration[e] - volume.repeat_seconds:
 				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0, _e_strength[e])
+				if volume.flier != null:
+					_adding_shown = _e_strength[e]
+					_add_fliers(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0, 0.0, 0)
 			_e_next[e] += volume.repeat_seconds
 		e += 1
 	_update_lights(sim_delta)
@@ -428,9 +431,9 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 			var phase: float = volume.body_phases[k] if k < volume.body_phases.size() else 0.0
 			var offset: Vector2 = direction * (spot.x * scale) + sideways * (spot.y * across)
 			lasts = maxf(lasts, _add_layer(volume.body, at, offset, stature * spot.z, stature * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
-	if volume.flier != null:
-		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
+	if volume.flier != null and not repeats:
+		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	if not repeats:
 		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay, strength))
 	var e: int = _effects

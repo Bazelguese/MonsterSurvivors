@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""I mostri entrati dopo i primi otto (docs/nuovo_sistema/mostri.md): tutto quello che il
+gioco sa di una linea nuova sta nella tabella LINES. Per cambiare un numero, una mossa o un
+livello si cambia qui e si rilancia
+
+    python3 tools/line_data.py            scrive i file
+    python3 tools/line_data.py --check    controlla e basta
+
+Scrive data/monsters/<linea>.tres, il contatore del duello (data/duel_lines/), i tre
+nemici corrotti (data/enemies/) e i posti dove stanno gli elenchi di mostri e nemici. Valori,
+passive e mosse comuni li prende dagli altri strumenti (monster_values, passives,
+common_moves), che vanno lanciati prima. Le roccaforti (data/config/zones_spike.tres) le
+aggiorna tools/moor_data.py, che legge LINES da qui. I numeri sono segnaposto.
+"""
+import re
+import sys
+from pathlib import Path
+
+import monster_values
+import passives
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def enum_of(script, name):
+    """I nomi di un elenco (enum) di uno script, in ordine: il posto è il numero."""
+    text = (ROOT / script).read_text(encoding="utf-8")
+    body = re.search(rf"enum {name} \{{(.*?)\n?\}}", text, re.S)[1]
+    body = re.sub(r"##[^\n]*", "", body)
+    return [item.split("=")[0].strip() for item in body.split(",") if item.strip()]
+
+
+MONSTER, STAGE, ENTRY = "scripts/resources/monster_data.gd", "scripts/resources/stage_data.gd", "scripts/resources/move_entry.gd"
+BEHAVIOR, ZONE, ATTACK = enum_of(MONSTER, "Behavior"), enum_of(MONSTER, "Zone"), enum_of(MONSTER, "BaseAttack")
+EVOLUTION, FEAT, GOAL = enum_of(STAGE, "Evolution"), enum_of(STAGE, "Feat"), enum_of(ENTRY, "Goal")
+PARTS = enum_of("scripts/resources/technique_data.gd", "BodyPart")
+
+# file: tutto della linea. I numeri di "own" sono campi di MonsterData.
+LINES = {
+    "falena": dict(
+        name="Falena",
+        elements=("corruption", "fire"),
+        role="La sentinella del presagio",
+        pitch="guarda i nemici da lontano e li segna; poi li accende tutti insieme, dovunque siano.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=16.0, base_attack_kind="GLANCE", base_damage=5.0, base_attack_interval=1.0,
+                 base_attack_range=12.0, base_attack_radius=0.6, side_check_interval=1.5, replant_interval=7.0,
+                 power=2, attack_speed=4, cooldown=3, area=3, reach=5, movement=2, life=3, defense=1, magic_defense=3,
+                 growth_main_a=4, growth_main_b=1, omen_max=3, omen_elite_max=5),
+        attack_sheet="glance",
+        stages=[
+            dict(name="Lumarva", face=(4, 128, 132, 118), size=1.1, saddle=(0.64, 0.59), behavior="PATROL_EDGE",
+                 parts=[("EYES", 0)], signatures=[("signatures/doomlight", "Doomlight")]),
+            dict(name="Crisalume", face=(66, 66, 112, 112), size=1.6, saddle=(0.5, 0.28), behavior="PLANT", carries=False,
+                 parts=[("EYES", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="OMENS_PLACED", evolution_count=100, fallback_level=6)),
+            dict(name="Nefalena", face=(40, 44, 100, 92), size=2.2, saddle=(0.47, 0.36), behavior="PATROL_EDGE", floats=True,
+                 parts=[("EYES", 0), ("WINGS", 1)], signatures=[("signatures/harbinger", "Harbinger")],
+                 when=dict(evolution="FEAT", evolution_feat="ELITE_APPEARS", evolution_count=1, evolution_level=10, fallback_level=12)),
+        ],
+        start=["body/evil_eye", "fire/flare", "fire/lava_flow", "corruption/contagion"],
+        levels=[("corruption/grave_burst", 3), ("fire/pass_the_torch", 6), ("fire/flame_lance", 9)],
+        late=[(move, 3) for move in ("body/wing_buffet", "fire/blaze_trail", "fire/fan_the_flames", "corruption/shadow_brood",
+                                     "fire/backdraft", "corruption/scapegoat")],
+        goals=[("fire/wildfire", "OMENS_FULFILLED", 100, "presagi avverati"),
+               ("fire/powder_keg", "OMENS_AT_ONCE", 20, "presagi avverati con un solo Doomlight"),
+               ("corruption/wither", "ENEMIES_CORRUPTED", 150, "nemici corrotti")],
+        duel=dict(display_name="presagio", gain_base_attack=1, moves=[("body/evil_eye", 1), ("signatures/harbinger", 3)]),
+        enemies=("Falena corrotta", ["fire/flame_lance", "signatures/harbinger"]),
+        # Gli occhi di ogni stadio nel disegno: posto (da sinistra, dall'alto) e raggio, in quote.
+        eyes=[[(0.273, 0.735, 0.058), (0.082, 0.735, 0.036)], [(0.47, 0.465, 0.05), (0.328, 0.453, 0.036)],
+              [(0.365, 0.31, 0.042), (0.273, 0.31, 0.032)]],
+    ),
+}
+
+# Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
+STATS_OF = [dict(max_hp=10.0, move_speed=2.5, attack_damage=2.0, attack_interval=1.0, attack_windup=0.4, radius=0.4, sprite_size=1.0),
+            dict(max_hp=22.0, move_speed=2.2, attack_damage=3.5, attack_interval=1.0, attack_windup=0.4, radius=0.55, sprite_size=1.35),
+            dict(max_hp=300.0, move_speed=1.6, attack_damage=8.0, attack_interval=1.2, attack_windup=0.6, radius=0.7, sprite_size=2.8)]
+SUFFIX = ["", "_2", "_elite"]
+
+
+def value(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return f'"{v}"'
+    return repr(v)
+
+
+def title_of(key):
+    return re.search(r'^display_name = "(.*)"', (ROOT / f"data/moves/{key}.tres").read_text(encoding="utf-8"), re.M)[1]
+
+
+def ext(kind, path, id_):
+    return f'[ext_resource type="{kind}" path="res://{path}" id="{id_}"]'
+
+
+def monster_file(file, line):
+    refs, subs = [], []
+    script = "scripts/resources/"
+    refs += [ext("Script", script + "monster_data.gd", "1"), ext("Script", script + "stage_data.gd", "2"),
+             ext("Script", script + "passive_data.gd", "3"), ext("Script", script + "move_entry.gd", "row"),
+             ext("Script", script + "body_part_data.gd", "part")]
+    refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
+    refs += [ext("Texture2D", f"art/sprites/{file}_{k}.png", f"sprite_{k}") for k in (1, 2, 3)]
+    if (ROOT / f"data/vfx/{line['attack_sheet']}.tres").exists():
+        refs.append(ext("Resource", f"data/vfx/{line['attack_sheet']}.tres", "attack_sheet"))
+    refs += [ext("Resource", f"data/duel_lines/{file}.tres", "duel_line"), ext("Resource", f"data/values/{file}.tres", "values"),
+             ext("Resource", "data/config/common_moves.tres", "common")]
+    known = []
+
+    def row(id_, key, **more):
+        ref = "move_" + key.split("/")[1]
+        if ref not in known:
+            known.append(ref)
+            refs.append(ext("Resource", f"data/moves/{key}.tres", ref))
+        subs.append(f'[sub_resource type="Resource" id="{id_}"]\nscript = ExtResource("row")\nmove = ExtResource("{ref}")\n'
+                    f'planned_name = "{title_of(key)}"\n' + "".join(f"{k} = {value(v)}\n" for k, v in more.items()))
+        return id_
+
+    def many(kind, ids):
+        return f'Array[ExtResource("{kind}")]([' + ", ".join(f'SubResource("{i}")' for i in ids) + "])"
+
+    parts = {}
+    for stage in line["stages"]:
+        for part, element in stage["parts"]:
+            if (part, element) not in parts:
+                parts[part, element] = f"part_{part.lower()}"
+                subs.append(f'[sub_resource type="Resource" id="part_{part.lower()}"]\nscript = ExtResource("part")\n'
+                            f'part = {PARTS.index(part)}\ntype = ExtResource("type_{element}")\n')
+    starts = [row(f"start_{k}", key) for k, key in enumerate(line["start"], 1)]
+    levels = [row(f"level_{k}", key, level=level) for k, (key, level) in enumerate(line["levels"], 1)]
+    late = [row(f"late_{k}", key, stage=stage) for k, (key, stage) in enumerate(line["late"], 1)]
+    goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text)
+             for k, (key, goal, count, text) in enumerate(line["goals"], 1)]
+    for k, stage in enumerate(line["stages"], 1):
+        signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
+        out = [f'[sub_resource type="Resource" id="stage_{k}"]', 'script = ExtResource("2")', f'display_name = "{stage["name"]}"',
+               f'face_rect = Rect2({", ".join(map(str, stage["face"]))})', f'sprite = ExtResource("sprite_{k}")',
+               f'sprite_size = {stage["size"]}', f'rig = "res://data/rig/{file}_{k}.tres"',
+               f'saddle_point = Vector2({stage["saddle"][0]}, {stage["saddle"][1]})']
+        if not stage.get("carries", True):
+            out.append("can_carry = false")
+        if stage.get("floats"):
+            out.append("floats = true")
+        out += [f"behavior = {BEHAVIOR.index(stage['behavior'])}", f"signatures = {many('row', signatures)}",
+                f"body_parts = {many('part', [parts[p] for p in stage['parts']])}"]
+        for name, v in stage.get("when", {}).items():
+            out.append(f"{name} = {EVOLUTION.index(v) if name == 'evolution' else FEAT.index(v) if name == 'evolution_feat' else v}")
+        subs.append("\n".join(out) + "\n")
+    first = line["stages"][0]
+    out = ["[resource]", 'script = ExtResource("1")', 'values = ExtResource("values")', f'display_name = "{first["name"]}"',
+           f'role = "{line["role"]}"', f'pitch = "{line["pitch"]}"', 'primary_type = ExtResource("type_0")']
+    if len(line["elements"]) > 1:
+        out.append('secondary_type = ExtResource("type_1")')
+    out += [f"zone = {ZONE.index(line['zone'])}", f"behavior = {BEHAVIOR.index(first['behavior'])}", 'sprite = ExtResource("sprite_1")',
+            f"sprite_size = {first['size']}"]
+    for name, v in line["own"].items():
+        out.append(f"{name} = {ATTACK.index(v) if name == 'base_attack_kind' else value(v)}")
+    if any('id="attack_sheet"' in ref for ref in refs):
+        out.append('base_attack_vfx_sheet = ExtResource("attack_sheet")')
+    out += ["stages = " + many("2", ["stage_1", "stage_2", "stage_3"]), "start_moves = " + many("row", starts),
+            "level_moves = " + many("row", levels), "stage_moves = " + many("row", late), "goal_moves = " + many("row", goals),
+            'duel_line = ExtResource("duel_line")', 'common_moves = ExtResource("common")', "bones_on_field = true"]
+    text = '[gd_resource type="Resource" script_class="MonsterData" format=3]\n\n' + "\n".join(refs) + "\n\n" + "\n".join(subs) + "\n" + "\n".join(out) + "\n"
+    return ROOT / f"data/monsters/{file}.tres", passives.monster_with(text, passives.WHO[file])
+
+
+def duel_file(file, line):
+    duel = dict(line["duel"])
+    moves = duel.pop("moves")
+    refs = [ext("Script", "scripts/resources/duel_line_data.gd", "1"), ext("Script", "scripts/resources/technique_data.gd", "2")]
+    refs += [ext("Resource", f"data/moves/{key}.tres", f"move_{k}") for k, (key, _gain) in enumerate(moves, 1)]
+    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {value(v)}" for k, v in duel.items()]
+    out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",
+            "move_gains = PackedInt32Array(" + ", ".join(str(gain) for _key, gain in moves) + ")"]
+    return ROOT / f"data/duel_lines/{file}.tres", ('[gd_resource type="Resource" script_class="DuelLineData" format=3]\n\n'
+                                                   + "\n".join(refs) + "\n\n" + "\n".join(out) + "\n")
+
+
+def enemy_color(element):
+    return re.search(r"^color = (.*)$", (ROOT / f"data/enemies/{element}.tres").read_text(encoding="utf-8"), re.M)[1]
+
+
+def enemy_file(file, line, k):
+    elements = line["elements"]
+    name, moves = line["enemies"]
+    names = [name, name + " (stadio 2)", f"{line['stages'][2]['name']} corrotta (élite)" if name.endswith("a") else f"{line['stages'][2]['name']} corrotto (élite)"]
+    refs = [ext("Script", "scripts/resources/enemy_data.gd", "1"), ext("Script", "scripts/resources/type_data.gd", "2")]
+    refs += [ext("Resource", f"data/types/{e}.tres", f"type_{n}") for n, e in enumerate(elements)]
+    refs.append(ext("Resource", f"data/monsters/{file}.tres", "4"))
+    out = ["[resource]", 'script = ExtResource("1")', f'display_name = "{names[k]}"',
+           'types = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("type_{n}")' for n in range(len(elements))) + "])"]
+    out += [f"{key} = {v}" for key, v in STATS_OF[k].items()]
+    out += [f"color = {enemy_color(elements[0])}", f"ring_color = {enemy_color(elements[-1])}", 'monster = ExtResource("4")', f"stage = {k + 1}"]
+    if k == 2:
+        refs.append(ext("Script", "scripts/resources/technique_data.gd", "tech_script"))
+        refs += [ext("Resource", f"data/moves/{key}.tres", f"elite_tech_{n}") for n, key in enumerate(moves, 1)]
+        out += ["elite = true", "stagger_hits = 3", "defeated_seconds = 8.0", "xp_worth = 40.0",
+                'elite_techniques = Array[ExtResource("tech_script")]([' + ", ".join(f'ExtResource("elite_tech_{n}")' for n in range(1, len(moves) + 1)) + "])",
+                "elite_attack_interval = 4.0", "elite_telegraph_seconds = 1.2", "elite_attack_damage = 15.0", "elite_aim_lead_seconds = 0.4"]
+    return ROOT / f"data/enemies/{file}{SUFFIX[k]}.tres", ('[gd_resource type="Resource" script_class="EnemyData" format=3]\n\n'
+                                                          + "\n".join(refs) + "\n\n" + "\n".join(out) + "\n")
+
+
+def joined(text, field, kind, path, id_):
+    """Il testo di un file con la risorsa path aggiunta in fondo all'elenco field."""
+    if f'path="res://{path}"' not in text:
+        end = text.index("\n", text.rindex("[ext_resource ")) + 1
+        text = text[:end] + ext(kind, path, id_) + "\n" + text[end:]
+    else:
+        id_ = re.search(rf'path="res://{re.escape(path)}" id="([^"]+)"', text)[1]
+    found = re.search(rf"^{field} = (?:Array\[[^\n]*?\]\()?\[(.*?)\]\)?$", text, re.M)
+    if f'ExtResource("{id_}")' not in found[1]:
+        text = text[:found.end(1)] + f', ExtResource("{id_}")' + text[found.end(1):]
+    return text
+
+
+def eyed(text, file, line):
+    """Gli occhi dei tre disegni in data/config/eyes.tres."""
+    for k, eyes in enumerate(line["eyes"], 1):
+        ref, sub = f"s_{file}_{k}", f"e_{file}_{k}"
+        spots = ", ".join(repr(v) for eye in eyes for v in eye)
+        block = f'[sub_resource type="Resource" id="{sub}"]\nscript = ExtResource("2")\nsprite = ExtResource("{ref}")\neyes = PackedVector3Array({spots})\n\n'
+        if f'id="{ref}"' not in text:
+            end = text.index("\n", text.rindex("[ext_resource ")) + 1
+            text = text[:end] + ext("Texture2D", f"art/sprites/{file}_{k}.png", ref) + "\n" + text[end:]
+        text = re.sub(rf'\[sub_resource type="Resource" id="{sub}"\]\n.*?\n\n', "", text, flags=re.S)
+        text = text.replace("[resource]", block + "[resource]", 1)
+        if f'SubResource("{sub}")' not in text:
+            text = re.sub(r"^(sprites = .*)\]\)$", rf'\1, SubResource("{sub}")])', text, flags=re.M)
+    return text
+
+
+def lists():
+    """Gli elenchi del gioco in cui una linea nuova deve comparire."""
+    paths = {name: ROOT / name for name in ("scenes/main.tscn", "data/config/roster.tres", "data/waves/fase_2.tres", "data/config/eyes.tres")}
+    texts = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+    for file, line in LINES.items():
+        for suffix in SUFFIX:
+            texts["scenes/main.tscn"] = joined(texts["scenes/main.tscn"], "enemy_types", "Resource", f"data/enemies/{file}{suffix}.tres", f"enemy_{file}{suffix}")
+        texts["data/config/roster.tres"] = joined(texts["data/config/roster.tres"], "monsters", "Resource", f"data/monsters/{file}.tres", file)
+        texts["data/waves/fase_2.tres"] = joined(texts["data/waves/fase_2.tres"], "elites", "Resource", f"data/enemies/{file}_elite.tres", f"elite_{file}")
+        texts["data/config/eyes.tres"] = eyed(texts["data/config/eyes.tres"], file, line)
+    return [(paths[name], text) for name, text in texts.items()]
+
+
+def main():
+    check = "--check" in sys.argv
+    files = []
+    for file, line in LINES.items():
+        assert monster_values.IN_GAME.get(line["name"]) == file, f"{line['name']} non è in IN_GAME di monster_values.py"
+        files += [monster_file(file, line), duel_file(file, line)] + [enemy_file(file, line, k) for k in range(3)]
+    files += lists()
+    changed = [(path, text) for path, text in files if not path.exists() or path.read_text(encoding="utf-8") != text]
+    for path, text in changed:
+        print("da cambiare" if check else "scritto", path.relative_to(ROOT))
+        if not check:
+            path.write_text(text, encoding="utf-8")
+    print(f"{len(LINES)} linee; file da cambiare: {len(changed)}")
+    sys.exit(1 if check and changed else 0)
+
+
+if __name__ == "__main__":
+    main()

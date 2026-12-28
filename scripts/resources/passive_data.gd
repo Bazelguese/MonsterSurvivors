@@ -43,7 +43,10 @@ extends Resource
 ## REBOUND: Rimbalzo (tasso).
 ## BLOOD_DEBT: Debito di sangue (tasso; heal_fraction = vita massima per ogni punto
 ## di Focus; duello: duel_amount).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT }
+## OMEN_PASSES: Presagio contagioso (falena; duello: Doomlight lascia duel_count tacche).
+## QUICK: Lesto (falena). La prima mossa senza danno della raffica non occupa un posto.
+## WORD_OF_MOUTH: Passaparola (falena; radius = fin dove passa il segno consumato).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

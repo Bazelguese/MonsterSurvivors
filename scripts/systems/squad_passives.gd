@@ -54,6 +54,11 @@ func with(i: int, effect: Effect) -> PassiveData:
 	return passive if passive != null and passive.effect == effect else null
 
 
+## Le passive accese adesso, per mostro.
+func shining() -> Array[PassiveData]:
+	return _told
+
+
 func _live(i: int) -> PassiveData:
 	if i < 0 or i >= _squad._passives.size() or _squad._is_out(i) or _squad._is_down(i):
 		return null

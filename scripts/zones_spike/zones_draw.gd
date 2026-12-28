@@ -169,6 +169,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		drawn.lair = config.lairs[maxi(only_lair, 0)]
 		taken.assign(Array(only_places).map(func(k: int) -> StrongholdData: return config.places[k]))
 	taken.sort_custom(func(a: StrongholdData, b: StrongholdData) -> bool: return drawn.start.distance_to(a.center) < drawn.start.distance_to(b.center))
+	_spread_elements(guardians, taken.size())
 	_be_fair(guardians, monsters, rng, taken.size())
 	var prizes: Array[ZonesPrizeData] = _prizes(called, taken.size())
 	var obstacles: Array[ZonesObstacleData] = _obstacles(called, taken.size(), monsters)
@@ -585,6 +586,21 @@ func _is_clear(a: Vector2, b: Vector2, drawn: ZonesConfig) -> bool:
 	return Geometry2D.get_closest_point_to_segment(drawn.lair, a, b).distance_to(drawn.lair) > drawn.lair_radius + ROUTE_CLEAR
 
 
+# Più linee possono avere lo stesso primo elemento: le roccaforti (le prime count) ne hanno
+# uno diverso a testa, chi lo ripete va in fondo.
+func _spread_elements(guardians: Array[EnemyData], count: int) -> void:
+	var first: Array[EnemyData] = []
+	var later: Array[EnemyData] = []
+	var seen: Array[TypeData] = []
+	for kind: EnemyData in guardians:
+		if first.size() < count and seen.has(kind.types[0]):
+			later.append(kind)
+		else:
+			first.append(kind)
+			seen.append(kind.types[0])
+	guardians.assign(first + later)
+
+
 # La fortuna onesta: una delle due roccaforti più vicine alla partenza (le prime due) ha
 # un elemento che la squadra batte. Se non è uscito, prende il posto di una delle due.
 func _be_fair(guardians: Array[EnemyData], monsters: Array[MonsterData], rng: RandomNumberGenerator, count: int) -> void:
@@ -593,6 +609,9 @@ func _be_fair(guardians: Array[EnemyData], monsters: Array[MonsterData], rng: Ra
 	for k: int in range(2, guardians.size()):
 		if beats(monsters, guardians[k]):
 			var here: int = rng.randi() % mini(2, count)
+			# Chi viene da fuori non porta un elemento che un'altra roccaforte ha già.
+			if k >= count and range(count).any(func(n: int) -> bool: return n != here and guardians[n].types[0] == guardians[k].types[0]):
+				continue
 			var kept: EnemyData = guardians[here]
 			guardians[here] = guardians[k]
 			guardians[k] = kept

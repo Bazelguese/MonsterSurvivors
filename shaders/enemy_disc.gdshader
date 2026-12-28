@@ -21,6 +21,8 @@ render_mode unshaded;
 // dell'elemento sul nemico e occhi rossi sempre visibili (le tessere stanno
 // sotto, lontano dalla faccia). La bruciatura tremola, il carico lampeggia.
 // Terrorizzato: un punto esclamativo bianco in alto al centro (niente tessera).
+// Presagio (la falena): un occhio rosa in alto al centro, più aperto se ne ha di più; col
+// terrore si vede il punto esclamativo.
 // Il segno è un rombo in alto a destra, del colore dell'elemento; gli elementi
 // del nemico sono tondini in alto a sinistra: tondo = elemento, rombo = segno,
 // quadrato = stato.
@@ -29,7 +31,7 @@ render_mode unshaded;
 // stati, segno e tondini non ci sono più.
 // Gli sprite non mostrano l'elemento del nemico con il colore: lo dicono uno
 // o due tondini in alto a sinistra (il secondo numero del dato extra, per
-// 256, contiene i due elementi).
+// 256, contiene i due elementi e, sopra i primi otto bit, i presagi).
 // Animazione degli sprite (il disegno è uno solo, lo muove questo shader):
 // da fermo respira, in cammino saltella piegato in avanti, colpito si schiaccia
 // e rincula, quando colpisce il domatore si gonfia e scatta verso di lui. Il terzo numero del dato extra dice quanto: la parte
@@ -64,6 +66,10 @@ const float PIP_RADIUS = 0.11;
 const float PIP_ROW = 0.14;
 const float MARK_RADIUS = 0.2;
 const vec3 PIP_BORDER = vec3(0.03);
+// L'occhio del presagio: metà larghezza, l'iride e il bianco.
+const float OMEN_HALF = 0.19;
+const vec3 OMEN_IRIS = vec3(1.0, 0.16, 0.5);
+const vec3 OMEN_WHITE = vec3(1.0, 0.72, 0.86);
 const float SPRITE_TINT = 0.5;
 const float SPRITE_LAYERS_SCALE = 128.0;
 
@@ -214,6 +220,24 @@ bool bang(vec2 uv, inout vec3 color) {
 	return true;
 }
 
+// Il presagio della falena: un occhio rosa in alto al centro, più aperto a ogni presagio
+// (dal terzo in su tutto aperto), con la pupilla a fessura.
+bool omen_eye(vec2 uv, int omens, inout vec3 color) {
+	vec2 c = (uv - vec2(0.5, 0.11 * icon_scale)) / icon_scale;
+	float open = OMEN_HALF * mix(0.34, 0.74, clamp(float(omens - 1) * 0.5, 0.0, 1.0));
+	float along = c.x / (OMEN_HALF + 0.035);
+	if (abs(along) > 1.0 || abs(c.y) > (open + 0.035) * (1.0 - along * along)) {
+		return false;
+	}
+	along = c.x / OMEN_HALF;
+	if (abs(along) > 1.0 || abs(c.y) > open * (1.0 - along * along)) {
+		color = PIP_BORDER;
+		return true;
+	}
+	color = abs(c.x) < 0.028 ? PIP_BORDER : (abs(c.x) < 0.085 ? OMEN_IRIS : OMEN_WHITE);
+	return true;
+}
+
 // Le tessere degli stati, in fila sotto i piedi e centrate: vero se il punto
 // è dentro una tessera, e il suo colore va in "color".
 bool state_tiles(vec2 uv, int status, float flicker, inout vec3 color) {
@@ -271,6 +295,10 @@ void fragment() {
 	if ((status & STATUS_TERROR_BIT) != 0 && icons_off < 0.5) {
 		covered = bang(UV, overlay);
 	}
+	int omens = is_sprite ? int(ring_color.g * 256.0 + 0.5) >> 8 : 0;
+	if (omens > 0 && !covered && icons_off < 0.5) {
+		covered = omen_eye(UV, omens, overlay);
+	}
 	if (status != 0 && !covered && icons_off < 0.5) {
 		covered = state_tiles(UV, status, flicker, overlay);
 	}
@@ -280,7 +308,7 @@ void fragment() {
 	if (is_sprite && !covered && show_element_pips && purify <= 0.0 && icons_shown > 0.5) {
 		int elements = int(ring_color.g * 256.0 + 0.5);
 		int first = elements & 15;
-		int second = elements >> 4;
+		int second = (elements >> 4) & 15;
 		if (first > 0) {
 			covered = pip(UV, vec2(PIP_ROW, PIP_ROW) * icon_scale, element_colors[first], overlay);
 		}

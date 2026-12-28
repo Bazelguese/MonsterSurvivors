@@ -146,6 +146,13 @@ extends Resource
 @export var chain_types: Array[TypeData] = []
 @export var chain_sheets: Array[VfxSheet] = []
 
+@export_group("Presagio")
+## Doomlight: la fiamma che si accende su ognuno che aveva il presagio, e su quanti al
+## massimo per volta (gli altri bruciano lo stesso).
+@export var omen_sheet: VfxSheet
+@export var omen_type: TypeData
+@export var omen_flames_max: int = 0
+
 @export_group("Patto")
 ## L'élite purificato (patto di reclutamento) sparisce in questa luce con le
 ## scintille, del colore dell'elemento più vicino a purify_color, su un

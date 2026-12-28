@@ -3,6 +3,7 @@
 # (data/config/zones_spike.tres, solo posti e premi: il resto sono i valori di
 # scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
 import math, os, random
+from line_data import LINES
 SIDE = 480.0
 RADIUS, LAIR_RADIUS = 29.0, 22.0
 
@@ -500,8 +501,10 @@ every = {float(every)}
 seconds = {float(seconds)}
 {'sheet = ExtResource("3")' + chr(10) if sheet else ''}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
+# Le linee entrate dopo le prime otto hanno anche loro il guardiano (tools/line_data.py).
+GUARDIANS = ELEMENTS + list(LINES)
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
-links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(GUARDIANS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/passage_{p[0]}.tres" id="y{k}"]' for k, p in enumerate(PASSAGES))
@@ -520,7 +523,7 @@ obstacles = ", ".join(f'ExtResource("o{k}")' for k in range(len(OBSTACLES)))
 events = ", ".join(f'ExtResource("v{k}")' for k in range(len(EVENTS)))
 relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
 errands = ", ".join(f'ExtResource("e{k}")' for k in range(len(ERRANDS)))
-guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
+guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(GUARDIANS)))
 prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
 names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))
 paths = ", ".join("Vector4(%s)" % ", ".join(number(v) for v in a + b) for a, b in ROADS)

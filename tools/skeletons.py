@@ -26,8 +26,8 @@ SKELETONS = {
         ripple rogue_wave shrapnel sirocco skybolt slipstream spore_burst stampede
         static_pulse tail_sweep taproot thorn_volley tremor undermine unfurl upheaval
         water_jet whetstone whiplash wind_shear wither""",
-    "Disturbo": """backdraft ball_lightning can_opener contagion crosswind evil_eye fan_the_flames
-        hot_breath latch_on miasma ravage scapegoat sea_spray sirocco spore_burst stuzzica
+    "Disturbo": """backdraft ball_lightning can_opener contagion crosswind doomlight evil_eye fan_the_flames
+        harbinger hot_breath latch_on miasma ravage scapegoat sea_spray sirocco spore_burst stuzzica
         tangle third_eye transfix tremor upheaval""",
     "Potenziamento": """bloodlust incoraggia jump_start nectar_theft overclock pass_the_torch quick_charge
         second_wind stampede whetstone wing_frenzy""",

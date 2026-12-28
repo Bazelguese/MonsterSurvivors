@@ -918,6 +918,12 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	# La batteria del lemure si carica coi nemici presi: anche i colpi che non
 	# fanno reagire (i fulmini di Stormcatcher dopo il primo) vanno contati.
 	attack.counts_struck = technique.battery_per_hit > 0
+	# Il presagio della falena: chi guarda lo lascia, Doomlight lo fa avverare.
+	if technique.fulfils_omens:
+		attack.omen = AttackInfo.Omen.new()
+		attack.omen.fulfils = true
+	elif technique.omens > 0 or technique.is_glance:
+		attack.omen = AttackInfo.omens_of(_monster_data[monster] if monster >= 0 and monster < _monster_data.size() else null, maxi(technique.omens, 1))
 	# Passo M28: Wither, il prezzo di Blight, il Finale di Contagion.
 	_corruption_attack(attack, technique)
 	return attack

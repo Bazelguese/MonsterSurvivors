@@ -145,6 +145,11 @@ signal charges_taken(spots: PackedVector2Array)
 signal chewing_changed(source: int, element: TypeData)
 ## Scapegoat: dove sono adesso i capri espiatori.
 signal baits_changed(spots: PackedVector2Array)
+## Il presagio della falena: quanti ne ha messi un colpo, quanti si sono avverati e dove, e
+## quanti nemici ne hanno uno adesso.
+signal omens_placed(count: int, source: int)
+signal omens_fulfilled(count: int, spots: PackedVector2Array, source: int)
+signal omens_changed(enemies: int)
 ## Latch On: il mostro source ha preso un nemico (dov'è e quanto è grosso) e lo tiene
 ## per tanti secondi (la metà se è un élite). Arriva mentre il colpo parte.
 signal latched(source: int, at: Vector2, radius: float, seconds: float)
@@ -453,6 +458,7 @@ var _mark_once: PackedInt32Array = PackedInt32Array()
 var _state_once: PackedInt32Array = PackedInt32Array()
 var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
+var _omens: HordeOmens  # il presagio della falena
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -887,6 +893,7 @@ func _ready() -> void:
 	_dist_sq.resize(config.capacity)
 	_grid = _new_grid()
 	_mixed = HordeMixed.new(self, config.capacity)
+	_omens = HordeOmens.new(self, config.capacity)
 	if interlocks_config != null:
 		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
@@ -1289,6 +1296,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		if _locks != null:
 			_locks.born(i)
 		_mixed.born(i)
+		_omens.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_wound_time[i] = -INF
@@ -1355,7 +1363,7 @@ func _write_look(i: int) -> void:
 	# Il quarto numero del dato extra dice allo shader stati e segno.
 	_buffer[b + 19] = (_status[i] + (_second_mark[i] if _second_shown[i] == 1 else _mark[i]) * LOOK_MARK_STEP) / LOOK_CODE_SCALE
 	if _kind_is_sprite[kind] == 1:
-		_buffer[b + 17] = _kind_element_code[kind]
+		_buffer[b + 17] = _kind_element_code[kind] + _omens.look(i)
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -1366,7 +1374,11 @@ func _write_look(i: int) -> void:
 ## Passo M34, la regola dei bersagli della Corruzione (DESIGN.md): con avoid
 ## (un elemento) si preferisce il più vicino che non ha né il segno né lo
 ## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null) -> Vector2:
+## Con least_omens (l'Occhiata della falena) vince chi ha meno presagi, e fra quelli il più
+## vicino.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false) -> Vector2:
+	if least_omens:
+		return _omens.least_seen(point, max_distance)
 	var best: Vector2 = NO_ENEMY
 	var best_sq: float = max_distance * max_distance
 	var min_sq: float = min_distance * min_distance
@@ -1587,6 +1599,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		var eaten: AttackInfo = _leftovers[attack.source]
 		_leftovers.erase(attack.source)
 		_apply_attack_states(i, eaten)
+	if attack.omen != null:
+		_omens.struck(i, attack)
 	if attack.twist != null:
 		_mixed.after(i, attack)
 	elif _mixed.chews():
@@ -2028,6 +2042,7 @@ func _count_kill(i: int) -> void:
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
 	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
+	_omens.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -2265,6 +2280,7 @@ func _report_burn_end(i: int, died: bool) -> void:
 # Avvisa gli obiettivi delle mosse di quello che ha fatto il colpo di source
 # appena applicato (reazioni comprese), e riazzera i conti.
 func _report_goal_counts(source: int, knocked_down: int) -> void:
+	_omens.report(source)
 	if knocked_down > 0:
 		enemies_knocked_down_by.emit(knocked_down, source)
 	if _slowed_now > 0:
@@ -2644,6 +2660,8 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_scavengers = _with(passives, PassiveData.Effect.SCAVENGER)
 	_rebounders = _with(passives, PassiveData.Effect.REBOUND)
 	_trawlers = _with(passives, PassiveData.Effect.TRAWL)
+	_omens.contagious = _with(passives, PassiveData.Effect.OMEN_PASSES)
+	_omens.spreaders = _with(passives, PassiveData.Effect.WORD_OF_MOUTH)
 	for source: int in _leftovers.keys():
 		if not _scavengers.has(source):
 			_leftovers.erase(source)
@@ -2984,14 +3002,21 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var ferried: Array = _mixed.ferry(shape, a, direction, length, size, half_angle) if attack.twist != null and attack.twist.technique.ferries_states and only == -1 else []
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
+	# Passaparola: i segni che consuma.
+	var spreads: bool = can_react and _omens.spreaders.has(attack.source)
+	var spent: Dictionary[int, int] = {}
 	_full_damage = attack.ignores_resistance
+	# Doomlight: chi ha il presagio, dovunque sia.
+	var fulfils: bool = attack.omen != null and attack.omen.fulfils
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		if only != -1 and i != only and i != second:
 			continue
 		var rel: Vector2 = _pos[i] - a
-		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
+		if fulfils and not _omens.has(i):
+			continue
+		if only == -1 and not fulfils and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
 		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
@@ -3034,6 +3059,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			(reacting[twin] as Array).append(i)
 		if reaction != -1:
 			_mixed.reacts(i)
+			if spreads:
+				spent[i] = _mark[i]
 			_spend_mark(i)
 			if _hp[i] > 0.0:
 				_write_look(i)
@@ -3089,6 +3116,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	for key: int in reacting:
 		_resolve_reaction(_paired(_reactions[key], reacting[key], attack), reacting[key])
 	_hit_cause = KILL_HIT
+	if not spent.is_empty():
+		_omens.spread(attack.source, spent)
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
 	if _burning_struck and attack.focus_back != null:
@@ -4760,7 +4789,7 @@ func _update_enemies(sim_delta: float) -> void:
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
-			_buffer[b + 17] = _kind_element_code[sprite_kind]
+			_buffer[b + 17] = _kind_element_code[sprite_kind] + _omens.look(i)
 			# Lampo e cammino, per l'animazione fatta dallo shader.
 			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
 			_move_blend[i] = blend
@@ -4775,6 +4804,7 @@ func _update_enemies(sim_delta: float) -> void:
 		_flush_barrier_hits()
 	if _locks != null:
 		_locks.tell()
+	_omens.tell()
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
 		if not aim_hooked.is_empty() or not _aim_hooked.is_empty():
@@ -5043,6 +5073,7 @@ func _remove_dead() -> void:
 		if _locks != null:
 			_locks.copied(i, last)
 		_mixed.copied(i, last)
+		_omens.copied(i, last)
 		_wind_left[i] = _wind_left[last]
 		_wind_way[i] = _wind_way[last]
 		_wind_slow[i] = _wind_slow[last]

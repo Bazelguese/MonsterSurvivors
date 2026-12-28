@@ -133,9 +133,10 @@ func attacks() -> bool:
 
 
 ## Vero se la sua chiusura può aprirla un compagno: chiude, colpisce, e non
-## toglie una parte fissa della vita (che non si moltiplica).
+## toglie una parte fissa della vita (che non si moltiplica). Vale anche per il fuoco
+## delle tacche (Doomlight), che non colpisce.
 func closes_with_companion() -> bool:
-	return role == Role.CLOSE and damage > 0.0 and boss_life_share <= 0.0
+	return role == Role.CLOSE and (damage > 0.0 or effect_of(DuelMoveEffect.Kind.KINDLE) != null) and boss_life_share <= 0.0
 
 
 ## Vero se chiede su chi va (scudo, cura, protezione).

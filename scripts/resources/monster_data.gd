@@ -70,7 +70,9 @@ const STAT_EFFECTS: PackedStringArray = [
 ## vicino: ognuno è un piccolo cerchio attorno a lui (tasso, graffi rapidi).
 ## TRAIL: nessun colpo; mentre si muove lascia a terra una scia che resta
 ## base_trail_seconds e punge chi ci passa sopra (lumaca, scia di rovi).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL }
+## GLANCE: guarda da lontano un nemico solo, il più vicino fra quelli che hanno meno
+## presagi, e gliene lascia uno (falena, Occhiata).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -238,6 +240,13 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var burrow_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 @export var burrow_glow_size: float = 0.0
 @export var burrow_glow_strength: float = 0.0
+
+@export_group("Presagio")
+## Il presagio (falena): i suoi sguardi lasciano un occhio rosa sopra la testa di chi
+## guardano. Si somma fino a omen_max sullo stesso nemico, omen_elite_max su un élite (0 =
+## il mostro non ce l'ha). Doomlight li fa avverare.
+@export var omen_max: int = 0
+@export var omen_elite_max: int = 0
 
 @export_group("Medusa immortale")
 ## La medusa immortale (medusa, MOSSE.md sezione 8; passo M18): dallo stadio

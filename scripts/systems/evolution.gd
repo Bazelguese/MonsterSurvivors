@@ -65,6 +65,8 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.BATTERY_FULL: "Batteria piena",
 	StageData.Feat.ENEMIES_TERRIFIED: "Terrore",
 	StageData.Feat.CORRUPTED_KILLS: "Corrotti sconfitti",
+	StageData.Feat.OMENS_PLACED: "Presagi",
+	StageData.Feat.ELITE_APPEARS: "Compare un élite",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
@@ -232,6 +234,20 @@ func on_enemies_terrified(count: int, source: int) -> void:
 ## Da collegare al segnale battery_filled della squadra (lemure).
 func on_battery_filled(monster: int) -> void:
 	_count_feat(monster, StageData.Feat.BATTERY_FULL, 1)
+
+
+## Da collegare al segnale omens_placed dell'orda (falena).
+func on_omens_placed(count: int, source: int) -> void:
+	_count_feat(source, StageData.Feat.OMENS_PLACED, count)
+
+
+## Da collegare al segnale elite_spawned dell'orda: chi evolve quando compare un élite, dal
+## livello evolution_level in su (falena).
+func on_elite_spawned(_id: int, _kind: EnemyData, _position: Vector2) -> void:
+	for monster: int in _squad.size():
+		var next: StageData = _next_stage(monster)
+		if next != null and _level[monster] >= _needed_level(monster, next.evolution_level):
+			_count_feat(monster, StageData.Feat.ELITE_APPEARS, 1)
 
 
 ## Nemici risucchiati da una tecnica (impresa della medusa col Gorgo). Da

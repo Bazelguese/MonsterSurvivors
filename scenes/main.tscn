@@ -113,6 +113,9 @@
 [ext_resource type="Script" path="res://scripts/systems/story_keeper.gd" id="story_keeper"]
 [ext_resource type="PackedScene" path="res://scenes/end_screen.tscn" id="end_screen"]
 [ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
+[ext_resource type="Resource" path="res://data/enemies/falena.tres" id="enemy_falena"]
+[ext_resource type="Resource" path="res://data/enemies/falena_2.tres" id="enemy_falena_2"]
+[ext_resource type="Resource" path="res://data/enemies/falena_elite.tres" id="enemy_falena_elite"]
 
 [node name="Main" type="Node3D"]
 
@@ -155,7 +158,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -1344,3 +1347,8 @@ script = ExtResource("duel_announce")
 [connection signal="staged_changed" from="EvolutionScene" to="EliteReturn" method="on_staged_changed"]
 [connection signal="traveling_changed" from="EliteReturn" to="EvolutionSystem" method="on_traveling_changed"]
 [connection signal="sound_wanted" from="EliteReturn" to="Sounds" method="play"]
+[connection signal="omens_placed" from="Horde" to="EvolutionSystem" method="on_omens_placed"]
+[connection signal="elite_spawned" from="Horde" to="EvolutionSystem" method="on_elite_spawned"]
+[connection signal="omens_fulfilled" from="Horde" to="MovesSystem" method="on_omens_fulfilled"]
+[connection signal="omens_changed" from="Horde" to="AimPreview" method="on_omens_changed"]
+[connection signal="omens_fulfilled" from="Horde" to="AttackEffects" method="on_omens_fulfilled"]

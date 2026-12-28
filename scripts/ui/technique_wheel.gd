@@ -408,7 +408,7 @@ func boost_text(place: int) -> String:
 ## Quanti posti ha la coda.
 func queue_places() -> int:
 	var aimed: int = _chosen if _state == State.CHOSEN else -1
-	return maxi(LinkRules.capacity(_queue_gems(aimed), squad_config.queue_size if squad_config != null else 3), _queue.size())
+	return maxi(LinkRules.capacity(_queue_gems(aimed), squad_config.queue_size if squad_config != null else 3) + _quick_place(aimed), _queue.size())
 
 
 # La tecnica al posto place della coda; dopo l'ultima, coi colpi legati, quella
@@ -895,7 +895,17 @@ func _is_available(slot: int) -> bool:
 # Se in coda non c'è posto per questa tecnica: Quarta corda, in coda o su di
 # lei, ne fa stare una in più.
 func _queue_full(slot: int) -> bool:
-	return squad_config != null and _queue.size() >= LinkRules.capacity(_queue_gems(slot), squad_config.queue_size)
+	return squad_config != null and _queue.size() >= LinkRules.capacity(_queue_gems(slot), squad_config.queue_size) + _quick_place(slot)
+
+
+# Lesto (falena): il posto in più della sua mossa senza danno (entering -1 = solo la coda).
+func _quick_place(entering: int = -1) -> int:
+	var moves: Array[TechniqueData] = []
+	var owners: PackedInt32Array = PackedInt32Array()
+	for slot: int in _queue + (PackedInt32Array([entering]) if entering != -1 else PackedInt32Array()):
+		moves.append(_techniques[slot])
+		owners.append(_owner_slots[slot])
+	return LinkRules.quick_place(moves, owners, _passives)
 
 
 # Le gemme della coda, in ordine, più quella della tecnica entering in fondo

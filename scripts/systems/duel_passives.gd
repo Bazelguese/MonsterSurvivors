@@ -30,6 +30,8 @@ class Memory:
 	var followed: bool = false
 	## Ha già mangiato, da quando il boss è a terra.
 	var fed: bool = false
+	## Ha già lanciato la mossa senza danno che in questo giro non costa (Lesto).
+	var hurried: bool = false
 	## È sottoterra perché ce l'ha portato un altro.
 	var carried: bool = false
 
@@ -130,6 +132,7 @@ func begin_turn() -> void:
 		about.hits = 0
 		about.worn = false
 		about.followed = false
+		about.hurried = false
 	_acted.clear()
 	_elements.clear()
 	_movers.clear()
@@ -324,6 +327,32 @@ func move_launched(fighter: int, free: bool) -> void:
 	if free:
 		_tell(_payer(fighter), "mossa gratis")
 	_movers.append(duel._setup.fighters[fighter])
+
+
+## Lesto: vero se la mossa choice del mostro, senza danno, è la prima del giro e non costa
+## un'azione.
+func is_quick(fighter: int, choice: int) -> bool:
+	var moves: Array[TechniqueData] = duel._setup.fighters[fighter].moves
+	return duel.config.counts_actions() and has(fighter, Effect.QUICK) and choice > 0 and choice <= moves.size() \
+			and moves[choice - 1].is_harmless() and not _of(fighter).hurried
+
+
+func hurry(fighter: int) -> void:
+	_of(fighter).hurried = true
+	_tell(fighter, "non costa un'azione")
+
+
+## Passaparola: vero se dopo una reazione del mostro resta il segno della sua mossa.
+func keeps_mark(fighter: int) -> bool:
+	return has(fighter, Effect.WORD_OF_MOUTH)
+
+
+## Presagio contagioso: quante tacche restano a chi ne ha appena spese count.
+func omens_left(fighter: int, count: int) -> int:
+	if count <= 0 or not has(fighter, Effect.OMEN_PASSES):
+		return 0
+	_tell(fighter, "resta un presagio")
+	return of(fighter).duel_count
 
 
 ## Vero se la batteria piena del mostro resta piena.
@@ -601,6 +630,10 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 		out.append("gratis")
 	if debt(fighter, cost) > 0:
 		out.append("paghi %d vita" % debt(fighter, cost))
+	if is_quick(fighter, choice):
+		out.append("non costa un'azione")
+	if data != null and data.effect_of(DuelMoveEffect.Kind.KINDLE) != null and has(fighter, Effect.OMEN_PASSES) and duel._moves.is_opened(fighter, data):
+		out.append("resta un presagio")
 	if is_move and doubles(fighter):
 		out.append("parte due volte")
 	if hits and burns(fighter) and not (data != null and data.delayed):

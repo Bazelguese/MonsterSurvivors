@@ -164,10 +164,16 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	var state: String = STATE_WORDS.get(element_state, "") if not technique.only_grows_burn else ""
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
-	if technique.ground_state_only:
+	if technique.fulfils_omens:
+		parts.append("chi ha il presagio prende fuoco, dovunque sia: ogni presagio è uno strato di bruciatura (fino a %d)" % (STATES_CONFIG.burn_max_steps + 1))
+	elif technique.omens > 0:
+		parts.append("per %s s chi passa nel cono prende un presagio ed è corrotto, una volta sola a testa" % _number(technique.duration))
+	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
 	elif state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
+	if technique.is_glance:
+		parts.append("se è la falena a guardarlo, gli lascia un presagio")
 	if technique.charge_count > 1 and state != "":
 		parts.append("il carico fa scattare %d scariche" % technique.charge_count)
 	if technique.charged_focus > 0.0:

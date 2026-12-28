@@ -1805,7 +1805,7 @@ func _update_free_launch(sim_delta: float) -> void:
 	var best: int = -1
 	for slot: int in _techniques.size():
 		var move: TechniqueData = _techniques[slot]
-		if _technique_owner[slot] != m or not move.strikes_at_launch() or from.distance_to(target) > _reach_of(move):
+		if _technique_owner[slot] != m or not move.strikes_at_launch() or move.fulfils_omens or from.distance_to(target) > _reach_of(move):
 			continue
 		if best < 0 or move.damage > _techniques[best].damage:
 			best = slot
@@ -1963,7 +1963,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
-	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster):
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster):
 		return
 	if _techniques[slot].helps_ally():
 		var ally: int = _ally_near(slot, a)
@@ -1986,6 +1986,16 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 		debt_opened.emit(debt.heal_fraction)
 	technique_queued.emit(repeat)
 	_tell_queue()
+
+
+# Lesto: il posto in più della sua mossa senza danno, con la mossa entering in coda.
+func _quick_place(entering: int) -> int:
+	var moves: Array[TechniqueData] = []
+	var owners: PackedInt32Array = PackedInt32Array()
+	for slot: int in _queue_slots + PackedInt32Array([entering]):
+		moves.append(_techniques[slot])
+		owners.append(_technique_owner[slot])
+	return LinkRules.quick_place(moves, owners, _inborn.shining())
 
 
 # La coda è cambiata: lo sanno tutti, e la mira sa da dove partono le mosse.
@@ -3555,6 +3565,15 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				var burst_target: Vector2 = _base_target(data, origin, shot_range)
 				if burst_target.is_finite():
 					aim = burst_target - origin
+		MonsterData.BaseAttack.GLANCE:
+			var seen: Vector2 = horde.nearest_enemy_position(origin, attack_range, 0.0, null, true)
+			if seen.is_finite():
+				var glance: AttackInfo = _base_attack(i, data)
+				glance.single_target = true
+				glance.omen = AttackInfo.omens_of(data, 1)
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
+				fired = true
+				aim = seen - origin
 		_:
 			var target: Vector2 = _base_target(data, origin, shot_range)
 			if target.is_finite():

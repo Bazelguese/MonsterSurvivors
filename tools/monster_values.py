@@ -73,6 +73,7 @@ IN_GAME = {
     "Lemure": "lemure",
     "Tartaruga": "tartaruga_cyborg",
     "Tasso": "tasso_occhi",
+    "Falena": "falena",
 }
 
 # Che statistica allena ogni mossa, per nome.
@@ -172,6 +173,8 @@ def main():
             '[ext_resource type="Script" path="res://scripts/resources/monster_values.gd" id="1"]\n\n'
             f'[resource]\nscript = ExtResource("1")\nnature = {STATS.index(nature)}\n{lines}')
         path = ROOT / f"data/monsters/{file}.tres"
+        if not path.exists():
+            continue  # lo scrive tools/line_data.py
         text = path.read_text(encoding="utf-8")
         if 'id="values"' not in text:
             text = text.replace("[sub_resource", f'[ext_resource type="Resource" path="res://data/values/{file}.tres" id="values"]\n\n[sub_resource', 1)

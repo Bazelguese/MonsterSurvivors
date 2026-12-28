@@ -17,7 +17,9 @@ enum Evolution { NONE, LEVEL, FEAT, ITEMS, ALL_OUT_AFTER_LEVEL }
 ## BATTERY_FULL: riempire la batteria (lemure).
 ## ENEMIES_TERRIFIED: terrorizzare nemici.
 ## CORRUPTED_KILLS: sconfiggere nemici corrotti.
-enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS }
+## OMENS_PLACED: mettere presagi (falena).
+## ELITE_APPEARS: compare un élite, dal livello evolution_level in su (falena).
+enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS }
 
 ## Il nome del mostro a questo stadio.
 @export var display_name: String = ""
@@ -54,13 +56,15 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## In sella (brughiera): dove si siede il domatore nel disegno di questo stadio, come
 ## ardor_glow_point: il punto della schiena su cui poggia. (0, 0) = a metà del riquadro.
 @export var saddle_point: Vector2 = Vector2.ZERO
+## Se a questo stadio può portare il domatore: un bozzolo no.
+@export var can_carry: bool = true
 ## Il muso, per l'interfaccia di gioco: il pezzo del disegno che si vede, in pixel. Uno stadio nuovo deve
 ## averlo (zero = tutto il disegno).
 @export var face_rect: Rect2 = Rect2()
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE
-## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro.
+## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro. FEAT con ELITE_APPEARS: da che livello conta.
 @export var evolution_level: int = 0
 ## FEAT: quale impresa.
 @export var evolution_feat: Feat = Feat.NONE

@@ -133,6 +133,8 @@
 [ext_resource type="Resource" path="res://data/vfx/goat_answer.tres" id="goat_answer"]
 [ext_resource type="Resource" path="res://data/vfx/splinter_snap.tres" id="splinter_snap"]
 [ext_resource type="Resource" path="res://data/vfx/boulder_snap.tres" id="boulder_snap"]
+[ext_resource type="Resource" path="res://data/vfx/doomlight_hit.tres" id="doomlight_hit"]
+[ext_resource type="Resource" path="res://data/vfx/harbinger_hit.tres" id="harbinger_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -610,6 +612,8 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("harbinger_hit"): 0.25,
+ExtResource("doomlight_hit"): 0.29,
 ExtResource("shrapnel_hit"): 0.21,
 ExtResource("nectar_hit"): 0.15,
 ExtResource("flash_flood_hit"): 0.18,

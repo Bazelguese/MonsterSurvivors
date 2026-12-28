@@ -1165,6 +1165,15 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## Eye Beam: gli stati del primo nemico della fila passano anche all'ultimo.
 @export var ferries_states: bool = false
 
+@export_group("Presagio")
+## Il presagio della falena (HordeOmens). omens: quanti ne lascia su ognuno che prende.
+## is_glance: conta come un'occhiata, cioè ne lascia uno se la usa chi ha questa meccanica
+## (Evil Eye). fulfils_omens: li fa avverare; colpisce chi ne ha, dovunque sia, e ogni
+## presagio è uno strato di bruciatura. Se nessuno ne ha non si può lanciare.
+@export var omens: int = 0
+@export var is_glance: bool = false
+@export var fulfils_omens: bool = false
+
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
@@ -1409,6 +1418,12 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = f
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
 	attack.burn_hold_seconds = burn_hold_seconds * affinity_time
+
+
+## Se non ferisce nessuno, nemmeno un po' alla volta (Lesto della falena).
+func is_harmless() -> bool:
+	return damage <= 0.0 and damage_per_second <= 0.0 and max_hp_damage <= 0.0 and summon_count <= 0 and not fulfils_omens \
+			and element_state() != TypeData.ElementState.BURN
 
 
 ## Se al lancio colpisce qualcuno: scudi, potenziamenti, trappole, evocazioni,

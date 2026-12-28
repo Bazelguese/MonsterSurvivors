@@ -907,6 +907,9 @@ func _launch(choice: int, target: int) -> void:
 			_passives.pay_debt(_actor, price)
 	if is_move:
 		_passives.move_launched(_actor, charged)
+		if _passives.is_quick(_actor, choice):
+			_action_back = true
+			_passives.hurry(_actor)
 		_add_charge(all_out.charge_per_technique if all_out != null else 0.0)
 	var data: DuelMoveData = _version(fighter, choice)
 	if data != null and (data.weight == DuelMoveData.Weight.HEAVY or data.rests):
@@ -3492,7 +3495,7 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 		# Bagnato a fondo: il segno resta per un'altra reazione, che vale metà.
 		_mark_worth *= config.second_time_share
 		mark_depth_changed.emit(_mark_uses)
-	elif _relics.keeps_mark():
+	elif _relics.keeps_mark() or _passives.keeps_mark(who):
 		_set_mark(element, who)
 	else:
 		_drop_mark()

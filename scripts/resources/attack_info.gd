@@ -188,6 +188,8 @@ var fallen_feed: FallenFeed
 var reap: Reap
 ## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
 var twist: Twist
+## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
+var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
 ## il segno a testa.
 var pool: int = 0
@@ -326,6 +328,15 @@ class Reap:
 		return due
 
 
+## Il presagio della falena (HordeOmens): quanti ne lascia su chi prende, fino a quanti (di
+## più su un élite), o se fa avverare quelli che ci sono.
+class Omen:
+	var count: int = 0
+	var most: int = 0
+	var elite_most: int = 0
+	var fulfils: bool = false
+
+
 ## Le regole in più del colpo di una mossa, e quello che è successo: la stessa copia per
 ## tutti i pezzi del lancio.
 class Twist:
@@ -349,6 +360,17 @@ func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_do
 func lend_burn(element: TypeData, by_affinity: float) -> void:
 	burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity)
 	burn_seconds = maxf(burn_seconds, element.state_seconds)
+
+
+## Il presagio che lascia chi ha questa meccanica (null se non ce l'ha).
+static func omens_of(data: MonsterData, count: int) -> Omen:
+	if data == null or data.omen_max <= 0:
+		return null
+	var omen: Omen = Omen.new()
+	omen.count = count
+	omen.most = data.omen_max
+	omen.elite_most = data.omen_elite_max
+	return omen
 
 
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
@@ -414,6 +436,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.lodge_damage = lodge_damage
 	copy.lodge_max = lodge_max
 	copy.lodge_seconds = lodge_seconds
+	copy.omen = omen
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

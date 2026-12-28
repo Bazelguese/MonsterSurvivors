@@ -733,6 +733,10 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 				# Il lampo corre dal mostro al primo nemico, e di lì salta agli altri.
 				points = PackedVector2Array([origin, a])
 				pad = technique.chain_range * 0.5
+			elif technique.fulfils_omens:
+				# Doomlight brucia dovunque: il domatore, la falena e chi hanno attorno.
+				points = PackedVector2Array([_tamer, origin])
+				pad = config.burst_margin * 2.0
 			elif technique.helps_ally():
 				points = PackedVector2Array([origin, a])
 			elif technique.effect == TechniqueData.Effect.HEAL_AND_SCALD:

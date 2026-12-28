@@ -91,6 +91,15 @@ PASSIVES = {
     "debito_di_sangue": ("Debito di sangue", "BLOOD_DEBT",
         "Se il Focus non basta per una sua mossa, il resto lo paghi tu in vita. Mai fino a morire.",
         "se il Focus non basta, il resto lo paghi tu in vita. Mai fino a morire.", {"heal_fraction": 0.006, "duel_amount": 0.006}),
+    "presagio_contagioso": ("Presagio contagioso", "OMEN_PASSES",
+        "Se un nemico cade col presagio addosso, il presagio passa al più vicino che non ce l'ha.",
+        "Doomlight lascia una tacca di presagio invece di spenderle tutte.", {"duel_count": 1}),
+    "lesto": ("Lesto", "QUICK",
+        "La sua prima mossa senza danno di ogni raffica non occupa un posto in coda.",
+        "la sua prima mossa senza danno del giro non costa un'azione.", {}),
+    "passaparola": ("Passaparola", "WORD_OF_MOUTH",
+        "Quando fa reagire un nemico, i vicini prendono il segno appena consumato.",
+        "dopo una sua reazione sul boss resta il segno della mossa che l'ha fatta.", {"radius": 4.0}),
 }
 
 # mostro: normale, normale, nascosta
@@ -103,6 +112,7 @@ WHO = {
     "lemure": ("occhio_della_tempesta", "valigia_pronta", "dormiglione"),
     "tartaruga_cyborg": ("pesca_a_strascico", "provocatore", "ne_vado_ghiotto"),
     "tasso_occhi": ("mangia_tutto", "rimbalzo", "debito_di_sangue"),
+    "falena": ("presagio_contagioso", "lesto", "passaparola"),
 }
 
 
@@ -154,6 +164,8 @@ def main() -> None:
     files = {OUT / f"{name}.tres": file_of(name, numbers) for name in PASSIVES}
     for monster, names in WHO.items():
         path = ROOT / f"data/monsters/{monster}.tres"
+        if not path.exists():
+            continue  # lo scrive tools/line_data.py
         files[path] = monster_with(path.read_text(), names)
     late = [path for path, text in files.items() if not path.exists() or path.read_text() != text]
     if "--check" in sys.argv:
@@ -164,4 +176,5 @@ def main() -> None:
     print(f"{len(PASSIVES)} passive, {len(late)} file scritti")
 
 
-main()
+if __name__ == "__main__":
+    main()

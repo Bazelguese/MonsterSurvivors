@@ -91,6 +91,8 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.BRAMBLES_MAXED,
 	MoveEntry.Goal.TAMER_SAVED,
 	MoveEntry.Goal.SATED_AT_MAX,
+	MoveEntry.Goal.OMENS_FULFILLED,
+	MoveEntry.Goal.OMENS_AT_ONCE,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -111,6 +113,8 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.BRAMBLES_MAXED: "Rovi al massimo",
 	MoveEntry.Goal.TAMER_SAVED: "Torna polipo",
 	MoveEntry.Goal.SATED_AT_MAX: "Sazio dal massimo",
+	MoveEntry.Goal.OMENS_FULFILLED: "Presagi avverati",
+	MoveEntry.Goal.OMENS_AT_ONCE: "Doomlight su tanti",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -493,6 +497,13 @@ func on_hooked_struck(count: int, source: int, technique: TechniqueData) -> void
 	var entry: MoveEntry = _goal_entry(source, MoveEntry.Goal.HOOKED_CLAMP_BITES)
 	if entry != null and entry.goal_techniques.has(technique.source_file()):
 		_count_goal(source, MoveEntry.Goal.HOOKED_CLAMP_BITES, count)
+
+
+## Da collegare al segnale omens_fulfilled dell'orda (falena): quanti presagi si sono
+## avverati, e su quanti nemici in una volta sola (conta la volta migliore).
+func on_omens_fulfilled(count: int, spots: PackedVector2Array, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.OMENS_FULFILLED, count)
+	_count_goal(source, MoveEntry.Goal.OMENS_AT_ONCE, spots.size() - goal_count(source, MoveEntry.Goal.OMENS_AT_ONCE))
 
 
 ## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre

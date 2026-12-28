@@ -11,7 +11,7 @@ extends RefCounted
 const Kind = DuelMoveEffect.Kind
 const When = DuelMoveBonus.When
 ## Gli effetti che crescono con l'Affinità di chi li fa.
-const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES]
+const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE]
 ## Lo stato del boss di cui parla una condizione (solo quelli che si consumano).
 const STATE_OF: Dictionary = {
 	When.BURN: TypeData.ElementState.BURN,
@@ -664,11 +664,42 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 				out["nectar"] = roundi(effect.amount * affinity * 100.0)
 			Kind.WEAKEN, Kind.LATCH:
 				out["cut"] = roundi(DuelStats.firm(effect.amount, affinity) * 100.0)
+			Kind.KINDLE:
+				out["layers"] = kindled(fighter, data)
+				out["omens"] = lines.value(fighter)
 			Kind.REPEAT:
 				out["second"] = roundi(duel._stats.second_share(fighter) * 100.0)
 			Kind.GUARD, Kind.TAUNT:
 				out["guard"] = roundi(DuelStats.firm(1.0 - effect.amount, affinity) * 100.0)
 	return out
+
+
+## Quanti strati di bruciatura accenderebbe adesso una mossa che brucia le tacche: tutte se
+## un compagno l'ha preparata, se no uno.
+func kindled(fighter: int, data: DuelMoveData) -> int:
+	return maxi(lines.value(fighter), 1) if is_opened(fighter, data) or not waits_companion(data) else 1
+
+
+# Le tacche di chi la lancia diventano fuoco (Doomlight). Aperta le spende, e il fuoco è più
+# forte di quanto vale una chiusura; contro chi è debole conta come un colpo.
+func _kindle(fighter: int, choice: int, launch: Launch, power: float) -> void:
+	var opened: bool = launch.opened or not duel.config.preparations
+	var layers: int = lines.value(fighter) if opened else 1
+	var element: TypeData = duel._setup.fighters[fighter].moves[choice - 1].type
+	if opened:
+		if keeps[fighter] > 0:
+			keeps[fighter] -= 1
+		else:
+			lines.spend(fighter)
+			lines.gain(fighter, duel._passives.omens_left(fighter, layers))
+	if launch.opened:
+		power *= 1.0 + duel.config.closing_bonus * launch.reach + duel._class.partner_step() * launch.partners
+	states.apply(TypeData.ElementState.BURN, maxi(layers, 1), false, 0, 0.0, power)
+	if _deep(launch, TypeData.ElementState.BURN):
+		states.deepen(TypeData.ElementState.BURN)
+	duel._emit_states()
+	if duel._matchup(element) > 0:
+		_stagger(1, 0, false, launch.notches)
 
 
 ## La forza dei colpi che la mossa lascia, com'è adesso.
@@ -832,6 +863,9 @@ func wasted_reason(fighter: int, data: DuelMoveData) -> String:
 		return "il boss non brucia"
 	if not data.strikes() and _sets_trap(data) and _traps_full() and _own_trap(fighter, data.effect_of(Kind.TRAP)) == null:
 		return "già %d trappole in campo" % traps_armed()
+	if data.effect_of(Kind.KINDLE) != null and lines.value(fighter) == 0:
+		var own: DuelLineData = lines.line(fighter)
+		return "nessun %s" % (own.display_name if own != null else "segno")
 	# Una mossa che serve solo a riempire la meccanica, già piena.
 	if not data.strikes() and data.is_own_only() and (data.effects.is_empty() or keeps[fighter] > 0) and lines.is_full(fighter):
 		return "%s già al massimo" % lines.line(fighter).display_name
@@ -1160,6 +1194,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			# In guardia lo stordimento lo lascia solo rallentato.
 			states.apply(TypeData.ElementState.SLOW if duel.on_guard() else DuelStates.STUNNED, 1, false, 0, 0.0, power)
 			duel._emit_states()
+		Kind.KINDLE:
+			_kindle(fighter, choice, launch, power)
 		Kind.STATE:
 			var own: TypeData = duel._orders.element_of(duel._setup.fighters[fighter].moves[choice - 1], data)
 			var state: int = effect.tick_state if effect.tick_state != TypeData.ElementState.NONE else own.element_state

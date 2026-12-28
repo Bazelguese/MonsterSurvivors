@@ -396,6 +396,8 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.fallen_feed = attack.fallen_feed
 	along.reap = attack.reap
 	along.twist = attack.twist
+	# Doomlight lungo i fili accende e basta: il presagio qui non serve.
+	along.omen = attack.omen if attack.omen != null and not attack.omen.fulfils else null
 	along.eats_burn = attack.eats_burn
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null
@@ -846,6 +848,13 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 			size = move.angle_degrees
 		TechniqueData.Shape.NO_AIM:
 			shape = TechniqueData.Shape.CIRCLE
+	if move.fulfils_omens:
+		# Doomlight: chi ha il presagio, dovunque sia.
+		var seen: PackedInt32Array = PackedInt32Array()
+		for i: int in _count:
+			if _hp[i] > 0.0 and _omens.has(i):
+				seen.append(i)
+		return [[seen, a]]
 	var circle: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
 	match move.effect:
 		TechniqueData.Effect.LEAF_FAN:
