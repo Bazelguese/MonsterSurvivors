@@ -1619,6 +1619,8 @@ var _mates_tint: Color = Color.WHITE
 var _actor_room: float = 0.0
 ## Quanto è svelto chi gli fa posto (unità al secondo).
 const ROOM_SPEED: float = 7.0
+## Fin quanto dietro o davanti conta come "lì accanto", in volte lo spazio che gli serve.
+const ROOM_DEEP: float = 2.5
 # Da quanti secondi esultano (sotto zero = non ancora). Due saltelli, uno dopo l'altro: quanto durano e quanto
 # si alzano, in altezze del disegno; e di quanto parte dopo ognuno.
 var _cheering: float = -1.0
@@ -1718,17 +1720,19 @@ func _cheer(i: int, before: float) -> void:
 		_view_sprites[i].position += _view_sprites[i].basis.y.normalized() * absf(sin(PI * hops)) * CHEER_LIFT * _sprite_size(i) / monsters[i].radius
 
 
-# Chi gli sta addosso si vede farsi da parte, di fianco e un po' indietro. Il suo posto vero non cambia: finita
-# la scena torna lì.
+# Chi gli sta addosso, o subito dietro o davanti, si vede farsi da parte di fianco: così non resta coperto. Il suo
+# posto vero non cambia: finita la scena torna lì.
 func _make_room(i: int, delta: float) -> void:
 	var here: Vector2 = Vector2(_views[i].global_position.x, _views[i].global_position.z)
 	var off: Vector2 = here - _world_positions[_actor]
-	if off.length() >= _actor_room:
-		return
-	var side: float = off.dot(_screen_right)
-	var way: Vector2 = _screen_right * (1.0 if side > 0.0 or (side == 0.0 and i % 2 == 0) else -1.0)
 	var back: Vector2 = Vector2(_screen_right.y, -_screen_right.x)
-	_place_view(i, here.move_toward(_world_positions[_actor] + (way * 1.1 + back * 0.4) * _actor_room, delta * ROOM_SPEED))
+	var side: float = off.dot(_screen_right)
+	var deep: float = off.dot(back)
+	var room: float = _actor_room + _sprite_size(i) * 0.3
+	if absf(side) >= room or absf(deep) >= _actor_room * ROOM_DEEP:
+		return
+	var way: float = 1.0 if side > 0.0 or (side == 0.0 and i % 2 == 0) else -1.0
+	_place_view(i, here.move_toward(_world_positions[_actor] + _screen_right * way * room * 1.02 + back * maxf(deep, 0.3), delta * ROOM_SPEED))
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
