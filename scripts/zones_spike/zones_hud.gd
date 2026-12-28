@@ -74,8 +74,7 @@ var _rider_of: int = -1  # chi porta il domatore
 var _mounted: bool = false
 var _gait: ZonesGaitData
 var _gait_left: float = 0.0
-var _first_kind: EnemyData
-var _first_at: Vector2 = Vector2.ZERO
+var _tracks: Array[ZonesFirst.Track] = []
 var _team_size: int = 3
 var _playing: bool = false
 var _busy: bool = false
@@ -170,10 +169,9 @@ func _seat_keys() -> String:
 	return "1" if _team_size == 1 else "1-%d" % _team_size
 
 
-## Partendo da soli: la creatura da trovare è un punto sul radar, finché si può prendere.
-func on_first_changed(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> void:
-	_first_kind = kind if state in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT, ZonesFirst.State.DOWN] else null
-	_first_at = at
+## Partendo da soli: le creature da trovare sono punti sul radar, finché si possono prendere.
+func on_tracks_changed(tracks: Array[ZonesFirst.Track], _chosen: int) -> void:
+	_tracks = tracks
 	_tell_radar()
 
 
@@ -587,10 +585,11 @@ func _tell_radar() -> void:
 		spots.append(_event.at)
 		colors.append(_event.event.color)
 		sizes.append(0.95)
-	if _first_kind != null:
-		spots.append(_first_at)
-		colors.append(_first_kind.types[0].color)
-		sizes.append(0.95)
+	for one: ZonesFirst.Track in _tracks:
+		if one.is_there():
+			spots.append(one.at)
+			colors.append(one.kind.types[0].color)
+			sizes.append(0.95)
 	if _storm_strength > 0.0 and not _under_storm and _tamer.distance_to(_storm_at) < _storm_radius + STORM_RADAR:
 		spots.append(_storm_at)
 		colors.append(STORM_COLOR)

@@ -6272,4 +6272,17 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prova nuova: `test_focus_look` (37), con tutte le mosse e le gemme del gioco e squadre da 2 a 4. Aggiornate ai nomi nuovi le prove di lista, coda, mira e colpi legati.
 - Trovato per strada: `test_shader_warmup` era rossa per gli shader del Coro e del Padrone, che nella partita non ci sono: ora lo sa. `test_link_focus` era rossa (30 controlli) da quando c'è Hit and Run, che fa uscire il mostro di cui i controlli dopo hanno bisogno: tolta dal suo elenco, passa tutta (74). `test_burst_exit` lanciata intera sbaglia 2 controlli su 53 sulla telecamera del Focus riaperto (un centesimo di schermo), identica anche senza S3; il gruppo da solo passa. Da guardare a parte.
 - Partite automatiche coi menu: arena intera fino al duello vinto, brughiera fino a 12 minuti di gioco; nel canyon il gruppo della mira. Senza errori.
+- Unito il ramo principale: i cartellini delle tre tracce usavano pezzi della veste vecchia, ora sono in smalto e più grandi.
 - Aperto: il giudizio di Davide, poi S4 (carte e mossa da imparare). Fps sul suo PC mai misurati con lo smalto.
+
+## 2026-12-28 — Le tre tracce (Q2, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: appena si parte, dai piedi escono tre file di impronte, del colore dell'elemento e col disegno della loro linea. Se ne segue una; arrivando vicino (o colpendola) si è scelto, si legge chi è, e le altre due scappano. Da lì tutto come prima.
+- Delle tre almeno una manca alla collezione, almeno una aiuta contro una debolezza del primo mostro, nessuna resiste ai suoi colpi. Di chi non si ha si vedono solo sagoma, "???" ed elemento, anche nella barra in alto.
+- Misurato con la partita automatica, un primo mostro alla volta contro creature difficili per lui: a terra in 8-76 secondi (la più lunga Gocciolo contro Demonasso).
+- Corretto guardando le foto: una fila passava in mezzo a un gruppo di nemici; adesso le strade stanno al largo anche dalle attività.
+- La freccia ai piedi si vede solo dove il cartellino non c'è: insieme dicevano la stessa cosa.
+- Trovato dalla rilettura e corretto: perdendo con una creatura in campo partivano errori a ripetizione.
+- Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
+- Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
+- Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
