@@ -6215,3 +6215,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
+
+## 2026-12-28 — La prova della fluidità che segnalava gli shader del Coro e del Padrone
+
+- Causa: la prova vuole nell'elenco di preparazione ogni shader di `shaders/`, tranne quelli esclusi per nome; Coro e Padrone sono arrivati senza stare in nessuno dei due posti. Seguendo i collegamenti dalle scene della partita: il Coro si apre solo dalla sua vetrina, il Padrone solo da lì e dal duello di prova (tasto B).
+- Corretto in `shader_warmup_test.gd`: `choir_` e `padrone_` fra gli esclusi (`ELSEWHERE`), come già il duello. L'elenco `shader_warmup.tres` e il gioco non sono cambiati: aggiungerli avrebbe solo allungato la preparazione.
+- Verificato: 0 sbagliati su 5 senza schermo e su 6 con lo schermo finto, nessuno "SHADER ERROR".
+- Aperto: quando il Padrone entra nella tana (P5) il suo shader va tolto dagli esclusi e messo nell'elenco.

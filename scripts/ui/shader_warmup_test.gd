@@ -5,8 +5,9 @@ extends Node3D
 
 const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres")
 ## Quelli del duello e della vetrina delle mappe non servono alla partita, e nemmeno la polvere in cui si
-## disfa il boss: succede solo nel duello.
-const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_"]
+## disfa il boss: succede solo nel duello. Il Coro sta solo nella sua vetrina, il Padrone lì e nel duello di
+## prova: chi entra nella partita (la tana) si toglie da qui e va in shader_warmup.tres.
+const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "padrone_"]
 
 var _checks: int = 0
 var _wrong: int = 0
