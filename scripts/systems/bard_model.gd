@@ -3,7 +3,8 @@ extends Node3D
 ## La Bardatura, la bestia da sella (tools/bard_model.py la sforna in art/bard/): finimenti vuoti e spiritati che un
 ## mostro riempie con la sua luce. È un corpo solo; wear mette il segno del suo elemento (criniera, dorso, coda) sullo
 ## stesso scheletro, grande secondo lo stadio. Il segno neutro è lei senza nessuno. Va col tempo del gioco (on_sim_speed_changed).
-## Numeri: data/config/bard_model.tres. Per ora la usa solo la vetrina (passo BD1): ha tre pose ferme.
+## Come si muove lo decide BardMotion: chi la usa le dice la velocità con on_moved, lei si gira, si piega e segue il
+## pendio. Numeri: data/config/bard_model.tres. Per ora la usa solo la vetrina (passo BD2).
 
 @export var config: BardModelConfig
 @export var shade_config: SpriteShadeConfig
@@ -12,7 +13,6 @@ extends Node3D
 @export var body_shader: Shader
 @export var shadow_shader: Shader
 
-const STAND: StringName = &"stand"
 ## Le ossa che crescono con lo stadio. Della coda basta la prima.
 const GROWS: PackedStringArray = ["crown", "brow", "mane0", "mane1", "mane2", "back", "sideL", "sideR", "tail0"]
 
@@ -21,6 +21,8 @@ var stage: int = 0
 
 var _skeleton: Skeleton3D
 var _player: AnimationPlayer
+var _model: Node3D
+var _motion: BardMotion = BardMotion.new()
 var _body: MeshInstance3D
 var _sign_mesh: MeshInstance3D
 var _iron: ShaderMaterial
@@ -30,11 +32,17 @@ var _seat: int = -1
 var _sim_speed: float = 1.0
 var _seconds: float = 0.0
 var _momentum: float = 0.0
+var _speed: float = 0.0
+var _facing: float = 0.0
+var _lean: float = 0.0
+var _terrain: TerrainData
+var _held: bool = false
 
 
 func _ready() -> void:
 	var model: Node3D = body_scene.instantiate() as Node3D
 	add_child(model)
+	_model = model
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -49,7 +57,8 @@ func _ready() -> void:
 	_iron = _painted(body_cloth)
 	_mark = _painted(null)
 	_put_on(_body, _iron)
-	pose(STAND)
+	_motion.setup(_skeleton, _player, config)
+	pose(BardMotion.STAND)
 
 
 ## Il segno di questo elemento, allo stadio del mostro (0-2). Cambiarlo non tocca posa, posto e corsa.
@@ -77,11 +86,43 @@ func wear(new_sign: BardSignData, new_stage: int) -> void:
 	_grow()
 
 
-## Una posa ferma (stand, stretched, gathered).
-func pose(movement: StringName) -> void:
-	_player.play(movement)
-	_player.advance(0.0)
+## Una posa ferma, per foto e prove: share = a che punto del movimento. Finisce con move_again.
+func pose(movement: StringName, share: float = 0.0) -> void:
+	_held = true
+	_motion.hold(movement, share)
 	_grow()
+
+
+func move_again() -> void:
+	_held = false
+
+
+func motion() -> BardMotion:
+	return _motion
+
+
+## La velocità sul terreno (x, z): da lì il passo e il verso.
+func on_moved(velocity: Vector2) -> void:
+	_held = false
+	_speed = velocity.length()
+	if _speed > config.still_speed:
+		_facing = atan2(velocity.x, velocity.y)
+
+
+## Subito, senza girarsi.
+func face_now(way: Vector2) -> void:
+	_facing = atan2(way.x, way.y)
+	rotation.y = _facing
+
+
+func on_hit() -> void:
+	_motion.flinch()
+
+
+## Il galoppo di chi sta in sella (ride_along di TamerModel): a che punto è, o -1 se la bestia è ferma.
+func rider_beat() -> float:
+	var beat: float = _motion.beat()
+	return -1.0 if beat < 0.0 or _held else fposmod(beat - config.rider_late, 1.0)
 
 
 ## Dove sta il punto della sella e com'è girata: x = avanti, y = su, contati da dove sta la bestia. È quello che
@@ -104,6 +145,7 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 ## Le colline su cui si piega l'ombra (null = piatto).
 func set_terrain(terrain: TerrainData) -> void:
+	_terrain = terrain
 	TerrainData.teach(terrain, _shadow)
 	_shadow.set_shader_parameter(&"ground_height", shade_config.ground_height + (shade_config.hill_lift if terrain != null else 0.0))
 
@@ -126,11 +168,29 @@ func tail_length() -> float:
 
 
 func _process(delta: float) -> void:
-	_seconds += delta * _sim_speed
+	var step: float = delta * _sim_speed
+	_seconds += step
+	if step > 0.0 and not _held:
+		_go(step)
 	var lift: float = config.breath * sin(_seconds * TAU / config.breath_seconds) + config.full_glow * _momentum
 	for paint: ShaderMaterial in [_iron, _mark] as Array[ShaderMaterial]:
 		paint.set_shader_parameter(&"clock", _seconds)
 		paint.set_shader_parameter(&"lift", lift)
+
+
+# Si gira verso dove va, si piega in curva, e con le zampe segue il pendio.
+func _go(step: float) -> void:
+	var before: float = rotation.y
+	rotation.y = rotate_toward(before, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
+	var turned: float = angle_difference(before, rotation.y)
+	_motion.advance(step, _speed, turned, angle_difference(rotation.y, _facing))
+	var pull: float = clampf(-rad_to_deg(turned / step) * config.lean_per_turn, -config.lean_most, config.lean_most) if _speed > config.still_speed else 0.0
+	_lean = lerpf(_lean, pull, 1.0 - exp(-config.lean_speed * step))
+	_model.basis = Basis(Vector3.BACK, deg_to_rad(_lean))
+	if _terrain != null:
+		var turn: Basis = Basis(Vector3.UP, rotation.y)
+		_model.basis = turn.inverse() * TerrainData.lean(_terrain, Vector2(global_position.x, global_position.z)) * turn * _model.basis
+	_grow()
 
 
 func _meshes() -> Array[MeshInstance3D]:

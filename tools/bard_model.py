@@ -108,10 +108,11 @@ def joined(body, body_image, sign, sign_image):
     return both, sheet
 
 
-def look(body, body_image, sign, sign_image, scale, poses=("stand", "stretched")):
+def look(body, body_image, sign, sign_image, scale, poses=(("stand", 0), ("gallop", 11))):
     m, sheet = joined(body, lit(body_image, scale), sign, lit(sign_image, scale))
+    clips = bard_moves.clips()
     views = [(-90, 6), (-38, 12), (180, 36), (212, 26)]
-    return np.vstack([np.hstack([snapshot(m, sheet, bard_moves.CLIPS[p][0][0], a, b, 620, 500, 3.1, 1.10, glow=True) for a, b in views]) for p in poses])
+    return np.vstack([np.hstack([snapshot(m, sheet, clips[p][0][k], a, b, 620, 500, 3.1, 1.10, glow=True) for a, b in views]) for p, k in poses])
 
 
 def main():
@@ -131,6 +132,8 @@ def main():
             Image.fromarray(look(body, body_image, m, image, bs.scale(name))).save(os.path.join(preview, name + ".png"))
         return
     wrong = check_body(body) + [w for name, (m, _i) in signs.items() for w in check_sign(name, m, len(body.tris))]
+    clips = bard_moves.clips()
+    wrong += bard_moves.trials(clips, {name: m for name, (m, _i) in signs.items()})
     for line in wrong:
         print("[NO]", line)
     if wrong:
@@ -138,7 +141,7 @@ def main():
     print("Controlli passati.")
     if "--check" in sys.argv:
         return
-    save("%s/bard" % ART, body, body_image, bard_moves.CLIPS)
+    save("%s/bard" % ART, body, body_image, clips)
     for name, (m, image) in signs.items():
         stem = "%s/sign_%s" % (ART, name)
         save(stem, m, image, {})

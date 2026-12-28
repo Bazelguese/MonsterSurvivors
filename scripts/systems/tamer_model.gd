@@ -74,6 +74,8 @@ var _seat_side: Vector2 = Vector2.RIGHT
 var _seat_lean: Quaternion = Quaternion.IDENTITY
 var _seat_loose: float = 0.0
 var _seat_speed: float = 0.0
+# A che punto è il galoppo di chi lo porta (-1 = va da sé).
+var _ride_beat: float = -1.0
 var _flash: float = 0.0
 var _hit_rest: float = 0.0
 var _terrain: TerrainData
@@ -220,6 +222,8 @@ func _process(delta: float) -> void:
 	if _player.current_animation == RUN:
 		pace = maxf(_speed / config.run_speed, config.run_slowest)
 	_player.advance(step * pace)
+	if _ride_beat >= 0.0 and _player.current_animation == RIDE:
+		_player.seek(_ride_beat * _player.current_animation_length, true)
 	rotation.y = rotate_toward(rotation.y, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
 	if step > 0.0:
 		if _seated:
@@ -293,6 +297,11 @@ func on_seat_changed(seat: Transform3D, side: float) -> void:
 	_seat_lean = Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, seat.basis.y), config.seated_tilt)
 	_look_ahead()
 	_stay_seated()
+
+
+## In sella galoppa a tempo con chi lo porta: a che punto è il giro (0-1), o -1 = va da sé.
+func ride_along(beat: float) -> void:
+	_ride_beat = beat
 
 
 # In sella guarda dove guarda il mostro, e verso dove va solo quanto il disegno di fianco lo regge.

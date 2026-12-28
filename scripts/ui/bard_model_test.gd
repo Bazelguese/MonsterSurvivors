@@ -1,17 +1,34 @@
 extends Node
-## Vetrina della Bardatura, la bestia da sella (passo BD1, docs/superpowers/specs/2026-12-28-bardatura-design.md),
-## nella brughiera vera, col domatore in groppa. Si guarda e basta: nella partita non c'è ancora.
+## Vetrina della Bardatura, la bestia da sella (passi BD1 e BD2, docs/superpowers/specs/2026-12-28-bardatura-design.md),
+## nella brughiera vera, col domatore in groppa. Nella partita non c'è ancora.
+## FRECCE corre (dritta prende slancio, come nel gioco); MAIUSC piano, al trotto; C colpita; G gratta; V scuote la
+## testa; R il giro automatico.
 ## 1-8 l'elemento che la riempie, 0 quella neutra; Tab lo stadio; P la posa; T il domatore sì o no; O l'ora del giorno;
 ## Q/E le si gira attorno; W/S più vicino o più lontano; Z/X più in alto o più in basso; H le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run e --fixed-fps 60, per gli shader);
-## -- --shots=<cartella> (--only=giro,stadi,gioco,ore, --signs=0,1); -- --tour=1 … 3 il giro automatico, da registrare con --write-movie.
+## -- --shots=<cartella> (--only=giro,stadi,gioco,ore, --signs=0,1); -- --tour=1 … 3 un tipo alla volta, e --run=1 … 3
+## i movimenti (--sign=N), da registrare con --write-movie; -- --strip=<cartella> --run=N li fotografa.
 
 const BARD: PackedScene = preload("res://scenes/bard_model.tscn")
 const TAMER: PackedScene = preload("res://scenes/tamer_model.tscn")
 const SIGNS: Array[BardSignData] = [
 	preload("res://data/bard/neutral.tres"), preload("res://data/bard/fire.tres"), preload("res://data/bard/water.tres"), preload("res://data/bard/earth.tres"), preload("res://data/bard/nature.tres"),
 	preload("res://data/bard/air.tres"), preload("res://data/bard/lightning.tres"), preload("res://data/bard/metal.tres"), preload("res://data/bard/corruption.tres")]
-const POSES: Array[StringName] = [&"stand", &"stretched", &"gathered"]
+## Movimento e a che punto: in piedi, distesa, raccolta.
+const POSES: Array[Array] = [[&"stand", 0.0], [&"gallop", 0.36], [&"gallop", 0.88]]
+const RIDE: float = 8.0
+const GALLOP: float = 12.0
+const TROT: float = 5.5
+const MOMENTUM: float = 3.0
+## I pezzi del filmato: [secondi, verso in gradi (0 = nord, 90 = est; NAN = ferma), velocità (0 = prende slancio), cosa succede,
+## vista: distanza, inclinazione, giro contato da dietro di lei (NAN = resta la vista di prima)].
+const RUNS: Array[Array] = [
+	[[2.0, NAN, 0.0, "Ferma", [6.6, 10.0, 118.0]], [2.6, NAN, 0.0, "paw", [5.6, 9.0, 128.0]], [2.0, NAN, 0.0, "shake", [5.0, 10.0, 150.0]],
+		[2.2, 250.0, 5.5, "Trotto", [6.6, 9.0, 90.0]], [2.4, 250.0, 8.0, "Galoppo", [6.8, 9.0, 90.0]], [2.8, 250.0, 12.0, "Slancio pieno", [7.2, 9.0, 90.0]], [1.8, NAN, 0.0, "Frena", [6.6, 9.0, 90.0]]],
+	[[1.0, 0.0, 8.0, "Da dietro, come giocando", [11.0, 38.0, 0.0]], [2.2, 0.0, 0.0, "", [11.0, 38.0, 0.0]], [1.0, 45.0, 12.0, "Curve", []], [0.9, 0.0, 12.0, "", []], [0.9, -45.0, 12.0, "", []], [0.9, 0.0, 12.0, "", []],
+		[1.1, 90.0, 12.0, "", []], [1.1, 0.0, 12.0, "", []], [1.3, 180.0, 12.0, "Dietrofront", []], [1.2, 0.0, 12.0, "", []], [1.4, NAN, 0.0, "Frena", []]],
+	[[2.2, 0.0, 12.0, "Di fronte", [7.0, 12.0, 160.0]], [1.2, 0.0, 12.0, "Colpita in corsa", [7.0, 12.0, 150.0]], [1.2, NAN, 0.0, "Frena", [6.6, 12.0, 145.0]], [1.8, NAN, 0.0, "hit", [6.2, 12.0, 135.0]],
+		[2.6, 200.0, 12.0, "In salita e in discesa", [8.0, 12.0, 70.0]], [2.6, 290.0, 12.0, "", [8.0, 12.0, 70.0]], [1.4, NAN, 0.0, "Frena", [7.0, 12.0, 100.0]]]]
 const MOST: int = 4500
 const TURN_SPEED: float = 80.0
 const FOV: float = 36.0
@@ -34,6 +51,11 @@ var _hour: int = 0
 var _view: Vector4 = FIRST
 var _automatic: bool = false
 var _spot: Vector3
+var _terrain: TerrainData
+var _holder: Node3D
+var _drives: bool = false
+var _slant: float = 0.0
+var _way: Vector2 = Vector2.UP
 var _checks: int = 0
 var _wrong: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -69,6 +91,8 @@ func _run() -> void:
 			_take_shots(option.get_slice("=", 1))
 		elif option.begins_with("--tour="):
 			_tour(int(option.get_slice("=", 1)))
+		elif option.begins_with("--run="):
+			_film(int(option.get_slice("=", 1)))
 
 
 # Della partita resta il luogo: niente squadra, orda, schermata e telecamera sua.
@@ -85,6 +109,9 @@ func _empty_stage() -> void:
 	# Anche la pioggia del temporale, che sta più sotto.
 	for layer: Node in _game.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = "2d" in String(layer.name).to_lower()
+	# Nei filmati di fianco ne serve di più; in quello da dietro resta il campo com'è nel gioco.
+	var options: PackedStringArray = OS.get_cmdline_user_args()
+	var clear: float = 90.0 if "--run=1" in options or "--run=3" in options else 4.0
 	for plants: Node in _game.find_children("*", "MultiMeshInstance3D", true, false):
 		var many: MultiMesh = (plants as MultiMeshInstance3D).multimesh
 		if many == null or many.transform_format != MultiMesh.TRANSFORM_3D:
@@ -92,28 +119,28 @@ func _empty_stage() -> void:
 		# I ciuffi attorno coprirebbero le zampe.
 		for i: int in many.instance_count:
 			var place: Transform3D = many.get_instance_transform(i)
-			if Vector2(place.origin.x - _spot.x, place.origin.z - _spot.z).length() < 4.0:
+			if Vector2(place.origin.x - _spot.x, place.origin.z - _spot.z).length() < clear:
 				many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), place.origin + Vector3.DOWN * 5.0))
 
 
 func _build() -> void:
-	var terrain: TerrainData = ($Main/Tamer as Tamer).terrain
+	_terrain = ($Main/Tamer as Tamer).terrain
 	_bard = BARD.instantiate() as BardModel
 	add_child(_bard)
 	_bard.global_position = _spot
 	# Guarda a nord, come chi va avanti con W.
-	_bard.rotation.y = PI
-	_bard.set_terrain(terrain)
+	_bard.face_now(Vector2.UP)
+	_bard.set_terrain(_terrain)
 	_tamer = TAMER.instantiate() as TamerModel
 	var config: TamerModelConfig = (_bard.config.light as TamerModelConfig).duplicate() as TamerModelConfig
 	config.seated_size = _bard.config.rider_size
 	_tamer.config = config
 	# La sella si conta da dove sta chi la porta.
-	var holder: Node3D = Node3D.new()
-	add_child(holder)
-	holder.global_position = _spot
-	holder.add_child(_tamer)
-	_tamer.set_terrain(terrain)
+	_holder = Node3D.new()
+	add_child(_holder)
+	_holder.global_position = _spot
+	_holder.add_child(_tamer)
+	_tamer.set_terrain(_terrain)
 	_camera = Camera3D.new()
 	_camera.fov = FOV
 	add_child(_camera)
@@ -133,18 +160,24 @@ func _build() -> void:
 
 func _show() -> void:
 	_bard.wear(SIGNS[_on], _stage)
-	_bard.pose(POSES[_pose])
+	_bard.pose(POSES[_pose][0], POSES[_pose][1])
+	_drives = false
 	_bard.on_momentum_changed(0.0 if _pose == 0 else 1.0)
 	# Il domatore galoppa se lei galoppa.
 	var ahead: Vector3 = _bard.global_basis.z.normalized()
 	_tamer.on_moved(Vector2(ahead.x, ahead.z) * (0.0 if _pose == 0 else 12.0))
 	_seat()
-	_help.text = "%s   stadio %d   posa: %s\n1-8 elemento   0 neutra   Tab stadio   P posa   T domatore   O ora   Q/E gira   W/S vicino   Z/X alto   H scritte" % [
-		SIGNS[_on].title, _stage + 1, ["ferma", "allungata", "raccolta"][_pose]]
+	_say()
+
+
+func _say() -> void:
+	_help.text = "%s   stadio %d   posa: %s\n1-8 elemento   0 neutra   Tab stadio   P posa   T domatore   O ora   Q/E gira   W/S vicino   Z/X alto   H scritte\nFRECCE corri   MAIUSC piano   C colpita   G gratta   V scuote la testa   R giro automatico" % [
+		SIGNS[_on].title, _stage + 1, "in moto" if _drives else ["ferma", "distesa", "raccolta"][_pose]]
 
 
 func _seat() -> void:
 	_tamer.on_seat_changed(_bard.seat(), 1.0)
+	_tamer.ride_along(_bard.rider_beat())
 
 
 func _process(delta: float) -> void:
@@ -154,8 +187,36 @@ func _process(delta: float) -> void:
 		_view.z += (_held(KEY_E) - _held(KEY_Q)) * TURN_SPEED * delta
 		_view.x = clampf(_view.x * (1.0 + (_held(KEY_S) - _held(KEY_W)) * delta), 2.0, 30.0)
 		_view.y = clampf(_view.y + (_held(KEY_Z) - _held(KEY_X)) * 40.0 * delta, -4.0, 75.0)
+		_drive(delta)
 	_seat()
 	_look()
+
+
+# Le frecce, come WASD nel gioco: il verso è quello dello schermo, e correndo dritti cresce lo slancio.
+func _drive(delta: float) -> void:
+	var keys: Vector2 = Vector2(_held(KEY_RIGHT) - _held(KEY_LEFT), _held(KEY_DOWN) - _held(KEY_UP))
+	if keys == Vector2.ZERO:
+		if _drives:
+			_slant = 0.0
+			_move(Vector2.ZERO, delta)
+		return
+	if not _drives:
+		_drives = true
+		_say()
+	var way: Vector2 = keys.normalized().rotated(-deg_to_rad(_view.z))
+	_slant = 0.0 if _way.dot(way) < -0.2 else minf(_slant + delta / MOMENTUM, 1.0)
+	_way = way
+	_move(way * (TROT if Input.is_physical_key_pressed(KEY_SHIFT) else lerpf(RIDE, GALLOP, _slant)), delta)
+
+
+func _move(velocity: Vector2, delta: float) -> void:
+	var at: Vector2 = Vector2(_spot.x, _spot.z) + velocity * delta
+	_spot = TerrainData.ground(_terrain, at)
+	_bard.global_position = _spot
+	_holder.global_position = _spot
+	_bard.on_moved(velocity)
+	_bard.on_momentum_changed(_slant)
+	_tamer.on_moved(velocity)
 
 
 func _look() -> void:
@@ -181,6 +242,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_tamer.visible = not _tamer.visible
 	elif code == KEY_O:
 		_set_hour((_hour + 1) % 3)
+	elif code in [KEY_C, KEY_G, KEY_V]:
+		_bard.move_again()
+		_drives = true
+		if code == KEY_C:
+			_bard.on_hit()
+		elif _bard.motion().state() != BardMotion.RUN:
+			_bard.motion().play(BardMotion.PAW if code == KEY_G else BardMotion.SHAKE, 0.2)
+		_say()
+		return
+	elif code == KEY_R:
+		_film(1)
+		return
 	elif code == KEY_H:
 		_help.visible = not _help.visible
 	else:
@@ -218,7 +291,7 @@ func _check_all() -> void:
 	for pose: int in POSES.size():
 		_pose = pose
 		for way: int in 8:
-			_bard.rotation.y = TAU * way / 8.0
+			_bard.face_now(Vector2.DOWN.rotated(-TAU * way / 8.0))
 			_show()
 			await _frames(22)
 			var seat: Transform3D = _bard.seat()
@@ -235,7 +308,9 @@ func _check_all() -> void:
 	_check("e non ce n'è di troppo", elements == SIGNS.size() - 1, "%d elementi" % elements)
 	_check("il domatore sta sulla sella", off < 0.08, "al più a %.3f" % off)
 	_check("e guarda dove guarda lei", turned < 1.0, "%.1f gradi" % turned)
-	_bard.rotation.y = PI
+	_bard.face_now(Vector2.UP)
+	await _check_moves()
+	await _check_keys()
 	RenderingServer.render_loop_enabled = true
 	# La luce si muove col tempo del gioco, e in Focus si ferma con lui.
 	_bard.on_sim_speed_changed(0.0)
@@ -250,6 +325,141 @@ func _check_all() -> void:
 	print("BARDATURA: %d controlli, %d sbagliati" % [_checks, _wrong])
 	if "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit(1 if _wrong > 0 else 0)
+
+
+# I movimenti, un passo alla volta e senza aspettare i fotogrammi: qui conta solo dove stanno le ossa.
+func _check_moves() -> void:
+	const STEP: float = 1.0 / 60.0
+	var start: Vector3 = _spot
+	_bard.set_process(false)
+	_tamer.set_process(false)
+	var flat: TerrainData = _terrain
+	_terrain = null
+	_spot = Vector3(_spot.x, 0.0, _spot.z)
+	_bard.set_terrain(null)
+	for speed: float in [5.5, 8.0, 10.0, 12.0, 14.0]:
+		_bard.face_now(Vector2.UP)
+		_bard.pose(BardMotion.STAND)
+		var slip: float = 0.0
+		var under: float = 0.0
+		var on: int = 0
+		# Quattro fotogrammi di fila a terra: si misura quello in mezzo, non quando tocca o si stacca.
+		var past: Array[Array] = []
+		for f: int in 150:
+			_step_all(Vector2.UP * speed, STEP)
+			var now: Array[Vector3] = _toes()
+			if f > 40:
+				for k: int in 4:
+					under = minf(under, minf(now[k].y, now[k + 4].y))
+					if now[k].y < 0.012 and past.all(func(old: Array) -> bool: return old[k].y < 0.012):
+						on += 1
+						slip = maxf(slip, Vector2(past[2][k].x - past[1][k].x, past[2][k].z - past[1][k].z).length() / (speed * STEP))
+			past.append(now)
+			if past.size() > 3:
+				past.pop_front()
+		_check("a %.1f gli zoccoli a terra non pattinano" % speed, slip < 0.22 and on > 40, "al più il %d%% della strada, %d appoggi" % [roundi(slip * 100.0), on])
+		_check("a %.1f e non vanno sotto terra" % speed, under > -0.03, "%.3f" % under)
+	# Un giro con curve, dietrofront, colpi e frenate: il domatore resta in sella, lei guarda dove va.
+	_terrain = flat
+	_spot = start
+	_bard.set_terrain(flat)
+	_bard.face_now(Vector2.UP)
+	var off: float = 0.0
+	var late: float = 0.0
+	var low: float = INF
+	var tilt: float = 0.0
+	for part: Array in [[Vector2.UP, 40], [Vector2(1, -1), 40], [Vector2.DOWN, 50], [Vector2.LEFT, 40], [Vector2.ZERO, 70], [Vector2.RIGHT, 50], [Vector2.UP, 40]]:
+		var velocity: Vector2 = (part[0] as Vector2).normalized() * GALLOP
+		for f: int in int(part[1]):
+			if f == 20:
+				_bard.on_hit()
+			_step_all(velocity, STEP)
+			var seat: Transform3D = _bard.seat()
+			off = maxf(off, (_tamer.position + _tamer._model.global_basis.y.normalized() * _tamer.config.seated_hips * _tamer.config.seated_size).distance_to(seat.origin))
+			tilt = maxf(tilt, rad_to_deg(seat.basis.y.angle_to(Vector3.UP)))
+			for toe: Vector3 in _toes():
+				low = minf(low, toe.y - TerrainData.height(_terrain, Vector2(toe.x, toe.z)))
+			if f > 32 and velocity != Vector2.ZERO:
+				late = maxf(late, absf(rad_to_deg(angle_difference(_bard.rotation.y, atan2(velocity.x, velocity.y)))))
+	_check("in corsa, in curva e frenando il domatore resta in sella", off < 0.09, "al più a %.3f" % off)
+	_check("in mezzo secondo guarda dove va, anche facendo dietrofront", late < 2.0, "%.1f gradi" % late)
+	_check("sulle colline e in curva gli zoccoli non affondano", low > -0.16, "%.3f" % low)
+	_check("la sella non si ribalta mai", tilt < 34.0, "%.0f gradi" % tilt)
+	# Che cosa fa, e quando.
+	for f: int in 40:
+		_step_all(Vector2.UP * RIDE, STEP)
+	_check("correndo è al passo giusto", _bard.motion().state() == BardMotion.RUN)
+	_bard.on_hit()
+	_step_all(Vector2.UP * RIDE, STEP)
+	_check("colpita in corsa non si ferma", _bard.motion().state() == BardMotion.RUN)
+	_step_all(Vector2.ZERO, STEP)
+	_check("fermandosi punta le zampe", _bard.motion().state() == BardMotion.BRAKE)
+	for f: int in 70:
+		_step_all(Vector2.ZERO, STEP)
+	_check("poi sta ferma", _bard.motion().state() == BardMotion.STAND)
+	_bard.on_hit()
+	_step_all(Vector2.ZERO, STEP)
+	_check("colpita da ferma fa lo scarto", _bard.motion().state() == BardMotion.SHY)
+	for f: int in 60:
+		_step_all(Vector2.ZERO, STEP)
+	_check("e torna ferma", _bard.motion().state() == BardMotion.STAND)
+	var gestures: Dictionary[StringName, bool] = {}
+	for f: int in 60 * 60:
+		_step_all(Vector2.ZERO, STEP)
+		gestures[_bard.motion().state()] = true
+	_check("da ferma ogni tanto gratta e scuote la testa", gestures.has(BardMotion.PAW) or gestures.has(BardMotion.SHAKE), str(gestures.keys()))
+	_spot = start
+	_bard.global_position = _spot
+	_holder.global_position = _spot
+	_bard.face_now(Vector2.UP)
+	_bard.set_process(true)
+	_tamer.set_process(true)
+
+
+# I tasti veri: freccia tenuta premuta, lasciata, e un gesto.
+func _check_keys() -> void:
+	_automatic = false
+	var from: Vector3 = _spot
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = KEY_UP
+	event.keycode = KEY_UP
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _frames(60)
+	_check("con la freccia corre in avanti", _bard.motion().state() == BardMotion.RUN and _spot.distance_to(from) > 5.0, "%.1f unità in un secondo" % _spot.distance_to(from))
+	event = event.duplicate() as InputEventKey
+	event.pressed = false
+	Input.parse_input_event(event)
+	await _frames(3)
+	_check("lasciandola frena", _bard.motion().state() == BardMotion.BRAKE)
+	await _frames(80)
+	await _key(KEY_G)
+	_check("con G gratta il terreno", _bard.motion().state() == BardMotion.PAW)
+	_automatic = true
+	_spot = from
+	_bard.global_position = _spot
+	_holder.global_position = _spot
+
+
+func _step_all(velocity: Vector2, step: float) -> void:
+	_move(velocity, step)
+	_bard._process(step)
+	_seat()
+	_tamer._process(step)
+
+
+# Le quattro punte degli zoccoli e poi i quattro tacchi, nel mondo.
+func _toes() -> Array[Vector3]:
+	var toes: Array[Vector3] = []
+	var heels: Array[Vector3] = []
+	var bones: Skeleton3D = _bard._skeleton
+	for id: String in ["FLh", "FRh", "BLh", "BRh"]:
+		var bone: int = bones.find_bone(id)
+		var rest: Vector3 = bones.get_bone_global_rest(bone).origin
+		var at: Transform3D = bones.global_transform * bones.get_bone_global_pose(bone)
+		toes.append(at * Vector3(0.0, -rest.y, 0.215 if id[0] == "F" else 0.188))
+		heels.append(at * Vector3(0.0, -rest.y, -0.045 if id[0] == "F" else -0.028))
+	return toes + heels
 
 
 # Con lo schermo: ogni elemento ha davvero il suo colore, visto da dietro e dall'alto come giocando.
@@ -367,6 +577,79 @@ func _tour(part: int) -> void:
 				_show()
 			_help.text = SIGNS[k].title
 			await get_tree().process_frame
+	get_tree().quit()
+
+
+# Il filmato dei movimenti: un pezzo di RUNS.
+func _film(part: int) -> void:
+	_automatic = true
+	_pose = 0
+	_show()
+	_bard.move_again()
+	_drives = true
+	var strip: String = ""
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--sign="):
+			_on = int(option.get_slice("=", 1))
+			_bard.wear(SIGNS[_on], _stage)
+		elif option.begins_with("--strip="):
+			strip = option.get_slice("=", 1)
+			DirAccess.make_dir_recursive_absolute(strip)
+	_help.position = Vector2(60.0, 50.0)
+	_help.add_theme_font_size_override(&"font_size", 46)
+	_help.text = ""
+	var told: Dictionary[String, String] = {"paw": "Gratta il terreno", "shake": "Scuote la testa", "hit": "Colpita da ferma"}
+	var speed: float = 0.0
+	var wanted: Vector3 = Vector3(_view.x, _view.y, _view.z)
+	var first: bool = true
+	var shot: int = 0
+	for piece: Array in RUNS[part - 1]:
+		var what: String = piece[3]
+		if what != "":
+			_help.text = told.get(what, what)
+		var way: float = piece[1]
+		if what == "paw" or what == "shake":
+			_bard.motion().play(StringName(what), 0.2)
+		elif what in ["hit", "Colpita in corsa"]:
+			_bard.on_hit()
+		var view: Array = piece[4]
+		if not view.is_empty():
+			# Il giro si conta da dietro di lei.
+			var behind: float = 0.0 if is_nan(way) else -way
+			var turn: float = float(view[2]) + (rad_to_deg(_bard.rotation.y) - 180.0 if is_nan(way) else behind)
+			wanted = Vector3(view[0], view[1], wanted.z + rad_to_deg(angle_difference(deg_to_rad(wanted.z), deg_to_rad(turn))))
+		if first:
+			_view = Vector4(wanted.x, wanted.y, wanted.z, 1.2)
+			first = false
+		var most: float = piece[2]
+		var gone: float = 0.0
+		var f: int = -1
+		while gone < float(piece[0]):
+			await get_tree().process_frame
+			var delta: float = get_process_delta_time()
+			gone += delta
+			f += 1
+			var velocity: Vector2 = Vector2.ZERO
+			if not is_nan(way):
+				speed = most if most > 0.0 and most <= RIDE else (maxf(speed, RIDE) if most == GALLOP else speed)
+				speed = minf(speed + (GALLOP - RIDE) / MOMENTUM * 1.6 * delta, GALLOP) if most == GALLOP or most == 0.0 else speed
+				velocity = Vector2.UP.rotated(deg_to_rad(way)) * speed
+			else:
+				speed = 0.0
+			_slant = clampf((speed - RIDE) / (GALLOP - RIDE), 0.0, 1.0)
+			_move(velocity, delta)
+			var k: float = 1.0 - exp(-2.6 * delta)
+			_view = Vector4(lerpf(_view.x, wanted.x, k), lerpf(_view.y, wanted.y, k), lerpf(_view.z, wanted.z, k), 1.2)
+			if not strip.is_empty() and f % 5 == 0:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s/run%d_%03d.jpg" % [strip, part, shot])
+				shot += 1
+	if strip.is_empty() and not OS.has_feature("movie"):
+		_automatic = false
+		_help.position = Vector2(28.0, 20.0)
+		_help.add_theme_font_size_override(&"font_size", 24)
+		_say()
+		return
 	get_tree().quit()
 
 

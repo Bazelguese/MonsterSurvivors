@@ -6689,4 +6689,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Chiesto da Davide**, a cui il corpo piace molto: "qualcosa per colore, non per mostro", una versione neutra "come una bardatura spiritata", e dettagli diversi per tipo, "tutti simili ma diversi e peculiari".
 - **Fatto**: crepe accese nel ferro, scie dagli occhi, fessure sul muso, fiato che si sfalda in punta; otto segni nuovi fatti del loro elemento e quello neutro. Le forme dei singoli mostri (coda ad anelli, occhio della medusa, mascherina, guscio) non ci sono più. Fra 4122 e 4392 triangoli.
 - **Prova**: `test_bard_model` 50 con lo schermo, 40 senza, tutti giusti; `test_shader_warmup` 6 su 6.
-- **Aperto**: il giudizio di Davide, poi BD2 (i movimenti).
+- **Giudizio di Davide**: "Corpo ok, fai BD2".
+
+## 2026-12-28 — La Bardatura, passo BD2: i movimenti
+
+- **Fatto**: trotto, galoppo e slancio pieno, che passano uno nell'altro con la velocità vera; frenata puntando le zampe; ferma, con due gesti (gratta il terreno, scuote la testa); scarto se colpita. In curva il muso gira prima, lei si piega in dentro e la coda resta indietro; segue il pendio; il domatore galoppa a tempo.
+- **Si guida** in `scenes/tests/test_bard_model.tscn` con le frecce. Nella partita non c'è ancora (BD3).
+- **Prova**: 74 controlli con lo schermo, 64 senza; gli zoccoli a terra scivolano al più del 4% della strada, da 5,5 a 14 unità al secondo. Il forno controlla anche che nessuno zoccolo ne tocchi un altro e che la criniera non finisca addosso al domatore. `test_saddle` 62 + 62, `test_tamer_game` 29.
+- **Aperto**: il giudizio di Davide; i dodici set in sella si guardano con BD5.

@@ -1,6 +1,6 @@
 # La Bardatura: progetto
 
-**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, aspetta il suo giudizio** (`docs/bozze/bardatura/tavola.jpg`). Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28 e aspetta il suo giudizio.** Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
