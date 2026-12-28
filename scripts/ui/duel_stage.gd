@@ -999,6 +999,16 @@ func camera() -> DuelCamera:
 	return _camera
 
 
+func fruit_view() -> DuelFruitView:
+	return _fruit_view
+
+
+## Il disegno del mostro allo stadio di adesso, e se va specchiato: {face, mirrored}.
+func picture_of(fighter: int) -> Dictionary:
+	var data: MonsterData = _setup.fighters[fighter].monster
+	return {"face": data.sprite_at(_stages[fighter] - 1), "mirrored": not _faces_right(data, _stages[fighter] - 1)}
+
+
 func boss_figure() -> DuelBoss:
 	return _boss
 

@@ -49,4 +49,6 @@ extends Resource
 @export var duel_turns: int = 0
 @export var duel_count: int = 0
 ## Quante volte si tirano le percentuali degli altri suoi frutti.
+## Vale solo ogni tanti attacchi (0 = sempre).
+@export var duel_every: int = 0
 @export var duel_rolls: int = 1

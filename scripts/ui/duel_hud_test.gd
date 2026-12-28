@@ -1212,7 +1212,7 @@ func _with_fruits(count: int, names: Array, monster: String = "") -> DuelSetup:
 
 
 # Le frasi più lunghe che tre frutti possono scrivere sulla carta dell'attacco base.
-const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"]]
+const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"], ["mirtilotto", "ciliegemelle", "concedro"], ["avvocado", "fantasmango", "mangostanco"], ["kumquattro", "trottoliva", "carambolata"], ["pompelmotore", "fragolosa", "pesca_grossa"], ["dattilografo", "ventananas", "avvocado"]]
 
 
 func _check_fruits() -> void:

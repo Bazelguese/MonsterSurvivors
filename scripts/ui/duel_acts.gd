@@ -176,23 +176,55 @@ func _base_hit_of(fighter: int) -> DuelMoveData:
 	return shot.duel_hit(_look != null and _look.beam) if shot != null else null
 
 
-# Il colpo dell'attacco base, come lo cambiano i frutti: quanti, quanto grandi, di che colore.
+# Il colpo dell'attacco base, come lo cambiano i frutti: quanti, dove, quanto grandi, di che colore.
 func _show_base(hit: VfxSheet, color: Color, delay: float) -> void:
 	if _look == null:
 		stage.later(delay, stage.show_hit.bind(hit, color))
 		return
 	var config: DuelStageConfig = stage.numbers()
-	var size: float = minf(1.0 + (_look.size - 1.0) * config.fruit_size_share, config.fruit_size_max)
+	var size: float = clampf(1.0 + (_look.size - 1.0) * config.fruit_size_share, 0.4, config.fruit_size_max)
 	var rooted: bool = _look.shot.duel_rooted
 	var tall: float = stage.boss_figure().side
 	# Cresce attorno al petto del boss, se no gli passerebbe sopra la testa.
 	var sinks: float = 0.0 if rooted else (1.0 - size) * config.fruit_chest
-	for k: int in _look.copies:
-		var lane: float = FruitRecipe.lane(k, _look.copies)
-		var tint: TypeData = _look.tint(k)
-		var aside: float = 0.0 if _look.beam and not rooted else lane * config.fruit_copy_step
-		var rise: float = 0.0 if rooted else -lane * (config.fruit_beam_rise if _look.beam else config.fruit_copy_rise)
-		stage.later(delay + k * config.fruit_copy_delay, stage.show_hit.bind(hit, tint.color if tint != null else color, size, aside * tall, (rise + sinks) * tall))
+	var copies: Array[FruitRecipe.Copy] = _look.arrange().slice(0, config.fruit_copies_most)
+	var spots: Array[Vector2] = _base_spots(copies, rooted)
+	var turns: int = clampi(_look.flurry, 1, maxi(config.fruit_copies_most / copies.size(), 1))
+	for n: int in turns:
+		# I colpetti dopo il primo cadono un po' qua e un po' là.
+		var off: Vector2 = Vector2.ZERO if n == 0 else Vector2.from_angle(n * FruitSteer.GOLDEN) * config.fruit_flurry
+		for k: int in copies.size():
+			var tint: TypeData = _look.tint(k)
+			var spot: Vector2 = spots[k] + (Vector2(off.x, 0.0) if rooted else off)
+			stage.later(delay + (n * copies.size() + k) * config.fruit_copy_delay * (1.0 if turns * copies.size() <= 5 else 0.5), stage.show_hit.bind(hit, tint.color if tint != null else color, size, spot.x * tall, (spot.y + (sinks if not rooted else 0.0)) * tall))
+	var row_color: Color = _look.tint(0).color if _look.tint(0) != null else color
+	for k: int in copies.size():
+		if copies[k].tied_to > k and copies[k].tied_to < copies.size():
+			stage.later(_numbers.impact(), stage.fruit_view().tie.bind(spots[k] * tall, spots[copies[k].tied_to] * tall, row_color))
+	for step: ShotRoad.Step in _look.roads:
+		if stage.fruit_view().has_way(step.kind):
+			stage.later(maxf(_numbers.impact() - config.fruit_road_seconds, 0.0), stage.fruit_view().approach.bind(step.kind, _look.shot, row_color, minf(_numbers.impact(), config.fruit_road_seconds)))
+			break
+
+
+# Dove sta ogni colpo attorno al petto del boss: di lato e in alto, in parti della sua altezza.
+func _base_spots(copies: Array[FruitRecipe.Copy], rooted: bool) -> Array[Vector2]:
+	var config: DuelStageConfig = stage.numbers()
+	var spots: Array[Vector2] = []
+	var around: bool = copies.any(func(copy: FruitRecipe.Copy) -> bool: return absf(copy.turn) > PI * 0.5)
+	for k: int in copies.size():
+		var lane: float = FruitRecipe.lane(k, copies.size())
+		var copy: FruitRecipe.Copy = copies[k]
+		if rooted:
+			# Escono da terra: stanno tutti in fila.
+			spots.append(Vector2(lane * config.fruit_copy_step, 0.0))
+		elif _look.beam:
+			# Un raggio di lato non si vedrebbe.
+			spots.append(Vector2(0.0, -lane * config.fruit_beam_rise))
+		else:
+			var ring: Vector2 = Vector2(sin(copy.turn), cos(copy.turn) - (0.0 if around else 1.0)) * config.fruit_ring if copy.leans else Vector2.ZERO
+			spots.append(ring + Vector2(copy.side * config.fruit_copy_step + signf(copy.aside) * config.fruit_tied_step, -copy.side * config.fruit_copy_rise))
+	return spots
 
 
 # Il disegno del lancio di una mossa che scoppia dopo, o null.

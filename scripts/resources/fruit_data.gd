@@ -42,6 +42,8 @@ enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HI
 @export var state: TypeData
 @export var body: Body = Body.NONE
 @export var duel: Duel = Duel.NONE
+## DISTRACT: come lascia il boss.
+@export var duel_opening: DuelOpeningData
 
 
 func numbers(is_ripe: bool) -> FruitNumbers:

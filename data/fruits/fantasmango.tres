@@ -8,12 +8,14 @@ script = ExtResource("2")
 ghosts = 1
 duel_amount = 8.0
 duel_turns = 2
+duel_every = 2
 
 [sub_resource type="Resource" id="ripe"]
 script = ExtResource("2")
 ghosts = 2
 duel_amount = 12.0
 duel_turns = 2
+duel_every = 2
 
 [resource]
 script = ExtResource("1")

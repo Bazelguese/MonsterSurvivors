@@ -1037,6 +1037,7 @@ func _next_in_action() -> void:
 		_class.action_done(_actor)
 		_rule.action_done(_actor, _choice)
 		_acted[_actor] = 1
+		_fruits.acted(_actor)
 		if _action_back:
 			_action_back = false
 			actions_changed.emit(_actions_left, config.actions_per_round)
@@ -1078,14 +1079,14 @@ func _free_attack_comes() -> bool:
 func _base_attack(free: bool) -> void:
 	var fighter: DuelFighter = _setup.fighters[_actor]
 	var element: TypeData = fighter.monster.primary_type
-	var damage: int = _choice_damage(fighter, 0)
+	var damage: int = base_strike(_actor, _fruits.luck(_actor)) + _fruits.added(_actor)
 	var line: DuelLineData = _lines.line(_actor)
 	var burns: bool = _passives.burns(_actor)
 	if line != null and line.base_damage_per_notch > 0.0:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
 	action_resolved.emit(_actor, 0, element, damage, _matchup(element))
-	var hits: int = _stats.base_hits(_actor)
+	var hits: int = mini(_stats.base_hits(_actor) * _fruits.hits(_actor), maxi(config.hits_max, _stats.base_hits(_actor)))
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
 	_passives.struck(_actor, hits)
@@ -1100,7 +1101,9 @@ func _base_attack(free: bool) -> void:
 		return
 	if burns:
 		_passives.leave_burn(_actor, _stats.affinity(_actor))
-	_fruits.struck(_actor, damage)
+	_fruits.struck(_actor, damage, free)
+	if is_over():
+		return
 	if not free and config.move_versions:
 		_add_focus(_stats.base_focus(_actor))
 	if line != null:
@@ -1439,7 +1442,7 @@ func _play_returns() -> bool:
 
 # I colpi di Boomerancia tornano sul boss: prima si vedono arrivare.
 func _play_fruit_returns() -> bool:
-	_fruits.announce(DuelFruits.Duel.RETURN)
+	_fruits.announce(DuelFruits.AT_ROUND)
 	_wait_scene(_land_fruit_returns)
 	return true
 
@@ -1588,6 +1591,7 @@ func _offer() -> void:
 		texts.append(_passives.boost_text(_actor, choice, data, _choice_cost(fighter, choice)))
 		if choice > 0:
 			texts.append(_rule.boost_text(element))
+			texts.append(_fruits.boost_text(_actor) if data != null and _moves.takes_boosts(data) else "")
 		else:
 			texts.append(_fruits.note(_actor))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
@@ -1648,7 +1652,7 @@ func _open_boss_turn() -> void:
 	_announce_strikes(_moves.boss_turn_strikes())
 	if _relics.bolt() != null:
 		bolt_incoming.emit(_relics.bolt().element)
-	_fruits.announce(DuelFruits.Duel.POOL)
+	_fruits.announce([DuelFruits.Duel.POOL])
 	_wait_scene(_play_lone_effects)
 
 
@@ -2766,6 +2770,10 @@ func _land_hit(hit: int, full: int) -> void:
 	if target == 0 and full > 0 and not shielded:
 		full = roundi(full * _relics.cushion())
 		_relics.cushion_used()
+		var guards: PackedFloat32Array = _fruits.cushions()
+		if not guards.is_empty():
+			full = roundi(full * guards[0])
+			_fruits.cushion_used()
 	var damage: int = _moves.absorb(full)
 	if is_over():
 		return
@@ -3737,14 +3745,20 @@ func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
 	return _orders.element_of(fighter.moves[choice - 1], _version(fighter, choice))
 
 
+## Il danno dell'attacco base del mostro i adesso. luck: vedi DuelFruits.bonus.
+func base_strike(i: int, luck: float = 0.0) -> int:
+	var fighter: DuelFighter = _setup.fighters[i]
+	var power: float = fighter.power_multiplier * _lines.base_multiplier(i) * _help.turn_multiplier(i)
+	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), fighter.monster.primary_type, _stats.reach(i))
+
+
 # Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).
 func _choice_damage(fighter: DuelFighter, choice: int) -> int:
 	var element: TypeData = _choice_element(fighter, choice)
 	if _is_dig(fighter, choice):
 		return 0
 	if choice == 0:
-		var power_now: float = fighter.power_multiplier * _lines.base_multiplier(_actor) * _help.turn_multiplier(_actor)
-		return _damage(config.base_attack_damage * _stats.base_damage(_actor) + _fruits.bonus(_actor), power_now * (1.0 + _class.return_bonus(_actor)) * _stats.times(_actor, 0) * _class.downed_multiplier(), element, _stats.reach(_actor))
+		return base_strike(_actor) + _fruits.added(_actor)
 	# I potenziamenti sul danno presi in partita valgono in proporzione.
 	var power: float = fighter.power_multiplier * _move_factor(fighter, choice)
 	match _choice_family(fighter, choice):

@@ -29,7 +29,7 @@ FRUITS = {
     "ciliegemelle": ("Ciliegemelle", "COUNT", "MATE_ADDS", "sono due, legati da un picciolo che taglia", "un compagno aggiunge metà del suo attacco", {"layout": "TIED"},
         {"copies": 2, "tie_share": 0.5, "duel_amount": 0.5}, {"copies": 2, "tie_share": 1, "duel_amount": 0.75}),
     "fantasmango": ("Fantasmango", "COUNT", "GHOST", "sono ripetuti da un fantasma", "ogni due attacchi un fantasma: 8 a fine giro, per 2 giri", {},
-        {"ghosts": 1, "duel_amount": 8, "duel_turns": 2}, {"ghosts": 2, "duel_amount": 12, "duel_turns": 2}),
+        {"ghosts": 1, "duel_amount": 8, "duel_turns": 2, "duel_every": 2}, {"ghosts": 2, "duel_amount": 12, "duel_turns": 2, "duel_every": 2}),
     "concedro": ("Concedro", "COUNT", "MATE_BOOST", "si portano dietro quello di un compagno", "il prossimo compagno che agisce fa +15%", {},
         {"mates": 1, "duel_amount": 0.15}, {"mates": 2, "duel_amount": 0.22}),
     "mirtilotto": ("Mirtilotto", "COUNT", "GAMBLE", "sono da uno a cinque, a caso", "da 0 a 30 danni in più, a caso", {},
@@ -54,7 +54,7 @@ FRUITS = {
         {"rounds": 2, "duel_amount": 8}, {"rounds": 4, "duel_amount": 12}),
     "pesca_grossa": ("Pesca grossa", "ROAD", "FOCUS", "inseguono i nemici, tirati da una lenza", "+5 Focus", {"road": "SEEK"},
         {"rounds": 1, "turn_speed": 360, "duel_amount": 5}, {"rounds": 1, "turn_speed": 540, "reach": 2, "duel_amount": 8}),
-    "trottoliva": ("Trottoliva", "ROAD", "DISTRACT", "partono a spirale e si allargano", "il boss resta distratto: apre la chiusura di un compagno", {"road": "SPIRAL"},
+    "trottoliva": ("Trottoliva", "ROAD", "DISTRACT", "partono a spirale e si allargano", "il boss resta distratto: apre la chiusura di un compagno", {"road": "SPIRAL", "opening": "distratto"},
         {"rounds": 2, "duel_turns": 1}, {"rounds": 4, "duel_turns": 2}),
     "carambolata": ("Carambolata", "ROAD", "STAGGER", "rimbalzano sui nemici e sui bordi", "mezza tacca di Squilibrio", {"road": "BOUNCE"},
         {"rounds": 4, "duel_amount": 0.5}, {"rounds": 8, "duel_amount": 0.75}),
@@ -139,7 +139,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 
@@ -151,6 +151,8 @@ def fruit_file(name: str) -> str:
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]\n'
     if "state" in more:
         text += f'[ext_resource type="Resource" path="res://data/types/{more["state"]}.tres" id="3"]\n'
+    if "opening" in more:
+        text += f'[ext_resource type="Resource" path="res://data/duel_openings/{more["opening"]}.tres" id="4"]\n'
     for called, numbers in (("normal", normal), ("ripe", ripe)):
         text += f'\n[sub_resource type="Resource" id="{called}"]\nscript = ExtResource("2")\n{rows(ints_kept(numbers))}'
     text += f'\n[resource]\nscript = ExtResource("1")\ndisplay_name = "{title}"\nhorde_text = "{horde}"\nduel_text = "{fight}"\n'
@@ -164,6 +166,8 @@ def fruit_file(name: str) -> str:
         text += f'layout = {layouts[more["layout"]]}\n'
     if "body" in more:
         text += f'body = {bodies[more["body"]]}\n'
+    if "opening" in more:
+        text += 'duel_opening = ExtResource("4")\n'
     return text + f"duel = {duels[duel]}\n"
 
 

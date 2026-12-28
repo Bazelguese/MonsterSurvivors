@@ -42,6 +42,20 @@ class Flight:
 	var pops: float = 0.0
 
 
+	## Che strada fa (NONE = dritta, con un arco).
+	var way: FruitData.Road = FruitData.Road.NONE
+	## Di un fantasma: si muove la sua figura.
+	var ghost: int = -1
+
+
+## Un picciolo teso fra due punti attorno al petto del boss.
+class Band:
+	var a: Vector2 = Vector2.ZERO
+	var b: Vector2 = Vector2.ZERO
+	var row: int = 0
+	var left: float = 0.0
+
+
 class Pop:
 	var at: Vector3 = Vector3.ZERO
 	var row: int = 0
@@ -62,6 +76,11 @@ var _config: DuelStageConfig
 var _things: Array[Thing] = []
 var _flights: Array[Flight] = []
 var _pops: Array[Pop] = []
+var _bands: Array[Band] = []
+## Per le prove: quanti piccioli si sono visti.
+var bands_seen: int = 0
+## Un fantasma per posto della squadra.
+var _ghosts: Array[Sprite3D] = []
 var _views: Dictionary[VfxSheet, View] = {}
 var _view: Basis = Basis.IDENTITY
 var _clock: float = 0.0
@@ -70,7 +89,7 @@ var _clock: float = 0.0
 func setup(stage: DuelStage, config: DuelStageConfig) -> void:
 	_stage = stage
 	_config = config
-	for sheet: VfxSheet in config.fruit_config.sheets + ([config.fruit_config.nail_sheet, config.fruit_pip_sheet, config.fruit_pop_sheet, config.fruit_pool_sheet] as Array[VfxSheet]):
+	for sheet: VfxSheet in config.fruit_config.sheets + ([config.fruit_config.nail_sheet, config.fruit_pip_sheet, config.fruit_pop_sheet, config.fruit_pool_sheet, config.fruit_config.stem_sheet] as Array[VfxSheet]):
 		if not _views.has(sheet):
 			_add_view(sheet)
 
@@ -84,6 +103,9 @@ func clear() -> void:
 	_things.clear()
 	_flights.clear()
 	_pops.clear()
+	_bands.clear()
+	for ghost: Sprite3D in _ghosts:
+		ghost.visible = false
 
 
 # --- Quello che dice il duello ---
@@ -112,6 +134,10 @@ func incoming(marks: Array[DuelFruits.Mark]) -> float:
 		if mark.fruit.duel == Duel.RETURN:
 			_fly(mark, _far_behind(), chest(), _config.fruit_back_seconds, _config.fruit_return_size, _config.fruit_arc)
 			arrives = maxf(arrives, _config.fruit_back_seconds)
+		elif mark.fruit.duel == Duel.GHOST:
+			var flight: Flight = _fly(mark, _ghost_place(mark.slot), chest(), _config.fruit_back_seconds, 0.0, 0.8)
+			flight.ghost = mark.slot
+			arrives = maxf(arrives, _config.fruit_back_seconds)
 		elif mark.fruit.duel == Duel.POOL:
 			var pool: Thing = _find(mark.id)
 			if pool != null:
@@ -132,8 +158,10 @@ func struck(mark: DuelFruits.Mark) -> void:
 		Duel.POOL:
 			for k: int in 3:
 				_pop(_pool_place() + _view.x * (k - 1) * _stage.boss_figure().side * 0.22 + Vector3.UP * 0.5, row, _config.fruit_pop_size)
-		Duel.RETURN:
+		Duel.RETURN, Duel.GHOST:
 			_pop(chest(), row, _config.fruit_pop_size * 1.9)
+		Duel.GUARD_TAMER:
+			_pop(_guard_place(mark.id), row, _config.fruit_pop_size)
 		Duel.THORNS:
 			var thing: Thing = _find(mark.id)
 			if thing == null or mark.slot < 0:
@@ -162,7 +190,63 @@ func places(kind: Duel) -> PackedVector3Array:
 				if _spins(thing):
 					for k: int in _config.fruit_thorns:
 						spots.append(_thorn_place(thing, k))
+			Duel.GHOST:
+				if _haunts(thing):
+					spots.append(_ghost_place(thing.mark.slot))
+			Duel.GUARD_TAMER:
+				spots.append(_guard_place(thing.mark.id))
 	return spots
+
+
+func ghosts_shown() -> int:
+	return _ghosts.filter(func(ghost: Sprite3D) -> bool: return ghost.visible).size()
+
+
+# --- Il colpo che arriva ---
+
+## Vero se questa strada nel duello si vede arrivare.
+func has_way(road: FruitData.Road) -> bool:
+	return road in [FruitData.Road.SEEK, FruitData.Road.SPIRAL, FruitData.Road.BOUNCE, FruitData.Road.HIDE]
+
+
+## Il colpo di shot arriva sul petto del boss per la sua strada, in tanti secondi.
+func approach(road: FruitData.Road, shot: BaseShotData, color: Color, seconds: float) -> void:
+	var mark: DuelFruits.Mark = DuelFruits.Mark.new()
+	mark.shot = shot
+	mark.element = TypeData.new()
+	mark.element.color = color
+	_fly(mark, chest(), chest(), maxf(seconds, 0.05), _config.fruit_road_size, 0.0).way = road
+
+
+## Un picciolo fra due colpi: dove stanno, di lato e in alto dal petto del boss.
+func tie(a: Vector2, b: Vector2, color: Color) -> void:
+	var band: Band = Band.new()
+	band.a = a
+	band.b = b
+	band.row = _config.fruit_config.ramps.row_of(color)
+	band.left = _config.fruit_stem_seconds
+	_bands.append(band)
+	bands_seen += 1
+
+
+# Dove passa un colpo per la sua strada, contato dal petto del boss.
+func _way(road: FruitData.Road, share: float) -> Vector3:
+	var far: float = _config.fruit_road_far
+	var left: float = 1.0 - share
+	match road:
+		FruitData.Road.SEEK:
+			# Da un lato, e curva all'ultimo.
+			return _view.x * far * left + _view.y * far * 0.45 * sin(share * PI) * left
+		FruitData.Road.SPIRAL:
+			var angle: float = TAU * 1.5 * left
+			return (_view.x * cos(angle) + _view.y * sin(angle) * 0.6) * far * 0.6 * left
+		FruitData.Road.BOUNCE:
+			var stops: Array[Vector2] = [Vector2(-0.7, -0.15), Vector2(-0.35, 0.6), Vector2(0.55, 0.1), Vector2.ZERO]
+			var k: int = mini(floori(share * 3.0), 2)
+			var spot: Vector2 = stops[k].lerp(stops[k + 1], share * 3.0 - k) * far
+			return _view.x * spot.x + _view.y * spot.y
+	# Da dietro le sue spalle.
+	return _config.line() * far * 0.5 * left + _view.y * (far * 0.6 * left + 0.8 * sin(share * PI))
 
 
 ## Per le prove: quanti disegni volano, e quanti scoppi si vedono.
@@ -236,6 +320,22 @@ func _far_behind() -> Vector3:
 	return _config.boss_at + _config.line() * _config.fruit_far + _view.x * _config.fruit_far * 0.35 + Vector3.UP * _config.fruit_far * 0.4
 
 
+# Accanto al suo mostro, un passo indietro.
+func _ghost_place(slot: int) -> Vector3:
+	var figure: DuelFigure = _stage.figure_of(slot)
+	return figure.home + (_view.x * -_config.fruit_ghost_step.x - _toward() * _config.fruit_ghost_step.y) * figure.side
+
+
+func _haunts(thing: Thing) -> bool:
+	var slot: int = thing.mark.slot
+	return slot >= 0 and _stage.standing().has(slot) and _stage.figure_of(slot).shown > 0.5
+
+
+func _guard_place(id: int) -> Vector3:
+	var tamer: DuelFigure = _stage.figure_of(DuelStage.TAMER)
+	return tamer.middle() + _config.line() * tamer.side * _config.fruit_guard_ahead + Vector3.UP * (0.12 * sin(_clock * 3.0) + absf(_lane(id)) * 0.35) + _view.x * _lane(id) * 0.6
+
+
 func _find(id: int) -> Thing:
 	for thing: Thing in _things:
 		if thing.mark.id == id:
@@ -249,7 +349,7 @@ func _fly_off(mark: DuelFruits.Mark) -> void:
 	_fly(mark, chest(), _far_behind(), _config.fruit_back_seconds, _config.fruit_return_size, _config.fruit_arc)
 
 
-func _fly(mark: DuelFruits.Mark, from: Vector3, to: Vector3, seconds: float, size: float, arc: float, pops: float = 0.0) -> void:
+func _fly(mark: DuelFruits.Mark, from: Vector3, to: Vector3, seconds: float, size: float, arc: float, pops: float = 0.0) -> Flight:
 	var flight: Flight = Flight.new()
 	flight.mark = mark
 	flight.from = from
@@ -259,6 +359,7 @@ func _fly(mark: DuelFruits.Mark, from: Vector3, to: Vector3, seconds: float, siz
 	flight.arc = arc
 	flight.pops = pops
 	_flights.append(flight)
+	return flight
 
 
 func _pop(at: Vector3, row: int, size: float) -> void:
@@ -287,6 +388,9 @@ func _process(delta: float) -> void:
 		if flight.age >= flight.seconds and flight.pops > 0.0:
 			_pop(flight.to, _row(flight.mark), flight.pops)
 	_flights = _flights.filter(func(flight: Flight) -> bool: return flight.age < flight.seconds)
+	for band: Band in _bands:
+		band.left -= delta
+	_bands = _bands.filter(func(band: Band) -> bool: return band.left > 0.0)
 	for pop: Pop in _pops:
 		pop.age += delta
 	_pops = _pops.filter(func(pop: Pop) -> bool: return pop.age < _config.fruit_pop_sheet.seconds())
@@ -302,7 +406,12 @@ func _draw_all() -> void:
 		_draw_thing(thing)
 	for flight: Flight in _flights:
 		var share: float = flight.age / flight.seconds
+		if flight.ghost >= 0:
+			continue
 		_draw_shot(flight.mark, _along(flight, share), _along(flight, share + 0.05) - _along(flight, share), flight.size)
+	_draw_ghosts()
+	for band: Band in _bands:
+		_draw_band(band)
 	for pop: Pop in _pops:
 		_draw(_config.fruit_pop_sheet, pop.at, Vector2.RIGHT, pop.size / _config.fruit_pop_sheet.radius, pop.age * _config.fruit_pop_sheet.fps, pop.row, STUCK_NEARER)
 	for view: View in _views.values():
@@ -311,7 +420,62 @@ func _draw_all() -> void:
 			view.multimesh.buffer = view.buffer
 
 
+# Il fantasma è la figura del mostro, chiara: sta lì accanto, e quando colpisce si butta sul boss.
+func _draw_ghosts() -> void:
+	for slot: int in 4:
+		var thing: Thing = null
+		for one: Thing in _things:
+			if one.mark.fruit.duel == Duel.GHOST and one.mark.slot == slot and _haunts(one):
+				thing = one
+		var flight: Flight = null
+		for one: Flight in _flights:
+			if one.ghost == slot:
+				flight = one
+		if thing == null and flight == null:
+			if slot < _ghosts.size():
+				_ghosts[slot].visible = false
+			continue
+		while _ghosts.size() <= slot:
+			_ghosts.append(_new_ghost())
+		var ghost: Sprite3D = _ghosts[slot]
+		var picture: Dictionary = _stage.picture_of(slot)
+		var texture: Texture2D = picture["face"]
+		var figure: DuelFigure = _stage.figure_of(slot)
+		ghost.visible = texture != null
+		if texture == null:
+			continue
+		ghost.texture = texture
+		ghost.pixel_size = figure.side / texture.get_height()
+		ghost.offset = Vector2(0.0, texture.get_height() * 0.5)
+		ghost.flip_h = picture["mirrored"]
+		ghost.basis = _view
+		ghost.position = _along(flight, flight.age / flight.seconds) - Vector3.UP * figure.side * 0.5 * flight.age / flight.seconds if flight != null else _ghost_place(slot) + Vector3.UP * (0.08 + 0.05 * sin(_clock * 2.2))
+		ghost.modulate.a = _config.fruit_ghost_tint.a * (minf(thing.age / GROWS, 1.0) if thing != null else 1.0)
+
+
+func _new_ghost() -> Sprite3D:
+	var ghost: Sprite3D = Sprite3D.new()
+	ghost.modulate = _config.fruit_ghost_tint
+	ghost.shaded = false
+	ghost.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	add_child(ghost)
+	return ghost
+
+
+# Un tratto lungo tutto in un pezzo stirerebbe il disegno: ogni pezzo è lungo un'unità.
+func _draw_band(band: Band) -> void:
+	var sheet: VfxSheet = _config.fruit_config.stem_sheet
+	var long: float = band.a.distance_to(band.b)
+	var count: int = maxi(ceili(long / _config.fruit_stem_width / 2.0), 1)
+	var way: Vector2 = (band.b - band.a) / long
+	for k: int in count:
+		var spot: Vector2 = band.a.lerp(band.b, (k + 0.5) / count)
+		_draw(sheet, chest() + _view.x * spot.x + _view.y * spot.y, way, long / count, _clock * sheet.fps, band.row, STUCK_NEARER)
+
+
 func _along(flight: Flight, share: float) -> Vector3:
+	if flight.way != FruitData.Road.NONE:
+		return flight.to + _way(flight.way, minf(share, 1.0))
 	return flight.from.lerp(flight.to, share) + Vector3.UP * flight.arc * 4.0 * share * (1.0 - share)
 
 
@@ -334,6 +498,8 @@ func _draw_thing(thing: Thing) -> void:
 				for k: int in _config.fruit_thorns:
 					var angle: float = _clock * _config.fruit_spin + k * TAU / _config.fruit_thorns
 					_draw_shot(thing.mark, _thorn_place(thing, k), Vector3(-sin(angle), 0.0, cos(angle)), grown * _config.fruit_thorn_size)
+		Duel.GUARD_TAMER:
+			_draw_shot(thing.mark, _guard_place(thing.mark.id), _config.line(), grown * _config.fruit_guard_size)
 
 
 # Il colpo del mostro, piccolo, girato verso dove va. size: quanto è lungo in tutto.

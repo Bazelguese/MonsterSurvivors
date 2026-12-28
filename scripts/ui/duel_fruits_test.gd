@@ -30,6 +30,8 @@ func _ready() -> void:
 	_group("Partita", _check_photo)
 	_group("Segnali", _check_told)
 	_group("Spenti", _check_off_same)
+	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies]]:
+		_group(group[0], group[1])
 	OS.remove_logger(errors)
 	_check(errors.count == 0, "nessun errore di script: %s" % errors.told())
 	print("Frutti nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
@@ -162,7 +164,7 @@ func _check_burn() -> void:
 	var burned: int = 0
 	for n: int in 2000:
 		_duel._states.consume(S.BURN)
-		_duel._fruits.struck(0, 10)
+		_duel._fruits.struck(0, 10, true)
 		burned += _duel._states.count(S.BURN)
 	_check(burned > 440 and burned < 560, "brucia una volta su quattro (%d su 2000)" % burned)
 	_check(_said(0, 0).contains("25% bruciatura"), "la carta lo dice: %s" % _said(0, 0))
@@ -364,3 +366,216 @@ func _check_told() -> void:
 	_play([_full(TALPA, ["orbitangerino", "pomodorosso"]), _plain(FURETTO)])
 	_act(0, 0)
 	_check((_last("fruits_left_changed")[0][0] as DuelFruits.Mark).element == _fire, "chi brucia lascia cose di fuoco")
+
+
+# --- I quindici del passo F3a -----------------------------------------------------
+
+func _check_hits() -> void:
+	_same(_hit_with(["ventananas"]), 14, "Ventananas: tre colpi al 45%, 13,5 che fa 14")
+	_same(_last("flurry_resolved")[0], 3, "e sono tre")
+	_same(_hit_with(["ventananas*"]), 18, "matura: tre al 60%")
+	_same(_hit_with(["dattilografo"]), 10, "Dattilografo: cinque al 20%, lo stesso danno")
+	_same(_last("flurry_resolved")[0], 5, "ma sono cinque")
+	_same(_hit_with(["ventananas", "dattilografo"]), 14, "insieme si moltiplicano")
+	_same(_last("flurry_resolved")[0], mini(15, _duel.config.hits_max), "tanti quanti ne permette il duello")
+	for names: Array in [["pomodorosso", "dattilografo"], ["pomodorosso", "dattilografo*"]]:
+		_play([_full(FURETTO, names), _plain(TALPA)])
+		seed(11)
+		var burned: int = 0
+		for n: int in 2000:
+			_duel._states.consume(S.BURN)
+			_duel._fruits.struck(0, 10, true)
+			burned += 1 if _duel._states.has(S.BURN) else 0
+		var rolls: int = 3 if names[1].ends_with("*") else 2
+		_check(absf(burned / 2000.0 - (1.0 - pow(0.75, rolls))) < 0.04, "la bruciatura si tira %d volte (%d su 2000)" % [rolls, burned])
+	_check(_said(0, 0).contains("5 colpi"), "la carta lo dice: %s" % _said(0, 0))
+
+
+func _check_fourth() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["kumquattro*" if ripe else "kumquattro"]), _plain(TALPA)])
+		var dealt: Array[int] = []
+		for round: int in 4:
+			dealt.append(_card(0, 0))
+			if round < 3:
+				_pass_round()
+		_same(dealt, [10, 10, 10, 60 if ripe else 40], "Kumquattro%s: al quarto giro la carta lo dice già" % (" maturo" if ripe else ""))
+		var before: float = _boss_lost()
+		_act(0, 0)
+		_same(roundi(_boss_lost() - before), dealt[3], "e lo fa")
+	_play([_full(FURETTO, ["kumquattro"]), _plain(TALPA)])
+	_check(_said(0, 0).contains("fra 3 giri"), "prima dice quanto manca: %s" % _said(0, 0))
+
+
+func _check_mates() -> void:
+	_same(_hit_with(["ciliegemelle"]), 15, "Ciliegemelle: metà dell'attacco del compagno")
+	_same(_hit_with(["ciliegemelle*"]), 18, "matura: tre quarti")
+	_play([_full(FURETTO, ["ciliegemelle"]), _plain(TALPA), _full(LEMURE, ["doppianana", "ciliegemelle"])])
+	_same(_card(0, 0), 18, "il più forte, coi suoi frutti, ma non a sua volta con un compagno")
+	_duel._fighter_down[2] = 1
+	_same(_card(0, 0), 15, "chi è a terra no")
+	# Concedro: il prossimo compagno.
+	_play([_full(FURETTO, ["concedro"], [_strike(_fire)]), _plain(TALPA, [_strike(_fire)]), _plain(LEMURE)])
+	var usual: int = _card(1, 1)
+	_act(0, 0)
+	_same(roundi(_boss_lost()), 10, "Concedro: lui fa il suo danno")
+	_same(_card(1, 1), roundi(usual * 1.15), "la mossa del compagno farà +15%")
+	_check(_said(1, 1).contains("Concedro"), "e la carta dice perché: %s" % _said(1, 1))
+	_same(_card(2, 0), 12, "e l'attacco base anche (11,5)")
+	_act(2, 0)
+	_same(roundi(_boss_lost()), 22, "lo fa")
+	_same(_card(1, 1), usual, "poi è speso")
+	_play([_full(FURETTO, ["concedro"], [_strike(_fire)]), _plain(TALPA)])
+	_act(0, 0)
+	_pass_round()
+	_same(_card(0, 0), 10, "su di sé non vale")
+	_act(1, 0)
+	_same(roundi(_boss_lost()), 22, "e aspetta anche il giro dopo")
+	# Da soli.
+	_play([_full(FURETTO, ["ciliegemelle", "concedro"])], "cacciatore")
+	_same(_card(0, 0), 10, "un mostro solo: niente")
+	_check(_said(0, 0).contains("nessun compagno"), "e la carta lo dice: %s" % _said(0, 0))
+	_act(0, 0)
+	_same(roundi(_boss_lost()), 10, "senza errori")
+
+
+func _check_ghost() -> void:
+	_play([_full(FURETTO, ["fantasmango"]), _plain(TALPA)])
+	_act(0, 0)
+	_pass_round()
+	_same(roundi(_boss_lost()), 10, "Fantasmango: col primo attacco niente")
+	_check(_said(0, 0).contains("fantasma"), "al secondo la carta lo annuncia: %s" % _said(0, 0))
+	_act(0, 0)
+	_same(_on_field(), {"Fantasmango": 2}, "il fantasma è lì per due giri")
+	_pass_round()
+	_same(roundi(_boss_lost()), 28, "a fine giro colpisce: 8")
+	_pass_round()
+	_same(roundi(_boss_lost()), 36, "e ancora")
+	_pass_round()
+	_same(roundi(_boss_lost()), 36, "poi se ne va")
+
+
+func _check_gamble() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["mirtilotto*" if ripe else "mirtilotto"]), _plain(TALPA)])
+		var most: int = 55 if ripe else 40
+		_check(_said(0, 0).contains("da 10 a %d" % most), "Mirtilotto: la carta dice da quanto a quanto: %s" % _said(0, 0))
+		var least: int = 1000
+		var top: int = 0
+		for n: int in 200:
+			_duel._boss_hp = _duel._boss_max_hp
+			_duel._actor = 0
+			_duel._base_attack(true)
+			least = mini(least, roundi(_boss_lost()))
+			top = maxi(top, roundi(_boss_lost()))
+		_check(least >= 10 and top <= most and least < 16 and top > most - 6, "e 200 colpi stanno lì dentro (%d-%d)" % [least, top])
+
+
+func _check_tired() -> void:
+	_play([_full(FURETTO, ["mangostanco"], [_strike(_fire)]), _plain(TALPA, [_strike(_fire)])])
+	_same(_card(0, 0), 30, "Mangostanco: +20")
+	_check(_said(0, 0).contains("non interviene"), "e la carta dice il prezzo: %s" % _said(0, 0))
+	_act(0, 0)
+	_to_attack()
+	_same([_duel._help.can(0), _duel._help.can(1)], [false, true], "in quel turno non può intervenire")
+	_duel.on_action_chosen(0)
+	_next_round()
+	_to_attack()
+	_check(_duel._help.can(0), "il turno dopo sì")
+
+
+func _check_streak() -> void:
+	_play([_full(FURETTO, ["pompelmotore"]), _plain(TALPA)])
+	var dealt: Array[int] = []
+	for round: int in 7:
+		dealt.append(_card(0, 0))
+		_act(0, 0)
+		_pass_round()
+	_same(dealt, [14, 18, 22, 26, 30, 30, 30], "Pompelmotore: +4 a giro, fino a +20")
+	_pass_round()
+	_same(_card(0, 0), 14, "un giro senza attaccare e si ricomincia")
+
+
+func _check_stores() -> void:
+	var charge: Array[float] = []
+	var focus: Array[float] = []
+	var notches: Array[float] = []
+	for names: Array in [[], ["fragolosa", "pesca_grossa", "carambolata"], ["fragolosa*", "pesca_grossa*", "carambolata*"]]:
+		_play([_full(FURETTO, names), _plain(TALPA)])
+		_duel._focus = 0.0
+		_act(0, 0)
+		charge.append(_duel._charge)
+		focus.append(_duel._focus)
+		notches.append(_duel._stagger + _duel._stagger_part)
+	_same([charge[1] - charge[0], charge[2] - charge[0]], [10.0, 15.0], "Fragolosa: carica dell'All-Out")
+	_same([focus[1] - focus[0], focus[2] - focus[0]], [5.0, 8.0], "Pesca grossa: Focus")
+	_same([notches[1] - notches[0], notches[2] - notches[0]], [0.5, 0.75], "Carambolata: mezza tacca, tre quarti")
+	_play([_full(FURETTO, ["pesca_grossa"]), _plain(TALPA)])
+	_duel._focus = 0.0
+	_duel._actor = 0
+	_duel._base_attack(true)
+	_same(_duel._focus, 0.0, "un attacco regalato non dà Focus")
+
+
+func _check_distract() -> void:
+	for ripe: bool in [false, true]:
+		var closer: TechniqueData = _role(DuelMoveData.Role.CLOSE, "distratto")
+		_play([_full(FURETTO, ["trottoliva*" if ripe else "trottoliva"], [closer]), _plain(TALPA, [closer])])
+		_act(0, 0)
+		var data: DuelMoveData = _duel._moves.version_of(closer)
+		_check(_duel._moves.is_opened(1, data) and not _duel._moves.is_opened(0, data), "Trottoliva: il boss è distratto per un compagno, non per lui")
+		_check((_last("preparations_changed")[0] as Array).any(func(one: DuelOpeningData) -> bool: return one == data.opening), "e si legge accanto al boss")
+		_pass_round()
+		_same(_duel._moves.is_opened(1, data), ripe, "il giro dopo%s" % (" ancora, matura" if ripe else " no"))
+
+
+func _check_ambush_fruit() -> void:
+	_play([_full(FURETTO, ["ananascosto"]), _plain(TALPA)])
+	_same(_card(0, 0), 10, "Ananascosto: al primo giro non vale")
+	_act(0, 0)
+	_pass_round()
+	_same(_card(0, 0), 10, "né se ha appena agito")
+	_pass_round()
+	_same(_card(0, 0), 20, "dopo un giro fermo è doppio")
+	_act(0, 0)
+	_same(roundi(_boss_lost()), 30, "e arriva")
+	_play([_full(FURETTO, ["ananascosto*"]), _plain(TALPA)])
+	_pass_round()
+	_same(_card(0, 0), 25, "maturo: due volte e mezzo")
+
+
+func _check_guard() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["avvocado*" if ripe else "avvocado"], [_strike(_fire)]), _plain(TALPA, [_strike(_fire)])])
+		_one_attack(null, 2, 20)
+		_act(0, 0)
+		_same(_on_field(), {"Avvocado": 1}, "Avvocado: resta davanti al domatore")
+		_to_attack()
+		for n: int in 4:
+			if _duel._target < 0:
+				break
+			_duel.on_action_chosen(0)
+			_next_round()
+			_to_attack()
+		_check(_duel._target < 0 and _duel._state == State.INTERVENING, "il boss punta il domatore")
+		var full: int = _duel.hit_size(0, 1.0)
+		var said: int = _duel._help.predict(DuelInterventions.Plan.new()).losses.get(0, 0)
+		_same(said, roundi(full * (0.63 if ripe else 0.75)) + full, "la carta dell'intervento lo sa: il primo colpo fa meno, il secondo no")
+		var before: float = _duel._tamer_hp
+		_duel.on_action_chosen(0)
+		_next_round()
+		_same(roundi(before - _duel._tamer_hp), said, "e va così")
+		_check(_on_field().is_empty(), "e poi non c'è più")
+
+
+func _check_tallies() -> void:
+	_play([_full(FURETTO, ["pompelmotore", "fantasmango"]), _plain(TALPA)], "stratega", [_plain(LEMURE)])
+	_act(0, 0)
+	_pass_round()
+	_act(0, 0)
+	_duel._bench.swap(0, 0)
+	_same(_card(0, 0), 10, "chi entra non prende i contatori di chi è uscito")
+	_duel._bench.swap(0, 0)
+	_pass_round()
+	_same(_card(0, 0), 22, "chi rientra ha i suoi")
+	_same(_on_field(), {"Fantasmango": 1}, "e il suo fantasma è rimasto")

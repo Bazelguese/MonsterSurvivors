@@ -63,6 +63,8 @@ var rush_least: float = 1.0
 var touch_growth: float = 0.0
 var touch_most: float = 1.0
 var pierces: int = 0
+## Nel duello: quante volte di fila si ripete lo stesso colpo (i colpetti).
+var flurry: int = 1
 var ghosts: int = 0
 var mates: int = 0
 ## Cosa questo colpo non può più rifare (Maker).

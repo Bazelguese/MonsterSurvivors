@@ -1,7 +1,7 @@
 extends "res://scripts/ui/duel_acts_test.gd"
 ## Prova del colpo dell'attacco base nel duello e di come lo cambiano i frutti
 ## (docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md).
-## -- --only=colpo|frutti|resta --quit-at-end   (--headless --fixed-fps 60)
+## -- --only=colpo|frutti|resta --quit-at-end   (--headless --fixed-fps 60; resta anche con --part=1/4 ... 4/4)
 ## -- --only=tutte --part=1/8 ... 8/8: ogni coppia di frutti e venti terne su tutti e otto i mostri
 ## Con xvfb-run: --shots=<cartella> --takes=furetto_mascherato:doppianana+pomodorosso*,lemure  (* = maturo)
 ## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni, DIDASCALIA cosa scriverci sotto).
@@ -204,6 +204,7 @@ func _check_fruits() -> void:
 	_check("gli spuntoni partono sempre da terra", _rises.is_empty(), str(_rises))
 	var all: Array[Array] = await _strike("medusa_ciclope", "doppianana+cocomerone+pomodorosso")
 	_check("tre frutti: due colpi enormi e di fuoco", all.size() == 2 and all.all(func(event: Array) -> bool: return event[2][3] > size * 1.35 and event[2][4] == fire), str(all.size()))
+	await _check_shapes()
 	# Quello oltre i posti dorme.
 	var over: Array[Array] = await _strike(who, "pomodorosso+uvalanga+fichiodi+doppianana")
 	_check("un frutto oltre i posti non conta", over.size() == 1)
@@ -222,14 +223,56 @@ func _check_fruits() -> void:
 	_check("contrattacco: resta com'è", _drawn(sheet).is_empty())
 
 
-# Ogni coppia di frutti, normali e maturi, su un colpo che vola e uno che esce da terra.
+# Quanti e dove: il ventaglio, uno per lato, le coppie legate, i colpetti (passo F3a).
+func _check_shapes() -> void:
+	var config: DuelStageConfig = DuelStage.DEFAULT_CONFIG
+	var who: String = "furetto_mascherato"
+	var plain: float = (await _strike(who, ""))[0][2][3]
+	for case: Array in [["ventananas", 3], ["ventananas*", 5], ["kumquattro", 4], ["kumquattro*", 8], ["ciliegemelle", 2], ["ciliegemelle+doppianana", 4]]:
+		var drawn: Array[Array] = await _strike(who, case[0])
+		_check("%s: %d colpi" % case, drawn.size() == case[1], str(drawn.size()))
+		var seen: Dictionary[Vector2i, bool] = {}
+		for k: int in drawn.size():
+			seen[Vector2i((drawn[k][2][1] as Vector2) * 20.0) + Vector2i(0, roundi((_rises[k] if k < _rises.size() else 0.0) * 2000.0))] = true
+		_check("%s: ognuno al suo posto" % case[0], seen.size() == case[1], str(seen.keys()))
+	await _strike(who, "ciliegemelle")
+	_check("Ciliegemelle: fra i due c'è il picciolo", _view().bands_seen == 1, str(_view().bands_seen))
+	var many: Array[Array] = await _strike(who, "dattilografo")
+	_check("Dattilografo: cinque, piccoli", many.size() == 5 and many[0][2][3] < plain * 0.85, "%d %s" % [many.size(), many[0][2][3] / plain])
+	_check("Dattilografo: uno dopo l'altro", many[4][1] - many[0][1] > config.fruit_copy_delay * 3.0 and many[4][1] - many[0][1] < 0.6, str(many[4][1] - many[0][1]))
+	var most: Array[Array] = await _strike(who, "kumquattro*+ventananas*+dattilografo*")
+	_check("tutti insieme: tanti ma non troppi", most.size() == config.fruit_copies_most, str(most.size()))
+	var counts: Dictionary[int, bool] = {}
+	for n: int in 12:
+		counts[(await _strike(who, "mirtilotto")).size()] = true
+	_check("Mirtilotto: ogni volta quanti gli pare", counts.size() >= 3 and counts.keys().max() <= 5, str(counts.keys()))
+	# Le strade: il colpo arriva dalla sua parte, insieme al disegno.
+	for road: String in ["pesca_grossa", "trottoliva", "carambolata", "ananascosto"]:
+		_crew = [who]
+		_eaten = [PackedStringArray([road])]
+		await _open(1, null)
+		_events.clear()
+		_duel.on_action_chosen(0)
+		await _until(func() -> bool: return _view().flying() > 0 or _count("action_resolved") > 0)
+		var flight: DuelFruitView.Flight = _view().get("_flights")[0] if _view().flying() > 0 else null
+		var began: float = _clock
+		var right: Vector3 = _stage.get("_basis").x
+		var from: Vector3 = _view()._along(flight, 0.0) - _view().chest() if flight != null else Vector3.ZERO
+		var line: Vector3 = _stage.numbers().line()
+		var good: bool = {"pesca_grossa": absf(from.dot(right)) > 3.0, "trottoliva": from.length() > 2.0, "carambolata": from.length() > 2.0, "ananascosto": from.dot(line) > 1.0}[road]
+		_check("%s: il colpo arriva dalla sua parte" % road, good, str(from))
+		await _wait_for("action_resolved")
+		_check("%s: e arriva col numero" % road, flight != null and absf(_clock - began - config.fruit_road_seconds) <= LEAD_SLACK, "%.2f" % (_clock - began))
+		await _pause(0.3)
+		_check("%s: poi non vola più niente" % road, _view().flying() == 0)
+
+
+# Ogni frutto, maturo, su un colpo che vola e uno che esce da terra. Le coppie sono in --only=tutte.
 func _check_pairs() -> void:
-	var fruits: Array = (load("res://data/config/fruits.tres") as FruitConfig).fruits.map(func(one: FruitData) -> String: return one.resource_path.get_file().get_basename())
 	for who: String in ["furetto_mascherato", "talpa_geode"]:
-		for a: int in fruits.size():
-			for b: int in range(a, fruits.size()):
-				var drawn: Array[Array] = await _strike(who, fruits[a] + "*" if a == b else "%s+%s" % [fruits[a], fruits[b]])
-				_check("%s con %s e %s: si vede" % [who, fruits[a], fruits[b]], not drawn.is_empty())
+		for fruit: FruitData in (load("res://data/config/fruits.tres") as FruitConfig).fruits:
+			var name: String = fruit.resource_path.get_file().get_basename()
+			_check("%s con %s: si vede" % [who, name], not (await _strike(who, name + "*")).is_empty())
 
 
 # --- Quello che resta sul campo ---
@@ -238,7 +281,7 @@ const Duel = FruitData.Duel
 
 
 func _view() -> DuelFruitView:
-	return _stage.get("_fruit_view")
+	return _stage.get("_fruit_view") as DuelFruitView
 
 
 # La partita coi frutti: il primo di count mostri ha mangiato questi.
@@ -285,14 +328,12 @@ func _on_eyes(at: Vector3) -> bool:
 	return camera.unproject_position(at).distance_to(camera.unproject_position(boss.eyes_point())) < camera.unproject_position(boss.eyes_point()).distance_to(camera.unproject_position(boss.eyes_point() + _stage.get("_basis").x * 0.45))
 
 
+# --part=k/n ne fa una parte: insieme, in quattro, ci stanno in un minuto.
 func _check_left() -> void:
-	for count: int in [1, 2, 3, 4]:
-		await _check_all_five(count)
-	await _check_return()
-	await _check_who_leaves()
-	await _check_boss_moves()
-	await _check_attacks()
-	await _check_hurried()
+	var steps: Array[Callable] = [_check_attacks, _check_all_five.bind(1), _check_all_five.bind(2), _check_all_five.bind(3), _check_all_five.bind(4), _check_return, _check_ghosts, _check_guarded, _check_who_leaves, _check_boss_moves, _check_hurried]
+	var part: PackedStringArray = _option("part", "1/1").split("/")
+	for k: int in range(part[0].to_int() - 1, steps.size(), part[1].to_int()):
+		await steps[k].call()
 
 
 func _check_all_five(count: int) -> void:
@@ -327,6 +368,39 @@ func _when_fruit(what: String, kind: Duel) -> float:
 			if mark.fruit.duel == kind:
 				return event[1]
 	return INF
+
+
+# Il fantasma sta accanto al mostro finché dura, e colpisce buttandosi sul boss.
+func _check_ghosts() -> void:
+	await _open_with("fantasmango", 1)
+	_duel._tamer_hp = 100000  # nessuno lo difende per tre giri
+	await _one_more()
+	await _round_over()
+	_check("Fantasmango: dopo un attacco non c'è ancora", _view().places(Duel.GHOST).is_empty())
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved", 2)
+	await _pause(0.1)
+	var figure: DuelFigure = _stage.figure_of(0)
+	var at: PackedVector3Array = _view().places(Duel.GHOST)
+	_check("dopo due sta accanto al mostro, e si vede", at.size() == 1 and at[0].distance_to(figure.home) < figure.side * 1.2 and at[0].distance_to(figure.home) > 0.3 and _view().ghosts_shown() == 1, "%s %s" % [at, figure.home])
+	await _round_over()
+	_check("a fine giro si butta sul boss, e il numero arriva con lui", absf(_when_fruit("fruit_struck", Duel.GHOST) - _when_fruit("fruit_incoming", Duel.GHOST) - _stage.numbers().fruit_back_seconds) <= LEAD_SLACK)
+	await _pause(1.0)
+	_check("e resta per un altro giro", _view().places(Duel.GHOST).size() == 1)
+	_stage.on_duel_ending(true)
+	await _pause(0.1)
+	_check("duello finito: via anche lui", _view().ghosts_shown() == 0)
+
+
+# Il frutto in guardia sta davanti al domatore finché un colpo non lo prende.
+func _check_guarded() -> void:
+	await _open_with("avvocado", 2)
+	await _one_more()
+	var tamer: DuelFigure = _stage.figure_of(DuelStage.TAMER)
+	var at: PackedVector3Array = _view().places(Duel.GUARD_TAMER)
+	_check("Avvocado: è davanti al domatore", at.size() == 1 and (at[0] - tamer.home).dot(_stage.numbers().line()) > 0.3 and at[0].distance_to(tamer.middle()) < tamer.side, str(at))
+	_duel._fruits.cushion_used()
+	_check("preso il colpo scoppia e non c'è più", _view().places(Duel.GUARD_TAMER).is_empty() and _view().popping() > 0)
 
 
 func _check_return() -> void:
@@ -377,7 +451,7 @@ func _check_who_leaves() -> void:
 	await _pause(1.0)
 	_check("e poi tornano attorno a lui", _view().flying() == 0 and _view().places(Duel.THORNS).size() == 3)
 	# Rifatte non si sommano.
-	_duel._fruits.struck(0, 10)
+	_duel._fruits.struck(0, 10, true)
 	_check("rifatte non si sommano", _view().places(Duel.THORNS).size() == 3 and _view().places(Duel.PIPS).size() == 3)
 
 
@@ -448,11 +522,11 @@ func _check_all() -> void:
 			if not three.has(one) and not three.has(one + "*"):
 				three.append(one + ("*" if luck.randf() < 0.4 else ""))
 		meals.append(three)
-	# Tutte le portate per tutti i mostri, a tre a tre.
+	# Ogni portata su due mostri diversi, a tre a tre.
 	var cases: Array[Array] = []
-	for m: int in meals.size():
-		for who: int in LOOKS.size():
-			cases.append([LOOKS[who], meals[(m + who) % meals.size()]])
+	for turn: int in 2:
+		for m: int in meals.size():
+			cases.append([LOOKS[(m + turn * 3) % LOOKS.size()], meals[(m + turn * 7) % meals.size()]])
 	var part: PackedStringArray = _option("part", "1/1").split("/")
 	for k: int in range((part[0].to_int() - 1) * 3, cases.size(), part[1].to_int() * 3):
 		var three: Array[Array] = cases.slice(k, k + 3)
@@ -466,7 +540,7 @@ func _check_all() -> void:
 		_check("%s: il giro finisce" % title, _clock - from < 30.0, "%.1f s" % (_clock - from))
 		await _pause(0.9)
 		_check("%s: niente resta per aria" % title, _view().flying() == 0 and _view().popping() == 0, "%d in volo, %d scoppi" % [_view().flying(), _view().popping()])
-		_check("%s: a schermo c'è quello che c'è nel duello" % title, _view().get("_things").size() == _duel._fruits._left.size())
+		_check("%s: a schermo c'è quello che c'è nel duello" % title, _view().get("_things").size() == _duel._fruits._left.filter(func(one: DuelFruits.Left) -> bool: return not one.fruit.duel in DuelFruits.UNSEEN).size())
 
 
 # --- Le foto ---

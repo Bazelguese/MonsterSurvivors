@@ -7,6 +7,7 @@ extends RefCounted
 const Duel = FruitData.Duel
 ## Come comincia la frase sulla carta: chi ha poco posto scrive solo che ci sono.
 const WORD: String = "frutti: "
+const ALONE: String = "nessun compagno"
 
 
 ## Una cosa lasciata dall'attacco base di un mostro.
@@ -24,6 +25,17 @@ class Left:
 	var id: int = 0
 
 
+## Quello che si conta di un mostro, giro dopo giro.
+class Tally:
+	## Quanti attacchi base ha fatto; da quanti giri di fila ne fa, e l'ultimo.
+	var attacks: int = 0
+	var streak: int = 0
+	var struck_round: int = -1
+	## L'ultimo giro in cui ha agito, e quello in cui è troppo stanco per intervenire.
+	var acted_round: int = -1
+	var tired_round: int = -1
+
+
 ## La stessa cosa, detta a chi la disegna.
 class Mark:
 	## Il posto di chi l'ha lasciata (-1 = è fuori dal campo).
@@ -36,11 +48,17 @@ class Mark:
 	var id: int = 0
 
 
+## Colpiscono da sole quando il giro ricomincia.
+const AT_ROUND: Array[Duel] = [Duel.RETURN, Duel.GHOST]
+## Non si vedono sul campo: sono solo promesse.
+const UNSEEN: Array[Duel] = [Duel.DISTRACT, Duel.MATE_BOOST]
+
 var duel: DuelSystem
 var _left: Array[Left] = []
 var _last_id: int = 0
 ## Chi è stato colpito dall'attacco in corso.
 var _hurt: Array[DuelFighter] = []
+var _tallies: Dictionary[DuelFighter, Tally] = {}
 
 
 func _init(system: DuelSystem) -> void:
@@ -70,13 +88,162 @@ func _is_whole(i: int) -> bool:
 
 # --- L'attacco base ---
 
-## Quanto danno in più, prima di Potenza e debolezze. Lo chiedono la carta e il colpo.
-func bonus(i: int) -> float:
+## Quanto danno in più, prima di Potenza e debolezze. Lo chiedono la carta e il colpo. luck (0-1):
+## quanto è andata bene a chi tira a caso; la carta dice il meno che può fare.
+func bonus(i: int, luck: float = 0.0) -> float:
 	var sum: float = 0.0
 	for fruit: FruitData in _awake(i):
-		if fruit.duel == Duel.DAMAGE or (fruit.duel == Duel.FULL_LIFE and _is_whole(i)):
-			sum += _numbers(i, fruit).duel_amount
+		var amount: float = _numbers(i, fruit).duel_amount
+		match fruit.duel:
+			Duel.DAMAGE, Duel.TIRED:
+				sum += amount
+			Duel.FULL_LIFE:
+				sum += amount if _is_whole(i) else 0.0
+			Duel.GAMBLE:
+				sum += amount * luck
+			Duel.STREAK:
+				sum += amount * mini(_streak(i), _numbers(i, fruit).duel_count)
 	return sum
+
+
+## Tira la sorte per il suo attacco; senza un frutto che la chiede non tira niente.
+func luck(i: int) -> float:
+	return randf() if _awake(i).any(func(fruit: FruitData) -> bool: return fruit.duel == Duel.GAMBLE) else 0.0
+
+
+## Quante volte vale tutto l'attacco.
+func times(i: int) -> float:
+	var product: float = 1.0
+	for fruit: FruitData in _awake(i):
+		var numbers: FruitNumbers = _numbers(i, fruit)
+		match fruit.duel:
+			Duel.HITS:
+				product *= numbers.duel_amount * numbers.duel_count
+			Duel.NTH_ROUND:
+				product *= numbers.duel_amount if duel._round % numbers.duel_turns == 0 else 1.0
+			Duel.AMBUSH:
+				product *= numbers.duel_amount if _is_rested(i) else 1.0
+	return product * (1.0 + _promised(i))
+
+
+## In quanti colpi si divide.
+func hits(i: int) -> int:
+	var count: int = 1
+	for fruit: FruitData in _awake(i):
+		if fruit.duel == Duel.HITS:
+			count *= _numbers(i, fruit).duel_count
+	return count
+
+
+## Il danno che ci mette un compagno: una parte del suo attacco base, il più forte che c'è.
+func added(i: int) -> int:
+	var share: float = 0.0
+	for fruit: FruitData in _awake(i):
+		if fruit.duel == Duel.MATE_ADDS:
+			share += _numbers(i, fruit).duel_amount
+	var best: int = 0
+	if share > 0.0:
+		for j: int in _mates(i):
+			best = maxi(best, duel.base_strike(j))
+	return roundi(best * share)
+
+
+func _mates(i: int) -> PackedInt32Array:
+	var others: PackedInt32Array = PackedInt32Array()
+	for j: int in duel._setup.fighters.size():
+		if j != i and duel._fighter_down[j] == 0:
+			others.append(j)
+	return others
+
+
+func _tally(i: int) -> Tally:
+	return _tallies.get_or_add(duel._setup.fighters[i], Tally.new())
+
+
+# Da quanti giri di fila attacca, contando questo attacco.
+func _streak(i: int) -> int:
+	var tally: Tally = _tally(i)
+	if tally.struck_round == duel._round:
+		return tally.streak
+	return tally.streak + 1 if tally.struck_round == duel._round - 1 else 1
+
+
+# Nel giro prima è rimasto fermo.
+func _is_rested(i: int) -> bool:
+	return duel._round > 1 and _tally(i).acted_round < duel._round - 1
+
+
+## Il mostro ha agito in questo giro.
+func acted(i: int) -> void:
+	_tally(i).acted_round = duel._round
+
+
+## Troppo stanco per intervenire in questo turno del boss.
+func is_tired(i: int) -> bool:
+	return not _tallies.is_empty() and _tally(i).tired_round == duel._round
+
+
+# --- Quello che si promette ai compagni ---
+
+# Quanto in più farà il suo prossimo colpo, per un frutto di qualcun altro.
+func _promised(i: int) -> float:
+	var sum: float = 0.0
+	for one: Left in _left:
+		if one.fruit.duel == Duel.MATE_BOOST and one.author != duel._setup.fighters[i]:
+			sum += one.amount
+	return sum
+
+
+## Quanto in più farà la sua mossa. Chi la lancia poi chiama spend_promise.
+func move_bonus(i: int) -> float:
+	return _promised(i)
+
+
+func spend_promise(i: int) -> void:
+	if _promised(i) > 0.0:
+		_left = _left.filter(func(one: Left) -> bool: return one.fruit.duel != Duel.MATE_BOOST or one.author == duel._setup.fighters[i])
+
+
+## Perché la mossa farà di più, per la carta.
+func boost_text(i: int) -> String:
+	return _promise_text(i) if _promised(i) > 0.0 else ""
+
+
+func _promise_text(i: int) -> String:
+	for one: Left in _left:
+		if one.fruit.duel == Duel.MATE_BOOST and one.author != duel._setup.fighters[i]:
+			return "%s: %s" % [one.fruit.display_name, ClassData.percent(_promised(i))]
+	return ""
+
+
+## Vero se un altro ha lasciato il boss come lo vuole questa mossa.
+func opens_for(i: int, data: DuelMoveData) -> bool:
+	return _left.any(func(one: Left) -> bool: return one.fruit.duel == Duel.DISTRACT and one.author != duel._setup.fighters[i] and one.fruit.duel_opening == data.opening)
+
+
+func openings() -> Array[DuelOpeningData]:
+	var out: Array[DuelOpeningData] = []
+	for one: Left in _of(Duel.DISTRACT):
+		out.append(one.fruit.duel_opening)
+	return out
+
+
+# --- Il colpo che arriva al domatore ---
+
+## Quanta parte prende dei prossimi colpi, uno per frutto in guardia.
+func cushions() -> PackedFloat32Array:
+	var parts: PackedFloat32Array = PackedFloat32Array()
+	for one: Left in _of(Duel.GUARD_TAMER):
+		parts.append(1.0 - one.amount)
+	return parts
+
+
+func cushion_used() -> void:
+	var guards: Array[Left] = _of(Duel.GUARD_TAMER)
+	if not guards.is_empty():
+		_left.erase(guards[0])
+		duel.fruit_struck.emit(_mark(guards[0]))
+		tell()
 
 
 ## Com'è il suo attacco base adesso, per chi lo disegna: la stessa somma dell'orda (null = nessun
@@ -86,7 +253,14 @@ func look(i: int) -> FruitRecipe:
 	for fruit: FruitData in _awake(i):
 		if fruit.duel != Duel.FULL_LIFE or _is_whole(i):
 			eaten.append(FruitRecipe.Eaten.new(fruit, duel._setup.fighters[i].ripe.has(fruit)))
-	return FruitRecipe.make(eaten, duel._setup.fighters[i].monster.base_shot) if not eaten.is_empty() else null
+	if eaten.is_empty():
+		return null
+	var made: FruitRecipe = FruitRecipe.make(eaten, duel._setup.fighters[i].monster.base_shot)
+	# Chi fa tanti colpi senza metterli in fila o a ventaglio li ripete.
+	for one: FruitRecipe.Eaten in eaten:
+		if one.fruit.duel == Duel.HITS and one.fruit.part != FruitData.Part.COUNT:
+			made.flurry *= one.fruit.numbers(one.ripe).duel_count
+	return made
 
 
 ## Cosa farà il suo attacco base, per la carta.
@@ -111,11 +285,73 @@ func note(i: int) -> String:
 				parts.append("chiodi %s" % amount)
 			Duel.POOL:
 				parts.append("pozza %s" % amount)
+			Duel.HITS:
+				parts.append("%d colpi" % numbers.duel_count)
+			Duel.NTH_ROUND:
+				var left: int = numbers.duel_turns - duel._round % numbers.duel_turns
+				parts.append("danno x%s" % amount if left == numbers.duel_turns else "x%s fra %d giri" % [amount, left])
+			Duel.MATE_ADDS:
+				parts.append("compagno +%d" % added(i) if not _mates(i).is_empty() else ALONE)
+			Duel.MATE_BOOST:
+				if not _mates(i).is_empty():
+					parts.append("al compagno %s" % ClassData.percent(numbers.duel_amount))
+				elif not parts.has(ALONE):
+					parts.append(ALONE)
+			Duel.GHOST:
+				parts.append("fantasma %s" % amount if _is_due(i, numbers) else "poi un fantasma")
+			Duel.GAMBLE:
+				parts.append("da %d a %d" % [duel.base_strike(i) + added(i), duel.base_strike(i, 1.0) + added(i)])
+			Duel.TIRED:
+				parts.append("+%s, non interviene" % amount)
+			Duel.STREAK:
+				parts.append("+%d di fila" % roundi(numbers.duel_amount * mini(_streak(i), numbers.duel_count)))
+			Duel.CHARGE:
+				parts.append("+%s All-Out" % amount)
+			Duel.FOCUS:
+				parts.append("+%s Focus" % amount)
+			Duel.DISTRACT:
+				parts.append("boss %s" % fruit.duel_opening.display_name)
+			Duel.STAGGER:
+				parts.append("+%s tacche" % String.num(numbers.duel_amount, 2).replace(".", ","))
+			Duel.AMBUSH:
+				if _is_rested(i):
+					parts.append("riposato: x%s" % String.num(numbers.duel_amount, 1).replace(".", ","))
+			Duel.GUARD_TAMER:
+				parts.append("domatore -%d%%" % roundi(numbers.duel_amount * 100.0))
+	var promise: String = _promise_text(i)
+	if not promise.is_empty():
+		parts.append(promise)
 	return WORD + " · ".join(parts) if not parts.is_empty() else ""
 
 
-## Il suo attacco base ha fatto damage: lascia quello che deve lasciare.
-func struck(i: int, damage: int) -> void:
+# Se il suo prossimo attacco è quello buono, di uno che vale ogni tanti.
+func _is_due(i: int, numbers: FruitNumbers) -> bool:
+	return numbers.duel_every <= 1 or (_tally(i).attacks + 1) % numbers.duel_every == 0
+
+
+# Quante volte si tirano le sue percentuali.
+func _rolls(i: int) -> int:
+	var most: int = 1
+	for fruit: FruitData in _awake(i):
+		most = maxi(most, _numbers(i, fruit).duel_rolls)
+	return most
+
+
+func _happens(i: int, chance: float) -> bool:
+	for n: int in _rolls(i):
+		if randf() < chance:
+			return true
+	return false
+
+
+## Il suo attacco base ha fatto damage: lascia quello che deve lasciare. free: gliel'hanno regalato.
+func struck(i: int, damage: int, free: bool) -> void:
+	spend_promise(i)
+	if _awake(i).is_empty():
+		return
+	var tally: Tally = _tally(i)
+	tally.streak = _streak(i)
+	tally.struck_round = duel._round
 	for fruit: FruitData in _awake(i):
 		var numbers: FruitNumbers = _numbers(i, fruit)
 		match fruit.duel:
@@ -131,12 +367,33 @@ func struck(i: int, damage: int) -> void:
 			Duel.POOL:
 				_leave(i, fruit, numbers.duel_amount).uses = numbers.duel_turns
 			Duel.STATE:
-				if randf() < numbers.duel_amount:
+				if _happens(i, numbers.duel_amount):
 					duel._states.apply(fruit.state.element_state, 1, false, 0, 0.0, duel._stats.affinity(i))
 					duel._emit_states()
 					duel.fruit_worked.emit(i, fruit, "bruciatura")
-	if not _awake(i).is_empty():
-		tell()
+			Duel.GHOST:
+				if _is_due(i, numbers):
+					_leave(i, fruit, numbers.duel_amount).uses = numbers.duel_turns
+			Duel.MATE_BOOST:
+				if not _mates(i).is_empty() or not duel._bench.is_empty():
+					_leave(i, fruit, numbers.duel_amount)
+			Duel.TIRED:
+				tally.tired_round = duel._round
+			Duel.CHARGE:
+				duel._add_charge(numbers.duel_amount)
+			Duel.FOCUS:
+				if not free:
+					duel._add_focus(numbers.duel_amount)
+			Duel.DISTRACT:
+				if duel.config.preparations:
+					_leave(i, fruit, 0.0).until_round = duel._round + numbers.duel_turns - 1
+					duel._moves._tell_preparations()
+			Duel.STAGGER:
+				duel._add_stagger(numbers.duel_amount)
+			Duel.GUARD_TAMER:
+				_leave(i, fruit, numbers.duel_amount)
+	tally.attacks += 1
+	tell()
 
 
 # Rifarlo lo rinnova: dello stesso mostro e dello stesso frutto ce n'è uno solo.
@@ -161,12 +418,12 @@ func _leave(i: int, fruit: FruitData, amount: float) -> Left:
 
 ## Dice cosa resta sul campo adesso. Va chiamata anche quando qualcuno cambia posto.
 func tell() -> void:
-	duel.fruits_left_changed.emit(_marks(_left))
+	duel.fruits_left_changed.emit(_marks(_left.filter(func(one: Left) -> bool: return not one.fruit.duel in UNSEEN)))
 
 
 ## Quelle di questo frutto stanno per colpire da sole.
-func announce(kind: Duel) -> void:
-	var due: Array[Left] = _of(kind)
+func announce(kinds: Array[Duel]) -> void:
+	var due: Array[Left] = _left.filter(func(one: Left) -> bool: return one.fruit.duel in kinds)
 	if not due.is_empty():
 		duel.fruit_incoming.emit(_marks(due))
 
@@ -202,14 +459,14 @@ func companion_struck(i: int) -> void:
 ## Il giro nuovo comincia: le spine di quello prima non girano più.
 func turn_began() -> void:
 	var before: int = _left.size()
-	_left = _left.filter(func(one: Left) -> bool: return one.fruit.duel != Duel.THORNS or one.until_round >= duel._round)
+	_left = _left.filter(func(one: Left) -> bool: return not one.fruit.duel in [Duel.THORNS, Duel.DISTRACT] or one.until_round >= duel._round)
 	if _left.size() != before:
 		tell()
 
 
-## I colpi di Boomerancia tornano. Vero se se n'è visto uno.
+## I colpi di Boomerancia tornano, i fantasmi colpiscono. Vero se se n'è visto uno.
 func begin_round() -> bool:
-	var backs: Array[Left] = _of(Duel.RETURN)
+	var backs: Array[Left] = _of(Duel.RETURN) + _of(Duel.GHOST)
 	for one: Left in backs:
 		_hurt_boss(one)
 		duel.emit_boss_hp()
@@ -219,7 +476,7 @@ func begin_round() -> bool:
 
 
 func has_returns() -> bool:
-	return not _of(Duel.RETURN).is_empty()
+	return _left.any(func(one: Left) -> bool: return one.fruit.duel in AT_ROUND)
 
 
 func has_pool() -> bool:

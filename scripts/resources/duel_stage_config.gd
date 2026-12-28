@@ -412,6 +412,27 @@ const FRAME_SIDE: float = 1.35
 @export var fruit_back_seconds: float = 0.42
 @export var fruit_arc: float = 1.2
 
+## Quanti colpi si disegnano al massimo in un attacco. Un ventaglio, o uno per lato, sta attorno al
+## petto a questa distanza (parte dell'altezza del boss); quelli legati da un picciolo sono più larghi.
+@export var fruit_copies_most: int = 12
+@export var fruit_ring: float = 0.24
+@export var fruit_tied_step: float = 0.3
+## I colpetti di fila: quanto si sparpagliano (parte dell'altezza del boss).
+@export var fruit_flurry: float = 0.16
+## Le strade: in quanto arriva il colpo, da quanto lontano, quanto è lungo.
+@export var fruit_road_seconds: float = 0.36
+@export var fruit_road_far: float = 5.0
+@export var fruit_road_size: float = 1.6
+## Il picciolo: quanto è spesso e per quanto si vede.
+@export var fruit_stem_width: float = 0.35
+@export var fruit_stem_seconds: float = 0.35
+## Il fantasma: quanto sta di fianco e indietro rispetto al mostro (parti della sua altezza).
+@export var fruit_ghost_step: Vector2 = Vector2(0.55, 0.35)
+@export var fruit_ghost_tint: Color = Color(0.8, 0.93, 1.0, 0.45)
+## In guardia davanti al domatore: quanto avanti (parte della sua altezza), quanto grande.
+@export var fruit_guard_ahead: float = 0.6
+@export var fruit_guard_size: float = 1.1
+
 @export_group("La presa")
 ## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna
 ## indietro e quanto ci mette.
