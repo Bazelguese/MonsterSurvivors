@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+pips = 3
+duel_amount = 4.0
+duel_count = 3
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+pips = 6
+duel_amount = 6.0
+duel_count = 3
+
+[resource]
+script = ExtResource("1")
+display_name = "Uvalanga"
+horde_text = "si dividono in tre acini"
+duel_text = "tre acini sul boss: ne scoppia uno a ogni colpo di un compagno"
+part = 3
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 5

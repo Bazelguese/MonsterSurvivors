@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""I frutti che cambiano l'attacco base (data/fruits/, data/base_shots/, data/config/fruits.tres).
+
+Frasi, numeri e schede dei colpi si cambiano qui, poi:
+    python3 tools/fruits.py           riscrive i file e li collega ai mostri
+    python3 tools/fruits.py --check   dice solo se qualcosa è da riscrivere
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FRUITS_DIR = ROOT / "data/fruits"
+SHOTS_DIR = ROOT / "data/base_shots"
+CONFIG = ROOT / "data/config/fruits.tres"
+
+# file: (nome, parte, effetto nel duello, frase dell'orda ("i colpi ..."), frase del duello,
+#        in più, numeri normali, numeri da maturo). L'ordine è quello dei tasti 1-8 del pannello.
+FRUITS = {
+    "doppianana": ("Doppianana", "COUNT", "DAMAGE", "sono due, uno accanto all'altro", "+5 danni", {},
+        {"copies": 2, "duel_amount": 5}, {"copies": 4, "duel_amount": 7.5}),
+    "cocomerone": ("Cocomerone", "BUILD", "FULL_LIFE", "sono enormi, lenti e pesanti", "+10 danni se è a vita piena", {},
+        {"size": 2, "pace": 0.55, "damage": 2, "interval": 1.5, "duel_amount": 10},
+        {"size": 3, "pace": 0.45, "damage": 3, "interval": 1.5, "duel_amount": 15}),
+    "boomerancia": ("Boomerancia", "ROAD", "RETURN", "arrivano in fondo e tornano indietro", "il giro dopo torna, a metà danno", {"road": "BACK"},
+        {"rounds": 1, "duel_amount": 0.5}, {"rounds": 2, "duel_amount": 0.75}),
+    "orbitangerino": ("Orbitangerino", "ROAD", "THORNS", "girano attorno al mostro", "fino al giro dopo il boss che lo colpisce perde 8", {"road": "ORBIT"},
+        {"rounds": 2, "duel_amount": 8}, {"rounds": 4, "duel_amount": 12}),
+    "uvalanga": ("Uvalanga", "TOUCH", "PIPS", "si dividono in tre acini", "tre acini sul boss: ne scoppia uno a ogni colpo di un compagno", {},
+        {"pips": 3, "duel_amount": 4, "duel_count": 3}, {"pips": 6, "duel_amount": 6, "duel_count": 3}),
+    "pomodorosso": ("Pomodorosso", "STATE", "STATE", "bruciano", "25% di bruciatura", {"state": "fire"},
+        {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    "fichiodi": ("Fichiodi", "AFTER", "TOLL", "lasciano chiodi dove finiscono", "il primo attacco del boss gli costa 10", {},
+        {"nail_share": 0.3, "duel_amount": 10}, {"nail_share": 0.6, "duel_amount": 15}),
+    "susinferno": ("Susinferno", "BODY", "POOL", "sono un raggio continuo", "una pozza sotto il boss: 5 danni a turno, per 2 turni", {"beam": True},
+        {"beam_share": 1.25, "duel_amount": 5, "duel_turns": 2}, {"beam_share": 2.5, "beam_reach": 1.5, "duel_amount": 7.5, "duel_turns": 2}),
+}
+
+# mostro: i numeri del suo colpo quando vola
+SHOTS = {
+    "furetto_mascherato": {"radius": 0.4, "speed": 11, "reach": 7, "orbit_radius": 1.8, "copy_gap": 0.8,
+        "beam_length": 5, "beam_width": 0.6, "beam_spin": 240},
+    "medusa_ciclope": {"radius": 0.8, "speed": 5, "reach": 4, "spreads": True, "orbit_radius": 2.4,
+        "beam_length": 4.5, "beam_width": 0.7, "beam_spin": 120, "beam_chases": False},
+    "colibri_vortice": {"radius": 0.2, "speed": 14, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.35,
+        "beam_length": 7, "beam_width": 0.3, "beam_spin": 240},
+}
+# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/). Vuoto = non ancora sfornati.
+SHEETS: dict = {}
+NAIL_SHEET = ""
+MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
+
+
+def enum(name: str) -> dict:
+    text = (ROOT / "scripts/resources/fruit_data.gd").read_text()
+    names = re.search(rf"enum {name} \{{(.*?)\}}", text, re.S).group(1)
+    return {n.strip(): k for k, n in enumerate(names.split(","))}
+
+
+def value(v) -> str:
+    return str(v).lower() if isinstance(v, bool) else str(v)
+
+
+def rows(numbers: dict) -> str:
+    return "".join(f"{k} = {value(v)}\n" for k, v in numbers.items())
+
+
+def ints_kept(numbers: dict) -> dict:
+    whole = {"copies", "rounds", "pips", "duel_turns", "duel_count"}
+    return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
+
+
+def fruit_file(name: str) -> str:
+    title, part, duel, horde, fight, more, normal, ripe = FRUITS[name]
+    parts, duels, roads = enum("Part"), enum("Duel"), enum("Road")
+    text = '[gd_resource type="Resource" script_class="FruitData" format=3]\n\n'
+    text += '[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]\n'
+    text += '[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]\n'
+    if "state" in more:
+        text += f'[ext_resource type="Resource" path="res://data/types/{more["state"]}.tres" id="3"]\n'
+    for called, numbers in (("normal", normal), ("ripe", ripe)):
+        text += f'\n[sub_resource type="Resource" id="{called}"]\nscript = ExtResource("2")\n{rows(ints_kept(numbers))}'
+    text += f'\n[resource]\nscript = ExtResource("1")\ndisplay_name = "{title}"\nhorde_text = "{horde}"\nduel_text = "{fight}"\n'
+    text += f'part = {parts[part]}\nnormal = SubResource("normal")\nripe = SubResource("ripe")\n'
+    if "road" in more:
+        text += f'road = {roads[more["road"]]}\n'
+    if "state" in more:
+        text += 'state = ExtResource("3")\n'
+    if "beam" in more:
+        text += "beam = true\n"
+    return text + f"duel = {duels[duel]}\n"
+
+
+def shot_file(name: str) -> str:
+    text = '[gd_resource type="Resource" script_class="BaseShotData" format=3]\n\n'
+    text += '[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]\n'
+    sheets = SHEETS.get(name)
+    if sheets:
+        for k, sheet in enumerate(sheets, 2):
+            text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{k}"]\n'
+    text += '\n[resource]\nscript = ExtResource("1")\n'
+    if sheets:
+        text += 'sheet = ExtResource("2")\nbeam_sheet = ExtResource("3")\n'
+    return text + rows(ints_kept(SHOTS[name]))
+
+
+def config_file() -> str:
+    text = '[gd_resource type="Resource" script_class="FruitConfig" format=3]\n\n'
+    text += '[ext_resource type="Script" path="res://scripts/resources/fruit_config.gd" id="1"]\n'
+    text += '[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="2"]\n'
+    text += '[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]\n'
+    if NAIL_SHEET:
+        text += f'[ext_resource type="Resource" path="res://data/vfx/{NAIL_SHEET}.tres" id="4"]\n'
+    for name in FRUITS:
+        text += f'[ext_resource type="Resource" path="res://data/fruits/{name}.tres" id="{name}"]\n'
+    listed = ", ".join(f'ExtResource("{name}")' for name in FRUITS)
+    text += f'\n[resource]\nscript = ExtResource("1")\nfruits = Array[ExtResource("2")]([{listed}])\nramps = ExtResource("3")\n'
+    return text + ('nail_sheet = ExtResource("4")\n' if NAIL_SHEET else "")
+
+
+def monster_with(text: str, name: str) -> str:
+    """Il file del mostro con la sua scheda del colpo (toglie quella di prima)."""
+    text = re.sub(r'\[ext_resource [^\n]*path="res://data/base_shots/[^\n]*\n', "", text)
+    text = re.sub(r"\nbase_shot = [^\n]*", "", text)
+    last = text.rindex("[ext_resource ")
+    end = text.index("\n", last) + 1
+    link = f'[ext_resource type="Resource" path="res://data/base_shots/{name}.tres" id="base_shot"]\n'
+    return (text[:end] + link + text[end:]).rstrip("\n") + '\nbase_shot = ExtResource("base_shot")\n'
+
+
+def main() -> None:
+    long = [n for n, f in FRUITS.items() if max(len(f[3]), len(f[4])) > MOST_TEXT]
+    if long:
+        raise SystemExit("frasi troppo lunghe: " + ", ".join(long))
+    files = {FRUITS_DIR / f"{n}.tres": fruit_file(n) for n in FRUITS}
+    files |= {SHOTS_DIR / f"{n}.tres": shot_file(n) for n in SHOTS}
+    files[CONFIG] = config_file()
+    for name in SHOTS:
+        path = ROOT / f"data/monsters/{name}.tres"
+        files[path] = monster_with(path.read_text(), name)
+    late = [p for p, text in files.items() if not p.exists() or p.read_text() != text]
+    if "--check" in sys.argv:
+        print(f"{len(late)} file da cambiare")
+        raise SystemExit("da riscrivere: " + ", ".join(p.name for p in late) if late else 0)
+    for path in late:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(files[path])
+    print(f"{len(FRUITS)} frutti, {len(late)} file scritti")
+
+
+main()

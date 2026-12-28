@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+radius = 0.4
+speed = 11.0
+reach = 7.0
+orbit_radius = 1.8
+copy_gap = 0.8
+beam_length = 5.0
+beam_width = 0.6
+beam_spin = 240.0

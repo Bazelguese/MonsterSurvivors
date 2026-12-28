@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+copies = 2
+duel_amount = 5.0
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+copies = 4
+duel_amount = 7.5
+
+[resource]
+script = ExtResource("1")
+display_name = "Doppianana"
+horde_text = "sono due, uno accanto all'altro"
+duel_text = "+5 danni"
+part = 0
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 1

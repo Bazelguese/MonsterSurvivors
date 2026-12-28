@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.**
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, costruisci"): tutto di fila, un controllo indipendente alla fine.**
 
 **Cosa potrai fare.** In partita premi **F5**: si apre un pannellino con gli otto frutti. **Q / E** scelgono il mostro, **1-8** gli danno il frutto (due volte lo stesso = maturo), **X** lo svuota, **F5** chiude. Il gioco non si ferma: vedi l'attacco cambiare subito. Lo stesso pannello c'è nel duello di prova (tasto B).
 
