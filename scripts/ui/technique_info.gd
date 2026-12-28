@@ -28,6 +28,17 @@ const STRONG_WORDS: Dictionary = {
 }
 
 
+## Senza quello che vale solo per la linea che ha quella meccanica: la batteria, il battito, la fame.
+static func without_foreign(text: String, monster: MonsterData) -> String:
+	if monster.battery_sparks <= 0:
+		text = text.replace(" · ogni nemico preso carica la batteria", "")
+	if monster.heartbeat_max <= 0.0:
+		text = text.replace(" · ogni ago a segno fa salire il battito", "")
+	if monster.hunger_max <= 0.0:
+		text = text.replace(" · ogni morso cala la fame", "").replace("ogni morso cala la fame · ", "").replace(" · fa salire la fame", "")
+	return text
+
+
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
 ## element: l'elemento della mossa in mano a chi la usa (element_in), per le
 ## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
@@ -71,7 +82,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.answers_push > 0.0:
 				parts.append("chi colpisce il domatore viene spinto via")
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
-			parts.append("ogni dente di leone sul campo morde chi ha entro %s, al più %d morsi a testa, poi sparisce" % [_number(technique.hit_radius), technique.pick_count])
+			parts.append("i denti di leone sul campo mordono chi è entro %s (al più %d morsi a testa) e spariscono" % [_number(technique.hit_radius), technique.pick_count])
 		TechniqueData.Effect.SCATTER when technique.plants_seeds:
 			parts.append("tutti i semi, uno a testa, sui nemici più lontani: poi germogliano")
 			if technique.full_heal > 0.0:
@@ -363,7 +374,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	# Terra e artigli (passo M22).
 	if technique.landing_ring > 0.0:
 		parts.append("atterra con un anello che si allarga")
-	if technique.from_tamer:
+	# Chi l'ha già detto ("attorno al domatore") non lo ripete.
+	if technique.from_tamer and technique.effect != TechniqueData.Effect.SCATTER and not Array(parts).any(func(part: String) -> bool: return part.contains("al domatore") and not part.contains("cura")):
 		parts.append("parte dal domatore")
 	if technique.follows_tamer:
 		parts.append("segue il domatore")
@@ -533,7 +545,7 @@ static func _two_parts(technique: TechniqueData) -> PackedStringArray:
 		if technique.quickens > 0.0:
 			parts.append("con %d o più le sue mosse sono pronte %s s prima" % [technique.quickens_from, _number(technique.quickens)])
 	if technique.bait_seconds > 0.0:
-		parts.append("%s: per %s s gli altri attaccano lui, e se cade restano fermi un attimo (un élite si corrompe e basta)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
+		parts.append("%s: per %s s gli altri attaccano lui, e se cade restano fermi un attimo (un élite no)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
 	if technique.chews_seconds > 0.0:
 		parts.append("glielo mangia: per %s s lo lasciano i suoi attacchi base" % _number(technique.chews_seconds))
 	if technique.rolls_on > 0.0:

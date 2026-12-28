@@ -55,10 +55,10 @@ MOVES = {
         gauge_text="cresce con gli anelli accesi, e non li spegne", gauge_damage_bonus=0.8, gauge_area_bonus=0.9, effect="DAMAGE")),
     "peekaboo": ("Peekaboo", "nature", "helper", dict(
         shape=NO_AIM, from_tamer=True, radius=2.0, damage=0.0, cooldown=9.0, weaken_fraction=0.6, weaken_seconds=6.0,
-        gauge_spend=ALL, gauge_text="chiude il sorriso: più era largo, più è grande", gauge_area_bonus=1.5, effect="WARD")),
+        gauge_spend=ALL, gauge_text="chiude il sorriso", gauge_area_bonus=1.5, effect="WARD")),
     "last_laugh": ("Last Laugh", "corruption", "harvest", dict(
         shape=NO_AIM, from_tamer=True, radius=3.6, damage=7.0, cooldown=26.0, duration=6.0, hit_radius=0.7, stings_every=0.4, sting_sheet="tail_sting",
-        gauge_gain=5.0, gauge_text="apre il sorriso del tutto, e lo lascia così", effect="WARD")),
+        gauge_gain=5.0, gauge_text="spalanca il sorriso", effect="WARD")),
     "make_a_wish": ("Make a Wish", "air", "opener", dict(
         shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=0.0, cooldown=22.0, confuse_seconds=3.0, picks=1, plants_seeds=True, full_heal=0.1,
         gauge_spend=ALL, gauge_needs=1, effect="SCATTER")),

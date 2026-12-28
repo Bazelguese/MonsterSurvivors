@@ -346,6 +346,18 @@ func _set_fire(i: int) -> Vector2:
 	return _horde._pos[i]
 
 
+# Lion's Tooth vuole un dente di leone: uno finto, dove sta chi la usa.
+func _plant(move: TechniqueData, at: Vector2) -> void:
+	if move.picks != TechniqueData.Picks.AROUND_FLOWERS or move.effect != TechniqueData.Effect.SCATTER:
+		return
+	_horde._sowing.flowers.clear()
+	var flower: HordeSeeds.Flower = HordeSeeds.Flower.new()
+	flower.at = at
+	flower.left = 1000.0
+	_horde._sowing.flowers.append(flower)
+	_squad._gauges.flowers = PackedVector2Array([at])
+
+
 # Un punto a cui mirare: vicino a un nemico a caso.
 func _some_target() -> Vector2:
 	return _horde._pos[_rng.randi_range(0, _horde._count - 1)] + Vector2(_rng.randf_range(-0.6, 0.6), _rng.randf_range(-0.6, 0.6))
@@ -630,6 +642,7 @@ func _check_every_pull() -> void:
 		_horde._links_left = CONFIG.grace_seconds
 		if move.seeks_burning > 0.0:
 			await _set_fire(0)
+		_plant(move, home)
 		await _line_up([[FLARE, home + Vector2(1.0, 0.0)], [move, home + Vector2(1.0, 0.0)], [BALL, home + Vector2(1.0, 0.0)]])
 		await _fire(3)
 		_squad.set_gem(_slot(move), null)

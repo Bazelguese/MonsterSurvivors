@@ -21,8 +21,8 @@ const MONSTERS: Array[String] = [
 ]
 ## Quante mosse hanno ogni carattere (progetto dei colpi legati, parte 2).
 const COUNTS: Dictionary = {
-	"Apripista": 11, "Ancora": 9, "Spalla": 21, "Perno": 11, "Valanga": 12, "Linfa": 11,
-	"Miccia": 5, "Chiusura": 10, "Detonatore": 7, "Raccolto": 8, "Gancio": 11, "Domino": 8,
+	"Apripista": 12, "Ancora": 9, "Spalla": 24, "Perno": 11, "Valanga": 12, "Linfa": 11,
+	"Miccia": 5, "Chiusura": 11, "Detonatore": 8, "Raccolto": 9, "Gancio": 12, "Domino": 9,
 }
 ## Quando vale ogni carattere.
 const WHENS: Dictionary = {

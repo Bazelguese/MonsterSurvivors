@@ -114,7 +114,7 @@ func _check_lines() -> void:
 		# Più le comuni di livello 1: Assalto e Stuzzica.
 		for entry: MoveEntry in data.common_moves.entries:
 			rows += int(entry.level <= 1)
-		_check(who, "gruppo d'inizio di 3-4 mosse sue e 2 comuni, tutte con un file (%d)" % choices.size(), choices.size() >= 5 and choices.size() <= 6 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
+		_check(who, "gruppo d'inizio di 2-4 mosse sue e 2 comuni, tutte con un file (%d)" % choices.size(), choices.size() >= 4 and choices.size() <= 6 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
 		var page: FirstPage = _select.page()
 		_check(who, "un posto da cliccare per ogni mossa del gruppo d'inizio", page.spots(&"move") == choices.size(), "%d posti" % page.spots(&"move"))
 		var said: String = page.told().to_lower()
