@@ -6639,7 +6639,7 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - **Unito il ramo principale** (28 reazioni, difese che preparano, mosse miste, schermata che se ne va): il buio tiene conto di Radici (si sa chi guarda, quindi niente buio) e di Vapore (non può puntare il domatore).
 - **Verificato**: `test_duel_acts -- --only=ways` con Il Padrone, tutte le 32 parti in piedi e a quattro zampe; `test_duel_boss_attacks -- --only=camera`, 24 parti su 24 con lui nelle due forme e con L'ultimo domatore; tutte le 12 parti del buio.
 - Nella prova è ammesso un fotogramma solo in cui chi ha appena colpito, tornando indietro, passa davanti ai suoi occhi quando sta a quattro zampe.
-- Aperto: il giudizio di Davide. Poi la sua caduta nella tana e l'arrivo delle 20:00, e infine lui al posto di Rampasso nella brughiera.
+- Giudizio di Davide, lo stesso giorno: "Camera ok, vai avanti". Poi la sua caduta nella tana e l'arrivo delle 20:00, e infine lui al posto di Rampasso nella brughiera.
 
 ## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
 
