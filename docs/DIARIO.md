@@ -6185,3 +6185,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Contro il Padrone: imita Hit and Run e le altre come tutte le mosse; chi esce col colpo non ha il suo rancore, e la carta lo dice ("esce: niente rancore").
 - Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
 - Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
+
+## 2026-12-28 — La camera del duello: misure e progetto
+
+- **Fatto**: misurati tre duelli interi (la camera cambia una volta al secondo e corre), scritto il progetto in `docs/superpowers/specs/2026-12-28-camera-duello-design.md` con le scelte di Davide: misto, ma di base sempre in movimento; la fase di difesa è la sua preferita ed è il modello. Nel gioco non è cambiato niente.
+- Aperto: l'ok di Davide al progetto; poi il passo K1, un giro filmato prima e dopo.
