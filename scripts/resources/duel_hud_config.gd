@@ -13,6 +13,13 @@ extends Resource
 @export var chips_width: float = 345.0
 @export var chips_bottom: float = 500.0
 
+@export_group("Reazione")
+## La reazione che la voce scelta farebbe: dove, e quanto è larga.
+@export var slip_at: Vector2 = Vector2(30.0, 104.0)
+@export var slip_width: float = 660.0
+## Lo stesso mentre si sceglie chi interviene: basso e largo, sotto le voci.
+@export var help_slip: Rect2 = Rect2(1236.0, 912.0, 654.0, 86.0)
+
 @export_group("Ventaglio")
 ## Lo spazio che può occupare: non va mai sopra (gli occhi del boss) né sotto (la squadra).
 @export var fan_room: Rect2 = Rect2(1190.0, 520.0, 700.0, 404.0)
@@ -192,6 +199,22 @@ extends Resource
 
 ## "PARATA!" sull'ultimo colpo di un attacco: quanto è grande.
 @export var last_parry_size: int = 104
+
+@export_group("Via durante gli attacchi")
+## Mentre un attacco si gioca la schermata se ne va (spento = resta com'era prima): morbida
+## quando attacca la squadra, a lame che scattano, con le bande nere, quando ci si difende
+## (scelto da Davide il 2026-12-28).
+@export var goes_away: bool = true
+## In quanti secondi esce un pezzo, in quanti rientra, e quanto aspetta il pezzo dopo.
+@export var soft_times: Vector3 = Vector3(0.45, 0.55, 0.0)
+@export var blade_times: Vector3 = Vector3(0.17, 0.3, 0.035)
+## Prima di rientrare aspetta un attimo: se riparte subito un'altra scena resta via.
+@export var back_wait: float = 0.12
+## Le lame, rientrando, passano un po' oltre il loro posto.
+@export var back_snap: float = 1.6
+## Fin dove scivolano i pezzi: quelli ai lati e quelli in basso (pixel).
+@export var away_side: float = 1080.0
+@export var away_down: float = 230.0
 
 @export_group("A tutto schermo (DuelCut)")
 ## Il lampo: quanto dura e quanto copre.

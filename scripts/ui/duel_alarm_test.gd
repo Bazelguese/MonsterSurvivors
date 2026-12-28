@@ -5,7 +5,7 @@ extends "res://scripts/ui/duel_help_test.gd"
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_alarm.tscn -- --quit-at-end
 ## --only=rush|hit|turn|skin|stuck|prey|ready|sound|special|off|time|end|whole: solo quel gruppo. --boss=lombrico|squalo|sfinge.
 ## --film=<cartella>: i fotogrammi di un attacco intero (serve lo schermo: xvfb-run;
-## --count=2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore, --second il
+## --count=1|2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore, --second il
 ## secondo attacco del turno, --frames=N quanti fotogrammi, --special lo speciale).
 ## Con --film= vuoto si gioca e basta: per il filmato con l'audio (--write-movie).
 
@@ -86,7 +86,7 @@ func _reach(count: int, on: int) -> void:
 # --- Lo scatto e il tempo lento ---
 
 func _check_rush() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for on: int in range(-1, count):
 			await _rush_at(count, on)
 
@@ -152,7 +152,7 @@ func _head_of(who: int) -> Rect2:
 # --- La conferma, il colpo, il ritorno ---
 
 func _check_hit() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for pick: StringName in [&"pick_1", &"pick_2"] as Array[StringName]:
 			for wait: int in [2, 60]:
 				await _hit_once(count, pick, wait)
@@ -242,7 +242,7 @@ func _is_plain() -> bool:
 
 func _check_skin() -> void:
 	var numbers: DuelHudConfig = _hud_config()
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _open(_squad(count))
 		var who: String = "%d mostri" % count
 		_check("%s: prima dell'attacco la schermata è quella di sempre" % who, _is_plain())
@@ -309,7 +309,7 @@ func _size_of(text: String) -> float:
 func _check_prey() -> void:
 	var numbers: DuelHudConfig = _hud_config()
 	var prey: DuelAlarmPrey
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for on: int in range(-1, count):
 			await _reach(count, on)
 			await _settle(30)
@@ -350,7 +350,7 @@ func _check_prey() -> void:
 
 # Chi può intervenire è teso; gli altri no.
 func _check_ready() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _reach(count, 0)
 		for k: int in count:
 			await _settle(40)
@@ -442,7 +442,7 @@ func _check_sound() -> void:
 
 func _check_special() -> void:
 	var numbers: DuelHudConfig = _hud_config()
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _open(_squad(count))
 		await _force_special()
 		await _settle(30)
@@ -474,7 +474,7 @@ func _check_special() -> void:
 # --- Un duello intero, guardato a ogni fotogramma ---
 
 func _check_whole_duel() -> void:
-	var counts: Array[int] = [2, 3, 4]
+	var counts: Array[int] = [1, 2, 3, 4]
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--count="):
 			counts = [int(arg.trim_prefix("--count="))]

@@ -311,6 +311,9 @@ const FRAME_SIDE: float = 1.35
 ## disegno di una mossa che cresce.
 @export var again_after: float = 0.95
 @export var again_strength: float = 0.7
+## Una reazione: il suo disegno parte tanto dopo il colpo, e la scena lo aspetta per tanto.
+@export var reaction_after: float = 0.35
+@export var reaction_seconds: float = 0.75
 @export var again_growth: float = 0.14
 ## Più aree che restano insieme: ognuna si rimpicciolisce di tanto per ogni altra
 ## (fino a again_smallest) e si affiancano, larghe in tutto così (parte
@@ -620,9 +623,11 @@ const FRAME_SIDE: float = 1.35
 @export var light_gain: float = 0.7
 
 
-## I posti a terra per una squadra di count mostri (1 usa i posti da 2).
+## I posti a terra per una squadra di count mostri (da solo: il primo dei posti da 2).
 func places(count: int) -> PackedVector3Array:
-	if count <= 2:
+	if count <= 1:
+		return places_two.slice(0, 1)
+	if count == 2:
 		return places_two
 	return places_three if count == 3 else places_four
 

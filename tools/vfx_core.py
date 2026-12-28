@@ -152,7 +152,9 @@ class Frame:
         self._stamp(mask, step, ramp, alpha)
 
     def tri(self, ax, ay, bx, by, cx, cy, step, ramp=MAIN, alpha=1.0):
-        """Triangolo pieno."""
+        """Triangolo pieno. Ridotto a un punto non disegna niente (se no riempirebbe tutto il fotogramma)."""
+        if max(abs(bx - ax), abs(by - ay), abs(cx - ax), abs(cy - ay)) < 1e-6:
+            return
         def side(x0, y0, x1, y1):
             return (self.px - x0) * (y1 - y0) - (self.py - y0) * (x1 - x0)
         e0, e1, e2 = side(ax, ay, bx, by), side(bx, by, cx, cy), side(cx, cy, ax, ay)

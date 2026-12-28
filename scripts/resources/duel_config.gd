@@ -58,6 +58,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var dazed_multiplier: float = 1.0
 ## Che effetto lascia ogni reazione (quelle che non ci sono: solo il danno).
 @export var reaction_rules: Array[DuelReactionRule] = []
+## Le 28 reazioni, ognuna col suo effetto (DuelReactions). Vuoto = i tre effetti qui sopra.
+@export var reactions: DuelReactionSet
 
 @export_group("Famiglie delle mosse")
 ## La famiglia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,
@@ -232,6 +234,14 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## a forza piena. 1 = la guardia è spenta.
 @export var acted_help_share: float = 1.0
 
+@export_group("Difese che preparano")
+## Un colpo dato in difesa fa reazione, come una mossa del turno del giocatore.
+@export var help_reacts: bool = false
+## Come lascia il boss, per il turno dopo, chi difende essendo rimasto fermo: uno per etichetta
+## (Difende, Assiste, Devia, Soccorre; vuoto = niente). Elenco vuoto = spento. Vuole guardia e
+## preparazioni accese.
+@export var help_openings: Array[DuelOpeningData] = []
+
 @export_group("Preparazioni")
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): una mossa che
 ## chiude prende closing_bonus solo se nel round un altro mostro ha lasciato il
@@ -341,10 +351,13 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var corrupted_dealt_multiplier: float = 1.0
 
 
-## Quanto più forte colpisce i mostri di una squadra di tanti.
+## Quanto più forte colpisce i mostri di una squadra di tanti. Il numero di chi è solo vale se
+## è solo in tutto: con qualcuno in riserva è quello di due.
 func monster_hit(squad: int, reserve: int = 0) -> float:
 	if monster_hit_by_squad.is_empty():
 		return 1.0
+	if reserve > 0:
+		squad = maxi(squad, 2)
 	var more: float = 0.0 if reserve_hit_by_squad.is_empty() else reserve_hit_by_squad[clampi(squad, 1, reserve_hit_by_squad.size()) - 1]
 	return (1.0 + more * reserve) * monster_hit_by_squad[clampi(squad, 1, monster_hit_by_squad.size()) - 1]
 

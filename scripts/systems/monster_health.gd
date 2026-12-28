@@ -41,6 +41,8 @@ signal monster_shield_absorbed(monster: int, share: float)
 signal monster_rescued(monster: int, guardian: int)
 ## Ne vado ghiotto: il mostro ha mangiato l'attacco di un élite, senza perdere vita.
 signal attack_swallowed(monster: int)
+## Si ha un mostro solo in tutto (campo, riserva e chi è via), o non più.
+signal lone_changed(alone: bool)
 
 @export var config: MonsterHealthConfig
 ## Chi ha un mostro solo in tutto (campo, riserva e chi è via) non perde se va a terra: si
@@ -173,6 +175,8 @@ func on_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_
 	_grow_to(monster + 1)
 	var first: bool = _known[monster] == 0
 	_known[monster] = 1
+	if first and _known.count(1) <= 2:
+		lone_changed.emit(_is_lone())
 	_defense_cut[monster] = defense_cut
 	_magic_cut[monster] = magic_cut
 	_elements[monster] = elements.duplicate()
@@ -307,7 +311,7 @@ func on_monster_shielded(monster: int, share: float, seconds: float, part: float
 	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
 		return
 	var amount: float = _max_life[monster] * share if share > 0.0 else INF
-	if _shield[monster] > amount or (_shield[monster] == amount and _shield_part[monster] > part):
+	if _shield[monster] > amount or (_shield[monster] == amount and _shield_part[monster] > part + 0.001):
 		return
 	_shield_part[monster] = clampf(part, 0.0, 1.0)
 	_shield_hits[monster] = hits
@@ -422,7 +426,7 @@ func _knock_out(i: int) -> void:
 
 # Tutti quelli in campo a terra: lo dice una volta.
 func _check_all_down() -> void:
-	if not _all_down_sent and _all_down() and not (lone_gets_up and _known.count(1) == 1):
+	if not _all_down_sent and _all_down() and not (lone_gets_up and _is_lone()):
 		_all_down_sent = true
 		all_knocked_out.emit()
 
@@ -457,6 +461,10 @@ func _set_life(i: int, value: float, always: bool = false) -> void:
 		return
 	_life[i] = value
 	life_changed.emit(i, value, _max_life[i])
+
+
+func _is_lone() -> bool:
+	return _known.count(1) == 1
 
 
 func _grow_to(count: int) -> void:

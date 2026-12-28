@@ -227,6 +227,11 @@ func _fold() -> float:
 	return FOLD
 
 
+## Quali stoffe si controllano: chi non ha il cappotto ne ha di meno.
+func _cloths() -> Array[Array]:
+	return CLOTHS
+
+
 func _look_name(look: int) -> String:
 	return LOOK_NAMES[look]
 
@@ -667,7 +672,7 @@ func _check_coat(look: int) -> void:
 	_wear(look)
 	var bones: Skeleton3D = _tamer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var clips: Array[ClothClip] = []
-	for pair: Array in CLOTHS:
+	for pair: Array in _cloths():
 		var cloth: Array[String] = TamerCloth.coat()
 		if pair[1] != null:
 			cloth.assign(pair[1])
@@ -756,7 +761,7 @@ func _check_coat(look: int) -> void:
 	_tamer.on_seat_changed(BACK, 0.0)
 	_tamer.stand()
 	for c: int in clips.size():
-		_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [_look_name(look), CLOTHS[c][0], worst[c], seen, where[c]])
+		_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [_look_name(look), _cloths()[c][0], worst[c], seen, where[c]])
 	_wear(0)
 	_tamer.position = Vector3.ZERO
 	_tamer.stand()

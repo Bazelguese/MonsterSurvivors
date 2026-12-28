@@ -11,6 +11,11 @@ var _beat: float = 0.0
 var _was_full: bool = true
 
 
+# L'anello da premere si legge anche quando il resto è via.
+func gone() -> float:
+	return 0.0 if state != null and state.ring >= 0 else super()
+
+
 func refresh() -> void:
 	super()
 	var full: bool = state.focus >= state.focus_max
@@ -36,6 +41,9 @@ func _is_calling() -> bool:
 
 
 func _paint() -> void:
+	if state.away and state.ring >= 0:
+		_paint_guard()
+		return
 	# Durante l'allarme no: intervenire non costa niente, e l'All-Out lì non si usa.
 	if not state.is_playing() and not state.alarm:
 		_paint_focus()
@@ -61,7 +69,9 @@ func _keys() -> Array[Array]:
 	if state.targeting:
 		return [[pick, "oppure"], [numbers, "chi" if state.ordering else "su chi"], ["ESC", "indietro"]]
 	if state.helping:
-		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+		var calls: Array[Array] = [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+		# Un mostro solo: non c'è nessun altro da chiamare.
+		return calls.slice(1) if state.setup.fighters.size() == 1 else calls
 	var keys: Array[Array] = [[pick, "oppure"], [numbers, ("chi entra" if state.asks_who_enters() else "che ordine") if state.ordering else "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "indietro" if state.asks_who_enters() else "vedi tutti"]]
 	keys.push_front(["A / D", "un altro"])
 	return keys

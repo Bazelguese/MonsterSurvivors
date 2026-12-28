@@ -4,6 +4,11 @@
 [ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="v_wide_stats"]
 [ext_resource type="Resource" path="res://data/duel_moves/default_intervention.tres" id="default_iv"]
 [ext_resource type="Resource" path="res://data/config/interlocks.tres" id="interlocks"]
+[ext_resource type="Resource" path="res://data/config/duel_reactions.tres" id="reactions"]
+[ext_resource type="Script" path="res://scripts/resources/duel_opening_data.gd" id="opening"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="o_distratto"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="o_logorato"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="o_spiazzato"]
 [ext_resource type="Script" path="res://scripts/resources/duel_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_reaction_rule.gd" id="2"]
 [ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="r_vapore"]
@@ -149,6 +154,7 @@ effect = 2
 [resource]
 script = ExtResource("1")
 interlocks = ExtResource("interlocks")
+reactions = ExtResource("reactions")
 focus_max = 100.0
 move_focus_cost = 25.0
 focus_per_turn = 10.0
@@ -214,7 +220,7 @@ hold_on_tamer_cut = 0.3
 soak_max_share = 0.5
 slowed_cut = 0.15
 rushed_damage_bonus = 0.15
-monster_hit_by_squad = PackedFloat32Array(2, 1.7, 6, 12)
+monster_hit_by_squad = PackedFloat32Array(1, 1.7, 6, 12)
 reserve_hit_by_squad = PackedFloat32Array(0.3, 0.3, 0.25, 0.05)
 tamer_target_every = 4
 attacks_lost_with_ko = 1
@@ -222,6 +228,8 @@ orders = true
 actions_per_round = 3
 closing_bonus = 0.6
 acted_help_share = 0.5
+help_reacts = true
+help_openings = Array[ExtResource("opening")]([ExtResource("o_distratto"), ExtResource("o_logorato"), ExtResource("o_spiazzato"), null])
 protect_order = ExtResource("o_protect")
 tamer_orders = Array[ExtResource("o_script")]([ExtResource("o_all_out"), ExtResource("o_concentrate"), ExtResource("o_swap"), ExtResource("o_rescue")])
 default_class = ExtResource("o_class")
@@ -243,7 +251,7 @@ notch_max = 2.0
 cover_per_point = 0.004
 cover_max = 0.5
 stagger_more = 2
-stats_boss_life = PackedFloat32Array(1.25)
+stats_boss_life = PackedFloat32Array(0.6, 1.25)
 stats_monster_hit = PackedFloat32Array(1.6)
 reach_per_point = 0.007
 reach_max = 2.0

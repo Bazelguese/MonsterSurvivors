@@ -5,7 +5,7 @@ extends "res://scripts/ui/duel_help_test.gd"
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_moods.tscn -- --quit-at-end
 ## --only=threat|eyes|help|joy|wary|tired|off|time: solo quel gruppo.
 ## --film=<cartella>: i fotogrammi di ogni gesto (serve lo schermo: xvfb-run;
-## --count=2|3|4 quanti mostri; --names=lean,joy... solo quelli). Con --movie,
+## --count=1|2|3|4 quanti mostri; --names=lean,joy... solo quelli). Con --movie,
 ## insieme a --write-movie, gioca le stesse cose per un video.
 
 const NEAR: float = 0.02
@@ -76,7 +76,7 @@ func _wait_threat(most: int) -> int:
 # --- Il boss minaccia ---
 
 func _check_threat() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _begin(count)
 		var who: String = "%d mostri" % count
 		_check("%s: all'inizio non minaccia" % who, _stage.moods().threat() == null)
@@ -125,13 +125,15 @@ func _check_threat() -> void:
 			quiet = quiet and _stage.moods().threat() == null
 			await get_tree().process_frame
 		_check("%s: durante la mossa non minaccia" % who, quiet)
-		# A terra non minaccia.
-		_stage.on_boss_downed(true)
-		_stage.call("_frame_choice")
-		await _settle(400)
-		_check("%s: a terra non minaccia" % who, _stage.moods().threat() == null)
-		_stage.on_boss_downed(false)
-		_check("%s: rialzato ricomincia" % who, await _wait_threat(400) > 0)
+		# Da solo, fatta la sua mossa il turno è passato: niente da minacciare.
+		if count > 1:
+			# A terra non minaccia.
+			_stage.on_boss_downed(true)
+			_stage.call("_frame_choice")
+			await _settle(400)
+			_check("%s: a terra non minaccia" % who, _stage.moods().threat() == null)
+			_stage.on_boss_downed(false)
+			_check("%s: rialzato ricomincia" % who, await _wait_threat(400) > 0)
 
 
 # --- Sporgendosi, gli occhi del boss non finiscono dietro a niente ---
@@ -234,15 +236,17 @@ func _check_threat_in_help() -> void:
 func _check_joy() -> void:
 	# Qui si guardano i salti: il boss sta buono.
 	_config.threat_strength = 0.0
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _begin(count)
 		var who: String = "%d mostri" % count
 		if count > 2:
 			_stage.on_fighter_knocked_out(count - 1)
 		await _settle(120)
 		var standing: int = count - (1 if count > 2 else 0)
-		_stage.moods().please(1, true)
-		_check("%s: la gioia aspetta la vista d'insieme" % who, _stage.figure_of(1).gesture() == null)
+		# Chi se l'è meritato: il secondo, o l'unico che c'è.
+		var star: int = mini(1, count - 1)
+		_stage.moods().please(star, true)
+		_check("%s: la gioia aspetta la vista d'insieme" % who, _stage.figure_of(star).gesture() == null)
 		_stage.moods().gather()
 		var highest: Array[float] = []
 		var first: Array[int] = []
@@ -262,7 +266,7 @@ func _check_joy() -> void:
 					first[i + 1] = k
 		for i: int in standing:
 			_check("%s: il %d salta" % [who, i + 1], highest[i + 1] > _stage.figure_of(i).side * 0.12, str(highest))
-		_check("%s: comincia chi se l'è meritato" % who, first[2] >= 0 and (first[1] > first[2]), str(first))
+		_check("%s: comincia chi se l'è meritato" % who, first[star + 1] >= 0 and (count == 1 or first[1] > first[2]), str(first))
 		_check("%s: il domatore no" % who, first[0] < 0)
 		if count > 2:
 			_check("%s: chi è a terra no" % who, first[count] < 0)

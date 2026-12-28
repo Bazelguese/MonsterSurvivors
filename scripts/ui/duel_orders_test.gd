@@ -35,6 +35,7 @@ func _ready() -> void:
 	_group("Azioni", _check_actions)
 	_group("Focus", _check_focus)
 	_group("Soccorri", _check_rescue)
+	_group("Da solo", _check_alone)
 	_group("All-Out", _check_all_out)
 	_group("Debole", _check_weak)
 	_group("Insieme", _with_actions.bind(0, _check_together))
@@ -247,7 +248,7 @@ func _check_data() -> void:
 
 
 func _check_round() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var squad: Array = []
 		for name_now: String in [TALPA, LEMURE, MEDUSA, LUMACA].slice(0, count):
 			squad.append(_fighter(name_now))
@@ -457,6 +458,46 @@ func _check_rescue() -> void:
 	_check(not _duel.is_fighter_down(2) and _duel.is_fighter_down(0) and _duel._actor == 2, "si rialza quello scelto, e tocca a lui")
 	# Dopo, una cura chiede ancora il suo bersaglio.
 	_check(_duel._pending_order == null, "la scelta di Soccorri non resta in sospeso")
+
+
+# Un mostro solo per tutto il duello: niente blocchi, e quando va a terra è finita.
+func _check_alone() -> void:
+	_new_duel([_fighter(LEMURE)])
+	_duel._focus = 10.0
+	_act(0, 0)
+	_check(_duel._state == State.ORDERING and _turn() == DuelSystem.Side.PLAYER, "da solo: dopo la sua mossa tocca al domatore")
+	_same(_last("actions_changed")[0], 2, "da solo: con due azioni avanzate")
+	var rescue: DuelOrders.Row = _row(Kind.RESCUE)
+	_check(not rescue.usable and rescue.reason == "nessuno è a terra", "da solo: Soccorri non si può dare, e dice perché")
+	_order(Kind.FOCUS)
+	_same(_turn(), DuelSystem.Side.BOSS, "da solo: dato l'ordine l'azione che avanza non blocca")
+	_next_round()
+	_check(_duel._state == State.CHOOSING and _duel._actor == 0, "da solo: il giro dopo tocca ancora a lui")
+	_duel.on_fighter_picked(1)
+	_duel.on_action_chosen(_rows().size() - 1)
+	_settle()
+	_same(_turn(), DuelSystem.Side.BOSS, "da solo: si può passare senza farlo agire")
+	_duel.hurt_fighter(0, 100000)
+	_check(_count("duel_ended") == 1 and _last("duel_ended")[0] == false, "da solo: a terra lui, è finita")
+	var medusa: DuelFighter = _fighter(MEDUSA)
+	medusa.stage = 3
+	_new_duel([medusa])
+	_duel.hurt_fighter(0, 100000)
+	_check(_count("duel_ended") == 0 and not _duel.is_fighter_down(0) and _duel.fighter_stage(0) == 1, "da solo: la medusa pronta si salva, e il duello continua")
+	_duel.hurt_fighter(0, 100000)
+	_check(_count("duel_ended") == 1, "da solo: la seconda volta no")
+	var mole: DuelFighter = _fighter(TALPA)
+	mole.stage = 2
+	_new_duel([mole])
+	var dig: int = (_last("choices_offered")[1] as PackedStringArray).find("Scava")
+	_act(0, dig)
+	_check(dig > 0 and not _duel._targetable(0), "da solo: la talpa scava, e il boss non la trova")
+	if _duel._state == State.ORDERING:
+		_duel.on_action_chosen(_rows().size() - 1)
+	var hp: int = _duel._tamer_hp
+	var life: float = _duel.fighter_life(0)
+	_next_round()
+	_check(_duel._tamer_hp < hp and _duel.fighter_life(0) == life and _count("duel_ended") == 0, "da solo: con la talpa sottoterra i colpi li prende il domatore (%d → %d)" % [hp, _duel._tamer_hp])
 
 
 func _check_all_out() -> void:
