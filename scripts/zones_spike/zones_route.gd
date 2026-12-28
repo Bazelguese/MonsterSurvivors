@@ -5,12 +5,17 @@ extends RefCounted
 ## dalle roccaforti nemiche. Solo conti: la usano il filo sulla mappa e la freccia in partita.
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
-const BOOK: ZonesMapBookData = preload("res://data/zones_spike/map_book.tres")
+
+## Quanta strada in più vale attraversare una parete, e ogni quanto si guarda se ce n'è una.
+const WALL_TOLL: float = 5000.0
+const WALL_STEP: float = 8.0
 
 
 ## Il punto di un sentiero più vicino a dove si è: quanto dista, e quanta strada c'è da lì ai due capi.
 class Foot:
 	var off: float = INF
+	## Quanto costa arrivarci da fuori.
+	var cost: float = INF
 	var at: Vector2 = Vector2.ZERO
 	## Il tratto di sentiero in cui cade.
 	var piece: int = 0
@@ -20,16 +25,19 @@ class Foot:
 
 ## Punto per punto, dal primo all'ultimo compresi. freed: una casella per roccaforte.
 static func find(config: ZonesConfig, freed: PackedByteArray, from: Vector2, to: Vector2) -> PackedVector2Array:
+	var book: ZonesMapBookData = config.map_book
+	var off_road: float = book.off_road
 	var roads: Array[PackedVector2Array] = _open_roads(config)
 	var starts: Array[Foot] = []
 	var ends: Array[Foot] = []
-	var best: float = from.distance_to(to) * CONFIG.off_road
+	# Dritti, se in mezzo non c'è una parete.
+	var best: float = from.distance_to(to) * off_road + _wall_toll(book, from, to)
 	var found: PackedVector2Array = PackedVector2Array([from, to])
 	# Tutte e due sullo stesso sentiero.
 	for k: int in roads.size():
-		starts.append(_foot(roads[k], from))
-		ends.append(_foot(roads[k], to))
-		var total: float = (starts[k].off + ends[k].off) * CONFIG.off_road + absf(starts[k].before - ends[k].before)
+		starts.append(_foot(book, roads[k], from))
+		ends.append(_foot(book, roads[k], to))
+		var total: float = starts[k].cost + ends[k].cost + absf(starts[k].before - ends[k].before)
 		if total < best:
 			best = total
 			found = _whole(from, [_part(roads[k], starts[k], ends[k])], to)
@@ -40,7 +48,7 @@ static func find(config: ZonesConfig, freed: PackedByteArray, from: Vector2, to:
 	for k: int in roads.size():
 		for side: int in 2:
 			var near: Vector2 = _end_of(roads[k], side)
-			var total: float = starts[k].off * CONFIG.off_road + (starts[k].before if side == 0 else starts[k].after)
+			var total: float = starts[k].cost + (starts[k].before if side == 0 else starts[k].after)
 			if total < far.get(near, INF):
 				far[near] = total
 				came[near] = _tail(roads[k], starts[k], side)
@@ -59,7 +67,7 @@ static func find(config: ZonesConfig, freed: PackedByteArray, from: Vector2, to:
 			for side: int in 2:
 				if _end_of(roads[k], side) != here:
 					continue
-				var total: float = passed + (ends[k].before if side == 0 else ends[k].after) + ends[k].off * CONFIG.off_road
+				var total: float = passed + (ends[k].before if side == 0 else ends[k].after) + ends[k].cost
 				if total < best:
 					best = total
 					var last: PackedVector2Array = _tail(roads[k], ends[k], side)
@@ -97,9 +105,10 @@ static func ahead(route: PackedVector2Array, distance: float) -> Vector2:
 # I sentieri di questa partita: quelli delle altre due tane non portano a niente.
 static func _open_roads(config: ZonesConfig) -> Array[PackedVector2Array]:
 	var roads: Array[PackedVector2Array] = []
-	for k: int in BOOK.roads.size():
-		if BOOK.spurs[k] < 0 or config.lairs[BOOK.spurs[k]].distance_to(config.lair) < 1.0:
-			roads.append(BOOK.roads[k])
+	var book: ZonesMapBookData = config.map_book
+	for k: int in book.roads.size():
+		if book.spurs[k] < 0 or config.lairs[book.spurs[k]].distance_to(config.lair) < 1.0:
+			roads.append(book.roads[k])
 	return roads
 
 
@@ -108,12 +117,23 @@ static func _end_of(road: PackedVector2Array, side: int) -> Vector2:
 	return (road[0] if side == 0 else road[-1]).round()
 
 
-static func _foot(road: PackedVector2Array, spot: Vector2) -> Foot:
+static func _foot(book: ZonesMapBookData, road: PackedVector2Array, spot: Vector2) -> Foot:
+	var foot: Foot = _nearest_foot(book, road, spot, false)
+	if _wall_toll(book, spot, foot.at) > 0.0:
+		# In mezzo c'è una parete: meglio un punto più lontano, ma che si raggiunge.
+		var open: Foot = _nearest_foot(book, road, spot, true)
+		if open.off < INF:
+			foot = open
+	foot.cost = foot.off * book.off_road + _wall_toll(book, spot, foot.at)
+	return foot
+
+
+static func _nearest_foot(book: ZonesMapBookData, road: PackedVector2Array, spot: Vector2, only_open: bool) -> Foot:
 	var foot: Foot = Foot.new()
 	var walked: float = 0.0
 	for k: int in road.size() - 1:
 		var at: Vector2 = Geometry2D.get_closest_point_to_segment(spot, road[k], road[k + 1])
-		if spot.distance_to(at) < foot.off:
+		if spot.distance_to(at) < foot.off and (not only_open or _wall_toll(book, spot, at) == 0.0):
 			foot.off = spot.distance_to(at)
 			foot.at = at
 			foot.piece = k
@@ -162,6 +182,17 @@ static func _whole(from: Vector2, lines: Array[PackedVector2Array], to: Vector2)
 	if whole.size() == 1:
 		whole.append(to)
 	return whole
+
+
+# Fuori dai sentieri, attraverso dove non si può andare: solo se non c'è altro.
+static func _wall_toll(book: ZonesMapBookData, a: Vector2, b: Vector2) -> float:
+	if book.shape == null:
+		return 0.0
+	var steps: int = ceili(a.distance_to(b) / WALL_STEP)
+	for k: int in range(1, steps):
+		if book.shape.is_outside(a.lerp(b, k / float(steps))):
+			return WALL_TOLL
+	return 0.0
 
 
 # Passare in mezzo a una roccaforte nemica pesa come tanta strada in più, se non è da lì che si parte o lì che si va.
