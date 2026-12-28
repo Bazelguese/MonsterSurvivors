@@ -3229,7 +3229,7 @@ the tip of its tail ending in a cluster of ochre amber crystal shards like a clu
 
 ---
 
-## 40. Natura — Diavolo spinoso dal fiore (stadio 1 scelto, 2026-12-28)
+## 40. Natura — Diavolo spinoso dal fiore (tre stadi scelti, 2026-12-28)
 
 ### L'idea: la finta testa che fiorisce
 
@@ -3308,6 +3308,23 @@ thorny devil nature monster whose tail rises straight up into a tall ribbed sagu
 ```
 
 **Cosa guardare:** il bocciolo si legge come bocciolo (chiuso, a punta, spinoso), non come palla; allo stadio 3 la colonna dritta con le braccia è la cosa che si vede per prima, e da nero lo stadio 3 non somiglia allo stadio 2.
+
+### Gli stadi scelti (Davide, 2026-12-28)
+
+Nessuna delle seconde prove è servita così com'era. Davide ha scelto (la colonna di saguaro "fa schifo come viene", tolta):
+
+- **Stadio 2:** una prova della seconda tornata, `art/concept/diavolo_2.png`: corpo lungo e basso tutto spine, testa giù, **un fiore bianco-verde in punta alla coda arricciata**.
+- **Stadio 3:** una prova della **prima** tornata, `art/concept/diavolo_3.png`: spine lunghissime come aghi, coda alta e dritta, **un grande fiore bianco col cuore arancio sulla nuca**, la testa vera bassa sotto.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Cosa c'è di nuovo** | — | Un fiore piccolo in punta alla coda | Il fiore grande, sbocciato sulla nuca; spine lunghe come aghi |
+| **Posa** | Basso e tondo | Lungo, testa giù, coda arricciata | Testa vera sotto il fiore, coda alta e dritta |
+| **Da nero** | Una palla spinosa | Una lucertola irta col fiorellino in coda | Un cespuglio di aghi col fiore davanti e la coda in alto |
+
+Sprite `art/sprites/diavolo_1..3.png`; il secondo occhio, che spunta di lato alla testa nello stadio 3, è giusto così.
+
+**Da decidere:** il verde. Lo stadio 1 è verde lime acceso, il 2 verde chiaro, il 3 verde oliva spento (misurato sugli sprite: il 3 è il più grigio). Si può rendere il 3 più acceso col file dei ritocchi, senza rifarlo.
 
 ---
 
