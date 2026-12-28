@@ -35,9 +35,15 @@ extends Resource
 @export var coil_degrees: PackedFloat32Array = PackedFloat32Array()
 ## Quanto stanno staccate dalla stoffa.
 @export var gap: float = 0.15
+## Quanto sono in luce quelle in fondo alla coda (in cima sempre 1).
+@export var coil_light: float = 0.5
+## Quanto più giù, lungo la strada, il cappuccio di ognuna esce dalla stoffa (parte della strada).
+@export var hood_back: float = 0.035
+## Quanto sta dietro ognuna, almeno, il punto da cui esce il cappuccio (parte della sua grandezza).
+@export var hood_deep: float = 0.4
 ## Dove si coprono stanno una sull'altra come tegole: quanto dista chi sta davanti (parte della loro
 ## grandezza), quanto si possono scostare al massimo, e quanto in fretta.
-@export var tile: float = 0.48
+@export var tile: float = 0.46
 @export var most_lift: float = 0.6
 @export var lift_speed: float = 9.0
 ## Quanto stanno storte (gradi, al massimo o quasi) e quanto in basso possono arrivare.
@@ -55,31 +61,23 @@ extends Resource
 @export var late: int = 5
 
 @export_group("Il volto grande")
-@export var face_center: Vector3 = Vector3(0.0, 2.05, 0.25)
-## Mezza larghezza e mezza altezza, e quanto è larga la mascella (parte).
-@export var face_half: Vector2 = Vector2(1.48, 1.9)
-@export var jaw: float = 0.84
-## Ogni quanto sta una maschera (di lato, in alto), quanto è grande, e quanto il volto è curvo.
-@export var face_step: Vector2 = Vector2(0.27, 0.285)
-@export var face_mask_size: float = 0.36
-## Stanno su tre strati, a scacchi, perché si coprano senza bucarsi: quanto dista uno dall'altro.
-@export var face_layer: float = 0.1
-## Di quanto viene avanti chi mostra la schiena.
-@export var face_back_ahead: float = 0.08
-@export var face_bend: float = 0.16
-## Quanto in fretta il volto si gira verso chi guarda.
+## Dove sta il centro del volto e quanto è alto (dove stanno le maschere: data/config/choir_face.tres).
+@export var face_center: Vector3 = Vector3(0.0, 2.15, 0.1)
+@export var face_height: float = 3.7
+## Quanto le maschere seguono la pelle del volto invece di guardare tutte dritto (0-1).
+@export_range(0.0, 1.0, 0.05) var face_follow: float = 0.3
+## Di che colore sono in ombra e in luce, e quanto brillano i loro occhi (i due grandi restano accesi).
+@export var face_shadow: Color = Color(0.10, 0.07, 0.16)
+@export var face_light: Color = Color(1.0, 0.97, 0.92)
+@export var face_eyes: float = 0.35
+## Quanto in fretta il volto si gira verso chi guarda, e in quanti secondi cambia espressione.
 @export var face_turn: float = 1.6
-## Gli occhi: dove stanno (di lato, in alto), quanto sono grandi, la pupilla e quanto si sposta.
-@export var socket_at: Vector2 = Vector2(0.62, 0.46)
-@export var socket_half: Vector2 = Vector2(0.43, 0.4)
-@export var pupil_radius: float = 0.165
-@export var pupil_reach: Vector2 = Vector2(0.17, 0.12)
-## La bocca: dove sta, quanto è larga, quanto è alta chiusa e spalancata.
-@export var mouth_down: float = 0.95
-@export var mouth_half: float = 0.56
-@export var mouth_tall: Vector2 = Vector2(0.15, 0.58)
-## Il sorriso: mezza larghezza, in basso, quanto sale ai lati, mezzo spessore.
-@export var smile: Vector4 = Vector4(0.88, 1.06, 0.72, 0.16)
+@export var face_change: float = 0.4
+## Le pupille: quanto sono più grandi delle altre, quanto si spostano (parte dell'altezza del volto) e
+## quanto stanno in fuori.
+@export var pupil_scale: float = 1.4
+@export var pupil_reach: Vector2 = Vector2(0.045, 0.02)
+@export var pupil_ahead: float = 0.035
 
 @export_group("Colori e luce")
 @export var light_from: Vector3 = Vector3(-0.6, 0.75, 0.45)

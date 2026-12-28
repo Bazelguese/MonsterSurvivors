@@ -1,6 +1,6 @@
 # Il Coro, boss in 3D: progetto
 
-**Messo da parte da Davide il 2026-12-27** ("Metti da parte quei 3", con Telo e Gregge), non scartato. Il passo C1 è fatto e lui non l'ha ancora giudicato; C2 non parte finché non lo dice.
+**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezione "Il corpo rifatto") e aspetta il suo giudizio. C2 non parte prima.
 
 **Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
 
@@ -66,15 +66,21 @@ Numeri, elementi e ritmo sono quelli di oggi.
 - **Nel duello** è un `DuelBoss` suo, accanto a quello de L'ultimo domatore. Oggi la scelta del corpo è fra "sprite" e "L'ultimo domatore": diventa una cosa che dice il file del corpo (`BossBodyData`), senza un `if` sul nome. Lo stesso nella tana.
 - **Peso.** Le maschere si rifanno molto più semplici: circa 80 triangoli invece di 320. In tutto circa **4.500 triangoli** nella prima metà e **10.000** col volto. Il tetto usato finora è 5.000: il volto lo supera, e serve il tuo ok dopo aver visto gli fps sul tuo PC. Se pesa, si tolgono maschere dal volto.
 
+## Il corpo rifatto (2026-12-28)
+Le prime maschere erano una forma sola, liscia e bianca: da vicino sembravano uova, e alcune galleggiavano. Cosa è cambiato, tutto proposta di Claude:
+- **Sei calchi dello stesso volto umano**, con sei espressioni: calmo, piange, canta, ride, vecchio, rotto. Occhi e bocca sono buchi veri, col rosso in fondo; la bocca si apre muovendo labbra e mandibola.
+- **Ognuna ha un cappuccio** che nasce dalla stoffa del corpo: nessuna sembra staccata.
+- **Il volto di metà vita è la loro stessa faccia, enorme.** Le maschere stanno sul rilievo di fronte, naso e zigomi, in luce o in ombra, dentro un cappuccio unico. Cambia espressione voltandone alcune e **spostandone** altre: gli angoli della bocca salgono, la mandibola scende.
+- **Peso:** più del doppio di prima col corpo, sopra il tetto di 5.000 che ci eravamo dati. I conti a fotogramma restano sotto 2 millesimi di secondo qui; gli fps vanno visti sul PC di Davide. Se pesa, le maschere lontane possono usare la forma povera del volto (80 triangoli invece di 224).
+
 ## Rischi
 - **La telecamera vicina.** Il volto è largo: potrebbe finire dietro al menu, o coprire un mostro. Si controlla con 2, 3 e 4 mostri.
-- **Le maschere più semplici** potrebbero sembrare palline da vicino. Si guarda nel primo passo, prima di andare avanti.
 - **Si perde la paura se è troppo veloce.** Nel filmato la metà vita dura 5 secondi; nel duello va tenuta corta. Se serve, si taglia il volo, non la voltata.
 
 ## Passi
 Uno alla volta. Dopo ognuno guardi e decidi tu.
 
-- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Fatto il 2026-12-27, da giudicare: 36 maschere e 3.740 triangoli col corpo, 111 e 8.990 col volto.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
+- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Rifatto il 2026-12-28, da giudicare: 32 maschere e circa 8.400 triangoli col corpo, 161 e 14.760 col volto.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
 - **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video.
 - **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Da qui in poi L'ultimo domatore dev'essere nel ramo principale.*
 - **C4, attacca.** I colpi veri, l'allarme, lo speciale, l'enigma. Equilibrio rimisurato.

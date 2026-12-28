@@ -1,11 +1,11 @@
 class_name ChoirModel
 extends Node3D
-## Il Coro, il boss fatto di maschere (tools/choir_model.py sforna stoffa e maschera in art/choir/). La
-## stoffa ha le ossa in fila lungo una strada; le maschere sono la stessa forma ripetuta, ognuna col suo
-## posto, la sua bocca e il suo colore. Le facce scivolano sulla stoffa per restare dalla parte di chi
+## Il Coro, il boss fatto di maschere (tools/choir_model.py sforna stoffa e maschere in art/choir/). La
+## stoffa ha le ossa in fila lungo una strada; le maschere sono sei calchi dello stesso volto, ripetuti,
+## ognuna col suo posto, la sua bocca, il suo colore e un cappuccio che la tiene attaccata alla stoffa. Le facce scivolano sulla stoffa per restare dalla parte di chi
 ## guarda (see_from) e guardano dove si dice (watch): una sola arriva sempre in ritardo.
-## Nel volto grande chi mostra la faccia è pelle, chi mostra la schiena vuota è buio: così il volto
-## cambia espressione voltando le maschere.
+## Il volto grande è la loro stessa faccia, enorme (data/config/choir_face.tres): stanno sul suo rilievo, in
+## luce o in ombra, davanti a un cappuccio solo; chi si volta lascia il buio, e così cambia espressione.
 ## Va col tempo di chi lo usa (on_sim_speed_changed). Numeri: data/config/choir_model.tres.
 
 enum Form { BODY, FACE }
@@ -14,8 +14,12 @@ enum Look { CALM, GAPE, SMILE }
 @export var config: ChoirModelConfig
 @export var sheath_scene: PackedScene
 @export var sheath_cloth: Texture2D
+## Le sei maschere: near_0..5 per il corpo, far_0..5 (più povere) per il volto grande.
 @export var mask_scene: PackedScene
 @export var mask_cloth: Texture2D
+@export var face: ChoirFaceData
+@export var shroud_scene: PackedScene
+@export var shroud_cloth: Texture2D
 @export var body_shader: Shader
 @export var mask_shader: Shader
 @export var shadow_shader: Shader
@@ -25,13 +29,21 @@ const DYED: int = 3
 const MEMORY_STEP: float = 0.05
 ## Mezza larghezza e mezza altezza di una maschera a grandezza 1 (tools/choir_model.py), e in quanti punti
 ## si guarda la stoffa per starne fuori.
-const HALF: Vector2 = Vector2(0.38, 0.5)
+const HALF: Vector2 = Vector2(0.37, 0.5)
+## Quante espressioni ci sono, e in che ordine si danno (mai due uguali vicine).
+const KINDS: int = 6
+## L'espressione delle due pupille.
+const PUPIL: int = 0
+const ORDER: Array[int] = [0, 1, 4, 2, 5, 0, 3, 4, 1, 0, 2, 5]
+## Da questo numero in su, nel secondo tessuto, un punto è del cappuccio (TO_CLOTH in tools/choir_faces.py).
+const CLOTH_FROM: float = 50.0
+const SQUARE: float = 3.0
 const STUFF: int = 46
 const PUSHES: int = 10
 const STEADY: float = 0.02
 ## Quante volte si riprova a mettere una maschera fuori dalla stoffa e davanti alle altre.
-const ROUNDS: int = 3
-const RIM: Array[Vector3] = [Vector3(0.38, 0.06, 0.0), Vector3(-0.38, 0.06, 0.0), Vector3(0.33, 0.28, 0.0), Vector3(-0.33, 0.28, 0.0), Vector3(0.27, -0.3, 0.0), Vector3(-0.27, -0.3, 0.0), Vector3(0.0, 0.5, 0.0), Vector3(0.0, -0.5, 0.0)]
+const ROUNDS: int = 6
+const RIM: Array[Vector3] = [Vector3(0.36, 0.1, 0.0), Vector3(-0.36, 0.1, 0.0), Vector3(0.33, 0.31, 0.0), Vector3(-0.33, 0.31, 0.0), Vector3(0.25, -0.29, 0.0), Vector3(-0.25, -0.29, 0.0), Vector3(0.0, 0.5, 0.0), Vector3(0.0, -0.5, 0.0)]
 
 var form: Form = Form.BODY
 var expression: Look = Look.CALM
@@ -39,17 +51,29 @@ var expression: Look = Look.CALM
 var _sheath: MeshInstance3D
 ## Dove sta ogni maschera adesso, nel suo spazio (il MultiMesh, senza schermo, non lo ricorda).
 var _places: Array[Transform3D] = []
-## Le maschere che fanno le pupille del volto grande.
-var _pupils: PackedInt32Array = PackedInt32Array()
+## La stoffa dietro il volto grande.
+var _shroud: MeshInstance3D
 var _bones: Skeleton3D
-var _masks: MultiMesh
+## Un disegno solo per ogni espressione, e le sue due forme: da vicino e nel volto grande.
+var _crowds: Array[MultiMesh] = []
+var _near: Array[Mesh] = []
+var _far: Array[Mesh] = []
+## Per ogni maschera: che espressione ha e quale è fra le sue; e quante se ne vedono adesso.
+var _kinds: PackedInt32Array = PackedInt32Array()
+var _ranks: PackedInt32Array = PackedInt32Array()
+var _visible: int = 0
 var _materials: Array[ShaderMaterial] = []
 var _shadows: Array[ShaderMaterial] = []
-var _mask_mesh: Mesh
 ## Per ogni maschera sul corpo: parte della strada, gradi dal davanti.
 var _seats: PackedVector2Array = PackedVector2Array()
-## Per ogni maschera del volto: dove sta (di lato, in alto); le prime sono quelle del corpo.
-var _cells: PackedVector2Array = PackedVector2Array()
+## Per ogni maschera del volto quale posto ha (le prime sono quelle del corpo; le ultime due sono le
+## pupille, che non hanno un posto fisso).
+var _cells: PackedInt32Array = PackedInt32Array()
+## Dove sta (di lato, in alto), quanto è avanti, quanto è in luce e verso dove è voltata la pelle sotto ognuna, adesso.
+var _spots: PackedVector2Array = PackedVector2Array()
+var _deep: PackedFloat32Array = PackedFloat32Array()
+var _lit: PackedFloat32Array = PackedFloat32Array()
+var _skin: PackedVector3Array = PackedVector3Array()
 var _crooked: PackedFloat32Array = PackedFloat32Array()
 ## Verso dove sta girata sulla stoffa ognuna (radianti), e il volto.
 var _yaws: PackedFloat32Array = PackedFloat32Array()
@@ -86,22 +110,31 @@ func _ready() -> void:
 	# Le ossa la portano lontano da dov'è nata: senza margine sparirebbe ai bordi dello schermo.
 	_sheath.extra_cull_margin = 20.0
 	var one: Node = mask_scene.instantiate()
-	_mask_mesh = (one.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	var dress: ShaderMaterial = _dress(mask_shader, mask_cloth)
+	for kind: int in KINDS:
+		_near.append((one.find_child("near_%d" % kind, true, false) as MeshInstance3D).mesh)
+		_far.append((one.find_child("far_%d" % kind, true, false) as MeshInstance3D).mesh)
+		var many: MultiMesh = MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_colors = true
+		many.use_custom_data = true
+		many.mesh = _near[kind]
+		many.instance_count = _kinds.count(kind)
+		many.custom_aabb = AABB(Vector3(-6.0, -1.0, -6.0), Vector3(12.0, 7.0, 12.0))
+		_crowds.append(many)
+		var crowd: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		crowd.multimesh = many
+		crowd.material_override = dress
+		crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(crowd)
 	one.free()
-	_masks = MultiMesh.new()
-	_masks.transform_format = MultiMesh.TRANSFORM_3D
-	_masks.use_colors = true
-	_masks.use_custom_data = true
-	_masks.mesh = _mask_mesh
-	_masks.instance_count = _cells.size()
-	_masks.custom_aabb = AABB(Vector3(-6.0, -1.0, -6.0), Vector3(12.0, 7.0, 12.0))
-	var crowd: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	crowd.multimesh = _masks
-	crowd.material_override = _dress(mask_shader, mask_cloth)
-	crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(crowd)
+	var back: Node = shroud_scene.instantiate()
+	add_child(back)
+	_shroud = back.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_shroud.material_override = _dress(body_shader, shroud_cloth)
+	_shroud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	scale = Vector3.ONE * config.size
-	reset()
+	set_form(form)
 
 
 func _process(delta: float) -> void:
@@ -150,15 +183,18 @@ func reset() -> void:
 	_yaws.fill(atan2(_eye.x, _eye.z))
 	_face_yaw = atan2(_eye.x, _eye.z)
 	_rise = _eye_rise()
-	_find_pupils()
-	for i: int in _cells.size():
-		_shown[i] = _light(i)
+	_ease_face(INF)
 	_pose(INF)
 
 
 ## Cambia forma di colpo: il corpo col collo, o il volto grande con la stoffa vuota sotto.
 func set_form(which: Form) -> void:
 	form = which
+	_visible = _cells.size() if form == Form.FACE else _seats.size()
+	for kind: int in KINDS:
+		_crowds[kind].mesh = (_far if form == Form.FACE else _near)[kind]
+		_crowds[kind].visible_instance_count = _kinds.slice(0, _visible).count(kind)
+	_shroud.visible = form == Form.FACE
 	reset()
 
 
@@ -186,9 +222,7 @@ func advance(seconds: float) -> void:
 	_rise = lerpf(_rise, _eye_rise(), 1.0 - exp(-seconds * config.slide_top))
 	_face_yaw = lerp_angle(_face_yaw, side, 1.0 - exp(-seconds * config.face_turn))
 	if form == Form.FACE:
-		_find_pupils()
-		for i: int in _cells.size():
-			_shown[i] = move_toward(_shown[i], _light(i), seconds / (config.turn_seconds * 2.0))
+		_ease_face(seconds)
 	_pose(seconds)
 
 
@@ -197,15 +231,15 @@ func eyes() -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	for side: float in [-1.0, 1.0]:
 		if form == Form.FACE:
-			out.append(to_global(_cell_place(Vector2(side * config.socket_at.x, config.socket_at.y))))
+			out.append(to_global(_places[_places.size() - (2 if side < 0.0 else 1)].origin))
 		else:
-			out.append(to_global(_places[0] * Vector3(side * 0.13, 0.075, 0.12)))
+			out.append(to_global(_places[0] * Vector3(side * 0.152, 0.085, 0.1)))
 	return out
 
 
 ## Quante maschere si vedono adesso.
 func masks_shown() -> int:
-	return _masks.visible_instance_count
+	return _visible
 
 
 ## Dove sta una maschera, nel suo spazio.
@@ -213,8 +247,9 @@ func mask_place(i: int) -> Transform3D:
 	return _places[i]
 
 
-func mask_mesh() -> Mesh:
-	return _mask_mesh
+## La forma di una maschera adesso, col cappuccio.
+func mask_mesh(i: int) -> Mesh:
+	return _crowds[_kinds[i]].mesh
 
 
 func faces_shown(i: int) -> float:
@@ -236,7 +271,10 @@ func girth_at(part: float) -> float:
 
 ## Quanti triangoli si disegnano, ombra esclusa.
 func triangles() -> int:
-	return _count(_sheath.mesh) + _count(_mask_mesh) * masks_shown()
+	var out: int = _count(_sheath.mesh) + (_count(_shroud.mesh) if form == Form.FACE else 0)
+	for many: MultiMesh in _crowds:
+		out += _count(many.mesh) * many.visible_instance_count
+	return out
 
 
 ## Il rilievo su cui sta: l'ombra ci si posa sopra.
@@ -287,39 +325,45 @@ func _lay_out() -> void:
 		_seats.append(Vector2(config.neck_from - config.neck_step * i, config.neck_degrees[i % config.neck_degrees.size()]))
 	for i: int in config.coil_count:
 		_seats.append(Vector2(config.coil_from - config.coil_step * i, config.coil_degrees[i % config.coil_degrees.size()]))
-	var rows: int = floori(config.face_half.y / config.face_step.y)
-	var columns: int = ceili(config.face_half.x / config.face_step.x)
-	for row: int in range(-rows, rows + 1):
-		var high: float = row * config.face_step.y
-		var wide: float = config.face_half.x * sqrt(maxf(1.0 - pow(high / config.face_half.y, 2.0), 0.0))
-		if high < 0.0:
-			wide *= lerpf(1.0, config.jaw, -high / config.face_half.y)
-		for column: int in range(-columns - 1, columns + 1):
-			var across: float = (column + (0.5 if row % 2 != 0 else 0.0)) * config.face_step.x
-			if absf(across) <= wide:
-				_cells.append(Vector2(across, high))
+	for i: int in face.count:
+		_cells.append(i)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 4
 	for i: int in range(_cells.size() - 1, 0, -1):
-		var j: int = rng.randi_range(0, i)
-		var kept: Vector2 = _cells[i]
-		_cells[i] = _cells[j]
-		_cells[j] = kept
+		_swap_cells(i, rng.randi_range(0, i))
 	# Quella in ritardo finisce in mezzo al volto: è l'ultima a voltarsi.
 	var middle: int = 0
 	for i: int in _cells.size():
-		if _cells[i].length() < _cells[middle].length():
+		if face.cells[_cells[i]].length() < face.cells[_cells[middle]].length():
 			middle = i
-	var other: Vector2 = _cells[config.late]
-	_cells[config.late] = _cells[middle]
-	_cells[middle] = other
+	_swap_cells(config.late, middle)
+	_cells.append_array(PackedInt32Array([-1, -1]))
 	for i: int in _cells.size():
 		_crooked.append(deg_to_rad(clampf(rng.randfn(0.0, config.crooked), -2.0 * config.crooked, 2.0 * config.crooked)))
+	var seen: PackedInt32Array = PackedInt32Array()
+	seen.resize(KINDS)
+	for i: int in _cells.size():
+		var kind: int = ORDER[i % ORDER.size()] if i < _seats.size() else rng.randi_range(0, KINDS - 1)
+		if _cells[i] < 0:
+			kind = PUPIL
+		_kinds.append(kind)
+		_ranks.append(seen[kind])
+		seen[kind] += 1
 	_yaws.resize(_seats.size())
 	_offs.resize(_seats.size())
 	_shown.resize(_cells.size())
+	_spots.resize(_cells.size())
+	_deep.resize(_cells.size())
+	_lit.resize(_cells.size())
+	_skin.resize(_cells.size())
 	_places.resize(_cells.size())
 	_past.resize(ceili(config.late_seconds / MEMORY_STEP))
+
+
+func _swap_cells(a: int, b: int) -> void:
+	var kept: int = _cells[a]
+	_cells[a] = _cells[b]
+	_cells[b] = kept
 
 
 # seconds = quanto è passato: le maschere si scostano piano (INF = subito al loro posto).
@@ -330,21 +374,27 @@ func _pose(seconds: float) -> void:
 		for i: int in _seats.size():
 			_places[i] = _on_body(i, _goal_of(i))
 		_stack(seconds)
-	_masks.visible_instance_count = _cells.size() if form == Form.FACE else _seats.size()
-	for i: int in _masks.visible_instance_count:
+	for i: int in _visible:
 		if form == Form.FACE:
 			_places[i] = _on_face(i, _goal_of(i))
-		_masks.set_instance_transform(i, _places[i])
-		var dyed: float = 0.0
-		var dye: Color = Color.WHITE
-		if form == Form.FACE and i in _pupils:
-			dyed = config.pupil_tint
-			dye = config.pupil_color
+		# Trasparenza a zero: il colore è solo quanta luce prende.
+		var light: float = lerpf(config.coil_light, 1.0, _seats[i].x) if form == Form.BODY else 1.0
+		var dye: Color = Color(light, light, light, 0.0)
+		var gaze: float = 1.0
+		if form == Form.FACE and _cells[i] < 0:
+			dye = Color(config.pupil_color, config.pupil_tint)
+		elif form == Form.FACE:
+			dye = Color(config.face_shadow.lerp(config.face_light, _lit[i]), 0.0)
+			gaze = config.face_eyes
 		if _marked and i == DYED:
-			dyed = 0.95
-			dye = _mark
-		_masks.set_instance_color(i, dye)
-		_masks.set_instance_custom_data(i, Color(_open, 1.0, dyed, float(i) / _cells.size()))
+			dye = Color(_mark, 0.95)
+		# Bocca e occhi stanno in un numero solo: la parte intera è la bocca in 64 passi, il resto gli occhi.
+		var root: Vector3 = _root_of(i) if form == Form.BODY else Vector3.ZERO
+		var many: MultiMesh = _crowds[_kinds[i]]
+		many.set_instance_transform(_ranks[i], _places[i])
+		many.set_instance_color(_ranks[i], dye)
+		many.set_instance_custom_data(_ranks[i], Color(roundf(_open * 64.0) + 0.5 * gaze, root.x, root.y, root.z))
+	_shroud.transform = Transform3D(Basis(Vector3.UP, _face_yaw).scaled(Vector3.ONE * config.face_height), config.face_center)
 	for shadow: ShaderMaterial in _shadows:
 		shadow.set_shader_parameter(&"ground", global_position.y)
 
@@ -408,6 +458,14 @@ func _on_body(i: int, goal: Vector3) -> Transform3D:
 	return Transform3D(_facing(at, goal, _crooked[i] + 0.03 * sin(_seconds * 1.1 + i * 2.0)).scaled_local(Vector3.ONE * config.mask_size), at)
 
 
+# Da dove esce il cappuccio di una maschera, nel suo spazio: dal cuore della stoffa, un po' più giù, ma
+# sempre dietro di lei, se no la stoffa le passerebbe negli occhi.
+func _root_of(i: int) -> Vector3:
+	var root: Vector3 = _places[i].affine_inverse() * _along(_way, maxf(_seats[i].x - config.hood_back, 0.0))
+	root.z = minf(root.z, -config.hood_deep)
+	return root
+
+
 # Dalla più lontana alla più vicina a chi guardano: ognuna si scosta in avanti finché non tocca né la
 # stoffa né quelle che copre.
 func _stack(seconds: float) -> void:
@@ -452,7 +510,8 @@ func _over_others(place: Transform3D, settled: PackedInt32Array, wide: float, ta
 		var deep: float = apart.dot(facing)
 		var aside: Vector3 = apart - facing * deep
 		var up: float = aside.y / maxf(sqrt(1.0 - facing.y * facing.y), 0.3)
-		var over: float = 1.0 - Vector2(sqrt(maxf(aside.length_squared() - up * up, 0.0)) / wide, up / tall).length()
+		# Un ovale squadrato: la fronte è larga, e gli angoli di due vicine si toccano prima di un'ellisse.
+		var over: float = 1.0 - pow(pow(sqrt(maxf(aside.length_squared() - up * up, 0.0)) / wide, SQUARE) + pow(absf(up) / tall, SQUARE), 1.0 / SQUARE)
 		if over > 0.0:
 			lift = maxf(lift, deep + config.tile * config.mask_size * sqrt(minf(over * 6.0, 1.0)))
 	return lift
@@ -484,22 +543,22 @@ func _off_cloth(place: Transform3D, cloth: PackedVector4Array) -> Vector3:
 	return moved
 
 
-# Al suo posto nel volto grande: la faccia verso goal, o la schiena.
+# Al suo posto nel volto grande: la faccia verso goal (e un po' come la pelle lì sotto), o voltata.
 func _on_face(i: int, goal: Vector3) -> Transform3D:
-	var at: Vector3 = _cell_place(_cells[i]) + Vector3.UP * 0.015 * sin(_seconds * 1.6 + i * 1.7)
-	var turned: float = PI * (1.0 - smoothstep(0.0, 1.0, _shown[i])) * (1.0 if i % 2 == 0 else -1.0)
-	var turn: Basis = _facing(at, goal, _crooked[i] * 0.6) * Basis(Vector3.UP, turned)
-	# Di schiena la pancia va all'indietro: viene un po' avanti, se no bucherebbe quella dietro.
-	at += (goal - at).normalized() * config.face_back_ahead * (1.0 - _shown[i])
-	return Transform3D(turn.scaled_local(Vector3.ONE * config.face_mask_size), at)
+	var turned: Basis = Basis(Vector3.UP, _face_yaw)
+	var spot: Vector2 = _pupil_spot(i) if _cells[i] < 0 else _spots[i]
+	var at: Vector3 = config.face_center + turned * (Vector3(spot.x, spot.y, _deep[i]) * config.face_height)
+	var way: Vector3 = (goal - at).normalized().lerp(turned * _skin[i], 0.0 if _cells[i] < 0 else config.face_follow)
+	var back: float = PI * (1.0 - smoothstep(0.0, 1.0, _shown[i])) * (1.0 if i % 2 == 0 else -1.0)
+	var size: float = face.size * config.face_height * (config.pupil_scale if _cells[i] < 0 else 1.0)
+	return Transform3D((_facing(at, at + way, _crooked[i] * 0.6) * Basis(Vector3.UP, back)).scaled_local(Vector3.ONE * size), at)
 
 
-func _cell_place(cell: Vector2) -> Vector3:
-	var center: Vector3 = Vector3(config.face_center.x, 0.0, config.face_center.z)
-	# Tre strati a scacchi: due vicine non stanno mai nello stesso.
-	var row: float = cell.y / config.face_step.y
-	var ahead: float = config.face_layer * (posmod(roundi(cell.x / config.face_step.x + 1.5 * row), 3) - 1)
-	return center + Basis(Vector3.UP, _face_yaw) * Vector3(cell.x, config.face_center.y + cell.y, ahead - config.face_bend * cell.x * cell.x)
+# Le pupille vanno, dentro gli occhi, dalla parte di chi guardano.
+func _pupil_spot(i: int) -> Vector2:
+	var to: Vector3 = Basis(Vector3.UP, -_face_yaw) * (_aim - config.face_center)
+	var moved: Vector2 = (Vector2(to.x, to.y) * 1.6 / maxf(to.length(), 0.01)).limit_length(1.0) * config.pupil_reach
+	return Vector2(face.eye_at.x * (1.0 if i == _cells.size() - 1 else -1.0), face.eye_at.y) + moved
 
 
 func _facing(from: Vector3, to: Vector3, roll: float) -> Basis:
@@ -507,33 +566,19 @@ func _facing(from: Vector3, to: Vector3, roll: float) -> Basis:
 	return Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, -asin(clampf(way.y, -0.999, 0.999))) * Basis(Vector3.BACK, roll)
 
 
-# Le pupille vanno dalla parte di chi guardano: in ogni occhio la maschera più vicina, sempre almeno una.
-func _find_pupils() -> void:
-	var to: Vector3 = Basis(Vector3.UP, -_face_yaw) * (_aim - config.face_center)
-	var moved: Vector2 = (Vector2(to.x, to.y) * 1.6 / maxf(to.length(), 0.01)).limit_length(1.0) * config.pupil_reach
-	_pupils.clear()
-	for side: float in [-1.0, 1.0]:
-		var middle: Vector2 = Vector2(side * config.socket_at.x, config.socket_at.y) + moved
-		var nearest: int = 0
-		for i: int in _cells.size():
-			if _cells[i].distance_to(middle) < _cells[nearest].distance_to(middle):
-				nearest = i
-			if _cells[i].distance_to(middle) < config.pupil_radius:
-				_pupils.append(i)
-		if nearest not in _pupils:
-			_pupils.append(nearest)
-
-
-# Chi mostra la faccia (1) e chi la schiena (0), secondo l'espressione.
-func _light(i: int) -> float:
-	if i in _pupils:
-		return 1.0
-	var cell: Vector2 = _cells[i]
-	var wide: float = absf(cell.x)
-	if Vector2((wide - config.socket_at.x) / config.socket_half.x, (cell.y - config.socket_at.y) / config.socket_half.y).length() < 1.0:
-		return 0.0
-	if expression == Look.SMILE:
-		var line: float = -config.smile.y + config.smile.z * wide * wide
-		return 0.0 if wide < config.smile.x and absf(cell.y - line) < config.smile.w else 1.0
-	var tall: float = config.mouth_tall.y if expression == Look.GAPE else config.mouth_tall.x
-	return 0.0 if Vector2(wide / config.mouth_half, (cell.y + config.mouth_down) / tall).length() < 1.0 else 1.0
+# Ogni maschera va verso l'espressione di adesso: chi si deve voltare si volta, e la pelle si muove.
+func _ease_face(seconds: float) -> void:
+	var turn: float = seconds / (config.turn_seconds * 2.0)
+	var blend: float = 1.0 - exp(-3.0 * seconds / config.face_change)
+	for i: int in _cells.size():
+		if _cells[i] < 0:
+			_shown[i] = 1.0
+			_deep[i] = face.eye_depth + config.pupil_ahead
+			_skin[i] = Vector3.BACK
+			continue
+		var at: int = expression * face.count + _cells[i]
+		_shown[i] = move_toward(_shown[i], face.shown[at], turn)
+		_spots[i] = _spots[i].lerp(face.cells[at], blend)
+		_deep[i] = lerpf(_deep[i], face.depths[at], blend)
+		_lit[i] = lerpf(_lit[i], face.lights[at], blend)
+		_skin[i] = _skin[i].lerp(face.normals[at], blend)

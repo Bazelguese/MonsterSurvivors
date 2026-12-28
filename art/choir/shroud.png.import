@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ci5wecexbgmgx"
-path="res://.godot/imported/mask.png-11591628c8d7f3eda340ff59bd4376db.ctex"
+uid="uid://ger6pb73uxak"
+path="res://.godot/imported/shroud.png-88addf03db16cd1e9ad60dcde339191c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/choir/mask.png"
-dest_files=["res://.godot/imported/mask.png-11591628c8d7f3eda340ff59bd4376db.ctex"]
+source_file="res://art/choir/shroud.png"
+dest_files=["res://.godot/imported/shroud.png-88addf03db16cd1e9ad60dcde339191c.ctex"]
 
 [params]
 

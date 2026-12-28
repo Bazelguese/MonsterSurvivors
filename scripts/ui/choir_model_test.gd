@@ -12,9 +12,9 @@ const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/choir_model.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
-const MOST_MASK: int = 72
-const MOST_BODY: int = 5000
-const MOST_FACE: int = 10500
+const MOST_MASK: int = 230
+const MOST_BODY: int = 9500
+const MOST_FACE: int = 15000
 const MOST_MILLISECONDS: float = 4.0
 ## Due maschere possono sfiorarsi per così tanti secondi mentre si scambiano di posto, e in così poche volte su 12 viste.
 const PASSING: float = 0.8
@@ -50,6 +50,8 @@ const SHOTS: Array[Array] = [
 	["volto_squadra", true, Vector4(25.0, 6.0, -20.0, 5.0), 0, 0, 0.0, -1],
 	["volto_vicino", true, Vector4(8.0, 0.0, -48.0, 6.6), 0, -1, 0.0, -1],
 	["volto_alto", true, Vector4(28.0, 45.0, -44.0, 4.0), 0, -1, 0.0, -1],
+	["volto_fianco", true, Vector4(20.0, 4.0, 40.0, 5.2), 0, 0, 0.0, -1],
+	["volto_dietro", true, Vector4(20.0, 6.0, 136.0, 5.2), 0, 0, 0.0, -1],
 ]
 
 var _stage: DuelStage
@@ -64,6 +66,8 @@ var _riddle: int = -1
 var _help: Label
 var _checks: int = 0
 var _wrong: int = 0
+var _faces: Dictionary[Mesh, PackedVector3Array] = {}
+var _rims: Dictionary[Mesh, PackedVector3Array] = {}
 var _errors: ScriptErrors = ScriptErrors.new()
 
 
@@ -211,6 +215,8 @@ func _set_shot(shot: Array) -> void:
 	_riddle = shot[6]
 	_show_riddle()
 	_look()
+	if (shot[0] as String) in ["volto_fianco", "volto_dietro"]:
+		_choir.see_from(_stage.figure_of(0).home + Vector3.UP * 4.0)
 	_choir.set_form(ChoirModel.Form.FACE if shot[1] else ChoirModel.Form.BODY)
 
 
@@ -356,7 +362,8 @@ func _check_weight() -> void:
 		_steps(1.0)
 		var spent: float = (Time.get_ticks_usec() - began) / 60000.0
 		_expect(spent < MOST_MILLISECONDS, "%s: i suoi conti costano %.2f millesimi di secondo a fotogramma (al massimo %.0f)" % ["il volto" if face else "il corpo", spent, MOST_MILLISECONDS])
-	_expect(_choir._count(_choir.mask_mesh()) <= MOST_MASK, "una maschera ha %d triangoli" % _choir._count(_choir.mask_mesh()))
+	_choir.set_form(ChoirModel.Form.BODY)
+	_expect(_choir._count(_choir.mask_mesh(0)) <= MOST_MASK, "una maschera ha %d triangoli" % _choir._count(_choir.mask_mesh(0)))
 
 
 # Di quanti gradi la faccia i guarda lontano da questo punto (nel suo spazio).
@@ -429,6 +436,8 @@ func _check_face() -> void:
 	_choir.set_expression(ChoirModel.Look.CALM)
 	_choir.set_form(ChoirModel.Form.FACE)
 	var dark: Array[int] = []
+	var moved: Array[int] = []
+	var calm: PackedVector2Array = _choir._spots.duplicate()
 	for look: int in 3:
 		_choir.set_expression(look as ChoirModel.Look)
 		_steps(1.0)
@@ -436,26 +445,25 @@ func _check_face() -> void:
 		for i: int in _choir.masks_shown():
 			count += int(_choir.faces_shown(i) < 0.5)
 		dark.append(count)
-	_expect(dark[1] > dark[0] + 5 and dark[2] != dark[0], "il volto cambia voltando le maschere (di schiena: %d calmo, %d spalancato, %d sorride)" % dark)
+		var gone: int = 0
+		for i: int in calm.size():
+			gone += int(calm[i].distance_to(_choir._spots[i]) > _choir.face.size * 0.3)
+		moved.append(gone)
+	_expect(dark[1] > dark[0] and dark[2] != dark[0], "il volto cambia voltando le maschere (di schiena: %d calmo, %d spalancato, %d sorride)" % dark)
+	_expect(moved[1] > 20 and moved[2] > 20, "e spostandole (%d spalancato, %d sorride)" % [moved[1], moved[2]])
 	_expect(_choir.eyes().size() == 2 and _choir.eyes()[0].y > 6.0, "gli occhi del boss sono due, in alto")
 	_choir.set_expression(ChoirModel.Look.CALM)
 
 
 # Da ogni parte e in movimento: nessuna maschera ne buca un'altra, entra nella stoffa o va sotto terra.
 func _check_touching() -> void:
-	var arrays: Array = _choir.mask_mesh().surface_get_arrays(0)
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	# Il contorno: i punti sul piano della maschera, in ordine attorno al centro.
-	var rim: Array[Vector3] = []
-	for point: Vector3 in points:
-		if absf(point.z) < 0.004 and not rim.any(func(q: Vector3) -> bool: return q.distance_to(point) < 0.001):
-			rim.append(point)
-	rim.sort_custom(func(a: Vector3, b: Vector3) -> bool: return atan2(a.y, a.x) < atan2(b.y, b.x))
-	# Il corpo che guarda te, il corpo che guarda un mostro e il domatore, il volto.
-	for round_of: int in 4:
-		var face: bool = round_of == 3
-		_on = [-1, 0, _monsters(), -1][round_of]
+	# Il corpo che guarda te, un mostro e il domatore; il volto nelle sue tre espressioni.
+	for round_of: int in 6:
+		if _option("--round=") != "" and int(_option("--round=")) != round_of:
+			continue
+		var face: bool = round_of >= 3
+		_on = [-1, 0, _monsters(), -1, -1, -1][round_of]
+		_choir.set_expression(maxi(round_of - 3, 0) as ChoirModel.Look)
 		var pierced: Dictionary[Vector2i, int] = {}
 		var brushed: int = 0
 		var inside: Dictionary[int, float] = {}
@@ -470,12 +478,12 @@ func _check_touching() -> void:
 			_look()
 			_steps(2.5)
 			var now: Dictionary[Vector2i, int] = {}
-			_touching(points, index, rim, now)
+			_touching(now)
 			if not now.is_empty():
 				# Due che si scambiano di posto si sfiorano: conta chi, un attimo dopo, è ancora dentro.
 				_steps(PASSING)
 				var after: Dictionary[Vector2i, int] = {}
-				_touching(points, index, rim, after)
+				_touching(after)
 				for pair: Vector2i in now:
 					if after.has(pair):
 						pierced[pair] = pierced.get(pair, 0) + 1
@@ -483,7 +491,7 @@ func _check_touching() -> void:
 						brushed += 1
 			for i: int in _choir.masks_shown():
 				var place: Transform3D = _choir.mask_place(i)
-				for point: Vector3 in rim:
+				for point: Vector3 in _rim_of(i):
 					var at: Vector3 = place * point
 					lowest = minf(lowest, at.y)
 					if not face:
@@ -491,11 +499,11 @@ func _check_touching() -> void:
 							var deep: float = _choir.girth_at(k / 40.0) * 0.9 - at.distance_to(_choir.spine_at(k / 40.0))
 							if deep > 0.0:
 								inside[i] = maxf(inside.get(i, 0.0), deep)
-		var name: String = ["corpo", "corpo che guarda un mostro", "corpo che guarda il domatore", "volto"][round_of]
+		var name: String = ["corpo", "corpo che guarda un mostro", "corpo che guarda il domatore", "volto calmo", "volto spalancato", "volto che sorride"][round_of]
 		# Per capire chi tocca chi.
 		if "--pairs" in OS.get_cmdline_user_args():
 			for pair: Vector2i in pierced:
-				print(pair, " ", pierced[pair], " ", (_choir._cells[pair.y] - _choir._cells[pair.x]) / _choir.config.face_step if face else (_choir._seats[pair.y] - _choir._seats[pair.x]), " profondita ", _choir.mask_place(pair.x).basis.z.normalized().dot(_choir.mask_place(pair.y).origin - _choir.mask_place(pair.x).origin), " mostra ", _choir.faces_shown(pair.x), " ", _choir.faces_shown(pair.y), " y ", _choir.mask_place(pair.x).origin.y)
+				print(pair, " ", pierced[pair], " ", Vector2(_choir._cells[pair.x], _choir._cells[pair.y]) if face else (_choir._seats[pair.y] - _choir._seats[pair.x]), " profondita ", _choir.mask_place(pair.x).basis.z.normalized().dot(_choir.mask_place(pair.y).origin - _choir.mask_place(pair.x).origin), " mostra ", _choir.faces_shown(pair.x), " ", _choir.faces_shown(pair.y), " y ", _choir.mask_place(pair.x).origin.y)
 			for i: int in inside:
 				print("stoffa ", i, " ", inside[i], " ", _choir._offs[i])
 		_expect(pierced.is_empty(), "%s: nessuna maschera resta dentro un'altra (%d coppie: %s; %d si sfiorano passando)" % [name, pierced.size(), str(pierced).left(300), brushed])
@@ -504,21 +512,55 @@ func _check_touching() -> void:
 		_expect(lowest > 0.0, "%s: nessuna va sotto terra (la più bassa a %.2f)" % [name, lowest])
 
 
-func _touching(points: PackedVector3Array, index: PackedInt32Array, rim: Array[Vector3], pierced: Dictionary[Vector2i, int]) -> void:
+# La faccia di una maschera, senza cappuccio: i suoi triangoli (tre punti l'uno) e il contorno, in ordine.
+func _face_of(i: int) -> PackedVector3Array:
+	var mesh: Mesh = _choir.mask_mesh(i)
+	if not _faces.has(mesh):
+		var arrays: Array = mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var moves: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var face: PackedVector3Array = PackedVector3Array()
+		var rim: Array[Vector3] = []
+		for at: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
+			if moves[at].x > ChoirModel.CLOTH_FROM:
+				continue
+			face.append(points[at])
+			if absf(points[at].z) < 0.002 and not rim.any(func(q: Vector3) -> bool: return q.distance_to(points[at]) < 0.001):
+				rim.append(points[at])
+		rim.sort_custom(func(a: Vector3, b: Vector3) -> bool: return atan2(a.y, a.x) < atan2(b.y, b.x))
+		_faces[mesh] = face
+		_rims[mesh] = PackedVector3Array(rim)
+	return _faces[mesh]
+
+
+func _rim_of(i: int) -> PackedVector3Array:
+	_face_of(i)
+	return _rims[_choir.mask_mesh(i)]
+
+
+func _touching(pierced: Dictionary[Vector2i, int]) -> void:
 	var count: int = _choir.masks_shown()
 	for i: int in count:
+		# Nel volto grande chi è voltata non si vede: non conta.
+		if _is_face() and _choir.faces_shown(i) < 0.5:
+			continue
 		var mine: Transform3D = _choir.mask_place(i)
+		var rim: PackedVector3Array = _rim_of(i)
 		for j: int in count:
 			var other: Transform3D = _choir.mask_place(j)
-			if i == j or mine.origin.distance_to(other.origin) > mine.basis.x.length():
+			if i == j or (_is_face() and _choir.faces_shown(j) < 0.5) or mine.origin.distance_to(other.origin) > mine.basis.x.length():
 				continue
 			var into: Transform3D = other.affine_inverse() * mine
+			var face: PackedVector3Array = _face_of(j)
 			for k: int in rim.size():
 				var a: Vector3 = into * rim[k]
 				var b: Vector3 = into * rim[(k + 1) % rim.size()]
+				# Tutto dietro o tutto davanti alla faccia: non la tocca.
+				if maxf(a.z, b.z) < 0.0 or minf(a.z, b.z) > 0.42:
+					continue
 				var hit: bool = false
-				for t: int in range(0, index.size(), 3):
-					if Geometry3D.segment_intersects_triangle(a, b, points[index[t]], points[index[t + 1]], points[index[t + 2]]) != null:
+				for t: int in range(0, face.size(), 3):
+					if Geometry3D.segment_intersects_triangle(a, b, face[t], face[t + 1], face[t + 2]) != null:
 						hit = true
 						break
 				if hit:

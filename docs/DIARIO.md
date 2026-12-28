@@ -6174,3 +6174,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
 - Giudizio di Davide: "Sì", gli viene voglia di ricominciare col mostro nuovo. PR 179 unita.
 - Aperto: la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.
+
+## 2026-12-28 — Il Coro: si riparte, il corpo rifatto (C1)
+
+- Davide: "Passiamo al prossimo boss, le animazioni in combat ci penseremo in un altro momento", poi "Parti dal Coro". Il Padrone resta fermo a P4a, unito al ramo principale.
+- Rifatto il corpo del 27, che da vicino sembrava fatto di uova: sei calchi dello stesso volto umano (calmo, piange, canta, ride, vecchio, rotto), con occhi e bocca bucati davvero; ogni maschera ha un cappuccio che nasce dalla stoffa.
+- Rifatto il volto di metà vita: la stessa faccia, enorme, con 161 maschere sul suo rilievo dentro un cappuccio solo; sorride e si spalanca voltando e spostando le maschere.
+- Prove della vetrina: 23 e 25, tutte passate (nessuna maschera ne buca un'altra, in nessuna espressione). Le maschere sulle spire sono 18 invece di 22: più fitte si toccavano.
+- Aperto: il giudizio di Davide; gli fps sul suo PC (circa 8.400 triangoli col corpo, 14.760 col volto).
