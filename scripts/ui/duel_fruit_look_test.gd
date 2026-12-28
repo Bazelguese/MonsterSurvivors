@@ -646,10 +646,11 @@ const FILM: Array[Array] = [
 ]
 
 
-## Le riprese del passo F3a (--set=f3a). ghost = il fantasma, da quando c'è a quando si butta sul boss.
+## Le riprese del passo F3a (--set=f3a). ghost = il fantasma, da quando c'è a quando si
+## butta sul boss; guard = il frutto davanti al domatore.
 const FILM_F3A: Array[Array] = [
 	["medusa_ciclope", "kumquattro", ""], ["furetto_mascherato", "ciliegemelle", ""], ["tasso_occhi", "dattilografo", ""],
-	["colibri_vortice", "pesca_grossa", ""], ["talpa_geode", "carambolata", ""], ["lumaca_felce", "avvocado", "boss"], ["furetto_mascherato", "fantasmango", "ghost"],
+	["colibri_vortice", "pesca_grossa", ""], ["talpa_geode", "carambolata", ""], ["lumaca_felce", "avvocado", "guard"], ["furetto_mascherato", "fantasmango", "ghost"],
 ]
 
 
@@ -658,7 +659,7 @@ func _film_tour() -> void:
 	var part: PackedStringArray = _option("part", "1/1").split("/")
 	for k: int in range(part[0].to_int() - 1, takes.size(), part[1].to_int()):
 		var take: Array = takes[k]
-		await _open_with(take[1], 3 if take[2] == "mate" else 1, take[0])
+		await _open_with(take[1], 3 if take[2] in ["mate", "ghost", "guard"] or take[1] == "ciliegemelle" else 1, take[0])
 		_duel.interventions_offered.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null) -> void: _duel.on_action_chosen.call_deferred(0))
 		var lines: PackedStringArray = [(load("res://data/monsters/%s.tres" % take[0]) as MonsterData).stages[2].display_name + (": l'attacco base" if take[1] == "" else "")]
 		for fruit: String in (take[1] as String).split("+", false):
@@ -689,6 +690,11 @@ func _film_tour() -> void:
 				await get_tree().process_frame
 			cut = Engine.get_frames_drawn()
 			await _pause(1.9)
+			_cut(k, 1, cut)
+		elif take[2] == "guard":
+			await _until(func() -> bool: return not _view().places(Duel.GUARD_TAMER).is_empty())
+			cut = Engine.get_frames_drawn()
+			await _pause(1.8)
 			_cut(k, 1, cut)
 		elif take[2] == "ghost":
 			_duel._tamer_hp = 100000
