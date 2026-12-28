@@ -78,3 +78,6 @@ extends Resource
 ## E per quante file, da un muro, la pressione torna indietro (una per fotogramma). Senza un limite
 ## una folla che ha toccato un muro una volta resterebbe cambiata per sempre, anche in campo aperto.
 @export_range(1, 255) var crowd_cut_rows: int = 1
+## Quante coppie di vicini al più guarda la folla per ogni nemico, in ognuna delle cinque celle che
+## controlla (la sua e quattro attorno). Sotto 16 un mucchio non si apre più abbastanza in fretta.
+@export_range(16, 2000) var crowd_pairs_most: int = 24

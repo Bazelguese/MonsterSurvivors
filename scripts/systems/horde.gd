@@ -515,6 +515,15 @@ var _push: PackedVector2Array = PackedVector2Array()
 # può ancora tornare indietro, 0 = non è segnato; e se ce n'è almeno uno.
 var _cut: PackedByteArray = PackedByteArray()
 var _any_cut: bool = false
+# Quante coppie ha guardato la folla nell'ultimo giro, se c'era una cella oltre il tetto (vedi
+# HordeConfig.crowd_pairs_most); se no 0, e non si contano.
+var _pairs_seen: int = 0
+# Accanto a un ostacolo: dov'era ognuno l'ultima volta che si è chiesto alla mappa, e per quale
+# genere (0 = mai chiesto). Chi è ancora fermo lì non lo richiede.
+var _judged_at: PackedVector2Array = PackedVector2Array()
+var _judged_as: PackedByteArray = PackedByteArray()
+const JUDGED_WALKS: int = 1
+const JUDGED_FLOATS: int = 2
 var _step_from: PackedVector2Array = PackedVector2Array()  # dov'era a inizio fotogramma (solo con una mappa che ferma)
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
@@ -854,6 +863,8 @@ func _ready() -> void:
 	_push.resize(config.capacity)
 	_cut.resize(config.capacity)
 	_step_from.resize(config.capacity)
+	_judged_at.resize(config.capacity)
+	_judged_as.resize(config.capacity)
 	_arounds.resize(config.capacity)
 	_ways.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -1220,6 +1231,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_down_left[i] = 0.0
 		_knock[i] = Vector2.ZERO
 		_cut[i] = 0
+		_judged_as[i] = 0
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
 		_facing_right[i] = 1 if (_tamer_pos - p).dot(_facing_side) > 0.0 else 0
@@ -4237,6 +4249,13 @@ func _update_enemies(sim_delta: float) -> void:
 	var cut_now: PackedByteArray = PackedByteArray()
 	if obstacles != null:
 		cut_now.resize(config.capacity)
+	# E su una mappa, di ogni elenco si guardano al più `most` coppie: un mucchio schiacciato in una
+	# cella sola costerebbe col quadrato di quanti sono. Una coppia saltata non spinge e non passa la
+	# pressione, ma ognuno ne ha comunque altre. Si conta solo se una cella è così piena.
+	var most: int = config.crowd_pairs_most
+	var capped: bool = obstacles != null and _has_crammed_cell(most)
+	var pairs: int = 0
+	var pairs_left: int = most
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			continue  # non è nella griglia
@@ -4277,6 +4296,13 @@ func _update_enemies(sim_delta: float) -> void:
 					else:
 						_push[j] -= shove
 				j = next[j]
+				if capped:
+					pairs += 1
+					pairs_left -= 1
+					if pairs_left == 0 or j == -1:
+						pairs_left = most
+						break
+	_pairs_seen = pairs
 
 	# 3) Spinta applicata, contatto col domatore, disegno.
 	var push_share: float = minf(config.separation_strength * sim_delta, 1.0)
@@ -4413,8 +4439,11 @@ func _update_enemies(sim_delta: float) -> void:
 				var step_sq: float = _step_from[i].distance_squared_to(p)
 				var clear: bool = p.x >= marks_left and p.x <= marks_right and p.y >= marks_top and p.y <= marks_bottom \
 						and marks[int((p.y - marks_top) / marks_cell + 0.5) * marks_cols + int((p.x - marks_left) / marks_cell + 0.5)] == 0
-				# Chi è a terra non fluttua: sta dove si cammina.
-				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
+				# Chi è a terra non fluttua: sta dove si cammina. Chi non si è mosso da dove la mappa
+				# l'ha già messo, per lo stesso genere, è ancora a posto.
+				if (not clear or step_sq > sure_step_sq) \
+						and not (step_sq == 0.0 and _judged_at[i] == p and _judged_as[i] == (JUDGED_FLOATS if _floats(i) and not downed else JUDGED_WALKS)) \
+						and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
 						and not _is_airborne(i):
 					var floats: bool = _floats(i) and not downed
 					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
@@ -4445,6 +4474,8 @@ func _update_enemies(sim_delta: float) -> void:
 					if _knock[i] != Vector2.ZERO and (landing - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
 						_knock[i] = Vector2.ZERO
 					p = kept
+					_judged_at[i] = kept
+					_judged_as[i] = JUDGED_FLOATS if floats else JUDGED_WALKS
 			elif border != null and border.is_outside(p):
 				# Oltre la linea: il passo si rifà scivolandoci lungo, con la domanda esatta.
 				# È cara, quindi solo per chi finirebbe in una cella segnata; sulla griglia
@@ -4824,6 +4855,17 @@ func _pass_states() -> void:
 			state_passed.emit(passed[0], _pos[best], attack.attack_type.color)
 
 
+# Vero se in una cella della griglia ci sono più di `most` nemici. In fila per cella, un gruppo così
+# lungo passa per forza da uno dei posti che si guardano, uno ogni most + 1: si fa in un attimo.
+func _has_crammed_cell(most: int) -> bool:
+	var cells: PackedInt32Array = _cell.slice(0, _count)
+	cells.sort()
+	for k: int in range(0, _count, most + 1):
+		if cells.bsearch(cells[k], false) - cells.bsearch(cells[k]) > most:
+			return true
+	return false
+
+
 # Vero se di una spinta della folla la mappa ha lasciato passare meno di crowd_cut_below. `step` è
 # tutto il passo (con la strada fatta da solo), `landing` lo stesso dopo il tetto, `lost` quello che
 # la mappa ne ha tolto: alla spinta si conta solo la sua parte verso il muro, il resto è del passo.
@@ -4857,6 +4899,8 @@ func _remove_dead() -> void:
 		_knock[i] = _knock[last]
 		_push[i] = _push[last]
 		_cut[i] = _cut[last]
+		_judged_at[i] = _judged_at[last]
+		_judged_as[i] = _judged_as[last]
 		_status[i] = _status[last]
 		_facing_right[i] = _facing_right[last]
 		_flash_left[i] = _flash_left[last]
@@ -5423,6 +5467,10 @@ var _graft_power: PackedFloat32Array = PackedFloat32Array()  # quante volte il s
 var _graft_source: PackedInt32Array = PackedInt32Array()
 var _fuse_group: PackedInt32Array = PackedInt32Array()  # il blocco saldato (-1 = nessuno)
 var _fuse_offset: PackedVector2Array = PackedVector2Array()  # dove sta nel blocco, dal centro
+# Se dal suo posto il centro si vede (vedi _sees_center): la casella delle strade in cui stava il
+# centro e il genere, col segno meno se non si vede; 0 = non si sa. E i giri fatti dai blocchi.
+var _fuse_seen: PackedInt32Array = PackedInt32Array()
+var _fuse_looks: int = 0
 # I blocchi della Fusione: numero -> [centro, secondi che restano, velocità,
 # distanza dal domatore del più vicino (frame prima), fermo (frame prima),
 # pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame,
@@ -5489,6 +5537,7 @@ func _m33a_resize(capacity: int) -> void:
 	_graft_source.resize(capacity)
 	_fuse_group.resize(capacity)
 	_fuse_offset.resize(capacity)
+	_fuse_seen.resize(capacity)
 	_fuse_group.fill(-1)
 
 
@@ -5499,6 +5548,7 @@ func _m33a_reset(i: int) -> void:
 	_lift_left[i] = 0.0
 	_graft_left[i] = 0.0
 	_fuse_group[i] = -1
+	_fuse_seen[i] = 0
 
 
 func _m33a_copy(i: int, from: int) -> void:
@@ -5518,6 +5568,7 @@ func _m33a_copy(i: int, from: int) -> void:
 	_graft_source[i] = _graft_source[from]
 	_fuse_group[i] = _fuse_group[from]
 	_fuse_offset[i] = _fuse_offset[from]
+	_fuse_seen[i] = _fuse_seen[from]
 
 
 # Una reazione comincia a risolversi: la Fusione farà un blocco nuovo.
@@ -5716,6 +5767,7 @@ func _land(i: int) -> void:
 func _move_fuse_groups(sim_delta: float) -> void:
 	var fresh: Dictionary = {}
 	var obstacles: MapShape = _obstacles()
+	_fuse_looks += 1
 	for g: int in _fuse_groups.keys():
 		var group: Array = _fuse_groups[g]
 		group[1] -= sim_delta
@@ -5801,7 +5853,7 @@ func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeFie
 	var p: Vector2 = _pos[i]
 	var pace: float = _speed[i] * sim_delta
 	if p.distance_squared_to(place) > pace * pace and field != null \
-			and obstacles.reached(p, group[0], _floats(i)) != group[0]:
+			and not _sees_center(i, p, group[0], obstacles):
 		# Fra lui e il centro c'è un ostacolo: chi è avanti aspetta il blocco, chi è indietro fa la
 		# stessa strada, finché non si rivedono.
 		var way: float = field.way(p, group[9])
@@ -5814,6 +5866,17 @@ func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeFie
 				return group[8]
 	_pos[i] = p.move_toward(place, pace)
 	return group[8]
+
+
+# Vero se dal nemico saldato i si arriva dritti al centro del suo blocco. La domanda alla mappa è
+# cara, e il blocco va piano: la risposta vale per HordeField.REMEMBERED giri al più, non tutti
+# nello stesso, e finché il centro non cambia casella.
+func _sees_center(i: int, p: Vector2, center: Vector2, obstacles: MapShape) -> bool:
+	var floats: bool = _floats(i)
+	var key: int = (obstacles.route_index(center) + 1) * 2 + int(floats) + 1
+	if (_fuse_looks + i) % HordeField.REMEMBERED == 0 or absi(_fuse_seen[i]) != key:
+		_fuse_seen[i] = key if obstacles.reached(p, center, floats) == center else -key
+	return _fuse_seen[i] > 0
 
 
 # Dentro la nube di Vapore: una direzione che gira piano, diversa per ognuno.

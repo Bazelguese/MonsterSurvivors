@@ -1,13 +1,13 @@
 class_name CanyonChecksCrowd
 extends RefCounted
 ## Controlli del passo K4b di docs/PIANO_CANYON.md: la folla contro i muri. Non si ammucchia col
-## passare dei secondi, e lasciato il muro torna quella di sempre; di due che si toccano si sposta chi
+## passare dei secondi né costa senza limite, e lasciato il muro torna quella di sempre; di due che si toccano si sposta chi
 ## ha più strada da fare; e la folla da sola non toglie a nessuno la spinta di un colpo.
 ## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata. Tutto il resto è fermo: l'orda
 ## va avanti a passi dati da qui, e nessuno cade.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 4
+const CHECKS: int = 5
 const STEP: float = 1.0 / 60.0
 ## Il mucchio: quanti nemici attorno al primo guado, per quanti secondi di gioco col domatore fermo
 ## accanto al guado, e quanti al più in un quadretto da 1 unità.
@@ -32,18 +32,25 @@ const PAIR_REACH: int = 5
 const PAIR_LEAST: int = 20
 const MOVED: float = 0.001
 ## La spinta di un colpo in campo aperto: quanti sono nel mucchio, quanto è lunga, quanto è scostato
-## chi la prende, quanto dista il domatore, in quante direzioni si prova e quanto dev'essere sgombro.
+## chi la prende, quanto dista il domatore, in quante direzioni si prova, quante volte più forte
+## spinge la folla e quanto dev'essere sgombro.
 const SHOVE_COUNT: int = 40
 const SHOVE_LONG: float = 6.0
 const SHOVE_APART: float = 0.1
 const SHOVE_TAMER: float = 10.0
 const SHOVE_WAYS: int = 8
+const SHOVE_FORCE: float = 2.0
 const SHOVE_ROOM: float = 20.0
 ## La folla che lascia il muro: quanti sono, quanto restano contro la riva, e dopo quanto, in campo
 ## aperto, nessuno deve più cedere al contrario (secondi).
 const LEAVE_COUNT: int = 200
 const LEAVE_PRESSED: float = 1.0
 const LEAVE_AFTER: float = 1.0
+## Il tetto alle coppie: quanti nemici in un punto solo contro la parete, per quanti secondi, e in
+## quante celle ognuno cerca i vicini (la sua e quattro attorno).
+const CAP_COUNT: int = 300
+const CAP_SECONDS: float = 5.0
+const CAP_CELLS: int = 5
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -62,6 +69,7 @@ static func run(test: CanyonGameTest) -> void:
 	_order_check(test, shape)
 	_shove_check(test, shape)
 	_leave_check(test, shape)
+	_cap_check(test, shape)
 	await test._frames(1)
 	await _pile_check(test, shape)
 	horde._tamer_pos = tamer
@@ -154,10 +162,13 @@ static func _pairs_near(shape: MapShape, roads: CanyonChecksHorde.Roads, bank: V
 
 
 # In campo aperto, in mezzo a un mucchio che lo lancia lontano nello stesso verso, chi è respinto da
-# un colpo tiene il resto della sua spinta: lì non c'è nessun ostacolo che gliela tolga.
+# un colpo tiene il resto della sua spinta: lì non c'è nessun ostacolo che gliela tolga. La folla
+# spinge più forte del solito: col tetto alle coppie (HordeConfig.crowd_pairs_most) uno solo, fuori dal
+# centro, non lo lancerebbe abbastanza lontano.
 static func _shove_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var horde: Horde = test._horde
 	var at: Vector2 = shape.start
+	var separation: float = horde.config.separation_strength
 	var tried: int = 0
 	var kept: int = 0
 	var longest: float = 0.0
@@ -171,8 +182,10 @@ static func _shove_check(test: CanyonGameTest, shape: MapShape) -> void:
 		pile[0] = at + way * SHOVE_APART
 		CanyonChecksHorde._send(horde, at - way * SHOVE_TAMER, pile, false)
 		horde._knock[0] = way * SHOVE_LONG
+		horde.config.separation_strength = separation * SHOVE_FORCE
 		horde._process(STEP)
 		var thrown: float = horde._push[0].length() * minf(horde.config.separation_strength * STEP, 1.0)
+		horde.config.separation_strength = separation
 		if thrown <= shape.sure_step():
 			continue
 		tried += 1
@@ -209,6 +222,35 @@ static func _leave_check(test: CanyonGameTest, shape: MapShape) -> void:
 		tried += 1
 	test._check("una folla che lascia il muro torna quella di sempre", tried > 0 and pressed > 0 and after == 0,
 			"%d folle da %d; segnati contro il muro %d, dopo %.0f secondo in campo aperto %d" % [tried, LEAVE_COUNT, pressed, LEAVE_AFTER, after])
+
+
+# Trecento nemici nello stesso punto, contro la parete: la folla non guarda più coppie del suo tetto, e
+# il mucchio si apre lo stesso, senza che nessuno finisca nella pietra o la passi. Un passo più corto
+# di sure_step non può averla scavalcata: si guardano solo gli altri.
+static func _cap_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var push: CanyonChecksHorde.Push = CanyonChecksHorde._walls(shape)[0]
+	var edge: Vector2 = shape.reached(push.from, push.target, false)
+	var pile: Array[Vector2] = []
+	pile.resize(CAP_COUNT)
+	pile.fill(edge)
+	CanyonChecksHorde._send(horde, push.from + (push.from - edge), pile, false)
+	var limit: int = CAP_COUNT * CAP_CELLS * horde.config.crowd_pairs_most
+	var most: int = 0
+	var wrong: int = 0
+	var beyond: int = 0
+	for frame: int in roundi(CAP_SECONDS / STEP):
+		var before: PackedVector2Array = horde._pos.slice(0, horde._count)
+		horde._process(STEP)
+		most = maxi(most, horde._pairs_seen)
+		wrong += CanyonChecksHorde._not_free(horde, shape, false)
+		for i: int in horde._count:
+			if before[i].distance_to(horde._pos[i]) > shape.sure_step():
+				beyond += int(CanyonChecksHorde._is_beyond(shape, before[i], horde._pos[i]))
+	test._check("trecento nemici in un quadretto contro la parete: le coppie guardate hanno un tetto",
+			horde._count == CAP_COUNT and most > 0 and most <= limit and wrong == 0 and beyond == 0,
+			"al più %d coppie in un fotogramma, il tetto è %d; %d volte nella pietra, %d oltre; dopo %.0f secondi al più %d in un quadretto" % [
+			most, limit, wrong, beyond, CAP_SECONDS, fullest_square(test)])
 
 
 # Mille nemici sull'altra riva del primo guado, e il domatore fermo dietro una lingua d'acqua, dove la
