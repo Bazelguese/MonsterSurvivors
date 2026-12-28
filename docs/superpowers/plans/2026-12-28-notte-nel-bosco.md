@@ -16,7 +16,7 @@ Progetto: `docs/superpowers/specs/2026-12-28-notte-nel-bosco-design.md`. Davide 
 | **N3** | L'aspetto: chiome che si aprono, terra malata che guarisce, tramonto e notte, varco chiuso, Focus fra gli alberi | foto e filmato guardati a 20, 45 e 70 gradi |
 | **N4** (fatto il 2026-12-28) | Quello che resta spento in N2: attività, passaggi, eventi, temporale, quarto che cambia, ostacoli | le loro prove passano anche qui |
 | **N5** (fatto il 2026-12-28) | Il libro della mappa del Bosco | si apre e dice il vero |
-| **N6** | Prova generale: tre classi, misure, filmato | partite intere senza errori |
+| **N6** (fatto il 2026-12-28) | Prova generale: tre classi, misure, filmato | partite intere senza errori |
 
 **Dove è facile sbagliare**
 - Un luogo col centro dentro un ostacolo: il guardiano tornerebbe a casa contro il tronco.
