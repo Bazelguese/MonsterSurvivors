@@ -68,10 +68,13 @@ const GIANT_CIRCLE: float = 8.0
 const PAW_KEEP: float = 1.5
 
 ## Oltre questi avvisi in fila la partita automatica dice quali sono.
+const ONE_PIECE: Array[String] = ["All-Out e domatore", "luogo e righe", "domatore e riserva"]
 const LONG_QUEUE: int = 4
 var _most_waiting: int = 0
 var _most_notices: int = 0
 var _hud_clashes: int = 0
+var _clashed: Dictionary[String, int] = {}  # quali zone si sono toccate, e per quanti fotogrammi
+var _touching: Array[String] = []  # quelle che si toccavano al fotogramma prima
 var _lair_after: int = 99
 var _sleepy: bool = false
 var _giant_focus: float = -1.0
@@ -483,7 +486,9 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _tricks.can_ring() and _bell_wait <= 0.0:
 				_bell_wait = 1.0
 				_tap(KEY_E)
-	_errand = _wanted_errand() if _with_errands and _war._inside < 0 else -1
+	# Prima la prima creatura: tutto il resto, e la sella, aspettano.
+	var followed: ZonesFirst.Track = _followed()
+	_errand = _wanted_errand() if _with_errands and _war._inside < 0 and followed == null else -1
 	if _errand >= 0:
 		goal = _errands.spots()[_errand]
 		var far: float = _tamer_pos.distance_to(goal)
@@ -504,7 +509,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
 	var chased: ZonesWar.March = _chased()
-	if _war._inside < 0 and chased != null:
+	if _war._inside < 0 and chased != null and followed == null:
 		# Va dove saranno quando li raggiunge.
 		goal = chased.center
 		if not chased.waiting:
@@ -541,7 +546,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
 			_lair_wait = 1.0
 			_tap(KEY_E)
-	if _with_events and _events.current() != null:
+	if _with_events and _events.current() != null and followed == null:
 		goal = _event_goal(goal, delta)
 	if _giant.is_fighting():
 		# Gli gira attorno; esce dall'area, e non torna sotto la zampa.
@@ -551,7 +556,6 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _giant_escape()
 		elif _giant.is_open():
 			goal = _tamer_pos
-	var followed: ZonesFirst.Track = _followed()
 	if followed != null:
 		goal = followed.at
 		var gap: float = _tamer_pos.distance_to(goal)
@@ -768,7 +772,7 @@ func _choose_prize() -> void:
 		await _wait(PRIZE_SHOW_SECONDS)
 		if _prize_screen.page() == ZonesPrizeScreen.Page.CLOSED:
 			continue
-		for k: int in _prize_screen.ribbons().size():
+		for k: int in _prize_screen.choice_count():
 			if _prize_screen.can_pick(k):
 				await _key(KEY_1 + k)
 				break
@@ -811,7 +815,7 @@ func _report() -> void:
 	_log("TEMPORALE  sotto %.0f s, fulmini %d, sul domatore %d" % [_storm_under + (_run_clock - _storm_from if _storm_from < INF else 0.0), _storm_bolts, _storm_hits])
 	_log("QUARTO  dentro %.0f s; Focus dai fiori %.0f; scottature: domatore %d, mostri %d; caduti nel tempo %d; salti del Fulmine %d" % [_quarter_seconds + (_run_clock - _quarter_from if _quarter_from < INF else 0.0), _flower_focus, _burns.x, _burns.y, _burns.z, _jumps])
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
-	_log("INTERFACCIA  avvisi insieme al massimo %d, in fila al massimo %d, zone che si toccano %d volte" % [_most_notices, _most_waiting, _hud_clashes])
+	_log("INTERFACCIA  avvisi insieme al massimo %d, in fila al massimo %d, zone che si toccano %d volte %s" % [_most_notices, _most_waiting, _hud_clashes, _clashed if _hud_clashes > 0 else ""])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
 
 
@@ -852,13 +856,35 @@ func _watch_hud() -> void:
 		if _most_waiting > LONG_QUEUE:
 			_log("INTERFACCIA  in fila %d avvisi: %s" % [_most_waiting, " | ".join(notices.waiting_titles())])
 	_most_notices = maxi(_most_notices, notices.shown().size())
-	var rects: Array[Rect2] = [notices.frame(), _hud.all_out_badge().frame()]
-	for zone: HudMessage.Zone in [HudMessage.Zone.CENTER, HudMessage.Zone.PROMPT, HudMessage.Zone.CONDITION]:
-		rects.append(_hud.piece(zone).frame())
-	for a: int in rects.size():
-		for b: int in range(a + 1, rects.size()):
-			if rects[a].has_area() and rects[b].has_area() and rects[a].intersects(rects[b]):
-				_hud_clashes += 1
+	# Solo mentre si gioca: nel Focus, nella raffica e nelle scelte questi pezzi non si vedono.
+	if _hud._play.modulate.a < 1.0 or _hud._board.modulate.a < 1.0:
+		return
+	var center: HudCenter = _hud.piece(HudMessage.Zone.CENTER)
+	var radar: MinimapConfig = (_hud.get_parent().get_node(^"Minimap") as Minimap).config
+	var wide: float = get_viewport().get_visible_rect().size.x
+	var rects: Dictionary[String, Rect2] = {
+		"luogo": center.plate_frame(), "righe": center.rows_frame(), "pericolo": _hud.alert().frame(), "avvisi": notices.frame(),
+		"tasto": _hud.piece(HudMessage.Zone.PROMPT).frame(), "ciò che dura": _hud.piece(HudMessage.Zone.CONDITION).frame(),
+		"All-Out": _hud.all_out_bar().frame(), "domatore": _hud.tamer_medal().shown()["rect"], "squadra": _hud._strip.frame(),
+		"orologio": _hud.clock_frame(), "riserva": (_hud.get_parent().get_node(^"ReserveStrip") as ReserveStrip).shown()["rect"],
+		"radar": Rect2(wide - radar.margin.x - radar.diameter, radar.margin.y, radar.diameter, radar.diameter + 32.0)}
+	var names: Array[String] = rects.keys()
+	var touching: Array[String] = []
+	for a: int in names.size():
+		for b: int in range(a + 1, names.size()):
+			var pair: String = "%s e %s" % [names[a], names[b]]
+			# Le righe stanno attaccate al luogo, la riserva dentro la macchia del domatore: sono un pezzo solo.
+			if pair in ONE_PIECE or not rects[names[a]].has_area() or not rects[names[b]].has_area() or not rects[names[a]].intersects(rects[names[b]]):
+				continue
+			# Un cartello appena cambiato: chi gli sta attorno si sposta al fotogramma dopo.
+			touching.append(pair)
+			if pair not in _touching:
+				continue
+			_hud_clashes += 1
+			if not _clashed.has(pair):
+				_log("INTERFACCIA  si toccano %s: %s %s (%s)" % [pair, rects[names[a]], rects[names[b]], center.shown().title if center.shown() != null else "niente al centro"])
+			_clashed[pair] = _clashed.get(pair, 0) + 1
+	_touching = touching
 
 
 # Quanto è durato davvero ogni fotogramma (solo i conti: senza schermo non si disegna).

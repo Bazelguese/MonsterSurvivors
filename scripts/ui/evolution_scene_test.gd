@@ -413,7 +413,7 @@ func _light_checks() -> void:
 	await _frames(60)
 	volumes.lights_changed.disconnect(tell)
 	_check("una luce rimasta accesa non copre quella della scena", told[0] == 0, "%d volte" % told[0])
-	_scene.on_boss_requested()
+	_scene.on_boss_requested(0.0)
 	_check("il boss chiama: la scena finisce, e si passa alla schermata", not _scene.is_playing())
 	await _confirm()
 	_back_to(0)

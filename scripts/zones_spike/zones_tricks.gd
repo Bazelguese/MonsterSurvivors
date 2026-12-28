@@ -71,6 +71,8 @@ class Mark:
 	var sweep: float = 0.0
 	var share: float = 0.0
 	var harms: bool = false
+	## Un colpo del gigante, o la sua mano piantata: ha un aspetto suo.
+	var is_boss: bool = false
 	## Da dove ripartirebbe la tecnica che si sta mirando: ha il colore del suo elemento.
 	var is_echo: bool = false
 	var color: Color = Color.WHITE

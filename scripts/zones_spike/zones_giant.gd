@@ -681,7 +681,7 @@ func _call(posts: PackedVector2Array) -> void:
 	band_wanted.emit(BAND, _home, posts, element, config.element_share, config.giant_stage_two)
 
 
-# L'area che sta per colpire (arancio), o la zampa da colpire (verde), che si svuota.
+# L'area che sta per colpire (rossa), o la zampa da colpire (verde), che si svuota.
 func _tell_marks() -> void:
 	var marks: Array[ZonesTricks.Mark] = []
 	if phase == Phase.WARNING or phase == Phase.RISING:
@@ -689,6 +689,7 @@ func _tell_marks() -> void:
 		mark.a = _a
 		mark.b = _b
 		mark.harms = true
+		mark.is_boss = true
 		mark.share = 1.0 - _left / _length
 		mark.size = _size
 		if _shape == TechniqueData.Shape.LINE:
@@ -704,6 +705,7 @@ func _tell_marks() -> void:
 		mark.a = _paw
 		mark.b = _paw
 		mark.size = config.paw_radius
+		mark.is_boss = true
 		mark.share = _left / _length
 		marks.append(mark)
 	if not marks.is_empty() or _drew:

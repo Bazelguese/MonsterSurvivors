@@ -27,10 +27,29 @@ func _ready() -> void:
 	_group("Portata", _check_reach)
 	_group("Movimento", _check_movement)
 	_group("Tutte", _check_every_stat)
+	_group("Quanti mostri", _check_by_squad)
 	_group("Squadra di prova", _check_grown)
 	print("Statistiche nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
+
+
+# Il boss si misura su quanti mostri si hanno: contro uno solo in tutto ha meno vita e colpisce
+# più piano. Con due, tre e quattro valgono i numeri di sempre.
+func _check_by_squad() -> void:
+	var names: Array = [TALPA, LEMURE, TARTARUGA, TALPA]
+	var usual: PackedFloat32Array = [1.0, 1.7, 6.0, 12.0]
+	for count: int in [1, 2, 3, 4]:
+		_new_duel(names.slice(0, count).map(func(called: String) -> DuelFighter: return _known(called)))
+		var life: float = _duel._stats.boss_life()
+		var hit: float = _duel.config.monster_hit(count) * _duel._stats.monster_hit()
+		if count == 1:
+			_check(life < 0.7 and hit < usual[1] * 1.6 * 0.7, "da solo il boss ha meno vita e colpisce più piano (x%.2f, x%.2f)" % [life, hit])
+		else:
+			_check(is_equal_approx(life, 1.25) and is_equal_approx(hit, usual[count - 1] * 1.6), "in %d il boss è quello di sempre (x%.2f, x%.2f)" % [count, life, hit])
+	_new_duel([_known(TALPA)])
+	_duel._setup.reserve.append(_known(LEMURE))
+	_check(is_equal_approx(_duel._stats.boss_life(), 1.25) and _duel.config.monster_hit(1, 1) > 1.7, "con uno in riserva non si è soli: il boss è quello di sempre (x%.2f, x%.2f)" % [_duel._stats.boss_life(), _duel.config.monster_hit(1, 1)])
 
 
 # Un mostro che porta le sue statistiche: 50 in tutto, tranne quelle dette.

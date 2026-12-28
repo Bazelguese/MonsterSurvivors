@@ -754,6 +754,52 @@ def evolve_note(index):
     return finish(room(pluck(freq, 0.9, 0.5) * 0.7 + bell(freq * 2.0, t, 0.3) * 0.16 + pluck(freq * 0.5, 0.9, 0.5) * 0.3, size=1.4, mix=0.32, tail=0.7), fade=0.1)
 
 
+def return_beat(which):
+    """Un elite battuto si strizza: un colpo di cuore grosso e sordo, il corpo che si accartoccia come cuoio
+    bagnato, e il fumo che soffia via. Il secondo e' di un corpo piu' piccolo: piu' acuto e piu' corto."""
+    up = (1.0, 1.42)[which]
+    t = seconds((0.95, 0.75)[which])
+    creak = np.tanh(2.4 * bandpass(noise(t.size, 641 + which) * (0.55 + 0.45 * np.sign(sine(glide(t, 34.0 * up, 78.0 * up)))), 320.0 * up, 1500.0 * up)) * swell(t[: int(t.size)], 0.16, 2.2)
+    out = creak * 0.34
+    hit = seconds(0.6)
+    thump = sine(glide(hit, 118.0 * up, 41.0 * up)) * envelope(hit, 0.004, 0.17)
+    body = np.tanh(2.6 * sine(glide(hit, 176.0 * up, 74.0 * up))) * envelope(hit, 0.003, 0.07)
+    wet = lowpass(noise(hit.size, 651 + which), glide(hit, 1900.0, 260.0)) * envelope(hit, 0.002, 0.06)
+    smoke = bandpass(noise(hit.size, 661 + which), 500.0, 3200.0 * up) * envelope(hit, 0.03, 0.22)
+    blow = thump * 1.2 + body * 0.4 + wet * 0.7 + smoke * 0.34
+    out += place(t.size / RATE, blow, 0.2)[: t.size]
+    return finish(room(out, size=1.1, mix=0.2, tail=0.35), fade=0.08)
+
+
+def return_growl():
+    """Il piccolo si rimette in piedi, ancora corrotto: un ringhio corto e roco, di un animale piccolo."""
+    t = seconds(0.55)
+    wobble = 1.0 + 0.05 * sine(27.0, t)
+    voice = saw(curve(t, 150.0, 212.0) * wobble) + 0.7 * saw(curve(t, 227.0, 300.0) * wobble)
+    throat = bandpass(voice, 380.0, 1700.0) * (0.6 + 0.4 * sine(33.0, t))
+    breath = bandpass(noise(t.size, 671), 900.0, 4200.0)
+    return finish(room(np.tanh(throat * 1.8) * swell(t, 0.25, 1.5) + breath * 0.22 * swell(t, 0.35, 1.8), size=0.8, mix=0.18, tail=0.25), fade=0.06)
+
+
+def return_shed():
+    """Il patto: la corruzione si stacca dal piccolo. Un sospiro scuro che si apre e se ne va in alto."""
+    t = seconds(1.1)
+    breath = lowpass(noise(t.size, 631), curve(t, 380.0, 2600.0)) * swell(t, 0.3, 1.5)
+    hiss = highpass(noise(t.size, 632), 3500.0) * swell(t, 0.5, 2.5)
+    moan = sine(curve(t, 92.0, 150.0)) * swell(t, 0.25, 1.6) + 0.4 * sine(curve(t, 139.0, 221.0)) * swell(t, 0.35, 2.0)
+    return finish(room(breath * 0.9 + hiss * 0.12 + moan * 0.35, size=1.5, mix=0.34, tail=0.6), fade=0.2)
+
+
+def return_wake():
+    """Il piccolo e' libero ed esulta: due note d'arpa leggere e un campanellino, come un "oh!"."""
+    t = seconds(1.0)
+    out = np.zeros_like(t)
+    for start, freq, gain in ((0.0, 587.33, 0.6), (0.1, 880.0, 0.8)):
+        out += place(1.0, pluck(freq, 0.8, 0.5) * gain, start)[: t.size]
+    out += place(1.0, bell(1760.0, seconds(0.8), 0.3) * 0.16, 0.1)[: t.size]
+    return finish(room(out, size=1.2, mix=0.3, tail=0.5), fade=0.1)
+
+
 def evolve_bloom():
     """La luce si apre: l'arpa corre in su, e l'accordo pieno di Re maggiore arriva largo, con le campane."""
     t = seconds(3.0)
@@ -1035,6 +1081,20 @@ def storm_rain():
     return finish((sheet * 0.5 + body * 0.5 + crackle(t, 60, 933, 0.003) * 0.25) * np.sin(ramp * np.pi / 2), fade=0.05)
 
 
+def hub_fall():
+    """Hub: la cascata, sei secondi che ricominciano senza stacco (la coda si scioglie nell'inizio)."""
+    t = seconds(7.0)
+    deep = bandpass(noise(t.size, 1501), 60.0, 420.0) * (0.85 + 0.15 * np.sin(2 * np.pi * 0.31 * t))
+    wash = bandpass(noise(t.size, 1502), 420.0, 2600.0)
+    spray = bandpass(noise(t.size, 1503), 2600.0, 7000.0) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.23 * t + 1.0))
+    x = deep * 1.3 + wash * 0.55 + spray * 0.22
+    over = seconds(1.0).size
+    join = np.linspace(0.0, np.pi / 2, over)
+    x[:over] = x[:over] * np.sin(join) + x[-over:] * np.cos(join)
+    x = x[:-over]
+    return x / np.max(np.abs(x)) * 0.8
+
+
 def moor_fire():
     """Brughiera, l'incendio: cinque secondi di fuoco che scoppietta, che si alza e si spegne
     piano, cosi' due copie si sfumano una nell'altra."""
@@ -1279,6 +1339,7 @@ SOUNDS = {
     "bell_toll": bell_toll,
     "thunder_far": thunder_far,
     "storm_rain": storm_rain,
+    "hub_fall": hub_fall,
     "monster_swap": monster_swap,
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
@@ -1336,6 +1397,11 @@ SOUNDS = {
     "evolution_start": evolution_start,
     "evolution_done": evolution_done,
     "evolve_glow": evolve_glow,
+    "return_beat_1": lambda: return_beat(0),
+    "return_beat_2": lambda: return_beat(1),
+    "return_growl": return_growl,
+    "return_shed": return_shed,
+    "return_wake": return_wake,
     **{f"evolve_note_{k + 1}": (lambda k=k: evolve_note(k)) for k in range(len(EVOLVE_NOTES))},
     "evolve_bloom": evolve_bloom,
     "evolve_name": evolve_name,

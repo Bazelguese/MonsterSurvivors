@@ -719,7 +719,7 @@ func _followed() -> void:
 	var point: Vector2 = here + Vector2(ZonesMap.CONFIG.mark_near + 3.0, 0.0)
 	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, point, ""))
 	await _frames(20)
-	_check(_mark.mark() != null and not _radar.is_outside(point) and _radar.shown_mark().distance_to(Vector2((point.x - here.x) * _radar.config.diameter * 0.5 / _radar.config.radius, 0.0)) < 2.0, "da vicino il radar lo mostra al suo posto", _radar.shown_mark())
+	_check(_mark.mark() != null and not _radar.is_outside(point) and _radar.shown_mark().distance_to(Vector2((point.x - here.x) * _radar.zoom(), 0.0)) < 2.0, "da vicino il radar lo mostra al suo posto", _radar.shown_mark())
 	_tamer.global_position.x += 5.0
 	_tamer.position_changed.emit(_tamer.global_position)
 	await _frames(4)

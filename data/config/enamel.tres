@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="EnamelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enamel_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/enamel_tones.gd" id="2"]
+[ext_resource type="FontFile" path="res://art/fonts/grenze/Grenze-BlackItalic.woff2" id="3"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="water"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="air"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="metal"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="corruption"]
+
+[sub_resource type="Resource" id="t_fire"]
+script = ExtResource("2")
+element = ExtResource("fire")
+tones = PackedColorArray(0.2902, 0.01569, 0.007843, 1, 0.6588, 0.04706, 0.02353, 1, 0.9412, 0.102, 0.04706, 1, 1, 0.2902, 0.1333, 1, 1, 0.6902, 0.4157, 1)
+
+[sub_resource type="Resource" id="t_water"]
+script = ExtResource("2")
+element = ExtResource("water")
+tones = PackedColorArray(0.01569, 0.08627, 0.3098, 1, 0.04314, 0.2314, 0.6902, 1, 0.0902, 0.4, 1, 1, 0.2471, 0.6078, 1, 1, 0.7098, 0.8941, 1, 1)
+
+[sub_resource type="Resource" id="t_earth"]
+script = ExtResource("2")
+element = ExtResource("earth")
+tones = PackedColorArray(0.2902, 0.1333, 0.01176, 1, 0.6471, 0.3294, 0.03922, 1, 0.9412, 0.5412, 0.07843, 1, 1, 0.698, 0.2431, 1, 1, 0.8863, 0.6275, 1)
+
+[sub_resource type="Resource" id="t_nature"]
+script = ExtResource("2")
+element = ExtResource("nature")
+tones = PackedColorArray(0.01569, 0.2, 0.04706, 1, 0.05098, 0.4784, 0.1333, 1, 0.1216, 0.7843, 0.2353, 1, 0.3843, 0.9333, 0.3843, 1, 0.8157, 1, 0.7216, 1)
+
+[sub_resource type="Resource" id="t_air"]
+script = ExtResource("2")
+element = ExtResource("air")
+tones = PackedColorArray(0.04706, 0.2667, 0.3137, 1, 0.1647, 0.5765, 0.6588, 1, 0.3098, 0.8627, 0.9412, 1, 0.6431, 0.9569, 1, 1, 0.949, 0.9961, 1, 1)
+
+[sub_resource type="Resource" id="t_lightning"]
+script = ExtResource("2")
+element = ExtResource("lightning")
+tones = PackedColorArray(0.3529, 0.2275, 0, 1, 0.7529, 0.5412, 0, 1, 1, 0.8157, 0, 1, 1, 0.902, 0.2745, 1, 1, 0.9843, 0.7529, 1)
+
+[sub_resource type="Resource" id="t_metal"]
+script = ExtResource("2")
+element = ExtResource("metal")
+tones = PackedColorArray(0.08627, 0.1059, 0.1647, 1, 0.2745, 0.3255, 0.4471, 1, 0.5176, 0.5882, 0.7412, 1, 0.7373, 0.7961, 0.9098, 1, 0.9569, 0.9725, 1, 1)
+
+[sub_resource type="Resource" id="t_corruption"]
+script = ExtResource("2")
+element = ExtResource("corruption")
+tones = PackedColorArray(0.2902, 0.01961, 0.1882, 1, 0.6588, 0.05882, 0.4078, 1, 0.9608, 0.149, 0.6078, 1, 1, 0.3843, 0.7333, 1, 1, 0.7686, 0.902, 1)
+
+[sub_resource type="Resource" id="t_iron"]
+script = ExtResource("2")
+tones = PackedColorArray(0.04706, 0.03922, 0.06275, 1, 0.2039, 0.1961, 0.2392, 1, 0.4353, 0.4314, 0.4745, 1, 0.7059, 0.702, 0.7216, 1, 0.9843, 0.9725, 0.9333, 1)
+
+[sub_resource type="Resource" id="t_gold"]
+script = ExtResource("2")
+tones = PackedColorArray(0.102, 0.05098, 0.007843, 1, 0.3686, 0.2078, 0.02353, 1, 0.7098, 0.4549, 0.06275, 1, 0.949, 0.7137, 0.1647, 1, 1, 0.9412, 0.6588, 1)
+
+[sub_resource type="Resource" id="t_empty"]
+script = ExtResource("2")
+tones = PackedColorArray(0.02745, 0.01961, 0.03529, 1, 0.08235, 0.07451, 0.102, 1, 0.149, 0.1373, 0.1804, 1, 0.2314, 0.2157, 0.2745, 1, 0.3412, 0.3216, 0.4157, 1)
+
+[sub_resource type="Resource" id="t_off"]
+script = ExtResource("2")
+tones = PackedColorArray(0.06275, 0.0549, 0.07843, 1, 0.1059, 0.09412, 0.1294, 1, 0.1569, 0.1412, 0.1843, 1, 0.2, 0.1804, 0.2392, 1, 0.251, 0.2275, 0.298, 1)
+
+[sub_resource type="Resource" id="t_life"]
+script = ExtResource("2")
+tones = PackedColorArray(0.2902, 0.007843, 0.01569, 1, 0.6588, 0.01569, 0.03137, 1, 0.9608, 0.03922, 0.03922, 1, 1, 0.2275, 0.149, 1, 1, 0.6157, 0.4784, 1)
+
+[sub_resource type="Resource" id="t_focus"]
+script = ExtResource("2")
+tones = PackedColorArray(0.007843, 0.1961, 0.2667, 1, 0.01961, 0.4784, 0.6196, 1, 0.04706, 0.7686, 0.9412, 1, 0.3451, 0.902, 1, 1, 0.8314, 0.9843, 1, 1)
+
+[sub_resource type="Resource" id="t_charge"]
+script = ExtResource("2")
+tones = PackedColorArray(0.3529, 0.2275, 0, 1, 0.7529, 0.5412, 0, 1, 1, 0.8157, 0, 1, 1, 0.902, 0.2745, 1, 1, 0.9843, 0.7529, 1)
+
+[sub_resource type="Resource" id="t_move"]
+script = ExtResource("2")
+tones = PackedColorArray(0.1098, 0.2667, 0.3137, 1, 0.2902, 0.5765, 0.6588, 1, 0.498, 0.8627, 0.9608, 1, 0.7216, 0.949, 1, 1, 0.949, 0.9961, 1, 1)
+
+[resource]
+script = ExtResource("1")
+grid = 3.0
+font = ExtResource("3")
+smallest = 24
+elements = Array[ExtResource("2")]([SubResource("t_fire"), SubResource("t_water"), SubResource("t_earth"), SubResource("t_nature"), SubResource("t_air"), SubResource("t_lightning"), SubResource("t_metal"), SubResource("t_corruption")])
+iron = SubResource("t_iron")
+gold = SubResource("t_gold")
+empty = SubResource("t_empty")
+off = SubResource("t_off")
+life = SubResource("t_life")
+focus = SubResource("t_focus")
+charge = SubResource("t_charge")
+move = SubResource("t_move")
+dim = 0.42
+ink = Color(0.04314, 0.03529, 0.06275, 1)
+paper = Color(1, 0.9804, 0.9412, 1)
+shadow = Color(0.02745, 0.01961, 0.03922, 1)
+bright = Color(1, 0.8824, 0.3529, 1)
+danger = Color(1, 0.3216, 0.2118, 1)
+dark_ink = Color(0.07059, 0.04314, 0.007843, 1)

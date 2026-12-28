@@ -4,7 +4,7 @@ extends RefCounted
 ## messaggio e lo manda all'Hud con un segnale (zona, chi parla, messaggio; null = non più);
 ## dove e quando si legge lo decide la zona. Solo dati.
 
-## In alto al centro, sotto l'orologio, sopra le caselle dei mostri, sotto il radar.
+## In alto al centro, sotto il radar (o a sinistra, se è un pericolo), sopra la squadra, sotto l'orologio.
 enum Zone { CENTER, NOTICE, PROMPT, CONDITION }
 ## Al centro vince il più alto.
 enum Rank { LAIR, ERRAND, PLACE, FOE, EVENT, GIANT }
@@ -29,7 +29,7 @@ var half: int = -1
 var half_color: Color = Color.WHITE
 ## Il conto alla rovescia scritto accanto al titolo (-1 = non c'è).
 var seconds: float = -1.0
-## Un pericolo passa davanti a tutti; la risposta a un tasto passa davanti alla fila.
+## Un pericolo ha la sua lastra gialla a sinistra; la risposta a un tasto passa davanti alla fila.
 var danger: bool = false
 var urgent: bool = false
 ## Il tasto da premere ("" = solo una scritta).
@@ -46,8 +46,11 @@ var brief: String = ""
 var many: String = ""
 var many_line: String = "%s"
 var names: PackedStringArray = PackedStringArray()
-## Le righe già mandate a capo: le riempie HudNotices, una volta sola.
-var broken: PackedStringArray = PackedStringArray()
+## Il mostro della squadra che parla (-1 = nessuno, o quello che si nomina nel titolo): il suo muso lo
+## mette l'Hud.
+var speaker: int = -1
+var face: Texture2D
+var face_rect: Rect2 = Rect2()
 
 
 static func say(what: String, under: String = "", tint: Color = Color.WHITE) -> HudMessage:
@@ -69,7 +72,6 @@ func join(other: HudMessage) -> bool:
 	if names.size() > 1:
 		title = many % names.size()
 		line = many_line % ", ".join(names)
-		broken.clear()
 	return true
 
 

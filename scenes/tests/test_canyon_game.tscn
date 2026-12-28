@@ -53,9 +53,6 @@ map_shape = ExtResource("shape")
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
-[node name="TechniqueWheel" parent="."]
-terrain = ExtResource("canyon")
-
 [node name="HitEffects" parent="."]
 terrain = ExtResource("canyon")
 
@@ -84,6 +81,10 @@ map_shape = ExtResource("shape")
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="EliteReturn" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("canyon")
 
@@ -97,9 +98,6 @@ terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
 [node name="EliteTelegraphs" parent="."]
-terrain = ExtResource("canyon")
-
-[node name="FocusCinema" parent="."]
 terrain = ExtResource("canyon")
 
 [node name="BrambleView" parent="."]

@@ -147,8 +147,8 @@ func _wrong_with(card: CardData) -> String:
 func _check_card_file() -> void:
 	var card: CardData = _gem_card()
 	_check(card != null and card.kind == CardData.Kind.GEM and card.is_monster_card() and _progression.config.cards.has(card), "data/cards/gemma.tres: una carta di un mostro, fra quelle del gioco")
-	_check(CardData.Kind.GEM == CardData.Kind.size() - 1 and ProgressionSystem.KIND_COUNT == CardData.Kind.size() and ProgressionSystem.KIND_TAGS.size() == CardData.Kind.size() and LevelUpScreen.CARD_COLORS.size() == CardData.Kind.size(),
-			"il genere gemma è in fondo, e ha nome e colore")
+	_check(CardData.Kind.GEM == CardData.Kind.size() - 1 and ProgressionSystem.KIND_COUNT == CardData.Kind.size() and ProgressionSystem.KIND_TAGS.size() == CardData.Kind.size(),
+			"il genere gemma è in fondo, e ha un nome")
 
 
 func _check_options() -> void:
@@ -281,7 +281,7 @@ func _check_level_up() -> void:
 	_check(every, "anche rimescolando due volte")
 	var card: CardData = _gems_of(_offer)[0]
 	var index: int = _index(card.monster, card.technique)
-	var shown: Array[ChoiceCard] = _screen.shown_cards()
+	var shown: Array[ChoiceSlab] = _screen.shown_cards()
 	var place: int = _offer.find(card)
 	_check(shown.size() == 3 and shown[place].facts == card.facts and _fits(shown), "la schermata la mostra, e le scritte stanno nel bordo")
 	_progression.on_card_picked(place)
@@ -294,14 +294,13 @@ func _check_level_up() -> void:
 
 
 # Se le scritte delle fasce stanno tutte nel loro posto.
-func _fits(cards: Array[ChoiceCard]) -> bool:
-	var fine: bool = true
-	for card: ChoiceCard in cards:
-		for text: Array in card.measured_texts():
-			if float(text[2]) > float(text[3]) + 0.5 or String(text[0]).ends_with("…"):
-				print("      \"%s\" a %d è largo %.0f, ha %.0f" % text)
-				fine = false
-	return fine
+func _fits(cards: Array[ChoiceSlab]) -> bool:
+	var bad: PackedStringArray = PackedStringArray()
+	for card: ChoiceSlab in cards:
+		bad.append_array(SlabChecks.wrong(card))
+	for one: String in bad:
+		print("      ", one)
+	return bad.is_empty()
 
 
 func _check_apply() -> void:
@@ -350,15 +349,15 @@ func _check_apply() -> void:
 	_check(_squad._technique_gems == expected, "solo su quella mossa", _squad._technique_gems.map(func(gem: MoveGemData) -> String: return gem.display_name if gem != null else "-"))
 
 
-# Ogni mossa del gioco con ogni gemma (e ogni secondo carattere) sulla fascia,
-# normale e bassa: niente fuori dal bordo, niente tagliato coi puntini.
+# Ogni mossa del gioco con ogni gemma (e ogni secondo carattere) sulla lastra,
+# aperta e chiusa: niente fuori, niente sovrapposto, e il prezzo si legge.
 func _check_long_texts() -> void:
 	var moves: Array[TechniqueData] = []
 	for path: String in _move_paths("res://data/moves"):
 		var move: TechniqueData = load(path) as TechniqueData
 		if move != null:
 			moves.append(move)
-	for compact: bool in [false, true]:
+	for is_open: bool in [true, false]:
 		var bad: PackedStringArray = PackedStringArray()
 		var tried: int = 0
 		for move: TechniqueData in moves:
@@ -377,19 +376,21 @@ func _check_long_texts() -> void:
 				var facts: ChoiceFacts = _progression.facts_of(card)
 				# La gemma di prima col nome lungo.
 				facts.rows[0][1] = _gem_file(GEM.DOUBLE).display_name
-				var ribbon: ChoiceRibbon = ChoiceRibbon.new()
-				ribbon.compact = compact
-				ribbon.setup("1", Color.WHITE, null, facts)
+				var slab: ChoiceSlab = ChoiceSlab.new()
+				slab.key_text = "1"
+				slab.facts = facts
+				slab.wide = LevelUpScreen.CARD_WIDE
+				slab.brief = "Scintillo  ·  %s" % facts.subtitle
+				slab.lit = is_open
+				slab.settle(Vector2.ZERO, slab.open_tall() if is_open else ChoiceSlab.SHORT, is_open)
 				tried += 1
-				var texts: Array = ribbon.measured_texts()
-				# Il prezzo si legge grande come "Nel duello non vale".
-				if not texts.any(func(text: Array) -> bool: return String(text[0]).contains(gem.price_text) and int(text[1]) >= 16) and bad.size() < 6:
-					bad.append("%s / %s: il prezzo è piccolo o manca" % [move.display_name, gem.display_name])
-				for text: Array in texts:
-					if (float(text[2]) > float(text[3]) + 0.5 or String(text[0]).ends_with("…")) and bad.size() < 6:
-						bad.append("%s / %s: \"%s\" a %d, %.0f su %.0f" % [move.display_name, gem.display_name, text[0], text[1], text[2], text[3]])
-				ribbon.free()
-		_check(tried > 500 and bad.is_empty(), "%d carte gemma possibili, fascia %s: le scritte stanno nel bordo" % [tried, "bassa" if compact else "normale"], bad)
+				var wrong: PackedStringArray = SlabChecks.wrong(slab)
+				if is_open and not SlabChecks.said_by(slab).contains(" ".join(gem.price_text.replace("\n", " ").split(" ", false))):
+					wrong.append("manca il prezzo")
+				if not wrong.is_empty() and bad.size() < 6:
+					bad.append("%s / %s: %s" % [move.display_name, gem.display_name, wrong[0]])
+				slab.free()
+		_check(tried > 500 and bad.is_empty(), "%d carte gemma possibili, lastra %s: le scritte stanno al loro posto" % [tried, "aperta" if is_open else "chiusa"], bad)
 
 
 func _check_no_gem() -> void:
@@ -685,8 +686,8 @@ func _photo(path: String, cards: Array[CardData], highlighted: int) -> void:
 	targets.resize(cards.size())
 	_screen.on_cards_offered(2, cards, targets, 2)
 	await _frames(2)
-	_screen._show_highlight(highlighted, false)
+	_screen.list().point(highlighted)
 	await get_tree().create_timer(0.9).timeout
-	print("%s: scritte nel bordo %s, fasce basse %s" % [path, _fits(_screen.shown_cards()), (_screen.shown_cards()[0] as ChoiceRibbon).compact])
+	print("%s: scritte al loro posto %s" % [path, _fits(_screen.shown_cards())])
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
