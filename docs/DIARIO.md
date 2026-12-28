@@ -6294,3 +6294,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Dentro il cortile non ci sono mostri, al massimo npc simili al domatore, estendi quella zona ad un hub". Tolti i mostri; aggiunte due ali (`wings_model.py`): la via delle botteghe e i bagni, più la portineria nel cortile. Le persone sono i set del guardaroba con altre sciarpe. Tavola nuova `tavola_3_hub.jpg`, rifatta la 2.
 - Davide: "Per ora lo lascio vuoto, non mettere ancora npc, vedrò poi". Tolte le persone di prova, tavole rifatte vuote; banchi e portineria restano.
 - Aperto: il suo giudizio sulle tre ali; poi giorno o notte, gli ambienti nuovi. Le persone sono rimandate da lui. Per il gioco cabina e cortile vanno alleggeriti; gli fps non sono misurati.
+
+## 2026-12-28 — L'hub si visita dal gioco
+
+- Davide: "è bellissimo, mettimici la possibilità di entrare attraverso il classico cambio modalità che ho in game, poi passiamo agli ambienti". Tavole e forni sono nel ramo principale (PR 203).
+- Fatto: nella prima schermata, fra le prove (P), il tasto H apre l'hub. Si cammina nella conca, si passa la passerella, con E si entra nella cabina e si gira per il pozzo, la via e i bagni; V cambia modo di guardare, N fa notte fuori, Esc torna al gioco. Il domatore è vestito com'è.
+- Le prove nella prima schermata sono sei: in una riga sola toccavano il titolo, adesso stanno su due.
+- Scelte di Claude: nella conca ci sono le otto creature, dentro nessuno; dentro si parte guardando dalla parte del muro tolto; a sud colline che chiudono la vista; suoni già del gioco (vento, gocce) più una cascata nuova (`hub_fall`).
+- Peso: 31 MB in più nel progetto. La luce del cortile è compressa, i disegni no, per tenere i quadretti netti.
+- Verificato: 29 controlli coi tasti veri (si arriva a piedi a ogni bottega e attorno alla vasca, non si attraversa niente, la telecamera non finisce dentro ai muri), partenza e ritorni 26, prima schermata 85, shader 5. Guardate le foto di ogni posto.
+- Aperto: gli fps sul PC di Davide (F1 li mostra), soprattutto dentro, dove l'acqua ridisegna tutto una seconda volta. Le scale non si salgono.
