@@ -72,7 +72,7 @@ func on_state_lent(slot: int, element: TypeData) -> void:
 
 func lend(slot: int, attack: AttackInfo) -> void:
 	if _lent.has(slot):
-		attack.lend_burn(_lent[slot], attack.affinity)
+		attack.lend_state(_lent[slot], attack.affinity)
 
 
 # --- Niente sprechi ----------------------------------------------------------

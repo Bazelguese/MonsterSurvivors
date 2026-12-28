@@ -80,7 +80,7 @@ func prepare(slot: int, technique: TechniqueData, attack: AttackInfo, origin: Ve
 		if technique.chews_seconds > 0.0:
 			attack.twist.state = CombatSystem._state_only(attack, technique)
 	if slot == _flame_slot and _flame_element != null:
-		attack.lend_burn(_flame_element, _flame_strength)
+		attack.lend_state(_flame_element, _flame_strength)
 	_flame_slot = -1
 	if _sharp.has(attack.source):
 		attack.ignores_resistance = true

@@ -4102,7 +4102,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	# Lama rovente: con l'ardore pieno brucia anche la stoccata.
 	var lent: TypeData = _inborn.lent_element(i, _ardor[i])
 	if lent != null:
-		attack.lend_burn(lent, affinity)
+		attack.lend_state(lent, affinity)
 	return attack
 
 
@@ -4751,7 +4751,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	technique.fill_states(attack)
 	attack.ignores_resistance = technique.ignores_resistance or _mixed.is_sharp(i)
 	if storm[11] != null:
-		attack.lend_burn(storm[11], storm[12])
+		attack.lend_state(storm[11], storm[12])
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)

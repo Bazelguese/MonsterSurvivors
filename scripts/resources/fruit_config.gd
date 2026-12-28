@@ -59,6 +59,11 @@ extends Resource
 @export_group("Fantasmi e compagni")
 ## Quanto dopo il fantasma ripete il gesto.
 @export var ghost_seconds: float = 0.6
+@export_group("Chi è toccato")
+## Un frutto non ferma due volte lo stesso nemico (confuso, terrorizzato, stordito, inchiodato: contano
+## insieme) prima di tanti secondi, né lo spinge di nuovo prima di tanti.
+@export var hold_rest: float = 6.0
+@export var shove_rest: float = 0.5
 @export_group("Acini")
 ## Apertura del ventaglio, in gradi, e quanta strada fanno rispetto al colpo intero.
 @export var pip_fan: float = 100.0

@@ -78,6 +78,9 @@ var ripe_road: bool = false
 var pips: int = 0
 ## Gli stati che lascia: [elemento, forza].
 var states: Array[Array] = []
+## Come ferma chi tocca: [FruitData.Hold, secondi, colore]; e quanta strada gli fa fare.
+var holds: Array[Array] = []
+var shove: float = 0.0
 ## Quanti attacchi sono partiti: con più stati il colore cambia a ogni attacco e a ogni copia.
 var fired: int = 0
 var nail_share: float = 0.0
@@ -113,6 +116,9 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 			recipe.ripe_road = recipe.ripe_road or one.ripe
 		if one.fruit.state != null:
 			recipe._leave(one.fruit.state, numbers.state_power)
+		if one.fruit.hold != FruitData.Hold.NONE:
+			recipe.holds.append([one.fruit.hold, numbers.hold_seconds, one.fruit.tint])
+		recipe.shove += numbers.shove
 		if one.fruit.body == FruitData.Body.BEAM:
 			recipe.beam = true
 			recipe.beam_share = maxf(recipe.beam_share, numbers.beam_share)
@@ -186,6 +192,15 @@ func _leave(element: TypeData, power: float) -> void:
 			state[1] = maxf(state[1], power)
 			return
 	states.append([element, power])
+
+
+## Mette sul colpo tutto quello che lascia addosso a chi tocca. by_time: quanto l'Affinità allunga gli
+## stati che hanno solo una durata.
+func dress(attack: AttackInfo, by_time: float) -> void:
+	for state: Array in states:
+		attack.lend_state(state[0], attack.affinity, state[1], by_time)
+	for hold: Array in holds:
+		attack.lend_hold(hold[0], hold[1])
 
 
 ## Quanto è cresciuto un colpo che ha toccato eaten nemici.
@@ -263,6 +278,8 @@ func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	pip.damage = damage
 	pip.roads = roads
 	pip.states = states
+	pip.holds = holds
+	pip.shove = shove
 	pip.nail_share = nail_share
 	pip.touch_growth = touch_growth
 	pip.touch_most = touch_most
@@ -270,6 +287,10 @@ func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	return pip
 
 
-## Di che elemento ha il colore il colpo numero k: quello dello stato che lascia (vuoto = il suo).
+## Di che elemento ha il colore il colpo numero k: a turno quelli di ciò che lascia (vuoto = il suo).
 func tint(k: int) -> TypeData:
-	return states[(fired + k) % states.size()][0] if not states.is_empty() else null
+	var count: int = states.size() + holds.size()
+	if count == 0:
+		return null
+	var n: int = (fired + k) % count
+	return states[n][0] if n < states.size() else holds[n - states.size()][2]

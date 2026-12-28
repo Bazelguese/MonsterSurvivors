@@ -240,10 +240,7 @@ func _strike_spot(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape,
 		var hit: AttackInfo = attack.with_damage(attack.damage) if ghost else FruitShots.nth(attack, k, share)
 		if k > 0:
 			hit.damage = volley.whole_damage()
-		hit.trace = AttackInfo.Trace.new()
-		hit.trace.volley = volley
-		hit.trace.heading = volley.heading + copy.turn
-		hit.trace.tint = made.tint(k)
+		volley.mark(hit, volley.heading + copy.turn).tint = made.tint(k)
 		var side: Vector2 = FruitShots.sideways(volley, copy)
 		var reach: Vector2 = (b - a).rotated(copy.turn)
 		if shape == TechniqueData.Shape.LINE:
@@ -294,10 +291,7 @@ func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, s
 	for k: int in volley.copies.size():
 		# Ogni pezzo ha il suo colpo: volley.attack resta fuori, e non si tengono a vicenda in memoria.
 		var hit: AttackInfo = attack.with_damage(attack.damage) if k == 0 else FruitShots.nth(attack, k, _squad.fruit_config.copy_elite_share)
-		hit.trace = AttackInfo.Trace.new()
-		hit.trace.volley = volley
-		hit.trace.heading = volley.heading
-		hit.trace.tint = made.tint(k)
+		volley.mark(hit, volley.heading).tint = made.tint(k)
 		# Le scie in più stanno sempre una accanto all'altra, anche quelle a ventaglio.
 		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, volley.copies.size()) * made.shot.copy_gap * made.size
 		_squad.trail_dropped.emit(from + side, to + side, width * made.size, hit, sting * wait(i), seconds)
@@ -424,9 +418,7 @@ func _update_beams(sim_delta: float) -> void:
 # L'attacco pronto: il danno e gli stati della ricetta sul colpo vero, da dove e verso dove.
 func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: Vector2) -> FruitShots.Volley:
 	attack.damage *= made.damage
-	# Per ora c'è solo il frutto del Fuoco: ogni altro stato vuole il suo modo di stare sul colpo.
-	for state: Array in made.states:
-		attack.lend_burn(state[0], attack.affinity * float(state[1]))
+	made.dress(attack, _squad.stats_config.time_factor(attack.affinity) if _squad._is_wide() else 1.0)
 	var volley: FruitShots.Volley = FruitShots.Volley.new()
 	volley.recipe = made
 	volley.shot = made.shot

@@ -40,12 +40,22 @@
 [ext_resource type="Resource" path="res://data/fruits/avvocado.tres" id="avvocado"]
 [ext_resource type="Resource" path="res://data/fruits/uvalanga.tres" id="uvalanga"]
 [ext_resource type="Resource" path="res://data/fruits/pomodorosso.tres" id="pomodorosso"]
+[ext_resource type="Resource" path="res://data/fruits/languria.tres" id="languria"]
+[ext_resource type="Resource" path="res://data/fruits/scivolanana.tres" id="scivolanana"]
+[ext_resource type="Resource" path="res://data/fruits/fiacco_india.tres" id="fiacco_india"]
+[ext_resource type="Resource" path="res://data/fruits/cacaos.tres" id="cacaos"]
+[ext_resource type="Resource" path="res://data/fruits/albiscossa.tres" id="albiscossa"]
+[ext_resource type="Resource" path="res://data/fruits/limalimone.tres" id="limalimone"]
+[ext_resource type="Resource" path="res://data/fruits/melamarcia.tres" id="melamarcia"]
+[ext_resource type="Resource" path="res://data/fruits/ribrezzo.tres" id="ribrezzo"]
+[ext_resource type="Resource" path="res://data/fruits/nocciolo_duro.tres" id="nocciolo_duro"]
+[ext_resource type="Resource" path="res://data/fruits/inchiodurian.tres" id="inchiodurian"]
 [ext_resource type="Resource" path="res://data/fruits/fichiodi.tres" id="fichiodi"]
 [ext_resource type="Resource" path="res://data/fruits/susinferno.tres" id="susinferno"]
 
 [resource]
 script = ExtResource("1")
-fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("ventananas"), ExtResource("kumquattro"), ExtResource("ciliegemelle"), ExtResource("fantasmango"), ExtResource("concedro"), ExtResource("mirtilotto"), ExtResource("cocomerone"), ExtResource("dattilografo"), ExtResource("mangostanco"), ExtResource("pompelmotore"), ExtResource("fragolosa"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("pesca_grossa"), ExtResource("trottoliva"), ExtResource("carambolata"), ExtResource("ananascosto"), ExtResource("avvocado"), ExtResource("uvalanga"), ExtResource("pomodorosso"), ExtResource("fichiodi"), ExtResource("susinferno")])
+fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("ventananas"), ExtResource("kumquattro"), ExtResource("ciliegemelle"), ExtResource("fantasmango"), ExtResource("concedro"), ExtResource("mirtilotto"), ExtResource("cocomerone"), ExtResource("dattilografo"), ExtResource("mangostanco"), ExtResource("pompelmotore"), ExtResource("fragolosa"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("pesca_grossa"), ExtResource("trottoliva"), ExtResource("carambolata"), ExtResource("ananascosto"), ExtResource("avvocado"), ExtResource("uvalanga"), ExtResource("pomodorosso"), ExtResource("languria"), ExtResource("scivolanana"), ExtResource("fiacco_india"), ExtResource("cacaos"), ExtResource("albiscossa"), ExtResource("limalimone"), ExtResource("melamarcia"), ExtResource("ribrezzo"), ExtResource("nocciolo_duro"), ExtResource("inchiodurian"), ExtResource("fichiodi"), ExtResource("susinferno")])
 ramps = ExtResource("3")
 nail_sheet = ExtResource("fruit_nail")
 stem_sheet = ExtResource("fruit_stem")

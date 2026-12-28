@@ -20,7 +20,7 @@ const TEXT: int = 24
 const NOT_YET: String = "arriva col prossimo passo"
 const FULL: String = "è pieno: X lo svuota"
 const RIPE: String = "maturo"
-const PAGES: PackedStringArray = ["Quanti sono", "Come sono fatti", "Che strada fanno", "Cosa succede quando toccano", "Cosa lasciano addosso", "Cosa resta dopo", "Cosa sono"]
+const PAGES: PackedStringArray = ["Quanti sono", "Come sono fatti", "Che strada fanno", "Cosa succede quando toccano", "Cosa lasciano addosso", "Come fermano, e cosa resta", "Cosa sono"]
 
 @export var config: FruitConfig
 ## Si leggono gli effetti del duello invece di quelli dell'orda.

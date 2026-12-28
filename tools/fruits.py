@@ -68,6 +68,27 @@ FRUITS = {
     # --- Cosa lasciano addosso
     "pomodorosso": ("Pomodorosso", "STATE", "STATE", "bruciano", "25% di bruciatura", {"state": "fire"},
         {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    "languria": ("Languria", "STATE", "STATE", "rallentano", "25% di rallentare", {"state": "water"},
+        {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    "scivolanana": ("Scivolanana", "STATE", "STATE", "sbilanciano: chi è toccato scivola via", "20% di sbilanciare", {"state": "earth"},
+        {"state_power": 1, "shove": 1.2, "duel_amount": 0.2}, {"state_power": 2, "shove": 2, "duel_amount": 0.3}),
+    "fiacco_india": ("Fiacco d'India", "STATE", "STATE", "indeboliscono", "25% di indebolire", {"state": "nature"},
+        {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    "cacaos": ("Cacaos", "STATE", "STATE", "confondono", "20% di confondere", {"state": "air"},
+        {"state_power": 1, "duel_amount": 0.2}, {"state_power": 2, "duel_amount": 0.3}),
+    "albiscossa": ("Albiscossa", "STATE", "STATE", "lasciano carichi", "25% di lasciare carico", {"state": "lightning"},
+        {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    "limalimone": ("Limalimone", "STATE", "STATE", "rompono l'armatura", "25% di rompere l'armatura", {"state": "metal"},
+        {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    "melamarcia": ("Melamarcia", "STATE", "STATE", "corrompono", "20% di corrompere", {"state": "corruption"},
+        {"state_power": 1, "duel_amount": 0.2}, {"state_power": 2, "duel_amount": 0.3}),
+    # --- Come fermano chi toccano
+    "ribrezzo": ("Ribrezzo", "STATE", "FRIGHTEN", "terrorizzano", "25%: il prossimo attacco del boss fa il 30% in meno", {"hold": "TERROR"},
+        {"hold_seconds": 1.2, "duel_amount": 0.25, "duel_depth": 0.3}, {"hold_seconds": 2.4, "duel_amount": 0.375, "duel_depth": 0.3}),
+    "nocciolo_duro": ("Nocciolo duro", "STATE", "FEWER", "stordiscono", "ogni due attacchi, il prossimo del boss ha un colpo in meno", {"hold": "STUN"},
+        {"hold_seconds": 0.6, "duel_count": 1, "duel_every": 2}, {"hold_seconds": 1.2, "duel_count": 2, "duel_every": 2}),
+    "inchiodurian": ("Inchiodurian", "STATE", "LURE", "inchiodano a terra", "in quel turno il boss attacca solo questo mostro", {"hold": "PIN"},
+        {"hold_seconds": 0.8, "duel_amount": 0}, {"hold_seconds": 1.6, "duel_amount": 0.25}),
     # --- Cosa resta dopo
     "fichiodi": ("Fichiodi", "AFTER", "TOLL", "lasciano chiodi dove finiscono", "il primo attacco del boss gli costa 10", {},
         {"nail_share": 0.3, "duel_amount": 10}, {"nail_share": 0.6, "duel_amount": 15}),
@@ -81,8 +102,8 @@ PAGES = [
     ["cocomerone", "dattilografo", "mangostanco", "pompelmotore", "fragolosa"],
     ["boomerancia", "orbitangerino", "pesca_grossa", "trottoliva", "carambolata", "ananascosto", "avvocado"],
     ["uvalanga"],
-    ["pomodorosso"],
-    ["fichiodi"],
+    ["pomodorosso", "languria", "scivolanana", "fiacco_india", "cacaos", "albiscossa", "limalimone", "melamarcia"],
+    ["ribrezzo", "nocciolo_duro", "inchiodurian", "fichiodi"],
     ["susinferno"],
 ]
 
@@ -145,7 +166,7 @@ def ints_kept(numbers: dict) -> dict:
 
 def fruit_file(name: str) -> str:
     title, part, duel, horde, fight, more, normal, ripe = FRUITS[name]
-    parts, duels, roads, layouts, bodies = map(enum, ("Part", "Duel", "Road", "Layout", "Body"))
+    parts, duels, roads, layouts, bodies, holds = map(enum, ("Part", "Duel", "Road", "Layout", "Body", "Hold"))
     text = '[gd_resource type="Resource" script_class="FruitData" format=3]\n\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]\n'
@@ -153,6 +174,8 @@ def fruit_file(name: str) -> str:
         text += f'[ext_resource type="Resource" path="res://data/types/{more["state"]}.tres" id="3"]\n'
     if "opening" in more:
         text += f'[ext_resource type="Resource" path="res://data/duel_openings/{more["opening"]}.tres" id="4"]\n'
+    if "hold" in more:
+        text += f'[ext_resource type="Resource" path="res://data/config/fruit_{more["hold"].lower()}.tres" id="5"]\n'
     for called, numbers in (("normal", normal), ("ripe", ripe)):
         text += f'\n[sub_resource type="Resource" id="{called}"]\nscript = ExtResource("2")\n{rows(ints_kept(numbers))}'
     text += f'\n[resource]\nscript = ExtResource("1")\ndisplay_name = "{title}"\nhorde_text = "{horde}"\nduel_text = "{fight}"\n'
@@ -162,6 +185,8 @@ def fruit_file(name: str) -> str:
         text += f'road = {roads[more["road"]]}\n'
     if "state" in more:
         text += 'state = ExtResource("3")\n'
+    if "hold" in more:
+        text += f'hold = {holds[more["hold"]]}\ntint = ExtResource("5")\n'
     if "layout" in more:
         text += f'layout = {layouts[more["layout"]]}\n'
     if "body" in more:

@@ -455,6 +455,7 @@ var _mark_once: PackedInt32Array = PackedInt32Array()
 var _state_once: PackedInt32Array = PackedInt32Array()
 var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
+var _fruits: HordeFruits  # quello che i frutti lasciano addosso
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -890,6 +891,7 @@ func _ready() -> void:
 	_dist_sq.resize(config.capacity)
 	_grid = _new_grid()
 	_mixed = HordeMixed.new(self, config.capacity)
+	_fruits = HordeFruits.new(self, config.capacity)
 	if interlocks_config != null:
 		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
@@ -1292,6 +1294,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		if _locks != null:
 			_locks.born(i)
 		_mixed.born(i)
+		_fruits.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_wound_time[i] = -INF
@@ -1638,6 +1641,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			return knocked
 	var deep: bool = _locks != null and _locks.is_deep(i, attack)
 	_apply_attack_states(i, attack)
+	if attack.trace != null or not attack.grips.is_empty():
+		_fruits.touched(i, attack)
 	if deep:
 		_locks.deepen(i, attack)
 	if not _stubborn.is_empty() and deals_damage and _stubborn.has(attack.source):
@@ -5115,6 +5120,7 @@ func _remove_dead() -> void:
 		if _locks != null:
 			_locks.copied(i, last)
 		_mixed.copied(i, last)
+		_fruits.copied(i, last)
 		_wind_left[i] = _wind_left[last]
 		_wind_way[i] = _wind_way[last]
 		_wind_slow[i] = _wind_slow[last]

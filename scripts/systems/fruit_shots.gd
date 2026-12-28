@@ -69,6 +69,16 @@ class Volley:
 	func whole_damage() -> float:
 		return whole if whole > 0.0 else attack.damage
 
+	## Quello che un suo colpo si ricorda di chi tocca, andando verso heading.
+	func mark(hit: AttackInfo, toward: float) -> AttackInfo.Trace:
+		var trace: AttackInfo.Trace = AttackInfo.Trace.new()
+		trace.volley = self
+		trace.heading = toward
+		trace.outward = shot.spreads or shot.keeps_trail
+		trace.shove = recipe.shove
+		hit.trace = trace
+		return trace
+
 	## Lo stesso attacco per una cosa che ne nasce, con un colpo suo.
 	func bare() -> Volley:
 		var made: Volley = Volley.new()
@@ -324,6 +334,8 @@ func _ask(one: Shot) -> void:
 			return
 	if next.distance_squared_to(one.at) > 0.000001:
 		one.direction = (next - one.at).normalized()
+		if trace.shove > 0.0:
+			trace.heading = one.direction.angle()
 	one.at = next
 	_feel_ground(one)
 	if one.tail > 0.0:
@@ -620,9 +632,7 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	if one == null:
 		return null
 	one.attack = attack
-	one.attack.trace = AttackInfo.Trace.new()
-	one.attack.trace.volley = volley
-	one.attack.trace.flight = one
+	volley.mark(attack, volley.heading).flight = one
 	one.volley = volley
 	one.road = road
 	one.length = road.length()

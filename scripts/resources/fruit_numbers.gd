@@ -39,6 +39,10 @@ extends Resource
 @export var pips: int = 0
 ## Quanto è forte lo stato che lascia (1 = quello del suo elemento).
 @export var state_power: float = 0.0
+## Per quanti secondi ferma chi tocca (FruitData.hold).
+@export var hold_seconds: float = 0.0
+## Quanta strada fa fare a chi tocca.
+@export var shove: float = 0.0
 ## Danno di una puntura del chiodo, in parti del danno del colpo.
 @export var nail_share: float = 0.0
 ## Raggio: danno nello stesso tempo, in parti dell'attacco di sempre, e quanto è più lungo.
@@ -46,6 +50,8 @@ extends Resource
 @export var beam_reach: float = 1.0
 @export_group("Nel duello")
 @export var duel_amount: float = 0.0
+## FRIGHTEN: di quanto indebolisce (duel_amount dice ogni quanto capita).
+@export var duel_depth: float = 0.0
 @export var duel_turns: int = 0
 @export var duel_count: int = 0
 ## Quante volte si tirano le percentuali degli altri suoi frutti.

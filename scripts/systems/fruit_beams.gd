@@ -76,8 +76,10 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		beam.hits.pop_back()
 	for k: int in volley.copies.size():
 		var hit: AttackInfo = volley.attack if k == 0 else FruitShots.nth(volley.attack, k, 1.0 if volley.is_copy else _shots.config.copy_elite_share)
-		hit.trace = beam.hits[k].trace if k < beam.hits.size() else AttackInfo.Trace.new()
+		var trace: AttackInfo.Trace = volley.mark(hit, beam.angle)
+		trace.volley = null  # se lo riprende a ogni scatto
 		if k < beam.hits.size():
+			trace.touched = beam.hits[k].trace.touched
 			beam.hits[k] = hit
 		else:
 			beam.hits.append(hit)

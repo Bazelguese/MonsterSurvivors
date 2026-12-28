@@ -325,8 +325,7 @@ func _fire(names: Array, shot: BaseShotData, from: Vector2 = Vector2.ZERO, headi
 	volley.shot = shot
 	volley.attack = AttackInfo.new(10.0, FIRE, false)
 	volley.attack.source = 0
-	for state: Array in volley.recipe.states:
-		volley.attack.lend_burn(state[0], state[1])
+	volley.recipe.dress(volley.attack, 1.0)
 	volley.from = from
 	volley.heading = heading
 	volley.owner = 0
