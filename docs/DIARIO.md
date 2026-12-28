@@ -6581,4 +6581,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La brughiera si legge in sottofondo mentre si guarda il titolo. La preparazione dei disegni (`ShaderWarmup`) adesso avviene sotto la schermata di caricamento. La musica del menù continua da una scena all'altra.
 - Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
 - Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
-- Aperto: il giudizio di Davide, e quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.
+- Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.

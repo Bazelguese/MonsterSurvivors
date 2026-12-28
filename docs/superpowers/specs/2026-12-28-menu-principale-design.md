@@ -1,6 +1,6 @@
 # Il menù principale e i caricamenti
 
-*2026-12-28. Chiesto da Davide: "Serve integrare nel gioco un menù principale che raccolga le modalità più la partita attuale e che faccia i vari caricamenti con schermate di loading". Proposta di Claude approvata lo stesso giorno ("La brughiera, procedi"). È il passo F4 di `2026-12-27-schermate-mancanti-design.md`, con in più modalità e caricamenti; bozzetto `docs/bozze/interfaccia/9_titolo.jpg`.*
+*2026-12-28. Chiesto da Davide: "Serve integrare nel gioco un menù principale che raccolga le modalità più la partita attuale e che faccia i vari caricamenti con schermate di loading". Proposta di Claude approvata lo stesso giorno ("La brughiera, procedi"); costruito e giudicato il 2026-12-28 ("Va bene, unisci"). È il passo F4 di `2026-12-27-schermate-mancanti-design.md`, con in più modalità e caricamenti; bozzetto `docs/bozze/interfaccia/9_titolo.jpg`.*
 
 ## Perché
 
