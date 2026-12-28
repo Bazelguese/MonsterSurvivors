@@ -111,11 +111,14 @@ func _process(delta: float) -> void:
 
 func _check_tools() -> void:
 	await _open(3)
+	# Con la camera sempre in movimento (DuelFlow) il mondo rallenta di più, e lei no.
+	var played: DuelStageConfig = CONFIG.played()
+	var pace: float = played.slow_pace
 	_stage.slow(0.4)
-	_check("rallentatore: gli effetti rallentano", is_equal_approx(_pace, CONFIG.slow_pace) and CONFIG.slow_pace < 0.5, "%.2f" % _pace)
-	_check("rallentatore: camera, bagliori e figure con loro", _paces() == [CONFIG.slow_pace, CONFIG.slow_pace, CONFIG.slow_pace], str(_paces()))
+	_check("rallentatore: gli effetti rallentano", is_equal_approx(_pace, pace) and pace < 0.5, "%.2f" % _pace)
+	_check("rallentatore: camera, bagliori e figure con loro", _paces() == [1.0 if played.flow != null else pace, pace, pace], str(_paces()))
 	await _pause(0.3)
-	_check("rallentatore: dura quanto si è chiesto", is_equal_approx(_pace, CONFIG.slow_pace))
+	_check("rallentatore: dura quanto si è chiesto", is_equal_approx(_pace, pace))
 	await _pause(0.15)
 	_check("rallentatore: poi tutto torna normale", is_equal_approx(_pace, 1.0) and _paces() == [1.0, 1.0, 1.0], str(_paces()))
 	_stage.slow(5.0)
@@ -126,7 +129,7 @@ func _check_tools() -> void:
 	_stage.on_boss_attack_finished()
 	_stage.on_pace_changed(3.0)
 	_stage.slow(0.6)
-	_check("con Invio tenuto anche il rallentatore corre", is_equal_approx(_pace, 3.0 * CONFIG.slow_pace), "%.2f" % _pace)
+	_check("con Invio tenuto anche il rallentatore corre", is_equal_approx(_pace, 3.0 * pace), "%.2f" % _pace)
 	await _pause(0.25)
 	_check("e finisce prima", is_equal_approx(_pace, 3.0), "%.2f" % _pace)
 	_stage.on_pace_changed(1.0)

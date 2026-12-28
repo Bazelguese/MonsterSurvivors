@@ -6343,3 +6343,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Dentro il cortile non ci sono mostri, al massimo npc simili al domatore, estendi quella zona ad un hub". Tolti i mostri; aggiunte due ali (`wings_model.py`): la via delle botteghe e i bagni, più la portineria nel cortile. Le persone sono i set del guardaroba con altre sciarpe. Tavola nuova `tavola_3_hub.jpg`, rifatta la 2.
 - Davide: "Per ora lo lascio vuoto, non mettere ancora npc, vedrò poi". Tolte le persone di prova, tavole rifatte vuote; banchi e portineria restano.
 - Aperto: il suo giudizio sulle tre ali; poi giorno o notte, gli ambienti nuovi. Le persone sono rimandate da lui. Per il gioco cabina e cortile vanno alleggeriti; gli fps non sono misurati.
+
+## 2026-12-28 — Il Coro, passo C3: nel duello ("Movimenti ok, fai C3")
+
+- Fatto, nel duello di prova (tasto B, poi Tab fino a Il Coro): attesa, scelta del bersaglio, allarme, colpito, a terra, rialzo, metà vita col volto grande, fine, ritratto. Attacchi, numeri ed enigma sono quelli della Sfinge, in prestito. Video `docs/bozze/coro/coro_duello.mp4`.
+- Il volto grande usciva dallo schermo. L'avevo rimpicciolito; Davide: "non cambiare per forza la dimensione, si può adattare la telecamera". Ora è a misura intera e la telecamera si alza e si allarga da sola in ogni inquadratura.
+- Unito il ramo principale con la camera del duello sempre in movimento, e rifatte le prove con quella.
+- Trovato dalle prove: la telecamera dell'allarme imparava dove stanno gli occhi mentre lui guardava dalla parte sbagliata. Corretto.
+- Il Coro costa circa 2 millesimi di secondo a fotogramma qui (L'ultimo domatore quasi niente).
+- Aperto: il giudizio di Davide; fps sul suo PC mai misurati; onde, effetti, speciale, enigma detto dalle facce ed equilibrio sono C4. La prova del rallentatore (`test_duel_moments --only=tools`) era rimasta ai numeri di prima della camera nuova: aggiornata.
