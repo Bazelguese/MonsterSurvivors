@@ -55,6 +55,11 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## ardor_glow_point: il punto della schiena su cui poggia. (0, 0) = a metà del riquadro.
 @export var saddle_point: Vector2 = Vector2.ZERO
 
+## La scena dell'evoluzione: cosa ha in più il corpo di questo stadio, dove il suo elemento si raccoglie e
+## resta (la coda in fiamme, il mantello...). Punti del disegno come saddle_point; z = il raggio, in altezze
+## del disegno.
+@export var evolution_marks: PackedVector3Array = PackedVector3Array()
+
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE
 ## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro.

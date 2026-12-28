@@ -28,6 +28,7 @@ var _spot_end: Vector2 = Vector2(0.5, 0.5)
 var _shot_points: PackedVector2Array = PackedVector2Array()
 var _shot_pad: float = 0.0
 var _burst: float = 0.0
+var _dark: float = 0.0
 # Fotogramma d'impatto: secondi veri che restano e colore del colpo.
 var _impact_left: float = 0.0
 var _impact_color: Color = Color.WHITE
@@ -88,6 +89,12 @@ func on_spotlight_changed(monster: int, reach: float) -> void:
 ## Da collegare al segnale monster_positions_changed della squadra.
 func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 	_monster_positions = positions
+
+
+## Da collegare al segnale darkened della scena dell'evoluzione: quanto buio in più fuori dalla pozza (0-1).
+## Gli occhi rossi dell'orda restano accesi.
+func on_darkened(amount: float) -> void:
+	_dark = amount
 
 
 func _refresh_target() -> void:
@@ -160,7 +167,8 @@ func _apply(focus: float) -> void:
 	_material.set_shader_parameter(&"spot_end", _spot_end)
 	_material.set_shader_parameter(&"spot_radius", _spot_radius)
 	_material.set_shader_parameter(&"spot_amount", maxf(focus if _spotlight >= 0 or _cut_in else 0.0, _burst))
-	_material.set_shader_parameter(&"spot_dim", config.spot_dim)
+	_material.set_shader_parameter(&"spot_dim", maxf(config.spot_dim, _dark))
+	_material.set_shader_parameter(&"spare_red", 1.0 if _dark > 0.0 else 0.0)
 	_material.set_shader_parameter(&"spot_desaturate", config.spot_desaturate)
 	_material.set_shader_parameter(&"spot_color", Vector3(config.spot_color.r, config.spot_color.g, config.spot_color.b))
 	_material.set_shader_parameter(&"spot_warmth", config.spot_warmth)

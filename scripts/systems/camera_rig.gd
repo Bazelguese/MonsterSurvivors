@@ -525,15 +525,13 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 	_turn = turn
 	_distance = distance
 	var eye: Vector3 = look + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)
-	if terrain != null:
-		eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
+	eye.y = maxf(eye.y, _scene_floor(eye))
 	var seen: Vector3 = look - eye
 	_eye_tilt = rad_to_deg(atan2(-seen.y, Vector2(seen.x, seen.z).length()))
 	if _shake_left > 0.0:
 		var amount: float = _shake * minf(_shake_left / maxf(config.shake_seconds, 0.001), 1.0) * _shake_share
 		eye += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 53.0) * 0.5, cos(_shake_time * 47.0)) * amount * SCENE_SHAKE
-		if terrain != null:
-			eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
+		eye.y = maxf(eye.y, _scene_floor(eye))
 	global_position = eye
 	rotation_degrees = Vector3(-_eye_tilt, turn, roll)
 	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.
@@ -541,6 +539,14 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 	_sent_turn = turn
 	tilt_changed.emit(_sent_tilt)
 	turn_changed.emit(turn)
+
+
+# Sopra cosa sta l'occhio in una scena: il terreno, e nel canyon anche le rocce.
+func _scene_floor(eye: Vector3) -> float:
+	var at: Vector2 = Vector2(eye.x, eye.z)
+	if _stays_above_rocks():
+		return map_shape.eye_floor_at(at) + free_config.ground_margin
+	return terrain.height_at(at) + SCENE_MARGIN if terrain != null else -INF
 
 
 ## La scena è finita: torna alla vista classica da dov'è (at_once = subito), girata come dice turn.

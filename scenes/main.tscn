@@ -70,6 +70,10 @@
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="Script" path="res://scripts/systems/evolution_scene.gd" id="evo_scene"]
+[ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
+[ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
 [ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
 [ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
 [ext_resource type="PackedScene" path="res://scenes/pact_system.tscn" id="pact_system"]
@@ -217,6 +221,17 @@ terrain = ExtResource("hills")
 tells_end = false
 
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
+
+[node name="EvolutionScene" type="Node" parent="."]
+script = ExtResource("evo_scene")
+config = ExtResource("evo_config")
+terrain = ExtResource("hills")
+
+[node name="EvolutionView" type="Node3D" parent="."]
+script = ExtResource("evo_view")
+config = ExtResource("evo_config")
+shade_config = ExtResource("evo_shade")
+terrain = ExtResource("hills")
 
 [node name="EvolutionScreen" parent="." instance=ExtResource("47")]
 stats_config = ExtResource("stats_wide")
@@ -540,7 +555,8 @@ script = ExtResource("duel_announce")
 [connection signal="evolution_changed" from="EvolutionSystem" to="ProgressionSystem" method="on_evolution_changed"]
 [connection signal="evolution_changed" from="EvolutionSystem" to="EvolutionScreen" method="on_evolution_changed"]
 [connection signal="evolution_changed" from="EvolutionSystem" to="TechniqueWheel" method="on_level_up_changed"]
-[connection signal="evolution_offered" from="EvolutionSystem" to="EvolutionScreen" method="on_evolution_offered"]
+[connection signal="evolution_offered" from="EvolutionSystem" to="EvolutionScene" method="on_evolution_offered"]
+[connection signal="evolution_passed" from="EvolutionScene" to="EvolutionScreen" method="on_evolution_offered"]
 [connection signal="stage_change_requested" from="EvolutionSystem" to="Squad" method="on_stage_change_requested"]
 [connection signal="evolved" from="EvolutionSystem" to="PlaytestLog" method="on_evolved"]
 [connection signal="item_drop_requested" from="EvolutionSystem" to="Pickups" method="on_item_drop_requested"]
@@ -694,7 +710,7 @@ script = ExtResource("duel_announce")
 [connection signal="level_up_changed" from="ProgressionSystem" to="Sounds" method="on_level_up_changed"]
 [connection signal="cards_offered" from="ProgressionSystem" to="Sounds" method="on_cards_offered"]
 [connection signal="cards_resolved" from="ProgressionSystem" to="Sounds" method="on_cards_resolved"]
-[connection signal="evolution_offered" from="EvolutionSystem" to="Sounds" method="on_evolution_offered"]
+[connection signal="offered_plain" from="EvolutionScene" to="Sounds" method="on_evolution_offered"]
 [connection signal="evolved" from="EvolutionSystem" to="Sounds" method="on_evolved"]
 [connection signal="item_collected" from="Pickups" to="Sounds" method="on_item_collected"]
 [connection signal="leveled_up" from="MonsterLevels" to="Sounds" method="on_monster_leveled_up"]
@@ -1111,7 +1127,8 @@ script = ExtResource("duel_announce")
 [connection signal="class_forecast_changed" from="CombatSystem" to="TechniqueWheel" method="on_class_forecast_changed"]
 [connection signal="class_forecast_changed" from="CombatSystem" to="FocusCutIn" method="on_class_forecast_changed"]
 [connection signal="needles_strengthened" from="CombatSystem" to="Squad" method="on_needles_strengthened"]
-[connection signal="paths_offered" from="EvolutionSystem" to="EvolutionScreen" method="on_paths_offered"]
+[connection signal="paths_offered" from="EvolutionSystem" to="EvolutionScene" method="on_paths_offered"]
+[connection signal="paths_passed" from="EvolutionScene" to="EvolutionScreen" method="on_paths_offered"]
 [connection signal="path_picked" from="EvolutionScreen" to="EvolutionSystem" method="on_path_picked"]
 [connection signal="path_chosen" from="EvolutionSystem" to="Squad" method="on_path_chosen"]
 [connection signal="monster_values_changed" from="Squad" to="EvolutionScreen" method="on_monster_values_changed"]
@@ -1209,3 +1226,40 @@ script = ExtResource("duel_announce")
 [connection signal="sharpened_changed" from="Squad" to="TechniqueWheel" method="on_sharpened_changed"]
 [connection signal="flame_changed" from="Squad" to="MonsterBars" method="on_flame_changed"]
 [connection signal="sharpened_changed" from="Squad" to="MonsterBars" method="on_sharpened_changed"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="EvolutionScene" method="on_evolution_changed"]
+[connection signal="position_changed" from="Tamer" to="EvolutionScene" method="on_tamer_position_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="EvolutionScene" method="on_monster_positions_changed"]
+[connection signal="field_changed" from="Reserve" to="EvolutionScene" method="on_field_changed"]
+[connection signal="actor_wanted" from="EvolutionScene" to="Squad" method="on_actor_wanted"]
+[connection signal="actor_told" from="Squad" to="EvolutionScene" method="on_actor_told"]
+[connection signal="actor_released" from="EvolutionScene" to="Squad" method="on_actor_released"]
+[connection signal="watch_wanted" from="EvolutionScene" to="Tamer" method="on_watching"]
+[connection signal="framed" from="EvolutionScene" to="CameraRig" method="on_directed"]
+[connection signal="released" from="EvolutionScene" to="CameraRig" method="on_released"]
+[connection signal="shaken" from="EvolutionScene" to="CameraRig" method="on_shaken"]
+[connection signal="shot_framed" from="EvolutionScene" to="Horde" method="on_stage_framed"]
+[connection signal="shot_framed" from="EvolutionScene" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="darkened" from="EvolutionScene" to="Hd2dFilter" method="on_darkened"]
+[connection signal="music_hushed" from="EvolutionScene" to="Sounds" method="on_music_hushed"]
+[connection signal="sound_wanted" from="EvolutionScene" to="Sounds" method="play"]
+[connection signal="playing_changed" from="EvolutionScene" to="HudCurtain" method="on_menu_shown_changed"]
+[connection signal="playing_changed" from="EvolutionScene" to="CameraLook" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="MonsterBars" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="TargetMarks" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="AttackEffects" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="VolumeEffects" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="Projectiles" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="HitEffects" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="Pickups" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="BrambleView" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="BarrierView" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="Summons" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="LinkView" method="on_staged_changed"]
+[connection signal="scene_started" from="EvolutionScene" to="EvolutionView" method="on_scene_started"]
+[connection signal="scene_moved" from="EvolutionScene" to="EvolutionView" method="on_scene_moved"]
+[connection signal="scene_handed" from="EvolutionScene" to="EvolutionView" method="on_scene_handed"]
+[connection signal="scene_closed" from="EvolutionScene" to="EvolutionView" method="on_scene_closed"]
+[connection signal="tilt_changed" from="CameraRig" to="EvolutionView" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="EvolutionView" method="on_turn_changed"]
+[connection signal="lights_changed" from="EvolutionView" to="Horde" method="on_effect_lights_changed"]
+[connection signal="lights_changed" from="EvolutionView" to="Squad" method="on_effect_lights_changed"]

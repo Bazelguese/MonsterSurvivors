@@ -712,6 +712,56 @@ def evolution_done():
     return finish(room(chord + burst * 0.6, size=1.4, mix=0.35, tail=0.6))
 
 
+def evolve_fire_shut():
+    """La scena dell'evoluzione, il fuoco che chiude il mostro: una vampata che
+    sale coi piedi, scoppietta, e alla fine si spegne in un sibilo di brace."""
+    t = seconds(1.7)
+    rng = np.random.default_rng(611)
+    breath = 0.75 + 0.25 * lowpass(noise(t.size, 612), 9.0) / 0.05
+    roar = lowpass(noise(t.size, 613), glide(t, 260.0, 1500.0)) * swell(t, 0.62, 1.4) * np.clip(breath, 0.3, 1.6)
+    low = sine(glide(t, 58.0, 96.0)) * swell(t, 0.6, 1.2)
+    crackle = np.zeros_like(t)
+    for start in np.sort(rng.uniform(0.12, 1.45, 46)):
+        st = seconds(0.03)
+        pop = bandpass(noise(st.size, int(start * 9000)), 1500.0, 7000.0) * envelope(st, 0.0003, 0.004) * rng.uniform(0.25, 1.0)
+        crackle += place(1.7, pop, start)[: t.size]
+    hiss = highpass(noise(t.size, 614), 3800.0) * swell(t, 0.8, 5.0)
+    return finish(room(np.tanh(roar * 5.0) * 0.6 + low * 0.45 + crackle * 0.8 + hiss * 0.09, size=1.1, mix=0.2, tail=0.35))
+
+
+def evolve_fire_break():
+    """La scena dell'evoluzione, l'involucro di cenere si rompe: una botta secca,
+    la fiammata che si allarga, le scaglie che cadono e una nota calda che resta."""
+    t = seconds(1.8)
+    rng = np.random.default_rng(621)
+    punch = np.tanh(2.0 * sine(glide(t, 150.0, 38.0))) * envelope(t, 0.001, 0.16)
+    crack = bandpass(noise(t.size, 622), 900.0, 6500.0) * envelope(t, 0.0004, 0.03)
+    whoosh = lowpass(noise(t.size, 623), glide(t, 5200.0, 260.0)) * envelope(t, 0.02, 0.34)
+    flakes = np.zeros_like(t)
+    for start in np.sort(rng.uniform(0.05, 0.95, 34)):
+        st = seconds(0.05)
+        chip = bell(rng.uniform(1700.0, 4200.0), st, 0.008) * rng.uniform(0.1, 0.5) * (1.0 - start * 0.8)
+        flakes += place(1.8, chip, start)[: t.size]
+    warm = np.zeros_like(t)
+    for f, gain in ((146.83, 1.0), (220.0, 0.7), (293.66, 0.55), (440.0, 0.3)):
+        warm += gain * saw(f * np.ones_like(t), harmonics=6)
+    warm = lowpass(warm, glide(t, 2600.0, 500.0)) * envelope(t, 0.12, 0.55)
+    return finish(room(punch * 1.2 + crack * 0.7 + np.tanh(whoosh * 3.0) * 0.6 + flakes * 0.5 + warm * 0.2, size=1.4, mix=0.26, tail=0.5))
+
+
+def evolve_name():
+    """La scena dell'evoluzione, il nome nuovo: un colpo basso di tamburo e due
+    note di ottone in quinta, corte."""
+    t = seconds(1.3)
+    drum = np.tanh(1.8 * sine(glide(t, 96.0, 48.0))) * envelope(t, 0.002, 0.2)
+    brass = np.zeros_like(t)
+    for f, gain in ((146.83, 1.0), (220.0, 0.8), (293.66, 0.7)):
+        for detune in (0.997, 1.003):
+            brass += gain * saw(f * detune * np.ones_like(t), harmonics=14)
+    brass = lowpass(brass, 300.0 + 2600.0 * envelope(t, 0.05, 0.3)) * envelope(t, 0.03, 0.35, hold=0.12)
+    return finish(room(drum + brass * 0.22, size=1.4, mix=0.3, tail=0.5))
+
+
 def item_pickup():
     """Un oggetto (frammento) raccolto: un 'pling' brillante."""
     return finish(room(melody(0.35, [(0.0, 1567.98, 0.25, 0.08, "bell", 0.8), (0.06, 2093.0, 0.3, 0.12, "bell", 1.0)]), size=0.6, mix=0.2, tail=0.2))
@@ -1267,6 +1317,9 @@ SOUNDS = {
     "reroll": reroll,
     "evolution_start": evolution_start,
     "evolution_done": evolution_done,
+    "evolve_fire_shut": evolve_fire_shut,
+    "evolve_fire_break": evolve_fire_break,
+    "evolve_name": evolve_name,
     "item_pickup": item_pickup,
     "monster_level_up": monster_level_up,
     "enemy_die": enemy_die,

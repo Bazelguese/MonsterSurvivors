@@ -1065,6 +1065,9 @@ func _process(delta: float) -> void:
 	if not _scene_spots.is_empty():
 		_play_stage(delta)
 		return
+	if _actor >= 0:
+		_watch_actor(delta)
+		return
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
@@ -1595,6 +1598,72 @@ func _play_stage(delta: float) -> void:
 	_update_dirt(delta)
 	_tamer_before = _tamer_pos
 	monster_positions_changed.emit(_world_positions)
+
+
+# --- La scena dell'evoluzione (EvolutionScene) ---
+
+## Chi evolve lo recita una controfigura: dove stava, da che parte guardava sullo schermo, e se porta il
+## domatore. Parte subito, dentro on_actor_wanted; se il mostro non c'è o non sta in piedi non parte.
+signal actor_told(monster: int, at: Vector2, looks_right: bool, rides: bool)
+
+# Chi sta evolvendo in scena (-1 = nessuno), e da che parte guardavano gli altri.
+var _actor: int = -1
+var _actor_flips: Dictionary[int, bool] = {}
+var _mates_tint: Color = Color.WHITE
+
+
+## Da collegare al segnale actor_wanted: il mostro sparisce, al suo posto c'è la controfigura; gli altri si
+## fermano dove sono, si scuriscono (tint) e lo guardano. Nessuno cambia posto.
+func on_actor_wanted(monster: int, tint: Color) -> void:
+	if not _is_set_up or _actor >= 0 or monster < 0 or monster >= monsters.size() or not _scene_spots.is_empty():
+		return
+	if _is_out(monster) or _is_down(monster) or _arriving[monster] == 1 or _bones_of(monster) == null or not _views[monster].visible:
+		return
+	_actor = monster
+	_mates_tint = tint
+	_actor_flips.clear()
+	for i: int in monsters.size():
+		_actor_flips[i] = _view_sprites[i].flip_h
+		(_views[i].get_node("Halo") as Node3D).visible = false
+		(_views[i].get_node("Ring") as Node3D).visible = false
+	_views[monster].visible = false
+	if monster == _ridden:
+		saddle_changed.emit(Transform3D.IDENTITY, 0.0)
+	actor_told.emit(monster, _world_positions[monster], _view_sprites[monster].flip_h != _faces_right(monster), monster == _ridden)
+
+
+## Da collegare al segnale actor_released: torna il mostro vero, com'è adesso.
+func on_actor_released() -> void:
+	if _actor < 0:
+		return
+	_views[_actor].visible = true
+	_actor = -1
+	for i: int in monsters.size():
+		(_views[i].get_node("Halo") as Node3D).visible = true
+		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
+		_view_sprites[i].modulate = Color.WHITE
+		_view_sprites[i].flip_h = _actor_flips.get(i, _view_sprites[i].flip_h)
+
+
+# Il gioco è fermo: gli altri respirano (tempo vero) e guardano chi evolve.
+func _watch_actor(delta: float) -> void:
+	for i: int in monsters.size():
+		if i == _actor or _is_out(i) or _arriving[i] == 1:
+			continue
+		if _is_down(i):
+			_lay_down(i, 0.0, delta)
+			continue
+		_view_sprites[i].modulate = Color.WHITE
+		if i == _ridden:
+			_carry(i, monsters[i], 0.0)
+		else:
+			var side: float = (_world_positions[_actor] - _world_positions[i]).dot(_screen_right)
+			if absf(side) > FACING_MIN_STEP:
+				_view_sprites[i].flip_h = (side > 0.0) != _faces_right(i)
+			_animate(i, monsters[i], Vector2.ZERO, 0.0 if _underground[i] == 1 else delta)
+		_view_sprites[i].modulate *= _mates_tint
+		if _bones_of(i) != null:
+			_bones[i].follow(_shadow_look(i))
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
@@ -4900,7 +4969,8 @@ func _update_level_labels(delta: float) -> void:
 		var label: Label3D = _level_labels[i]
 		if _is_out(i):
 			_level_label_left[i] = 0.0
-		if _level_label_left[i] <= 0.0:
+		# Durante la scena dell'evoluzione le scritte aspettano.
+		if _level_label_left[i] <= 0.0 or _actor >= 0:
 			label.visible = false
 			continue
 		_level_label_left[i] -= delta

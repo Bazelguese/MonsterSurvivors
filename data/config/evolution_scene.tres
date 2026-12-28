@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EvolutionSceneConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_scene_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/evolution_timing.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/evolution_shell_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/evolution/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_beat.tres" id="beat"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_name.tres" id="name"]
+
+[sub_resource type="Resource" id="second"]
+script = ExtResource("2")
+descend = 0.6
+shut = 1.0
+hush = 0.4
+breaks = 0.4
+shown = 1.0
+named = 0.8
+shares = Vector4(0.6, 0.72, 0.5, 0.56)
+tilts = Vector4(17, 12, 8, 9)
+drift = 7.0
+shake = 0.2
+
+[sub_resource type="Resource" id="third"]
+script = ExtResource("2")
+descend = 0.8
+shut = 1.4
+hush = 1.0
+breaks = 0.6
+shown = 1.2
+named = 1.0
+beats = PackedFloat32Array(0.22, 0.66)
+shares = Vector4(0.56, 0.72, 0.46, 0.55)
+tilts = Vector4(17, 11, 5, 7)
+drift = 10.0
+shake = 0.35
+
+[resource]
+script = ExtResource("1")
+second = SubResource("second")
+third = SubResource("third")
+shells = Array[ExtResource("3")]([ExtResource("fire")])
+skip_from = 0.33
+beat_sound = ExtResource("beat")
+name_sound = ExtResource("name")
