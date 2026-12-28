@@ -1,4 +1,4 @@
-# Bozze evolutive 40–44
+# Bozze evolutive 40–45
 
 [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
 
@@ -12,6 +12,7 @@ Immagini di riferimento. **Davide, 2026-12-28: vanno bene così come sono**, non
 | 43A · Chitone | ![43A · Chitone, stadio 1](chitone_1.webp) | ![43A · Chitone, stadio 2](chitone_2.webp) | ![43A · Chitone, stadio 3](chitone_3.webp) |
 | 43B · Vespa | ![43B · Vespa, stadio 1](vespa_1.webp) | ![43B · Vespa, stadio 2](vespa_2.webp) | ![43B · Vespa, stadio 3](vespa_3.webp) |
 | 44 · Planaria | ![44 · Planaria, stadio 1](planaria_1.webp) | ![44 · Planaria, stadio 2](planaria_2.webp) | ![44 · Planaria, stadio 3](planaria_3.webp) |
+| 45B · Fregata | ![Fregata, stadio 1](fregata_1.webp) | ![Fregata, stadio 2](fregata_2.webp) | ![Fregata, stadio 3](fregata_3.webp) |
 
 [Variante bipede del primo cactus](cactus_1_variante.webp)
 
@@ -39,3 +40,16 @@ L'esca luminosa si moltiplica attorno alla bocca. Lo stadio finale conserva le p
 | Posa | Raccolta | Distesa in avanti | Corpo piegato con coda in alto |
 | Da nero | Ovale con arco | Fuso fra due uncini | Arco ascendente e quattro punte frontali |
 
+## 45B. Fuoco — Fregata dal cuore ardente (bozza)
+
+Tre immagini originali. La fiamma rimane visibile nella sacca rossa sotto il becco. Piumaggio carbone con riflessi viola, becco avorio adunco e occhi ambrati.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Accumulo | Compressione | Combustione |
+| Cosa c'è di nuovo | Sacca tonda con una fiammella | Cresta affilata e ali angolari | Piume a raggiera sul petto e due punte caudali incandescenti |
+| Cosa si aggiorna | Ali raccolte e coda corta | Sacca compatta, becco allungato e coda biforcuta | Il fuoco sale lungo il collo e la cresta si apre |
+| Posa | A terra | Volo orizzontale | Volo stazionario ad ali aperte |
+| Da nero | Palla col becco | Profilo obliquo a gomito | Ampio arco con due code pendenti |
+
+Proposta per il Perimetro. Dalle sfere incendiarie passa al getto continuo, poi attira i nemici prima di una fiammata a cono.
