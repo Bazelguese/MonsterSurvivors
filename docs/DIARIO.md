@@ -6524,4 +6524,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Risposta di Davide: "B e A assieme", una mappa con un canyon e due brughiere; dall'hub parte una strada che non si cammina e si sceglie dove cominciare, "tipo falò di dark souls", in accampamenti sicuri.
 - Fatte due tavole fuori dal gioco (`docs/bozze/ambienti/unione_4_tre_zone.jpg` e `partenza_strada.jpg`). Cosa è deciso e cosa è proposta sta nel `LEGGIMI.md` lì accanto.
-- Aperto: se ha capito bene Claude, e come funzionano gli accampamenti.
+- Risposte di Davide alle domande a scelta: un falò subito e gli altri si accendono arrivandoci; servono per il viaggio; quello che si libera resta libero nella partita dopo. Sui disegni: "No, intendevo altro".
+- Aperto: cosa non torna nei disegni. Poi il progetto della conquista che dura più partite, che cambia la struttura di oggi.

@@ -45,10 +45,14 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 Risposta di Davide alle tre unioni: *"io ti direi B e A assieme, quindi una mappa con un canyon e due zona brughiera"*. E da come ci si arriva: uscendo dall'hub *"uno scenario chiuso, cioè facciamo magari una strada ma che non viene percorsa fisicamente, una volta che ci si avvia si sceglie la zona dove spawnare (tipo falò di dark souls) e spawni lì, diciamo che sarebbero accampamenti sicuri"*.
 
+**Attenzione: visti i due disegni, alla domanda "ho capito bene la tua idea?" Davide ha risposto "No, intendevo altro".** Cosa non torna (strada, mappa o accampamento) è ancora da chiarire: i disegni qui sotto non sono approvati.
+
 - `unione_4_tre_zone.jpg`: la pianta (il canyon è largo quanto una zona intera, non più un corridoio; ogni zona ha tre luoghi e un accampamento) e l'accampamento visto giocando.
 - `partenza_strada.jpg`: la strada fuori dall'hub, con la scelta del falò.
 
-**Deciso da Davide:** una mappa con due brughiere e un canyon; la strada si vede e non si cammina; si sceglie da quale accampamento partire; gli accampamenti sono sicuri.
+**Deciso da Davide** (a parole sue sopra, e con le domande a scelta del 2026-12-28): una mappa con un canyon e due zone brughiera; la strada non si percorre fisicamente; si sceglie in quale accampamento sicuro cominciare; **all'inizio ce n'è uno solo, gli altri si accendono arrivandoci** e da lì in poi si può sempre partire da lì; durante la partita gli accampamenti servono per il **viaggio** da uno all'altro (non ha scelto riposo né cambio squadra); **quello che si libera resta libero nella partita dopo**.
+
+**Cosa comporta l'ultima, lettura di Claude:** la mappa si riconquista in più partite, mentre oggi ogni partita dura 20 minuti e sorteggia tutto da capo. Va progettata a parte e approvata prima di toccare il gioco.
 **Proposte di Claude, da confermare:** la strada finisce su un ciglio da cui si vedono le tre terre e i loro fuochi, e si sceglie guardandole; la seconda brughiera è più secca della prima, per riconoscerle; i drappi ocra della sciarpa segnano dove si è al sicuro (il rosso resta della terra nemica); posti, nomi e numero dei luoghi.
 
 ## Rifare le tavole
