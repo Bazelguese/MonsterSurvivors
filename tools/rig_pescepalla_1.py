@@ -68,7 +68,7 @@ FIN_FAR = [(0, 172), (2, 163), (14, 157), (24, 157), (28, 163), (29, 172), (31, 
 FIN = [(126, 178), (128, 172), (138, 169), (150, 170), (160, 177), (168, 185), (169, 190), (164, 196), (150, 202), (140, 204), (134, 200), (129, 190)]
 
 # I punti che possono toccare terra, ognuno col suo osso.
-EDGE = [((s.tip[0], s.tip[1]), s.name) for s in SPINES if s.name not in INSIDE] + [((192, 42), "up"), ((226, 62), "up"), ((249, 110), "up"), ((250, 150), "low"), ((226, 180), "low"), ((200, 212), "low1"), ((160, 252), "low2"), ((4, 170), "finfar"),
+EDGE = [((s.tip[0], s.tip[1]), s.name) for s in SPINES if s.name not in INSIDE] + [((192, 42), "up"), ((184, 37), "up"), ((226, 62), "up"), ((249, 110), "up"), ((250, 150), "low"), ((226, 180), "low"), ((200, 212), "low1"), ((160, 252), "low2"), ((4, 170), "finfar"),
         ((158, 66), "dors"), ((96, 235), "belly"), ((60, 228), "belly"), ((130, 228), "belly"), ((100, 84), "body"), ((70, 86), "body"), ((130, 96), "body"), ((174, 150), "body"), ((165, 195), "body"), ((24, 140), "snout"), ((30, 185), "snout"), ((38, 112), "snout"), ((22, 135), "eye_far")]
 
 
@@ -139,4 +139,4 @@ def clips():
     made = rig_puffer_shy.clips(Float(BONES, hip=(166, 160), shoulder=(48, 170), middle=(100, 160), whip=[0.5, 0.8], late=0.035), Coat(SPINES, CENTER))
     snug(made, "lid_near", "eye_near", 21.0, 29.5, 20.0)
     snug(made, "lid_far", "eye_far", 18.0, 22.5, 8.0, 0.42)
-    return above_ground(swell(made, ["snout", "belly"]), BONES, EDGE)
+    return above_ground(swell(made, ["snout", "belly"]), BONES, EDGE, lying=9.0)
