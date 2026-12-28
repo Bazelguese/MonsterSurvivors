@@ -582,7 +582,7 @@ func on_bench_changed(seats: Array[DuelBench.Seat]) -> void:
 ## Da collegare al segnale fighter_swapped del duello: la casella è di un altro. La sua
 ## vita e le sue tacche arrivano subito dopo.
 func on_fighter_swapped(slot: int, comer: DuelFighter, stage: int) -> void:
-	for about: Dictionary in [state.life, state.knocked, state.shielded, state.dug, state.lines, state.cheers]:
+	for about: Dictionary in [state.life, state.knocked, state.shielded, state.dug, state.lines, state.cheers, state.honed]:
 		about.erase(slot)
 	state.soaks.erase(slot + 1)
 	state.stages[slot] = stage
@@ -729,6 +729,12 @@ func on_soak_changed(target: int, amount: int) -> void:
 ## Da collegare al segnale cheer_changed del duello: la prossima mossa farà di più.
 func on_cheer_changed(fighter: int, bonus: float) -> void:
 	state.cheers[fighter] = bonus
+	_changed()
+
+
+## Da collegare al segnale honed_changed del duello: la resistenza del boss non conterà.
+func on_honed_changed(fighter: int, on: bool) -> void:
+	state.honed[fighter] = on
 	_changed()
 
 

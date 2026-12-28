@@ -91,7 +91,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
-			parts.append("balzo")
+			# Hit and Run lo dice tutto insieme più sotto (_two_parts).
+			if not technique.swaps_out:
+				parts.append("balzo")
 		TechniqueData.Effect.BURROW:
 			parts.append("sotto terra")
 		TechniqueData.Effect.CHAIN:
@@ -153,7 +155,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	var state: String = STATE_WORDS.get(element_state, "") if not technique.only_grows_burn else ""
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
-	if state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
+	if technique.ground_state_only:
+		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
+	elif state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
 	if technique.charge_count > 1 and state != "":
 		parts.append("il carico fa scattare %d scariche" % technique.charge_count)
@@ -443,6 +447,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("si ferma sul primo élite che incontra: danno x%s" % _number(technique.skewer))
 	if technique.wire_delay > 0.0:
 		parts.append("le lame escono %s s dopo il tocco" % _number(technique.wire_delay))
+	parts.append_array(_two_parts(technique))
 	if technique.guard_slow > 0.0:
 		parts.append("%s più lento del %d%%" % ["se lo dai al domatore, cammina" if technique.helps_ally() else "il domatore è", roundi(technique.guard_slow * 100.0)])
 	if technique.execute_below > 0.0:
@@ -453,6 +458,37 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("due fili incrociati")
 	parts.append("ricarica %s s" % _number(technique.cooldown * LinkRules.gem_factor(gem, "cooldown")))
 	return " · ".join(parts)
+
+
+# La seconda metà delle mosse a due scheletri, coi suoi massimi.
+static func _two_parts(technique: TechniqueData) -> PackedStringArray:
+	var parts: PackedStringArray = PackedStringArray()
+	if technique.flame_uses > 0:
+		var burn: String = "brucia anche lei" + ("" if is_equal_approx(technique.flame_share, 1.0) else ", x%s" % _number(technique.flame_share))
+		parts.append(("la prossima mossa di un altro mostro che ferisce %s" if technique.flame_uses == 1 else "le prossime " + str(technique.flame_uses) + " mosse di altri mostri che feriscono: ognuna %s") % burn)
+	if technique.sharpens():
+		var who: String = "affila sé stesso" if technique.sharpen_self else ("affila il compagno più vicino" if technique.sharpen_count == 1 else "affila i %d compagni più vicini" % technique.sharpen_count)
+		parts.append("%s per %s s: i suoi colpi non sentono le resistenze" % [who, _number(technique.duration)])
+	if technique.reaps != TechniqueData.Reap.NONE:
+		var each: String = _number(technique.reap_each * 100.0)
+		var most: String = _number(technique.reap_max * 100.0)
+		var prey: String = {TechniqueData.Reap.FALLEN: "nemico a terra calpestato", TechniqueData.Reap.OVER_THINGS: "nemico sopra una cosa della squadra", TechniqueData.Reap.CORRUPTED: "corrotto, che smette di esserlo"}[technique.reaps]
+		match technique.reap_gift:
+			TechniqueData.ReapGift.HASTE_ALL, TechniqueData.ReapGift.HASTE_MONSTERS:
+				var all: String = "squadra e domatore più veloci" if technique.reap_gift == TechniqueData.ReapGift.HASTE_ALL else "mostri più veloci"
+				parts.append("ogni %s: %s, +%s%% l'uno (al massimo +%s%%) per %s s" % [prey, all, each, most, _number(technique.duration)])
+			_:
+				var cured: String = {TechniqueData.ReapGift.HEAL_WORST: "a chi sta peggio", TechniqueData.ReapGift.HEAL_TAMER: "al domatore", TechniqueData.ReapGift.HEAL_MONSTER: "al mostro ferito peggio"}[technique.reap_gift]
+				parts.append("ogni %s: +%s%% di vita %s (al massimo +%s%%)" % [prey, each, cured, most])
+	if technique.carries_things:
+		parts.append("porta con sé le cose della squadra che tocca: %s" % ("tornano dal domatore" if technique.carries_home else "si fermano in fondo"))
+	if technique.swaps_out:
+		parts.append("colpisce un nemico ed esce: entra gratis chi è in riserva")
+		if technique.swap_boost > 0.0:
+			parts.append("la prima mossa di chi entra vale +%d%%" % roundi(technique.swap_boost * 100.0))
+		if technique.swap_recharge_times > 1.0:
+			parts.append("il cambio si ricarica in x%s" % _number(technique.swap_recharge_times))
+	return parts
 
 
 ## Come comincia la frase del duello (anche quella delle gemme): la fascia di

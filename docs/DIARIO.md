@@ -6174,3 +6174,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
 - Giudizio di Davide: "Sì", gli viene voglia di ricominciare col mostro nuovo. PR 179 unita.
 - Aperto: la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.
+
+## 2026-12-28 — Le otto mosse a due scheletri nel gioco ("Sì, costruiscile")
+
+- **Fatto**: Pass the Torch, Whetstone, Stampede, Taproot, Bloodletting, Live Wire, Flotsam, Hit and Run. Funzionano nell'orda e nel duello, ognuna coi suoi disegni, e le imparano gli otto mostri del gioco. Ora le mosse sono 108.
+- **Cambiato rispetto alla scheda, costruendo**: Stampede nel duello ridà l'azione spesa (stesso risultato di "la prossima è gratis"); Whetstone nel duello vale per la prossima mossa, non per l'attacco base; i livelli spostati di uno o due perché un mostro non impari due mosse insieme; l'alterazione di Hit and Run ora ha un numero (+40% alla prima mossa di chi entra, ricarica del cambio x1,5); Flotsam non porta muri, vortici e creature evocate. Le schede e la wiki dicono già così.
+- **Non c'è ancora**: le carte particolari scritte nelle schede ("cura di più", "la fiamma vale per due mosse"). Nel gioco le carte sono le cinque uguali per tutte, per queste come per le altre.
+- **Misurato** (Stratega, livello 20, stadio 2, stessa squadra con e senza Stampede): se il boss comincia a terra si vince in 7 giri invece di 8; se comincia in piedi non cambia quasi niente (82% e 87% di vittorie, 100 duelli).
+- **Verificato**: prove nuove `test_mixed_moves` (69) e `test_duel_mixed` (58), gruppo `mixed` della schermata del duello; tutte le prove di mosse, duello, colpi legati, passive, riserva e schermate; partite automatiche in arena, canyon e brughiera, una fino al duello, senza errori. Senza le mosse nuove l'orda dà le stesse impronte di prima.
+- Contro il Padrone: imita Hit and Run e le altre come tutte le mosse; chi esce col colpo non ha il suo rancore, e la carta lo dice ("esce: niente rancore").
+- Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
+- Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.

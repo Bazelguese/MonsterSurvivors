@@ -222,7 +222,8 @@ func echo_text(fighter: DuelFighter, choice: int) -> String:
 	if not _is(Kind.MIMIC) or duel._down:
 		return ""
 	if resents():
-		return "se è l'ultimo, colpisce lui"
+		# Chi esce col colpo (Hit and Run) il rancore non lo trova più.
+		return "se è l'ultimo, colpisce lui" if not duel.leaves_after(duel._version(fighter, choice)) else "esce: niente rancore"
 	var copy: BossAttackData = echo_of(fighter, choice)
 	return "se è l'ultima ti torna: %s" % _echo_text(copy) if copy != null else ""
 

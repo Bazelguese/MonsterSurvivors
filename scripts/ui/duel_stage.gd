@@ -733,6 +733,11 @@ func on_swap_incoming(slot: int, comer: DuelFighter, stage: int) -> void:
 	_order_scenes.expect(slot, comer, stage)
 
 
+## Da collegare al segnale swap_played del duello: chi ha agito esce da solo (Hit and Run).
+func on_swap_played() -> void:
+	_order_scenes.slip_out()
+
+
 ## Da collegare al segnale fighter_swapped del duello: il cambio è fatto. Se la scena non
 ## l'ha già mostrato (le prove senza scena), la figura cambia adesso.
 func on_fighter_swapped(slot: int, comer: DuelFighter, stage: int) -> void:

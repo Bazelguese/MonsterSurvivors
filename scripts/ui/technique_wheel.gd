@@ -51,6 +51,8 @@ signal cursor_moved
 signal swap_requested(leaving: int, entering: int)
 ## La voce "Cambia" adesso non si può usare (ricarica, poco Focus): per il suono.
 signal swap_refused
+## Mentre si mira Hit and Run: deve entrare un altro della riserva.
+signal entrant_wanted(slot: int)
 ## Colpi legati: la tecnica che si stava mirando non si può più mettere in coda
 ## (costa di più, o non c'è più posto) e si è tornati alla lista: per il suono.
 signal aim_refused
@@ -204,6 +206,9 @@ var _swap_left: float = 0.0
 var _cursor: int = 0  # la riga evidenziata
 var _hover_tab: int = -1
 var _chosen: int = -1  # slot della tecnica in mira
+## La fiamma di Pass the Torch (chi l'ha passata, -1 = nessuna) e chi è affilato.
+var _flame_giver: int = -1
+var _sharp: PackedInt32Array = PackedInt32Array()
 var _paused: bool = false  # si sta scegliendo una carta o un'evoluzione
 # Il pannello appare in dissolvenza quando si apre o si cambia mostro: mentre
 # la camera scivola sul mostro nuovo, il mostro si vede attraverso.
@@ -267,6 +272,8 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"focus_swap"):
 		if _state == State.SWAP:
 			_close_swap()
+		elif _state == State.CHOSEN and _chosen >= 0 and _techniques[_chosen].swaps_out:
+			entrant_wanted.emit(_chosen)
 		else:
 			_open_swap()
 		get_viewport().set_input_as_handled()
@@ -428,7 +435,26 @@ func on_class_forecast_changed(factors: PackedFloat32Array) -> void:
 
 ## Il foglietto sopra la scheda del mostro m ("" = niente).
 func tab_note(m: int) -> String:
-	return ClassData.return_text(_return_bonus) if _returning.has(m) else ""
+	var notes: PackedStringArray = PackedStringArray()
+	if _returning.has(m):
+		notes.append(ClassData.return_text(_return_bonus))
+	if _sharp.has(m):
+		notes.append("AFFILATO")
+	if _flame_giver >= 0 and m != _flame_giver and not _knocked_out.has(m):
+		notes.append("HA LA FIAMMA")
+	return "  ·  ".join(notes)
+
+
+## Da collegare al segnale flame_changed della squadra: chi ha passato la fiamma.
+func on_flame_changed(giver: int, _uses: int) -> void:
+	_flame_giver = giver
+	_refresh()
+
+
+## Da collegare al segnale sharpened_changed della squadra.
+func on_sharpened_changed(monsters: PackedInt32Array) -> void:
+	_sharp = monsters
+	_refresh()
 
 
 ## Quanto danno in più dà la classe al posto place della coda ("" = niente).

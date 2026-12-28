@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/water/flotsam.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/flotsam.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"carries_home"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"flotsam_home"
+family = 4
+short_name = "le riporta dal domatore"
+text = "L'onda torna indietro e porta le cose vicino al domatore."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
+
+[resource]
+script = ExtResource("1")
+trains = 5
+display_name = "Flotsam"
+type = ExtResource("2")
+move_kind = 2
+gesture = 4
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_element_state = false
+shape = 0
+attack_range = 8.0
+width = 3.0
+damage = 8.0
+cooldown = 8.0
+carries_things = true
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -67,9 +67,17 @@ Ogni scatto accende la fiamma sulla maschera; da fermo si spegne piano. Più è 
 | Casa sua | Il falò |
 | Ci entra | Un colpo solo, Il miscuglio, Terra viva, La catena, Il muro che morde |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Lama rovente | Con l’Ardore pieno, tutto quello che tocca prende fuoco. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Apre il giro, si scansa, brucia. Il prezzo: sta vicino e non regge i colpi. Tutti i mostri a confronto.
 
@@ -115,6 +123,13 @@ Riposte (stadio 1), Flèche (stadio 3). Solo sue.
 | Powder Keg | Sì, da obiettivo | Lascia a terra una delle sue fiamme e scatta via prima dello scoppio. |
 | Wildfire | Sì, da obiettivo | Allo stadio 3 brucia dalla testa alla coda: basta una scintilla. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Pass the Torch | Sì, livello 5 | È uno schermidore con la fiamma addosso: tocca il nemico e passa la mano. |
+| Hit and Run | Sì, livello 7 | Tocca e si ritira: è scherma. |
+
 ---
 
 ## Medusa
@@ -145,9 +160,18 @@ Quando il domatore sta per morire torna polipo e lo salva; poi ricresce.
 | Casa sua | Fermi tutti, La catena |
 | Ci entra | Un colpo solo, Il miscuglio, Terra viva, Il falò, Tutti giù, Patto di sangue, Il muro che morde |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Angelo custode | Scegli tu chi salva. |
+| Abbraccio | Quando ti salva ti avvolge, e niente ti tocca. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Cura, rallenta e blocca tanti nemici. Il prezzo: fa poco male e cade presto. Tutti i mostri a confronto.
 
@@ -193,6 +217,12 @@ Transfix (stadio 1), Maelstrom (stadio 2). Solo sue.
 | Hot Spring | Sì, livello 6 | È quasi tutta acqua: ne lascia andare un po’ per il domatore. Resta la sua cura. |
 | Ebb Tide | Sì, da obiettivo | È la medusa che torna piccola e ricresce: tornare indietro è la sua natura. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flotsam | Sì, livello 5 | Galleggia, e tutto quello che la corrente porta passa da lei. |
+
 ---
 
 ## Talpa
@@ -223,9 +253,18 @@ Sottoterra non attacca, si sposta e si carica. Quando esce colpisce più forte.
 | Casa sua | Tutti giù |
 | Ci entra | Un colpo solo, Il miscuglio, Terra viva, Fermi tutti, Il falò, Mille colpi, La catena, Il muro che morde |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Tana comune | Quando scava porta con sé un compagno. |
+| Terreno minato | Riemergendo fa scoppiare le trappole lì attorno. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Colpisce forte e da lontano, regge i colpi fisici. Il prezzo: quello che lascia o protegge è debole. Tutti i mostri a confronto.
 
@@ -272,6 +311,12 @@ Fault Line (stadio 1), Undermine (stadio 2). Solo sue.
 | Crystal Shower | Sì, livello 6 | Dallo stadio 2 ha la schiena piena di cristalli: se la scrolla. |
 | Rampart | Sì, livello 12 | Spinge su la terra che ha scavato. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Stampede | Sì, dallo stadio 2 | Dallo stadio 2 è un blocco di pietra su quattro zampe. E di solito è lei che li ha fatti cadere. |
+
 ---
 
 ## Lumaca
@@ -302,9 +347,18 @@ La scia di rovi è viva: più resta a terra, più cresce e fa male.
 | Casa sua | Terra viva |
 | Ci entra | Il miscuglio, Fermi tutti, Il falò, Patto di sangue, Mille colpi, La catena, Il muro che morde |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Radici profonde | Chi viene spinto sui rovi ci resta impigliato. |
+| Fiori di spine | I rovi vecchi fanno un fiore, e il fiore scoppia. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Riempie il campo; nel duello butta giù il boss. Il prezzo: fa poco male ed è lenta. Tutti i mostri a confronto.
 
@@ -350,6 +404,12 @@ Unfurl (stadio 1), Frond Fan (stadio 3). Solo sue.
 | Honeypot | Sì, livello 9 | Attira i nemici proprio sopra i suoi rovi. |
 | Sproutlings | Sì, da obiettivo | Le felci crescono così: germogli arrotolati che si aprono. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Taproot | Sì, livello 5 | È una felce che cammina: le radici le ha sotto la pancia. |
+
 ---
 
 ## Colibrì
@@ -380,9 +440,18 @@ Ogni ago a segno gli fa battere le ali più in fretta: attacca e si muove più v
 | Casa sua | Un colpo solo, Il miscuglio |
 | Ci entra | Terra viva, Fermi tutti, Tutti giù, Mille colpi, La catena |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Puntiglio | Becca sempre nello stesso punto, finché si apre. |
+| In formazione | Se un compagno scatta, lui gli vola dietro. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Aspetta l’apertura e colpisce da lontanissimo. Il prezzo: se lo prendono, cade. Tutti i mostri a confronto.
 
@@ -428,6 +497,12 @@ Wing Frenzy (stadio 1), Heartpiercer (stadio 2). Solo sue.
 | Needlestorm | Sì, dall’inizio | I suoi attacchi sono già aghi: con questi il battito sale in fretta. |
 | Second Wind | Sì, livello 12 | È il più veloce, e si porta dietro gli altri. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Hit and Run | Sì, livello 5 | Il più fragile di tutti: per lui uscire in tempo è vivere. |
+
 ---
 
 ## Lemure
@@ -458,9 +533,18 @@ L’attacco base carica gli anelli della coda. Quando è piena, ridà Focus.
 | Casa sua | Il miscuglio, Mille colpi |
 | Ci entra | La catena, Il muro che morde |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Occhio della tempesta | Tiene la batteria piena, e tutti attorno corrono. |
+| Cavo scoperto | Dà la sua scarica alla mossa di un compagno. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Le mosse tornano presto e attacca in fretta. Il prezzo: niente in cui sia fortissimo. Tutti i mostri a confronto.
 
@@ -506,6 +590,13 @@ Blow a Fuse (stadio 1), Stormcatcher (stadio 3). Solo sue.
 | Quick Charge | Sì, dall’inizio | La sua coda è una batteria: la presta a tutti. |
 | Overclock | Sì, da obiettivo | Scarica la coda addosso a un amico. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Live Wire | Sì, livello 4 | Dallo stadio 2 ha la coda lunga con la scintilla in punta: la striscia per terra. |
+| Hit and Run | Sì, livello 8 | Un balzo dentro e uno fuori. |
+
 ---
 
 ## Tartaruga
@@ -536,9 +627,18 @@ Attira i nemici verso di sé, lontano dal domatore. Chi abbocca è “all’amo�
 | Casa sua | Il muro che morde |
 | Ci entra | Un colpo solo, Il miscuglio, Terra viva, Fermi tutti, Il falò, Tutti giù, Patto di sangue, La catena |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Pesca a strascico | Trascina chi abbocca sulle trappole. |
+| Tagliole affamate | Una tagliola che ha mangiato vuole il bis. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Fa malissimo e regge tutto. Il prezzo: lentissima, arriva solo vicino. Tutti i mostri a confronto.
 
@@ -592,6 +692,12 @@ Bear Trap (stadio 1), Clamp Down (stadio 1). Solo sue.
 | Ironclad | Sì, livello 6 | L’acciaio imbullonato ce l’ha addosso: ne mette un po’ anche agli altri. |
 | Hedgehog | Sì, dall’inizio | Gli spuntoni sono quelli del suo guscio, in grande. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Whetstone | Sì, livello 5 | Ha un guscio di metallo pieno di spigoli: ci si affila sopra chiunque. |
+
 ---
 
 ## Tasso
@@ -622,9 +728,18 @@ Sale col tempo e cala quando sbrana. Più ha fame, più fa male; ma se ne ha tro
 | Casa sua | Patto di sangue |
 | Ci entra | Un colpo solo, Il miscuglio, Terra viva, Fermi tutti, Il falò, La catena |
 
+### Le sue passive peculiari
+
+Idee da scegliere, non nel gioco.
+
+| | |
+| --- | --- |
+| Mangia tutto | Si mangia anche gli stati. |
+| Al guinzaglio | Quando ha troppa fame, corre dove gli hai detto tu. |
+
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Fa male in fretta, da vicino, e regge. Il prezzo: aiuta poco i compagni. Tutti i mostri a confronto.
 
@@ -672,6 +787,12 @@ Third Eye (stadio 1), Ravage (stadio 2). Solo sue.
 | Shadow Brood | Sì, da obiettivo | Ogni suo occhio ha fame: li manda a cercarsi da mangiare. |
 | Bloodlust | Sì, livello 12 | Ha sempre fame, e la fame è contagiosa. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Bloodletting | Sì, livello 7 | È lui che mette il patto: è giusto che sappia anche chiuderlo. |
+
 ---
 
 ## Falena
@@ -695,7 +816,7 @@ Il suo sguardo segna i nemici; le firme fanno avverare il segno su tutti insieme
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Segna i nemici da lontanissimo. Il prezzo: il colpo in sé fa poco male, e cade presto. Tutti i mostri a confronto.
 
@@ -749,6 +870,12 @@ Doomlight (stadio 1), Harbinger (stadio 3). Solo sue.
 | Shadow Brood | Sì, dallo stadio 3 | Allo stadio 3 è adulta, e una falena adulta depone le uova. La scheda la escludeva solo per tenerla sul fuoco. |
 | Bloodlust | No | Annuncia le disgrazie con calma: non fa infuriare nessuno. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Pass the Torch | Sì, livello 6 | Ha una candela in testa. Meglio di così. |
+
 ---
 
 ## Scarabeo
@@ -772,7 +899,7 @@ La corazza si scalda stando vicino ai nemici che bruciano. Più è calda, più i
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Va dove brucia e prende tanti nemici insieme. Il prezzo: deve arrivargli addosso. Tutti i mostri a confronto.
 
@@ -851,7 +978,7 @@ Finché sta fermo gli anelli si accendono uno alla volta. Le firme li spendono.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Un cannone: forte e da lontanissimo. Il prezzo: attacca piano, e i suoi colpi sono stretti. Tutti i mostri a confronto.
 
@@ -906,6 +1033,12 @@ Coil Shot (stadio 1), Tide Cannon (stadio 3). Solo sue.
 | Quick Charge | Sì, livello 12 | Mentre sta fermo ad accendere gli anelli, dà corrente anche agli altri. |
 | Overclock | Sì, da obiettivo | I suoi anelli servono a far partire le cose più forte. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Live Wire | Sì, livello 6 | Spara dritto, e il filo gli resta davanti a proteggerlo. |
+
 ---
 
 ## Sfinge
@@ -929,7 +1062,7 @@ Chiede una cosa alla squadra. Se la fate in tempo, prende un sigillo da spendere
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Quello che lascia dura, e le mosse tornano presto. Il prezzo: fa poco male ed è lenta. Tutti i mostri a confronto.
 
@@ -1007,7 +1140,7 @@ Il sorriso della maschera si allarga da solo. Più è largo, più è forte la Co
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Attacca in fretta, spaventa e corrompe. Il prezzo: zone strette, e arriva solo vicino. Tutti i mostri a confronto.
 
@@ -1065,6 +1198,13 @@ Peekaboo (stadio 1), Last Laugh (stadio 3). Solo sue.
 | Shadow Brood | Sì, da obiettivo | I conigli non sono mai pochi. |
 | Bloodlust | Sì, da obiettivo | Il sorriso si allarga, e tutti smettono di essere prudenti. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Taproot | Sì, livello 6 | Mezzo coniglio e mezzo albero secco: beve quello che trova. |
+| Bloodletting | Sì, dallo stadio 2 | Gli artigli rosa arrivano lì, e sono fatti per questo. |
+
 ---
 
 ## Leone
@@ -1088,7 +1228,7 @@ Le sue mosse d’Aria portano via un seme per ogni nemico colpito; il seme germo
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Sparge i semi su tutto il campo, da lontano. Il prezzo: fa poco male ed è lento. Tutti i mostri a confronto.
 
@@ -1145,6 +1285,13 @@ Make a Wish (stadio 2), Lion’s Tooth (stadio 3). Solo sue.
 | Needlestorm | Sì, dall’inizio | I semi del dente di leone sono piccoli aghi col paracadute. |
 | Second Wind | Sì, livello 12 | Il suo soffio spinge i semi, e anche gli amici. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Stampede | Sì, dallo stadio 2 | Prima è un cucciolo seduto. Poi corre, e il ruggito trascina gli altri. |
+| Taproot | Sì, livello 6 | La criniera è di foglie, e le radici vanno insieme. |
+
 ---
 
 ## Lombrico
@@ -1168,7 +1315,7 @@ Più il domatore cammina, più anelli si accendono. Le firme li usano.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Scarica spesso, tutto attorno al domatore. Il prezzo: arriva solo vicino, ed è lento. Tutti i mostri a confronto.
 
@@ -1246,7 +1393,7 @@ Le mosse d’Acqua la caricano, quelle di Metallo la spendono e colpiscono più 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Piomba addosso e spacca tutto. Il prezzo: attacca piano, e la magia gli fa male. Tutti i mostri a confronto.
 
@@ -1327,7 +1474,7 @@ Ogni testata lo fa arrabbiare di più. Quando la rabbia è piena parte da solo c
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Colpisce forte e regge i colpi. Il prezzo: arriva solo vicino. Tutti i mostri a confronto.
 
@@ -1380,6 +1527,13 @@ Hothead (stadio 1), Hardheaded (stadio 3). Solo sue.
 | Crystal Shower | No | La sua roccia è lava raffreddata, tutta attaccata alle corna: non si stacca a pezzi. |
 | Rampart | No | I muri li sfonda, non li costruisce. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Pass the Torch | Sì, livello 6 | Il ciuffo acceso sulla fronte è già una fiaccola. |
+| Stampede | Sì, livello 6 | Un montone parte, e gli altri gli vanno dietro. |
+
 ---
 
 ## Scorpione
@@ -1403,7 +1557,7 @@ I pezzi dei nemici che cadono vicino gli si attaccano addosso. Più è carico, p
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Il più duro dopo la tartaruga, e picchia forte. Il prezzo: è lentissimo, e attacca piano. Tutti i mostri a confronto.
 
@@ -1482,7 +1636,7 @@ Ogni tanto afferra un nemico vicino al domatore e lo porta via. Le firme decidon
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Vola dappertutto e colpisce bene. Il prezzo: prende pochi nemici alla volta. Tutti i mostri a confronto.
 
@@ -1540,6 +1694,14 @@ Talon Drop (stadio 1), Grim Visage (stadio 3). Solo sue.
 | Shadow Brood | Sì, da obiettivo, dallo stadio 3 | Un pipistrello solo non esiste: c’è sempre lo sciame. |
 | Bloodlust | Sì, dallo stadio 3 | Sente il sangue prima degli altri. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Whetstone | Sì, livello 6 | Sfrega gli uncini uno contro l’altro. |
+| Bloodletting | Sì, dallo stadio 3 | È un pipistrello. Diventa di Corruzione allo stadio 3. |
+| Hit and Run | Sì, dallo stadio 2 | Le ali arrivano lì. Colpisce e torna nel buio. |
+
 ---
 
 ## Axolotl
@@ -1563,7 +1725,7 @@ Ha sei ciuffi di branchie. Se ne stacca uno per attaccare, e poi ricresce piano.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Cura, e ha tanta vita. Il prezzo: lento, e i colpi fisici gli fanno male. Tutti i mostri a confronto.
 
@@ -1620,6 +1782,13 @@ Spare Gill (stadio 1), Gill Tide (stadio 2). Solo sue.
 | Shadow Brood | No | La sua firma, Spare Gill, è già un pezzo di lui che si stacca e va a mordere: sarebbe la stessa cosa due volte. |
 | Bloodlust | No | Sorride e cura: tiene tutti tranquilli. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Bloodletting | Sì, livello 6 | Un animale che ricresce da solo: la vita sa dove metterla. |
+| Flotsam | Sì, livello 6 | La sua acqua fa onde larghe. |
+
 ---
 
 ## Cavalluccio
@@ -1643,7 +1812,7 @@ Ogni occhio sceglie il suo bersaglio: le firme mirano due punti insieme.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Da lontano, spesso, e quello che lascia si sente. Il prezzo: sta fermo, e il colpo in sé è debole. Tutti i mostri a confronto.
 
@@ -1699,6 +1868,12 @@ Snout Shot (stadio 1), Drifting Garden (stadio 2). Solo sue.
 | Honeypot | No | Guarda due bersagli lontani fra loro: il miele glieli mette insieme. |
 | Sproutlings | Sì, da obiettivo | I cavallucci marini fanno uscire tanti piccoli tutti insieme. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flotsam | Sì, livello 6 | Vive attaccato a quello che trova: qui lo trascina con sé. |
+
 ---
 
 ## Cervo
@@ -1722,7 +1897,7 @@ Le corna mettono punte col tempo. Le firme le fanno cadere: più punte, più for
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Tuona su tanti nemici, e si sposta svelto. Il prezzo: i colpi gli fanno male. Tutti i mostri a confronto.
 
@@ -1775,6 +1950,13 @@ Velvet Rub (stadio 1), Shedding Bolt (stadio 2). Solo sue.
 | Quick Charge | No | Le sue corna ricrescono con calma: chi lo segue impara ad aspettare. |
 | Overclock | No | Tutta la sua forza finisce nelle corna: la tiene per il suo colpo. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Stampede | Sì, livello 6 | Un branco di cervi che scappa travolge tutto. |
+| Taproot | Sì, livello 6 | Pianta lo zoccolo, e dal terreno esce il resto. |
+
 ---
 
 ## Scoiattolo volante
@@ -1798,7 +1980,7 @@ Strofinandosi contro i nemici si carica. Quando è pieno, il suo attacco salta s
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Attacca di continuo e non sta mai fermo. Il prezzo: un colpo fisico lo stende. Tutti i mostri a confronto.
 
@@ -1852,6 +2034,13 @@ Hair Trigger (stadio 1), Updraft Glide (stadio 2). Solo sue.
 | Quick Charge | No | La carica che raccoglie se la tiene tutta nel pelo. |
 | Overclock | No | La carica che raccoglie se la tiene tutta nel pelo. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Live Wire | Sì, livello 6 | Il pelo carico lascia la scossa dove passa. |
+| Hit and Run | Sì, livello 6 | Plana, graffia, sparisce. |
+
 ---
 
 ## Clamidosauro
@@ -1875,7 +2064,7 @@ Chiuso, corre veloce. Aperto, sta fermo e il suo attacco diventa un cono largo c
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese. Tutti i mostri a confronto.
 
@@ -1954,7 +2143,7 @@ Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua al
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male. Tutti i mostri a confronto.
 
@@ -2011,6 +2200,13 @@ Clay Cast (stadio 1), Memory Lane (stadio 3). Solo sue.
 | Crystal Shower | No | È di argilla: morbida, non taglia. |
 | Rampart | Sì, dall’inizio | È fatto di argilla: ne modella un muro. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Stampede | Sì, dallo stadio 2 | Pesante e largo. Allo stadio 3 sta seduto, ma si alza quando serve. |
+| Flotsam | Sì, dallo stadio 3 | Allo stadio 3 siede già in mezzo alle onde. |
+
 ---
 
 ## Pesce palla
@@ -2033,7 +2229,7 @@ Si gonfia quando ha paura: se il domatore viene ferito, o se un élite sta per a
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé. Tutti i mostri a confronto.
 
@@ -2108,7 +2304,7 @@ Ogni nemico che cade mentre brucia lascia un mucchietto di cenere. L’upupa pu�
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto. Tutti i mostri a confronto.
 
@@ -2162,6 +2358,12 @@ Rekindle (stadio 1), Full Bloom (stadio 3). Solo sue.
 | Honeypot | Sì, dallo stadio 3 | È diventata un fiore enorme: attirare è il suo mestiere. |
 | Sproutlings | No | È un fiore solo, bello grande. Germogli non ne ha. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Pass the Torch | Sì, livello 6 | Dallo stadio 2 la cresta perde scintille: volano sul compagno. |
+
 ---
 
 ## Formica corazzata
@@ -2184,7 +2386,7 @@ Il nemico che morde prende il suo odore: è la preda, e i compagni lo attaccano 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve. Tutti i mostri a confronto.
 
@@ -2262,7 +2464,7 @@ I nemici che gli passano vicino lo prendono per il loro pulcino: si fermano, sme
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno. Tutti i mostri a confronto.
 
@@ -2339,7 +2541,7 @@ Per lui l’orda è acqua. Un cerchio a terra gli mostra dove i nemici sono più
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto. Tutti i mostri a confronto.
 
@@ -2393,6 +2595,13 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 | Ironclad | No | Le sue piume d’acciaio sono sottili: tagliano, non coprono. |
 | Hedgehog | No | Sta ritto e aspetta di tuffarsi: chiudersi non è da lui. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Whetstone | Sì, dallo stadio 3 | Le piume diventano lame, e il becco le ripassa. |
+| Hit and Run | Sì, dallo stadio 2 | Si tuffa, prende e se ne va. |
+
 ---
 
 ## Istrice
@@ -2415,7 +2624,7 @@ Chi gli viene addosso si porta via un aculeo, che resta piantato finché il nemi
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta. Tutti i mostri a confronto.
 
@@ -2467,6 +2676,12 @@ Pins and Needles (stadio 1), Bolt from the Blue (stadio 3). Solo sue.
 | Ironclad | No | Ha le punte, non una corazza: per proteggere fa Hedgehog. |
 | Hedgehog | Sì, dallo stadio 2 | Si chiude e drizza tutto. È lui, in grande. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Live Wire | Sì, dallo stadio 3 | Pianta due aculei, e fra i due passa la corrente. |
+
 ---
 
 ## Lucciola
@@ -2489,7 +2704,7 @@ La sua luce si accende e si spegne da sola, sempre con lo stesso ritmo. Da acces
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti. Tutti i mostri a confronto.
 
@@ -2566,7 +2781,7 @@ Finché ha fiato corre e attacca velocissimo. Quando finisce si ferma ad ansimar
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino. Tutti i mostri a confronto.
 
@@ -2623,6 +2838,13 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 | Quick Charge | Sì, dallo stadio 2 | La fretta è contagiosa. |
 | Overclock | No | Dà tutto in uno scatto solo, poi deve riprendere fiato. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Live Wire | Sì, dallo stadio 3 | La saetta in punta alla coda tocca terra mentre corre. |
+| Hit and Run | Sì, livello 6 | Uno scatto, e poi deve riposare: è proprio così anche quello vero. |
+
 ---
 
 ## Rana che medita
@@ -2645,7 +2867,7 @@ Medita. La calma cresce da sola, e più è alta, più la rana si solleva da terr
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta. Tutti i mostri a confronto.
 
@@ -2698,6 +2920,12 @@ Deep Breath (stadio 1), Eye of the Storm (stadio 3). Solo sue.
 | Needlestorm | No | Morbida e tonda dappertutto. |
 | Second Wind | Sì, dallo stadio 3 | Medita: insegna a tutti a respirare. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flotsam | Sì, livello 6 | Muove lo stagno, e con lui le ninfee. |
+
 ---
 
 ## Gipeto
@@ -2720,7 +2948,7 @@ Ogni élite battuto gli lascia un osso, che si mette addosso: è un trofeo. Ne t
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi. Tutti i mostri a confronto.
 
@@ -2775,6 +3003,12 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 | Shadow Brood | No | La cena non la divide con nessuno. |
 | Bloodlust | No | È uno spazzino: aspetta che sia finita. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Bloodletting | Sì, livello 6 | Vive ripulendo quello che gli altri lasciano. |
+
 ---
 
 ## Bruco di ferro
@@ -2797,7 +3031,7 @@ I suoi colpi sono fili di seta. Dopo qualche colpo il nemico resta chiuso in un 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
 
 Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca. Tutti i mostri a confronto.
 
@@ -2855,6 +3089,12 @@ All Wrapped Up (stadio 1), Cutting Edge (stadio 3). Solo sue.
 | Ironclad | Sì, dallo stadio 2 | Allo stadio 2 è chiuso in un bozzolo d’acciaio: sa cosa vuol dire. |
 | Hedgehog | Sì, dallo stadio 2 | Il suo bozzolo d’acciaio ha già le punte: lo apre a cerchio. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Whetstone | Sì, dallo stadio 3 | Le due falci sono la pietra e la lama. |
+
 ---
 
 ## Quante mosse ha ogni mostro
@@ -2865,7 +3105,7 @@ Il conto di quante mosse può imparare ognuno, e cosa ho cambiato per pareggiare
 
 Un mostro con troppe mosse può fare tutto, e non ha un carattere suo. Con troppo poche si gioca sempre allo stesso modo. L’obiettivo è che stiano fra 9 e 15. L’unica eccezione, decisa, è l’Elefante d’argilla: ne può imparare 19, e le tiene tutte.
 
-Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto le comuni, che le hanno tutti, e le firme.
+Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto le comuni, che le hanno tutti, e le firme. E nemmeno le otto a due scheletri, arrivate dopo: chi le impara ne ha una, due o tre in più.
 
 ### Cosa cambia
 

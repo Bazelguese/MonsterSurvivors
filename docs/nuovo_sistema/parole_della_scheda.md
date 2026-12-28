@@ -178,7 +178,7 @@ Ogni elemento ha il suo. Altri due, stordito e terrorizzato, possono venire da q
 | Sbilanciato | Terra | il prossimo colpo di una mossa lo manda a terra, anche senza debolezza | la prossima mossa riempie una tacca di Squilibrio, anche senza debolezza |
 | Indebolito | Natura | fa meno male al domatore | i suoi colpi fanno meno male |
 | Confuso | Aria | colpisce chi ha vicino, anche gli altri nemici | metà dei colpi del suo prossimo attacco li prende lui |
-| Carico | Fulmine | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso [[giro]] ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
+| Carico | Fulmine | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso giro ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
 | Armatura rotta | Metallo | prende più danno da tutti | la squadra gli fa più danno |
 | Corrotto | Corruzione | prende più danno dalla squadra, ma ne fa di più al domatore | prende e fa più danno |
 | Stordito | nessuno in particolare | resta fermo e non attacca, per poco | perde un attacco, ma mai in due turni di fila |
