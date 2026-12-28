@@ -6404,6 +6404,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_duel_boss_attacks -- --only=camera` (nuova, in 24 parti: ogni attacco con 2, 3 e 4 mostri), tutta a posto con L'ultimo domatore; con Il Padrone, Lombrico, Squalo e Sfinge provate solo alcune parti, a posto. Ripassate le altre prove del duello che toccano la camera. In `test_duel_help_scenes`, `test_duel_help` e `test_duel_direction` i limiti sono stati allargati: chiedevano una camera quasi ferma durante i colpi.
 - Aperto: il giudizio di Davide giocando; poi **K4** (ordini, effetti che partono da soli, KO, prova generale).
 
+## 2026-12-28 — L'élite battuto torna piccolo
+
+- Chiesto da Davide: "quando viene battuto l'elite poi torna allo stadio base", appena battuto, senza farne un momento a parte. La prima versione (il viola che si stacca, una sagoma chiara, il piccolo già coi suoi colori) non gli è piaciuta: "un po' banale, il colore deve essere un altro, lui mica viene sanato torna solo al primo stadio".
+- Rifatta con due scelte sue: "si strizza a colpi" (contro sciogliersi o spaccarsi come un guscio) e il piccolo "ancora corrotto". A ogni battito il corpo si strizza verso il cuore, diventa nero col bordo lilla, sputa fumo viola e scende di uno stadio; gli occhi restano rossi. Circa 1,7 secondi, la partita va avanti. Gli 8 secondi si contano da quando è piccolo.
+- Col patto il viola si stacca a brandelli, tornano i colori, esulta e corre al suo posto (in riserva, dal domatore). Senza, scappa ancora corrotto. Chi arriva già cresciuto (Raduno, Colosso) si ferma allo stadio con cui arriva; la creatura rara torna piccola come gli altri.
+- Suoni nuovi: due battiti (il secondo più acuto) e il ringhio del piccolo.
+- Corretto: con la telecamera girata il cartello di un élite battuto non stava sopra di lui (difetto noto). Nelle prove della brughiera la scena dell'evoluzione ora è spenta: due gruppi (premi, creatura rara) erano rossi da quando è stata unita.
+- Prove: `test_elite_return` (49, in arena, brughiera e canyon), quelle di élite, patto, riserva, guardiani, eventi e prima creatura; l'orda senza élite fa gli stessi conti di prima.
+- Giudizio di Davide, 2026-12-28: "Sì, va bene così".
+
 ## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
 
 - Chiesto da Davide: pensare insieme all'hub e a molti più ambienti oltre a canyon e brughiera. Si parte dall'hub. Deciso da lui: una conca con la cascata, quasi un paradiso, con in mezzo una cabina nello stile del domatore; dentro la cabina è enorme. Scritto in `docs/IDEE_MONDO.md`, sezione 3.
@@ -6413,6 +6423,24 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Dentro il cortile non ci sono mostri, al massimo npc simili al domatore, estendi quella zona ad un hub". Tolti i mostri; aggiunte due ali (`wings_model.py`): la via delle botteghe e i bagni, più la portineria nel cortile. Le persone sono i set del guardaroba con altre sciarpe. Tavola nuova `tavola_3_hub.jpg`, rifatta la 2.
 - Davide: "Per ora lo lascio vuoto, non mettere ancora npc, vedrò poi". Tolte le persone di prova, tavole rifatte vuote; banchi e portineria restano.
 - Aperto: il suo giudizio sulle tre ali; poi giorno o notte, gli ambienti nuovi. Le persone sono rimandate da lui. Per il gioco cabina e cortile vanno alleggeriti; gli fps non sono misurati.
+
+## 2026-12-28 — L'hub si visita dal gioco
+
+- Davide: "è bellissimo, mettimici la possibilità di entrare attraverso il classico cambio modalità che ho in game, poi passiamo agli ambienti". Tavole e forni sono nel ramo principale (PR 203).
+- Fatto: nella prima schermata, fra le prove (P), il tasto H apre l'hub. Si cammina nella conca, si passa la passerella, con E si entra nella cabina e si gira per il pozzo, la via e i bagni; V cambia modo di guardare, N fa notte fuori, Esc torna al gioco. Il domatore è vestito com'è.
+- Le prove nella prima schermata sono sei: in una riga sola toccavano il titolo, adesso stanno su due.
+- Scelte di Claude: nella conca ci sono le otto creature, dentro nessuno; dentro si parte guardando dalla parte del muro tolto; a sud colline che chiudono la vista; suoni già del gioco (vento, gocce) più una cascata nuova (`hub_fall`).
+- Peso: 31 MB in più nel progetto. La luce del cortile è compressa, i disegni no, per tenere i quadretti netti.
+- Verificato: 29 controlli coi tasti veri (si arriva a piedi a ogni bottega e attorno alla vasca, non si attraversa niente, la telecamera non finisce dentro ai muri), partenza e ritorni 26, prima schermata 85, shader 5. Guardate le foto di ogni posto.
+- Aperto: gli fps sul PC di Davide (F1 li mostra), soprattutto dentro, dove l'acqua ridisegna tutto una seconda volta. Le scale non si salgono.
+
+## 2026-12-28 — Dieci mappe nuove: idee e prime bozze
+
+- Chiesto da Davide: dopo l'hub, gli ambienti, "partiamo da idee, bozze e poi valutiamo".
+- Il primo tentativo di Claude era sbagliato: ambienti con un oggetto fuori posto, come altre stanze dell'hub. Davide: "non dovevano essere elementi alternativi al cortile ma elementi simili a canyon e brughiera, luoghi della mappa di gioco". Tolti e rifatti.
+- Fatte dieci bozze fuori dal gioco (`docs/bozze/ambienti/`), viste con la telecamera della partita e con l'orda vera: lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, campi, grotta. Ognuna è una mappa intera, con luoghi da conquistare e una regola del terreno.
+- Giudizio di Davide, stesso giorno: "mi piacciono tutti bravissimo, salvali". Salvate anche le venti immagini a piena grandezza (`docs/bozze/ambienti/immagini/`).
+- Aperto: da quale partire. Poi la pianta di quella mappa, e solo dopo un progetto da approvare.
 
 ## 2026-12-28 — I segni a terra dei colpi in arrivo, rifatti
 
@@ -6489,3 +6517,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Restano indietro, senza correzione: se il boss esce da solo alle 20:00 non c'è l'avviso "mostro solo"; la tana scrive la vita del boss senza contare quanti si è (3000 scritto, 1800 nel duello da soli; già prima 3000 contro 3750); le tre creature non si vedono sulla mappa.
 - Falliscono anche sul ramo principale, per la camera nuova del duello: `test_duel_moments -- --only=tools` (4 su 25) e `test_boss_duel -- --check` (2 su 252).
 - Giudizio di Davide, 2026-12-28, visti il video e la tabella: "Va bene, unisci la 196". Il boss da soli resta così.
+
+## 2026-12-28 — Partire da soli resta una prova
+
+- PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
+- Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.

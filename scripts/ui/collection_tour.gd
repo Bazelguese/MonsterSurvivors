@@ -79,6 +79,7 @@ func _run() -> void:
 	horde._set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	horde._apply_damage(_creature(), 1000.0, 0, false, 1.0, false)
 	await _beat(50)
+	await _until(func() -> bool: return pact._bodies.has(track.elite))
 	await _put(pact._bodies[track.elite] + Vector2(1.0, 1.0))
 	await _until(func() -> bool: return pact.prompt_id() >= 0)
 	await _beat(20)

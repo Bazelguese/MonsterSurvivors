@@ -158,7 +158,7 @@ Dopo, i compagni arrivano da dove arrivano già: guardiani, élite vaganti ed ev
 
 ## In che ordine
 
-Un passo alla volta, dopo ognuno Davide prova e decide. Ogni passo lascia il gioco intero e giocabile.
+**Finiti tutti il 2026-12-28; Davide: "Resta una prova" (tasto O).** Un passo alla volta, dopo ognuno Davide prova e decide. Ogni passo lascia il gioco intero e giocabile.
 
 | Passo | Cosa si fa | La domanda per Davide |
 | --- | --- | --- |
