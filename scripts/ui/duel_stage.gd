@@ -149,6 +149,9 @@ var _moods: DuelMoods = DuelMoods.new(self)
 var _alarm: DuelAlarm = DuelAlarm.new(self)
 var _dark_scenes: DuelDarkScenes = DuelDarkScenes.new(self)
 var _blow_scenes: DuelBlowViews = DuelBlowViews.new(self)
+var _quiet_views: DuelQuietViews = DuelQuietViews.new(self)
+## Vero nel turno del boss.
+var _boss_turn: bool = false
 ## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
 ## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
 var _can_act: PackedInt32Array = PackedInt32Array()
@@ -921,6 +924,16 @@ func moods() -> DuelMoods:
 	return _moods
 
 
+func quiet_views() -> DuelQuietViews:
+	return _quiet_views
+
+
+## Quanti mostri sono in campo, in piedi o a terra.
+func fighter_count() -> int:
+	return _fighters.size()
+
+
+## Come la camera riprende i colpi del boss.
 func blow_scenes() -> DuelBlowViews:
 	return _blow_scenes
 
@@ -1361,6 +1374,8 @@ func on_burn_ticked(_damage: int) -> void:
 func on_lone_moment_started() -> void:
 	_lone_left = _numbers.lone_seconds
 	_lone_count = 0
+	if _boss_turn and _quiet_views.on():
+		_quiet_views.lone()
 	occupy(_numbers.lone_seconds)
 
 
@@ -1391,7 +1406,7 @@ func on_trap_told(_text: String) -> void:
 ## mosse insieme colpiscono nello stesso momento; due uguali si vedono una volta.
 func on_strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array) -> void:
 	_wounds = false
-	occupy(_show_strikes(moves, growths, 0.0))
+	occupy(_show_strikes(moves, growths, _quiet_views.lone() if _quiet_views.on() and not moves.is_empty() else 0.0))
 
 
 ## Da collegare al segnale wounds_incoming del duello: le mosse che restano si
@@ -1510,6 +1525,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 	_lower_alarm()
 	_first_alarm = true
 	_trap_open = false
+	_boss_turn = side == DuelSystem.Side.BOSS
 	# Prima di metà vita il cielo è rosso solo mentre attacca, e meno.
 	if not _enraged:
 		_scenery.set_rage(_numbers.attack_rage if side == DuelSystem.Side.BOSS else 0.0, _numbers.rage_seconds)
@@ -1517,7 +1533,10 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 		return
 	_tamer.rest()
 	_front.light(_numbers.threat_color, 0.35, 0.0)
-	look(_numbers.wide_shot, _numbers.pass_seconds)
+	if _quiet_views.on():
+		_quiet_views.pass_to_boss(_numbers.pass_seconds)
+	else:
+		look(_numbers.wide_shot, _numbers.pass_seconds)
 	_moods.gather()
 	occupy(_numbers.pass_seconds)
 

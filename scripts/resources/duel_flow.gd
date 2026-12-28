@@ -91,6 +91,35 @@ const CURVE_STEPS: int = 16
 @export var special_turn: float = 7.0
 @export_range(0.0, 0.5, 0.01) var special_near: float = 0.09
 
+@export_group("Ordini, effetti da soli e KO")
+## Quante volte più lunga la scena di un ordine: la camera va dal domatore a quello che cambia
+## in un movimento solo.
+@export var order_times: float = 1.15
+## Ma mai più di tanti secondi per colpa sua.
+@export var order_most: float = 1.7
+## Quanto si sporge verso chi l'ordine tocca e quanto gli si avvicina.
+@export_range(0.0, 1.0, 0.01) var order_lean: float = 0.3
+@export_range(0.0, 0.5, 0.01) var order_near: float = 0.16
+## Quando il domatore si concentra: quanto gli gira attorno, e quanto gli si avvicina (sotto
+## zero si allarga: più da vicino il mostro davanti coprirebbe gli occhi del boss).
+@export var order_turn: float = -6.0
+@export_range(-0.3, 0.5, 0.01) var order_breath: float = -0.08
+## Un effetto parte da solo: quanto gira attorno al boss, quanto gli si avvicina, in quanti secondi.
+@export var lone_turn: float = 9.0
+@export_range(0.0, 0.5, 0.01) var lone_near: float = 0.1
+@export var lone_look: float = 1.2
+## Se il boss era fuori dallo schermo: in quanti secondi ci torna, e dopo quale parte il colpo arriva.
+@export var lone_back: float = 0.75
+@export_range(0.0, 1.0, 0.05) var lone_wait: float = 0.7
+## Uno dei nostri va a terra (o si salva), il boss va a terra, ruggisce, dorme: in quanti
+## secondi la camera ci arriva.
+@export var fall_look: float = 0.8
+## Il nome di chi è caduto compare dopo questa parte del viaggio: prima lo coprirebbe.
+@export_range(0.0, 1.0, 0.05) var fall_title: float = 0.6
+@export var down_look: float = 0.85
+@export var roar_look: float = 0.6
+@export var sleep_look: float = 0.8
+
 @export_group("Il movimento")
 ## Arrivata, continua a girare piano fino a tanti gradi e ad avvicinarsi fino a tanta
 ## parte della distanza; in tanti secondi fa due terzi della strada.
@@ -104,6 +133,8 @@ const CURVE_STEPS: int = 16
 @export var fastest: float = 30.0
 @export var fastest_turn: float = 130.0
 @export_range(1.0, 3.0, 0.05) var longest: float = 2.5
+## Dove passa soltanto non frena: a una tappa le basta questa parte del tempo.
+@export_range(0.3, 1.0, 0.05) var pass_haste: float = 0.6
 ## Più in basso di così (unità da terra) l'occhio non va: passando fra due inquadrature basse
 ## finirebbe sotto il terreno.
 @export var lowest: float = 0.4
@@ -135,6 +166,9 @@ func applied(to: DuelStageConfig) -> DuelStageConfig:
 		act.charge *= charge_times
 		act.travel *= travel_times
 		out.set(what, act)
+	out.order_times = to.order_times.duplicate()
+	for kind: int in out.order_times:
+		out.order_times[kind] = maxf(to.order_times[kind], minf(to.order_times[kind] * order_times, order_most))
 	return out
 
 
@@ -151,11 +185,26 @@ func bent(shot: DuelShot, way: int, on_boss: bool, share: float = 1.0) -> DuelSh
 	return out
 
 
-## La stessa inquadratura, girata attorno a quello che guarda.
-func orbited(shot: DuelShot) -> DuelShot:
+## La stessa inquadratura, girata di tanti gradi e più vicina di tanta parte.
+func around(shot: DuelShot, turn: float, near: float) -> DuelShot:
 	var out: DuelShot = shot.duplicate() as DuelShot
 	out.source = shot.origin()
+	out.turn += turn
+	out.distance *= 1.0 - near
+	return out
+
+
+## Girata attorno al boss per il colpo buono.
+func orbited(shot: DuelShot) -> DuelShot:
+	var out: DuelShot = lifted(shot)
 	out.turn += orbit
+	return out
+
+
+## Un'inquadratura sul boss, più larga e più in alto: il volto resta nello schermo.
+func lifted(shot: DuelShot) -> DuelShot:
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
 	out.distance *= orbit_room
 	out.look_at.y += orbit_up
 	return out

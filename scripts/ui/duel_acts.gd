@@ -115,7 +115,14 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 		var needs: float = config.flow.seconds_for(_first_view(fighter), _last_view(fighter))
 		var leaves: float = clampf(ends - needs, _numbers.charge * config.flow.early, _numbers.charge)
 		ends = clampf(leaves + needs, ends, ends + config.flow.settle)
-		stage.travel([_first_view(fighter), _last_view(fighter)], PackedFloat32Array([leaves, ends]), _star(fighter))
+		# Se la mossa è scelta in fretta, con la camera ancora lontana da lui, passargli accanto
+		# vorrebbe dire correre: va dritta dove arriva il colpo.
+		var here: DuelShot = stage.camera().place()
+		if config.flow.seconds_for(here, _first_view(fighter)) * config.flow.pass_haste > leaves:
+			ends = clampf(config.flow.seconds_for(here, _last_view(fighter)), _numbers.impact(), ends + config.flow.settle)
+			stage.travel([_last_view(fighter)], PackedFloat32Array([ends]), _star(fighter))
+		else:
+			stage.travel([_first_view(fighter), _last_view(fighter)], PackedFloat32Array([leaves, ends]), _star(fighter))
 		if _act == Act.SUPPORT:
 			stage.clear_way(_first_view(fighter), fighter, lerpf(_numbers.charge, ends, 0.6))
 	else:
@@ -252,7 +259,7 @@ func begin_traps(moves: Array[TechniqueData]) -> bool:
 	if shown == 0:
 		return false
 	rest()
-	stage.look(config.trap_shot, bite)
+	stage.look(config.trap_shot if config.flow == null else config.flow.lifted(config.trap_shot), bite)
 	stage.boss_figure().lunge(-config.line() * config.trap_step, bite, config.trap_after)
 	stage.occupy(bite)
 	return true
