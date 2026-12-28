@@ -1,6 +1,7 @@
 """Ricetta di Collarino (clamidosauro, stadio 1): una lucertolina timida col collare chiuso come una sciarpa. Il disegno guarda a
 destra (FLIPPED) ed e' a quadretti da tre pixel; le misure sono quelle del disegno. Si sforna con python3 tools/rig_bake.py collarino."""
 
+import rig_cut
 import rig_lizard_shy
 import rig_moves
 from rig_core import Part, ellipse, smooth_shape, step
@@ -35,7 +36,7 @@ BONES = [
     ("hf1", "hips", (134, 192), (162, 206)), ("hf2", "hf1", (162, 206), (176, 222)), ("hf3", "hf2", (176, 222), (198, 226)),
 ]
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
-LOOSE = [("tail2", 0.15, 150.0, 10.0), ("tail3", 0.25, 130.0, 9.0), ("collar", 0.2, 140.0, 9.0)]
+LOOSE = [("tail2", 0.09, 160.0, 12.0), ("tail3", 0.11, 140.0, 11.0), ("collar", 0.2, 140.0, 9.0)]
 
 HEAD = [(112, 44), (120, 36), (136, 30), (152, 20), (172, 18), (188, 14), (204, 14), (216, 24), (228, 38), (236, 50), (236, 60), (214, 61), (206, 68), (188, 67), (174, 73), (168, 80), (158, 81), (150, 96), (140, 92), (122, 84), (112, 76)]
 JAW = [(158, 81), (168, 80), (174, 73), (188, 67), (206, 68), (214, 61), (236, 60), (232, 74), (216, 86), (196, 96), (190, 102), (160, 102), (148, 97)]
@@ -47,35 +48,35 @@ HIND_FAR = [(172, 200), (178, 197), (190, 192), (194, 198), (190, 208), (188, 21
 TAIL = [(0, 186), (10, 184), (30, 204), (54, 203), (74, 192), (86, 180), (94, 182), (92, 190), (97, 203), (88, 212), (86, 226), (64, 238), (42, 238), (18, 226), (4, 214)]
 
 
+PALE, SAND, MID, DARK = (214, 211, 224), (150, 147, 147), (108, 130, 145), (70, 90, 106)
+# La parte che il disegno copre: gola e nuca sotto il collare, pancia dietro le zampe, le zampe di la' intere fino all'anca.
+NECK = smooth_shape([(146, 160), (158, 147), (162, 130), (163, 112), (170, 98), (182, 92), (196, 98), (204, 112), (206, 134), (196, 150), (172, 164)])
+THROAT = smooth_shape([(184, 152), (180, 132), (180, 110), (190, 97), (200, 102), (206, 116), (208, 136), (202, 152)])
+RUMP = smooth_shape([(90, 194), (96, 178), (112, 166), (150, 156), (184, 150), (190, 166), (180, 184), (150, 206), (122, 211), (104, 208)])
+BELLY = smooth_shape([(98, 203), (112, 194), (136, 187), (158, 178), (182, 162), (196, 168), (192, 188), (172, 200), (152, 209), (124, 211), (106, 210)])
+FAR_LEG = smooth_shape([(213, 190), (205, 180), (201, 166), (206, 154), (217, 151), (227, 160), (232, 176), (231, 194), (222, 198)])
+FAR_THIGH = smooth_shape([(120, 200), (122, 188), (134, 181), (152, 184), (172, 194), (186, 204), (184, 214), (170, 218), (148, 212), (130, 210)])
+
+
 def build_parts(src):
-    new = lambda name, bones: Part(name, bones, BLOCK, INK)
-    thick = {"line": 6.0, "grow": 8.0}
-    ice = lambda c: (c[..., 2] > 0.35) & (c[..., 2] > c[..., 0] + 0.05)
-    sand = lambda c: (c[..., 0] > 0.5) & (abs(c[..., 0] - c[..., 2]) < 0.12)
-    ff = new("front_far", ["ff1", "ff2", "ff3"]).reach(smooth_shape([(200, 178), (200, 156), (214, 148), (228, 162), (232, 188), (214, 194)]), like=ice, **thick)
-    ff.take(src, FRONT_FAR)
-    hf = new("hind_far", ["hf1", "hf2", "hf3"]).reach(smooth_shape([(122, 200), (126, 184), (146, 184), (176, 196), (184, 214), (172, 222), (150, 214)]), like=ice, **thick)
-    hf.take(src, HIND_FAR)
-    tail = new("tail", ["hips", "tail1", "tail2", "tail3"]).reach(smooth_shape([(84, 212), (88, 186), (106, 178), (116, 196), (106, 214)]), like=ice, **thick)
-    tail.take(src, TAIL)
-    hn = new("hind_near", ["hips", "hn1", "hn2", "hn3"]).reach(smooth_shape([(92, 206), (94, 184), (108, 176), (122, 186), (122, 208), (106, 218)]), like=ice, outlined=False, **thick)
-    hn.take(src, HIND)
-    fn = new("front_near", ["chest", "fn1", "fn2", "fn3"]).reach(smooth_shape([(154, 184), (156, 158), (170, 148), (186, 158), (182, 184), (166, 196)]), like=ice, outlined=False, **thick)
-    fn.take(src, FRONT)
-    head = new("head", ["head"]).reach(smooth_shape([(150, 84), (160, 70), (190, 60), (216, 56), (222, 62), (196, 72), (172, 84)]), like=ice, **thick)
-    head.take(src, HEAD)
-    jaw = new("jaw", ["jaw"]).reach(like=ice, **thick)
-    jaw.fill([(150, 82), (162, 68), (186, 58), (214, 54), (228, 62), (206, 76), (170, 90)], (96, 34, 52))
-    jaw.take(src, JAW)
-    collar = new("collar", ["collar"]).reach(smooth_shape([(126, 98), (138, 86), (168, 84), (192, 92), (196, 112), (160, 120)]), like=sand, **thick)
-    collar.take(src, COLLAR)
-    others = [ff, hf, tail, hn, fn, head, jaw, collar]
-    body = new("body", ["neck", "chest", "body", "hips"]).reach(smooth_shape([(158, 150), (158, 112), (168, 92), (186, 94), (200, 112), (208, 140), (200, 156)]), smooth_shape([(92, 200), (98, 180), (130, 172), (172, 162), (186, 170), (178, 196), (150, 212), (112, 212)]), **thick)
-    body.take_rest(src, [(84, 180), (108, 158), (142, 140), (184, 138), (188, 126), (190, 100), (200, 101), (216, 120), (216, 134), (222, 160), (212, 184), (194, 192), (176, 204), (152, 220), (116, 218), (120, 200), (96, 200)], others)
+    new = lambda name, bones: Part(name, bones, BLOCK, INK).reach(outlined=True, line=4.5)
+    ff = new("front_far", ["ff1", "ff2", "ff3"]).fill(FAR_LEG, MID)
+    hf = new("hind_far", ["hf1", "hf2", "hf3"]).fill(FAR_THIGH, DARK)
+    tail = new("tail", ["hips", "tail1", "tail2", "tail3"]).fill(smooth_shape([(84, 206), (84, 190), (94, 180), (110, 180), (118, 194), (108, 206), (94, 211)]), ICE).fill(smooth_shape([(84, 208), (92, 202), (108, 198), (114, 200), (106, 208), (92, 212)]), SAND)
+    hn, fn = new("hind_near", ["hips", "hn1", "hn2", "hn3"]), new("front_near", ["chest", "fn1", "fn2", "fn3"])
+    collar = new("collar", ["collar"]).fill(smooth_shape([(121, 100), (122, 86), (134, 74), (154, 74), (168, 88), (190, 100), (190, 112), (150, 112)]), SAND)
+    jaw = new("jaw", ["jaw"]).fill(smooth_shape([(128, 82), (132, 68), (148, 64), (162, 72), (168, 88), (156, 97), (140, 94)]), DARK)
+    jaw.fill([(160, 80), (166, 66), (188, 58), (214, 54), (228, 60), (206, 76), (172, 88)], (96, 34, 52))
+    head = new("head", ["head"])
+    body = new("body", ["neck", "chest", "body", "hips"]).fill(NECK, ICE).fill(THROAT, PALE).fill(RUMP, ICE).fill(BELLY, SAND)
+    rig_cut.erase(src, [(189.6, 236), (200, 236), (200, 250), (189.6, 250)], [(212.6, 114), (220, 114), (220, 134), (212.6, 134)])
+    rig_cut.repaint(src, [(152, 183), (168, 183), (168, 197), (152, 197)], DARK, lambda c: (c[..., 0] > 0.45) & (abs(c[..., 0] - c[..., 2]) < 0.08))
+    rig_cut.share(src, [(head, HEAD), (jaw, JAW), (collar, COLLAR), (fn, FRONT), (hn, HIND), (body, None), (tail, TAIL), (hf, HIND_FAR), (ff, FRONT_FAR)], wide=6.5, crumb=90.0, even=1.6)
     lid = new("lid", ["lid"])
-    lid.fill(ellipse(166, 54, 17, 17.5), ICE)
-    lid.fill(ellipse(166, 60, 15.5, 11), SLATE)
-    lid.stroke([(166 + 15 * a, 54 + 17 * (0.66 - 0.5 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 6.0)
+    lid.fill(ellipse(165, 53, 19, 19.5), ICE)
+    lid.fill(ellipse(165, 60, 16, 11), SLATE)
+    # Chiusa e' una riga quasi dritta: ad arco sembrerebbe un sorriso.
+    lid.stroke([(165 + 15 * a, 54 + 17 * (0.58 - 0.12 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 5.0)
     return [ff, hf, tail, body, hn, fn, collar, jaw, head, lid]
 
 

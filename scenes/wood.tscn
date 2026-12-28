@@ -1,0 +1,336 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/moor.tscn" id="base"]
+[ext_resource type="Resource" path="res://data/config/zones_wood.tres" id="wood_zones"]
+[ext_resource type="Resource" path="res://data/wilds/wood_terrain.tres" id="wood_terrain"]
+[ext_resource type="Resource" path="res://data/config/wood_arena.tres" id="wood_arena"]
+[ext_resource type="Resource" path="res://data/wilds/wood_shape.tres" id="shape"]
+[ext_resource type="Resource" path="res://data/wilds/land.tres" id="data"]
+[ext_resource type="Resource" path="res://data/config/wilds.tres" id="numbers"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_wood.gd" id="s_wood"]
+[ext_resource type="Script" path="res://scripts/systems/wilds_land.gd" id="s_land"]
+[ext_resource type="Script" path="res://scripts/systems/wilds_growth.gd" id="s_growth"]
+[ext_resource type="Resource" path="res://data/wood/map_art.tres" id="map_art"]
+[ext_resource type="Material" path="res://data/wilds/ground.tres" id="w_ground"]
+[ext_resource type="Material" path="res://data/wilds/water.tres" id="w_water"]
+[ext_resource type="Material" path="res://data/wilds/fall.tres" id="w_fall"]
+[ext_resource type="Material" path="res://data/wilds/sky.tres" id="w_sky"]
+[ext_resource type="Material" path="res://data/wilds/trees.tres" id="w_trees"]
+[ext_resource type="Material" path="res://data/wilds/grey.tres" id="w_grey"]
+[ext_resource type="Material" path="res://data/wilds/red.tres" id="w_red"]
+[ext_resource type="Material" path="res://data/wilds/black.tres" id="w_black"]
+[ext_resource type="Material" path="res://data/wilds/plants.tres" id="w_plants"]
+
+[node name="Main" instance=ExtResource("base")]
+
+[node name="Land" type="Node3D" parent="." index="0"]
+script = ExtResource("s_land")
+config = ExtResource("numbers")
+terrain = ExtResource("wood_terrain")
+data = ExtResource("data")
+ground_material = ExtResource("w_ground")
+water_material = ExtResource("w_water")
+fall_material = ExtResource("w_fall")
+sky_material = ExtResource("w_sky")
+tree_material = ExtResource("w_trees")
+grey_material = ExtResource("w_grey")
+red_material = ExtResource("w_red")
+black_material = ExtResource("w_black")
+
+[node name="Growth" type="Node3D" parent="." index="0"]
+script = ExtResource("s_growth")
+config = ExtResource("numbers")
+terrain = ExtResource("wood_terrain")
+data = ExtResource("data")
+plant_material = ExtResource("w_plants")
+tree_material = ExtResource("w_trees")
+
+[node name="Moor" parent="." node_paths=PackedStringArray("land", "growth", "camera")]
+script = ExtResource("s_wood")
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+arena = ExtResource("wood_arena")
+land = NodePath("../Land")
+growth = NodePath("../Growth")
+camera = NodePath("../CameraRig")
+shape = ExtResource("shape")
+data = ExtResource("data")
+numbers = ExtResource("numbers")
+fog_span = Vector2(90, 420)
+is_built = false
+
+[node name="Arena" parent="."]
+terrain = ExtResource("wood_terrain")
+config = ExtResource("wood_arena")
+draws_ground = false
+
+[node name="CameraRig" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="Tamer" parent="."]
+terrain = ExtResource("wood_terrain")
+arena = ExtResource("wood_arena")
+map_shape = ExtResource("shape")
+
+[node name="Horde" parent="."]
+terrain = ExtResource("wood_terrain")
+arena = ExtResource("wood_arena")
+zones = ExtResource("wood_zones")
+map_shape = ExtResource("shape")
+
+[node name="Squad" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="Projectiles" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="Pickups" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="AimPreview" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="Minimap" parent="."]
+terrain = ExtResource("wood_terrain")
+arena = ExtResource("wood_arena")
+map_shape = ExtResource("shape")
+
+[node name="HitEffects" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="AttackEffects" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="VolumeEffects" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="AimGhost" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="GhostVolumes" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="Hd2dFilter" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="Sparkles" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="EvolutionScene" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="EvolutionView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="EliteReturn" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="EliteBars" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="TargetMarks" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="MonsterBars" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="EliteTelegraphs" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="BrambleView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="BarrierView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="Summons" parent="."]
+terrain = ExtResource("wood_terrain")
+zones = ExtResource("wood_zones")
+map_shape = ExtResource("shape")
+
+[node name="FocusConstellation" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="ReactionHints" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="LinkView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesPrizeView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesAltarView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesAltars" parent="."]
+config = ExtResource("wood_zones")
+arena = ExtResource("wood_arena")
+
+[node name="ZonesLairView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesTrickView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesGiantView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesEntrance" parent="."]
+terrain = ExtResource("wood_terrain")
+middle = Vector2(-300, 60)
+
+[node name="ZonesEntranceView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesErrandView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesEventView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesObstacleView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesPassageView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesPassages" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+arena = ExtResource("wood_arena")
+
+[node name="ZonesStorm" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesFogView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesDay" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesRoads" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesTrail" parent="."]
+config = ExtResource("wood_zones")
+arena = ExtResource("wood_arena")
+
+[node name="ZonesQuarter" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="DuelGate" parent="."]
+back_scene = "res://scenes/wood.tscn"
+
+[node name="ZonesStory" parent="."]
+art = ExtResource("map_art")
+outside = "nel Bosco vecchio"
+
+[node name="PauseMenu" parent="."]
+has_map = false
+
+[node name="ZonesDraw" parent="."]
+config = ExtResource("wood_zones")
+with_obstacles = false
+with_quarter = false
+
+[node name="ZonesPrizes" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesWar" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesTricks" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesGuard" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesRide" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesHud" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+has_map = false
+
+[node name="ZonesPrizeScreen" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesLair" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesLairScreen" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesReveal" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesRelics" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesRelicScreen" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesGiant" parent="."]
+config = ExtResource("wood_zones")
+arena = ExtResource("wood_arena")
+
+[node name="ZonesGiantHud" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesErrands" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesErrandHud" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesEvents" parent="."]
+config = ExtResource("wood_zones")
+map_shape = ExtResource("shape")
+
+[node name="ZonesEventHud" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesObstacles" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesObstacleHud" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesPassageHud" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesMark" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesMap" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="CombatSystem" parent="."]
+map_shape = ExtResource("shape")
+
+[node name="EliteAttacks" parent="."]
+map_shape = ExtResource("shape")

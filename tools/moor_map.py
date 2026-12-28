@@ -4,6 +4,7 @@ della mappa lo fa tools/book_model.py.
 
   python3 tools/moor_map.py            fotografa la brughiera (circa 2 minuti) e ritaglia
   python3 tools/moor_map.py --cut      ritaglia soltanto, dalle foto dell'ultima volta
+  python3 tools/moor_map.py --wood     lo stesso per il Bosco vecchio (art/wood/map, data/wood/map_art.tres)
 
 Le foto le fa scenes/tests/moor_map_bake.tscn, con uno schermo finto; restano in .godot/moor_map.
 Scrive art/moor/map/*.png e data/zones_spike/map_art.tres. Va rilanciato (e poi si importa) se
@@ -21,6 +22,11 @@ TILT, TALL = math.radians(36.0), 52.0  # la camera delle miniature: gli stessi d
 PIXEL = HIGH / TALL
 # file, e quanto è larga la zolla (raggio, in unità): la tana e poi i luoghi nell'ordine di Landmark.
 PLACES = [("lair", 27.0), ("stones", 17.0), ("oak", 12.0), ("springs", 13.5), ("tower", 20.0), ("ridge", 24.0), ("mill", 16.5), ("bog", 23.0), ("nest", 14.5)]
+KNOWN = [name for name, _ in PLACES[1:]] + ["father"]  # l'ordine di Landmark
+WOOD = "--wood" in sys.argv
+if WOOD:  # i luoghi nell'ordine di data/config/zones_wood.tres; l'Albero padre è fotografato tre volte più largo
+    RAW, OUT, DATA = (os.path.join(HOME, p) for p in (".godot/wood_map", "art/wood/map", "data/wood/map_art.tres"))
+    PLACES = [("lair", 27.0), ("oak", 12.0), ("springs", 13.5), ("ridge", 24.0), ("bog", 23.0), ("nest", 14.5), ("stones", 17.0), ("father", 11.0)]
 SMALL = 0.5  # le miniature si salvano a metà: sullo schermo sono larghe 300 pixel al massimo
 EARTH = np.array([[14, 12, 14], [30, 25, 25], [52, 42, 36], [82, 66, 50]], float)
 yy, xx = np.mgrid[0:HIGH, 0:WIDE]
@@ -29,7 +35,7 @@ yy, xx = np.mgrid[0:HIGH, 0:WIDE]
 def photos():
     os.makedirs(RAW, exist_ok=True)
     runs = [subprocess.Popen(["xvfb-run", "-a", "-s", f"-screen 0 {WIDE}x{HIGH}x24", os.path.join(HOME, "tools/godot.sh"), "--path", HOME, "--resolution", f"{WIDE}x{HIGH}",
-                              "res://scenes/tests/moor_map_bake.tscn", "--", f"--to={RAW}", f"--part={part}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for part in range(4)]
+                              f"res://scenes/tests/{'wood' if WOOD else 'moor'}_map_bake.tscn", "--", f"--to={RAW}", f"--part={part}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for part in range(4)]
     for run in runs:
         told = run.communicate()[0]
         if "SHADER ERROR" in told or "SCRIPT ERROR" in told or run.returncode:
@@ -102,16 +108,20 @@ def main():
         if k > 0:
             mini(k, name, radius, "free")
     lines = ['[gd_resource type="Resource" script_class="ZonesMapArt" format=3]\n', '[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_art.gd" id="1"]']
-    names = [n for n, _ in PLACES]
-    lines += [f'[ext_resource type="Texture2D" path="res://art/moor/map/{n}_held.png" id="{n}_held"]' for n in names]
-    lines += [f'[ext_resource type="Texture2D" path="res://art/moor/map/{n}_free.png" id="{n}_free"]' for n in names[1:]]
+    # Un luogo che questa mappa non ha lascia il suo posto alla miniatura della brughiera: non si vede mai.
+    here = {name: row for (name, _), row in zip(PLACES, told)}
+    names = ["lair"] + (KNOWN if WOOD else KNOWN[:-1])
+    folder = {n: OUT[len(HOME) + 1:] if n in here else "art/moor/map" for n in names}
+    told = [here.get(n, [1.0, 1.0, 1.0]) for n in names]
+    lines += [f'[ext_resource type="Texture2D" path="res://{folder[n]}/{n}_held.png" id="{n}_held"]' for n in names]
+    lines += [f'[ext_resource type="Texture2D" path="res://{folder[n]}/{n}_free.png" id="{n}_free"]' for n in names[1:]]
     lines += ['\n[resource]', 'script = ExtResource("1")', 'lair = ExtResource("lair_held")',
               "held = Array[Texture2D]([" + ", ".join(f'ExtResource("{n}_held")' for n in names[1:]) + "])",
               "free = Array[Texture2D]([" + ", ".join(f'ExtResource("{n}_free")' for n in names[1:]) + "])",
               "lair_middle = Vector3(" + ", ".join(f"{v:.1f}" for v in told[0]) + ")",
               "middles = PackedVector3Array(" + ", ".join(f"{v:.1f}" for row in told[1:] for v in row) + ")"]
     open(DATA, "w").write("\n".join(lines) + "\n")
-    print("scritte", len(os.listdir(OUT)), "cose in art/moor/map")
+    print("scritte", len(os.listdir(OUT)), "cose in", OUT[len(HOME) + 1:])
 
 
 main()

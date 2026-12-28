@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dto6ctb65ay52"
+path="res://.godot/imported/oak.obj-b4229c949ad2a5c18bee844bc949330d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/oak.obj-b4229c949ad2a5c18bee844bc949330d.mesh"]
+
+source_file="res://art/wilds/oak.obj"
+dest_files=["res://.godot/imported/oak.obj-b4229c949ad2a5c18bee844bc949330d.mesh", "res://.godot/imported/oak.obj-b4229c949ad2a5c18bee844bc949330d.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

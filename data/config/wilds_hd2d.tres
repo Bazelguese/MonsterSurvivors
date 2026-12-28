@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Hd2dConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/hd2d_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enabled = true
+sharp_half_height = 0.46
+blur_ramp = 0.32
+blur_pixels = 1.0
+focus_blur_pixels = 5.0
+bloom_threshold = 0.78
+bloom_strength = 0.22
+focus_bloom_strength = 0.6
+bloom_pixels = 14.0
+tint = Color(1.02, 1.0, 0.97, 1)
+saturation = 0.94
+contrast = 1.06
+vignette = 0.22
+focus_vignette = 0.65
+spot_radius = 0.2
+aim_spot_margin = 1.1
+spot_dim = 0.5
+spot_desaturate = 0.55
+spot_color = Color(1, 0.88, 0.62, 1)
+spot_warmth = 0.3
+spot_lift = 0.06
+transition_speed = 6.0
+focus_tint = Color(0.86, 0.94, 1.08, 1)
+impact_seconds = 0.06
+impact_threshold = 0.38
+burst_spot_margin = 1.0
+burst_spot_seconds = 0.15
