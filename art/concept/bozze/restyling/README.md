@@ -1,6 +1,6 @@
 # Restyling approvati · 28 dicembre 2026
 
-Sette linee con restyling approvati. Gli sprite in gioco restano invariati.
+Otto linee con restyling approvati. Gli sprite in gioco restano invariati.
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
@@ -21,3 +21,9 @@ Sette linee con restyling approvati. Gli sprite in gioco restano invariati.
 |---|---|
 | ![Cuculo a terra](29_cuculo_2.webp) | ![Cuculo in volo](29_cuculo_3.png) |
 | Becco spalancato e due filamenti fucsia ai lati della gola. | Collare di piume aperto, ala lontana visibile dietro la spalla e coda azzurra a ventaglio. |
+
+## 35 · Gipeto
+
+![Gipeto al terzo stadio](35_gipeto.webp)
+
+Terzo stadio con becco ricurvo aperto, cresta ossea e costole chiare sul petto rosa.
