@@ -6904,3 +6904,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide su BD4**: "Bellissima". Ha chiesto che i pezzi della bestia tornino assieme in qualcosa di utile; fra lanterna, stendardo e corazza ha scelto la lanterna.
 - **Fatto**: scendendo quattordici piastre volano in mano al domatore e si chiudono attorno alla fiamma del mostro che lo portava; salendo la lanterna si apre e torna bestia. Appena sceso la luce ai piedi prende quel colore. Suono `lantern_shut`.
 - **Aperto**: il suo giudizio; LA2 (i nemici nella luce prendono il segno), LA3 (duello, bivacco, menu, arena); BD5, la prova generale della Bardatura, dopo.
+
+## 2026-12-28 — La Bardatura: montaggio e smontaggio rifatti
+- **Chiesto da Davide** dopo la lanterna: "prima fai bene l'animazione, sia di assemblaggio che di smontaggio", e "prima l'armatura e poi la creatura che ci si lancia dentro".
+- **Fatto**: l'armatura si monta vuota attorno a lui nel mezzo secondo della salita (dorso, zampe, collo, testiera), poi la creatura balza e si tuffa nel petto e la luce corre fino alla coda. Scendendo la creatura balza fuori e l'armatura si smonta dalla testa agli zoccoli posandolo a terra. Suoni rifatti sui tempi nuovi. Le regole della sella non cambiano.
+- **Corretto**: scendendo il domatore schizzava in alto un attimo.
+- **Prove**: `test_bard_ride` 80 per metà della squadra; ripassate sella, domatore, brughiera (andature, carica, tana, gigante, cimeli, passaggi, strada, scene), evoluzione, ossa, Bosco, riserva, raffica, schermo pulito.
+- **Aperto**: il suo giudizio su animazione e suoni; poi LA2 e LA3 della lanterna, BD5; la prova `trip` che fallisce anche sul ramo principale.

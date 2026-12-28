@@ -422,7 +422,7 @@ func on_light_tinted(color: Color, share: float) -> void:
 func on_alighted() -> void:
 	if _model != null:
 		if _model.is_seated():
-			_model.land_from(_seat)
+			_model.land_from(maxf(_model.position.y, 0.0))
 		_model.ride_as(0.0)
 		_model.ride_along(-1.0)
 		if not _model.is_seated():

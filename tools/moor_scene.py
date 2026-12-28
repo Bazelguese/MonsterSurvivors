@@ -251,6 +251,7 @@ ground_view_changed CameraRig ZonesWar on_ground_view_changed
 tilt_changed CameraRig Moor on_tilt_changed
 turn_changed CameraRig Moor on_turn_changed
 field_changed Reserve ZonesRide on_field_changed
+monster_knocked_out MonsterHealth ZonesBard on_monster_knocked_out
 monster_knocked_out MonsterHealth ZonesRide on_monster_knocked_out
 monster_revived MonsterHealth ZonesRide on_monster_revived
 run_ended RunSystem ZonesWar on_run_ended
@@ -309,7 +310,6 @@ steed_ready ZonesBard Squad on_steed_ready
 hand_moved Tamer ZonesBard on_hand_moved
 light_tinted ZonesBard Tamer on_light_tinted
 lantern_moved ZonesBard ZonesEntranceView on_lantern_moved
-monster_knocked_out MonsterHealth ZonesBard on_monster_knocked_out
 climb_changed ZonesRide Squad on_climb_changed
 climb_changed ZonesRide ZonesBard on_climb_changed
 charged ZonesRide ZonesBard on_charged

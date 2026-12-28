@@ -1120,9 +1120,19 @@ func _process(delta: float) -> void:
 			continue
 		if _inborn.carry(i):
 			continue
-		if i == _coming and i != _ridden and _held[i] == 0 and _gather_left <= 0.0:
-			_come(i, data, sim_delta)
-			continue
+		if _held[i] == 0 and _gather_left <= 0.0:
+			if i == _diving:
+				_dive(i, data, sim_delta)
+				continue
+			if _springing.has(i):
+				_spring(i, data, sim_delta)
+				continue
+			# Sta salendo, o è già in sella e l'armatura non è ancora finita.
+			if i == _coming and i != _ridden or i == _ridden and _steed_ready and not _steed:
+				_come(i, data, sim_delta)
+				continue
+		elif _springing.has(i):
+			_end_spring(i)
 		if i == _ridden and _held[i] == 0 and _gather_left <= 0.0:
 			_carry(i, data, sim_delta)
 			if _rider_fights:
@@ -1524,9 +1534,20 @@ signal steed_entered(monster: int, in_the_way: bool)
 ## Il mostro si è sciolto in luce ed è corso dentro la bestia, o ne è uscito: da dove a dove.
 signal steed_lit(monster: int, from: Vector2, to: Vector2)
 
-## Chi deve entrare corre dal domatore al massimo così in fretta, e si scioglie in questa parte finale della salita.
+## Mentre l'armatura si monta chi deve entrare corre fin lì accanto (a tante unità dal domatore), al massimo così in fretta.
 const COMING_SPEED: float = 24.0
-const MELT_SHARE: float = 0.45
+const BESIDE: float = 1.9
+## Poi ci si lancia dentro: quanto dura il tuffo (secondi, secondo la strada), quanto salta, a che altezza sta il petto, e
+## da che punto è luce.
+const DIVE_SPEED: float = 9.0
+const DIVE_SECONDS: Vector2 = Vector2(0.24, 0.42)
+const DIVE_HIGH: float = 1.15
+const DIVE_CHEST: float = 0.85
+const DIVE_MELT: float = 0.58
+## A questo punto del tuffo è dentro.
+const DIVE_IN: float = 0.93
+## Uscendo balza fuori allo stesso modo.
+const SPRING_SECONDS: float = 0.36
 ## In quanti secondi veri si ricompone chi esce, e quanto è acceso mentre è di luce.
 const MELT_BACK: float = 0.3
 const MELT_LIGHT: float = 5.0
@@ -1536,7 +1557,16 @@ const LIGHT_FROM: float = 0.6
 # Chi sta correndo a farsi cavalcare (-1 = nessuno), fra quanto deve esserci, e quanto ognuno è di luce (0-1).
 var _coming: int = -1
 var _coming_left: float = 0.0
-var _coming_seconds: float = 1.0
+# Chi si sta tuffando (-1 = nessuno), da quanto, in quanto, da dove (rispetto al domatore) e da che altezza; chi c'è
+# riuscito; e chi sta balzando fuori: verso dove, e da quanto.
+var _diving: int = -1
+var _dive_age: float = 0.0
+var _dive_seconds: float = 1.0
+var _dive_from: Vector2 = Vector2.ZERO
+var _dive_lift: float = 0.0
+var _dived: int = -1
+var _springing: Dictionary[int, Vector2] = {}
+var _spring_age: Dictionary[int, float] = {}
 var _melt: Dictionary[int, float] = {}
 
 
@@ -1544,7 +1574,6 @@ var _melt: Dictionary[int, float] = {}
 func on_climb_changed(monster: int, seconds: float) -> void:
 	_coming = monster if _steed_ready else -1
 	_coming_left = seconds
-	_coming_seconds = maxf(seconds, 0.01)
 
 
 ## Da collegare al segnale steed_ready della Bardatura: si cavalca lei, non il disegno.
@@ -1554,31 +1583,80 @@ func on_steed_ready(ready: bool) -> void:
 		_coming = -1
 
 
+# Corre accanto al domatore, dalla sua parte, e aspetta lì che l'armatura sia pronta.
 func _come(i: int, data: MonsterData, sim_delta: float) -> void:
 	_cancel_sit_leap(i)
 	_cancel_obstacle_leap(i)
 	if _lure_left[i] > 0.0:
 		_end_lure(i)
 	_coming_left = maxf(_coming_left - sim_delta, 0.0)
-	# Arriva un po' prima della fine: gli ultimi attimi è già luce.
-	var left: float = maxf(_coming_left - _coming_seconds * MELT_SHARE * 0.5, 0.02)
-	var speed: float = minf(_offsets[i].length() / left, COMING_SPEED)
-	_offsets[i] = _offsets[i].move_toward(Vector2.ZERO, speed * sim_delta)
-	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i))
+	var side: Vector2 = _offsets[i].normalized() if _offsets[i].length() > 0.1 else Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1))
+	var to: Vector2 = side * (BESIDE + data.radius * 0.5)
+	var speed: float = minf(_offsets[i].distance_to(to) / maxf(_coming_left, 0.05), COMING_SPEED)
+	_offsets[i] = _offsets[i].move_toward(to, speed * sim_delta)
+	_fly(i, data, 0.0, sim_delta)
+	if i == _ridden:
+		# È già lui a portarlo: la sella lo deve sapere (dopo una scena si risale così).
+		saddle_changed.emit(_saddle_of(i), 1.0 if _view_sprites[i].flip_h != _faces_right(i) else -1.0)
+
+
+# Il tuffo: un arco dal suo posto al petto dell'armatura, che intanto corre; nella seconda metà è già luce.
+func _dive(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	_cancel_obstacle_leap(i)
+	_dive_age += sim_delta
+	var u: float = clampf(_dive_age / _dive_seconds, 0.0, 1.0)
+	_offsets[i] = _dive_from * (1.0 - u * (0.55 + 0.45 * u))
+	_melt[i] = smoothstep(DIVE_MELT, 1.1, u)
+	_fly(i, data, lerpf(_dive_lift, DIVE_CHEST, u) + DIVE_HIGH * 4.0 * u * (1.0 - u) * 0.6, sim_delta)
+	if u >= DIVE_IN:
+		_dived = i
+		_end_dive()
+		_settle_inside()
+
+
+func _end_dive() -> void:
+	if _diving >= 0:
+		_leap_lift[_diving] = 0.0
+	_diving = -1
+
+
+# Balza fuori dal petto e atterra di fianco, tornando intero.
+func _spring(i: int, data: MonsterData, sim_delta: float) -> void:
+	_spring_age[i] += sim_delta
+	var u: float = clampf(_spring_age[i] / SPRING_SECONDS, 0.0, 1.0)
+	_offsets[i] = _springing[i] * (1.0 - (1.0 - u) * (1.0 - u))
+	_melt[i] = 1.0 - smoothstep(0.0, 0.55, u)
+	_fly(i, data, DIVE_CHEST * (1.0 - u) + DIVE_HIGH * 4.0 * u * (1.0 - u) * 0.6, sim_delta)
+	if u >= 1.0:
+		_end_spring(i)
+
+
+func _end_spring(i: int) -> void:
+	if _springing.has(i):
+		_springing.erase(i)
+		_spring_age.erase(i)
+		_leap_lift[i] = 0.0
+		_waypoints[i] = _offsets[i]
+
+
+# Dov'è adesso, a quell'altezza da terra.
+func _fly(i: int, data: MonsterData, lift: float, sim_delta: float) -> void:
+	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i)) if lift <= 0.0 else _tamer_pos + _offsets[i]
 	_place_view(i, world)
 	_set_underground(i, false, world)
+	_leap_lift[i] = maxf(lift, 0.0)
 	var step: Vector2 = world - _world_positions[i]
 	if absf(step.dot(_screen_right)) > FACING_MIN_STEP:
 		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
 	_animate(i, data, step, sim_delta)
 	_world_positions[i] = world
-	_melt[i] = clampf(1.0 - _coming_left / (_coming_seconds * MELT_SHARE), 0.0, 1.0)
 
 
-# Chi è di luce: acceso del suo colore, più stretto e più alto. Chi non sta andando dalla bestia si ricompone.
+# Chi è di luce: acceso del suo colore, più stretto e più alto. Chi non si sta tuffando si ricompone.
 func _show_melt(delta: float) -> void:
 	for i: int in _melt.keys():
-		if i != _coming:
+		if i != _diving and not _springing.has(i):
 			_melt[i] = maxf(_melt[i] - delta / MELT_BACK, 0.0)
 		var share: float = _melt[i]
 		if share <= 0.0 or _is_down(i) or _is_out(i):
@@ -1593,13 +1671,15 @@ func _show_melt(delta: float) -> void:
 			_bones[i].follow(_shadow_look(i))
 
 
-# Chi esce dalla bestia si ricompone di fianco, dalla sua parte.
-func _step_out(i: int) -> void:
-	_offsets[i] = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (1.3 + monsters[i].radius)
-	_world_positions[i] = _free_place(_tamer_pos + _offsets[i], _floats(i))
-	_offsets[i] = _world_positions[i] - _tamer_pos
-	_waypoints[i] = _offsets[i]
-	_place_view(i, _world_positions[i])
+# Chi esce dalla bestia balza di fianco, dalla sua parte.
+func _spring_out(i: int) -> void:
+	var to: Vector2 = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (1.5 + monsters[i].radius)
+	_springing[i] = _free_place(_tamer_pos + to, _floats(i)) - _tamer_pos
+	_spring_age[i] = 0.0
+	_offsets[i] = Vector2.ZERO
+	_world_positions[i] = _tamer_pos
+	_melt[i] = 1.0
+	_place_view(i, _tamer_pos)
 
 
 # C'è la bestia sotto il domatore, e chi c'è dentro (-1 = nessuno).
@@ -1629,8 +1709,25 @@ func _rides_inside() -> int:
 
 func _settle_inside() -> void:
 	var now: int = _rides_inside()
+	if now < 0 or now != _dived:
+		_dived = -1
+	if _diving >= 0 and _diving != now:
+		_end_dive()
+	if now >= 0 and _in_the_way and _world_positions[now].distance_to(_tamer_pos) < STEED_ROOM * 0.5:
+		_dived = now  # nel Focus lo si era solo guardato: non è mai andato via
+	# Prima di entrare ci si deve tuffare.
+	var jumps: bool = now >= 0 and _dived != now
+	if jumps:
+		if _diving < 0:
+			_end_spring(now)
+			_diving = now
+			_dive_age = 0.0
+			_dive_from = _world_positions[now] - _tamer_pos
+			_dive_lift = _leap_lift[now]
+			_dive_seconds = clampf(_dive_from.length() / DIVE_SPEED, DIVE_SECONDS.x, DIVE_SECONDS.y)
+		now = -1
 	# Nell'All-Out no: lì sono tutti in cerchio attorno, e lei resta.
-	var blocked: bool = _steed and now < 0 and _gather_left <= 0.0 and _ridden >= 0 and _ridden < monsters.size() and _ridden != _actor and not _is_down(_ridden) \
+	var blocked: bool = _steed and now < 0 and not jumps and _gather_left <= 0.0 and _ridden >= 0 and _ridden < monsters.size() and _ridden != _actor and not _is_down(_ridden) \
 			and _world_positions[_ridden].distance_to(_tamer_pos) < STEED_ROOM
 	if now == _in_steed and blocked == _in_the_way:
 		return
@@ -1638,14 +1735,14 @@ func _settle_inside() -> void:
 	var was: int = _in_steed
 	_in_steed = now
 	if was >= 0 and was != now and not _is_out(was) and not _is_down(was) and was != _actor:
-		if was != _ridden:
-			_step_out(was)
-		_melt[was] = 1.0
-		_tell_light(was, _tamer_pos, _world_positions[was])
+		if was != _ridden or not _steed:
+			_spring_out(was)
+		else:
+			_melt[was] = 1.0
+			_tell_light(was, _tamer_pos, _world_positions[was])
 	if now >= 0:
 		_melt.erase(now)
 		_view_sprites[now].modulate = Color.WHITE
-		_tell_light(now, _world_positions[now], _tamer_pos)
 	if was >= 0 and was != now:
 		_views[was].visible = not _is_out(was) and _arriving[was] == 0 and _underground[was] == 0 and was != _actor
 	if now >= 0:

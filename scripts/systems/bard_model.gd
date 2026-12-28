@@ -54,6 +54,12 @@ var _faded: float = 0.0
 # Il ferro è al suo posto (se no lo fa vedere BardPieces); quanto è ancora sotto terra (0-1); quanto è accesa di colpo.
 var _dressed: bool = true
 var _sunk: float = 0.0
+# Fin dove arriva la luce dal petto (FULL = dappertutto), e dove sta andando.
+var _reach: float = FULL
+var _reach_to: float = FULL
+const FULL: float = 9.0
+## Dal petto alla punta della coda, con lo stadio più grande.
+const FARTHEST: float = 2.6
 var _flash: float = 0.0
 var _fade_to: float = 0.0
 
@@ -77,6 +83,7 @@ func _ready() -> void:
 	_iron = _painted(armor_cloth)
 	_soul = _painted(spirit_cloth)
 	_mark = _painted(null)
+	_iron.set_shader_parameter(&"filled", true)
 	_put_on(_armor_mesh, _iron)
 	_put_on(_spirit_mesh, _soul)
 	_motion.setup(_skeleton, _player, config)
@@ -111,6 +118,10 @@ func carry(spirit: bool, armor: bool, at_once: bool = false) -> void:
 	_armor_mesh.visible = armor and _dressed
 	if _sign_mesh != null:
 		_sign_mesh.visible = spirit
+	if spirit and _reach_to == 0.0:
+		_reach_to = FULL
+		_reach = FULL
+		_tell_reach()
 	if at_once:
 		_kindled = 1.0 if spirit else 0.0
 		_iron.set_shader_parameter(&"kindled", _kindled)
@@ -137,26 +148,45 @@ func dress(on: bool) -> void:
 	_armor_mesh.visible = has_armor and on
 
 
-## Sale da sotto terra, sollevando chi ha in sella.
-func surge() -> void:
-	_sunk = 1.0
-	_sink()
-	flare()
+## Quanto è bassa sulle zampe (unità): montandosi si alza, smontandosi si posa.
+func sink(depth: float) -> void:
+	_sunk = depth
+	_model.position.y = -depth
+	_shadow.set_shader_parameter(&"raised", -depth)
 
 
-func is_surging() -> bool:
-	return _sunk > 0.0
+func depth() -> float:
+	return _sunk
+
+
+## La creatura le si è tuffata dentro: la luce corre dal petto alla testa e alla coda.
+func fill() -> void:
+	_reach = 0.0
+	_reach_to = FARTHEST
+	_kindled = 1.0
+	_iron.set_shader_parameter(&"kindled", 1.0)
+	_tell_reach()
+
+
+## La creatura esce: la luce torna al petto e si spegne. Poi restano i finimenti vuoti.
+func drain() -> void:
+	_reach = minf(_reach, FARTHEST)
+	_reach_to = 0.0
+	_tell_reach()
+
+
+func is_draining() -> bool:
+	return _reach_to == 0.0
+
+
+func _tell_reach() -> void:
+	for paint: ShaderMaterial in _paints():
+		paint.set_shader_parameter(&"reach", _reach)
 
 
 ## Si accende tutta per un attimo.
 func flare() -> void:
 	_flash = config.flash
-
-
-func _sink() -> void:
-	# Prima in fretta, poi si posa.
-	_model.position.y = -config.surge_depth * _sunk * _sunk
-	_shadow.set_shader_parameter(&"raised", _model.position.y)
 
 
 func armor_mesh() -> MeshInstance3D:
@@ -286,9 +316,14 @@ func _process(delta: float) -> void:
 	_seconds += step
 	if step > 0.0 and not _held:
 		_go(step)
-	if _sunk > 0.0 and step > 0.0:
-		_sunk = maxf(_sunk - step / config.surge_seconds, 0.0)
-		_sink()
+	if _reach != _reach_to and step > 0.0:
+		_reach = move_toward(_reach, _reach_to, FARTHEST * step / (config.fill_seconds if _reach_to > 0.0 else config.drain_seconds))
+		if _reach == FARTHEST:
+			_reach = FULL
+			_reach_to = FULL
+		_tell_reach()
+		if _reach == 0.0 and has_spirit:
+			carry(false, has_armor)
 	_flash = maxf(_flash - config.flash * step / config.flash_seconds, 0.0)
 	var kindled: float = move_toward(_kindled, 1.0 if has_spirit else 0.0, step / config.settle_seconds)
 	if kindled != _kindled:

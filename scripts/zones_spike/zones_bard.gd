@@ -6,10 +6,11 @@ extends Node3D
 ## quando esce a fare una mossa restano i finimenti vuoti, che corrono lo stesso.
 ## La sella passa di qui: quella del mostro disegnato (seat_changed di ZonesRide) si ferma, e al domatore arriva quella
 ## della bestia. Senza model_scene, o spenta con F5 (debug), si cavalca il disegno come prima.
-## La trasformazione (passo BD4): mentre il mostro corre dal domatore i pezzi di ferro si alzano da terra (BardPieces);
-## saliti, la bestia esce dal terreno e lo solleva, e i pezzi le si chiudono addosso, la testiera per ultima. Scendendo il
-## ferro cade e rimbalza, e la luce corre dove il mostro si ricompone (BardSparks). Durante le scene, e a partita finita,
-## niente di tutto questo: non c'è più e basta.
+## La trasformazione: prima si monta l'armatura, vuota (BardPieces.build, mentre si sale): gli passa sotto, lo raccoglie e
+## si alza sulle zampe. Solo quando la testiera è scattata il mostro ci si lancia dentro (steed_changed: il tuffo lo fa la
+## Squadra), e la luce corre dal petto alla coda (fill). Scendendo è il contrario: la luce si ritira, il mostro balza fuori,
+## l'armatura si ripiega dalla testa agli zoccoli posando il domatore, e i pezzi cadono. Se il mostro va a terra, o con la
+## carica d'ingresso, si sfascia tutta insieme. Durante le scene, e a partita finita, niente di tutto questo: non c'è più.
 ## Quando lei non c'è il domatore ha in mano la lanterna (TamerLantern): scendendo qualche piastra gli vola in mano e si
 ## chiude attorno alla fiamma del mostro che lo portava; salendo si apre e quelle piastre tornano bestia.
 
@@ -37,7 +38,7 @@ signal light_tinted(color: Color, share: float)
 @export var model_scene: PackedScene
 @export var terrain: TerrainData
 @export_group("Suoni")
-## Il mostro che si scioglie, il ferro che si chiude, i pezzi che cadono, uno zoccolo di ferro.
+## Il mostro che si tuffa dentro, l'armatura che si monta, i pezzi che cadono, uno zoccolo di ferro.
 @export var melt_sound: SoundData
 @export var close_sound: SoundData
 @export var fall_sound: SoundData
@@ -50,6 +51,8 @@ const TROT_FALLS: PackedFloat32Array = [0.0, 0.5]
 const LOPE_FALLS: PackedFloat32Array = [0.0, 0.1, 0.37, 0.49]
 ## Quanti mucchi di ferro possono stare insieme a terra (chi sale e scende in fretta).
 const PILES: int = 3
+## Le faville del ferro che scatta.
+const SNAP: PackedColorArray = [Color(1.0, 0.72, 0.34), Color(1.0, 0.88, 0.62)]
 ## Colpita di continuo, trasale una volta ogni tanto (secondi di gioco).
 const HIT_REST: float = 0.6
 ## Dove sta il domatore accanto al suo mostro, visto dallo schermo: a sinistra (a destra c'è la lista) e un po' dietro.
@@ -60,7 +63,9 @@ var _on: bool = true
 var _monster: int = -1
 # Durante la scena dell'evoluzione il domatore è a piedi, anche se la sella è ancora sua.
 var _seated: bool = false
+# In sella; e se la bestia si vede (anche mentre si monta salendo, e mentre si smonta scendendo).
 var _here: bool = false
+var _up: bool = false
 var _aside: bool = false
 var _turn: float = 0.0
 var _tamer: Vector2 = Vector2.ZERO
@@ -71,8 +76,15 @@ var _sim_speed: float = 1.0
 var _hit_rest: float = 0.0
 var _beat: float = -1.0
 var _piles: Array[BardPieces] = []
-# I pezzi che si stanno alzando o chiudendo (null = nessuno).
+# I pezzi che si stanno montando (null = nessuno), quelli che si stanno smontando, da quanto e da che altezza, e il
+# colpetto della testiera che scatta.
 var _iron: BardPieces
+var _undoing: BardPieces
+var _undone: float = 0.0
+var _low_from: float = 0.0
+var _dip: float = 0.0
+# Chi portava è andato a terra: si sfascia di colpo.
+var _broken: bool = false
 var _sparks: BardSparks
 var _lantern: TamerLantern
 # Il mucchio da cui le stanno arrivando le piastre (null = nessuno), di che colore è la fiamma, chi c'era dentro, e da
@@ -110,6 +122,7 @@ func _ready() -> void:
 		add_child(pile)
 		pile.setup(_bard, _bard.iron(), terrain, _lantern.config)
 		pile.closed.connect(_on_closed)
+		pile.snapped.connect(_on_snapped)
 		pile.plate_arrived.connect(_on_plate_arrived.bind(pile))
 		_piles.append(pile)
 	_sparks = BardSparks.new()
@@ -126,22 +139,26 @@ func _process(delta: float) -> void:
 	if _bard == null:
 		return
 	var step: float = delta * _sim_speed
-	if _here:
+	if _up:
 		_bard.global_position = TerrainData.ground(terrain, _tamer)
-	if _iron != null:
-		_iron.global_position = TerrainData.ground(terrain, _tamer)
+		_raise_or_lower(step)
+	for pile: BardPieces in [_iron, _undoing]:
+		if pile != null:
+			pile.follow(TerrainData.ground(terrain, _tamer))
 	for pile: BardPieces in _piles:
 		pile.lantern_at = _lantern.heart()
 		pile.advance(step)
 	_shine(step)
 	_sparks.advance(step)
-	if not _here:
+	if not _up:
 		return
 	_hit_rest = maxf(_hit_rest - step, 0.0)
 	if _aside:
 		return
-	_tell_seat()
-	_hear_hooves()
+	if _carries():
+		_tell_seat()
+	if _here:
+		_hear_hooves()
 
 
 # Gli zoccoli battono quando nel movimento toccano terra; la polvere una volta sì e una no.
@@ -169,7 +186,7 @@ func on_mounted_changed(monster: int) -> void:
 func on_seat_changed(seat: Transform3D, side: float) -> void:
 	_seated = side != 0.0 and _monster >= 0
 	_settle()
-	if not _here:
+	if not _up:
 		seat_changed.emit(seat, side)
 
 
@@ -182,18 +199,11 @@ func on_climb_changed(monster: int, seconds: float) -> void:
 	if _bard == null or not _on or _staged or _over:
 		return
 	if monster >= 0:
-		sound_wanted.emit(melt_sound)
 		if not _here and _iron == null:
-			_iron = _free_pile()
-			_iron.global_position = TerrainData.ground(terrain, _tamer)
-			_iron.lantern_at = _lantern.heart()
-			_iron.rise(seconds, _lantern.plates() if _lantern.is_shut() else 0)
-			# La lanterna si apre, e la fiamma che c'era lo raggiunge.
-			_sparks.run(_lantern.heart(), TerrainData.ground(terrain, _tamer) + Vector3.UP * 0.5, 12, _light_of_flame, seconds)
-			_drop_lantern()
+			_raise(seconds * _bard.config.build_share)
 	elif _iron != null and not _here:
 		# Ci ha ripensato: ricade.
-		_let_fall()
+		_take_down()
 
 
 ## Dalla sella: entra in terra nemica con la carica, e il ferro vola avanti con lei.
@@ -229,8 +239,9 @@ func on_hand_moved(hand: Vector3, body: Vector3, facing: float, step: float) -> 
 			lantern_moved.emit(_lantern.heart())
 
 
-## Chi è caduto non ha più luce da dare: se la fiamma era sua resta la brace.
+## Chi è caduto non ha più luce da dare: se la fiamma era sua resta la brace. Arriva prima che la sella lo sappia.
 func on_monster_knocked_out(monster: int) -> void:
+	_broken = _here and monster == _monster
 	if _lantern != null and monster == _carrier:
 		_carrier = -1
 		_light_flame(_bard.config.neutral)
@@ -249,7 +260,7 @@ func on_tamer_walked(velocity: Vector2) -> void:
 	_velocity = velocity
 	if velocity.length() > 0.1:
 		_way = velocity
-	if _here:
+	if _up:
 		_bard.on_moved(velocity)
 
 
@@ -258,11 +269,27 @@ func on_tamer_walked(velocity: Vector2) -> void:
 func on_steed_entered(monster: int, in_the_way: bool) -> void:
 	if not _here:
 		return
-	_bard.carry(monster >= 0 or in_the_way, true)
-	_bard.fade(1.0 if in_the_way else 0.0)
 	_aside = in_the_way
+	_bard.fade(1.0 if in_the_way else 0.0)
+	if monster >= 0:
+		_enter()
+	elif _bard.has_spirit and not in_the_way:
+		_bard.drain()
 	if _aside:
 		stood_aside.emit(CameraConfig.turn_ground(ASIDE, _turn))
+
+
+# La creatura si è tuffata nel petto: prende il suo segno, e la luce corre.
+func _enter() -> void:
+	if _bard.has_spirit and _worn == _monster and not _bard.is_draining():
+		return  # nel Focus lo si era solo guardato
+	_wear()
+	_bard.carry(true, true)
+	_bard.fill()
+	_bard.flare()
+	_dip = _bard.config.settle_dip
+	_sparks.burst(_bard.global_position + Vector3.UP * 0.6, _bard.config.spark_count, _bard.sign.light)
+	sound_wanted.emit(melt_sound)
 
 
 func on_monster_damaged(monster: int, _amount: float, _matchup: int) -> void:
@@ -286,7 +313,8 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 
 func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_stages = stages
-	_wear()
+	if _worn == _monster:
+		_wear()
 
 
 # --- Per le prove ---
@@ -316,93 +344,144 @@ func sparks() -> BardSparks:
 
 func _settle() -> void:
 	var now: bool = _bard != null and _on and _seated and _monster >= 0
-	if now:
-		var was: BardSignData = _bard.sign
-		_wear()
-		if _here and was != _bard.sign:
-			# In corsa cambia chi c'è dentro: la luce cambia colore.
-			_bard.flare()
-			_burst()
-			sound_wanted.emit(close_sound)
 	if now == _here:
 		return
 	_here = now
 	_aside = false
 	if not now:
-		_let_fall()
-		_put_away()
-		alighted.emit()
 		steed_changed.emit(false)
-		if not _seated:
-			seat_changed.emit(Transform3D.IDENTITY, 0.0)
+		_take_down()
 		return
-	_bard.global_position = TerrainData.ground(terrain, _tamer)
-	_bard.face_now(_way)
-	_bard.carry(true, true, true)
-	_bard.fade(0.0, true)
-	_bard.pose(BardMotion.STAND)
-	_bard.move_again()
-	_bard.visible = true
-	_bard.process_mode = Node.PROCESS_MODE_INHERIT
 	_beat = -1.0
-	steed_changed.emit(true)
-	_build()
+	if _iron == null:
+		# Senza la salita (la grande carica, chi subentra).
+		_raise(_bard.config.build_quick)
 	_tell_seat()
 
 
-func _put_away() -> void:
-	_bard.visible = false
-	_bard.process_mode = Node.PROCESS_MODE_DISABLED
-
-
-# La bestia sale da sotto terra e il ferro le si chiude addosso.
-func _build() -> void:
-	if _iron == null:
-		# Senza la salita (la grande carica, chi subentra): i pezzi sono già lì attorno.
-		_iron = _free_pile()
-		_iron.global_position = _bard.global_position
-		_iron.rise(0.0)
-	_drop_lantern()
+# L'armatura si monta attorno a lui, vuota.
+func _raise(seconds: float) -> void:
+	if _undoing != null:
+		_undoing.fall(_push_of(_velocity), 0)
+		_undoing = null
+	_iron = _free_pile()
+	_iron.global_position = TerrainData.ground(terrain, _tamer)
+	_iron.lantern_at = _lantern.heart()
+	_bard.global_position = _iron.global_position
+	if not _up:
+		_bard.face_now(_way)
+	_bard.carry(false, true, true)
+	_bard.fade(0.0, true)
+	_bard.pose(BardMotion.HOLLOW)
+	_bard.move_again()
+	_bard.on_moved(_velocity)
+	_bard.visible = true
+	_bard.process_mode = Node.PROCESS_MODE_INHERIT
 	_bard.dress(false)
-	_bard.surge()
-	_iron.close(_bard.config.close_seconds)
-	_burst()
+	_bard.sink(_bard.config.low)
+	_up = true
+	_dip = 0.0
+	_iron.build(seconds, _lantern.plates() if _lantern.is_shut() else 0)
+	_drop_lantern()
 	sound_wanted.emit(close_sound)
 
 
+# Le zampe si aprono e lei si alza; o si ripiegano, e lo posa.
+func _raise_or_lower(step: float) -> void:
+	var how: BardModelConfig = _bard.config
+	_dip = maxf(_dip - how.settle_dip * step / 0.14, 0.0)
+	if _undoing != null:
+		_undone += step
+		var down: float = clampf(_undone / how.undo_seconds, 0.0, 1.0)
+		_bard.sink(lerpf(_low_from, how.low, down * down * (3.0 - 2.0 * down)))
+		if down >= 1.0:
+			_put_away()
+		return
+	if _iron != null:
+		var up: float = clampf((_iron.share() - how.pick_up) / (1.0 - how.pick_up), 0.0, 1.0)
+		# Spinge, passa di poco e si assesta.
+		_bard.sink(how.low * (1.0 - up * up * (3.0 - 2.0 * up)) - 0.09 * sin(PI * up) * up)
+		return
+	_bard.sink(sin(PI * _dip / how.settle_dip) * how.settle_dip)
+
+
+# La sella è già sotto di lui.
+func _carries() -> bool:
+	return _here or _undoing != null or _iron != null and _iron.share() >= _bard.config.pick_up
+
+
+# Non c'è più, e il domatore è a terra.
+func _put_away() -> void:
+	var was: bool = _up
+	_up = false
+	_undoing = null
+	_bard.visible = false
+	_bard.process_mode = Node.PROCESS_MODE_DISABLED
+	if was:
+		alighted.emit()
+		if not _seated:
+			seat_changed.emit(Transform3D.IDENTITY, 0.0)
+
+
+# È tutta montata: adesso ci si può lanciare dentro.
 func _on_closed() -> void:
 	_iron = null
 	_bard.dress(true)
+	_dip = _bard.config.settle_dip
+	if _here:
+		steed_changed.emit(true)
+
+
+# Un pezzo scatta: due faville di ferro.
+func _on_snapped(at: Vector3) -> void:
+	_sparks.snap(at, SNAP)
 
 
 func _burst() -> void:
 	_sparks.burst(_bard.global_position, _bard.config.spark_count, _bard.sign.light)
 
 
-# Il ferro cade da dov'è, o vola avanti con la carica.
-func _let_fall() -> void:
-	var push: Vector2 = _velocity * 0.75 if _throw == Vector2.ZERO else _throw.normalized() * _bard.config.throw_speed
+# Si smonta dalla testa agli zoccoli, posandolo; o si sfascia di colpo (il mostro a terra, la carica che la lancia avanti).
+func _take_down() -> void:
+	var thrown: bool = _throw != Vector2.ZERO
+	var push: Vector3 = _push_of(_throw.normalized() * _bard.config.throw_speed / 0.75 if thrown else _velocity)
+	var at_once: bool = thrown or _broken
 	_throw = Vector2.ZERO
+	_broken = false
 	var pile: BardPieces = _iron
 	_iron = null
-	_bard.dress(true)
-	if pile == null or pile.state == BardPieces.State.CLOSE:
-		# Se no non era ancora salito: resta la fiamma di prima.
+	if _bard.has_spirit and _worn >= 0:
+		# La fiamma è di chi c'era dentro; se non era ancora entrato nessuno resta quella di prima.
 		_carrier = _worn
 		_light_flame(_bard.sign)
 	if _staged or _over or not _on:
 		if pile != null:
 			pile.stop()
+		_bard.dress(true)
 		_lantern.whole()
+		_put_away()
 		return
 	if pile == null:
 		pile = _free_pile()
 		pile.global_position = _bard.global_position
-	pile.fall(Vector3(push.x, 0.0, push.y), _lantern.plates())
+	pile.fall(push, _lantern.plates(), 0.0 if at_once else _bard.config.undo_seconds)
+	_bard.dress(false)
 	_lantern.empty()
 	_folding = pile
 	_lit_for = 0.0
 	sound_wanted.emit(fall_sound)
+	if at_once:
+		_put_away()
+		return
+	if _bard.has_spirit:
+		_bard.drain()
+	_undoing = pile
+	_undone = 0.0
+	_low_from = _bard.depth()
+
+
+func _push_of(speed: Vector2) -> Vector3:
+	return Vector3(speed.x, 0.0, speed.y) * 0.75
 
 
 # Un mucchio fermo, o quello caduto da più tempo.
@@ -415,6 +494,8 @@ func _free_pile() -> BardPieces:
 		if pile.age() > oldest.age():
 			oldest = pile
 	oldest.stop()
+	if oldest == _undoing:
+		_put_away()
 	if oldest == _folding:
 		_folding = null
 		_lantern.whole()
@@ -464,13 +545,19 @@ func _sweep() -> void:
 		return
 	for pile: BardPieces in _piles:
 		pile.stop()
+	var building: bool = _iron != null
 	_iron = null
 	_folding = null
 	_throw = Vector2.ZERO
 	_bard.dress(true)
 	_sparks.clear()
 	if not _here:
+		if _up:
+			_put_away()
 		_lantern.whole()
+	elif building:
+		_bard.sink(0.0)
+		steed_changed.emit(true)
 
 
 func _wear() -> void:
@@ -482,7 +569,6 @@ func _wear() -> void:
 
 func _tell_seat() -> void:
 	var seat: Transform3D = _bard.seat()
-	if _bard.is_surging():
-		# Lei sale da sotto terra, lui no: aspetta la sella coi piedi dov'erano.
-		seat.origin.y = maxf(seat.origin.y, _bard.config.surge_hips)
+	# Lei si alza da terra, lui no: finché la sella è bassa resta coi piedi dov'erano.
+	seat.origin.y = maxf(seat.origin.y, _bard.config.surge_hips)
 	ridden.emit(seat, _bard.rider_beat(), _bard.config.rider_size)

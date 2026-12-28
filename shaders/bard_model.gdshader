@@ -37,6 +37,12 @@ uniform float lift = 0.0;
 uniform float kindled = 1.0;
 // Quanto si vede attraverso (0-1), a quadretti: nel Focus si guarda il mostro, non lei.
 uniform float faded = 0.0;
+// La luce entra dal petto (heart, nel modello): c'è fin qui, e dove sta arrivando è più chiara.
+uniform vec3 heart = vec3(0.0, 1.35, 0.2);
+uniform float reach = 9.0;
+// Il ferro: dove la luce non arriva resta buio; lo spirito lì non c'è ancora.
+uniform bool filled = false;
+varying vec3 place;
 const vec3 HOLLOW = vec3(0.0021, 0.0024, 0.0030);
 
 vec3 glow_at(float x) {
@@ -55,10 +61,17 @@ float sieve(vec2 at) {
 	return (float(low * 8 + (p.y & 1) * 4 + high * 2 + ((p.y >> 1) & 1)) + 0.5) / 16.0;
 }
 
+void vertex() {
+	place = VERTEX;
+}
+
 void fragment() {
 	if (faded > 0.0 && sieve(FRAGCOORD.xy) < faded) {
 		discard;
 	}
+	float beyond = distance(place, heart) - reach;
+	float here = 1.0 - smoothstep(-0.12, 0.06, beyond);
+	float front = reach > 8.0 ? 0.0 : smoothstep(-0.55, -0.05, beyond) * 0.55;
 	vec3 n = normalize(NORMAL);
 	vec4 paint = texture(cloth, UV);
 	float edge = 1.0 - min(abs(dot(n, normalize(VIEW))), 1.0);
@@ -69,6 +82,9 @@ void fragment() {
 		float from_above = clamp(dot(n, normalize(rim_direction)) * 1.6, 0.0, 1.0);
 		ALBEDO = paint.rgb * tone + rim_color * smoothstep(rim_from, 1.0, edge) * from_above * rim_strength * (0.3 + paint.rgb * 1.4);
 	} else if (paint.a > 0.37) {
+		if (!(filled) && sieve(FRAGCOORD.xy) >= here) {
+			discard;
+		}
 		vec3 told = texture(told_cloth, UV).rgb;
 		if (paint.a > 0.6) {
 			vec2 cell = floor(UV * vec2(textureSize(told_cloth, 0)) / fray_cell);
@@ -79,9 +95,9 @@ void fragment() {
 			}
 		}
 		float wave = sin((told.g * flow_waves + told.b * 0.5 + clock * flow_speed) * TAU);
-		float x = told.r + lift + flow_strength * wave * wave * wave + glow_rim * (edge * edge - 0.25);
-		ALBEDO = mix(HOLLOW, glow_at(x), kindled);
+		float x = told.r + lift + front + flow_strength * wave * wave * wave + glow_rim * (edge * edge - 0.25);
+		ALBEDO = mix(HOLLOW, glow_at(x), filled ? kindled * here : 1.0);
 	} else {
-		ALBEDO = mix(HOLLOW, glow_scale[4], kindled);
+		ALBEDO = mix(HOLLOW, glow_scale[4], kindled * here);
 	}
 }

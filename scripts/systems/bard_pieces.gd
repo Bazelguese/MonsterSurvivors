@@ -1,34 +1,45 @@
 class_name BardPieces
 extends Node3D
-## I finimenti della Bardatura smontati: ogni piastra di art/bard/armor.glb per conto suo (passo BD4). Si alzano da terra
-## attorno al domatore (rise), si chiudono sulla bestia una dopo l'altra, la testiera per ultima (close), o cadono,
-## rimbalzano e spariscono (fall). È un disegno solo: lo stesso ferro, ma con un osso per pezzo.
-## Cadendo, qualcuno invece vola in mano al domatore e si fa piccolo: diventa una piastra della lanterna (TamerLantern); e
-## salendo riparte da lì.
-## Sta dove sta il domatore, coi piedi a terra: i pezzi che si alzano e si chiudono vanno con lui. Va col tempo del gioco.
-## Numeri: BardModelConfig, "La trasformazione".
+## I finimenti della Bardatura smontati: ogni piastra di art/bard/armor.glb per conto suo.
+## build = si montano: escono da terra attorno al domatore, girano, e ognuna va al suo posto a spirale, nell'ordine di
+## BUILD_AT: il dorso gli passa sotto e lo raccoglie, le zampe si aprono, il collo si chiude a onda, la testiera per
+## ultima. fall = si smontano al contrario (UNDO_AT), dalla testa agli zoccoli, o tutti insieme: cadono, rimbalzano e
+## spariscono, e qualcuno vola in mano al domatore e diventa una piastra della lanterna (TamerLantern).
+## Il corpo a cui si attaccano è quello vero, che intanto corre e si alza o si abbassa (sink di BardModel): le zampe
+## che finirebbero sotto terra restano ripiegate sul terreno. È un disegno solo: lo stesso ferro, con un osso per pezzo.
+## Va dove va il domatore (follow); chi è già caduto resta dov'è. Col tempo del gioco. Numeri: BardModelConfig.
 
 ## I pezzi sono al loro posto: da qui si vede il ferro vero.
 signal closed
+## Un pezzo è scattato al suo posto, lì (nel mondo).
+signal snapped(at: Vector3)
 ## Questa piastra della lanterna è arrivata nella mano del domatore.
 signal plate_arrived(plate: int)
 
-enum State { IDLE, RISE, CLOSE, FALL }
+enum State { IDLE, BUILD, FALL }
 
 ## Un pezzo più piccolo di così (triangoli) va attaccato al più vicino: borchie, bordi, spuntoni.
 const SMALL: int = 36
-## Fino a quanto sono sparsi attorno a lui (unità).
-const RING: Vector2 = Vector2(0.95, 1.55)
+## Un pezzo che si piega, con meno punti di così sull'osso che ne tiene di più, non vola.
+const LOOSE: float = 0.6
+## Quanto sono sparsi attorno a lui prima di andare a posto.
+const RING: float = 1.30
 const GOLDEN: float = 2.39996
-## In che ordine si chiudono: dagli zoccoli alla testa.
-const ORDER: Dictionary[String, float] = {"h": 0.0, "c": 0.12, "b": 0.22, "a": 0.32, "hips": 0.42, "spine": 0.5, "chest": 0.52, "saddle": 0.6, "neck0": 0.72, "neck1": 0.8, "neck2": 0.88, "head": 1.0, "earL": 1.0, "earR": 1.0}
+## Quando parte ognuno, da 0 a 1, montando e smontando: per osso, o per l'ultima lettera delle zampe (a = in alto, h = zoccolo).
+const BUILD_AT: Dictionary[String, float] = {"spine": 0.0, "saddle": 0.02, "hips": 0.08, "chest": 0.12, "a": 0.20, "b": 0.30, "c": 0.38, "h": 0.46, "neck0": 0.58, "neck1": 0.68, "neck2": 0.78, "head": 1.0, "earL": 1.0, "earR": 1.0}
+const UNDO_AT: Dictionary[String, float] = {"head": 0.0, "earL": 0.0, "earR": 0.0, "neck2": 0.14, "neck1": 0.26, "neck0": 0.38, "chest": 0.50, "hips": 0.56, "spine": 0.62, "saddle": 0.72, "a": 0.70, "b": 0.80, "c": 0.90, "h": 1.0}
+## Quanta parte del montaggio dura il volo di un pezzo, e di quanto è più grande quando scatta.
+const FLIGHT: float = 0.40
+const POP: float = 0.20
+const POP_SECONDS: float = 0.09
 
 # Il ferro tagliato, uguale per tutti.
 static var _mesh: ArrayMesh
 static var _centers: PackedVector3Array = PackedVector3Array()
 static var _bones: PackedInt32Array = PackedInt32Array()
 static var _binds: Array[Transform3D] = []
-static var _ranks: PackedFloat32Array = PackedFloat32Array()
+static var _build_at: PackedFloat32Array = PackedFloat32Array()
+static var _undo_at: PackedFloat32Array = PackedFloat32Array()
 static var _sizes: PackedFloat32Array = PackedFloat32Array()
 
 var config: BardModelConfig
@@ -52,6 +63,10 @@ var _spins: PackedVector3Array = PackedVector3Array()
 var _grown: PackedFloat32Array = PackedFloat32Array()
 var _plate: PackedInt32Array = PackedInt32Array()
 var _fold: LanternConfig
+# Da quando un pezzo non è più attaccato alla bestia (secondi da fall), e se è già al suo posto montando.
+var _loose_at: PackedFloat32Array = PackedFloat32Array()
+var _landed: PackedFloat32Array = PackedFloat32Array()
+var _push: Vector3 = Vector3.ZERO
 var _age: float = 0.0
 var _seconds: float = 1.0
 
@@ -92,6 +107,8 @@ func setup(bard: BardModel, iron: ShaderMaterial, terrain: TerrainData, fold: La
 	_from_turns.resize(many)
 	_grown.resize(many)
 	_plate.resize(many)
+	_loose_at.resize(many)
+	_landed.resize(many)
 	stop()
 
 
@@ -108,39 +125,50 @@ func stop() -> void:
 	visible = false
 
 
-## Si alzano da terra attorno a lui: in tanti secondi sono in aria, e lì girano piano finché non si chiama close.
-## Con plates sopra zero, tanti partono dalla lanterna, che si apre.
-func rise(seconds: float, plates: int = 0) -> void:
-	_begin(State.RISE, maxf(seconds, 0.001))
-	_choose(plates)
+## Si montano in tanti secondi. Con plates sopra zero, tanti partono dalla lanterna, che si apre.
+func build(seconds: float, plates: int = 0) -> void:
+	_begin(State.BUILD, seconds)
+	_choose(plates, _build_at)
+	_landed.fill(-1.0)
 	for k: int in _centers.size():
-		_from_turns[k] = Quaternion.from_euler(Vector3(randf_range(-0.5, 0.5) + PI * 0.5, randf() * TAU, 0.0))
-		_spins[k] = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 1.7
-	_float()
+		_from_turns[k] = Quaternion.from_euler(Vector3(randf_range(-0.6, 0.6) + PI * 0.5, randf() * TAU, 0.0))
+		_spins[k] = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 4.0
+	_assemble()
 	_put()
 
 
-## Da dove sono corrono al loro posto sulla bestia.
-func close(seconds: float) -> void:
-	_from = _at.duplicate()
-	_from_turns = _turns.duplicate()
-	_begin(State.CLOSE, seconds)
+## A che punto è il montaggio (0-1).
+func share() -> float:
+	return clampf(_age / _seconds, 0.0, 1.0) if state == State.BUILD else 0.0
 
 
-## Cadono: dalla bestia se erano al loro posto, se no da dove sono. push = quanto andava veloce lei (o dove li si lancia).
-## Con plates sopra zero, tanti diventano la lanterna.
-func fall(push: Vector3, plates: int = 0) -> void:
-	if state == State.IDLE:
+## Si smontano in tanti secondi, dalla testa agli zoccoli (0 = tutti insieme), e cadono. push = quanto andava veloce lei,
+## o dove li si lancia. Con plates sopra zero, tanti diventano la lanterna. Se si stavano montando, chi non era ancora
+## arrivato cade subito.
+func fall(push: Vector3, plates: int = 0, spread: float = 0.0) -> void:
+	var half_built: bool = state == State.BUILD
+	if not half_built:
 		for k: int in _centers.size():
-			var place: Transform3D = _place_on_bard(k)
-			_at[k] = place * _centers[k]
-			_turns[k] = place.basis.get_rotation_quaternion()
-	_begin(State.FALL, config.fall_seconds + config.fall_fade)
-	_choose(plates)
+			_stick(k)
 	for k: int in _centers.size():
-		var out: Vector3 = Vector3(_at[k].x, 0.0, _at[k].z).normalized()
-		_speeds[k] = push * randf_range(0.45, 1.0) + out * randf_range(0.5, 1.9) + Vector3.UP * randf_range(0.6, 2.8)
-		_spins[k] = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 11.0
+		_loose_at[k] = 0.0 if half_built and _landed[k] < 0.0 else _undo_at[k] * spread
+	_push = push
+	_begin(State.FALL, spread + config.fall_seconds + config.fall_fade)
+	_choose(plates, _loose_at)
+	for k: int in _centers.size():
+		if _loose_at[k] <= 0.0:
+			_throw(k)
+
+
+## Va dove va il domatore: chi è ancora attaccato con lui, chi è già libero resta dov'è.
+func follow(to: Vector3) -> void:
+	var shift: Vector3 = to - global_position
+	global_position = to
+	if state == State.FALL:
+		for k: int in _centers.size():
+			if _loose_at[k] <= _age and _grown[k] > 0.001:
+				_at[k] -= shift
+				_from[k] -= shift
 
 
 ## La lanterna non serve più: chi ci stava volando cade con gli altri.
@@ -148,11 +176,13 @@ func let_go() -> void:
 	_plate.fill(-1)
 
 
-# Presi un po' dappertutto, dagli zoccoli alla testa.
-func _choose(plates: int) -> void:
+# Presi un po' dappertutto e numerati nell'ordine in cui si muovono: così la lanterna si chiude un pezzo dopo l'altro.
+func _choose(plates: int, when: PackedFloat32Array) -> void:
 	_plate.fill(-1)
+	var taken: Array = range(plates).map(func(n: int) -> int: return n * _centers.size() / plates)
+	taken.sort_custom(func(a: int, b: int) -> bool: return when[a] < when[b])
 	for n: int in plates:
-		_plate[n * _centers.size() / plates] = n
+		_plate[taken[n]] = n
 
 
 ## Un passo del tempo del gioco.
@@ -161,62 +191,95 @@ func advance(step: float) -> void:
 		return
 	_age += step
 	match state:
-		State.RISE:
-			_float()
-		State.CLOSE:
-			if _age >= _seconds:
+		State.BUILD:
+			_assemble()
+			if _age >= _seconds + POP_SECONDS:
 				stop()
 				closed.emit()
 				return
-			_go_home()
 		State.FALL:
 			if _age >= _seconds:
 				stop()
 				return
 			_drop(step)
-			_paint.set_shader_parameter(&"faded", clampf((_age - config.fall_seconds) / config.fall_fade, 0.0, 1.0))
-			_shade.set_shader_parameter(&"gone", clampf((_age - config.fall_seconds) / config.fall_fade, 0.0, 1.0))
+			var gone: float = clampf((_age - _seconds + config.fall_fade) / config.fall_fade, 0.0, 1.0)
+			_paint.set_shader_parameter(&"faded", gone)
+			_shade.set_shader_parameter(&"gone", gone)
 	_put()
 
 
 func _begin(next: State, seconds: float) -> void:
 	state = next
 	_age = 0.0
-	_seconds = seconds
+	_seconds = maxf(seconds, 0.001)
 	visible = true
 	_grown.fill(1.0)
 	_paint.set_shader_parameter(&"faded", 0.0)
 	_shade.set_shader_parameter(&"gone", 0.0)
 
 
-func _float() -> void:
-	var up: float = clampf(_age / _seconds, 0.0, 1.0)
-	up = up * up * (3.0 - 2.0 * up)
+# Prima gira attorno a lui, poi a spirale al suo posto, dove scatta.
+func _assemble() -> void:
+	var out: float = clampf(_age / (_seconds * 0.45), 0.0, 1.0)
+	out = 1.0 - (1.0 - out) * (1.0 - out)
 	for k: int in _centers.size():
-		var angle: float = k * GOLDEN + _age * 1.3
-		var far: float = lerpf(RING.y, RING.x, up) * (0.8 + 0.4 * fposmod(k * 0.618, 1.0))
-		# Chi sta in alto sulla bestia si alza di più.
-		_at[k] = Vector3(sin(angle) * far, lerpf(-0.12, 0.25 + _ranks[k] * 1.15 + 0.06 * sin(_age * 7.0 + k), up), cos(angle) * far)
-		_turns[k] = (Quaternion.from_euler(_spins[k] * _age) * _from_turns[k]).normalized()
+		var u: float = clampf((_age / _seconds - _build_at[k] * (1.0 - FLIGHT)) / FLIGHT, 0.0, 1.0)
+		if u >= 1.0:
+			_stick(k)
+			if _landed[k] < 0.0:
+				_landed[k] = _age
+				snapped.emit(global_position + _at[k])
+			_grown[k] = 1.0 + POP * maxf(1.0 - (_age - _landed[k]) / POP_SECONDS, 0.0)
+			continue
+		var luck: float = fposmod(k * 0.618, 1.0)
+		var way: float = k * GOLDEN + _age * 5.0
+		var far: float = RING * (0.75 + 0.5 * luck)
+		var high: float = lerpf(-0.15, 0.10 + 0.75 * luck, out)
+		var turn: Quaternion = (Quaternion.from_euler(_spins[k] * _age) * _from_turns[k]).normalized()
+		_at[k] = Vector3(sin(way) * far, high, cos(way) * far)
 		if _plate[k] >= 0:
-			_at[k] = (lantern_at - global_position).lerp(_at[k], up)
-			_grown[k] = lerpf(_fold.fold_size, 1.0, up)
+			# Era lanterna: si apre a ventaglio.
+			_at[k] = (lantern_at - global_position).lerp(_at[k], out)
+			_grown[k] = lerpf(_fold.fold_size, 1.0, out)
+		if u > 0.0:
+			# Verso il suo posto girando attorno alla bestia: parte piano e arriva di colpo.
+			var e: float = u * u * (1.6 - 0.6 * u)
+			var place: Transform3D = _place_on_bard(k)
+			var to: Vector3 = place * _centers[k]
+			var angle: float = lerp_angle(atan2(_at[k].x, _at[k].z), atan2(to.x, to.z), e)
+			var ring: float = lerpf(Vector2(_at[k].x, _at[k].z).length(), Vector2(to.x, to.z).length(), e)
+			_at[k] = Vector3(sin(angle) * ring, lerpf(_at[k].y, to.y, e), cos(angle) * ring)
+			turn = turn.slerp(place.basis.get_rotation_quaternion(), e)
+		_turns[k] = turn
+		if u > 0.0:
+			_at[k].y = maxf(_at[k].y, _ground(_at[k]) + _sizes[k])
 
 
-func _go_home() -> void:
-	for k: int in _centers.size():
-		# Ognuno parte a suo tempo e arriva di colpo.
-		var late: float = _ranks[k] * 0.5
-		var u: float = clampf((_age / _seconds - late) / (1.0 - 0.5), 0.0, 1.0)
-		var place: Transform3D = _place_on_bard(k)
-		_at[k] = _from[k].lerp(place * _centers[k], u * u * u)
-		_turns[k] = _from_turns[k].slerp(place.basis.get_rotation_quaternion(), u * u)
+# Al suo posto sulla bestia com'è adesso; se è troppo bassa, ripiegato sul terreno.
+func _stick(k: int) -> void:
+	var place: Transform3D = _place_on_bard(k)
+	_at[k] = place * _centers[k]
+	_at[k].y = maxf(_at[k].y, _ground(_at[k]) + _sizes[k])
+	_turns[k] = place.basis.get_rotation_quaternion()
+
+
+func _throw(k: int) -> void:
+	var out: Vector3 = Vector3(_at[k].x, 0.0, _at[k].z).normalized()
+	_speeds[k] = _push * randf_range(0.45, 1.0) + out * randf_range(0.5, 1.7) + Vector3.UP * randf_range(0.4, 2.2)
+	_spins[k] = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 10.0
+	_from[k] = _at[k]
 
 
 func _drop(step: float) -> void:
 	for k: int in _centers.size():
-		if _plate[k] >= 0 and _age >= _fold.fold_after + _plate[k] * _fold.fold_step:
-			_fly_home(k)
+		var free: float = _age - _loose_at[k]
+		if free < 0.0:
+			_stick(k)
+			continue
+		if free < step and _loose_at[k] > 0.0:
+			_throw(k)
+		if _plate[k] >= 0 and free >= _fold.fold_after:
+			_fly_home(k, free - _fold.fold_after)
 			continue
 		if _grown[k] < 0.001:
 			continue
@@ -232,10 +295,12 @@ func _drop(step: float) -> void:
 			_spins[k] *= 0.5
 
 
-# Verso la mano, facendosi piccolo: parte piano e arriva di colpo.
-func _fly_home(k: int) -> void:
-	var u: float = clampf((_age - _fold.fold_after - _plate[k] * _fold.fold_step) / _fold.fold_seconds, 0.0, 1.0)
-	_at[k] = _from[k].lerp(lantern_at - global_position, u * u) + Vector3.UP * sin(PI * u) * 0.3
+# Verso la mano, facendosi piccolo: gira attorno al domatore, parte piano e arriva di colpo.
+func _fly_home(k: int, since: float) -> void:
+	var u: float = clampf(since / _fold.fold_seconds, 0.0, 1.0)
+	var hand: Vector3 = lantern_at - global_position
+	var side: Vector3 = Vector3.UP.cross(hand - _from[k]).normalized()
+	_at[k] = _from[k].lerp(hand, u * u) + (Vector3.UP * 0.35 + side * 0.45) * sin(PI * u)
 	_turns[k] = (Quaternion.from_euler(_spins[k] * 0.012) * _turns[k]).normalized()
 	_grown[k] = lerpf(1.0, _fold.fold_size, u)
 	if u >= 1.0:
@@ -265,8 +330,7 @@ func _put() -> void:
 		_loose.set_bone_pose_position(k, _at[k] - _turns[k] * (_centers[k] * _grown[k]))
 
 
-# Divide il ferro nei suoi pezzi: i triangoli che si toccano. Quello che si piega (la coperta, le redini) qui non c'è:
-# compare quando il ferro è chiuso.
+# Divide il ferro nei suoi pezzi: i triangoli che si toccano. La coperta, che si piega, vola rigida.
 static func _cut(armor: MeshInstance3D, body: Skeleton3D) -> void:
 	var arrays: Array = armor.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -287,7 +351,7 @@ static func _cut(armor: MeshInstance3D, body: Skeleton3D) -> void:
 	# I pezzi: quanti triangoli, su quale osso, se è rigido.
 	var sizes: Dictionary[int, int] = {}
 	var joint_of: Dictionary[int, int] = {}
-	var soft: Dictionary[int, bool] = {}
+	var held: Dictionary[int, Dictionary] = {}
 	var low: Dictionary[int, Vector3] = {}
 	var high: Dictionary[int, Vector3] = {}
 	for t: int in range(0, corners.size(), 3):
@@ -300,18 +364,27 @@ static func _cut(armor: MeshInstance3D, body: Skeleton3D) -> void:
 			if amounts[i * each + q] > amounts[i * each + best]:
 				best = q
 		var joint: int = joints[i * each + best]
-		if joint_of.has(root) and joint_of[root] != joint:
-			soft[root] = true
-		joint_of[root] = joint
+		var tally: Dictionary = held.get_or_add(root, {})
+		tally[joint] = tally.get(joint, 0) + 1
+		if not joint_of.has(root) or tally[joint] > tally[joint_of[root]]:
+			joint_of[root] = joint
 		low[root] = (low.get(root, points[i]) as Vector3).min(points[i])
 		high[root] = (high.get(root, points[i]) as Vector3).max(points[i])
-	var big: Array = sizes.keys().filter(func(root: int) -> bool: return sizes[root] > SMALL and not soft.has(root))
+	# Le redini, tese fra tante ossa e senza un osso che le tenga: rigide sembrerebbero fil di ferro. Tornano alla fine.
+	var loose: Dictionary[int, bool] = {}
+	for root: int in held:
+		var all: int = 0
+		for joint: int in held[root]:
+			all += held[root][joint]
+		if held[root][joint_of[root]] < all * LOOSE:
+			loose[root] = true
+	var big: Array = sizes.keys().filter(func(root: int) -> bool: return sizes[root] > SMALL and not loose.has(root))
 	var piece_of: Dictionary[int, int] = {}
 	for k: int in big.size():
 		piece_of[big[k]] = k
 		_centers.append((low[big[k]] + high[big[k]]) * 0.5)
 	for root: int in sizes:
-		if piece_of.has(root) or soft.has(root):
+		if piece_of.has(root) or loose.has(root):
 			continue
 		var nearest: int = -1
 		for k: int in big.size():
@@ -327,7 +400,8 @@ static func _cut(armor: MeshInstance3D, body: Skeleton3D) -> void:
 		_bones.append(bone)
 		_binds.append(armor.skin.get_bind_pose(joint))
 		var id: String = body.get_bone_name(bone)
-		_ranks.append(ORDER.get(id, ORDER.get(id.right(1), 0.5)))
+		_build_at.append(BUILD_AT.get(id, BUILD_AT.get(id.right(1), 0.5)))
+		_undo_at.append(UNDO_AT.get(id, UNDO_AT.get(id.right(1), 0.5)))
 		var size: Vector3 = high[big[k]] - low[big[k]]
 		_sizes.append(minf(size.x, minf(size.y, size.z)) * 0.4)
 	var kept: PackedInt32Array = PackedInt32Array()

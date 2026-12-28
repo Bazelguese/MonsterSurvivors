@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-caption = "Bardatura: il ferro si chiude"
+caption = "Bardatura: l'armatura si monta"
 stream = ExtResource("2")
 channel = 0
 volume_db = -6.0

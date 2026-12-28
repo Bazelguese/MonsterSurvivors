@@ -13,7 +13,7 @@ La luce ai piedi del domatore c'era già e l'aveva scelta lui ("Tieni la lantern
 ## LA1, come è fatto
 - **Il modello** (`tools/bard_lantern.py`, 712 triangoli): lo stesso ferro della bestia. Tre scudi a punta con la fessura accesa, come la testiera; tetto a sei lame, piattello, anello. Quattordici piastre, ognuna sul suo osso. La fiamma è luce: il colore viene dal segno del tipo, quindi un mostro o un elemento nuovo non chiede niente.
 - **In mano:** pende dalla destra (la sinistra dà gli ordini) e dondola. Non entra nel cappotto e non si ribalta.
-- **Si scende:** il ferro cade come prima, ma quattordici piastre volano in mano, si fanno piccole e scattano una sull'altra; con l'ultima la fiamma si accende. Per 5 secondi la luce ai piedi ha il suo colore, poi torna ambra; la fiamma resta.
+- **Si scende:** mentre il ferro si smonta quattordici piastre volano in mano girandogli attorno, si fanno piccole e scattano una sull'altra; con l'ultima la fiamma si accende. Per 5 secondi la luce ai piedi ha il suo colore, poi torna ambra; la fiamma resta.
 - **Si sale:** la lanterna si apre, la fiamma corre dal domatore e quelle piastre tornano bestia. In sella non c'è mai.
 - **All'inizio, e se chi l'ha accesa va a terra:** la fiamma è chiara, senza tipo.
 - **Scene e fine partita:** è subito intera, in mano.

@@ -1127,30 +1127,40 @@ def clang(length, freqs, decay, seed, bright=5200.0):
 
 
 def bard_melt():
-    """Bardatura: il mostro si scioglie in luce, un soffio che sale mentre il ferro si alza da terra."""
-    t = seconds(0.62)
-    up = swell(t, 0.52, 2.2)
-    air = bandpass(noise(t.size, 1101), 500.0, 2600.0) * up * 0.55
-    hum = sum(sine(glide(t, f, f * 1.9)) * g for f, g in ((130.0, 0.5), (196.0, 0.32), (393.0, 0.16))) * up
-    total = air + hum
-    # Le piastre che si staccano dalla terra, piano.
-    for k, at in enumerate((0.03, 0.10, 0.19, 0.27, 0.36, 0.43)):
-        total += place((total.size + 0.5) / RATE, clang(0.16, (310.0 + 47 * k, 742.0 + 61 * k, 1390.0 + 90 * k), 0.05, 1110 + 3 * k) * (0.10 + 0.02 * k), at)
-    return finish(room(total, size=0.8, mix=0.2, tail=0.25), fade=0.08)
+    """Bardatura: la creatura si tuffa nel petto dell'armatura vuota, e la luce la riempie."""
+    total = np.zeros(seconds(0.85).size)
+    t = seconds(0.40)
+    total += place((total.size + 0.5) / RATE, sine(glide(t, 150.0, 52.0)) * envelope(t, 0.003, 0.11) * 1.0, 0.0)
+    # La luce che corre dal petto alla coda: un soffio che si apre, con dentro un accordo.
+    t = seconds(0.70)
+    air = bandpass(noise(t.size, 1101), 500.0, 3000.0) * swell(t, 0.30, 1.5) * 0.55
+    hum = sum(sine(glide(t, f, f * 1.5)) * g for f, g in ((130.0, 0.5), (196.0, 0.36), (393.0, 0.18))) * swell(t, 0.32, 1.6)
+    total += place((total.size + 0.5) / RATE, air + hum, 0.02)
+    # Le piastre che tremano al colpo.
+    for k in range(5):
+        total += place((total.size + 0.5) / RATE, clang(0.2, (260.0 + 53 * k, 640.0 + 71 * k, 1290.0 + 90 * k), 0.05, 1110 + 3 * k) * (0.30 - 0.045 * k), 0.01 + 0.035 * k)
+    return finish(room(total, size=0.9, mix=0.2, tail=0.3), fade=0.10)
+
+
+# Quando scattano i pezzi montandosi, in secondi da quando si preme (BUILD_AT di BardPieces, con mezzo secondo di
+# salita): si cambiano insieme.
+SNAPS = (0.200, 0.224, 0.236, 0.260, 0.290, 0.314, 0.338, 0.374, 0.404, 0.434)
 
 
 def bard_close():
-    """Bardatura: il ferro si chiude sulla bestia, dagli zoccoli in su, e per ultima la testiera."""
-    total = np.zeros(seconds(1.15).size)
-    for k, at in enumerate((0.10, 0.145, 0.185, 0.22, 0.255, 0.285, 0.315)):
-        total += place((total.size + 0.5) / RATE, clang(0.3, (196.0 + 21 * k, 471.0 + 38 * k, 903.0 + 70 * k, 1610.0 + 85 * k), 0.07, 1130 + 3 * k) * (0.34 + 0.05 * k), at)
-    # La testiera: il colpo grosso, con sotto il peso della bestia che si posa.
-    total += place((total.size + 0.5) / RATE, clang(0.75, (147.0, 349.0, 662.0, 1187.0, 1975.0), 0.17, 1160) * 1.0, 0.40)
-    thud_t = seconds(0.45)
-    total += place((total.size + 0.5) / RATE, sine(glide(thud_t, 96.0, 44.0)) * envelope(thud_t, 0.003, 0.13) * 0.95, 0.385)
-    # E chi c'è dentro che prende fiato.
-    t = seconds(0.6)
-    total += place((total.size + 0.5) / RATE, bandpass(noise(t.size, 1170), 180.0, 900.0) * swell(t, 0.2, 1.6) * 0.30, 0.0)
+    """Bardatura: il ferro esce da terra e si monta, dal dorso agli zoccoli al collo; per ultima la testiera."""
+    total = np.zeros(seconds(1.25).size)
+    # I pezzi che escono dalla terra e girano.
+    t = seconds(0.30)
+    total += place((total.size + 0.5) / RATE, bandpass(noise(t.size, 1125), 220.0, 1500.0) * swell(t, 0.6, 1.4) * 0.42, 0.0)
+    for k in range(5):
+        total += place((total.size + 0.5) / RATE, clang(0.12, (420.0 + 61 * k, 1010.0 + 83 * k, 1900.0), 0.03, 1120 + k) * 0.12, 0.02 + 0.033 * k)
+    for k, at in enumerate(SNAPS):
+        total += place((total.size + 0.5) / RATE, clang(0.28, (176.0 + 23 * k, 431.0 + 41 * k, 853.0 + 73 * k, 1540.0 + 88 * k), 0.06, 1130 + 3 * k) * (0.34 + 0.03 * k), at)
+    # La testiera: il colpo grosso, e il peso che si assesta sulle zampe.
+    total += place((total.size + 0.5) / RATE, clang(0.72, (147.0, 349.0, 662.0, 1187.0, 1975.0), 0.16, 1160) * 1.0, 0.500)
+    t = seconds(0.40)
+    total += place((total.size + 0.5) / RATE, sine(glide(t, 92.0, 46.0)) * envelope(t, 0.003, 0.12) * 0.8, 0.500)
     return finish(room(total, size=1.0, mix=0.2, tail=0.4), fade=0.12)
 
 
@@ -1160,7 +1170,7 @@ def bard_fall():
     rng = np.random.default_rng(1180)
     for k in range(17):
         # Fitti all'inizio, poi gli ultimi rimbalzi.
-        at = 0.10 + 0.85 * (k / 17) ** 1.7 + rng.uniform(0, 0.03)
+        at = 0.01 + 0.95 * (k / 17) ** 1.5 + rng.uniform(0, 0.03)
         f = rng.uniform(170.0, 420.0)
         total += place((total.size + 0.5) / RATE, clang(0.26, (f, f * 2.37, f * 4.61, f * 7.9), rng.uniform(0.03, 0.08), 1181 + 3 * k) * rng.uniform(0.35, 0.8) * (1 - k / 21), at)
     t = seconds(0.35)

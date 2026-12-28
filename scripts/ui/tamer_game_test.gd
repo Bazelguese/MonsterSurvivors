@@ -152,7 +152,7 @@ func _ride_checks() -> void:
 	await _frames(40)
 	_check("fermo in sella si raddrizza", model.current_movement() == TamerModel.SADDLED)
 	_ride.dismount()
-	await _frames(20)
+	await _frames(28)
 	_check("sceso, torna in piedi e grande com'era", model.current_movement() == TamerModel.IDLE and model.scale.x == 1.0 and model.position == Vector3.ZERO)
 
 

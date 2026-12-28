@@ -77,13 +77,22 @@ extends Resource
 @export var settle_seconds: float = 0.5
 
 @export_group("La trasformazione")
-## Il ferro: in quanti secondi si chiude sulla bestia una volta saliti.
-@export var close_seconds: float = 0.42
-## La bestia sale da sotto terra e solleva il domatore: da quanto in basso, e in quanti secondi.
-@export var surge_depth: float = 1.3
-@export var surge_seconds: float = 0.3
+## Il ferro: quanto dura il montaggio rispetto alla salita (1 = finisce quando si è in sella), e in quanti secondi si monta
+## quando in sella ci si è già (la grande carica, chi subentra).
+@export var build_share: float = 1.0
+@export var build_quick: float = 0.36
+## Il dorso raccoglie il domatore a questo punto del montaggio (0-1); prima lei è bassa così (unità), poi si alza.
+@export_range(0.0, 1.0) var pick_up: float = 0.34
+@export var low: float = 0.68
+## Quando la testiera scatta, si abbassa di tanto e torna su.
+@export var settle_dip: float = 0.07
+## Lo smontaggio: in quanti secondi si ripiega, dalla testa agli zoccoli, posando il domatore.
+@export var undo_seconds: float = 0.30
 ## A che altezza ha i fianchi il domatore in piedi: finché la sella è più in basso resta lì.
 @export var surge_hips: float = 0.8
+## La luce corre dal petto alla coda in tanti secondi, e ci torna in tanti.
+@export var fill_seconds: float = 0.26
+@export var drain_seconds: float = 0.12
 ## Quanto si accende in quel momento, e in quanti secondi si calma.
 @export_range(0.0, 1.0) var flash: float = 0.5
 @export var flash_seconds: float = 0.4

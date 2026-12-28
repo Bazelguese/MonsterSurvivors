@@ -5,10 +5,10 @@
 
 [resource]
 script = ExtResource("1")
-caption = "Bardatura: il mostro si scioglie"
+caption = "Bardatura: il mostro si tuffa nell'armatura"
 stream = ExtResource("2")
 channel = 0
-volume_db = -9.0
+volume_db = -7.0
 pitch_random = 0.04
 max_voices = 2
 min_interval = 0.1

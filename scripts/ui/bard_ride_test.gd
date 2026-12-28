@@ -103,7 +103,7 @@ func _case_sale() -> void:
 		_check("%s: ci sta seduto sopra, intero" % data.display_name, _off_saddle() < 0.12 and _tamer._model.scale.x == 1.0 and _tamer._model.is_seated(), "a %.2f" % _off_saddle())
 		await _photo("sale_%d" % k)
 		await _key((KEY_1 + k) as Key)
-		await _frames(4)
+		await _frames(28)
 		_check("%s: sceso, è lì accanto e la bestia non c'è più" % data.display_name, _on_foot(k), _state())
 		await _frames(90)
 		_check("%s: e non sta addosso al domatore" % data.display_name, _squad._world_positions[k].distance_to(_at()) > 0.5, "a %.1f" % _squad._world_positions[k].distance_to(_at()))
@@ -133,7 +133,7 @@ func _case_cambia() -> void:
 	await _frames(40)
 	var beat: float = _place.bard().motion().beat()
 	await _key(KEY_2)
-	await _frames(40)
+	await _frames(75)
 	_check("cambiando in corsa non si scende: cambia il segno", _ride.mounted() == 1 and _place.is_here() and _place.bard().sign.element == _squad.monsters[1].primary_type and beat >= 0.0 and _place.bard().motion().state() == BardMotion.RUN, _state())
 	_check("dentro c'è solo quello nuovo, l'altro si vede", _hidden() == [1], str(_hidden()))
 	_go(Vector2.ZERO)
@@ -181,7 +181,7 @@ func _case_focus() -> void:
 	var twice: bool = false
 	for n: int in 300:
 		await _frames(1)
-		twice = twice or (_place.bard().has_spirit and _hidden() == [] and not _squad._in_the_way)
+		twice = twice or (_place.bard().has_spirit and not _place.bard().is_draining() and _hidden() == [] and not _squad._in_the_way)
 		if n > 30 and _hidden() == [0]:
 			break
 	_check("lui e la bestia piena non si vedono mai insieme", not twice, _state())
@@ -231,15 +231,18 @@ func _case_evolve() -> void:
 func _case_carica() -> void:
 	_ride.on_charge_changed(true)
 	await _frames(3)
-	_check("la grande carica fa salire subito", _place.is_here() and _ride.mounted() == 0 and _hidden() == [0] and _off_saddle() < 0.3, _state())
+	_check("la grande carica fa salire subito, e intanto l'armatura si monta", _place.is_here() and _ride.mounted() == 0 and _tamer._model.is_seated(), _state())
+	await _frames(55)
+	_check("poi il mostro è dentro", _place.is_here() and _ride.mounted() == 0 and _hidden() == [0] and _off_saddle() < 0.3, _state())
 	_ride.on_charge_changed(false)
 	# Entrando in terra nemica.
 	_ride.on_stronghold_entered(0)
-	await _frames(3)
+	await _frames(28)
 	_check("in terra nemica si combatte a piedi", _on_foot(0), _state())
 	await _climb(0)
 	_ride.on_run_ended(false, 1.0)
 	await _frames(3)
+	await _frames(26)
 	_check("a partita finita non c'è più", _on_foot(0), _state())
 	_ride._playing = true
 
@@ -249,12 +252,12 @@ func _case_riserva() -> void:
 	var field: PackedInt32Array = PackedInt32Array([1, 2, 3])
 	_squad.on_field_changed(field, PackedInt32Array([0]))
 	_ride.on_field_changed(field, PackedInt32Array([0]))
-	await _frames(4)
+	await _frames(28)
 	_check("se va in riserva la bestia se ne va, e lui non si vede", not _place.is_here() and not _squad._views[0].visible and _tamer.seat_height() == 0.0, _state())
 	field = PackedInt32Array([0, 1, 2, 3])
 	_squad.on_field_changed(field, PackedInt32Array())
 	_ride.on_field_changed(field, PackedInt32Array())
-	await _frames(4)
+	await _frames(28)
 	_check("tornato in campo si vede", _on_foot(0), _state())
 
 
@@ -265,61 +268,87 @@ func _case_tasto() -> void:
 	_check("F5: si cavalca il disegno, come prima", not _place.is_here() and _hidden() == [] and _tamer.seat_height() > 0.1 and _tamer._model.scale.x < 1.0 and _ride.mounted() == 0, _state())
 	await _photo("prima")
 	await _hold_f5()
-	await _frames(4)
+	await _frames(60)
 	_check("F5 di nuovo: la bestia", _place.is_here() and _hidden() == [0] and _tamer._model.scale.x == 1.0, _state())
 	await _photo("adesso")
 
 
-# La trasformazione (BD4): i pezzi si alzano, si chiudono e cadono, e alla fine non resta niente in giro.
+# La trasformazione: prima l'armatura si monta, vuota; poi il mostro ci si tuffa dentro. Scendendo è il contrario.
 func _case_ferro() -> void:
 	var bard: BardModel = _place.bard()
+	var near: Callable = _near() if "--near" in OS.get_cmdline_user_args() else Callable()
+	if near.is_valid():
+		get_tree().process_frame.connect(near)
+		($Main/CameraHint as CanvasLayer).visible = false
+		($Main/Hud as CanvasLayer).visible = false
 	_check("i finimenti si smontano in pezzi", _place._piles[0].count() > 40, "%d pezzi" % _place._piles[0].count())
-	var spot: Vector2 = _at() + Vector2(6.0, 3.0)
-	_squad._offsets[0] = Vector2(6.0, 3.0)
-	_squad._world_positions[0] = spot
+	_go(Vector2.RIGHT)
+	await _frames(20)
+	_go(Vector2.ZERO)
+	_squad._offsets[0] = Vector2(-4.0, 2.0)
+	_squad._world_positions[0] = _at() + Vector2(-4.0, 2.0)
 	await _key(KEY_1)
-	await _frames(8)
-	_check("salendo il ferro si alza da terra, e lui corre dal domatore", _place.piles_in(BardPieces.State.RISE) == 1 and not _place.is_here() and _squad._world_positions[0].distance_to(_at()) < 5.5, "a %.1f" % _squad._world_positions[0].distance_to(_at()))
-	await _photo("ferro_1_sale")
-	await _frames(14)
-	_check("poi si scioglie in luce", _squad._melt.get(0, 0.0) > 0.2, "%.2f" % _squad._melt.get(0, 0.0))
-	await _photo("ferro_2_luce")
-	for n: int in 20:
-		if _place.is_here():
-			break
+	var steps: PackedStringArray = []
+	var hollow_first: bool = true
+	var together: bool = false
+	var lowest: float = 0.0
+	var slowest: float = 0.0
+	var before: float = _tamer._model.position.y
+	for n: int in 90:
 		await _frames(1)
-	_check("lui non affonda con lei", _tamer._model.position.y > -0.05, "%.2f" % _tamer._model.position.y)
-	await _frames(3)
-	_check("salito, il ferro si chiude e la bestia esce da terra", _place.piles_in(BardPieces.State.CLOSE) == 1 and not bard.armor_mesh().visible and bard._sunk > 0.0 and _place.sparks().alive() > 0)
-	await _photo("ferro_3_chiude")
-	await _frames(8)
-	await _photo("ferro_4_chiude")
-	await _frames(26)
-	_check("chiuso: un ferro solo, quello vero, e la bestia è tutta fuori", _place.piles_in(BardPieces.State.IDLE) == 3 and bard.armor_mesh().visible and bard._sunk == 0.0 and _off_saddle() < 0.12, "a %.2f" % _off_saddle())
+		var state: String = "si monta" if _place.piles_in(BardPieces.State.BUILD) == 1 else "si tuffa" if _squad._diving == 0 else "dentro" if _hidden() == [0] else "vuota"
+		if steps.is_empty() or steps[-1] != state:
+			steps.append(state)
+		hollow_first = hollow_first and not (bard.has_spirit and state != "dentro")
+		together = together or (bard.has_spirit and _hidden() == [])
+		lowest = minf(lowest, _tamer._model.position.y)
+		slowest = maxf(slowest, absf(_tamer._model.position.y - before))
+		before = _tamer._model.position.y
+		if n % 4 == 0 and n < 64:
+			await _photo("ferro_a_%02d" % (n / 4))
+	_check("prima si monta, poi il mostro si tuffa, poi è dentro", " ".join(steps) in ["si monta si tuffa dentro", "si monta vuota si tuffa dentro"], " > ".join(steps))
+	_check("finché lui non è dentro l'armatura è vuota", hollow_first and not together)
+	_check("il domatore non affonda e non fa scatti", lowest > -0.03 and slowest < 0.12, "%.2f, al più %.2f a fotogramma" % [lowest, slowest])
+	_check("montata: un ferro solo, quello vero, dritta sulle zampe e piena di luce", _place.piles_in(BardPieces.State.IDLE) == 3 and bard.armor_mesh().visible and absf(bard.depth()) < 0.01 and _off_saddle() < 0.12 and bard._reach == BardModel.FULL and bard._kindled == 1.0, "a %.2f" % _off_saddle())
 	_go(Vector2.RIGHT)
 	await _frames(50)
+	if near.is_valid():
+		_go(Vector2.ZERO)
+		await _frames(30)
 	await _key(KEY_1)
-	await _frames(6)
-	_check("scendendo i pezzi cadono, il domatore no: è già giù", _place.piles_in(BardPieces.State.FALL) == 1 and not _place.is_here() and not _tamer._model.is_seated() and _tamer._model.position.y < 1.4)
-	await _photo("ferro_5_cade")
-	await _frames(14)
-	_check("lui è a terra e il mostro è di nuovo intero, di fianco", _tamer._model.position == Vector3.ZERO and _hidden() == [] and _squad._world_positions[0].distance_to(_at()) > 0.6, "%s" % _tamer._model.position)
-	await _photo("ferro_6_cade")
-	_go(Vector2.ZERO)
-	var pile: BardPieces = _place._piles.filter(func(one: BardPieces) -> bool: return one.state == BardPieces.State.FALL)[0]
 	var deepest: float = 0.0
-	for k: int in pile.count():
-		deepest = minf(deepest, pile._at[k].y - pile._ground(pile._at[k]))
+	var down_at: int = -1
+	var highest: float = 0.0
+	slowest = 0.0
+	before = _tamer._model.position.y
+	for n: int in 60:
+		await _frames(1)
+		for pile: BardPieces in _place._piles:
+			if pile.state == BardPieces.State.FALL:
+				for k: int in pile.count():
+					if pile._grown[k] > 0.01:
+						deepest = minf(deepest, pile._at[k].y - pile._ground(pile._at[k]))
+		if down_at < 0 and _tamer._model.position == Vector3.ZERO:
+			down_at = n
+		highest = maxf(highest, _tamer._model.position.y - before)
+		slowest = maxf(slowest, absf(_tamer._model.position.y - before))
+		before = _tamer._model.position.y
+		if n % 4 == 0 and n < 64:
+			await _photo("ferro_b_%02d" % (n / 4))
+	_check("scendendo si ripiega e lo posa, senza scatti", down_at > 8 and down_at < 30 and highest < 0.06 and slowest < 0.12, "a terra dopo %d fotogrammi, al più %.2f" % [down_at, slowest])
 	_check("nessun pezzo finisce sotto terra", deepest > -0.001, "%.3f" % deepest)
-	await _frames(80)
+	_check("il mostro è balzato fuori, intero, di fianco", _hidden() == [] and _squad._world_positions[0].distance_to(_at()) > 0.6 and _squad._springing.is_empty() and _squad._leap_lift[0] == 0.0, "a %.1f" % _squad._world_positions[0].distance_to(_at()))
+	_go(Vector2.ZERO)
+	await _frames(60)
 	_check("dopo un po' non resta niente", _place.piles_in(BardPieces.State.IDLE) == 3 and _place.sparks().alive() == 0 and _squad._melt.is_empty() and _squad._view_sprites[0].modulate == Color.WHITE)
 	# Annullata a metà.
 	await _key(KEY_1)
-	await _frames(12)
+	await _frames(18)
 	await _key(KEY_1)
 	await _frames(3)
-	_check("annullata, il ferro ricade", _place.piles_in(BardPieces.State.FALL) == 1 and _place.piles_in(BardPieces.State.RISE) == 0 and not _place.is_here())
+	_check("annullata, il ferro ricade", _place.piles_in(BardPieces.State.FALL) == 1 and _place.piles_in(BardPieces.State.BUILD) == 0 and not _place.is_here())
 	await _frames(90)
+	_check("e resta a terra, col mostro intero", _on_foot(0) and _tamer._model.position == Vector3.ZERO, _state())
 	# La carica d'ingresso lancia i pezzi avanti.
 	await _climb(0)
 	_go(Vector2.RIGHT)
@@ -328,28 +357,34 @@ func _case_ferro() -> void:
 	_ride.on_stronghold_entered(0)
 	_go(Vector2.ZERO)
 	await _frames(12)
-	pile = _place._piles.filter(func(one: BardPieces) -> bool: return one.state == BardPieces.State.FALL)[0]
+	var flung: BardPieces = _place._piles.filter(func(one: BardPieces) -> bool: return one.state == BardPieces.State.FALL)[0]
 	var middle: Vector3 = Vector3.ZERO
-	for at: Vector3 in pile._at:
-		middle += at / pile.count()
-	_check("con la carica d'ingresso il ferro vola avanti", middle.x > 1.2, "%.1f" % middle.x)
-	await _photo("ferro_7_carica")
+	var many: int = 0
+	for k: int in flung.count():
+		if flung._grown[k] > 0.9:
+			middle += flung._at[k]
+			many += 1
+	_check("con la carica d'ingresso il ferro vola avanti", middle.x / many > 1.2, "%.1f" % (middle.x / many))
+	await _photo("ferro_c_carica")
 	await _frames(90)
 	# Le scene e la fine della partita: niente che cade.
 	await _climb(0)
 	_ride.dismount()
 	_place.on_staged_changed(true)
-	_check("quando comincia una scena non c'è niente in giro", _place.piles_in(BardPieces.State.IDLE) == 3 and _place.sparks().alive() == 0 and not _place.is_here())
+	_check("quando comincia una scena non c'è niente in giro", _place.piles_in(BardPieces.State.IDLE) == 3 and _place.sparks().alive() == 0 and not _place.is_here() and not bard.visible and not _tamer._model.is_seated())
 	_place.on_staged_changed(false)
-	await _frames(10)
+	await _frames(40)
 	# Tutto in fretta: mai più di tre mucchi, mai uno che resta.
-	for n: int in 5:
+	for n: int in 8:
 		_ride._mount(n % 2)
-		await _frames(5)
+		await _frames([5, 24, 30, 34, 12, 40, 2, 50][n])
 		_ride.dismount()
-		await _frames(3)
-	await _frames(90)
-	_check("salendo e scendendo di continuo non resta niente", _place.piles_in(BardPieces.State.IDLE) == 3 and _on_foot(0), _state())
+		await _frames([3, 6, 12, 20, 1, 9, 4, 3][n])
+	await _frames(100)
+	_check("salendo e scendendo di continuo non resta niente", _place.piles_in(BardPieces.State.IDLE) == 3 and _on_foot(0) and _squad._diving == -1 and _squad._springing.is_empty(), _state())
+	if near.is_valid():
+		get_tree().process_frame.disconnect(near)
+		_rig.make_current()
 
 
 # La lanterna: c'è sempre quando lei non c'è, e mai insieme a lei.
@@ -518,7 +553,7 @@ func _tour_change() -> void:
 		near.look_at(_tamer.global_position + Vector3(0.0, 0.85, 0.0))
 	get_tree().process_frame.connect(follow)
 	await _put(WHERE)
-	# In tre pezzi, da filmare insieme: --part=0|1 i quattro mostri, --part=2 i casi, --part=3 la lanterna.
+	# In tre pezzi, da filmare insieme: --part=0|1 i quattro mostri, --part=2 i casi, --part=3|4 da più vicino.
 	var part: int = 2
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--part="):
@@ -526,26 +561,24 @@ func _tour_change() -> void:
 	($Main/CameraHint as CanvasLayer).visible = false
 	if part < 2:
 		($Main/Hud as CanvasLayer).visible = false
-	if part == 3:
-		# La lanterna: da vicino, coi primi due mostri.
+	if part >= 3:
+		# Montaggio e smontaggio, da vicino: due mostri per pezzo (--part=3|4).
 		get_tree().process_frame.disconnect(follow)
 		var close: Callable = _near()
 		get_tree().process_frame.connect(close)
-		_say("a piedi")
-		await _frames(35)
-		_go(Vector2.RIGHT)
-		await _frames(35)
-		for k: int in 2:
+		for k: int in ([[0, 1], [2, 3]] as Array[Array])[part - 3]:
+			_go(Vector2.RIGHT)
+			await _frames(16)
+			_go(Vector2.ZERO)
+			await _frames(14)
+			_squad._offsets[k] = Vector2(-3.4, 1.6)
+			_squad._world_positions[k] = _at() + Vector2(-3.4, 1.6)
 			_say("sale %d" % k)
 			await _key((KEY_1 + k) as Key)
-			await _frames(45)
+			await _frames(52)
 			_say("scende %d" % k)
 			await _key((KEY_1 + k) as Key)
-			await _frames(8)
-			_go(Vector2.ZERO)
-			await _frames(60)
-			_go(Vector2.RIGHT)
-			await _frames(25)
+			await _frames(56)
 		_say("fine")
 		return
 	for k: int in ([[0, 1], [2, 3], []] as Array[Array])[part]:
@@ -606,7 +639,7 @@ func _say(what: String) -> void:
 
 func _climb(k: int) -> void:
 	await _key((KEY_1 + k) as Key)
-	await _frames(int(_ride.config.mount_seconds * 60.0) + 6)
+	await _frames(int(_ride.config.mount_seconds * 60.0) + 40)
 
 
 # Chi della squadra non si vede, e dovrebbe essere dentro la bestia.

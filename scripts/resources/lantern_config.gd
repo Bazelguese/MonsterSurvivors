@@ -16,10 +16,9 @@ extends Resource
 @export var jump: float = 1.5
 
 @export_group("Si chiude e si apre")
-## Le piastre che diventano lanterna: dopo quanto lasciano il mucchio, quanto ci mette ognuna, quanto dopo la prima.
-@export var fold_after: float = 0.24
-@export var fold_seconds: float = 0.34
-@export var fold_step: float = 0.022
+## Le piastre che diventano lanterna: dopo quanto che si sono staccate vanno verso la mano, e quanto ci mette ognuna.
+@export var fold_after: float = 0.10
+@export var fold_seconds: float = 0.40
 ## Quanto è grande una piastra quando arriva (1 = come sulla bestia).
 @export_range(0.0, 1.0) var fold_size: float = 0.24
 ## Una piastra appena chiusa scatta al suo posto in tanti secondi.

@@ -1,6 +1,6 @@
 # La Bardatura: progetto
 
-**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28.** Visto, Davide ha chiesto di migliorare il modello e di fare **spirito e pezzi come modelli separati, "che funzionano assieme ma anche no"**: rifatto lo stesso giorno (sezione "Due modelli", `docs/bozze/bardatura/tavola_due_modelli.jpg`), approvato ("Modelli ok, fai BD3"). **BD3, nella brughiera, è fatto il 2026-12-28**, approvato ("Si gioca bene, fai BD4"). **BD4, la trasformazione e i suoni, è fatto il 2026-12-28** (sezioni "come è fatto"), aspetta il suo giudizio. Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28.** Visto, Davide ha chiesto di migliorare il modello e di fare **spirito e pezzi come modelli separati, "che funzionano assieme ma anche no"**: rifatto lo stesso giorno (sezione "Due modelli", `docs/bozze/bardatura/tavola_due_modelli.jpg`), approvato ("Modelli ok, fai BD3"). **BD3, nella brughiera, è fatto il 2026-12-28**, approvato ("Si gioca bene, fai BD4"). **BD4, la trasformazione e i suoni, è fatto il 2026-12-28** (sezioni "come è fatto"): "Bellissima"; poi montaggio e smontaggio rifatti su sua richiesta, aspettano il suo giudizio. Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
@@ -114,14 +114,16 @@ Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle co
 - Arriva anche nella prova da soli e nella notte nel Bosco, che ereditano la brughiera. **La Terra intatta (tasto J) ha ancora la sella di prima.**
 
 ## BD4, come è fatto
-- **Si sale:** il mostro corre dal domatore e negli ultimi attimi diventa luce; intanto i 58 pezzi del ferro si alzano da terra e gli girano attorno (`BardPieces`: è lo stesso ferro, diviso dove i triangoli non si toccano). Saliti, la bestia esce ardente da sotto terra e solleva il domatore, e i pezzi le si chiudono addosso dagli zoccoli in su, la testiera per ultima. Sale dal terreno invece di far saltare lui: niente salti in sella.
-- **Si scende:** il ferro cade con la velocità che aveva, rimbalza e sparisce in poco più di un secondo; la luce corre di fianco, dove il mostro si ricompone.
-- **In corsa** cambia solo chi c'è dentro: vampata, colore e segno nuovi, il ferro resta addosso.
-- **Roccaforte a slancio pieno:** i pezzi volano avanti con l'onda. **KO:** cadono e lui resta steso. **Annullata:** ricadono. **Scene e fine partita:** niente in giro.
+**Rifatta il 2026-12-28.** Visto BD4 ("Bellissima") e la lanterna, Davide ha chiesto di rifare bene montaggio e smontaggio, e un ordine nuovo: "prima l'armatura e poi la creatura che ci si lancia dentro". Aspetta il suo giudizio.
+- **Si sale, prima l'armatura (mezzo secondo, il tempo di salita di sempre):** i pezzi escono da terra e girano attorno al domatore, che intanto continua a correre. Ognuno va al suo posto a spirale e scatta con due faville: il dorso gli passa sotto e lo raccoglie, si aprono le zampe e lo sollevano, il collo si chiude a onda, la testiera scatta per ultima e la bestia si assesta. È vuota: buia, a testa bassa.
+- **Poi la creatura:** intanto è corsa lì accanto; ora fa un balzo, diventa luce e si tuffa nel petto. Da lì la luce corre fino alla testa e alla coda, e gli occhi si accendono. Salta lei, mai il domatore: niente salti in sella.
+- **Si scende, al contrario (0,3 secondi):** la luce torna al petto e la creatura balza fuori di fianco; il ferro si smonta dalla testa agli zoccoli mentre le zampe si piegano e posano il domatore a terra. Quattordici piastre gli volano in mano e fanno la lanterna, le altre cadono, rimbalzano e spariscono.
+- **In corsa:** il mostro di prima balza fuori, l'armatura resta vuota un attimo, quello nuovo ci si tuffa. Lo stesso quando rientra dopo una mossa.
+- **Roccaforte a slancio pieno:** si sfascia di colpo e i pezzi volano avanti con l'onda. **KO:** crolla tutta insieme e lui resta steso. **Annullata:** ricade da dov'era. **Senza salita** (la grande carica, chi subentra): si monta lo stesso, più in fretta. **Scene e fine partita:** niente in giro.
 - **Suoni** (`bard_melt`, `bard_close`, `bard_fall`, `bard_hoof`): gli zoccoli battono quando nel movimento toccano terra, quattro colpi al galoppo e due al trotto.
 
 ## Suoni
-Quattro, fatti dal forno dei suoni: il mostro che si scioglie, il ferro che si chiude, il galoppo (zoccoli di ferro, col passo vero), i pezzi che cadono. Li giudica Davide.
+Quattro, fatti dal forno dei suoni: il mostro che si tuffa dentro, l'armatura che si monta (uno scatto per pezzo, il colpo grosso è la testiera), il galoppo (zoccoli di ferro, col passo vero), i pezzi che cadono. Li giudica Davide.
 
 ## Dove
 Nella brughiera e nella prova da soli: la sella c'è solo lì. Non tocca duello, menu, arena, canyon.
