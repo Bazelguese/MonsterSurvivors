@@ -308,7 +308,7 @@ func _test_miasma() -> void:
 		out_ok = out_ok and is_zero_approx(lost[i]) and _horde._mark[i] == 0
 	_check(group, "cono (%.0f°, gittata %.1f): tutti quelli dentro prendono %.1f" % [t.angle_degrees, t.attack_range, t.damage], in_ok, "persi %s" % _list(lost, ids))
 	_check(group, "misure: troppo di lato, oltre la gittata e dietro non è preso nessuno", out_ok, "persi %s" % _list(lost, ids))
-	_check(group, "segna tutti quelli dentro (segno della Corruzione per %.0f s)" % type_chart.mark_seconds, mark_ok and _horde._mark[nature] == corrupt and absf(_horde._mark_left[ids[0]] - type_chart.mark_seconds) <= TIME_TOLERANCE, "segni %s" % str(Array(ids).map(func(i: int) -> int: return _horde._mark[i])))
+	_check(group, "segna tutti quelli dentro (segno della Corruzione per %.0f s)" % type_chart.move_mark_seconds, mark_ok and _horde._mark[nature] == corrupt and absf(_horde._mark_left[ids[0]] - type_chart.move_mark_seconds) <= TIME_TOLERANCE, "segni %s" % str(Array(ids).map(func(i: int) -> int: return _horde._mark[i])))
 	# Il corrotto è lo stato (passo M19, risposta 1 di Davide), coi numeri della Corruzione.
 	var corrupted_ok: bool = _corrupted(nature) and absf(_horde._corrupt_left[nature] - corruption.state_seconds) <= TIME_TOLERANCE
 	for k: int in inside.size():

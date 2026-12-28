@@ -58,6 +58,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var dazed_multiplier: float = 1.0
 ## Che effetto lascia ogni reazione (quelle che non ci sono: solo il danno).
 @export var reaction_rules: Array[DuelReactionRule] = []
+## Le 28 reazioni, ognuna col suo effetto (DuelReactions). Vuoto = i tre effetti qui sopra.
+@export var reactions: DuelReactionSet
 
 @export_group("Famiglie delle mosse")
 ## La famiglia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,
@@ -231,6 +233,14 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## sezione 2): danno tolto, danno fatto, cure e scudi. Chi è rimasto fermo aiuta
 ## a forza piena. 1 = la guardia è spenta.
 @export var acted_help_share: float = 1.0
+
+@export_group("Difese che preparano")
+## Un colpo dato in difesa fa reazione, come una mossa del turno del giocatore.
+@export var help_reacts: bool = false
+## Come lascia il boss, per il turno dopo, chi difende essendo rimasto fermo: uno per etichetta
+## (Difende, Assiste, Devia, Soccorre; vuoto = niente). Elenco vuoto = spento. Vuole guardia e
+## preparazioni accese.
+@export var help_openings: Array[DuelOpeningData] = []
 
 @export_group("Preparazioni")
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): una mossa che

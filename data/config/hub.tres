@@ -1,0 +1,454 @@
+[gd_resource type="Resource" script_class="HubConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/hub_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/hub_mood.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/hub_tones.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/hub_tree.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/resources/hub_creature.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/resources/hub_light.gd" id="6"]
+[ext_resource type="PackedScene" path="res://art/trees/willow.glb" id="7"]
+[ext_resource type="Texture2D" path="res://art/trees/willow_cloth.png" id="8"]
+[ext_resource type="PackedScene" path="res://art/trees/umbrella.glb" id="9"]
+[ext_resource type="Texture2D" path="res://art/trees/umbrella_cloth.png" id="10"]
+[ext_resource type="PackedScene" path="res://art/trees/round.glb" id="11"]
+[ext_resource type="Texture2D" path="res://art/trees/round_cloth.png" id="12"]
+[ext_resource type="PackedScene" path="res://art/trees/tall.glb" id="13"]
+[ext_resource type="Texture2D" path="res://art/trees/tall_cloth.png" id="14"]
+[ext_resource type="PackedScene" path="res://art/trees/bushy.glb" id="15"]
+[ext_resource type="Texture2D" path="res://art/trees/bushy_cloth.png" id="16"]
+[ext_resource type="PackedScene" path="res://art/trees/gnarled.glb" id="17"]
+[ext_resource type="Texture2D" path="res://art/trees/gnarled_cloth.png" id="18"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="19"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="20"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="21"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="22"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="23"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="24"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="25"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="26"]
+[ext_resource type="Resource" path="res://data/sounds/lake_wind_low.tres" id="27"]
+[ext_resource type="Resource" path="res://data/sounds/hub_fall.tres" id="28"]
+[ext_resource type="Resource" path="res://data/sounds/lake_drop.tres" id="29"]
+[ext_resource type="Resource" path="res://data/sounds/lair_dark.tres" id="30"]
+
+[sub_resource type="Resource" id="tones_0"]
+script = ExtResource("3")
+dark = Color(0.5, 0.55, 0.52, 1)
+middle = Color(0.95, 0.92, 0.8, 1)
+light = Color(1.45, 1.32, 1.05, 1)
+rim = Color(1, 0.88, 0.6, 1)
+rim_strength = 1.2
+
+[sub_resource type="Resource" id="mood_1"]
+script = ExtResource("2")
+low = Color(0.9686, 0.8667, 0.6275, 1)
+middle = Color(0.6627, 0.8118, 0.7529, 1)
+high = Color(0.3608, 0.6235, 0.6824, 1)
+cloud = Color(1, 0.9412, 0.8118, 1)
+cover = 0.44
+sun_from = Vector3(-9, 13, 3.5)
+sun_color = Color(1, 0.8824, 0.651, 1)
+sun_energy = 2.5
+ambient = Color(0.6118, 0.7686, 0.7686, 1)
+ambient_energy = 0.75
+fog = Color(0.851, 0.8627, 0.7059, 1)
+fog_density = 0.007
+windows = Vector2(0.8, 3)
+neon = Vector2(0.3, 2.5)
+leaves = Color(1.25, 1.3, 1, 1)
+creatures = Color(1, 0.98, 0.92, 1)
+cabin_lift = 0.98
+spray = 0.26
+tamer = SubResource("tones_0")
+
+[sub_resource type="Resource" id="tones_2"]
+script = ExtResource("3")
+dark = Color(0.3, 0.4, 0.42, 1)
+middle = Color(0.55, 0.68, 0.66, 1)
+light = Color(0.95, 1.05, 0.85, 1)
+rim = Color(0.75, 1, 0.5, 1)
+rim_strength = 1.3
+
+[sub_resource type="Resource" id="mood_3"]
+script = ExtResource("2")
+low = Color(0.1176, 0.2275, 0.2392, 1)
+middle = Color(0.07059, 0.149, 0.1843, 1)
+high = Color(0.02745, 0.05882, 0.0902, 1)
+cloud = Color(0.1647, 0.2588, 0.2588, 1)
+cover = 0.5
+stars = 1.0
+moon = Vector3(-0.52, 0.4, -1)
+sun_from = Vector3(-10, 14, -5)
+sun_color = Color(0.5608, 0.7098, 0.7216, 1)
+sun_energy = 0.75
+ambient = Color(0.2902, 0.4824, 0.502, 1)
+ambient_energy = 1.05
+fog = Color(0.08627, 0.1608, 0.1804, 1)
+fog_density = 0.012
+windows = Vector2(1.5, 7)
+neon = Vector2(2, 4.6)
+leaves = Color(0.72, 0.78, 0.62, 1)
+creatures = Color(0.52, 0.62, 0.68, 1)
+water = 0.28
+fall = 0.4
+cabin_shine = 1.15
+cabin_lift = 1.05
+spray = 0.1
+tamer = SubResource("tones_2")
+
+[sub_resource type="Resource" id="tones_4"]
+script = ExtResource("3")
+dark = Color(0.42, 0.46, 0.34, 1)
+middle = Color(0.88, 0.9, 0.64, 1)
+light = Color(1.45, 1.4, 1, 1)
+rim = Color(0.8, 1, 0.45, 1)
+rim_strength = 1.5
+
+[sub_resource type="Resource" id="mood_5"]
+script = ExtResource("2")
+low = Color(0.4784, 0.2275, 0.1255, 1)
+middle = Color(0.6588, 0.3529, 0.2039, 1)
+high = Color(0.9176, 0.702, 0.5176, 1)
+cloud = Color(1, 0.8863, 0.7216, 1)
+cover = 0.42
+ambient = Color(0.3373, 0.3765, 0.2431, 1)
+ambient_energy = 0.12
+fog = Color(0.03529, 0.04314, 0.02353, 1)
+fog_density = 0.01
+tamer = SubResource("tones_4")
+
+[sub_resource type="Resource" id="tree_6"]
+script = ExtResource("4")
+model = ExtResource("7")
+cloth = ExtResource("8")
+at = Vector3(-7.6, 0.05, -6.6)
+size = 1.65
+turn = 0.4
+
+[sub_resource type="Resource" id="tree_7"]
+script = ExtResource("4")
+model = ExtResource("9")
+cloth = ExtResource("10")
+at = Vector3(9.4, 0.05, -4.2)
+size = 1.5
+turn = 1.0
+
+[sub_resource type="Resource" id="tree_8"]
+script = ExtResource("4")
+model = ExtResource("11")
+cloth = ExtResource("12")
+at = Vector3(-11, 0.05, 1.2)
+size = 1.5
+turn = 2.0
+
+[sub_resource type="Resource" id="tree_9"]
+script = ExtResource("4")
+model = ExtResource("13")
+cloth = ExtResource("14")
+at = Vector3(10.9, 0.05, 1.8)
+size = 1.45
+turn = 0.3
+
+[sub_resource type="Resource" id="tree_10"]
+script = ExtResource("4")
+model = ExtResource("15")
+cloth = ExtResource("16")
+at = Vector3(7.4, 0.05, -8.4)
+size = 1.1
+turn = 0
+
+[sub_resource type="Resource" id="tree_11"]
+script = ExtResource("4")
+model = ExtResource("17")
+cloth = ExtResource("18")
+at = Vector3(-10.6, 0.05, -3.2)
+size = 1.35
+turn = 2.6
+
+[sub_resource type="Resource" id="tree_12"]
+script = ExtResource("4")
+model = ExtResource("15")
+cloth = ExtResource("16")
+at = Vector3(-9, 0.05, 5.4)
+size = 1.0
+turn = 1.0
+
+[sub_resource type="Resource" id="tree_13"]
+script = ExtResource("4")
+model = ExtResource("7")
+cloth = ExtResource("8")
+at = Vector3(12, 0.05, 6)
+size = 1.7
+turn = 2.0
+
+[sub_resource type="Resource" id="tree_14"]
+script = ExtResource("4")
+model = ExtResource("11")
+cloth = ExtResource("12")
+at = Vector3(-12.5, 0.05, 19.5)
+size = 1.9
+turn = 0.5
+
+[sub_resource type="Resource" id="tree_15"]
+script = ExtResource("4")
+model = ExtResource("13")
+cloth = ExtResource("14")
+at = Vector3(13, 0.05, 20.5)
+size = 1.9
+turn = 1.4
+
+[sub_resource type="Resource" id="tree_16"]
+script = ExtResource("4")
+model = ExtResource("9")
+cloth = ExtResource("10")
+at = Vector3(-6.5, 0.05, 26)
+size = 2.2
+turn = 2.2
+
+[sub_resource type="Resource" id="tree_17"]
+script = ExtResource("4")
+model = ExtResource("11")
+cloth = ExtResource("12")
+at = Vector3(8, 0.05, 27.5)
+size = 2.3
+turn = 0.2
+
+[sub_resource type="Resource" id="tree_18"]
+script = ExtResource("4")
+model = ExtResource("15")
+cloth = ExtResource("16")
+at = Vector3(-19, 0.05, 22)
+size = 1.9
+turn = 0.9
+
+[sub_resource type="Resource" id="tree_19"]
+script = ExtResource("4")
+model = ExtResource("13")
+cloth = ExtResource("14")
+at = Vector3(20.5, 0.05, 25)
+size = 2.3
+turn = 2.9
+
+[sub_resource type="Resource" id="tree_20"]
+script = ExtResource("4")
+model = ExtResource("17")
+cloth = ExtResource("18")
+at = Vector3(2.5, 0.05, 33)
+size = 2.4
+turn = 1.1
+
+[sub_resource type="Resource" id="tree_21"]
+script = ExtResource("4")
+model = ExtResource("7")
+cloth = ExtResource("8")
+at = Vector3(-14.5, 0.05, 32)
+size = 2.5
+turn = 0.3
+
+[sub_resource type="Resource" id="tree_22"]
+script = ExtResource("4")
+model = ExtResource("11")
+cloth = ExtResource("12")
+at = Vector3(22, 0.05, 34)
+size = 2.6
+turn = 1.9
+
+[sub_resource type="Resource" id="tree_23"]
+script = ExtResource("4")
+model = ExtResource("13")
+cloth = ExtResource("14")
+at = Vector3(-26, 0.05, 31)
+size = 2.6
+turn = 2.4
+
+[sub_resource type="Resource" id="tree_24"]
+script = ExtResource("4")
+model = ExtResource("13")
+cloth = ExtResource("14")
+at = Vector3(-8, 12, -17.5)
+size = 1.5
+turn = -8.0
+on_ground = false
+
+[sub_resource type="Resource" id="tree_25"]
+script = ExtResource("4")
+model = ExtResource("11")
+cloth = ExtResource("12")
+at = Vector3(8.5, 12, -17.2)
+size = 1.5
+turn = 8.5
+on_ground = false
+
+[sub_resource type="Resource" id="tree_26"]
+script = ExtResource("4")
+model = ExtResource("9")
+cloth = ExtResource("10")
+at = Vector3(-15, 12, -12)
+size = 1.6
+turn = -15.0
+on_ground = false
+
+[sub_resource type="Resource" id="tree_27"]
+script = ExtResource("4")
+model = ExtResource("13")
+cloth = ExtResource("14")
+at = Vector3(15.5, 12, -11)
+size = 1.5
+turn = 15.5
+on_ground = false
+
+[sub_resource type="Resource" id="tree_28"]
+script = ExtResource("4")
+model = ExtResource("11")
+cloth = ExtResource("12")
+at = Vector3(-4.4, 12, -19.4)
+size = 1.3
+turn = -4.4
+on_ground = false
+
+[sub_resource type="Resource" id="tree_29"]
+script = ExtResource("4")
+model = ExtResource("15")
+cloth = ExtResource("16")
+at = Vector3(4.6, 12, -19)
+size = 1.5
+turn = 4.6
+on_ground = false
+
+[sub_resource type="Resource" id="creature_30"]
+script = ExtResource("5")
+monster = ExtResource("19")
+at = Vector2(-2.6, 10.6)
+tall = 0.95
+high = 0
+mirrored = 1
+
+[sub_resource type="Resource" id="creature_31"]
+script = ExtResource("5")
+monster = ExtResource("20")
+at = Vector2(-5.6, 6.9)
+tall = 1.05
+high = 0
+mirrored = 0
+
+[sub_resource type="Resource" id="creature_32"]
+script = ExtResource("5")
+monster = ExtResource("21")
+at = Vector2(5.3, 7.4)
+tall = 1.0
+high = 0
+mirrored = 0
+
+[sub_resource type="Resource" id="creature_33"]
+script = ExtResource("5")
+monster = ExtResource("22")
+at = Vector2(-8.2, 3.2)
+tall = 1.15
+high = 0
+mirrored = 1
+
+[sub_resource type="Resource" id="creature_34"]
+script = ExtResource("5")
+monster = ExtResource("23")
+at = Vector2(8.6, 3.6)
+tall = 0.95
+high = 0
+mirrored = 0
+
+[sub_resource type="Resource" id="creature_35"]
+script = ExtResource("5")
+monster = ExtResource("24")
+at = Vector2(4.6, 1)
+tall = 1.0
+high = 0.35
+mirrored = 0
+
+[sub_resource type="Resource" id="creature_36"]
+script = ExtResource("5")
+monster = ExtResource("25")
+at = Vector2(3.6, 9.4)
+tall = 0.8
+high = 1.5
+mirrored = 0
+
+[sub_resource type="Resource" id="creature_37"]
+script = ExtResource("5")
+monster = ExtResource("26")
+at = Vector2(-9.5, -3.4)
+tall = 1.1
+high = 0
+mirrored = 1
+
+[sub_resource type="Resource" id="light_38"]
+script = ExtResource("6")
+at = Vector3(1.55, 3.42, -1.75)
+color = Color(0.8314, 1, 0.6039, 1)
+energy = 5.0
+reach = 9.0
+flicker = 0
+
+[sub_resource type="Resource" id="light_39"]
+script = ExtResource("6")
+at = Vector3(-1.75, 1.35, -0.55)
+color = Color(1, 0.4784, 0.1569, 1)
+energy = 2.6
+reach = 5.5
+flicker = 0.35
+
+[sub_resource type="Resource" id="light_40"]
+script = ExtResource("6")
+at = Vector3(-10.8, 3.3, 1.2)
+color = Color(1, 0.6588, 0.3137, 1)
+energy = 3.2
+reach = 8.5
+flicker = 0
+
+[sub_resource type="Resource" id="light_41"]
+script = ExtResource("6")
+at = Vector3(11.5, 3.4, 1.2)
+color = Color(0.8863, 1, 0.8157, 1)
+energy = 3.2
+reach = 9.0
+flicker = 0
+
+[sub_resource type="Resource" id="tones_42"]
+script = ExtResource("3")
+dark = Color(0.42, 0.46, 0.34, 1)
+middle = Color(0.88, 0.9, 0.64, 1)
+light = Color(1.45, 1.4, 1, 1)
+rim = Color(0.8, 1, 0.45, 1)
+rim_strength = 1.5
+
+[sub_resource type="Resource" id="lantern"]
+script = ExtResource("6")
+at = Vector3(0.25, 1.15, 0.45)
+color = Color(1, 0.72, 0.4, 1)
+energy = 1.1
+reach = 3.2
+
+[resource]
+script = ExtResource("1")
+basin_start = Vector2(0.15, 13.4)
+cabin_door = Vector2(-0.22, 1.05)
+cabin_exit = Vector2(-0.1, 1.75)
+cabin_block = Rect2(-1.75, -1.03, 3.1, 2.05)
+trees = Array[ExtResource("4")]([SubResource("tree_6"), SubResource("tree_7"), SubResource("tree_8"), SubResource("tree_9"), SubResource("tree_10"), SubResource("tree_11"), SubResource("tree_12"), SubResource("tree_13"), SubResource("tree_14"), SubResource("tree_15"), SubResource("tree_16"), SubResource("tree_17"), SubResource("tree_18"), SubResource("tree_19"), SubResource("tree_20"), SubResource("tree_21"), SubResource("tree_22"), SubResource("tree_23"), SubResource("tree_24"), SubResource("tree_25"), SubResource("tree_26"), SubResource("tree_27"), SubResource("tree_28"), SubResource("tree_29")])
+creatures = Array[ExtResource("5")]([SubResource("creature_30"), SubResource("creature_31"), SubResource("creature_32"), SubResource("creature_33"), SubResource("creature_34"), SubResource("creature_35"), SubResource("creature_36"), SubResource("creature_37")])
+day = SubResource("mood_1")
+night = SubResource("mood_3")
+yard_start = Vector2(-1, -2.7)
+yard_door = Vector2(-1, -3.7)
+rooms = Array[Rect2]([Rect2(-3.65, -3.6, 7.3, 7.25), Rect2(-16.45, -1.68, 11.3, 5.3), Rect2(5.15, -1.7, 11.3, 5.35), Rect2(-5.4, 2.45, 2, 1.1), Rect2(3.4, 2.45, 2, 1.1)])
+blocks = Array[Rect2]([Rect2(-3.9, -2.35, 0.85, 1.55), Rect2(-3.85, 0.38, 0.78, 0.76), Rect2(1.1, 3.3, 1.65, 0.8), Rect2(2.25, -4, 1.75, 1.65), Rect2(3.05, 0.5, 0.95, 1.45), Rect2(-13.9, -2, 1.75, 0.76), Rect2(-8.1, -2, 1.32, 0.76), Rect2(-5.8, -0.72, 1, 1.34), Rect2(-16.75, -0.72, 0.8, 1.4), Rect2(-16.3, 1.85, 1.15, 1.95), Rect2(-12.4, 1.5, 3, 2.6), Rect2(-9.1, 3.1, 1.95, 1), Rect2(-13.9, 3.25, 1.2, 0.8), Rect2(8.34, -0.6, 6.3, 3.6), Rect2(5.65, -1.75, 0.75, 2.75), Rect2(10.75, 3.35, 1.8, 0.8), Rect2(16, 0, 0.6, 2)])
+rounds = Array[Vector3]([Vector3(-1.75, -0.55, 0.34), Vector3(2.42, 0.55, 0.4), Vector3(-1.9, 3.6, 0.3), Vector3(-3.5, 0.15, 0.22), Vector3(3.5, 1.55, 0.2), Vector3(-10.5, -1.25, 0.16), Vector3(-9.75, -1.15, 0.16), Vector3(-9.15, -1.2, 0.16), Vector3(-5.45, -1.1, 0.24), Vector3(8.05, -0.97, 0.26), Vector3(11.5, -0.97, 0.26), Vector3(14.95, -0.97, 0.26), Vector3(8.05, 3.37, 0.26), Vector3(14.95, 3.37, 0.26), Vector3(7.45, 3.5, 0.26), Vector3(15.6, -1.2, 0.15)])
+yard_tones = SubResource("tones_42")
+yard_lights = Array[ExtResource("6")]([SubResource("light_38"), SubResource("light_39"), SubResource("light_40"), SubResource("light_41")])
+lantern = SubResource("lantern")
+yard_sky = SubResource("mood_5")
+camera_rooms = Array[AABB]([AABB(-3.75, 0.22, -3.75, 7.5, 18, 7.5), AABB(-16.55, 0.22, -1.8, 11.5, 4.5, 5.55), AABB(5.05, 0.22, -1.8, 11.5, 4.8, 5.55), AABB(-5.1, 0.22, 2.3, 1.4, 1.75, 1.4), AABB(3.7, 0.22, 2.3, 1.4, 1.75, 1.4)])
+camera_solids = Array[AABB]([AABB(-4, 2.4, -4, 8, 1.75, 1.02), AABB(-4, 2.4, 2.98, 8, 1.75, 1.02), AABB(-4, 2.4, -4, 1.02, 1.75, 8), AABB(2.98, 2.4, -4, 1.02, 1.75, 8), AABB(2.9, 0, 0.3, 1.1, 3, 1.8), AABB(7.7, 0, -1.35, 0.7, 5.5, 0.75), AABB(11.15, 0, -1.35, 0.7, 5.5, 0.75), AABB(14.6, 0, -1.35, 0.7, 5.5, 0.75), AABB(7.7, 0, 3, 0.7, 5.5, 0.75), AABB(14.6, 0, 3, 0.7, 5.5, 0.75)])
+wind = ExtResource("27")
+water = ExtResource("28")
+drop = ExtResource("29")
+step_in = ExtResource("30")
+fall_at = Vector2(0, -13.5)

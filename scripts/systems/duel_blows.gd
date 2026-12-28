@@ -32,14 +32,18 @@ static func spread_of(boss: BossData, attack: BossAttackData) -> Spread:
 func aim(attack: BossAttackData, chosen: int, lured: bool, hits: int) -> int:
 	spread = spread_of(duel.boss, attack)
 	drawn.clear()
+	# Radici: tutto l'attacco va su chi tiene d'occhio.
+	var held: bool = chosen >= 0 and chosen == duel._reactions.rooted()
+	if held and spread == Spread.ALL:
+		spread = Spread.ONE
 	match spread:
 		Spread.ALL:
 			return -1
 		Spread.SCATTERED:
-			var able: PackedInt32Array = standing()
+			var able: PackedInt32Array = _in_sight()
 			for hit: int in hits:
 				# Un'esca se ne tira addosso i primi due.
-				drawn.append(chosen + 1 if lured and hit < 2 else able[randi_range(0, able.size() - 1)])
+				drawn.append(chosen + 1 if held or (lured and hit < 2) else able[randi_range(0, able.size() - 1)])
 			return _most_hit() - 1
 	return chosen
 
@@ -59,6 +63,14 @@ func standing() -> PackedInt32Array:
 	for i: int in duel._setup.fighters.size():
 		if duel._targetable(i):
 			out.append(i + 1)
+	return out
+
+
+# Fra chi sorteggia i pugni: il domatore no, se il boss non lo vede (e c'è qualcun altro).
+func _in_sight() -> PackedInt32Array:
+	var out: PackedInt32Array = standing()
+	if duel._reactions.hides_tamer() and out.size() > 1:
+		out.remove_at(0)
 	return out
 
 
