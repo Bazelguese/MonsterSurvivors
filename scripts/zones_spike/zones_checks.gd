@@ -672,10 +672,10 @@ func _prize_checks() -> void:
 	# Evoluzione.
 	await _light_up(1)
 	await _key(KEY_E)
-	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.ribbons().size() == count)
+	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.choice_count() == count)
 	await _frames(25)
 	await _key(KEY_4)
-	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.ribbons()[3].facts.tag == "In riserva", _screen.ribbons()[3].facts.tag)
+	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.facts()[3].tag == "In riserva", _screen.facts()[3].tag)
 	await _key(KEY_ESCAPE)
 	await _frames(3)
 	_check("Esc: il premio resta e il gioco riparte", _screen.page() == ZonesPrizeScreen.Page.CLOSED and _prizes.state_of(1) == ZonesPrizes.State.LIT and _time.sim_speed == 1.0)
@@ -2689,7 +2689,7 @@ func _relic_choice_checks() -> void:
 	_relics.on_choosing_changed(false)
 	_guard.guardian_settled.emit(0)
 	await _use_altar(0)
-	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.ribbons().size() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.choice_count() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.choice_count())
 	var facts: Array = _relic_screen.facts()
 	_check("ogni fascia dice cosa fa nella partita e nel duello", facts.all(func(one: ChoiceFacts) -> bool: return not one.sentence.is_empty() and one.duel.begins_with("Nel duello: ")), "")
 	var wanted: RelicData = _relics.offers()[1]
@@ -3035,7 +3035,7 @@ func _relic_mark_checks() -> void:
 	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0, 0)
 	_lair_screen._open_seconds = 1.0
 	_lair_screen._pick(0)
-	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen._ribbons.size() == elements.size() and entered.is_empty(), "%d" % _lair_screen._ribbons.size())
+	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen.choice_count() == elements.size() and entered.is_empty(), "%d" % _lair_screen.choice_count())
 	await _key(KEY_ESCAPE)
 	_check("Esc torna alla conferma", _lair_screen.is_open() and not _lair_screen.is_marking(), "")
 	_lair_screen._open_seconds = 1.0
@@ -3643,7 +3643,7 @@ func _events_trader_checks() -> void:
 	_check("da vicino si può parlargli", _events._prompt and _event_hud.lines()[0] == "Premi E per parlargli", "")
 	await _key(KEY_E)
 	await _frames(40)
-	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.ribbons().size() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.choice_count() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.choice_count())
 	await _key(KEY_ESCAPE)
 	await _frames(6)
 	_check("Esc: ci si ripensa, e lui resta lì", not _relic_screen.is_open() and _relics.owned.size() == 2 and _events.phase() != ZonesEvents.Phase.IDLE and _time.sim_speed > 0.0, "")

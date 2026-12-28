@@ -771,7 +771,7 @@ func _choose_prize() -> void:
 		await _wait(PRIZE_SHOW_SECONDS)
 		if _prize_screen.page() == ZonesPrizeScreen.Page.CLOSED:
 			continue
-		for k: int in _prize_screen.ribbons().size():
+		for k: int in _prize_screen.choice_count():
 			if _prize_screen.can_pick(k):
 				await _key(KEY_1 + k)
 				break

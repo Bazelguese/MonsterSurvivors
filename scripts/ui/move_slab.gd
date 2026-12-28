@@ -46,3 +46,25 @@ static func make(key: String, facts: ChoiceFacts, tones: EnamelTones, is_signatu
 	slab.line = LINE
 	slab.line_step = LINE_STEP
 	return slab
+
+
+## Dove se ne scelgono alcune (mosse d'inizio, nel patto e nella squadra offerta): la riga sotto il nome.
+static func brief_of(move: TechniqueData, is_taken: bool, links: LinksConfig) -> String:
+	var said: PackedStringArray = PackedStringArray()
+	if is_taken:
+		said.append("Presa")
+	if links != null and move.character != null:
+		said.append(move.character.display_name)
+	if TechniqueInfo.trains_short(move) != "":
+		said.append(TechniqueInfo.trains_short(move))
+	return "  ·  ".join(said)
+
+
+## Tutto quello che dice quella guardata: cosa fa, il carattere, il duello. [testo, colore].
+static func told(move: TechniqueData, element: TypeData, links: LinksConfig, tones: EnamelTones) -> Array[Array]:
+	var notes: PackedStringArray = ChoiceSlab.split_notes(MoveChoice.notes(move, links))
+	var out: Array[Array] = [["%s: %s%s" % [move.display_name, element.display_name + " · " if element != null else "", ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))], Enamel.CONFIG.paper]]
+	for k: int in 2:
+		if notes[k] != "":
+			out.append([notes[k].replace("\n", " · "), [tones.tones[4], Enamel.CONFIG.bright][k]])
+	return out

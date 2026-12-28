@@ -583,13 +583,9 @@ func _look_at_move(choice: int) -> void:
 		return
 	var line: MonsterData = _kind.monster
 	var move: TechniqueData = _move_choices[choice]
-	var notes: PackedStringArray = ChoiceSlab.split_notes(MoveChoice.notes(move, links_config))
 	var element: TypeData = move.element_in(line, 0)
 	var tones: EnamelTones = _tones(line)
-	var info: Array[Array] = [["%s: %s%s" % [move.display_name, element.display_name + " · " if element != null else "", ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))], Enamel.CONFIG.paper]]
-	for k: int in 2:
-		if notes[k] != "":
-			info.append([notes[k].replace("\n", " · "), [tones.tones[4], Enamel.CONFIG.bright][k]])
+	var info: Array[Array] = MoveSlab.told(move, element, links_config, tones)
 	_board.show_after(_moves_title_text, "%s · scegli %d mosse d'inizio" % [_moves_offer, _move_count], shown_creature_sprite(), tones, _creature_name(), info, PackedStringArray([_moves_signatures_text.replace("◆ ", ""), MOVES_TEXT]))
 
 
@@ -616,11 +612,7 @@ func _refresh_moves(all: Array[ChoiceSlab]) -> void:
 		var element: TypeData = move.element_in(line, 0)
 		var chosen: bool = _picked.has(k)
 		slab.picked = 1 if chosen else 0
-		var said: PackedStringArray = PackedStringArray(["Presa" if chosen else ""])
-		if links_config != null and move.character != null:
-			said.append(move.character.display_name)
-		said.append(TechniqueInfo.trains_short(move))
-		slab.brief = "  ·  ".join(Array(said).filter(func(text: String) -> bool: return text != ""))
+		slab.brief = MoveSlab.brief_of(move, chosen, links_config)
 		if slab.is_inside_tree():
 			slab.settle(_list.place_of(k), slab.short_tall, slab.lit)
 		_card_texts.append(" | ".join(PackedStringArray(["[%s]" % slab.key_text, move.display_name, element.display_name if element != null else "", TechniqueInfo.describe(move, element), MoveChoice.notes(move, links_config), "✓ Scelta" if chosen else " "])))
