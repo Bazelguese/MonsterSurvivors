@@ -65,19 +65,21 @@ func _run() -> void:
 	await _beat(60)
 	_check("in partita da soli", _part("Squad").monsters == [FERRET])
 
-	# La creatura vicina: a terra, e il patto.
+	# Tre tracce: se ne segue una, a terra, e il patto.
 	var first: ZonesFirst = _part("ZonesFirst")
 	var pact: PactSystem = _part("PactSystem")
-	var made: MonsterData = first._kind.monster
-	_check("la creatura vicina è una che manca", made != FERRET, made.name_at(0))
-	await _put(first.at() + Vector2(5.0, 7.0))
-	await _until(func() -> bool: return _creature() >= 0)
+	var track: ZonesFirst.Track = first.tracks()[0]
+	var made: MonsterData = track.kind.monster
+	_check("tre tracce, di linee che mancano", first.tracks().size() == 3 and first.tracks().all(func(one: ZonesFirst.Track) -> bool: return not one.is_known and one.kind.monster != FERRET))
+	await _put(track.at + Vector2(5.0, 7.0))
+	await _until(func() -> bool: return _creature() >= 0 and first.chosen() == 0)
+	_check("arrivando vicino è scelta", first.chosen() == 0)
 	await _beat(40)
 	var horde: ZonesHorde = _part("Horde")
 	horde._set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	horde._apply_damage(_creature(), 1000.0, 0, false, 1.0, false)
 	await _beat(50)
-	await _put(pact._bodies[first._elite] + Vector2(1.0, 1.0))
+	await _put(pact._bodies[track.elite] + Vector2(1.0, 1.0))
 	await _until(func() -> bool: return pact.prompt_id() >= 0)
 	await _beat(20)
 	await _press(KEY_E, 60)
@@ -116,7 +118,7 @@ func _run() -> void:
 		await _press(code, 40)
 	await _beat(90)
 	_check("e si riparte con lui", _part("Squad").monsters == [made])
-	_check("la creatura vicina è un'altra che manca", _part("ZonesFirst")._kind.monster not in [FERRET, made], _part("ZonesFirst")._kind.monster.name_at(0))
+	_check("fra le tre vicine ce n'è un'altra che manca", (_part("ZonesFirst") as ZonesFirst).tracks().any(func(one: ZonesFirst.Track) -> bool: return one.kind.monster not in [FERRET, made]))
 	if _slow:
 		return
 	# Il gioco chiuso e riaperto: si passa dalla partita di sempre.
@@ -157,7 +159,7 @@ func _says(words: String) -> bool:
 func _creature() -> int:
 	var horde: ZonesHorde = _part("Horde")
 	for i: int in horde._count:
-		if horde._first >= 0 and horde._elite_id[i] == horde._first and horde._hp[i] > 0.0:
+		if horde._first_ones.has(horde._elite_id[i]) and horde._first_ones[horde._elite_id[i]].track == 0 and horde._hp[i] > 0.0:
 			return i
 	return -1
 
