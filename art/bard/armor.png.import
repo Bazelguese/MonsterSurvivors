@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckfrg1wrifbjg"
-path="res://.godot/imported/bard.png-9ed7bc0574cf3f1ac92fc1ef79c80d20.ctex"
+uid="uid://cqfk4furdxsr4"
+path="res://.godot/imported/armor.png-9365626703ee39ff41fda5b783eda37d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bard/bard.png"
-dest_files=["res://.godot/imported/bard.png-9ed7bc0574cf3f1ac92fc1ef79c80d20.ctex"]
+source_file="res://art/bard/armor.png"
+dest_files=["res://.godot/imported/armor.png-9365626703ee39ff41fda5b783eda37d.ctex"]
 
 [params]
 

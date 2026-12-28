@@ -3,8 +3,10 @@
 [ext_resource type="Script" path="res://scripts/systems/bard_model.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/bard_model.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="3"]
-[ext_resource type="PackedScene" path="res://art/bard/bard.glb" id="4"]
-[ext_resource type="Texture2D" path="res://art/bard/bard.png" id="5"]
+[ext_resource type="PackedScene" path="res://art/bard/armor.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/bard/armor.png" id="5"]
+[ext_resource type="PackedScene" path="res://art/bard/spirit.glb" id="8"]
+[ext_resource type="Texture2D" path="res://art/bard/spirit.png" id="9"]
 [ext_resource type="Shader" path="res://shaders/bard_model.gdshader" id="6"]
 [ext_resource type="Shader" path="res://shaders/tamer_shadow.gdshader" id="7"]
 
@@ -12,7 +14,9 @@
 script = ExtResource("1")
 config = ExtResource("2")
 shade_config = ExtResource("3")
-body_scene = ExtResource("4")
-body_cloth = ExtResource("5")
+armor_scene = ExtResource("4")
+armor_cloth = ExtResource("5")
+spirit_scene = ExtResource("8")
+spirit_cloth = ExtResource("9")
 body_shader = ExtResource("6")
 shadow_shader = ExtResource("7")

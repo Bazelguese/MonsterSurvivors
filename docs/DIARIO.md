@@ -6705,3 +6705,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Si guida** in `scenes/tests/test_bard_model.tscn` con le frecce. Nella partita non c'è ancora (BD3).
 - **Prova**: 74 controlli con lo schermo, 64 senza; gli zoccoli a terra scivolano al più del 4% della strada, da 5,5 a 14 unità al secondo. Il forno controlla anche che nessuno zoccolo ne tocchi un altro e che la criniera non finisca addosso al domatore. `test_saddle` 62 + 62, `test_tamer_game` 29.
 - **Aperto**: il giudizio di Davide; i dodici set in sella si guardano con BD5.
+
+## 2026-12-28 — La Bardatura: spirito e finimenti sono due modelli
+
+- **Chiesto da Davide**: "migliora il modello, lo spirito e i pezzi devono essere modelli separati ma che funzionano assieme ma anche no".
+- **Fatto**: lo spirito è una bestia intera, scolpita come il Padrone (`tools/bard_spirit.py`); i finimenti sono un'armatura vuota modellata addosso a lui (`tools/bard_armor.py`). File, scheletro e movimenti propri. Nel gioco `carry` sceglie cosa c'è, `let_out` fa uscire lo spirito e `take_in` lo riprende; vuoti, i finimenti si spengono e stanno a testa bassa (movimento nuovo, `hollow`).
+- **Limite dei triangoli** alzato da 4500 a 7500 per tutti e tre insieme (ce n'è una sola in campo): da confermare con gli fps sul PC di Davide.
+- **Prova**: `test_bard_model` 82 con lo schermo, 72 senza; il forno controlla che nessuna piastra entri nello spirito (da fermi). Tavola: `docs/bozze/bardatura/tavola_due_modelli.jpg`.
+- **Aperto**: il giudizio di Davide, poi BD3.

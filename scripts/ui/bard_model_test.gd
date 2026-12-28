@@ -2,11 +2,12 @@ extends Node
 ## Vetrina della Bardatura, la bestia da sella (passi BD1 e BD2, docs/superpowers/specs/2026-12-28-bardatura-design.md),
 ## nella brughiera vera, col domatore in groppa. Nella partita non c'è ancora.
 ## FRECCE corre (dritta prende slancio, come nel gioco); MAIUSC piano, al trotto; C colpita; G gratta; V scuote la
-## testa; R il giro automatico.
+## testa; R il giro automatico. B cosa c'è: insieme, solo lo spirito, solo i finimenti; M lo spirito esce (le frecce
+## allora guidano lui) e rientra.
 ## 1-8 l'elemento che la riempie, 0 quella neutra; Tab lo stadio; P la posa; T il domatore sì o no; O l'ora del giorno;
 ## Q/E le si gira attorno; W/S più vicino o più lontano; Z/X più in alto o più in basso; H le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run e --fixed-fps 60, per gli shader);
-## -- --shots=<cartella> (--only=giro,stadi,gioco,ore, --signs=0,1); -- --tour=1 … 3 un tipo alla volta, e --run=1 … 3
+## -- --shots=<cartella> (--only=giro,pezzi,stadi,gioco,ore, --signs=0,1); -- --tour=1 … 3 un tipo alla volta, e --run=1 … 4
 ## i movimenti (--sign=N), da registrare con --write-movie; -- --strip=<cartella> --run=N li fotografa.
 
 const BARD: PackedScene = preload("res://scenes/bard_model.tscn")
@@ -29,7 +30,7 @@ const RUNS: Array[Array] = [
 		[1.1, 90.0, 12.0, "", []], [1.1, 0.0, 12.0, "", []], [1.3, 180.0, 12.0, "Dietrofront", []], [1.2, 0.0, 12.0, "", []], [1.4, NAN, 0.0, "Frena", []]],
 	[[2.2, 0.0, 12.0, "Di fronte", [7.0, 12.0, 160.0]], [1.2, 0.0, 12.0, "Colpita in corsa", [7.0, 12.0, 150.0]], [1.2, NAN, 0.0, "Frena", [6.6, 12.0, 145.0]], [1.8, NAN, 0.0, "hit", [6.2, 12.0, 135.0]],
 		[2.6, 200.0, 12.0, "In salita e in discesa", [8.0, 12.0, 70.0]], [2.6, 290.0, 12.0, "", [8.0, 12.0, 70.0]], [1.4, NAN, 0.0, "Frena", [7.0, 12.0, 100.0]]]]
-const MOST: int = 4500
+const MOST: int = 7500
 const TURN_SPEED: float = 80.0
 const FOV: float = 36.0
 ## Le viste: distanza, inclinazione, giro (0 = da dietro), a che altezza guarda.
@@ -56,6 +57,12 @@ var _holder: Node3D
 var _drives: bool = false
 var _slant: float = 0.0
 var _way: Vector2 = Vector2.UP
+## 0 insieme, 1 solo lo spirito, 2 solo i finimenti.
+var _parts: int = 0
+## Lo spirito uscito dai finimenti, dove sta, e se sta tornando.
+var _out: BardModel
+var _out_spot: Vector3
+var _returns: bool = false
 var _checks: int = 0
 var _wrong: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -111,7 +118,7 @@ func _empty_stage() -> void:
 		(layer as CanvasLayer).visible = "2d" in String(layer.name).to_lower()
 	# Nei filmati di fianco ne serve di più; in quello da dietro resta il campo com'è nel gioco.
 	var options: PackedStringArray = OS.get_cmdline_user_args()
-	var clear: float = 90.0 if "--run=1" in options or "--run=3" in options else 4.0
+	var clear: float = 90.0 if "--run=1" in options or "--run=3" in options or "--run=4" in options else 4.0
 	for plants: Node in _game.find_children("*", "MultiMeshInstance3D", true, false):
 		var many: MultiMesh = (plants as MultiMeshInstance3D).multimesh
 		if many == null or many.transform_format != MultiMesh.TRANSFORM_3D:
@@ -160,7 +167,7 @@ func _build() -> void:
 
 func _show() -> void:
 	_bard.wear(SIGNS[_on], _stage)
-	_bard.pose(POSES[_pose][0], POSES[_pose][1])
+	_bard.pose(POSES[_pose][0] if _pose > 0 else _bard.motion().still, POSES[_pose][1])
 	_drives = false
 	_bard.on_momentum_changed(0.0 if _pose == 0 else 1.0)
 	# Il domatore galoppa se lei galoppa.
@@ -171,7 +178,7 @@ func _show() -> void:
 
 
 func _say() -> void:
-	_help.text = "%s   stadio %d   posa: %s\n1-8 elemento   0 neutra   Tab stadio   P posa   T domatore   O ora   Q/E gira   W/S vicino   Z/X alto   H scritte\nFRECCE corri   MAIUSC piano   C colpita   G gratta   V scuote la testa   R giro automatico" % [
+	_help.text = "%s   stadio %d   posa: %s\n1-8 elemento   0 neutra   Tab stadio   P posa   T domatore   O ora   Q/E gira   W/S vicino   Z/X alto   H scritte\nFRECCE corri   MAIUSC piano   C colpita   G gratta   V scuote la testa   R giro automatico\nB insieme, spirito, finimenti   M lo spirito esce e rientra" % [
 		SIGNS[_on].title, _stage + 1, "in moto" if _drives else ["ferma", "distesa", "raccolta"][_pose]]
 
 
@@ -192,11 +199,42 @@ func _process(delta: float) -> void:
 	_look()
 
 
+## Lo spirito esce: da qui le frecce guidano lui.
+func _let_out() -> void:
+	_bard.move_again()
+	_out = _bard.let_out()
+	_out_spot = _spot
+	_returns = false
+
+
+func _send_out(velocity: Vector2, delta: float) -> void:
+	_out_spot = TerrainData.ground(_terrain, Vector2(_out_spot.x, _out_spot.z) + velocity * delta)
+	_out.global_position = _out_spot
+	_out.on_moved(velocity)
+
+
+## Torna di corsa ai finimenti, e quando è lì ci rientra. Vero = è dentro.
+func _come_back(delta: float) -> bool:
+	var gap: Vector2 = Vector2(_spot.x - _out_spot.x, _spot.z - _out_spot.z)
+	if gap.length() > RIDE * delta:
+		_send_out(gap.normalized() * minf(RIDE, gap.length() * 3.0 + 1.0), delta)
+		return false
+	_bard.take_in(_out)
+	_out = null
+	_returns = false
+	return true
+
+
 # Le frecce, come WASD nel gioco: il verso è quello dello schermo, e correndo dritti cresce lo slancio.
 func _drive(delta: float) -> void:
 	var keys: Vector2 = Vector2(_held(KEY_RIGHT) - _held(KEY_LEFT), _held(KEY_DOWN) - _held(KEY_UP))
+	if _returns:
+		_come_back(delta)
+		return
 	if keys == Vector2.ZERO:
-		if _drives:
+		if _out != null:
+			_send_out(Vector2.ZERO, delta)
+		elif _drives:
 			_slant = 0.0
 			_move(Vector2.ZERO, delta)
 		return
@@ -206,7 +244,11 @@ func _drive(delta: float) -> void:
 	var way: Vector2 = keys.normalized().rotated(-deg_to_rad(_view.z))
 	_slant = 0.0 if _way.dot(way) < -0.2 else minf(_slant + delta / MOMENTUM, 1.0)
 	_way = way
-	_move(way * (TROT if Input.is_physical_key_pressed(KEY_SHIFT) else lerpf(RIDE, GALLOP, _slant)), delta)
+	var velocity: Vector2 = way * (TROT if Input.is_physical_key_pressed(KEY_SHIFT) else lerpf(RIDE, GALLOP, _slant))
+	if _out != null:
+		_send_out(velocity, delta)
+	else:
+		_move(velocity, delta)
 
 
 func _move(velocity: Vector2, delta: float) -> void:
@@ -222,7 +264,7 @@ func _move(velocity: Vector2, delta: float) -> void:
 func _look() -> void:
 	var tilt: float = deg_to_rad(_view.y)
 	var turn: float = deg_to_rad(_view.z)
-	var at: Vector3 = _spot + Vector3.UP * _view.w
+	var at: Vector3 = (_out_spot if _out != null and not _automatic else _spot) + Vector3.UP * _view.w
 	_camera.global_position = at + Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt)) * _view.x
 	_camera.look_at(at)
 
@@ -250,6 +292,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _bard.motion().state() != BardMotion.RUN:
 			_bard.motion().play(BardMotion.PAW if code == KEY_G else BardMotion.SHAKE, 0.2)
 		_say()
+		return
+	elif code == KEY_B and _out == null:
+		_parts = (_parts + 1) % 3
+		_bard.carry(_parts != 2, _parts != 1)
+		_bard.move_again()
+		_drives = true
+		return
+	elif code == KEY_M:
+		if _out != null:
+			_returns = true
+		elif _parts == 0:
+			_let_out()
 		return
 	elif code == KEY_R:
 		_film(1)
@@ -311,6 +365,7 @@ func _check_all() -> void:
 	_bard.face_now(Vector2.UP)
 	await _check_moves()
 	await _check_keys()
+	_check_parts()
 	RenderingServer.render_loop_enabled = true
 	# La luce si muove col tempo del gioco, e in Focus si ferma con lui.
 	_bard.on_sim_speed_changed(0.0)
@@ -441,6 +496,55 @@ func _check_keys() -> void:
 	_holder.global_position = _spot
 
 
+# Lo spirito e i finimenti: ognuno sta da solo, insieme sono una cosa sola, e si separano senza scatti.
+func _check_parts() -> void:
+	const STEP: float = 1.0 / 60.0
+	for scene: PackedScene in [_bard.armor_scene, _bard.spirit_scene] as Array[PackedScene]:
+		var alone: Node = scene.instantiate()
+		var player: AnimationPlayer = alone.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		_check("%s: è un modello a sé, con scheletro e movimenti" % scene.resource_path.get_file(), alone.find_children("*", "Skeleton3D", true, false).size() == 1 and player.get_animation_list().size() == 9, "%d movimenti" % player.get_animation_list().size())
+		alone.free()
+	_bard.set_process(false)
+	_tamer.set_process(false)
+	var whole: int = _bard.triangles()
+	_bard.carry(true, false, true)
+	var spirit: int = _bard.triangles()
+	_bard.carry(false, true, true)
+	var armor: int = _bard.triangles()
+	_check("insieme sono la somma dei due", spirit > 1500 and armor > 3000 and spirit + armor == whole, "%d + %d = %d" % [spirit, armor, whole])
+	_check("i finimenti vuoti sono spenti, e a testa bassa", _bard._kindled == 0.0 and _bard.motion().still == BardMotion.HOLLOW)
+	_bard.carry(true, true, true)
+	for f: int in 45:
+		_step_all(Vector2.UP * GALLOP, STEP)
+	# Esce in corsa: nello stesso istante i due sono nella stessa posa.
+	_let_out()
+	_out.set_process(false)
+	var apart: float = 0.0
+	for bone: int in _bard._skeleton.get_bone_count():
+		apart = maxf(apart, (_bard._skeleton.global_transform * _bard._skeleton.get_bone_global_pose(bone)).origin.distance_to((_out._skeleton.global_transform * _out._skeleton.get_bone_global_pose(bone)).origin))
+	_check("quando lo spirito esce parte dalla stessa posa", apart < 0.002, "%.4f" % apart)
+	_check("lui è solo luce, e lì resta solo ferro", not _out.has_armor and _out.has_spirit and _bard.has_armor and not _bard.has_spirit)
+	var from: Vector3 = _spot
+	for f: int in 120:
+		_step_all(Vector2.ZERO, STEP)
+		_send_out(Vector2.RIGHT * RIDE, STEP)
+		_out._process(STEP)
+	_check("lui corre via e i finimenti restano lì, spenti", _spot == from and _out_spot.distance_to(from) > 12.0 and _bard._kindled == 0.0 and _bard.motion().state() == BardMotion.HOLLOW and _out.motion().state() == BardMotion.RUN)
+	var steps: int = 0
+	var inside: bool = false
+	while not inside and steps < 600:
+		_step_all(Vector2.ZERO, STEP)
+		inside = _come_back(STEP)
+		if not inside:
+			_out._process(STEP)
+		steps += 1
+	for f: int in 60:
+		_step_all(Vector2.ZERO, STEP)
+	_check("torna, rientra e si riaccendono", inside and _bard.has_spirit and _bard._kindled == 1.0 and _bard.motion().state() == BardMotion.STAND and _bard.triangles() == whole, "%.1f secondi" % (steps * STEP))
+	_bard.set_process(true)
+	_tamer.set_process(true)
+
+
 func _step_all(velocity: Vector2, step: float) -> void:
 	_move(velocity, step)
 	_bard._process(step)
@@ -530,6 +634,16 @@ func _take_shots(folder: String) -> void:
 				await _photo("%s/giro_%s_%d.png" % [folder, id, turn], Vector4(6.4, 14.0 if turn > 45 else 32.0, turn, 1.15))
 			_pose = 0
 			await _photo("%s/giro_%s_ferma.png" % [folder, id], FIRST)
+		if "pezzi" in only:
+			_stage = 2
+			_tamer.visible = false
+			for part: int in 3:
+				_bard.carry(part != 2, part != 1, true)
+				for pose: int in 2:
+					_pose = pose
+					await _photo("%s/pezzi_%s_%d_%d.png" % [folder, id, part, pose], Vector4(6.0, 12.0, 128.0 if pose == 0 else 90.0, 1.15))
+			_bard.carry(true, true, true)
+			_tamer.visible = true
 		if "stadi" in only:
 			_pose = 1
 			for stage: int in 3:
@@ -603,7 +717,9 @@ func _film(part: int) -> void:
 	var wanted: Vector3 = Vector3(_view.x, _view.y, _view.z)
 	var first: bool = true
 	var shot: int = 0
-	for piece: Array in RUNS[part - 1]:
+	if part == 4:
+		await _film_apart(strip)
+	for piece: Array in RUNS[part - 1] if part < 4 else []:
 		var what: String = piece[3]
 		if what != "":
 			_help.text = told.get(what, what)
@@ -651,6 +767,53 @@ func _film(part: int) -> void:
 		_say()
 		return
 	get_tree().quit()
+
+
+# Il filmato dei due modelli: insieme, lo spirito esce e fa un giro attorno ai finimenti vuoti, rientra, via al galoppo.
+func _film_apart(strip: String) -> void:
+	_tamer.visible = false
+	_view = Vector4(7.4, 12.0, 62.0, 1.1)
+	var middle: Vector2 = Vector2(_spot.x, _spot.z)
+	var clock: float = 0.0
+	var turned: float = 0.0
+	var speed: float = 0.0
+	var shot: int = 0
+	var f: int = 0
+	while clock < 16.5:
+		await get_tree().process_frame
+		var delta: float = get_process_delta_time()
+		clock += delta
+		if clock > 1.6 and _out == null and turned == 0.0:
+			_help.text = "Lo spirito esce"
+			_let_out()
+		if _out != null and turned < TAU * 1.1:
+			# Prima dritto fuori dai finimenti, poi in tondo attorno a loro.
+			speed = minf(speed + 7.0 * delta, 7.0)
+			var here: Vector2 = Vector2(_out_spot.x, _out_spot.z) - middle
+			var way: Vector2 = Vector2.UP
+			if here.length() > 2.6 or turned > 0.0:
+				_help.text = "I finimenti restano, vuoti"
+				way = (here.orthogonal() * -1.0).normalized() - here.normalized() * clampf((here.length() - 3.4) * 0.8, -0.8, 0.8)
+				turned += speed * delta / maxf(here.length(), 1.0)
+			_send_out(way.normalized() * speed, delta)
+			_move(Vector2.ZERO, delta)
+		elif _out != null:
+			_help.text = "E rientra"
+			_move(Vector2.ZERO, delta)
+			if _come_back(delta):
+				_bard.face_now(Vector2.UP)
+				speed = clock
+		elif turned > 0.0:
+			_help.text = "Insieme"
+			_move(Vector2.ZERO if clock < speed + 1.6 else Vector2.UP * minf(RIDE + (clock - speed - 1.6) * 2.0, GALLOP), delta)
+		else:
+			_help.text = "Insieme"
+			_move(Vector2.ZERO, delta)
+		if not strip.is_empty() and f % 8 == 0:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/run4_%03d.jpg" % [strip, shot])
+			shot += 1
+		f += 1
 
 
 func _held(key: Key) -> float:

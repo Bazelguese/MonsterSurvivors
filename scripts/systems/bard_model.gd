@@ -1,15 +1,20 @@
 class_name BardModel
 extends Node3D
-## La Bardatura, la bestia da sella (tools/bard_model.py la sforna in art/bard/): finimenti vuoti e spiritati che un
-## mostro riempie con la sua luce. È un corpo solo; wear mette il segno del suo elemento (criniera, dorso, coda) sullo
-## stesso scheletro, grande secondo lo stadio. Il segno neutro è lei senza nessuno. Va col tempo del gioco (on_sim_speed_changed).
+## La Bardatura, la bestia da sella (tools/bard_model.py la sforna in art/bard/). Sono due modelli che stanno anche da
+## soli: lo SPIRITO, una bestia intera fatta di luce, e i FINIMENTI, un'armatura vuota modellata addosso a lui. Insieme
+## sono sullo stesso scheletro; carry sceglie cosa c'è, let_out fa uscire lo spirito (diventa un altro BardModel, che va
+## per conto suo) e take_in lo riprende. Senza spirito crepe e occhi si spengono e lei sta a testa bassa.
+## wear mette allo spirito il segno del suo elemento (criniera, coda), grande secondo lo stadio; il segno neutro è lo
+## spirito di nessuno. Va col tempo del gioco (on_sim_speed_changed).
 ## Come si muove lo decide BardMotion: chi la usa le dice la velocità con on_moved, lei si gira, si piega e segue il
 ## pendio. Numeri: data/config/bard_model.tres. Per ora la usa solo la vetrina (passo BD2).
 
 @export var config: BardModelConfig
 @export var shade_config: SpriteShadeConfig
-@export var body_scene: PackedScene
-@export var body_cloth: Texture2D
+@export var armor_scene: PackedScene
+@export var armor_cloth: Texture2D
+@export var spirit_scene: PackedScene
+@export var spirit_cloth: Texture2D
 @export var body_shader: Shader
 @export var shadow_shader: Shader
 
@@ -18,14 +23,19 @@ const GROWS: PackedStringArray = ["crown", "brow", "mane0", "mane1", "mane2", "b
 
 var sign: BardSignData
 var stage: int = 0
+## Cosa c'è adesso.
+var has_spirit: bool = true
+var has_armor: bool = true
 
 var _skeleton: Skeleton3D
 var _player: AnimationPlayer
 var _model: Node3D
 var _motion: BardMotion = BardMotion.new()
-var _body: MeshInstance3D
+var _armor_mesh: MeshInstance3D
+var _spirit_mesh: MeshInstance3D
 var _sign_mesh: MeshInstance3D
 var _iron: ShaderMaterial
+var _soul: ShaderMaterial
 var _mark: ShaderMaterial
 var _shadow: ShaderMaterial
 var _seat: int = -1
@@ -37,16 +47,19 @@ var _facing: float = 0.0
 var _lean: float = 0.0
 var _terrain: TerrainData
 var _held: bool = false
+# Quanto sono accesi i finimenti: va dietro a has_spirit.
+var _kindled: float = 1.0
 
 
 func _ready() -> void:
-	var model: Node3D = body_scene.instantiate() as Node3D
+	var model: Node3D = armor_scene.instantiate() as Node3D
 	add_child(model)
 	_model = model
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_body = model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_armor_mesh = model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_spirit_mesh = _taken_from(spirit_scene)
 	_seat = _skeleton.find_bone("saddle")
 	_shadow = ShaderMaterial.new()
 	_shadow.shader = shadow_shader
@@ -54,9 +67,11 @@ func _ready() -> void:
 	_shadow.set_shader_parameter(&"shadow_reach", shade_config.shadow_reach)
 	_shadow.set_shader_parameter(&"shadow_color", shade_config.shadow_color)
 	set_terrain(null)
-	_iron = _painted(body_cloth)
+	_iron = _painted(armor_cloth)
+	_soul = _painted(spirit_cloth)
 	_mark = _painted(null)
-	_put_on(_body, _iron)
+	_put_on(_armor_mesh, _iron)
+	_put_on(_spirit_mesh, _soul)
 	_motion.setup(_skeleton, _player, config)
 	pose(BardMotion.STAND)
 
@@ -69,21 +84,59 @@ func wear(new_sign: BardSignData, new_stage: int) -> void:
 		if _sign_mesh != null:
 			_skeleton.remove_child(_sign_mesh)
 			_sign_mesh.queue_free()
-		var part: Node = sign.model.instantiate()
-		_sign_mesh = part.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		_sign_mesh.get_parent().remove_child(_sign_mesh)
-		_sign_mesh.owner = null
-		part.free()
-		_skeleton.add_child(_sign_mesh)
-		_sign_mesh.skeleton = ^".."
+		_sign_mesh = _taken_from(sign.model)
+		_sign_mesh.visible = has_spirit
 		_mark.set_shader_parameter(&"cloth", sign.cloth)
 		_mark.set_shader_parameter(&"told_cloth", sign.cloth)
 		_put_on(_sign_mesh, _mark)
-		for paint: ShaderMaterial in [_iron, _mark] as Array[ShaderMaterial]:
+		for paint: ShaderMaterial in _paints():
 			paint.set_shader_parameter(&"glow_scale", sign.light)
 			paint.set_shader_parameter(&"flow_speed", sign.flow_speed)
 			paint.set_shader_parameter(&"flow_waves", sign.flow_waves)
 	_grow()
+
+
+## Cosa c'è: lo spirito, i finimenti, o tutti e due. at_once = senza che le crepe si spengano (o accendano) piano.
+func carry(spirit: bool, armor: bool, at_once: bool = false) -> void:
+	has_spirit = spirit
+	has_armor = armor
+	_spirit_mesh.visible = spirit
+	_armor_mesh.visible = armor
+	if _sign_mesh != null:
+		_sign_mesh.visible = spirit
+	if at_once:
+		_kindled = 1.0 if spirit else 0.0
+		_iron.set_shader_parameter(&"kindled", _kindled)
+	_motion.settle(BardMotion.STAND if spirit else BardMotion.HOLLOW, 0.0 if at_once else config.settle_seconds)
+
+
+## Lo spirito esce: qui restano i finimenti vuoti, e lui è il modello che torna indietro, nella stessa posa e nello
+## stesso posto. Chi chiama lo muove, e alla fine lo ridà con take_in (o lo libera).
+func let_out() -> BardModel:
+	var out: BardModel = (load(scene_file_path) as PackedScene).instantiate() as BardModel
+	get_parent().add_child(out)
+	out.global_transform = global_transform
+	out.set_terrain(_terrain)
+	out.wear(sign, stage)
+	out.on_sim_speed_changed(_sim_speed)
+	out._facing = _facing
+	out._speed = _speed
+	out._lean = _lean
+	out._seconds = _seconds
+	out._momentum = _momentum
+	out._model.basis = _model.basis
+	out._motion.copy_from(_motion)
+	out._grow()
+	out.carry(true, false, true)
+	carry(false, true)
+	return out
+
+
+## Lo spirito torna dentro.
+func take_in(spirit: BardModel) -> void:
+	wear(spirit.sign, spirit.stage)
+	spirit.queue_free()
+	carry(true, true)
 
 
 ## Una posa ferma, per foto e prove: share = a che punto del movimento. Finisce con move_again.
@@ -152,14 +205,14 @@ func set_terrain(terrain: TerrainData) -> void:
 
 func triangles() -> int:
 	var count: int = 0
-	for mesh: MeshInstance3D in _meshes():
+	for mesh: MeshInstance3D in _meshes().filter(func(one: MeshInstance3D) -> bool: return one.visible):
 		count += (mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return count
 
 
 ## Quanti segni ha addosso (per le prove: uno solo).
 func signs_worn() -> int:
-	return _meshes().size() - 1
+	return _meshes().size() - 2
 
 
 ## Quanto è lontana dal corpo la punta della coda, con la grandezza dello stadio (per le prove).
@@ -172,8 +225,12 @@ func _process(delta: float) -> void:
 	_seconds += step
 	if step > 0.0 and not _held:
 		_go(step)
+	var kindled: float = move_toward(_kindled, 1.0 if has_spirit else 0.0, step / config.settle_seconds)
+	if kindled != _kindled:
+		_kindled = kindled
+		_iron.set_shader_parameter(&"kindled", _kindled)
 	var lift: float = config.breath * sin(_seconds * TAU / config.breath_seconds) + config.full_glow * _momentum
-	for paint: ShaderMaterial in [_iron, _mark] as Array[ShaderMaterial]:
+	for paint: ShaderMaterial in _paints():
 		paint.set_shader_parameter(&"clock", _seconds)
 		paint.set_shader_parameter(&"lift", lift)
 
@@ -191,6 +248,22 @@ func _go(step: float) -> void:
 		var turn: Basis = Basis(Vector3.UP, rotation.y)
 		_model.basis = turn.inverse() * TerrainData.lean(_terrain, Vector2(global_position.x, global_position.z)) * turn * _model.basis
 	_grow()
+
+
+func _paints() -> Array[ShaderMaterial]:
+	return [_iron, _soul, _mark]
+
+
+# La figura di un altro modello, cucita su questo scheletro (hanno le stesse ossa).
+func _taken_from(scene: PackedScene) -> MeshInstance3D:
+	var part: Node = scene.instantiate()
+	var mesh: MeshInstance3D = part.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mesh.get_parent().remove_child(mesh)
+	mesh.owner = null
+	part.free()
+	_skeleton.add_child(mesh)
+	mesh.skeleton = ^".."
+	return mesh
 
 
 func _meshes() -> Array[MeshInstance3D]:

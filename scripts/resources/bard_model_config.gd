@@ -71,3 +71,7 @@ extends Resource
 ## Quanto è grande (oggi sui mostri è 0,7) e di quanto affonda nel cuoio.
 @export var rider_size: float = 1.0
 @export var rider_sinks: float = 0.02
+
+@export_group("Spirito e finimenti")
+## In quanti secondi le crepe si spengono (o si accendono) quando lo spirito esce (o rientra).
+@export var settle_seconds: float = 0.5

@@ -13,6 +13,8 @@ const PAW: StringName = &"paw"
 const SHAKE: StringName = &"shake"
 const BRAKE: StringName = &"brake"
 const SHY: StringName = &"shy"
+## Come sta ferma quando i finimenti sono vuoti.
+const HOLLOW: StringName = &"hollow"
 ## Non è un movimento: sono i passi, mescolati secondo la velocità.
 const RUN: StringName = &"run"
 const NECK: PackedStringArray = ["neck0", "neck1", "neck2", "head"]
@@ -21,6 +23,8 @@ const HAIR: PackedStringArray = ["mane2", "mane1", "mane0", "crown"]
 const SHAKEN: PackedStringArray = ["neck0", "neck1", "neck2", "head", "earL", "earR", "FLa", "FRa", "BLa", "BRa"]
 
 var config: BardModelConfig
+## Come sta quando non fa niente: STAND, o HOLLOW se dentro non c'è nessuno.
+var still: StringName = STAND
 
 var _skeleton: Skeleton3D
 var _clips: Dictionary[StringName, Animation] = {}
@@ -118,7 +122,7 @@ func state() -> StringName:
 ## Colpita: da ferma fa lo scarto, in corsa trema e basta.
 func flinch() -> void:
 	_shiver = 1.0
-	if _state != RUN:
+	if _state != RUN and still == STAND:
 		play(SHY, config.shy_blend)
 
 
@@ -130,6 +134,27 @@ func play(movement: StringName, blend: float) -> void:
 	_fade_seconds = maxf(blend, 0.001)
 	_state = movement
 	_at = 0.0
+
+
+## Dentro c'è qualcuno, o no: cambia come sta ferma. blend = in quanto ci arriva.
+func settle(rests_as: StringName, blend: float) -> void:
+	var was: StringName = still
+	still = rests_as
+	if _state == was and was != still:
+		play(still, blend)
+		_wait_gesture()
+
+
+## Prende la posa di un'altra, a che punto è compreso: due modelli che si separano partono uguali.
+func copy_from(other: BardMotion) -> void:
+	_turns = other._turns.duplicate()
+	_places = other._places.duplicate()
+	_old_turns = other._old_turns.duplicate()
+	_old_places = other._old_places.duplicate()
+	_swing = other._swing.duplicate()
+	for id: StringName in [&"still", &"_state", &"_at", &"_phase", &"_speed", &"_ran_for", &"_rested_for", &"_next_gesture", &"_lope", &"_fade", &"_fade_seconds", &"_rear", &"_rear_speed", &"_look", &"_shiver", &"_clock"] as Array[StringName]:
+		set(id, other.get(id))
+	_put()
 
 
 ## Una posa ferma, per foto e prove: share = a che punto del movimento.
@@ -163,14 +188,14 @@ func _decide(step: float, speed: float) -> void:
 		if _ran_for >= config.brake_after:
 			play(BRAKE, config.brake_blend)
 		else:
-			play(STAND, config.stand_blend)
+			play(still, config.stand_blend)
 		_ran_for = 0.0
 		_wait_gesture()
-	elif _state != STAND:
+	elif _state != still:
 		if _at >= _clips[_state].length - config.stand_blend:
-			play(STAND, config.stand_blend)
+			play(still, config.stand_blend)
 			_wait_gesture()
-	else:
+	elif still == STAND:
 		_rested_for += step
 		if _rested_for >= _next_gesture:
 			play(PAW if randf() < 0.5 else SHAKE, config.stand_blend)
@@ -188,7 +213,7 @@ func _stretch(speed: float) -> float:
 func _sample() -> void:
 	if _state != RUN:
 		var clip: Animation = _clips[_state]
-		_take(_state, fmod(_at, clip.length) if _state == STAND else minf(_at, clip.length))
+		_take(_state, fmod(_at, clip.length) if _state in [STAND, HOLLOW] else minf(_at, clip.length))
 		return
 	_take(CANTER, _phase)
 	var more: float = _stretch(_speed)

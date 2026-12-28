@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://q364c8sdagvj"
-path="res://.godot/imported/bard.glb-a8ee12a9ebc03f43c744871db27c103d.scn"
+uid="uid://dm4hxqlxjxi11"
+path="res://.godot/imported/spirit.glb-48c171f313314bedc863a8ca293448c0.scn"
 
 [deps]
 
-source_file="res://art/bard/bard.glb"
-dest_files=["res://.godot/imported/bard.glb-a8ee12a9ebc03f43c744871db27c103d.scn"]
+source_file="res://art/bard/spirit.glb"
+dest_files=["res://.godot/imported/spirit.glb-48c171f313314bedc863a8ca293448c0.scn"]
 
 [params]
 

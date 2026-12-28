@@ -238,7 +238,7 @@ def trot(t):
 
 
 # --- Da ferma ------------------------------------------------------------------------------------
-STAND_SECONDS, PAW_SECONDS, SHAKE_SECONDS, BRAKE_SECONDS, SHY_SECONDS = 5.0, 2.4, 1.7, .95, .80
+STAND_SECONDS, PAW_SECONDS, SHAKE_SECONDS, BRAKE_SECONDS, SHY_SECONDS, HOLLOW_SECONDS = 5.0, 2.4, 1.7, .95, .80, 6.0
 
 
 def stand(t):
@@ -302,9 +302,19 @@ def shy(t):
     return act
 
 
+def hollow(t):
+    """I finimenti senza nessuno dentro: in piedi per abitudine, la testiera che pende e dondola appena."""
+    a = 2 * np.pi * t / HOLLOW_SECONDS
+    sway = np.sin(a)
+    act = stand(0)
+    return act.plus(hips_at=(.010 * sway, -.075, -.03), hips=(-3, 0, -1.2 * sway), spine=(2, 0, .5 * sway), chest=(5, 0, .8 * np.sin(a - .4)), neck0=(20 + .8 * np.sin(a - .5), 1.5 * np.sin(a - .6), 1.5 * np.sin(a - .6)),
+                    neck1=(16 + 1.0 * np.sin(a - .9), 2 * np.sin(a - .9), 2 * np.sin(a - .9)), neck2=(12, 2 * np.sin(a - 1.2), 2 * np.sin(a - 1.2)), head=(12 + 2.0 * np.sin(a - 1.4), 2 * np.sin(a - 1.5), 4 * np.sin(a - 1.5)),
+                    earL=(-34, 0, 14), earR=(-30, 0, -20))
+
+
 # nome: (funzione, secondi nel file, si ripete)
 MOVES = {"trot": (trot, 1.0, True), "canter": (canter, 1.0, True), "gallop": (gallop, 1.0, True), "stand": (stand, STAND_SECONDS, True),
-         "paw": (paw, PAW_SECONDS, False), "shake": (shake, SHAKE_SECONDS, False), "brake": (brake, BRAKE_SECONDS, False), "shy": (shy, SHY_SECONDS, False)}
+         "paw": (paw, PAW_SECONDS, False), "shake": (shake, SHAKE_SECONDS, False), "brake": (brake, BRAKE_SECONDS, False), "shy": (shy, SHY_SECONDS, False), "hollow": (hollow, HOLLOW_SECONDS, True)}
 
 
 # --- I controlli ---------------------------------------------------------------------------------

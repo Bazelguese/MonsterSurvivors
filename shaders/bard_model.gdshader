@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
-// La Bardatura, la bestia da sella: il ferro prende la luce come il domatore (tamer_model), quello che c'è
-// dentro è luce, coi colori dell'elemento. Nel tessuto l'alfa dice cos'è: 1 = ferro, metà = luce (rosso = quanto è
+// La Bardatura, la bestia da sella: i finimenti prendono luce come il domatore (tamer_model), lo spirito è luce,
+// coi colori dell'elemento. Nel tessuto l'alfa dice cos'è: 1 = ferro, metà = luce (rosso = quanto è
 // chiara, verde = dove sta lungo la corrente, blu = un po' di caso), 0,69 = luce che in punta si sfalda a quadretti
 // (verde = quanto è lontana dalla radice), un quarto = gli occhi della testiera.
 // Numeri: data/config/bard_model.tres e i segni in data/bard/.
@@ -33,6 +33,9 @@ uniform float flow_strength = 0.2;
 uniform float glow_rim = 0.2;
 // Quanto è più accesa del solito (il respiro, lo slancio).
 uniform float lift = 0.0;
+// I finimenti: quanto è acceso chi c'è dentro. A zero, vuoti, crepe e occhi sono fori bui.
+uniform float kindled = 1.0;
+const vec3 HOLLOW = vec3(0.0021, 0.0024, 0.0030);
 
 vec3 glow_at(float x) {
 	float at = clamp(x, 0.0, 1.0) * 4.0;
@@ -64,8 +67,8 @@ void fragment() {
 		}
 		float wave = sin((told.g * flow_waves + told.b * 0.5 + clock * flow_speed) * TAU);
 		float x = told.r + lift + flow_strength * wave * wave * wave + glow_rim * (edge * edge - 0.25);
-		ALBEDO = glow_at(x);
+		ALBEDO = mix(HOLLOW, glow_at(x), kindled);
 	} else {
-		ALBEDO = glow_scale[4];
+		ALBEDO = mix(HOLLOW, glow_scale[4], kindled);
 	}
 }

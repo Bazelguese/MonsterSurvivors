@@ -1,6 +1,6 @@
 # La Bardatura: progetto
 
-**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28 e aspetta il suo giudizio.** Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28.** Visto, Davide ha chiesto di migliorare il modello e di fare **spirito e pezzi come modelli separati, "che funzionano assieme ma anche no"**: rifatto lo stesso giorno (sezione "Due modelli", `docs/bozze/bardatura/tavola_due_modelli.jpg`), aspetta il suo giudizio. Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
@@ -27,6 +27,18 @@ Uno solo per tutti, in 3D low-poly come domatore e boss: piani netti, dettagli d
 
 - **Colori:** la luce ha il colore dell'elemento. Mai viola (è l'orda), mai occhi rossi (sono i nemici): col Fuoco la luce va dall'arancio al giallo e gli occhi sono gialli.
 - **Misure:** in sella il domatore è a grandezza vera; oggi è rimpicciolito al 70%.
+
+## Due modelli: lo spirito e i finimenti
+**Chiesto da Davide il 2026-12-28:** "migliora il modello, lo spirito e i pezzi devono essere modelli separati ma che funzionano assieme ma anche no". Prende il posto della tabella qui sopra, dove dicono cose diverse. Come sono fatti è una proposta di Claude.
+
+| | Lo spirito | I finimenti |
+|---|---|---|
+| Che cos'è | Una bestia intera di luce, scolpita: muscoli, costole, testa asciutta | Un'armatura da bestia vuota: lame sul collo, petto, spalle, groppa, ginocchiere, stinchi, testiera, sella |
+| Da dove viene la luce | Dai solchi fra i muscoli e dalle costole; gli zoccoli si sfaldano | Dalle crepe e dagli occhi, solo se dentro c'è lui |
+| Da solo | Sta in piedi, corre, ha criniera e coda del suo tipo | Sta in piedi a testa bassa, spenta; può anche camminare vuota |
+| Insieme | Si vede fra una lama e l'altra, sotto la gola, dietro le cosce | Ogni piastra è modellata addosso a lui, quindi combaciano |
+
+Lo spirito può uscire in qualunque momento, anche in corsa, dalla stessa posa, e rientrare. Triangoli: 4760 i finimenti, 1750 lo spirito, fino a 890 il segno; in tutto al massimo 7500 (prima il limite era 4500).
 
 ## I segni: uno per tipo, più la neutra
 **Deciso da Davide il 2026-12-28**, dopo la prima versione che aveva un segno per mostro (`docs/bozze/bardatura/tavola_prima_per_mostro.jpg`): "preferirei che ti attenessi a qualcosa per colore, non per mostro, visto che ci saranno molti più mostri", "crealo in versione neutra, io me lo immagino come una bardatura spiritata", "a seconda del tipo potrebbero cambiare anche altri dettagli, mi piaceva che erano tutti simili ma diversi e peculiari".

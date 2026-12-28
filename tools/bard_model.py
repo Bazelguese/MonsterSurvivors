@@ -4,9 +4,11 @@
   python3 tools/bard_model.py --check                solo i controlli
   python3 tools/bard_model.py --preview <cartella>   foto veloci, senza Godot (--only=neutral,fire)
 
-Il corpo di ferro è uno solo; i segni, uno per elemento più il neutro, sono modelli separati con le stesse ossa.
-Il corpo sta in bard_body.py, i segni in bard_signs.py, le pose in bard_moves.py. Se un controllo non passa non
-scrive niente.
+Sono modelli separati con le stesse ossa, che stanno anche da soli: lo spirito (bard_spirit.py), una bestia di luce; i
+finimenti (bard_armor.py), l'armatura vuota modellata addosso a lui; e i segni (bard_signs.py), uno per elemento più il
+neutro, che sono la criniera e la coda dello spirito. Spirito e finimenti hanno ognuno i suoi movimenti
+(bard_moves.py). Se un controllo non passa non scrive niente.
+Vuole: pip install numba scikit-image fast-simplification xatlas scipy pillow
 """
 import colorsys
 import io
@@ -17,16 +19,19 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image
 
+import bard_armor
 import bard_body as bb
 import bard_moves
 import bard_signs as bs
+import bard_spirit
 from model_core import Texels, noise, snapshot, write_glb
 from tamer_wardrobe import HOME, GLB_IMPORT, PNG_IMPORT, write, write_new
 
 ART, DATA = "art/bard", "data/bard"
-MOST = 4500          # corpo più segno
+MOST = 7500          # spirito, finimenti e segno insieme
+BITE = .012           # di quanto una piastra può sfiorare la pelle dello spirito
 SADDLE_WIDTH = .275  # mezza larghezza sotto le cosce del domatore
-SOFT = {"soul", "blanket", "blanket_in", "rein", "rag"}  # tutto il resto è ferro o cuoio: un osso solo
+SOFT = {"blanket", "blanket_in", "rein", "rag"}  # tutto il resto è ferro o cuoio: un osso solo
 
 SIGN = """[gd_resource type="Resource" script_class="BardSignData" format=3]
 
@@ -76,8 +81,10 @@ def bake(m, painters):
 
 
 def make(which):
-    m = bb.build() if which == "body" else bs.build(which)
-    return m, bake(m, bb.PAINTERS if which == "body" else bs.painters(which))
+    if which == "spirit":
+        return bard_spirit.build()
+    m = bard_armor.build() if which == "armor" else bs.build(which)
+    return m, bake(m, bard_armor.PAINTERS if which == "armor" else bs.painters(which))
 
 
 def lit(image, scale):
@@ -91,28 +98,37 @@ def lit(image, scale):
     return out
 
 
-def joined(body, body_image, sign, sign_image):
-    """Corpo e segno in un modello solo, per le foto veloci."""
-    both = object.__new__(type(body))
-    both.names, both.parents, both.rest = body.names, body.parents, body.rest
-    n = body.atlas
-    sheet = np.zeros((n * 2, n * 2, 4), np.uint8)
-    sheet[:n, :n] = body_image
-    s = sign.atlas
-    sheet[:s, n:n + s] = sign_image
-    both.pos = np.concatenate([body.pos, sign.pos])
-    both.normal = np.concatenate([body.normal, sign.normal])
-    both.uv = np.concatenate([body.uv / 2, sign.uv * s / (2 * n) + (.5, 0)])
-    both.joints, both.amounts = np.concatenate([body.joints, sign.joints]), np.concatenate([body.amounts, sign.amounts])
-    both.tris = np.concatenate([body.tris, sign.tris + len(body.pos)])
+def joined(*parts):
+    """Più modelli in uno solo, per le foto veloci. parts = (modello, tessuto)."""
+    first, side = parts[0][0], 1024
+    both = object.__new__(type(first))
+    both.names, both.parents, both.rest = first.names, first.parents, first.rest
+    sheet = np.zeros((side * 2, side * 2, 4), np.uint8)
+    pile = dict(pos=[], normal=[], uv=[], joints=[], amounts=[], tris=[])
+    count = 0
+    for k, (m, image) in enumerate(parts):
+        x, y, n = k % 2 * side, k // 2 * side, m.atlas
+        sheet[y:y + n, x:x + n] = image
+        for name in ("pos", "normal", "joints", "amounts"):
+            pile[name].append(getattr(m, name))
+        pile["uv"].append((m.uv * n + (x, y)) / (2 * side))
+        pile["tris"].append(m.tris + count)
+        count += len(m.pos)
+    for name, rows in pile.items():
+        setattr(both, name, np.concatenate(rows))
     return both, sheet
 
 
-def look(body, body_image, sign, sign_image, scale, poses=(("stand", 0), ("gallop", 11))):
-    m, sheet = joined(body, lit(body_image, scale), sign, lit(sign_image, scale))
+def look(armor, spirit, sign, scale):
+    """Insieme, lo spirito da solo, i finimenti da soli."""
     clips = bard_moves.clips()
-    views = [(-90, 6), (-38, 12), (180, 36), (212, 26)]
-    return np.vstack([np.hstack([snapshot(m, sheet, clips[p][0][k], a, b, 620, 500, 3.1, 1.10, glow=True) for a, b in views]) for p, k in poses])
+    views = [(-90, 6), (-40, 12), (212, 26)]
+    glow = lambda q: (q[0], lit(q[1], scale))
+    rows = []
+    for parts, p, k in (((glow(armor), glow(spirit), glow(sign)), "stand", 0), ((glow(armor), glow(spirit), glow(sign)), "gallop", 11), ((glow(spirit), glow(sign)), "gallop", 11), (((armor[0], lit(armor[1], np.zeros((5, 3)) + 6)),), "hollow", 0)):
+        m, sheet = joined(*parts)
+        rows.append(np.hstack([snapshot(m, sheet, clips[p][0][k], a, b, 620, 500, 3.1, 1.15, glow=True) for a, b in views]))
+    return np.vstack(rows)
 
 
 def main():
@@ -121,17 +137,19 @@ def main():
     only = args["--only"].split(",") if "--only" in args else list(bs.SIGNS)
     # Quattro alla volta: ognuno fa i suoi conti da solo.
     with Pool(4) as pool:
-        (body, body_image), *done = pool.map(make, ["body"] + only, 1)
-    print("corpo: %d triangoli, tessuto usato fino a %d su %d" % (len(body.tris), body.used, body.atlas))
+        armor, spirit, *done = pool.map(make, ["armor", "spirit"] + only, 1)
+    both = len(armor[0].tris) + len(spirit[0].tris)
+    for title, (m, _image) in (("finimenti", armor), ("spirito", spirit)):
+        print("%s: %d triangoli, tessuto usato fino a %d su %d" % (title, len(m.tris), m.used, m.atlas))
     signs = dict(zip(only, done))
     for name, (m, _image) in signs.items():
-        print("%s: %d triangoli (in tutto %d), tessuto %d su %d" % (name, len(m.tris), len(m.tris) + len(body.tris), m.used, m.atlas))
+        print("%s: %d triangoli (in tutto %d), tessuto %d su %d" % (name, len(m.tris), len(m.tris) + both, m.used, m.atlas))
     if preview:
         os.makedirs(preview, exist_ok=True)
         for name, (m, image) in signs.items():
-            Image.fromarray(look(body, body_image, m, image, bs.scale(name))).save(os.path.join(preview, name + ".png"))
+            Image.fromarray(look(armor, spirit, (m, image), bs.scale(name))).save(os.path.join(preview, name + ".png"))
         return
-    wrong = check_body(body) + [w for name, (m, _i) in signs.items() for w in check_sign(name, m, len(body.tris))]
+    wrong = check_armor(armor[0]) + check_spirit(*spirit) + [w for name, (m, _i) in signs.items() for w in check_sign(name, m, both)]
     clips = bard_moves.clips()
     wrong += bard_moves.trials(clips, {name: m for name, (m, _i) in signs.items()})
     for line in wrong:
@@ -141,7 +159,8 @@ def main():
     print("Controlli passati.")
     if "--check" in sys.argv:
         return
-    save("%s/bard" % ART, body, body_image, clips)
+    save("%s/armor" % ART, *armor, clips)
+    save("%s/spirit" % ART, *spirit, clips)
     for name, (m, image) in signs.items():
         stem = "%s/sign_%s" % (ART, name)
         save(stem, m, image, {})
@@ -168,9 +187,9 @@ def points(m, *names):
     return m.pos[np.isin(m.part_of, [k for k, q in enumerate(m.parts) if q["name"] in names])]
 
 
-def check_body(m):
+def check_armor(m):
     wrong = []
-    say = lambda good, text: None if good else wrong.append("corpo: " + text)
+    say = lambda good, text: None if good else wrong.append("finimenti: " + text)
     for k, part in enumerate(m.parts):
         mine = m.part_of == k
         if part["name"] not in SOFT:
@@ -183,14 +202,29 @@ def check_body(m):
     seat = points(m, "saddle")
     middle = seat[(np.abs(seat[:, 2] - z) < .10) & (np.abs(seat[:, 0]) < .05)][:, 1].max()
     say(abs(middle - y) < .03, "la sella è alta %.3f, il domatore si siede a %.3f" % (middle, y))
-    inside = points(m, "soul")
-    inside = inside[np.abs(inside[:, 2] - z) < .24]
-    say(inside[:, 1].max() < middle - .04, "la luce buca la sella")
+    # Le piastre stanno fuori dalla pelle dello spirito: se no, insieme, la luce le bucherebbe.
+    for deep, name in bard_armor.bites(m):
+        if name.split("_")[0] not in SOFT | {"strap"} and deep < -BITE:
+            say(False, "%s entra di %.3f nello spirito" % (name, -deep))
     # Il verso delle facce: quello che si vede da fuori non deve essere nel buio dal lato sbagliato.
     face = np.cross(m.pos[m.tris[:, 1]] - m.pos[m.tris[:, 0]], m.pos[m.tris[:, 2]] - m.pos[m.tris[:, 0]])
     back = np.einsum("ij,ij->i", face, m.normal[m.tris[:, 0]]) <= 0
     say(not back.any(), "facce e luce non vanno d'accordo: %s" % sorted({m.parts[k]["name"] for k in m.part_of[m.tris[back][:, 0]]}))
     say(np.isfinite(m.pos).all() and m.amounts.sum(axis=1).min() > .999, "punti senza posto o senza osso")
+    return wrong
+
+
+def check_spirit(m, image):
+    wrong = []
+    say = lambda good, text: None if good else wrong.append("spirito: " + text)
+    say(-.03 < m.pos[:, 1].min() < .05, "gli zoccoli sono a %.3f da terra" % m.pos[:, 1].min())
+    say(np.isfinite(m.pos).all() and abs(m.amounts.sum(axis=1) - 1).max() < .001, "punti senza posto o senza osso")
+    # Una zampa non deve tirare la pelle dell'altra.
+    for s, sign in ((1, "L"), (-1, "R")):
+        legs = [m.names.index(k + sign + q) for k in "FB" for q in "abch"]
+        mine = (np.isin(m.joints, legs) * m.amounts).sum(axis=1)
+        say(not (mine[m.pos[:, 0] * s < -.03] > .01).any(), "una zampa muove la pelle dell'altra parte")
+    say((image[:, :, 3] == bb.EYES).sum() > 40, "non ha gli occhi")
     return wrong
 
 
