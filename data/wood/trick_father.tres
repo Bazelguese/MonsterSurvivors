@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/leaf_fan.tres" id="sheet"]
+[ext_resource type="Resource" path="res://data/sounds/technique_nature.tres" id="strike_sound"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+hint = "Dai suoi rami cadono ghiande grandi come massi: porta l'orda dove cadranno"
+color = Color(0.62, 0.86, 0.36, 1)
+spots = PackedVector2Array(-8.5, -3.1, 10.4, -6, 0, 6, -5.8, -16, 16.5, 9.5)
+sizes = PackedFloat32Array(5)
+every = 5.0
+warning = 2.2
+enemy_damage = 18.0
+tamer_damage = 6.0
+lift = 1.2
+shove = 3.0
+toll = 6
+sheet_size = 3.0
+sheet = ExtResource("sheet")
+strike_sound = ExtResource("strike_sound")

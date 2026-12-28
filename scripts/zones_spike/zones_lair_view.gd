@@ -127,7 +127,7 @@ func _raise_ring() -> void:
 
 # I massi stanno nel varco, dalla parte del centro della mappa.
 func _place() -> void:
-	var way: Vector2 = config.lair.direction_to(Vector2.ZERO)
+	var way: Vector2 = config.lair.direction_to(config.middle)
 	for n: int in _plugs.size():
 		var at: Vector2 = config.lair + way * (config.lair_radius + 1.0) - way.orthogonal() * (n - (_plugs.size() - 1) * 0.5) * PLUG_STEP
 		_plugs[n].basis = Basis(Vector3.UP, n * 1.9).scaled_local(PLUG_SIZE)

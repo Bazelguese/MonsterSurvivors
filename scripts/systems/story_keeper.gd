@@ -142,6 +142,10 @@ func on_place_changed(where: String) -> void:
 		_story.fell_at = where
 
 
+func on_art_told(art: ZonesMapArt) -> void:
+	_story.art = art
+
+
 func on_strongholds_changed(freed: int, total: int) -> void:
 	_story.freed = freed
 	_story.strongholds = total

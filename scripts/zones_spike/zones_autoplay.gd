@@ -573,6 +573,7 @@ func _walk(delta: float, can_move: bool) -> void:
 	var fallen: Array = _fallen_in_field()
 	if not fallen.is_empty() and fallen[0] < _positions.size():
 		goal = _positions[fallen[0]]
+	goal = _clear_way(goal)
 	var way: Vector2 = CameraConfig.turn_ground(goal - _tamer_pos, -_tamer._view_turn)
 	# In diagonale solo se serve davvero: così si va dritti e lo slancio cresce.
 	var most: float = maxf(absf(way.x), absf(way.y))
@@ -580,6 +581,11 @@ func _walk(delta: float, can_move: bool) -> void:
 	_hold_key(KEY_A, way.x < -maxf(0.3, most * 0.4))
 	_hold_key(KEY_S, way.y > maxf(0.3, most * 0.4))
 	_hold_key(KEY_W, way.y < -maxf(0.3, most * 0.4))
+
+
+# Dove puntare davvero per arrivare lì (nella brughiera non c'è niente che ferma).
+func _clear_way(goal: Vector2) -> Vector2:
+	return goal
 
 
 # Dove andare per l'evento: al raduno ci gira dentro, dal guardiano a caccia attorno, nella

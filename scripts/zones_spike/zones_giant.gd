@@ -280,8 +280,7 @@ func on_entrance_ended(at: Vector2) -> void:
 func on_time_ran_out() -> void:
 	if phase > Phase.BURIED:
 		return
-	var most: float = maxf(arena.size * 0.5 - config.lair_radius - ARRIVES.y, 0.0)
-	_home = _tamer.clamp(Vector2.ONE * -most, Vector2.ONE * most)
+	_home = arena.clamped(_tamer, config.lair_radius + ARRIVES.y)
 	_at = _home + (_tamer - _home).limit_length(config.lair_radius * 0.5)
 	_paw = _at
 	_shape = TechniqueData.Shape.CIRCLE
