@@ -156,7 +156,7 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
 | 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
 | 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4") |
-| 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | **fatto il 2026-12-28**, video mandato, aspetta il giudizio di Davide |
+| 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | **fatto il 2026-12-28** (Davide: "Vanno bene, continua") |
 | 6 | cuculo, martin pescatore, istrice, lucciola | in corso dal 2026-12-28 |
 | 7 | ghepardo, rana che medita, gipeto, bruco di ferro | cominciato il 2026-12-28 (ghepardo e rana) |
 | 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | |
