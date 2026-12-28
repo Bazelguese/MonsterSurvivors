@@ -137,7 +137,7 @@ def pressed(m, first, name):
             m.pos[j] = tm.grown(PRESSED[name](p))
 # Per ogni set: i suoi pezzi neri che non servono più (nomi dei disegni) e, posto per posto, cosa del corpo base copre.
 # L'avambraccio resta sempre: riempie la manica e il guanto, che se no sembrano vuoti.
-HAND = ("palm", "finger", "wrap")
+HAND = ("palm", "finger", "thumb", "wrap")
 COAT = dict(head=(), shoulders=(), chest=("sleeve", "roll"), arms=HAND, legs=("belt", "buckle", "boot", "shoe"))
 BASE = dict(
     raven=(("crowskin", "shirt", "pants"), COAT),
@@ -239,19 +239,42 @@ LONG_SLEEVE = [(.475, .058, .062), (.506, .052, .056), (.500, .036, .042)]
 CUFFS = ("bracer", "rubber", "wrap", "gauntlet")
 
 
-def closed_glove(cuffed, hand):
+# Quanto è più grossa della mano nuda quella di ogni guanto.
+GLOVES = dict(crowglove=.0015, rubberhand=.0075, bark=.0030)
+
+
+def on_tips(snake_, tips, short):
+    """Artigli e radici dei set nascevano dalla punta di una muffola: qui da ogni dito, nel verso in cui guarda."""
+    def go(m, name, path, radii, n, weights, *rest, **more):
+        if not tips or not any(b.startswith("hand") for b in weights(0)):
+            return snake_(m, name, path, radii, n, weights, *rest, **more)
+        path, (tip, way) = np.asarray(path, float), tips.pop(0)
+        old = (path[-1] - path[0]) / np.linalg.norm(path[-1] - path[0])
+        axis = np.cross(old, way)
+        turn = axis_rot(axis / max(np.linalg.norm(axis), 1e-6), np.degrees(np.arccos(np.clip(old @ way, -1, 1))))
+        return snake_(m, name, tip - way * .016 + (path - path[0]) @ turn.T * short, [q * .98 for q in radii], n, weights, *rest, **more)
+    return go
+
+
+def closed_glove(cuffed, tips):
     """I guanti dei set hanno un bracciale e una mano staccati: qui il bracciale si richiude in fondo, e un polso della
     stessa pelle della mano li unisce e si piega con lei. Se no fra i due si vedono la pelle nuda e il vuoto."""
     def cuff(m, part, side, spots, *rest, **more):
+        if part == "wrist":                                         # il polso che unisce bracciale e mano è quello di whole_hand
+            return None
         d = spots[-1][0]
         return cuffed(m, part, side, spots + [(d - .008, .036, .044)] if part in CUFFS else spots, *rest, **more)
 
     def whole_hand(m, side, k=1.0, paint=None):
-        hand(m, side, k, paint)
+        """Ogni guanto è la mano del corpo base, più grossa: le muffole di prima sembravano palette (Davide, 2026-12-28)."""
+        fat = GLOVES[paint] if paint else .0035 + .003 * (k > 1)
+        skin = "grip_" + (paint or "glove" + side)
+        tips[:] = tb.hand(m, side, fat, (skin,) * 3)
+        tips[:] = tips[3::-1] + tips[4:]                              # gli artigli dei set vanno dal mignolo all'indice
         reach = tm.UPPER + tm.FORE
-        bend = [(reach - .035, {"fore" + side: 1}), (reach + .030, {"hand" + side: 1})]
-        spots = [(reach - .080, .038, .046), (reach - .035, .036, .045), (reach - .010, .036, .046), (reach + .015, .0355 * k ** .6, .051 * k ** .8), (reach + .042, .034 * k, .0545 * k)]
-        cuffed(m, "handwrist" + side, side, spots, lambda d: tm.blend(bend, d), paint or "glove" + side, 1.3)
+        bend = [(reach - .045, {"fore" + side: 1}), (reach + .004, {"hand" + side: 1})]
+        spots = [(reach - .090, .036, .044), (reach - .045, .0275 + fat, .0355 + fat), (reach - .016, .0240 + fat, .0320 + fat), (reach + .012, .014 + fat, .023 + fat)]
+        cuffed(m, "handwrist" + side, side, spots, lambda d: tm.blend(bend, d), skin, 1.6)
     return cuff, whole_hand
 
 
@@ -281,8 +304,13 @@ def whole(m, name, long_sleeves=False, over=None):
     for area, make in (("head", HEADS.get(name, head)), ("hands", hands), ("dress", flat_there(dress))):
         first, kept = len(m.parts), tm.cuffed
         if area == "hands":
-            tm.cuffed, tm.hand = closed_glove(cuffed, hand)
-        make(m)
+            tips, snake_ = [], wb.snake
+            tm.cuffed, tm.hand = closed_glove(cuffed, tips)
+            wb.snake = on_tips(snake_, tips, .60)
+            make(m)
+            wb.snake = snake_
+        else:
+            make(m)
         tm.cuffed, tm.hand = kept, hand
         for k in range(first, len(m.parts)):
             made[k] = area
@@ -362,6 +390,20 @@ def paint_hollow(t):
 
 
 tm.PAINTERS["hollow"] = paint_hollow
+
+
+def grip(scale, base, seed):
+    """La pelle di un guanto: toni pieni a macchie grandi (le dita sono larghe pochi pixel) e le nocche consumate."""
+    def go(t):
+        d, z, back = tb.hand_axes(t)
+        out = tm.shade(t, scale, base + t["lit"] * .42 + (tm.noise(t["p"] * 24, seed) - .5) * .22, 0)
+        for x, far, *_ in tb.FINGERS:
+            out = tm.line(scale[min(4, len(scale) - 1)], out, (back > .4) & (np.hypot((z - x) / 1.3, d - far - .002) < .0052), .45)
+        return out
+    return go
+
+
+tm.PAINTERS.update(grip_gloveL=grip(tm.LEATHER, .20, 91), grip_gloveR=grip(tm.COAT, .14, 92), grip_crowglove=grip(wb.CROW, .16, 93), grip_rubberhand=grip(wb.RUBBER, .16, 94), grip_bark=tm.PAINTERS["bark"])
 # Dentro il cappuccio e sotto la tesa: la stessa stoffa, in ombra.
 tm.PAINTERS["shaded_face"] = lambda t: shaded_face(t)
 

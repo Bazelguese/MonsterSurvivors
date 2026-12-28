@@ -6592,6 +6592,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — Le mani rifatte da zero
+
+- Davide: "Le mani del modello mi sembrano orribili". Il palmo era una paletta, le dita bastoncini a punta staccati, il pollice uno stecco; i guanti dei set una muffola con gli artigli infilati.
+- Mano nuova: palmo con la carne del pollice, nocche ad arco, dita vicine con tre falangi piegate, unghie, mezza chiusa. Tutti e quattro i guanti (di sempre, Corvo, Palombaro, Cervo) sono la stessa mano più grossa; artigli e radici nascono dalle dita.
+- Corpo base a 4474 triangoli: il tetto, che era di Claude, passa da 4200 a 4500. Prova del corpo base: 0 sbagliati su 4 e su 3.
+- Prova di tutti i movimenti su corpo base, Stratega, Corvo, Palombaro e Cervo interi (gambe col cappotto, corpo e braccia con la sciarpa): zero contatti. Se le dita sfiorano i calzoni è stato guardato solo nelle foto.
+- Aperto: il suo giudizio; poi il piano di E5.
+
 ## 2026-12-28 — Anche il vestito di sempre è diviso in pezzi
 
 - Davide: "Per ora limitiamoci a questo e quello che era il vestito standard, ora dividili in equipaggiamenti". Gli altri nove set sono fermi.

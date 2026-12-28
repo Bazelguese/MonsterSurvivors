@@ -34,7 +34,7 @@ ORDER = ("legs", "chest", "shoulders", "arms", "back", "head")      # dal più v
 THICK = dict(corazza=.058, gilet=.040)
 # La pelle e i capelli del corpo base restano puliti; i suoi vestiti hanno la sporcizia di tutto il resto.
 UNROLLED = [(.250, .052, .057), (.300, .050, .056), (.350, .050, .055), (.440, .046, .050)]
-SKIN = ("face", "neck", "ear", "palm", "finger", "bare", "hair", "lock")
+SKIN = ("face", "neck", "ear", "palm", "finger", "thumb", "bare", "hair", "lock")
 
 
 def base_painters():
