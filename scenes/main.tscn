@@ -75,6 +75,9 @@
 [ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
 [ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
+[ext_resource type="Script" path="res://scripts/systems/elite_return.gd" id="elite_return"]
+[ext_resource type="Resource" path="res://data/config/elite_return.tres" id="return_config"]
+[ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption_look"]
 [ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
 [ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
 [ext_resource type="PackedScene" path="res://scenes/pact_system.tscn" id="pact_system"]
@@ -154,6 +157,7 @@ terrain = ExtResource("hills")
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
+return_config = ExtResource("return_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 interlocks_config = ExtResource("interlocks")
@@ -237,6 +241,13 @@ terrain = ExtResource("hills")
 [node name="EvolutionView" type="Node3D" parent="."]
 script = ExtResource("evo_view")
 config = ExtResource("evo_config")
+shade_config = ExtResource("evo_shade")
+terrain = ExtResource("hills")
+
+[node name="EliteReturn" type="Node3D" parent="."]
+script = ExtResource("elite_return")
+config = ExtResource("return_config")
+corruption = ExtResource("corruption_look")
 shade_config = ExtResource("evo_shade")
 terrain = ExtResource("hills")
 
@@ -761,7 +772,6 @@ script = ExtResource("duel_announce")
 [connection signal="monster_replaced" from="Squad" to="EvolutionSystem" method="on_monster_replaced"]
 [connection signal="monster_replaced" from="Squad" to="ProgressionSystem" method="on_monster_replaced"]
 [connection signal="elite_purified" from="Horde" to="Squad" method="on_elite_purified"]
-[connection signal="elite_purified" from="Horde" to="AttackEffects" method="on_elite_purified"]
 [connection signal="level_up_skipped" from="ProgressionSystem" to="Hud" method="on_level_up_skipped"]
 [connection signal="monster_names_changed" from="Squad" to="PlaytestLog" method="on_monster_names_changed"]
 [connection signal="level_changed" from="MonsterLevels" to="PlaytestLog" method="on_monster_level_changed"]
@@ -1298,3 +1308,19 @@ script = ExtResource("duel_announce")
 [connection signal="interlock_worked" from="Squad" to="FocusCinema" method="on_interlock_worked"]
 [connection signal="interlock_worked" from="Horde" to="AttackEffects" method="on_interlock_worked"]
 [connection signal="interlock_worked" from="Squad" to="AttackEffects" method="on_interlock_worked"]
+[connection signal="elite_spawned" from="Horde" to="EliteReturn" method="on_elite_spawned"]
+[connection signal="elite_returning" from="Horde" to="EliteReturn" method="on_elite_returning"]
+[connection signal="elite_body_left" from="Horde" to="EliteReturn" method="on_elite_body_left"]
+[connection signal="elite_returned" from="Horde" to="EliteReturn" method="on_elite_returned"]
+[connection signal="elite_purified" from="Horde" to="AttackEffects" method="on_elite_purified"]
+[connection signal="elite_purified" from="Horde" to="EliteReturn" method="on_elite_purified"]
+[connection signal="elite_removed" from="Horde" to="EliteReturn" method="on_elite_removed"]
+[connection signal="pact_accepted" from="PactSystem" to="EliteReturn" method="on_pact_accepted"]
+[connection signal="monster_arrived" from="Squad" to="EliteReturn" method="on_monster_arrived"]
+[connection signal="position_changed" from="Tamer" to="EliteReturn" method="on_tamer_position_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="EliteReturn" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="EliteReturn" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="EliteReturn" method="on_turn_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="EliteReturn" method="on_staged_changed"]
+[connection signal="traveling_changed" from="EliteReturn" to="EvolutionSystem" method="on_traveling_changed"]
+[connection signal="sound_wanted" from="EliteReturn" to="Sounds" method="play"]
