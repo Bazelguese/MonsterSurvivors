@@ -133,6 +133,11 @@ func _ready() -> void:
 		_add_view(sheet, config.drawn_max)
 
 
+# I colpi e i loro attacchi si tengono a vicenda: chi è ancora in aria va staccato.
+func _exit_tree() -> void:
+	clear()
+
+
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_anim_time += sim_delta
@@ -753,6 +758,8 @@ func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: i
 	var toward: Vector3 = _right.cross(_up)
 	var tall: float = sheet.frame_size.y / sheet.pixels_per_unit * width / RIBBON_DRAWN
 	var frame: float = fposmod(floorf(_anim_time * sheet.fps), sheet.frame_count)
+	# Il pezzo disegnato è lungo un'unità: attorno il foglio è vuoto.
+	var whole: float = sheet.frame_size.x / sheet.pixels_per_unit
 	var before: Vector3 = TerrainData.ground(terrain, line[0], config.flight_height)
 	for k: int in range(1, line.size()):
 		var next: Vector3 = TerrainData.ground(terrain, line[k], config.flight_height)
@@ -762,7 +769,7 @@ func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: i
 			return
 		if along.length_squared() > 0.000001:
 			view.count += 1
-			_put(view.buffer, b, along, toward.cross(along).normalized() * tall, toward, (before + next) * 0.5, frame, row)
+			_put(view.buffer, b, along * whole, toward.cross(along).normalized() * tall, toward, (before + next) * 0.5, frame, row)
 		before = next
 
 

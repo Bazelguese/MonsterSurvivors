@@ -1,7 +1,8 @@
 extends Node
 ## I frutti dell'attacco base da guardare, nella partita vera e con l'orda che arriva davvero: foto e
 ## filmato (scenes/tests/test_fruit_tour.tscn). Dopo --: --in=arena|moor, --hour=2 (la notte, nella
-## brughiera) e poi
+## brughiera), --squad=talpa_geode,lumaca_felce,lemure altri tre mostri al posto di furetto, medusa e
+## colibrì, e poi
 ##   --shots=<cartella> --takes=<frutti>,...   una ripresa per gruppo di frutti ("doppianana+uvalanga*",
 ##                       * = maturo): tre foto ciascuna, subito dopo il colpo. --who=0|1|2 un mostro solo (furetto, medusa,
 ##                       colibrì; senza = tutti e tre), --tilt=20|45|70 quanto guarda in giù la telecamera
@@ -77,6 +78,9 @@ func _open() -> void:
 			Input.parse_input_event(event)
 			await get_tree().process_frame
 	await _frames(20)
+	var others: PackedStringArray = _options.get("--squad", "").split(",", false)
+	for monster: int in others.size():
+		_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % others[monster]), 1, null)
 	(_main.get_node(^"RunSystem") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	if where == "moor":
 		(_main.get_node(^"ZonesWar") as Node).process_mode = Node.PROCESS_MODE_DISABLED
@@ -99,7 +103,7 @@ func _open() -> void:
 	else:
 		_caption = Label.new()
 		_others = Label.new()
-	await _frames(60)
+	await _frames(150)
 
 
 func _process(_delta: float) -> void:
@@ -116,10 +120,7 @@ func _process(_delta: float) -> void:
 
 # Nel filmato l'orda arriva da ogni parte e si rimpiazza da sola, e il domatore cammina come chi gioca.
 func _come_in() -> void:
-	var now: float = Engine.get_process_frames() * get_process_delta_time()
-	var side: int = int(now / WALK_SECONDS) % 4
-	for k: int in 4:
-		_hold([KEY_D, KEY_W, KEY_A, KEY_S][k], k == side)
+	_walk()
 	if _horde._count < CROWD:
 		_horde.spawn(1, 0)
 		var i: int = _horde._count - 1
@@ -127,8 +128,18 @@ func _come_in() -> void:
 		_horde._hp[i] = LIFE
 
 
+func _walk() -> void:
+	var now: float = Engine.get_process_frames() * get_process_delta_time()
+	var side: int = int(now / WALK_SECONDS) % 4
+	for k: int in 4:
+		_hold([KEY_D, KEY_W, KEY_A, KEY_S][k], k == side)
+
+
 # Nelle foto stanno fermi e distanziati: si vede la forma del colpo.
 func _stand_still() -> void:
+	# Chi lascia una scia deve camminare.
+	if _options.has("--who") and _squad.monsters[_options["--who"].to_int()].base_attack_kind == MonsterData.BaseAttack.TRAIL:
+		_walk()
 	while _horde._count < CROWD:
 		var n: int = _horde._count
 		_horde.spawn(1, 0)
@@ -165,6 +176,8 @@ func _serve(take: String) -> void:
 	for monster: int in 3:
 		_squad.set_stage(monster, 0 if take.count("+") < 2 else 1)
 		_squad.empty_fruits(monster)
+	# Restano solo i colpi di questa ripresa.
+	(_main.get_node(^"FruitShots") as FruitShots).clear()
 	for one: String in take.split("+", false):
 		var fruit: FruitData = load("res://data/fruits/%s.tres" % one.trim_suffix("*"))
 		names.append(fruit.display_name + (" maturo" if one.ends_with("*") else ""))

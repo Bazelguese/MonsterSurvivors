@@ -1196,9 +1196,11 @@ func _check_passives() -> void:
 # --- I frutti dell'attacco base ---
 
 # La squadra, coi frutti names (maturi) mangiati dal primo.
-func _with_fruits(count: int, names: Array) -> DuelSetup:
+func _with_fruits(count: int, names: Array, monster: String = "") -> DuelSetup:
 	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)])
 	var fighter: DuelFighter = setup.fighters[0].duplicate() as DuelFighter
+	if monster != "":
+		fighter.monster = load("res://data/monsters/%s.tres" % monster)
 	fighter.stage = 3
 	fighter.life = -1.0
 	fighter.fruits = []
@@ -1232,6 +1234,17 @@ func _check_fruits() -> void:
 				_reads(who, part, "fan")
 			_check_places(who)
 			_all_inside(who)
+	# Chi scrive sulla carta anche la meccanica della sua linea.
+	for monster: String in ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
+		await _open(_with_fruits(3, LONG_FRUITS[0], monster))
+		await _go_near()
+		while _hud.state.cursor != 0:
+			_press(&"move_up")
+		await _settle()
+		for part: String in _duel._fruits.note(0).split(" · "):
+			_reads(monster, part, "fan")
+		_check_places(monster)
+		_all_inside(monster)
 	_hud.on_fruit_worked(0, load("res://data/fruits/pomodorosso.tres"), "bruciatura")
 	await _settle(2)
 	_all_inside("l'avviso di un frutto")

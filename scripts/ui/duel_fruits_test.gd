@@ -5,6 +5,9 @@ extends "res://scripts/ui/duel_passives_test.gd"
 
 const FRUITS: FruitConfig = preload("res://data/config/fruits.tres")
 
+## Le tacche che dà l'attacco base senza frutti (_check_five).
+var _gain: int = 0
+
 
 func _ready() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
@@ -19,6 +22,7 @@ func _ready() -> void:
 	_group("Pomodorosso", _check_burn)
 	_group("Fichiodi", _check_toll)
 	_group("Susinferno", _check_pool)
+	_group("Cinque", _check_five)
 	_group("Fuori", _check_untouched)
 	_group("Appetito", _check_appetite)
 	_group("Riserva", _check_bench)
@@ -188,6 +192,47 @@ func _check_pool() -> void:
 
 
 # Contrattacco e All-Out non sono attacchi base.
+# I mostri del passo F2: gli otto frutti valgono anche per loro, e la carta dice il vero.
+func _check_five() -> void:
+	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO]:
+		_check((load("res://data/monsters/%s.tres" % title) as MonsterData).base_shot != null, "%s può mangiare" % title)
+		var usual: int = 0
+		var gained: Array[int] = []
+		for names: Array in [[], ["doppianana"], ["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino"]]:
+			_play([_full(title, names), _plain(FURETTO)])
+			var said: int = _card(0, 0)
+			if names.is_empty():
+				usual = said
+			gained.append(said - usual)
+			var notches: int = _duel._lines._values[0] if _duel._lines.line(0) != null else 0
+			_act(0, 0)
+			_same(roundi(_boss_lost()), said, "%s con %s: la carta dice il danno che arriva" % [title, names])
+			_same(_duel._fruits._left.size(), names.filter(func(name: String) -> bool: return not name in ["doppianana", "cocomerone", "pomodorosso"]).size(), "e lascia quello che deve")
+			if _duel._lines.line(0) != null and not names.is_empty():
+				_same(_duel._lines._values[0] - notches, _gain, "le tacche salgono come senza frutti")
+			elif _duel._lines.line(0) != null:
+				_gain = _duel._lines._values[0] - notches
+		_check(gained[1] == 5 and gained[2] == 10 and gained[3] == 0, "%s: +5 e +10, una volta sola %s" % [title, gained])
+	# Il tasso graffia più volte in un attacco: la bruciatura si tira una volta sola.
+	var fighter: DuelFighter = _full(TASSO, ["pomodorosso"])
+	fighter.values = PackedFloat32Array()
+	fighter.values.resize(MonsterData.Stat.size())
+	fighter.values.fill(50.0)
+	fighter.values[MonsterData.Stat.ATTACK_SPEED] = 150.0
+	_play([fighter, _plain(TALPA)])
+	_check(_duel._stats.base_hits(0) > 1, "il tasso veloce dà %d colpi" % _duel._stats.base_hits(0))
+	seed(5)
+	var burned: int = 0
+	for n: int in 400:
+		_duel._states.consume(S.BURN)
+		_duel._life[0] = 60.0
+		_duel._actor = 0
+		_duel._boss_hp = 1000000
+		_duel._base_attack(true)
+		burned += _duel._states.count(S.BURN)
+	_check(burned > 70 and burned < 130, "e tira il 25%% una volta per attacco (%d su 400)" % burned)
+
+
 func _check_untouched() -> void:
 	var lost: Array[int] = []
 	for names: Array in [[], ["doppianana*", "cocomerone*", "pomodorosso*"]]:

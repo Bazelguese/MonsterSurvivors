@@ -157,6 +157,7 @@ func _roads() -> void:
 
 # La Squadra è ferma: i colpi li fa partire la prova, dal punto (0, 0) verso est.
 func _test_volo() -> void:
+	_test_restart()
 	if _flying == null:
 		_check(false, "la partita ha i colpi che volano")
 		return
@@ -203,6 +204,23 @@ func _test_volo() -> void:
 
 
 # Un nemico cade e un altro nasce al suo posto mentre il colpo gli passa sopra.
+# Ricominciando la partita i colpi ancora in aria non restano in memoria.
+func _test_restart() -> void:
+	var other: FruitShots = (load("res://scenes/fruit_shots.tscn") as PackedScene).instantiate()
+	add_child(other)
+	var volley: FruitShots.Volley = FruitShots.Volley.new()
+	volley.recipe = _recipe(["doppianana", "boomerancia"])
+	volley.shot = FERRET_SHOT
+	volley.attack = AttackInfo.new(10.0, FIRE, false)
+	other.on_volley_fired(volley)
+	var kept: WeakRef = weakref(volley.attack)
+	volley = null
+	var flew: int = other.active_count()
+	remove_child(other)
+	other.free()
+	_check(flew == 2 and kept.get_ref() == null, "ricominciando non resta niente in volo", [flew, kept.get_ref()])
+
+
 func _test_replaced() -> void:
 	var first: int = _place(Vector2(3.0, 0.0), 5.0)
 	_fire([], FERRET_SHOT)
@@ -530,7 +548,21 @@ func _test_tocco() -> void:
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+# I pezzi di un raggio si toccano: niente buchi fra uno e l'altro. Il pezzo disegnato è lungo
+# un'unità, il resto del foglio è vuoto.
+func _test_ribbon() -> void:
+	for sheet: VfxSheet in [FERRET_SHOT.beam_sheet, (load("res://data/base_shots/lemure.tres") as BaseShotData).beam_sheet]:
+		var view: FruitShots.View = _flying._views[sheet]
+		view.count = 0
+		_flying.draw_ribbon(sheet, PackedVector2Array([Vector2.ZERO, Vector2(0.6, 0.0), Vector2(1.2, 0.0)]), 0.6, 0)
+		var x: Vector3 = Vector3(view.buffer[0], view.buffer[4], view.buffer[8])
+		var drawn: float = x.length() * sheet.pixels_per_unit / sheet.frame_size.x
+		_check(view.count == 2 and _near(drawn, 0.6, 0.01), "i pezzi del raggio si toccano", [view.count, drawn])
+		view.count = 0
+
+
 func _test_raggio() -> void:
+	_test_ribbon()
 	_listen()
 	var beams: FruitBeams = _flying.beams()
 	for monster: int in 3:

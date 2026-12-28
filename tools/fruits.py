@@ -46,7 +46,7 @@ SHOTS = {
         "beam_length": 7, "beam_width": 0.3, "beam_spin": 240},
     "talpa_geode": {"radius": 0.7, "drawn_radius": 0.7, "speed": 8, "reach": 10, "orbit_radius": 2.2, "copy_gap": 1.4, "at_target": True,
         "wake": 4, "beam_length": 5, "beam_width": 1.0, "beam_spin": 120, "beam_stands": True},
-    "lumaca_felce": {"radius": 0.5, "drawn_radius": 0.5, "speed": 4, "reach": 6, "orbit_radius": 1.8, "copy_gap": 0.9, "keeps_trail": True,
+    "lumaca_felce": {"radius": 0.5, "drawn_radius": 0.5, "speed": 5, "reach": 6, "orbit_radius": 1.8, "copy_gap": 0.9, "keeps_trail": True,
         "every": 1.0, "power": 2.5, "wake": 3, "beam_length": 4, "beam_width": 0.6, "beam_spin": 300},
     "lemure": {"radius": 0.25, "drawn_radius": 0.2, "speed": 12, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.5,
         "beam_length": 5, "beam_width": 0.3, "beam_spin": 240, "beam_chains": True},
