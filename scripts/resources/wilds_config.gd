@@ -40,6 +40,20 @@ extends Resource
 ## Raggio di un tronco grande 1, per chi cammina.
 @export var trunk_radius: float = 0.0
 
+@export_group("La notte del Bosco")
+## Le piante basse in ogni riquadro, di notte.
+@export var night_plants: int = 0
+## Le lucciole attorno al domatore: quante, in che riquadro, quanto grandi, fra che altezze.
+@export var spark_count: int = 0
+@export var spark_tile: float = 90.0
+@export var spark_size: float = 0.4
+@export var spark_heights: Vector2 = Vector2(0.5, 3.0)
+## I raggi di luna: quanti posti si provano (ne cade uno solo all'orlo delle ombre), in che riquadro, quanto lunghi e larghi.
+@export var beam_count: int = 0
+@export var beam_tile: float = 130.0
+@export var beam_long: float = 15.0
+@export var beam_widths: Vector2 = Vector2(1.6, 4.8)
+
 @export_group("Posti")
 @export var region_names: PackedStringArray = PackedStringArray()
 ## I falò di pietra (x, z), l'Albero padre, il Dente nero, il Grande arco (e il suo giro).

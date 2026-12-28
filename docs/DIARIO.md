@@ -6856,3 +6856,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scatti: gli shader del Bosco (e del canyon) non erano fra quelli preparati durante il caricamento, quindi la scheda video li preparava alla prima comparsa (qui da 150 ms a un secondo l'uno). Ora `ShaderWarmup` ha anche `place_shaders`, l'elenco del posto. Da confermare sul suo PC.
 - Misurato anche: processore 8,7 ms a fotogramma contro 6,1 della brughiera, disegno circa un quarto in più: niente da correggere.
 - Aspetto del bosco: tre bozze nel motore, da scegliere (A. Antico, B. Luci nella notte, C. Autunno), in `docs/bozze/ambienti/bosco_aspetto/`. Nel gioco non è cambiato niente.
+
+## 2026-12-28 — Bosco: "Luci nella notte" (scelta di Davide: "Sì direi B")
+
+- La bozza B è nel gioco (Modalità, L): notte blu, raggi di luna all'orlo delle ombre, lucciole, funghi e fiori che fanno luce, foschia bassa. A terra terriccio, muschio, foglie una per una, sentiero coi sassi, cinque piante nuove, cespugli di rami. Al tramonto è ancora caldo e le luci si accendono appena; con la Luna rossa i funghi sono rossi.
+- 850 cose posate dal forno (120 tronchi caduti, 100 ceppi, 210 sassi, 420 gruppi di funghi). I primi tre fermano chi cammina, orda compresa; mai in radure, strade, falò e tane.
+- Le piante alte stanno sotto gli alberi e si abbassano attorno al domatore e fra lui e la telecamera.
+- La Terra intatta di giorno (tasto J) non cambia: tutto è acceso solo di notte (`is_night`, `enchanted`).
+- Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).

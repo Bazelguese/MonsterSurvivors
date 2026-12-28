@@ -1,6 +1,6 @@
 # L'aspetto del Bosco vecchio di notte: tre bozze (2026-12-28)
 
-Davide, dopo aver giocato la notte nel Bosco: "incredibile, molto bello anche se sicuramente è da migliorare", e da migliorare è "l'aspetto del bosco". **Sono bozze: nel gioco non c'è niente.** Aspettano la sua scelta.
+Davide, dopo aver giocato la notte nel Bosco: "incredibile, molto bello anche se sicuramente è da migliorare", e da migliorare è "l'aspetto del bosco". **Ha scelto la B** ("Sì direi B", 2026-12-28), che ora è nel gioco (Modalità, L). A e C restano qui, per altre regioni. I sorgenti si rifacevano agli shader di prima: adesso `shaders.py` si ferma.
 
 Foto dal motore, stessi posti, stessa telecamera: sentiero a 20 gradi, sottobosco a 45, e lo stesso posto con 170 nemici.
 
