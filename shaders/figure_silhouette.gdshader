@@ -1,9 +1,9 @@
 shader_type spatial;
-render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted, skip_vertex_transform;
+render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted;
 // La sagoma di domatore e mostri coperti dalla mappa, nella partita (passo K3b; la mette
 // FigureSilhouette). È la stessa figura di un colore solo, disegnata una seconda volta nei
 // pixel dove valgono tutte e tre:
-// - ciò che è già disegnato lì le sta davanti di più di `margin` (depth_test_inverted);
+// - ciò che è già disegnato lì le sta davanti (depth_test_inverted) di più di `margin`;
 // - ciò che è già disegnato lì è la mappa, terreno o roccia: lo dice la profondità. Non sta
 //   sopra il tetto (is_map) e non è un riquadro rivolto alla camera (faces_eye), com'è ogni
 //   sprite del gioco. Così non finisce sopra uno sprite opaco, di qualunque shader, che stia
@@ -41,6 +41,8 @@ const float DEPTH_STEPS = 16777216.0;
 // Il punto della figura nel mondo: già avvicinato, e dov'è davvero.
 varying vec3 spot;
 varying vec3 own_spot;
+// Quanto è lontano dall'occhio il punto avvicinato, in quota di quello vero.
+varying flat float nearer;
 
 // Quanti pixel lontano si guarda per sapere se una superficie è rivolta alla camera. Due
 // volte: a cavallo dello spigolo fra due facce di pietra la distanza a tre pixel può tornare
@@ -63,14 +65,17 @@ vec4 around(float pixels, vec2 uv, vec2 screen, mat4 inv_projection) {
 }
 
 void vertex() {
-	// Come shaders/map_silhouette.gdshader: tutta la figura si avvicina alla camera, e sullo
-	// schermo resta identica. Si avvicina lungo la linea verso l'occhio: la tabella del tetto
-	// e la profondità partono così dallo stesso punto.
-	vec3 origin = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	float nearer = 1.0 - margin / max(-origin.z, margin * 2.0);
+	// Dove sta sullo schermo lo calcola Godot, come per la figura: VERTEX non si tocca, e qui
+	// non si usano né skip_vertex_transform né MODELVIEW_MATRIX. Basta uno dei due perché la
+	// scheda faccia lo stesso conto in un altro ordine: il disegno si legge un filo più in là, e
+	// sull'orlo un pixel che la figura taglia (alfa 0,498) diventava sagoma (0,501).
+	// Il punto avvicinato all'occhio di `margin` serve solo a sapere chi le sta davanti. Si
+	// avvicina lungo la linea verso l'occhio: la tabella del tetto e la profondità partono così
+	// dallo stesso punto.
+	float away = -(VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).z;
+	nearer = 1.0 - margin / max(away, margin * 2.0);
 	own_spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * nearer;
-	spot = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	spot = mix(CAMERA_POSITION_WORLD, own_spot, nearer);
 }
 
 void fragment() {
@@ -79,11 +84,15 @@ void fragment() {
 		discard;
 	}
 	float depth = textureLod(depth_map, SCREEN_UV, 0.0).r;
+	// Le distanze lungo lo sguardo, qui e nei pixel attorno: i più vicini solo se servono.
+	float here = -drawn_at(depth, SCREEN_UV, INV_PROJECTION_MATRIX, mat4(1.0)).z;
+	// Ciò che è disegnato le sta davanti, ma di meno del margine.
+	if (here >= -VERTEX.z * nearer) {
+		discard;
+	}
 	if (is_buried(own_spot) || !is_map(drawn_at(depth, SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX))) {
 		discard;
 	}
-	// Le distanze lungo lo sguardo, qui e nei pixel attorno: i più vicini solo se servono.
-	float here = -drawn_at(depth, SCREEN_UV, INV_PROJECTION_MATRIX, mat4(1.0)).z;
 	// Quanto distano due pixel vicini nel mondo, e il passo più piccolo che la profondità sa
 	// scrivere lì.
 	float reach = here * 2.0 / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
