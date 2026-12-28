@@ -6328,6 +6328,18 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Aperto: il giudizio di Davide sul video; poi la caduta e le 20:00 per il Padrone, la regola "Il buio" nel duello, e il suo posto nella partita vera.
 - Corretto passando: la scena dell'evoluzione non sentiva l'arrivo del boss (il segnale porta il minuto, la funzione non lo accettava), quindi non si fermava.
 
+## 2026-12-28 — Il corpo base del domatore
+
+- Fatto: guardando il modello base insieme ai 12 set è venuto fuori che sotto i vestiti non c'è un corpo (solo collo e sciarpa), e che ogni set rifà le stesse gambe e spalle. Davide: "Fai il corpo base". Nuova ricetta `tools/tamer_base.py`: maglia a maniche arrotolate, avambracci e mani nudi, pantaloni, stivali, viso intero anche senza sciarpa; stesse ossa e movimenti. Vetrina `scenes/tests/test_tamer_base.tscn`. Corretti nel domatore di oggi e nei set sei difetti: buchi in cima a capelli e cappello, polsino staccato, ciuffi che galleggiavano, tacchi neri, puntini sul viso.
+- Aperto: il corpo aspetta il giudizio di Davide e non è ancora nel gioco. Poi va progettato con lui come l'equipaggiamento ci si mette sopra a pezzi, e cosa fare dei 12 set.
+- Seconda versione, lo stesso giorno. Davide: "avere qualcuno che non sembri ne maschio ne femmina e ovviamente di aver il miglior modello low poly possibile essendo il protagonista". La prima sembrava un uomo (spalle, collo, mascella, mani) e la stoffa era rumore. Rifatti viso, capelli a ciocche, proporzioni, mani, piedi e tutta la pittura, con le pieghe disegnate una a una. Resta solo nella vetrina, in attesa del suo giudizio.
+
+## 2026-12-28 — Il domatore da fermo, posa più composta
+
+- Davide: "Corpo base ok, ammorbidisci anche la posa da fermo". Rifatta la posa di partenza (`GUARD`): peso sulla gamba dietro, piedi vicini, braccia lungo il corpo, guantone un po' avanti. Vale nel gioco per tutti i domatori e i set. Adattati i gesti che partono da lì (ordine, colpito, frenata, chinarsi, voltarsi, la sciarpa sul lago); nel voltarsi adesso i piedi non scivolano più. La guardia del duello non è cambiata.
+- Giudizio di Davide, lo stesso giorno: "Posa ok". Aperto: la bozza dell'equipaggiamento a pezzi sopra il corpo base.
+- Trovato provando la posa: mentre il domatore indica, la falda del Fornaciaio ogni tanto ricade sul ginocchio e la gamba la buca per un fotogramma. C'era già prima (3 volte su 20, secondo il vento) e la prova passava per caso. Il passo di quel gesto ora è 6 centimetri più corto: 0 volte su 40.
+
 ## 2026-12-28 — Camera del duello, K2: accesa nel gioco, con tutte le mosse
 
 - Davide: "Sì, fai K2". **La camera sempre in movimento adesso è nel gioco** (campo `flow` di `duel_stage.tres`): quella di prima si rimette con `--old-camera`, o lasciando vuoto il campo.
@@ -6352,3 +6364,22 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Misurato con 2, 3 e 4 mostri contro Rampasso: poco più difficile, soprattutto con 2 (vinti 88% contro 98%). Tabella nella spec.
 - Prove nuove: `test_duel_boss_rules` (gruppi Buio, Mai, Coperti, Al sicuro), `test_duel_help -- --only=dark`, `test_duel_boss_attacks -- --boss=padrone --only=dark`.
 - Aperto: il giudizio di Davide, poi la seconda parte (la scena: primi piani, e lui che appare già addosso).
+
+## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
+
+- Chiesto da Davide: pensare insieme all'hub e a molti più ambienti oltre a canyon e brughiera. Si parte dall'hub. Deciso da lui: una conca con la cascata, quasi un paradiso, con in mezzo una cabina nello stile del domatore; dentro la cabina è enorme. Scritto in `docs/IDEE_MONDO.md`, sezione 3.
+- Fatte due tavole nel motore del gioco, fuori dal gioco (`docs/bozze/hub/`): la conca di giorno e di notte, e due interni, il corridoio e il cortile. Nel gioco non è cambiato niente.
+- Scelto da Davide il cortile. La cabina gli sembrava "un modello voxel": rifatta da capo col forno dei modelli (`docs/bozze/hub/sorgenti/cabin_model.py`), come un pezzo strappato da quel cortile; rifatti anche passerella e fiori, che erano a cubetti.
+- La cabina gli piace ("molto molto bello"). Fatto il cortile dentro, "opprimente, quasi da incubo" come le sue immagini: sei modelli dello stesso forno (`yard_model.py`), con la luce cotta nel tessuto. Sempre fuori dal gioco.
+- Davide: "Dentro il cortile non ci sono mostri, al massimo npc simili al domatore, estendi quella zona ad un hub". Tolti i mostri; aggiunte due ali (`wings_model.py`): la via delle botteghe e i bagni, più la portineria nel cortile. Le persone sono i set del guardaroba con altre sciarpe. Tavola nuova `tavola_3_hub.jpg`, rifatta la 2.
+- Davide: "Per ora lo lascio vuoto, non mettere ancora npc, vedrò poi". Tolte le persone di prova, tavole rifatte vuote; banchi e portineria restano.
+- Aperto: il suo giudizio sulle tre ali; poi giorno o notte, gli ambienti nuovi. Le persone sono rimandate da lui. Per il gioco cabina e cortile vanno alleggeriti; gli fps non sono misurati.
+
+## 2026-12-28 — I segni a terra dei colpi in arrivo, rifatti
+
+- Davide: il riquadro delle mosse sul terreno "fatto meglio, soprattutto quello dei boss". Gli ho mostrato cinque proposte girate in partita (crepe, graffi, occhi, elettrico, ombra), poi la fusione delle due che gli piacevano e tre bordi. Scelta: Ombra + Crepe col bordo a crepa per il boss; Ombra col bordo ad alone per gli élite; per fulmini e trappole un velo più sobrio, stesso bordo.
+- Fatto: uno shader solo (`danger_mark`), tre aspetti nei dati (`data/marks/`), un pezzo solo (`GroundMark`) usato da élite (arena, canyon, brughiera) e da boss, luoghi e temporale. Il "!" sopra il mostro preso di mira è diventato rosso come le aree. La luce ai piedi del domatore resta accesa sopra il segno.
+- Trovato per strada e corretto: se il boss veniva chiamato mentre si giocava la scena di un'evoluzione, la scena non se ne accorgeva (il segnale portava un numero in più e la chiamata falliva: due prove della brughiera sbagliavano già per questo).
+- Verificato: prova nuova `test_ground_marks`, 59 su 59, e rotta apposta in due modi se ne accorge; élite 480, 56, 36, 31, patto 82; colline 20; brughiera, gruppi giant, blows, surface, rise, body, tricks, tricks_new, storm, errands, guard, obstacles, events_colossus; preparazione degli shader 6. Foto guardate di tutti i casi.
+- Le foto delle cose dei luoghi (`--only=shots --part=24..30`) adesso disegnano solo quando fotografano: 18 secondi invece di più di 100.
+- Aperto: gli fps sul PC di Davide con la spazzata del boss a schermo (le crepe costano più del disegno di prima, qui non si può misurare), e il suo giudizio giocando.

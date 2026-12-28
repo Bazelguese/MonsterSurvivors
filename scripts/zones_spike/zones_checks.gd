@@ -148,7 +148,7 @@ func _run() -> void:
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
 	_entrance.plays = _only in ["entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "rise", "film"] and not OS.get_cmdline_user_args().has("--no-entrance")
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
-	if _only == "shots" and _part >= 61:
+	if _only == "shots" and (_part >= 61 or (_part >= 24 and _part <= 30)):
 		RenderingServer.render_loop_enabled = false
 	await _frames(5)
 	for code: Key in _look_keys() + _squad_keys():
@@ -987,7 +987,7 @@ func _giant_checks() -> void:
 	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
 	_check("prima segna l'area, dove sta il domatore", _giant._paw.distance_to(_at()) < 0.5 and _tricks._guests.size() == 1 and (_tricks._guests[0] as ZonesTricks.Mark).harms, _giant_hud.shown())
 	await _frames(2)
-	_check("e l'area si vede", _trick_view.shown() == 1)
+	_check("e l'area si vede, col segno del boss", _trick_view.shown() == 1 and _trick_view.shown_with(_trick_view.boss_look) == 1)
 	var aimed: Vector2 = _giant._paw
 	for m: int in _squad._world_positions.size():
 		_giant._monsters[m] = center + Vector2(-15.0, 0.0)
@@ -2384,7 +2384,7 @@ func _tricks_checks() -> void:
 	await _put(oak.place.center + Vector2(0.0, 5.0))
 	oak.left = oak.trick.warning + 0.2
 	await _frames(20)
-	_check("tre secondi prima del fulmine il segno è a terra", _trick_view.shown() == 1 and oak.left > 2.0)
+	_check("tre secondi prima del fulmine il segno è a terra", _trick_view.shown() == 1 and _trick_view.shown_with(_trick_view.place_look) == 1 and oak.left > 2.0)
 	_horde.on_band_wanted(61, oak.place.center, _crowd(30, 8.0), null, 0.0, 0.0)
 	_horde.on_band_wanted(62, oak.place.center + Vector2(0.0, 26.0), _crowd(10, 1.0), null, 0.0, 0.0)
 	_horde.on_band_ordered(62, false)
@@ -6970,43 +6970,43 @@ func _trick_shots() -> void:
 			blow.can_react = true
 			_tricks.on_aim_area_changed(true, TechniqueData.Shape.CIRCLE, site.spot(2), site.spot(2), 3.5, blow.attack_type)
 			await _frames(3)
-			await _shot("cosa_cerchio_1")
+			await _still("cosa_cerchio_1")
 			_tricks.on_aim_area_changed(false, TechniqueData.Shape.CIRCLE, Vector2.ZERO, Vector2.ZERO, 0.0, null)
 			_tricks.on_area_damage_requested(TechniqueData.Shape.CIRCLE, site.spot(2), site.spot(2), 3.5, blow)
 			await _frames(9)
-			await _shot("cosa_cerchio_2")
+			await _still("cosa_cerchio_2")
 		25, 26:
 			site.left = site.trick.warning
 			await _frames(roundi(site.trick.warning * 52.0))
-			await _shot("cosa_%d_1" % _part)
+			await _still("cosa_%d_1" % _part)
 			await _until(func() -> bool: return site.left > site.trick.every * 0.9)
 			await _frames(5 if _part == 25 else 16)
-			await _shot("cosa_%d_2" % _part)
+			await _still("cosa_%d_2" % _part)
 		27:
 			site.angle = 0.3
 			await _frames(40)
-			await _shot("cosa_27_1")
+			await _still("cosa_27_1")
 			_look(Vector2.LEFT)
 			await _frames(60)
-			await _shot("cosa_27_2")
+			await _still("cosa_27_2")
 		28:
 			site.left = 1.6
 			await _frames(60)
-			await _shot("cosa_28_1")
+			await _still("cosa_28_1")
 			await _until(func() -> bool: return site.flown > site.from.distance_to(site.to) * 0.45)
-			await _shot("cosa_28_2")
+			await _still("cosa_28_2")
 		29:
 			_look(Vector2(1.0, -0.35).normalized())
 			await _frames(60)
-			await _shot("cosa_29_1")
+			await _still("cosa_29_1")
 			await _key(KEY_E)
 			await _frames(40)
-			await _shot("cosa_29_2")
+			await _still("cosa_29_2")
 		30:
-			await _shot("cosa_30_1")
+			await _still("cosa_30_1")
 			_tricks._dry(site, 2)
 			await _frames(20)
-			await _shot("cosa_30_2")
+			await _still("cosa_30_2")
 
 
 func _shots_checks() -> void:
