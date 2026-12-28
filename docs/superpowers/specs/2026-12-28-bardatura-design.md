@@ -1,6 +1,6 @@
 # La Bardatura: progetto
 
-**Stato: da approvare da Davide.** Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1"). BD1 in corso.** Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
