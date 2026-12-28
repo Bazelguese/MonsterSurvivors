@@ -172,6 +172,10 @@ void vertex() {
 		if (in_front && ground > area_radius && distance(s, sa + sab * u) < reach) {
 			see_through = burst_amount;
 		}
+		// Nelle scene sparisce anche chi, di lato, finirebbe in primo piano.
+		if (icons_off > 0.5 && pv.z > subject_z * 0.72) {
+			see_through = burst_amount;
+		}
 	}
 }
 

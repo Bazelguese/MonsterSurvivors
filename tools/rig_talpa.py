@@ -7,7 +7,6 @@ import numpy as np
 
 import rig_mole
 import rig_mole_worker
-import rig_mole_evolve as evolve
 from rig_core import Part, cut, moved, over, smooth_shape, step, wipe
 from rig_four import Four
 
@@ -47,7 +46,7 @@ BONES = [
     ("hf2", "hf1", (160, 180), (158, 200)),
     ("hf3", "hf2", (158, 200), (134, 214)),
 ]
-ROLES = {**rig_mole.ROLES, "gather": evolve.GATHER, "emerge": evolve.EMERGE}
+ROLES = rig_mole.ROLES
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 # I cristalli sono duri: tremano appena e si fermano subito.
 LOOSE = [(c, 0.10, 520.0, 20.0) for c in ("c1", "c2", "c3", "c4", "c5", "c6")] + [("ruff", 0.35, 170.0, 13.0), ("crest", 0.35, 190.0, 13.0)]
@@ -152,5 +151,4 @@ def weigh(part, w):
 
 
 def clips():
-    r = Four(BONES, down=38.0, splay=(30.0, 24.0, -16.0, -12.0))
-    return {**rig_mole_worker.clips(r), evolve.GATHER: evolve.burrow(r), evolve.EMERGE: evolve.shake_off(r)}
+    return rig_mole_worker.clips(Four(BONES, down=38.0, splay=(30.0, 24.0, -16.0, -12.0)))

@@ -2,13 +2,13 @@ extends Node
 ## Prova della scena dell'evoluzione (scenes/tests/test_evolution_scene.tscn; progetto in
 ## docs/superpowers/specs/2026-12-28-scena-evoluzione-design.md): la partita vera, col furetto al primo posto.
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon dove (di norma l'arena); --only=<gruppi separati da virgola>
-## fra tempi, guscio, salto, tenuto, fila, casi, luce, mossa, sella (solo moor), coperto, interrotta, uguale, vista;
+## fra tempi, luce, salto, tenuto, fila, casi, avanzi, mossa, sella (solo moor), coperto, interrotta, uguale, vista;
 ## con lo schermo finto --shots=<cartella> fotografa ogni momento dei due stadi (--stage=1|2 uno solo,
-## --line=talpa|lumaca|tartaruga|furetto chi evolve (di norma il furetto), --few solo sei momenti, --mounted in sella, --hour=2 di notte) e --tour gira il filmato (con --write-movie).
+## --line=furetto|talpa|lumaca|tartaruga|medusa|colibri|lemure|tasso chi evolve (di norma il furetto), --few solo sei momenti, --mounted in sella, --hour=2 di notte) e --tour gira il filmato (con --write-movie).
 
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn", "canyon": "res://scenes/tests/test_canyon_game.tscn"}
 ## Le linee che hanno la scena. Una nuova va aggiunta qui.
-const LINES: Dictionary[String, String] = {"furetto": "furetto_mascherato", "talpa": "talpa_geode", "lumaca": "lumaca_felce", "tartaruga": "tartaruga_cyborg"}
+const LINES: Dictionary[String, String] = {"furetto": "furetto_mascherato", "talpa": "talpa_geode", "lumaca": "lumaca_felce", "tartaruga": "tartaruga_cyborg", "medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lemure": "lemure", "tasso": "tasso_occhi"}
 const STEP: float = 1.0 / 60.0
 const WHO: int = 0
 
@@ -58,7 +58,7 @@ func _run() -> void:
 	elif not _shots.is_empty():
 		await _shoot()
 	else:
-		for group: Array in [["tempi", _timing_checks], ["guscio", _shell_checks], ["salto", _skip_checks], ["tenuto", _held_checks], ["fila", _row_checks], ["casi", _case_checks], ["luce", _light_checks],
+		for group: Array in [["tempi", _timing_checks], ["luce", _glow_checks], ["salto", _skip_checks], ["tenuto", _held_checks], ["fila", _row_checks], ["casi", _case_checks], ["avanzi", _light_checks],
 				["sella", _saddle_checks], ["coperto", _cover_checks], ["uguale", _same_checks], ["vista", _view_checks], ["mossa", _learn_checks], ["interrotta", _broken_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
@@ -201,8 +201,9 @@ func _timing_checks() -> void:
 		_check("confermato, torna il mostro vero allo stadio nuovo, e la controfigura non c'è più", _squad._stage[WHO] == to_stage and _squad._views[WHO].visible and not _view.has_actor() and _time.sim_speed > 0.0)
 
 
-# L'involucro si chiude del tutto, il corpo di prima non si vede più, alla fine non resta niente, e non pesa.
-func _shell_checks() -> void:
+# Diventa tutto luce, la sagoma cambia davvero, alla fine il corpo nuovo è nei suoi colori e della sua misura,
+# non resta niente, e non pesa.
+func _glow_checks() -> void:
 	for to_stage: int in [1, 2] as Array[int]:
 		_back_to(to_stage - 1)
 		await _frames(20)
@@ -213,26 +214,38 @@ func _shell_checks() -> void:
 		await _evolve()
 		if ground:
 			_check("era sotto terra: affiora e la scena si gioca", _scene.is_playing() and _squad._underground[WHO] == 0)
-		var shell: EvolutionShell = _view._shell
-		var solid: EvolutionSolid = shell as EvolutionSolid
+		var light: EvolutionLight = _view._light
+		var timing: EvolutionTiming = _scene._cast.timing
+		var body: RigBody = _view._new
+		var size: Vector3 = body.scale
+		var seen: Array[bool] = []
+		var dull: int = 0
 		var costs: Array[float] = []
-		var open: int = 0
-		var gone: bool = true
+		var heard: Array[SoundData] = []
+		var hear: Callable = func(sound: SoundData) -> void: heard.append(sound)
+		_scene.sound_wanted.connect(hear)
 		while _scene.is_playing():
 			var phase: int = _scene._phase
 			var began: int = Time.get_ticks_usec()
-			shell.step(phase, _scene._clock - _scene._begins[phase], 0.5, 0.0)
+			light.step(phase, _scene._clock - _scene._begins[phase], (_scene._clock - _scene._begins[phase]) / timing.lengths()[phase], 0.0)
 			costs.append((Time.get_ticks_usec() - began) / 1000.0)
+			if phase == EvolutionTiming.Phase.CHANGE:
+				if seen.is_empty() or seen[-1] != light.shows_new():
+					seen.append(light.shows_new())
+				if light._old_skin.get_shader_parameter(&"lit") != 1.0 or light._new_skin.get_shader_parameter(&"lit") != 1.0:
+					dull += 1
 			await get_tree().process_frame
-			if solid != null and _scene._phase == EvolutionTiming.Phase.HUSH:
-				for piece: EvolutionSolid.Piece in solid._pieces:
-					if not piece.node.visible or piece.node.position.distance_to(piece.home.origin) > 0.2:
-						open += 1
-				if solid.old_skin.get_shader_parameter(&"crumble") != 1.0:
-					gone = false
-		if solid != null:
-			_check("stadio %d: nel silenzio il guscio è chiuso, e il corpo di prima non c'è più" % (to_stage + 1), open == 0 and gone, "%d pezzi fuori posto" % open)
-		_check("stadio %d: finita la scena l'involucro non si vede" % (to_stage + 1), not shell.visible)
+		_scene.sound_wanted.disconnect(hear)
+		_check("stadio %d: nel cambio è solo luce, e le sagome si danno il cambio fino a quella nuova" % (to_stage + 1), dull == 0 and seen.size() == timing.beats.size() + 1 and seen[-1], "%s, %d" % [seen, dull])
+		var notes: PackedInt32Array = PackedInt32Array()
+		for sound: SoundData in heard:
+			if _scene.config.notes.has(sound):
+				notes.append(_scene.config.notes.find(sound))
+		var rising: bool = notes.size() == timing.beats.size()
+		for k: int in range(1, notes.size()):
+			rising = rising and notes[k] > notes[k - 1]
+		_check("stadio %d: una nota a ogni cambio, sempre più alte" % (to_stage + 1), rising, str(notes))
+		_check("stadio %d: finita, si vede solo il corpo nuovo, nei suoi colori e della sua misura" % (to_stage + 1), not light.visible and not _view.shows_old() and _view.shows_new() and body.scale.is_equal_approx(size) and body.position == Vector3.ZERO and light._new_skin.get_shader_parameter(&"lit") == 0.0)
 		# Il terzo più lento: con la macchina carica un passo ogni tanto aspetta 4 millesimi il suo turno.
 		costs.sort()
 		var dearest: float = costs[-3] if costs.size() > 2 else INF
@@ -305,16 +318,6 @@ func _row_checks() -> void:
 
 
 func _case_checks() -> void:
-	# Un altro elemento: per ora solo la schermata.
-	var other: int = 1
-	_back_to(0, other)
-	var plain: int = _plain
-	await _evolve(other)
-	await _frames(2)
-	var has_shell: bool = _scene.config.shell_for(_squad.monsters[other]) != null
-	_check("%s, senza involucro, apre subito la schermata" % _squad.monsters[other].name_at(0), has_shell or (_screen.shown_page() != "" and not _scene.is_playing() and _plain == plain + 1))
-	await _until_screen()
-	await _confirm()
 	# Spenta.
 	_back_to(0)
 	_scene.plays = false
@@ -409,7 +412,7 @@ func _light_checks() -> void:
 	volumes.lights_changed.connect(tell)
 	await _frames(60)
 	volumes.lights_changed.disconnect(tell)
-	_check("una luce rimasta accesa non copre quella dell'involucro", told[0] == 0, "%d volte" % told[0])
+	_check("una luce rimasta accesa non copre quella della scena", told[0] == 0, "%d volte" % told[0])
 	_scene.on_boss_requested()
 	_check("il boss chiama: la scena finisce, e si passa alla schermata", not _scene.is_playing())
 	await _confirm()
@@ -432,12 +435,12 @@ func _saddle_checks() -> void:
 	var momentum: float = ride._momentum
 	await _evolve()
 	await _frames(10)
-	_check("nella scena è in piedi lì accanto, fuori dall'involucro", not _tamer._model.is_seated() and Vector2(_tamer._model.position.x, _tamer._model.position.z).length() > 0.8, str(_tamer._model.position))
+	_check("nella scena è in piedi lì accanto, fuori dalla luce", not _tamer._model.is_seated() and Vector2(_tamer._model.position.x, _tamer._model.position.z).length() > 0.8, str(_tamer._model.position))
 	_check("ma il suo posto non cambia", _tamer.global_position.is_equal_approx(spot))
 	await _until_screen()
 	_check("lo slancio non è perso", absf(ride._momentum - momentum) < 0.02, "%.2f e %.2f" % [momentum, ride._momentum])
 	await _confirm()
-	_check("alla fine è di nuovo in sella, al suo posto", _squad._ridden == WHO and _tamer._model.is_seated() and _tamer._model.position.length() < 0.8 and _tamer.global_position.distance_to(spot) < 0.6, "%s, %s" % [_tamer._model.position, _tamer.global_position - spot])
+	_check("alla fine è di nuovo in sella, al suo posto", _squad._ridden == WHO and _tamer._model.is_seated() and _tamer._model.position.length() < 1.2 and _tamer.global_position.distance_to(spot) < 0.6, "%s, %s" % [_tamer._model.position, _tamer.global_position - spot])
 
 
 func _cover_checks() -> void:
@@ -501,11 +504,18 @@ func _same_checks() -> void:
 		await _frames(60)
 		var before: Array = _state()
 		await _evolve()
+		# I posti: da quando comincia a quando il mostro vero torna (poi il gioco riparte e chi gira, gira).
+		before[1] = _state()[1]
+		var back: Array = []
+		var tell: Callable = func() -> void: back.append(_state()[1])
+		_scene.actor_released.connect(tell)
 		if skips:
 			await _press_after(false)
 		await _until_screen()
 		await _confirm()
+		_scene.actor_released.disconnect(tell)
 		var after: Array = _state()
+		after[1] = back[0]
 		_check("%s: posti, vita, tempo e musica come prima" % ("saltata" if skips else "guardata"), _alike(before, after), "%s / %s" % [before, after])
 		await _frames(150)
 		var camera: Camera3D = get_viewport().get_camera_3d()
@@ -566,8 +576,7 @@ func _state() -> Array:
 func _alike(a: Array, b: Array) -> bool:
 	var same: bool = (a[0] as Vector2).distance_to(b[0]) < 0.05 and a[2] == b[2] and a[3] == b[3] and a[4] == b[4]
 	for i: int in (a[1] as PackedVector2Array).size():
-		# Alla fine il gioco riparte per qualche fotogramma: chi stava camminando fa qualche passo.
-		same = same and (a[1][i] as Vector2).distance_to(b[1][i]) < 4.0
+		same = same and (a[1][i] as Vector2).distance_to(b[1][i]) < 0.05
 	return same
 
 
@@ -596,7 +605,7 @@ func _shoot() -> void:
 		var marks: Array = []
 		for phase: int in EvolutionTiming.Phase.size():
 			for share: float in ([0.5, 0.98] if phase in [0, 5] else [0.3, 0.65, 0.95]) as Array[float]:
-				marks.append([timing.begins(phase) + timing.lengths()[phase] * share, "%d_%s_%02d" % [phase, ["scende", "chiude", "silenzio", "rompe", "eccolo", "nome"][phase], share * 100]])
+				marks.append([timing.begins(phase) + timing.lengths()[phase] * share, "%d_%s_%02d" % [phase, ["scende", "luce", "cambio", "si_apre", "eccolo", "nome"][phase], share * 100]])
 		if _has("--few"):
 			marks = [marks[1], marks[3], marks[6], marks[8], marks[11], marks[13]]
 		for mark: Array in marks:

@@ -1242,6 +1242,8 @@ script = ExtResource("duel_announce")
 [connection signal="actor_wanted" from="EvolutionScene" to="Squad" method="on_actor_wanted"]
 [connection signal="actor_told" from="Squad" to="EvolutionScene" method="on_actor_told"]
 [connection signal="actor_released" from="EvolutionScene" to="Squad" method="on_actor_released"]
+[connection signal="mates_tinted" from="EvolutionScene" to="Squad" method="on_mates_tinted"]
+[connection signal="mates_cheered" from="EvolutionScene" to="Squad" method="on_mates_cheered"]
 [connection signal="watch_wanted" from="EvolutionScene" to="Tamer" method="on_watching"]
 [connection signal="framed" from="EvolutionScene" to="CameraRig" method="on_directed"]
 [connection signal="released" from="EvolutionScene" to="CameraRig" method="on_released"]

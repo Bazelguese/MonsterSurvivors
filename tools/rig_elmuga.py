@@ -6,7 +6,6 @@ import rig_heavy
 import rig_moves
 import rig_turtle
 import rig_turtle_machine
-import rig_turtle_evolve as evolve
 from rig_core import Part, cut, ellipse, moved, smooth_shape, step
 
 NAME = "tartaruga_2"
@@ -44,7 +43,7 @@ BONES = [
     ("hf2", "hf1", (168, 206), (164, 220)),
     ("hf3", "hf2", (164, 220), (142, 227)),
 ]
-ROLES = {**rig_moves.ROLES, "gather": evolve.GATHER, "emerge": evolve.EMERGE}
+ROLES = rig_moves.ROLES
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("tail1", 0.12, 140.0, 13.0), ("tail2", 0.25, 110.0, 11.0), ("tail3", 0.4, 90.0, 9.0), ("crest", 0.1, 300.0, 18.0)]
 
@@ -124,5 +123,4 @@ def weigh(part, w):
 
 
 def clips():
-    r = rig_turtle.Shell(BONES, bite=6.0, wide=2.0, down=15.0, splay=(18.0, 12.0, -8.0, -6.0), whip=(0.3, 0.32, 0.38), late=0.02)
-    return {**rig_turtle_machine.clips(r), evolve.GATHER: evolve.power_down(r), evolve.EMERGE: evolve.power_up(r)}
+    return rig_turtle_machine.clips(rig_turtle.Shell(BONES, bite=6.0, wide=2.0, down=15.0, splay=(18.0, 12.0, -8.0, -6.0), whip=(0.3, 0.32, 0.38), late=0.02))

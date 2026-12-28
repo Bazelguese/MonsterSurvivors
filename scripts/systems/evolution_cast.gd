@@ -7,7 +7,6 @@ var data: MonsterData
 var from_stage: int = 0
 var to_stage: int = 0
 var timing: EvolutionTiming
-var shell: EvolutionShellData
 ## Dove sta, sul terreno, e da che parte guarda sullo schermo.
 var at: Vector2 = Vector2.ZERO
 var place: Vector3 = Vector3.ZERO
@@ -23,10 +22,6 @@ var new_size: Vector2 = Vector2.ONE
 
 func new_name() -> String:
 	return data.name_at(to_stage)
-
-
-func new_stage() -> StageData:
-	return data.stages[to_stage]
 
 
 ## Quanto è grande la figura dentro il suo disegno (larga, alta), con i piedi in fondo.

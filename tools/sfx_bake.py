@@ -712,160 +712,72 @@ def evolution_done():
     return finish(room(chord + burst * 0.6, size=1.4, mix=0.35, tail=0.6))
 
 
-def evolve_fire_shut():
-    """La scena dell'evoluzione, il fuoco che chiude il mostro: una vampata che
-    sale coi piedi, scoppietta, e alla fine si spegne in un sibilo di brace."""
-    t = seconds(1.7)
-    rng = np.random.default_rng(611)
-    breath = 0.75 + 0.25 * lowpass(noise(t.size, 612), 9.0) / 0.05
-    roar = lowpass(noise(t.size, 613), glide(t, 260.0, 1500.0)) * swell(t, 0.62, 1.4) * np.clip(breath, 0.3, 1.6)
-    low = sine(glide(t, 58.0, 96.0)) * swell(t, 0.6, 1.2)
-    crackle = np.zeros_like(t)
-    for start in np.sort(rng.uniform(0.12, 1.45, 46)):
-        st = seconds(0.03)
-        pop = bandpass(noise(st.size, int(start * 9000)), 1500.0, 7000.0) * envelope(st, 0.0003, 0.004) * rng.uniform(0.25, 1.0)
-        crackle += place(1.7, pop, start)[: t.size]
-    hiss = highpass(noise(t.size, 614), 3800.0) * swell(t, 0.8, 5.0)
-    return finish(room(np.tanh(roar * 5.0) * 0.6 + low * 0.45 + crackle * 0.8 + hiss * 0.09, size=1.1, mix=0.2, tail=0.35))
+# La scena dell'evoluzione e' tutta in Re maggiore: la luce che sale, le note del cambio, l'accordo che si apre.
+EVOLVE_NOTES = (587.33, 659.26, 739.99, 880.0, 987.77, 1174.66, 1318.51, 1479.98, 1760.0)
 
 
-def evolve_fire_break():
-    """La scena dell'evoluzione, l'involucro di cenere si rompe: una botta secca,
-    la fiammata che si allarga, le scaglie che cadono e una nota calda che resta."""
-    t = seconds(1.8)
-    rng = np.random.default_rng(621)
-    punch = np.tanh(2.0 * sine(glide(t, 150.0, 38.0))) * envelope(t, 0.001, 0.16)
-    crack = bandpass(noise(t.size, 622), 900.0, 6500.0) * envelope(t, 0.0004, 0.03)
-    whoosh = lowpass(noise(t.size, 623), glide(t, 5200.0, 260.0)) * envelope(t, 0.02, 0.34)
-    flakes = np.zeros_like(t)
-    for start in np.sort(rng.uniform(0.05, 0.95, 34)):
-        st = seconds(0.05)
-        chip = bell(rng.uniform(1700.0, 4200.0), st, 0.008) * rng.uniform(0.1, 0.5) * (1.0 - start * 0.8)
-        flakes += place(1.8, chip, start)[: t.size]
-    warm = np.zeros_like(t)
-    for f, gain in ((146.83, 1.0), (220.0, 0.7), (293.66, 0.55), (440.0, 0.3)):
-        warm += gain * saw(f * np.ones_like(t), harmonics=6)
-    warm = lowpass(warm, glide(t, 2600.0, 500.0)) * envelope(t, 0.12, 0.55)
-    return finish(room(punch * 1.2 + crack * 0.7 + np.tanh(whoosh * 3.0) * 0.6 + flakes * 0.5 + warm * 0.2, size=1.4, mix=0.26, tail=0.5))
+def pluck(freq, length, decay=0.7):
+    """Una corda d'arpa: armoniche vere, le alte si spengono prima, con un'unghiata di campana in cima."""
+    t = seconds(length)
+    out = np.zeros_like(t)
+    for k in range(1, 9):
+        if freq * k < 15000.0:
+            out += np.sin(2.0 * np.pi * freq * k * t) / k ** 1.5 * np.exp(-t * (0.6 + 0.4 * k) / decay)
+    return (out + 0.12 * np.sin(2.0 * np.pi * freq * 3.98 * t) * np.exp(-t / 0.12)) * np.minimum(t / 0.003, 1.0)
 
 
-def evolve_earth_shut():
-    """La scena dell'evoluzione, la pietra che chiude il mostro: il terreno
-    brontola, le lastre si alzano raschiando e sbattono una dopo l'altra; l'ultima, pesante."""
-    t = seconds(1.6)
-    rng = np.random.default_rng(631)
-    rumble = lowpass(noise(t.size, 632), 150.0) * swell(t, 0.45, 0.9)
-    grind = bandpass(noise(t.size, 633), 240.0, 1300.0) * (0.45 + 0.55 * np.abs(np.sin(2 * np.pi * 7.3 * t + 2.0 * np.sin(4.0 * t)))) * swell(t, 0.5, 1.2)
-    knocks = np.zeros_like(t)
-    for k, start in enumerate(np.linspace(0.2, 0.96, 11) + rng.uniform(-0.03, 0.03, 11)):
-        kt = seconds(0.16)
-        f = rng.uniform(95.0, 210.0)
-        knock = np.tanh(2.0 * sine(glide(kt, f * 1.5, f * 0.7))) * envelope(kt, 0.001, 0.035) + bandpass(noise(kt.size, 640 + k), 400.0, 3200.0) * envelope(kt, 0.0006, 0.014) * 0.8
-        knocks += place(1.6, knock * (0.35 + 0.45 * k / 10), start)[: t.size]
-    lt = seconds(0.4)
-    last = np.tanh(2.4 * sine(glide(lt, 120.0, 40.0))) * envelope(lt, 0.001, 0.11) + bandpass(noise(lt.size, 655), 200.0, 2400.0) * envelope(lt, 0.001, 0.03)
-    return finish(room(rumble * 2.2 + grind * 0.4 + knocks + place(1.6, last, 1.04)[: t.size] * 1.1, size=1.2, mix=0.2, tail=0.35))
+def warm_chord(freqs, t, bright=1500.0):
+    """Archi e voci lontane: ogni nota tre volte, appena scordata, con un respiro lento."""
+    out = np.zeros_like(t)
+    for n, freq in enumerate(freqs):
+        for d, detune in enumerate((0.9965, 1.0, 1.0035)):
+            wave_ = freq * detune * (1.0 + 0.0025 * np.sin(2.0 * np.pi * (4.6 + 0.3 * n) * t + n + d))
+            out += saw(wave_, harmonics=10) / (1.0 + 0.25 * n)
+    return lowpass(out, bright) / len(freqs)
 
 
-def evolve_earth_break():
-    """La scena dell'evoluzione, il sasso si spacca: uno schianto secco, il boato
-    sotto, i pezzi che cadono, e tre note di cristallo che restano."""
-    t = seconds(1.9)
-    crack = bandpass(noise(t.size, 661), 700.0, 6000.0) * envelope(t, 0.0004, 0.028)
-    second = np.concatenate([np.zeros(seconds(0.07).size), crack])[: t.size] * 0.7
-    boom = np.tanh(2.4 * sine(glide(t, 110.0, 32.0))) * envelope(t, 0.002, 0.24)
-    rubble = rocks(t, 26, 662, 0.12) * np.exp(-t * 0.8)
-    rings = np.zeros_like(t)
-    for k, f in enumerate((587.33, 880.0, 1174.66)):
-        rt = seconds(1.3)
-        rings += place(1.9, bell(f, rt, 0.4, ((1.0, 1.0), (2.01, 0.35), (3.9, 0.12))) * envelope(rt, 0.002, 0.38), 0.12 + 0.09 * k)[: t.size]
-    return finish(room(crack + second + boom * 1.2 + rubble * 0.8 + rings * 0.26, size=1.5, mix=0.26, tail=0.5))
+def evolve_glow():
+    """La luce sale e lo riempie: un accordo caldo che cresce da niente, e l'arpa che lo accompagna in su."""
+    t = seconds(2.4)
+    pad = warm_chord((146.83, 220.0, 293.66, 369.99, 440.0), t, curve(t, 500.0, 2200.0)) * swell(t, 0.72, 1.3)
+    harp = np.zeros_like(t)
+    for start, freq, gain in ((0.12, 293.66, 0.5), (0.34, 369.99, 0.55), (0.54, 440.0, 0.6), (0.72, 587.33, 0.7), (0.88, 739.99, 0.75)):
+        harp += place(2.4, pluck(freq, 1.2) * gain, start)[: t.size]
+    air = highpass(noise(t.size, 621), 5000.0) * swell(t, 0.7, 2.5)
+    return finish(room(pad * 0.75 + harp * 0.42 + air * 0.05, size=1.7, mix=0.36, tail=0.8), fade=0.2)
 
 
-def evolve_nature_shut():
-    """La scena dell'evoluzione, la felce che si arrotola: foglie che strusciano
-    e girano sempre più strette, il gambo che scricchiola e si tende."""
-    t = seconds(1.6)
-    rng = np.random.default_rng(671)
-    turns = 3.0 + 7.0 * (t / t[-1]) ** 1.5
-    rustle = bandpass(noise(t.size, 672), glide(t, 900.0, 2200.0), glide(t, 4200.0, 8000.0)) * (0.35 + 0.65 * np.sin(np.pi * np.cumsum(turns) / RATE) ** 2) * swell(t, 0.7, 0.8)
-    creak = np.zeros_like(t)
-    for start in np.sort(rng.uniform(0.25, 1.35, 30)):
-        ct = seconds(0.03)
-        f = 260.0 + 340.0 * start + rng.uniform(-40.0, 40.0)
-        creak += place(1.6, sine(f, ct) * envelope(ct, 0.0006, 0.006) * rng.uniform(0.3, 1.0), start)[: t.size]
-    pull = sine(glide(t, 130.0, 260.0) * (1.0 + 0.012 * np.sin(2 * np.pi * 6 * t))) * swell(t, 0.8, 1.6)
-    kt = seconds(0.2)
-    knot = sine(glide(kt, 330.0, 180.0)) * envelope(kt, 0.001, 0.04)
-    return finish(room(rustle * 0.9 + creak * 0.5 + pull * 0.3 + place(1.6, knot, 1.04)[: t.size] * 0.7, size=1.0, mix=0.24, tail=0.35))
+def evolve_note(index):
+    """Una nota del cambio: arpa e campanella insieme, ogni volta piu' in alto."""
+    freq = EVOLVE_NOTES[index]
+    t = seconds(0.9)
+    return finish(room(pluck(freq, 0.9, 0.5) * 0.7 + bell(freq * 2.0, t, 0.3) * 0.16 + pluck(freq * 0.5, 0.9, 0.5) * 0.3, size=1.4, mix=0.32, tail=0.7), fade=0.1)
 
 
-def evolve_nature_break():
-    """La scena dell'evoluzione, la felce si srotola: uno schiocco, la frustata
-    che sale, le foglie che volano, e un accordo di legno e campanelle che sboccia."""
-    t = seconds(1.8)
-    snap = bandpass(noise(t.size, 681), 900.0, 5200.0) * envelope(t, 0.0005, 0.018) + sine(glide(t, 420.0, 150.0)) * envelope(t, 0.001, 0.05)
-    whip = bandpass(noise(t.size, 682), glide(t, 500.0, 3200.0), glide(t, 1800.0, 9000.0)) * place(1.8, swell(seconds(0.5), 0.45, 1.3), 0.0)[: t.size]
-    leaves = bandpass(noise(t.size, 683), 2400.0, 8000.0) * (0.4 + 0.6 * np.sin(2 * np.pi * 8 * t) ** 2) * envelope(t, 0.1, 0.45)
-    bloom = np.zeros_like(t)
-    for k, f in enumerate((293.66, 440.0, 587.33, 739.99, 880.0)):
-        bt = seconds(1.3)
-        note = bell(f, bt, 0.42, ((1.0, 1.0), (2.0, 0.3), (3.0, 0.12))) + 0.5 * triangle(f / 2, bt) * envelope(bt, 0.004, 0.2)
-        bloom += place(1.8, note * envelope(bt, 0.006, 0.4), 0.05 + 0.06 * k)[: t.size]
-    return finish(room(snap * 0.8 + whip * 0.8 + leaves * 0.34 + bloom * 0.34, size=1.3, mix=0.28, tail=0.5))
-
-
-def evolve_metal_shut():
-    """La scena dell'evoluzione, le piastre che si chiudono: un argano che sale a
-    scatti, lamiere che battono al loro posto, bulloni che si avvitano, e la chiusura."""
-    t = seconds(1.6)
-    rng = np.random.default_rng(691)
-    ratchet = np.zeros_like(t)
-    for start in np.arange(0.04, 1.0, 0.055):
-        rt = seconds(0.03)
-        ratchet += place(1.6, highpass(noise(rt.size, int(start * 5000)), 2600.0) * envelope(rt, 0.0004, 0.004) + sine(1900.0, rt) * envelope(rt, 0.0004, 0.003), start)[: t.size]
-    plates = np.zeros_like(t)
-    for k, start in enumerate((0.14, 0.2, 0.26, 0.38, 0.44, 0.5, 0.62, 0.69, 0.76)):
-        pt = seconds(0.3)
-        f = rng.uniform(210.0, 420.0)
-        clank = bell(f, pt, 0.05, ((1.0, 1.0), (1.47, 0.8), (2.09, 0.6), (2.56, 0.5), (3.9, 0.35))) + bandpass(noise(pt.size, 700 + k), 700.0, 4500.0) * envelope(pt, 0.0006, 0.012)
-        plates += place(1.6, clank * (0.4 + 0.05 * k), start)[: t.size]
-    screws = np.zeros_like(t)
-    for start in (0.32, 0.56, 0.82):
-        st = seconds(0.2)
-        screws += place(1.6, saw(glide(st, 330.0, 620.0), harmonics=10) * swell(st, 0.6, 1.0) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 38 * st))), start)[: t.size]
-    lt = seconds(0.6)
-    lock = np.tanh(2.0 * sine(glide(lt, 105.0, 52.0))) * envelope(lt, 0.001, 0.1) + 0.8 * bell(174.61, lt, 0.2, ((1.0, 1.0), (1.47, 0.7), (2.09, 0.5), (3.9, 0.2))) * envelope(lt, 0.001, 0.2)
-    return finish(room(ratchet * 0.4 + plates * 0.7 + screws * 0.1 + place(1.6, lock, 1.0)[: t.size], size=1.2, mix=0.22, tail=0.4))
-
-
-def evolve_metal_break():
-    """La scena dell'evoluzione, la corazza si apre: la molla che scatta, il gong
-    della lamiera grossa, le piastre che cadono e rotolano."""
-    t = seconds(2.0)
-    rng = np.random.default_rng(711)
-    release = bandpass(noise(t.size, 712), 900.0, 7000.0) * envelope(t, 0.0005, 0.03)
-    punch = np.tanh(2.0 * sine(glide(t, 130.0, 42.0))) * envelope(t, 0.001, 0.15)
-    gong = bell(146.83, t, 0.7, ((1.0, 1.0), (1.47, 0.8), (2.09, 0.6), (2.56, 0.5), (3.9, 0.3), (5.2, 0.18))) * envelope(t, 0.003, 0.6)
-    falls = np.zeros_like(t)
-    for start in np.sort(rng.uniform(0.3, 1.2, 9)):
-        ft = seconds(0.32)
-        f = rng.uniform(260.0, 640.0)
-        falls += place(2.0, bell(f, ft, 0.07, ((1.0, 1.0), (1.47, 0.8), (2.56, 0.6), (3.9, 0.4))) * rng.uniform(0.25, 0.8) * (1.3 - start), start)[: t.size]
-    return finish(room(release * 0.8 + punch + gong * 0.55 + falls * 0.55, size=1.5, mix=0.26, tail=0.5))
+def evolve_bloom():
+    """La luce si apre: l'arpa corre in su, e l'accordo pieno di Re maggiore arriva largo, con le campane."""
+    t = seconds(3.0)
+    pad = warm_chord((146.83, 220.0, 293.66, 369.99, 440.0, 587.33, 739.99), t, 2600.0) * envelope(t, 0.07, 0.95, hold=0.5)
+    low = (sine(73.42, t) + 0.5 * sine(146.83, t)) * envelope(t, 0.02, 0.8, hold=0.2)
+    run = np.zeros_like(t)
+    for k, freq in enumerate((293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.26, 739.99, 880.0, 987.77, 1174.66, 1479.98)):
+        run += place(3.0, pluck(freq, 1.4) * (0.4 + 0.03 * k), 0.028 * k)[: t.size]
+    bells = np.zeros_like(t)
+    for start, freq, gain in ((0.3, 1174.66, 0.5), (0.3, 1479.98, 0.35), (0.62, 1760.0, 0.3), (0.86, 2349.32, 0.22), (1.14, 2959.96, 0.14)):
+        bells += place(3.0, bell(freq, seconds(1.6), 0.7) * gain, start)[: t.size]
+    air = highpass(noise(t.size, 622), 6000.0) * envelope(t, 0.12, 0.5)
+    return finish(room(pad * 0.9 + low * 0.3 + run * 0.42 + bells * 0.3 + air * 0.05, size=1.8, mix=0.36, tail=0.9), fade=0.25)
 
 
 def evolve_name():
-    """La scena dell'evoluzione, il nome nuovo: un colpo basso di tamburo e due
-    note di ottone in quinta, corte."""
-    t = seconds(1.3)
-    drum = np.tanh(1.8 * sine(glide(t, 96.0, 48.0))) * envelope(t, 0.002, 0.2)
-    brass = np.zeros_like(t)
-    for f, gain in ((146.83, 1.0), (220.0, 0.8), (293.66, 0.7)):
-        for detune in (0.997, 1.003):
-            brass += gain * saw(f * detune * np.ones_like(t), harmonics=14)
-    brass = lowpass(brass, 300.0 + 2600.0 * envelope(t, 0.05, 0.3)) * envelope(t, 0.03, 0.35, hold=0.12)
-    return finish(room(drum + brass * 0.22, size=1.4, mix=0.3, tail=0.5))
+    """Il nome nuovo: tre note che salgono e si fermano sull'accordo, come un saluto."""
+    t = seconds(1.8)
+    out = np.zeros_like(t)
+    for start, freq, gain in ((0.0, 440.0, 0.7), (0.11, 587.33, 0.8), (0.22, 739.99, 1.0), (0.22, 880.0, 0.6)):
+        out += place(1.8, pluck(freq, 1.5, 0.8) * gain, start)[: t.size]
+        out += place(1.8, bell(freq * 2.0, seconds(1.2), 0.45) * gain * 0.12, start)[: t.size]
+    horns = warm_chord((146.83, 220.0, 293.66, 369.99), t, 1300.0) * envelope(np.maximum(t - 0.2, 0.0), 0.05, 0.5, hold=0.15)
+    return finish(room(out * 0.6 + horns * 0.5, size=1.6, mix=0.34, tail=0.7), fade=0.15)
 
 
 def item_pickup():
@@ -1423,14 +1335,9 @@ SOUNDS = {
     "reroll": reroll,
     "evolution_start": evolution_start,
     "evolution_done": evolution_done,
-    "evolve_fire_shut": evolve_fire_shut,
-    "evolve_fire_break": evolve_fire_break,
-    "evolve_earth_shut": evolve_earth_shut,
-    "evolve_earth_break": evolve_earth_break,
-    "evolve_nature_shut": evolve_nature_shut,
-    "evolve_nature_break": evolve_nature_break,
-    "evolve_metal_shut": evolve_metal_shut,
-    "evolve_metal_break": evolve_metal_break,
+    "evolve_glow": evolve_glow,
+    **{f"evolve_note_{k + 1}": (lambda k=k: evolve_note(k)) for k in range(len(EVOLVE_NOTES))},
+    "evolve_bloom": evolve_bloom,
     "evolve_name": evolve_name,
     "item_pickup": item_pickup,
     "monster_level_up": monster_level_up,

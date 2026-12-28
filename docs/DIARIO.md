@@ -6227,4 +6227,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato e corretto: i cristalli di Scavino e Drusore avevano ossa e tintinnii già scritti ma il forno non li collegava. Adesso oscillano anche in partita e nel duello.
 - La talpa che evolve mentre si sposta sotto terra affiora per la scena (prima l'avrebbe saltata).
 - Prove: `test_evolution_scene` 57 controlli, più `--line=talpa|lumaca|tartaruga` (gruppo nuovo `guscio`), in arena, brughiera e canyon.
-- Aperto: il giudizio di Davide, poi EV3 (Acqua, Aria, Fulmine, Corruzione); gli fps sul suo PC.
+- Giudizio di Davide, 2026-12-28: "No ho cambiato idea": niente effetti 3D, niente differenze di tipo; luce, "un momento gioioso, di speranza".
+
+## 2026-12-28 — La scena dell'evoluzione: la luce, per tutti
+
+- Tolti gli involucri di fuoco, pietra, felce e piastre coi loro gesti e suoni. Resta la regia: telecamera, sella, folla, salto.
+- Fatto: scintille dal prato, il corpo si riempie di luce, le due sagome si danno il cambio crescendo con note che salgono, poi si apre come un'alba, sbocciano fiori di luce e i compagni esultano. Uguale per tutte e 8 le linee: 5,5 secondi verso lo stadio 2, 7,1 verso il 3.
+- I compagni troppo vicini si fanno da parte, e i nemici in primo piano spariscono (prima no). Resta la correzione dei cristalli di Scavino e Drusore.
+- Prove: `test_evolution_scene` con le 8 linee, in arena, brughiera e canyon.
+- Aperto: il giudizio di Davide; gli fps sul suo PC; poi la prova generale.

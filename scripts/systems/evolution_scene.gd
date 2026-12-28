@@ -4,8 +4,7 @@ extends Node
 ## Sta fra EvolutionSystem ed EvolutionScreen: riceve le strade e l'evoluzione, gioca la scena sul campo e
 ## poi le passa alla schermata, tali e quali. Il gioco è già fermo (evolution_changed) e il mostro evolve
 ## solo alla conferma: qui si guarda e basta. Tempo vero.
-## Se il mostro non è in campo e in piedi, se il suo elemento non ha un involucro o se plays è spento, passa
-## subito tutto. Solo segnali e conti: i disegni sono di EvolutionView.
+## Se il mostro non è in campo e in piedi, se non ha lo scheletro o se plays è spento, passa subito tutto. Solo segnali e conti: i disegni sono di EvolutionView.
 
 ## Le strade e l'evoluzione, per la schermata.
 signal paths_passed(paths: Array[GrowthPathData])
@@ -16,18 +15,23 @@ signal offered_plain(monster: int, data: MonsterData, from_stage: int, to_stage:
 signal playing_changed(active: bool)
 ## Chi disegna nel mondo si nasconde, fino alla conferma.
 signal staged_changed(active: bool)
-## Alla Squadra: chi serve e di che colore si fanno gli altri; e la fine.
-signal actor_wanted(monster: int, tint: Color)
+## Alla Squadra: chi serve, di che colore si fanno gli altri e quanto posto gli lasciano (unità); e la fine.
+signal actor_wanted(monster: int, tint: Color, room: float)
 signal actor_released
+## Alla Squadra: la luce si è aperta, e i compagni tornano nei loro colori.
+signal mates_tinted(tint: Color)
+## E che esultino con lui.
+signal mates_cheered
 ## Al domatore: cosa guarda (Vector3.INF = finita) e di quanto si vede farsi da parte.
 signal watch_wanted(look: Vector3, aside: Vector2)
 ## Alla telecamera.
 signal framed(look: Vector3, tilt: float, turn: float, distance: float, lens: float)
 signal released(turn: float, at_once: bool)
 signal shaken(amount: float)
-## A orda e filtro: il protagonista (vuoto = finita), quanto è largo, e quanto è buio il resto.
+## A orda e filtro: il protagonista (vuoto = finita), quanto è largo; quanto è buio il resto, e quanto poi si
+## illumina tutto (0-1).
 signal shot_framed(points: PackedVector2Array, pad: float)
-signal darkened(amount: float)
+signal darkened(amount: float, dawn: float)
 ## A chi disegna erba e cespugli: si aprono davanti al mostro, sulla strada dello sguardo (way), per quella
 ## larghezza; amount = quanto (0 = niente).
 signal grass_parted(at: Vector2, way: Vector2, radius: float, amount: float)
@@ -135,7 +139,7 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 func _start(monster: int, data: MonsterData, from_stage: int, to_stage: int) -> void:
 	_told = false
 	if _cast != null:
-		actor_wanted.emit(monster, config.mates_tint)
+		actor_wanted.emit(monster, config.mates_tint, _pad() + config.elbow_room)
 	if not _told:
 		_cast = null
 		offered_plain.emit(monster, data, from_stage, to_stage, _how)
@@ -217,10 +221,9 @@ func _make_cast(monster: int, data: MonsterData, from_stage: int, to_stage: int)
 	if not plays or _boss_called or config == null or data == null or to_stage <= from_stage or to_stage >= data.stages.size():
 		return null
 	var cast: EvolutionCast = EvolutionCast.new()
-	cast.shell = config.shell_for(data)
 	cast.old_rig = data.rig_at(from_stage)
 	cast.new_rig = data.rig_at(to_stage)
-	if cast.shell == null or cast.old_rig == null or cast.new_rig == null:
+	if cast.old_rig == null or cast.new_rig == null:
 		return null
 	cast.monster = monster
 	cast.data = data
@@ -267,25 +270,37 @@ func advance(delta: float) -> void:
 		_phase += 1
 		_enter(_phase)
 	var at: float = _clock - _begins[_phase]
-	if _phase == EvolutionTiming.Phase.HUSH:
+	if _phase == EvolutionTiming.Phase.CHANGE:
 		while not _beats_left.is_empty() and at >= _beats_left[0]:
 			_beats_left.remove_at(0)
-			sound_wanted.emit(config.beat_sound)
-	darkened.emit(config.darkness * smoothstep(0.0, _cast.timing.descend, _clock))
+			_play_note(_cast.timing.beats.size() - _beats_left.size() - 1)
+	var opened: float = smoothstep(_begins[EvolutionTiming.Phase.BLOOM], _begins[EvolutionTiming.Phase.SHOWN] + 0.4, _clock)
+	darkened.emit(config.darkness * smoothstep(0.0, _cast.timing.descend, _clock) * (1.0 - opened), opened)
+	if opened > 0.0:
+		mates_tinted.emit(config.mates_tint.lerp(Color.WHITE, opened))
 	_frame()
 	scene_moved.emit(_phase, at, delta)
 
 
 func _enter(phase: int) -> void:
 	match phase:
-		EvolutionTiming.Phase.SHUT:
-			sound_wanted.emit(_cast.shell.shut_sound)
-		EvolutionTiming.Phase.BREAK:
-			sound_wanted.emit(_cast.shell.break_sound)
+		EvolutionTiming.Phase.GLOW:
+			sound_wanted.emit(config.glow_sound)
+		EvolutionTiming.Phase.BLOOM:
+			sound_wanted.emit(config.bloom_sound)
 			shaken.emit(_cast.timing.shake)
 			music_hushed.emit(false, config.music_back)
+		EvolutionTiming.Phase.SHOWN:
+			mates_cheered.emit()
 		EvolutionTiming.Phase.NAMED:
 			sound_wanted.emit(config.name_sound)
+
+
+# Le note salgono; se sono meno dei cambi, le ultime sono sempre le più alte.
+func _play_note(index: int) -> void:
+	var note: int = config.notes.size() - _cast.timing.beats.size() + index
+	if note >= 0 and note < config.notes.size():
+		sound_wanted.emit(config.notes[note])
 
 
 # Finita o saltata: si apre la schermata. Il corpo nuovo resta in piedi al suo posto fino alla conferma,
@@ -301,7 +316,7 @@ func _stop_watching() -> void:
 	_playing = false
 	released.emit(_from[2], false)
 	shot_framed.emit(PackedVector2Array(), 0.0)
-	darkened.emit(0.0)
+	darkened.emit(0.0, 0.0)
 	music_hushed.emit(false, config.music_back)
 	playing_changed.emit(false)
 
@@ -329,27 +344,33 @@ func _middle() -> Vector3:
 
 
 # A che distanza il mostro nuovo prende quella parte dello schermo.
-func _distance_for(share: float) -> float:
+func _distance_for(share: float, size: Vector2 = Vector2.ZERO) -> float:
 	var half: float = tan(deg_to_rad(config.lens * 0.5))
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	var wide: float = _cast.new_size.x / (2.0 * half * config.widest * view.x / maxf(view.y, 1.0))
+	if size == Vector2.ZERO:
+		size = _cast.new_size
+	var wide: float = size.x / (2.0 * half * config.widest * view.x / maxf(view.y, 1.0))
 	# Un mostro lungo e basso lo ferma la larghezza: da più lontano, nelle stesse proporzioni.
-	return maxf(_cast.new_size.y / (2.0 * half * share), wide * _cast.timing.shares.y / share)
+	return maxf(size.y / (2.0 * half * share), wide * _cast.timing.shares.y / share)
 
 
 func _frame() -> void:
 	var timing: EvolutionTiming = _cast.timing
 	var down: float = smoothstep(0.0, timing.descend, _clock)
-	var hushed: float = smoothstep(timing.descend, _begins[EvolutionTiming.Phase.BREAK], _clock)
-	var broken: float = 1.0 - pow(1.0 - clampf((_clock - _begins[EvolutionTiming.Phase.BREAK]) / (timing.breaks * 1.6), 0.0, 1.0), 3.0)
-	var last: float = smoothstep(_begins[EvolutionTiming.Phase.BREAK], timing.total(), _clock)
+	var hushed: float = smoothstep(timing.descend, _begins[EvolutionTiming.Phase.BLOOM], _clock)
+	# Da vicino a quello di prima, e indietreggia mentre cresce.
+	var grown: float = smoothstep(_begins[EvolutionTiming.Phase.CHANGE], _begins[EvolutionTiming.Phase.BLOOM], _clock)
+	var size: Vector2 = _cast.old_size.max(_cast.new_size * 0.55).lerp(_cast.new_size, grown)
+	var look: Vector3 = _cast.place + Vector3.UP * size.y * config.look_height
+	var broken: float = 1.0 - pow(1.0 - clampf((_clock - _begins[EvolutionTiming.Phase.BLOOM]) / (timing.bloom * 1.6), 0.0, 1.0), 3.0)
+	var last: float = smoothstep(_begins[EvolutionTiming.Phase.BLOOM], timing.total(), _clock)
 	var tilt: float = lerpf(lerpf(timing.tilts.x, timing.tilts.y, hushed), lerpf(timing.tilts.z, timing.tilts.w, last), broken)
-	var near: float = lerpf(_distance_for(timing.shares.x), _distance_for(timing.shares.y), hushed)
+	var near: float = lerpf(_distance_for(timing.shares.x, size), _distance_for(timing.shares.y, size), hushed)
 	var far: float = lerpf(_distance_for(timing.shares.z), _distance_for(timing.shares.w), last)
 	var distance: float = lerpf(near, far, broken)
 	var turn: float = _turn + timing.drift * last
 	var start_turn: float = _turn + rad_to_deg(angle_difference(deg_to_rad(_turn), deg_to_rad(_from[2])))
-	framed.emit((_from[0] as Vector3).lerp(_middle(), down), lerpf(_from[1], tilt, down), lerpf(start_turn, turn, down), lerpf(_from[3], distance, down), lerpf(_from[4], config.lens, down))
+	framed.emit((_from[0] as Vector3).lerp(look, down), lerpf(_from[1], tilt, down), lerpf(start_turn, turn, down), lerpf(_from[3], distance, down), lerpf(_from[4], config.lens, down))
 
 
 # Da che parte guardarlo: da dove si stava guardando, o dal lato libero più vicino.
@@ -402,7 +423,7 @@ func _pad() -> float:
 
 # --- Il domatore ---
 
-# È in sella a chi evolve, o gli sta così addosso che finirebbe nell'involucro.
+# È in sella a chi evolve, o gli sta così addosso che finirebbe nella luce.
 func _steps_aside() -> bool:
 	return _rides or _tamer.distance_to(_cast.at) < _pad() + config.elbow_room
 

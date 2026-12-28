@@ -1616,11 +1616,20 @@ signal actor_told(monster: int, at: Vector2, looks_right: bool, rides: bool)
 var _actor: int = -1
 var _actor_flips: Dictionary[int, bool] = {}
 var _mates_tint: Color = Color.WHITE
+var _actor_room: float = 0.0
+## Quanto è svelto chi gli fa posto (unità al secondo).
+const ROOM_SPEED: float = 7.0
+# Da quanti secondi esultano (sotto zero = non ancora). Due saltelli, uno dopo l'altro: quanto durano e quanto
+# si alzano, in altezze del disegno; e di quanto parte dopo ognuno.
+var _cheering: float = -1.0
+const CHEER_HOP: float = 0.38
+const CHEER_LIFT: float = 0.13
+const CHEER_LATER: float = 0.13
 
 
 ## Da collegare al segnale actor_wanted: il mostro sparisce, al suo posto c'è la controfigura; gli altri si
 ## fermano dove sono, si scuriscono (tint) e lo guardano. Nessuno cambia posto.
-func on_actor_wanted(monster: int, tint: Color) -> void:
+func on_actor_wanted(monster: int, tint: Color, room: float) -> void:
 	if not _is_set_up or _actor >= 0 or monster < 0 or monster >= monsters.size() or not _scene_spots.is_empty():
 		return
 	if _is_out(monster) or _is_down(monster) or _arriving[monster] == 1 or _bones_of(monster) == null:
@@ -1631,17 +1640,30 @@ func on_actor_wanted(monster: int, tint: Color) -> void:
 		return
 	_actor = monster
 	_mates_tint = tint
+	_actor_room = room
+	_cheering = -1.0
 	_actor_flips.clear()
 	for i: int in monsters.size():
 		_actor_flips[i] = _view_sprites[i].flip_h
 		(_views[i].get_node("Halo") as Node3D).visible = false
 		(_views[i].get_node("Ring") as Node3D).visible = false
 	_views[monster].visible = false
-	# Il mucchio di terra da cui è affiorata starebbe acceso sotto l'involucro.
+	# Il mucchio di terra da cui è affiorata starebbe acceso sotto di lei.
 	(get_node(^"Dirt") as Node3D).visible = false
+	_clods.visible = false
 	if monster == _ridden:
 		saddle_changed.emit(Transform3D.IDENTITY, 0.0)
 	actor_told.emit(monster, _world_positions[monster], _view_sprites[monster].flip_h != _faces_right(monster), monster == _ridden)
+
+
+## Da collegare al segnale mates_tinted: di che colore si vedono gli altri, finché la scena dura.
+func on_mates_tinted(tint: Color) -> void:
+	_mates_tint = tint
+
+
+## Da collegare al segnale mates_cheered: è evoluto, e chi gli sta attorno esulta.
+func on_mates_cheered() -> void:
+	_cheering = 0.0
 
 
 ## Da collegare al segnale actor_released: torna il mostro vero, com'è adesso.
@@ -1651,6 +1673,7 @@ func on_actor_released() -> void:
 	_views[_actor].visible = true
 	_actor = -1
 	(get_node(^"Dirt") as Node3D).visible = true
+	_clods.visible = true
 	for i: int in monsters.size():
 		(_views[i].get_node("Halo") as Node3D).visible = true
 		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
@@ -1660,6 +1683,9 @@ func on_actor_released() -> void:
 
 # Il gioco è fermo: gli altri respirano (tempo vero) e guardano chi evolve.
 func _watch_actor(delta: float) -> void:
+	var before: float = _cheering
+	if _cheering >= 0.0:
+		_cheering += delta
 	for i: int in monsters.size():
 		if i == _actor or _is_out(i) or _arriving[i] == 1:
 			continue
@@ -1674,9 +1700,35 @@ func _watch_actor(delta: float) -> void:
 			if absf(side) > FACING_MIN_STEP:
 				_view_sprites[i].flip_h = (side > 0.0) != _faces_right(i)
 			_animate(i, monsters[i], Vector2.ZERO, 0.0 if _underground[i] == 1 else delta)
+			_make_room(i, delta)
+			_cheer(i, before)
 		_view_sprites[i].modulate *= _mates_tint
 		if _bones_of(i) != null:
 			_bones[i].follow(_shadow_look(i))
+
+
+func _cheer(i: int, before: float) -> void:
+	if _cheering < 0.0 or _bones_of(i) == null:
+		return
+	var late: float = CHEER_LATER * (i % 4)
+	if before <= late and _cheering > late:
+		_bones[i].cheer()
+	var hops: float = (_cheering - late) / CHEER_HOP
+	if hops > 0.0 and hops < 2.0:
+		_view_sprites[i].position += _view_sprites[i].basis.y.normalized() * absf(sin(PI * hops)) * CHEER_LIFT * _sprite_size(i) / monsters[i].radius
+
+
+# Chi gli sta addosso si vede farsi da parte, di fianco e un po' indietro. Il suo posto vero non cambia: finita
+# la scena torna lì.
+func _make_room(i: int, delta: float) -> void:
+	var here: Vector2 = Vector2(_views[i].global_position.x, _views[i].global_position.z)
+	var off: Vector2 = here - _world_positions[_actor]
+	if off.length() >= _actor_room:
+		return
+	var side: float = off.dot(_screen_right)
+	var way: Vector2 = _screen_right * (1.0 if side > 0.0 or (side == 0.0 and i % 2 == 0) else -1.0)
+	var back: Vector2 = Vector2(_screen_right.y, -_screen_right.x)
+	_place_view(i, here.move_toward(_world_positions[_actor] + (way * 1.1 + back * 0.4) * _actor_room, delta * ROOM_SPEED))
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---

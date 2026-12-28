@@ -6,7 +6,6 @@ import numpy as np
 import rig_heavy
 import rig_mole
 import rig_mole_geode
-import rig_mole_evolve as evolve
 from rig_core import Part, cut, ellipse, moved, over, poly_mask, smooth_shape, step
 from rig_four import Four
 
@@ -50,7 +49,7 @@ BONES = [
     ("hf2", "hf1", (168, 182), (166, 202)),
     ("hf3", "hf2", (166, 202), (142, 216)),
 ]
-ROLES = {**rig_mole.ROLES, "emerge": evolve.EMERGE}
+ROLES = rig_mole.ROLES
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [(c, 0.10, 520.0, 20.0) for c in rig_mole.CRYSTALS] + [("ruff", 0.35, 170.0, 12.0)]
 
@@ -154,5 +153,4 @@ def weigh(part, w):
 
 
 def clips():
-    r = Four(BONES, down=36.0, splay=(24.0, 18.0, -14.0, -10.0))
-    return {**rig_mole_geode.clips(r), evolve.EMERGE: evolve.grow(r)}
+    return rig_mole_geode.clips(Four(BONES, down=36.0, splay=(24.0, 18.0, -14.0, -10.0)))

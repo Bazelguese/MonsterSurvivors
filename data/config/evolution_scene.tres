@@ -2,46 +2,55 @@
 
 [ext_resource type="Script" path="res://scripts/resources/evolution_scene_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/evolution_timing.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/resources/evolution_shell_data.gd" id="3"]
-[ext_resource type="Resource" path="res://data/evolution/fire.tres" id="fire"]
-[ext_resource type="Resource" path="res://data/evolution/earth.tres" id="earth"]
-[ext_resource type="Resource" path="res://data/evolution/nature.tres" id="nature"]
-[ext_resource type="Resource" path="res://data/evolution/metal.tres" id="metal"]
-[ext_resource type="Resource" path="res://data/sounds/evolve_beat.tres" id="beat"]
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_glow.tres" id="glow"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_bloom.tres" id="bloom"]
 [ext_resource type="Resource" path="res://data/sounds/evolve_name.tres" id="name"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_1.tres" id="n1"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_2.tres" id="n2"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_3.tres" id="n3"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_4.tres" id="n4"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_5.tres" id="n5"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_6.tres" id="n6"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_7.tres" id="n7"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_8.tres" id="n8"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_note_9.tres" id="n9"]
 
 [sub_resource type="Resource" id="second"]
 script = ExtResource("2")
 descend = 0.6
-shut = 1.0
-hush = 0.4
-breaks = 0.4
-shown = 1.0
-named = 0.8
-shares = Vector4(0.6, 0.72, 0.5, 0.56)
+glow = 0.9
+change = 1.4
+bloom = 0.5
+shown = 1.1
+named = 1.0
+beats = PackedFloat32Array(0.15, 0.45, 0.7, 0.9, 1.06)
+shares = Vector4(0.5, 0.56, 0.46, 0.52)
 tilts = Vector4(17, 12, 8, 9)
 drift = 7.0
-shake = 0.2
+shake = 0.0
 
 [sub_resource type="Resource" id="third"]
 script = ExtResource("2")
 descend = 0.8
-shut = 1.4
-hush = 1.0
-breaks = 0.6
+glow = 1.2
+change = 2.1
+bloom = 0.6
 shown = 1.2
-named = 1.0
-beats = PackedFloat32Array(0.22, 0.66)
-shares = Vector4(0.56, 0.72, 0.46, 0.55)
+named = 1.2
+beats = PackedFloat32Array(0.2, 0.55, 0.86, 1.13, 1.36, 1.55, 1.7)
+shares = Vector4(0.48, 0.58, 0.42, 0.52)
 tilts = Vector4(17, 11, 5, 7)
 drift = 10.0
-shake = 0.35
+shake = 0.0
 
 [resource]
 script = ExtResource("1")
 second = SubResource("second")
 third = SubResource("third")
-shells = Array[ExtResource("3")]([ExtResource("fire"), ExtResource("earth"), ExtResource("nature"), ExtResource("metal")])
 skip_from = 0.33
-beat_sound = ExtResource("beat")
+flowers = PackedColorArray(1, 0.95, 0.78, 1, 1, 0.74, 0.44, 1, 1, 0.72, 0.6, 1, 0.72, 0.9, 1, 1)
+glow_sound = ExtResource("glow")
+notes = Array[ExtResource("3")]([ExtResource("n1"), ExtResource("n2"), ExtResource("n3"), ExtResource("n4"), ExtResource("n5"), ExtResource("n6"), ExtResource("n7"), ExtResource("n8"), ExtResource("n9")])
+bloom_sound = ExtResource("bloom")
 name_sound = ExtResource("name")
