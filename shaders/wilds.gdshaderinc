@@ -30,6 +30,10 @@ float vnoise(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
 float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoise(p * 4.7 + 1.7) * 0.15; }
+#include "res://shaders/moor_change.gdshaderinc"
+// I colori di quello che cambia sono pensati per la brughiera, senza la luce della notte sopra: qui si schiariscono.
+uniform float change_gain = 1.35;
+uniform float quarter_gain = 1.75;
 
 vec2 map_uv(vec2 p) { return (clamp((p - terrain_rect.xy) / terrain_rect.zw, 0.0, 1.0) * (terrain_grid - 1.0) + 0.5) / terrain_grid; }
 
@@ -72,6 +76,16 @@ vec2 sickness(vec2 p, float wide) {
 		float inside = smoothstep(sick[k].z + wide + 2.0, sick[k].z + wide - 4.0, d);
 		float healed = sick[k].w > 0.0 ? smoothstep(sick[k].w + 0.8, sick[k].w - 0.8, d) : 0.0;
 		most = max(most, vec2(inside * (1.0 - healed), sick[k].w > 0.0 ? inside * smoothstep(1.6, 0.0, abs(d - sick[k].w)) : 0.0));
+	}
+	return most;
+}
+// Quanto qui la terra di una roccaforte è già guarita (0-1).
+float healed(vec2 p) {
+	float most = 0.0;
+	for (int k = 0; k < SICK; k++) {
+		if (sick[k].w <= 0.0) { continue; }
+		float d = distance(p, sick[k].xy);
+		most = max(most, smoothstep(sick[k].z + 7.0, sick[k].z + 1.0, d) * smoothstep(sick[k].w + 0.8, sick[k].w - 0.8, d));
 	}
 	return most;
 }

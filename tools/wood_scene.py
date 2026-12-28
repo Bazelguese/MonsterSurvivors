@@ -24,8 +24,8 @@ MORE = {  # che altro cambia nei nodi della brughiera
     "ZonesEvents": 'map_shape = ExtResource("shape")\n',
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": "middle = Vector2(-300, 60)\n",
-    # Quello che ha ancora i posti della brughiera: passo N4.
-    "ZonesDraw": "with_obstacles = false\nwith_quarter = false\n",
+    "ZonesErrandView": "fog_span = Vector2(90, 420)\n",
+    "ZonesObstacleView": "fog_span = Vector2(90, 420)\n",
 }
 LISTS = {"Moor": 'node_paths=PackedStringArray("land", "growth", "camera")'}
 WILD = '''[node name="Land" type="Node3D" parent="." index="0"]
