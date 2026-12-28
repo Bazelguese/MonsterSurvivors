@@ -6235,7 +6235,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: scintille dal prato, il corpo si riempie di luce, le due sagome si danno il cambio crescendo con note che salgono, poi si apre come un'alba, sbocciano fiori di luce e i compagni esultano. Uguale per tutte e 8 le linee: 5,5 secondi verso lo stadio 2, 7,1 verso il 3.
 - I compagni troppo vicini si fanno da parte, e i nemici in primo piano spariscono (prima no). Resta la correzione dei cristalli di Scavino e Drusore.
 - Prove: `test_evolution_scene` con le 8 linee, in arena, brughiera e canyon.
-- Aperto: il giudizio di Davide; gli fps sul suo PC; poi la prova generale.
+- Giudizio di Davide, 2026-12-28: "Sì, va bene così".
+- Prova generale: tre partite automatiche intere fino al duello (arena, canyon, brughiera), con la scena accesa e i menu aperti ogni tanto; nessun errore di script.
+- Aperto: gli fps sul PC di Davide.
 
 ## 2026-12-28 — La prova dell'uscita dalla raffica che sbagliava 2 controlli
 

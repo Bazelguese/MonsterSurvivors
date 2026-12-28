@@ -1,6 +1,6 @@
 # La scena dell'evoluzione
 
-*2026-12-28. Chiesta da Davide: "Vorrei aggiungere una sequenza animata per quando i mostri si evolvono". Dove si svolge l'ha scelto lui: **"Sul campo, scrivi il progetto"** (scartato: un luogo buio a parte). Il resto è la proposta di Claude che ha visto prima di rispondere, più le scelte segnate "di Claude" qui sotto. **Approvato da Davide il 2026-12-28 ("Approvo"). EV1, il furetto, è costruito e approvato lo stesso giorno ("Scena ok, fai EV2"). Visto EV2 (pietra, felce e piastre in 3D), ha cambiato idea: "non voglio più un effetto 3d così ma vorrei che fosse una cosa più alla pokemon, ovvero la luce, magari qualche effetto particolare generico ma non andrei con la differenza di tipo, deve essere un momento gioioso, di speranza". Gli involucri degli elementi sono stati tolti (sono nella storia del ramo, commit 56396ce8) e questo documento descrive la luce. Aspetta il suo giudizio.***
+*2026-12-28. Chiesta da Davide: "Vorrei aggiungere una sequenza animata per quando i mostri si evolvono". Dove si svolge l'ha scelto lui: **"Sul campo, scrivi il progetto"** (scartato: un luogo buio a parte). Il resto è la proposta di Claude che ha visto prima di rispondere, più le scelte segnate "di Claude" qui sotto. **Approvato da Davide il 2026-12-28 ("Approvo"). EV1, il furetto, è costruito e approvato lo stesso giorno ("Scena ok, fai EV2"). Visto EV2 (pietra, felce e piastre in 3D), ha cambiato idea: "non voglio più un effetto 3d così ma vorrei che fosse una cosa più alla pokemon, ovvero la luce, magari qualche effetto particolare generico ma non andrei con la differenza di tipo, deve essere un momento gioioso, di speranza". Gli involucri degli elementi sono stati tolti (sono nella storia del ramo, commit 56396ce8) e questo documento descrive la luce, approvata da lui lo stesso giorno ("Sì, va bene così").***
 
 ## Perché
 L'evoluzione è il momento più importante per un mostro e oggi passa in un lampo: il gioco si ferma, si apre la schermata delle strade col mostro nuovo già sul poster, e sul campo il corpo cambia di colpo. (Il perché è una lettura di Claude, non corretta da Davide.)
@@ -62,7 +62,7 @@ Dopo ognuno un video, e si aspetta il giudizio di Davide.
 
 1. **EV1, il furetto.** Tutta la regia (telecamera, buio, folla, sella, salto, nome, casi particolari). Fatto; il suo fuoco è stato tolto.
 2. ~~EV2, i solidi; EV3, i fluidi~~: tolti il 2026-12-28.
-3. **La luce, per tutte e otto le linee.** Fatto il 2026-12-28, da giudicare.
+3. **La luce, per tutte e otto le linee.** Fatto e approvato il 2026-12-28.
 4. **EV4, la prova generale:** partite automatiche intere in arena, canyon e brughiera, e gli fps.
 
 ## Per chi costruisce
