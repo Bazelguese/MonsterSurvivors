@@ -153,6 +153,8 @@ var drop_hit: bool = false
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): come ogni mostro ha
 ## lasciato il boss in questo round (null = non ha preparato).
 var prepared: Array[DuelOpeningData] = []
+## Come l'ha lasciato chi ha difeso, nel turno del boss di prima, essendo rimasto fermo.
+var guarded: Array[DuelOpeningData] = []
 ## Come l'ha lasciato chi in questo round è uscito per un cambio.
 var prepared_gone: Array[DuelOpeningData] = []
 ## Il domatore prende di più (prezzo di un potenziamento), fino a questo giro.
@@ -185,6 +187,7 @@ func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> 
 	states = boss_states
 	lines = counters
 	prepared.resize(system._setup.fighters.size())
+	guarded.resize(system._setup.fighters.size())
 	cheers.resize(system._setup.fighters.size())
 	keeps.resize(system._setup.fighters.size())
 	_more_cheers.resize(system._setup.fighters.size())
@@ -196,6 +199,7 @@ func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> 
 ## Il round finisce: quello che si era preparato non vale più.
 func clear_preparations() -> void:
 	prepared.fill(null)
+	guarded.fill(null)
 	prepared_gone.clear()
 	_tell_preparations()
 
@@ -203,9 +207,25 @@ func clear_preparations() -> void:
 # Le voci dopo l'ultimo mostro sono di chi è uscito.
 func _tell_preparations() -> void:
 	var told: Array[DuelOpeningData] = prepared.duplicate()
+	for i: int in guarded.size():
+		if told[i] == null:
+			told[i] = guarded[i]
+		elif guarded[i] != null:
+			told.append(guarded[i])
 	told.append_array(prepared_gone)
 	told.append_array(duel._passives.openings())
 	duel.preparations_changed.emit(told)
+
+
+## Chi ha difeso lascia il boss così fino alla fine del turno del giocatore.
+func leave_guarded(fighter: int, opening: DuelOpeningData) -> void:
+	guarded[fighter] = opening
+	_tell_preparations()
+
+
+## Vero se il mostro ha preparato, con una mossa o difendendo.
+func has_prepared(fighter: int) -> bool:
+	return prepared[fighter] != null or guarded[fighter] != null
 
 
 ## Vero se la mossa chiude solo grazie a un compagno.
@@ -218,7 +238,7 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 	if not waits_companion(data) or data.opening == null:
 		return false
 	for i: int in prepared.size():
-		if i != fighter and prepared[i] == data.opening:
+		if i != fighter and (prepared[i] == data.opening or guarded[i] == data.opening):
 			return true
 	return prepared_gone.has(data.opening) or duel._passives.opens_for(fighter, data)
 
@@ -298,7 +318,7 @@ func _discount_after(fighter: int, data: DuelMoveData) -> float:
 func _opens_text(fighter: int, data: DuelMoveData, focus_left: float) -> String:
 	var costs: Dictionary[String, float] = opens(fighter, data)
 	var verb: String = "apre"
-	if costs.is_empty() and duel._class.partner_step() > 0.0 and prepared[fighter] == null:
+	if costs.is_empty() and duel._class.partner_step() > 0.0 and not has_prepared(fighter):
 		costs = opens(fighter, data, true)
 		verb = "rinforza"
 	if costs.is_empty():
@@ -1230,9 +1250,11 @@ func fighter_left(fighter: int) -> void:
 	set_honed(fighter, false)
 	keeps[fighter] = 0
 	latched.erase(fighter)
-	if prepared[fighter] != null:
-		prepared_gone.append(prepared[fighter])
-		prepared[fighter] = null
+	if has_prepared(fighter):
+		for left: Array[DuelOpeningData] in [prepared, guarded]:
+			if left[fighter] != null and not prepared_gone.has(left[fighter]):
+				prepared_gone.append(left[fighter])
+			left[fighter] = null
 		_tell_preparations()
 	if taunt_by == fighter:
 		taunt = null

@@ -6265,3 +6265,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretta anche `test_link_focus`, rossa da quando c'è Hit and Run: chi la usava usciva dal campo e restava fuori per tutta la prova. Rimessa a posto, ha trovato un difetto vero degli incastri: un nemico inchiodato da una mossa Ancora si faceva tirare da una mossa Perno. Corretto.
 - Ogni tanto è rossa, anche senza questo lavoro, `test_common_moves` "assalto" (provata sulle due versioni).
 - Aperto: il giudizio di Davide. Poi le difese che preparano e le otto mosse miste nuove.
+
+## 2026-12-28 — Le difese che preparano ("Si sente, vai avanti")
+
+- **Fatto**: un colpo dato in difesa fa reazione; quello che dura poco vale per il turno dopo. Chi è rimasto fermo, difendendo, lascia il boss spiazzato (Devia), distratto (Difende) o logorato (Assiste) per tutto il turno dopo.
+- **Fatto, a schermo**: un foglietto sotto le voci dice la reazione, il prezzo, come resta il boss e chi può chiudere; "boss spiazzato" sta anche fra gli esiti della carta. Dopo si legge accanto al boss e nella casella di chi l'ha fatto.
+- **Misurato**: le vittorie cambiano al massimo di 5 punti; con 4 mostri il duello dura circa un giro in meno. Il limite di una volta per turno non serve.
+- **Verificato**: prova nuova `test_duel_defences` (71, con 90 duelli a caso in cui il boss perde quanto promesso dalla carta) e gruppo `defences` di `test_duel_help`; rilanciate le altre prove del duello.
+- Aperto: il giudizio di Davide. Poi le otto mosse miste nuove, cinque delle quali si usano in difesa, e le cinque mosse da sistemare.

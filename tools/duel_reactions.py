@@ -108,6 +108,20 @@ R = {
         dict(amount=0.014, count=5, price_amount=0.05)),
 }
 
+# Come lo dice (frase, prezzo) quando la fa un colpo dato in difesa: "questo giro" sta finendo,
+# quindi quelle che durano poco valgono per il turno dopo.
+IN_HELP = {
+    "vampata": ("Per tutto il tuo prossimo turno ogni mossa che lo colpisce lascia uno strato di bruciatura.", ""),
+    "affilatura": ("Per tutto il tuo prossimo turno le mosse della squadra costano {n} Focus in meno.", ""),
+    "radici": ("Resta girato verso chi difende adesso: nel suo prossimo turno gli attacchi vanno tutti su di lui.", ""),
+    "filone": ("Chi difende adesso trova il filone: +{n} {line}.", ""),
+    "risacca": ("La mossa di chi difende torna: lo colpisce, a metà, all'inizio del tuo turno.", ""),
+    "innesto": ("Un ramo obbedisce a voi: alla fine del tuo prossimo turno il boss si colpisce da solo, {n}.", ""),
+    "spolpato": ("Per i tuoi prossimi due turni ogni colpo gli toglie {n} in più.", ""),
+    "ritorno": ("", "chi difende adesso riposa il giro dopo"),
+    "fermo_immagine": ("Nel suo prossimo turno perde un attacco.", "il primo colpo del tuo turno non lo ferisce"),
+}
+
 
 def kinds():
     text = (ROOT / "scripts/resources/duel_reaction_data.gd").read_text()
@@ -123,6 +137,8 @@ def check():
     used = [row[0] for row in R.values()]
     if sorted(used) != sorted(kinds()):
         wrong.append(f"ogni genere una volta sola: {sorted(set(kinds()) ^ set(used))}")
+    for name in set(IN_HELP) - set(R):
+        wrong.append(f"{name}: non è una reazione")
     for name, row in R.items():
         for sheet in row[2:4]:
             if sheet and not (ROOT / f"data/vfx/{sheet}.tres").exists():
@@ -149,7 +165,8 @@ def text_of():
     for name, (kind, element, sheet, again, text, price, idle, told, chip, numbers) in R.items():
         out = [f'[sub_resource type="Resource" id="{name}"]', f"script = {script}",
                f'reaction = {ext("Resource", f"data/reactions/{name}.tres")}', f"kind = {order.index(kind)}"]
-        for key, value in (("text", text), ("price", price), ("idle", idle), ("told", told), ("chip", chip)):
+        help_text, help_price = IN_HELP.get(name, ("", ""))
+        for key, value in (("text", text), ("price", price), ("idle", idle), ("help_text", help_text), ("help_price", help_price), ("told", told), ("chip", chip)):
             if value:
                 out.append(f'{key} = "{value}"')
         for key, value in numbers.items():

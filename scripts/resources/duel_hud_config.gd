@@ -17,6 +17,8 @@ extends Resource
 ## La reazione che la voce scelta farebbe: dove, e quanto è larga.
 @export var slip_at: Vector2 = Vector2(30.0, 104.0)
 @export var slip_width: float = 660.0
+## Lo stesso mentre si sceglie chi interviene: basso e largo, sotto le voci.
+@export var help_slip: Rect2 = Rect2(1236.0, 912.0, 654.0, 86.0)
 
 @export_group("Ventaglio")
 ## Lo spazio che può occupare: non va mai sopra (gli occhi del boss) né sotto (la squadra).

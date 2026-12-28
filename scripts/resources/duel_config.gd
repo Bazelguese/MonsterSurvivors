@@ -234,6 +234,14 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## a forza piena. 1 = la guardia è spenta.
 @export var acted_help_share: float = 1.0
 
+@export_group("Difese che preparano")
+## Un colpo dato in difesa fa reazione, come una mossa del turno del giocatore.
+@export var help_reacts: bool = false
+## Come lascia il boss, per il turno dopo, chi difende essendo rimasto fermo: uno per etichetta
+## (Difende, Assiste, Devia, Soccorre; vuoto = niente). Elenco vuoto = spento. Vuole guardia e
+## preparazioni accese.
+@export var help_openings: Array[DuelOpeningData] = []
+
 @export_group("Preparazioni")
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): una mossa che
 ## chiude prende closing_bonus solo se nel round un altro mostro ha lasciato il

@@ -52,6 +52,8 @@ class Plan:
 	## Gli incastri con gli stati del boss, e quanto valgono le cure.
 	var locks: Array[InterlockData] = []
 	var heal: float = 1.0
+	## Come lascia il boss per il turno dopo (null = niente).
+	var opening: DuelOpeningData
 
 
 	func locked(state: TypeData.ElementState) -> bool:
@@ -71,6 +73,8 @@ class Outcome:
 	var rescuer: int = -1
 	## Il boss andrà a terra.
 	var topples: bool = false
+	## Il colpo arriva sul boss, quindi lascia il segno o fa reazione.
+	var touches: bool = false
 	## Quanti colpi arrivano davvero.
 	var hits: int = 0
 
@@ -91,6 +95,11 @@ class Row:
 	var halved: bool = false
 	var force: float = 1.0
 	var outcome: Outcome
+	## La reazione che farebbe: [nome, cosa succede, prezzo], una dopo l'altra (vuoto = nessuna).
+	var reaction: PackedStringArray = PackedStringArray()
+	## Come lascerebbe il boss per il turno dopo (null = niente), e chi può approfittarne.
+	var opening: DuelOpeningData
+	var opening_text: String = ""
 
 
 var duel: DuelSystem
@@ -184,6 +193,10 @@ func end_boss_turn() -> void:
 	turn_damages.clear()
 
 
+func in_boss_turn() -> bool:
+	return _in_boss_turn
+
+
 ## Quanto fa di più il mostro nel turno del giocatore (Bloodlust).
 func turn_multiplier(fighter: int) -> float:
 	return 1.0 if _in_boss_turn else 1.0 + stronger[fighter]
@@ -259,6 +272,12 @@ func rows(fighter: int) -> Array[Row]:
 		row.reason = blocked(made)
 		row.usable = row.reason.is_empty()
 		row.outcome = predict(made)
+		row.opening = made.opening
+		if made.opening != null:
+			row.opening_text = _who_closes(made)
+		if row.outcome.touches and _reacts():
+			_ready_blow(made)
+			row.reaction = duel.reaction_cards(made.element, fighter)
 		row.matchup = duel._matchup(made.element) if row.outcome.boss_damage > 0 and made.damage + made.hit_damage + made.gives_back > 0 else 0
 		out.append(row)
 	return out
@@ -353,9 +372,46 @@ func plan_of(fighter: int, choice: int) -> Plan:
 					made.hit_damage += each
 				else:
 					made.damage += each * _strikes(part, number if holds else 0)
+	made.opening = _opening_of(made)
 	made.locks = duel._interlocks.of_plan(made)
 	made.heal = duel._interlocks.heal_times(made.locks)
 	return made
+
+
+# Difese che preparano (docs/DESIGN.md): chi è rimasto fermo, difendendo, lascia il boss
+# aperto per il turno dopo, secondo l'etichetta.
+func _opening_of(made: Plan) -> DuelOpeningData:
+	var config: DuelConfig = duel.config
+	if not config.preparations or not config.guard_on() or duel._acted[made.fighter] == 1 or made.data.style >= config.help_openings.size():
+		return null
+	return config.help_openings[made.data.style]
+
+
+# Chi, nel turno dopo, ha una chiusura che vuole il boss proprio così.
+func _who_closes(made: Plan) -> String:
+	var found: PackedStringArray = PackedStringArray()
+	for i: int in duel._setup.fighters.size():
+		if i == made.fighter or duel.is_fighter_down(i):
+			continue
+		for move: TechniqueData in duel._setup.fighters[i].moves:
+			var version: DuelMoveData = moves.version_of(move)
+			if version != null and version.role == DuelMoveData.Role.CLOSE and version.opening == made.opening:
+				found.append("%s di %s (%s)" % [move.display_name, duel.fighter_title(i), ClassData.percent(duel.config.closing_bonus * duel._stats.reach(i))])
+	if found.is_empty():
+		return "Resta così per tutto il tuo turno, ma nessun compagno in campo ha una mossa che chiude su questo."
+	return "Resta così per tutto il tuo turno: può chiudere %s." % " o ".join(found.slice(0, 2))
+
+
+# Vero se un colpo dato in difesa fa reazione.
+func _reacts() -> bool:
+	return duel.config.help_reacts and duel._reactions.is_on()
+
+
+# Le reazioni sanno chi sta colpendo, e con che mossa.
+func _ready_blow(made: Plan) -> void:
+	var version: DuelMoveData = moves.version_of(made.move)
+	var strikes: bool = version != null and version.strikes()
+	duel._reactions.casting(made.fighter, made.choice, moves.launch_now(made.fighter, version) if strikes else null, false, strikes)
 
 
 # La frase dell'intervento coi numeri di chi lo fa: con più Affinità "−50%" diventa "−65%".
@@ -591,7 +647,19 @@ func predict(made: Plan) -> Outcome:
 		out.boss_damage += moves.intervention_shock()
 	var back: int = roundi(made.gives_back * minf(held, 1.0))
 	out.boss_damage += made.damage + made.hit_damage * _thrown(lost_hits) + back
-	if made.locked(TypeData.ElementState.CHARGED) and made.damage + made.hit_damage + back > 0:
+	out.touches = made.damage + made.hit_damage + back > 0
+	var lifts: bool = false
+	var emptied: bool = false
+	if out.touches and _reacts():
+		_ready_blow(made)
+		for each: Array in duel.reactions_with(made.element, made.fighter):
+			var reaction: ReactionData = each[0]
+			out.boss_damage += duel.reaction_damage(each[1]) + duel._reactions.at_once(reaction, each[1], made.fighter)
+			lifts = lifts or duel._reactions.would_work(reaction, DuelReactionData.Kind.LIFT, made.fighter)
+			emptied = emptied or duel._reactions.would_work(reaction, DuelReactionData.Kind.OBLIVION, made.fighter)
+			if duel._reactions.would_work(reaction, DuelReactionData.Kind.FLING, made.fighter):
+				_lose(out, left, 0, roundi(duel._tamer_max_hp * duel._reactions.of(reaction).price_amount), true)
+	if made.locked(TypeData.ElementState.CHARGED) and out.touches and not emptied:
 		out.boss_damage += moves.next_discharge()
 	for item: Dictionary in turn_damages:
 		out.boss_damage += item["damage"]
@@ -603,7 +671,9 @@ func predict(made: Plan) -> Outcome:
 				out.falls.remove_at(out.falls.find(saved))
 				out.rescuer = rescuer
 				break
-	out.topples = _pushes(made, back) and not pushed and not duel._down and duel._stagger_max > 0 and duel._stagger + duel._stagger_part + 1.001 >= duel._stagger_max
+	out.topples = (lifts or _pushes(made, back)) and not pushed and not duel._down and duel._stagger_max > 0 and duel._stagger + duel._stagger_part + 1.001 >= duel._stagger_max
+	if out.topples:
+		out.boss_damage += duel._reactions.crack()
 	return out
 
 
@@ -850,12 +920,19 @@ func settle() -> void:
 		if duel.is_over():
 			return
 	if made.damage + made.hit_damage + back > 0:
+		if _reacts():
+			_ready_blow(made)
+			duel._mark_or_react(made.element, true, 1, made.fighter)
+			duel.emit_boss_hp()
+			if duel.is_over():
+				return
 		if made.locked(TypeData.ElementState.CHARGED):
 			moves.discharge(1)
 			duel.emit_boss_hp()
 			if duel.is_over():
 				return
-		duel._set_mark(made.element, made.fighter)
+		if not _reacts():
+			duel._set_mark(made.element, made.fighter)
 	for part: DuelInterventionPart in made.parts:
 		_finish(part, made)
 		if duel.is_over():
@@ -867,6 +944,9 @@ func settle() -> void:
 		if made.locked(TypeData.ElementState.UNBALANCED):
 			moves.states.use_one(TypeData.ElementState.UNBALANCED)
 		duel._add_stagger()
+	# Chi è caduto difendendo non ha preparato niente.
+	if made.opening != null and not duel.is_fighter_down(made.fighter):
+		moves.leave_guarded(made.fighter, made.opening)
 	duel._interlocks.held_off(made.locks)
 	duel._interlocks.fan_fire(made.locks)
 	duel._emit_states()

@@ -141,6 +141,8 @@ var reaction_cards: Array[PackedStringArray] = []
 var openings: Array[DuelOpeningData] = []
 ## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
 var prepared: Array[DuelOpeningData] = []
+## Chi l'ha lasciato così difendendo, nel turno del boss di prima: può ancora agire.
+var guarded: Dictionary[int, bool] = {}
 
 # --- Le classi (docs/PIANO_CLASSI.md, sezione 4) ---
 ## Chi rientra dopo un giro fermo: il danno in più di ogni mostro (0 = niente).
@@ -511,6 +513,8 @@ func outcome_parts(row: int) -> Array[Array]:
 		out.append(["boss −%d" % end.boss_damage, BOSS_COLOR])
 	if end.topples:
 		out.append(["boss A TERRA", BOSS_COLOR])
+	if help_rows[row].opening != null:
+		out.append(["boss %s" % help_rows[row].opening.display_name, help_rows[row].opening.color])
 	return out
 
 
@@ -768,6 +772,18 @@ func return_text(index: int) -> String:
 ## Le reazioni che la voce farebbe, se si può usare (vuoto = nessuna).
 func reaction_card(row: int) -> PackedStringArray:
 	return PackedStringArray() if targeting or helping or ordering or row < 0 or row >= reaction_cards.size() or not is_usable(row) else reaction_cards[row]
+
+
+## Quello che un intervento lascia: le reazioni che farebbe, poi come resta il boss per il turno
+## dopo. [titolo, cosa succede, prezzo] una dopo l'altra, al massimo due.
+func help_cards(row: int) -> PackedStringArray:
+	var help: DuelInterventions.Row = help_row(row)
+	if help == null or not help.usable:
+		return PackedStringArray()
+	var out: PackedStringArray = help.reaction.duplicate()
+	if help.opening != null and out.size() < 6:
+		out.append_array(["BOSS %s" % help.opening.display_name.to_upper(), help.opening_text, ""])
+	return out
 
 
 ## Cosa torna indietro se la voce è l'ultima del giro ("" = niente).

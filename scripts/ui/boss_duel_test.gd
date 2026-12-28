@@ -174,6 +174,8 @@ func give_mark() -> void:
 	# Le carte del menu dicono subito cosa farebbero.
 	if _duel._state == DuelSystem._State.CHOOSING:
 		_duel._offer()
+	elif _duel._state == DuelSystem._State.INTERVENING:
+		_duel._offer_help()
 	if _mark_mini != null:
 		_mark_mini.setup("O", _mark_text())
 

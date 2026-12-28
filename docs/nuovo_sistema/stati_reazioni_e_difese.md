@@ -32,7 +32,7 @@ Il tipo di mossa è lo scheletro, e quello lo hanno già tutte e 108. Quindi con
 | --- | --- |
 | 1. Otto incastri | Uno per stato, uguali per tutti: orda, duello e difesa. Sono nel gioco |
 | 2. 28 reazioni vere | Nel duello ognuna fa la sua cosa, presa da quella dell’orda. Sono nel gioco |
-| 3. Difese che preparano | Difendere usa gli stati, fa reazione e apre il tuo turno dopo |
+| 3. Difese che preparano | Difendere usa gli stati, fa reazione e apre il tuo turno dopo. Sono nel gioco |
 | 4. Otto mosse miste | Una per elemento, cinque si usano anche in difesa |
 
 In più, cinque mosse di oggi che erano solo un numero.
@@ -240,11 +240,11 @@ Provato con tanti duelli giocati dal computer, difese scelte a caso: con 2, 3 e 
 
 ## Difese che preparano
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Difendere non deve servire solo a perdere meno vita: apre il tuo turno dopo.
 
-### Com’è oggi
+### Da dove si partiva
 
 Un Intervento ce l’hanno 38 mosse su 108. La carta quasi sempre dice “−35%”, “−45%”: scegli il numero più alto e finita lì. Quando ho fatto giocare il duello da solo, con due mostri quasi sette volte su dieci sceglieva di colpire il boss, con tre una su due.
 
@@ -261,11 +261,20 @@ Le quattro etichette ci sono già. Ognuna prende l’incastro del suo scheletro.
 
 ### 2. Un colpo in difesa fa reazione
 
-Oggi lascia il segno e basta, anzi copre quello che c’era. Propongo che faccia reazione come una mossa del tuo turno. Così il segno che lasci alla fine del turno lo può usare chi difende.
+Prima lasciava il segno e basta, anzi copriva quello che c’era. Adesso fa reazione come una mossa del tuo turno. Così il segno che lasci alla fine del turno lo può usare chi difende.
+
+Le reazioni che durano “fino a fine giro” valgono per tutto il tuo turno dopo. Quattro cambiano un po’:
+
+| | |
+| --- | --- |
+| Fermo immagine | Il boss perde un attacco nel turno dopo. Il prezzo: il primo colpo del tuo turno non lo ferisce |
+| Calamita | Chi ha già agito gli tira subito il suo attacco base |
+| Radici | Il boss guarda chi difende dal turno dopo, non da adesso |
+| Corrente ascensionale | Vale come il passo di Squilibrio che le difese possono dare in quel turno |
 
 ### 3. Una difesa a forza piena apre il boss
 
-Chi è rimasto fermo oggi difende al doppio. In più, propongo che lasci il boss preparato per il tuo turno:
+Chi è rimasto fermo difende al doppio. In più lascia il boss preparato per il tuo turno:
 
 | | |
 | --- | --- |
@@ -274,9 +283,15 @@ Chi è rimasto fermo oggi difende al doppio. In più, propongo che lasci il boss
 | Assiste | Lo lascia logorato |
 | Soccorre | Niente: ha già dato vita a qualcuno |
 
-Chi ha già agito difende a metà, e non apre niente. Tenere fermo un mostro diventa una mossa vera: lui difende e prepara insieme, e un altro chiude senza spendere un’azione in più.
+Chi ha già agito difende a metà, e non apre niente. Tenere fermo un mostro diventa una mossa vera: lui difende e prepara insieme, e un altro chiude senza spendere un’azione in più. Chi ha difeso nel tuo turno può agire come sempre.
+
+### Cosa leggi prima di scegliere
+
+Sotto le voci c’è un foglietto: quale reazione farai e il prezzo, come resterà il boss, e quale compagno ha la mossa per chiudere.
 
 ### 4. Cinque mosse nuove
+
+Queste arrivano con le mosse miste.
 
 | | |
 | --- | --- |
@@ -288,9 +303,15 @@ Chi ha già agito difende a metà, e non apre niente. Tenere fermo un mostro div
 
 Furetto e lemure erano i due con meno difese.
 
-#### Da misurare
+### L’ho misurato
 
-Il punto 3 aiuta chi ha tanti mostri: lo Stratega ne ha sempre uno fermo. Se diventa troppo, vale una volta sola per turno del boss.
+Temevo che il punto 3 aiutasse troppo lo Stratega, che ha sempre un mostro fermo. Ho fatto giocare il duello da solo, con e senza: le vittorie cambiano al massimo di 5 punti su 100. Con quattro mostri il duello dura circa un giro in meno, con due o tre mezzo giro. Quindi niente limite.
+
+### Come provarle
+
+Nella schermata della squadra premi B: si apre il duello di prova. Fai agire due mostri ma non Ciclomeda, poi scegli il domatore e “Passa al boss”. Quando il boss attacca, difendi con Ciclomeda e Maelstrom: nel tuo turno dopo il boss è spiazzato, e Flèche di Fioretto chiude.
+
+Per la reazione: quando il boss attacca vai su Fioretto e Flèche, e premi O. A ogni pressione il segno sul boss cambia elemento, e il foglietto dice la reazione nuova.
 
 ---
 

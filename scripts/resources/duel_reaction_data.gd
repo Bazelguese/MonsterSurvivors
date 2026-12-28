@@ -21,6 +21,9 @@ enum Kind {
 @export var price: String = ""
 ## Al posto di text quando adesso non servirebbe a niente: resta lo scoppio.
 @export var idle: String = ""
+## Gli stessi quando la fa un colpo dato in difesa, nel turno del boss (vuoto = come sopra).
+@export var help_text: String = ""
+@export var help_price: String = ""
 ## Appena scattata, sotto il suo nome. {n} come sopra.
 @export var told: String = ""
 ## Finché vale, accanto al boss ("" = non resta niente). {n} il numero, {t} i giri che restano.

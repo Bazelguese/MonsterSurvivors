@@ -656,6 +656,12 @@ func on_choice_openings_offered(openings: Array[DuelOpeningData]) -> void:
 
 ## Da collegare al segnale preparations_changed del duello.
 func on_preparations_changed(openings: Array[DuelOpeningData]) -> void:
+	# Quelle che arrivano nel turno del boss le ha lasciate chi difende.
+	if state.side == DuelSystem.Side.BOSS or openings.is_empty():
+		state.guarded = {}
+		for i: int in openings.size():
+			if openings[i] != null and state.side == DuelSystem.Side.BOSS:
+				state.guarded[i] = true
 	state.prepared = openings
 	_changed()
 

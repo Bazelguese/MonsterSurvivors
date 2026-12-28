@@ -1075,6 +1075,7 @@ func _base_attack(free: bool) -> void:
 	_reactions.flayed(hits)
 	_emit_states()
 	_mark_or_react(element, false)
+	_reactions.blow_over()
 	emit_boss_hp()
 	if is_over():
 		return
@@ -1178,6 +1179,7 @@ func all_out_damage() -> int:
 # L'All-Out arriva sul boss.
 func _land_all_out(damage: int) -> void:
 	_boss_hp = maxi(_boss_hp - damage, 0)
+	_reactions.blow_over()
 	all_out_resolved.emit(damage)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
@@ -1538,12 +1540,7 @@ func _offer() -> void:
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
 		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
 		reactions.append(" e ".join([reaction, other].filter(func(one: ReactionData) -> bool: return one != null).map(func(one: ReactionData) -> String: return one.display_name)))
-		var told: PackedStringArray = PackedStringArray()
-		if other != null:
-			told.append_array(_reactions.card(other, _stats.pair(_second_power, _actor), _actor))
-		if reaction != null:
-			told.append_array(_reactions.card(reaction, _stats.pair(_mark_power, _actor) * _mark_worth, _actor))
-		cards.append(told)
+		cards.append(reaction_cards(element, _actor) if reaction != null or other != null else PackedStringArray())
 		notes.append(_row_note(fighter, choice, cast))
 		roles.append(data.role if data != null else -1)
 		var texts: PackedStringArray = PackedStringArray()
@@ -1583,6 +1580,7 @@ func _end_player_turn() -> void:
 	_class.end_turn()
 	_passives.end_turn()
 	_moves.clear_preparations()
+	_reactions.end_player_turn()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
 	if _second_mark != null and _round >= _second_until_round:
 		_second_mark = null
@@ -3452,9 +3450,40 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 	_react(reaction, power, who)
 
 
+## Le reazioni che un colpo di elemento element di who farebbe adesso, nell'ordine:
+## [reazione, forza della coppia].
+func reactions_with(element: TypeData, who: int) -> Array[Array]:
+	var out: Array[Array] = []
+	var other: ReactionData = _reaction_with(_second_mark, element)
+	if other != null:
+		out.append([other, _stats.pair(_second_power, who)])
+	var reaction: ReactionData = _reaction_with_mark(element)
+	if reaction != null:
+		out.append([reaction, _stats.pair(_mark_power, who) * _mark_worth])
+	return out
+
+
+## Le stesse, per la carta: [nome, cosa succede, prezzo] una dopo l'altra.
+func reaction_cards(element: TypeData, who: int) -> PackedStringArray:
+	var told: PackedStringArray = PackedStringArray()
+	for each: Array in reactions_with(element, who):
+		told.append_array(_reactions.card(each[0], each[1], who))
+	return told
+
+
+## Come si chiama il mostro i allo stadio di adesso.
+func fighter_title(i: int) -> String:
+	return _setup.fighters[i].monster.name_at(fighter_stage(i) - 1)
+
+
+## Il danno dello scoppio, per la forza della coppia.
+func reaction_damage(power: float) -> int:
+	return roundi(config.reaction_damage * power * _side_multiplier() * _relics.reaction_times())
+
+
 # La reazione scatta: danno ed effetto.
 func _react(reaction: ReactionData, power: float, who: int) -> void:
-	var damage: int = roundi(config.reaction_damage * power * _side_multiplier() * _relics.reaction_times())
+	var damage: int = reaction_damage(power)
 	hurt_boss(damage)
 	if _reactions.is_on():
 		reaction_triggered.emit(reaction, damage, DuelReactionRule.Effect.NONE)

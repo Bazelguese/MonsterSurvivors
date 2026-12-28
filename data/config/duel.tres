@@ -5,6 +5,10 @@
 [ext_resource type="Resource" path="res://data/duel_moves/default_intervention.tres" id="default_iv"]
 [ext_resource type="Resource" path="res://data/config/interlocks.tres" id="interlocks"]
 [ext_resource type="Resource" path="res://data/config/duel_reactions.tres" id="reactions"]
+[ext_resource type="Script" path="res://scripts/resources/duel_opening_data.gd" id="opening"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="o_distratto"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="o_logorato"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="o_spiazzato"]
 [ext_resource type="Script" path="res://scripts/resources/duel_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_reaction_rule.gd" id="2"]
 [ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="r_vapore"]
@@ -224,6 +228,8 @@ orders = true
 actions_per_round = 3
 closing_bonus = 0.6
 acted_help_share = 0.5
+help_reacts = true
+help_openings = Array[ExtResource("opening")]([ExtResource("o_distratto"), ExtResource("o_logorato"), ExtResource("o_spiazzato"), null])
 protect_order = ExtResource("o_protect")
 tamer_orders = Array[ExtResource("o_script")]([ExtResource("o_all_out"), ExtResource("o_concentrate"), ExtResource("o_swap"), ExtResource("o_rescue")])
 default_class = ExtResource("o_class")
