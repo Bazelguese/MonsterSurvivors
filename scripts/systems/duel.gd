@@ -245,6 +245,8 @@ signal orders_offered(rows: Array[DuelOrders.Row])
 signal relic_worked(relic: RelicData, text: String)
 ## La passiva del mostro fighter ha appena cambiato qualcosa, e cosa (DuelPassives).
 signal passive_worked(fighter: int, passive: PassiveData, text: String)
+## Un incastro fra uno stato del boss e il tipo di una mossa è appena scattato (DuelInterlocks).
+signal interlock_worked(lock: InterlockData)
 ## I cartellini delle passive: bersaglio (0 = il domatore, i+1 = il mostro i) -> parola.
 signal passive_tags_changed(tags: Dictionary[int, String])
 ## La riserva del duello, com'è adesso (non arriva se è vuota).
@@ -498,6 +500,7 @@ var _orders: DuelOrders
 var _relics: DuelRelics
 ## Le passive dei mostri.
 var _passives: DuelPassives
+var _interlocks: DuelInterlocks
 ## Chi ha appena agito, mentre un compagno lo segue con un attacco base (-1 = nessuno).
 var _leader: int = -1
 ## La classe del domatore: chi rientra, e quanto valgono le sue regole.
@@ -608,6 +611,7 @@ func start(setup: DuelSetup) -> void:
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_passives = DuelPassives.new(self)
+	_interlocks = DuelInterlocks.new(self)
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
 	_blows = DuelBlows.new(self)
 	_charge = maxf(_charge, _relics.least_charge(_charge_max()))
@@ -1788,11 +1792,12 @@ func life_lost_total() -> float:
 
 ## Domatore e mostri riprendono la vita persa nell'ultimo turno del boss; chi è caduto in
 ## quel turno si rialza, chi era già a terra no.
-func rewind_life() -> void:
+## times = quante volte la ridà (1.5 = la metà in più).
+func rewind_life(times: float = 1.0) -> void:
 	if _life_lost.is_empty():
 		return
 	var before: int = _tamer_hp
-	_tamer_hp = mini(_tamer_hp + roundi(_life_lost[0]), _tamer_max_hp)
+	_tamer_hp = mini(_tamer_hp + roundi(_life_lost[0] * times), _tamer_max_hp)
 	tamer_healed.emit(_tamer_hp - before)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 	for i: int in _life.size():
@@ -1801,7 +1806,7 @@ func rewind_life() -> void:
 		if is_fighter_down(i):
 			_stand_up(i)
 			continue
-		_life[i] = minf(_life[i] + _life_lost[i + 1], _max_life[i])
+		_life[i] = minf(_life[i] + _life_lost[i + 1] * times, _max_life[i])
 		fighter_life_changed.emit(i, _life[i], _max_life[i])
 	_life_lost.fill(0.0)
 
@@ -2593,6 +2598,7 @@ func _sweep_all(hit: int) -> bool:
 			_passives.ate(other - 1)
 			continue
 		var full: int = hit_size(other, _help.share_of(_help.plan, other))
+		_told_guard(other, full)
 		var damage: int = _moves.absorb(full)
 		if is_over():
 			return false
@@ -2612,7 +2618,14 @@ func _sweep_all(hit: int) -> bool:
 	return true
 
 
+# Chi ha una protezione che toglie una parte del danno (Ironclad): anche lei ferma il colpo.
+func _told_guard(target: int, full: int) -> void:
+	if full > 0 and _moves.guard_share(target - 1) < 1.0:
+		_interlocks.stopped()
+
+
 func _break_shield(target: int) -> void:
+	_interlocks.stopped()
 	if target == 0:
 		_shield = false
 		shield_changed.emit(false)
@@ -2626,6 +2639,7 @@ func _break_shield(target: int) -> void:
 func _land_hit(hit: int, full: int) -> void:
 	var target: int = _target + 1
 	var shielded: bool = has_shield(target)
+	_told_guard(target, full)
 	if target == 0 and full > 0 and not shielded:
 		full = roundi(full * _relics.cushion())
 		_relics.cushion_used()

@@ -13,6 +13,7 @@ display_name = "Unfurl"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 1
+skeletons = 33
 shape = 3
 radius = 3.5
 vfx = 6

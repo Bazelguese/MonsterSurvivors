@@ -36,6 +36,7 @@ display_name = "Crystal Shower"
 type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
+skeletons = 1
 gesture = 9
 alterations = Array[ExtResource("alt_data")]([SubResource("own_crystal_shower_finale")])
 gesture_alterations_ready = PackedInt32Array(1)

@@ -53,6 +53,7 @@ type = ExtResource("2")
 vfx_sheet = ExtResource("vfx_own")
 cooldown = 9.0
 move_kind = 3
+skeletons = 32
 gesture = 11
 body_part = 7
 alterations = Array[ExtResource("alt_data")]([SubResource("own_grapple_trade"), SubResource("own_grapple_burst")])

@@ -36,6 +36,7 @@ display_name = "Battering Ram"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 3
+skeletons = 33
 gesture = 3
 body_part = 6
 alterations = Array[ExtResource("alt_data")]([SubResource("own_battering_ram_trade")])

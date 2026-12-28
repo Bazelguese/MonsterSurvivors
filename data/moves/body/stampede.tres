@@ -37,6 +37,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("change_0"), SubResource
 
 [resource]
 script = ExtResource("1")
+skeletons = 5
 trains = 5
 display_name = "Stampede"
 type = ExtResource("2")
