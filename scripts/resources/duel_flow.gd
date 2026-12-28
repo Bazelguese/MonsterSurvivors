@@ -72,7 +72,7 @@ const CURVE_STEPS: int = 16
 ## Quanto posto in più si lascia sopra gli occhi del boss (parte dello schermo): colpendo si alza.
 @export_range(0.0, 0.2, 0.01) var eyes_room: float = 0.05
 ## I piedi di chi prende il colpo stanno sopra questa parte dello schermo: sotto ci sono le caselle.
-@export_range(0.5, 1.0, 0.01) var low_line: float = 0.88
+@export_range(0.5, 1.0, 0.01) var low_line: float = 0.83
 ## La presa: attorno al volto, mentre lo guarda, e in quanti secondi torna giù con lui
 ## (di solito, e al massimo se la strada è lunga: poi arriva lo schianto).
 @export var grab_turn: float = 14.0
