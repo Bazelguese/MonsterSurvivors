@@ -47,6 +47,10 @@ extends Resource
 ## Lo stesso, per la vista del domatore che dà un ordine.
 @export var order_up: float = 0.0
 @export var order_room: float = 1.0
+## E di quanto guarda più in alto la camera che gli gira attorno dopo un colpo buono.
+@export var impact_up: float = 0.0
+## Col volto più in basso nello schermo, le scritte su di lui stanno più a sinistra, di tanta parte dello schermo.
+@export var words_aside: float = 0.0
 ## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
 @export var alarm_tilt: float = 0.0
 ## E di quanti gradi guarda più in su mentre si sceglie una mossa, addosso a un mostro.

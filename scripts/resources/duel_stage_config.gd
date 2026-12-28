@@ -693,6 +693,7 @@ func for_body(body: BossBodyData) -> DuelStageConfig:
 	var out: DuelStageConfig = duplicate() as DuelStageConfig
 	out.wide_shot = _raised(wide_shot, body.view_up, body.view_room)
 	out.order_shot = _raised(order_shot, body.order_up, body.order_room)
+	out.impact_shot = _raised(impact_shot, body.impact_up, 1.0)
 	out.alarm_tilt_most += body.alarm_tilt
 	out.choice_shot = _raised(choice_shot, 0.0, 1.0)
 	out.choice_shot.tilt -= body.choice_tilt

@@ -75,7 +75,10 @@ func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int, there:
 		# Se il bersaglio è lontano la camera parte un po' prima di chi aiuta, per non correre.
 		var near: DuelShot = stage.shot_on(config.confirm_shot, fighter)
 		var ends: float = config.help_charge + config.help_move
-		var leaves: float = clampf(ends - config.flow.seconds_for(near, stage.blow_view(_seen_from())), config.help_charge * 0.4, config.help_charge)
+		var needs: float = config.flow.seconds_for(near, stage.blow_view(_seen_from()))
+		var leaves: float = clampf(ends - needs, clampf(config.flow.seconds_for(stage.camera().place(), near), config.help_charge * 0.4, config.help_charge), config.help_charge)
+		# E se non basta (un boss che si guarda più da lontano) finisce di arrivare un po' dopo.
+		ends = clampf(leaves + needs, ends, ends + config.flow.settle)
 		stage.travel([near, stage.blow_view(_seen_from())], PackedFloat32Array([leaves, ends]), _seen_from(), fighter)
 		stage.camera().steer(-1.0)
 	else:

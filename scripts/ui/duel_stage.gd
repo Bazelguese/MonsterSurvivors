@@ -1758,16 +1758,12 @@ func _blow_spots() -> PackedVector3Array:
 # Da dove a dove passa la mano che prende tutti: i due mostri più lontani fra loro, visti dal boss.
 func _sweep_path() -> PackedVector3Array:
 	var ends: Vector2i = _sweep_ends()
-	return PackedVector3Array([_spot_on(ends.x), _spot_on(ends.y)]) if _sweeps() else PackedVector3Array()
-
-
-func _sweeps() -> bool:
-	return takes_everyone() and not (_attack != null and _attack.takes_all)
+	return PackedVector3Array([_spot_on(ends.x), _spot_on(ends.y)]) if takes_everyone() else PackedVector3Array()
 
 
 # Da chi a chi passa quella mano (lo stesso due volte = non passa da nessuna parte).
 func _sweep_ends() -> Vector2i:
-	if not _sweeps():
+	if not takes_everyone():
 		return Vector2i(TAMER, TAMER)
 	var across: Vector3 = (boss_place() - _numbers.tamer_at).cross(Vector3.UP).normalized()
 	var first: int = TAMER
@@ -1926,7 +1922,8 @@ func _look_at_blow(seconds: float) -> void:
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)
-	occupy(seconds)
+	# Se per non correre ci mette di più, i colpi la aspettano (l'ultimo pezzo può farlo mentre partono).
+	occupy(maxf(seconds, _camera.time_left() - _numbers.flow.settle) if _numbers.flow != null else seconds)
 
 
 ## La camera va dove si vedranno i colpi su aimed: dentro ci sono lui, chi lo aiuta
@@ -2630,7 +2627,8 @@ func _emit_anchors() -> void:
 	if _camera == null or _boss == null or not is_inside_tree():
 		return
 	var up: Vector3 = _camera.aim().view().y
-	anchors_changed.emit(_camera.project_at_arrival(_alarm.place() + up * _boss.side), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
+	var aside: float = _boss.body().words_aside if _boss.body() != null and _boss.model().worn_body() == 0 else 0.0
+	anchors_changed.emit(_camera.project_at_arrival(_alarm.place() + up * _boss.side) - Vector2(aside, 0.0), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
 	_emit_target_anchor()
 
 

@@ -198,7 +198,7 @@ func _last_view(fighter: int) -> DuelShot:
 		return shot
 	var view: DuelShot = config.flow.bent(shot, _way, true, config.flow.base_turn if _is_base else 1.0)
 	# Chi ha il volto più in alto si guarda un po' più in alto, se no finisce sotto la sua barra.
-	view.look_at.y += stage.boss_figure().body().blow_up * config.flow.tall_up
+	view.look_at.y += stage.boss_figure().body().blow_up * (config.flow.tall_place if _act == Act.PLACE else config.flow.tall_up)
 	if _act == Act.LEAP:
 		view.look_at.y += config.flow.leap_up
 	return view

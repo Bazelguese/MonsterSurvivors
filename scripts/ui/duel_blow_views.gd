@@ -13,6 +13,8 @@ extends RefCounted
 const STEPS: int = 8
 ## Quanto del corpo di chi si guarda deve stare nello schermo.
 const IN_VIEW: float = 0.8
+## Se le manca di più (secondi) la camera non è ancora arrivata.
+const ON_THE_WAY: float = 0.1
 
 var stage: DuelStage
 
@@ -45,8 +47,14 @@ func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last:
 			shots.append(_around(stage.numbers().wide_shot, stage.standing()))
 			times.append(ends)
 	else:
+		var ends: float = impacts[-1] + flow.settle
+		# Se sta ancora arrivando dove si vedono i colpi, prima ci arriva: se no, di corsa, passerebbe oltre.
+		var left: float = stage.camera().time_left()
+		if left > ON_THE_WAY and left < ends - flow.settle:
+			shots.append(stage.camera().aim())
+			times.append(left)
 		shots.append(_around(stage.camera().aim(), PackedInt32Array([aimed])))
-		times.append(impacts[-1] + flow.settle)
+		times.append(ends)
 	stage.camera().travel(shots, times, 0.0, not drawn.is_empty())
 
 

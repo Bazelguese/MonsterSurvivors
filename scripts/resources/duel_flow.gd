@@ -25,6 +25,8 @@ const CURVE_STEPS: int = 16
 @export var leap_up: float = 0.5
 ## E quanto di più, rispetto ai suoi colpi (blow_up del corpo), per un boss dal volto alto.
 @export_range(0.0, 1.0, 0.05) var tall_up: float = 0.45
+## Chi posa qualcosa a terra resta davanti alla camera: per lui si alza solo di tanto.
+@export_range(0.0, 1.0, 0.05) var tall_place: float = 0.25
 ## L'attacco base, più corto, gira solo di questa parte.
 @export_range(0.0, 1.0, 0.05) var base_turn: float = 0.5
 ## Il colpo buono: il mondo rallenta per tanti secondi, a questo passo, e intanto la
