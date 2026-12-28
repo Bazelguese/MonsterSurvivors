@@ -10,16 +10,17 @@ extends Node
 
 const MOOR: String = "res://scenes/moor.tscn"
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-## Chi segue, due volte: la prima delle tre, con le mosse già segnate.
+## Chi segue, per ogni posto: la prima delle tre, con le mosse già segnate.
 const OFFER_KEYS: Array[Key] = [KEY_1, KEY_ENTER]
-const OFFER_PAUSE: int = 60
 const LONGEST: int = 900
 
 var _checks: int = 0
 var _failures: int = 0
+var _errors: ScriptErrors = ScriptErrors.new()
 
 
 func _ready() -> void:
+	OS.add_logger(_errors)
 	_go.call_deferred()
 
 
@@ -83,10 +84,14 @@ func _go() -> void:
 		_check("finito il duello si torna nella brughiera", _now(MOOR))
 		var again: Node = get_tree().current_scene
 		var new_squad: Array = (again.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster)
-		_check("e si riparte con lo stesso primo mostro, e due offerti", new_squad.size() == 3 and new_squad[0] == squad[0])
+		var select: ZonesSquadSelect = again.get_node("SquadSelect")
+		var places: int = select.roster.classes[select._picked_class].field_monsters
+		_check("e si riparte con lo stesso primo mostro, e gli altri offerti", new_squad.size() == places and new_squad[0] == squad[0], "%d di %d" % [new_squad.size(), places])
 		_check("con la tana di nuovo chiusa", not (again.get_node("ZonesLair") as ZonesLair).is_open())
+	OS.remove_logger(_errors)
+	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
-	get_tree().quit(1 if _failures > 0 or _checks != 10 else 0)
+	get_tree().quit(1 if _failures > 0 or _checks != 11 else 0)
 
 
 # L'ultima tacca, la caduta, il duello che si apre.
@@ -136,16 +141,15 @@ func _option(called: String, otherwise: String) -> String:
 	return otherwise
 
 
-# Il primo mostro è scelto: si prendono gli altri due fra quelli offerti.
+# Il primo mostro è scelto: si prendono gli altri fra quelli offerti, quanti ne vuole la classe. Mentre la telecamera arriva
+# nell'habitat un tasto fa solo comparire le scritte: si aspetta che la schermata accetti la scelta.
 func _take_offers() -> void:
-	# Lo Stratega ne prende uno in più.
-	for place: int in (3 if _option("--class=", "") == "0" else 2):
+	var screen: ZonesOfferScreen = get_tree().current_scene.get_node("ZonesOfferScreen")
+	await _until(screen.is_ready_to_pick)
+	while screen.page() != ZonesOfferScreen.Page.CLOSED:
 		for code: Key in OFFER_KEYS:
-			# Prima si guarda il posto: si sceglie quando ci sono le scritte.
-			var screen: ZonesOfferScreen = get_tree().current_scene.get_node("ZonesOfferScreen")
-			await _until(func() -> bool: return screen.is_ready_to_pick())
+			await _until(screen.is_ready_to_pick)
 			await _key(code)
-			await _frames(OFFER_PAUSE)
 	await _frames(5)
 
 

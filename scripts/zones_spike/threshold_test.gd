@@ -275,14 +275,17 @@ func _measure(worst: Dictionary) -> void:
 	for k: int in _squad.monsters.size():
 		if not _squad._is_out(k):
 			var at: Vector2 = _squad._world_positions[k]
-			worst.monster = minf(worst.monster, eye.distance_to(TerrainData.ground(_threshold.terrain, at, 0.8)))
+			var room: float = eye.distance_to(TerrainData.ground(_threshold.terrain, at, 0.8))
+			if room < worst.monster:
+				worst.monster = room
+				worst["who"] = "il %d, dalla tana lui %s e l'occhio %s" % [k + 1, _from_lair(at), _from_lair(flat)]
 	worst.ground = minf(worst.ground, eye.y - TerrainData.height(_threshold.terrain, flat))
 
 
 func _say_view(worst: Dictionary, when: String) -> void:
 	_check(worst.step < 60.0 and worst.turn < 330.0, "la telecamera non salta, %s" % when, "%.0f unità e %.0f gradi al secondo" % [worst.step, worst.turn])
 	_check(worst.rock > EYE_ROOM and worst.ground > 0.3, "né entra nei massi o sotto terra", "massi %.2f (%s), terra %.2f" % [worst.rock, worst["in"], worst.ground])
-	_check(worst.tamer > 1.6 and worst.monster > 1.5, "né addosso a qualcuno", "domatore %.2f, mostri %.2f" % [worst.tamer, worst.monster])
+	_check(worst.tamer > 1.6 and worst.monster > 1.5, "né addosso a qualcuno", "domatore %.2f, mostri %.2f (%s)" % [worst.tamer, worst.monster, worst.get("who", "")])
 
 
 # I massi della tana, come elenco di piani: un punto è fuori se sta davanti ad almeno uno.

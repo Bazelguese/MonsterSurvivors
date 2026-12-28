@@ -1,8 +1,13 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled;
 #include "res://shaders/wilds.gdshaderinc"
-// Alberi: facce piatte, foglie a pennellate. Colore del punto: rosso = foglia (0 corteccia), verde = riparo,
+// Alberi (e, di notte nel Bosco, le cose a terra): facce piatte, foglie a pennellate. Colore del punto: rosso = foglia (0 corteccia), verde = riparo,
 // blu = quanto lo muove il vento. Dati di ognuno (INSTANCE_CUSTOM): numero suo, di quale terra è.
+// Di notte nel Bosco: pietra dei sassi, cappelli dei funghi.
+uniform vec3 stone_low : source_color = vec3(0.2);
+uniform vec3 stone_mid : source_color = vec3(0.4);
+uniform vec3 stone_high : source_color = vec3(0.6);
+uniform vec3 cap : source_color = vec3(0.6);
 uniform vec3 bark_dark : source_color;
 uniform vec3 bark_light : source_color;
 uniform vec3 wood_leaf : source_color;
@@ -17,6 +22,7 @@ uniform vec3 walker_at = vec3(0.0);
 // Fin dove si vede la versione da vicino (o da dove comincia quella da lontano, sotto zero). 0 = sempre.
 uniform float swap_at = 0.0;
 varying vec3 wp;
+varying float mist;
 varying vec3 kind;
 varying flat vec2 own;
 varying float open_sun;
@@ -45,6 +51,7 @@ void vertex() {
 	burn = other > 0.5 ? blaze(foot.xz, CROWN_BURNS) : vec3(0.0);
 	float wave = sin(clock * 1.3 + foot.x * 0.21 + foot.z * 0.13) * 0.7 + sin(clock * 2.9 + wp.x * 0.7 + wp.y * 0.4) * 0.3;
 	wp.xz += vec2(0.8, 0.5) * wave * kind.b * 0.17;
+	mist = above < 4.0 && wp.y > -999.0 ? mist_at(wp, CAMERA_POSITION_WORLD) : 0.0;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 	open_sun = textureLod(light_map, map_uv(foot.xz), 0.0).r;
 }
@@ -80,14 +87,30 @@ void fragment() {
 	// Le foglie seguono la faccia: niente strisce dove è in piedi.
 	vec3 facing = abs(n);
 	vec2 face = facing.y > 0.55 ? q.xz : (facing.x > facing.z ? q.zy : q.xy);
+	if (enchanted > 0) { face = vec2(face.x * 0.8 + face.y * 0.6, (face.y * 0.8 - face.x * 0.6) * 1.9); }
 	float dab = vnoise(face * 1.5 + 3.0) * 0.45 + vnoise(face * 3.9) * 0.55;
 	vec3 c;
 	float slant = dot(n, sun_way);
-	if (kind.r > 0.5) {
+	if (enchanted > 0 && kind.r > 0.65 && kind.r < 0.85) {
+		// Legno spaccato e gambi.
+		c = lit_by(mix(bark_dark, bark_light * 1.5, step(0.45, fract(length(q.zy) * 5.0)) * 0.3 + kind.g * 0.5), 0.75);
+	} else if (enchanted > 0 && kind.r > 0.4 && kind.r < 0.6) {
+		c = mix(stone_low, stone_mid, smoothstep(0.1, 0.2, slant + (dab - 0.5) * 0.3));
+		c = mix(c, stone_high, smoothstep(0.62, 0.68, slant + (dab - 0.5) * 0.3));
+		c = mix(c, mix(moss_low, moss_high, smoothstep(0.4, 0.6, dab)), smoothstep(0.42, 0.5, n.y + (dab - 0.5) * 0.7) * 0.8 * (1.0 - ill));
+		c = lit_by(c, smoothstep(0.05, 0.16, slant));
+	} else if (enchanted > 0 && kind.r > 0.15 && kind.r < 0.35) {
+		// I cappelli: più scuri all'orlo, con qualche macchia chiara; di notte fanno luce.
+		vec3 tone = cap * mix(0.42, 1.0, smoothstep(0.10, 0.95, kind.g));
+		tone = mix(tone, vec3(0.93, 1.0, 0.97), step(0.70, vnoise(wp.xz * 7.0 + own.x * 30.0)) * step(0.45, kind.g) * 0.75);
+		c = mix(lit_by(tone, 0.8), tone * 1.1, dream * (1.0 - ill));
+		c = mix(c, vec3(0.16, 0.13, 0.17), ill * 0.9);
+	} else if (kind.r > 0.5) {
 		float land = own.y;
 		vec3 low = land < 0.5 ? coast_leaf : (land < 2.5 && land > 1.5 ? wood_leaf : (land > 9.5 ? red_leaf : moor_leaf));
 		vec3 high = land < 0.5 ? coast_leaf_high : (land < 2.5 && land > 1.5 ? wood_leaf_high : (land > 9.5 ? red_leaf_high : moor_leaf_high));
 		float tone = kind.g * 0.30 + dab * 0.86 + (own.x - 0.5) * 0.20 - 0.04;
+		if (enchanted > 0) { tone = kind.g * 0.42 + dab * 0.34 + n.y * 0.20 + slant * 0.10 + (own.x - 0.5) * 0.16 + 0.03; }
 		c = mix(low * 0.62, low, smoothstep(0.38, 0.42, tone));
 		c = mix(c, mix(low, high, 0.6), smoothstep(0.58, 0.62, tone));
 		c = mix(c, high, smoothstep(0.76, 0.80, tone));
@@ -105,6 +128,12 @@ void fragment() {
 		c = mix(bark_dark, bark_light, smoothstep(0.42, 0.5, ring) * 0.6 + smoothstep(0.66, 0.72, ring) * 0.4);
 		float up = n.y + (dab - 0.5) * 0.9;
 		c = mix(c, mix(wood_leaf, wood_leaf_high, 0.35), smoothstep(0.42, 0.52, up) * step(kind.g, 0.75));
+		if (enchanted > 0) {
+			// Muschio sui tronchi: dalla parte del nord, fitto al piede e su quelli caduti.
+			float side = dot(normalize(vec3(n.x, 0.0, n.z) + 0.001), vec3(0.6, 0.0, -0.8)) * 0.5 + 0.5;
+			float grows = side * 0.75 + (vnoise(vec2((q.x + q.z) * 1.3, q.y * 0.7) + own.x * 20.0) - 0.5) * 1.2 + smoothstep(5.5, 0.2, above) * 0.42 + n.y * 0.4 - 0.62;
+			c = mix(c, mix(moss_low, moss_high, smoothstep(0.35, 0.65, dab)), smoothstep(0.0, 0.05, grows) * 0.8 * (1.0 - ill));
+		}
 		c = lit_by(c, smoothstep(0.05, 0.16, slant) * mix(0.3, 0.9, open_sun)) * mix(0.75, 1.0, kind.g);
 	}
 	if (burn.x > 0.0 || burn.y > 0.0) {
@@ -118,5 +147,5 @@ void fragment() {
 	}
 	// Dopo, qualche brace fra i rami.
 	c = mix(c, quarter_glow, burn.z * step(0.80, h21(floor(q.xy * 2.0) + floor(q.z * 2.0))) * step(0.2, sin(clock * 2.0 + dab * 40.0)) * 0.8);
-	ALBEDO = aired(c, wp, eye);
+	ALBEDO = aired_in(c, wp, eye, mist);
 }

@@ -43,7 +43,7 @@ enum Step { AWAY, SHUTTING, HERE, PLUNGING, LEAVING }
 const LONGEST_STEP: float = 0.1
 ## Del viaggio verso la sciarpa: fin dove si va dritti, e da dove le si gira attorno.
 const MARK_TRAVEL: float = 0.8
-const MARK_ORBIT: float = 0.3
+const MARK_ORBIT: float = 0.35
 
 
 ## Dove sta la telecamera.

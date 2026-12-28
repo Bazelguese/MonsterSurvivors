@@ -64,6 +64,26 @@ extends Resource
 @export var wide_up: float = 0.0
 ## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
 @export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
+
+@export_subgroup("La voce")
+## Da lontano colpisce con la voce invece che con una luce (DuelVoice): quanto ci mette dalla gola al
+## bersaglio (0 = lancia una luce, come gli altri), quanto è larga quando esce e quando arriva.
+@export var voice_seconds: float = 0.0
+@export var voice_size: Vector2 = Vector2(0.5, 2.6)
+## Di quanti gusci d'aria è fatta, e quanto stanno indietro uno dall'altro (parte della strada).
+@export var voice_shells: int = 4
+@export var voice_gap: float = 0.17
+## Quanto è larga l'aria che trema (volte l'onda).
+@export var voice_lens: float = 2.6
+## Quante volte, strada facendo, fa saltare la terra, e quante schegge per volta.
+@export var voice_kicks: int = 8
+@export var voice_chips: int = 4
+## Quanto corica erba e rami (unità).
+@export var voice_force: float = 0.7
+## Il suono di ogni latrato.
+@export var voice_sound: SoundData
+
+@export_subgroup("")
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.
 ## Con alarm_back di duel_stage.tres deve stare in prepare_seconds: il duello non lo aspetta.
 @export var recover_seconds: float = 0.22
