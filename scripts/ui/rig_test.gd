@@ -6,7 +6,7 @@ extends Node3D
 ## Tasti: frecce destra e sinistra (o Tab) il mostro dopo e quello prima, su e giu' la linea; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
 ## Gli umori: V stanco, B paura, N pronto, J esulta, K trionfa, L trasale.
 ## Opzioni dopo "--": --trace=<cartella> scrive dove sta ogni osso (per tools/rig_feel.py); --frames=N quante pose per foglio; --who=N il mostro (l'ordine e' quello di CAST, tre stadi per linea nel secondo giro) o il nome del suo scheletro (--who=falena_3); --tour il giro da
-## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --moods solo gli umori); --check controlla e si chiude;
+## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --review quello per giudicare, da vicino e da solo; --moods solo gli umori); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
 
@@ -119,9 +119,13 @@ const TOUR: Array[Array] = [[Move.STAND, 4.2, false, false], [Move.GO, 6.0, fals
 	[Move.TIRED, 3.6, false, false], [Move.SCARED, 2.8, false, false], [Move.READY, 2.8, false, false], [Move.JOY, 2.6, false, false], [Move.TRIUMPH, 3.4, false, false], [Move.FLINCH, 2.6, false, false]]
 const SHORT: Array[Array] = [[Move.STAND, 1.4, false, false], [Move.GO, 2.2, false, false], [Move.HIT, 2.2, false, false], [Move.LEAP, 2.0, false, false],
 	[Move.CAST, 1.6, false, false], [Move.CALL, 1.7, false, false], [Move.FALL, 2.7, false, false]]
+const REVIEW: Array[Array] = [[Move.STAND, 1.2, false, false], [Move.GO, 1.8, false, false], [Move.HIT, 2.0, false, false], [Move.LEAP, 2.0, false, false], [Move.CAST, 1.7, false, false],
+	[Move.HURT, 1.3, false, false], [Move.DODGE, 1.2, false, false], [Move.HOP, 1.3, false, false], [Move.CALL, 1.7, false, false], [Move.FALL, 3.4, false, false],
+	[Move.TIRED, 1.8, false, false], [Move.JOY, 1.2, false, false], [Move.TRIUMPH, 1.6, false, false]]
 const MOOD_TOUR: Array[Array] = [[Move.STAND, 1.2, false, false], [Move.TIRED, 3.0, false, false], [Move.SCARED, 2.4, false, false], [Move.READY, 2.4, false, false], [Move.JOY, 2.4, false, false], [Move.TRIUMPH, 1.7, false, false], [Move.FLINCH, 1.4, false, false]]
 
 var _who: int = 0
+var _alone: bool = OS.get_cmdline_user_args().has("--review")  # solo quello con le ossa, da vicino
 var _rig: RigData
 var _picture: Texture2D
 var _old: DuelFigure
@@ -209,6 +213,7 @@ func _cast(who: int) -> void:
 	# L'ombra parte da ogni zampa, come nel duello.
 	_old.stand_on(Footing.none() if _rig.floats else Footing.of_picture(_picture, not _rig.flipped))
 	_new.root(_picture, not _rig.flipped, _rig.floats)
+	_old.visible = not _alone
 	_look()
 	_start(Move.STAND)
 
@@ -277,7 +282,7 @@ func _start(move: Move) -> void:
 	_old.squash = Vector2.ONE
 	_way = 1.0
 	for target: DuelFigure in _targets:
-		target.visible = _has_target()
+		target.visible = _has_target() and not (_alone and target == _targets[0])
 	_new.body.pace = 1.0
 	_new.lift = 0.0
 	_put()
@@ -313,7 +318,7 @@ func _across() -> Vector3:
 # I due posti: quello di oggi a sinistra, quello con le ossa a destra.
 func _put() -> void:
 	var middle: Vector3 = _middle + _across() * _along
-	var gap: float = APART if _has_target() else APART * 0.75
+	var gap: float = 0.0 if _alone else APART if _has_target() else APART * 0.75
 	_old.feet = middle - _across() * gap - _across() * (1.1 if _has_target() else 0.0)
 	_new.feet = middle + _across() * gap - _across() * (1.1 if _has_target() else 0.0)
 	for figure: DuelFigure in [_old, _new]:
@@ -402,6 +407,9 @@ func _look() -> void:
 	# Nella partita il furetto è alto 1,1 e la camera sta a 18,5: qui è alto il doppio.
 	var away: float = 37.0 if _far_view else (9.8 if _has_target() else 8.4)
 	var at: Vector3 = _middle + _across() * _along + Vector3.UP * (0.5 if _far_view else 1.15)
+	if _alone:
+		away = 6.0 if _has_target() else 5.0
+		at.y += 0.1
 	_camera.global_transform = Transform3D(view, at + view.z * away)
 	_scenery.face(turn)
 	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
@@ -416,6 +424,7 @@ func _tell() -> void:
 		var figure: DuelFigure = [_old, _new][i]
 		var label: Label = _title.get_parent().get_child(i + 1) as Label
 		var at: Vector2 = _camera.unproject_position(figure.feet)
+		label.visible = not _alone
 		label.position = at + Vector2(-label.size.x * 0.5, 28.0)
 
 
@@ -514,6 +523,8 @@ func _next_in_tour() -> void:
 func _steps() -> Array[Array]:
 	if OS.get_cmdline_user_args().has("--moods"):
 		return MOOD_TOUR
+	if OS.get_cmdline_user_args().has("--review"):
+		return REVIEW
 	return SHORT if OS.get_cmdline_user_args().has("--short") else TOUR
 
 
