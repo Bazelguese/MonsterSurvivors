@@ -148,13 +148,20 @@ func _paint() -> void:
 ## schermo (row = la voce del ventaglio, -1 altrove).
 func shown_texts() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _open <= 0.5 or not wanted() or gone() > 0.5:
+	if _open <= 0.5 or not wanted() or _is_out():
 		return out
 	for line: Dictionary in _texts:
 		var seen: Dictionary = line.duplicate()
 		seen["rect"] = get_global_transform() * (line["rect"] as Rect2)
-		out.append(seen)
+		# Se ne resta solo un pezzo, il resto è oltre il bordo dello schermo.
+		if gone() <= 0.5 or get_viewport_rect().intersects(seen["rect"]):
+			out.append(seen)
 	return out
+
+
+# Vero se non se ne vede più niente.
+func _is_out() -> bool:
+	return gone() > 0.5
 
 
 ## Lo spazio occupato (vuoto se non si vede).
