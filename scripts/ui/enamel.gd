@@ -13,6 +13,8 @@ const MOST_WIDES: int = 400
 const FACE_SHADOW: Vector2 = Vector2(7.0, 8.0)
 ## I toni delle quattro facce di una gemma piccola, dalla punta in alto in senso orario.
 const PIP_FACES: PackedInt32Array = [2, 1, 2, 4]
+## Oltre tanti pixel fuori dallo schermo una gemmetta non si disegna.
+const FARTHEST: float = 8000.0
 
 static var _rows: Dictionary[EnamelTones, int] = {}
 static var _dimmed: Dictionary[EnamelTones, EnamelTones] = {}
@@ -187,7 +189,8 @@ static func trail(canvas: CanvasItem, points: PackedVector2Array, tones: EnamelT
 
 ## Una gemma piccola a quattro facce, col bordo scuro.
 static func pip(canvas: CanvasItem, at: Vector2, radius: float, tones: EnamelTones, alpha: float = 1.0) -> void:
-	if radius < 1.0 or alpha <= 0.01:
+	# Un punto del mondo dietro o accanto alla camera può finire lontanissimo: lì non si riesce a disegnare.
+	if radius < 1.0 or alpha <= 0.01 or absf(at.x) > FARTHEST or absf(at.y) > FARTHEST:
 		return
 	var rim: float = radius + 4.0
 	canvas.draw_colored_polygon(diamond(at, rim), Color(CONFIG.shadow, alpha))
