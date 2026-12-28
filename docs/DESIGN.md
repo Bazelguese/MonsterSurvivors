@@ -973,7 +973,7 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 - **Parole grandi di smalto solo nei momenti forti:** patto, evoluzione, All-Out. Intere: niente lettere ritagliate né iniziali su una tessera (Davide: "è troppo uguale a persona"; lo smalto l'ha scelto lui fra tre versioni).
 - **Mai** bagliori, sfumature lisce, toni cupi, caselle tutte uguali.
 
-**Mentre si gioca lo schermo respira** (Davide, 2026-12-28: la prima versione era "molto bella ma forse troppo"). A riposo quasi niente, e mai un fondo nero dietro. Un pezzo cresce quando gli succede qualcosa, poi si ritira. Tenendo premuto **Tab** si legge tutto.
+**Mentre si gioca lo schermo respira** (Davide, 2026-12-28: la prima versione: "molto bello ma forse troppo"). A riposo quasi niente, e mai un fondo nero dietro. Un pezzo cresce quando gli succede qualcosa, poi si ritira. Tenendo premuto **Tab** si legge tutto.
 
 | Dove | Cosa |
 | --- | --- |
@@ -992,7 +992,7 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 **Cosa ha uno stile suo:**
 
-- **I menu e le schermate "luogo"** (pausa, mappa, squadra, cimeli, prima schermata, fine della partita): ognuno è un posto vero, col suo disegno, fatto di stoffa e di scritte gotiche. Piacciono a Davide così.
+- **I menu e le schermate "luogo"** (pausa, mappa, squadra, cimeli, prima schermata, fine della partita): ognuno è un posto vero, col suo disegno, fatto di stoffa e di scritte gotiche.
 - **Il duello col boss:** resta in veste Elettrico; se cambiarlo si decide dopo.
 - **Il guardaroba:** ancora nello stile di prima, da rifare. La schermata del titolo non c'è ancora.
 
