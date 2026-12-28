@@ -631,7 +631,7 @@ func line() -> Vector3:
 	return (boss_at - tamer_at).normalized()
 
 
-## Le stesse misure, ma con le viste di tutti più alte e più larghe per un boss che sta su dritto (view_up, view_room del corpo).
+## Le stesse misure, ma con le viste più alte e più larghe per un boss che sta su dritto (view_up, view_room del corpo).
 func for_body(body: BossBodyData) -> DuelStageConfig:
 	if body == null or (body.view_up == 0.0 and body.view_room == 1.0):
 		return self
@@ -639,6 +639,8 @@ func for_body(body: BossBodyData) -> DuelStageConfig:
 	out.wide_shot = _raised(wide_shot, body.view_up, body.view_room)
 	out.order_shot = _raised(order_shot, body.order_up, body.order_room)
 	out.alarm_tilt_most += body.alarm_tilt
+	out.choice_shot = _raised(choice_shot, 0.0, 1.0)
+	out.choice_shot.tilt -= body.choice_tilt
 	return out
 
 

@@ -281,8 +281,9 @@ def strolling(t):
     a.hips, a.spine = (0, 6 * side, -5 * side), more(a.spine, (2 + 7 * tug, -5 * side, 5 * side))
     a.chest = more(a.chest, (2 + 9 * tug, -6 * side - 10 * tug, 3 * side))
     a.neck1, a.neck2 = more(a.neck1, (-5 * tug, 3 * side, -2 * side)), more(a.neck2, (-7 * tug, 3 * side, -2 * side))
-    a.jaw += 11 * tug
-    a.hands["L"].reach(1, (.80 + .05 * side, 3.20 + .05 * drop + .75 * tug, 1.95 - 1.00 * tug), (1, -.5 + .9 * tug, -.6), (-.1, -.15, 1), (.7, .7, 0))
+    beast(a, .38 * tug, 0., .45, .55, 1., 0, 1.5)
+    a.jaw += 5 * tug
+    a.hands["L"].reach(1, (.80 + .05 * side + .55 * tug, 3.20 + .05 * drop + .65 * tug, 1.95 - .35 * tug), (1, -.5 + .9 * tug, -.6), (-.1, -.15, 1), (.7, .7, 0))
     a.hands["L"].curl = a.hands["L"].tips = 60
     gaze(a, 8 - 6 * tug, 0, 16 * tug)
     # la testa non va su e giù col passo

@@ -49,6 +49,8 @@ extends Resource
 @export var order_room: float = 1.0
 ## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
 @export var alarm_tilt: float = 0.0
+## E di quanti gradi guarda più in su mentre si sceglie una mossa, addosso a un mostro.
+@export var choice_tilt: float = 0.0
 ## Lo stesso, quando il colpo prende tutti e la vista è quella larga.
 @export var wide_room: float = 1.0
 @export var wide_up: float = 0.0

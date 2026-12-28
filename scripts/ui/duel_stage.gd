@@ -424,7 +424,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_setup = setup
 	_boss_data = boss
 	_boss = null
-	_numbers = (config if config != null else DEFAULT_CONFIG).for_body(boss.body)
+	_numbers = config if config != null else DEFAULT_CONFIG
 	# --no-bones: le prove si possono rifare anche col disegno intero.
 	_bones = _numbers.bones and not OS.get_cmdline_user_args().has("--no-bones")
 	_scenery = DuelScenery.new()
@@ -475,6 +475,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss.name = "Boss"
 	_root.add_child(_boss)
 	_boss.dress(boss, corruption, _numbers)
+	_fit_views()
+	_boss.model().changed_body.connect(_fit_views)
 	_target_ring = _add_ring(Color.WHITE)
 	_target_ring.visible = false
 	_shield_ring = _add_ring(SHIELD_COLOR)
@@ -1770,6 +1772,12 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 		if i != aimed and i != partner and not aside.has(i) and body.has_area() and body.intersection(frame).get_area() < body.get_area() * 0.5:
 			aside.append(i)
 	_show_only(EVERYONE, _numbers.show_seconds, aside)
+
+
+# Le viste vanno bene per com'è adesso: dritto è alto, a quattro zampe bastano quelle di tutti.
+func _fit_views() -> void:
+	var plain: DuelStageConfig = config if config != null else DEFAULT_CONFIG
+	_numbers = plain.for_body(_boss.body()) if _boss.model().worn_body() == 0 else plain
 
 
 ## Un attacco su tutti: la vista larga; più larga e più alta per chi si butta addosso con tutto il corpo, se no la testa

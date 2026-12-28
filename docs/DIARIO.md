@@ -6175,3 +6175,11 @@ Davide vuole prima dei movimenti più caratteristici, poi la scena d'ingresso. T
 **Scartati da Davide:** "Non mi piace questa cosa di copiare, deve imitare l'umano che lo teneva ma deve restare mostruoso". Seconda prova, da giudicare: rifà i gesti con cui un padrone tratta il suo cane (mani dietro la schiena, "vieni qui", "giù!", schiaffo, passeggio col guinzaglio che non c'è), lento e composto; poi in due fotogrammi gli esce la bestia, e si ricompone come se niente fosse (`padrone_gesti.py`).
 **Giudizio di Davide:** "Mi piace molto ma lo schiaffo è dato male, il braccio rimane piegato", deve esprimere più rabbia. Rifatto: la mano trema davanti alla spalla opposta, il braccio si apre tutto prima di arrivare e spazza teso col corpo che gira dietro, poi gli urla addosso.
 Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti i movimenti, e la tavola dell'ingresso va corretta: le inquadrature 2 e 9 lo mostrano che copia il domatore. Anche la regola del duello "ti imita", proposta nella PR 162, va riguardata con lui.
+
+## 2026-12-28 — Il Padrone in piedi: tutti i movimenti rifatti
+
+- Davide: "Sì, rifalli tutti". Fermo, passeggio, richiamo, faccia lisciata, indicare, agguato, colpito, caduta, rialzata, strappo, e i quattro colpi: «Giù!», il manrovescio, «Vieni qui», il colpo di tosse. Ognuno è composto e umano, poi gli scappa la bestia. A quattro zampe non è cambiato niente: lì non finge più.
+- Passano tutti i controlli del forno (niente mani nel cappotto, piedi che scivolano, denti staccati). Sono nel file nuovo `tools/padrone_master.py`.
+- Sta più dritto e più alto: nel duello le viste della squadra salgono un po', solo per lui, perché gli occhi non finiscano sotto la barra della vita.
+- Difetto che c'era già prima (visto rifacendo la prova sul ramo di partenza): in `test_duel_boss_attacks -- --boss=padrone --only=all` 7 controlli su 946 non passano (la mano che spazza non arriva vicina a tutti, e i cerchi rossi restano accesi un attimo). Non corretto.
+- Aperto: il giudizio di Davide sul video. Poi la tavola dell'ingresso (inquadrature 2 e 9 da rifare). La regola del duello "ti imita" (P4a) va riguardata con lui, visto che non gli piace che copi.
