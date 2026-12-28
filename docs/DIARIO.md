@@ -6024,6 +6024,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prova nuova in `--only=entrance` (ora 25): misura a ogni fotogramma lo spazio fra le ossa del domatore e braccia e mani del boss.
 - Giudizio di Davide sul video nuovo: "Va bene, unisci". Dei suoni e degli fps sul suo PC non ha parlato.
 
+## 2026-12-27 — Il sesto giro: una seconda linea per elemento, si parte dal grillo
+- Davide vuole mostri nuovi. Con le 36 linee ogni combinazione di elementi ha già il suo mostro; fra quattro strade ha scelto una seconda linea a un elemento per ogni elemento (linee 37-44), diversa dalla prima per corpo, zona e modo di combattere. Criterio e metodo in `docs/LINEE_EVOLUTIVE.md`, "Il sesto giro".
+- Fatto: linea 37, Fuoco, il grillo che fa le scintille (scelto fra fenicottero, ballerina di mare e grillo): ginocchia in fiamme da cucciolo, abbozzi d'ala roventi, poi le ali alzate a tenda che fanno scintille cantando. Scelte di Davide: corpo rosso-arancio, fuoco del cucciolo nelle ginocchia. Scheda e tre prompt scritti, fatti del grillo con le fonti.
+- Aperto: Davide genera le immagini; poi l'Acqua (linea 38) con tre idee nuove. Se le linee nuove entrano nel roster della scelta lo decide lui più avanti.
+- Davide sulla prima prova del grillo: "la creatura diventa solo più grossa". Rifatta la storia: il lottatore (i grilli da combattimento cinesi, mandibole forti e collo grosso): stadio 2 in guardia con mandibole roventi e collare, stadio 3 il campione che canta col ventaglio di ali in fiamme. Tenuto lo stadio 1 della prima prova (`art/sprites/grillo_1.png`); stadi 2 e 3 con lo stile "chunky" e lo stadio 1 come `--sref`. Indicazione di Davide: design semplici ma intelligenti, si possono fondere idee insieme.
+- Grillo: tenuto lo stadio 2 (`art/sprites/grillo_2.png`). Lo stadio 3 non convince Davide ("enfatizzare di più le gambe"): il fuoco copriva tutto e la bocca urlava. Nuovo prompt con le zampe da salto enormi e spinose, ginocchia come torce, ali solide che bruciano solo sul bordo, bocca chiusa.
+- Grillo, seconda prova dello stadio 3: tenuta (zampe spinose, cresta di fiamme sul collare). Davide aggiunge le ali nell'editor di Midjourney (prompt per la zona nella scheda); poi Claude riaccende le punte delle mandibole sullo sprite.
+- Grillo, stadio 3 scelto: ali aggiunte da Davide nell'editor di Midjourney. Colori del resto riportati a quelli di prima (l'editor li aveva spostati), punte delle mandibole riaccese e riflesso dell'occhio corretto in `tools/sprite_retouch.json`. La linea 37 ha i tre sprite; resta fuori dal gioco finché Davide non decide.
+- Sesto giro, linea 38 (Acqua): Davide ha scelto la canocchia fra anguilla, tardigrado e canocchia. Corpo blu con clave corallo; allo stadio 3 bolle luminose attorno alle clave e coda a ventaglio. Scheda e tre prompt in `docs/LINEE_EVOLUTIVE.md` (si parte dallo stadio 1). Da tenere lontana da Clawitzer: niente chele.
 ## 2026-12-27 — Le passive da rifare (proposta, da decidere)
 
 - I quattro pezzi degli archetipi approvati da Davide giocando ("Si sente, vai avanti"). Unito il ramo principale (le scene di ingresso del boss).
@@ -6109,3 +6118,36 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: ogni movimento fotogramma per fotogramma (`EVERY` a 1), lo sguardo con gli angoli veri del gioco, prove del duello col Padrone in piedi e a quattro zampe e con L'ultimo domatore.
 - Tollerato: una zampa scura che sfiora la stoffa scura (fino a 8 spigoli in un fotogramma) e tre spigoli di capelli contro il bavero mentre piomba a terra.
 - Aperto: il giudizio di Davide; gli fps sul suo PC; per P5 gli mancano i movimenti dell'ingresso nella tana (`arise`, `bow`, `leer`, `command`, `crush`, `stir`), arrivati ora dal ramo principale.
+
+- Canocchia: stadio 1 scelto e importato (`art/sprites/canocchia_1.png`). Occhi rossi come i nemici corrotti: Davide ha scelto l'ambra, ricolorati con un ritocco. Prompt degli stadi 2 e 3 passati allo stile a pixel grossi, con occhi ambra e lo stadio 1 come riferimento.
+- Canocchia, stadi 2 e 3: 32 prove tutte uguali allo stadio 1 con sopra guantoni e ventaglio ("non cambia mai", Davide). Causa nei prompt di Claude: immagine di riferimento, un `--no` che vietava la posa ritta, posa in mezzo al prompt. Nuovi prompt: stadio 2 verticale come un pugile, stadio 3 verticale col disco del ventaglio dietro; solo `--sref --sw 50`. Regola aggiunta al metodo del sesto giro.
+- Canocchia, stadi 2 e 3 scelti ("ora è andato molto meglio"): la linea 38 ha i tre sprite. Occhi ambra in tutti e tre, tolte le bolle staccate dello stadio 3. Aperto: allo stadio 3 le clave sono a C, quasi chele (decide Davide).
+
+## 2026-12-27 — Gli scheletri delle altre linee: gruppo 4
+
+- Fatto ("Vai col gruppo 4"): cavalluccio, cervo, scoiattolo e clamidosauro, tre stadi ciascuno. Ora nella vetrina i mostri con le ossa sono 72. Nel gioco non cambia niente: queste linee non ci sono ancora.
+- Ognuno ha i suoi 21 movimenti, scritti dalla sua scheda (`docs/PIANO_SCHELETRI.md`, sezione 11, dice in una riga chi è ognuno).
+- Il sole di Solecorsa e il collare di Sventolo sono interi anche dov'erano coperti dalla testa: così possono girare e chiudersi senza mostrare buchi.
+- Trovato guardando i fogli: la protezione "niente sotto terra" annullava le accucciate di cinque mostri nuovi. Corretta; i controlli non lo vedevano.
+- Corretta una palpebra di Facciala (gruppo 3), che non si chiudeva.
+- Prove: la vetrina passa per tutti e 72. Risfornando tutto, i file dei 60 di prima escono identici.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
+- 2026-12-28. Canocchia chiusa: le clave a C dello stadio 3 restano (Davide). Si passa alla seconda linea di Terra (39).
+- Linea 39 (Terra): Davide ha scelto il casuario (fra fornaio e armadillo), con l'elmo di cristallo che cresce e i colori bruno scuro e ocra. Scheda e prompt dello stadio 1 in `docs/LINEE_EVOLUTIVE.md`; un cristallo solo ocra-ambra, per non somigliare alla corona multicolore della talpa-geode.
+- Casuario: stadio 1 scelto e importato (`art/sprites/casuario_1.png`). Prompt degli stadi 2 e 3 a pixel grossi, con la posa nuova in testa e lo stadio 1 solo come `--sref`.
+- Casuario, stadi 2 e 3: "sempre il solito problema", cresceva e basta. Davide sceglie "A e B": torna dinosauro e l'elmo diventa un ariete (pachicefalosauro). Stadio 2 con coda e braccine ad artiglio, stadio 3 orizzontale a testa bassa con la cupola di cristallo. Nuovi prompt nella scheda.
+- Casuario: stadio 2 scelto e importato (`art/sprites/casuario_2.png`). Stadio 3: posa giusta ma elmo "buffo" a mezza sfera. Davide sceglie il cuneo in avanti e altri cristalli in punta alla coda e negli artigli: due passaggi nell'editor di Midjourney, prompt nella scheda.
+- Casuario: stadio 3 scelto (elmo a cuneo, cristalli su coda e artigli, fatti nell'editor). La zampa dietro aveva due dita in tutti e tre gli stadi: aggiunto il terzo dito sui `concept`, copiandolo dalla zampa davanti. Aperto: corpo quasi nero ed elmo spento allo stadio 3.
+- Casuario stadio 3: la zampa dietro "montata male" (Davide) rifatta copiando la zampa davanti intera e attaccandola allo stinco; gli stadi 1 e 2 vanno bene così.
+- Passaggio di consegne del sesto giro in `docs/PASSAGGIO_SESTO_GIRO.md` (stato delle linee 37-44, metodo, regole dei prompt, importazione), chiesto da Davide per continuare in un'altra chat.
+- PR 183 unita (linee 37-39). Linea 40 (Natura): Davide vuole "qualcosa ispirato a un cactus" e sceglie il diavolo spinoso, verde cactus e sabbia, Attorno; stadio 2 la finta testa, stadio 3 il fiore che ne sboccia. Scheda e prompt dello stadio 1 in `docs/LINEE_EVOLUTIVE.md`.
+- Diavolo spinoso: stadio 1 scelto e importato (`art/sprites/diavolo_1.png`); prompt degli stadi 2 (finta testa) e 3 (fiore, testa vera nascosta) nella scheda.
+- Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
+- Diavolo spinoso: tre stadi scelti da Davide (lo stadio 2 col fiore in coda dalla seconda tornata, lo stadio 3 col fiore grande sulla nuca dalla prima; colonna di saguaro tolta). Sprite importati. Aperto: il 3 è verde oliva, più spento degli altri.
+- Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
+
+## 2026-12-28 — Il Padrone: P3 approvato, progetto di P4
+
+- Davide: "Padrone ok, prepara P4". Tre scelte sue: prende il posto di **Rampasso** nella brughiera (l'arena resta a L'ultimo domatore); imita **elemento e forma** della tua ultima mossa; dopo metà vita, **il rancore**: il primo attacco va contro l'ultimo mostro che ha agito.
+- Scritto il progetto di P4 in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`, sezione "P4": diviso in P4a (regola e attacchi, coi movimenti che ci sono) e P4b (la presa in bocca e "Bravo"). Aspetta il suo ok: non è stato costruito niente.
+- Corretto un errore del progetto vecchio: "dopo metà vita attacca due volte" non era una novità, perché tutti i boss fanno già 2 attacchi a turno e 3 sotto metà vita.

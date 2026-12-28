@@ -49,8 +49,12 @@ def afloat(made, hover, spine=(), waves=None, bob=0.0, bobs=1, lost=0.36, found=
     return made
 
 
+EVEN = 1.4
+
+
 def both(name, text, wide=1.0):
-    """Un osso che cresce o si stringe tutto (un anello, un occhio): lungo e largo insieme."""
+    """Un osso che cresce o si stringe tutto (un anello, un occhio): lungo e largo insieme. Chi si allunga si assottiglia da se', quindi
+    per restare delle stesse proporzioni (e per sparire davvero, a -0.985) wide dev'essere EVEN."""
     less = scaled(text, wide) if isinstance(text, str) else (lambda p: wide * text(p)) if callable(text) else wide * text
     return {f"{name}_lungo": text, f"{name}_largo": less}
 
@@ -66,10 +70,11 @@ def stride(made, **how):
     return made
 
 
-def off_ground(made, bones, picture, room=0.0, floor=254.0, flipped=False, extra=()):
+def off_ground(made, bones, picture, room=0.0, floor=254.0, flipped=False, extra=(), legs=()):
     """Chi si gira tutto intero (una picchiata, una caduta) non finisce sotto terra: si alza quanto serve. Si guardano i bordi
     del disegno, ognuno portato dal suo osso e da quelli sopra; extra = altri
-    [(punto, osso)] da tenere d'occhio."""
+    [(punto, osso)] da tenere d'occhio. legs = le ossa delle zampe (LEGS della ricetta): chi le ha si accuccia piegandole, e qui non
+    vanno contate, se no ogni accucciata verrebbe annullata."""
     alpha = np.asarray(Image.open(SPRITES / f"{picture}.png").convert("RGBA"))[..., 3] > 128
     ys, xs = np.nonzero(alpha)
     xs = 255 - xs if flipped else xs
@@ -82,6 +87,8 @@ def off_ground(made, bones, picture, room=0.0, floor=254.0, flipped=False, extra
         return np.hypot(*(p - a - u * (b - a)))
     # Le punte delle ossa contano anche loro: una coda che si arriccia non e' sul bordo del disegno.
     points = [(p, min(bone, key=lambda n: far(p, *bone[n][1:]))) for p in rim] + [(b, n) for n, (_, a, b) in bone.items() if n != "body"]
+    skip = {name for leg in legs for name in leg[:3]}
+    points = [(p, name) for p, name in points if name not in skip]
     points += [(np.array(p, float), name) for p, name in extra]
     for clip in made.values():
         t = clip["tracks"]
@@ -104,5 +111,8 @@ def off_ground(made, bones, picture, room=0.0, floor=254.0, flipped=False, extra
             low = np.minimum(low, floor - y)
         need = np.maximum(-room - low, 0.0)
         wide = np.max(np.stack([np.roll(np.pad(need, 3, mode="edge"), k)[3:-3] for k in (-2, -1, 0, 1, 2)]), 0)
-        t["body.y"] = t["body.y"] + np.convolve(np.pad(wide, 2, mode="edge"), np.ones(5) / 5, "valid")
+        lift = np.convolve(np.pad(wide, 2, mode="edge"), np.ones(5) / 5, "valid")
+        t["body.y"] = t["body.y"] + lift
+        for foot, share in clip.get("carried", {}).items():
+            t[f"{foot}.y"] = t[f"{foot}.y"] + share * lift
     return made
