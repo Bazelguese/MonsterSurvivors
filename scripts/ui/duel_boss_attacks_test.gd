@@ -848,7 +848,7 @@ func _night_one(count: int, prey: int, right: bool, torn: bool) -> void:
 		_press(&"move_right")
 		await _settle(80)
 	# Chi interviene non è chi punta, se si può.
-	while _hud.state.fighter == prey - 1:
+	while count > 1 and _hud.state.fighter == prey - 1:
 		_press(&"move_right")
 		await _settle(4)
 	var seen: Seen = _watch()
