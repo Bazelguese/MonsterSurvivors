@@ -6858,3 +6858,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La prova prende gli altri mostri finché la squadra è completa, e controlla che siano quanti ne vuole la classe (prima il numero 3 era scritto fisso: con `--class=0` e `--class=2` non poteva passare). In fondo conta anche gli errori, come le altre.
 - Trovato nel frattempo: senza schermo, ogni tanto, un errore del motore mentre un habitat si costruiva e altri modelli si leggevano in sottofondo (nei sorgenti di Godot l'elenco delle forme senza schermo non è protetto; con la scheda grafica sì). Senza schermo ora si leggono uno alla volta. In partita non cambia niente.
 - Provato: `trip` con le tre classi, 11 controlli, 0 sbagliati (19 lanci da quando è corretta); squadra offerta con le tre classi, `test_moor_choices -- --only=offers`, `test_choice_tour -- --only=offers`, `test_start_scene`.
+
+## 2026-12-28 — Il legame coi mostri e i colpi di coppia: progetto da approvare
+
+- Chiesto da Davide: un legame che cresce con attività, élite, boss, ogni 1000 nemici e di più con gli élite della stessa linea. Non deve dare numeri ma "robe più speciali", alla ReFantazio o alla Persona. Scelto da lui: solo colpi di coppia fra domatore e mostro, lanciati quando vuole.
+- Scritto: `docs/superpowers/specs/2026-12-28-legame-colpi-di-coppia-design.md` (punti, tre gradi, regole nell'orda e nel duello, il primo colpo "Passo a due" del furetto, passi B1-B4). Niente è costruito.
+- Aperto: il suo ok al progetto. Poi il piano di B1 e l'aggiornamento di `DESIGN.md`, `IDEE_MONDO.md` e `CLAUDE.md`.
