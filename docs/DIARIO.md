@@ -6036,4 +6036,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Letto il codice per le sei parti (tre ricerche: sagome, bersagli ed evocati, mucchio e radar). Cose che il piano tiene: solo colibrì, lemure e Needlestorm tirano colpi che le rocce fermano; gli evocati sono due mosse, tutte creature che corrono e mordono; il viola delle sagome è già nei dati della mappa; il radar non ha bisogno di sfornare niente.
 - Le sue risposte alle domande a scelta: tutto in una consegna; occhi rossi anche sulla sagoma; se nessuno è colpibile il mostro spara lo stesso; sì al punto di partenza del colpo in fondo a `nearest_enemy_position`.
 - Scritto `docs/superpowers/plans/2026-12-28-canyon-k4b-orda-sagome.md`: dieci compiti (attrezzi di misura, mucchio, tetto al costo, bersagli, evocati, spigolo, radar, prova del segno, sagome viola, prova generale) e nove proposte da fargli approvare.
-- Aperto: la sua approvazione del piano; il suo giudizio su K4a e sul 20-70 giocati; la riga di `docs/DESIGN.md` che dice ancora "il canyon resta a 35-50".
+- Davide, lo stesso giorno: "Approvo il piano K4b". Si costruisce un compito alla volta, ognuno col suo revisore.
+- Aperto: il suo giudizio su K4a e sul 20-70 giocati; la riga di `docs/DESIGN.md` che dice ancora "il canyon resta a 35-50".
