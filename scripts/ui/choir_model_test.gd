@@ -18,8 +18,10 @@ const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
 const MOST_MASK: int = 230
 const MOST_BODY: int = 36000
-const MOST_FACE: int = 20000
+const MOST_FACE: int = 40000
 const MOST_MILLISECONDS: float = 4.0
+## Quanta parte di una faccia del volto grande può stare dietro a un'altra, vista dal duello.
+const MOST_COVERED: float = 0.03
 ## Due maschere possono sfiorarsi per così tanti secondi mentre si scambiano di posto, e in così poche volte su 12 viste.
 const PASSING: float = 0.8
 const MOST_BRUSHED: int = 1
@@ -686,8 +688,82 @@ func _check_touching() -> void:
 		_expect(brushed <= MOST_BRUSHED, "%s: di passaggio si sfiorano al massimo in %d" % [name, MOST_BRUSHED])
 		if not face:
 			_expect(crossed.is_empty(), "%s: nessun braccio e nessuna mano entrano in un'altra faccia (%d: %s)" % [name, crossed.size(), str(crossed).left(300)])
+		if face:
+			_check_clear(name)
 		_expect(inside.is_empty(), "%s: nessuna entra nella stoffa (%s)" % [name, str(inside).left(300)])
 		_expect(lowest > 0.0, "%s: nessuna va sotto terra (la più bassa a %.2f)" % [name, lowest])
+
+
+# Da dove il duello guarda il volto (giro, inclinazione, distanza in altezze del volto: misurati nelle sue prove):
+# nessuna faccia deve coprirne un'altra, né finire tagliata dal bordo del cappuccio.
+func _check_clear(name: String) -> void:
+	var worst: float = 0.0
+	var over: int = 0
+	var cut: int = 0
+	var where: String = ""
+	var cloth: TriangleMesh = _choir._shroud.mesh.generate_triangle_mesh()
+	for turn: float in [-12.0, 0.0, 12.0, 24.0]:
+		for tilt: float in [-18.0, -9.0, 0.0]:
+			for far: float in [1.5, 2.4]:
+				var middle: Vector3 = _choir.config.face_center
+				var way: Vector3 = Basis(Vector3.UP, deg_to_rad(turn)) * Basis(Vector3.RIGHT, deg_to_rad(-tilt)) * Vector3.BACK
+				# Si volta verso chi guarda: il giro è contato da dove guarda lui.
+				var eye: Vector3 = middle + Basis(Vector3.UP, _choir._face_turn()) * way * far * _choir.config.face_height
+				_choir.see_from(_choir.to_global(eye))
+				_choir._pose(0.0)
+				var found: Vector3 = _covered(eye, cloth)
+				over += int(found.x)
+				cut += int(found.z)
+				if found.y > worst:
+					worst = found.y
+					where = "giro %.0f, inclinazione %.0f, distanza %.1f" % [turn, tilt, far]
+	_look()
+	_expect(worst < MOST_COVERED, "%s: da dove lo guarda il duello nessuna faccia ne copre un'altra (al più %.1f%% di una, %s; %d coppie in 24 viste)" % [name, worst * 100.0, where, over])
+	_expect(cut == 0, "%s: e il cappuccio non ne taglia nessuna (%d in 24 viste)" % [name, cut])
+
+
+# Viste da qui (nello spazio del Coro): quante coppie si coprono, quanta parte al massimo, e quante sono tagliate dalla stoffa.
+func _covered(eye: Vector3, cloth: TriangleMesh) -> Vector3:
+	var look: Transform3D = Transform3D(Basis.looking_at(_choir.mask_place(0).origin - eye), eye).affine_inverse()
+	var hood: Transform3D = _choir._shroud.transform.affine_inverse()
+	var flats: Array[PackedVector2Array] = []
+	var out: Vector3 = Vector3.ZERO
+	for i: int in _choir.masks_shown():
+		var flat: PackedVector2Array = PackedVector2Array()
+		if _choir.faces_shown(i) > 0.5:
+			var hidden: int = 0
+			var rim: PackedVector3Array = _rim_of(i)
+			for point: Vector3 in rim:
+				var at: Vector3 = _choir.mask_place(i) * point
+				var seen: Vector3 = look * at
+				flat.append(Vector2(seen.x, seen.y) / -seen.z)
+				hidden += int(not cloth.intersect_segment(hood * eye, hood * at).is_empty())
+			if hidden > 0 and hidden < rim.size():
+				out.z += 1
+				if "--pairs" in OS.get_cmdline_user_args():
+					print("TAGLIA ", i, " ", _choir._spots[i], " ", _choir._deep[i], " ", hidden, "/", rim.size(), " da ", eye)
+		flats.append(flat)
+	for i: int in flats.size():
+		for j: int in range(i + 1, flats.size()):
+			if flats[i].is_empty() or flats[j].is_empty() or flats[i][0].distance_to(flats[j][0]) > 0.1:
+				continue
+			var common: float = 0.0
+			for piece: PackedVector2Array in Geometry2D.intersect_polygons(flats[i], flats[j]):
+				common += _area(piece)
+			if common > 0.0:
+				var part: float = common / minf(_area(flats[i]), _area(flats[j]))
+				out.x += int(part > MOST_COVERED)
+				if part > MOST_COVERED and "--pairs" in OS.get_cmdline_user_args():
+					print("COPRE ", i, " ", j, " ", snappedf(part, 0.01), " ", _choir._cells[i], " ", _choir._cells[j], " ", _choir._spots[i], " ", _choir._spots[j], " ", _choir._deep[i], " ", _choir._deep[j])
+				out.y = maxf(out.y, part)
+	return out
+
+
+func _area(shape: PackedVector2Array) -> float:
+	var sum: float = 0.0
+	for k: int in shape.size():
+		sum += shape[k].cross(shape[(k + 1) % shape.size()])
+	return absf(sum) * 0.5
 
 
 # La faccia di una maschera, senza mano e braccio: i suoi triangoli (tre punti l'uno) e il contorno, in ordine.

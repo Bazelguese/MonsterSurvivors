@@ -13,11 +13,17 @@ SPARE = 2                  # quante maschere in più di quelle che servono alla 
 
 
 BACK = .075                # quanto il fondo nero sta dietro al volto più incavato
+MIDDLE, FLAT = .17, .6     # il piano a metà del volto, e quanto resta del rilievo: col naso troppo avanti si coprono
+
+
+def depth(x, y, f):
+    """Quanto è avanti una maschera: il volto disegnato, un po' schiacciato (la luce resta quella del disegno)."""
+    return MIDDLE + (height(x, y, f) - MIDDLE) * FLAT
 
 
 def floor(p):
     """Il fondo nero del cappuccio: dietro a tutti i volti."""
-    return np.min([height(p[:, 0], p[:, 1], f) for f in LOOKS], 0) - BACK
+    return np.min([depth(p[:, 0], p[:, 1], f) for f in LOOKS], 0) - BACK
 
 
 def build():
@@ -27,7 +33,9 @@ def build():
     g = np.array([(x, y) for y in np.arange(-.36, .37, .10) for x in np.arange(-.24, .25, .08)])
     wait = g[np.abs(g[:, 0]) < width(g[:, 1]) - .06]
     for f, p, s, kind in drawn:
-        value, n = light(p, s, kind, f); z = height(p[:, 0], p[:, 1], f)
+        value, n = light(p, s, kind, f); z = depth(p[:, 0], p[:, 1], f)
+        # Due vicine guardano quasi dalla stessa parte: se no, sopra un'orbita, il mento di una urta la fronte dell'altra.
+        near = np.exp(-(np.linalg.norm(p[:, None] - p[None], axis=2) / .06) ** 2); n = near @ n; n /= np.linalg.norm(n, axis=1, keepdims=True)
         # Il mento non resta dietro ai denti: chi guarda dall'alto non lo vedrebbe.
         teeth = np.flatnonzero(np.char.startswith(kind, "tooth")); under = np.flatnonzero(p[:, 1] < p[teeth, 1].min() - .02)
         for i in under: z[i] = max(z[i], z[teeth[np.argmin(np.linalg.norm(p[teeth] - p[i], axis=1))]] - .004)
@@ -50,7 +58,7 @@ def pupils(f):
     out = []
     for k, x in enumerate((-.148, .148)):
         if f["eyes"]:
-            e = f["eyes"][k]; at = np.array([e["at"]]); out.append((*e["at"], height(at[:, 0], at[:, 1], f)[0], *e["half"], e["pupil"]))
+            e = f["eyes"][k]; at = np.array([e["at"]]); out.append((*e["at"], depth(at[:, 0], at[:, 1], f)[0], *e["half"], e["pupil"]))
         else:
             at = np.array([(x, .105)]); out.append((x, .105, floor(at)[0] - BEHIND * 2, 0, 0, .42))
     return out
@@ -59,7 +67,7 @@ def pupils(f):
 # --- La stoffa dietro --------------------------------------------------------------------------------
 AROUND, SHEET = 48, 1024
 # Il giro del cappuccio, dal bordo del volto al fondo: quanto è largo (parti del contorno), quanto è avanti.
-RINGS = [(.93, -.035), (1.03, .100), (1.11, .235), (1.17, .100), (1.20, -.18), (1.00, -.42), (.58, -.56), (.02, -.60)]
+RINGS = [(1.02, -.050), (1.11, .070), (1.165, .195), (1.215, .080), (1.23, -.18), (1.00, -.42), (.58, -.56), (.02, -.60)]
 INK = hexes("010102 04050a 0a0d15 131924 202a38 324052")
 
 
@@ -77,8 +85,9 @@ def shroud(looks):
         for a in range(h - 1):
             for b in range(w - 1):
                 F.extend([(s[a, b], s[a + 1, b], s[a + 1, b + 1]), (s[a, b], s[a + 1, b + 1], s[a, b + 1])])
+    # Il fondo sborda un po' dietro la parete: se no, fra i due, si vede il cielo.
     ys = np.linspace(.5, -.5, 13); us = np.linspace(-1, 1, 11)
-    p = np.array([[(u * float(width(y)), y) for u in us] for y in ys]); flat = p.reshape(-1, 2)
+    p = np.array([[(u * max(float(width(y)) * 1.12, .10), y * 1.09) for u in us] for y in ys]); flat = p.reshape(-1, 2)
     z = floor(flat)
     grid(np.dstack([p, z.reshape(p.shape[:2])]), np.dstack([np.full(p.shape[:2], .02) + (p[..., 0] + .5) * .1, .9 + (p[..., 1] + .5) * .05]), np.zeros(p.shape[:2]))
     turn = np.pi / 2 - 2 * np.pi * np.arange(AROUND + 1) / AROUND; rng = np.random.default_rng(6)
@@ -122,7 +131,7 @@ def paint_shroud():
 def write_places(path, p, looks, holds):
     """Dove sta ognuna, per il gioco (ChoirFaceData)."""
     line = lambda name, kind, a: "%s = %s(%s)" % (name, kind, ", ".join("%.4g" % x for x in np.asarray(a, float).ravel()))
-    text = ['[gd_resource type="Resource" script_class="ChoirFaceData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/choir_face_data.gd" id="1"]', "", "[resource]", 'script = ExtResource("1")', "size = %.4g" % SIZE, "count = %d" % len(p),
+    text = ['[gd_resource type="Resource" script_class="ChoirFaceData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/choir_face_data.gd" id="1"]', "", "[resource]", 'script = ExtResource("1")', "size = %.4g" % SIZE, "middle = %.4g" % MIDDLE, "count = %d" % len(p),
             line("sizes", "PackedFloat32Array", [l["tall"] / SIZE for l in looks]),
             line("cells", "PackedVector2Array", [l["p"] for l in looks]), line("depths", "PackedFloat32Array", [l["z"] for l in looks]), line("normals", "PackedVector3Array", [l["n"] for l in looks]),
             line("lights", "PackedFloat32Array", [l["light"] for l in looks]), line("shown", "PackedFloat32Array", [l["shown"] for l in looks]),

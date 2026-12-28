@@ -161,10 +161,15 @@ extends Resource
 ## Quanto le maschere seguono la pelle del volto invece di guardare tutte dritto (0-1).
 @export_range(0.0, 1.0, 0.05) var face_follow: float = 0.3
 ## Quanto è grande una maschera del volto rispetto al suo posto: un filo meno, così due vicine non si toccano girandosi.
-@export var face_scale: float = 0.98
+@export var face_scale: float = 1.0
 ## Di quanti gradi al massimo guardano di lato, e quanto rimpiccioliscono di schiena.
 @export var face_aside: float = 22.0
 @export var face_back: float = 0.1
+## Chi sta più avanti o più indietro si scosta di poco verso chi guarda, così da lì nessuna copre un'altra (1 = del
+## tutto, 0 = ferme): fino a quanti gradi di lato, e da quanto vicino (altezze del volto).
+@export_range(0.0, 1.0, 0.05) var face_clear: float = 1.0
+@export var face_clear_side: float = 34.0
+@export var face_clear_near: float = 1.3
 ## Di che colore sono in ombra e in luce, e quanto brillano i loro occhi (i due grandi restano accesi).
 @export var face_shadow: Color = Color(0.10, 0.07, 0.16)
 @export var face_light: Color = Color(1.0, 0.97, 0.92)

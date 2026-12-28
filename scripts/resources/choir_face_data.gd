@@ -7,6 +7,8 @@ extends Resource
 ## La misura di riferimento, e quante volte tanto è alta ognuna: grandi sulla pelle, piccole lungo i tratti.
 @export var size: float = 0.07
 @export var sizes: PackedFloat32Array = PackedFloat32Array()
+## Quanto è avanti il piano su cui è disegnato il volto: da lì si contano gli spostamenti verso chi guarda.
+@export var middle: float = 0.17
 ## Quante sono, e dove stanno (di lato e in alto).
 @export var count: int = 0
 @export var cells: PackedVector2Array = PackedVector2Array()

@@ -8,11 +8,11 @@ from scipy.interpolate import PchipInterpolator
 from choir_faces import ease, width
 
 SIZE = .0640                        # la misura di riferimento (ChoirFaceData.size); ognuna ha la sua, qui sotto
-ROOM = np.array([.735, 1.03])       # quanto posto vuole una maschera alta 1: di più di così, si taglierebbero
+ROOM = np.array([.79, 1.07])        # quanto posto vuole una maschera alta 1 (è larga .78, e a bocca aperta il mento scende): di più di così, si taglierebbero
 CORNER = 2.6                        # un ovale squadrato: la fronte è larga
 # Quanto sono alte secondo che pezzo sono; la pelle va dalle più grandi alle più piccole, che riempiono i vuoti.
-TALL = dict(tooth=.078, nose=.084, rim=.070, lip=.066, low=.070, brow=.070)
-SKIN = [.128, .120, .112, .104, .096, .088, .080, .074, .068]
+TALL = dict(tooth=.053, nose=.056, rim=.048, lip=.047, low=.048)
+SKIN = [.056, .052, .048, .045, .042, .039]
 # Da dove viene la luce, e quanto è chiara ogni fila di denti (quella dietro è in ombra).
 LOW = np.array([-.28, -.62, .66]); LOW /= np.linalg.norm(LOW)
 TEETH = (1., .50, .2)
@@ -39,7 +39,7 @@ def look(name, eyes, jaws, nose, jaw=1., hollow=0, sock=None):
     return out if sock is None else out | dict(sock=sock)
 
 
-SHUT = mouth([(-.262, -.190), (-.15, -.186), (0, -.184), (.15, -.186), (.262, -.190)], [(-.262, -.190), (-.245, -.340), (-.12, -.360), (0, -.364), (.12, -.360), (.245, -.340), (.262, -.190)])
+SHUT = mouth([(-.262, -.196), (-.15, -.200), (0, -.202), (.15, -.200), (.262, -.196)], [(-.262, -.196), (-.235, -.306), (-.12, -.322), (0, -.326), (.12, -.322), (.235, -.306), (.262, -.196)])
 LOOKS = [
     # Orbite enormi, pupille piccolissime, tutti i denti scoperti: resta così a fissarti.
     look("fisso", two(.105), SHUT, [(0, .06), (0, .0), (0, -.075)]),
@@ -136,7 +136,7 @@ def lines(f):
     b = m["top"][-1][0]; xs = b * np.sin(np.linspace(0, np.pi / 2, 200)); up, dn = (np.stack([xs, curve(*m[w])(xs)], 1) for w in ("top", "low"))
     for sign, c, rows in ((-1, up, m["rows"][0]), (1, dn, m["rows"][1])):
         for r in range(rows):
-            q = off(c, sign, .52 + 1.01 * r); q = q[(q[:, 0] < min(m["side"], b - TALL["tooth"] * ROOM[0] * (.3 + .3 * r)))]
+            q = off(c, sign, .54 + 1.08 * r); q = q[(q[:, 0] < min(m["side"], b - TALL["tooth"] * ROOM[0] * (.3 + .3 * r)))]
             out.append((q, "tooth%d" % r, False))
     out.append((off(up, 1, .53, TALL["lip"]), "lip", False)); out.append((off(dn, -1, .53, TALL["low"]), "low", False))
     for w in f["noses"]: out.append((w, "nose", False))
@@ -145,8 +145,20 @@ def lines(f):
     return out
 
 
+_PLACED = {}
+
+
 def place(f):
-    """Dove stanno le maschere, quanto sono grandi e che pezzo sono: prima i tratti, poi la pelle, dalle più grandi
+    """La disposizione più fitta fra quelle provate: la pelle si può riempire in più modi."""
+    if f["name"] not in _PLACED:
+        tried = [filled(f, many, step, side) for many in (2, 3, 4) for step in (0., .0035) for side in (0., .4)]
+        _PLACED[f["name"]] = max(tried, key=lambda one: np.sum(one[1] ** 2) + .0012 * len(one[1]))
+    return _PLACED[f["name"]]
+
+
+def filled(f, many, step, side):
+    """many = quante vicine contano nel mettersi addosso, step = da dove parte la griglia, side = quanto comincia dai lati.
+    Dove stanno le maschere, quanto sono grandi e che pezzo sono: prima i tratti, poi la pelle, dalle più grandi
     alle più piccole, ognuna addosso alle vicine. Nessuna ne copre un'altra, e le due metà sono uguali."""
     p, s, kind = np.zeros((0, 2)), np.zeros(0), []
 
@@ -161,17 +173,17 @@ def place(f):
     for pts, what, closed in sorted(lines(f), key=lambda l: order[l[1].rstrip("012")]):
         tall = TALL[what.rstrip("012")]; q = along(pts); row, size = (walk(q, tall)[0], tall) if what == "nose" else fitted(q, tall, closed)
         for one in row: put(one if abs(one[0]) > .004 else np.array([0, one[1]]), size, what, .97)
-    grid = np.array([(x, y) for y in np.arange(-.49, .491, .007) for x in np.arange(0, .421, .007)])
+    grid = np.array([(x, y) for y in np.arange(-.49 + step, .491, .007) for x in np.arange(0, .421, .007)])
     for tall in SKIN:
         x, y = grid.T; edge = np.min([outline(np.clip(y + k * tall, -.5, .5), f) for k in (-.32, 0, .32)], 0)
-        ok = (np.abs(x) + .50 * tall < edge) & (y + .47 * tall < .5) & (y - .55 * tall > -.47) & ~in_mouth(x, y, f, .40 * tall) & ((x == 0) | (x > tall * ROOM[0] * .5))
+        ok = (np.abs(x) + .50 * tall + .010 < edge) & (y + .47 * tall < .5) & (y - .55 * tall > -.47) & ~in_mouth(x, y, f, .40 * tall) & ((x == 0) | (x > tall * ROOM[0] * .5))
         for e in f["eyes"]: ok &= in_eye(x, y, e, .40 * tall) >= 1
         g = grid[ok]
         while len(g):
             d = apart(g, np.full(len(g), tall), p, s); near = d.min(1) >= 1; g, d = g[near], d[near]
             if not len(g): break
             # Quella che sta più addosso alle vicine: così restano meno vuoti.
-            put(g[np.argmin(np.sort(d, 1)[:, :3].sum(1))], tall, "skin", .999)
+            put(g[np.argmin(np.sort(d, 1)[:, :many].sum(1) - side * np.abs(g[:, 0]))], tall, "skin", .999)
     return p, s, np.array(kind)
 
 
@@ -200,7 +212,7 @@ def light(p, tall, kind, f):
         gx = (height(X + h, Y, f) - height(X - h, Y, f)) / (2 * h); gy = (height(X, Y + h, f) - height(X, Y - h, f)) / (2 * h); n = n + np.stack([-gx, -gy, np.ones_like(x)], 1)
     n = n / np.linalg.norm(n, axis=1, keepdims=True)
     v = .03 + 1.05 * np.clip(n @ LOW, 0, 1) ** 1.8 + .10 * np.clip(n @ np.array([.55, .55, .5]), 0, 1)
-    v *= 1 - .72 * ease(-.05, .38, y)        # viene dal basso: la fronte resta al buio
+    v *= 1 - .58 * ease(-.05, .42, y)        # viene dal basso: la fronte resta al buio
     v *= 1 - .5 * ease(.75, 1.0, np.abs(x) / outline(y, f))
     v = np.where(kind == "rim", v * .55, v)
     v = np.clip(.26 + 1.15 * v, .0, 1.0)
@@ -219,5 +231,5 @@ def jaw(p, s, f):
     for _ in range(12):
         for a in (.25, .5, .75, 1.):
             q = p - np.stack([np.zeros(len(p)), DROP * a * out], 1); near = apart(q, s, q, s)
-            for i, j in np.argwhere((near < .99) & (p[:, None, 1] > p[None, :, 1]) & (out[:, None] > out[None])): out[j] = max(out[j], out[i])
+            for i, j in np.argwhere((near < 1.05) & (p[:, None, 1] > p[None, :, 1]) & (out[:, None] > out[None])): out[j] = max(out[j], out[i])
     return out

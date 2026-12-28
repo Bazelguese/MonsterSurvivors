@@ -111,6 +111,9 @@ var _cells: PackedInt32Array = PackedInt32Array()
 var _spots: PackedVector2Array = PackedVector2Array()
 var _deep: PackedFloat32Array = PackedFloat32Array()
 var _big: PackedFloat32Array = PackedFloat32Array()
+# Da dove si guarda il volto grande: di lato e in alto, e quanto davanti al piano del disegno.
+var _clear_from: Vector2 = Vector2.ZERO
+var _clear_far: float = 2.0
 var _lit: PackedFloat32Array = PackedFloat32Array()
 var _skin: PackedVector3Array = PackedVector3Array()
 var _crooked: PackedFloat32Array = PackedFloat32Array()
@@ -778,6 +781,8 @@ func _pose(seconds: float) -> void:
 		for i: int in _seats.size():
 			_groping[i] = 0.0 if seconds == INF else move_toward(_groping[i], float(_shed.is_loose(i)), config.hand_speed * seconds)
 		_move_limbs(seconds)
+	if form == Form.FACE:
+		_find_clear()
 	for i: int in _visible:
 		if form == Form.FACE:
 			_places[i] = _on_face(i, _goal_of(i))
@@ -1247,6 +1252,8 @@ func _on_face(i: int, goal: Vector3) -> Transform3D:
 	var frame: Transform3D = _face_frame()
 	var eye: int = _worn[i] * 2 + (1 if i == _cells.size() - 1 else 0)
 	var spot: Vector2 = _spots[i] + (_pupil_shift(eye, frame) if _cells[i] < 0 else Vector2.ZERO)
+	var near: float = _nearness(_deep[i])
+	spot = spot.lerp(_clear_from.lerp(spot, near), config.face_clear)
 	var at: Vector3 = frame * (Vector3(spot.x, spot.y, _deep[i]) * config.face_height)
 	var way: Vector3 = (goal - at).normalized().lerp(frame.basis * _skin[i], 0.0 if _cells[i] < 0 else config.face_follow)
 	var out: float = _surfaced(i)
@@ -1262,8 +1269,28 @@ func _on_face(i: int, goal: Vector3) -> Transform3D:
 	if off > deg_to_rad(config.face_aside):
 		way = ahead.slerp(way.normalized(), deg_to_rad(config.face_aside) / off)
 	# Di schiena il naso va all'indietro: un filo più piccola, se no tocca chi ha dietro.
-	var size: float = face.size * config.face_height * (config.pupil_scale * face.pupils[eye] if _cells[i] < 0 else config.face_scale * _big[i]) * (1.0 - config.face_back * turned_of(i)) * (lerpf(config.surface_small, 1.0, out) if out > 0.0 else 0.0001)
+	var size: float = face.size * config.face_height * (config.pupil_scale * face.pupils[eye] if _cells[i] < 0 else config.face_scale * _big[i]) * lerpf(1.0, near, config.face_clear) * (1.0 - config.face_back * turned_of(i)) * (lerpf(config.surface_small, 1.0, out) if out > 0.0 else 0.0001)
 	return Transform3D((_facing(at, at + way, _crooked[i] * 0.6) * _spun(i, smoothstep(0.0, 1.0, _shown[i]))).scaled_local(Vector3.ONE * size), at)
+
+
+# Da dove si guarda il volto, nelle sue misure: di lato e da vicino non più di tanto.
+func _find_clear() -> void:
+	var eye: Vector3 = _face_frame().affine_inverse() * _eye / config.face_height - Vector3.BACK * face.middle
+	var far: float = maxf(eye.length(), config.face_clear_near)
+	var way: Vector3 = eye.normalized()
+	var off: float = way.angle_to(Vector3.BACK)
+	var most: float = deg_to_rad(config.face_clear_side)
+	if off > most:
+		# Oltre il limite tornano piano al loro posto: di fianco e da dietro il volto è fermo.
+		var turn: float = most * (1.0 - smoothstep(most, PI * 0.6, off))
+		way = Vector3.BACK.slerp(Vector3(way.x, way.y, maxf(way.z, 0.01)).normalized(), turn / maxf(Vector3.BACK.angle_to(Vector3(way.x, way.y, maxf(way.z, 0.01)).normalized()), 0.01))
+	_clear_from = Vector2(way.x, way.y) * far
+	_clear_far = way.z * far
+
+
+# Quanto si allontana dal punto da cui la si guarda chi sta a questa profondità (1 = è sul piano del disegno).
+func _nearness(deep: float) -> float:
+	return (_clear_far - (deep - face.middle)) / _clear_far
 
 
 # Quanto è affiorata dal buio (0-1): dal centro all'orlo, ma non in fila.
