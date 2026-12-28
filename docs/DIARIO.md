@@ -6874,3 +6874,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La Terra intatta di giorno (tasto J) non cambia: tutto è acceso solo di notte (`is_night`, `enchanted`).
 - Tre notti automatiche intere: nessuno dentro tronchi o sassi, mai fermi contro un ostacolo, 0 errori. Specialista e Stratega vincono (7 e 5 giri), il Cacciatore perde a 8:36 dopo tre roccaforti; il bilanciamento non si tocca.
 - Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).
+
+- 2026-12-28: Registro del domatore: i nove disegni del giro di restyling (terzi stadi di talpa, tartaruga, coniglio, lombrico, cavalluccio, martin pescatore e gipeto; cuculo 2 e 3) prendono il posto di quelli di prima, ritagliati con la pipeline (nomi rs_, senza i ritocchi del disegno vecchio) e col cartellino "Disegno rifatto". Per i cinque con lo scheletro quello stadio resta fermo finché le ossa nuove non entrano in main (ramo claude/jolly-fermi-l86lan). Pubblicato sullo stesso link.
