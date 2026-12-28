@@ -1,4 +1,4 @@
-# Bozze evolutive 40–45
+# Bozze evolutive 40–46
 
 [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
 
@@ -13,6 +13,8 @@ Immagini di riferimento. **Davide, 2026-12-28: vanno bene così come sono**, non
 | 43B · Vespa | ![43B · Vespa, stadio 1](vespa_1.webp) | ![43B · Vespa, stadio 2](vespa_2.webp) | ![43B · Vespa, stadio 3](vespa_3.webp) |
 | 44 · Planaria | ![44 · Planaria, stadio 1](planaria_1.webp) | ![44 · Planaria, stadio 2](planaria_2.webp) | ![44 · Planaria, stadio 3](planaria_3.webp) |
 | 45B · Fregata | ![Fregata, stadio 1](fregata_1.webp) | ![Fregata, stadio 2](fregata_2.webp) | ![Fregata, stadio 3](fregata_3.webp) |
+| 46A · Ragno palombaro | ![Ragno, stadio 1](ragno_1.webp) | ![Ragno, stadio 2](ragno_2.webp) | ![Ragno, stadio 3](ragno_3.webp) |
+| 46B · Megattera | ![Megattera, stadio 1](megattera_1.webp) | ![Megattera, stadio 2](megattera_2.webp) | ![Megattera, stadio 3](megattera_3.webp) |
 
 [Variante bipede del primo cactus](cactus_1_variante.webp)
 
@@ -53,3 +55,31 @@ Tre immagini originali. La fiamma rimane visibile nella sacca rossa sotto il bec
 | Da nero | Palla col becco | Profilo obliquo a gomito | Ampio arco con due code pendenti |
 
 Proposta per il Perimetro. Dalle sfere incendiarie passa al getto continuo, poi attira i nemici prima di una fiammata a cono.
+
+## 46A. Acqua — Ragno palombaro (bozza)
+
+Per lo stadio 3 è stata scelta la variante con membrane larghe fra le zampe e onde sotto la cupola. Immagini originali, comprese le articolazioni avorio.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Condensazione | Manipolazione | Tessitura |
+| Cosa c'è di nuovo | Bolla sull'addome | Due lunghe appendici ricurve | Membrane tese fra le zampe |
+| Cosa si aggiorna | Occhi ambra e zampe perlacee | Zampe articolate con punte acquamarina | Cupola con onde interne e corona di placche |
+| Posa | Raccolto | Sollevato | Zampe divaricate |
+| Da nero | Ovale compatto | Due uncini alti | Ventaglio largo con due archi |
+
+Proposta per il Perimetro. Tende reti d'acqua per trattenere i nemici in ingresso.
+
+## 46B. Acqua — Megattera delle maree (bozza)
+
+Le spirali sulle pinne anticipano le onde della forma finale.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Galleggiamento | Corrente | Maelstrom |
+| Cosa c'è di nuovo | Due pinne arricciate | Piccola seconda coppia di pinne e cresta | Quattro pinne che terminano in onde |
+| Cosa si aggiorna | Ventre crema e coda a riccioli | Corpo allungato con strisce bianche | Gola espansa, cresta allungata e coda a doppia spirale |
+| Posa | Orizzontale | In salita | Petto alto e pinne pendenti |
+| Da nero | Ovale con riccioli | Arco aperto | Massa verticale con quattro volute |
+
+Proposta per il Campo. Concentra gruppi di nemici con correnti circolari.
