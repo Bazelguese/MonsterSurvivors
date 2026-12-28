@@ -6574,3 +6574,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La B resta fra le bozze, da riusare: gli è piaciuta molto.
 - Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
 - Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
+
+## 2026-12-28 — Bozze: le schermate dentro i luoghi veri
+
+- Davide: "sostituire alcuni sfondi con gli elementi di gioco tipo l'interno della cabina", "schermate più dark in tal senso". Cinque bozze in `docs/bozze/interfaccia/25_luoghi/`: il guardaroba nella sartoria del cortile, "Chi ti segue?" nella conca di notte, la schermata col titolo (che manca) davanti alla cabina, le carte del level-up nella brughiera dove si sta giocando, la conferma della tana con la luna e l'orda vere. Gli sfondi sono fotografati nel motore, coi modelli del gioco; i pezzi di smalto sono quelli veri. Sorgenti usa e getta accanto; testi e numeri sono d'esempio.
+- Principio proposto da Claude: fuori dalla partita si sceglie nella cabina e attorno, in partita nel luogo dove si è; cupo il posto, accesi i pezzi da leggere e da premere. `DESIGN.md` oggi dice "mai toni cupi": se Davide approva va corretto.
+- Nel gioco non è cambiato niente. Aperto: il suo giudizio, da quale schermata cominciare, poi piano e costruzione.
