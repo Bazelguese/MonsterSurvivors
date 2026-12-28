@@ -207,7 +207,7 @@ func _last_view(fighter: int) -> DuelShot:
 # Da dove si vede chi si carica, con la camera sempre in movimento.
 func _first_view(fighter: int) -> DuelShot:
 	var config: DuelStageConfig = stage.numbers()
-	return config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false, config.flow.base_turn if _is_base else 1.0)
+	return stage.with_face(config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false, config.flow.base_turn if _is_base else 1.0))
 
 
 # Chi colpisce non ha compagni davanti; chi aiuta li vuole tutti in vista.

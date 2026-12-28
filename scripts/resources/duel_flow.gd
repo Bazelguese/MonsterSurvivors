@@ -41,6 +41,11 @@ const CURVE_STEPS: int = 16
 @export var orbit_room: float = 1.18
 @export var orbit_up: float = 0.45
 
+## Chi si carica si vede da vicino, col boss dietro: la camera si abbassa, al più di tanti gradi, finché gli
+## occhi del boss stanno sotto questa parte dello schermo (se no dietro c'è un corpo senza testa).
+@export_range(0.0, 0.3, 0.01) var face_top: float = 0.07
+@export var face_tilt: float = 11.0
+
 @export_group("La scelta")
 @export var choice_seconds: float = 0.75
 @export var swap_seconds: float = 0.45

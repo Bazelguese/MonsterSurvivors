@@ -26,6 +26,8 @@ const GLIMPSE: int = 3
 ## E per quanti chi ha appena colpito, tornando indietro, può passare davanti a occhi bassi (Il Padrone a
 ## quattro zampe ha il muso alla sua altezza).
 const BLINK: int = 1
+## Gli occhi del boss dietro a chi si carica: almeno a questa parte dello schermo dall'alto.
+const FACE_TOP: float = 0.02
 const FRAME: float = 0.035
 const NEAR: float = 0.03
 ## La tabella della sezione 5.
@@ -397,6 +399,8 @@ func _check_ways() -> void:
 		var hud: DuelHud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 		var watch: DuelCameraWatch = DuelCameraWatch.new(_stage, (hud.part_rects()["boss"] as Rect2).end.y)
 		_play(0 if case[1] == null else 1)
+		# Una mossa di sostegno guarda anche lei da lì.
+		var face: float = _stage.eyes_seen(acts.call("_first_view", _holder), _stage.boss_place(), 0.0).position.y
 		var landed: float = INF
 		var from: float = _clock
 		# Da soli dopo la mossa tocca al boss, e lì la camera deve stare ferma: ci si ferma prima.
@@ -409,6 +413,7 @@ func _check_ways() -> void:
 		var called: String = "%s in %d, il %d, modo %d" % [case[0] if case[0] != "" else "attacco base", seat.x, seat.y + 1, (case[3] as int) % 3 + 1]
 		if tells:
 			print("%s: %s %s" % [called, watch.text(), watch.where])
+		_check("%s: mentre si carica, dietro il boss ha il volto nello schermo" % called, face > FACE_TOP, "%.2f" % face)
 		_check("%s: la camera non corre" % called, watch.fastest <= RUN_MAX, "%.0f %s" % [watch.fastest, watch.where.get(&"fastest")])
 		_check("%s: e non gira di scatto" % called, watch.fastest_turn <= TURN_MAX, "%.0f %s" % [watch.fastest_turn, watch.where.get(&"fastest_turn")])
 		_check("%s: non è mai ferma" % called, watch.still == 0, "%d su %d" % [watch.still, watch.frames])

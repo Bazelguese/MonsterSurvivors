@@ -6635,6 +6635,7 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 
 - Giudizio di Davide sulla scena del buio: "Scena ok, vai avanti".
 - **Corretto**: dopo un colpo buono la camera gli gira attorno guardando più in alto, così la testa non esce più in cima allo schermo; i numeri del danno gli stanno di fianco invece che sul cappuccio; chi posa una trappola non viene tagliato in basso; se il boss colpisce mentre la camera sta ancora arrivando, prima arriva (correva fino a 35 unità al secondo, il limite è 30).
+- **Trovato guardando il filmato intero, non dalle prove**: nel primo piano di chi si carica (o interviene) e alla fine dell'All-Out, dietro si vedeva il boss senza testa. Ora la camera si abbassa quanto basta. Vale per tutti i boss: con L'ultimo domatore gli occhi stavano già sul bordo in due riprese su tre. È un controllo nuovo della prova.
 - **Unito il ramo principale** (28 reazioni, difese che preparano, mosse miste, schermata che se ne va): il buio tiene conto di Radici (si sa chi guarda, quindi niente buio) e di Vapore (non può puntare il domatore).
 - **Verificato**: `test_duel_acts -- --only=ways` con Il Padrone, tutte le 32 parti in piedi e a quattro zampe; `test_duel_boss_attacks -- --only=camera`, 24 parti su 24 con lui nelle due forme e con L'ultimo domatore; tutte le 12 parti del buio.
 - Nella prova è ammesso un fotogramma solo in cui chi ha appena colpito, tornando indietro, passa davanti ai suoi occhi quando sta a quattro zampe.
