@@ -8,12 +8,12 @@ extends Node
 const LINES: Dictionary[String, String] = {
 	"furetto": "furetto_mascherato", "talpa": "talpa_geode", "tartaruga": "tartaruga_cyborg", "tasso": "tasso_occhi",
 	"medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lumaca": "lumaca_felce", "lemure": "lemure",
-	"falena": "falena",
+	"falena": "falena", "scarabeo": "scarabeo", "barracuda": "barracuda", "sfinge": "sfinge",
 }
 ## Chi non ha piedi che posano a terra: striscia, vola, galleggia, rimbalza sulla coda.
 const NO_FEET: Array[String] = ["colibri", "lumaca"]
-# Chi salta sulla base (il lemure piccolo, il bozzolo): tocca terra per un attimo, non c'è un piede da misurare.
-const HOPS: Dictionary[String, int] = {"lemure": 0, "falena": 1}
+# Chi salta sulla base (il lemure piccolo, il bozzolo) o plana (Erosfinge): non c'è un piede da misurare.
+const HOPS: Dictionary[String, int] = {"lemure": 0, "falena": 1, "sfinge": 2}
 ## Il mostro da provare sta sempre al primo posto.
 const WHO: int = 0
 const STEP: float = 1.0 / 60.0
@@ -238,6 +238,14 @@ func _attack_checks() -> void:
 			continue
 		var at: Vector2 = _squad._world_positions[WHO]
 		_squad._cooldown_left[slot] = 0.0
+		# Finita quella di prima: chi resta fermo dov'è atterrato (Heatseeker) non ne lancia altre.
+		_horde._count = 0
+		for n: int in 500:
+			if _squad._held[WHO] == 0:
+				break
+			await _frames(1)
+		at = _squad._world_positions[WHO]
+		await _make_possible(_squad._techniques[slot], at + Vector2(3.0, 0.0))
 		_squad.on_technique_confirmed(slot, at + Vector2(3.0, 0.0), at + Vector2(3.0, 0.0))
 		var seen: Dictionary = {}
 		for n: int in 100:
@@ -246,6 +254,8 @@ func _attack_checks() -> void:
 		var wanted: String = _squad.bones_config.role_of(_squad._techniques[slot])
 		roles[wanted] = true
 		_check("%s: la lancia col suo gesto (%s)" % [_squad._techniques[slot].display_name, wanted], seen.has(bones._clip(wanted)), str(seen.keys()))
+	_horde._count = 0
+	await _frames(30)
 	# Il bagliore della maschera sta sulla testa, anche mentre si muove.
 	if _line == "furetto":
 		await _ardor_checks(bones)
@@ -256,6 +266,20 @@ func _attack_checks() -> void:
 	_squad.on_spotlight_changed(-1, 0.0)
 	await _frames(60)
 	_check("e poi si spegne", not bones._glow_views[0].visible)
+
+
+# Quello che la mossa chiede per partire: la riserva piena, o qualcuno che brucia.
+func _make_possible(move: TechniqueData, at: Vector2) -> void:
+	if move.gauge_needs > 0:
+		_squad._gauges._put(WHO, float(move.gauge_needs))
+	if move.seeks_burning > 0.0:
+		_horde._spawn_many(1, 0, null, 0.0, 1.0, 0.0)
+		var i: int = _horde._count - 1
+		_horde._pos[i] = at
+		_horde._hp[i] = 1.0e6
+		_horde._speed[i] = 0.0
+		_horde._apply_burn(i, 0.01, 30.0, false)
+		await _frames(15)
 
 
 func _ardor_checks(bones: FieldBones) -> void:

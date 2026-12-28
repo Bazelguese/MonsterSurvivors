@@ -11,6 +11,9 @@
 [ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="9"]
 [ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="10"]
 [ext_resource type="Resource" path="res://data/monsters/falena.tres" id="falena"]
+[ext_resource type="Resource" path="res://data/monsters/scarabeo.tres" id="scarabeo"]
+[ext_resource type="Resource" path="res://data/monsters/barracuda.tres" id="barracuda"]
+[ext_resource type="Resource" path="res://data/monsters/sfinge.tres" id="sfinge"]
 
 [node name="TestMonsterData" type="Control"]
 layout_mode = 3
@@ -20,7 +23,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
-monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena")])
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge")])
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1

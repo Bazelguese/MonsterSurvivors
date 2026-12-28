@@ -14,6 +14,9 @@
 [ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="voltino"]
 [ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="germolo"]
 [ext_resource type="Resource" path="res://data/monsters/falena.tres" id="lumarva"]
+[ext_resource type="Resource" path="res://data/monsters/scarabeo.tres" id="scarabeo"]
+[ext_resource type="Resource" path="res://data/monsters/barracuda.tres" id="barracuda"]
+[ext_resource type="Resource" path="res://data/monsters/sfinge.tres" id="sfinge"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_ochre.png" id="c_ochre"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rust.png" id="c_rust"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rose.png" id="c_rose"]
@@ -40,12 +43,12 @@ answers = Array[ExtResource("a")]([SubResource("love_0"), SubResource("love_1")]
 [sub_resource type="Resource" id="q0_0"]
 script = ExtResource("a")
 text = "Mi metto in mezzo."
-lines = Array[ExtResource("m")]([ExtResource("ferruga"), ExtResource("gocciolo")])
+lines = Array[ExtResource("m")]([ExtResource("ferruga"), ExtResource("gocciolo"), ExtResource("scarabeo")])
 
 [sub_resource type="Resource" id="q0_1"]
 script = ExtResource("a")
 text = "Colpisco per primo."
-lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("demonasso")])
+lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("demonasso"), ExtResource("barracuda")])
 
 [sub_resource type="Resource" id="q0_2"]
 script = ExtResource("a")
@@ -55,7 +58,7 @@ lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("piumetea"
 [sub_resource type="Resource" id="q0_3"]
 script = ExtResource("a")
 text = "Chiedo aiuto."
-lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("germolo")])
+lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("germolo"), ExtResource("sfinge")])
 
 [sub_resource type="Resource" id="q0"]
 script = ExtResource("q")
@@ -65,7 +68,7 @@ answers = Array[ExtResource("a")]([SubResource("q0_0"), SubResource("q0_1"), Sub
 [sub_resource type="Resource" id="q1_0"]
 script = ExtResource("a")
 text = "Restare senza nessuno."
-lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("gocciolo")])
+lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("gocciolo"), ExtResource("barracuda")])
 
 [sub_resource type="Resource" id="q1_1"]
 script = ExtResource("a")
@@ -75,12 +78,12 @@ lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("piumetea
 [sub_resource type="Resource" id="q1_2"]
 script = ExtResource("a")
 text = "Quello che ho dentro."
-lines = Array[ExtResource("m")]([ExtResource("demonasso"), ExtResource("ciottolo")])
+lines = Array[ExtResource("m")]([ExtResource("demonasso"), ExtResource("ciottolo"), ExtResource("scarabeo")])
 
 [sub_resource type="Resource" id="q1_3"]
 script = ExtResource("a")
 text = "Che mi si dimentichi."
-lines = Array[ExtResource("m")]([ExtResource("germolo"), ExtResource("ferruga")])
+lines = Array[ExtResource("m")]([ExtResource("germolo"), ExtResource("ferruga"), ExtResource("sfinge")])
 
 [sub_resource type="Resource" id="q1"]
 script = ExtResource("q")
@@ -90,17 +93,17 @@ answers = Array[ExtResource("a")]([SubResource("q1_0"), SubResource("q1_1"), Sub
 [sub_resource type="Resource" id="q2_0"]
 script = ExtResource("a")
 text = "Avanti."
-lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("ferruga")])
+lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("ferruga"), ExtResource("scarabeo")])
 
 [sub_resource type="Resource" id="q2_1"]
 script = ExtResource("a")
 text = "Da qualcuno."
-lines = Array[ExtResource("m")]([ExtResource("gocciolo"), ExtResource("voltino")])
+lines = Array[ExtResource("m")]([ExtResource("gocciolo"), ExtResource("voltino"), ExtResource("sfinge")])
 
 [sub_resource type="Resource" id="q2_2"]
 script = ExtResource("a")
 text = "Lontano."
-lines = Array[ExtResource("m")]([ExtResource("piumetea"), ExtResource("demonasso")])
+lines = Array[ExtResource("m")]([ExtResource("piumetea"), ExtResource("demonasso"), ExtResource("barracuda")])
 
 [sub_resource type="Resource" id="q2_3"]
 script = ExtResource("a")

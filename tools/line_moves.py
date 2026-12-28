@@ -46,7 +46,7 @@ MOVES = {
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
 # effetti e, per chi si usa anche in difesa, (etichetta, frase, pezzi).
 DUEL = {
-    "heatseeker": (MEDIUM, CLOSE, "ASSAULT", "Una testata che rompe l'armatura. Preparata, beve la bruciatura del boss: una tacca di calore per strato, al massimo 3.",
+    "heatseeker": (MEDIUM, CLOSE, "ASSAULT", "Rompe l'armatura. Preparata, beve la bruciatura: una tacca a strato, fino a 3.",
                    "rompe l'armatura", dict(damage=26.0),
                    [dict(when="BURN", maximum=3, consumes=True, line_gain=1, gain_each=True, text_on="beve il fuoco: +{n} calore", text_off="se brucia si scalda")], [],
                    (DEFENDS, "Prende lui il colpo, −45%. Se il boss brucia, +1 calore.",
@@ -59,7 +59,7 @@ DUEL = {
                    [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=8.0)), ("NOTCHES", dict(count=-1))])),
     "tide_cannon": (HEAVY, CLOSE, "SHOT", "Una cannonata d'acqua. Preparata, spende tutti gli anelli: ognuno aggiunge danno. Il boss resta rallentato.",
                     "lo rallenta", dict(damage=34.0, notch_spend=ALL, notch_damage=0.14), [], []),
-    "gatekeeper": (MEDIUM, PREPARE, "SUPPORT", "Nel prossimo turno del boss il domatore prende metà danno. Spende tutti i sigilli: ognuno la fa durare un turno in più.",
+    "gatekeeper": (MEDIUM, PREPARE, "SUPPORT", "Per un turno il domatore prende metà danno. Spende tutti i sigilli: un turno in più l'uno.",
                    "domatore −{guard}%, turni: {turns}", dict(notch_spend=ALL), [], [("GUARD", dict(turns=1, amount=0.5, per_notch=1, on_tamer=True))],
                    (DEFLECTS, "La zampa del boss diventa di pietra: −40%. Se ha un sigillo lo spende: −80%.",
                     [("CUT", dict(amount=0.4, bonus=dict(when="LINE", multiply=1.0))), ("NOTCHES", dict(count=-1, only_if=True, bonus=dict(when="LINE")))])),

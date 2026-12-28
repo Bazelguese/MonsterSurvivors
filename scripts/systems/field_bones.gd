@@ -315,12 +315,12 @@ func place_of(point: Vector2) -> Vector3:
 
 
 ## La schiena in quel punto del disegno, nello spazio dello sprite: dov'è e quanto è piegata (w, radianti). La
-## porta un osso del corpo: mai un mantello o un ciuffo, che ci svolazzano sopra.
+## porta l'osso da cui parte tutto il corpo: mai un mantello, un'ala o un ciuffo, che ci svolazzano sopra.
 func seat_at(point: Vector2) -> Vector4:
 	if point != _seat_point:
 		_seat_point = point
 		_seat_bone = body.bone_near(point)
-		while body.data.loose[_seat_bone] > 0.0 and body.data.bone_parents[_seat_bone] >= 0:
+		while body.data.bone_parents[_seat_bone] >= 0:
 			_seat_bone = body.data.bone_parents[_seat_bone]
 	var here: Vector3 = body.transform * body.carried_point(_seat_bone, point)
 	var along: Vector3 = body.transform * body.carried_point(_seat_bone, point + Vector2(0.1, 0.0)) - here

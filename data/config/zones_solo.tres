@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="colibri"]
 [ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="lumaca"]
 [ext_resource type="Resource" path="res://data/monsters/falena.tres" id="falena"]
+[ext_resource type="Resource" path="res://data/monsters/scarabeo.tres" id="scarabeo"]
+[ext_resource type="Resource" path="res://data/monsters/barracuda.tres" id="barracuda"]
+[ext_resource type="Resource" path="res://data/monsters/sfinge.tres" id="sfinge"]
 
 [resource]
 script = ExtResource("1")
@@ -27,7 +30,7 @@ creature_clear = 22.0
 creature_near = 14.0
 creature_waits = 3600.0
 creature_leaves = 8.0
-print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca"), ExtResource("falena")]
+print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge")]
 print_step = 2.0
 print_sway = 3.5
 print_from = 4.0

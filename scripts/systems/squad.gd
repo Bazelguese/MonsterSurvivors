@@ -4205,8 +4205,9 @@ func _update_queue(sim_delta: float) -> void:
 		return
 	var slot: int = _queue_slots[0]
 	if _gauges.fizzles(_technique_owner[slot], _techniques[slot]):
-		# Non può partire (nessuno brucia, nessun anello acceso): non spende niente.
+		# Non può partire (nessuno brucia, nessun anello acceso): non spende niente, e chi la teneva è libero.
 		_forget_queued(0)
+		_held[_technique_owner[slot]] = 1 if _queued_count(_technique_owner[slot]) > 0 else 0
 		_give_back(0)
 		_tell_queue()
 		return

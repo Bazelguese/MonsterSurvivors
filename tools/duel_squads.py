@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Le squadre del duello di prova con le mosse a due scheletri (tasto M): scrive
-data/duel/prova_miste_1.tres e prova_miste_2.tres; prova_falena.tres è la squadra coi
-mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
+data/duel/prova_miste_1.tres e prova_miste_2.tres; prova_falena.tres e
+prova_gruppo_uno.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
 seconda serie c'è chi mette lo stato che lei cerca. Si cambiano qui."""
 from pathlib import Path
 
@@ -16,8 +16,12 @@ BIRD = ("colibri_vortice", ["signatures/heartpiercer", "air/sirocco", "air/cross
 BADGER = ("tasso_occhi", ["signatures/third_eye", "corruption/scapegoat", "body/chomp", "corruption/bloodletting"])
 MOTH = ("falena", ["body/evil_eye", "signatures/doomlight", "signatures/harbinger", "fire/flare"])
 SCOUT = ("tasso_occhi", ["signatures/third_eye", "signatures/ravage", "corruption/scapegoat", "corruption/miasma"])
+SCARAB = ("scarabeo", ["signatures/heatseeker", "signatures/fire_lily", "metal/ironclad", "fire/hot_breath"])
+PIKE = ("barracuda", ["signatures/coil_shot", "signatures/tide_cannon", "body/chomp", "water/water_jet"])
+SPHINX = ("sfinge", ["signatures/gatekeeper", "signatures/khamsin", "earth/tremor", "body/wing_buffet"])
 SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "prova_miste_2": ([SNAIL, MOLE, BIRD, BADGER], [FERRET, MEDUSA]),
-          "prova_falena": ([MOTH, SCOUT, FERRET, LEMUR], [MEDUSA, TURTLE])}
+          "prova_falena": ([MOTH, SCOUT, FERRET, LEMUR], [MEDUSA, TURTLE]),
+          "prova_gruppo_uno": ([SPHINX, SCARAB, PIKE, FERRET], [MOTH, TURTLE])}
 
 
 def write(name, field, bench):

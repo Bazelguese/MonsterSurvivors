@@ -157,9 +157,44 @@ def moth():
     return pen
 
 
+# Scarabeo: sei zampe a uncino, tre per volta, e in mezzo la riga del guscio che striscia.
+def scarab():
+    pen = Pen()
+    for k, (side, y) in enumerate(((-1, 10), (1, 20), (-1, 30), (1, 42), (-1, 52), (1, 62))):
+        pen.foot(32 + side * (13 if k % 3 else 10.5), y, side)
+        pen.bar((-3.5, 3.5), (5.5, -1.5), 4.4, 3.2); pen.bar((5, -1), (8.5, -8), 3.2, 1.0); pen.bar((4, 0), (10.5, 1.5), 2.6, 0.9)
+        pen.oval(-1.5, 2.2, 1.8, 1.3, 24, lit=True)
+    for y0, long in ((4, 13), (25, 9), (42, 14)):
+        pen.foot(32, y0); pen.bar((0, 0), (0, long), 2.6, 1.6)
+    return pen
+
+
+# Barracuda: non tocca terra, gli anelli della corrente bruciano il suolo e uno scatto li lega.
+def pike():
+    pen = Pen()
+    for x, y, r in ((28, 48, 9.5), (37, 16, 8.0)):
+        pen.foot(x, y); pen.oval(0, 0, r, r * 0.8)
+        ImageDraw.Draw(pen.body).polygon([pen.spot(math.cos(t) * (r - 3.4), math.sin(t) * (r * 0.8 - 3.4)) for t in np.linspace(0, math.tau, 40)], fill=0)
+        for t in (-2.4, -1.9, -1.4):
+            pen.oval(math.cos(t) * (r - 1.7), math.sin(t) * (r * 0.8 - 1.7), 1.6, 1.4, lit=True)
+    pen.foot(0, 0)
+    for a, b in (((30, 39), (38, 33)), ((38, 33), (29, 30)), ((29, 30), (35, 24)), ((41, 8), (33, 4)), ((33, 4), (36, -2)), ((36, -2), (28, -8))):
+        pen.bar(a, b, 2.8, 1.8)
+    return pen
+
+
+# Sfinge: la zampa larga di un leone, senza unghie, con la sabbia che ne cade.
+def sphinx(pen):
+    pen.shape([(-8, 12), (-9.5, 6), (-5, 0), (5, 0), (9.5, 6), (8, 12), (3, 10), (-3, 10)]); pen.oval(0, 5, 4.8, 2.4, lit=True)
+    for x, y in ((-10.5, -3.5), (-3.9, -8), (3.9, -8), (10.5, -3.5)):
+        pen.oval(x, y, 3.1, 3.9)
+    for x, y, r in ((15, 8, 1.4), (13.5, 13, 1.0), (-14, 12, 1.2)):
+        pen.oval(x, y, r, r)
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
-         ("falena", moth)]
+         ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6))]
 
 
 def main():
@@ -169,7 +204,7 @@ def main():
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

@@ -127,8 +127,16 @@ func _test_cerca() -> void:
 	await _photo("cerca_nessuno")
 	await _confirm()
 	_check(_squad._queue_slots.is_empty(), "e la mossa non entra in coda", _squad._queue_slots)
+	# In coda c'era qualcuno che bruciava, quando tocca a lei non più: si perde, e lo scarabeo torna libero.
+	var last: int = _place(_at(SELF) + Vector2(4.0, 1.0))
+	_ignite(last)
+	await _aim_at(SELF, SEEK, _at(SELF) + Vector2(3.0, 0.0))
+	await _confirm()
+	_check(_squad._queue_slots.size() == 1, "se poi qualcuno brucia entra in coda", _squad._queue_slots)
+	_horde._status[last] &= ~Horde.STATUS_BURN
 	_time._set_focus_active(false)
-	await _frames(30)
+	await _until(func() -> bool: return _squad._queue_slots.is_empty(), 300)
+	_check(_launched.is_empty() and _squad._queue_slots.is_empty() and _squad._held[SELF] == 0, "spento prima che parta: non parte e lui non resta bloccato", [_launched.size(), _squad._queue_slots, _squad._held[SELF]])
 	await _clear()
 
 

@@ -87,7 +87,7 @@ level = 6
 script = ExtResource("row")
 move = ExtResource("move_live_wire")
 planned_name = "Live Wire"
-level = 6
+level = 7
 
 [sub_resource type="Resource" id="level_5"]
 script = ExtResource("row")
@@ -99,7 +99,7 @@ level = 9
 script = ExtResource("row")
 move = ExtResource("move_jump_start")
 planned_name = "Jump Start"
-level = 9
+level = 10
 
 [sub_resource type="Resource" id="level_7"]
 script = ExtResource("row")
