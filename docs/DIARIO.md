@@ -6582,3 +6582,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
 - Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
 - Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.
+
+## 2026-12-28 — La camera del duello, passo K4: ordini, effetti da soli, KO
+
+- **Fatto**: ordini del domatore, effetti che partono da soli e KO sono movimenti unici della camera, come le mosse. Con un ordine la schermata se ne va e resta solo il pezzo che l'ordine tocca; dalla tua ultima mossa alla scelta di chi interviene non torna più a metà (decisioni di Davide).
+- **Corretto per strada**: un effetto che partiva da solo poteva arrivare mentre il boss era fuori dallo schermo; il nome di chi cadeva gli copriva il corpo; all'ultimo colpo la camera correva in un quarto di secondo; scegliendo in fretta passava di corsa accanto al mostro.
+- **Prova generale**: tre duelli interi, prima e dopo; tabella nel progetto. La camera era ferma il 21-31% del tempo, adesso quasi mai; la velocità massima scende da 189 a 39.
+- **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
+- **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
