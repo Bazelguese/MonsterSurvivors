@@ -11,6 +11,7 @@ from rig_four import Four
 
 NAME = "sfinge_2"
 PICTURE = "sfinge_2"
+CRUMBS = 6      # granelli staccati da togliere (pixel dello sprite)
 BLOCK = 1.0
 INK = (8, 6, 5)
 INK_MAX = 0.12
@@ -185,5 +186,15 @@ def weigh(part, w):
         w.leg(part.bones, *((-9.0, 4.0) if part.name == "front_near" else (-5.0, 2.0)))
 
 
+def collar(made, down, ahead, turn):
+    """Il collare segue la testa: se lei scende, scende anche lui e si piega sotto le falde del copricapo (numeri per ogni punto
+    di discesa); se restasse ritto sulle spalle se ne vedrebbe la cima tagliata."""
+    for clip in made.values():
+        low = np.maximum(-np.asarray(clip["tracks"]["head.y"], float), 0.0)
+        for what, much in (("y", -down), ("x", ahead), ("giro", turn)):
+            clip["tracks"][f"scarf.{what}"] = clip["tracks"].get(f"scarf.{what}", 0.0) + much * low
+    return made
+
+
 def clips():
-    return rig_sphinx_guard.clips(Four(BONES, down=26.0, splay=(38.0, 30.0, -12.0, -9.0)))
+    return collar(rig_sphinx_guard.clips(Four(BONES, down=26.0, splay=(38.0, 30.0, -12.0, -9.0))), 0.6, 0.3, 0.9)

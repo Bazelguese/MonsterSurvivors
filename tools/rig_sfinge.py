@@ -11,6 +11,7 @@ from rig_four import Four
 
 NAME = "sfinge_1"
 PICTURE = "sfinge_1"
+CRUMBS = 6      # granelli staccati da togliere (pixel dello sprite)
 BLOCK = 1.0
 INK = (14, 10, 6)
 INK_MAX = 0.13

@@ -12,6 +12,7 @@ from rig_moves import RATE
 
 NAME = "sfinge_3"
 PICTURE = "sfinge_3"
+CRUMBS = 6      # granelli staccati da togliere (pixel dello sprite)
 BLOCK = 1.0
 INK = (6, 5, 4)
 INK_MAX = 0.12
@@ -240,5 +241,15 @@ def breath(made):
     return made
 
 
+def collar(made, down, ahead, turn, most):
+    """Il collare segue la testa: se lei scende, scende anche lui e si piega sotto le falde del copricapo (numeri per ogni punto
+    di discesa, il giro solo fino a most); se restasse ritto sulle spalle se ne vedrebbe la cima tagliata."""
+    for clip in made.values():
+        low = np.maximum(-np.asarray(clip["tracks"]["head.y"], float), 0.0)
+        for what, much in (("y", -down), ("x", ahead), ("giro", turn * np.minimum(low, most) / np.maximum(low, 0.01))):
+            clip["tracks"][f"scarf.{what}"] = clip["tracks"].get(f"scarf.{what}", 0.0) + much * low
+    return made
+
+
 def clips():
-    return breath(rig_sphinx_wind.clips(Four(BONES, down=36.0, splay=(30.0, 24.0, -16.0, -12.0))))
+    return breath(collar(rig_sphinx_wind.clips(Four(BONES, down=36.0, splay=(30.0, 24.0, -16.0, -12.0))), 0.63, 0.13, 1.4, 12.0))

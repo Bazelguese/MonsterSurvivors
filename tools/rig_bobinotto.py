@@ -10,6 +10,7 @@ from rig_float import Float, off_ground
 
 NAME = "barracuda_1"
 PICTURE = "barracuda_1"
+CRUMBS = 6      # granelli staccati da togliere (pixel dello sprite)
 BLOCK = 2.0
 INK = (0, 20, 32)
 INK_MAX = 0.13
@@ -111,9 +112,9 @@ def build_parts(src):
     parts.append(jaw)
     parts.append(fin)
     lid = new("lid", ["lid"])
-    # Copre anche il giro dell'occhio, e si chiude con una riga quasi dritta (a U sembrava un sorriso).
+    # Copre anche il giro dell'occhio, e si chiude con una riga dritta (a U sembrava un sorriso).
     lid.fill(ellipse(85, 108, 21, 21.5), SKY)
-    lid.stroke([(67, 114), (74, 117.5), (82, 119), (90, 118.5), (97, 116), (103, 112)], 3.0)
+    lid.stroke([(66, 116.6), (85, 117.4), (104, 116.4)], 3.0)
     parts.append(lid)
     parts.append(ring)
     return parts
@@ -135,4 +136,9 @@ def weigh(part, w):
 
 
 def clips():
-    return off_ground(rig_barracuda_bobbin.clips(Float(BONES, hip=(184, 168), shoulder=(60, 150), middle=(130, 140), whip=[0.45, 0.8], late=0.035)), BONES, PICTURE)
+    made = off_ground(rig_barracuda_bobbin.clips(Float(BONES, hip=(184, 168), shoulder=(60, 150), middle=(130, 140), whip=[0.45, 0.8], late=0.035)), BONES, PICTURE)
+    # Quando l'occhio e' quasi chiuso si chiude del tutto: sotto la palpebra spuntava il fondo dell'occhio, tondo, e tornava il sorriso.
+    for clip in made.values():
+        lid = np.asarray(clip["tracks"]["lid.lungo"], float)
+        clip["tracks"]["lid.lungo"] = np.where(lid > 0.36, 1.0, lid)
+    return made

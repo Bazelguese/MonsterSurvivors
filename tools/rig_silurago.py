@@ -10,6 +10,7 @@ from rig_float import Float, off_ground
 
 NAME = "barracuda_2"
 PICTURE = "barracuda_2"
+CRUMBS = 6      # granelli staccati da togliere (pixel dello sprite)
 BLOCK = 1.0
 INK = (0, 26, 26)
 INK_MAX = 0.115
@@ -29,6 +30,8 @@ BONES = [
     ("lid", "head", (50, 178), (50, 190)),
     ("s1", "body", (112, 194), (144, 194)), ("s2", "s1", (146, 194), (178, 193)), ("s3", "s2", (180, 193), (212, 190)), ("tail", "s3", (214, 189), (248, 188)),
     ("r1", "body", (74, 192), (74, 140)), ("r2", "s1", (120, 193), (120, 158)), ("r3", "s2", (156, 192), (156, 162)), ("r4", "s3", (196, 190), (196, 162)),
+    # Gli anelli spenti: gli stessi, senza luce. Si vedono solo quando e' a terra.
+    ("show_r1", "r1", (74, 192), (74, 140)), ("show_r2", "r2", (120, 193), (120, 158)), ("show_r3", "r3", (156, 192), (156, 162)), ("show_r4", "r4", (196, 190), (196, 162)),
 ]
 LOOSE = [("tail", 0.3, 120.0, 9.0)]
 
@@ -55,8 +58,16 @@ BEHIND = {
     "r3": [(150, 168), (144, 171), (139, 180), (137, 192), (140, 205), (146, 213), (152, 218)],
     "r4": [(195, 172), (190, 177), (186, 184), (184, 191), (186, 200), (190, 206), (195, 209)],
 }
+SPLINTERS = {"r2": [(132.3, 140, 216, 227)], "r3": [(134, 145.5, 216, 220.6)]}
 JAW = [(8, 216), (11, 206), (15, 199), (19, 198), (22, 206), (25, 200), (29, 205), (33, 200), (37, 204.5), (46, 206), (54, 203), (59, 205), (61, 213), (57, 224), (40, 223), (20, 220), (4, 218)]
 MOUTH = [(4, 188), (10, 187), (12, 184), (20, 185), (38, 191), (52, 200), (55, 205), (46, 208), (4, 210)]
+
+
+def spent(image):
+    """Lo stesso anello, spento: il giallo diventa bronzo scuro."""
+    out = image.copy()
+    out[..., :3] = out[..., :3].mean(-1, keepdims=True) * np.array([0.74, 0.66, 0.46])
+    return out
 
 
 def under_rings(src, taken, x, y, top, low):
@@ -106,7 +117,7 @@ def build_parts(src):
     owned = trunk | fins
     # Quello che sta fuori dal corpo e' degli anelli: ogni pixel al piu' vicino. Dentro, solo il giallo.
     far = np.stack([np.abs(x - c) for c in (74, 120, 156, 196)]).argmin(0)
-    rings, behind, taken = [], [], np.zeros(trunk.shape, bool)
+    rings, behind, taken, dark, dark_behind = [], [], np.zeros(trunk.shape, bool), [], []
     fire = near_to(warm & (x > 45), 0.8)
     for i, (name, shape) in enumerate(RINGS.items()):
         ring = new(name, [name]).reach(outlined=False, grow=0.0, keeps=True, exact=True)
@@ -116,11 +127,18 @@ def build_parts(src):
             if patch.sum() < 60 * RES * RES:
                 src[..., 3] *= ~(patch & (src[..., :3].max(-1) < 0.25))
                 mask &= ~patch
+        # Due schegge del contorno del corpo restavano attaccate agli anelli: sul filo del corpo tornano sue, piu' sotto si tolgono.
+        for x0, x1, y0, y1 in SPLINTERS.get(name, []):
+            chip = mask & (x > x0) & (x < x1) & (y > y0) & (y < y1)
+            mask &= ~chip
+            src[..., 3] *= ~(chip & ~trunk)
         ring.take_mask(src, mask)
         taken |= mask
         rings.append(ring)
         half = new(f"{name}_behind", [name]).reach(outlined=False, grow=0.0, keeps=True)
         behind.append(half.band(BEHIND[name], (17, (0, 32, 24)), (11, (170, 151, 35)), (8, (250, 223, 50))))
+        off = new(f"show_{name}_behind", [f"show_{name}"]).reach(outlined=False, grow=0.0, keeps=True)
+        dark_behind.append(off.band(BEHIND[name], (17, (0, 22, 20)), (11, (62, 55, 36)), (8, (98, 88, 62))))
     jaw = new("jaw", ["jaw"]).reach(outlined=False, grow=0.0, keeps=True)
     jaw.fill([(48, 206), (57, 204.5), (63, 207), (66, 213), (63, 219), (48, 219)], SKIN[3])
     jaw.fill([(48, 206), (57, 204.5), (63, 207), (64, 209), (48, 209)], SKIN[2])
@@ -133,9 +151,13 @@ def build_parts(src):
     body.under = under_rings(src, taken, x, y, top, low)
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], rings + [jaw, mouth])
     lid = new("lid", ["lid"])
-    lid.fill([(40, 183), (48, 180), (60, 178), (59, 186), (50, 191), (44, 189)], STEEL_DARK)
-    lid.fill([(40, 182), (48, 179), (60, 177), (58, 184), (46, 187)], STEEL)
-    return behind + [mouth, body, jaw, lid] + rings
+    lid.fill([(36, 181), (48, 178), (62, 177), (62, 186), (57, 192), (46, 192.5), (38, 187.5)], STEEL)
+    lid.stroke([(40, 187.6), (50, 188.4), (60, 187.8)], 2.4)
+    for ring in rings:
+        off = new(f"show_{ring.name}", [f"show_{ring.name}"])
+        off.under = spent(ring.real)
+        dark.append(off)
+    return behind + dark_behind + [mouth, body, jaw, lid] + rings + dark
 
 
 def weigh(part, w):
@@ -152,4 +174,8 @@ def weigh(part, w):
 
 
 def clips():
-    return off_ground(rig_barracuda_needle.clips(Float(BONES, hip=(196, 190), shoulder=(60, 194), middle=(124, 194))), BONES, PICTURE, extra=[((74, 254), "r1"), ((120, 240), "r2"), ((156, 234), "r3"), ((196, 226), "r4")])
+    made = off_ground(rig_barracuda_needle.clips(Float(BONES, hip=(196, 190), shoulder=(60, 194), middle=(124, 194))), [b for b in BONES if not b[0].startswith("show")], PICTURE, extra=[((74, 254), "r1"), ((120, 240), "r2"), ((156, 234), "r3"), ((196, 226), "r4")])
+    # Rovesciato tocca coi suoi anelli afflosciati, piu' in basso di quanto conta chi lo tiene sopra il terreno.
+    for title, points in (("cade", [(0, 0), (0.6, 0), (0.7, -11), (1.0, -11)]), ("si_rialza", [(0, -11), (0.12, -11), (0.3, 0), (1.3, 0)])):
+        made[title]["tracks"]["body.y"] = made[title]["tracks"]["body.y"] + rig_moves.keys(made[title]["seconds"], points)
+    return made
