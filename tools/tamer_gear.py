@@ -132,12 +132,14 @@ def build(names):
     for name in sorted(set(worn.values())):
         mine = {slot for slot, who in worn.items() if who == name}
         under = "legs" in mine and worn.get("chest") in gs.WIDE and worn["chest"] != name
-        for k, area in gs.whole(m, name, "chest" in mine and "arms" not in taken).items():
+        for k, area in gs.whole(m, name, "chest" in mine and "arms" not in taken, worn.get("shoulders") and gs.over_of(worn["shoulders"])).items():
             q = m.parts[k]
             could = gs.places(area, q["name"], np.array([m.pos[j] for j, part in enumerate(m.part_of) if part == k]))
             show.append(bool(could & mine) and q["paint"].split("_")[0] not in gs.BASE[name][0] and not (under and q["paint"].split("_")[0] in gs.BELTS))
             if name in gs.ALONE and "chest" in mine and "shoulders" not in mine and q["paint"].endswith("_" + name):
                 q["paint"] += "_alone"
+            if q["name"] == "box" and "shoulders" in worn and gs.over_of(worn["shoulders"]) == "mantle" and all(m.pos[j][1] > 1.1 and m.pos[j][2] < 0 for j, part in enumerate(m.part_of) if part == k):
+                show[-1] = False                                    # il piombo sulla schiena sparirebbe a metà sotto una mantella
             q["mine"], q["split"] = mine, area == "dress" and q["name"].startswith(gs.LONG) and len(could) > 1
         for slot in sorted(mine):
             for when, near, make in gs.EXTRA.get(name, {}).get(slot, ()):

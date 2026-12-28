@@ -6579,6 +6579,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — Le spalle stanno sempre sopra il busto
+
+- Davide: "Spalle deve coprire busto però"; chiesto cosa intendeva, ha scelto "Sta sempre sopra la giacca" (stessa misura, niente che spunta attraverso).
+- Correndo la manica bucava ogni mantella, anche quella del suo stesso set (e lo fa nel gioco di oggi): la mantella era più stretta del braccio e lo seguiva a metà. Ora sui fianchi lo avvolge e lo segue, e la manica sotto è più magra. Davanti è aperta come prima.
+- Guardate le nove combinazioni di spalle e busto, da fermo e in corsa da tre lati, col busto colorato di magenta: esce solo da sotto.
+- Prova di gambe, braccia e schiena contro cappotto e sciarpa in tutti i movimenti: zero contatti per i tre set interi e per due mescolate (penne del Corvo sulla giacca del Palombaro, pelliccia del Cervo su quella del Corvo).
+- Aperto: il suo giudizio; poi E2.
+
 ## 2026-12-28 — I pezzi non sono più vuoti dentro, maniche lunghe fino al polso
 
 - Davide sui set divisi: "Va bene ma sembrano vuoti dentro" (la mano in corsa, staccata dal braccio), e "se un vestito ha le maniche lunghe lasciale lunghe, non voglio spazi vuoti sui gomiti".

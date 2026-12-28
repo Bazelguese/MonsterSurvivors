@@ -95,29 +95,56 @@ BASE = dict(
     stag=(("nape", "shirt", "pants"), COAT))
 
 
-def under_scarf(p):
+def under_scarf(p, start=85):
     """Quanto un punto sta dietro a sinistra, dove cade la sciarpa (1 = in pieno)."""
     deg = np.degrees(np.arctan2(p[0], p[2])) % 360
-    return float(smooth(85, 122, deg) * smooth(222, 190, deg) * smooth(.95, 1.10, p[1]))
+    return float(smooth(start, start + 37, deg) * smooth(222, 190, deg) * smooth(.95, 1.10, p[1]))
+
+
+# Una mantella e il braccio: quanto lo segue, da che distanza dal petto comincia a seguirlo e lo segue del tutto, da che
+# grado (90 = di lato) la sciarpa la tiene ferma, quanto posto lascia attorno al braccio.
+PULL, SIDE_A, SIDE_B, SCARF, ROOM = .9, .15, .24, 90, .080
+ELBOW = .335                                                        # fin dove arrivano le penne che vanno col braccio
 
 
 def flat_there(make):
     """Una mantella le cui penne, sotto la sciarpa, stanno basse e seguono la schiena, non il braccio che oscilla."""
     def go(m):
-        plate_, weights = wb.plate, Shoulders.weights
+        plate_, weights, at = wb.plate, Shoulders.weights, Shoulders.at
+
+        def around(self, y, degrees, out=0.0):
+            """Sui fianchi la mantella avvolge anche il braccio: come era disegnata, al gomito la manica le stava fuori."""
+            p, away = at(self, y, degrees, out)
+            if self.pull < .4:
+                return p, away
+            side = 1 if p[0] > 0 else -1
+            far = (tm.SHOULDER[1] - y) / -tm.ARM[1]
+            miss = tm.SHOULDER[0] + tm.ARM[0] * np.clip(far, 0, .30) + ROOM + out - abs(p[0])
+            p[0] += side * max(miss, 0) * float(smooth(1.36, 1.26, y)) * float(smooth(.55, .90, abs(np.sin(np.radians(degrees))))) * (1 - under_scarf(p, SCARF))
+            return p, away
 
         def low(m, name, root, down, out, length, wide, w, paint, lift=0.0, **more):
+            # Quello che va col braccio cade lungo il braccio.
+            arm = sum(v for b, v in w(0).items() if b.startswith("arm"))
+            down = np.asarray(down, float) / np.linalg.norm(down)
+            along = tm.ARM * (1 if root[0] > 0 else -1, 1, 1)
+            down = down * (1 - arm) + along * arm
+            if arm > .4:                                            # si ferma sotto il gomito: i bracciali si devono vedere
+                gone = (np.asarray(root, float) - tm.SHOULDER * (np.sign(root[0]), 1, 1)) @ along
+                length = min(length, max(ELBOW - gone, .09))
             return plate_(m, name, root, down, out, length, wide, w, paint, lift=lift * (1 - .75 * under_scarf(np.asarray(root, float))), **more)
 
         def held(self, p):
-            keep = 1 - .75 * under_scarf(p)
-            out = {b: v * keep if b.startswith("arm") else v for b, v in weights(self, p).items()}
-            out["chest"] = 1 - sum(v for b, v in out.items() if b != "chest")
-            return out
+            if self.pull < .4:                                       # l'ottone è rigido: sta sul petto
+                return weights(self, p)
+            # Le spalle stanno sempre sopra il busto (Davide, 2026-12-28): il lato di una mantella va col braccio, se
+            # no correndo la manica la buca.
+            pull = PULL * float(smooth(SIDE_A, SIDE_B, abs(p[0]))) * float(smooth(1.42, 1.34, p[1])) * (1 - .75 * under_scarf(p, SCARF))
+            return {"chest": 1 - pull, "arm" + ("L" if p[0] > 0 else "R"): pull}
 
-        wb.plate, Shoulders.weights = low, held
+        wb.plate, Shoulders.weights, Shoulders.at = low, held, around
         make(m)
-        wb.plate, Shoulders.weights = plate_, weights
+        wb.plate, Shoulders.weights, Shoulders.at = plate_, weights, at
     return go
 
 
@@ -144,12 +171,29 @@ def closed_glove(cuffed, hand):
     return cuff, whole_hand
 
 
-def whole(m, name, long_sleeves=False):
+# Quanto può essere grossa una manica sotto quello che sta sulle spalle: (distanza dalla spalla, raggio).
+UNDER = dict(mantle=((-.03, .034), (.015, .052), (.08, .060), (.25, .064), (.30, .100)), corselet=((-.03, .034), (.015, .056), (.08, .070), (.13, .100)))
+
+
+def over_of(name):
+    """Che cosa mette sulle spalle un set: una mantella o un collare rigido."""
+    return "corselet" if name in WIDE else "mantle"
+
+
+def whole(m, name, long_sleeves=False, over=None):
     """Il set intero nel modello; restituisce le parti nuove con la zona da cui vengono."""
     _title, head, hands, dress, _own = tw.SETS[name]
     made, cuffed, hand = {}, tm.cuffed, tm.hand
-    if long_sleeves:
-        tm.cuffed = lambda m, part, side, spots, *rest, **more: cuffed(m, part, side, spots + LONG_SLEEVE if part.startswith("sleeve") else spots, *rest, **more)
+
+    def sleeve(m, part, side, spots, *rest, **more):
+        if part.startswith("sleeve"):
+            spots = spots + LONG_SLEEVE if long_sleeves else spots
+            if over:
+                most = lambda d: float(np.interp(d, *zip(*UNDER[over])))
+                spots = [(d, min(a, most(d)), min(b, most(d) * 1.06)) for d, a, b in spots]
+        return cuffed(m, part, side, spots, *rest, **more)
+
+    tm.cuffed = sleeve
     for area, make in (("head", HEADS.get(name, head)), ("hands", hands), ("dress", flat_there(dress))):
         first, kept = len(m.parts), tm.cuffed
         if area == "hands":
