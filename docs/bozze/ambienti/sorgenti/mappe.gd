@@ -75,6 +75,7 @@ func sow(set_name: String, kinds: Array, count: int, size: Vector2, skip: Callab
 			continue
 		plant(set_name, kinds[rng.randi() % kinds.size()], on(x, z), rng.randf_range(size.x, size.y))
 func sprouts(set_name: String, a: String, b: String, c := "d8c070", own := 0.0) -> void:
+	if not plants.has(set_name): return # lì non ne è cresciuta nessuna
 	var m := MeshInstance3D.new(); m.mesh = (plants[set_name] as SurfaceTool).commit(); m.cast_shadow = 0
 	m.material_override = own_mat("pianta", {"sheet": load("res://art/moor/plants.png"), "leaf_low": a, "leaf_high": b, "bud": c, "own": own}); world.add_child(m); plants.erase(set_name)
 

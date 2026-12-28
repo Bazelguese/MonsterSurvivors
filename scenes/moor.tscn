@@ -1430,6 +1430,7 @@ chart = ExtResource("chart")
 [connection signal="step_told" from="ZonesStory" to="StoryKeeper" method="on_step_told"]
 [connection signal="place_changed" from="ZonesStory" to="StoryKeeper" method="on_place_changed"]
 [connection signal="strongholds_changed" from="ZonesStory" to="StoryKeeper" method="on_strongholds_changed"]
+[connection signal="art_told" from="ZonesStory" to="StoryKeeper" method="on_art_told"]
 [connection signal="entrance_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_entrance_wanted"]
 [connection signal="rise_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_rise_wanted"]
 [connection signal="solids_built" from="Moor" to="ZonesEntrance" method="on_solids_built"]

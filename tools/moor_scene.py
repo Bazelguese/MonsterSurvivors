@@ -910,6 +910,7 @@ event_finished ZonesEvents ZonesStory on_event_finished
 step_told ZonesStory StoryKeeper on_step_told
 place_changed ZonesStory StoryKeeper on_place_changed
 strongholds_changed ZonesStory StoryKeeper on_strongholds_changed
+art_told ZonesStory StoryKeeper on_art_told
 entrance_wanted ZonesGiant ZonesEntrance on_entrance_wanted
 rise_wanted ZonesGiant ZonesEntrance on_rise_wanted
 solids_built Moor ZonesEntrance on_solids_built
