@@ -8,7 +8,7 @@ extends Node
 ## chiude da sola.
 
 ## Quanti sono i controlli: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = 69
+const EXPECTED_CHECKS: int = 73
 const SHAPE: String = "res://data/maps/canyon_shape.tres"
 const RULE_POINTS: int = 20000
 const BLOCKED_POINTS: int = 2000
@@ -65,6 +65,18 @@ const FAR_ROOM: float = 1.0
 const FAR_LONGEST: float = 1.2
 const FAR_BEFORE: String = "3d44cf64d2a6103594c35fc366ec970d30f392d672f76c110e3943be37a9305b"
 
+## La strada corta (ShortPath, passo K4b): i numeri con cui la chiedono le creature evocate, quante
+## coppie di punti attorno a ogni roccia, quanto lontani dal suo orlo, e a che passo si percorre.
+const SUMMONS: SummonsConfig = preload("res://data/config/summons.tres")
+const PATH_PAIRS: int = 40
+const PATH_ROOM: Vector2 = Vector2(0.0, 3.0)
+const PATH_STEP: float = 0.1
+const PATH_SEED: int = 20261229
+## Un passo è fermo se ne resta meno di questa parte.
+const PATH_STOPPED: float = 0.5
+## Da un guado più lontano di così (di sbieco) la zona in cui si cerca non lo contiene.
+const PATH_NO_FORD: float = 24.0
+
 var _shape: MapShape
 var _line: PackedVector2Array
 var _checks: int = 0
@@ -99,6 +111,7 @@ func _ready() -> void:
 	_no_marks()
 	_routes()
 	_no_routes()
+	_short_paths()
 	_same_as_before("il contorno del canyon")
 	_cost()
 	# Lo stesso con un bordo di pochi lati lunghi, dove una casella ne tocca quasi tutti.
@@ -872,6 +885,82 @@ func _no_routes() -> void:
 
 # ---------------------------------------------------------------------------
 # Gli attrezzi
+
+
+func _short_paths() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = PATH_SEED
+	var pairs: int = 0
+	var found: int = 0
+	var bent: int = 0
+	var stuck: int = 0
+	for rock: MapObstacle in _of_kind(MapObstacle.Kind.ROCK):
+		for k: int in PATH_PAIRS:
+			var from: Vector2 = _beside(rock, dice)
+			var to: Vector2 = _beside(rock, dice)
+			while from.distance_to(to) >= SUMMONS.path_window * _shape.route_cell():
+				to = _beside(rock, dice)  # la parete è più lunga della zona in cui si cerca
+			pairs += 1
+			var line: PackedVector2Array = _short_path(from, to)
+			found += int(not line.is_empty() and line[-1] == to)
+			bent += int(line.size() > 1)
+			stuck += int(not _walks(from, line))
+	_check("attorno alle rocce la strada corta c'è sempre (%d su %d, %d con una curva)" % [found, pairs, bent],
+			pairs > 0 and found == pairs and bent > 0)
+	_check("e si percorre a piedi senza fermarsi (%d ferme su %d)" % [stuck, pairs], pairs > 0 and stuck == 0)
+	# Da una riva all'altra: accanto a un guado ci si passa, lontano no.
+	var over: int = 0
+	var good: int = 0
+	for ford: Vector2 in _shape.fords:
+		var along: Vector2 = _stream_way(ford)
+		var room: float = _to_water_radius()
+		for aside: float in [-8.0, -6.5, 6.5, 8.0]:
+			for out: float in [room + 0.5, room + 2.0]:
+				var from: Vector2 = _shape.nearest_free(ford + along * aside + along.orthogonal() * out, false)
+				var to: Vector2 = _shape.nearest_free(ford + along * aside - along.orthogonal() * out, false)
+				if not _is_across(from, to) or _shape.reached(from, to, false) == to:
+					continue
+				over += 1
+				var line: PackedVector2Array = _short_path(from, to)
+				good += int(line.size() > 1 and line[-1] == to and _walks(from, line))
+	_check("accanto a un guado si passa sull'altra riva (%d su %d)" % [good, over], over > 0 and good == over)
+	var far: int = 0
+	var none: int = 0
+	var longest: int = 0
+	for place: Transform2D in _bank_places():
+		var to: Vector2 = place.origin + place.y * (_to_water_radius() + RUN_UP) * 2.0
+		if _from_fords(place.origin) < PATH_NO_FORD or not _shape.is_free(to, false) or not _is_across(place.origin, to):
+			continue
+		far += 1
+		var began: int = Time.get_ticks_usec()
+		none += int(_short_path(place.origin, to).is_empty())
+		longest = maxi(longest, Time.get_ticks_usec() - began)
+	_check("lontano dai guadi non c'è strada (%d su %d)" % [none, far], far > 0 and none == far)
+	print("     la ricerca più lunga che non trova niente: %d us" % longest)
+
+
+func _short_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	return ShortPath.find(_shape, from, to, SUMMONS.path_window, SUMMONS.path_cells_most)
+
+
+# Un punto libero accanto a una roccia.
+func _beside(rock: MapObstacle, dice: RandomNumberGenerator) -> Vector2:
+	var i: int = dice.randi_range(0, rock.points.size() - 2)
+	var on: Vector2 = rock.points[i].lerp(rock.points[i + 1], dice.randf())
+	var out: float = rock.radius + _shape.rock_room + dice.randf_range(PATH_ROOM.x, PATH_ROOM.y)
+	return _shape.nearest_free(on + Vector2.from_angle(dice.randf_range(0.0, TAU)) * out, false)
+
+
+# Vero se da `from` si toccano tutti i punti della strada, a passi, senza mai fermarsi.
+func _walks(from: Vector2, line: PackedVector2Array) -> bool:
+	var at: Vector2 = from
+	for point: Vector2 in line:
+		while at.distance_to(point) > NEAR:
+			var to: Vector2 = _shape.stepped(at, at.move_toward(point, PATH_STEP), false)
+			if at.distance_to(to) < minf(PATH_STEP, at.distance_to(point)) * PATH_STOPPED:
+				return false
+			at = to
+	return not line.is_empty()
 
 
 # Vero se un punto sta a più di MARK_REACH da dove non si può stare, misurato dalle forme.
