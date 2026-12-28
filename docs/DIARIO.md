@@ -6859,6 +6859,22 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato nel frattempo: senza schermo, ogni tanto, un errore del motore mentre un habitat si costruiva e altri modelli si leggevano in sottofondo (nei sorgenti di Godot l'elenco delle forme senza schermo non è protetto; con la scheda grafica sì). Senza schermo ora si leggono uno alla volta. In partita non cambia niente.
 - Provato: `trip` con le tre classi, 11 controlli, 0 sbagliati (19 lanci da quando è corretta); squadra offerta con le tre classi, `test_moor_choices -- --only=offers`, `test_choice_tour -- --only=offers`, `test_start_scene`.
 
+## 2026-12-28 — Bosco: giudizio di Davide e scatti
+
+- Davide ha giocato la notte nel Bosco: "incredibile, molto bello anche se sicuramente è da migliorare". Da migliorare: **l'aspetto del bosco**. Ha vinto, ma "il bilanciamento al momento è fittizio, me ne occuperò dopo". Fluidità: "scattava ogni tanto".
+- Scatti: gli shader del Bosco (e del canyon) non erano fra quelli preparati durante il caricamento, quindi la scheda video li preparava alla prima comparsa (qui da 150 ms a un secondo l'uno). Ora `ShaderWarmup` ha anche `place_shaders`, l'elenco del posto. Da confermare sul suo PC.
+- Misurato anche: processore 8,7 ms a fotogramma contro 6,1 della brughiera, disegno circa un quarto in più: niente da correggere.
+- Aspetto del bosco: tre bozze nel motore, da scegliere (A. Antico, B. Luci nella notte, C. Autunno), in `docs/bozze/ambienti/bosco_aspetto/`. Nel gioco non è cambiato niente.
+
+## 2026-12-28 — Bosco: "Luci nella notte" (scelta di Davide: "Sì direi B")
+
+- La bozza B è nel gioco (Modalità, L): notte blu, raggi di luna all'orlo delle ombre, lucciole, funghi e fiori che fanno luce, foschia bassa. A terra terriccio, muschio, foglie una per una, sentiero coi sassi, cinque piante nuove, cespugli di rami. Al tramonto è ancora caldo e le luci si accendono appena; con la Luna rossa i funghi sono rossi.
+- 850 cose posate dal forno (120 tronchi caduti, 100 ceppi, 210 sassi, 420 gruppi di funghi). I primi tre fermano chi cammina, orda compresa; mai in radure, strade, falò e tane.
+- Le piante alte stanno sotto gli alberi e si abbassano attorno al domatore e fra lui e la telecamera.
+- La Terra intatta di giorno (tasto J) non cambia: tutto è acceso solo di notte (`is_night`, `enchanted`).
+- Tre notti automatiche intere: nessuno dentro tronchi o sassi, mai fermi contro un ostacolo, 0 errori. Specialista e Stratega vincono (7 e 5 giri), il Cacciatore perde a 8:36 dopo tre roccaforti; il bilanciamento non si tocca.
+- Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).
+
 ## 2026-12-28 — Il legame coi mostri e i colpi di coppia: progetto da approvare
 
 - Chiesto da Davide: un legame che cresce con attività, élite, boss, ogni 1000 nemici e di più con gli élite della stessa linea. Non deve dare numeri ma "robe più speciali", alla ReFantazio o alla Persona. Scelto da lui: solo colpi di coppia fra domatore e mostro, lanciati quando vuole.
