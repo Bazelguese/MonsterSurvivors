@@ -166,7 +166,7 @@ Un passo alla volta, dopo ognuno Davide prova e decide. Ogni passo lascia il gio
 | **Q2** (fatto il 2026-12-28 nella prova del tasto O, giudizio di Davide, 2026-12-28: "Sì": `docs/superpowers/plans/2026-12-28-tracce-q2-scegli-il-primo-compagno.md`) | Le tracce diventano tre, si sceglie e le altre scappano | La prima cattura è un bel momento? |
 | **Q3** (fatto il 2026-12-28 nella prova del tasto O, approvato da Davide lo stesso giorno; piano: `docs/superpowers/plans/2026-12-27-collezione-q3-i-mostri-restano.md`) | La collezione: salvataggio, sagome nere, annuncio, comandi di prova | Hai voglia di ricominciare col mostro nuovo? |
 | **Q4** (prima versione giocabile il 2026-12-27 nella prova del tasto O, chiesta da Davide prima di Q2 e Q3; senza menu del colore della sciarpa; dal 2026-12-28 si fanno una volta sola) | Le domande e la sciarpa, prima su bozzetti e testi | Ti colpisce? |
-| **Q5** (piano approvato da Davide il 2026-12-28, "Approvo, sfida dura ma possibile": `docs/superpowers/plans/2026-12-28-collezione-q5-prova-generale.md`) | Prova generale: partite automatiche con le tre classi, partendo da soli; numeri rimisurati | – |
+| **Q5** (fatto il 2026-12-28, da giudicare; piano approvato da Davide lo stesso giorno, "Approvo, sfida dura ma possibile": `docs/superpowers/plans/2026-12-28-collezione-q5-prova-generale.md`) | Prova generale: partite automatiche con le tre classi, partendo da soli; numeri rimisurati | – |
 
 Q1 viene per primo perché è il dubbio più grosso: se partire da soli non diverte, il resto cambia. Le offerte di oggi restano nel codice, spente, finché Davide non dice sì: se dice no si riaccendono, e collezione e domande si possono fare lo stesso.
 
@@ -178,7 +178,7 @@ Q1 viene per primo perché è il dubbio più grosso: se partire da soli non dive
 - `ZonesDraw` fa il sorteggio dopo la scelta della squadra e la usa per le sue regole di fortuna onesta: con un mostro solo contano solo le sue debolezze e i suoi elementi. Va ricontrollato su molti codici che le regole reggano ancora, e che i premi "posto in più" si contino sui posti della classe, non sui mostri in squadra.
 - `ZonesOffers` ha già la scelta delle tre linee dal codice (`offers_for`, `helps`).
 - `MonsterHealth` dice `all_knocked_out`, `RunSystem` ne fa la sconfitta.
-- Nel duello `DuelStageConfig.places` con un mostro usa i posti da due, quindi sta di lato.
+- Nel duello `DuelStageConfig.places` con un mostro usa il primo dei posti da due: è davanti al domatore, e si vede bene (guardato con Q5).
 - La sciarpa la decide `TamerLook.scarf`; le stoffe stanno in `scarves` di `data/tamer/wardrobe.tres` e le fa il forno (`tools/tamer_wardrobe.py`).
 - Domande, risposte, punti e colori sono dati (`Resource`), mai scritti nel codice. Un mostro nuovo entra nelle domande aggiungendolo ai punti di qualche risposta.
 - Quando si costruisce si aggiornano `docs/DESIGN.md` (inizio della partita, meta-progressione, oggi fra le cose fuori dal prototipo) e `CLAUDE.md`, col sì di Davide.

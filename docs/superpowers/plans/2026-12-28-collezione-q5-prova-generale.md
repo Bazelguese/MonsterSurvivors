@@ -1,6 +1,6 @@
 # Partire da soli, la prova generale (Q5): piano
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** una partita della prova del tasto O, cominciata con un mostro solo, regge fino in fondo: roccaforti, tana e duello, con tutte e tre le classi.
 
@@ -71,11 +71,11 @@ In tutti e due i casi la tana avverte prima di entrare: *"Hai un mostro solo: ne
 **Interfaces:**
 - Produces: `ZonesFirst.roamers_held(held: bool)`, vero finché una delle creature `is_there()`, emesso solo quando cambia; `ZonesErrands.on_roamers_held(held: bool)`.
 
-- [ ] **Step 1: Controlli** nel gruppo `leave` (e `choice`): appena partiti gli élite vaganti dopo 20 secondi di gioco sono a `errand.at`; preso il patto camminano (dopo 5 secondi distano più di 5 unità dal posto); lo stesso dopo un rifiuto con la creatura sparita, e dopo la prima roccaforte senza nessuna scelta; a partita finita il blocco è tolto. Nella scena `moor.tscn` (gruppo `errands` di `test_zones_checks`) camminano da subito come oggi. Aggiornare `EXPECTED`.
-- [ ] **Step 2:** lanciarli, devono fallire.
-- [ ] **Step 3:** in `_tell()` di `ZonesFirst` emettere `roamers_held`; in `_walk_elites` di `ZonesErrands`, se trattenuti, non si cammina e non ci si azzuffa, ma chi è vicino al domatore entra in campo e combatte come oggi. Collegare in `moor_solo.tscn`.
-- [ ] **Step 4:** `test_zones_solo` (sei gruppi), `test_zones_checks -- --only=errands`: 0 sbagliati.
-- [ ] **Step 5:** commit "Partire da soli: gli élite vaganti aspettano la prima creatura".
+- [x] **Step 1: Controlli** nel gruppo `leave` (e `choice`): appena partiti gli élite vaganti dopo 20 secondi di gioco sono a `errand.at`; preso il patto camminano (dopo 5 secondi distano più di 5 unità dal posto); lo stesso dopo un rifiuto con la creatura sparita, e dopo la prima roccaforte senza nessuna scelta; a partita finita il blocco è tolto. Nella scena `moor.tscn` (gruppo `errands` di `test_zones_checks`) camminano da subito come oggi. Aggiornare `EXPECTED`.
+- [x] **Step 2:** lanciarli, devono fallire.
+- [x] **Step 3:** in `_tell()` di `ZonesFirst` emettere `roamers_held`; in `_walk_elites` di `ZonesErrands`, se trattenuti, non si cammina e non ci si azzuffa, ma chi è vicino al domatore entra in campo e combatte come oggi. Collegare in `moor_solo.tscn`.
+- [x] **Step 4:** `test_zones_solo` (sei gruppi), `test_zones_checks -- --only=errands`: 0 sbagliati.
+- [x] **Step 5:** commit "Partire da soli: gli élite vaganti aspettano la prima creatura".
 
 ### Task 2: Il duello con un mostro
 
@@ -84,12 +84,12 @@ In tutti e due i casi la tana avverte prima di entrare: *"Hai un mostro solo: ne
 **Interfaces:**
 - Produces: `places_one: PackedVector3Array` in `DuelStageConfig`; `places(1)` lo restituisce (vuoto = `places_two`, come oggi).
 
-- [ ] **Step 1:** nelle prove elencate gli elenchi `[2, 3, 4]` che girano sulla squadra diventano `[1, 2, 3, 4]`, e `--moment=wide1|pick1|help1|order1` fotografa. Dove un controllo ha senso solo con un compagno (chi copre chi, cambio di mostro con A/D) si salta con 1, dicendolo in un commento. Lanciarle: annotare cosa fallisce.
-- [ ] **Step 2:** `places_one`: un posto davanti al domatore, che non copre gli occhi del boss né lui. Correggere il resto un errore alla volta.
-- [ ] **Step 3:** controlli nuovi in `duel_orders_test.gd`, con un mostro: dopo la sua mossa resta il domatore, e le azioni che avanzano si passano senza blocchi; KO = sconfitta; la medusa pronta si salva e il duello continua; la talpa sottoterra: il boss attacca il domatore; "Soccorri" non viene offerto se non serve a nessuno.
-- [ ] **Step 4:** due duelli interi giocati dal bot coi tasti, con uno dei due boss in 3D e `--boss=padrone`: finiscono, senza errori di script.
-- [ ] **Step 5:** con `xvfb-run` foto di generale, scelta, intervento, allarme, ordini e fine, guardate una per una; le stesse con 2, 3 e 4 identiche a prima.
-- [ ] **Step 6:** commit "Duello: un posto e le prove anche con un mostro solo".
+- [x] **Step 1:** nelle prove elencate gli elenchi `[2, 3, 4]` che girano sulla squadra diventano `[1, 2, 3, 4]`, e `--moment=wide1|pick1|help1|order1` fotografa. Dove un controllo ha senso solo con un compagno (chi copre chi, cambio di mostro con A/D) si salta con 1, dicendolo in un commento. Lanciarle: annotare cosa fallisce.
+- [x] **Step 2:** `places_one`: un posto davanti al domatore, che non copre gli occhi del boss né lui. Correggere il resto un errore alla volta.
+- [x] **Step 3:** controlli nuovi in `duel_orders_test.gd`, con un mostro: dopo la sua mossa resta il domatore, e le azioni che avanzano si passano senza blocchi; KO = sconfitta; la medusa pronta si salva e il duello continua; la talpa sottoterra: il boss attacca il domatore; "Soccorri" non viene offerto se non serve a nessuno.
+- [x] **Step 4:** due duelli interi giocati dal bot coi tasti, con uno dei due boss in 3D e `--boss=padrone`: finiscono, senza errori di script.
+- [x] **Step 5:** con `xvfb-run` foto di generale, scelta, intervento, allarme, ordini e fine, guardate una per una; le stesse con 2, 3 e 4 identiche a prima.
+- [x] **Step 6:** commit "Duello: un posto e le prove anche con un mostro solo".
 
 ### Task 3: Quanto è duro, e l'avviso alla tana
 
@@ -99,18 +99,18 @@ In tutti e due i casi la tana avverte prima di entrare: *"Hai un mostro solo: ne
 - Consumes: `ReserveSystem.places_changed` non basta: quanti mostri si hanno in tutto (campo, riserva, chi è via) si conta da `Squad` come fa `MonsterHealth` per `lone_gets_up`.
 - Produces: `ZonesLairScreen.on_alone_changed(alone: bool)`, collegato solo in `moor_solo.tscn`.
 
-- [ ] **Step 1: Controlli:** con un mostro in tutto la conferma della tana contiene *"Hai un mostro solo: nel duello, se va a terra è finita."*; con uno in campo e uno in riserva no; con uno via per un passaggio no. La frase ci sta e non copre niente.
-- [ ] **Step 2 (solo A):** i numeri per un mostro sono il primo posto di `monster_hit_by_squad`, `stats_boss_life` e `stats_monster_hit` (oggi 2, 1,25 e 1,6; gli ultimi due hanno un valore solo per tutti: diventano `[nuovo, 1,25]` e `[nuovo, 1,6]`). Controllo: con 2, 3 e 4 mostri `_by_squad` e `monster_hit` danno i numeri di oggi.
-- [ ] **Step 3 (solo A): misurare** con `test_duel_balance -- --floored --way=0|1|2 --duels=40` su squadre vere da un mostro salvate dalla partita automatica (Scintillo, Ciottolo, Gocciolo, contro i quattro boss). Obiettivo scegliendo bene: 40-60% in media, nessun primo mostro sotto il 20%.
-- [ ] **Step 4:** `test_duel_stats`, `test_duel_swap`, `test_zones_checks -- --only=lair`, `test_solo_rules`: 0 sbagliati. Commit "Da soli davanti al boss: numeri e avviso".
+- [x] **Step 1: Controlli:** con un mostro in tutto la conferma della tana contiene *"Hai un mostro solo: nel duello, se va a terra è finita."*; con uno in campo e uno in riserva no; con uno via per un passaggio no. La frase ci sta e non copre niente.
+- [x] **Step 2 (solo A):** i numeri per un mostro sono il primo posto di `monster_hit_by_squad`, `stats_boss_life` e `stats_monster_hit` (oggi 2, 1,25 e 1,6; gli ultimi due hanno un valore solo per tutti: diventano `[nuovo, 1,25]` e `[nuovo, 1,6]`). Controllo: con 2, 3 e 4 mostri `_by_squad` e `monster_hit` danno i numeri di oggi.
+- [x] **Step 3 (solo A): misurare** con `test_duel_balance -- --floored --way=0|1|2 --duels=40` su squadre vere da un mostro salvate dalla partita automatica (Scintillo, Ciottolo, Gocciolo, contro i quattro boss). Obiettivo scegliendo bene: 40-60% in media, nessun primo mostro sotto il 20%.
+- [x] **Step 4:** `test_duel_stats`, `test_duel_swap`, `test_zones_checks -- --only=lair`, `test_solo_rules`: 0 sbagliati. Commit "Da soli davanti al boss: numeri e avviso".
 
 ### Task 4: Le partite intere
 
 **Files:** Modify `scripts/zones_spike/zones_autoplay.gd`; `CLAUDE.md`, `docs/DIARIO.md`, spec e questo piano
 
-- [ ] **Step 1: Il finto giocatore.** Finché c'è una prima creatura da seguire (`_followed() != null`) non va ad attività ed eventi e non risale in sella: oggi con `--errands` combatte in sella, dove il mostro non attacca, e ci mette 343 secondi invece di 73. Riprova: `--squad=gocciolo --code=QCINQ2 --errands --events --only-first` sotto i 100 secondi.
-- [ ] **Step 2: Sei partite** fino al duello compreso (tre classi, due codici ognuna), `test_zones_solo_autoplay -- --pact --errands --events --duel --seconds=3200`, a `--fixed-fps 30`, tre alla volta in sottofondo; più tre da soli (`--lair-after=2`, senza `--pact`). Una con `--menus=120`. Segnare: prima creatura, primo e secondo patto, ogni roccaforte, livelli, cure automatiche, KO, duello. Accanto, le stesse con `test_zones_autoplay --offers`.
-- [ ] **Step 3: Leggere.** Nessun `SCRIPT ERROR`; la prima roccaforte in meno di 3 minuti; nessun patto che si perde perché i posti sono pieni di vuoti. Quello che non torna si corregge se è un difetto, si riferisce se è un numero.
-- [ ] **Step 4: Tutte le prove toccate**, più `test_collection`, `test_collection_tour`, `test_start_scene`, `test_end_screen`, `test_zones_squad`; `git diff origin/main -- scenes/main.tscn scenes/moor.tscn` vuoto.
-- [ ] **Step 5:** video del duello con un mostro solo (scelta, intervento, fine), guardato prima di mandarlo; un lettore nuovo rilegge tutto il ramo.
-- [ ] **Step 6:** documenti, commit "Partire da soli: la prova generale", PR in bozza, tabella e video a Davide.
+- [x] **Step 1: Il finto giocatore.** Finché c'è una prima creatura da seguire (`_followed() != null`) non va ad attività ed eventi e non risale in sella: oggi con `--errands` combatte in sella, dove il mostro non attacca, e ci mette 343 secondi invece di 73. Riprova: `--squad=gocciolo --code=QCINQ2 --errands --events --only-first` sotto i 100 secondi.
+- [x] **Step 2: Sei partite** fino al duello compreso (tre classi, due codici ognuna), `test_zones_solo_autoplay -- --pact --errands --events --duel --seconds=3200`, a `--fixed-fps 30`, tre alla volta in sottofondo; più tre da soli (`--lair-after=2`, senza `--pact`). Una con `--menus=120`. Segnare: prima creatura, primo e secondo patto, ogni roccaforte, livelli, cure automatiche, KO, duello. Accanto, le stesse con `test_zones_autoplay --offers`.
+- [x] **Step 3: Leggere.** Nessun `SCRIPT ERROR`; la prima roccaforte in meno di 3 minuti; nessun patto che si perde perché i posti sono pieni di vuoti. Quello che non torna si corregge se è un difetto, si riferisce se è un numero.
+- [x] **Step 4: Tutte le prove toccate**, più `test_collection`, `test_collection_tour`, `test_start_scene`, `test_end_screen`, `test_zones_squad`; `git diff origin/main -- scenes/main.tscn scenes/moor.tscn` vuoto.
+- [x] **Step 5:** video del duello con un mostro solo (scelta, intervento, fine), guardato prima di mandarlo; un lettore nuovo rilegge tutto il ramo.
+- [x] **Step 6:** documenti, commit "Partire da soli: la prova generale", PR in bozza, tabella e video a Davide.
