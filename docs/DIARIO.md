@@ -6420,7 +6420,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Chiesto da Davide: dopo l'hub, gli ambienti, "partiamo da idee, bozze e poi valutiamo".
 - Il primo tentativo di Claude era sbagliato: ambienti con un oggetto fuori posto, come altre stanze dell'hub. Davide: "non dovevano essere elementi alternativi al cortile ma elementi simili a canyon e brughiera, luoghi della mappa di gioco". Tolti e rifatti.
 - Fatte dieci bozze fuori dal gioco (`docs/bozze/ambienti/`), viste con la telecamera della partita e con l'orda vera: lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, campi, grotta. Ognuna è una mappa intera, con luoghi da conquistare e una regola del terreno.
-- Aperto: quali gli piacciono e da quale partire. Poi la pianta di quella mappa, e solo dopo un progetto da approvare.
+- Giudizio di Davide, stesso giorno: "mi piacciono tutti bravissimo, salvali". Salvate anche le venti immagini a piena grandezza (`docs/bozze/ambienti/immagini/`).
+- Aperto: da quale partire. Poi la pianta di quella mappa, e solo dopo un progetto da approvare.
 
 ## 2026-12-28 — I segni a terra dei colpi in arrivo, rifatti
 

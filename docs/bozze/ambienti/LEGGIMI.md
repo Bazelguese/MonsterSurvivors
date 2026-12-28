@@ -1,12 +1,12 @@
 # Dieci mappe nuove: idee e prime bozze
 
-2026-12-28. **Sono tutte proposte di Claude, da giudicare**: niente è nel gioco; nomi, luoghi e regole sono spunti.
+2026-12-28. **Piacciono tutte e dieci a Davide** (stesso giorno: "mi piacciono tutti bravissimo, salvali"). Il suo sì è sull'aspetto e sull'idea delle dieci mappe: nomi, luoghi e regole del terreno restano proposte di Claude, da decidere quando si progetta ognuna. **Nel gioco non c'è ancora niente**, e da quale partire non è deciso.
 
 Il primo tentativo era sbagliato: mostrava ambienti con dentro un oggetto fuori posto, come se fossero parti dell'hub. Davide: *"non dovevano essere elementi alternativi al cortile ma elementi simili a canyon e brughiera, luoghi della mappa di gioco"*. Quelle bozze sono state tolte.
 
 Ogni voce è quindi **una mappa intera, come la brughiera**: i suoi luoghi da conquistare, i suoi sentieri, la sua luce, una regola del terreno. Vale quello che Davide ha già deciso (`docs/PIANO_ZONE.md`): una mappa per tema, grande, e niente ambienti diversi nella stessa mappa.
 
-Tavole: `tavola_1.jpg` (1-5) e `tavola_2.jpg` (6-10). A sinistra la telecamera del gioco a 45 gradi, a destra da più in basso (20 gradi) e un po' più indietro di quanto si possa nel gioco, per far vedere il posto. Orda, squadra, domatore, stendardi e piante sono quelli veri.
+Tavole: `tavola_1.jpg` (1-5) e `tavola_2.jpg` (6-10); le venti immagini a piena grandezza sono in `immagini/` (`_gioco` e `_basso`). A sinistra la telecamera del gioco a 45 gradi, a destra da più in basso (20 gradi) e un po' più indietro di quanto si possa nel gioco, per far vedere il posto. Orda, squadra, domatore, stendardi e piante sono quelli veri.
 
 | | Mappa | Elemento | Luoghi da conquistare (esempi) | Regola del terreno | Quanto costa farla |
 |---|---|---|---|---|---|
