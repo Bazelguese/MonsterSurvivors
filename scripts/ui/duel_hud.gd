@@ -63,6 +63,8 @@ const GIVEN_POPUP: Vector2 = Vector2(0.4, 0.25)
 const RELIC_POPUP: Vector2 = Vector2(0.3, 0.34)
 ## Dove si legge che una passiva ha cambiato qualcosa: sotto ai cimeli.
 const PASSIVE_POPUP: Vector2 = Vector2(0.3, 0.43)
+## Un incastro fra uno stato del boss e una mossa: ancora sotto.
+const INTERLOCK_POPUP: Vector2 = Vector2(0.3, 0.52)
 const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
@@ -599,6 +601,11 @@ func on_relic_worked(relic: RelicData, text: String) -> void:
 func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void:
 	if passive != null:
 		_add_popup("%s: %s" % [passive.display_name, text], state.fighter_color(fighter).lightened(0.2), PASSIVE_POPUP, 34, On.NOBODY)
+
+
+## Da collegare al segnale interlock_worked del duello: uno stato e una mossa si sono incastrati.
+func on_interlock_worked(lock: InterlockData) -> void:
+	_add_popup("INCASTRO: %s" % lock.display_name, lock.element.color.lightened(0.25), INTERLOCK_POPUP, 38, On.NOBODY)
 
 
 ## Da collegare al segnale passive_tags_changed del duello.

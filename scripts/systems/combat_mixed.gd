@@ -111,6 +111,7 @@ func _heal(source: int, who: int, share: float) -> void:
 		_combat.tamer_heal_requested.emit(share)
 	else:
 		_combat.monster_heal_requested.emit(who, share)
+	_combat.ask_weak(source, who, 1.0)
 
 
 # Chi è messo peggio fra i mostri in piedi in campo e, con tamer, il domatore.

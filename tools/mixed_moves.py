@@ -112,7 +112,7 @@ def move_file(key, effects):
     name, element, gesture, character, numbers, (alt, family, short, sentence, changes) = MOVES[key]
     path = ROOT / f"data/moves/{key}.tres"
     stem = key.split("/")[1]
-    lines, refs = kept(path, "trains", "vfx", "vfx_sheet")
+    lines, refs = kept(path, "skeletons", "trains", "vfx", "vfx_sheet")
     numbers = {"leaves_element_state": False, **numbers}
     drawn = ALTERED_SHEETS.get(key)
     if drawn:
@@ -130,10 +130,10 @@ def move_file(key, effects):
     out += ['[sub_resource type="Resource" id="own"]', 'script = ExtResource("alt_data")', f'id = &"{stem}_{alt}"',
             f"family = {family}", f'short_name = "{short}"', f'text = "{sentence}"', "in_game = true",
             'changes = Array[ExtResource("alt_change")]([%s])' % ", ".join(f'SubResource("change_{k}")' for k in range(len(changes)))] + (['sheet = ExtResource("vfx_altered")'] if drawn else []) + ["",
-            "[resource]", 'script = ExtResource("1")'] + [line for line in lines if line.startswith("trains")] + [
+            "[resource]", 'script = ExtResource("1")'] + [line for line in lines if line.startswith(("skeletons", "trains"))] + [
             f'display_name = "{name}"', 'type = ExtResource("2")', f"move_kind = {3 if key.startswith('body/') else 2}",
             f"gesture = {gesture}", "replaced_gesture_alterations = PackedInt32Array(1, 2)",
-            'alterations = Array[ExtResource("alt_data")]([SubResource("own")])'] + [line for line in lines if not line.startswith("trains")]
+            'alterations = Array[ExtResource("alt_data")]([SubResource("own")])'] + [line for line in lines if not line.startswith(("skeletons", "trains"))]
     for field, v in numbers.items():
         out.append(f"{field} = {effects.index(v) if field == 'effect' else value(v)}")
     out += ['duel = ExtResource("duel_version")', 'character = ExtResource("character")']

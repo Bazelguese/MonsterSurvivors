@@ -13,6 +13,7 @@ display_name = "Fault Line"
 type = ExtResource("2")
 cooldown = 7.0
 move_kind = 1
+skeletons = 1
 shape = 0
 vfx_sheet = ExtResource("vfx_own")
 attack_range = 8.0

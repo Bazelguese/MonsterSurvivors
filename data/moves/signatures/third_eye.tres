@@ -12,6 +12,7 @@ display_name = "Third Eye"
 type = ExtResource("2")
 cooldown = 10.0
 move_kind = 1
+skeletons = 2
 shape = 2
 attack_range = 6.0
 angle_degrees = 70.0

@@ -22,6 +22,8 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 | [Mosse di Metallo](mosse_di_metallo.md) | le 8 mosse: Can Opener, Railshot, Coup de Grâce, Bayonet Charge, Caltrops, Tripwire, Ironclad, Hedgehog |
 | [Mosse di Corruzione](mosse_di_corruzione.md) | le 7 mosse: Miasma, Contagion, Grave Burst, Wither, Blight, Shadow Brood, Bloodlust |
 | [Mosse a due scheletri](mosse_a_due_scheletri.md) | le otto nate il 28 dicembre 2026, tutte nel gioco: Pass the Torch, Whetstone, Stampede, Taproot, Bloodletting, Live Wire, Flotsam, Hit and Run |
+| [Stati, reazioni e difese](stati_reazioni_e_difese.md) | il progetto in quattro pezzi approvato il 28 dicembre 2026: **nel gioco ci sono solo gli otto incastri**, il resto si costruisce un pezzo alla volta |
+| [Mosse miste, seconda serie](mosse_miste_seconda_serie.md) | le otto mosse nuove del quarto pezzo: ancora da costruire |
 | [Firme](firme.md) | le due firme di ognuno dei 36 mostri |
 | [Archetipi](archetipi.md) | i dieci modi di giocare, con le squadre per provarli e i quattro pezzi aggiunti (27 dicembre 2026) |
 | [Passive](passive.md) | il parco delle passive: nel gioco ci sono le 24 degli otto mostri (`docs/PIANO_PASSIVE.md`), le altre sono idee per i 28 che arrivano |

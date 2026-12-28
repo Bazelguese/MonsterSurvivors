@@ -12,6 +12,7 @@ display_name = "Blow a Fuse"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 1
+skeletons = 1
 shape = 3
 radius = 2.5
 vfx = 5

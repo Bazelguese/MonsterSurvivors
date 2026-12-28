@@ -29,6 +29,7 @@ display_name = "Contagion"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 3
 gesture = 10
 alterations = Array[ExtResource("alt_data")]([SubResource("own_contagion_finale")])
 gesture_alterations_ready = PackedInt32Array(1)

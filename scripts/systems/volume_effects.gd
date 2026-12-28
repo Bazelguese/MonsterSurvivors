@@ -166,6 +166,8 @@ var _g_age: PackedFloat32Array = PackedFloat32Array()
 var _g_seconds: PackedFloat32Array = PackedFloat32Array()
 var _g_spots_out: PackedVector3Array = PackedVector3Array()
 var _g_glows_out: PackedVector3Array = PackedVector3Array()
+# Una scena con gioco fermo (on_staged_changed).
+var _staged: bool = false
 var _g_lit: bool = false
 var _effects: int = 0
 
@@ -607,7 +609,7 @@ func _update_lights(sim_delta: float) -> void:
 				glow = _g_strength[k] * left * left
 		_g_spots_out[k] = _g_spot[k] if glow > 0.0 else Vector3.ZERO
 		_g_glows_out[k] = _g_color[k] * glow
-	if (any or _g_lit) and not _quiet:
+	if (any or _g_lit) and not _quiet and not _staged:
 		lights_changed.emit(_g_spots_out, _g_glows_out)
 	_g_lit = any
 
@@ -1022,3 +1024,9 @@ func _hidden_at(at: Vector2) -> bool:
 ## era in aria resterebbe appeso davanti alla telecamera.
 func on_staged_changed(active: bool) -> void:
 	visible = not active
+	_staged = active
+	# A gioco fermo una luce accesa non si spegnerebbe più, e coprirebbe quella della scena.
+	if active and _g_lit and not _quiet:
+		_g_spots_out.fill(Vector3.ZERO)
+		_g_glows_out.fill(Vector3.ZERO)
+		lights_changed.emit(_g_spots_out, _g_glows_out)

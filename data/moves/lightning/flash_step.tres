@@ -36,6 +36,7 @@ display_name = "Flash Step"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 2
+skeletons = 33
 gesture = 3
 alterations = Array[ExtResource("alt_data")]([SubResource("own_flash_step_finale")])
 gesture_alterations_ready = PackedInt32Array(1)
