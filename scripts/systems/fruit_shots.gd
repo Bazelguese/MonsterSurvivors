@@ -92,8 +92,6 @@ var _active: int = 0
 var _positions: PackedVector2Array = PackedVector2Array()
 var _sim_speed: float = 1.0
 var _anim_time: float = 0.0
-## Quanti attacchi sono partiti: a turno prendono il colore di uno degli stati che lasciano.
-var _fired: int = 0
 var _views: Dictionary[VfxSheet, View] = {}
 var _right: Vector3 = Vector3.RIGHT
 var _up: Vector3 = Vector3.UP
@@ -238,7 +236,6 @@ func _turn(one: Shot) -> bool:
 func on_volley_fired(volley: Volley) -> void:
 	for k: int in volley.recipe.copies:
 		_launch(volley, k, volley.recipe.copies)
-	_fired += 1
 
 
 # Il colpo numero k di copies: il primo è quello del mostro, gli altri sono copie.
@@ -345,11 +342,11 @@ static func nth(attack: AttackInfo, k: int, elite_share: float) -> AttackInfo:
 	return copy
 
 
-## La riga di colori: quella del mostro, a turno con quelle degli stati che lascia.
+## La riga di colori: dello stato che lascia, o del mostro.
 func row_of(volley: Volley, k: int) -> int:
-	var states: Array[Array] = volley.recipe.states
-	var turn: int = (_fired + k) % (states.size() + 1)
-	var element: TypeData = volley.attack.attack_type if turn == 0 else states[turn - 1][0]
+	var element: TypeData = volley.recipe.tint(k)
+	if element == null:
+		element = volley.attack.attack_type
 	return config.ramps.row_of(element.color if element != null else Color.WHITE)
 
 

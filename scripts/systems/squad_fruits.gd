@@ -128,6 +128,7 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 		hit.trace = AttackInfo.Trace.new()
 		hit.trace.volley = volley
 		hit.trace.heading = volley.heading
+		hit.trace.tint = made.tint(k)
 		if shape == TechniqueData.Shape.LINE:
 			var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, made.copies) * made.shot.copy_gap * made.size
 			_squad.base_area_attack_fired.emit(shape, a + side, a + side + (b - a) * made.long, size * made.size, hit)
@@ -210,6 +211,7 @@ func _update_beams(sim_delta: float) -> void:
 # L'attacco pronto: il danno e gli stati della ricetta sul colpo vero, da dove e verso dove.
 func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: Vector2) -> FruitShots.Volley:
 	attack.damage *= made.damage
+	made.fired += 1
 	# Per ora c'è solo il frutto del Fuoco: ogni altro stato vuole il suo modo di stare sul colpo.
 	for state: Array in made.states:
 		attack.lend_burn(state[0], attack.affinity * float(state[1]))

@@ -33,6 +33,8 @@ var ripe_road: bool = false
 var pips: int = 0
 ## Gli stati che lascia: [elemento, forza].
 var states: Array[Array] = []
+## Quanti attacchi sono partiti: con più stati il colore cambia a ogni attacco e a ogni copia.
+var fired: int = 0
 var nail_share: float = 0.0
 var beam: bool = false
 var beam_share: float = 0.0
@@ -95,3 +97,8 @@ func for_pip() -> FruitRecipe:
 	pip.states = states
 	pip.nail_share = nail_share
 	return pip
+
+
+## Di che elemento ha il colore il colpo numero k: quello dello stato che lascia (vuoto = il suo).
+func tint(k: int) -> TypeData:
+	return states[(fired + k) % states.size()][0] if not states.is_empty() else null

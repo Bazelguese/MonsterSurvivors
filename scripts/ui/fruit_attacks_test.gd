@@ -483,6 +483,16 @@ func _test_tocco() -> void:
 	await _attacks(JELLY, ["fichiodi"], 0.1, Vector2(1.5, 0.0))
 	_check(_flying.nails().count() == 3 and _near(_flying.nails().at(1).length(), _areas[0].size, 0.01), "medusa: tre sul bordo dell'onda", _flying.nails().count())
 	await _clear_all()
+	# Il colore dice cosa ha mangiato.
+	var effects: AttackEffects = _game.get_node("AttackEffects")
+	await _attacks(JELLY, [], 0.1, Vector2(1.5, 0.0))
+	_check(effects.color_of(_areas[0].attack) == _squad.monsters[JELLY].primary_type.color, "senza frutti l'onda ha il colore della medusa")
+	await _attacks(JELLY, ["pomodorosso", "doppianana"], 0.5, Vector2(1.5, 0.0))
+	_check(_areas.size() == 2 and _areas.all(func(area: Dictionary) -> bool: return effects.color_of(area.attack) == FIRE.color), "Pomodorosso: le sue onde sono di fuoco", _areas.size())
+	await _clear_all()
+	_fire(["pomodorosso", "doppianana"], JELLY_SHOT)
+	_check(_flying._shots.slice(0, 2).all(func(one: FruitShots.Shot) -> bool: return one.row == CONFIG.ramps.row_of(FIRE.color)), "e così quelle che volano")
+	await _clear_all()
 	# Quanto punge.
 	_fire(["fichiodi"], FERRET_SHOT)
 	await _landed()

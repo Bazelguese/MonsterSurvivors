@@ -284,6 +284,8 @@ class Trace:
 	var split: bool = false
 	## Verso dove va, in radianti (chi vola lo dice da sé).
 	var heading: float = 0.0
+	## L'elemento che gli dà il colore, quando un frutto gli fa lasciare uno stato (vuoto = il suo).
+	var tint: TypeData
 	## Da chi viene: FruitShots.Volley e, se vola, FruitShots.Shot.
 	var volley: RefCounted
 	var flight: RefCounted

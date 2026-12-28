@@ -57,6 +57,7 @@ var _notches: int = 0
 var _saved: DuelSetup
 ## Con --team: "linea" o "linea:mossa+mossa", una per mostro.
 var _team: PackedStringArray = PackedStringArray()
+var _meals: Dictionary[String, Array] = {}
 ## Con --plan: per ogni giro, le mosse da provare per prime.
 var _plan: PackedStringArray = PackedStringArray()
 var _life: float = 1.0
@@ -200,6 +201,14 @@ func _ready() -> void:
 		elif arg.begins_with("--relics="):
 			for relic: String in arg.trim_prefix("--relics=").split(","):
 				_relics.append(load("res://data/zones_spike/relic_%s.tres" % relic))
+		elif arg.begins_with("--fruits="):
+			# I frutti dell'attacco base: --fruits=doppianana+uvalanga* (a tutti) o mostro:frutti,...
+			var wrong: PackedStringArray = PackedStringArray()
+			_meals = FruitTally.parse(arg.trim_prefix("--fruits=").to_lower(), wrong)
+			if not wrong.is_empty():
+				printerr("[NO] FERMATA: %s" % "; ".join(wrong))
+				get_tree().quit(1)
+				return
 		elif arg.begins_with("--veins="):
 			_veins = arg.trim_prefix("--veins=").split(",")
 		elif arg == "--floored":
@@ -598,6 +607,10 @@ func _random_fighter(line: String) -> DuelFighter:
 	fighter.line_share = randf_range(0.0, 0.6)
 	fighter.moves = _moves_of(fighter.monster)
 	fighter.passive = _passive_of(fighter.monster, line)
+	for eaten: FruitRecipe.Eaten in FruitTally.of(_meals, fighter.monster):
+		fighter.fruits.append(eaten.fruit)
+		if eaten.ripe:
+			fighter.ripe.append(eaten.fruit)
 	return fighter
 
 
