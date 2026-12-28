@@ -3121,7 +3121,7 @@ huge armored mantis shrimp champion monster standing tall and upright, wide heav
 
 **Stadi 2 e 3 scelti (2026-12-27, Davide: "ora è andato molto meglio"):** `art/concept/canocchia_2.png` e `canocchia_3.png`, sprite in `art/sprites/`. Da nero: orizzontale, poi ritto a S, poi ritto col disco del ventaglio dietro. Ritocchi di Claude (`canocchia_2` e `canocchia_3` in `tools/sprite_retouch.json`): occhi ambra come allo stadio 1 (erano arancio-rossi e pesca); tolte le bolle che galleggiavano a sinistra dello stadio 3, una delle quali restava attaccata al contorno della clava; restano quelle sopra le clave. Allo stadio 3 le clave sono aperte a C, più vicine a una chela che a un pugno: **Davide le tiene così** (2026-12-28, "vanno bene così").
 
-## 39. Terra — Casuario dall'elmo di cristallo (stadio 1 scelto, 2026-12-28)
+## 39. Terra — Casuario dall'elmo di cristallo (tre stadi scelti, 2026-12-28)
 
 ### L'idea: l'elmo che cresce
 
@@ -3220,6 +3220,12 @@ the tip of its tail ending in a cluster of ochre amber crystal shards like a clu
 ```
 
 **Cosa guardare:** il cuneo esce dal cranio e punta in avanti, a facce, con l'occhio visibile sotto; niente cappello né guscio. In punta alla coda un grappolo di schegge, artigli color ambra; il resto del corpo resta piume brune. Dopo l'editor si confrontano i colori col resto, come per le ali del grillo.
+
+**Stadio 3 scelto (2026-12-28):** la seconda prova passata nell'editor, con l'elmo a cuneo che esce dal cranio, il grappolo di cristallo in punta alla coda e gli artigli d'ambra (`art/concept/casuario_3.png`, sprite `art/sprites/casuario_3.png`).
+
+**Le dita (Davide, 2026-12-28: "hanno una zampa con 3 dita e una con 2").** In tutti e tre gli stadi la zampa dietro aveva due dita. Claude le ha sistemate sui `concept` (gli originali sono nella storia del repository): il terzo dito della zampa davanti copiato sulla zampa dietro, allo stesso posto del piede, senza l'alone chiaro del disegno, e le fessure chiuse col contorno nero. Guardati ingranditi: tre dita per zampa, nessuna riga dritta né buco.
+
+**Da decidere:** allo stadio 3 il corpo è quasi nero (allo stadio 2 è bruno) e l'elmo è un ocra spento, più scuro dei cristalli di coda e artigli.
 
 ---
 
