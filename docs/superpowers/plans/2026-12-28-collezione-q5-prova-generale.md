@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.** Questo passo tocca la parte che avevi fermato ("limitati al solo ottenimento, da lì in poi basta"): roccaforti e duello. Senza il tuo sì non si costruisce niente.
+**Stato: approvato da Davide il 2026-12-28** ("Approvo, sfida dura ma possibile"): contro un mostro solo vale la strada **A**. Questo passo tocca la parte che aveva fermato ("limitati al solo ottenimento, da lì in poi basta"): roccaforti e duello.
 
 Prima di scriverlo ho fatto giocare la partita automatica, per proporti solo quello che serve davvero.
 
