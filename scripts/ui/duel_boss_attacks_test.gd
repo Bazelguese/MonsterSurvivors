@@ -603,6 +603,8 @@ func _until_helping() -> void:
 ## Di quanti gradi al massimo può sbagliare chi guarda: in agguato (fermo), e in ogni fotogramma fino al colpo.
 const STARE: float = 10.0
 const GLANCE: float = 20.0
+## Con una spazzata su tutti lo sguardo va dal primo all'ultimo: ha più strada da fare.
+const GLANCE_ALL: float = 30.0
 ## Negli ultimi istanti gli è già sopra: il bersaglio gli passa sotto il muso, e lì non si misura.
 const UPON: float = 0.12
 
@@ -643,7 +645,7 @@ func _gaze_one(file: String, on: int) -> void:
 			if _astray(him) > worst:
 				worst = _astray(him)
 				at = "%s %.2f" % [him.current_movement(), him.position_in_movement()]
-	_check("%s: e non lo perde fino al colpo" % called, looked > 20 and worst < GLANCE, "%.0f gradi, %s, %d fotogrammi" % [worst, at, looked])
+	_check("%s: e non lo perde fino al colpo" % called, looked > 20 and worst < (GLANCE_ALL if _stage.takes_everyone() else GLANCE), "%.0f gradi, %s, %d fotogrammi" % [worst, at, looked])
 
 
 func _gaze_speakers() -> void:

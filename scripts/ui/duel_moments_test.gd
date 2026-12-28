@@ -1088,6 +1088,8 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	# Qui si guarda la scena, non le debolezze: la squadra della prova è fatta per Rampasso, e
 	# parate e KO vogliono un attacco da tre colpi.
 	_duel.boss.types = RAMPASSO.types
+	# La regola del boss ha le sue prove (test_duel_boss_rules, test_duel_boss_attacks): qui i tempi di tutti.
+	_duel.boss.rule = null
 	if not _duel.boss.attacks.any(func(attack: BossAttackData) -> bool: return attack.hit_delays.size() == 3):
 		_duel.boss.attacks = _duel.boss.attacks.duplicate()
 		_duel.boss.attacks[1] = _duel.boss.attacks[1].duplicate() as BossAttackData

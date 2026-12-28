@@ -116,7 +116,8 @@ func _check_reading() -> void:
 		_check("%s: è intervenuto chi doveva" % who, _hud.state.has_helped(helper))
 		if await _to_help():
 			_check("%s: al secondo attacco lui non c'è più" % who, _hud.state.fighter != helper)
-			_reads("%s: e si legge ancora" % who, "è intervenuto", "squad")
+			# Se intanto è andato a terra, lì c'è scritto KO.
+			_reads("%s: e si legge ancora" % who, "KO" if _hud.state.knocked.has(helper) else "è intervenuto", "squad")
 	# Le mosse che servono solo ad attaccare restano nel menu, spente, e dicono
 	# perché; chi ha solo quelle non viene chiamato (passo N7).
 	var plain: DuelSetup = _squad(3)
