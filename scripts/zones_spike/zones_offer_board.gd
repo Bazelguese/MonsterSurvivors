@@ -161,7 +161,6 @@ func _carve_board() -> void:
 		_low.rays(_side(0.0), _taken.tones, Vector2(300.0, 230.0), 0.1, 420.0, 0.0)
 		var top: float = SIDE_TEXT.y - 66.0
 		_high.flat(PackedVector2Array([Vector2(-20.0, top + 12.0), Vector2(SIDE_WIDE - 60.0, top - 4.0), Vector2(SIDE_WIDE - 32.0, SIDE_LOW - 26.0), Vector2(-20.0, SIDE_LOW - 32.0)]), colors.ink)
-		EnamelLetters.carve_initial(_high, MOVE_TITLE_AT, _title, Enamel.fit(_title, 66, 1120.0))
 	elif _cursor >= 0:
 		_low.flat(PackedVector2Array([Vector2(-320.0, -20.0), Vector2(2240.0, -20.0), Vector2(2240.0, LOW + 10.0), Vector2(-320.0, LOW + 10.0)]), colors.paper)
 		for k: int in _count:
@@ -213,7 +212,7 @@ func _draw_figures() -> void:
 func _write() -> void:
 	for text: Array in texts():
 		if text[2] == TITLE_AT or text[2] == MOVE_TITLE_AT:
-			EnamelLetters.write_initial(_ink, text[2], text[0], text[1])
+			Enamel.write(_ink, text[2], text[0], text[1], Enamel.CONFIG.paper)
 		else:
 			Enamel.write(_ink, text[2], text[0], text[1], text[3])
 	if _taken != null:

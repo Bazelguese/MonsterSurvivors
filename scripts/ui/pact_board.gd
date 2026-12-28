@@ -65,6 +65,7 @@ var _still: Control = Control.new()
 var _saved: Control = Control.new()
 var _rip: EnamelSheet = EnamelSheet.new()
 var _ink: Control = Control.new()
+var _word: EnamelWord = EnamelWord.new()
 
 
 func _init() -> void:
@@ -85,6 +86,7 @@ func _init() -> void:
 	_still.draw.connect(func() -> void: _draw_creature(_still, true))
 	_saved.draw.connect(func() -> void: _draw_creature(_saved, false))
 	_ink.draw.connect(_write)
+	add_child(_word)
 
 
 ## Al prezzo. info: le righe a destra, [testo, colore]. restart: il patto si apre adesso, lo strappo arriva.
@@ -243,7 +245,7 @@ func _carve() -> void:
 	if _is_offer:
 		var wide: float = EnamelLetters.width(_title, LETTERS)
 		_rip.flat(PackedVector2Array([Vector2(40.0, 58.0), Vector2(150.0, 24.0), Vector2(wide + 40.0, 18.0), Vector2(wide + 88.0, 118.0), Vector2(wide + 20.0, 178.0), Vector2(70.0, 192.0)]), colors.ink)
-		EnamelLetters.carve(_rip, EnamelLetters.placed(_title, LETTERS_AT, LETTERS))
+		_word.say(_title, LETTERS_AT + Vector2(0.0, 34.0), 132, _tones, -0.03)
 		var end: float = _last_line() + 24.0
 		_rip.flat(PackedVector2Array([Vector2(INFO_LEFT - 30.0, INFO_TOP - 40.0), Vector2(1960.0, INFO_TOP - 58.0), Vector2(1960.0, end - 10.0), Vector2(INFO_LEFT - 44.0, end + 8.0)]), colors.ink)
 	else:
@@ -253,7 +255,7 @@ func _carve() -> void:
 		if not _foot.is_empty():
 			var end: float = (texts()[-1][2] as Vector2).y
 			_rip.flat(PackedVector2Array([Vector2(-30.0, FOOT_AT.y - 36.0), Vector2(FOOT_ROOM + 110.0, FOOT_AT.y - 44.0), Vector2(FOOT_ROOM + 90.0, end + 16.0), Vector2(-30.0, end + 20.0)]), colors.ink)
-		EnamelLetters.carve_initial(_rip, TITLE_AT, _title, title_size())
+	_word.visible = _is_offer
 	_rip.commit()
 
 
@@ -318,9 +320,8 @@ func _draw_eyes() -> void:
 func _write() -> void:
 	if _is_offer:
 		_draw_eyes()
-		EnamelLetters.write(_ink, EnamelLetters.placed(_title, LETTERS_AT, LETTERS))
 		Enamel.write(_ink, NAME_AT, _name, Enamel.fit(_name, NAME, 500.0), Enamel.CONFIG.paper, 1.0, -0.03)
 	else:
-		EnamelLetters.write_initial(_ink, TITLE_AT, _title, title_size())
+		Enamel.write(_ink, TITLE_AT, _title, title_size(), Enamel.CONFIG.paper)
 	for text: Array in texts():
 		Enamel.write(_ink, text[2], text[0], text[1], text[3])

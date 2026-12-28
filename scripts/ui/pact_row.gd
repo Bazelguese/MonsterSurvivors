@@ -238,7 +238,6 @@ func _carve() -> void:
 		_high.gem(_key_at(k), 46.0 if is_lit else 34.0, colors.charge if is_lit else tones, 1.0, 7.0, true)
 	var wide: float = maxf(Enamel.wide(_title, title_size()), Enamel.wide(_hint, Enamel.fit(_hint, HINT, TITLE_ROOM)))
 	_high.flat(PackedVector2Array([Vector2(-20.0, -20.0), Vector2(wide + 160.0, -20.0), Vector2(wide + 118.0, 146.0), Vector2(-20.0, 162.0)]), colors.ink)
-	EnamelLetters.carve_initial(_high, TITLE_AT, _title, title_size())
 	var end: float = DETAIL_AT.y
 	for row: Array in texts():
 		if row[2].x == DETAIL_AT.x:
@@ -273,7 +272,7 @@ func _draw_faces() -> void:
 
 
 func _write() -> void:
-	EnamelLetters.write_initial(_ink, TITLE_AT, _title, title_size())
+	Enamel.write(_ink, TITLE_AT, _title, title_size(), Enamel.CONFIG.paper)
 	for k: int in _all.size():
 		var is_lit: bool = k == _cursor
 		var key: int = 62 if is_lit else 46

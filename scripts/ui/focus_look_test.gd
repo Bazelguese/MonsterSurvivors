@@ -29,6 +29,9 @@ var _slots: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--word="):
+			EnamelWord.look = int(arg.trim_prefix("--word=")) as EnamelWord.Look
 	OS.add_logger(_errors)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):

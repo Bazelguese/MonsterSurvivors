@@ -106,7 +106,6 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	_reroll.setup("4", REROLL_TEXT % rerolls_left, rerolls_left > 0)
 	_reroll.position = Vector2(1884.0 - _reroll.size.x, 982.0)
 	_head_sheet.begin()
-	EnamelLetters.carve_initial(_head_sheet, TITLE_AT, _title(), TITLE_SIZE)
 	_head_sheet.commit()
 	_head_ink.queue_redraw()
 
@@ -224,6 +223,6 @@ func _on_pointed(index: int) -> void:
 
 
 func _write_title() -> void:
-	EnamelLetters.write_initial(_head_ink, TITLE_AT, _title(), TITLE_SIZE)
+	Enamel.write(_head_ink, TITLE_AT, _title(), TITLE_SIZE, Enamel.CONFIG.paper)
 	# Accanto al titolo: a destra c'è il radar.
 	Enamel.write(_head_ink, TITLE_AT + Vector2(Enamel.wide(_title(), TITLE_SIZE) + 56.0, 0.0), HINT_TEXT, HINT_SIZE, ChoiceSlab.DIM)

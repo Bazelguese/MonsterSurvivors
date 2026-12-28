@@ -37,6 +37,7 @@ var _faces: Control = Control.new()
 var _title: Control = Control.new()
 var _cards: EnamelSheet = EnamelSheet.new()
 var _ink: Control = Control.new()
+var _word: EnamelWord = EnamelWord.new()
 
 
 func _ready() -> void:
@@ -51,8 +52,8 @@ func _ready() -> void:
 	_band.add_child(_faces)
 	add_child(_title)
 	_title.add_child(_cards)
-	_ink.draw.connect(func() -> void: EnamelLetters.write(_ink, _letters))
 	_title.add_child(_ink)
+	_title.add_child(_word)
 	_title.pivot_offset = TEXT_AT + Vector2(620.0, -60.0)
 	_letters = EnamelLetters.placed(TEXT, TEXT_AT, TEXT_SIZE, TEXT_RISE)
 	_show(false)
@@ -167,7 +168,7 @@ func _carve() -> void:
 		_back.rays(shape, colors.off if _team[k][3] else _team[k][2], (shape[0] + shape[2]) * 0.5, k * 0.2, 430.0)
 	_back.commit()
 	_cards.begin()
-	EnamelLetters.carve(_cards, _letters)
+	_word.say(TEXT, TEXT_AT + Vector2(60.0, 60.0), 330, Enamel.CONFIG.charge, -0.08)
 	_cards.commit()
 	_faces.queue_redraw()
 	_ink.queue_redraw()

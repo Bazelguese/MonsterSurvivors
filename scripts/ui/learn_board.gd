@@ -195,7 +195,6 @@ func _carve() -> void:
 	_sheet.rays(PackedVector2Array([Vector2(-60.0, -60.0), Vector2(size.x + 560.0, -60.0), Vector2(size.x + 560.0, low - 14.0 if is_cut else low + 40.0), Vector2(-60.0, low + (6.0 if is_cut else 40.0))]), tones, RAYS_FROM, 0.1, REACH, 12.0)
 	_sheet.flat(rim, colors.paper)
 	_sheet.flat(hole, colors.ink)
-	EnamelLetters.carve_initial(_sheet, title_at(), _title, title_size())
 	if _is_offer:
 		_carve_blade()
 		for k: int in _owned.size():
@@ -231,7 +230,7 @@ func _numbers_at() -> Vector2:
 
 func _write() -> void:
 	var colors: EnamelConfig = Enamel.CONFIG
-	EnamelLetters.write_initial(_ink, title_at(), _title, title_size())
+	Enamel.write(_ink, title_at(), _title, title_size(), Enamel.CONFIG.paper)
 	if _is_offer and _facts != null:
 		var big: int = name_size()
 		Enamel.write(_ink, BLADE_AT + Vector2(LEFT + 50.0, BLADE.y * 0.5 + big * 0.3).rotated(BLADE_TURN), _facts.title, big, colors.paper, 0.0, BLADE_TURN)

@@ -59,6 +59,7 @@ var _low: EnamelSheet = EnamelSheet.new()
 var _faces: Control = Control.new()
 var _high: EnamelSheet = EnamelSheet.new()
 var _ink: Control = Control.new()
+var _word: EnamelWord = EnamelWord.new()
 
 
 func _init() -> void:
@@ -70,6 +71,7 @@ func _init() -> void:
 	_faces.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_faces.draw.connect(_draw_faces)
 	_ink.draw.connect(_write)
+	add_child(_word)
 
 
 ## Chi cambia: nomi, disegni, stadio nuovo (da 1), quanti stadi ha, come ci è arrivato, di quanto cresce.
@@ -217,7 +219,8 @@ func _carve() -> void:
 			_high.flat(_shard(HINT_AT, _last(HINT_AT.x, 0.0, 400.0)), colors.ink)
 		if not _news.is_empty():
 			_high.flat(_shard(NEWS_AT, _last(NEWS_AT.x, 900.0, 2000.0)), colors.ink)
-	EnamelLetters.carve(_high, letters())
+	var text: String = _name + "!"
+	_word.say(text, LETTERS_AT + Vector2(-10.0, 46.0), Enamel.fit(text, 215 if EnamelWord.look == EnamelWord.Look.ENAMEL else 180, 520.0 if _is_signature else 900.0), _tones, -0.03)
 	_low.commit()
 	_high.commit()
 
@@ -254,6 +257,5 @@ func _draw_faces() -> void:
 
 
 func _write() -> void:
-	EnamelLetters.write(_ink, letters())
 	for text: Array in texts():
 		Enamel.write(_ink, text[2], text[0], text[1], text[3])

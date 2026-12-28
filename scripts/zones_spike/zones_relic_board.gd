@@ -151,7 +151,7 @@ func _draw_figures() -> void:
 func _write() -> void:
 	for text: Array in texts():
 		if text[2] == TITLE_AT:
-			EnamelLetters.write_initial(_ink, TITLE_AT, _title, TITLE)
+			Enamel.write(_ink, TITLE_AT, _title, TITLE, Enamel.CONFIG.paper)
 		else:
 			Enamel.write(_ink, text[2], text[0], text[1], text[3])
 	for k: int in _count:

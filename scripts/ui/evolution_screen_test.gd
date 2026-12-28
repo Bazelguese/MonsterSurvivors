@@ -27,6 +27,9 @@ var _failed: int = 0
 
 
 func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--word="):
+			EnamelWord.look = int(arg.trim_prefix("--word=")) as EnamelWord.Look
 	var pose: int = 0
 	var shots: String = ""
 	for arg: String in OS.get_cmdline_user_args():

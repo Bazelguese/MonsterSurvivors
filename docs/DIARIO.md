@@ -6400,3 +6400,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretti tre difetti vecchi: la seconda statistica dell'indole cambiava da una volta all'altra a pari valore; "Forte contro ." per Demonasso; dal viandante, con più di tre cimeli, non si leggeva la regola del duello.
 - Prove: nuova `test_moor_choices` (50 controlli su tutto quello che c'è nel gioco); il giro delle scelte nella brughiera vera ha quattro parti in più.
 - Aperto: il giudizio di Davide; poi S7, la prova generale; gli fps con lo smalto sul suo PC.
+
+## 2026-12-28 — Via le lettere ritagliate
+
+- Davide, sul nome "Efirella!": "Il testo in questo stile non mi piace, è troppo uguale a persona". Tolte da evoluzione, patto e All-Out, e tolta la tessera chiara sull'iniziale dei titoli.
+- Al loro posto una parola intera di un materiale solo. Tre versioni da scegliere: smalto, sciarpa, pietra (`docs/bozze/interfaccia/22_parole_grandi.jpg`). Per ora nel gioco è accesa la prima.
+- Aperto: la scelta di Davide; poi si tolgono le altre due e `EnamelLetters`, e si girano i filmati di S6.

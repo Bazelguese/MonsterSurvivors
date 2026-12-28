@@ -162,7 +162,6 @@ func _carve_board() -> void:
 			sheet.flat(PackedVector2Array([Vector2(x + 6.0, base), Vector2(x + wide - 6.0, base), tip]), colors.paper if not is_calm else Color(0.62, 0.6, 0.66))
 	_low.flat(PackedVector2Array([Vector2(-20.0, -20.0), Vector2(1960.0, -20.0), Vector2(1960.0, GUM_TOP - 6.0), Vector2(1100.0, GUM_TOP + 6.0), Vector2(-20.0, GUM_TOP)]), colors.ink)
 	_high.flat(PackedVector2Array([Vector2(-20.0, GUM_LOW), Vector2(860.0, GUM_LOW - 6.0), Vector2(1960.0, GUM_LOW + 4.0), Vector2(1960.0, GUM_END - 4.0), Vector2(-20.0, GUM_END)]), colors.ink)
-	EnamelLetters.carve_initial(_high, TITLE_AT, _title, TITLE)
 	if not _marks.is_empty():
 		_high.flat(PackedVector2Array([Vector2(-20.0, 560.0), Vector2(960.0, 542.0), Vector2(1960.0, 564.0), Vector2(1960.0, GUM_LOW + 10.0), Vector2(-20.0, GUM_LOW + 10.0)]), colors.paper)
 		_high.flat(PackedVector2Array([Vector2(-20.0, 572.0), Vector2(960.0, 554.0), Vector2(1960.0, 576.0), Vector2(1960.0, GUM_LOW + 12.0), Vector2(-20.0, GUM_LOW + 12.0)]), colors.ink)
@@ -200,7 +199,7 @@ func _draw_figures() -> void:
 func _write() -> void:
 	for text: Array in texts():
 		if text[2] == TITLE_AT:
-			EnamelLetters.write_initial(_ink, TITLE_AT, _title, TITLE)
+			Enamel.write(_ink, TITLE_AT, _title, TITLE, Enamel.CONFIG.paper)
 		else:
 			Enamel.write(_ink, text[2], text[0], text[1], text[3])
 	for k: int in _count:

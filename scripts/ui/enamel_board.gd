@@ -199,7 +199,6 @@ static func text_rect(text: Array) -> Rect2:
 ## Il titolo con l'iniziale sulla tessera d'osso: il pezzo nero sotto e la tessera.
 func _carve_title(title: String, size_px: int, at: Vector2, long: float, low: float) -> void:
 	_high.flat(PackedVector2Array([Vector2(-20.0, -20.0), Vector2(at.x + long + 100.0, -20.0), Vector2(at.x + long + 58.0, low - 14.0), Vector2(-20.0, low)]), Enamel.CONFIG.ink)
-	EnamelLetters.carve_initial(_high, at, title, size_px)
 
 
 ## Una figura che sta in room coi piedi sul fondo, ritagliata.
