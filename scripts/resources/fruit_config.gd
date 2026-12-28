@@ -30,6 +30,20 @@ extends Resource
 @export var rush_rest: float = 1.5
 ## Chi colpisce di continuo (una scia, un raggio) cresce di meno per ogni nemico toccato.
 @export var steady_touch: float = 0.25
+@export_group("Strade")
+## Chi insegue: guarda tanto avanti (le copie anche di lato), e vede chi sta entro tanto da lì.
+@export var seek_ahead: float = 3.0
+@export var seek_aside: float = 1.5
+@export var seek_sight: float = 4.0
+## Chi rimbalza e non trova nessun altro torna indietro storto di tanto (radianti).
+@export var bounce_slant: float = 0.6
+## In guardia: a chi si avvicina tanto al domatore scattano addosso, uno ogni guard_gap secondi.
+## Intanto sono più piccoli e più bassi.
+@export var guard_range: float = 4.0
+@export var guard_gap: float = 0.12
+@export var guard_scale: float = 0.6
+## Un picciolo più lungo di così si spezza.
+@export var stem_longest: float = 6.0
 @export_group("Fantasmi e compagni")
 ## Quanto dopo il fantasma ripete il gesto.
 @export var ghost_seconds: float = 0.6
@@ -56,6 +70,10 @@ extends Resource
 @export var beam_gap: float = 0.25
 ## Quanto è più grande un raggio con una strada matura.
 @export var beam_ripe_road: float = 1.4
+## Un raggio che insegue o che rimbalza: da quanti nemici passa, e quanto è lungo ogni tratto dopo il
+## primo (rispetto alla lunghezza del raggio).
+@export var beam_foes: int = 4
+@export var beam_hop: float = 0.8
 @export_group("Disegno")
 ## Tutti i fogli dei colpi in volo.
 @export var sheets: Array[VfxSheet] = []

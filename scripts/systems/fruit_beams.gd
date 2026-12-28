@@ -23,6 +23,8 @@ class Beam:
 	var age: float = 0.0
 	## Chi va di nemico in nemico (BaseShotData.beam_chains): da chi passa, una fila per copia.
 	var chains: Array[PackedVector2Array] = []
+	## Chi sparisce: su chi comincia ogni copia (INF = su nessuno).
+	var starts: PackedVector2Array = PackedVector2Array()
 
 
 var _shots: FruitShots
@@ -49,6 +51,11 @@ func clear() -> void:
 
 ## Il mostro tiene acceso il raggio: volley dice com'è e verso chi. Arriva a ogni scatto.
 func hold(monster: int, volley: FruitShots.Volley) -> void:
+	if volley.recipe.road_of(FruitData.Road.GUARD) != null:
+		# Parte dal domatore, verso chi gli è vicino.
+		var foe: Vector2 = _shots.next_foe(_shots.tamer(), volley.heading, volley.shot.beam_length * volley.reach * volley.recipe.long * volley.recipe.beam_reach, 0)
+		if foe.is_finite():
+			volley.heading = (foe - _shots.tamer()).angle()
 	var beam: Beam = _beams.get(monster)
 	if beam == null:
 		beam = Beam.new()
@@ -71,7 +78,8 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 			beam.hits[k] = hit
 		else:
 			beam.hits.append(hit)
-	if volley.shot.beam_chains:
+	_find_starts(monster, beam)
+	if _hops(volley):
 		_find_chains(monster, beam)
 	_trace(monster, beam)
 
@@ -106,7 +114,12 @@ func advance(sim_delta: float) -> void:
 # Un raggio che gira in tondo con un tratto dritto non sta mai fermo su nessuno: lo prende una
 # volta a giro, col danno di tutto il giro.
 func _sweeps(volley: FruitShots.Volley) -> bool:
-	return not volley.shot.beam_chases and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+	return not volley.shot.beam_chases and not _hops(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+
+
+# Se passa da un nemico all'altro: come il lemure, o perché insegue o rimbalza.
+func _hops(volley: FruitShots.Volley) -> bool:
+	return volley.shot.beam_chains or volley.recipe.road_of(FruitData.Road.SEEK) != null or volley.recipe.road_of(FruitData.Road.BOUNCE) != null
 
 
 func _strike(beam: Beam) -> void:
@@ -181,13 +194,24 @@ func _width(volley: FruitShots.Volley) -> float:
 func _trace(monster: int, beam: Beam) -> void:
 	var volley: FruitShots.Volley = beam.volley
 	var recipe: FruitRecipe = volley.recipe
-	var owner: Vector2 = _shots.home_of(monster, volley.from)
 	var width: float = _width(volley)
 	var roads: Array[ShotRoad.Step] = []
 	var circles: bool = false
+	var closes: bool = false
 	for step: ShotRoad.Step in recipe.roads:
-		circles = circles or step.kind == FruitData.Road.ORBIT
-		roads.append(ShotRoad.Step.new(step.kind, 1))
+		closes = closes or step.kind == FruitData.Road.BACK
+		# Chi sparisce e chi fa la guardia cambia solo da dove si comincia; chi insegue e chi rimbalza,
+		# da chi si passa.
+		if step.kind == FruitData.Road.SPIRAL:
+			circles = true
+			roads.append(ShotRoad.Step.new(step.kind, step.rounds))
+		elif step.kind in [FruitData.Road.BACK, FruitData.Road.ORBIT]:
+			circles = circles or step.kind == FruitData.Road.ORBIT
+			roads.append(ShotRoad.Step.new(step.kind, 1))
+	var hops: bool = _hops(volley)
+	# Rimbalza a spigoli; chi insegue curva.
+	var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
+	var step_long: float = maxf(width, _shots.config.smallest_step)
 	# Una strada matura non fa rifare il giro al raggio: lo fa più grande.
 	var grown: float = _shots.config.beam_ripe_road if recipe.ripe_road else 1.0
 	var long: float = volley.reach * recipe.long * recipe.beam_reach * grown
@@ -195,12 +219,13 @@ func _trace(monster: int, beam: Beam) -> void:
 	for k: int in volley.copies.size():
 		var copy: FruitRecipe.Copy = volley.copies[k]
 		var side: float = (copy.side + copy.aside * 2.0) * (width + _shots.config.beam_gap)
-		var road: ShotRoad = ShotRoad.make(roads, owner, beam.angle + copy.turn, _beam_shot(volley.shot), 0.0, long)
+		var from: Vector2 = _start(monster, beam, k)
+		var road: ShotRoad = ShotRoad.make(roads, from, beam.angle + copy.turn, _beam_shot(volley.shot), 0.0, long)
 		road.widen(grown)
-		if volley.shot.beam_chains and not circles:
-			beam.lines.append(_cut(_linked(owner, beam.chains[k], side * 0.5, not roads.is_empty(), maxf(width, _shots.config.smallest_step))))
+		if hops and not circles:
+			beam.lines.append(_cut(_linked(from, beam.chains[k], side * 0.5, closes, step_long, bends)))
 			continue
-		var line: PackedVector2Array = road.traced(maxf(width, _shots.config.smallest_step), owner, side, width)
+		var line: PackedVector2Array = road.traced(step_long, from, side, width)
 		beam.lines.append(line if circles else _cut(line))
 
 
@@ -209,16 +234,21 @@ func _trace(monster: int, beam: Beam) -> void:
 func _find_chains(monster: int, beam: Beam) -> void:
 	var volley: FruitShots.Volley = beam.volley
 	var recipe: FruitRecipe = volley.recipe
-	var owner: Vector2 = _shots.home_of(monster, volley.from)
+	var hop: float = volley.shot.jump_range if volley.shot.beam_chains else volley.shot.beam_length * _shots.config.beam_hop
+	var count: int = maxi(volley.shot.jumps + 1, 0 if volley.shot.beam_chains else _shots.config.beam_foes)
+	for kind: FruitData.Road in [FruitData.Road.SEEK, FruitData.Road.BOUNCE]:
+		var step: ShotRoad.Step = recipe.road_of(kind)
+		if step != null:
+			count = maxi(count, step.rounds + 1)
 	var grown: float = volley.reach * recipe.long * recipe.beam_reach * (_shots.config.beam_ripe_road if recipe.ripe_road else 1.0)
 	beam.chains.clear()
 	for k: int in volley.copies.size():
 		var chain: PackedVector2Array = PackedVector2Array()
-		var at: Vector2 = owner
+		var at: Vector2 = _start(monster, beam, k)
 		var toward: float = volley.heading
-		for n: int in volley.shot.jumps + 1:
-			var far: float = (volley.shot.beam_length if n == 0 else volley.shot.jump_range) * grown
-			var next: Vector2 = _shots.next_foe(at, toward, far, k) if n == 0 else _ahead(at, toward, far, k, chain)
+		for n: int in count:
+			var far: float = (volley.shot.beam_length if n == 0 else hop) * grown
+			var next: Vector2 = _shots.next_foe(at, toward, far, k) if n == 0 else _shots.fresh_foe(at, toward, far, k, chain)
 			if not next.is_finite():
 				break
 			chain.append(next)
@@ -227,30 +257,27 @@ func _find_chains(monster: int, beam: Beam) -> void:
 		beam.chains.append(chain)
 
 
-func _ahead(at: Vector2, toward: float, far: float, number: int, chain: PackedVector2Array) -> Vector2:
-	var next: Vector2 = _shots.next_foe(at, toward, far, number)
-	if next.is_finite() and not _is_near(next, chain):
-		return next
-	if _shots.horde == null:
-		return Vector2.INF
-	# Il più vicino c'è già: si cerca davanti e ai due lati, e si tiene il migliore.
-	var best: Vector2 = Vector2.INF
-	for turn: float in [0.0, 0.5, -0.5]:
-		next = _shots.horde.nearest_enemy_position(at + Vector2.from_angle(toward + PI * turn) * (far * 0.5 + FruitShots.JUMP_CLEARANCE), far * 0.5)
-		if next.is_finite() and not _is_near(next, chain) and next.distance_to(at) < best.distance_to(at):
-			best = next
-	return best
+# Da dove comincia la copia k: dal mostro, dal domatore (in guardia), o da un nemico (chi sparisce).
+func _start(monster: int, beam: Beam, k: int) -> Vector2:
+	if k < beam.starts.size() and beam.starts[k].is_finite():
+		return beam.starts[k]
+	return _shots.tamer() if beam.volley.recipe.road_of(FruitData.Road.GUARD) != null else _shots.home_of(monster, beam.volley.from)
 
 
-func _is_near(place: Vector2, chain: PackedVector2Array) -> bool:
-	for point: Vector2 in chain:
-		if point.distance_to(place) <= FruitShots.JUMP_CLEARANCE:
-			return true
-	return false
+# Chi sparisce comincia addosso a un nemico, uno diverso per copia.
+func _find_starts(monster: int, beam: Beam) -> void:
+	var volley: FruitShots.Volley = beam.volley
+	beam.starts.clear()
+	if volley.recipe.road_of(FruitData.Road.HIDE) == null:
+		return
+	var from: Vector2 = _start(monster, beam, 0)
+	for k: int in volley.copies.size():
+		beam.starts.append(_shots.fresh_foe(from, volley.heading, volley.shot.beam_length * volley.reach * volley.recipe.long * volley.recipe.beam_reach, k, beam.starts))
 
 
-# La linea che passa da tutta la catena, un punto ogni step; closes = torna dal mostro.
-func _linked(owner: Vector2, chain: PackedVector2Array, side: float, closes: bool, step: float) -> PackedVector2Array:
+# La linea che passa da tutta la catena, un punto ogni step; closes = torna dal mostro; bends = curva
+# invece di fare spigoli.
+func _linked(owner: Vector2, chain: PackedVector2Array, side: float, closes: bool, step: float, bends: bool = false) -> PackedVector2Array:
 	var stops: PackedVector2Array = PackedVector2Array([owner])
 	stops.append_array(chain)
 	if closes or chain.is_empty():
@@ -261,7 +288,10 @@ func _linked(owner: Vector2, chain: PackedVector2Array, side: float, closes: boo
 		var across: Vector2 = stops[k - 1].direction_to(stops[k]).orthogonal() * side
 		for n: int in range(1, count + 1):
 			var share: float = float(n) / count
-			line.append(stops[k - 1].lerp(stops[k], share) + across * sin(PI * share))
+			var at: Vector2 = stops[k - 1].lerp(stops[k], share)
+			if bends:
+				at = stops[k - 1].cubic_interpolate(stops[k], stops[maxi(k - 2, 0)], stops[mini(k + 1, stops.size() - 1)], share)
+			line.append(at + across * sin(PI * share))
 	return line
 
 

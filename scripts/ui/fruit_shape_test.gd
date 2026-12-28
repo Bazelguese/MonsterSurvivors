@@ -5,7 +5,7 @@ extends FruitAttacksTest
 ## Scena: scenes/tests/test_fruit_shape.tscn. Dopo "--": --quit-at-end, --only=<gruppi>.
 ## Va lanciata con --headless --fixed-fps 60.
 
-const SHAPE: PackedStringArray = ["quanti", "ospiti", "ritmo"]
+const SHAPE: PackedStringArray = ["quanti", "ospiti", "ritmo", "strade"]
 const TALPA_SHOT: BaseShotData = preload("res://data/base_shots/talpa_geode.tres")
 
 
@@ -247,3 +247,262 @@ func _greedy(hurt: float) -> void:
 	_same(row.map(func(i: int) -> bool: return _lost(i) > 0.0), [true, true, true, false], "un ago ne attraversa due in più")
 	await _attacks(FERRET, ["fragolosa"], 1.4)
 	_check(_areas.size() >= 2 and _near(_areas[0].attack.damage, hurt, 0.01) and _near(_areas[1].attack.damage, hurt * 1.12, 0.01) and _areas[1].size > _areas[0].size, "sul posto cresce il colpo dopo, per quanti ne ha presi quello prima", _damages())
+
+
+# --- Le cinque strade ------------------------------------------------------------
+
+const LEMUR_SHOT: BaseShotData = preload("res://data/base_shots/lemure.tres")
+const NEW_ROADS: PackedStringArray = ["pesca_grossa", "trottoliva", "carambolata", "ananascosto", "avvocado"]
+
+
+func _test_strade() -> void:
+	_listen()
+	_game.get_node(^"Tamer").process_mode = Node.PROCESS_MODE_DISABLED
+	await _seeks()
+	await _spirals()
+	await _bounces()
+	await _hides()
+	await _guards()
+	await _road_pairs()
+	await _road_beams()
+	_flying.on_tamer_position_changed(Vector3.ZERO)
+	await _clear_all()
+	_game.get_node(^"Tamer").process_mode = Node.PROCESS_MODE_INHERIT
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Dov'è passato il primo colpo, un punto a fotogramma, finché ce n'è.
+func _path(limit: int = 900) -> PackedVector2Array:
+	var path: PackedVector2Array = PackedVector2Array()
+	while _flying.active_count() > 0 and path.size() < limit:
+		path.append(_first().at)
+		await _steps(1)
+	await _steps(2)
+	return path
+
+
+func _seeks() -> void:
+	for shot: BaseShotData in [FERRET_SHOT, JELLY_SHOT, BIRD_SHOT, LEMUR_SHOT]:
+		await _clear_all()
+		var there: int = _place(Vector2.from_angle(deg_to_rad(60.0)) * 3.8)
+		_fire([], shot)
+		await _landed()
+		var plain: float = _lost(there)
+		_fire(["pesca_grossa"], shot)
+		await _landed()
+		_check(_lost(there) > plain and (plain == 0.0 or shot == JELLY_SHOT), "Pesca grossa: un nemico a 60 gradi è preso, senza no (%s)" % shot.resource_path.get_file(), [plain, _lost(there)])
+	await _clear_all()
+	_place(Vector2(1.5, 3.0))
+	_fire(["pesca_grossa"], FERRET_SHOT)
+	var most: float = 0.0
+	var before: float = 0.0
+	var asked: float = 0.0
+	while _flying.active_count() > 0:
+		if _first().asked > asked:
+			var turned: float = absf(angle_difference(before, _first().direction.angle()))
+			most = maxf(most, turned / ((_first().asked - asked) / FERRET_SHOT.speed))
+			before = _first().direction.angle()
+			asked = _first().asked
+		await _steps(1)
+	_check(most > deg_to_rad(180.0) and most <= deg_to_rad(361.0), "gira al più di 360 gradi al secondo", rad_to_deg(most))
+	await _clear_all()
+	_fire(["pesca_grossa"], FERRET_SHOT)
+	var path: PackedVector2Array = await _path()
+	_check(absf(path[-1].y) < 0.01 and path[-1].x > 6.0, "senza nemici va dritto fino in fondo", path[-1])
+
+
+func _spirals() -> void:
+	await _clear_all()
+	_fire(["trottoliva"], FERRET_SHOT)
+	await _steps(30)
+	_owner_at(Vector2(1.0, 0.0))
+	var turned: float = 0.0
+	var before: float = 0.0
+	var far: float = 0.0
+	while _flying.active_count() > 0:
+		var from: Vector2 = _first().at - _first().asked_home
+		turned += absf(angle_difference(before, from.angle())) if far > 0.0 else 0.0
+		before = from.angle()
+		far = from.length()
+		await _steps(1)
+	_check(turned > TAU * 1.2 and turned < TAU * 2.0 and _near(far, 7.0, 0.2), "Trottoliva: due giri, e finisce alla portata, attorno a dov'è il mostro", [turned / TAU, far])
+	_owner_at(Vector2.ZERO)
+
+
+# Quante volte cambia verso.
+func _corners(path: PackedVector2Array) -> int:
+	var count: int = 0
+	var before: Vector2 = Vector2.ZERO
+	for k: int in range(1, path.size()):
+		var step: Vector2 = path[k] - path[k - 1]
+		if step.length() < 0.02:
+			continue
+		if before != Vector2.ZERO and absf(before.angle_to(step)) > 0.15:
+			count += 1
+		before = step
+	return count
+
+
+func _bounces() -> void:
+	for shot: BaseShotData in [FERRET_SHOT, BIRD_SHOT]:
+		await _clear_all()
+		_flying.on_ground_view_changed(PackedVector2Array())
+		for at: Vector2 in [Vector2(3, 0), Vector2(3, 3), Vector2(0, 3), Vector2(-3, 3), Vector2(-3, 0), Vector2(-3, -3)]:
+			_place(at)
+		_fire(["carambolata"], shot)
+		await _landed()
+		var hits: Array = range(6).map(_lost)
+		_check(hits.filter(func(lost: float) -> bool: return lost > 0.0).size() >= 4 and _near(hits.reduce(func(sum: float, lost: float) -> float: return sum + lost), 50.0, 11.0), "Carambolata: quattro rimbalzi, da un nemico all'altro (%s)" % shot.resource_path.get_file(), hits)
+	await _clear_all()
+	_flying.on_ground_view_changed(PackedVector2Array([Vector2(-3, -2.5), Vector2(3, -2.5), Vector2(3, 2.5), Vector2(-3, 2.5)]))
+	_fire(["carambolata"], FERRET_SHOT, Vector2.ZERO, 0.4)
+	var path: PackedVector2Array = await _path()
+	_check(_corners(path) == 4 and path[-1].length() < 9.0, "senza nemici rimbalza quattro volte sul bordo dello schermo", [_corners(path), path[-1]])
+	_flying.on_ground_view_changed(PackedVector2Array())
+	var spot: Vector2 = _beside_rock()
+	var toward: Vector2 = CANYON.nearest_free(spot, false)
+	_flying.map_shape = CANYON
+	_owner_at(toward)
+	_fire(["carambolata"], FERRET_SHOT, toward, (spot - toward).angle())
+	path = await _path()
+	_check(_corners(path) >= 1 and Array(path).all(func(at: Vector2) -> bool: return CANYON.shot_end(at, at + Vector2(0.01, 0.0)) != at) and path[-1].distance_to(toward) > 2.0, "e sulla roccia, senza entrarci", [_corners(path), toward, path[-1]])
+	_flying.map_shape = null
+	_owner_at(Vector2.ZERO)
+
+
+func _hides() -> void:
+	await _clear_all()
+	var near: int = _place(Vector2(0.6, 0.0))
+	var far: int = _place(Vector2(-4.0, 3.0))
+	var other: int = _place(Vector2(-4.0, -3.0))
+	_horde._pos[near] = Vector2(40.0, 0.0)
+	_fire(["ananascosto"], FERRET_SHOT)
+	await _steps(1)
+	_check(_first().road.is_hidden(), "Ananascosto: parte nascosto")
+	_horde._pos[near] = Vector2(0.3, 0.0)
+	await _steps(17)
+	_check(_lost(near) == 0.0 and _first().road.is_hidden(), "e finché lo è non tocca", _lost(near))
+	_horde._pos[near] = Vector2(40.0, 0.0)
+	await _landed()
+	_check((_lost(far) > 0.0) != (_lost(other) > 0.0), "poi è addosso a uno a portata", [_lost(far), _lost(other)])
+	await _clear_all()
+	far = _place(Vector2(-4.0, 3.0))
+	other = _place(Vector2(-4.0, -3.0))
+	_fire(["ananascosto", "doppianana"], FERRET_SHOT)
+	await _landed()
+	_check(_lost(far) > 0.0 and _lost(other) > 0.0, "due copie, due nemici diversi", [_lost(far), _lost(other)])
+	await _clear_all()
+	_fire(["ananascosto"], FERRET_SHOT)
+	var path: PackedVector2Array = await _path()
+	_check(path[-1].distance_to(Vector2(7.0, 0.0)) < 1.3, "senza nemici riappare alla portata", path[-1])
+	await _clear_all()
+	_row([3.0])
+	_fire(["ananascosto*"], BIRD_SHOT)
+	await _landed()
+	_check(_near(_lost(0), 20.0, 0.01), "maturo: due volte, anche chi si ferma al primo", _lost(0))
+
+
+func _guards() -> void:
+	await _clear_all()
+	var tamer: Vector2 = Vector2(3.0, 0.0)
+	_flying.on_tamer_position_changed(Vector3(tamer.x, 0.0, tamer.y))
+	for n: int in 11:
+		_fire(["avvocado"], FERRET_SHOT)
+		await _steps(6)
+	await _steps(100)
+	_check(_flying.active_count() == 8 and _all_shots(func(one: FruitShots.Shot) -> bool: return _near(one.at.distance_to(tamer), ShotRoad.GUARD_RADIUS, 0.05)), "Avvocado: otto attorno al domatore, non di più", [_flying.active_count(), _first().at])
+	tamer = Vector2(3.0, 5.0)
+	_flying.on_tamer_position_changed(Vector3(tamer.x, 0.0, tamer.y))
+	await _steps(4)
+	_check(_all_shots(func(one: FruitShots.Shot) -> bool: return _near(one.at.distance_to(tamer), ShotRoad.GUARD_RADIUS, 0.05)), "se lui corre lo seguono", _first().at)
+	var foe: int = _place(tamer + Vector2(4.6, 0.0))
+	await _steps(30)
+	_check(_lost(foe) == 0.0 and _flying.active_count() == 8, "chi è più lontano di 4 non lo guardano", _lost(foe))
+	_horde._pos[foe] = tamer + Vector2(3.6, 0.0)
+	await _steps(40)
+	_check(_lost(foe) > 0.0, "chi arriva a 4 se lo trovano addosso", _lost(foe))
+	await _clear_all()
+	_fire(["avvocado"], FERRET_SHOT)
+	await _steps(460)
+	_check(_flying.active_count() == 1, "aspettano otto secondi", _flying.active_count())
+	await _steps(40)
+	_check(_flying.active_count() == 0, "poi spariscono", _flying.active_count())
+	_fire(["avvocado"], FERRET_SHOT)
+	await _steps(60)
+	_flying.on_monster_positions_changed(PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF]))
+	await _steps(3)
+	_check(_flying.active_count() == 0, "se il mostro lascia il campo finiscono lì", _flying.active_count())
+	_owner_at(Vector2.ZERO)
+
+
+func _all_shots(what: Callable) -> bool:
+	return range(_flying.active_count()).all(func(k: int) -> bool: return what.call(_flying._shots[k]))
+
+
+# Due strade insieme: si fanno tutte e due, nell'ordine, senza salti (chi sparisce salta apposta).
+func _road_pairs() -> void:
+	var roads: PackedStringArray = NEW_ROADS.duplicate()
+	roads.append_array(["boomerancia", "orbitangerino"])
+	var wrong: Array = []
+	var pairs: int = 0
+	_flying.on_tamer_position_changed(Vector3(0.0, 0.0, 2.0))
+	Engine.max_fps = 0
+	for shot: BaseShotData in [FERRET_SHOT, JELLY_SHOT, BIRD_SHOT, LEMUR_SHOT]:
+		for a: String in roads:
+			for b: String in roads:
+				if a == b or not (a in NEW_ROADS or b in NEW_ROADS):
+					continue
+				pairs += 1
+				await _clear_all()
+				_row([3.0, 4.0])
+				_fire([a, b], shot)
+				var legs: Array[int] = []
+				var before: Vector2 = Vector2.ZERO
+				var jumped: float = 0.0
+				var frames: int = 0
+				while _flying.active_count() > 0 and frames < 1500:
+					var one: FruitShots.Shot = _first()
+					# Mille fotogrammi per ognuna sarebbero minuti: la prova spinge avanti i colpi da sé.
+					_flying._process(1.0 / 60.0)
+					if _flying.active_count() == 0:
+						break
+					if one.asked > 0.0:
+						if legs.is_empty() or legs[-1] != one.road.now_leg:
+							legs.append(one.road.now_leg)
+						elif not one.road.piece().appears:
+							jumped = maxf(jumped, one.at.distance_to(before))
+					before = one.at
+					frames += 1
+				if frames >= 1500 or jumped > 1.6 or legs.size() < 2 and shot != LEMUR_SHOT and shot != BIRD_SHOT:
+					wrong.append([shot.resource_path.get_file(), a, b, frames, jumped, legs])
+	_check(wrong.is_empty(), "%d coppie di strade: finiscono, senza salti, e si fanno tutte e due" % pairs, wrong)
+	_flying.on_tamer_position_changed(Vector3.ZERO)
+
+
+func _road_beams() -> void:
+	var tip: float = FERRET_SHOT.beam_length
+	await _beam(["pesca_grossa"], [Vector2(3, 0), Vector2(4.5, 1.5)])
+	_check(_lost(0) > 0.0 and _lost(1) > 0.0, "Susinferno e Pesca grossa: il raggio curva da un nemico all'altro", [_lost(0), _lost(1)])
+	await _beam(["trottoliva"], [Vector2(0.0, 2.4)])
+	var line: PackedVector2Array = _flying.beams().lines(FERRET)[0]
+	_check(_near(line[-1].length(), tip, tip * 0.5) and line.size() > 20, "Trottoliva: una spirale accesa", [line[-1], line.size()])
+	await _beam(["carambolata"], [Vector2(3, 0), Vector2(3, 3)])
+	_check(_lost(0) > 0.0 and _lost(1) > 0.0, "Carambolata: si spezza e rimbalza", [_lost(0), _lost(1)])
+	await _beam(["ananascosto"], [Vector2(3, 0), Vector2(3.0 + tip - 0.5, 0)])
+	line = _flying.beams().lines(FERRET)[0]
+	_check(line[0].distance_to(Vector2(3, 0)) < 0.1 and _lost(1) > 0.0, "Ananascosto: comincia addosso al nemico", [line[0], _lost(1)])
+	_flying.on_tamer_position_changed(Vector3(0.0, 0.0, 2.0))
+	await _beam(["avvocado"], [Vector2(3, 0)])
+	line = _flying.beams().lines(FERRET)[0]
+	_check(line[0].distance_to(Vector2(0, 2)) < 0.1 and _lost(0) > 0.0, "Avvocado: parte dal domatore, verso chi gli è vicino", [line[0], line[-1], _lost(0)])
+	_flying.on_tamer_position_changed(Vector3.ZERO)
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+
+
+func _beam(names: Array, places: Array) -> void:
+	names.push_front("susinferno")
+	await _attacks(FERRET, names, 0.02, places[0], false)
+	for at: Vector2 in places.slice(1):
+		_place(at)
+	await _keep(FERRET, 0.9)

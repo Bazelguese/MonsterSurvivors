@@ -53,7 +53,7 @@ FRUITS = {
     "orbitangerino": ("Orbitangerino", "ROAD", "THORNS", "girano attorno al mostro", "fino al giro dopo il boss che lo colpisce perde 8", {"road": "ORBIT"},
         {"rounds": 2, "duel_amount": 8}, {"rounds": 4, "duel_amount": 12}),
     "pesca_grossa": ("Pesca grossa", "ROAD", "FOCUS", "inseguono i nemici, tirati da una lenza", "+5 Focus", {"road": "SEEK"},
-        {"rounds": 1, "turn_speed": 240, "duel_amount": 5}, {"rounds": 1, "turn_speed": 540, "reach": 2, "duel_amount": 8}),
+        {"rounds": 1, "turn_speed": 360, "duel_amount": 5}, {"rounds": 1, "turn_speed": 540, "reach": 2, "duel_amount": 8}),
     "trottoliva": ("Trottoliva", "ROAD", "DISTRACT", "partono a spirale e si allargano", "il boss resta distratto: apre la chiusura di un compagno", {"road": "SPIRAL"},
         {"rounds": 2, "duel_turns": 1}, {"rounds": 4, "duel_turns": 2}),
     "carambolata": ("Carambolata", "ROAD", "STAGGER", "rimbalzano sui nemici e sui bordi", "mezza tacca di Squilibrio", {"road": "BOUNCE"},

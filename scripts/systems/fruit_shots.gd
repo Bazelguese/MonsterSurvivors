@@ -62,6 +62,8 @@ class Volley:
 	var is_copy: bool = false
 	## Come stanno i colpi (vuoto = si decide alla partenza).
 	var copies: Array[FruitRecipe.Copy] = []
+	## Chi sparisce: i nemici che le copie hanno già scelto.
+	var taken: PackedVector2Array = PackedVector2Array()
 
 	func whole_damage() -> float:
 		return whole if whole > 0.0 else attack.damage
@@ -96,6 +98,9 @@ class Shot:
 	var eaten: int = 0
 	## Quanti ne attraversa ancora chi si ferma sul primo.
 	var pierces_left: int = 0
+	## Il pezzo di strada per cui FruitSteer ha già deciso, e quanti rimbalzi gli restano.
+	var leg: int = -1
+	var bounces_left: int = 0
 	## Dove ha chiesto l'ultima volta, e quanto era larga l'onda.
 	var asked: float = 0.0
 	var asked_swell: float = 0.0
@@ -161,6 +166,7 @@ class View:
 
 var _nails: FruitNails = FruitNails.new(self)
 var _beams: FruitBeams = FruitBeams.new(self)
+var _steer: FruitSteer = FruitSteer.new(self)
 var _shots: Array[Shot] = []
 var _stems: Array[Stem] = []
 var _serial: int = 0
@@ -203,6 +209,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_anim_time += sim_delta
 	if sim_delta > 0.0:
+		_steer.watch(sim_delta, _shots, _active)
 		var i: int = 0
 		while i < _active:
 			var one: Shot = _shots[i]
@@ -239,6 +246,10 @@ func home_of(monster: int, otherwise: Vector2) -> Vector2:
 	return _positions[monster] if monster >= 0 and monster < _positions.size() else otherwise
 
 
+func tamer() -> Vector2:
+	return _steer.tamer
+
+
 ## Toglie tutto quello che c'è in campo (prove).
 func clear() -> void:
 	_nails.clear()
@@ -265,8 +276,12 @@ func _move(one: Shot, sim_delta: float) -> void:
 			one.owner_gone = true
 	# Una domanda ogni passo, non a ogni fotogramma: in mezzo il disegno va avanti da sé.
 	while not one.is_over and one.asked < one.length and (one.travelled >= one.asked + one.step or one.travelled >= one.length):
+		var from: float = one.asked
 		one.asked = minf(one.asked + one.step, one.length)
-		_ask(one)
+		if _steer.steer(one, from):
+			_ask(one)
+		else:
+			_stop(one)
 	if one.travelled >= one.length + one.tail and not _goes_on(one):
 		one.is_over = true
 
@@ -289,10 +304,15 @@ func _ask(one: Shot) -> void:
 		trace.touched.clear()
 	var next: Vector2 = road.now_at
 	var swell: float = road.now_swell
-	trace.single = not one.volley.shot.pierces and road.now_leg != ShotRoad.Leg.HOME
-	if map_shape != null and swell <= 0.0 and road.now_leg == ShotRoad.Leg.OUT:
+	trace.single = one.bounces_left > 0 or (not one.volley.shot.pierces and road.now_leg != ShotRoad.Leg.HOME)
+	if road.now_leg == ShotRoad.Leg.HIDE:
+		one.steps.clear()
+		return
+	if map_shape != null and swell <= 0.0 and road.now_leg in [ShotRoad.Leg.OUT, ShotRoad.Leg.SEEK, ShotRoad.Leg.BOUNCE]:
 		var end: Vector2 = map_shape.shot_end(one.at, next)
 		if not end.is_equal_approx(next):
+			if _steer.bounce_back(one, end):
+				return
 			one.at = end
 			if not _turn(one):
 				_stop(one)
@@ -307,6 +327,9 @@ func _ask(one: Shot) -> void:
 			one.steps.remove_at(0)
 	one.asked_home = one.home
 	one.swell = swell
+	if road.now_leg == ShotRoad.Leg.GUARD:
+		one.opening = 0.0
+		return
 	if swell > 0.0 or one.asked_swell > 0.0:
 		# Un'onda prende chi sta fra dov'era il suo bordo e dov'è adesso.
 		one.opening = 1.0 if road.now_leg == ShotRoad.Leg.OUT else -1.0
@@ -347,9 +370,8 @@ func _turn(one: Shot) -> bool:
 
 # Comincia dalla prossima strada che ha mangiato.
 func _set_out(one: Shot, heading: float, phase: float = 0.0) -> void:
-	var circles: bool = not one.plan.is_empty() and one.plan[0].kind == FruitData.Road.ORBIT
 	var steps: Array[ShotRoad.Step] = []
-	if circles:
+	if not one.plan.is_empty() and one.plan[0].kind != FruitData.Road.BACK:
 		steps.append(one.plan.pop_front())
 	one.jumps_left = one.volley.shot.jumps + one.volley.recipe.pierces
 	one.stops.clear()
@@ -363,6 +385,8 @@ func _take_road(one: Shot, road: ShotRoad) -> void:
 	one.travelled = 0.0
 	one.asked = 0.0
 	one.lap = 0
+	one.leg = -1
+	one.bounces_left = 0
 
 
 # Ha preso qualcuno in place: salta al prossimo. Falso = non può più.
@@ -396,6 +420,30 @@ func next_foe(place: Vector2, heading: float, far: float, number: int) -> Vector
 	return horde.nearest_enemy_position(place, far, JUMP_CLEARANCE)
 
 
+## Il prossimo nemico da at, andando verso toward, saltando quelli da cui si è già passati (seen);
+## INF = non ce n'è un altro.
+func fresh_foe(at: Vector2, toward: float, far: float, number: int, seen: PackedVector2Array) -> Vector2:
+	var next: Vector2 = next_foe(at, toward, far, number)
+	if next.is_finite() and not is_near(next, seen):
+		return next
+	if horde == null:
+		return Vector2.INF
+	# Il più vicino c'è già: si cerca davanti e ai due lati, e si tiene il migliore.
+	var best: Vector2 = Vector2.INF
+	for turn: float in [0.0, 0.5, -0.5]:
+		next = horde.nearest_enemy_position(at + Vector2.from_angle(toward + PI * turn) * (far * 0.5 + JUMP_CLEARANCE), far * 0.5)
+		if next.is_finite() and not is_near(next, seen) and next.distance_to(at) < best.distance_to(at):
+			best = next
+	return best
+
+
+static func is_near(place: Vector2, seen: PackedVector2Array) -> bool:
+	for point: Vector2 in seen:
+		if point.distance_to(place) <= JUMP_CLEARANCE:
+			return true
+	return false
+
+
 # Con Boomerancia ripassa da tutti quelli che ha preso, l'ultimo per primo, e torna dal mostro.
 func _go_home(one: Shot) -> bool:
 	if one.homeward or one.plan.is_empty() or one.plan[0].kind != FruitData.Road.BACK:
@@ -414,7 +462,7 @@ func _go_home(one: Shot) -> bool:
 func _goes_on(one: Shot) -> bool:
 	if one.volley.shot.jumps <= 0:
 		return false
-	var ringed: bool = one.road.now_leg == ShotRoad.Leg.RING
+	var ringed: bool = one.road.now_leg >= ShotRoad.Leg.RING or one.road.piece().appears
 	if not ringed and _go_home(one):
 		return true
 	if one.plan.is_empty():
@@ -538,7 +586,7 @@ func _advance_stems(sim_delta: float) -> void:
 			continue
 		stem.a = stem.one.at
 		stem.b = stem.other.at
-		if stem.one.travelled < 0.0 or stem.one.asked == stem.asked:
+		if not _is_drawn(stem) or stem.one.asked == stem.asked:
 			continue
 		stem.asked = stem.one.asked
 		if stem.one.lap != stem.lap:
@@ -547,9 +595,17 @@ func _advance_stems(sim_delta: float) -> void:
 		cut(stem.a, stem.b, stem.attack)
 
 
+# Due colpi che le loro strade hanno portato lontano, o che non si vedono, non li lega più niente.
+func _is_drawn(stem: Stem) -> bool:
+	for one: Shot in [stem.one, stem.other]:
+		if one.travelled < 0.0 or one.road.now_leg == ShotRoad.Leg.HIDE or one.road.now_leg == ShotRoad.Leg.GUARD:
+			return false
+	return stem.a.distance_to(stem.b) <= config.stem_longest
+
+
 func _draw_stems() -> void:
 	for stem: Stem in _stems:
-		if stem.one == null or stem.one.travelled >= 0.0:
+		if stem.one == null or _is_drawn(stem):
 			draw_ribbon(config.stem_sheet, PackedVector2Array([stem.a, stem.b]), config.stem_width * 2.0, stem.row, true)
 
 
@@ -581,6 +637,8 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.swell = 0.0
 	one.opening = 0.0
 	one.lap = 0
+	one.leg = -1
+	one.bounces_left = 0
 	one.at = from
 	one.home = home_of(volley.owner, volley.from)
 	one.asked_home = one.home
@@ -593,13 +651,15 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.climb = 0.0
 	_feel_ground(one)
 	one.row = row_of(volley, k)
+	one.stops.clear()
 	one.number = k if is_copy else 0
 	one.plan.clear()
 	if volley.shot.jumps > 0:
 		for step: ShotRoad.Step in volley.recipe.roads:
-			# Un giro maturo è un giro solo più lungo; andata e ritorno invece si rifanno.
-			for n: int in 1 if step.kind == FruitData.Road.ORBIT else step.rounds:
-				one.plan.append(step)
+			# Un giro maturo è un giro solo più lungo; gli altri, un pezzo alla volta, si rifanno.
+			var again: bool = step.kind in [FruitData.Road.BACK, FruitData.Road.HIDE, FruitData.Road.GUARD]
+			for n: int in step.rounds if again else 1:
+				one.plan.append(step.once() if again else step)
 	return one
 
 
@@ -725,6 +785,8 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 	if not trace.split and volley.recipe.pips > 0:
 		trace.split = true
 		_split(volley, attack, places[0], one.direction.angle() if one != null else trace.heading)
+	if one != null and _steer.bounce_off(one, places[0]):
+		return
 	if one == null or not trace.single or (volley.shot.jumps > 0 and _jump(one, places[0])):
 		return
 	if one.pierces_left > 0:
@@ -805,6 +867,16 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 	_positions = positions
 
 
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(at: Vector3) -> void:
+	_steer.tamer = Vector2(at.x, at.z)
+
+
+## Da collegare al segnale ground_view_changed della camera.
+func on_ground_view_changed(corners: PackedVector2Array) -> void:
+	_steer.view = corners
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
@@ -863,7 +935,7 @@ func _draw_all() -> void:
 		view.count = 0
 	for i: int in _active:
 		var one: Shot = _shots[i]
-		if one.travelled < 0.0:
+		if one.travelled < 0.0 or one.road.now_leg == ShotRoad.Leg.HIDE:
 			continue
 		var sheet: VfxSheet = one.volley.shot.sheet
 		var ahead: float = one.travelled - one.asked
@@ -874,15 +946,20 @@ func _draw_all() -> void:
 		var at: Vector2 = one.at
 		if one.road.follows():
 			at += one.home - one.asked_home
+		var grow: float = one.radius / one.volley.shot.drawn_radius
+		var high: float = config.flight_height
+		if one.road.now_leg == ShotRoad.Leg.GUARD:
+			grow *= config.guard_scale
+			high *= config.guard_scale
 		if one.volley.shot.spreads:
-			_draw_ring(sheet, one, at + (one.direction * ahead if one.opening == 0.0 else Vector2.ZERO), maxf(one.swell + one.opening * ahead * one.road.stretch(), 0.05) if one.opening != 0.0 else one.radius)
+			_draw_ring(sheet, one, at + (one.direction * ahead if one.opening == 0.0 else Vector2.ZERO), maxf(one.swell + one.opening * ahead * one.road.stretch(), 0.05) if one.opening != 0.0 else grow * one.volley.shot.drawn_radius)
 			continue
 		at += one.direction * ahead
 		var frame: float = floorf(_anim_time * sheet.fps) + i * 3.0
 		if sheet.flat:
-			_draw_flat(sheet, at, one.direction, one.radius / one.volley.shot.drawn_radius, frame, one.row)
+			_draw_flat(sheet, at, one.direction, grow, frame, one.row)
 		else:
-			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + config.flight_height, at.y), Vector3(one.direction.x, one.climb, one.direction.y), one.radius / one.volley.shot.drawn_radius, frame, one.row)
+			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + high, at.y), Vector3(one.direction.x, one.climb, one.direction.y), grow, frame, one.row)
 	_draw_stems()
 	_nails.draw()
 	_beams.draw()

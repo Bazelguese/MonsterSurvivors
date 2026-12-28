@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="normal"]
 script = ExtResource("2")
 rounds = 1
-turn_speed = 240.0
+turn_speed = 360.0
 duel_amount = 5.0
 
 [sub_resource type="Resource" id="ripe"]

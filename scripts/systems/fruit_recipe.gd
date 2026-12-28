@@ -103,7 +103,11 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 		recipe.pips = maxi(recipe.pips, numbers.pips)
 		recipe.nail_share = maxf(recipe.nail_share, numbers.nail_share)
 		if one.fruit.road != FruitData.Road.NONE:
-			recipe.roads.append(ShotRoad.Step.new(one.fruit.road, numbers.rounds))
+			var step: ShotRoad.Step = ShotRoad.Step.new(one.fruit.road, numbers.rounds)
+			step.turn = numbers.turn_speed
+			step.reach = numbers.reach
+			step.guards = numbers.guards
+			recipe.roads.append(step)
 			recipe.ripe_road = recipe.ripe_road or one.ripe
 		if one.fruit.state != null:
 			recipe._leave(one.fruit.state, numbers.state_power)
@@ -196,6 +200,14 @@ func tuned(waited: float, eaten: float) -> FruitRecipe:
 	now.damage *= more
 	now.long = (1.0 + now.size) * 0.5
 	return now
+
+
+## La strada di questo tipo che ha mangiato, o null.
+func road_of(kind: FruitData.Road) -> ShotRoad.Step:
+	for step: ShotRoad.Step in roads:
+		if step.kind == kind:
+			return step
+	return null
 
 
 ## Una copia tutta uguale.
