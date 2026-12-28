@@ -3229,6 +3229,105 @@ the tip of its tail ending in a cluster of ochre amber crystal shards like a clu
 
 ---
 
+## 40. Natura — Diavolo spinoso dal fiore (tre stadi scelti, 2026-12-28)
+
+### L'idea: la finta testa che fiorisce
+
+Idea nata da Davide ("qualcosa ispirato a un cactus"), dopo tre proposte di Claude scartate (l'insetto foglia spinoso, il millepiedi che fa da anello, il serpente liana). Fra quattro modi di fare un cactus (saguaro con le braccia di cholla, solo saguaro, solo cholla, diavolo spinoso) Davide ha scelto **il diavolo spinoso**, la lucertola che sembra un cactus. Un elemento solo, la Natura. Zona: **Attorno** (scelta di Davide), scudo spinoso vicino al domatore (la lumaca-felce sta nel Campo coi rovi).
+
+**Fatti veri del diavolo spinoso** (*Moloch horridus*, Australia):
+
+- **Beve con la pelle.** Fra le squame ha una rete di solchi sottili che portano l'acqua fino alla bocca per capillarità ([Wikipedia](https://en.wikipedia.org/wiki/Thorny_devil), [Comanns e altri, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5627102)).
+- **La finta testa.** Sulla nuca ha una gobba spinosa di tessuto molle; se minacciato nasconde la testa vera fra le zampe davanti e mostra quella finta ai predatori ([Wikipedia](https://en.wikipedia.org/wiki/Thorny_devil)).
+- **Dal cactus vero** (per il fiore): i fiori del saguaro si aprono di notte e li impollinano anche i pipistrelli ([National Park Service](https://www.nps.gov/sagu/learn/nature/saguaro-growth.htm)).
+
+Da noi è tutto cactus: spine, colori, e allo stadio 3 dalla finta testa **sboccia un grande fiore di cactus**. La posa di difesa vera, testa giù e finta testa in alto, diventa la posa dello stadio 3: la testa vera nascosta, il fiore che attira i nemici lontano dal domatore.
+
+**Le scelte di Davide (2026-12-28):** colori **verde cactus e sabbia** (corpo verde, spine sabbia chiaro, ventre crema); stadio 2 **la finta testa**, stadio 3 **il fiore** che ne sboccia; zona **Attorno**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il piccolo cactus che cammina | La finta testa | Il fiore che inganna |
+| **Cosa c'è di nuovo** | — | **La finta testa** spinosa sulla nuca | **Un grande fiore di cactus** che sboccia dalla finta testa |
+| **Cosa si aggiorna** | — | Corpo più lungo, spine più lunghe, corna sopra gli occhi più grandi | Corpo largo e basso, spine lunghe come aghi di cactus |
+| **Posa** | Basso e tondo, zampette corte | A metà passo, coda alzata | **Testa vera giù fra le zampe**, la finta testa col fiore in alto |
+| **Da nero** | Una palla spinosa bassa | Una lucertola con due "teste" | Un cuscino di spine con un fiore grande in cima |
+
+- **Somiglianze da evitare:** **Cacnea e Cacturne** dei Pokémon (cactus che diventa uno spaventapasseri) e **Maractus** (cactus con le maracas): niente faccia da spaventapasseri, niente braccia, sempre a quattro zampe. Il **clamidosauro** (linea 24) è una lucertola col collare: qui niente collare (`frill` nei `--no`).
+- **Regola 14:** spine, corna sopra gli occhi e colori restano in tutti e tre; la finta testa dello stadio 2 resta allo stadio 3, col fiore.
+- **Come si generano** (regola nata dalla canocchia): stadi 2 e 3 con la posa nuova all'inizio del prompt e lo stadio 1 **solo come `--sref`**, senza immagine di riferimento.
+
+### Prompt
+
+**Stadio 1**
+
+```text
+baby thorny devil nature monster, small round lizard low to the ground covered in short cactus spines, two small horns above its eyes, cactus green body with sand-colored spines, cream belly, short stubby legs, short tail, big round eyes, cute, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, flowers, second head, frill, scarecrow, red, purple, pink, blue, standing upright, arms --sref [LINK_STILE]
+```
+
+**Stadio 1 scelto (2026-12-28):** `art/concept/diavolo_1.png`, sprite `art/sprites/diavolo_1.png`. Lucertolina tonda verde cactus, spine e cornetti sabbia, ventre crema, a pixel grossi come gli altri stadi 1 del sesto giro; zampette a moncherino con le spine.
+
+**Stadio 2, prima prova (superata il 2026-12-28)**
+
+```text
+thorny devil nature monster walking mid-stride with its tail raised, longer lizard body covered in long cactus spines, a round spiny false head bump growing on the back of its neck, two bigger horns above its eyes, cactus green body with sand-colored spines, cream belly, four short sturdy legs, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round ball body, sitting, flowers, frill, scarecrow, red, purple, pink, blue, standing upright, arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Stadio 3, prima prova (superata il 2026-12-28)** (il fiore è bianco e giallo pallido come quello del saguaro: niente rosa, che è della Corruzione)
+
+```text
+thorny devil nature monster in a defensive pose with its real head tucked down low between its front legs and one big round eye peeking out, a large spiny false head on the back of its neck with a big white and pale yellow cactus flower blooming on top of it, wide low body covered in long needle-like cactus spines, cactus green body with sand-colored spines, cream belly, four sturdy legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, head held high, frill, scarecrow, face on the flower, red, purple, pink, blue, standing upright, arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Cosa guardare:** stadio 2 più lungo, a metà passo, con la gobba spinosa sulla nuca che sembra una seconda testa; stadio 3 con la testa vera giù fra le zampe e il fiore grande in cima alla finta testa, niente faccia sul fiore. Se viene simile allo stadio 1, `--sw 25`.
+
+### Prima prova degli stadi 2 e 3 (Davide, 2026-12-28)
+
+"Nella seconda non si capisce che palla tiene dietro la testa; la terza, per quanto bella, non ha elementi di spicco rispetto alla 2." Analisi di Claude: a questa grandezza la finta testa è solo una gobba, niente la fa leggere come testa; e lo stadio 3 aveva lo stesso corpo lungo con la coda alzata dello stadio 2, cambiava solo il fiore.
+
+**Le scelte di Davide:** allo stadio 2 la gobba diventa un **bocciolo di cactus** chiuso e spinoso sulla nuca (l'idea della finta testa resta nella storia, non nel disegno); allo stadio 3 **la coda si raddrizza in una colonna di saguaro con due braccia**, e il bocciolo sulla nuca è sbocciato nel fiore (scelta di Claude sul posto del fiore: dove c'era il bocciolo, perché si veda che è lui; si può spostare in cima alla colonna). Il saguaro ha pieghe verticali come una fisarmonica che si allargano quando si riempie d'acqua ([National Park Service](https://www.nps.gov/sagu/learn/nature/saguaro.htm)): la colonna ha le pieghe.
+
+| | Stadio 1 (scelto) | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Cosa c'è di nuovo** | — | **Bocciolo** di cactus sulla nuca | **Coda a colonna di saguaro** con due braccia; il bocciolo è sbocciato |
+| **Posa** | Basso e tondo | A metà passo, coda arricciata | Corpo basso, colonna dritta dietro |
+| **Da nero** | Una palla spinosa | Una lucertola col bocciolo | Un corpo basso con un saguaro alto dietro |
+
+Nei `--no` non c'è più `arms` (il saguaro ha le braccia): ci sono `human arms, hands`.
+
+**Stadio 2, seconda prova**
+
+```text
+thorny devil nature monster walking mid-stride with its long tail curled up, a closed spiny green cactus flower bud growing on the back of its neck, longer lizard body covered in long cactus spines, two bigger horns above its eyes, cactus green body with sand-colored spines, cream belly, four short sturdy legs, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round ball body, open flower, petals, second head, frill, scarecrow, red, purple, pink, blue, standing upright, human arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Stadio 3, seconda prova**
+
+```text
+thorny devil nature monster whose tail rises straight up into a tall ribbed saguaro cactus column with two upturned cactus arms, a big white and pale yellow cactus flower blooming open on the back of its neck, low wide lizard body covered in long needle-like cactus spines, cactus green body with sand-colored spines, cream belly, four sturdy legs on the ground, big round eyes, low body with a tall cactus column behind, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, curled tail, scarecrow, face on the cactus, human arms, hands, red, purple, pink, blue, standing upright, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Cosa guardare:** il bocciolo si legge come bocciolo (chiuso, a punta, spinoso), non come palla; allo stadio 3 la colonna dritta con le braccia è la cosa che si vede per prima, e da nero lo stadio 3 non somiglia allo stadio 2.
+
+### Gli stadi scelti (Davide, 2026-12-28)
+
+Nessuna delle seconde prove è servita così com'era. Davide ha scelto (la colonna di saguaro "fa schifo come viene", tolta):
+
+- **Stadio 2:** una prova della seconda tornata, `art/concept/diavolo_2.png`: corpo lungo e basso tutto spine, testa giù, **un fiore bianco-verde in punta alla coda arricciata**.
+- **Stadio 3:** una prova della **prima** tornata, `art/concept/diavolo_3.png`: spine lunghissime come aghi, coda alta e dritta, **un grande fiore bianco col cuore arancio sulla nuca**, la testa vera bassa sotto.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Cosa c'è di nuovo** | — | Un fiore piccolo in punta alla coda | Il fiore grande, sbocciato sulla nuca; spine lunghe come aghi |
+| **Posa** | Basso e tondo | Lungo, testa giù, coda arricciata | Testa vera sotto il fiore, coda alta e dritta |
+| **Da nero** | Una palla spinosa | Una lucertola irta col fiorellino in coda | Un cespuglio di aghi col fiore davanti e la coda in alto |
+
+Sprite `art/sprites/diavolo_1..3.png`; il secondo occhio, che spunta di lato alla testa nello stadio 3, è giusto così.
+
+**Il verde (Davide, 2026-12-28: "Ravviva il verde"):** lo stadio 3 era verde oliva spento. Col file dei ritocchi (`diavolo_3` in `tools/sprite_retouch.json`) i verdi prendono la tinta dello stadio 2 e sono più saturi e chiari (tinta 72 → 84, saturazione 0,43 → 0,58, luce 0,50 → 0,57, misurati sullo sprite); spine, ventre e fiore non cambiano.
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.

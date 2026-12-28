@@ -1,6 +1,6 @@
 # Passaggio di consegne: il sesto giro dei mostri (2026-12-28)
 
-Documento per riprendere il lavoro in un'altra chat o sessione. Le fonti complete sono in `docs/LINEE_EVOLUTIVE.md` (sezione "Il sesto giro" e schede 37-39), `docs/STUDIO_MONSTER_DESIGN.md` e `docs/DIARIO.md`. Il lavoro è sul ramo `claude/kind-mayer-bw7ono`, PR [Bazelguese/MonsterSurvivors#183](https://github.com/Bazelguese/MonsterSurvivors/pull/183) (bozza, non unita; Davide la unisce quando lo chiede).
+Documento per riprendere il lavoro in un'altra chat o sessione. Le fonti complete sono in `docs/LINEE_EVOLUTIVE.md` (sezione "Il sesto giro" e schede 37-39), `docs/STUDIO_MONSTER_DESIGN.md` e `docs/DIARIO.md`. Il lavoro è sul ramo `claude/kind-mayer-bw7ono`, PR [Bazelguese/MonsterSurvivors#183](https://github.com/Bazelguese/MonsterSurvivors/pull/183) unita il 2026-12-28 (linee 37-39); il seguito è in una PR nuova dallo stesso ramo.
 
 ## Cosa si sta facendo
 
@@ -11,7 +11,7 @@ Davide (game designer, non programma, scrive in italiano) ha chiesto mostri nuov
 | 37 | Fuoco | Grillo lottatore (mandibole roventi, poi ali a ventaglio in fiamme) | tre stadi fatti |
 | 38 | Acqua | Canocchia (pugno che fa scoppiare l'acqua; blu, clave corallo, occhi ambra) | tre stadi fatti |
 | 39 | Terra | Casuario che torna dinosauro (elmo di cristallo ocra che diventa un ariete a cuneo) | tre stadi fatti; un dubbio aperto, sotto |
-| 40 | Natura | da fare: zona **Attorno o Perimetro** (la prima, la lumaca, sta nel Campo coi rovi) | prossimo |
+| 40 | Natura | Diavolo spinoso dal fiore (lucertola-cactus, Attorno; la finta testa sulla nuca che allo stadio 3 fiorisce) | fatta, tre stadi scelti |
 | 41 | Aria | da fare: **Campo o Attorno** (il colibrì è Perimetro, cecchino) | |
 | 42 | Fulmine | da fare: **Campo o Perimetro** (il lemure è Attorno, batteria) | |
 | 43 | Metallo | da fare: **Attorno o Perimetro** (la tartaruga è Campo, esca e morso) | |
