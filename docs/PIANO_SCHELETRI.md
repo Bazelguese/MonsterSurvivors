@@ -163,7 +163,7 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 
 Davide, il 2026-12-28, giudicata la revisione: "aggiungi anche tutti gli altri che mancano". Quindi 16 linee e non 12: le quattro del gruppo 8 allora non c'erano. Dopo ogni gruppo gli si manda il video, ma si va avanti senza aspettare.
 
-**Sei terzi stadi ridisegnati (2026-12-28, "Sostituisci tutti e 6"):** Drusore, Fortezzuga, coniglio, lombrico, cavalluccio e martin pescatore hanno un disegno nuovo (`art/concept/bozze/restyling/`), quindi scheletro e movimenti si rifanno; il carattere resta dove regge. Drusore e Fortezzuga sono nel gioco: disegno, ossa, muso, sella e occhi cambiano insieme. **Prima di cominciare una linea si guarda se il suo disegno è cambiato**, anche in `art/concept/bozze/`.
+**Sei terzi stadi ridisegnati (2026-12-28, "Sostituisci tutti e 6"):** Drusore, Fortezzuga, coniglio, lombrico, cavalluccio e martin pescatore hanno un disegno nuovo (`art/concept/bozze/restyling/`), quindi scheletro e movimenti si rifanno; il carattere resta dove regge. Drusore e Fortezzuga sono nel gioco: disegno, ossa, muso, sella e occhi cambiano insieme. Lo stesso giorno anche gli stadi 2 e 3 del cuculo ("Sostituisci il cuculo"). **Prima di cominciare una linea si guarda se il suo disegno è cambiato**, anche in `art/concept/bozze/`.
 
 Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
 

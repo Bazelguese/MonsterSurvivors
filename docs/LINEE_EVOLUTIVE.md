@@ -2292,6 +2292,8 @@ Generate da Davide coi prompt qui sopra, senza riferimenti (lo stadio 3 col prom
 
 ## 29. Corruzione → Aria — Cuculo (fatta, 2026-12-07)
 
+**Stadi 2 e 3 ridisegnati (approvati da Davide il 2026-12-28, "Sostituisci il cuculo": valgono questi):** il 2 è tozzo, in piedi con le ali chiuse e la coda alzata, becco scuro spalancato, cresta a punta e due lunghi filamenti rosa che pendono dal becco; occhio azzurro cerchiato di rosa. Il 3 è in volo, becco lungo e curvo, collare di piume a fiore bianche e blu notte, guancia e filamenti rosa acceso, ali e coda azzurre, zampe raccolte. Originali in `art/concept/bozze/restyling/`. Dove il testo sotto descrive gli stadi di prima (occhi rossi compresi), vale questa riga.
+
 ### L'idea: il pulcino impostore che si traveste da rapace
 
 Idea di Claude (Davide: "trova altre idee"). Il cuculo è l'inganno fatto uccello: depone l'uovo nel nido di altri, e il pulcino, più grande dei fratelli, li butta fuori e si fa nutrire dai genitori adottivi con una **bocca enorme spalancata** ([Cambridge](https://www.cam.ac.uk/research/news/cheating-birds-mimic-host-nestlings-to-deceive-foster-parents)). Da adulto ha il petto a strisce e le ali a punta dello sparviero: gli uccellini lo scambiano per un rapace (esperimento di Davies e Welbergen, 2008: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2587796), [National Geographic](https://www.nationalgeographic.com/science/article/cuckoos-mimic-hawks-to-fool-small-birds)). La Corruzione è l'inganno (il rosa della bocca che chiede); l'Aria arriva con le ali da rapace. Il Ritorno: il cuculo migra e torna ogni primavera.

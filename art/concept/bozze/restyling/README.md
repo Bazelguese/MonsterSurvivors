@@ -1,6 +1,6 @@
 # Restyling approvati · 28 dicembre 2026
 
-Sette linee con restyling approvati. Dal 28 dicembre 2026 i sei terzi stadi prendono il posto dei vecchi ("Sostituisci tutti e 6"): coniglio, lombrico, cavalluccio e martin pescatore sono già in `art/sprites/`; Drusore e Fortezzuga entrano insieme ai loro scheletri nuovi. I due stadi del cuculo sono arrivati dopo: gli sprite restano per ora quelli di prima.
+Sette linee con restyling approvati. Dal 28 dicembre 2026 i sei terzi stadi prendono il posto dei vecchi ("Sostituisci tutti e 6"): coniglio, lombrico, cavalluccio e martin pescatore sono già in `art/sprites/`; Drusore e Fortezzuga entrano insieme ai loro scheletri nuovi. Anche gli stadi 2 e 3 del cuculo sono già in `art/sprites/` ("Sostituisci il cuculo").
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
