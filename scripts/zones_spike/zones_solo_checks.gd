@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|lair|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 108
+const EXPECTED: int = 109
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -602,6 +602,7 @@ func _leave_checks() -> void:
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _seconds(10.0)
 	_check("a terra aspetta anche dopo la roccaforte", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1)
+	await _check_roaming("ma gli élite vaganti non aspettano più lei", true)
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	_check("e il patto si può ancora fare", _pact.prompt_id() >= 0)
