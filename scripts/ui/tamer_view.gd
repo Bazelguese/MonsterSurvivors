@@ -1,7 +1,7 @@
 class_name TamerView
 extends SubViewport
 ## Il domatore con addosso quello che si è scelto, in un piccolo mondo suo fuori dalla partita, di cui si usa
-## l'immagine: intero e che gira per il guardaroba (show_look), o il busto fermo per il suo ritratto nel duello
+## l'immagine: grande, dalle cosce in su, per il guardaroba (show_big), o il busto fermo per il suo ritratto nel duello
 ## (portrait), o fermo in piedi accanto agli altri nella prima schermata (stand). Disegna solo mentre serve: chi apre chiama stop quando chiude. Gira a tempo reale.
 
 const MODEL: PackedScene = preload("res://scenes/tamer_model.tscn")
@@ -12,9 +12,23 @@ const FULL_MIDDLE: float = 1.13
 const FULL_TILT: float = 9.0
 ## Dove finiscono i piedi in quell'immagine, in parti dell'altezza.
 const FEET: float = 0.955
-## Da dove comincia a girare: un po' prima di stare di fronte.
-const FIRST_TURN: float = -20.0
-const TURN_SPEED: float = 32.0
+## Grande, dalle cosce in su, visto un po' dal basso (il guardaroba): quanto è l'immagine, da che altezza
+## comincia, quanto è alta al minimo e al massimo (con un cappello alto si allarga), quanto posto resta sopra.
+const BIG_PIXELS: Vector2i = Vector2i(1200, 860)
+const BIG_LOW: float = 0.68
+const BIG_TOP: Vector2 = Vector2(2.02, 2.7)
+const BIG_ROOM: float = 0.13
+const BIG_FOV: float = 34.0
+const BIG_TILT: float = -3.0
+## Sta di tre quarti; ogni tanto fa un giro intero, piano, così si vede anche dietro.
+const BIG_TURN: float = 25.0
+const BIG_REST: float = 5.0
+const TURN_SPEED: float = 60.0
+## La luce sui raggi: più viva che in partita, perché lo scuro non si perda sul colore.
+const BIG_LIGHT: Dictionary[StringName, Variant] = {
+	&"tone_dark": Color(0.6, 0.6, 0.72), &"tone_middle": Color(1.2, 1.16, 1.1), &"tone_light": Color(1.75, 1.65, 1.45),
+	&"rim_color": Color.WHITE, &"rim_strength": 0.9, &"rim_from": 0.6, &"rim_direction": Vector3(0.5, 0.8, -0.2),
+	&"light_from": Vector3(-0.45, 0.6, 0.65)}
 const AIM_FOLLOW: float = 7.0
 ## Il ritratto, come quelli del forno (tools/tamer_wardrobe.py, bust): lato, angolo, filo chiaro attorno, da dove
 ## a dove arriva; se la testa è alta si allarga.
@@ -36,7 +50,9 @@ var pixels: int = PIXELS
 
 var _model: TamerModel
 var _camera: Camera3D
-var _turn: float = FIRST_TURN
+var _turn: float = BIG_TURN
+# Quanto manca al prossimo giro.
+var _rest: float = BIG_REST
 var _shown: TamerLook
 # Dove si volta quando sta fermo in piedi, e chi è vestito adesso.
 var _aim: float = 0.0
@@ -66,17 +82,30 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _is_standing:
 		_face(rad_to_deg(lerp_angle(deg_to_rad(_turn), deg_to_rad(_aim), 1.0 - exp(-AIM_FOLLOW * delta))))
+		return
+	_rest -= delta
+	if _rest > 0.0:
+		return
+	var left: float = fposmod(BIG_TURN - _turn, 360.0)
+	var step: float = TURN_SPEED * delta
+	if _rest < -1.0 and left <= step:
+		_face(BIG_TURN)
+		_rest = BIG_REST
 	else:
-		_face(_turn + TURN_SPEED * delta)
+		_face(_turn + step)
 
 
-## Lo mostra intero, vestito così; se ha cambiato qualcosa riparte di fronte, perché si veda.
-func show_look(look: TamerLook, tamer_class: ClassData) -> void:
-	if _shown == null or not _shown.is_same(look):
-		_turn = FIRST_TURN
-	_shown = look.copy()
-	_dress(look, tamer_class)
-	_face(_turn)
+## Lo mostra grande, vestito così; se ha cambiato qualcosa torna di fronte, perché si veda.
+func show_big(look: TamerLook, tamer_class: ClassData) -> void:
+	if _shown == null or not _shown.is_same(look) or _class != tamer_class:
+		_shown = look.copy()
+		_class = tamer_class
+		_dress(look, tamer_class)
+		for what: StringName in BIG_LIGHT:
+			_model.paint(what, BIG_LIGHT[what])
+		_frame_big(clampf(_top_of(look, tamer_class) + BIG_ROOM, BIG_TOP.x, BIG_TOP.y))
+		_rest = BIG_REST
+		_face(BIG_TURN)
 	if not is_running():
 		_run(true)
 
@@ -104,7 +133,8 @@ func hold(on: bool) -> void:
 
 
 func stop() -> void:
-	_turn = FIRST_TURN
+	_turn = BIG_TURN
+	_rest = BIG_REST
 	_run(false)
 
 
@@ -121,7 +151,7 @@ func portrait(look: TamerLook, tamer_class: ClassData) -> Texture2D:
 	if DisplayServer.get_name() == "headless":
 		return null
 	_dress(look, tamer_class)
-	var top: float = maxf(FACE_TOP, _head_top(look, tamer_class) + FACE_ROOM)
+	var top: float = maxf(FACE_TOP, _top_of(look, tamer_class, [TamerPieceData.Slot.HEAD]) + FACE_ROOM)
 	var tall: float = top - FACE_LOW
 	eyes = Vector2(0.5 + EYES.x / tall, (top - EYES.y) / tall)
 	# Disegnato grande e poi rimpicciolito, così i bordi sono puliti.
@@ -157,12 +187,15 @@ func _dress(look: TamerLook, tamer_class: ClassData) -> void:
 	_model.shade(&"shadow_color", Color.TRANSPARENT)
 
 
-# Quanto è alta la testa che porta: il modello è in piedi, come l'ha fatto il forno.
-func _head_top(look: TamerLook, tamer_class: ClassData) -> float:
-	var head: Node = look.pieces(tamer_class, _model.wardrobe)[TamerPieceData.Slot.HEAD].model.instantiate()
-	var mesh: MeshInstance3D = head.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var top: float = mesh.mesh.get_aabb().end.y
-	head.free()
+# Quanto sono alti la testa (e il vestito, se ha qualcosa sulla schiena): il modello è in piedi, come l'ha
+# fatto il forno.
+func _top_of(look: TamerLook, tamer_class: ClassData, slots: Array[int] = [TamerPieceData.Slot.HEAD, TamerPieceData.Slot.DRESS]) -> float:
+	var top: float = 0.0
+	for slot: int in slots:
+		var part: Node = look.pieces(tamer_class, _model.wardrobe)[slot].model.instantiate()
+		var mesh: MeshInstance3D = part.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		top = maxf(top, mesh.mesh.get_aabb().end.y)
+		part.free()
 	return top
 
 
@@ -174,9 +207,19 @@ func _run(on: bool) -> void:
 
 func _frame(pixels: int, tall: float, middle: float, tilt: float) -> void:
 	size = Vector2i.ONE * pixels
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = tall
 	_camera.basis = Basis(Vector3.RIGHT, -deg_to_rad(tilt))
 	_camera.position = Vector3.UP * middle + _camera.basis.z * 6.0
+
+
+func _frame_big(top: float) -> void:
+	size = BIG_PIXELS
+	var tall: float = top - BIG_LOW
+	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_camera.fov = BIG_FOV
+	_camera.basis = Basis(Vector3.RIGHT, -deg_to_rad(BIG_TILT))
+	_camera.position = Vector3.UP * (top + BIG_LOW) * 0.5 + _camera.basis.z * (tall * 0.5 / tan(deg_to_rad(BIG_FOV * 0.5)))
 
 
 func _face(degrees: float) -> void:

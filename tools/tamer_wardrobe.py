@@ -104,19 +104,19 @@ for _set, _scales in DYES.items():
         tm.PAINTERS["%s_%s" % (_paint, _set)] = dyed(_paint, **_scales)
 # Come il guardaroba presenta un set: il suo colore e una frase.
 SHOWN = dict(
-    hood=("7d8a94", "Il cappuccio di sempre."), hat=("7d8a94", "Il cappello di sempre."), bare=("7d8a94", "Il cappotto di sempre, a capo scoperto."),
-    raven=("7fa3b5", "Un becco lungo, un cappello piatto e un mantello di penne nere."),
-    diver=("4f9a86", "Elmo d'ottone con la luce accesa dentro, tuta cerata, piombi sul petto."),
-    stag=("7a9440", "Il teschio di un cervo, mani di radici e foglie morte all'orlo."),
-    smith=("d8602c", "Una stufa al posto della testa: dallo sportello si vede la brace."),
-    miner=("bb8436", "Elmetto ammaccato con la lampada accesa, nocche di pietra, il piccone sulla schiena."),
-    storm=("cbae3c", "Un cappuccio di rame col parafulmine: la scintilla non si spegne mai."),
-    scrap=("9c4e30", "Pezzi di armature diverse legati con la corda, e spade spezzate nella schiena."),
-    healed=("c9c0ac", "Mezza maschera bianca. Dietro, solo buio."),
-    bees=("d99a2e", "Un alveare di paglia per cappello, con la porta accesa e il miele che cola."),
-    straw=("c2a659", "Testa di sacco, un rastrello per mano, un corvo posato sul palo."),
-    bell=("a4763a", "Una campana crepata al posto della testa: dentro c'è ancora qualcuno."),
-    heir=("b3923a", "Una corona spezzata, un velo da lutto e uno stendardo che non segue più nessuno."))
+    hood=("7d8a9c", "Il cappuccio di sempre."), hat=("7d8a9c", "Il cappello di sempre."), bare=("7d8a9c", "Il cappotto di sempre, a capo scoperto."),
+    raven=("1f93e0", "Un becco lungo, un cappello piatto e un mantello di penne nere."),
+    diver=("12a58a", "Elmo d'ottone con la luce accesa dentro, tuta cerata, piombi sul petto."),
+    stag=("6fb52a", "Il teschio di un cervo, mani di radici e foglie morte all'orlo."),
+    smith=("f0521c", "Una stufa al posto della testa: dallo sportello si vede la brace."),
+    miner=("d98a2b", "Elmetto ammaccato con la lampada accesa, nocche di pietra, il piccone sulla schiena."),
+    storm=("f2e01e", "Un cappuccio di rame col parafulmine: la scintilla non si spegne mai."),
+    scrap=("c8352a", "Pezzi di armature diverse legati con la corda, e spade spezzate nella schiena."),
+    healed=("b9b2d0", "Mezza maschera bianca. Dietro, solo buio."),
+    bees=("ffb30a", "Un alveare di paglia per cappello, con la porta accesa e il miele che cola."),
+    straw=("d8c07a", "Testa di sacco, un rastrello per mano, un corvo posato sul palo."),
+    bell=("b8602c", "Una campana crepata al posto della testa: dentro c'è ancora qualcuno."),
+    heir=("3b52e6", "Una corona spezzata, un velo da lutto e uno stendardo che non segue più nessuno."))
 PIECE_NAMES = dict(head="Testa", hands="Mani", dress="Vestito")
 
 

@@ -6556,6 +6556,25 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
+
+- Rifatta su richiesta di Davide la pagina con tutte le schermate: 47 schermate e 117 foto col gioco di adesso, segnate "Rifatta" o "Nuova" quelle cambiate, con le parti nuove (avvisi, segno sulla mappa, la notte e l'alba, partire da soli). Le sue note restano.
+- Le frasi degli eventi usano l'articolo del luogo ("Assalto dal Cerchio di pietre!", "Batti il guardiano della Torbiera": `after` di `StrongholdData`, da usare per ogni frase nuova che nomina un luogo) e dopo "Premio:" la minuscola. Prove degli eventi, delle zone e della mappa passate.
+- Aperto: nello stile vecchio restano guardaroba e duello, manca la schermata col titolo; Davide deve dire da dove ripartire.
+
+## 2026-12-28 — Bozze del guardaroba
+
+- Davide ha chiesto le bozze. Tre strade in `docs/bozze/interfaccia/24_guardaroba/`, ognuna a set intero e con un pezzo solo: A il filo dei panni al tramonto (la vecchia bozza 11, rifatta), B un campo di grano coi set su pali da spaventapasseri, C smalto. I vestiti sono i modelli veri del gioco; cielo, grano e corda sono disegnati per la bozza (sorgenti usa e getta accanto).
+- Nel gioco non è cambiato niente. Aperto: quale sceglie, poi piano e costruzione.
+
+## 2026-12-28 — Il guardaroba in smalto
+
+- Davide: "B è incredibilmente cinematografico ma credo sia il caso di mettere C". Costruita la C nel gioco: il domatore grande sui raggi del colore del set, quattro lame (tutto, testa, mani, vestito) con scritto da dove viene ogni pezzo, i 13 set in fila sotto. W/S la lama, A/D il set, N a caso, il mouse prova e il clic mette. Dopo cinque secondi fermo fa un giro intero, così si vede la schiena.
+- Scelte di Claude: i colori dei set sono più accesi e diversi fra loro (tabella `SHOWN`); la fila in basso parte sempre dagli abiti della classe.
+- La B resta fra le bozze, da riusare: gli è piaciuta molto.
+- Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
+- Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
+
 ## 2026-12-28 — Il menù principale e i caricamenti
 
 - Chiesto da Davide: un menù che raccolga le modalità e la partita, con le schermate di caricamento. Progetto approvato ("La brughiera, procedi"). Fatto: il titolo sul tramonto (Parti, Modalità, Opzioni, Esci), una schermata di caricamento sola per tutti i passaggi, "Torna al titolo" in pausa e a fine partita. L'elenco delle prove (P) non c'è più nella scelta del mostro.

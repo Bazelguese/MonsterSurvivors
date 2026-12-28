@@ -149,7 +149,7 @@ static func _errand(s: ZonesMapState, k: int) -> ZonesMapThing:
 		thing.say("%s. %s" % [errand.passage.who, _can(s.able(errand.passage.fits))])
 	else:
 		thing.say(errand.hint)
-	thing.say("Premio: %s" % _low(errand.gift()))
+	thing.say("Premio: %s" % low(errand.gift()))
 	if errand.is_double:
 		thing.say("Vale doppio: è nel quarto infestato", T.FAINT)
 	return thing
@@ -194,5 +194,5 @@ static func _can(names: PackedStringArray) -> String:
 	return "%s %s" % [ZonesReveal.listed(names), "può" if names.size() == 1 else "possono"]
 
 
-static func _low(text: String) -> String:
+static func low(text: String) -> String:
 	return text.left(1).to_lower() + text.substr(1)

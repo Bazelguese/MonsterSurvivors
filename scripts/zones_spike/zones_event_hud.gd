@@ -95,7 +95,7 @@ func on_focus_changed(active: bool) -> void:
 func lines() -> PackedStringArray:
 	if _show == null:
 		return PackedStringArray()
-	return PackedStringArray([_task(), "Premio: %s" % _reward(), "Se lo lasci: %s" % _price()])
+	return PackedStringArray([_task(), "Premio: %s" % ZonesMapFacts.low(_reward()), "Se lo lasci: %s" % _price()])
 
 
 ## Se ci si è dentro: l'evento prende il centro. La caccia, la luna e gli eventi che portano a
@@ -187,8 +187,8 @@ func _task() -> String:
 			return "Mandane a terra %d: %d su %d" % [_show.goal, _show.count, _show.goal]
 		ZonesEventData.Kind.HUNT:
 			if calling:
-				return "Arriva il guardiano di %s" % _show.place
-			return "Fermo: sei in casa sua" if _show.held else "Batti il guardiano di %s" % _show.place
+				return "Arriva il guardiano %s" % _show.home.after("di")
+			return "Fermo: sei in casa sua" if _show.held else "Batti il guardiano %s" % _show.home.after("di")
 		ZonesEventData.Kind.TRADER:
 			return "Premi E per parlargli" if _trader_near else "Raggiungilo %s" % _show.side
 		ZonesEventData.Kind.GUSHER:
@@ -205,20 +205,20 @@ func _task() -> String:
 			return "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal] if _show.count < _show.goal else "Fatto! Esperienza ancora doppia"
 		ZonesEventData.Kind.STORM:
 			if calling:
-				return "Le nuvole corrono su %s" % _show.place
-			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 else "Entra a %s" % _show.place
+				return "Le nuvole corrono %s" % _show.home.after("su")
+			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 else "Entra %s" % _show.home.after("a")
 		ZonesEventData.Kind.FOG:
 			if calling:
-				return "Avvicinati a %s" % _show.place
-			return "Batti il guardiano di %s" % _show.place if _show.count > 0 else "Arriva al centro: %s" % _show.place
+				return "Avvicinati %s" % _show.home.after("a")
+			return "Batti il guardiano %s" % _show.home.after("di") if _show.count > 0 else "Arriva al centro: %s" % _show.home.display_name
 		ZonesEventData.Kind.RARE:
 			return "Passa %s: tagliale la strada" % _show.side if calling else "Mettila a terra! Vita %d%%" % ceili(_show.life * 100.0)
 		ZonesEventData.Kind.COLOSSUS:
-			return "Va a %s: raggiungilo %s" % [_show.place, _show.side] if calling else "Mettilo a terra! Vita %d%%" % ceili(_show.life * 100.0)
+			return "Va %s: raggiungilo %s" % [_show.home.after("a"), _show.side] if calling else "Mettilo a terra! Vita %d%%" % ceili(_show.life * 100.0)
 		ZonesEventData.Kind.MUSTER:
 			if calling:
-				return "Avvicinati a %s" % _show.place
-			return ("Batti il guardiano di %s" if _show.fighting else "Entra a %s: è vuota") % _show.place
+				return "Avvicinati %s" % _show.home.after("a")
+			return "Batti il guardiano %s" % _show.home.after("di") if _show.fighting else "Entra %s: è vuot%s" % [_show.home.after("a"), _show.home.ending()]
 		ZonesEventData.Kind.WAR:
 			if not calling and not _show.fighting:
 				return "Colpisci chi resta: %d su %d" % [_show.count, _show.goal]
@@ -242,7 +242,7 @@ func _price() -> String:
 	if _show.event.kind == ZonesEventData.Kind.CHARGE and not Array(_armies).any(func(amount: int) -> bool: return amount > 0):
 		return "niente"
 	if _show.event.kind == ZonesEventData.Kind.COLOSSUS:
-		return "%s ricade, con %d nemici" % [_show.place, config.colossus_army]
+		return "%s ricade, con %d nemici" % [_show.home.after(""), config.colossus_army]
 	return _show.event.cost.left(1).to_lower() + _show.event.cost.substr(1)
 
 

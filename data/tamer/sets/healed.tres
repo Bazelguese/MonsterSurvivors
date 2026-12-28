@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Risanato"
 phrase = "Mezza maschera bianca. Dietro, solo buio."
-color = Color(0.788, 0.753, 0.675, 1)
+color = Color(0.725, 0.698, 0.816, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_healed.tres"

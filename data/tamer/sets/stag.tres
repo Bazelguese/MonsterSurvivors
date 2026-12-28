@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Cervo"
 phrase = "Il teschio di un cervo, mani di radici e foglie morte all'orlo."
-color = Color(0.478, 0.580, 0.251, 1)
+color = Color(0.435, 0.710, 0.165, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_stag.tres"
