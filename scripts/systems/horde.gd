@@ -4762,9 +4762,10 @@ func _remove_dead() -> void:
 
 
 # Dove nasce un nemico largo radius: appena fuori dallo schermo. Su una mappa che dice dove sono
-# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se la strada fino al
-# domatore è troppo lunga: allora se ne tira un altro, e se non ne esce uno buono si tiene il
-# migliore visto. Senza una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
+# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se il giro per arrivare
+# dal domatore (dov'era quando si è cominciato a cercare la strada, non dov'è adesso) è troppo
+# lungo: allora se ne tira un altro, e se non ne esce uno buono si tiene il migliore visto. Senza
+# una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
 func _birth_point(radius: float, floats: bool) -> Vector2:
 	if map_shape == null or not map_shape.has_marks():
 		return _kept_free(_tamer_pos + _random_spawn_offset(), radius, floats)
@@ -4786,9 +4787,10 @@ func _birth_point(radius: float, floats: bool) -> Vector2:
 	return best
 
 
-# Quante volte la linea retta è lunga la strada da p al domatore. Dove la strada non si sa (la
-# ricerca non è pronta, o p è fuori dalla sua finestra) basta che la linea retta sia libera; se
-# no non si sa, e vale come troppo lunga.
+# Quante volte la linea retta è lunga la strada da p. Tutte e due arrivano a dov'era il domatore
+# quando la ricerca è cominciata, non a dov'è adesso (HordeField.detour). Dove la strada non si sa
+# (la ricerca non è pronta, o p è fuori dalla sua finestra) basta che sia libera la linea retta fino
+# a dov'è adesso; se no non si sa, e vale come troppo lunga.
 func _birth_detour(p: Vector2, floats: bool) -> float:
 	var detour: float = _field.detour(p, floats) if _field != null else INF
 	if detour == INF:

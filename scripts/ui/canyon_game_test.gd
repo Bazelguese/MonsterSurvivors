@@ -97,6 +97,7 @@ static func _files() -> Array[GDScript]:
 		CanyonChecksMoves,
 		CanyonChecksLeaps,
 		CanyonChecksHorde,
+		CanyonChecksCrowd,
 		CanyonChecksBirths,
 		CanyonChecksElites,
 		CanyonChecksView,

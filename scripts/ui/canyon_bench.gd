@@ -11,6 +11,8 @@ extends Node
 ##   --quit-at-end   alla fine si chiude
 ## Le righe da confrontare sono due, e l'ultima le mette insieme: domatore fermo, e domatore che
 ## corre (dopo, quindi anche con la folla più fitta).
+## In più, ogni 10 secondi di gioco da quando i nemici sono in campo, e alla fine della misura col
+## domatore fermo, la riga MUCCHIO: quanti ne stanno nel quadretto da 1 unità più pieno, e dove.
 ## Come misura: spegne il giro dell'orda (set_process) e lo fa lei, a ogni fotogramma, con gli
 ## stessi passi di Horde._process: l'orologio è attorno al solo _update_enemies, e a parte
 ## attorno alla fetta di ricerca della strada (_advance_field). Nell'orda non c'è niente per la
@@ -32,6 +34,7 @@ const PLACE_TRIES: int = 1000
 const RUN_SECONDS: float = 5.0
 const RUN_ROUND: float = 6.0
 const RUN_SPEED: float = 6.0
+const PILE_EVERY: float = 10.0
 
 @onready var _horde: Horde = $Main/Horde
 @onready var _tamer: Tamer = $Main/Tamer
@@ -57,6 +60,9 @@ var _run_angle: float = 0.0
 var _exact_total: int = 0
 var _least_alive: int = 1 << 30
 var _born_again: int = 0
+# Secondi di gioco da quando i nemici sono in campo, e quando si conta il prossimo mucchio.
+var _driven: float = 0.0
+var _next_pile: float = PILE_EVERY
 # Contro il torrente: un punto della sua mezzeria e il verso dell'altra riva.
 var _stream := PackedVector2Array()
 var _middle: Vector2
@@ -104,6 +110,11 @@ func _process(delta: float) -> void:
 		_rest_ms.append((end - middle) / 1000.0)
 		_least_alive = mini(_least_alive, _horde._count)
 		_exact_total += _shape.exact - exact_before
+	# Fuori dall'orologio: contare il mucchio non pesa sulle misure.
+	_driven += delta * _horde._sim_speed
+	if _driven >= _next_pile:
+		_next_pile += PILE_EVERY
+		print(_pile_line())
 
 
 func _run() -> void:
@@ -279,6 +290,12 @@ func _report(across_before: int) -> void:
 	print("     la fetta di strada: %s" % _summary(_slice_ms))
 	print("     _update_enemies: %s" % _summary(_update_ms))
 	print("     il resto dell'orda: %s" % _summary(_rest_ms))
+	print("     %s" % _pile_line())
+
+
+func _pile_line() -> String:
+	var fullest: Vector3i = CanyonChecksCrowd.fullest(_horde)
+	return "MUCCHIO a %.0f s: al più %d in un quadretto da 1, in (%d, %d)" % [_driven, fullest.z, fullest.x, fullest.y]
 
 
 func _summary(times: PackedFloat64Array) -> String:
