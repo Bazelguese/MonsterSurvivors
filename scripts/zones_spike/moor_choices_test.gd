@@ -440,7 +440,9 @@ func _check_lair() -> void:
 func _tour(part: int) -> void:
 	_offers.on_leader_told(TamerLook.new(), preload("res://data/classes/stratega.tres"))
 	var team: Array[MonsterData] = _squad(0, 1) if part == 1 else _squad(0, 3)
-	var three: Array[MonsterData] = [_squad(7, 1)[0], _squad(1, 1)[0], _squad(5, 1)[0]] if part == 1 else [_squad(3, 1)[0], _squad(6, 1)[0], _squad(4, 1)[0]]
+	var three: Array[MonsterData] = []
+	for line: int in ([7, 1, 5] if part == 1 else [3, 6, 4]):
+		three.append_array(_squad(line, 1))
 	await _tour_turn(three, team, 1 if part == 1 else 2)
 	if part == 1:
 		team.append(three[1])
