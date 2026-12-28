@@ -20,6 +20,9 @@ const FARTHEST: float = 7.0
 ## Quanta strada fa davvero chi scatta o salta, e quanto posto tiene lei prima del bersaglio.
 const TRAVEL: float = 0.74
 const BODY_ROOM: float = 1.0
+## Dove saltano i lampi: quanta parte del posto davanti a lei, e di quanto di lato. Quanto resta un'area.
+const CHAIN_AT: Array[Vector2] = [Vector2(0.42, 0.5), Vector2(0.7, -0.7), Vector2(0.98, 0.4)]
+const AREA_STAYS: float = 1.8
 const SMEAR: float = 0.55
 const PACE_FOLLOWS: float = 7.0
 ## La telecamera respira sempre.
@@ -384,6 +387,7 @@ func _enter(home: Home) -> void:
 		_look = near[1]
 		_eye = _look + (near[0] - _look) * CONFIG.whip_far
 		_lens = near[2]
+		_arriving = 0.0
 	_look_pace = Vector3.ZERO
 	_lens_pace = 0.0
 	_pace = Vector3.ZERO
@@ -504,7 +508,34 @@ func _try(delta: float) -> void:
 		_starts_in = INF
 		var aim: PackedVector2Array = _aim()
 		_clear_effects()
-		_effects.on_aim_technique_changed(_move, aim[0], aim[1])
+		_draw_move(aim[0], aim[1])
+
+
+# Il suo disegno, come si vede in partita. L'anteprima della mira non sa mostrare le aree che restano senza un
+# disegno proprio (rovi, triboli) né i lampi che saltano: quelli si chiedono come fa il combattimento.
+func _draw_move(a: Vector2, b: Vector2) -> void:
+	if _move.effect == TechniqueData.Effect.CHAIN:
+		var links: PackedVector2Array = PackedVector2Array()
+		var from: Vector2 = Vector2.ZERO
+		for k: int in CHAIN_AT.size():
+			var to: Vector2 = _throw_way() * _room() / _show.scale.x * CHAIN_AT[k].x + Vector2(0.0, CHAIN_AT[k].y)
+			links.append_array([from, to])
+			from = to
+		_effects.on_chain_struck(links, _move.type)
+	elif _move.effect == TechniqueData.Effect.DAMAGE_AND_BURN and _move.vfx_sheet == null:
+		var wide: float = _move.radius
+		if _move.shape == TechniqueData.Shape.LINE:
+			wide = _move.width
+		elif _move.shape == TechniqueData.Shape.CONE:
+			wide = _move.angle_degrees
+		_effects.on_ground_area_started(_move.shape, a, b, wide, minf(_move.duration, AREA_STAYS), _move.type.color, _move.vfx)
+	else:
+		_effects.on_aim_technique_changed(_move, a, b)
+
+
+# Quanto posto ha davanti, in unità.
+func _room() -> float:
+	return CONFIG.try_room * 2.0 * tan(deg_to_rad(CONFIG.trying_fov) * 0.5) * CONFIG.try_near * FRAME.x / FRAME.y
 
 
 # Da che parte la lancia: verso il mezzo dello schermo libero, un po' verso il fondo.
@@ -517,7 +548,7 @@ func _throw_way() -> Vector2:
 func _aim() -> PackedVector2Array:
 	var is_circle: bool = _move.shape == TechniqueData.Shape.CIRCLE or _move.shape == TechniqueData.Shape.NO_AIM
 	var stays: bool = _move.helps_ally() or _move.shape == TechniqueData.Shape.NO_AIM
-	var room: float = CONFIG.try_room * 2.0 * tan(deg_to_rad(CONFIG.trying_fov) * 0.5) * CONFIG.try_near * FRAME.x / FRAME.y
+	var room: float = _room()
 	var across: float = _move.radius * 2.0 + BODY_ROOM if is_circle else minf(_move.attack_range, FARTHEST)
 	var small: float = clampf(room / maxf(across, 0.1), CONFIG.try_scale.x, CONFIG.try_scale.y)
 	_show.scale = Vector3.ONE * small

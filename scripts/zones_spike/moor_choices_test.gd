@@ -335,7 +335,30 @@ func _check_places() -> void:
 		if seen.size() != data.day.size():
 			out.append("visti %d passi su %d" % [seen.size(), data.day.size()])
 		_check(out.is_empty(), "%s vive nel suo posto (%s): una giornata di %d passi, sempre sotto gli occhi" % [line.name_at(0), data.element.display_name, data.day.size()], [str(out.size())] + Array(out.slice(0, 5)))
+	await _check_arrivals()
 	_got.clear()
+
+
+# Arrivando con una frustata da una creatura che si sta muovendo, a qualunque punto della sua giornata: non finisce
+# mai dietro le scritte.
+func _check_arrivals() -> void:
+	var out: PackedStringArray = PackedStringArray()
+	for from: int in LINES.size():
+		var line: MonsterData = _squad(from, 1)[0]
+		var other: MonsterData = _squad(from + 1, 1)[0]
+		_offers.on_offered([other, line, _squad(from + 2, 1)[0]], [line.passives[0], line.passives[0], line.passives[0]], [], 4, true, true)
+		var stage: HabitatStage = _offers.stage()
+		for turn: int in 6:
+			_offers.look_at_choice(0)
+			await _frames(97)
+			_offers.look_at_choice(1)
+			await _frames(16)
+			for k: int in 70:
+				await get_tree().process_frame
+				var at: float = stage.guest_on_screen().x
+				if not stage.is_whipping() and (at < 0.02 or at > 0.48):
+					out.append("%s, passo %d: a %.2f" % [line.name_at(0), stage.shown_guest().step(), at])
+	_check(out.is_empty(), "arrivando da chi si muove la si vede subito, e non finisce dietro le scritte", [str(out.size())] + Array(out.slice(0, 8)))
 
 
 # La visita: prima si guarda, poi le scritte; si va da una all'altra senza stacchi; presa una, corre davanti e prova
