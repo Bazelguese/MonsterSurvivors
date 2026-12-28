@@ -6033,3 +6033,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Davide vuole "una super cut scene" per Il Padrone, "solo paura". Fatta la tavola delle 12 inquadrature nella tana vera, col suo modello in posa a mano (`docs/bozze/ingresso_padrone/tavola.jpg`), e il progetto (`docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md`). Nel gioco non è cambiato niente.
 - Aperto: il suo giudizio. Poi servono il corpo del Padrone nella tana (richiesta 162, passo P5) e i movimenti nuovi.
+
+## 2026-12-28 — Il Padrone: tre caratteri per i suoi movimenti (prova)
+Davide vuole prima dei movimenti più caratteristici, poi la scena d'ingresso. Tre prove usa e getta filmate nel motore: A la testa non si muove mai e il corpo le va sotto; B un cane ritto sulle zampe di dietro; C sta dritto come un uomo e copia gli ordini del domatore, sempre peggio. Attrezzi in `docs/bozze/padrone_movimenti/` (vanno sopra il ramo della PR 162; nel gioco non è cambiato niente).
+Aperto: quale carattere sceglie Davide; poi si rifanno i movimenti e si riguarda la tavola dell'ingresso.
