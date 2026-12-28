@@ -70,8 +70,8 @@ Tre strade considerate:
 - **S3. Il Focus:** mosse, coda, mira, presentazione, raffica, All-Out. **Fatto e approvato il 2026-12-28 ("Va bene, fai S4")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s3-focus.md`, foto in `docs/bozze/interfaccia/18_focus/`).
 - **S4. Le carte e la mossa da imparare.** **Fatto e approvato il 2026-12-28 ("Va bene, fai S5")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s4-carte.md`, foto in `docs/bozze/interfaccia/19_carte/`).
 - **S5. Patto ed evoluzione.** **Fatto e approvato il 2026-12-28 ("Va bene, fai S6")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s5-patto-evoluzione.md`, foto in `docs/bozze/interfaccia/20_patto_evoluzione/`).
-- **S6. Cimelio, premi, squadra offerta, conferma della tana.** **Fatto il 2026-12-28, aspetta il suo giudizio** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s6-brughiera.md`, foto in `docs/bozze/interfaccia/21_brughiera/`).
-- **S7. Prova generale:** partite automatiche intere in brughiera, arena e canyon, foto di tutto.
+- **S6. Cimelio, premi, squadra offerta, conferma della tana.** **Fatto e approvato il 2026-12-28 ("Va bene, fai S7")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s6-brughiera.md`, foto in `docs/bozze/interfaccia/21_brughiera/`).
+- **S7. Prova generale:** partite automatiche intere in brughiera, arena e canyon, foto di tutto. **Fatta il 2026-12-28** (`docs/superpowers/plans/2026-12-28-interfaccia-s7-prova-generale.md`).
 
 Fra S1 e S6 convivono pezzi nuovi e vecchi: è previsto. Fino al suo sì si lavora sul ramo, non nel gioco principale.
 

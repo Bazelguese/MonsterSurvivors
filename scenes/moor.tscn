@@ -821,6 +821,7 @@ chart = ExtResource("chart")
 [connection signal="message_told" from="ZonesHud" to="Hud" method="on_message_told"]
 [connection signal="boards_changed" from="Hud" to="ZonesHud" method="on_boards_changed"]
 [connection signal="boards_changed" from="Hud" to="ZonesErrandHud" method="on_boards_changed"]
+[connection signal="boards_changed" from="Hud" to="ZonesObstacleHud" method="on_boards_changed"]
 [connection signal="message_told" from="ZonesErrandHud" to="Hud" method="on_message_told"]
 [connection signal="message_told" from="ZonesEventHud" to="Hud" method="on_message_told"]
 [connection signal="message_told" from="ZonesObstacleHud" to="Hud" method="on_message_told"]
