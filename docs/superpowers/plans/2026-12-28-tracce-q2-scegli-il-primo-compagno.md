@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.**
+**Stato: approvato da Davide il 2026-12-28** ("Approvo, costruisci"), scelte di Claude comprese.
 
 1. **Appena parti**, dai tuoi piedi partono tre file di impronte, in tre direzioni ben diverse. Ognuna ha il colore del suo elemento, e una luce ci corre sopra verso la creatura. La strada è breve: da 50 a 70 unità, una decina di secondi a piedi.
 2. **Su ogni fila c'è un cartellino.** Se quel mostro ce l'hai già dice il nome; se no la sagoma nera, "???" e l'elemento.
