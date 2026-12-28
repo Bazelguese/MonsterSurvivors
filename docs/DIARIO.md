@@ -6459,7 +6459,7 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Ogni voce dice fra quanto e quanto si perde, le caselle quanto perde ognuno se è lui; al posto dell'occhio e del muso nel mirino c'è un "?".
 - L'imitazione e il rancore sono tolti del tutto: codice, dati, scena, carte, prove.
 - Scelte mie, da confermare: chi punta è a caso; se qualcuno lo provoca o lo tiene all'amo si sa chi colpisce, e in quel giro niente buio; quanto durano gli sguardi (0,9 secondi contro 0,5).
-- Misurato con 2, 3 e 4 mostri contro Rampasso: poco più difficile, soprattutto con 2 (vinti 88% contro 98%). Tabella nella spec.
+- Misurato con 2, 3 e 4 mostri contro Rampasso: poco più difficile, soprattutto con 2 (vinti 88% contro 98%). Tabella nella spec. Con un mostro solo (la prova "partire da soli") vince il 38% contro il 55%.
 - Prove nuove: `test_duel_boss_rules` (gruppi Buio, Mai, Coperti, Al sicuro), `test_duel_help -- --only=dark`, `test_duel_boss_attacks -- --boss=padrone --only=dark`.
 - Aperto: il giudizio di Davide, poi la seconda parte (la scena: primi piani, e lui che appare già addosso).
 

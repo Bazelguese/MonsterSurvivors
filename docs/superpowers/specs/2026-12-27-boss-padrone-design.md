@@ -87,11 +87,12 @@ Quando la luna torna è già addosso a chi ha scelto, senza un passo, e colpisce
 
 | Mostri | Rampasso: vinti, KO a duello | Il Padrone: vinti, KO a duello | Volte al buio |
 |---|---|---|---|
+| 1 | 55%, 0,27 | 38%, 0,38 | 4,1 |
 | 2 | 98%, 0,37 | 88%, 0,67 | 4,2 |
 | 3 | 97%, 0,55 | 98%, 0,72 | 2,9 |
 | 4 | 100%, 0,70 | 100%, 0,93 | 2,2 |
 
-Con 2 mostri, se il bot indovina sempre vince il 97%.
+Con 2 mostri, se il bot indovina sempre vince il 97%. Un mostro solo si ha solo nella prova "partire da soli": lì il buio pesa di più, perché chi interviene è sempre lo stesso; da guardare quando il Padrone entra in partita.
 
 ### Manca
 La scena vera (seconda parte): primi piani degli occhi mentre guarda, la luna che si spegne, e lui che quando torna la luce è già addosso, senza un passo.
