@@ -6526,3 +6526,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatte due tavole fuori dal gioco (`docs/bozze/ambienti/unione_4_tre_zone.jpg` e `partenza_strada.jpg`). Cosa è deciso e cosa è proposta sta nel `LEGGIMI.md` lì accanto.
 - Risposte di Davide alle domande a scelta: un falò subito e gli altri si accendono arrivandoci; servono per il viaggio; quello che si libera resta libero nella partita dopo. Sui disegni: "No, intendevo altro".
 - Aperto: cosa non torna nei disegni. Poi il progetto della conquista che dura più partite, che cambia la struttura di oggi.
+
+## 2026-12-28 — Due brughiere, un solo passo: la mappa corretta
+
+- Correzione di Davide: due brughiere grandi, il canyon le spacca a metà e più avanti si apre in una porzione di canyon vera, con l'unico punto per passare dall'altra parte. La tavola a tre zone, sbagliata, è stata tolta.
+- Rifatta la pianta (960 per 720 unità, proposta di Claude) con le viste della gola e del passo: `docs/bozze/ambienti/conquista.jpg`.
+- Aperto: il suo giudizio sulla pianta, sulla strada fuori dall'hub e sull'accampamento. Poi un progetto da approvare: come cambia la partita se la mappa si riconquista in più volte.

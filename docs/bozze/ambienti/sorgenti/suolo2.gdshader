@@ -9,6 +9,7 @@ uniform int pattern = 0; // 0 erba, 1 onde di sabbia, 2 roccia spaccata, 3 neve,
 uniform vec3 mark : source_color; uniform float mark_glow = 0.0; uniform vec2 heart = vec2(0.0);
 uniform float sea = -99.0; uniform int wet = 0; // 0 acqua, 1 lava, 2 nuvole, 3 ghiaccio
 uniform vec3 deep : source_color; uniform vec3 shallow : source_color; uniform vec3 foam : source_color;
+uniform float far_z = -999.0; uniform vec3 far_tint = vec3(1.0); // oltre questa linea comincia un'altra brughiera
 varying vec3 wp; varying vec3 wn;
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 97.0); }
 float v(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -25,6 +26,7 @@ void fragment() {
 	bool dry = UV.y + (fbm(q * 0.55 + 31.0) - 0.5) * 0.9 + dz * 3.0 > 0.5; vec3 so = dry ? soil2 : soil, lo = dry ? low2 : low, hi = dry ? high2 : high;
 	vec3 c = k < 0.42 ? so : (k < 0.56 ? lo : mix(lo, hi, 0.6)); if (k > 0.52 && fine > 0.57) c = hi; if (k < 0.5 && fine < 0.38) c = so * 0.82;
 	vec3 e = vec3(0.0);
+	if (!dry && wp.z < far_z) c *= far_tint;
 	if (dry) { vec2 t = cells(q * 0.20 + v(q * 0.35) * 0.6); if (t.x < 0.035 + dz * 0.2) c *= 0.70; c *= 0.92 + 0.16 * step(0.5, v(q * vec2(0.3, 1.1))); }
 	else { float t = v(vec2(q.x * 0.5 + v(q * 0.3) * 4.0, q.y * 3.4)); c *= 0.90 + 0.22 * step(0.55, t + dz); }
 	for (int i = 0; i < 6; i++) { vec2 a = roads[i].xy, b = roads[i].zw - a; if (dot(b, b) < 0.01) continue;

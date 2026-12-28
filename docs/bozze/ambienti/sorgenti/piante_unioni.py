@@ -72,20 +72,10 @@ three = plan(sm(-1, 3, c), np.where(rr < 7, np.clip(c / 14, 0, 1) * 5, 5 * sm(0,
     [P[k] for k in ("stones", "tower", "ridge", "mill", "nest", "bog")] + [("Forra del torrente", (-125, 80), 1), ("Forra delle guglie", (140, -88), 1)], [(0, -75), (82, 18), (0, 86)], [(0, -185), (-189, -184)])
 W, H = 960, 540
 MARKS = [('Prima brughiera', 395, 487), ('Canyon', 837, 551), ('Seconda brughiera', 1614, 453)] # dove stanno i falò nella foto (li scrive viaggio.gd)
-# 4: come lo vuole Davide (28 dicembre): il canyon è una zona intera, fra due brughiere; un accampamento sicuro per zona
-mid4 = curve([(-240, 185), (-140, 125), (-45, 35), (45, -20), (115, -110), (190, -165), (240, -225)]); M = np.array(mid4); c = 80 - line(mid4) + (N - 0.5) * 36
-def across(k, side, a=98, b=44): # una rampa che attraversa l'orlo
-    v = M[k + 1] - M[k - 1]; n = np.array([v[1], -v[0]]) / np.hypot(*v) * side; return (tuple(M[k] + n * a), tuple(M[k] + n * b))
-R4 = [across(18, 1), across(40, 1), across(62, 1), across(24, -1), across(46, -1), across(66, -1)]; rr = np.min([seg(*r) for r in R4], axis=0)
-top = [r[0] for r in R4]; low = [r[1] for r in R4]; side = X * 0.62 + Z * 0.78 > 0
-four = plan(sm(-1, 3, c), np.where(rr < 7, np.clip(c / 30, 0, 1) * 9, 3 * (sm(0, 3, c) + sm(9, 12, c) + sm(19, 22, c))), [(p[0], p[1] + 4) for p in mid4[::9]] + [(240, -222)],
-    [list(r) for r in R4] + [[(-95, -125), (-190, -60), top[0]], [(-95, -125), top[1]], [(-95, -125), (-180, -185)], [(-95, -125), (15, -190), top[2]], [(110, 120), top[4]], [(110, 120), (195, 20), top[5]], [(110, 120), (165, 195)], [(110, 120), (0, 185), top[3]], [low[0], (-120, 82), low[3]], [low[1], (-20, 60), low[4]], [low[2], (105, -45), low[5]]],
-    [("Cerchio di pietre", (-185, -190), 0), ("Torbiera", (-195, -45), 0), ("Torre caduta", (25, -195), 0), ("Mulino spezzato", (190, 15), 0), ("Grande nido", (0, 190), 0), ("Cresta di ferro", (165, 195), 0), ("Guado", (-135, 95), 1), ("Le guglie", (68, -20), 1), ("Cascata", (180, -140), 1)],
-    [], [(-85, -218), (-212, 200), (85, 205)], (), [(-95, -125), (-32, 68), (110, 120)], side)
 def sheet(name, title, sub, plan_im, rows):
     s = Image.new("RGB", (PX + 10 + W, 150 + PX + (10 + 576 if len(rows) > 2 else 0)), (18, 17, 16)); d = ImageDraw.Draw(s)
     d.text((16, 2), title, font=F(52), fill=(240, 230, 206)); d.text((18, 58), sub, font=F(31, "SemiBold"), fill=(186, 176, 152)); s.paste(plan_im, (0, 150)); x = 20
-    for col, t in (((226, 214, 160), "luoghi della brughiera"), ((255, 160, 96), "luoghi del canyon"), ((232, 110, 40), "accampamenti sicuri") if "4" in name else ((240, 236, 220), "possibili partenze"), ((150, 96, 190), "possibili tane del boss")):
+    for col, t in (((226, 214, 160), "luoghi della brughiera"), ((255, 160, 96), "luoghi del canyon"), ((240, 236, 220), "possibili partenze"), ((150, 96, 190), "possibili tane del boss")):
         d.ellipse((x, 112, x + 20, 132), fill=col); d.text((x + 30, 102), t, font=F(28, "SemiBold"), fill=(206, 198, 178)); x += 62 + F(28, "SemiBold").getlength(t)
     pic = lambda n, w, h: Image.open(os.path.join(IN, n + ".png")).convert("RGB").resize((w, h), Image.LANCZOS)
     for i, r in enumerate(rows[:2]): s.paste(pic(r, W, H), (PX + 10, 150 + i * (H + 10)))
@@ -95,7 +85,6 @@ if __name__ == "__main__":
     sheet("unione_1_affiancate.jpg", "A  Due terre affiancate", "Metà brughiera e metà canyon, in piano: l'erba finisce e comincia la terra rossa", one, ["fianco", "fianco_vista"])
     sheet("unione_2_spaccatura.jpg", "B  Il canyon spacca la brughiera", "Sopra la brughiera, sotto il canyon: si scende e si risale dalle rampe", two, ["orlo", "fondo", "orlo_vista", "fondo_vista"])
     sheet("unione_3_forre.jpg", "C  La brughiera con due forre", "La brughiera di oggi, dove due dei luoghi da conquistare sono pezzi di canyon", three, ["forra", "forra_vista"])
-    sheet("unione_4_tre_zone.jpg", "La mappa a tre zone", "Due brughiere, un canyon intero in mezzo, e in ogni zona un accampamento sicuro da cui si può partire", four, ["campo", "campo_vista"])
     s = Image.open(os.path.join(IN, "strada.png")).convert("RGB"); d = ImageDraw.Draw(s, "RGBA") # la scelta, disegnata sopra la strada
     import io; from fontTools.ttLib import TTFont # il carattere del gioco è compresso: si apre così (pip install fonttools brotli)
     t = TTFont(os.path.join(ROOT, "art/fonts/grenze/Grenze-BlackItalic.woff2")); t.flavor = None; o = io.BytesIO(); t.save(o); G = lambda n: ImageFont.truetype(io.BytesIO(o.getvalue()), n)

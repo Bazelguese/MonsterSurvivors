@@ -41,23 +41,31 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 **Parere di Claude:** non una regola per tutte. Mappe singole di norma, perché ognuna resta un posto che si riconosce e che si ha voglia di sbloccare; un'unione solo quando i due ambienti insieme fanno un posto nuovo, come B. Altre coppie che reggerebbero: vulcano e foresta bruciata, costa e grotta, neve e cratere.
 
-## La mappa a tre zone e la partenza dall'hub (2026-12-28)
+## Due brughiere, un solo passo (2026-12-28)
 
-Risposta di Davide alle tre unioni: *"io ti direi B e A assieme, quindi una mappa con un canyon e due zona brughiera"*. E da come ci si arriva: uscendo dall'hub *"uno scenario chiuso, cioè facciamo magari una strada ma che non viene percorsa fisicamente, una volta che ci si avvia si sceglie la zona dove spawnare (tipo falò di dark souls) e spawni lì, diciamo che sarebbero accampamenti sicuri"*.
+La scelta di Davide fra mappe singole e unioni, per la prossima mappa: brughiera e canyon insieme. La prima lettura di Claude (il canyon come terza zona in mezzo, con sei discese) era sbagliata; la sua correzione: *"Le due brughiere devono essere grandi e soprattutto intendo che il canyon le spacca a metà ma che poi più avanti c'è proprio una porzione di canyon!, userei un punto lì come unico punto da cui si può andare da una brughiera all'altra, costringendo quindi ad esplorare anche quello"*.
 
-**Attenzione: visti i due disegni, alla domanda "ho capito bene la tua idea?" Davide ha risposto "No, intendevo altro".** Cosa non torna (strada, mappa o accampamento) è ancora da chiarire: i disegni qui sotto non sono approvati.
+- `conquista.jpg`: la pianta e quattro viste (la gola, da cui si vede l'altra brughiera senza poterci arrivare; il passo in fondo al canyon). `conquista_pianta.jpg`: solo la pianta.
+- `partenza_strada.jpg`: la strada fuori dall'hub, con la scelta del falò (*"uno scenario chiuso [...] una strada ma che non viene percorsa fisicamente, una volta che ci si avvia si sceglie la zona dove spawnare (tipo falò di dark souls)"*). Davide non l'ha ancora giudicata; mostra tre fuochi accesi, mentre all'inizio ce ne sarà uno.
+- `immagini/accampamento_*.jpg`: un accampamento sicuro. Anche questo da giudicare.
 
-- `unione_4_tre_zone.jpg`: la pianta (il canyon è largo quanto una zona intera, non più un corridoio; ogni zona ha tre luoghi e un accampamento) e l'accampamento visto giocando.
-- `partenza_strada.jpg`: la strada fuori dall'hub, con la scelta del falò.
+**Deciso da Davide:**
+- due brughiere grandi, divise da un canyon che più avanti si apre in una zona di canyon vera;
+- un punto solo per andare da una brughiera all'altra, dentro quella zona;
+- dall'hub si esce su una strada che si vede ma non si cammina, e si sceglie in quale accampamento sicuro cominciare;
+- all'inizio c'è un accampamento solo, gli altri si accendono arrivandoci e poi si può sempre partire da lì;
+- durante la partita gli accampamenti servono per il viaggio da uno all'altro (non ha scelto riposo né cambio squadra);
+- quello che si libera resta libero nella partita dopo.
 
-**Deciso da Davide** (a parole sue sopra, e con le domande a scelta del 2026-12-28): una mappa con un canyon e due zone brughiera; la strada non si percorre fisicamente; si sceglie in quale accampamento sicuro cominciare; **all'inizio ce n'è uno solo, gli altri si accendono arrivandoci** e da lì in poi si può sempre partire da lì; durante la partita gli accampamenti servono per il **viaggio** da uno all'altro (non ha scelto riposo né cambio squadra); **quello che si libera resta libero nella partita dopo**.
+**Proposte di Claude, da confermare:** la misura, 960 per 720 unità (tre volte la brughiera di oggi, che è 480 per 480: ogni brughiera nuova è un po' più grande di quella intera); gli otto luoghi che ci sono già, quattro per brughiera, più due nuovi nel canyon; il passo è un guado fra due guglie; la seconda brughiera è più secca, per riconoscerle a colpo d'occhio; i drappi ocra della sciarpa dicono dove si è al sicuro.
 
-**Cosa comporta l'ultima, lettura di Claude:** la mappa si riconquista in più partite, mentre oggi ogni partita dura 20 minuti e sorteggia tutto da capo. Va progettata a parte e approvata prima di toccare il gioco.
-**Proposte di Claude, da confermare:** la strada finisce su un ciglio da cui si vedono le tre terre e i loro fuochi, e si sceglie guardandole; la seconda brughiera è più secca della prima, per riconoscerle; i drappi ocra della sciarpa segnano dove si è al sicuro (il rosso resta della terra nemica); posti, nomi e numero dei luoghi.
+**Le distanze** (contate sulla pianta): dal primo accampamento a quello dell'altra brughiera, passando dal passo, circa 1240 unità, cioè più o meno 1 minuto e 45 in sella (12 unità al secondo) e 3 minuti e mezzo a piedi (6). Il viaggio fra i fuochi serve davvero.
+
+**Da progettare prima di costruire:** oggi una partita dura 20 minuti, sorteggia tutto e finisce col boss. Se la mappa si riconquista in più partite vanno decise da capo durata, sconfitta, boss, cosa si sorteggia ancora. E una mappa così grande, con una gola che ferma tutti, non è mai stata provata con gli eserciti della brughiera.
 
 ## Rifare le tavole
 
     xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --fixed-fps 60 --path . --resolution 1920x1080 --script $PWD/docs/bozze/ambienti/sorgenti/mappe.gd -- <cartella>/ lago,palude
     python3 docs/bozze/ambienti/sorgenti/tavole.py <cartella>
 
-I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`), poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
+I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`). La mappa delle due brughiere: `conquista.gd` (`gola`, `passo`) e `pianta_conquista.py`, poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
