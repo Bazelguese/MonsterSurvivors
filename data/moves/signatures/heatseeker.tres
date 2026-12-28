@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 33
 trains = 5
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Heatseeker"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 14.0
 radius = 2.6
 damage = 14.0

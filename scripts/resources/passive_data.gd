@@ -85,6 +85,8 @@ enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOL
 @export var speed: float = 0.0
 ## Quota della vita massima (0.01 = 1%).
 @export var heal_fraction: float = 0.0
+## La mossa che la passiva regala (Ultimo colpo), se il mostro ce l'ha ancora.
+@export var move: TechniqueData
 
 @export_group("Nel duello")
 ## I numeri del duello, se sono diversi da quelli della partita: una quota o una

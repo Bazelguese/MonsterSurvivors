@@ -15,6 +15,8 @@ var _values: PackedInt32Array = PackedInt32Array()
 var stays_full: Callable = Callable()
 ## 1 = in questo turno è stata alimentata (non cala).
 var _fed: PackedByteArray = PackedByteArray()
+## 1 = nel turno del giocatore di prima è rimasto fermo.
+var _rested: PackedByteArray = PackedByteArray()
 
 
 ## All'inizio del duello: chi ha la meccanica, e con quante tacche entra.
@@ -22,11 +24,13 @@ func start(fighters: Array[DuelFighter], enabled: bool) -> void:
 	_lines.clear()
 	_values.clear()
 	_fed.clear()
+	_rested.clear()
 	for fighter: DuelFighter in fighters:
 		var held_line: Array = entry(fighter, enabled)
 		_lines.append(held_line[0])
 		_values.append(held_line[1])
 		_fed.append(0)
+		_rested.append(0)
 
 
 ## Con che meccanica entra un mostro: [la linea o null, le tacche, alimentata].
@@ -51,6 +55,7 @@ func hold(fighter: int, line_held: Array) -> void:
 	_lines[fighter] = line_held[0]
 	_values[fighter] = line_held[1]
 	_fed[fighter] = line_held[2]
+	_rested[fighter] = 0
 
 
 func line(fighter: int) -> DuelLineData:
@@ -76,13 +81,14 @@ func gain(fighter: int, amount: int) -> void:
 		changed.emit(fighter)
 
 
-## Toglie tutte le tacche e dice quante erano.
-func spend(fighter: int) -> int:
+## Toglie tutte le tacche (o al più tante) e dice quante ne ha tolte.
+func spend(fighter: int, most: int = -1) -> int:
 	var before: int = value(fighter)
-	if before > 0:
-		_values[fighter] = 0
+	var taken: int = before if most < 0 else mini(most, before)
+	if taken > 0:
+		_values[fighter] = before - taken
 		changed.emit(fighter)
-	return before
+	return taken
 
 
 func is_full(fighter: int) -> bool:
@@ -101,17 +107,18 @@ func base_multiplier(fighter: int) -> float:
 	return 1.0 + data.base_damage_per_notch * value(fighter) if data != null else 1.0
 
 
-## Inizio di un giro (dal secondo).
-func begin_round() -> void:
+## Inizio di un giro (dal secondo). burning = il boss brucia.
+func begin_round(burning: bool = false) -> void:
 	for i: int in _lines.size():
 		_fed[i] = 0
 		if _lines[i] != null and (_values[i] > 0 or not _lines[i].gain_needs_one):
-			gain(i, _lines[i].gain_per_round)
+			gain(i, _lines[i].gain_per_round + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0))
 			_fed[i] = 0
 
 
-## Fine del turno del giocatore: cala chi non è stato alimentato.
-func end_player_turn() -> void:
+## Fine del turno del giocatore: cala chi non è stato alimentato. acted = chi ha agito.
+func end_player_turn(acted: PackedByteArray = PackedByteArray()) -> void:
 	for i: int in _lines.size():
+		_rested[i] = 1 if i < acted.size() and acted[i] == 0 else 0
 		if _lines[i] != null and _lines[i].fade > 0 and _fed[i] == 0:
 			gain(i, -_lines[i].fade)

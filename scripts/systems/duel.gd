@@ -456,6 +456,8 @@ var _acted: PackedByteArray = PackedByteArray()
 var _risen: PackedByteArray = PackedByteArray()
 ## Le azioni che restano in questo round (se si contano).
 var _actions_left: int = 0
+## Quante erano all'inizio del round (una in più se il giro prima ne era avanzata una).
+var _actions_total: int = 0
 var _under: PackedByteArray = PackedByteArray()
 ## L'azione in corso: voce, bersaglio, volte che deve ripartire, se può ancora
 ## avere un attacco base gratis, e se glielo dà Second Wind.
@@ -897,7 +899,8 @@ func _launch(choice: int, target: int) -> void:
 	var ordered: bool = _orders.pays_for(_version(fighter, choice))
 	# Poi la batteria di un compagno, che così lascia intero il cimelio.
 	var charged: bool = is_move and not ordered and _passives.pays(_actor)
-	if not ordered and not charged and not _relics.pays():
+	var gifted: bool = is_move and not ordered and not charged and not _relics.pays() and _passives.is_free(_actor, choice, _version(fighter, choice))
+	if not ordered and not charged and not gifted and not _relics.pays():
 		_moves.next_discount = 0.0
 	var price: int = _passives.debt(_actor, cost) if cost > 0.0 else 0
 	var picked: float = _reactions.pick_flower()
@@ -907,6 +910,7 @@ func _launch(choice: int, target: int) -> void:
 			_passives.pay_debt(_actor, price)
 	if is_move:
 		_passives.move_launched(_actor, charged)
+		_passives.move_chosen(_actor, choice, gifted)
 		if _passives.is_quick(_actor, choice):
 			_action_back = true
 			_passives.hurry(_actor)
@@ -993,6 +997,13 @@ func _next_in_action() -> void:
 		return
 	_stats.begin_time(1.0)
 	_relics.move_ended()
+	# Ultimo colpo: finite le tacche parte ancora una mossa, gratis.
+	_passives.is_extra = false
+	var last: int = _passives.last_shot(_actor)
+	if last > 0:
+		_passives.is_extra = true
+		_confirm(last, _perform.bind(last, -1))
+		return
 	if _free_attack_comes():
 		_free_attack_open = false
 		_confirm(0, _base_attack.bind(true))
@@ -1026,7 +1037,7 @@ func _next_in_action() -> void:
 		_acted[_actor] = 1
 		if _action_back:
 			_action_back = false
-			actions_changed.emit(_actions_left, config.actions_per_round)
+			actions_changed.emit(_actions_left, _actions_total)
 		else:
 			spend_action()
 		var fighter: DuelFighter = _setup.fighters[_actor]
@@ -1068,7 +1079,7 @@ func _base_attack(free: bool) -> void:
 	var damage: int = _choice_damage(fighter, 0)
 	var line: DuelLineData = _lines.line(_actor)
 	var burns: bool = _passives.burns(_actor)
-	if line != null and line.base_damage_per_notch > 0.0:
+	if line != null and line.base_damage_per_notch > 0.0 and not line.base_keeps:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
 	action_resolved.emit(_actor, 0, element, damage, _matchup(element))
@@ -1369,7 +1380,7 @@ func _next_at_start() -> void:
 			return
 	_moves.renew_states()
 	if _round > 1:
-		_lines.begin_round()
+		_lines.begin_round(_states.has(TypeData.ElementState.BURN))
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1461,7 +1472,7 @@ func has_actions(count: int = 1) -> bool:
 func spend_action() -> void:
 	if config.counts_actions():
 		_actions_left = maxi(_actions_left - 1, 0)
-		actions_changed.emit(_actions_left, config.actions_per_round)
+		actions_changed.emit(_actions_left, _actions_total)
 
 
 ## Stampede: l'azione di chi sta agendo non si spende.
@@ -1470,7 +1481,8 @@ func return_action() -> void:
 
 
 func _refill_actions() -> void:
-	_actions_left = config.actions_per_round if config.counts_actions() else 0
+	_actions_left = config.actions_per_round + _passives.saved_action() if config.counts_actions() else 0
+	_actions_total = _actions_left
 	actions_changed.emit(_actions_left, _actions_left)
 
 
@@ -1593,7 +1605,7 @@ func _end_player_turn() -> void:
 	if _mark != null and _round >= _mark_until_round:
 		_drop_mark()
 		refill_mark(false)
-	_lines.end_player_turn()
+	_lines.end_player_turn(_acted)
 	_states.expire_marks()
 	# L'ultima azione può aver spostato la rabbia del boss su un altro.
 	_emit_threat()
@@ -2646,6 +2658,7 @@ func _sweep() -> bool:
 			fighter_swept.emit(other - 1, 0)
 			_passives.ate(other - 1)
 			continue
+		_passives.was_touched(other)
 		if has_shield(other):
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
@@ -2698,6 +2711,7 @@ func _sweep_all(hit: int) -> bool:
 func _told_guard(target: int, full: int) -> void:
 	if full <= 0:
 		return
+	_passives.was_touched(target)
 	var braced: bool = _taunt_now != null and target - 1 == _taunter and _taunt_now.amount > 0.0 and _taunt_now.amount < 1.0
 	if _moves.guard_share(target - 1) < 1.0 or braced:
 		_interlocks.stopped()
@@ -2763,6 +2777,7 @@ func _after_hit() -> void:
 # salvezza: allora si va avanti quando l'anello è finito.
 func _hurt_tamer(hit: int, damage: int) -> bool:
 	_landed = true
+	_passives.tamer_struck()
 	if _tamer_hp - damage > 0:
 		_tamer_hp -= damage
 		hit_resolved.emit(hit, Defense.TAKEN, damage)
@@ -2931,6 +2946,7 @@ func turn_back(target: int, amount: float) -> void:
 func _attack_leaves() -> void:
 	_moves.attack_over()
 	_bait_over()
+	_passives.attack_over()
 
 
 # Chi si era preso l'attacco al posto degli altri è ancora in piedi: il boss resta com'è
@@ -3025,7 +3041,7 @@ func _next_target(only_look: bool) -> int:
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
 		return _moves.hooked_by
 	if _rule.grudge() >= 0:
-		return _rule.grudge()
+		return _passives.steps_in(_rule.grudge(), only_look)
 	var every: int = config.tamer_target_every
 	var on_tamer: bool = every > 0 and _boss_attack_count % every == every - 1
 	if not only_look:
@@ -3039,11 +3055,11 @@ func _next_target(only_look: bool) -> int:
 			if _targetable(i) and _dealt_by[i] * _stats.notice(i) > (_dealt_by[best] * _stats.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
-		return best
+		return _passives.steps_in(best, only_look)
 	for i: int in _life.size():
 		if _targetable(i) and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
 			best = i
-	return best
+	return _passives.steps_in(best, only_look)
 
 
 # --- Famiglie delle mosse ---
@@ -3298,6 +3314,9 @@ func _wasted_reason(fighter: DuelFighter, choice: int) -> String:
 		return ""
 	if _is_dig(fighter, choice):
 		return "è già sottoterra" if _under[_actor] == 1 else ""
+	var stuck: String = _passives.blocks(_actor, choice)
+	if not stuck.is_empty():
+		return stuck
 	var data: DuelMoveData = _version(fighter, choice)
 	if data != null:
 		return _moves.wasted_reason(_actor, data)
@@ -3394,7 +3413,7 @@ func _base_note() -> String:
 	if line == null:
 		return note
 	if line.base_damage_per_notch > 0.0 and _lines.value(_actor) > 0:
-		note += " · spende %d %s" % [_lines.value(_actor), line.display_name]
+		note += " · %s: %s" % [line.counted(_lines.value(_actor)), ClassData.percent(_lines.base_multiplier(_actor) - 1.0)] if line.base_keeps else " · spende %s" % line.counted(_lines.value(_actor))
 	elif line.gain_base_attack > 0:
 		note += " · +%d %s" % [line.gain_base_attack, line.display_name]
 	return note
@@ -3549,6 +3568,7 @@ func reaction_damage(power: float) -> int:
 
 # La reazione scatta: danno ed effetto.
 func _react(reaction: ReactionData, power: float, who: int) -> void:
+	_passives.reacted(reaction)
 	var damage: int = reaction_damage(power)
 	hurt_boss(damage)
 	if _reactions.is_on():
@@ -3672,7 +3692,7 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	if choice == 0 or _is_dig(fighter, choice):
 		return 0.0
 	var data: DuelMoveData = _version(fighter, choice)
-	if _orders.pays_for(data) or _passives.pays(_actor) or _relics.pays():
+	if _orders.pays_for(data) or _passives.pays(_actor) or _relics.pays() or _passives.is_free(_actor, choice, data):
 		return 0.0
 	return cost_with(_actor, data, _moves.discount_now())
 

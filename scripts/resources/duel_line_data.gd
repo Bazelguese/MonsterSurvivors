@@ -6,6 +6,8 @@ extends Resource
 
 ## Il nome che si legge accanto al mostro ("ardore").
 @export var display_name: String = ""
+## Lo stesso per una tacca sola, se cambia ("anello" per "anelli").
+@export var one_name: String = ""
 @export var maximum: int = 5
 ## Dallo stadio in cui la linea ce l'ha.
 @export_range(1, 3) var from_stage: int = 1
@@ -44,6 +46,11 @@ extends Resource
 ## La voce in più della lista: va sottoterra e prende queste tacche (0 = non c'è).
 @export var dig_gain: int = 0
 @export var dig_name: String = ""
+
+
+## "3 calore", "1 anello", "3 anelli".
+func counted(number: int) -> String:
+	return "%d %s" % [number, one_name if number == 1 and not one_name.is_empty() else display_name]
 
 
 ## Quanto cambia le tacche questa mossa.
