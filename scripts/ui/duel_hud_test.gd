@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -1193,6 +1193,51 @@ func _check_passives() -> void:
 	_orders_on(false)
 
 
+# --- I frutti dell'attacco base ---
+
+# La squadra, coi frutti names (maturi) mangiati dal primo.
+func _with_fruits(count: int, names: Array) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)])
+	var fighter: DuelFighter = setup.fighters[0].duplicate() as DuelFighter
+	fighter.stage = 3
+	fighter.life = -1.0
+	fighter.fruits = []
+	for name: String in names:
+		fighter.fruits.append(load("res://data/fruits/%s.tres" % name))
+	fighter.ripe = fighter.fruits.duplicate()
+	setup.fighters[0] = fighter
+	return setup
+
+
+# Le frasi più lunghe che tre frutti possono scrivere sulla carta dell'attacco base.
+const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"]]
+
+
+func _check_fruits() -> void:
+	_orders_on(true)
+	for count: int in [1, 2, 3, 4]:
+		for names: Array in LONG_FRUITS:
+			var who: String = "%s, %d mostri" % [", ".join(names), count]
+			await _open(_with_fruits(count, names))
+			await _go_near()
+			while _hud.state.cursor != 1:
+				_press(&"move_down")
+			await _settle()
+			_reads("%s, voce non scelta" % who, "frutti", "fan")
+			_check_places("%s, voce non scelta" % who)
+			while _hud.state.cursor != 0:
+				_press(&"move_up")
+			await _settle()
+			for part: String in _duel._fruits.note(0).split(" · "):
+				_reads(who, part, "fan")
+			_check_places(who)
+			_all_inside(who)
+	_hud.on_fruit_worked(0, load("res://data/fruits/pomodorosso.tres"), "bruciatura")
+	await _settle(2)
+	_all_inside("l'avviso di un frutto")
+	_orders_on(false)
+
+
 func _every_passive() -> Array[PassiveData]:
 	var out: Array[PassiveData] = []
 	for file: String in ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
@@ -1939,6 +1984,16 @@ func _take_shots(moment: String, file: String) -> void:
 			_duel.reaction_worked.emit(which, which.told, false)
 			await _settle(14)
 		await _save(file)
+		return
+	if moment.begins_with("fruit"):
+		# fruit1 … fruit4: la carta dell'attacco base di chi ha mangiato tre frutti.
+		_orders_on(true)
+		await _open(_with_fruits(moment.right(1).to_int(), LONG_FRUITS[0]))
+		await _go_near()
+		while _hud.state.cursor != 0:
+			_press(&"move_up")
+		await _settle(60)
+		get_viewport().get_texture().get_image().save_png(file)
 		return
 	if moment.begins_with("pas"):
 		# pasnear, pasdig, pasguard, passolo e il numero di mostri.

@@ -46,6 +46,7 @@ var _powers: PackedFloat32Array = PackedFloat32Array()
 var _values: Dictionary[int, PackedFloat32Array] = {}
 ## La passiva di ogni mostro, come le manda la Squadra.
 var _passives: Array[PassiveData] = []
+var _fruits: Array = []
 ## Le tecniche della squadra e a quale mostro appartengono, come le manda la Squadra.
 var _techniques: Array[TechniqueData] = []
 var _technique_slots: PackedInt32Array = PackedInt32Array()
@@ -174,6 +175,11 @@ func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void
 ## Da collegare al segnale passives_changed della squadra.
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_passives = passives.duplicate()
+
+
+## Da collegare al segnale fruits_changed della squadra: per mostro, i suoi FruitRecipe.Eaten.
+func on_fruits_changed(fruits: Array) -> void:
+	_fruits = fruits.duplicate(true)
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto).
@@ -399,6 +405,10 @@ func _fighter_of(i: int) -> DuelFighter:
 	fighter.moves = moves
 	fighter.move_damage_factors = factors
 	fighter.passive = _passives[i] if i < _passives.size() else null
+	for eaten: FruitRecipe.Eaten in (_fruits[i] if i < _fruits.size() else []):
+		fighter.fruits.append(eaten.fruit)
+		if eaten.ripe:
+			fighter.ripe.append(eaten.fruit)
 	fighter.line_share = _line_shares.get(i, 0.0) as float
 	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
 	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).

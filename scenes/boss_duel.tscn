@@ -311,6 +311,7 @@ config = ExtResource("settings_data")
 [connection signal="orders_offered" from="DuelSystem" to="Ui/DuelHud" method="on_orders_offered"]
 [connection signal="orders_offered" from="DuelSystem" to="DuelStage" method="on_orders_offered"]
 [connection signal="relic_worked" from="DuelSystem" to="Ui/DuelHud" method="on_relic_worked"]
+[connection signal="fruit_worked" from="DuelSystem" to="Ui/DuelHud" method="on_fruit_worked"]
 [connection signal="passive_worked" from="DuelSystem" to="Ui/DuelHud" method="on_passive_worked"]
 [connection signal="interlock_worked" from="DuelSystem" to="Ui/DuelHud" method="on_interlock_worked"]
 [connection signal="passive_tags_changed" from="DuelSystem" to="Ui/DuelHud" method="on_passive_tags_changed"]

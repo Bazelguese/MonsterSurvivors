@@ -1362,3 +1362,4 @@ script = ExtResource("duel_announce")
 [connection signal="beam_held" from="Squad" to="FruitShots" method="on_beam_held"]
 [connection signal="beam_ended" from="Squad" to="FruitShots" method="on_beam_ended"]
 [connection signal="base_area_attack_fired" from="Squad" to="FruitShots" method="on_base_area_attack_fired"]
+[connection signal="fruits_changed" from="Squad" to="DuelGate" method="on_fruits_changed"]

@@ -603,6 +603,11 @@ func on_relic_worked(relic: RelicData, text: String) -> void:
 	_add_popup("%s: %s" % [relic.display_name, text], relic.color.lightened(0.2), RELIC_POPUP, 38, On.NOBODY)
 
 
+## Da collegare al segnale fruit_worked del duello: un frutto ha lasciato uno stato.
+func on_fruit_worked(fighter: int, fruit: FruitData, text: String) -> void:
+	_add_popup("%s: %s" % [fruit.display_name, text], state.fighter_color(fighter).lightened(0.2), PASSIVE_POPUP, 34, On.NOBODY)
+
+
 ## Da collegare al segnale passive_worked del duello: una passiva ha cambiato qualcosa.
 func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void:
 	if passive != null:

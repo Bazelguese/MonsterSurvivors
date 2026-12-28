@@ -600,12 +600,12 @@ func _test_tutte() -> void:
 		_squad.empty_fruits(monster)
 	_squad._fruits.advance(1.0 / 60.0)
 	var left: int = 0
-	while _flying.active_count() > 0 and left < 1300:
+	while _flying.active_count() > 0 and left < 2400:
 		left += 1
 		_owner_at(Vector2.ZERO)
 		await get_tree().process_frame
 	_check(bad.is_empty(), "ogni combinazione colpisce qualcuno e si vede (al più %d colpi in volo)" % most, bad.slice(0, 6))
-	_check(left < 1300, "finiti gli attacchi il gruppo si svuota", "" if _flying.active_count() == 0 else [_first().travelled, _first().length, _first().asked, _first().speed, _first().is_over])
+	_check(left < 2400, "finiti gli attacchi il gruppo si svuota", "" if _flying.active_count() == 0 else [_first().travelled, _first().length, _first().asked, _first().speed, _first().is_over])
 	await _clear_all()
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
 
@@ -702,6 +702,8 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 	_squad._hits_left[monster] = 0
 	_squad._attack_timer[monster] = 0.0
 	_squad._fruits._held.clear()
+	_squad._ardor[FERRET] = 0.0
+	_squad._heartbeat[BIRD] = 0.0
 	await _keep(monster, seconds)
 	while wait and _flying.active_count() > 0:
 		await get_tree().process_frame

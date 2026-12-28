@@ -975,6 +975,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		duel.flurry_resolved.emit(cast.hits, cast.each)
 	_announce_close(fighter, choice, cast)
 	duel._passives.struck(fighter, cast.hits)
+	duel._fruits.companion_struck(fighter)
 	discharge(cast.hits)
 	duel._reactions.flayed(cast.hits)
 	# Il Focus torna una volta sola per lancio.
