@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 46
+const EXPECTED: int = 51
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -31,6 +31,7 @@ var _errors: ScriptErrors = ScriptErrors.new()
 
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
+	CollectionSandbox.enter()
 	# Le domande hanno la loro prova (test_questions.tscn).
 	($Main/SquadSelect as ZonesSquadSelect).questions_first = false
 	var draw: ZonesDraw = $Main/ZonesDraw
@@ -75,6 +76,7 @@ func _run() -> void:
 	await _decline_checks()
 	await _leave_checks()
 	OS.remove_logger(_errors)
+	CollectionSandbox.leave()
 	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	if _checks != EXPECTED:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, EXPECTED])
@@ -127,6 +129,38 @@ func _draw_checks() -> void:
 	_check("fuori da luoghi, tana e attività, e dentro la mappa", tight == 0, str(tight))
 	_check("con lo stesso codice è la stessa, nello stesso posto", same == CODES, str(same))
 	_check("il resto della partita è quello di sempre", changed == 0, str(changed))
+	_collection_checks(lines)
+
+
+# Con una collezione: la creatura è di una linea che manca, finché si può.
+func _collection_checks(lines: Array[MonsterData]) -> void:
+	var known: int = 0
+	var hard: int = 0
+	var moved: int = 0
+	var tried: int = 0
+	var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[0]
+	for first: int in lines.size():
+		var one: MonsterData = lines[first]
+		for n: int in CODES:
+			var code: String = "COLL%02d" % n
+			_draw.on_collection_told([], null, null)
+			var plain: ZonesConfig = _drawn(code, [one], tamer_class)
+			for count: int in [1, 4, 7, 8]:
+				# Il primo, e gli altri in giro da lui.
+				var kept: Array[MonsterData] = []
+				for k: int in count:
+					kept.append(lines[(first + k * (1 + 2 * (n % 2))) % lines.size()])
+				_draw.on_collection_told(kept, null, null)
+				var drawn: ZonesConfig = _drawn(code, [one], tamer_class)
+				tried += 1
+				var fits: bool = lines.any(func(line: MonsterData) -> bool: return not kept.has(line) and not _draw.chart.is_resisted(one.primary_type, line.elements()))
+				known += 1 if fits and kept.has(drawn.first_kind.monster) else 0
+				hard += 1 if _draw.chart.is_resisted(one.primary_type, drawn.first_kind.monster.elements()) or drawn.first_kind.monster == one else 0
+				moved += 1 if (count == 8 and drawn.first_kind != plain.first_kind) or _told(drawn) != _told(plain) else 0
+	_draw.on_collection_told([], null, null)
+	_check("finché ne manca una adatta, la creatura è di una linea nuova (%d partite)" % tried, known == 0, str(known))
+	_check("e nemmeno così è la sua, o una che gli resiste", hard == 0, str(hard))
+	_check("con la collezione piena, e per tutto il resto, è il sorteggio di sempre", moved == 0, str(moved))
 
 
 func _drawn(code: String, team: Array[MonsterData], tamer_class: ClassData) -> ZonesConfig:
@@ -223,10 +257,15 @@ func _pact_checks() -> void:
 	await _frames(5)
 	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _config.first_kind.monster and _field.has(1), str(_squad.monsters.size()))
 	_check("e non la si cerca più", _first.state() == ZonesFirst.State.TAKEN and not _hud.points() and not _radar.has(down))
+	var kept_name: String = "%s è con te per sempre" % _config.first_kind.monster.name_at(0)
+	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_config.first_kind.monster], _titles())
 	await _seconds(2.0)
 	_check("la partita va avanti", _time.sim_speed == 1.0 and _squad._world_positions[1].distance_to(_at()) < 12.0, "%.1f" % _squad._world_positions[1].distance_to(_at()))
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _frames(3)
+	_pact.pact_accepted.emit(77, _config.first_kind, null, 1)
+	await _frames(3)
+	_check("un secondo patto con la stessa linea non annuncia niente", ($Main/StoryKeeper as StoryKeeper).story().kept.size() == 1)
 	_check("la prima roccaforte non cambia niente per chi l'ha presa", _first.state() == ZonesFirst.State.TAKEN)
 
 

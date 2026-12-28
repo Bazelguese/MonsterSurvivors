@@ -31,6 +31,7 @@ var _errors: ScriptErrors = ScriptErrors.new()
 
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
+	CollectionSandbox.enter()
 
 
 func _ready() -> void:
@@ -60,6 +61,7 @@ func _run() -> void:
 	await _loving_round()
 	await _alone_round()
 	OS.remove_logger(_errors)
+	CollectionSandbox.leave()
 	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	if _checks != EXPECTED:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, EXPECTED])

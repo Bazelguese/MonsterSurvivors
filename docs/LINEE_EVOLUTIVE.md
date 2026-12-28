@@ -3328,6 +3328,81 @@ Sprite `art/sprites/diavolo_1..3.png`; il secondo occhio, che spunta di lato all
 
 ---
 
+### Alternativa in bozza — Cactus proliferante (2026-12-28)
+
+Davide ha chiesto di tenerlo in bozza per una valutazione futura. La linea 40 scelta resta il Diavolo spinoso dal fiore. Nessuno sprite di questa alternativa è stato importato.
+
+Natura pura, proposta per il Perimetro. La [cholla](https://www.nps.gov/places/cholla-cactus-cholla-cactus-garden.htm) perde segmenti che si attaccano agli animali e possono radicare. Qui la coda fa crescere piccoli cactus viventi da lanciare verso l'orda. Il ruolo di evocatore è da valutare.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Germoglio | Gemmazione | Colonia |
+| Cosa c'è di nuovo | Piccolo germoglio dietro | Un figlio sorridente in punta alla coda | Grappolo di figli e collo arcuato |
+| Cosa si aggiorna | Bocciolo arancione e piedini di radice | Coda segmentata e radici divaricate | Fiore aperto, zampe legnose e spine frontali lunghe |
+| Posa | Raccolta | Bassa sulle quattro zampe | Petto alto e testa china |
+| Da nero | Palla con codino | Corpo basso e coda a uncino | Due archi con fiore e grappolo alle estremità |
+
+Da decidere se mantenere il quarto piccolo sotto il grappolo, quanto ravvivare il verde e come rendere il centro del fiore.
+
+## 43. Metallo — Due linee in bozza (2026-12-28)
+
+**Decisione di Davide (2026-12-28): si tengono tutte e due**, chitone e vespa, come due linee di Metallo a un elemento: "va bene se abbiamo più monotipo". Parere di Claude, riportato perché resti: il chitone ha lo stadio 1 a ciottolo, senza niente che sporga (il difetto degli stadi 1 visto nello studio), e gli stadi 2 e 3 vicini; la vespa allo stadio 3 (ago lungo e tre punte in basso) va tenuta lontana da Beedrill dei Pokémon, e gli insetti nel roster sono già sei (falena, scarabeo, formica, lucciola, grillo, bruco). Fatti ricontrollati: i denti del chitone sono il biominerale più duro conosciuto ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8202020)); la punta dell'ovopositore della vespa dei fichi *Apocrypta westwoodi* è indurita dallo zinco ([Journal of Experimental Biology, 2014](https://cob.silverchair.com/jeb/article/217/11/1833/12132/Parasitic-fig-wasps-bore-with-zinc-tipped-drill)).
+
+Davide ha chiesto di conservare entrambe le proposte allo stesso livello. La scelta della linea 43 resta aperta. Le tre forme di ciascuna sono state disegnate in chat. Zone, tecniche e ritocchi restano proposte. Nessun inserimento nel gioco.
+
+### 43A. Chitone di magnetite — Bozza
+
+La [magnetite dei denti](https://www.mccormick.northwestern.edu/materials-science/documents/newsletters/spring-2011.pdf) ispira la radula che raschia le difese dei gruppi vicini al domatore (Attorno). Argento, antracite, lingua rosa e denti neri lucidi.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Raschiamento | Triturazione | Divoramento |
+| Cosa c'è di nuovo | Due dentoni neri e linguetta rosa | Denti laterali sulla lingua | Cresta sulla testa e punte dorsali rivolte indietro |
+| Cosa si aggiorna | Placche tonde e piede scuro | Placche sovrapposte, zanne ricurve | Lingua a uncino, zanne lunghe e placche sporgenti |
+| Posa | Schiacciato a terra | Anteriore sollevato | Proteso in avanti, coda alzata |
+| Da nero | Ciottolo | Virgola alta | Arco seghettato e lingua sporgente |
+
+Da valutare la distinzione tra le ultime due sagome. Prima di un eventuale uso riportare gli occhi all'ambra, perché il rosso è riservato ai nemici corrotti.
+
+### 43B. Vespa iridescente — Bozza
+
+Lo [zinco nella punta dell'ovopositore](https://www.abc.net.au/science/archive/articles/2014/05/29/4014973.htm) ispira la perforatrice che cerca i punti deboli dei bersagli corazzati sul Perimetro. Metallo blu petrolio, occhi verde menta e ali lavanda.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Puntura | Perforazione | Affondo |
+| Cosa c'è di nuovo | Piccolo ago ricurvo | Vita sottile e ago lungo | Due guaine aperte ai lati dell'ago e cresta sul capo |
+| Cosa si aggiorna | Addome tondo e ali ovali | Addome segmentato, testa triangolare e ali affusolate | Quattro ali divaricate, segmenti appuntiti e ago centrale molto più lungo |
+| Posa | Raccolta in volo | Addome ripiegato in avanti | Addome pendente e punta obliqua |
+| Da nero | Chicco alato | Falce | Ventaglio alato e tre punte inferiori |
+
+Da controllare a dimensione di gioco le zampe e il bordo delle ali del terzo stadio.
+
+
+
+## 44. Corruzione — Planaria (bozza, 2026-12-28)
+
+Tre forme viste in chat. La [scissione delle planarie](https://biology.ucsd.edu/about/news/article_092517.html) si interrompe nella creatura immaginaria. L'occhio del fianco diventa il centro del corpo condiviso. Rosa acceso, segni petrolio, punte viola, occhi menta e sorrisi innocenti.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Prima gemma | Sviluppo dell'occhio | Proliferazione |
+| Cosa c'è di nuovo | Occhietto sul fianco | Collo eretto | Tre colli indipendenti e base lobata |
+| Cosa si aggiorna | Macchie scure e lobi ricurvi | Occhio laterale dominante e lobi striati | Occhio centrale e disegni ramificati |
+| Posa | Raccolta | Testa alta e coda arricciata | Teste ad altezze diverse |
+| Da nero | Corpo basso con due punte | Curva verticale | Ventaglio a tre bracci |
+
+Proposta per Attorno al domatore. Le tre teste collegano tre avversari e condividono parte dei danni fra loro. Da provare in gioco.
+
+**Le tre teste sono volute (Davide, 2026-12-28).** L'occhio nasce come un'appendice sul fianco, allo stadio 2 cresce su un collo suo, e allo stadio 3 **si scambia con il resto del corpo**: diventa lui la creatura principale, e il corpo di prima è solo una delle teste. Non sono teste aggiunte, è il corpo che passa all'occhio. Claude aveva obiettato che "più teste a ogni stadio" è l'idea facile citata da Masuda nello studio, e che l'occhio tocca il tema del tasso degli occhi (linea 8): con questa spiegazione l'evoluzione ha un perché. Da controllare sui disegni che si legga lo scambio (l'occhio al centro e più grande delle teste) e che non somigli a Hydreigon.
+
+## 41. Aria — Calamaro volante (bozza, 2026-12-28)
+
+Scheda e immagini in `art/concept/bozze/README.md`. Fatto vero: i calamari oceanici escono dall'acqua spinti a getto e planano con pinne e braccia aperte, fino a una trentina di metri ([Università di Hokkaido](https://www.global.hokudai.ac.jp/?p=5792), [Marine Biology 2013](https://link.springer.com/doi/10.1007/s00227-013-2169-9)). Parere di Claude: stadio 1 riuscito; stadi 2 e 3 quasi uguali da neri, e simili a Mantine dei Pokémon. **Davide, 2026-12-28: lo stadio 3 va bene così.**
+
+## Settimo giro — Candidati monoelementali
+
+Ordine di lavoro proposto per questo giro – Fuoco, Acqua, Terra, Aria, Fulmine e Corruzione. Natura e Metallo restano fuori per scelta di Davide, avendo già due design candidati ciascuno.
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.

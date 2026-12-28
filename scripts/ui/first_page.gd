@@ -9,6 +9,8 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus, Tab la scheda dei m
 const ZONE_WORDS: PackedStringArray = ["Sta attorno a te.", "Sta nel campo, in mezzo ai nemici.", "Sta sul perimetro, lontano da te."]
 const STEP_NAMES: PackedStringArray = ["Chi viene con te", "La passiva e le mosse", "La tua classe"]
 const CLASS_KEYS: PackedStringArray = ["Z", "X", "C"]
+const UNKNOWN: String = "???"
+const NEW_WORD: String = "nuovo"
 const EMBER: Color = Color(0.95, 0.51, 0.25)
 const KEY: Color = Color(0.965, 0.64, 0.22)
 const DUSK: Color = Color(0.78, 0.67, 0.6)
@@ -144,9 +146,12 @@ func _question() -> void:
 	elif _state.step == FirstState.Step.WHO:
 		words = "Con chi parti?" if _state.single else "Chi viene con te?"
 	_put(NAME_FONT, Vector2(config.left, config.title_y), words, config.title_size, BONE)
+	var y: float = config.title_y + 52.0
+	if _state.step == FirstState.Step.WHO and not _state.missing_lines.is_empty():
+		var kept: int = _state.monsters.size() - _state.missing_lines.size()
+		_put(ElectricUi.small_font(), Vector2(config.left + 4.0, y), "%d di %d %s con te" % [kept, _state.monsters.size(), "è" if kept == 1 else "sono"], config.line_size, DUSK)
 	if _state.single or _state.step == FirstState.Step.CLASS:
 		return
-	var y: float = config.title_y + 52.0
 	if _state.step == FirstState.Step.WHO:
 		_put(ElectricUi.small_font(), Vector2(config.left + 4.0, y), "%d di %d" % [_state.team.size(), _state.places], config.line_size, DUSK)
 		return
@@ -177,7 +182,7 @@ func _steps() -> void:
 func _chosen_words(k: int) -> String:
 	if k == FirstState.Step.CLASS:
 		return _state.classes[_state.class_index].display_name if _state.class_index >= 0 else "ancora da scegliere"
-	if _state.team.is_empty():
+	if _state.team.is_empty() or _state.single and _state.is_missing(_state.looked):
 		return "ancora nessuno" if k == 0 else ""
 	if k == FirstState.Step.WHO:
 		return ", ".join(Array(_state.team).map(func(index: int) -> String: return _state.monsters[index].name_at(0)))
@@ -198,9 +203,16 @@ func _row() -> void:
 		_spot(_stage.body(_stage._monsters, k), &"figure", k)
 		if k == _state.looked:
 			continue
-		var words: String = _state.monsters[k].name_at(0)
+		var words: String = _name(k)
 		var is_in: bool = not _state.single and _state.team.has(k)
-		_under(place.x, str(k + 1), words, BONE if is_in or k == _state.pointed else EMBER, is_in)
+		var color: Color = DUSK.darkened(0.3) if _state.is_missing(k) else EMBER
+		_under(place.x, str(k + 1), words, BONE if is_in or k == _state.pointed else color, is_in)
+		if k == _state.newest:
+			_put(ElectricUi.small_font(), Vector2(place.x - _wide(ElectricUi.small_font(), NEW_WORD, 21) * 0.5, config.row_name_y + 27.0), NEW_WORD, 21, KEY)
+
+
+func _name(index: int) -> String:
+	return UNKNOWN if _state.is_missing(index) else _state.monsters[index].name_at(0)
 
 
 func _class_row() -> void:
@@ -222,7 +234,7 @@ func _under(x: float, key: String, words: String, color: Color, has_cloth: bool)
 
 
 func _front_name() -> void:
-	var words: String = _state.tamer_class().display_name if _state.step == FirstState.Step.CLASS else _state.monster().name_at(0)
+	var words: String = _state.tamer_class().display_name if _state.step == FirstState.Step.CLASS else _name(_state.looked)
 	var room: float = config.columns[_state.step].position.x - config.name_x - 40.0
 	if _state.step == FirstState.Step.CLASS:
 		room = 640.0
@@ -231,6 +243,10 @@ func _front_name() -> void:
 		fit -= 4
 	var wide: float = _put(NAME_FONT, Vector2(config.name_x, config.name_y), words, fit, BONE)
 	# La stoffa sotto a chi è scelto: chi si guarda soltanto non ce l'ha ancora.
+	if _state.step == FirstState.Step.WHO and _state.newest == _state.looked:
+		_put(ElectricUi.small_font(), Vector2(config.name_x + 6.0, config.name_y - config.name_size * 0.78), NEW_WORD, config.line_size, KEY)
+	if _state.step == FirstState.Step.WHO and _state.is_missing(_state.looked):
+		return
 	if _state.single or _state.step != FirstState.Step.WHO or _state.team.has(_state.looked):
 		_cloths.append(Vector3(config.name_x - 6.0, config.name_y + 30.0, minf(wide + 24.0, room)))
 
@@ -280,6 +296,10 @@ func _try_column() -> void:
 func _tell_monster() -> void:
 	var data: MonsterData = _state.monster()
 	var element: String = " e ".join(data.elements().map(func(one: TypeData) -> String: return one.display_name))
+	if _state.is_missing(_state.looked):
+		_say([[element + ".", BONE], ["Non è ancora con te.", BONE]], config.line_size, 0.0)
+		_say([["Fai un patto con una creatura così, nella brughiera.", DUSK]], config.line_size, 0.0)
+		return
 	_say([[element + ".", BONE], ["%s: %s" % [data.role, data.pitch], BONE]], config.line_size, 0.0)
 	_say([[ZONE_WORDS[data.zone], DUSK]], config.line_size, 0.0)
 	if TechniqueInfo.nature_line(data) != "":
@@ -454,6 +474,10 @@ func _say(pieces: Array[Array], size_wanted: int, before: float, inset: float = 
 
 func _commands() -> void:
 	var rows: Array[Array] = []
+	if _state.sure != "":
+		var asked: float = _put(ElectricUi.small_font(), Vector2(config.left, BOTTOM), _state.sure, KEY_SIZE, BONE)
+		_line([["INVIO", "sì", &"yes", 0], ["ESC", "no", &"no", 0]] as Array[Array], Vector2(config.left + asked + 40.0, BOTTOM))
+		return
 	match _state.step:
 		FirstState.Step.WHO:
 			rows.append(["A D", "guarda gli altri", &"next", 0])
