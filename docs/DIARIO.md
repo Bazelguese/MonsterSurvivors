@@ -6365,6 +6365,17 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
 
+## 2026-12-28 — Scheletri: la revisione di tutti e 72 i mostri
+
+- Davide ha trovato righe nere che si muovono da sole e movimenti poco convincenti: si riguardano tutti e 72 i mostri, contorni e 21 movimenti ognuno.
+- Finite e giudicate dai due video le prime 8 linee (furetto, talpa, medusa, lumaca, cervo, clamidosauro, cavalluccio, scoiattolo): "Vanno bene, continua". Rifatti i tagli, i gesti deboli o copiati e quasi tutte le cadute, dove molti restavano accucciati a testa alta.
+- Corretto un difetto comune: finita una capriola il corpo si srotolava di un giro. Vetrina: prova nuova e giro `--review` da vicino.
+- Seconde 8 linee (colibrì, lemure, tartaruga, tasso, falena, scarabeo, barracuda, sfinge) riviste e giudicate da Davide dai due video: "Vanno bene, continua". Ultime 8 (coniglio, leone, lombrico, squalo, montone, scorpione, pipistrello, axolotl): "Vanno bene". La revisione è finita.
+- Corretto un altro difetto comune: ciò che pende da una zampa (gli sbuffi di Erosfinge) restava indietro di un fotogramma; prova nuova nella vetrina.
+- Controlli finali: vetrina 72 su 72; nel duello le 8 linee del gioco (203 controlli ognuna, 205 la medusa) e nella partita i loro 24 stadi, tutti a posto.
+- Davide: "aggiungi anche tutti gli altri che mancano". Sono 16 linee, gruppi 5-8 di `PIANO_SCHELETRI.md`.
+- Aperto: come si vede Lampuro steso nel duello (la coda è lunga); gli fps sul PC di Davide.
+
 ## 2026-12-28 — Il corpo base del domatore
 
 - Fatto: guardando il modello base insieme ai 12 set è venuto fuori che sotto i vestiti non c'è un corpo (solo collo e sciarpa), e che ogni set rifà le stesse gambe e spalle. Davide: "Fai il corpo base". Nuova ricetta `tools/tamer_base.py`: maglia a maniche arrotolate, avambracci e mani nudi, pantaloni, stivali, viso intero anche senza sciarpa; stesse ossa e movimenti. Vetrina `scenes/tests/test_tamer_base.tscn`. Corretti nel domatore di oggi e nei set sei difetti: buchi in cima a capelli e cappello, polsino staccato, ciuffi che galleggiavano, tacchi neri, puntini sul viso.

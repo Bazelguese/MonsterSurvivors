@@ -7,13 +7,13 @@ from rig_core import Part, ellipse
 SKIN = (50, 44, 45)
 
 
-def lids(eyes, block, ink, skin=SKIN):
-    """Le palpebre: eyes = nome: (x, y, larghezza, altezza)."""
+def lids(eyes, block, ink, skin=SKIN, ring=1.6):
+    """Le palpebre: eyes = nome: (x, y, larghezza, altezza). ring = il bordo attorno: negli occhi piccoli sembra un sorriso."""
     parts = []
     for name, (x, y, wide, high) in eyes.items():
         lid = Part(name, [name], block, ink)
-        lid.fill(ellipse(x, y, wide, high), skin, 1.6)
-        lid.stroke([(x - wide * 0.7, y + high * 0.45), (x, y + high * 0.62), (x + wide * 0.7, y + high * 0.45)], 1.8, ink)
+        lid.fill(ellipse(x, y, wide, high), skin, ring)
+        lid.stroke([(x - wide * 0.7, y + high * 0.46), (x, y + high * 0.5), (x + wide * 0.7, y + high * 0.46)], 1.8, ink)
         parts.append(lid)
     return parts
 
