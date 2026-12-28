@@ -5,7 +5,7 @@ extends Node
 ## effetti che partono da soli, i colpi del boss.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
 ## --only=<pezzo> una parte sola (data, sparks, figure, moves, ways, lone, boss, hits, traps);
-## --who=0..3: chi lancia la mossa fotografata.
+## --who=0..3: chi lancia la mossa fotografata; --only=hits si divide con --part=k/n.
 ## --film=<cartella> niente controlli: fotografa le mosse (in volo, all'impatto
 ## e poco dopo; vuole lo schermo), con --names=fire/flare,... solo quelle, con
 ## --part=k/n una fetta dell'elenco e --way=1..3 il modo di riprenderla.
@@ -49,6 +49,8 @@ const OWN: Dictionary = {
 	"common/incoraggia": Act.SUPPORT, "common/lecca_ferite": Act.SUPPORT, "common/riparo": Act.SUPPORT,
 	# Le mosse a due scheletri che non seguono il loro gesto.
 	"metal/whetstone": Act.ASSAULT, "nature/taproot": Act.SHOT, "corruption/bloodletting": Act.ASSAULT,
+	"fire/backdraft": Act.SHOT, "earth/mud_pack": Act.SUPPORT, "air/crosswind": Act.SUPPORT, "lightning/jump_start": Act.SUPPORT,
+	"metal/shrapnel": Act.SHOT, "corruption/scapegoat": Act.SUPPORT,
 }
 
 static var CONFIG: DuelStageConfig = (load("res://data/config/duel_stage.tres") as DuelStageConfig).played()
@@ -735,6 +737,7 @@ func _check_lone() -> void:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
 			if effect.kind == DuelMoveEffect.Kind.TRAP and effect.damage > 0.0 and (_duel.get("_moves") as DuelMoves).placed.is_empty():
 				_place(moves[title], effect)
+				(_duel.get("_moves") as DuelMoves).placed[0].damage = effect.damage
 	_play(0)
 	for k: int in 2:
 		await _wait_for("choices_offered", k + 1)
@@ -834,6 +837,11 @@ const NO_DAMAGE: Array[String] = ["body/wing_buffet", "body/evil_eye", "body/tan
 func _check_hits() -> void:
 	var moves: Dictionary = all_moves()
 	var found: int = 0
+	# "--part=k/n" ne fa una fetta (le due code nell'ultima).
+	var part: PackedStringArray = PackedStringArray(["1", "1"])
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--part="):
+			part = option.trim_prefix("--part=").split("/")
 	_check("una reazione per ogni voce dell'elenco", CONFIG.reactions.size() == DuelMoveData.Reaction.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
@@ -842,7 +850,7 @@ func _check_hits() -> void:
 			continue
 		found += 1
 		# Scoppia un giro dopo: la guarda _check_burst.
-		if data.delayed:
+		if data.delayed or found % part[1].to_int() != part[0].to_int() - 1:
 			continue
 		_check("%s: il colpo ha la sua rincorsa" % title, CONFIG.sheet_leads.has(data.hit_sheet) and CONFIG.lead_of(move) < CONFIG.numbers_of(CONFIG.act_of(move)).impact())
 		var tall: float = data.hit_sheet.frame_size.y / data.hit_sheet.pixels_per_unit
@@ -869,13 +877,15 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
+	_check("i colpi disegnati per il duello sono 91", found == 91, "%d" % found)
+	if part[0] != part[1]:
+		return
 	await _check_swarm(moves["corruption/shadow_brood"])
 	await _check_swarm(moves["nature/sproutlings"])
 	await _check_two_swarms(moves)
 	await _check_again(moves)
 	await _check_answers(moves)
 	await _check_wounds(moves)
-	_check("i colpi disegnati per il duello sono 87", found == 87, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
@@ -1008,6 +1018,9 @@ func _check_answers(moves: Dictionary) -> void:
 			continue
 		found += 1
 		var toll: DuelMoveEffect = move.duel.effect_of(DuelMoveEffect.Kind.HIT_TOLL)
+		if toll == null and move.duel.effect_of(DuelMoveEffect.Kind.TAMER_RIPOSTE) == null:
+			await _check_soft_answer(title, move)
+			continue
 		await _open(3, null)
 		_place(move, toll if toll != null else move.duel.effect_of(DuelMoveEffect.Kind.TAMER_RIPOSTE))
 		_play(0)
@@ -1019,7 +1032,23 @@ func _check_answers(moves: Dictionary) -> void:
 		await _wait_for("boss_attack_finished")
 		if toll != null:
 			_check("%s: una puntura per colpo tirato" % title, _count("move_struck") == _count("hit_resolved"), "%d su %d" % [_count("move_struck"), _count("hit_resolved")])
-	_check("le mosse che rispondono sono 2", found == 2, "%d" % found)
+	_check("le mosse che rispondono sono 6", found == 6, "%d" % found)
+
+
+# Chi risponde lasciando uno stato, senza danno: Mud Pack, Crosswind e Scapegoat quando
+# arriva l'attacco, Jump Start quando prende le cariche del boss.
+func _check_soft_answer(title: String, move: TechniqueData) -> void:
+	await _open(3, move)
+	var charges: bool = move.duel.effect_of(DuelMoveEffect.Kind.TAKE_CHARGES) != null
+	if charges:
+		_duel._states.apply(TypeData.ElementState.CHARGED, 3)
+	_duel._life.fill(1000.0)
+	_play(1)
+	await _wait_for("move_struck", 1, 30.0, true)
+	_check("%s risponde: il disegno si vede una volta, senza danno" % title, _shown_sizes(move.duel.answer_sheet).size() == 1 and _count("boss_state_damage") == 0, "%d e %d" % [_shown_sizes(move.duel.answer_sheet).size(), _count("boss_state_damage")])
+	_check("%s risponde: il disegno batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
+	if not charges:
+		_check("%s risponde: la scena non ferma gli attacchi" % title, float(_stage.get("_busy_left")) <= 0.0)
 
 
 # Fa passare questi inizi di turno del boss, con soli attacchi base.
@@ -1122,7 +1151,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono sei", found == 6, "%d" % found)
+	_check("le trappole sono otto", found == 8, "%d" % found)
 
 
 # --- I colpi del boss volano ---

@@ -2005,7 +2005,9 @@ func waiting() -> PackedStringArray:
 			Kind.GUARD:
 				if item.effect.one_attack:
 					out.append("%s su %s: prossimo attacco −%d%%" % [title, duel.fighter_title(item.count) if item.count >= 0 else "domatore", roundi((1.0 - item.share) * 100.0)])
-			Kind.LINGER, Kind.RETURN, Kind.HEAL_LATER, Kind.FLOOD:
+			Kind.FLOOD:
+				out.append(("%s: il segno torna ×%d (%d)" % [title, item.count, item.turns]) if item.count > 0 else "%s (%d)" % [title, item.turns])
+			Kind.LINGER, Kind.RETURN, Kind.HEAL_LATER:
 				out.append("%s (%d)" % [title, item.turns])
 			Kind.CREATURES:
 				out.append("%s ×%d (%d)" % [title, item.count, item.turns])

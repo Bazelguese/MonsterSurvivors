@@ -1220,6 +1220,69 @@ func _check_mixed() -> void:
 		_reads("%s: la fiamma aspetta un compagno" % who, "la prossima mossa di un compagno", "chips")
 		_check_places("%s, fiamma" % who)
 		_apart("chips", "%s, fiamma" % who)
+	await _check_mixed_two()
+
+
+# La seconda serie: le voci con e senza quello che chiedono, "su chi?", e cosa resta in attesa.
+func _check_mixed_two() -> void:
+	for count: int in [2, 3, 4]:
+		for files: Array in [["water/flash_flood", "nature/nectar_theft", "metal/shrapnel", "lightning/jump_start"], ["earth/mud_pack", "air/crosswind", "corruption/scapegoat", "fire/backdraft"], ["body/chomp", "earth/boulder_toss", "body/battering_ram", "body/eye_beam"]]:
+			var who: String = "%s e compagne, %d mostri" % [(files[0] as String).get_file(), count]
+			var setup: DuelSetup = _with_bench(count)
+			var moves: Array[TechniqueData] = []
+			for file: String in files:
+				moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+			for fighter: DuelFighter in setup.fighters:
+				fighter.moves = moves
+				fighter.life = fighter.max_life * 0.5
+			await _open(setup)
+			await _go_near()
+			await _check_rows(who)
+			for state: int in [TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CHARGED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.SLOW]:
+				_duel._states.apply(state, 3 if state == TypeData.ElementState.CHARGED else 1)
+			_duel._emit_states()
+			_duel._offer()
+			await _settle()
+			await _check_rows("%s, con gli stati" % who)
+			_check_places("%s, con gli stati" % who)
+			_apart("chips", "%s, con gli stati" % who)
+			if files[0] == "water/flash_flood":
+				_press(&"pick_2")
+				_wait_offer()
+				await _settle()
+				_reads("%s: la pozza" % who, "il segno torna", "chips")
+				await _go_near()
+				_press(&"pick_3")
+				_wait_offer()
+				await _settle()
+				_reads("%s: il nettare" % who, "la prossima mossa di un compagno", "chips")
+				_check_places("%s, in attesa" % who)
+				_apart("chips", "%s, in attesa" % who)
+			elif files[0] == "earth/mud_pack":
+				var actor: int = _hud.state.fighter
+				var mate: int = (actor + 1) % count
+				_press(&"pick_4")
+				await _settle()
+				_reads("%s: Scapegoat chiede su chi" % who, "su chi?", "name")
+				for title: String in _hud.state.names:
+					_reads("%s, su chi" % who, title, "fan")
+				_apart("fan", "%s, su chi" % who)
+				_apart("name", "%s, su chi" % who)
+				_check("%s, su chi: il ventaglio è nello schermo e non copre gli occhi del boss" % who, SCREEN.encloses(_hud.part_rects()["fan"]) and not _covers_eyes(_hud.part_rects()["fan"]))
+				# La telecamera va sul compagno col cursore: è lui che si deve vedere.
+				var eyed: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(mate).middle())
+				_check("%s, su chi: chi si sceglie si vede" % who, SCREEN.has_point(eyed) and not _hud.part_rects()["fan"].has_point(eyed), str(eyed))
+				_press(&"ui_cancel")
+				await _settle()
+				_press(&"pick_2")
+				await _settle()
+				_reads("%s: anche Mud Pack" % who, "su chi?", "name")
+				_press(StringName("pick_%d" % (mate + 2)))
+				_wait_offer()
+				await _settle()
+				_reads("%s: la crosta aspetta" % who, "prossimo attacco −", "chips")
+				_check_places("%s, crosta" % who)
+				_apart("chips", "%s, crosta" % who)
 
 
 # La riserva sta nello schermo, si legge, e non tocca niente: nemmeno i tasti in basso.

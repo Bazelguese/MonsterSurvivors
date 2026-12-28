@@ -156,7 +156,7 @@ DUEL |= {
                        [("HEAL", dict(amount=0.1)), ("GUARD", dict(amount=0.6, turns=1, one_attack=True, tick_state=UNBALANCED))],
                        (RESCUES, "−25%, poi recupera il 10% della vita. Il boss resta sbilanciato.",
                         [("CUT", dict(amount=0.25)), ("HEAL", dict(amount=0.1)), ("STATE", dict(state=UNBALANCED))])),
-    "nature/nectar_theft": (LIGHT, PUSH, "ASSAULT", "Un colpo leggero. Se il boss è indebolito, la prossima mossa di un compagno fa molto più danno. Lui resta indebolito.",
+    "nature/nectar_theft": (LIGHT, PUSH, "SHOT", "Un colpo leggero. Se il boss è indebolito, la prossima mossa di un compagno fa molto più danno. Lui resta indebolito.",
                             "", dict(damage=15.0),
                             [("NEXT_MATE", dict(amount=0.3, note="la prossima mossa di un compagno +{nectar}%",
                                                 needs=dict(when=IF_WEAKENED, text_off="se è indebolito, un compagno fa di più")))]),

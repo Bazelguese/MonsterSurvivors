@@ -156,7 +156,7 @@ class FlashFlood(Lasting):
         wet = (far <= 1.0) & (x <= head)
         frame.fill(wet, 2, MAIN, 0.5 * fade)
         frame.fill(wet & (far <= 0.9), 3, MAIN, 0.55 * fade)
-        frame.fill(wet & (far > 0.94), 6, MAIN, 0.95 * fade)
+        frame.fill(wet & (far > 0.95), 5, MAIN, 0.9 * fade)
         # Le increspature: strisce corte che scorrono.
         ripple = np.sin(x * 0.22 - phase * math.tau) * np.sin(y * 0.5 + x * 0.05)
         frame.fill(wet & (far < 0.86) & (ripple > 0.84), 5, MAIN, 0.85 * fade)
@@ -194,43 +194,47 @@ class FlashFlood3D:
 
 
 class MudPack(Effect):
-    """Mud Pack: manate di fango saltano su da terra e si spalmano attorno a chi va protetto, dal basso in alto; l'ultima fa il cappello, poi la crosta si asciuga e si crepa."""
+    """Mud Pack: manate di fango saltano su da terra e si spalmano addosso a chi va protetto, dai piedi alle spalle; il volto resta fuori, poi la crosta si asciuga e si crepa."""
 
     RADIUS = 1.3
     SIZE = (76, 88)
     ORIGIN = (38, 68)
     SECONDS = 1.05
     PREVIEW = "earth"
-    PATS = ((-13, -3, 9.5), (13, -4, 9.5), (-17, -15, 9.0), (17, -16, 9.0), (0, 1, 9.5), (-12, -27, 9.0), (12, -28, 9.0), (0, -34, 9.5))
+    THROWS = ((-14, -2), (13, -3), (0, 3), (-19, -14), (19, -15), (-14, -25), (14, -26))
 
     def draw(self, frame):
         t = self.t
         fade = 1.0 - clamp01((t - 0.82) / 0.2)
         frame.ring(0, 0, 21 * ease_out(clamp01(t / 0.14)), 1.5, 3, MAIN, 0.8 * (1.0 - clamp01((t - 0.3) / 0.3)))
-        stuck = []
-        for n, (x, y, r) in enumerate(self.PATS):
-            late = 0.045 * n
-            v = clamp01((t - late) / 0.15)
-            if t < late:
-                continue
-            if v < 1.0:
-                fx = x * (1.5 - 0.5 * v)
-                fy = 3 + (y - 3) * v - 12 * math.sin(math.pi * v)
-                clod(frame, fx, fy, r * 0.6, n)
-                continue
-            stuck.append((n, x, y, r * (1.0 + 0.3 * max(0.0, 1.0 - (t - late - 0.15) / 0.1))))
-        # Una crosta sola: prima tutti i bordi, poi il corpo, poi la luce.
-        for less, shift, step in ((1.0, 0.0, 1), (0.84, 0.0, 3), (0.5, 0.22, 4)):
-            for n, x, y, r in stuck:
-                frame.disc(x - r * shift, y - r * shift, r * less, step, MAIN, fade)
-        dry = clamp01((t - 0.55) / 0.15)
-        for n, x, y, r in stuck:
-            if dry < 1.0:
-                frame.disc(x - r * 0.4, y - r * 0.45, 1.3, 7, MAIN, fade * (1.0 - dry))
-            if dry > 0.0 and n % 3 != 1:
-                line = zigzag(910 + n, x - r * 0.8, y - r * 0.5, x + r * 0.7, y + r * 0.6, 1.8, 4)
-                for (ax, ay), (bx, by) in zip(line, line[1:]):
-                    frame.line(ax, ay, bx, by, 1, MAIN, fade * dry)
+        # La crosta: una fascia sola, grossa ai piedi e sottile alle spalle, coi bordi a grumi.
+        up = clamp01((t - 0.12) / 0.34)
+        if up > 0.0:
+            dx, dy = frame.px / 1.12, frame.py + 14
+            dist, turn = np.hypot(dx, dy), np.arctan2(dx, dy)
+            side = np.abs(turn)
+            half = 7.6 - 1.7 * side
+            lumps = 1.3 * np.sin(turn * 7 + 0.6) + 0.8 * np.sin(turn * 12 + 2.0)
+            out, into = 18 + half + lumps, 18 - half + 0.8 * np.sin(turn * 9 + 1.0)
+            there = side <= 2.35 * up + 0.12 * np.sin(dist * 0.9)
+            frame.fill(there & (dist <= out + 1.3) & (dist >= into - 1.3), 1, MAIN, fade)
+            body = there & (dist <= out) & (dist >= into) & (side <= 2.28 * up)
+            frame.fill(body, 3, MAIN, fade)
+            frame.fill(body & (dist >= into + 0.8) & (dist <= 18 + 0.5 * lumps), 4, MAIN, fade)
+            dry = clamp01((t - 0.55) / 0.15)
+            frame.fill(body & (dist >= into + 1.2) & (dist <= into + 3.2) & (np.sin(turn * 5) > 0.35), 6, MAIN, fade * (1.0 - dry))
+            if dry > 0.0:
+                for n in range(8):
+                    way = (n - 3.5) * 0.56
+                    c, s = math.cos(way), math.sin(way)
+                    near, far = 18 - (6.4 - 1.5 * abs(way)), 18 + (7.0 - 1.6 * abs(way))
+                    line = zigzag(910 + n, s * near * 1.12, c * near - 14, s * far * 1.12 + 2, c * far - 14, 2.2, 4)
+                    for (ax, ay), (bx, by) in zip(line, line[1:]):
+                        frame.line(ax, ay, bx, by, 1, MAIN, fade * dry)
+        for n, (x, y) in enumerate(self.THROWS):
+            v = (t - 0.045 * n) / 0.16
+            if 0.0 <= v < 1.0:
+                clod(frame, x * (1.5 - 0.5 * v), 3 + (y - 3) * v - 12 * math.sin(math.pi * v), 4.4, n)
 
 
 class MudPack3D:
