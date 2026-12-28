@@ -266,6 +266,17 @@ func _test_misti() -> void:
 			for copy: FruitRecipe.Copy in _recipe(names).arrange(0.9, CONFIG.wave_most):
 				last = maxf(last, copy.order)
 		_check(last > 0.9 and last <= CONFIG.wave_most + 0.001, "%s: l'ultima onda è larga al più %.1f volte" % [names, widest], last)
+	# Tre frutti che ingrandiscono non fanno un colpo largo come lo schermo; il danno resta tutto.
+	var huge: FruitRecipe = _recipe(["cocomerone*", "mangostanco*", "fragolosa*"]).tuned(1.0, 50.0, CONFIG.size_most)
+	_check(_near(huge.size, CONFIG.size_most, 0.001) and huge.damage > 50.0, "tre frutti che ingrandiscono: al più %.0f volte" % CONFIG.size_most, [huge.size, huge.damage])
+	await _clear_all()
+	var many: Array[int] = _row(range(12).map(func(n: int) -> float: return 1.5 + n * 0.5))
+	_fire(["cocomerone*", "fragolosa*"], FERRET_SHOT)
+	var broad: float = 0.0
+	while _flying.active_count() > 0:
+		broad = maxf(broad, _first().radius)
+		await get_tree().process_frame
+	_check(broad > 0.0 and broad <= FERRET_SHOT.radius * CONFIG.size_most + 0.01, "e nemmeno crescendo in volo", [broad, many.size()])
 	# Chi striscia e non ha nessuno a tiro non attacca: non chiama, non si stanca, si carica.
 	_squad.replace_monster(BIRD, load("res://data/monsters/lumaca_felce.tres"), 1, null)
 	_squad.replace_monster(JELLY, load("res://data/monsters/talpa_geode.tres"), 1, null)

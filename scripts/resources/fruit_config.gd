@@ -17,6 +17,8 @@ extends Resource
 @export var strikes_most: float = 24.0
 ## Quanto fanno agli élite i colpi in più (il colpo originale fa sempre tutto).
 @export var copy_elite_share: float = 0.35
+## Quanto può ingrandirsi un colpo, tutti i frutti insieme. Il danno no: quello cresce lo stesso.
+@export var size_most: float = 4.0
 ## Onde in più: ognuna parte dopo, ed è più larga.
 @export var wave_gap_seconds: float = 0.18
 @export var wave_growth: float = 1.35

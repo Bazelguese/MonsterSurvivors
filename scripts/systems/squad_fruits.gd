@@ -171,7 +171,7 @@ func _attack_now(i: int) -> FruitRecipe:
 		if pace.waited > wait(i) * _squad.monsters[i].base_attack_interval + _squad.fruit_config.rush_rest:
 			pace.rush = 0
 		pace.rush += 1 if made.rush_step > 0.0 else 0
-		pace.now = made.tuned(clampf(pace.waited / _squad.fruit_config.wait_seconds, 0.0, 1.0), pace.eaten)
+		pace.now = made.tuned(clampf(pace.waited / _squad.fruit_config.wait_seconds, 0.0, 1.0), pace.eaten, _squad.fruit_config.size_most)
 		pace.eaten = 0.0
 		var slowed: float = _slowed(i, made)
 		if slowed > 1.0:

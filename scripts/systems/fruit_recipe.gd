@@ -199,13 +199,13 @@ func rushed(rush: int) -> float:
 
 
 ## Com'è adesso, dopo aver aspettato una parte waited (0-1) della carica e aver toccato eaten nemici
-## col colpo prima. Se non cambia niente è questa stessa.
-func tuned(waited: float, eaten: float) -> FruitRecipe:
+## col colpo prima. size_most: quanto può ingrandirsi in tutto. Se non cambia niente è questa stessa.
+func tuned(waited: float, eaten: float, size_most: float) -> FruitRecipe:
 	var more: float = (1.0 + wait_growth * waited) * grown(eaten)
 	if more == 1.0:
 		return self
 	var now: FruitRecipe = clone()
-	now.size *= more
+	now.size = minf(size * more, maxf(size_most, size))
 	now.damage *= more
 	now.long = (1.0 + now.size) * 0.5
 	return now

@@ -9,6 +9,7 @@
 - Le onde a ventaglio (medusa) si aprono tre volte più degli altri colpi: più strette si sovrapporrebbero — un numero.
 - Le scie della lumaca con Ventananas e Kumquattro stanno affiancate: una scia è dove cammina lei — solo aspetto.
 - Con più di quattro onde insieme stanno più fitte, e la più grande è sempre al massimo due volte e mezza la prima: senza questo Doppianana e Mirtilotto facevano onde larghe come lo schermo — un numero.
+- Un colpo si ingrandisce al massimo quattro volte, tutti i frutti insieme; il danno cresce lo stesso — un numero.
 - Concedro chiama un compagno al più una volta per attacco, non per ogni graffio o ago; da maturo, con un compagno solo, lo chiama una volta — un numero.
 - Il fantasma della lumaca ricalca la scia; quello del raggio tiene acceso il suo raggio — nessun costo.
 - Pesca grossa gira di 360 gradi al secondo, non 240: con 240 chi sta di lato vicino non lo prendeva mai — un numero.

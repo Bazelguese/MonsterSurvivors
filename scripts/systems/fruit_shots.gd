@@ -805,7 +805,7 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 func _grow(one: Shot, count: int) -> void:
 	one.eaten += count
 	var grown: float = one.volley.recipe.grown(one.eaten)
-	one.radius = one.first_radius * grown
+	one.radius = one.first_radius * minf(grown, maxf(config.size_most / one.volley.recipe.size, 1.0))
 	one.attack.damage = one.first_damage * grown
 
 
