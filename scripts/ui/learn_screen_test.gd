@@ -466,7 +466,7 @@ func _check_longest_notes() -> void:
 	var probes: Array[ChoiceRibbon] = []
 	for shape: int in 3:
 		var probe: ChoiceRibbon = ChoiceRibbon.new()
-		probe.ribbon_width = [ChoiceRibbon.WIDTH, SLOT_WIDTH, PactScreen.SLOT_WIDTH][shape]
+		probe.ribbon_width = [ChoiceRibbon.WIDTH, SLOT_WIDTH, SLOT_WIDTH - 10.0][shape]
 		probe.compact = shape > 0
 		probe.slim = shape == 2
 		probes.append(probe)

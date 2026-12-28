@@ -50,16 +50,8 @@ const CHOICE_TALL: float = 98.0
 const CHOICE_GAP: float = 34.0
 ## Pagina 2: le mosse che ha, in colonna; fin dove possono arrivare.
 const SLOTS_AT: Vector2 = Vector2(58.0, 170.0)
-const SLOT_WIDE: float = 968.0
-const SLOT_TALL: float = 86.0
-const SLOT_GAP: float = 30.0
-const SLOT_LINE: int = 26
-const SLOT_LINE_STEP: float = 30.0
 const SLOTS_END: float = 950.0
 const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti; se era in coda esce dalla coda e il Focus torna."
-## Le righe dei fatti che si leggono come prezzo, in rosso, e non fra i numeri.
-const PRICE_ROWS: PackedStringArray = ["CARTE PERSE", "GEMMA PERSA"]
-
 ## I tipi di potenziamento delle mosse: per contare i numeri di una mossa coi
 ## suoi potenziamenti. Vuoto: valgono i numeri del file.
 @export var move_upgrades: MoveUpgradesConfig
@@ -160,7 +152,8 @@ func on_evolution_changed(active: bool) -> void:
 
 
 func _refresh_back() -> void:
-	_over_cards = _cards_open or _evolution_open
+	# Sopra l'evoluzione copre tutto: lì sotto non c'è la squadra.
+	_over_cards = _cards_open and not _evolution_open
 	if _board != null:
 		_board.is_cut = _over_cards
 
@@ -495,8 +488,8 @@ func _build() -> void:
 	_choices.across = true
 	_choices.gap = CHOICE_GAP
 	_slots = ChoiceList.new()
-	_slots.gap = SLOT_GAP
-	_slots.turns = PackedFloat32Array([-0.006, 0.005, -0.004, 0.006])
+	_slots.gap = MoveSlab.GAP
+	_slots.turns = MoveSlab.TURNS
 	_back_button = ChoiceKey.new()
 	_back_button.setup("Esc", "Indietro")
 	_back_button.position = Vector2(1884.0 - _back_button.size.x, 24.0)
@@ -532,38 +525,8 @@ func _slot_facts(k: int) -> ChoiceFacts:
 	return facts
 
 
-# Una lastra della pagina 2: la mossa del posto k. Il prezzo non sta fra i numeri: è scritto in rosso.
+# Una lastra della pagina 2: la mossa del posto k.
 func _slot(k: int) -> ChoiceSlab:
-	var slab: ChoiceSlab = ChoiceSlab.new()
-	slab.facts = _slot_facts(k)
-	slab.enabled = _can_leave(k)
-	var gem: String = ""
-	var rows: Array[PackedStringArray] = []
-	for row: PackedStringArray in slab.facts.rows:
-		if row[0] == PRICE_ROWS[1]:
-			gem = row[2]
-		elif row[0] != PRICE_ROWS[0]:
-			rows.append(row)
-	slab.facts.rows = rows
-	# Il rombo delle firme non è nel carattere dell'interfaccia: lo dice la parola.
-	slab.facts.tag = slab.facts.tag.replace(" ◆", "").replace("◆ ", "")
-	var lost: int = _upgrade_times(_moves[k])
-	var price: PackedStringArray = PackedStringArray()
-	if lost > 0:
-		price.append("1 carta" if lost == 1 else "%d carte" % lost)
-	if gem != "":
-		price.append("la gemma %s" % gem)
-	var kind: String = "Firma" if _signatures[k] == 1 else slab.facts.who
-	if not slab.enabled:
-		slab.brief = "Ultima firma, resta"
-	else:
-		slab.brief = kind if price.is_empty() else "%s  ·  perde %s" % [kind, " e ".join(price)]
-		slab.warning = "" if price.is_empty() else "Perde %s" % " e ".join(price)
-	slab.key_text = str(k + 1)
-	slab.tones = _move_tones(_moves[k])
-	slab.wide = SLOT_WIDE
-	slab.short_tall = SLOT_TALL
-	slab.line = SLOT_LINE
-	slab.line_step = SLOT_LINE_STEP
+	var slab: ChoiceSlab = MoveSlab.make(str(k + 1), _slot_facts(k), _move_tones(_moves[k]), _signatures[k] == 1, _upgrade_times(_moves[k]), "" if _can_leave(k) else "Ultima firma, resta")
 	slab.side = -1.0
 	return slab

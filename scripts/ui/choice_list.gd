@@ -12,6 +12,9 @@ signal pointed(index: int)
 
 ## In riga invece che in colonna.
 var across: bool = false
+## In riga: quante per riga (0 = tutte), e lo spazio fra una riga e l'altra.
+var columns: int = 0
+var row_gap: float = 30.0
 var gap: float = 34.0
 ## Di quanto è storta ogni lastra, a turno.
 var turns: PackedFloat32Array = PackedFloat32Array([0.0])
@@ -83,12 +86,10 @@ func point(index: int) -> void:
 	if index == _cursor or index < 0 or index >= _slabs.size():
 		return
 	_cursor = index
-	var at: Vector2 = _from
 	for k: int in _slabs.size():
 		var is_lit: bool = k == _cursor
 		var tall: float = (_slabs[k].short_tall if across or not is_lit else _open)
-		_slabs[k].settle(at, tall, is_lit)
-		at += Vector2(_slabs[k].wide + gap, 0.0) if across else Vector2(step_x, tall + gap)
+		_slabs[k].settle(place_of(k), tall, is_lit)
 	pointed.emit(_cursor)
 
 
@@ -107,10 +108,17 @@ func slab_at(spot: Vector2) -> int:
 
 ## Dove sta la lastra k, senza i suoi movimenti.
 func place_of(k: int) -> Vector2:
+	if across:
+		@warning_ignore("integer_division")
+		return _from + Vector2((_slabs[k].wide + gap) * (k % _per_row()), (_slabs[k].short_tall + row_gap) * (k / _per_row()))
 	var at: Vector2 = _from
 	for n: int in k:
-		at += Vector2(_slabs[n].wide + gap, 0.0) if across else Vector2(step_x, _slabs[n].size.y + gap)
+		at += Vector2(step_x, _slabs[n].size.y + gap)
 	return at
+
+
+func _per_row() -> int:
+	return maxi(columns if columns > 0 else _slabs.size(), 1)
 
 
 ## I tasti che guardano e prendono. Vero se il tasto era suo.
@@ -129,6 +137,12 @@ func press(event: InputEvent) -> bool:
 		if event.is_action_pressed(on[k]):
 			point((_cursor + 1) % _slabs.size())
 			return true
+	if across and _per_row() < _slabs.size():
+		for k: int in 2:
+			if event.is_action_pressed([&"move_up", &"move_down"][k]) or event.is_action_pressed([&"ui_up", &"ui_down"][k]):
+				var next: int = _cursor + _per_row() * (k * 2 - 1)
+				point(next if next >= 0 and next < _slabs.size() else _cursor)
+				return true
 	if event.is_action_pressed(&"focus_accept"):
 		picked.emit(_cursor)
 		return true

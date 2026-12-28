@@ -85,6 +85,8 @@ var sprite: Texture2D = null
 var enabled: bool = true
 ## È quella guardata. La cambia ChoiceList.
 var lit: bool = false
+## Dove se ne prendono più d'una (mosse d'inizio): 1 = presa (accesa), 0 = no (spenta), anche se guardata.
+var picked: int = -1
 ## La riga sotto il nome quando è chiusa.
 var brief: String = ""
 ## Quello che si perde scegliendola: prima riga da aperta, in rosso.
@@ -128,6 +130,8 @@ func settle(at: Vector2, tall: float, is_lit: bool) -> void:
 	lit = is_lit
 	_place = at
 	size = Vector2(wide, tall)
+	# In riga il bordo bianco passa sopra alle vicine.
+	z_index = 1 if is_lit else 0
 	pivot_offset = size * 0.5
 	_move()
 	_carve()
@@ -255,8 +259,9 @@ func _ticket_tall() -> float:
 
 
 func _ticket_rect() -> Rect2:
-	var tall: float = head_tall() - 24.0 if lit else size.y - 18.0
-	return Rect2(wide - RIGHT - TICKET, 12.0 if lit else 9.0, TICKET, tall)
+	var is_open: bool = lit and not is_plain
+	var tall: float = head_tall() - 24.0 if is_open else size.y - 18.0
+	return Rect2(wide - RIGHT - TICKET, 12.0 if is_open else 9.0, TICKET, tall)
 
 
 static func _ticket_room() -> float:
@@ -295,7 +300,7 @@ func words() -> Array[Word]:
 	var top: float = head_tall() if lit else size.y
 	if key_text != "":
 		var key: int = Enamel.fit(key_text, 70 if lit else 46, 60.0)
-		out.append(Word.of(key_text, key, _key_at() + Vector2(-1.0, key * 0.32), colors.dark_ink if lit and enabled else colors.paper, 0.5, not lit or not enabled))
+		out.append(Word.of(key_text, key, _key_at() + Vector2(-1.0, key * 0.32), colors.dark_ink if _is_full() and enabled else colors.paper, 0.5, not _is_full() or not enabled))
 	var sub: String = facts.subtitle if lit and not is_plain else brief
 	# Una lastra bassa ha anche il nome più piccolo, se no la riga sotto tocca il bordo.
 	var big: int = Enamel.fit(facts.title, TITLE_LIT if lit and not is_plain else mini(TITLE, int(top * 0.54)), room)
@@ -325,19 +330,20 @@ static func _cut(text: String, big: int, room: float) -> String:
 
 
 func _ticket_words(out: Array[Word]) -> void:
+	var is_open: bool = lit and not is_plain
 	var rect: Rect2 = _ticket_rect()
 	var from: float = rect.position.x + TICKET_PAD
 	var to: float = rect.end.x - TICKET_PAD
 	var y: float = rect.position.y
-	var bottom: float = rect.end.y - (PIPS_TALL if lit and facts.pips_max > 0 else 0.0)
+	var bottom: float = rect.end.y - (PIPS_TALL if is_open and facts.pips_max > 0 else 0.0)
 	var colors: EnamelConfig = Enamel.CONFIG
 	# Chiusa: più numeri solo se stanno su due righe, se no il primo.
-	var is_list: bool = facts.rows.size() > 1 and (lit or (_is_one_line(facts.rows[0]) and _is_one_line(facts.rows[1])))
+	var is_list: bool = facts.rows.size() > 1 and (is_open or (_is_one_line(facts.rows[0]) and _is_one_line(facts.rows[1])))
 	# In una lastra bassa anche un numero solo sta su una riga.
-	is_list = is_list or not lit and size.y < 100.0 and facts.rows.size() == 1
+	is_list = is_list or not is_open and size.y < 100.0 and facts.rows.size() == 1
 	if is_list:
-		var shown: int = facts.rows.size() if lit else mini(facts.rows.size(), 2)
-		var pace: float = minf(ROW_STEP, (bottom - y - 2.0) / shown) if not lit else ROW_STEP
+		var shown: int = facts.rows.size() if is_open else mini(facts.rows.size(), 2)
+		var pace: float = minf(ROW_STEP, (bottom - y - 2.0) / shown) if not is_open else ROW_STEP
 		var number: int = mini(ROW, int(pace * 0.88))
 		var step: float = 0.0
 		for k: int in shown:
@@ -356,7 +362,7 @@ func _ticket_words(out: Array[Word]) -> void:
 			y += pace
 	else:
 		_single(out, facts.rows[0], from, to, y, bottom)
-	if lit and facts.pips_max > 0:
+	if is_open and facts.pips_max > 0:
 		out.append(Word.of(facts.pips_label.to_lower(), LABEL, Vector2(from + PIP_STEP * facts.pips_max + 2.0, rect.end.y - 15.0), DIM))
 
 
@@ -400,6 +406,11 @@ func _change(out: Array[Word], row: PackedStringArray, at: Vector2, big: int, al
 
 # --- Disegno -----------------------------------------------------------------------------------
 
+# Coi suoi colori accesi.
+func _is_full() -> bool:
+	return lit if picked < 0 else picked == 1
+
+
 func _key_at() -> Vector2:
 	return Vector2(26.0 if lit and not is_plain else 30.0, (head_tall() if lit else size.y) * 0.5)
 
@@ -416,8 +427,9 @@ func _carve() -> void:
 		_sheet.flat(shape, colors.paper)
 		_sheet.flat(_outline(rim - (Vector2(10.0, 8.0) if is_plain else Vector2(13.0, 11.0))), colors.ink)
 	else:
-		skin = Enamel.dimmed(skin)
 		_sheet.flat(PackedVector2Array([Vector2(-20.0, -7.0), Vector2(wide * 0.5, -13.0), Vector2(wide + 18.0, -8.0), Vector2(wide + 4.0, top + 12.0), Vector2(wide * 0.45, top + 14.0), Vector2(-14.0, top + 7.0)]), colors.ink)
+	if not _is_full():
+		skin = Enamel.dimmed(skin)
 	_sheet.plate(Enamel.blade(Vector2.ZERO, Vector2(wide, top), 0.0, 0.0 if lit and not lines().is_empty() else TIP, -6.0), skin, 11.0 if lit else 7.0, Vector2.ZERO, Vector2(wide, 0.0), top - 8.0,
 			EnamelSheet.FULL, 0.0, null, null, false)
 	if facts != null and not facts.rows.is_empty():
@@ -429,7 +441,7 @@ func _carve() -> void:
 				var is_new: bool = not is_had and k < facts.pips_have + facts.pips_gain
 				_sheet.gem(Vector2(rect.position.x + TICKET_PAD + 6.0 + PIP_STEP * k, rect.end.y - 23.0), PIP, colors.charge if is_new else skin if is_had else colors.off, 1.0 if is_had or is_new else 0.0, 4.0)
 	if key_text != "":
-		_sheet.gem(_key_at(), 48.0 if lit and not is_plain else 34.0, colors.charge if lit and enabled else skin, 1.0, 8.0 if lit else 6.0, true)
+		_sheet.gem(_key_at(), 48.0 if lit and not is_plain else 34.0, colors.charge if _is_full() and enabled else skin, 1.0, 8.0 if lit else 6.0, true)
 	_sheet.commit()
 
 

@@ -204,7 +204,7 @@ static func diamond(at: Vector2, radius: float) -> PackedVector2Array:
 ## Un muso: il pezzo region di un disegno, largo width attorno a center, ritagliato dentro clip (vuoto =
 ## intero), con la sua ombra netta.
 static func face(canvas: CanvasItem, picture: Texture2D, region: Rect2, center: Vector2, width: float,
-		clip: PackedVector2Array = PackedVector2Array(), turn: float = 0.0, tint: Color = Color.WHITE) -> void:
+		clip: PackedVector2Array = PackedVector2Array(), turn: float = 0.0, tint: Color = Color.WHITE, with_shadow: bool = true) -> void:
 	if picture == null:
 		return
 	var from: Rect2 = region if region.has_area() else Rect2(Vector2.ZERO, picture.get_size())
@@ -212,6 +212,8 @@ static func face(canvas: CanvasItem, picture: Texture2D, region: Rect2, center: 
 	var place: Transform2D = Transform2D(turn, center)
 	var corners: PackedVector2Array = place * PackedVector2Array([area * -0.5, Vector2(area.x, -area.y) * 0.5, area * 0.5, Vector2(-area.x, area.y) * 0.5])
 	for shade: bool in [true, false]:
+		if shade and not with_shadow:
+			continue
 		var by: Vector2 = FACE_SHADOW if shade else Vector2.ZERO
 		var pieces: Array[PackedVector2Array] = [shifted(corners, by)]
 		if not clip.is_empty():

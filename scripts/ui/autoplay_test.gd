@@ -1288,7 +1288,7 @@ func _make_pact() -> void:
 	await _wait(PACT_SHOW_SECONDS)
 	# Una creatura rara (brughiera): una passiva a caso fra tutte.
 	if _pact_screen.shown_page() == "passive":
-		await _key(KEY_1 + randi() % _pact_screen.shown_ribbons().size())
+		await _key(KEY_1 + randi() % _pact_screen.choice_count())
 		await _wait(PACT_SHOW_SECONDS)
 	# Con un posto in riserva si passa subito alle mosse: nessuno se ne va.
 	var room: bool = _pact_screen.shown_page() == "mosse"

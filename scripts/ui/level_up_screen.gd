@@ -27,9 +27,6 @@ const TITLE_SIZE: int = 116
 const HINT_TEXT: String = "clic, il numero, o W S e Invio"
 const HINT_SIZE: int = 28
 const REROLL_TEXT: String = "Rimescola, ne restano %d"
-## Il velo scuro si ferma qui, con un taglio storto: sotto resta accesa la squadra.
-const VEIL: Color = Color(0.02, 0.018, 0.035, 0.7)
-const VEIL_ENDS_ABOVE: float = 118.0
 ## La scheggia dei raggi.
 const SHAPE: PackedVector2Array = [Vector2(-30, 150), Vector2(330, 40), Vector2(640, 110), Vector2(806, 60), Vector2(742, 470), Vector2(800, 800), Vector2(420, 868), Vector2(60, 846), Vector2(-30, 900)]
 
@@ -54,7 +51,6 @@ var _tamer_cloth: EnamelTones
 
 func _ready() -> void:
 	_screen.visible = false
-	_screen.draw.connect(_draw_veil)
 	_hero.shape = SHAPE
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -67,7 +63,7 @@ func _ready() -> void:
 	_list.picked.connect(_pick)
 	_list.pointed.connect(_on_pointed)
 	_reroll.pressed.connect(_ask_reroll)
-	for part: Control in [_hero, _head, _list, _reroll]:
+	for part: Control in [ChoiceVeil.new(), _hero, _head, _list, _reroll]:
 		_screen.add_child(part)
 
 
@@ -225,12 +221,6 @@ func _on_pointed(index: int) -> void:
 	var who: PackedStringArray = _who_of(facts)
 	var is_tamer: bool = slab.sprite == null and facts.emblem.size() == 1
 	_hero.show_one(_tones_of(facts), _tamer_face if is_tamer else slab.sprite, who[0], who[1], _is_opening, false, is_tamer)
-
-
-func _draw_veil() -> void:
-	var view: Vector2 = _screen.size
-	var low: float = view.y - VEIL_ENDS_ABOVE
-	_screen.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(view.x, 0.0), view, Vector2(1180.0, view.y), Vector2(1120.0, low + 8.0), Vector2(0.0, low - 6.0)]), VEIL)
 
 
 func _write_title() -> void:

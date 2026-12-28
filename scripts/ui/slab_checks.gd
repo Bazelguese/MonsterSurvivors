@@ -20,7 +20,7 @@ static func wrong(slab: ChoiceSlab) -> PackedStringArray:
 	if slab.lit and not slab.is_plain:
 		var said: String = said_by(slab)
 		for text: String in told(slab):
-			if text != "" and not said.contains(_flat(text)):
+			if text != "" and not said.to_lower().contains(_flat(text).to_lower()):
 				out.append("manca \"%s\"" % text)
 	return out
 

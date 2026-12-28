@@ -161,13 +161,13 @@ func _check_pact(who: String, count: int) -> void:
 	screen.on_pact_changed(true)
 	screen.on_replacement_asked(0, load("res://data/enemies/fire_elite.tres") as EnemyData, PactOfferData.new())
 	await get_tree().create_timer(PactScreen.ACCEPT_DELAY + 0.1).timeout
-	_check("%s: il patto mostra %d mostri" % [who, count], screen._card_buttons.size() == count, "%d" % screen._card_buttons.size())
-	var first: Rect2 = screen._card_buttons[0].get_global_rect()
-	var end: Rect2 = screen._card_buttons[count - 1].get_global_rect()
+	_check("%s: il patto mostra %d mostri" % [who, count], screen.row().entries().size() == count, "%d" % screen.row().entries().size())
+	var first: Rect2 = screen.row().rect_of(0, true)
+	var end: Rect2 = screen.row().rect_of(count - 1, true)
 	_check("%s: le carte del patto stanno nello schermo" % who, first.position.x >= 0.0 and end.end.x <= 1920.0, "%s - %s" % [first, end])
 	await _key(KEYS_MONSTER[count - 1])
 	_check("%s: il tasto %d sceglie l'ultimo" % [who, count], picked == [count - 1], str(picked))
-	_check("%s: \"Indietro\" dice il tasto giusto" % who, screen.back_key().contains("4") == (count < 4) and screen._back_button.key_text == screen.back_key(), screen.back_key())
+	_check("%s: \"Indietro\" dice il tasto giusto" % who, screen.back_key().contains("4") == (count < 4) and screen._leave_key.shown().begins_with(screen.back_key() + " "), screen.back_key())
 	screen.on_pact_changed(false)
 	screen.slot_picked.disconnect(note)
 

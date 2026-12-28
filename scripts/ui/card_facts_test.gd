@@ -401,7 +401,7 @@ func _check_screen() -> void:
 	# La squadra in basso resta fuori dal velo.
 	var strip: HudStrip = _hud.get("_strip")
 	var view: float = get_viewport().get_visible_rect().size.y
-	_check(strip.frame().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and _screen.list().bottom() + ChoiceSlab.RIM_OUT.y < strip.frame().position.y, "il velo e le lastre finiscono sopra la squadra (comincia a %.0f)" % strip.frame().position.y)
+	_check(strip.frame().position.y >= view - ChoiceVeil.ENDS_ABOVE and _screen.list().bottom() + ChoiceSlab.RIM_OUT.y < strip.frame().position.y, "il velo e le lastre finiscono sopra la squadra (comincia a %.0f)" % strip.frame().position.y)
 	# Il mouse sulla terza: si apre lei, resta sotto il mouse, e a sinistra cambia chi la riceve.
 	var third: Vector2 = cards[2].get_global_rect().get_center()
 	await _hover(third)
