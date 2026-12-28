@@ -627,7 +627,7 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.first_damage = attack.damage
 	one.eaten = 0
 	one.pierces_left = volley.recipe.pierces
-	one.step = config.smallest_step if volley.shot.spreads else maxf(one.radius, config.smallest_step)
+	one.step = (config.smallest_step if volley.shot.spreads else maxf(one.radius, config.smallest_step)) * (config.crowd_step if _active > config.crowd else 1.0)
 	# Quella di un acino è più corta: sono piccoli e tanti.
 	one.tail = one.step * ceilf(volley.shot.wake * (0.5 if volley.is_pip else 1.0))
 	one.steps.clear()
@@ -733,9 +733,9 @@ func row_of(volley: Volley, k: int) -> int:
 # Un posto nel gruppo. Se è pieno una copia si perde; un colpo vero prende il posto della copia
 # partita da più tempo.
 func _take(is_copy: bool) -> Shot:
+	if is_copy and _active >= mini(config.copies_most, config.pool_size):
+		return null
 	if _active >= config.pool_size:
-		if is_copy:
-			return null
 		var oldest: int = 0
 		var most: float = -INF
 		for i: int in _active:

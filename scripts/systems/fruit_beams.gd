@@ -23,6 +23,8 @@ class Beam:
 	var age: float = 0.0
 	## Chi va di nemico in nemico (BaseShotData.beam_chains): da chi passa, una fila per copia.
 	var chains: Array[PackedVector2Array] = []
+	## La forma di ogni copia, vista dal mostro e girata a est.
+	var shapes: Array[PackedVector2Array] = []
 	## Chi sparisce: su chi comincia ogni copia (INF = su nessuno).
 	var starts: PackedVector2Array = PackedVector2Array()
 
@@ -68,6 +70,7 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		# rinnova prima di aver colpito.
 		volley.burst += beam.volley.burst
 	beam.volley = volley
+	beam.shapes.clear()
 	beam.row = _shots.row_of(volley, 0)
 	while beam.hits.size() > volley.copies.size():
 		beam.hits.pop_back()
@@ -194,39 +197,46 @@ func _width(volley: FruitShots.Volley) -> float:
 func _trace(monster: int, beam: Beam) -> void:
 	var volley: FruitShots.Volley = beam.volley
 	var recipe: FruitRecipe = volley.recipe
+	var circles: bool = recipe.road_of(FruitData.Road.ORBIT) != null or recipe.road_of(FruitData.Road.SPIRAL) != null
+	var chained: bool = _hops(volley) and not circles
+	beam.lines.clear()
+	if chained:
+		# Rimbalza a spigoli; chi insegue curva.
+		var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
+		for k: int in volley.copies.size():
+			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, maxf(_width(volley), _shots.config.smallest_step), bends)))
+		return
+	# La forma si conta una volta a ogni scatto; in mezzo si sposta e si gira tutta insieme.
+	if beam.shapes.is_empty():
+		_shape(beam, circles)
+	for k: int in volley.copies.size():
+		var line: PackedVector2Array = Transform2D(beam.angle, _start(monster, beam, k)) * beam.shapes[k]
+		beam.lines.append(line if circles else _cut(line))
+
+
+func _side(volley: FruitShots.Volley, k: int) -> float:
+	return (volley.copies[k].side + volley.copies[k].aside * 2.0) * (_width(volley) + _shots.config.beam_gap)
+
+
+# Le linee del raggio di un mostro in (0, 0) che guarda verso est.
+func _shape(beam: Beam, circles: bool) -> void:
+	var volley: FruitShots.Volley = beam.volley
+	var recipe: FruitRecipe = volley.recipe
 	var width: float = _width(volley)
 	var roads: Array[ShotRoad.Step] = []
-	var circles: bool = false
-	var closes: bool = false
 	for step: ShotRoad.Step in recipe.roads:
-		closes = closes or step.kind == FruitData.Road.BACK
 		# Chi sparisce e chi fa la guardia cambia solo da dove si comincia; chi insegue e chi rimbalza,
 		# da chi si passa.
-		if step.kind == FruitData.Road.SPIRAL:
-			circles = true
-			roads.append(ShotRoad.Step.new(step.kind, step.rounds))
-		elif step.kind in [FruitData.Road.BACK, FruitData.Road.ORBIT]:
-			circles = circles or step.kind == FruitData.Road.ORBIT
+		if step.kind in [FruitData.Road.BACK, FruitData.Road.ORBIT, FruitData.Road.SPIRAL]:
 			roads.append(ShotRoad.Step.new(step.kind, 1))
-	var hops: bool = _hops(volley)
-	# Rimbalza a spigoli; chi insegue curva.
-	var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
-	var step_long: float = maxf(width, _shots.config.smallest_step)
+	# Tanti raggi lunghi insieme: un punto ogni tanto basta, sono più larghi di un nemico.
+	var step_long: float = maxf(width, _shots.config.smallest_step) * (_shots.config.crowd_step if volley.copies.size() > 3 and circles else 1.0)
 	# Una strada matura non fa rifare il giro al raggio: lo fa più grande.
 	var grown: float = _shots.config.beam_ripe_road if recipe.ripe_road else 1.0
-	var long: float = volley.reach * recipe.long * recipe.beam_reach * grown
-	beam.lines.clear()
 	for k: int in volley.copies.size():
-		var copy: FruitRecipe.Copy = volley.copies[k]
-		var side: float = (copy.side + copy.aside * 2.0) * (width + _shots.config.beam_gap)
-		var from: Vector2 = _start(monster, beam, k)
-		var road: ShotRoad = ShotRoad.make(roads, from, beam.angle + copy.turn, _beam_shot(volley.shot), 0.0, long)
+		var road: ShotRoad = ShotRoad.make(roads, Vector2.ZERO, volley.copies[k].turn, _beam_shot(volley.shot), 0.0, volley.reach * recipe.long * recipe.beam_reach * grown)
 		road.widen(grown)
-		if hops and not circles:
-			beam.lines.append(_cut(_linked(from, beam.chains[k], side * 0.5, closes, step_long, bends)))
-			continue
-		var line: PackedVector2Array = road.traced(step_long, from, side, width)
-		beam.lines.append(line if circles else _cut(line))
+		beam.shapes.append(road.traced(step_long, Vector2.ZERO, _side(volley, k), width))
 
 
 # Da chi passa l'arco: il nemico più vicino, poi un salto dopo l'altro sempre in avanti, senza

@@ -8,6 +8,13 @@ extends Resource
 @export var pool_size: int = 256
 ## Un colpo chiede all'orda chi tocca ogni tanta strada, mai più fitto di così.
 @export var smallest_step: float = 0.35
+## Con più di crowd colpi in volo i nuovi chiedono più di rado (crowd_step volte), e oltre copies_most
+## una copia non parte: i colpi veri sì.
+@export var crowd: int = 70
+@export var crowd_step: float = 1.7
+@export var copies_most: int = 140
+## Quanti colpi al secondo può fare un mostro, copie comprese: oltre, attacca più di rado.
+@export var strikes_most: float = 24.0
 ## Quanto fanno agli élite i colpi in più (il colpo originale fa sempre tutto).
 @export var copy_elite_share: float = 0.35
 ## Onde in più: ognuna parte dopo, ed è più larga.

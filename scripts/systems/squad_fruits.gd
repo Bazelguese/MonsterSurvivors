@@ -136,7 +136,12 @@ func sight(i: int, usual: float) -> float:
 ## Quanto dura di più l'attesa fra un attacco e l'altro.
 func wait(i: int) -> float:
 	var made: FruitRecipe = recipe(i)
-	return made.interval * made.rushed(_paces[i].rush) if made != null else 1.0
+	if made == null:
+		return 1.0
+	var data: MonsterData = _squad.monsters[i]
+	# Tanti colpi, tante volte al secondo, non si distinguono più e pesano: c'è un tetto.
+	var least: float = made.count() * maxi(data.base_attack_hits, 1) / (_squad.fruit_config.strikes_most * _usual(i, data, made))
+	return maxf(made.interval * made.rushed(_paces[i].rush), minf(least, 1.0))
 
 
 # La ricetta con cui parte questo attacco: carica, fila e bocconi compresi. I colpi dopo il primo di
@@ -315,8 +320,13 @@ func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: flo
 
 # Secondi di gioco fra un attacco e l'altro, per chi non segue l'attesa della Squadra.
 func _between(i: int, data: MonsterData, made: FruitRecipe) -> float:
+	return _usual(i, data, made) * wait(i)
+
+
+# Senza frutti.
+func _usual(i: int, data: MonsterData, made: FruitRecipe) -> float:
 	var usual: float = made.shot.every if made.shot.every > 0.0 else data.base_attack_interval
-	return usual * wait(i) / (_squad._stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _squad._heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
+	return usual / (_squad._stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _squad._heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
 
 
 ## Il raggio, al posto degli attacchi: falso = non ce l'ha. Resta acceso finché c'è qualcuno a tiro.

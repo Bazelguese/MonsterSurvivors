@@ -772,6 +772,7 @@ func _test_tutte() -> void:
 	var groups: Array[Array] = _groups()
 	var bad: Array[String] = []
 	var most: int = 0
+	var worst: Array = []
 	for g: int in groups.size():
 		if g % int(part[1]) != int(part[0]) - 1:
 			continue
@@ -795,9 +796,11 @@ func _test_tutte() -> void:
 				_flying.on_monster_positions_changed(PackedVector2Array([_stroll(0, n), _stroll(1, n), _stroll(2, n)]))
 				await get_tree().process_frame
 				drawn[0] = maxi(drawn[0], _flying._views.values().reduce(func(sum: int, view: FruitShots.View) -> int: return sum + view.count, 0))
-				most = maxi(most, _flying.active_count())
+				if _flying.active_count() > most:
+					most = _flying.active_count()
+					worst = names
 			var hurt: int = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size()
-			var flies: bool = names.any(func(name: String) -> bool: return not name.trim_suffix("*") in ["doppianana", "cocomerone", "pomodorosso"])
+			var flies: bool = names.any(func(name: String) -> bool: return not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.STATE])
 			if hurt == 0 or (drawn[0] == 0 and flies):
 				bad.append("%s: colpiti %d, disegnati %d" % [names, hurt, drawn[0]])
 			if _errors.count > 0:
@@ -811,6 +814,7 @@ func _test_tutte() -> void:
 		left += 1
 		_owner_at(Vector2.ZERO)
 		await get_tree().process_frame
+	print("PEGGIORE %d %s" % [most, "+".join(worst)])
 	_check(bad.is_empty(), "ogni combinazione colpisce qualcuno e si vede (al più %d colpi in volo)" % most, bad.slice(0, 6))
 	_check(left < 2400, "finiti gli attacchi il gruppo si svuota", "" if _flying.active_count() == 0 else [_first().travelled, _first().length, _first().asked, _first().speed, _first().is_over])
 	await _clear_all()
@@ -835,7 +839,12 @@ func _grown(stage: int) -> void:
 		_squad._world_positions[monster] = Vector2.ZERO
 
 
+# Uno, tutte le coppie, e una terna su tre (--seed=1..3 dice quali).
 func _groups() -> Array[Array]:
+	var seed_of: int = 1
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			seed_of = int(arg.trim_prefix("--seed="))
 	var names: Array = CONFIG.fruits.map(func(fruit: FruitData) -> String: return fruit.resource_path.get_file().get_basename())
 	var made: Array[Array] = []
 	for a: int in names.size():
@@ -843,7 +852,8 @@ func _groups() -> Array[Array]:
 		for b: int in range(a + 1, names.size()):
 			made.append([names[a], names[b]])
 			for c: int in range(b + 1, names.size()):
-				made.append([names[a], names[b], names[c]])
+				if (a + b + c) % 3 == seed_of % 3:
+					made.append([names[a], names[b], names[c]])
 	# Le due strade valgono nell'ordine in cui si mangiano.
 	for group: Array in made.duplicate():
 		if group.has("boomerancia") and group.has("orbitangerino"):
@@ -865,7 +875,12 @@ func _test_peso() -> void:
 	_listen()
 	_grown(1)
 	_crowd(300)
-	var sets: Array = [[], ["doppianana*", "uvalanga*", "boomerancia*"], ["susinferno*", "doppianana*", "uvalanga*"], ["doppianana*", "uvalanga*", "fichiodi*"]]
+	var sets: Array = [[], ["doppianana*", "uvalanga*", "boomerancia*"], ["susinferno*", "doppianana*", "uvalanga*"], ["doppianana*", "uvalanga*", "fichiodi*"],
+		["kumquattro*", "dattilografo*", "uvalanga*"], ["kumquattro*", "pompelmotore*", "uvalanga*"], ["kumquattro*", "trottoliva*", "fantasmango*"], ["pesca_grossa*", "kumquattro*", "uvalanga*"], ["susinferno*", "kumquattro*", "trottoliva*"], ["susinferno*", "kumquattro*", "pesca_grossa*"]]
+	# --half=0|1: solo le prime cinque, o le altre.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--half="):
+			sets = [[]] + (sets.slice(1, 5) if arg.ends_with("0") else sets.slice(5))
 	var plain: float = 0.0
 	for names: Array in sets:
 		for monster: int in 3:

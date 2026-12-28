@@ -204,6 +204,14 @@ func tuned(waited: float, eaten: float) -> FruitRecipe:
 	return now
 
 
+## Quanti colpi fa un attacco, al più.
+func count() -> int:
+	var product: int = 1
+	for more: Spread in spreads:
+		product *= maxi(more.count, more.most)
+	return product
+
+
 ## La strada di questo tipo che ha mangiato, o null.
 func road_of(kind: FruitData.Road) -> ShotRoad.Step:
 	for step: ShotRoad.Step in roads:
