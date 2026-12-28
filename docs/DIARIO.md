@@ -6210,3 +6210,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: due movimenti nuovi per il furetto (si raccoglie, esce), tre suoni nuovi più il battito che c'era, i numeri dei tempi.
 - Prove: `test_evolution_scene` nuova; quelle di prima passano (impronte dell'orda identiche). Falliscono come sul ramo principale: `test_shader_warmup` (gli shader dei prototipi Coro e Padrone non sono nell'elenco) e la musica di `test_sounds` senza schermo.
 - Giudizio di Davide, 2026-12-28: "Scena ok, fai EV2". Restano da vedere gli fps sul suo PC.
+
+## 2026-12-28 — La scena dell'evoluzione, EV2: talpa, lumaca, tartaruga
+
+- Fatto: la talpa si chiude in un sasso (verso Drusore lo bucano prima i cristalli, poi apre gli occhi); la lumaca in una felce che le si arrotola attorno e poi si srotola (verso Selvalla col ventaglio); la tartaruga in una cupola di piastre imbullonate, che verso Fortezzuga si apre a spicchi. Pezzi veri in 3D, dodici gesti nuovi, uno per disegno, sei suoni.
+- Trovato e corretto: i cristalli di Scavino e Drusore avevano ossa e tintinnii già scritti ma il forno non li collegava. Adesso oscillano anche in partita e nel duello.
+- La talpa che evolve mentre si sposta sotto terra affiora per la scena (prima l'avrebbe saltata).
+- Prove: `test_evolution_scene` 57 controlli, più `--line=talpa|lumaca|tartaruga` (gruppo nuovo `guscio`), in arena, brughiera e canyon.
+- Aperto: il giudizio di Davide, poi EV3 (Acqua, Aria, Fulmine, Corruzione); gli fps sul suo PC.

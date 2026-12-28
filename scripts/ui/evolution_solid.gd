@@ -49,6 +49,8 @@ var _landed: int = 0
 var _half: Vector3
 ## Il su del mondo, visto da dentro il riquadro.
 var _up: Vector3 = Vector3.UP
+## Il verso del terreno lì sotto (sui pendii i pezzi si posano sul pendio).
+var _ground: Vector3 = Vector3.UP
 
 
 ## I pezzi, uno per uno (chi estende).
@@ -78,6 +80,7 @@ func step(phase: EvolutionTiming.Phase, at: float, share: float, delta: float) -
 	_clock += delta
 	_beat = maxf(_beat - delta * 3.2, 0.0)
 	_up = (global_basis.inverse() * Vector3.UP).normalized()
+	_ground = (global_basis.inverse() * TerrainData.lean(terrain, cast.at).y).normalized()
 	var strengths: Vector4 = cast.shell.light_strengths
 	var glow: float = 0.0
 	match phase:
@@ -189,14 +192,14 @@ func _fly(piece: Piece, delta: float) -> void:
 	piece.speed -= _up * WEIGHT * delta
 	var node: MeshInstance3D = piece.node
 	var place: Vector3 = node.position + piece.speed * delta
-	var high: float = place.dot(_up)
+	var high: float = place.dot(_ground)
 	var rests: float = piece.size * 0.32
-	if high < rests and piece.speed.dot(_up) < 0.0:
+	if high < rests and piece.speed.dot(_ground) < 0.0:
 		# A terra: un rimbalzo, poi scivola e si ferma.
-		place += _up * (rests - high)
-		var falls: float = piece.speed.dot(_up)
-		piece.speed -= _up * falls
-		piece.speed = piece.speed * 0.45 - _up * falls * BOUNCE * (1.0 if falls < -1.2 else 0.0)
+		place += _ground * (rests - high)
+		var falls: float = piece.speed.dot(_ground)
+		piece.speed -= _ground * falls
+		piece.speed = piece.speed * 0.45 - _ground * falls * BOUNCE * (1.0 if falls < -1.2 else 0.0)
 		piece.spin *= 0.35
 	node.position = place
 	if absf(piece.spin) > 0.05:

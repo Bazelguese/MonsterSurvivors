@@ -757,14 +757,14 @@ def evolve_earth_shut():
     rumble = lowpass(noise(t.size, 632), 150.0) * swell(t, 0.45, 0.9)
     grind = bandpass(noise(t.size, 633), 240.0, 1300.0) * (0.45 + 0.55 * np.abs(np.sin(2 * np.pi * 7.3 * t + 2.0 * np.sin(4.0 * t)))) * swell(t, 0.5, 1.2)
     knocks = np.zeros_like(t)
-    for k, start in enumerate(np.linspace(0.28, 1.12, 11) + rng.uniform(-0.03, 0.03, 11)):
+    for k, start in enumerate(np.linspace(0.2, 0.96, 11) + rng.uniform(-0.03, 0.03, 11)):
         kt = seconds(0.16)
         f = rng.uniform(95.0, 210.0)
         knock = np.tanh(2.0 * sine(glide(kt, f * 1.5, f * 0.7))) * envelope(kt, 0.001, 0.035) + bandpass(noise(kt.size, 640 + k), 400.0, 3200.0) * envelope(kt, 0.0006, 0.014) * 0.8
         knocks += place(1.6, knock * (0.35 + 0.45 * k / 10), start)[: t.size]
     lt = seconds(0.4)
     last = np.tanh(2.4 * sine(glide(lt, 120.0, 40.0))) * envelope(lt, 0.001, 0.11) + bandpass(noise(lt.size, 655), 200.0, 2400.0) * envelope(lt, 0.001, 0.03)
-    return finish(room(rumble * 2.2 + grind * 0.4 + knocks + place(1.6, last, 1.2)[: t.size] * 1.1, size=1.2, mix=0.2, tail=0.35))
+    return finish(room(rumble * 2.2 + grind * 0.4 + knocks + place(1.6, last, 1.04)[: t.size] * 1.1, size=1.2, mix=0.2, tail=0.35))
 
 
 def evolve_earth_break():
@@ -797,7 +797,7 @@ def evolve_nature_shut():
     pull = sine(glide(t, 130.0, 260.0) * (1.0 + 0.012 * np.sin(2 * np.pi * 6 * t))) * swell(t, 0.8, 1.6)
     kt = seconds(0.2)
     knot = sine(glide(kt, 330.0, 180.0)) * envelope(kt, 0.001, 0.04)
-    return finish(room(rustle * 0.9 + creak * 0.5 + pull * 0.3 + place(1.6, knot, 1.28)[: t.size] * 0.7, size=1.0, mix=0.24, tail=0.35))
+    return finish(room(rustle * 0.9 + creak * 0.5 + pull * 0.3 + place(1.6, knot, 1.04)[: t.size] * 0.7, size=1.0, mix=0.24, tail=0.35))
 
 
 def evolve_nature_break():
@@ -821,22 +821,22 @@ def evolve_metal_shut():
     t = seconds(1.6)
     rng = np.random.default_rng(691)
     ratchet = np.zeros_like(t)
-    for start in np.arange(0.04, 1.2, 0.055):
+    for start in np.arange(0.04, 1.0, 0.055):
         rt = seconds(0.03)
         ratchet += place(1.6, highpass(noise(rt.size, int(start * 5000)), 2600.0) * envelope(rt, 0.0004, 0.004) + sine(1900.0, rt) * envelope(rt, 0.0004, 0.003), start)[: t.size]
     plates = np.zeros_like(t)
-    for k, start in enumerate((0.16, 0.24, 0.3, 0.44, 0.5, 0.58, 0.72, 0.8, 0.87)):
+    for k, start in enumerate((0.14, 0.2, 0.26, 0.38, 0.44, 0.5, 0.62, 0.69, 0.76)):
         pt = seconds(0.3)
         f = rng.uniform(210.0, 420.0)
         clank = bell(f, pt, 0.05, ((1.0, 1.0), (1.47, 0.8), (2.09, 0.6), (2.56, 0.5), (3.9, 0.35))) + bandpass(noise(pt.size, 700 + k), 700.0, 4500.0) * envelope(pt, 0.0006, 0.012)
         plates += place(1.6, clank * (0.4 + 0.05 * k), start)[: t.size]
     screws = np.zeros_like(t)
-    for start in (0.36, 0.64, 0.94):
+    for start in (0.32, 0.56, 0.82):
         st = seconds(0.2)
         screws += place(1.6, saw(glide(st, 330.0, 620.0), harmonics=10) * swell(st, 0.6, 1.0) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 38 * st))), start)[: t.size]
     lt = seconds(0.6)
     lock = np.tanh(2.0 * sine(glide(lt, 105.0, 52.0))) * envelope(lt, 0.001, 0.1) + 0.8 * bell(174.61, lt, 0.2, ((1.0, 1.0), (1.47, 0.7), (2.09, 0.5), (3.9, 0.2))) * envelope(lt, 0.001, 0.2)
-    return finish(room(ratchet * 0.4 + plates * 0.7 + screws * 0.1 + place(1.6, lock, 1.16)[: t.size], size=1.2, mix=0.22, tail=0.4))
+    return finish(room(ratchet * 0.4 + plates * 0.7 + screws * 0.1 + place(1.6, lock, 1.0)[: t.size], size=1.2, mix=0.22, tail=0.4))
 
 
 def evolve_metal_break():

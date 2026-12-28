@@ -1,6 +1,6 @@
 # La scena dell'evoluzione
 
-*2026-12-28. Chiesta da Davide: "Vorrei aggiungere una sequenza animata per quando i mostri si evolvono". Dove si svolge l'ha scelto lui: **"Sul campo, scrivi il progetto"** (scartato: un luogo buio a parte). Il resto è la proposta di Claude che ha visto prima di rispondere, più le scelte segnate "di Claude" qui sotto. **Approvato da Davide il 2026-12-28 ("Approvo"). EV1, il furetto, è costruito e approvato lo stesso giorno ("Scena ok, fai EV2").***
+*2026-12-28. Chiesta da Davide: "Vorrei aggiungere una sequenza animata per quando i mostri si evolvono". Dove si svolge l'ha scelto lui: **"Sul campo, scrivi il progetto"** (scartato: un luogo buio a parte). Il resto è la proposta di Claude che ha visto prima di rispondere, più le scelte segnate "di Claude" qui sotto. **Approvato da Davide il 2026-12-28 ("Approvo"). EV1, il furetto, è costruito e approvato lo stesso giorno ("Scena ok, fai EV2"). EV2, talpa, lumaca e tartaruga, è costruito il 2026-12-28 e aspetta il suo giudizio; EV3 non parte prima.***
 
 ## Perché
 L'evoluzione è il momento più importante per un mostro e oggi passa in un lampo: il gioco si ferma, si apre la schermata delle strade col mostro nuovo già sul poster, e sul campo il corpo cambia di colpo. (Il perché è una lettura di Claude, non corretta da Davide.)
