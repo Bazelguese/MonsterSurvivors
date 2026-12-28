@@ -6601,7 +6601,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Da guardare**: `test_fruit_tour` li mette in scena uno per uno e in combinazione, nella partita vera.
 - **Corretto guardando le foto**: col Pomodorosso i colpi che non volano restavano del colore di sempre.
 - **Corretto dopo la revisione indipendente**: con Chiusura (colpi legati) i colpi coi frutti non arrivavano a tutti i legati; il raggio della medusa con Uvalanga non si divideva quasi mai; nel duello di prova, dopo un cambio, il pannello parlava ancora del mostro uscito.
-- **Lasciato per dopo**: vedi il messaggio di consegna (sei piccolezze) e il colpo del duello, che per ora non cambia aspetto coi frutti: la spec lo vuole, il piano di F1 no.
+- **Lasciato per dopo**: le piccolezze in `docs/superpowers/plans/2026-12-28-frutti-f1-scelte-di-claude.md`, e il colpo del duello, che per ora non cambia aspetto coi frutti: la spec lo vuole, il piano di F1 no.
 - **Misurato** (tabella nella spec): gli attacchi base battono già oggi dall'80 al 90% dei nemici; con tre frutti maturi a testa il 99%, e nell'arena il Focus non serve quasi più. Nel duello i frutti accorciano di un terzo di giro. In F1 non si è ritoccato niente.
 - **Verificato**: `test_fruit_attacks` (tutte le combinazioni comprese), `test_duel_fruits` (53), gruppo `fruits` di `test_duel_hud`; senza frutti l'orda dà le stesse impronte di prima.
 - Aperto: il giudizio di Davide ("viene voglia di provarne altri?"). Poi F2, gli altri cinque mostri.
