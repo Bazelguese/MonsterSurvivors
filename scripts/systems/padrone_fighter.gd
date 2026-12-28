@@ -418,6 +418,12 @@ func reset() -> void:
 	_beast.dim(0.0)
 
 
+## A terra la rabbia si spegne: se no la gola gli arrossa la punta del muso anche da finito.
+func fall() -> void:
+	ember = 0.0
+	super()
+
+
 func is_face_open() -> bool:
 	return _beast.form == CRAWLING
 

@@ -81,7 +81,7 @@ seconds = 0.6
 moon_behind = Vector3(4, 24, 120)
 moon_size = 0
 crowd_stares_at = -1
-monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters = PackedVector2Array(-5, -12, 5, -12, -7, -12, 7, -12)
 monsters_look = 4
 tamer_look = 0
 eased = 1
@@ -100,7 +100,6 @@ tamer_move = &"guard"
 sounds = Array[ExtResource("3")]([ExtResource("dark")])
 sounds_at = PackedFloat32Array(0)
 boss_seen = false
-monster_light = 0.02
 
 [sub_resource type="Resource" id="shot4"]
 resource_name = "4, non eri solo"
@@ -141,7 +140,7 @@ key_power = 0.35
 [sub_resource type="Resource" id="shot5"]
 resource_name = "5, era sopra di te"
 script = ExtResource("2")
-seconds = 2.8
+seconds = 3.5
 moon_behind = Vector3(4, 24, 120)
 moon_size = 0.24
 crowd_stares_at = -1
@@ -202,7 +201,7 @@ key_way = Vector3(-0.4, 0.8, 0.6)
 key_color = Color(0.7, 0.8, 0.9, 1)
 boss_eyes = 1
 boss_move = &"asleep"
-boss_from = 3.8
+boss_from = 0.5
 boss_placed = true
 boss_spot = Vector2(0, -1.5)
 boss_facing = 180

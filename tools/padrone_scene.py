@@ -175,14 +175,15 @@ RISE = [
     # Sono tutti fermi, e guardano di qua.
     shot("tutti fermi", 2.2, AROUND, cam((0, 2.2, -3.5), 6, 14, 15, 44, distance_to=13), CLEAR, still(), noise(("wind", 0)), tamer_look=AHEAD, boss_seen="false", crowd_hole=7, crowd_stares_at=0, rim=1, opens_in=.35),
     shot("dietro non c'è nessuno", 1.7, AROUND, facing(5.2, 5.1), CLEAR, still(), FRONT, tamer_look=AHEAD, boss_seen="false", rim=1, key_power=.35),
-    shot("buio", .6, AROUND, facing(5.1, 5.08), DARK, still(), noise(("dark", 0)), tamer_look=AHEAD, boss_seen="false", monster_light=.02),
+    # (I mostri sono fuori campo: uno rosso, al buio, si vedrebbe come gli occhi.)
+    shot("buio", .6, AROUND, facing(5.1, 5.08), DARK, still(), noise(("dark", 0)), tamer_look=AHEAD, boss_seen="false", monsters=spots(-5, -12, 5, -12, -7, -12, 7, -12)),
     # Stessa inquadratura. È in mezzo alle sue gambe.
     shot("non eri solo", 1.9, AROUND, facing(5.08, 4.95), CLEAR, still(), FRONT, boss("idle", 1, OVER, 180, .35), noise(("light", 0), ("creak", .7)), tamer_look=AHEAD, rim=1, key_power=.35),
     # Un movimento solo, dalle gambe alla faccia, che sta già guardando giù.
-    shot("era sopra di te", 2.8, AROUND, cam((0, 2.0, -3.2), -12, 4, 6.2, 50, to=(0, 5.7, -2.2), tilt_to=-30, distance_to=7.6), CLEAR, still(tamer_look_then=BOSS, tamer_look_then_at=.9),
+    shot("era sopra di te", 3.5, AROUND, cam((0, 2.0, -3.2), -12, 4, 6.2, 50, to=(0, 5.7, -2.2), tilt_to=-30, distance_to=7.6), CLEAR, still(tamer_look_then=BOSS, tamer_look_then_at=.9),
          boss("asleep", 1, OVER, 180, .75, 2), FRONT, noise(("breath", 1.3)), tamer_look=AHEAD, rim=1, key_power=.5),
     # Coi suoi occhi: il domatore alza la testa e lo guarda.
-    shot("dall'alto", 1.7, AROUND, cam((0, 1.3, -3.3), 52, 176, 4.6, 46, distance_to=3.6), tamer(-3.5, facing=180, facing_to=60, tamer_when=V(0, .7)), FRONT, boss("asleep", 3.8, OVER, 180), noise(("sniff", .3)),
+    shot("dall'alto", 1.7, AROUND, cam((0, 1.3, -3.3), 52, 176, 4.6, 46, distance_to=3.6), tamer(-3.5, facing=180, facing_to=60, tamer_when=V(0, .7)), FRONT, boss("asleep", .5, OVER, 180), noise(("sniff", .3)),
          key_way=V(-.4, .8, .6), boss_seen="false", mist=V(6, .05, .6, .4), dark=V(.25, .3), glow=V(.6, 1.0), glow_reach=8, key_power=1.1, rim=.8, roll=V(-5, 4), sway=.3, tamer_look=SPOT, tamer_look_spot=V(0, 7, -1.0)),
     shot("buio ancora", .8, AROUND, cam((.95, 2.9, -3.5), -9, 0, 3.7, 52), DARK, still(0), boss("idle", .5, (.2, 7), 180, 0, 0), noise(("dark", 0)), boss_seen="false", monster_light=.02,
          crowd_hole=13, monsters=spots(-3.0, -2.2, 4.4, -2.0, -5.4, -3.2, 6.4, -3.4)),

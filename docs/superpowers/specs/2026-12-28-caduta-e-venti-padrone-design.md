@@ -41,6 +41,6 @@ Oggi usa le due scene de L'ultimo domatore. Nella caduta va quasi bene; alle 20:
 - **Una mano enorme sulla spalla del domatore:** si capisce subito, ma le dita entrerebbero nei vestiti.
 
 ## Com'è stata costruita
-- Inquadrature in `tools/padrone_scene.py`, elenchi `FALL` e `RISE` (13,8 e 15,1 secondi); nel gioco `fall_scene` e `rise_scene` di `BossBodyData`.
+- Inquadrature in `tools/padrone_scene.py`, elenchi `FALL` e `RISE` (13,8 e 15,8 secondi); nel gioco `fall_scene` e `rise_scene` di `BossBodyData`.
 - L'attimo prima delle 20:00: la luna si spegne per un terzo di secondo, e quando torna l'ombra è già sotto i piedi, i massi attorno e le costruzioni sparite. Poi il buio cresce fino a spegnere tutto quando la scena comincia. Restano sempre accesi i rossi: il bordo del cerchio e gli occhi dei corrotti.
 - Nella prova: finché lo si vede non cambia mai posto, e il domatore gli sta sempre a 2 unità.
