@@ -41,9 +41,13 @@ var _materials: Array[ShaderMaterial] = []
 var _fires: Array[CampFire] = []
 var _clock: float = 0.0
 var _turn: float = 0.0
+var _sim_speed: float = 1.0
 
 
 func _ready() -> void:
+	# Con la notte cambiano: copie, se no resterebbero così anche nelle altre scene.
+	for name_: StringName in [&"sky_material", &"tree_material", &"water_material", &"fall_material", &"grey_material", &"red_material", &"black_material"]:
+		set(name_, (get(name_) as ShaderMaterial).duplicate())
 	_materials = [water_material, fall_material, tree_material, grey_material, red_material, black_material]
 	_build_rings()
 	_build_water()
@@ -69,6 +73,34 @@ static func teach(material: ShaderMaterial, numbers: WildsConfig, land: TerrainD
 		material.set_shader_parameter(name_, numbers.get(name_))
 
 
+## I colori di un'ora, a tutto quello che ha la luce della Terra intatta.
+static func shine(material: ShaderMaterial, look: WildsHourData) -> void:
+	for name_: StringName in [&"sun_color", &"shade_color", &"haze_color", &"haze_sun", &"wood_air"]:
+		material.set_shader_parameter(name_, look.get(name_))
+
+
+## Da ZonesWood: la luce di adesso.
+func light(look: WildsHourData) -> void:
+	for material: ShaderMaterial in _materials:
+		shine(material, look)
+	for material: ShaderMaterial in [grey_material, red_material, black_material, water_material, fall_material]:
+		material.set_shader_parameter(&"hour_light", 1.0)
+	for name_: StringName in [&"low", &"mid", &"high", &"cloud", &"stars"]:
+		sky_material.set_shader_parameter(name_, look.get(StringName("sky_" + name_)))
+
+
+## Chi si ammala con la terra: gli anelli del terreno e l'Albero padre.
+func sick_materials() -> Array[ShaderMaterial]:
+	var all: Array[ShaderMaterial] = _ground.duplicate()
+	all.append(tree_material)
+	return all
+
+
+## Da collegare al segnale sim_speed_changed del Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(at: Vector3) -> void:
 	for material: ShaderMaterial in [tree_material, grey_material, red_material, black_material]:
@@ -88,11 +120,11 @@ func on_turn_changed(turn_degrees: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_clock += delta
+	_clock += delta * _sim_speed
 	for material: ShaderMaterial in _materials:
 		material.set_shader_parameter(&"clock", _clock)
 	for fire: CampFire in _fires:
-		fire.advance(delta)
+		fire.advance(delta * _sim_speed)
 	_follow()
 
 

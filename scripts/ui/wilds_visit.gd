@@ -43,10 +43,7 @@ var _looking_out: bool = false
 
 
 func _enter_tree() -> void:
-	# I tronchi fermano chi cammina: si aggiungono una volta sola alla forma sfornata.
-	if not shape.has_meta(&"trunks"):
-		shape.obstacles = shape.obstacles + data.trunks(shape.field.grow(4.0), config.trunk_radius)
-		shape.set_meta(&"trunks", true)
+	data.plant_in(shape, config.trunk_radius)  # i tronchi fermano chi cammina
 
 
 func _ready() -> void:

@@ -20,6 +20,12 @@ varying vec3 wp;
 varying vec3 kind;
 varying flat vec2 own;
 varying float open_sun;
+varying float above;
+varying flat float ill;
+// Le chiome si aprono attorno al domatore: fin dove del tutto, e fin dove un po' (0 = mai).
+uniform vec2 opening = vec2(0.0);
+// Da che altezza dell'albero si apre: sotto resta il tronco.
+uniform float trunk_shown = 3.2;
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
@@ -27,6 +33,8 @@ void vertex() {
 	float away = distance(foot.xz, CAMERA_POSITION_WORLD.xz) + h21(foot.xz) * 14.0;
 	if ((swap_at > 0.0 && away > swap_at) || (swap_at < 0.0 && away <= -swap_at)) { wp = vec3(foot.x, -9999.0, foot.z); }
 	kind = COLOR.rgb;
+	above = wp.y - foot.y;
+	ill = sickness(foot.xz, 22.0).x;
 	own = INSTANCE_CUSTOM.xy;
 	float wave = sin(clock * 1.3 + foot.x * 0.21 + foot.z * 0.13) * 0.7 + sin(clock * 2.9 + wp.x * 0.7 + wp.y * 0.4) * 0.3;
 	wp.xz += vec2(0.8, 0.5) * wave * kind.b * 0.17;
@@ -45,6 +53,14 @@ void fragment() {
 	float side = length(to - ray * along);
 	float gap = along < full - 0.15 ? smoothstep(4.4, 2.6, side) : 0.0;
 	gap = max(gap, smoothstep(6.5, 3.5, near));
+	if (opening.y > 0.0 && eye.y > wp.y + 0.1) {
+		// Dove finirebbe a terra questo sguardo: se è nel campo di battaglia, quello che copre si toglie.
+		float ground_y = walker_at.y - 0.9;
+		vec2 seen = eye.xz + to.xz * (eye.y - ground_y) / max(eye.y - wp.y, 0.1);
+		// Guardando basso si apre meno: più in là resterebbero file di tronchi senza chioma.
+		vec2 wide = opening * mix(0.42, 1.0, smoothstep(0.38, 0.72, -to.y / near));
+		gap = max(gap, smoothstep(wide.y, wide.x, distance(seen, walker_at.xz)) * smoothstep(trunk_shown, trunk_shown + 1.2, above));
+	}
 	vec2 dot_ = floor(FRAGCOORD.xy / 3.0);
 	float dither = fract(dot(mod(dot_, 4.0), vec2(0.25, 0.5625)) + 0.11);
 	if (gap * 1.05 > dither) { discard; }
@@ -66,6 +82,7 @@ void fragment() {
 		c = mix(low * 0.62, low, smoothstep(0.38, 0.42, tone));
 		c = mix(c, mix(low, high, 0.6), smoothstep(0.58, 0.62, tone));
 		c = mix(c, high, smoothstep(0.76, 0.80, tone));
+		c = mix(c, mix(vec3(0.05, 0.042, 0.06), vec3(0.22, 0.17, 0.23), smoothstep(0.45, 0.75, tone)), ill * 0.92);
 		float sun = smoothstep(0.02, 0.12, slant + (dab - 0.5) * 0.7) * mix(0.45, 1.0, open_sun);
 		c = lit_by(c, sun) * mix(0.66, 1.06, kind.g);
 	} else {

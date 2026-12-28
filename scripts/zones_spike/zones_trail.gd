@@ -146,7 +146,7 @@ func flowers(from: Vector2, way: Vector2, to: Vector2) -> PackedVector2Array:
 	for n: int in count:
 		var t: float = lerpf(config.trail_ahead / far, 1.0 - config.trail_stop / far, float(n) / (count - 1))
 		var spot: Vector2 = from.lerp(bend, t).lerp(bend.lerp(to, t), t)
-		if maxf(absf(spot.x), absf(spot.y)) > arena.size * 0.5 - EDGE:
+		if not arena.holds(spot, EDGE):
 			return PackedVector2Array()
 		for k: int in _freed.size():
 			if _freed[k] == 0 and config.strongholds[k].depth(spot) < CLEAR:

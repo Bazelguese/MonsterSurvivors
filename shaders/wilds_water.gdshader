@@ -25,5 +25,6 @@ void fragment() {
 	c = mix(c, foam, 0.45 * step(abs(w - 0.5), 0.018) * step(3.0, d));
 	c *= 0.93 + 0.12 * step(0.5, fbm(p * vec2(0.01, 0.03)));
 	c = mix(c, vec3(1.0, 0.97, 0.86), step(0.992, h21(floor(wp.xz * 0.7) + floor(clock * 1.7))) * step(8.0, d) * 0.8 * smoothstep(900.0, 200.0, away));
+	c = mix(c, lit_by(c, 0.8), hour_light);
 	ALBEDO = aired(c, wp, CAMERA_POSITION_WORLD);
 }

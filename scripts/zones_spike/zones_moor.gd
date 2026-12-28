@@ -33,6 +33,8 @@ signal sank(by: Vector3)
 @export var shade_shader: Shader
 ## Il fondo oltre la mappa: ha il colore della foschia.
 @export var sky: Environment
+## Da che distanza comincia la foschia, e dove è piena.
+@export var fog_span: Vector2 = Vector2(30.0, 66.0)
 
 const SEED: int = 11
 ## Le piante stanno in riquadri che si ripetono: lato, quanti diversi, quante in ognuno.
@@ -40,7 +42,7 @@ const PATCH: float = 40.0
 const PATCH_KINDS: int = 4
 const PATCH_PLANTS: int = 560
 ## Quanto misura il prato battuto in mezzo a ogni luogo, nell'ordine di Landmark.
-const COURTS: PackedFloat32Array = [15.0, 8.0, 13.0, 15.0, 4.0, 15.0, 5.0, 12.0]
+const COURTS: PackedFloat32Array = [15.0, 8.0, 13.0, 15.0, 4.0, 15.0, 5.0, 12.0, 14.0]
 ## Uno stendardo ogni tante unità di bordo.
 const BANNER_STEP: float = 8.3
 const SCATTERED_ROCKS: int = 170
@@ -115,6 +117,7 @@ func _ready() -> void:
 	for material: ShaderMaterial in _materials:
 		TerrainData.teach(terrain, material)
 		material.set_shader_parameter(&"half_side", arena.size * 0.5)
+		material.set_shader_parameter(&"fog_span", fog_span)
 		material.set_shader_parameter(&"storm", Vector4.ZERO)
 		material.set_shader_parameter(&"sunk", Vector4.ZERO)
 	on_grass_parted(Vector2.ZERO, Vector2.ZERO, 0.0, 0.0)

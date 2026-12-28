@@ -9,6 +9,7 @@ const OAK_SIZE: float = 17.0
 ## I blocchi della torre e del mulino: larghi, alti, spessi. Quanti in un giro.
 const BLOCK: Vector3 = Vector3(1.9, 1.15, 1.1)
 const RING: int = 13
+const ROOTS: int = 7
 ## Dove stanno torre e mulino, rispetto al centro: di lato, così in mezzo si combatte.
 const TOWER_AT: Vector2 = Vector2(5.0, -14.0)
 const MILL_AT: Vector2 = Vector2(2.0, -15.0)
@@ -38,11 +39,13 @@ func build(place: StrongholdData) -> void:
 			_bog(place)
 		StrongholdData.Landmark.NEST:
 			_nest(place.center)
+		StrongholdData.Landmark.FATHER:
+			_father(place)
 
 
 ## La tana: un ferro di cavallo di massi enormi, aperto verso il centro della mappa.
 func lair(at: Vector2, radius: float) -> void:
-	var gap: float = at.direction_to(Vector2.ZERO).angle()
+	var gap: float = at.direction_to(moor.config.middle).angle()
 	# Basse: dentro si combatte, e la camera guarda da sopra il cerchio.
 	for n: int in LAIR_ROCKS:
 		moor.rock(_boulder(n), at + Vector2.from_angle(gap + lerpf(0.33, TAU - 0.33, n / (LAIR_ROCKS - 1.0))) * (radius + 2.6), rng.randf() * TAU, Vector3(3.4, rng.randf_range(1.2, 2.0), 2.8))
@@ -50,6 +53,13 @@ func lair(at: Vector2, radius: float) -> void:
 
 func _boulder(n: int) -> Mesh:
 	return moor.boulder_shapes[n % moor.boulder_shapes.size()]
+
+
+# L'Albero padre c'è già (WildsLand): qui le sue radici, che escono dalla terra da quella parte.
+func _father(place: StrongholdData) -> void:
+	for n: int in ROOTS:
+		var way: Vector2 = Vector2.from_angle(-PI * 0.5 + lerpf(-0.85, 0.85, n / (ROOTS - 1.0)) + rng.randf_range(-0.08, 0.08))
+		moor.rock(_boulder(n), place.center + way * rng.randf_range(24.0, 27.0), rng.randf() * TAU, Vector3(1.4, 0.9, 1.4) * rng.randf_range(0.8, 1.3))
 
 
 # Dove stanno le pietre lo dice la cosa speciale del luogo: ognuna ha quella di fronte.

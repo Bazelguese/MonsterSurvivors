@@ -27,9 +27,14 @@ var _clock: float = 0.0
 var _walker: Vector2 = Vector2.INF
 var _tilt: float = 45.0
 var _turn: float = 0.0
+var _sim_speed: float = 1.0
 
 
-func _ready() -> void:
+# I materiali prima di tutto: chi sta prima nella scena li usa già nel suo _ready.
+func _enter_tree() -> void:
+	if _near_material != null:
+		return
+	plant_material = plant_material.duplicate() as ShaderMaterial
 	_near_material = tree_material.duplicate() as ShaderMaterial
 	_near_material.set_shader_parameter(&"swap_at", config.tree_swap)
 	_far_material = tree_material.duplicate() as ShaderMaterial
@@ -37,6 +42,9 @@ func _ready() -> void:
 	plant_material.set_shader_parameter(&"reach", config.plant_reach)
 	for material: ShaderMaterial in _materials():
 		WildsLand.teach(material, config, terrain)
+
+
+func _ready() -> void:
 	_build_plants()
 	_build_trees()
 
@@ -56,6 +64,28 @@ func on_tamer_position_changed(at: Vector3) -> void:
 func on_air_changed(woods: float) -> void:
 	for material: ShaderMaterial in _materials():
 		material.set_shader_parameter(&"in_woods", woods)
+
+
+## Chi si ammala con la terra: piante e alberi.
+func sick_materials() -> Array[ShaderMaterial]:
+	return _materials()
+
+
+## Da ZonesWood: quanto si aprono le chiome fra la telecamera e il campo (zero = mai).
+func open_around(opening: Vector2) -> void:
+	for material: ShaderMaterial in [_near_material, _far_material]:
+		material.set_shader_parameter(&"opening", opening)
+
+
+## Da ZonesWood: la luce di adesso.
+func light(look: WildsHourData) -> void:
+	for material: ShaderMaterial in _materials():
+		WildsLand.shine(material, look)
+
+
+## Da collegare al segnale sim_speed_changed del Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
 
 
 func on_tilt_changed(tilt_degrees: float) -> void:
@@ -80,7 +110,7 @@ func _tell_view() -> void:
 
 
 func _process(delta: float) -> void:
-	_clock += delta
+	_clock += delta * _sim_speed
 	for material: ShaderMaterial in _materials():
 		material.set_shader_parameter(&"clock", _clock)
 	var camera: Camera3D = get_viewport().get_camera_3d()

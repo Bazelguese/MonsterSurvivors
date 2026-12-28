@@ -15,6 +15,8 @@ uniform vec3 shade_color : source_color = vec3(0.5);
 // L'aria: colore vicino all'orizzonte e verso il sole, dove comincia, in quanto spazio si riempie, quanto al massimo.
 uniform vec3 haze_color : source_color = vec3(0.7);
 uniform vec3 haze_sun : source_color = vec3(0.9);
+// 1 = la luce segue l'ora (di notte); 0 = i colori di giorno, che la luce ce l'hanno già dentro.
+uniform float hour_light = 0.0;
 uniform float haze_from = 60.0;
 uniform float haze_span = 900.0;
 uniform float haze_most = 0.9;
@@ -40,6 +42,23 @@ vec3 aired(vec3 c, vec3 world, vec3 eye) {
 	c = mix(c, air, much);
 	float near = in_woods * 0.55 * (1.0 - exp(-max(d - 22.0, 0.0) / 110.0)) * smoothstep(420.0, 90.0, d);
 	return mix(c, wood_air, near);
+}
+// Le terre malate della notte (ZonesWood): x, z, raggio (0 = non c'è), fin dove è arrivata la guarigione.
+const int SICK = 5;
+uniform vec4 sick[SICK];
+// Quanto qui la terra è malata (0-1), e la cresta dell'onda che la guarisce. wide = quanto più in là arriva.
+vec2 sickness(vec2 p, float wide) {
+	vec2 most = vec2(0.0);
+	for (int k = 0; k < SICK; k++) {
+		if (sick[k].z <= 0.0) { continue; }
+		float d = distance(p, sick[k].xy);
+		if (d > sick[k].z + wide + 10.0) { continue; }
+		d += (vnoise(p * 0.16 + 70.0) - 0.5) * 9.0 + (vnoise(p * 0.7) - 0.5) * 3.0;
+		float inside = smoothstep(sick[k].z + wide + 2.0, sick[k].z + wide - 4.0, d);
+		float healed = sick[k].w > 0.0 ? smoothstep(sick[k].w + 0.8, sick[k].w - 0.8, d) : 0.0;
+		most = max(most, vec2(inside * (1.0 - healed), sick[k].w > 0.0 ? inside * smoothstep(1.6, 0.0, abs(d - sick[k].w)) : 0.0));
+	}
+	return most;
 }
 // Pieno sole o ombra, con un gradino netto.
 vec3 lit_by(vec3 c, float light) { return c * mix(shade_color, sun_color, light); }

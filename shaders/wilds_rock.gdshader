@@ -31,5 +31,6 @@ void fragment() {
 	float bend = wp.y + (vnoise(wp.xz * 0.05) - 0.5) * 5.0;
 	c = mix(c, c * (vnoise(vec2(floor(bend * 0.36) * 7.3, 3.0)) < 0.5 ? 0.80 : 1.10), layered);
 	c = mix(c, moss, mossy * smoothstep(0.70, 0.74, n.y + (vnoise(wp.xz * 1.3) - 0.5) * 0.34) * 0.9);
+	c = mix(c, lit_by(c, smoothstep(0.02, 0.10, l)), hour_light);
 	ALBEDO = aired(c, wp, eye);
 }

@@ -24,6 +24,13 @@ func slide_count() -> int:
 	return slides.size() / SLIDE
 
 
+## Aggiunge i tronchi agli ostacoli di una forma sfornata, una volta sola.
+func plant_in(shape: MapShape, radius: float) -> void:
+	if not shape.has_meta(&"trunks"):
+		shape.obstacles = shape.obstacles + trunks(shape.field.grow(4.0), radius)
+		shape.set_meta(&"trunks", true)
+
+
 ## I tronchi dentro il riquadro, come ostacoli per chi cammina (raggio = quello del tronco per la grandezza).
 func trunks(area: Rect2, radius: float) -> Array[MapObstacle]:
 	var found: Array[MapObstacle] = []

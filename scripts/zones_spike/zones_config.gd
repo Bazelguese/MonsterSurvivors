@@ -22,6 +22,8 @@ extends Resource
 @export var first_kinds: Array[EnemyData] = []
 @export var first_spots: PackedVector2Array = PackedVector2Array()
 ## Quanto è larga la tana.
+## Il centro della mappa: da quella parte si aprono le tane.
+@export var middle: Vector2 = Vector2.ZERO
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
 @export var start_radius: float = 6.0

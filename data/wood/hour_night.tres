@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="WildsHourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/wilds_hour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Notte"
+from = 90.0
+soil = Color(0.0627, 0.0824, 0.1216, 1)
+grass_low = Color(0.1137, 0.1686, 0.2471, 1)
+grass_high = Color(0.2078, 0.3137, 0.4196, 1)
+path_color = Color(0.2275, 0.2588, 0.3216, 1)
+leaf_low = Color(0.102, 0.1686, 0.251, 1)
+leaf_high = Color(0.4902, 0.6039, 0.6902, 1)
+flower = Color(0.2667, 0.3137, 0.4157, 1)
+moss = Color(0.149, 0.2275, 0.2902, 1)
+free_low = Color(0.0902, 0.2196, 0.2471, 1)
+free_high = Color(0.1843, 0.4471, 0.4392, 1)
+free_bloom = Color(0.9412, 0.7059, 0.8471, 1)
+fog = Color(0.1059, 0.1647, 0.2588, 1)
+sun_color = Color(0.56, 0.74, 1.06, 1)
+shade_color = Color(0.2, 0.26, 0.48, 1)
+haze_color = Color(0.13, 0.19, 0.34, 1)
+haze_sun = Color(0.25, 0.36, 0.58, 1)
+wood_air = Color(0.08, 0.15, 0.22, 1)
+sky_low = Color(0.16, 0.24, 0.4, 1)
+sky_mid = Color(0.07, 0.11, 0.25, 1)
+sky_high = Color(0.03, 0.04, 0.13, 1)
+sky_cloud = Color(0.17, 0.24, 0.42, 1)
+sky_stars = 1.0
+tint = Color(0.8, 0.9, 1.08, 1)
+cloud_dark = 0.3
+rim_wide = 1.5
+rim_light = 0.25

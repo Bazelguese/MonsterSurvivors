@@ -65,6 +65,8 @@ void vertex() {
 	if (road < 4.6 + tint * 1.2 || g.g > 0.42 || n.y < 0.80 || fract(tint * 7.13) > thick) { size = 0.0; }
 	float away = distance(feet, walker);
 	size *= smoothstep(reach, reach * 0.72, away) * smoothstep(2.0, 4.5, distance(feet, CAMERA_POSITION_WORLD.xz));
+	float ill = away < 90.0 ? sickness(feet, 5.0).x : 0.0;
+	size *= 1.0 - 0.45 * ill;
 	if (kind > 1.5 && kind < 2.5) { size *= 1.35; }
 	if (kind > 3.5 && kind < 4.5) { size *= 1.15; }
 	vec2 q = vec2(UV.x - 0.5, 1.0 - UV.y);
@@ -78,6 +80,8 @@ void vertex() {
 	suv = (vec2(mod(kind, 4.0), floor(kind / 4.0)) + vec2(u, UV.y)) / vec2(4.0, 2.0);
 	float under = light.b + (vnoise(feet * 0.75 + 3.0) - 0.5) * 0.75;
 	sun = light.r * (1.0 - 0.92 * smoothstep(0.42, 0.50, under));
+	// Sulla terra malata le piante sono secche e basse.
+	leaf_a = mix(leaf_a, vec3(0.055, 0.045, 0.06), ill); leaf_b = mix(leaf_b, vec3(0.19, 0.16, 0.19), ill); bud = mix(bud, vec3(0.20, 0.08, 0.21), ill);
 	leaf_a *= 0.85 + 0.3 * tint; leaf_b *= 0.85 + 0.3 * tint;
 }
 

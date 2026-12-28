@@ -60,6 +60,15 @@ action = &"open_wilds"
 key = "J"
 is_trial = true
 
+[sub_resource type="Resource" id="wood"]
+script = ExtResource("2")
+title = "Notte nel Bosco vecchio"
+note = "La partita intera della brughiera, fra i tronchi: sette luoghi, cinque roccaforti, due tane. In costruzione: mappa, attività ed eventi non ci sono ancora."
+scene = "res://scenes/wood.tscn"
+action = &"open_wood"
+key = "L"
+is_trial = true
+
 [sub_resource type="Resource" id="view"]
 script = ExtResource("2")
 title = "Guarda il canyon"
@@ -72,7 +81,7 @@ is_trial = true
 [resource]
 script = ExtResource("1")
 main_mode = SubResource("moor")
-modes = Array[ExtResource("2")]([SubResource("arena"), SubResource("canyon"), SubResource("solo"), SubResource("duel"), SubResource("hub"), SubResource("wilds"), SubResource("view")])
+modes = Array[ExtResource("2")]([SubResource("arena"), SubResource("canyon"), SubResource("solo"), SubResource("duel"), SubResource("hub"), SubResource("wilds"), SubResource("wood"), SubResource("view")])
 boss_place = Vector3(1262, 756, 620)
 boss_wide = 1.5
 boss_world = 7.2

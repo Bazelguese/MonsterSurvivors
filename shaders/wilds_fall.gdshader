@@ -11,5 +11,6 @@ void fragment() {
 	if (side < 0.09 * vnoise(vec2(q.y * 9.0, step(0.5, UV.x) * 5.0))) { discard; }
 	vec3 c = s < 0.38 ? vec3(0.45, 0.68, 0.72) : (s < 0.58 ? vec3(0.70, 0.86, 0.86) : vec3(0.95, 0.98, 0.95));
 	c = mix(c, vec3(0.97), smoothstep(0.75, 1.0, UV.y) * 0.8);
+	c = mix(c, lit_by(c, 0.8), hour_light);
 	ALBEDO = aired(c, wp, CAMERA_POSITION_WORLD);
 }

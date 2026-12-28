@@ -28,6 +28,9 @@ uniform vec3 cliff : source_color;
 uniform vec3 petal_a : source_color;
 uniform vec3 petal_b : source_color;
 uniform vec3 petal_c : source_color;
+uniform vec3 sick_dark : source_color = vec3(0.20, 0.18, 0.19);
+uniform vec3 sick_light : source_color = vec3(0.50, 0.46, 0.44);
+uniform vec3 sick_vein : source_color = vec3(0.50, 0.24, 0.42);
 varying vec3 wp;
 
 float smooth_ground(vec2 p, float s) {
@@ -92,6 +95,18 @@ void fragment() {
 	float road = g.r * 16.0 + (m - 0.5) * 3.4;
 	float bare = smoothstep(4.4, 3.4, road);
 	c = mix(c, mix(path_color, path_color * 0.86, wood * 0.6) * (0.90 + 0.18 * step(0.5, streak) - 0.12 * step(0.9, grain)), bare * 0.94);
+	// La terra malata: cenere e spaccature, con un filo viola dentro; dove guarisce corre un orlo di luce.
+	vec2 ill = away < 160.0 ? sickness(p, 5.0) : vec2(0.0);
+	if (ill.x > 0.0) {
+		vec3 ash = mix(sick_dark, sick_light, smoothstep(0.38, 0.42, k) * 0.4 + smoothstep(0.55, 0.59, k) * 0.6);
+		ash = mix(ash, sick_light * 1.25, bare * 0.35);
+		float crack = abs(vnoise(p * 0.55 + vec2(vnoise(p * 1.6), vnoise(p * 1.6 + 5.0)) * 0.9 + 12.0) - 0.5);
+		float deep = smoothstep(0.42, 0.62, vnoise(p * 0.09 + 31.0));
+		ash = mix(ash, sick_dark * 0.6, smoothstep(0.045, 0.03, crack) * deep);
+		ash = mix(ash, sick_vein, smoothstep(0.013, 0.007, crack) * step(0.75, deep) * 0.8);
+		c = mix(c, ash, step(0.5, ill.x + (grain - 0.5) * 0.5) * 0.94);
+	}
+	c = mix(c, vec3(1.0, 0.92, 0.62), ill.y * 0.8);
 	c *= 0.94 + 0.12 * grain;
 	// Fondo del canyon e pareti: strati di pietra, larghi e stretti.
 	float dry = smoothstep(0.47, 0.56, g.g + (m - 0.5) * 0.10);

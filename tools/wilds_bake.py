@@ -7,10 +7,12 @@
 
 La forma (tools/wilds_shape.gd) la calcola Godot, perché il rumore è il suo. Qui si addolcisce dove si
 cammina, si trova fin dove si arriva dal falò, si cuociono ombre e pavimento dell'occhio e si piantano gli
-alberi. Scrive art/wilds/*.png e data/wilds/shape.tres, terrain.tres e land.tres: non si ritoccano a mano.
+alberi. In più il Bosco di notte: radure e sentieri di tools/wood_places.py, e la sua forma coi segni per l'orda.
+Scrive art/wilds/*.png e data/wilds/*.tres: non si ritoccano a mano.
 Un'unità della bozza = dieci del gioco. Assi: x verso est, z verso sud.
 """
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,6 +20,8 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+import wood_places as wood
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "art/wilds"
@@ -125,6 +129,22 @@ def read_shape(again):
     return f
 
 
+def to_line(a, b, x=None, z=None):
+    """Distanza di ogni punto dal tratto a-b."""
+    x, z = (GX, GZ) if x is None else (x, z)
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    t = np.clip(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1)
+    return np.hypot(x - a[0] - dx * t, z - a[1] - dz * t)
+
+
+def trails():
+    """Quanto è lontano il sentiero più vicino fra quelli della notte: stretti, e serpeggiano."""
+    x, z = GX + 8.0 * value_noise(33, 31), GZ + 8.0 * value_noise(33, 32)
+    near = np.minimum.reduce([to_line(a, b, x, z) for a, b in wood.ROADS])
+    # Ai capi il sentiero arriva dritto.
+    return near + 1.6
+
+
 def make_land(f):
     """Le quote: quelle della bozza, più dolci dove si cammina, con le gobbe piccole che da lontano non si vedono."""
     h = np.maximum(f["high"], -140.0)
@@ -153,6 +173,14 @@ def make_land(f):
     everywhere = ramp(-2, 14, -f["rim"]) * ramp(4, 30, f["inland"]) * ramp(-4, -20, f["pond"])
     h = h + bumps * everywhere * (1 - 0.65 * way) * flat
     h = h * (1 - way * inner) + soft(h, 4) * way * inner
+    # Le radure della notte: quasi piane.
+    for x, z, r in wood.glades():
+        far = away((x, z))
+        g = ramp(r + 32, r - 2, far) * inner
+        # Su un fianco si fa un terrazzo: resta poco più di metà della pendenza.
+        calm = soft(h, 20) * 0.8 + soft(h, 7) * 0.2
+        middle = calm[far < r].mean()
+        h = h * (1 - g) + (middle + (calm - middle) * 0.5) * g
     # Le pendenze troppo forti franano, solo lì.
     most = np.tan(np.radians(STEEPEST - 3.0)) * CELL
     j0, i0 = cell_of((-1000, -480)); j1, i1 = cell_of((180, 980))
@@ -343,7 +371,12 @@ def plant_trees(f, h, walk):
         taken.setdefault((int(x // 12), int(z // 12)), []).append((x, z, gap))
         trees.append((x, z, size, r.uniform(0, 360), kind, r.random(), who))
     t = np.array(trees)
-    return t
+    # Radure e sentieri della notte: si tolgono dopo, così gli altri alberi restano dov'erano.
+    keep = np.ones(len(t), bool)
+    for x, z, gap in wood.glades():
+        keep &= np.hypot(t[:, 0] - x, t[:, 1] - z) > gap + 2.5
+    keep &= f["trails"][np.round((t[:, 1] - Z0) / CELL).astype(int), np.round((t[:, 0] - X0) / CELL).astype(int)] > 6.0
+    return t[keep]
 
 
 CROWN = {0: (13.0, 4.3), 1: (9.5, 6.0), 2: (8.0, 4.0), 3: (10.0, 5.6), 4: (1.4, 2.2)}  # quota della chioma, raggio
@@ -366,6 +399,199 @@ def tree_shade(t):
         near = np.hypot(GX[a] - x, GZ[a] - z)
         s[a] = np.maximum(s[a], 0.7 * ramp(wide * size, 0.5, near))
     return s
+
+
+# ---------------------------------------------------------------------------- il Bosco di notte
+
+TRUNK = float(re.search(r"trunk_radius = ([\d.]+)", (ROOT / "data/config/wilds.tres").read_text())[1])
+ROCK_ROOM, BORDER_THICK = 0.4, 0.6
+MARK_REACH = CELL * np.sqrt(0.5) + 0.02   # entro tanto un segno vale (come map_core.MARK_SLACK)
+ROUTE = 1.0                               # il lato di una casella delle strade
+OUTSIDE, NEAR_ROCK = 1, 2
+
+
+def wood_walk(walk):
+    """Dove si sta di notte: il Bosco solo, col varco chiuso."""
+    m = flood(walk & (away(GATE) > 48), wood.FIRE)
+    core = flood(~grow(~m, 4), wood.FIRE)
+    return grow(core, 3) & m
+
+
+def discs(ring):
+    """Un'isola piena, fatta di cerchi: dentro un anello vuoto un nemico resterebbe chiuso."""
+    low, high = ring.min(0), ring.max(0)
+    x, z = np.meshgrid(np.arange(low[0], high[0] + 0.5, 0.5), np.arange(low[1], high[1] + 0.5, 0.5))
+    deep = np.where(within(ring, x, z), ring_distance(ring, x, z), 0.0)
+    left = deep > 0
+    out = []
+    while deep.max() > 0.8 and (left & (deep > 0.6)).any() and len(out) < 60:
+        j, i = np.unravel_index(np.where(left, deep, 0).argmax(), deep.shape)
+        r = float(deep[j, i])
+        out.append((float(x[j, i]), float(z[j, i]), r))
+        left &= np.hypot(x - x[j, i], z - z[j, i]) > r * 0.8
+    return out
+
+
+def within(ring, x, z):
+    inside = np.zeros(x.shape, bool)
+    for (ax, az), (bx, bz) in zip(ring, np.roll(ring, -1, 0)):
+        if az != bz:
+            inside ^= ((az > z) != (bz > z)) & (x < (bx - ax) * (z - az) / (bz - az) + ax)
+    return inside
+
+
+def ring_distance(ring, x, z):
+    near = np.full(x.shape, 1e9)
+    for a, b in zip(ring, np.roll(ring, -1, 0)):
+        if (a != b).any():
+            near = np.minimum(near, to_line(a, b, x, z))
+    return near
+
+
+def clearance(border, bodies, step, corner, shape):
+    """Per ogni punto di una griglia: quanto spazio c'è fino a dove ci si ferma (sotto zero = dentro qualcosa),
+    esatto vicino e troncato a 6 unità; e se è dentro il bordo."""
+    rows, cols = shape
+    x, z = corner[0] + np.arange(cols) * step, corner[1] + np.arange(rows) * step
+    room = np.full(shape, 6.0)
+    inside = np.zeros(shape, bool)
+    a, b = border, np.roll(border, -1, 0)
+    for row in range(rows):
+        hit = (a[:, 1] > z[row]) != (b[:, 1] > z[row])
+        if hit.any():
+            cuts = np.sort((b[hit, 0] - a[hit, 0]) * (z[row] - a[hit, 1]) / (b[hit, 1] - a[hit, 1]) + a[hit, 0])
+            inside[row] = np.searchsorted(cuts, x) % 2 == 1
+
+    def window(x0, x1, z0, z1):
+        i0, i1 = np.searchsorted(x, [x0 - 7, x1 + 7]); j0, j1 = np.searchsorted(z, [z0 - 7, z1 + 7])
+        return slice(j0, j1), slice(i0, i1)
+    for p, q in zip(a, b):
+        w = window(*sorted((p[0], q[0])), *sorted((p[1], q[1])))
+        gx, gz = np.meshgrid(x[w[1]], z[w[0]])
+        room[w] = np.minimum(room[w], to_line(p, q, gx, gz) - BORDER_THICK)
+    for bx, bz, r in bodies:
+        w = window(bx - r, bx + r, bz - r, bz + r)
+        gx, gz = np.meshgrid(x[w[1]], z[w[0]])
+        room[w] = np.minimum(room[w], np.hypot(gx - bx, gz - bz) - r - ROCK_ROOM)
+    return room, inside
+
+
+def make_wood(walk, trees):
+    """La forma del Bosco di notte: bordo, isole piene, segni e strade per l'orda, tronchi compresi."""
+    m = wood_walk(walk)
+    rings = [thinner(r, 0.35) for r in contours(m) if len(r) > 12]
+    border = np.round(rings[0], 2)
+    solid = [(FATHER[0], FATHER[1], 18.0)]
+    for r in rings[1:]:
+        if np.hypot(*(r.mean(0) - FATHER)) > 12:
+            solid += discs(r)
+    solid = [tuple(round(v, 2) for v in s) for s in solid]
+    # Gli stessi tronchi, con gli stessi numeri, che WildsLandData.trunks aggiunge quando si apre la scena.
+    low, high = border.min(0) - 4, border.max(0) + 4
+    near = (trees[:, 4] != 4) & (trees[:, 0] >= low[0]) & (trees[:, 0] < high[0]) & (trees[:, 1] >= low[1]) & (trees[:, 1] < high[1])
+    trunks = [(round(x, 2), round(z, 2), TRUNK * round(size, 2)) for x, z, size in trees[near][:, :3]]
+    room, inside = clearance(border, solid + trunks, CELL, (X0, Z0), (ROWS, COLUMNS))
+    marks = np.where(room <= MARK_REACH, NEAR_ROCK, 0)
+    edge, _ = clearance(border, [], CELL, (X0, Z0), (ROWS, COLUMNS))
+    marks = np.where(~inside | (edge <= 0), OUTSIDE, marks).astype("u1")
+    side = (int((ROWS - 1) * CELL / ROUTE), int((COLUMNS - 1) * CELL / ROUTE))
+    room, inside = clearance(border, solid + trunks, ROUTE, (X0 + ROUTE / 2, Z0 + ROUTE / 2), side)
+    routes = np.where(inside & (room > 0), 0, 3).astype("u1")
+    return {"walk": m, "border": border, "solid": solid, "trunks": trunks, "marks": marks, "routes": routes}
+
+
+def write_wood(w, low, high, elow, ehigh):
+    subs = ['[sub_resource type="Resource" id="o0"]\nscript = ExtResource("2")\nkind = 2\npoints = PackedVector2Array(%s)\nradius = %s\nclosed = true\nstops_shots = true\n' % (nums(w["border"]), BORDER_THICK)]
+    for k, (x, z, r) in enumerate(w["solid"]):
+        subs.append('[sub_resource type="Resource" id="o%d"]\nscript = ExtResource("2")\nkind = 0\npoints = PackedVector2Array(%s, %s)\nradius = %s\nstops_shots = true\n' % (k + 1, x, z, r))
+    size = w["border"].max(0) - w["border"].min(0)
+    (DATA / "wood_shape.tres").write_text('''[gd_resource type="Resource" script_class="MapShape" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/map_shape.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/map_obstacle.gd" id="2"]
+[ext_resource type="Texture2D" path="res://art/wilds/height.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/wilds/eye_floor.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/wilds/wood_walk.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/wilds/wood_routes.png" id="6"]
+
+%s
+[resource]
+script = ExtResource("1")
+rect = Rect2(%s)
+cell = %s
+field = Rect2(%s)
+start = Vector2(%s)
+height_image = ExtResource("3")
+height_min = %.6f
+height_max = %.6f
+roof_image = ExtResource("3")
+roof_min = %.6f
+roof_max = %.6f
+eye_floor_image = ExtResource("4")
+eye_floor_min = %.6f
+eye_floor_max = %.6f
+walk_image = ExtResource("5")
+route_image = ExtResource("6")
+route_side = %s
+obstacles = Array[ExtResource("2")]([%s])
+rock_room = %s
+''' % ("\n".join(subs), nums([X0, Z0, (COLUMNS - 1) * CELL, (ROWS - 1) * CELL]), CELL, nums([*w["border"].min(0), *size]), nums(wood.START),
+       low, high, low, high, elow, ehigh, ROUTE, ", ".join('SubResource("o%d")' % k for k in range(len(subs))), ROCK_ROOM))
+    (DATA / "wood_terrain.tres").write_text('''[gd_resource type="Resource" script_class="TerrainData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/terrain_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/wilds/wood_shape.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+shape = ExtResource("2")
+''')
+
+
+def check_wood(w, h):
+    good = []
+
+    def say(name, fine, text):
+        good.append(fine)
+        print("[%s] bosco, %s: %s" % ("si" if fine else "NO", name, text))
+    room = int((w["marks"] != OUTSIDE).sum() * CELL * CELL)
+    say("grandezza", room > 230000, "%d unità quadrate" % room)
+    open_ = w["routes"] == 0
+    cell = lambda p: (int((p[1] - Z0) / ROUTE), int((p[0] - X0) / ROUTE))
+    seen = flood_grid(open_, cell(wood.START))
+    spots = list(wood.AT.items()) + [("tana %d" % k, p) for k, p in enumerate(wood.LAIRS)]
+    lost = [n for n, p in spots if not seen[cell(p)]]
+    say("si arriva", not lost, "dal falò a ogni luogo e a ogni tana" if not lost else "irraggiungibili: " + ", ".join(lost))
+    shut = int((open_ & ~seen).sum())
+    say("niente tasche", shut < 60, "%d caselle aperte e chiuse fuori" % shut)
+    for x, z, r in wood.glades():
+        full = away((x, z)) < r
+        near, usual = int((w["marks"][full] != 0).sum()), np.percentile(slope_of(h)[full], 90)
+        if near or usual > 16 or slope_of(h)[full].max() > 25:
+            say("radura", False, "(%d, %d): %d celle con qualcosa vicino, pendenza %.0f, al massimo %.0f" % (x, z, near, usual, slope_of(h)[full].max()))
+    say("segni", (w["marks"] == NEAR_ROCK).sum() < 0.2 * (w["marks"] != OUTSIDE).sum(), "%.1f%% del Bosco è vicino a qualcosa che ferma, %d tronchi" % (100 * (w["marks"] == NEAR_ROCK).sum() / (w["marks"] != OUTSIDE).sum(), len(w["trunks"])))
+    return all(good)
+
+
+def flood_grid(m, at):
+    """Come flood, su una griglia qualunque e in fretta: a strisce."""
+    seen = np.zeros_like(m)
+    seen[at] = True
+    count = 0
+    while True:
+        for axis in (0, 1):
+            for back in (False, True):
+                a, b = (np.flip(seen, axis), np.flip(m, axis)) if back else (seen, m)
+                a, b = (a, b) if axis == 0 else (a.T, b.T)
+                a = a.copy()
+                for k in range(1, len(a)):
+                    a[k] |= a[k - 1] & b[k]
+                a = a if axis == 0 else a.T
+                seen = np.flip(a, axis) if back else a
+        now = int(seen.sum())
+        if now == count:
+            return seen
+        count = now
 
 
 # ---------------------------------------------------------------------------- scrivere
@@ -512,7 +738,7 @@ def preview(folder, f, h, walk, rings, t, light, shade):
     c[f["who"] == COAST] = [0.62, 0.60, 0.32]
     c[f["who"] == WOODS] = [0.30, 0.45, 0.25]
     c[f["rim"] > 0] = [0.62, 0.36, 0.26]
-    c[f["road"] < 4] = [0.75, 0.65, 0.48]
+    c[np.minimum(f["road"], f["trails"]) < 4] = [0.75, 0.65, 0.48]
     c[h < SEA] = [0.2, 0.42, 0.48]
     im = Image.fromarray((np.clip(c * tone[..., None], 0, 1) * 255).astype("u1"))
     d = ImageDraw.Draw(im)
@@ -521,6 +747,9 @@ def preview(folder, f, h, walk, rings, t, light, shade):
     for x, z, size, _, kind, _, _ in t:
         a, b = (x - X0) / CELL, (z - Z0) / CELL
         d.point((a, b), fill=[(20, 70, 30), (30, 90, 30), (60, 80, 20), (10, 60, 60), (90, 120, 50)][int(kind)])
+    for x, z, r in wood.glades():
+        a, b, r = (x - X0) / CELL, (z - Z0) / CELL, r / CELL
+        d.ellipse([a - r, b - r, a + r, b + r], outline=(255, 230, 90))
     for p, q in ((START, "falo"), (CAMPS[1], "falo"), (FATHER, "padre"), (LOOKOUT, "affaccio"), (GATE, "varco")):
         d.text(((p[0] - X0) / CELL, (p[1] - Z0) / CELL), q, fill=(255, 255, 255))
     im.save(Path(folder) / "pianta.png")
@@ -533,15 +762,17 @@ def main():
     a.add_argument("--preview")
     o = a.parse_args()
     f = read_shape(o.again)
+    f["trails"] = trails()
     h = make_land(f)
     walk = walkable(f, h)
     rings = [thinner(r, 0.35) for r in contours(walk) if len(r) > 12]
     t = plant_trees(f, h, walk)
     e = eye_floor(h)
     light, shade = sunlight(h), tree_shade(t)
+    night = make_wood(walk, t)
     if o.preview:
-        preview(o.preview, f, h, walk, rings, t, light, shade)
-    if not checks(f, h, walk, rings, t, e):
+        preview(o.preview, f, h, walk, [*rings, night["border"]], t, light, shade)
+    if not checks(f, h, walk, rings, t, e) & check_wood(night, h):
         sys.exit("Un controllo non passa: non scrivo niente.")
     if o.check:
         return
@@ -550,7 +781,7 @@ def main():
     image, elow, ehigh = packed(e); save("eye_floor", image)
     ao = np.clip(1.0 - np.maximum(soft(np.maximum(h, SEA), 6) - np.maximum(h, SEA), 0) / 26.0, 0.35, 1)
     save("light", np.stack([light, ao, shade], -1))
-    save("ground", np.stack([np.clip(f["road"] / 16.0, 0, 1), np.clip(0.5 + f["rim"] / 60.0, 0, 1), f["burnt"]], -1))
+    save("ground", np.stack([np.clip(np.minimum(f["road"], f["trails"]) / 16.0, 0, 1), np.clip(0.5 + f["rim"] / 60.0, 0, 1), f["burnt"]], -1))
     woods = soft(np.isin(f["who"], (WOODS,)) & (f["rim"] < 0), 3)
     red = soft(f["who"] == RED_WOODS, 3)
     coast = soft(f["who"] == COAST, 3)
@@ -561,6 +792,8 @@ def main():
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     save("normal", n * 0.5 + 0.5)
     write_shape(rings, low, high, elow, ehigh)
+    save("wood_walk", night["marks"]); save("wood_routes", night["routes"])
+    write_wood(night, low, high, elow, ehigh)
     write_land(t, landslides(f, walk, h), h)
     print("Sfornata la Terra intatta: %d alberi, quote da %.0f a %.0f." % (len(t), low, high))
 
