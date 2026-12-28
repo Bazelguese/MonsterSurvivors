@@ -3328,6 +3328,22 @@ Sprite `art/sprites/diavolo_1..3.png`; il secondo occhio, che spunta di lato all
 
 ---
 
+### Alternativa in bozza — Cactus proliferante (2026-12-28)
+
+Davide ha chiesto di tenerlo in bozza per una valutazione futura. La linea 40 scelta resta il Diavolo spinoso dal fiore. Nessuno sprite di questa alternativa è stato importato.
+
+Natura pura, proposta per il Perimetro. La [cholla](https://www.nps.gov/places/cholla-cactus-cholla-cactus-garden.htm) perde segmenti che si attaccano agli animali e possono radicare. Qui la coda fa crescere piccoli cactus viventi da lanciare verso l'orda. Il ruolo di evocatore è da valutare.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Germoglio | Gemmazione | Colonia |
+| Cosa c'è di nuovo | Piccolo germoglio dietro | Un figlio sorridente in punta alla coda | Grappolo di figli e collo arcuato |
+| Cosa si aggiorna | Bocciolo arancione e piedini di radice | Coda segmentata e radici divaricate | Fiore aperto, zampe legnose e spine frontali lunghe |
+| Posa | Raccolta | Bassa sulle quattro zampe | Petto alto e testa china |
+| Da nero | Palla con codino | Corpo basso e coda a uncino | Due archi con fiore e grappolo alle estremità |
+
+Da decidere se mantenere il quarto piccolo sotto il grappolo, quanto ravvivare il verde e come rendere il centro del fiore.
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
