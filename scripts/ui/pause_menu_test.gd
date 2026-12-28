@@ -8,7 +8,7 @@ extends Node
 ##   --tour             il giro dei menu, da registrare con --write-movie <file>.avi --fixed-fps 30
 ## Va lanciata con --fixed-fps 60.
 
-const EXPECTED: int = 69
+const EXPECTED: int = 70
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SAVED: String = "user://opzioni_prova.cfg"
 
