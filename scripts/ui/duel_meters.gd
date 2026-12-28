@@ -49,7 +49,7 @@ func _paint() -> void:
 ## I tasti di adesso: [tasto, cosa fa].
 func _keys() -> Array[Array]:
 	if state.ended:
-		return [["R", "ricomincia"], ["ESC", "torna al gioco"]]
+		return [["R", "ricomincia"], ["ESC", "esci"]]
 	if state.is_playing():
 		return [["INVIO", "tieni premuto: più veloce"], ["ESC", "esci"]]
 	if state.side == DuelSystem.Side.BOSS and not state.helping:

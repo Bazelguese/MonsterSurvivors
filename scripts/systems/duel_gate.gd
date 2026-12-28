@@ -11,10 +11,6 @@ extends Node
 ## La fotografia per la scena del duello: la lascia la partita, la prende (e
 ## la toglie) la scena del duello.
 static var pending: DuelSetup
-## La classe scelta per il duello di prova (tasto B nella scelta della squadra).
-static var practice_class: ClassData
-## Cosa indossa il domatore nel duello di prova.
-static var practice_look: TamerLook
 ## Il boss del duello di prova, e quello di ogni altra prova se si scrive --boss=<nome del
 ## file in data/bosses/> (vuoto = quello della scena).
 static var practice_boss: BossData = asked_boss()

@@ -60,6 +60,12 @@ var _skip_next_deal: bool = false
 # I suoni tenuti accesi da qualcuno (hold), ognuno col suo lettore.
 var _held: Dictionary[SoundData, AudioStreamPlayer] = {}
 var _music: AudioStreamPlayer
+# Chi sta suonando la musica del menù: titolo, caricamento e prima schermata sono scene diverse, e la
+# musica passa dall'una all'altra senza ricominciare (anche se fra le due passa un attimo di silenzio).
+static var _singing: SoundSystem
+static var _left_from: float = 0.0
+static var _left_at: int = -HANDOVER_MSEC
+const HANDOVER_MSEC: int = 1500
 # Quanto si sente la musica del menù (0-1), dove deve andare e a che passo
 # (per secondo vero).
 var _music_fade: float = 1.0
@@ -205,19 +211,57 @@ func stop_all() -> void:
 		_player_sound[i] = null
 
 
-## Fa partire la musica (config.music) dall'inizio, salendo piano.
+## Fa partire la musica (config.music) dall'inizio, salendo piano; se un'altra scena la sta suonando, o
+## l'ha appena lasciata, continua da lì.
 func play_music() -> void:
 	var sound: SoundData = config.music
 	if sound == null or sound.stream == null:
 		return
+	var from: float = -1.0
+	if _is_other_singing():
+		from = _singing.music_position()
+		# Col gioco in pausa (si sta caricando) questa ancora tace: continua l'altra, fino a pass_music.
+		if can_process():
+			_singing._music.stop()
+	elif Time.get_ticks_msec() - _left_at < HANDOVER_MSEC:
+		from = _left_from
+	_singing = self
 	_music.stream = sound.stream
 	_music_fade = 0.0 if config.music_fade_in > 0.0 else 1.0
 	_music_fade_target = 1.0
 	_music_fade_speed = INF if config.music_fade_in <= 0.0 else 1.0 / config.music_fade_in
 	_apply_music_volume()
 	_music.pitch_scale = music_pitch()
-	_music.play()
+	_music.play(maxf(from, 0.0))
+	if from >= 0.0:
+		_music_fade = 1.0
+		_apply_music_volume()
 	sound_played.emit(sound, _music.pitch_scale)
+
+
+func _is_other_singing() -> bool:
+	return is_instance_valid(_singing) and _singing != self and _singing._music.playing
+
+
+## Finito di caricare: la musica del menù passa alla scena nuova; se quella non ce l'ha, qui si spegne
+## in tanti secondi.
+func pass_music(seconds: float) -> void:
+	if not _music.playing:
+		return
+	if _is_other_singing():
+		_singing._music.play(music_position())
+		_singing._music_fade = maxf(_music_fade, 0.01)
+		_singing._apply_music_volume()
+		_music.stop()
+	else:
+		_music_fade_target = 0.0
+		_music_fade_speed = 1.0 / maxf(seconds, 0.01)
+
+
+func _exit_tree() -> void:
+	if _singing == self and _music.playing and _music_fade_target > 0.0:
+		_left_from = music_position()
+		_left_at = Time.get_ticks_msec()
 
 
 ## Ferma la musica.

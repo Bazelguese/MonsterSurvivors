@@ -10,6 +10,8 @@ const PIXELS: int = 900
 const FULL_TALL: float = 2.5
 const FULL_MIDDLE: float = 1.13
 const FULL_TILT: float = 9.0
+## Dove finiscono i piedi in quell'immagine, in parti dell'altezza.
+const FEET: float = 0.955
 ## Da dove comincia a girare: un po' prima di stare di fronte.
 const FIRST_TURN: float = -20.0
 const TURN_SPEED: float = 32.0
