@@ -1,6 +1,6 @@
 # I frutti che cambiano l'attacco base
 
-*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è giudicato ("Sì, prepara F2"); F2 è costruito (2026-12-28, "Approvo, costruisci") e aspetta il suo giudizio.** Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
+*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è giudicato ("Sì, prepara F2"); F2 è giudicato ("Tutti ok, fai il duello", 2026-12-28).** Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
 
 ## Perché
 
@@ -224,7 +224,7 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 
 Se F1 non dà gusto ci si ferma lì, prima di fare modelli e alberi.
 
-**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. **F2 è fatto il 2026-12-28.** Subito dopo, a parte e per tutti e otto i mostri: il colpo che cambia aspetto nel duello (approvato con quel piano).
+**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. **F2 è fatto il 2026-12-28.** Subito dopo, a parte e per tutti e otto i mostri: il colpo che cambia aspetto nel duello (approvato con quel piano; giudizio di Davide su F2: "Tutti ok, fai il duello"). Il suo piano, da approvare: `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`.
 
 ### Quanto pesano, misurato con F1
 

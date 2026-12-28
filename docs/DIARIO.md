@@ -6628,3 +6628,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misurato** (tabella nella spec): come in F1, con tre frutti maturi a testa gli attacchi base fanno quasi tutto. Il disegno delle file di spuntoni e rovi è stato alleggerito: caso peggiore 2,7 ms a fotogramma con 256 colpi.
 - **Verificato**: tutte le combinazioni di tre frutti su tutti e otto, `test_fruit_five`, `test_duel_fruits` (131), `test_duel_hud -- --only=fruits`; revisione indipendente (corretto: la talpa col Bastone del pastore perdeva la carica); senza frutti l'orda dà le stesse impronte di prima.
 - Aperto: il giudizio di Davide ("ce n'è uno, dei cinque, che coi frutti non ti dà gusto?"). Poi, a parte, il colpo che cambia aspetto nel duello.
+
+## 2026-12-28 — Frutti: F2 giudicato, piano del duello
+
+- Giudizio di Davide su F2: "Tutti ok, fai il duello".
+- Scritto il piano del colpo che cambia aspetto nel duello: `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`. Si è visto che oggi lì l'attacco base non ha nessun disegno (corsa e lampo bianco): prima serve un colpo per mostro. Nel gioco non è cambiato niente.
+- Aperto: il suo ok, e se il colpo disegnato si vede anche senza frutti (Claude propone di sì).
