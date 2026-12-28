@@ -15,6 +15,8 @@ EXT = [("PackedScene", "res://scenes/moor.tscn", "base"), ("Resource", "res://da
        ("Resource", "res://data/config/wood_arena.tres", "wood_arena"), ("Resource", "res://data/wilds/wood_shape.tres", "shape"), ("Resource", "res://data/wilds/land.tres", "data"),
        ("Resource", "res://data/config/wilds.tres", "numbers"), ("Script", "res://scripts/zones_spike/zones_wood.gd", "s_wood"),
        ("Script", "res://scripts/systems/wilds_land.gd", "s_land"), ("Script", "res://scripts/systems/wilds_growth.gd", "s_growth"), ("Resource", "res://data/wood/map_art.tres", "map_art")]
+SHADERS = ["wilds_ground", "wilds_tree", "wilds_plant", "wilds_rock", "wilds_water", "wilds_fall", "hub_sky"]  # si preparano durante il caricamento
+EXT += [("Shader", f"res://shaders/{s}.gdshader", f"sh_{s}") for s in SHADERS]
 EXT += [("Material", f"res://data/wilds/{m}.tres", f"w_{m}") for m in MATERIALS]
 MORE = {  # che altro cambia nei nodi della brughiera
     "Moor": 'script = ExtResource("s_wood")\nland = NodePath("../Land")\ngrowth = NodePath("../Growth")\ncamera = NodePath("../CameraRig")\nshape = ExtResource("shape")\ndata = ExtResource("data")\n'
@@ -24,6 +26,7 @@ MORE = {  # che altro cambia nei nodi della brughiera
     "ZonesEvents": 'map_shape = ExtResource("shape")\n',
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": 'map_shape = ExtResource("shape")\nmiddle = Vector2(-300, 60)\n',
+    "ShaderWarmup": "place_shaders = Array[Shader]([" + ", ".join(f'ExtResource("sh_{s}")' for s in SHADERS) + "])\n",
     "ZonesErrandView": "fog_span = Vector2(90, 420)\n",
     "ZonesObstacleView": "fog_span = Vector2(90, 420)\n",
 }

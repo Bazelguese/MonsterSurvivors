@@ -6695,3 +6695,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La catena in anteprima è un esempio attorno al mostro: chi colpirà davvero lo sa solo l'orda.
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
+
+## 2026-12-28 — Bosco: giudizio di Davide e scatti
+
+- Davide ha giocato la notte nel Bosco: "incredibile, molto bello anche se sicuramente è da migliorare". Da migliorare: **l'aspetto del bosco**. Ha vinto, ma "il bilanciamento al momento è fittizio, me ne occuperò dopo". Fluidità: "scattava ogni tanto".
+- Scatti: gli shader del Bosco (e del canyon) non erano fra quelli preparati durante il caricamento, quindi la scheda video li preparava alla prima comparsa (qui da 150 ms a un secondo l'uno). Ora `ShaderWarmup` ha anche `place_shaders`, l'elenco del posto. Da confermare sul suo PC.
+- Misurato anche: processore 8,7 ms a fotogramma contro 6,1 della brughiera, disegno circa un quarto in più: niente da correggere.
