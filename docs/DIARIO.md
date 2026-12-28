@@ -6256,3 +6256,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide sui sei volti: "Fisso mi piace, fauci va migliorato, spaccato non mi piace, nemmeno buchi, forse vuoto può essere interessante". Di Gola non ha detto niente.
 - Tre versioni di Fauci (due nate da Fisso) e tre di Vuoto in `docs/bozze/coro/volti_secondo_giro.jpg` (disegnate da `volti_secondo_giro.py`). Nel gioco non è cambiato niente.
 - Aperto: la sua scelta, poi si mettono nel gioco e si rifà il giro completo delle prove.
+
+## 2026-12-28 — Il Coro: i quattro volti nel gioco
+
+- Davide: "Fauci 1a e 1b, vuoto 6c", più Fisso. Messi al posto delle smorfie: a metà vita nasce senza occhi, poi si accendono, poi si apre. Nello Sguardo è cieco finché non colpisce. Video rifatto: `docs/bozze/coro/coro_movimenti.mp4`.
+- Il tema del Coro, detto da lui, è in `docs/TEMI_BOSS.md`.
+- Trovati e corretti dalle prove: un errore rialzandosi col volto grande (cercava braccia che non ha) e uno quando un braccio arriva in fondo alla stoffa. Il controllo "nessuna faccia scatta" ora non conta chi cambia posto di schiena, nel buio, passando da un volto all'altro: non si vede.
+- Prove: tutti i movimenti di corpo e volto da quattro lati, sette giri degli incastri, prova con lo schermo (31), forni: 0 sbagliati.
+- Aperto: il suo giudizio, poi C3 (il duello); fps sul suo PC mai misurati.
