@@ -43,12 +43,14 @@ const BACK_SECONDS: float = 8.0
 const CARDS_SECONDS: float = 4.0
 const WAIT_SECONDS: float = 6.0
 ## Il Focus riaperto: dopo quanti secondi da quando si può riaprire, entro quanto la
-## telecamera deve essere ferma sul mostro, e quanto può sbagliare (parti di schermo).
+## telecamera deve essere arrivata sul mostro, e quanto può sbagliare (parti di schermo).
 const REOPENED: Array[float] = [0.1, 0.3, 0.5]
 const FRAMED_SECONDS: float = 1.5
-const FRAMED_NEAR: float = 0.01
+const FRAMED_NEAR: float = 0.001
 ## Quanto la telecamera può stare indietro sul mostro, che nel Focus cammina piano (unità).
 const FRAMED_LAG: float = 0.1
+## Quanto si aspetta, a squadra ferma, che la telecamera raggiunga il mostro del tutto.
+const STILL_SECONDS: float = 1.0
 ## Quanti controlli fa ogni caso: la situazione, cosa si vede della coda, la
 ## telecamera, le carte. In più, alla fine, uno solo sugli errori di script.
 const CHECKS_PER_CASE: int = 4
@@ -294,15 +296,18 @@ func _case_reopen() -> void:
 	await _press_focus()
 	await _key(KEY_4)
 	await _seconds_real(FRAMED_SECONDS)
-	var usual: Vector2 = _lemur_on_screen()
+	var usual: Vector2 = await _lemur_framed()
 	await _press_focus()
 	for after: float in REOPENED:
 		await _reopen(after)
 		var from: int = _rig.mode()
 		await _key(KEY_4)
 		await _seconds_real(FRAMED_SECONDS)
-		_check(_wheel._current == LEMUR and _in_focus_view(_rig.config.focus_tilt_degrees) and _lemur_on_screen().distance_to(usual) < FRAMED_NEAR,
-				"il Focus riaperto dopo %.1f s: la telecamera inquadra il mostro scelto, come sempre" % after, "era %d; %s, di solito %s; %s" % [from, _view_now(), usual, _state()])
+		# Prima col lemure che gira (la telecamera gli sta dietro), poi da fermo.
+		var there_in_time: bool = _wheel._current == LEMUR and _in_focus_view(_rig.config.focus_tilt_degrees)
+		var framed: Vector2 = await _lemur_framed()
+		_check(there_in_time and framed.distance_to(usual) < FRAMED_NEAR,
+				"il Focus riaperto dopo %.1f s: la telecamera inquadra il mostro scelto, come sempre" % after, "era %d; in tempo %s; da fermo in %s, di solito %s; %s; %s" % [from, there_in_time, framed, usual, _view_now(), _state()])
 		# Una mossa da mirare lontano: la vista è quella della mira.
 		await _aim_soon(SKYBOLT, _at(-4.0))
 		await _seconds_real(FRAMED_SECONDS)
@@ -405,6 +410,17 @@ func _in_focus_view(tilt: float) -> bool:
 
 func _lemur_on_screen() -> Vector2:
 	return _rig.unproject_position(TerrainData.ground(_rig.terrain, _squad._world_positions[LEMUR])) / _rig.get_viewport().get_visible_rect().size
+
+
+# Dove la telecamera tiene il lemure sullo schermo, a squadra ferma. Nel Focus lui continua a
+# girare attorno al domatore e la telecamera lo segue restando sempre indietro di 0,07 unità, dalla
+# parte da cui arriva: in due punti opposti del giro fa un centesimo di schermo, che non è un errore.
+func _lemur_framed() -> Vector2:
+	_squad.set_process(false)
+	await _seconds_real(STILL_SECONDS)
+	var at: Vector2 = _lemur_on_screen()
+	_squad.set_process(true)
+	return at
 
 
 func _view_now() -> String:

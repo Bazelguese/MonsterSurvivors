@@ -30,6 +30,7 @@ display_name = "Latch On"
 type = ExtResource("2")
 cooldown = 11.0
 move_kind = 3
+skeletons = 2
 gesture = 7
 body_part = 1
 alterations = Array[ExtResource("alt_data")]([SubResource("own_latch_on_state")])

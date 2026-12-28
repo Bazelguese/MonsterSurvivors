@@ -36,6 +36,7 @@ display_name = "Bubble Guard"
 type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
+skeletons = 16
 gesture = 14
 alterations = Array[ExtResource("alt_data")]([SubResource("own_bubble_guard_trade")])
 gesture_alterations_ready = PackedInt32Array(1, 2)

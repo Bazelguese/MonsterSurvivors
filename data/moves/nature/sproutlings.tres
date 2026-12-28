@@ -31,6 +31,7 @@ display_name = "Sproutlings"
 type = ExtResource("2")
 cooldown = 14.0
 move_kind = 2
+skeletons = 64
 gesture = 16
 alterations = Array[ExtResource("alt_data")]([SubResource("own_sproutlings_shape")])
 gesture_alterations_ready = PackedInt32Array(1, 2)

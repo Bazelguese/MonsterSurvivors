@@ -27,6 +27,7 @@ sheet = ExtResource("vfx_altered")
 
 [resource]
 script = ExtResource("1")
+skeletons = 65
 trains = 3
 display_name = "Live Wire"
 type = ExtResource("2")

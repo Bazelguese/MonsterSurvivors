@@ -42,6 +42,7 @@ display_name = "Feast"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 3
+skeletons = 9
 gesture = 5
 body_part = 1
 alterations = Array[ExtResource("alt_data")]([SubResource("own_feast_trade")])

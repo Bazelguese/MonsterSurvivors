@@ -29,6 +29,7 @@ display_name = "Powder Keg"
 type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
+skeletons = 1
 gesture = 1
 alterations = Array[ExtResource("alt_data")]([SubResource("own_powder_keg_finale")])
 gesture_alterations_ready = PackedInt32Array(1)

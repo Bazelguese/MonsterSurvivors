@@ -29,6 +29,7 @@ display_name = "Sea Spray"
 type = ExtResource("2")
 cooldown = 7.0
 move_kind = 2
+skeletons = 2
 gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_sea_spray_stronger")])
 gesture_alterations_ready = PackedInt32Array(1)

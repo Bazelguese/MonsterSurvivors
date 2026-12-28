@@ -29,6 +29,7 @@ display_name = "Forked Lightning"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 1
 gesture = 10
 alterations = Array[ExtResource("alt_data")]([SubResource("own_forked_lightning_shape")])
 gesture_alterations_ready = PackedInt32Array(1)
