@@ -111,6 +111,8 @@ signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 
 @export var config: ZonesConfig
+## La forma della mappa, se ha bordo e ostacoli (vuoto = il campo aperto della brughiera).
+@export var map_shape: MapShape
 @export var call_sound: SoundData
 @export var charge_sound: SoundData
 
@@ -1115,7 +1117,7 @@ func _draw_road() -> void:
 	var least: float = INF
 	for n: int in ROAD_TRIES:
 		var meet: Vector2 = _tamer + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(config.rare_near.x, config.rare_near.y)
-		if maxf(absf(meet.x), absf(meet.y)) > config.rare_edge:
+		if not config.roam_area().has_point(meet) or (map_shape != null and not map_shape.is_free(meet, false)):
 			continue
 		var way: Vector2 = Vector2.from_angle(_rng.randf() * TAU)
 		var from: Vector2 = _to_edge(meet, -way)
@@ -1138,28 +1140,35 @@ func _draw_road() -> void:
 func _draw_march(goal: Vector2) -> void:
 	var home: float = (config.lair - goal).angle()
 	var road: float = config.colossus_speed * _show.event.seconds
+	var area: Rect2 = config.roam_area()
 	var least: float = INF
 	for n: int in MARCH_TRIES:
 		var angle: float = home + TAU * n / MARCH_TRIES
 		var from: Vector2 = goal + Vector2.from_angle(angle) * road
 		var fault: float = absf(angle_difference(home, angle)) * MARCH_ASIDE
-		fault += maxf(maxf(absf(from.x), absf(from.y)) - config.rare_edge, 0.0) * ROAD_STEP
+		var kept: Vector2 = from.clamp(area.position, area.end)
+		fault += maxf(absf(from.x - kept.x), absf(from.y - kept.y)) * ROAD_STEP
+		if map_shape != null:
+			kept = map_shape.clipped(goal, kept)
+			fault += (road - goal.distance_to(kept)) * ROAD_STEP
+			from = kept
 		var steps: int = ceili(road / ROAD_STEP)
 		for k: int in steps + 1:
 			fault += ROAD_STEP * 2.0 if _in_the_way(from.lerp(goal, float(k) / steps)) else 0.0
 		if fault < least:
 			least = fault
-			_show.from = from.clamp(Vector2.ONE * -config.rare_edge, Vector2.ONE * config.rare_edge)
+			_show.from = kept
 	_show.at = _show.from
 	_show.to = goal
 
 
 func _to_edge(from: Vector2, way: Vector2) -> Vector2:
 	var far: float = INF
+	var area: Rect2 = config.roam_area()
 	for axis: int in 2:
 		if absf(way[axis]) > 0.001:
-			far = minf(far, (config.rare_edge * signf(way[axis]) - from[axis]) / way[axis])
-	return from + way * far
+			far = minf(far, ((area.end if way[axis] > 0.0 else area.position)[axis] - from[axis]) / way[axis])
+	return from + way * far if map_shape == null else map_shape.clipped(from, from + way * far)
 
 
 # Dove non si può inseguirla in sella: una roccaforte ancora in piedi, o la tana.

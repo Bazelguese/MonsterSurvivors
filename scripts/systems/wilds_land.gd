@@ -89,6 +89,11 @@ func light(look: WildsHourData) -> void:
 		sky_material.set_shader_parameter(name_, look.get(StringName("sky_" + name_)))
 
 
+## Tutti i materiali della terra e di quello che ci sta sopra.
+func all_materials() -> Array[ShaderMaterial]:
+	return _materials
+
+
 ## Chi si ammala con la terra: gli anelli del terreno e l'Albero padre.
 func sick_materials() -> Array[ShaderMaterial]:
 	var all: Array[ShaderMaterial] = _ground.duplicate()

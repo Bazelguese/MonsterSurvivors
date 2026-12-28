@@ -69,7 +69,6 @@
 [ext_resource type="Resource" path="res://data/zones_spike/event_moon.tres" id="v10"]
 [ext_resource type="Resource" path="res://data/zones_spike/event_muster.tres" id="v11"]
 [ext_resource type="Resource" path="res://data/zones_spike/event_war.tres" id="v12"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_charge.tres" id="v13"]
 [ext_resource type="Resource" path="res://data/zones_spike/obstacle_brambles.tres" id="o0"]
 [ext_resource type="Resource" path="res://data/zones_spike/obstacle_cliff.tres" id="o1"]
 [ext_resource type="Resource" path="res://data/zones_spike/obstacle_marsh.tres" id="o2"]
@@ -114,7 +113,7 @@ passage_kinds = Array[ExtResource("10")]([ExtResource("y0"), ExtResource("y1"), 
 gaits = Array[ExtResource("12")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
 pack_bite = ExtResource("bite")
 colossus_stomp = ExtResource("stomp")
-event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7"), ExtResource("v8"), ExtResource("v9"), ExtResource("v10"), ExtResource("v11"), ExtResource("v12"), ExtResource("v13")])
+event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7"), ExtResource("v8"), ExtResource("v9"), ExtResource("v10"), ExtResource("v11"), ExtResource("v12")])
 plains = PackedVector2Array()
 obstacle_kinds = Array[ExtResource("8")]([ExtResource("o0"), ExtResource("o1"), ExtResource("o2"), ExtResource("o3")])
 quarter_kinds = Array[ExtResource("9")]([ExtResource("q0"), ExtResource("q1"), ExtResource("q2"), ExtResource("q3")])
@@ -124,3 +123,5 @@ moon_look = ExtResource("h2")
 middle = Vector2(-300.0, 60.0)
 hour_seconds = 80.0
 fresh_places = 1
+roam = Rect2(-590, -285, 550, 685)
+storm_ends = 380.0

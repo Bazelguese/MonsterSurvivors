@@ -102,6 +102,23 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	growth.on_sim_speed_changed(sim_speed)
 
 
+func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
+	super(center, radius, strength)
+	_tell_wild(&"storm", Vector4(center.x, center.y, radius, strength) if strength > 0.0 else Vector4.ZERO)
+
+
+func on_flash_changed(light: float) -> void:
+	if light != _flash:
+		_tell_wild(&"storm_flash", light)
+	super(light)
+
+
+# A tutto quello che è della Terra intatta: terra, acqua, pietre, alberi e piante.
+func _tell_wild(name_: StringName, value: Variant) -> void:
+	for material: ShaderMaterial in land.all_materials() + growth.sick_materials():
+		material.set_shader_parameter(name_, value)
+
+
 func _tell_pools() -> void:
 	super()
 	for material: ShaderMaterial in land.sick_materials() + growth.sick_materials():

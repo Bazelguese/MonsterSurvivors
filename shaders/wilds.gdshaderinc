@@ -33,7 +33,19 @@ float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoi
 
 vec2 map_uv(vec2 p) { return (clamp((p - terrain_rect.xy) / terrain_rect.zw, 0.0, 1.0) * (terrain_grid - 1.0) + 0.5) / terrain_grid; }
 
+// Il temporale, come in moor.gdshaderinc: dove (x, z, raggio), quanto, e il lampo.
+uniform vec4 storm = vec4(0.0);
+uniform float storm_flash = 0.0;
+float storm_light(vec2 p) {
+	float s = 0.0;
+	float d = distance(p, storm.xy);
+	if (storm.w > 0.0 && d < storm.z + 14.0) { s = storm.w * smoothstep(storm.z + 4.0, storm.z - 8.0, d + (vnoise(p * 0.06 + clock * 0.12) - 0.5) * 18.0); }
+	float roll = s > 0.0 ? vnoise(p * 0.07 + vec2(clock * 0.55, clock * 0.2)) : 0.0;
+	return mix(1.0, 0.56 + 0.26 * smoothstep(0.35, 0.65, roll), s * 0.85) + storm_flash * (0.25 + 0.55 * s);
+}
+
 vec3 aired(vec3 c, vec3 world, vec3 eye) {
+	c *= storm_light(world.xz);
 	vec3 ray = world - eye;
 	float d = length(ray);
 	ray /= max(d, 0.001);

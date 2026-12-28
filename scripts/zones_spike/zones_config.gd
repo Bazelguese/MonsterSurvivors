@@ -378,6 +378,8 @@ extends Resource
 @export var rare_near: Vector2 = Vector2(35.0, 65.0)
 @export var rare_road: Vector2 = Vector2(360.0, 460.0)
 @export var rare_edge: float = 226.0
+## Il rettangolo in cui stanno le loro strade; vuoto = il quadrato di rare_edge attorno al centro.
+@export var roam: Rect2 = Rect2()
 ## Il Colosso: quanto cammina, quanta vita ha rispetto a un élite, quanto è alto e quanto è largo,
 ## quanti colpi reggono prima che vada in Squilibrio, da quanto prima si vede dove pesta, ogni
 ## quanto e con che mossa; se arriva, quanti nemici rimette nella roccaforte.
@@ -601,3 +603,8 @@ func gait_of(element: TypeData) -> ZonesGaitData:
 ## Quanto è largo un gruppo di fuggiaschi: la nebbia ne fa scappare molti di più.
 func crowd_spread(amount: int) -> float:
 	return fugitive_spread * sqrt(maxf(float(amount) / fugitive_group, 1.0))
+
+
+## Dove possono passare creatura rara e Colosso.
+func roam_area() -> Rect2:
+	return roam if roam.has_area() else Rect2(-rare_edge, -rare_edge, rare_edge * 2.0, rare_edge * 2.0)

@@ -1,7 +1,8 @@
 extends Node
 ## Prova della notte nel Bosco vecchio (passi N1-N3, docs/superpowers/plans/2026-12-28-notte-nel-bosco.md).
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_wood.tscn -- --quit-at-end
-## Con xvfb-run: --shots=<cartella> [--only=fire,father,...] [--clock=S] [--tilt=20,45,70] [--freed] fotografa.
+## Con xvfb-run: --shots=<cartella> [--only=fire,father,...] [--clock=S] [--tilt=20,45,70] [--turn=gradi] [--freed]
+## [--storm] [--focus] fotografa.
 
 const SHAPE: MapShape = preload("res://data/wilds/wood_shape.tres")
 const LAND: WildsLandData = preload("res://data/wilds/land.tres")
@@ -154,6 +155,10 @@ func _shoot() -> void:
 			for k: int in war.config.strongholds.size():
 				wood._reach[k] = float(_options["freed"]) if not _options["freed"].is_empty() else ZonesMoor.WAVE_END
 			wood._tell_places()
+		if _options.has("storm"):
+			wood.on_storm_moved(spots[name_], 60.0, 1.0)
+		if _options.has("turn"):
+			camera.on_looked(Vector2(float(_options["turn"]) / camera.free_config.turn_per_pixel, 0))
 		for n: int in 60 * 5:
 			tamer.on_heal_requested(999.0)
 			await get_tree().process_frame

@@ -248,9 +248,7 @@ has_map = false
 
 [node name="ZonesDraw" parent="."]
 config = ExtResource("wood_zones")
-with_events = false
 with_obstacles = false
-with_storm = false
 with_quarter = false
 
 [node name="ZonesPrizes" parent="."]
@@ -308,6 +306,7 @@ terrain = ExtResource("wood_terrain")
 
 [node name="ZonesEvents" parent="."]
 config = ExtResource("wood_zones")
+map_shape = ExtResource("shape")
 
 [node name="ZonesEventHud" parent="."]
 config = ExtResource("wood_zones")

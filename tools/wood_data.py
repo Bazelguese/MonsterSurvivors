@@ -191,8 +191,15 @@ def main():
     put("fresh_places", "1")
     spots = errand_spots()
     put("errand_spots", pack(spots))
-    # Campi della carica e quarti hanno i posti della brughiera: arrivano col passo N4.
+    # La grande carica vuole un campo aperto, e nel bosco non c'è: esce dal mazzo degli eventi.
     put("plains", "PackedVector2Array()")
+    charge = re.search(r'\[ext_resource [^\n]*event_charge.tres" id="(\w+)"\]\n', text)
+    text = text.replace(charge[0], "")
+    kinds = re.search(r"^event_kinds = .*$", text, re.M)[0]
+    text = text.replace(kinds, re.sub(r'(, )?ExtResource\("%s"\)' % charge[1], "", kinds))
+    # Dove passano creatura rara e Colosso, e quanto lontano comincia il temporale: il Bosco è più largo della brughiera.
+    put("roam", "Rect2(-590, -285, 550, 685)")
+    put("storm_ends", "380.0")
     put("quarter_areas", "Array[Rect2]([])")
     (ROOT / "data/config/zones_wood.tres").write_text(text)
     (ROOT / "data/config/wood_arena.tres").write_text('''[gd_resource type="Resource" script_class="ArenaConfig" format=3]
