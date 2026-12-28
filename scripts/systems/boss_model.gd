@@ -205,7 +205,7 @@ func advance(seconds: float) -> void:
 	if not _has_gripped and config.grip_at.has(id) and _at >= config.grip_at[id] - 0.001:
 		_has_gripped = true
 		gripped.emit()
-	if not _has_landed and config.strike_at.has(id) and _at >= config.strike_at[id] - 0.001:
+	if not _has_landed and config.strike_at.has(id) and _at >= strike_time(id) - 0.001:
 		_has_landed = true
 		landed.emit(id, strike_point())
 
@@ -288,6 +288,22 @@ func strike(kind: String, target: Vector3, seconds: float = 0.0, side: String = 
 	return _aim_in(id, target, seconds)
 
 
+## A che secondo del movimento arriva quel colpo.
+func strike_time(id: StringName) -> float:
+	return config.strike_at[id]
+
+
+## Il prossimo colpo prende tutti questi punti insieme (vuoto = uno solo). Falso se questo corpo non sa farlo da
+## fermo: allora la mano segue la strada che le si dice.
+func sweep_row(_points: PackedVector3Array) -> bool:
+	return false
+
+
+## Fra quanti secondi dal colpo la mano passa da chi sta in at (sweep_row).
+func row_reaches(_at_point: Vector3) -> float:
+	return 0.0
+
+
 ## Con che mano dà quel colpo ("FL", "FR"...; vuoto = nessuna).
 func hand_of(id: StringName) -> String:
 	return config.strike_hand.get(id, "")
@@ -299,7 +315,7 @@ func cast_at(target: Vector3, seconds: float = 0.0) -> float:
 
 
 func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
-	var hits: float = config.strike_at[id]
+	var hits: float = strike_time(id)
 	if seconds <= 0.0:
 		aim(id, target)
 		return hits
@@ -870,3 +886,12 @@ func _dress() -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# L'ombra finisce lontano dal corpo: senza margine sparirebbe quando lui esce dallo schermo.
 	_mesh.extra_cull_margin = 4.0
+
+
+## Quello che appoggia a terra (vuoto = non serve saperlo), e l'altezza sotto cui è appoggiato.
+func soles() -> PackedStringArray:
+	return PackedStringArray()
+
+
+func sole_height(_foot: String) -> float:
+	return 0.0

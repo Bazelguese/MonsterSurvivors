@@ -26,8 +26,6 @@ extends Resource
 ## In quanto la sua mano passa dal primo all'ultimo, e quanta strada (unità) la fa già il gesto.
 @export var sweep_seconds: float = 0.17
 @export var sweep_carry: float = 3.0
-## Vero se la mano passa per il posto di ognuno (i mostri stanno ad arco); falso = dritta dal primo all'ultimo.
-@export var sweep_through: bool = false
 ## Come incassa chi viene colpito, per ogni gesto (vuoto = come sempre).
 @export var victims: Array[DuelReaction] = []
 ## Le schegge che saltano da terra: quante per un colpo, di che colore.
@@ -67,6 +65,8 @@ extends Resource
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.
 ## Con alarm_back di duel_stage.tres deve stare in prepare_seconds: il duello non lo aspetta.
 @export var recover_seconds: float = 0.22
+## In quanto torna al suo posto, se ci torna a passi (0 = di corsa, in alarm_back): allora il duello lo aspetta.
+@export var back_seconds: float = 0.0
 ## Quanto resta accesa la massa mentre si carica (0-1).
 @export_range(0.0, 1.0, 0.05) var charged_glow: float = 0.7
 

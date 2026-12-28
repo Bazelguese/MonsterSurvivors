@@ -426,7 +426,9 @@ def bite(t):
     a.hips = more(a.hips, (7 * bow, 2 * rip, 0))
     a.spine, a.chest = more(a.spine, (17 * bow, 3 * rip, 4 * bow)), more(a.chest, (18 * bow, 4 * rip, 3 * bow))
     a.neck1, a.neck2 = more(a.neck1, (-21 * bow, 5 * rip, 0)), more(a.neck2, (-28 * bow, 7 * rip, 3 * rip))
-    beast(a, out, t, .72, .95, .72, .22, 0)
+    beast(a, out, t, 1.0, .95, .92, .22, 0)
+    # Morde lui, non l'aria sopra: il collo scende e il muso arriva all'altezza di chi ha davanti.
+    a.neck1, a.neck2 = more(a.neck1, (7 * out, 0, 0)), more(a.neck2, (6 * out, 0, 0))
     open_ = key(t, .10, 0, .36, .45, .60, 1.05, SNAP_AT - .03, 1.1, SNAP_AT + .03, -.08, 1.5, 0)
     a.jaw, a.part = 2 + 21 * open_, 5 * np.clip(open_, 0, 1)
     beck = .5 + .5 * np.sin(t * 9)
@@ -438,7 +440,7 @@ def bite(t):
         put(a.hands[q], path(t, *go, .67 + late, lifted, SNAP_AT + late, down, 1.20 + late, down, 1.58, SIDE(s), 1.88, BACK(s)))
     step(a, "R", key(t, .52, 0, SNAP_AT, 1) * (1 - key(t, 1.28, 0, 1.80, 1)), (-.05, 0, .80))
     a.feet["L"].lean = 24 * out
-    return gaze(a, 9 + 3 * bow - 8 * out, 8 * rip, -15 * bow * (1 - out) + 11 * rip)
+    return gaze(a, 9 + 3 * bow + 12 * out, 8 * rip, -15 * bow * (1 - out) + 11 * rip)
 
 
 def cough(t):

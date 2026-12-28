@@ -6773,3 +6773,11 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Provato con partite automatiche: tana, caduta e duello vinto in 6 giri; arrivo delle 20:00 e duello vinto in 8; le 20:00 anche nel Bosco. Nessun errore.
 - La prova delle attese (`test_duel_moments -- --only=whole`, ora anche `--count=N`) misura a parte la scena in cui si strappa la faccia, che dura di più e capita una volta sola.
 - Aperto: due movimenti nuovi e l'attacco speciale suo (oggi è quello di Rampasso), `DESIGN.md` da aggiornare col sì di Davide, 12 pose estreme dello sguardo su 388 in cui testa e corpo si toccano (`tools/padrone_gaze.py`), il giudizio di Davide giocando.
+
+## 2026-12-28 — I colpi del Padrone partono dai piedi
+
+- Davide, vista la spazzata: "si muove lateralmente a caso, i colpi devono essere coerenti". Aveva ragione: per tenere la mano sul bersaglio il corpo scivolava, coi piedi "appoggiati" che strisciavano fino a 9 unità. Le prove passavano perché guardavano la mano, non i piedi.
+- Fatto: ogni colpo in tutte e due le forme. Va addosso a passi col braccio già carico, si pianta, colpisce da fermo, arretra a passi. I passi li fa `PadroneSteps`: un piede a terra resta dov'è e si sposta solo con un passo. La spazzata su tutti la dà da fermo, girando bacino e braccio; a quattro zampe l'artigliata ora passa da parte a parte (prima si fermava a metà). Il morso in piedi scende all'altezza del mostro (prima mordeva l'aria, a 2,6 di altezza; ora 1,2).
+- Prova nuova: `test_duel_boss_attacks -- --only=feet` (12 colpi per forma: un piede appoggiato non scivola di più di 0,6). Nella prova della spazzata, per chi sta piantato la mano può passare a 2,3 unità da ognuno invece di 2: non va più a cercarlo spostando il corpo.
+- Ogni attacco dura circa un secondo in più, perché al suo posto ci torna a passi. L'ultimo domatore non cambia.
+- Aperto: il giudizio di Davide sui colpi; poi unire la PR e scrivere Il Padrone in `docs/DESIGN.md`, col suo sì.

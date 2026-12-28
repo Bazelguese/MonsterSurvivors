@@ -62,7 +62,7 @@ func _ready() -> void:
 			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part), "dark": _check_night.bind(part), "camera": _check_camera.bind(part)}
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part), "dark": _check_night.bind(part), "camera": _check_camera.bind(part), "feet": _check_feet.bind(part)}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -200,7 +200,7 @@ func _time_one(file: String, count: int, on: int) -> void:
 			var hand: Vector2 = Vector2(at.x - boss.x, at.z - boss.z)
 			var aside: float = absf(hand.cross(way.normalized()))
 			_check("%s: la mano va verso di lui" % called, aside < 1.3 and hand.dot(way.normalized()) > way.length() * 0.5 and hand.length() < way.length() + 0.6, "di lato %.2f, %.2f su %.2f" % [aside, hand.length(), way.length()])
-	await _settle(70)
+	await _settle(70 + ceili(_body().back_seconds() * 60.0))
 	_check("%s: poi torna al suo posto" % called, _boss().rush == Vector3.ZERO or _hud.state.helping)
 
 
@@ -224,7 +224,12 @@ func _check_alarm() -> void:
 		# Il più vicino (chi è solo) lo raggiunge dal suo posto: lì resta giù la mano, non il corpo.
 		_check("%s: la mano resta giù un attimo" % called, _model().is_striking() and (_boss().rush != Vector3.ZERO or count == 1), "%s %s" % [_model().current_movement(), _boss().rush])
 		await _settle(20)
-		_check("%s: poi torna correndo" % called, _model().current_movement() == BossModel.RUN or _boss().rush == Vector3.ZERO, _model().current_movement())
+		if _body().back_seconds() > 0.0:
+			# Torna a passi mentre il colpo finisce da sé (i piedi li guarda "feet").
+			await _settle(ceili((_body().back_seconds() + 0.2) * 60.0))
+			_check("%s: poi torna a passi al suo posto" % called, _boss().rush == Vector3.ZERO, str(_boss().rush))
+		else:
+			_check("%s: poi torna correndo" % called, _model().current_movement() == BossModel.RUN or _boss().rush == Vector3.ZERO, _model().current_movement())
 
 
 # --- Il colpo fermato ---
@@ -607,7 +612,9 @@ func _all_one(count: int, pick: int) -> void:
 		put_out = put_out or (after > 0 and _lit_marks() == 0)
 		if after > 28:
 			break
-	_check("%s: la mano passa da ognuno" % called, Array(near).all(func(gap: float) -> bool: return gap < 2.0), str(near))
+	# Chi si pianta e gira il braccio non lo porta proprio sopra ognuno: non scivola da nessuna parte per arrivarci.
+	var passes: float = 2.3 if _boss_plants() else 2.0
+	_check("%s: la mano passa da ognuno" % called, Array(near).all(func(gap: float) -> bool: return gap < passes), str(near))
 	_check("%s: e ognuno la sente" % called, Array(moved).all(func(much: float) -> bool: return much > 0.2), str(moved))
 	_check("%s: si vede tutta la squadra" % called, wide)
 	_check("%s: poi i cerchi si spengono" % called, put_out, str(_lit_marks()))
@@ -1102,3 +1109,65 @@ func _tour_dark(part: int, parts: int) -> void:
 				_dark_steps(DARK_TOUR[k], chosen)
 		await _settle(50)
 		print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
+
+
+# --- I piedi ---
+
+func _boss_plants() -> bool:
+	return not _model().soles().is_empty()
+
+
+## Quanto può scivolare un piede appoggiato, da quando tocca terra a quando si stacca.
+const FEET_SLIDE: float = 0.6
+## Attacco, quanti mostri, su chi, il colpo su tutti.
+const FEET_CASES: Array[Array] = [
+	["padrone_artigliata", 4, 1, "all"], ["padrone_artigliata", 3, 1, "all"], ["padrone_artigliata", 2, 0, "all"], ["padrone_artigliata", 3, 0, ""],
+	["zampata", 4, 0, ""], ["zampata", 4, 3, ""], ["zampata", 3, 2, ""], ["zampata", 2, 1, ""],
+	["morsi", 3, 0, ""], ["morsi", 4, 3, ""], ["morsi", 1, 0, ""], ["padrone_artigliata", 1, 0, ""],
+]
+
+
+# Chi si butta addosso con tutto il corpo cammina, corre o salta: un piede a terra sta fermo dov'è.
+func _check_feet(part: Vector2i) -> void:
+	if not _attacks().has("presa"):
+		for n: int in FEET_CASES.size():
+			if n % part.y == part.x - 1:
+				await _feet_one(FEET_CASES[n])
+
+
+func _feet_one(act: Array) -> void:
+	await _reach_mode(act[0], act[1], act[2], act[3])
+	for i: int in int(act[1]):
+		_duel._life[i] = 9000.0
+	await _settle(20)
+	var told: bool = OS.get_cmdline_user_args().has("--tell")
+	var seen: Seen = _watch()
+	_press(&"pick_1")
+	var held: Dictionary[String, Vector3] = {}
+	var worst: float = 0.0
+	var where: String = ""
+	var after: int = 0
+	var from: float = _clock
+	for k: int in 900:
+		await get_tree().process_frame
+		var line: String = ""
+		for foot: String in _model().soles():
+			var at: Vector3 = _model().joint(foot)
+			if at.y > _model().sole_height(foot):
+				held.erase(foot)
+				line += " %s su" % foot
+				continue
+			if not held.has(foot):
+				held[foot] = at
+			var slid: float = Vector2(at.x - held[foot].x, at.z - held[foot].z).length()
+			line += " %s %.2f" % [foot, slid]
+			if slid > worst:
+				worst = slid
+				where = "%s, %s a %.2f" % [foot, _model().current_movement(), _clock - from]
+		if told:
+			var spot: Vector3 = _model().joint("hips")
+			print("PIEDI %.2f %s %.2f bacino %.1f %.1f %.1f fase %d%s" % [_clock - from, _model().current_movement(), _model()._at, spot.x, spot.y, spot.z, _stage.get("_alarm").phase(), line])
+		after += int(seen.over[0])
+		if after > 60:
+			break
+	_check("%s, %d mostri, su %d%s: i piedi appoggiati non scivolano" % [act[0], act[1], act[2], ", su tutti" if act[3] == "all" else ""], worst <= FEET_SLIDE, "%.2f: %s" % [worst, where])

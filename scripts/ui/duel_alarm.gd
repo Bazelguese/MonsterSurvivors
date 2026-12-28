@@ -323,6 +323,8 @@ func go_home(at_once: bool = false) -> void:
 	_stays = stage.boss_figure().recover_seconds()
 	_enter(Phase.BACK, _stays <= 0.0)
 	_to = Vector3.ZERO
+	if stage.boss_figure().back_seconds() > 0.0 and _free and not at_once:
+		stage.occupy(_stays + stage.boss_figure().back_seconds())
 	stage.refresh_pace()
 
 
@@ -340,7 +342,12 @@ func _ground_speed(phase_now: Phase) -> float:
 	var config: DuelStageConfig = stage.numbers()
 	if phase_now == Phase.SURGE:
 		return _most * config.alarm_surge / maxf(config.alarm_seconds, 0.01)
-	return -Vector2(_from.x, _from.z).length() / maxf(config.alarm_back, 0.01) if phase_now == Phase.BACK else 0.0
+	return -Vector2(_from.x, _from.z).length() / _back_seconds() if phase_now == Phase.BACK else 0.0
+
+
+func _back_seconds() -> float:
+	var own: float = stage.boss_figure().back_seconds()
+	return own if own > 0.0 else maxf(stage.numbers().alarm_back, 0.01)
 
 
 ## Dove sarà il boss alla fine di quello che sta facendo: lì si mettono camera e
@@ -394,9 +401,9 @@ func advance(delta: float) -> void:
 				if _stays > 0.0:
 					return
 				_enter(Phase.BACK)
-			var share: float = minf(_time / maxf(config.alarm_back, 0.01), 1.0)
+			var share: float = minf(_time / _back_seconds(), 1.0)
 			_pull(smoothstep(0.0, 1.0, share), 0.0)
-			if _free:
+			if _free and stage.boss_figure().back_seconds() <= 0.0:
 				stage.boss_figure().rush.y += config.back_hop * 4.0 * share * (1.0 - share)
 			if share >= 1.0:
 				stage.boss_figure().rush = Vector3.ZERO

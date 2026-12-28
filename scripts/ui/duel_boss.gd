@@ -64,6 +64,8 @@ var wakes_from: float = -1.0
 var _spots: PackedVector3Array = PackedVector3Array()
 var _spot: int = 0
 ## La spazzata che prende tutti: i due capi della strada della mano, e il colpo in corso.
+## Vero se li prende tutti da fermo, girando il braccio (BossModel.sweep_row).
+var _in_row: bool = false
 var _path: PackedVector3Array = PackedVector3Array()
 var _passing: Blow
 
@@ -503,7 +505,7 @@ func _landing() -> Vector3:
 	if _kind == BossAttackData.Gesture.GRAB and _prey != null and not _model.is_gripping():
 		return _prey.grip_point()
 	if _passing != null:
-		return _path_at(_passing)
+		return _path_at(_passing) if not _in_row else _path[_path.size() / 2]
 	if _kind == BossAttackData.Gesture.POUND and not _spots.is_empty():
 		var spot: Vector3 = _spots[clampi(_spot, 0, _spots.size() - 1)]
 		return Vector3(spot.x, _body.blow_heights[_kind], spot.z)
@@ -535,6 +537,8 @@ func _row_length(row: PackedVector3Array) -> float:
 
 # Fra quanto la mano che passa su tutti arriva a figure.
 func _reached_in(figure: DuelFigure) -> float:
+	if _in_row:
+		return _model.row_reaches(figure.home)
 	var across: Vector3 = _path[-1] - _path[0]
 	var share: float = clampf((figure.home - _path[0]).dot(across) / maxf(across.length_squared(), 0.01), 0.0, 1.0)
 	return (1.0 - share if String(_model.current_movement()).ends_with("R") else share) * _body.sweep_seconds
@@ -551,9 +555,10 @@ func scatter(spots: PackedVector3Array) -> void:
 ## Prima di attack, se il colpo prende tutti: dove sta ognuno, in fila (la mano passa dal primo all'ultimo).
 ## Chi ha il braccio lungo va dritto da un capo all'altro. Vuoto = va su uno solo.
 func pass_over(path: PackedVector3Array) -> void:
-	_path = path if path.size() < 2 or _body.sweep_through else PackedVector3Array([path[0], path[-1]])
+	_path = path if path.size() < 2 else PackedVector3Array([path[0], path[-1]])
 	if path.size() >= 2 and to_model(path[0]).x < to_model(path[-1]).x:
 		_path.reverse()
+	_in_row = _model.sweep_row(path if path.size() >= 2 else PackedVector3Array()) and path.size() >= 2
 
 
 func to_model(at: Vector3) -> Vector3:
@@ -660,6 +665,11 @@ func throws_from(hit: int) -> Vector3:
 ## Per quanti secondi, finito l'attacco, resta ancora dov'è.
 func recover_seconds() -> float:
 	return _body.recover_seconds if _model.is_striking() else 0.0
+
+
+## In quanto torna al suo posto dopo un attacco (0 = come tutti: alarm_back di duel_stage.tres).
+func back_seconds() -> float:
+	return _body.back_seconds
 
 
 ## L'allarme (DuelAlarm) è in questa fase, e lui si sta spostando di tanto al secondo: corre sulle quattro mani, resta sospeso sul bersaglio col volto vicino, torna correndo.
