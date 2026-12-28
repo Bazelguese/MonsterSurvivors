@@ -38,7 +38,8 @@ void fragment() {
 	float d = sea - UV.x + (fbm(q * 0.9) - 0.5) * 0.22 + dz * 0.4;
 	if (d > 0.0) {
 		float w = v(vec2(q.x * 0.6 + v(q * 0.4) * 2.0, q.y * 2.6)); e = vec3(0.0);
-		if (wet == 0) { c = d < 0.10 ? foam : (d < 0.42 ? shallow : (d < 0.95 ? mix(shallow, deep, 0.6) : deep)); if (d > 0.14 && abs(w - 0.5) < 0.022) c = mix(c, foam, 0.55); if (d > 0.5 && abs(d - 0.72) < 0.03) c = mix(c, foam, 0.35); }
+		if (wet == 0) { c = d < 0.10 ? foam : (d < 0.42 ? shallow : (d < 0.95 ? mix(shallow, deep, 0.6) : deep)); if (d > 0.14 && abs(w - 0.5) < 0.022 && (d < 6.0 || fbm(q * 0.05) > 0.60)) c = mix(c, foam, 0.55); if (d > 6.0) c *= 0.80 + 0.22 * step(0.5, fbm(q * vec2(0.03, 0.07))); // mare aperto
+			if (d > 0.5 && abs(d - 0.72) < 0.03) c = mix(c, foam, 0.35); }
 		else if (wet == 1) { float s = cells(q * 0.55 + vec2(0.0, v(q * 0.3))).x; c = d < 0.12 ? soil * 0.5 : (s < 0.16 || d < 0.3 ? foam : (s < 0.32 ? shallow : deep)); e = c * (d < 0.12 ? 0.0 : 0.9); }
 		else if (wet == 2) { float s = fbm(q * 0.10); c = s < 0.42 ? deep : (s < 0.55 ? shallow : foam); }
 		else { float s = cells(q * 0.23 + v(q * 0.3) * 0.7).x; c = d < 0.12 ? foam : mix(shallow, deep, smoothstep(0.2, 1.0, d)); c *= 0.94 + 0.12 * step(0.5, w); if (s < 0.022) c = foam; if (fbm(q * 0.3 + 50.0) > 0.60) c = mix(c, foam, 0.65); }

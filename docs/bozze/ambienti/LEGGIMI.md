@@ -41,7 +41,30 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 **Parere di Claude:** non una regola per tutte. Mappe singole di norma, perché ognuna resta un posto che si riconosce e che si ha voglia di sbloccare; un'unione solo quando i due ambienti insieme fanno un posto nuovo, come B. Altre coppie che reggerebbero: vulcano e foresta bruciata, costa e grotta, neve e cratere.
 
-## La mappa grande (2026-12-28): quella buona
+## Terra intatta: undici regioni (2026-12-28): quella da giudicare
+
+Davide, vista la mappa grande: *"il mondo in questa mappa è incontaminato, il canyon poi lo vorrei più grande e che chiudesse proprio quella parte di mappa, non voglio nemmeno una mappa per forza quadrata, mi va bene di forma irregolare anzi forse è più credibile, poi la gestirei a regione, passi da una e dall'altra e magari ti carica le vicine e lasciamo invece l'illusione che siano visibili anche da lontano come tipo dark souls"*.
+
+- `regioni.jpg`: la mappa coi nomi, lo schema di cosa è caricato, due vedute. `regioni_pianta.jpg`: solo la mappa.
+
+**Deciso da Davide:** natura incontaminata; canyon più grande, che chiude quel lato della mappa; contorno irregolare; il mondo è diviso in regioni, si caricano le vicine e quelle lontane si vedono comunque.
+
+**Come Claude ha letto "incontaminato", da confermare:** niente costruito dall'uomo (via villaggi, mulino, torre, campi, rocca), ma i mostri corrotti ci sono, se no non c'è partita. Se vale, due degli otto luoghi di oggi (Torre caduta e Mulino spezzato) restano nella brughiera di adesso e non passano qui.
+
+**Com'è fatta (proposte di Claude):**
+
+- Una terra circondata dal mare, circa 16 volte la brughiera di oggi. Il canyon è il 38% della terra e prende tutto il nord, da costa a costa; dietro ci sono solo montagne.
+- Undici regioni: quattro nella prima brughiera (Costa dei fiori, Conca del lago, Bosco vecchio, Torbiera), tre nel canyon (Canyon delle guglie, Gran cascata, Canyon dell'arco), quattro nella seconda (Mare d'erba, Terre del cratere, Cresta di ferro, Bosco rosso). **Ognuna è grande da una a due volte e un terzo la brughiera di oggi**: quello che il gioco sa già fare (eserciti, mappa, radar) può valere per una regione alla volta.
+- Fra una regione e l'altra ci sono crinali, gole o pareti, e si passa dai varchi. In ogni regione c'è un falò.
+- Nel canyon si scende solo dalla Torbiera e si esce solo nelle Terre del cratere: per arrivare dall'altra parte si attraversa tutto. Il passo resta l'unico guado.
+- Il boss sta al Dente nero, una guglia di pietra nera sulla punta a est: niente castello, e si vede dall'altra sponda della gola.
+- Strada in sella dal primo falò: circa 3 minuti al passo, 6 al Dente nero (12 a piedi).
+
+**Come funziona l'illusione:** la regione dove si è e quelle che la toccano sono vere; le altre sono modelli semplici, solo terra e cose grandi (pareti, cascata, Dente nero, Albero padre), sempre presenti e sfumati dalla foschia. Le orde lontane non esistono: restano numeri, come già fanno oggi gli eserciti. Un limite vero: la telecamera del gioco guarda in basso, e l'orizzonte si vede solo abbassandola col mouse fin quasi a 20 gradi. Perché il mondo lontano si noti servono degli **affacci**, punti in alto dove la telecamera si apre da sola.
+
+**Da provare per primo:** due regioni vicine con un varco e il muro del canyon sullo sfondo, per vedere se il passaggio non si sente e se resta fluido sul PC di Davide.
+
+## La mappa grande (2026-12-28): superata da quella a regioni
 
 Vista la prima pianta (`conquista.jpg`, sezione sotto), Davide: *"Tipo sì ma molto, molto più grande e interessante"*. La struttura è quindi approvata, la scala e il contenuto no: questa è la risposta, da giudicare.
 
@@ -99,4 +122,4 @@ La scelta di Davide fra mappe singole e unioni, per la prossima mappa: brughiera
     xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --fixed-fps 60 --path . --resolution 1920x1080 --script $PWD/docs/bozze/ambienti/sorgenti/mappe.gd -- <cartella>/ lago,palude
     python3 docs/bozze/ambienti/sorgenti/tavole.py <cartella>
 
-I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`). La mappa delle due brughiere: `conquista.gd` (`gola`, `passo`) e `pianta_conquista.py`. La mappa grande: `plastico.gd` (il comando è scritto in cima) e `tavola_mondo.py`, poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
+I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`). La mappa delle due brughiere: `conquista.gd` (`gola`, `passo`) e `pianta_conquista.py`. La mappa grande: `plastico.gd` (il comando è scritto in cima) e `tavola_mondo.py`. La mappa a regioni: `regioni.gd` e `tavola_regioni.py`, poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.

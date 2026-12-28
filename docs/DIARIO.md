@@ -6568,3 +6568,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Davide sulla prima pianta: "Tipo sì ma molto, molto più grande e interessante". Rifatta come plastico in 3D: 2400 per 1800 unità (circa 19 volte la brughiera di oggi), venti luoghi, sette accampamenti, tre rami della gola, un'isola che si vede e non si sa come raggiungere, la rocca del boss visibile da lontano (`docs/bozze/ambienti/mondo.jpg`).
 - Aperto: il suo giudizio. Una mappa così va caricata a pezzi, cosa che il gioco non sa fare: va provata prima dei luoghi veri, insieme al progetto della conquista che resta fra le partite.
+
+## 2026-12-28 — Terra intatta: la mappa a regioni
+
+- Davide sulla mappa grande: natura incontaminata, canyon più grande che chiuda quel lato, contorno irregolare, divisa in regioni che si caricano a vicinanza, con le lontane sempre visibili "come tipo dark souls".
+- Rifatta così (`docs/bozze/ambienti/regioni.jpg`): undici regioni circondate dal mare, canyon da costa a costa, due vedute da terra. Ogni regione è grande almeno quanto la brughiera di oggi.
+- Aperto: il suo giudizio; se "incontaminato" vuol dire senza costruzioni ma coi corrotti; il progetto della conquista. Prima cosa da provare: due regioni vicine con un varco.
