@@ -6453,3 +6453,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Deciso da lui: li mangia chiunque; un mostro ne tiene 2, poi 3, poi 3 secondo lo stadio, uguale per tutti e fuori dai 500 punti finché non farà il bilanciamento; si trovano solo sugli alberi.
 - Scritto il progetto, `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`: nove frutti (sette proposti da Claude), otto alberi a partita, passi F1-F5. Nel gioco non c'è niente.
 - Aperto: il suo ok sul progetto. `docs/DESIGN.md` non è toccato: ci va l'eccezione "i frutti possono dare stati" quando approva.
+
+## 2026-12-28 — Lo smalto in DESIGN.md
+
+- Chiesto da Davide ("Scrivilo in DESIGN"): sezione nuova "Interfaccia: lo smalto", nota nel Sistema Focus, e segnate come superate la striscia bassa, il Manifesto e la veste Elettrico (che resta nel duello e nel guardaroba).
+- Aperto: gli fps sul PC di Davide, il nome nella scena di luce dell'evoluzione, il guardaroba, la schermata del titolo.
