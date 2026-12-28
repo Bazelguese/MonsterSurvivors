@@ -163,7 +163,7 @@ Un passo alla volta, dopo ognuno Davide prova e decide. Ogni passo lascia il gio
 | Passo | Cosa si fa | La domanda per Davide |
 | --- | --- | --- |
 | **Q1** (fatto fino al patto il 2026-12-27, come chiesto da Davide) | Partire da soli: posti vuoti, regola del mostro a terra, duello con un mostro, numeri della prima roccaforte. Con **una** creatura vicino alla partenza, per non giudicare un inizio più vuoto di quello vero | I primi minuti da soli tengono? |
-| **Q2** | Le tracce diventano tre, si sceglie e le altre scappano | La prima cattura è un bel momento? |
+| **Q2** (piano da approvare: `docs/superpowers/plans/2026-12-28-tracce-q2-scegli-il-primo-compagno.md`) | Le tracce diventano tre, si sceglie e le altre scappano | La prima cattura è un bel momento? |
 | **Q3** (fatto il 2026-12-28 nella prova del tasto O, approvato da Davide lo stesso giorno; piano: `docs/superpowers/plans/2026-12-27-collezione-q3-i-mostri-restano.md`) | La collezione: salvataggio, sagome nere, annuncio, comandi di prova | Hai voglia di ricominciare col mostro nuovo? |
 | **Q4** (prima versione giocabile il 2026-12-27 nella prova del tasto O, chiesta da Davide prima di Q2 e Q3; senza menu del colore della sciarpa; dal 2026-12-28 si fanno una volta sola) | Le domande e la sciarpa, prima su bozzetti e testi | Ti colpisce? |
 | **Q5** | Prova generale: partite automatiche con le tre classi, partendo da soli; numeri rimisurati | – |
