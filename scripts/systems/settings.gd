@@ -10,6 +10,7 @@ const SHAKE: StringName = &"shake"
 const FULLSCREEN: StringName = &"fullscreen"
 const LOOK_SPEED: StringName = &"look_speed"
 const LOOK_HOLD: StringName = &"look_hold"
+const NOTICES: StringName = &"notices"
 const SECTION: String = "opzioni"
 const MUTE_DB: float = -80.0
 
@@ -21,6 +22,8 @@ signal shake_share_changed(share: float)
 signal look_speed_changed(factor: float)
 ## true = la telecamera gira solo col tasto destro premuto.
 signal look_hold_changed(hold: bool)
+## Gli avvisi nuovi si aprono da soli (se no arrivano chiusi in una linguetta).
+signal notices_open_changed(opens: bool)
 ## Tutti i valori, per chi li scrive a schermo.
 signal settings_changed(values: Dictionary[StringName, int])
 
@@ -104,6 +107,8 @@ func _tell(id: StringName) -> void:
 			look_speed_changed.emit(float(_values[LOOK_SPEED]) / config.find(LOOK_SPEED).start)
 		LOOK_HOLD:
 			look_hold_changed.emit(_values[LOOK_HOLD] == 1)
+		NOTICES:
+			notices_open_changed.emit(_values[NOTICES] == 1)
 		FULLSCREEN:
 			_apply_fullscreen(_values[FULLSCREEN] == 1)
 

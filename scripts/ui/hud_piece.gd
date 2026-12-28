@@ -1,26 +1,62 @@
 class_name HudPiece
 extends Control
-## Una zona dello schermo di gioco: riceve i messaggi con put e li disegna a modo suo.
-## La base comune: la lastra scura col filo e lo spigolo del colore. Tempo reale.
+## Una zona dello schermo di gioco: riceve i messaggi con put e li disegna a modo suo, in smalto
+## (passo S2). La base comune: un foglio di pezzi scolpiti (_carve) e sopra le scritte (_write), rifatti
+## solo quando cambia quello che si vede (_signature). Tempo reale.
 
 const CONFIG: HudZonesConfig = preload("res://data/config/hud_zones.tres")
-const BACK: Color = Color(0.043, 0.051, 0.086)
 const GOLD: Color = Color(1.0, 0.82, 0.29)
-const EMPTY: Color = Color(0.17, 0.14, 0.2)
-## Sotto questa grandezza una scritta non si legge più: i testi dei dati devono starci.
-const SMALLEST: int = 16
+## Sotto questa grandezza una scritta non si legge al volo: i testi dei dati devono starci.
+const SMALLEST: int = 24
 ## Una scritta sul mondo scivolata sotto un cartello: quanto ne sta staccata.
 const BOARD_GAP: float = 6.0
+const FARTHEST: float = 6000.0
+const OUTSIDE: float = 40.0
+
+## Quanto è nuovo quello che dice: all'arrivo si legge tutto, poi si ritira.
+var news: HudNews = HudNews.new()
+## Falso mentre le zone sono nascoste: il tempo delle novità sta fermo.
+var running: bool = true
+
+var _sheet: EnamelSheet
+var _ink: Control
+var _look: String = ""
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sheet = EnamelSheet.new()
+	add_child(_sheet)
+	_ink = Control.new()
+	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ink.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ink.draw.connect(_write)
+	add_child(_ink)
 
 
 func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		queue_redraw()
+	if not is_visible_in_tree():
+		return
+	var look: String = _signature()
+	if look == _look:
+		return
+	_look = look
+	_sheet.begin()
+	_carve()
+	_sheet.commit()
+	_ink.queue_redraw()
+
+
+# Quanto tempo passa per le novità in questo fotogramma.
+func _news_delta(delta: float) -> float:
+	return delta if running and is_visible_in_tree() else 0.0
+
+
+## Vero finché si tiene premuto Tab: ogni pezzo dice tutto quello che sa.
+static func details_held() -> bool:
+	return InputMap.has_action(Hud.DETAILS_ACTION) and Input.is_action_pressed(Hud.DETAILS_ACTION)
 
 
 ## message null = chi parla non ha più niente da dire.
@@ -31,6 +67,19 @@ func put(_source: StringName, _message: HudMessage) -> void:
 ## Il riquadro che la zona occupa adesso (vuoto = niente).
 func frame() -> Rect2:
 	return Rect2()
+
+
+# Tutto quello da cui dipende il disegno: se non cambia, non si riscolpisce.
+func _signature() -> String:
+	return ""
+
+
+func _carve() -> void:
+	pass
+
+
+func _write() -> void:
+	pass
 
 
 ## Dove scrivere una cosa del mondo (il nome di un luogo) perché non finisca dietro un cartello:
@@ -47,30 +96,13 @@ static func below(boards: Array[Rect2], spot: Vector2, wide: float, up: float, d
 	return spot
 
 
-## La lastra: fondo scuro, filo sotto e (edge > 0) lo spigolo a sinistra del colore.
-static func plate(canvas: CanvasItem, rect: Rect2, color: Color, skew: float, edge: float = 0.0, alpha: float = 1.0) -> void:
-	canvas.draw_colored_polygon(ElectricUi.shape(rect, skew), Color(BACK, 0.92 * alpha))
-	if edge > 0.0:
-		canvas.draw_colored_polygon(ElectricUi.shape(Rect2(rect.position, Vector2(edge, rect.size.y)), skew), Color(color, alpha))
-	canvas.draw_line(Vector2(rect.position.x - skew, rect.end.y), Vector2(rect.end.x - skew, rect.end.y), Color(color, alpha), 4.0, true)
-
-
-static func ink(canvas: CanvasItem, font: Font, at: Vector2, text: String, size_px: int, color: Color, align: float = 0.0) -> float:
-	ElectricUi.letters(canvas, font, at, text, size_px, Color(0.0, 0.0, 0.0, 0.85 * color.a), 0.6, align, 6)
-	return ElectricUi.letters(canvas, font, at, text, size_px, color, 0.6, align)
-
-
-static func wide(font: Font, text: String, size_px: int) -> float:
-	return ElectricUi.text_width(font, text, size_px, 0.6)
-
-
-## Il tasto: una lastrina bianca larga quanto la scritta. at = il centro. Torna la larghezza.
-static func key_cap(canvas: CanvasItem, at: Vector2, text: String, size_px: float, alpha: float = 1.0) -> float:
-	var cap: float = key_width(text, size_px)
-	canvas.draw_colored_polygon(ElectricUi.shape(Rect2(at - Vector2(cap, size_px) * 0.5, Vector2(cap, size_px)), size_px * 0.12), Color(ElectricUi.style().white, alpha))
-	ElectricUi.letters(canvas, ElectricUi.title_font(), at + Vector2(0.0, size_px * 0.34), text, int(size_px * 0.92), Color(BACK, alpha), 0.0, 0.5)
-	return cap
-
-
-static func key_width(text: String, size_px: float) -> float:
-	return maxf(size_px, wide(ElectricUi.title_font(), text, int(size_px * 0.92)) + size_px * 0.4)
+## Una scritta sul mondo: su una striscia nera storta, perché si legga su qualunque fondo.
+static func strip(canvas: CanvasItem, at: Vector2, text: String, size_px: int, color: Color, align: float = 0.5) -> void:
+	# Lontanissimo fuori dallo schermo la striscia non si riesce a disegnare.
+	if text.is_empty() or absf(at.x) > FARTHEST or absf(at.y) > FARTHEST:
+		return
+	var long: float = Enamel.wide(text, size_px)
+	var from: Vector2 = at - Vector2(long * align, size_px * 0.8)
+	var tall: float = size_px * 1.08
+	canvas.draw_colored_polygon(PackedVector2Array([from + Vector2(-8.0, 2.0), from + Vector2(long + 14.0, -2.0), from + Vector2(long + 7.0, tall - 1.0), from + Vector2(-14.0, tall + 2.0)]), Color(Enamel.CONFIG.ink, 0.86 * color.a))
+	Enamel.write(canvas, at, text, size_px, color, align, 0.0, false)

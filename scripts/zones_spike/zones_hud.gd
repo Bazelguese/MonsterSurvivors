@@ -70,6 +70,7 @@ var _kinds: PackedByteArray = PackedByteArray()
 var _guarded: Dictionary[int, bool] = {}
 var _escaping: bool = false  # i superstiti corrono già: le frecce si vedono
 var _momentum: float = 0.0
+var _rider_of: int = -1  # chi porta il domatore
 var _mounted: bool = false
 var _gait: ZonesGaitData
 var _gait_left: float = 0.0
@@ -419,6 +420,7 @@ func on_momentum_changed(share: float) -> void:
 
 func on_mounted_changed(monster: int) -> void:
 	_mounted = monster >= 0
+	_rider_of = monster
 
 
 ## Come corre il mostro in sella: si legge per un attimo, appena si sale.
@@ -464,14 +466,22 @@ func _speak() -> void:
 	message_told.emit(HudMessage.Zone.CENTER, &"place", _place_message())
 	message_told.emit(HudMessage.Zone.CENTER, &"lair", _lair_message())
 	message_told.emit(HudMessage.Zone.PROMPT, &"zones", _prompt_message())
-	message_told.emit(HudMessage.Zone.NOTICE, &"gait", HudMessage.say(_gait.display_name, _gait.hint, _gait.element.color) if not gait_line().is_empty() else null)
+	var gait: HudMessage = null
+	if not gait_line().is_empty():
+		gait = HudMessage.say(_gait.display_name, _gait.hint.left(1).to_upper() + _gait.hint.substr(1), _gait.element.color)
+		gait.speaker = _rider_of
+	message_told.emit(HudMessage.Zone.NOTICE, &"gait", gait)
 	message_told.emit(HudMessage.Zone.PROMPT, &"start", _start_message())
 	message_told.emit(HudMessage.Zone.CONDITION, &"storm", HudMessage.say("Temporale: esperienza x2", "", STORM_COLOR) if _under_storm else null)
 	var quarter: HudMessage = null
 	if _quarter != null:
-		quarter = HudMessage.say("%s: il fuoco arriva!" % _quarter.display_name if _danger else _quarter.display_name, "", _quarter.color)
-		quarter.danger = _danger
+		quarter = HudMessage.say(_quarter.display_name, "", _quarter.color)
 	message_told.emit(HudMessage.Zone.CONDITION, &"quarter", quarter)
+	var fire: HudMessage = null
+	if _quarter != null and _danger:
+		fire = HudMessage.say("%s!" % _quarter.display_name, "Il fuoco arriva!", _quarter.color)
+		fire.danger = true
+	message_told.emit(HudMessage.Zone.NOTICE, &"fire", fire)
 
 
 # La roccaforte a cui si è vicini: nome, quanti ne restano, e la barra dell'esercito.
@@ -633,17 +643,14 @@ func on_boards_changed(boards: Array[Rect2]) -> void:
 	_boards = boards
 
 
-## Una scritta piccola col bordo scuro.
+## Una scritta sul mondo: di smalto, su una striscia nera. Mai sotto la grandezza che si legge.
 static func small(canvas: Control, at: Vector2, text: String, size: int, color: Color, align: float = 0.5) -> void:
-	if text.is_empty():
-		return
-	ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, size, Color(0.0, 0.0, 0.0, 0.85 * color.a), 0.6, align, 7)
-	ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, size, color, 0.6, align)
+	HudPiece.strip(canvas, at, text, maxi(size, HudPiece.SMALLEST), color, align)
 
 
 # Una scritta larga come text, con altre righe sotto fino a more: dove si legge.
 func _under_boards(spot: Vector2, text: String, size: int, more: float = 0.0) -> Vector2:
-	return HudPiece.below(_boards, spot, ElectricUi.text_width(ElectricUi.small_font(), text, size, 0.6), size, more + size * 0.3)
+	return HudPiece.below(_boards, spot, Enamel.wide(text, size), size, more + size * 0.3)
 
 
 # La roccaforte ancora nemica a cui si è vicini (-1 = nessuna).
@@ -676,9 +683,9 @@ func _draw_lair(canvas: Control, camera: Camera3D) -> void:
 	if far > SIGN_FAR or camera.is_position_behind(at):
 		return
 	var spot: Vector2 = camera.unproject_position(at)
-	spot = _under_boards(spot, "Tana del boss", 28, 34.0)
-	small(canvas, spot, "Tana del boss", 28, _lair_color().lightened(0.45))
-	small(canvas, spot + Vector2(0.0, 34.0), _lair_state(), 26, ElectricUi.style().white)
+	spot = _under_boards(spot, "Tana del boss", 34, 36.0)
+	small(canvas, spot, "Tana del boss", 34, _lair_color().lightened(0.45))
+	small(canvas, spot + Vector2(0.0, 34.0), _lair_state(), 28, Enamel.CONFIG.paper)
 
 
 # I fuggiaschi: quanti ne mancano per fermarli, sopra di loro, e una freccia attorno
@@ -688,7 +695,7 @@ func _draw_fugitives(canvas: Control, camera: Camera3D, k: int) -> void:
 	var above: Vector3 = TerrainData.ground(terrain, _centers[k], GROUP_HEIGHT)
 	if far < SIGN_FAR and not camera.is_position_behind(above):
 		var text: String = "Fuggiaschi: ancora %d" % _sizes[k]
-		small(canvas, _under_boards(camera.unproject_position(above), text, 28), text, 28, FUGITIVE_COLOR.lightened(0.3))
+		small(canvas, _under_boards(camera.unproject_position(above), text, 34), text, 34, FUGITIVE_COLOR.lightened(0.3))
 	if far < ARROW_FAR * 2.0 or not _escaping:
 		return
 	arrow(canvas, camera, terrain, _tamer, _centers[k], FUGITIVE_COLOR)
@@ -723,11 +730,11 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
 	var spot: Vector2 = camera.unproject_position(at)
 	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
 		return  # lontanissimo fuori dallo schermo i simboli non si riescono a disegnare
-	spot = _under_boards(spot, place.display_name, 26, 62.0 if _prizes[k] == ZonesPrizes.State.DARK else 32.0)
-	small(canvas, spot, place.display_name, 26, _color_of(k).lightened(0.35))
-	small(canvas, spot + Vector2(0.0, 32.0), army_text(k), 30, ElectricUi.style().white)
+	spot = _under_boards(spot, place.display_name, 34, 68.0 if _prizes[k] == ZonesPrizes.State.DARK else 38.0)
+	small(canvas, spot, place.display_name, 34, _color_of(k).lightened(0.35))
+	small(canvas, spot + Vector2(0.0, 36.0), army_text(k), 38, Enamel.CONFIG.paper)
 	if _prizes[k] == ZonesPrizes.State.DARK:
-		_draw_tag(canvas, spot + Vector2(0.0, 62.0), k, 22)
+		_draw_tag(canvas, spot + Vector2(0.0, 68.0), k, 28)
 
 
 # Un luogo senza esercito: solo il nome.
@@ -736,14 +743,14 @@ func _draw_quiet(canvas: Control, camera: Camera3D, place: StrongholdData) -> vo
 	var at: Vector3 = TerrainData.ground(terrain, place.center, SIGN_HEIGHT)
 	if far > SIGN_FAR or far < place.radius * 0.5 or camera.is_position_behind(at):
 		return
-	small(canvas, _under_boards(camera.unproject_position(at), place.display_name, 26), place.display_name, 26, QUIET_COLOR)
+	small(canvas, _under_boards(camera.unproject_position(at), place.display_name, 30), place.display_name, 30, QUIET_COLOR)
 
 
 # Il premio di una roccaforte: simbolo e nome, in fila e centrati.
 func _draw_tag(canvas: Control, at: Vector2, k: int, size: int) -> void:
 	var prize: ZonesPrizeData = config.strongholds[k].prize
 	var text: String = prize.display_name
-	var wide: float = ElectricUi.text_width(ElectricUi.small_font(), text, size, 0.6)
+	var wide: float = Enamel.wide(text, size)
 	prize.draw_symbol(canvas, at + Vector2(-wide * 0.5 - 6.0, -size * 0.32), size)
 	small(canvas, at + Vector2(size * 0.5 + 6.0, 0.0), text, size, prize.color.lightened(0.4))
 
@@ -755,4 +762,4 @@ func _draw_momentum(canvas: Control, camera: Camera3D) -> void:
 	canvas.draw_polyline(ring, Color(0.0, 0.0, 0.0, 0.45), 7.0, true)
 	if _momentum > 0.01:
 		var arc: PackedVector2Array = ElectricUi.ground_arc(camera, _tamer, RING_RADIUS, -PI * 0.5, _momentum, terrain)
-		ElectricUi.trace(canvas, arc, (_gait.element.color.lightened(0.25) if _gait != null else MOMENTUM_COLOR) if full else ElectricUi.style().white, 6.0 if full else 4.0)
+		ElectricUi.trace(canvas, arc, (_gait.element.color.lightened(0.25) if _gait != null else MOMENTUM_COLOR) if full else Enamel.CONFIG.paper, 6.0 if full else 4.0)
