@@ -93,6 +93,7 @@ var bolt_share: float = 0.0
 var bolt_tint: TypeData
 var seeds: int = 0
 var bite_share: float = 0.0
+var mouths: int = 0
 var leech_share: float = 0.0
 var leech_most: float = 0.0
 var spills: int = 0
@@ -163,6 +164,7 @@ func _touch(fruit: FruitData, numbers: FruitNumbers) -> void:
 		bolt_tint = fruit.tint
 	seeds = maxi(seeds, numbers.seeds)
 	bite_share = maxf(bite_share, numbers.bite_share)
+	mouths = maxi(mouths, numbers.mouths)
 	leech_share = maxf(leech_share, numbers.leech_share)
 	leech_most = maxf(leech_most, numbers.leech_most)
 	spills = maxi(spills, numbers.spills)
@@ -341,6 +343,7 @@ func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	pip.bolt_tint = bolt_tint
 	pip.seeds = 0 if pip.spent.has(Maker.SEED) else seeds
 	pip.bite_share = bite_share
+	pip.mouths = mouths
 	pip.leech_share = leech_share
 	pip.leech_most = leech_most
 	pip.spills = spills

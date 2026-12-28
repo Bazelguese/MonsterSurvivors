@@ -50,6 +50,8 @@ extends Resource
 ## La bocca che resta attaccata: quanto fa un morso, in parti del colpo; quanta vita ne torna, e al più
 ## quanta al secondo, in parti di quella massima.
 @export var bite_share: float = 0.0
+## A quanti nemici si attacca ogni colpo.
+@export var mouths: int = 0
 @export var leech_share: float = 0.0
 @export var leech_most: float = 0.0
 ## Il danno che avanza passa al vicino: per quante volte, e moltiplicato per quanto la prima.

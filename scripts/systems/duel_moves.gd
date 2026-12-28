@@ -2035,6 +2035,7 @@ func waiting() -> PackedStringArray:
 		out.append("%s: la prossima mossa di un compagno %s" % [nectar.move.display_name, ClassData.percent(nectar.life)])
 	if is_hooked():
 		out.append("all'amo")
+	out.append_array(duel._fruits.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

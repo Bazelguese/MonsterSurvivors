@@ -23,6 +23,8 @@ class Left:
 	## Il colore del colpo che l'ha lasciata (chi brucia lascia cose di fuoco), e il suo numero.
 	var element: TypeData
 	var id: int = 0
+	## La resistenza del boss non conta.
+	var pierces: bool = false
 
 
 ## Quello che si conta di un mostro, giro dopo giro.
@@ -34,6 +36,9 @@ class Tally:
 	## L'ultimo giro in cui ha agito, e quello in cui è troppo stanco per intervenire.
 	var acted_round: int = -1
 	var tired_round: int = -1
+	## Il giro in cui interviene anche se ha agito, e quanto più forte.
+	var ready_round: int = -1
+	var ready_more: float = 0.0
 
 
 ## La stessa cosa, detta a chi la disegna.
@@ -46,12 +51,14 @@ class Mark:
 	var uses: int = 1
 	## Rifatta è un'altra: cambia numero.
 	var id: int = 0
+	## Uno scudo: a chi va (0 = domatore, i+1 = mostro i).
+	var on: int = -1
 
 
 ## Colpiscono da sole quando il giro ricomincia.
-const AT_ROUND: Array[Duel] = [Duel.RETURN, Duel.GHOST]
+const AT_ROUND: Array[Duel] = [Duel.RETURN, Duel.GHOST, Duel.SEED]
 ## Non si vedono sul campo: sono solo promesse.
-const UNSEEN: Array[Duel] = [Duel.DISTRACT, Duel.MATE_BOOST]
+const UNSEEN: Array[Duel] = [Duel.DISTRACT, Duel.MATE_BOOST, Duel.FEWER, Duel.LURE]
 
 var duel: DuelSystem
 var _left: Array[Left] = []
@@ -95,8 +102,10 @@ func bonus(i: int, luck: float = 0.0) -> float:
 	for fruit: FruitData in _awake(i):
 		var amount: float = _numbers(i, fruit).duel_amount
 		match fruit.duel:
-			Duel.DAMAGE, Duel.TIRED:
+			Duel.DAMAGE, Duel.TIRED, Duel.PIERCE:
 				sum += amount
+			Duel.BURST:
+				sum += amount if _is_due(i, _numbers(i, fruit)) else 0.0
 			Duel.FULL_LIFE:
 				sum += amount if _is_whole(i) else 0.0
 			Duel.GAMBLE:
@@ -123,7 +132,14 @@ func times(i: int) -> float:
 				product *= numbers.duel_amount if duel._round % numbers.duel_turns == 0 else 1.0
 			Duel.AMBUSH:
 				product *= numbers.duel_amount if _is_rested(i) else 1.0
+			Duel.DOWNED:
+				product *= 1.0 + (numbers.duel_amount if duel._down else 0.0)
 	return product * (1.0 + _promised(i))
+
+
+## La resistenza del boss non conta, per lui e per quello che lascia.
+func pierces(i: int) -> bool:
+	return _awake(i).any(func(fruit: FruitData) -> bool: return fruit.duel == Duel.PIERCE)
 
 
 ## In quanti colpi si divide.
@@ -181,6 +197,52 @@ func acted(i: int) -> void:
 ## Troppo stanco per intervenire in questo turno del boss.
 func is_tired(i: int) -> bool:
 	return not _tallies.is_empty() and _tally(i).tired_round == duel._round
+
+
+## Con quanta forza interviene chi ha già agito: usual, o tutta e anche di più.
+func help_share(i: int, usual: float) -> float:
+	if _tallies.is_empty() or _tally(i).ready_round != duel._round:
+		return usual
+	return 1.0 + _tally(i).ready_more
+
+
+# --- Cosa succede al boss ---
+
+## Chi attacca per tutto questo turno (il suo posto; -1 = chi vuole lui).
+func lured() -> int:
+	var lures: Array[Left] = _of(Duel.LURE)
+	var slot: int = duel._setup.fighters.find(lures[-1].author) if not lures.is_empty() else -1
+	return slot if slot >= 0 and duel._targetable(slot) else -1
+
+
+## Quanta parte prende dei colpi chi si è tirato addosso il boss.
+func lure_share(i: int) -> float:
+	return 1.0 - _of(Duel.LURE)[-1].amount if i == lured() else 1.0
+
+
+## Quanti colpi perde il suo prossimo attacco.
+func lost_hits() -> int:
+	var most: int = 0
+	for one: Left in _of(Duel.FEWER):
+		most = maxi(most, roundi(one.amount))
+	return most
+
+
+## Il suo attacco è cominciato: quei colpi li ha persi.
+func hits_lost() -> void:
+	if lost_hits() > 0:
+		_left = _left.filter(func(one: Left) -> bool: return one.fruit.duel != Duel.FEWER)
+		duel._moves.emit_waiting()
+
+
+## Quello che c'è da sapere sul boss, per i suoi foglietti.
+func waiting() -> PackedStringArray:
+	var told: PackedStringArray = PackedStringArray()
+	if lost_hits() > 0:
+		told.append("prossimo attacco: %s in meno" % ("un colpo" if lost_hits() == 1 else "%d colpi" % lost_hits()))
+	if lured() >= 0:
+		told.append("attacca solo %s" % duel._setup.fighters[lured()].monster.name_at(duel.fighter_stage(lured()) - 1))
+	return told
 
 
 # --- Quello che si promette ai compagni ---
@@ -280,7 +342,37 @@ func note(i: int) -> String:
 			Duel.PIPS:
 				parts.append("%d acini" % numbers.duel_count)
 			Duel.STATE:
-				parts.append("%d%% bruciatura" % roundi((1.0 - pow(1.0 - numbers.duel_amount, _rolls(i))) * 100.0))
+				parts.append("%d%% %s" % [_chance(i, numbers.duel_amount), DuelStates.NAMES[fruit.state.element_state]])
+			Duel.FRIGHTEN:
+				parts.append("%d%%: attacco dopo -%d%%" % [_chance(i, numbers.duel_amount), roundi(numbers.duel_depth * 100.0)])
+			Duel.FEWER:
+				var fewer: String = "un colpo in meno" if numbers.duel_count == 1 else "%d colpi in meno" % numbers.duel_count
+				parts.append(("al boss %s" if _is_due(i, numbers) else "poi al boss %s") % fewer)
+			Duel.LURE:
+				parts.append("il boss attacca solo lui")
+			Duel.PIERCE:
+				if duel._matchup(duel._setup.fighters[i].monster.primary_type) < 0:
+					parts.append("passa la resistenza")
+			Duel.BURST:
+				parts.append(("+%s adesso" if _is_due(i, numbers) else "+%s al prossimo") % amount)
+			Duel.BOLT:
+				parts.append(("fulmine %s" if _is_due(i, numbers) else "poi fulmine %s") % amount)
+			Duel.DOWNED:
+				if duel._down:
+					parts.append("a terra %s" % ClassData.percent(numbers.duel_amount))
+			Duel.SEED:
+				parts.append("seme %s" % amount)
+			Duel.LEECH:
+				var drawn: int = _drawn(i, duel.base_strike(i) + added(i), numbers)
+				if drawn > 0:
+					parts.append("vita +%d" % drawn)
+			Duel.LENGTHEN:
+				if duel._states.can_extend() > 0:
+					parts.append("%s +1 giro" % ("uno stato" if numbers.duel_count == 1 else "%d stati" % numbers.duel_count))
+			Duel.READY:
+				parts.append("difende a forza piena" if numbers.duel_amount <= 0.0 else "difende %s" % ClassData.percent(numbers.duel_amount))
+			Duel.SHIELD:
+				parts.append("scudo %s" % amount)
 			Duel.TOLL:
 				parts.append("chiodi %s" % amount)
 			Duel.POOL:
@@ -327,6 +419,16 @@ func note(i: int) -> String:
 	return WORD + " · ".join(parts) if not parts.is_empty() else ""
 
 
+# Quant'è probabile, in centesimi, tirando tutte le volte che tira.
+func _chance(i: int, chance: float) -> int:
+	return roundi((1.0 - pow(1.0 - chance, _rolls(i))) * 100.0)
+
+
+# Quanta vita recupera con un attacco da damage.
+func _drawn(i: int, damage: int, numbers: FruitNumbers) -> int:
+	return roundi(minf(damage * numbers.duel_amount, duel._max_life[i] - duel._life[i]))
+
+
 # Se c'è, o può entrare, un compagno che colpisca dopo di lui.
 func _has_next(i: int) -> bool:
 	return not _mates(i).is_empty() or not duel._bench.is_empty()
@@ -357,6 +459,7 @@ func struck(i: int, damage: int, free: bool) -> void:
 	spend_promise(i)
 	if _awake(i).is_empty():
 		return
+	var bolts: Array[Left] = []
 	var tally: Tally = _tally(i)
 	tally.streak = _streak(i)
 	tally.struck_round = duel._round
@@ -378,7 +481,39 @@ func struck(i: int, damage: int, free: bool) -> void:
 				if _happens(i, numbers.duel_amount):
 					duel._states.apply(fruit.state.element_state, 1, false, 0, 0.0, duel._stats.affinity(i))
 					duel._emit_states()
-					duel.fruit_worked.emit(i, fruit, "bruciatura")
+					duel.fruit_worked.emit(i, fruit, DuelStates.NAMES[fruit.state.element_state])
+			Duel.FRIGHTEN:
+				if _happens(i, numbers.duel_amount):
+					duel._moves.next_cut = maxf(duel._moves.next_cut, numbers.duel_depth)
+					duel._moves.emit_waiting()
+					duel.fruit_worked.emit(i, fruit, "spaventato")
+			Duel.FEWER:
+				if _is_due(i, numbers):
+					_leave(i, fruit, numbers.duel_count)
+					duel._moves.emit_waiting()
+			Duel.LURE:
+				_left = _left.filter(func(one: Left) -> bool: return one.fruit.duel != Duel.LURE)
+				_leave(i, fruit, numbers.duel_amount).until_round = duel._round
+				duel._moves.emit_waiting()
+				duel._emit_threat()
+			Duel.BURST:
+				if _is_due(i, numbers):
+					duel.fruit_struck.emit(_mark(_made(i, fruit, 0.0)))
+			Duel.BOLT:
+				if _is_due(i, numbers):
+					bolts.append(_made(i, fruit, numbers.duel_amount))
+			Duel.SEED:
+				_leave(i, fruit, numbers.duel_amount)
+			Duel.LEECH:
+				var drawn: int = _drawn(i, damage, numbers)
+				if drawn > 0:
+					duel.heal_target(i + 1, damage * numbers.duel_amount / duel._max_life[i], false, i)
+					duel.fruit_struck.emit(_mark(_made(i, fruit, 0.0)))
+			Duel.READY:
+				tally.ready_round = duel._round
+				tally.ready_more = numbers.duel_amount
+			Duel.SHIELD:
+				_shield(i, fruit, numbers.duel_amount)
 			Duel.GHOST:
 				if _is_due(i, numbers):
 					_leave(i, fruit, numbers.duel_amount).uses = numbers.duel_turns
@@ -400,25 +535,58 @@ func struck(i: int, damage: int, free: bool) -> void:
 				duel._add_stagger(numbers.duel_amount)
 			Duel.GUARD_TAMER:
 				_leave(i, fruit, numbers.duel_amount)
+	# Alla fine, quando ci sono anche gli stati che ha appena lasciato.
+	for fruit: FruitData in _awake(i):
+		if fruit.duel == Duel.LENGTHEN and duel._states.extend_some(_numbers(i, fruit).duel_count) > 0:
+			duel._emit_states()
+			duel.fruit_worked.emit(i, fruit, "un giro in più")
 	tally.attacks += 1
 	tell()
+	for bolt: Left in bolts:
+		_hurt_boss(bolt, false)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return
+
+
+# Uno scudo a chi ha meno vita, domatore compreso.
+func _shield(i: int, fruit: FruitData, amount: float) -> void:
+	if not duel.config.interventions:
+		return
+	var weakest: int = 0
+	var least: float = float(duel._tamer_hp) / duel._tamer_max_hp
+	for j: int in duel._life.size():
+		if duel._fighter_down[j] == 0 and duel._life[j] / duel._max_life[j] < least:
+			weakest = j + 1
+			least = duel._life[j] / duel._max_life[j]
+	duel._help.give_soak(weakest, amount / (duel._tamer_max_hp if weakest == 0 else duel._max_life[weakest - 1]))
+	var mark: Mark = _mark(_made(i, fruit, 0.0))
+	mark.on = weakest
+	duel.fruit_struck.emit(mark)
 
 
 # Rifarlo lo rinnova: dello stesso mostro e dello stesso frutto ce n'è uno solo.
 func _leave(i: int, fruit: FruitData, amount: float) -> Left:
 	var author: DuelFighter = duel._setup.fighters[i]
 	_left = _left.filter(func(one: Left) -> bool: return one.author != author or one.fruit != fruit)
+	var made: Left = _made(i, fruit, amount)
+	_left.append(made)
+	return made
+
+
+func _made(i: int, fruit: FruitData, amount: float) -> Left:
+	var author: DuelFighter = duel._setup.fighters[i]
 	var made: Left = Left.new()
 	made.author = author
 	made.fruit = fruit
 	made.amount = amount
 	made.reach = duel._stats.reach(i)
+	made.pierces = pierces(i)
 	var shown: FruitRecipe = look(i)
 	var tint: TypeData = shown.tint(0) if shown != null else null
 	made.element = tint if tint != null else author.monster.primary_type
 	_last_id += 1
 	made.id = _last_id
-	_left.append(made)
 	return made
 
 
@@ -467,15 +635,16 @@ func companion_struck(i: int) -> void:
 ## Il giro nuovo comincia: le spine di quello prima non girano più.
 func turn_began() -> void:
 	var before: int = _left.size()
-	_left = _left.filter(func(one: Left) -> bool: return not one.fruit.duel in [Duel.THORNS, Duel.DISTRACT] or one.until_round >= duel._round)
+	_left = _left.filter(func(one: Left) -> bool: return not one.fruit.duel in [Duel.THORNS, Duel.DISTRACT, Duel.LURE] or one.until_round >= duel._round)
 	if _left.size() != before:
 		tell()
 		duel._moves._tell_preparations()
+		duel._moves.emit_waiting()
 
 
-## I colpi di Boomerancia tornano, i fantasmi colpiscono. Vero se se n'è visto uno.
+## I colpi di Boomerancia tornano, i fantasmi colpiscono, i semi fioriscono. Vero se se n'è visto uno.
 func begin_round() -> bool:
-	var backs: Array[Left] = _of(Duel.RETURN) + _of(Duel.GHOST)
+	var backs: Array[Left] = _of(Duel.RETURN) + _of(Duel.GHOST) + _of(Duel.SEED)
 	for one: Left in backs:
 		_hurt_boss(one)
 		duel.emit_boss_hp()
@@ -534,7 +703,7 @@ func _hurt_boss(one: Left, spends: bool = true) -> void:
 		if one.uses <= 0:
 			_left.erase(one)
 	# Un colpo che torna porta il danno che aveva fatto: debolezze e aperture ci sono già.
-	var damage: int = roundi(one.amount) if one.fruit.duel == Duel.RETURN else duel._damage(one.amount, one.author.power_multiplier, one.author.monster.primary_type, one.reach)
+	var damage: int = roundi(one.amount) if one.fruit.duel == Duel.RETURN else duel._damage(one.amount, one.author.power_multiplier, one.author.monster.primary_type, one.reach, one.pierces)
 	duel.hurt_boss(damage, duel._setup.fighters.find(one.author))
 	duel.fruit_struck.emit(mark)
 	duel.boss_state_damage.emit(one.fruit.display_name, damage)

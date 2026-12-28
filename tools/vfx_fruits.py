@@ -567,7 +567,38 @@ class FruitPool(Effect):
         frame.light += 0.22 * np.exp(-(np.maximum(dist - 30.0, 0.0) / 14.0) ** 2)
 
 
+class FruitBolt(Effect):
+    """Il fulmine di Lamponembo: cade dall'alto già al primo fotogramma, si spezza e si spegne, con le scintille dove prende."""
+
+    SIZE = (72, 128)
+    ORIGIN = (36, 104)
+    SECONDS = 0.36
+    FPS = 25
+    RADIUS = 1.5
+
+    def draw(self, frame):
+        u = self.t / self.SECONDS
+        left = 1.0 - max(u - 0.15, 0.0) / 0.85
+        side = 1 if int(self.t * self.FPS) % 4 < 2 else -1
+        spots = [(side * (((k * 0.618) % 1.0) - 0.5) * 24.0 * (1 - k / 8.0), -100.0 + 100.0 * k / 8.0) for k in range(9)]
+        for fat, step in ((5.0, 2), (3.2, 5), (1.6, 7)):
+            for (ax, ay), (bx, by) in zip(spots, spots[1:]):
+                capsule(frame, ax, ay, bx, by, fat * left, step)
+        for k in (2, 4, 6):
+            ax, ay = spots[k]
+            way = 1 if k % 4 else -1
+            capsule(frame, ax, ay, ax + way * side * 13.0, ay + 13.0, 1.5 * left, 4)
+        for size, step in ((14.0, 3), (10.0, 5), (6.0, 7)):
+            frame.disc(0, 0, size * max(1.0 - u * 1.6, 0.0), step)
+        for k in range(8):
+            turn = math.tau * k / 8 + 0.4
+            reach = 8.0 + 18.0 * ease_out(min(u * 1.6, 1.0))
+            capsule(frame, math.cos(turn) * reach * 0.6, math.sin(turn) * reach * 0.6, math.cos(turn) * reach, math.sin(turn) * reach, 1.6 * left, 5)
+        frame.glow(0, 0, 26.0, 0.8 * max(1.0 - u * 1.8, 0.0))
+
+
 FRUIT_SHEETS = {
+    "fruit_bolt": FruitBolt,
     "fruit_blast": FruitBlast, "fruit_seed": FruitSeed, "fruit_mouth": FruitMouth, "fruit_spill": FruitSpill,
     "fruit_stem": FruitStem,
     "fruit_pip": FruitPip, "fruit_pop": FruitPop, "fruit_pool": FruitPool,

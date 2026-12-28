@@ -40,7 +40,8 @@ class Flight:
 	var size: float = 1.0
 	## Arrivato scoppia, largo così (0 = sparisce e basta).
 	var pops: float = 0.0
-
+	## Una goccia invece del colpo del mostro.
+	var drop: bool = false
 
 	## Che strada fa (NONE = dritta, con un arco).
 	var way: FruitData.Road = FruitData.Road.NONE
@@ -57,6 +58,7 @@ class Band:
 
 
 class Pop:
+	var sheet: VfxSheet
 	var at: Vector3 = Vector3.ZERO
 	var row: int = 0
 	var age: float = 0.0
@@ -89,7 +91,7 @@ var _clock: float = 0.0
 func setup(stage: DuelStage, config: DuelStageConfig) -> void:
 	_stage = stage
 	_config = config
-	for sheet: VfxSheet in config.fruit_config.sheets + ([config.fruit_config.nail_sheet, config.fruit_pip_sheet, config.fruit_pop_sheet, config.fruit_pool_sheet, config.fruit_config.stem_sheet] as Array[VfxSheet]):
+	for sheet: VfxSheet in config.fruit_config.sheets + ([config.fruit_config.nail_sheet, config.fruit_pip_sheet, config.fruit_pop_sheet, config.fruit_pool_sheet, config.fruit_config.stem_sheet, config.fruit_config.seed_sheet, config.fruit_config.blast_sheet, config.fruit_bolt_sheet] as Array[VfxSheet]):
 		if not _views.has(sheet):
 			_add_view(sheet)
 
@@ -143,6 +145,11 @@ func incoming(marks: Array[DuelFruits.Mark]) -> float:
 			if pool != null:
 				pool.boils = _config.fruit_boil_seconds
 			arrives = maxf(arrives, _config.fruit_boil_seconds)
+		elif mark.fruit.duel == Duel.SEED:
+			var seed: Thing = _find(mark.id)
+			if seed != null:
+				seed.boils = _config.fruit_swell_seconds
+			arrives = maxf(arrives, _config.fruit_swell_seconds)
 	return arrives
 
 
@@ -160,6 +167,20 @@ func struck(mark: DuelFruits.Mark) -> void:
 				_pop(_pool_place() + _view.x * (k - 1) * _stage.boss_figure().side * 0.22 + Vector3.UP * 0.5, row, _config.fruit_pop_size)
 		Duel.RETURN, Duel.GHOST:
 			_pop(chest(), row, _config.fruit_pop_size * 1.9)
+		Duel.BURST:
+			_pop(chest(), row, _config.fruit_burst_size, _config.fruit_config.blast_sheet)
+		Duel.SEED:
+			_pop(_seed_place(mark.id), row, _config.fruit_burst_size * 0.8, _config.fruit_config.blast_sheet)
+		Duel.BOLT:
+			_pop(chest(), _config.fruit_config.ramps.row_of(mark.fruit.tint.color), _config.fruit_bolt_size, _config.fruit_bolt_sheet)
+		Duel.LEECH:
+			for k: int in _config.fruit_drops if mark.slot >= 0 else 0:
+				var drop: Flight = _fly(mark, chest() + _around(k), _stage.figure_of(mark.slot).middle(), _config.fruit_back_seconds * (0.7 + 0.15 * k), _config.fruit_pip_size, 0.8 + 0.5 * k)
+				drop.drop = true
+		Duel.SHIELD:
+			if mark.slot >= 0 and mark.on >= 0:
+				var guarded: DuelFigure = _stage.figure_of(DuelStage.TAMER if mark.on == 0 else mark.on - 1)
+				_fly(mark, _stage.figure_of(mark.slot).middle(), guarded.middle(), _config.fruit_back_seconds, _config.fruit_guard_size, 0.8, _config.fruit_pop_size)
 		Duel.GUARD_TAMER:
 			_pop(_guard_place(mark.id), row, _config.fruit_pop_size)
 		Duel.THORNS:
@@ -186,6 +207,8 @@ func places(kind: Duel) -> PackedVector3Array:
 					spots.append(_nail_place(thing.mark.id, k))
 			Duel.POOL:
 				spots.append(_pool_place())
+			Duel.SEED:
+				spots.append(_seed_place(thing.mark.id))
 			Duel.THORNS:
 				if _spins(thing):
 					for k: int in _config.fruit_thorns:
@@ -293,6 +316,11 @@ func _pip_place(id: int, k: int) -> Vector3:
 	return chest() + _around(k) + _view.x * _lane(id) * _config.fruit_lane * _stage.boss_figure().side
 
 
+# Un po' sotto gli acini.
+func _seed_place(id: int) -> Vector3:
+	return chest() + (_view.x * _lane(id) * _config.fruit_lane - _view.y * _config.fruit_seed_below) * _stage.boss_figure().side
+
+
 # I chiodi restano a terra dove sono: il boss ci mette la mano, non se li porta dietro.
 func _nail_place(id: int, k: int) -> Vector3:
 	var line: Vector3 = _config.line()
@@ -363,8 +391,9 @@ func _fly(mark: DuelFruits.Mark, from: Vector3, to: Vector3, seconds: float, siz
 	return flight
 
 
-func _pop(at: Vector3, row: int, size: float) -> void:
+func _pop(at: Vector3, row: int, size: float, sheet: VfxSheet = _config.fruit_pop_sheet) -> void:
 	var pop: Pop = Pop.new()
+	pop.sheet = sheet
 	pop.at = at
 	pop.row = row
 	pop.size = size
@@ -394,7 +423,7 @@ func _process(delta: float) -> void:
 	_bands = _bands.filter(func(band: Band) -> bool: return band.left > 0.0)
 	for pop: Pop in _pops:
 		pop.age += delta
-	_pops = _pops.filter(func(pop: Pop) -> bool: return pop.age < _config.fruit_pop_sheet.seconds())
+	_pops = _pops.filter(func(pop: Pop) -> bool: return pop.age < pop.sheet.seconds())
 	_draw_all()
 
 
@@ -409,12 +438,15 @@ func _draw_all() -> void:
 		var share: float = flight.age / flight.seconds
 		if flight.ghost >= 0:
 			continue
+		if flight.drop:
+			_draw_looped(_config.fruit_pip_sheet, _along(flight, share), flight.size * (1.0 - 0.4 * share), flight.age, _row(flight.mark), STUCK_NEARER)
+			continue
 		_draw_shot(flight.mark, _along(flight, share), _along(flight, share + 0.05) - _along(flight, share), flight.size)
 	_draw_ghosts()
 	for band: Band in _bands:
 		_draw_band(band)
 	for pop: Pop in _pops:
-		_draw(_config.fruit_pop_sheet, pop.at, Vector2.RIGHT, pop.size / _config.fruit_pop_sheet.radius, pop.age * _config.fruit_pop_sheet.fps, pop.row, STUCK_NEARER)
+		_draw(pop.sheet, pop.at, Vector2.RIGHT, pop.size / pop.sheet.radius, pop.age * pop.sheet.fps, pop.row, STUCK_NEARER)
 	for view: View in _views.values():
 		view.multimesh.visible_instance_count = view.count
 		if view.count > 0:
@@ -490,6 +522,10 @@ func _draw_thing(thing: Thing) -> void:
 			var wide: float = _config.fruit_pool_share * _stage.boss_figure().side * 0.5 * pow(0.8, absf(_lane(thing.mark.id)))
 			var boils: float = 1.0 + 0.16 * sin(clampf(thing.boils / _config.fruit_boil_seconds, 0.0, 1.0) * PI)
 			_draw_looped(_config.fruit_pool_sheet, _pool_place(), grown * wide * boils, _clock * (3.0 if thing.boils > 0.0 else 1.0), row)
+		Duel.SEED:
+			# Sta per aprirsi: si gonfia.
+			var swell: float = 1.0 - clampf(thing.boils / _config.fruit_swell_seconds, 0.0, 1.0) if thing.boils > 0.0 else 0.0
+			_draw_looped(_config.fruit_config.seed_sheet, _seed_place(thing.mark.id), grown * _config.fruit_seed_size * (1.0 + 0.7 * swell), thing.age, row, STUCK_NEARER)
 		Duel.THORNS:
 			if _spins(thing):
 				for k: int in _config.fruit_thorns:

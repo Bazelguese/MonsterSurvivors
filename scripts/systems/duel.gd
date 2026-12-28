@@ -1085,7 +1085,7 @@ func _base_attack(free: bool) -> void:
 	if line != null and line.base_damage_per_notch > 0.0:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
-	action_resolved.emit(_actor, 0, element, damage, _matchup(element))
+	action_resolved.emit(_actor, 0, element, damage, maxi(_matchup(element), 0) if _fruits.pierces(_actor) else _matchup(element))
 	var hits: int = base_hits_of(_actor)
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
@@ -1576,7 +1576,7 @@ func _offer() -> void:
 		costs.append(_choice_cost(fighter, choice))
 		damages.append(0 if data != null and data.delayed else (cast.damage if cast != null else _choice_damage(fighter, choice)))
 		var matchup: int = _matchup(element) if hits_boss else 0
-		matchups.append(maxi(matchup, 0) if data != null and _moves.pierces_now(_actor, data) else matchup)
+		matchups.append(maxi(matchup, 0) if (data != null and _moves.pierces_now(_actor, data)) or (choice == 0 and _fruits.pierces(_actor)) else matchup)
 		affordable.append(1 if usable else 0)
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
 		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
@@ -2040,8 +2040,11 @@ func _begin_attack() -> void:
 	_attacks_left -= 1
 	# Il prossimo attacco può aver perso l'ultimo colpo (mai l'unico).
 	var delays: PackedFloat32Array = _attack.hit_delays.duplicate()
-	if _moves.drop_hit and delays.size() > 1:
-		delays.remove_at(delays.size() - 1)
+	# (I frutti possono toglierne di più; a chi ne ha uno solo ne tolgono metà.)
+	var lost: int = maxi(1 if _moves.drop_hit else 0, _fruits.lost_hits())
+	if _fruits.lost_hits() > 0 and delays.size() == 1:
+		_moves.attack_cut = 1.0 - (1.0 - _moves.attack_cut) * 0.5
+	delays.resize(maxi(delays.size() - lost, mini(delays.size(), 1)))
 	# Le trappole scattano quando si muove: prima la scena mostra il morso.
 	var ready: Array[TechniqueData] = _moves.traps_ready()
 	if ready.is_empty():
@@ -2077,6 +2080,7 @@ func _announce_attack(delays: PackedFloat32Array) -> void:
 # Sceglie il bersaglio e prepara i colpi.
 func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_moves.drop_hit = false
+	_fruits.hits_lost()
 	if _special_now:
 		_special_round = _round + config.special_every
 		_special_warned = false
@@ -2508,7 +2512,7 @@ func _offer_help() -> void:
 
 ## Quanto vale l'intervento del mostro: di meno se nel round ha già agito.
 func help_factor(fighter: int) -> float:
-	return _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 else 1.0
+	return _fruits.help_share(fighter, _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 else 1.0)
 
 
 func _emit_interveners() -> void:
@@ -2646,6 +2650,7 @@ func hit_size(target: int, share: float) -> int:
 	var i: int = target - 1
 	if _passives.eats(i):
 		return 0
+	damage *= _fruits.lure_share(i)
 	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
@@ -3049,7 +3054,9 @@ func _emit_threat() -> void:
 	if boss_will_attack():
 		target = 0 if _special_warned else _next_target(true) + 1
 		var next: BossAttackData = _rule.coming(_attack_cursor)
-		if not _special_warned and (target <= 0 or target != _reactions.rooted() + 1) and DuelBlows.spread_of(boss, next) != DuelBlows.Spread.ONE:
+		var spread: DuelBlows.Spread = DuelBlows.spread_of(boss, next)
+		var all_on_one: bool = target > 0 and (target == _reactions.rooted() + 1 or (spread == DuelBlows.Spread.SCATTERED and target == _fruits.lured() + 1))
+		if not _special_warned and not all_on_one and spread != DuelBlows.Spread.ONE:
 			target = THREAT_ALL
 	if target != _threat:
 		_threat = target
@@ -3072,6 +3079,8 @@ func _next_target(only_look: bool) -> int:
 			return taunter
 	if _reactions.rooted() >= 0:
 		return _reactions.rooted()
+	if _fruits.lured() >= 0:
+		return _fruits.lured()
 	if (only_look or _attack_index == 0) and _passives.provoker() >= 0:
 		return _passives.provoker()
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
@@ -3754,7 +3763,7 @@ func base_hits_of(i: int) -> int:
 func base_strike(i: int, luck: float = 0.0) -> int:
 	var fighter: DuelFighter = _setup.fighters[i]
 	var power: float = fighter.power_multiplier * _lines.base_multiplier(i) * _help.turn_multiplier(i)
-	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), fighter.monster.primary_type, _stats.reach(i))
+	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), fighter.monster.primary_type, _stats.reach(i), _fruits.pierces(i))
 
 
 # Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).
@@ -3788,12 +3797,12 @@ func _move_factor(fighter: DuelFighter, choice: int) -> float:
 
 # Il danno di un colpo sul boss com'è adesso (debolezza, a terra, vulnerabile).
 # reach = quanto sfrutta le aperture chi colpisce (DuelStats.reach).
-func _damage(base: float, power: float, element: TypeData, reach: float = 1.0) -> int:
+func _damage(base: float, power: float, element: TypeData, reach: float = 1.0, pierces: bool = false) -> int:
 	var score: int = _matchup(element)
 	var multiplier: float = 1.0
 	if score > 0:
 		multiplier = chart.weakness_multiplier
-	elif score < 0:
+	elif score < 0 and not pierces:
 		multiplier = chart.resistance_multiplier
 	var open: float = 1.0 + _moves.open_bonus() + _moves.reach_bonus(reach) if config.move_versions else _boost_multiplier() * _downed_multiplier() * _vulnerable_multiplier()
 	return roundi(base * power * multiplier * open * _reactions.passes())

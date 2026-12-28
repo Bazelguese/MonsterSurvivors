@@ -152,6 +152,7 @@
 [ext_resource type="Resource" path="res://data/config/fruits.tres" id="fruit_config"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_pip.tres" id="fruit_pip"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_pop.tres" id="fruit_pop"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_bolt.tres" id="fruit_bolt"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_pool.tres" id="fruit_pool"]
 
 [sub_resource type="Resource" id="threat_lean"]
@@ -932,4 +933,5 @@ ready_tremble = 0.004
 fruit_config = ExtResource("fruit_config")
 fruit_pip_sheet = ExtResource("fruit_pip")
 fruit_pop_sheet = ExtResource("fruit_pop")
+fruit_bolt_sheet = ExtResource("fruit_bolt")
 fruit_pool_sheet = ExtResource("fruit_pool")

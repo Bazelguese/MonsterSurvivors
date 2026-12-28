@@ -391,6 +391,16 @@ const FRAME_SIDE: float = 1.35
 @export var fruit_pip_size: float = 0.36
 ## Lo scoppio di un acino (raggio).
 @export var fruit_pop_size: float = 0.9
+## Uno scoppio grosso (Melagranata, un seme che fiorisce) e il fulmine, dal petto del boss.
+@export var fruit_burst_size: float = 2.6
+@export var fruit_bolt_sheet: VfxSheet
+@export var fruit_bolt_size: float = 1.5
+## Il seme: quanto sotto il petto (parti dell'altezza del boss), quanto è grande, in quanto si gonfia.
+@export var fruit_seed_below: float = 0.12
+@export var fruit_seed_size: float = 0.75
+@export var fruit_swell_seconds: float = 0.5
+## La vita succhiata: quante gocce.
+@export var fruit_drops: int = 3
 ## Chiodi: quanti, quanto davanti al boss, quanto distanti, quanto grandi.
 @export var fruit_nails: int = 4
 @export var fruit_nail_before: float = 2.6

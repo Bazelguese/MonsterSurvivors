@@ -3250,28 +3250,19 @@ func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size:
 	_emit_barriers()
 
 
-## Da collegare al segnale wall_wanted dei colpi dei frutti: un muretto in at, di traverso a heading, che
-## solo il tempo toglie. Oltre walls_most dello stesso mostro sparisce il più vecchio.
-func on_fruit_wall(at: Vector2, heading: float, width: float, seconds: float, attack: AttackInfo) -> void:
-	var mine: Array[Barrier] = _barriers.filter(func(barrier: Barrier) -> bool: return barrier.small and barrier.info.source == attack.source)
-	if mine.size() >= FruitShots.CONFIG.walls_most:
+## Da collegare al segnale wall_wanted dei colpi dei frutti: un muretto che solo il tempo toglie. Oltre
+## most dello stesso mostro sparisce il più vecchio.
+func on_fruit_wall(info: BarrierInfo, most: int) -> void:
+	var mine: Array[Barrier] = _barriers.filter(func(barrier: Barrier) -> bool: return barrier.small and barrier.info.source == info.source)
+	if mine.size() >= most:
 		_barriers.erase(mine[0])
 		barrier_fallen.emit(mine[0].info.id, false)
-	var info: BarrierInfo = BarrierInfo.new()
 	info.id = _next_barrier
 	_next_barrier += 1
-	info.center = at
-	info.direction = Vector2.from_angle(heading).orthogonal()
-	info.half_length = width * 0.5
-	info.thickness = FruitShots.CONFIG.wall_thickness
-	info.color = attack.attack_type.color
-	info.source = attack.source
-	info.life = INF
-	info.seconds = seconds
 	var barrier: Barrier = Barrier.new()
 	barrier.info = info
-	barrier.life = INF
-	barrier.seconds_left = seconds
+	barrier.life = info.life
+	barrier.seconds_left = info.seconds
 	barrier.small = true
 	_barriers.append(barrier)
 	_emit_barriers()

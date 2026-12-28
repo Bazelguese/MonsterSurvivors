@@ -70,12 +70,11 @@ extends Resource
 ## Il danno che avanza cerca un vicino fin qui.
 @export var spill_range: float = 4.0
 @export_group("Semi e succhi")
-## Quanto aspetta un seme; ogni quanto morde una bocca, e quante volte; quante bocche per colpo; quante
-## cose attaccate ai nemici in tutto.
+## Quanto aspetta un seme; ogni quanto morde una bocca, e quante volte; quante cose attaccate ai nemici
+## in tutto.
 @export var seed_seconds: float = 2.0
 @export var bite_seconds: float = 0.5
 @export var bites: int = 4
-@export var bites_per_shot: int = 3
 @export var clings_most: int = 40
 @export_group("Muretti")
 @export var wall_thickness: float = 0.5

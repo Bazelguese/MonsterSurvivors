@@ -11,10 +11,9 @@ signal shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo)
 signal bolts_wanted(from: PackedVector2Array, count: int, attack: AttackInfo)
 ## Le mosse di monster sono pronte seconds prima.
 signal recharge_wanted(monster: int, seconds: float)
-## Un muretto in at, di traverso a chi va verso heading (radianti).
-signal wall_wanted(at: Vector2, heading: float, width: float, seconds: float, attack: AttackInfo)
+## Un muretto da alzare; oltre most dello stesso mostro sparisce il più vecchio.
+signal wall_wanted(info: BarrierInfo, most: int)
 
-const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 ## Numeri per colpo nel buffer del MultiMesh: 12 di posizione e forma, 4 di dato extra.
 const STRIDE: int = 16
 ## Un mostro che in un fotogramma si sposta più di così non ha camminato: se n'è andato.
@@ -104,7 +103,7 @@ class Volley:
 		trace.bite_share = recipe.bite_share
 		trace.leech_share = recipe.leech_share
 		trace.leech_most = recipe.leech_most
-		trace.bites_left = FruitShots.CONFIG.bites_per_shot if recipe.bite_share > 0.0 else 0
+		trace.bites_left = recipe.mouths
 		hit.trace = trace
 		return trace
 

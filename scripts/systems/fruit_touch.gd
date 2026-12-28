@@ -121,8 +121,19 @@ func leave_around(volley: FruitShots.Volley, center: Vector2, radius: float, row
 
 
 func _wall(volley: FruitShots.Volley, place: Vector2, heading: float) -> void:
-	if volley.recipe.wall_width > 0.0:
-		_shots.wall_wanted.emit(place, heading, volley.recipe.wall_width * minf(volley.recipe.size, _shots.config.size_most), volley.recipe.wall_seconds, volley.attack)
+	if volley.recipe.wall_width <= 0.0:
+		return
+	var info: BarrierInfo = BarrierInfo.new()
+	info.center = place
+	# Di traverso a chi arrivava.
+	info.direction = Vector2.from_angle(heading).orthogonal()
+	info.half_length = volley.recipe.wall_width * 0.5 * minf(volley.recipe.size, _shots.config.size_most)
+	info.thickness = _shots.config.wall_thickness
+	info.color = volley.attack.attack_type.color
+	info.source = volley.attack.source
+	info.life = INF
+	info.seconds = volley.recipe.wall_seconds
+	_shots.wall_wanted.emit(info, _shots.config.walls_most)
 
 
 # --- Cosa si vede ---------------------------------------------------------------

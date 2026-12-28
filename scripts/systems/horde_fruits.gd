@@ -4,7 +4,6 @@ extends RefCounted
 ## fermano (non troppo spesso), li fanno volare addosso agli altri, saltano sui vicini, passano il danno
 ## che avanza, restano attaccati (semi e bocche). È un pezzo dell'orda: i segnali sono i suoi.
 
-const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 ## Chi vola urta chi gli arriva così vicino, oltre ai due corpi.
 const CRASH_REACH: float = 0.1
 
@@ -31,6 +30,8 @@ class Cling:
 
 
 var _horde: Horde
+## Letta quando nasce, non prima: il file dei frutti ha bisogno degli stessi script dell'orda.
+var _config: FruitConfig = load("res://data/config/fruits.tres")
 ## Per nemico: quando un frutto l'ha fermato e l'ha spinto l'ultima volta, e quante volte l'ha fermato.
 var _held_at: PackedFloat32Array = PackedFloat32Array()
 var _shoved_at: PackedFloat32Array = PackedFloat32Array()
@@ -98,10 +99,10 @@ func touched(i: int, attack: AttackInfo) -> void:
 		var mouth: Cling = _stick(FruitTouch.MOUTH, i, attack)
 		if mouth != null:
 			trace.bites_left -= 1
-			mouth.bite = FruitShots.nth(attack.with_damage(attack.damage * trace.bite_share), 1, 1.0 if attack.elite_multiplier < 1.0 else CONFIG.copy_elite_share)
+			mouth.bite = FruitShots.nth(attack.with_damage(attack.damage * trace.bite_share), 1, 1.0 if attack.elite_multiplier < 1.0 else _config.copy_elite_share)
 			mouth.bite.trace = AttackInfo.Trace.new()
 			mouth.bite.trace.runs = false
-			mouth.bites_left = CONFIG.bites
+			mouth.bites_left = _config.bites
 			mouth.leech_share = trace.leech_share
 			mouth.leech_most = trace.leech_most
 
@@ -121,12 +122,12 @@ func _spill(i: int, attack: AttackInfo) -> void:
 	var from: Vector2 = _horde._pos[i]
 	var seen: Dictionary[int, bool] = {i: true}
 	for n: int in attack.trace.spills:
-		var next: int = _nearest(from, CONFIG.spill_range, seen)
+		var next: int = _nearest(from, _config.spill_range, seen)
 		if next == -1 or over <= 0.0:
 			return
 		seen[next] = true
 		_horde.damage_spilled.emit(from, _horde._pos[next], attack)
-		_horde._apply_damage(next, over * (CONFIG.copy_elite_share if _horde._elite_id[next] >= 0 else 1.0), 0, false, 1.0, false)
+		_horde._apply_damage(next, over * (_config.copy_elite_share if _horde._elite_id[next] >= 0 else 1.0), 0, false, 1.0, false)
 		if _horde._hp[next] > 0.0:
 			return
 		over = -_horde._hp[next]
@@ -151,7 +152,7 @@ func bolt(from: PackedVector2Array, count: int, attack: AttackInfo) -> void:
 	for place: Vector2 in from:
 		var seen: Dictionary[int, bool] = {}
 		var near: Array[Vector2] = []
-		for j: int in _horde._mixed.around(place, CONFIG.bolt_range):
+		for j: int in _horde._mixed.around(place, _config.bolt_range):
 			if not attack.trace.touched.has(_horde._uid[j]):
 				near.append(Vector2(_horde._pos[j].distance_squared_to(place), j))
 		near.sort()
@@ -175,7 +176,7 @@ func _find(i: int, kind: int, source: int) -> Cling:
 
 
 func _stick(kind: int, i: int, attack: AttackInfo) -> Cling:
-	if _clings.size() >= CONFIG.clings_most or attack.trace.volley == null:
+	if _clings.size() >= _config.clings_most or attack.trace.volley == null:
 		return null
 	var cling: Cling = Cling.new()
 	cling.kind = kind
@@ -204,10 +205,10 @@ func advance(sim_delta: float) -> void:
 			if cling.kind == FruitTouch.SEED:
 				ripe.append(cling)
 			_clings.erase(cling)
-		elif cling.kind == FruitTouch.SEED and cling.age >= CONFIG.seed_seconds:
+		elif cling.kind == FruitTouch.SEED and cling.age >= _config.seed_seconds:
 			ripe.append(cling)
 			_clings.erase(cling)
-		elif cling.kind == FruitTouch.MOUTH and cling.age >= (CONFIG.bites - cling.bites_left + 1) * CONFIG.bite_seconds:
+		elif cling.kind == FruitTouch.MOUTH and cling.age >= (_config.bites - cling.bites_left + 1) * _config.bite_seconds:
 			_bite(cling)
 			if cling.bites_left <= 0:
 				_clings.erase(cling)
@@ -256,7 +257,7 @@ func _crash() -> void:
 
 ## Falso nei secondi dopo l'ultima volta che un frutto l'ha fermato.
 func may_hold(i: int) -> bool:
-	return _horde._anim_time - _held_at[i] >= CONFIG.hold_rest
+	return _horde._anim_time - _held_at[i] >= _config.hold_rest
 
 
 func _hold(i: int, grip: AttackInfo) -> void:
@@ -269,14 +270,14 @@ func _hold(i: int, grip: AttackInfo) -> void:
 
 
 func _shove(i: int, way: Vector2, attack: AttackInfo) -> void:
-	if _horde._pin_left[i] > 0.0 or _horde._anim_time - _shoved_at[i] < CONFIG.shove_rest:
+	if _horde._pin_left[i] > 0.0 or _horde._anim_time - _shoved_at[i] < _config.shove_rest:
 		return
 	_shoved_at[i] = _horde._anim_time
 	_horde._knock[i] = way * attack.trace.shove * _horde._knock_taken(i)
-	if attack.trace.shove_share > 0.0 and _flies.size() < CONFIG.clings_most:
+	if attack.trace.shove_share > 0.0 and _flies.size() < _config.clings_most:
 		var fly: Fly = Fly.new()
 		fly.row = i
-		fly.attack = FruitShots.nth(attack.with_damage(attack.damage * attack.trace.shove_share), 1, 1.0 if attack.elite_multiplier < 1.0 else CONFIG.copy_elite_share)
+		fly.attack = FruitShots.nth(attack.with_damage(attack.damage * attack.trace.shove_share), 1, 1.0 if attack.elite_multiplier < 1.0 else _config.copy_elite_share)
 		fly.attack.trace = AttackInfo.Trace.new()
 		fly.attack.trace.runs = false
 		_flies.append(fly)

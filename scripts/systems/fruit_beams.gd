@@ -150,7 +150,7 @@ func _strike(beam: Beam) -> void:
 		hit.trace.counted = false
 		hit.trace.split = not splits
 		hit.trace.quiet = not splits
-		hit.trace.bites_left = _shots.config.bites_per_shot if volley.recipe.bite_share > 0.0 else 0
+		hit.trace.bites_left = volley.recipe.mouths
 		hit.trace.volley = volley
 		hit.trace.heading = beam.angle
 		for point: Vector2 in beam.lines[k]:

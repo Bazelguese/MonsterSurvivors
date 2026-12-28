@@ -255,6 +255,23 @@ func extend(state: int) -> void:
 	_note(state)
 
 
+## Quanti stati si possono ancora allungare.
+func can_extend() -> int:
+	return NAMES.keys().filter(_extendable).size()
+
+
+func _extendable(state: int) -> bool:
+	return state != STUNNED and has(state) and not _extended.has(state) and not is_endless(state)
+
+
+## Allunga i primi count che può. Dice quanti.
+func extend_some(count: int) -> int:
+	var chosen: Array = NAMES.keys().filter(_extendable).slice(0, count)
+	for state: int in chosen:
+		extend(state)
+	return chosen.size()
+
+
 func extend_all() -> void:
 	for state: int in NAMES:
 		extend(state)

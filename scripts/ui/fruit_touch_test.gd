@@ -404,7 +404,7 @@ func _mouths() -> void:
 	_all_at(range(8).map(func(n: int) -> Vector2: return Vector2.from_angle(n * TAU / 8.0) * 1.5))
 	_fire(["succhiamora"], JELLY_SHOT)
 	await _landed()
-	_check(_clings().size() == CONFIG.bites_per_shot, "al massimo tre bocche per colpo", _clings().size())
+	_check(_clings().size() == 3, "al massimo tre bocche per colpo", _clings().size())
 	_horde.on_fruits_left(0)
 	_check(_clings().is_empty(), "un mostro che esce dal campo non succhia più")
 	_horde.fruit_drained.disconnect(see)
@@ -436,6 +436,18 @@ func _mouths() -> void:
 	health.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+func _wall_at(at: Vector2, width: float) -> BarrierInfo:
+	var info: BarrierInfo = BarrierInfo.new()
+	info.center = at
+	info.direction = Vector2.DOWN
+	info.half_length = width * 0.5
+	info.thickness = CONFIG.wall_thickness
+	info.source = 0
+	info.life = INF
+	info.seconds = 60.0
+	return info
+
+
 func _walls() -> void:
 	await _clear_all()
 	var combat: CombatSystem = _game.get_node("CombatSystem")
@@ -450,11 +462,11 @@ func _walls() -> void:
 	_check(combat._barriers.is_empty(), "dopo due secondi cade", combat._barriers.size())
 	await _clear_all()
 	var i: int = _place(Vector2(6, 0), LIFE, true)
-	combat.on_fruit_wall(Vector2(4, 0), 0.0, 1.8, 60.0, AttackInfo.new(1.0, FIRE, false))
+	combat.on_fruit_wall(_wall_at(Vector2(4, 0), 1.8), 3)
 	await _steps(240)
 	_check(_horde._pos[i].x > 4.0 and not combat._barriers.is_empty(), "l'orda si ferma lì, e non lo rompe", _horde._pos[i])
 	for n: int in 4:
-		combat.on_fruit_wall(Vector2(8, n), 0.0, 1.2, 60.0, AttackInfo.new(1.0, FIRE, false))
+		combat.on_fruit_wall(_wall_at(Vector2(8, n), 1.2), 3)
 	_check(combat._barriers.size() == 3 and combat._barriers.all(func(one: CombatSystem.Barrier) -> bool: return one.info.center.x == 8.0), "al quarto sparisce il primo", combat._barriers.size())
 	combat._barriers.clear()
 	combat._emit_barriers()

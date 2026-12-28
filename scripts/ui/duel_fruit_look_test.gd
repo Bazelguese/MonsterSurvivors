@@ -330,7 +330,7 @@ func _on_eyes(at: Vector3) -> bool:
 
 # --part=k/n ne fa una parte: insieme, in quattro, ci stanno in un minuto.
 func _check_left() -> void:
-	var steps: Array[Callable] = [_check_attacks, _check_all_five.bind(1), _check_all_five.bind(2), _check_all_five.bind(3), _check_all_five.bind(4), _check_return, _check_ghosts, _check_guarded, _check_who_leaves, _check_boss_moves, _check_hurried]
+	var steps: Array[Callable] = [_check_attacks, _check_all_five.bind(1), _check_all_five.bind(2), _check_all_five.bind(3), _check_all_five.bind(4), _check_return, _check_ghosts, _check_guarded, _check_who_leaves, _check_boss_moves, _check_hurried, _check_seed, _check_bursts]
 	var part: PackedStringArray = _option("part", "1/1").split("/")
 	for k: int in range(part[0].to_int() - 1, steps.size(), part[1].to_int()):
 		await steps[k].call()
@@ -498,6 +498,46 @@ func _check_attacks() -> void:
 	played.interventions = false
 
 
+# Il seme sta sotto il petto; quando il giro ricomincia si gonfia, e il numero arriva con lo scoppio.
+func _check_seed() -> void:
+	await _open_with("semelone", 2)
+	await _one_more()
+	await get_tree().process_frame
+	var boss: DuelBoss = _stage.boss_figure()
+	var at: PackedVector3Array = _view().places(Duel.SEED)
+	_check("Semelone: il seme è addosso al boss, sotto gli occhi", at.size() == 1 and not _on_eyes(at[0]) and Vector2(at[0].x - boss.home.x, at[0].z - boss.home.z).length() < boss.side * 0.45 and at[0].y > boss.side * 0.15, str(at))
+	await _round_over()
+	_check("fiorisce, e il numero arriva quando si apre", absf(_when_fruit("fruit_struck", Duel.SEED) - _when_fruit("fruit_incoming", Duel.SEED) - _stage.numbers().fruit_swell_seconds) <= LEAD_SLACK)
+	await _pause(1.0)
+	_check("e non resta niente", _view().places(Duel.SEED).is_empty() and _view().popping() == 0)
+
+
+# Scoppio, fulmine, vita che torna, scudo: partono col colpo.
+func _check_bursts() -> void:
+	await _open_with("melagranata+lamponembo", 1)
+	_duel._fruits._tally(0).attacks = 1
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved")
+	await get_tree().process_frame
+	var sheets: Array = (_view().get("_pops") as Array).map(func(pop: DuelFruitView.Pop) -> VfxSheet: return pop.sheet)
+	_check("Melagranata e Lamponembo: lo scoppio e il fulmine sul boss", sheets.has(_stage.numbers().fruit_config.blast_sheet) and sheets.has(_stage.numbers().fruit_bolt_sheet), str(sheets.size()))
+	_check("nello stesso momento del numero", absf(_when_fruit("fruit_struck", Duel.BOLT) - _when("action_resolved")) <= LEAD_SLACK)
+	var played: DuelConfig = load("res://data/config/duel.tres")
+	played.interventions = true
+	await _open_with("succhiamora+corazzucca", 2)
+	_duel._life[0] = 10.0
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved")
+	await get_tree().process_frame
+	var drops: Array = (_view().get("_flights") as Array).filter(func(flight: DuelFruitView.Flight) -> bool: return flight.drop)
+	var home: Vector3 = _stage.figure_of(0).middle()
+	_check("Succhiamora: le gocce tornano al mostro", drops.size() == _stage.numbers().fruit_drops and drops.all(func(flight: DuelFruitView.Flight) -> bool: return flight.to.distance_to(home) < 1.5), str(drops.size()))
+	_check("Corazzucca: qualcosa vola a chi riceve lo scudo", _view().flying() == drops.size() + 1, str(_view().flying()))
+	await _pause(1.5)
+	_check("e non resta niente per aria", _view().flying() == 0 and _view().popping() == 0)
+	played.interventions = false
+
+
 # Il duello che non aspetta la scena: niente resta appeso.
 func _check_hurried() -> void:
 	await _open_with("boomerancia+orbitangerino+susinferno", 2)
@@ -566,6 +606,10 @@ func _shoot(folder: String) -> void:
 		_crew = [parts[0], "tartaruga_cyborg", "lumaca_felce"]
 		_eaten = [parts[1].split("+") if parts.size() > 1 else PackedStringArray()]
 		await _open(3, null)
+		# È il suo secondo attacco, e ha preso qualche colpo: si vede anche chi vale ogni due, e chi cura.
+		_duel._fruits._tally(0).attacks = 1
+		if take.contains("succhiamora"):
+			_duel._life[0] *= 0.6
 		_stage.on_overview_changed(false)
 		_camera.go(_camera.aim(), 0.0, 1.0)
 		await _pause(0.1)

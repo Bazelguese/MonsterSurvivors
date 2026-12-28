@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="normal"]
 script = ExtResource("2")
 bite_share = 0.3
+mouths = 3
 leech_share = 0.1
 leech_most = 0.02
 duel_amount = 0.3
@@ -13,6 +14,7 @@ duel_amount = 0.3
 [sub_resource type="Resource" id="ripe"]
 script = ExtResource("2")
 bite_share = 0.6
+mouths = 3
 leech_share = 0.15
 leech_most = 0.03
 duel_amount = 0.45

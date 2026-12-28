@@ -76,7 +76,7 @@ FRUITS = {
     "semelone": ("Semelone", "TOUCH", "SEED", "piantano un seme: poi sboccia e spara altri colpi", "pianta un seme: fiorisce il giro dopo, 12 danni", {},
         {"seeds": 4, "duel_amount": 12}, {"seeds": 8, "duel_amount": 18}),
     "succhiamora": ("Succhiamora", "TOUCH", "LEECH", "restano attaccati e succhiano la vita", "recupera il 30% del danno che fa", {},
-        {"bite_share": 0.3, "leech_share": 0.1, "leech_most": 0.02, "duel_amount": 0.3}, {"bite_share": 0.6, "leech_share": 0.15, "leech_most": 0.03, "duel_amount": 0.45}),
+        {"bite_share": 0.3, "mouths": 3, "leech_share": 0.1, "leech_most": 0.02, "duel_amount": 0.3}, {"bite_share": 0.6, "mouths": 3, "leech_share": 0.15, "leech_most": 0.03, "duel_amount": 0.45}),
     "dominespola": ("Dominespola", "TOUCH", "LENGTHEN", "passano al vicino il danno che avanza", "uno stato del boss dura un giro in più", {},
         {"spills": 5, "spill_share": 1, "duel_count": 1}, {"spills": 10, "spill_share": 2, "duel_count": 2}),
     "tamarapido": ("Tamarapido", "TOUCH", "READY", "accorciano le ricariche a ogni nemico toccato", "dopo l'attacco interviene lo stesso a forza piena", {},
@@ -179,7 +179,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "bolts", "seeds", "spills"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "bolts", "seeds", "spills", "mouths"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 

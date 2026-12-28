@@ -30,7 +30,7 @@ func _ready() -> void:
 	_group("Partita", _check_photo)
 	_group("Segnali", _check_told)
 	_group("Spenti", _check_off_same)
-	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies]]:
+	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies], ["Trapera", _check_pierce], ["Ogni due", _check_every_other], ["Coccolpo", _check_downed], ["Semelone", _check_seed], ["Succhiamora", _check_leech], ["Dominespola", _check_lengthen], ["Tamarapido", _check_ready], ["Otto stati", _check_states], ["Ribrezzo", _check_fright], ["Nocciolo", _check_fewer], ["Inchiodurian", _check_lure], ["Corazzucca", _check_shield]]:
 		_group(group[0], group[1])
 	OS.remove_logger(errors)
 	_check(errors.count == 0, "nessun errore di script: %s" % errors.told())
@@ -587,3 +587,250 @@ func _check_tallies() -> void:
 	_pass_round()
 	_same(_card(0, 0), 22, "chi rientra ha i suoi")
 	_same(_on_field(), {"Fantasmango": 1}, "e il suo fantasma è rimasto")
+
+
+# --- I diciannove del passo F3b ---------------------------------------------------
+
+# Un elemento a cui il boss di prova resiste, col fuoco del furetto.
+func _tough() -> Array[TypeData]:
+	for matchup: TypeMatchup in _duel.chart.matchups:
+		if _duel.chart.matchup(_fire, [matchup.element] as Array[TypeData]) < 0:
+			return [matchup.element]
+	return []
+
+
+func _check_pierce() -> void:
+	_play([_plain(FURETTO), _plain(TALPA)])
+	var tough: Array[TypeData] = _tough()
+	_check(_hit_with([], false, tough) < 10, "chi resiste prende meno di 10")
+	_same(_hit_with(["trapera"], false, tough), 10, "Trapera: contro chi resiste il danno è intero")
+	_same(_hit_with(["trapera"]), 10, "contro gli altri niente di più")
+	_same(_hit_with(["trapera*"]), 15, "matura: +5 sempre")
+	_play([_full(FURETTO, ["trapera"]), _plain(TALPA)], "stratega", [], Callable(), tough)
+	_check(_said(0, 0).contains("passa la resistenza"), "la carta lo dice: %s" % _said(0, 0))
+	_same((_last("choices_offered")[5] as PackedInt32Array)[0], 0, "e non scrive più che resiste")
+	_play([_full(FURETTO, ["trapera", "semelone"]), _plain(TALPA)], "stratega", [], Callable(), tough)
+	_act(0, 0)
+	_pass_round()
+	_same(roundi(_boss_lost()), 22, "anche il suo seme passa")
+
+
+func _check_every_other() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["melagranata*" if ripe else "melagranata"]), _plain(TALPA)])
+		_check(_said(0, 0).contains("al prossimo"), "Melagranata: la prima volta promette: %s" % _said(0, 0))
+		var dealt: Array[int] = []
+		for round: int in 4:
+			var said: int = _card(0, 0)
+			var before: float = _boss_lost()
+			_act(0, 0)
+			dealt.append(roundi(_boss_lost() - before))
+			_same(dealt[-1], said, "la carta dice il vero (attacco %d)" % (round + 1))
+			_pass_round()
+		_same(dealt, [10, 32, 10, 32] if ripe else [10, 25, 10, 25], "scoppia ogni due attacchi")
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["lamponembo*" if ripe else "lamponembo"]), _plain(TALPA)])
+		_act(0, 0)
+		_same(roundi(_boss_lost()), 10, "Lamponembo: il primo niente")
+		_pass_round()
+		_check(_said(0, 0).contains("fulmine %d" % (18 if ripe else 12)), "la carta: %s" % _said(0, 0))
+		_act(0, 0)
+		_same(roundi(_boss_lost()), 38 if ripe else 32, "il secondo un fulmine")
+		_same(_last("boss_state_damage"), ["Lamponembo", 18 if ripe else 12], "e si vede")
+	_play([_full(FURETTO, ["lamponembo"]), _plain(TALPA)])
+	_act(0, 0)
+	_pass_round()
+	_duel._boss_hp = 11
+	_act(0, 0)
+	_check(_duel._state == State.ENDED and _count("duel_ended") == 1, "se il boss muore col fulmine il duello è vinto")
+
+
+func _check_downed() -> void:
+	_same(_hit_with(["coccolpo"]), 10, "Coccolpo: in piedi niente")
+	for ripe: bool in [false, true]:
+		var dealt: Array[int] = []
+		for names: Array in [[], ["coccolpo*" if ripe else "coccolpo"]]:
+			_play([_full(FURETTO, names), _plain(TALPA)])
+			_knock_down()
+			dealt.append(_card(0, 0))
+			var before: float = _boss_lost()
+			_act(0, 0)
+			_same(roundi(_boss_lost() - before), dealt[-1], "a terra la carta dice il danno che arriva")
+		_check(absf(dealt[1] - dealt[0] * (1.75 if ripe else 1.5)) <= 1.0, "a terra fa %s di più %s" % ["il 75%" if ripe else "la metà", dealt])
+
+
+func _check_seed() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["semelone*" if ripe else "semelone"]), _plain(TALPA)])
+		_act(0, 0)
+		_same(roundi(_boss_lost()), 10, "Semelone: il seme aspetta")
+		_same(_on_field(), {"Semelone": 1}, "e si vede sul boss")
+		_pass_round()
+		_same(roundi(_boss_lost()), 28 if ripe else 22, "il giro dopo fiorisce")
+		_check(_count("fruit_incoming") == 1 and _on_field().is_empty(), "annunciato, e una volta sola")
+
+
+func _check_leech() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["succhiamora*" if ripe else "succhiamora"]), _plain(TALPA)])
+		_duel._life[0] = 20.0
+		_check(_said(0, 0).contains("vita +%d" % (5 if ripe else 3)), "la carta: %s" % _said(0, 0))
+		_act(0, 0)
+		_check(absf(_duel._life[0] - (24.5 if ripe else 23.0)) < 0.01, "Succhiamora: recupera una parte del danno (%s)" % _duel._life[0])
+	_play([_full(FURETTO, ["succhiamora"]), _plain(TALPA)])
+	_act(0, 0)
+	_same(_duel._life[0], _duel._max_life[0], "a vita piena niente")
+
+
+func _check_lengthen() -> void:
+	_play([_full(FURETTO, ["dominespola"]), _plain(TALPA)])
+	_check(not _said(0, 0).contains("giro"), "Dominespola: senza stati non promette niente: %s" % _said(0, 0))
+	_duel._states.apply(S.WEAKENED)
+	_duel._states.apply(S.CORRUPTED)
+	var weak: int = _duel._states.until[S.WEAKENED]
+	var rot: int = _duel._states.until[S.CORRUPTED]
+	_check(_said(0, 0).contains("stato +1 giro"), "con uno stato sì: %s" % _said(0, 0))
+	_act(0, 0)
+	_same((_duel._states.until[S.WEAKENED] - weak) + (_duel._states.until[S.CORRUPTED] - rot), 1, "uno stato dura un giro in più")
+	_duel._fruits.struck(0, 10, true)
+	_same([_duel._states.until[S.WEAKENED] - weak, _duel._states.until[S.CORRUPTED] - rot], [1, 1], "la volta dopo l'altro, mai lo stesso due volte")
+	_duel._fruits.struck(0, 10, true)
+	_same([_duel._states.until[S.WEAKENED] - weak, _duel._states.until[S.CORRUPTED] - rot], [1, 1], "e poi basta")
+	_play([_full(FURETTO, ["dominespola*"]), _plain(TALPA)])
+	_duel._states.apply(S.WEAKENED)
+	_duel._states.apply(S.CORRUPTED)
+	weak = _duel._states.until[S.WEAKENED]
+	rot = _duel._states.until[S.CORRUPTED]
+	_act(0, 0)
+	_same([_duel._states.until[S.WEAKENED] - weak, _duel._states.until[S.CORRUPTED] - rot], [1, 1], "matura: due stati insieme")
+
+
+func _check_ready() -> void:
+	for ripe: bool in [false, true]:
+		_play([_full(FURETTO, ["tamarapido*" if ripe else "tamarapido"]), _plain(TALPA)], "stratega", [], func(config: DuelConfig) -> void:
+			config.actions_per_round = 3
+			config.acted_help_share = 0.5)
+		_check(_duel.config.guard_on(), "la guardia è accesa")
+		_act(0, 0)
+		_act(1, 0)
+		_same([_duel.help_factor(0), _duel.help_factor(1)], [1.25 if ripe else 1.0, 0.5], "Tamarapido: ha agito e interviene a forza %s" % ("più che piena" if ripe else "piena"))
+		_pass_round()
+		_same(_duel.help_factor(0), 1.0, "il giro dopo è come gli altri")
+	_check(_said(0, 0).contains("forza piena") or _said(0, 0).contains("difende +25%"), "la carta: %s" % _said(0, 0))
+
+
+func _check_states() -> void:
+	var made: Dictionary = {"languria": S.SLOW, "scivolanana": S.UNBALANCED, "fiacco_india": S.WEAKENED, "cacaos": S.CONFUSED, "albiscossa": S.CHARGED, "limalimone": S.ARMOR_BROKEN, "melamarcia": S.CORRUPTED}
+	for name: String in made:
+		for ripe: bool in [false, true]:
+			_play([_full(FURETTO, [name + ("*" if ripe else "")]), _plain(TALPA)])
+			var chance: float = _duel._fruits._numbers(0, _duel._setup.fighters[0].fruits[0]).duel_amount
+			seed(11)
+			var got: int = 0
+			for n: int in 1000:
+				_duel._states.consume(made[name])
+				_duel._fruits.struck(0, 10, true)
+				got += 1 if _duel._states.has(made[name]) else 0
+			_check(absf(got / 1000.0 - chance) < 0.045, "%s: %d su 1000, doveva essere il %d%%" % [name, got, roundi(chance * 100.0)])
+			_check(_said(0, 0).contains("%d%% %s" % [roundi(chance * 100.0), DuelStates.NAMES[made[name]]]), "e la carta dice che stato: %s" % _said(0, 0))
+			_same(_last("fruit_worked")[2], DuelStates.NAMES[made[name]], "anche la scritta")
+
+
+func _check_fright() -> void:
+	_play([_full(FURETTO, ["ribrezzo"]), _plain(TALPA)])
+	seed(11)
+	var got: int = 0
+	for n: int in 1000:
+		_duel._moves.next_cut = 0.0
+		_duel._fruits.struck(0, 10, true)
+		got += 1 if _duel._moves.next_cut > 0.0 else 0
+	_check(got > 205 and got < 295, "Ribrezzo: una volta su quattro (%d su 1000)" % got)
+	_same(snappedf(_duel._moves.next_cut if _duel._moves.next_cut > 0.0 else 0.3, 0.001), 0.3, "il 30% in meno")
+	_check(_said(0, 0).contains("25%") and _said(0, 0).contains("-30%"), "la carta: %s" % _said(0, 0))
+
+
+# Quanti colpi dà il primo attacco del boss, e quanto fanno tutti insieme, col mostro 0 che ha mangiato names
+# e ha già attaccato una volta.
+func _boss_blows(names: Array, hits: int, more: Callable = Callable()) -> Array:
+	_play([_full(FURETTO, names), _plain(TALPA)])
+	_one_attack()
+	var attack: BossAttackData = _duel.boss.attacks[0]
+	attack.hit_delays = PackedFloat32Array(range(hits).map(func(n: int) -> float: return 0.3 * (n + 1)))
+	_duel._fruits._tally(0).attacks = 1
+	_act(0, 0)
+	if more.is_valid():
+		more.call()
+	var life: float = _duel._life[0] + _duel._life[1] + _duel._tamer_hp
+	_events.erase("hit_resolved")
+	_aim_boss(0)
+	return [_count("hit_resolved"), roundi(life - _duel._life[0] - _duel._life[1] - _duel._tamer_hp)]
+
+
+func _check_fewer() -> void:
+	var usual: Array = _boss_blows([], 3)
+	_same(usual[0], 3, "il boss di prova dà tre colpi")
+	_same(_boss_blows(["nocciolo_duro"], 3)[0], 2, "Nocciolo duro: due")
+	_same(_boss_blows(["nocciolo_duro*"], 3)[0], 1, "maturo: uno")
+	_same(_boss_blows(["nocciolo_duro*"], 2)[0], 1, "mai nessuno")
+	_same(_boss_blows(["nocciolo_duro"], 3, func() -> void: _duel._moves.drop_hit = true)[0], 2, "insieme a una mossa che gliene toglie uno: vale il più forte")
+	var one: Array = _boss_blows([], 1)
+	var half: Array = _boss_blows(["nocciolo_duro"], 1)
+	_check(half[0] == 1 and absf(half[1] - one[1] * 0.5) <= 1.0, "se ne ha uno solo fa la metà %s %s" % [one, half])
+	_play([_full(FURETTO, ["nocciolo_duro"]), _plain(TALPA)])
+	_check(_said(0, 0).contains("poi"), "la prima volta la carta promette: %s" % _said(0, 0))
+	_act(0, 0)
+	_check(not Array(_duel._moves.waiting()).any(func(line: String) -> bool: return line.contains("colpo in meno")), "e non succede niente")
+	_pass_round()
+	_act(0, 0)
+	_check(Array(_duel._moves.waiting()).any(func(line: String) -> bool: return line.contains("colpo in meno")), "la seconda si legge sul boss")
+	_pass_round()
+	_check(not Array(_duel._moves.waiting()).any(func(line: String) -> bool: return line.contains("colpo in meno")), "e poi è finita")
+
+
+func _check_lure() -> void:
+	_play([_full(FURETTO, ["inchiodurian"]), _plain(TALPA), _plain(LEMURE)])
+	_duel.config.attacks_per_turn = 3
+	_duel._dealt_by[1] += 10000
+	_act(0, 0)
+	_same(_last("threat_changed")[0], 1, "Inchiodurian: l'occhio va su di lui")
+	_same(range(3).map(func(k: int) -> int:
+		_duel._attack_index = k
+		return _duel._next_target(false)), [0, 0, 0], "e il boss attacca solo lui, tutto il turno")
+	_duel._fighter_down[0] = 1
+	_duel._attack_index = 0
+	_check(_duel._next_target(false) != 0, "se va a terra sceglie come sempre")
+	_duel._fighter_down[0] = 0
+	_duel._round += 1
+	_duel._fruits.turn_began()
+	_same(_duel._fruits.lured(), -1, "il giro dopo è finita")
+	var hurt: Array[int] = []
+	for names: Array in [["inchiodurian"], ["inchiodurian*"]]:
+		_play([_full(FURETTO, names), _plain(TALPA)])
+		_one_attack()
+		_act(0, 0)
+		_duel._attack = _duel.boss.attacks[0]
+		hurt.append(_duel.hit_size(1, 1.0))
+	_check(absf(hurt[1] - hurt[0] * 0.75) <= 1.0, "maturo prende un quarto in meno %s" % [hurt])
+	_play([_full(FURETTO, ["inchiodurian"]), _plain(TALPA), _plain(LEMURE)])
+	_act(0, 0)
+	var pounds: BossAttackData = load("res://data/bosses/attacks/pugni.tres")
+	_duel.boss.body = load("res://data/bosses/bodies/last_tamer.tres") if _duel.boss.body == null else _duel.boss.body
+	_duel._blows.aim(pounds, 0, false, 4)
+	_same(Array(_duel._blows.drawn), [1, 1, 1, 1], "i pugni sparsi vanno tutti su di lui")
+
+
+func _check_shield() -> void:
+	_play([_full(FURETTO, ["corazzucca"]), _plain(TALPA), _plain(LEMURE)])
+	_duel._life[1] = 15.0
+	_act(0, 0)
+	_same(roundi(_duel._help.soak[2]), 10, "Corazzucca: scudo di 10 a chi ha meno vita")
+	_same(_last("soak_changed"), [2, 10], "e si vede")
+	_play([_full(FURETTO, ["corazzucca*"]), _plain(TALPA)])
+	_duel._tamer_hp = 5
+	_act(0, 0)
+	_same(roundi(_duel._help.soak[0]), 15, "anche al domatore; maturo 15")
+	_play([_full(FURETTO, ["corazzucca"]), _plain(TALPA)])
+	_duel._fighter_down[1] = 1
+	_duel._life[1] = 0.0
+	_act(0, 0)
+	_same(roundi(_duel._help.soak[2]), 0, "a chi è a terra no")
