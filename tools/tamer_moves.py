@@ -311,8 +311,10 @@ def curve(t, keys):
 
 
 # --- Fermo: in guardia ------------------------------------------------------------------------
-GUARD = Body(hips=(0, .868, 0), hips_turn=(-1, -16, 0), spine=(1, 4, 0), chest=(-3, 6, 0), neck=(6, 4, 0), head=(6, 2, 0),
-             footL=(.150, .110, 0, 12, 0), footR=(-.150, -.105, 0, 30, 0), armL=(8, 6, 30, 20, 10), armR=(-6, 4, 22, 8, 12),
+# Il peso sta sulla gamba dietro, piede e guantone un po' avanti, le braccia vicine al corpo: all'erta ma composto.
+# Le gambe larghe e le braccia aperte di prima lo facevano sembrare un uomo grosso (Davide, 2026-12-28: né maschio né femmina).
+GUARD = Body(hips=(-.020, .897, -.010), hips_turn=(0, -20, 3.2), spine=(1, 6, -2.3), chest=(-3, 10, -1.4), neck=(6, 3, .5), head=(6, 1, 0),
+             footL=(.078, .115, 0, 6, 0), footR=(-.080, -.050, 0, 22, 0), armL=(10, 17, 34, 20, 10), armR=(-6, 21, 16, 8, 12),
              cloth=(3, -3, 3), tails=(-15,), reach=(0,))
 IDLE_SECONDS = 6.4
 
@@ -349,7 +351,7 @@ def glance(t):
     stare = curve(t, [(0, 0), (.46, 0), (.62, 1), (.80, 1), (1, 0)])
     b = b.plus(hips=(.012 * hold, -.006 * hold, 0), hips_turn=(0, 3 * hold - 2 * tug, 0), spine=(1.5 * down, 0, 0),
                chest=(3 * down - 3 * stare, 4 * hold - 5 * tug, 2 * tug), neck=(7 * down - 3 * stare, -3 * down, 0),
-               head=(11 * down - 3 * stare, -5 * down + 3 * stare, 0), armL=(22 * hold - 5 * tug, 8 * hold, 62 * hold - 8 * tug, 24 * hold, 8 * tug))
+               head=(11 * down - 3 * stare, -5 * down + 3 * stare, 0), armL=(20 * hold - 5 * tug, -4 * hold, 58 * hold - 8 * tug, 24 * hold, 8 * tug))
     return solve(b.but(reach=(grip,)))
 
 
@@ -458,10 +460,10 @@ def stoop(t):
     s = t * STOOP_SECONDS
     guard = idle_body(0)
     lean = guard.but(hips=(-.010, .700, .010), hips_turn=(12, -14, 0), spine=(17, 5, 0), chest=(13, 6, 0), neck=(4, 2, 0), head=(10, 1, 0),
-                     footL=(.150, .260, 0, 8, 0), footR=(-.150, -.240, -26, 26, 0), armL=(46, 2, 22, 14, 0), armR=(-10, 6, 34, 8, 12), hold=(.075, .70, .60, .9))
+                     footL=(.110, .260, 0, 6, 0), footR=(-.115, -.210, -26, 24, 0), armL=(46, 2, 22, 14, 0), armR=(-10, 6, 34, 8, 12), hold=(.075, .70, .60, .9))
     near = lean.but(hips=(-.005, .672, .045), spine=(20, 4, 0), hold=(.055, .60, .70, 1))
     back = guard.but(hips=(-.020, .742, -.060), hips_turn=(4, -12, 1), spine=(7, 6, 1), chest=(4, 10, 1), neck=(9, 0, 0), head=(17, -2, 0),
-                     footL=(.150, .260, 0, 8, 0), footR=(-.150, -.240, -14, 26, 0), armL=(30, 4, 86, 30, 12), armR=(-12, 8, 40, 8, 12))
+                     footL=(.110, .260, 0, 6, 0), footR=(-.115, -.210, -14, 24, 0), armL=(30, 4, 86, 30, 12), armR=(-12, 8, 40, 8, 12))
     b = through(s, [(0, guard), (.75, lean), (1.45, near), (SNATCHED_AT, near.plus(hips=(0, -.004, .012))), (SNATCHED_AT + .16, back), (SNATCHED_AT + .28, back.plus(hips=(0, -.006, -.008))),
                     (2.65, back.plus(hips=(0, .010, .010), head=(3, 0, 0))), (STOOP_SECONDS, guard)])
     b["hold"][3] = float(np.clip(b["hold"][3], 0, 1))
@@ -479,12 +481,13 @@ def stop(t):
     Mai il busto all'indietro o le braccia aperte: sembra che lo abbiano colpito (Davide, 2026-12-26)."""
     s = t * STOP_SECONDS
     halt = Body(hips=(0, .828, .015), hips_turn=(5, -12, 0), spine=(5, 4, 0), chest=(3, 5, 0), neck=(-1, 4, 0), head=(1, 2, 0),
-                footL=(.120, .235, 0, 8, 0), footR=(-.130, -.150, -16, 24, 0), armL=(18, 8, 50, 18, 8), armR=(-14, 6, 40, 8, 12),
+                footL=(.090, .235, 0, 6, 0), footR=(-.095, -.140, -16, 20, 0), armL=(18, 14, 50, 18, 8), armR=(-14, 15, 36, 8, 12),
                 cloth=(5, -1, 4), tails=(-10,), reach=(0,))
     k = curve(s, [(0, 1), (.10, 1), (.46, 0), (.50, 0)])
     b = idle_body(0).to(halt, k)
     # Il piede avanti rientra con un passetto, non strisciando.
     b["footL"][4] = .035 * np.sin(np.pi * np.clip((s - .14) / .24, 0, 1))
+    b["footR"][4] = .015 * np.sin(np.pi * np.clip((s - .20) / .24, 0, 1))
     return solve(b)
 
 
@@ -498,10 +501,10 @@ def order(t):
     s = t * ORDER_SECONDS
     guard = idle_body(0)
     draw = guard.but(hips=(-.015, .858, -.035), hips_turn=(-1, -2, 0), spine=(1, 7, 0), chest=(-3, 13, 0), neck=(5, -9, 0), head=(6, -9, 0),
-                     footL=(.150, .120, 0, 10, 0), armL=(-16, 10, 98, 24, 6), armR=(4, 6, 30, 12, 12))
+                     footL=(.078, .120, 0, 6, 0), armL=(-16, 14, 98, 24, 6), armR=(4, 16, 30, 12, 12))
     # Il braccio segue le spalle: il guantone va avanti perché avanti va la spalla.
     aim = guard.but(hips=(.010, .826, .070), hips_turn=(4, -32, 1), spine=(5, -7, 0), chest=(0, -13, -1), neck=(1, 21, 0), head=(4, 31, 0),
-                    footL=(.150, .285, 0, 6, 0), footR=(-.150, -.150, -14, 34, 0), armL=(84, -14, 4, 10, 0), armR=(-20, 8, 34, 8, 12),
+                    footL=(.100, .285, 0, 4, 0), footR=(-.090, -.080, -14, 28, 0), armL=(84, -14, 4, 10, 0), armR=(-20, 14, 34, 8, 12),
                     hold=(.13, 1.16, 3.0, 1))
     still = aim.plus(hips=(0, .006, -.010), chest=(-1, 1, 0))
     b = through(s, [(0, guard), (.19, draw), (.31, aim), (.42, still), (.80, still.plus(hips=(0, -.004, .004))), (ORDER_SECONDS, guard)])
@@ -520,9 +523,9 @@ def hit(t):
     s = t * HIT_SECONDS
     guard = idle_body(0)
     take = guard.but(hips=(-.030, .824, -.085), hips_turn=(-5, 6, 3), spine=(-5, 9, 2), chest=(-9, 17, 5), neck=(7, -9, -3), head=(12, -8, -11),
-                     footR=(-.165, -.265, -8, 36, 0), armL=(20, 2, 74, 34, 14), armR=(-22, 0, 44, 10, 14))
+                     footR=(-.115, -.225, -8, 32, 0), armL=(20, 2, 74, 34, 14), armR=(-22, 0, 44, 10, 14))
     set_ = guard.but(hips=(-.015, .820, -.070), hips_turn=(3, -6, 0), spine=(7, 5, 0), chest=(4, 7, 0), neck=(2, -3, 0), head=(0, -3, 0),
-                     footR=(-.165, -.265, -4, 36, 0), armL=(22, 6, 62, 26, 12), armR=(-12, 6, 40, 10, 14))
+                     footR=(-.115, -.225, -4, 32, 0), armL=(22, 6, 62, 26, 12), armR=(-12, 6, 40, 10, 14))
     b = through(s, [(0, guard), (.07, take), (.13, take.plus(hips=(0, -.006, -.010))), (.29, set_), (.36, set_), (HIT_SECONDS, guard)])
     b["footR"][4] = .030 * np.sin(np.pi * np.clip(s / .07, 0, 1)) + .030 * np.sin(np.pi * np.clip((s - .40) / .17, 0, 1))
     return solve(b)
@@ -551,6 +554,7 @@ def down(t):
     b = through(s, [(0, guard), (.11, shock), (.40, knee), (.50, knee), (.72, look), (.88, look), (1.03, spent), (1.24, fall), (1.40, flat),
                     (1.48, flat.plus(hips=(0, .010, 0), chest=(-2, 0, 0))), (1.58, flat), (DOWN_SECONDS, flat)])
     b["footL"][4] += .04 * np.sin(np.pi * np.clip((s - .12) / .22, 0, 1))
+    b["footR"][4] += .03 * np.sin(np.pi * np.clip(s / .12, 0, 1))
     return solve(b)
 
 
@@ -691,10 +695,12 @@ def pivot(t):
     lo decide chi la gioca; la testa ci arriva prima, perché guarda già."""
     s = t * PIVOT_SECONDS
     guard, low = idle_body(0), facing_body(0)
-    drop = guard.but(hips=(.030, .800, 0), hips_turn=(4, -20, -2), spine=(6, 6, 0), chest=(4, 8, 0), footL=(.150, .110, 0, 12, 0), footR=(-.165, -.120, -10, 34, 0),
-                     armL=(24, 6, 60, 26, 10), armR=(-14, 6, 34, 6, 12))
+    drop = guard.but(hips=(.030, .800, 0), hips_turn=(4, -20, -2), spine=(6, 6, 0), chest=(4, 8, 0), armL=(24, 6, 60, 26, 10), armR=(-14, 6, 34, 6, 12))
     over = low.but(hips=(-.030, .806, -.010), footL=(.155, .160, 0, 8, 0), footR=(-.165, -.160, -6, 40, 0))
     b = through(s, [(0, guard), (.22, drop), (.62, over), (1.0, low), (PIVOT_SECONDS, low)])
+    # Un piede alla volta: chi non è alzato resta dov'è.
+    for side, start in (("L", .14), ("R", .48)):
+        b["foot" + side] = guard["foot" + side] + (low["foot" + side] - guard["foot" + side]) * smooth(start, start + .36, s)
     b["footL"][4] = .055 * np.sin(np.pi * np.clip((s - .14) / .36, 0, 1))
     b["footR"][4] = .050 * np.sin(np.pi * np.clip((s - .48) / .36, 0, 1))
     return solve(b)
