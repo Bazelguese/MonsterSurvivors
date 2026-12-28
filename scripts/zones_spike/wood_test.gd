@@ -2,7 +2,8 @@ extends Node
 ## Prova della notte nel Bosco vecchio (passi N1-N3, docs/superpowers/plans/2026-12-28-notte-nel-bosco.md).
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_wood.tscn -- --quit-at-end
 ## Con xvfb-run: --shots=<cartella> [--only=fire,father,...] [--clock=S] [--tilt=20,45,70] [--turn=gradi] [--freed]
-## [--storm] [--focus] fotografa.
+## [--storm] [--focus] [--break=0|1] (rompe gli ostacoli con quell'elemento) [--quarter=bloom|fire|flood|infested]
+## [--at=x,z] (un punto in più, "at") fotografa. Con --reel=S filma S secondi per posto (--fixed-fps 30), girando piano.
 
 const SHAPE: MapShape = preload("res://data/wilds/wood_shape.tres")
 const LAND: WildsLandData = preload("res://data/wilds/land.tres")
@@ -26,6 +27,7 @@ func _ready() -> void:
 	else:
 		_check_shape()
 		_check_places()
+		_check_quarters()
 		await _check_game()
 		OS.remove_logger(_errors)
 		_check(_errors.count == 0, "nessun errore di script in tutta la prova", _errors.told())
@@ -83,6 +85,47 @@ func _check_places() -> void:
 	_check(ZONES.places[0].after("a") == "alla Quercia folgorata" and ZONES.places[-2].after("a") == "al Cerchio di massi", "e gli altri come prima")
 
 
+# Ostacoli e quarto che cambia: posti dove si arriva, e pezzi che coprono tutta la notte senza tagliare un luogo.
+func _check_quarters() -> void:
+	var bad: PackedStringArray = PackedStringArray()
+	var near: float = INF
+	for place: StrongholdData in ZONES.places:
+		for spot: Vector2 in place.obstacle_spots:
+			var at: Vector2 = place.center + spot
+			if place.depth(at) > -1.0 or not SHAPE.is_free(at, false):
+				bad.append(place.display_name)
+			near = minf(near, spot.distance_to(place.prize_spot))
+			for part: Vector2 in place.trick.spots:
+				near = minf(near, spot.distance_to(part))
+	_check(bad.is_empty() and near > 3.0 and ZONES.places.all(func(place: StrongholdData) -> bool: return place.obstacle_spots.size() == 2), "due posti per l'ostacolo in ogni luogo, dentro e dove si arriva", "%s, il più vicino a premio e cosa speciale %.1f" % [", ".join(bad), near])
+	var parts: Array[ZonesQuarterData] = []
+	for area: Rect2 in ZONES.quarter_areas:
+		var one: ZonesQuarterData = ZONES.quarter_kinds[0].duplicate()
+		one.area = area
+		one.edge = ZONES.quarter_edge
+		parts.append(one)
+	var cut: PackedStringArray = PackedStringArray()
+	for place: StrongholdData in ZONES.places:
+		for one: ZonesQuarterData in parts:
+			var inside: int = range(24).filter(func(n: int) -> bool: return one.has(place.center + place.rim(n * TAU / 24.0))).size()
+			if inside > 0 and inside < 24:
+				cut.append(place.display_name)
+	_check(parts.size() == 4 and cut.is_empty(), "quattro pezzi, nessun luogo a cavallo di due", ", ".join(cut))
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = 9
+	var wrong: int = 0
+	var asked: int = 0
+	var beyond: int = 0
+	for n: int in SAMPLES:
+		var at: Vector2 = ZONES.quarter_edge.grow(30.0).position + Vector2(dice.randf(), dice.randf()) * ZONES.quarter_edge.grow(30.0).size
+		if SHAPE.is_free(at, false):
+			asked += 1
+			wrong += int(parts.filter(func(one: ZonesQuarterData) -> bool: return one.has(at)).size() != 1)
+			beyond += int(not ZONES.quarter_edge.has_point(at))
+	_check(wrong <= 2 and asked > 3000, "ogni posto dove si cammina sta in un pezzo solo", "%d su %d, oltre il bordo %d" % [wrong, asked, beyond])
+	_check(parts.map(func(one: ZonesQuarterData) -> String: return one.side()) == ["a nord-ovest", "a sud-ovest", "a nord-est", "a sud-est"], "e si dice bene da che parte sta", str(parts.map(func(one: ZonesQuarterData) -> String: return one.side())))
+
+
 func _check_game() -> void:
 	var game: Node = await _start(GAME)
 	var draw: ZonesDraw = game.get_node("ZonesDraw")
@@ -111,6 +154,44 @@ func _check_game() -> void:
 	_check(ZONES.errand_spots.size() == 30 and Array(ZONES.errand_spots).all(func(at: Vector2) -> bool: return SHAPE.is_free(at, false)), "trenta posti per le attività, tutti dove si arriva")
 	var errands: ZonesErrands = game.get_node("ZonesErrands")
 	_check(errands.config.errands.size() == 14, "quattordici attività in partita", str(errands.config.errands.size()))
+	# Il sorteggio: ostacoli e quarto ci sono sempre, e le regole escono tutte.
+	var kinds: Dictionary[int, bool] = {}
+	var areas: Dictionary[Rect2, bool] = {}
+	var without: int = 0
+	var squad: Array[MonsterData] = (game.get_node("SquadSelect") as SquadSelect).roster.monsters
+	for n: int in 80:
+		var drawn: ZonesConfig = draw.draw("BOS%03d" % n, squad)
+		without += int(drawn.quarter == null or not drawn.strongholds.any(func(place: StrongholdData) -> bool: return drawn.quarter.has(place.center)) or drawn.strongholds.any(func(place: StrongholdData) -> bool: return place.obstacle == null))
+		if drawn.quarter != null:
+			kinds[drawn.quarter.kind] = true
+			areas[drawn.quarter.area] = true
+	_check(without == 0 and kinds.size() == 4 and areas.size() == 4, "in ogni partita ostacoli e quarto che cambia, con tutte le regole e in tutti i pezzi", "%d senza, %d regole, %d pezzi" % [without, kinds.size(), areas.size()])
+	var quarter: ZonesQuarterData = game.get_node("ZonesQuarter").config.quarter
+	var materials: Array[ShaderMaterial] = wood._changing()
+	_check(quarter != null and materials.size() > 4 and materials.all(func(one: ShaderMaterial) -> bool: return int(one.get_shader_parameter(&"quarter_kind")) == quarter.kind and one.get_shader_parameter(&"quarter_area") == quarter.sides(wood.arena.size)), "terra, piante e alberi sanno qual è il quarto che cambia", str(materials.size()))
+	_check(not materials.has(wood.land.tree_material), "l'Albero padre non brucia")
+	# La scena dell'evoluzione sa dei tronchi: accanto al primo che ne ha almeno altri tre vicini.
+	var scene: EvolutionScene = game.get_node("EvolutionScene")
+	var trunks: Array[MapObstacle] = SHAPE.obstacles.filter(func(one: MapObstacle) -> bool: return one.points.size() == 1)
+	var known: int = 0
+	var near: int = 0
+	for trunk: MapObstacle in trunks:
+		var beside: Vector2 = trunk.points[0]
+		near = trunks.filter(func(one: MapObstacle) -> bool: return one.points[0].distance_to(beside) < 20.0).size()
+		known = SightLine.around(beside, 20.0, scene._solids, scene.terrain, scene.map_shape).size()
+		if near > 3:
+			break
+	_check(near > 3 and known >= near and (game.get_node("ZonesEntrance") as ZonesEntrance).map_shape == SHAPE, "chi evolve o sbuca fra gli alberi si guarda da dove nessun tronco lo copre", "%d tronchi lì attorno, ne conosce %d" % [near, known])
+	# Un ostacolo rotto cambia la terra sua, e quando il posto è libero guarisce.
+	game.get_node("ZonesObstacles").debug_break(0, 0)
+	for n: int in 90:
+		await get_tree().process_frame
+	var first: StrongholdData = draw.config.strongholds[0] if not draw.config.strongholds.is_empty() else (game.get_node("ZonesObstacles") as ZonesObstacles).config.strongholds[0]
+	var ground: ShaderMaterial = wood.land.grounds()[0]
+	var wave: Vector3 = ground.get_shader_parameter(&"arena_wave")
+	_check(Vector2(wave.x, wave.y).distance_to(first.obstacle_at()) < 0.1 and wave.z > 10.0 and int(ground.get_shader_parameter(&"arena_pattern")) == first.obstacle.grounds[0].pattern, "rotto un ostacolo, l'onda corre sulla terra del Bosco", str(wave))
+	var view: ZonesObstacleView = game.get_node("ZonesObstacleView")
+	_check(view.fog_span == wood.fog_span and (game.get_node("ZonesErrandView") as ZonesErrandView).fog_span == wood.fog_span and view.look_of(0).x == 1.0, "ostacoli e attività si vedono da lontano come il resto, e quello rotto è a terra", str(view.look_of(0)))
 	game.queue_free()
 
 
@@ -144,6 +225,18 @@ func _shoot() -> void:
 		spots[place.resource_path.get_file().get_basename()] = place.center + Vector2(3, 9)
 	for k: int in ZONES.lairs.size():
 		spots["lair%d" % k] = ZONES.lairs[k] + ZONES.lairs[k].direction_to(ZONES.middle) * 14.0
+	# Davanti agli ostacoli di stanotte.
+	for place: StrongholdData in game.get_node("ZonesObstacles").config.strongholds:
+		if place.obstacle != null:
+			spots["ostacolo%d" % place.obstacle.kind] = place.obstacle_at() + Vector2(0.0, 6.5)
+	# In mezzo al quarto che cambia, dove c'è spazio.
+	var quarter: ZonesQuarterData = game.get_node("ZonesQuarter").config.quarter
+	if quarter != null:
+		var inside: Array = Array(ZONES.errand_spots).filter(quarter.has)
+		inside.sort_custom(func(a: Vector2, b: Vector2) -> bool: return quarter.depth(a) > quarter.depth(b))
+		spots["quarter"] = inside[int(_options.get("nth", "0"))]
+	if _options.has("at"):
+		spots["at"] = Vector2(float(_options["at"].get_slice(",", 0)), float(_options["at"].get_slice(",", 1)))
 	if _options.has("clock"):
 		game.get_node("RunSystem")._elapsed = float(_options["clock"])
 	var war: ZonesWar = game.get_node("ZonesWar")
@@ -159,6 +252,13 @@ func _shoot() -> void:
 			wood.on_storm_moved(spots[name_], 60.0, 1.0)
 		if _options.has("turn"):
 			camera.on_looked(Vector2(float(_options["turn"]) / camera.free_config.turn_per_pixel, 0))
+		if _options.has("reel"):
+			await _reel(game, name_)
+			continue
+		if _options.has("break"):
+			for k: int in war.config.strongholds.size():
+				if war.config.strongholds[k].depth(spots[name_]) < 0.0:
+					game.get_node("ZonesObstacles").debug_break(k, int(_options["break"]))
 		for n: int in 60 * 5:
 			tamer.on_heal_requested(999.0)
 			await get_tree().process_frame
@@ -174,3 +274,32 @@ func _shoot() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [_options["shots"], name_, tilt])
 			RenderingServer.render_loop_enabled = false
 			print("%s %s: %d chiamate, %d triangoli" % [name_, tilt, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+
+
+# Un filmato: niente livelli in mezzo, nell'incendio si aspetta che il fuoco arrivi, e un ostacolo cade dopo un attimo.
+func _reel(game: Node, name_: String) -> void:
+	var camera: CameraRig = game.get_node("CameraRig")
+	var tamer: Tamer = game.get_node("Tamer")
+	var quarter: ZonesQuarter = game.get_node("ZonesQuarter")
+	var here: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
+	(game.get_node("ProgressionSystem") as ProgressionSystem).on_xp_scaled(0.0)
+	camera.on_looked(Vector2(0, -9999))
+	camera.on_looked(Vector2(float(_options.get("turn", "0")) / camera.free_config.turn_per_pixel, (float(_options.get("tilt", "30")) - camera.free_config.tilt_min) / camera.free_config.tilt_per_pixel))
+	for n: int in 30 * 90:
+		await get_tree().process_frame
+		tamer.on_heal_requested(999.0)
+		here = Vector2(tamer.global_position.x, tamer.global_position.z)
+		if n > 90 and (quarter.fire() == null or name_ != "quarter" or (quarter.fire().distance_to(here) > 9.0 and quarter.fire().distance_to(here) < 14.0)):
+			break
+	RenderingServer.render_loop_enabled = true
+	for n: int in roundi(float(_options["reel"]) * 30.0):
+		if n == 45 and _options.has("break"):
+			var places: Array[StrongholdData] = (game.get_node("ZonesObstacles") as ZonesObstacles).config.strongholds
+			for k: int in places.size():
+				if places[k].depth(here) < 0.0:
+					game.get_node("ZonesObstacles").debug_break(k, int(_options["break"]))
+		camera.on_looked(Vector2(0.22 / camera.free_config.turn_per_pixel, 0.0))
+		tamer.on_heal_requested(999.0)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [_options["shots"], name_, n], 0.93)
+	RenderingServer.render_loop_enabled = false
