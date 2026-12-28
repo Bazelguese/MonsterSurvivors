@@ -34,17 +34,17 @@ WORLDS = dict(moor=(.62, .80, .62), canyon=(1.0, .60, .22), lake=(.18, .85, .72)
 # w = finestra, W = con qualcuno, g / r = verde / rossa, b = inchiodata, k = buia, d = porta,
 # x = incatenata, D = quella arancione da cui si entra, s = saracinesca, . = muro, G = scritta sul muro
 SPEC = {
-    0: ["s D bath x", "W moor d canyon", "cell W volcano b", "snow d W bath", "W b d W", "d W g d", "W W d W", "W W W W"],
-    1: ["d . . x", "lake W . d", "forest d cell w", "W b d W", "d W W b", "W d r W", "W W b W", "W W W W"],
+    0: ["keys D bath x", "W moor d canyon", "cell W volcano b", "snow d W bath", "W b d W", "d W g d", "W W d W", "W W W W"],
+    1: ["d . . arch", "lake W . d", "forest d cell w", "W b d W", "d W W b", "W d r W", "W W b W", "W W W W"],
     2: [". b d s", "W d x w", "d W k d", "b W d W", "W d W k", "W W d W", "W r W W", "W W W W"],
-    3: ["d G G k", "x w d W", "W bath d r", "d W cell W", "b W d W", "W d W W", "W W W d", "W W W W"],
+    3: ["arch G G k", "x w d W", "W bath d r", "d W cell W", "b W d W", "W d W W", "W W W d", "W W W W"],
 }
 SPEC = {k: [row.split() for row in v] for k, v in SPEC.items()}
 SKINS = {0: "brick plaster tiles brick plaster tiles brick brick", 1: "tiles brick plaster tiles brick plaster brick brick",
          2: "plaster brick tiles brick brick plaster tiles brick", 3: "plaster tiles brick paper tiles brick plaster brick"}
 SKINS = {k: v.split() for k, v in SKINS.items()}
 # Dove il ballatoio manca: la scala sul muro est, un crollo a ovest.
-HOLES = {(1, 1): (2.7, 6.9), (3, 2): (4.2, 5.7), (0, 4): (4.6, 6.1), (2, 3): (1.5, 3.2)}
+HOLES = {(1, 1): (2.7, 6.0), (3, 2): (4.2, 5.7), (0, 4): (4.6, 6.1), (2, 3): (1.5, 3.2)}
 r0 = np.random.default_rng(21)
 
 
@@ -89,13 +89,17 @@ def lights():
                     add(k, u + .1, y + 1.95, -.55, (.62, 1.0, .34), 2.6, 3.6)
                 elif code == "cell":
                     add(k, u, y + 2.05, -.5, (1.0, .90, .62), 1.9, 2.8)
+                elif code == "keys":
+                    add(k, u, y + 1.95, -.55, WARM, 2.4, 3.6)
+                elif code == "arch":
+                    add(k, u, y + 1.5, -.35, (1.0, .52, .16) if k == 3 else (.45, 1.0, .62), 1.9, 3.8)
                 elif code == "D":
                     add(k, u, y + 2.35, .45, (.80, 1.0, .45), 1.7, 3.0)
     # I neon malati sotto i ballatoi.
     for k, f, u in TUBES:
         add(k, u, f * H - .30, .55, GREEN, 1.7, 3.9)
-    out.append((np.array(FIRE) + (0, .85, 0), np.array((1.0, .45, .12)), .7, 4.4))
-    out.append((np.array(LAMP), np.array((.78, 1.0, .50)), .8, 6.5))
+    out.append((np.array(FIRE) + (0, .85, 0), np.array((1.0, .45, .12)), 1.3, 4.8))
+    out.append((np.array(LAMP), np.array((.84, 1.0, .56)), 1.5, 7.0))
     return out
 
 
@@ -129,7 +133,7 @@ def baked(p, n, ao, rows, cols):
     # Dall'alto: il cielo arrossato, che non arriva fino in fondo.
     up = np.clip(p[:, 1] / (H * FLOORS), 0, 1)
     total += SKY * (np.clip(n[:, 1] * .7 + .45, 0, 1) * (.10 + 1.25 * up ** 1.6))[:, None]
-    total += np.array((.120, .145, .092))
+    total += np.array((.150, .165, .110))
     # Gli angoli e i bordi sotto i ballatoi affondano.
     corner = np.clip((R - np.minimum(np.abs(p[:, 0]), np.abs(p[:, 2]))) / 1.0, .50, 1)
     total *= (np.clip(ao * 1.25, .20, 1) * corner)[:, None]
@@ -195,6 +199,9 @@ def cells(m, u0, u1, y0, y1, holes, deep, density, step, **more):
             poly(m, pts, mid - np.mean(pts, axis=0), "jamb", density)
 
 
+SHOPS = ("keys", "cloth", "relics", "soup", "files")
+
+
 def opening(code, u, y):
     """Il buco di un vano: (u0, y0, u1, y1) e quanto è profondo."""
     if code in "wWgrbk":
@@ -205,6 +212,10 @@ def opening(code, u, y):
         return (u - .50, y + .10, u + .50, y + 2.16), .24
     if code in ("bath", "cell"):
         return (u - .86, y + .12, u + .86, y + 2.36), 1.25
+    if code == "arch":       # il passaggio verso un'altra ala
+        return (u - .88, y + .0, u + .88, y + 2.42), .92
+    if code in SHOPS:
+        return (u - .90, y + .02, u + .90, y + 2.30), 1.5
     if code == "s":
         return (u - .80, y + .02, u + .80, y + 2.20), .22
     return None, 0
@@ -459,6 +470,18 @@ def toy(m, at_, s):
         rod(m, [at_ + np.array([x, .86, 0]) * s, at_ + np.array([x * 1.3, 1.25, .02]) * s, at_ + np.array([x * (2.3 if x > 0 else 1.5), 1.45 if x < 0 else 1.22, .05]) * s], np.array([.07, .075, .02]) * s, 5, "toy")
 
 
+def broken(m, u, y, seed):
+    """Il muro sfondato a mazzate: mattoni a vista tutto attorno, e un architrave di ferro."""
+    (a, b, c, d), _ = opening("arch", u, y)
+    r = np.random.default_rng(seed)
+    for q in range(34):
+        t = q / 34 * 3
+        s, v = int(t), t % 1
+        x, z = ((a, b + (d - b) * v), (a + (c - a) * v, d), (c, d - (d - b) * v))[s]
+        simple_block(m, face(x + r.uniform(-.05, .05), z, .0), (.24, .085, .16), "raw", rot(r.uniform(-9, 9), r.uniform(-15, 15), r.uniform(-9, 9)), .012, seed + q)
+    block(m, face(u, d + .04, .06), (c - a + .5, .13, .14), "rusty", rot(z=1.2), .015, seed)
+
+
 def shutter(m, u, y, seed):
     (a, b, c, d), _ = opening("s", u, y)
     n = 11
@@ -519,7 +542,7 @@ def walkway(m, k, f):
 
 def stairs(m):
     """La scala di ferro sul muro est, dal fondo al primo ballatoio."""
-    n, (u0, u1) = 13, (6.75, 3.0)
+    n, (u0, u1) = 13, (5.95, 3.0)
     P = lambda t, up=0, d=.5: face(u0 + (u1 - u0) * t, H * t + up, d)
     for k in range(n):
         t = (k + 1) / n
@@ -585,7 +608,13 @@ def build_wall(k):
     m = Model([("root", None, (0, 0, 0))], 70.0, 3072)
     m.reach = 11.5
     for f in range(-1, FLOORS + 1):      # dietro è tutto chiuso: niente spiragli
-        quad(m, -1.4, f * H, 2 * R + 1.4, (f + 1) * H, -1.5, "dark", .05)
+        back = -.72 if k % 2 and f < 2 else -1.62      # di fianco, in basso, ci sono le altre ali
+        west, east = (0 if k == 3 else -1.4), 2 * R + (0 if k == 1 else 1.4)
+        if k % 2:      # il taglio verso chi guarda: chiuso, se no si vedono le stanze da fuori
+            e = 2 * R if k == 1 else 0
+            poly(m, [face(e, f * H, 0), face(e, f * H, back - .1), face(e, (f + 1) * H, back - .1), face(e, (f + 1) * H, 0)], X if k == 1 else -X, "dark", .05)
+        for a, b in ((west, east),) if f or k % 2 == 0 else (((west, 5.9),) if k == 1 else ((2.1, east),)):
+            quad(m, a, f * H, b, (f + 1) * H, back, "dark", .05)
     for f in range(FLOORS):
         LOD = 0 if f < 3 else (1 if f < 5 else 2)
         dens = (1, 1, 1, .85, .75, .62, .55, .5)[f]
@@ -609,6 +638,11 @@ def build_wall(k):
                 sliced(m, u, y0, code, seed)
             elif code == "s":
                 shutter(m, u, y0, seed)
+            elif code == "arch":
+                broken(m, u, y0, seed)
+            elif code in SHOPS:
+                import wings_model
+                wings_model.shop(m, u, y0, code, seed)
         if f in WALKS:
             walkway(m, k, f)
         elif f:
@@ -680,7 +714,7 @@ def build_floor():
                 for face_ in range(4):
                     b = turn @ rot(y=90 * face_)
                     block(m, c + b @ v, size, "wood", b, .006, 9)
-    for x, z, y, s_, t in ((-3.30, -2.9, 0, .78, 8), (-2.45, -3.25, 0, .66, -12), (-3.18, -2.98, .78, .60, 27), (-3.4, -2.1, 0, .55, 50), (3.45, 2.6, 0, .7, 20)):
+    for x, z, y, s_, t in ((-3.45, -1.95, 0, .74, 8), (-3.50, -1.18, 0, .58, -12), (-3.42, -1.90, .74, .56, 27), (-3.45, .75, 0, .52, 50), (2.35, 3.5, 0, .62, 20)):
         crate(x, z, y, s_, t)
     # Il lampione, piegato: guarda chi entra.
     base = np.array([LAMP[0] + 1.35, 0, LAMP[2] - .55])
@@ -693,7 +727,7 @@ def build_floor():
     mat_ = rot(x=-14, y=90)
     rows = [[np.array([3.58, .92, .9]) + mat_ @ np.array([x, y, z + .03 * np.sin(x * 4) + (.05 if abs(y) < .3 else 0)]) for x, z in ((-.45, .09), (.45, .09), (.47, .0), (.45, -.09), (-.45, -.09), (-.47, 0))] for y in (.88, .5, .1, -.3, -.88)]
     m.sheet("mattress", capped(np.array(rows)), ONE, True, paint="mattress", hard=True)
-    for q, (x, z, s_) in enumerate(((3.3, 3.3, .42), (2.75, 3.45, .36), (3.45, 1.75, .30), (-3.5, 3.4, .45), (-1.3, -3.55, .33))):
+    for q, (x, z, s_) in enumerate(((1.75, 3.6, .42), (1.2, 3.65, .34), (3.5, 1.55, .30), (-1.9, 3.6, .45), (-3.5, .15, .30))):
         bag = lathe([(1.15, .10), (.98, .14), (.92, .10), (.80, .42), (.45, .62), (.12, .58), (.0, .40)], 8, lambda p, k: p * (1 + .13 * np.sin(k * 2.1 + q), 1, 1 + .13 * np.cos(k * 1.7)))
         m.sheet("bag", capped(bag) * s_ + (x, 0, z), ONE, True, paint="bag", hard=True)
     chair(m, np.array([2.35, .0, .55]), 300)
@@ -1062,10 +1096,16 @@ SHINES = {"pane", "world", "neon", "bulb", "ice", "water", "waterfall", "lava", 
 def main():
     name = sys.argv[3]
     m, where = build_wall(int(name)) if name.isdigit() else (build_floor if name == "fondo" else build_air)()
+    bake(name, m, where, baked, warp, name.isdigit())
+
+
+def bake(name, m, where, light_at, bend, has_rooms, painters=None):
+    import wings_model
+    PAINTERS.update(wings_model.EXTRA)
     m.finish()
     if "--count" in sys.argv:
         from collections import Counter
-        c = Counter(m.parts[q]["paint"] for q in m.part_of[m.tris[:, 0]]); print(name, len(m.tris), m.used, c.most_common(6)); return
+        c = Counter(m.parts[q]["paint"] for q in m.part_of[m.tris[:, 0]]); print(name, len(m.tris), m.used, m.atlas, c.most_common(6)); return
     print("%s: triangoli %d (al massimo 21800), tessuto alto %d su %d" % (name, len(m.tris), m.used, m.atlas), flush=True)
     assert len(m.pos) < 65536
     keep = {}
@@ -1076,15 +1116,15 @@ def main():
         old(self, d, 560, .05)
         keep["t"] = self
     model_core.Texels.occlusion = look
-    img = paint_model(m, PAINTERS, (), 16 if "--quick" in sys.argv else 28)
+    img = paint_model(m, painters or PAINTERS, (), 16 if "--quick" in sys.argv else 28)
     t = keep["t"]
     used = t.part >= 0
     rows, cols = np.where(used)
     p, n = where(t.p[used]), where(t.n[used]) - where(np.zeros((1, 3)))
-    if name.isdigit():      # dentro le stanze il cielo non c'entra: hanno la loro lampada
+    if has_rooms:      # dentro le stanze il cielo non c'entra: hanno la loro lampada
         t.ao[used] = np.where(t.p[used][:, 2] < -.22, np.maximum(t.ao[used], .72), t.ao[used])
     light = np.zeros(img.shape[:2] + (3,), np.uint8)
-    light[used] = np.clip(baked(p, n, t.ao[used], rows, cols) * 85, 0, 255)      # 85 = luce piena, fino a 3
+    light[used] = np.clip(light_at(p, n, t.ao[used], rows, cols) * 85, 0, 255)      # 85 = luce piena, fino a 3
     empty = (img[:, :, :3] == HOLLOW).all(axis=2)
     img[empty] = (52, 28, 16, 0)
     for part in m.parts:
@@ -1092,7 +1132,7 @@ def main():
             x, y = part["at"]
             w, h = part["px"]
             img[y - 1:y + h + 1, x - 1:x + w + 1, 3] = 128
-    m.pos = warp(where(m.pos))
+    m.pos = bend(where(m.pos))
     m._normals()
     os.makedirs(OUT, exist_ok=True)
     Image.fromarray(img).save(os.path.join(OUT, name + ".png"))

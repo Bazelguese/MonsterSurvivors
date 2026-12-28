@@ -534,81 +534,120 @@ func portal(which: int, side: int, x: float, zc: float, dw: float, dh: float, c:
 				rock(("hot" if k % 3 == 0 else "coal") + c, at + out * (d - 0.2) + Vector3(0, 0.0, rng.randf_range(-0.6, 0.6)), Vector3.ONE * s, k)
 
 # --- Dietro la porta: il cortile -------------------------------------------------------------
-# Una ripresa sola: si entra bassi, ci si ferma, si alzano gli occhi e il pozzo gira. A pezzi (k/n).
-func climb(part: String) -> void:
-	var p := part.split("/"); var k := int(p[0]) - 1; var n := int(p[1]); var many := 288
-	var keys := [ # quando, da dove, cosa guarda, lente, inclinazione
-		[0.0, Vector3(0.1, 0.95, 3.0), Vector3(-0.6, 1.3, -3.6), 66.0, 0.0],
-		[0.30, Vector3(0.55, 0.45, 2.7), Vector3(-0.3, 3.2, -3.6), 84.0, 3.0],
-		[0.62, Vector3(-0.1, 0.55, 1.5), Vector3(0.1, 11.0, -1.6), 94.0, 9.0],
-		[1.0, Vector3(-0.2, 4.6, 0.9), Vector3(0.65, 20.0, 0.1), 92.0, 42.0]]
+var parts: Dictionary = {}
+
+# L'hub intero: il cortile, la via delle botteghe a ovest, i bagni a est, e chi ci vive.
+func piece(n: String) -> void:
+	var doc := GLTFDocument.new(); var state := GLTFState.new()
+	if doc.append_from_file(DIR + "yard/%s.glb" % n, state) != OK: print("manca ", n); return
+	var net := n in ["aria", "va"]
+	var model := doc.generate_scene(state) as Node3D
+	var a := Image.load_from_file(DIR + "yard/%s.png" % n); if not net: a.generate_mipmaps()
+	var b := Image.load_from_file(DIR + "yard/%s_luce.png" % n); b.generate_mipmaps()
+	var m := mat("yard", {"cloth": ImageTexture.create_from_image(a), "lume": ImageTexture.create_from_image(b), "holes": net})
+	for q in model.find_children("*", "MeshInstance3D", true, false): (q as MeshInstance3D).material_override = m
+	world.add_child(model); parts[n] = model
+
+const AMBER := [Color(0.56, 0.42, 0.28), Color(1.10, 0.86, 0.56), Color(1.60, 1.30, 0.86), Color(1.0, 0.68, 0.32), 1.5]
+const SICK := [Color(0.42, 0.46, 0.34), Color(0.88, 0.90, 0.64), Color(1.45, 1.40, 1.0), Color(0.80, 1.0, 0.45), 1.5]
+const DEEP := [Color(0.36, 0.48, 0.42), Color(0.80, 1.0, 0.84), Color(1.35, 1.5, 1.2), Color(0.55, 1.0, 0.78), 1.4]
+var clothes: TamerWardrobeData = load("res://data/tamer/wardrobe.tres")
+
+# Una persona del posto: i set del guardaroba, con la sciarpa di un altro colore.
+func npc(set_name: String, scarf: int, at: Vector3, way: Vector2, tones: Array, act := &"idle", ahead := 0.0) -> TamerModel:
+	var t := tamer(at, way, tones) as TamerModel
+	var set_: TamerSetData = load("res://data/tamer/sets/%s.tres" % set_name)
+	var ps: Array[TamerPieceData] = [set_.piece(0), set_.piece(1), set_.piece(2)]
+	t.wear_pieces(clothes.body, clothes.scarves[scarf % clothes.scarves.size()], ps)
+	t.face_now(way)
+	if act != &"idle": t.act(act, 1.0)
+	return t
+
+# Una ripresa sola che attraversa l'hub: la via, il cortile, i bagni. A pezzi (k/n).
+func walk_through(part: String) -> void:
+	var p := part.split("/"); var k := int(p[0]) - 1; var n := int(p[1]); var many := 420
+	var way := [ # da dove, cosa guarda
+		[Vector3(-15.4, 1.75, 1.3), Vector3(-9.0, 1.7, -0.9)], [Vector3(-13.2, 1.55, 0.5), Vector3(-10.4, 1.45, -2.6)],
+		[Vector3(-10.4, 1.45, 0.35), Vector3(-7.6, 1.45, -2.4)], [Vector3(-7.4, 1.4, 1.3), Vector3(-3.0, 1.5, 3.2)],
+		[Vector3(-4.6, 1.35, 2.85), Vector3(0.0, 1.9, 0.0)], [Vector3(-2.2, 1.35, 2.7), Vector3(-0.8, 2.9, -4.0)],
+		[Vector3(0.4, 1.35, 2.6), Vector3(1.2, 3.3, -4.0)], [Vector3(2.6, 1.35, 2.75), Vector3(7.0, 1.6, 2.6)],
+		[Vector3(4.8, 1.4, 2.95), Vector3(10.0, 1.6, 1.4)], [Vector3(6.6, 1.6, 2.0), Vector3(14.0, 1.9, 0.8)], [Vector3(6.9, 1.7, 1.5), Vector3(15.0, 2.1, 0.9)]]
 	RenderingServer.render_loop_enabled = false
-	for i in 14: await process_frame
+	for i in 30 + many * k / n: await process_frame
 	RenderingServer.render_loop_enabled = true
 	for f in range(many * k / n, many * (k + 1) / n):
-		var t := f / float(many - 1); var a := 0
-		while a < keys.size() - 2 and t > keys[a + 1][0]: a += 1
-		var x := smoothstep(keys[a][0], keys[a + 1][0], t)
-		aim(keys[a][1].lerp(keys[a + 1][1], x), keys[a][2].lerp(keys[a + 1][2], x), lerpf(keys[a][3], keys[a + 1][3], x), lerpf(keys[a][4], keys[a + 1][4], x))
-		for m in mobs: var d: Vector3 = cam.position - m.position; m.rotation.y = atan2(d.x, d.z)
+		var t := f / float(many - 1); t = lerpf(t, smoothstep(0.0, 1.0, t), 0.6) * (way.size() - 1)
+		var a := mini(int(t), way.size() - 2); var x := t - a
+		var v := []
+		for c in 2: v.append((way[a][c] as Vector3).cubic_interpolate(way[a + 1][c], way[maxi(a - 1, 0)][c], way[mini(a + 2, way.size() - 1)][c], x))
+		aim(v[0], v[1], 70.0, 2.0 * sin(t * 0.9))
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg(OUT + "%04d.jpg" % f, 0.93)
 	print("fatto pezzo ", part)
 
-# Il cortile: i modelli di yard_model.py, con la luce cotta; veri sono solo il lampione e il fuoco.
-var parts: Dictionary = {}
-func courtyard() -> void:
+func hub() -> void:
 	await begin()
 	mobs.clear(); rng.seed = 5
-	for n in ["0", "1", "2", "3", "fondo", "aria"]:
-		var doc := GLTFDocument.new(); var state := GLTFState.new()
-		if doc.append_from_file(DIR + "yard/%s.glb" % n, state) != OK: print("manca ", n); continue
-		var model := doc.generate_scene(state) as Node3D
-		var a := Image.load_from_file(DIR + "yard/%s.png" % n); if n != "aria": a.generate_mipmaps()
-		var b := Image.load_from_file(DIR + "yard/%s_luce.png" % n); b.generate_mipmaps()
-		var m := mat("yard", {"cloth": ImageTexture.create_from_image(a), "lume": ImageTexture.create_from_image(b), "holes": n == "aria"})
-		for q in model.find_children("*", "MeshInstance3D", true, false): (q as MeshInstance3D).material_override = m
-		world.add_child(model); parts[n] = model
+	for n in ["0", "1", "2", "3", "fondo", "aria", "vn", "vw", "vs", "ve", "vf", "va", "bn", "bw", "bs", "be", "bf", "ba"]: piece(n)
 	mirror = SubViewport.new(); mirror.size = SIZE; mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS; world.add_child(mirror)
 	mirror.world_3d = root.find_world_3d()
 	under = Camera3D.new(); mirror.add_child(under); under.current = true; under.cull_mask = 1; under.far = 400.0
-	var w := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(7.9, 7.9); w.mesh = pm; w.layers = 2; w.position.y = -0.030
-	w.material_override = mat("puddle", {"mirror": mirror.get_texture()}); w.cast_shadow = 0; world.add_child(w)
-	env(Color("56603e"), 0.10, Color("090b06"), 0.018)
+	for q in [[Vector3(0, -0.030, 0), Vector2(7.9, 7.9), 0.0], [Vector3(-10.8, -0.045, 1.0), Vector2(12, 6), 0.0], [Vector3(11.5, -0.07, 1.2), Vector2(5.8, 3.1), 1.0]]:
+		var w := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = q[1]; w.mesh = pm; w.layers = 2; w.position = q[0]
+		w.material_override = mat("puddle", {"mirror": mirror.get_texture(), "pool": q[2]}); w.cast_shadow = 0; world.add_child(w)
+	env(Color("56603e"), 0.12, Color("090b06"), 0.010)
 	omni(Vector3(1.55, 3.42, -1.75), Color("d4ff9a"), 5.0, 9.0, true)
 	omni(Vector3(-1.75, 1.35, -0.55), Color("ff7a28"), 2.6, 5.5, true)
+	omni(Vector3(-10.8, 3.3, 1.2), Color("ffa850"), 3.2, 8.5, true)
+	omni(Vector3(11.5, 3.4, 1.2), Color("e2ffd0"), 3.2, 9.0, true)
 	var s := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 200; sp.height = 400; s.mesh = sp; s.cast_shadow = 0
 	s.material_override = mat("sky", {"low": Color("7a3a20"), "mid": Color("a85a34"), "high": Color("eab384"), "cloud": Color("ffe2b8"), "cover": 0.42}); world.add_child(s)
-	var tones := [Color(0.30, 0.34, 0.24), Color(0.66, 0.68, 0.46), Color(1.15, 1.10, 0.74), Color(0.80, 1.0, 0.45), 1.3]
-	tamer(Vector3(0.95, 0.0, 0.40), Vector2(-0.2, -1), tones, &"walk")
-	var tint := Color(0.86, 0.80, 0.62)
-	mob("furetto_mascherato_1", 0.85, Vector3(-0.85, 0.0, 0.25), tint)
-	mob("lemure_1", 1.0, Vector3(-2.45, 0.0, 0.35), tint, true)
-	mob("tasso_occhi_1", 0.90, Vector3(-2.75, 0.0, -1.0), tint, true)
-	mob("tartaruga_cyborg_1", 0.85, Vector3(-1.1, 0.0, -1.75), tint)
-	mob("colibri_vortice_1", 0.7, Vector3(2.0, 2.3, -1.4), tint)
-	if OS.get_cmdline_user_args().size() > 3: await climb(OS.get_cmdline_user_args()[3]); quit(); return
+	# Chi gioca: la sciarpa ocra è solo sua.
+	tamer(Vector3(0.75, 0.0, 0.9), Vector2(-0.2, -1), SICK, &"walk", Color(1.0, 0.72, 0.36, 0.55))
+	# Il cortile
+	npc("bell", 1, Vector3(-3.0, 0.02, -4.72), Vector2(0.1, 1), AMBER)
+	npc("straw", 2, Vector3(-2.65, 0.0, 0.10), Vector2(0.9, -0.5), AMBER)
+	npc("raven", 3, Vector3(-0.75, 0.0, -1.15), Vector2(-1, 0.5), AMBER)
+	npc("storm", 4, Vector3(-0.2, 2.75, -3.45), Vector2(0.4, 1), SICK)
+	# La via
+	npc("heir", 5, Vector3(-15.75, 0.02, -2.74), Vector2(0.15, 1), AMBER, &"glance")
+	npc("scrap", 1, Vector3(-11.70, 0.02, -2.74), Vector2(-0.1, 1), AMBER)
+	npc("smith", 2, Vector3(-9.62, 0.02, -2.74), Vector2(0.2, 1), AMBER)
+	npc("bees", 6, Vector3(-5.85, 0.02, -2.74), Vector2(-0.1, 1), AMBER)
+	npc("miner", 3, Vector3(-10.6, 0.0, -0.75), Vector2(0.8, -0.8), AMBER)
+	npc("stag", 8, Vector3(-13.9, 0.0, -0.2), Vector2(-0.7, -0.9), AMBER, &"walk")
+	npc("healed", 4, Vector3(-9.0, 0.0, 1.30), Vector2(-0.7, 0.8), AMBER)
+	# I bagni
+	npc("diver", 5, Vector3(7.75, 0.0, 2.55), Vector2(0.8, -0.35), DEEP)
+	npc("hood", 5, Vector3(15.3, 0.0, 0.0), Vector2(-1, 0.4), DEEP)
+	for q in 9: puff(Vector3(9.0 + q * 0.62, 0.35 + 0.25 * sin(q * 2.0), 1.2 + 0.7 * cos(q * 2.4)), Vector2(2.2, 1.1), Color(0.55, 0.85, 0.66, 0.10), 0)
+	if OS.get_cmdline_user_args().size() > 3: await walk_through(OS.get_cmdline_user_args()[3]); quit(); return
 	var want := OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else ""
-	for v in [
-		["su", Vector3(0.70, 0.40, 2.95), Vector3(-0.05, 5.4, -3.2), 96.0, 4.0],
-		["pozzo", Vector3(-0.5, 0.5, 1.3), Vector3(0.45, 16.0, -0.3), 92.0, -14.0],
-		["gioco", Vector3(0.0, 9.6, 9.4), Vector3(0.0, 0.9, -0.55), 46.0, 0.0],
-		["cella", Vector3(-2.35, 6.8, -1.9), Vector3(-2.75, 6.6, -5.0), 78.0, -3.0],
-		["bagno", Vector3(0.75, 1.45, -1.7), Vector3(1.05, 1.2, -4.8), 66.0, 3.0],
-		["cappotti", Vector3(-0.2, 6.0, 1.3), Vector3(-0.35, 6.35, -4.0), 62.0, -4.0],
-		["cappotti2", Vector3(-2.6, 5.2, 0.9), Vector3(0.6, 6.7, -2.6), 66.0, 6.0],
-		["est", Vector3(-2.9, 1.2, 3.0), Vector3(3.4, 3.5, -1.8), 76.0, 3.0],
-		["ovest", Vector3(2.4, 1.1, 2.75), Vector3(-3.9, 2.1, -0.5), 66.0, -2.0],
-		["giu", Vector3(1.6, 17.0, 1.8), Vector3(-0.1, 0.0, -0.5), 72.0, 20.0]]:
+	var front := ["2", "vs", "bs"]; var roofs := ["va", "ba", "aria"]
+	for v in [ # nome, da dove, cosa guarda, lente, inclinazione, davanti e tetti tolti
+		["intero", Vector3(0.0, 10.4, 20.0), Vector3(0.0, 5.0, 0.0), 57.0, 0.0, 1],
+		["gioco_via", Vector3(-10.8, 6.6, 11.4), Vector3(-10.8, 1.2, -0.2), 45.0, 0.0, 1],
+		["gioco_bagni", Vector3(10.9, 6.9, 11.4), Vector3(10.9, 1.2, 0.0), 45.0, 0.0, 1],
+		["gioco_centro", Vector3(0.0, 6.6, 10.6), Vector3(0.0, 1.7, -0.8), 45.0, 0.0, 1],
+		["via", Vector3(-5.3, 1.25, 1.5), Vector3(-14.5, 1.9, -0.5), 72.0, 2.0, 0],
+		["bagni", Vector3(5.6, 1.5, 2.9), Vector3(14.5, 1.7, 0.6), 72.0, -2.0, 0],
+		["banco", Vector3(-10.7, 1.45, 0.75), Vector3(-11.6, 1.45, -2.6), 58.0, 1.5, 0],
+		["chiavi", Vector3(-2.15, 1.45, -1.75), Vector3(-2.85, 1.45, -4.8), 60.0, -1.5, 0],
+		["passaggio", Vector3(1.9, 1.25, 2.95), Vector3(-6.0, 1.45, 2.2), 64.0, 2.0, 0],
+		["su", Vector3(0.70, 0.40, 2.95), Vector3(-0.05, 5.4, -3.2), 96.0, 4.0, 0],
+		["ovest", Vector3(2.4, 1.1, 2.6), Vector3(-3.9, 2.1, -0.5), 66.0, -2.0, 0],
+		["cella", Vector3(-2.35, 6.8, -1.9), Vector3(-2.75, 6.6, -5.0), 78.0, -3.0, 0],
+		["bagno", Vector3(0.75, 1.45, -1.7), Vector3(1.05, 1.2, -4.8), 66.0, 3.0, 0],
+		["cappotti", Vector3(-0.2, 6.0, 1.3), Vector3(-0.35, 6.35, -4.0), 62.0, -4.0, 0],
+		["sarto", Vector3(-14.7, 1.45, 0.35), Vector3(-15.7, 1.35, -2.6), 58.0, -2.0, 0]]:
 		if want != "" and not want.split(",").has(v[0]): continue
-		if parts.has("2"): parts["2"].visible = v[0] != "gioco"
-		parts["aria"].visible = v[0] != "gioco"
+		for n in front + roofs:
+			if parts.has(n): parts[n].visible = v[5] == 0
+		s.visible = v[5] == 0
 		aim(v[1], v[2], v[3], v[4])
-		for m in mobs: var d: Vector3 = cam.position - m.position; m.rotation.y = atan2(d.x, d.z); m.visible = d.length() > 1.9
-		for t in tamers: t.visible = v[0] != "pozzo" and v[0] != "bagno"
-		s.visible = v[0] != "gioco"
-		await shot("cortile_" + v[0], 5)
+		for t in tamers: t.visible = t.position.distance_to(cam.position - Vector3(0, 0.9, 0)) > 1.1
+		await shot("hub_" + v[0], 40)
 	quit()
 
 func go() -> void:

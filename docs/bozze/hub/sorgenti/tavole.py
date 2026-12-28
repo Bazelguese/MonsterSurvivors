@@ -41,9 +41,35 @@ board("tavola_1_fuori", "La cabina", "un pezzo strappato da un palazzo che non c
     ("porta_notte", "5. La porta", "I due anelli del legame a gesso, e i graffi: all'altezza di una creatura."),
     ("finestra_notte", "6. Alla finestra", "Di notte c'è qualcuno. Ha la tua sagoma.")], 2)
 board("tavola_2_dentro", "Dietro la porta", "da fuori è una cabina; dentro, otto piani", [
-    ("cortile_su", "1. Appena entrati", "Il pozzo si stringe e si avvita salendo. In cima, dietro due reti, un pezzetto di cielo."),
-    ("cortile_gioco", "2. Come lo vedresti giocando", "Il muro davanti sparisce. In basso si cammina: fuoco, tombino, scala, ballatoi."),
-    ("cortile_ovest", "3. Il fondo", "La squadra aspetta al fuoco. Qualcuno ha dipinto una maschera, enorme."),
-    ("cortile_bagno", "4. Una stanza tagliata", "Il bagno verde. Sul muro accanto, giorni contati a gruppi di cinque."),
-    ("cortile_cella", "5. La cella", "Imbottita, vuota. Alla finestra di fianco c'è chi guarda."),
-    ("cortile_cappotti", "6. I cappotti stesi", "Vuoti, ognuno con la sciarpa. Uguali al suo. Sotto e dietro, le porte dei mondi.")], 2)
+    ("hub_su", "1. Appena entrati", "Il pozzo si stringe e si avvita salendo. In cima, dietro due reti, un pezzetto di cielo."),
+    ("hub_gioco_centro", "2. Come lo vedresti giocando", "Il muro davanti sparisce. Fuoco, tombino, scala, e la portineria accanto alla porta."),
+    ("hub_ovest", "3. Il passaggio", "Il muro sfondato porta alla via delle botteghe. Dall'altra parte, ai bagni."),
+    ("hub_bagno", "4. Una stanza tagliata", "Il bagno verde. Sul muro accanto, giorni contati a gruppi di cinque."),
+    ("hub_cella", "5. La cella", "Imbottita, vuota. Alla finestra di fianco c'è chi guarda."),
+    ("hub_cappotti", "6. I cappotti stesi", "Vuoti, ognuno con la sciarpa. Uguali al suo. Sotto e dietro, le porte dei mondi.")], 2)
+
+
+def wide(name, title, line, pic, crop, marks, cells):
+    """Una veduta larga coi luoghi numerati, e sotto le inquadrature due a due."""
+    board(name, title, line, cells, 2)
+    low = Image.open(f"{ROOT}/docs/bozze/hub/{name}.jpg")
+    top = Image.open(f"{SRC}/{pic}.png").convert("RGB").crop(crop)
+    W = low.width - 80
+    top = top.resize((W, round(W * top.height / top.width)), Image.LANCZOS)
+    im = Image.new("RGB", (low.width, low.height + top.height + 40), (12, 12, 11))
+    im.paste(low.crop((0, 0, low.width, 120)), (0, 0)); im.paste(top, (40, 128)); im.paste(low.crop((0, 120, low.width, low.height)), (0, 160 + top.height))
+    d = ImageDraw.Draw(im); f = font(F + "rajdhani/Rajdhani-Bold.ttf", 40)
+    for x, y, text in marks:
+        w = d.textlength(text, font=f); px, py = 40 + x * W, 128 + y * top.height
+        d.text((px - w / 2, py), text, font=f, fill=OCRA, stroke_width=4, stroke_fill=(12, 12, 11))
+    im.save(f"{ROOT}/docs/bozze/hub/{name}.jpg", quality=88)
+
+
+wide("tavola_3_hub", "L'hub intero", "tagliato davanti, come una casa di bambole: tre ali, e chi ci vive", "hub_intero", (0, 90, 1920, 880),
+     [(.17, .42, "La via"), (.525, .02, "Il pozzo"), (.83, .42, "I bagni")], [
+    ("hub_gioco_via", "La via, giocando", "Quattro botteghe aperte, le altre hanno la saracinesca giù. La tavola è di tutti."),
+    ("hub_via", "La via, da dentro", "Lanterne di carta, rete arrugginita, insegne con un disegno e mai una parola."),
+    ("hub_banco", "I banchi", "La roba vecchia e la zuppa. Chi vende porta le stesse cose che porti tu."),
+    ("hub_chiavi", "La portineria", "Accanto alla porta: una chiave per ogni porta del cortile. Tanti ganci sono vuoti."),
+    ("hub_gioco_bagni", "I bagni, giocando", "Una vasca che fa luce da sotto, docce, armadietti, un ventilatore controluce."),
+    ("hub_bagni", "I bagni, da dentro", "C'è chi entra in acqua già vestito.")])
