@@ -1541,12 +1541,16 @@ func on_mounted_changed(monster: int) -> void:
 
 ## A che passo vanno al loro posto.
 const STAGE_SPEED: float = 1.6
+const STAGE_LEAP_ROLE: String = "hit"
 
 # Dove sta ognuno in campo (per posto; vuoto = si gioca), chi guardano, se ci si trovano già, e quanto
 # sono scuri.
 var _scene_spots: PackedVector2Array = PackedVector2Array()
 var _stage_look: Vector2 = Vector2.ZERO
 var _stage_cut: bool = false
+# Chi in scena è a mezz'aria, per posto (-1 = nessuno), e dove.
+var _stage_leaper: int = -1
+var _stage_leap_at: Vector3 = Vector3.INF
 var _stage_tint: Color = Color.WHITE
 
 
@@ -1587,6 +1591,20 @@ func on_staged(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: b
 		_play_stage(0.0)
 
 
+## Dalla scena: il mostro in quel posto è a mezz'aria qui (INF = torna a terra).
+func on_stage_leap(place: int, at: Vector3) -> void:
+	if at.is_finite() and _stage_leaper < 0:
+		for i: int in monsters.size():
+			if _bones[i] != null and _place_of(i) == place and not _is_out(i):
+				_bones[i].act(STAGE_LEAP_ROLE, Vector3(0.3, 0.1, 0.5))
+	if not at.is_finite() and _stage_leaper >= 0:
+		for i: int in monsters.size():
+			if _place_of(i) == _stage_leaper:
+				_leap_lift[i] = 0.0
+	_stage_leaper = place if at.is_finite() else -1
+	_stage_leap_at = at
+
+
 func _play_stage(delta: float) -> void:
 	for i: int in monsters.size():
 		if _is_out(i) or _arriving[i] == 1:
@@ -1598,9 +1616,13 @@ func _play_stage(delta: float) -> void:
 		if _stage_cut:
 			_world_positions[i] = spot
 		var at: Vector2 = _world_positions[i].move_toward(spot, STAGE_SPEED * delta)
+		if _stage_leaper >= 0 and _place_of(i) == _stage_leaper:
+			at = Vector2(_stage_leap_at.x, _stage_leap_at.z)
+			_leap_lift[i] = maxf(_stage_leap_at.y - TerrainData.height(terrain, at), 0.01)
 		var step: Vector2 = at - _world_positions[i]
 		var way: float = (step if step != Vector2.ZERO else _stage_look - at).dot(_screen_right)
-		_view_sprites[i].flip_h = (way > 0.0) != _faces_right(i)
+		if _stage_leaper < 0 or _place_of(i) != _stage_leaper:
+			_view_sprites[i].flip_h = (way > 0.0) != _faces_right(i)
 		_view_sprites[i].modulate = _stage_tint
 		_place_view(i, at)
 		_animate(i, monsters[i], step, delta)

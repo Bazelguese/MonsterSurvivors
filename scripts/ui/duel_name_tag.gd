@@ -49,7 +49,7 @@ func _paint() -> void:
 	var line: Array = state.line_of(state.fighter)
 	var y: float = 46.0
 	if state.helping:
-		var asked: float = _title(Vector2(0.0, y), "interviene?", 28, GOLD, 0.0, INK)
+		var asked: float = _title(Vector2(0.0, y), "chi copre?" if state.covering else "interviene?", 28, GOLD, 0.0, INK)
 		var strength: String = state.help_strength_text()
 		if not strength.is_empty():
 			var at: float = asked + 18.0
@@ -75,7 +75,7 @@ func _paint() -> void:
 		_small(Vector2(0.0, y - 1.0), said, 21, CREAM, 0.0, INK)
 		y += 32.0
 	var others: String = state.others_to_act()
-	if not others.is_empty():
+	if not others.is_empty() and not state.covering:
 		# Sotto c'è il corpo del mostro, chiaro o scuro: serve un fondo.
 		var text: String = ("fai intervenire %s" if state.helping else "fai agire %s") % others
 		var key: float = ElectricUi.text_width(ElectricUi.title_font(), "A / D", 22, 0.5)

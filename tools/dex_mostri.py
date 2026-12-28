@@ -80,7 +80,17 @@ DRAFTS = [('40B', 'Natura', 'Cactus proliferante', 'cactus', 'Alternativa in boz
           ('46B', 'Acqua', 'Megattera delle maree', 'megattera', '46B. Acqua — Megattera delle maree'),
           ('47A', 'Terra', 'Granchio scultore', 'granchio', '47A. Terra — Granchio scultore'),
           ('47C', 'Terra', 'Ratto canguro', 'ratto_canguro', '47C. Terra — Ratto canguro'),
-          ('48A', 'Aria', 'Serpente delle correnti', 'serpente', '48A. Aria — Serpente delle correnti')]
+          ('48A', 'Aria', 'Serpente delle correnti', 'serpente', '48A. Aria — Serpente delle correnti'),
+          ('49A', 'Fulmine', 'Geco elettrostatico', 'geco', '49A. Fulmine — Geco elettrostatico'),
+          ('50A', 'Corruzione', 'Stella canestro', 'stella_canestro', '50A. Corruzione — Stella canestro')]
+
+
+RESTYLED = f'{BOZZE}/restyling'
+RESTYLE = {('talpa_geode', 3): '03_drusore.png', ('tartaruga_cyborg', 3): '07_fortezzuga.png',
+           ('coniglio', 3): '13_coniglio.png', ('lombrico', 3): '15_lombrico.png',
+           ('cavalluccio', 3): '21_cavalluccio.webp', ('cuculo', 2): '29_cuculo_2.webp',
+           ('cuculo', 3): '29_cuculo_3.png', ('martin', 3): '30_martin_pescatore.png',
+           ('gipeto', 3): '35_gipeto.webp'}
 
 
 def section_of(title):
@@ -96,7 +106,7 @@ def idea_of(body):
     """L'idea della bozza: le frasi dei paragrafi di testo, senza le note di lavoro (immagini, ritocchi, scelte)."""
     notes = ('immagin', 'ritocc', 'variante', 'versione', 'bozza', 'davide', 'in chat', 'proposta per', 'proposte',
              'nessuno sprite', 'nessun inserimento', 'da valutare', 'da decidere', 'da controllare', 'da provare',
-             'scelta resta', 'natura pura', 'prima di un')
+             'scelta resta', 'natura pura', 'prima di un', 'corrett')
     out = []
     for p in body.split('\n\n'):
         p = p.strip()
@@ -205,6 +215,13 @@ os.makedirs(f'{OUT}/sprites', exist_ok=True)
 # Le bozze non hanno sprite: si ritagliano dallo sfondo con la pipeline degli sprite, in una cartella a parte.
 cut = tempfile.mkdtemp(prefix='dex_bozze_')
 os.makedirs(f'{cut}/in')
+# I restyling approvati (art/concept/bozze/restyling/) prendono il posto del disegno di quello stadio;
+# il nome comincia per rs_ perché la pipeline non ci applichi i ritocchi pensati per il disegno di prima.
+for L in lines:
+    for k in (1, 2, 3):
+        if (L['sprite'], k) in RESTYLE:
+            Image.open(f'{RESTYLED}/{RESTYLE[L["sprite"], k]}').convert('RGB').save(f'{cut}/in/rs_{L["sprite"]}_{k}.png')
+            L.setdefault('restyled', []).append(k)
 for L in lines:
     if L.get('sketch'):
         for k in (1, 2, 3):
@@ -215,8 +232,9 @@ if os.listdir(f'{cut}/in'):
                    capture_output=True, text=True)
 for L in lines:
     for k in (1, 2, 3):
-        folder = f'{cut}/out' if L.get('sketch') else f'{REPO}/art/sprites'
-        Image.open(f'{folder}/{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS).save(
+        folder = f'{cut}/out' if L.get('sketch') or (L['sprite'], k) in RESTYLE else f'{REPO}/art/sprites'
+        pre = 'rs_' if (L['sprite'], k) in RESTYLE else ''
+        Image.open(f'{folder}/{pre}{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS).save(
             f'{OUT}/sprites/{L["sprite"]}_{k}.png', optimize=True)
 # --- il movimento "fermo" dei mostri con lo scheletro ---
 frames_dir = IDLE_FRAMES
@@ -247,6 +265,8 @@ if frames_dir:
         os.makedirs(f'{OUT}/{folder}', exist_ok=True)
         for rig in sorted(d for d in os.listdir(here_dir) if os.path.isdir(os.path.join(here_dir, d))):
             base, stage = rig.rsplit('_', 1)
+            if (base, int(stage)) in RESTYLE:
+                continue  # lo scheletro è ancora quello del disegno di prima: si vede il disegno nuovo, fermo
             secs, count, room = open(os.path.join(here_dir, rig + '.txt')).read().split()[:3]
             names = sorted(os.listdir(os.path.join(here_dir, rig)))
             ims = [Image.open(os.path.join(here_dir, rig, x)).convert('RGBA').resize((IDLE_PIXELS, IDLE_PIXELS), Image.LANCZOS) for x in names]

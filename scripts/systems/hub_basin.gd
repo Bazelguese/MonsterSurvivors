@@ -52,7 +52,7 @@ func build(new_config: HubConfig, mirror: Texture2D) -> void:
 	_water = _made(WATER)
 	_water.set_shader_parameter(&"mirror", mirror)
 	var water: MeshInstance3D = _view(lake, _water)
-	water.layers = HubVisit.NOT_MIRRORED
+	water.layers = HubMirror.NOT_MIRRORED
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sky = _made(SKY)
 	HubVisit.dome(self, _sky)

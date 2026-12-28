@@ -9,6 +9,8 @@ extends Node3D
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var body_material: ShaderMaterial
+## Da che distanza, e fino a dove, la foschia copre le cose (come fog_span di ZonesMoor).
+@export var fog_span: Vector2 = Vector2(30.0, 66.0)
 @export var light_material: ShaderMaterial
 @export var mist_shader: Shader
 @export var eye_shader: Shader
@@ -284,6 +286,7 @@ func _build(place: StrongholdData) -> void:
 	site.body.position = TerrainData.ground(terrain, at, -0.1)
 	add_child(site.body)
 	site.body_paint = body_material.duplicate()
+	site.body_paint.set_shader_parameter(&"fog_span", fog_span)
 	site.body_paint.set_shader_parameter(&"tint", place.obstacle.color)
 	site.parts_paint = site.body_paint.duplicate()
 	if place.obstacle.kind == ZonesObstacleData.Kind.BRAMBLES:
@@ -360,6 +363,7 @@ func _add_mist(site: Site) -> void:
 	paint.shader = mist_shader
 	paint.set_shader_parameter(&"tint", site.place.obstacle.color)
 	paint.set_shader_parameter(&"fog_color", body_material.get_shader_parameter(&"fog_color"))
+	paint.set_shader_parameter(&"fog_span", fog_span)
 	site.mist = MultiMeshInstance3D.new()
 	site.mist.multimesh = many
 	site.mist.material_override = paint
@@ -374,6 +378,7 @@ func _add_eye(site: Site) -> void:
 	paint.shader = eye_shader
 	paint.set_shader_parameter(&"tint", site.place.obstacle.color)
 	paint.set_shader_parameter(&"fog_color", body_material.get_shader_parameter(&"fog_color"))
+	paint.set_shader_parameter(&"fog_span", fog_span)
 	site.eye = MeshInstance3D.new()
 	site.eye.mesh = shape
 	site.eye.material_override = paint

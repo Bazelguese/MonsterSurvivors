@@ -10,6 +10,7 @@ const INK: Color = Color(0.02, 0.015, 0.05)
 ## Quanto si ingrandisce mentre si scioglie, e il passo più lungo che fa.
 const FRAME_GROWS: float = 0.35
 const FRAME_STEP: float = 0.034
+const LID_STEPS: int = 24
 const CREAM: Color = Color(1.0, 0.98, 0.93)
 
 @export var config: DuelHudConfig
@@ -18,6 +19,8 @@ const CREAM: Color = Color(1.0, 0.98, 0.93)
 var _speed: float = 1.0
 ## Il nero che si apre: quanto manca, su quanto.
 var _curtain: Vector2 = Vector2.ZERO
+## Il nero si apre come una palpebra.
+var _lids: bool = false
 ## Il titolo: {title, subtitle, color, age, seconds}.
 var _title: Dictionary = {}
 ## Il taglio coi musi: {faces, title, color, age, seconds}.
@@ -77,6 +80,14 @@ func on_pace_changed(speed: float) -> void:
 ## Ai segnali della scena.
 func on_curtain_opened(seconds: float) -> void:
 	_curtain = Vector2(seconds, maxf(seconds, 0.01))
+	_lids = false
+	queue_redraw()
+
+
+## Al segnale screen_blinked della scena: nero di colpo per shut secondi, poi si riapre in opens.
+func on_screen_blinked(shut: float, opens: float, lids: bool) -> void:
+	_curtain = Vector2(shut + opens, maxf(opens, 0.01))
+	_lids = lids
 	queue_redraw()
 
 
@@ -150,7 +161,23 @@ func _draw() -> void:
 	if _flash_left > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(_flash, _flash.a * config.flash_alpha * _flash_left / config.flash_seconds))
 	if _curtain.x > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, darkness()))
+		if _lids:
+			_draw_lids(1.0 - darkness())
+		else:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, darkness()))
+
+
+# Due palpebre che si aprono da in mezzo; open va da 0 a 1.
+func _draw_lids(open: float) -> void:
+	for way: float in [-1.0, 1.0]:
+		var edge: PackedVector2Array = PackedVector2Array()
+		for k: int in LID_STEPS + 1:
+			var across: float = float(k) / LID_STEPS
+			var gap: float = open * size.y * (0.5 + 0.35 * sin(PI * across))
+			edge.append(Vector2(across * size.x, size.y * 0.5 + way * gap))
+		edge.append(Vector2(size.x, size.y * (0.5 + 1.5 * way)))
+		edge.append(Vector2(0.0, size.y * (0.5 + 1.5 * way)))
+		draw_colored_polygon(edge, Color.BLACK)
 
 
 # Una lastra inclinata che entra da sinistra col nome, e in fondo se ne va.

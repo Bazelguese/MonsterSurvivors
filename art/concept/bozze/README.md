@@ -1,6 +1,6 @@
 # Bozze evolutive 40–50
 
-[Sei restyling approvati](restyling/README.md) · [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
+[Restyling approvati](restyling/README.md) · [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
 
 Immagini di riferimento. **Davide, 2026-12-28: vanno bene così come sono**, non si rifanno nello stile a pixel grossi. Per il calamaro e la rana pescatrice sono incluse le versioni ritoccate.
 

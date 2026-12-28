@@ -69,11 +69,52 @@ extends Resource
 ## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
 @export var rage_road: Array[DuelShot] = []
 @export var rage_times: PackedFloat32Array = PackedFloat32Array()
+## Per chi sta su dritto: di quanto guardano più in alto, e quanto stanno più indietro, le viste di tutta la squadra.
+@export var view_up: float = 0.0
+@export var view_room: float = 1.0
+## Lo stesso, per la vista del domatore che dà un ordine.
+@export var order_up: float = 0.0
+@export var order_room: float = 1.0
+## E di quanto guarda più in alto la camera che gli gira attorno dopo un colpo buono.
+@export var impact_up: float = 0.0
+## In quella vista le scritte su di lui stanno più a sinistra, di tanta parte dello schermo: se no gli coprono il volto.
+@export var words_aside: float = 0.0
+## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
+@export var alarm_tilt: float = 0.0
+## E di quanti gradi guarda più in su mentre si sceglie una mossa, addosso a un mostro.
+@export var choice_tilt: float = 0.0
+## E di quanti gradi guarda più in giù quando ha cambiato corpo e sta basso: se no il menu gli copre gli occhi.
+@export var choice_tilt_low: float = 0.0
+## Lo stesso, quando il colpo prende tutti e la vista è quella larga.
+@export var wide_room: float = 1.0
+@export var wide_up: float = 0.0
 ## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
 @export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
+
+@export_subgroup("La voce")
+## Da lontano colpisce con la voce invece che con una luce (DuelVoice): quanto ci mette dalla gola al
+## bersaglio (0 = lancia una luce, come gli altri), quanto è larga quando esce e quando arriva.
+@export var voice_seconds: float = 0.0
+@export var voice_size: Vector2 = Vector2(0.5, 2.6)
+## Di quanti gusci d'aria è fatta, e quanto stanno indietro uno dall'altro (parte della strada).
+@export var voice_shells: int = 4
+@export var voice_gap: float = 0.17
+## Quanto è larga l'aria che trema (volte l'onda).
+@export var voice_lens: float = 2.6
+## Quante volte, strada facendo, fa saltare la terra, e quante schegge per volta.
+@export var voice_kicks: int = 8
+@export var voice_chips: int = 4
+## Quanto corica erba e rami (unità).
+@export var voice_force: float = 0.7
+## Il suono di ogni latrato.
+@export var voice_sound: SoundData
+
+@export_subgroup("")
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.
 ## Con alarm_back di duel_stage.tres deve stare in prepare_seconds: il duello non lo aspetta.
 @export var recover_seconds: float = 0.22
+## In quanto torna al suo posto, se ci torna a passi (0 = di corsa, in alarm_back): allora il duello lo aspetta.
+@export var back_seconds: float = 0.0
 ## Quanto resta accesa la massa mentre si carica (0-1).
 @export_range(0.0, 1.0, 0.05) var charged_glow: float = 0.7
 
@@ -111,6 +152,26 @@ extends Resource
 @export var lair_crater: Vector2 = Vector2(2.9, 1.3)
 @export var lair_ground_color: Color = Color(0.17, 0.155, 0.135)
 
+## La scena in cui entra (vuota = quella di ZonesEntrance).
+@export var entrance_scene: ZonesEntranceConfig
+## Quella in cui cade e si passa al duello (vuota = come sopra).
+@export var fall_scene: ZonesEntranceConfig
+
+@export_group("Alle 20:00")
+## La scena in cui arriva, dovunque sia il domatore (vuota = quella di ZonesEntrance).
+@export var rise_scene: ZonesEntranceConfig
+## Cosa dice l'avviso mentre sta per arrivare: prima dei due punti cosa succede, dopo cosa fare.
+@export var rise_warning: String = "La terra trema: esci dal cerchio!"
+## Che aspetto ha il cerchio (vuoto = quello di ogni suo colpo), e che suono fa (vuoto = la terra che si spacca).
+@export var rise_look: MarkLook
+@export var rise_sound: SoundData
+## Arriva col buio invece che dalla terra: niente tremito. All'inizio la luna si spegne (in quanti secondi, quanto
+## resta spenta, in quanti torna), e intanto costruzioni e massi cambiano di colpo; zero = trema la terra.
+@export var rise_blink: Vector3 = Vector3.ZERO
+## Poi quanto resta buio, dall'inizio alla fine (0-1), e in quanti secondi alla fine si spegne tutto.
+@export var rise_dim: Vector2 = Vector2.ZERO
+@export var rise_blackout: float = 0.2
+
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
 @export var end_seconds: float = 5.9
@@ -119,6 +180,21 @@ extends Resource
 
 
 var _silhouette: Texture2D
+
+
+## Arriva col buio, non dalla terra.
+func comes_in_dark() -> bool:
+	return rise_blink != Vector3.ZERO
+
+
+## Quanto è buio (0-1) mentre sta per arrivare: at secondi dall'inizio, left alla fine (INF = non si sa ancora).
+func rise_darkness(at: float, left: float, length: float) -> float:
+	if not comes_in_dark():
+		return 0.0
+	var back: float = rise_blink.x + rise_blink.y
+	var blink: float = clampf(at / maxf(rise_blink.x, 0.001), 0.0, 1.0) * (1.0 - smoothstep(back, back + rise_blink.z, at))
+	var dusk: float = lerpf(rise_dim.x, rise_dim.y, clampf(at / length, 0.0, 1.0)) * smoothstep(0.0, back, at)
+	return maxf(maxf(blink, dusk), 1.0 - clampf(left / rise_blackout, 0.0, 1.0))
 
 
 ## Che parte del danno fa una spazzata a ognuno, con tanti mostri.

@@ -19,6 +19,12 @@ ROADS = [(FIRE, AT["oak"]), (FIRE, AT["stones"]), (FIRE, AT["springs"]), (AT["oa
          (AT["oak"], AT["stones"]), (AT["stones"], AT["nest"]), (AT["nest"], AT["bog"]), (AT["father"], AT["bog"]), (AT["father"], AT["ridge"]),
          (AT["springs"], AT["ridge"]), (AT["springs"], AT["oak"]), (AT["springs"], LAIRS[1]), (AT["ridge"], LAIRS[1]), (AT["ridge"], LAIRS[0]), (AT["bog"], LAIRS[0])]
 
+# Il quarto che cambia: fin dove arriva la notte (x, z, larghezza, altezza), e i quattro pezzi, che si toccano fra i luoghi
+# senza tagliarne nessuno.
+EDGE = (-600.0, -287.0, 565.0, 695.0)
+CUT = (-269.0, 20.0)
+QUARTERS = [(x, z, w, h) for x, w in ((EDGE[0], CUT[0] - EDGE[0]), (CUT[0], EDGE[0] + EDGE[2] - CUT[0])) for z, h in ((EDGE[1], CUT[1] - EDGE[1]), (CUT[1], EDGE[1] + EDGE[3] - CUT[1]))]
+
 
 def glades():
     """Le radure: centro e raggio senza alberi (la Cresta è un ovale, qui un cerchio che lo contiene)."""

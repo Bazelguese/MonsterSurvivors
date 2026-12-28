@@ -54,6 +54,7 @@ var _prey: DuelFigure
 var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
+var _voice: DuelVoice
 ## Chi guarda quando non sta attaccando.
 var _watched: DuelFigure
 ## Entra a terra ma già col volto su, a questo secondo di STIR (meno di zero = steso e basta).
@@ -64,6 +65,8 @@ var wakes_from: float = -1.0
 var _spots: PackedVector3Array = PackedVector3Array()
 var _spot: int = 0
 ## La spazzata che prende tutti: i due capi della strada della mano, e il colpo in corso.
+## Vero se li prende tutti da fermo, girando il braccio (BossModel.sweep_row).
+var _in_row: bool = false
 var _path: PackedVector3Array = PackedVector3Array()
 var _passing: Blow
 
@@ -106,6 +109,12 @@ func dress(boss: BossData, corruption: CorruptionConfig, config: DuelStageConfig
 	_model.gripped.connect(_on_gripped)
 	_rubble = DuelRubble.new()
 	add_child(_rubble)
+	if _body.voice_seconds > 0.0:
+		_voice = DuelVoice.new()
+		add_child(_voice)
+		_voice.setup(_body)
+		_voice.throat = _model.throat
+		_voice.rubble = _rubble
 
 
 # Dove ha gli occhi col corpo che ha adesso.
@@ -171,6 +180,10 @@ func advance(delta: float) -> void:
 		_model.watch(_watched.feet + Vector3.UP * _watched.side * 0.5)
 	_rubble.speed = speed * drag
 	_rubble.advance(delta)
+	if _voice != null:
+		_voice.speed = speed * drag
+		_voice.view = _view
+		_voice.advance(delta)
 	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
 		_strike(_blows.pop_front())
 	if _passing != null and _model.is_striking():
@@ -343,12 +356,6 @@ func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
 ## Prende la mira su chi sta in at, prima di un attacco: indica con la mano piccola dalla parte di quella che colpirà.
 func prepare(at: Vector3, _seconds: float) -> void:
 	if _is_idling() and not _model.is_pinned():
-		single_out(at)
-
-
-## Lo indica comunque, anche mentre finisce altro (la sua regola): non se è a terra o piantato.
-func single_out(at: Vector3) -> void:
-	if not _model.is_down() and not _model.is_dying() and not _model.is_pinned():
 		var side: String = _next_side if _next != null else _model.side_of(at)
 		_model.aim(BossModel.POINT_LEFT if side == "L" else BossModel.POINT, at + Vector3.UP)
 
@@ -366,7 +373,6 @@ func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
 	_next_at = at
 	_next_all = all
 	_next_side = _first_side(attack, at, all) if attack != null else ""
-	_model.tint_hand(attack.type.color if attack != null and attack.tints_hand else Color.BLACK)
 
 
 # Con che mano comincia: quella dalla parte del bersaglio, o la sinistra se la destra è incastrata a
@@ -381,7 +387,7 @@ func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
 
 # Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
 func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
-	return BossAttackData.Gesture.SWEEP if all and not attack.takes_all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
 
 
 # In agguato: il braccio è già carico per il colpo che sta per fare.
@@ -392,6 +398,31 @@ func _lie_in_wait() -> void:
 	_raising = _model.config.poise_seconds
 	var gesture: BossAttackData.Gesture = _gesture_of(_next, _next_all)
 	_model.poise(StringName(STRIKES[gesture] + _next_side) if STRIKES.has(gesture) else BossModel.CAST, _next_at + Vector3.UP)
+
+
+## Compare già in agguato, senza passarci.
+func lurk() -> void:
+	if _model.is_down() or _model.is_dying():
+		return
+	_lie_in_wait()
+	_raising = 0.0
+	_model.advance(_model.config.poise_seconds)
+	_model.advance(0.0)
+
+
+## È di nuovo al suo posto, fermo, senza averci messo un passo.
+func stand_still() -> void:
+	if not _model.is_down() and not _model.is_dying():
+		_model.stop_here()
+
+
+## Dove ha gli occhi quando sta fermo al suo posto.
+func rest_eyes_point() -> Vector3:
+	var sum: Vector3 = Vector3.ZERO
+	var eyes: PackedVector3Array = _rest_eyes[_model.worn_body()]
+	for eye: Vector3 in eyes:
+		sum += eye / eyes.size()
+	return home + sum
 
 
 # Si alza sulle braccia e incombe, senza schiacciarsi come uno sprite; hop_home, lunge e il primo
@@ -507,7 +538,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	var free_at: float = 0.0
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
-		blow.lands = impact if STRIKES.has(_kind) else impact - ahead * _body.cast_share
+		blow.lands = impact if STRIKES.has(_kind) else impact - (_body.voice_seconds if uses_voice() else ahead * _body.cast_share)
 		blow.starts = free_at
 		blow.side = side
 		_blows.append(blow)
@@ -520,7 +551,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 func _strike(blow: Blow) -> void:
 	var seconds: float = maxf(blow.lands - _attack_time, 0.05)
 	_spot += 1
-	_passing = blow if _kind == BossAttackData.Gesture.SWEEP and _path.size() == 2 else null
+	_passing = blow if _kind == BossAttackData.Gesture.SWEEP and _path.size() >= 2 else null
 	if STRIKES.has(_kind):
 		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
 	else:
@@ -533,7 +564,7 @@ func _landing() -> Vector3:
 	if _kind == BossAttackData.Gesture.GRAB and _prey != null and not _model.is_gripping():
 		return _prey.grip_point()
 	if _passing != null:
-		return _path_at(_passing)
+		return _path_at(_passing) if not _in_row else _path[_path.size() / 2]
 	if _kind == BossAttackData.Gesture.POUND and not _spots.is_empty():
 		var spot: Vector3 = _spots[clampi(_spot, 0, _spots.size() - 1)]
 		return Vector3(spot.x, _body.blow_heights[_kind], spot.z)
@@ -544,19 +575,32 @@ func _landing() -> Vector3:
 # Dov'è adesso la mano che passa su tutti: tocca il primo quando il colpo arriva, e l'ultimo poco dopo.
 # L'ultimo tratto lo fa già il gesto da sé.
 func _path_at(blow: Blow) -> Vector3:
-	var ends: PackedVector3Array = _path.duplicate()
+	var row: PackedVector3Array = _path.duplicate()
 	if blow.side == "R":
-		ends.reverse()
-	var across: Vector3 = ends[1] - ends[0]
-	var gone: float = clampf((_attack_time - blow.lands) / _body.sweep_seconds, 0.0, 1.0)
-	return ends[0] + across.normalized() * maxf(across.length() - _body.sweep_carry, 0.0) * gone
+		row.reverse()
+	var left: float = maxf(_row_length(row) - _body.sweep_carry, 0.0) * clampf((_attack_time - blow.lands) / _body.sweep_seconds, 0.0, 1.0)
+	for k: int in row.size() - 1:
+		var step: float = row[k].distance_to(row[k + 1])
+		if left <= step or k == row.size() - 2:
+			return row[k].move_toward(row[k + 1], left)
+		left -= step
+	return row[0]
+
+
+func _row_length(row: PackedVector3Array) -> float:
+	var out: float = 0.0
+	for k: int in row.size() - 1:
+		out += row[k].distance_to(row[k + 1])
+	return out
 
 
 # Fra quanto la mano che passa su tutti arriva a figure.
 func _reached_in(figure: DuelFigure) -> float:
-	var across: Vector3 = _path[1] - _path[0]
+	if _in_row:
+		return _model.row_reaches(figure.home)
+	var across: Vector3 = _path[-1] - _path[0]
 	var share: float = clampf((figure.home - _path[0]).dot(across) / maxf(across.length_squared(), 0.01), 0.0, 1.0)
-	return (1.0 - share if _model.striking_arm() == "FR" else share) * _body.sweep_seconds
+	return (1.0 - share if String(_model.current_movement()).ends_with("R") else share) * _body.sweep_seconds
 
 
 ## Prima di attack, se ogni colpo va su un bersaglio diverso: dove cade ognuno. Vuoto = tutti nello
@@ -567,12 +611,13 @@ func scatter(spots: PackedVector3Array) -> void:
 		_model.retarget(_landing())
 
 
-## Prima di attack, se il colpo prende tutti: da dove a dove passa la mano (il capo dalla parte della
-## sua sinistra, poi l'altro). Vuoto = va su uno solo.
+## Prima di attack, se il colpo prende tutti: dove sta ognuno, in fila (la mano passa dal primo all'ultimo).
+## Chi ha il braccio lungo va dritto da un capo all'altro. Vuoto = va su uno solo.
 func pass_over(path: PackedVector3Array) -> void:
-	_path = path
-	if path.size() == 2 and to_model(path[0]).x < to_model(path[1]).x:
+	_path = path if path.size() < 2 else PackedVector3Array([path[0], path[-1]])
+	if path.size() >= 2 and to_model(path[0]).x < to_model(path[-1]).x:
 		_path.reverse()
+	_in_row = _model.sweep_row(path if path.size() >= 2 else PackedVector3Array()) and path.size() >= 2
 
 
 func to_model(at: Vector3) -> Vector3:
@@ -613,6 +658,34 @@ func shot_lands(figure: DuelFigure, alive: bool) -> bool:
 		return false
 	figure.flash(0.0, _model.shot_stone(), _model.shot_hold())
 	return true
+
+
+## Vero se nell'attacco in corso colpisce con la voce: niente luce in volo, si vede l'onda.
+func uses_voice() -> bool:
+	return _voice != null and _kind == BossAttackData.Gesture.CAST
+
+
+## Vero se quell'attacco lo farà con la voce.
+func will_call(attack: BossAttackData, all: bool) -> bool:
+	return _voice != null and attack != null and _gesture_of(attack, all) == BossAttackData.Gesture.CAST
+
+
+## Vero se l'attacco che ha in agguato lo farà con la voce.
+func about_to_call() -> bool:
+	return will_call(_next, _next_all)
+
+
+func voice() -> DuelVoice:
+	return _voice
+
+
+## La sua voce è arrivata addosso a figure: la butta indietro (alive falso = è appena caduta).
+func voice_lands(figure: DuelFigure, alive: bool) -> void:
+	var how: DuelReaction = _body.victims[_kind] if _kind < _body.victims.size() else null
+	var way: Vector3 = (_facing.z + Vector3.UP * 0.25).normalized()
+	if alive and how != null:
+		figure.react(how, way, 1.0, -signf(way.dot(_view.x)) if way.dot(_view.x) != 0.0 else 1.0)
+	_rubble.burst(figure.home, _body.rubble_count, _facing.z * 1.2, _body.rubble_color, _chip_tint)
 
 
 ## Si muove prima di tutti gli altri: chi ha in mano la segue senza restare indietro.
@@ -701,6 +774,11 @@ func throws_from(hit: int) -> Vector3:
 ## Per quanti secondi, finito l'attacco, resta ancora dov'è.
 func recover_seconds() -> float:
 	return _body.recover_seconds if _model.is_striking() else 0.0
+
+
+## In quanto torna al suo posto dopo un attacco (0 = come tutti: alarm_back di duel_stage.tres).
+func back_seconds() -> float:
+	return _body.back_seconds
 
 
 ## L'allarme (DuelAlarm) è in questa fase, e lui si sta spostando di tanto al secondo: corre sulle quattro mani, resta sospeso sul bersaglio col volto vicino, torna correndo.

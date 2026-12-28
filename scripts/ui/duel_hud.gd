@@ -41,6 +41,10 @@ enum On { BOSS, TAMER, TARGET, NOBODY }
 
 ## La regola del boss, sopra le altre scritte sul boss.
 const RULE_POPUP_OFFSET: Vector2 = Vector2(0.0, -0.13)
+## Tornata la luce: se si è coperto chi puntava davvero.
+const GUESS_POPUP: Vector2 = Vector2(0.215, 0.3)
+## Mentre guarda tutti, prima del buio.
+const GAZE_POPUP: Vector2 = Vector2(0.17, 0.29)
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -423,7 +427,7 @@ func _step_back() -> void:
 	if state.targeting and state.is_choosing():
 		target_chosen.emit(state.names.size() - 1)
 	elif state.picks_what():
-		if state.asks_who_enters():
+		if state.asks_who_enters() or state.covering:
 			action_chosen.emit(state.names.size() - 1)
 		elif not state.helping:
 			_set_overview(true)
@@ -723,11 +727,6 @@ func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 	_paid = ""
 
 
-## Da collegare al segnale choice_echoes_offered del duello.
-func on_choice_echoes_offered(texts: PackedStringArray) -> void:
-	state.echoes = texts
-
-
 ## Da collegare al segnale choice_reactions_offered del duello.
 func on_choice_reactions_offered(cards: Array[PackedStringArray]) -> void:
 	state.reaction_cards = cards
@@ -779,6 +778,7 @@ func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) 
 	state.in_scene = false
 	state.targeting = false
 	state.helping = true
+	state.covering = false
 	state.ordering = false
 	state.help_rows = rows
 	state.fighter = fighter
@@ -803,6 +803,36 @@ func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) 
 	state.closes = PackedByteArray()
 	state.attack_hits = rows[0].outcome.hits
 	state.cursor = maxi(state.affordable.find(1, 1), 0)
+	_changed()
+
+
+## Da collegare al segnale covers_offered del duello: al buio, scelta la mossa, chi si copre.
+func on_covers_offered(fighter: int, choice: int, rows: Array[DuelInterventions.Row]) -> void:
+	var move: String = state.names[choice] if choice < state.names.size() else ""
+	on_interventions_offered(fighter, rows)
+	state.covering = true
+	state.asking = move
+	state.cursor = 0
+	_changed()
+
+
+## Da collegare al segnale gaze_told del duello: guarda tutti, e si deve guardare lui.
+func on_gaze_told(_over: PackedInt32Array, _prey: int, _seconds: Vector2) -> void:
+	state.in_scene = true
+	_cinema = true
+	_add_popup("guarda su chi si ferma", WHITE, GAZE_POPUP + Vector2(0.0, 0.07), 38, On.NOBODY)
+	_changed()
+
+
+## Da collegare al segnale darkness_changed del duello.
+func on_darkness_changed(on: bool, guess: int) -> void:
+	state.dark = on
+	# Mentre guarda, e quando ricompare addosso a qualcuno, è cinema; mentre si sceglie no.
+	_cinema = not on
+	if on:
+		on_boss_target_changed(DuelHudState.NO_TARGET)
+	elif guess >= 0:
+		_add_popup("INDOVINATO!" if guess == 1 else "BERSAGLIO SBAGLIATO!", MONSTER_HP_COLOR if guess == 1 else TAKEN_COLOR, GUESS_POPUP, 72, On.NOBODY)
 	_changed()
 
 
@@ -1179,7 +1209,10 @@ func on_boss_rule_worked(event: int, text: String, element: TypeData) -> void:
 		_changed()
 	if text.is_empty():
 		return
-	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK, DuelBossRule.Event.MIMICS, DuelBossRule.Event.RESENTS]
+	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK, DuelBossRule.Event.DARKENS]
+	if event == DuelBossRule.Event.DARKENS:
+		_add_popup(text, WHITE, GAZE_POPUP, 64, On.NOBODY)
+		return
 	_add_popup(text, _element_color(element) if element != null else WHITE, _boss_popup + RULE_POPUP_OFFSET, 64 if loud else 42)
 
 
