@@ -15,7 +15,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_prize_view.gd", "s_prize_view"), ("Script", "res://scripts/zones_spike/zones_prize_screen.gd", "s_prize_screen"),
     ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"),
-    ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
+    ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"), ("Resource", "res://data/marks/boss.tres", "mark_boss"), ("Resource", "res://data/marks/place.tres", "mark_place"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
     ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"), ("Resource", "res://data/config/zones_rise.tres", "rise"),
     ("Shader", "res://shaders/moor_scene.gdshader", "scene_shader"), ("Shader", "res://shaders/moor_scarf.gdshader", "scarf_shader"), ("FontFile", "res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2", "name_font"),
@@ -308,6 +308,7 @@ landmarks_changed ZonesHud Minimap on_landmarks_changed
 message_told ZonesHud Hud on_message_told
 boards_changed Hud ZonesHud on_boards_changed
 boards_changed Hud ZonesErrandHud on_boards_changed
+boards_changed Hud ZonesObstacleHud on_boards_changed
 message_told ZonesErrandHud Hud on_message_told
 message_told ZonesEventHud Hud on_message_told
 message_told ZonesObstacleHud Hud on_message_told
@@ -1000,7 +1001,7 @@ out.append('[node name="ZonesAltars" type="Node" parent="."]\nscript = ExtResour
 out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtResource("s_lair_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nlight_material = ExtResource("prize")\n'
            'rock_material = ExtResource("rocks")\nplug_shapes = Array[Mesh]([ExtResource("rock13"), ExtResource("rock15"), ExtResource("rock14")])\n')
 out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtResource("s_trick_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
-           'mark_material = ExtResource("mark")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
+           'mark_material = ExtResource("mark")\nboss_look = ExtResource("mark_boss")\nplace_look = ExtResource("mark_place")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
 out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nfall_config = ExtResource("fall")\nrise_config = ExtResource("rise")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = ExtResource("s_entrance_view")\nconfig = ExtResource("zones")\nscene_config = ExtResource("entrance")\nterrain = ExtResource("moor")\n'

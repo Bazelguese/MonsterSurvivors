@@ -145,8 +145,10 @@ func _run() -> void:
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
 	_entrance.plays = _only in ["entrance", "entrance_skip", "fall", "fall_skip", "rise", "film"]
+	# La scena di luce dell'evoluzione la guarda test_evolution_scene.
+	($Main/EvolutionScene as EvolutionScene).plays = false
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
-	if _only == "shots" and _part >= 61:
+	if _only == "shots" and (_part >= 61 or (_part >= 24 and _part <= 30)):
 		RenderingServer.render_loop_enabled = false
 	await _frames(5)
 	for code: Key in _look_keys() + _squad_keys():
@@ -670,10 +672,10 @@ func _prize_checks() -> void:
 	# Evoluzione.
 	await _light_up(1)
 	await _key(KEY_E)
-	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.ribbons().size() == count)
+	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.choice_count() == count)
 	await _frames(25)
 	await _key(KEY_4)
-	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.ribbons()[3].facts.tag == "In riserva", _screen.ribbons()[3].facts.tag)
+	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.facts()[3].tag == "In riserva", _screen.facts()[3].tag)
 	await _key(KEY_ESCAPE)
 	await _frames(3)
 	_check("Esc: il premio resta e il gioco riparte", _screen.page() == ZonesPrizeScreen.Page.CLOSED and _prizes.state_of(1) == ZonesPrizes.State.LIT and _time.sim_speed == 1.0)
@@ -985,7 +987,7 @@ func _giant_checks() -> void:
 	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
 	_check("prima segna l'area, dove sta il domatore", _giant._paw.distance_to(_at()) < 0.5 and _tricks._guests.size() == 1 and (_tricks._guests[0] as ZonesTricks.Mark).harms, _giant_hud.shown())
 	await _frames(2)
-	_check("e l'area si vede", _trick_view.shown() == 1)
+	_check("e l'area si vede, col segno del boss", _trick_view.shown() == 1 and _trick_view.shown_with(_trick_view.boss_look) == 1)
 	var aimed: Vector2 = _giant._paw
 	for m: int in _squad._world_positions.size():
 		_giant._monsters[m] = center + Vector2(-15.0, 0.0)
@@ -2240,7 +2242,7 @@ func _tricks_checks() -> void:
 	await _put(oak.place.center + Vector2(0.0, 5.0))
 	oak.left = oak.trick.warning + 0.2
 	await _frames(20)
-	_check("tre secondi prima del fulmine il segno è a terra", _trick_view.shown() == 1 and oak.left > 2.0)
+	_check("tre secondi prima del fulmine il segno è a terra", _trick_view.shown() == 1 and _trick_view.shown_with(_trick_view.place_look) == 1 and oak.left > 2.0)
 	_horde.on_band_wanted(61, oak.place.center, _crowd(30, 8.0), null, 0.0, 0.0)
 	_horde.on_band_wanted(62, oak.place.center + Vector2(0.0, 26.0), _crowd(10, 1.0), null, 0.0, 0.0)
 	_horde.on_band_ordered(62, false)
@@ -2687,7 +2689,7 @@ func _relic_choice_checks() -> void:
 	_relics.on_choosing_changed(false)
 	_guard.guardian_settled.emit(0)
 	await _use_altar(0)
-	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.ribbons().size() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.choice_count() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.choice_count())
 	var facts: Array = _relic_screen.facts()
 	_check("ogni fascia dice cosa fa nella partita e nel duello", facts.all(func(one: ChoiceFacts) -> bool: return not one.sentence.is_empty() and one.duel.begins_with("Nel duello: ")), "")
 	var wanted: RelicData = _relics.offers()[1]
@@ -3033,7 +3035,7 @@ func _relic_mark_checks() -> void:
 	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0, 0)
 	_lair_screen._open_seconds = 1.0
 	_lair_screen._pick(0)
-	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen._ribbons.size() == elements.size() and entered.is_empty(), "%d" % _lair_screen._ribbons.size())
+	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen.choice_count() == elements.size() and entered.is_empty(), "%d" % _lair_screen.choice_count())
 	await _key(KEY_ESCAPE)
 	_check("Esc torna alla conferma", _lair_screen.is_open() and not _lair_screen.is_marking(), "")
 	_lair_screen._open_seconds = 1.0
@@ -3641,7 +3643,7 @@ func _events_trader_checks() -> void:
 	_check("da vicino si può parlargli", _events._prompt and _event_hud.lines()[0] == "Premi E per parlargli", "")
 	await _key(KEY_E)
 	await _frames(40)
-	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.ribbons().size() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.choice_count() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.choice_count())
 	await _key(KEY_ESCAPE)
 	await _frames(6)
 	_check("Esc: ci si ripensa, e lui resta lì", not _relic_screen.is_open() and _relics.owned.size() == 2 and _events.phase() != ZonesEvents.Phase.IDLE and _time.sim_speed > 0.0, "")
@@ -4143,7 +4145,7 @@ func _events_fog_checks() -> void:
 	await _end_calling()
 	await _frames(30)
 	_check("quando scende chi attaccava ti perde", _war._attacks[0] == 0 and _awake(0) < before / 3, "%d svegli, erano %d" % [_awake(0), before])
-	_check("il radar è cieco", radar.count_text() == "NEBBIA" and not radar._dots.visible, radar.count_text())
+	_check("il radar è cieco", radar.count_text() == "nebbia" and not radar._dots.visible, radar.count_text())
 	_check("sul radar restano tana e roccaforti", radar._landmarks.size() == 1 + _config.strongholds.size(), str(radar._landmarks.size()))
 	# Uno lontano, colpito, viene a cercarti; gli altri no.
 	var far: int = -1
@@ -4303,7 +4305,7 @@ func _events_rare_checks() -> void:
 	await _frames(25)
 	_pact_screen._pick(0)
 	await _frames(3)
-	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.shown_ribbons().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.poster().shown_detail().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.slabs().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.board().shown_info().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
 	await _key(KEY_ESCAPE)
 	var back: bool = _pact_screen.shown_page() == "offerte"
 	_pact_screen._pick(0)
@@ -6826,43 +6828,43 @@ func _trick_shots() -> void:
 			blow.can_react = true
 			_tricks.on_aim_area_changed(true, TechniqueData.Shape.CIRCLE, site.spot(2), site.spot(2), 3.5, blow.attack_type)
 			await _frames(3)
-			await _shot("cosa_cerchio_1")
+			await _still("cosa_cerchio_1")
 			_tricks.on_aim_area_changed(false, TechniqueData.Shape.CIRCLE, Vector2.ZERO, Vector2.ZERO, 0.0, null)
 			_tricks.on_area_damage_requested(TechniqueData.Shape.CIRCLE, site.spot(2), site.spot(2), 3.5, blow)
 			await _frames(9)
-			await _shot("cosa_cerchio_2")
+			await _still("cosa_cerchio_2")
 		25, 26:
 			site.left = site.trick.warning
 			await _frames(roundi(site.trick.warning * 52.0))
-			await _shot("cosa_%d_1" % _part)
+			await _still("cosa_%d_1" % _part)
 			await _until(func() -> bool: return site.left > site.trick.every * 0.9)
 			await _frames(5 if _part == 25 else 16)
-			await _shot("cosa_%d_2" % _part)
+			await _still("cosa_%d_2" % _part)
 		27:
 			site.angle = 0.3
 			await _frames(40)
-			await _shot("cosa_27_1")
+			await _still("cosa_27_1")
 			_look(Vector2.LEFT)
 			await _frames(60)
-			await _shot("cosa_27_2")
+			await _still("cosa_27_2")
 		28:
 			site.left = 1.6
 			await _frames(60)
-			await _shot("cosa_28_1")
+			await _still("cosa_28_1")
 			await _until(func() -> bool: return site.flown > site.from.distance_to(site.to) * 0.45)
-			await _shot("cosa_28_2")
+			await _still("cosa_28_2")
 		29:
 			_look(Vector2(1.0, -0.35).normalized())
 			await _frames(60)
-			await _shot("cosa_29_1")
+			await _still("cosa_29_1")
 			await _key(KEY_E)
 			await _frames(40)
-			await _shot("cosa_29_2")
+			await _still("cosa_29_2")
 		30:
-			await _shot("cosa_30_1")
+			await _still("cosa_30_1")
 			_tricks._dry(site, 2)
 			await _frames(20)
-			await _shot("cosa_30_2")
+			await _still("cosa_30_2")
 
 
 func _shots_checks() -> void:

@@ -103,14 +103,15 @@ func _run() -> void:
 const ALONE: String = "Hai un mostro solo: nel duello, se va a terra è finita."
 
 
-func _lair_words() -> String:
-	return "%s | %s" % [_lair_screen.sentence(0), _lair_screen.sentence(1)]
+# Quello che c'è scritto sotto una delle due strade.
+func _lair_words(way: int = 0) -> String:
+	return " ".join(_lair_screen.board()._ways[way].lines.map(func(line: Array) -> String: return line[0]))
 
 
 func _lair_checks() -> void:
 	_lair_screen.on_confirm_offered(1.0, 1.0, 4, 2, 2)
 	await _seconds(1.0)
-	_check("da solo la conferma della tana avvisa", _lair_screen.sentence(0).ends_with(ALONE) and not _lair_screen.sentence(1).contains(ALONE), _lair_words())
+	_check("da solo la conferma della tana avvisa", _lair_words().contains(ALONE) and not _lair_words(1).contains(ALONE), _lair_words())
 	_check("e dice ancora quello che si lascia indietro", (_lair_screen.facts()[0] as ChoiceFacts).sentence.begins_with("Lasci indietro 4 roccaforti"))
 	_lair_screen._pick(1)
 	await _frames(3)
@@ -527,7 +528,7 @@ func _pact_checks() -> void:
 	await _key(KEY_E)
 	await _frames(25)
 	_check("E apre il patto", _pact.is_open() and _time.sim_speed == 0.0, _pact_screen.shown_page())
-	_check("e dice che entra in campo", _pact_screen.poster().shown_info().contains("entra in campo") and _pact_screen.poster().shown_detail().ends_with(PactScreen.FIELD_TEXT), _pact_screen.poster().shown_info())
+	_check("e dice che entra in campo", _pact_screen.board().shown_info().contains("entra in campo") and _pact_screen.board().shown_info().contains(PactScreen.FIELD_TEXT), _pact_screen.board().shown_info())
 	_pact_screen._pick(0)
 	await _frames(3)
 	_check("con un posto libero non si lascia nessuno", _pact._step in [PactSystem.Step.MOVES, PactSystem.Step.CLOSED], _pact_screen.shown_page())

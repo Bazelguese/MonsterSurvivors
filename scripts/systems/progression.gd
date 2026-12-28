@@ -959,6 +959,8 @@ func facts_of(card: CardData) -> ChoiceFacts:
 	facts.title = card.display_name
 	if card.monster >= 0:
 		facts.who = "%s · Liv. %d" % [card.monster_name, card.monster_level] if _levels_known else card.monster_name
+		if card.monster < _squad.size() and _squad[card.monster] != null:
+			facts.element = _squad[card.monster].primary_type
 	match card.kind:
 		CardData.Kind.UPGRADE:
 			_upgrade_facts(card, facts)

@@ -32,7 +32,7 @@ func _ready() -> void:
 	_check("la linea mette la stella alla sua fine", constellation._stars[0].at == Vector2(-3, -2), str(constellation._stars[0].at))
 	_check("il cerchio mette la stella al centro", constellation._stars[1].at == Vector2(2, -1), str(constellation._stars[1].at))
 	_check("il cono mette la stella alla sua fine", constellation._stars[2].at == Vector2(3, 2), str(constellation._stars[2].at))
-	_check("ogni stella ha il colore acceso dell'elemento", constellation._stars[0].color == ElectricUi.vivid(line.type.color), str(constellation._stars[0].color))
+	_check("ogni nastro ha la tavolozza dell'elemento", constellation._stars[0].tones == Enamel.element(line.type), str(constellation._stars[0].tones))
 	# Clic destro sulla lista: si toglie l'ultima.
 	constellation.on_technique_queue_changed(PackedInt32Array([0, 1]))
 	_check("tolta l'ultima dalla coda, sparisce la sua stella", constellation.shown() == PackedInt32Array([0, 1]), str(constellation.shown()))

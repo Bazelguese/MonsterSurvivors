@@ -45,6 +45,8 @@ extends Resource
 @export_group("Strisce in fila")
 @export var side_from: Vector3
 @export var side_step: float = 0.0
+## Quanto è alta al massimo la fila, dalla prima striscia all'ultima: con più voci le strisce si stringono.
+@export var side_tallest: float = 0.0
 @export var side_angle: float = 0.0
 @export var side_length: float = 0.0
 @export var side_length_chosen: float = 0.0

@@ -20,11 +20,11 @@ const CHOSEN: String = "Le altre sono scappate. Mandala a terra e fai il patto"
 const FIGHT: String = "Mandala a terra e fai il patto"
 const UNKNOWN: String = "???"
 ## Il cartellino: altezza, disegno, scritte; quanto sta alto sopra le impronte e sopra la creatura.
-const TAG_HIGH: float = 56.0
-const TAG_PICTURE: float = 50.0
+const TAG_HIGH: float = 76.0
+const TAG_PICTURE: float = 76.0
 const TAG_PAD: float = 12.0
-const NAME_SIZE: int = 23
-const ELEMENT_SIZE: int = 17
+const NAME_SIZE: int = 34
+const ELEMENT_SIZE: int = 26
 const TAG_LIFT: float = 0.9
 const CREATURE_LIFT: float = 2.4
 ## Quanto avanti al domatore sta sulla strada, e fin dove può tornare indietro per restare a schermo.
@@ -72,6 +72,7 @@ func _ready() -> void:
 	_sheet.hud = self
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sheet)
 
 
@@ -199,7 +200,7 @@ func _place_tags() -> void:
 func _place(camera: Camera3D, k: int) -> void:
 	var tag: Tag = Tag.new()
 	tag.track = _tracks[k]
-	var wide: float = maxf(HudPiece.wide(ElectricUi.title_font(), _called(tag.track), NAME_SIZE), HudPiece.wide(ElectricUi.small_font(), tag.track.kind.types[0].display_name, ELEMENT_SIZE))
+	var wide: float = maxf(Enamel.wide(_called(tag.track), NAME_SIZE), Enamel.wide(tag.track.kind.types[0].display_name, ELEMENT_SIZE))
 	tag.rect.size = Vector2(TAG_PICTURE + wide + TAG_PAD * 2.5, TAG_HIGH)
 	var free: Rect2 = Rect2(Vector2(EDGES.x, EDGES.y), _sheet.size - Vector2(EDGES.x + EDGES.z, EDGES.y + EDGES.w))
 	var places: Array[Vector3] = []
@@ -230,13 +231,18 @@ func _draw_on(canvas: Control) -> void:
 		_draw_tag(canvas, tag)
 
 
+# In smalto: una striscia nera storta, il rombo del suo elemento con chi è, nome ed elemento.
 func _draw_tag(canvas: Control, tag: Tag) -> void:
-	var element: TypeData = tag.track.kind.types[0]
-	HudPiece.plate(canvas, tag.rect, element.color, 0.0, 5.0)
-	var box: Rect2 = Rect2(tag.rect.position + Vector2(TAG_PAD * 0.8, (TAG_HIGH - TAG_PICTURE) * 0.5), Vector2.ONE * TAG_PICTURE)
-	# Chi non si conosce è una sagoma nera: dietro ci vuole il suo colore, se no non si vede.
-	canvas.draw_circle(box.get_center(), TAG_PICTURE * 0.47, Color(element.color, 0.3 if tag.track.is_known else 0.8), true, -1.0, true)
-	canvas.draw_texture_rect(tag.track.kind.monster.sprite_at(0), box, false, Color.WHITE if tag.track.is_known else Color.BLACK)
-	var left: Vector2 = Vector2(box.end.x + TAG_PAD * 0.6, tag.rect.position.y)
-	HudPiece.ink(canvas, ElectricUi.title_font(), left + Vector2(0.0, 26.0), _called(tag.track), NAME_SIZE, ElectricUi.style().white)
-	HudPiece.ink(canvas, ElectricUi.small_font(), left + Vector2(0.0, 47.0), element.display_name, ELEMENT_SIZE, element.color.lightened(0.35))
+	var colors: EnamelConfig = Enamel.CONFIG
+	var tones: EnamelTones = Enamel.element(tag.track.kind.types[0])
+	var at: Vector2 = tag.rect.position
+	var half: float = TAG_HIGH * 0.5
+	canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(half, 10.0), Vector2(tag.rect.end.x, at.y + 4.0), Vector2(tag.rect.end.x - 12.0, tag.rect.end.y - 6.0), at + Vector2(half, TAG_HIGH - 8.0)]), Color(colors.ink, 0.92))
+	var middle: Vector2 = at + Vector2(half, half)
+	for rim: Array in [[half, colors.paper], [half - 5.0, tones.tones[2]]]:
+		canvas.draw_colored_polygon(PackedVector2Array([middle + Vector2(0.0, -rim[0]), middle + Vector2(rim[0], 0.0), middle + Vector2(0.0, rim[0]), middle + Vector2(-rim[0], 0.0)]), rim[1])
+	# Chi non si conosce è una sagoma nera.
+	Enamel.face(canvas, tag.track.kind.monster.sprite_at(0), Rect2(), middle, TAG_PICTURE * 0.68, PackedVector2Array(), 0.0, Color.WHITE if tag.track.is_known else colors.ink)
+	var left: Vector2 = at + Vector2(TAG_PICTURE + TAG_PAD * 0.5, 0.0)
+	Enamel.write(canvas, left + Vector2(0.0, 36.0), _called(tag.track), NAME_SIZE, colors.paper)
+	Enamel.write(canvas, left + Vector2(0.0, 63.0), tag.track.kind.types[0].display_name, ELEMENT_SIZE, tones.tones[3])

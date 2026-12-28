@@ -8,13 +8,10 @@ extends CanvasLayer
 ## pagina chiede quale mossa le lascia il posto (tasti 1-4 o clic; Esc torna
 ## alla strada). La passiva non cambia. Finché è aperta ferma
 ## tutti i tasti del gioco. Gira a tempo reale.
-## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
-## poster (ChoicePoster) col mostro nuovo grande, che compare con un lampo, e
-## quello di prima piccolo con la freccia; sotto il nome, stadio e statistiche,
-## la firma nuova coi suoi numeri e come ci è arrivato. A destra "Evoluzione"
-## (ChoiceHeader) e le strade come fasce (ChoiceRibbon). La pagina della firma
-## è come quella della mossa da imparare: una fascia bassa per posto, con le
-## carte che si perdono. Il velo lascia accesa la striscia dei mostri.
+## Nella veste smalto dal passo S5 (2026-12-28), e a tutto schermo: a sinistra il mostro nuovo enorme sui raggi
+## del suo elemento, quello di prima piccolo, il nome a lettere ritagliate (EvolutionBoard); a destra di quanto
+## cresce, le strade (ChoiceBlock) e la firma nuova. La pagina della firma ha le mosse in colonna (MoveSlab),
+## con quello che si perde. Si guarda col mouse, con W/S o le frecce; Invio prende.
 
 ## Il giocatore ha scelto tutto: il mostro evolve.
 signal confirmed
@@ -31,32 +28,24 @@ signal choice_refused
 ## Per tanti secondi dopo l'apertura i tasti e i clic non scelgono (un tasto
 ## premuto per la schermata di prima non sceglie per sbaglio).
 const ACCEPT_DELAY: float = 0.35
-## Le fasce delle strade: da dove parte la prima (pixel dal centro dello
-## schermo, dall'alto), di quanto ognuna sta più a destra, lo spazio fra due.
-const PATHS_AT: Vector2 = Vector2(-200.0, 300.0)
-const PATH_STEP: float = 48.0
-const PATH_GAP: float = 22.0
-## Le fasce basse dei posti, nella pagina della firma.
-const SLOTS_AT: Vector2 = Vector2(-230.0, 216.0)
-const SLOT_WIDTH: float = 1050.0
-const SLOT_STEP: float = 30.0
-const SLOT_GAP: float = 10.0
-## Con "Tieni queste" sotto le fasce, titolo e fasce salgono di tanto: così non finisce
-## sopra la striscia dei mostri.
-const KEEP_LIFT: float = 50.0
-const TITLE_TEXT: String = "Evoluzione"
-## Pagina della strada: cosa vuol dire, sotto il poster.
-const PATH_TEXT: String = "La strada fa salire due statistiche adesso, e resta per sempre."
+## Le strade: dove comincia la prima e fin dove possono arrivare; larghezza e spazio.
+const PATHS_AT: Vector2 = Vector2(1200.0, 232.0)
+const PATHS_END: float = 912.0
+const PATH_WIDE: float = 670.0
+const PATH_GAP: float = 26.0
+const PATH_TURNS: PackedFloat32Array = [0.008, -0.012, 0.006]
+## Le mosse, nella pagina della firma: quanto stanno sotto le righe della domanda.
+const SLOTS_X: float = 892.0
+const SLOTS_DOWN: float = 44.0
+const SLOTS_ABOVE_KEYS: float = 20.0
+const SLOTS_LEAST_GAP: float = 20.0
+## I comandi della pagina della firma, in fondo.
+const KEEP_AT: Vector2 = Vector2(884.0, 984.0)
+const RIGHT: float = 1890.0
+## Pagina della strada: cosa vuol dire.
+const PATH_TEXT: String = "Scegli la strada: due statistiche in più, per sempre."
 const ONLY_CHANGE_TEXT: String = "Cresce di nuovo: la sua strada e la sua passiva restano quelle."
 const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti."
-## Il velo scuro: colore, fin dove è pieno e dove finisce (pixel dal fondo
-## dello schermo): sotto resta accesa la striscia dei mostri.
-const VEIL_COLOR: Color = Color(0.03, 0.04, 0.08, 0.9)
-const VEIL_FULL_ABOVE: float = 330.0
-const VEIL_ENDS_ABOVE: float = 190.0
-## Coi colpi legati la frase sul poster ha una riga in più (pixel).
-const LINKS_DETAIL_HEIGHT: float = 100.0
-const GOLD: Color = Color(1.0, 0.8, 0.3)
 ## Ritardo fra l'entrata di una fascia e la successiva (secondi).
 const CARD_STAGGER: float = 0.07
 
@@ -76,20 +65,17 @@ var _count: int = 0
 var _open_seconds: float = 0.0
 var _page_seconds: float = 0.0  # secondi dall'ultima pagina mostrata (per ACCEPT_DELAY)
 var _screen: Control
-var _veil: Control
-var _poster: ChoicePoster
-var _header: ChoiceHeader
-var _cards: Control
-var _back_button: ChoiceMini
+var _board: EvolutionBoard
+var _list: ChoiceList
+var _back_button: ChoiceKey
 # Pagina della firma: "Tieni queste", la firma nuova non entra.
-var _keep_button: ChoiceMini
+var _keep_button: ChoiceKey
 # I nomi e le righe di prima ("Come: …", "Firma nuova: …", "Statistiche
 # +20%"): li leggono le prove; a schermo le stesse cose stanno sul poster.
 var _old_name: Label
 var _new_name: Label
 var _lines: Label
 var _page_title: Label
-var _color: Color = Color.WHITE
 # Le mosse di ogni slot della squadra (i file, in ordine), dai segnali della
 # squadra; vuoto finché non arrivano.
 var _squad_moves: Dictionary = {}
@@ -119,10 +105,8 @@ var _drops: Array[TechniqueData] = []
 var _slot_moves: Array[TechniqueData] = []
 # Il testo di ogni fascia a schermo, com'era sulle carte di prima (per le prove).
 var _card_texts: PackedStringArray = PackedStringArray()
-# Le notizie del poster (stadio, statistiche) e le righe sotto (firma nuova,
-# come ci è arrivato).
-var _poster_news: String = ""
-var _poster_details: String = ""
+# La firma nuova coi suoi numeri: [testo, colore].
+var _news: Array[Array] = []
 
 
 func _ready() -> void:
@@ -150,6 +134,8 @@ func _input(event: InputEvent) -> void:
 				break
 		if not done and event.is_action_pressed(&"pact_back"):
 			_go_back()
+		elif not done:
+			_list.press(event)
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -224,13 +210,17 @@ func shown_cards() -> PackedStringArray:
 	return texts
 
 
-## Per le prove: le fasce a schermo, nell'ordine.
-func shown_choice_cards() -> Array[ChoiceCard]:
-	var list: Array[ChoiceCard] = []
-	for child: Node in _cards.get_children():
-		if child is ChoiceCard and not child.is_queued_for_deletion():
-			list.append(child as ChoiceCard)
-	return list
+## Per le prove: le lastre a schermo, nell'ordine; quale si guarda, e guardarne un'altra.
+func slabs() -> Array[ChoiceSlab]:
+	return _list.slabs()
+
+
+func look() -> int:
+	return _list.cursor()
+
+
+func look_at_choice(k: int) -> void:
+	_list.point(k)
 
 
 ## Per le prove: i numeri del cambio ([etichetta, valore]): stadio,
@@ -258,21 +248,17 @@ func _stats_text() -> String:
 	return stats_config.evolution_text(_to_stage - _from_stage)
 
 
-## Per le prove: il poster e il titolo in alto.
-func poster() -> ChoicePoster:
-	return _poster
+## Per le prove: lo sfondo con le scritte.
+func board() -> EvolutionBoard:
+	return _board
 
 
-func header() -> ChoiceHeader:
-	return _header
-
-
-## Per le prove: dove cliccare la carta k della pagina aperta (-1: "Esc", nella
+## Per le prove: dove cliccare la lastra k della pagina aperta (-1: "Esc", nella
 ## pagina della firma).
 func click_point(k: int) -> Vector2:
 	if k < 0:
 		return _back_button.get_global_rect().get_center()
-	return shown_choice_cards()[k].get_global_rect().get_center()
+	return _list.place_of(k) + _list.slabs()[k].size * 0.5
 
 
 ## Da collegare al segnale evolution_offered dell'evoluzione.
@@ -282,7 +268,6 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	_from_stage = from_stage
 	_to_stage = to_stage
 	_how = how
-	_color = data.primary_type.color if data.primary_type != null else Color.WHITE
 	_old_name.text = data.name_at(from_stage)
 	_new_name.text = data.name_at(to_stage)
 	var lines: PackedStringArray = PackedStringArray()
@@ -301,27 +286,17 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	_open = true
 	_open_seconds = 0.0
 	_screen.visible = true
-	# Il poster: il mostro nuovo (col lampo), quello di prima, i numeri del cambio.
-	var rows: Array[PackedStringArray] = info_rows()
-	var news: PackedStringArray = PackedStringArray()
-	if data.primary_type != null:
-		news.append(data.primary_type.display_name)
-	var details: PackedStringArray = PackedStringArray()
-	for row: PackedStringArray in rows:
-		if row[0] == "FIRMA NUOVA":
-			details.append("Firma nuova: %s" % row[1])
-		else:
-			news.append("%s %s" % [row[0].to_lower(), row[1]])
-	# Coi colpi legati, sotto le firme nuove il loro carattere.
+	_news = []
+	if signatures.is_empty():
+		_news.append(["Nessuna firma nuova a questo stadio", Enamel.CONFIG.paper])
 	for technique: TechniqueData in signatures:
+		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
+		_news.append(["Firma nuova: %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""], Enamel.CONFIG.bright])
+		# Coi colpi legati, il loro carattere.
 		var character: String = MoveChoice.character_line(technique, links_config)
 		if character != "":
-			details.append(character)
-	details.append("Come ci è arrivato: %s" % how)
-	_poster.detail_height = LINKS_DETAIL_HEIGHT if links_config != null else ChoicePoster.DETAIL_ROOM.y
-	_poster_news = " · ".join(news)
-	_poster_details = "\n".join(details)
-	_poster.show_before(data.sprite_at(from_stage), data.name_at(from_stage), true)
+			_news.append([character, Enamel.CONFIG.paper])
+	_board.set_change(data.name_at(from_stage), data.sprite_at(from_stage), data.name_at(to_stage), data.sprite_at(to_stage), _tones(), to_stage + 1, data.stages.size(), "Come ci è arrivato: %s" % how, _stats_text().split(" ")[0])
 	_path_index = 0
 	if _paths.is_empty():
 		_show_only_change(restart)
@@ -426,14 +401,6 @@ func _upgrades() -> MoveUpgradesConfig:
 	return squad_config.move_upgrades if squad_config != null else null
 
 
-func _clear_cards() -> void:
-	_keep_button.visible = false
-	for child: Node in _cards.get_children():
-		_cards.remove_child(child)
-		child.queue_free()
-	_card_texts.clear()
-
-
 # Esc: dalla firma alla pagina di prima.
 func _go_back() -> void:
 	if _page_seconds < ACCEPT_DELAY:
@@ -444,29 +411,24 @@ func _go_back() -> void:
 		_show_only_change()
 
 
-# La pagina della strada: una fascia per strada, coi valori prima e dopo.
+# La pagina della strada: una lastra per strada, coi valori prima e dopo.
 func _show_paths(restart: bool = false) -> void:
 	_path_page = true
 	_signature_page = false
-	_clear_cards()
+	_card_texts.clear()
 	_count = _paths.size()
+	var all: Array[ChoiceSlab] = []
 	for k: int in _paths.size():
-		_cards.add_child(_path_card(k))
+		all.append(_path_slab(k))
 		_card_texts.append("[%d] | %s | %s" % [k + 1, _paths[k].display_name, _paths[k].stats_text()])
 	_page_title.text = "Scegli la strada"
-	_page_seconds = 0.0
-	_back_button.visible = false
-	_light(0)
-	_place_cards()
-	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details + "\n" + PATH_TEXT, restart)
-	_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la strada · clic o tasti 1-%d" % [_data.name_at(_from_stage), _data.name_at(_to_stage), _count], restart)
+	_open_page(all)
+	_board.show_change(PATH_TEXT, _news, restart)
 
 
-func _path_card(k: int) -> ChoiceRibbon:
+func _path_slab(k: int) -> ChoiceBlock:
 	var path: GrowthPathData = _paths[k]
 	var facts: ChoiceFacts = ChoiceFacts.new()
-	facts.tag = "STRADA"
-	facts.who = "+%d a due statistiche" % roundi(stats_config.path_points)
 	facts.title = path.display_name
 	facts.sentence = path.sentence
 	var values: PackedFloat32Array = _values.get(_monster, PackedFloat32Array())
@@ -474,11 +436,18 @@ func _path_card(k: int) -> ChoiceRibbon:
 		var before: float = values[stat] if stat < values.size() else stats_config.start_value(_data, stat as MonsterData.Stat)
 		var after: float = before + stats_config.stage_points * (_to_stage - _from_stage) + stats_config.path_points
 		facts.add_row(MonsterData.STAT_SHORT[stat].to_upper(), str(roundi(before)), str(roundi(after)))
-	var card: ChoiceRibbon = ChoiceRibbon.new()
-	card.setup(str(k + 1), _color, null, facts, k * CARD_STAGGER)
-	card.pressed.connect(func() -> void: _pick(k))
-	card.mouse_entered.connect(func() -> void: _light(k))
-	return card
+	return _block(str(k + 1), facts)
+
+
+func _block(key: String, facts: ChoiceFacts) -> ChoiceBlock:
+	var block: ChoiceBlock = ChoiceBlock.new()
+	block.key_text = key
+	block.tones = _tones()
+	block.facts = facts
+	block.wide = PATH_WIDE
+	block.line = 28
+	block.short_tall = block.needed_tall()
+	return block
 
 
 # Senza strade (la medusa che ricresce): si guarda il cambio e si va avanti.
@@ -486,25 +455,33 @@ func _show_only_change(restart: bool = false) -> void:
 	_path_page = false
 	_signature_page = false
 	_drops.clear()
-	_clear_cards()
+	_card_texts.clear()
 	_count = 1
 	var facts: ChoiceFacts = ChoiceFacts.new()
-	facts.tag = "EVOLUZIONE"
-	facts.who = _data.name_at(_to_stage)
 	facts.title = "Continua"
 	facts.sentence = ONLY_CHANGE_TEXT
-	var card: ChoiceRibbon = ChoiceRibbon.new()
-	card.setup("1", _color, null, facts, 0.0)
-	card.pressed.connect(func() -> void: _pick(0))
-	_cards.add_child(card)
+	var all: Array[ChoiceSlab] = [_block("1", facts)]
 	_card_texts.append("[1] | Continua | %s" % ONLY_CHANGE_TEXT)
 	_page_title.text = "Continua"
+	_open_page(all)
+	_board.show_change("", _news, restart)
+
+
+# Le strade (o "Continua") in colonna, a metà del loro posto.
+func _open_page(all: Array[ChoiceSlab]) -> void:
 	_page_seconds = 0.0
 	_back_button.visible = false
-	_light(0)
-	_place_cards()
-	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details, restart)
-	_header.announce(TITLE_TEXT, "%s evolve in %s · clic o tasto 1" % [_data.name_at(_from_stage), _data.name_at(_to_stage)], restart, ChoiceHeader.NORMAL_SIZE)
+	_keep_button.visible = false
+	var tall: float = PATH_GAP * (all.size() - 1)
+	for slab: ChoiceSlab in all:
+		tall += slab.short_tall
+	_list.gap = PATH_GAP
+	_list.turns = PATH_TURNS
+	_list.fill(all, Vector2(PATHS_AT.x, PATHS_AT.y + maxf(PATHS_END - PATHS_AT.y - tall, 0.0) * 0.5), 0, CARD_STAGGER)
+
+
+func _tones() -> EnamelTones:
+	return Enamel.element(_data.primary_type) if _data != null and _data.primary_type != null else Enamel.CONFIG.charge
 
 
 # Vero se la firma nuova può restare fuori: solo se di firme gliene resta una.
@@ -513,14 +490,16 @@ func _can_refuse() -> bool:
 
 
 # La pagina della firma: i posti sono pieni, quale mossa lascia il posto alla
-# firma? Una fascia bassa per posto, e sotto "Tieni queste": la firma non entra.
+# firma? Una lastra per posto, e sotto "Tieni queste": la firma non entra.
 func _show_signature_page() -> void:
 	_signature_page = true
 	_path_page = false
 	var signature: TechniqueData = _waiting_signatures[_drops.size()]
-	_clear_cards()
+	_card_texts.clear()
 	_slot_moves = _owned_moves()
 	_count = _slot_moves.size()
+	var all: Array[ChoiceSlab] = []
+	var first: int = -1
 	for k: int in _slot_moves.size():
 		var move: TechniqueData = _slot_moves[k]
 		var element: TypeData = move.element_in(_data, _to_stage)
@@ -531,120 +510,66 @@ func _show_signature_page() -> void:
 			blocked = "Già scelta per un'altra firma"
 			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, shown_name, element_name])
 		else:
+			first = k if first == -1 else first
 			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, shown_name, element_name, TechniqueInfo.describe(move, element, _gem(move))], MoveChoice.notes(move, links_config, _gem(move))])).strip_edges())
-		_cards.add_child(_slot_card(k, element, blocked, false))
-	_fit_slots()
+		all.append(_slot_slab(k, element, blocked))
+	_page_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
+	_page_seconds = 0.0
 	_keep_button.setup(str(_slot_moves.size() + 1), "Tieni queste: %s non entra" % signature.display_name)
+	_keep_button.position = KEEP_AT
 	_keep_button.visible = _can_refuse()
 	if _keep_button.visible:
 		_count += 1
-	_page_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
-	_page_seconds = 0.0
-	_back_button.setup("Esc", "Strada")
+	_back_button.setup("Esc", "Indietro")
+	_back_button.position = Vector2(RIGHT - _back_button.size.x, KEEP_AT.y)
 	_back_button.visible = true
-	_place_cards()
 	var numbers: String = MoveChoice.numbers_line(signature).to_lower()
-	_header.announce("Quale mossa lascia il posto a %s?" % signature.display_name, "Entra %s%s · una firma ◆ resta sempre" % [signature.display_name, " · " + numbers if numbers != "" else ""], false, ChoiceHeader.NORMAL_SIZE, _back_button.size.x)
-	_back_button.position = _header.position + _header.mini_position(_back_button.size)
+	var notes: Array[Array] = [["Entra %s%s · una firma resta sempre" % [signature.display_name, " · " + numbers if numbers != "" else ""], _tones().tones[4]]]
 	var character: String = MoveChoice.character_line(signature, links_config)
-	var warning: String = WARNING_TEXT if character == "" else "%s · %s\n%s" % [signature.display_name, character, WARNING_TEXT]
-	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, warning)
+	if character != "":
+		notes.append([character, Enamel.CONFIG.paper])
+	notes.append([WARNING_TEXT, Enamel.CONFIG.danger])
+	_board.show_signature("Quale mossa lascia il posto a %s?" % signature.display_name, notes)
+	# Con le mosse più lunghe da raccontare lo spazio e le righe si stringono, per non finire sui comandi.
+	_list.gap = MoveSlab.GAP
+	var from: float = _board.notes_end() + SLOTS_DOWN
+	for line: int in [MoveSlab.LINE, MoveSlab.LINE - 1, Enamel.CONFIG.smallest]:
+		var tall: float = 0.0
+		for slab: ChoiceSlab in all:
+			slab.line = line
+			slab.line_step = line + 4.0
+			tall = maxf(tall, slab.open_tall())
+		var left: float = KEEP_AT.y - SLOTS_ABOVE_KEYS - from - tall - MoveSlab.TALL * (all.size() - 1)
+		_list.gap = minf(MoveSlab.GAP, left / maxi(all.size() - 1, 1))
+		if _list.gap >= SLOTS_LEAST_GAP:
+			break
+	_list.turns = MoveSlab.TURNS
+	_list.fill(all, Vector2(SLOTS_X, from), maxi(first, 0), CARD_STAGGER)
 
 
-# La fascia della mossa nel posto k, nella pagina della firma.
-func _slot_card(k: int, element: TypeData, blocked: String, slim: bool) -> ChoiceRibbon:
+func _slot_slab(k: int, element: TypeData, blocked: String) -> ChoiceSlab:
 	var move: TechniqueData = _slot_moves[k]
-	var card: ChoiceRibbon = ChoiceRibbon.new()
-	card.ribbon_width = SLOT_WIDTH
-	card.compact = true
-	card.slim = slim
-	card.setup(str(k + 1), element.color if element != null else GOLD, null, MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades(), links_config, _gem(move)), k * CARD_STAGGER)
+	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades(), links_config, _gem(move))
 	if blocked == "" and _data.is_signature(move):
-		card.facts.tag = MoveChoice.LEAVING_SIGNATURE
-	card.enabled = blocked == ""
-	card.pressed.connect(func() -> void: _pick(k))
-	return card
-
-
-# Se col carattere le fasce basse non stanno sopra la striscia dei mostri, si
-# rifanno ancora più basse.
-func _fit_slots() -> void:
-	var cards: Array[ChoiceCard] = shown_choice_cards()
-	var bottom: float = SLOTS_AT.y - SLOT_GAP
-	for card: ChoiceCard in cards:
-		bottom += card.size.y + SLOT_GAP
-	if bottom <= _cards.size.y - VEIL_ENDS_ABOVE:
-		return
-	for k: int in cards.size():
-		var blocked: String = "" if cards[k].enabled else cards[k].facts.tag
-		var element: TypeData = _slot_moves[k].element_in(_data, _to_stage)
-		_cards.remove_child(cards[k])
-		cards[k].queue_free()
-		_cards.add_child(_slot_card(k, element, blocked, true))
-
-
-# Tiene accesa la fascia sotto il mouse (all'apertura la prima).
-func _light(index: int) -> void:
-	if _signature_page:
-		return
-	var cards: Array[ChoiceCard] = shown_choice_cards()
-	for k: int in cards.size():
-		cards[k].lit = k == index
-
-
-# Mette le fasce una sotto l'altra, ognuna un po' più a destra.
-func _place_cards() -> void:
-	var middle: float = _cards.size.x * 0.5
-	var from: Vector2 = SLOTS_AT if _signature_page else PATHS_AT
-	var step: float = SLOT_STEP if _signature_page else PATH_STEP
-	var gap: float = SLOT_GAP if _signature_page else PATH_GAP
-	var lift: float = KEEP_LIFT if _signature_page and _keep_button != null and _keep_button.visible else 0.0
-	if _header != null:
-		_header.position.y = -lift
-	var y: float = from.y - lift
-	var index: int = 0
-	for card: ChoiceCard in shown_choice_cards():
-		card.position = Vector2(middle + from.x + step * index, y)
-		y += card.size.y + gap
-		index += 1
-	if _keep_button != null:
-		_keep_button.position = Vector2(middle + from.x + step * index, y)
-	if _back_button != null and _header != null:
-		_back_button.position = _header.position + _header.mini_position(_back_button.size)
+		facts.tag = MoveChoice.LEAVING_SIGNATURE
+	return MoveSlab.make(str(k + 1), facts, Enamel.element(element) if element != null else Enamel.CONFIG.iron, _data.is_signature(move), MoveChoice.card_count(_taken(move)), blocked)
 
 
 func _build() -> void:
 	_screen = Control.new()
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.theme = ElectricUi.theme()
 	add_child(_screen)
-	# Il velo prende i clic (il gioco sotto non li riceve) e lascia accesa la
-	# striscia dei mostri.
-	_veil = Control.new()
-	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
-	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_veil.draw.connect(_draw_veil)
-	_screen.add_child(_veil)
-	_poster = ChoicePoster.new()
-	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(_poster)
-	_header = ChoiceHeader.new()
-	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(_header)
-	_cards = Control.new()
-	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cards.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cards.resized.connect(_place_cards)
-	_screen.add_child(_cards)
-	_back_button = ChoiceMini.new()
-	_back_button.setup("Esc", "Strada")
+	var veil: ChoiceVeil = ChoiceVeil.new()
+	veil.whole = true
+	_board = EvolutionBoard.new()
+	_list = ChoiceList.new()
+	_list.picked.connect(_pick)
+	_back_button = ChoiceKey.new()
 	_back_button.pressed.connect(_go_back)
-	_back_button.visible = false
-	_screen.add_child(_back_button)
-	_keep_button = ChoiceMini.new()
+	_keep_button = ChoiceKey.new()
 	_keep_button.pressed.connect(func() -> void: _pick(_slot_moves.size()))
-	_keep_button.visible = false
-	_screen.add_child(_keep_button)
+	for part: Control in [veil, _board, _list, _back_button, _keep_button]:
+		_screen.add_child(part)
 	# Le scritte di prima, per le prove: non si vedono.
 	_old_name = _hidden_label()
 	_new_name = _hidden_label()
@@ -657,14 +582,3 @@ func _hidden_label() -> Label:
 	label.visible = false
 	_screen.add_child(label)
 	return label
-
-
-# Il velo: pieno fin sopra la striscia dei mostri, poi sfuma a niente.
-func _draw_veil() -> void:
-	var view: Vector2 = _veil.size
-	var full: float = maxf(view.y - VEIL_FULL_ABOVE, 0.0)
-	var ends: float = maxf(view.y - VEIL_ENDS_ABOVE, full)
-	var clear: Color = Color(VEIL_COLOR, 0.0)
-	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL_COLOR)
-	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
-			PackedColorArray([VEIL_COLOR, VEIL_COLOR, clear, clear]))

@@ -60,7 +60,17 @@ start = 0
 note = "Sempre, o solo tenendo il tasto destro. Mentre giochi lo cambi anche con T."
 words = PackedStringArray("sempre", "col destro")
 
+[sub_resource type="Resource" id="notices"]
+script = ExtResource("2")
+id = &"notices"
+display_name = "Avvisi"
+lowest = 0
+highest = 1
+start = 1
+note = "I nuovi si aprono da soli, o arrivano chiusi in una linguetta. Mentre giochi: N li apre, tenuto premuto li toglie."
+words = PackedStringArray("linguette", "aperti")
+
 [resource]
 script = ExtResource("1")
-settings = Array[ExtResource("2")]([SubResource("music"), SubResource("effects"), SubResource("shake"), SubResource("fullscreen"), SubResource("look_speed"), SubResource("look_hold")])
+settings = Array[ExtResource("2")]([SubResource("music"), SubResource("effects"), SubResource("shake"), SubResource("fullscreen"), SubResource("look_speed"), SubResource("look_hold"), SubResource("notices")])
 volume_curve = 40.0
