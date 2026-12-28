@@ -190,6 +190,9 @@ func _paint_monster(i: int) -> void:
 	var opening: DuelOpeningData = state.prepared_by(i)
 	if opening != null and state.side == DuelSystem.Side.PLAYER:
 		tags.append([opening.done_text, opening.color])
+		# L'ha fatto difendendo: se ha agito si dice lo stesso.
+		if acted and state.guarded.has(i):
+			tags.append(["ha agito", GREY])
 	elif acted:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
 	if not state.return_text(i).is_empty() and not knocked:

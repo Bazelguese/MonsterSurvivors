@@ -1285,6 +1285,18 @@ func on_move_struck(move: TechniqueData) -> void:
 	_boss.react(_numbers.reactions[data.reaction], _numbers.line(), _numbers.again_strength, 1.0)
 
 
+## Da collegare al segnale reaction_worked del duello: il disegno della reazione, subito dopo
+## quello della mossa che l'ha fatta scattare; quando colpisce ancora, da solo.
+func on_reaction_worked(data: DuelReactionData, _text: String, again: bool) -> void:
+	if again:
+		_answered = data.reaction.display_name
+		show_hit(data.again(), data.element.color)
+		_boss.react(_numbers.reactions[DuelMoveData.Reaction.SHOCK], _numbers.line(), _numbers.again_strength, 1.0)
+		return
+	later(_numbers.reaction_after, show_hit.bind(data.sheet, data.element.color))
+	occupy(_numbers.reaction_after + _numbers.reaction_seconds)
+
+
 # Vero se il danno è di una mossa che si è appena rivista: il boss incassa come
 # al lancio, senza il lampo piccolo.
 func _struck_again(kind: String) -> bool:
@@ -2464,7 +2476,11 @@ func show_move(fighter: int, choice: int) -> void:
 		# Solo il disegno: la mossa vera resta com'è.
 		move = move.duplicate() as TechniqueData
 		move.radius = _numbers.area_radius_max
-	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
+	if act == DuelMoveData.Act.SUPPORT and move.shape == TechniqueData.Shape.CIRCLE and _acts.wearer() >= 0:
+		# Scapegoat: nella partita segna un nemico, qui il compagno che prenderà la colpa.
+		var blamed: DuelFigure = figure_of(_acts.wearer())
+		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(blamed.home), _flat(blamed.home), blamed.side * _numbers.worn_share, move.type.color, move.vfx, move.vfx_sheet)
+	elif move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
 		# Le catene non hanno mira: nella partita partono dal primo nemico.
 		technique_shown.emit(fighter, move, origin, target, target)
 	elif _acts.wearer() >= 0 and (move.effect == TechniqueData.Effect.SHIELD or move.effect == TechniqueData.Effect.HEAL_AND_SCALD):

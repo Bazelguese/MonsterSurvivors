@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/metal/shrapnel.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/snowball.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/shrapnel.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/vfx/splinters.tres" id="shed_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"reap_gift"
+mode = 3
+amount = 8.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"shrapnel_fly"
+family = 4
+short_name = "le schegge volano sui vicini"
+text = "Le schegge volano subito sui vicini, invece di restare a terra."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
+
+[resource]
+script = ExtResource("1")
+skeletons = 65
+trains = 0
+display_name = "Shrapnel"
+type = ExtResource("2")
+move_kind = 2
+gesture = 1
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+shed_sheet = ExtResource("shed_own")
+leaves_element_state = false
+damage_class = 1
+shape = 1
+attack_range = 7.0
+radius = 2.0
+damage = 11.0
+cooldown = 8.0
+reaps = 5
+reap_gift = 7
+reap_each = 1.0
+reap_max = 5.0
+shed_seconds = 6.0
+shed_radius = 0.9
+shed_damage = 3.0
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")
