@@ -6896,10 +6896,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 ## 2026-12-28 — La conferma della tana sulla soglia vera (fatta, da giudicare)
 
 - Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
-- Il giro attorno al domatore va dall'altra parte rispetto alla bozza: così la telecamera non passa in mezzo ai mostri. I quattro mostri si vedono tutti, fra lui e l'orda. Dall'alto la nebbia comincia più lontano.
+- Il giro attorno al domatore va dall'altra parte rispetto alla bozza: così la telecamera non passa in mezzo ai mostri. I quattro mostri stanno di fronte all'orda, due per parte, e si vedono in tutte le tane anche coi massi grandi; in mezzo resta libera la strada della telecamera. Dall'alto la nebbia comincia più lontano.
 - Col Seme testardo la telecamera corre fino alla sciarpa piantata nella terra e le gira attorno: dietro, piccolo contro la luna, resta il domatore. Scelto il segno, si butta addosso alla sciarpa.
 - "Non ancora" rimette tutto dov'era, a schermo nero; l'orda non si è mai mossa davvero. Chi era in sella scende, e resta a piedi.
 - Nuova prova `test_lair_threshold` (34 controlli), passata nelle tre tane della brughiera e nelle due del Bosco, con due, tre e quattro mostri: telecamera mai dentro i massi, sotto terra o addosso a qualcuno, e niente fuori posto al ritorno.
-- Corretta anche la prova del viaggio dalla tana al duello (`test_zones_checks -- --only=trip`): si era rotta con "Chi ti segue?", perché premeva i tasti prima che le scritte entrassero.
+- Una partita automatica intera è entrata nella tana dalla soglia nuova, ha fatto cadere il boss e ha vinto il duello: 0 errori.
 - Aperto: il giudizio di Davide; gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
 
