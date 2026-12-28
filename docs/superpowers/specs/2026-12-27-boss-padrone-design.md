@@ -57,7 +57,7 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 
 ## La regola nuova: "Il buio" (approvata da Davide il 2026-12-28; costruita)
 
-*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone**, e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude, approvata da lui. Prima parte, regola e menu: "Buio ok, fai la scena". Seconda parte, la scena: costruita lo stesso giorno, aspetta il suo giudizio.
+*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone**, e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude, approvata da lui. Prima parte, regola e menu: "Buio ok, fai la scena". Seconda parte, la scena: costruita lo stesso giorno; giudizio: "Scena ok, vai avanti".
 
 ### Come funziona
 - **Un giro sì e uno no**, dal secondo, il primo attacco normale del suo turno arriva al buio. La luna si spegne: restano due occhi rossi, il menu e le caselle della squadra.
