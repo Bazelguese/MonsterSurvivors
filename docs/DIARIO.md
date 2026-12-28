@@ -6216,3 +6216,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
 - Registro del domatore: aggiunte le linee 37-40 del sesto giro e le 12 bozze (sigla come 43A, ritagliate dallo sfondo con la pipeline degli sprite).
+- Registro del domatore ripubblicato (https://claude.ai/artifact/Hwch7rQggfccAJByvctih2): 52 voci, 40 linee e 12 bozze; rifilmate le animazioni, ora 24 linee si muovono con le ossa (prima 20). Lo strumento importa il progetto prima di filmare: coi file nuovi non importati il registratore restava fermo senza dire niente.

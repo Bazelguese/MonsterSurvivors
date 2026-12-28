@@ -93,13 +93,22 @@ def section_of(title):
 
 
 def idea_of(body):
-    """Il primo paragrafo di testo (non tabella), più la zona proposta se c'è."""
-    paras = [p.strip() for p in body.split('\n\n') if p.strip() and not p.strip().startswith(('|', '!', '['))]
-    return txt(re.sub(r'\[([^]]+)\]\([^)]+\)', r'\1', paras[0])) if paras else ''
+    """L'idea della bozza: le frasi dei paragrafi di testo, senza le note di lavoro (immagini, ritocchi, scelte)."""
+    notes = ('immagin', 'ritocc', 'variante', 'versione', 'bozza', 'davide', 'in chat', 'proposta per', 'proposte',
+             'nessuno sprite', 'nessun inserimento', 'da valutare', 'da decidere', 'da controllare', 'da provare',
+             'scelta resta', 'natura pura', 'prima di un')
+    out = []
+    for p in body.split('\n\n'):
+        p = p.strip()
+        if not p or p.startswith(('|', '!', '[', '#', '**')):
+            continue
+        p = txt(re.sub(r'\[([^]]+)\]\([^)]+\)', r'\1', p))
+        out += [x for x in re.split(r'(?<=\.) ', p) if x and not any(n in x.lower() for n in notes)]
+    return ' '.join(out[:3])
 
 
 def zone_in(body):
-    m = re.search(r'(?:Zona[^*\n]*\*\*|Proposta per (?:il |l\')?|proposta per (?:il |l\')?)(Campo|Attorno|Perimetro)', body)
+    m = re.search(r'(?:Zona[^*\n]*\*\*|[Pp]roposta per (?:il |l\')?|sul |nel )(Campo|Attorno|Perimetro)', body)
     m = m or re.search(r'\((Campo|Attorno|Perimetro)\)', body)
     return m.group(1) if m else ''
 
@@ -220,6 +229,9 @@ if IDLE_PROJECT:
         shutil.copy(os.path.join(here, 'dex_idle', name), dest)
         copied.append(dest)
     try:
+        # Prima l'importazione: coi file nuovi non ancora importati il registratore resta fermo senza dire niente.
+        subprocess.run([os.path.join(IDLE_PROJECT, 'tools', 'godot.sh'), '--headless', '--path', IDLE_PROJECT, '--import'],
+                       capture_output=True, text=True, timeout=1800)
         subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 800x800x24', os.path.join(IDLE_PROJECT, 'tools', 'godot.sh'),
                         '--path', IDLE_PROJECT, 'res://tools/dex_idle_film.tscn', '--', f'--out={frames_dir}'],
                        capture_output=True, text=True, timeout=3000)
