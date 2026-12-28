@@ -340,21 +340,23 @@ class FruitRayTeeth(RayPiece):
 
 
 class FruitRayShadow(RayPiece):
-    """La lama d'ombra: scura in mezzo, accesa solo sui fili, coi graffi che corrono dentro."""
+    """Le artigliate che non finiscono: mezzelune sottili che corrono in avanti una dietro l'altra, con l'ombra nella scia."""
 
     PREVIEW = "plain"
 
     def draw(self, frame):
         inside = np.abs(frame.px) <= 8.0
-        half = 5.8 + 0.7 * self.wave(frame, 1)
-        height = np.abs(frame.py)
-        frame.fill(inside & (height <= half + 1.0), 5)
-        frame.fill(inside & (height <= half), 1)
-        for k in range(3):
-            line = -3.2 + 3.2 * k
-            lit = self.wave(frame, 1, 2.0, k * 2.1) > 0.1
-            frame.fill(inside & (np.abs(frame.py - line) <= 0.6) & lit, 6 if k == 1 else 4)
-        frame.fill(inside & (np.abs(height - half - 0.4) <= 0.6) & (self.wave(frame, 2, 1.0) > 0.0), 7)
+        high = np.abs(frame.py) / 9.5
+        thin = np.clip(1.0 - high ** 2, 0.0, 1.0)
+        run = self.t / self.SECONDS * 16.0
+        for k in range(-2, 3):
+            back = k * 16.0 + run - 6.0 * high ** 2 - frame.px
+            there = inside & (high <= 1.0) & (back >= 0.0)
+            frame.fill(there & (back <= 6.5 * thin), 1)
+            frame.fill(there & (back <= 3.8 * thin), 3)
+            frame.fill(there & (back <= 2.4 * thin), 5)
+            frame.fill(there & (back <= 1.0 * thin), 7)
+        frame.light += np.where(inside, 0.15 * np.exp(-(frame.py / 7.0) ** 2), 0.0)
 
 
 FRUIT_SHEETS = {

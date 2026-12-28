@@ -7,7 +7,7 @@ extends Node
 ##                       * = maturo): tre foto ciascuna, subito dopo il colpo. --who=0|1|2 un mostro solo (furetto, medusa,
 ##                       colibrì; senza = tutti e tre), --tilt=20|45|70 quanto guarda in giù la telecamera
 ##   --tour              il giro da filmare (--write-movie <file>.avi --fixed-fps 30), col nome scritto.
-##                       --half=1|2 metà per volta. Le righe TAGLIO dicono i fotogrammi buoni
+##                       --half=1|2 metà per volta, --takes= altre riprese ("" = senza frutti). Le righe TAGLIO dicono i fotogrammi buoni
 ## Vuole lo schermo finto e --fixed-fps.
 
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn"}
@@ -215,12 +215,13 @@ func _shoot(take: String) -> void:
 
 func _film() -> void:
 	var half: int = _options.get("--half", "0").to_int()
-	var middle: int = (TOUR.size() + 1) / 2
+	var takes: PackedStringArray = _options["--takes"].split(",") if _options.has("--takes") else TOUR
+	var middle: int = (takes.size() + 1) / 2
 	RenderingServer.render_loop_enabled = true
 	var from: int = Engine.get_process_frames()
-	for k: int in TOUR.size():
+	for k: int in takes.size():
 		if half == 0 or (half == 1) == (k < middle):
-			_serve(TOUR[k])
+			_serve(takes[k])
 			for n: int in roundi(TAKE_SECONDS / get_process_delta_time()):
 				await get_tree().process_frame
 	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
