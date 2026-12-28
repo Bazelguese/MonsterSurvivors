@@ -3121,6 +3121,47 @@ huge armored mantis shrimp champion monster standing tall and upright, wide heav
 
 **Stadi 2 e 3 scelti (2026-12-27, Davide: "ora è andato molto meglio"):** `art/concept/canocchia_2.png` e `canocchia_3.png`, sprite in `art/sprites/`. Da nero: orizzontale, poi ritto a S, poi ritto col disco del ventaglio dietro. Ritocchi di Claude (`canocchia_2` e `canocchia_3` in `tools/sprite_retouch.json`): occhi ambra come allo stadio 1 (erano arancio-rossi e pesca); tolte le bolle che galleggiavano a sinistra dello stadio 3, una delle quali restava attaccata al contorno della clava; restano quelle sopra le clave. Allo stadio 3 le clave sono aperte a C, più vicine a una chela che a un pugno: **Davide le tiene così** (2026-12-28, "vanno bene così").
 
+## 39. Terra — Casuario dall'elmo di cristallo (idea scelta, 2026-12-28)
+
+### L'idea: l'elmo che cresce
+
+Idea di Claude, scelta da Davide il 2026-12-28 fra tre (scartati il fornaio che alza muretti di fango, sesto uccello del roster, e l'armadillo a tre fasce che rotola, quadrupede vicino al pangolino già scartato). Un elemento solo, la Terra. Zona proposta: **Campo**, a calci (la talpa sta sul Perimetro e fa imboscate).
+
+**Da dove viene la logica.** Fatti veri del casuario:
+
+- **I calci.** Ogni piede ha tre dita e sul dito interno un artiglio a pugnale lungo fino a 10 cm; scalcia in avanti e in basso e salta fino al petto di una persona ([Wikipedia](https://en.wikipedia.com/wiki/Cassowary), [Scientific American](https://www.scientificamerican.com/blog/tetrapod-zoology/how-dangerous-are-cassowaries-really/)).
+- **L'elmo.** In testa ha un elmo spugnoso coperto di cheratina, che spunta a 1-2 anni; a cosa serva è ancora discusso, forse a farsi strada nel sottobosco ([San Diego Zoo](https://animals.sandiegozoo.org/animals/cassowary)).
+- **Le età si vedono.** I pulcini sono a righe, i giovani bruni e senza elmo, gli adulti scuri con l'elmo.
+- **Le ali.** Sono minuscole, con le penne ridotte a pochi aculei rigidi senza barbe ([Wikipedia](https://en.wikipedia.com/wiki/Cassowary), [Animal Diversity Web](https://animaldiversity.org/accounts/Casuariidae/)).
+
+Da noi **l'elmo è un cristallo di roccia che cresce**: un punto appena visibile nel pulcino, una scheggia alta nel giovane, un grande cristallo da adulto, che a quel punto si allarga anche agli aculei delle ali. I calci spaccano il terreno.
+
+**Le scelte di Davide (2026-12-28):** elmo di **cristallo** (fra righe che diventano strati di roccia, cristallo e stalagmite); colori **bruno scuro e ocra**: piume bruno scuro, collo color sabbia, bargigli terracotta, cristallo ocra-ambra.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il pulcino a righe | Il giovane corridore | L'adulto che scalcia |
+| **Cosa c'è di nuovo** | — | **Collo lungo** e l'elmo di cristallo che diventa una scheggia alta | **Aculei di cristallo sulle ali** e l'artiglio a pugnale |
+| **Cosa si aggiorna** | — | Le righe sbiadiscono; zampe lunghe | Elmo grande, corpo massiccio, bargigli terracotta |
+| **Posa** | Tondo, piantato sulle zampe grosse | Ritto, collo in alto, a metà corsa | Piegato in avanti, una zampa alzata per il calcio |
+| **Da nero** | Una palla su due zampe grosse | Un collo alto con la punta in testa | Una massa inclinata con la cresta e gli aculei, zampa alzata |
+
+- **Somiglianze da evitare:** la **talpa-geode** (linea 3, la prima di Terra) ha una corona di cristalli **di tanti colori**: qui **un cristallo solo, ocra-ambra**, e nei `--no` "multicolored crystals, many crystals". **Doduo e Dodrio** dei Pokémon sono uccelli corridori, ma a più teste e senza elmo.
+- **Regola 14:** zampe grosse e cristallo ci sono in tutti e tre gli stadi; le righe del pulcino sbiadiscono come nell'animale vero (crescendo cambia livrea, non perde una parte).
+- **Come si generano** (regola nata dalla canocchia): stadi 2 e 3 con lo stadio 1 **solo come `--sref`**, la posa nuova all'inizio del prompt, niente immagine di riferimento.
+
+### Prompt
+
+**Stadio 1**
+
+```text
+baby cassowary earth monster, round fluffy chick standing on sturdy thick legs with three-toed feet, bold cream and dark brown stripes along its whole body, a tiny ochre amber crystal tip poking out of the top of its head, short neck, small beak, big round eyes, sand-colored throat, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, adult bird --sref [LINK_STILE]
+```
+
+**Cosa guardare:** pulcino tondo a righe crema e bruno, zampe grosse a tre dita, in testa solo una punta piccola di cristallo ocra (non una corona, non tanti cristalli). Gli stadi 2 e 3 si scrivono dopo, sullo stile dello stadio 1 scelto.
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.

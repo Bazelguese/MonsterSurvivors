@@ -6013,3 +6013,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: la vetrina passa per tutti e 72. Risfornando tutto, i file dei 60 di prima escono identici.
 - Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
 - 2026-12-28. Canocchia chiusa: le clave a C dello stadio 3 restano (Davide). Si passa alla seconda linea di Terra (39).
+- Linea 39 (Terra): Davide ha scelto il casuario (fra fornaio e armadillo), con l'elmo di cristallo che cresce e i colori bruno scuro e ocra. Scheda e prompt dello stadio 1 in `docs/LINEE_EVOLUTIVE.md`; un cristallo solo ocra-ambra, per non somigliare alla corona multicolore della talpa-geode.
