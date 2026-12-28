@@ -40,42 +40,32 @@ const MAX_ASTRAY_SHARE: float = 0.0001
 ## accettano al più tanti (o la quota qui sopra), e ognuno deve toccare un pixel coperto.
 const EDGE_ASTRAY: int = 2
 const MAX_BURIED_SHARE: float = 0.01
-## Un élite davanti alla roccia non prende nemmeno un pixel della sagoma di chi è dietro, tranne
+## Un élite davanti alla roccia non prende nemmeno un pixel della sagoma di chi è dietro, nemmeno
 ## dove il suo disegno, più largo del posto che il gioco gli chiede, entra con una punta nella
-## pietra: lì non c'è più distanza che la distingua da lei. Per ogni vista il posto peggiore
-## trovato (dietro, davanti), di quanto è girata la camera, e quanti pixel può prenderne una
-## foto: il peggio misurato in un respiro intero, un passo ogni 1/192 di respiro (8 millesimi di
-## secondo), più la metà. Misurati 19, 37, 39 e 72.
+## pietra: lì la mappa non lascia il suo segno. Per ogni vista il posto peggiore trovato (dietro,
+## davanti), e di quanto è girata la camera: con la tecnica di K3b, che riconosceva la pietra
+## dalla profondità, ne prendevano 19, 37, 39 e 72.
 const SLIVER_SPOTS: Dictionary[String, Array] = {
 	"classica": [Vector2(50.75861, 12.18248), Vector2(50.25861, 15.68248), 0.0],
 	"Focus": [Vector2(52.0, 11.799), Vector2(49.8324, 14.66892), 337.5],
 	"da vicino": [Vector2(53.1005, 12.09388), Vector2(49.56496, 13.9652), 315.0],
 	"alzata": [Vector2(52.0, 11.799), Vector2(49.8324, 14.66892), 337.5],
 }
-const ELITE_SLIVERS: Dictionary[String, int] = {"classica": 29, "Focus": 56, "da vicino": 59, "alzata": 108}
+const ELITE_SLIVERS: int = 0
 ## Oltre a quello, quanti altri posti dove entra nella pietra si guardano.
 const SLIVER_MORE: int = 1
 ## Le pose in cui si fotografa: dal respiro più basso al più alto, dritto e specchiato. Meno
-## dove non prende mai niente.
+## dove il disegno resta fuori dalla pietra.
 const BREATHS: int = 13
 const FEW_BREATHS: int = 5
-## E sempre anche questo respiro: da vicino e specchiato, in un posto solo (chi è dietro), la
-## pietra sta a 0,18 dietro una punta del disegno, meno del salto che lo shader chiede (tip_jump),
-## e due pixel prendono la sagoma. In un respiro intero succede in 4 pose su 194, uno o due pixel.
-## In ogni altro posto, vista o verso il limite è zero anche a questo respiro.
-const FAILED_BREATH: float = 43.0 / 64.0
-const FAILED_VIEW: String = "da vicino"
-const FAILED_SPOT: Vector2 = Vector2(-47.4, -19.3)
-const FAILED_ROOM: float = 0.1
-const FAILED_SPECKS: int = 2
+## E sempre anche questo respiro: da vicino e specchiato, dietro (-47,4, -19,3), la pietra sta a 0,18
+## da una punta del disegno.
+const CLOSE_BREATH: float = 43.0 / 64.0
 const SEED: int = 6
 ## A che punto è il vento della mappa (secondi della sua acqua): piega le piante, che coprono
 ## qualche pixel. Andrebbe bene qualunque momento fisso: questo è quello che un giro intero
 ## aveva già, così le righe stampate restano quelle di prima.
 const WIND_MOMENT: float = 44.2667
-## Quanti pixel di un compagno piegato o steso davanti possono prendere la sagoma, in quota:
-## punte del suo disegno più strette di tre pixel, dove lo shader non lo riconosce.
-const MAX_STRAY_SHARE: float = 0.001
 ## Fra la figura che si vede e la sua sagoma, quanti pixel di pietra in colonna al massimo.
 const MAX_GAP: int = 1
 ## Di quanto deve cambiare un pixel (somma dei tre colori su 255) perché ciò che è attaccato a
@@ -120,6 +110,8 @@ const POSE_FRAMES: int = 24
 ## Il mouse mosso di scatto: quanti pixel a fotogramma, e per quanti.
 const MOUSE: Vector2 = Vector2(90.0, 25.0)
 const LOOKS: int = 40
+## Quanto uno sprite può girarsi rispetto allo schermo mentre la camera gira (tangente).
+const MAX_ASIDE: float = 0.005
 const GLOW: Vector3 = Vector3(0.9, 0.6, 0.2)
 
 
@@ -444,10 +436,9 @@ func _front_checks() -> void:
 		await _front_check(view, "il domatore", _tamer._body, LOW_LEAST)
 
 
-# Un élite vero davanti a una roccia, un mostro dietro. Dove il suo disegno, più largo del posto
-# che il gioco gli chiede, non entra nella pietra: nemmeno un pixel di sagoma su di lui (due in
-# una posa nota, FAILED_BREATH). Dove
-# ci entra una punta, compreso il posto peggiore trovato, pochi: ELITE_SLIVERS.
+# Un élite vero davanti a una roccia, un mostro dietro: nemmeno un pixel di sagoma su di lui, sia
+# dove il suo disegno, più largo del posto che il gioco gli chiede, resta fuori dalla pietra, sia
+# dove ci entra con una punta, compreso il posto peggiore trovato (SLIVER_SPOTS).
 func _elite_checks(view: View) -> void:
 	var hidden: Drawing = _drawing(_squad._view_sprites[2])
 	var clear: Array[Place] = []
@@ -465,14 +456,14 @@ func _elite_checks(view: View) -> void:
 			else:
 				clear.append(place)
 	if view != _views[0]:  # dalla vista classica i posti che contano sono tutti a ridosso della pietra
-		await _front_check(view, "un élite", null, LEAST, 0.0, Callable(), 0.0, false, clear)
-	await _front_check(view, "un élite con una punta nella pietra", null, LEAST, 0.0, Callable(), 0.0, false, entering, ELITE_SLIVERS[view.name])
+		await _front_check(view, "un élite", null, LEAST, Callable(), 0.0, false, clear)
+	await _front_check(view, "un élite con una punta nella pietra", null, LEAST, Callable(), 0.0, false, entering, true)
 
 
-# `least`: quanti pixel della sagoma deve coprire, in tutto. `stray`: quanti pixel suoi possono
-# prenderla, in quota. Per un élite: `given`, i posti; `most`, quanti pixel può prenderne una foto.
-func _front_check(view: View, who: String, front: GeometryInstance3D, least: int = LEAST, stray: float = 0.0,
-		pose: Callable = Callable(), lean: float = 0.0, flip: bool = false, given: Array[Place] = [], most: int = 0) -> void:
+# `least`: quanti pixel della sagoma deve coprire, in tutto. Per un élite: `given`, i posti;
+# `enters`, se il suo disegno lì entra nella pietra (si guardano più pose).
+func _front_check(view: View, who: String, front: GeometryInstance3D, least: int = LEAST,
+		pose: Callable = Callable(), lean: float = 0.0, flip: bool = false, given: Array[Place] = [], enters: bool = false) -> void:
 	var hidden: Sprite3D = _squad._view_sprites[2 if front != _tamer._body else 1]
 	var drawing: Drawing = _drawing(front) if front != null else _elite_drawing()
 	drawing.lean = lean
@@ -486,10 +477,8 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 	var told := PackedStringArray()
 	var places: Array[Place] = given if front == null else _places(view, _drawing(hidden), drawing, -1)
 	var worst: int = 0  # nella foto peggiore
-	var beyond: int = 0  # foto oltre il limite
 	var where: String = ""
 	var photos: int = 0
-	var known_photos: int = 0
 	for place: Place in places:
 		_stand(hidden, place.behind)
 		var shown: Array[GeometryInstance3D] = [hidden]
@@ -520,11 +509,11 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 			without = (await _grab()).get_region(region).get_data()
 			_horde.visible = true
 		var here := Vector2i.ZERO
-		var breaths: int = BREATHS if view == _views[2] or most > 0 else FEW_BREATHS
+		var breaths: int = BREATHS if view == _views[2] or enters else FEW_BREATHS
 		for n: int in 1 if front != null else 2 * (breaths + 1):
 			if front == null:
 				var step: int = n % (breaths + 1)
-				_pose_elite(FAILED_BREATH if step == breaths else lerpf(-0.25, 0.25, float(step) / (breaths - 1)), n > breaths)
+				_pose_elite(CLOSE_BREATH if step == breaths else lerpf(-0.25, 0.25, float(step) / (breaths - 1)), n > breaths)
 			_silhouettes(false)
 			var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
 			_silhouettes(true)
@@ -542,9 +531,6 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 					bare += int(not differs)
 			here.y += specks
 			photos += 1
-			var known: bool = front == null and view.name == FAILED_VIEW and n == 2 * breaths + 1 and place.behind.distance_to(FAILED_SPOT) < FAILED_ROOM
-			known_photos += int(known)
-			beyond += int(specks > (maxi(most, FAILED_SPECKS) if known else most))
 			if n == 0 or specks > worst:
 				_save(image, "c_davanti_%s_%d_%s%s" % [who, tried, view.name, "" if n == 0 else "_peggio"])
 			if specks > worst:
@@ -556,10 +542,8 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 		tinted += here.y
 		if front == null:
 			_clear_horde()
-	var title: String = "non prende la sagoma di chi è dietro%s" % ("" if known_photos == 0 else " (al più %d pixel nella posa nota)" % FAILED_SPECKS) if most == 0 \
-			else "prende della sagoma di chi è dietro al più %d pixel a foto" % most
-	_test._check("%s: %s davanti a una roccia %s" % [view.name, who, title],
-			shared >= least and (beyond == 0 if front == null else tinted <= own * stray)
+	_test._check("%s: %s davanti a una roccia non prende la sagoma di chi è dietro" % [view.name, who],
+			shared >= least and worst <= (ELITE_SLIVERS if front == null else 0)
 			and stone >= mini(least, LEAST) and bare <= stone * MAX_BARE_SHARE,
 			"%d posti, %d foto, %d nella peggiore%s; in tutto tinti %d dei suoi %d pixel; copre %d pixel della sagoma; di fianco, sulla pietra, se ne vedono %d e ne mancano %d (%.2f%%); %s" % [
 			tried, photos, worst, where, tinted, own, shared, stone - bare, bare, 100.0 * bare / maxi(stone, 1), "; ".join(told)])
@@ -588,7 +572,7 @@ func _pose_checks() -> void:
 		_test._check("un mostro %s dietro la roccia ha la sagoma di quella forma" % pose[0],
 				kept and _is_clean(covered, MAX_BURIED_SHARE if pose[0] == "a terra" else MAX_ASTRAY_SHARE),
 				"girato di %.0f gradi, tinta %s; %s" % [rad_to_deg(turned), sprite.modulate, covered.told()])
-		await _front_check(view, "un mostro %s" % pose[0], sprite, LOW_LEAST if pose[0] == "a terra" else LEAST, MAX_STRAY_SHARE, pose[1], pose[2], pose[3])
+		await _front_check(view, "un mostro %s" % pose[0], sprite, LOW_LEAST if pose[0] == "a terra" else LEAST, pose[1], pose[2], pose[3])
 	# A terra è steso attorno ai piedi: metà del disegno sta sotto il terreno, e in campo
 	# aperto non deve uscirne niente.
 	var changed: int = 0
@@ -839,8 +823,7 @@ func _light_check() -> void:
 	_test._check("la luce degli effetti accende il mostro e non la sagoma", lit and sprite.modulate == Color.WHITE and _is_clean(covered), _camera_told() + covered.told())
 
 
-# Mentre la camera gira di scatto ogni sprite resta parallelo allo schermo: lo shader delle
-# sagome riconosce da questo ciò che non è mappa.
+# Mentre la camera gira di scatto ogni sprite resta parallelo allo schermo.
 func _facing_check() -> void:
 	var most: float = 0.0
 	var turned: float = _rig._turn
@@ -854,8 +837,8 @@ func _facing_check() -> void:
 		most = maxf(most, _horde._quad_basis.z.angle_to(_rig.global_basis.z))
 	_get_up()
 	turned = absf(_rig._turn - turned)
-	_test._check("mentre la camera gira gli sprite restano rivolti a lei", turned > 90.0 and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
-			"girata di %.0f gradi, scarto massimo %.2f, lo shader ne tollera %.2f" % [turned, rad_to_deg(most), rad_to_deg(atan(FigureSilhouette.FACING_SLACK))])
+	_test._check("mentre la camera gira gli sprite restano rivolti a lei", turned > 90.0 and tan(most) < MAX_ASIDE,
+			"girata di %.0f gradi, scarto massimo %.2f, al massimo %.2f" % [turned, rad_to_deg(most), rad_to_deg(atan(MAX_ASIDE))])
 
 
 # Col tasto di debug le sagome si spengono e tornano uguali; chi cambia disegno, o entra in campo,
@@ -1001,7 +984,7 @@ func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
 	if front == null:
 		_clear_horde()
 	_test._check("girando con la camera alzata nessun pixel di %s diventa sagoma, anche se non sempre la copre, e gli sprite restano rivolti a lei" % who,
-			lifted >= ORBIT_FRAMES / 2 and drawn >= LEAST and tinted == 0 and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
+			lifted >= ORBIT_FRAMES / 2 and drawn >= LEAST and tinted == 0 and tan(most) < MAX_ASIDE,
 			"%d fotogrammi, alzata in %d; %d pixel di sagoma, tinti %d dei suoi %d%s; scarto massimo %.2f gradi" % [
 			ORBIT_FRAMES, lifted, drawn, tinted, own, worst, rad_to_deg(most)])
 
@@ -1252,8 +1235,7 @@ func _hidden_behind(k: int, view: View, own: Drawing) -> Array[Hidden]:
 	return spots
 
 
-# Se il disegno di chi sta davanti entra nella pietra: una sua punta, dove la tocca, non si
-# distingue più da lei, e può prendere qualche pixel di sagoma.
+# Se il disegno di chi sta davanti entra nella pietra con una sua punta.
 func _enters_stone(view: View, place: Place, other: Drawing) -> bool:
 	var feet := Vector3(place.behind.x, _shape.height_at(place.behind), place.behind.y)
 	var seen_from: Vector4 = _eye_of(view, feet, place.turn)

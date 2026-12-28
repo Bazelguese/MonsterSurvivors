@@ -7,6 +7,11 @@ render_mode unshaded, fog_disabled;
 // luce cotta dal forno (ombre portate, angoli chiusi) e dall'atmosfera scelta.
 // Tutto è calcolato sulla posizione nel mondo: la trama non si stira sulle
 // pareti ripide e continua uguale su ogni forma disegnata con questo materiale.
+// Dove si vede, terreno o roccia, lascia il suo segno (lo stencil a 2): solo lì passano le
+// sagome di chi è coperto (shaders/figure_silhouette.gdshader). Ciò che le sta davanti non lo
+// lascia, e il motore disegna prima le distanze: il segno resta solo dove la mappa è la cosa
+// più vicina, in qualunque ordine si disegni.
+stencil_mode write, compare_always, 2;
 
 // --- La mappa (li mette MapTerrain) ---
 // Luce cotta: rosso = sole (sopra 0.5) o ombra portata; verde = angoli chiusi
