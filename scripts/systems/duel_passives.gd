@@ -52,6 +52,8 @@ class Memory:
 	var hammered: bool = false
 	## Ha già diviso un colpo in questo turno del boss (Mal comune).
 	var shared: bool = false
+	## Ha già imitato un compagno in questo giro (Anch'io).
+	var mimicked: bool = false
 	## È intervenuto due volte: nel giro dopo questo non agisce (Straordinari).
 	var overtime: int = 0
 	## È sottoterra perché ce l'ha portato un altro.
@@ -91,6 +93,8 @@ var _reactions_seen: Array[ReactionData] = []
 var _curious_round: int = 0
 ## Testardo: gli elementi a cui il boss non resiste più.
 var stripped: Array[TypeData] = []
+## Contagioso: stato del boss -> chi l'ha lasciato, finché ce l'ha.
+var _infected: Dictionary[int, DuelFighter] = {}
 ## Il domatore è stato colpito in questo attacco.
 var _tamer_struck: bool = false
 ## Il domatore è stato colpito nell'ultimo turno del boss (il sorriso del coniglio).
@@ -158,6 +162,7 @@ func start() -> void:
 		duel._orders.add_free(duel.config.protect_order)
 	for i: int in duel._setup.fighters.size():
 		_land(i)
+		turn_face(i)
 	tell_tags()
 
 
@@ -177,6 +182,8 @@ func begin_turn() -> void:
 		about.answered = false
 		about.hammered = false
 		about.shared = false
+		about.mimicked = false
+	settle_states()
 	if _spare:
 		_spare = false
 		_tell(find(Effect.SAVER), "un'azione in più")
@@ -255,6 +262,7 @@ func _rest_outside() -> void:
 func entered(fighter: int) -> void:
 	_memory.erase(duel._setup.fighters[fighter])
 	_land(fighter)
+	turn_face(fighter)
 	tell_tags()
 
 
@@ -775,6 +783,70 @@ func is_worn_out(fighter: int) -> bool:
 	return fighter >= 0 and fighter < duel._setup.fighters.size() and _of(fighter).overtime == duel._round
 
 
+# --- Il coniglio ---
+
+## Una faccia sola: le mosse del mostro, tranne le firme, sono dell'elemento che cala con le
+## tacche, o da duel_count in su di quello che cresce. Senza la passiva sono com'erano.
+func turn_face(fighter: int) -> void:
+	var who: DuelFighter = duel._setup.fighters[fighter]
+	var line: DuelLineData = duel._lines.line(fighter)
+	var on: bool = has(fighter, Effect.ONE_FACE) and line != null
+	for k: int in who.moves.size():
+		var move: TechniqueData = who.moves[k]
+		if move == null or move.move_kind == TechniqueData.MoveKind.SIGNATURE:
+			continue
+		var element: TypeData = move.source_file().element_in(who.monster, duel.fighter_stage(fighter))
+		if on:
+			element = line.rising_element if duel._lines.value(fighter) >= of(fighter).duel_count else line.falling_element
+		if move.type == element or not on and who.passive == null:
+			continue
+		var turned: TechniqueData = move.duplicate() as TechniqueData
+		turned.origin = move.source_file()
+		turned.type = element
+		who.moves[k] = turned
+
+
+## Anch'io: chi rifà la mossa choice che fighter ha appena usato, e la sua voce ([] = nessuno).
+func mimic(fighter: int, choice: int) -> PackedInt32Array:
+	var moves: Array[TechniqueData] = duel._setup.fighters[fighter].moves
+	if duel.is_over() or choice <= 0 or choice > moves.size():
+		return []
+	for i: int in duel._setup.fighters.size():
+		var common: CommonMovesData = duel._setup.fighters[i].monster.common_moves
+		if i == fighter or not has(i, Effect.ME_TOO) or _of(i).mimicked or common == null or not common.has(moves[choice - 1]):
+			continue
+		var own: Array[TechniqueData] = duel._setup.fighters[i].moves
+		for k: int in own.size():
+			if own[k].source_file() == moves[choice - 1].source_file():
+				_of(i).mimicked = true
+				_tell(i, "anch'io!")
+				return [i, k + 1]
+	return []
+
+
+## Contagioso: il mostro ha lasciato questo stato al boss.
+func left_by(fighter: int, state: int) -> void:
+	if has(fighter, Effect.CONTAGIOUS) and duel._states.has(state):
+		_infected[state] = duel._setup.fighters[fighter]
+	else:
+		_infected.erase(state)
+
+
+## Gli stati che sono finiti lasciano il segno, se il boss non ne ha già uno.
+func settle_states() -> void:
+	for state: int in _infected.keys():
+		if duel._states.has(state):
+			continue
+		var who: int = duel._setup.fighters.find(_infected[state])
+		_infected.erase(state)
+		if duel.is_over() or duel._mark != null or not has(who, Effect.CONTAGIOUS):
+			continue
+		for element: TypeData in duel._setup.fighters[who].monster.elements():
+			if element.element_state == state:
+				duel._set_mark(element, who)
+				_tell(who, "resta il segno")
+
+
 func attack_begins() -> void:
 	_eaten = false
 	_tamer_struck = false
@@ -809,6 +881,7 @@ func tamer_struck() -> void:
 ## L'attacco è finito, intervento compreso: chi scottava lo lascia bruciare, e chi difende il
 ## domatore risponde.
 func attack_over() -> void:
+	settle_states()
 	for i: int in duel._setup.fighters.size():
 		if duel.is_over():
 			return

@@ -756,7 +756,9 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 			Kind.REPEAT:
 				out["second"] = roundi(duel._stats.second_share(fighter) * 100.0)
 			Kind.STATE:
-				out["lasts"] = DuelStats.lasting(effect.tick_amount + effect.per_notch * spent, affinity, longest)
+				var left: int = effect.tick_state if effect.tick_state != TypeData.ElementState.NONE else duel._setup.fighters[fighter].moves[choice - 1].type.element_state if choice > 0 else TypeData.ElementState.NONE
+				# Quelli che durano a giri non si allungano con l'Affinità: prendono i turni del boss.
+				out["lasts"] = 2 + effect.per_notch * spent if DuelStates.lasts_rounds(left) else DuelStats.lasting(effect.tick_amount + effect.per_notch * spent, affinity, longest)
 			Kind.GUARD, Kind.TAUNT, Kind.STEP_IN:
 				out["turns"] = effect.turns + effect.per_notch * spent
 				out["guard"] = roundi(DuelStats.firm(1.0 - effect.amount, affinity) * 100.0)
@@ -1142,6 +1144,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 			states.deepen(state)
 		if data.state_endless:
 			states.make_endless(state)
+		duel._passives.left_by(fighter, state)
 	if launch.torch != null:
 		var passed: DuelMoveEffect = launch.torch.effect
 		states.apply(passed.tick_state, passed.tick_amount, false, 0, 0.0, launch.torch.affinity)
@@ -1304,9 +1307,10 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			var own: TypeData = duel._orders.element_of(duel._setup.fighters[fighter].moves[choice - 1], data)
 			var state: int = effect.tick_state if effect.tick_state != TypeData.ElementState.NONE else own.element_state
 			if state != TypeData.ElementState.NONE:
-				states.apply(state, _state_amount(data, 0) if data.state_doubles else effect.tick_amount + effect.per_notch * launch.spent, effect.longer, 0, 0.0, power)
+				states.apply(state, _state_amount(data, 0) if data.state_doubles else effect.tick_amount + effect.per_notch * launch.spent, effect.longer, effect.per_notch * launch.spent, 0.0, power)
 				if _deep(launch, state):
 					states.deepen(state)
+				duel._passives.left_by(fighter, state)
 			duel._emit_states()
 		Kind.SOAK:
 			duel._help.give_brief_soak(target, effect.amount * power)
@@ -2229,6 +2233,7 @@ func _of_kind(kind: DuelMoveEffect.Kind) -> Array[Placed]:
 func _tick_state(item: Placed) -> void:
 	if item.effect.tick_state != TypeData.ElementState.NONE:
 		states.apply(item.effect.tick_state, item.effect.tick_amount, false, 0, 0.0, item.affinity)
+		duel._passives.left_by(item.owner, item.effect.tick_state)
 		duel._emit_states()
 
 

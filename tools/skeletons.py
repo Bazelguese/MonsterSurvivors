@@ -26,7 +26,7 @@ SKELETONS = {
         ripple rogue_wave shrapnel sirocco skybolt slipstream spore_burst stampede
         static_pulse tail_sweep taproot thorn_volley tide_cannon tremor undermine unfurl upheaval
         water_jet whetstone whiplash wind_shear wither""",
-    "Disturbo": """buried_bolt glass_quake backdraft ball_lightning can_opener coil_shot contagion crosswind doomlight fire_lily evil_eye fan_the_flames
+    "Disturbo": """peekaboo last_laugh buried_bolt glass_quake backdraft ball_lightning can_opener coil_shot contagion crosswind doomlight fire_lily evil_eye fan_the_flames
         full_throttle pile_driver gatekeeper harbinger hot_breath khamsin latch_on miasma ravage scapegoat sea_spray sirocco spore_burst stuzzica
         tangle third_eye tide_cannon transfix tremor upheaval""",
     "Potenziamento": """bloodlust full_throttle incoraggia jump_start nectar_theft overclock pass_the_torch quick_charge
@@ -36,7 +36,7 @@ SKELETONS = {
     "Movimento": """backdraft battering_ram bayonet_charge flash_step fleche flotsam grapple
         ground_pound heatseeker hit_and_run maelstrom riposte rogue_wave slipstream spallata undermine
         unfurl wing_buffet""",
-    "Campo": """bear_trap blaze_trail blight bramble_patch buca caltrops downpour dust_devil
+    "Campo": """last_laugh bear_trap blaze_trail blight bramble_patch buca caltrops downpour dust_devil
         fairy_ring flash_flood flytrap frond_fan headwind honeypot lava_flow live_wire
         puffball shadow_brood shrapnel sinkhole sproutlings stormcatcher thunderhead
         tripwire wildfire khamsin""",

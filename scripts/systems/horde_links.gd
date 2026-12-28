@@ -884,6 +884,12 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				strikes.append([_one(_single_target(target, CombatSystem.TRAP_GRAB_RADIUS)), target])
 			return strikes
 		TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.WARD:
+			if move.stings_every > 0.0:
+				# Last Laugh: al lancio punge solo il più vicino.
+				var near: Vector2 = nearest_enemy_position(_tamer_pos, size)
+				if not near.is_finite():
+					return []
+				return [[_in_area(circle, near, near, move.hit_radius), near]]
 			return [[_in_area(circle, _tamer_pos, _tamer_pos, size), _tamer_pos]]
 		TechniqueData.Effect.SCATTER:
 			return [[PackedInt32Array(HordePicks.of(move).chosen(self, _tamer_pos).keys()), _tamer_pos]]

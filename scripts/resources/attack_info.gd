@@ -388,6 +388,28 @@ static func omens_of(data: MonsterData, count: int) -> Omen:
 
 
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
+## Se lascia lo stato del suo elemento.
+func carries_state() -> bool:
+	match attack_type.element_state if attack_type != null else TypeData.ElementState.NONE:
+		TypeData.ElementState.BURN:
+			return burn_seconds > 0.0
+		TypeData.ElementState.SLOW:
+			return slow_seconds > 0.0
+		TypeData.ElementState.UNBALANCED:
+			return unbalance_seconds > 0.0
+		TypeData.ElementState.WEAKENED:
+			return weaken_seconds > 0.0
+		TypeData.ElementState.CONFUSED:
+			return confuse_seconds > 0.0
+		TypeData.ElementState.CHARGED:
+			return charge_seconds > 0.0
+		TypeData.ElementState.ARMOR_BROKEN:
+			return armor_break_seconds > 0.0
+		TypeData.ElementState.CORRUPTED:
+			return corrupt_seconds > 0.0
+	return false
+
+
 func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
 	copy.downed_multiplier = downed_multiplier

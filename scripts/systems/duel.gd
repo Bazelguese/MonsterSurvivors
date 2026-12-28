@@ -521,6 +521,8 @@ var _riddles: DuelRiddles
 var _reactions: DuelReactions
 ## Chi ha la parola mentre la calamita fa colpire i compagni (-1 = nessuno).
 var _puller: int = -1
+## Anch'io: chi aveva agito, mentre un altro rifà la sua mossa (-1 = nessuno).
+var _mimicked: int = -1
 ## Chi ha appena agito, mentre un compagno lo segue con un attacco base (-1 = nessuno).
 var _leader: int = -1
 ## La classe del domatore: chi rientra, e quanto valgono le sue regole.
@@ -634,6 +636,7 @@ func start(setup: DuelSetup) -> void:
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
 	_reactions = DuelReactions.new(self)
+	_mimicked = -1
 	_puller = -1
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
 	_blows = DuelBlows.new(self)
@@ -642,6 +645,7 @@ func start(setup: DuelSetup) -> void:
 	_pending_order = null
 	_lines.start(setup.fighters, config.move_versions)
 	_lines.changed.connect(_emit_line)
+	_lines.changed.connect(func(fighter: int) -> void: _passives.turn_face(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
 	_rest.clear()
@@ -1033,6 +1037,21 @@ func _next_in_action() -> void:
 	if _puller >= 0:
 		_actor = _puller
 		_puller = -1
+	# Anch'io: chi ha la stessa mossa comune la rifà, gratis.
+	_passives.settle_states()
+	if _mimicked >= 0:
+		_actor = _mimicked
+		_mimicked = -1
+		_passives.is_extra = false
+	else:
+		var copied: PackedInt32Array = _passives.mimic(_actor, _choice)
+		if not copied.is_empty():
+			_mimicked = _actor
+			_actor = copied[0]
+			_passives.is_extra = true
+			_free_attack_open = false
+			_confirm(copied[1], _perform.bind(copied[1], _choice_target), _choice_target)
+			return
 	# In formazione: un compagno aggiunge il suo attacco base, poi si torna a chi ha agito.
 	if _leader >= 0:
 		_actor = _leader

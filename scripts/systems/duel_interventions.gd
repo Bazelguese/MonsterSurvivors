@@ -13,6 +13,8 @@ const Kind = DuelInterventionPart.Kind
 const Span = DuelInterventionPart.Span
 const Who = DuelInterventionPart.Who
 const When = DuelMoveBonus.When
+## NOTCHES con questo count: le toglie tutte, quante che siano, e non ne chiede.
+const ALL_NOTCHES: int = -99
 
 
 ## Un intervento coi numeri di adesso. Senza mossa (fighter -1) è "incassa".
@@ -310,7 +312,7 @@ func blocked(made: Plan) -> String:
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.TAMER_COST and duel._tamer_hp <= roundi(duel._tamer_max_hp * part.amount):
 			return "il domatore non può pagare il prezzo"
-		if part.kind == Kind.NOTCHES and moves.lines.line(made.fighter) != null and moves.lines.value(made.fighter) < -part.count:
+		if part.kind == Kind.NOTCHES and part.count > ALL_NOTCHES and moves.lines.line(made.fighter) != null and moves.lines.value(made.fighter) < -part.count:
 			return "serve %s" % moves.lines.line(made.fighter).counted(-part.count)
 	return ""
 
@@ -1033,4 +1035,5 @@ func _leave_state(part: DuelInterventionPart) -> void:
 		moves.states.apply(state, part.count, false, 0, 0.0, plan.affinity)
 		if plan.locked(TypeData.ElementState.ARMOR_BROKEN) and state != TypeData.ElementState.ARMOR_BROKEN:
 			moves.states.deepen(state)
+		duel._passives.left_by(plan.fighter, state)
 		duel._emit_states()

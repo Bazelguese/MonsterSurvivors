@@ -3224,6 +3224,14 @@ func _has_move(i: int, move: TechniqueData) -> bool:
 	return false
 
 
+# Dove il mostro i tiene la mossa di questo file (-1 = non ce l'ha).
+func _slot_of_file(i: int, move: TechniqueData) -> int:
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == i and _technique_sources[slot] == move:
+			return slot
+	return -1
+
+
 # Quante mosse può tenere un mostro (senza configurazione: nessun limite).
 func _slot_limit() -> int:
 	return config.move_slots if config != null and config.move_slots > 0 else 1 << 30
@@ -4677,6 +4685,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_riddles.launched(technique)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)
+	_inborn.mimic(monster, technique, a, b)
 	_inborn.launched(monster, _queue_slots.is_empty())
 	for property: String in burst_before.keys():
 		technique.set(property, burst_before[property])
@@ -6445,6 +6454,14 @@ func _plan_second(slot: int, technique: TechniqueData, origin: Vector2, a: Vecto
 	# La mossa dopo aspetta anche lei.
 	if not _queue_slots.is_empty():
 		_landing_wait = maxf(_landing_wait, wait)
+		landing_awaited.emit(_landing_wait)
+
+
+# Anch'io: il mostro monster rifà gratis la mossa di un compagno, appena dopo di lui.
+func _repeat_later(slot: int, technique: TechniqueData, monster: int, a: Vector2, b: Vector2) -> void:
+	_seconds_due.append([SECOND_TIME_SECONDS, slot, technique, a, b, 1.0, monster])
+	if not _queue_slots.is_empty():
+		_landing_wait = maxf(_landing_wait, SECOND_TIME_SECONDS)
 		landing_awaited.emit(_landing_wait)
 
 

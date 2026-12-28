@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/last_laugh.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/harvest.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/tail_sting.tres" id="sting"]
+[ext_resource type="Resource" path="res://data/vfx/last_laugh.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 66
+trains = 1
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Last Laugh"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+from_tamer = true
+radius = 3.6
+damage = 7.0
+cooldown = 26.0
+duration = 6.0
+hit_radius = 0.7
+stings_every = 0.4
+sting_sheet = ExtResource("sting")
+gauge_gain = 5.0
+gauge_text = "apre il sorriso del tutto, e lo lascia così"
+effect = 27
+duel = ExtResource("duel_version")
+character = ExtResource("character")

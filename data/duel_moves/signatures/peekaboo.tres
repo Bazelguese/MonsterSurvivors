@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/peekaboo_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 10
+tick_amount = 1
+per_notch = 1
+
+[sub_resource type="Resource" id="iv_part_bonus_1"]
+script = ExtResource("2")
+when = 21
+per_count = 0.1
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.33
+bonus = SubResource("iv_part_bonus_1")
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 15
+count = -99
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Salta fuori all'ultimo momento e il boss esita: −33%, e un altro 10% per ogni dente. Il sorriso si chiude."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+opening = ExtResource("opening")
+act = 1
+text = "Alza la maschera e il boss resta sorpreso: colpisce più piano. Chiude il sorriso: ogni dente lo fa durare un turno in più."
+note = "indebolito, turni del boss: {lasts}"
+notch_spend = -1
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3

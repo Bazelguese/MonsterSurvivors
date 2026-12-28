@@ -2536,6 +2536,8 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 
 # Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
 func _apply_attack_states(i: int, attack: AttackInfo) -> void:
+	if not _notes.contagious.is_empty():
+		_notes.infects(attack, _hit_source)
 	if attack.pass_radius > 0.0 and attack.attack_type != null:
 		_pass_attack[i] = attack
 	# I rovi di un mostro: chi l'ha punto e quando (Radici profonde).
@@ -2740,6 +2742,7 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_omens.spreaders = _with(passives, PassiveData.Effect.WORD_OF_MOUTH)
 	_notes.stubborn = _with(passives, PassiveData.Effect.HARD_HEADED)
 	_notes.collectors = _with(passives, PassiveData.Effect.COLLECTOR)
+	_notes.contagious = _with(passives, PassiveData.Effect.CONTAGIOUS)
 	for source: int in _leftovers.keys():
 		if not _scavengers.has(source):
 			_leftovers.erase(source)

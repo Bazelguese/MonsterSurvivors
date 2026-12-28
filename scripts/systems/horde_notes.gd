@@ -19,6 +19,8 @@ var _first: PackedInt64Array = PackedInt64Array()
 var _collected: PackedByteArray = PackedByteArray()
 var stubborn: Dictionary[int, PassiveData] = {}
 var collectors: Dictionary[int, PassiveData] = {}
+## Contagioso: chi cade con uno stato messo da loro lo passa al più vicino.
+var contagious: Dictionary[int, PassiveData] = {}
 ## Se il nemico che si sta colpendo era trattenuto prima del colpo.
 var _was_held: bool = false
 ## Le imprese di questo fotogramma: [cosa, chi] -> quante.
@@ -64,6 +66,12 @@ func after(i: int, attack: AttackInfo) -> void:
 	if not collectors.is_empty() and _collected[i] == 0 and _horde._states_on(i) >= COLLECTION:
 		_collected[i] = 1
 		_horde._topple(i)
+
+
+## Il colpo attack di source sta per lasciare i suoi stati a qualcuno.
+func infects(attack: AttackInfo, source: int) -> void:
+	if contagious.has(source) and attack.pass_radius <= 0.0 and attack.carries_state():
+		attack.pass_radius = contagious[source].radius
 
 
 ## Il nemico i è appena caduto.

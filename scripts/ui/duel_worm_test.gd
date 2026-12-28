@@ -110,7 +110,7 @@ func _check_quake() -> void:
 		_same([hits[-1], _rings(), _boss_states().has(S.UNBALANCED)], [told, rings, true], "con %d anelli: quello che promette, restano accesi, il boss è sbilanciato" % rings)
 	_check(absf(hits[1] / float(hits[0]) - 1.6) < 0.05, "cinque anelli: +60%% (%s)" % [hits])
 	_pass_round()
-	_check(_duel.is_tired(0) or true, "poi riposa")
+	_check((_duel._rest.get(Vector2i(0, 2), 0) as int) >= _duel._round, "al giro dopo riposa")
 	# In difesa: un terzo in meno, e meno ancora per ogni anello.
 	var takes: PackedFloat32Array = []
 	for rings: int in [-1, 0, 4]:

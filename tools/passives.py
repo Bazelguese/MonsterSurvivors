@@ -148,6 +148,15 @@ PASSIVES = {
     "straordinari": ("Straordinari", "OVERTIME",
         "Può usare una mossa ancora in ricarica. Dopo ricominciano tutte da capo.",
         "può intervenire due volte nello stesso turno del boss. Al giro dopo non agisce.", {}),
+    "una_faccia_sola": ("Una faccia sola", "ONE_FACE",
+        "Fino a 2 denti tutte le sue mosse sono di Natura, da 3 tutte di Corruzione. Le firme no.",
+        "fino a 2 denti tutte le sue mosse sono di Natura, da 3 tutte di Corruzione. Le firme no.", {"duel_count": 3}),
+    "contagioso": ("Contagioso", "CONTAGIOUS",
+        "Se un nemico cade con uno stato messo da lui, lo prende il più vicino.",
+        "quando un suo stato sul boss finisce, resta il segno.", {"radius": 4.5}),
+    "anch_io": ("Anch'io", "ME_TOO",
+        "Se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per raffica.",
+        "se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per giro.", {}),
 }
 
 # mostro: normale, normale, nascosta
@@ -166,6 +175,7 @@ WHO = {
     "sfinge": ("domanda_doppia", "braccio_destro", "curioso"),
     "squalo": ("stesso_tubo", "testardo", "sull_incudine"),
     "lombrico": ("sente_tremare", "mal_comune", "straordinari"),
+    "coniglio": ("una_faccia_sola", "contagioso", "anch_io"),
 }
 
 

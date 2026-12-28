@@ -684,23 +684,407 @@ class GlassQuakeHit(Hit):
                     spray(1782, 26, 0, 4, (60, 200), (50, 150), 0.32, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.8), size=(1, 2)))
 
 
+# ---------------------------------------------------------------------------
+# Il coniglio: nella partita, poi nel duello
+# ---------------------------------------------------------------------------
+
+def leaf(frame, x, y, long, wide, turn, alpha=1.0, bright=0):
+    """Una foglia (l'orecchio del coniglio) che parte da x,y e punta verso turn: orlo, lama, nervatura."""
+    c, s = math.cos(turn), math.sin(turn)
+    for grow, step in ((1.0, 1), (0.8, 3 + bright), (0.52, 5 + bright)):
+        slices = max(int(long / 0.9), 8)
+        for k in range(slices + 1):
+            u = k / slices
+            half = wide * grow * math.sin(math.pi * u ** 0.75) ** 0.8
+            px, py = x + c * long * u, y + s * long * u
+            capsule(frame, px + s * half, py - c * half, px - s * half, py + c * half, 0.8, step, MAIN, alpha)
+    capsule(frame, x, y, x + c * long * 0.92, y + s * long * 0.92, 0.6, 7, MAIN, alpha)
+
+
+class EarThorn(Effect):
+    """Spina: una spina lunga e storta cala di sbieco, si pianta, trema e si spezza."""
+
+    RADIUS = 0.4
+    SIZE = (44, 52)
+    ORIGIN = (22, 40)
+    SECONDS = 0.34
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t
+        fall = ease_out(clamp01(t / 0.06))
+        gone = clamp01((t - 0.2) / 0.13)
+        shake = math.sin(t * 90) * 1.6 * (1.0 - clamp01((t - 0.06) / 0.12)) if t > 0.06 else 0.0
+        tip = (0.0, -1.0 - 20 * (1.0 - fall))
+        root = (tip[0] + 9 + shake, tip[1] - 24)
+        for half, step in ((3.4, 1), (2.2, 4), (0.9, 7)):
+            for k in range(13):
+                u = k / 12
+                x = tip[0] + (root[0] - tip[0]) * u + 3.0 * math.sin(math.pi * u)
+                y = tip[1] + (root[1] - tip[1]) * u + 14 * gone * u
+                frame.disc(x, y, half * u ** 0.7 + 0.3, step, MAIN, 1.0 - gone)
+        if t > 0.05:
+            k = clamp01((t - 0.05) / 0.14)
+            frame.ring(0, 0, 3 + 8 * ease_out(k), 2.0 * (1.0 - k) + 0.4, 6, MAIN, 1.0 - k)
+            for n in range(4):
+                a = -math.pi * (0.14 + 0.24 * n)
+                far = 4 + 11 * ease_out(k)
+                chip(frame, math.cos(a) * far, math.sin(a) * far * 0.9 + 14 * k * k, 2.2 * (1.0 - 0.6 * k), n + t * 16, MAIN, 1.0 - 0.7 * k)
+        frame.glow(0, -8, 12.0, 0.35 * (1.0 - gone))
+
+
+class EarThorn3D:
+    """Spina: la spina in piedi, il cerchietto a terra, due foglioline."""
+
+    RADIUS = EarThorn.RADIUS
+    GROUND = "ear_thorn3d_ground"
+    BODY = "ear_thorn3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(1741), SPARK, 6, 6, (30, 90), (0.1, 0.24))
+        return out
+
+
+class Peekaboo(Effect):
+    """Peekaboo: attorno al domatore si alzano foglie chiuse come mani davanti agli occhi; restano un attimo, poi si spalancano tutte insieme e un cerchio chiaro corre fuori."""
+
+    RADIUS = 2.0
+    SIZE = (112, 104)
+    ORIGIN = (56, 66)
+    SECONDS = 0.8
+    PREVIEW = "nature"
+    LEAVES = 12
+    OPENS = 0.24
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        rise = ease_out(clamp01(t / 0.12))
+        open_ = ease_out(clamp01((t - self.OPENS) / 0.1))
+        gone = clamp01((t - 0.5) / 0.28)
+        frame.ring(0, 0, reach * 0.92 * rise, 1.3, 4, MAIN, (1.0 - open_) * rise)
+        k = clamp01((t - self.OPENS) / 0.22)
+        if 0.0 < k < 1.0:
+            frame.ring(0, 0, reach * (0.55 + 0.42 * ease_out(k)), 4.0 * (1.0 - k) + 0.6, 7, MAIN, 1.0 - k * 0.7)
+        for n in sorted(range(self.LEAVES), key=lambda n: math.sin(math.tau * (n + 0.5) / self.LEAVES)):
+            a = math.tau * (n + 0.5) / self.LEAVES
+            c, s = math.cos(a), math.sin(a)
+            x, y = c * reach * 0.78, s * reach * 0.78 * GROUND
+            # Chiusa sta dritta; aperta cade in fuori, a coppie una di qua e una di là.
+            lean = (c * 0.95 + (0.3 if n % 2 else -0.3)) * open_
+            tall = (10 + 1.5 * (n % 3)) * rise * (1.0 - 0.35 * open_)
+            leaf(frame, x, y, tall, 3.0 * (1.0 - 0.25 * open_), -math.pi / 2 + lean, 1.0 - gone, 1 if open_ > 0.5 and t < 0.42 else 0)
+        frame.glow(0, -10, 40.0, 0.35 * open_ * (1.0 - gone))
+
+
+class Peekaboo3D:
+    """Peekaboo: le foglie in piedi, i cerchi a terra, qualche fogliolina che vola quando si aprono."""
+
+    RADIUS = Peekaboo.RADIUS
+    GROUND = "peekaboo3d_ground"
+    BODY = "peekaboo3d_body"
+    LIGHT = (0.5, 2.2, 0.24, 0.25)
+
+    @staticmethod
+    def particles():
+        r = Rng(1751)
+        out = Emitter()
+        reach = Peekaboo.RADIUS * PPU
+        for _ in range(16):
+            turn, push = around(r), r.range(20, 70)
+            out.add(GRIT, (math.cos(turn) * reach * 0.8, r.range(6, 14), math.sin(turn) * reach * 0.8), (math.cos(turn) * push, r.range(50, 120), math.sin(turn) * push), r.range(0.35, 0.6), r.pick([1, 2, 2]), step=r.pick([4, 5, 6]), delay=Peekaboo.OPENS)
+        return out
+
+
+class LastLaugh(Lasting):
+    """Last Laugh: attorno al domatore il bordo è un sorriso: due file di denti che si aprono e si chiudono piano, spezzate in tre bocche, con la punta agli angoli."""
+
+    RADIUS = 3.6
+    SIZE = (150, 128)
+    ORIGIN = (75, 64)
+    LOOP = 1.0
+    SECONDS = 1.6
+    PREVIEW = "corruption"
+    GRINS = 3
+    TEETH = 9
+
+    def draw(self, frame):
+        show, phase, gone = loop_times(self)
+        reach = self.RADIUS * PPU
+        alpha = 1.0 - gone
+        drawn = ease_out(clamp01(self.t / self.INTRO))
+        gape = 0.6 + 0.4 * math.cos(math.tau * phase)
+        turn = math.pi / 2
+        grounded = hasattr(frame, "begin_ground")
+        if grounded:
+            frame.begin_ground()
+        for g in range(self.GRINS):
+            middle = turn + math.tau * g / self.GRINS
+            half = 0.8 * drawn
+            steps = self.TEETH * 6
+            outer, inner = [], []
+            for k in range(steps + 1):
+                u = k / steps * 2.0 - 1.0
+                a = middle + half * u
+                # La bocca si stringe agli angoli e si apre in mezzo.
+                wide = (1.0 - abs(u) ** 2.2) * 0.1 * (0.5 + 0.5 * gape)
+                c, s = math.cos(a), math.sin(a)
+                outer.append((c * reach * (0.88 + wide), s * reach * (0.88 + wide)))
+                inner.append((c * reach * (0.88 - wide), s * reach * (0.88 - wide)))
+            for (ox, oy), (ix, iy) in zip(outer, inner):
+                capsule(frame, ox, oy * GROUND, ix, iy * GROUND, 1.0, 1, MAIN, alpha * 0.85)
+            # I denti: uno su, uno giù, larghi alla gengiva e a punta.
+            for k in range(3, steps - 3):
+                at = k % 6
+                deep = max(0.0, 1.0 - abs(at - 3) / 2.2) * 0.86
+                if deep <= 0.0:
+                    continue
+                roots, ends = (outer, inner) if (k // 6) % 2 else (inner, outer)
+                (rx, ry), (ex, ey) = roots[k], ends[k]
+                capsule(frame, rx, ry * GROUND, rx + (ex - rx) * deep, (ry + (ey - ry) * deep) * GROUND, 0.8, 7, MAIN, alpha)
+            for path in (outer, inner):
+                for p, q in zip(path, path[1:]):
+                    capsule(frame, p[0], p[1] * GROUND, q[0], q[1] * GROUND, 0.7, 5, MAIN, alpha)
+        if grounded:
+            frame.end_ground()
+
+
+class LastLaugh3D:
+    """Last Laugh: il sorriso inciso a terra; dagli angoli delle bocche sale qualche scintilla rosa."""
+
+    RADIUS = LastLaugh.RADIUS
+    GROUND = "last_laugh3d_ground"
+    BODY = None
+    REPEAT = LastLaugh.LOOP
+
+    @staticmethod
+    def particles():
+        r = Rng(1761)
+        out = Emitter()
+        reach = LastLaugh.RADIUS * PPU
+        for n in range(12):
+            turn = math.pi / 2 + math.tau * (n % 3) / 3 + (0.86 if n % 2 else -0.86)
+            out.add(EMBER, (math.cos(turn) * reach * 0.9, 1, math.sin(turn) * reach * 0.9), (r.range(-6, 6), r.range(16, 34), r.range(-6, 6)), r.range(0.4, 0.7), step=r.pick([5, 6]), delay=r.range(0.0, 0.9), bounce=False)
+        return out
+
+
+def tail(frame, points, bone, alpha=1.0):
+    """La coda d'osso: una vertebra per punto, con la sua spina, più sottile verso il pungiglione."""
+    count = len(points)
+    for half, step in ((0.62, 1), (0.34, 4)):
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            capsule(frame, ax, ay, bx, by, bone * half, step, GREY, alpha)
+    for n, (x, y) in enumerate(points):
+        u = n / (count - 1)
+        size = bone * (1.0 - 0.45 * u)
+        px, py = points[min(n + 1, count - 1)]
+        qx, qy = points[max(n - 1, 0)]
+        c, s = join_way(qx, qy, px, py)
+        for side in (-1, 1):
+            capsule(frame, x, y, x - side * s * size * 2.0 - c * size * 0.8, y + side * c * size * 2.0 - s * size * 0.8, 0.8, 4, GREY, alpha)
+        frame.disc(x, y, size + 0.9, 1, GREY, alpha)
+        frame.disc(x, y, size, 5, GREY, alpha)
+        frame.disc(x - size * 0.3, y - size * 0.3, size * 0.45, 7, GREY, alpha)
+
+
+def spaced(points, count):
+    """La stessa strada, con count punti a distanza uguale."""
+    run = [0.0]
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        run.append(run[-1] + math.hypot(bx - ax, by - ay))
+    out = []
+    for n in range(count):
+        want = run[-1] * n / (count - 1)
+        k = min(max(sum(1 for r in run if r < want), 1), len(points) - 1)
+        u = (want - run[k - 1]) / ((run[k] - run[k - 1]) or 1.0)
+        out.append((points[k - 1][0] + (points[k][0] - points[k - 1][0]) * u, points[k - 1][1] + (points[k][1] - points[k - 1][1]) * u))
+    return out
+
+
+def join_way(ax, ay, bx, by):
+    far = math.hypot(bx - ax, by - ay) or 1.0
+    return (bx - ax) / far, (by - ay) / far
+
+
+def stinger(frame, x, y, size, turn, alpha=1.0, hot=False):
+    """Il pungiglione: una falce che finisce in x,y e arriva da turn."""
+    for grow, step in ((1.0, 1), (0.76, 7 if hot else 4), (0.4, 7 if hot else 6)):
+        for k in range(15):
+            u = k / 14
+            a = turn + 0.9 * (u - 0.2)
+            px, py = x + math.cos(a) * size * u, y + math.sin(a) * size * u
+            frame.disc(px, py, size * 0.27 * grow * math.sin(math.pi * min(u * 0.9 + 0.06, 1.0)) ** 0.7 + 0.3, step, MAIN, alpha)
+
+
+class TailSting(Effect):
+    """La puntura di Last Laugh: la coda d'osso scende ad arco, il pungiglione rosa affonda, e la coda si ritira di scatto."""
+
+    RADIUS = 0.7
+    SIZE = (72, 84)
+    ORIGIN = (36, 66)
+    SECONDS = 0.36
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        t = self.t
+        down = ease_out(clamp01(t / 0.07))
+        back = clamp01((t - 0.18) / 0.16)
+        alpha = 1.0 - back ** 2
+        tip = (0.0, -2 - 30 * (1.0 - down) - 26 * back)
+        points = []
+        for n in range(8):
+            u = n / 7
+            points.append((22 * (1 - u) ** 1.6 - 9 * math.sin(math.pi * u) + 4 * u, tip[1] - 9 - 44 * (1 - u) ** 0.8))
+        tail(frame, points, 2.9, alpha)
+        stinger(frame, tip[0], tip[1], 15, -1.5, alpha, 0.05 < t < 0.12)
+        k = clamp01((t - 0.06) / 0.2)
+        if 0.0 < k < 1.0:
+            frame.ring(0, 0, 4 + 11 * ease_out(k), 2.6 * (1.0 - k) + 0.4, 6, MAIN, 1.0 - k)
+            for n in range(5):
+                a = -math.pi * (0.12 + 0.19 * n)
+                far = 4 + 16 * ease_out(k)
+                frame.disc(math.cos(a) * far, math.sin(a) * far * 0.9 + 14 * k * k, 1.9 * (1.0 - k) + 0.4, 5, MAIN, 1.0 - 0.5 * k)
+        frame.glow(0, -8, 16.0, 0.45 * (1.0 - k))
+
+
+class TailSting3D:
+    """La puntura: la coda in piedi, il cerchio a terra, gocce rosa."""
+
+    RADIUS = TailSting.RADIUS
+    GROUND = "tail_sting3d_ground"
+    BODY = "tail_sting3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(1771), SPARK, 9, 6, (50, 120), (0.12, 0.3), )
+        return out
+
+
+class PeekabooHit(Hit):
+    """Peekaboo nel duello: due foglie grandi si chiudono davanti alla faccia del boss, un attimo di niente, poi si spalancano in un lampo di petali e trattini di stupore."""
+
+    PREVIEW = "nature"
+    SIZE = (220, 190)
+    ORIGIN = (110, 172)
+    BITE = 0.34
+    SECONDS = 1.25
+    FADE = 0.25
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        close = ease_out(clamp01(t / 0.14))
+        open_ = ease_out(clamp01(u / 0.12)) if u > 0.0 else 0.0
+        shiver = math.sin(t * 60) * 1.5 if 0.16 < t < self.BITE else 0.0
+        if u > 0.0:
+            for n in range(16):
+                a = math.tau * (n + 0.5 * (n % 2)) / 16
+                near = 26 + 50 * ease_out(clamp01(u / 0.3))
+                far = near + (26 if n % 2 else 16) * (1.0 - clamp01(u / 0.45))
+                if far - near > 1.0:
+                    for half, step in ((2.6, 3), (1.3, 7)):
+                        capsule(frame, math.cos(a) * near, CHEST - 26 + math.sin(a) * near, math.cos(a) * far, CHEST - 26 + math.sin(a) * far, half * (1.0 - clamp01(u / 0.45)), step)
+        for side in (-1, 1):
+            # Chiuse stanno una sull'altra davanti alla faccia; aperte cadono ai lati.
+            root = (side * (30 + 34 * open_ + 40 * (1.0 - close)), CHEST + 34 + 18 * open_)
+            turn = -math.pi / 2 - side * (0.42 * close - 1.25 * open_)
+            leaf(frame, root[0] + shiver * side, root[1], 104 * (0.5 + 0.5 * close) * (1.0 - 0.18 * open_), 27 * (1.0 - 0.3 * open_), turn, alpha, 1 if 0.0 < u < 0.2 else 0)
+        if u > 0.0:
+            for n in range(3):
+                x = (n - 1) * 34
+                up = 12 * ease_out(clamp01((u - 0.05 * n) / 0.16))
+                y = CHEST - 82 - (10 if n == 1 else 0) - up
+                if u > 0.05 * n:
+                    for grow, step in ((1.0, 1), (0.62, 7)):
+                        capsule(frame, x, y - 20, x, y - 5, 4.6 * grow, step, MAIN, alpha)
+                        frame.disc(x, y + 6, 4.6 * grow, step, MAIN, alpha)
+        pop(frame, 0, CHEST - 26, u, 30, 70.0, 0.14)
+        frame.glow(0, CHEST - 20, 80.0, 0.4 * alpha * open_)
+
+    @staticmethod
+    def particles():
+        return join(spray(1781, 30, 0, 80, (50, 180), (0, 150), 0.34, kind=GRIT, steps=(4, 5, 6), life=(0.5, 0.9), size=(2, 3)),
+                    spray(1782, 18, 0, 90, (40, 140), (20, 120), 0.35, life=(0.2, 0.5), size=(1, 2)))
+
+
+class LastLaughSting(Shot):
+    """Last Laugh nel duello: la coda d'osso scende da dietro, ad arco sopra il boss, e il pungiglione gli affonda nel petto; dalla ferita si apre un sorriso rosa."""
+
+    PREVIEW = "corruption"
+    SIZE = (230, 210)
+    ORIGIN = (115, 190)
+    BITE = 0.2
+    SECONDS = 1.15
+    FADE = 0.2
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        down = clamp01(t / self.BITE) ** 2
+        back = ease_out(clamp01((u - 0.42) / 0.3))
+        tip = (4 + 26 * (1.0 - down) + 30 * back, CHEST - 58 * (1.0 - down) - 66 * back)
+        points = []
+        for n in range(40):
+            v = n / 39
+            x = 96 * (1 - v) ** 1.3 + (tip[0] + 12) * v - 26 * math.sin(math.pi * v)
+            y = -14 * (1 - v) ** 3 + (tip[1] - 34) * v - 118 * math.sin(math.pi * v ** 0.8) * (1 - v * 0.62)
+            points.append((x, max(y, -182)))
+        points = spaced(points, 13)
+        # Il sorriso che si apre dal colpo, dietro la coda.
+        wide = ease_out(clamp01(u / 0.18)) if u > 0.0 else 0.0
+        shut = clamp01((u - 0.55) / 0.3)
+        if wide > 0.02:
+            path = []
+            for k in range(25):
+                s = k / 24 * 2 - 1
+                x = 58 * wide * s
+                low = CHEST + 4 + 20 * (1.0 - s * s) * wide - 16 * abs(s) ** 3 * wide
+                path.append((x, low, 15 * (1.0 - s ** 4) * wide * (1.0 - shut)))
+            for x, y, half in path:
+                capsule(frame, x, y - half, x, y + half, 3.2, 1, MAIN, alpha)
+            for k, (x, y, half) in enumerate(path[1:-1]):
+                tooth = 0.9 if k % 2 else 0.15
+                capsule(frame, x, y - half, x, y - half + half * tooth, 1.9, 7, MAIN, alpha)
+                capsule(frame, x + 2, y + half, x + 2, y + half - half * (1.05 - tooth), 1.9, 6, MAIN, alpha)
+            for (ax, ay, ah), (bx, by, bh) in zip(path, path[1:]):
+                for sign in (-1, 1):
+                    capsule(frame, ax, ay + sign * ah, bx, by + sign * bh, 1.7, 5, MAIN, alpha)
+        tail(frame, points, 6.4, alpha)
+        stinger(frame, tip[0], tip[1], 40, -1.25, alpha, 0.0 < u < 0.07)
+        pop(frame, 0, CHEST, u, 28, 62.0, 0.13)
+        frame.glow(0, CHEST, 70.0, 0.4 * alpha * (1.0 - clamp01(u / 0.5)))
+
+    @staticmethod
+    def particles():
+        return join(spray(1791, 30, 0, 60, (50, 200), (-20, 130), 0.2, life=(0.2, 0.5), size=(1, 2)),
+                    spray(1792, 14, 0, 56, (30, 100), (40, 120), 0.22, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.8), size=(2, 3)))
+
+
 TWO_SHEETS = {"headbutt": Headbutt, "headbutt3d_ground": part(Headbutt, "ground"), "headbutt3d_body": part(Headbutt, "body"),
               "pile_driver": PileDriver, "pile_driver3d_ground": part(PileDriver, "ground"), "pile_driver3d_body": part(PileDriver, "body"),
               "full_throttle": FullThrottle, "full_throttle3d_one": stood(FullThrottle),
               "glass_spark": GlassSpark, "glass_spark3d_body": part(GlassSpark, "body"),
               "buried_bolt": BuriedBolt, "buried_bolt3d_ground": part(BuriedBolt, "ground"), "buried_bolt3d_body": part(BuriedBolt, "body"),
               "glass_quake": GlassQuake, "glass_quake3d_ground": part(GlassQuake, "ground"), "glass_quake3d_body": part(GlassQuake, "body"),
-              "bodyguard": Bodyguard, "bodyguard3d_ground": part(Bodyguard, "ground")}
+              "bodyguard": Bodyguard, "bodyguard3d_ground": part(Bodyguard, "ground"),
+              "ear_thorn": EarThorn, "ear_thorn3d_ground": part(EarThorn, "ground"), "ear_thorn3d_body": part(EarThorn, "body"),
+              "peekaboo": Peekaboo, "peekaboo3d_ground": part(Peekaboo, "ground"), "peekaboo3d_body": part(Peekaboo, "body"),
+              "last_laugh": LastLaugh, "last_laugh3d_ground": part(LastLaugh, "ground"),
+              "tail_sting": TailSting, "tail_sting3d_ground": part(TailSting, "ground"), "tail_sting3d_body": part(TailSting, "body")}
 TWO_VOLUMES = {"headbutt3d": Headbutt3D, "pile_driver3d": PileDriver3D,
                "full_throttle3d": span_volume("FullThrottle3D", FullThrottle.__doc__, "full_throttle3d_one", FullThrottle.RADIUS, 11, 14.0, full_throttle_bits),
-               "glass_spark3d": GlassSpark3D, "buried_bolt3d": BuriedBolt3D, "glass_quake3d": GlassQuake3D, "bodyguard3d": Bodyguard3D}
+               "glass_spark3d": GlassSpark3D, "buried_bolt3d": BuriedBolt3D, "glass_quake3d": GlassQuake3D, "bodyguard3d": Bodyguard3D,
+               "ear_thorn3d": EarThorn3D, "peekaboo3d": Peekaboo3D, "last_laugh3d": LastLaugh3D, "tail_sting3d": TailSting3D}
 TWO_LINKS = {"signatures/pile_driver": "pile_driver", "signatures/full_throttle": "full_throttle",
-             "signatures/buried_bolt": "buried_bolt", "signatures/glass_quake": "glass_quake", "body/bodyguard": "bodyguard"}
-TWO_EXTRA_LIBRARY = ["headbutt", "glass_spark"]
+             "signatures/buried_bolt": "buried_bolt", "signatures/glass_quake": "glass_quake", "body/bodyguard": "bodyguard",
+             "signatures/peekaboo": "peekaboo", "signatures/last_laugh": "last_laugh"}
+TWO_EXTRA_LIBRARY = ["headbutt", "glass_spark", "ear_thorn", "tail_sting"]
 TWO_HITS = {
     "signatures/pile_driver": ("pile_driver_hit", PileDriverHit, "PUSH"),
     "signatures/full_throttle": ("full_throttle_hit", FullThrottleHit, "PUSH"),
     "signatures/buried_bolt": ("buried_bolt_hit", BuriedBoltHit, "SHOCK"),
     "signatures/glass_quake": ("glass_quake_hit", GlassQuakeHit, "TRIP"),
+    "signatures/peekaboo": ("peekaboo_hit", PeekabooHit, "TWIST"),
 }
-TWO_MOMENTS = {}
+TWO_MOMENTS = {"trigger_sheet": {"signatures/last_laugh": ("last_laugh_sting", LastLaughSting, None)}}

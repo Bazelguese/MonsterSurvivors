@@ -64,6 +64,10 @@ var _leaps: Dictionary[int, bool] = {}
 ## Straordinari: chi li ha già fatti, e chi può farli adesso.
 var _spent: Dictionary[int, bool] = {}
 var _late_told: PackedInt32Array = PackedInt32Array()
+## Anch'io: chi ha già imitato un compagno in questa raffica.
+var _mimicked: Dictionary[int, bool] = {}
+## Una faccia sola: chi ha le mosse dell'elemento che comanda.
+var _faced: Dictionary[int, bool] = {}
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
@@ -128,6 +132,8 @@ func advance(sim_delta: float) -> void:
 		if _asleep[i] <= 0.0 or with(i, Effect.SLEEPER) == null:
 			_wake(i)
 	for i: int in _squad.monsters.size():
+		if _faced.has(i) or with(i, Effect.ONE_FACE) != null:
+			_turn_face(i)
 		if _squad._is_out(i) and not _squad._is_down(i):
 			_wait_in_reserve(i, sim_delta)
 		elif with(i, Effect.HOT_ARMOR) != null:
@@ -237,6 +243,47 @@ func landed(m: int) -> void:
 		target = _squad.horde.nearest_enemy_position(from, move.attack_range)
 	if target.is_finite():
 		_squad._launch_second(slot, m, from, from + _squad._direction_to(from, target) * move.attack_range, 1.0)
+
+
+# --- Il coniglio: Una faccia sola, Anch'io -------------------------------------
+
+# Una faccia sola: col sorriso basso tutte le mosse, tranne le firme, sono dell'elemento che
+# cala, con quello largo dell'elemento che cresce. Senza la passiva tornano com'erano.
+func _turn_face(m: int) -> void:
+	var gauge: GaugeData = _squad._gauges.of(m)
+	var on: bool = with(m, Effect.ONE_FACE) != null and gauge != null
+	if on:
+		_faced[m] = true
+	else:
+		_faced.erase(m)
+	var changed: bool = false
+	for slot: int in _squad._techniques.size():
+		var move: TechniqueData = _squad._techniques[slot]
+		if _squad._technique_owner[slot] != m or move.move_kind == TechniqueData.MoveKind.SIGNATURE:
+			continue
+		var element: TypeData = move.source_file().element_in(_squad.monsters[m], _squad._stage[m])
+		if on:
+			element = gauge.rising_element if floorf(_squad._gauges.value(m) + 0.001) >= gauge.high_from else gauge.falling_element
+		if move.type != element:
+			move.type = element
+			changed = true
+	if changed:
+		_squad.techniques_changed.emit(_squad._techniques, _squad._technique_owners(), _squad._technique_owner)
+
+
+## Il mostro m ha lanciato move verso a e b: chi fa tutto quello che fanno gli altri, se ha la
+## stessa mossa comune, la rifà subito dopo.
+func mimic(m: int, move: TechniqueData, a: Vector2, b: Vector2) -> void:
+	for i: int in _squad.monsters.size():
+		if i == m or _mimicked.has(i) or with(i, Effect.ME_TOO) == null or _squad._arriving[i] == 1 or _squad._obstacle_leap[i] == 1:
+			continue
+		var common: CommonMovesData = _squad.monsters[i].common_moves
+		var slot: int = _squad._slot_of_file(i, move.source_file())
+		if common == null or not common.has(move) or slot == -1:
+			continue
+		_mimicked[i] = true
+		_squad._techniques[slot].ally = move.ally
+		_squad._repeat_later(slot, _squad._techniques[slot], i, _squad._world_positions[i] if move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE else a, b)
 
 
 # --- La terra che trema: Sente tremare ----------------------------------------
@@ -552,6 +599,7 @@ func open_burst() -> void:
 	_launchers.clear()
 	_rebounded.clear()
 	_felt.clear()
+	_mimicked.clear()
 	_shots = 0
 	_seen.clear()
 	_is_over = false

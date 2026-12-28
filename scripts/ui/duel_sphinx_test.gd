@@ -218,6 +218,8 @@ func _check_shielding() -> void:
 	for seals: int in [-1, 0, 2]:
 		_sphinx(Effect.NONE, maxi(seals, 0))
 		_one_attack(null, 1, 40)
+		# Un enigma sorteggiato potrebbe risolversi da solo, e dare un sigillo in più.
+		_hush()
 		_wait_help(0, 2)
 		_hush()
 		var life: float = _duel._life[1]

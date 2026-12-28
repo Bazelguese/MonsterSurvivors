@@ -53,6 +53,12 @@ MOVES = {
     "glass_quake": ("Glass Quake", "earth", "domino", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=2.2, damage=16.0, cooldown=15.0,
         gauge_text="cresce con gli anelli accesi, e non li spegne", gauge_damage_bonus=0.8, gauge_area_bonus=0.9, effect="DAMAGE")),
+    "peekaboo": ("Peekaboo", "nature", "helper", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.0, damage=0.0, cooldown=9.0, weaken_fraction=0.6, weaken_seconds=6.0,
+        gauge_spend=ALL, gauge_text="chiude il sorriso: più era largo, più è grande", gauge_area_bonus=1.5, effect="WARD")),
+    "last_laugh": ("Last Laugh", "corruption", "harvest", dict(
+        shape=NO_AIM, from_tamer=True, radius=3.6, damage=7.0, cooldown=26.0, duration=6.0, hit_radius=0.7, stings_every=0.4, sting_sheet="tail_sting",
+        gauge_gain=5.0, gauge_text="apre il sorriso del tutto, e lo lascia così", effect="WARD")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -89,6 +95,12 @@ DUEL = {
                     "lo sbilancia", dict(damage=32.0, notch_spend=ALL, notch_keeps=True, notch_damage=0.12), [], [],
                     (DEFLECTS, "La terra trema e il boss inciampa: −33%, e un altro 5% per ogni anello acceso. Gli anelli restano.",
                      [("CUT", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.05)))])),
+    "peekaboo": (LIGHT, PREPARE, "ASSAULT", "Alza la maschera e il boss resta sorpreso: colpisce più piano. Chiude il sorriso: ogni dente lo fa durare un turno in più.",
+                 "indebolito, turni del boss: {lasts}", dict(notch_spend=ALL), [], [("STATE", dict(tick_amount=1, per_notch=1))],
+                 (DEFLECTS, "Salta fuori all'ultimo momento e il boss esita: −33%, e un altro 10% per ogni dente. Il sorriso si chiude.",
+                  [("CUT", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.1))), ("NOTCHES", dict(count=-99))])),
+    "last_laugh": (HEAVY, PREPARE, "PLACE", "Il sorriso si apre del tutto e ci resta. Per due turni, a ogni attacco del boss, il pungiglione lo colpisce e lo lascia corrotto.",
+                   "+5 denti", dict(), [], [("TRAP", dict(damage=9.0, turns=2, always=True, tick_state=CORRUPTED, note="{sting} a ogni suo attacco, 2 turni"))]),
 }
 
 
@@ -103,10 +115,10 @@ def move_file(key, effects):
            f'[ext_resource type="Resource" path="res://data/characters/{character}.tres" id="character"]'] + refs + [
            "", "[resource]", 'script = ExtResource("1")'] + lines + [f'display_name = "{name}"', 'type = ExtResource("2")', "move_kind = 1"]
     for field, v in numbers.items():
-        if field == "end_burst_sheet":
+        if field in ("end_burst_sheet", "sting_sheet"):
             if (ROOT / f"data/vfx/{v}.tres").exists():
-                out.insert(6, f'[ext_resource type="Resource" path="res://data/vfx/{v}.tres" id="end_burst"]')
-                out.append('end_burst_sheet = ExtResource("end_burst")')
+                out.insert(6, f'[ext_resource type="Resource" path="res://data/vfx/{v}.tres" id="{field[:-6]}"]')
+                out.append(f'{field} = ExtResource("{field[:-6]}")')
             continue
         out.append(f"{field} = {effects.index(v) if field == 'effect' else value(v)}")
     out += ['duel = ExtResource("duel_version")', 'character = ExtResource("character")']

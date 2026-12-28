@@ -644,6 +644,10 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var end_burst_push: float = 0.0
 ## Il disegno dello scoppio (vuoto = l'onda di sempre).
 @export var end_burst_sheet: VfxSheet
+## WARD: ogni quanti secondi un pungiglione colpisce il nemico più vicino al domatore, dentro il
+## cerchio (0 = no), e il disegno di una puntura (Last Laugh).
+@export var stings_every: float = 0.0
+@export var sting_sheet: VfxSheet
 ## Headwind, Forma: chi è preso è spinto di lato verso l'asse del cono (la
 ## linea dal mostro alla mira) invece che lontano dal mostro, e lì si
 ## ammucchia (non va oltre l'asse). Senza asse (cono diventato cerchio) spinge

@@ -104,6 +104,10 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.WARD:
 			if technique.petrifies:
 				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
+			elif technique.stings_every > 0.0:
+				parts.append("per %s s un pungiglione colpisce chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
+			elif technique.duration <= 0.0:
+				parts.append("prende tutti quelli attorno al domatore")
 			else:
 				parts.append("per %s s un vento attorno al domatore spinge via chi si avvicina" % _number(technique.duration))
 		TechniqueData.Effect.REWIND:

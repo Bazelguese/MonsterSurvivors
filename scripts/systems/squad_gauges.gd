@@ -264,6 +264,9 @@ static func _spends(gauge: GaugeData, move: TechniqueData) -> bool:
 ## mosse che la spendono, e quello delle mosse che crescono o calano con lei.
 func worth(m: int, move: TechniqueData, held: float, over: bool) -> float:
 	var gauge: GaugeData = of(m)
+	if move.gauge_gain >= usual(m) and move.gauge_over <= 0.0:
+		# Last Laugh la riempie tutta, e vale già da piena.
+		held = usual(m)
 	var full: float = held / usual(m) if usual(m) > 0.0 else 0.0
 	var times: float = 1.0 + move.gauge_damage_bonus * full
 	if move.gauge_spend == 0 and _spends(gauge, move):

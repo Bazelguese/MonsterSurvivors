@@ -37,6 +37,7 @@
 [ext_resource type="Resource" path="res://data/enemies/sfinge_elite.tres" id="sfinge_elite"]
 [ext_resource type="Resource" path="res://data/enemies/squalo_elite.tres" id="squalo_elite"]
 [ext_resource type="Resource" path="res://data/enemies/lombrico_elite.tres" id="lombrico_elite"]
+[ext_resource type="Resource" path="res://data/enemies/coniglio_elite.tres" id="coniglio_elite"]
 
 [node name="TestEliteAttacks" type="Node3D"]
 script = ExtResource("script")
@@ -50,7 +51,7 @@ script = ExtResource("script")
 [node name="Tamer" parent="." instance=ExtResource("tamer")]
 
 [node name="Horde" parent="." instance=ExtResource("horde")]
-enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("water"), ExtResource("earth"), ExtResource("nature"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite"), ExtResource("barracuda_elite"), ExtResource("sfinge_elite"), ExtResource("squalo_elite"), ExtResource("lombrico_elite")])
+enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("water"), ExtResource("earth"), ExtResource("nature"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite"), ExtResource("barracuda_elite"), ExtResource("sfinge_elite"), ExtResource("squalo_elite"), ExtResource("lombrico_elite"), ExtResource("coniglio_elite")])
 spawn_initial = false
 
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]

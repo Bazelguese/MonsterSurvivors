@@ -1967,8 +1967,9 @@ func _bramble_touches(bramble: Bramble, p: Vector2, q: Vector2, reach: float) ->
 	return Geometry2D.get_closest_point_to_segment(a, p, q).distance_to(a) <= reach + size
 
 
-## Un cerchio attorno al domatore, che lo segue (Gatekeeper, Khamsin).
+## Un cerchio attorno al domatore, che lo segue (Gatekeeper, Khamsin; Last Laugh, che punge: stings).
 class Ward:
+	var stings: TechniqueData
 	var attack: AttackInfo
 	var radius: float = 0.0
 	var left: float = 0.0
@@ -2764,12 +2765,29 @@ func _raise_ward(technique: TechniqueData, attack: AttackInfo, size: float) -> v
 	attack.stun_seconds = technique.stun_seconds
 	attack.petrifies = technique.petrifies
 	attack.knockback = technique.knockback_distance
-	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
 	var ward: Ward = Ward.new()
-	ward.attack = attack.with_damage(0.0)
 	ward.radius = size
 	ward.left = technique.duration
-	_wards.append(ward)
+	if technique.stings_every > 0.0:
+		attack.single_target = true
+		ward.stings = technique
+		ward.attack = attack
+		_sting(ward)
+		ward.attack = attack.with_damage(attack.damage)
+	else:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
+		ward.attack = attack.with_damage(0.0)
+	if ward.left > 0.0:
+		_wards.append(ward)
+
+
+# Last Laugh: la coda colpisce chi è più vicino al domatore, se è nel cerchio.
+func _sting(ward: Ward) -> void:
+	var near: Vector2 = horde.nearest_enemy_position(_tamer_pos, ward.radius) if horde != null else Horde.NO_ENEMY
+	if not near.is_finite():
+		return
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, near, near, ward.stings.hit_radius, ward.attack)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, near, near, ward.stings.hit_radius, ward.stings.type.color, ward.stings.vfx, ward.stings.sting_sheet)
 
 
 func _update_wards(sim_delta: float) -> void:
@@ -2777,9 +2795,13 @@ func _update_wards(sim_delta: float) -> void:
 		var ward: Ward = _wards[k]
 		ward.left -= sim_delta
 		ward.tick += sim_delta
-		while ward.tick >= WARD_TICK:
-			ward.tick -= WARD_TICK
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, ward.radius, ward.attack)
+		var every: float = ward.stings.stings_every if ward.stings != null else WARD_TICK
+		while ward.tick >= every:
+			ward.tick -= every
+			if ward.stings != null:
+				_sting(ward)
+			else:
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, ward.radius, ward.attack)
 		if ward.left <= 0.0:
 			_wards.remove_at(k)
 

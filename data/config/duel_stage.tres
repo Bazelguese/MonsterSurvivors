@@ -145,6 +145,8 @@
 [ext_resource type="Resource" path="res://data/vfx/full_throttle_hit.tres" id="full_throttle_hit"]
 [ext_resource type="Resource" path="res://data/vfx/buried_bolt_hit.tres" id="buried_bolt_hit"]
 [ext_resource type="Resource" path="res://data/vfx/glass_quake_hit.tres" id="glass_quake_hit"]
+[ext_resource type="Resource" path="res://data/vfx/peekaboo_hit.tres" id="peekaboo_hit"]
+[ext_resource type="Resource" path="res://data/vfx/last_laugh_sting.tres" id="last_laugh_sting"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -606,6 +608,7 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("last_laugh_sting"): 0.23,
 ExtResource("stone_snap"): 0.27,
 ExtResource("boulder_snap"): 0.43,
 ExtResource("splinter_snap"): 0.43,
@@ -623,6 +626,7 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("peekaboo_hit"): 0.37,
 ExtResource("glass_quake_hit"): 0.15,
 ExtResource("buried_bolt_hit"): 0.17,
 ExtResource("full_throttle_hit"): 0.19,
