@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EvolutionShellData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_shell_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_nature_shut.tres" id="3"]
+[ext_resource type="Resource" path="res://data/sounds/evolve_nature_break.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+type = ExtResource("2")
+kind = 2
+ramp = PackedColorArray(0.03, 0.12, 0.09, 1, 0.08, 0.24, 0.09, 1, 0.19, 0.38, 0.1, 1, 0.48, 0.63, 0.2, 1)
+husk_dark = Color(0.02, 0.06, 0.045, 1)
+husk_light = Color(0.4, 0.5, 0.3, 1)
+light = Color(0.78, 1, 0.42, 1)
+light_reach = 3.0
+light_strengths = Vector4(0.4, 0.06, 0.9, 0.25)
+shut_sound = ExtResource("3")
+break_sound = ExtResource("4")

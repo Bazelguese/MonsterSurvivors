@@ -6209,4 +6209,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - I nemici davanti spariscono, erba e cespugli si aprono, la telecamera gira se una costruzione o un compagno copre; chi è in sella scende per la scena e poi è di nuovo su, con lo slancio di prima. Gli altri sette evolvono come prima, e così chi è in riserva o a terra.
 - Scelte di Claude: due movimenti nuovi per il furetto (si raccoglie, esce), tre suoni nuovi più il battito che c'era, i numeri dei tempi.
 - Prove: `test_evolution_scene` nuova; quelle di prima passano (impronte dell'orda identiche). Falliscono come sul ramo principale: `test_shader_warmup` (gli shader dei prototipi Coro e Padrone non sono nell'elenco) e la musica di `test_sounds` senza schermo.
-- Aperto: il giudizio di Davide, poi EV2 (Terra, Natura, Metallo); gli fps sul suo PC.
+- Giudizio di Davide, 2026-12-28: "Scena ok, fai EV2". Restano da vedere gli fps sul suo PC.

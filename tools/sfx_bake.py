@@ -749,6 +749,112 @@ def evolve_fire_break():
     return finish(room(punch * 1.2 + crack * 0.7 + np.tanh(whoosh * 3.0) * 0.6 + flakes * 0.5 + warm * 0.2, size=1.4, mix=0.26, tail=0.5))
 
 
+def evolve_earth_shut():
+    """La scena dell'evoluzione, la pietra che chiude il mostro: il terreno
+    brontola, le lastre si alzano raschiando e sbattono una dopo l'altra; l'ultima, pesante."""
+    t = seconds(1.6)
+    rng = np.random.default_rng(631)
+    rumble = lowpass(noise(t.size, 632), 150.0) * swell(t, 0.45, 0.9)
+    grind = bandpass(noise(t.size, 633), 240.0, 1300.0) * (0.45 + 0.55 * np.abs(np.sin(2 * np.pi * 7.3 * t + 2.0 * np.sin(4.0 * t)))) * swell(t, 0.5, 1.2)
+    knocks = np.zeros_like(t)
+    for k, start in enumerate(np.linspace(0.28, 1.12, 11) + rng.uniform(-0.03, 0.03, 11)):
+        kt = seconds(0.16)
+        f = rng.uniform(95.0, 210.0)
+        knock = np.tanh(2.0 * sine(glide(kt, f * 1.5, f * 0.7))) * envelope(kt, 0.001, 0.035) + bandpass(noise(kt.size, 640 + k), 400.0, 3200.0) * envelope(kt, 0.0006, 0.014) * 0.8
+        knocks += place(1.6, knock * (0.35 + 0.45 * k / 10), start)[: t.size]
+    lt = seconds(0.4)
+    last = np.tanh(2.4 * sine(glide(lt, 120.0, 40.0))) * envelope(lt, 0.001, 0.11) + bandpass(noise(lt.size, 655), 200.0, 2400.0) * envelope(lt, 0.001, 0.03)
+    return finish(room(rumble * 2.2 + grind * 0.4 + knocks + place(1.6, last, 1.2)[: t.size] * 1.1, size=1.2, mix=0.2, tail=0.35))
+
+
+def evolve_earth_break():
+    """La scena dell'evoluzione, il sasso si spacca: uno schianto secco, il boato
+    sotto, i pezzi che cadono, e tre note di cristallo che restano."""
+    t = seconds(1.9)
+    crack = bandpass(noise(t.size, 661), 700.0, 6000.0) * envelope(t, 0.0004, 0.028)
+    second = np.concatenate([np.zeros(seconds(0.07).size), crack])[: t.size] * 0.7
+    boom = np.tanh(2.4 * sine(glide(t, 110.0, 32.0))) * envelope(t, 0.002, 0.24)
+    rubble = rocks(t, 26, 662, 0.12) * np.exp(-t * 0.8)
+    rings = np.zeros_like(t)
+    for k, f in enumerate((587.33, 880.0, 1174.66)):
+        rt = seconds(1.3)
+        rings += place(1.9, bell(f, rt, 0.4, ((1.0, 1.0), (2.01, 0.35), (3.9, 0.12))) * envelope(rt, 0.002, 0.38), 0.12 + 0.09 * k)[: t.size]
+    return finish(room(crack + second + boom * 1.2 + rubble * 0.8 + rings * 0.26, size=1.5, mix=0.26, tail=0.5))
+
+
+def evolve_nature_shut():
+    """La scena dell'evoluzione, la felce che si arrotola: foglie che strusciano
+    e girano sempre più strette, il gambo che scricchiola e si tende."""
+    t = seconds(1.6)
+    rng = np.random.default_rng(671)
+    turns = 3.0 + 7.0 * (t / t[-1]) ** 1.5
+    rustle = bandpass(noise(t.size, 672), glide(t, 900.0, 2200.0), glide(t, 4200.0, 8000.0)) * (0.35 + 0.65 * np.sin(np.pi * np.cumsum(turns) / RATE) ** 2) * swell(t, 0.7, 0.8)
+    creak = np.zeros_like(t)
+    for start in np.sort(rng.uniform(0.25, 1.35, 30)):
+        ct = seconds(0.03)
+        f = 260.0 + 340.0 * start + rng.uniform(-40.0, 40.0)
+        creak += place(1.6, sine(f, ct) * envelope(ct, 0.0006, 0.006) * rng.uniform(0.3, 1.0), start)[: t.size]
+    pull = sine(glide(t, 130.0, 260.0) * (1.0 + 0.012 * np.sin(2 * np.pi * 6 * t))) * swell(t, 0.8, 1.6)
+    kt = seconds(0.2)
+    knot = sine(glide(kt, 330.0, 180.0)) * envelope(kt, 0.001, 0.04)
+    return finish(room(rustle * 0.9 + creak * 0.5 + pull * 0.3 + place(1.6, knot, 1.28)[: t.size] * 0.7, size=1.0, mix=0.24, tail=0.35))
+
+
+def evolve_nature_break():
+    """La scena dell'evoluzione, la felce si srotola: uno schiocco, la frustata
+    che sale, le foglie che volano, e un accordo di legno e campanelle che sboccia."""
+    t = seconds(1.8)
+    snap = bandpass(noise(t.size, 681), 900.0, 5200.0) * envelope(t, 0.0005, 0.018) + sine(glide(t, 420.0, 150.0)) * envelope(t, 0.001, 0.05)
+    whip = bandpass(noise(t.size, 682), glide(t, 500.0, 3200.0), glide(t, 1800.0, 9000.0)) * place(1.8, swell(seconds(0.5), 0.45, 1.3), 0.0)[: t.size]
+    leaves = bandpass(noise(t.size, 683), 2400.0, 8000.0) * (0.4 + 0.6 * np.sin(2 * np.pi * 8 * t) ** 2) * envelope(t, 0.1, 0.45)
+    bloom = np.zeros_like(t)
+    for k, f in enumerate((293.66, 440.0, 587.33, 739.99, 880.0)):
+        bt = seconds(1.3)
+        note = bell(f, bt, 0.42, ((1.0, 1.0), (2.0, 0.3), (3.0, 0.12))) + 0.5 * triangle(f / 2, bt) * envelope(bt, 0.004, 0.2)
+        bloom += place(1.8, note * envelope(bt, 0.006, 0.4), 0.05 + 0.06 * k)[: t.size]
+    return finish(room(snap * 0.8 + whip * 0.8 + leaves * 0.34 + bloom * 0.34, size=1.3, mix=0.28, tail=0.5))
+
+
+def evolve_metal_shut():
+    """La scena dell'evoluzione, le piastre che si chiudono: un argano che sale a
+    scatti, lamiere che battono al loro posto, bulloni che si avvitano, e la chiusura."""
+    t = seconds(1.6)
+    rng = np.random.default_rng(691)
+    ratchet = np.zeros_like(t)
+    for start in np.arange(0.04, 1.2, 0.055):
+        rt = seconds(0.03)
+        ratchet += place(1.6, highpass(noise(rt.size, int(start * 5000)), 2600.0) * envelope(rt, 0.0004, 0.004) + sine(1900.0, rt) * envelope(rt, 0.0004, 0.003), start)[: t.size]
+    plates = np.zeros_like(t)
+    for k, start in enumerate((0.16, 0.24, 0.3, 0.44, 0.5, 0.58, 0.72, 0.8, 0.87)):
+        pt = seconds(0.3)
+        f = rng.uniform(210.0, 420.0)
+        clank = bell(f, pt, 0.05, ((1.0, 1.0), (1.47, 0.8), (2.09, 0.6), (2.56, 0.5), (3.9, 0.35))) + bandpass(noise(pt.size, 700 + k), 700.0, 4500.0) * envelope(pt, 0.0006, 0.012)
+        plates += place(1.6, clank * (0.4 + 0.05 * k), start)[: t.size]
+    screws = np.zeros_like(t)
+    for start in (0.36, 0.64, 0.94):
+        st = seconds(0.2)
+        screws += place(1.6, saw(glide(st, 330.0, 620.0), harmonics=10) * swell(st, 0.6, 1.0) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 38 * st))), start)[: t.size]
+    lt = seconds(0.6)
+    lock = np.tanh(2.0 * sine(glide(lt, 105.0, 52.0))) * envelope(lt, 0.001, 0.1) + 0.8 * bell(174.61, lt, 0.2, ((1.0, 1.0), (1.47, 0.7), (2.09, 0.5), (3.9, 0.2))) * envelope(lt, 0.001, 0.2)
+    return finish(room(ratchet * 0.4 + plates * 0.7 + screws * 0.1 + place(1.6, lock, 1.16)[: t.size], size=1.2, mix=0.22, tail=0.4))
+
+
+def evolve_metal_break():
+    """La scena dell'evoluzione, la corazza si apre: la molla che scatta, il gong
+    della lamiera grossa, le piastre che cadono e rotolano."""
+    t = seconds(2.0)
+    rng = np.random.default_rng(711)
+    release = bandpass(noise(t.size, 712), 900.0, 7000.0) * envelope(t, 0.0005, 0.03)
+    punch = np.tanh(2.0 * sine(glide(t, 130.0, 42.0))) * envelope(t, 0.001, 0.15)
+    gong = bell(146.83, t, 0.7, ((1.0, 1.0), (1.47, 0.8), (2.09, 0.6), (2.56, 0.5), (3.9, 0.3), (5.2, 0.18))) * envelope(t, 0.003, 0.6)
+    falls = np.zeros_like(t)
+    for start in np.sort(rng.uniform(0.3, 1.2, 9)):
+        ft = seconds(0.32)
+        f = rng.uniform(260.0, 640.0)
+        falls += place(2.0, bell(f, ft, 0.07, ((1.0, 1.0), (1.47, 0.8), (2.56, 0.6), (3.9, 0.4))) * rng.uniform(0.25, 0.8) * (1.3 - start), start)[: t.size]
+    return finish(room(release * 0.8 + punch + gong * 0.55 + falls * 0.55, size=1.5, mix=0.26, tail=0.5))
+
+
 def evolve_name():
     """La scena dell'evoluzione, il nome nuovo: un colpo basso di tamburo e due
     note di ottone in quinta, corte."""
@@ -1319,6 +1425,12 @@ SOUNDS = {
     "evolution_done": evolution_done,
     "evolve_fire_shut": evolve_fire_shut,
     "evolve_fire_break": evolve_fire_break,
+    "evolve_earth_shut": evolve_earth_shut,
+    "evolve_earth_break": evolve_earth_break,
+    "evolve_nature_shut": evolve_nature_shut,
+    "evolve_nature_break": evolve_nature_break,
+    "evolve_metal_shut": evolve_metal_shut,
+    "evolve_metal_break": evolve_metal_break,
     "evolve_name": evolve_name,
     "item_pickup": item_pickup,
     "monster_level_up": monster_level_up,

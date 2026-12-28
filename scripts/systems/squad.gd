@@ -1617,7 +1617,11 @@ var _mates_tint: Color = Color.WHITE
 func on_actor_wanted(monster: int, tint: Color) -> void:
 	if not _is_set_up or _actor >= 0 or monster < 0 or monster >= monsters.size() or not _scene_spots.is_empty():
 		return
-	if _is_out(monster) or _is_down(monster) or _arriving[monster] == 1 or _bones_of(monster) == null or not _views[monster].visible:
+	if _is_out(monster) or _is_down(monster) or _arriving[monster] == 1 or _bones_of(monster) == null:
+		return
+	# La talpa di solito sta arrivando sotto terra: affiora, senza che conti.
+	_set_underground(monster, false, _world_positions[monster], true)
+	if not _views[monster].visible:
 		return
 	_actor = monster
 	_mates_tint = tint
@@ -1627,6 +1631,8 @@ func on_actor_wanted(monster: int, tint: Color) -> void:
 		(_views[i].get_node("Halo") as Node3D).visible = false
 		(_views[i].get_node("Ring") as Node3D).visible = false
 	_views[monster].visible = false
+	# Il mucchio di terra da cui è affiorata starebbe acceso sotto l'involucro.
+	(get_node(^"Dirt") as Node3D).visible = false
 	if monster == _ridden:
 		saddle_changed.emit(Transform3D.IDENTITY, 0.0)
 	actor_told.emit(monster, _world_positions[monster], _view_sprites[monster].flip_h != _faces_right(monster), monster == _ridden)
@@ -1638,6 +1644,7 @@ func on_actor_released() -> void:
 		return
 	_views[_actor].visible = true
 	_actor = -1
+	(get_node(^"Dirt") as Node3D).visible = true
 	for i: int in monsters.size():
 		(_views[i].get_node("Halo") as Node3D).visible = true
 		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null

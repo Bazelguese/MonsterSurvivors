@@ -5,6 +5,7 @@ occhi sui gambi arrivano dopo. Si sforna con python3 tools/rig_bake.py lumaca.""
 import numpy as np
 
 import rig_snail
+import rig_snail_evolve as evolve
 from rig_core import RES, SIDE, Part, cut, grid, smooth_shape, step, wipe
 from rig_moves import keys
 
@@ -42,7 +43,7 @@ BONES = [
     ("lid_far", "ef", (24, 118), (24, 158)),
     ("lid_near", "en", (80, 129), (80, 175)),
 ]
-ROLES = {**rig_snail.ROLES, "hit": "guscio"}
+ROLES = {**rig_snail.ROLES, "hit": "guscio", "gather": evolve.GATHER}
 LEGS = []
 MARKS = (48, 95, 145, 192)
 LOOSE = [("kf", 0.5, 110.0, 8.0), ("ef", 0.6, 130.0, 9.0), ("kn", 0.4, 130.0, 9.0), ("en", 0.6, 120.0, 8.0),
@@ -166,4 +167,5 @@ def slam():
 def clips():
     made = rig_snail.clips(SNAIL, slam())
     made["guscio"] = made.pop("frusta")
+    made.update({evolve.GATHER: evolve.tuck(SNAIL)})
     return made

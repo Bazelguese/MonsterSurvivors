@@ -5,6 +5,7 @@ la felce addosso come una frusta. Si sforna con python3 tools/rig_bake.py uncine
 import numpy as np
 
 import rig_snail
+import rig_snail_evolve as evolve
 from rig_core import Part, smooth_shape, step, wipe
 from rig_snail import late
 
@@ -12,7 +13,7 @@ NAME = "lumaca_felce_2"
 PICTURE = "lumaca_felce_2"
 BLOCK = 2.34
 INK = (22, 36, 4)
-ROLES = rig_snail.ROLES
+ROLES = {**rig_snail.ROLES, "gather": evolve.GATHER, "emerge": evolve.EMERGE}
 LEGS = []
 MARKS = (62, 100, 145, 196)
 
@@ -97,4 +98,4 @@ SNAIL = rig_snail.Snail(plant, roll=(5.0, 5.0), wilt=(-138.0, 30.0, 0.0), sway=3
 
 
 def clips():
-    return rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-52.0, 158.0), (40.0, -52.0)))
+    return {**rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-52.0, 158.0), (40.0, -52.0))), evolve.GATHER: evolve.bow_under(SNAIL), evolve.EMERGE: evolve.unroll(SNAIL)}

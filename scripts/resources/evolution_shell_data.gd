@@ -5,7 +5,7 @@ extends Resource
 ## data/config/evolution_scene.tres non ha scena: si apre solo la schermata.
 
 ## Come lo chiude. Ognuno ha il suo disegno (EvolutionShell.make).
-enum Kind { FIRE }
+enum Kind { FIRE, EARTH, NATURE, METAL }
 
 @export var type: TypeData
 @export var kind: Kind = Kind.FIRE

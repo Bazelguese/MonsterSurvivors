@@ -15,6 +15,12 @@ static func make(kind: EvolutionShellData.Kind) -> EvolutionShell:
 	match kind:
 		EvolutionShellData.Kind.FIRE:
 			return EvolutionFire.new()
+		EvolutionShellData.Kind.EARTH:
+			return EvolutionEarth.new()
+		EvolutionShellData.Kind.NATURE:
+			return EvolutionNature.new()
+		EvolutionShellData.Kind.METAL:
+			return EvolutionMetal.new()
 	return null
 
 

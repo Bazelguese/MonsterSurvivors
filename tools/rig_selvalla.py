@@ -5,6 +5,7 @@ calandole tutte in avanti. Si sforna con python3 tools/rig_bake.py selvalla."""
 import numpy as np
 
 import rig_snail
+import rig_snail_evolve as evolve
 from rig_core import Part, segment_distance, smooth_shape, step, wipe
 from rig_snail import late
 
@@ -12,7 +13,7 @@ NAME = "lumaca_felce_3"
 PICTURE = "lumaca_felce_3"
 BLOCK = 1.67
 INK = (8, 12, 4)
-ROLES = rig_snail.ROLES
+ROLES = {**rig_snail.ROLES, "emerge": evolve.EMERGE}
 LEGS = []
 MARKS = (50, 90, 135, 178)
 
@@ -111,4 +112,4 @@ SNAIL = rig_snail.Snail(plant, roll=(4.5, 4.5), sunk=8.0, wilt=(-78.0, -10.0, 0.
 
 
 def clips():
-    return rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-44.0, 118.0), (24.0, -16.0)))
+    return {**rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-44.0, 118.0), (24.0, -16.0))), evolve.EMERGE: evolve.bloom_out(SNAIL)}

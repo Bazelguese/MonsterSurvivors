@@ -6,6 +6,7 @@ import numpy as np
 import rig_heavy
 import rig_mole
 import rig_mole_geode
+import rig_mole_evolve as evolve
 from rig_core import Part, cut, ellipse, moved, over, poly_mask, smooth_shape, step
 from rig_four import Four
 
@@ -49,7 +50,7 @@ BONES = [
     ("hf2", "hf1", (168, 182), (166, 202)),
     ("hf3", "hf2", (166, 202), (142, 216)),
 ]
-ROLES = rig_mole.ROLES
+ROLES = {**rig_mole.ROLES, "emerge": evolve.EMERGE}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [(c, 0.10, 520.0, 20.0) for c in rig_mole.CRYSTALS] + [("ruff", 0.35, 170.0, 12.0)]
 
@@ -99,7 +100,7 @@ def build_parts(src):
     mane.under = moved(plain, 12, 8, (0.70, 0.68, 0.68))
     parts.append(mane)
 
-    body = new("body", ["body"])
+    body = new("body", ["body", *CRYSTALS])      # piu' di uno: se no weigh non viene chiamata
     body.reach(smooth_shape([(84, 62), (84, 82), (96, 94), (108, 110), (114, 128), (126, 148), (154, 158), (190, 164), (226, 160), (230, 120), (184, 92), (124, 66)]),
                like=lambda c: abs(c[..., 0] - c[..., 2]) < 0.24)
     stones = cut(src, [(150, 124), (164, 122), (176, 126), (188, 112), (206, 116), (214, 104), (226, 112), (232, 140), (230, 160), (208, 150), (178, 154), (160, 150), (150, 138)])
@@ -136,7 +137,7 @@ def build_parts(src):
 
 def weigh(part, w):
     if part.name == "body":
-        rig_heavy.trunk(w, (182, 212), (142, 110))
+        w.put("body", 1.0)      # il guscio e' rigido: si muovono solo i cristalli
         for name, shape in CRYSTALS.items():
             near = rig_mole.inside(shape, w.p)
             w.w *= (1 - near)[:, None]
@@ -153,4 +154,5 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_mole_geode.clips(Four(BONES, down=36.0, splay=(24.0, 18.0, -14.0, -10.0)))
+    r = Four(BONES, down=36.0, splay=(24.0, 18.0, -14.0, -10.0))
+    return {**rig_mole_geode.clips(r), evolve.EMERGE: evolve.grow(r)}

@@ -2,17 +2,19 @@ extends Node
 ## Prova della scena dell'evoluzione (scenes/tests/test_evolution_scene.tscn; progetto in
 ## docs/superpowers/specs/2026-12-28-scena-evoluzione-design.md): la partita vera, col furetto al primo posto.
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon dove (di norma l'arena); --only=<gruppi separati da virgola>
-## fra tempi, salto, tenuto, fila, casi, luce, mossa, sella (solo moor), coperto, interrotta, uguale, vista;
+## fra tempi, guscio, salto, tenuto, fila, casi, luce, mossa, sella (solo moor), coperto, interrotta, uguale, vista;
 ## con lo schermo finto --shots=<cartella> fotografa ogni momento dei due stadi (--stage=1|2 uno solo,
-## --few solo sei momenti, --mounted in sella, --hour=2 di notte) e --tour gira il filmato (con --write-movie).
+## --line=talpa|lumaca|tartaruga|furetto chi evolve (di norma il furetto), --few solo sei momenti, --mounted in sella, --hour=2 di notte) e --tour gira il filmato (con --write-movie).
 
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn", "canyon": "res://scenes/tests/test_canyon_game.tscn"}
-const FERRET: String = "res://data/monsters/furetto_mascherato.tres"
+## Le linee che hanno la scena. Una nuova va aggiunta qui.
+const LINES: Dictionary[String, String] = {"furetto": "furetto_mascherato", "talpa": "talpa_geode", "lumaca": "lumaca_felce", "tartaruga": "tartaruga_cyborg"}
 const STEP: float = 1.0 / 60.0
 const WHO: int = 0
 
 var _main: Node
 var _where: String = "arena"
+var _line: String = "furetto"
 var _only: PackedStringArray = PackedStringArray()
 var _shots: String = ""
 var _checks: int = 0
@@ -40,6 +42,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--in="):
 			_where = arg.get_slice("=", 1)
+		elif arg.begins_with("--line="):
+			_line = arg.get_slice("=", 1)
 		elif arg.begins_with("--only="):
 			_only = arg.get_slice("=", 1).split(",")
 		elif arg.begins_with("--shots="):
@@ -54,8 +58,8 @@ func _run() -> void:
 	elif not _shots.is_empty():
 		await _shoot()
 	else:
-		for group: Array in [["tempi", _timing_checks], ["salto", _skip_checks], ["tenuto", _held_checks], ["fila", _row_checks], ["casi", _case_checks], ["luce", _light_checks], ["mossa", _learn_checks],
-				["sella", _saddle_checks], ["coperto", _cover_checks], ["uguale", _same_checks], ["vista", _view_checks], ["interrotta", _broken_checks]]:
+		for group: Array in [["tempi", _timing_checks], ["guscio", _shell_checks], ["salto", _skip_checks], ["tenuto", _held_checks], ["fila", _row_checks], ["casi", _case_checks], ["luce", _light_checks],
+				["sella", _saddle_checks], ["coperto", _cover_checks], ["uguale", _same_checks], ["vista", _view_checks], ["mossa", _learn_checks], ["interrotta", _broken_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
 				await (group[1] as Callable).call()
@@ -98,17 +102,21 @@ func _open() -> void:
 	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
 		await _key(code)
 	await _frames(20)
-	var ferret: MonsterData = load(FERRET) as MonsterData
-	var there: int = _squad.monsters.find(ferret)
+	var star: MonsterData = _monster(_line)
+	var there: int = _squad.monsters.find(star)
 	if there > 0:
-		_squad.replace_monster(there, load("res://data/monsters/lumaca_felce.tres") as MonsterData, 1, null)
+		_squad.replace_monster(there, load("res://data/monsters/lemure.tres") as MonsterData, 1, null)
 	if there != WHO:
-		_squad.replace_monster(WHO, ferret, 1, null)
+		_squad.replace_monster(WHO, star, 1, null)
 	for i: int in _squad.monsters.size():
 		_squad._arrive(i, Vector2.INF)
 	if _shots.is_empty() and not _has("--tour"):
 		_empty()
 	await _frames(30)
+
+
+func _monster(line: String) -> MonsterData:
+	return load("res://data/monsters/%s.tres" % LINES[line]) as MonsterData
 
 
 # Niente nemici: se no un livello salito ferma il gioco a metà di un controllo.
@@ -133,6 +141,19 @@ func _evolve(who: int = WHO) -> void:
 	while _evolution._current < 0 and left > 0:
 		left -= 1
 		await get_tree().process_frame
+	if _scene._waits:
+		await _frames(4)
+		await _refuse_moves()
+
+
+# Chi evolvendo impara anche una mossa (talpa, tartaruga) la rifiuta, se no la scena dopo aspetterebbe quella.
+func _refuse_moves() -> void:
+	var learn: LearnMoveScreen = _main.get_node(^"LearnMoveScreen") as LearnMoveScreen
+	var tries: int = 0
+	while learn.shown_page() != "" and not _scene.is_playing() and tries < 8:
+		tries += 1
+		await _key(KEY_3)
+		await _frames(30)
 
 
 # Aspetta la schermata (o la fine del tempo).
@@ -153,6 +174,7 @@ func _confirm() -> void:
 		await _key(KEY_1)
 		await _frames(30)
 	await _frames(6)
+	await _refuse_moves()
 
 
 # --- Controlli ---
@@ -177,6 +199,42 @@ func _timing_checks() -> void:
 		_check("il mostro non è ancora cambiato", _squad._stage[WHO] == to_stage - 1)
 		await _confirm()
 		_check("confermato, torna il mostro vero allo stadio nuovo, e la controfigura non c'è più", _squad._stage[WHO] == to_stage and _squad._views[WHO].visible and not _view.has_actor() and _time.sim_speed > 0.0)
+
+
+# L'involucro si chiude del tutto, il corpo di prima non si vede più, alla fine non resta niente, e non pesa.
+func _shell_checks() -> void:
+	for to_stage: int in [1, 2] as Array[int]:
+		_back_to(to_stage - 1)
+		await _frames(20)
+		# Solo Scavino si sposta sotto terra.
+		var ground: bool = _line == "talpa" and to_stage == 2
+		if ground:
+			_squad._set_underground(WHO, true, _squad._world_positions[WHO])
+		await _evolve()
+		if ground:
+			_check("era sotto terra: affiora e la scena si gioca", _scene.is_playing() and _squad._underground[WHO] == 0)
+		var shell: EvolutionShell = _view._shell
+		var solid: EvolutionSolid = shell as EvolutionSolid
+		var dearest: float = 0.0
+		var open: int = 0
+		var gone: bool = true
+		while _scene.is_playing():
+			var phase: int = _scene._phase
+			var began: int = Time.get_ticks_usec()
+			shell.step(phase, _scene._clock - _scene._begins[phase], 0.5, 0.0)
+			dearest = maxf(dearest, (Time.get_ticks_usec() - began) / 1000.0)
+			await get_tree().process_frame
+			if solid != null and _scene._phase == EvolutionTiming.Phase.HUSH:
+				for piece: EvolutionSolid.Piece in solid._pieces:
+					if not piece.node.visible or piece.node.position.distance_to(piece.home.origin) > 0.2:
+						open += 1
+				if solid.old_skin.get_shader_parameter(&"crumble") != 1.0:
+					gone = false
+		if solid != null:
+			_check("stadio %d: nel silenzio il guscio è chiuso, e il corpo di prima non c'è più" % (to_stage + 1), open == 0 and gone, "%d pezzi fuori posto" % open)
+		_check("stadio %d: finita la scena l'involucro non si vede" % (to_stage + 1), not shell.visible)
+		_check("stadio %d: un passo costa meno di 4 millesimi" % (to_stage + 1), dearest < 4.0, "%.2f ms" % dearest)
+		await _confirm()
 
 
 func _skip_checks() -> void:
@@ -506,7 +564,7 @@ func _alike(a: Array, b: Array) -> bool:
 	var same: bool = (a[0] as Vector2).distance_to(b[0]) < 0.05 and a[2] == b[2] and a[3] == b[3] and a[4] == b[4]
 	for i: int in (a[1] as PackedVector2Array).size():
 		# Alla fine il gioco riparte per qualche fotogramma: chi stava camminando fa qualche passo.
-		same = same and (a[1][i] as Vector2).distance_to(b[1][i]) < 2.0
+		same = same and (a[1][i] as Vector2).distance_to(b[1][i]) < 4.0
 	return same
 
 

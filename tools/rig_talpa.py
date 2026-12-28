@@ -7,6 +7,7 @@ import numpy as np
 
 import rig_mole
 import rig_mole_worker
+import rig_mole_evolve as evolve
 from rig_core import Part, cut, moved, over, smooth_shape, step, wipe
 from rig_four import Four
 
@@ -46,7 +47,7 @@ BONES = [
     ("hf2", "hf1", (160, 180), (158, 200)),
     ("hf3", "hf2", (158, 200), (134, 214)),
 ]
-ROLES = rig_mole.ROLES
+ROLES = {**rig_mole.ROLES, "gather": evolve.GATHER, "emerge": evolve.EMERGE}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 # I cristalli sono duri: tremano appena e si fermano subito.
 LOOSE = [(c, 0.10, 520.0, 20.0) for c in ("c1", "c2", "c3", "c4", "c5", "c6")] + [("ruff", 0.35, 170.0, 13.0), ("crest", 0.35, 190.0, 13.0)]
@@ -97,7 +98,7 @@ def build_parts(src):
     parts.append(mane)
 
     # --- Busto: pietra e cristalli.
-    body = new("body", ["body"])
+    body = new("body", ["body", *CRYSTALS])      # piu' di uno: se no weigh non viene chiamata
     body.reach(smooth_shape([(82, 58), (82, 80), (94, 92), (104, 108), (110, 126), (122, 146), (150, 158), (186, 164), (222, 160), (226, 120), (180, 90), (120, 64)]),
                like=lambda c: c[..., 0] - c[..., 2] < 0.13)
     # Sotto la testa le rocce continuano: sono copie di quelle vere del fianco, piu' in ombra.
@@ -132,10 +133,7 @@ def build_parts(src):
 def weigh(part, w):
     x, y = w.x, w.y
     if part.name == "body":
-        back = step(176, 206, x)
-        front = step(140, 108, x)
-        w.put("hips", back).put("chest", front).put("body", np.maximum(1 - back - front, 0.0))
-        # Ogni cristallo gira tutto insieme attorno alla sua base.
+        w.put("body", 1.0)      # il guscio e' rigido: si muovono solo i cristalli
         for name, shape in CRYSTALS.items():
             near = rig_mole.inside(shape, w.p)
             w.w *= (1 - near)[:, None]
@@ -154,4 +152,5 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_mole_worker.clips(Four(BONES, down=38.0, splay=(30.0, 24.0, -16.0, -12.0)))
+    r = Four(BONES, down=38.0, splay=(30.0, 24.0, -16.0, -12.0))
+    return {**rig_mole_worker.clips(r), evolve.GATHER: evolve.burrow(r), evolve.EMERGE: evolve.shake_off(r)}
