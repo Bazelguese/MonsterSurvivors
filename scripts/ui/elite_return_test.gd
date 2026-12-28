@@ -32,12 +32,7 @@ var _returns: EliteReturn
 var _heard: Array[Array] = []
 
 
-var _words: PackedStringArray = PackedStringArray()
-
-
 func _ready() -> void:
-	# Dopo tutti gli altri: vede quello che va a schermo.
-	process_priority = 1000
 	OS.add_logger(_errors)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--in="):
@@ -51,13 +46,6 @@ func _ready() -> void:
 		elif arg.begins_with("--after="):
 			_after = arg.get_slice("=", 1)
 	_run.call_deferred()
-
-
-# Le parole lette sul segno di un élite battuto, a ogni fotogramma.
-func _process(_delta: float) -> void:
-	for canvas: Variant in (_bars._bars if _bars != null else []):
-		if canvas.defeated and not _words.has(canvas.word()):
-			_words.append(canvas.word())
 
 
 func _run() -> void:
@@ -217,14 +205,13 @@ func _timing_checks() -> void:
 		stood = stood or (_horde._return[_index(id)] == Horde.Return.CHANGING and _horde._buffer[_index(id) * Horde.STRIDE] != 0.0)
 	_check("finché torna piccolo non c'è né segno né patto", not early)
 	_check("quando c'è la controfigura l'orda non lo disegna", not stood)
-	var shed: float = (_frame_of("elite_body_left") - _frame_of("elite_returning")) * STEP
+	var held: float = (_frame_of("elite_body_left") - _frame_of("elite_returning")) * STEP
 	var change: float = (_frame_of("elite_returned") - _frame_of("elite_body_left")) * STEP
-	_check("il viola si stacca in %.2f s e scende in %.2f s" % [config.shed_seconds, config.change_seconds], absf(shed - config.shed_seconds) < 0.04 and absf(change - config.change_seconds) < 0.04, "%.2f e %.2f" % [shed, change])
+	_check("resta giù %.2f s e scende in %.2f s" % [config.hold_seconds, config.change_seconds], absf(held - config.hold_seconds) < 0.04 and absf(change - config.change_seconds) < 0.04, "%.2f e %.2f" % [held, change])
 	_check("tutto dura meno di 2,5 secondi", (_frame_of("elite_returned") - start) * STEP < 2.5, "%.2f" % ((_frame_of("elite_returned") - start) * STEP))
 	var at: Vector2 = _heard_of("elite_returned")[0][3]
 	await _frames(3)
-	_check("e non ha mai detto SCONFITTO, nemmeno per un attimo", not _words.has(EliteBars.DEFEATED_WORD) and not _words.is_empty(), str(_words))
-	_check("il segno dice che ti aspetta", (_sign(id).get("text", "") as String).begins_with("TI ASPETTA"), _sign(id).get("text", ""))
+	_check("il segno dice che è sconfitto, coi secondi", (_sign(id).get("text", "") as String).begins_with(EliteBars.DEFEATED_WORD), _sign(id).get("text", ""))
 	_check("il suo tempo comincia adesso", _horde._defeat_left[_index(id)] > _horde._kind_defeated_seconds[_horde._type[_index(id)]] - 0.2)
 	_tamer.on_start_drawn(at + _horde._screen_side() * -1.2)
 	await _frames(20)
@@ -278,7 +265,7 @@ func _flee_checks() -> void:
 	_horde._defeat_left[_index(id)] = 0.05
 	await _frames(8)
 	_check("finito il tempo se ne va una volta sola, senza sbuffo", _heard_of("elite_removed").size() == 1 and _heard_of("enemies_died").is_empty() and _heard_of("elite_purified").is_empty())
-	_check("e scappa", figure.step_now() == ReturnFigure.Step.FLEE)
+	_check("e scappa, ancora corrotto", figure.step_now() == ReturnFigure.Step.FLEE and figure.freed() == 0.0)
 	var far: float = from
 	for n: int in 400:
 		await get_tree().process_frame
@@ -302,7 +289,7 @@ func _turned_checks() -> void:
 		for n: int in 300:
 			await get_tree().process_frame
 			var i: int = _index(id)
-			if _horde._return[i] == Horde.Return.SHEDDING:
+			if _horde._return[i] == Horde.Return.HOLDING:
 				drawn = Vector2(_horde._buffer[i * Horde.STRIDE + 3], _horde._buffer[i * Horde.STRIDE + 11])
 				center = _horde._lying_center(i)
 			elif _horde._return[i] == Horde.Return.DONE:
@@ -382,13 +369,17 @@ func _pact_checks() -> void:
 	var figure: ReturnFigure = _returns.figure_of(id)
 	var at: Vector2 = figure.place()
 	_heard.clear()
+	var still: float = figure.freed()
 	await _make_pact(id, 1)
 	await _frames(2)
-	_check("col patto esulta", figure.step_now() == ReturnFigure.Step.GREET)
+	_check("fino al patto è corrotto, poi il viola si stacca", still == 0.0 and figure.step_now() == ReturnFigure.Step.GREET and figure.freed() > 0.0 and figure.freed() < 0.2, "%.2f" % figure.freed())
+	var clean: float = 0.0
 	for n: int in 300:
 		await get_tree().process_frame
 		if not _heard_of("monster_arrived").is_empty():
 			break
+		clean = figure.freed()
+	_check("quando arriva il mostro vero è già libero", clean == 1.0, "%.2f" % clean)
 	_check("il mostro vero compare dov'era il piccolo", not _heard_of("monster_arrived").is_empty() and (_heard_of("monster_arrived")[0][3] as Vector2).distance_to(at) < 0.3)
 	await _frames(1)
 	_check("nello stesso momento la controfigura sparisce", not is_instance_valid(figure) or figure.is_queued_for_deletion())
@@ -445,7 +436,10 @@ func _shoot() -> void:
 	var id: int = _elite(_element, 2.6, 0.6)
 	await _frames(5)
 	_defeat(id)
-	var marks: Array[Array] = [["a_cade", 0.4], ["b_viola", 0.72], ["c_viola", 0.9], ["d_viola", 1.08], ["e_scende", 1.24], ["f_scende", 1.42], ["g_scende", 1.6], ["h_scende", 1.8], ["i_colori", 2.0], ["l_sveglio", 2.15], ["m_aspetta", 3.0]]
+	# I battiti sono a 0,76 e 1,31 secondi dal colpo che lo batte.
+	var marks: Array[Array] = []
+	for at_second: float in [0.35, 0.5, 0.6, 0.68, 0.74, 0.79, 0.84, 0.92, 1.02, 1.14, 1.22, 1.29, 1.34, 1.4, 1.5, 1.7, 1.9, 3.0]:
+		marks.append(["%03d" % roundi(at_second * 100.0), at_second])
 	var clock: float = 0.0
 	for mark: Array in marks:
 		while clock < mark[1]:

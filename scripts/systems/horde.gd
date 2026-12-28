@@ -187,8 +187,8 @@ signal elite_removed(id: int, position: Vector2)
 ## svanita, è tornato carino) ed è sparito in una luce, in position (il centro
 ## del corpo sdraiato, alto height). Arriva subito prima del suo elite_removed.
 signal elite_purified(id: int, position: Vector2, height: float)
-## L'élite battuto torna piccolo (return_config; li ascolta EliteReturn). È caduto e il viola comincia a
-## staccarsi: to_stage = lo stadio a cui scende (da 0), feet = dove poggia, center = dov'è il corpo steso,
+## L'élite battuto torna piccolo (return_config; li ascolta EliteReturn). È caduto:
+## to_stage = lo stadio a cui scende (da 0), feet = dove poggia, center = dov'è il corpo steso,
 ## side = il lato del suo disegno.
 signal elite_returning(id: int, kind: EnemyData, to_stage: int, feet: Vector2, center: Vector2, side: float, looks_right: bool)
 ## Da qui l'orda non lo disegna più.
@@ -484,12 +484,12 @@ var _defeat_left: PackedFloat32Array = PackedFloat32Array()
 # i secondi che restano della purificazione) e poi sparisce in una luce.
 var _purifying: PackedByteArray = PackedByteArray()
 # L'élite battuto che torna piccolo: a che punto è, e quanto manca al prossimo.
-enum Return { NONE, FALLING, SHEDDING, CHANGING, DONE }
+enum Return { NONE, FALLING, HOLDING, CHANGING, DONE }
 var _return: PackedByteArray = PackedByteArray()
 var _return_left: PackedFloat32Array = PackedFloat32Array()
 # A che stadio si ferma chi col patto arriva già cresciuto (da 0).
 var _return_stage: Dictionary[int, int] = {}
-# Dove si rimette in piedi: il centro del corpo steso, quando il viola comincia a staccarsi.
+# Dove si rimette in piedi: il centro del corpo steso, a caduta finita.
 var _return_spots: Dictionary[int, Vector2] = {}
 # Da annunciare alla fine del fotogramma, in ordine: [segnale, argomenti...].
 var _return_news: Array[Array] = []
@@ -939,7 +939,7 @@ func _ready() -> void:
 		if layer < 0 and texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
 			layer = sprite_images.size()
 			layer_floats[layer] = floats
-			sprite_images.append(_sprite_image(texture))
+			sprite_images.append(sprite_image(texture))
 			sprite_textures.append(texture)
 		if layer >= 0:
 			var code: float = (layer + 1) * SPRITE_LAYER_STEP
@@ -1065,7 +1065,7 @@ func _ready() -> void:
 
 # Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
 # (gli sprite sono più grandi di quanto appaiono a schermo).
-func _sprite_image(texture: Texture2D) -> Image:
+static func sprite_image(texture: Texture2D) -> Image:
 	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
@@ -2129,8 +2129,8 @@ func _step_return(i: int, sim_delta: float) -> void:
 		var kind: EnemyData = enemy_types[_type[i]]
 		var to_stage: int = mini(_return_stage.get(_elite_id[i], 0), kind.stage - 1)
 		match _return[i]:
-			Return.SHEDDING:
-				_return_left[i] += return_config.shed_seconds
+			Return.HOLDING:
+				_return_left[i] += return_config.hold_seconds
 				_return_spots[_elite_id[i]] = _lying_center(i)
 				_return_news.append([elite_returning, _elite_id[i], kind, to_stage, _pos[i], _lying_center(i), _kind_draw_half[_type[i]] * _grown(i) * 2.0, _facing_right[i] == 1])
 			Return.CHANGING:
@@ -3587,19 +3587,11 @@ func on_pact_accepted(elite_id: int, _kind: EnemyData, _offer: PactOfferData, _s
 # sprite si schiarisce fino quasi al bianco (purify_glow).
 func _write_purify(i: int, b: int) -> void:
 	var total: float = corruption.purify_seconds if corruption != null else 0.0
-	var left: float = _defeat_left[i]
-	if _return[i] == Return.SHEDDING:
-		total = return_config.shed_seconds
-		left = _return_left[i]
-	var done: float = clampf(1.0 - left / total, 0.0, 1.0) if total > 0.0 else 1.0
+	var done: float = clampf(1.0 - _defeat_left[i] / total, 0.0, 1.0) if total > 0.0 else 1.0
 	var share: float = clampf(corruption.purify_fade_share, 0.01, 1.0) if corruption != null else 1.0
-	if _return[i] == Return.SHEDDING:
-		share = return_config.shed_share
 	var fade: float = smoothstep(0.0, 1.0, clampf(done / share, 0.0, 1.0))
 	var glow: float = clampf((done - share) / maxf(1.0 - share, 0.001), 0.0, 1.0)
-	if _return[i] == Return.SHEDDING:
-		glow *= return_config.shed_glow
-	elif corruption != null:
+	if corruption != null:
 		glow *= corruption.purify_glow
 	var tint: float = _type_colors[_type[i]].r * (1.0 + glow)
 	_buffer[b + 12] = tint
@@ -4696,7 +4688,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_pop_left[i] = pop
 			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
-		if _return[i] == Return.SHEDDING or (_purifying[i] == 1 and _return[i] == Return.NONE):
+		if _purifying[i] == 1 and _return[i] == Return.NONE:
 			_write_purify(i, b)
 	# Passo M23: le spine di Hedgehog e i colpi presi dalle barriere.
 	if bar_count > 0:

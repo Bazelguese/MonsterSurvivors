@@ -11,15 +11,10 @@ uniform vec3 gold : source_color;
 // Fin dove è arrivata la luce, dal cuore in fuori (0 = niente, 1 = tutto), e fin dove sono tornati i colori.
 uniform float lit = 0.0;
 uniform float back = 0.0;
-// Quanto è sparito (0-1): a puntini.
-uniform float gone = 0.0;
-
-const float DOTS[16] = { 0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0 };
 
 void fragment() {
 	vec4 texel = texture(sprite, UV);
-	ivec2 dot_ = ivec2(FRAGCOORD.xy) % 4;
-	if (texel.a < 0.5 || (DOTS[dot_.y * 4 + dot_.x] + 0.5) / 16.0 < gone) {
+	if (texel.a < 0.5) {
 		discard;
 	}
 	vec3 color = texel.rgb;

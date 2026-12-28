@@ -754,8 +754,35 @@ def evolve_note(index):
     return finish(room(pluck(freq, 0.9, 0.5) * 0.7 + bell(freq * 2.0, t, 0.3) * 0.16 + pluck(freq * 0.5, 0.9, 0.5) * 0.3, size=1.4, mix=0.32, tail=0.7), fade=0.1)
 
 
+def return_beat(which):
+    """Un elite battuto si strizza: un colpo di cuore grosso e sordo, il corpo che si accartoccia come cuoio
+    bagnato, e il fumo che soffia via. Il secondo e' di un corpo piu' piccolo: piu' acuto e piu' corto."""
+    up = (1.0, 1.42)[which]
+    t = seconds((0.95, 0.75)[which])
+    creak = np.tanh(2.4 * bandpass(noise(t.size, 641 + which) * (0.55 + 0.45 * np.sign(sine(glide(t, 34.0 * up, 78.0 * up)))), 320.0 * up, 1500.0 * up)) * swell(t[: int(t.size)], 0.16, 2.2)
+    out = creak * 0.34
+    hit = seconds(0.6)
+    thump = sine(glide(hit, 118.0 * up, 41.0 * up)) * envelope(hit, 0.004, 0.17)
+    body = np.tanh(2.6 * sine(glide(hit, 176.0 * up, 74.0 * up))) * envelope(hit, 0.003, 0.07)
+    wet = lowpass(noise(hit.size, 651 + which), glide(hit, 1900.0, 260.0)) * envelope(hit, 0.002, 0.06)
+    smoke = bandpass(noise(hit.size, 661 + which), 500.0, 3200.0 * up) * envelope(hit, 0.03, 0.22)
+    blow = thump * 1.2 + body * 0.4 + wet * 0.7 + smoke * 0.34
+    out += place(t.size / RATE, blow, 0.2)[: t.size]
+    return finish(room(out, size=1.1, mix=0.2, tail=0.35), fade=0.08)
+
+
+def return_growl():
+    """Il piccolo si rimette in piedi, ancora corrotto: un ringhio corto e roco, di un animale piccolo."""
+    t = seconds(0.55)
+    wobble = 1.0 + 0.05 * sine(27.0, t)
+    voice = saw(curve(t, 150.0, 212.0) * wobble) + 0.7 * saw(curve(t, 227.0, 300.0) * wobble)
+    throat = bandpass(voice, 380.0, 1700.0) * (0.6 + 0.4 * sine(33.0, t))
+    breath = bandpass(noise(t.size, 671), 900.0, 4200.0)
+    return finish(room(np.tanh(throat * 1.8) * swell(t, 0.25, 1.5) + breath * 0.22 * swell(t, 0.35, 1.8), size=0.8, mix=0.18, tail=0.25), fade=0.06)
+
+
 def return_shed():
-    """La corruzione si stacca da un elite battuto: un sospiro scuro che si apre e se ne va in alto."""
+    """Il patto: la corruzione si stacca dal piccolo. Un sospiro scuro che si apre e se ne va in alto."""
     t = seconds(1.1)
     breath = lowpass(noise(t.size, 631), curve(t, 380.0, 2600.0)) * swell(t, 0.3, 1.5)
     hiss = highpass(noise(t.size, 632), 3500.0) * swell(t, 0.5, 2.5)
@@ -764,7 +791,7 @@ def return_shed():
 
 
 def return_wake():
-    """Il piccolo apre gli occhi: due note d'arpa leggere e un campanellino, come un "oh!"."""
+    """Il piccolo e' libero ed esulta: due note d'arpa leggere e un campanellino, come un "oh!"."""
     t = seconds(1.0)
     out = np.zeros_like(t)
     for start, freq, gain in ((0.0, 587.33, 0.6), (0.1, 880.0, 0.8)):
@@ -1355,6 +1382,9 @@ SOUNDS = {
     "evolution_start": evolution_start,
     "evolution_done": evolution_done,
     "evolve_glow": evolve_glow,
+    "return_beat_1": lambda: return_beat(0),
+    "return_beat_2": lambda: return_beat(1),
+    "return_growl": return_growl,
     "return_shed": return_shed,
     "return_wake": return_wake,
     **{f"evolve_note_{k + 1}": (lambda k=k: evolve_note(k)) for k in range(len(EVOLVE_NOTES))},

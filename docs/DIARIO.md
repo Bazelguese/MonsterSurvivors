@@ -6287,11 +6287,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 ## 2026-12-28 — L'élite battuto torna piccolo
 
-- Fatto (chiesto da Davide: "quando viene battuto l'elite poi torna allo stadio base", appena battuto, senza farne un momento a parte): il viola si stacca a brandelli, una sagoma chiara scende di uno stadio alla volta con una nota più bassa, e il piccolo aspetta coi suoi colori. Circa 1,7 secondi, la partita va avanti. Col patto corre al suo posto, in riserva corre dal domatore, senza patto scappa via libero. Gli 8 secondi si contano da quando è piccolo.
-- Chi col patto arriva già cresciuto (Raduno, Colosso) si ferma allo stadio con cui arriva; la creatura rara torna piccola come gli altri. Tolto il lampo dorato della purificazione: la liberazione ora si vede prima.
+- Chiesto da Davide: "quando viene battuto l'elite poi torna allo stadio base", appena battuto, senza farne un momento a parte. La prima versione (il viola che si stacca, una sagoma chiara, il piccolo già coi suoi colori) non gli è piaciuta: "un po' banale, il colore deve essere un altro, lui mica viene sanato torna solo al primo stadio".
+- Rifatta con due scelte sue: "si strizza a colpi" (contro sciogliersi o spaccarsi come un guscio) e il piccolo "ancora corrotto". A ogni battito il corpo si strizza verso il cuore, diventa nero col bordo lilla, sputa fumo viola e scende di uno stadio; gli occhi restano rossi. Circa 1,7 secondi, la partita va avanti. Gli 8 secondi si contano da quando è piccolo.
+- Col patto il viola si stacca a brandelli, tornano i colori, esulta e corre al suo posto (in riserva, dal domatore). Senza, scappa ancora corrotto. Chi arriva già cresciuto (Raduno, Colosso) si ferma allo stadio con cui arriva; la creatura rara torna piccola come gli altri.
+- Suoni nuovi: due battiti (il secondo più acuto) e il ringhio del piccolo.
 - Corretto: con la telecamera girata il cartello di un élite battuto non stava sopra di lui (difetto noto). Nelle prove della brughiera la scena dell'evoluzione ora è spenta: due gruppi (premi, creatura rara) erano rossi da quando è stata unita.
 - Prove: `test_elite_return` (49, in arena, brughiera e canyon), quelle di élite, patto, riserva, guardiani, eventi e prima creatura; l'orda senza élite fa gli stessi conti di prima.
-- Aperto: il giudizio di Davide. `docs/DESIGN.md` dice ancora che gli occhi rossi si spengono solo col patto: da aggiornare col suo sì.
+- Aperto: il giudizio di Davide.
 
 ## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
 

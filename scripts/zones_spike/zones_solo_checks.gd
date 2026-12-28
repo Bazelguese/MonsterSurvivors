@@ -491,7 +491,7 @@ func _pact_checks() -> void:
 	await _put(down + Vector2(0.0, 80.0))
 	await _seconds(30.0)
 	var signs: Array = ($Main/EliteBars as EliteBars).shown_bars().map(func(bar: Dictionary) -> String: return str(bar.get("text", "")))
-	_check("senza un conto alla rovescia", signs == [EliteBars.FREED_WORD], str(signs))
+	_check("senza un conto alla rovescia", signs == [EliteBars.DEFEATED_WORD], str(signs))
 	_check("aspetta anche se ci si allontana", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points(_k) and _radar.has(down), str(_mine().state))
 	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _mine().kind.monster.name_at(0)), _titles())
 	await _until(func() -> bool: return _pact._bodies.has(_mine().elite))

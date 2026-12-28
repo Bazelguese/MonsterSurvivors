@@ -1,8 +1,8 @@
 class_name EliteReturn
 extends Node3D
 ## L'élite battuto torna piccolo (docs/superpowers/specs/2026-12-28-elite-torna-piccolo-design.md). Tempi e
-## regole li tiene l'orda; qui si disegna: una ReturnFigure per élite, dai brandelli di corruzione fino a
-## quando entra in squadra o scappa libero. Nessuno gli fa domande: parla a segnali.
+## regole li tiene l'orda; qui si disegna: una ReturnFigure per élite, dal primo battito fino a quando entra
+## in squadra o scappa. Nessuno gli fa domande: parla a segnali.
 
 ## Un mostro preso col patto non è ancora al suo posto: chi evolve aspetta.
 signal traveling_changed(active: bool)
@@ -10,10 +10,16 @@ signal sound_wanted(sound: SoundData)
 
 @export var config: EliteReturnConfig
 @export var shade_config: SpriteShadeConfig
+## La stessa dell'orda: finché non c'è il patto resta corrotto.
+@export var corruption: CorruptionConfig
 @export var terrain: TerrainData
 @export var map_shape: MapShape
 
 var _figures: Dictionary[int, ReturnFigure] = {}
+# Per ogni linea e ogni stadio: il disegno intero con le mipmap e la maschera degli occhi.
+var _looks: Dictionary[MonsterData, Array] = {}
+# Quali mancano ancora: se ne fa uno per fotogramma, da quando l'élite compare.
+var _to_look: Array[MonsterData] = []
 # Chi se ne sta andando: non ha più un numero nell'orda.
 var _leaving: Array[ReturnFigure] = []
 # Gli élite presi col patto che non sono ancora arrivati.
@@ -27,6 +33,10 @@ var _turn: float = 0.0
 
 
 func _process(delta: float) -> void:
+	if not _to_look.is_empty():
+		_look_once(_to_look[0])
+		if _looks[_to_look[0]].size() == _to_look[0].stages.size():
+			_to_look.pop_front()
 	var step: float = delta * _sim_speed
 	for figure: ReturnFigure in _figures.values():
 		figure.step(step, _tamer)
@@ -44,21 +54,27 @@ func on_elite_spawned(_id: int, kind: EnemyData, _position: Vector2) -> void:
 	if kind.monster != null:
 		for stage: int in kind.stage:
 			kind.monster.prepare_rig(stage)
+		if not _looks.has(kind.monster):
+			_looks[kind.monster] = []
+			_to_look.append(kind.monster)
 
 
-## È a terra e il viola comincia a staccarsi. feet = dove poggia, center = dov'è il corpo steso.
+## È a terra. feet = dove poggia, center = dov'è il corpo steso.
 func on_elite_returning(id: int, kind: EnemyData, to_stage: int, feet: Vector2, center: Vector2, side: float, looks_right: bool) -> void:
 	var figure: ReturnFigure = ReturnFigure.new()
 	figure.config = config
 	figure.shade_config = shade_config
 	figure.terrain = terrain
 	figure.map_shape = map_shape
+	figure.corruption = corruption
+	while _looks.get_or_add(kind.monster, []).size() < kind.monster.stages.size():
+		_look_once(kind.monster)
+	figure.looks.assign(_looks[kind.monster])
 	add_child(figure)
 	figure.face(_tilt, _turn)
 	figure.begin(kind, to_stage, feet, center, side, looks_right)
 	figure.sound_wanted.connect(sound_wanted.emit)
 	_figures[id] = figure
-	sound_wanted.emit(config.shed_sound)
 
 
 func on_elite_body_left(id: int) -> void:
@@ -135,6 +151,15 @@ func leaving() -> Array[ReturnFigure]:
 
 
 # --- Interno ---
+
+# Il disegno di uno stadio come lo vuole la corruzione: con le mipmap, che gli sprite nel file non hanno.
+func _look_once(monster: MonsterData) -> void:
+	var done: Array = _looks[monster]
+	if done.size() >= monster.stages.size():
+		return
+	var sprite: Texture2D = monster.stages[done.size()].sprite
+	done.append([ImageTexture.create_from_image(Horde.sprite_image(sprite)), ImageTexture.create_from_image(corruption.eye_mask(sprite))])
+
 
 func _face_all() -> void:
 	for figure: ReturnFigure in _figures.values():

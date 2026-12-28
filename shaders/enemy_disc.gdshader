@@ -300,16 +300,7 @@ void fragment() {
 		vec3 body = texel.rgb;
 		if (corruption_on && purify < 1.0) {
 			vec3 corrupt = corrupted_color(vec2(u, UV.y), layer, ring_color.r > 0.5 ? -1.0 : 1.0, corruption_anchor);
-			if (purify > 0.0) {
-				// Si stacca a chiazze, dal basso, con l'orlo acceso; gli occhi si spengono per ultimi.
-				float patch_ = corruption_fbm(vec2(u, UV.y) * 6.0 + 3.0) * 0.75 + (1.0 - UV.y) * 0.25;
-				float line = purify * 1.15 - patch_;
-				float eye = smoothstep(0.35, 0.5, texture(eye_masks, vec3(u, UV.y, layer)).r);
-				vec3 peeled = mix(corrupt, mix(rim_color, body, smoothstep(0.03, 0.12, line)), step(0.0, line));
-				body = mix(peeled, mix(corrupt, body, smoothstep(0.8, 1.0, purify)), eye);
-			} else {
-				body = corrupt;
-			}
+			body = mix(corrupt, body, purify);
 		}
 		float light = COLOR.r / SPRITE_TINT;
 		vec3 color = light > 1.0 ? mix(body, vec3(1.0), light - 1.0) : body * light;

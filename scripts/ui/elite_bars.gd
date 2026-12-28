@@ -35,9 +35,6 @@ const DEFEATED_ACCENT: Color = Color(0.5, 0.5, 0.56)
 const DEFEATED_BAR: Color = Color(0.3, 0.3, 0.34, 0.85)
 const DEFEATED_TIMER: Color = Color(0.84, 0.84, 0.9)
 const DEFEATED_WORD: String = "SCONFITTO"
-## È tornato piccolo e aspetta (segnale elite_returned): accento caldo.
-const FREED_WORD: String = "TI ASPETTA"
-const FREED_ACCENT: Color = Color(0.86, 0.6, 0.26)
 ## Oltre questi secondi non è un conto alla rovescia: non si scrivono.
 const LONGEST_COUNT: float = 600.0
 const DEFEATED_TEXT_SIZE: int = 24
@@ -57,8 +54,6 @@ const PROMPT_PULSE_HZ: float = 1.5
 var _bars: Array[BarCanvas] = []
 var _viewports: Array[SubViewport] = []
 var _quads: Array[MeshInstance3D] = []
-# Gli élite tornati piccoli.
-var _freed: Dictionary[int, bool] = {}
 var _bar_ids: PackedInt32Array = PackedInt32Array()  # l'élite di ogni barra (-1 = libera)
 var _basis: Basis = Basis.IDENTITY
 # Dove sta ogni riquadro: [piedi dell'élite, quanto sopra di loro].
@@ -83,15 +78,14 @@ class BarCanvas extends Control:
 	var pulse: float = 0.0
 	# Élite sconfitto: il segno invece della barra, con il tempo che resta.
 	var defeated: bool = false
-	var freed: bool = false
 	var seconds_left: float = 0.0
 	var seconds_total: float = 1.0
 
 	## Il testo del segno di un élite sconfitto (anche per le prove).
 	func defeated_text() -> String:
 		if seconds_left > EliteBars.LONGEST_COUNT:
-			return word()  # aspetta finché si vuole
-		return "%s  ·  %d s" % [word(), ceili(maxf(seconds_left, 0.0))]
+			return EliteBars.DEFEATED_WORD  # aspetta finché si vuole
+		return "%s  ·  %d s" % [EliteBars.DEFEATED_WORD, ceili(maxf(seconds_left, 0.0))]
 
 	func _draw() -> void:
 		var rect: Rect2 = Rect2(Vector2(8.0, 8.0), size - Vector2(16.0, 16.0))
@@ -125,12 +119,8 @@ class BarCanvas extends Control:
 
 	# Sconfitto: barra vuota e grigia, un filo che si accorcia col tempo, e
 	# sotto la parola con i secondi che restano.
-	func word() -> String:
-		return EliteBars.FREED_WORD if freed else EliteBars.DEFEATED_WORD
-
 	func _draw_defeated(rect: Rect2) -> void:
-		var accent: Color = EliteBars.FREED_ACCENT if freed else EliteBars.DEFEATED_ACCENT
-		ElectricUi.panel(self, rect.grow_individual(-26.0, 0.0, -26.0, 0.0), accent)
+		ElectricUi.panel(self, rect.grow_individual(-26.0, 0.0, -26.0, 0.0), EliteBars.DEFEATED_ACCENT)
 		var bar: Rect2 = Rect2(rect.position + Vector2(34.0, 14.0), Vector2(rect.size.x - 68.0, 22.0))
 		draw_colored_polygon(ElectricUi.shape(bar, 6.0), EliteBars.DEFEATED_BAR)
 		var share: float = clampf(seconds_left / maxf(seconds_total, 0.001), 0.0, 1.0)
@@ -138,7 +128,7 @@ class BarCanvas extends Control:
 		ElectricUi.outline(self, ElectricUi.shape(bar, 6.0), Color(ElectricUi.style().white, 0.6), 1.5)
 		var value: String = defeated_text()
 		var text_size: int = ElectricUi.fit(ElectricUi.title_font(), value, EliteBars.DEFEATED_TEXT_SIZE + 6, rect.size.x - 80.0, 1.0, 12)
-		ElectricUi.say(self, Vector2(rect.get_center().x, bar.end.y + 30.0), value, text_size, ElectricUi.style().white, accent, 0.5, 1.0)
+		ElectricUi.say(self, Vector2(rect.get_center().x, bar.end.y + 30.0), value, text_size, ElectricUi.style().white, EliteBars.DEFEATED_ACCENT, 0.5, 1.0)
 
 
 ## Il disegno del cartellino del patto: il tasto e la parola, in un pannello
@@ -251,20 +241,6 @@ func _stand(quad: MeshInstance3D, at: Vector2, above: float) -> void:
 	quad.transform = Transform3D(_basis, feet + _basis.y * above)
 
 
-## Da collegare ai segnali elite_returned ed elite_removed dell'orda.
-func on_elite_returned(id: int, _position: Vector2, _height: float) -> void:
-	_freed[id] = true
-	# In questo fotogramma il segno può essere già su, con la parola di prima.
-	for k: int in mini(MAX_BARS, _bars.size()):
-		if _bar_ids[k] == id:
-			_bars[k].freed = true
-			_bars[k].queue_redraw()
-
-
-func on_elite_removed(id: int, _position: Vector2) -> void:
-	_freed.erase(id)
-
-
 ## Da collegare al segnale defeated_elites_changed dell'orda: sopra ogni élite
 ## sconfitto, sdraiato in attesa di sparire, il segno con i secondi che restano.
 func on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, heights: PackedFloat32Array, seconds_left: PackedFloat32Array, seconds_total: PackedFloat32Array) -> void:
@@ -281,7 +257,6 @@ func on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2A
 			continue
 		var canvas: BarCanvas = _bars[k]
 		canvas.defeated = true
-		canvas.freed = _freed.has(ids[n])
 		canvas.seconds_left = seconds_left[n]
 		canvas.seconds_total = seconds_total[n]
 		# Il filo del tempo si accorcia di continuo: si ridisegna a ogni frame.

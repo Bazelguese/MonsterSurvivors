@@ -2,17 +2,18 @@
 
 **Chiesto da Davide il 2026-12-28:** "la sequenza dove quando viene battuto l'elite poi torna allo stadio base, non ci metterei molta enfasi da isolarlo come momento ma dovrebbe comunque essere animato". Quando: **"Appena battuto"** (scelto da lui, contro "solo col patto").
 
-**A cosa serve:** battere un élite lo libera dalla corruzione. Si vede chi c'era sotto, e lo si incontra prima di stringere il patto.
+**Non è una guarigione** (Davide, dopo la prima versione: "mi sembra un po' banale, il colore deve essere un altro, lui mica viene sanato torna solo al primo stadio"). Scelte sue: **si strizza a colpi**, come un cuore, e il piccolo è **ancora corrotto**.
+
+**A cosa serve:** battere un élite gli toglie la forza che lo teneva grande. Chi c'è sotto si vede davvero solo col patto: è il patto che lo salva.
 
 ## Come si vede
 Tutto nel tempo della partita: niente telecamera, buio o schermate.
 
-1. **Cade** (come prima), ancora viola.
-2. **Il viola si stacca** (0,65 s): brandelli scuri salgono via, sotto torna il disegno vero; gli occhi rossi si spengono per ultimi.
-3. **Rimpicciolisce** (0,75 s): resta una sagoma chiara che scende di uno stadio alla volta e intanto si rimette in piedi. Una nota più bassa a ogni passo.
-4. **Il piccolo è lì**, coi suoi colori: si scuote, poi aspetta guardando il domatore. Da qui partono gli 8 secondi del patto, con "TI ASPETTA" al posto di "SCONFITTO".
-5. **Patto:** esulta e corre al suo posto. Se va in riserva corre dal domatore e svanisce.
-6. **Senza patto:** finito il tempo fa un saltello e scappa via, libero. Niente sbuffo.
+1. **Cade** (come prima), viola.
+2. **Si strizza** (1,35 s): due battiti. A ognuno si gonfia, si accartoccia verso il cuore diventando nero col bordo lilla, sputa fumo viola e si riapre di uno stadio più piccolo; intanto si raddrizza a strappi. Gli occhi rossi restano sempre accesi.
+3. **Il piccolo è lì**, viola e con gli occhi rossi: ringhia e aspetta. Da qui partono gli 8 secondi del patto.
+4. **Patto:** il viola si stacca dal basso a brandelli, gli occhi rossi si spengono per ultimi, tornano i suoi colori; esulta e corre al suo posto. Se va in riserva corre dal domatore e svanisce.
+5. **Senza patto:** finito il tempo scappa, ancora corrotto. Niente sbuffo.
 
 ## Regole
 - Gli 8 secondi si contano da quando è piccolo: il tempo per il patto non si accorcia.
@@ -25,6 +26,11 @@ Tutto nel tempo della partita: niente telecamera, buio o schermate.
 - **Una controfigura con le ossa sopra l'orda (scelto):** l'orda tiene tempi e regole, un pezzo a parte disegna. Il piccolo respira, esulta e corre davvero.
 - **Cambiare specie al nemico dentro l'orda:** meno codice, ma l'orda non ha ossa: resterebbe un cartoncino fermo.
 - **Riusare la scena dell'evoluzione al contrario:** ferma la partita, proprio quello che Davide non vuole.
+
+## Come tornare piccolo: le tre strade viste con Davide
+- **Si strizza a colpi (scelta):** si vedono tutti gli stadi, ed è un movimento solo suo.
+- **Si scioglie** in una pozza da cui si alza il piccolo.
+- **Un guscio che si spacca** e il piccolo che striscia fuori: niente stadi in mezzo.
 
 ## Pezzi
 - Numeri: `data/config/elite_return.tres` (`EliteReturnConfig`). Vuoto nell'orda = come prima (così restano le vecchie scene di prova).
