@@ -375,9 +375,9 @@ func note(i: int) -> String:
 			Duel.LENGTHEN:
 				var longer: int = mini(numbers.duel_count, duel._states.can_extend())
 				if longer > 0:
-					parts.append("%s +1 giro" % ("uno stato" if longer == 1 else "%d stati" % longer))
+					parts.append("%s +1 giro" % ("1 stato" if longer == 1 else "%d stati" % longer))
 			Duel.READY:
-				parts.append("difende a forza piena" if numbers.duel_amount <= 0.0 else "difende %s" % ClassData.percent(numbers.duel_amount))
+				parts.append("difende a forza piena" if numbers.duel_amount <= 0.0 else "difesa %s" % ClassData.percent(numbers.duel_amount))
 			Duel.SHIELD:
 				# Due scudi non si sommano: a chi ce l'ha già non ne arriva un altro.
 				if _shield_adds(numbers.duel_amount):

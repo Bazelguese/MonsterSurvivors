@@ -724,7 +724,7 @@ func _check_lengthen() -> void:
 	_same([_duel._states.until[S.WEAKENED] - weak, _duel._states.until[S.CORRUPTED] - rot], [1, 1], "matura: due stati insieme")
 	_play([_full(FURETTO, ["dominespola*"]), _plain(TALPA)])
 	_duel._states.apply(S.WEAKENED)
-	_check(_said(0, 0).contains("uno stato +1 giro"), "se ce n'è uno solo non ne promette due: %s" % _said(0, 0))
+	_check(_said(0, 0).contains("1 stato +1 giro"), "se ce n'è uno solo non ne promette due: %s" % _said(0, 0))
 	_play([_full(FURETTO, ["dominespola"]), _plain(TALPA)])
 	while _duel._states.count(S.CHARGED) < maxi(_duel.config.charged_max, 1):
 		_duel._states.apply(S.CHARGED)
@@ -742,7 +742,7 @@ func _check_ready() -> void:
 		_same([_duel.help_factor(0), _duel.help_factor(1)], [1.25 if ripe else 1.0, 0.5], "Tamarapido: ha agito e interviene a forza %s" % ("più che piena" if ripe else "piena"))
 		_pass_round()
 		_same(_duel.help_factor(0), 1.0, "il giro dopo è come gli altri")
-	_check(_said(0, 0).contains("forza piena") or _said(0, 0).contains("difende +25%"), "la carta: %s" % _said(0, 0))
+	_check(_said(0, 0).contains("forza piena") or _said(0, 0).contains("difesa +25%"), "la carta: %s" % _said(0, 0))
 
 
 func _check_states() -> void:
