@@ -29,4 +29,3 @@ pull_queue_speed = 0.5
 pull_held_below = 0.15
 crowd_cut_below = 0.5
 crowd_cut_rows = 30
-crowd_pairs_most = 24

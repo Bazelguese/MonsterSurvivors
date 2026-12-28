@@ -14,8 +14,6 @@ const SLANTED: int = 14
 const GO_STRAIGHT: int = -1
 const LOST: int = -(1 << 30)
 const UNKNOWN: int = 1 << 30
-## In `ways` (vedi look): la strada non si sa.
-const NO_WAY: float = -1.0
 ## In `next`, per una casella chiusa o segnata: WAY_OUT meno la prossima. Lì si guarda anche da
 ## dove si parte (vedi _careful).
 const WAY_OUT: int = -2
@@ -222,9 +220,8 @@ func _is_line_free(from: Vector2, to: Vector2, kind: int) -> bool:
 
 ## La domanda di tutti insieme, che costa molto meno di heading e way: per ognuno dei primi
 ## `count` punti, la direzione in `headings` e la strada in `ways`. `kinds` è la specie di
-## ognuno, `floats` dice quali fluttuano (1). Si chiama una volta per giro dell'orda. Chi è fuori
-## dalla finestra, o dove la ricerca non è arrivata, ha NO_WAY come strada; chi vede il domatore,
-## e quindi ci va dritto, ha zero.
+## ognuno, `floats` dice quali fluttuano (1). Si chiama una volta per giro dell'orda. Dove la
+## direzione è zero la strada non si scrive.
 func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByteArray, count: int,
 		headings: PackedVector2Array, ways: PackedFloat32Array) -> void:
 	var nexts: Array[PackedInt32Array] = _done.nexts
@@ -250,14 +247,12 @@ func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByt
 		var y: float = (p.y - top) * per_unit
 		if not (x >= 1.0 and y >= 1.0 and x < inner and y < inner):
 			headings[i] = Vector2.ZERO
-			ways[i] = NO_WAY
 			continue
 		var cell: int = int(y) * side + int(x)
 		var kind: int = floats[kinds[i]]
 		var next: int = walk[cell] if kind == 0 else over[cell]
 		if next == GO_STRAIGHT:
 			headings[i] = Vector2.ZERO
-			ways[i] = 0.0
 			continue
 		if next >= 0:
 			headings[i] = steps[next - cell + side + 1]
@@ -273,14 +268,7 @@ func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByt
 				_asked_from[i] = p
 				_answers[i] = _careful(p, Vector2(x, y), WAY_OUT - next, kind)
 			headings[i] = _answers[i]
-		var cost: int = costs[kind][cell]
-		ways[i] = cost * per_cost if cost != UNKNOWN else NO_WAY
-
-
-## Più di ogni strada che sta nella finestra, in unità: una strada non passa due volte dalla stessa
-## casella, e ognuna ne vale una (chi va di sbieco ne occupa anche due ai lati).
-func longest_way() -> float:
-	return _side * _side / _per_unit
+		ways[i] = costs[kind][cell] * per_cost
 
 
 ## Quanta strada c'è da p al domatore, in unità, contata a caselle; INF se non si sa.

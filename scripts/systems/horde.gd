@@ -515,9 +515,6 @@ var _push: PackedVector2Array = PackedVector2Array()
 # può ancora tornare indietro, 0 = non è segnato; e se ce n'è almeno uno.
 var _cut: PackedByteArray = PackedByteArray()
 var _any_cut: bool = false
-# Quante coppie ha guardato la folla nell'ultimo giro, se c'era una cella oltre il tetto (vedi
-# HordeConfig.crowd_pairs_most); se no 0, e non si contano.
-var _pairs_seen: int = 0
 # Accanto a un ostacolo: dov'era ognuno l'ultima volta che si è chiesto alla mappa, e per quale
 # genere (0 = mai chiesto). Chi è ancora fermo lì non lo richiede.
 var _judged_at: PackedVector2Array = PackedVector2Array()
@@ -3851,9 +3848,6 @@ func _update_enemies(sim_delta: float) -> void:
 	var field: HordeField = _field if _field != null and _field.is_ready() else null
 	if field != null:
 		field.look(_pos, _type, _kind_floats, _count, _arounds, _ways)
-	# Chi non sa la strada è più indietro di tutti quelli che la sanno.
-	var behind_sq: float = field.longest_way() ** 2 if field != null else 0.0
-	var ways: PackedFloat32Array = _ways
 	# Il quadrato del passo oltre il quale guardare solo dove finisce non basta, e di quello
 	# che, finito dentro un ostacolo, ha di sicuro più vicina la riva da cui è partito.
 	var sure_step_sq: float = obstacles.sure_step() ** 2 if obstacles != null else INF
@@ -3884,8 +3878,10 @@ func _update_enemies(sim_delta: float) -> void:
 		_bar_near.fill(0)
 		_bar_hits.fill(0.0)
 	var terrified_now: PackedVector2Array = PackedVector2Array()
+	# Da qui in giù ciò che si guarda per ogni nemico (_is_defeated_elite, _haste_speed, _grown) è
+	# scritto per esteso, o chiamato solo se serve: una chiamata a testa pesa più del conto.
 	for i: int in _count:
-		if _is_defeated_elite(i):
+		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
 			# Fuori dalla griglia: nessuno lo urta e nessun colpo lo trova.
 			_vel[i] = Vector2.ZERO
@@ -4007,7 +4003,8 @@ func _update_enemies(sim_delta: float) -> void:
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
-		speed *= _haste_speed(i, sim_delta)
+		if _haste_left[i] > 0.0:
+			speed *= _haste_speed(i, sim_delta)
 		if _wind_left[i] > 0.0:
 			_wind_left[i] -= sim_delta
 			if to_target.dot(_wind_way[i]) < 0.0 and _status[i] & STATUS_TERROR == 0:
@@ -4202,12 +4199,8 @@ func _update_enemies(sim_delta: float) -> void:
 					_locks.bumped(i)
 		_vel[i] = v
 		_push[i] = Vector2.ZERO
-		# Chi deve fare il giro è indietro di tutta la strada che gli manca; chi non la sa è dietro a
-		# tutti, e fra loro conta la linea d'aria.
-		if around == Vector2.ZERO:
-			_dist_sq[i] = p.distance_squared_to(goal) + (behind_sq if field != null and ways[i] < 0.0 and goal == target else 0.0)
-		else:
-			_dist_sq[i] = ways[i] * ways[i] if ways[i] >= 0.0 else behind_sq + p.distance_squared_to(goal)
+		# Chi deve fare il giro è indietro di tutta la strada che gli manca.
+		_dist_sq[i] = p.distance_squared_to(goal) if around == Vector2.ZERO else _ways[i] * _ways[i]
 		var cell: int = _grid.cell_of(p)
 		_cell[i] = cell
 		next[i] = head[cell]
@@ -4249,15 +4242,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var cut_now: PackedByteArray = PackedByteArray()
 	if obstacles != null:
 		cut_now.resize(config.capacity)
-	# E su una mappa, di ogni elenco si guardano al più `most` coppie: un mucchio schiacciato in una
-	# cella sola costerebbe col quadrato di quanti sono. Una coppia saltata non spinge e non passa la
-	# pressione, ma ognuno ne ha comunque altre. Si conta solo se una cella è così piena.
-	var most: int = config.crowd_pairs_most
-	var capped: bool = obstacles != null and _has_crammed_cell(most)
-	var pairs: int = 0
-	var pairs_left: int = most
 	for i: int in _count:
-		if _is_defeated_elite(i):
+		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			continue  # non è nella griglia
 		var p: Vector2 = _pos[i]
 		var r: float = _radius[i]
@@ -4296,13 +4282,6 @@ func _update_enemies(sim_delta: float) -> void:
 					else:
 						_push[j] -= shove
 				j = next[j]
-				if capped:
-					pairs += 1
-					pairs_left -= 1
-					if pairs_left == 0 or j == -1:
-						pairs_left = most
-						break
-	_pairs_seen = pairs
 
 	# 3) Spinta applicata, contatto col domatore, disegno.
 	var push_share: float = minf(config.separation_strength * sim_delta, 1.0)
@@ -4377,7 +4356,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist_sq: float = from_tamer.length_squared()
 		# Un élite sconfitto non è più un nemico: non blocca il domatore, non lo
 		# colpisce e non conta fra quelli vicini, a schermo o il più forte.
-		if not _is_defeated_elite(i):
+		if _hp[i] > 0.0 or _elite_id[i] < 0:
 			# Il domatore è un ostacolo: nessuno gli entra dentro.
 			var contact: float = r + tamer_radius
 			if dist_sq < contact * contact:
@@ -4513,7 +4492,8 @@ func _update_enemies(sim_delta: float) -> void:
 		else:
 			defeated_lying += 1
 		var b: int = i * STRIDE
-		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
+		var grown: float = _grown(i) if _mutated[i] > 0 else 1.0  # Passo M34
+		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * grown
 		if _kind_is_sprite[_type[i]] == 0:
 			# I dischi non hanno le pose degli sprite: rinculano quando sono
 			# colpiti e scattano quando colpiscono, spostando tutto il disco.
@@ -4550,16 +4530,16 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_lying(i, p, left_share * left_share, sin(PI * left_share) * _fall_hop * 0.6)
 			else:
 				_write_look(i)
-				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * grown
 		elif _elite_id[i] >= 0:
 			# Un élite in volo (balzo) sale lungo il cartoncino, come i mostri.
-			var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i)
+			var high: float = _kind_draw_half[_type[i]] * grown + _elite_lift(i)
 			_buffer[b + 7] = _quad_basis.y.y * high
 			_buffer[b + 11] = p.y + up_z * high
 			if _slide_left[i] > 0.0:
 				_draw_slide(i, sim_delta)
 		else:
-			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * grown
 		# Passo M33a: sollevato dalla Corrente ascensionale (l'ombra lo segue).
 		if m33a and not downed and _lift_left[i] > 0.0:
 			_draw_lift(i, b, p)
@@ -4853,17 +4833,6 @@ func _pass_states() -> void:
 			_set_hitter(attack.source, attack.technique)
 			_apply_attack_states(best, attack)
 			state_passed.emit(passed[0], _pos[best], attack.attack_type.color)
-
-
-# Vero se in una cella della griglia ci sono più di `most` nemici. In fila per cella, un gruppo così
-# lungo passa per forza da uno dei posti che si guardano, uno ogni most + 1: si fa in un attimo.
-func _has_crammed_cell(most: int) -> bool:
-	var cells: PackedInt32Array = _cell.slice(0, _count)
-	cells.sort()
-	for k: int in range(0, _count, most + 1):
-		if cells.bsearch(cells[k], false) - cells.bsearch(cells[k]) > most:
-			return true
-	return false
 
 
 # Vero se di una spinta della folla la mappa ha lasciato passare meno di crowd_cut_below. `step` è
