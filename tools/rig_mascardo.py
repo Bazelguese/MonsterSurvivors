@@ -5,6 +5,7 @@ Si sforna con python3 tools/rig_bake.py mascardo."""
 import numpy as np
 
 import rig_moves
+from rig_moves import keys
 from rig_core import Part, curve, ellipse, poly_mask, step, wipe
 
 NAME = "furetto_2"
@@ -57,9 +58,9 @@ LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn
 LOOSE = [("tail1", 0.25, 90.0, 9.0), ("tail2", 0.5, 70.0, 7.0), ("tail3", 0.75, 55.0, 6.0), ("tail4", 1.0, 45.0, 5.0),
          ("ear_near", 0.6, 170.0, 13.0), ("flame", 0.35, 130.0, 11.0), ("flame2", 0.8, 90.0, 9.0)]
 
-TAIL = [(149, 184), (157, 184), (175, 186), (188, 180), (198, 170), (256, 150), (256, 200), (206, 219), (178, 216), (171, 210), (165, 204.5), (157.5, 202.5), (153, 194), (147.5, 188.5)]
-HIND_FAR = [(114, 220), (118, 214.5), (121, 211.5), (134, 209), (140, 214), (139.5, 222), (132, 231), (112, 230)]
-FRONT_FAR = [(24, 218), (50, 218), (54, 220), (58, 224), (62.5, 229), (60, 236), (40, 242), (24, 242)]
+TAIL = [(152.5, 184), (152.5, 180), (175, 180), (188, 172), (198, 164), (256, 150), (256, 200), (206, 219), (178.5, 217), (175.5, 213), (171, 209.6), (164, 204.3), (157.5, 202.3), (155.5, 197), (152.5, 190.5)]
+HIND_FAR = [(113, 221), (114.5, 217), (118, 214.2), (122, 211.8), (128, 210), (138, 209.8), (140.5, 214), (139.5, 222), (132, 231), (112, 230)]
+FRONT_FAR = [(24, 221), (32, 218), (50, 218.5), (55.5, 221.5), (58.5, 226), (60.5, 230), (60, 236), (40, 242), (24, 242)]
 THIGH = [(146.5, 187.5), (150, 190), (153.5, 195), (158, 202.5), (165, 204.5), (171, 210), (176, 216), (180, 224), (178, 233), (154, 233), (154, 222),
          (160, 219), (158, 218), (150, 220), (145, 217), (140, 211), (136.8, 205), (136, 199), (137.5, 193), (141, 189)]
 FRONT_NEAR = [(80, 209), (76.5, 216), (75, 224), (74.5, 228), (69, 232), (61, 241), (48, 243), (48, 256), (80, 256), (92, 236), (90, 226), (89.5, 219), (93, 212), (90, 206), (85, 205)]
@@ -75,29 +76,43 @@ def is_fur(c):
     return c[..., 1] > 0.4
 
 
+SPUR = 4.6      # niente punte di contorno nella parte nascosta
+INK_MAX = 0.13  # le zampe sono quasi nere: con piu' di cosi' passerebbero per contorno, e il corpo se le porterebbe via
+
+
+def paint(src, spot, color, over=0.0):
+    """Ricolora una macchiolina del disegno (con over, solo i pixel piu' chiari di cosi')."""
+    src[(poly_mask(spot) > 0.5) & (src[..., :3].max(-1) >= over), :3] = np.array(color, np.float32) / 255.0
+
+
 def build_parts(src):
+    # La riga fra coscia e coda comincia un filo dopo: il suo inizio, sulla groppa, resterebbe li' quando la coscia parte.
+    paint(src, [(142.5, 186.6), (148.5, 186.8), (151, 190.2), (149, 192), (143, 189)], RED)
+    paint(src, [(52, 220.5), (57, 220.5), (57, 225), (52, 225)], INK, 0.45)
     wipe(src, [(64, 155.5), (68, 155.5), (68, 158), (64, 158)], [(72, 160.5), (76, 160.5), (76, 163.5), (72, 163.5)], [(74, 169), (77, 169), (77, 171.5), (74, 171.5)],
          [(114, 217), (120, 217), (117, 222), (114, 222)], [(135, 211), (140, 211), (140, 214.5), (135, 214.5)])
     parts = []
     tail = Part("tail", ["tail1", "tail2", "tail3", "tail4"], BLOCK, INK)
-    tail.reach([(150, 188), (138, 190), (136, 200), (142, 209), (160, 212), (170, 210)], like=is_fur)
+    tail.reach(curve([(152, 188), (143, 190), (139, 196), (141, 203), (150, 206.5), (168, 209.5), (170, 200), (152, 188)]), like=is_fur, exact=True)
     tail.take(src, TAIL)
     parts.append(tail)
 
     hf = Part("hind_far", ["hf1", "hf2", "hf3"], BLOCK, INK)
-    hf.reach([(119, 214), (124, 204), (130, 194), (142, 192), (147, 200), (141, 214)], line=3.2)
-    hf.take_like(src, HIND_FAR, is_leg)
+    hf.reach(curve([(123, 215), (124.5, 207), (129, 201), (137, 199), (142, 203), (142, 209), (137, 216), (130, 219), (123, 215)]), line=3.2, exact=True)
+    hf.like = is_leg
+    hf.take(src, HIND_FAR)
     parts.append(hf)
 
     ff = Part("front_far", ["ff1", "ff2", "ff3"], BLOCK, INK)
-    ff.reach([(52, 222), (56, 213), (66, 210), (74, 215), (74, 226), (62, 232), (56, 232)], line=3.2)
-    ff.take_like(src, FRONT_FAR, is_leg)
+    ff.reach([(52, 222), (56, 213), (66, 210), (74, 215), (74, 226), (62, 232), (56, 232)], line=3.2, exact=True)
+    ff.like = is_leg
+    ff.take(src, FRONT_FAR)
     parts.append(ff)
 
-    body = Part("body", ["hips", "chest", "neck", "head"], BLOCK, INK).reach(grow=5.0, line=3.6)
+    body = Part("body", ["hips", "chest", "neck", "head"], BLOCK, INK).reach(grow=2.0, line=3.6)
     # Il collo continua sotto la testa, fino a dietro la maschera.
-    body.reach([(72, 188), (60, 186), (50, 192), (46, 204), (50, 216), (62, 214), (76, 200)], [(72, 206), (94, 206), (94, 224), (76, 229)], [(136, 190), (150, 189), (158, 204), (150, 215), (136, 208)])
-    body.take_rest(src, [(30, 176), (170, 176), (170, 236), (40, 236)], [tail, hf, ff])
+    body.reach(curve([(78, 191), (70, 190), (60, 191), (52, 196), (49, 205), (52, 213), (62, 214), (76, 202), (78, 191)]), [(72, 206), (94, 206), (94, 227.5), (84, 230), (72, 231)], curve([(136, 190), (147, 186.8), (153, 190), (155.5, 197), (151, 205), (136, 205), (136, 190)]))
+    body.take_rest(src, [(30, 189.5), (77.5, 189.5), (82, 184), (170, 176), (170, 236), (40, 236)], [tail, hf, ff])
     parts.append(body)
 
     hn = Part("hind_near", ["hn1", "hn2", "hn3"], BLOCK, INK)
@@ -108,11 +123,11 @@ def build_parts(src):
     fn.take(src, FRONT_NEAR)
     parts.append(fn)
 
-    mouth = Part("mouth", ["head", "jaw"], BLOCK, INK).reach(keeps=True)
+    mouth = Part("mouth", ["head", "jaw"], BLOCK, INK).reach(keeps=True, line=1.6)
     mouth.fill([(9, 203), (20, 206), (30, 206), (40, 204), (42, 210), (34, 214), (22, 213), (11, 209)], MOUTH, 2.0)
     mouth.fill([(19, 211), (28, 209), (36, 210), (32, 213.5), (22, 213)], TONGUE)
     parts.append(mouth)
-    fangs = Part("fangs", ["head"], BLOCK, INK).reach(keeps=True)
+    fangs = Part("fangs", ["head"], BLOCK, INK).reach(keeps=True, line=0.8)
     fangs.fill([(13, 204), (18, 205.5), (16, 213.5)], TOOTH)
     fangs.fill([(28.5, 206), (33.5, 205), (30.5, 213.5)], TOOTH)
     fangs.fill([(21, 206), (24.5, 206), (22.7, 210)], TOOTH)
@@ -171,8 +186,66 @@ def weigh(part, w):
 STANCE = {"body.y": -11.0, "body.giro": -8.0, "head.giro": 5.0, "tail1.giro": 6.0,
           "fn.y": -0.5, "ff.x": -14.0, "ff.y": -14.5, "ff.giro": -48.0, "hn.x": 9.0, "hn.y": -22.5, "hf.x": -13.0, "hf.y": -25.0}
 GAINS = {"neck.giro": 0.5, "head.giro": 0.8, "body.y": 0.6, "body.giro": 0.7, "chest.y": 0.5, "fn.y": 0.7, "ff.y": 0.7, "hn.y": 0.7, "hf.y": 0.7,
-         "fn.x": 0.7, "ff.x": 0.55, "body.x": 0.6, "hips.x": 0.7, "morde:body.x": 0.3, "morde:body.giro": 0.4, "morde:body.y": 0.2, "morde:hf.giro": 0.2, "morde:hf.y": 0.0, "morde:hips.y": 0.0, "morde:hips.x": 0.3, "morde:hips.giro": 0.4, "corre:hips.giro": 0.3, "corre:hips.y": 0.0, "corre:hips.x": 0.45, "corre:body.y": 0.3, "corre:body.giro": 0.5}
+         "fn.x": 0.7, "ff.x": 0.55, "body.x": 0.6, "hips.x": 0.7, "morde:body.x": 0.3, "morde:body.giro": 0.4, "morde:body.y": 0.2, "morde:hf.giro": 0.2, "morde:hf.y": 0.0, "morde:hips.y": 0.0, "morde:hips.x": 0.3, "morde:hips.giro": 0.4, "corre:hips.giro": 0.3, "corre:hips.y": 0.0, "corre:hips.x": 0.45, "corre:body.y": 0.3, "corre:body.giro": 0.5,
+         "piomba:fn.y": 0.45, "piomba:ff.y": 0.45, "piomba:fn.giro": 0.4, "piomba:ff.giro": 0.4}
+
+
+def lunge():
+    """Il tiro di uno spadaccino: si acquatta indietro e lancia il fuoco in affondo, tutto disteso. Momenti come nel tiro comune."""
+    clip = rig_moves.breathe()
+    s = clip["seconds"]
+    k = lambda *p: keys(s, p)
+    shake = [(0.37 + 0.05 * i, -17.0 + (1.6 if i % 2 else -1.6)) for i in range(5)]
+    clip["tracks"].update({
+        "body.x": k((0, 0), (0.18, -17), (0.25, -20), (0.34, 24), (0.62, 19), (0.95, 0), (s, 0)),
+        "body.y": k((0, 0), (0.24, -13), (0.34, -3), (0.62, -5), (0.95, 0), (s, 0)), "body.giro": k((0, 0), (0.24, 9), (0.34, -5), (0.62, -2), (0.95, 0), (s, 0)),
+        "hips.x": k((0, 0), (0.24, 5), (0.34, -7), (0.62, -5), (0.95, 0), (s, 0)), "chest.x": k((0, 0), (0.24, -5), (0.34, 8), (0.62, 5), (0.95, 0), (s, 0)),
+        "neck.giro": k((0, 0), (0.24, -10), (0.34, 22), (0.62, 18), (0.95, -2), (s, 0)), "head.giro": k((0, 0), (0.24, 10), (0.33, -18), *shake, (0.95, 2), (s, 0)),
+        "tail1.giro": k((0, 0), (0.24, 26), (0.36, -10), (0.62, -4), (s, 0)), "tail2.giro": k((0, 0), (0.26, 16), (0.41, -12), (0.66, 0), (s, 0)),
+        "tail3.giro": k((0, 0), (0.28, 10), (0.46, -12), (0.72, 6), (s, 0)), "tail4.giro": k((0, 0), (0.31, 10), (0.52, -14), (0.78, 8), (s, 0)),
+        "fn.x": k((0, 0), (0.25, 0), (0.34, 26), (0.66, 26), (0.88, 0), (s, 0)), "fn.y": k((0, 0), (0.25, 0), (0.29, 14), (0.34, 0), (0.66, 0), (0.77, 8), (0.88, 0), (s, 0)),
+        "hn.giro": k((0, 0), (0.25, 0), (0.35, 24), (0.62, 20), (0.9, 0), (s, 0)), "hf.giro": k((0, 0), (0.25, 0), (0.35, 24), (0.62, 20), (0.9, 0), (s, 0))})
+    return clip
+
+
+def play_bow():
+    """La gioia: si abbassa davanti, zampe avanti e coda alta che sventola, poi scatta su."""
+    s = 0.66
+    k = lambda *p: keys(s, p)
+    return {"seconds": s, "loop": False, "tracks": {
+        "body.giro": k((0, 0), (0.15, 15), (0.4, 14), (0.53, -7), (s, 0)), "body.y": k((0, 0), (0.15, -9), (0.4, -8), (0.53, 5), (s, 0)),
+        "body.x": k((0, 0), (0.15, -7), (0.4, -7), (0.53, 4), (s, 0)), "hips.y": k((0, 0), (0.15, 4), (0.4, 4), (0.53, 0), (s, 0)),
+        "neck.giro": k((0, 0), (0.15, -16), (0.4, -15), (0.53, 4), (s, 0)), "head.giro": k((0, 0), (0.15, -8), (0.23, 0), (0.31, -9), (0.4, -2), (0.53, -4), (s, 0)),
+        "jaw.giro": k((0, 0), (0.15, 26), (0.38, 22), (0.55, 0), (s, 0)),
+        "lid_near.lungo": k((0, 0), (0.13, 0.7), (0.4, 0.7), (0.55, 0), (s, 0)), "lid_far.lungo": k((0, 0), (0.13, 0.7), (0.4, 0.7), (0.55, 0), (s, 0)),
+        "ear_near.giro": k((0, 0), (0.15, -14), (0.4, -10), (0.55, 8), (s, 0)),
+        "flame.lungo": k((0, 0), (0.18, 0.3), (0.42, 0.16), (0.55, 0.3), (s, 0)), "flame.giro": k((0, 0), (0.15, 8), (0.3, -4), (0.42, 6), (0.56, -8), (s, 0)),
+        "tail1.giro": k((0, 0), (0.14, 30), (0.23, 18), (0.32, 32), (0.41, 20), (0.54, 6), (s, 0)), "tail2.giro": k((0, 0), (0.17, 22), (0.26, 4), (0.35, 22), (0.44, 6), (s, 0)),
+        "tail3.giro": k((0, 0), (0.19, 18), (0.28, -4), (0.37, 18), (0.47, -2), (s, 0)), "tail4.giro": k((0, 0), (0.21, 16), (0.31, -10), (0.4, 16), (0.5, -6), (s, 0)),
+        "fn.x": k((0, 0), (0.13, 14), (0.42, 14), (0.55, 0), (s, 0)), "fn.y": k((0, 0), (0.07, 7), (0.14, 0), (0.42, 0), (0.48, 8), (0.55, 0), (s, 0)),
+        "ff.x": k((0, 0), (0.15, 14), (0.44, 14), (0.57, 0), (s, 0)), "ff.y": k((0, 0), (0.09, 7), (0.16, 0), (0.44, 0), (0.5, 8), (0.57, 0), (s, 0))}}
+
+
+def on_guard():
+    """Il trionfo: il saluto del duellante. Si raccoglie, poi una zampa avanti come una lama, muso alto e coda dritta."""
+    s = 1.12
+    k = lambda *p: keys(s, p)
+    return {"seconds": s, "loop": False, "tracks": {
+        "body.x": k((0, 0), (0.2, -15), (0.38, 8), (0.82, 7), (1.0, 0), (s, 0)), "body.y": k((0, 0), (0.2, -10), (0.38, 6), (0.82, 5), (1.0, -3), (s, 0)),
+        "body.giro": k((0, 0), (0.2, 5), (0.38, -16), (0.82, -14), (1.0, 3), (s, 0)), "hips.y": k((0, 0), (0.2, 3), (0.4, -4), (0.82, -4), (1.0, 0), (s, 0)),
+        "neck.giro": k((0, 0), (0.2, 12), (0.4, -14), (0.82, -12), (1.0, 4), (s, 0)), "neck.lungo": k((0, 0), (0.2, -0.08), (0.42, 0.16), (0.82, 0.1), (s, 0)),
+        "head.giro": k((0, 0), (0.2, 10), (0.4, -10), (0.5, 4), (0.6, 6), (0.82, 4), (1.0, 2), (s, 0)),
+        "jaw.giro": k((0, 0), (0.3, 0), (0.4, 38), (0.56, 30), (0.66, 0), (s, 0)),
+        "lid_near.lungo": k((0, 0), (0.18, 0.6), (0.38, 0.1), (0.7, 0.35), (0.9, 0.3), (s, 0)), "lid_far.lungo": k((0, 0), (0.18, 0.6), (0.38, 0.1), (0.7, 0.35), (0.9, 0.3), (s, 0)),
+        "ear_near.giro": k((0, 0), (0.2, -20), (0.42, 12), (0.82, 8), (s, 0)),
+        "flame.lungo": k((0, 0), (0.2, -0.05), (0.42, 0.5), (0.6, 0.26), (0.76, 0.4), (1.0, 0.05), (s, 0)), "flame.giro": k((0, 0), (0.2, -8), (0.42, 12), (0.6, 0), (0.78, 8), (s, 0)),
+        "tail1.giro": k((0, 0), (0.2, -10), (0.42, 34), (0.82, 30), (s, 0)), "tail2.giro": k((0, 0), (0.23, -10), (0.47, 24), (0.62, 14), (0.84, 18), (s, 0)),
+        "tail3.giro": k((0, 0), (0.26, -10), (0.51, 22), (0.67, 4), (0.87, 12), (s, 0)), "tail4.giro": k((0, 0), (0.29, -12), (0.55, 24), (0.72, -6), (0.9, 10), (s, 0)),
+        "fn.x": k((0, 0), (0.24, 0), (0.4, 34), (0.82, 32), (1.0, 0), (s, 0)), "fn.y": k((0, 0), (0.24, 0), (0.4, 40), (0.54, 34), (0.68, 40), (0.82, 36), (1.0, 0), (s, 0)),
+        "fn.giro": k((0, 0), (0.24, 0), (0.32, 34), (0.42, -34), (0.82, -30), (0.94, 16), (1.02, 0), (s, 0))}}
 
 
 def clips():
-    return rig_moves.tuned(rig_moves.clips(down=16.0, nod=20.0, chin=3.0, rump=1.0), GAINS, STANCE, 0.55)
+    out = rig_moves.clips(down=16.0, nod=20.0, chin=3.0, rump=1.0)
+    out.update({"soffia": lunge(), "esulta": play_bow(), "trionfa": on_guard()})
+    return rig_moves.tuned(out, GAINS, STANCE, 0.55)
