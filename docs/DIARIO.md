@@ -6086,3 +6086,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
 - Diavolo spinoso: tre stadi scelti da Davide (lo stadio 2 col fiore in coda dalla seconda tornata, lo stadio 3 col fiore grande sulla nuca dalla prima; colonna di saguaro tolta). Sprite importati. Aperto: il 3 è verde oliva, più spento degli altri.
 - Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
+
+## 2026-12-28 — Lo smalto: si riprende, tre proposte per pulire lo schermo
+
+- Davide: "Vai continua". Come segnato, prima di S3 si alleggerisce lo schermo mentre si gioca. Misurato quanto copre oggi l'interfaccia: il 30% in una battaglia normale (la squadra da sola il 10%), il 45% quando arriva tutto insieme. Aveva ragione lui: pesa soprattutto il nero dietro ai pezzi.
+- Tre bozzetti sulla stessa battaglia vera: più piccola (9%), "respira" (4%: a riposo quasi niente, un pezzo cresce quando gli succede qualcosa; è quella consigliata), addosso al gioco (meno dell'1%). In `docs/bozze/interfaccia/16_schermo_pulito/`, regole in fondo alla spec dello smalto. Niente di costruito.
+- Unito il ramo principale (94 commit). La barretta sotto i mostri mostra lo scudo anche nella veste nuova.
+- Aperto: la scelta di Davide; poi si costruisce quella, poi S3. Da guardare allora: la scheda di Tab ora ha anche le dieci statistiche e fino a sei mosse, quindi è più alta.

@@ -66,7 +66,7 @@ Tre strade considerate:
 
 - **S1. Il basso e il domatore:** gli attrezzi, medaglione, riserva, squadra, All-Out, esperienza. **Fatto e approvato il 2026-12-27** ("Va bene, fai S2").
 - **S2. L'alto:** radar, ora, luogo, avvisi, pericoli, tasti, ciò che dura; gigante, eventi, attività, ostacoli, passaggi. **Fatto il 2026-12-27. Giudizio di Davide: la veste piace, ma lo schermo è troppo pieno ("molto bello ma forse troppo", "troppo pesante per il tipo di gioco, ci serve anche della pulizia a schermo").**
-- **IN PAUSA dal 2026-12-27, per decisione di Davide:** riprende quando lo dice lui, e la prima cosa da affrontare è alleggerire lo schermo mentre si gioca, prima di S3.
+- **S2b. Lo schermo pulito, prima di S3** (Davide, 2026-12-28: "Vai continua", dopo la pausa chiesta il 2026-12-27). Tre proposte nella sezione qui sotto: **aspettano la sua scelta, non si costruisce prima.**
 - **S3. Il Focus:** mosse, coda, mira, presentazione, raffica, All-Out.
 - **S4. Le carte e la mossa da imparare.**
 - **S5. Patto ed evoluzione.**
@@ -74,3 +74,20 @@ Tre strade considerate:
 - **S7. Prova generale:** partite automatiche intere in brughiera, arena e canyon, foto di tutto.
 
 Fra S1 e S6 convivono pezzi nuovi e vecchi: è previsto. Fino al suo sì si lavora sul ramo, non nel gioco principale.
+
+## Lo schermo pulito: tre proposte (2026-12-28)
+
+*Di Claude, da far scegliere a Davide. Bozzetti in `docs/bozze/interfaccia/16_schermo_pulito/`, su una battaglia vera del gioco (sorgenti `P_*.html` e `parts7.js` in `15_mentre_giochi/sorgenti/`). La percentuale è quanti pixel dello schermo l'interfaccia copre: per oggi misurata nel gioco (mondo spento, si contano i pixel disegnati), per le proposte sui bozzetti con gli stessi messaggi.*
+
+| | mentre combatti | quando succede tutto insieme |
+|---|---|---|
+| Oggi | 30% (squadra 10, domatore 7, luogo 5, All-Out 4, radar 4) | 45% |
+| 1. Più piccola | 9% | 16% |
+| 2. Respira (consigliata) | 4% | 10% |
+| 3. Addosso al gioco | meno dell'1% | 4% |
+
+Vale per tutte: via il nero dietro ai pezzi, stessa veste (smalto, pezzi storti, musi, gemme), niente scritte sotto i 24 punti, e quello che sparisce si legge tenendo premuto Tab.
+
+- **1. Più piccola.** Gli stessi pezzi di oggi, grandi circa la metà. Si vede sempre tutto; è la meno rischiosa e la meno pulita.
+- **2. Respira.** A riposo: volto piccolo con vita e Focus come fili, tre musi su rombo col filo della vita, nome del luogo e nemici rimasti, radar e ora, la gemma dell'All-Out che si riempie. **Un pezzo cresce solo quando gli succede qualcosa**: la vita del domatore quando è poca, un mostro quando è ferito grave (col suo numero), una gemma accanto al muso finché una mossa si ricarica (nessuna gemma = tutto pronto), l'All-Out che torna lastra d'oro quando è pronto. Premio, righe sotto agli avvisi e nome di ciò che dura si leggono all'arrivo, poi si ritirano: dell'avviso resta una riga, di ciò che dura una gemma.
+- **3. Addosso al gioco.** Vita e Focus sono due archi ai piedi del domatore, la vita dei mostri è sotto di loro, negli angoli restano l'ora e la gemma dell'All-Out; niente radar né nome del luogo se non con Tab. È la più pulita, ma in mezzo all'orda gli archi si coprono e si perde la veste che gli piace.

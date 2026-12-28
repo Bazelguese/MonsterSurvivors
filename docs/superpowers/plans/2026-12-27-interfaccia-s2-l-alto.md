@@ -32,4 +32,4 @@
 - [x] Partite automatiche intere coi menu (arena, canyon, brughiera) e passaggio al duello
 - [x] Foto
 - [x] Filmato
-- [x] Giudizio di Davide (2026-12-27): bello, ma troppo invadente. Lavoro in pausa finché non lo dice lui
+- [x] Giudizio di Davide (2026-12-27): bello, ma troppo invadente. Ripreso il 2026-12-28 ("Vai continua") con tre proposte per pulire lo schermo, in fondo alla spec dello smalto (prima era in pausa)
