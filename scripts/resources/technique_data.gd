@@ -1243,7 +1243,7 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
-		return monster.primary_type
+		return monster.own_element()
 	return type
 
 

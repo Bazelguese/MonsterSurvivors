@@ -405,6 +405,30 @@ func elements() -> Array[TypeData]:
 	return list
 
 
+## Come si leggono i suoi elementi: "Corruzione e Fuoco".
+func element_words() -> String:
+	return " e ".join(elements().map(func(element: TypeData) -> String: return element.display_name))
+
+
+## Chi ha due elementi sceglie, quando entra in squadra, quale usare per Assalto e Stuzzica
+## (le mosse con owner_element). È una scelta della partita, non un dato: non si salva.
+var _own_element: TypeData = null
+
+
+func own_element() -> TypeData:
+	return _own_element if elements().has(_own_element) else primary_type
+
+
+func has_two_elements() -> bool:
+	return elements().size() > 1
+
+
+## Passa all'altro elemento.
+func turn_own_element() -> void:
+	var all: Array[TypeData] = elements()
+	_own_element = all[posmod(all.find(own_element()) + 1, all.size())] if not all.is_empty() else null
+
+
 ## Il nome del mostro allo stadio stage (0 = il primo): per i mostri con gli
 ## stadi, quello dello stadio; per gli altri, display_name.
 func name_at(stage: int) -> String:

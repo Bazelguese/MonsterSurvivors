@@ -10,7 +10,7 @@ const FURETTO: String = "furetto_mascherato"
 const COLIBRI: String = "colibri_vortice"
 const TARTARUGA: String = "tartaruga_cyborg"
 const TASSO: String = "tasso_occhi"
-const ALL: PackedStringArray = [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO]
+const ALL: PackedStringArray = [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO, "falena"]
 
 var _outside: Array[DuelFighter] = []
 var _lightning: TypeData = load("res://data/types/lightning.tres")

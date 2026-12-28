@@ -8,7 +8,9 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 85
+const EXPECTED: int = 86
+## L'ultimo mostro del roster (una linea nuova va in fondo).
+static var LAST: int = (load("res://data/config/roster.tres") as RosterData).monsters.size() - 1
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
 const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
@@ -63,7 +65,10 @@ func _whole_team() -> void:
 	_forget()
 	await _open(false)
 	_check(_step() == FirstState.Step.WHO and _says("Chi viene con te?") and _says("0 di 3") and _page.spots(&"figure") == 8, "si apre sugli otto mostri in fila, con nessuno scelto", _page.told().left(60))
-	_check(_select.stage().monsters_shown() == 8 and _roster.monsters.all(func(one: MonsterData) -> bool: return _says(one.name_at(0))), "ognuno ha il suo nome")
+	_check(_select.stage().monsters_shown() == 8 and _in_row().size() == 8 and _in_row().all(func(k: int) -> bool: return _says(_roster.monsters[k].name_at(0))), "ognuno ha il suo nome")
+	await _key(KEY_A)
+	_check(_select.current_monster() == LAST and _says(_roster.monsters[LAST].name_at(0)) and _select.stage().monsters_shown() == 8, "scorrendo arrivano gli altri, sempre otto alla volta", _page.told().left(60))
+	await _key(KEY_D)
 	await _key(KEY_ESCAPE)
 	_check(_step() == FirstState.Step.WHO and _select._open, "Esc qui non fa niente")
 	await _key(KEY_Q)
@@ -73,14 +78,14 @@ func _whole_team() -> void:
 	await _key(KEY_ENTER)
 	_check(_select._selected() == PackedInt32Array([0]) and _refused == 2 and _says("scegli ancora 2 mostri"), "di nuovo Invio: dice che ne mancano due")
 	await _key(KEY_A)
-	_check(_select.current_monster() == 7 and _says("porta Demonasso") and _select._selected().size() == 1, "A, dal primo: l'ultimo viene in luce, ma non è ancora in squadra")
+	_check(_select.current_monster() == LAST and _says("porta %s" % _roster.monsters[LAST].name_at(0)) and _select._selected().size() == 1, "A, dal primo: l'ultimo viene in luce, ma non è ancora in squadra")
 	await _key(KEY_ENTER)
 	await _key(KEY_3)
-	_check(_select._selected() == PackedInt32Array([0, 2, 7]) and _select.current_monster() == 2 and _says("avanti"), "3: il terzo entra e viene in luce; la squadra è piena")
+	_check(_select._selected() == PackedInt32Array([0, 2, LAST]) and _select.current_monster() == 2 and _says("avanti"), "3: il terzo entra e viene in luce; la squadra è piena")
 	await _key(KEY_5)
 	_check(_select._selected().size() == 3 and _refused == 3 and _select.current_monster() == 4, "un quarto è rifiutato, ma si guarda")
 	await _key(KEY_ESCAPE)
-	_check(_select._selected() == PackedInt32Array([0, 7]), "Esc lascia l'ultimo scelto")
+	_check(_select._selected() == PackedInt32Array([0, LAST]), "Esc lascia l'ultimo scelto")
 	await _key(KEY_3)
 	await _key(KEY_ENTER)
 	_check(_step() == FirstState.Step.MOVES and _says("Cosa sa fare?") and _page.spots(&"mate") == 3 and _select.current_monster() == 2, "Invio, squadra piena: passiva e mosse, coi nomi dei tre")
@@ -93,7 +98,7 @@ func _loadout() -> void:
 	var choices: Array[TechniqueData] = data.start_move_choices()
 	_check(_page.spots(&"passive") == 2 and _page.spots(&"move") == choices.size() and _select.moves_for(2) == [choices[0], choices[1]], "due passive e le mosse d'inizio, già scelte le prime")
 	await _key(KEY_D)
-	_check(_select.current_monster() == 7, "D: un altro della squadra")
+	_check(_select.current_monster() == LAST, "D: un altro della squadra")
 	await _key(KEY_D)
 	_check(_select.current_monster() == 0, "in giro, fino al primo")
 	var passives: Array[PassiveData] = _roster.monsters[0].passives
@@ -127,9 +132,9 @@ func _classes() -> void:
 	await _key(KEY_D)
 	_check(_select._class == 1 and not _select.can_start() and _says("scegli ancora 1 mostro"), "D: lo Stratega ne porta quattro, ne manca uno")
 	await _key(KEY_D)
-	_check(_select._class == 2 and _select._selected() == PackedInt32Array([0, 7]) and _says_all("Resta fuori Ciottolo."), "D: il Cacciatore ne porta due, e dice chi resta fuori", str(_select._selected()))
+	_check(_select._class == 2 and _select._selected() == PackedInt32Array([0, LAST]) and _says_all("Resta fuori Ciottolo."), "D: il Cacciatore ne porta due, e dice chi resta fuori", str(_select._selected()))
 	await _key(KEY_D)
-	_check(_select._class == 0 and _select._selected() == PackedInt32Array([0, 2, 7]), "tornando allo Specialista non si è perso nessuno")
+	_check(_select._class == 0 and _select._selected() == PackedInt32Array([0, 2, LAST]), "tornando allo Specialista non si è perso nessuno")
 	await _key(KEY_D)
 	await _key(KEY_ENTER)
 	_check(_step() == FirstState.Step.WHO and _says("3 di 4"), "Invio, con uno in meno: si torna a sceglierlo")
@@ -137,7 +142,7 @@ func _classes() -> void:
 	await _key(KEY_C)
 	_check(_step() == FirstState.Step.CLASS and _select._class == 2, "C: il Cacciatore, e si va al suo passo")
 	await _key(KEY_1)
-	_check(_step() == FirstState.Step.WHO and _select._selected() == PackedInt32Array([7]), "1: si torna ai mostri; con due posti chi era fuori è uscito davvero", str(_select._selected()))
+	_check(_step() == FirstState.Step.WHO and _select._selected() == PackedInt32Array([LAST]), "1: si torna ai mostri; con due posti chi era fuori è uscito davvero", str(_select._selected()))
 	await _key(KEY_P)
 	_check(_page.spots(&"trial") == 5 and _select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V", "H"], "P apre le prove, coi loro tasti")
 	_check(_apart(), "niente si copre, con le prove aperte", _covered())
@@ -162,7 +167,7 @@ func _reads_all() -> void:
 		_fill([0, 1, 2, 3])
 		for turn: int in 2:
 			for index: int in _roster.monsters.size():
-				_select._order = PackedInt32Array([index, (index + 1) % 8, (index + 2) % 8, (index + 3) % 8])
+				_select._order = PackedInt32Array([index, (index + 1) % _roster.monsters.size(), (index + 2) % _roster.monsters.size(), (index + 3) % _roster.monsters.size()])
 				_select._enter(FirstState.Step.WHO)
 				_select.look_at(index)
 				_look(unsaid, wrong, _monster_facts(index))
@@ -344,26 +349,27 @@ func _missing_ones() -> void:
 	await _open(true)
 	var before: String = _page.told()
 	_show_missing([], -1)
-	_check(_page.told() == before and not _says("8 di 8"), "senza nessuno che manca la pagina è quella di prima")
+	_check(_page.told() == before and not _says("%d di %d" % [_roster.monsters.size(), _roster.monsters.size()]), "senza nessuno che manca la pagina è quella di prima")
 	var leaks: PackedStringArray = PackedStringArray()
 	var wrong: PackedStringArray = PackedStringArray()
-	for index: int in 8:
-		var others: Array = range(8).filter(func(k: int) -> bool: return k != index)
+	var count: int = _roster.monsters.size()
+	for index: int in count:
+		var others: Array = range(_roster.monsters.size()).filter(func(k: int) -> bool: return k != index)
 		_select._looked = index
 		_show_missing([index], -1)
 		var data: MonsterData = _roster.monsters[index]
 		for secret: String in [data.name_at(0), data.role, data.pitch, FirstPage.ZONE_WORDS[data.zone], LONGEST_NOTE, "Debole contro"] + data.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name):
 			if _says_all(secret):
 				leaks.append("%s: %s" % [data.name_at(0), secret])
-		if not (_says("???") and _says_all(data.primary_type.display_name) and _says_all("Non è ancora con te") and _says_all("Fai un patto con una creatura così, nella brughiera") and _says("7 di 8 sono con te")):
+		if not (_says("???") and _says_all(data.primary_type.display_name) and _says_all("Non è ancora con te") and _says_all("Fai un patto con una creatura così, nella brughiera") and _says("%d di %d sono con te" % [count - 1, count])):
 			leaks.append("%s: %s" % [data.name_at(0), _page.told()])
 		_show_missing(others, index)
 		if _covered() != "":
 			wrong.append(_covered())
-		if not _says("1 di 8 è con te") or not _says("nuovo") or not _says(data.name_at(0)):
+		if not _says("1 di %d è con te" % count) or not _says("nuovo") or not _says(data.name_at(0)):
 			leaks.append("solo %s: %s" % [data.name_at(0), _page.told()])
 		# Nella fila, visto da un altro.
-		_select._looked = posmod(index + 1, 8)
+		_select._looked = posmod(index + 1, count)
 		_show_missing(others, index)
 		if _covered() != "" or not _says("nuovo") or not _says(data.name_at(0)):
 			wrong.append("%s nella fila: %s" % [data.name_at(0), _covered()])
@@ -387,7 +393,7 @@ func _missing_ones() -> void:
 		if stage.bones_of(2) != null and stage.bones_of(0) != null:
 			break
 		await _frames(2)
-	_check(range(8).all(func(k: int) -> bool: return (stage._monsters[k].material.get_shader_parameter(&"hidden") == 1.0) == (k in [2, 3])), "sono sagome nere solo loro")
+	_check(range(_roster.monsters.size()).all(func(k: int) -> bool: return (stage._monsters[k].material.get_shader_parameter(&"hidden") == 1.0) == (k in [2, 3])), "sono sagome nere solo loro")
 	var cheered: bool = false
 	for wait: int in 60:
 		await _frames(1)
@@ -396,6 +402,12 @@ func _missing_ones() -> void:
 	_show_missing([3], -1)
 	_check(stage._monsters[2].material.get_shader_parameter(&"hidden") == 0.0, "appena si ha torna com'è")
 	_check(FirstState.new().missing_lines.is_empty() and not FirstState.new().is_missing(0), "di norma non manca nessuno")
+
+
+# Chi è nella fila adesso: otto alla volta.
+func _in_row() -> Array:
+	var count: int = _roster.monsters.size()
+	return range(count).filter(func(k: int) -> bool: return k == _select.current_monster() or _page.config.has_room(posmod(k - _select.current_monster(), count), count))
 
 
 func _show_missing(missing: Array, newest: int) -> void:
@@ -417,7 +429,7 @@ func _bones() -> void:
 	_forget()
 	await _open(true)
 	var stage: SunsetStage = _select.stage()
-	var all: Array = range(8)
+	var all: Array = _in_row()
 	for wait: int in 200:
 		if all.all(func(k: int) -> bool: return stage.bones_of(k) != null):
 			break
@@ -426,7 +438,7 @@ func _bones() -> void:
 	await _frames(4)
 	var before: Array = all.map(func(k: int) -> PackedVector2Array: return _joints(stage.bones_of(k).body))
 	await _frames(20)
-	_check(all.all(func(k: int) -> bool: return _joints(stage.bones_of(k).body) != before[k] and stage.bones_of(k).is_running()), "respirano tutti, anche in ombra")
+	_check(all.all(func(k: int) -> bool: return _joints(stage.bones_of(k).body) != before[all.find(k)] and stage.bones_of(k).is_running()), "respirano tutti, anche in ombra")
 	var cut: PackedStringArray = PackedStringArray()
 	for k: int in all:
 		var view: BonesView = stage.bones_of(k)

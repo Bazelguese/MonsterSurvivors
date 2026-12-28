@@ -46,6 +46,8 @@ var _board: ZonesOfferBoard
 var _list: ChoiceList
 var _back: ChoiceKey
 var _reroll: ChoiceKey
+# Chi ha due elementi: quale usa per Assalto e Stuzzica (J).
+var _element: ChoiceKey
 var _go: ChoiceKey
 
 
@@ -69,9 +71,11 @@ func _ready() -> void:
 	_back.pressed.connect(_leave)
 	_reroll = ChoiceKey.new()
 	_reroll.pressed.connect(_ask_reroll)
+	_element = ChoiceKey.new()
+	_element.pressed.connect(_turn_element)
 	_go = ChoiceKey.new()
 	_go.pressed.connect(_confirm)
-	for key: ChoiceKey in [_back, _reroll, _go]:
+	for key: ChoiceKey in [_back, _reroll, _element, _go]:
 		_screen.add_child(key)
 	_screen.visible = false
 
@@ -101,6 +105,9 @@ func _input(event: InputEvent) -> void:
 		var key: int = MoveChoice.start_key(event, _choices.size())
 		if key != -1:
 			_toggle(key)
+			return
+		if event.is_action_pressed(&"own_element"):
+			_turn_element()
 			return
 		if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
 			_confirm()
@@ -210,7 +217,7 @@ func look_at_choice(k: int) -> void:
 
 func shown_keys() -> Array[ChoiceKey]:
 	var out: Array[ChoiceKey] = []
-	for key: ChoiceKey in [_back, _reroll, _go]:
+	for key: ChoiceKey in [_back, _reroll, _element, _go]:
 		if key.visible:
 			out.append(key)
 	return out
@@ -237,6 +244,7 @@ func _open(page_now: Page) -> void:
 	_back.visible = page_now == Page.MOVES or _can_leave
 	_reroll.visible = page_now == Page.OFFERS
 	_go.visible = page_now == Page.MOVES
+	_element.visible = page_now == Page.MOVES and _monster.has_two_elements()
 	_screen.visible = true
 
 
@@ -261,7 +269,7 @@ func _seats(team: Array[MonsterData], places: int) -> Array[ZonesOfferBoard.Seat
 # I comandi in fila, l'ultimo contro il bordo.
 func _place_keys() -> void:
 	var x: float = KEYS_AT.x
-	for key: ChoiceKey in [_back, _reroll, _go]:
+	for key: ChoiceKey in [_back, _reroll, _element, _go]:
 		if key.visible:
 			x -= key.size.x
 			key.position = Vector2(x, KEYS_AT.y)
@@ -278,7 +286,7 @@ func _entry(line: MonsterData, passive: PassiveData) -> ZonesOfferBoard.Entry:
 	var colors: EnamelConfig = Enamel.CONFIG
 	var one: ZonesOfferBoard.Entry = ZonesOfferBoard.Entry.new()
 	one.name = line.name_at(0)
-	one.about = "%s · %s" % [line.primary_type.display_name, SquadSelect.ZONE_NAMES[line.zone].to_lower()]
+	one.about = "%s · %s" % [line.element_words(), SquadSelect.ZONE_NAMES[line.zone].to_lower()]
 	one.picture = line.sprite_at(0)
 	one.tones = Enamel.element(line.primary_type)
 	if passive != null:
@@ -298,7 +306,7 @@ func _matchups(line: MonsterData) -> String:
 	var strong: PackedStringArray = PackedStringArray()
 	var weak: PackedStringArray = PackedStringArray()
 	for element: TypeData in chart.elements():
-		if chart.hits_weakness(line.primary_type, [element]):
+		if chart.beats(line.elements(), element):
 			strong.append(element.display_name)
 		if chart.hits_weakness(element, line.elements()):
 			weak.append(element.display_name)
@@ -310,6 +318,15 @@ func _pick(index: int) -> void:
 	if _page == Page.OFFERS and is_ready_to_pick():
 		choice_changed.emit(true)
 		offer_picked.emit(index)
+
+
+func _turn_element() -> void:
+	if _page != Page.MOVES or not _monster.has_two_elements():
+		return
+	_monster.turn_own_element()
+	choice_changed.emit(true)
+	_refresh(_list.slabs())
+	_look_at_move(_list.cursor())
 
 
 func _ask_reroll() -> void:
@@ -345,10 +362,13 @@ func _refresh(all: Array[ChoiceSlab]) -> void:
 		var slab: ChoiceSlab = all[k]
 		var chosen: bool = _picked.has(k)
 		slab.picked = 1 if chosen else 0
+		var element: TypeData = _choices[k].element_in(_monster, 0)
+		slab.tones = Enamel.element(element) if element != null else Enamel.CONFIG.iron
 		slab.brief = MoveSlab.brief_of(_choices[k], chosen, links_config)
 		if slab.is_inside_tree():
 			slab.settle(_list.place_of(k), slab.short_tall, slab.lit)
 	var missing: int = _count - _picked.size()
+	_element.setup("J", FirstPage.own_words(_monster))
 	_go.setup("Invio", "Entra" if missing <= 0 else "Ne manca 1" if missing == 1 else "Ne mancano %d" % missing, missing <= 0)
 	_place_keys()
 

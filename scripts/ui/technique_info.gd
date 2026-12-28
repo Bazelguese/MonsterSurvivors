@@ -165,15 +165,13 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
 	if technique.fulfils_omens:
-		parts.append("chi ha il presagio prende fuoco, dovunque sia: ogni presagio è uno strato di bruciatura (fino a %d)" % (STATES_CONFIG.burn_max_steps + 1))
+		parts.append("brucia chi ha il presagio, dovunque sia: uno strato l'uno, fino a %d" % (STATES_CONFIG.burn_max_steps + 1))
 	elif technique.omens > 0:
-		parts.append("per %s s chi passa nel cono prende un presagio ed è corrotto, una volta sola a testa" % _number(technique.duration))
+		parts.append("per %s s chi passa nel cono è corrotto e prende un presagio" % _number(technique.duration))
 	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
 	elif state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
-	if technique.is_glance:
-		parts.append("se è la falena a guardarlo, gli lascia un presagio")
 	if technique.charge_count > 1 and state != "":
 		parts.append("il carico fa scattare %d scariche" % technique.charge_count)
 	if technique.charged_focus > 0.0:
@@ -270,7 +268,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.flow_pool > 0.0:
 		parts.append("in fondo si raccoglie in una pozza")
 	if technique.burn_hold_seconds > 0.0:
-		parts.append("a chi ci sta sopra la bruciatura non si spegne")
+		parts.append("chi ci sta sopra resta acceso")
 	if technique.catch_growth > 0.0:
 		parts.append("si allarga a ogni nemico che ci cade dentro (fino a x%s)" % _number(1.0 + technique.catch_growth_max))
 	if technique.sparks_early:

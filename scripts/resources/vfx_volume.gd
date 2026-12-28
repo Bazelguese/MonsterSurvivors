@@ -20,6 +20,8 @@ extends Resource
 ## al centro (x e y = X e Z in unità) e quanto è grande (z, 1 = normale).
 ## Vuoto = una sola, al centro.
 @export var body_spots: PackedVector3Array = PackedVector3Array()
+## La parte in piedi sta dietro la figura che ha nel suo stesso posto (le ali di Harbinger).
+@export var body_behind: bool = false
 ## Per ogni copia: dopo quanti secondi spunta, e di quanto è sfasata la sua
 ## animazione che si ripete (secondi), per non andare tutte all'unisono.
 @export var body_delays: PackedFloat32Array = PackedFloat32Array()

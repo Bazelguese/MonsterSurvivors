@@ -21,6 +21,7 @@ const LINES: Dictionary = {
 	"colibri": [preload("res://data/monsters/colibri_vortice.tres"), "colibri_vortice"],
 	"lumaca": [preload("res://data/monsters/lumaca_felce.tres"), "lumaca_felce"],
 	"lemure": [preload("res://data/monsters/lemure.tres"), "lemure"],
+	"falena": [preload("res://data/monsters/falena.tres"), "falena"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {

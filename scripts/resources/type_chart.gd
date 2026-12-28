@@ -60,6 +60,11 @@ func hits_weakness(attack: TypeData, defender_types: Array[TypeData]) -> bool:
 	return matchup(attack, defender_types) > 0
 
 
+## Vero se uno di questi elementi batte quello di un altro.
+func beats(attacks: Array[TypeData], defender: TypeData) -> bool:
+	return attacks.any(func(attack: TypeData) -> bool: return hits_weakness(attack, [defender]))
+
+
 ## Vero se il bersaglio resiste a un colpo di elemento "attack".
 func is_resisted(attack: TypeData, defender_types: Array[TypeData]) -> bool:
 	return matchup(attack, defender_types) < 0

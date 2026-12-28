@@ -210,7 +210,8 @@ class Harbinger3D:
     GROUND = None
     BODY = "harbinger3d_body"
     # Le ali stanno dietro la falena, e non crescono con la larghezza del cono.
-    SPOTS = [(-4.0, 0.0, 0.72, 0.0, 0.0)]
+    SPOTS = [(0.0, 0.0, 0.72, 0.0, 0.0)]
+    BEHIND = True
     FLIER = "harbinger3d_gaze"
     FLIER_DRAG = 1.4
     FLIER_SHADOW = 6.0
@@ -292,12 +293,14 @@ class HarbingerHit(Shot):
     SECONDS = 1.35
     FADE = 0.26
     BEATS = (0.2, 0.4)
+    # Fra le due ali si deve vedere il boss.
+    GAP = 20
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
         spread = ease_out(clamp01(t / 0.2)) * (1.0 - 0.8 * clamp01((t - 1.1) / 0.22))
         for side in (-1, 1):
-            wing(frame, side, spread, t, alpha, 2.05, 0.0, -62.0)
+            wing(frame, side, spread, t, alpha, 1.5, side * self.GAP, -62.0)
         for n in range(3):
             w = (u - 0.2 * n) / 0.24
             if 0.0 <= w < 1.0:
@@ -308,14 +311,14 @@ class HarbingerHit(Shot):
         flash = math.exp(-((u - 0.02) / 0.05) ** 2) + math.exp(-((u - 0.62) / 0.05) ** 2)
         if lid > 0.02:
             for side in (-1, 1):
-                eye(frame, side * 53 * spread, -66, 24.0, lid * blink, flash, t)
+                eye(frame, side * (self.GAP + 40 * spread), -66, 19.0, lid * blink, flash, t)
         if 0.0 <= u < 0.16:
             frame.glow(0, CHEST, 90.0, 0.7 * (1.0 - u / 0.16))
 
     @staticmethod
     def particles():
-        return join(spray(1221, 26, -48, 66, (20, 90), (10, 130), 0.16, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8)),
-                    spray(1222, 26, 48, 66, (20, 90), (10, 130), 0.16, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8)))
+        return join(spray(1221, 26, -60, 66, (20, 90), (10, 130), 0.16, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8)),
+                    spray(1222, 26, 60, 66, (20, 90), (10, 130), 0.16, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8)))
 
 
 NEW_HITS = {

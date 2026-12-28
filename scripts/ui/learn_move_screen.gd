@@ -204,7 +204,7 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 		_choice(1, "Sostituisci", "al posto di una" if can_replace else "ha solo firme", _tones(), can_replace),
 		_choice(2, "Rifiuta", "non torna da sola", Enamel.CONFIG.iron, true)]
 	_choices.fill(buttons, CHOICES_AT, 0 if free_slots > 0 else 1 if can_replace else 2, CARD_STAGGER)
-	var monster_element: String = data.primary_type.display_name if data.primary_type != null else ""
+	var monster_element: String = data.element_words()
 	var places: String = "posti %d di %d" % [moves.size(), moves.size() + free_slots]
 	_poster_info = places if monster_element == "" else "%s · %s" % [monster_element, places]
 	_show_page(Page.OFFER, _page == Page.NONE)

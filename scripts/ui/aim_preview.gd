@@ -955,6 +955,8 @@ func card_lines() -> Array:
 		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
 		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
 		lines.append(["%d %s" % [taken, "colpito" if taken == 1 else "colpiti"], AimCard.HEAD, white])
+		if technique.is_glance and _owners[_chosen].omen_max > 0:
+			lines.append(["Lascia un presagio", 26, NOTE_WEAK])
 		if taken != _enemy_count:
 			lines.append(["%d nell'area" % _enemy_count, 26, NOTE_RESIST])
 		if _weak_count > 0:

@@ -41,7 +41,7 @@ LINES = {
         name="Falena",
         elements=("corruption", "fire"),
         role="La sentinella del presagio",
-        pitch="guarda i nemici da lontano e li segna; poi li accende tutti insieme, dovunque siano.",
+        pitch="con lo sguardo, anche con Evil Eye, lascia presagi; poi li accende tutti insieme, dovunque siano.",
         zone="PERIMETER",
         own=dict(radius=0.5, move_speed=16.0, base_attack_kind="GLANCE", base_damage=5.0, base_attack_interval=1.0,
                  base_attack_range=12.0, base_attack_radius=0.6, side_check_interval=1.5, replant_interval=7.0,

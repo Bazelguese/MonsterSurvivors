@@ -253,13 +253,18 @@ func _place(at_once: bool) -> void:
 			one.to_light = 1.0
 		else:
 			# In giro: tanti a destra quanti ce ne stanno, gli altri a sinistra.
-			x = config.right_places[away - 1] if away <= config.right_places.size() else config.left_places[count - away - 1]
+			# Quelli in più aspettano fuori, dopo l'ultimo a destra, e arrivano scorrendo.
+			var room: bool = config.has_room(away, count)
+			if not room:
+				x = config.right_places[-1]
+			else:
+				x = config.right_places[away - 1] if away <= config.right_places.size() else config.left_places[count - away - 1]
 			one.to_size = config.row_size
 			one.to_feet = config.ground
 			one.to_light = config.chosen_light if not _state.single and _state.team.has(k) else 0.0
 			if k == _state.pointed:
 				one.to_light = maxf(one.to_light, config.pointed_light)
-		one.to_shown = 1.0
+		one.to_shown = 1.0 if away == 0 or config.has_room(away, count) else 0.0
 		if _state.step != FirstState.Step.WHO:
 			# Restano indietro quelli della fila; nel passo delle mosse si avvicina chi si guarda.
 			one.to_shown = 0.0

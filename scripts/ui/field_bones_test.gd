@@ -8,9 +8,12 @@ extends Node
 const LINES: Dictionary[String, String] = {
 	"furetto": "furetto_mascherato", "talpa": "talpa_geode", "tartaruga": "tartaruga_cyborg", "tasso": "tasso_occhi",
 	"medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lumaca": "lumaca_felce", "lemure": "lemure",
+	"falena": "falena",
 }
 ## Chi non ha piedi che posano a terra: striscia, vola, galleggia, rimbalza sulla coda.
 const NO_FEET: Array[String] = ["colibri", "lumaca"]
+# Chi salta sulla base (il lemure piccolo, il bozzolo): tocca terra per un attimo, non c'è un piede da misurare.
+const HOPS: Dictionary[String, int] = {"lemure": 0, "falena": 1}
 ## Il mostro da provare sta sempre al primo posto.
 const WHO: int = 0
 const STEP: float = 1.0 / 60.0
@@ -482,7 +485,7 @@ func _free() -> void:
 
 # Chi posa davvero i piedi mentre segue il domatore.
 func _has_feet() -> bool:
-	return not (_line in NO_FEET or _squad._floats(WHO) or _bones()._digs or _line == "lemure" and _stage == 0)
+	return not (_line in NO_FEET or _squad._floats(WHO) or _bones()._digs or HOPS.get(_line, -1) == _stage)
 
 
 # La quota del terreno sotto di lui.
