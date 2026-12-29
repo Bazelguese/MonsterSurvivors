@@ -4,6 +4,9 @@ extends Node3D
 ## batte e la pietra col segno del suo elemento, ognuna con un filo di luce sopra che si
 ## vede da lontano. Finite, si spengono. Solo disegno: le regole sono di ZonesErrands.
 
+## Quanto è grosso ogni pezzo in piedi (come boxed di ZonesMoor): a chi gira una scena.
+signal boxed(from: StringName, boxes: Array[Transform3D])
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var body_material: ShaderMaterial
@@ -52,6 +55,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	for k: int in config.errands.size():
 		if config.errands[k].kind in [ZonesErrandData.Kind.VEIN, ZonesErrandData.Kind.STONE]:
 			_build(k)
+	boxed.emit(name, SightLine.boxes_under(get_children()))
 
 
 func on_states_changed(done: PackedByteArray) -> void:
@@ -65,6 +69,12 @@ func on_vein_struck(errand: int, _hits: int, _most: int) -> void:
 
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	for mark: Mark in _marks.values():
+		mark.beam.layers = 0 if active else 1
 
 
 func _process(delta: float) -> void:

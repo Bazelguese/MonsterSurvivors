@@ -136,6 +136,20 @@ func follow(shadow: ShaderMaterial) -> void:
 			_shade.set_shader_parameter(named, shadow.get_shader_parameter(named))
 
 
+## Da così vicino che si vedono le zampe: l'ombra parte da ognuna (footing, da Footing; vuoto = come sempre). at =
+## fra i piedi, a terra; wide = quanto è largo il disegno intero.
+func stand_on(footing: PackedFloat32Array, at: Vector3, wide: float) -> void:
+	if _shade == null:
+		return
+	_shade.set_shader_parameter(&"footings", footing.size())
+	if footing.is_empty():
+		return
+	_shade.set_shader_parameter(&"footing", footing)
+	_shade.set_shader_parameter(&"footing_mean", Footing.mean(footing))
+	_shade.set_shader_parameter(&"footing_wide", wide)
+	_shade.set_shader_parameter(&"footing_at", at)
+
+
 # --- Passo ---
 
 # Il passo più lento che ci sta dietro senza correre troppo: così i piedi non scivolano.

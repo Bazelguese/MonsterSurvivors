@@ -27,7 +27,7 @@ signal stone_woken(at: Vector2, radius: float, element: TypeData, attack: Attack
 signal pack_wanted(errand: int, monster: MonsterData, at: Vector2)
 signal pack_led(errand: int, at: Vector2)
 signal pack_freed(errand: int)
-## Per il boss: quanta vita gli resta, e quanto più lenti sono gli anelli del duello.
+## Per il boss: quanta vita gli resta, e con gli occhi spezzati quanto più a lungo avvisa e quanto è più debole lo speciale.
 signal heart_broken(life: float)
 signal eyes_broken(ease_more: float)
 ## Le altre vene: a cosa non resiste più, niente terzo attacco, un turno di sonno.

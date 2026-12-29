@@ -16,6 +16,7 @@
  --gold:#e8c25e;--good:#7fd38f;--bad:#ef7a6a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+*{font-variant-ligatures:none!important}
 body{margin:0;background:#140f2a;color:var(--ink);font:16px/1.5 "Pixelify Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
  background-image:linear-gradient(rgba(12,8,30,.35),rgba(12,8,30,.7)),url(backdrop.jpg);background-size:cover;background-position:center 70%;background-attachment:fixed}
 button,input{font:inherit;color:inherit}
@@ -234,7 +235,7 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 8 linee già nel gioco (dalla 1 alla 8) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 40 c'è solo il disegno. In fondo le bozze (con la sigla, come 43A): disegni di riferimento non ancora nel nostro stile. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 16 linee già nel gioco (dalla 1 alla 16) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 17 alla 24 bozze, dalla 25 alla 40 c'è solo il disegno. In fondo le bozze (con la sigla, come 43A): disegni di riferimento non ancora nel nostro stile. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -347,13 +348,11 @@ function renderCard(){
  const {weak,res}=matchup(L.els);
  const boned=L.idle&&L.idle.includes(st)&&!still();
  const hit=L.attack&&L.attack[st]&&!still();
- const fresh=L.restyled&&L.restyled.includes(st);
- const status=(L.idle&&!fresh?'<span class="badge bn">Si muove con le ossa</span>':'')+(fresh?'<span class="badge dr">Disegno rifatto</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.sketch?'<span class="badge dr">Bozza: solo disegno</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
+ const status=(L.idle?'<span class="badge bn">Si muove con le ossa</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.sketch?'<span class="badge dr">Bozza: solo disegno</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
  const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img src="sprites/${esc(L.sprite)}_${k}.png" alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
  let info=`<h3>In breve</h3><div class="meta">${L.els.map(tag).join('')}${L.zone?`<span class="badge">${esc(L.zone)}</span>`:''}${status}</div>`;
  if(L.stub)info+=`<p class="role">${esc(L.idea)}</p><p class="small">${L.sketch?'Bozza: ci sono il disegno di riferimento e l\'idea; non è ancora nel nostro stile né nel gioco.':'Il disegno è fatto; zona, mosse, passive e statistiche sono ancora da scrivere.'}</p>`;
  else info+=`<p class="role">${esc(L.game?L.game.role:L.role)}${L.mech?` · meccanica: <b>${esc(L.mech)}</b>`:''}</p>`;
- if(fresh)info+=`<p class="small">Disegno nuovo approvato il 28 dicembre: il gioco usa ancora quello di prima${L.idle?', e le ossa arrivano col disegno nuovo':''}.</p>`;
  info+=`<h3>Se lo incontri corrotto nell'orda</h3><dl class="wr"><dt>Debole a</dt><dd>${weak.map(tag).join('')||'<span class="small">niente</span>'}</dd><dt>Resiste a</dt><dd>${res.map(tag).join('')||'<span class="small">niente</span>'}</dd></dl>
   <p class="small">I mostri della squadra non hanno vita: debolezze e resistenze contano solo sui nemici.</p>`;
  if(L.game)info+=gameInfo(L);

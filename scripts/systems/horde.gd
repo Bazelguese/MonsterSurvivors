@@ -3008,6 +3008,12 @@ func on_stage_framed(points: PackedVector2Array, pad: float) -> void:
 	if plays:
 		_dye(&"area_radius", 0.0)
 		_dye(&"see_through_share", 1.0)
+		_dye(&"icon_radius", -1.0)
+		# A gioco fermo il lampo bianco di chi è stato appena colpito resterebbe acceso.
+		for i: int in _count:
+			if _flash_left[i] > 0.0:
+				_flash_left[i] = 0.0
+				_write_look(i)
 
 
 ## Da collegare al segnale bodies_changed di EliteBones: di questi élite qui si disegnano solo i segni.

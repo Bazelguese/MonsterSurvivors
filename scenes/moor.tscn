@@ -230,6 +230,9 @@ terrain = ExtResource("moor")
 [node name="EvolutionScene" parent="."]
 terrain = ExtResource("moor")
 
+[node name="CardScene" parent="."]
+terrain = ExtResource("moor")
+
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("moor")
 
@@ -1494,6 +1497,19 @@ chart = ExtResource("chart")
 [connection signal="solids_built" from="Moor" to="ZonesEntrance" method="on_solids_built"]
 [connection signal="solids_built" from="Moor" to="EvolutionScene" method="on_solids_built"]
 [connection signal="grass_parted" from="EvolutionScene" to="Moor" method="on_grass_parted"]
+[connection signal="boxed" from="Moor" to="CardScene" method="on_boxed"]
+[connection signal="boxed" from="ZonesObstacleView" to="CardScene" method="on_boxed"]
+[connection signal="boxed" from="ZonesErrandView" to="CardScene" method="on_boxed"]
+[connection signal="boxed" from="ZonesPassageView" to="CardScene" method="on_boxed"]
+[connection signal="grass_parted" from="CardScene" to="Moor" method="on_grass_parted"]
+[connection signal="grass_parted" from="CardScene" to="ZonesObstacleView" method="on_grass_parted"]
+[connection signal="staged_changed" from="CardScene" to="ZonesTrickView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesPrizeView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesErrandView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesPassageView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesAltarView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesEventView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesObstacleView" method="on_staged_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesEntrance" method="on_tamer_position_changed"]
 [connection signal="ended" from="ZonesEntrance" to="ZonesGiant" method="on_entrance_ended"]
 [connection signal="staged_changed" from="ZonesEntrance" to="TimeSystem" method="on_staged_changed"]

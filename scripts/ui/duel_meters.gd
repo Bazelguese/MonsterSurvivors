@@ -11,11 +11,6 @@ var _beat: float = 0.0
 var _was_full: bool = true
 
 
-# L'anello da premere si legge anche quando il resto è via.
-func gone() -> float:
-	return 0.0 if state != null and state.ring >= 0 else super()
-
-
 # Quando il domatore si concentra, della casella in basso a destra resta il Focus.
 func _is_out() -> bool:
 	return super() and not state.focus_stays
@@ -30,7 +25,7 @@ func refresh() -> void:
 
 
 func _live(delta: float) -> void:
-	if state.ring >= 0 or state.is_playing():
+	if state.is_playing():
 		return
 	if _kick > 0.0:
 		_kick = maxf(_kick - delta / maxf(config.focus_kick_seconds, 0.01), 0.0)
@@ -46,9 +41,6 @@ func _is_calling() -> bool:
 
 
 func _paint() -> void:
-	if state.away and state.ring >= 0:
-		_paint_guard()
-		return
 	# Durante l'allarme no: intervenire non costa niente, e l'All-Out lì non si usa.
 	if not state.is_playing() and not state.alarm:
 		if state.focus_stays:
@@ -56,7 +48,7 @@ func _paint() -> void:
 		_paint_focus()
 		_lay(Vector2.ZERO)
 		_paint_all_out()
-	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and (state.ring >= 0 or not state.with_help):
+	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and not state.with_help:
 		_paint_guard()
 	# Durante l'allarme un po' più su: in fondo ci sono i denti.
 	_paint_keys(config.help_corner - Vector2(0.0, config.alarm_keys_lift if state.alarm else 0.0), _keys(), 21)
@@ -121,12 +113,9 @@ func _paint_all_out() -> void:
 		_small(Vector2(rect.end.x - 14.0, rect.position.y + 37.0), "%d / %d" % [roundi(state.charge), roundi(state.charge_max)], 21, CREAM, 1.0, INK)
 
 
-# I tasti della difesa, più grandi: con gli interventi solo quello dell'anello
-# sul domatore, quando c'è.
+# I tasti della difesa di prima, più grandi: con gli interventi non c'è niente da premere.
 func _paint_guard() -> void:
 	var rows: Array[Array] = [["SPAZIO", "parata: stretta, ricarica il Focus", GOLD], ["D / SHIFT", "schivata: larga", SHIELD]]
-	if state.ring >= 0:
-		rows = [["SPAZIO", "quando l'anello si chiude", GOLD]]
 	for k: int in rows.size():
 		var y: float = config.guard_corner.y - 44.0 * (rows.size() - 1 - k)
 		var words: float = ElectricUi.text_width(ElectricUi.small_font(), rows[k][1], 23, 0.5)
