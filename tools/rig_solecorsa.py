@@ -1,5 +1,6 @@
-"""Ricetta di Solecorsa (clamidosauro, stadio 3): un bestione corazzato che porta un sole attorno alla testa. L'anello di fuoco e'
-un pezzo solo che gira, dietro la testa e davanti alle spalle, intero anche dove non si vede. Si sforna con
+"""Ricetta di Solecorsa (clamidosauro, stadio 3): un bestione corazzato che porta un sole attorno alla testa. Il collare di fuoco e'
+un pezzo solo che si apre e si chiude, dietro la testa e davanti alle spalle, intero anche dove non si vede; dietro ce n'e' un altro,
+la fiammata, che si vede solo quando divampa. Si sforna con
 python3 tools/rig_bake.py solecorsa."""
 
 import numpy as np
@@ -7,7 +8,7 @@ import numpy as np
 import rig_cut
 import rig_lizard_sun
 import rig_moves
-from rig_core import Part, around, ellipse, grid, near_to, poly_mask, smooth_shape, step
+from rig_core import RES, SIDE, Part, around, ellipse, grid, near_to, poly_mask, smooth_shape, step
 from rig_four import Four
 
 NAME = "clamidosauro_3"
@@ -26,7 +27,7 @@ BONES = [
     ("body", None, (128, 206), (122, 176)),
     ("chest", "body", (122, 178), (100, 144)),
     ("neck", "chest", (90, 146), (88, 116)),
-    ("sun", "neck", SUN, (106, 14)),
+    ("sun", "neck", SUN, (106, 14)), ("blaze", "neck", SUN, (106, 14)),
     ("gust1", "neck", (54, 112), (28, 92)), ("gust2", "neck", (102, 118), (194, 66)),
     ("head", "neck", (92, 112), (76, 74)),
     ("tail1", "body", (160, 180), (200, 158)), ("tail2", "tail1", (200, 158), (218, 116)), ("tail3", "tail2", (218, 116), (217, 72)), ("tail4", "tail3", (217, 72), (206, 34)),
@@ -54,6 +55,18 @@ FAR_LEG = [(76, 178), (84, 179), (91, 187), (97, 198), (104, 206), (103, 212), (
 TAIL = [(170, 152), (184, 146), (197, 134), (204, 118), (207, 90), (206, 60), (199, 36), (206, 26), (218, 32), (226, 50), (232, 80), (234, 110), (230, 140), (221, 168), (206, 191), (184, 204), (177, 200), (173, 184), (172, 174)]
 
 
+def turned(img, center, degrees):
+    """L'immagine girata attorno a un punto."""
+    x, y = grid()
+    a = np.deg2rad(degrees)
+    dx, dy = x - center[0], y - center[1]
+    sx = np.round((center[0] + dx * np.cos(a) - dy * np.sin(a)) * RES).astype(int)
+    sy = np.round((center[1] + dx * np.sin(a) + dy * np.cos(a)) * RES).astype(int)
+    out = img[np.clip(sy, 0, SIDE - 1), np.clip(sx, 0, SIDE - 1)].copy()
+    out[..., 3] *= (sx >= 0) & (sy >= 0) & (sx < SIDE) & (sy < SIDE)
+    return out
+
+
 def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK).reach(outlined=True, line=4.5)
     x, y = grid()
@@ -77,15 +90,20 @@ def build_parts(src):
     ring = new("ring", ["sun"]).reach(outlined=False, exact=True, grow=0.0)
     ring.keeps = True
     ring.take_mask(src, flame)
-    # Il sole gira: dietro la testa e le spalle dev'essere intero, fatto delle sue stesse fiamme.
+    # Il collare si apre e si chiude: dietro la testa e le spalle dev'essere intero, fatto delle sue stesse fiamme.
     ring.under = around(src, SUN, flame, (poly_mask(ellipse(SUN[0], SUN[1], 88, 88)) > 0.5) & (src[..., 3] > 0.5) & ~flame)
     ring.under[round_ < 26] = (1.0, 0.86, 0.62, 1.0)
-    # Il filo sfumato contro testa e vento non gira col sole.
+    # Il filo sfumato contro testa e vento non si allarga col collare.
     edge = flame & near_to(gusts | rig_cut.area_of([HEAD, THROAT]) | (src[..., :3].max(-1) < 0.3), 2.4) & (ring.under[..., 3] < 0.5) & ~near_to(src[..., 3] < 0.5, 3.0)
     good = flame & ~edge
     ring.under = around(src, SUN, good, (poly_mask(ellipse(SUN[0], SUN[1], 88, 88)) > 0.5) & (src[..., 3] > 0.5) & ~good)
     ring.under[round_ < 26] = (1.0, 0.86, 0.62, 1.0)
     src[edge] = ring.under[edge]
+    # La fiammata di dietro: le stesse fiamme, girate di un quarto perche' le punte escano fra quelle davanti.
+    blaze = new("blaze", ["blaze"]).reach(outlined=False, exact=True, grow=0.0)
+    blaze.keeps = True
+    whole = np.where(ring.real[..., 3:] > 0.5, ring.real, ring.under)
+    blaze.under = turned(whole, SUN, 100.0)
     # Le parti nascoste, a tinte piatte: cio' che si scopre quando il sole si rimpicciolisce o un braccio si alza.
     armf = new("arm_far", ["armf1", "armf2"]).fill(smooth_shape([(53, 160), (54, 144), (66, 137), (78, 146), (79, 164), (66, 176)]), PALE)
     hf = new("hind_far", ["body", "hf1", "hf2", "hf3"])
@@ -110,7 +128,7 @@ def build_parts(src):
     rig_cut.touch_up(src, throat, [(70, 118), (110, 118), (110, 134), (70, 134)], BLUE, lambda c: hot(c) | (c.min(-1) > 0.45))
     rig_cut.touch_up(src, head, [(96, 114), (124, 114), (124, 122), (96, 122)], SLATE, hot)
     rig_cut.touch_up(src, head, [(40, 64), (64, 64), (64, 122), (40, 122)], INK, hot)
-    return [armf, tail, body, hn, hf, arm, ring, throat, head, gust1, gust2]
+    return [blaze, armf, tail, body, hn, hf, arm, ring, throat, head, gust1, gust2]
 
 
 def weigh(part, w):

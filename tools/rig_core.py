@@ -276,7 +276,7 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
                 owner[patch] = -1
     owner = settle(clip_thorns(parts, settle(owner, whole), line, usual), whole)
     for k, part in enumerate(parts):
-        if part.exact:
+        if part.exact and part.real is not None:
             stray = (owner == k) & (part.real[..., 3] <= 0.5)
             owner[stray] = settle(np.where(owner == k, -1, owner), whole)[stray]
     images = []
