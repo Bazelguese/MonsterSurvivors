@@ -243,8 +243,11 @@ func _aim(offset: float) -> void:
 	_goal.turn = _now.turn + rad_to_deg(angle_difference(deg_to_rad(_now.turn), deg_to_rad(turn)))
 	_goal.distance = distance
 	_goal.lens = config.lens
-	# Se la strada è tanta ci mette di più: una molla fa al massimo strada x velocità / e.
-	_speed = minf(config.speed, minf(config.fastest.x * exp(1.0) / maxf(_eye_of(_now).distance_to(_eye_of(_goal)), 0.01), config.fastest.y * exp(1.0) / maxf(absf(_goal.turn - _now.turn), 0.01)))
+	# Se la strada è tanta ci mette di più: una molla fa al massimo strada x velocità / e. Se gira e si sposta insieme
+	# la strada è la somma, non la distanza fra i due punti.
+	var swing: float = absf(_goal.turn - _now.turn)
+	var path: float = maxf(_eye_of(_now).distance_to(_eye_of(_goal)), _now.look.distance_to(_goal.look) + _goal.distance * deg_to_rad(swing))
+	_speed = minf(config.speed, minf(config.fastest.x * exp(1.0) / maxf(path, 0.01), config.fastest.y * exp(1.0) / maxf(swing, 0.01)))
 	_parted = 0.0
 	_parted_way = Vector2(way.z.x, way.z.z) * distance * 1.1
 	shot_framed.emit(PackedVector2Array([_cast.at]), maxf(_cast.size.x, _cast.size.y) * 0.6)

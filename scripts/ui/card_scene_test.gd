@@ -452,6 +452,9 @@ func _learn_checks() -> void:
 	card.kind = CardData.Kind.NEW_MOVE
 	card.technique = fresh
 	card.display_name = fresh.display_name
+	# Se intanto ne è arrivata un'altra da sola, prima quella.
+	await _through()
+	moves._pending.clear()
 	_offer([card, _monster_card(0), _monster_card(0)])
 	await _frames(60)
 	await _key(KEY_ENTER)
