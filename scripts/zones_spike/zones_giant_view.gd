@@ -9,6 +9,9 @@ signal planted(strength: float)
 signal eyes_moved(at: Vector3)
 ## E la mano con cui colpisce (per lo sguardo del domatore).
 signal hand_moved(at: Vector3)
+## Le sue voci (BossModel), per il sistema dei suoni.
+signal voiced(sound: SoundData, pitch: float, quieter: float)
+signal voice_held(sound: SoundData, level: float)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -28,6 +31,8 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_body.planted.connect(planted.emit)
 	_body.eyes_moved.connect(eyes_moved.emit)
 	_body.hand_moved.connect(hand_moved.emit)
+	_body.model().sound_wanted.connect(voiced.emit)
+	_body.model().sound_held.connect(voice_held.emit)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:

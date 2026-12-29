@@ -37,6 +37,7 @@ var _last_eye: Vector3 = Vector3.INF
 ## Quello che manda addosso da lontano, e quanto restano a bocca aperta mentre si carica.
 var _voices: ChoirVoices
 var _hush: float = 0.0
+var _sound: ChoirSound
 ## Nella tana (exact): dov'era e com'era girato, per sapere quanto striscia.
 var _stood: Vector3 = Vector3.INF
 var _faced: float = 0.0
@@ -59,6 +60,10 @@ func _ready() -> void:
 	_voices = ChoirVoices.new()
 	add_child(_voices)
 	_voices.setup(self, _choir, fighter.voices)
+	if fighter.sounds != null:
+		_sound = ChoirSound.new(_choir, fighter.sounds)
+		_sound.wanted.connect(sound_wanted.emit)
+		_sound.held.connect(sound_held.emit)
 	reset()
 
 
@@ -109,12 +114,20 @@ func advance(seconds: float) -> void:
 		_choir.whisper = fighter.voices.whisper * maxf(sin(_clock * TAU * fighter.voices.whisper_speed) * sin(_clock * 1.3), 0.0)
 	_choir.advance(seconds)
 	_at = _choir.position_in_movement()
+	if _sound != null:
+		_sound.follow()
 	_voices.blow(_at if _real() == TURN_MOVE and is_striking() else -1.0, _target, seconds)
 	_voices.advance(seconds)
 	var id: StringName = current_movement()
 	if not _has_landed and not _has_target and config.strike_at.has(id) and _at >= config.strike_at[id]:
 		_has_landed = true
 		landed.emit(id, global_position)
+
+
+## Il borbottio, il sussurro dell'enigma, lo strisciare. Mentre lo speciale si carica: bocche aperte, nessuna voce.
+func breathe(seconds: float, awake: bool) -> void:
+	if _sound != null:
+		_sound.breathe(seconds, awake, _hush > 0.0)
 
 
 # Nella tana la testa va proprio dove dice il gigante, le facce guardano sempre chi gioca, e il corpo striscia.
@@ -130,6 +143,8 @@ func _live_in_lair(_seconds: float) -> void:
 	var far: float = moved.length() + absf(rad_to_deg(angle_difference(_faced, turned))) / fighter.creep_degrees
 	# Uno stacco non è strada.
 	_choir.creep(moved, far if far < fighter.creep_most else 0.0)
+	if _sound != null and far < fighter.creep_most:
+		_sound.crept(far)
 	_stood = global_position
 	_faced = turned
 
@@ -365,7 +380,10 @@ func shoots() -> bool:
 
 func shoot(beat: int, road: Callable, clock: Callable, color: Color) -> void:
 	var move: StringName = _move_of(String(CAST))
-	_voices.send(ChoirVoices.Kind.OWN if move == VOICE_MOVE else ChoirVoices.Kind.GAZE if move == STARE_MOVE else ChoirVoices.Kind.ECHO, beat, road, clock, color)
+	var kind: ChoirVoices.Kind = ChoirVoices.Kind.OWN if move == VOICE_MOVE else ChoirVoices.Kind.GAZE if move == STARE_MOVE else ChoirVoices.Kind.ECHO
+	_voices.send(kind, beat, road, clock, color)
+	if _sound != null and kind == ChoirVoices.Kind.ECHO:
+		_sound.sing(beat)
 
 
 func stop_shots() -> void:

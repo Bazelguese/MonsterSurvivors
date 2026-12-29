@@ -12,13 +12,13 @@
 [ext_resource type="Resource" path="res://data/sounds/padrone_drone.tres" id="drone"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_creak.tres" id="creak"]
 [ext_resource type="Resource" path="res://data/sounds/lair_fall.tres" id="fall"]
-[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="crush"]
+[ext_resource type="Resource" path="res://data/sounds/choir_slam.tres" id="crush"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_parry.tres" id="parry"]
-[ext_resource type="Resource" path="res://data/sounds/padrone_name.tres" id="name"]
+[ext_resource type="Resource" path="res://data/sounds/choir_name.tres" id="name"]
 [ext_resource type="Resource" path="res://data/sounds/lair_eyes.tres" id="eyes"]
-[ext_resource type="Resource" path="res://data/sounds/lair_rise.tres" id="rise"]
 [ext_resource type="Resource" path="res://data/sounds/lair_dodge.tres" id="dodge"]
-[ext_resource type="Resource" path="res://data/sounds/lair_moon.tres" id="moon"]
+[ext_resource type="Resource" path="res://data/sounds/choir_poise.tres" id="poise"]
+[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="weight"]
 
 [sub_resource type="Resource" id="shot1"]
 resource_name = "1, si voltano tutti"
@@ -289,8 +289,8 @@ boss_spot = Vector2(0, 9)
 boss_facing = 180
 boss_light = 0.95
 boss_reach = Vector2(0, -3.5)
-sounds = Array[ExtResource("3")]([ExtResource("light"), ExtResource("breath")])
-sounds_at = PackedFloat32Array(0, 0.3)
+sounds = Array[ExtResource("3")]([ExtResource("light"), ExtResource("poise")])
+sounds_at = PackedFloat32Array(0, 0.1)
 rim = 1
 key_power = 0.5
 

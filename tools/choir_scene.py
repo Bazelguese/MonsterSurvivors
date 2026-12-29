@@ -9,7 +9,9 @@ import padrone_scene as p
 from padrone_scene import AHEAD, BOSS, FRONT, HAND, SIDE_MOON, SPOT, TAMER, V, cam, noise, shot, spots, tamer
 
 p.OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data/config/zones_coro_%s.tres")
-p.SOUNDS = dict(p.SOUNDS, rise="lair_rise", dodge="lair_dodge", moon="lair_moon")
+# Collo, facce, fiato e stoffa suonano da sé, coi movimenti (tools/choir_bake.py): qui solo quello che gli sta attorno.
+p.SOUNDS = dict(p.SOUNDS, dodge="lair_dodge", name="choir_name", crush="choir_slam", poise="choir_poise", weight="lair_crush")
+p.SLAMS = {"fall": "weight"}
 LOW, THICK = dict(mist=V(12, .045, .8, .45)), dict(mist=V(6, .06, .7, .5))
 QUIET = dict(skip_shown="false")
 
@@ -38,14 +40,14 @@ ENTRANCE = [
     # Resta su di lei; poi, insieme, tutte le altre. Nessun rumore: si gira anche l'orda.
     shot("tutte", 2.6, OUT, cam((.4, -.1, 0), 2, 180, 9.5, 44, distance_to=13.5), LOW, FRONT, tamer(4.4), coro("all", THERE, light=.9, one=True), noise(("drone", 1.0)), on_eyes="true", key_power=.6, rim=.7, crowd_stares_at=.8),
     # Contro la luna: non erano tante persone, è una cosa sola.
-    shot("si alza", 3.6, OUT, cam((0, 4.8, -3), -4, 112, 22, 42, distance_to=20.5), LOW, tamer(4.4), coro("unfolds", THERE, light=.45), noise(("creak", .2), ("rise", .6)), moon_behind=SIDE_MOON, rim=1),
+    shot("si alza", 3.6, OUT, cam((0, 4.8, -3), -4, 112, 22, 42, distance_to=20.5), LOW, tamer(4.4), coro("unfolds", THERE, light=.45), moon_behind=SIDE_MOON, rim=1),
     # Coi loro occhi, tre stacchi: ognuno lo guarda da una parte.
     shot("come ti vedono", .65, OUT, SEEN, FRONT, cam((0, 1.3, 4.4), 50, 10, 6, 40, distance_to=5.7), tamer(4.4), noise(("heart", 0)), roll=V(-9, -8)),
     shot("come ti vede un altro", .65, OUT, SEEN, FRONT, cam((0, 1.55, 4.4), 12, -38, 3.0, 40, distance_to=2.85), tamer(4.4), roll=V(6, 5)),
     shot("e un altro", .75, OUT, SEEN, FRONT, cam((0, 1.7, 4.4), 24, 52, 2.0, 34, distance_to=1.85), tamer(4.4), roll=V(-4, -3)),
     # Il collo gli gira attorno. Bocche aperte, nessuna voce.
-    shot("in mezzo a loro", 3.6, OUT, cam((0, 2.1, 4.4), -14, 14, 4.8, 52, heading_to=2, distance_to=4.4), THICK, FRONT, tamer(4.4), coro("rings", THERE, 1.0, light=1, reach=HERE), noise(("breath", .2)), key_power=.7, rim=.8, sway=.2, tamer_look=SPOT, tamer_look_spot=V(0, 3.4, 1)),
-    shot("sopra di lui", 1.7, OUT, cam((.2, 3.6, 4.0), -20, 172, 7.8, 54, distance_to=7.3), LOW, FRONT, tamer(4.4), coro("ready_slamL", THERE, light=.9, reach=HERE), noise(("creak", 0)), key_power=.5, rim=1, tamer_look=SPOT, tamer_look_spot=V(0, 4, .5)),
+    shot("in mezzo a loro", 3.6, OUT, cam((0, 2.1, 4.4), -14, 14, 4.8, 52, heading_to=2, distance_to=4.4), THICK, FRONT, tamer(4.4), coro("rings", THERE, 1.0, light=1, reach=HERE), key_power=.7, rim=.8, sway=.2, tamer_look=SPOT, tamer_look_spot=V(0, 3.4, 1)),
+    shot("sopra di lui", 1.7, OUT, cam((.2, 3.6, 4.0), -20, 172, 7.8, 54, distance_to=7.3), LOW, FRONT, tamer(4.4), coro("ready_slamL", THERE, light=.9, reach=HERE), noise(("poise", 0)), key_power=.5, rim=1, tamer_look=SPOT, tamer_look_spot=V(0, 4, .5)),
     shot("si butta", 1.7, OUT, QUIET, cam((0, 3.4, -2), -2, 248, 19, 44, distance_to=18), LOW, tamer(4.4, to=SAFE, facing_to=204, move="dodge", tamer_when=V(.14, 1.2), tamer_darts="true"),
          coro("ready_slamL", THERE, light=.5, reach=HERE), noise(("fall", 0), ("dodge", .14)), slam_at=.62, slam_takes=.6, slam_spot=V(*HERE), moon_behind=V(-110, 22, -44), rim=1, tamer_look=HAND),
     shot("il nome", 3.8, OUT, QUIET, cam((1.6, 2.9, 5.0), -9, 173, 6.0, 52, distance_to=7.0), LOW, FRONT, tamer(SAFE[1], x=SAFE[0], facing=204, facing_to=200, move="dodge"), coro("idle", THERE, 2, light=.8), noise(("name", 0)),
@@ -90,7 +92,7 @@ RISE = [
     shot("un altro battito", .35, AROUND, front(), BEAT, tamer(-3.5), coro("idle", BEHIND, 2, 0, 180, eyes=0), noise(("dark", 0)), tamer_look=AHEAD),
     shot("tutte", 1.5, AROUND, front(), LOW, FRONT, tamer(-3.5), coro("idle", BEHIND, 0, .75, 180), noise(("light", 0)), rim=1, key_power=.35, tamer_look=AHEAD),
     shot("un altro ancora", .35, AROUND, front(), BEAT, tamer(-3.5), coro("ready_embrace", BEHIND, 1.5, 0, 180, reach=STILL, eyes=0), noise(("dark", 0)), tamer_look=AHEAD),
-    shot("addosso", 1.8, AROUND, front(), LOW, FRONT, tamer(-3.5), coro("ready_embrace", BEHIND, 1.5, .95, 180, reach=STILL), noise(("light", 0), ("breath", .3)), rim=1, key_power=.5, tamer_look=AHEAD),
+    shot("addosso", 1.8, AROUND, front(), LOW, FRONT, tamer(-3.5), coro("ready_embrace", BEHIND, 1.5, .95, 180, reach=STILL), noise(("light", 0), ("poise", .1)), rim=1, key_power=.5, tamer_look=AHEAD),
     # Coi loro occhi: alza la testa solo adesso.
     shot("come ti vedono", 1.6, AROUND, cam((0, 1.3, -3.5), 46, 170, 5, 42, distance_to=4.3), THICK, FRONT, tamer(-3.5, facing_to=130, tamer_when=V(.3, 1.2)), noise(("heart", 0)), boss_seen="false", key_way=V(-.4, .8, .6), key_power=1.2, rim=.9, roll=V(-7, -5),
          tamer_look=AHEAD, tamer_look_then=SPOT, tamer_look_then_at=.35, tamer_look_spot=V(0, 5, 0)),

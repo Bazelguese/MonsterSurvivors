@@ -129,6 +129,7 @@ func _arm() -> String:
 
 func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
+	_model.breathe(delta, is_visible_in_tree() and (_sim_speed > 0.0 or _phase in [ZonesGiant.Phase.ENTERING, ZonesGiant.Phase.FALLING]))
 	if not is_visible_in_tree():
 		return
 	var sim: float = delta * _sim_speed

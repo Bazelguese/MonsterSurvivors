@@ -12,13 +12,13 @@
 [ext_resource type="Resource" path="res://data/sounds/padrone_drone.tres" id="drone"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_creak.tres" id="creak"]
 [ext_resource type="Resource" path="res://data/sounds/lair_fall.tres" id="fall"]
-[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="crush"]
+[ext_resource type="Resource" path="res://data/sounds/choir_slam.tres" id="crush"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_parry.tres" id="parry"]
-[ext_resource type="Resource" path="res://data/sounds/padrone_name.tres" id="name"]
+[ext_resource type="Resource" path="res://data/sounds/choir_name.tres" id="name"]
 [ext_resource type="Resource" path="res://data/sounds/lair_eyes.tres" id="eyes"]
-[ext_resource type="Resource" path="res://data/sounds/lair_rise.tres" id="rise"]
 [ext_resource type="Resource" path="res://data/sounds/lair_dodge.tres" id="dodge"]
-[ext_resource type="Resource" path="res://data/sounds/lair_moon.tres" id="moon"]
+[ext_resource type="Resource" path="res://data/sounds/choir_poise.tres" id="poise"]
+[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="weight"]
 
 [sub_resource type="Resource" id="shot1"]
 resource_name = "1, mollano tutte"
@@ -295,5 +295,5 @@ shake = 0.7
 music_at_name = true
 hand_sound = ExtResource("creak")
 plant_sound = ExtResource("crush")
-slam_sound = ExtResource("crush")
+slam_sound = ExtResource("weight")
 parry_sound = ExtResource("parry")

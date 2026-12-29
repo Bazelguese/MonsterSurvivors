@@ -25,6 +25,8 @@ extends Resource
 
 ## Quello che manda addosso da lontano, l'enigma e lo speciale in arrivo.
 @export var voices: ChoirVoicesConfig
+## Quello che si sente (vuoto = i suoni di tutti i boss).
+@export var sounds: ChoirSoundConfig
 
 @export_group("Nella tana")
 ## Che movimento del Coro fa per ogni nome che gli chiede il gigante (ZonesGiantBody): i colpi per gesto, il resto intero.

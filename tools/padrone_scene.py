@@ -10,6 +10,8 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 AHEAD, SPOT, BOSS, HAND, TAMER = range(5)
 SOUNDS = dict(wind="lair_wind", heart="lair_heart", dark="padrone_dark", light="padrone_light", sniff="padrone_sniff", breath="padrone_breath", drone="padrone_drone",
               creak="padrone_creak", fall="lair_fall", crush="lair_crush", parry="padrone_parry", name="padrone_name", eyes="lair_eyes")
+# Il suono del colpo che cade, per le scene che ne vogliono un altro.
+SLAMS = {}
 
 
 def V(*a):
@@ -213,7 +215,7 @@ def main():
             out += '[sub_resource type="Resource" id="shot%d"]\nresource_name = "%d, %s"\nscript = ExtResource("2")\n' % (i, i, name)
             out += "".join("%s = %s\n" % (k, v if isinstance(v, str) else "%g" % v) for k, v in d.items()) + "\n"
         out += '[resource]\nscript = ExtResource("1")\nshots = Array[ExtResource("2")]([%s])\n' % ", ".join('SubResource("shot%d")' % i for i in range(1, len(shots) + 1))
-        out += numbers + 'music_at_name = true\nhand_sound = ExtResource("creak")\nplant_sound = ExtResource("crush")\nslam_sound = ExtResource("crush")\nparry_sound = ExtResource("parry")\n'
+        out += numbers + 'music_at_name = true\nhand_sound = ExtResource("creak")\nplant_sound = ExtResource("crush")\nslam_sound = ExtResource("%s")\nparry_sound = ExtResource("parry")\n' % SLAMS.get(scene, "crush")
         with open(OUT % scene, "w", encoding="utf-8") as f:
             f.write(out)
         print(OUT % scene, "%d inquadrature, %.1f secondi" % (len(shots), sum(d["seconds"] for _, d in shots)))

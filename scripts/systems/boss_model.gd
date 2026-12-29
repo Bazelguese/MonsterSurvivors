@@ -13,6 +13,10 @@ signal landed(id: StringName, at: Vector3)
 signal changed_body()
 ## Nella presa: la mano si è chiusa su chi c'era.
 signal gripped()
+## Le sue voci, per chi ne ha di sue: un suono da far partire (tono, quanto più piano in dB), e uno che si ripete,
+## forte tanto (0 = spento).
+signal sound_wanted(sound: SoundData, pitch: float, quieter: float)
+signal sound_held(sound: SoundData, level: float)
 
 @export var config: BossModelConfig
 @export var shade_config: SpriteShadeConfig
@@ -183,6 +187,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta * _sim_speed)
+	breathe(delta, true)
+
+
+## I suoni che si ripetono, col tempo vero; awake = falso: il gioco è fermo o lui non c'è, e tacciono.
+func breathe(_seconds: float, _awake: bool) -> void:
+	pass
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:

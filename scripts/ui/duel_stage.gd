@@ -85,6 +85,10 @@ signal prey_changed(faces: Array[Dictionary])
 signal boss_stomped
 ## Il boss abbaia: il suono è del suo corpo (BossBodyData.voice_sound).
 signal boss_called(sound: SoundData)
+## Che corpo ha il boss: chi fa i suoni usa i suoi, se ne ha. E le sue voci (BossModel).
+signal boss_dressed(body: BossBodyData)
+signal boss_voiced(sound: SoundData, pitch: float, quieter: float)
+signal boss_voice_held(sound: SoundData, level: float)
 ## La camera ha fatto uno stacco (solo con DuelFlow).
 signal camera_cut
 
@@ -518,6 +522,9 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss.name = "Boss"
 	_root.add_child(_boss)
 	_boss.dress(boss, corruption, _numbers)
+	_boss.model().sound_wanted.connect(boss_voiced.emit)
+	_boss.model().sound_held.connect(boss_voice_held.emit)
+	boss_dressed.emit(_boss.body())
 	if _boss.voice() != null:
 		_boss.voice().called.connect(_on_boss_called)
 	_fit_views()

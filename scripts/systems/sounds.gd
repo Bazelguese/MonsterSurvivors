@@ -58,6 +58,8 @@ var _since_launch: float = INF
 # Dopo una rimescolata le carte nuove arrivano senza il loro suono.
 var _skip_next_deal: bool = false
 # I suoni tenuti accesi da qualcuno (hold), ognuno col suo lettore.
+## Il corpo del boss nel duello.
+var _boss_body: BossBodyData
 var _held: Dictionary[SoundData, AudioStreamPlayer] = {}
 var _music: AudioStreamPlayer
 # Chi sta suonando la musica del menù: titolo, caricamento e prima schermata sono scene diverse, e la
@@ -988,18 +990,21 @@ func on_duel_announced(seconds: float) -> void:
 
 ## Da collegare al segnale boss_roared della scena del duello.
 func on_duel_boss_roared() -> void:
-	play(config.duel_roar if config.duel_roar != null else config.announce)
+	play(_boss_body.roar_sound if _boss_body != null and _boss_body.roar_sound != null else config.duel_roar if config.duel_roar != null else config.announce)
+
+
+## Da collegare al segnale boss_dressed della scena del duello: chi ha i suoi suoni usa quelli.
+func on_duel_boss_dressed(body: BossBodyData) -> void:
+	_boss_body = body
 
 
 ## Da collegare ai segnali boss_growled e boss_stomped della scena del duello.
 func on_duel_boss_growled() -> void:
-	if config.duel_growl != null:
-		play(config.duel_growl)
+	play(_boss_body.growl_sound if _boss_body != null and _boss_body.growl_sound != null else config.duel_growl)
 
 
 func on_duel_boss_stomped() -> void:
-	if config.duel_stomp != null:
-		play(config.duel_stomp)
+	play(_boss_body.stomp_sound if _boss_body != null and _boss_body.stomp_sound != null else config.duel_stomp)
 
 
 ## Da collegare al segnale time_slowed della scena del duello

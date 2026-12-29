@@ -114,6 +114,15 @@ extends Resource
 ## Il suono di ogni latrato.
 @export var voice_sound: SoundData
 
+@export_subgroup("I suoi suoni")
+## Al posto di quelli di tutti i boss (vuoto = quelli). Nel duello: quando ruggisce, ringhia, sbatte a terra.
+@export var roar_sound: SoundData
+@export var growl_sound: SoundData
+@export var stomp_sound: SoundData
+## Nella tana: i suoi tre colpi (ZonesGiant.Blow) quando arrivano, e quando lo si colpisce. La rabbia è roar_sound.
+@export var lair_slams: Array[SoundData] = []
+@export var lair_hit: SoundData
+
 @export_subgroup("")
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.
 ## Con alarm_back di duel_stage.tres deve stare in prepare_seconds: il duello non lo aspetta.

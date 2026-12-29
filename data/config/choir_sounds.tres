@@ -1,0 +1,277 @@
+[gd_resource type="Resource" script_class="ChoirSoundConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/choir_sound_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/choir_cue.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/sounds/choir_canon_1.tres" id="canon_1"]
+[ext_resource type="Resource" path="res://data/sounds/choir_canon_2.tres" id="canon_2"]
+[ext_resource type="Resource" path="res://data/sounds/choir_canon_3.tres" id="canon_3"]
+[ext_resource type="Resource" path="res://data/sounds/choir_drag.tres" id="drag"]
+[ext_resource type="Resource" path="res://data/sounds/choir_drop.tres" id="drop"]
+[ext_resource type="Resource" path="res://data/sounds/choir_embrace.tres" id="embrace"]
+[ext_resource type="Resource" path="res://data/sounds/choir_gather.tres" id="gather"]
+[ext_resource type="Resource" path="res://data/sounds/choir_glance.tres" id="glance"]
+[ext_resource type="Resource" path="res://data/sounds/choir_gust_in.tres" id="gust_in"]
+[ext_resource type="Resource" path="res://data/sounds/choir_gust_out.tres" id="gust_out"]
+[ext_resource type="Resource" path="res://data/sounds/choir_hurt.tres" id="hurt"]
+[ext_resource type="Resource" path="res://data/sounds/choir_last.tres" id="last"]
+[ext_resource type="Resource" path="res://data/sounds/choir_murmur.tres" id="murmur"]
+[ext_resource type="Resource" path="res://data/sounds/choir_one.tres" id="one"]
+[ext_resource type="Resource" path="res://data/sounds/choir_own.tres" id="own"]
+[ext_resource type="Resource" path="res://data/sounds/choir_poise.tres" id="poise"]
+[ext_resource type="Resource" path="res://data/sounds/choir_rings.tres" id="rings"]
+[ext_resource type="Resource" path="res://data/sounds/choir_rip.tres" id="rip"]
+[ext_resource type="Resource" path="res://data/sounds/choir_rises.tres" id="rises"]
+[ext_resource type="Resource" path="res://data/sounds/choir_scream.tres" id="scream"]
+[ext_resource type="Resource" path="res://data/sounds/choir_stare.tres" id="stare"]
+[ext_resource type="Resource" path="res://data/sounds/choir_swallow.tres" id="swallow"]
+[ext_resource type="Resource" path="res://data/sounds/choir_turned.tres" id="turned"]
+[ext_resource type="Resource" path="res://data/sounds/choir_whisper.tres" id="whisper"]
+
+[sub_resource type="Resource" id="cue_0"]
+script = ExtResource("2")
+movement = &"twitch"
+at = 0.45
+sound = ExtResource("glance")
+quieter = 6.0
+
+[sub_resource type="Resource" id="cue_1"]
+script = ExtResource("2")
+movement = &"glance"
+at = 0.3
+sound = ExtResource("glance")
+quieter = 5.0
+
+[sub_resource type="Resource" id="cue_2"]
+script = ExtResource("2")
+movement = &"ready_embrace"
+at = 0.0
+sound = ExtResource("poise")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_3"]
+script = ExtResource("2")
+movement = &"ready_plunge"
+at = 0.0
+sound = ExtResource("poise")
+quieter = 2.0
+
+[sub_resource type="Resource" id="cue_4"]
+script = ExtResource("2")
+movement = &"ready_scythe"
+at = 0.0
+sound = ExtResource("poise")
+quieter = 3.0
+
+[sub_resource type="Resource" id="cue_5"]
+script = ExtResource("2")
+movement = &"embrace"
+at = 0.0
+sound = ExtResource("embrace")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_6"]
+script = ExtResource("2")
+movement = &"turn"
+at = 0.0
+sound = ExtResource("gust_in")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_7"]
+script = ExtResource("2")
+movement = &"turn"
+at = 1.2
+sound = ExtResource("gust_out")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_8"]
+script = ExtResource("2")
+movement = &"breath"
+at = 0.0
+sound = ExtResource("gust_in")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_9"]
+script = ExtResource("2")
+movement = &"stare"
+at = 0.0
+sound = ExtResource("stare")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_10"]
+script = ExtResource("2")
+movement = &"voice"
+at = 0.0
+sound = ExtResource("own")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_11"]
+script = ExtResource("2")
+movement = &"hit"
+at = 0.0
+sound = ExtResource("hurt")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_12"]
+script = ExtResource("2")
+movement = &"fall"
+at = 0.0
+sound = ExtResource("hurt")
+quieter = 2.0
+
+[sub_resource type="Resource" id="cue_13"]
+script = ExtResource("2")
+movement = &"fall"
+at = 0.2
+sound = ExtResource("drop")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_14"]
+script = ExtResource("2")
+movement = &"rise"
+at = 0.1
+sound = ExtResource("gather")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_15"]
+script = ExtResource("2")
+movement = &"gets_up"
+at = 0.1
+sound = ExtResource("gather")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_16"]
+script = ExtResource("2")
+movement = &"split"
+at = 0.45
+sound = ExtResource("swallow")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_17"]
+script = ExtResource("2")
+movement = &"split"
+at = 1.72
+sound = ExtResource("rip")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_18"]
+script = ExtResource("2")
+movement = &"split"
+at = 4.6
+sound = ExtResource("turned")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_19"]
+script = ExtResource("2")
+movement = &"split"
+at = 6.35
+sound = ExtResource("scream")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_20"]
+script = ExtResource("2")
+movement = &"die"
+at = 0.0
+sound = ExtResource("last")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_21"]
+script = ExtResource("2")
+movement = &"die"
+at = 5.8
+sound = ExtResource("drop")
+quieter = 1.0
+
+[sub_resource type="Resource" id="cue_22"]
+script = ExtResource("2")
+movement = &"die_face"
+at = 0.3
+sound = ExtResource("last")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_23"]
+script = ExtResource("2")
+movement = &"die_face"
+at = 6.3
+sound = ExtResource("drop")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_24"]
+script = ExtResource("2")
+movement = &"one"
+at = 0.0
+sound = ExtResource("one")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_25"]
+script = ExtResource("2")
+movement = &"all"
+at = 0.05
+sound = ExtResource("turned")
+quieter = 3.0
+
+[sub_resource type="Resource" id="cue_26"]
+script = ExtResource("2")
+movement = &"unfolds"
+at = 0.0
+sound = ExtResource("rises")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_27"]
+script = ExtResource("2")
+movement = &"rings"
+at = 0.0
+sound = ExtResource("rings")
+quieter = 0.0
+
+[sub_resource type="Resource" id="cue_28"]
+script = ExtResource("2")
+movement = &"wake"
+at = 0.0
+sound = ExtResource("rises")
+quieter = 2.0
+
+[resource]
+script = ExtResource("1")
+cues = Array[ExtResource("2")]([SubResource("cue_0"), SubResource("cue_1"), SubResource("cue_2"), SubResource("cue_3"), SubResource("cue_4"), SubResource("cue_5"), SubResource("cue_6"), SubResource("cue_7"), SubResource("cue_8"), SubResource("cue_9"), SubResource("cue_10"), SubResource("cue_11"), SubResource("cue_12"), SubResource("cue_13"), SubResource("cue_14"), SubResource("cue_15"), SubResource("cue_16"), SubResource("cue_17"), SubResource("cue_18"), SubResource("cue_19"), SubResource("cue_20"), SubResource("cue_21"), SubResource("cue_22"), SubResource("cue_23"), SubResource("cue_24"), SubResource("cue_25"), SubResource("cue_26"), SubResource("cue_27"), SubResource("cue_28")])
+murmur = ExtResource("murmur")
+whisper = ExtResource("whisper")
+drag = ExtResource("drag")
+songs = Array[ExtResource("3")]([ExtResource("canon_1"), ExtResource("canon_2"), ExtResource("canon_3")])
+murmurs = Dictionary[StringName, float]({
+&"loom": 0.25,
+&"ready_embrace": 0.15,
+&"ready_canon": 0.0,
+&"ready_turn": 0.1,
+&"ready_stare": 0.0,
+&"ready_voice": 0.0,
+&"embrace": 0.2,
+&"canon": 0.0,
+&"turn": 0.0,
+&"stare": 0.0,
+&"voice": 0.0,
+&"hit": 0.3,
+&"fall": 0.0,
+&"down": 0.0,
+&"rise": 0.2,
+&"split": 0.0,
+&"die": 0.0,
+&"twitch": 0.35,
+&"glance": 0.35,
+&"asleep": 0.45,
+&"wake": 0.4,
+&"one": 0.3,
+&"all": 0.0,
+&"unfolds": 0.35,
+&"rings": 0.0,
+&"lies": 0.0,
+&"gets_up": 0.2,
+&"ready_plunge": 0.2,
+&"plunge": 0.2,
+&"ready_scythe": 0.2,
+&"scythe": 0.3,
+&"ready_breath": 0.0,
+&"breath": 0.0,
+&"pressed": 0.5,
+&"chorus": 0.0
+})

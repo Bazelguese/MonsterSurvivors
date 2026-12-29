@@ -8,10 +8,12 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/coro_sguardo.tres" id="sguardo"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/coro_voce.tres" id="voce"]
 [ext_resource type="Resource" path="res://data/config/choir_voices.tres" id="voices"]
+[ext_resource type="Resource" path="res://data/config/choir_sounds.tres" id="sounds"]
 
 [resource]
 script = ExtResource("1")
 voices = ExtResource("voices")
+sounds = ExtResource("sounds")
 attack_moves = Dictionary[ExtResource("2"), StringName]({
 ExtResource("abbraccio"): &"embrace",
 ExtResource("canone"): &"canon",

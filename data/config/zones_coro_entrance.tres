@@ -12,13 +12,13 @@
 [ext_resource type="Resource" path="res://data/sounds/padrone_drone.tres" id="drone"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_creak.tres" id="creak"]
 [ext_resource type="Resource" path="res://data/sounds/lair_fall.tres" id="fall"]
-[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="crush"]
+[ext_resource type="Resource" path="res://data/sounds/choir_slam.tres" id="crush"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_parry.tres" id="parry"]
-[ext_resource type="Resource" path="res://data/sounds/padrone_name.tres" id="name"]
+[ext_resource type="Resource" path="res://data/sounds/choir_name.tres" id="name"]
 [ext_resource type="Resource" path="res://data/sounds/lair_eyes.tres" id="eyes"]
-[ext_resource type="Resource" path="res://data/sounds/lair_rise.tres" id="rise"]
 [ext_resource type="Resource" path="res://data/sounds/lair_dodge.tres" id="dodge"]
-[ext_resource type="Resource" path="res://data/sounds/lair_moon.tres" id="moon"]
+[ext_resource type="Resource" path="res://data/sounds/choir_poise.tres" id="poise"]
+[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="weight"]
 
 [sub_resource type="Resource" id="shot1"]
 resource_name = "1, nessuno ti guarda"
@@ -195,8 +195,6 @@ boss_placed = true
 boss_spot = Vector2(0, -9)
 boss_facing = 0
 boss_light = 0.45
-sounds = Array[ExtResource("3")]([ExtResource("creak"), ExtResource("rise")])
-sounds_at = PackedFloat32Array(0.2, 0.6)
 rim = 1
 
 [sub_resource type="Resource" id="shot6"]
@@ -320,8 +318,6 @@ boss_spot = Vector2(0, -9)
 boss_facing = 0
 boss_light = 1
 boss_reach = Vector2(0, 4.4)
-sounds = Array[ExtResource("3")]([ExtResource("breath")])
-sounds_at = PackedFloat32Array(0.2)
 key_power = 0.7
 rim = 0.8
 sway = 0.2
@@ -359,7 +355,7 @@ boss_spot = Vector2(0, -9)
 boss_facing = 0
 boss_light = 0.9
 boss_reach = Vector2(0, 4.4)
-sounds = Array[ExtResource("3")]([ExtResource("creak")])
+sounds = Array[ExtResource("3")]([ExtResource("poise")])
 sounds_at = PackedFloat32Array(0)
 key_power = 0.5
 rim = 1

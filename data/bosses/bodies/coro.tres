@@ -11,6 +11,14 @@
 [ext_resource type="Resource" path="res://data/config/zones_coro_rise.tres" id="rise"]
 [ext_resource type="Resource" path="res://data/marks/shadow.tres" id="shadow"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_dark.tres" id="dark"]
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="sound"]
+[ext_resource type="Resource" path="res://data/sounds/choir_roar.tres" id="s_roar"]
+[ext_resource type="Resource" path="res://data/sounds/choir_glance.tres" id="s_glance"]
+[ext_resource type="Resource" path="res://data/sounds/choir_poise.tres" id="s_poise"]
+[ext_resource type="Resource" path="res://data/sounds/choir_slam.tres" id="s_slam"]
+[ext_resource type="Resource" path="res://data/sounds/choir_scythe.tres" id="s_scythe"]
+[ext_resource type="Resource" path="res://data/sounds/choir_gust_out.tres" id="s_gust_out"]
+[ext_resource type="Resource" path="res://data/sounds/choir_hurt.tres" id="s_hurt"]
 
 [sub_resource type="Resource" id="crushed"]
 script = ExtResource("4")
@@ -137,3 +145,8 @@ rise_sound = ExtResource("dark")
 rise_blink = Vector3(0.08, 0.32, 0.3)
 rise_dim = Vector2(0.35, 0.65)
 end_seconds = 8.6
+roar_sound = ExtResource("s_roar")
+growl_sound = ExtResource("s_glance")
+stomp_sound = ExtResource("s_poise")
+lair_slams = Array[ExtResource("sound")]([ExtResource("s_slam"), ExtResource("s_scythe"), ExtResource("s_gust_out")])
+lair_hit = ExtResource("s_hurt")
