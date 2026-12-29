@@ -7270,3 +7270,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
+
+## 2026-12-29 — Equipaggiamento E5c: duello, scene, mappa e prova generale
+
+- **Giudizio di Davide** sulla telecamera della sartoria: "Inquadrature ok, fai E5c".
+- **La mano sulla mappa** ora è quella che si indossa davvero: indica con l'artiglio del Corvo, con la radice del Cervo, col dito di gomma del Palombaro. Prima l'indice era uguale per tutti. La sforna il forno dei pezzi (`gear_bake.py --point`).
+- **Duello**: presa del boss, vittoria, caduta e ritratti provati coi vestiti. La mano del boss si chiude a 0,36 e il più largo ai fianchi, con ogni busto e ogni gambe, misura 0,27: non c'è stato niente da cambiare. Il riquadro dell'allarme si aggiorna anche se il ritratto arriva dopo.
+- **Tolti i file vecchi**: i tre modelli interi delle classi, Corvo, Palombaro e Cervo in tre pezzi. Le ricette restano, e i nove set da dividere si vedono ancora nel loro camerino.
+- **Unito il ramo principale** (frutti, carte dove si gioca, "A cuccia"). Trovato e corretto un difetto che c'era già lì: arrivando in sella davanti alla tana aperta il domatore restava seduto durante la scena.
+- **Prova generale**: tre partite automatiche lunghe (due arrivate al gigante, nessuna al duello per il tempo) e tre più corte fino al duello, una per classe, con addosso Corvo, un misto e Cervo. Nessun errore, zone dell'interfaccia che si toccano 0, sella 0 sbagliati.
+- **Aperto**: il giudizio di Davide, gli fps sul suo PC (F1 in mezzo all'orda) e il suo sì per unire. Poi, quando vuole: come si trovano i pezzi, gli altri nove set.

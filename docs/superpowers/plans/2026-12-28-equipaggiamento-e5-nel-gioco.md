@@ -57,7 +57,7 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - **Lui vede:** la sartoria filmata coi cinque posti, e una corsa nella brughiera con un domatore mescolato.
 - **Com'è venuto:** i set intesi come abiti sono `GearSetData` (nomi, frasi e ritratti di ogni pezzo, da `tools/gear_pictures.py`), e in ogni posto il pezzo della propria classe sta per primo. Il lago delle domande è passato qui invece che in E5c, perché usava la stessa sciarpa del gioco; il duello si veste già dai pezzi, ma le sue prove restano in E5c. I modelli interi delle tre classi non li usa più il gioco: li tiene solo la vetrina, e si tolgono in E5c.
 
-### E5c. Il duello, le scene e la prova generale
+### E5c. Il duello, le scene e la prova generale (fatto il 2026-12-29, aspetta il giudizio di Davide e gli fps)
 
 - Duello: volto nelle caselle, presa del boss (la mano gli gira attorno ai fianchi: si misura con ogni busto e ogni gambe), vittoria, caduta.
 - Ingresso e caduta del boss nella tana, lago delle domande (lì sta senza sciarpa), hub, Terra intatta, Bosco.
@@ -65,6 +65,7 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - Via dal gioco i file vecchi di Corvo, Palombaro e Cervo (le ricette restano: servono ai pezzi).
 - **Prove:** tutte quelle del duello che toccano il domatore, `--look` nella tana, mappa, lago, e una partita intera automatica fino al boss per ogni classe.
 - **Sul PC di Davide:** gli fps con F1 in mezzo all'orda. Il domatore passa da circa 2.800 triangoli a 6.400-10.000. È una figura sola, quindi mi aspetto che non si senta, ma qui senza scheda video non si può misurare. Se pesa, la prima cosa da alleggerire è l'interno dei vestiti, che è fatto di facce doppie.
+- **Com'è venuto:** la presa non ha avuto bisogno di cambi. La mano della mappa non si ricava più dal modello: la sforna il forno, con le stesse dita, e indica con l'artiglio o la radice che si indossa. I nove set da dividere restano nella forma vecchia, solo nel loro camerino.
 
 ## Cosa resta fuori
 
