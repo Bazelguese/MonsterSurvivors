@@ -5,12 +5,13 @@ extends CommonMovesTest
 ## Scena: scenes/tests/test_fruit_attacks.tscn. Dopo "--":
 ##   --quit-at-end   fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
-##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole
+##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
+##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
 ##   --crew=2|3      "tutte" e "peso" con altri tre mostri (vedi CREWS)
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
-const KINDS: PackedStringArray = ["ricetta", "volo", "mostri", "tocco", "raggio", "pannello", "duello", "tutte", "peso"]
+const KINDS: PackedStringArray = ["ricetta", "volo", "mostri", "tocco", "raggio", "pannello", "duello", "tutte", "peso", "classifica"]
 const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 const FERRET_SHOT: BaseShotData = preload("res://data/base_shots/furetto_mascherato.tres")
 const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.tres")
@@ -82,7 +83,7 @@ func _all_groups() -> PackedStringArray:
 
 # "tutte" e "peso" sono lunghe: solo se le si chiede.
 func _wants(group: String) -> bool:
-	return (_only.is_empty() and not group in ["duello", "tutte", "peso"]) or _only.split(",").has(group)
+	return (_only.is_empty() and not group in ["duello", "tutte", "peso", "classifica"]) or _only.split(",").has(group)
 
 
 # --- I conti ------------------------------------------------------------------
@@ -807,7 +808,8 @@ func _test_tutte() -> void:
 					most = _flying.active_count()
 					worst = names
 			var hurt: int = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size()
-			var flies: bool = names.any(func(name: String) -> bool: return _fruit(name.trim_suffix("*")).normal.wall_width == 0.0 and not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.TOUCH, FruitData.Part.STATE])
+			# (Dalla Macedonia può uscire uno che non fa volare niente.)
+			var flies: bool = names.any(func(name: String) -> bool: return _fruit(name.trim_suffix("*")).normal.draws == 0 and _fruit(name.trim_suffix("*")).normal.wall_width == 0.0 and not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.TOUCH, FruitData.Part.STATE])
 			if hurt == 0 or (drawn[0] == 0 and flies):
 				bad.append("%s: colpiti %d, disegnati %d" % [names, hurt, drawn[0]])
 			if _flying._sim_speed == 0.0:
@@ -897,7 +899,8 @@ func _test_peso() -> void:
 	_grown(1)
 	var sets: Array = [[], ["doppianana*", "uvalanga*", "boomerancia*"], ["susinferno*", "doppianana*", "uvalanga*"], ["doppianana*", "uvalanga*", "fichiodi*"],
 		["kumquattro*", "dattilografo*", "uvalanga*"], ["kumquattro*", "pompelmotore*", "uvalanga*"], ["kumquattro*", "trottoliva*", "fantasmango*"], ["pesca_grossa*", "kumquattro*", "uvalanga*"], ["susinferno*", "kumquattro*", "trottoliva*"], ["susinferno*", "kumquattro*", "pesca_grossa*"],
-		["melagranata*", "lamponembo*", "kumquattro*"], ["semelone*", "lamponembo*", "melagranata*"], ["succhiamora*", "uvalanga*", "corazzucca*"], ["susinferno*", "lamponembo*", "semelone*"]]
+		["melagranata*", "lamponembo*", "kumquattro*"], ["semelone*", "lamponembo*", "melagranata*"], ["succhiamora*", "uvalanga*", "corazzucca*"], ["susinferno*", "lamponembo*", "semelone*"],
+		["melontano*", "kumquattro*", "uvalanga*"], ["melontano*", "susinferno*", "kumquattro*"], ["camamelonte*", "kumquattro*", "fantasmango*"], ["camamelonte*", "melontano*", "uvalanga*"], ["macedonia*", "kumquattro*", "uvalanga*"]]
 	# --half=0|1: solo le prime cinque, o le altre.
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--half="):
@@ -937,6 +940,78 @@ func _test_peso() -> void:
 		_squad.empty_fruits(monster)
 	await _clear_all()
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## La classifica: chi attacca, quanti nemici, con quanta vita e per quanti secondi.
+const RANKED: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
+const RANK_CROWD: int = 150
+const RANK_LIFE: float = 22.0
+const RANK_SECONDS: float = 20.0
+## Chi rende meno di così, rispetto a nessun frutto, peggiora l'attacco.
+const RANK_LEAST: float = 0.93
+
+
+# Quanto rende ogni frutto da solo: la stessa folla che arriva, un mostro solo che attacca.
+func _test_classifica() -> void:
+	_squad.replace_monster(JELLY, load("res://data/monsters/%s.tres" % RANKED[JELLY]), 1, null)
+	_listen()
+	_grown(1)
+	var beaten: Array[int] = [0]
+	_horde.enemies_defeated_by.connect(func(sources: PackedInt32Array, _a: Array[TechniqueData], _b: Array[EnemyData], _c: PackedByteArray, _d: PackedByteArray, _e: PackedVector2Array) -> void: beaten[0] += sources.size())
+	var cases: Array[Array] = []
+	for monster: int in 3:
+		for fruit: FruitData in CONFIG.fruits:
+			for ripe: String in ["", "*"]:
+				cases.append([monster, fruit.resource_path.get_file().get_basename() + ripe])
+	var part: PackedStringArray = ["1", "1"]
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = arg.trim_prefix("--part=").split("/")
+	var plain: Dictionary[int, float] = {}
+	for k: int in range(part[0].to_int() - 1, cases.size(), part[1].to_int()):
+		var monster: int = cases[k][0]
+		if not plain.has(monster):
+			plain[monster] = (await _yield(monster, "", beaten)).x
+		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
+		print("RESA %s %s %.2f %.1f" % [RANKED[monster], cases[k][1], made.x / plain[monster], made.y])
+		_check(made.x >= plain[monster] * RANK_LEAST, "%s con %s non peggiora" % [RANKED[monster], cases[k][1]], made.x / plain[monster])
+	await _clear_all()
+
+
+# Danno vero e nemici battuti al secondo.
+func _yield(monster: int, name: String, beaten: Array[int]) -> Vector2:
+	seed(11)
+	_flying.clear()
+	await _clear()
+	for other: int in 3:
+		_squad.empty_fruits(other)
+		_squad._attack_timer[other] = 0.0
+	for n: int in (0 if name.is_empty() else (2 if name.ends_with("*") else 1)):
+		_squad.eat(monster, _fruit(name.trim_suffix("*")))
+	while _horde._count < RANK_CROWD:
+		_come(4.0, 16.0)
+	beaten[0] = 0
+	for n: int in roundi(RANK_SECONDS * 60.0):
+		_tamer.on_heal_requested(1.0)
+		_owner_at(Vector2.ZERO)
+		_squad._world_positions[monster] = _stroll(monster, n)
+		_squad._update_base_attack(monster, _squad.monsters[monster], _squad._world_positions[monster], 1.0 / 60.0)
+		_squad._fruits.advance(1.0 / 60.0)
+		while _horde._count < RANK_CROWD:
+			_come(12.0, 16.0)
+		await get_tree().process_frame
+	var hurt: float = beaten[0] * RANK_LIFE
+	for i: int in _horde._count:
+		hurt += RANK_LIFE - maxf(_horde._hp[i], 0.0)
+	return Vector2(hurt, beaten[0]) / RANK_SECONDS
+
+
+func _come(from: float, to: float) -> void:
+	var at: Vector2 = Vector2.from_angle(randf() * TAU) * randf_range(from, to)
+	_horde.spawn(1, 0)
+	var i: int = _horde._count - 1
+	_horde._pos[i] = at
+	_horde._hp[i] = RANK_LIFE
 
 
 # Il mostro, fermo in (0, 0) coi frutti names, attacca per tanti secondi chi sta in at; poi si

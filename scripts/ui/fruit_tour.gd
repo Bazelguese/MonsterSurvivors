@@ -36,6 +36,7 @@ var _others: Label
 ## Chi non attacca (con --who).
 var _still: PackedInt32Array = PackedInt32Array()
 var _held: Dictionary[Key, bool] = {}
+var _lots: Dictionary[int, String] = {}
 
 
 func _ready() -> void:
@@ -189,7 +190,8 @@ func _serve(take: String) -> void:
 			for time: int in 2 if one.ends_with("*") else 1:
 				_squad.eat(monster, fruit)
 	_caption.text = " + ".join(names) if not names.is_empty() else "Senza frutti"
-	_others.text = "i colpi " + says if names.size() == 1 else ("l'attacco base di sempre" if names.is_empty() else "")
+	if not take.contains("macedonia"):
+		_others.text = "i colpi " + says if names.size() == 1 else ("l'attacco base di sempre" if names.is_empty() else "")
 
 
 func _shoot(take: String) -> void:
@@ -223,12 +225,20 @@ func _film() -> void:
 	for k: int in takes.size():
 		if half == 0 or (half == 1) == (k < middle):
 			_serve(takes[k])
-			for n: int in roundi(TAKE_SECONDS / get_process_delta_time()):
+			for n: int in roundi(TAKE_SECONDS * (1.7 if takes[k].contains("macedonia") else 1.0) / get_process_delta_time()):
 				await get_tree().process_frame
 	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
 
 
+# Con la Macedonia: che cosa è uscito a ognuno.
+func _on_drawn(monster: int, fruits: Array[FruitData]) -> void:
+	_lots[monster] = " e ".join(fruits.map(func(fruit: FruitData) -> String: return fruit.display_name))
+	if _lots.values().any(func(lot: String) -> bool: return lot != ""):
+		_others.text = "   ·   ".join(range(3).map(func(k: int) -> String: return "%s: %s" % [_squad.monsters[k].name_at(_squad._stage[k]), _lots.get(k, "")]))
+
+
 func _write_captions() -> void:
+	_squad.fruits_drawn.connect(_on_drawn)
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 90
 	add_child(layer)

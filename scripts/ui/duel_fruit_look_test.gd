@@ -741,7 +741,13 @@ const FILM_F3B: Array[Array] = [
 	["talpa_geode", "semelone", "next"], ["colibri_vortice", "nocciolo_duro", "boss"], ["lumaca_felce", "inchiodurian", "all"],
 	["tartaruga_cyborg", "corazzucca", ""], ["furetto_mascherato", "coccolpo", "down"],
 ]
-const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B}
+## Quelle del passo F3c (--set=f3c). second = prima attacca un compagno, poi lui; again = anche il giro
+## dopo, con quello che esce.
+const FILM_F3C: Array[Array] = [
+	["furetto_mascherato", "melontano", ""], ["medusa_ciclope", "melontano+doppianana", ""],
+	["talpa_geode", "camamelonte", "second"], ["tasso_occhi", "camamelonte", "second"], ["furetto_mascherato", "macedonia", "again"], ["tartaruga_cyborg", "macedonia*", "again"],
+]
+const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C}
 
 
 func _film_tour() -> void:
@@ -751,6 +757,11 @@ func _film_tour() -> void:
 	for k: int in range(part[0].to_int() - 1, takes.size(), part[1].to_int()):
 		var take: Array = takes[k]
 		await _open_with(take[1], 3 if take[2] in ["mate", "ghost", "guard", "all"] or take[1] == "ciliegemelle" else 1, take[0])
+		if take[2] == "second":
+			# Attacca il furetto, poi lui.
+			_crew = PackedStringArray(["furetto_mascherato", take[0]])
+			_eaten.assign([PackedStringArray(), PackedStringArray([take[1]])])
+			await _open(2, null)
 		_duel.interventions_offered.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null) -> void: _duel.on_action_chosen.call_deferred(0))
 		if set_of == "f3b":
 			_duel._fruits._tally(0).attacks = 1
@@ -769,7 +780,14 @@ func _film_tour() -> void:
 		await _one_more()
 		await _pause(0.7)
 		_cut(k, 0, cut)
-		if take[2] == "mate":
+		if take[2] == "again":
+			await _round_over()
+			cut = Engine.get_frames_drawn()
+			await _pause(0.6)
+			await _one_more()
+			await _pause(0.7)
+			_cut(k, 1, cut)
+		elif take[2] in ["mate", "second"]:
 			cut = Engine.get_frames_drawn()
 			await _one_more()
 			await _pause(0.5)

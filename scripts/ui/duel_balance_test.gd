@@ -108,6 +108,7 @@ var _doubled: int = 0
 ## Il danno dato dalle regole della classe, su tutto quello fatto al boss.
 var _class_damage: float = 0.0
 var _all_damage: float = 0.0
+var _rounds_played: int = 0
 var _factor: float = 1.0
 ## Quante volte si è rientrati, e quanti colpi a boss a terra.
 var _returns: int = 0
@@ -302,6 +303,7 @@ func _ready() -> void:
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
+	print("Danno al boss per giro: %.1f" % (_all_damage / maxi(_rounds_played, 1)))
 	print("Rimasti con un mostro solo: %d duelli, vinti lo stesso %d%%" % [_left_alone, roundi(100.0 * _alone_won / maxi(_left_alone, 1))])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
@@ -329,6 +331,7 @@ func _play_many(title: String, way: int) -> void:
 	var wins: int = 0
 	for k: int in _duels:
 		var won: bool = _play(way)
+		_rounds_played += _duel._round
 		if won:
 			wins += 1
 			rounds.append(_duel._round)
