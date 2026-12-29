@@ -18,6 +18,7 @@ INK_MAX = 0.13
 SPUR = 0.0
 TIDY = True
 IRON, SHADE, BROWN, TEAL = (154, 155, 166), (112, 112, 122), (76, 70, 72), (72, 90, 100)
+PLATE, PLATE_LOW = (80, 86, 91), (82, 86, 89)      # la piastra attorno all'occhio, sopra e sotto
 NIGHT, GLOW, ALIVE = (18, 24, 24), (44, 92, 30), (150, 236, 40)
 VEIN, HOT, DEAD, FAINT = (128, 226, 24), (222, 255, 150), (92, 112, 74), (64, 80, 54)
 ROLES = {**rig_moves.ROLES, "hit": "rintocco", "leap": "dardo", "cast": "trottola", "gallop": "galoppa"}
@@ -133,11 +134,11 @@ def build_parts(src):
         low = name == "lid_low_eye"
         cut = (lambda pts: [(x, max(y, 106.0)) for x, y in pts]) if low else (lambda pts: [(x, min(y, 108.4)) for x, y in pts])
         lid = new(name)
-        lid.fill(cut(ellipse(102.2, 105.2, 14.4, 14.2)), INK)
-        lid.fill(cut(ellipse(102.2, 105.2, 12.4, 12.2)), (88, 88, 96) if low else (116, 116, 126))
+        # Chiusa del tutto non resta il cerchio dell'occhio: la lamina ha il colore della piastra attorno, e si vede solo la riga.
+        lid.fill(cut(ellipse(102.0, 105.2, 17.2, 16.8)), PLATE_LOW if low else PLATE)
         if not low:
-            lid.stroke([(92, 100), (112, 100)], 1.6, (150, 150, 160))
-            lid.stroke([(90.4, 107.2), (114, 107.2)], 2.6)
+            lid.stroke([(94, 98.6), (110, 98.6)], 1.6, (132, 136, 140))
+            lid.stroke([(92.6, 107.2), (112, 107.2)], 2.8)
         lids.append(lid)
     far = new("lid_far")
     far.fill([(66, 104), (72, 107), (78, 118), (80, 130), (74, 130), (66, 120), (64, 110)], (70, 74, 82), 2.0)
