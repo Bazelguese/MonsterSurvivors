@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+sotto e si rilancia
+
+    python3 tools/line_moves.py            scrive i file
+    python3 tools/line_moves.py --check    controlla e basta
+
+Scrive data/moves/signatures/ e data/duel_moves/signatures/. Tiene quello che scrivono gli
+altri strumenti (disegni, trains, scheletri, apertura). I numeri sono segnaposto.
+"""
+import sys
+
+from common_moves import ROOT, SHEETS, enum_of, kept, value
+from mixed_moves import CIRCLE, CONE, LINE, NO_AIM, PHYSICAL, pieces
+
+LIGHT, MEDIUM, HEAVY = 0, 1, 2
+PREPARE, PUSH, CLOSE = 0, 1, 2
+BURN, SLOW, UNBALANCED, WEAKENED, CONFUSED, CHARGED, ARMOR_BROKEN, CORRUPTED = range(1, 9)
+DEFENDS, ASSISTS, DEFLECTS, RESCUES = range(4)
+WHEN = enum_of("scripts/resources/duel_move_bonus.gd", "When")
+ALL = -1
+
+# File: (nome, elemento, carattere, numeri).
+MOVES = {
+    "heatseeker": ("Heatseeker", "metal", "hook", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=2.6, damage=14.0, cooldown=9.0, dash_speed=30.0, leap_height=1.8,
+        leaves_element_state=False, seeks_burning=20.0, drinks_burn=1.0, stays_seconds=4.0, effect="LEAP_AND_BURN")),
+    "fire_lily": ("Fire Lily", "fire", "snowball", dict(
+        shape=NO_AIM, radius=2.6, damage=16.0, cooldown=13.0, burn_damage_per_second=4.0, burn_seconds=4.0, burn_head_start=3,
+        gauge_spend=ALL, gauge_text="spende tutto il calore", gauge_damage_bonus=2.0, gauge_area_bonus=1.0, effect="DAMAGE")),
+    "coil_shot": ("Coil Shot", "lightning", "hook", dict(
+        shape=LINE, attack_range=16.0, width=0.9, damage=11.0, cooldown=1.5,
+        gauge_spend=1, gauge_needs=1, gauge_text="spende un anello", effect="DAMAGE")),
+    "tide_cannon": ("Tide Cannon", "water", "snowball", dict(
+        shape=LINE, attack_range=16.0, width=1.5, damage=14.0, cooldown=14.0, end_burst=1.5, end_burst_damage=1.0, end_burst_sheet="tide_burst",
+        gauge_spend=ALL, gauge_text="spende tutti gli anelli", gauge_damage_bonus=2.0, gauge_area_bonus=0.5, effect="DAMAGE")),
+    "gatekeeper": ("Gatekeeper", "earth", "helper", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.6, damage=0.0, cooldown=14.0, duration=4.0, stun_seconds=2.0, petrifies=True, leaves_element_state=False,
+        gauge_spend=ALL, gauge_text="spende tutti i sigilli", gauge_seconds_bonus=1.5, effect="WARD")),
+    "khamsin": ("Khamsin", "air", "opener", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.4, damage=0.0, cooldown=22.0, duration=3.0, knockback_distance=1.6, confuse_seconds=3.0,
+        gauge_spend=ALL, gauge_text="spende tutti i sigilli", gauge_seconds_bonus=1.0, gauge_area_bonus=0.6, effect="WARD")),
+    "pile_driver": ("Pile Driver", "metal", "closer", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.8, damage=22.0, cooldown=8.0, dash_speed=26.0, leap_height=2.6,
+        gauge_spend=ALL, gauge_text="spende tutta la pressione", gauge_damage_bonus=1.25, gauge_area_bonus=0.5, effect="LEAP_AND_BURN")),
+    "full_throttle": ("Full Throttle", "water", "helper", dict(
+        shape=CONE, attack_range=4.5, angle_degrees=60.0, damage=0.0, cooldown=24.0, leaves_mark=False, slow_fraction=0.5, slow_seconds=3.0, blows_behind=True,
+        gauge_gain=5.0, gauge_over=5.0, gauge_over_seconds=8.0, effect="DAMAGE")),
+    "buried_bolt": ("Buried Bolt", "lightning", "hook", dict(
+        shape=NO_AIM, radius=8.0, hit_radius=0.55, damage=12.0, cooldown=5.0, picks=0,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="spende tutti gli anelli: un fulmine l'uno", effect="SCATTER")),
+    "glass_quake": ("Glass Quake", "earth", "domino", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, radius=2.2, damage=16.0, cooldown=15.0,
+        gauge_text="cresce con gli anelli accesi, e non li spegne", gauge_damage_bonus=0.8, gauge_area_bonus=0.9, effect="DAMAGE")),
+    "peekaboo": ("Peekaboo", "nature", "helper", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.0, damage=0.0, cooldown=9.0, weaken_fraction=0.6, weaken_seconds=6.0,
+        gauge_spend=ALL, gauge_text="chiude il sorriso", gauge_area_bonus=1.5, effect="WARD")),
+    "last_laugh": ("Last Laugh", "corruption", "harvest", dict(
+        shape=NO_AIM, from_tamer=True, radius=3.6, damage=7.0, cooldown=26.0, duration=6.0, hit_radius=0.7, stings_every=0.4, sting_sheet="tail_sting",
+        gauge_gain=5.0, gauge_text="spalanca il sorriso", effect="WARD")),
+    "make_a_wish": ("Make a Wish", "air", "opener", dict(
+        shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=0.0, cooldown=22.0, confuse_seconds=3.0, picks=1, plants_seeds=True, full_heal=0.1,
+        gauge_spend=ALL, gauge_needs=1, effect="SCATTER")),
+    "lions_tooth": ("Lion’s Tooth", "nature", "blaster", dict(
+        shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=13.0, cooldown=20.0, weaken_fraction=0.7, weaken_seconds=5.0, picks=2, pick_count=5, effect="SCATTER")),
+}
+
+# Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
+# effetti e, per chi si usa anche in difesa, (etichetta, frase, pezzi).
+DUEL = {
+    "heatseeker": (MEDIUM, CLOSE, "ASSAULT", "Rompe l'armatura. Preparata, beve la bruciatura: una tacca a strato, fino a 3.",
+                   "rompe l'armatura", dict(damage=26.0),
+                   [dict(when="BURN", maximum=3, consumes=True, line_gain=1, gain_each=True, text_on="beve il fuoco: +{n} calore", text_off="se brucia si scalda")], [],
+                   (DEFENDS, "Prende lui il colpo, −45%. Se il boss brucia, +1 calore.",
+                    [("TAKE", dict(amount=0.45)), ("NOTCHES", dict(count=1, only_if=True, bonus=dict(when="BURN")))])),
+    "fire_lily": (HEAVY, CLOSE, "ASSAULT", "Un'ondata di fuoco. Preparata, spende tutto il calore: ogni tacca aggiunge danno. Il boss resta a bruciare forte.",
+                  "bruciatura: +{burning} strati", dict(damage=36.0, state_amount=3, notch_spend=ALL, notch_damage=0.12), [], []),
+    "coil_shot": (LIGHT, PREPARE, "SHOT", "Spende un anello: ferisce il boss e gli lascia una carica, che scatta al colpo dopo.",
+                  "lascia una carica", dict(damage=15.0, notch_spend=1, notch_needs=1), [], [],
+                  (DEFLECTS, "Gli spara mentre attacca: −25%, 8 danni. Spende un anello.",
+                   [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=8.0)), ("NOTCHES", dict(count=-1))])),
+    "tide_cannon": (HEAVY, CLOSE, "SHOT", "Una cannonata d'acqua. Preparata, spende tutti gli anelli: ognuno aggiunge danno. Il boss resta rallentato.",
+                    "lo rallenta", dict(damage=34.0, notch_spend=ALL, notch_damage=0.14), [], []),
+    "gatekeeper": (MEDIUM, PREPARE, "SUPPORT", "Per un turno il domatore prende metà danno. Spende tutti i sigilli: un turno in più l'uno.",
+                   "domatore −{guard}%, turni: {turns}", dict(notch_spend=ALL), [], [("GUARD", dict(turns=1, amount=0.5, per_notch=1, on_tamer=True))],
+                   (DEFLECTS, "La zampa del boss diventa di pietra: −40%. Se ha un sigillo lo spende: −80%.",
+                    [("CUT", dict(amount=0.4, bonus=dict(when="LINE", multiply=1.0))), ("NOTCHES", dict(count=-1, only_if=True, bonus=dict(when="LINE")))])),
+    "khamsin": (HEAVY, PREPARE, "SKY", "Il vento del deserto confonde il boss e lo avvicina alla caduta. Spende tutti i sigilli: ognuno fa durare la confusione un attacco in più.",
+                "confuso, attacchi: {lasts}", dict(notch_spend=ALL), [], [("STATE", dict(tick_amount=1, per_notch=1)), ("SHOVE", dict())]),
+    "pile_driver": (MEDIUM, CLOSE, "LEAP", "Il maglio cade sul boss e gli rompe l'armatura. Preparata, spende tutta la pressione: ogni tacca aggiunge danno.",
+                    "rompe l'armatura", dict(damage=24.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "full_throttle": (LIGHT, PREPARE, "SUPPORT", "+5 pressione, anche oltre il massimo, fino al prossimo giro. I getti spingono il boss e lo rallentano.",
+                      "+5 pressione, fino a 10; rallentato", dict(), [],
+                      [("OVERFILL", dict(count=5, maximum=5, turns=2)), ("SHOVE", dict()), ("STATE", dict(tick_amount=2))],
+                      (RESCUES, "Porta via il bersaglio: −60%. +1 pressione.", [("CUT", dict(amount=0.6)), ("NOTCHES", dict(count=1))])),
+    "buried_bolt": (LIGHT, PREPARE, "SKY", "Spende tutti gli anelli: un fulmine da sotto terra per ognuno. Il boss resta carico.",
+                    "lascia una carica", dict(damage=6.0, notch_spend=ALL, notch_needs=1, notch_hits=True), [], []),
+    "glass_quake": (HEAVY, CLOSE, "ASSAULT", "Cade lungo disteso e lo sbilancia. Preparata, ogni anello acceso aggiunge danno, e resta.",
+                    "lo sbilancia", dict(damage=32.0, notch_spend=ALL, notch_keeps=True, notch_damage=0.12), [], [],
+                    (DEFLECTS, "La terra trema e il boss inciampa: −33%, e un altro 5% per ogni anello acceso. Gli anelli restano.",
+                     [("CUT", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.05)))])),
+    "peekaboo": (LIGHT, PREPARE, "ASSAULT", "Salta fuori e il boss, sorpreso, colpisce più piano. Il sorriso si chiude: ogni dente lo fa durare un turno in più.",
+                 "indebolito, turni del boss: {lasts}", dict(notch_spend=ALL), [], [("STATE", dict(tick_amount=1, per_notch=1))],
+                 (DEFLECTS, "Salta fuori all'ultimo momento e il boss esita: −33%, e un altro 10% per ogni dente. Il sorriso si chiude.",
+                  [("CUT", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.1))), ("NOTCHES", dict(count=-99))])),
+    "last_laugh": (HEAVY, PREPARE, "PLACE", "Il sorriso si apre del tutto e ci resta. Per due turni, a ogni attacco del boss, il pungiglione lo colpisce e lo lascia corrotto.",
+                   "+5 denti", dict(), [], [("TRAP", dict(damage=9.0, turns=2, always=True, tick_state=CORRUPTED, note="{sting} a ogni suo attacco, 2 turni"))]),
+    "make_a_wish": (MEDIUM, PREPARE, "SHOT", "Soffia via tutti i semi e confonde il boss. Al giro dopo ognuno lo ferisce e lascia un fiore. Con 5 semi cura anche te.",
+                    "confuso", dict(notch_spend=ALL, notch_needs=1, plants_seeds=True, full_heal=0.1), [], [("STATE", dict(tick_amount=1))],
+                    (DEFLECTS, "Gli soffia i semi negli occhi: −45%. Ne spende uno.",
+                     [("CUT", dict(amount=0.45, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1))])),
+    "lions_tooth": (HEAVY, CLOSE, "PLACE", "Un dente di leone morde e indebolisce il boss. Preparata, mordono tutti quelli a terra, e poi spariscono.",
+                    "indebolito", dict(damage=13.0, flower_hits=True), [], []),
+}
+
+
+def move_file(key, effects):
+    name, element, character, numbers = MOVES[key]
+    path = ROOT / f"data/moves/signatures/{key}.tres"
+    lines, refs = kept(path, "skeletons", "trains", "vfx", "vfx_sheet")
+    out = ['[gd_resource type="Resource" script_class="TechniqueData" format=3]', "",
+           '[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]',
+           f'[ext_resource type="Resource" path="res://data/types/{element}.tres" id="2"]',
+           f'[ext_resource type="Resource" path="res://data/duel_moves/signatures/{key}.tres" id="duel_version"]',
+           f'[ext_resource type="Resource" path="res://data/characters/{character}.tres" id="character"]'] + refs + [
+           "", "[resource]", 'script = ExtResource("1")'] + lines + [f'display_name = "{name}"', 'type = ExtResource("2")', "move_kind = 1"]
+    for field, v in numbers.items():
+        if field in ("end_burst_sheet", "sting_sheet"):
+            if (ROOT / f"data/vfx/{v}.tres").exists():
+                out.insert(6, f'[ext_resource type="Resource" path="res://data/vfx/{v}.tres" id="{field[:-6]}"]')
+                out.append(f'{field} = ExtResource("{field[:-6]}")')
+            continue
+        out.append(f"{field} = {effects.index(v) if field == 'effect' else value(v)}")
+    out += ['duel = ExtResource("duel_version")', 'character = ExtResource("character")']
+    return path, "\n".join(out) + "\n"
+
+
+def told(rows):
+    """Le condizioni scritte per nome (when="BURN") col loro numero."""
+    out = []
+    for kind, fields in rows:
+        out.append((kind, {k: {**v, "when": WHEN.index(v["when"])} if isinstance(v, dict) else v for k, v in fields.items()}))
+    return out
+
+
+def duel_file(key):
+    weight, role, act, text, note, numbers, bonuses, effects, *more = DUEL[key]
+    path = ROOT / f"data/duel_moves/signatures/{key}.tres"
+    lines, refs = kept(path, *SHEETS)
+    script = "scripts/resources/duel_"
+    out = ['[gd_resource type="Resource" script_class="DuelMoveData" format=3]', "",
+           f'[ext_resource type="Script" path="res://{script}move_data.gd" id="1"]', f'[ext_resource type="Script" path="res://{script}move_bonus.gd" id="2"]',
+           f'[ext_resource type="Script" path="res://{script}move_effect.gd" id="3"]']
+    if more:
+        out += [f'[ext_resource type="Script" path="res://{script}intervention.gd" id="iv_i"]', f'[ext_resource type="Script" path="res://{script}intervention_part.gd" id="iv_p"]']
+    out += refs + [""]
+    for k, bonus in enumerate(bonuses, 1):
+        out += [f'[sub_resource type="Resource" id="bonus_{k}"]', 'script = ExtResource("2")']
+        out += [f"{field} = {WHEN.index(v) if field == 'when' else value(v)}" for field, v in bonus.items()] + [""]
+    out += pieces("effect", "3", script + "move_effect.gd", told(effects))
+    if more:
+        style, said, parts = more[0]
+        out += pieces("iv_part", "iv_p", script + "intervention_part.gd", told(parts))
+        out += ['[sub_resource type="Resource" id="iv"]', 'script = ExtResource("iv_i")', f"style = {style}", f'text = "{said}"',
+                'parts = Array[ExtResource("iv_p")]([%s])' % ", ".join(f'SubResource("iv_part_{k + 1}")' for k in range(len(parts))), ""]
+    acts = enum_of(script + "move_data.gd", "Act")
+    out += ["[resource]", 'script = ExtResource("1")', f"weight = {weight}", f"role = {role}"] + [line for line in lines if line.startswith("opening")]
+    out += [f"act = {acts.index(act)}", f'text = "{text}"', f'note = "{note}"'] + [f"{field} = {value(v)}" for field, v in numbers.items()]
+    if not numbers.get("damage"):
+        out.append("leaves_state = false")
+    if bonuses:
+        out.append('bonuses = Array[ExtResource("2")]([%s])' % ", ".join(f'SubResource("bonus_{k + 1}")' for k in range(len(bonuses))))
+    if effects:
+        out.append('effects = Array[ExtResource("3")]([%s])' % ", ".join(f'SubResource("effect_{k + 1}")' for k in range(len(effects))))
+    out.append('intervention = SubResource("iv")' if more else "attack_only = true")
+    return path, "\n".join(out + [line for line in lines if not line.startswith("opening")]) + "\n"
+
+
+def main():
+    check = "--check" in sys.argv
+    effects = enum_of("scripts/resources/technique_data.gd", "Effect")
+    files = [move_file(key, effects) for key in MOVES] + [duel_file(key) for key in DUEL]
+    changed = [(path, text) for path, text in files if not path.exists() or path.read_text(encoding="utf-8") != text]
+    for path, text in changed:
+        print("da cambiare" if check else "scritto", path.relative_to(ROOT))
+        if not check:
+            path.write_text(text, encoding="utf-8")
+    print(f"{len(MOVES)} firme; file da cambiare: {len(changed)}")
+    sys.exit(1 if check and changed else 0)
+
+
+if __name__ == "__main__":
+    main()

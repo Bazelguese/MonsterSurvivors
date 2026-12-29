@@ -11,7 +11,7 @@ extends Node
 const MOLE: int = 0
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const WIDE: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.tres")
-const LINES: Array[String] = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "colibri_vortice", "tartaruga_cyborg", "lumaca_felce", "lemure", "tasso_occhi"]
+static var LINES: PackedStringArray = RosterLines.files()
 const VIEW: Vector2 = Vector2(1920.0, 1080.0)
 
 @onready var _screen: EvolutionScreen = $EvolutionScreen

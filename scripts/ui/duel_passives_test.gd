@@ -10,7 +10,7 @@ const FURETTO: String = "furetto_mascherato"
 const COLIBRI: String = "colibri_vortice"
 const TARTARUGA: String = "tartaruga_cyborg"
 const TASSO: String = "tasso_occhi"
-const ALL: PackedStringArray = [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO]
+var _all: PackedStringArray = RosterLines.files()
 
 var _outside: Array[DuelFighter] = []
 var _lightning: TypeData = load("res://data/types/lightning.tres")
@@ -57,7 +57,7 @@ func _ready() -> void:
 # --- Attrezzi ---
 
 func _passive_of(effect: Effect) -> PassiveData:
-	for title: String in ALL:
+	for title: String in _all:
 		for passive: PassiveData in (load("res://data/monsters/%s.tres" % title) as MonsterData).all_passives():
 			if passive.effect == effect:
 				return passive
@@ -175,7 +175,7 @@ func _knock_down() -> void:
 func _check_passive_data() -> void:
 	var seen: Array[int] = []
 	var texts: bool = true
-	for title: String in ALL:
+	for title: String in _all:
 		var all: Array[PassiveData] = (load("res://data/monsters/%s.tres" % title) as MonsterData).all_passives()
 		_same(all.size(), 3, "%s: passive" % title)
 		for passive: PassiveData in all:
@@ -633,7 +633,7 @@ func _check_debt() -> void:
 
 
 func _check_fallen() -> void:
-	for title: String in ALL:
+	for title: String in _all:
 		for passive: PassiveData in (load("res://data/monsters/%s.tres" % title) as MonsterData).all_passives():
 			_play([_with(title, passive.effect), _plain(FURETTO), _plain(LEMURE)])
 			_kill(0)
@@ -666,7 +666,7 @@ func _check_gate() -> void:
 
 # Una squadra a caso: mostri, mosse e passive (senza passive se plain).
 func _any_fighters(count: int, plain: bool) -> Array:
-	var titles: Array = Array(ALL)
+	var titles: Array = Array(_all)
 	titles.shuffle()
 	var out: Array = []
 	for title: String in titles.slice(0, count):

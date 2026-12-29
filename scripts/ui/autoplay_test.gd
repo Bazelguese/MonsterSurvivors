@@ -625,7 +625,7 @@ func _choose_squad() -> void:
 			picked.append(k)
 		k += 1
 	for index: int in picked:
-		await _key(KEY_1 + index)
+		await _take(index)
 		await _wait(0.35)
 	await _wait(0.4)
 	await _key(KEY_ENTER)
@@ -662,6 +662,22 @@ func _refuse(why: String) -> void:
 # prendere quelle chieste. spec: "-" o vuoto = le prime (non tocca niente),
 # "random" = a caso, "smart" = sensate (_smart_start_moves), altrimenti nomi
 # uniti da "+".
+# Un mostro in squadra: i primi otto hanno il loro tasto, gli altri si raggiungono scorrendo.
+func _take(index: int) -> void:
+	if index < FirstPage.KEYED:
+		await _key(KEY_1 + index)
+		return
+	# Dopo il tasto della classe si è al suo passo: si torna ai mostri.
+	for n: int in 2:
+		if _select.step_now() != FirstState.Step.WHO:
+			await _key(KEY_ESCAPE)
+	for n: int in _select.roster.monsters.size():
+		if _select.current_monster() == index:
+			break
+		await _key(KEY_D)
+	await _key(KEY_ENTER)
+
+
 func _choose_start_moves(index: int, spec: String) -> void:
 	if spec == "" or spec == "-":
 		return

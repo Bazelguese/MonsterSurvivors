@@ -3,8 +3,10 @@
 [ext_resource type="Script" path="res://scripts/systems/elite_attacks.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/elite_attacks.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/tamer.tres" id="3"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
 
 [node name="EliteAttacks" type="Node"]
 script = ExtResource("1")
 config = ExtResource("2")
+type_chart = ExtResource("chart")
 tamer_data = ExtResource("3")

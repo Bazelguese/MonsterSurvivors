@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/glance3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.8
+light_strength = 0.4
+light_reach = 1.1199999999999999
+light_delay = 0.06
+light_seconds = 0.3
+kinds = PackedInt32Array(1, 1, 1, 1, 1)
+starts = PackedVector3Array(0.1988, 1.625, 0, -0.1103, 1.625, 0, 0.3209, 1.625, 0, 0.06022, 1.625, 0, 0.3662, 1.625, 0)
+velocities = PackedVector3Array(0.2107, 0.1962, 0.3299, 0.2285, -0.4229, 0.3037, -0.5616, 0.1973, -0.3289, 0.09258, 0.5562, -0.5226, -0.4328, 0.649, -0.4038)
+lives = PackedFloat32Array(0.3029, 0.4177, 0.2683, 0.279, 0.4084)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0)
+steps = PackedInt32Array(6, 6, 6, 6, 6)
+delays = PackedFloat32Array(0.2646, 0.2199, 0.182, 0.1544, 0.127)
+flags = PackedInt32Array(4, 4, 4, 4, 4)

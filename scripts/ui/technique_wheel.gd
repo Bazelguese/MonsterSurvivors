@@ -91,6 +91,7 @@ var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
+var _late_workers: PackedInt32Array = PackedInt32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _focus: float = 0.0
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
@@ -113,6 +114,8 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _stages: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (per il ritratto)
 # Batteria (lemure) di ogni mostro: [carica, capienza]; capienza 0 = niente batteria.
 var _battery: Array[Vector2i] = []
+var _gauges: Dictionary = {}  # mostro -> (quanta riserva ha, massimo)
+var _riddles: Dictionary = {}  # mostro -> gli enigmi che fa adesso (Array[RiddleAsk])
 var _ardor: Array[Vector2] = []  # per mostro: (ardore, massimo); massimo 0 = non ce l'ha
 var _heartbeat: Array[Vector2] = []  # per mostro: (battito, massimo); massimo 0 = non ce l'ha
 var _burrow: Array[Vector2] = []  # per mostro: (carica sotto terra, massimo); massimo 0 = non ce l'ha
@@ -367,7 +370,18 @@ func tab_note(m: int) -> String:
 		notes.append("HA LA FIAMMA")
 	if _nectar > 0.0 and m != _nectar_giver and not _knocked_out.has(m):
 		notes.append("NETTARE +%d%%" % roundi(_nectar * 100.0))
+	if _riddles.has(m):
+		for ask: RiddleAsk in _riddles[m]:
+			notes.append("%s%s" % [ask.short_text(), " " + ask.progress() if ask.progress() != "" else ""])
 	return "  ·  ".join(notes)
+
+
+## Da collegare al segnale riddles_changed della squadra: cosa chiede la sfinge.
+func on_riddles_changed(monster: int, asks: Array[RiddleAsk], _left: float, _total: float) -> void:
+	if asks.is_empty():
+		_riddles.erase(monster)
+	else:
+		_riddles[monster] = asks
 
 
 ## Da collegare al segnale flame_changed della squadra: chi ha passato la fiamma.
@@ -408,7 +422,7 @@ func boost_text(place: int) -> String:
 ## Quanti posti ha la coda.
 func queue_places() -> int:
 	var aimed: int = _chosen if _state == State.CHOSEN else -1
-	return maxi(LinkRules.capacity(_queue_gems(aimed), squad_config.queue_size if squad_config != null else 3), _queue.size())
+	return maxi(LinkRules.capacity(_queue_gems(aimed), squad_config.queue_size if squad_config != null else 3) + _quick_place(aimed), _queue.size())
 
 
 # La tecnica al posto place della coda; dopo l'ultima, coi colpi legati, quella
@@ -473,6 +487,11 @@ func on_hunger_changed(monster: int, hunger: float, maximum: float) -> void:
 	_hunger[monster] = Vector2(hunger, maximum)
 
 
+## Da collegare al segnale gauge_changed della squadra (calore, anelli, sigilli).
+func on_gauge_changed(monster: int, value: float, maximum: float) -> void:
+	_gauges[monster] = Vector2(value, maximum)
+
+
 ## La riga sotto il nome nella scheda del mostro m: la batteria (lemure),
 ## l'ardore (furetto), il battito (colibrì), la carica sotto terra (talpa,
 ## dallo stadio 2), la fame (tasso), altrimenti se è pronto o in coda. Per le prove.
@@ -487,6 +506,10 @@ func tab_line(m: int) -> String:
 		return "carica %d/%d" % [floori(_burrow[m].x + 0.001), roundi(_burrow[m].y)]
 	if m < _hunger.size() and _hunger[m].y > 0.0:
 		return "fame %d/%d" % [floori(_hunger[m].x + 0.001), roundi(_hunger[m].y)]
+	if _gauges.has(m) and _gauges[m].y > 0.0:
+		for k: int in _owners.size():
+			if _owner_slots[k] == m and _owners[k].gauge != null:
+				return "%s %s" % [_owners[k].gauge.display_name.to_lower(), GaugeData.text(_gauges[m].x, _gauges[m].y)]
 	return _monster_status(m)[0]
 
 
@@ -599,6 +622,8 @@ var _guardian: int = -1
 var _guarded: int = -1
 var _asleep: PackedInt32Array = PackedInt32Array()
 var _passives: Array[PassiveData] = []
+var _only: Dictionary[int, TechniqueData] = {}  # mostro -> l'unica mossa che può usare
+var _spare_places: int = 0
 var _tamer_hp: int = 0
 var _tamer_max_hp: int = 0
 
@@ -614,6 +639,24 @@ func on_guard_changed(guardian: int, guarded: int, _share: float) -> void:
 func on_asleep_changed(monsters: PackedInt32Array) -> void:
 	_asleep = monsters
 	_refresh()
+
+
+## Da collegare al segnale only_move_changed della squadra (Idea fissa).
+func on_only_move_changed(monster: int, move: TechniqueData) -> void:
+	_only[monster] = move
+	_refresh()
+
+
+## Da collegare al segnale spare_places_changed della squadra (Risparmiatore).
+func on_spare_places_changed(count: int) -> void:
+	_spare_places = count
+	_refresh()
+
+
+# Idea fissa: il suo mostro adesso pensa a un'altra mossa.
+func _is_shut(slot: int) -> bool:
+	var only: TechniqueData = _only.get(_owner_slots[slot]) if slot < _owner_slots.size() else null
+	return only != null and _techniques[slot].source_file() != only
 
 
 ## Da collegare al segnale active_passives_changed della squadra.
@@ -888,14 +931,24 @@ func _emit_spotlight() -> void:
 func _is_available(slot: int) -> bool:
 	if slot < _owner_slots.size() and (_knocked_out.has(_owner_slots[slot]) or _asleep.has(_owner_slots[slot])):
 		return false
-	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full(slot) \
+	return _is_rested(slot) and not _queue.has(slot) and not _is_shut(slot) and not _queue_full(slot) \
 			and _affords(slot)
 
 
 # Se in coda non c'è posto per questa tecnica: Quarta corda, in coda o su di
 # lei, ne fa stare una in più.
 func _queue_full(slot: int) -> bool:
-	return squad_config != null and _queue.size() >= LinkRules.capacity(_queue_gems(slot), squad_config.queue_size)
+	return squad_config != null and _queue.size() >= LinkRules.capacity(_queue_gems(slot), squad_config.queue_size) + _quick_place(slot)
+
+
+# Lesto (falena): il posto in più della sua mossa senza danno (entering -1 = solo la coda).
+func _quick_place(entering: int = -1) -> int:
+	var moves: Array[TechniqueData] = []
+	var owners: PackedInt32Array = PackedInt32Array()
+	for slot: int in _queue + (PackedInt32Array([entering]) if entering != -1 else PackedInt32Array()):
+		moves.append(_techniques[slot])
+		owners.append(_owner_slots[slot])
+	return LinkRules.quick_place(moves, owners, _passives, _spare_places)
 
 
 # Le gemme della coda, in ordine, più quella della tecnica entering in fondo
@@ -960,6 +1013,16 @@ func _queue_place_of(monster: int) -> int:
 	return -1
 
 
+# È pronta, o chi la usa fa gli straordinari.
+func _is_rested(slot: int) -> bool:
+	return _cooldown_of(slot) <= 0.0 or slot < _owner_slots.size() and _late_workers.has(_owner_slots[slot])
+
+
+## Da collegare al segnale late_workers_changed della squadra (Straordinari).
+func on_late_workers_changed(monsters: PackedInt32Array) -> void:
+	_late_workers = monsters
+
+
 func _cooldown_of(slot: int) -> float:
 	return _cooldowns[slot] if slot < _cooldowns.size() else 0.0
 
@@ -973,9 +1036,11 @@ func _technique_status(slot: int) -> String:
 		return "in coda (%d)" % (place + 1)
 	if _asleep.has(_owner_slots[slot]):
 		return "dorme"
+	if _is_shut(slot):
+		return "pensa ad altro"
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
-		return "%.1f s" % left
+		return "%.1f s, o subito" % left if _is_rested(slot) else "%.1f s" % left
 	if _queue_full(slot):
 		return "coda piena"
 	if not _affords(slot):
@@ -1004,7 +1069,7 @@ func _monster_status(monster: int) -> Array:
 	var affords: bool = false
 	var cheapest: float = INF
 	for slot: int in slots:
-		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot):
+		if _is_rested(slot) and not _queue.has(slot) and not _is_shut(slot):
 			ready_count += 1
 			if not _queue_full(slot):
 				fits = true
@@ -1224,6 +1289,9 @@ func footer_lines() -> Array[Array]:
 	var character: String = MoveChoice.character_line(technique, links_config, _gem_of(slot))
 	if character != "":
 		out.append([character, Enamel.CONFIG.bright])
+	for asks: Array in _riddles.values():
+		if asks.any(func(ask: RiddleAsk) -> bool: return ask.is_answered_by(technique)):
+			out.append(["Risponde all'enigma", Enamel.CONFIG.bright])
 	return out
 
 

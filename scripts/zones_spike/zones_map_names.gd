@@ -15,10 +15,11 @@ class Tag:
 
 
 const PASSES: int = 5
+const PAIR_PASSES: int = 4
 ## Quanto pesa coprire un altro nome (o uscire), un segno, una miniatura; e un posto più lontano.
 const OVER_NAME: float = 1000.0
 const OVER_SIGN: float = 12.0
-const OVER_BODY: float = 1.0
+const OVER_BODY: float = 3.0
 const NEXT_BEST: float = 60.0
 
 
@@ -40,6 +41,38 @@ static func place(tags: Array[Tag], solid: Array[Rect2], frame: Rect2, gap: floa
 					best = rect
 			moved = moved or best != tag.rect
 			tag.rect = best
+		if not moved:
+			break
+	_untangle(tags, solid, frame, gap)
+
+
+# Uno alla volta ci si può incastrare: chi copre ancora un nome o una miniatura si sposta insieme all'altro.
+static func _untangle(tags: Array[Tag], solid: Array[Rect2], frame: Rect2, gap: float) -> void:
+	for turn: int in PAIR_PASSES:
+		var moved: bool = false
+		for one: Tag in tags:
+			for two: Tag in tags:
+				if one == two or not (one.rect.intersects(two.rect) or one.rect.intersects(two.body)):
+					continue
+				var here: PackedVector2Array = _spots(one, gap)
+				var there: PackedVector2Array = _spots(two, gap)
+				var was_one: Rect2 = one.rect
+				var was_two: Rect2 = two.rect
+				var best_one: Rect2 = was_one
+				var best_two: Rect2 = was_two
+				var least: float = INF
+				for n: int in here.size():
+					one.rect = Rect2(here[n], one.size)
+					for k: int in there.size():
+						two.rect = Rect2(there[k], two.size)
+						var cost: float = (n + k) * NEXT_BEST + _cost(one, one.rect, tags, solid, frame) + _cost(two, two.rect, tags, solid, frame)
+						if cost < least:
+							least = cost
+							best_one = one.rect
+							best_two = two.rect
+				moved = moved or best_one != was_one or best_two != was_two
+				one.rect = best_one
+				two.rect = best_two
 		if not moved:
 			return
 

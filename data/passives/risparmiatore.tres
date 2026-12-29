@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Risparmiatore"
+description = "Dopo una raffica di due mosse, la prossima può averne quattro."
+duel_text = "un'azione avanzata si usa al giro dopo. Una sola."
+effect = 32

@@ -338,9 +338,10 @@ func _check_promises() -> void:
 			if _duel._state == State.ENDED or _duel._round > 7:
 				break
 			if told != null and _duel._state == State.BOSS_GAP and not _duel._scene_busy:
-				# I colpi che il boss confuso si dà da solo non sono dell'intervento.
+				# I colpi che il boss confuso si dà da solo non sono dell'intervento, e nemmeno
+				# le spine di una protezione messa prima.
 				for args: Array in (_events.get("boss_state_damage", []) as Array).slice(seen):
-					before -= args[1] if args[0] == "si colpisce" else 0
+					before -= args[1] if args[0] == "si colpisce" or args[0] == "Hedgehog" and told.title != "Hedgehog" else 0
 				if absi(before - _duel._boss_hp - told.outcome.boss_damage) > 3:
 					wrong.append("%s: perde %d, detto %d, scritte %s" % [about, before - _duel._boss_hp, told.outcome.boss_damage, (_events.get("boss_state_damage", []) as Array).slice(seen)])
 				tried += 1

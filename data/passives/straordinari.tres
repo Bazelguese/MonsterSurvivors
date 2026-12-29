@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Straordinari"
+description = "Può usare una mossa ancora in ricarica. Dopo ricominciano tutte da capo."
+duel_text = "può intervenire due volte nello stesso turno del boss. Al giro dopo non agisce."
+effect = 42

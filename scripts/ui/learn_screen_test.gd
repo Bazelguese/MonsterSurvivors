@@ -447,10 +447,10 @@ func _check_gem_numbers() -> void:
 		_check(rows[0][2] == words[0] and rows[1][2] == words[1] and line.contains(" %s · " % words[0]) and line.ends_with(" " + words[1]), "%s: %s e %s, nella lista e nella fascia (%s | %s, %s)" % [gem.display_name, words[0], words[1], line, rows[0][2], rows[1][2]])
 	_screen.on_learning_changed(false)
 	# Chi fa danno subito e nel tempo dice il secondo nella frase.
-	var lava: TechniqueData = load("res://data/moves/fire/lava_flow.tres")
+	var rain: TechniqueData = load("res://data/moves/water/downpour.tres")
 	var relay: MoveGemData = LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == MoveGemData.Id.RELAY)[0]
-	var sentence: String = MoveChoice.slot_facts(lava, lava.type, "", {}, null, LINKS, relay).sentence
-	_check(sentence.begins_with("%s al secondo" % ChoiceFacts.number(lava.damage_per_second * relay.damage_multiplier)), "Lava Flow con Staffetta: anche il danno al secondo della frase (%s)" % sentence)
+	var sentence: String = MoveChoice.slot_facts(rain, rain.type, "", {}, null, LINKS, relay).sentence
+	_check(sentence.begins_with("%s al secondo" % ChoiceFacts.number(rain.damage_per_second * relay.damage_multiplier)), "Downpour con Staffetta: anche il danno al secondo della frase (%s)" % sentence)
 
 
 func _double(second: MoveCharacterData) -> MoveGemData:

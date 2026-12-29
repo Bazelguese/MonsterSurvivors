@@ -120,7 +120,7 @@ func helps(first: MonsterData, other: MonsterData) -> bool:
 
 
 static func covers(table: TypeChart, first: MonsterData, other: MonsterData) -> bool:
-	return table.elements().any(func(threat: TypeData) -> bool: return table.hits_weakness(threat, first.elements()) and table.hits_weakness(other.primary_type, [threat]))
+	return table.elements().any(func(threat: TypeData) -> bool: return table.hits_weakness(threat, first.elements()) and table.beats(other.elements(), threat))
 
 
 func _names(team: Array[MonsterData]) -> String:

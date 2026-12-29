@@ -447,6 +447,111 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 | Metallo | Tartaruga alligatore cyborg |
 | Corruzione | Tasso degli occhi |
 
+### Gli altri 28 mostri
+
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"). Le schede sono in `docs/nuovo_sistema/`.*
+
+Regole che valgono per tutti:
+
+- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 127 figure diverse (prima 31).
+- **Due elementi.** L'attacco base è sempre del primo. In difesa si sommano tutti e due, con le stesse regole dei nemici. Nelle roccaforti il mostro porta il primo.
+- **Assalto e Stuzzica** prendono l'elemento di chi le usa: chi ne ha due sceglie quale, una volta, quando lo si prende in squadra (tasto J).
+- **Nella scelta del mostro** se ne vedono otto alla volta; con A e D la fila scorre. I primi otto hanno anche il tasto col numero.
+- Due linee possono avere lo stesso primo elemento: due roccaforti della stessa partita non ce l'hanno mai uguale, e nemmeno gli élite vaganti.
+
+**La falena (Lumarva, Crisalume, Nefalena; Corruzione e Fuoco; nel gioco dal 2026-12-28).** Combatte da lontano e quasi non ferisce da sola.
+
+- **Occhiata**, l'attacco base: guarda il nemico che ha guardato di meno e gli lascia un **presagio**, un occhio rosa sopra la testa. Fino a 3 su un nemico, 5 su un élite; non scade. Anche Evil Eye, usata da lei, ne lascia uno.
+- **Doomlight** (firma, dallo stadio 1): chiunque abbia un presagio prende fuoco, dovunque sia sul campo, uno strato di bruciatura per presagio. Da sola non fa danno.
+- **Harbinger** (firma, stadio 3): apre le ali con due occhi enormi; per 4 secondi chi passa nel cono è corrotto e prende un presagio.
+- **Nel duello** i presagi sono tacche, fino a 5: una per ogni attacco base e per ogni Evil Eye, tre con Harbinger. Doomlight le spende tutte se un compagno ha distratto il boss; se no accende uno strato solo e le tacche restano. Senza tacche non si può usare. Harbinger si usa anche in difesa: −45% e una tacca.
+- **Passive:** Presagio contagioso (chi cade lo passa al più vicino che non ce l'ha), Lesto (le sue mosse che non feriscono occupano un posto in meno), Passaparola (nascosta: una reazione passa il presagio attorno).
+- **Evoluzione:** 100 presagi messi, o livello 6; poi il primo élite che compare dal livello 10, o livello 12. Da bozzolo (stadio 2) non si può cavalcare.
+- **Misurato nel duello** (2026-12-28): con un compagno robusto vince quanto gli altri (98-100% scegliendo bene, con 2, 3 e 4 mostri). Con due compagni fragili (furetto e lemure) il 45%, dove il colibrì fa 78% e il tasso 98%: è un mostro che ha bisogno di qualcuno che regga. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
+
+**Le riserve.** Scarabeo, barracuda e sfinge hanno una riserva loro (calore, anelli, sigilli) che si riempie giocando in un certo modo e che le loro firme spendono. Nel duello sono le tacche della linea.
+
+**Lo scarabeo (Bracolo, Fornacio, Gigliofuso; Fuoco e Metallo; nel gioco dal 2026-12-28).** Corre dove brucia, si scalda, e poi sboccia.
+
+- **Vampa**, l'attacco base: una vampata corta tutto attorno, sempre più larga col calore (il doppio a 10).
+- **Calore**, da 0 a 10: sale di uno al secondo accanto a chi brucia, chiunque l'abbia acceso; lontano scende piano. Nel duello fino a 5 tacche: una per ogni giro in cui il boss brucia; ogni tacca rende più forte il suo attacco base.
+- **Heatseeker** (firma, dallo stadio 1, Metallo): piomba su chi brucia di più entro 20, dovunque si miri, beve il fuoco di chi prende e si scalda di uno per ogni fuoco spento, poi resta lì qualche secondo. Se nessuno brucia non parte e non spende niente. Nel duello rompe l'armatura e, preparata, beve la bruciatura del boss (una tacca a strato, fino a 3); in difesa si prende il colpo (−45%).
+- **Fire Lily** (firma, stadio 3, Fuoco): un fiore di fuoco attorno a lui. Spende tutto il calore: a pieno fa il triplo del danno ed è larga il doppio, e chi è preso comincia già a bruciare forte.
+- **Passive:** Corazza rovente (da caldo scotta chi lo tocca), Ci penso io (si prende i colpi degli élite a cui resiste), Goloso (nascosta: toglie uno stato a chi colpisce e la mossa torna pronta).
+- **Evoluzione:** calore pieno 5 volte, o livello 6; poi 150 nemici caduti mentre bruciano vicino a lui, o livello 12.
+
+**Il barracuda (Bobinotto, Silurago, Rotaiodonte; Acqua e Fulmine; nel gioco dal 2026-12-28).** Sta fermo, carica gli anelli e spara dritto.
+
+- **Dardo d'acqua**, l'attacco base: uno schizzo veloce sul più vicino, da lontano, che lascia il segno d'Acqua.
+- **Anelli**, 2, 4 e 5 secondo lo stadio: se ne accende uno ogni 4 secondi stando fermo; finiti, si sposta dove ne prende di più in fila. Nel duello una tacca a giro, due se resta fermo.
+- **Coil Shot** (firma, dallo stadio 1, Fulmine): spende un anello, trapassa tutta la fila e la lascia carica. In difesa −25% e un po' di danno.
+- **Tide Cannon** (firma, stadio 3, Acqua): spende tutti gli anelli in una cannonata che si allarga e scoppia in fondo; ognuno aggiunge danno.
+- **Passive:** Ultimo colpo (speso l'ultimo anello scatta altrove e parte un Coil Shot gratis), Risparmiatore (una raffica corta dà un posto in più alla prossima; nel duello un'azione avanzata si usa al giro dopo), Idea fissa (nascosta: una mossa sola, che non va mai in ricarica).
+- **Evoluzione:** 150 nemici presi con Coil Shot, o livello 6; poi tutti gli anelli accesi 10 volte, o livello 12.
+
+**La sfinge (Scolpino, Arenigma, Erosfinge; Terra e Aria; nel gioco dal 2026-12-28).** Sta vicino al domatore e gli chiede una cosa: se la squadra la fa, lo difende meglio.
+
+- **Scheggia d'arenaria**, l'attacco base: sul nemico più vicino **al domatore**, non a lei.
+- **L'enigma:** una richiesta ogni 25 secondi, con 15 secondi per farla (fermi nel Focus); nel duello una a ogni giro. Chiede solo cose che la squadra sa fare, mai la stessa due volte di fila. Fatto, dà un **sigillo**, al massimo 3; non fatto, non si perde niente.
+- **Gatekeeper** (firma, dallo stadio 1, Terra): per 4 secondi chi entra nel cerchio attorno al domatore diventa di pietra per 2. I sigilli la fanno durare fino a due volte e mezza. Nel duello il domatore prende metà danno per un turno, più uno per sigillo; in difesa −40%, −80% spendendo un sigillo.
+- **Khamsin** (firma, stadio 3, Aria): un vento di sabbia attorno al domatore, che lo segue, spinge via e confonde. Coi tre sigilli è largo il 60% in più e dura il doppio. Nel duello confonde il boss e lo avvicina alla caduta.
+- **Passive:** Domanda doppia (due richieste insieme, una facile e una difficile da due sigilli), Braccio destro (risponde a chi colpisce il domatore), Curioso (nascosta: due reazioni diverse in una raffica danno un posto in più alla prossima).
+- **Evoluzione:** 5 enigmi risolti, o livello 6; poi altri 10, o livello 12.
+
+**Misurato nel duello** (2026-12-28, 3 mostri, livello 12, scegliendo bene): scarabeo con furetto e falena 85%, barracuda con tartaruga e talpa 100%, sfinge con medusa e lemure 98%, i tre insieme 98%. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
+
+**Lo squalo (Martellotto, Turbomaglio, Incudone; Acqua e Metallo; nel gioco dal 2026-12-28).** Prima l'Acqua per caricarsi, poi il Metallo per schiacciare.
+
+- **Testata**, l'attacco base: un colpo di testa lento e forte sul più vicino. Lascia il segno di Metallo e non spende pressione.
+- **Pressione**, da 0 a 5: una ogni 5 secondi (nel duello una a giro), più due a ogni sua mossa d'Acqua. Le mosse di Metallo ne spendono metà, +15% di danno per ognuna.
+- **Pile Driver** (firma, dallo stadio 1, Metallo): spende tutta la pressione, +25% per ognuna.
+- **Full Throttle** (firma, stadio 3, Acqua): +5 di pressione, fino a 10 per 8 secondi (nel duello fino alla fine del giro dopo); i getti spingono e rallentano chi sta dietro. In difesa porta via il bersaglio: −60%.
+- **Passive:** Stesso tubo (anche l'Acqua dei compagni gli dà pressione), Testardo (la seconda mossa sullo stesso nemico gli toglie quella resistenza, per tutti), Sull'incudine (nascosta: a pressione piena il Metallo manda a terra chi è trattenuto).
+- **Evoluzione:** 80 armature rotte, o livello 6; poi 10 Pile Driver a pressione piena, o livello 12.
+
+**Il lombrico (Lombrillo, Vetrolombro, Folgoverme; Fulmine e Terra; nel gioco dal 2026-12-28).** Si carica coi passi del domatore e scarica quando lui si ferma: il contrario del barracuda.
+
+- **Scossetta**, l'attacco base: una scintilla veloce sul più vicino a lui.
+- **Anelli di vetro**, 2, 5 e 9 secondo lo stadio: uno ogni 2 secondi di corsa del domatore, il doppio della strada se è in sella. Nel duello fino a 5, uno a ogni attacco del boss.
+- **Buried Bolt** (firma, dallo stadio 1, Fulmine): li spende tutti, un fulmine da sotto terra per ognuno, sui più vicini.
+- **Glass Quake** (firma, stadio 3, Terra): più forte e più grande con ogni anello acceso, e non li spegne.
+- **Bodyguard** (mossa di corpo, il primo che la sa fare): sta addosso al domatore e gli dimezza il danno. In difesa prende lui il colpo al posto di un altro.
+- **Passive:** Sente tremare (si accende anche quando un nemico va a terra vicino o un compagno atterra), Mal comune (prende metà del colpo che farebbe cadere un compagno), Straordinari (nascosta: usa una mossa ancora in ricarica, poi ricominciano tutte).
+- **Evoluzione:** 20 anelli accesi, o livello 6; poi 60 nemici lasciati carichi con Buried Bolt, o livello 12.
+
+**Il coniglio (Corteccino, Ghignello, Ghignaspina; Natura e Corruzione; nel gioco dal 2026-12-28).** Difende il domatore, ma la sua maschera sorride sempre di più.
+
+- **Spina**, l'attacco base: sul nemico più vicino al domatore.
+- **Sorriso**, da 0 a 5 denti: uno ogni 6 secondi, ogni 3 se ci sono nemici vicino al domatore (nel duello uno a giro, due se il boss l'ha colpito). Ogni dente: +10% alle sue mosse di Corruzione, −6% a quelle di Natura.
+- **Peekaboo** (firma, dallo stadio 1, Natura): salta fuori davanti al domatore e indebolisce chi ha attorno. Chiude il sorriso: più era largo, più prende largo (nel duello, più dura).
+- **Last Laugh** (firma, stadio 3, Corruzione): il sorriso si apre del tutto e ci resta; per un po' la coda punge chi si avvicina al domatore. Nel duello punge il boss a ogni suo attacco, per due turni.
+- **Passive:** Una faccia sola (fino a 2 denti tutte le sue mosse sono di Natura, da 3 di Corruzione), Contagioso (chi cade passa al più vicino lo stato messo da lui), Anch'io (nascosta: ripete gratis la mossa comune di un compagno, se l'ha anche lui).
+- **Evoluzione:** 4 volte il sorriso al massimo, o livello 6; poi 100 nemici corrotti con almeno 3 denti, o livello 12.
+
+**Il leone (Gemmaleo, Soffileo, Tarassaleone; Aria e Natura; nel gioco dal 2026-12-28).** Semina i nemici lontani, il prato si allarga da solo, poi morde.
+
+- **Folata**, l'attacco base: un soffio sul più vicino a lui, da lontano. Non porta via semi.
+- **Semi**, 4, 10 e 15 secondo lo stadio, uno nuovo ogni 2 secondi: ogni sua mossa d'Aria ne lascia uno su ogni nemico che colpisce. Dopo 4 secondi, o se il nemico cade, germoglia: ferisce un po' e lì spunta un **dente di leone**, che dopo 8 secondi soffia due semi sui vicini e sparisce. I fiori nati da quei semi non soffiano più; al massimo 20. Per le mosse che contano le cose sul campo tutto il prato vale come una. Il germoglio è di Natura, ma non lascia il segno e non fa reazione.
+- **Nel duello** fino a 5 tacche, una a giro: una mossa d'Aria ne spende una e pianta un seme, che al giro dopo ferisce e lascia un fiore (al massimo 5).
+- **Make a Wish** (firma, dallo stadio 2, Aria): soffia via tutti i semi, uno a testa, sui nemici più lontani dal domatore, che restano confusi. A criniera piena il domatore recupera il 10% della vita. Se apre la raffica ne partono la metà in più (il suo carattere è Apripista).
+- **Lion's Tooth** (firma, stadio 3, Natura): ogni dente di leone sul campo morde chi ha attorno (al più 5 morsi a testa), indebolisce e sparisce. Senza fiori non parte. Nel duello un morso solo; se un compagno ha logorato il boss, mordono tutti.
+- **Passive:** Basta un soffio (l'Aria di un compagno, o una mossa che sposta, fa soffiare subito i fiori che tocca), Entrata di scena (appena entra dalla riserva lancia gratis la prima delle sue mosse, come a criniera piena), Collezionista (nascosta: tre stati diversi mandano a terra, una volta per nemico).
+- **Evoluzione:** 60 nemici seminati, o livello 6; poi 50 denti di leone, o livello 12.
+
+*Misurato (2026-12-28, livello 12, boss di sempre, 60 duelli per caso, 3 mostri; duelli vinti intervenendo a caso / scegliendo bene, e giri in media scegliendo bene):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Lombrico, colibrì, talpa | 98 / 100% | 5,9 |
+| Squalo, tartaruga, medusa | 92 / 100% | 6,7 |
+| Coniglio, tasso, medusa | 97 / 98% | 7,3 |
+| Leone, colibrì, tartaruga | 72 / 92% | 7,3 |
+| I quattro insieme (Stratega, 40 duelli) | 83 / 95% | 7,5 |
+
+Sono i numeri del primo gruppo (85-100%): non è stato toccato niente. Il leone è quello che perdona meno, perché i suoi compagni sono fragili e il suo danno arriva un giro dopo.
+
+**Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
+
 ### Il roster di prima (tolto dal gioco il 2026-12-03)
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.

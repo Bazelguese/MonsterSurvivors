@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stesso tubo"
+description = "Anche le mosse d'Acqua dei compagni gli danno una pressione."
+duel_text = "anche le mosse d'Acqua dei compagni gli danno una pressione."
+effect = 37
+count = 1
+duel_count = 1

@@ -20,6 +20,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
+## WARD: un cerchio attorno al domatore che lo segue per duration secondi; chi ci sta dentro,
+## ogni CombatSystem.WARD_TICK, prende quello che la mossa lascia: pietra (petrifies), spinta,
+## stati (Gatekeeper, Khamsin).
 ## Con duration > 0 (Hot Spring, passo M21) è invece una pozza sotto il
 ## domatore, dove si trova al lancio: per duration secondi, finché lui ci sta
 ## dentro, lo cura di heal_fraction al secondo; i nemici dentro prendono lo
@@ -114,7 +117,12 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
 ## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
 ## (Riparo, Incoraggia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND }
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER }
+
+## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
+## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
+## fiore, al più pick_count a testa; poi i fiori spariscono (Lion's Tooth).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -635,6 +643,12 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var end_burst: float = 0.0
 @export var end_burst_damage: float = 0.0
 @export var end_burst_push: float = 0.0
+## Il disegno dello scoppio (vuoto = l'onda di sempre).
+@export var end_burst_sheet: VfxSheet
+## WARD: ogni quanti secondi un pungiglione colpisce il nemico più vicino al domatore, dentro il
+## cerchio (0 = no), e il disegno di una puntura (Last Laugh).
+@export var stings_every: float = 0.0
+@export var sting_sheet: VfxSheet
 ## Headwind, Forma: chi è preso è spinto di lato verso l'asse del cono (la
 ## linea dal mostro alla mira) invece che lontano dal mostro, e lì si
 ## ammucchia (non va oltre l'asse). Senza asse (cono diventato cerchio) spinge
@@ -688,6 +702,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Latch On: il mostro va addosso al nemico preso e non lo molla: restano fermi
 ## tutti e due per i secondi dello stordimento, e intanto lui non attacca.
 @export var latches: bool = false
+## Chi stordisce diventa di pietra (Gatekeeper): si vede, e per il resto è uno stordito.
+@export var petrifies: bool = false
 ## Mentre lo tiene, chi è preso subisce questa parte di danno in più da tutti (0.3 = +30%).
 @export var latch_bonus: float = 0.0
 ## Evil Eye: tutti gli stati del nemico durano tante volte quello che resta, ma mai
@@ -1165,6 +1181,56 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## Eye Beam: gli stati del primo nemico della fila passano anche all'ultimo.
 @export var ferries_states: bool = false
 
+@export_group("Riserva del mostro")
+## La riserva di chi la usa (MonsterData.gauge: calore, anelli, sigilli). gauge_spend: quanto
+## ne spende (0 = niente, -1 = tutta). gauge_needs: senza almeno tanta non si può lanciare.
+## A riserva piena, in proporzione: danno, area e durata in più (1 = il doppio).
+@export var gauge_spend: int = 0
+@export var gauge_needs: int = 0
+## Come si dice, da leggere: "spende tutto il calore".
+@export var gauge_text: String = ""
+@export var gauge_damage_bonus: float = 0.0
+@export var gauge_area_bonus: float = 0.0
+@export var gauge_seconds_bonus: float = 0.0
+## Quanta ne dà a chi la usa; con gauge_over_seconds per quei secondi può andare oltre il
+## massimo, fino a gauge_over in più, e la prossima mossa che la spende la spende tutta
+## (Full Throttle). Passati i secondi quello che c'è in più si perde.
+@export var gauge_gain: float = 0.0
+@export var gauge_over: float = 0.0
+@export var gauge_over_seconds: float = 0.0
+## SCATTER (senza mira): un colpo a testa, sui nemici che dice picks entro radius dal domatore
+## (Buried Bolt, Make a Wish). pick_count = quanti; 0 = uno per ogni unità della riserva che
+## spende, e lo scrive la Squadra al lancio. hit_radius = quanto è grande ogni disegno.
+@export var picks: Picks = Picks.NEAR_TAMER
+@export var pick_count: int = 0
+## Ogni nemico che prende riceve un seme di chi la usa, oltre a quelli della criniera; a riserva
+## piena il domatore recupera questa parte di vita (Make a Wish).
+@export var plants_seeds: bool = false
+@export var full_heal: float = 0.0
+## SHIELD di persona (Bodyguard): finché dura il mostro resta attaccato al domatore, fra lui e i
+## nemici, e non attacca. answers_push: chi colpisce il domatore viene spinto via di tanto.
+@export var guards_in_person: bool = false
+@export var answers_push: float = 0.0
+## Un cono senza mira: va dal mostro verso il domatore, cioè dietro di lui (Full Throttle).
+@export var blows_behind: bool = false
+## Va da sola su chi brucia di più, entro tante unità dal domatore (Heatseeker; 0 = si mira);
+## se non brucia nessuno non parte. drinks_burn: spegne chi prende, e ogni nemico spento riempie di tanto la
+## riserva. stays_seconds: quanto il mostro resta dov'è arrivato.
+@export var seeks_burning: float = 0.0
+@export var drinks_burn: float = 0.0
+@export var stays_seconds: float = 0.0
+## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
+@export var burn_head_start: int = 0
+
+@export_group("Presagio")
+## Il presagio della falena (HordeOmens). omens: quanti ne lascia su ognuno che prende.
+## is_glance: conta come un'occhiata, cioè ne lascia uno se la usa chi ha questa meccanica
+## (Evil Eye). fulfils_omens: li fa avverare; colpisce chi ne ha, dovunque sia, e ogni
+## presagio è uno strato di bruciatura. Se nessuno ne ha non si può lanciare.
+@export var omens: int = 0
+@export var is_glance: bool = false
+@export var fulfils_omens: bool = false
+
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
@@ -1234,7 +1300,7 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
-		return monster.primary_type
+		return monster.own_element()
 	return type
 
 
@@ -1267,10 +1333,16 @@ func sharpens() -> bool:
 	return sharpen_self or sharpen_count > 0
 
 
+## Vero se quanto è grande lo decide la riserva (Fire Lily): il disegno lo manda il
+## combattimento, con la misura di quel lancio.
+func grows_with_gauge() -> bool:
+	return gauge_area_bonus > 0.0 and shape == Shape.NO_AIM and effect == Effect.DAMAGE
+
+
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
 ## farebbe adesso).
 func spends_reserve() -> bool:
-	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
+	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0 or gauge_damage_bonus > 0.0
 
 
 ## Se quello che lascia dura di più con l'Affinità di chi la lancia.
@@ -1409,6 +1481,12 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = f
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
 	attack.burn_hold_seconds = burn_hold_seconds * affinity_time
+
+
+## Se non ferisce nessuno, nemmeno un po' alla volta (Lesto della falena).
+func is_harmless() -> bool:
+	return damage <= 0.0 and damage_per_second <= 0.0 and max_hp_damage <= 0.0 and summon_count <= 0 and not fulfils_omens \
+			and element_state() != TypeData.ElementState.BURN
 
 
 ## Se al lancio colpisce qualcuno: scudi, potenziamenti, trappole, evocazioni,

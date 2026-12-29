@@ -142,17 +142,17 @@ func _ride_checks() -> void:
 	_ride._mount(0)
 	Input.action_press(&"move_right")
 	await _frames(70)
-	_check("in sella sta seduto", model.current_movement() == TamerModel.RIDE and model.scale.x < 1.0)
-	var seat: Vector3 = _squad._saddle_of(0).origin
+	_check("in sella sta seduto", model.current_movement() == TamerModel.RIDE and model.is_seated())
+	var seat: Vector3 = ($Main/ZonesBard as ZonesBard).bard().seat().origin
 	var up: Vector3 = model._model.global_basis.y.normalized()
-	var bottom: Vector3 = model.position + up * model.config.seated_hips * model.config.seated_size
-	_check("poggia sul dorso del mostro", bottom.distance_to(seat) < 0.12, "a %.2f" % bottom.distance_to(seat))
+	var bottom: Vector3 = model.position + up * model.config.seated_hips * model.seated_size()
+	_check("poggia sul dorso della bestia", bottom.distance_to(seat) < 0.15, "a %.2f" % bottom.distance_to(seat))
 	await _shot("5_sella")
 	Input.action_release(&"move_right")
 	await _frames(40)
 	_check("fermo in sella si raddrizza", model.current_movement() == TamerModel.SADDLED)
 	_ride.dismount()
-	await _frames(20)
+	await _frames(28)
 	_check("sceso, torna in piedi e grande com'era", model.current_movement() == TamerModel.IDLE and model.scale.x == 1.0 and model.position == Vector3.ZERO)
 
 

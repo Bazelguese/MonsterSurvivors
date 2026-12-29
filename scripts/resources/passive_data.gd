@@ -43,7 +43,34 @@ extends Resource
 ## REBOUND: Rimbalzo (tasso).
 ## BLOOD_DEBT: Debito di sangue (tasso; heal_fraction = vita massima per ogni punto
 ## di Focus; duello: duel_amount).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT }
+## OMEN_PASSES: Presagio contagioso (falena; duello: Doomlight lascia duel_count tacche).
+## QUICK: Lesto (falena). La prima mossa senza danno della raffica non occupa un posto.
+## WORD_OF_MOUTH: Passaparola (falena; radius = fin dove passa il segno consumato).
+## HOT_ARMOR: Corazza rovente (scarabeo; radius = fin dove scotta oltre al corpo, interval =
+## ogni quanto; duello: da duel_count tacche).
+## COVERS: Ci penso io (scarabeo; radius = quanto vicino dev'essere il compagno).
+## DEVOURER: Goloso (scarabeo).
+## LAST_RING: Ultimo colpo (barracuda; speed = quanto corre al posto nuovo).
+## SAVER: Risparmiatore (barracuda).
+## FIXATION: Idea fissa (barracuda).
+## TWO_ANSWERS: Domanda doppia (sfinge).
+## RIGHT_HAND: Braccio destro (sfinge; interval; duello: duel_amount = quanta parte
+## dell'attacco base).
+## CURIOUS: Curioso (sfinge).
+## SAME_PIPE: Stesso tubo (squalo; count = quanta pressione dà la mossa d'Acqua di un compagno).
+## HARD_HEADED: Testardo (squalo).
+## ANVIL: Sull'incudine (squalo).
+## FEELS_TREMORS: Sente tremare (lombrico; radius = quanto vicino cade chi conta, count = quanti
+## anelli al più per raffica).
+## SHARED_PAIN: Mal comune (lombrico; radius, interval; bonus = quanta parte del colpo prende).
+## OVERTIME: Straordinari (lombrico).
+## ONE_FACE: Una faccia sola (coniglio; count = da quanti denti è di Corruzione).
+## CONTAGIOUS: Contagioso (coniglio; radius).
+## ME_TOO: Anch'io (coniglio).
+## ONE_BREATH: Basta un soffio (leone).
+## STAGE_ENTRY: Entrata di scena (leone).
+## COLLECTOR: Collezionista (leone).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -71,6 +98,8 @@ enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOL
 @export var speed: float = 0.0
 ## Quota della vita massima (0.01 = 1%).
 @export var heal_fraction: float = 0.0
+## La mossa che la passiva regala (Ultimo colpo), se il mostro ce l'ha ancora.
+@export var move: TechniqueData
 
 @export_group("Nel duello")
 ## I numeri del duello, se sono diversi da quelli della partita: una quota o una

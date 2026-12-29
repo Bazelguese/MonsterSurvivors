@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/duel/semi.tres" id="seed_move"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="effect"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_1"]
+
+[sub_resource type="Resource" id="seed_effect"]
+script = ExtResource("effect")
+kind = 1
+turns = 1
+count = 1
+damage = 6.0
+
+[resource]
+script = ExtResource("1")
+display_name = "semi"
+one_name = "seme"
+gain_per_round = 1
+sowing_element = ExtResource("type_0")
+seed_move = ExtResource("seed_move")
+flowers_max = 5
+seed_effect = SubResource("seed_effect")
+moves = Array[ExtResource("2")]([])
+move_gains = PackedInt32Array()

@@ -10,7 +10,7 @@ extends Control
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 const STAT_NAMES: PackedStringArray = ["Potenza", "Vel. d'attacco", "Ricarica", "Area", "Portata", "Vel. di movimento"]
-const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti"]
+const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati"]
 const GESTURE_NAMES: PackedStringArray = ["nessuno", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
 const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici"]
 const PORTRAIT: float = 72.0
@@ -26,6 +26,14 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"lemure.tres": [["Blow a Fuse", 0, "signatures/blow_a_fuse"], ["Stormcatcher", 2, "signatures/stormcatcher"]],
 	"tartaruga_cyborg.tres": [["Bear Trap", 0, "signatures/bear_trap"], ["Clamp Down", 0, "signatures/clamp_down"]],
 	"tasso_occhi.tres": [["Third Eye", 0, "signatures/third_eye"], ["Ravage", 1, "signatures/ravage"]],
+	"falena.tres": [["Doomlight", 0, "signatures/doomlight"], ["Harbinger", 2, "signatures/harbinger"]],
+	"scarabeo.tres": [["Heatseeker", 0, "signatures/heatseeker"], ["Fire Lily", 2, "signatures/fire_lily"]],
+	"barracuda.tres": [["Coil Shot", 0, "signatures/coil_shot"], ["Tide Cannon", 2, "signatures/tide_cannon"]],
+	"sfinge.tres": [["Gatekeeper", 0, "signatures/gatekeeper"], ["Khamsin", 2, "signatures/khamsin"]],
+	"squalo.tres": [["Pile Driver", 0, "signatures/pile_driver"], ["Full Throttle", 2, "signatures/full_throttle"]],
+	"lombrico.tres": [["Buried Bolt", 0, "signatures/buried_bolt"], ["Glass Quake", 2, "signatures/glass_quake"]],
+	"coniglio.tres": [["Peekaboo", 0, "signatures/peekaboo"], ["Last Laugh", 2, "signatures/last_laugh"]],
+	"leone.tres": [["Make a Wish", 1, "signatures/make_a_wish"], ["Lion’s Tooth", 2, "signatures/lions_tooth"]],
 }
 ## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
 ## elemento nella cartella col nome del suo file in data/types/ (fire/...),
@@ -35,13 +43,13 @@ const SIGNATURES_FOLDER: String = "signatures"
 const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
-## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 82
-const CATALOG_EXISTING: int = 82
-## Mosse che dal passo N7 nessuna delle 8 linee impara: aspettano i mostri che verranno.
-const WAITING: Array[String] = ["lightning/thunderhead.tres", "metal/bayonet_charge.tres", "metal/coup_de_grace.tres"]
-const SIGNATURE_TOTAL: int = 16
-const SIGNATURE_EXISTING: int = 16
+## diverse nelle liste delle linee, quante ci sono già nel gioco.
+const CATALOG_TOTAL: int = 94
+const CATALOG_EXISTING: int = 94
+## Mosse che dal passo N7 nessuna linea impara: aspettano i mostri che verranno (la carica con la baionetta è arrivata con lo squalo).
+const WAITING: Array[String] = []
+const SIGNATURE_TOTAL: int = 32
+const SIGNATURE_EXISTING: int = 32
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []
@@ -116,8 +124,8 @@ func _check_moves(data: MonsterData) -> void:
 			ok = ok and part.part != TechniqueData.BodyPart.NONE and not seen.has(part.part) and elements.has(part.type)
 			seen.append(part.part)
 		_check(who, "stadio %d: parti del corpo giuste" % (k + 1), ok, ", ".join(_part_names(parts)))
-	# Gruppo d'inizio: 3-4 mosse, senza livello né obiettivo.
-	_check(who, "gruppo d'inizio di 3-4 mosse", data.start_moves.size() >= 3 and data.start_moves.size() <= 4, ", ".join(_names(data.start_moves)))
+	# Gruppo d'inizio: 2-4 mosse, senza livello né obiettivo (il coniglio ne ha due, più la firma).
+	_check(who, "gruppo d'inizio di 2-4 mosse", data.start_moves.size() >= 2 and data.start_moves.size() <= 4, ", ".join(_names(data.start_moves)))
 	var plain: bool = true
 	for entry: MoveEntry in data.start_moves:
 		plain = plain and entry.level == 0 and entry.goal == MoveEntry.Goal.NONE
@@ -467,7 +475,7 @@ func _row(data: MonsterData) -> Control:
 	for s in STAT_NAMES.size():
 		stats.append("%s %d" % [STAT_NAMES[s], data.stat_value(s as MonsterData.Stat)])
 	info.add_child(_label(" · ".join(stats), 13, Color(1, 1, 1, 0.8)))
-	info.add_child(_label("Cresce in: %s e %s" % [STAT_NAMES[data.growth_main_a], STAT_NAMES[data.growth_main_b]], 13, Color(1, 1, 1, 0.8)))
+	info.add_child(_label("Cresce in: %s e %s" % [MonsterData.STAT_NAMES[data.growth_main_a], MonsterData.STAT_NAMES[data.growth_main_b]], 13, Color(1, 1, 1, 0.8)))
 	info.add_child(_label("Parti: %s" % ", ".join(_part_names(data.body_parts_at(2))), 13, Color(1, 1, 1, 0.8)))
 	for passive: PassiveData in data.all_passives():
 		info.add_child(_label("Passiva: %s%s" % [passive.display_name, " (nascosta)" if passive == data.hidden_passive else ""], 13, Color(1, 1, 1, 0.8)))

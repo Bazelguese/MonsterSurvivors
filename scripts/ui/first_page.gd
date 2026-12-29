@@ -5,6 +5,8 @@ extends MenuPage
 ## colonna si stringe finché ci sta. Tiene anche i posti da cliccare (spot_at).
 
 const CHART: TypeChart = preload("res://data/types/chart.tres")
+## Quanti mostri hanno un tasto diretto (1-8); gli altri si raggiungono scorrendo.
+const KEYED: int = 8
 const HELP_TEXT: String = "In partita: Spazio apre il Focus, Tab la scheda dei mostri, R ricomincia con la stessa squadra, C torna qui, F1 il pannello di debug."
 const ZONE_WORDS: PackedStringArray = ["Sta attorno a te.", "Sta nel campo, in mezzo ai nemici.", "Sta sul perimetro, lontano da te."]
 const STEP_NAMES: PackedStringArray = ["Chi viene con te", "La passiva e le mosse", "La tua classe"]
@@ -200,7 +202,11 @@ func _chosen_words(k: int) -> String:
 
 # I nomi sotto la fila, col tasto che li sceglie al volo.
 func _row() -> void:
-	for k: int in _state.monsters.size():
+	var count: int = _state.monsters.size()
+	for k: int in count:
+		# Fuori dalla fila: arriva scorrendo.
+		if k != _state.looked and not config.has_room(posmod(k - _state.looked, count), count):
+			continue
 		var place: Vector3 = _stage.place_of(k)
 		_spot(_stage.body(_stage._monsters, k), &"figure", k)
 		if k == _state.looked:
@@ -208,7 +214,7 @@ func _row() -> void:
 		var words: String = _name(k)
 		var is_in: bool = not _state.single and _state.team.has(k)
 		var color: Color = DUSK.darkened(0.3) if _state.is_missing(k) else EMBER
-		_under(place.x, str(k + 1), words, BONE if is_in or k == _state.pointed else color, is_in)
+		_under(place.x, str(k + 1) if k < KEYED else "", words, BONE if is_in or k == _state.pointed else color, is_in)
 		if k == _state.newest:
 			_put(ElectricUi.small_font(), Vector2(place.x - _wide(ElectricUi.small_font(), NEW_WORD, 21) * 0.5, config.row_name_y + 27.0), NEW_WORD, 21, KEY)
 
@@ -226,10 +232,11 @@ func _class_row() -> void:
 
 func _under(x: float, key: String, words: String, color: Color, has_cloth: bool) -> void:
 	var small: Font = ElectricUi.small_font()
-	var key_wide: float = _wide(small, key, 21) + 8.0
+	var key_wide: float = _wide(small, key, 21) + 8.0 if key != "" else 0.0
 	var wide: float = _wide(NAME_FONT, words, config.row_name_size)
 	var from: float = x - (key_wide + wide) * 0.5
-	_put(small, Vector2(from, config.row_name_y), key, 21, KEY)
+	if key != "":
+		_put(small, Vector2(from, config.row_name_y), key, 21, KEY)
 	_put(NAME_FONT, Vector2(from + key_wide, config.row_name_y), words, config.row_name_size, color)
 	if has_cloth:
 		_cloths.append(Vector3(from + key_wide - 4.0, config.row_name_y + 15.0, wide))
@@ -297,7 +304,7 @@ func _try_column() -> void:
 
 func _tell_monster() -> void:
 	var data: MonsterData = _state.monster()
-	var element: String = " e ".join(data.elements().map(func(one: TypeData) -> String: return one.display_name))
+	var element: String = data.element_words()
 	if _state.is_missing(_state.looked):
 		_say([[element + ".", BONE], ["Non è ancora con te.", BONE]], config.line_size, 0.0)
 		_say([["Fai un patto con una creatura così, nella brughiera.", DUSK]], config.line_size, 0.0)
@@ -318,7 +325,7 @@ func _names(beats: bool) -> String:
 	var own: Array[TypeData] = _state.monster().elements()
 	var found: PackedStringArray = PackedStringArray()
 	for other: TypeData in CHART.elements():
-		if (CHART.hits_weakness(own[0], [other]) if beats else CHART.hits_weakness(other, own)):
+		if (CHART.beats(own, other) if beats else CHART.hits_weakness(other, own)):
 			found.append(other.display_name)
 	if found.size() < 2:
 		return "".join(found)
@@ -488,6 +495,8 @@ func _commands() -> void:
 				rows.append(["A D", "un altro mostro", &"next", 0])
 			if _state.passives.size() > 1:
 				rows.append(["W S", "l'altra passiva", &"other", 0])
+			if _state.monster().has_two_elements():
+				rows.append(["J", own_words(_state.monster()), &"element", 0])
 		FirstState.Step.CLASS:
 			rows.append(["A D", "le altre classi", &"next", 0])
 	rows.append(["INVIO", _state.go, &"go", 0])
@@ -506,6 +515,11 @@ func _commands() -> void:
 		for k: int in lines.size():
 			var words: String = " ".join(lines[k].map(func(word: Array) -> String: return word[0]))
 			_put(small, Vector2(config.right - HELP_WIDTH, BOTTOM - (lines.size() - 1 - k) * 22.0), words, 19, DUSK.darkened(0.2))
+
+
+## Per chi ha due elementi: quale usa per le mosse che prendono il suo (tasto J).
+static func own_words(data: MonsterData) -> String:
+	return "Assalto e Stuzzica di %s" % data.own_element().display_name
 
 
 # Le prove, in un angolo: si aprono con P, ma i loro tasti valgono sempre.
