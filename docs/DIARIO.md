@@ -7541,3 +7541,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelto il prezzo lo strappo corre via, il viola si stacca, compare il nome. **Solo dopo** viene "chi lasci", come nel gioco di adesso (nella prima bozza veniva prima).
 - Come è fatto (sorgenti accanto, foto 31-32): un foglio sullo schermo per tinte e strappo, un muro invisibile appena dietro le figure per i raggi, e gli stessi sei punti dello strappo dati a creatura e orda.
 - Da fare costruendola: quello scritto nella voce della prima bozza, più creature più larghe o alte, occhi dalla parte opposta, e la palpebra viola che si vede sugli occhi rossi quando ringhia.
+
+## 2026-12-29 — Il quarto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cavalluccio (Galoppino, Frondimare, Algiardino), cervo (Muschietto, Cervolto, Ramofolgore), scoiattolo volante (Scossetto, Planello, Cumulone) e clamidosauro (Collarino, Sventolo, Solecorsa): pagina approvata da Davide ("Va bene"). Otto firme, dodici passive, una mossa di corpo nuova (Hoist); nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 24, le mosse 152.
+- Pezzi nuovi: il secondo occhio che si sceglie da sé il bersaglio, le corna che crescono da sole, il pelo che si carica sfiorando la folla, il collare che si apre quando sono in tanti. I segni sopra le teste dicono dove guarda l'occhio, quante punte ci sono, quanto è carico il pelo.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude da confermare: Corona Dash col collare aperto prende sia il 40% del collare sia la sua volta e mezza; Secondo tempo ridà l'azione solo a chi aveva già agito prima dell'All-Out; Occhi ubbidienti può coprire anche il domatore; Fischio d'inizio vale anche se il cervo manda a terra il boss difendendo; il piccolo Scossetto, che galoppa rotolando, non si cavalca.
+- Corretto per strada: `tools/line_data.py` riscrivendo un mostro gli toglieva la scheda dei frutti (adesso la tiene).
+- Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; i nomi delle linee; il quinto gruppo, che comincia da una pagina da approvare.

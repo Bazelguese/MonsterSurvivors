@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi dodici mostri sono nel gioco, gli altri 16 aspettano
+I primi sedici mostri sono nel gioco, gli altri 12 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi dodici ci sono già.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi sedici ci sono già.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le ventiquattro dei primi tre gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi dodici. Quelle del quarto gruppo hanno i numeri nella loro pagina. Alle ultime 12 mancano ancora |
+| Le due firme a testa | Scritte tutte e 56, costruite le trentadue dei primi quattro gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi sedici. Alle ultime 12 mancano ancora |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi dodici: le trovi in il primo gruppo, il secondo gruppo e il terzo gruppo. Per i quattro dopo c’è una proposta in il quarto gruppo. Mancano agli ultimi 12 |
+| Le tre passive | Fatte per i primi sedici: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo e il quarto gruppo. Mancano agli ultimi 12 |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo e il terzo sono fatti. Adesso c’è la pagina del quarto, da leggere.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo e il quarto sono fatti. Poi tocca al quinto.
 
 ### Le regole che valgono per tutti
 
@@ -51,7 +51,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
 | Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
 | Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
-| Mosse che mancano | Due di corpo: Hoist e Pinpoint. Le hanno solo mostri dal gruppo 4 in poi, e arrivano con loro. Bodyguard, Head-On e Shriek ci sono |
+| Mosse che mancano | Una di corpo: Pinpoint. La hanno solo mostri col becco, dal gruppo 5 in poi, e arriva con loro. Bodyguard, Head-On, Shriek e Hoist ci sono |
 
 ---
 
@@ -943,11 +943,11 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 ## Il quarto gruppo
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco dal 29 dicembre, nell’orda e nel duello
 
 Cavalluccio, cervo, scoiattolo e clamidosauro: cosa fanno, con che numeri, e le loro tre passive.
 
-È il quarto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Cavalluccio, Cervo, Scoiattolo volante, Clamidosauro. Qui c’è quello che mancava per costruirli. I numeri sono un punto di partenza.
+È il quarto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Cavalluccio, Cervo, Scoiattolo volante, Clamidosauro. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
 
 Anche qui il secondo elemento arriva evolvendo: allo stadio 2 per i primi tre, allo stadio 3 per il clamidosauro.
 
@@ -1005,7 +1005,7 @@ Guarda dove gli dici tu. Con tutti e due.
 | | |
 | --- | --- |
 | Nell’orda | Nel Focus scegli anche il secondo bersaglio, con un secondo clic. Vale per tutte e due le firme |
-| Nel duello | Scegli dove va il secondo occhio: sul boss, e ferisce anche lui, o ai piedi di un compagno, e il prossimo colpo su di lui fa un terzo in meno |
+| Nel duello | Scegli dove va il secondo occhio: sul boss, e ferisce anche lui, o ai piedi di un compagno o del domatore, e il prossimo colpo su di lui fa un terzo in meno |
 | Come si gioca | Incroci i due getti sullo stesso élite, o chiudi due strade insieme. Prima metà della mossa la decideva lui |
 
 #### Quando evolve
@@ -1034,7 +1034,7 @@ Scrolla la testa e lancia un ciuffo di muschio sul nemico più vicino, da lontan
 | Nel duello | Fino a 5 tacche: una a ogni giro, due con Velvet Rub, una quando difende |
 | Con Velvet Rub | La nuvola è il 10% più larga per ogni punta, e non le spende |
 | Con Shedding Bolt | Le spende tutte: un salto per ogni punta. Nel duello +25% di danno per ogni tacca |
-| Se i nemici finiscono | Il fulmine torna indietro e ripassa. Dalla seconda volta fa metà |
+| Se i nemici finiscono | Il fulmine torna indietro e ripassa. Dalla seconda volta fa metà, e non fa scattare le cariche che ha appena messo lui |
 
 #### Le passive
 
@@ -1065,7 +1065,7 @@ Butta giù un nemico, e chiama tutti addosso.
 | | |
 | --- | --- |
 | Nell’orda | Quando fa cadere un nemico, ogni compagno gli dà subito un attacco base. Una volta per raffica |
-| Nel duello | Uguale, quando è lui a mandare a terra il boss |
+| Nel duello | Uguale, quando è lui a mandare a terra il boss. Vale anche se ci riesce difendendo |
 | Come si gioca | Ogni attacco base lascia il segno del suo elemento: chi è caduto si rialza già pronto per una reazione |
 
 Dalla realtà: le corna cadute sono piene di minerali, e gli animali le rosicchiano. In uno studio sui caribù, 86 corna su 100 erano state rosicchiate.
@@ -1126,7 +1126,7 @@ Finita la festa, lui ha ancora voglia di correre.
 | | |
 | --- | --- |
 | Nell’orda | Dopo l’All-Out le sue mosse sono tutte pronte |
-| Nel duello | Dopo l’All-Out può agire un’altra volta, se restano azioni |
+| Nel duello | Dopo l’All-Out può agire un’altra volta, se restano azioni. Serve che avesse già agito prima |
 | Come si gioca | L’All-Out si lancia a metà giro, non alla fine: lui agisce prima e dopo |
 
 #### Quando evolve
@@ -1155,7 +1155,7 @@ Un colpo di vento corto e stretto sul nemico più vicino a lui. Poco danno. Lasc
 | Si apre da solo | Quando ha 8 nemici vicini. Resta aperto 5 secondi, poi per altri 6 non si riapre |
 | Lo apri tu | Con Frill Fright: 8 secondi, nella direzione che scegli |
 | Con Corona Dash | Se era aperto l’anello è una volta e mezza più largo, e il collare si chiude. L’anello dura 6 secondi |
-| Nel duello | Una tacca sola: aperto o chiuso. Aperto, le sue mosse fanno il 40% in più, ma non può difendere nessuno |
+| Nel duello | Una tacca sola: aperto o chiuso. Aperto, le sue mosse fanno il 40% in più, ma non può difendere nessuno. L’anello di Corona Dash prende questo e la sua volta e mezza, tutti e due |
 | Quando si apre, nel duello | Con Frill Fright, o da solo se il boss lo ferisce. Si chiude alla fine del tuo giro dopo |
 
 #### Le passive
@@ -1220,7 +1220,7 @@ Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse lor
 | Scoiattolo volante | Ball Lightning al 3, Live Wire al 5, Slipstream al 7, Hit and Run all’8, Thunderhead al 12. Quando evolve: Crosswind allo stadio 2, Downdraft allo stadio 3. Da obiettivo: Forked Lightning dopo 20 volte il pelo pieno, Dust Devil dopo 150 nemici confusi, Second Wind dallo stadio 3, dopo 500 nemici sorvolati |
 | Clamidosauro | Slipstream al 3, Dust Devil al 9, Hot Breath al 12, Battering Ram al 13, Fan the Flames al 14, Backdraft al 15, Tail Sweep al 16. Quando evolve allo stadio 3: Flare, Rend. Da obiettivo: Downdraft dopo 150 nemici spaventati, Wildfire dopo 150 nemici bruciati con Corona Dash |
 
-### Cosa cambio rispetto alle schede
+### Cosa è cambiato rispetto alle schede
 
 | | |
 | --- | --- |
@@ -1232,6 +1232,8 @@ Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse lor
 | Passive comuni | Rincaro, Capobanda, Fischio d’inizio, Grilletto facile, Secondo tempo, Risveglio brusco e Camaleonte vengono dal parco che avevi già letto. Le cinque nuove sono Un occhio di guardia, Occhi ubbidienti, Corna in regalo, Strofina tutto e Porta in giro |
 
 #### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 - Se si capisce al volo dove guarda il secondo occhio, in mezzo all’orda.
 - Se 6 secondi per punta sono troppi: a 8 punte vuol dire quasi un minuto di attesa.

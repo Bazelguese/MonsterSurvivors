@@ -3837,7 +3837,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 ## Snout Shot
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un getto stretto e veloce trapassa tutta la fila dove punti tu. Nello stesso momento ne parte un altro verso il bersaglio del secondo occhio. Chi viene preso rallenta.
 
@@ -3939,7 +3939,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Drifting Garden
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Fa crescere due ciuffi di alghe: uno dove punti tu, uno dove guarda l’altro occhio. I nemici che ci passano fanno meno male. Nessun danno. Si usa anche in difesa.
 
@@ -4047,7 +4047,7 @@ Le alghe non nascondono nessuno: indeboliscono chi ci passa, e basta.
 
 ## Velvet Rub
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cervo si sfrega le corna, e una nuvola di spore di muschio esce tutto attorno. Chi la respira fa meno male. E alle corna spuntano subito due punte. Nessun danno. Si usa anche in difesa.
 
@@ -4152,7 +4152,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Shedding Bolt
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le corna cadono e diventano un fulmine, che salta da un nemico all’altro: un salto per ogni punta. Chi viene preso resta carico. Poi le corna ricominciano da zero.
 
@@ -4254,7 +4254,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 ## Hair Trigger
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo scoiattolo ha il pelo pieno di scosse. Basta un tocco, e si scarica tutto in una volta sui nemici attorno. Più era carico, più ne prende. Chi viene preso resta carico. Si usa anche in difesa.
 
@@ -4359,7 +4359,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Updraft Glide
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Apre la membrana di nuvola e plana lungo una linea, basso sopra i nemici. Chi sta sotto resta confuso. E il pelo si carica a ogni nemico che sorvola. Nessun danno.
 
@@ -4460,7 +4460,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Frill Fright
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Apre il collare di colpo, e sembra il triplo più grande. Chi è davanti viene spinto indietro e scappa terrorizzato. Il collare resta aperto per un po’. Nessun danno. Si usa anche in difesa.
 
@@ -4565,7 +4565,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Corona Dash
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Corre in cerchio attorno al domatore col collare in fiamme, e lascia un anello di fuoco. I nemici che lo attraversano si bruciano. L’anello segue il domatore.
 

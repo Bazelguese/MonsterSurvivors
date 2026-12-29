@@ -2657,7 +2657,7 @@ Fonti sugli animali veri: lotta fra cervi, duelli fra elefanti.
 
 ## Hoist
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Infila le corna sotto il nemico più grosso e lo lancia via. Nessun danno.
 

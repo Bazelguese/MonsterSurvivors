@@ -7278,7 +7278,11 @@ func _draw_signs(sim_delta: float) -> void:
 		_signs = SignView.new()
 		_signs.terrain = terrain
 		add_child(_signs)
-	_signs.advance(sim_delta, _eyes.marks() if _scene_spots.is_empty() else [] as Array[Array], _antlers.fallen, _gauges.lights(), _current_tilt(), _camera_turn)
+	# Dietro le carte (figure in posa) niente cerchietto: non c'è nessuno da guardare.
+	var looks: Array[Array] = []
+	if _scene_spots.is_empty():
+		looks = _eyes.marks()
+	_signs.advance(sim_delta, looks, _antlers.fallen, _gauges.lights(), _current_tilt(), _camera_turn)
 
 
 ## Da collegare al segnale barrier_bumped dell'orda: hanno sbattuto contro chi fa da muro.
