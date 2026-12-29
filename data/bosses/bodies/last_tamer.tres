@@ -47,6 +47,7 @@ name_inside = "l'ultimo domatore"
 duel_scene = ExtResource("2")
 height = 6.4
 portrait = ExtResource("3")
+portrait_head = Rect2(0.48, 0.17, 0.14, 0.19)
 give = 0.35
 hit_rest_seconds = 0.4
 attacks = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])

@@ -6850,6 +6850,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
 
+## 2026-12-28 — La conferma della tana nel luogo vero (BOZZA, da approvare)
+
+- "Chi ti segue?" negli habitat e il guardaroba sono nel ramo principale (PR 217).
+- Bozza filmata nella brughiera vera (17 secondi; `docs/bozze/interfaccia/25_luoghi/18_tana_entra.jpg`, `19_tana_non_ancora.jpg`, sorgenti in `sorgenti/tana/`): premuto E la telecamera scende alle spalle del domatore. Guardando "Entra adesso" si ha davanti la tana, con l'orda e gli occhi rossi, e in alto quello che si sa del boss; con "Non ancora" gli gira attorno: il suo volto, la luna, la brughiera, e in alto quello che resta da prendere là fuori. I numeri mostrano quanto cresce il boss aspettando (2250 › 3000). Scelto "Entra", la telecamera passa oltre e parte la scena d'ingresso.
+- Proposte di Claude: le due strade sono due inquadrature; il boss non si vede mai nella tana, solo il suo volto nel riquadro (deciso da Davide il 2026-12-27: compare solo nella scena d'ingresso); la luna sta dove sta nella scena d'ingresso; l'erba si apre davanti alla telecamera.
+- Da fare costruendola: le tre tane e il Bosco (la telecamera non deve entrare in un masso né dietro un tronco), 2, 3 e 4 mostri, il segno del Seme testardo, chi è in sella, il ritorno a "Non ancora". Nel gioco non è cambiato niente.
+- Corretta la prova delle scelte nella partita vera (`test_choice_tour`): i mostri salgono di livello da soli mentre gira, e la loro evoluzione teneva fermo il tasto E; la prova la dava per un errore. Otto giri di fila a posto. In uno dei giri prima dell'ultima correzione il gioco era rimasto fermo dopo il premio "Mosse" senza che si capisse perché: non è più ricapitato, e adesso, se succede, la prova scrive chi lo tiene fermo.
+
 - 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
 
 ## 2026-12-28 — La prova del viaggio (`--only=trip`) di nuovo a posto
@@ -6891,3 +6899,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
 - Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
+
+## 2026-12-28 — La conferma della tana sulla soglia vera (fatta; giudizio di Davide: "Molto bello")
+
+- Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
+- Il giro attorno al domatore va dall'altra parte rispetto alla bozza: così la telecamera non passa in mezzo ai mostri. I quattro mostri stanno di fronte all'orda, due per parte, e si vedono in tutte le tane anche coi massi grandi; in mezzo resta libera la strada della telecamera. Dall'alto la nebbia comincia più lontano.
+- Col Seme testardo la telecamera corre fino alla sciarpa piantata nella terra e le gira attorno: dietro, piccolo contro la luna, resta il domatore. Scelto il segno, si butta addosso alla sciarpa.
+- "Non ancora" rimette tutto dov'era, a schermo nero; l'orda non si è mai mossa davvero. Chi era in sella scende, e resta a piedi.
+- Nuova prova `test_lair_threshold` (34 controlli), passata nelle tre tane della brughiera e nelle due del Bosco, con due, tre e quattro mostri: telecamera mai dentro i massi, sotto terra o addosso a qualcuno, e niente fuori posto al ritorno.
+- Una partita automatica intera è entrata nella tana dalla soglia nuova, ha fatto cadere il boss e ha vinto il duello: 0 errori.
+- Aperto: gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
+
