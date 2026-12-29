@@ -7299,3 +7299,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Dopo aver guardato i filmati: il lato si sceglie prima di tutto perché la mossa prenda qualcuno (2 a vuoto su 85), chi si lancia in mezzo alla folla si vede anche dove atterra, le bandiere non stanno più davanti al colpo, la telecamera non corre quando parte dall'alto girando molto.
 - Partite automatiche: arena (menu a posto) e brughiera fino alla vittoria nel duello; Bosco. In brughiera il sorvegliante della sella dava 40 sbagliati, ma contava come partita il tempo della prova: gliel'ho insegnato, e in due partite nuove dà 0. Nel Bosco ne resta uno, visto anche prima di questo lavoro: il giocatore automatico sale e scende di continuo e i pezzi a terra non finiscono mai.
 - Resta aperto: il giudizio di Davide giocando e gli fps sul suo PC; il suono della mossa si sente solo la prima volta che la prova. `test_bard_ride` con più gruppi insieme sbaglia la lanterna anche sul ramo principale (da sola passa).
+
+## 2026-12-29 — L'equipaggiamento a pezzi entra nel ramo principale
+
+- **Giudizio di Davide** su E5c: "Unisci la pr, va bene". La PR 210 (corpo base, posa, cinque posti, guardaroba, duello e scene) è unita.
+- **Prima di unire** è stato preso l'ultimo ramo principale (la mossa da imparare provata sul campo) e sono state rifatte le prove che toccano sia i vestiti sia quella novità.
+- **Aperto**: gli fps sul PC di Davide con F1 in mezzo all'orda. Poi, quando vuole lui: come si trovano i pezzi, gli altri nove set.

@@ -57,7 +57,7 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - **Lui vede:** la sartoria filmata coi cinque posti, e una corsa nella brughiera con un domatore mescolato.
 - **Com'è venuto:** i set intesi come abiti sono `GearSetData` (nomi, frasi e ritratti di ogni pezzo, da `tools/gear_pictures.py`), e in ogni posto il pezzo della propria classe sta per primo. Il lago delle domande è passato qui invece che in E5c, perché usava la stessa sciarpa del gioco; il duello si veste già dai pezzi, ma le sue prove restano in E5c. I modelli interi delle tre classi non li usa più il gioco: li tiene solo la vetrina, e si tolgono in E5c.
 
-### E5c. Il duello, le scene e la prova generale (fatto il 2026-12-29, aspetta il giudizio di Davide e gli fps)
+### E5c. Il duello, le scene e la prova generale (fatto il 2026-12-29; giudizio: "Unisci la pr, va bene"; restano gli fps sul PC di Davide)
 
 - Duello: volto nelle caselle, presa del boss (la mano gli gira attorno ai fianchi: si misura con ogni busto e ogni gambe), vittoria, caduta.
 - Ingresso e caduta del boss nella tana, lago delle domande (lì sta senza sciarpa), hub, Terra intatta, Bosco.
