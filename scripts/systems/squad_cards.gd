@@ -12,6 +12,8 @@ const RUN_LEAST: float = 3.0
 const RUN_SHARE: float = 7.0
 const LEAST_STEP: float = 0.004
 const DOWN_TALL: float = 0.45
+## Mentre un mostro prova una mossa: più vicino di così alla sua strada un compagno non si vede.
+const LANE: float = 1.5
 
 var _squad: Squad
 var _config: CardSceneConfig
@@ -19,6 +21,13 @@ var _cast: CardCast
 var _turn: float = 0.0
 var _tint: Color = Color.WHITE
 var _cheering: float = -1.0
+# Chi prova una mossa (-1 = nessuno), dove si vede, e la strada del colpo.
+var _trier: int = -1
+var _posed: Vector2 = Vector2.INF
+var _lift: float = 0.0
+var _looks_right: bool = true
+var _lane_from: Vector2 = Vector2.INF
+var _lane_to: Vector2 = Vector2.INF
 # Dov'è chi corre accanto all'altro, e se è già partito.
 var _runner: Vector2 = Vector2.INF
 # Com'era ognuno prima: dove si vedeva, se si vedeva, il verso, il balzo in corso.
@@ -44,11 +53,67 @@ func start(card: CardData, turn: float, config: CardSceneConfig) -> CardCast:
 	_config = config
 	if _cast == null:
 		_remember()
+	_let_try(-1)
 	_cast = _cast_of(card)
 	_turn = turn
 	_cheering = -1.0
 	_runner = Vector2.INF
 	return _cast
+
+
+## La mossa da imparare (MoveTrial): il mostro i la proverà qui. Se è quello cavalcato esce dalla bestia.
+func start_trial(i: int, config: CardSceneConfig) -> CardCast:
+	_config = config
+	if _cast == null:
+		_remember()
+	_let_try(i)
+	_cheering = -1.0
+	_posed = Vector2.INF
+	_cast = CardCast.new()
+	if not _is_here(i) or (i == _squad._ridden and not _squad._steed):
+		_let_try(-1)
+		return _cast
+	_cast.kind = CardCast.Kind.MONSTER
+	_cast.who = PackedInt32Array([i])
+	_cast.at = _spot(i)
+	_cast.size = _size(i)
+	_cast.can_act = not _squad._is_down(i)
+	_cast.floats = _squad._floats(i)
+	_cast.tamer_rides = _squad._ridden >= 0 and i != _squad._ridden
+	return _cast
+
+
+func trier() -> int:
+	return _trier
+
+
+func _let_try(i: int) -> void:
+	if _trier == i:
+		return
+	_trier = i
+	_squad._settle_inside()
+
+
+func act(move: TechniqueData, seconds: Vector3) -> void:
+	var bones: FieldBones = _squad._bones_of(_trier) if _trier >= 0 else null
+	if bones != null:
+		bones.act(bones.config.role_of(move), seconds)
+
+
+func leap(seconds: float) -> void:
+	if _trier >= 0 and _squad._bones_of(_trier) != null:
+		_squad._bones[_trier].jump(seconds)
+
+
+func pose(at: Vector2, lift: float, looks_right: bool) -> void:
+	_posed = at
+	_lift = lift
+	_looks_right = looks_right
+
+
+func clear_lane(from: Vector2, to: Vector2) -> void:
+	_lane_from = from
+	_lane_to = to
 
 
 ## Da che parte lo si guarda davvero.
@@ -90,6 +155,7 @@ func release() -> void:
 			_squad._bones[i].buried = 1.0
 		if _squad._bones_of(i) != null:
 			_squad._bones[i].stand_on(PackedFloat32Array(), Vector3.ZERO, 1.0)
+	_let_try(-1)
 
 
 func _remember() -> void:
@@ -249,12 +315,14 @@ func advance(delta: float) -> void:
 		var sprite: Sprite3D = _squad._view_sprites[i]
 		var at: Vector2 = _spot(i)
 		sprite.modulate = Color.WHITE
-		if i == _squad._ridden:
+		if i == _trier:
+			_try(i, delta)
+		elif i == _squad._ridden:
 			# Porta il domatore: si vede sempre, con lui.
 			_squad._views[i].visible = true
 			_squad._carry(i, _squad.monsters[i], delta)
 		else:
-			_squad._views[i].visible = is_cast or (at - _cast.at).dot(toward) < AHEAD
+			_squad._views[i].visible = is_cast or ((at - _cast.at).dot(toward) < AHEAD and not _is_in_lane(at))
 			var step: Vector2 = Vector2.ZERO
 			if _cast.kind == CardCast.Kind.PAIR and i == _cast.who[1] and _runner.is_finite():
 				step = _run(delta)
@@ -278,6 +346,23 @@ func advance(delta: float) -> void:
 			_squad._bones[i].follow(_squad._shadow_look(i))
 			if _squad._views[i].visible and i != _squad._ridden:
 				_squad._bones[i].stand_on(_footing(i), _squad._views[i].global_position, _squad._sprite_size(i))
+
+
+# Chi prova la mossa, dove dice il regista.
+func _try(i: int, delta: float) -> void:
+	var sprite: Sprite3D = _squad._view_sprites[i]
+	_squad._views[i].visible = true
+	_squad._place_view(i, _posed if _posed.is_finite() else _cast.at)
+	sprite.flip_h = _looks_right != _squad._faces_right(i)
+	if _squad._is_down(i):
+		_squad._lay_down(i, 0.0, delta)
+		return
+	_squad._animate(i, _squad.monsters[i], Vector2.ZERO, delta)
+	sprite.position.y += _lift
+
+
+func _is_in_lane(at: Vector2) -> bool:
+	return _trier >= 0 and _lane_from.is_finite() and Geometry2D.get_closest_point_to_segment(at, _lane_from, _lane_to).distance_to(at) < LANE
 
 
 func _footing(i: int) -> PackedFloat32Array:

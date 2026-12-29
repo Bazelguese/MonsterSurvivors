@@ -300,8 +300,8 @@ func _test_level_up_pause() -> bool:
 	_check(group, "registro di playtest: imparate e sostituite", report.contains("Mosse imparate: Rend (%s" % mole_name) and report.contains("Mosse sostituite: Chomp al posto di Caltrops (%s" % turtle_name) and report.contains("Mosse rifiutate: nessuna"), report)
 	# Le carte: tasto 1, il gioco riparte.
 	await _key(KEY_1)
-	await _until(func() -> bool: return not _level_up_open)
-	await _wait(0.3)
+	# Dopo la scelta chi la riceve esulta e la telecamera torna (CardScene).
+	await _until(func() -> bool: return not _level_up_open and _time.sim_speed > 0.0)
 	_check(group, "carta scelta: il gioco riparte, nessuna proposta in attesa", not _level_up_open and _time.sim_speed > 0.0 and _moves.pending_moves(_mole).is_empty() and _moves.pending_moves(_turtle).is_empty(), "sim_speed %.2f" % _time.sim_speed)
 	return true
 
@@ -562,7 +562,7 @@ func _test_pact_and_recruit() -> void:
 	_check(group, "tasto 3: rifiutata; Battering Ram aspetta ancora", _eq(_moves.refused_moves(_mole), [shower]) and _eq(_moves.pending_moves(_mole), [ram]) and _screen.shown_page() == "", _names(_moves.pending_moves(_mole)))
 	await _wait(SETTLE)
 	await _key(KEY_1)
-	await _until(func() -> bool: return not _level_up_open)
+	await _until(func() -> bool: return not _level_up_open and _time.sim_speed > 0.0)
 	# Il reclutato ha già Battering Ram (come se una carta gliel'avesse data):
 	# alla pausa dopo non gli si propone.
 	var start: Array[TechniqueData] = [_mole_data.first_start_moves(1)[0], ram]
@@ -574,7 +574,7 @@ func _test_pact_and_recruit() -> void:
 	await _wait(SETTLE)
 	_check(group, "la mossa che ha già non gli si propone: carte senza proposta", _level_up_open and _screen.shown_page() == "" and _learning_opens == opens and _moves.pending_moves(_mole).is_empty() and _squad.moves_of(_mole).has(ram), _names(_squad.moves_of(_mole)))
 	await _key(KEY_1)
-	await _until(func() -> bool: return not _level_up_open)
+	await _until(func() -> bool: return not _level_up_open and _time.sim_speed > 0.0)
 	_check(group, "fine: il gioco va avanti", _time.sim_speed > 0.0 and not _moves.is_open(), "")
 
 
