@@ -747,7 +747,14 @@ const FILM_F3C: Array[Array] = [
 	["furetto_mascherato", "melontano", ""], ["medusa_ciclope", "melontano+doppianana", ""],
 	["talpa_geode", "camamelonte", "second"], ["tasso_occhi", "camamelonte", "second"], ["furetto_mascherato", "macedonia", "again"], ["tartaruga_cyborg", "macedonia*", "again"],
 ]
-const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C}
+## Gli otto mostri nuovi (--set=otto): ognuno a digiuno, poi con un frutto.
+const FILM_EIGHT: Array[Array] = [
+	["falena", "", ""], ["falena", "kumquattro", ""], ["scarabeo", "", ""], ["scarabeo", "cocomerone", ""],
+	["barracuda", "", ""], ["barracuda", "susinferno", ""], ["sfinge", "", ""], ["sfinge", "melontano", ""],
+	["squalo", "", ""], ["squalo", "doppianana*", ""], ["lombrico", "", ""], ["lombrico", "susinferno", ""],
+	["coniglio", "", ""], ["coniglio", "carambolata", ""], ["leone", "", ""], ["leone", "boomerancia", "next"],
+]
+const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C, "otto": FILM_EIGHT}
 
 
 func _film_tour() -> void:

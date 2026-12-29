@@ -91,6 +91,20 @@ func _test_falena() -> void:
 	# Il raggio: un presagio ogni attacco, non ogni scatto.
 	await _strike_at(["susinferno"], [Vector2(4, 0)], 0.9, false)
 	_check(_placed >= 1 and _placed <= 2 and _lost(0) > 0.0, "il raggio ne lascia uno per attacco", [_placed, _lost(0)])
+	# Con gli attacchi più svelti si rinnova prima di aver colpito: il presagio passa avanti, una volta.
+	var beams: FruitBeams = _flying.beams()
+	var beam: FruitBeams.Beam = beams._beams[WHO]
+	var marks: Array[bool] = []
+	for omen: bool in [true, false, false]:
+		if marks.size() == 2:
+			beams._strike(beam)
+		var volley: FruitShots.Volley = _squad._fruits._volley(WHO, _squad._fruits.recipe(WHO), _squad._fruits._own_attack(WHO), Vector2.ZERO, there)
+		volley.attack.counts_struck = omen
+		if not omen:
+			volley.attack.omen = null
+		beams.hold(WHO, volley)
+		marks.append(beam.hits[0].omen != null and beam.hits[0].counts_struck)
+	_check(marks == ([true, true, false] as Array[bool]), "raggio svelto: il presagio aspetta lo scatto, poi basta", marks)
 
 
 func _test_leone() -> void:
@@ -135,6 +149,26 @@ func _test_scarabeo() -> void:
 	_squad._attack_timer[WHO] = 0.0
 	await _keep(WHO, 0.05)
 	_check(_first().radius <= data.base_shot.radius * area * maxf(CONFIG.size_most, _first().volley.recipe.size) + 0.01, "calore e Cocomerone insieme non passano il massimo", [_first().radius, area])
+	# Nemmeno con la carica piena e coi bocconi, che crescono da soli: in volo, sul posto e col raggio.
+	for name: String in ["mangostanco*", "fragolosa*"]:
+		for road: String in ["boomerancia", "", "susinferno"]:
+			await _strike_at([name] if road == "" else [name, road], [Vector2(1, 0)], 0.0)
+			_squad._gauges.gain(WHO, 99.0)
+			_squad._fruits._paces[WHO].waited = 99.0
+			_squad._fruits._paces[WHO].eaten = 99.0
+			_squad._attack_timer[WHO] = 0.0
+			_areas.clear()
+			await _keep(WHO, 0.05)
+			var share: float = 0.0
+			match road:
+				"boomerancia":
+					_flying._grow(_first(), 99)
+					share = _first().radius / (data.base_shot.radius * area)
+				"susinferno":
+					share = _flying.beams()._width(_flying.beams()._beams[WHO].volley) / (data.base_shot.beam_width * area)
+				_:
+					share = _areas[0].size / (data.base_attack_range * area)
+			_check(share > 1.9 and share <= CONFIG.size_most + 0.01, "calore pieno, %s%s: al più quattro volte" % [name, "" if road == "" else " e " + road], share)
 	_squad._gauges.gain(WHO, -99.0)
 
 
@@ -215,6 +249,8 @@ func _guardian(name: String) -> void:
 	_check(beam.lines[0][0].distance_to(tamer) < 0.8 and _lost(0) > 0.0, "Susinferno: il raggio parte da lui", [beam.lines[0][0], _lost(0)])
 	await _strike_at(["fantasmango"], [foe], 0.1)
 	_check(_lost(0) > 0.0, "Fantasmango: colpisce")
+	await _strike_at(["trapera"], [foe, foe + Vector2(0.3, 0.2)])
+	_check(_lost(0) > 0.0 and _lost(1) > 0.0, "Trapera: trapassa anche chi gli sta addosso", [_lost(0), _lost(1)])
 	_put_tamer(Vector2.ZERO)
 
 
@@ -227,6 +263,14 @@ func _test_right_hand() -> void:
 	_squad._throw_splinter(WHO, _squad.monsters[WHO], true)
 	var after: Array = [_squad._attack_timer[WHO], _squad._fruits._paces[WHO].rush, _squad._fruits._paces[WHO].waited, _squad._fruits.recipe(WHO).fired]
 	_check(_areas.size() == 2 and before == after, "Braccio destro: due schegge, e il ritmo dell'attacco non cambia", [_areas.size(), before, after])
+	# Nemmeno di chi è il turno, coi frutti che prendono in prestito i compagni.
+	await _strike_at(["concedro", "camamelonte"], [Vector2(3.0, 0.0)], 0.1)
+	var guests: FruitGuests = _squad._fruits._guests
+	guests._call_left.erase(WHO)
+	var turn: Array = [guests.face_of(WHO), guests._last_face.get(WHO, -1), guests._call_left.get(WHO, 0.0)]
+	_volleys.clear()
+	_squad._throw_splinter(WHO, _squad.monsters[WHO], true)
+	_check(_volleys.size() == 1 and turn == [guests.face_of(WHO), guests._last_face.get(WHO, -1), guests._call_left.get(WHO, 0.0)], "Braccio destro: non chiama compagni e non passa il turno della forma", [_volleys.size(), turn])
 	_put_tamer(Vector2.ZERO)
 
 
@@ -239,12 +283,30 @@ func _test_faces() -> void:
 	_bring("squalo", 1)
 	await _strike_at(["camamelonte"], [tamer + Vector2(2.0, 0.0)], 0.05, false)
 	_check(_volleys.size() == 1 and _volleys[0].from.is_equal_approx(tamer) and _first().home.is_equal_approx(tamer), "lo squalo con la forma di chi difende parte dal domatore", _volleys.map(func(one: FruitShots.Volley) -> Vector2: return one.from))
+	# Il compagno che chiama, invece, parte da chi l'ha chiamato.
+	_squad.replace_monster(JELLY, load("res://data/monsters/leone.tres"), 1, null)
+	_squad._fruits._guests._faces[WHO] = BIRD
+	_volleys.clear()
+	_squad._fruits._wear_face(WHO, _with(["camamelonte", "concedro"]), Vector2.ZERO)
+	for one: FruitShots.Volley in _volleys:
+		var own: bool = one.shot.from_tamer
+		_check(one.from.is_equal_approx(tamer if own else Vector2.ZERO), "forma della sfinge e Concedro: %s" % ("la sua scheggia parte dal domatore" if own else "il leone parte dallo squalo"), one.from)
+	_check(_volleys.any(func(one: FruitShots.Volley) -> bool: return not one.shot.from_tamer), "e il leone è stato chiamato", _volleys.size())
 	for spot: int in [JELLY, BIRD]:
 		_squad.replace_monster(spot, load("res://data/monsters/squalo.tres"), 1, null)
 	_bring("sfinge", 1)
 	await _strike_at(["camamelonte"], [Vector2(-2.0, 0.0)], 0.05, false)
 	_check(_volleys.size() == 1 and _volleys[0].from.is_zero_approx() and _first().home.is_zero_approx(), "la sfinge con la forma dello squalo parte da sé", _volleys.map(func(one: FruitShots.Volley) -> Vector2: return one.from))
 	_put_tamer(Vector2.ZERO)
+
+
+# La ricetta di questi frutti, mangiati adesso.
+func _with(names: Array) -> FruitRecipe:
+	_squad.empty_fruits(WHO)
+	for name: String in names:
+		_squad.eat(WHO, _fruit(name))
+	_squad._fruits._guests._call_left.erase(WHO)
+	return _squad._fruits.recipe(WHO)
 
 
 # --- Squalo e lombrico ----------------------------------------------------------------

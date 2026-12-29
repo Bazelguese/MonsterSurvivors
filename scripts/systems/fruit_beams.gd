@@ -19,6 +19,8 @@ class Beam:
 	var hits: Array[AttackInfo] = []
 	var lines: Array[PackedVector2Array] = []
 	var row: int = 0
+	## Se ha già colpito da quando il mostro l'ha rinnovato.
+	var struck: bool = true
 	## Da quanto è acceso.
 	var age: float = 0.0
 	## Chi va di nemico in nemico (BaseShotData.beam_chains): da chi passa, una fila per copia.
@@ -77,6 +79,12 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		# La carica che non è ancora uscita passa avanti: con gli attacchi più svelti il raggio si
 		# rinnova prima di aver colpito.
 		volley.burst += beam.volley.burst
+		if not beam.struck:
+			# E così il presagio e quello che accende un attacco.
+			var waiting: AttackInfo = beam.volley.attack
+			volley.attack.omen = waiting.omen if volley.attack.omen == null else volley.attack.omen
+			volley.attack.counts_struck = volley.attack.counts_struck or waiting.counts_struck
+	beam.struck = false
 	beam.volley = volley
 	beam.shapes.clear()
 	beam.row = _shots.row_of(volley, 0)
@@ -175,6 +183,7 @@ func _hops(volley: FruitShots.Volley) -> bool:
 
 
 func _strike(beam: Beam) -> void:
+	beam.struck = true
 	var volley: FruitShots.Volley = beam.volley
 	var sweeps: bool = _sweeps(volley)
 	var spin: float = deg_to_rad(volley.shot.beam_spin)

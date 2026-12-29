@@ -229,9 +229,9 @@ func start_of(i: int, shot: BaseShotData, origin: Vector2) -> Vector2:
 
 
 ## Quanto è più largo il colpo per la riserva del mostro (il calore dello scarabeo), entro il massimo
-## che un colpo può crescere.
-func heat(i: int) -> float:
-	var made: FruitRecipe = recipe(i)
+## che un colpo può crescere: made è la ricetta con cui parte, carica e bocconi compresi (vuota =
+## quella di chi aspetta).
+func heat(i: int, made: FruitRecipe = recipe(i)) -> float:
 	var hot: float = _squad._gauges.base_area(i)
 	return hot if made == null else minf(hot, maxf(_squad.fruit_config.size_most / made.size, 1.0))
 
@@ -309,6 +309,8 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 		return false
 	if _wear_face(i, made, a, boost, wider):
 		return true
+	# La Squadra ha contato il calore senza la carica e i bocconi di questo attacco.
+	size *= heat(i, made) / heat(i)
 	var attack: AttackInfo = _own_attack(i)
 	var around: bool = shape == TechniqueData.Shape.CIRCLE and not made.shot.at_target
 	var target: Vector2 = _squad.horde.nearest_enemy_position(a, sight(i, size)) if around else b
@@ -341,7 +343,7 @@ func answer(i: int, a: Vector2, b: Vector2, size: float) -> bool:
 	_paces[i] = Pace.new()
 	_paces[i].waited = 0.0
 	_paces[i].rush = kept.rush - 1 if made.rush_step > 0.0 else kept.rush
-	var fires: bool = fire_area(i, TechniqueData.Shape.CIRCLE, a, b, size)
+	var fires: bool = _guests.unmoved(i, fire_area.bind(i, TechniqueData.Shape.CIRCLE, a, b, size))
 	_paces[i] = kept
 	made.fired = fired
 	return fires
@@ -354,11 +356,11 @@ func _wear_face(i: int, made: FruitRecipe, from: Vector2, boost: float = 1.0, wi
 	if face < 0:
 		return false
 	var form: FruitRecipe = made.as_form(_squad.monsters[face].base_shot)
-	from = start_of(i, form.shot, from)
-	var target: Vector2 = _squad._densest_group if form.sky else _squad.horde.nearest_enemy_position(from, _sight(i, form, 0.0))
+	var start: Vector2 = start_of(i, form.shot, from)
+	var target: Vector2 = _squad._densest_group if form.sky else _squad.horde.nearest_enemy_position(start, _sight(i, form, 0.0))
 	if not target.is_finite():
 		return false
-	var volley: FruitShots.Volley = _volley(i, form, _faced(i, face), from, target)
+	var volley: FruitShots.Volley = _volley(i, form, _faced(i, face), start, target)
 	_guests.turn_face(i)
 	if made.own_too:
 		# Quello vero resta il suo.
@@ -405,7 +407,7 @@ func _strike_spot(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape,
 		if k > 0:
 			hit.damage = volley.whole_damage()
 		volley.mark(hit, volley.heading + copy.turn).tint = made.tint(k)
-		hit.single_target = made.shot.one_only and made.size <= 1.0
+		hit.single_target = made.shot.one_only and made.size <= 1.0 and not made.drills
 		var side: Vector2 = FruitShots.sideways(volley, copy)
 		var reach: Vector2 = (b - a).rotated(copy.turn)
 		if shape == TechniqueData.Shape.LINE:
@@ -637,7 +639,8 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.copies = made.arrange(_squad.fruit_config.stem_lane, _squad.fruit_config.wave_most)
 	# Un'onda è un'area: la allarga l'Area, non la Portata.
 	volley.reach = 1.0 if made.shot.spreads else _squad._stat_multiplier(i, MonsterData.Stat.REACH) * (1.0 if made.beam else made.far)
-	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA) * heat(i)
+	volley.heat = heat(i, made)
+	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA) * volley.heat
 	return volley
 
 

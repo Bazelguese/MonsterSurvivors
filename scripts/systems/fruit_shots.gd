@@ -55,6 +55,8 @@ class Volley:
 	## Le sue statistiche: Portata e Area.
 	var reach: float = 1.0
 	var area: float = 1.0
+	## Quanto dell'Area viene dalla riserva del mostro (il calore).
+	var heat: float = 1.0
 	## Quanto è più forte e più largo solo il colpo vero (la carica della talpa).
 	var boost: float = 1.0
 	var wider: float = 1.0
@@ -122,6 +124,7 @@ class Volley:
 		made.owner = owner
 		made.reach = reach
 		made.area = area
+		made.heat = heat
 		made.drop_at = drop_at
 		return made
 
@@ -767,6 +770,7 @@ func split(volley: Volley, maker: FruitRecipe.Maker, count: int, touched: Dictio
 	pips.from = place
 	pips.reach = volley.reach * config.pip_reach
 	pips.area = volley.area
+	pips.heat = volley.heat
 	pips.attack = volley.attack
 	pips.is_orphan = volley.is_orphan
 	# Quelli di un raggio fanno quanto ha fatto lui da quando si è diviso l'ultima volta.
@@ -893,7 +897,7 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 func _grow(one: Shot, count: int) -> void:
 	one.eaten += count
 	var grown: float = one.volley.recipe.grown(one.eaten)
-	one.radius = one.first_radius * minf(grown, maxf(config.size_most / one.volley.recipe.size, 1.0))
+	one.radius = one.first_radius * minf(grown, maxf(config.size_most / (one.volley.recipe.size * one.volley.heat), 1.0))
 	one.attack.damage = one.first_damage * grown
 
 

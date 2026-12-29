@@ -127,6 +127,24 @@ func turn_face(i: int) -> void:
 		_faces.erase(i)
 
 
+## Fa quello che gli si chiede senza che i compagni ci mettano il loro e senza passare il turno della
+## forma: è una risposta, non l'attacco di i.
+func unmoved(i: int, attack: Callable) -> bool:
+	var face: int = face_of(i)
+	var last: int = _last_face.get(i, -1)
+	var call_left: float = _call_left.get(i, 0.0)
+	_call_left[i] = INF
+	var fired: bool = attack.call()
+	_call_left[i] = call_left
+	for one: Array in [[_faces, face], [_last_face, last]]:
+		var kept: Dictionary = one[0]
+		if one[1] < 0:
+			kept.erase(i)
+		else:
+			kept[i] = one[1]
+	return fired
+
+
 ## Il mostro i attacca da from: ci mettono il loro anche i compagni, coi loro frutti e nella forma
 ## che vola. every: ogni quanto, al più, li chiama.
 func call_mates(i: int, made: FruitRecipe, from: Vector2, every: float) -> void:
