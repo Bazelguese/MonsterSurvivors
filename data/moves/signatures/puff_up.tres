@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/puff_up.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/opener.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/puff_up.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +15,7 @@ type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 3
+vfx_sheet = ExtResource("vfx_own")
 radius = 3.0
 damage = 3.0
 cooldown = 10.0

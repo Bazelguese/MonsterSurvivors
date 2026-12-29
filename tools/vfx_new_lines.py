@@ -370,3 +370,12 @@ NEW_EXTRA_LIBRARY += FOUR_EXTRA_LIBRARY
 NEW_HITS |= FOUR_HITS
 for _kind, _moves in FOUR_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Elefante d'argilla, pesce palla, upupa e formica corazzata anche, con Pinpoint.
+from vfx_group_five import FIVE_EXTRA_LIBRARY, FIVE_HITS, FIVE_LINKS, FIVE_SHEETS, FIVE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= FIVE_SHEETS
+NEW_VOLUMES |= FIVE_VOLUMES
+NEW_LINKS |= FIVE_LINKS
+NEW_EXTRA_LIBRARY += FIVE_EXTRA_LIBRARY
+NEW_HITS |= FIVE_HITS

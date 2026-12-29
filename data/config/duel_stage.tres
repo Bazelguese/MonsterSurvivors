@@ -217,6 +217,15 @@
 [ext_resource type="Resource" path="res://data/vfx/base_slashes_hit.tres" id="base_slashes_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_maw_hit.tres" id="base_maw_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_siphon_hit.tres" id="base_siphon_hit"]
+[ext_resource type="Resource" path="res://data/vfx/clay_cast_hit.tres" id="clay_cast_hit"]
+[ext_resource type="Resource" path="res://data/vfx/memory_lane_hit.tres" id="memory_lane_hit"]
+[ext_resource type="Resource" path="res://data/vfx/puff_up_hit.tres" id="puff_up_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hot_air_hit.tres" id="hot_air_hit"]
+[ext_resource type="Resource" path="res://data/vfx/rekindle_hit.tres" id="rekindle_hit"]
+[ext_resource type="Resource" path="res://data/vfx/full_bloom_hit.tres" id="full_bloom_hit"]
+[ext_resource type="Resource" path="res://data/vfx/follow_the_leader_hit.tres" id="follow_the_leader_hit"]
+[ext_resource type="Resource" path="res://data/vfx/crunch_time_hit.tres" id="crunch_time_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pinpoint_hit.tres" id="pinpoint_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -854,6 +863,15 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("pinpoint_hit"): 0.19,
+ExtResource("crunch_time_hit"): 0.23,
+ExtResource("follow_the_leader_hit"): 0.33,
+ExtResource("full_bloom_hit"): 0.33,
+ExtResource("rekindle_hit"): 0.23,
+ExtResource("hot_air_hit"): 0.17,
+ExtResource("puff_up_hit"): 0.25,
+ExtResource("memory_lane_hit"): 0.27,
+ExtResource("clay_cast_hit"): 0.23,
 ExtResource("hoist_hit"): 0.21,
 ExtResource("frill_fright_hit"): 0.23,
 ExtResource("updraft_glide_hit"): 0.33,

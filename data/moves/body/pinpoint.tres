@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/duel_moves/body/pinpoint.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/pinpoint.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="change_0"]
 script = ExtResource("alt_change")
@@ -42,6 +43,7 @@ leaves_element_state = false
 body_part = 10
 damage_class = 1
 shape = 1
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 8.0
 radius = 1.2
 damage = 16.0
