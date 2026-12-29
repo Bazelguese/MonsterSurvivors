@@ -31,8 +31,9 @@ enum Hold { NONE, TERROR, STUN, PIN }
 ## colpi. LURE: in quel turno il boss attacca solo lui. PIERCE: la resistenza non conta. BURST, BOLT:
 ## ogni due attacchi, danni in più o un fulmine. DOWNED: di più se il boss è a terra. SEED: fiorisce il
 ## giro dopo. LEECH: recupera una parte del danno. LENGTHEN: gli stati del boss durano di più. READY:
-## interviene a forza piena anche se ha agito. SHIELD: uno scudo a chi ha meno vita.
-enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HITS, NTH_ROUND, MATE_ADDS, GHOST, MATE_BOOST, GAMBLE, TIRED, STREAK, CHARGE, FOCUS, DISTRACT, STAGGER, AMBUSH, GUARD_TAMER, FRIGHTEN, FEWER, LURE, PIERCE, BURST, BOLT, DOWNED, SEED, LEECH, LENGTHEN, READY, SHIELD }
+## interviene a forza piena anche se ha agito. SHIELD: uno scudo a chi ha meno vita. UNNOTICED: il boss lo
+## punta meno. MATE_MARK: il segno del compagno che ha agito prima. SURPRISE: un frutto a caso ogni giro.
+enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HITS, NTH_ROUND, MATE_ADDS, GHOST, MATE_BOOST, GAMBLE, TIRED, STREAK, CHARGE, FOCUS, DISTRACT, STAGGER, AMBUSH, GUARD_TAMER, FRIGHTEN, FEWER, LURE, PIERCE, BURST, BOLT, DOWNED, SEED, LEECH, LENGTHEN, READY, SHIELD, UNNOTICED, MATE_MARK, SURPRISE }
 
 @export var display_name: String = ""
 ## "Nell'orda, i colpi ..." e "Nel duello: ...".

@@ -3,12 +3,12 @@ extends RefCounted
 ## La strada di un colpo: dov'è dopo tanta strada fatta. Solo geometria. È fatta di pezzi, uno
 ## dopo l'altro: avanti (OUT), indietro fino al mostro (HOME), in giro attorno a lui (RING) o
 ## allargandosi (SPIRAL), avanti ma piegando (SEEK, BOUNCE: dove, lo dice chi la percorre con bend),
-## nascosto (HIDE), in giro attorno al domatore (GUARD).
+## nascosto (HIDE), in giro attorno al domatore (GUARD), giù dal cielo (FALL: sempre il primo).
 ## Un pezzo comincia dove finisce quello prima, e si ricorda da dove la prima volta che ci si
 ## arriva: il mostro intanto si muove.
 
 ## Quelli dopo RING finiscono dove capita: chi viene dopo parte da lì, nel verso in cui si andava.
-enum Leg { OUT, HOME, RING, SPIRAL, SEEK, BOUNCE, HIDE, GUARD }
+enum Leg { OUT, HOME, RING, SPIRAL, SEEK, BOUNCE, HIDE, GUARD, FALL }
 ## Un giro comincia dal mostro e si apre in tanta strada.
 const RING_OPENS: float = 1.0
 ## Quanto resta nascosto, e quanta strada fa appena ricompare.
@@ -123,6 +123,26 @@ static func make(steps: Array[Step], from: Vector2, heading: float, shot: BaseSh
 			if piece.step == null:
 				piece.step = step
 	road._pieces[0].start = from
+	return road
+
+
+## Prima di tutto cade dal cielo in start, in tanta strada; bare = e non fa altro.
+func fall_first(length: float, start: Vector2, bare: bool) -> void:
+	var piece: Piece = Piece.new()
+	piece.kind = Leg.FALL
+	piece.length = length
+	piece.start = start
+	piece.angle = _pieces[0].angle
+	if bare:
+		_pieces.clear()
+	_pieces.insert(0, piece)
+	now_leg = Leg.FALL
+
+
+## Cade in at, e basta (chi poi salta sceglie dopo dove andare).
+static func falling(at: Vector2, heading: float, length: float) -> ShotRoad:
+	var road: ShotRoad = straight(at, heading, length)
+	road.fall_first(length, at, true)
 	return road
 
 
@@ -291,7 +311,8 @@ func _enter(owner: Vector2) -> void:
 	if piece.kind == Leg.HOME and _is_loose(_k):
 		if not piece.start.is_finite():
 			piece.start = _spot(_k - 1, before.length, owner)
-		piece.length = maxf(piece.start.distance_to(owner), 0.5)
+		# Un'onda si richiude da quanto si è aperta.
+		piece.length = maxf(piece.start.distance_to(owner), before.length if _spreads and before.kind == Leg.OUT else 0.5)
 
 
 ## Se adesso si muove col mostro.
@@ -406,7 +427,7 @@ func _spot(k: int, gone: float, owner: Vector2) -> Vector2:
 		return owner + (_ring_end(k) if _after_ring(k) else beside)
 	if not piece.start.is_finite():
 		piece.start = _spot(k - 1, _pieces[k - 1].length, owner)
-	if piece.kind == Leg.HIDE:
+	if piece.kind == Leg.HIDE or piece.kind == Leg.FALL:
 		return piece.start
 	if piece.kind != Leg.HOME:
 		return piece.start + Vector2.from_angle(piece.angle) * along

@@ -113,6 +113,12 @@ FRUITS = {
     # --- Cosa sono
     "susinferno": ("Susinferno", "BODY", "POOL", "sono un raggio continuo", "una pozza sotto il boss: 5 danni a turno, per 2 turni", {"body": "BEAM"},
         {"beam_share": 1.25, "duel_amount": 5, "duel_turns": 2}, {"beam_share": 2.5, "beam_reach": 1.5, "duel_amount": 7.5, "duel_turns": 2}),
+    "melontano": ("Melontano", "BODY", "UNNOTICED", "cadono dal cielo sul gruppo più fitto", "in quel turno il boss lo punta la metà", {"body": "SKY"},
+        {"size": 1.5, "damage": 1.3, "duel_amount": 0.5}, {"size": 2.2, "damage": 2, "duel_amount": 0.25}),
+    "camamelonte": ("Camamelonte", "BODY", "MATE_MARK", "hanno la forma dell'attacco di un compagno, a turno", "lascia il segno del compagno che ha agito prima", {"body": "MATE"},
+        {"duel_amount": 0}, {"own_too": True, "duel_amount": 1}),
+    "macedonia": ("Macedonia", "BODY", "SURPRISE", "ogni volta hanno l'effetto di un frutto a caso", "ogni giro l'effetto di un frutto a caso", {"body": "SURPRISE"},
+        {"draws": 1, "duel_count": 1}, {"draws": 2, "duel_count": 2}),
 }
 # Le pagine del pannello di prova, al massimo nove frutti l'una (i tasti 1-9).
 PAGES = [
@@ -122,7 +128,7 @@ PAGES = [
     ["trapera", "melagranata", "lamponembo", "coccolpo", "uvalanga", "semelone", "succhiamora", "dominespola", "tamarapido"],
     ["pomodorosso", "languria", "scivolanana", "fiacco_india", "cacaos", "albiscossa", "limalimone", "melamarcia"],
     ["ribrezzo", "nocciolo_duro", "inchiodurian", "fichiodi", "corazzucca"],
-    ["susinferno"],
+    ["susinferno", "melontano", "camamelonte", "macedonia"],
 ]
 
 # mostro: i numeri del suo colpo quando vola
@@ -158,7 +164,8 @@ SHEETS = {
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.
 COMMON = {"nail_sheet": NAIL_SHEET, "stem_sheet": "fruit_stem", "blast_sheet": "fruit_blast", "seed_sheet": "fruit_seed",
-    "mouth_sheet": "fruit_mouth", "spill_sheet": "fruit_spill"}
+    "mouth_sheet": "fruit_mouth", "spill_sheet": "fruit_spill",
+    "drop_sheet": "fruit_drop", "thud_sheet": "fruit_thud", "column_sheet": "fruit_column"}
 # Nell'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]
 MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
@@ -179,7 +186,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "bolts", "seeds", "spills", "mouths"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "bolts", "seeds", "spills", "mouths", "draws"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 

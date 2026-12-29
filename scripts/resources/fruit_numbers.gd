@@ -76,6 +76,10 @@ extends Resource
 ## Raggio: danno nello stesso tempo, in parti dell'attacco di sempre, e quanto è più lungo.
 @export var beam_share: float = 0.0
 @export var beam_reach: float = 1.0
+## Nella forma di un compagno, ma anche il suo colpo di sempre.
+@export var own_too: bool = false
+## Quanti frutti a caso a ogni attacco.
+@export var draws: int = 0
 @export_group("Nel duello")
 @export var duel_amount: float = 0.0
 ## FRIGHTEN: di quanto indebolisce (duel_amount dice ogni quanto capita).

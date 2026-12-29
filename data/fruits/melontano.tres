@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+size = 1.5
+damage = 1.3
+duel_amount = 0.5
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+size = 2.2
+damage = 2.0
+duel_amount = 0.25
+
+[resource]
+script = ExtResource("1")
+display_name = "Melontano"
+horde_text = "cadono dal cielo sul gruppo più fitto"
+duel_text = "in quel turno il boss lo punta la metà"
+part = 6
+page = 6
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+body = 2
+duel = 35

@@ -123,7 +123,7 @@ func call_mates(i: int, made: FruitRecipe, from: Vector2, every: float) -> void:
 		if recipe == null:
 			recipe = FruitRecipe.make([], data.base_shot)
 		recipe.fired += 1
-		var target: Vector2 = _squad.horde.nearest_enemy_position(from, data.base_shot.reach * _squad._stat_multiplier(j, MonsterData.Stat.REACH))
+		var target: Vector2 = _squad._densest_group if recipe.sky else _squad.horde.nearest_enemy_position(from, data.base_shot.reach * _squad._stat_multiplier(j, MonsterData.Stat.REACH))
 		if not target.is_finite():
 			continue
 		var volley: FruitShots.Volley = as_copy(_squad._fruits._volley(j, recipe, attack, from, target), recipe, FruitRecipe.Maker.MATE)

@@ -73,7 +73,7 @@ func _blast(volley: FruitShots.Volley, places: PackedVector2Array) -> void:
 		if volley.blasts >= _shots.config.bursts_most:
 			return
 		volley.blasts += 1
-		_flash(_shots.config.blast_sheet, place, row, radius / _shots.config.blast_sheet.radius)
+		flash(_shots.config.blast_sheet, place, row, radius / _shots.config.blast_sheet.radius)
 		_shots.shot_moved.emit(place, radius, 0.0, hit)
 
 
@@ -107,7 +107,7 @@ func _recharge(volley: FruitShots.Volley, count: int) -> void:
 func bloom(volley: FruitShots.Volley, place: Vector2, bearer: int) -> void:
 	if volley == null:
 		return
-	_flash(_shots.config.blast_sheet, place, _shots.row_of(volley, 0), 0.5)
+	flash(_shots.config.blast_sheet, place, _shots.row_of(volley, 0), 0.5)
 	_shots.split(volley, FruitRecipe.Maker.SEED, volley.recipe.seeds, {bearer: true}, place, randf() * TAU, true)
 
 
@@ -144,7 +144,8 @@ func _wall(volley: FruitShots.Volley, place: Vector2, heading: float) -> void:
 
 # --- Cosa si vede ---------------------------------------------------------------
 
-func _flash(sheet: VfxSheet, at: Vector2, row: int, grow: float, to: Vector2 = Vector2.INF) -> void:
+## Un disegno che si vede una volta sola in at (o una striscia fino a to).
+func flash(sheet: VfxSheet, at: Vector2, row: int, grow: float, to: Vector2 = Vector2.INF) -> void:
 	var one: Flash = Flash.new()
 	one.sheet = sheet
 	one.at = at
@@ -157,7 +158,7 @@ func _flash(sheet: VfxSheet, at: Vector2, row: int, grow: float, to: Vector2 = V
 
 func show_spill(from: Vector2, to: Vector2, attack: AttackInfo) -> void:
 	var element: TypeData = attack.trace.tint if attack.trace != null and attack.trace.tint != null else attack.attack_type
-	_flash(_shots.config.spill_sheet, from, _shots.config.ramps.row_of(element.color if element != null else Color.WHITE), 1.0, to)
+	flash(_shots.config.spill_sheet, from, _shots.config.ramps.row_of(element.color if element != null else Color.WHITE), 1.0, to)
 
 
 func show_clinging(kinds: PackedByteArray, places: PackedVector2Array, ages: PackedFloat32Array, volleys: Array[RefCounted]) -> void:

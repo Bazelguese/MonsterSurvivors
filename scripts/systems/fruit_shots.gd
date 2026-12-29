@@ -62,6 +62,8 @@ class Volley:
 	## intero (acini e chiodi).
 	var per_second: float = 0.0
 	var burst: float = 0.0
+	## Dove cade, chi viene dal cielo (INF = parte dal mostro).
+	var drop_at: Vector2 = Vector2.INF
 	var whole: float = 0.0
 	## Sono gli acini di un altro attacco.
 	var is_pip: bool = false
@@ -120,6 +122,7 @@ class Volley:
 		made.owner = owner
 		made.reach = reach
 		made.area = area
+		made.drop_at = drop_at
 		return made
 
 
@@ -209,6 +212,7 @@ var _nails: FruitNails = FruitNails.new(self)
 var _beams: FruitBeams = FruitBeams.new(self)
 var _steer: FruitSteer = FruitSteer.new(self)
 var _touch: FruitTouch = FruitTouch.new(self)
+var _sky: FruitSky = FruitSky.new(self)
 var _shots: Array[Shot] = []
 var _stems: Array[Stem] = []
 var _serial: int = 0
@@ -232,6 +236,7 @@ func _ready() -> void:
 	_set_view()
 	for sheet: VfxSheet in config.sheets:
 		_add_view(sheet, config.drawn_max)
+	_sky.open()
 	for n: int in GHOSTS:
 		var ghost: Sprite3D = new_ghost()
 		add_child(ghost)
@@ -278,6 +283,10 @@ func beams() -> FruitBeams:
 
 func touch() -> FruitTouch:
 	return _touch
+
+
+func sky() -> FruitSky:
+	return _sky
 
 
 func stems() -> Array[Stem]:
@@ -363,7 +372,7 @@ func _ask(one: Shot) -> void:
 	var swell: float = road.now_swell
 	var drills: bool = one.volley.recipe.drills
 	trace.single = one.bounces_left > 0 or (not one.volley.shot.pierces and not (drills and one.volley.shot.jumps == 0) and road.now_leg != ShotRoad.Leg.HOME)
-	if road.now_leg == ShotRoad.Leg.HIDE:
+	if road.now_leg == ShotRoad.Leg.HIDE or road.now_leg == ShotRoad.Leg.FALL:
 		one.steps.clear()
 		return
 	if map_shape != null and not drills and swell <= 0.0 and road.now_leg in [ShotRoad.Leg.OUT, ShotRoad.Leg.SEEK, ShotRoad.Leg.BOUNCE]:
@@ -380,7 +389,7 @@ func _ask(one: Shot) -> void:
 		if trace.shove > 0.0:
 			trace.heading = one.direction.angle()
 	one.at = next
-	_feel_ground(one)
+	feel_ground(one)
 	if one.tail > 0.0:
 		one.steps.append(Vector3(next.x, one.floor_y, next.y))
 		if one.steps.size() > one.tail / one.step + 1.5:
@@ -403,7 +412,7 @@ func _ask(one: Shot) -> void:
 
 
 # La pendenza si guarda a ogni domanda: chiederla per ogni colpo a ogni fotogramma costa.
-func _feel_ground(one: Shot) -> void:
+func feel_ground(one: Shot) -> void:
 	if terrain == null or one.volley.shot.sheet.flat:
 		return
 	one.floor_y = terrain.height_at(one.at)
@@ -429,7 +438,7 @@ func _turn(one: Shot) -> bool:
 # tocca), un salto dopo l'altro, e con Boomerancia indietro ripassando da tutti.
 
 # Comincia dalla prossima strada che ha mangiato.
-func _set_out(one: Shot, heading: float, phase: float = 0.0) -> void:
+func set_out(one: Shot, heading: float, phase: float = 0.0) -> void:
 	var steps: Array[ShotRoad.Step] = []
 	if not one.plan.is_empty() and one.plan[0].kind != FruitData.Road.BACK:
 		steps.append(one.plan.pop_front())
@@ -529,7 +538,7 @@ func _goes_on(one: Shot) -> bool:
 		return false
 	one.attack.trace.touched.clear()
 	one.attack.trace.split = one.homeward and one.attack.trace.split
-	_set_out(one, one.direction.angle() if ringed else one.volley.heading)
+	set_out(one, one.direction.angle() if ringed else one.volley.heading)
 	return true
 
 
@@ -576,9 +585,14 @@ func _launch(volley: Volley, k: int) -> Shot:
 		stretch *= pow(config.wave_growth, copy.order)
 	else:
 		from += sideways(volley, copy)
+	if recipe.sky:
+		from = _sky.spot_of(volley, k)
 	var road: ShotRoad = ShotRoad.make(recipe.roads, from, volley.heading + copy.turn, shot, phase - copy.turn, volley.reach, stretch)
 	if shot.spreads:
 		road.beside = wave_start(volley, copy, config)
+	var high: float = maxf(shot.speed * recipe.pace, 0.001) * config.drop_seconds
+	if recipe.sky:
+		road.fall_first(high, from, recipe.roads.is_empty() and not shot.spreads)
 	var hit: AttackInfo = nth(volley.attack, 1, 1.0) if volley.is_copy else nth(volley.attack, k, config.copy_elite_share)
 	if k == 0 and volley.boost != 1.0:
 		var counts: bool = hit.counts_struck
@@ -590,8 +604,14 @@ func _launch(volley: Volley, k: int) -> Shot:
 		if k == 0:
 			one.radius *= volley.wider
 			one.first_radius = one.radius
-		if shot.jumps > 0:
-			_set_out(one, volley.heading + copy.turn, phase - copy.turn)
+		if recipe.sky:
+			# Da qui in poi il suo centro è dove cade, non il mostro.
+			one.owner_gone = true
+			one.home = from
+			if shot.jumps > 0:
+				_take_road(one, ShotRoad.falling(from, volley.heading + copy.turn, high))
+		elif shot.jumps > 0:
+			set_out(one, volley.heading + copy.turn, phase - copy.turn)
 	return one
 
 
@@ -619,6 +639,15 @@ func _new_stem(volley: Volley, row: int) -> Stem:
 ## Da collegare al segnale stem_wanted della Squadra: due colpi sul posto legati, da a a b.
 func on_stem_wanted(volley: Volley, a: Vector2, b: Vector2) -> void:
 	var stem: Stem = _new_stem(volley, row_of(volley, 0))
+	stem.a = a
+	stem.b = b
+	stem.left = config.stem_seconds
+	cut(a, b, stem.attack)
+
+
+## Il picciolo non segue più i suoi due colpi: resta un attimo teso fra a e b.
+func pin_stem(stem: Stem, a: Vector2, b: Vector2) -> void:
+	stem.one = null
 	stem.a = a
 	stem.b = b
 	stem.left = config.stem_seconds
@@ -658,7 +687,7 @@ func _advance_stems(sim_delta: float) -> void:
 # Due colpi che le loro strade hanno portato lontano, o che non si vedono, non li lega più niente.
 func _is_drawn(stem: Stem) -> bool:
 	for one: Shot in [stem.one, stem.other]:
-		if one.travelled < 0.0 or one.road.now_leg == ShotRoad.Leg.HIDE or one.road.now_leg == ShotRoad.Leg.GUARD:
+		if one.travelled < 0.0 or one.road.now_leg in [ShotRoad.Leg.HIDE, ShotRoad.Leg.GUARD, ShotRoad.Leg.FALL]:
 			return false
 	return stem.a.distance_to(stem.b) <= config.stem_longest
 
@@ -707,7 +736,7 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.serial = _serial
 	one.floor_y = 0.0
 	one.climb = 0.0
-	_feel_ground(one)
+	feel_ground(one)
 	one.row = row_of(volley, k)
 	one.stops.clear()
 	one.number = k if is_copy else 0
@@ -759,7 +788,7 @@ func split(volley: Volley, maker: FruitRecipe.Maker, count: int, touched: Dictio
 		pip.attack.trace.touched = touched.duplicate()
 		if volley.shot.jumps > 0:
 			pip.number = 0  # cercano solo il più vicino: sono tanti
-			_set_out(pip, angle, turn)
+			set_out(pip, angle, turn)
 
 
 # Il colpo è finito: se lascia chiodi o un muretto, restano lì.
@@ -838,12 +867,14 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 	var one: Shot = trace.flight as Shot
 	if one != null and volley.recipe.touch_growth > 0.0:
 		_grow(one, places.size())
+	if one != null and one.road.now_leg == ShotRoad.Leg.FALL:
+		one.stops = places.duplicate()  # chi poi salta va da un altro
 	if not trace.quiet:
 		_touch.struck(volley, attack, places)
 	if not trace.split:
 		trace.split = true
 		if volley.recipe.pips > 0:
-			split(volley, FruitRecipe.Maker.PIPS, volley.recipe.pips, trace.touched, places[0], one.direction.angle() if one != null else trace.heading)
+			split(volley, FruitRecipe.Maker.PIPS, volley.recipe.pips, trace.touched, places[0], one.direction.angle() if one != null else trace.heading, one != null and one.road.now_leg == ShotRoad.Leg.FALL)
 	if one != null and _steer.bounce_off(one, places[0]):
 		return
 	if one == null or not trace.single or (volley.shot.jumps > 0 and _jump(one, places[0])):
@@ -1021,11 +1052,15 @@ func _add_view(sheet: VfxSheet, count: int) -> void:
 
 
 func _draw_all() -> void:
+	_sky.begin()
 	for view: View in _views.values():
 		view.count = 0
 	for i: int in _active:
 		var one: Shot = _shots[i]
 		if one.travelled < 0.0 or one.road.now_leg == ShotRoad.Leg.HIDE:
+			continue
+		if one.road.now_leg == ShotRoad.Leg.FALL and one.road.left(one.travelled) > 0.0:
+			_sky.draw_fall(one, floorf(_anim_time * one.volley.shot.sheet.fps) + i * 3.0)
 			continue
 		var sheet: VfxSheet = one.volley.shot.sheet
 		var ahead: float = one.travelled - one.asked
@@ -1054,6 +1089,7 @@ func _draw_all() -> void:
 	_nails.draw()
 	_touch.draw()
 	_beams.draw()
+	_sky.finish()
 	for view: View in _views.values():
 		view.multimesh.visible_instance_count = view.count
 		if view.count > 0:
@@ -1118,6 +1154,20 @@ func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, f
 	var seen: Vector2 = Vector2(toward.dot(_right), toward.dot(_up))
 	seen = seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT
 	_write(sheet, at, _right * seen.x + _up * seen.y, _right * -seen.y + _up * seen.x, _right.cross(_up), grow, frame, row)
+
+
+## Un colpo che viene giù, in at: la scia sopra di lui e il suo disegno a testa in giù (upside: quello
+## di chi esce da terra, capovolto). high: quanto è alto dal terreno.
+func draw_falling(streak: VfxSheet, sheet: VfxSheet, at: Vector3, high: float, streak_grow: float, grow: float, frame: float, row: int, upside: bool) -> void:
+	var toward: Vector3 = _right.cross(_up)
+	_write(streak, at, _right, _up, toward, streak_grow, floorf(_anim_time * streak.fps), row)
+	if sheet.flat:
+		# Il terreno a un foglio steso lo aggiunge già il suo shader.
+		_write(sheet, Vector3(at.x, high, at.z), Vector3.RIGHT, Vector3.BACK, Vector3.UP, grow, 2.0, row)
+	elif upside:
+		_write(sheet, at, _right, -_up, toward, grow, sheet.frame_count * 0.35, row)
+	else:
+		_write(sheet, at, -_up, _right, toward, grow, frame, row)
 
 
 ## Un disegno dritto in piedi coi piedi in at, nato age secondi fa: prima spunta, poi si ripete.

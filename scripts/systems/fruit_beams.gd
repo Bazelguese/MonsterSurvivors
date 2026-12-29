@@ -27,6 +27,9 @@ class Beam:
 	var shapes: Array[PackedVector2Array] = []
 	## Chi sparisce: su chi comincia ogni copia (INF = su nessuno).
 	var starts: PackedVector2Array = PackedVector2Array()
+	## Chi viene dal cielo: dove sta ogni colonna, e dove deve andare.
+	var spots: PackedVector2Array = PackedVector2Array()
+	var goals: PackedVector2Array = PackedVector2Array()
 
 
 var _shots: FruitShots
@@ -58,6 +61,8 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		var foe: Vector2 = _shots.next_foe(_shots.tamer(), volley.heading, volley.shot.beam_length * volley.reach * volley.recipe.long * volley.recipe.beam_reach, 0)
 		if foe.is_finite():
 			volley.heading = (foe - _shots.tamer()).angle()
+			if volley.recipe.sky:
+				volley.drop_at = foe
 	var beam: Beam = _beams.get(monster)
 	if beam == null:
 		beam = Beam.new()
@@ -83,6 +88,7 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 			beam.hits[k] = hit
 		else:
 			beam.hits.append(hit)
+	_find_spots(beam)
 	_find_starts(monster, beam)
 	if _hops(volley):
 		_find_chains(monster, beam)
@@ -103,6 +109,8 @@ func advance(sim_delta: float) -> void:
 			beam.angle = rotate_toward(beam.angle, beam.volley.heading, turn)
 		else:
 			beam.angle = wrapf(beam.angle + turn, -PI, PI)
+		for k: int in beam.spots.size():
+			beam.spots[k] = beam.spots[k].move_toward(beam.goals[k], _shots.config.drop_follow * sim_delta)
 		_trace(monster, beam)
 		beam.split_left -= sim_delta
 		beam.nail_left -= sim_delta
@@ -112,14 +120,36 @@ func advance(sim_delta: float) -> void:
 		if beam.nail_left <= 0.0:
 			beam.nail_left += _shots.config.beam_nail_seconds
 			for line: PackedVector2Array in beam.lines:
-				_shots.touch().leave(beam.volley, _tip(line, _shots.home_of(monster, beam.volley.from)), beam.angle, beam.row)
+				_shots.touch().leave(beam.volley, _tip(line, beam.spots[0] if not beam.spots.is_empty() else _shots.home_of(monster, beam.volley.from)), beam.angle, beam.row)
 		_forget_old(beam, sim_delta)
 
 
 # Un raggio che gira in tondo con un tratto dritto non sta mai fermo su nessuno: lo prende una
 # volta a giro, col danno di tutto il giro.
 func _sweeps(volley: FruitShots.Volley) -> bool:
-	return not volley.shot.beam_chases and not _hops(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+	return not volley.shot.beam_chases and not _hops(volley) and not _is_column(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+
+
+# Dal cielo, senza una strada: è solo la colonna.
+func _is_column(volley: FruitShots.Volley) -> bool:
+	return volley.recipe.sky and not _hops(volley) and not volley.recipe.roads.any(func(step: ShotRoad.Step) -> bool: return step.kind in [FruitData.Road.BACK, FruitData.Road.ORBIT, FruitData.Road.SPIRAL])
+
+
+# Dove deve stare ogni colonna: ci va piano, chi si accende adesso c'è già.
+func _find_spots(beam: Beam) -> void:
+	beam.goals.clear()
+	if beam.volley.recipe.sky:
+		for k: int in beam.volley.copies.size():
+			beam.goals.append(_shots.sky().spot_of(beam.volley, k))
+	for k: int in range(beam.spots.size(), beam.goals.size()):
+		beam.spots.append(beam.goals[k])
+	beam.spots.resize(beam.goals.size())
+	if beam.volley.recipe.road_of(FruitData.Road.HIDE) != null:
+		beam.spots = beam.goals.duplicate()  # sparisce, ed è già di là
+
+
+func _column_width(volley: FruitShots.Volley) -> float:
+	return _shots.sky().width_of(volley, volley.shot.beam_width * 0.5)
 
 
 # Se passa da un nemico all'altro: come il lemure, o perché insegue o rimbalza.
@@ -153,7 +183,9 @@ func _strike(beam: Beam) -> void:
 		hit.trace.bites_left = volley.recipe.mouths
 		hit.trace.volley = volley
 		hit.trace.heading = beam.angle
-		for point: Vector2 in beam.lines[k]:
+		if k < beam.spots.size():
+			_shots.shot_moved.emit(beam.spots[k], _column_width(volley), 0.0, hit)
+		for point: Vector2 in beam.lines[k] if not _is_column(volley) else PackedVector2Array():
 			_shots.shot_moved.emit(point, radius, 0.0, hit)
 		split = split or (splits and hit.trace.split)
 		hit.trace.volley = null  # se no l'attacco e il suo colpo si tengono a vicenda, in memoria
@@ -206,6 +238,10 @@ func _trace(monster: int, beam: Beam) -> void:
 	var circles: bool = recipe.road_of(FruitData.Road.ORBIT) != null or recipe.road_of(FruitData.Road.SPIRAL) != null
 	var chained: bool = _hops(volley) and not circles
 	beam.lines.clear()
+	if _is_column(volley):
+		for k: int in volley.copies.size():
+			beam.lines.append(PackedVector2Array([_start(monster, beam, k)]))
+		return
 	if chained:
 		# Rimbalza a spigoli; chi insegue curva.
 		var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
@@ -275,6 +311,8 @@ func _find_chains(monster: int, beam: Beam) -> void:
 
 # Da dove comincia la copia k: dal mostro, dal domatore (in guardia), o da un nemico (chi sparisce).
 func _start(monster: int, beam: Beam, k: int) -> Vector2:
+	if k < beam.spots.size():
+		return beam.spots[k]
 	if k < beam.starts.size() and beam.starts[k].is_finite():
 		return beam.starts[k]
 	return _shots.tamer() if beam.volley.recipe.road_of(FruitData.Road.GUARD) != null else _shots.home_of(monster, beam.volley.from)
@@ -284,7 +322,7 @@ func _start(monster: int, beam: Beam, k: int) -> Vector2:
 func _find_starts(monster: int, beam: Beam) -> void:
 	var volley: FruitShots.Volley = beam.volley
 	beam.starts.clear()
-	if volley.recipe.road_of(FruitData.Road.HIDE) == null:
+	if volley.recipe.sky or volley.recipe.road_of(FruitData.Road.HIDE) == null:
 		return
 	var from: Vector2 = _start(monster, beam, 0)
 	for k: int in volley.copies.size():
@@ -347,7 +385,11 @@ func draw() -> void:
 		var shot: BaseShotData = beam.volley.shot
 		for pair: PackedVector2Array in _stems(beam):
 			_shots.draw_ribbon(_shots.config.stem_sheet, pair, _shots.config.stem_width * 2.0, beam.row, true)
+		for k: int in beam.spots.size():
+			_shots.sky().draw_column(beam.spots[k], _column_width(beam.volley), beam.age + k * 0.13, beam.row)
 		for line: PackedVector2Array in beam.lines:
+			if line.size() < 2:
+				continue
 			if not shot.beam_stands:
 				_shots.draw_ribbon(shot.beam_sheet, line, _width(beam.volley), beam.row)
 				continue

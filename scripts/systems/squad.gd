@@ -3570,11 +3570,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			# Il raggio è un'area: lo cambia l'Area, non la Portata.
 			var slam_radius: float = data.base_attack_range * area
-			if horde.nearest_enemy_position(origin, _fruits.sight(i, slam_radius)).is_finite():
+			if _fruits.aim(i, data, origin, slam_radius).is_finite():
 				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				fired = true
 		MonsterData.BaseAttack.CONE:
-			var cone_target: Vector2 = _base_target(data, origin, _fruits.sight(i, attack_range))
+			var cone_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * attack_range
 				_fire_base_area(i, data, TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area))
@@ -3582,7 +3582,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
-			var jet_target: Vector2 = _base_target(data, origin, _fruits.sight(i, attack_range))
+			var jet_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if jet_target.is_finite():
 				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * attack_range
 				_fire_base_area(i, data, TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area)
@@ -3590,7 +3590,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
-			var root_target: Vector2 = _base_target(data, origin, _fruits.sight(i, attack_range))
+			var root_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if root_target.is_finite():
 				# Sotto e sopra: sotto terra, lo Spuntone la fa uscire (attacca da
 				# fuori, ferma un momento, poi torna sotto per spostarsi).
@@ -3606,7 +3606,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				aim = _strongest_enemy - origin
 		MonsterData.BaseAttack.BOUNCING:
-			var bounce_target: Vector2 = _base_target(data, origin, _fruits.sight(i, shot_range))
+			var bounce_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 			if bounce_target.is_finite():
 				if not _fruits.fire_shot(i, origin, bounce_target):
 					base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
@@ -3618,7 +3618,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				_hits_left[i] = data.base_attack_hits - 1
 				_hit_timer[i] = _hit_gap(i, data)
-				var burst_target: Vector2 = _base_target(data, origin, _fruits.sight(i, shot_range))
+				var burst_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 				if burst_target.is_finite():
 					aim = burst_target - origin
 		_:
@@ -3680,14 +3680,14 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
 	if data.base_attack_kind == MonsterData.BaseAttack.BURST:
 		var shot_range: float = projectile_config.attack_range * reach
-		var shot_target: Vector2 = _base_target(data, origin, _fruits.sight(i, shot_range))
+		var shot_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 		if not shot_target.is_finite():
 			return false
 		if _fruits.fire_shot(i, origin, shot_target):
 			return true
 		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 		return true
-	var claw_target: Vector2 = _base_target(data, origin, _fruits.sight(i, data.base_attack_range * reach))
+	var claw_target: Vector2 = _fruits.aim(i, data, origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
 		return false
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)

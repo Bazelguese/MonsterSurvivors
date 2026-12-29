@@ -42,6 +42,8 @@ func steer(one: FruitShots.Shot, before: float) -> bool:
 		ShotRoad.Leg.HIDE:
 			if road.left(one.asked) <= 0.0:
 				_appear(one)
+		ShotRoad.Leg.FALL:
+			return _shots.sky().fall(one, before)
 		ShotRoad.Leg.GUARD:
 			road.guarded = tamer
 			# Il suo tempo è finito senza nessuno da colpire.

@@ -481,6 +481,107 @@ class FruitSpill(RayPiece):
         frame.light += np.where(inside, 0.3 * np.exp(-(frame.py / 7.0) ** 2), 0.0)
 
 
+class FruitDrop(Effect):
+    """La scia sopra un colpo che cade dal cielo: tre lingue strette, chiare in basso e sfilacciate in alto. Si ripete."""
+
+    SIZE = (26, 64)
+    ORIGIN = (13, 58)
+    SECONDS = 0.3
+    LOOP = 0.3
+    FPS = 20
+    RADIUS = 0.5
+
+    def draw(self, frame):
+        phase = self.t / self.SECONDS
+        for k, (x, long, fat) in enumerate(((-4.5, 34.0, 2.6), (4.5, 38.0, 2.6), (0.0, 50.0, 4.0))):
+            tall = long * (0.9 + 0.1 * math.sin((phase + k * 0.37) * math.tau))
+            wave = 1.2 * math.sin((phase * 2 + k * 0.3) * math.tau)
+            frame.tri(x - fat, 0, x + fat, 0, x * 0.5 + wave, -tall, 2, MAIN, 0.75)
+            frame.tri(x - fat * 0.65, 0, x + fat * 0.65, 0, x * 0.6 + wave, -tall * 0.75, 4, MAIN, 0.9)
+            frame.tri(x - fat * 0.3, 0, x + fat * 0.3, 0, x * 0.7, -tall * 0.45, 6)
+        for k in range(4):
+            u = (phase + k * 0.25) % 1.0
+            frame.put(-6 + k * 4, -6 - 46 * u, 5 if u < 0.6 else 3)
+        frame.glow(0, -6, 10.0, 0.3)
+
+
+class FruitThud(Effect):
+    """Il tonfo di un colpo dal cielo: una corona di schegge che si alza, l'anello che corre a terra e la polvere."""
+
+    SIZE = (92, 60)
+    ORIGIN = (46, 42)
+    SECONDS = 0.42
+    FPS = 24
+    RADIUS = 1.4
+
+    def draw(self, frame):
+        u = self.t / self.SECONDS
+        out = ease_out(min(u * 1.5, 1.0))
+        left = 1.0 - max(u - 0.3, 0.0) / 0.7
+        dist, turn = frame.polar(0, 0, 0.5)
+        edge = 7.0 + 16.0 * out + 1.2 * np.sin(turn * 9 + 2.0)
+        frame.fill((dist <= edge) & (dist > edge - 9.0 * left), 1, GREY, 0.45 * left)
+        frame.fill(np.abs(dist - edge) <= 1.8 * left + 0.3, 3, MAIN, left)
+        frame.fill(np.abs(dist - edge) <= 0.8 * left, 6, MAIN, left)
+        # La corona: punte che partono dal bordo e si piegano in fuori.
+        for k in range(11):
+            angle = math.tau * k / 11 + 0.2
+            x, y = math.cos(angle) * (5.0 + 11.0 * out), math.sin(angle) * (2.5 + 5.5 * out)
+            tall = (15.0 + 5.0 * ((k * 0.61) % 1.0)) * math.sin(min(u * 1.5 + 0.18, 1.0) * math.pi)
+            if tall > 1.0:
+                lean = math.cos(angle) * 6.0 * out
+                frame.tri(x - 2.6, y, x + 2.6, y, x + lean, y - tall, 3)
+                frame.tri(x - 1.2, y, x + 1.4, y, x + lean, y - tall * 0.9, 6)
+        if u < 0.3:
+            for size, step in ((10.0, 4), (6.5, 6), (3.5, 7)):
+                frame.disc(0, -3, size * (0.7 + 1.2 * u), step, MAIN, 1.0, 0.7)
+        for k in range(8):
+            side = math.cos(math.tau * k / 8 + 0.5)
+            frame.disc(side * (9 + 24 * out), -3 - 26 * u * (1.0 - u) * (1.0 + (k * 0.37) % 0.6), 1.7 * left, 5 if k % 2 else 4)
+        frame.glow(0, -4, 22.0, 0.55 * max(1.0 - u * 2.2, 0.0))
+
+
+class FruitColumn(Effect):
+    """La colonna di luce di Susinferno con Melontano: scende in un attimo, poi resta e scorre verso il basso; in alto si sfilaccia."""
+
+    SIZE = (64, 148)
+    ORIGIN = (32, 134)
+    INTRO = 0.15
+    LOOP = 0.4
+    SECONDS = 0.55
+    FPS = 20
+    RADIUS = 1.2
+
+    def draw(self, frame):
+        down = min(self.t / self.INTRO, 1.0) if self.t > 0 else 0.2
+        phase = max(self.t - self.INTRO, 0.0) / self.LOOP
+        high = -frame.py
+        lit = (high >= 126.0 * (1.0 - down)) & (high >= 0.0) & (high <= 128.0)
+        run = (high / 32.0 + phase) * math.tau
+        half = 15.5 + 1.4 * np.sin(run * 2) + 0.9 * np.sin(run * 3 + 1.0)
+        side = np.abs(frame.px + 0.8 * np.sin(run + 0.6))
+        # In alto si dirada a righe, invece di finire tagliata.
+        thin = np.clip((high - 78.0) / 48.0, 0.0, 1.0)
+        for share, step, alpha in ((1.0, 2, 0.75), (0.82, 4, 0.9), (0.55, 5, 1.0), (0.32, 6, 1.0), (0.15, 7, 1.0)):
+            strip = lit & (side <= half * share * (1.0 - 0.45 * thin))
+            for level in range(5):
+                part = strip & (thin >= level / 5.0) & (thin < (level + 1) / 5.0 + (0.01 if level == 4 else 0.0))
+                frame.fill(part, step, MAIN, alpha * (1.0 - level / 5.0) ** 1.3)
+        dist, turn = frame.polar(0, 0, 0.5)
+        if down >= 1.0:
+            for n in (0, 1):
+                ring = 14.0 + 9.0 * ((phase + n * 0.5) % 1.0)
+                frame.fill(np.abs(dist - ring) <= 1.3, 5 if n else 4, MAIN, 0.9 * (1.0 - (ring - 14.0) / 9.0))
+            frame.fill(dist <= 16.5, 4)
+            frame.fill(dist <= 12.0, 6)
+            frame.fill(dist <= 7.0, 7)
+            for k in range(6):
+                u = (phase + k / 6.0) % 1.0
+                x = -16 + k * 6.4
+                frame.disc(x * (1.0 + 0.4 * u), -2 - 20 * u, 1.6 * (1.0 - u), 6)
+        frame.light += np.where(lit, 0.35 * np.exp(-(frame.px / 13.0) ** 2) * (1.0 - thin), 0.0)
+
+
 # ---------------------------------------------------------------------------
 # Solo nel duello: quello che resta sul campo (scripts/ui/duel_fruit_view.gd)
 # ---------------------------------------------------------------------------
@@ -598,7 +699,7 @@ class FruitBolt(Effect):
 
 
 FRUIT_SHEETS = {
-    "fruit_bolt": FruitBolt,
+    "fruit_bolt": FruitBolt, "fruit_drop": FruitDrop, "fruit_thud": FruitThud, "fruit_column": FruitColumn,
     "fruit_blast": FruitBlast, "fruit_seed": FruitSeed, "fruit_mouth": FruitMouth, "fruit_spill": FruitSpill,
     "fruit_stem": FruitStem,
     "fruit_pip": FruitPip, "fruit_pop": FruitPop, "fruit_pool": FruitPool,

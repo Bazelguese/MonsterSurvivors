@@ -7,8 +7,10 @@
 [ext_resource type="Resource" path="res://data/vfx/bolt.tres" id="bolt"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_blade.tres" id="fruit_blade"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_blast.tres" id="fruit_blast"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_column.tres" id="fruit_column"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_crescent.tres" id="fruit_crescent"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_crest.tres" id="fruit_crest"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_drop.tres" id="fruit_drop"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_jaw.tres" id="fruit_jaw"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_mouth.tres" id="fruit_mouth"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_nail.tres" id="fruit_nail"]
@@ -22,6 +24,7 @@
 [ext_resource type="Resource" path="res://data/vfx/fruit_spike.tres" id="fruit_spike"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_spill.tres" id="fruit_spill"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_stem.tres" id="fruit_stem"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_thud.tres" id="fruit_thud"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_vine.tres" id="fruit_vine"]
 [ext_resource type="Resource" path="res://data/fruits/doppianana.tres" id="doppianana"]
 [ext_resource type="Resource" path="res://data/fruits/ventananas.tres" id="ventananas"]
@@ -65,10 +68,13 @@
 [ext_resource type="Resource" path="res://data/fruits/fichiodi.tres" id="fichiodi"]
 [ext_resource type="Resource" path="res://data/fruits/corazzucca.tres" id="corazzucca"]
 [ext_resource type="Resource" path="res://data/fruits/susinferno.tres" id="susinferno"]
+[ext_resource type="Resource" path="res://data/fruits/melontano.tres" id="melontano"]
+[ext_resource type="Resource" path="res://data/fruits/camamelonte.tres" id="camamelonte"]
+[ext_resource type="Resource" path="res://data/fruits/macedonia.tres" id="macedonia"]
 
 [resource]
 script = ExtResource("1")
-fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("ventananas"), ExtResource("kumquattro"), ExtResource("ciliegemelle"), ExtResource("fantasmango"), ExtResource("concedro"), ExtResource("mirtilotto"), ExtResource("cocomerone"), ExtResource("dattilografo"), ExtResource("mangostanco"), ExtResource("pompelmotore"), ExtResource("fragolosa"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("pesca_grossa"), ExtResource("trottoliva"), ExtResource("carambolata"), ExtResource("ananascosto"), ExtResource("avvocado"), ExtResource("trapera"), ExtResource("melagranata"), ExtResource("lamponembo"), ExtResource("coccolpo"), ExtResource("uvalanga"), ExtResource("semelone"), ExtResource("succhiamora"), ExtResource("dominespola"), ExtResource("tamarapido"), ExtResource("pomodorosso"), ExtResource("languria"), ExtResource("scivolanana"), ExtResource("fiacco_india"), ExtResource("cacaos"), ExtResource("albiscossa"), ExtResource("limalimone"), ExtResource("melamarcia"), ExtResource("ribrezzo"), ExtResource("nocciolo_duro"), ExtResource("inchiodurian"), ExtResource("fichiodi"), ExtResource("corazzucca"), ExtResource("susinferno")])
+fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("ventananas"), ExtResource("kumquattro"), ExtResource("ciliegemelle"), ExtResource("fantasmango"), ExtResource("concedro"), ExtResource("mirtilotto"), ExtResource("cocomerone"), ExtResource("dattilografo"), ExtResource("mangostanco"), ExtResource("pompelmotore"), ExtResource("fragolosa"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("pesca_grossa"), ExtResource("trottoliva"), ExtResource("carambolata"), ExtResource("ananascosto"), ExtResource("avvocado"), ExtResource("trapera"), ExtResource("melagranata"), ExtResource("lamponembo"), ExtResource("coccolpo"), ExtResource("uvalanga"), ExtResource("semelone"), ExtResource("succhiamora"), ExtResource("dominespola"), ExtResource("tamarapido"), ExtResource("pomodorosso"), ExtResource("languria"), ExtResource("scivolanana"), ExtResource("fiacco_india"), ExtResource("cacaos"), ExtResource("albiscossa"), ExtResource("limalimone"), ExtResource("melamarcia"), ExtResource("ribrezzo"), ExtResource("nocciolo_duro"), ExtResource("inchiodurian"), ExtResource("fichiodi"), ExtResource("corazzucca"), ExtResource("susinferno"), ExtResource("melontano"), ExtResource("camamelonte"), ExtResource("macedonia")])
 ramps = ExtResource("3")
 nail_sheet = ExtResource("fruit_nail")
 stem_sheet = ExtResource("fruit_stem")
@@ -76,4 +82,7 @@ blast_sheet = ExtResource("fruit_blast")
 seed_sheet = ExtResource("fruit_seed")
 mouth_sheet = ExtResource("fruit_mouth")
 spill_sheet = ExtResource("fruit_spill")
-sheets = Array[ExtResource("4")]([ExtResource("bolt"), ExtResource("fruit_blade"), ExtResource("fruit_blast"), ExtResource("fruit_crescent"), ExtResource("fruit_crest"), ExtResource("fruit_jaw"), ExtResource("fruit_mouth"), ExtResource("fruit_nail"), ExtResource("fruit_ray"), ExtResource("fruit_ray_arc"), ExtResource("fruit_ray_shadow"), ExtResource("fruit_ray_teeth"), ExtResource("fruit_ray_vine"), ExtResource("fruit_ring"), ExtResource("fruit_seed"), ExtResource("fruit_spike"), ExtResource("fruit_spill"), ExtResource("fruit_stem"), ExtResource("fruit_vine")])
+drop_sheet = ExtResource("fruit_drop")
+thud_sheet = ExtResource("fruit_thud")
+column_sheet = ExtResource("fruit_column")
+sheets = Array[ExtResource("4")]([ExtResource("bolt"), ExtResource("fruit_blade"), ExtResource("fruit_blast"), ExtResource("fruit_column"), ExtResource("fruit_crescent"), ExtResource("fruit_crest"), ExtResource("fruit_drop"), ExtResource("fruit_jaw"), ExtResource("fruit_mouth"), ExtResource("fruit_nail"), ExtResource("fruit_ray"), ExtResource("fruit_ray_arc"), ExtResource("fruit_ray_shadow"), ExtResource("fruit_ray_teeth"), ExtResource("fruit_ray_vine"), ExtResource("fruit_ring"), ExtResource("fruit_seed"), ExtResource("fruit_spike"), ExtResource("fruit_spill"), ExtResource("fruit_stem"), ExtResource("fruit_thud"), ExtResource("fruit_vine")])

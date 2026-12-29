@@ -79,6 +79,23 @@ extends Resource
 @export_group("Muretti")
 @export var wall_thickness: float = 0.5
 @export var walls_most: int = 3
+@export_group("Dal cielo")
+## Quanto ci mette a cadere, da che altezza, e quanto l'ombra (o la colonna di un raggio) corre dietro
+## a chi si sposta, in unità al secondo.
+@export var drop_seconds: float = 0.5
+@export var drop_height: float = 8.0
+@export var drop_follow: float = 3.0
+## Il più stretto che può essere dove cade, e quanto lontano cadono le copie.
+@export var drop_least: float = 0.7
+@export var drop_spread: float = 1.6
+## La scia di chi cade, il tonfo, la colonna di luce.
+@export var drop_sheet: VfxSheet
+@export var thud_sheet: VfxSheet
+@export var column_sheet: VfxSheet
+@export_group("A caso")
+## Un raggio cambia frutto ogni tanti secondi, non a ogni scatto; e così la forma, se prende quella
+## dei compagni.
+@export var surprise_seconds: float = 2.0
 @export_group("Acini")
 ## Apertura del ventaglio, in gradi, e quanta strada fanno rispetto al colpo intero.
 @export var pip_fan: float = 100.0

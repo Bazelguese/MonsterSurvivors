@@ -137,6 +137,14 @@ func sight(i: int, usual: float) -> float:
 	return usual * (made.far if made.shot.at_target else made.long)
 
 
+## Chi colpire: il nemico più vicino, o il gruppo più fitto sullo schermo per chi colpisce dal cielo.
+func aim(i: int, data: MonsterData, origin: Vector2, usual: float) -> Vector2:
+	var made: FruitRecipe = recipe(i)
+	if made != null and made.sky:
+		return _squad._densest_group
+	return _squad._base_target(data, origin, sight(i, usual))
+
+
 ## Quanto dura di più l'attesa fra un attacco e l'altro.
 func wait(i: int) -> float:
 	var made: FruitRecipe = recipe(i)
@@ -316,7 +324,7 @@ func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: flo
 		_squad._attack_timer[i] += _between(i, data, made)
 		_guests.call_mates(i, made, origin, 0.0)
 		return
-	var target: Vector2 = _squad._base_target(data, origin, sight(i, 0.0))
+	var target: Vector2 = aim(i, data, origin, 0.0)
 	if not target.is_finite():
 		_squad._attack_timer[i] = Squad.RETRY_INTERVAL
 		return
@@ -359,7 +367,7 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	if held.left > 0.0:
 		return true
 	held.left += _squad.fruit_config.beam_tick
-	var target: Vector2 = _squad._base_target(data, origin, sight(i, 0.0))
+	var target: Vector2 = aim(i, data, origin, 0.0)
 	if not target.is_finite():
 		_douse(i)
 		return true
@@ -426,6 +434,8 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.from = from
 	volley.heading = (to - from).angle() if to.is_finite() else 0.0
 	volley.owner = i
+	if made.sky:
+		volley.drop_at = _squad._densest_group if _squad._densest_group.is_finite() else to
 	volley.copies = made.arrange(_squad.fruit_config.stem_lane, _squad.fruit_config.wave_most)
 	# Un'onda è un'area: la allarga l'Area, non la Portata.
 	volley.reach = 1.0 if made.shot.spreads else _squad._stat_multiplier(i, MonsterData.Stat.REACH) * (1.0 if made.beam else made.far)

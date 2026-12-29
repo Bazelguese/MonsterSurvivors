@@ -109,6 +109,14 @@ var nail_share: float = 0.0
 var beam: bool = false
 var beam_share: float = 0.0
 var beam_reach: float = 1.0
+## Cade dal cielo sul gruppo più fitto; ha la forma dell'attacco di un compagno (own_too: e anche il
+## suo); quanti frutti a caso ci si aggiungono a ogni attacco.
+var sky: bool = false
+var mimics: bool = false
+var own_too: bool = false
+var draws: int = 0
+## Ha preso la forma di un altro: vola.
+var thrown: bool = false
 
 
 static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
@@ -145,6 +153,10 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 			recipe.beam = true
 			recipe.beam_share = maxf(recipe.beam_share, numbers.beam_share)
 			recipe.beam_reach = maxf(recipe.beam_reach, numbers.beam_reach)
+		recipe.sky = recipe.sky or one.fruit.body == FruitData.Body.SKY
+		recipe.mimics = recipe.mimics or one.fruit.body == FruitData.Body.MATE
+		recipe.own_too = recipe.own_too or numbers.own_too
+		recipe.draws = maxi(recipe.draws, numbers.draws)
 	recipe.long = recipe._length()
 	return recipe
 
@@ -305,9 +317,17 @@ func clone() -> FruitRecipe:
 	return made
 
 
+## Lo stesso colpo nella forma dell'attacco di un compagno.
+func as_form(form: BaseShotData) -> FruitRecipe:
+	var made: FruitRecipe = clone()
+	made.shot = form
+	made.thrown = true
+	return made
+
+
 ## Se si stacca dal mostro e vola, invece di colpire sul posto.
 func in_flight() -> bool:
-	return shot.flies or not roads.is_empty()
+	return shot.flies or sky or thrown or not roads.is_empty()
 
 
 ## Quanto sta di lato il colpo k di count, in passi: il primo, quello vero, è il più al centro.
