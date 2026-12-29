@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fino a scoppiare"
+description = "Dallo stadio 2: se è già gonfio al massimo e si spaventa ancora, parte da solo un Hot Air gratis."
+duel_text = "a 5 tacche, se il boss ferisce ancora qualcuno parte da solo un Hot Air gratis. Una volta per turno."
+effect = 78
+works_from_stage = 2

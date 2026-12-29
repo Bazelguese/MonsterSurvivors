@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Le squadre del duello di prova con le mosse a due scheletri (tasto M): scrive
 data/duel/prova_miste_1.tres e prova_miste_2.tres; prova_falena.tres e
-prova_gruppo_uno.tres, prova_gruppo_due.tres, prova_gruppo_tre.tres e prova_gruppo_quattro.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
+prova_gruppo_uno.tres, prova_gruppo_due.tres, prova_gruppo_tre.tres, prova_gruppo_quattro.tres e prova_gruppo_cinque.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
 seconda serie c'è chi mette lo stato che lei cerca. Si cambiano qui."""
 from pathlib import Path
 
@@ -31,12 +31,17 @@ SEAHORSE = ("cavalluccio", ["signatures/snout_shot", "signatures/drifting_garden
 DEER = ("cervo", ["signatures/velvet_rub", "signatures/shedding_bolt", "body/hoist", "lightning/static_pulse"])
 SQUIRREL = ("scoiattolo", ["signatures/hair_trigger", "signatures/updraft_glide", "lightning/live_wire", "air/dust_devil"])
 FRILL = ("clamidosauro", ["signatures/frill_fright", "signatures/corona_dash", "air/headwind", "fire/flare"])
+ELEPHANT = ("elefante", ["signatures/clay_cast", "signatures/memory_lane", "earth/tremor", "body/bodyguard"])
+PUFFER = ("pescepalla", ["signatures/puff_up", "signatures/hot_air", "water/bubble_guard", "fire/hot_breath"])
+HOOPOE = ("upupa", ["signatures/rekindle", "signatures/full_bloom", "body/pinpoint", "fire/flare"])
+ANT = ("formica", ["signatures/follow_the_leader", "signatures/crunch_time", "body/chomp", "earth/rampart"])
 SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "prova_miste_2": ([SNAIL, MOLE, BIRD, BADGER], [FERRET, MEDUSA]),
           "prova_falena": ([MOTH, SCOUT, FERRET, LEMUR], [MEDUSA, TURTLE]),
           "prova_gruppo_uno": ([SPHINX, SCARAB, PIKE, FERRET], [MOTH, TURTLE]),
           "prova_gruppo_due": ([LION, RABBIT, SHARK, WORM], [BIRD, TURTLE]),
           "prova_gruppo_tre": ([RAM, SCORPION, BAT, AXOLOTL], [LION, LEMUR]),
-          "prova_gruppo_quattro": ([FRILL, DEER, SQUIRREL, SEAHORSE], [WORM, SHARK])}
+          "prova_gruppo_quattro": ([FRILL, DEER, SQUIRREL, SEAHORSE], [WORM, SHARK]),
+          "prova_gruppo_cinque": ([ELEPHANT, HOOPOE, PUFFER, ANT], [SEAHORSE, FERRET])}
 
 
 def write(name, field, bench):

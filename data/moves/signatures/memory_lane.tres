@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/memory_lane.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/harvest.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+trains = 3
+display_name = "Memory Lane"
+type = ExtResource("2")
+move_kind = 1
+skeletons = 3
+shape = 3
+radius = 60.0
+damage = 15.0
+cooldown = 18.0
+picks = 5
+pick_count = 5
+gauge_spend = -1
+gauge_needs = 1
+gauge_text = "un getto in ogni punto ricordato, poi le cancella"
+effect = 28
+duel = ExtResource("duel_version")
+character = ExtResource("character")

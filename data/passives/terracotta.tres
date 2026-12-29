@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Terracotta"
+description = "Una mossa di Fuoco di un compagno lo cuoce: niente impronte, ma il prossimo colpo d'élite è a vuoto."
+duel_text = "una mossa di Fuoco di un compagno lo cuoce: niente impronte, il prossimo attacco su di lui fa metà."
+effect = 74
+multiplier = 0.0
+duel_amount = 0.5

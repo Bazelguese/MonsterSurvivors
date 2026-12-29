@@ -42,6 +42,10 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"cervo.tres": [["Velvet Rub", 0, "signatures/velvet_rub"], ["Shedding Bolt", 1, "signatures/shedding_bolt"]],
 	"scoiattolo.tres": [["Hair Trigger", 0, "signatures/hair_trigger"], ["Updraft Glide", 1, "signatures/updraft_glide"]],
 	"clamidosauro.tres": [["Frill Fright", 0, "signatures/frill_fright"], ["Corona Dash", 2, "signatures/corona_dash"]],
+	"elefante.tres": [["Clay Cast", 0, "signatures/clay_cast"], ["Memory Lane", 2, "signatures/memory_lane"]],
+	"pescepalla.tres": [["Puff Up", 0, "signatures/puff_up"], ["Hot Air", 1, "signatures/hot_air"]],
+	"upupa.tres": [["Rekindle", 0, "signatures/rekindle"], ["Full Bloom", 2, "signatures/full_bloom"]],
+	"formica.tres": [["Follow the Leader", 0, "signatures/follow_the_leader"], ["Crunch Time", 2, "signatures/crunch_time"]],
 }
 ## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
 ## elemento nella cartella col nome del suo file in data/types/ (fire/...),
@@ -52,12 +56,12 @@ const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 97
-const CATALOG_EXISTING: int = 97
+const CATALOG_TOTAL: int = 98
+const CATALOG_EXISTING: int = 98
 ## Mosse che dal passo N7 nessuna linea impara: aspettano i mostri che verranno (la carica con la baionetta è arrivata con lo squalo).
 const WAITING: Array[String] = []
-const SIGNATURE_TOTAL: int = 48
-const SIGNATURE_EXISTING: int = 48
+const SIGNATURE_TOTAL: int = 56
+const SIGNATURE_EXISTING: int = 56
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []

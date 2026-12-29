@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -110,6 +110,28 @@ MOVES = {
     "corona_dash": ("Corona Dash", "fire", "hook", dict(
         shape=NO_AIM, from_tamer=True, radius=2.9, damage=3.0, cooldown=16.0, duration=6.0, ring_hole=0.68, laps_tamer=True, tally="RING_BURNED",
         gauge_spend=ALL, gauge_area_bonus=0.5, gauge_text="col collare aperto è più largo, e lo chiude", effect="WARD")),
+    "clay_cast": ("Clay Cast", "earth", "helper", dict(
+        shape=CIRCLE, attack_range=9.0, radius=2.4, damage=0.0, cooldown=8.0, casts_print=True, effect="DAMAGE")),
+    "memory_lane": ("Memory Lane", "water", "harvest", dict(
+        shape=NO_AIM, radius=60.0, damage=15.0, cooldown=18.0, picks=5, pick_count=5,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="un getto in ogni punto ricordato, poi le cancella", effect="SCATTER")),
+    "puff_up": ("Puff Up", "water", "opener", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, radius=3.0, damage=3.0, cooldown=10.0, knockback_distance=3.0, swell_seconds=6.0, effect="KNOCKBACK")),
+    "hot_air": ("Hot Air", "fire", "domino", dict(
+        damage_class=PHYSICAL, shape=LINE, attack_range=8.0, width=0.9, damage=9.0, cooldown=9.0, dash_speed=22.0, bounces=2, bounces_each=4, bounce_reach=7.0,
+        gauge_spend=ALL, gauge_text="spende tutta la paura: 4 rimbalzi in più a grado", effect="BALLOON")),
+    "rekindle": ("Rekindle", "fire", "harvest", dict(
+        shape=NO_AIM, radius=60.0, hit_radius=1.5, damage=14.0, cooldown=9.0, picks=4, pick_count=1,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="riaccende tutta la cenere", effect="SCATTER")),
+    "full_bloom": ("Full Bloom", "nature", "sap", dict(
+        shape=NO_AIM, radius=60.0, hit_radius=1.8, damage=0.0, cooldown=20.0, picks=4, pick_count=1, bloom_seconds=10.0, bloom_tamer=0.02, bloom_monster=0.05,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="fa fiorire tutta la cenere", effect="SCATTER")),
+    "follow_the_leader": ("Follow the Leader", "nature", "helper", dict(
+        shape=CIRCLE, attack_range=14.0, radius=1.4, damage=0.0, cooldown=22.0, duration=6.0, rally_haste=0.5, rally_worth=2.0,
+        leaves_mark=False, leaves_element_state=False, effect="RALLY")),
+    "crunch_time": ("Crunch Time", "earth", "closer", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, attack_range=9.0, radius=0.6, damage=24.0, cooldown=9.0, dash_speed=26.0, seeks_prey=True, prey_head_start=3,
+        leaves_element_state=False, gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.15, gauge_text="spende tutto l'odore", effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -203,6 +225,27 @@ DUEL = {
                      (DEFLECTS, "Il collare si apre a metà del colpo e il boss salta indietro: −55%. Resta aperto.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
     "corona_dash": (HEAVY, PREPARE, "ASSAULT", "Un anello di fuoco attorno alla squadra: per due turni il boss lo attraversa a ogni attacco. Col collare aperto brucia di più, e si chiude.",
                     "", dict(notch_spend=ALL, notch_damage=0.5), [], [("TRAP", dict(damage=7.0, turns=2, always=True, tick_state=BURN, note="{sting} e bruciatura a ogni suo attacco, 2 turni"))]),
+    "clay_cast": (LIGHT, PREPARE, "SHOT", "Il boss prende lo stato dell'ultima mossa di un compagno. Se nessuno ne ha ancora fatte, resta sbilanciato.",
+                  "", dict(), [], [("CAST", dict(tick_state=UNBALANCED)), ("SHOVE", dict())],
+                  (DEFLECTS, "Una lastra d'argilla fresca si mette davanti al colpo: −33%, e ne prende l'impronta.", [("CUT", dict(amount=0.33))])),
+    "memory_lane": (HEAVY, CLOSE, "SKY", "Un getto d'acqua. Preparata, uno per ogni impronta, e poi si cancellano. Il boss rallenta.",
+                    "lo rallenta", dict(damage=11.0, notch_spend=ALL, notch_hits=True), [], []),
+    "puff_up": (MEDIUM, PREPARE, "SUPPORT", "Si gonfia di colpo e spinge indietro il boss, che rallenta. La paura va al massimo.",
+                "rallentato; paura al massimo", dict(), [], [("STATE", dict(tick_state=SLOW)), ("SHOVE", dict())],
+                (DEFENDS, "Si gonfia davanti al bersaglio, come un cuscino: −55%. +2 paura.", [("CUT", dict(amount=0.55))])),
+    "hot_air": (MEDIUM, CLOSE, "ASSAULT", "Rimbalza sul boss una volta. Preparata, una volta per tacca, e la bruciatura cresce a ogni colpo.",
+                "uno strato di bruciatura a colpo", dict(damage=7.5, notch_spend=ALL, notch_hits=True, state_per_hit=True), [], []),
+    "rekindle": (MEDIUM, CLOSE, "PLACE", "Una fiammata. Preparata, una per ogni tacca di cenere. Il boss resta a bruciare.",
+                 "lascia la bruciatura", dict(damage=8.0, notch_spend=ALL, notch_hits=True), [], []),
+    "full_bloom": (HEAVY, PREPARE, "SUPPORT", "La cenere fiorisce: ogni tacca cura chi scegli. Il boss resta indebolito dal profumo.",
+                   "cura {heal}% chi scegli; indebolito", dict(notch_spend=ALL, notch_needs=1), [], [("HEAL", dict(amount=0.0, amount_per_notch=0.05)), ("STATE", dict(tick_amount=1))],
+                   (DEFLECTS, "Un fiore enorme si apre davanti al bersaglio: −33%. Con una tacca di cenere la spende, e lo cura dell'8%.",
+                    [("CUT", dict(amount=0.33)), ("HEAL", dict(amount=0.08, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1, only_if=True, bonus=dict(when="LINE")))])),
+    "follow_the_leader": (MEDIUM, PREPARE, "SUPPORT", "Tutti addosso: fino a fine giro i colpi dei compagni fanno il 25% in più, e l'odore cresce il doppio.",
+                          "i compagni +{rally}% in questo giro; odore doppio", dict(), [], [("RALLY", dict(amount=0.25, count=1)), ("SHOVE", dict())]),
+    "crunch_time": (HEAVY, CLOSE, "ASSAULT", "Le mandibole di pietra si chiudono sul boss. Preparata, spende tutto l'odore: ogni tacca, più danno.",
+                    "", dict(damage=30.0, notch_spend=ALL, notch_damage=0.25, leaves_state=False), [], [],
+                    (DEFLECTS, "Le mandibole afferrano la zampa al volo: −55%. +1 odore.", [("CUT", dict(amount=0.55))])),
 }
 
 

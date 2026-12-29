@@ -85,7 +85,20 @@ extends Resource
 ## CARRIES_AROUND: Porta in giro (clamidosauro; multiplier = quanto durano gli stati passati).
 ## RUDE_AWAKENING: Risveglio brusco (clamidosauro; seconds = per quanto resta sbilanciato).
 ## CHAMELEON: Camaleonte (clamidosauro).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON }
+## REMEMBERS: Non dimentica (elefante).
+## BAKED: Terracotta (elefante; multiplier = quanto passa del colpo; duello: duel_amount).
+## TWO_HANDFULS: Due manate (elefante).
+## TOUCHY: Permaloso (pesce palla; radius = fin dove prende chi ha colpito il domatore).
+## INDIGESTIBLE: Boccone indigesto (pesce palla; count = da quanti gradi, seconds = quanto stordisce;
+## duello: duel_count).
+## BURSTING: Fino a scoppiare (pesce palla).
+## ASH_IN_EYES: Cenere negli occhi (upupa; radius, seconds; duello: duel_count).
+## WARM_BLOOD: Sangue caldo (upupa).
+## ALL_ASH: Tutto fa cenere (upupa).
+## BREACH: Breccia (formica).
+## NO_ONE_LEFT: Nessuno resta indietro (formica; interval, speed; duello: duel_amount = la vita che ridà).
+## ONE_OF_US: Uno di noi (formica; count = da quanto odore, radius, interval, bonus = il danno di un morso).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON, REMEMBERS, BAKED, TWO_HANDFULS, TOUCHY, INDIGESTIBLE, BURSTING, ASH_IN_EYES, WARM_BLOOD, ALL_ASH, BREACH, NO_ONE_LEFT, ONE_OF_US }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

@@ -47,6 +47,10 @@
 [ext_resource type="Resource" path="res://data/enemies/cervo_elite.tres" id="cervo_elite"]
 [ext_resource type="Resource" path="res://data/enemies/scoiattolo_elite.tres" id="scoiattolo_elite"]
 [ext_resource type="Resource" path="res://data/enemies/clamidosauro_elite.tres" id="clamidosauro_elite"]
+[ext_resource type="Resource" path="res://data/enemies/elefante_elite.tres" id="elefante_elite"]
+[ext_resource type="Resource" path="res://data/enemies/pescepalla_elite.tres" id="pescepalla_elite"]
+[ext_resource type="Resource" path="res://data/enemies/upupa_elite.tres" id="upupa_elite"]
+[ext_resource type="Resource" path="res://data/enemies/formica_elite.tres" id="formica_elite"]
 
 [node name="TestEliteAttacks" type="Node3D"]
 script = ExtResource("script")
@@ -60,7 +64,7 @@ script = ExtResource("script")
 [node name="Tamer" parent="." instance=ExtResource("tamer")]
 
 [node name="Horde" parent="." instance=ExtResource("horde")]
-enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("water"), ExtResource("earth"), ExtResource("nature"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite"), ExtResource("barracuda_elite"), ExtResource("sfinge_elite"), ExtResource("squalo_elite"), ExtResource("lombrico_elite"), ExtResource("coniglio_elite"), ExtResource("leone_elite"), ExtResource("agnello_elite"), ExtResource("scorpione_elite"), ExtResource("pipistrello_elite"), ExtResource("axolotl_elite"), ExtResource("cavalluccio_elite"), ExtResource("cervo_elite"), ExtResource("scoiattolo_elite"), ExtResource("clamidosauro_elite")])
+enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("water"), ExtResource("earth"), ExtResource("nature"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite"), ExtResource("barracuda_elite"), ExtResource("sfinge_elite"), ExtResource("squalo_elite"), ExtResource("lombrico_elite"), ExtResource("coniglio_elite"), ExtResource("leone_elite"), ExtResource("agnello_elite"), ExtResource("scorpione_elite"), ExtResource("pipistrello_elite"), ExtResource("axolotl_elite"), ExtResource("cavalluccio_elite"), ExtResource("cervo_elite"), ExtResource("scoiattolo_elite"), ExtResource("clamidosauro_elite"), ExtResource("elefante_elite"), ExtResource("pescepalla_elite"), ExtResource("upupa_elite"), ExtResource("formica_elite")])
 spawn_initial = false
 
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]

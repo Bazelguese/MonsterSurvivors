@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cenere negli occhi"
+description = "Il primo nemico che passa su un mucchietto di cenere resta confuso. La cenere resta."
+duel_text = "se finite il giro con almeno 3 tacche, il boss comincia il suo turno confuso, e se ne va una tacca."
+effect = 79
+radius = 0.55
+seconds = 3.0
+duel_count = 3

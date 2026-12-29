@@ -55,6 +55,8 @@ enum Kind {
 	KINDLE,  ## le tacche di chi la lancia diventano fuoco: preparata le spende tutte, ognuna uno strato di bruciatura; se no uno strato solo, e le tacche restano. Senza tacche la mossa non serve
 	OVERFILL,  ## chi la lancia prende count tacche, e per turns giri (questo compreso) ne tiene fino a maximum oltre il massimo; la prossima mossa che le spende le spende tutte
 	STEP_IN,  ## chi la lancia si mette davanti al domatore: il primo attacco diretto a lui lo prende questo mostro, con amount in meno
+	CAST,  ## lascia lo stato dell'ultima mossa di un compagno con un elemento, in questo duello; se non ce n'è, tick_state (Clay Cast)
+	RALLY,  ## fino a fine giro i colpi dei compagni fanno amount in più, e ognuno dà count tacche in più a chi la lancia (Follow the Leader)
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -107,6 +109,8 @@ enum Kind {
 @export var on_mate: bool = false
 ## HEAL: di quanto cresce amount per ogni tacca che manca a chi la usa.
 @export var per_missing: float = 0.0
+## HEAL: quanto cresce amount per ogni tacca spesa dalla mossa (Full Bloom).
+@export var amount_per_notch: float = 0.0
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
 @export var revives: bool = false
 @export_group("Trappole")

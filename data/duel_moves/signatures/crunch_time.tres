@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.55
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Le mandibole afferrano la zampa al volo: −55%. +1 odore."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 1
+text = "Le mandibole di pietra si chiudono sul boss. Preparata, spende tutto l'odore: ogni tacca, più danno."
+note = ""
+damage = 30.0
+notch_spend = -1
+notch_damage = 0.25
+leaves_state = false
+intervention = SubResource("iv")

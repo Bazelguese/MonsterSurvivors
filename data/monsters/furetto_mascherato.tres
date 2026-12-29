@@ -32,10 +32,10 @@
 [ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="mix_hit_and_run"]
 
 [ext_resource type="Resource" path="res://data/moves/fire/backdraft.tres" id="mix_backdraft"]
+[ext_resource type="Resource" path="res://data/base_shots/furetto_mascherato.tres" id="base_shot"]
 [ext_resource type="Resource" path="res://data/passives/lama_rovente.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/battistrada.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/assolo.tres" id="passive_3"]
-[ext_resource type="Resource" path="res://data/base_shots/furetto_mascherato.tres" id="base_shot"]
 
 
 [sub_resource type="Resource" id="body_part_1"]
@@ -232,6 +232,6 @@ level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("r
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_3")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")
+base_shot = ExtResource("base_shot")
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
-base_shot = ExtResource("base_shot")

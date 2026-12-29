@@ -117,13 +117,16 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
 ## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
 ## (Riparo, Incoraggia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER }
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
 ## fiore, al più pick_count a testa; poi i fiori spariscono (Lion's Tooth).
 ## NEAR_CASTER: i più vicini a chi la usa (Hair Trigger).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER }
+## AROUND_ASH: chi è entro hit_radius da un mucchietto di cenere, una volta sola (Rekindle, Full Bloom).
+## AROUND_PRINTS: chi sta dove hanno colpito le mosse ricordate (prints); chi sta in due punti la
+## seconda volta prende metà (Memory Lane).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -166,7 +169,7 @@ enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STR
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
 ## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici. HORNS: corna e zanne.
 ## VOICE: becco o voce.
-enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE }
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE, BEAK }
 ## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
@@ -715,6 +718,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var stretch_max: float = 0.0
 ## Eye Beam: la resistenza dei nemici non conta.
 @export var ignores_resistance: bool = false
+## Tanto danno in più a chi resisterebbe (Pinpoint alterata).
+@export var resisted_bonus: float = 0.0
 ## Riposte: danno in più (1.5 = x2.5) se il domatore è stato colpito negli ultimi
 ## avenge_seconds secondi di gioco. 0 = no.
 @export var avenge_bonus: float = 0.0
@@ -1278,6 +1283,30 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## Chi sta sotto, entro hurl_radius da dove cade, resta stordito tanti secondi (alterazione).
 @export var hurl_stun: float = 0.0
 @export var hurl_radius: float = 0.0
+## Clay Cast: lascia lo stato dell'elemento dell'ultima impronta di chi la usa, e per le reazioni è una
+## mossa di quell'elemento. Senza impronte resta la sua.
+@export var casts_print: bool = false
+## Puff Up: la riserva di chi la usa va al massimo e per tanti secondi non cala; la spinta è piena se
+## era a zero, e swell_least di quella se era già piena.
+@export var swell_seconds: float = 0.0
+@export var swell_least: float = 0.2
+## BALLOON (Hot Air): bounces rimbalzi, più bounces_each per ogni unità di riserva, ognuno sul nemico
+## più vicino che non ha ancora preso, entro bounce_reach; finiti quelli può riprenderli.
+@export var bounces: int = 0
+@export var bounces_each: int = 0
+@export var bounce_reach: float = 0.0
+## Full Bloom: i mucchietti diventano fiori per tanti secondi. Chi ci passa ne coglie uno: tanta parte
+## della vita al domatore, o a un mostro.
+@export var bloom_seconds: float = 0.0
+@export var bloom_tamer: float = 0.0
+@export var bloom_monster: float = 0.0
+## RALLY (Follow the Leader): i mostri corrono sulla preda, attaccano più in fretta di tanto (0.5 = +50%) e
+## ogni colpo vale rally_worth punti di odore.
+@export var rally_haste: float = 0.0
+@export var rally_worth: float = 1.0
+## Crunch Time: va da sola sulla preda di chi la usa; se la finisce, la prossima parte con tanto odore.
+@export var seeks_prey: bool = false
+@export var prey_head_start: int = 0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 
@@ -1295,6 +1324,8 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 var ally: int = ALLY_NONE
 ## Dove guarda adesso il secondo occhio (INF = non c'è): lo tiene aggiornato la Squadra.
 var eye_at: Vector2 = Vector2.INF
+## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
+var prints: Array[PrintMark] = []
 ## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
 var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue

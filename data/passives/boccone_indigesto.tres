@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Boccone indigesto"
+description = "Se un élite lo colpisce da 3 gradi di paura in su, l'élite resta stordito e lui si sgonfia."
+duel_text = "da 3 tacche, se il boss lo colpisce perde l'attacco dopo e lui le tacche. Mai due turni di fila."
+effect = 77
+count = 3
+seconds = 2.5
+duel_count = 3
