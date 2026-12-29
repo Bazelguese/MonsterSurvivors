@@ -1169,6 +1169,19 @@ func _process(delta: float) -> void:
 			continue
 		if _inborn.carry(i):
 			continue
+		if _held[i] == 0 and _gather_left <= 0.0:
+			if i == _diving:
+				_dive(i, data, sim_delta)
+				continue
+			if _springing.has(i):
+				_spring(i, data, sim_delta)
+				continue
+			# Sta salendo, o è già in sella e l'armatura non è ancora finita.
+			if i == _coming and i != _ridden or i == _ridden and _steed_ready and not _steed:
+				_come(i, data, sim_delta)
+				continue
+		elif _springing.has(i):
+			_end_spring(i)
 		if i == _ridden and _held[i] == 0 and _gather_left <= 0.0:
 			_carry(i, data, sim_delta)
 			if _rider_fights:
@@ -1307,6 +1320,9 @@ func _process(delta: float) -> void:
 		_animate(i, data, world - _world_positions[i], sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
+	_settle_inside()
+	if sim_delta > 0.0:
+		_show_melt(delta)
 	_update_storms(sim_delta)
 	_update_dirt(sim_delta)
 	_tamer_before = _tamer_pos
@@ -1573,6 +1589,236 @@ var _ridden: int = -1
 var _leaving: Dictionary[int, Vector2] = {}
 
 
+## Il mostro cavalcato è entrato nella Bardatura, e non si vede (-1 = ne è uscito, o non c'è nessuno).
+## in_the_way = è fuori, ma sta ancora nello stesso posto della bestia: è lui che si deve vedere.
+signal steed_entered(monster: int, in_the_way: bool)
+
+## Il mostro si è sciolto in luce ed è corso dentro la bestia, o ne è uscito: da dove a dove.
+signal steed_lit(monster: int, from: Vector2, to: Vector2)
+
+## Mentre l'armatura si monta chi deve entrare corre fin lì accanto (a tante unità dal domatore), al massimo così in fretta.
+const COMING_SPEED: float = 24.0
+const BESIDE: float = 1.9
+## Poi ci si lancia dentro: quanto dura il tuffo (secondi, secondo la strada), quanto salta, a che altezza sta il petto, e
+## da che punto è luce.
+const DIVE_SPEED: float = 9.0
+const DIVE_SECONDS: Vector2 = Vector2(0.24, 0.42)
+const DIVE_HIGH: float = 1.15
+const DIVE_CHEST: float = 0.85
+const DIVE_MELT: float = 0.58
+## A questo punto del tuffo è dentro.
+const DIVE_IN: float = 0.93
+## Uscendo balza fuori allo stesso modo.
+const SPRING_SECONDS: float = 0.36
+## In quanti secondi veri si ricompone chi esce, e quanto è acceso mentre è di luce.
+const MELT_BACK: float = 0.3
+const MELT_LIGHT: float = 5.0
+## Se la luce ha meno strada di così non si vede correre.
+const LIGHT_FROM: float = 0.6
+
+# Chi sta correndo a farsi cavalcare (-1 = nessuno), fra quanto deve esserci, e quanto ognuno è di luce (0-1).
+var _coming: int = -1
+var _coming_left: float = 0.0
+# Chi si sta tuffando (-1 = nessuno), da quanto, in quanto, da dove (rispetto al domatore) e da che altezza; chi c'è
+# riuscito; e chi sta balzando fuori: verso dove, e da quanto.
+var _diving: int = -1
+var _dive_age: float = 0.0
+var _dive_seconds: float = 1.0
+var _dive_from: Vector2 = Vector2.ZERO
+var _dive_lift: float = 0.0
+var _dived: int = -1
+var _springing: Dictionary[int, Vector2] = {}
+var _spring_age: Dictionary[int, float] = {}
+var _melt: Dictionary[int, float] = {}
+
+
+## Da collegare al segnale climb_changed della sella: con la Bardatura il mostro corre dal domatore e si scioglie.
+func on_climb_changed(monster: int, seconds: float) -> void:
+	_coming = monster if _steed_ready else -1
+	_coming_left = seconds
+
+
+## Da collegare al segnale steed_ready della Bardatura: si cavalca lei, non il disegno.
+func on_steed_ready(ready: bool) -> void:
+	_steed_ready = ready
+	if not ready:
+		_coming = -1
+
+
+# Corre accanto al domatore, dalla sua parte, e aspetta lì che l'armatura sia pronta.
+func _come(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	_cancel_obstacle_leap(i)
+	if _lure_left[i] > 0.0:
+		_end_lure(i)
+	_coming_left = maxf(_coming_left - sim_delta, 0.0)
+	var side: Vector2 = _offsets[i].normalized() if _offsets[i].length() > 0.1 else Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1))
+	var to: Vector2 = side * (BESIDE + data.radius * 0.5)
+	var speed: float = minf(_offsets[i].distance_to(to) / maxf(_coming_left, 0.05), COMING_SPEED)
+	_offsets[i] = _offsets[i].move_toward(to, speed * sim_delta)
+	_fly(i, data, 0.0, sim_delta)
+	if i == _ridden:
+		# È già lui a portarlo: la sella lo deve sapere (dopo una scena si risale così).
+		saddle_changed.emit(_saddle_of(i), 1.0 if _view_sprites[i].flip_h != _faces_right(i) else -1.0)
+
+
+# Il tuffo: un arco dal suo posto al petto dell'armatura, che intanto corre; nella seconda metà è già luce.
+func _dive(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	_cancel_obstacle_leap(i)
+	_dive_age += sim_delta
+	var u: float = clampf(_dive_age / _dive_seconds, 0.0, 1.0)
+	_offsets[i] = _dive_from * (1.0 - u * (0.55 + 0.45 * u))
+	_melt[i] = smoothstep(DIVE_MELT, 1.1, u)
+	_fly(i, data, lerpf(_dive_lift, DIVE_CHEST, u) + DIVE_HIGH * 4.0 * u * (1.0 - u) * 0.6, sim_delta)
+	if u >= DIVE_IN:
+		_dived = i
+		_end_dive()
+		_settle_inside()
+
+
+func _end_dive() -> void:
+	if _diving >= 0:
+		_leap_lift[_diving] = 0.0
+	_diving = -1
+
+
+# Balza fuori dal petto e atterra di fianco, tornando intero.
+func _spring(i: int, data: MonsterData, sim_delta: float) -> void:
+	_spring_age[i] += sim_delta
+	var u: float = clampf(_spring_age[i] / SPRING_SECONDS, 0.0, 1.0)
+	_offsets[i] = _springing[i] * (1.0 - (1.0 - u) * (1.0 - u))
+	_melt[i] = 1.0 - smoothstep(0.0, 0.55, u)
+	_fly(i, data, DIVE_CHEST * (1.0 - u) + DIVE_HIGH * 4.0 * u * (1.0 - u) * 0.6, sim_delta)
+	if u >= 1.0:
+		_end_spring(i)
+
+
+func _end_spring(i: int) -> void:
+	if _springing.has(i):
+		_springing.erase(i)
+		_spring_age.erase(i)
+		_leap_lift[i] = 0.0
+		_waypoints[i] = _offsets[i]
+
+
+# Dov'è adesso, a quell'altezza da terra.
+func _fly(i: int, data: MonsterData, lift: float, sim_delta: float) -> void:
+	# Per aria l'acqua non conta, ma i tronchi e le rocce sì: ci gira attorno.
+	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i) or lift > 0.0)
+	_place_view(i, world)
+	_set_underground(i, false, world)
+	_leap_lift[i] = maxf(lift, 0.0)
+	var step: Vector2 = world - _world_positions[i]
+	if absf(step.dot(_screen_right)) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
+	_animate(i, data, step, sim_delta)
+	_world_positions[i] = world
+
+
+# Chi è di luce: acceso del suo colore, più stretto e più alto. Chi non si sta tuffando si ricompone.
+func _show_melt(delta: float) -> void:
+	for i: int in _melt.keys():
+		if i != _diving and not _springing.has(i):
+			_melt[i] = maxf(_melt[i] - delta / MELT_BACK, 0.0)
+		var share: float = _melt[i]
+		if share <= 0.0 or _is_down(i) or _is_out(i):
+			_melt.erase(i)
+			if not _is_down(i):
+				_view_sprites[i].modulate = Color.WHITE
+			continue
+		var tone: Color = monsters[i].primary_type.color
+		_view_sprites[i].modulate = Color.WHITE.lerp(Color(1.0 + tone.r * MELT_LIGHT, 1.0 + tone.g * MELT_LIGHT, 1.0 + tone.b * MELT_LIGHT), share)
+		_view_sprites[i].scale *= Vector3(1.0 - 0.8 * share * share, 1.0 + 0.35 * share, 1.0)
+		if _bones_of(i) != null:
+			_bones[i].follow(_shadow_look(i))
+
+
+# Chi esce dalla bestia balza di fianco, dalla sua parte.
+func _spring_out(i: int) -> void:
+	var to: Vector2 = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (1.5 + monsters[i].radius)
+	_springing[i] = _free_place(_tamer_pos + to, _floats(i)) - _tamer_pos
+	_spring_age[i] = 0.0
+	_offsets[i] = Vector2.ZERO
+	_world_positions[i] = _tamer_pos
+	_melt[i] = 1.0
+	_place_view(i, _tamer_pos)
+
+
+# C'è la bestia sotto il domatore, e chi c'è dentro (-1 = nessuno).
+var _steed_ready: bool = false
+var _steed: bool = false
+var _in_steed: int = -1
+var _in_the_way: bool = false
+## Più vicino di così al domatore, chi è uscito dalla bestia le sta addosso.
+const STEED_ROOM: float = 1.5
+
+
+## Da collegare al segnale steed_changed della Bardatura (ZonesBard): lei c'è, o non c'è più.
+func on_steed_changed(here: bool) -> void:
+	_steed = here
+	_settle_inside()
+
+
+# Chi sta dentro la bestia adesso: il cavalcato, finché non deve fare qualcosa di suo e nel Focus non si sceglie lui.
+func _rides_inside() -> int:
+	var i: int = _ridden
+	if not _steed or i < 0 or i >= monsters.size() or i == _actor or _is_out(i) or _is_down(i) or _arriving[i] == 1:
+		return -1
+	if _held[i] == 1 or _gather_left > 0.0 or (_focus_active and _spotlight == i) or not _scene_spots.is_empty():
+		return -1
+	return i
+
+
+func _settle_inside() -> void:
+	var now: int = _rides_inside()
+	if now < 0 or now != _dived:
+		_dived = -1
+	if _diving >= 0 and _diving != now:
+		_end_dive()
+	if now >= 0 and _in_the_way and _world_positions[now].distance_to(_tamer_pos) < STEED_ROOM * 0.5:
+		_dived = now  # nel Focus lo si era solo guardato: non è mai andato via
+	# Prima di entrare ci si deve tuffare.
+	var jumps: bool = now >= 0 and _dived != now
+	if jumps:
+		if _diving < 0:
+			_end_spring(now)
+			_diving = now
+			_dive_age = 0.0
+			_dive_from = _world_positions[now] - _tamer_pos
+			_dive_lift = _leap_lift[now]
+			_dive_seconds = clampf(_dive_from.length() / DIVE_SPEED, DIVE_SECONDS.x, DIVE_SECONDS.y)
+		now = -1
+	# Nell'All-Out no: lì sono tutti in cerchio attorno, e lei resta.
+	var blocked: bool = _steed and now < 0 and not jumps and _gather_left <= 0.0 and _ridden >= 0 and _ridden < monsters.size() and _ridden != _actor and not _is_down(_ridden) \
+			and _world_positions[_ridden].distance_to(_tamer_pos) < STEED_ROOM
+	if now == _in_steed and blocked == _in_the_way:
+		return
+	_in_the_way = blocked
+	var was: int = _in_steed
+	_in_steed = now
+	if was >= 0 and was != now and not _is_out(was) and not _is_down(was) and was != _actor:
+		if was != _ridden or not _steed:
+			_spring_out(was)
+		else:
+			_melt[was] = 1.0
+			_tell_light(was, _tamer_pos, _world_positions[was])
+	if now >= 0:
+		_melt.erase(now)
+		_view_sprites[now].modulate = Color.WHITE
+	if was >= 0 and was != now:
+		_views[was].visible = not _is_out(was) and _arriving[was] == 0 and _underground[was] == 0 and was != _actor
+	if now >= 0:
+		_set_underground(now, false, _world_positions[now], true)
+		_views[now].visible = false
+	steed_entered.emit(now, blocked)
+
+
+func _tell_light(i: int, from: Vector2, to: Vector2) -> void:
+	if from.distance_to(to) > LIGHT_FROM:
+		steed_lit.emit(i, from, to)
+
+
 # Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.
 func _leave_saddle(i: int) -> void:
 	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT, MonsterData.Behavior.FOLLOW_FIRE]:
@@ -1597,6 +1843,7 @@ func on_mounted_changed(monster: int) -> void:
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster)
+	_settle_inside()
 
 
 # --- In scena (l'ingresso del boss nella tana, ZonesEntrance) ---
@@ -1727,9 +1974,10 @@ func on_actor_wanted(monster: int, tint: Color, room: float) -> void:
 		return
 	# La talpa di solito sta arrivando sotto terra: affiora, senza che conti.
 	_set_underground(monster, false, _world_positions[monster], true)
-	if not _views[monster].visible:
+	if not _views[monster].visible and monster != _in_steed:
 		return
 	_actor = monster
+	_settle_inside()
 	_mates_tint = tint
 	_actor_room = room
 	_cheering = -1.0
@@ -1770,6 +2018,7 @@ func on_actor_released() -> void:
 		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
 		_view_sprites[i].modulate = Color.WHITE
 		_view_sprites[i].flip_h = _actor_flips.get(i, _view_sprites[i].flip_h)
+	_settle_inside()
 
 
 # Il gioco è fermo: gli altri respirano (tempo vero) e guardano chi evolve.
@@ -5500,7 +5749,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 		_hop_phase[i] = 0.0
 	else:
 		var phase: float = _hop_phase[i] + moved / anim_config.hop_length
-		if phase >= 1.0 and blend > 0.5 and _underground[i] == 0:
+		if phase >= 1.0 and blend > 0.5 and _underground[i] == 0 and i != _in_steed:
 			monster_stepped.emit(_world_positions[i] + step)
 		_hop_phase[i] = fposmod(phase, 1.0)
 	_breath_time[i] = fposmod(_breath_time[i] + sim_delta / anim_config.breath_seconds, 1.0)
@@ -5582,6 +5831,8 @@ func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float) 
 	var deep: float = _bones[i].buried
 	var stepped: bool = _bones[i].advance(step.length(), lifted, _held[i] == 1 and _dashing[i] == 0, sim_delta)
 	_bones[i].follow(_shadow_look(i))
+	if i == _in_steed:
+		return
 	if stepped and _underground[i] == 0 and not _floats(i) and _bones[i].buried == 0.0 and not _bones[i].is_sliding():
 		monster_stepped.emit(_world_positions[i] + step)
 	if _underground[i] == 0:

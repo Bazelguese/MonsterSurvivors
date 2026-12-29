@@ -1,0 +1,146 @@
+--- /home/user/MonsterSurvivors/scripts/ui/saddle_test.gd	2026-12-27 17:37:40.086769067 +0000
++++ /tmp/claude-0/s/835221517914/scratchpad/spike/scripts/ui/saddle_test.gd	2026-12-28 17:53:16.837870588 +0000
+@@ -6,7 +6,7 @@
+ ## --quit-at-end; con lo schermo finto --shots=<cartella> salva un foglio per mostro (righe = stadi;
+ ## colonne = verso destra, sinistra, su, giù, in diagonale, fermo), --near da vicino. Si lancia con --fixed-fps 60.
+ 
+-const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2(1, -1), Vector2.ZERO]
++const WAYS: Array[Vector2] = [Vector2.UP, Vector2(1, -1), Vector2.RIGHT, Vector2(1, 1), Vector2.DOWN, Vector2(-1, -1)]
+ const CUT: int = 250
+ 
+ @onready var _game: Node = $Main
+@@ -57,6 +57,14 @@
+ 	for fired: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired] as Array[Signal]:
+ 		for link: Dictionary in fired.get_connections():
+ 			fired.disconnect(link["callable"])
++	if not OS.get_environment("SPIKE_BEAST").is_empty():
++		await _beasts()
++		get_tree().quit()
++		return
++	if not OS.get_environment("SPIKE_FILM").is_empty():
++		await _film(int(_only[0]))
++		get_tree().quit()
++		return
+ 	for monster: int in 4:
+ 		if _only.is_empty() or str(monster) in _only:
+ 			await _try(monster)
+@@ -68,6 +76,109 @@
+ 		get_tree().quit(1 if _wrong > 0 else 0)
+ 
+ 
++var _beast: Node3D
++var _seat_up: float = 1.6
++var _seat_back: float = 0.1
++
++func _physics_free(_d: float) -> void:
++	pass
++
++func _process(_delta: float) -> void:
++	if _beast == null:
++		return
++	var model: TamerModel = _tamer._model
++	var way: Vector3 = _heading
++	_beast.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)), _tamer.global_position)
++	var x: Vector3 = way
++	model.on_seat_changed(Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), Vector3.UP * _seat_up - way * _seat_back), 1.0)
++
++var _heading: Vector3 = Vector3(0, 0, -1)
++
++# nome:quota sella:indietro:inquadrature (giro/tilt/distanza/fov/altezza)+...
++func _beasts() -> void:
++	var dir: String = OS.get_environment("SPIKE_DIR")
++	for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
++		if not "2d" in String(layer.name).to_lower():
++			(layer as CanvasLayer).visible = false
++	for i: int in 4:
++		(_squad._views[i] as Node3D).visible = false
++	for view: Node in _squad.get_children():
++		if view is Node3D:
++			(view as Node3D).visible = false
++	_tamer._model.config = _tamer._model.config.duplicate()
++	_tamer._model.config.seated_size = 0.95
++	_go(Vector2.UP)
++	for job: String in OS.get_environment("SPIKE_BEAST").split(" "):
++		var part: PackedStringArray = job.split(":")
++		if _beast != null:
++			_beast.free()
++		_beast = _dress("%s/%s" % [dir, part[0]])
++		_seat_up = part[1].to_float()
++		_seat_back = part[2].to_float()
++		await _frames(40)
++		for shot: String in part[3].split("+"):
++			var n: PackedFloat64Array = shot.split_floats("/")
++			await _frames(8)
++			var look: Camera3D = Camera3D.new()
++			add_child(look)
++			var tilt: float = deg_to_rad(n[1])
++			var around: float = deg_to_rad(n[0])
++			look.fov = n[3]
++			look.global_position = _tamer.global_position + Vector3.UP * n[4] + Vector3(sin(around) * cos(tilt), sin(tilt), cos(around) * cos(tilt)) * n[2]
++			look.look_at(_tamer.global_position + Vector3.UP * n[4])
++			look.make_current()
++			RenderingServer.render_loop_enabled = true
++			for k: int in 3:
++				await RenderingServer.frame_post_draw
++			get_viewport().get_texture().get_image().save_png("%s/f_%s_%d.png" % [dir, part[0], int(n[0])])
++			RenderingServer.render_loop_enabled = false
++			look.free()
++
++
++func _dress(path: String) -> Node3D:
++	var doc: GLTFDocument = GLTFDocument.new()
++	var state: GLTFState = GLTFState.new()
++	doc.append_from_file(path + ".glb", state)
++	var root: Node3D = doc.generate_scene(state) as Node3D
++	add_child(root)
++	var mesh: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
++	var paint: ShaderMaterial = _tamer._model._body.duplicate() as ShaderMaterial
++	var image: Image = Image.load_from_file(path + ".png")
++	image.generate_mipmaps()
++	paint.set_shader_parameter(&"cloth", ImageTexture.create_from_image(image))
++	mesh.material_override = paint
++	var shade: MeshInstance3D = mesh.duplicate() as MeshInstance3D
++	mesh.add_sibling(shade)
++	var dark: ShaderMaterial = _tamer._model._shadow.duplicate() as ShaderMaterial
++	dark.set_shader_parameter(&"raised", 0.0)
++	shade.material_override = dark
++	return root
++
++
++func _film(monster: int) -> void:
++	var to: String = OS.get_environment("SPIKE_FILM")
++	DirAccess.make_dir_recursive_absolute(to)
++	_squad.set_stage(monster, int(OS.get_environment("SPIKE_STAGE")))
++	_ride._mount(monster)
++	await _frames(20)
++	for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
++		if not "2d" in String(layer.name).to_lower():
++			(layer as CanvasLayer).visible = false
++	var n: int = 0
++	for leg: Array in [[Vector2.UP, 44], [Vector2(1, -1), 24], [Vector2.RIGHT, 20], [Vector2(-1, -1), 26], [Vector2.UP, 26], [Vector2.DOWN, 24], [Vector2.UP, 16]]:
++		_go(leg[0])
++		for k: int in leg[1]:
++			await get_tree().process_frame
++			RenderingServer.render_loop_enabled = true
++			await RenderingServer.frame_post_draw
++			var image: Image = get_viewport().get_texture().get_image()
++			RenderingServer.render_loop_enabled = false
++			var size: Vector2i = image.get_size()
++			image = image.get_region(Rect2i(size.x / 2 - size.y * 3 / 8, size.y / 8, size.y * 3 / 4, size.y * 3 / 4))
++			image.save_jpg("%s/%04d.jpg" % [to, n], 0.95)
++			n += 1
++
++
+ func _try(monster: int) -> void:
+ 	var sheet: Image = Image.create(CUT * 2 * WAYS.size(), CUT * 2 * 3, false, Image.FORMAT_RGB8)
+ 	for stage: int in 3:
+@@ -115,6 +226,9 @@
+ func _photo(sheet: Image, at: Vector2i) -> void:
+ 	if _shots.is_empty():
+ 		return
++	for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
++		if layer.name != &"Hd2dFilter" and layer.name != &"HD2DFilter":
++			(layer as CanvasLayer).visible = false
+ 	for plants: Node in ($Main/Moor as Node).find_children("*", "MultiMeshInstance3D", true, false):
+ 		(plants as MultiMeshInstance3D).visible = false
+ 	var game_view: Camera3D = get_viewport().get_camera_3d()

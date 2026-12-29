@@ -23,6 +23,8 @@ uniform float rim = 0.0;
 uniform vec3 key_way = vec3(0.0);
 uniform vec4 key_color = vec4(0.0);
 uniform float glow = 0.0;
+// Il cuore della lanterna del domatore: la sua fiamma resta accesa, come i rossi.
+uniform vec3 lamp_at = vec3(0.0, -1000.0, 0.0);
 uniform vec3 glow_at = vec3(0.0);
 uniform float glow_reach = 5.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.10, 0.05);
@@ -70,6 +72,7 @@ void fragment() {
 	vec3 way = normalize(at - eye);
 	vec3 c = texture(screen, SCREEN_UV).rgb;
 	float red = smoothstep(0.12, 0.5, c.r - max(c.g, c.b)) * step(c.g, c.r * 0.45);
+	red = max(red, smoothstep(0.5, 0.65, max(c.r, max(c.g, c.b))) * (1.0 - smoothstep(0.20, 0.26, length(at - lamp_at))));
 	vec3 plain = c;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.72) * mix(mist.w, 1.0, red);
 	c *= mix(1.0 - dark, 1.0, red);
