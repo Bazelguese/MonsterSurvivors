@@ -276,6 +276,7 @@ var _charged: bool = false
 var _loaded: bool = false
 ## La presa del boss in 3D.
 var _grab: DuelGrab = DuelGrab.new(self)
+var _captive: DuelCaptive = DuelCaptive.new(self)
 ## L'attacco del boss in corso, o l'ultimo.
 var _attack: BossAttackData
 
@@ -298,6 +299,7 @@ func _process(delta: float) -> void:
 	if not _bolts.is_empty():
 		_pull_bolts()
 	_grab.advance(delta * _speed)
+	_captive.advance(delta * _speed)
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -441,6 +443,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_help_scenes.rest()
 	_moods.rest()
 	_alarm.rest()
+	_captive.rest()
 	_lower_alarm()
 	_first_alarm = true
 	_closes.clear()
@@ -593,6 +596,8 @@ func _give_floor(who: int) -> void:
 ## L'inquadratura shot portata alle spalle di who, col boss davanti a lui: nei
 ## dati guarda il primo posto.
 func shot_on(shot: DuelShot, who: int) -> DuelShot:
+	if who == TAMER and _captive.is_on():
+		return _captive.order_view()
 	return _numbers.follow(shot, place_of(who), figure_of(who).side)
 
 
@@ -629,6 +634,11 @@ func watched() -> int:
 	return EVERYONE if _aims[_row] == DuelSystem.AIM_SQUAD else _aims[_row] - 1
 
 
+# Da dove si guarda il domatore che dà un ordine.
+func _order_view() -> DuelShot:
+	return _captive.choice_view() if _captive.is_on() else _numbers.order_shot
+
+
 # Porta la camera dove serve per scegliere, se non c'è già.
 func _frame_choice() -> void:
 	var near: bool = not _overview or _helping
@@ -642,7 +652,7 @@ func _frame_choice() -> void:
 	var was_near: bool = not _view_of.is_empty() and _view_of[0]
 	var seconds: float = _numbers.choice_seconds
 	if goal[0]:
-		_choice_view = _numbers.order_shot if who == TAMER else _alarm.view_of(who) if _helping and _alarm.phase() != DuelAlarm.Phase.NONE else shot_on(_numbers.choice_shot, who)
+		_choice_view = _order_view() if who == TAMER else _alarm.view_of(who) if _helping and _alarm.phase() != DuelAlarm.Phase.NONE else shot_on(_numbers.choice_shot, who)
 		if was_near:
 			seconds = _numbers.swap_seconds
 	else:
@@ -680,8 +690,15 @@ func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
 	_threat_seen = Vector2.INF
 
 
+## Si vede solo who (EVERYONE = tutti).
+func only(who: int, seconds: float) -> void:
+	_show_only(who, seconds)
+
+
 ## Vero se il mostro (-1 = il domatore) adesso si vede.
 func is_seen(who: int) -> bool:
+	if who == TAMER and _captive.is_on():
+		return true
 	return (_alone == EVERYONE or _alone == who) and not _aside.has(who)
 
 
@@ -695,7 +712,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 	var eyes: Rect2 = _boss.eyes_zone(boss)
 	for i: int in range(TAMER, _fighters.size()):
 		var body: Rect2 = seen_in(shot, i)
-		if i == star or i == partner or not body.has_area():
+		if i == star or i == partner or not body.has_area() or (i == TAMER and _captive.is_on()):
 			continue
 		var nearer: bool = shot.depth_of(place_of(i)) < maxf(shot.depth_of(place_of(star)), _numbers.too_near)
 		var lane: Vector3 = Geometry3D.get_closest_point_to_segment(place_of(i), place_of(star), _numbers.boss_at)
@@ -938,6 +955,19 @@ func fighter_count() -> int:
 ## Come la camera riprende i colpi del boss.
 func blow_scenes() -> DuelBlowViews:
 	return _blow_scenes
+
+
+func captive() -> DuelCaptive:
+	return _captive
+
+
+## Il domatore è in un altro posto: filo, anelli, effetti e scritte con lui.
+func tamer_moved() -> void:
+	_front.start_from(_tamer.home)
+	_aim.start_from(_tamer.home)
+	tamer_position_changed.emit(_tamer.home)
+	_place_rings()
+	_emit_anchors()
 
 
 func alarm() -> DuelAlarm:
@@ -1722,6 +1752,11 @@ func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 		_boss.choose(null, Vector3.ZERO, false)
 		occupy(_numbers.lights_out_seconds * 0.4)
 		return
+	if _is_special(attack) and _captive.is_on():
+		_boss.choose(attack, place_of(TAMER), false)
+		light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
+		_captive.squeeze()
+		return
 	var view: DuelShot = shot_on(_numbers.defense_shot, _speaker)
 	look(view, _unless_far(view, _numbers.prepare_seconds * 0.7), _speaker)
 	_boss.choose(attack, place_of(_drawn[0] - 1 if _spread == DuelBlows.Spread.SCATTERED and not _drawn.is_empty() else _target), _sweeping or takes_everyone())
@@ -1746,7 +1781,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 		impacts.append(seconds)
 	_boss.set_prey(figure_of(_target))
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
-	if attack != null and attack.gesture != BossAttackData.Gesture.GRAB:
+	if attack != null and attack.gesture != BossAttackData.Gesture.GRAB and not _captive.is_on():
 		var passes: Vector2i = _sweep_ends()
 		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos(), _boss.will_call(attack, _sweeping or takes_everyone()))
 		_emit_anchors()
@@ -1874,6 +1909,8 @@ func on_boss_attack_finished() -> void:
 	_boss.charge(_charged or _loaded)
 	if _is_special(_attack):
 		_moments.special_over()
+		if _captive.is_on():
+			_captive.bitten()
 
 
 # --- Interventi (docs/PIANO_INTERVENTI.md): il boss aspetta, qualcuno aiuta ---
@@ -1943,6 +1980,8 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 	_moods.relax()
 	_show_only(EVERYONE, _numbers.show_seconds)
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
+	if _captive.is_on():
+		_captive.answered()
 	if _appearing:
 		_dark_scenes.appear(_target)
 		later(_dark_scenes.appear_seconds(), func() -> void:
@@ -1958,7 +1997,7 @@ func _answer(fighter: int, choice: int, element: TypeData, aimed: int) -> void:
 		var color: Color = element.color if element != null else element_color(fighter)
 		_tamer.order()
 		_front.light(color, 1.0, _numbers.thread_bright)
-		_help_scenes.begin(fighter, choice, color, aimed - 1, _target, _appearing)
+		_help_scenes.begin(fighter, choice, color, aimed - 1, _target, _appearing or _captive.is_on())
 		later(_numbers.help_charge, _face_the_blow)
 	else:
 		_help_scenes.nobody()
@@ -1968,6 +2007,8 @@ func _answer(fighter: int, choice: int, element: TypeData, aimed: int) -> void:
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
+	if _captive.is_on():
+		return
 	var shot: DuelShot = everyone_shot() if _is_wide() else blow_views(_target)[-1]
 	if not _is_wide() and _numbers.flow != null and _boss.about_to_call():
 		shot = throat_shot(_target)
@@ -1981,6 +2022,9 @@ func _look_at_blow(seconds: float) -> void:
 ## La camera va dove si vedranno i colpi su aimed: dentro ci sono lui, chi lo aiuta
 ## (partner) e il boss, uno accanto all'altro.
 func show_blow(aimed: int, partner: int, seconds: float) -> void:
+	if _captive.is_on():
+		# Ci è già, e spinge piano.
+		return
 	# Un attacco che ne prende più d'uno si vede con tutti nell'inquadratura.
 	var shot: DuelShot = blow_view(aimed)
 	if _is_wide():
@@ -2032,6 +2076,8 @@ func blow_views(aimed: int) -> Array[DuelShot]:
 ## I colpi su aimed, visti di fianco. Mai più da vicino, nemmeno per i mostri
 ## piccoli: gli occhi del boss finirebbero sotto i cartellini.
 func blow_on(aimed: int) -> DuelShot:
+	if aimed == TAMER and _captive.is_on():
+		return _captive.blow_view()
 	var shot: DuelShot = _numbers.follow(_numbers.blow_shot, own_place(aimed), _numbers.full_side)
 	if _numbers.flow != null:
 		shot.distance *= _numbers.flow.blow_wide
@@ -2202,13 +2248,18 @@ func on_threat_changed(target: int) -> void:
 
 ## Da collegare al segnale special_warned del duello: il boss si carica per
 ## tutto il turno, con gli occhi accesi.
-func on_special_warned(_attack: BossAttackData, active: bool) -> void:
+func on_special_warned(attack: BossAttackData, active: bool) -> void:
 	_charged = active
 	light_eyes(1.0, _numbers.dim_seconds)
-	_boss.charge(_charged or _loaded)
+	# Chi tiene il domatore sotto la zampa lo dice con quella: la gola accesa non serve.
+	_boss.charge((_charged and not _captive.takes(attack)) or _loaded)
 	if active:
-		_moments.special_charges()
+		if _captive.takes(attack):
+			_captive.take()
+		else:
+			_moments.special_charges()
 	else:
+		_captive.warning_off()
 		darken(0.0, _numbers.rage_seconds)
 
 
@@ -2467,6 +2518,8 @@ func on_duel_ending(won: bool) -> void:
 	_camera.release()
 	_help_scenes.go_home()
 	_alarm.go_home(true)
+	if won:
+		_captive.warning_off()
 	_front.light(Color.WHITE, 0.0, 0.0)
 	for ring: Dictionary in _rings:
 		(ring["node"] as MeshInstance3D).queue_free()
@@ -2705,6 +2758,9 @@ func _emit_front_anchor() -> void:
 	if _camera == null or not _camera.is_inside_tree():
 		return
 	var feet: Vector3 = place_of(_alone if _alone != EVERYONE else _speaker)
+	if _helping and _captive.is_on():
+		# Dalla gola chi interviene non si vede: il menu nasce dal domatore.
+		feet = _tamer.home
 	if _camera.is_position_behind(feet):
 		return
 	var at: Vector2 = _camera.unproject_position(feet) / get_viewport().get_visible_rect().size

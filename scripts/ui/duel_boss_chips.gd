@@ -18,8 +18,8 @@ func wanted() -> bool:
 func _paint() -> void:
 	var chips: Array[Dictionary] = []
 	if not state.special_name.is_empty():
-		chips.append({"text": "SI CARICA: %s" % state.special_name, "color": WARM})
-		chips.append({"text": "sul domatore · atterralo e lo perde", "color": WARM})
+		chips.append({"text": "TIENE IL DOMATORE" if state.special_captures else "SI CARICA: %s" % state.special_name, "color": WARM})
+		chips.append({"text": "poi morde · atterralo e lo lascia" if state.special_captures else "sul domatore · atterralo e lo perde", "color": WARM})
 	for text: String in state.rule_notes:
 		chips.append({"text": text, "color": ElectricUi.vivid(state.riddle.color if state.riddle != null else state.boss.types[0].color), "alone": true})
 	# L'enigma della sfinge: con due risposte, la seconda comincia con "oppure".

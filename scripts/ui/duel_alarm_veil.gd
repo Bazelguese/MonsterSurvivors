@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 
 ## Quanto è rossa la scena (0-1).
 func amount() -> float:
-	return _open * (config.alarm_black_veil if state.is_black() else config.alarm_veil)
+	return _open * (config.alarm_throat_veil if state.attack_captures and state.is_black() else config.alarm_black_veil if state.is_black() else config.alarm_veil)
 
 
 func _opening() -> void:

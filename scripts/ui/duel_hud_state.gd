@@ -103,6 +103,9 @@ var attack_name: String = ""
 var attack_hits: int = 0
 ## È l'attacco speciale: sul domatore, con l'anello.
 var attack_special: bool = false
+## È quello che si porta via il domatore (BossAttackData.captures), e quello annunciato lo farà.
+var attack_captures: bool = false
+var special_captures: bool = false
 ## Il boss si sta caricando: il nome dell'attacco speciale ("" = no).
 var special_name: String = ""
 

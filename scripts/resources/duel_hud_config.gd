@@ -126,6 +126,8 @@ extends Resource
 @export var alarm_red: PackedColorArray = PackedColorArray([Color(0.07, 0.0, 0.03), Color(0.62, 0.06, 0.16), Color(1.0, 0.62, 0.6)])
 @export var alarm_black: PackedColorArray = PackedColorArray([Color(0.004, 0.002, 0.012), Color(0.1, 0.085, 0.15), Color(0.8, 0.74, 0.86)])
 @export_range(0.0, 1.0, 0.05) var alarm_black_veil: float = 0.9
+## Lo stesso, quando si guarda da dentro la gola (attacco speciale con captures): di meno, se no i denti non si vedono.
+@export_range(0.0, 1.0, 0.05) var alarm_throat_veil: float = 0.35
 ## In quanto entrano titolo, denti e colore.
 @export var alarm_in_seconds: float = 0.14
 ## La scossa quando comincia; poi il cuore: ogni quanto batte, quanto dopo arriva

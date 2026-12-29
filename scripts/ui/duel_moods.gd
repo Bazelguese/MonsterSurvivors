@@ -86,7 +86,7 @@ func threat() -> DuelGesture:
 
 # Durante l'allarme no: sta già attaccando.
 func _may_threaten() -> bool:
-	return not _down and stage.alarm().phase() == DuelAlarm.Phase.NONE and stage.aimed_at() != DuelStage.EVERYONE and stage.numbers().threat_strength > 0.0 and not stage.numbers().threats.is_empty()
+	return not _down and not stage.captive().is_on() and stage.alarm().phase() == DuelAlarm.Phase.NONE and stage.aimed_at() != DuelStage.EVERYONE and stage.numbers().threat_strength > 0.0 and not stage.numbers().threats.is_empty()
 
 
 # Un gesto diverso da quello di prima, verso chi è nel mirino.

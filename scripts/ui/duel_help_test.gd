@@ -144,12 +144,13 @@ func _check_reading() -> void:
 	await _open(_squad(3))
 	_duel.special_warned.emit(_duel.boss.special, true)
 	await _settle(4)
-	_reads("speciale: si carica", "SI CARICA: %s" % _duel.boss.special.display_name, "chips")
-	_reads("speciale: su chi, e come toglierlo", "sul domatore · atterralo e lo perde", "chips")
+	var takes: bool = _duel.boss.special.captures
+	_reads("speciale: si carica", "TIENE IL DOMATORE" if takes else "SI CARICA: %s" % _duel.boss.special.display_name, "chips")
+	_reads("speciale: su chi, e come toglierlo", "poi morde · atterralo e lo lascia" if takes else "sul domatore · atterralo e lo perde", "chips")
 	_all_inside("speciale")
 	_duel.special_warned.emit(_duel.boss.special, false)
 	await _settle(4)
-	_check("speciale passato: non si legge più", not _seen("SI CARICA"))
+	_check("speciale passato: non si legge più", not _seen("SI CARICA") and not _seen("TIENE IL DOMATORE"))
 	# Gli scudi che assorbono.
 	_duel.soak_changed.emit(0, 25)
 	_duel.soak_changed.emit(2, 17)
