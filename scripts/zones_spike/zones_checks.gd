@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 21, "fall": 16, "fall_skip": 6, "rise": 19}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -985,7 +985,7 @@ func _giant_checks() -> void:
 	await _key(KEY_1)
 	await _frames(5)
 	var clock: float = _run_system._elapsed
-	_check("confermato, si scende di sella e lui è lì (qui senza la scena)", _giant.phase == ZonesGiant.Phase.CALM and _giant_view.visible and _ride.mounted() < 0 and _at().distance_to(center) < 5.0, "%s a %.1f" % [_giant.phase, _at().distance_to(center)])
+	_check("confermato, si scende di sella e lui è lì (qui senza la scena)", _giant.phase == ZonesGiant.Phase.CALM and _giant_view.visible and _ride.mounted() < 0 and _at().distance_to(center) < _entrance.entrance_of().shots[-1].tamer_to.length() + 1.0, "%s a %.1f" % [_giant.phase, _at().distance_to(center)])
 	_check("con la sua barra, e quante tacche ci vogliono", _giant_hud.shown().contains("0/"), _giant_hud.shown())
 	_check("e la fascia della tana lascia il posto alla sua barra", _hud._descended)
 	await _frames(60)
@@ -1360,7 +1360,8 @@ func _film_blow(move: TechniqueData, hits: int) -> void:
 		return
 	await _frames(25)
 	for n: int in hits:
-		_time.shot_landed.emit(0, move, _giant._paw, _giant._paw, _giant._paw)
+		# Solo a lui: dal Tempo partirebbe anche il lampo che chiude una raffica, che qui non c'è.
+		_giant.on_shot_landed(0, move, _giant._paw, _giant._paw, _giant._paw)
 		await _frames(14)
 	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM or _giant.phase >= ZonesGiant.Phase.SPENT)
 	await _frames(25)
@@ -1535,7 +1536,7 @@ func _bars(skeleton: Skeleton3D, links: Array) -> Array:
 	return bars
 
 
-# L'ingresso del Padrone (un boss con una scena sua): fermo, buio, più vicino. Nessuno si butta: il colpo glielo devia un mostro.
+# L'ingresso di un boss che ha una scena sua (il Padrone, il Coro). Il colpo o glielo devia un mostro, e il domatore non si muove, o il domatore si butta: lo dicono le inquadrature.
 func _entrance_own_checks() -> void:
 	_lair._open_up()
 	var center: Vector2 = _config.lair
@@ -1543,7 +1544,9 @@ func _entrance_own_checks() -> void:
 	await _frames(60)
 	var life: Array = [_tamer.hp, _health._life.duplicate(), _run_system._elapsed]
 	var scene: Array[ZonesShot] = _entrance.entrance_of().shots
-	_check("ha una scena tutta sua", scene != _entrance.config.shots and scene.size() > 20, str(scene.size()))
+	_check("ha una scena tutta sua", scene != _entrance.config.shots and scene.size() > 10, str(scene.size()))
+	var parried: bool = scene.any(func(one: ZonesShot) -> bool: return one.parried_by >= 0)
+	var slows: bool = scene.any(func(one: ZonesShot) -> bool: return one.slow.z > 0.0)
 	var body: ZonesGiantBody = _giant_view.body()
 	var model: BossModel = body.model()
 	var parries: Array[Vector3] = []
@@ -1567,10 +1570,12 @@ func _entrance_own_checks() -> void:
 	var torn: bool = false
 	var frames: int = 0
 	var dodged: bool = false
+	var cuts: SceneCutWatch = _watch_cuts()
 	Input.action_press(&"move_right")
 	_lair.on_entered()
 	await _frames(1)
 	while _entrance.is_playing() and frames < 60 * 90:
+		cuts.look("--tell" in OS.get_cmdline_user_args())
 		var shot: int = _entrance.shot_index()
 		var plan: ZonesShot = scene[shot]
 		var spot: String = "inquadratura %d a %.2f" % [shot + 1, _entrance._at]
@@ -1589,7 +1594,7 @@ func _entrance_own_checks() -> void:
 		dodged = dodged or _tamer._model.current_movement() == TamerModel.DODGE
 		if shot == index:
 			var speed: float = _at().distance_to(before) * 60.0
-			if speed > worst["fast"]:
+			if speed > worst["fast"] and not plan.tamer_darts:
 				worst["fast"] = speed
 				where["fast"] = spot
 			var spin: float = absf(angle_difference(turn, _tamer._model.rotation.y)) * 60.0
@@ -1636,7 +1641,7 @@ func _entrance_own_checks() -> void:
 	_check("tutte le inquadrature, in ordine", shots == PackedInt32Array(range(scene.size())), str(shots))
 	_check("la telecamera non va mai sotto terra", worst["eye"] >= CameraRig.SCENE_MARGIN - 0.05, "%.2f, %s" % [worst["eye"], where["eye"]])
 	_check("il domatore guarda sempre quello che deve guardare", worst["away"] < 0.5, "%.2f secondi, %s" % [worst["away"], where["away"]])
-	_check("cammina piano, e non si butta mai", worst["fast"] < 1.6 and not dodged, "%.2f al secondo, %s" % [worst["fast"], where["fast"]])
+	_check("cammina piano, e si butta solo se nessuno devia il colpo", worst["fast"] < 1.6 and dodged != parried, "%.2f al secondo, %s" % [worst["fast"], where["fast"]])
 	_check("si volta senza scatti", worst["turned"] < 9.0, "%.1f, %s" % [worst["turned"], where["turned"]])
 	_check("lui non lo si vede mai spostarsi", worst["slid"] < 0.05, "%.2f, %s" % [worst["slid"], where["slid"]])
 	_check("i mostri restano dove stanno, fra un buio e l'altro", worst["strayed"] < 0.3, "%.2f, %s" % [worst["strayed"], where["strayed"]])
@@ -1644,10 +1649,11 @@ func _entrance_own_checks() -> void:
 	for one: ZonesShot in scene:
 		if one.parried_by >= 0:
 			meant = _entrance._spot(one.parry_at)
-	_check("un mostro gli prende la mano, una volta sola, proprio dov'è la mano", parries.size() == 1 and parries[0].distance_to(meant) < 1.6 and worst["leap"] > 3.0, "%s, a %s, alto %.1f" % [parries.size(), parries[0] - meant if not parries.is_empty() else Vector3.INF, worst["leap"]])
+	_check("un mostro gli prende la mano, una volta sola, proprio dov'è la mano", parries.size() == 1 and parries[0].distance_to(meant) < 1.6 and worst["leap"] > 3.0 or not parried and parries.is_empty(), "%s, a %s, alto %.1f" % [parries.size(), parries[0] - meant if not parries.is_empty() else Vector3.INF, worst["leap"]])
 	_check("il colpo cade di fianco al domatore, vicino ma non addosso", hits.size() == 1 and hits[0] > 1.8 and hits[0] < 4.0, str(hits))
-	_check("al rallentatore", slowest < 0.3, "%.2f" % slowest)
+	_check("al rallentatore, se la scena ce l'ha", (slowest < 0.3) == slows, "%.2f" % slowest)
 	_check("la faccia non si strappa", not torn)
+	_check_cuts(cuts)
 	_check("compare il suo nome", named == _config.boss.title(), named)
 	_check("nessuno si è fatto male, e l'orologio è fermo", _tamer.hp == life[0] and _health._life == life[1] and _run_system._elapsed == life[2])
 	await _entrance_end_checks(_entrance.entrance_of())
@@ -1732,8 +1738,10 @@ func _fall_checks() -> void:
 	var scene: ZonesEntranceConfig = _entrance.fall_of()
 	var shuts: bool = scene.shots.any(func(one: ZonesShot) -> bool: return one.eyes_shut != Vector2.ZERO)
 	_check("la scena è la sua", scene == (_config.boss.body.fall_scene if _config.boss.body.fall_scene != null else _entrance.fall_config))
+	var cuts: SceneCutWatch = _watch_cuts()
 	Input.action_press(&"move_right")
 	while _entrance.is_playing() and frames < 60 * 20:
+		cuts.look("--tell" in OS.get_cmdline_user_args())
 		var shot: int = _entrance.shot_index()
 		if not shot in shots:
 			shots.append(shot)
@@ -1761,6 +1769,7 @@ func _fall_checks() -> void:
 	Input.action_release(&"move_right")
 	_check("tutte le inquadrature, in ordine, e dura quanto deve", shots == PackedInt32Array(range(scene.shots.size())) and absf(frames / 60.0 - scene.seconds()) < 1.0, "%s, %.1f s" % [shots, frames / 60.0])
 	_check("la maschera resta chiusa", gap < 0.02, "%.3f" % gap)
+	_check_cuts(cuts)
 	_check("la telecamera non va mai sotto terra", eye >= CameraRig.SCENE_MARGIN - 0.05, "%.2f" % eye)
 	_check("l'onda li fa volare via tutti", flew >= many - 2, "%d su %d" % [flew, many])
 	_check("poi non c'è più nessuno", left == 0, "%d" % left)
@@ -1842,8 +1851,10 @@ func _rise_checks() -> void:
 	var moved: float = 0.0
 	var apart: float = 99.0
 	var stood: Vector2 = Vector2.INF
+	var cuts: SceneCutWatch = _watch_cuts()
 	Input.action_press(&"move_right")
 	while _entrance.is_playing() and frames < 60 * 20:
+		cuts.look("--tell" in OS.get_cmdline_user_args())
 		var stand: Vector2 = _giant_view.body()._stand if _giant_view.visible and scene.shots[_entrance.shot_index()].boss_seen else Vector2.INF
 		if stand != Vector2.INF:
 			moved = maxf(moved, stand.distance_to(stood) if stood != Vector2.INF else 0.0)
@@ -1861,6 +1872,7 @@ func _rise_checks() -> void:
 	_check("tutte le inquadrature, e dura quanto deve", shots == PackedInt32Array(range(scene.shots.size())) and absf(frames / 60.0 - scene.seconds()) < 1.0, "%s, %.1f s" % [shots, frames / 60.0])
 	_check("finché lo si vede non cambia mai posto, e il domatore non lo tocca", moved < 0.05 and apart > 1.6 or not _config.boss.body.comes_in_dark(), "%.2f, %.2f" % [moved, apart])
 	_check("la maschera resta chiusa", gap < 0.02, "%.3f" % gap)
+	_check_cuts(cuts)
 	_check("la telecamera non va mai sotto terra", eye >= CameraRig.SCENE_MARGIN - 0.05, "%.2f" % eye)
 	_check("compare il suo nome", named == _config.boss.title(), named)
 	_check("nessuno si è fatto male", _tamer.hp == life[0] and _health._life == life[1])
@@ -1872,6 +1884,18 @@ func _rise_checks() -> void:
 	for shot: ZonesShot in _entrance.fall_of().shots:
 		hidden += _entrance._hidden(shot) if not shot.on_eyes else 0.0
 	_check("anche quando cade", _entrance.is_playing() and hidden < 0.6, "%.2f" % hidden)
+
+
+func _watch_cuts() -> SceneCutWatch:
+	var fighter: ChoirFighter = _giant_view.body().model() as ChoirFighter
+	var watch: SceneCutWatch = SceneCutWatch.new(_entrance, _rig, fighter._choir if fighter != null else null)
+	add_child(watch)
+	return watch
+
+
+func _check_cuts(cuts: SceneCutWatch) -> void:
+	_check("a ogni stacco tutti si mettono in posa per la telecamera nuova, nessun fotogramma storto", cuts.cuts > 1 and cuts.late == 0 and cuts.jumped < 0.15 and cuts.moved < 0.25 and cuts.turned < 20.0, "%d stacchi, %d in ritardo, la telecamera salta di %.2f; una maschera si sposta di %.2f e gira di %.0f gradi (%s)" % [cuts.cuts, cuts.late, cuts.jumped, cuts.moved, cuts.turned, cuts.where])
+	cuts.queue_free()
 
 
 # Quanto è coperta la scena corta, se sbuca in at ed è girata così.

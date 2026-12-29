@@ -68,6 +68,14 @@ static func boxes_under(roots: Array[Node]) -> Array[Transform3D]:
 	return out
 
 
+## Un pezzo di corpo lungo da from a to e largo wide, come cubo.
+static func limb(from: Vector3, to: Vector3, wide: float) -> Transform3D:
+	var along: Vector3 = to - from
+	var up: Vector3 = along.normalized() if along.length() > 0.01 else Vector3.UP
+	var side: Vector3 = up.cross(Vector3.RIGHT if absf(up.x) < 0.8 else Vector3.BACK).normalized()
+	return Transform3D(Basis(side * wide, along + up * wide, side.cross(up) * wide), (from + to) * 0.5)
+
+
 ## Quelle abbastanza vicine da stare in mezzo a uno sguardo lungo reach, già rovesciate.
 static func near_boxes(at: Vector3, reach: float, boxes: Array[Transform3D]) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []

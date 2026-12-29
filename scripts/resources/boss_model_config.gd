@@ -5,6 +5,9 @@ extends Resource
 
 ## Quante volte più grande del modello (alto 2,24): così è alto quanto i boss di prima.
 @export var size: float = 1.0
+## Che posto occupa per chi gli gira attorno (solids): quanto è largo ogni pezzo, e quanto dev'essere lungo per contare.
+@export var solid_wide: float = 0.45
+@export var solid_least: float = 0.35
 ## Da dove arriva il chiarore, visto da chi guarda.
 @export var light_from: Vector3 = Vector3(-0.6, 0.75, 0.45)
 ## Per quanto si moltiplica il tessuto in ombra, a mezza luce e in luce.

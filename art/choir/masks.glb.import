@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c2xcox5uch8kj"
-path="res://.godot/imported/mask.glb-f648789c5c34d4550a8a724a7d328dc4.scn"
+uid="uid://ckp5kug357kv3"
+path="res://.godot/imported/masks.glb-7fc36ed7e4ff33cf3b4f20ea1655adca.scn"
 
 [deps]
 
-source_file="res://art/choir/mask.glb"
-dest_files=["res://.godot/imported/mask.glb-f648789c5c34d4550a8a724a7d328dc4.scn"]
+source_file="res://art/choir/masks.glb"
+dest_files=["res://.godot/imported/masks.glb-7fc36ed7e4ff33cf3b4f20ea1655adca.scn"]
 
 [params]
 
