@@ -44,6 +44,11 @@ void vertex() {
 		layer = floor(COLOR.a * POSE_LAYERS_SCALE + 0.5) - 1.0;
 		VERTEX = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
 	}
+	if (COLOR.g < 0.0) {
+		// Un élite col suo corpo di ossa (HordeBones.SIGNS_ONLY): la sagoma la porta quello
+		// (shaders/elite_silhouette.gdshader), qui ci sono solo i suoi segni.
+		VERTEX = vec3(0.0);
+	}
 	mirrored = INSTANCE_CUSTOM.r;
 	has_eyes = INSTANCE_CUSTOM.a < 0.0 ? 0.0 : 1.0;
 	// Tutto il nemico sta alla quota del terreno sotto i suoi piedi.

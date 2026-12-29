@@ -8,6 +8,8 @@ render_mode unshaded;
 //   Il colore d'istanza è una tinta grigia di partenza (0,5): più scuro vuol dire
 //   "a terra", più chiaro vuol dire "evidenziato in mira". Il primo numero del
 //   dato extra (che per i dischi è il rosso della fascia) dice se specchiarlo.
+//   Un verde sotto zero vuol dire "solo i segni": il corpo lo disegna qualcun
+//   altro, con le ossa (HordeBones), e qui restano tondini, rombo e tessere.
 // Il quarto numero del dato extra, per 32768, è un codice: i primi undici bit
 // sono gli stati a tempo (1 rallentato, 2 stordito, 4 armatura rotta,
 // 8 bruciatura, 16 sbilanciato, 32 terrorizzato, 64 indebolito, 128 confuso,
@@ -66,10 +68,6 @@ const float PIP_RADIUS = 0.11;
 const float PIP_ROW = 0.14;
 const float MARK_RADIUS = 0.2;
 const vec3 PIP_BORDER = vec3(0.03);
-const vec3 STONE_DARK = vec3(0.3, 0.235, 0.165);
-const vec3 STONE_LIGHT = vec3(0.98, 0.87, 0.66);
-// Quanti quadretti per lato: come i pixel del disegno.
-const float STONE_GRAIN = 64.0;
 // L'occhio del presagio: metà larghezza, l'iride e il bianco.
 const float OMEN_HALF = 0.19;
 const vec3 OMEN_IRIS = vec3(1.0, 0.16, 0.5);
@@ -90,6 +88,7 @@ uniform vec3 state_colors[11] : source_color;
 // La corruzione (sagoma viola con gli occhi rossi): spenta finché qualcuno non
 // accende corruption_on (l'orda la accende con CorruptionConfig).
 #include "res://shaders/corruption.gdshaderinc"
+#include "res://shaders/enemy_stone.gdshaderinc"
 // I tondini degli elementi in alto a sinistra sugli sprite.
 uniform bool show_element_pips = true;
 // Le icone (tondini, segno, terrore) crescono col riquadro solo fino a un
@@ -97,12 +96,8 @@ uniform bool show_element_pips = true;
 // grandezza, nel loro angolo. 0 = crescono sempre.
 uniform float icon_size_cap = 0.0;
 
-// La luce degli effetti a volume: per ognuna dove sta sul terreno (x, z) e fin
-// dove arriva, e il suo colore già moltiplicato per la forza del momento.
-const int LIGHTS = 8;
-uniform vec3 light_spots[8];
-uniform vec3 light_glows[8];
-uniform float light_gain = 0.0;
+// Luce degli effetti vicini e trasparenza della raffica: in comune con i corpi con le ossa degli élite.
+#include "res://shaders/enemy_seen.gdshaderinc"
 
 varying vec4 ring_color;
 varying vec3 lit;
@@ -113,35 +108,16 @@ varying vec2 corruption_anchor;
 // Quanto rimpicciolire le icone in questo riquadro (1 = come sempre).
 varying flat float icon_scale;
 
-// La raffica (2026-12-04, Davide: coi tanti nemici la scena era confusa): il
-// protagonista è un tratto da focus_a a focus_b (il mostro che lancia e la sua
-// area, nel mondo), largo area_radius. I nemici fuori dall'area che stanno tra
-// la camera e il protagonista diventano trasparenti a puntini (see_through_share
-// = quota di puntini tolti); tondini e rombo restano solo entro icon_radius dal
-// tratto. burst_amount: 0 = spento (gioco normale e Focus), 1 = acceso.
-uniform float burst_amount = 0.0;
-uniform vec3 focus_a = vec3(0.0);
-uniform vec3 focus_b = vec3(0.0);
-uniform float area_radius = 0.0;
-uniform float clear_radius = 0.0;
-uniform float icon_radius = 0.0;
-uniform float see_through_share = 0.0;
-// Da quanto più avanti del protagonista (unità) un nemico lo copre.
-uniform float front_gap = 0.3;
 // Quanto è trasparente questo nemico (0 = per niente) e se mostra i segni.
 varying flat float see_through;
 varying flat float icons_shown;
-// Nelle scene niente segni sopra i nemici: 1 = spenti.
-uniform float icons_off = 0.0;
-// Soglie di una griglia 4x4 per i puntini (sparisce prima chi ha la soglia bassa).
-const float DITHER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
 void vertex() {
 	ring_color = INSTANCE_CUSTOM;
 	instance_seed = float(INSTANCE_ID);
 	float quad_side = length(MODEL_MATRIX[0].xyz);
 	icon_scale = icon_size_cap > 0.0 ? min(1.0, icon_size_cap / max(quad_side, 0.001)) : 1.0;
-	if (COLOR.a < 0.99) {
+	if (COLOR.a < 0.99 && COLOR.g >= 0.0) {
 		VERTEX = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
 	}
 	// La luce degli effetti vicini (scoppi, fulmini) accende lo sprite per un attimo.
@@ -154,39 +130,10 @@ void vertex() {
 		base.y += hill;
 	}
 	corruption_anchor = base.xz;
-	lit = vec3(0.0);
-	for (int k = 0; k < LIGHTS; k++) {
-		float near = clamp(1.0 - distance(base.xz, light_spots[k].xy) / max(light_spots[k].z, 0.001), 0.0, 1.0);
-		lit += light_glows[k] * near * near;
-	}
-	lit *= light_gain;
-	icons_shown = 1.0 - icons_off;
-	see_through = 0.0;
-	if (burst_amount > 0.0) {
-		vec2 along = focus_b.xz - focus_a.xz;
-		float t = clamp(dot(base.xz - focus_a.xz, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
-		float ground = distance(base.xz, focus_a.xz + along * t);
-		icons_shown = ground <= icon_radius ? 1.0 : 1.0 - burst_amount;
-		// Visto dalla camera: sta davanti al protagonista e lo copre?
-		vec3 pv = (VIEW_MATRIX * vec4(base, 1.0)).xyz;
-		vec3 av = (VIEW_MATRIX * vec4(focus_a, 1.0)).xyz;
-		vec3 bv = (VIEW_MATRIX * vec4(focus_b, 1.0)).xyz;
-		vec2 s = pv.xy / max(-pv.z, 0.01);
-		vec2 sa = av.xy / max(-av.z, 0.01);
-		vec2 sb = bv.xy / max(-bv.z, 0.01);
-		vec2 sab = sb - sa;
-		float u = clamp(dot(s - sa, sab) / max(dot(sab, sab), 1e-8), 0.0, 1.0);
-		float subject_z = mix(av.z, bv.z, u);
-		float reach = clear_radius / max(-subject_z, 0.01) + quad_side * 0.5 / max(-pv.z, 0.01);
-		bool in_front = pv.z > subject_z + front_gap;
-		if (in_front && ground > area_radius && distance(s, sa + sab * u) < reach) {
-			see_through = burst_amount;
-		}
-		// Nelle scene sparisce anche chi, di lato, finirebbe in primo piano.
-		if (icons_off > 0.5 && pv.z > subject_z * 0.72) {
-			see_through = burst_amount;
-		}
-	}
+	lit = light_near(base);
+	float shown;
+	see_through = burst_hides(base, quad_side, VIEW_MATRIX, shown);
+	icons_shown = shown;
 }
 
 // Un tondino con il bordo scuro: risponde quanto è coperto il punto (0 o 1)
@@ -301,19 +248,6 @@ bool state_tiles(vec2 uv, int status, float flicker, inout vec3 color) {
 	return false;
 }
 
-// Chi è diventato di pietra (Gatekeeper): il disegno vero in quattro toni d'arenaria, con le
-// crepe. Gli occhi restano rossi, come in ogni nemico.
-vec3 stone(vec2 uv, float layer, vec4 texel) {
-	float lum = dot(texel.rgb, CORRUPTION_LUMA) - dot(uv - 0.5, vec2(-0.5, 0.7)) * 0.45 + 0.2;
-	vec2 grain = floor(uv * STONE_GRAIN);
-	lum += (corruption_hash(grain) - 0.5) * 0.1;
-	float tone = floor(clamp(lum, 0.0, 0.999) * 4.0) / 3.0;
-	vec3 color = mix(STONE_DARK, STONE_LIGHT, tone);
-	float crack = abs(corruption_noise((grain / STONE_GRAIN) * 4.5 + floor(corruption_anchor * 3.0)) - 0.5);
-	color = mix(color, STONE_DARK * 0.55, 1.0 - step(0.028, crack));
-	return CORRUPTION_EYE(uv, layer) > 0.5 ? eye_color : color;
-}
-
 void fragment() {
 	if (see_through > 0.0) {
 		ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
@@ -358,6 +292,8 @@ void fragment() {
 	}
 	if (covered) {
 		ALBEDO = overlay;
+	} else if (is_sprite && COLOR.g < 0.0) {
+		discard;
 	} else if (is_sprite) {
 		float layer = floor(COLOR.a * SPRITE_LAYERS_SCALE + 0.5) - 1.0;
 		float u = ring_color.r > 0.5 ? 1.0 - UV.x : UV.x;
@@ -372,7 +308,7 @@ void fragment() {
 		}
 		float light = COLOR.r / SPRITE_TINT;
 		if (((int(ring_color.g * 256.0 + 0.5) >> 14) & 1) == 1) {
-			body = stone(vec2(u, UV.y), layer, texel);
+			body = stone(vec2(u, UV.y), layer, texel, corruption_anchor);
 			// La pietra resta chiara anche rovesciata a terra.
 			light = max(light, 1.0);
 		}

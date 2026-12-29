@@ -27,6 +27,9 @@ def clips(r):
     do("fermo", 5.6, loop=True, y="0:0 .5:-1 2.0:7 2.6:7 3.4:-3 4.0:-4 5.0:0", roll="0:0 2.0:-1.5 2.8:0 3.5:1.5 4.4:0", head="0:0 2.0:1.5 3.5:-1.5 4.6:0", **jets("0:.1 .4:.4 1.8:.5 2.2:-.6 2.6:-.8 3.4:-.8 3.8:.6 4.3:.2 5.0:.05", 0.05), lid="2.5:0 2.62:1 2.85:1 3.0:0", c1=wave(1.2, 0.1, 1), tail=wave(3.0, 0.2, 1), **blades(wave(1.5, 0.3, 1)))
     # Va come una nave a vapore: una spinta, il muso si alza sull'onda, poi ricade col suo peso.
     do("cammina", 2.0, loop=True, roll="0:4 .14:0 .5:-1.5 1.1:4 1.6:6", y="0:-3 .14:-2 .55:4 1.0:2 1.6:-3", x="0:0 .3:6 1.0:0", head="0:-2 .2:-5 .7:-3 1.5:1", c1="0:2 .24:-5 .7:3 1.4:1", tail="0:4 .22:-14 .6:10 1.1:-6 1.6:5", **jets("0:.1 .12:1.4 .5:.7 1.2:-.4 1.8:-.2"), **blades("0:-2 .24:-10 .8:0 1.5:2"))
+    # Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): una spinta sola, lunga, e poi scivola senza motori, muto, col
+    # martello basso che gira piano da una parte all'altra: cerca. Prima della spinta dopo cala, col suo peso.
+    do("incede", 1.5, loop=True, roll="0:9 .12:3 .4:1 .8:5 1.2:10", y="0:-4 .14:-1 .45:6 .9:2 1.25:-5", x="0:0 .22:9 .7:3 1.2:-1", neck="0:3 .2:-3 .7:2 1.2:4", head="0:4 .18:-7 .5:-5 .75:3 .95:-3 1.2:6", c1="0:4 .2:-9 .5:7 .85:-3 1.2:3", tail="0:9 .2:-24 .48:18 .8:-10 1.15:8", **jets("0:.1 .06:1.9 .3:1.5 .42:.4 .55:-.7 1.3:-.7"), **blades("0:4 .2:-20 .55:-8 1.0:0 1.3:5"), lid=0.2)
     do("corre", 1.0, loop=True, roll="0:9 .1:3 .35:2 .7:9", y="0:-3 .12:0 .35:4 .7:-1", x="0:0 .16:7 .5:3", head="0:-3 .14:-8 .5:-4 .8:-1", c1="0:3 .16:-7 .45:5 .75:2", tail="0:7 .16:-18 .4:12 .7:-5", **jets("0:.4 .07:1.7 .3:1.2 .7:.3"), **blades("0:-4 .16:-17 .5:-8"))
     do("galoppa", 0.6, loop=True, roll="0:12 .06:7 .2:7 .4:12", y="0:-2 .08:0 .22:3 .42:0", x="0:3 .1:9 .35:4", head="0:-5 .08:-10 .3:-7", c1="0:3 .1:-6 .28:4", tail="0:5 .1:-16 .26:11 .44:-4", **jets("0:1.0 .05:2.1 .25:1.6 .45:.9"), lid=0.3, **blades("0:-14 .1:-24 .32:-14"))
     # Colpisce: alza la testa come si alza un maglio, piano... sempre piu' piano... e la lascia andare. Una volta sola. Resta li'.
@@ -60,4 +63,4 @@ def clips(r):
     do("sussulta", y=".06:-18 .3:-16 .55:0", rear=".07:13 .3:10 .5:0", x=".07:-10 .3:-9 .55:0", neck=".07:13 .3:10 .5:0", head=".07:15 .3:11 .5:0", squash=".06:.12 .28:.06 .45:0", lid=".06:1 .16:1 .3:.4 .5:0", **jets(".05:-1.2 .2:.6 .4:0"), c1=".08:-15 .3:-11 .5:0", sail=ring_out(0.06, 3.6, 0.34), tail=[ring_out(0.09, 6.0, 0.4), ".09:-32 .3:-24 .52:0"], fin=".07:36 .3:27 .5:0", fin_far=".07:-30 .3:-23 .5:0", vent=".07:26 .3:18 .5:0")
     settle(made, 1.0)
     afloat(made, 14.0)
-    return stride(made, cammina=120.0, corre=220.0, galoppa=380.0)
+    return stride(made, cammina=120.0, incede=219.4, corre=220.0, galoppa=380.0)

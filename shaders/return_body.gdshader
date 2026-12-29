@@ -14,6 +14,7 @@ uniform float anim_time = 0.0;
 #define CORRUPTION_EYE(p, which) (texture(eyes, p).r * which)
 #define CORRUPTION_SIDE float(textureSize(whole, 0).x)
 #include "res://shaders/corruption.gdshaderinc"
+#include "res://shaders/rig_front.gdshaderinc"
 
 uniform float mirror = 1.0;
 uniform vec2 anchor = vec2(0.0);
@@ -46,7 +47,7 @@ void fragment() {
 	if (texel.a < 0.5 || (DOTS[dot_.y * 4 + dot_.x] + 0.5) / 16.0 < gone) {
 		discard;
 	}
-	float front = step(distance(texel.rgb, textureLod(whole, UV2, 0.0).rgb), 0.25);
+	float front = is_front(texel.rgb, UV2);
 	vec3 color = corrupted_color(UV2, front, mirror, anchor);
 	float eye = CORRUPTION_EYE(UV2, front);
 	if (dark > 0.0) {

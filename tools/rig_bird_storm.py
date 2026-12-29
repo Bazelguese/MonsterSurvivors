@@ -36,6 +36,10 @@ def own(b):
     made = {}
     # Nella partita: steso, le penne indietro, la tromba d'aria lo spinge da dietro.
     made["sfreccia"] = plain(do(0.6, (), 3.0, ".15:2 .45:-2", "0:32 .3:35", flap=0.8, rate=1.5, lift=16.0, head=-24.0, thrust=4.0, crest=-18.0, lid=0.2, spin=1.9, trail=26.0, loop=True), 560.0)
+    # Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): una tromba d'aria che ti ha visto. Avanza dritta,
+    # pendola larga da una parte all'altra e si trascina dietro la punta; le penne sono tutte aperte, a raggiera, e le corre in mezzo il vento.
+    made["incede"] = plain(do(1.3, (), "0:-3 .32:5 .65:3 .97:-5", "0:3 .32:-4 .65:3 .97:-4", "0:-3 .32:9 .65:11 .97:-1", flap=0.45, rate=1.1, lift="0:20 .32:12 .65:20 .97:12", head="0:5 .32:-7 .65:-9 .97:3", thrust="0:0 .4:3 .8:1", crest="0:9 .4:-4 .8:6", lid=0.25, spin=2.0, sink="0:-.12 .32:-.03 .65:-.12 .97:-.03", trail="0:26 .32:-6 .65:-14 .97:20", loop=True), 190.0)
+    ring(made["incede"], 7.0, 1.0 / 1.3 * 2.0, -1.0, 9.0)
     # Una trivella: si pianta a terra dritto, scava girando, e risale.
     made["posa"] = do(1.15, (0.24, 0.34, 0.5, 0.95), ".2:-2 .36:3 .64:3 .95:0", ".2:12 .36:-23 .46:-20 .56:-24 .66:-22 .86:10 1.02:0", ".2:-10 .36:-13 .5:-9 .66:-13 .86:4 1.0:0", flap=[(0, 1), (0.36, 0.5), (0.66, 0.5), (0.8, 1.4), (1.15, 1)], lift=".2:-16 .36:40 .66:42 .84:-18 1.0:0", rate=[(0, 1), (0.36, 1.8), (0.68, 1.8), (1.15, 1)],
                       head=".2:-4 .36:22 .46:17 .56:23 .66:20 .86:-5 1.0:0", lid=".3:0 .38:.45 .62:.45 .78:0", crest=".36:12 .66:10 .9:0", spin=[(0, 1), (0.3, 2.4), (0.4, 3.6), (0.66, 3.6), (0.9, 1.4), (1.15, 1)], sink=".2:-.1 .36:.55 .46:.46 .56:.58 .66:.55 .84:-.14 1.0:0", trail=".2:8 .36:0")
