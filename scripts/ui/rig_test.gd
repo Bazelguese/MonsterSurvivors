@@ -177,6 +177,9 @@ const CAST: Array[Dictionary] = [
 	{"name": "Serpente delle correnti 1", "rig": "serpente_1", "picture": "serpente_1", "pace": 1.0, "tall": 1.1},
 	{"name": "Serpente delle correnti 2", "rig": "serpente_2", "picture": "serpente_2", "pace": 1.0, "tall": 1.6},
 	{"name": "Serpente delle correnti 3", "rig": "serpente_3", "picture": "serpente_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Stella canestro 1", "rig": "stella_canestro_1", "picture": "stella_canestro_1", "pace": 1.0, "tall": 1.1},
+	{"name": "Stella canestro 2", "rig": "stella_canestro_2", "picture": "stella_canestro_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Stella canestro 3", "rig": "stella_canestro_3", "picture": "stella_canestro_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
