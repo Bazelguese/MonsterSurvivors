@@ -6893,3 +6893,22 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
 - Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
+
+## 2026-12-29 — Canyon, K4b: il mucchio, i bersagli, gli evocati, il radar, le sagome viola
+
+- **Davide ha approvato il piano il 2026-12-28** ("Approvo il piano K4b"). Costruito in dieci compiti, ognuno col suo revisore. **Non l'ha ancora provato** (dal titolo, tasto N).
+- **Il mucchio:** la folla non si ammucchia più contro i muri. Chi è premuto contro la pietra fa cedere chi gli sta addosso, per 30 file al più. Nel controllo, 1000 nemici fermi al guado: il quadretto più pieno passa da 101 a 8. Davanti al guado resta una ressa di 8-10, che non cresce.
+- **I bersagli:** colibrì e lemure (rimbalzi compresi) e gli aghi di Needlestorm tirano al nemico più vicino che possono colpire; se le rocce li coprono tutti, al più vicino. Si guarda al massimo a 8 nemici per volta.
+- **Le creature evocate** girano attorno a massi, parete e torrente passando dai guadi, e lasciano la preda che non raggiungono o che è troppo lontana per la vita che resta loro.
+- **Il radar** disegna torrente coi guadi, parete e massi. Rifatto sopra il radar di pietra, arrivato dal ramo principale a metà lavoro. Colori provvisori.
+- **Le sagome viola:** i nemici nascosti si vedono, con gli occhi rossi. La prova del segno è riuscita: ora è la mappa a dire dove copre, anche per le sagome chiare. Il trattino chiaro sull'élite non c'è più (da 72 pixel al peggio a 0).
+- **Lo spigolo:** accanto ai guadi un passo corto poteva diventare quasi il doppio. Corretto per domatore, mostri ed evocati. **Non per i nemici**, al contrario di quanto diceva il piano: usano un altro conto, e accorciano al più di 0,22.
+- **Costruiti, misurati e tolti:** un tetto ai conti della folla e una regola per chi è lontanissimo. Non servivano.
+- **Costo:** il giro dell'orda costa meno di prima ovunque (dal 4 al 16% con 300, 1000 e 2000 nemici). Con 2000 nemici fermi un minuto al guado e poi in corsa: da 34,7 millesimi a 10,2. Il merito è di un conto comune alleggerito: la correzione del mucchio da sola costa il 5-9% in più.
+- **Nemici a schermo** rispetto alle colline: fra l'84% e il 107% in cinque posti su sei. Contro il torrente il 54% (in K4a il 67%): nel canyon sono quelli di prima, sulle colline ora ce ne sono di più. La regola delle nascite non è stata toccata.
+- **Senza mappa non cambia un numero:** sette impronte su otto uguali al ramo principale; l'ottava, le domande della mappa, è cambiata apposta per lo spigolo.
+- Prove: canyon 369 su 369, forno 26, vetrina 50, ostacoli 74, sagome di prova 48, brughiera 49 gruppi, colpi legati, élite, patto, mosse, linee, riserva, telecamere; partite automatiche intere in canyon e arena, breve in brughiera, coi menu. Nessun errore di script o di shader.
+- **Rossi che ci sono anche sul ramo principale:** `test_burst_camera -- --only=camera --part=1/2` (Skybolt in vista 0,37 s invece di 0,5), sempre; `test_mixed_moves` (due controlli) e `test_passives_horde -- --half=1` (Pesca a strascico), ogni tanto, con la stessa frequenza nei due rami. Non toccati.
+- **Difetto trovato, non corretto, anche questo già sul ramo principale:** se la telecamera gira mentre un élite battuto cade o rimpicciolisce accanto all'acqua, il corpo può finire dentro (al più di 1 unità). L'ha segnato il sorvegliante in due partite su diciotto.
+- **Aperto, per Davide:** l'élite battuto tornato piccolo non ha la sagoma viola (già chiesto); dove due nemici nascosti si sovrappongono si vedono gli occhi di uno solo; i colori del radar; gli fps con le sagome sul suo PC (F11). La scritta sopra l'élite battuto con la telecamera girata è un passo a parte. La riga di `docs/DESIGN.md` che dice "35-50" è ancora lì.
+- Scelte, misure e come provarla: `docs/superpowers/plans/2026-12-28-canyon-k4b-scelte-di-claude.md`. Il prossimo passo del canyon è K5.
