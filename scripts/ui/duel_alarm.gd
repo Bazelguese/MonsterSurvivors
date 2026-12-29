@@ -81,7 +81,7 @@ func start(target: int, hidden: bool = false) -> void:
 		return
 	# Piantato a terra resta dov'è: rallenta solo il mondo.
 	_hidden = hidden
-	_free = not stage.is_planted() and not hidden
+	_free = not stage.is_planted() and not hidden and not stage.captive().is_on()
 	var boss: DuelFigure = stage.boss_figure()
 	var gap: Vector3 = stage.place_of(target) - boss.home
 	gap.y = 0.0
@@ -114,8 +114,10 @@ func _room_ahead(from: Vector3) -> float:
 
 ## L'inquadratura della scelta addosso a who: guarda in su quanto basta perché gli
 ## occhi del boss si vedano anche quando sarà più vicino, gira attorno a who finché
-## l'angolo del titolo è libero, e stringe quanto può.
+## l'angolo del titolo è libero, e stringe quanto può. Col domatore sotto la zampa si guarda dalla gola.
 func view_of(who: int) -> DuelShot:
+	if stage.captive().is_on():
+		return stage.captive().throat_view()
 	var config: DuelStageConfig = stage.numbers()
 	var shot: DuelShot = _aimed_at(who)
 	# E stringe finché ci stanno: il mostro resta grande uguale, il boss incombe.
@@ -400,7 +402,9 @@ func advance(delta: float) -> void:
 			_show(_way * _most * config.alarm_surge * pow(share, 1.6), share)
 			if share >= 1.0:
 				_enter(Phase.CREEP)
-				stage.quake(config.alarm_shake)
+				# Da dentro la gola una scossa porterebbe la camera attraverso i denti.
+				if not stage.captive().is_on():
+					stage.quake(config.alarm_shake)
 				stage.refresh_pace()
 		Phase.CREEP:
 			var near: float = 1.0 - exp(-_time / maxf(config.alarm_creep, 0.01))

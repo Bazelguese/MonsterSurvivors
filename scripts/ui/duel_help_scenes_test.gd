@@ -410,19 +410,7 @@ func _check_special() -> void:
 	var hits: Array[int] = [0]
 	_duel.hit_launched.connect(func(_h: int, _s: float, _c: Color) -> void: hits[0] += 1)
 	_press(&"pick_1")
-	_check("arriva l'anello", await _wait_ring())
-	# La camera sempre in movimento ci mette un attimo a fermarsi, senza strappo.
-	if _stage.numbers().flow != null:
-		await get_tree().create_timer(_stage.numbers().flow.still_seconds + 0.04).timeout
-	var eye: Vector3 = _stage.camera().global_position
-	var still: bool = true
-	while _hud.state.ring >= 0:
-		await get_tree().process_frame
-		if _hud.state.ring >= 0:
-			still = still and _stage.camera().global_position.is_equal_approx(eye)
-		if hits[0] > 1:
-			break
-	_check("mentre l'anello si stringe la camera è ferma", still)
+	await _duel.hit_resolved
 	# Il corpo in 3D colpisce con la mano: nessun disegno, a meno che non tiri da lontano.
 	var sheets: int = 0 if _stage.boss_figure().hits_by_hand() or _stage.boss_figure().shoots() else 1
 	_check("il disegno del colpo si chiude una volta sola (con la mano, mai)", drawn[0] == sheets, str(drawn[0]))

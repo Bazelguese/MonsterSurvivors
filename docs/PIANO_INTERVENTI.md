@@ -49,6 +49,8 @@ Oggi parare è uguale con qualunque squadra, e i mostri non rischiano: in 60 due
 
 ## 3. Il tasto a tempo sul domatore
 
+> **Tolto il 2026-12-29 (Davide: "togli il tasto ovunque").** L'ultima salvezza scatta da sola, una volta per duello; l'attacco speciale fa sempre metà della vita massima, al massimo dimezzato da un intervento. Quello che segue racconta com'era.
+
 Solo sul domatore, solo in due casi. Un anello si stringe su di lui: **Spazio** quando si chiude.
 
 | Caso | Quando | A tempo | Fuori tempo |

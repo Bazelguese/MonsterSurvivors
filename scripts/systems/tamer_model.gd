@@ -109,6 +109,8 @@ var _over: StringName = &""
 # Il movimento che gli dà una scena (vuoto = decide da sé), e a che velocità cammina.
 var _acting: StringName = &""
 var _act_speed: float = 0.0
+## Il movimento della scena si ferma a questo secondo (INF = va fino in fondo).
+var _act_until: float = INF
 var _over_at: float = 0.0
 var _over_share: float = 0.0
 var _over_most: float = 1.0
@@ -186,6 +188,7 @@ func body() -> MeshInstance3D:
 ## In una scena fa questo movimento e basta, finché non si chiama con &"": speed = a che velocità cammina.
 func act(movement: StringName, speed: float) -> void:
 	_act_speed = speed
+	_act_until = INF
 	if movement == _acting:
 		return
 	_acting = movement
@@ -195,6 +198,13 @@ func act(movement: StringName, speed: float) -> void:
 		_speed = 0.0
 		_player.play(movement, config.settle_seconds)
 		_player.seek(0.0)
+
+
+## Come act, ma arriva a metà e resta lì: share = a che punto del movimento, in seconds secondi.
+func act_until(movement: StringName, share: float, seconds: float) -> void:
+	var stops: float = _player.get_animation(movement).length * share
+	act(movement, stops / maxf(seconds, 0.01))
+	_act_until = stops
 
 
 ## Da adesso guarda quel punto, qualunque cosa faccia (Vector3.INF = dove lo porta il movimento).
@@ -228,6 +238,8 @@ func _process(delta: float) -> void:
 	if _acting != &"":
 		if _acting == WALK:
 			pace = _act_speed / config.walk_speed
+		elif _act_until < INF:
+			pace = _act_speed if _player.current_animation_position < _act_until and _player.is_playing() else 0.0
 	else:
 		if not _is_busy():
 			_go_on()

@@ -66,6 +66,11 @@ const SWEEP: String = "sweep"
 const SNAP: String = "snap"
 ## Un pugno a terra, di quelli dati uno dietro l'altro.
 const POUND: String = "pound"
+## Tiene sotto la zampa il domatore (attacco speciale): gliela posa sulla testa, ce la lascia, stringe; poi la bocca.
+const CARESS: StringName = &"caress"
+const UNDER: StringName = &"hold"
+const SQUEEZE: StringName = &"squeeze"
+const MAW: String = "maw"
 const BOTH: String = "B"
 ## In agguato prima di un colpo: questo davanti al suo nome (ready_slamL, ready_cast).
 const READY: String = "ready_"
@@ -618,6 +623,31 @@ func looming_moment(pose: StringName, share: float) -> float:
 ## Di quanto gli occhi vanno ancora in giro in quelle pose (unità), per chi non sta mai fermo.
 func eyes_wander() -> float:
 	return 0.0
+
+
+## Vero se adesso, col corpo che ha, sa tenere qualcuno sotto la zampa.
+func captures() -> bool:
+	return false
+
+
+## Fa questo movimento (CARESS, UNDER, SQUEEZE) su chi sta in at, che da adesso tiene. at_once = è già in quella posa.
+func keep_under(_id: StringName, _at: Vector3, _at_once: bool) -> void:
+	pass
+
+
+## Davanti a chi teneva, con la bocca aperta: da lì parte il morso.
+func gape(_at: Vector3) -> void:
+	pass
+
+
+## Non lo tiene più.
+func let_captive_go() -> void:
+	pass
+
+
+## Dov'è la gola, e verso dove si apre la bocca (la punta del muso).
+func mouth() -> PackedVector3Array:
+	return PackedVector3Array([throat(), throat()])
 
 
 ## Colpisce col muso, non con una mano (chi morde davvero).

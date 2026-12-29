@@ -963,7 +963,7 @@ func _tour_start(k: int, count: int) -> void:
 	print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
 
 
-# Lo speciale si guarda da quando si carica, un turno prima: poi l'anello, premuto a tempo.
+# Lo speciale si guarda da quando si carica, un turno prima: poi il colpo.
 func _tour_special(k: int, count: int) -> void:
 	await _open(_squad(count))
 	await _settle(20)
@@ -971,9 +971,8 @@ func _tour_special(k: int, count: int) -> void:
 	await _force_special()
 	await _settle(70)
 	_press(&"pick_1")
-	if await _wait_ring():
-		await _press_at_end(true)
-	await _settle(50)
+	await _duel.hit_resolved
+	await _settle(80)
 	print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
 
 

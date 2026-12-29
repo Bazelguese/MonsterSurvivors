@@ -265,6 +265,14 @@ func _name_it(title: String, subtitle: String, color: Color, seconds: float) -> 
 	stage.occupy(wait + seconds)
 
 
+## L'ultima salvezza: finito l'attacco lo si guarda ancora in piedi.
+func stood() -> void:
+	_waiting = func() -> void:
+		var config: DuelStageConfig = stage.numbers()
+		stage.look(config.squad_shot, stage.quiet_views().seconds(config.close_seconds, _flow().fall_look), DuelStage.EVERYONE)
+		_name_it("ANCORA IN PIEDI", "ultima salvezza: una volta per duello", DuelStage.PARRY_COLOR, config.saved_seconds)
+
+
 ## La medusa ha salvato sé stessa o il domatore, tornando alla prima forma
 ## (name = come si chiamava prima).
 func saved(fighter: int, title: String, saved_tamer: bool) -> void:
