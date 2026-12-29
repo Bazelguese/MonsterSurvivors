@@ -85,3 +85,5 @@ extends Resource
 @export var tamer_behind: PackedVector2Array = PackedVector2Array([Vector2(-1.7, -0.4), Vector2(-1.6, -1.2), Vector2(-2.3, -0.9), Vector2(-1.3, 0.7), Vector2(-0.9, -1.6), Vector2(-2.6, 0.2), Vector2(0.5, -1.9)])
 @export var tamer_ahead: Vector2 = Vector2(2.2, -0.3)
 @export var part_radius: float = 2.4
+## E quanto in più per ogni unità di strada del colpo: il varco è attorno alla sua metà.
+@export var part_share: float = 0.3

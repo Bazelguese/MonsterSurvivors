@@ -3038,7 +3038,8 @@ func on_crowd_flashed(numbers: PackedInt32Array) -> void:
 ## Da collegare al segnale trial_framed di CardScene: come nella scena dell'evoluzione, ma chi sta dietro o attorno
 ## al bersaglio resta intero, perché il colpo si deve vedere su di loro.
 func on_trial_framed(points: PackedVector2Array, pad: float) -> void:
-	on_stage_framed(points.slice(0, 1), pad * 0.3)
+	# Il primo punto è dove sta il mostro, l'ultimo dove lo porta la mossa: anche lì deve vedersi.
+	on_stage_framed(PackedVector2Array([points[0], points[-1]]) if not points.is_empty() else points, pad * 0.3)
 	if _material != null:
 		_material.set_shader_parameter(&"front_gap", TRIAL_FRONT_GAP)
 		_material.set_shader_parameter(&"clear_radius", TRIAL_CLEAR)

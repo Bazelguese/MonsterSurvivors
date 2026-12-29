@@ -232,6 +232,24 @@ func _back_checks() -> void:
 	_check("telecamera e interfaccia sono tornate, la schermata non c'è più", not _camera._directed and (_main.get_node(^"Hud") as CanvasLayer).visible and not _learn.board().visible and _tamer._model.position == Vector3.ZERO)
 
 
+# C'è qualcuno che la mossa prenderebbe, girando dalla parte giusta?
+func _someone_in_reach() -> bool:
+	var trial: MoveTrial = _trial()
+	var near: float = 0.0
+	var far: float = trial._move.attack_range * 0.9
+	if trial._is_round():
+		var reach: float = trial._a.distance_to(trial._home)
+		if not trial._stays() and not trial._is_for_tamer():
+			reach = minf(maxf(trial._move.attack_range, trial._config.reaches[0]), trial._config.reaches[-1])
+			near = trial._config.reaches[0] - trial._move.radius * 0.8
+		far = reach + trial._move.radius * 0.8
+	for at: Vector2 in trial._near:
+		var gap: float = at.distance_to(trial._home)
+		if gap >= near and gap <= far:
+			return true
+	return false
+
+
 # Ogni mossa del gioco, provata: qualcosa si vede, e il lampo arriva col disegno.
 func _all_moves_checks() -> void:
 	var who: int = 0
@@ -243,7 +261,7 @@ func _all_moves_checks() -> void:
 	var off: PackedStringArray = PackedStringArray()
 	var slow: float = 0.0
 	var count: int = 0
-	var missed: int = 0
+	var missed: PackedStringArray = PackedStringArray()
 	var could: int = 0
 	for k: int in range(int(part[0]) - 1, all.size(), int(part[1])):
 		var began: int = Time.get_ticks_usec()
@@ -253,9 +271,10 @@ func _all_moves_checks() -> void:
 		await _watch(100)
 		if _drawn == 0:
 			empty.append(all[k].display_name)
-		if all[k].hurts() and _trial()._near.size() > 0 and all[k].full_reach() > 3.0:
+		if all[k].hurts() and _someone_in_reach():
 			could += 1
-			missed += int(_trial().caught().is_empty())
+			if _trial().caught().is_empty():
+				missed.append(all[k].display_name)
 		if _flashed != _trial().caught().size():
 			off.append("%s %d/%d" % [all[k].display_name, _flashed, _trial().caught().size()])
 		var points: PackedVector2Array = _trial().aim()
@@ -263,7 +282,7 @@ func _all_moves_checks() -> void:
 			off.append("%s va in %s" % [all[k].display_name, points[3]])
 	_check("%d mosse del gioco, provate: di ognuna si vede il disegno" % count, empty.is_empty(), str(empty))
 	_check("e chi è preso lampeggia", off.is_empty(), str(off.slice(0, 8)))
-	_check("quasi mai a vuoto, se attorno c'è qualcuno", missed <= could / 8, "%d su %d" % [missed, could])
+	_check("quasi mai a vuoto, se attorno c'è qualcuno", missed.size() <= could / 8, "%d su %d %s" % [missed.size(), could, missed])
 	_check("scegliere da che parte lanciarla costa meno di 60 millesimi", slow < 60.0, "%.0f" % slow)
 	await _key(KEY_3)
 	await _until_plays()

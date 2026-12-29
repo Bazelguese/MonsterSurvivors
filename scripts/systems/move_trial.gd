@@ -239,9 +239,11 @@ func _settle(turn: float, reach: float) -> void:
 	_scene.go_to(_view(turn, reach), _config.speed)
 	_scene.cast_seen.emit(turn, _config.mates_tint)
 	_scene.lane_told.emit(_home, _a if _is_round() else _b)
-	_scene.trial_framed.emit(PackedVector2Array([_home, _home.lerp(_a if _is_round() else _b, 0.8)]), _config.pad)
+	_scene.trial_framed.emit(PackedVector2Array([_home, _home.lerp(_a if _is_round() else _b, 0.8), _land]), _config.pad)
 	var way: Basis = Basis(Vector3.UP, deg_to_rad(turn))
-	_scene.part_grass(_home, Vector2(way.z.x, way.z.z) * _view(turn, reach).distance * 1.1, _config.part_radius)
+	# Ciò che cresce, e le bandiere, si aprono davanti a tutto quello che si guarda: da lui fin dove arriva il colpo.
+	var end: Vector2 = _home + (_b - _home).limit_length(_config.longest)
+	_scene.part_grass(_home.lerp(end, 0.5), Vector2(way.z.x, way.z.z) * _view(turn, reach).distance * 1.1, _config.part_radius + _home.distance_to(end) * _config.part_share)
 	var stands: bool = not _cast.tamer_rides
 	_scene.watch_wanted.emit(TerrainData.ground(_scene.terrain, _home, 0.6), _tamer_at - _scene.tamer_spot() if stands else Vector2.ZERO)
 	_scene.trial_tamer_moved.emit(TerrainData.ground(_scene.terrain, _tamer_at))
