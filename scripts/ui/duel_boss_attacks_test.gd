@@ -24,6 +24,8 @@ const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
 
 var _clock: float = 0.0
 var _look: TamerLook
+## Al buio il Padrone fa solo questo attacco (null = quelli che ha).
+var _dark_attack: BossAttackData
 
 
 func _process(delta: float) -> void:
@@ -936,6 +938,8 @@ func _photo(path: String) -> void:
 func _reach_dark(count: int, prey: int, torn: bool = false) -> void:
 	var boss: BossData = (load("res://data/bosses/padrone.tres") as BossData).duplicate() as BossData
 	boss.max_hp = 40000.0
+	if _dark_attack != null:
+		boss.attacks = [_dark_attack] as Array[BossAttackData]
 	DuelGate.practice_boss = boss
 	await _open(_squad(count))
 	for i: int in count:

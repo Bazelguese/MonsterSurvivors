@@ -24,7 +24,7 @@ import padrone_body as body
 import padrone_bones as bones
 from padrone_proportions import grow
 from padrone_checks import check_body, check_clip, jobs
-from padrone_caress import CLIPS
+from padrone_leash import CLIPS
 from padrone_strikes import make
 from padrone_rig import FPS, Rig
 from padrone_shape import cook, cook_face
