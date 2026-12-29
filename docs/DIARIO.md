@@ -6877,6 +6877,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - 2026-12-28: Registro del domatore: i nove disegni del giro di restyling (terzi stadi di talpa, tartaruga, coniglio, lombrico, cavalluccio, martin pescatore e gipeto; cuculo 2 e 3) prendono il posto di quelli di prima, ritagliati con la pipeline (nomi rs_, senza i ritocchi del disegno vecchio) e col cartellino "Disegno rifatto". Per i cinque con lo scheletro quello stadio resta fermo finché le ossa nuove non entrano in main (ramo claude/jolly-fermi-l86lan). Pubblicato sullo stesso link.
 
+## 2026-12-28 — Interventi: la camera non corre più quando partono i colpi
+
+- Causa: se chi interviene è lontano dal bersaglio, la camera andava addosso a lui e poi fin dove si vedono i colpi, più strada di quanta ne stia in un secondo. Dal lavoro sul Padrone in piedi poteva arrivare fino a un quarto di secondo dopo, ma i colpi partivano lo stesso: li si vedeva con la camera ancora in corsa (fino a 32,6 unità al secondo). Col Padrone succedeva anche scegliendo con calma, con 3 e 4 mostri.
+- Ora la camera passa accanto a chi aiuta, spostata verso i colpi solo di quanto serve, e i colpi la aspettano. Gli interventi durano uguale (aspettare soltanto li avrebbe allungati oltre il limite). Durante i colpi va a 2-3 unità al secondo, 4-5 col Padrone; prima dei colpi mai oltre 30 (era arrivata a 38).
+- Limiti della prova non toccati; controlli in più: quanto corre prima dei colpi, se chi aiuta si vede mentre si carica, e il gruppo nuovo `roads` (chiunque aiuti chiunque).
+- Aperto: scegliendo in un istante un mostro lontano, con la camera che non è ancora arrivata da lui, lo si vede un po' tagliato (almeno il 70% del corpo). Il giudizio di Davide giocando.
+
 ## 2026-12-28 — Il Padrone: il latrato è la sua voce
 
 - Fatto (scelta di Davide: "La sua voce"): niente più pallina bianca. Tossisce due volte, si gonfia con la gola che si accende, abbaia due volte di fila; da ogni latrato parte un'onda d'aria che piega l'erba, alza polvere e brace e sbatte indietro il mostro. In piedi e a quattro zampe, con il suo suono. Vale per tutti gli attacchi da lontano quando il corpo è il suo.
