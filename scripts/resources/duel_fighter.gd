@@ -16,7 +16,7 @@ extends Resource
 @export var move_damage_factors: PackedFloat32Array = PackedFloat32Array()
 ## La meccanica della sua linea a fine partita, da 0 (vuota) a 1 (piena): nel
 ## duello diventa tacche in proporzione.
-@export_range(0.0, 1.0, 0.01) var line_share: float = 0.0
+@export_range(-1.0, 1.0, 0.01) var line_share: float = -1.0
 ## La sua passiva, una per tutta la partita (DuelPassives).
 @export var passive: PassiveData
 ## I frutti dell'attacco base, nell'ordine in cui li ha mangiati, e quali di questi due volte (DuelFruits).
@@ -39,6 +39,11 @@ extends Resource
 ## MonsterData.Stat: le manda la partita. Vuoto (squadre scritte a mano, scala
 ## vecchia) = nel duello contano solo Potenza, vita e difese.
 @export var values: PackedFloat32Array = PackedFloat32Array()
+
+
+## Gli elementi che ha allo stadio in cui arriva.
+func elements() -> Array[TypeData]:
+	return monster.elements(stage - 1)
 
 
 ## Lo stesso mostro come sarebbe in partita a questo livello, allenato dalle mosse che

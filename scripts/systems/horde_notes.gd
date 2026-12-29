@@ -17,6 +17,8 @@ var stripped: PackedInt32Array = PackedInt32Array()
 var _first: PackedInt64Array = PackedInt64Array()
 ## Collezionista: 1 = è già caduto per i tre stati.
 var _collected: PackedByteArray = PackedByteArray()
+## La barriera contro cui ha sbattuto per ultima (0 = nessuna, se no il suo numero più uno).
+var _bumped: PackedInt32Array = PackedInt32Array()
 var stubborn: Dictionary[int, PassiveData] = {}
 var collectors: Dictionary[int, PassiveData] = {}
 ## Contagioso: chi cade con uno stato messo da loro lo passa al più vicino.
@@ -32,6 +34,7 @@ func _init(horde: Horde, capacity: int) -> void:
 	stripped.resize(capacity)
 	_first.resize(capacity)
 	_collected.resize(capacity)
+	_bumped.resize(capacity)
 
 
 ## Un nemico nuovo al posto i.
@@ -39,6 +42,7 @@ func born(i: int) -> void:
 	stripped[i] = 0
 	_first[i] = 0
 	_collected[i] = 0
+	_bumped[i] = 0
 
 
 ## L'ultimo nemico prende il posto di uno che non c'è più.
@@ -46,6 +50,15 @@ func copied(i: int, last: int) -> void:
 	stripped[i] = stripped[last]
 	_first[i] = _first[last]
 	_collected[i] = _collected[last]
+	_bumped[i] = _bumped[last]
+
+
+## Il nemico i sbatte contro la barriera id: vero se è la prima volta.
+func bumps(i: int, id: int) -> bool:
+	if _bumped[i] == id + 1:
+		return false
+	_bumped[i] = id + 1
+	return true
 
 
 ## Il colpo attack sta per prendere il nemico i.

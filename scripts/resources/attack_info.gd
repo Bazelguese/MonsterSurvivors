@@ -27,6 +27,8 @@ var knockback: float = 0.0
 var knockback_sideways: bool = false
 ## La spinta tira verso l'inizio dell'area invece di spingere via (la punta
 ## di Whiplash che tira verso il mostro, passo M20).
+## Chi è preso viene tirato verso questo punto, fin quasi lì (Risucchio; INF = no).
+var tugs_to: Vector2 = Vector2.INF
 var knockback_inward: bool = false
 ## Chi prende lo stato da questo colpo, se cade mentre ce l'ha, lo passa al
 ## nemico più vicino entro tante unità (Stuzzica; 0 = no).
@@ -41,6 +43,9 @@ var stun_seconds: float = 0.0
 ## Vero solo per il colpo di lancio di una tecnica: non per gli attacchi base
 ## né per il danno che una tecnica continua a fare dopo.
 var can_react: bool = false
+## Lo scoppio in fondo a una linea: per i colpi legati è un pezzo del lancio,
+## come lo conta l'anteprima (HordeLinks).
+var ends_line: bool = false
 ## All-Out dello Stratega: se non è vuoto, ogni nemico è colpito con
 ## l'elemento di questo elenco a cui è debole (se ce n'è uno).
 var weakness_pool: Array[TypeData] = []
@@ -118,6 +123,11 @@ var state_multiplier: float = 1.0
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla
 ## tecnica). 1 = come sui comuni.
 var elite_multiplier: float = 1.0
+## Più danno a un élite che sta caricando un attacco, e se glielo ferma, col costo per chi lo dà
+## in parte della sua vita (Head-On).
+var charging_multiplier: float = 1.0
+var stops_attack: bool = false
+var self_harm: float = 0.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.
 var leaves_mark: bool = true
@@ -473,6 +483,11 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 	return copy
 
 
+## Trapianto: il colpo lascia anche il corrotto di element.
+func lend_corruption(element: TypeData) -> void:
+	corrupt_seconds = maxf(corrupt_seconds, element.state_seconds)
+
+
 ## Il presagio che lascia chi ha questa meccanica (null se non ce l'ha).
 static func omens_of(data: MonsterData, count: int) -> Omen:
 	if data == null or data.omen_max <= 0:
@@ -532,6 +547,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.corrupted_multiplier = corrupted_multiplier
 	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
+	copy.charging_multiplier = charging_multiplier
+	copy.stops_attack = stops_attack
+	copy.self_harm = self_harm
 	copy.armor_break_bonus = armor_break_bonus
 	copy.armor_break_seconds = armor_break_seconds
 	copy.tip_multiplier = tip_multiplier

@@ -118,9 +118,15 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("pozza sotto il domatore per %s s: cura lui e i mostri dentro del %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
 			else:
 				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+			if technique.heal_per_missing > 0.0:
+				parts.append("+%d%% per ogni branchia che manca" % roundi(technique.heal_fraction * technique.heal_per_missing * 100.0))
 		TechniqueData.Effect.WARD:
 			if technique.petrifies:
 				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
+			elif technique.graft_seconds > 0.0:
+				parts.append("per %s s un ciuffo morde chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
+				if technique.helps_ally():
+					parts.append("dato a un compagno: per %s s quello che colpisce resta corrotto" % _number(technique.graft_seconds))
 			elif technique.stings_every > 0.0:
 				parts.append("per %s s un pungiglione colpisce chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
 			elif technique.duration <= 0.0:
@@ -133,7 +139,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
 			# Hit and Run lo dice tutto insieme più sotto (_two_parts).
-			if not technique.swaps_out:
+			if technique.charges:
+				parts.append("corre, e si ferma sul primo nemico che incontra")
+			elif not technique.swaps_out:
 				parts.append("balzo")
 		TechniqueData.Effect.BURROW:
 			parts.append("sotto terra")
@@ -142,7 +150,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.TRAP:
 			# Passo M27: Tripwire è un filo teso, non una tagliola.
 			if technique.shape == TechniqueData.Shape.LINE:
-				parts.append("filo teso per %s s: chi lo tocca fa scattare le lame su tutto il filo" % _number(technique.duration))
+				parts.append("filo teso per %s s: chi lo tocca fa scattare tutte le sue lame" % _number(technique.duration))
 			else:
 				parts.append("ferma chi ci cade e i vicini per %s s" % _number(technique.stun_seconds) if technique.damage <= 0.0 and technique.burst_radius > 0.0 else "tagliola")
 			if technique.trap_springs > 1:
@@ -202,7 +210,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("per %s s chi passa nel cono è corrotto e prende un presagio" % _number(technique.duration))
 	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
-	elif state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
+	elif state != "" and not technique.wall_in_person and (technique.effect != TechniqueData.Effect.HEAL_AND_SCALD or technique.duration <= 0.0) and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
 	if technique.charge_count > 1 and state != "":
 		parts.append("il carico fa scattare %d scariche" % technique.charge_count)
@@ -253,6 +261,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("spinge da parte")
 	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
 		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
+	if technique.charging_multiplier > 1.0:
+		parts.append("x%s a un élite che sta caricando un attacco%s" % [_number(technique.charging_multiplier),
+				", e glielo ferma; ma costa il %d%% della vita a chi la usa" % roundi(technique.self_harm * 100.0) if technique.stops_attack else ""])
 	# L'esca della tartaruga (passo M15).
 	if technique.hook_seconds > 0.0:
 		parts.append("mette all'amo")
@@ -407,7 +418,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.pull_burst > 0.0:
 		parts.append("alla fine scoppia al centro")
 	# Le barriere (passo M23).
-	if technique.barrier_life > 0.0:
+	if technique.wall_in_person:
+		parts.append("fa da muro davanti al domatore per %s s: ferma anche gli élite, e chi ci sbatte resta sbilanciato" % _number(technique.duration))
+	elif technique.barrier_life > 0.0:
 		parts.append("%s che ferma i nemici (vita %s, %s s)" % ["anello" if technique.barrier_ring else "muro", _number(technique.barrier_life), _number(technique.duration)])
 		if technique.barrier_thorns > 0.0:
 			parts.append("punge chi lo colpisce" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
@@ -436,7 +449,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("i fulmini cadono sui carichi")
 	if technique.charged_recharge:
 		parts.append("se prende un carico, si ricarica subito")
-	if technique.vortex_state:
+	if technique.vortex_state and not technique.pulls_to_self:
 		parts.append("finché dura %s chi è dentro" % STATE_WORDS.get(technique.type.element_state, "tiene"))
 	# Le evocazioni (passo M25).
 	if technique.summon_count > 0:
@@ -493,14 +506,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.skewer > 0.0:
 		parts.append("si ferma sul primo élite che incontra: danno x%s" % _number(technique.skewer))
 	if technique.wire_delay > 0.0:
-		parts.append("le lame escono %s s dopo il tocco" % _number(technique.wire_delay))
+		parts.append("dopo %s s" % _number(technique.wire_delay))
 	parts.append_array(_two_parts(technique))
 	if technique.guard_slow > 0.0:
 		parts.append("%s più lento del %d%%" % ["se lo dai al domatore, cammina" if technique.helps_ally() else "il domatore è", roundi(technique.guard_slow * 100.0)])
 	if technique.execute_below > 0.0:
 		parts.append("finisce chi resta sotto il %d%% della vita (élite: %d%%)" % [roundi(technique.execute_below * 100.0), roundi(technique.execute_elite_below * 100.0)])
 	if technique.execute_weakened > 0.0:
-		parts.append("se è indebolito, sotto il %d%% (élite: %d%%)" % [roundi(technique.execute_weakened * 100.0), roundi(technique.execute_elite_weakened * 100.0)])
+		parts.append("indebolito: sotto il %d%% (élite: %d%%)" % [roundi(technique.execute_weakened * 100.0), roundi(technique.execute_elite_weakened * 100.0)])
 	if technique.weakest_target:
 		parts.append("colpisce chi ha meno vita")
 	if technique.wire_cross_degrees > 0.0:
@@ -639,8 +652,17 @@ static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
 		var gains: PackedStringArray = PackedStringArray()
 		for gain: Array in [["danno", technique.gauge_damage_bonus], ["area", technique.gauge_area_bonus], ["durata", technique.gauge_seconds_bonus]]:
 			if gain[1] > 0.0:
-				gains.append("%s x%s" % [gain[0], _number(1.0 + gain[1])])
-		parts.append(technique.gauge_text + (": al massimo " + " e ".join(gains) if not gains.is_empty() else ""))
+				gains.append("%s +%d%%" % [gain[0], roundi(gain[1] * 100.0)] if technique.gauge_per_unit else "%s x%s" % [gain[0], _number(1.0 + gain[1])])
+		var each: String = (": per ognuna " if technique.gauge_text.contains("tutte ") else ": per ognuno ") if technique.gauge_per_unit else ": al massimo "
+		parts.append(technique.gauge_text + (each + " e ".join(gains) if not gains.is_empty() else ""))
+	if technique.scrap_seconds > 0.0:
+		parts.append("i pezzi restano a terra %s s" % _number(technique.scrap_seconds))
+	if technique.prey_damage > 0.0:
+		parts.append("cadendo prendono danno x%s" % _number(technique.prey_damage))
+	if technique.prey_focus > 0.0:
+		parts.append("ognuna ridà %s Focus, mai più del costo" % _number(technique.prey_focus))
+	if technique.recall_damage > 0.0:
+		parts.append("richiama i pezzi a terra: feriscono chi attraversano (%s)" % _number(technique.recall_damage))
 	return parts
 
 

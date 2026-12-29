@@ -29,6 +29,10 @@ const LINES: Dictionary = {
 	"lombrico": [preload("res://data/monsters/lombrico.tres"), "lombrico"],
 	"coniglio": [preload("res://data/monsters/coniglio.tres"), "coniglio"],
 	"leone": [preload("res://data/monsters/leone.tres"), "leone"],
+	"agnello": [preload("res://data/monsters/agnello.tres"), "agnello"],
+	"scorpione": [preload("res://data/monsters/scorpione.tres"), "scorpione"],
+	"pipistrello": [preload("res://data/monsters/pipistrello.tres"), "pipistrello"],
+	"axolotl": [preload("res://data/monsters/axolotl.tres"), "axolotl"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {

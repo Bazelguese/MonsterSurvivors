@@ -305,6 +305,8 @@ func _check_guard_alone() -> void:
 		if not await _to_help():
 			_check("%s: il boss attacca" % who, false)
 			continue
+		# Chi si tende col collo ci mette un attimo ad arrivare nell'agguato.
+		await _settle(ceili(_stage.boss_figure().model().config.poise_seconds * 60.0))
 		_check("%s: non si parla di un altro da chiamare" % who, not _seen("A / D", "meters") and _seen("2-", "meters"))
 		_reads(who, "ha già agito: a metà forza" if acts else "è rimasto fermo: a forza piena", "name")
 		_check("%s: la previsione è a quella forza" % who, _rows.any(func(row: DuelInterventions.Row) -> bool: return row.halved) == acts)
@@ -586,7 +588,7 @@ func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
-	_check("ci sono tutte le mosse", files.size() == 133, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 143, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
 		for i: int in 3:
@@ -619,7 +621,7 @@ func _check_scene() -> void:
 	await _settle(4)
 	_check("A / D: la parola passa a un altro", _stage.speaker() == _helper and _hud.state.fighter == _helper)
 	await _settle()
-	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().origin() == _stage.config.alarm_shot and _stage.camera().aim().eye().is_equal_approx(_stage.alarm().view_of(_helper).eye()))
+	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().origin() == _stage.config.alarm_shot and _stage.camera().aim().eye().is_equal_approx(_stage.roomy(_stage.alarm().view_of(_helper)).eye()))
 	_check("e si vede solo lui", range(-1, 3).all(func(i: int) -> bool: return _stage.figure_of(i).shown == (1.0 if i == _helper else 0.0)))
 	_check("il bersaglio resta illuminato", (_stage.call("_tint_of", target) as Color) == Color.WHITE)
 	_check("niente anelli mentre si sceglie", (_stage.get("_rings") as Array).is_empty())
@@ -904,7 +906,7 @@ func _eyes_now() -> Array[Rect2]:
 	# Il boss sa dove sono i suoi; attorno a ognuno resta un po' di volto.
 	for eye: Vector3 in _stage.boss_figure().model().eyes():
 		var on: Vector2 = _stage.camera().unproject_position(eye)
-		out.append(Rect2(on, Vector2.ZERO).grow(on.distance_to(_stage.camera().unproject_position(eye + _stage.camera().global_basis.x * DuelBoss.EYE_SIDE))))
+		out.append(Rect2(on, Vector2.ZERO).grow(on.distance_to(_stage.camera().unproject_position(eye + _stage.camera().global_basis.x * _stage.boss_figure().eye_side()))))
 	return out
 
 

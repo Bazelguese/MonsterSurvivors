@@ -29,6 +29,9 @@ const AGAIN_NOTE: String = "Finisce gli anelli: poi un altro colpo, gratis"
 const SAME_PLACE: float = 0.05
 
 var _squad: Squad
+## Trapianto: chi ha un ciuffo addosso, per quanto, e di che elemento.
+var _grafts: Dictionary[int, float] = {}
+var _grafted_by: TypeData
 var _told: Array[PassiveData] = []
 var _starts_told: bool = false
 ## Imboscata: il punto da cui parte la mossa che si sta mirando [slot, punto].
@@ -71,6 +74,9 @@ var _faced: Dictionary[int, bool] = {}
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
+## Duro a cadere: chi ha abbastanza zavorra. Attrazione: se c'è chi attira.
+var _armored: PackedInt32Array = PackedInt32Array()
+var _draws: bool = false
 
 
 func _init(squad: Squad) -> void:
@@ -114,10 +120,68 @@ func refresh() -> void:
 	_told = now
 	for slot: int in _squad._techniques.size():
 		_squad._techniques[slot].keeps_character = with(_squad._technique_owner[slot], Effect.SOLO) != null
+		_squad._techniques[slot].ally_target = ally_of(_squad._technique_owner[slot], _squad._technique_bases[slot])
 	_squad.active_passives_changed.emit(now)
 	tell_guard()
 	tell_starts()
 	tell_only()
+
+
+# --- L'axolotl: Trapianto, Compagnone, Come nuovo -----------------------------
+
+## A chi si può dare la mossa: con Trapianto, Spare Gill anche a un compagno.
+func ally_of(m: int, base: TechniqueData) -> TechniqueData.AllyTarget:
+	return TechniqueData.AllyTarget.OTHERS if base.graft_seconds > 0.0 and with(m, Effect.GRAFT) != null else base.ally_target
+
+
+## Il ciuffo attecchisce su mate: per tanti secondi quello che colpisce resta corrotto.
+func graft(mate: int, move: TechniqueData) -> void:
+	_grafts[mate] = move.graft_seconds
+	_grafted_by = move.type
+	_tell_grafts()
+
+
+func grafted(m: int) -> TypeData:
+	return _grafted_by if _grafts.has(m) else null
+
+
+func _tell_grafts() -> void:
+	_squad.grafts_changed.emit(PackedInt32Array(_grafts.keys()), _grafted_by)
+
+
+func _wither_grafts(sim_delta: float) -> void:
+	for m: int in _grafts.keys():
+		_grafts[m] -= sim_delta
+		if _grafts[m] <= 0.0 or _squad._is_out(m) or _squad._is_down(m):
+			_grafts.erase(m)
+			_tell_grafts()
+
+
+## Compagnone: quello che giver dà a m lo riceve anche il mostro più vicino (-1 = nessuno).
+func shares_with(m: int, giver: int) -> int:
+	if giver < 0 or giver == m or with(m, Effect.GOOD_MATE) == null:
+		return -1
+	var best: int = -1
+	for mate: int in _squad.monsters.size():
+		if mate != m and not _squad._is_out(mate) and not _squad._is_down(mate) and (best < 0 or _squad._world_positions[mate].distance_to(_squad._world_positions[m]) < _squad._world_positions[best].distance_to(_squad._world_positions[m])):
+			best = mate
+	return best
+
+
+## Come nuovo: Gill Tide rimette pronta a ogni compagno la mossa che gli manca di più.
+func renews(m: int, move: TechniqueData) -> void:
+	if move.heal_per_missing <= 0.0 or with(m, Effect.LIKE_NEW) == null:
+		return
+	for mate: int in _squad.monsters.size():
+		if mate == m or _squad._is_out(mate):
+			continue
+		var slowest: int = -1
+		for slot: int in _squad._techniques.size():
+			if _squad._technique_owner[slot] == mate and _squad._cooldown_left[slot] > 0.0 and (slowest < 0 or _squad._cooldown_left[slot] > _squad._cooldown_left[slowest]):
+				slowest = slot
+		if slowest >= 0:
+			_squad._cooldown_left[slowest] = 0.0
+	_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
 
 
 ## Il tempo di gioco passa.
@@ -125,6 +189,7 @@ func advance(sim_delta: float) -> void:
 	refresh()
 	if sim_delta <= 0.0:
 		return
+	_wither_grafts(sim_delta)
 	_over_for += sim_delta
 	_rest_from_work()
 	for i: int in _asleep.keys():
@@ -169,6 +234,36 @@ func ate(m: int) -> bool:
 		return false
 	_rebounded[m] = true
 	return true
+
+
+# --- La rabbia: Vede le stelle, Una tira l'altra, Adesso basta -------------------
+
+## Il mostro m carica con held di riserva: chi è vicino all'urto resta confuso.
+func sees_stars(m: int, held: float) -> bool:
+	var passive: PassiveData = with(m, Effect.SEES_STARS)
+	return passive != null and floorf(held + 0.001) >= passive.count
+
+
+func dazes(m: int, held: float, attack: AttackInfo) -> void:
+	if sees_stars(m, held):
+		attack.confuse_seconds = with(m, Effect.SEES_STARS).seconds
+
+
+## Quante testate dà la carica del mostro m che ha held di riserva.
+func butts(m: int, held: float) -> int:
+	return maxi(floori(held + 0.001), 1) if with(m, Effect.ONE_AFTER_ANOTHER) != null else 1
+
+
+## Il mostro who è andato a terra: chi non lo sopporta si arrabbia del tutto e ha tutto pronto.
+func mate_fell(who: int) -> void:
+	for m: int in _squad.monsters.size():
+		if m == who or with(m, Effect.ENOUGH) == null:
+			continue
+		_squad._gauges.rise(m, _squad._gauges.usual(m))
+		for slot: int in _squad._techniques.size():
+			if _squad._technique_owner[slot] == m:
+				_squad._cooldown_left[slot] = 0.0
+		_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
 
 
 # --- Gli anelli: Ultimo colpo, Idea fissa, Risparmiatore ----------------------
@@ -866,3 +961,25 @@ func tell_guard() -> void:
 ## La medusa ha salvato il compagno che proteggeva.
 func rescued() -> void:
 	_guarded = -1
+
+
+# --- La zavorra (scorpione) --------------------------------------------------
+
+## Dice a chi serve chi adesso perderebbe la corazza invece di cadere (Duro a cadere) e chi attira
+## i nemici spinti (Attrazione).
+func tell_weights() -> void:
+	var tough: PackedInt32Array = PackedInt32Array()
+	var drawing: PackedVector2Array = PackedVector2Array()
+	var reach: float = 0.0
+	for m: int in _told.size():
+		if with(m, Effect.TOUGH) != null and _squad._gauges.share(m) >= _told[m].bonus - 0.001:
+			tough.append(m)
+		if with(m, Effect.ATTRACTION) != null and _squad._gauges.is_full(m):
+			drawing.append(_squad._world_positions[m])
+			reach = _told[m].radius
+	if tough != _armored:
+		_armored = tough
+		_squad.armored_changed.emit(tough)
+	if not drawing.is_empty() or _draws:
+		_draws = not drawing.is_empty()
+		_squad.attractors_changed.emit(drawing, reach)

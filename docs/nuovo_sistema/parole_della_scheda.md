@@ -1036,6 +1036,38 @@ Piomba addosso e spacca tutto. Il prezzo: attacca piano, e la magia gli fa male.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 85 | 35 | 30 | 45 | 50 | 25 | 70 | 65 | 70 | 25 |
 
+#### Montone
+
+Colpisce forte e regge i colpi. Il prezzo: arriva solo vicino.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 50 | 40 | 50 | 60 | 25 | 50 | 75 | 50 | 30 |
+
+#### Scorpione
+
+Il più duro dopo la tartaruga, e picchia forte. Il prezzo: è lentissimo, e attacca piano.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 75 | 50 | 30 | 45 | 55 | 30 | 20 | 70 | 90 | 35 |
+
+#### Pipistrello
+
+Vola dappertutto e colpisce bene. Il prezzo: prende pochi nemici alla volta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 40 | 55 | 45 | 30 | 50 | 90 | 45 | 45 | 40 |
+
+#### Axolotl
+
+Cura, e ha tanta vita. Il prezzo: lento, e i colpi fisici gli fanno male.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 65 | 45 | 70 | 45 | 35 | 30 | 80 | 30 | 50 |
+
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.

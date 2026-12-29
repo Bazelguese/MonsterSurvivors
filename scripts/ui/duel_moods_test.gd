@@ -181,7 +181,7 @@ func _over_eyes() -> String:
 		return "fuori dallo schermo: %s" % eyes
 	for line: Dictionary in _hud.shown_texts():
 		if (line["rect"] as Rect2).intersects(eyes):
-			return "la scritta %s" % line["text"]
+			return "la scritta %s: %s su %s" % [line["text"], line.get("rect", ""), eyes]
 	for who: int in range(-1, _stage.get("_fighters").size()):
 		if not _stage.is_seen(who):
 			continue

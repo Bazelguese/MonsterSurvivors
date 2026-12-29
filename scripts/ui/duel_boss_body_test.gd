@@ -131,7 +131,7 @@ func _check_down() -> void:
 	_stage.ground_kicked.connect(func(_at: Vector2) -> void: kicked.append(clock[0]))
 	var landed: Array[float] = []
 	_boss.model().landed.connect(func(_id: StringName, _at: Vector3) -> void: landed.append(clock[0]))
-	while clock[0] < 2.5:
+	while clock[0] < maxf(2.5, _boss.model().length_of(BossModel.FALL) + 0.4):
 		await get_tree().process_frame
 		clock[0] += get_process_delta_time()
 	_check("la polvere si alza quando tocca terra", not kicked.is_empty() and not landed.is_empty() and absf(kicked[0] - landed[0]) < 0.12, "%s %s" % [kicked, landed])
@@ -144,7 +144,7 @@ func _check_down() -> void:
 	_stage.on_boss_downed(false)
 	await get_tree().process_frame
 	_check("si rialza, e la scena lo aspetta", _moves() == BossModel.RISE and _stage.busy_for() > 1.0)
-	await _pause(2.0)
+	await _pause(maxf(2.0, _boss.model().length_of(BossModel.RISE) + 0.2))
 	_check("poi aspetta in piedi", not _boss.model().is_down() and _moves() in [BossModel.IDLE, BossModel.POINT], _moves())
 	await _open(null, true, true)
 	await _pause(0.2)
@@ -245,12 +245,12 @@ func _shoot(moment: String) -> void:
 		"wide":
 			for k: int in CLASSES.size():
 				await _open(null, false, false, CLASSES[k])
-				await _series("wide%d" % (k + 2), [0.5])
+				await _series("wide%d" % (k + 2), [3.0])
 		"near":
 			for k: int in CLASSES.size():
 				await _open(null, false, false, CLASSES[k])
 				_stage.on_overview_changed(false)
-				await _series("near%d" % (k + 2), [0.8])
+				await _series("near%d" % (k + 2), [3.2])
 		"hit":
 			await _open()
 			_stage.on_overview_changed(false)
@@ -266,7 +266,7 @@ func _shoot(moment: String) -> void:
 		"rage":
 			await _open()
 			_stage.on_boss_enraged(3)
-			await _series(moment, [0.4, 0.9, 1.25, 1.8, 2.6])
+			await _series(moment, [0.4, 0.9, 1.25, 1.8, 2.6, 3.4, 4.2, 5.0, 5.8, 6.6] if _boss.model().body_count() > 1 else [0.4, 0.9, 1.25, 1.8, 2.6])
 		"win", "winlow":
 			await _open()
 			if moment == "winlow":
@@ -323,7 +323,7 @@ func _tour_down() -> void:
 	_hud.on_boss_downed(false)
 	_duel._boss_hp = roundi(_duel._boss_max_hp * _duel.config.low_hp_fraction) - 1
 	_duel._end_player_turn()
-	await _pause(4.0 + _boss.model().split_seconds())
+	await _pause(7.0 + _boss.model().split_seconds())
 
 
 func _tour_end() -> void:

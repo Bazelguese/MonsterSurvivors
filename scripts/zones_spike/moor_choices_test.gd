@@ -9,7 +9,7 @@ extends Node
 
 static var LINES: PackedStringArray = RosterLines.files()
 const PRIZES: PackedStringArray = ["evolution", "moves", "place"]
-const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone"]
+const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone", "coro"]
 const VEINS: Array = [[], ["occhi", "cuore"], ["guscio", "collera"], ["sonno", "guscio (Natura)"]]
 const VIEW: Vector2 = Vector2(1920.0, 1080.0)
 ## Sotto a sinistra c'è la squadra, rimpicciolita: qui niente la copre (la squadra offerta non ce l'ha ancora, sulla soglia della tana non si vede).
@@ -234,7 +234,7 @@ func _check_offers() -> void:
 				wrong.append_array(_wrong(_offers, _offers.board().texts))
 				for k: int in 3:
 					_offers.look_at_choice(k)
-					var told: Array = [three[k].name_at(0), three[k].primary_type.display_name, passives[k].display_name, passives[k].description, "Rompe la Palude", TechniqueInfo.nature_line(three[k]), "Forte contro " if three[k].elements().any(func(one: TypeData) -> bool: return one.display_name != "Corruzione") else "Non è forte su nessuno.", "Debole a", "Posto %d di %d" % [places, places]]
+					var told: Array = [three[k].name_at(0), three[k].primary_type.display_name, passives[k].display_name, passives[k].description, "Rompe la Palude", TechniqueInfo.nature_line(three[k]), "Forte contro " if three[k].elements(0).any(func(one: TypeData) -> bool: return one.display_name != "Corruzione") else "Non è forte su nessuno.", "Debole a", "Posto %d di %d" % [places, places]]
 					for move: TechniqueData in three[k].start_move_choices() + three[k].signature_moves_at(0):
 						told.append(move.display_name)
 					wrong.append_array(_missing(_offers.board(), told))
@@ -484,7 +484,6 @@ func _check_lair() -> void:
 			_reveal._open = true
 			_reveal.config = config
 			_reveal._portrait = config.boss.body.portrait
-			_reveal._shadow = config.boss.body.silhouette()
 			_lair.on_sight_changed(_reveal.sight())
 			for veins: Array in VEINS:
 				_lair._veins = PackedStringArray(veins)
@@ -509,7 +508,6 @@ func _check_lair() -> void:
 	_reveal._most = 1
 	_reveal._open = false
 	_reveal._portrait = config.boss.body.portrait
-	_reveal._shadow = config.boss.body.silhouette()
 	_lair._veins = PackedStringArray()
 	_lair.on_run_drawn(config)
 	_lair.on_sight_changed(_reveal.sight())

@@ -30,7 +30,7 @@ PLACES = [  # file, nome, che cosa c'è in mezzo, centro, dove si accende il pre
     ("nest", "Grande nido", 7, (5.0, 161.0), (0.0, 0.0), [], False, None),
 ]
 BOG_POOLS = [(x, y, 4.2) for x, y in around((45.0, 17.0), (135.0, 17.0), (225.0, 17.0), (315.0, 17.0))] + [(1.0, 21.0, 2.4), (-22.0, -2.0, 2.8)]
-BOSSES = ["padrone", "lombrico", "squalo", "sfinge"]  # chi ci può essere nella tana (docs/PIANO_BOSS_SORTEGGIO.md)
+BOSSES = ["padrone", "lombrico", "squalo", "coro"]  # chi ci può essere nella tana (docs/PIANO_BOSS_SORTEGGIO.md)
 SPREADS = {"ridge": 1.6}  # quanto si sparpaglia chi arriva da un punto (senza: 3.5)
 # La cosa speciale di ogni luogo (ZonesTrickData): genere, frase, colore dell'effetto, punti,
 # larghezze, e i numeri che servono a quel genere. I suoni sono in data/sounds/, i disegni in data/vfx/.

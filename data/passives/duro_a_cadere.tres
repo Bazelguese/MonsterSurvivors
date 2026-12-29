@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Duro a cadere"
+description = "Con metà della zavorra non va a terra: perde tutti i pezzi, e resta con un filo di vita."
+duel_text = "con almeno 3 di zavorra non va a terra: la perde tutta, e resta con un filo di vita."
+effect = 53
+bonus = 0.5
+multiplier = 0.05
+duel_count = 3

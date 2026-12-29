@@ -143,7 +143,7 @@ func _draw_checks() -> void:
 	var tried: int = 0
 	for first: int in lines.size():
 		var one: MonsterData = lines[first]
-		var fair: Array[MonsterData] = lines.filter(func(line: MonsterData) -> bool: return line != one and not _draw.chart.is_resisted(one.primary_type, line.elements()))
+		var fair: Array[MonsterData] = lines.filter(func(line: MonsterData) -> bool: return line != one and not _draw.chart.is_resisted(one.primary_type, line.elements(0)))
 		for n: int in CODES:
 			var code: String = "SOLO%02d" % n
 			var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[n % 3]

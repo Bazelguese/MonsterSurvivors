@@ -305,7 +305,7 @@ func _show_parts() -> void:
 	_back.visible = is_out and (_page == Page.MOVES or _can_leave)
 	_reroll.visible = is_out and _page == Page.OFFERS
 	_go.visible = is_out
-	_element.visible = is_out and _page == Page.MOVES and _monster.has_two_elements()
+	_element.visible = is_out and _page == Page.MOVES and _monster.has_two_elements(0)
 	_place_keys()
 
 
@@ -387,9 +387,9 @@ func _matchups(line: MonsterData) -> String:
 	var strong: PackedStringArray = PackedStringArray()
 	var weak: PackedStringArray = PackedStringArray()
 	for element: TypeData in chart.elements():
-		if chart.beats(line.elements(), element):
+		if chart.beats(line.elements(0), element):
 			strong.append(element.display_name)
-		if chart.hits_weakness(element, line.elements()):
+		if chart.hits_weakness(element, line.elements(0)):
 			weak.append(element.display_name)
 	# La Corruzione non batte nessuno.
 	return "%s Debole a %s." % ["Forte contro %s." % ", ".join(strong) if not strong.is_empty() else "Non è forte su nessuno.", ", ".join(weak)]
@@ -402,9 +402,9 @@ func _pick(index: int) -> void:
 
 
 func _turn_element() -> void:
-	if _page != Page.MOVES or not _monster.has_two_elements():
+	if _page != Page.MOVES or not _monster.has_two_elements(0):
 		return
-	_monster.turn_own_element()
+	_monster.turn_own_element(0)
 	choice_changed.emit(true)
 	_refresh(_list.slabs())
 	_look_at_move(_list.cursor())

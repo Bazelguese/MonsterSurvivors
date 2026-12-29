@@ -182,6 +182,7 @@ def puppy(w):
     # Teme: si tira la coda addosso come una coperta e trema li' sotto.
     do("teme", 1.2, loop=True, x="0:-10 .3:-12 .36:-8.5 .7:-10", y="0:-9 .3:-9 .38:-11.5 .62:-10 .9:-7.5", turn=-6.0, bend=9.0, fold=52.0, wave=0.0, row=0.0, waves=1, rows=1, gill=-1.3, head="0:20 .28:21 .36:14 .5:18 .9:22", reach=-8.0, whip=1.4, tail1_giro=26.0, tail2_giro=18.0, tail4_giro=-6.0, tail5_giro=-34.0, lid="0:.1 .3:.1 .38:1 .48:.1")
     shaken(made["teme"], ("body.x", 1.2), ("head.giro", 1.6), ("body.giro", 0.9), ("tail3.giro", 2.0))
+    made["teme"]["slow"] = (0.42, ["n1", "n2", "n3", "f1", "f2", "f3", "tail1", "tail2", "tail3", "tail4", "tail5"])     # branchie e coda lunghe: si raccolgono, non scattano
     # Pronto: su le zampe, come un pugile che saltella in acqua.
     box = lambda way: lambda p: way * 16 * np.sin(TAU * 2 * p)
     do("pronto", 1.2, loop=True, x="0:-4 .3:3 .6:-4 .9:3", y="0:-2 .15:4 .3:0 .45:5 .6:-3 .8:1 .95:-1 1.05:4", turn="0:-24 .3:-17 .5:-20 .7:-25 .95:-19", bend=2.0, waves=2, rows=2, wave=0.5, row=0.5, gill="0:.9 .15:1.3 .3:.9 .45:1.3 .6:.9 .75:1.3 .9:.9 1.05:1.3", head=16.0, reach=3.0, lid=0.25,

@@ -14,6 +14,8 @@ signal notches_changed(count: int)
 @export var config: ZonesConfig
 @export var chart: TypeChart
 
+## Finché non si sa chi c'è si vede una macchia, la stessa per ogni boss: una sagoma lo direbbe subito.
+const UNKNOWN: Texture2D = preload("res://art/boss/unknown.png")
 ## Quante roccaforti ci vogliono per sapere queste cose.
 const FOR_ELEMENT: int = 1
 const FOR_NAME: int = 2
@@ -27,7 +29,7 @@ class Sight:
 	var display_name: String = "???"
 	## Il suo nome in mezzo a una frase.
 	var name_inside: String = ""
-	## Finché non si sa chi è si vede come sagoma nera (Davide, 2026-12-26: "Lui resta un mistero").
+	## Il suo ritratto, o la macchia nera finché non si sa chi è (Davide, 2026-12-26: "Lui resta un mistero").
 	var portrait: Texture2D
 	var is_shadow: bool = false
 	var elements: Array[TypeData] = []
@@ -49,7 +51,6 @@ class Sight:
 
 
 var _portrait: Texture2D
-var _shadow: Texture2D
 var _freed: int = 0
 # Il massimo di roccaforti libere insieme, e se la tana è già aperta (F7).
 var _most: int = 0
@@ -59,7 +60,6 @@ var _open: bool = false
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 	_portrait = config.boss.body.portrait
-	_shadow = config.boss.body.silhouette()
 	sight_changed.emit(sight())
 
 
@@ -88,7 +88,7 @@ func sight() -> Sight:
 	var known: int = maxi(_most, FOR_NAME if _open else 0)
 	var boss: BossData = config.boss
 	var found: Sight = Sight.new()
-	found.portrait = _shadow
+	found.portrait = UNKNOWN
 	found.is_shadow = true
 	if known >= FOR_ELEMENT:
 		found.elements.append(boss.types[0])

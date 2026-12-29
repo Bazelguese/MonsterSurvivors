@@ -322,7 +322,7 @@ func _tell_monster() -> void:
 
 # Gli elementi che batte (o che lo battono), "A, B e C".
 func _names(beats: bool) -> String:
-	var own: Array[TypeData] = _state.monster().elements()
+	var own: Array[TypeData] = _state.monster().elements(0)
 	var found: PackedStringArray = PackedStringArray()
 	for other: TypeData in CHART.elements():
 		if (CHART.beats(own, other) if beats else CHART.hits_weakness(other, own)):
@@ -495,7 +495,7 @@ func _commands() -> void:
 				rows.append(["A D", "un altro mostro", &"next", 0])
 			if _state.passives.size() > 1:
 				rows.append(["W S", "l'altra passiva", &"other", 0])
-			if _state.monster().has_two_elements():
+			if _state.monster().has_two_elements(0):
 				rows.append(["J", own_words(_state.monster()), &"element", 0])
 		FirstState.Step.CLASS:
 			rows.append(["A D", "le altre classi", &"next", 0])
@@ -518,8 +518,8 @@ func _commands() -> void:
 
 
 ## Per chi ha due elementi: quale usa per le mosse che prendono il suo (tasto J).
-static func own_words(data: MonsterData) -> String:
-	return "Assalto e Stuzzica di %s" % data.own_element().display_name
+static func own_words(data: MonsterData, stage: int = 0) -> String:
+	return "Assalto e Stuzzica di %s" % data.own_element(stage).display_name
 
 
 # Le prove, in un angolo: si aprono con P, ma i loro tasti valgono sempre.

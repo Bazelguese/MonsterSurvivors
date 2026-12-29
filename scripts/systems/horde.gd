@@ -100,6 +100,10 @@ signal burns_grown(count: int, source: int)
 ## Flare ha preso qualcuno che bruciava: torna tanto Focus (il Tempo lo tiene
 ## sotto a quello che è costata).
 signal focus_returned(amount: float)
+## Il pipistrello: quante prede ha adesso il mostro, e il nemico che potrebbe afferrare (INF =
+## nessuno), in risposta a prey_sought della squadra.
+signal prey_changed(monster: int, count: int)
+signal prey_seen(monster: int, at: Vector2)
 ## Feast ha preso nemici già a terra: torna share della vita massima al mostro
 ## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
 signal fallen_fed(source: int, share: float, both: bool)
@@ -279,6 +283,8 @@ const AIM_PULSE_LOW: float = 0.35
 const AIM_PULSE_HZ: float = 2.5
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
+## Quanto lontano da chi lo tira si ferma il nemico (Risucchio).
+const TUG_ROOM: float = 0.9
 const STATE_DOWNED: int = 1
 ## Come è morto un nemico (enemies_defeated_by): un colpo (anche le aree a
 ## terra, la catena e l'All-Out), una reazione, il danno nel tempo.
@@ -855,120 +861,123 @@ var _pop_seconds: float = 0.0
 
 
 func _ready() -> void:
-	_pos.resize(config.capacity)
-	_vel.resize(config.capacity)
-	_hp.resize(config.capacity)
-	_type.resize(config.capacity)
-	_state.resize(config.capacity)
-	_speed.resize(config.capacity)
-	_radius.resize(config.capacity)
-	_attack_damage.resize(config.capacity)
-	_attack_interval.resize(config.capacity)
-	_attack_windup.resize(config.capacity)
-	_attack_timer.resize(config.capacity)
-	_pop_left.resize(config.capacity)
-	_struck_tamer_at.resize(config.capacity)
-	_down_left.resize(config.capacity)
-	_knock.resize(config.capacity)
-	_status.resize(config.capacity)
-	_facing_right.resize(config.capacity)
-	_flash_left.resize(config.capacity)
-	_move_blend.resize(config.capacity)
-	_down_age.resize(config.capacity)
-	_rise_left.resize(config.capacity)
-	_fall_right.resize(config.capacity)
-	_slow_left.resize(config.capacity)
-	_slow_factor.resize(config.capacity)
-	_slow_source.resize(config.capacity)
-	_resize_haste(config.capacity)  # Passo M28
-	_m33a_resize(config.capacity)  # Passo M33a
-	_m34_ready(config.capacity)  # Passo M34
-	_resize_m33b(config.capacity)  # Passo M33b
-	_stun_left.resize(config.capacity)
-	_stone.resize(config.capacity)
-	_mark.resize(config.capacity)
-	_mark_left.resize(config.capacity)
-	_mark_twin.resize(config.capacity)
-	_uid.resize(config.capacity)
-	_second_mark.resize(config.capacity)
-	_second_left.resize(config.capacity)
-	_second_shown.resize(config.capacity)
-	_pecks.resize(config.capacity)
-	_peck_time.resize(config.capacity)
-	_trawled.resize(config.capacity)
-	_armor_left.resize(config.capacity)
-	_armor_bonus.resize(config.capacity)
-	_burn_left.resize(config.capacity)
-	_burn_dps.resize(config.capacity)
-	_burn_steps.resize(config.capacity)
-	_terror_left.resize(config.capacity)
-	_burn_source.resize(config.capacity)
-	_burn_technique.resize(config.capacity)
-	_unbalance_left.resize(config.capacity)
-	_unbalance_falls.resize(config.capacity)
-	_fall_held.resize(config.capacity)
-	_lodged.resize(config.capacity)
-	_lodge_left.resize(config.capacity)
-	_lodge_hit.resize(config.capacity)
-	_weaken_left.resize(config.capacity)
-	_weaken_factor.resize(config.capacity)
-	_thorn_source.resize(config.capacity)
-	_thorn_time.resize(config.capacity)
-	_confuse_left.resize(config.capacity)
-	_confuse_source.resize(config.capacity)
-	_confuse_victim.resize(config.capacity)
-	_confuse_target.resize(config.capacity)
-	_charge_left.resize(config.capacity)
-	_charge_count.resize(config.capacity)
+	# In fondo, qualche posto in più per chi è negli artigli del pipistrello (HordePrey).
+	var slots: int = config.capacity + HordePrey.MOST
+	_pos.resize(slots)
+	_vel.resize(slots)
+	_hp.resize(slots)
+	_type.resize(slots)
+	_state.resize(slots)
+	_speed.resize(slots)
+	_radius.resize(slots)
+	_attack_damage.resize(slots)
+	_attack_interval.resize(slots)
+	_attack_windup.resize(slots)
+	_attack_timer.resize(slots)
+	_pop_left.resize(slots)
+	_struck_tamer_at.resize(slots)
+	_down_left.resize(slots)
+	_knock.resize(slots)
+	_status.resize(slots)
+	_facing_right.resize(slots)
+	_flash_left.resize(slots)
+	_move_blend.resize(slots)
+	_down_age.resize(slots)
+	_rise_left.resize(slots)
+	_fall_right.resize(slots)
+	_slow_left.resize(slots)
+	_slow_factor.resize(slots)
+	_slow_source.resize(slots)
+	_resize_haste(slots)  # Passo M28
+	_m33a_resize(slots)  # Passo M33a
+	_m34_ready(slots)  # Passo M34
+	_resize_m33b(slots)  # Passo M33b
+	_stun_left.resize(slots)
+	_stone.resize(slots)
+	_mark.resize(slots)
+	_mark_left.resize(slots)
+	_mark_twin.resize(slots)
+	_uid.resize(slots)
+	_second_mark.resize(slots)
+	_second_left.resize(slots)
+	_second_shown.resize(slots)
+	_pecks.resize(slots)
+	_peck_time.resize(slots)
+	_trawled.resize(slots)
+	_armor_left.resize(slots)
+	_armor_bonus.resize(slots)
+	_burn_left.resize(slots)
+	_burn_dps.resize(slots)
+	_burn_steps.resize(slots)
+	_terror_left.resize(slots)
+	_burn_source.resize(slots)
+	_burn_technique.resize(slots)
+	_unbalance_left.resize(slots)
+	_unbalance_falls.resize(slots)
+	_fall_held.resize(slots)
+	_lodged.resize(slots)
+	_lodge_left.resize(slots)
+	_lodge_hit.resize(slots)
+	_weaken_left.resize(slots)
+	_weaken_factor.resize(slots)
+	_thorn_source.resize(slots)
+	_thorn_time.resize(slots)
+	_confuse_left.resize(slots)
+	_confuse_source.resize(slots)
+	_confuse_victim.resize(slots)
+	_confuse_target.resize(slots)
+	_charge_left.resize(slots)
+	_charge_count.resize(slots)
 	for power: PackedFloat32Array in [_charge_power, _corrupt_power, _mark_power, _react_power, _mark_worth, _spent_worth]:
-		power.resize(config.capacity)
+		power.resize(slots)
 		power.fill(1.0)
-	_charge_source.resize(config.capacity)
-	_charge_technique.resize(config.capacity)
-	_pass_attack.resize(config.capacity)
-	_mark_uses.resize(config.capacity)
-	_mark_once.resize(config.capacity)
-	_state_once.resize(config.capacity)
-	_wind_left.resize(config.capacity)
-	_wind_way.resize(config.capacity)
-	_wind_slow.resize(config.capacity)
-	_walk_from.resize(config.capacity)
-	_walk_time.resize(config.capacity)
-	_wound_dps.resize(config.capacity)
-	_wound_bit.resize(config.capacity)
-	_wound_time.resize(config.capacity)
-	_walked.resize(config.capacity)
-	_corrupt_left.resize(config.capacity)
-	_pin_left.resize(config.capacity)
-	_hook_left.resize(config.capacity)
-	_prey_hits.resize(config.capacity)
-	_stagger.resize(config.capacity)
-	_elite_id.resize(config.capacity)
-	_slide_from.resize(config.capacity)
-	_slide_left.resize(config.capacity)
-	_defeat_left.resize(config.capacity)
-	_purifying.resize(config.capacity)
-	_return.resize(config.capacity)
-	_return_left.resize(config.capacity)
-	_pulled_serial.resize(config.capacity)
-	_cell.resize(config.capacity)
-	_push.resize(config.capacity)
-	_cut.resize(config.capacity)
-	_step_from.resize(config.capacity)
-	_judged_at.resize(config.capacity)
-	_judged_as.resize(config.capacity)
-	_arounds.resize(config.capacity)
-	_ways.resize(config.capacity)
-	_dist_sq.resize(config.capacity)
+	_charge_source.resize(slots)
+	_charge_technique.resize(slots)
+	_pass_attack.resize(slots)
+	_mark_uses.resize(slots)
+	_mark_once.resize(slots)
+	_state_once.resize(slots)
+	_wind_left.resize(slots)
+	_wind_way.resize(slots)
+	_wind_slow.resize(slots)
+	_walk_from.resize(slots)
+	_walk_time.resize(slots)
+	_wound_dps.resize(slots)
+	_wound_bit.resize(slots)
+	_wound_time.resize(slots)
+	_walked.resize(slots)
+	_corrupt_left.resize(slots)
+	_pin_left.resize(slots)
+	_hook_left.resize(slots)
+	_prey_hits.resize(slots)
+	_stagger.resize(slots)
+	_elite_id.resize(slots)
+	_slide_from.resize(slots)
+	_slide_left.resize(slots)
+	_defeat_left.resize(slots)
+	_purifying.resize(slots)
+	_return.resize(slots)
+	_return_left.resize(slots)
+	_pulled_serial.resize(slots)
+	_cell.resize(slots)
+	_push.resize(slots)
+	_cut.resize(slots)
+	_step_from.resize(slots)
+	_judged_at.resize(slots)
+	_judged_as.resize(slots)
+	_arounds.resize(slots)
+	_ways.resize(slots)
+	_dist_sq.resize(slots)
 	_grid = _new_grid()
-	_mixed = HordeMixed.new(self, config.capacity)
-	_fruits = HordeFruits.new(self, config.capacity)
-	_omens = HordeOmens.new(self, config.capacity)
+	_mixed = HordeMixed.new(self, slots)
+	_fruits = HordeFruits.new(self, slots)
+	_omens = HordeOmens.new(self, slots)
 	_heat = HordeHeat.new(self)
-	_notes = HordeNotes.new(self, config.capacity)
-	_sowing = HordeSeeds.new(self, config.capacity)
+	_notes = HordeNotes.new(self, slots)
+	_sowing = HordeSeeds.new(self, slots)
+	_prey = HordePrey.new(self)
 	if interlocks_config != null:
-		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
+		_locks = HordeInterlocks.new(self, interlocks_config, slots)
 	var elements: Array[TypeData] = type_chart.elements()
 	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
 	for k: int in elements.size():
@@ -1081,7 +1090,7 @@ func _ready() -> void:
 		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
 		_kind_element_code.append((first + second * 16) / 256.0)
 		_kind_color.append(data.types[0].color if not data.types.is_empty() else Color.WHITE)
-	_buffer.resize(config.capacity * STRIDE)
+	_buffer.resize(slots * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_view_tilt = camera_config.tilt_degrees
 	_quad_basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
@@ -1090,7 +1099,7 @@ func _ready() -> void:
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_multimesh.use_colors = true
 	_multimesh.use_custom_data = true
-	_multimesh.instance_count = config.capacity
+	_multimesh.instance_count = slots
 	_multimesh.visible_instance_count = 0
 	# Riquadro fisso grande quanto l'arena, o quanto il rilievo: Godot non deve
 	# ricalcolarlo a ogni frame.
@@ -1756,6 +1765,11 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Colpo al cuore: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
+	if attack.charging_multiplier > 1.0 and _elite_id[i] >= 0 and _in_charge.has(_elite_id[i]):
+		damage *= attack.charging_multiplier
+		if attack.stops_attack:
+			_apply_statuses(i, 0.0, 0.0, CLASH_SECONDS, true)
+			clashed.emit(attack.source, attack.self_harm)
 	# All'amo (prima del colpo): Clamp Down lo morde con danno enorme, Bear
 	# Trap scatta più forte. Conta per l'obiettivo dei morsi all'amo.
 	if _status[i] & STATUS_HOOKED != 0:
@@ -1992,9 +2006,61 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		_pin_left[i] = maxf(_pin_left[i], _deep_roots[_thorn_source[i]].seconds * _effect_share(i))
 		_knock[i] = Vector2.ZERO
 		return
+	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
+		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
 	_knock[i] = away * attack.knockback * _knock_taken(i)
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
+
+
+## Le prede del pipistrello (HordePrey).
+var _prey: HordePrey
+
+
+## Da collegare ai segnali della squadra (SquadHunt).
+func on_prey_sought(monster: int, near: Vector2, reach: float, big: bool) -> void:
+	prey_seen.emit(monster, _prey.seen(near, reach, big))
+
+
+func on_prey_grabbed(monster: int, at: Vector2, seconds: float, big: bool) -> void:
+	_prey.grab(monster, at, seconds, big)
+
+
+func on_prey_dropped(monster: int, at: Vector2, reach: float, blow: AttackInfo, spoiled: bool) -> void:
+	_prey.drop(monster, at, reach, blow, spoiled)
+
+
+func on_prey_let_go(monster: int) -> void:
+	_prey.let_go(monster)
+
+
+func on_prey_devoured(monster: int, technique: TechniqueData) -> void:
+	_prey.devour(monster, technique)
+
+
+func on_claws_moved(positions: PackedVector2Array, sizes: PackedFloat32Array) -> void:
+	_prey.carried(positions, sizes)
+
+
+## Attrazione (scorpione): chi attira a sé i nemici che la squadra spinge, e da quanto lontano.
+var _attractors: PackedVector2Array = PackedVector2Array()
+var _attract_reach: float = 0.0
+
+
+## Da collegare al segnale attractors_changed della squadra.
+func on_attractors_changed(positions: PackedVector2Array, reach: float) -> void:
+	_attractors = positions
+	_attract_reach = reach
+
+
+# Verso dove va davvero chi è spinto verso away di distance: se vicino c'è chi attira, verso di lui,
+# senza superarlo.
+func _drawn_away(i: int, away: Vector2, distance: float) -> Vector2:
+	for at: Vector2 in _attractors:
+		var gap: Vector2 = at - _pos[i]
+		if gap.length() <= _attract_reach:
+			return gap.normalized() * minf(maxf(gap.length() - 1.0, 0.0) / maxf(distance, 0.001), 1.0)
+	return away
 
 
 # Quanta strada fa il nemico i quando è spinto (1 = tutta).
@@ -3448,6 +3514,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.gathers and direction != Vector2.ZERO:
 				# Rogue Wave: tutti nello stesso punto davanti al mostro.
 				away = (a + direction * attack.knockback - _pos[i]) / attack.knockback
+			if attack.tugs_to.is_finite():
+				var way: Vector2 = attack.tugs_to - _pos[i]
+				away = way.limit_length(maxf(way.length() - TUG_ROOM, 0.0)) / attack.knockback
+				away = away.limit_length(1.0)
 			if attack.twist != null:
 				away = _mixed.steer(i, away, attack, a, b, direction)
 			_push_away(i, away, attack, rooted)
@@ -4070,6 +4140,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	if i == -1:
 		return
 	_pin_left[i] = INF
+	_in_charge[elite] = true
 	_knock[i] = Vector2.ZERO
 	if not b.is_empty():
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
@@ -4093,6 +4164,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
 func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 	_mixed.elite_landed(elite)
+	_in_charge.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		# Passo M21: anche il colpo dell'élite conta per la Memoria di Ebb Tide.
@@ -4112,6 +4184,7 @@ func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData,
 ## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna
 ## libero; se stava saltando o caricando si ferma dov'è (e torna a terra, dove può stare).
 func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
+	_in_charge.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		_pin_left[i] = 0.0
@@ -4330,6 +4403,7 @@ var _guides: PackedVector2Array = PackedVector2Array()
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
 # 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
+	_prey.advance(sim_delta)
 	_update_m34(sim_delta)  # Passo M34: le reazioni della Corruzione
 	if not _passes.is_empty():
 		_pass_states()
@@ -4792,7 +4866,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var cut: PackedByteArray = _cut
 	var cut_now: PackedByteArray = PackedByteArray()
 	if obstacles != null:
-		cut_now.resize(config.capacity)
+		cut_now.resize(_cut.size())  # anche i posti messi da parte in fondo (HordePrey)
 	for i: int in _count:
 		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			continue  # non è nella griglia
@@ -5225,8 +5299,9 @@ func _update_enemies(sim_delta: float) -> void:
 		_aim_resist_count = aimed_resist
 		_aim_reaction_count = aimed_react
 		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist, aimed_react)
-	_multimesh.visible_instance_count = _count
-	if _count > 0:
+	var carried: int = 0 if _prey.is_empty() else _prey.draw()
+	_multimesh.visible_instance_count = _count + carried
+	if _count + carried > 0:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
@@ -5428,120 +5503,7 @@ func _remove_dead() -> void:
 		_count -= 1
 		if i == _count:
 			break
-		var last: int = _count
-		_pos[i] = _pos[last]
-		_vel[i] = _vel[last]
-		_hp[i] = _hp[last]
-		_type[i] = _type[last]
-		_state[i] = _state[last]
-		_down_left[i] = _down_left[last]
-		_knock[i] = _knock[last]
-		_push[i] = _push[last]
-		_cut[i] = _cut[last]
-		_judged_at[i] = _judged_at[last]
-		_judged_as[i] = _judged_as[last]
-		_status[i] = _status[last]
-		_facing_right[i] = _facing_right[last]
-		_flash_left[i] = _flash_left[last]
-		_move_blend[i] = _move_blend[last]
-		_down_age[i] = _down_age[last]
-		_rise_left[i] = _rise_left[last]
-		_fall_right[i] = _fall_right[last]
-		_slow_left[i] = _slow_left[last]
-		_slow_factor[i] = _slow_factor[last]
-		_slow_source[i] = _slow_source[last]
-		_copy_haste(i, last)  # Passo M28
-		_m33a_copy(i, last)  # Passo M33a
-		_m34_copy(i, last)  # Passo M34
-		_copy_m33b(i, last)  # Passo M33b
-		_stun_left[i] = _stun_left[last]
-		_stone[i] = _stone[last]
-		_mark[i] = _mark[last]
-		_mark_left[i] = _mark_left[last]
-		_mark_twin[i] = _mark_twin[last]
-		_uid[i] = _uid[last]
-		_second_mark[i] = _second_mark[last]
-		_second_left[i] = _second_left[last]
-		_second_shown[i] = _second_shown[last]
-		_pecks[i] = _pecks[last]
-		_peck_time[i] = _peck_time[last]
-		_trawled[i] = _trawled[last]
-		_armor_left[i] = _armor_left[last]
-		_armor_bonus[i] = _armor_bonus[last]
-		_burn_left[i] = _burn_left[last]
-		_burn_dps[i] = _burn_dps[last]
-		_burn_steps[i] = _burn_steps[last]
-		_terror_left[i] = _terror_left[last]
-		_burn_source[i] = _burn_source[last]
-		_burn_technique[i] = _burn_technique[last]
-		_unbalance_left[i] = _unbalance_left[last]
-		_weaken_left[i] = _weaken_left[last]
-		_weaken_factor[i] = _weaken_factor[last]
-		_thorn_source[i] = _thorn_source[last]
-		_thorn_time[i] = _thorn_time[last]
-		_confuse_left[i] = _confuse_left[last]
-		_confuse_source[i] = _confuse_source[last]
-		_confuse_victim[i] = _confuse_victim[last]
-		_confuse_target[i] = _confuse_target[last]
-		_charge_left[i] = _charge_left[last]
-		_charge_power[i] = _charge_power[last]
-		_charge_count[i] = _charge_count[last]
-		_corrupt_power[i] = _corrupt_power[last]
-		_mark_power[i] = _mark_power[last]
-		_react_power[i] = _react_power[last]
-		_mark_uses[i] = _mark_uses[last]
-		_mark_worth[i] = _mark_worth[last]
-		_spent_worth[i] = _spent_worth[last]
-		_mark_once[i] = _mark_once[last]
-		_state_once[i] = _state_once[last]
-		if _locks != null:
-			_locks.copied(i, last)
-		_mixed.copied(i, last)
-		_fruits.copied(i, last)
-		_omens.copied(i, last)
-		_notes.copied(i, last)
-		_sowing.copied(i, last)
-		_wind_left[i] = _wind_left[last]
-		_wind_way[i] = _wind_way[last]
-		_wind_slow[i] = _wind_slow[last]
-		_walk_from[i] = _walk_from[last]
-		_walk_time[i] = _walk_time[last]
-		_wound_dps[i] = _wound_dps[last]
-		_wound_bit[i] = _wound_bit[last]
-		_wound_time[i] = _wound_time[last]
-		_walked[i] = _walked[last]
-		_unbalance_falls[i] = _unbalance_falls[last]
-		_fall_held[i] = _fall_held[last]
-		_lodged[i] = _lodged[last]
-		_lodge_left[i] = _lodge_left[last]
-		_lodge_hit[i] = _lodge_hit[last]
-		_lodge_hit[last] = null
-		_charge_source[i] = _charge_source[last]
-		_charge_technique[i] = _charge_technique[last]
-		_pass_attack[i] = _pass_attack[last]
-		_corrupt_left[i] = _corrupt_left[last]
-		_pin_left[i] = _pin_left[last]
-		_hook_left[i] = _hook_left[last]
-		_prey_hits[i] = _prey_hits[last]
-		_stagger[i] = _stagger[last]
-		_elite_id[i] = _elite_id[last]
-		_defeat_left[i] = _defeat_left[last]
-		_purifying[i] = _purifying[last]
-		_return[i] = _return[last]
-		_return_left[i] = _return_left[last]
-		_pulled_serial[i] = _pulled_serial[last]
-		_speed[i] = _speed[last]
-		_radius[i] = _radius[last]
-		_attack_damage[i] = _attack_damage[last]
-		_attack_interval[i] = _attack_interval[last]
-		_attack_windup[i] = _attack_windup[last]
-		_attack_timer[i] = _attack_timer[last]
-		_pop_left[i] = _pop_left[last]
-		_struck_tamer_at[i] = _struck_tamer_at[last]
-		var from: int = last * STRIDE
-		var to: int = i * STRIDE
-		for k: int in STRIDE:
-			_buffer[to + k] = _buffer[from + k]
+		_copy_enemy(i, _count)
 	_dead_pending = 0
 	enemy_count_changed.emit(_count - _lying_elites)
 	# Un élite sconfitto che sparisce esce dagli array, ma il conto è già fatto.
@@ -5563,6 +5525,125 @@ func _remove_dead() -> void:
 		_kill_causes = PackedByteArray()
 		_kill_positions = PackedVector2Array()
 		enemies_defeated_by.emit(sources, techniques, kinds, corrupted, causes, positions)
+
+
+# Il nemico nel posto last passa nel posto i, con tutto quello che lo riguarda. Una cosa nuova che
+# l'orda ricorda per nemico va aggiunta qui.
+func _copy_enemy(i: int, last: int) -> void:
+	_pos[i] = _pos[last]
+	_vel[i] = _vel[last]
+	_hp[i] = _hp[last]
+	_type[i] = _type[last]
+	_state[i] = _state[last]
+	_down_left[i] = _down_left[last]
+	_knock[i] = _knock[last]
+	_status[i] = _status[last]
+	_facing_right[i] = _facing_right[last]
+	_flash_left[i] = _flash_left[last]
+	_move_blend[i] = _move_blend[last]
+	_down_age[i] = _down_age[last]
+	_rise_left[i] = _rise_left[last]
+	_fall_right[i] = _fall_right[last]
+	_slow_left[i] = _slow_left[last]
+	_slow_factor[i] = _slow_factor[last]
+	_slow_source[i] = _slow_source[last]
+	_copy_haste(i, last)  # Passo M28
+	_m33a_copy(i, last)  # Passo M33a
+	_m34_copy(i, last)  # Passo M34
+	_copy_m33b(i, last)  # Passo M33b
+	_stun_left[i] = _stun_left[last]
+	_stone[i] = _stone[last]
+	_mark[i] = _mark[last]
+	_mark_left[i] = _mark_left[last]
+	_mark_twin[i] = _mark_twin[last]
+	_uid[i] = _uid[last]
+	_second_mark[i] = _second_mark[last]
+	_second_left[i] = _second_left[last]
+	_second_shown[i] = _second_shown[last]
+	_pecks[i] = _pecks[last]
+	_peck_time[i] = _peck_time[last]
+	_trawled[i] = _trawled[last]
+	_armor_left[i] = _armor_left[last]
+	_armor_bonus[i] = _armor_bonus[last]
+	_burn_left[i] = _burn_left[last]
+	_burn_dps[i] = _burn_dps[last]
+	_burn_steps[i] = _burn_steps[last]
+	_terror_left[i] = _terror_left[last]
+	_burn_source[i] = _burn_source[last]
+	_burn_technique[i] = _burn_technique[last]
+	_unbalance_left[i] = _unbalance_left[last]
+	_weaken_left[i] = _weaken_left[last]
+	_weaken_factor[i] = _weaken_factor[last]
+	_thorn_source[i] = _thorn_source[last]
+	_thorn_time[i] = _thorn_time[last]
+	_confuse_left[i] = _confuse_left[last]
+	_confuse_source[i] = _confuse_source[last]
+	_confuse_victim[i] = _confuse_victim[last]
+	_confuse_target[i] = _confuse_target[last]
+	_charge_left[i] = _charge_left[last]
+	_charge_power[i] = _charge_power[last]
+	_charge_count[i] = _charge_count[last]
+	_corrupt_power[i] = _corrupt_power[last]
+	_mark_power[i] = _mark_power[last]
+	_react_power[i] = _react_power[last]
+	_mark_uses[i] = _mark_uses[last]
+	_mark_worth[i] = _mark_worth[last]
+	_spent_worth[i] = _spent_worth[last]
+	_mark_once[i] = _mark_once[last]
+	_state_once[i] = _state_once[last]
+	if _locks != null:
+		_locks.copied(i, last)
+	_mixed.copied(i, last)
+	_fruits.copied(i, last)
+	_omens.copied(i, last)
+	_notes.copied(i, last)
+	_sowing.copied(i, last)
+	_wind_left[i] = _wind_left[last]
+	_wind_way[i] = _wind_way[last]
+	_wind_slow[i] = _wind_slow[last]
+	_walk_from[i] = _walk_from[last]
+	_walk_time[i] = _walk_time[last]
+	_wound_dps[i] = _wound_dps[last]
+	_wound_bit[i] = _wound_bit[last]
+	_wound_time[i] = _wound_time[last]
+	_walked[i] = _walked[last]
+	_unbalance_falls[i] = _unbalance_falls[last]
+	_fall_held[i] = _fall_held[last]
+	_lodged[i] = _lodged[last]
+	_lodge_left[i] = _lodge_left[last]
+	_lodge_hit[i] = _lodge_hit[last]
+	_lodge_hit[last] = null
+	_charge_source[i] = _charge_source[last]
+	_charge_technique[i] = _charge_technique[last]
+	_pass_attack[i] = _pass_attack[last]
+	_corrupt_left[i] = _corrupt_left[last]
+	_pin_left[i] = _pin_left[last]
+	_hook_left[i] = _hook_left[last]
+	_prey_hits[i] = _prey_hits[last]
+	_stagger[i] = _stagger[last]
+	_elite_id[i] = _elite_id[last]
+	_defeat_left[i] = _defeat_left[last]
+	_purifying[i] = _purifying[last]
+	_return[i] = _return[last]
+	_return_left[i] = _return_left[last]
+	_pulled_serial[i] = _pulled_serial[last]
+	_speed[i] = _speed[last]
+	_radius[i] = _radius[last]
+	_attack_damage[i] = _attack_damage[last]
+	_attack_interval[i] = _attack_interval[last]
+	_attack_windup[i] = _attack_windup[last]
+	_attack_timer[i] = _attack_timer[last]
+	_pop_left[i] = _pop_left[last]
+	_struck_tamer_at[i] = _struck_tamer_at[last]
+	# K4b: la spinta tagliata da un muro e il giudizio ricordato seguono il nemico.
+	_push[i] = _push[last]
+	_cut[i] = _cut[last]
+	_judged_at[i] = _judged_at[last]
+	_judged_as[i] = _judged_as[last]
+	var from: int = last * STRIDE
+	var to: int = i * STRIDE
+	for k: int in STRIDE:
+		_buffer[to + k] = _buffer[from + k]
 
 
 # Dove nasce un nemico largo radius: appena fuori dallo schermo. Su una mappa che dice dove sono
@@ -5674,6 +5755,7 @@ var _bar_bound_sq: PackedFloat32Array = PackedFloat32Array()
 var _bar_reach_across: PackedFloat32Array = PackedFloat32Array()
 var _bar_reach_along: PackedFloat32Array = PackedFloat32Array()
 var _bar_thorns: Array[AttackInfo] = []
+var _bar_bumps: Array[AttackInfo] = []  # quello che prende chi ci sbatte contro
 var _bar_hits: PackedFloat32Array = PackedFloat32Array()  # danno preso in questo frame
 var _bar_blocked: PackedInt32Array = PackedInt32Array()  # per nemico: la barriera che lo ferma (-1)
 # Per nemico: 0 lontano dalle barriere, 1 vicino, 2 dentro una (ne esce spinto).
@@ -5699,6 +5781,7 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 	_bar_hits.resize(_bar_count)
 	_bar_hits.fill(0.0)
 	_bar_thorns.clear()
+	_bar_bumps.clear()
 	for k: int in _bar_count:
 		var info: BarrierInfo = barriers[k]
 		_bar_ids[k] = info.id
@@ -5713,6 +5796,17 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 		_bar_reach_across[k] = _bar_thick[k] + BARRIER_NEAR
 		_bar_reach_along[k] = bound
 		_bar_thorns.append(info.thorns)
+		_bar_bumps.append(info.bumps)
+
+
+## Il mostro source ha fermato di testa l'attacco di un élite: gli costa share della sua vita.
+signal clashed(source: int, share: float)
+const CLASH_SECONDS: float = 0.4
+# Gli élite che stanno caricando un attacco, per numero.
+var _in_charge: Dictionary[int, bool] = {}
+## Tanti nemici hanno sbattuto, per la prima volta, contro il mostro source che fa da muro.
+signal barrier_bumped(source: int, count: int)
+var _bumped: Dictionary[int, int] = {}
 
 
 ## Gli id delle barriere che l'orda conosce adesso (per le prove).
@@ -5784,6 +5878,10 @@ func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool
 	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
 	if _bar_blocked[i] == -1:
 		_bar_blocked[i] = k
+		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]):
+			_set_hitter(_bar_bumps[k].source, _bar_bumps[k].technique)
+			_apply_attack_states(i, _bar_bumps[k])
+			_bumped[_bar_bumps[k].source] = _bumped.get(_bar_bumps[k].source, 0) + 1
 	var normal: Vector2 = out.normalized()
 	return p_start + normal * maxf((p + out - p_start).dot(normal), 0.0)
 
@@ -5813,6 +5911,9 @@ func _barrier_after_push(i: int, p: Vector2) -> Vector2:
 # preso da ogni barriera (barriers_struck: il combattimento può romperla e
 # cambiare l'elenco, quindi va mandato per ultimo).
 func _flush_barrier_hits() -> void:
+	for source: int in _bumped.keys():
+		barrier_bumped.emit(source, _bumped[source])
+	_bumped.clear()
 	if not _bar_thorn_queue.is_empty():
 		var queue: PackedInt32Array = _bar_thorn_queue
 		_bar_thorn_queue = PackedInt32Array()

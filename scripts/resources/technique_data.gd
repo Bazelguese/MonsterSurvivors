@@ -160,11 +160,12 @@ enum Skeleton { STRIKE = 1, HARM = 2, BOOST = 4, HEAL = 8, GUARD = 16, MOVE = 32
 ## TAMER_GUARD: protezione del domatore. BOOST: potenziamento.
 ## SUMMON: evocazione. BARRIER: barriera.
 enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STRIKE, LINGERING_AREA, RAIN, CHAIN, PULL, TRAP, LURE, TAMER_GUARD, BOOST, SUMMON, BARRIER }
-## Le 7 parti del catalogo del corpo (MOSSE.md, sezione 4); NONE per le mosse
+## Le parti del catalogo del corpo (MOSSE.md, sezione 4); NONE per le mosse
 ## che non sono del corpo.
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
-## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici.
-enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
+## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici. HORNS: corna e zanne.
+## VOICE: becco o voce.
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE }
 ## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
@@ -172,7 +173,8 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## A quale alleato si mira, invece che ai nemici: nel Focus conta il più vicino al
 ## cursore. MATE: un altro mostro in piedi. HURT: chiunque, domatore e sé stesso
 ## compresi, anche a terra. STANDING: chiunque sia in piedi, domatore compreso.
-enum AllyTarget { NONE, MATE, HURT, STANDING }
+## OTHERS: come STANDING, ma non sé stesso.
+enum AllyTarget { NONE, MATE, HURT, STANDING, OTHERS }
 ## Chi è stato scelto (ally): il domatore, o nessuno; da 0 in su è il mostro.
 const ALLY_TAMER: int = -1
 const ALLY_NONE: int = -2
@@ -1192,6 +1194,8 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var gauge_damage_bonus: float = 0.0
 @export var gauge_area_bonus: float = 0.0
 @export var gauge_seconds_bonus: float = 0.0
+## I tre premi qui sopra valgono per ogni unità intera, non per la riserva piena.
+@export var gauge_per_unit: bool = false
 ## Quanta ne dà a chi la usa; con gauge_over_seconds per quei secondi può andare oltre il
 ## massimo, fino a gauge_over in più, e la prossima mossa che la spende la spende tutta
 ## (Full Throttle). Passati i secondi quello che c'è in più si perde.
@@ -1219,6 +1223,34 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var seeks_burning: float = 0.0
 @export var drinks_burn: float = 0.0
 @export var stays_seconds: float = 0.0
+## Un salto rasoterra: corre dritto verso il punto mirato, si ferma sul primo nemico che incontra
+## e lì scoppia (Hothead). Gli ostacoli lo fermano.
+@export var charges: bool = false
+## Una barriera che è il mostro stesso (Hardheaded): va davanti al domatore, dalla parte mirata, e
+## ci resta per tutta la durata. Non si rompe e non ferisce: chi ci sbatte contro prende gli stati
+## della mossa.
+@export var wall_in_person: bool = false
+## Più danno a un élite che sta caricando un attacco (Head-On; 2 = il doppio), e se lo ferma.
+@export var charging_multiplier: float = 1.0
+@export var stops_attack: bool = false
+## Quello che il colpo costa a chi lo dà, in parte della sua vita massima (Head-On alterata).
+@export var self_harm: float = 0.0
+## La zavorra che spende resta a terra, sparsa nell'area, per tanti secondi (Ballast Drop).
+@export var scrap_seconds: float = 0.0
+## Richiama i pezzi a terra di chi la usa: tornano da lui, e ognuno ferisce di tanto chi
+## attraversa (Lodestone).
+@export var recall_damage: float = 0.0
+## PULL: tira verso chi la usa, che intanto resta dov'è, e non verso il punto mirato.
+@export var pulls_to_self: bool = false
+## Le prede che ha negli artigli cadono dove atterra, e prendono tante volte il danno del colpo
+## (Talon Drop); oppure le divora, e ognuna ridà tanto Focus, mai più del costo (Grim Visage).
+@export var prey_damage: float = 0.0
+@export var prey_focus: float = 0.0
+## Con Trapianto si dà anche a un compagno (il domatore = parte come sempre): per tanti secondi
+## quello che colpisce resta corrotto (Spare Gill).
+@export var graft_seconds: float = 0.0
+## La cura vale tanto in più per ogni unità che manca alla riserva di chi la usa (0.8 = +80%, Gill Tide).
+@export var heal_per_missing: float = 0.0
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
 
@@ -1300,7 +1332,7 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
-		return monster.own_element()
+		return monster.own_element(stage)
 	return type
 
 
@@ -1336,7 +1368,7 @@ func sharpens() -> bool:
 ## Vero se quanto è grande lo decide la riserva (Fire Lily): il disegno lo manda il
 ## combattimento, con la misura di quel lancio.
 func grows_with_gauge() -> bool:
-	return gauge_area_bonus > 0.0 and shape == Shape.NO_AIM and effect == Effect.DAMAGE
+	return gauge_area_bonus > 0.0 and (shape == Shape.NO_AIM or shape == Shape.CIRCLE) and effect == Effect.DAMAGE
 
 
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
@@ -1496,7 +1528,7 @@ func strikes_at_launch() -> bool:
 	if barrier_life > 0.0 or summon_count > 0:
 		return false
 	# Hot Spring: se non scotta, cura e basta.
-	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0:
+	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
 	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
 

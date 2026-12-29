@@ -1678,7 +1678,7 @@ func _check_dark(who: String) -> void:
 func _check_rules() -> void:
 	var before: BossData = DuelGate.practice_boss
 	_orders_on(true)
-	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
+	for boss: String in ["lombrico", "squalo", "sfinge", "padrone", "coro"]:
 		DuelGate.practice_boss = (load("res://data/bosses/%s.tres" % boss) as BossData).duplicate() as BossData
 		for count: int in [1, 2, 3, 4]:
 			await _open(_squad(count))
@@ -1703,7 +1703,7 @@ func _check_rules() -> void:
 					_duel._rule.emit()
 					await _settle()
 					_reads("%s: piantato" % who, "PIANTATO: un attacco in meno", "chips")
-				"sfinge":
+				"sfinge", "coro":
 					await _go_near()
 					for choice: int in range(1, _hud.state.names.size()):
 						if _hud.state.elements[choice] != null:

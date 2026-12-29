@@ -295,6 +295,134 @@ LINES = {
         eyes=[[(0.125, 0.41, 0.022), (0.31, 0.43, 0.026)], [(0.045, 0.61, 0.02), (0.16, 0.615, 0.022)], [(0.178, 0.25, 0.013), (0.258, 0.232, 0.021)]],
     ),
 
+    "agnello": dict(
+        name="Montone",
+        elements=("fire", "earth"),
+        second_from=3,
+        role="Una testata è una testata",
+        pitch="ogni zuccata lo arrabbia; al limite parte da solo, quindi lancialo tu un attimo prima.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=12.0, base_attack_kind="BUTT", base_damage=9.0, base_attack_interval=1.7, base_attack_range=5.5, base_attack_radius=0.8,
+                 guard_distance=1.7, hop_seconds=0.26, hop_pause=0.2, hop_slack=0.5,
+                 power=4, attack_speed=2, cooldown=3, area=3, reach=2, movement=3, life=4, defense=3, magic_defense=2, growth_main_a=0, growth_main_b=6),
+        gauge=dict(display_name="Rabbia", unit="rabbia", fill="BUTTS", maximums=(5, 5, 5), hits_each=3.0, bumps_each=5.0,
+                   outburst="signatures/hothead", outburst_share=0.5, outburst_wait=3.0, outburst_stay=5.0, outburst_text="sbuffa!"),
+        attack_sheet="butt",
+        stages=[
+            dict(name="Batuffoco", face=(2, 70, 150, 126), size=1.1, saddle=(0.60, 0.20), behavior="HOP_BESIDE",
+                 parts=[("CLAWS", 0), ("SHELL", 0)], signatures=[("signatures/hothead", "Hothead")]),
+            dict(name="Falovello", face=(4, 106, 164, 112), size=1.9, saddle=(0.70, 0.33), behavior="GUARD",
+                 parts=[("CLAWS", 0), ("SHELL", 0), ("HORNS", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=5, fallback_level=6)),
+            dict(name="Pomicorno", face=(44, 88, 116, 128), size=2.5, saddle=(0.70, 0.27), behavior="GUARD",
+                 parts=[("CLAWS", 0), ("SHELL", 0), ("HORNS", 1)], signatures=[("signatures/hardheaded", "Hardheaded")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_SPENT_FULL", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/bodyguard", "fire/flare", "fire/hot_breath", "fire/fan_the_flames"],
+        levels=[("fire/pass_the_torch", 3), ("body/stampede", 6), ("fire/wildfire", 9), ("earth/tremor", 12, 3)],
+        late=[("body/head_on", 2), ("fire/blaze_trail", 2), ("fire/backdraft", 2), ("fire/lava_flow", 3), ("earth/boulder_toss", 3), ("earth/ground_pound", 3)],
+        goals=[("fire/powder_keg", "GAUGE_FILLED", 10, "volte a rabbia piena")],
+        duel=dict(display_name="rabbia", gain_base_attack=1, gain_mate_struck=1, outburst="signatures/hothead", outburst_share=0.5,
+                  moves=[("signatures/hardheaded", 2)]),
+        enemies=("Montone corrotto", ["fire/flare", "fire/blaze_trail"]),
+        eyes=[[(0.150, 0.665, 0.030), (0.350, 0.660, 0.038)], [(0.240, 0.722, 0.018), (0.405, 0.715, 0.030)], [(0.310, 0.694, 0.018), (0.425, 0.668, 0.018)]],
+    ),
+    "scorpione": dict(
+        name="Scorpione",
+        elements=("earth", "metal"),
+        second_from=2,
+        role="Il ferrovecchio",
+        pitch="i nemici che cadono vicino gli lasciano pezzi addosso: più ne ha, più è forte e più è lento.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=9.0, base_attack_kind="CLAWS", base_damage=13.0, base_attack_interval=2.3, base_attack_range=2.8, base_attack_radius=0.95,
+                 base_attack_hits=1,
+                 power=4, attack_speed=1, cooldown=3, area=3, reach=1, movement=1, life=4, defense=5, magic_defense=1, growth_main_a=0, growth_main_b=7),
+        gauge=dict(display_name="Zavorra", unit="pezzo", fill="SCRAPS", maximums=(4, 8, 12), falls_each=3.0, elite_falls=3.0, radius=4.5,
+                   weight_damage=0.04, weight_slow=0.04),
+        attack_sheet="tail_drop",
+        stages=[
+            dict(name="Sassorpio", face=(2, 94, 130, 130), size=1.1, saddle=(0.55, 0.38), behavior="WALK_TO_HORDE",
+                 parts=[("TENTACLES", 0), ("TAIL", 0), ("SHELL", 0)], signatures=[("signatures/ballast_drop", "Ballast Drop")]),
+            dict(name="Magnetorpio", face=(38, 66, 112, 112), size=1.9, saddle=(0.60, 0.50), behavior="WALK_TO_HORDE",
+                 parts=[("TENTACLES", 1), ("TAIL", 1), ("SHELL", 1)], signatures=[("signatures/lodestone", "Lodestone")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_GAINED", evolution_count=60, fallback_level=6)),
+            dict(name="Scavatorpio", face=(38, 106, 96, 96), size=2.6, saddle=(0.53, 0.44), behavior="WALK_TO_HORDE",
+                 parts=[("TENTACLES", 1), ("TAIL", 1), ("SHELL", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_PULLS", feat_technique="signatures/lodestone", evolution_count=150, fallback_level=12)),
+        ],
+        start=["body/whiplash", "body/grapple", "earth/boulder_toss", "earth/tremor"],
+        levels=[("metal/railshot", 7, 2), ("metal/hedgehog", 12, 2)],
+        late=[("metal/can_opener", 2), ("metal/shrapnel", 2), ("earth/sinkhole", 3)],
+        goals=[("earth/upheaval", "ENEMIES_KNOCKED_DOWN", 60, "nemici mandati a terra"),
+               ("metal/caltrops", "GAUGE_FILLED", 10, "volte a zavorra piena", dict(stage=2)),
+               ("metal/coup_de_grace", "KILLS_ARMOR_BROKEN", 100, "nemici battuti con l'armatura rotta", dict(stage=2))],
+        duel=dict(display_name="zavorra", gain_mate_hits=1, moves=[("signatures/lodestone", 2)]),
+        enemies=("Scorpione corrotto", ["earth/boulder_toss", "body/whiplash"]),
+        eyes=[[(0.170, 0.655, 0.040), (0.395, 0.695, 0.070)], [(0.205, 0.540, 0.020), (0.425, 0.540, 0.030)], [(0.330, 0.595, 0.020), (0.255, 0.600, 0.014)]],
+    ),
+    "pipistrello": dict(
+        name="Pipistrello",
+        elements=("metal", "corruption"),
+        second_from=3,
+        role="Rapisce i nemici vicino a te, e li usa come sassi",
+        pitch="si porta via i nemici che ti arrivano addosso; con Talon Drop decidi tu su chi farli cadere.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=16.0, base_attack_kind="SWOOP", base_damage=6.0, base_attack_interval=1.0, base_attack_range=4.5, base_attack_radius=0.6,
+                 power=3, attack_speed=3, cooldown=2, area=1, reach=3, movement=5, life=2, defense=2, magic_defense=2, growth_main_a=5, growth_main_b=0),
+        gauge=dict(display_name="Prede", unit="preda", fill="PREY", maximums=(1, 2, 3), seconds_each=4.0, hold_seconds=10.0, radius=7.0),
+        attack_sheet="swoop_claw",
+        stages=[
+            dict(name="Pipiferro", face=(6, 20, 172, 150), size=0.8, saddle=(0.72, 0.52), behavior="WALK_TO_HORDE",
+                 parts=[("CLAWS", 0)], signatures=[("signatures/talon_drop", "Talon Drop")]),
+            dict(name="Aquilaccio", face=(48, 118, 98, 98), size=2.1, saddle=(0.54, 0.68), behavior="ZIGZAG", floats=True,
+                 parts=[("CLAWS", 0), ("WINGS", 0), ("BITE", 0), ("VOICE", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_GAINED", evolution_count=25, fallback_level=6)),
+            dict(name="Facciala", face=(34, 122, 112, 112), size=2.5, saddle=(0.54, 0.66), behavior="ZIGZAG", floats=True,
+                 parts=[("CLAWS", 0), ("WINGS", 1), ("BITE", 0), ("VOICE", 0)], signatures=[("signatures/grim_visage", "Grim Visage")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_SPENT_FULL", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/flurry", "metal/can_opener"],
+        levels=[("metal/whetstone", 3), ("metal/caltrops", 7, 2), ("metal/tripwire", 8, 2), ("metal/coup_de_grace", 9), ("corruption/miasma", 12, 3)],
+        late=[("body/wing_buffet", 2), ("body/chomp", 2), ("body/shriek", 2), ("body/hit_and_run", 2),
+              ("corruption/wither", 3), ("corruption/bloodlust", 3), ("corruption/bloodletting", 3)],
+        goals=[("metal/bayonet_charge", "GAUGE_GAINED", 60, "prede afferrate", dict(stage=2)),
+               ("body/rend", "GAUGE_SPENT_FULL", 15, "Talon Drop con tutte le prede"),
+               ("corruption/shadow_brood", "ENEMIES_TERRIFIED", 100, "nemici terrorizzati", dict(stage=3))],
+        duel=dict(display_name="schegge", one_name="scheggia", gain_base_attack=1, gain_defending=1, moves=[]),
+        enemies=("Pipistrello corrotto", ["body/flurry", "metal/bayonet_charge"]),
+        eyes=[[(0.160, 0.460, 0.030), (0.420, 0.485, 0.034)], [(0.265, 0.700, 0.018), (0.395, 0.720, 0.022)], [(0.230, 0.730, 0.050), (0.460, 0.730, 0.055)]],
+    ),
+    "axolotl": dict(
+        name="Axolotl",
+        elements=("corruption", "water"),
+        second_from=2,
+        role="Si stacca pezzi di sé per combattere. Più gliene mancano, più ti cura",
+        pitch="stacca un ciuffo che ti difende da vicino; quando gliene restano pochi, Gill Tide ti cura tantissimo.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=9.0, base_attack_kind="GULP", base_damage=8.0, base_attack_interval=1.5, base_attack_range=3.2, base_attack_radius=0.7, base_attack_pull=1.3,
+                 guard_distance=1.6, hop_seconds=0.3, hop_pause=0.25, hop_slack=0.5,
+                 power=3, attack_speed=2, cooldown=4, area=2, reach=2, movement=1, life=5, defense=1, magic_defense=3, growth_main_a=2, growth_main_b=6),
+        gauge=dict(display_name="Branchie", unit="branchia", fill="CLOCK", maximums=(6, 6, 6), seconds_each=8.0, starts_full=True, weight_damage=0.1),
+        attack_sheet="gulp",
+        stages=[
+            dict(name="Rosetto", face=(60, 46, 194, 140), size=1.0, saddle=(0.30, 0.68), behavior="GUARD", flipped=True,
+                 parts=[("CLAWS", 0), ("TAIL", 0)], signatures=[("signatures/spare_gill", "Spare Gill")]),
+            dict(name="Branchiolo", face=(2, 72, 164, 142), size=1.8, saddle=(0.62, 0.60), behavior="GUARD", floats=True,
+                 parts=[("CLAWS", 0), ("TAIL", 1)], signatures=[("signatures/gill_tide", "Gill Tide")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_SPENT", evolution_count=20, fallback_level=6)),
+            dict(name="Eternotl", face=(2, 112, 116, 100), size=2.4, saddle=(0.56, 0.70), behavior="GUARD", floats=True,
+                 parts=[("CLAWS", 0), ("TAIL", 1), ("BITE", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="TAMER_HEALED", evolution_count=8, fallback_level=12)),
+        ],
+        start=["body/tail_sweep", "corruption/miasma", "corruption/contagion"],
+        levels=[("corruption/blight", 3), ("corruption/bloodletting", 5), ("water/ripple", 7, 2), ("water/flotsam", 8, 2), ("water/bubble_guard", 9, 2)],
+        late=[("water/sea_spray", 2), ("water/flash_flood", 2), ("body/chomp", 3), ("body/feast", 3), ("water/rogue_wave", 3)],
+        goals=[("corruption/wither", "ENEMIES_CORRUPTED", 150, "nemici corrotti"),
+               ("water/ebb_tide", "HEALED_LOW", 5, "Gill Tide con almeno 4 branchie in meno", dict(stage=2))],
+        duel=dict(display_name="branchie", one_name="branchia", starts_full=True, gain_per_round=1, gain_every=2, base_damage_per_notch=0.1, base_keeps=True, moves=[]),
+        enemies=("Axolotl corrotto", ["corruption/miasma", "water/ripple"]),
+        eyes=[[(0.610, 0.525, 0.034), (0.800, 0.520, 0.030)], [(0.130, 0.730, 0.034), (0.355, 0.720, 0.040)], [(0.120, 0.670, 0.020), (0.235, 0.690, 0.022)]],
+    ),
 }
 
 # Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
@@ -372,7 +500,7 @@ def monster_file(file, line):
                 subs.append(f'[sub_resource type="Resource" id="{parts[part, element]}"]\nscript = ExtResource("part")\n'
                             f'part = {PARTS.index(part)}\ntype = ExtResource("type_{element}")\n')
     starts = [row(f"start_{k}", key) for k, key in enumerate(line["start"], 1)]
-    levels = [row(f"level_{k}", key, level=level) for k, (key, level) in enumerate(line["levels"], 1)]
+    levels = [row(f"level_{k}", key, level=level, **(dict(stage=more[0]) if more else {})) for k, (key, level, *more) in enumerate(line["levels"], 1)]
     late = [row(f"late_{k}", key, stage=stage) for k, (key, stage) in enumerate(line["late"], 1)]
     goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text, **(more[0] if more else {}))
              for k, (key, goal, count, text, *more) in enumerate(line["goals"], 1)]
@@ -380,16 +508,18 @@ def monster_file(file, line):
         refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
         if "riddles" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["riddles"], "riddles"))
+        if "outburst" in line["gauge"]:
+            refs.append(ext("Resource", f"data/moves/{line['gauge']['outburst']}.tres", "outburst"))
         if "seeds" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
         out = [f'[sub_resource type="Resource" id="stage_{k}"]', 'script = ExtResource("2")', f'display_name = "{stage["name"]}"',
                f'face_rect = Rect2({", ".join(map(str, stage["face"]))})', f'sprite = ExtResource("sprite_{k}")',
-               f'sprite_size = {stage["size"]}', f'rig = "res://data/rig/{file}_{k}.tres"',
+               f'sprite_size = {stage["size"]}', *(["sprite_faces_right = true"] if stage.get("flipped") else []), f'rig = "res://data/rig/{file}_{k}.tres"',
                f'saddle_point = Vector2({stage["saddle"][0]}, {stage["saddle"][1]})']
         if not stage.get("carries", True):
             out.append("can_carry = false")
@@ -408,8 +538,10 @@ def monster_file(file, line):
            f'role = "{line["role"]}"', f'pitch = "{line["pitch"]}"', 'primary_type = ExtResource("type_0")']
     if len(line["elements"]) > 1:
         out.append('secondary_type = ExtResource("type_1")')
+    if line.get("second_from", 1) > 1:
+        out.append(f"second_from_stage = {line['second_from'] - 1}")
     out += [f"zone = {ZONE.index(line['zone'])}", f"behavior = {BEHAVIOR.index(first['behavior'])}", 'sprite = ExtResource("sprite_1")',
-            f"sprite_size = {first['size']}"]
+            f"sprite_size = {first['size']}", *(["sprite_faces_right = true"] if first.get("flipped") else [])]
     for name, v in line["own"].items():
         out.append(f"{name} = {ATTACK.index(v) if name == 'base_attack_kind' else value(v)}")
     if any('id="attack_sheet"' in ref for ref in refs):
@@ -434,9 +566,11 @@ def duel_file(file, line):
         refs += [ext("Resource", duel["seed_move"], "seed_move"), ext("Script", "scripts/resources/duel_move_effect.gd", "effect")]
         subs = f'[sub_resource type="Resource" id="seed_effect"]\nscript = ExtResource("effect")\nkind = {enum_of("scripts/resources/duel_move_effect.gd", "Kind").index("RETURN")}\nturns = 1\ncount = 1\ndamage = 6.0\n\n'
         duel["seed_effect"] = None
+    if "outburst" in duel:
+        refs.append(ext("Resource", f"data/moves/{duel['outburst']}.tres", "outburst"))
     if any(k.endswith("_element") for k in duel):
         refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
-    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else value(v)}" for k, v in duel.items()]
+    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else 'ExtResource("outburst")' if k == 'outburst' else value(v)}" for k, v in duel.items()]
     out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",
             "move_gains = PackedInt32Array(" + ", ".join(str(gain) for _key, gain in moves) + ")"]
     return ROOT / f"data/duel_lines/{file}.tres", ('[gd_resource type="Resource" script_class="DuelLineData" format=3]\n\n'
@@ -448,7 +582,8 @@ def enemy_color(element):
 
 
 def enemy_file(file, line, k):
-    elements = line["elements"]
+    # Il secondo elemento può arrivare solo da uno stadio in poi (second_from).
+    elements = line["elements"][:2 if k + 1 >= line.get("second_from", 1) else 1]
     name, moves = line["enemies"]
     names = [name, name + " (stadio 2)", f"{line['stages'][2]['name']} corrotta (élite)" if name.endswith("a") else f"{line['stages'][2]['name']} corrotto (élite)"]
     refs = [ext("Script", "scripts/resources/enemy_data.gd", "1"), ext("Script", "scripts/resources/type_data.gd", "2")]
