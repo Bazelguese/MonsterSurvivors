@@ -102,6 +102,8 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 
 ## 9. La squadra e il legame
 
+> **Superato in parte (Davide, 2026-12-29).** Il legame resta, ma non sblocca più passive, tecniche o forza: sblocca i colpi di coppia. Vale `docs/superpowers/specs/2026-12-28-legame-colpi-di-coppia-design.md`; qui sotto resta l'idea di prima.
+
 - **Scelto da Davide:** a ogni spedizione la squadra **si ricostruisce** (livelli, carte, evoluzioni, come nella partita di oggi), ma **un po' resta**.
 - **Scelto da Davide:** quel "po'" è **il legame** con ogni creatura.
 - **Proposta di Claude, come l'ha descritto la domanda:** il legame cresce quando porti la creatura in spedizione; a ogni grado sblocca qualcosa, per lo più **scelte** (una passiva nuova, una tecnica che può comparire) e ogni tanto un poco di forza. I tuoi mostri preferiti diventano "tuoi" nel tempo.
