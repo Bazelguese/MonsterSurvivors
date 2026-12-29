@@ -5,7 +5,8 @@ extends "res://scripts/ui/duel_help_test.gd"
 ## colpo e tutti tornano al loro posto; le inquadrature; chi va KO in mezzo;
 ## l'attacco speciale.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help_scenes.tscn -- --quit-at-end
-## --only=moves|views|cases|special ne fa un pezzo; con moves, --part=1/4 un quarto.
+## --only=moves|roads|views|cases|special ne fa un pezzo; con moves e roads, --part=1/4 un quarto
+## (--tell scrive quanto corre la camera).
 ## Con --film=<cartella> --names=fire/flare,... [--who=1 --on=0] fotografa gli
 ## interventi di quelle mosse in cinque momenti: chi interviene e chi è il bersaglio
 ## (-1 = il domatore). Con --movie, insieme a --write-movie, li gioca uno dopo
@@ -21,6 +22,12 @@ const LONGEST: float = 3.4
 ## secondo), e sposta il bersaglio di così poco (1 = mezza altezza dello schermo).
 const GLIDE: float = 6.0
 const DRIFT: float = 1.0
+## Prima dei colpi, andando da chi aiuta a dove si vedranno, non corre di più (docs/superpowers/specs/
+## 2026-12-28-camera-duello-design.md); e chi aiuta, quando si è caricato, ha nello schermo almeno questa parte
+## (un po' meno se si sceglie con la camera ancora lontana da lui: gli passa accanto).
+const RUN: float = 30.0
+const IN_VIEW: float = 0.8
+const IN_VIEW_HASTY: float = 0.7
 
 var _movie: bool = false
 
@@ -43,7 +50,7 @@ func _ready() -> void:
 			await _take_film(arg.trim_prefix("--film="))
 			get_tree().quit()
 			return
-	for piece: Array in [["moves", _check_moves.bind(part)], ["views", _check_views], ["cases", _check_cases], ["special", _check_special]]:
+	for piece: Array in [["moves", _check_moves.bind(part)], ["roads", _check_roads.bind(part)], ["views", _check_views], ["cases", _check_cases], ["special", _check_special]]:
 		if only.is_empty() or only == piece[0]:
 			await (piece[1] as Callable).call()
 	print("Scene degli interventi: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -72,6 +79,18 @@ func _check_moves(part: Vector2i) -> void:
 		await _play(move, count, who, (n / count) % (count + 1) - 1)
 
 
+# Ognuno aiuta ognuno, con la camera già arrivata da chi si sceglie: di solito si gioca così. In "moves" invece
+# mossa e mostro si scelgono nello stesso istante, con la camera ancora lontana.
+func _check_roads(part: Vector2i) -> void:
+	var n: int = 0
+	for count: int in [1, 2, 3, 4]:
+		for who: int in count:
+			for on: int in range(-1, count):
+				n += 1
+				if n % part.y == part.x - 1:
+					await _play(DuelHelpSamples.move("fire/flare"), count, who, on, 60)
+
+
 ## Quello che si è visto di un attacco.
 class Seen extends RefCounted:
 	var started: bool = false
@@ -81,6 +100,8 @@ class Seen extends RefCounted:
 	var moved: bool = false
 	var fastest: float = 0.0
 	var drifted: float = 0.0
+	var rushed: float = 0.0
+	var helper_seen: float = 0.0
 	var shown: bool = true
 	var in_place: bool = true
 	var hits: int = 0
@@ -115,7 +136,8 @@ func _aim(who: int, on: int) -> void:
 	_check("il mostro %d può intervenire" % who, false)
 
 
-func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
+# waits = per quanti fotogrammi si guarda chi aiuta prima di confermare.
+func _play(move: TechniqueData, count: int, who: int, on: int, waits: int = 0) -> void:
 	var called: String = "%s (%d mostri, %d aiuta %d)" % [move.resource_path.get_file().get_basename(), count, who, on]
 	await _open(_with(count, who, move))
 	await _aim(who, on)
@@ -130,6 +152,7 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 	var camera: DuelCamera = _stage.camera()
 	var eye: Array[Vector3] = [Vector3.INF]
 	var last: Vector3 = Vector3.INF
+	var before: Vector3 = Vector3.INF
 	var first: Vector2 = Vector2.ZERO
 	_duel.boss_attack_started.connect(func(_a: BossAttackData, _i: int) -> void:
 		seen.started = true
@@ -150,12 +173,20 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 		seen.strikes += 1
 		if seen.finished and seen.frames - seen.over_at < roundi(_stage.config.help_dash * 60.0) - 2:
 			seen.struck_late = false)
+	await _settle(waits)
 	_press(&"pick_2")
 	var ring: bool = false
 	var idle: int = 0
 	while seen.frames < 900:
 		await get_tree().process_frame
 		seen.frames += 1
+		if not seen.started and _stage.numbers().flow != null:
+			var way: DuelShot = camera.place()
+			if before != Vector3.INF:
+				seen.rushed = maxf(seen.rushed, way.eye().distance_to(before) * 60.0)
+			before = way.eye()
+			if seen.frames == roundi(_stage.numbers().help_charge * 60.0):
+				seen.helper_seen = _part_seen(who)
 		ring = ring or not (_stage.get("_rings") as Array).is_empty()
 		if seen.started and not seen.finished:
 			if eye[0] == Vector3.INF:
@@ -188,6 +219,10 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 		_check("%s: coi colpi la camera è ferma" % called, not seen.moved)
 	else:
 		_check("%s: coi colpi la camera gira piano" % called, seen.fastest > 0.05 and seen.fastest < GLIDE and seen.drifted < DRIFT, "%.1f unità/s, bersaglio spostato di %.2f" % [seen.fastest, seen.drifted])
+		_check("%s: prima dei colpi la camera non corre" % called, seen.rushed <= RUN, "%.1f unità/s" % seen.rushed)
+		_check("%s: chi aiuta si vede mentre si carica" % called, seen.helper_seen >= (IN_VIEW if waits > 0 else IN_VIEW_HASTY), "%.2f" % seen.helper_seen)
+	if OS.get_cmdline_user_args().has("--tell"):
+		print("%d mostri, %d aiuta %d: prima %.1f, coi colpi %.1f, spostato %.2f, si vede %.2f, dura %.2f" % [count, who, on, seen.rushed, seen.fastest, seen.drifted, seen.helper_seen, long])
 	_check("%s: si vedono chi aiuta e il bersaglio" % called, seen.shown)
 	_check("%s: chi aiuta è dove deve essere quando arrivano i colpi" % called, seen.in_place)
 	_check("%s: nessun anello" % called, not ring)
@@ -198,6 +233,12 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 	for i: int in range(-1, count):
 		var figure: DuelFigure = _stage.figure_of(i)
 		_check("%s: %d è al suo posto" % [called, i], figure.home == _stage.own_place(i) and (i < 0 or _stage.own_place(i) == _stage.config.places(count)[i]))
+
+
+# Quanta parte del corpo di who sta nello schermo.
+func _part_seen(who: int) -> float:
+	var body: Rect2 = _box(_stage.figure_of(who))
+	return body.intersection(SCREEN).get_area() / body.get_area() if body.has_area() else 0.0
 
 
 # --- Le inquadrature: chi è dentro, chi copre chi ---
