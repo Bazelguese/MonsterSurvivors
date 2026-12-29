@@ -18,7 +18,8 @@ SPUR = 7.0
 TIDY = True
 FLOATS = True
 STEEL, STEEL_DARK, THROAT = (112, 106, 112), (66, 60, 66), (8, 8, 14)
-ROLES = rig_moves.ROLES
+# Da elite: il passo pesante (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 LEGS = []
 
 BONES = [

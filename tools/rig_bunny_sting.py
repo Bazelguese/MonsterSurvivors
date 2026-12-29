@@ -169,6 +169,10 @@ def clips(r):
     hip = lambda p: np.exp(-(((p - 0.12 + 0.5) % 1.0 - 0.5) / 0.12) ** 2)
     walk("cammina", 1.05, (0.0, 0.5, 0.3, 0.34), 0.62, 37.0, (14.0, 13.0), curl=(26.0, 24.0), late=0.75, whip=tail.sway(1.05, "disegno", 7.0, 1, 0.7),
          dive=lambda p: 9.0 * hip(p) - 1.0, y=wave(1.8, 0.1, 2, -5.0), x=wave(3.0, 0.35, 2), chest=wave(3.0, 0.2, 1), head=lambda p: 5.0 - 7.0 * hip(p), reach=wave(2.0, 0.3, 2, 2.0), ear_far=wave(4.0, 0.3, 2), ear_near=wave(3.0, 0.4, 2), mane1=wave(3.0, 0.5, 2), mane3=wave(4.0, 0.5, 2), scut=wave(8.0, 0.35, 1))
+    # Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): striscia basso, tira su una spalla alla volta e a ogni bracciata
+    # la maschera si inclina di piu', come se ascoltasse. La coda sta gia' alta, puntata.
+    walk("incede", 0.8, (0.0, 0.5, 0.3, 0.36), 0.56, 65.4, (22.0, 15.0), curl=(38.0, 30.0), late=0.8, whip=tail.sway(0.8, "disegno", 6.0, 1, 0.8),
+         dive=lambda p: 12.0 * hip(p) + 5.0, y=wave(2.6, 0.12, 2, -13.0), x=wave(3.0, 0.35, 2), chest=wave(5.0, 0.2, 1, 3.0), head=lambda p: -9.0 - 9.0 * hip(p) + 7.0 * np.sin(TAU * p), reach=wave(3.0, 0.3, 2, 7.0), nod=wave(2.0, 0.1, 2, 4.0), ear_far=wave(5.0, 0.3, 2, -8.0), ear_near=wave(4.0, 0.4, 2, -8.0), mane1=wave(5.0, 0.5, 2, 5.0), mane2=wave(4.0, 0.45, 2, 4.0), mane3=wave(5.0, 0.5, 2, 4.0), scut=wave(8.0, 0.35, 1), lid=0.2)
     # Corre: le braccia si aggrappano avanti insieme e lo tirano; il dietro le scavalca. La testa resta ferma, a fissare.
     fold = lambda p, at, wide=0.16: np.exp(-(((p - at + 0.5) % 1.0 - 0.5) / wide) ** 2)
     walk("corre", 0.5, (0.0, 0.1, 0.46, 0.52), 0.36, 66.0, (30.0, 20.0), curl=(44.0, 40.0), late=(0.9), lift=lambda p: 3.0, whip=tail.sway(0.5, "vela", 9.0, 1, 0.6),

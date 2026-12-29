@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="/tmp/claude-0/s/199750628405/scratchpad/patto/film.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/moor.tscn" id="2"]
+
+[node name="TestChoiceTour" type="Node"]
+script = ExtResource("1")
+
+[node name="Main" parent="." instance=ExtResource("2")]

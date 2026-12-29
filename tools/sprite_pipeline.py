@@ -12,6 +12,7 @@ sullo schermo: 256 px bastano anche per i 4K.
 
 Uso:
     python3 tools/sprite_pipeline.py art/concept art/sprites
+    python3 tools/sprite_pipeline.py art/concept/bozze art/sprites cactus_1 cactus_2 ...   (solo quelli nominati, senza rifare le anteprime)
 
 Correzioni (tools/sprite_retouch.json): per alcune immagini, prima del ritaglio,
 si cambiano dei colori (per esempio il rosso in rosa) o si cancella una parte;
@@ -795,6 +796,12 @@ def main() -> None:
     dst.mkdir(parents=True, exist_ok=True)
     all_rules = json.loads(RETOUCH_FILE.read_text()) if RETOUCH_FILE.exists() else {}
     only = set(sys.argv[3:])  # facoltativo: rifai solo questi file (nomi senza .png)
+    if src.name == "bozze":
+        # Le linee 40-50 (Davide, 2026-12-28: "vanno bene cosi' come sono") stanno li', qualcuna in webp.
+        for path in sorted(p for p in src.iterdir() if p.stem in only):
+            process(path, all_rules.get(path.stem, {})).save(dst / f"{path.stem}.png")
+            print("fatto:", path.stem)
+        return
     sprites = []
     for path in sorted(src.glob("*.png")):
         if only and path.stem not in only:
