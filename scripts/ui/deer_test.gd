@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "ciuffo", "punte", "velluto", "fulmine", "regalo", "capobanda", "fischio", "hoist", "mira", "cresce"]
-const MY_COUNT: int = 44
+const MY_COUNT: int = 45
 const RUB: String = "signatures/velvet_rub"
 const BOLT: String = "signatures/shedding_bolt"
 const HOIST: String = "body/hoist"
