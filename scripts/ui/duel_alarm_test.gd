@@ -444,14 +444,15 @@ func _check_special() -> void:
 		_check("%s: il titolo è il nome dell'attacco" % who, title.begins_with(_duel.boss.special.display_name.to_upper()) and not title.contains("ATTACCA!"), title)
 		_check_places(who)
 		_press(&"pick_1")
-		await _wait_ring()
+		await _duel.hit_launched
+		await _settle(3)
 		var still: bool = true
 		var seen: int = 0
-		while _hud.state.ring >= 0 and seen < 600:
+		while _duel.get("_state") == DuelSystem._State.BOSS_ATTACK and seen < 600:
 			seen += 1
 			still = still and _is_plain()
 			await get_tree().process_frame
-		_check("%s: mentre l'anello si stringe niente trema e niente resta" % who, still and seen > 10, str(seen))
+		_check("%s: mentre il colpo arriva niente trema e niente resta" % who, still and seen > 10, str(seen))
 		# Dopo lo speciale, un attacco normale torna rosso.
 		while not _hud.state.helping and not _hud.state.ended:
 			if _hud.state.picks_who():
@@ -492,10 +493,6 @@ func _check_whole_duel() -> void:
 				stray["suoni o tremolio rimasti"] = frames
 			if state.side == DuelSystem.Side.PLAYER and state.is_choosing() and not _is_plain():
 				stray["resti dell'allarme nel turno del giocatore"] = frames
-			if state.ring >= 0:
-				var rings: Array = _stage.get("_rings")
-				if not rings.is_empty() and rings[0]["left"] <= 0.08:
-					_press(&"duel_parry")
 			if frames % 40 != 0:
 				continue
 			if state.picks_who():

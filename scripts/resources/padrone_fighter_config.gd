@@ -21,6 +21,9 @@ extends Resource
 @export var row_span: Vector2 = Vector2(0.76, 1.1)
 ## In quella spazzata di quanti gradi gira anche il bacino, da una parte e dall'altra, sui piedi piantati (in piedi, a quattro zampe).
 @export var row_twist: Vector2 = Vector2(8.0, 18.0)
+## Dove sta, rispetto a lui e a grandezza 1, chi tiene sotto la zampa: per ogni movimento (tools/padrone_caress.py, UNDER_PAW), e
+## per la bocca aperta che lo aspetta.
+@export var captive_places: Dictionary[StringName, Vector3] = {}
 @export_group("I passi")
 ## Di quanto un piede può restare indietro prima di fare un passo, quanto lo può fare lungo, e quanto lo alza (a grandezza 1).
 @export var step_reach: float = 0.45

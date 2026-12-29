@@ -7137,3 +7137,25 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
+
+## 2026-12-28 — Il Padrone: tre idee per l'attacco speciale
+
+- Fatte tre tavole con pose vere del Padrone nella radura del duello: la carezza, dentro la bocca, al guinzaglio (`docs/bozze/padrone_speciale/`; confronto in `docs/superpowers/specs/2026-12-28-padrone-attacco-speciale-idee.md`). Nel gioco non è cambiato niente.
+- Aperto: Davide sceglie; solo dopo il progetto e la costruzione.
+- **2026-12-29, risposta di Davide: "Mi piacciono ma abbiamo tolto i qte".** Le idee vanno rifatte senza tasto a tempo; proposta nuova nello stesso documento (la carezza annuncia, la bocca colpisce). Aperto: il suo sì, e se togliere il tasto anche dall'ultima salvezza e dagli altri boss.
+
+## 2026-12-29 — Niente più tasto a tempo nel duello, e la tavola "La carezza, poi la bocca"
+
+- **Tolto il tasto a tempo ovunque** (Davide: "togli il tasto ovunque"): via anello, scritta SPAZIO e finestra per premere. L'attacco speciale fa metà vita, al massimo dimezzato da un intervento. L'ultima salvezza scatta da sola una volta per duello, anche contro lo speciale; la carta lo dice prima ("ultima salvezza: resta con 1") e dopo il colpo c'è la sua scena, "ANCORA IN PIEDI".
+- **Vena degli occhi:** nel duello rallentava gli anelli, quindi non serviva più. Ora indebolisce lo speciale di circa un quarto (37 di vita su 100 invece di 50). **È una proposta di Claude: da confermare.** Contro il gigante è come prima.
+- **Equilibrio**, 60 duelli per riga, livello 12, prima e dopo: chi sceglie bene vince il 98% e il 98% con 2 e con 3 mostri; chi interviene a caso 97% e 92% con 2, 97% e 90% con 3; chi non interviene mai 38% e 28% con 2, 32% e 17% con 3. Con 4 mostri non è peggiorato (a caso 87% e 95%). Con così pochi duelli qualche punto è caso. Boss e danni non sono stati toccati.
+- `test_duel_defences` contava come promessa mancata la risposta di una Riposte lanciata in un giro prima: è una cosa che scatta da sola, e la prova ora la lascia fuori come le altre.
+- **Tavola nuova** in `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`, tutta a quattro zampe. Aperto: il sì di Davide per costruirla.
+
+## 2026-12-29 — Il Padrone: l'attacco speciale tutto suo, "A cuccia"
+
+- **Costruito** dalla tavola approvata ("Costruisci lo speciale", "Ti porta via"): la zampa sulla testa un turno prima, il nero, il giro col domatore dalla sua parte della radura, la scelta da dentro la gola, il morso. Prende il posto del morso di Rampasso; le regole non cambiano. Progetto in `docs/superpowers/specs/2026-12-29-padrone-a-cuccia-design.md`.
+- **Prova nuova** `test_duel_captive`: giro intero con 1, 2, 3 e 4 mostri, ogni intervento di quattro mostri, caduta, vittoria, sconfitta, ultima salvezza, e gli altri boss che restano com'erano. Guardato con tutti i set del guardaroba.
+- **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
+- **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
+- **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.

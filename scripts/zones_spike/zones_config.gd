@@ -173,7 +173,8 @@ extends Resource
 @export_range(0.0, 1.0) var brawl_floor: float = 0.4
 @export var brawl_rest: float = 90.0
 ## La vena: quante mosse la spezzano, quanto è larga; quanta vita resta al boss col cuore
-## spezzato, e quanto più lenti sono gli anelli con gli occhi spezzati.
+## spezzato, e con gli occhi spezzati quanto più a lungo avvisa la zampata e quanto è più debole
+## l'attacco speciale del duello.
 @export var vein_hits: int = 6
 @export var vein_width: float = 2.0
 @export var vein_life: float = 0.85
