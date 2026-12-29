@@ -7137,3 +7137,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
+
+## 2026-12-29 — Frutti: F3 giudicato, il piano per gli otto mostri nuovi
+
+- **Giudizio di Davide** su F3 (tutti e 45 i frutti): "Tutti ok, ora i mostri nuovi".
+- **Fatto**: il piano per far mangiare i frutti a falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone (`docs/superpowers/plans/2026-12-29-frutti-gli-otto-mostri-nuovi.md`). Solo carta: nel gioco non è cambiato niente.
+- Aperto: il suo sì al piano, e se i colpi di sfinge e coniglio possono partire dal domatore. Albiscossa resta com'è.
