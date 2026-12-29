@@ -24,4 +24,5 @@ part = 0
 page = 0
 normal = SubResource("normal")
 ripe = SubResource("ripe")
+look = &"mirtilotto"
 duel = 14

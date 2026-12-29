@@ -140,7 +140,7 @@ func _tour() -> void:
 		_models[k]._seconds = 0.0  # tutti cominciano dal davanti
 		_tamer.position = Vector3(_spots[k].x - 0.75, 0.0, _spots[k].y + 0.1)
 		_tell()
-		var left: float = 4.2
+		var left: float = 4.2 if _fruits.size() <= 12 else 2.6  # tutti e 45 insieme: due minuti
 		while left > 0.0:
 			left -= get_process_delta_time()
 			_follow()
@@ -152,7 +152,8 @@ func _tour() -> void:
 func _check() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	_expect(_fruits.size() >= 8, "almeno i primi otto hanno il modello (%d)" % _fruits.size())
+	var without_model: Array = CONFIG.fruits.filter(func(fruit: FruitData) -> bool: return fruit.look == &"").map(func(fruit: FruitData) -> String: return fruit.display_name)
+	_expect(without_model.is_empty(), "tutti hanno il modello (%d su %d), mancano %s" % [_fruits.size(), CONFIG.fruits.size(), without_model])
 	for k: int in _fruits.size():
 		var fruit: FruitData = _fruits[k]
 		_expect(fruit.model() != null and fruit.cloth() != null and fruit.photo() != null, "%s: modello, tessuto e foto" % fruit.display_name)

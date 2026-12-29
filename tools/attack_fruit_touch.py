@@ -30,9 +30,238 @@ def melagranata(m):
     tube(m, "pin", [(-.09, .435, 0), (.0, .435, 0), (.10, .435, 0)], .012, "brass", 4)
 
 
-def brass(t):
-    return shade(t, BRASS, .30 + t["lit"] * .70 + (noise(t["p"] * 30, 841) - .5) * .3)
+def lamponembo(m):
+    # Un lampone che in alto è un temporale: nuvole nere, e sotto la saetta.
+    rng = np.random.default_rng(7)
+    for y, count, r, size, paint in ((.245, 1, 0, .150, "nube"), (.185, 5, .185, .140, "nube"), (.055, 6, .235, .118, "nube"), (-.065, 6, .190, .100, "lampone"), (-.165, 5, .135, .092, "lampone"), (-.255, 3, .060, .078, "lampone")):
+        for k, a in enumerate(ring(count, y * 420)):
+            puff = size * (rng.uniform(.88, 1.12) if paint == "nube" else 1)
+            orb(m, out_of(a) * r + (0, y + (rng.uniform(-.02, .02) if paint == "nube" else 0), 0), (puff, puff * .88, puff), paint, 6, 4, tone=(-.18 if paint == "nube" else 0) + rng.uniform(-.06, .06), mottle=.2, tip=-.42)
+    # La saetta: tre pezzi a zig zag, che esce da sotto.
+    zig = np.array([(-.055, -.245), (.030, -.245), (.005, -.355), (.070, -.355), (-.045, -.545), (-.010, -.405), (-.070, -.405)])
+    front = np.concatenate([zig, np.full((7, 1), .022)], 1)
+    back = front * (1, 1, -1)
+    centre = np.array([0, -.375, 0])
+    put(m, "bolt", np.array([np.repeat([centre + (0, 0, .026)], 7, 0), front, back, np.repeat([centre - (0, 0, .026)], 7, 0)]), "bolt", hard=True)
+    # Il cappuccio di foglioline del lampone, in cima alla nuvola.
+    for a in ring(5, 12):
+        petal(m, out_of(a) * .02 + (0, .365, 0), out_of(a) + (0, .12, 0), (0, 1, 0), .20, .055, "leaf", flare=-.42)
+    stem(m, [(0, .36, 0), (.0, .42, 0), (.03, .48, 0)], .026, "leaf")
 
 
-FAMILY = types.SimpleNamespace(PAINTERS=painters(brass=brass))
-FRUITS = {"melagranata": (melagranata, -14, 8, ())}
+BOLT = [(236, 168, 30), (255, 222, 82), (255, 248, 206)]
+
+
+def bolt(t):
+    return np.array(BOLT, float)[np.digitize(noise(t["p"] * 16, 921) + .25 * (t["lit"] - .5), (.34, .62))]
+
+
+def coccolpo(m):
+    # Un cocco ammaccato, fasciato come il pugno di un pugile.
+    def dent(q, k):
+        away = np.linalg.norm(q - (.12, .17, .32)) / .20
+        return q * (1 - .20 * np.exp(-away ** 2))
+    p = round_([(.37, 0), (.33, .16), (.12, .345), (-.10, .355), (-.29, .20), (-.36, 0)], 10)
+    put(m, "nut", lathe(p, 14, dent), "crash", mottle=.45, tone=-.04)
+    # Le bende: giri storti attorno alla parte bassa, uno che sale di traverso.
+    for y, tip, lean, over in ((-.045, 7, 3, .018), (-.115, -5, 5, .022), (-.185, 6, -4, .018), (-.245, -4, 2, .015)):
+        wrap = []
+        for dy, dr in ((.050, -.050), (.045, over), (-.045, over), (-.050, -.050)):
+            wrap.append([(np.sin(a) * (girth(p, y + dy) + dr), y + dy, np.cos(a) * (girth(p, y + dy) + dr)) for a in ring(14)])
+        put(m, "wrap", np.array(wrap) @ rot(z=tip, x=lean).T, "gauze", settled=True)
+    a = np.linspace(.2, 2.6, 8)
+    band = []
+    for k, x in enumerate(a):
+        y = -.06 + .34 * np.sin((x - .2) / 2.4 * np.pi) ** .9
+        o = np.array([np.sin(x), 0, np.cos(x)])
+        r = girth(p, y)
+        slope = np.array([0, .048, 0]) - o * .048 * np.interp(y, [-.1, .1, .3], [0, .25, 1.0])
+        band.append([o * (r - .060) + (0, y, 0) - slope, o * (r + .022) + (0, y, 0) - slope, o * (r + .022) + (0, y, 0) + slope, o * (r - .060) + (0, y, 0) + slope])
+    put(m, "band", capped(np.array(band)), "gauze", True, length=1)
+    # Il capo che penzola.
+    end = np.array([(.30, -.13, .17), (.36, -.22, .19), (.335, -.33, .22), (.37, -.42, .20)])
+    side = np.array([.015, .012, -.045])
+    put(m, "loose", capped(np.array([[q - side, q + (.014, 0, .008), q + side, q - (.014, 0, .008)] for q in end])), "gauze", True, length=1)
+
+
+def crash(t):
+    """Il guscio del cocco, coi peli e la botta: una crepa a stella."""
+    p = t["p"]
+    out = peel("cocco")(t)
+    hair = noise(p * (60, 7, 60), 931)
+    out = np.where((hair < .22)[:, None], natural("cocco")[1], out)
+    d = p - np.array([.12, .17, .32]) * .92
+    x, y = d @ np.array([.93, 0, -.35]), d @ np.array([-.15, .90, -.40])
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    near = (p[:, 2] > 0) & (r < .26)
+    ray = np.abs(np.mod(a * 7 / (2 * np.pi) + .12 * np.sin(r * 40), 1) - .5) * r
+    out = np.where((near & (ray < .0125 * (1 - r / .27) + .003))[:, None], CREAM[4], out)
+    return np.where((near & (r < .034))[:, None], CREAM[3], out)
+
+
+def gauze(t):
+    """Garza: chiara, a trama, sporca sui bordi."""
+    side, along = (t["u"], t["v"] * t["h"]) if t["part"].get("length") else (t["v"], t["u"] * t["w"])
+    weave = (np.mod(along * 46, 1) < .24)
+    v = .58 + t["lit"] * .42 - weave * .13 + (noise(t["p"] * 16, 941) - .5) * .30
+    out = shade(t, hexes("2f2418 6e5b41 a8926d d6c5a0 efe5cb"), v)
+    dirty = noise(t["p"] * 8, 942) > .70
+    return np.where(dirty[:, None], shade(t, hexes("2f2418 5a462e 846a48 ab9067"), v), out)
+
+
+def uvalanga(m):
+    # Il grappolo rotola giù: acini minuscoli in cima, enormi in fondo.
+    rng = np.random.default_rng(14)
+    rows = ((.40, 1, 0, .034), (.345, 3, .036, .040), (.275, 4, .056, .052), (.185, 4, .080, .070), (.065, 5, .125, .092), (-.095, 5, .180, .122), (-.29, 4, .185, .165))
+    for y, count, r, size in rows:
+        for k, a in enumerate(ring(count, y * 700)):
+            lean = .10 * smooth(.1, .4, y)
+            orb(m, out_of(a) * r + (lean - .02, y, 0), size * rng.uniform(.94, 1.06), "uva", 7 if size > .15 else 6 if size > .06 else 5 if size > .045 else 4, 5 if size > .1 else 4, tone=rng.uniform(-.16, -.02), mottle=.14, tip=-.30)
+    stem(m, [(.075, .42, 0), (.09, .47, 0), (.14, .52, 0)], .020)
+    frond(m, (.08, .44, 0), (-.9, .15, .35), .25, .11, -.45)
+
+
+def semelone(m):
+    # Mezzo melone, coi semi già germogliati che si sparano fuori.
+    turn = rot(x=46)
+    n = 12
+    lats = np.radians([72, 90, 112, 136, 160, 180])
+    rows = np.array([[(np.sin(a) * np.sin(o), np.cos(a), np.sin(a) * np.cos(o)) for o in np.arange(n) * 2 * np.pi / n] for a in lats]) * .40
+    put(m, "skin", rows @ turn.T, "netted", mottle=.2)
+    rim = rows[0]
+    put(m, "flesh", np.array([rim, rim * (.93, 1, .93), rim * (.62, .98, .62), rim * (.50, .3, .50) - (0, .04, 0), rim * (.001, .3, .001) - (0, .06, 0)]) @ turn.T, "melon_flesh", settled=True, flip=True)
+    rng = np.random.default_rng(21)
+    seed = [(.075, 0), (.030, .030), (-.030, .032), (-.055, 0)]
+    for k, (x, z, high, fan) in enumerate(((0, 0, .46, .1), (-.11, .05, .38, .75), (.12, .02, .40, .75), (.04, .14, .28, .85), (-.05, -.12, .36, .7), (.09, -.13, .30, .9), (-.16, -.06, .26, 1.0))):
+        way = np.array([x, 0, z]) * fan * 6 + (0, 1, 0)
+        way /= np.linalg.norm(way)
+        at = np.array([x, .02, z]) + way * high
+        turned(m, "seed", seed, 5, turn @ at, turn @ way, "seed", tone=.05)
+        # Il germoglio: resta indietro come una scia, con le due foglioline.
+        tail = [turn @ (at - way * .03), turn @ (at - way * .11 + (.015, 0, .01)), turn @ (at - way * .20)]
+        tube(m, "sprout", tail, (.013, .011, .004), "sprout", 4)
+        side = np.cross(way, (0, 0, 1.0))
+        side /= np.linalg.norm(side)
+        for s in (-1, 1):
+            petal(m, turn @ (at + way * .055), turn @ (way + side * s * .9), turn @ way, .085, .026, "sprout", flare=.1, tone=.2)
+
+
+def netted(t):
+    """La buccia del melone retato, a spicchi."""
+    out = peel("melone")(t)
+    p = t["p"]
+    web = np.minimum(np.abs(noise(p * 12, 951) - .5), np.abs(noise(p * 12, 952) - .5)) < .028
+    out = np.where(web[:, None], shade(t, CREAM, .62 + t["lit"] * .35), out)
+    rib = np.abs(np.mod(t["u"] * 9, 1) - .5) < .045
+    return np.where(rib[:, None], shade(t, natural("cacao_verde"), .24 + t["lit"] * .4), out)
+
+
+def melon_flesh(t):
+    v = t["v"]
+    out = shade(t, natural("polpa_melone"), .66 + (noise(t["p"] * 22, 953) - .5) * .34 + t["lit"] * .16 - .30 * smooth(.45, .8, v))
+    return np.where((v < .10)[:, None], shade(t, natural("germoglio"), .60), out)
+
+
+def seed(t):
+    return shade(t, hexes("4a3418 94713a d2b478 f2e2b4"), .36 + t["lit"] * .6)
+
+
+def sprout(t):
+    return shade(t, natural("germoglio"), .46 + t["lit"] * .5 + t["part"].get("tone", 0))
+
+
+def succhiamora(m):
+    # Una mora coi granelli che finiscono a ventosa.
+    p = round_([(.22, 0), (.20, .14), (.04, .235), (-.16, .19), (-.31, .07), (-.33, 0)], 7)
+    put(m, "core", lathe(p, 9), "mora", tone=-.20, mottle=.2)
+    for row, (y, count, size) in enumerate(((.13, 5, .088), (-.015, 6, .096), (-.155, 5, .088), (-.265, 3, .070))):
+        for a in ring(count, row * 31 + 4):
+            o = out_of(a)
+            way = o + (0, (y + .03) * 2.0, 0)
+            way /= np.linalg.norm(way)
+            at = o * girth(p, y) * .92 + (0, y, 0)
+            cup = [(-.02, .64), (1.28, 1.10), (1.20, .80), (.62, 0)]
+            turn = aim(way)
+            rows = lathe([(h * size, r * size) for h, r in cup], 6) @ turn.T + at
+            put(m, "stalk", rows[:2], "mora", settled=True, flip=True, tone=.06, tip=.30)
+            put(m, "cup", rows[1:], "sucker", settled=True, flip=True)
+    for a in ring(5, 20):
+        petal(m, out_of(a) * .02 + (0, .225, 0), out_of(a) + (0, .16, 0), (0, 1, 0), .25, .066, "leaf", flare=-.40)
+    stem(m, [(0, .22, 0), (.01, .32, 0), (.05, .39, 0)], .030, "leaf")
+
+
+def sucker(t):
+    """La ventosa: il bordo carnoso, dentro più scura, a raggi."""
+    v = t["v"]
+    ray = np.mod(t["u"] * 6, 1) < .22
+    return shade(t, hexes("1a0a14 4a1c34 8c4a5c c98c88 ecc8b4"), .98 - .95 * smooth(.22, .92, v) + (noise(t["p"] * 30, 961) - .5) * .2 - ray * .14 * (v > .3))
+
+
+def dominespola(m):
+    # Tre nespole piatte in fila che cadono una sull'altra, coi puntini del domino.
+    p = round_([(.30, 0), (.27, .13), (.10, .235), (-.10, .235), (-.27, .13), (-.31, 0)], 8)
+    for k, (x, lean, up, low) in enumerate(((-.29, -4, 5, 6), (-.02, -25, 3, 4), (.24, -47, 2, 1))):
+        # Piatta: schiacciata lungo X, che è il lato da cui cade; poi si inclina sul suo piede.
+        flat = lathe(p, 12, lambda q, c: np.array([np.sign(q[0]) * min(abs(q[0]) * .62, .080), q[1], q[2]]))
+        turn = rot(z=lean)
+        foot = np.array([x, -.30, 0])
+        put(m, "domino", (flat + (0, .30, 0)) @ turn.T + foot, "domino", hard=False, mottle=.18, foot=foot, turn=turn, up=up, low=low, tone=.03)
+        top = foot + turn @ np.array([0, .60, 0])
+        stem(m, [top, top + turn @ np.array([0, .04, 0]), top + turn @ np.array([.01, .08, 0])], .026)
+        frond(m, top + turn @ np.array([0, .03, 0]), turn @ np.array([.2, .45, -.9]), .20, .065, -.35)
+
+
+PIPS = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}
+
+
+def domino(t):
+    """La buccia della nespola con i puntini, sulle due facce larghe: sopra e sotto la riga."""
+    q = t["part"]
+    out = peel("nespola")(t)
+    d = (t["p"] - q["foot"]) @ q["turn"] - (0, .30, 0)
+    face = np.abs(d[:, 0]) > .050
+    ink = np.zeros(len(d), bool)
+    for pips, middle in ((PIPS[q["up"]], .125), (PIPS[q["low"]], -.125)):
+        for a, b in pips:
+            ink |= np.hypot(d[:, 2] - a * .080, d[:, 1] - middle - b * .070) < .024
+    ink |= (np.abs(d[:, 1]) < .008) & (np.abs(d[:, 2]) < .17)
+    return np.where((ink & face)[:, None], natural("nespola")[0], out)
+
+
+def tamarapido(m):
+    # Un baccello di tamarindo lanciato di corsa: la punta avanti, i filamenti che restano indietro come una scia.
+    way = curve([(-.13, -.26, 0), (.0, -.12, 0), (.12, .04, 0), (.27, .18, 0), (.46, .245, 0)], 15)
+    fat = np.array([.040, .098, .122, .096, .122, .134, .104, .130, .136, .104, .126, .120, .090, .066, .016])
+    put(m, "pod", capped(pipe(way, fat, 10)), "podshell", mottle=.40, tone=.0)
+    tail = way[0]
+    tube(m, "stalk", [way[1], tail + (-.02, -.03, 0), tail + (-.075, -.075, 0)], (.045, .032, .040), "husk", 6)
+    # La scia: partono tutti dalla coda e dal dorso, paralleli.
+    back = np.array([-.80, -.60, 0])
+    side = np.array([-.60, .80, 0])
+    for k, (j, s, z, long) in enumerate(((0, .6, .02, .34), (0, -.7, -.01, .40), (1, .9, .03, .44), (2, -.9, .02, .36), (3, 1.0, -.02, .50), (5, 1.0, .03, .42), (4, -1.0, -.02, .38), (7, 1.0, -.03, .44))):
+        at = way[j] + side * fat[j] * s * .92 + (0, 0, z)
+        wave = side * .016 * (-1) ** k
+        tube(m, "thread", [at - back * .05, at + back * long * .35 + wave, at + back * long * .7 - wave, at + back * long + wave], (.018, .015, .011, .003), "fibre", 4)
+
+
+def podshell(t):
+    """Il guscio: bruno e polveroso; una spaccatura lungo il davanti fa vedere la polpa appiccicosa."""
+    out = peel("tamarindo")(t)
+    p = t["p"]
+    v = t["v"]
+    crack = np.abs(t["u"] - .74 + (noise(p * 7, 972) - .5) * .10) - .060 * smooth(.16, .34, v) * smooth(.86, .66, v)
+    out = np.where((crack < .016)[:, None], natural("tamarindo")[0], out)
+    return np.where((crack < 0)[:, None], pulp(t), out)
+
+
+def fibre(t):
+    return shade(t, STRING, .40 + t["lit"] * .55 + .2 * t["v"])
+
+
+def pulp(t):
+    return shade(t, hexes("1c0a05 46190c 7a3115 a8522a cf8048"), .30 + t["lit"] * .70 + (noise(t["p"] * 26, 971) - .5) * .4)
+
+
+FAMILY = types.SimpleNamespace(PAINTERS=painters(bolt=bolt, crash=crash, gauze=gauze, netted=netted, melon_flesh=melon_flesh, seed=seed, sprout=both_sides(sprout), sucker=sucker, domino=domino, fibre=fibre, podshell=podshell))
+FRUITS = {"melagranata": (melagranata, -14, 8, ()), "lamponembo": (lamponembo, 0, 4, BOLT), "coccolpo": (coccolpo, 8, 8, ()), "uvalanga": (uvalanga, 0, 6, ()),
+          "semelone": (semelone, 0, 6, ()), "succhiamora": (succhiamora, 0, 6, ()), "dominespola": (dominespola, 38, 10, ()), "tamarapido": (tamarapido, 0, 4, ())}
