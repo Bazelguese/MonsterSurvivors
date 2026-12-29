@@ -153,8 +153,7 @@ func _process(delta: float) -> void:
 	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
-	var eyes: PackedVector3Array = _model.eyes_of_one() if _one else _model.eyes()
-	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
+	_tell_eyes()
 	if _phase == ZonesGiant.Phase.ENTERING:
 		if _aside < 1.0:
 			_aside = minf(_aside + sim / ASIDE_SECONDS, 1.0)
@@ -164,6 +163,12 @@ func _process(delta: float) -> void:
 	_model.paint(&"flash", _flash * FLASH)
 	_rubble.advance(sim)
 	_crater.advance(sim)
+
+
+# Anche appena si mette in posa: a uno stacco la telecamera li cerca subito.
+func _tell_eyes() -> void:
+	var eyes: PackedVector3Array = _model.eyes_of_one() if _one else _model.eyes()
+	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
 
 
 # --- Collegamenti (li gira ZonesGiantView) ------------------------------------------------
@@ -250,6 +255,7 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	if movement == _model.current_movement() and from >= _model.position_in_movement():
 		# Lo stesso di prima: va avanti, o salta fin lì.
 		_model.advance(maxf(from - _model.position_in_movement(), 0.0))
+		_tell_eyes()
 		return
 	if movement == BossModel.ARISE:
 		_model.reset()
@@ -271,6 +277,14 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 		_model.play(movement)
 	_place()
 	_model.advance(from)
+	_tell_eyes()
+
+
+## A terra, dopo uno stacco, chi si volta verso chi guarda si vede già voltato.
+func meet(eye: Vector3) -> void:
+	if _model.is_down():
+		_model.meet_view(eye)
+	_tell_eyes()
 
 
 ## Quanto sono accesi gli occhi: 0 = spento, 1 = tutti. Si riaccendono per primi quelli del volto.

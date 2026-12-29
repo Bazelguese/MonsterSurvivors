@@ -287,6 +287,9 @@ func face_viewer() -> void:
 	_yaws.fill(side)
 	_face_yaw = side
 	_rise = _eye_rise()
+	if _watches_viewer:
+		_aim = _eye
+		_past.fill(_eye)
 	_pose(INF)
 
 

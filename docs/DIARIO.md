@@ -7140,3 +7140,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Fatte le tre scene (`tools/choir_scene.py`): ingresso, caduta fino al duello, arrivo delle 20:00. Quattro movimenti nuovi per le scene e due per il duello che riparte a terra con le facce già su. Le pose viste da vicino sono cercate per tentativi, perché nessuna faccia ne tocchi un'altra. Il sonno nella tana (`asleep`) prende la posa nuova anche lei.
 - Prove con `--boss=coro`: ingresso, ingresso saltato, caduta, caduta saltata, 20:00, sbucare, viaggio fino al duello; e i movimenti nuovi in `test_choir_model`.
 - Aperto: il suo giudizio sulle scene; gli fps sul suo PC; se e quando metterlo nel sorteggio al posto della Sfinge; se lo Sguardo debba cadere sul mostro che ha fatto più danno (idea di Claude, non decisa). Poi C6, suoni e prova generale.
+
+## 2026-12-29 — Le scene del Coro: il difetto agli stacchi
+
+- Davide, visto il video: "si bugga", e l'ingresso è "un po' nosense, comunque lascialo così, le cut scene saranno da rifare in un secondo momento". Regia non toccata.
+- Trovato: a ogni cambio di inquadratura la telecamera si spostava dopo che gli altri si erano già messi in posa. Per un fotogramma l'orda era coricata, le maschere girate altrove, la faccia a terra di schiena. Succedeva in 22 stacchi su 29, e anche con L'ultimo domatore e Il Padrone.
+- Corretto per tutti: chi gira la scena passa per primo; negli sguardi da vicino il Coro si volta prima dello stacco. Controllo nuovo (`SceneCutWatch`) in `entrance_own`, `fall` e `rise`.
+- Nel video c'erano anche due lampi grigi a tutto schermo alla fine: era la ripresa di prova, che faceva partire il lampo di fine raffica a ogni tacca. Tolti dalla ripresa.
+- Aperto: rifare le scene (quando lo dice lui); C6, suoni e prova generale; gli fps sul suo PC; il posto nel sorteggio.

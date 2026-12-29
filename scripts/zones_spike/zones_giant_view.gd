@@ -78,6 +78,11 @@ func on_led(reach: Vector2, one: bool) -> void:
 	_body.lead(reach, one)
 
 
+## Fra un attimo lo si guarda negli occhi, da lì.
+func on_met(eye: Vector3) -> void:
+	_body.meet(eye)
+
+
 ## Falso = si guarda coi suoi occhi: il corpo si muove ma non si vede.
 func on_boss_seen(seen: bool) -> void:
 	if _body != null:

@@ -172,6 +172,7 @@ func meet_view(eye: Vector3) -> void:
 		_choir.advance(0.05)
 		left -= 0.05
 	var here: Vector3 = to_local(eye)
+	_last_eye = eye
 	_last_view = atan2(here.x, here.z)
 
 
