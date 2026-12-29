@@ -90,6 +90,54 @@ const CAST: Array[Dictionary] = [
 	{"name": "Collarino", "rig": "clamidosauro_1", "picture": "clamidosauro_1", "pace": 1.1, "tall": 1.1},
 	{"name": "Sventolo", "rig": "clamidosauro_2", "picture": "clamidosauro_2", "pace": 1.1, "tall": 1.6},
 	{"name": "Solecorsa", "rig": "clamidosauro_3", "picture": "clamidosauro_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Pesce palla 1", "rig": "pescepalla_1", "picture": "pescepalla_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Pesce palla 2", "rig": "pescepalla_2", "picture": "pescepalla_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Pesce palla 3", "rig": "pescepalla_3", "picture": "pescepalla_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Upupa 1", "rig": "upupa_1", "picture": "upupa_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Upupa 2", "rig": "upupa_2", "picture": "upupa_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Upupa 3", "rig": "upupa_3", "picture": "upupa_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Formica 1", "rig": "formica_1", "picture": "formica_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Formica 2", "rig": "formica_2", "picture": "formica_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Formica 3", "rig": "formica_3", "picture": "formica_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Elefante 1", "rig": "elefante_1", "picture": "elefante_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Elefante 2", "rig": "elefante_2", "picture": "elefante_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Elefante 3", "rig": "elefante_3", "picture": "elefante_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Martin pescatore 1", "rig": "martin_1", "picture": "martin_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Martin pescatore 2", "rig": "martin_2", "picture": "martin_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Martin pescatore 3", "rig": "martin_3", "picture": "martin_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Cuculo 1", "rig": "cuculo_1", "picture": "cuculo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Cuculo 2", "rig": "cuculo_2", "picture": "cuculo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Cuculo 3", "rig": "cuculo_3", "picture": "cuculo_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Lucciola 1", "rig": "lucciola_1", "picture": "lucciola_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Lucciola 2", "rig": "lucciola_2", "picture": "lucciola_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Lucciola 3", "rig": "lucciola_3", "picture": "lucciola_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Istrice 1", "rig": "istrice_1", "picture": "istrice_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Istrice 2", "rig": "istrice_2", "picture": "istrice_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Istrice 3", "rig": "istrice_3", "picture": "istrice_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Ghepardo 1", "rig": "ghepardo_1", "picture": "ghepardo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Ghepardo 2", "rig": "ghepardo_2", "picture": "ghepardo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Ghepardo 3", "rig": "ghepardo_3", "picture": "ghepardo_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Bruco 1", "rig": "bruco_1", "picture": "bruco_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Bruco 2", "rig": "bruco_2", "picture": "bruco_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Bruco 3", "rig": "bruco_3", "picture": "bruco_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Rana 1", "rig": "rana_1", "picture": "rana_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Rana 2", "rig": "rana_2", "picture": "rana_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Rana 3", "rig": "rana_3", "picture": "rana_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Casuario 1", "rig": "casuario_1", "picture": "casuario_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Casuario 2", "rig": "casuario_2", "picture": "casuario_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Casuario 3", "rig": "casuario_3", "picture": "casuario_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Grillo 1", "rig": "grillo_1", "picture": "grillo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Grillo 2", "rig": "grillo_2", "picture": "grillo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Grillo 3", "rig": "grillo_3", "picture": "grillo_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Gipeto 1", "rig": "gipeto_1", "picture": "gipeto_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Gipeto 2", "rig": "gipeto_2", "picture": "gipeto_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Gipeto 3", "rig": "gipeto_3", "picture": "gipeto_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Canocchia 1", "rig": "canocchia_1", "picture": "canocchia_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Canocchia 2", "rig": "canocchia_2", "picture": "canocchia_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Canocchia 3", "rig": "canocchia_3", "picture": "canocchia_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Diavolo spinoso 1", "rig": "diavolo_1", "picture": "diavolo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Diavolo spinoso 2", "rig": "diavolo_2", "picture": "diavolo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Diavolo spinoso 3", "rig": "diavolo_3", "picture": "diavolo_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
@@ -107,6 +155,10 @@ const TARGET_AWAY: float = 2.3
 const SLOW: float = 0.2
 ## Di quanti pixel del disegno un pezzo puo' andare sotto terra (il disegno stesso ci arriva a 0-2).
 const UNDER_ROOM: float = 7.0
+## Quando è svenuto: quanto può stare alto il punto più basso (pixel), e quanta parte della sua lunghezza deve stare entro tanti pixel da lì.
+const LYING_ROOM: float = 12.0
+const LYING_BAND: float = 18.0
+const LYING_SHARE: float = 0.15
 ## Ogni quanti secondi si rifa' un gesto (gli altri 1,8).
 const AGAIN: Dictionary = {Move.HIT: 2.2, Move.LEAP: 2.2, Move.HURT: 1.3, Move.DODGE: 1.2, Move.HOP: 1.2, Move.FALL: 1.9, Move.JOY: 1.2, Move.TRIUMPH: 1.7, Move.FLINCH: 1.2}
 ## Nella partita i mostri tengono il passo del domatore, in unita' al secondo.
@@ -530,6 +582,24 @@ func _steps() -> Array[Array]:
 
 # --- Prove ---
 
+# Chi è svenuto poggia a terra: non resta sospeso, e non sta in punta sulla coda o su una pinna.
+func _check_lying(body: RigBody) -> void:
+	var clip: StringName = _new.move_name("fall")
+	body.play(clip, 0.0)
+	for frame: int in floori(body.clip_seconds(clip) * 60.0) - 1:  # non oltre la fine: da li' torna in piedi da solo
+		body.move_on(1.0 / 60.0)
+	var all: PackedVector2Array = body.places()
+	var lowest: float = INF
+	for at: Vector2 in all:
+		lowest = minf(lowest, at.y)
+	var down: Vector2 = Vector2(INF, -INF)
+	for at: Vector2 in all:
+		if at.y < lowest + LYING_BAND:
+			down = Vector2(minf(down.x, at.x), maxf(down.y, at.x))
+	var share: float = (down.y - down.x) / maxf(body.reach().size.x, 1.0)
+	_check("%s: alla fine poggia a terra" % clip, lowest < LYING_ROOM and share > LYING_SHARE, "il punto più basso a %.0f pixel (limite %.0f), appoggiato per il %.0f%% della sua lunghezza (almeno %.0f%%)" % [lowest, LYING_ROOM, share * 100.0, LYING_SHARE * 100.0])
+
+
 func _check(what: String, good: bool, detail: String = "") -> void:
 	_checks += 1
 	if not good:
@@ -576,6 +646,7 @@ func _check_all() -> void:
 			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
 		if clip != _rig.roles.get("dig", ""):  # lì ci va apposta: nella partita segue mezzo sepolto
 			_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
+	_check_lying(body)
 	_check_unwinding(body)
 	_check_hanging(body)
 	body.play(_new.move_name("stand"), 0.0)

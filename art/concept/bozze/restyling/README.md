@@ -1,6 +1,8 @@
 # Restyling approvati · 28 dicembre 2026
 
-Giro concluso con otto linee approvate e nove immagini. Per il cuculo sono inclusi il secondo e il terzo stadio. Per le altre sette linee è incluso il terzo stadio. Gli sprite in gioco restano invariati.
+Giro concluso con otto linee approvate e nove immagini. Per il cuculo sono inclusi il secondo e il terzo stadio. Per le altre sette linee è incluso il terzo stadio.
+
+Dal 28 dicembre 2026 prendono il posto dei disegni vecchi ("Sostituisci tutti e 6", poi "Sostituisci il cuculo"): sono già tutti in `art/sprites/`, tranne Drusore e Fortezzuga, che entrano nel gioco insieme ai loro scheletri nuovi.
 
 Restano confermati i disegni di tasso, pipistrello, barracuda, lumaca e colibrì.
 
