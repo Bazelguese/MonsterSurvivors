@@ -12,7 +12,7 @@ const PRIZES: PackedStringArray = ["evolution", "moves", "place"]
 const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone"]
 const VEINS: Array = [[], ["occhi", "cuore"], ["guscio", "collera"], ["sonno", "guscio (Natura)"]]
 const VIEW: Vector2 = Vector2(1920.0, 1080.0)
-## Sotto a sinistra c'è la squadra, rimpicciolita: qui niente la copre (la squadra offerta non ce l'ha ancora).
+## Sotto a sinistra c'è la squadra, rimpicciolita: qui niente la copre (la squadra offerta non ce l'ha ancora, sulla soglia della tana non si vede).
 const SQUAD_TOP: float = 962.0
 const SQUAD_END: float = 620.0
 
@@ -476,13 +476,22 @@ func _check_lair() -> void:
 			_lair.on_sight_changed(_reveal.sight())
 			for veins: Array in VEINS:
 				_lair._veins = PackedStringArray(veins)
-				_lair.on_confirm_offered(0.6375, 0.85, 5 - freed, freed, 2)
+				for alone: bool in [false, true]:
+					_lair._alone = alone
+					_lair.on_confirm_offered(0.6375, 0.85, 5 - freed, freed, 2)
+					wrong.append_array(_wrong(_lair, _lair.board().texts))
+					var told: Array = [_reveal.sight().display_name, "Entra adesso", "Non ancora", "Non si torna indietro", _reveal.sight().element_names(), "85%", str(roundi(config.boss.max_hp * 0.6375)), _reveal.sight().rule, _reveal.sight().weak_names(), ZonesLairScreen.ALONE_TEXT if alone else ""]
+					told.append_array(veins)
+					wrong.append_array(_missing(_lair.board(), told))
+				_lair._alone = false
 				wrong.append_array(_wrong(_lair, _lair.board().texts))
-				var told: Array = [_reveal.sight().display_name, "Entra adesso", "Non ancora", "Non si torna indietro", _reveal.sight().element_names(), "85%", str(roundi(config.boss.max_hp * 0.6375)), _reveal.sight().rule, _reveal.sight().weak_names()]
-				told.append_array(veins)
-				wrong.append_array(_missing(_lair.board(), told))
-				for facts: ChoiceFacts in _lair.facts():
-					wrong.append_array(_missing(_lair.board(), [facts.title, facts.sentence]))
+				_lair.look_at_choice(1)
+				var later: Array = ["Entra adesso", "Non ancora", _lair.facts()[1].sentence, "Alle 20:00 arriva da solo", "La tana resta aperta", str(roundi(config.boss.max_hp * config.boss_life.y)), str(roundi(config.boss.max_hp * 0.6375)), "100%", "85%", "2 altari coi loro cimeli"]
+				if freed < 5:
+					later.append("1 roccaforte da liberare" if freed == 4 else "%d roccaforti da liberare" % (5 - freed))
+				if freed > 0:
+					later.append("1 premio acceso" if freed == 1 else "%d premi accesi" % freed)
+				wrong.append_array(_missing(_lair.board(), later))
 		_check(wrong.is_empty(), "%s: quello che se ne sa si legge, da zero a cinque roccaforti" % file, wrong)
 	config.boss = load("res://data/bosses/rampasso.tres") as BossData
 	_reveal._most = 1
@@ -609,7 +618,7 @@ func _wrong(screen: CanvasLayer, texts: Callable) -> PackedStringArray:
 
 func _page_wrong(screen: CanvasLayer, texts: Array[Array]) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
-	var low_left: float = VIEW.y - 14.0 if screen == _offers else SQUAD_TOP
+	var low_left: float = VIEW.y - 14.0 if screen in [_offers, _lair] else SQUAD_TOP
 	for k: int in texts.size():
 		var rect: Rect2 = EnamelBoard.text_rect(texts[k])
 		if texts[k][1] < Enamel.CONFIG.smallest:

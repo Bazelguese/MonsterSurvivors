@@ -622,6 +622,9 @@ func _count_kill(i: int) -> void:
 
 
 func _update_enemies(sim_delta: float) -> void:
+	if _is_posed:
+		_draw_posed()
+		return
 	_ride_time += sim_delta
 	_guide_bands(sim_delta)
 	_wade()
@@ -928,10 +931,27 @@ func on_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: 
 	_material.set_shader_parameter(&"icons_off", 1.0)
 	if hole <= 0.0:
 		return
+	var crowd: PackedInt32Array = _lair_crowd()
+	var ring: PackedVector2Array = _ringed(crowd.size(), hole, way, lane)
+	for k: int in crowd.size():
+		var i: int = crowd[k]
+		_pos[i] = _kept_free(center + ring[k], _radius[i], _floats(i))
+		_post[i] = _pos[i] - _centers[ZonesGiant.BAND]
+		_lift_left[i] = 0.0
+
+
+# Chi c'è nella tana.
+func _lair_crowd() -> PackedInt32Array:
 	var crowd: PackedInt32Array = PackedInt32Array()
 	for i: int in _count:
 		if _band[i] == ZonesGiant.BAND and _hp[i] > 0.0:
 			crowd.append(i)
+	return crowd
+
+
+# I posti a cerchi per tanti nemici, contati dal centro della tana.
+func _ringed(many_in_all: int, hole: float, way: Vector2, lane: float) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
 	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
 	dice.seed = 5
 	var last: float = maxf(zones.lair_radius - HUSH_WALL, hole + HUSH_ROW)
@@ -939,20 +959,64 @@ func on_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: 
 	var length: float = 0.0
 	for row: int in rows:
 		length += hole + (last - hole) * row / (rows - 1)
-	var placed: int = 0
 	for row: int in rows:
 		var radius: float = hole + (last - hole) * row / (rows - 1)
-		var many: int = crowd.size() - placed if row == rows - 1 else roundi(crowd.size() * radius / length)
-		for k: int in mini(many, crowd.size() - placed):
-			var i: int = crowd[placed]
-			placed += 1
+		var many: int = many_in_all - out.size() if row == rows - 1 else roundi(many_in_all * radius / length)
+		for k: int in mini(many, many_in_all - out.size()):
 			var at: Vector2 = Vector2.from_angle(TAU * (k + dice.randf_range(-0.3, 0.3)) / many) * (radius + dice.randf_range(-0.7, 0.7))
 			var side: float = at.dot(way.orthogonal())
 			if lane > 0.0 and at.dot(way) > 0.0 and absf(side) < lane:
 				at += way.orthogonal() * (signf(side) if side != 0.0 else 1.0) * lane * 1.6
-			_pos[i] = _kept_free(center + at, _radius[i], _floats(i))
-			_post[i] = _pos[i] - _centers[ZonesGiant.BAND]
-			_lift_left[i] = 0.0
+			out.append(at)
+	return out
+
+
+# Dove si vede chi è nella tana mentre si guarda dalla soglia (vuoto = non si sta guardando).
+var _shown_at: Dictionary[int, Vector2] = {}
+var _is_posed: bool = false
+# Da quanto, a tempo vero: respirano anche a gioco fermo.
+var _posed_for: float = 0.0
+
+
+## Da ZonesThreshold, a gioco fermo: chi è nella tana si vede a cerchi attorno a center, girato dall'altra
+## parte; gli altri nemici non si vedono. È solo il disegno: dove sta davvero ognuno non cambia.
+func on_crowd_posed(center: Vector2, hole: float, way: Vector2, lane: float) -> void:
+	_is_posed = true
+	_posed_for = 0.0
+	_shown_at.clear()
+	_material.set_shader_parameter(&"icons_off", 1.0)
+	var crowd: PackedInt32Array = _lair_crowd()
+	var ring: PackedVector2Array = _ringed(crowd.size(), hole, way, lane)
+	for k: int in crowd.size():
+		if _state[crowd[k]] != STATE_DOWNED and _rise_left[crowd[k]] <= 0.0:
+			_shown_at[crowd[k]] = _kept_free(center + ring[k], _radius[crowd[k]], _floats(crowd[k]))
+
+
+func on_crowd_unposed() -> void:
+	_is_posed = false
+	_shown_at.clear()
+	_material.set_shader_parameter(&"icons_off", 0.0)
+	_refresh_view()
+
+
+func _draw_posed() -> void:
+	_posed_for += get_process_delta_time()
+	_material.set_shader_parameter(&"anim_time", _anim_time + _posed_for)
+	for i: int in _count:
+		if not _shown_at.has(i):
+			_hide_drawing(i)
+			continue
+		var at: Vector2 = _shown_at[i]
+		var half: float = _kind_draw_half[_type[i]] * _grown(i)
+		var b: int = i * STRIDE
+		_buffer[b + 3] = at.x + _quad_basis.y.x * half
+		_buffer[b + 11] = at.y + _quad_basis.y.z * half
+		if _kind_is_sprite[_type[i]] == 1:
+			var looks_right: bool = (_tamer_pos - at).dot(_facing_side) <= 0.0
+			_buffer[b + 16] = float(looks_right != (_kind_faces_right[_type[i]] == 1))
+			_buffer[b + 18] = 0.0
+	if _count > 0:
+		_multimesh.buffer = _buffer
 
 
 ## Lui è caduto (ZonesEntrance): l'onda li scaglia via tutti da center, e non tornano.

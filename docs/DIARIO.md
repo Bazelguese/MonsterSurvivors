@@ -6922,6 +6922,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Verificato**: senza frutti orda e duello danno gli stessi numeri di prima, cifra per cifra; ogni coppia e ogni terna di frutti colpisce e si vede; prove `test_fruit_shape`, `test_fruit_attacks`, `test_fruit_five`, `test_duel_fruits` (230), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits`.
 - Aperto: il giudizio di Davide ("ce n'è uno, dei quindici, che non cambia davvero il tuo colpo?"). Poi, col suo sì, F3b (19 frutti: cosa succede a chi viene colpito).
 
+## 2026-12-28 — La conferma della tana nel luogo vero (BOZZA, da approvare)
+
+- "Chi ti segue?" negli habitat e il guardaroba sono nel ramo principale (PR 217).
+- Bozza filmata nella brughiera vera (17 secondi; `docs/bozze/interfaccia/25_luoghi/18_tana_entra.jpg`, `19_tana_non_ancora.jpg`, sorgenti in `sorgenti/tana/`): premuto E la telecamera scende alle spalle del domatore. Guardando "Entra adesso" si ha davanti la tana, con l'orda e gli occhi rossi, e in alto quello che si sa del boss; con "Non ancora" gli gira attorno: il suo volto, la luna, la brughiera, e in alto quello che resta da prendere là fuori. I numeri mostrano quanto cresce il boss aspettando (2250 › 3000). Scelto "Entra", la telecamera passa oltre e parte la scena d'ingresso.
+- Proposte di Claude: le due strade sono due inquadrature; il boss non si vede mai nella tana, solo il suo volto nel riquadro (deciso da Davide il 2026-12-27: compare solo nella scena d'ingresso); la luna sta dove sta nella scena d'ingresso; l'erba si apre davanti alla telecamera.
+- Da fare costruendola: le tre tane e il Bosco (la telecamera non deve entrare in un masso né dietro un tronco), 2, 3 e 4 mostri, il segno del Seme testardo, chi è in sella, il ritorno a "Non ancora". Nel gioco non è cambiato niente.
+- Corretta la prova delle scelte nella partita vera (`test_choice_tour`): i mostri salgono di livello da soli mentre gira, e la loro evoluzione teneva fermo il tasto E; la prova la dava per un errore. Otto giri di fila a posto. In uno dei giri prima dell'ultima correzione il gioco era rimasto fermo dopo il premio "Mosse" senza che si capisse perché: non è più ricapitato, e adesso, se succede, la prova scrive chi lo tiene fermo.
+
 - 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
 
 ## 2026-12-28 — La prova del viaggio (`--only=trip`) di nuovo a posto
@@ -6949,6 +6957,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - 2026-12-28: Registro del domatore: i nove disegni del giro di restyling (terzi stadi di talpa, tartaruga, coniglio, lombrico, cavalluccio, martin pescatore e gipeto; cuculo 2 e 3) prendono il posto di quelli di prima, ritagliati con la pipeline (nomi rs_, senza i ritocchi del disegno vecchio) e col cartellino "Disegno rifatto". Per i cinque con lo scheletro quello stadio resta fermo finché le ossa nuove non entrano in main (ramo claude/jolly-fermi-l86lan). Pubblicato sullo stesso link.
 
+## 2026-12-28 — Interventi: la camera non corre più quando partono i colpi
+
+- Causa: se chi interviene è lontano dal bersaglio, la camera andava addosso a lui e poi fin dove si vedono i colpi, più strada di quanta ne stia in un secondo. Dal lavoro sul Padrone in piedi poteva arrivare fino a un quarto di secondo dopo, ma i colpi partivano lo stesso: li si vedeva con la camera ancora in corsa (fino a 32,6 unità al secondo). Col Padrone succedeva anche scegliendo con calma, con 3 e 4 mostri.
+- Ora la camera passa accanto a chi aiuta, spostata verso i colpi solo di quanto serve, e i colpi la aspettano. Gli interventi durano uguale (aspettare soltanto li avrebbe allungati oltre il limite). Durante i colpi va a 2-3 unità al secondo, 4-5 col Padrone; prima dei colpi mai oltre 30 (era arrivata a 38).
+- Limiti della prova non toccati; controlli in più: quanto corre prima dei colpi, se chi aiuta si vede mentre si carica, e il gruppo nuovo `roads` (chiunque aiuti chiunque).
+- Aperto: scegliendo in un istante un mostro lontano, con la camera che non è ancora arrivata da lui, lo si vede un po' tagliato (almeno il 70% del corpo). Il giudizio di Davide giocando.
+
 ## 2026-12-28 — Il Padrone: il latrato è la sua voce
 
 - Fatto (scelta di Davide: "La sua voce"): niente più pallina bianca. Tossisce due volte, si gonfia con la gola che si accende, abbaia due volte di fila; da ogni latrato parte un'onda d'aria che piega l'erba, alza polvere e brace e sbatte indietro il mostro. In piedi e a quattro zampe, con il suo suono. Vale per tutti gli attacchi da lontano quando il corpo è il suo.
@@ -6970,3 +6985,28 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito** il ramo principale (Bosco di notte, Il Padrone).
 - **Giudizio di Davide (2026-12-29)**: "Molto belli bravo".
 - Aperto: il suo sì per F3c (gli ultimi tre: cos'è il colpo).
+
+## 2026-12-28 — La conferma della tana sulla soglia vera (fatta; giudizio di Davide: "Molto bello")
+
+- Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
+- Il giro attorno al domatore va dall'altra parte rispetto alla bozza: così la telecamera non passa in mezzo ai mostri. I quattro mostri stanno di fronte all'orda, due per parte, e si vedono in tutte le tane anche coi massi grandi; in mezzo resta libera la strada della telecamera. Dall'alto la nebbia comincia più lontano.
+- Col Seme testardo la telecamera corre fino alla sciarpa piantata nella terra e le gira attorno: dietro, piccolo contro la luna, resta il domatore. Scelto il segno, si butta addosso alla sciarpa.
+- "Non ancora" rimette tutto dov'era, a schermo nero; l'orda non si è mai mossa davvero. Chi era in sella scende, e resta a piedi.
+- Nuova prova `test_lair_threshold` (34 controlli), passata nelle tre tane della brughiera e nelle due del Bosco, con due, tre e quattro mostri: telecamera mai dentro i massi, sotto terra o addosso a qualcuno, e niente fuori posto al ritorno.
+- Una partita automatica intera è entrata nella tana dalla soglia nuova, ha fatto cadere il boss e ha vinto il duello: 0 errori.
+- Aperto: gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
+
+## 2026-12-28 — Scheletri: gruppo 5 (elefante d'argilla, pesce palla, upupa, formica corazzata)
+
+- **Fatto**: 12 mostri nuovi con ossa e 21 movimenti, solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo all'elenco: ora sono 84). Nel gioco non cambia niente.
+- **Corretto per strada**: guardando i filmati, qualcuno da svenuto restava sospeso; sistemati i nuovi e tre di quelli già approvati (Nefalena, Ciclomeda, Crisalume). Ora c'è un controllo apposta, e passano tutti e 84.
+- Giudizio di Davide, 2026-12-28: "Vanno bene, continua".
+- **Resta**: i nomi delle linee nuove (li sceglie lui), i gruppi 6, 7 e 8. In `formica_3.png` c'è un buchino trasparente nell'occhio: lo scheletro lo riempie, il disegno va corretto quando la formica entrerà nel gioco.
+
+## 2026-12-29 — Scheletri: gruppi 6, 7 e 8, e i disegni nuovi
+
+- **Fatto**: 36 mostri nuovi con ossa e 21 movimenti (cuculo, martin pescatore, istrice, lucciola; ghepardo, rana, gipeto, bruco; grillo, canocchia, casuario, diavolo spinoso), solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo). Ora ce l'hanno tutte e 40 le linee coi tre stadi scelti (120 mostri).
+- **Disegni nuovi** ("Sostituisci tutti e 6", "Sostituisci il cuculo"): i nove del giro di restyling hanno preso il posto dei vecchi, con ossa e movimenti rifatti. Due sono nel gioco, Drusore e Fortezzuga: disegno, scheletro, muso, sella e occhi. Prove passate: ossa nel duello e in partita, sella, smalto, patto, bivacco.
+- **Corretto**: gli occhi rossi dei corrotti di Furetto 2, Colibrì 3 e Squalo 3 stavano dove li avevano i disegni vecchi. Guardando i filmati, Bruco 2 da svenuto sembrava a occhio aperto.
+- Giudizio di Davide, 2026-12-29, visti i tre video: "Belli".
+- **Resta**: i nomi delle linee nuove (li sceglie lui) e gli fps sul suo PC con le ossa accese e spente (F1, F6).
