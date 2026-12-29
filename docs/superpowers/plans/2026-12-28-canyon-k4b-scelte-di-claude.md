@@ -24,6 +24,8 @@ Arena e brughiera giocano come prima: senza mappa i conti dei nemici sono gli st
 
 2. **Nella folla le sagome si fondono.** Dietro la parete, tanti nemici insieme diventano una macchia viola sola coi puntini rossi. Dove due nemici nascosti si sovrappongono, si vedono gli occhi di **uno solo**, e non sempre del più vicino. La tua regola dice "occhi sempre rossi": **ti va bene così, o gli occhi di tutti devono stare sopra al viola?** Farlo costerebbe probabilmente un altro disegno di tutta l'orda: non l'ho provato. **[TUA]**
 
+   Una cosa più piccola: l'occhio rosso sulla sagoma comprende anche un po' del suo bagliore, quindi è un filo più grande dell'occhio vero. Senza, sulla sagoma piatta sembrerebbe più piccolo di quello di un nemico in vista. Si cambia con un numero solo. **[TUA]**
+
 3. **L'élite battuto che torna piccolo non ha la sagoma viola.** È una cosa nuova, arrivata nel gioco mentre costruivo questo passo: quando è a terra lo disegna l'orda, e la sagoma ce l'ha; da quando comincia a rimpicciolire lo disegna un altro sistema, e dietro una roccia è nascosto e basta. **Te l'ho chiesto e aspetto la risposta.** Aggiungerla è un lavoro piccolo. **[TUA]**
 
 4. **Il radar.** I colori sono provvisori: acqua grigio-azzurra, rocce color terra chiara. Le rocce dovevano essere grigie, ma sul radar nuovo, che è di pietra, sparivano. Due cose si leggono male: i **massi sono puntini di circa 6 pixel**, e la **tua freccia copre** quello che ha sotto (in mezzo a un guado riempie il varco). I guadi li ho disegnati della loro forma vera, non più larghi. **[TUA]**
@@ -34,7 +36,7 @@ Arena e brughiera giocano come prima: senza mappa i conti dei nemici sono gli st
 
 7. **Le creature evocate lasciano la preda troppo lontana.** Se il giro è più lungo di quanto possono ancora camminare prima di sparire, ne scelgono un'altra. Verso la fine della loro vita rinunciano quindi un po' prima. **[TUA]**
 
-8. **Davanti al guado la ressa resta.** Con 1000 nemici il quadretto più pieno ne ha da 8 a 10, secondo il caso. Non è il mucchio di prima (erano 101 e crescevano): quella ressa c'era già, e non cresce col tempo. Nel piano mi ero dato 8 come limite; era un numero tirato a indovinare e l'ho portato a 12. **[TUA, se la ressa ti dà fastidio]**
+8. **Davanti al guado la ressa resta.** Con 1000 nemici il quadretto più pieno ne ha da 8 a 10, secondo il caso. Non è il mucchio di prima (nello stesso controllo erano 101 e crescevano): quella ressa c'era già, e non cresce col tempo. Nel piano mi ero dato 8 come limite; era un numero tirato a indovinare e l'ho portato a 12. **[TUA, se la ressa ti dà fastidio]**
 
 ## Le altre scelte, più interne
 
@@ -67,7 +69,7 @@ Arena e brughiera giocano come prima: senza mappa i conti dei nemici sono gli st
 | 1000 | 5,89 → 5,25 (-11%) | 6,83 → 5,25 (-23%) | 7 |
 | 2000 | 17,2 → 10,2 (-40%) | **34,7 → 10,2 (-70%)** | 11 |
 
-Con le regole di prima, misurato durante il lavoro, il quadretto più pieno arrivava a 74 con 1000 nemici e a 388 con 2000. Con 2000 nemici, quando ti rimettevi a correre, il solo conto dei nemici non stava più in un fotogramma; ora ci sta.
+Con le regole di prima, misurato durante il lavoro, il quadretto più pieno arrivava a 74 con 1000 nemici e a 388 con 2000. (Più su ho scritto 101, sempre con 1000: sono due prove diverse dello stesso caso. 101 viene dal controllo automatico, 74 dalla prova che misura i tempi.) Con 2000 nemici, quando ti rimettevi a correre, il solo conto dei nemici non stava più in un fotogramma; ora ci sta.
 
 - **Obiettivi del piano: raggiunti.** Il costo non doveva salire di più del 10%: è sceso ovunque. Con 1000 nemici fermi un minuto, negli ultimi 10 secondi non doveva crescere di più del 25%: cresce del 7%, al peggio del 10%.
 - **Come ho misurato.** I due giochi a turno, uno subito dopo l'altro, quattro volte ognuno; di ogni prova il valore di mezzo. Con 2000 nemici per un minuto una prova sola per parte.
@@ -89,11 +91,11 @@ Con le regole di prima, misurato durante il lavoro, il quadretto più pieno arri
 
 Quasi dappertutto è come sulle colline. **Contro il torrente no: il 54%**, e in K4a era il 67%. Nel canyon i nemici sono quelli di prima (8,8 contro 8,9): sono le colline ad averne di più, 16,2 contro 13,4, e nel frattempo il gioco è cambiato. Quale cambiamento sia non l'ho cercato. Dopo cinque minuti nessun nemico è rimasto a più di 40 unità da te, in nessuna partita.
 
-**I controlli.** Quelli del canyon sono 369, tutti a posto: prima di K4b erano 294. A posto anche il forno della mappa (26) e la vetrina (50). Tre partite automatiche: il canyon e l'arena intere, vinte; la brughiera breve. In tutte e tre i menu aperti ogni tanto, senza errori. Nella partita intera del canyon ogni posizione di domatore, mostri, nemici ed élite è stata controllata a ogni fotogramma: nessuno è mai stato dentro un ostacolo. In un'altra partita con Sproutlings e Shadow Brood ho guardato 262.493 pose di creature evocate: nessuna fuori posto.
+**I controlli.** Quelli del canyon sono 369, tutti a posto: prima di K4b erano 294. A posto anche il forno della mappa (26) e la vetrina (50). Tre partite automatiche: il canyon e l'arena intere, vinte; la brughiera breve. In tutte e tre i menu aperti ogni tanto, senza errori. I controlli delle sagome guardano anche se un pixel esce dal posto giusto: per un élite battuto steso dietro la parete ne escono 3 su 207.664, dentro il limite (uno ogni diecimila). Nella partita intera del canyon ogni posizione di domatore, mostri, nemici ed élite è stata controllata a ogni fotogramma: nessuno è mai stato dentro un ostacolo. In un'altra partita con Sproutlings e Shadow Brood ho guardato 262.493 pose di creature evocate: nessuna fuori posto.
 
 **Quattro controlli rossi, che non vengono da qui.** Falliscono allo stesso modo nel gioco senza K4b: uno sull'inquadratura di Skybolt nella raffica, sempre (resta in vista 0,37 secondi invece di 0,5); due sulle mosse a due scheletri e uno sulla passiva Pesca a strascico, ogni tanto. Non li ho toccati.
 
-**Un difetto trovato, non corretto.** Se la telecamera gira mentre un élite battuto cade accanto all'acqua o a una roccia, il piccolo che aspetta il patto può finire con i piedi dentro, di un'unità al massimo. L'ho provato apposta: a telecamera ferma non succede mai, girandola succede a un corpo su tre fra quelli battuti proprio sulla riva. In due partite automatiche su diciotto, col domatore fermo contro il torrente, si è visto anche in piccolo: la raffica aveva girato la telecamera, e il corpo ha sporto sull'acqua di 0,16 al più mentre rimpiccioliva; poi il piccolo era al posto giusto. **Succede uguale nel gioco senza K4b**: viene dall'incontro fra il canyon e l'élite che torna piccolo. In brughiera e arena non ci sono ostacoli così; nel Bosco non l'ho guardato. Il patto si dovrebbe raggiungere lo stesso, perché il suo cerchio (1,8) è più largo: l'ho letto nei numeri, non provato. Si corregge con poco, in un passo suo.
+**Un difetto trovato, non corretto.** Se la telecamera gira mentre un élite battuto cade accanto all'acqua o a una roccia, il piccolo che aspetta il patto può finire con i piedi dentro, di un'unità al massimo. L'ho provato apposta: a telecamera ferma non succede mai, girandola succede a un corpo su tre fra quelli battuti proprio sulla riva. In due partite automatiche su diciotto, col domatore fermo contro il torrente, si è visto anche in piccolo: il corpo ha sporto sull'acqua di 0,16 al più mentre rimpiccioliva; poi il piccolo era al posto giusto. Lì credo che a girare la telecamera sia stata la raffica: lo deduco dai numeri, non l'ho visto. **Succede uguale nel gioco senza K4b**: viene dall'incontro fra il canyon e l'élite che torna piccolo. In brughiera e arena non ci sono ostacoli così; nel Bosco non l'ho guardato. Il patto si dovrebbe raggiungere lo stesso, perché il suo cerchio (1,8) è più largo: l'ho letto nei numeri, non provato. Si corregge con poco, in un passo suo.
 
 ## Cosa si vede nelle foto
 
@@ -144,15 +146,15 @@ Dove c'è scritto "fatto" ho percorso io quei tasti, partendo dal titolo, e ho g
 5. Appena l'hai imparata, torna alla punta sinistra e passa dall'altra parte della parete: **W** poco più di un secondo, **D** poco più di un secondo, poi **S** finché tocchi la pietra. I nemici che ti inseguivano restano di là.
 6. **Subito** apri il Focus (**Spazio**), premi **F** (Sproutlings, la quarta mossa di Germolo), porta il mouse sui tuoi piedi e **clicca**. Richiudi con **Spazio**.
 
-Ho fatto questi passi dal titolo, con tasti e mouse e senza cure. Per il quadrato e per il giro attorno alla parete guardavo dov'ero e correggevo, come farai tu. **Sproutlings è uscita sempre, 22 volte su 22, e non sono mai caduto prima di lanciarla.** Lanciandola subito, 9 volte: **6 volte i germogli hanno doppiato la punta**; le altre 3 hanno corso lungo la pietra verso la punta, ma si sono fermati prima, perché i nemici arrivavano già da quella parte. Se ti capita, aspetta che si ricarichi (circa 14 secondi), rifai il giro della punta e riprova. Questo secondo lancio non l'ho provato. **Non premere altri F2** prima di lanciarla: con tanti nemici dalla tua parte i germogli mordono quelli. Il passaggio dal guado così non l'ho visto: lì hanno sempre trovato nemici dalla loro parte. Quello l'ho visto solo mettendo io creature e preda.
+Ho fatto questi passi dal titolo, con tasti e mouse e senza cure. Per il quadrato e per il giro attorno alla parete guardavo dov'ero e correggevo, come farai tu. **Sproutlings è uscita sempre, 22 volte su 22, e non sono mai caduto prima di lanciarla.** Lanciandola subito, 9 volte: **6 volte i germogli hanno doppiato la punta**; le altre 3 no. In due sono andati verso la punta e hanno trovato nemici prima di girarla; in una, per quasi tutto il tempo, due germogli su tre sono rimasti fermi vicino al domatore. Se ti capita, aspetta che si ricarichi (circa 14 secondi), rifai il giro della punta e riprova. Questo secondo lancio non l'ho provato. **Non premere altri F2** prima di lanciarla: con tanti nemici dalla tua parte i germogli mordono quelli. Il passaggio dal guado così non l'ho visto: lì hanno sempre trovato nemici dalla loro parte. Quello l'ho visto solo mettendo io creature e preda.
 
 **Gli fps, la cosa che mi serve di più.** Si leggono con **F1**.
 
 1. In Godot apri **Progetto > Impostazioni del progetto**, cerca **V-Sync Mode** e mettilo su **Disabled**. Se no il gioco si ferma agli fps del monitor e un calo piccolo non si vede. Alla fine rimettilo com'era.
-2. In mezzo al campo, senza rocce davanti, premi **F2** tre volte (300 nemici). Leggi gli fps, premi **F11**, rileggili.
+2. In mezzo al campo, senza rocce davanti, premi **F2** tre volte (300 nemici). Leggi gli fps, premi **F11**, rileggili. Con le sagome accese guarda anche un'altra cosa: **qui, senza rocce davanti, nessun nemico deve diventare viola**. Se ne vedi uno, dimmelo: su una scheda video vera non l'ho potuto provare.
 3. Riparti, vai alla parete come nella prima riga della tabella, premi **F2** tre volte, gira la telecamera. Leggi gli fps, premi **F11**, rileggili.
 4. Scrivimi i quattro numeri: campo aperto con e senza sagome, parete con e senza.
 
 Leggi in fretta e poi **R**: con 300 nemici addosso si cade presto. Nel pannello Output di Godot leggi "Sagome: spente" o "Sagome: accese".
 
-**C** torna alla scelta della squadra del canyon. **Esc** apre la pausa, da cui si torna al titolo.
+**C** torna alla scelta della squadra del canyon; mentre giochi chiede conferma, come **R** (**S** e **Invio**). **Esc** apre la pausa, da cui si torna al titolo.
