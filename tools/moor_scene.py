@@ -962,6 +962,7 @@ staged_changed ZonesEntrance BarrierView on_staged_changed
 staged_changed ZonesEntrance Summons on_staged_changed
 staged_changed ZonesEntrance LinkView on_staged_changed
 staged_changed ZonesEntrance EliteReturn on_staged_changed
+staged_changed ZonesEntrance EliteBones on_staged_changed
 framed ZonesEntrance CameraRig on_directed
 released ZonesEntrance CameraRig on_released
 shaken ZonesEntrance CameraRig on_shaken
@@ -1037,6 +1038,7 @@ staged_changed ZonesThreshold BarrierView on_staged_changed
 staged_changed ZonesThreshold Summons on_staged_changed
 staged_changed ZonesThreshold LinkView on_staged_changed
 staged_changed ZonesThreshold EliteReturn on_staged_changed
+staged_changed ZonesThreshold EliteBones on_staged_changed
 framed ZonesThreshold CameraRig on_directed
 released ZonesThreshold CameraRig on_released
 tamer_led ZonesThreshold Tamer on_led

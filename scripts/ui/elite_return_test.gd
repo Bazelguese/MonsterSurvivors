@@ -292,6 +292,10 @@ func _turned_checks() -> void:
 			if _horde._return[i] == Horde.Return.HOLDING:
 				drawn = Vector2(_horde._buffer[i * Horde.STRIDE + 3], _horde._buffer[i * Horde.STRIDE + 11])
 				center = _horde._lying_center(i)
+				# Chi ha le ossa è già scivolato dov'è il suo corpo: nel riquadro ci sono solo i segni.
+				var bones: EliteBody = (_main.get_node(^"EliteBones") as EliteBones).body_of(id)
+				if bones != null and bones.visible:
+					drawn = Vector2(bones.global_position.x, bones.global_position.z)
 			elif _horde._return[i] == Horde.Return.DONE:
 				break
 		var side: Vector2 = _horde._screen_side()

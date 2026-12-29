@@ -22,6 +22,8 @@ const CHANNEL_NAMES: Dictionary = {"x": X, "y": Y, "giro": TURN, "lungo": LONG, 
 const SHUT: float = 0.001
 const LOOSE_MAX: float = 38.0
 const STEP_MAX: float = 1.0 / 120.0
+## Una palpebra è di un occhio se gli passa così vicino (pixel del disegno, oltre al raggio dell'occhio).
+const LID_NEAR: float = 7.0
 
 ## Quanto sta davanti un pezzo all'altro, in altezze. Va cambiato prima di build.
 var layer_gap: float = LAYER_GAP
@@ -58,6 +60,7 @@ var _at: PackedVector2Array
 var _angle: PackedFloat32Array
 var _size: PackedVector2Array
 var _is_leg: PackedByteArray
+var _kept_open: PackedByteArray  # le palpebre che non si chiudono (keep_open)
 var _hanging: PackedInt32Array = []  # pendono da una zampa: si mettono dopo di lei
 ## Per ogni osso, il suo posto fra le parti morbide (-1 = non lo è).
 var _soft_of: PackedInt32Array
@@ -158,6 +161,19 @@ func _on_time() -> float:
 	return _marks[-1] + _since - _due[-1]
 
 
+## Riprende da dov'è un altro corpo uguale: stesso movimento, stesso punto, stesse parti morbide. Per chi ne
+## prende il posto senza che si veda.
+func take_over(other: RigBody) -> void:
+	play(other.clip, 0.0, other.clip_time)
+	pace = other.pace
+	_loose_angle = other._loose_angle.duplicate()
+	_loose_speed = other._loose_speed.duplicate()
+	_last_turn = other._last_turn.duplicate()
+	_last_at = other._last_at.duplicate()
+	_last_velocity = other._last_velocity.duplicate()
+	_fresh = false
+
+
 func clip_seconds(named: StringName) -> float:
 	return (data.clips[String(named)] as Dictionary)["seconds"]
 
@@ -252,6 +268,21 @@ func feet_bones() -> PackedInt32Array:
 ## Quanto un osso si è spostato da dove sta nel disegno, in pixel.
 func moved(i: int) -> Vector2:
 	return _at[i] - _pivots[i]
+
+
+## Tiene aperti questi occhi (com'è scritto in eyes.tres: quota da sinistra e dall'alto, raggio), qualunque cosa
+## faccia: a un corpo corrotto non si spengono mai. Con un elenco vuoto le palpebre tornano a chiudersi.
+func keep_open(eyes: PackedVector3Array) -> void:
+	_kept_open.resize(_at.size())
+	_kept_open.fill(0)
+	for i: int in data.bone_names.size():
+		if not data.bone_names[i].begins_with("lid"):
+			continue
+		for eye: Vector3 in eyes:
+			var at: Vector2 = Vector2(1.0 - eye.x if data.flipped else eye.x, eye.y) * data.picture_size
+			var line: Vector2 = Geometry2D.get_closest_point_to_segment(at, data.bone_pivots[i * 2], data.bone_pivots[i * 2 + 1])
+			if line.distance_to(at) < eye.z * data.picture_size + LID_NEAR:
+				_kept_open[i] = 1
 
 
 ## L'osso i si vede: non è spento né rimpicciolito a un punto.
@@ -449,7 +480,7 @@ func _stand_bone(i: int, extra: float) -> void:
 		_at[i] = _at[parent] + ((_pivots[i] - _pivots[parent]) * _size[parent]).rotated(deg_to_rad(_angle[parent])) + moved
 		_angle[i] = _angle[parent] + _pose[c + TURN] + extra
 	var longer: float = _pose[c + LONG]
-	if _pose[c + AWAY] > 0.5 or (data.bone_names[i].begins_with("show") and longer < 0.5):
+	if _pose[c + AWAY] > 0.5 or (not _kept_open.is_empty() and _kept_open[i] == 1) or (data.bone_names[i].begins_with("show") and longer < 0.5):
 		_size[i] = Vector2(SHUT, SHUT)
 	elif data.bone_names[i].begins_with("show"):
 		_size[i] = Vector2.ONE

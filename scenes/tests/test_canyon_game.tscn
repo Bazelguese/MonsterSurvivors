@@ -92,6 +92,9 @@ terrain = ExtResource("canyon")
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
+[node name="EliteBones" parent="."]
+terrain = ExtResource("canyon")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("canyon")
 

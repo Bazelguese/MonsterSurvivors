@@ -7044,3 +7044,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Fatto**: progetto in `docs/superpowers/specs/2026-12-29-elite-con-le-ossa-design.md`, dopo una prova usa e getta fuori dal progetto (video mandato a Davide). Nel gioco non è cambiato niente.
 - **Misurato**: 0,08-0,23 millesimi di secondo a élite nei conti; il disegno no.
 - **Aperto**: se si fa, e quanto un élite reagisce ai colpi.
+
+## 2026-12-29 — Gli élite con le ossa, passo EL1: il furetto
+- **Approvato da Davide**: "Approvo, fai EL1".
+- **Fatto**: l'élite del furetto (Fioretto corrotto) si muove con le sue ossa dalla nascita alla fine: passo pesante nuovo, carica per tutto il segno rosso e colpisce nell'istante in cui scatta, spazzata di coda nuova per Tail Sweep, trasale solo se perde una tacca, crolla, si rialza in tempo, battuto si strizza partendo da dov'è svenuto. F6 rimette il disegno di prima.
+- **Regole non toccate**: le impronte dell'orda sono uguali a quelle del ramo principale, e gli altri nemici sono disegnati identici pixel per pixel.
+- **Corretto per strada**: gli occhi rossi di chi torna piccolo si spegnevano a pezzi (palpebre e contorni scuri): ora restano interi.
+- **Prova nuova**: `scenes/tests/test_elite_bones.tscn`.
+- **Rossa anche sul ramo principale, uguale**: `test_lair_threshold`, "in sella: si scende", da sistemare a parte.
+- **Aperto**: il giudizio di Davide sul video; gli fps sul suo PC (F1, F6); in una folla fitta un élite a terra si vede meno di prima; EL2 (le altre linee) ed EL3 (scene e casi speciali) solo col suo sì.

@@ -1,6 +1,6 @@
-# Gli élite con le ossa: proposta
+# Gli élite con le ossa
 
-**Chiesto da Davide il 2026-12-29:** "Prepara la proposta per gli élite". **Stato: da approvare.** Niente è costruito nel gioco.
+**Chiesto da Davide il 2026-12-29:** "Prepara la proposta per gli élite". **Stato: approvato lo stesso giorno ("Approvo, fai EL1"). EL1 fatto, aspetta il suo giudizio; EL2 ed EL3 solo col suo sì.** Sulla reazione ai colpi non ha detto altro: vale il consiglio, trasale solo quando perde una tacca di Squilibrio.
 
 **A cosa serve.** Un élite è il nemico che si guarda di più: è grande, ha un nome, carica i colpi e poi può diventare tuo. Oggi però si muove come la folla, cioè un'immagine intera che saltella e si inclina. Con le ossa si capisce cosa sta per fare, e quando cade si vede che è caduto.
 
@@ -49,5 +49,11 @@ Le immagini vengono da una prova usa e getta, girata nella partita vera (arena) 
 ## Cosa decide Davide
 1. **Si fa?** E se sì, si parte da EL1.
 2. **Quanto reagisce ai colpi.** Consiglio: trasale solo quando perde una tacca di Squilibrio. Viene colpito di continuo, e se trasalisse ogni volta tremerebbe sempre; così invece il gesto dice una cosa utile.
+
+## Cosa è venuto fuori con EL1
+- **Le palpebre.** Un mostro svenuto chiude gli occhi, un corrotto no: gli occhi restano rossi. Le tiene aperte `keep_open` di `RigBody`, anche in "torna piccolo", dove prima si spegnevano a pezzi.
+- **I segni restano dritti sopra di lui** anche quando è a terra; prima ruotavano col cartoncino.
+- **A terra è basso**, quindi in mezzo a una folla fitta si vede meno di prima, quando restava in piedi sul muso. Da guardare giocando.
+- **Durante le scene della tana** torna per ora il disegno intero (è lavoro di EL3).
 
 Le altre scelte (i momenti, il passo pesante, l'ordine dei passi) sono proposte di Claude, da correggere se non convincono.

@@ -75,6 +75,8 @@
 [ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
 [ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
+[ext_resource type="Script" path="res://scripts/systems/elite_bones.gd" id="elite_bones"]
+[ext_resource type="Resource" path="res://data/config/elite_bones.tres" id="elite_bones_config"]
 [ext_resource type="Script" path="res://scripts/systems/elite_return.gd" id="elite_return"]
 [ext_resource type="Resource" path="res://data/config/elite_return.tres" id="return_config"]
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption_look"]
@@ -276,6 +278,13 @@ terrain = ExtResource("hills")
 [node name="EliteReturn" type="Node3D" parent="."]
 script = ExtResource("elite_return")
 config = ExtResource("return_config")
+corruption = ExtResource("corruption_look")
+shade_config = ExtResource("evo_shade")
+terrain = ExtResource("hills")
+
+[node name="EliteBones" type="Node3D" parent="."]
+script = ExtResource("elite_bones")
+config = ExtResource("elite_bones_config")
 corruption = ExtResource("corruption_look")
 shade_config = ExtResource("evo_shade")
 terrain = ExtResource("hills")
@@ -1427,3 +1436,16 @@ script = ExtResource("duel_announce")
 [connection signal="enemies_fell" from="Horde" to="Squad" method="on_enemies_fell"]
 [connection signal="aim_picks_changed" from="AimPreview" to="Horde" method="on_aim_picks_changed"]
 [connection signal="picks_struck" from="Horde" to="CombatSystem" method="on_picks_struck"]
+[connection signal="elite_spawned" from="Horde" to="EliteBones" method="on_elite_spawned"]
+[connection signal="elite_poses_told" from="Horde" to="EliteBones" method="on_elite_poses_told"]
+[connection signal="elite_body_left" from="Horde" to="EliteBones" method="on_elite_body_left"]
+[connection signal="elite_removed" from="Horde" to="EliteBones" method="on_elite_removed"]
+[connection signal="look_changed" from="Horde" to="EliteBones" method="on_look_changed"]
+[connection signal="attack_telegraphed" from="EliteAttacks" to="EliteBones" method="on_attack_telegraphed"]
+[connection signal="attack_landed" from="EliteAttacks" to="EliteBones" method="on_attack_landed"]
+[connection signal="attack_cancelled" from="EliteAttacks" to="EliteBones" method="on_attack_cancelled"]
+[connection signal="tilt_changed" from="CameraRig" to="EliteBones" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="EliteBones" method="on_turn_changed"]
+[connection signal="bones_toggled" from="BonesKey" to="EliteBones" method="on_bones_toggled"]
+[connection signal="bodies_changed" from="EliteBones" to="Horde" method="on_bodies_changed"]
+[connection signal="body_passed" from="EliteBones" to="EliteReturn" method="on_body_passed"]

@@ -228,6 +228,11 @@ signal elite_returning(id: int, kind: EnemyData, to_stage: int, feet: Vector2, c
 signal elite_body_left(id: int)
 ## È piccolo, in piedi in position, e il tempo del patto comincia.
 signal elite_returned(id: int, position: Vector2, height: float)
+## Come sta in questo fotogramma ogni élite che ha un corpo con le ossa (li ascolta EliteBones), e quanti
+## secondi di gioco sono passati. Chi riceve legge subito: le pose si riusano.
+signal elite_poses_told(poses: Dictionary[int, ElitePose], seconds: float)
+## È cambiato un numero dell'aspetto di tutti i nemici (luci vicine, raffica, bordo): vale anche per quei corpi.
+signal look_changed(named: StringName, value: Variant)
 ## A ogni frame, finché c'è almeno un élite sconfitto a terra (e una volta con
 ## elenchi vuoti quando non ce n'è più): numero, dove sta il suo corpo
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
@@ -482,6 +487,7 @@ var _state_once: PackedInt32Array = PackedInt32Array()
 var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
 var _omens: HordeOmens  # il presagio della falena
+var _boned: HordeBones  # gli élite con le ossa
 var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
 var _sowing: HordeSeeds  # i semi e i fiori del leone
 var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri nuovi
@@ -927,6 +933,7 @@ func _ready() -> void:
 	_mixed = HordeMixed.new(self, config.capacity)
 	_omens = HordeOmens.new(self, config.capacity)
 	_heat = HordeHeat.new(self)
+	_boned = HordeBones.new(self)
 	_notes = HordeNotes.new(self, config.capacity)
 	_sowing = HordeSeeds.new(self, config.capacity)
 	if interlocks_config != null:
@@ -2889,12 +2896,12 @@ func on_shot_framed(points: PackedVector2Array, pad: float) -> void:
 				longest = p.distance_to(q)
 				from = p
 				to = q
-	_material.set_shader_parameter(&"focus_a", TerrainData.ground(terrain, from, FOCUS_HEIGHT))
-	_material.set_shader_parameter(&"focus_b", TerrainData.ground(terrain, to, FOCUS_HEIGHT))
-	_material.set_shader_parameter(&"area_radius", pad)
-	_material.set_shader_parameter(&"clear_radius", pad + config.burst_clear_margin)
-	_material.set_shader_parameter(&"icon_radius", pad + config.burst_icon_margin)
-	_material.set_shader_parameter(&"see_through_share", config.burst_see_through)
+	_dye(&"focus_a", TerrainData.ground(terrain, from, FOCUS_HEIGHT))
+	_dye(&"focus_b", TerrainData.ground(terrain, to, FOCUS_HEIGHT))
+	_dye(&"area_radius", pad)
+	_dye(&"clear_radius", pad + config.burst_clear_margin)
+	_dye(&"icon_radius", pad + config.burst_icon_margin)
+	_dye(&"see_through_share", config.burst_see_through)
 
 
 ## Da collegare al segnale shot_framed della scena dell'evoluzione: come nella raffica, ma chi copre il
@@ -2904,11 +2911,22 @@ func on_stage_framed(points: PackedVector2Array, pad: float) -> void:
 	if _material == null:
 		return
 	var plays: bool = not points.is_empty()
-	_material.set_shader_parameter(&"icons_off", 1.0 if plays else 0.0)
-	_material.set_shader_parameter(&"front_gap", STAGE_FRONT_GAP if plays else FRONT_GAP)
+	_dye(&"icons_off", 1.0 if plays else 0.0)
+	_dye(&"front_gap", STAGE_FRONT_GAP if plays else FRONT_GAP)
 	if plays:
-		_material.set_shader_parameter(&"area_radius", 0.0)
-		_material.set_shader_parameter(&"see_through_share", 1.0)
+		_dye(&"area_radius", 0.0)
+		_dye(&"see_through_share", 1.0)
+
+
+## Da collegare al segnale bodies_changed di EliteBones: di questi élite qui si disegnano solo i segni.
+func on_bodies_changed(ids: PackedInt32Array) -> void:
+	_boned.wear(ids)
+
+
+# Un numero dell'aspetto di tutti i nemici: all'orda, e a chi ne disegna qualcuno per conto suo.
+func _dye(named: StringName, value: Variant) -> void:
+	_material.set_shader_parameter(named, value)
+	look_changed.emit(named, value)
 
 
 # Trasparenza e segni della raffica si accendono e si spengono piano (tempo vero).
@@ -2916,7 +2934,7 @@ func _update_burst_view(delta: float) -> void:
 	if _burst_amount == _burst_target or _material == null:
 		return
 	_burst_amount = move_toward(_burst_amount, _burst_target, delta / config.burst_fade_seconds)
-	_material.set_shader_parameter(&"burst_amount", _burst_amount)
+	_dye(&"burst_amount", _burst_amount)
 
 
 # I quad di tutti i nemici vivi si girano come la camera (chi è a terra prende
@@ -2932,8 +2950,8 @@ func _refresh_view() -> void:
 ## luce dove sta (x, z del mondo) e fin dove arriva; glows = il suo colore già
 ## moltiplicato per la forza del momento.
 func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
-	_material.set_shader_parameter(&"light_spots", spots)
-	_material.set_shader_parameter(&"light_glows", glows)
+	_dye(&"light_spots", spots)
+	_dye(&"light_glows", glows)
 
 
 # Le ombre dei nemici: un secondo disegno dello stesso MultiMesh, con uno
@@ -2948,7 +2966,7 @@ func _build_shadows(material: ShaderMaterial) -> void:
 	shade_config.apply_shadow(_shadow_material, camera_config.tilt_degrees)
 	TerrainData.teach(terrain, _shadow_material)
 	shade_config.bend_shadow(_multimesh.mesh as QuadMesh, _shadow_material, terrain)
-	material.set_shader_parameter(&"light_gain", shade_config.light_gain)
+	_dye(&"light_gain", shade_config.light_gain)
 	var shadows: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	shadows.name = "Shadows"
 	shadows.multimesh = _multimesh
@@ -4949,6 +4967,7 @@ func _update_enemies(sim_delta: float) -> void:
 		_aim_resist_count = aimed_resist
 		_aim_reaction_count = aimed_react
 		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist, aimed_react)
+	_boned.tell(sim_delta)
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer
