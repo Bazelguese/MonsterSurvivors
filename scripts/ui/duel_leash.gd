@@ -452,7 +452,7 @@ func fist_view() -> DuelShot:
 		var eye: Vector3 = config.leash_fist_low if _low() else config.leash_fist
 		var across: Vector3 = _way.cross(Vector3.UP)
 		var from: Vector3 = stage.boss_figure().leash_point() + across * eye.x + Vector3.UP * eye.y + _way * eye.z
-		var at: Vector3 = _own + Vector3.UP * _figure().side * config.leash_fist_aim + across * config.leash_fist_aside
+		var at: Vector3 = _own + Vector3.UP * _figure().side * config.leash_fist_aim + across * (config.leash_fist_aside.y if _low() else config.leash_fist_aside.x)
 		_fist = DuelDarkScenes.seen_from(from, at, config.leash_fist_fov, config.leash_fist_roll)
 	return _fist
 

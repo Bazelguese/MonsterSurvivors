@@ -1,6 +1,6 @@
 # Il Padrone: "Al guinzaglio", attacco normale
 
-**Stato: proposta di Claude, da approvare.** Davide ha chiesto la tavola il 2026-12-29 ("Prepara la tavola del guinzaglio"): `docs/bozze/padrone_speciale/guinzaglio_normale.jpg`. Niente è costruito. Prende il posto dell'idea 3 di `2026-12-28-padrone-attacco-speciale-idee.md`, che aveva ancora il tasto a tempo.
+**Stato: costruito, aspetta il giudizio di Davide.** Tavola chiesta da lui il 2026-12-29 ("Prepara la tavola del guinzaglio"): `docs/bozze/padrone_speciale/guinzaglio_normale.jpg`. Poi: "Sì, aggiungilo come quinto attacco". Prende il posto dell'idea 3 di `2026-12-28-padrone-attacco-speciale-idee.md`, che aveva ancora il tasto a tempo.
 
 ## Cosa si vede
 
@@ -12,20 +12,30 @@
 
 ## Le regole
 
-- **I Morsi a raffica restano** (Davide, 2026-12-29: "Mi piacciono i morsi sono da cane"). La prima proposta era di metterlo al loro posto: scartata.
-- **Se si fa, è il quinto attacco**, coi numeri dei Morsi: tre colpi da 5, stesso bersaglio. Gli attacchi vanno in fila, due a turno e tre sotto metà vita: con cinque ognuno torna ogni due turni e mezzo invece che ogni due. L'Artigliata, che prende tutti, arriva quindi un po' meno spesso: la difficoltà va rimisurata.
-- **Durata:** oggi i tre morsi durano 1,9 secondi; tre strattoni pesanti ne vogliono circa 3. Da misurare.
-- **Nessun tasto.** Le difese sono quelle di oggi, senza eccezioni: chi ferma un colpo ferma uno strattone, chi si butta in mezzo tiene la stoffa.
-- **Se il bersaglio è un mostro**, che la sciarpa non ce l'ha, gli lega al collo la propria: era del suo padrone.
+- **È il quinto attacco** (Davide, 2026-12-29). **I Morsi a raffica restano** ("Mi piacciono i morsi sono da cane").
+- **Numeri dei Morsi:** tre colpi da 5, stesso bersaglio. Nessun tasto; le difese sono quelle di sempre, senza eccezioni.
+- **Chi si butta in mezzo tiene la stoffa:** chi è preso resta dov'è, gli strattoni li prende lui.
+- **Se il bersaglio è un mostro**, che la sciarpa non ce l'ha, il Padrone gli mette al collo la sua.
+- **Difficoltà rimisurata** (livello 12, chi interviene a caso, 300 duelli per riga). Prima e dopo:
+
+| Mostri | Duelli vinti | Giri | Mostri a terra per duello |
+|---|---|---|---|
+| 2 | 82% → 81% | 10,0 → 10,5 | 0,71 → 0,72 |
+| 3 | 79% → 79% | 7,2 → 7,3 | 1,58 → 1,73 |
+| 4 | 78% → 79% | 6,6 → 6,4 | 2,52 → 2,49 |
+
+  Sono differenze che possono essere caso: nessun numero è stato ritoccato.
+
+## Come è costruito
+
+- Gesto `LEASH` di `BossAttackData`; attacco in `data/bosses/attacks/guinzaglio.tres`. Un corpo che non lo sa fare (`leashes()` di `BossModel`) gioca lo stesso attacco come una mascella che si chiude.
+- La scena è `DuelLeash` (`scripts/ui/duel_leash.gd`), un pezzo del regista; la stoffa `LeashCloth`; numeri nel gruppo "Al guinzaglio" di `duel_stage_config.gd`, inquadrature in `duel_stage.tres`.
+- Movimenti del Padrone in `tools/padrone_leash.py`: la prende, resta fermo con la stoffa tesa, tre strattoni; in piedi con la mano, a quattro zampe coi denti.
+- Il collo di ogni mostro, stadio per stadio, è in `data/config/necks.tres` (`python3 tools/necks.py`).
+- Si allontana e torna a casa solo mentre lo schermo è nero.
 
 ## Da decidere con Davide
 
-- Se aggiungerlo come quinto attacco (consiglio di Claude) o lasciarlo perdere.
+- Il giudizio sulla scena.
 - Il nome.
-
-## Attenzioni per chi costruisce
-
-- La stoffa va fatta apposta: la coda del modello non si allunga. Nella tavola è una striscia di prova (`attrezzi/spec_film.gd`), buona come punto di partenza per pieghe e colori.
-- Prende il colore della sciarpa che il domatore indossa, e va guardata con tutti i set del guardaroba.
-- I mostri sono disegni piatti: il cappio passa davanti al collo e sparisce dietro. Ogni disegno ha il collo in un posto suo, quindi serve un punto segnato per ogni stadio; chi non ha un collo (medusa, lumache) va deciso a parte.
-- Chi viene trascinato alla fine torna al suo posto, anche se il colpo è fermato, se va a terra o se il duello finisce.
+- Il cappio su chi non ha un vero collo (medusa, lumache, lombrico, squali): oggi gli gira attorno al corpo.

@@ -7182,3 +7182,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Fatta la tavola** (`docs/bozze/padrone_speciale/guinzaglio_normale.jpg`, otto riquadri con pose vere nella radura): in piedi, a quattro zampe, con un mostro che interviene, con un mostro come bersaglio e al buio. Senza tasto a tempo. Progetto in `docs/superpowers/specs/2026-12-29-padrone-guinzaglio-design.md`.
 - **Davide, 2026-12-29:** "Mi piacciono i morsi sono da cane". I Morsi a raffica restano: il guinzaglio non prende il loro posto.
 - **Aperto:** se aggiungerlo come quinto attacco o lasciarlo perdere. Nel gioco non è cambiato niente.
+
+## 2026-12-29 — Il Padrone: "Al guinzaglio" è il quinto attacco
+
+- **Costruito** ("Sì, aggiungilo come quinto attacco"); i Morsi restano. Prende qualcuno per la sciarpa (a un mostro mette la sua), si allontana nel nero con la stoffa tesa, si sceglie guardando dal suo pugno, poi tre strattoni. A quattro zampe tira coi denti. Chi si butta in mezzo tiene la stoffa.
+- **Difficoltà rimisurata** con 2, 3 e 4 mostri, 300 duelli per riga: uguale a prima, nessun numero toccato (tabella nel progetto).
+- **Prova nuova** `test_duel_leash`: ogni bersaglio con 1-4 mostri nelle due forme, ogni intervento, buio, KO, caduta, vittoria, sconfitta, ultima salvezza.
+- **Aperto:** il giudizio di Davide, il nome, il cappio su chi non ha un vero collo.

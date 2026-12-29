@@ -685,9 +685,9 @@ const FRAME_SIDE: float = 1.35
 ## Dal suo pugno (o da accanto al muso, coi denti sulla stoffa): dove sta la camera rispetto a lì (di lato, in alto, verso di lui), cosa guarda (altezza su chi è
 ## preso, e di quanto a lato: così resta posto per il menu), con che lente.
 @export var leash_fist: Vector3 = Vector3(0.42, 0.5, 1.9)
-@export var leash_fist_low: Vector3 = Vector3(1.35, -0.38, 2.1)
+@export var leash_fist_low: Vector3 = Vector3(1.35, -0.6, 2.1)
 @export var leash_fist_aim: float = 0.7
-@export var leash_fist_aside: float = 0.15
+@export var leash_fist_aside: Vector2 = Vector2(-0.3, -0.6)
 @export var leash_fist_fov: float = 34.0
 @export var leash_fist_roll: float = -3.0
 ## Quanto dopo lo strattone la camera è arrivata.

@@ -1,7 +1,7 @@
 extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## Prova di "Al guinzaglio" (DuelLeash), l'attacco con cui il Padrone prende qualcuno per la sciarpa e lo tira a sé.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_leash.tscn -- --quit-at-end
-## --only=necks|turn|help|free|night|others; turn --part=k/n (ogni bersaglio, 1-4 mostri, in piedi e a quattro zampe), help --part=k/n (ogni
+## --only=necks|turn|help|times|free|night|others; turn --part=k/n (ogni bersaglio, 1-4 mostri, in piedi e a quattro zampe), help --part=k/n (ogni
 ## intervento): a pezzi insieme.
 ## --film=<cartella> --count=N --on=N --pick=N --who=N --step=N --from=N --frames=N: i fotogrammi, da quando la prende (xvfb-run);
 ## --torn a quattro zampe, --plain senza schermata, --look=N un set del guardaroba, --stage=N lo stadio dei mostri,
@@ -42,7 +42,7 @@ func _ready() -> void:
 		part = Vector2i(_word("part").get_slice("/", 0).to_int(), _word("part").get_slice("/", 1).to_int())
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"necks": _check_necks, "turn": _check_turns.bind(part), "help": _check_help.bind(part), "free": _check_free, "night": _check_dark, "others": _check_others}
+	var groups: Dictionary[String, Callable] = {"necks": _check_necks, "turn": _check_turns.bind(part), "help": _check_help.bind(part), "times": _check_yanks, "free": _check_free, "night": _check_dark, "others": _check_others}
 	for title: String in groups:
 		if _word("only").is_empty() or _word("only") == title:
 			await groups[title].call()
@@ -373,6 +373,24 @@ func _check_dark() -> void:
 		await _until(func() -> bool: return not _leash().is_on())
 		await _settle(4)
 		await _is_over(called, _stage.own_place(on), on, act[0])
+
+
+# Uno strattone per colpo, nell'istante del colpo, e ogni volta un gesto diverso.
+func _check_yanks() -> void:
+	for torn: bool in [false, true]:
+		for on: int in [-1, 0]:
+			var called: String = "tempi, su %d%s" % [on, ", a quattro zampe" if torn else ""]
+			await _reach_leash(2, on, torn)
+			await _until(func() -> bool: return _hud.state.helping)
+			await _settle(30)
+			var seen: Seen = _watch()
+			_press(&"pick_1")
+			await _play_out(seen)
+			_check("%s: tre colpi, tre strattoni" % called, seen.hits.size() == 3 and seen.lands.size() == 3, "%s %s" % [seen.hits, seen.lands])
+			if seen.hits.size() == 3 and seen.lands.size() == 3:
+				_check("%s: arrivano insieme" % called, range(3).all(func(k: int) -> bool: return absf(seen.hits[k] - seen.lands[k]) <= LATE), "%s %s" % [seen.hits, seen.lands])
+			_check("%s: i tre gesti in fila" % called, seen.moves.size() == 3 and seen.moves[0] != seen.moves[1] and seen.moves[1] != seen.moves[2], str(seen.moves))
+			_check("%s: gli occhi si vedono" % called, seen.covered.is_empty(), str(seen.covered))
 
 
 # Chi non lo sa fare si chiude come una mascella.
