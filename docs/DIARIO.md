@@ -7197,3 +7197,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Recuperate due ricette degli scheletri** (terzo tasso e primo girino), rotte senza effetti nel gioco: rifatte tutte e 120, escono i file che il gioco già usa.
 - **Per provarlo**: `scenes/tests/test_elite_bones.tscn` con F6 (gli élite passano uno alla volta), o una partita qualunque; F6 dentro il gioco spegne e riaccende le ossa.
 - **Aperto**: il giudizio di Davide; gli fps sul suo PC (F1); EL3 solo col suo sì.
+
+## 2026-12-29 — Collare del clamidosauro, attacchi della rana, e i 42 disegni che mancavano
+
+- **Giudizio di Davide su EL2:** "Mi convince". Insieme, tre appunti sui mostri con le ossa.
+- **Clamidosauro 3**: il collare di fuoco non gira più. Resta chiuso mentre si carica e si spalanca al massimo nel colpo, con una seconda fiammata che esce da dietro il corpo.
+- **Rana 3**: colpo, soffio e tonfo rifatti. Prima il corpo stava quasi fermo e i nastri volavano sparsi; ora si butta avanti a palmo teso, risucchia il vento e soffia tre onde, piomba e ne manda due rasoterra.
+- **Mancavano 14 linee** (40-50, i disegni caricati per ultimi in `art/concept/bozze/`): importati tutti e 42 gli sprite. Gli scheletri arrivano a gruppi di quattro.
+- **Aperto**: i gruppi 9-12; poi EL3 degli élite.

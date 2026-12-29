@@ -223,6 +223,12 @@ Aggiunti coi gruppi 6, 7 e 8 (anche questi hanno nomi provvisori, "Cuculo 1, 2, 
 - **Forellini.** `patches()` di `rig_core.py` lavora a un terzo della risoluzione e salta i buchi di un pixel: vanno chiusi nella ricetta. Contati su tutti i fogli dei pezzi; restano 28 in `cervo_3` e 27 in `clamidosauro_2`, solo contati, da guardare se un giorno si vedono.
 - **I terzi stadi ridisegnati sono tutti nel progetto (2026-12-29)**, con le loro ossa. Cambiando un disegno del gioco cambiano insieme anche `face_rect` e `saddle_point` (`data/monsters/`) e la sua voce in `data/config/eyes.tres`: quest'ultima era rimasta vecchia per Furetto 2, Colibrì 3 e Squalo 3, col rosso degli occhi corrotti fuori posto (corretti).
 
+### Gruppi 9-12: le ultime 14 linee caricate (Davide, 2026-12-29: "mancano alcuni mostri, gli ultimi caricati")
+
+I disegni erano in `art/concept/bozze/` e non erano mai stati importati. Importati tutti e 42 il 2026-12-29 (occhi del chitone 2 e 3 riportati all'ambra, tolta l'ombra dipinta sotto il geco 3). Gruppi: 9 cactus, calamaro, rana pescatrice, chitone; 10 vespa, planaria, fregata, ragno; 11 megattera, granchio, ratto canguro, serpente; 12 geco, stella canestro. Dopo ogni gruppo un video.
+
+Lo stesso giorno, sui gruppi già fatti: il collare di fuoco del clamidosauro 3 non gira più, si spalanca come una vampata; la rana 3 attacca con tutto il corpo (colpo, soffio e tonfo rifatti), perché il suo attacco era "poco chiaro".
+
 ## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
 
 Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma a volte si sposano male come nel caso dei montoni"; "l'axolotl terzo stadio in teoria ha 4 gambe per lato e poi l'axolotl a stadio 2 in poi me lo immagino come se fluttuasse"; "ricordati che devono rispecchiare il mostro".

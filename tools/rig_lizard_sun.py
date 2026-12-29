@@ -45,8 +45,8 @@ def burst(made, flares):
             down = np.clip((when - start - 0.075 - stay) / 0.2, 0, 1)
             live = 0.05 * np.sin(TAU * 13 * when) * (up >= 1) * (down <= 0)
             size = np.maximum(size, GONE + (much - GONE) * (1 - (1 - up) ** 2) * (1 - down ** 1.6) + live)
-        t["blaze.lungo"], t["blaze.largo"] = size, size * 1.0
-        t["blaze.y"] = 20.0 * np.clip(size, 0, None)
+        t["blaze.lungo"], t["blaze.largo"] = size, size * EVEN
+        t["blaze.y"] = 19.0 * np.clip(size, 0, None)
     return made
 
 
