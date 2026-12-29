@@ -275,6 +275,8 @@ func _check_camera() -> void:
 	var fastest: float = 0.0
 	var turned: float = 0.0
 	var turns: Dictionary[Array, float] = {}
+	# Qui si misura soltanto: senza disegnare, con --fixed-fps 60, dura secondi invece di minuti.
+	RenderingServer.render_loop_enabled = false
 	for pair: Array in _pairs():
 		stage.look_at_row(pair[0])
 		await _until(func() -> bool: return not stage.is_going())
@@ -295,6 +297,7 @@ func _check_camera() -> void:
 			was = now
 		if stage.is_going():
 			fastest = INF
+	RenderingServer.render_loop_enabled = true
 	_check("la telecamera non entra mai in un muro o in un mobile", walls == 0, "%d: %s" % [walls, ", ".join(where)])
 	_check("e non fa scatti", fastest < 12.0 and turned < 330.0, "%.1f unità e %.0f gradi al secondo; svelte: %s" % [fastest, turned, turns.keys().filter(func(pair: Array) -> bool: return turns[pair] > 330.0).map(func(pair: Array) -> String: return "%s %.0f" % [pair, turns[pair]])])
 	stage.look_at_row(_board.shown().row)
