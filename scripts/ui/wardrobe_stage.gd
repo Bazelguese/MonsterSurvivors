@@ -17,10 +17,9 @@ var _row: int = 0
 # Il giro su sé stesso: quanto è voltato in più, e da quanto sta fermo.
 var _spin: float = 0.0
 var _still: float = 0.0
-# Quanto la telecamera è tirata indietro per il cappello, e di quanto è più alto del solito
+# Quanto la telecamera è tirata indietro per il cappello, e di quanto è più alto del solito.
 var _hat: float = 0.0
-# (con quello che spunta dalla schiena, e solo la testa).
-var _hat_goal: Vector2 = Vector2.ZERO
+var _hat_goal: float = 0.0
 var _blink: float = 1.0
 var _since_blink: float = INF
 var _light: float = 0.0
@@ -69,8 +68,10 @@ func forget() -> void:
 		_yard = null
 	elif _is_asked:
 		# Letta ma mai usata: chi legge in sottofondo la tiene finché non gliela si chiede.
+		# (anche se intanto la scena cambia: per questo il fotogramma si chiede al motore e non a get_tree).
+		var frames: SceneTree = Engine.get_main_loop() as SceneTree
 		while not _is_read():
-			await get_tree().process_frame
+			await frames.process_frame
 		for file: String in HubYard.files(HubYard.STREET):
 			ResourceLoader.load_threaded_get(file)
 	_is_asked = false
@@ -109,10 +110,8 @@ func dress(look: TamerLook, tamer_class: ClassData, tones: EnamelTones) -> void:
 	_tamer.act(&"", 0.0)
 	_tamer.act(CONFIG.shots[_row].pose, 0.0)
 	_light_tamer(CONFIG.tones, rim, CONFIG.light_from)
-	var pieces: Array[TamerPieceData] = look.pieces(tamer_class, _tamer.wardrobe)
-	var head: float = TamerView.top_of(pieces, [TamerPieceData.Slot.HEAD])
-	var back: float = TamerView.top_of(pieces, [TamerPieceData.Slot.DRESS])
-	_hat_goal = Vector2(maxf(maxf(head, back) - CONFIG.hat_from, 0.0), maxf(head - CONFIG.hat_from, 0.0))
+	var head: GearPieceData = look.pieces(tamer_class, _tamer.wardrobe)[GearPieceData.Slot.HEAD]
+	_hat_goal = maxf(GearOutfit.top_of(head) - CONFIG.hat_from, 0.0) if head != null else 0.0
 	if is_first:
 		_hat = _hat_wanted()
 	_still = 0.0
@@ -210,5 +209,4 @@ func _aim() -> void:
 
 
 func _hat_wanted() -> float:
-	var shot: WardrobeShot = CONFIG.shots[_row]
-	return (_hat_goal.y if shot.only_head else _hat_goal.x) * shot.hat_room
+	return _hat_goal * CONFIG.shots[_row].hat_room

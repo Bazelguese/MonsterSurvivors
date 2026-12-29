@@ -234,13 +234,17 @@ def write_piece(stem, slot, family, title, piece, cloth, clips):
     tw.write("%s/%s.tres" % (DATA, stem), (PIECE % ("%s/%s" % (ART, stem), "%s/%s" % (ART, stem), slot, family, title, str(slot == SLOTS.index("legs") and family in tw.CLOSED_BACK).lower(), needs)).encode())
 
 
-def write_wardrobe(stems):
-    lines = ['[gd_resource type="Resource" script_class="GearWardrobeData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/gear_wardrobe_data.gd" id="1"]', '[ext_resource type="Script" path="res://scripts/resources/gear_piece_data.gd" id="piece"]']
+def write_wardrobe():
+    from gear_pictures import SETS as shown
+    stems = ["%s_%s" % (who, slot) for slot in SLOTS for who in CHOICES[slot] if who]
+    lines = ['[gd_resource type="Resource" script_class="GearWardrobeData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/gear_wardrobe_data.gd" id="1"]', '[ext_resource type="Script" path="res://scripts/resources/gear_piece_data.gd" id="piece"]', '[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="set"]']
     lines += ['[ext_resource type="Resource" path="res://%s/%s.tres" id="%s"]' % (DATA, s, s) for s in ["body", "scarf"] + stems]
     lines += ['[ext_resource type="Texture2D" path="res://%s/scarf_%s.png" id="color_%s"]' % (ART, c, c) for c in tw.SCARVES]
+    lines += ['[ext_resource type="Resource" path="res://data/tamer/gear_sets/%s.tres" id="set_%s"]' % (n, n) for n in shown]
     lines += ["", "[resource]", 'script = ExtResource("1")', 'body = ExtResource("body")', 'scarf = ExtResource("scarf")',
               "scarves = Array[Texture2D]([%s])" % ", ".join('ExtResource("color_%s")' % c for c in tw.SCARVES),
-              'pieces = Array[ExtResource("piece")]([%s])' % ", ".join('ExtResource("%s")' % s for s in stems)]
+              'pieces = Array[ExtResource("piece")]([%s])' % ", ".join('ExtResource("%s")' % s for s in stems),
+              'sets = Array[ExtResource("set")]([%s])' % ", ".join('ExtResource("set_%s")' % n for n in shown)]
     tw.write("data/tamer/gear_wardrobe.tres", ("\n".join(lines) + "\n").encode())
 
 
@@ -292,7 +296,6 @@ def bake(pool):
             shapes[f] = (m, parts[f][3], parts[f][2])
     usual = built(USUAL)
     clips = tm.bake_clips(usual)
-    stems = []
     order = lambda f: (about[f][3], f)
     for slot in ("body", "scarf") + SLOTS:
         for who in [slot] if slot in ("body", "scarf") else [w for w in CHOICES[slot] if w]:
@@ -314,9 +317,9 @@ def bake(pool):
             print("%-16s %5d triangoli, %3d parti, foglio %dx%d" % (stem, len(piece.tris), len(mine), wide, tall), flush=True)
             if slot == "scarf":
                 pool.map(scarf_of, [(color, set(sizes), corners, wide, tall) for color in tw.SCARVES], 1)
-            elif slot != "body":
-                stems.append(stem)
-    write_wardrobe(stems)
+    import gear_pictures
+    gear_pictures.write(gear_pictures.every(pool))
+    gear_pictures.write_words()
     marks = pool.map(marked, [w for w, _p in found], 4)
     tw.write("%s/checks.json" % ART, json.dumps({"/".join(w[s] for s in SLOTS): m for w, m in marks}, separators=(",", ":")).encode())
 

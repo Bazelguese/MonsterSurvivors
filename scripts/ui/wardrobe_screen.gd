@@ -1,9 +1,10 @@
 class_name WardrobeScreen
 extends Control
 ## Il guardaroba del domatore, aperto dalla scelta della squadra: tiene cosa indossa, tasti e mouse, e riempie
-## WardrobeBoard che disegna. Si cambia tutto insieme o un pezzo per volta (W / S), il set con A / D; il mouse su
-## un ritratto lo fa provare, il clic lo mette. Dietro c'è la sartoria (WardrobeStage), che inquadra il pezzo che
-## si sceglie. I tasti glieli passa la schermata della squadra (take).
+## WardrobeBoard che disegna. Si cambia tutto insieme (i set interi) o un posto per volta (W / S), quale con A / D;
+## il mouse su un ritratto lo fa provare, il clic lo mette. In ogni posto si può mettere il pezzo di qualunque set,
+## anche quelli delle altre classi. Dietro c'è la sartoria (WardrobeStage), che inquadra il posto che si sceglie. I
+## tasti glieli passa la schermata della squadra (take).
 ## Gira a tempo reale.
 
 signal look_changed(look: TamerLook)
@@ -14,17 +15,20 @@ const KEYS_AT: Vector2 = Vector2(1890.0, 984.0)
 const KEYS_GAP: float = 8.0
 const MIXED: String = "Mescolato"
 
-var _wardrobe: TamerWardrobeData
+var _wardrobe: GearWardrobeData
 var _class: ClassData
 var _look: TamerLook = TamerLook.new()
-## Quello che si sta provando col mouse (null = niente), e su quale set sta il mouse.
+## Quello che si sta provando col mouse (null = niente), e su quale ritratto sta il mouse.
 var _tried: TamerLook
 var _hover: int = -1
-## I set della fila; il primo è null, gli abiti della classe.
-var _choices: Array[TamerSetData] = [null]
-## La lama: 0 = tutto, poi un pezzo.
+## La fila: su "tutto" i set interi (il primo è null, gli abiti della classe), se no quelli che in quel posto hanno
+## un pezzo loro, col proprio per primo.
+var _choices: Array[GearSetData] = [null]
+## La lama: 0 = tutto, poi un posto (GearPieceData.Slot + 1).
 var _row: int = 0
 var _cursor: int = 0
+## I pezzi da leggere prima che servano, uno per fotogramma.
+var _unread: Array[GearPieceData] = []
 
 var _board: WardrobeBoard = WardrobeBoard.new()
 var _stage: WardrobeStage = WardrobeStage.new()
@@ -32,11 +36,8 @@ var _random: ChoiceKey = ChoiceKey.new()
 var _done: ChoiceKey = ChoiceKey.new()
 
 
-func setup(wardrobe: TamerWardrobeData) -> void:
+func setup(wardrobe: GearWardrobeData) -> void:
 	_wardrobe = wardrobe
-	for one: TamerSetData in wardrobe.sets:
-		if not one.of_class:
-			_choices.append(one)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 
@@ -70,15 +71,22 @@ func open(look: TamerLook, tamer_class: ClassData) -> void:
 	_hover = -1
 	_row = 0
 	visible = true
+	_choices = choices_of(_row)
 	_find_cursor()
 	_stage.open(_row)
 	_board.wait_for(_stage.words_after())
 	_refresh(true)
 
 
-## Il guardaroba è a un passo: comincia a leggere la via.
+func _process(_delta: float) -> void:
+	if not _unread.is_empty():
+		GearOutfit.prepare(_unread.pop_back())
+
+
+## Il guardaroba è a un passo: comincia a leggere la via e i pezzi.
 func prepare() -> void:
 	_stage.prepare()
+	_unread = _wardrobe.pieces.duplicate()
 
 
 ## La partita comincia: non serve più.
@@ -133,14 +141,26 @@ func keys() -> Array[ChoiceKey]:
 	return [_random, _done]
 
 
-func choices() -> Array[TamerSetData]:
+func choices() -> Array[GearSetData]:
 	return _choices
+
+
+## Cosa si può mettere da questa lama.
+func choices_of(row: int) -> Array[GearSetData]:
+	if row == 0:
+		return ([null] as Array[GearSetData]) + _wardrobe.own_sets()
+	var mine: StringName = _own().families[row - 1]
+	var out: Array[GearSetData] = _wardrobe.sets.filter(func(one: GearSetData) -> bool: return one.has_own(row - 1) and one.id != mine)
+	out.push_front(_wardrobe.set_of(mine))
+	return out
 
 
 func _pick_row(row: int) -> void:
 	_row = row
 	_tried = null
 	_stage.look_at_row(row)
+	_choices = choices_of(row)
+	_hover = -1
 	choice_changed.emit(true)
 	_find_cursor()
 	_refresh()
@@ -159,8 +179,8 @@ func _shuffle() -> void:
 	var mixed: TamerLook = _look.copy()
 	# Sempre mescolato davvero: un set intero si sceglie già dalla fila.
 	while mixed.is_same(_look) or mixed.is_whole():
-		for slot: int in mixed.sets.size():
-			mixed.put(slot, _choices.pick_random())
+		for slot: int in mixed.families.size():
+			_put(mixed, slot, choices_of(slot + 1).pick_random())
 	_look = mixed
 	_tried = null
 	choice_changed.emit(true)
@@ -178,44 +198,62 @@ func _try(index: int) -> void:
 	_refresh()
 
 
-# Quello che indosserebbe scegliendo questo set.
+# Un pezzo in un posto. Se è quello che la classe porta di suo resta "di classe", e cambia con lei.
+func _put(worn: TamerLook, slot: int, from: GearSetData) -> void:
+	worn.put(slot, from.id if from.id != _own().families[slot] else &"")
+
+
+# Quello che indosserebbe scegliendo questo.
 func _with(index: int) -> TamerLook:
 	var out: TamerLook = _look.copy()
 	if _row == 0:
 		out.put_all(_choices[index])
 	else:
-		out.put(_row - 1, _choices[index])
+		_put(out, _row - 1, _choices[index])
 	return out
 
 
 # Il cursore parte da quello che c'è addosso.
 func _find_cursor() -> void:
-	_cursor = _choices.find(_look.sets[maxi(_row - 1, 0)])
+	_cursor = maxi(_choices.find(_whole(_look) if _row == 0 else _set_at(_look, _row - 1)), 0)
 
 
-func _own() -> TamerSetData:
-	return _class.tamer_set if _class != null else _wardrobe.sets[0]
+func _own() -> GearSetData:
+	return TamerLook.own_of(_class, _wardrobe)
 
 
-func _named(one: TamerSetData) -> String:
-	return one.title if one != null else "Di classe"
+# Il set che ha addosso intero; null anche se sono gli abiti della classe, o se è mescolato.
+func _whole(worn: TamerLook) -> GearSetData:
+	return _wardrobe.set_of(worn.families[0]) if worn.is_whole() else null
+
+
+# Di che set è il pezzo che ha in quel posto.
+func _set_at(worn: TamerLook, slot: int) -> GearSetData:
+	return _wardrobe.set_of(worn.family_at(slot, _class, _wardrobe))
 
 
 func _refresh(restart: bool = false) -> void:
 	var worn: TamerLook = _tried if _tried != null else _look
 	var index: int = _hover if _tried != null else _cursor
+	var slot: int = _row - 1
 	var shown: WardrobeBoard.Look = WardrobeBoard.Look.new()
-	for one: TamerSetData in _choices:
-		var dressed: TamerSetData = one if one != null else _own()
-		shown.faces.append(dressed.face)
-		shown.tones.append(Enamel.tinted(dressed.color))
-	shown.role = _class.display_name if _class != null else ""
 	shown.row = _row
-	shown.names[0] = _named(worn.sets[0]) if worn.is_whole() else MIXED
-	shown.from[0] = _choices.find(worn.sets[0]) if worn.is_whole() else -1
-	for slot: int in worn.sets.size():
-		shown.names[slot + 1] = _named(worn.sets[slot])
-		shown.from[slot + 1] = _choices.find(worn.sets[slot])
-	shown.phrase = (_choices[index] if _choices[index] != null else _own()).phrase
+	shown.role = _class.display_name if _class != null else ""
+	shown.is_piece = _row > 0
+	shown.is_mixed = not worn.is_whole()
+	for one: GearSetData in _choices:
+		var dressed: GearSetData = one if one != null else _own()
+		shown.faces.append(dressed.pictures[slot] if _row > 0 else dressed.face)
+		shown.tones.append(Enamel.tinted(dressed.color))
+		shown.given.append(_set_at(worn, slot) == one if _row > 0 else worn.families.has(one.id if one != null else &""))
+	var whole: GearSetData = _whole(worn)
+	shown.names.append(MIXED if shown.is_mixed else whole.title if whole != null else "Di classe")
+	shown.row_tones.append(shown.tones[index] if _row == 0 else Enamel.tinted((whole if whole != null else _own()).color))
+	for k: int in worn.families.size():
+		var here: GearSetData = _set_at(worn, k)
+		shown.names.append(here.names[k])
+		shown.row_tones.append(Enamel.tinted(here.color))
+	var looked: GearSetData = _choices[index] if _choices[index] != null else _own()
+	shown.phrase = looked.phrases[slot] if _row > 0 else looked.phrase
 	_stage.dress(worn, _class, shown.tones[index])
 	_board.fill(shown, index, restart)

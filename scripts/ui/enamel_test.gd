@@ -5,7 +5,7 @@ extends Node
 ## --shots=<cartella> (con lo schermo finto).
 
 const LINES: PackedStringArray = ["furetto_mascherato", "tasso_occhi", "medusa_ciclope", "lemure", "talpa_geode", "colibri_vortice", "lumaca_felce", "tartaruga_cyborg"]
-const FACES: PackedStringArray = ["res://art/tamer/tamer_bare_face.png", "res://art/tamer/tamer_hat_face.png", "res://art/tamer/tamer_hood_face.png"]
+const FACES: PackedStringArray = ["res://art/tamer/gear/face_bare.png", "res://art/tamer/gear/face_hat.png", "res://art/tamer/gear/face_hood.png"]
 
 var _data: Array[MonsterData] = []
 var _stage: int = 2
@@ -62,7 +62,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _show_all() -> void:
-	_medal.set_picture(load(FACES[_from % FACES.size()]), Enamel.cloth_of(load("res://art/tamer/wardrobe/scarf_ochre.png")))
+	_medal.set_picture(load(FACES[_from % FACES.size()]), Enamel.cloth_of(load("res://art/tamer/gear/scarf_ochre.png")))
 	_medal.set_life(_life, 100)
 	_medal.set_focus(45.0, 100.0)
 	_medal.set_level(3, 49.0, 60.0)
@@ -98,8 +98,8 @@ func _carve_tools() -> void:
 	for k: int in 4:
 		var at: Vector2 = Vector2(120.0 + k * 200.0, 540.0)
 		_tools.rays(PackedVector2Array([at, at + Vector2(150.0, -12.0), at + Vector2(160.0, 130.0), at + Vector2(-14.0, 140.0)]), colors.elements[k * 2], at + Vector2(70.0, 80.0), k * 0.2)
-	_tools.cloth(Vector2(960.0, 520.0), Vector2(60.0, 150.0), Enamel.cloth_of(load("res://art/tamer/wardrobe/scarf_petrol.png")), 1.0)
-	_tools.cloth(Vector2(1060.0, 520.0), Vector2(60.0, 150.0), Enamel.cloth_of(load("res://art/tamer/wardrobe/scarf_rust.png")), 2.0)
+	_tools.cloth(Vector2(960.0, 520.0), Vector2(60.0, 150.0), Enamel.cloth_of(load("res://art/tamer/gear/scarf_petrol.png")), 1.0)
+	_tools.cloth(Vector2(1060.0, 520.0), Vector2(60.0, 150.0), Enamel.cloth_of(load("res://art/tamer/gear/scarf_rust.png")), 2.0)
 	_tools.plate(PackedVector2Array([Vector2(1180, 520), Vector2(1560, 500), Vector2(1550, 650), Vector2(1170, 660)]), colors.charge, 16.0, Vector2(1180, 520), Vector2(1560, 500), 140.0, EnamelSheet.FULL, 0.0, colors.gold)
 	_tools.commit()
 

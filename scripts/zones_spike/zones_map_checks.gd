@@ -243,8 +243,8 @@ func _hand() -> void:
 	var longest: float = 0.0
 	var seen: Dictionary[String, bool] = {}
 	var bare: PackedStringArray = PackedStringArray()
-	var sets: Array[TamerSetData] = _tamer_model().wardrobe.sets
-	for one: TamerSetData in sets:
+	var sets: Array[GearSetData] = _tamer_model().wardrobe.own_sets()
+	for one: GearSetData in sets:
 		var look: TamerLook = TamerLook.new()
 		look.put_all(one)
 		_map.on_look_chosen(look)
@@ -860,7 +860,7 @@ func _opening_photos() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--set="):
 			var look: TamerLook = TamerLook.new()
-			look.put_all(_tamer_model().wardrobe.sets.filter(func(one: TamerSetData) -> bool: return not one.of_class)[int(arg.trim_prefix("--set="))])
+			look.put_all(_tamer_model().wardrobe.own_sets()[int(arg.trim_prefix("--set="))])
 			_map.on_look_chosen(look)
 			_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
 	_map.set_process(false)
@@ -878,7 +878,7 @@ func _opening_photos() -> void:
 func _hand_photos() -> void:
 	_fake()
 	_map.board().opening().hurry()
-	var sets: Array[TamerSetData] = _tamer_model().wardrobe.sets.filter(func(one: TamerSetData) -> bool: return not one.of_class)
+	var sets: Array[GearSetData] = _tamer_model().wardrobe.own_sets()
 	var spots: Array[Vector2] = [Vector2(960.0, 380.0), Vector2(420.0, 480.0), Vector2(1090.0, 500.0), Vector2(720.0, 260.0), Vector2(700.0, 760.0)]
 	# --few: solo i primi tre, per provare in fretta.
 	for k: int in 3 if OS.get_cmdline_user_args().has("--few") else sets.size() + 1:

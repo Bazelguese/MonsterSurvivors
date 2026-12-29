@@ -11,6 +11,9 @@ const GRID: Vector2i = Vector2i(4, 2)
 
 # Le forme già lette, per pezzo: cambiarsi non deve rileggere i modelli.
 static var _read: Dictionary[GearPieceData, Array] = {}
+# Figure e fogli già montati, finché qualcuno li ha addosso: partita, pausa, mappa e bivacco vestono lo stesso
+# domatore, e montarlo una volta basta.
+static var _made: Dictionary[String, WeakRef] = {}
 
 
 ## Il corpo e quello che ha addosso, nell'ordine delle caselle: corpo, sciarpa, poi i posti (null = niente).
@@ -23,8 +26,65 @@ static func layers(wardrobe: GearWardrobeData, pieces: Array[GearPieceData]) -> 
 
 
 ## Il foglio di tessuto di tutta la figura.
-static func sew(worn: Array[GearPieceData], scarf: Texture2D) -> Texture2D:
-	var sheet: Image = Image.create_empty(CELL * GRID.x, CELL * GRID.y, false, Image.FORMAT_RGBA8)
+static func sheet(worn: Array[GearPieceData], scarf: Texture2D) -> Texture2D:
+	return _once(_name_of(worn) + scarf.resource_path, _sew.bind(worn, scarf)) as Texture2D
+
+
+## La figura intera, da mettere addosso al corpo, che ha già le ossa.
+static func figure(worn: Array[GearPieceData]) -> ArrayMesh:
+	return _once(_name_of(worn), _build.bind(worn)) as ArrayMesh
+
+
+## Legge le forme di un pezzo prima che servano: la prima volta è la parte lenta.
+static func prepare(piece: GearPieceData) -> void:
+	_shape(piece)
+
+
+## Fin dove arriva in alto un pezzo, in piedi come l'ha fatto il forno.
+static func top_of(piece: GearPieceData) -> float:
+	var top: float = 0.0
+	for at: Vector3 in _shape(piece)[0][Mesh.ARRAY_VERTEX] as PackedVector3Array:
+		top = maxf(top, at.y)
+	return top
+
+
+## Dove sta sul foglio il punto più davanti della figura a quell'altezza e a quella distanza dal mezzo (x, y), in
+## piedi come l'ha fatta il forno: gli occhi, per esempio. Un pezzo ha più versioni, ognuna col suo posto sul foglio.
+static func front_spot(mesh: ArrayMesh, at: Vector2) -> Vector2:
+	var whole: Array = mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = whole[Mesh.ARRAY_VERTEX]
+	var spots: PackedVector2Array = whole[Mesh.ARRAY_TEX_UV]
+	var index: PackedInt32Array = whole[Mesh.ARRAY_INDEX]
+	var best: Vector2 = Vector2.ZERO
+	var near: float = -INF
+	for k: int in range(0, index.size(), 3):
+		var a: Vector3 = points[index[k]]
+		var b: Vector3 = points[index[k + 1]]
+		var c: Vector3 = points[index[k + 2]]
+		if not Geometry2D.point_is_inside_triangle(at, Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y)):
+			continue
+		var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(Vector3(at.x, at.y, 0.0), Vector3(a.x, a.y, 0.0), Vector3(b.x, b.y, 0.0), Vector3(c.x, c.y, 0.0))
+		var depth: float = a.z * share.x + b.z * share.y + c.z * share.z
+		if depth > near:
+			near = depth
+			best = spots[index[k]] * share.x + spots[index[k + 1]] * share.y + spots[index[k + 2]] * share.z
+	return best
+
+
+static func _name_of(worn: Array[GearPieceData]) -> String:
+	return "|".join(worn.map(func(one: GearPieceData) -> String: return one.resource_path if one != null else ""))
+
+
+static func _once(called: String, make: Callable) -> Resource:
+	var there: Resource = _made[called].get_ref() as Resource if _made.has(called) else null
+	if there == null:
+		there = make.call()
+		_made[called] = weakref(there)
+	return there
+
+
+static func _sew(worn: Array[GearPieceData], scarf: Texture2D) -> Texture2D:
+	var whole: Image = Image.create_empty(CELL * GRID.x, CELL * GRID.y, false, Image.FORMAT_RGBA8)
 	for k: int in worn.size():
 		if worn[k] == null:
 			continue
@@ -32,13 +92,12 @@ static func sew(worn: Array[GearPieceData], scarf: Texture2D) -> Texture2D:
 		if cloth.has_mipmaps():
 			cloth.clear_mipmaps()
 		cloth.convert(Image.FORMAT_RGBA8)
-		sheet.blit_rect(cloth, Rect2i(Vector2i.ZERO, cloth.get_size()), _corner(k))
-	sheet.generate_mipmaps()
-	return ImageTexture.create_from_image(sheet)
+		whole.blit_rect(cloth, Rect2i(Vector2i.ZERO, cloth.get_size()), _corner(k))
+	whole.generate_mipmaps()
+	return ImageTexture.create_from_image(whole)
 
 
-## La figura del corpo, che ha già le ossa, diventa quella intera.
-static func dress(body: MeshInstance3D, worn: Array[GearPieceData]) -> void:
+static func _build(worn: Array[GearPieceData]) -> ArrayMesh:
 	var names: Array[StringName] = []
 	for slot: int in GearPieceData.Slot.size():
 		names.append(worn[slot + 2].family if worn[slot + 2] != null else &"")
@@ -49,7 +108,7 @@ static func dress(body: MeshInstance3D, worn: Array[GearPieceData]) -> void:
 			_add(whole, worn[k], worn[k].shown(names), _corner(k))
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole)
-	body.mesh = mesh
+	return mesh
 
 
 static func _corner(k: int) -> Vector2i:

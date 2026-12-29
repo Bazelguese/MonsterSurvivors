@@ -4,8 +4,8 @@
 [ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="move_upgrades"]
 [ext_resource type="Resource" path="res://data/config/monster_health.tres" id="health_config"]
 
-[ext_resource type="Texture2D" path="res://art/tamer/tamer_bare_face.png" id="plain_face"]
-[ext_resource type="Resource" path="res://data/tamer/wardrobe.tres" id="wardrobe"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_bare.png" id="plain_face"]
+[ext_resource type="Resource" path="res://data/tamer/gear_wardrobe.tres" id="wardrobe"]
 
 [node name="Hud" type="CanvasLayer"]
 layer = 50

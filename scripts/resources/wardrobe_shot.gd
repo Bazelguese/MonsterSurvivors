@@ -9,5 +9,3 @@ extends LakeShot
 @export var spins: bool = false
 ## Con un cappello alto la telecamera si tira indietro: di quanto per ogni unità in più.
 @export_range(0.0, 4.0, 0.05) var hat_room: float = 1.0
-## Conta solo la testa, non quello che spunta dalla schiena.
-@export var only_head: bool = false

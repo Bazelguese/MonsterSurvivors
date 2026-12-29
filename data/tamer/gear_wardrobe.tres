@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/gear_wardrobe_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/gear_piece_data.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="set"]
 [ext_resource type="Resource" path="res://data/tamer/gear/body.tres" id="body"]
 [ext_resource type="Resource" path="res://data/tamer/gear/scarf.tres" id="scarf"]
 [ext_resource type="Resource" path="res://data/tamer/gear/hat_head.tres" id="hat_head"]
@@ -35,6 +36,12 @@
 [ext_resource type="Texture2D" path="res://art/tamer/gear/scarf_rose.png" id="color_rose"]
 [ext_resource type="Texture2D" path="res://art/tamer/gear/scarf_sun.png" id="color_sun"]
 [ext_resource type="Texture2D" path="res://art/tamer/gear/scarf_black.png" id="color_black"]
+[ext_resource type="Resource" path="res://data/tamer/gear_sets/hood.tres" id="set_hood"]
+[ext_resource type="Resource" path="res://data/tamer/gear_sets/hat.tres" id="set_hat"]
+[ext_resource type="Resource" path="res://data/tamer/gear_sets/bare.tres" id="set_bare"]
+[ext_resource type="Resource" path="res://data/tamer/gear_sets/raven.tres" id="set_raven"]
+[ext_resource type="Resource" path="res://data/tamer/gear_sets/diver.tres" id="set_diver"]
+[ext_resource type="Resource" path="res://data/tamer/gear_sets/stag.tres" id="set_stag"]
 
 [resource]
 script = ExtResource("1")
@@ -42,3 +49,4 @@ body = ExtResource("body")
 scarf = ExtResource("scarf")
 scarves = Array[Texture2D]([ExtResource("color_ochre"), ExtResource("color_rust"), ExtResource("color_petrol"), ExtResource("color_moss"), ExtResource("color_night"), ExtResource("color_bone"), ExtResource("color_rose"), ExtResource("color_sun"), ExtResource("color_black")])
 pieces = Array[ExtResource("piece")]([ExtResource("hat_head"), ExtResource("hood_head"), ExtResource("raven_head"), ExtResource("diver_head"), ExtResource("stag_head"), ExtResource("hat_shoulders"), ExtResource("hood_shoulders"), ExtResource("raven_shoulders"), ExtResource("diver_shoulders"), ExtResource("stag_shoulders"), ExtResource("hat_chest"), ExtResource("raven_chest"), ExtResource("diver_chest"), ExtResource("stag_chest"), ExtResource("hat_arms"), ExtResource("raven_arms"), ExtResource("diver_arms"), ExtResource("stag_arms"), ExtResource("hat_legs"), ExtResource("raven_legs"), ExtResource("diver_legs"), ExtResource("stag_legs")])
+sets = Array[ExtResource("set")]([ExtResource("set_hood"), ExtResource("set_hat"), ExtResource("set_bare"), ExtResource("set_raven"), ExtResource("set_diver"), ExtResource("set_stag")])

@@ -4,10 +4,11 @@ extends Node
 ## Dopo --: --class=0|1|2 la classe (Specialista, Stratega, Cacciatore), --quit-at-end;
 ## con lo schermo finto --shots=<cartella> lo fotografa da lontano, nel Focus e in sella, e
 ## --hour=0|1|2 cambia la luce (Ferro, Ruggine, Notte), --light=0|1|2 quella ai suoi piedi
-## (niente, disco come i mostri, lanterna). --look=N lo veste nel guardaroba col set N (1-12). Si lancia con --fixed-fps 60.
+## (niente, disco come i mostri, lanterna). --tour lo fa correre e cavalcare, da filmare.
+## --look=N lo veste nel guardaroba col set N (1-3), --look=mix coi pezzi mescolati. Si lancia con --fixed-fps 60.
 
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
-const HEADS: PackedStringArray = ["bare", "hood", "hat"]
+const HEADS: Array[StringName] = [&"bare", &"hood", &"hat"]
 const STEP_FRAMES: int = 40
 const LIGHTS: Array[Color] = [Color.WHITE, Color(1.0, 0.78, 0.45, 0.35), Color(1.0, 0.72, 0.34, 0.5)]
 
@@ -24,7 +25,7 @@ var _class: int = 0
 var _hour: int = 0
 var _shots: String = ""
 var _light: int = -1
-var _look: int = 0
+var _look: String = "0"
 var _checks: int = 0
 var _wrong: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -44,7 +45,7 @@ func _ready() -> void:
 		elif arg.begins_with("--light="):
 			_light = int(arg.trim_prefix("--light="))
 		elif arg.begins_with("--look="):
-			_look = int(arg.trim_prefix("--look="))
+			_look = arg.trim_prefix("--look=")
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
 	_run.call_deferred()
@@ -59,9 +60,11 @@ func _run() -> void:
 	# lanciata con --fixed-fps, e questo si toglie se nel gioco arrivano particelle della scheda.
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	if _look > 0:
+	if _look == "mix":
+		SquadSelect._look = _wanted()
+	elif int(_look) > 0:
 		await _key(KEY_G)
-		for n: int in _look:
+		for n: int in int(_look):
 			await _key(KEY_D)
 		await _key(KEY_ENTER)
 	var monsters: int = [3, 4, 2][_class]
@@ -72,6 +75,10 @@ func _run() -> void:
 		_day._ahead = _day.config.hours[_hour].from + _day.config.hour_seconds
 	if _light >= 0:
 		_tamer._model.set_feet_light(LIGHTS[_light], [0.0, 1.0, 2.4][_light], [0.0, 0.0, 1.0][_light])
+	if "--tour" in OS.get_cmdline_user_args():
+		await _tour()
+		get_tree().quit()
+		return
 	await _look_checks()
 	await _move_checks()
 	await _ride_checks()
@@ -83,14 +90,33 @@ func _run() -> void:
 		get_tree().quit(1 if _wrong > 0 else 0)
 
 
+# --tour, da filmare con --write-movie e --fixed-fps 30: corre, dà un ordine, sale in sella e galoppa.
+func _tour() -> void:
+	RenderingServer.render_loop_enabled = true
+	print("TAGLIO %d" % Engine.get_process_frames())
+	await _frames(40)
+	for step: Array in [[[&"move_down"], 40], [[&"move_right"], 45], [[&"move_up"], 40], [[&"move_left"], 40]]:
+		for way: StringName in step[0]:
+			Input.action_press(way)
+		await _frames(step[1])
+		for way: StringName in step[0]:
+			Input.action_release(way)
+	await _frames(20)
+	_tamer.on_technique_launched(0, _squad._techniques[0], _at(), _at(), _at() + Vector2(4.0, 4.0))
+	await _frames(45)
+	_ride._mount(0)
+	Input.action_press(&"move_right")
+	await _frames(90)
+	Input.action_release(&"move_right")
+	await _frames(25)
+
+
 func _look_checks() -> void:
 	var model: TamerModel = _tamer._model
 	_check("al posto della capsula c'è il modello", model != null and _tamer.get_node_or_null(^"Body") == null)
-	if _look > 0:
-		_check("indossa il set scelto nel guardaroba", _tamer._look.is_whole() and _tamer._look.sets[0] == _wardrobe()[_look] and model.cloth.resource_path.is_empty() and model.triangles() > 3000, "%s, %d triangoli" % [_tamer._look.sets[0].title, model.triangles()])
-		_check("e lo sa anche la fotografia per il duello", ($Main/DuelGate as DuelGate).snapshot().tamer_look == _tamer._look)
-	else:
-		_check("la testa è quella della classe", model.cloth.resource_path.contains(HEADS[_class]), model.cloth.resource_path.get_file())
+	var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[_class]
+	_check("indossa quello che si è scelto, sopra gli abiti della classe", _tamer._look.families == _wanted().families and LookSamples.is_worn(model, _wanted(), tamer_class) and tamer_class.tamer_gear.id == HEADS[_class], "%s, %d triangoli" % [_tamer._look.families, model.triangles()])
+	_check("e lo sa anche la fotografia per il duello", ($Main/DuelGate as DuelGate).snapshot().tamer_look == _tamer._look)
 	_check("il corpo è quello nuovo, e si disegna", _tamer._body == model.body() and _tamer._body.is_visible_in_tree())
 	_check("i piedi sono sul terreno", absf(model.global_position.y - _tamer.terrain.height_at(_at())) < 0.01)
 	_check("l'ombra conosce le colline", float(model._shadow.get_shader_parameter(&"terrain_size")) > 0.0)
@@ -195,8 +221,8 @@ func _hurt_checks() -> void:
 
 # --- Attrezzi ------------------------------------------------------------------------------
 
-func _wardrobe() -> Array[TamerSetData]:
-	return ($Main/SquadSelect as SquadSelect).wardrobe_screen()._choices
+func _wanted() -> TamerLook:
+	return LookSamples.named(_look, ($Main/SquadSelect as SquadSelect).wardrobe)
 
 
 func _head_height() -> float:
@@ -230,7 +256,7 @@ func _shot(called: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	for n: int in 4:
 		await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%d%d%s%s_%s.png" % [_shots, _class, _hour, "" if _look == 0 else "_set%d" % _look, "" if _light < 0 else "_%d" % _light, called])
+	get_viewport().get_texture().get_image().save_png("%s/%d%d%s%s_%s.png" % [_shots, _class, _hour, "" if _look == "0" else "_set%s" % _look, "" if _light < 0 else "_%d" % _light, called])
 	RenderingServer.render_loop_enabled = false
 
 

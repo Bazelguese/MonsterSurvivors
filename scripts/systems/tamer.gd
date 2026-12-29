@@ -147,7 +147,7 @@ func on_look_chosen(look: TamerLook) -> void:
 
 ## Da collegare al segnale class_chosen della schermata di scelta: ogni classe ha la sua testa.
 func on_class_chosen(tamer_class: ClassData) -> void:
-	if _model == null or tamer_class == null or tamer_class.tamer_model == null:
+	if _model == null or tamer_class == null:
 		return
 	_model.wear_look(_look, tamer_class)
 	_body = _model.body()

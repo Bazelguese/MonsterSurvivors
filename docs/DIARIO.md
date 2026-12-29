@@ -6963,3 +6963,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La prova della stoffa (`ClothClip`) è otto volte più veloce, con lo stesso risultato di prima spigolo per spigolo.
 - Provato: 249 figure montate dal gioco identiche a quelle intere del forno; polsi, gomiti e collo chiusi in tutte le 1920 combinazioni; 33 figure in cui ogni pezzo incontra ogni pezzo degli altri posti, in tutti i movimenti, mai stoffa bucata; cambiarsi costa circa 20 ms. Vetrina, camerino dei set (parti 0, 2, 4, 5, 8, 12) e corpo base come prima.
 - Aperto: giudizio di Davide sul video. Poi E5b (la sartoria coi cinque posti e la partita). Fps sul suo PC in E5c: coi pezzi nuovi il domatore ha il doppio dei triangoli.
+
+## 2026-12-29 — Equipaggiamento a pezzi, E5b: guardaroba e partita
+
+- Davide su E5a: "Molto belli". Nella sartoria le lame ora sono sei (tutto, testa, spalle, busto, braccia, gambe), ognuna con la sua inquadratura; nella fila in basso c'è il ritratto di ogni pezzo da solo, e ogni pezzo ha un nome e una frase suoi. In ogni posto si può mettere anche quello delle altre classi. I nove set non divisi non si vedono più.
+- Il domatore a cinque posti è in partita, sella, prima schermata, titolo, pausa, bivacco e medaglione, vestito di classe compreso. Anche il lago delle domande e il duello, che passano dalla stessa porta.
+- Trovato e corretto: chiudendo il guardaroba mentre la via si stava ancora leggendo, al cambio di scena usciva un errore (difetto di prima). Nel lago la persona corrotta aveva perso gli occhi rossi, perché il viso nuovo sta altrove sul foglio: ora il posto si cerca sulla figura.
+- Provato: guardaroba 60 (67 con lo schermo), prima schermata, partita con le tre classi e coi pezzi mescolati, sella con le otto linee, pausa, bivacco, titolo, passaggi fra le scene, mappa, domande, collezione, hub, fine partita: 0 sbagliati.
+- Aperto: giudizio di Davide. Poi E5c: duello e scene del boss, mano della mappa, prova generale, fps sul suo PC, unione.

@@ -9,7 +9,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## camera: come si muove la camera mentre il boss colpisce (DuelBlowViews); --tell scrive le misure.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
-## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
+## --look=N: il domatore ha addosso il set N del guardaroba (1-3), o --look=mix.
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
 ## Con --acts=latrato,3,1,1/... solo quelli (attacco, mostri, su chi, scelta).
 
@@ -20,7 +20,7 @@ const LATE: float = 0.051
 ## Nella presa lui si muove prima degli altri (DuelBoss.moves_first): un fotogramma in più.
 const LATE_GRAB: float = LATE + 0.0167
 
-const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
+const WARDROBE: GearWardrobeData = preload("res://data/tamer/gear_wardrobe.tres")
 
 var _clock: float = 0.0
 var _look: TamerLook
@@ -42,8 +42,7 @@ func _ready() -> void:
 		if arg.begins_with("--part="):
 			part = Vector2i(arg.trim_prefix("--part=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
 		if arg.begins_with("--look="):
-			_look = TamerLook.new()
-			_look.put_all(WARDROBE.sets[arg.trim_prefix("--look=").to_int()])
+			_look = LookSamples.named(arg.trim_prefix("--look="), WARDROBE)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--tour-dark="):
 			await _tour_dark(arg.trim_prefix("--tour-dark=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())

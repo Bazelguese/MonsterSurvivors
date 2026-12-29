@@ -7,6 +7,8 @@ extends Resource
 @export var scarf: GearPieceData
 @export var scarves: Array[Texture2D] = []
 @export var pieces: Array[GearPieceData] = []
+## I set, coi vestiti delle classi per primi: nomi, frasi, ritratti (tools/gear_pictures.py).
+@export var sets: Array[GearSetData] = []
 
 
 ## I pezzi che possono stare in un posto.
@@ -20,3 +22,16 @@ func piece(family: StringName, slot: int) -> GearPieceData:
 		if one.slot == slot and one.family == family:
 			return one
 	return null
+
+
+## Il set con questo nome.
+func set_of(id: StringName) -> GearSetData:
+	for one: GearSetData in sets:
+		if one.id == id:
+			return one
+	return null
+
+
+## I set che non sono di una classe.
+func own_sets() -> Array[GearSetData]:
+	return sets.filter(func(one: GearSetData) -> bool: return not one.of_class)

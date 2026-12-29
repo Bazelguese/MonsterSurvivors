@@ -4,7 +4,7 @@ extends Resource
 
 ## Il posto nella via delle botteghe (HubConfig), sul pavimento.
 @export var place: Vector2 = Vector2(-15.0, 0.2)
-## Da dove si arriva la prima volta e in quanto, e un'inquadratura per lama: tutto, testa, mani, vestito.
+## Da dove si arriva la prima volta e in quanto, e un'inquadratura per lama: tutto, testa, spalle, busto, braccia, gambe.
 @export var arrival: WardrobeShot
 @export var arrival_seconds: float = 3.2
 @export var shots: Array[WardrobeShot] = []

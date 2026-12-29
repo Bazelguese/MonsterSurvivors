@@ -34,7 +34,7 @@ Si fa la terza: il forno trova da solo da quali vicini dipende ogni pezzo e ne s
 
 Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale solo alla fine**, così il gioco non resta mai vestito a metà.
 
-### E5a. Il camerino (fatto il 2026-12-28, aspetta il giudizio di Davide)
+### E5a. Il camerino (fatto il 2026-12-28; giudizio, 2026-12-29: "Molto belli")
 
 - Forno: `tamer_gear.py` scrive in `art/tamer/gear/` e `data/tamer/` corpo e pezzi con le loro versioni.
 - Gioco: `TamerPieceData` coi cinque posti e le versioni (per quali vicini vale ognuna), `TamerOutfit` a sei pezzi.
@@ -44,7 +44,7 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - **Lui vede:** un video col domatore che si cambia a caso, fermo e in corsa.
 - **Com'è venuto:** il forno è un file suo, `tools/gear_bake.py`; nel gioco i pezzi sono `GearPieceData` e li monta `GearOutfit`, accanto a quelli del guardaroba di oggi, che così non è stato toccato (in E5b ne resta uno solo). Il foglio di tessuto è 2048 x 1024. Il confronto col forno è su 249 figure, polsi, gomiti e collo su tutte le 1920, la stoffa su 33 figure in cui ogni pezzo incontra ogni pezzo degli altri posti. Al più 10.562 triangoli (oggi 2.700-4.700): gli fps si misurano in E5c.
 
-### E5b. Il guardaroba e la partita
+### E5b. Il guardaroba e la partita (fatto il 2026-12-29, aspetta il giudizio di Davide)
 
 - **Il guardaroba c'è già e non si rifà** (Davide, 2026-12-28: "C'è già il guardaroba, controlla"): è la sartoria nella via delle botteghe, approvata da lui in un'altra chat (PR 217, unita il 2026-12-28). Restano luogo, luce, telecamera senza stacchi, bande nere, lame, nome grande, tasti. Si aggiunge solo:
   - **due lame:** da "tutto, testa, mani, vestito" a "tutto, testa, spalle, busto, braccia, gambe" (`ROWS` di `WardrobeBoard`; le lame vanno strette o avvicinate, perché sotto c'è il nome);
@@ -55,6 +55,7 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - Partita e sella col modello nuovo, prima schermata, titolo, pausa, bivacco, volto nel medaglione.
 - **Prove:** guardaroba, prima schermata, domatore nella partita, sella con tutte le linee, pausa, bivacco, titolo.
 - **Lui vede:** la sartoria filmata coi cinque posti, e una corsa nella brughiera con un domatore mescolato.
+- **Com'è venuto:** i set intesi come abiti sono `GearSetData` (nomi, frasi e ritratti di ogni pezzo, da `tools/gear_pictures.py`), e in ogni posto il pezzo della propria classe sta per primo. Il lago delle domande è passato qui invece che in E5c, perché usava la stessa sciarpa del gioco; il duello si veste già dai pezzi, ma le sue prove restano in E5c. I modelli interi delle tre classi non li usa più il gioco: li tiene solo la vetrina, e si tolgono in E5c.
 
 ### E5c. Il duello, le scene e la prova generale
 

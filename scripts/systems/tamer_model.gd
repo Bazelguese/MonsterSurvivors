@@ -7,14 +7,14 @@ extends Node3D
 
 @export var config: TamerModelConfig
 @export var shade_config: SpriteShadeConfig
-@export var model_scene: PackedScene
-@export var cloth: Texture2D
 @export var body_shader: Shader
 @export var outline_shader: Shader
 @export var shadow_shader: Shader
 @export var light_shader: Shader
-## I set che può indossare (wear_look).
-@export var wardrobe: TamerWardrobeData
+## I pezzi che può indossare (wear_look).
+@export var wardrobe: GearWardrobeData
+## Il foglio di tessuto che ha addosso adesso.
+var cloth: Texture2D
 
 const IDLE: StringName = &"idle"
 const RUN: StringName = &"run"
@@ -104,15 +104,15 @@ var _over_leaned: float = 0.0
 
 func _ready() -> void:
 	_build_light()
-	wear(model_scene, cloth)
+	wear_look(null, null)
 
 
-## Mette un altro aspetto (stesso scheletro, stessi movimenti).
+## Mette un modello intero (stesso scheletro, stessi movimenti): lo usano solo le vetrine.
 func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_put_on(new_model, new_cloth, [])
 
 
-## Lo veste a pezzi (testa, mani, vestito), col colore della sciarpa.
+## Lo veste coi pezzi dei set non ancora divisi (testa, mani, vestito): solo nel loro camerino.
 func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerPieceData]) -> void:
 	var cloths: Array[Texture2D] = [scarf]
 	for piece: TamerPieceData in pieces:
@@ -120,19 +120,17 @@ func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerP
 	_put_on(body_model, TamerOutfit.sew(cloths), pieces)
 
 
-## Lo veste coi pezzi di equipaggiamento sopra il corpo base (docs/superpowers/plans/2026-12-28-equipaggiamento-e5-nel-gioco.md).
-## Per ora lo usa solo il camerino dei pezzi.
+## Lo veste coi pezzi di equipaggiamento sopra il corpo base, uno per posto (null = niente).
 func wear_gear(gear: GearWardrobeData, scarf: Texture2D, pieces: Array[GearPieceData]) -> void:
 	var worn: Array[GearPieceData] = GearOutfit.layers(gear, pieces)
-	_put_on(gear.body.model, GearOutfit.sew(worn, scarf), [], worn)
+	_put_on(gear.body.model, GearOutfit.sheet(worn, scarf), [], worn)
 
 
-## Quello che ha scelto nel guardaroba, sopra gli abiti della classe; senza scelta è il domatore di sempre.
+## Quello che ha scelto nel guardaroba, sopra gli abiti della classe: l'unica porta da cui si veste nel gioco.
+## Senza scelta (look = null) porta quelli della classe; senza classe quelli del primo set.
 func wear_look(look: TamerLook, tamer_class: ClassData) -> void:
-	if look != null and not look.is_plain():
-		wear_pieces(wardrobe.body, look.scarf(tamer_class, wardrobe), look.pieces(tamer_class, wardrobe))
-	elif tamer_class != null and tamer_class.tamer_model != null:
-		wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	var worn: TamerLook = look if look != null else TamerLook.new()
+	wear_gear(wardrobe, worn.scarf(tamer_class, wardrobe), worn.pieces(tamer_class, wardrobe))
 
 
 func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData], gear: Array[GearPieceData] = []) -> void:
@@ -146,7 +144,7 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 	if not pieces.is_empty():
 		TamerOutfit.dress(_mesh, pieces)
 	if not gear.is_empty():
-		GearOutfit.dress(_mesh, gear)
+		_mesh.mesh = GearOutfit.figure(gear)
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo diamo noi, così in Focus rallenta con tutto il resto.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
