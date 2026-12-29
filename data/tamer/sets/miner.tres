@@ -9,7 +9,6 @@ title = "Minatore"
 phrase = "Elmetto ammaccato con la lampada accesa, nocche di pietra, il piccone sulla schiena."
 color = Color(0.851, 0.541, 0.169, 1)
 face = ExtResource("face")
-of_class = false
 head_file = "res://data/tamer/pieces/head_miner.tres"
 hands_file = "res://data/tamer/pieces/hands_miner.tres"
 dress_file = "res://data/tamer/pieces/dress_miner.tres"

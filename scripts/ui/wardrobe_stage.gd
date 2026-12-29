@@ -17,10 +17,6 @@ var _row: int = 0
 # Il giro su sé stesso: quanto è voltato in più, e da quanto sta fermo.
 var _spin: float = 0.0
 var _still: float = 0.0
-# Quanto la telecamera è tirata indietro per il cappello, e di quanto è più alto del solito
-var _hat: float = 0.0
-# (con quello che spunta dalla schiena, e solo la testa).
-var _hat_goal: Vector2 = Vector2.ZERO
 var _blink: float = 1.0
 var _since_blink: float = INF
 var _light: float = 0.0
@@ -52,9 +48,9 @@ func open(row: int) -> void:
 	_still = 0.0
 	_light = 0.0
 	_blink = 1.0
-	_path.cut_to(CONFIG.shots[row] if _was_seen else CONFIG.arrival)
+	_path.cut_to(_framed(row) if _was_seen else CONFIG.arrival)
 	if not _was_seen:
-		var long: WardrobeShot = CONFIG.shots[row].duplicate() as WardrobeShot
+		var long: WardrobeShot = _framed(row)
 		long.travel = CONFIG.arrival_seconds
 		_path.go(long)
 	_pose(true)
@@ -69,8 +65,10 @@ func forget() -> void:
 		_yard = null
 	elif _is_asked:
 		# Letta ma mai usata: chi legge in sottofondo la tiene finché non gliela si chiede.
+		# (anche se intanto la scena cambia: per questo il fotogramma si chiede al motore e non a get_tree).
+		var frames: SceneTree = Engine.get_main_loop() as SceneTree
 		while not _is_read():
-			await get_tree().process_frame
+			await frames.process_frame
 		for file: String in HubYard.files(HubYard.STREET):
 			ResourceLoader.load_threaded_get(file)
 	_is_asked = false
@@ -92,7 +90,7 @@ func look_at_row(row: int) -> void:
 	_row = row
 	_still = 0.0
 	_spin = 0.0
-	_path.go(CONFIG.shots[row])
+	_path.go(_framed(row))
 	_pose(false)
 
 
@@ -101,7 +99,6 @@ func dress(look: TamerLook, tamer_class: ClassData, tones: EnamelTones) -> void:
 	var rim: Color = CONFIG.tones.rim.lerp(tones.tones[3], CONFIG.rim_of_set)
 	if _worn != null and _worn.is_same(look) and _class == tamer_class:
 		return
-	var is_first: bool = _worn == null
 	_worn = look.copy()
 	_class = tamer_class
 	_tamer.wear_look(look, tamer_class)
@@ -109,12 +106,7 @@ func dress(look: TamerLook, tamer_class: ClassData, tones: EnamelTones) -> void:
 	_tamer.act(&"", 0.0)
 	_tamer.act(CONFIG.shots[_row].pose, 0.0)
 	_light_tamer(CONFIG.tones, rim, CONFIG.light_from)
-	var pieces: Array[TamerPieceData] = look.pieces(tamer_class, _tamer.wardrobe)
-	var head: float = TamerView.top_of(pieces, [TamerPieceData.Slot.HEAD])
-	var back: float = TamerView.top_of(pieces, [TamerPieceData.Slot.DRESS])
-	_hat_goal = Vector2(maxf(maxf(head, back) - CONFIG.hat_from, 0.0), maxf(head - CONFIG.hat_from, 0.0))
-	if is_first:
-		_hat = _hat_wanted()
+	_refit()
 	_still = 0.0
 	_spin = 0.0
 	if is_running() and _since_blink >= CONFIG.blink_rest:
@@ -137,7 +129,6 @@ func _process(delta: float) -> void:
 	_tell_light()
 	_turn_round(delta)
 	_path.advance(delta)
-	_hat = lerpf(_hat, _hat_wanted(), 1.0 - exp(-delta / CONFIG.hat_seconds))
 	_aim()
 	_yard.live(delta, _tamer.position)
 	_mirror.follow(_camera, Vector2(_world.size), HUB.mirror_share)
@@ -156,6 +147,12 @@ func spun() -> float:
 
 func worn() -> TamerLook:
 	return _worn
+
+
+## Corpo, sciarpa e un pezzo per posto, come li monta GearOutfit.
+func pieces() -> Array[GearPieceData]:
+	var look: TamerLook = _worn if _worn != null else TamerLook.new()
+	return GearOutfit.layers(_tamer.wardrobe, look.pieces(_class, _tamer.wardrobe))
 
 
 # --- Dentro -------------------------------------------------------------------------------------
@@ -206,9 +203,22 @@ func _aim() -> void:
 	var look: Basis = _path.basis()
 	_camera.fov = _path.fov()
 	_camera.basis = look
-	_camera.position = _place() + _path.eye() + look.z * _hat + Vector3.UP * _hat * CONFIG.hat_lift
+	_camera.position = _place() + _path.eye()
 
 
-func _hat_wanted() -> float:
-	var shot: WardrobeShot = CONFIG.shots[_row]
-	return (_hat_goal.y if shot.only_head else _hat_goal.x) * shot.hat_room
+# L'inquadratura di una lama col pezzo che si guarda al suo posto.
+func _framed(row: int) -> WardrobeShot:
+	return WardrobeFraming.fitted(CONFIG.shots[row], row, pieces(), _tamer, CONFIG.room)
+
+
+# Cambiato quello che ha addosso, la telecamera si aggiusta; se era in viaggio ci arriva quando doveva.
+func _refit() -> void:
+	if not is_running():
+		return
+	var shot: WardrobeShot = _framed(_row)
+	var rest: float = _path.left() / shot.travel
+	shot.travel = maxf(_path.left(), CONFIG.refit_seconds)
+	shot.side = 0
+	shot.rise *= rest
+	shot.apart = lerpf(1.0, shot.apart, rest)
+	_path.go(shot)

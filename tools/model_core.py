@@ -478,6 +478,8 @@ def write_glb(path, model, png, clips, fps, name="Tamer", every=False, skinned=N
         JOINTS_0=accessor(model.joints, "VEC4", 5123, 34962),
         WEIGHTS_0=accessor(model.amounts, "VEC4", 5126, 34962)),
         indices=accessor(model.tris.reshape(-1), "SCALAR", 5123, 34963), material=0)
+    if getattr(model, "scrap", None) is not None:             # di quale parte è ogni punto (gear_bake.py)
+        prim["attributes"]["TEXCOORD_1"] = accessor(np.stack([model.scrap, np.zeros(len(model.scrap))], 1), "VEC2", 5126, 34962)
     if not skinned:
         prim["attributes"].pop("JOINTS_0"), prim["attributes"].pop("WEIGHTS_0")
     binds = []

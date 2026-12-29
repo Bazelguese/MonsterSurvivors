@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_hat.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hat_head.png" id="head"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hat_shoulders.png" id="shoulders"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hat_chest.png" id="chest"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hat_arms.png" id="arms"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hat_legs.png" id="legs"]
+
+[resource]
+script = ExtResource("1")
+id = &"hat"
+title = "Cappello"
+phrase = "Il cappello di sempre."
+color = Color(0.604, 0.541, 0.369, 1)
+face = ExtResource("face")
+of_class = true
+families = Array[StringName]([&"hat", &"hat", &"hat", &"hat", &"hat"])
+names = PackedStringArray("Cappello", "Bavero", "Cappotto", "Guantone", "Falde e stivali")
+phrases = PackedStringArray("Tesa larga e un nastro ocra: tiene gli occhi in ombra.", "Alto e rigido, contro il vento della brughiera.", "Lana grigia, una fodera rossa che si vede quando corre.", "Cuoio spesso fino al gomito: ci si può posare qualunque creatura.", "Le code del cappotto e un paio di stivali che ne hanno viste tante.")
+pictures = Array[Texture2D]([ExtResource("head"), ExtResource("shoulders"), ExtResource("chest"), ExtResource("arms"), ExtResource("legs")])

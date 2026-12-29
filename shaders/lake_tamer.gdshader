@@ -27,6 +27,9 @@ uniform float lost = 0.0;
 uniform float there = 1.0;
 // Dove sono i suoi occhi nel foglio: il centro del primo e del secondo.
 uniform vec4 eye_spots = vec4(-1.0);
+// Quanto è grande il foglio e quanto è largo e alto mezzo occhio, in pixel.
+uniform vec2 sheet_pixels = vec2(2048.0, 1024.0);
+uniform vec2 eye_pixels = vec2(4.8, 2.1);
 uniform float clock = 0.0;
 uniform sampler2D own_sheet : source_color, filter_nearest_mipmap;
 
@@ -69,11 +72,11 @@ void fragment() {
 	vec3 shine = paint.rgb;
 	if (lost > 0.5) {
 		// Occhi rossi, inclinati verso il naso, con un po' di brace attorno.
-		vec2 one = (UV - eye_spots.xy) * vec2(1.0, 1.0);
-		vec2 two = (UV - eye_spots.zw) * vec2(-1.0, 1.0);
+		vec2 one = (UV - eye_spots.xy) * sheet_pixels;
+		vec2 two = (UV - eye_spots.zw) * sheet_pixels * vec2(-1.0, 1.0);
 		vec2 off = dot(one, one) < dot(two, two) ? one : two;
 		off.y -= off.x * 0.35;
-		float near = length(off / vec2(0.0056, 0.0024));
+		float near = length(off / eye_pixels);
 		glows = smoothstep(1.35, 0.9, near);
 		color += vec3(0.55, 0.02, 0.02) * exp(-near * 1.1);
 	}

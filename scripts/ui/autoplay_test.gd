@@ -44,6 +44,7 @@ extends Node
 ##   --squad=scintillo,gocciolo,ciottolo   i 3 mostri: nome di uno stadio o del
 ##                                         file (furetto, medusa, talpa, ...)
 ##   --class=specialista                   specialista, stratega o cacciatore
+##   --look=1                              cosa indossa il domatore (LookSamples: 1-3 un set, mix; senza, il vestito della classe)
 ##   --start-moves=flare+rend/random/-     le 2 mosse d'inizio di ogni mostro,
 ##                                         nell'ordine di --squad, separati da /:
 ##                                         nome della mossa o del file (con _ al
@@ -223,6 +224,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 
 var _squad_names: PackedStringArray = DEFAULT_SQUAD
 var _class_name: String = DEFAULT_CLASS
+var _look: String = ""
 var _start_moves: PackedStringArray = PackedStringArray()  # una voce per mostro di --squad
 var _fast_levels: float = 0.0  # 0 = spento
 var _focus_every: float = FOCUS_EVERY
@@ -495,6 +497,8 @@ func _read_args() -> void:
 			_squad_names = arg.trim_prefix("--squad=").to_lower().split(",", false)
 		elif arg.begins_with("--class="):
 			_class_name = arg.trim_prefix("--class=").to_lower()
+		elif arg.begins_with("--look="):
+			_look = arg.trim_prefix("--look=")
 		elif arg.begins_with("--start-moves="):
 			_start_moves = arg.trim_prefix("--start-moves=").to_lower().split("/", true)
 		elif arg == "--fast-levels":
@@ -627,6 +631,8 @@ func _choose_squad() -> void:
 	if class_index < 0:
 		_refuse("la classe '%s' non c'è (cacciatore, specialista, stratega)" % _class_name)
 		return
+	if not _look.is_empty():
+		_select._look = LookSamples.named(_look, _select.wardrobe)
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
 	var size: int = _select._field_size()
 	picked = picked.slice(0, size)
