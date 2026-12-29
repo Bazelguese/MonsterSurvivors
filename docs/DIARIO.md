@@ -7539,6 +7539,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale una seconda volta, a lavoro finito** (554852fe: otto mostri nuovi, frutti, carte dove si gioca). Adattato: in `nearest_enemy_position` il punto da cui parte il colpo va dopo il parametro nuovo della falena; le mosse contate sono 133; le sagome viola si controllano anche sulle otto linee nuove, e chi tira anche sul barracuda (canyon 372 controlli su 372).
 - **Dopo l'unione:** senza mappa le impronte sono ancora sette uguali su otto; il giro dell'orda costa dal 4 al 9% in meno del ramo principale (300 e 2000 nemici al guado). Aperto: coi frutti, i colpi che saltano, inseguono, riappaiono, scattano dalla guardia o vengono da un compagno scelgono chi colpire senza guardare le rocce.
 
+## 2026-12-29 — La pagina del quarto gruppo di mostri (da approvare)
+
+- **Fatto**, su richiesta di Davide: nella wiki delle mosse la pagina "Il quarto gruppo", con cavalluccio, cervo, scoiattolo volante e clamidosauro. Per ognuno: attacco base, meccanica coi numeri (orda e duello), tre passive, quando evolve, una squadra per provarlo. In fondo i livelli delle mosse e Hoist, che arriva col cervo. Copia in `docs/nuovo_sistema/gli_altri_mostri.md`. **Nel gioco non c'è ancora niente.**
+- **Scelte di Claude da giudicare:** cinque passive nuove (Un occhio di guardia, Occhi ubbidienti, Corna in regalo, Strofina tutto, Porta in giro) e sette prese dal parco già letto; tre attacchi base con un nome nuovo, perché quelli della bozza c'erano già o si confondevano; nel duello il collare del clamidosauro si apre anche da solo se il boss lo ferisce.
+- **Aperto**: l'approvazione di Davide. Poi si costruisce. Restano da giudicare giocando il secondo e il terzo gruppo.
+
 ## 2026-12-29 — Frutti: F3 giudicato, il piano per gli otto mostri nuovi
 
 - **Giudizio di Davide** su F3 (tutti e 45 i frutti): "Tutti ok, ora i mostri nuovi".
@@ -7576,6 +7582,18 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelto il prezzo lo strappo corre via, il viola si stacca, compare il nome. **Solo dopo** viene "chi lasci", come nel gioco di adesso (nella prima bozza veniva prima).
 - Come è fatto (sorgenti accanto, foto 31-32): un foglio sullo schermo per tinte e strappo, un muro invisibile appena dietro le figure per i raggi, e gli stessi sei punti dello strappo dati a creatura e orda.
 - Da fare costruendola: quello scritto nella voce della prima bozza, più creature più larghe o alte, occhi dalla parte opposta, e la palpebra viola che si vede sugli occhi rossi quando ringhia.
+
+## 2026-12-29 — Il quarto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cavalluccio (Galoppino, Frondimare, Algiardino), cervo (Muschietto, Cervolto, Ramofolgore), scoiattolo volante (Scossetto, Planello, Cumulone) e clamidosauro (Collarino, Sventolo, Solecorsa): pagina approvata da Davide ("Va bene"). Otto firme, dodici passive, una mossa di corpo nuova (Hoist); nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 24, le mosse 152.
+- Pezzi nuovi: il secondo occhio che si sceglie da sé il bersaglio, le corna che crescono da sole, il pelo che si carica sfiorando la folla, il collare che si apre quando sono in tanti. I segni sopra le teste dicono dove guarda l'occhio, quante punte ci sono, quanto è carico il pelo.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude da confermare: Corona Dash col collare aperto prende sia il 40% del collare sia la sua volta e mezza; Secondo tempo ridà l'azione solo a chi aveva già agito prima dell'All-Out; Occhi ubbidienti può coprire anche il domatore; Fischio d'inizio vale anche se il cervo manda a terra il boss difendendo; il piccolo Scossetto, che galoppa rotolando, non si cavalca.
+- Corretto per strada: `tools/line_data.py` riscrivendo un mostro gli toglieva la scheda dei frutti (adesso la tiene).
+- Unito il ramo principale: i quattro hanno le ossa anche da élite, e tre di loro un passo lento fatto apposta (`incede`).
+- Corretto anche: la mira prometteva più nemici di quelli presi con Hoist (ne lancia uno: si accende solo lui) e con Corona Dash (contava chi sta nel buco dell'anello).
+- **Verificato**: 397 prove, poi rifatte quelle toccate sul gioco unito. Restano rosse, uguali nel ramo principale da solo: uno stacco della telecamera nella scena di mezzanotte (`test_zones_checks --only=rise`), la Testata del boss (`test_duel_boss_attacks --only=wait --part=1/4`), la presa chiesta al Padrone, che non ce l'ha (`--only=grab --boss=padrone`). Con un altro seme (`--seed=77`) l'anteprima di Khamsin in fondo a una coda di quattro dice due nemici in meno: non guardato.
+- Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; i nomi delle linee; il quinto gruppo, che comincia da una pagina da approvare.
 
 ## 2026-12-29 — Il Cercatore: tre bozze del corpo
 

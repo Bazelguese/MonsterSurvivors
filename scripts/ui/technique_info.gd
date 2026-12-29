@@ -61,7 +61,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("stordisce %s s" % _number(technique.stun_seconds))
 		TechniqueData.Effect.KNOCKBACK:
 			# Una mossa che tira lo dice da sola (pull_in).
-			if not technique.pull_in:
+			if technique.hurl_range > 0.0:
+				parts.append("solleva il più grosso e lo lancia dove scegli, fino a %s: gli élite volano la metà, e un élite barcolla per %d" % [_number(technique.hurl_range), technique.hurl_falls])
+			elif not technique.pull_in:
 				parts.append("li porta tutti nello stesso punto" if technique.gathers else "respinge")
 		TechniqueData.Effect.PULL:
 			if technique.grab_count > 0:
@@ -87,6 +89,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("tutti i semi, uno a testa, sui nemici più lontani: poi germogliano")
 			if technique.full_heal > 0.0:
 				parts.append("a criniera piena cura il domatore: %d%%" % roundi(technique.full_heal * 100.0))
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.NEAR_CASTER:
+			parts.append("un colpo a testa sui nemici più vicini a lui, entro %s" % _number(technique.radius))
 		TechniqueData.Effect.SCATTER:
 			parts.append("un colpo a testa sui nemici più %s, entro %s" % ["vicini al domatore" if technique.picks == TechniqueData.Picks.NEAR_TAMER else "lontani dal domatore", _number(technique.radius)])
 		TechniqueData.Effect.SHIELD when technique.answers_state:
@@ -129,12 +133,16 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 					parts.append("dato a un compagno: per %s s quello che colpisce resta corrotto" % _number(technique.graft_seconds))
 			elif technique.stings_every > 0.0:
 				parts.append("per %s s un pungiglione colpisce chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
+			elif technique.laps_tamer:
+				parts.append("per %s s corre attorno al domatore: ferisce solo l'anello" % _number(technique.duration))
 			elif technique.duration <= 0.0:
 				parts.append("prende tutti quelli attorno al domatore")
 			else:
 				parts.append("per %s s un vento attorno al domatore spinge via chi si avvicina" % _number(technique.duration))
 		TechniqueData.Effect.REWIND:
 			parts.append("a domatore e mostri torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
+		TechniqueData.Effect.DASH when technique.glide_height > 0.0:
+			parts.append("plana sopra ai nemici, e ognuno gli carica il pelo")
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
@@ -146,7 +154,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.BURROW:
 			parts.append("sotto terra")
 		TechniqueData.Effect.CHAIN:
-			parts.append("salta %d volte" % technique.chain_jumps)
+			parts.append("salta una volta per punta, e finiti i nemici torna indietro a metà" if technique.gauge_jumps else "salta %d volte" % technique.chain_jumps)
 		TechniqueData.Effect.TRAP:
 			# Passo M27: Tripwire è un filo teso, non una tagliola.
 			if technique.shape == TechniqueData.Shape.LINE:
@@ -413,7 +421,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("ogni fungo che scoppia ne fa nascere uno")
 	if technique.finale_traps > 0:
 		parts.append("sparendo lascia %d vesce" % technique.finale_traps)
-	if technique.ring_hole > 0.0:
+	if technique.ring_hole > 0.0 and not technique.laps_tamer:
 		parts.append("anello vuoto al centro")
 	if technique.pull_burst > 0.0:
 		parts.append("alla fine scoppia al centro")
@@ -646,6 +654,8 @@ static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
 		parts.append("chi prende brucia già forte")
 	if technique.blows_behind:
 		parts.append("getti all'indietro, verso il domatore")
+	if technique.second_eye:
+		parts.append("un altro uguale va su chi guarda l'altro occhio")
 	if technique.gauge_over_seconds > 0.0:
 		parts.append("+%s, anche oltre il massimo per %s s; la prossima mossa che la usa la spende tutta" % [_number(technique.gauge_gain), _number(technique.gauge_over_seconds)])
 	if technique.gauge_text != "":

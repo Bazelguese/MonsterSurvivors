@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Corna in regalo"
+description = "Shedding Bolt lascia le corna a terra: la mossa del compagno che lancia da lì fa anche fulmini."
+duel_text = "dopo Shedding Bolt il compagno dopo che ferisce aggiunge un fulmine ogni due tacche spese."
+effect = 64
+works_from_stage = 2
+seconds = 8.0
+radius = 3.0
+count = 2
+bonus = 7.0

@@ -325,4 +325,6 @@ def main() -> None:
     print(f"{len(FRUITS)} frutti, {len(late)} file scritti")
 
 
-main()
+# line_data.py lo importa per monster_with: importandolo non deve scrivere niente.
+if __name__ == "__main__":
+    main()
