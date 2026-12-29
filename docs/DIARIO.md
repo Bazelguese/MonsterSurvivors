@@ -7138,6 +7138,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
 
+- 2026-12-29: Registro del domatore aggiornato: i 16 mostri del gioco coi dati veri (sfinge, coniglio e leone uscivano vuoti: mancavano Affinità e imprese nuove nel lettore), frasi d'evoluzione in italiano, nomi dei due attacchi base nuovi, tutte e 40 le linee animate con gli scheletri (anche i terzi stadi rifatti), "fi" non più storpiato dal carattere della pagina. Pubblicato sullo stesso link.
 ## 2026-12-29 — Bozza delle carte del level-up dove si sta giocando (da giudicare)
 
 - Davide: "Unisci e fai le carte". La conferma della tana è nel ramo principale (PR 229). **Nel gioco le carte sono ancora quelle di prima:** questa è solo una bozza filmata, girata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/carte/`, foto 20-22).
@@ -7188,4 +7189,22 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Costruito** ("Sì, aggiungilo come quinto attacco"); i Morsi restano. Prende qualcuno per la sciarpa (a un mostro mette la sua), si allontana nel nero con la stoffa tesa, si sceglie guardando dal suo pugno, poi tre strattoni. A quattro zampe tira coi denti. Chi si butta in mezzo tiene la stoffa.
 - **Difficoltà rimisurata** con 2, 3 e 4 mostri, 300 duelli per riga: uguale a prima, nessun numero toccato (tabella nel progetto).
 - **Prova nuova** `test_duel_leash`: ogni bersaglio con 1-4 mostri nelle due forme, ogni intervento, buio, KO, caduta, vittoria, sconfitta, ultima salvezza.
-- **Aperto:** il giudizio di Davide, il nome, il cappio su chi non ha un vero collo.
+- **Giudizio di Davide, 2026-12-29:** "Va bene" (chiesti insieme scena, nome e cappio attorno al corpo di chi non ha un vero collo).
+
+## 2026-12-29 — Bozza della mossa da imparare dove si sta giocando (da giudicare)
+
+- Davide: "Sì" (carte unite, PR 236, "passo alla mossa da imparare"). **Nel gioco la mossa da imparare è ancora quella di prima:** questa è una bozza filmata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/mossa/`, foto 23-26).
+- Come funziona: il mondo si ferma, la telecamera scende di lato al mostro e **lui la mossa la fa davvero**, col suo gesto e il suo disegno, sui nemici che ha attorno; la ripete finché non si sceglie. In basso uno strappo nero largo quanto lo schermo: la mossa nuova come lama, cosa fa, le mosse che ha, le tre scelte.
+- "Quale mossa lascia il posto?": le quattro mosse in fila; quella guardata il mostro la prova, dal lato opposto, e i numeri si confrontano (prima e dopo). Scelta, la telecamera va dritta alle carte.
+- È solo da vedere: i nemici prendono il lampo ma non perdono vita.
+- Da fare costruendola: ogni mossa del gioco provata una per una (il lampo deve arrivare quando arriva il disegno); mosse che aiutano, trappole ed evocazioni; chi è in sella o a terra; quando la proposta arriva dall'evoluzione o dal patto; Bosco, arena e canyon; il mouse; suoni.
+
+## 2026-12-29 — La mossa da imparare, provata dal mostro sul campo, nel gioco
+
+- Davide, visto il filmato: "Sì, costruiscila". Fatta: progetto in `docs/superpowers/specs/2026-12-29-mossa-da-imparare-dove-si-gioca-design.md`. Quando un mostro può imparare una mossa la telecamera scende di lato a lui e lui la fa, sui nemici che ha attorno; in basso lo strappo nero con la lama, cosa fa, le mosse che ha, le tre scelte. Guardando quale lascia il posto prova quella, dal lato opposto, coi numeri prima e dopo. Poi si va alle carte senza tornare su. Vale in brughiera, Bosco, arena e canyon, e anche se la mossa arriva da evoluzione, patto o premio.
+- Sistemato quello che la bozza lasciava aperto: il lampo sui nemici arriva col disegno (lo dicono i dati di ogni disegno); scudi e cure vanno sul domatore, che sta davanti; trappole ed evocazioni si vedono; il domatore cambia lato disfacendosi e non finisce più dentro le pietre; in sella il mostro esce dalla bestia e la prova lui; chi è a terra resta steso; per chi è in riserva la schermata ha dietro i raggi e lui grande.
+- Come: `MoveTrial`, un pezzo di `CardScene`. La schermata vecchia (raggi a tutto schermo, lastre in colonna) non c'è più.
+- Provato: `test_move_trial` nei quattro posti; le 133 mosse guardate in foto, una per una; `test_learn_screen` 47. L'orda ha le stesse impronte del ramo principale. Aggiornate tre prove che aspettavano meno di quanto ci mette la telecamera a tornare (`test_learn_moves` sbagliava già dal passo delle carte).
+- Dopo aver guardato i filmati: il lato si sceglie prima di tutto perché la mossa prenda qualcuno (2 a vuoto su 85), chi si lancia in mezzo alla folla si vede anche dove atterra, le bandiere non stanno più davanti al colpo, la telecamera non corre quando parte dall'alto girando molto.
+- Partite automatiche: arena (menu a posto) e brughiera fino alla vittoria nel duello; Bosco. In brughiera il sorvegliante della sella dava 40 sbagliati, ma contava come partita il tempo della prova: gliel'ho insegnato, e in due partite nuove dà 0. Nel Bosco ne resta uno, visto anche prima di questo lavoro: il giocatore automatico sale e scende di continuo e i pezzi a terra non finiscono mai.
+- Resta aperto: il giudizio di Davide giocando e gli fps sul suo PC; il suono della mossa si sente solo la prima volta che la prova. `test_bard_ride` con più gruppi insieme sbaglia la lanterna anche sul ramo principale (da sola passa).

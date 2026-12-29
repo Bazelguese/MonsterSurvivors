@@ -1,6 +1,6 @@
 # Il Padrone: "Al guinzaglio", attacco normale
 
-**Stato: costruito, aspetta il giudizio di Davide.** Tavola chiesta da lui il 2026-12-29 ("Prepara la tavola del guinzaglio"): `docs/bozze/padrone_speciale/guinzaglio_normale.jpg`. Poi: "Sì, aggiungilo come quinto attacco". Prende il posto dell'idea 3 di `2026-12-28-padrone-attacco-speciale-idee.md`, che aveva ancora il tasto a tempo.
+**Stato: costruito; giudizio di Davide, 2026-12-29: "Va bene".** Tavola chiesta da lui il 2026-12-29 ("Prepara la tavola del guinzaglio"): `docs/bozze/padrone_speciale/guinzaglio_normale.jpg`. Poi: "Sì, aggiungilo come quinto attacco". Prende il posto dell'idea 3 di `2026-12-28-padrone-attacco-speciale-idee.md`, che aveva ancora il tasto a tempo.
 
 ## Cosa si vede
 
@@ -35,8 +35,6 @@
 - Si allontana e torna a casa solo mentre lo schermo è nero.
 - Chi indebolisce il colpo senza fermarlo accorcia lo strattone (`leash_weaker`); la camera segue quanto si è mosso davvero chi è preso.
 
-## Da decidere con Davide
+## Giudizio di Davide
 
-- Il giudizio sulla scena.
-- Il nome.
-- Il cappio su chi non ha un vero collo (medusa, lumache, lombrico, squali): oggi gli gira attorno al corpo.
+"Va bene" (2026-12-29), visto il video. Gli erano stati chiesti insieme la scena, il nome "Al guinzaglio" e la sciarpa attorno al corpo di chi non ha un vero collo (medusa, lumache, lombrico, squali).
