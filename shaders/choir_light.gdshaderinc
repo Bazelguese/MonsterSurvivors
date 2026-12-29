@@ -27,6 +27,8 @@ uniform float eye_glow = 1.0;
 // Nella tana copre chi gli finisce sotto o dietro: attorno a questo punto del mondo (xyz) si apre una finestra
 // larga w, a quadretti. w = 0: mai.
 uniform vec4 window = vec4(0.0);
+// Fin dove si apre: quanto oltre quel punto (sotto zero = si ferma prima).
+uniform float window_past = -0.5;
 
 // at = il punto, visto dalla telecamera (VERTEX).
 float choir_open(vec3 at, mat4 to_view) {
@@ -36,7 +38,7 @@ float choir_open(vec3 at, mat4 to_view) {
 	vec3 there = (to_view * vec4(window.xyz, 1.0)).xyz;
 	float far = length(there);
 	float along = dot(at, there / far);
-	if (along > far - 0.5 || along <= 0.0) {
+	if (along > far + window_past || along <= 0.0) {
 		return 0.0;
 	}
 	float off = length(at - there / far * along) * far / along;

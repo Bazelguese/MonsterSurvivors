@@ -985,7 +985,7 @@ func _giant_checks() -> void:
 	await _key(KEY_1)
 	await _frames(5)
 	var clock: float = _run_system._elapsed
-	_check("confermato, si scende di sella e lui è lì (qui senza la scena)", _giant.phase == ZonesGiant.Phase.CALM and _giant_view.visible and _ride.mounted() < 0 and _at().distance_to(center) < 5.0, "%s a %.1f" % [_giant.phase, _at().distance_to(center)])
+	_check("confermato, si scende di sella e lui è lì (qui senza la scena)", _giant.phase == ZonesGiant.Phase.CALM and _giant_view.visible and _ride.mounted() < 0 and _at().distance_to(center) < _entrance.entrance_of().shots[-1].tamer_to.length() + 1.0, "%s a %.1f" % [_giant.phase, _at().distance_to(center)])
 	_check("con la sua barra, e quante tacche ci vogliono", _giant_hud.shown().contains("0/"), _giant_hud.shown())
 	_check("e la fascia della tana lascia il posto alla sua barra", _hud._descended)
 	await _frames(60)

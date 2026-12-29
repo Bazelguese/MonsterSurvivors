@@ -37,6 +37,8 @@ const HAND_HEIGHT: float = 0.1
 ## A che altezza ha gli occhi il domatore: chi sa girare la testa guarda lì.
 const TAMER_EYES: float = 1.6
 const TAMER_WAIST: float = 0.8
+## Fin dove si apre la finestra, oltre il domatore; e nelle carte, dove una faccia può stargli addosso.
+const WINDOW_PAST: Vector2 = Vector2(-0.5, 0.45)
 ## Dove si apre ancora la terra se il colpo è lungo una riga, in parti della strada fino alla mano.
 const LINE_CRACKS: Array[float] = [0.55, 1.35]
 
@@ -58,6 +60,11 @@ var _yaw: float = 0.0
 var _at: Vector2 = Vector2.ZERO
 var _tamer: Vector2 = Vector2.ZERO
 var _angry: bool = false
+## Nelle carte del level-up: chi si guarda al posto del domatore, quanto largo, e quanto ci si è già spostati.
+var _parted_at: Vector2 = Vector2.ZERO
+var _parted_wide: float = 0.0
+var _parted: float = 0.0
+var _window: Vector4 = Vector4.ZERO
 ## Il colpo: quale, i due capi della strada della mano, dove si mette il corpo, girato come, con che mano.
 var _blow: ZonesGiant.Blow = ZonesGiant.Blow.STOMP
 var _from: Vector2 = Vector2.ZERO
@@ -105,6 +112,19 @@ func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
 	add_child(_crater)
 
 
+## Da CardScene: la finestra si apre attorno a chi riceve la carta (amount 0 = di nuovo attorno al domatore).
+func part_for(at: Vector2, wide: float, amount: float) -> void:
+	if amount > 0.0:
+		_parted_at = at
+		_parted_wide = wide
+	_parted = amount
+
+
+## Dov'è aperto adesso, e quanto largo (per le prove; zero = questo corpo non si apre).
+func window() -> Vector4:
+	return _window
+
+
 func model() -> BossModel:
 	return _model
 
@@ -149,8 +169,10 @@ func _process(delta: float) -> void:
 				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
 	_place()
 	if _data.lair_window > 0.0:
-		var seen: Vector3 = TerrainData.ground(terrain, _tamer, TAMER_WAIST)
-		_model.paint(&"window", Vector4(seen.x, seen.y, seen.z, _data.lair_window if _phase != ZonesGiant.Phase.ENTERING and _phase != ZonesGiant.Phase.FALLING else 0.0))
+		var seen: Vector3 = TerrainData.ground(terrain, _tamer.lerp(_parted_at, _parted), TAMER_WAIST)
+		_window = Vector4(seen.x, seen.y, seen.z, maxf(_data.lair_window, _parted_wide * _parted) if _phase != ZonesGiant.Phase.ENTERING and _phase != ZonesGiant.Phase.FALLING else 0.0)
+		_model.paint(&"window", _window)
+		_model.paint(&"window_past", lerpf(WINDOW_PAST.x, WINDOW_PAST.y, _parted))
 	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))

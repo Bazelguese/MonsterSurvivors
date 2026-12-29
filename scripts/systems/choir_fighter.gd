@@ -652,6 +652,10 @@ func strike_point() -> Vector3:
 
 
 ## Nella tana è la testa intera che batte a terra, non una faccia.
+func solids() -> Array[Transform3D]:
+	return _choir.solids()
+
+
 func palm(_arm: String) -> Vector3:
 	if not exact:
 		return throat()

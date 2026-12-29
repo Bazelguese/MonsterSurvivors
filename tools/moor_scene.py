@@ -948,6 +948,9 @@ boxed Moor CardScene on_boxed
 boxed ZonesObstacleView CardScene on_boxed
 boxed ZonesErrandView CardScene on_boxed
 boxed ZonesPassageView CardScene on_boxed
+boxed ZonesGiantView CardScene on_boxed
+held_changed CardScene ZonesGiantView on_scene_held
+grass_parted CardScene ZonesGiantView on_grass_parted
 steed_paced CardScene ZonesBard on_sim_speed_changed
 grass_parted CardScene Moor on_grass_parted
 grass_parted CardScene ZonesObstacleView on_grass_parted

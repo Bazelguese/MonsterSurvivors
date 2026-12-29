@@ -13,6 +13,9 @@ signal hand_moved(at: Vector3)
 signal voiced(sound: SoundData, pitch: float, quieter: float, from: float)
 signal voice_held(sound: SoundData, level: float)
 
+## Che posto occupa adesso (CardScene): lo dice quando si comincia a girare.
+signal boxed(from: StringName, boxes: Array[Transform3D])
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 
@@ -33,6 +36,19 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_body.hand_moved.connect(hand_moved.emit)
 	_body.model().sound_wanted.connect(voiced.emit)
 	_body.model().sound_held.connect(voice_held.emit)
+
+
+## Da collegare al segnale held_changed di CardScene: finché dura il gioco è fermo, e lui non si sposta.
+func on_scene_held(active: bool) -> void:
+	if active:
+		var boxes: Array[Transform3D] = []
+		boxed.emit(name, _body.model().solids() if visible else boxes)
+
+
+## Da collegare al segnale grass_parted di CardScene.
+func on_grass_parted(at: Vector2, _way: Vector2, radius: float, amount: float) -> void:
+	if _body != null:
+		_body.part_for(at, radius, amount)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:

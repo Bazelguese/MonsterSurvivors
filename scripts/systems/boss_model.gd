@@ -841,6 +841,21 @@ func _light_menace(delta: float) -> void:
 	_menace = move_toward(_menace, 1.0 if on else 0.0, delta / maxf(config.menace_seconds, 0.01))
 
 
+## Che posto occupa adesso, nel mondo, a pezzi (come SightLine.boxes_of): per chi deve girargli attorno.
+func solids() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for k: int in _skeleton.get_bone_count():
+		var parent: int = _skeleton.get_bone_parent(k)
+		# Le ossa attaccate alla radice portano notizie, non corpo; dita e occhi stanno già dentro gli altri pezzi.
+		if parent < 0 or _skeleton.get_bone_parent(parent) < 0:
+			continue
+		var from: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(parent).origin
+		var to: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(k).origin
+		if from.distance_to(to) > config.solid_least:
+			out.append(SightLine.limb(from, to, config.solid_wide))
+	return out
+
+
 func _news(bone: String) -> Vector3:
 	return _skeleton.get_bone_pose_position(_bones[bone])
 

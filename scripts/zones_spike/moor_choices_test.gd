@@ -9,7 +9,7 @@ extends Node
 
 static var LINES: PackedStringArray = RosterLines.files()
 const PRIZES: PackedStringArray = ["evolution", "moves", "place"]
-const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone"]
+const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone", "coro"]
 const VEINS: Array = [[], ["occhi", "cuore"], ["guscio", "collera"], ["sonno", "guscio (Natura)"]]
 const VIEW: Vector2 = Vector2(1920.0, 1080.0)
 ## Sotto a sinistra c'è la squadra, rimpicciolita: qui niente la copre (la squadra offerta non ce l'ha ancora, sulla soglia della tana non si vede).

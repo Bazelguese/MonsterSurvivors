@@ -7314,3 +7314,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Dopo aver guardato i filmati: il lato si sceglie prima di tutto perché la mossa prenda qualcuno (2 a vuoto su 85), chi si lancia in mezzo alla folla si vede anche dove atterra, le bandiere non stanno più davanti al colpo, la telecamera non corre quando parte dall'alto girando molto.
 - Partite automatiche: arena (menu a posto) e brughiera fino alla vittoria nel duello; Bosco. In brughiera il sorvegliante della sella dava 40 sbagliati, ma contava come partita il tempo della prova: gliel'ho insegnato, e in due partite nuove dà 0. Nel Bosco ne resta uno, visto anche prima di questo lavoro: il giocatore automatico sale e scende di continuo e i pezzi a terra non finiscono mai.
 - Resta aperto: il giudizio di Davide giocando e gli fps sul suo PC; il suono della mossa si sente solo la prima volta che la prova. `test_bard_ride` con più gruppi insieme sbaglia la lanterna anche sul ramo principale (da sola passa).
+
+## 2026-12-29 — Il Coro entra nella brughiera
+
+- Davide: "Sì fai pure" (voci approvate; Il Coro al posto della Sfinge nel sorteggio, brughiera e notte nel Bosco). Gli elementi sono gli stessi, quindi luoghi e vene di un codice non cambiano.
+- Il regista delle carte del level-up non sapeva dove fosse il boss della tana: Il Coro copriva chi riceve la carta in 6 viste su 24, da vicino. Ora ogni boss dice che posto occupa e Il Coro si apre a quadretti lì davanti; 24 viste pulite con Coro, Padrone, Lombrico e Squalo, brughiera e Bosco (gruppo `boss` di `test_card_scene`).
+- Provato: sorteggio (92 volte su 400), soglia nelle tre tane e nelle due del Bosco, ingresso, battaglia e 20:00 nel Bosco guardati in foto, una partita col codice GAME02 in cui esce da solo (fermata a duello in corso dal limite di tempo, nessun errore). Equilibrio misurato: tabella nella spec; numeri non toccati.
+- Il controllo "in sella: si scende" di `test_lair_threshold` è rosso con qualunque boss, e "in 10 posti niente copre chi prova la mossa" di `test_move_trial` lo è nell'arena, dove qui non è cambiato niente: da guardare a parte.
+- Resta aperto: il giudizio di Davide giocando, gli fps sul suo PC, le scene della tana da rifare quando lo dice lui.

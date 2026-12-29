@@ -78,6 +78,8 @@ const LIMB_FROM: float = 50.0
 const FOOT: float = 0.58
 const SQUARE: float = 3.0
 const STUFF: int = 46
+## In quanti tratti si dice che posto occupa la stoffa.
+const SOLID_PARTS: int = 14
 const PUSHES: int = 10
 const STEADY: float = 0.02
 ## Per metterlo a terra di colpo: a passi di quanto cade, e quanto ancora dopo per stare fermo.
@@ -607,6 +609,20 @@ func mask_place(i: int) -> Transform3D:
 ## quanto è alta una maschera del corpo.
 func mask_in_world(i: int) -> Transform3D:
 	return global_transform * _places[i]
+
+
+## Che posto occupa adesso, nel mondo: la stoffa a tratti, e una per una le maschere del corpo.
+func solids() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var big: float = global_basis.get_scale().x
+	for k: int in SOLID_PARTS:
+		var part: float = (k + 0.5) / SOLID_PARTS
+		out.append(SightLine.limb(to_global(_along(_way, float(k) / SOLID_PARTS)), to_global(_along(_way, float(k + 1) / SOLID_PARTS)), girth_at(part) * _swell_at(part) * 1.7 * big))
+	if form == Form.BODY:
+		for i: int in _places.size():
+			var place: Transform3D = mask_in_world(i)
+			out.append(Transform3D(place.basis.orthonormalized().scaled_local(Vector3(HALF.x, HALF.y, HALF.x) * 2.0 * config.mask_size * big), place.origin))
+	return out
 
 
 func kind_of(i: int) -> int:

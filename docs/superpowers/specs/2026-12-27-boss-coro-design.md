@@ -219,3 +219,11 @@ Scelte di Claude, da giudicare ascoltando: qui non si possono sentire, si sono g
 - **Metà vita.** Inghiotte le sue facce, la stoffa si strappa, un colpo secco (ti guardano tutte), l'urlo. Da lì ogni voce è più grave.
 - **La fine.** Un accordo in cui a ogni respiro manca una voce. Resta quella in ritardo, da sola; poi cadono le maschere.
 - **Nella tana:** striscia (stoffa bagnata e mani), la testata, il collo che falcia, il fiato, il verso a metà barra. Nelle tre scene suonano i suoi movimenti; vento, cuore e luna restano quelli di tutti.
+
+Giudizio di Davide, 2026-12-29: "Sì fai pure" (voci approvate, e nella brughiera al posto della Sfinge).
+
+## Nella brughiera (2026-12-29)
+
+Il Coro sta nel sorteggio al posto della Sfinge, con gli stessi elementi, numeri e regola; l'elenco vale anche per la notte nel Bosco, dove è stato guardato (soglia, ingresso, battaglia, 20:00). Misurato scegliendo bene gli interventi, livello 12, 240 duelli per riga: vinti 87%, 96% e 100% con 2, 3 e 4 mostri; la Sfinge 88%, 87% e 97%. Con tre mostri è un po' più facile di lei e vicino al Padrone (93% su 60): numeri lasciati così.
+
+Trovato provandolo lì: nelle carte del level-up la telecamera scende accanto alla squadra e lui, che è largo, copriva chi riceve la carta in 6 viste su 24 stando attaccati. Ora il regista delle carte sa dov'è il boss, e il corpo del Coro si apre a quadretti davanti a chi si guarda.
