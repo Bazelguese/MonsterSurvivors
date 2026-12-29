@@ -107,8 +107,6 @@ const SHIELD_RING_SCALE: float = 0.86
 const PARRY_COLOR: Color = Color(1.0, 0.85, 0.3)
 const DODGE_COLOR: Color = Color(1.0, 1.0, 1.0)
 const LOST_COLOR: Color = Color(0.7, 0.72, 0.8)
-## L'anello a tempo sul domatore, fra quelli in arrivo (i colpi vanno da 0).
-const TAMER_RING: int = -1
 const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
 const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -1743,12 +1741,8 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	_attack = attack
 	var seconds: float = 0.0
 	var impacts: PackedFloat32Array = PackedFloat32Array()
-	# Con gli occhi spezzati il colpo speciale è più lento (DuelSystem fa lo stesso conto).
-	var ease: float = maxf(_setup.ring_ease, 1.0) if _is_special(attack) else 1.0
 	for delay: float in attack.hit_delays if attack != null else PackedFloat32Array():
 		seconds += delay
-		if impacts.is_empty() and ease > 1.0:
-			seconds = maxf(seconds, attack.ring_seconds * ease)
 		impacts.append(seconds)
 	_boss.set_prey(figure_of(_target))
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
@@ -1758,7 +1752,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 		_emit_anchors()
 	_boss.pass_over(_sweep_path())
 	_boss.scatter(_blow_spots())
-	_boss.attack(attack, _blow_spot(attack), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping or takes_everyone())
+	_boss.attack(attack, _blow_spot(attack), _alarm.way(), impacts, attack.ring_seconds if attack != null else 0.0, _sweeping or takes_everyone())
 	var grabs: bool = attack != null and _boss.seizes()
 	if grabs:
 		_grab.begin(_target, _camera.aim())
@@ -2142,23 +2136,10 @@ func _throw_bolt(seconds: float, color: Color, width: float = 1.0) -> int:
 	return _sparks.fly(hit_point() + Vector3.UP * _boss.side * _numbers.bolt_from, figure_of(_target).middle(), color, _numbers.bolt_width * width, maxf(seconds, 0.01), _numbers.bolt_arc, true, true)
 
 
-## Da collegare al segnale tamer_ring_started del duello: l'anello si stringe
-## sul domatore.
-func on_tamer_ring_started(_ring: int, seconds: float, _color: Color) -> void:
-	var node: MeshInstance3D = _add_ring(PARRY_COLOR)
-	node.position = _tamer.middle()
-	node.scale = Vector3(RING_START, 1.0, RING_START)
-	_rings.append({"node": node, "bolt": 0, "hit": TAMER_RING, "left": seconds, "total": maxf(seconds, 0.01)})
-	_target_ring.visible = true
-	_camera.still(true)
-
-
-## Da collegare al segnale tamer_ring_ended del duello.
-func on_tamer_ring_ended(_ring: int, on_time: bool) -> void:
-	_drop_ring(TAMER_RING)
-	_camera.still(false)
-	if on_time:
-		_burst(_tamer.middle(), PARRY_COLOR, 1.8, 0.0)
+## Da collegare al segnale tamer_stood del duello: il colpo mortale non lo ha steso.
+func on_tamer_stood() -> void:
+	_burst(_tamer.middle(), PARRY_COLOR, 1.8, 0.0)
+	_moments.stood()
 
 
 # L'anello di un colpo sparisce, con la sua scia.

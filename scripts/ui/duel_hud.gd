@@ -269,7 +269,7 @@ func _process(delta: float) -> void:
 # Il battito dell'allarme: una scossa quando comincia, poi un cuore, due colpi
 # vicini e una pausa. Il ventaglio si muove appena, i titoli di più.
 func _beat(delta: float) -> void:
-	if not state.alarm or state.ring >= 0:
+	if not state.alarm:
 		if state.jolt != Vector2.ZERO or state.pulse != 0.0:
 			state.pulse = 0.0
 			state.jolt = Vector2.ZERO
@@ -929,22 +929,9 @@ func on_special_warned(attack: BossAttackData, active: bool) -> void:
 	_changed()
 
 
-## Da collegare al segnale tamer_ring_started del duello: il solo tasto a tempo.
-func on_tamer_ring_started(ring: int, _seconds: float, _color: Color) -> void:
-	state.ring = ring
-	_changed()
-
-
-## Da collegare al segnale tamer_ring_ended del duello.
-func on_tamer_ring_ended(ring: int, on_time: bool) -> void:
-	state.ring = -1
-	if not on_time:
-		_add_popup("fuori tempo", RESIST_COLOR, _tamer_popup, 38, On.TAMER)
-	elif ring == DuelSystem.Ring.LAST_STAND:
-		_add_popup("RESISTE!", PARRY_COLOR, _tamer_popup, config.last_parry_size, On.TAMER)
-	else:
-		_add_popup("PARATA!", PARRY_COLOR, _tamer_popup, config.last_parry_size, On.TAMER)
-	_changed()
+## Da collegare al segnale tamer_stood del duello: l'ultima salvezza.
+func on_tamer_stood() -> void:
+	_add_popup("RESISTE!", PARRY_COLOR, _tamer_popup + Vector2(0.0, -0.1), config.last_parry_size, On.TAMER)
 
 
 ## Da collegare al segnale boss_preparing del duello: l'attacco si annuncia
@@ -1425,7 +1412,6 @@ func _show_scene() -> void:
 ## Da collegare al segnale duel_ending del duello: la scena finale.
 func on_duel_ending(_won: bool) -> void:
 	_send_away(true)
-	state.ring = -1
 	_show_scene()
 	_hide_choice()
 
@@ -1557,8 +1543,6 @@ func _draw_top() -> void:
 		var share: float = popup["age"] / POPUP_SECONDS
 		var at: Vector2 = _popup_at(popup)
 		ElectricUi.say(_top, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
-	if state.ring >= 0:
-		ElectricUi.say(_top, Vector2(_tamer_popup.x, maxf(_tamer_popup.y - 0.03, 0.22)) * size, "SPAZIO!", 72, WHITE, PARRY_COLOR, 0.5, 3.0)
 	if state.entering:
 		ElectricUi.write(_top, Vector2(size.x - 60.0, size.y - config.band_height * 0.5 + 9.0), "INVIO  salta", 26, WHITE, 1.0)
 	if state.ended and tells_end:

@@ -19,7 +19,7 @@ Da decidere dopo la scelta: il nome dell'attacco e quanto dura.
 
 ## Correzione: niente tasto a tempo
 
-**Davide, 2026-12-29: "Mi piacciono ma abbiamo tolto i qte".** Le righe "Il tasto" della tabella e gli anelli SPAZIO sulle tavole non valgono più. Nel codice di oggi il tasto c'è ancora in due casi, uguali per ogni boss: l'attacco speciale e l'ultima salvezza (`docs/DESIGN.md`, "Il tasto a tempo, solo sul domatore"). Se toglierlo anche lì è una domanda aperta.
+**Davide, 2026-12-29: "Mi piacciono ma abbiamo tolto i qte".** Le righe "Il tasto" della tabella e gli anelli SPAZIO sulle tavole non valgono più. Nel codice di oggi il tasto c'è ancora in due casi, uguali per ogni boss: l'attacco speciale e l'ultima salvezza (`docs/DESIGN.md`, "Il tasto a tempo, solo sul domatore"). *(Tolto lo stesso giorno, vedi in fondo.)*
 
 **Un errore di Claude da tenere a mente:** l'attacco speciale arriva solo sotto metà vita, quando il Padrone è già a quattro zampe. Con le regole di oggi la carezza in piedi della tavola non si vedrebbe mai: va rifatta a quattro zampe.
 
@@ -29,3 +29,7 @@ Da decidere dopo la scelta: il nome dell'attacco e quanto dura.
 - **Nel suo turno** apre la bocca: la camera è nella sua gola mentre si sceglie chi interviene. Chi interviene si mette fra i denti e dimezza il danno.
 - **Danno:** metà della vita massima, un quarto con un intervento. Da misurare.
 - **Il guinzaglio** resta da parte per un attacco normale, al posto di "Fra i denti" del vecchio progetto: tre strattoni, uno sull'altro.
+
+**Davide, 2026-12-29: "Sì, prepara la tavola e togli il tasto ovunque".** Il tasto è tolto da tutto il duello (regole in `docs/DESIGN.md`). La tavola è `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`: aspetta il suo sì, l'attacco non è costruito.
+
+Da risolvere costruendolo: durante il giro della carezza il boss è lontano dal suo posto, quindi le mosse e le inquadrature devono seguirlo lì (`boss_place()`).

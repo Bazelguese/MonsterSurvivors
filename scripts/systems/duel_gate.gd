@@ -88,7 +88,7 @@ var _boss_damage: float = 1.0
 var _boss_floored: bool = false
 var _boss: BossData
 var _boss_notches: int = 0
-var _ring_ease: float = 1.0
+var _special_ease: float = 1.0
 var _boss_bare_to: TypeData
 var _boss_calm: bool = false
 var _boss_sleeps: bool = false
@@ -248,10 +248,10 @@ func on_boss_floored() -> void:
 	_boss_floored = true
 
 
-## Da collegare al segnale eyes_broken delle attività (mappa delle zone): gli anelli del
-## duello si stringono più piano.
+## Da collegare al segnale eyes_broken delle attività (mappa delle zone): nel duello
+## l'attacco speciale è più debole.
 func on_eyes_broken(ease_more: float) -> void:
-	_ring_ease = ease_more
+	_special_ease = ease_more
 
 
 ## Da collegare ai segnali shell_broken, rage_broken e sleep_broken delle attività (mappa
@@ -367,7 +367,7 @@ func snapshot() -> DuelSetup:
 	setup.boss_starts_down = _boss_floored
 	setup.boss = _boss
 	setup.boss_notches = _boss_notches
-	setup.ring_ease = _ring_ease
+	setup.special_ease = _special_ease
 	setup.boss_bare_to = _boss_bare_to
 	setup.boss_stays_calm = _boss_calm
 	setup.boss_sleeps = _boss_sleeps

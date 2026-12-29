@@ -33,6 +33,16 @@ guinzaglio=("3. Al guinzaglio","lo legavano. Adesso tocca a te",[
 [("Tu","premi SPAZIO a tempo tre volte, una per strattone. Ogni volta giusta toglie un quarto del danno."),
 ("La camera","larga e bassa, poi si stringe a ogni strattone insieme alla distanza fra voi."),
 ("I mostri","chi interviene ti afferra e tira dalla tua parte: si vede che ti tengono.")]))
+B["carezza_e_bocca"]=("La carezza, poi la bocca","nessun tasto: conta come giochi il giro",[
+("4a","Il turno prima: arriva","È già a quattro zampe. Cala il buio e viene verso di te, piano.",0),
+("4b","Ti accarezza","La zampa sulla testa. La faccia del suo padrone ti pende davanti agli occhi.",0),
+("4d","E resta lì","Tutto il tuo giro, mentre scegli le mosse. Se lo mandate a terra, perde l'attacco.",0),
+("5a","Il suo turno: le dita stringono","Ti piega in giù. Sopra di te si apre la bocca.",0),
+("2h","Chi lo ferma?","Da dentro la sua gola. Il mondo è quasi fermo: scegli con calma chi interviene.",0),
+("5e","Fra i denti","Chi interviene ci si mette in mezzo e li regge: ti arriva meno danno.",0)],
+[("Il danno","metà della tua vita massima. Se un mostro interviene, da lì in giù fino a un quarto."),
+("La camera","larga, poi alle tue spalle; gira piano attorno a voi mentre giochi; poi stacco dentro la gola."),
+("Se ti ucciderebbe","l'ultima salvezza scatta da sola: resti con 1 di vita, una volta per duello.")])
 def make(name,title,sub,cells,notes):
     n=3; im=Image.new("RGB",(W*2+G*3,150+n*(H+C+G)+3*50+30),(12,12,13)); d=ImageDraw.Draw(im)
     ft=ImageFont.truetype(S+"padrone/g.ttf",76); d.text((G,20),title,font=ft,fill=(238,228,205))
@@ -50,4 +60,6 @@ def make(name,title,sub,cells,notes):
     for a,b in notes:
         f=F("Bold",34); d.text((G,y),a+":",font=f,fill=(226,160,50)); x=G+d.textlength(a+": ",font=f)+8; d.text((x,y),b,font=F("SemiBold",34),fill=(214,207,192)); assert x+d.textlength(b,font=F("SemiBold",34))<im.width-G,b; y+=50
     im.save(O+name+".jpg",quality=86); im.resize((im.width//2,im.height//2),Image.LANCZOS).save(f"{S}spec/{name}.jpg",quality=85); print(name,im.size)
-for n,v in B.items(): make(n,*v)
+import sys
+for n,v in B.items():
+    if len(sys.argv)<2 or n in sys.argv[1:]: make(n,*v)

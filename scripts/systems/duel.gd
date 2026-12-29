@@ -21,8 +21,8 @@ extends Node
 ## orologio, attacchi del boss e vita di tutti.
 ## Interventi (docs/PIANO_INTERVENTI.md, config.interventions): nel suo turno il
 ## boss annuncia un attacco e aspetta; un mostro interviene con una sua mossa
-## (DuelInterventions tiene i conti), senza niente da premere a tempo. Il tasto
-## a tempo resta solo sul domatore: l'ultima salvezza e l'attacco speciale.
+## (DuelInterventions tiene i conti), senza niente da premere a tempo: neanche per
+## l'attacco speciale e per il colpo mortale sul domatore (Davide, 2026-12-29).
 ## Ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, config.orders): nel turno
 ## del giocatore anche il domatore si può scegliere, e dà un ordine per giro
 ## (DuelOrders). Nei segnali il suo numero è quello dopo l'ultimo mostro.
@@ -38,16 +38,13 @@ enum Side { PLAYER, BOSS }
 ## SELF (vita dei mostri, V10): il boss confuso ha colpito sé stesso.
 ## LOST: un intervento gli ha fatto perdere quel colpo.
 enum Defense { PARRIED, DODGED, TAKEN, BLOCKED, SELF, LOST }
-## I due soli casi del tasto a tempo, sempre sul domatore.
-enum Ring { LAST_STAND, SPECIAL }
 
 ## TARGETING (V10): una mossa di Difesa aspetta il bersaglio (domatore o mostro).
 ## STARTING: inizio del turno del giocatore, scoppi in attesa e colpi che tornano.
 ## WAITING (regia, passo G2): si aspetta che la scena finisca, poi _after_scene.
 ## INTERVENING: il boss ha annunciato l'attacco e aspetta chi interviene.
-## LAST_STAND: il colpo mortale è fermo sul domatore, l'anello si stringe.
 ## ORDERING: come CHOOSING, ma è scelto il domatore e le voci sono gli ordini.
-enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING, INTERVENING, LAST_STAND, ORDERING, COVERING }
+enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING, INTERVENING, ORDERING, COVERING }
 ## Lo stato di un colpo del boss: PENDING = si può ancora giocare; SPENT = il
 ## giocatore ha premuto fuori tempo, all'impatto fa danno; DONE = concluso.
 enum _Hit { PENDING, SPENT, DONE }
@@ -348,10 +345,9 @@ signal threat_changed(target: int)
 ## L'attacco speciale arriva in questo giro (true), o non più: è passato, o il
 ## boss l'ha perso andando a terra.
 signal special_warned(attack: BossAttackData, active: bool)
-## Il tasto a tempo sul domatore: l'anello si chiude fra seconds secondi.
-signal tamer_ring_started(ring: Ring, seconds: float, color: Color)
-## Com'è finito. Fuori tempo arriva subito, anche prima che l'anello si chiuda.
-signal tamer_ring_ended(ring: Ring, on_time: bool)
+## L'ultima salvezza: il colpo che lo ucciderebbe lascia il domatore in piedi con 1 di
+## vita, una volta per duello, e il resto dell'attacco non gli fa niente.
+signal tamer_stood
 
 var _state: _State = _State.IDLE
 var _setup: DuelSetup
@@ -553,11 +549,6 @@ var _special_warned: bool = false
 var _special_now: bool = false
 ## L'anello sul domatore: aperto, già premuto fuori tempo, secondi che mancano
 ## (ultima salvezza), il colpo fermo e quanto toglierebbe.
-var _ring_open: bool = false
-var _ring_missed: bool = false
-var _stand_left: float = 0.0
-var _stand_hit: int = -1
-var _stand_damage: int = 0
 var _stand_used: bool = false
 ## Salvo per un soffio: il resto di questo attacco non gli fa niente.
 var _spared: bool = false
@@ -671,8 +662,6 @@ func start(setup: DuelSetup) -> void:
 	_special_round = 0
 	_special_warned = false
 	_special_now = false
-	_ring_open = false
-	_ring_missed = false
 	_stand_used = false
 	_spared = false
 	var first_mark: TypeData = _relics.first_mark(setup)
@@ -743,10 +732,6 @@ func advance(delta: float) -> void:
 		_State.BOSS_ATTACK:
 			_attack_time += delta
 			_advance_attack()
-		_State.LAST_STAND:
-			_stand_left -= delta
-			if _stand_left <= -config.late_grace_seconds:
-				_end_last_stand(false)
 		_State.BOSS_GAP:
 			_gap_left -= delta
 			if _gap_left <= 0.0 and not _scene_busy:
@@ -1320,7 +1305,6 @@ func swap_fighter(fighter: int) -> void:
 ## Da collegare al segnale parry_pressed dell'interfaccia.
 func on_parry_pressed() -> void:
 	if config.interventions:
-		_press_ring()
 		return
 	_defend(Defense.PARRIED, config.parry_window_seconds)
 
@@ -2058,8 +2042,6 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 		_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
 	_passives.attack_begins()
 	_spared = false
-	_ring_missed = false
-	_ring_open = false
 	_landed = false
 	if hidden:
 		darkness_changed.emit(true, -1)
@@ -2084,9 +2066,6 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	var at: float = 0.0
 	for delay: float in delays:
 		at += delay
-		# Occhi spezzati: il colpo speciale lascia il tempo all'anello più lungo.
-		if _special_now and _setup.ring_ease > 1.0 and _impacts.is_empty():
-			at = maxf(at, _attack.ring_seconds * _setup.ring_ease)
 		_impacts.append(at)
 		_ring_shown.append(0)
 		_hits.append(_Hit.PENDING)
@@ -2159,9 +2138,9 @@ func _finish_attack() -> void:
 
 
 # Quanto è più facile difendersi adesso: più di 1 se il boss è frastornato o rallentato
-# (anelli che compaiono prima e finestre più larghe), o se gli è stata spezzata una vena.
+# (anelli che compaiono prima e finestre più larghe). Solo senza interventi.
 func _ease() -> float:
-	return _setup.ring_ease * (config.dazed_multiplier if (_dazed_now or _slowed_now) and config.dazed_multiplier > 0.0 else 1.0)
+	return config.dazed_multiplier if (_dazed_now or _slowed_now) and config.dazed_multiplier > 0.0 else 1.0
 
 
 # Una pressione vale solo per il primo colpo non ancora concluso, e solo se
@@ -2559,8 +2538,7 @@ func _commit_help(plan: DuelInterventions.Plan, guess: int = -1) -> void:
 	_wait_scene(_start_hits)
 
 
-# I colpi arrivano uno per uno, senza niente da premere; solo sul domatore, e
-# solo per l'attacco speciale, c'è l'anello.
+# I colpi arrivano uno per uno, senza niente da premere.
 func _advance_hits() -> void:
 	for hit: int in _impacts.size():
 		if _state != _State.BOSS_ATTACK:
@@ -2573,8 +2551,7 @@ func _advance_hits() -> void:
 				_hit_self(hit)
 				_help.hit_thrown()
 			continue
-		var ahead: float = _attack.ring_seconds * (_ease() if _special_now else 1.0)
-		if _ring_shown[hit] == 0 and left <= ahead:
+		if _ring_shown[hit] == 0 and left <= _attack.ring_seconds:
 			_ring_shown[hit] = 1
 			var color: Color = _attack.type.color if _attack.type != null else Color.WHITE
 			hit_launched.emit(hit, maxf(left, 0.0), color)
@@ -2583,14 +2560,7 @@ func _advance_hits() -> void:
 				for other: int in _rule.swept(_target + 1) if not _blows.shields_all() else _swept_too(hit):
 					others.append(other - 1)
 				sweep_launched.emit(others, maxf(left, 0.0))
-			if _special_now:
-				_ring_open = true
-				tamer_ring_started.emit(Ring.SPECIAL, maxf(left, 0.0), color)
-		# Con l'anello aperto si può premere anche un attimo dopo.
-		if left <= (-config.late_grace_seconds if _ring_open else 0.0):
-			if _ring_open:
-				_ring_open = false
-				tamer_ring_ended.emit(Ring.SPECIAL, false)
+		if left <= 0.0:
 			_take(hit)
 	if _state == _State.BOSS_ATTACK and not _hits.has(_Hit.PENDING):
 		_finish_attack()
@@ -2635,8 +2605,9 @@ func hit_size(target: int, share: float) -> int:
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
 		if _attack.tamer_life_share > 0.0:
-			# L'attacco speciale non passa mai la sua parte, neanche potenziato.
-			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share)
+			# L'attacco speciale non passa mai la sua parte, neanche potenziato. Con gli occhi
+			# spezzati è più debole.
+			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share / maxf(_setup.special_ease, 1.0))
 		return roundi(_attack.damage_per_hit * damage * share)
 	var i: int = target - 1
 	if _passives.eats(i):
@@ -2777,8 +2748,7 @@ func _land_hit(hit: int, full: int) -> void:
 	if damage <= 0 and full > 0:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
 	elif target == 0:
-		if not _hurt_tamer(hit, damage):
-			return
+		_hurt_tamer(hit, damage)
 	else:
 		_hurt_target(hit, _target, damage)
 	if is_over():
@@ -2801,15 +2771,20 @@ func _after_hit() -> void:
 	_help.hit_thrown()
 
 
-# Il domatore prende il colpo. Falso se il colpo è mortale e si apre l'ultima
-# salvezza: allora si va avanti quando l'anello è finito.
-func _hurt_tamer(hit: int, damage: int) -> bool:
+## Vero se il prossimo colpo mortale lascerebbe il domatore in piedi con 1 di vita.
+func can_stand() -> bool:
+	return config.last_stand and not _stand_used
+
+
+# Il domatore prende il colpo. Se è mortale lo salva la medusa pronta, poi l'ultima
+# salvezza; se no è finita.
+func _hurt_tamer(hit: int, damage: int) -> void:
 	_landed = true
 	if _tamer_hp - damage > 0:
 		_tamer_hp -= damage
 		hit_resolved.emit(hit, Defense.TAKEN, damage)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-		return true
+		return
 	# La medusa pronta viene prima.
 	var rescuer: int = _rescuer() if _passives.guarded() == 0 else -1
 	if rescuer >= 0:
@@ -2817,84 +2792,18 @@ func _hurt_tamer(hit: int, damage: int) -> bool:
 		hit_resolved.emit(hit, Defense.TAKEN, damage)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 		_revert_to_first_stage(rescuer, true)
-		return true
-	# Mai due anelli sullo stesso attacco.
-	if not _stand_used and not _special_now and config.last_stand_seconds > 0.0:
+		return
+	if can_stand():
 		_stand_used = true
-		_stand_hit = hit
-		_stand_damage = damage
-		_stand_left = config.last_stand_seconds * _setup.ring_ease
-		_ring_missed = false
-		_ring_open = true
-		_state = _State.LAST_STAND
-		tamer_ring_started.emit(Ring.LAST_STAND, _stand_left, _attack.type.color if _attack.type != null else Color.WHITE)
-		return false
-	_tamer_hp = 0
-	hit_resolved.emit(hit, Defense.TAKEN, damage)
-	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-	_end(false)
-	return true
-
-
-# Il tasto a tempo: conta solo con l'anello aperto, e una volta sola.
-func _press_ring() -> void:
-	if not _ring_open or _ring_missed:
-		return
-	var left: float = _stand_left
-	if _state == _State.BOSS_ATTACK:
-		left = _impacts[_hits.find(_Hit.PENDING)] - _attack_time
-	elif _state != _State.LAST_STAND:
-		return
-	var on_time: bool = left <= config.tamer_window_seconds * _ease()
-	if _state == _State.LAST_STAND:
-		if on_time:
-			_end_last_stand(true)
-		else:
-			_ring_missed = true
-			_end_last_stand(false)
-		return
-	_ring_open = false
-	tamer_ring_ended.emit(Ring.SPECIAL, on_time)
-	if on_time:
-		_take_special_on_time(_hits.find(_Hit.PENDING))
-	else:
-		_ring_missed = true
-		_advance_attack()
-
-
-# Attacco speciale a tempo: passa solo una parte, e non uccide mai.
-func _take_special_on_time(hit: int) -> void:
-	_hits[hit] = _Hit.DONE
-	if has_shield(0):
-		_break_shield(0)
-		hit_resolved.emit(hit, Defense.BLOCKED, 0)
-		_after_hit()
-	else:
-		var full: int = roundi(hit_size(0, _help.share_of(_help.plan)) * config.special_timed_share)
-		_land_hit(hit, mini(full, maxi(_tamer_hp - 1, 0)))
-	_advance_attack()
-
-
-# L'ultima salvezza è finita: in piedi con 1, o a terra per davvero.
-func _end_last_stand(on_time: bool) -> void:
-	_ring_open = false
-	_state = _State.BOSS_ATTACK
-	tamer_ring_ended.emit(Ring.LAST_STAND, on_time)
-	if on_time:
+		_spared = true
 		var lost: int = _tamer_hp - 1
 		_tamer_hp = 1
-		_spared = true
-		hit_resolved.emit(_stand_hit, Defense.TAKEN, lost)
+		hit_resolved.emit(hit, Defense.TAKEN, lost)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-		_help.hit_taken(0, _stand_damage)
-		if not is_over():
-			_moves.tamer_was_hit()
-		_after_hit()
-		if _state == _State.BOSS_ATTACK:
-			_advance_attack()
+		tamer_stood.emit()
 		return
 	_tamer_hp = 0
-	hit_resolved.emit(_stand_hit, Defense.TAKEN, _stand_damage)
+	hit_resolved.emit(hit, Defense.TAKEN, damage)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 	_end(false)
 

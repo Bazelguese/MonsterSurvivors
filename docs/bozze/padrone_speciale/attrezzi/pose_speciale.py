@@ -48,10 +48,22 @@ def d1(t):
 def d2(t):
     a = all_fours(rest_down(Act(), 0, .3)); a.move = a.move + V(.2, -.75, -.8); a.neck1 = (4, 9, 0); a.neck2 = (2, 9, 6); a.head = (2, 8, 26); a.jaw = 3
     return a
-def d3(t):
-    a = all_fours(rest_down(Act(), 0, .3)); a.move = a.move + V(0, 0, -.3); a.neck1 = (-14, 0, 0); a.head = (34, 0, 24); a.jaw = 6
-    put(a.hands["R"], palm(2.0, 4.3, -.1)); return a
-DOWN = dict(m2=still(m2), m3=still(m3), m4=still(m4), d1=still(d1), d2=still(d2), d3=still(d3))
+from padrone_strikes import REST_HANDS, paw
+def over(t, y=1.72, z=3.35, drop=-.18, ahead=.55, neck=(-16, -8), head=(24, 0, -14), jaw=4, curl=16, x=-.1):
+    """La zampa destra posata sulla testa, l'altra a terra piu' avanti; il collo sopra, la faccia che pende li' accanto."""
+    a = rest_down(Act(), 0, .3)
+    a.move = a.move + V(0, drop, ahead)
+    a.spine, a.chest = (-2, 0, 0), (2, -6, 5)
+    a.neck1, a.neck2, a.head, a.jaw = (neck[0], 8, 0), (neck[1], 8, 0), head, jaw
+    paw(a, "L", REST_HANDS["L"] + V(0, 0, .75))
+    a.hands["R"].reach(1., V(x, y, z), V(-.9, .75, -.5), V(.12, -.34, 1), V(0, 1, .35))
+    a.hands["R"].curl = a.hands["R"].tips = curl
+    return a
+def d3(t): return over(t)
+def d5(t): return over(t, 1.25, 3.4, -.5, .7, (-26, -16), (52, 0, -10), 10, 34)
+def d6(t):
+    a = over(t, 1.3, 3.4, -.45, .3, (-10, -8), (10, 0, 0), 22, 34); a.part = 6; return a
+DOWN = dict(m2=still(m2), m3=still(m3), m4=still(m4), d1=still(d1), d2=still(d2), d3=still(d3), d5=still(d5), d6=still(d6))
 CLIPS["down"].update(DOWN); NEW.update(DOWN)
 if __name__ == "__main__":
     from PIL import Image

@@ -123,7 +123,7 @@ extends Node
 ##                                         tutto ci stia (MenuRounds); con
 ##                                         --shots=<cartella> fotografa anche
 ##   --duel-miss=3                         nel duello il bot lascia passare un
-##                                         colpo del boss ogni 3 (senza: para tutti)
+##                                         attacco del boss ogni 3 (senza: interviene sempre)
 ##   --boss=padrone                        nel duello c'è lui (senza: quello di
 ##                                         sempre)
 ##   --boss-at=240                         a tanti secondi di run preme F7 (va

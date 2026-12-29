@@ -1651,7 +1651,7 @@ func _bot_tick(delta: float) -> void:
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 			_auto_target()
 	_bot_help()
-	var rings: Array[Array] = _all("hit_incoming") + _all("tamer_ring_started")
+	var rings: Array[Array] = _all("hit_incoming")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]
 		_bot_rings += 1

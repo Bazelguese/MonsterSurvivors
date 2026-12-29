@@ -2659,7 +2659,7 @@ func _vein_draw_check() -> void:
 func _vein_checks(told: PackedStringArray) -> void:
 	_vein_draw_check()
 	var life: float = _gate.snapshot().boss_life_multiplier
-	var ease_before: float = _gate.snapshot().ring_ease
+	var ease_before: float = _gate.snapshot().special_ease
 	for n: int in 2:
 		var k: int = _errand(ZonesErrandData.Kind.VEIN)
 		var errand: ZonesErrandData = _config.errands[k]
@@ -2684,7 +2684,7 @@ func _vein_checks(told: PackedStringArray) -> void:
 		await _frames(3)
 		_check("la sesta spezza la %s" % errand.title().to_lower(), _errands.is_done(k) and told.has("%s spezzata!" % errand.title()) and _war.guard_of(k) == null, "")
 	_check("cuore: il boss ha il 15% di vita in meno", is_equal_approx(_gate.snapshot().boss_life_multiplier, life * 0.85), "%.3f -> %.3f" % [life, _gate.snapshot().boss_life_multiplier])
-	_check("occhi: nel duello gli anelli sono più lenti", ease_before == 1.0 and is_equal_approx(_gate.snapshot().ring_ease, _config.vein_ease), "%.2f" % _gate.snapshot().ring_ease)
+	_check("occhi: nel duello l'attacco speciale è più debole", ease_before == 1.0 and is_equal_approx(_gate.snapshot().special_ease, _config.vein_ease), "%.2f" % _gate.snapshot().special_ease)
 	# Le altre tre, sulla stessa vena.
 	var last: int = 0
 	for k: int in _config.errands.size():

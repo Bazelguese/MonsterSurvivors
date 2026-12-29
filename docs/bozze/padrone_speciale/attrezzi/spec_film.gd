@@ -38,6 +38,12 @@ func _film() -> void:
 		for i: int in 4:
 			if _stage.figure_of(i) != null and i < _stage._fighters.size():
 				_stage.figure_of(i).visible = s.get("squad", false)
+		if s.has("guard"):
+			var g: Vector3 = s["guard"]
+			var who: DuelFigure = _stage.figure_of(int(g.x))
+			who.visible = true
+			who.home = there + line * g.z + line.cross(Vector3.UP) * g.y + Vector3.UP * float(s.get("lift", 0.0))
+			who.feet = who.home
 		tamer.visible = s.get("tamer", true)
 		tamer.model().visible = s.get("tamer", true)
 		_stage.darken(float(s.get("dark", 0.0)), 0.0)
@@ -75,6 +81,8 @@ func _film() -> void:
 				tamer.model().look_to(there + line * l.z + Vector3.UP * l.y + line.cross(Vector3.UP) * l.x, true)
 				tamer.model()._turn_head(1.0)
 			_stage._camera.go(shot, 0.0)
+			if s.has("guard"):
+				_stage.figure_of(int((s["guard"] as Vector3).x)).feet = _stage.figure_of(int((s["guard"] as Vector3).x)).home
 			if s.has("eyes"):
 				_boss.paint(&"eye_glow", s["eyes"])
 			if s.has("cloth") and k == 36:

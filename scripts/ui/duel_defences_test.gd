@@ -355,7 +355,8 @@ func _check_promises() -> void:
 				# Le cose del campo che scattano da sole durante l'attacco non le promette nessuno.
 				before = _duel._boss_hp
 				seen = (_events.get("boss_state_damage", []) as Array).size()
-				if _duel._moves.things_on_boss() > 0 or _duel._reactions._waiting.has(Kd.MUTATE) or _duel._reactions._now.has(Kd.MUTATE):
+				var answers: bool = _duel._moves.placed.any(func(item: DuelMoves.Placed) -> bool: return item.kind == DuelMoveEffect.Kind.TAMER_RIPOSTE)
+				if answers or _duel._moves.things_on_boss() > 0 or _duel._reactions._waiting.has(Kd.MUTATE) or _duel._reactions._now.has(Kd.MUTATE):
 					told = null
 				about = "duello %d giro %d, %s, %s %s" % [game, _duel._round, _duel._attack.display_name, rows[choice].title, rows[choice].reaction]
 				if told != null and rows[choice].reaction.size() > 0:
