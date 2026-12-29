@@ -7467,3 +7467,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide** su E5c: "Unisci la pr, va bene". La PR 210 (corpo base, posa, cinque posti, guardaroba, duello e scene) è unita.
 - **Prima di unire** è stato preso l'ultimo ramo principale (la mossa da imparare provata sul campo) e sono state rifatte le prove che toccano sia i vestiti sia quella novità.
 - **Aperto**: gli fps sul PC di Davide con F1 in mezzo all'orda. Poi, quando vuole lui: come si trovano i pezzi, gli altri nove set.
+
+## 2026-12-29 — La pagina del quarto gruppo di mostri (da approvare)
+
+- **Fatto**, su richiesta di Davide: nella wiki delle mosse la pagina "Il quarto gruppo", con cavalluccio, cervo, scoiattolo volante e clamidosauro. Per ognuno: attacco base, meccanica coi numeri (orda e duello), tre passive, quando evolve, una squadra per provarlo. In fondo i livelli delle mosse e Hoist, che arriva col cervo. Copia in `docs/nuovo_sistema/gli_altri_mostri.md`. **Nel gioco non c'è ancora niente.**
+- **Scelte di Claude da giudicare:** cinque passive nuove (Un occhio di guardia, Occhi ubbidienti, Corna in regalo, Strofina tutto, Porta in giro) e sette prese dal parco già letto; tre attacchi base con un nome nuovo, perché quelli della bozza c'erano già o si confondevano; nel duello il collare del clamidosauro si apre anche da solo se il boss lo ferisce.
+- **Aperto**: l'approvazione di Davide. Poi si costruisce. Restano da giudicare giocando il secondo e il terzo gruppo.

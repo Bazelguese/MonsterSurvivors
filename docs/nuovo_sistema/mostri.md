@@ -1883,7 +1883,7 @@ Snout Shot (stadio 1), Drifting Garden (stadio 2). Solo sue.
 | --- | --- | --- |
 | Whiplash | No | Con la coda si tiene ancorato al bordo. Se la usa per colpire si stacca. |
 | Tail Sweep | No | La coda lo tiene ancorato al bordo. |
-| Evil Eye | Sì, dall’inizio | Occhi enormi in tutti gli stadi. Tutta la sua meccanica è guardare. |
+| Evil Eye | Sì, dall’inizio | Occhi enormi da piccolo, e tutta la sua meccanica è guardare. Allo stadio 3 sono più piccoli, ma la mossa ormai la sa. |
 | Eye Beam | Sì, livello 3 | Sta sul bordo e tiene d’occhio due punti: una mossa lunga gli serve. |
 | Tangle | Sì, dallo stadio 2 | Dallo stadio 2 gli crescono le fronde. Allo stadio 3 sono quasi tutto il corpo. |
 | Grapple | No | La coda arricciata serve a tenersi, non a tirare. E lui sta lontano dai nemici. Per lui c’è Tangle. |
