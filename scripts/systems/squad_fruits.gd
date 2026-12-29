@@ -206,6 +206,11 @@ func _sight(i: int, made: FruitRecipe, usual: float) -> float:
 	return usual * (made.far if made.shot.at_target else made.long)
 
 
+## Se il colpo del mostro i si stacca da lui e vola, anche quando prende la forma di un compagno.
+func flies(i: int, made: FruitRecipe) -> bool:
+	return made.in_flight() or (made.mimics and _guests.face_of(i) >= 0)
+
+
 ## Chi colpire: il nemico più vicino, o il gruppo più fitto sullo schermo per chi colpisce dal cielo.
 func aim(i: int, data: MonsterData, origin: Vector2, usual: float) -> Vector2:
 	var made: FruitRecipe = recipe(i)

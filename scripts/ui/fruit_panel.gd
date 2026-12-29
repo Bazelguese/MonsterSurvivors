@@ -48,6 +48,7 @@ func _ready() -> void:
 	add_to_group(HudCurtain.IN_FOCUS)
 	add_to_group(HudCurtain.IN_BURST)
 	_board.visible = false
+	_board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # foto da 256 disegnate a 42
 	_board.draw.connect(_draw_board)
 
 

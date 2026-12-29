@@ -21,6 +21,7 @@ const LEAST_APART: float = 0.20
 var _fruits: Array[FruitData] = []
 var _models: Array[RelicModel] = []
 var _spots: Array[Vector2] = []
+var _discs: Array[MeshInstance3D] = []
 var _touring: bool = false
 
 
@@ -76,6 +77,7 @@ func _plant(fruit: FruitData, spot: Vector2) -> RelicModel:
 	disc.material_override = glow
 	disc.position = Vector3(spot.x, 0.02, spot.y)
 	add_child(disc)
+	_discs.append(disc)
 	return model
 
 
@@ -124,20 +126,23 @@ func _take_shots(folder: String) -> void:
 	get_tree().quit()
 
 
-# Uno alla volta, da vicino, mentre girano.
+# Uno alla volta, da vicino, mentre girano: il domatore accanto dice quanto sono grandi.
 func _tour() -> void:
 	_touring = true
 	_photo = true
-	_tilt = 24.0
-	_view = 1
+	_tilt = 16.0
+	_view = 2
+	_help.add_theme_font_size_override(&"font_size", 30)
 	for k: int in _fruits.size():
-		var to: Vector3 = Vector3(_spots[k].x - 0.9, 0.0, _spots[k].y + 0.35)
-		create_tween().tween_property(_tamer, "position", to, 0.7 if k > 0 else 0.01).set_trans(Tween.TRANS_SINE)
+		for other: int in _models.size():
+			_models[other].visible = other == k
+			_discs[other].visible = other == k
+		_tamer.position = Vector3(_spots[k].x - 0.75, 0.0, _spots[k].y + 0.1)
+		_tell()
 		var left: float = 4.2
 		while left > 0.0:
 			left -= get_process_delta_time()
 			_follow()
-			_tell()
 			await get_tree().process_frame
 	get_tree().quit()
 

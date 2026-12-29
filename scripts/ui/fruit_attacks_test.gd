@@ -1080,11 +1080,11 @@ func _keep(monster: int, seconds: float) -> void:
 
 # Un fotogramma del mostro monster, il cui posto è place: risponde dove si vede. Chi corre addosso ai
 # nemici (montone, pipistrello) va e torna da lì.
-func _turn(monster: int, place: Vector2) -> Vector2:
+func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
 	_squad._charges.rest(monster)
-	var seen: Vector2 = _squad._charges.shown(monster, place, 1.0 / 60.0)
+	var seen: Vector2 = _squad._charges.shown(monster, place, delta)
 	_squad._world_positions[monster] = seen
-	_squad._update_base_attack(monster, _squad.monsters[monster], seen, 1.0 / 60.0)
+	_squad._update_base_attack(monster, _squad.monsters[monster], seen, delta)
 	return seen
 
 

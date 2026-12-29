@@ -2015,7 +2015,10 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		return
 	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
 		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
-	_knock[i] = away * attack.knockback * _knock_taken(i)
+	var push: Vector2 = away * attack.knockback * _knock_taken(i)
+	if attack.trace != null and attack.tugs_to.is_finite() and _knock[i].length_squared() > push.length_squared():
+		return  # il risucchio continuo non taglia la spinta di un compagno
+	_knock[i] = push
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
 

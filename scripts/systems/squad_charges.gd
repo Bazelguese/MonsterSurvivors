@@ -129,13 +129,14 @@ func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 	if made != null and _stays(made):
 		_strike(m, target, origin)
 		return target
+	if made != null and _squad._hunt.is_waiting(m):
+		return Vector2.INF  # prima la preda: attaccando di continuo non ci andrebbe mai
 	var fresh: Butt = Butt.new()
 	fresh.target = target
 	if made != null:
 		fresh.foe = target
-		if made.in_flight():
-			# Il corpo non va più in là di oggi: il resto lo fa il colpo.
-			fresh.target = from + (target - from).limit_length(reach)
+		# Il corpo non va più in là di oggi: il resto lo fa il colpo.
+		fresh.target = from + (target - from).limit_length(reach)
 		fresh.hurry = maxf((OUT_SECONDS + BACK_SECONDS) / (_squad._fruits.between(m) * HURRY_ROOM), 1.0)
 	if dives:
 		fresh.short_of = SWOOP_SHORT
@@ -158,13 +159,17 @@ func _strike(m: int, at: Vector2, from: Vector2) -> void:
 	var radius: float = data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
 	# Quello che era lì può essersi spostato: colpisce chi c'è adesso.
 	var near: Vector2 = _squad.horde.nearest_enemy_position(at, radius + SHORT_OF)
-	if not near.is_finite():
-		if made == null or not made.in_flight():
+	var misses: bool = not near.is_finite()
+	if misses:
+		if made == null or not _squad._fruits.flies(m, made):
 			return
 		near = at  # un colpo che vola parte lo stesso, nel verso in cui correva
+	if made != null:
+		_squad._world_positions[m] = from  # il fantasma resta qui, non al suo posto di riposo
 	if not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, from, near, radius):
 		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, radius, _squad._base_attack(m, data))
-	counted(m)
+	if not misses:
+		counted(m)
 
 
 ## Il mostro m ha dato una zuccata: la rabbia sale. Coi frutti che lo fanno attaccare di continuo

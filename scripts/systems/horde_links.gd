@@ -411,6 +411,7 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.fallen_feed = attack.fallen_feed
 	along.reap = attack.reap
 	along.twist = attack.twist
+	along.tugs_to = Vector2.INF  # tira solo chi ha morso
 	# Doomlight lungo i fili accende e basta: il presagio qui non serve.
 	along.omen = attack.omen if attack.omen != null and not attack.omen.fulfils else null
 	along.eats_burn = attack.eats_burn

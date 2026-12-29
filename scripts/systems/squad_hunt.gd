@@ -20,6 +20,8 @@ var _squad: Squad
 var _wait: Dictionary[int, float] = {}
 ## Dove l'orda ha visto chi prendere (risposta a prey_sought).
 var _seen: Vector2 = Vector2.INF
+## Coi frutti: chi deve andare a prenderne una e aspetta di finire la picchiata.
+var _ready: Dictionary[int, bool] = {}
 ## Chi sta piombando con le prede: [secondi che mancano, dove, raggio, colpo che prendono]. Cadono
 ## un attimo dopo il colpo, che se no le prenderebbe anche lui.
 var _falling: Dictionary[int, Array] = {}
@@ -39,6 +41,7 @@ func _gauge(m: int) -> GaugeData:
 func reset(m: int) -> void:
 	_falling.erase(m)
 	_wait.erase(m)
+	_ready.erase(m)
 	if _gauge(m) != null or _squad._gauges.value(m) > 0.0:
 		_squad.prey_let_go.emit(m)
 
@@ -61,6 +64,7 @@ func advance(sim_delta: float) -> void:
 			_squad.prey_dropped.emit(m, _falling[m][1], _falling[m][2], _falling[m][3], _squad._inborn.with(m, Effect.SPOILED) != null)
 			_falling.erase(m)
 	for m: int in _squad.monsters.size():
+		_ready.erase(m)
 		var gauge: GaugeData = _gauge(m)
 		if gauge == null or _squad._gauges.is_full(m) or _falling.has(m):
 			_wait.erase(m)
@@ -68,8 +72,11 @@ func advance(sim_delta: float) -> void:
 		_wait[m] = _wait.get(m, gauge.seconds_each) - sim_delta
 		if _wait[m] > 0.0:
 			continue
-		_wait[m] = RETRY_SECONDS
 		var ridden: bool = m == _squad._ridden and not _squad._is_down(m)
+		if not ridden and _squad._fruits.recipe(m) != null and _squad._charges.is_loose(m) and _squad._charges.is_butting(m):
+			_ready[m] = true
+			continue
+		_wait[m] = RETRY_SECONDS
 		if not ridden and (not _squad._charges.is_loose(m) or _squad._charges.is_butting(m)):
 			continue
 		_seen = Vector2.INF
@@ -81,6 +88,11 @@ func advance(sim_delta: float) -> void:
 			pounced(m, _seen)
 		else:
 			_squad._charges.swoop(m, _seen)
+
+
+## Se il mostro m ha una preda da andare a prendere appena finisce la picchiata.
+func is_waiting(m: int) -> bool:
+	return _ready.has(m)
 
 
 func _takes_big(m: int) -> bool:

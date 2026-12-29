@@ -55,6 +55,43 @@ func _runner(name: String, rest: float) -> void:
 		await _clear()
 		await _keep(WHO, 0.2)
 		_check(_volleys.size() == (0 if road == "" else 1) and _areas.is_empty(), "il bersaglio non c'è più, %s" % ("sul posto: a vuoto" if road == "" else "in volo: parte lo stesso"), [_volleys.size(), _areas.size()])
+	# Nemmeno con chi arriva lontano senza volare, o con la forma di un compagno dalla gittata lunga.
+	for spot: int in [JELLY, BIRD]:
+		_squad.replace_monster(spot, load("res://data/monsters/leone.tres"), 1, null)
+	for meal: String in ["trapera*", "camamelonte", "camamelonte*"]:
+		await _strike_at([meal], [there], 0.0, false)
+		var sees: float = _squad._fruits.sight(WHO, data.base_attack_range * _stat(MonsterData.Stat.REACH)) - 0.3
+		await _strike_at([meal], [Vector2(sees, 0.0)], 0.0, false)
+		var body: float = 0.0
+		for n: int in 24:
+			await _keep(WHO, 1.0 / 60.0)
+			body = maxf(body, _at(WHO).length())
+		_check(sees > most + rest + 1.0 and body <= most + 0.02 and _volleys.size() + _areas.size() > 0, "%s: colpisce da lontano, il corpo no" % meal, [sees, body, most, _volleys.size(), _areas.size()])
+	await _strike_at(["camamelonte"], [there], 0.05, false)
+	_horde._pos[0] = Vector2(-4.5, 0.0)
+	await _keep(WHO, 0.2)
+	_check(_volleys.size() == 1, "Camamelonte: se la forma vola, parte anche se il bersaglio è scappato", _volleys.size())
+	for spot: int in [JELLY, BIRD]:
+		_squad.replace_monster(spot, load("res://data/monsters/squalo.tres"), 1, null)
+	# Il fantasma sta dove ha colpito, non a casa.
+	await _strike_at(["fantasmango"], [there], arrives + 0.05, false)
+	var ghosts: Array = _squad._fruits._guests._echoes
+	_check(ghosts.size() == 1 and _near(ghosts[0].at.x, there.x - rest, 0.05), "Fantasmango: la sagoma resta dov'era lui", ghosts.map(func(one: RefCounted) -> Vector2: return one.at))
+	# A trenta fotogrammi al secondo la corsa fa passi lunghi: il colpo che torna non lo perde.
+	await _strike_at(["boomerancia*", "dattilografo*"], [Vector2(4.0, 0.0)], 0.0, false)
+	_squad._attack_timer[WHO] = 0.0
+	var lost: int = 0
+	_flying.set_process(false)
+	for n: int in 120:
+		var seen: Vector2 = _turn(WHO, Vector2.ZERO, 1.0 / 30.0)
+		_squad._fruits.advance(1.0 / 30.0)
+		_owner_at(seen)
+		_flying._process(1.0 / 30.0)
+		await get_tree().process_frame
+		for k: int in _flying.active_count():
+			lost += 1 if _flying._shots[k].owner_gone else 0
+	_flying.set_process(true)
+	_check(lost == 0, "a 30 fotogrammi al secondo il colpo ritrova chi l'ha lanciato", lost)
 	# Chi non deve correre.
 	for road: String in ["orbitangerino", "avvocado", "ananascosto", "melontano"]:
 		await _strike_at([road], [there], 0.0)
@@ -102,6 +139,13 @@ func _test_montone() -> void:
 	_check(angry[""] >= each * 2.0, "senza frutti si arrabbia", angry)
 	for meal: String in angry:
 		_check(_near(angry[meal], angry[""], each * 1.3), "%s: si arrabbia come oggi" % (meal if meal != "" else "a digiuno"), [angry[meal], angry[""]])
+	# Una zuccata a vuoto non lo fa arrabbiare, nemmeno se il colpo parte.
+	_squad._gauges.gain(WHO, -99.0)
+	await _strike_at(["boomerancia"], [Vector2(3.0, 0.0)], 0.05, false)
+	await _clear()
+	_squad._gauges.gain(WHO, -99.0)
+	await _keep(WHO, 0.2)
+	_check(_volleys.size() == 1 and _squad._gauges.value(WHO) == 0.0, "a vuoto non si arrabbia", [_volleys.size(), _squad._gauges.value(WHO)])
 	# Quando è furioso parte da solo, e quella carica non la cambia nessun frutto.
 	_squad._gauges.gain(WHO, -99.0)
 	# La forma di un altro: corre lui, col colpo di quello; gli altri con la sua non corrono.
@@ -124,6 +168,26 @@ func _test_pipistrello() -> void:
 	_squad._charges.swoop(WHO, Vector2(2.0, 0.0))
 	await _keep(WHO, 0.6)
 	_check(_volleys.is_empty() and _areas.is_empty() and _at(WHO).length() < 0.01, "va a prendere una preda e torna: niente colpo", [_volleys.size(), _at(WHO)])
+	# Rapisce quanto oggi anche con chi attacca di continuo: la preda passa davanti al prossimo attacco.
+	_squad.prey_grabbed.disconnect(_horde.on_prey_grabbed)
+	var grabs: Array[int] = [0]
+	var count: Callable = func(_m: int, _at_: Vector2, _s: float, _b: bool) -> void: grabs[0] += 1
+	_squad.prey_grabbed.connect(count)
+	var taken: Dictionary[String, int] = {}
+	for meal: String in ["", "dattilografo", "dattilografo*", "pompelmotore*"]:
+		await _strike_at([meal] if meal != "" else [], [Vector2(2.0, 0.0)], 0.0, false)
+		_squad._attack_timer[WHO] = 0.0
+		_squad._hunt.reset(WHO)
+		_squad._arriving[WHO] = 0
+		_squad._gauges.gain(WHO, -99.0)
+		grabs[0] = 0
+		for n: int in 24 * 60:
+			_squad._hunt.advance(1.0 / 60.0)
+			await _keep(WHO, 1.0 / 60.0)
+		taken[meal] = grabs[0]
+	_squad.prey_grabbed.disconnect(count)
+	_squad.prey_grabbed.connect(_horde.on_prey_grabbed)
+	_check(taken[""] >= 4 and taken.values().min() >= taken[""] - 1, "rapisce come oggi con ogni frutto", taken)
 	# Col raggio acceso ci va lo stesso, e il raggio lo segue.
 	await _strike_at(["susinferno"], [Vector2(2.0, 0.0)], 0.4, false)
 	_squad._charges.swoop(WHO, Vector2(0.0, 2.0))
@@ -183,6 +247,21 @@ func _test_axolotl() -> void:
 	# Il raggio: in un attacco, quanto un boccone.
 	await _strike_at(["susinferno"], [there], every + 0.05, false)
 	_check(_near(_pulled(0, there), usual, 0.35), "Susinferno: risucchia piano, in tutto quanto un boccone", [_pulled(0, there), usual])
+	# Chi sta volando via per la spinta di un compagno non viene fermato dal risucchio continuo.
+	await _strike_at(["susinferno"], [Vector2(1.5, 0.0)], 0.2, false)
+	_horde._knock[0] = Vector2(6.0, 0.0)
+	var flown: float = _horde._pos[0].x
+	await _keep(WHO, 0.45)
+	_check(_horde._pos[0].x - flown > 5.5, "il raggio non taglia la spinta di un compagno", _horde._pos[0].x - flown)
+	# Lungo i fili della Chiusura il boccone resta quello di sempre: tira solo chi ha morso.
+	await _strike_at([], [Vector2(2.0, 0.0), Vector2(4.0, 3.0)], 0.0, false)
+	var bite: AttackInfo = _squad._base_attack(WHO, data)
+	bite.knockback = data.base_attack_pull
+	bite.tugs_to = Vector2.ZERO
+	_horde._strike_now = HordeLinks.Strike.new()
+	_horde._run(PackedInt32Array([1]), TechniqueData.Shape.CIRCLE, Vector2(4.0, 3.0), Vector2(4.0, 3.0), 1.0, bite)
+	_horde._strike_now = null
+	_check(_horde._knock[1].dot(Vector2(4.0, 3.0)) >= 0.0, "Chiusura: gli altri legati non vengono tirati", _horde._knock[1])
 	for fruit: String in ["coccolpo", "scivolanana"]:
 		await _strike_at([fruit], [there], 0.8)
 		_check(_pulled(0, there) < -0.3, "%s: lo sputa via" % fruit, _pulled(0, there))

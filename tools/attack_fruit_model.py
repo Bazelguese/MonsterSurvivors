@@ -27,7 +27,7 @@ FRUITS = {name: (group,) + recipe for group, family in GROUPS.items() for name, 
 
 
 def import_like_the_others():
-    """I file nuovi si importano come i frutti delle MT (niente sfumature sulle foto)."""
+    """I file nuovi si importano come i frutti delle MT (senza compressione)."""
     folder, model = os.path.join(relic_model.ART, "attack_fruits"), os.path.join(relic_model.ART, "fruits", "apple")
     for name in FRUITS:
         for end in (".glb", "_cloth.png", "_photo.png"):
@@ -35,6 +35,8 @@ def import_like_the_others():
                 text = open(model + end + ".import").read()
                 text = re.sub(r'^(uid|path)=.*\n', "", text, flags=re.M).replace("fruits/apple", "attack_fruits/" + name)
                 text = re.sub(r"\[deps\].*?(?=\[params\])", "", text, flags=re.S)
+                if end == "_photo.png":
+                    text = text.replace("mipmaps/generate=false", "mipmaps/generate=true")  # nel pannello è piccola
                 open(os.path.join(folder, name + end + ".import"), "w").write(text)
 
 
