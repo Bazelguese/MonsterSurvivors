@@ -196,7 +196,7 @@ static func _leave_check(test: CanyonGameTest, shape: MapShape) -> void:
 		CanyonChecksHorde._send(horde, push.from, pile, false)
 		for frame: int in roundi(LEAVE_PRESSED / STEP):
 			horde._process(STEP)
-		pressed += horde.config.capacity - horde._cut.count(0)
+		pressed += horde._cut.size() - horde._cut.count(0)
 		var middle := Vector2.ZERO
 		for i: int in horde._count:
 			middle += horde._pos[i] / horde._count
@@ -205,7 +205,7 @@ static func _leave_check(test: CanyonGameTest, shape: MapShape) -> void:
 		horde._tamer_pos = shape.start
 		for frame: int in roundi(LEAVE_AFTER / STEP):
 			horde._process(STEP)
-		after += horde.config.capacity - horde._cut.count(0)
+		after += horde._cut.size() - horde._cut.count(0)
 		tried += 1
 	test._check("una folla che lascia il muro torna quella di sempre", tried > 0 and pressed > 0 and after == 0,
 			"%d folle da %d; segnati contro il muro %d, dopo %.0f secondo in campo aperto %d" % [tried, LEAVE_COUNT, pressed, LEAVE_AFTER, after])
