@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 87
+const EXPECTED: int = 88
 ## L'ultimo mostro del roster (una linea nuova va in fondo).
 static var LAST: int = (load("res://data/config/roster.tres") as RosterData).monsters.size() - 1
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
@@ -43,6 +43,7 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # si disegna solo quando si fotografa
 	if not asked.has("--only=shots"):
 		await _whole_team()
+		await _two_elements()
 		await _reads_all()
 		await _mouse()
 		await _start_and_again()
@@ -98,20 +99,36 @@ func _whole_team() -> void:
 	await _classes()
 
 
+# Chi comincia con due elementi: J dice quale usa per Assalto e Stuzzica.
+func _two_elements() -> void:
+	_forget()
+	await _open(false)
+	var at: int = _roster.monsters.find_custom(func(monster: MonsterData) -> bool: return monster.elements(0).size() > 1)
+	while _select.current_monster() != at:
+		await _key(KEY_D)
+	await _key(KEY_ENTER)
+	await _key(KEY_1)
+	await _key(KEY_2)
+	await _key(KEY_ENTER)
+	while _select.current_monster() != at:
+		await _key(KEY_D)
+	var both: MonsterData = _roster.monsters[at]
+	var taunt: TechniqueData = both.start_move_choices().filter(func(move: TechniqueData) -> bool: return move.owner_element)[0]
+	_check(taunt.element_in(both, 0) == both.primary_type and _says("Assalto e Stuzzica di %s" % both.primary_type.display_name) and _page.spots(&"element") == 1, "con due elementi, Assalto e Stuzzica partono dal primo")
+	await _key(KEY_J)
+	_check(taunt.element_in(both, 0) == both.secondary_type and taunt.fitted_to(both, 0).type == both.secondary_type and _says("Assalto e Stuzzica di %s" % both.secondary_type.display_name), "J: passano al secondo")
+	await _key(KEY_J)
+	_check(taunt.element_in(both, 0) == both.primary_type, "J di nuovo: tornano al primo")
+
+
 func _loadout() -> void:
 	var data: MonsterData = _roster.monsters[2]
 	var choices: Array[TechniqueData] = data.start_move_choices()
 	_check(_page.spots(&"passive") == 2 and _page.spots(&"move") == choices.size() and _select.moves_for(2) == [choices[0], choices[1]], "due passive e le mosse d'inizio, già scelte le prime")
 	await _key(KEY_D)
 	_check(_select.current_monster() == LAST, "D: un altro della squadra")
-	# La falena ha due elementi: J dice quale usa per Assalto e Stuzzica.
-	var moth: MonsterData = _roster.monsters[LAST]
-	var taunt: TechniqueData = moth.start_move_choices().filter(func(move: TechniqueData) -> bool: return move.owner_element)[0]
-	_check(taunt.element_in(moth, 0) == moth.primary_type and _says("Assalto e Stuzzica di %s" % moth.primary_type.display_name) and _page.spots(&"element") == 1, "con due elementi, Assalto e Stuzzica partono dal primo")
-	await _key(KEY_J)
-	_check(taunt.element_in(moth, 0) == moth.secondary_type and taunt.fitted_to(moth, 0).type == moth.secondary_type and _says("Assalto e Stuzzica di %s" % moth.secondary_type.display_name), "J: passano al secondo")
-	await _key(KEY_J)
-	_check(taunt.element_in(moth, 0) == moth.primary_type, "J di nuovo: tornano al primo")
+	# L'axolotl il secondo elemento lo prende evolvendo: qui non c'è niente da scegliere.
+	_check(_roster.monsters[LAST].elements(0).size() == 1 and _page.spots(&"element") == 0, "chi ha un elemento solo non sceglie quello di Assalto e Stuzzica")
 	await _key(KEY_D)
 	_check(_select.current_monster() == 0, "in giro, fino al primo")
 	var passives: Array[PassiveData] = _roster.monsters[0].passives

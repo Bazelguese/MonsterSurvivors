@@ -34,8 +34,9 @@ extends Resource
 ## imprese. KILLS_ARMOR_BROKEN: battuti con l'armatura rotta (squalo). STRUCK_AT_ONCE: presi con un
 ## lancio solo delle mosse in goal_techniques (squalo, leone). ENEMIES_WEAKENED: indeboliti e
 ## KILLS_NEAR_TAMER: battuti vicino al domatore (coniglio). REACTIONS_MADE: volte che ha fatto la
-## reazione goal_reaction (leone, lombrico).
-enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, TAMER_SAVED, ENEMIES_KNOCKED_DOWN, FULL_CHARGE_SURFACING, BRAMBLES_MAXED, BRAMBLE_KILLS, HEARTBEAT_MAX_SECONDS, ENEMIES_CONFUSED, ENEMIES_CHARGED, BATTERY_FULL, TRAP_CATCHES, HOOKED_CLAMP_BITES, SATED_AT_MAX, ENEMIES_CORRUPTED, OMENS_FULFILLED, OMENS_AT_ONCE, GAUGE_FILLED, BURNED_NEARBY, RIDDLES_SOLVED, GAUGE_FULL_SECONDS, GAUGE_SPENT_FULL, KILLS_ARMOR_BROKEN, STRUCK_AT_ONCE, ENEMIES_WEAKENED, KILLS_NEAR_TAMER, SEEDS_SOWN, REACTIONS_MADE }
+## reazione goal_reaction (leone, lombrico). GAUGE_GAINED: come l'impresa. ENEMIES_TERRIFIED: nemici
+## terrorizzati (pipistrello). HEALED_LOW: cure al domatore con almeno LOW_GILLS in meno (axolotl).
+enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, TAMER_SAVED, ENEMIES_KNOCKED_DOWN, FULL_CHARGE_SURFACING, BRAMBLES_MAXED, BRAMBLE_KILLS, HEARTBEAT_MAX_SECONDS, ENEMIES_CONFUSED, ENEMIES_CHARGED, BATTERY_FULL, TRAP_CATCHES, HOOKED_CLAMP_BITES, SATED_AT_MAX, ENEMIES_CORRUPTED, OMENS_FULFILLED, OMENS_AT_ONCE, GAUGE_FILLED, BURNED_NEARBY, RIDDLES_SOLVED, GAUGE_FULL_SECONDS, GAUGE_SPENT_FULL, KILLS_ARMOR_BROKEN, STRUCK_AT_ONCE, ENEMIES_WEAKENED, KILLS_NEAR_TAMER, SEEDS_SOWN, REACTIONS_MADE, GAUGE_GAINED, ENEMIES_TERRIFIED, HEALED_LOW }
 
 ## Il file della mossa. Vuoto = la mossa non c'è ancora nel gioco: la riga
 ## resta solo come promemoria (nome in planned_name) e il gioco la salta.
@@ -45,7 +46,8 @@ enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, 
 @export var planned_name: String = ""
 ## Lista a livello: il livello del mostro a cui la può imparare (0 = no).
 @export var level: int = 0
-## Lista a stadio: arrivato a quale stadio la può imparare (2 o 3; 0 = no).
+## Lista a stadio: arrivato a quale stadio la può imparare (2 o 3; 0 = no). Nelle altre liste è
+## una condizione in più: prima di quello stadio la mossa aspetta.
 @export var stage: int = 0
 ## Lista da obiettivo: quale obiettivo, quante volte, e come si dice in parole
 ## (per esempio "nemici rallentati").

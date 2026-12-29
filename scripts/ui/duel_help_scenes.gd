@@ -389,7 +389,7 @@ func _meet(at: Vector3) -> void:
 
 ## Un colpo è arrivato: quello deviato continua oltre il bersaglio.
 func hit_lands(color: Color) -> void:
-	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand() or stage.boss_figure().uses_voice():
+	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand() or stage.boss_figure().uses_voice() or stage.boss_figure().shoots():
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)

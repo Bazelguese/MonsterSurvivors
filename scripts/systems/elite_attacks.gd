@@ -43,6 +43,11 @@ signal monster_struck(monster: int, damage: float, attack_type: TypeData, physic
 ## "monster" (active vero quando l'area viene segnata, falso quando il colpo
 ## parte o si perde). Per il segno sopra la sua testa (TargetMarks).
 signal monster_targeted(monster: int, attack: int, active: bool)
+## Salta su! (pipistrello): carrier porta via mate dall'attacco che sta per abbattersi, in to.
+signal mate_hopped(carrier: int, mate: int, to: Vector2)
+
+## Quanto prima dell'impatto, in secondi di gioco.
+const HOP_LEAD: float = 0.35
 
 @export var config: EliteAttacksConfig
 ## Per non mirare troppo lontano: la velocità stimata del domatore non supera
@@ -72,6 +77,8 @@ var _attack_serial: int = 0
 ## Provocatore: mostro -> per quanti secondi di gioco ancora lo mirano tutti.
 var _taunts: Dictionary[int, float] = {}
 ## Chi si mette in mezzo, e fin dove; e gli elementi di ogni mostro.
+## Salta su!: chi può farlo: [ogni quanto, quanto manca].
+var _hops: Dictionary[int, Vector2] = {}
 var _covers: Dictionary[int, float] = {}
 var _elements: Dictionary = {}
 ## numero dell'élite -> stato (vedi _new_state).
@@ -91,6 +98,8 @@ func _process(delta: float) -> void:
 		_taunts[monster] -= sim_delta
 		if _taunts[monster] <= 0.0:
 			_taunts.erase(monster)
+	for carrier: int in _hops:
+		_hops[carrier].y -= sim_delta
 	for id: int in _elites.keys():
 		var state: Dictionary = _elites[id]
 		var kind: EnemyData = state["kind"]
@@ -98,6 +107,8 @@ func _process(delta: float) -> void:
 			continue
 		if state["attack"] >= 0:
 			state["left"] -= sim_delta
+			if not _hops.is_empty() and state["left"] <= HOP_LEAD:
+				_hop_out(state)
 			if state["left"] <= 0.0:
 				_land(id, state)
 			continue
@@ -284,7 +295,12 @@ func _taunter(at: Vector2) -> int:
 ## Da collegare al segnale active_passives_changed della Squadra.
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_covers.clear()
+	for carrier: int in _hops.keys():
+		if carrier >= passives.size() or passives[carrier] == null or passives[carrier].effect != PassiveData.Effect.HOP_ON:
+			_hops.erase(carrier)
 	for monster: int in passives.size():
+		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.HOP_ON and not _hops.has(monster):
+			_hops[monster] = Vector2(passives[monster].interval, 0.0)
 		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.COVERS:
 			_covers[monster] = passives[monster].radius
 
@@ -304,6 +320,34 @@ func _cover_for(monster: int, technique: TechniqueData, from: Vector2) -> int:
 				and type_chart.matchup(technique.type, _elements.get(cover, [] as Array[TypeData])) < 0:
 			return cover
 	return -1
+
+
+# Salta su!: l'attacco sta per abbattersi. Chi è pronto porta fuori un compagno che c'è dentro.
+func _hop_out(state: Dictionary) -> void:
+	for mate: int in _monster_pos.size():
+		if not _can_target(mate) or not inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[mate]):
+			continue
+		for carrier: int in _hops:
+			if carrier == mate or _hops[carrier].y > 0.0 or not _can_target(carrier):
+				continue
+			var to: Vector2 = _way_out(state, _monster_pos[mate])
+			if to.is_finite():
+				_hops[carrier].y = _hops[carrier].x
+				mate_hopped.emit(carrier, mate, to)
+				return
+
+
+# Il punto più vicino a from fuori dall'attacco, con un po' di margine (INF = troppo grande).
+func _way_out(state: Dictionary, from: Vector2) -> Vector2:
+	var cone: bool = state["shape"] == TechniqueData.Shape.CONE
+	for step: int in 7:
+		for turn: int in 12:
+			var spot: Vector2 = from + Vector2.from_angle((_tamer_pos - from).angle() + TAU * turn / 12) * (1.5 + step)
+			if map_shape != null and not map_shape.is_free(spot, false):
+				continue
+			if not inside(state["shape"], state["a"], state["b"], (state["size"] as float) + (24.0 if cone else 1.0), spot):
+				return spot
+	return Vector2.INF
 
 
 # Un mostro si può mirare se è in campo, in piedi e non sotto terra.

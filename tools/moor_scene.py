@@ -948,6 +948,9 @@ boxed Moor CardScene on_boxed
 boxed ZonesObstacleView CardScene on_boxed
 boxed ZonesErrandView CardScene on_boxed
 boxed ZonesPassageView CardScene on_boxed
+boxed ZonesGiantView CardScene on_boxed
+held_changed CardScene ZonesGiantView on_scene_held
+grass_parted CardScene ZonesGiantView on_grass_parted
 steed_paced CardScene ZonesBard on_sim_speed_changed
 grass_parted CardScene Moor on_grass_parted
 grass_parted CardScene ZonesObstacleView on_grass_parted
@@ -984,7 +987,11 @@ tamer_led ZonesEntrance Tamer on_led
 squad_placed ZonesEntrance Squad on_staged
 crowd_hushed ZonesEntrance Horde on_hushed
 crowd_unhushed ZonesEntrance Horde on_unhushed
+boss_led ZonesEntrance ZonesGiantView on_led
 boss_acted ZonesEntrance ZonesGiantView on_acted
+boss_met ZonesEntrance ZonesGiantView on_met
+voiced ZonesGiantView Sounds play
+voice_held ZonesGiantView Sounds hold
 boss_slammed ZonesEntrance ZonesGiantView on_slammed
 boss_tinted ZonesEntrance ZonesGiantView on_tinted
 planted ZonesGiantView ZonesEntrance on_planted

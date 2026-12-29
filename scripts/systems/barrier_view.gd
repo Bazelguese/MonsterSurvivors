@@ -75,6 +75,8 @@ func standing_pieces_of(id: int) -> int:
 func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 	var now: Dictionary = {}
 	for info: BarrierInfo in barriers:
+		if info.in_person:
+			continue  # è il mostro
 		now[info.id] = true
 		if not _shown.has(info.id):
 			_raise(info)

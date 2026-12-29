@@ -80,6 +80,8 @@ var _passing: Blow
 class Blow:
 	var starts: float = 0.0
 	var lands: float = 0.0
+	## Da quando scatta a quando arriva addosso (da vicino 0).
+	var flight: float = 0.0
 	var side: String = ""
 
 
@@ -128,11 +130,17 @@ func _learn_eyes() -> void:
 	var loom: PackedVector3Array = PackedVector3Array()
 	for eye: Vector3 in _model.eyes():
 		rest.append(eye - home)
+	# Chi si tende verso il bersaglio lo fa dritto davanti a sé; _eye_places poi lo gira verso quello vero.
+	if _model.leans_to_target():
+		_model.watch(home + face_way() * _config.boss_at.distance_to(_config.tamer_at))
 	# Sospeso sul bersaglio dondola: si guarda in più momenti, in ogni posa da cui minaccia.
 	for pose: StringName in _model.looming():
 		_model.play(pose)
+		var before: float = 0.0
 		for k: int in LOOM_LOOKS:
-			_model.advance(_model.length_of(pose) / LOOM_LOOKS)
+			var at: float = _model.looming_moment(pose, float(k + 1) / LOOM_LOOKS)
+			_model.advance(at - before)
+			before = at
 			for eye: Vector3 in _model.eyes():
 				loom.append(eye - home)
 	_rest_eyes.append(rest)
@@ -231,7 +239,7 @@ func eyes_boxes() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var flat: Transform3D = global_transform.affine_inverse()
 	var from: Vector3 = flat * get_viewport().get_camera_3d().global_position
-	var room: float = EYE_SIDE / side + EYES_ROOM
+	var room: float = eye_side() / side + EYES_ROOM
 	for eye: Vector3 in _model.eyes():
 		var at: Vector3 = flat * eye
 		var on: Vector3 = from.lerp(at, from.z / (from.z - at.z)) / side
@@ -248,7 +256,6 @@ func eyes_zone(body: Rect2) -> Rect2:
 ## sinistra), coi piedi in at e slanciato di degrees gradi verso la squadra (allarme). Vuoto se
 ## sono dietro la camera. screen = quanto è grande lo schermo.
 func eyes_seen(shot: DuelShot, at: Vector3, degrees: float, screen: Vector2) -> Rect2:
-	var view: Basis = shot.view()
 	# Con la camera che guarda in su gli sprite restano dritti in piedi.
 	var standing: Basis = CameraConfig.sprite_basis(maxf(shot.tilt, 0.0), shot.turn)
 	var out: Rect2 = Rect2()
@@ -258,13 +265,40 @@ func eyes_seen(shot: DuelShot, at: Vector3, degrees: float, screen: Vector2) -> 
 		var depth: float = shot.depth_of(point)
 		if depth <= 0.5:
 			return Rect2()
-		var seen: Vector2 = Vector2((point - shot.eye()).dot(view.x), (point - shot.eye()).dot(view.y)).rotated(-deg_to_rad(shot.roll))
 		var half: float = depth * tan(deg_to_rad(shot.fov) * 0.5)
-		var on: Vector2 = Vector2(0.5 + 0.5 * seen.x / half * screen.y / screen.x, 0.5 - 0.5 * seen.y / half)
+		var on: Vector2 = seen_at(shot, point, screen)
 		var wide: float = 0.5 * eyes[k].w / half
 		var box: Rect2 = Rect2(on, Vector2.ZERO).grow_individual(wide * screen.y / screen.x, wide, wide * screen.y / screen.x, wide)
 		out = box if k == 0 else out.merge(box)
 	return out
+
+
+## Quanto posto si tiene libero attorno a un suo occhio (unità).
+func eye_side() -> float:
+	return EYE_SIDE * _body.eyes_size
+
+
+# Il corpo che ha; mentre lo cambia conta già quello nuovo, così la camera gli fa posto in tempo.
+func _coming_body() -> int:
+	return _model.body_count() - 1 if _model.current_movement() == BossModel.SPLIT else _model.worn_body()
+
+
+## Quanto è alta la cima della sua testa, se la camera le deve fare posto (0 = no).
+func crown() -> Vector2:
+	if _model == null or _model.is_down() or _model.is_dying() or _body.crowns.is_empty():
+		return Vector2.ZERO
+	return _body.crowns[_coming_body()] + Vector2(_body.crown_striking if _model.is_striking() else 0.0, 0.0)
+
+
+## Dove si vedrebbe un punto del mondo in quest'inquadratura (0, 0 = in alto a sinistra); INF = dietro.
+func seen_at(shot: DuelShot, point: Vector3, screen: Vector2) -> Vector2:
+	var depth: float = shot.depth_of(point)
+	if depth <= 0.5:
+		return Vector2.INF
+	var view: Basis = shot.view()
+	var from: Vector3 = point - shot.eye()
+	var seen: Vector2 = Vector2(from.dot(view.x), from.dot(view.y)).rotated(-deg_to_rad(shot.roll)) / (depth * tan(deg_to_rad(shot.fov) * 0.5))
+	return Vector2(0.5 + 0.5 * seen.x * screen.y / screen.x, 0.5 - 0.5 * seen.y)
 
 
 # Ogni occhio rispetto ai piedi (w = quanto è grande), girato come standing.
@@ -273,12 +307,26 @@ func _eye_places(standing: Basis, degrees: float) -> PackedVector4Array:
 	# degrees dice quanto è slanciato nell'allarme: lui non si piega, passa a stare sospeso.
 	var share: float = clampf(degrees / maxf(_config.alarm_lean, 0.01), 0.0, 1.0)
 	var bent: Basis = Basis(standing.z.normalized(), deg_to_rad(lean * _body.give))
-	var rest: PackedVector3Array = _rest_eyes[_model.worn_body()]
-	var loom: PackedVector3Array = _loom_eyes[_model.worn_body()]
-	for k: int in loom.size():
-		var place: Vector3 = bent * rest[k % rest.size()].lerp(loom[k], share)
-		out.append(Vector4(place.x, place.y, place.z, EYE_SIDE))
+	var which: int = _coming_body()
+	var rest: PackedVector3Array = _rest_eyes[which]
+	var loom: PackedVector3Array = _loom_eyes[which]
+	# Per ogni posa ci sono LOOM_LOOKS momenti, con tutti gli occhi.
+	var many: int = LOOM_LOOKS * rest.size()
+	var turned: Basis = Basis.IDENTITY
+	if _next != null and _model.leans_to_target():
+		var way: Vector3 = _next_at - home
+		turned = Basis(Vector3.UP, atan2(way.x, way.z)) * _facing.inverse()
+	for pose: StringName in _model.looming_now():
+		var from: int = _model.looming().find(pose) * many
+		for k: int in range(from, from + many):
+			var place: Vector3 = bent * rest[k % rest.size()].lerp(turned * loom[k], share)
+			out.append(Vector4(place.x, place.y, place.z, eye_side() + _model.eyes_wander() * share))
 	return out
+
+
+## La camera ci è appena arrivata, senza passaggio: chi si volta verso chi guarda è già voltato.
+func meet_view(eye: Vector3) -> void:
+	_model.meet_view(eye)
 
 
 # --- Quello che gli succede ---
@@ -327,6 +375,7 @@ func watch(figure: DuelFigure) -> void:
 ## Sa già che attacco farà e su chi (at), prima ancora di scattare: quello che fa da qui in poi lo
 ## annuncia. all = il colpo prende tutti.
 func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
+	_model.announce(attack)
 	_next = attack
 	_next_at = at
 	_next_all = all
@@ -493,6 +542,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	_blow_at = at
 	if attack == null or _model.is_down() or _model.is_dying():
 		return
+	_model.announce(attack)
 	_kind = _gesture_of(attack, all)
 	_model.far_reach = not _spots.is_empty() or not _path.is_empty()
 	_chip_tint = attack.type.color if attack.type != null else Color.WHITE
@@ -503,6 +553,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
 		blow.lands = impact if STRIKES.has(_kind) else impact - (_body.voice_seconds if uses_voice() else ahead * _body.cast_share)
+		blow.flight = impact - blow.lands
 		blow.starts = free_at
 		blow.side = side
 		_blows.append(blow)
@@ -521,6 +572,7 @@ func _strike(blow: Blow) -> void:
 	elif STRIKES.has(_kind):
 		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
 	else:
+		_model.flight = blow.flight
 		_model.cast_at(_landing(), seconds)
 
 
@@ -606,6 +658,26 @@ func _on_gripped() -> void:
 ## si vede la mano che arriva.
 func hits_by_hand() -> bool:
 	return STRIKES.has(_kind)
+
+
+## Vero se l'attacco in corso è da lontano e lo fa a modo suo: anche lì niente luce in volo né disegno.
+func shoots() -> bool:
+	return not hits_by_hand() and _model.shoots()
+
+
+## Parte il colpo beat: passa da road e arriva quando dice clock.
+func shoot(beat: int, road: Callable, clock: Callable, color: Color) -> void:
+	_model.shoot(beat, road, clock, color)
+
+
+## Un colpo da lontano è arrivato addosso a figure: vero se ha fatto lui il lampo.
+func shot_lands(figure: DuelFigure, alive: bool) -> bool:
+	if _model.shot_chips() > 0:
+		_rubble.burst(figure.home, _model.shot_chips(), Vector3.ZERO, _body.rubble_color, _chip_tint)
+	if not alive or _model.shot_stone().a <= 0.0:
+		return false
+	figure.flash(0.0, _model.shot_stone(), _model.shot_hold())
+	return true
 
 
 ## Vero se nell'attacco in corso colpisce con la voce: niente luce in volo, si vede l'onda.
@@ -715,6 +787,8 @@ func blow_moves(at: Vector3) -> void:
 func blow_stopped() -> void:
 	if STRIKES.has(_kind) and _model.is_striking():
 		_model.rebound()
+	elif shoots():
+		_model.stop_shots()
 
 
 ## Da dove esce la luce del colpo numero hit adesso.
@@ -801,6 +875,20 @@ func plant(on: bool) -> void:
 ## Si sta caricando (attacco speciale in arrivo, "Si carica" piena), o non più.
 func charge(on: bool) -> void:
 	_model.ember = _body.charged_glow if on else 0.0
+
+
+## La regola ha un elemento (null = non più): se sa portarlo addosso, lo porta.
+func bear(element: TypeData) -> void:
+	if element == null:
+		_model.unmark()
+	else:
+		_model.mark(element.color)
+
+
+## Da dove parte il segno della sua regola: da chi porta l'elemento, o dal mezzo del corpo.
+func sign_point() -> Vector3:
+	var at: Vector3 = _model.marked_point()
+	return at if at.is_finite() else middle()
 
 
 ## Chiede il suo enigma.

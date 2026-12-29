@@ -18,7 +18,7 @@ const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const MOVES_DIR: String = "res://data/moves"
 const GROUPS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "common", "signatures"]
 const GESTURE_NAMES: PackedStringArray = ["", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli"]
+const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce"]
 const FRAME_SIZE: Vector2i = Vector2i(480, 270)
 ## Dov'è chi lancia rispetto al domatore, e quanto lontano mira al massimo.
 const CASTER_AT: Vector2 = Vector2(2.4, 0.9)

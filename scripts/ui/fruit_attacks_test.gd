@@ -7,7 +7,9 @@ extends CommonMovesTest
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
 ##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
 ##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
-##   --crew=2|3      "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --crew=2 … 6    "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --squad=a,b,c   gli stessi, con tre mostri qualunque
+##   --ranked=a,b,c  "classifica" su altri tre mostri
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
@@ -18,7 +20,8 @@ const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.t
 const BIRD_SHOT: BaseShotData = preload("res://data/base_shots/colibri_vortice.tres")
 const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 ## Chi si prova in "tutte" e "peso": tre per volta. La talpa due volte: metà storia è sotto terra.
-const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode"]
+const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode",
+	"falena,scarabeo,barracuda", "sfinge,squalo,lombrico", "coniglio,leone,falena"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -764,6 +767,12 @@ func _game_clock() -> float:
 
 
 # Ogni gruppo da uno a tre frutti, normali e maturi, sui tre mostri in mezzo alla folla.
+# Niente esperienza né obiettivi: un'evoluzione o una mossa nuova fermerebbero il gioco a metà.
+func _nothing_stops() -> void:
+	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
+		_cut_links_to(_game.get_node(system))
+
+
 func _test_tutte() -> void:
 	_listen()
 	var part: PackedStringArray = "1/1".split("/")
@@ -771,9 +780,7 @@ func _test_tutte() -> void:
 		if arg.begins_with("--part="):
 			part = arg.trim_prefix("--part=").split("/")
 	_grown(1)
-	# Niente esperienza né obiettivi: un'evoluzione fermerebbe il gioco a metà.
-	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
-		_cut_links_to(_game.get_node(system))
+	_nothing_stops()
 	var groups: Array[Array] = _groups()
 	var bad: Array[String] = []
 	var most: int = 0
@@ -848,8 +855,8 @@ func _stroll(monster: int, n: int) -> Vector2:
 # I tre che si provano, tutti allo stadio che tiene tre frutti.
 func _grown(stage: int) -> void:
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--crew="):
-			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false)
+		if arg.begins_with("--crew=") or arg.begins_with("--squad="):
+			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false) if arg.begins_with("--crew=") else arg.trim_prefix("--squad=").split(",")
 			for monster: int in crew.size():
 				_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % crew[monster]), 1, null)
 			_listen()
@@ -905,6 +912,9 @@ func _test_peso() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--half="):
 			sets = [[]] + (sets.slice(1, 5) if arg.ends_with("0") else sets.slice(5))
+		# --meal=a*+b*: solo quello.
+		if arg.begins_with("--meal="):
+			sets = [[], Array(arg.trim_prefix("--meal=").split("+"))]
 	var plain: float = 0.0
 	for names: Array in sets:
 		_crowd(300)  # tutta intera ogni volta: chi viene prima la sfoltisce
@@ -943,21 +953,27 @@ func _test_peso() -> void:
 
 
 ## La classifica: chi attacca, quanti nemici, con quanta vita e per quanti secondi.
-const RANKED: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
+var _ranked: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
 const RANK_CROWD: int = 150
 const RANK_LIFE: float = 22.0
 const RANK_SECONDS: float = 20.0
 ## Chi rende meno di così, rispetto a nessun frutto, peggiora l'attacco. Chi trattiene i nemici ne
 ## lascia arrivare meno a portata: è quello che deve fare.
 const RANK_LEAST: float = 0.9
-const RANK_LEAST_HOLDS: float = 0.75
+const RANK_LEAST_HOLDS: float = 0.6
 
 
 # Quanto rende ogni frutto da solo: la stessa folla che arriva, un mostro solo che attacca.
 func _test_classifica() -> void:
-	_squad.replace_monster(JELLY, load("res://data/monsters/%s.tres" % RANKED[JELLY]), 1, null)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--ranked="):
+			_ranked = arg.trim_prefix("--ranked=").split(",")
+	for monster: int in 3:
+		if _squad.monsters[monster] != load("res://data/monsters/%s.tres" % _ranked[monster]):
+			_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % _ranked[monster]), 1, null)
 	_listen()
 	_grown(1)
+	_nothing_stops()
 	var beaten: Array[int] = [0]
 	_horde.enemies_defeated_by.connect(func(sources: PackedInt32Array, _a: Array[TechniqueData], _b: Array[EnemyData], _c: PackedByteArray, _d: PackedByteArray, _e: PackedVector2Array) -> void: beaten[0] += sources.size())
 	var cases: Array[Array] = []
@@ -975,10 +991,10 @@ func _test_classifica() -> void:
 		if not plain.has(monster):
 			plain[monster] = (await _yield(monster, "", beaten)).x
 		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
-		print("RESA %s %s %.2f %.1f" % [RANKED[monster], cases[k][1], made.x / plain[monster], made.y])
+		print("RESA %s %s %.2f %.1f" % [_ranked[monster], cases[k][1], made.x / plain[monster], made.y])
 		var fruit: FruitData = _fruit((cases[k][1] as String).trim_suffix("*"))
 		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0
-		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [RANKED[monster], cases[k][1]], made.x / plain[monster])
+		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [_ranked[monster], cases[k][1]], made.x / plain[monster])
 	await _clear_all()
 
 

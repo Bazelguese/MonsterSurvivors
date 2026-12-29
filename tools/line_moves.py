@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -64,6 +64,30 @@ MOVES = {
         gauge_spend=ALL, gauge_needs=1, effect="SCATTER")),
     "lions_tooth": ("Lion’s Tooth", "nature", "blaster", dict(
         shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=13.0, cooldown=20.0, weaken_fraction=0.7, weaken_seconds=5.0, picks=2, pick_count=5, effect="SCATTER")),
+    "hothead": ("Hothead", "fire", "snowball", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=8.0, radius=1.6, damage=16.0, cooldown=8.0, dash_speed=26.0, leap_height=0.0, charges=True,
+        gauge_spend=ALL, gauge_text="spende tutta la rabbia", gauge_damage_bonus=1.25, gauge_area_bonus=0.5, effect="LEAP_AND_BURN")),
+    "hardheaded": ("Hardheaded", "earth", "pivot", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.8, damage=0.0, cooldown=16.0, duration=5.0, leaves_mark=False,
+        wall_in_person=True, barrier_life=1.0, barrier_thickness=0.9, effect="DAMAGE")),
+    "ballast_drop": ("Ballast Drop", "earth", "snowball", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=6.0, radius=1.5, damage=16.0, cooldown=9.0, scrap_seconds=8.0,
+        gauge_spend=ALL, gauge_text="spende tutti i pezzi", gauge_per_unit=True, gauge_damage_bonus=0.12, gauge_area_bonus=0.07, effect="DAMAGE")),
+    "lodestone": ("Lodestone", "metal", "pivot", dict(
+        shape=NO_AIM, radius=4.0, damage=0.0, cooldown=14.0, duration=4.0, pull_speed=2.4, vortex_state=True, pulls_to_self=True, recall_damage=6.0,
+        gauge_text="cresce coi pezzi, senza spenderli", gauge_per_unit=True, gauge_area_bonus=0.07, effect="PULL")),
+    "talon_drop": ("Talon Drop", "metal", "blaster", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=10.0, radius=1.9, damage=11.0, cooldown=8.0, dash_speed=22.0, leap_height=3.0, prey_damage=1.6,
+        gauge_spend=ALL, gauge_text="cade con tutte le prede", gauge_per_unit=True, gauge_damage_bonus=0.6, effect="LEAP_AND_BURN")),
+    "grim_visage": ("Grim Visage", "corruption", "harvest", dict(
+        shape=CONE, attack_range=6.0, angle_degrees=80.0, damage=0.0, cooldown=24.0, terror_seconds=3.0, leaves_mark=False, prey_focus=8.0,
+        gauge_spend=ALL, gauge_text="divora tutte le prede", effect="DAMAGE")),
+    "spare_gill": ("Spare Gill", "corruption", "helper", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, from_tamer=True, radius=3.4, hit_radius=0.6, damage=7.0, cooldown=4.0, duration=6.0, stings_every=1.0, sting_sheet="gill_bite", graft_seconds=10.0,
+        gauge_spend=1, gauge_needs=1, gauge_text="stacca una branchia", effect="WARD")),
+    "gill_tide": ("Gill Tide", "water", "sap", dict(
+        shape=NO_AIM, from_tamer=True, radius=3.6, damage=0.0, cooldown=26.0, slow_fraction=0.5, slow_seconds=4.0, heal_fraction=0.05, heal_per_missing=0.8,
+        gauge_gain=6.0, gauge_text="le branchie ricrescono tutte", effect="HEAL_AND_SCALD")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -112,6 +136,30 @@ DUEL = {
                      [("CUT", dict(amount=0.45, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1))])),
     "lions_tooth": (HEAVY, CLOSE, "PLACE", "Un dente di leone morde e indebolisce il boss. Preparata, mordono tutti quelli a terra, e poi spariscono.",
                     "indebolito", dict(damage=13.0, flower_hits=True), [], []),
+    "hothead": (MEDIUM, CLOSE, "ASSAULT", "Una testata e uno scoppio. Preparata, spende tutta la rabbia: più ce n'è, più fa male.",
+                "", dict(damage=20.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "hardheaded": (MEDIUM, PREPARE, "SUPPORT", "Si pianta davanti: prende lui a metà il prossimo attacco, e sbilancia il boss. +2 rabbia, e non parte da solo.",
+                   "il prossimo attacco va su di lui, −50%, e sbilancia il boss; +2 rabbia", dict(), [],
+                   [("TAUNT", dict(amount=0.5, tick_state=UNBALANCED)), ("SHOVE", dict())],
+                   (DEFENDS, "Fa muro davanti al bersaglio: −55%. +1 rabbia.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
+    "ballast_drop": (MEDIUM, CLOSE, "SKY", "I pezzi gli piombano addosso e lo sbilanciano. Preparata, spende tutta la zavorra: ogni tacca, più danno.",
+                     "lo sbilancia", dict(damage=22.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "talon_drop": (MEDIUM, CLOSE, "LEAP", "Schegge dall'alto: gli rompono l'armatura. Preparata, le spende tutte: più danno l'una.",
+                   "gli rompe l'armatura", dict(damage=24.0, notch_spend=ALL, notch_damage=0.25), [], [],
+                   (RESCUES, "Afferra il compagno, lo porta in alto e lo rimette giù: −60%. Le schegge restano.", [("CUT", dict(amount=0.6))])),
+    "grim_visage": (HEAVY, PREPARE, "SUPPORT", "La faccia sulle ali: il boss salta il prossimo attacco, mai due turni di fila, e resta corrotto. Divora le schegge: Focus per ognuna.",
+                    "salta un attacco; corrotto", dict(rests=True, notch_spend=ALL, notch_focus=6.0, guard_note="in guardia: lo rallenta e basta"), [],
+                    [("STUN", dict(terror=True)), ("STATE", dict(tick_state=CORRUPTED))]),
+    "spare_gill": (LIGHT, PREPARE, "SHOT", "Stacca una branchia: il ciuffo morde il boss adesso e per altri 2 turni, e lo lascia corrotto.",
+                   "morde adesso e per 2 turni; corrotto", dict(damage=9.0, notch_spend=1, notch_needs=1), [], [("LINGER", dict(turns=2, damage=6.0, tick_state=CORRUPTED)), ("SHOVE", dict())]),
+    "gill_tide": (HEAVY, PREPARE, "SUPPORT", "Cura chi scegli, o lo rialza: di più per ogni branchia che manca, e poi tornano tutte. Il boss rallenta.",
+                  "cura {heal}% chi scegli, o lo rialza; rallentato", dict(rests=True, refills=True), [], [("HEAL", dict(amount=0.12, per_missing=0.06, revives=True)), ("STATE", dict(tick_state=SLOW))],
+                  (DEFENDS, "Un'onda davanti al bersaglio: −33%. Poi lo cura del 5%, e di un altro 4% per ogni branchia che manca.",
+                   [("CUT", dict(amount=0.33)), ("HEAL", dict(amount=0.05, bonus=dict(when="LINE_MISSING", per_count=0.04)))])),
+    "lodestone": (MEDIUM, PREPARE, "PLACE", "Tira il boss in avanti e gli rompe l'armatura. I pezzi tornano da lui: +2 zavorra.",
+                  "gli rompe l'armatura; +2 zavorra", dict(rests=True), [], [("STATE", dict(tick_state=ARMOR_BROKEN)), ("SHOVE", dict())],
+                  (DEFENDS, "Tira il colpo su di sé: ne prende il 33% in meno, e un altro 8% per ogni tacca di zavorra. I pezzi restano.",
+                   [("TAKE", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.08)))])),
 }
 
 

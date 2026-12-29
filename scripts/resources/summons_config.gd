@@ -26,6 +26,18 @@ extends Resource
 @export var separation: float = 0.5
 ## Si fermano a contact volte il loro morso dal nemico che inseguono.
 @export var contact: float = 0.8
+@export_group("Ostacoli della mappa")
+## Valgono solo con una mappa. Fin dove una creatura cerca la strada attorno a un ostacolo, in
+## caselle della griglia delle strade; quante ne guarda al massimo in una ricerca; e quante
+## ricerche fa al massimo ogni volta che sceglie la preda.
+@export var path_window: int = 16
+@export var path_cells_most: int = 600
+@export var path_tries: int = 3
+## Quante ricerche si fanno al massimo in un passo, fra tutte: una che non trova niente dura un
+## paio di millisecondi. A chi resta fuori tocca al passo dopo.
+@export var path_searches_per_step: int = 1
+## Per quanti secondi di gioco ricorda che un posto non si raggiunge.
+@export var path_keep_seconds: float = 1.0
 @export_group("Aspetto")
 ## Saltellano correndo: alti hop_height volte la loro altezza, hop_hz salti
 ## al secondo di gioco.

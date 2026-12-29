@@ -44,7 +44,7 @@ func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last:
 			shots.append(_leaning([last], flow.sweep_lean, flow.sweep_near))
 			times.append(ends)
 		else:
-			shots.append(_around(stage.numbers().wide_shot, stage.standing()))
+			shots.append(_around(stage.roomy(stage.numbers().wide_shot), stage.standing()))
 			times.append(ends)
 	else:
 		var ends: float = impacts[-1] + flow.settle
@@ -126,7 +126,7 @@ func _around(shot: DuelShot, who: PackedInt32Array) -> DuelShot:
 
 # L'inquadratura larga sporta verso chi prende il colpo.
 func _leaning(who: Array[int], lean: float, near: float) -> DuelShot:
-	var wide: DuelShot = stage.numbers().wide_shot
+	var wide: DuelShot = stage.roomy(stage.numbers().wide_shot)
 	var at: Vector3 = stage.place_of(who[0])
 	return _widest(func(share: float) -> DuelShot:
 		var out: DuelShot = wide.duplicate() as DuelShot

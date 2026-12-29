@@ -42,6 +42,7 @@ var _class: ClassData
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_types: Array[TypeData] = []
 var _owners: Array[MonsterData] = []
+var _stages: PackedInt32Array = PackedInt32Array()
 var _base_damages: PackedFloat32Array = PackedFloat32Array()
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
@@ -98,6 +99,13 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 	_sum_base_damage()
 
 
+## Da collegare al segnale monster_stages_changed della squadra: il secondo elemento può
+## arrivare evolvendo.
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_stages = stages.duplicate()
+	_refresh_squad()
+
+
 func _refresh_squad() -> void:
 	var team: PackedInt32Array = PackedInt32Array()
 	var highest: int = 0
@@ -108,7 +116,7 @@ func _refresh_squad() -> void:
 		if team.has(monster) or ReserveSystem.is_out(_field, monster):
 			continue
 		team.append(monster)
-		for element: TypeData in _owners[k].elements():
+		for element: TypeData in _owners[k].elements(_stages[monster] if monster < _stages.size() else 0):
 			if not _squad_types.has(element):
 				_squad_types.append(element)
 	_last_launch.resize(highest)

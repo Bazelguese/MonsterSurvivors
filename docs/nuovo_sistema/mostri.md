@@ -1507,7 +1507,7 @@ Ogni testata lo fa arrabbiare di più. Quando la rabbia è piena parte da solo c
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Colpisce forte e regge i colpi. Il prezzo: arriva solo vicino. Tutti i mostri a confronto.
 
@@ -1591,7 +1591,7 @@ I pezzi dei nemici che cadono vicino gli si attaccano addosso. Più è carico, p
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Il più duro dopo la tartaruga, e picchia forte. Il prezzo: è lentissimo, e attacca piano. Tutti i mostri a confronto.
 
@@ -1676,7 +1676,7 @@ Ogni tanto afferra un nemico vicino al domatore e lo porta via. Le firme decidon
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Vola dappertutto e colpisce bene. Il prezzo: prende pochi nemici alla volta. Tutti i mostri a confronto.
 
@@ -1765,7 +1765,7 @@ Ha sei ciuffi di branchie. Se ne stacca uno per attaccare, e poi ricresce piano.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Cura, e ha tanta vita. Il prezzo: lento, e i colpi fisici gli fanno male. Tutti i mostri a confronto.
 

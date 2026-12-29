@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Trapianto"
+description = "Spare Gill si mira anche su un compagno: per 10 s quello che colpisce resta corrotto."
+duel_text = "Spare Gill va anche a un compagno: la sua prossima mossa che colpisce lascia il boss corrotto."
+effect = 58
+seconds = 10.0

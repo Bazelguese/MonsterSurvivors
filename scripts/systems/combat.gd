@@ -69,6 +69,8 @@ signal tamer_carried(to: Vector2, delay: float, seconds: float)
 signal ally_helped(technique: TechniqueData, ally: int)
 ## Quante trappole (tagliole) ci sono a terra adesso.
 signal traps_changed(count: int)
+## Attaccaticcio: quante trappole porta addosso il mostro.
+signal carried_traps_changed(monster: int, count: int)
 ## Una trappola è scattata nel punto dato (dov'era il nemico che l'ha calpestata).
 signal trap_sprung(point: Vector2)
 ## Un cristallo della Pioggia di cristalli è caduto in point; hit = il punto
@@ -519,6 +521,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	_mixed.prepare(slot, technique, attack, origin)
 	_mixed.teach_pools(technique, shape, a, b, size)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
+	if technique.hurts():
+		_inborn.spring_carried(monster, shape, a, b, size)
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
 		_raise_barrier(technique, origin, a, size, attack, monster)
@@ -774,7 +778,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				tamer_heal_requested.emit(technique.heal_fraction)
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
 		TechniqueData.Effect.WARD:
-			_raise_ward(technique, attack, size)
+			if technique.helps_ally() and technique.ally >= 0:
+				# Trapianto: il ciuffo va a un compagno (lo tiene la Squadra), non attorno al domatore.
+				_tell_ally(technique)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, _monster_positions[technique.ally], _monster_positions[technique.ally], technique.hit_radius, technique.type.color, technique.vfx, technique.sting_sheet)
+			else:
+				_raise_ward(technique, attack, size)
 		TechniqueData.Effect.SCATTER:
 			attack.picks = HordePicks.of(technique)
 			if technique.heal_fraction > 0.0:
@@ -793,7 +802,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Passo M24: il Finale del risucchio, quando il gorgo finisce.
 			_add_pull_burst(technique, attack, -1, a)
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
-			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			area_damage_requested.emit(shape, a, b, size, attack)
 			# Passo M26: più gorghi insieme, con lo stato a scatti (Dust Devil).
 			_start_vortex(technique, a, monster, attack)
 		TechniqueData.Effect.RAIN:
@@ -838,6 +847,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_mixed.mend(monster, technique.ally, technique.heal_fraction)
 			if technique.ally >= 0:
 				_shield_monster(technique, attack, technique.ally)
+				var mate: int = _inborn.shares_with(technique.ally, monster)
+				if mate >= 0:
+					_shield_monster(technique, attack, mate)
 			elif not technique.helps_ally() or technique.ally == TechniqueData.ALLY_TAMER:
 				_raise_guard(technique, attack)
 			_tell_ally(technique)
@@ -873,6 +885,9 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.state_multiplier = technique.state_damage_multiplier
 	# Heartpiercer: doppio sugli élite.
 	attack.elite_multiplier = technique.elite_damage_multiplier
+	attack.charging_multiplier = technique.charging_multiplier
+	attack.stops_attack = technique.stops_attack
+	attack.self_harm = technique.self_harm
 	# L'esca della tartaruga: Bear Trap mette all'amo; Clamp Down e Bear Trap
 	# fanno di più su chi è all'amo.
 	attack.hook_seconds = technique.hook_seconds
@@ -956,6 +971,7 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 ## vede lo decide AttackEffects, collegato allo stesso segnale).
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	area_damage_requested.emit(shape, a, b, size, attack)
+	_inborn.spring_carried(attack.source, shape, a, b, size)
 
 
 ## Da collegare al segnale trail_dropped della squadra: un pezzo di scia
@@ -1062,6 +1078,12 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale grafts_changed della squadra (Trapianto).
+func on_grafts_changed(monsters: PackedInt32Array, element: TypeData) -> void:
+	_inborn.grafts = monsters
+	_inborn.graft_element = element
 
 
 ## Da collegare al segnale knack_lent della squadra: la passiva effect vale per la mossa slot, che
@@ -1724,7 +1746,16 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty())
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + _inborn.carried_count()
+
+
+## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
+## per le mosse che contano le cose sul campo sono una cosa sola.
+func on_scraps_told(count: int) -> void:
+	_scraps = count
+
+
+var _scraps: int = 0
 
 
 func _tell_things() -> void:
@@ -1770,6 +1801,30 @@ func _end_older(technique: TechniqueData, monster: int) -> void:
 			_living.remove_at(k)
 
 
+# La trappola trap morde victim. In respawns va quella che ne nasce.
+func _fire_trap(trap: Array, victim: Vector2, respawns: Array) -> void:
+	var attack: AttackInfo = trap[2]
+	var technique: TechniqueData = trap[4]
+	if technique.burst_radius > 0.0:
+		# Puffball: il fungo scoppia in una nube attorno a sé.
+		var burst: float = technique.burst_radius * trap[11]
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, attack)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, trap[5], technique.vfx, technique.vfx_sheet)
+		# Passo M24, Finale di Puffball: ne nasce uno accanto, una volta.
+		if technique.trap_respawn and not trap[8]:
+			var away: Vector2 = (trap[0] as Vector2) - victim
+			away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+			respawns.append([(trap[0] as Vector2) + away * burst, trap])
+	elif technique.trap_catches_all:
+		# Passo M24, Scambio della trappola: prende tutti quelli dentro.
+		attack.single_target = false
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], attack)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
+	else:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
+
+
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio
 # scatta su di lui (un nemico solo) e sparisce. Tagliola ampia: afferra tutti
 # quelli attorno.
@@ -1796,26 +1851,8 @@ func _update_traps(sim_delta: float) -> void:
 			continue
 		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
 		if victim.is_finite():
-			var attack: AttackInfo = trap[2]
 			var technique: TechniqueData = trap[4]
-			if technique.burst_radius > 0.0:
-				# Puffball: il fungo scoppia in una nube attorno a sé.
-				var burst: float = technique.burst_radius * trap[11]
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, trap[5], technique.vfx, technique.vfx_sheet)
-				# Passo M24, Finale di Puffball: ne nasce uno accanto, una volta.
-				if technique.trap_respawn and not trap[8]:
-					var away: Vector2 = (trap[0] as Vector2) - victim
-					away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
-					respawns.append([(trap[0] as Vector2) + away * burst, trap])
-			elif technique.trap_catches_all:
-				# Passo M24, Scambio della trappola: prende tutti quelli dentro.
-				attack.single_target = false
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
-			else:
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
+			_fire_trap(trap, victim, respawns)
 			# Passo M24: Flytrap non sparisce, si chiude e poi si riapre.
 			trap[12] += 1
 			if technique.reopen_seconds > 0.0 and trap[3] > 0.0 and (technique.trap_springs == 0 or trap[12] < technique.trap_springs):
@@ -3355,18 +3392,26 @@ var _next_barrier: int = 0
 # origin, mirando in a; size = il raggio già cresciuto): colpisce chi sta
 # dove nasce (il colpo di lancio, che fa reagire) e la mette in campo.
 func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
-	var info: BarrierInfo = technique.barrier_at(origin, a, size)
+	# Chi fa da muro guarda fuori, dalla parte opposta al domatore.
+	var info: BarrierInfo = technique.barrier_at(_tamer_pos if technique.wall_in_person else origin, a, size)
 	info.id = _next_barrier
 	_next_barrier += 1
 	info.color = technique.type.color
 	info.source = monster
 	info.life = technique.barrier_life
 	info.seconds = technique.duration
+	if technique.wall_in_person:
+		info.in_person = true
+		info.bumps = attack.with_damage(0.0)
+		info.bumps.leaves_mark = false
 	if technique.barrier_thorns > 0.0:
 		# Hedgehog: chi la colpisce prende il colpo, con lo stato del suo
 		# elemento (la copia non fa reagire: non è il colpo di lancio).
 		info.thorns = attack.with_damage(attack.damage * technique.barrier_thorns)
-	if info.ring:
+	if info.in_person:
+		# Non ferisce: chi ci va contro prende lo stato. Attorno agli zoccoli resta il suo segno.
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius, info.seconds, info.color, technique.vfx, technique.vfx_sheet)
+	elif info.ring:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius + info.thickness * 0.5, attack)
 	else:
 		var ends: PackedVector2Array = info.ends()
@@ -3429,7 +3474,7 @@ func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> v
 	for k: int in mini(ids.size(), damages.size()):
 		for j: int in _barriers.size():
 			var barrier: Barrier = _barriers[j]
-			if barrier.info.id != ids[k]:
+			if barrier.info.id != ids[k] or barrier.info.in_person:
 				continue
 			barrier.life -= damages[k]
 			if barrier.life <= 0.0:
@@ -3439,6 +3484,18 @@ func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> v
 			break
 	if changed:
 		_emit_barriers()
+
+
+## Da collegare al segnale wall_left della squadra: chi faceva da muro è altrove.
+func on_wall_left(monster: int) -> void:
+	for k: int in range(_barriers.size() - 1, -1, -1):
+		if _barriers[k].info.in_person and _barriers[k].info.source == monster:
+			var id: int = _barriers[k].info.id
+			var at: Vector2 = _barriers[k].info.center
+			_barriers.remove_at(k)
+			barrier_fallen.emit(id, false)
+			_emit_barriers()
+			ground_area_ended.emit(at)
 
 
 ## La vita che resta alla barriera id (-1 se non c'è più): per le prove e
@@ -3507,6 +3564,7 @@ func _air_extras(technique: TechniqueData, shape: TechniqueData.Shape, start: Ve
 # senza segno) che spinge via dal centro di end_burst_push. Non fa reagire.
 static func _end_burst_attack(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
 	var hit: AttackInfo = attack.with_damage(attack.damage * technique.end_burst_damage) if technique.end_burst_damage > 0.0 else _state_only(attack, technique if technique.end_burst_push <= 0.0 else null)
+	hit.ends_line = technique.end_burst_damage > 0.0 and technique.effect == TechniqueData.Effect.DAMAGE
 	hit.knockback = technique.end_burst_push
 	hit.knockback_sideways = false
 	hit.knockback_inward = false

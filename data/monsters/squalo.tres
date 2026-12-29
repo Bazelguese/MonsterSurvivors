@@ -35,6 +35,7 @@
 [ext_resource type="Resource" path="res://data/passives/stesso_tubo.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/testardo.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/sull_incudine.tres" id="passive_3"]
+[ext_resource type="Resource" path="res://data/base_shots/squalo.tres" id="base_shot"]
 
 [sub_resource type="Resource" id="part_bite"]
 script = ExtResource("part")
@@ -250,3 +251,4 @@ common_moves = ExtResource("common")
 bones_on_field = true
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
+base_shot = ExtResource("base_shot")

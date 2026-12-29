@@ -348,3 +348,14 @@ NEW_EXTRA_LIBRARY += TWO_EXTRA_LIBRARY
 NEW_HITS |= TWO_HITS
 for _kind, _moves in TWO_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Montone, scorpione, pipistrello e axolotl anche.
+from vfx_group_three import THREE_EXTRA_LIBRARY, THREE_HITS, THREE_LINKS, THREE_MOMENTS, THREE_SHEETS, THREE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= THREE_SHEETS
+NEW_VOLUMES |= THREE_VOLUMES
+NEW_LINKS |= THREE_LINKS
+NEW_EXTRA_LIBRARY += THREE_EXTRA_LIBRARY
+NEW_HITS |= THREE_HITS
+for _kind, _moves in THREE_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)

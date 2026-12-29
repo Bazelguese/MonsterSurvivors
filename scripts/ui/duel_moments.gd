@@ -7,6 +7,9 @@ extends RefCounted
 
 const Kind = DuelSparks.Kind
 
+## Quante volte si cercano i suoi occhi prima di aprirsi lì.
+const EYES_ROUNDS: int = 3
+
 var stage: DuelStage
 
 ## Quello che è successo a metà di un attacco e aspetta l'ultimo colpo per
@@ -36,6 +39,8 @@ func enter() -> void:
 	var times: Vector3 = config.entrance_times
 	_entering = true
 	var eyes: DuelShot = config.eyes_shot.duplicate() as DuelShot
+	eyes.look_at = stage.eyes_point()
+	stage.boss_figure().meet_view(eyes.eye())
 	eyes.look_at = stage.eyes_point()
 	stage.camera().go(eyes, 0.0, 1.0)
 	stage.camera().advance(0.0)
@@ -70,6 +75,13 @@ func enter_on_eyes(frame: Texture2D) -> void:
 	var times: Vector3 = config.eyes_entrance_times
 	_entering = true
 	stage.boss_wakes(config.eyes_entrance_from)
+	# Chi si sistema secondo da dove lo si guarda sposta anche gli occhi: si ripete finché stanno fermi.
+	for again: int in EYES_ROUNDS:
+		stage.look_in_eyes(0.0)
+		stage.camera().advance(0.0)
+		var shot: DuelShot = stage.camera().place()
+		# Come le lascia la scena della tana, che gli arriva addosso da più lontano.
+		stage.boss_figure().meet_view(shot.look_at + (shot.eye() - shot.look_at).normalized() * config.eyes_met_from)
 	stage.look_in_eyes(0.0)
 	stage.follow_eyes(true)
 	stage.camera().advance(0.0)
@@ -91,7 +103,7 @@ func enter_on_eyes(frame: Texture2D) -> void:
 # La camera arretra fino alla generale, il boss si ricompone.
 func _step_back(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
-	stage.camera().go(config.wide_shot, seconds, 1.0)
+	stage.camera().go(stage.roomy(config.wide_shot), seconds, 1.0)
 	stage.boss_figure().hop_home(0.0, config.dim_seconds)
 	stage.light_eyes(1.0, config.dim_seconds)
 	stage.later(seconds, func() -> void: _entering = false)
@@ -118,8 +130,14 @@ func roar(title: String, subtitle: String, seconds: float) -> void:
 	stage.light_eyes(config.roar_eyes, 0.1)
 	stage.boss_roared.emit()
 	stage.title_shown.emit(title, subtitle, config.threat_color, seconds)
+	# L'onda parte dagli occhi. A chi è molto alto coprirebbe il volto proprio mentre urla: per lui una sola, tenue e larga.
+	var tall: float = stage.boss_figure().crown().x
+	var from: Vector3 = stage.boss_place() + Vector3.UP * tall * 0.5 if tall > 0.0 else stage.eyes_point()
 	for k: int in 3:
-		stage.sparks().flash(Kind.RING, stage.eyes_point() - config.line() * 0.6, config.threat_color, boss.side * (0.9 + 0.45 * k), 0.55, 0.12 * k)
+		if tall <= 0.0:
+			stage.sparks().flash(Kind.RING, from - config.line() * 0.6, config.threat_color, boss.side * (0.9 + 0.45 * k), 0.55, 0.12 * k)
+		elif k == 0:
+			stage.sparks().flash(Kind.RING, from, config.threat_color.darkened(0.6), tall * 2.2, 0.45, 0.0)
 		stage.later(config.shake_seconds * 0.9 * k, stage.quake.bind(config.roar_shake))
 	for who: int in stage.standing():
 		stage.figure_of(who).recoil(-config.line() * config.recoil_distance * 0.8, 0.1)
@@ -289,8 +307,17 @@ func enraged(attacks: int, calm: bool = false) -> void:
 	# Se si sta rialzando, prima finisce.
 	var after: float = stage.boss_figure().rising_seconds()
 	_in(after, func() -> void:
-		stage.look(config.roar_shot, stage.quiet_views().seconds(config.roar_look_seconds, _flow().roar_look))
-		var strong: float = stage.boss_figure().enrage()
+		var boss: DuelBoss = stage.boss_figure()
+		var strong: float = boss.enrage()
+		var body: BossBodyData = boss.body()
+		if body.rage_road.is_empty():
+			stage.look(body.rage_shot if body.rage_shot != null else config.roar_shot, stage.quiet_views().seconds(config.roar_look_seconds, _flow().roar_look))
+		else:
+			var times: PackedFloat32Array = body.rage_times.duplicate()
+			# Se arriva da lontano, alla prima ci mette quanto serve per non correre.
+			if stage.quiet_views().on():
+				times[0] = maxf(times[0], _flow().seconds_for(stage.camera().place(), body.rage_road[0]))
+			stage.travel(body.rage_road, times)
 		_in(strong, func() -> void:
 			stage.flash_screen(config.threat_color)
 			roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds))
@@ -361,7 +388,7 @@ func special_comes() -> void:
 func special_flies(attack: BossAttackData, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var tamer: DuelFigure = stage.figure_of(DuelStage.TAMER)
-	if attack.hit_sheet != null and not stage.boss_figure().hits_by_hand():
+	if attack.hit_sheet != null and not stage.boss_figure().hits_by_hand() and not stage.boss_figure().shoots():
 		stage.later(maxf(seconds - config.lead_of_sheet(attack.hit_sheet), 0.0), stage.show_boss_blow.bind(attack.hit_sheet, tamer, tamer.side * config.special_size, attack.type.color))
 	stage.later(seconds, stage.flash_screen.bind(config.threat_color))
 

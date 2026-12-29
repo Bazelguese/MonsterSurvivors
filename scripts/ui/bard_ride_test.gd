@@ -294,6 +294,15 @@ func _case_riserva() -> void:
 	_ride.on_field_changed(field, PackedInt32Array())
 	await _frames(28)
 	_check("tornato in campo si vede", _on_foot(0), _state())
+	# Il cambio arriva mentre sta balzando fuori dalla sella: non deve restare a mezz'aria.
+	_squad._spring_age[0] = 0.0
+	_squad._springing[0] = Vector2(2.0, 0.0)
+	await _frames(2)
+	var flying: bool = _squad._springing.has(0)
+	_squad.on_field_changed(PackedInt32Array([1, 2, 3]), PackedInt32Array([0]))
+	_check("cambiato mentre balza fuori: il balzo finisce lì", flying and _squad._springing.is_empty(), str(_squad._springing))
+	_squad.on_field_changed(field, PackedInt32Array())
+	await _frames(28)
 
 
 func _case_tasto() -> void:

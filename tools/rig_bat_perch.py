@@ -26,9 +26,12 @@ def clips(r):
     made["cammina"] = gait(r, 0.72, (0.0, 0.06, 0.5, 0.56), 0.64, 26.0, (16.0, 10.0), curl=(0.0, 8.0), y=lambda p: 3.5 + 4.5 * np.sin(TAU * (p - 0.05)), roll=lambda p: 6.0 * crutch(p), x=lambda p: 3.0 * np.sin(TAU * (p - 0.35)), head=lambda p: -4.0 * crutch(p - 0.06), ears=wave(10.0, 0.35, 1), tail1=lambda p: 11.0 * np.sin(TAU * (p - 0.35)))
     # Corre a frulli: le ali chiuse sbattono fitte e lui si stacca da terra per un attimo, sempre basso. Le falci battono avanti e lo tirano.
     made["corre"] = gait(r, 0.46, (0.0, 0.05, 0.12, 0.17), 0.36, 30.0, (14.0, 12.0), curl=(0.0, 14.0), lift=lambda p: 5.0, y=lambda p: 9.0 + 9.0 * np.sin(TAU * (p - 0.4)) + 3.0 * np.sin(TAU * 3 * p), roll=lambda p: 7.0 + 7.0 * np.sin(TAU * (p - 0.12)) + 4.0 * np.sin(TAU * 3 * (p - 0.06)), head=lambda p: -5.0 - 6.0 * np.sin(TAU * (p - 0.16)), ears=wave(10.0, 0.35, 1, -18.0), tail1=[wave(8.0, 0.3, 1, 12.0), whirr(15.0, 5)])
-    # Di gran carriera quasi non tocca: falci all'indietro come due alette, e giu' un colpetto di piedi ogni tanto.
-    made["galoppa"] = gait(r, 0.34, (0.0, 0.05, 0.12, 0.17), 0.18, 36.0, (16.0, 14.0), curl=(0.0, 18.0), lift=lambda p: 14.0, y=lambda p: 18.0 + 8.0 * np.sin(TAU * (p - 0.4)) + 4.0 * np.sin(TAU * 2 * p), roll=lambda p: 14.0 + 5.0 * np.sin(TAU * (p - 0.12)) + 4.0 * np.sin(TAU * 2 * (p - 0.1)), head=lambda p: -10.0 - 5.0 * np.sin(TAU * (p - 0.16)), ears=wave(7.0, 0.35, 1, -30.0), tail1=[wave(6.0, 0.3, 1, 18.0), whirr(18.0, 4)],
-                           blade_near=wave(9.0, 0.3, 1, 48.0), blade_far=wave(9.0, 0.4, 1, 40.0), blade_near_largo=1.0, blade_far_largo=1.0)
+    # Di gran carriera non corre: vola basso. Le falci sono le sue ali: due colpi pieni, raso terra, coi piedi raccolti.
+    beat = lambda far: lambda p: 52.0 + 30.0 * np.sin(TAU * (2 * p - far))
+    do("galoppa", 0.4, loop=True, y=lambda p: 21.0 - 6.0 * np.sin(TAU * (2 * p - 0.1)), x=lambda p: 2.0 * np.sin(TAU * (2 * p - 0.3)), roll=lambda p: 16.0 + 4.0 * np.sin(TAU * (2 * p - 0.35)), head=lambda p: -12.0 - 4.0 * np.sin(TAU * (2 * p - 0.4)), squash=wave(0.02, 0.1, 2),
+       ears=wave(7.0, 0.35, 2, -30.0), tail1=[wave(6.0, 0.3, 2, 18.0), whirr(18.0, 4)], blade_near=beat(0.3), blade_far=beat(0.36), blade_near_largo=1.0, blade_far_largo=1.0,
+       hn_y=wave(3.0, 0.45, 2, 27.0), hf_y=wave(3.0, 0.4, 2, 27.0), hn_x=-9.0, hf_x=-9.0, hn3_giro=34.0, hf3_giro=34.0)
+    made["galoppa"]["stride"] = 500.0
     # Colpisce: carica la falce vicina dietro la schiena e falcia da sotto in avanti; di ritorno sale la lontana. Zac, zac.
     do("morde", x=".12:-4 .32:-12 .45:14 .56:10 .66:20 .84:8 1.04:0", roll=".3:-20 .36:-20 .46:16 .55:8 .66:-6 .8:-2 1.0:0", y=".28:3 .45:4 .54:0 .65:9 .76:0", squash=".3:-.03 .46:.07 .56:.05 .66:-.05 .8:.04 .95:0", head=".3:12 .46:-8 .56:4 .66:-6 .85:0", ears=".3:22 .46:-28 .7:-20 .95:0", lid=".42:0 .46:.6 .54:0 .62:0 .66:.6 .74:0",
        tail1=[".3:16 .46:-14 .66:18 .85:0", flap(.12, .34, 8.0)], hn_x=".3:0 .42:0 .46:-8 .8:-6 1.0:0",

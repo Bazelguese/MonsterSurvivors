@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Attrazione"
+description = "A zavorra piena, le mosse della squadra che spingono i nemici vicini li mandano verso di lui."
+duel_text = "con 5 di zavorra, se un compagno spinge il boss, il boss resta anche spiazzato."
+effect = 54
+radius = 7.0
+duel_count = 5
+duel_opening = ExtResource("2")
