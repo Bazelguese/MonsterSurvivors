@@ -160,6 +160,13 @@ func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array()) 
 			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0))
 
 
+## La mossa di who ha ferito il boss. up = chi è in piedi.
+func mate_hit(who: int, up: PackedByteArray) -> void:
+	for i: int in _lines.size():
+		if i != who and _lines[i] != null and i < up.size() and up[i] == 1:
+			gain(i, _lines[i].gain_mate_hits)
+
+
 ## Fine del turno del giocatore: cala chi non è stato alimentato. acted = chi ha agito.
 func end_player_turn(acted: PackedByteArray = PackedByteArray()) -> void:
 	for i: int in _lines.size():

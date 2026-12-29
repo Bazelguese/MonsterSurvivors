@@ -80,6 +80,12 @@ signal gauge_filled(monster: int)
 ## Un mostro a riserva piena sta per partire da solo (montone): text è cosa si legge sopra il suo
 ## muso ("" = non più); burst_out = è partito.
 signal fuming_changed(monster: int, text: String)
+## Quanti pezzi di zavorra ci sono a terra (scorpione): per chi conta le cose sul campo.
+signal scraps_told(count: int)
+## Chi perderebbe la corazza invece di cadere (Duro a cadere): ha abbastanza zavorra.
+signal armored_changed(monsters: PackedInt32Array)
+## Chi attira a sé i nemici spinti dalla squadra (Attrazione): dove sono, e da quanto lontano.
+signal attractors_changed(positions: PackedVector2Array, reach: float)
 signal burst_out(monster: int)
 ## Chi faceva da muro in persona è altrove: il muro finisce prima del tempo.
 signal wall_left(monster: int)
@@ -320,6 +326,8 @@ const GLOW_BEHIND: float = -0.01
 const ARRIVE_DISTANCE: float = 0.05
 ## Se non c'è nessun nemico a tiro, dopo quanti secondi riprova a cercarlo.
 const RETRY_INTERVAL: float = 0.1
+## Quanto resta a terra la zavorra che si stacca da sé (Duro a cadere).
+const SHED_SECONDS: float = 8.0
 ## PLANT: quanto resta lontano dagli angoli quando sceglie dove piantarsi
 ## (quota della lunghezza del lato).
 const PLANT_SIDE_MARGIN: float = 0.15
@@ -596,6 +604,7 @@ var _inborn: SquadPassives = SquadPassives.new(self)
 var _mixed: SquadMixed = SquadMixed.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
 var _charges: SquadCharges = SquadCharges.new(self)
+var _scraps: SquadScraps = SquadScraps.new(self)
 var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
@@ -1139,6 +1148,8 @@ func _process(delta: float) -> void:
 	_mixed.advance(sim_delta)
 	_gauges.advance(sim_delta)
 	_charges.advance(sim_delta)
+	_scraps.advance(sim_delta)
+	_inborn.tell_weights()
 	_riddles.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
@@ -2729,6 +2740,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		if slot != -1 and _cooldown_left[slot] > 0.0:
 			_cooldown_left[slot] *= killer.kill_recharge
 			technique_cooldowns_changed.emit(_cooldown_left)
+	_scraps.fell(kinds, positions)
 	if interlocks_config != null and corrupted.has(1):
 		_harvest(corrupted, kinds, positions)
 	for k: int in sources.size():
@@ -4965,6 +4977,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_burrow_charge(monster, slot, technique)
 	_use_hunger(monster, slot, technique)
 	_charges.launched(monster, slot, technique, _gauges.value(monster), a)
+	_scraps.launched(monster, technique, _gauges.value(monster), a)
 	_gauges.spent(monster, slot, technique)
 	_gauges.shared(monster, technique)
 	if _inborn.is_hungry(monster):
@@ -5029,6 +5042,10 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 		_begin_arc(monster, origin, _dash_target[monster])
 	if technique.stays_seconds > 0.0:
 		_stay_left[monster] = technique.stays_seconds
+	if technique.pulls_to_self and monster != _ridden:
+		# È lui la calamita: si pianta finché tira.
+		_held[monster] = 1
+		_surface_left[monster] = technique.duration
 	if _leap_height[monster] > 0.0:
 		_inborn.leaps(monster)
 	if technique.guards_in_person:
@@ -5549,13 +5566,13 @@ func _technique_owners() -> Array[MonsterData]:
 
 # Il danno dell'attacco base del mostro i, con la Potenza.
 func _base_damage(i: int) -> float:
-	return monsters[i].base_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
+	return monsters[i].base_damage * _stat_multiplier(i, MonsterData.Stat.POWER) * _scraps.weight(i)
 
 
 # La velocità con cui il mostro i si sposta nella sua zona (col battito del
 # colibrì, che non cambia gli scatti delle tecniche).
 func _move_speed(i: int) -> float:
-	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED) * _heartbeat_speed(i, MonsterData.Stat.MOVE_SPEED)
+	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED) * _heartbeat_speed(i, MonsterData.Stat.MOVE_SPEED) * _scraps.pace(i)
 
 
 # L'apertura di un cono allargata dall'Area: al massimo un giro intero.
@@ -6144,6 +6161,7 @@ func _dirt_color(i: int) -> Color:
 func _update_dirt(sim_delta: float) -> void:
 	_dirt_clock += sim_delta
 	_clods.advance(sim_delta, _current_tilt(), _camera_turn)
+	_scraps.draw(sim_delta)
 	var k: int = 0
 	while k < _dirt.size():
 		_dirt[k][1] -= sim_delta
@@ -6932,6 +6950,11 @@ func on_enemies_corrupted(count: int, source: int) -> void:
 	var gauge: GaugeData = _gauges.of(source)
 	if gauge != null and gauge.high_from > 0 and _gauges.value(source) >= gauge.high_from:
 		deed_done.emit(&"CORRUPTED_HIGH", count, source)
+
+
+## Da collegare al segnale armor_shed della vita dei mostri: la zavorra gli ha salvato la pelle.
+func on_armor_shed(monster: int) -> void:
+	_scraps.shed(monster, SHED_SECONDS)
 
 
 ## Da collegare al segnale barrier_bumped dell'orda: hanno sbattuto contro chi fa da muro.

@@ -70,6 +70,12 @@ MOVES = {
     "hardheaded": ("Hardheaded", "earth", "pivot", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.8, damage=0.0, cooldown=16.0, duration=5.0, leaves_mark=False,
         wall_in_person=True, barrier_life=1.0, barrier_thickness=0.9, effect="DAMAGE")),
+    "ballast_drop": ("Ballast Drop", "earth", "snowball", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=6.0, radius=1.5, damage=16.0, cooldown=9.0, scrap_seconds=8.0,
+        gauge_spend=ALL, gauge_text="spende tutta la zavorra", gauge_per_unit=True, gauge_damage_bonus=0.12, gauge_area_bonus=0.07, effect="DAMAGE")),
+    "lodestone": ("Lodestone", "metal", "pivot", dict(
+        shape=NO_AIM, radius=4.0, damage=0.0, cooldown=14.0, duration=4.0, pull_speed=2.4, vortex_state=True, pulls_to_self=True, recall_damage=6.0,
+        gauge_text="cresce con la zavorra, e non la spende", gauge_per_unit=True, gauge_area_bonus=0.07, effect="PULL")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -124,6 +130,12 @@ DUEL = {
                    "il prossimo attacco va su di lui, −50%, e sbilancia il boss; +2 rabbia", dict(), [],
                    [("TAUNT", dict(amount=0.5, tick_state=UNBALANCED)), ("SHOVE", dict())],
                    (DEFENDS, "Il bersaglio prende il 55% in meno. +1 rabbia.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
+    "ballast_drop": (MEDIUM, CLOSE, "SKY", "I pezzi gli piombano addosso, e il boss resta sbilanciato. Preparata, spende tutta la zavorra: ogni tacca aggiunge danno.",
+                     "lo sbilancia", dict(damage=22.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "lodestone": (MEDIUM, PREPARE, "PLACE", "Tira il boss in avanti e gli rompe l'armatura. I pezzi tornano da lui: +2 zavorra.",
+                  "gli rompe l'armatura; +2 zavorra", dict(rests=True), [], [("STATE", dict(tick_state=ARMOR_BROKEN)), ("SHOVE", dict())],
+                  (DEFENDS, "Tira il colpo su di sé: ne prende il 33% in meno, e un altro 8% per ogni tacca di zavorra. I pezzi restano.",
+                   [("TAKE", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.08)))])),
 }
 
 

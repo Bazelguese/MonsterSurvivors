@@ -3038,6 +3038,10 @@ func _drain(i: int, damage: int, stands: bool) -> void:
 		passive_worked.emit(angel, _passives.of(angel), "salva %s" % _setup.fighters[i].monster.name_at(_stage_now[i] - 1))
 		_revert_to_first_stage(angel, false)
 		return
+	# Duro a cadere: la corazza si rompe al posto suo.
+	if left <= 0.0 and _life[i] > 0.0 and _passives.is_tough(i):
+		left = _passives.scrap_life(i)
+		_passives.shed(i)
 	_life[i] = maxf(left, 0.0)
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
 	if damage > 0:
@@ -3081,7 +3085,12 @@ func _attack_leaves() -> void:
 	_moves.attack_over()
 	_bait_over()
 	_passives.attack_over()
-	_lines.attacked(PackedByteArray(range(_setup.fighters.size()).map(func(i: int) -> int: return 0 if is_fighter_down(i) else 1)), _passives.hurt_now())
+	_lines.attacked(standing(), _passives.hurt_now())
+
+
+## Chi è in piedi (1 = sì).
+func standing() -> PackedByteArray:
+	return PackedByteArray(range(_setup.fighters.size()).map(func(i: int) -> int: return 0 if is_fighter_down(i) else 1))
 
 
 # Chi si era preso l'attacco al posto degli altri è ancora in piedi: il boss resta com'è

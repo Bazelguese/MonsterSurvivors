@@ -71,6 +71,9 @@ var _faced: Dictionary[int, bool] = {}
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
+## Duro a cadere: chi ha abbastanza zavorra. Attrazione: se c'è chi attira.
+var _armored: PackedInt32Array = PackedInt32Array()
+var _draws: bool = false
 
 
 func _init(squad: Squad) -> void:
@@ -896,3 +899,25 @@ func tell_guard() -> void:
 ## La medusa ha salvato il compagno che proteggeva.
 func rescued() -> void:
 	_guarded = -1
+
+
+# --- La zavorra (scorpione) --------------------------------------------------
+
+## Dice a chi serve chi adesso perderebbe la corazza invece di cadere (Duro a cadere) e chi attira
+## i nemici spinti (Attrazione).
+func tell_weights() -> void:
+	var tough: PackedInt32Array = PackedInt32Array()
+	var drawing: PackedVector2Array = PackedVector2Array()
+	var reach: float = 0.0
+	for m: int in _told.size():
+		if with(m, Effect.TOUGH) != null and _squad._gauges.share(m) >= _told[m].bonus - 0.001:
+			tough.append(m)
+		if with(m, Effect.ATTRACTION) != null and _squad._gauges.is_full(m):
+			drawing.append(_squad._world_positions[m])
+			reach = _told[m].radius
+	if tough != _armored:
+		_armored = tough
+		_squad.armored_changed.emit(tough)
+	if not drawing.is_empty() or _draws:
+		_draws = not drawing.is_empty()
+		_squad.attractors_changed.emit(drawing, reach)

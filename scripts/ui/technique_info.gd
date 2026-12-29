@@ -646,8 +646,13 @@ static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
 		var gains: PackedStringArray = PackedStringArray()
 		for gain: Array in [["danno", technique.gauge_damage_bonus], ["area", technique.gauge_area_bonus], ["durata", technique.gauge_seconds_bonus]]:
 			if gain[1] > 0.0:
-				gains.append("%s x%s" % [gain[0], _number(1.0 + gain[1])])
-		parts.append(technique.gauge_text + (": al massimo " + " e ".join(gains) if not gains.is_empty() else ""))
+				gains.append("%s +%d%%" % [gain[0], roundi(gain[1] * 100.0)] if technique.gauge_per_unit else "%s x%s" % [gain[0], _number(1.0 + gain[1])])
+		var each: String = ": per ognuno " if technique.gauge_per_unit else ": al massimo "
+		parts.append(technique.gauge_text + (each + " e ".join(gains) if not gains.is_empty() else ""))
+	if technique.scrap_seconds > 0.0:
+		parts.append("i pezzi restano a terra %s s" % _number(technique.scrap_seconds))
+	if technique.recall_damage > 0.0:
+		parts.append("i pezzi a terra tornano da lui, e ognuno ferisce chi attraversa (%s)" % _number(technique.recall_damage))
 	return parts
 
 

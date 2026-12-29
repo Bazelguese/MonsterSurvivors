@@ -72,6 +72,8 @@ class Outcome:
 	var heals: Dictionary[int, int] = {}
 	## Chi cade (0 = il domatore).
 	var falls: PackedInt32Array = PackedInt32Array()
+	## Chi resterebbe in piedi perdendo la corazza (Duro a cadere).
+	var shed: Array[int] = []
 	var boss_damage: int = 0
 	## La medusa che si salva, o salva il domatore, tornando piccola (-1 = no).
 	var rescuer: int = -1
@@ -831,6 +833,10 @@ func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, 
 		_lose(out, left, sharer + 1, half, true)
 	var after: float = maxf(before - amount, 1.0 if stands else 0.0)
 	after = minf(after, before)
+	# Duro a cadere: la zavorra lo tiene in piedi, una volta.
+	if after <= 0.0 and who > 0 and duel._passives.is_tough(who - 1) and not out.shed.has(who):
+		out.shed.append(who)
+		after = minf(duel._passives.scrap_life(who - 1), before)
 	left[who] = after
 	out.losses[who] = (out.losses.get(who, 0) as int) + roundi(before - after)
 	if after <= 0.0 and not out.falls.has(who):

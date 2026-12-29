@@ -46,6 +46,8 @@ class Memory:
 	var fixed: TechniqueData
 	## Ha già risposto al boss in questo turno (Braccio destro).
 	var answered: bool = false
+	## Ha già fatto scattare una trappola in questo giro (Attaccaticcio).
+	var sprang: bool = false
 	## Le mosse che hanno preso il boss nel duello (Testardo).
 	var blows: int = 0
 	## In questo giro ha già battuto il boss trattenuto (Sull'incudine).
@@ -186,6 +188,7 @@ func begin_turn() -> void:
 		about.shot = false
 		about.answered = false
 		about.hammered = false
+		about.sprang = false
 		about.shared = false
 		about.mimicked = false
 	settle_states()
@@ -622,12 +625,7 @@ func _wear_out(fighter: int, count: int) -> void:
 	if about.worn or about.hits < of(fighter).duel_count:
 		return
 	about.worn = true
-	var opening: Opening = Opening.new()
-	opening.author = duel._setup.fighters[fighter]
-	opening.data = of(fighter).duel_opening
-	_openings.append(opening)
-	duel._moves._tell_preparations()
-	_tell(fighter, "il boss è %s" % opening.data.display_name)
+	_open(fighter)
 
 
 # Mangia tutto: gli stati del boss a terra ripartono da capo.
@@ -654,6 +652,60 @@ func pushed(fighter: int) -> void:
 		duel._moves.next_cut = of(i).duel_amount
 		duel._moves.emit_waiting()
 		_tell(i, "impigliato: attacco −%d%%" % roundi(of(i).duel_amount * 100.0))
+	# Attrazione: chi è a zavorra piena lo tira a sé, e il boss resta spiazzato.
+	for i: int in duel._setup.fighters.size():
+		if i == fighter or not has(i, Effect.ATTRACTION) or duel.is_fighter_down(i) or duel._lines.value(i) < of(i).duel_count or not duel.config.preparations \
+				or _openings.any(func(opening: Opening) -> bool: return opening.author == duel._setup.fighters[i] and opening.data == of(i).duel_opening):
+			continue
+		_open(i)
+
+
+# Il boss resta nello stato comune della passiva di fighter fino a fine giro.
+func _open(fighter: int) -> void:
+	var opening: Opening = Opening.new()
+	opening.author = duel._setup.fighters[fighter]
+	opening.data = of(fighter).duel_opening
+	_openings.append(opening)
+	duel._moves._tell_preparations()
+	_tell(fighter, "il boss è %s" % opening.data.display_name)
+
+
+# --- Lo scorpione ---
+
+## Attaccaticcio: la prima mossa del giro porta al boss una trappola che c'era già (before = le
+## cose in campo prima della mossa).
+func sprang(fighter: int, before: Array[DuelMoves.Placed]) -> void:
+	var trap: DuelMoves.Placed = _trap_for(fighter, before)
+	_of(fighter).sprang = true
+	if trap == null:
+		return
+	_tell(fighter, "gliela porta lui: %s" % trap.move.display_name)
+	duel._moves.spring_now(trap)
+	duel._moves.emit_waiting()
+
+
+func _trap_for(fighter: int, before: Array[DuelMoves.Placed]) -> DuelMoves.Placed:
+	if not has(fighter, Effect.STICKY) or _of(fighter).sprang:
+		return null
+	for trap: DuelMoves.Placed in duel._moves.every_trap():
+		if before.has(trap):
+			return trap
+	return null
+
+
+## Duro a cadere: vero se la zavorra gli salverebbe la pelle.
+func is_tough(fighter: int) -> bool:
+	return has(fighter, Effect.TOUGH) and duel._lines.value(fighter) >= of(fighter).duel_count
+
+
+## Con quanta vita resta in piedi.
+func scrap_life(fighter: int) -> float:
+	return maxf(roundf(duel._max_life[fighter] * of(fighter).multiplier), 1.0)
+
+
+func shed(fighter: int) -> void:
+	duel._lines.spend(fighter)
+	_tell(fighter, "si rompe la corazza")
 
 
 # --- Preparazioni ---
@@ -1107,6 +1159,8 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 		out.append("il boss non resiste più")
 	if is_move and data != null and data.strikes() and not data.delayed and duel._lines.is_full(fighter) and can_hammer(fighter, who.moves[choice - 1].type):
 		out.append("lo avvicina alla caduta")
+	if choice > 0 and _trap_for(fighter, duel._moves.placed) != null:
+		out.append("fa scattare %s" % _trap_for(fighter, duel._moves.placed).move.display_name)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):

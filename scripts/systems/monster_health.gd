@@ -29,6 +29,8 @@ signal all_knocked_out
 ## Vita dei mostri (V6): il mostro pronto a salvare il domatore (la medusa
 ## allo stadio 3) è arrivato a 0 HP e invece di andare a terra ha salvato sé
 ## stesso: torna polipo con la vita piena (lo fa la Squadra).
+## Duro a cadere: la zavorra gli ha salvato la pelle, e gli cade di dosso.
+signal armor_shed(monster: int)
 signal monster_saved_itself(monster: int)
 ## Lo scudo del mostro (Riparo) assorbe ancora amount di danno (0 = non c'è più).
 signal monster_shield_changed(monster: int, amount: float)
@@ -84,6 +86,8 @@ var _guarded: int = -1
 var _guard_share: float = 0.0
 ## Mal comune: secondi di gioco prima che un mostro possa farlo di nuovo.
 var _share_wait: Dictionary[int, float] = {}
+## Duro a cadere: chi ha abbastanza corazza da non cadere.
+var _armored: PackedInt32Array = PackedInt32Array()
 ## Le passive accese, per mostro.
 var _passives: Array[PassiveData] = []
 
@@ -259,6 +263,11 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 			_guardian = -1
 			_set_life(monster, _max_life[monster])
 			monster_saved_itself.emit(monster)
+		elif _armored.has(monster):
+			# Duro a cadere: si rompe la corazza, e lui resta in piedi.
+			_armored.remove_at(_armored.find(monster))
+			_set_life(monster, maxf(_max_life[monster] * _passives[monster].multiplier, 1.0))
+			armor_shed.emit(monster)
 		else:
 			_knock_out(monster)
 
@@ -288,6 +297,11 @@ func on_guard_changed(guardian: int, guarded: int, share: float) -> void:
 	_guardian = guardian
 	_guarded = guarded
 	_guard_share = share
+
+
+## Da collegare al segnale armored_changed della Squadra (Duro a cadere).
+func on_armored_changed(monsters: PackedInt32Array) -> void:
+	_armored = monsters.duplicate()
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.

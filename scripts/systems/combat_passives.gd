@@ -26,6 +26,8 @@ var _kept: Array[Array] = []
 ## Niente sprechi: quanto scudo ha già ognuno (-1 = il domatore), e per quanto.
 var _spare: Dictionary[int, float] = {}
 var _spare_left: Dictionary[int, float] = {}
+## Attaccaticcio: le trappole addosso a ogni mostro (le stesse voci di quelle a terra).
+var _carried: Dictionary[int, Array] = {}
 var _frames: int = 0
 var _hideouts: PackedVector2Array = PackedVector2Array()
 var _snags: PackedVector2Array = PackedVector2Array()
@@ -58,6 +60,7 @@ func advance(sim_delta: float) -> void:
 		_spare_left[who] -= sim_delta
 		if _spare_left[who] <= 0.0:
 			drop_spare(who)
+	_pick_up()
 	if _frames <= 0:
 		_frames = SPOT_FRAMES
 		_tell_spots()
@@ -182,3 +185,86 @@ func _tell_spots() -> void:
 	if snags != _snags:
 		_snags = snags
 		_combat.snags_changed.emit(snags)
+
+
+# --- Attaccaticcio -----------------------------------------------------------
+
+## Quante trappole sono addosso a qualcuno: sono ancora cose della squadra.
+func carried_count() -> int:
+	var count: int = 0
+	for held: Array in _carried.values():
+		count += held.size()
+	return count
+
+
+# Chi ha la passiva si porta via le trappole su cui passa, fino a count. Se la perde, o esce, le
+# lascia dov'è.
+func _pick_up() -> void:
+	for m: int in _carried.keys():
+		if with(m, Effect.STICKY) == null:
+			_let_go(m)
+	for m: int in _passives.size():
+		var sticky: PassiveData = with(m, Effect.STICKY)
+		if sticky == null or _combat._traps.is_empty() or m >= _combat._monster_positions.size():
+			continue
+		var held: Array = _carried.get(m, [])
+		for k: int in range(_combat._traps.size() - 1, -1, -1):
+			var trap: Array = _combat._traps[k]
+			# Quella chiusa su qualcuno resta lì.
+			if held.size() >= sticky.count or trap[6] > 0.0 or (trap[0] as Vector2).distance_to(_combat._monster_positions[m]) > trap[1] + sticky.radius:
+				continue
+			_combat._traps.remove_at(k)
+			_combat.trap_removed.emit(trap[0])
+			held.append(trap)
+			_carried[m] = held
+			_combat.carried_traps_changed.emit(m, held.size())
+			_combat.traps_changed.emit(_combat._traps.size())
+
+
+func _let_go(m: int) -> void:
+	for trap: Array in _carried[m]:
+		if m < _combat._monster_positions.size():
+			trap[0] = _combat._free_spot(_combat._monster_positions[m])
+			_combat._traps.append(trap)
+			_combat.trap_placed.emit(trap[0], trap[1], trap[3], trap[5])
+	_carried.erase(m)
+	_combat.carried_traps_changed.emit(m, 0)
+	_combat.traps_changed.emit(_combat._traps.size())
+
+
+## Il mostro m ha colpito quest'area: le trappole che ha addosso scattano tutte sul nemico più
+## vicino che ha preso.
+func spring_carried(m: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if not _carried.has(m) or _combat.horde == null:
+		return
+	var victim: Vector2 = _struck(shape, a, b, size)
+	if not victim.is_finite():
+		return
+	var held: Array = _carried[m]
+	_carried.erase(m)
+	_combat.carried_traps_changed.emit(m, 0)
+	var respawns: Array = []
+	for trap: Array in held:
+		trap[0] = victim
+		_combat._fire_trap(trap, victim, respawns)
+		_combat.trap_sprung.emit(victim)
+	for respawn: Array in respawns:
+		var from: Array = respawn[1]
+		_combat._place_trap(respawn[0], from[1], from[4], from[2], true, from[11])
+
+
+# Il nemico più vicino all'inizio dell'area fra quelli che ci stanno dentro (INF = nessuno).
+func _struck(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> Vector2:
+	if shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE:
+		return _combat.horde.nearest_enemy_position(a, size)
+	var direction: Vector2 = (b - a).normalized()
+	var length: float = a.distance_to(b)
+	var least: float = 0.0
+	for k: int in 12:
+		var near: Vector2 = _combat.horde.nearest_enemy_position(a, length, least)
+		if not near.is_finite():
+			return near
+		if HordeSeeds.covers(near, shape, a, direction, length, size, deg_to_rad(size) * 0.5):
+			return near
+		least = near.distance_to(a) + 0.05
+	return Vector2.INF

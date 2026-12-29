@@ -1841,9 +1841,32 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		_pin_left[i] = maxf(_pin_left[i], _deep_roots[_thorn_source[i]].seconds * _effect_share(i))
 		_knock[i] = Vector2.ZERO
 		return
+	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
+		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
 	_knock[i] = away * attack.knockback * _knock_taken(i)
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
+
+
+## Attrazione (scorpione): chi attira a sé i nemici che la squadra spinge, e da quanto lontano.
+var _attractors: PackedVector2Array = PackedVector2Array()
+var _attract_reach: float = 0.0
+
+
+## Da collegare al segnale attractors_changed della squadra.
+func on_attractors_changed(positions: PackedVector2Array, reach: float) -> void:
+	_attractors = positions
+	_attract_reach = reach
+
+
+# Verso dove va davvero chi è spinto verso away di distance: se vicino c'è chi attira, verso di lui,
+# senza superarlo.
+func _drawn_away(i: int, away: Vector2, distance: float) -> Vector2:
+	for at: Vector2 in _attractors:
+		var gap: Vector2 = at - _pos[i]
+		if gap.length() <= _attract_reach:
+			return gap.normalized() * minf(maxf(gap.length() - 1.0, 0.0) / maxf(distance, 0.001), 1.0)
+	return away
 
 
 # Quanta strada fa il nemico i quando è spinto (1 = tutta).

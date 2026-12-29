@@ -1095,6 +1095,8 @@ func run(fighter: int, choice: int, target: int) -> void:
 		duel.heal_target(0, data.full_heal * launch.heal, false, fighter)
 	_sow(fighter, choice, data, launch)
 	duel._passives.fanned(fighter, move, data)
+	if not duel.is_over():
+		duel._passives.sprang(fighter, before)
 	if duel.is_over():
 		return
 	duel._interlocks.keep_things(launch.locks, before)
@@ -1186,6 +1188,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		duel.flurry_resolved.emit(cast.hits, cast.each)
 	_announce_close(fighter, choice, cast)
 	duel._passives.struck(fighter, cast.hits)
+	if cast.damage > 0 and not returned:
+		lines.mate_hit(fighter, duel.standing())
 	if launch.full:
 		duel._passives.hammered(fighter, element)
 	discharge(cast.hits)
@@ -2010,15 +2014,20 @@ func spring_traps(attack_hits: int, stoppable: bool = true) -> bool:
 ## Flotsam: le trappole in campo scattano subito, anche quelle appena messe.
 func spring_all() -> void:
 	for item: Placed in every_trap():
-		if item.kind == Kind.HIT_TOLL:
-			_prick(item)
-		elif _spring(item, 1, true):
-			# Non c'è un attacco da fermare: resta stordito (in guardia solo rallentato).
-			states.apply(TypeData.ElementState.SLOW if duel.on_guard() else DuelStates.STUNNED, 1, false, 0, 0.0, item.affinity)
-			duel._emit_states()
+		spring_now(item)
 		if duel.is_over():
 			return
 	emit_waiting()
+
+
+## Una trappola in campo scatta subito, fuori da un attacco.
+func spring_now(item: Placed) -> void:
+	if item.kind == Kind.HIT_TOLL:
+		_prick(item)
+	elif _spring(item, 1, true):
+		# Non c'è un attacco da fermare: resta stordito (in guardia solo rallentato).
+		states.apply(TypeData.ElementState.SLOW if duel.on_guard() else DuelStates.STUNNED, 1, false, 0, 0.0, item.affinity)
+		duel._emit_states()
 
 
 ## Tutte le trappole in campo.

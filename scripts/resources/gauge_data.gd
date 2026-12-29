@@ -15,7 +15,9 @@ extends Resource
 ## fermi niente (lombrico).
 ## BUTTS: una ogni hits_each zuccate a segno, e una ogni bumps_each nemici che sbattono contro di
 ## lui mentre fa da muro (montone).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS }
+## SCRAPS: un pezzo ogni falls_each nemici che cadono entro radius da lui, chiunque li batta, ed
+## elite_falls per un élite (scorpione).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -33,6 +35,12 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS }
 @export var steps_each: float = 0.0
 @export var hits_each: float = 0.0
 @export var bumps_each: float = 0.0
+@export var falls_each: float = 0.0
+@export var elite_falls: float = 0.0
+## Quanto danno in più fanno i suoi attacchi, e quanto va più piano, per ognuna che porta. Le
+## mosse che la spendono hanno il loro premio al posto di questo.
+@export var weight_damage: float = 0.0
+@export var weight_slow: float = 0.0
 ## NEAR_BURNING: quanto vicino deve bruciare qualcuno. NEAR_TAMER: quanto vicino al domatore.
 @export var radius: float = 0.0
 ## Quanto scende al secondo quando non sale (0 = non scende mai).

@@ -77,6 +77,14 @@ func is_full(m: int) -> bool:
 	return usual(m) > 0.0 and value(m) >= usual(m) - 0.001
 
 
+## Quanto contano i premi della mossa con held di riserva: la parte del massimo, o quante unità
+## intere sono.
+func filled(m: int, move: TechniqueData, held: float) -> float:
+	if move.gauge_per_unit:
+		return floorf(held + 0.001)
+	return held / usual(m) if usual(m) > 0.0 else 0.0
+
+
 ## Quanto è più larga adesso l'area dell'attacco base.
 func base_area(m: int) -> float:
 	var gauge: GaugeData = of(m)
@@ -272,11 +280,12 @@ func worth(m: int, move: TechniqueData, held: float, over: bool) -> float:
 	if move.gauge_gain >= usual(m) and move.gauge_over <= 0.0:
 		# Last Laugh la riempie tutta, e vale già da piena.
 		held = usual(m)
-	var full: float = held / usual(m) if usual(m) > 0.0 else 0.0
-	var times: float = 1.0 + move.gauge_damage_bonus * full
+	var times: float = 1.0 + move.gauge_damage_bonus * filled(m, move, held)
 	if move.gauge_spend == 0 and _spends(gauge, move):
 		times *= 1.0 + gauge.spending_damage * price(m, move, held, over)
 	var whole: float = floorf(held + 0.001)
+	if move.gauge_spend == 0:
+		times *= 1.0 + gauge.weight_damage * whole
 	if gauge.rising_element != null and move.type == gauge.rising_element:
 		times *= 1.0 + gauge.rising_damage * whole
 	if gauge.falling_element != null and move.type == gauge.falling_element:
@@ -306,13 +315,15 @@ func refusal(m: int, move: TechniqueData, held: float) -> String:
 
 ## La mossa parte: quanto dura in più. Va chiesto prima di spent.
 func seconds_factor(m: int, move: TechniqueData) -> float:
-	return 1.0 + move.gauge_seconds_bonus * share(m) if of(m) != null else 1.0
+	return 1.0 + move.gauge_seconds_bonus * minf(filled(m, move, value(m)), 1.0 if not move.gauge_per_unit else INF) if of(m) != null else 1.0
 
 
 ## Quanto è più largo il cerchio attorno al domatore: lo dice la mossa stessa, perché mira,
 ## camera e disegno leggono il suo raggio. Va chiesto prima di spent.
 func radius_factor(m: int, move: TechniqueData) -> float:
-	return 1.0 + move.gauge_area_bonus * share(m) if of(m) != null and move.effect == TechniqueData.Effect.WARD else 1.0
+	if of(m) == null or move.effect != TechniqueData.Effect.WARD and not move.pulls_to_self:
+		return 1.0
+	return 1.0 + move.gauge_area_bonus * minf(filled(m, move, value(m)), INF if move.gauge_per_unit else 1.0)
 
 
 ## Quanti colpi dà una mossa SCATTER del mostro m che ha held: quelli scritti, o uno per ogni
@@ -330,11 +341,11 @@ func spent(m: int, slot: int, move: TechniqueData) -> void:
 		return
 	var before: float = value(m)
 	var over: bool = _over.has(m)
-	var full: float = before / usual(m) if usual(m) > 0.0 else 0.0
+	var full: float = filled(m, move, before)
 	var damage: float = worth(m, move, before, over)
-	if move.effect != TechniqueData.Effect.WARD and (damage != 1.0 or move.gauge_area_bonus > 0.0):
+	if move.effect != TechniqueData.Effect.WARD and not move.pulls_to_self and (damage != 1.0 or move.gauge_area_bonus > 0.0):
 		# Quella oltre il massimo fa più danno, non un'area più larga.
-		_squad.technique_ardor_used.emit(slot, damage, 1.0 + move.gauge_area_bonus * minf(full, 1.0))
+		_squad.technique_ardor_used.emit(slot, damage, 1.0 + move.gauge_area_bonus * minf(full, INF if move.gauge_per_unit else 1.0))
 	var paid: float = price(m, move, before, over)
 	_squad._inborn.lends_full(m, slot, move, is_full(m))
 	if paid > 0.0 or move.gauge_spend != 0:
@@ -381,7 +392,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	var over: bool = held.get([m], _over.has(m))
 	into.why_not = refusal(m, move, now)
 	into.held = now
-	var full: float = now / usual(m) if usual(m) > 0.0 else 0.0
+	var full: float = minf(filled(m, move, now), INF if move.gauge_per_unit else 1.0)
 	var times: float = worth(m, move, now, over)
 	var paid: float = price(m, move, now, over)
 	into.picks = picks_of(m, move, now)
@@ -392,7 +403,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	if move.gauge_over_seconds > 0.0:
 		held[[m]] = true
 	held[m] = clampf(now - paid + _fed_by(m, move), 0.0, usual(m) + (move.gauge_over if move.gauge_over_seconds > 0.0 else 0.0 if not held.get([m], false) else maximum(m) - usual(m)))
-	return Vector3(times, 1.0 + move.gauge_area_bonus * minf(full, 1.0), 1.0 + move.gauge_seconds_bonus * minf(full, 1.0))
+	return Vector3(times, 1.0 + move.gauge_area_bonus * full, 1.0 + move.gauge_seconds_bonus * full)
 
 
 ## Dove andrebbe adesso Heatseeker, lanciata da from (INF = non brucia nessuno).

@@ -35,6 +35,7 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"coniglio.tres": [["Peekaboo", 0, "signatures/peekaboo"], ["Last Laugh", 2, "signatures/last_laugh"]],
 	"leone.tres": [["Make a Wish", 1, "signatures/make_a_wish"], ["Lion’s Tooth", 2, "signatures/lions_tooth"]],
 	"agnello.tres": [["Hothead", 0, "signatures/hothead"], ["Hardheaded", 2, "signatures/hardheaded"]],
+	"scorpione.tres": [["Ballast Drop", 0, "signatures/ballast_drop"], ["Lodestone", 1, "signatures/lodestone"]],
 }
 ## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
 ## elemento nella cartella col nome del suo file in data/types/ (fire/...),
@@ -49,8 +50,8 @@ const CATALOG_TOTAL: int = 96
 const CATALOG_EXISTING: int = 96
 ## Mosse che dal passo N7 nessuna linea impara: aspettano i mostri che verranno (la carica con la baionetta è arrivata con lo squalo).
 const WAITING: Array[String] = []
-const SIGNATURE_TOTAL: int = 34
-const SIGNATURE_EXISTING: int = 34
+const SIGNATURE_TOTAL: int = 36
+const SIGNATURE_EXISTING: int = 36
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []

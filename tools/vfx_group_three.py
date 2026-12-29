@@ -406,16 +406,364 @@ class HeadOnHit(Hit):
                     spray(2672, 10, 0, 4, (40, 120), (20, 70), 0.14, kind=GRIT, steps=(2, 3), life=(0.3, 0.5), size=(2, 3)))
 
 
+# ---------------------------------------------------------------------------
+# Lo scorpione nella partita
+# ---------------------------------------------------------------------------
+
+def block(frame, x, y, size, turn=0.0, material=MAIN, hot=0, alpha=1.0):
+    """Un cubo di magnetite visto di tre quarti: sopra chiaro, due fianchi, lo spigolo acceso."""
+    c, s = math.cos(turn), math.sin(turn)
+    top = [(0.0, -1.0), (0.9, -0.46), (0.0, 0.05), (-0.9, -0.46)]
+    left = [(-0.9, -0.46), (0.0, 0.05), (0.0, 1.0), (-0.9, 0.5)]
+    right = [(0.0, 0.05), (0.9, -0.46), (0.9, 0.5), (0.0, 1.0)]
+
+    def put(points, grow=1.0):
+        return [(x + (px * c - py * s) * size * grow, y + (px * s + py * c) * size * grow) for px, py in points]
+
+    ring = [(0.0, -1.0), (0.9, -0.46), (0.9, 0.5), (0.0, 1.0), (-0.9, 0.5), (-0.9, -0.46)]
+    facet(frame, put(ring, 1.0 + 1.1 / size), 0, material, alpha)
+    for points, step in ((right, 2), (left, 3), (top, 5)):
+        facet(frame, put(points), min(step + hot, 7), material, alpha)
+    (ax, ay), (bx, by), (cx, cy) = put([top[3], top[2], top[1]])
+    if size > 3.0:
+        capsule(frame, ax, ay, bx, by, 0.7, min(6 + hot, 7), material, alpha)
+        capsule(frame, bx, by, cx, cy, 0.7, min(6 + hot, 7), material, alpha)
+
+
+def boulder(frame, x, y, size, seed, material=MAIN, hot=0, alpha=1.0):
+    """Un sasso sfaccettato."""
+    r = np.random.RandomState(seed)
+    ring = [(math.cos(a) * size * f, math.sin(a) * size * f * 0.9) for a, f in ((math.tau * n / 7 + r.uniform(-0.2, 0.2), r.uniform(0.82, 1.08)) for n in range(7))]
+    facet(frame, [(x + px * (1 + 1.2 / size), y + py * (1 + 1.2 / size)) for px, py in ring], 0, material, alpha)
+    facet(frame, [(x + px, y + py) for px, py in ring], 3 + hot, material, alpha)
+    facet(frame, [(x + px * 0.66 - size * 0.16, y + py * 0.62 - size * 0.24) for px, py in ring], 5 + hot, material, alpha)
+
+
+class TailDrop(Effect):
+    """Colpo di coda: la coda disegna un arco dall'alto, e dove batte la terra si apre a spicchi col pungiglione piantato in mezzo."""
+
+    RADIUS = 0.95
+    SIZE = (64, 88)
+    ORIGIN = (32, 66)
+    SECONDS = 0.48
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        fall = clamp01(t / 0.1)
+        gone = clamp01((t - 0.24) / 0.22)
+        if fall >= 1.0:
+            open_ = ease_out(clamp01((t - 0.1) / 0.08))
+            cracks = []
+            for n in range(8):
+                a = math.tau * n / 8 + 0.35 * math.sin(n * 2.9)
+                far = reach * (0.75 + 0.3 * abs(math.sin(n * 1.7))) * open_
+                bend = a + 0.3 * math.sin(n * 4.1)
+                cracks += [(math.cos(a) * 3, math.sin(a) * 3, math.cos(a) * far * 0.55, math.sin(a) * far * 0.55, 6 if t < 0.2 else 2),
+                           (math.cos(a) * far * 0.55, math.sin(a) * far * 0.55, math.cos(bend) * far, math.sin(bend) * far, 5 if t < 0.2 else 2)]
+            ground_lines(frame, cracks, MAIN, 1.0 - gone)
+            # Le zolle che si sollevano attorno al colpo.
+            for n in range(7):
+                a = math.tau * n / 7 + 0.4
+                up = math.sin(math.pi * clamp01((t - 0.1) / 0.3)) * (6 + 3 * (n % 3))
+                boulder(frame, math.cos(a) * reach * 0.62 * open_, math.sin(a) * reach * 0.62 * GROUND * open_ - up, 2.8 + (n % 3) * 0.7, 40 + n, alpha=1.0 - gone)
+        # La coda: anelli in fila lungo l'arco, col pungiglione in punta.
+        lift = 1.0 - clamp01((t - 0.2) / 0.2)
+        alpha = 1.0 - clamp01((t - 0.26) / 0.18)
+        if alpha > 0.0:
+            swing = 1.5 * (1.0 - fall ** 2)
+            points = []
+            for k in range(8):
+                u = k / 7
+                a = -0.35 + 2.3 * u - swing
+                r = 40 * (1 - u) ** 0.8
+                points.append((24 * math.sin(1.75 * (1 - u) + swing * 0.5), -4 - 42 * math.sin((1 - u) * 1.5) - 22 * swing * (1 - 0.3 * u) - 6 * (1.0 - lift)))
+            for (x, y), k in zip(points, range(8)):
+                size = 5.4 - 0.32 * k
+                frame.disc(x, y, size + 1.1, 0, MAIN, alpha)
+                frame.disc(x, y, size, 3, MAIN, alpha)
+                frame.disc(x - 1.2, y - 1.4, size * 0.55, 5, MAIN, alpha)
+            x, y = points[-1]
+            facet(frame, [(x - 4.4, y - 3), (x + 4.4, y - 3), (x, y + 8)], 0, MAIN, alpha)
+            facet(frame, [(x - 3.0, y - 3), (x + 3.0, y - 3), (x, y + 6)], 7, MAIN, alpha)
+        if 0.09 < t < 0.24:
+            star(frame, 0, -1, 15 * (1.0 - (t - 0.09) / 0.15), 7)
+
+
+class TailDrop3D:
+    """Colpo di coda: la coda e le zolle in piedi, le crepe a terra, i sassi che saltano."""
+
+    RADIUS = TailDrop.RADIUS
+    GROUND = "tail_drop3d_ground"
+    BODY = "tail_drop3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(2701)
+        out = Emitter()
+        for _ in range(10):
+            turn, push = around(r), r.range(30, 80)
+            out.add(GRIT, (math.cos(turn) * 5, 3, math.sin(turn) * 5), (math.cos(turn) * push, r.range(70, 150), math.sin(turn) * push), r.range(0.3, 0.55), r.pick([1, 2, 2]), step=r.pick([3, 4, 5]), delay=0.1)
+        return out
+
+
+LOAD = [(0.0, 0.0, 6.6, 0.0), (-0.5, -0.14, 5.0, 0.03), (0.54, -0.3, 5.2, 0.05), (0.2, 0.6, 5.4, 0.02), (-0.4, 0.56, 4.4, 0.07), (0.84, 0.26, 4.2, 0.08), (-0.88, 0.2, 4.0, 0.09), (-0.28, -0.72, 4.4, 0.06), (0.3, -0.84, 3.8, 0.1), (0.62, 0.7, 3.6, 0.11), (-0.8, -0.44, 3.4, 0.12)]
+
+
+class BallastDrop(Effect):
+    """Ballast Drop: la zavorra gli piomba giù tutta insieme: sassi e cubi cadono uno dietro l'altro, rimbalzano una volta e il terreno si apre in un cratere."""
+
+    RADIUS = 1.8
+    SIZE = (88, 116)
+    ORIGIN = (44, 82)
+    SECONDS = 0.8
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        gone = clamp01((t - 0.52) / 0.26)
+        wave = ease_out(clamp01((t - 0.06) / 0.24))
+        if t > 0.06:
+            left = 1.0 - clamp01((t - 0.06) / 0.34)
+            frame.ring(0, 0, reach * (0.3 + 0.7 * wave), 5.0 * left + 0.5, 6, MAIN, left)
+            frame.ring(0, 0, reach * (0.2 + 0.5 * wave), 3.0 * left + 0.5, 3, MAIN, left)
+            cracks = []
+            for n in range(10):
+                a = math.tau * n / 10 + 0.25 * math.sin(n * 3.1)
+                far = reach * (0.7 + 0.28 * abs(math.sin(n * 1.9))) * wave
+                bend = a + 0.24 * math.sin(n * 5.3)
+                cracks += [(math.cos(a) * reach * 0.12, math.sin(a) * reach * 0.12, math.cos(a) * far * 0.55, math.sin(a) * far * 0.55, 1), (math.cos(a) * far * 0.55, math.sin(a) * far * 0.55, math.cos(bend) * far, math.sin(bend) * far, 6 if t < 0.2 else 2)]
+            ground_lines(frame, cracks, MAIN, 1.0 - gone)
+        for n, (px, py, size, late) in sorted(enumerate(LOAD), key=lambda p: p[1][1]):
+            v = (t - late) / 0.1
+            if v < 0.0:
+                continue
+            x, y = px * reach * 0.82, py * reach * 0.82 * GROUND
+            if v < 1.0:
+                y -= 62 * (1.0 - v ** 2)
+                capsule(frame, x, y - 15 * v, x, y - 3, size * 0.5, 5, MAIN, 0.7)
+            else:
+                hop = max(math.sin(math.pi * clamp01((t - late - 0.1) / 0.2)), 0.0) * 7
+                y -= hop
+            y -= size * 0.6
+            if n % 2 == 0:
+                block(frame, x, y, size, 0.18 * math.sin(n * 2.7), hot=1 if v < 1.3 else 0, alpha=1.0 - gone)
+            else:
+                boulder(frame, x, y, size * 0.86, 60 + n, hot=1 if v < 1.3 else 0, alpha=1.0 - gone)
+        if 0.07 < t < 0.24:
+            star(frame, 0, -8, 30 * (1.0 - (t - 0.07) / 0.17), 7)
+
+
+class BallastDrop3D:
+    """Ballast Drop: i pezzi in piedi, cratere e cerchio a terra, polvere bassa e schegge."""
+
+    RADIUS = BallastDrop.RADIUS
+    GROUND = "ballast_drop3d_ground"
+    BODY = "ballast_drop3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(2711)
+        out = Emitter()
+        dust_ring(out, r, 18, 12, (70, 140), (0.35, 0.65), (3, 6))
+        for _ in range(20):
+            turn, push = around(r), r.range(50, 130)
+            out.add(GRIT, (math.cos(turn) * 10, 4, math.sin(turn) * 10), (math.cos(turn) * push, r.range(90, 200), math.sin(turn) * push), r.range(0.4, 0.75), r.pick([1, 2, 2]), step=r.pick([2, 3, 5]), delay=0.08)
+        return out
+
+
+class Lodestone(Lasting):
+    """Lodestone: lui è la calamita: le linee del campo si stringono verso il centro a ogni battito, e sul terreno lame di ferro si girano tutte verso di lui."""
+
+    RADIUS = 4.0
+    SIZE = (140, 120)
+    ORIGIN = (70, 60)
+    PREVIEW = "metal"
+
+    def draw(self, frame):
+        show, phase, gone = loop_times(self)
+        reach = self.RADIUS * PPU
+        alpha = (1.0 - gone) * min(self.t / 0.15, 1.0)
+        # Il bordo: un filo solo.
+        frame.ring(0, 0, reach - 1.0, 1.3, 4, MAIN, alpha * 0.85)
+        # Tre anelli che si stringono, uno dietro l'altro.
+        for n in range(3):
+            u = (phase + n / 3.0) % 1.0
+            r = reach * (1.0 - 0.84 * u)
+            frame.ring(0, 0, r, 1.0 + 1.6 * u, 3 + int(3 * u), MAIN, alpha * min(u * 4, 1.0) * (1.0 - clamp01((u - 0.85) / 0.15)))
+        # Aghi di limatura, girati verso il centro, che scivolano dentro.
+        for n in range(26):
+            a = math.tau * n / 26 + 0.19 * math.sin(n * 3.3)
+            u = (phase + (n * 0.379) % 1.0) % 1.0
+            r = reach * (0.94 - 0.74 * u)
+            size = 2.0 + 3.6 * u
+            x, y = math.cos(a) * r, math.sin(a) * r * GROUND
+            dx, dy = math.cos(a) * size, math.sin(a) * size * GROUND
+            shade = alpha * min(u * 5, 1.0) * (1.0 - clamp01((u - 0.88) / 0.12))
+            capsule(frame, x - dx, y - dy, x + dx, y + dy, 1.1, 6 if n % 3 == 0 else 4, MAIN, shade)
+
+
+class Lodestone3D:
+    """Lodestone: è tutta a terra; in aria qualche scheggia che gli vola addosso."""
+
+    RADIUS = Lodestone.RADIUS
+    GROUND = "lodestone3d_ground"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(2721)
+        out = Emitter()
+        for _ in range(16):
+            turn, far = around(r), r.range(34, 58)
+            life = r.range(0.5, 0.8)
+            speed = (far - 6) / life
+            out.add(GRIT, (math.cos(turn) * far, r.range(3, 12), math.sin(turn) * far), (-math.cos(turn) * speed, r.range(8, 22), -math.sin(turn) * speed), life, r.pick([1, 1, 2]), step=r.pick([5, 6, 7]), delay=r.range(0.0, 0.5))
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Lo scorpione nel duello, addosso al boss
+# ---------------------------------------------------------------------------
+
+HAIL = [(-34, 0.0, 15), (22, 0.05, 17), (-6, 0.1, 20), (40, 0.16, 13), (-46, 0.2, 14), (8, 0.25, 22), (-22, 0.3, 16), (32, 0.34, 18)]
+
+
+class BallastDropHit(Hit):
+    """Ballast Drop: gli cade addosso tutto il ferrovecchio: massi e cubi gli sbattono su spalle e testa uno dopo l'altro, rimbalzano via, e l'ultimo, il più grosso, lo schiaccia."""
+
+    PREVIEW = "earth"
+    SIZE = (210, 210)
+    ORIGIN = (105, 192)
+    BITE = 0.12
+    SECONDS = 1.35
+    FADE = 0.3
+    BEATS = (0.1, 0.2, 0.3)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        for n in range(4):
+            w = (u - (0.0, 0.12, 0.25, 0.36)[n]) / 0.4
+            if 0.0 < w < 1.0:
+                oval(frame, 0, 3, 22 + (44 + 12 * n) * ease_out(w), 5 + (8 + 2 * n) * ease_out(w), 4.6 * (1.0 - w) + 0.8, 6 - n, MAIN, 1.0 - w)
+        for n, (x, late, size) in enumerate(HAIL):
+            v = (t - late) / self.BITE
+            if v < 0.0:
+                continue
+            hit = -96 + abs(x) * 0.75
+            if v < 1.0:
+                y = -196 + (hit + 196) * v ** 1.7
+                px = x * (1.15 - 0.15 * v)
+                for k in (-1, 0, 1):
+                    capsule(frame, px + k * size * 0.5, y - size - 30 * v, px + k * size * 0.5, y - size * 0.7, 1.6, 5, MAIN, 0.6)
+                spin = 0.6 * (1.0 - v)
+            else:
+                # Rimbalza via, di lato, e finisce a terra.
+                w = (t - late - self.BITE) / 0.5
+                side = 1 if x >= 0 else -1
+                px = x + side * 46 * min(w, 1.2)
+                y = min(hit - 58 * w + 190 * w * w, 2 - size * 0.6)
+                spin = side * 1.4 * min(w, 1.0)
+                if w < 0.22:
+                    pop(frame, x, hit + size * 0.5, t - late - self.BITE, 14 + size * 0.5, 34.0, 0.1)
+            shown = alpha * (1.0 - clamp01((t - late - 0.75) / 0.25))
+            if shown <= 0.0:
+                continue
+            if n % 2:
+                block(frame, px, y, size, spin, hot=1 if 1.0 <= v < 1.5 else 0, alpha=shown)
+            else:
+                boulder(frame, px, y, size * 0.9, 80 + n, hot=1 if 1.0 <= v < 1.5 else 0, alpha=shown)
+        pop(frame, 0, -86, u - 0.25, 36, 78.0, 0.15)
+        frame.glow(0, -84, 70.0, 0.35 * alpha * (1.0 - clamp01(abs(u - 0.25) / 0.25)))
+
+    @staticmethod
+    def particles():
+        return join(spray(2731, 26, 0, 80, (50, 190), (10, 170), 0.14, kind=GRIT, steps=(3, 4, 5), life=(0.4, 0.9), size=(1, 2, 3)),
+                    spray(2732, 34, 0, 70, (60, 220), (20, 200), 0.38, kind=GRIT, steps=(3, 5, 6), life=(0.4, 0.9), size=(2, 3)),
+                    spray(2733, 16, 0, 4, (60, 160), (10, 60), 0.4, kind=SMOKE, steps=(2, 3), life=(0.5, 0.9), size=(4, 6)))
+
+
+class LodestoneHit(Hit):
+    """Lodestone: due ganasce di calamita gli si aprono ai lati, le linee del campo gli si stringono addosso, e le piastre dell'armatura gli si staccano e volano via verso lo scorpione."""
+
+    PREVIEW = "metal"
+    SIZE = (230, 190)
+    ORIGIN = (125, 172)
+    BITE = 0.2
+    SECONDS = 1.35
+    FADE = 0.3
+    BEATS = (0.3,)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        come = ease_out(clamp01(t / self.BITE))
+        # Le linee del campo: archi che passano dietro e davanti, sempre più stretti.
+        for n in range(6):
+            w = ((t * 1.7 + n / 6.0) % 1.0)
+            if t < 0.02 or u > 0.85:
+                continue
+            wide, tall = 96 - 66 * w, 74 - 40 * w
+            oval(frame, -4, CHEST, wide, tall, 1.2 + 2.0 * w, 3 + int(3.4 * w), MAIN, alpha * min(w * 3, 1.0) * come * 0.9)
+        # Le piastre dell'armatura: tre file da tre sul petto, coi loro chiodi. Si scollano una alla
+        # volta, dal bordo verso il centro, e volano a sinistra.
+        for n in (4, 1, 7, 3, 5, 0, 2, 6, 8):
+            row, col = n // 3, n % 3
+            late = 0.2 + 0.05 * ((2 - col) + abs(row - 1) + (n % 2))
+            go = clamp01((u - late) / 0.42)
+            if go >= 1.0 or u < -0.05:
+                continue
+            x0, y0 = (col - 1) * 25.0, CHEST + (row - 1) * 24.0
+            x = x0 + (-118 - x0) * go ** 2.2
+            y = y0 + (CHEST + 8 - y0) * go ** 1.4 - 26 * math.sin(math.pi * go)
+            size = 1.0 - 0.45 * go
+            turn = 0.12 * math.sin(n * 2.3) + 4.6 * go * (1 if n % 2 else -1)
+            c, s_ = math.cos(turn), math.sin(turn)
+
+            def at(px, py):
+                return (x + (px * c - py * s_) * size, y + (px * s_ + py * c) * size)
+
+            shape = [(-12, -11), (9, -12), (13, -8), (12, 9), (8, 12), (-10, 11), (-13, 6)]
+            shaking = 0.0 < u - late + 0.12 < 0.12
+            facet(frame, [at(px * 1.12, py * 1.12) for px, py in shape], 0, MAIN, alpha * come)
+            facet(frame, [at(px, py) for px, py in shape], 5 if shaking else 2, MAIN, alpha * come)
+            facet(frame, [at(px * 0.8 - 1, py * 0.8 - 1.4) for px, py in shape], 6 if shaking else 3, MAIN, alpha * come)
+            facet(frame, [at(-10, -9), at(7, -10), at(2, -4), at(-9, -2)], 7 if shaking else 5, MAIN, alpha * come)
+            for px, py in ((-9, -8), (9, -8), (9, 8), (-9, 8)):
+                rx, ry = at(px, py)
+                frame.disc(rx, ry, 1.5, 6, MAIN, alpha * come)
+            if go > 0.0:
+                capsule(frame, x + 10, y, x + 10 + 26 * go, y - 3, 1.4 * (1.0 - go) + 0.3, 6, MAIN, alpha * 0.8)
+        pop(frame, 0, CHEST, u - 0.02, 26, 52.0, 0.12)
+        pop(frame, -6, CHEST, u - 0.3, 32, 68.0, 0.14)
+        for n in range(2):
+            w = (u - 0.3 * n) / 0.4
+            if 0.0 < w < 1.0:
+                oval(frame, 0, 2, 74 - 50 * ease_out(w), 14 - 8 * ease_out(w), 3.6 * (1.0 - w) + 0.8, 5, MAIN, 1.0 - w)
+        frame.glow(0, CHEST, 64.0, 0.3 * alpha * (1.0 - clamp01(u / 0.5)))
+
+    @staticmethod
+    def particles():
+        return join(spray(2741, 30, -6, 62, (70, 230), (-20, 130), 0.5, side=-80, kind=SPARK, steps=(5, 6, 7), life=(0.3, 0.7), size=(1, 2)),
+                    spray(2742, 14, 0, 60, (40, 120), (0, 90), 0.22, kind=SPARK, steps=(6, 7), life=(0.2, 0.45), size=(1, 2)))
+
+
 THREE_SHEETS = {"butt": Butt, "butt3d_ground": part(Butt, "ground"), "butt3d_body": part(Butt, "body"),
                 "hothead": HotheadBlast, "hothead3d_ground": part(HotheadBlast, "ground"), "hothead3d_body": part(HotheadBlast, "body"),
                 "hardheaded": Hardheaded, "hardheaded3d_ground": part(Hardheaded, "ground"), "hardheaded3d_body": part(Hardheaded, "body"),
-                "head_on": HeadOn, "head_on3d_ground": part(HeadOn, "ground"), "head_on3d_body": part(HeadOn, "body")}
-THREE_VOLUMES = {"butt3d": Butt3D, "hothead3d": HotheadBlast3D, "hardheaded3d": Hardheaded3D, "head_on3d": HeadOn3D}
-THREE_LINKS = {"signatures/hothead": "hothead", "signatures/hardheaded": "hardheaded", "body/head_on": "head_on"}
-THREE_EXTRA_LIBRARY = ["butt"]
+                "head_on": HeadOn, "head_on3d_ground": part(HeadOn, "ground"), "head_on3d_body": part(HeadOn, "body"),
+                "tail_drop": TailDrop, "tail_drop3d_ground": part(TailDrop, "ground"), "tail_drop3d_body": part(TailDrop, "body"),
+                "ballast_drop": BallastDrop, "ballast_drop3d_ground": part(BallastDrop, "ground"), "ballast_drop3d_body": part(BallastDrop, "body"),
+                "lodestone": Lodestone, "lodestone3d_ground": part(Lodestone, "ground")}
+THREE_VOLUMES = {"butt3d": Butt3D, "hothead3d": HotheadBlast3D, "hardheaded3d": Hardheaded3D, "head_on3d": HeadOn3D, "tail_drop3d": TailDrop3D, "ballast_drop3d": BallastDrop3D, "lodestone3d": Lodestone3D}
+THREE_LINKS = {"signatures/hothead": "hothead", "signatures/hardheaded": "hardheaded", "body/head_on": "head_on", "signatures/ballast_drop": "ballast_drop", "signatures/lodestone": "lodestone"}
+THREE_EXTRA_LIBRARY = ["butt", "tail_drop"]
 THREE_HITS = {
     "signatures/hothead": ("hothead_hit", HotheadHit, "PUSH"),
     "signatures/hardheaded": ("hardheaded_hit", HardheadedHit, "PUSH"),
     "body/head_on": ("head_on_hit", HeadOnHit, "PUSH"),
+    "signatures/ballast_drop": ("ballast_drop_hit", BallastDropHit, "PUSH"),
+    "signatures/lodestone": ("lodestone_hit", LodestoneHit, "PUSH"),
 }
 THREE_MOMENTS = {}

@@ -69,6 +69,8 @@ signal tamer_carried(to: Vector2, delay: float, seconds: float)
 signal ally_helped(technique: TechniqueData, ally: int)
 ## Quante trappole (tagliole) ci sono a terra adesso.
 signal traps_changed(count: int)
+## Attaccaticcio: quante trappole porta addosso il mostro.
+signal carried_traps_changed(monster: int, count: int)
 ## Una trappola è scattata nel punto dato (dov'era il nemico che l'ha calpestata).
 signal trap_sprung(point: Vector2)
 ## Un cristallo della Pioggia di cristalli è caduto in point; hit = il punto
@@ -517,6 +519,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	_mixed.prepare(slot, technique, attack, origin)
 	_mixed.teach_pools(technique, shape, a, b, size)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
+	if technique.hurts():
+		_inborn.spring_carried(monster, shape, a, b, size)
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
 		_raise_barrier(technique, origin, a, size, attack, monster)
@@ -791,7 +795,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Passo M24: il Finale del risucchio, quando il gorgo finisce.
 			_add_pull_burst(technique, attack, -1, a)
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
-			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			area_damage_requested.emit(shape, a, b, size, attack)
 			# Passo M26: più gorghi insieme, con lo stato a scatti (Dust Devil).
 			_start_vortex(technique, a, monster, attack)
 		TechniqueData.Effect.RAIN:
@@ -957,6 +961,7 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 ## vede lo decide AttackEffects, collegato allo stesso segnale).
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	area_damage_requested.emit(shape, a, b, size, attack)
+	_inborn.spring_carried(attack.source, shape, a, b, size)
 
 
 ## Da collegare al segnale trail_dropped della squadra: un pezzo di scia
@@ -1718,7 +1723,16 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures + int(not _meadow.is_empty())
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + _inborn.carried_count()
+
+
+## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
+## per le mosse che contano le cose sul campo sono una cosa sola.
+func on_scraps_told(count: int) -> void:
+	_scraps = count
+
+
+var _scraps: int = 0
 
 
 func _tell_things() -> void:
@@ -1764,6 +1778,30 @@ func _end_older(technique: TechniqueData, monster: int) -> void:
 			_living.remove_at(k)
 
 
+# La trappola trap morde victim. In respawns va quella che ne nasce.
+func _fire_trap(trap: Array, victim: Vector2, respawns: Array) -> void:
+	var attack: AttackInfo = trap[2]
+	var technique: TechniqueData = trap[4]
+	if technique.burst_radius > 0.0:
+		# Puffball: il fungo scoppia in una nube attorno a sé.
+		var burst: float = technique.burst_radius * trap[11]
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, attack)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, trap[5], technique.vfx, technique.vfx_sheet)
+		# Passo M24, Finale di Puffball: ne nasce uno accanto, una volta.
+		if technique.trap_respawn and not trap[8]:
+			var away: Vector2 = (trap[0] as Vector2) - victim
+			away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+			respawns.append([(trap[0] as Vector2) + away * burst, trap])
+	elif technique.trap_catches_all:
+		# Passo M24, Scambio della trappola: prende tutti quelli dentro.
+		attack.single_target = false
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], attack)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
+	else:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
+
+
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio
 # scatta su di lui (un nemico solo) e sparisce. Tagliola ampia: afferra tutti
 # quelli attorno.
@@ -1790,26 +1828,8 @@ func _update_traps(sim_delta: float) -> void:
 			continue
 		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
 		if victim.is_finite():
-			var attack: AttackInfo = trap[2]
 			var technique: TechniqueData = trap[4]
-			if technique.burst_radius > 0.0:
-				# Puffball: il fungo scoppia in una nube attorno a sé.
-				var burst: float = technique.burst_radius * trap[11]
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, trap[5], technique.vfx, technique.vfx_sheet)
-				# Passo M24, Finale di Puffball: ne nasce uno accanto, una volta.
-				if technique.trap_respawn and not trap[8]:
-					var away: Vector2 = (trap[0] as Vector2) - victim
-					away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
-					respawns.append([(trap[0] as Vector2) + away * burst, trap])
-			elif technique.trap_catches_all:
-				# Passo M24, Scambio della trappola: prende tutti quelli dentro.
-				attack.single_target = false
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
-			else:
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
+			_fire_trap(trap, victim, respawns)
 			# Passo M24: Flytrap non sparisce, si chiude e poi si riapre.
 			trap[12] += 1
 			if technique.reopen_seconds > 0.0 and trap[3] > 0.0 and (technique.trap_springs == 0 or trap[12] < technique.trap_springs):

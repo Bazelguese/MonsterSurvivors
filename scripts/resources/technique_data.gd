@@ -1193,6 +1193,8 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var gauge_damage_bonus: float = 0.0
 @export var gauge_area_bonus: float = 0.0
 @export var gauge_seconds_bonus: float = 0.0
+## I tre premi qui sopra valgono per ogni unità intera, non per la riserva piena.
+@export var gauge_per_unit: bool = false
 ## Quanta ne dà a chi la usa; con gauge_over_seconds per quei secondi può andare oltre il
 ## massimo, fino a gauge_over in più, e la prossima mossa che la spende la spende tutta
 ## (Full Throttle). Passati i secondi quello che c'è in più si perde.
@@ -1232,6 +1234,13 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var stops_attack: bool = false
 ## Quello che il colpo costa a chi lo dà, in parte della sua vita massima (Head-On alterata).
 @export var self_harm: float = 0.0
+## La zavorra che spende resta a terra, sparsa nell'area, per tanti secondi (Ballast Drop).
+@export var scrap_seconds: float = 0.0
+## Richiama i pezzi a terra di chi la usa: tornano da lui, e ognuno ferisce di tanto chi
+## attraversa (Lodestone).
+@export var recall_damage: float = 0.0
+## PULL: tira verso chi la usa, che intanto resta dov'è, e non verso il punto mirato.
+@export var pulls_to_self: bool = false
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
 
@@ -1349,7 +1358,7 @@ func sharpens() -> bool:
 ## Vero se quanto è grande lo decide la riserva (Fire Lily): il disegno lo manda il
 ## combattimento, con la misura di quel lancio.
 func grows_with_gauge() -> bool:
-	return gauge_area_bonus > 0.0 and shape == Shape.NO_AIM and effect == Effect.DAMAGE
+	return gauge_area_bonus > 0.0 and (shape == Shape.NO_AIM or shape == Shape.CIRCLE) and effect == Effect.DAMAGE
 
 
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto

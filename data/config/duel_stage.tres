@@ -153,6 +153,8 @@
 [ext_resource type="Resource" path="res://data/vfx/hothead_hit.tres" id="hothead_hit"]
 [ext_resource type="Resource" path="res://data/vfx/hardheaded_hit.tres" id="hardheaded_hit"]
 [ext_resource type="Resource" path="res://data/vfx/head_on_hit.tres" id="head_on_hit"]
+[ext_resource type="Resource" path="res://data/vfx/ballast_drop_hit.tres" id="ballast_drop_hit"]
+[ext_resource type="Resource" path="res://data/vfx/lodestone_hit.tres" id="lodestone_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -640,6 +642,8 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("lodestone_hit"): 0.23,
+ExtResource("ballast_drop_hit"): 0.15,
 ExtResource("head_on_hit"): 0.15,
 ExtResource("hardheaded_hit"): 0.17,
 ExtResource("hothead_hit"): 0.17,

@@ -175,6 +175,15 @@ PASSIVES = {
     "una_tira_laltra": ("Una tira l'altra", "ONE_AFTER_ANOTHER",
         "Hothead dà una testata per punto di rabbia, su nemici diversi. Ognuna fa meno male.",
         "Hothead dà una testata per tacca, più leggera. Lo Squilibrio sale una volta sola.", {"multiplier": 0.5, "duel_amount": 0.5, "move": "signatures/hothead"}),
+    "attaccaticcio": ("Attaccaticcio", "STICKY",
+        "Raccoglie fino a 3 trappole della squadra: scattano sul primo nemico che colpisce.",
+        "la sua prima mossa del giro fa scattare subito una trappola che avete in campo.", {"count": 3, "radius": 0.5}),
+    "duro_a_cadere": ("Duro a cadere", "TOUGH",
+        "Con metà della zavorra non va a terra: perde tutti i pezzi, e resta con un filo di vita.",
+        "con almeno 3 di zavorra non va a terra: la perde tutta, e resta con un filo di vita.", {"bonus": 0.5, "multiplier": 0.05, "duel_count": 3}),
+    "attrazione": ("Attrazione", "ATTRACTION",
+        "A zavorra piena, le mosse della squadra che spingono i nemici vicini li mandano verso di lui.",
+        "con 5 di zavorra, se un compagno spinge il boss, il boss resta anche spiazzato.", {"radius": 7.0, "duel_count": 5, "opening": "spiazzato"}),
 }
 
 # mostro: normale, normale, nascosta
@@ -196,6 +205,7 @@ WHO = {
     "coniglio": ("una_faccia_sola", "contagioso", "anch_io"),
     "leone": ("basta_un_soffio", "entrata_di_scena", "collezionista"),
     "agnello": ("vede_le_stelle", "adesso_basta", "una_tira_laltra"),
+    "scorpione": ("attaccaticcio", "duro_a_cadere", "attrazione"),
 }
 
 

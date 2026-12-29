@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Attaccaticcio"
+description = "Raccoglie fino a 3 trappole della squadra: scattano sul primo nemico che colpisce."
+duel_text = "la sua prima mossa del giro fa scattare subito una trappola che avete in campo."
+effect = 52
+count = 3
+radius = 0.5

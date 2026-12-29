@@ -33,6 +33,8 @@ extends Resource
 
 ## A ogni attacco del boss che ferisce un compagno (montone).
 @export var gain_mate_struck: int = 0
+## A ogni mossa di un compagno che ferisce il boss (scorpione).
+@export var gain_mate_hits: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
