@@ -1,26 +1,24 @@
 """Il domatore in 3D, low-poly: la ricetta (docs/superpowers/specs/2026-12-26-domatore-3d-design.md).
 
-    python3 tools/tamer_model.py                     sforna i tre aspetti (modello, tessuto e ritratto) in art/tamer/
+    python3 tools/tamer_model.py                     i controlli su forme e movimenti, coi tre aspetti
     python3 tools/tamer_model.py --look hood         uno solo: hood, hat o bare
     python3 tools/tamer_model.py --preview <file>    anche un foglio di foto da guardare
-    python3 tools/tamer_model.py --check             solo i controlli
+
+Qui stanno le forme del vestito di sempre e i movimenti: i modelli che usa il gioco li sforna tools/gear_bake.py, diviso
+in pezzi sopra il corpo base (tools/tamer_base.py). Questo programma non scrive più niente in art/.
 
 È la figura cupa del gioco (Davide, 2026-12-26): persona vera e non pupazzo, stoffa quasi nera,
-sporca e strappata, un solo colore acceso. I tre aspetti cambiano solo la testa e le spalle; ne
-resterà uno, quello che sceglie Davide.
-Forme, tessuto e movimenti si cambiano qui e si risforna: i file scritti non si ritoccano a
-mano. Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra è +X.
+sporca e strappata, un solo colore acceso. I tre aspetti, uno per classe, cambiano solo la testa e le spalle.
+Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra è +X.
 """
 import argparse
-import hashlib
-import io
 import os
 import sys
 
 import numpy as np
 from PIL import Image
 
-from model_core import (Model, axis_rot, edged, hexes, noise, paint_model, ramp, smooth, snapshot, write_glb)
+from model_core import (Model, axis_rot, edged, hexes, noise, paint_model, ramp, smooth, snapshot)
 from tamer_moves import (ARM, CHAINS, CLIPS, COAT_JOINTS, COAT_SKIRT, FORE, GROUND_SHARE, RUN_SECONDS, RUN_SPEED, SHOULDER, SHORT_TOP, SHORT_WAY, TAIL_STEP, TAIL_TOP, TAIL_WAY, UPPER, bones, learn_soles, portrait_pose)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "tamer")
@@ -173,6 +171,7 @@ def box(m, center, half, weights, paint, turn=0.0, density=1.0):
 # quota, larghezza, profondità, centro in z, apertura davanti (gradi), spacco dietro (gradi).
 COAT_ROWS = [(1.415, .080, .078, -.012, 34, 0), (1.402, .140, .098, -.010, 28, 0), (1.366, .212, .112, -.006, 24, 0), (1.23, .196, .134, -.002, 22, 0),
              (1.09, .162, .120, 0, 24, 0)] + COAT_SKIRT
+EMBLEM = True          # lo stemma del domatore sulla schiena del cappotto
 WAIST = len(COAT_ROWS) - len(COAT_SKIRT)
 COAT_COLUMNS = 9
 # Quanto manca all'orlo, colonna per colonna: strappato, diverso fra destra e sinistra.
@@ -587,7 +586,7 @@ def paint_coat(t):
     for s in (1, -1):
         out = line(BRASS[2], out, (np.hypot(p[:, 0] - .075 * s, y - 1.0) < .013) & (p[:, 2] < 0))
     # Due anelli intrecciati sulla schiena: il legame.
-    back = p[:, 2] < -.02
+    back = (p[:, 2] < -.02) & EMBLEM
     dx, dy = p[:, 0], y - 1.190
     for cx, over in ((-.034, 1), (.034, -1)):
         r = np.hypot(dx - cx, dy)
@@ -936,37 +935,24 @@ def make(look, args):
     m = build()
     clips = bake_clips(m)
     bad = checks(m, clips)
-    if args.check and not args.preview:
-        return not bad
-    texture = paint(m)
     if args.preview:
+        texture = paint(m)
         name, end = os.path.splitext(args.preview)
         sheet_of(m, texture, "%s_%s%s" % (name, look, end))
         Image.fromarray(texture[:, :, :3]).resize((1024, 1024), 0).save("%s_%s_tessuto%s" % (name, look, end))
         portrait(m, texture).save("%s_%s_volto%s" % (name, look, end))
-    if bad or args.check:
-        return not bad
-    os.makedirs(OUT, exist_ok=True)
-    data = io.BytesIO()
-    Image.fromarray(texture).save(data, "PNG")
-    with open(os.path.join(OUT, "tamer_%s.png" % look), "wb") as f:
-        f.write(data.getvalue())
-    portrait(m, texture).save(os.path.join(OUT, "tamer_%s_face.png" % look))
-    path = os.path.join(OUT, "tamer_%s.glb" % look)
-    write_glb(path, m, data.getvalue(), clips, FPS)
-    print("Scritti art/tamer/tamer_%s.glb e .png, impronta %s" % (look, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
-    return True
+    return not bad
 
 
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--look", choices=LOOKS)
     args.add_argument("--preview")
-    args.add_argument("--check", action="store_true")
+    args.add_argument("--check", action="store_true", help="come senza: resta per abitudine")
     args = args.parse_args()
     good = [make(look, args) for look in ([args.look] if args.look else LOOKS)]
     if not all(good):
-        sys.exit("Un controllo non passa: quell'aspetto non è stato scritto.")
+        sys.exit("Un controllo non passa.")
 
 
 if __name__ == "__main__":

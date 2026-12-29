@@ -1595,6 +1595,7 @@ chart = ExtResource("chart")
 [connection signal="left" from="ZonesLairScreen" to="ZonesThreshold" method="on_left"]
 [connection signal="entered" from="ZonesThreshold" to="ZonesLair" method="on_entered"]
 [connection signal="left" from="ZonesThreshold" to="ZonesLair" method="on_left"]
+[connection signal="staged_changed" from="ZonesThreshold" to="ZonesBard" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesThreshold" to="Tamer" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesThreshold" to="HudCurtain" method="on_menu_shown_changed"]
 [connection signal="staged_changed" from="ZonesThreshold" to="MonsterBars" method="on_staged_changed"]

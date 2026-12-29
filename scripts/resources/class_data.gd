@@ -15,15 +15,12 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export var all_out_text: String = ""
 
 @export_group("Il domatore in 3D")
-## La testa del domatore di questa classe (art/tamer/, da tools/tamer_model.py):
+## Gli abiti che il domatore di questa classe porta di suo, da mescolare con quelli del guardaroba (TamerLook):
 ## stesso corpo e stessi movimenti per tutte.
-@export var tamer_model: PackedScene
-@export var tamer_cloth: Texture2D
-## Il suo ritratto, nella schermata del duello.
+@export var tamer_gear: GearSetData
+## Il suo ritratto, nel medaglione e nel duello.
 @export var tamer_face: Texture2D
-## Gli stessi abiti divisi in pezzi, da mescolare con quelli del guardaroba (TamerLook), e il colore della
-## sciarpa quando la testa non è più quella della classe.
-@export var tamer_set: TamerSetData
+## Il colore della sciarpa quando la testa non è più quella della classe.
 @export var tamer_scarf: Texture2D
 
 @export_group("Squadra")

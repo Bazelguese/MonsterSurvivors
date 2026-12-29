@@ -280,6 +280,16 @@ func stops_blow() -> bool:
 	return not lands_whole() and _data.style != Style.DEFLECTS
 
 
+## Vero se chi interviene resta col corpo fra il bersaglio e il boss (non se gli corre solo addosso).
+func stands_between() -> bool:
+	return _helper != NOBODY and (_data.takes() or _data.style == Style.DEFENDS)
+
+
+## Vero se i colpi li prende lui al posto del bersaglio.
+func takes_it() -> bool:
+	return _helper != NOBODY and _data.takes() and _taker == _helper
+
+
 ## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce, hit il suo numero.
 func hit_flies(bolt: int, seconds: float, hit: int = 0) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:

@@ -26,7 +26,7 @@ from wardrobe_core import snake
 
 OUT = os.path.join(tm.OUT, "base")
 ATLAS = 512
-MOST = 4200          # triangoli: in scena ce n'è uno solo, e un set intero arriva a più di così
+MOST = 4500          # triangoli: in scena ce n'è uno solo, e un set intero arriva a più di così
 SHIRT = hexes("090909 161514 262422 3a3632 534d46")
 TROUSERS = hexes("090807 15120f 25201a 393229 51493c")
 FACE_SKIN = hexes("33241f 5e4a3f 8b7463 b39a85 cfbca6")
@@ -109,28 +109,50 @@ def arms(m):
         tm.cuffed(m, "sleeve" + side, side, [(-.070, .018, .036), (-.040, .032, .054), (.000, .047, .066), (.060, .052, .064), (.130, .051, .059), (.205, .054, .060)], lambda d: blend(up, d), "sleeve", 1.7, n=10)
         tm.cuffed(m, "roll" + side, side, [(.200, .050, .056), (.192, .060, .066), (.210, .063, .069), (.230, .059, .065), (.234, .063, .069), (.256, .060, .065), (.260, .042, .046)], lambda d: blend(up, d), "roll", 1.5, n=10)
         # Il braccio nudo: gomito, muscolo dell'avambraccio, polso.
-        tm.cuffed(m, "bare" + side, side, [(.170, .038, .042), (.225, .037, .040), (.265, .035, .038), (.305, .037, .041), (.345, .036, .041), (.400, .031, .036), (.460, .025, .031), (.505, .0220, .030), (.535, .022, .033)],
+        tm.cuffed(m, "bare" + side, side, [(.170, .038, .042), (.225, .037, .040), (.265, .035, .038), (.305, .037, .041), (.345, .036, .041), (.400, .031, .036), (.460, .025, .031), (.500, .0218, .0305), (.522, .0165, .0255)],
                   lambda d: blend(up + [(UPPER + FORE - .03, {"fore" + side: 1}), (UPPER + FORE + .012, {"fore" + side: .25, "hand" + side: .75})], d), "bare", 1.7, 10)
         hand(m, side)
     # Il polso destro è fasciato: morsi vecchi e nuovi.
     tm.cuffed(m, "wrap", "R", [(.414, .028, .034), (.412, .034, .040), (.446, .032, .037), (.480, .029, .036), (.508, .027, .036), (.510, .020, .028)], lambda d: {"foreR": 1}, "wrap", 1.6, 10)
 
 
-def hand(m, side):
-    """La mano nuda: palmo, quattro dita e pollice, ognuno per conto suo."""
+# Le dita, dall'indice al mignolo: dove nascono (avanti, lungo la mano), falangi, larghezza, quanto piega ogni nocca.
+FINGERS = ((.0295, .086, (.042, .027, .021), .0112, (12, 30, 18)), (.0095, .091, (.046, .030, .022), .0114, (18, 35, 20)),
+           (-.0105, .087, (.043, .028, .021), .0110, (24, 39, 22)), (-.0295, .078, (.034, .021, .019), .0098, (29, 42, 22)))
+
+
+def hand(m, side, fat=0.0, paints=("palm", "finger", "thumb")):
+    """La mano, mezza chiusa come sta una mano che non fa niente: il palmo con la carne del pollice, le nocche ad arco,
+    quattro dita vicine con le loro falangi e il pollice che gli va incontro. fat = quanto è più grossa (un guanto).
+    Restituisce le punte, dall'indice al pollice: (dove, verso)."""
     f, w, flip = sided(side), {"hand" + side: 1}, side == "R"
-    at = UPPER + FORE
-    palm = [(at - .012, .021, .031, 0), (at + .018, .022, .036, 0), (at + .052, .022, .042, .002), (at + .082, .020, .042, .004), (at + .098, .013, .037, .008), (at + .100, .003, .004, .008)]
-    g = tube(ARM, [(tm.along(d) + INWARD * b, x, y) for d, x, y, b in palm], 8, 22.5)
-    m.sheet("palm" + side, [[f(p) for p in r] for r in g], lambda r, c: w, True, flip, density=1.5, paint="palm")
-    for k, z in enumerate((-.030, -.010, .010, .029)):
-        long = (.070, .084, .088, .074)[k]
-        root = tm.along(at + .087) + INWARD * .006 + (0, 0, z)
-        path = [root + ARM * long * t + INWARD * .052 * t * t for t in (0, .42, .78, 1)]
-        snake(m, "finger", [f(p) for p in path], [.0102, .0100, .0084, .0042], 5, lambda q: w, "finger", density=1.4)
-    way = ARM * .78 + np.array((0, 0, .58)) + INWARD * .38
-    root = tm.along(at + .012) + (0, 0, .023)
-    snake(m, "thumb", [f(root + way * t) for t in (0, .036, .072, .094)], [.0135, .0125, .0098, .0045], 5, lambda q: w, "finger", density=1.4)
+    at, z = UPPER + FORE, np.array((0, 0, 1.0))
+    spot = lambda d, x, y: tm.along(at + d) + z * x + INWARD * y          # lungo la mano, verso il pollice, verso il palmo
+    # Il palmo: ogni giro ha dorso piatto e lato del pollice più grosso. (lungo, metà larghezza, centro, dorso, palmo, polpa)
+    rows = []
+    for d, half, mid, back, front, thumb in ((-.022, .0296, .000, .0216, .0216, 0), (.010, .0315, .001, .0200, .0225, .005), (.034, .0370, .003, .0185, .0235, .010),
+                                             (.060, .0405, .001, .0170, .0205, .006), (.080, .0410, .000, .0150, .0170, .001), (.094, .0360, .000, .0085, .0110, 0)):
+        half, back, front = half + fat, back + fat, front + fat
+        rows.append([spot(d - .010 * (x / .04) ** 2 * (d > .07), mid + x, y) for x, y in ((half, .000), (half * .74, -back * .86), (0, -back), (-half * .74, -back * .80), (-half, .002),
+                                                                                         (-half * .70, front * .84), (0, front * .72), (half * .62, front + thumb))])
+    rows.append(np.repeat(np.mean(rows[-1], axis=0)[None] + ARM * .004, 8, 0))
+    m.sheet("palm" + side, [[f(p) for p in r] for r in rows], lambda r, c: w, True, not flip, density=2.6, paint=paints[0])
+    tips = []
+    for x, d, bones_, wide, bends in FINGERS:
+        turn, p = 0, spot(d - .020, x * .97, -.002)
+        path = [p, spot(d, x, -.0035)]                                     # dentro il palmo, poi la nocca, appena in rilievo
+        for long, bend in zip(bones_, bends):
+            turn += np.radians(bend)
+            path.append(path[-1] + (ARM * np.cos(turn) + INWARD * np.sin(turn)) * long - z * x * .045)
+        end = path[-1] - path[-2]
+        path.insert(-1, path[-1] - end * .30)
+        tips.append((f(path[-1]), f(end / np.linalg.norm(end))))
+        k = np.array((1.0, 1.04, .98, .90, .82, .50)) * wide + fat
+        snake(m, "finger", [f(q) for q in path], [(r * .93, r) for r in k], 6, lambda q: w, paints[1], density=2.6)
+    path = [spot(.004, .010, .008), spot(.030, .034, .013), spot(.058, .050, .019), spot(.079, .0545, .026), spot(.088, .055, .030)]
+    snake(m, "thumb", [f(q) for q in path], [(r + fat, q + fat) for r, q in ((.0150, .0165), (.0150, .0160), (.0122, .0128), (.0104, .0118), (.0058, .0070))], 6, lambda q: w, paints[2], density=2.6)
+    end = path[-1] - path[-2]
+    return tips + [(f(path[-1]), f(end / np.linalg.norm(end)))]
 
 
 def neck(m):
@@ -306,18 +328,34 @@ def paint_bare(t):
     return out
 
 
+def hand_axes(t):
+    """Dove sta un punto della mano: lungo il braccio dal polso, verso il pollice, e quanto guarda il dorso."""
+    side = 1 if t["p"][:, 0].mean() > 0 else -1
+    p, n = t["p"] * (side, 1, 1) - tm.SHOULDER, t["n"] * (side, 1, 1)
+    return p @ ARM - UPPER - FORE, p[:, 2], -n @ INWARD
+
+
 def paint_palm(t):
-    # Le nocche, e le righe fra un dito e l'altro.
-    out = shade(t, FACE_SKIN, flesh(t) - .06, .06)
-    gap = (t["v"] > .62) & (np.abs(np.mod(t["p"][:, 2] / .024 + .5, 1) - .5) < .10)
-    return line(FACE_SKIN[1], out, gap, .6)
+    """La pelle è di un tono solo, come il viso; si disegnano appena le nocche e le pieghe del palmo."""
+    d, z, back = hand_axes(t)
+    out = shade(t, FACE_SKIN, np.minimum(flesh(t), SKIN_TOP), 0)
+    for x, far, *_ in FINGERS:
+        out = line(FACE_SKIN[1], out, (back > .5) & (np.hypot((z - x) / 1.5, d - far + .012) < .0032), .20)
+    crease = np.abs(d - .046 - np.abs(z + .012) * .55) < .0022
+    return line(FACE_SKIN[1], out, (back < -.5) & crease, .55)
 
 
 def paint_finger(t):
-    d = t["v"]
-    v = flesh(t) - .04 + .10 * np.exp(-((d - .46) / .06) ** 2)
-    out = shade(t, FACE_SKIN, v, .06)
-    return line(FACE_SKIN[1], out, np.abs(d - .52) < .035, .35)
+    """Una piega per nocca, e l'unghia sul dorso dell'ultima falange."""
+    v, side = t["v"], 1 if t["p"][:, 0].mean() > 0 else -1
+    out = shade(t, FACE_SKIN, np.minimum(flesh(t), SKIN_TOP), 0)
+    thumb = t["name"] == "thumb"
+    for at in ((.60,) if thumb else (.545, .765)):
+        out = line(FACE_SKIN[1], out, np.abs(v - at) < .013, .24)
+    # Il dorso dell'ultima falange guarda avanti: la mano è mezza chiusa.
+    over = np.radians(35 if thumb else 66)
+    back = (t["n"] * (side, 1, 1)) @ (ARM * np.sin(over) - INWARD * np.cos(over) + (0, 0, .5 * thumb))
+    return line(FACE_SKIN[3], out, (np.abs(v - (.84 if thumb else .880)) < (.075 if thumb else .055)) & (back > .72), .55)
 
 
 def paint_neck(t):
@@ -379,12 +417,16 @@ def paint_wrap(t):
     return line(WRAP[0], out, turn < .20, .6)
 
 
+SKIN_TOP = .60                                                      # il viso è di un tono solo: più chiari solo naso e cicatrice
+
+
 def paint_face(t):
     """Il viso: pochi toni netti, occhi ambra a mezza palpebra, bocca seria. Un pixel è 0,0036."""
     base = np.array((0, 1.452, -.005))
     x, y, z = ((t["p"] - base) / tm.HEAD_SCALE + base).T
     ax, front = np.abs(x), z > .02
-    v = .44 + t["lit"] * .30
+    # La fronte guarda un po' in su: senza tetto prende il tono dopo, con un taglio dritto sotto i capelli (Davide, 2026-12-28).
+    v = np.minimum(.44 + t["lit"] * .30, SKIN_TOP)
     v -= .26 * np.exp(-((y - 1.606) / .013) ** 2 - ((ax - .035) / .022) ** 2) * front     # le orbite
     v += .12 * np.exp(-(x / .006) ** 2) * (y > 1.553) * (y < 1.612)
     out = ramp(FACE_SKIN, v, t["rows"], t["cols"], 0)
@@ -462,7 +504,7 @@ def paint_shoe(t):
     return line(LEATHER[3], out, np.abs(y - .028) < .005, .45)
 
 
-PAINTERS = dict(scarf=paint_scarf, tailcloth=paint_tail, shirt=paint_shirt, band=paint_band, sleeve=paint_sleeve, roll=paint_roll, bare=paint_bare, palm=paint_palm, finger=paint_finger, neck=paint_neck, ear=paint_ear, lock=paint_lock, shoe=paint_shoe, hair=paint_scalp,
+PAINTERS = dict(scarf=paint_scarf, tailcloth=paint_tail, shirt=paint_shirt, band=paint_band, sleeve=paint_sleeve, roll=paint_roll, bare=paint_bare, palm=paint_palm, finger=paint_finger, thumb=paint_finger, neck=paint_neck, ear=paint_ear, lock=paint_lock, shoe=paint_shoe, hair=paint_scalp,
                 trousers=paint_trousers, boot=paint_boot, belt=paint_belt, wrap=paint_wrap, face=paint_face)
 
 

@@ -74,7 +74,7 @@ func _start() -> void:
 	await _frames(5)
 	# Il Cacciatore si prova vestito dal guardaroba.
 	if _class == 2:
-		SquadSelect._look.put_all(($Main/SquadSelect as SquadSelect).wardrobe.sets[5])
+		SquadSelect._look = LookSamples.named("mix", ($Main/SquadSelect as SquadSelect).wardrobe)
 	var first: SunsetStage = ($Main/SquadSelect as SquadSelect).stage()
 	await _key(KEY_F6)
 	var off: bool = not first._has_bones and not _camp.stage()._bones
