@@ -164,7 +164,7 @@ Quello che si vede lo ha approvato Davide nella tabella dei colpi; come è fatto
 - **L'enigma:** una faccia sola ha il colore dell'elemento, e muove le labbra. Il foglietto che lo scrive resta.
 - **Il colpo fermato o deviato** si vede: le facce si disfano contro chi le ferma, o passano di fianco.
 - **La camera** dei colpi si alza e si allarga perché le teste in cima ci stiano, ma solo quanto può senza correre e senza spingere in fondo chi prende il colpo (`blow_ample`): sul mostro più vicino al bordo una testa può ancora toccare la banda nera.
-- **Suoni:** quelli degli altri boss, per ora (C6).
+- **Suoni:** quelli degli altri boss fino a C6; poi i suoi ("Le voci", in fondo).
 - **Corretto strada facendo:** passando dall'agguato al colpo la testa faceva uno scatto (fino a 1,6 unità in un fotogramma); adesso il collo raggiunge il bersaglio strada facendo.
 
 **Equilibrio, rimisurato** (mostri veri di livello 12, 60 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene). È duro quanto la Sfinge: nessun numero è cambiato.
@@ -206,3 +206,16 @@ L'idea che le lega: nessuno ti guarda, poi ti guardano tutti. Tavole: `docs/bozz
 Scelte di Claude: i tempi; che si volti anche l'orda; che alle 20:00 arrivi col buio, come Il Padrone, invece che dalla terra (cerchio, tempo e danno sono quelli di tutti). I suoni sono in prestito dalle scene che ci sono già: i suoi arrivano con C6. Il volto grande non si vede mai: resta per metà vita.
 
 Giudizio di Davide sul video, 2026-12-29: "Nel video non vedi che si bugga? Poi mi sembra una introduzione un po' nosense, comunque lascialo così, le cut scene saranno da rifare in un secondo momento". Quindi la regia resta com'è finché non la richiede. Il difetto era agli stacchi: per un fotogramma orda, mostri e maschere restavano in posa per la telecamera di prima (22 stacchi su 29). Corretto per tutti i boss.
+
+## Le voci (C6, 2026-12-29)
+
+Scelte di Claude, da giudicare ascoltando: qui non si possono sentire, si sono guardate forme d'onda, frequenze e forza.
+
+- **È la stessa voce, copiata.** Le facce sono calchi di un volto solo, quindi anche la gola è una: cambia l'altezza, mai il timbro. Dietro ogni voce c'è un rimbombo di coccio, perché escono da maschere vuote.
+- **Nessuna parola.** Solo vocali, fiato, e un borbottio a bocca chiusa che sembra parlare di te e non si capisce mai.
+- **Una arriva sempre dopo**, 0,85 secondi, come la faccia in ritardo. Si sente nel verso, quando si voltano, quando lo si colpisce, nel nome.
+- **Il silenzio è il giudizio.** Il borbottio c'è sempre; quando ti fissano, quando preparano l'attacco speciale, quando cadono, tace di colpo.
+- **Gli attacchi.** L'Abbraccio: la stoffa, il colpo, le mani una sull'altra sempre più strette, un sospiro. Il Canone: tre entrate della stessa nota, più in alto ogni volta, una per colpo. La Voltata: prendono fiato di spalle, poi il fiato esce fischiando. Lo Sguardo: un filo di voce per ogni faccia che si accende, silenzio, e qualcosa si crepa. La tua voce: una sola, vicina, che cresce finché è più forte di te. L'enigma: una faccia sussurra finché non si risponde.
+- **Metà vita.** Inghiotte le sue facce, la stoffa si strappa, un colpo secco (ti guardano tutte), l'urlo. Da lì ogni voce è più grave.
+- **La fine.** Un accordo in cui a ogni respiro manca una voce. Resta quella in ritardo, da sola; poi cadono le maschere.
+- **Nella tana:** striscia (stoffa bagnata e mani), la testata, il collo che falcia, il fiato, il verso a metà barra. Nelle tre scene suonano i suoi movimenti; vento, cuore e luna restano quelli di tutti.

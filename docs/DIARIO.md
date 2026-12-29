@@ -7246,3 +7246,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
+
+## 2026-12-29 — Il Coro, passo C6: le voci ("Ok, fai C6")
+
+- **Fatto**: 28 suoni suoi, fatti dal codice (`tools/choir_bake.py`), al posto di quelli presi in prestito, nel duello, nella tana e nelle tre scene. È una voce sola copiata tante volte, senza parole; una arriva sempre dopo; quando ti fissano tacciono.
+- **Unito il ramo principale** (frutti, secondo gruppo di mostri, Bardatura).
