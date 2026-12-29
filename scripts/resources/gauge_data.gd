@@ -19,11 +19,19 @@ extends Resource
 ## elite_falls per un élite (scorpione).
 ## PREY: i nemici che tiene negli artigli. Ogni seconds_each ne prende un altro, il più vicino al
 ## domatore entro radius, e lo tiene hold_seconds (pipistrello).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY }
+## BRUSH: una per ogni nemico sfiorato entro radius da lui; lo stesso conta di nuovo dopo
+## seconds_each (scoiattolo).
+## FRILL: è un collare, aperto (1) o chiuso (0). Si apre da solo con crowd nemici entro radius, per
+## hold_seconds, poi per seconds_each non si riapre; le mosse lo aprono con opens_seconds (clamidosauro).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
 @export var unit: String = ""
+## Come si vede sul mostro mentre si gioca (SignView): una luce per punta sopra la testa, o le
+## scosse che gli corrono addosso, tante quanto è pieno.
+enum Shown { NONE, TIPS, SPARKS }
+@export var shown_as: Shown = Shown.NONE
 @export var fill: Fill = Fill.NEAR_BURNING
 ## I semi: le mosse di un elemento ne lasciano sui nemici (leone).
 @export var seeds: SeedData
@@ -52,6 +60,14 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SC
 @export var fade_per_second: float = 0.0
 ## Quanto è più larga l'area dell'attacco base a riserva piena (1 = il doppio), in proporzione.
 @export var base_area_bonus: float = 0.0
+
+@export_group("Il collare")
+@export var crowd: int = 0
+## Aperto, il cono dell'attacco base è tante volte più largo, e spinge di tanto.
+@export var open_wider: float = 1.0
+@export var open_push: float = 0.0
+## Quanti nemici davanti servono perché il tempo aperto conti per l'impresa.
+@export var facing_count: int = 0
 
 @export_group("Quando è piena parte da solo")
 ## A riserva piena il mostro avvisa per outburst_wait secondi di gioco, poi carica il nemico più
@@ -89,4 +105,6 @@ func maximum_at(stage: int) -> int:
 
 ## Quanto ce n'è, da leggere: "7/10".
 static func text(value: float, maximum: float) -> String:
+	if maximum <= 1.0:  # una cosa che c'è o non c'è: il collare
+		return "aperto" if value > 0.5 else "chiuso"
 	return "%d/%d" % [floori(value + 0.001), roundi(maximum)]

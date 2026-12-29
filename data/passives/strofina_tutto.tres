@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Strofina tutto"
+description = "Si carica anche su rovi, pozze e muri della squadra, e per 5 s chi li tocca resta carico."
+duel_text = "se avete qualcosa in campo prende una tacca in più, e quella cosa lascia il boss carico."
+effect = 67
+count = 5
+seconds = 5.0
+radius = 0.8

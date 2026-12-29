@@ -227,6 +227,9 @@ func _record_horde(path: String) -> void:
 	squad.set("_launch_timer", 0.0)
 	_put(squad, from)
 	_fill_line(squad, monster)
+	if monster.gauge != null and (live.gauge_needs != 0 or live.gauge_spend != 0):
+		# La riserva della linea piena: la firma che la spende si vede al meglio.
+		squad._gauges._put(0, squad._gauges.maximum(0))
 	await _frames_pass(3)
 	_put(squad, from)
 	await _grab(LEAD_SECONDS)

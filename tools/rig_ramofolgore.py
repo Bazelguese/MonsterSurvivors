@@ -18,7 +18,7 @@ SPUR = 6.0
 TIDY = True
 CRUMBS = 30
 SKIN, SKIN_DARK = (164, 176, 74), (132, 142, 56)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 BONES = [
     ("body", None, (150, 178), (148, 140)),

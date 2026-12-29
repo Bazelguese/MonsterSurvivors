@@ -20,7 +20,7 @@ func _place(at: Vector2, hp: float = LIFE, free: bool = false) -> int:
 
 
 func _test_mangiano() -> void:
-	_same(RosterLines.eaters().size(), RosterLines.files().size(), "mangiano tutti i mostri del gioco")
+	_same(RosterLines.eaters().size(), RosterLines.files().size() - RosterLines.NO_FRUITS_YET.size(), "mangiano tutti i mostri del gioco, tranne chi aspetta la scheda")
 	for name: String in ["agnello", "scorpione", "pipistrello", "axolotl"]:
 		var data: MonsterData = load("res://data/monsters/%s.tres" % name)
 		_check(data.base_shot != null and data.base_shot.reach >= data.base_attack_range, "%s: ha la scheda, e il colpo arriva dove vede oggi" % name, data.base_shot)

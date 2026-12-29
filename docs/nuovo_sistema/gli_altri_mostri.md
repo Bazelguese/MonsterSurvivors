@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi dodici mostri sono nel gioco, gli altri 16 aspettano
+I primi sedici mostri sono nel gioco, gli altri 12 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi dodici ci sono già.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi sedici ci sono già.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le ventiquattro dei primi tre gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi dodici. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
+| Le due firme a testa | Scritte tutte e 56, costruite le trentadue dei primi quattro gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi sedici. Alle ultime 12 mancano ancora |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi dodici: le trovi in il primo gruppo, il secondo gruppo e il terzo gruppo. Mancano agli altri 16 |
+| Le tre passive | Fatte per i primi sedici: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo e il quarto gruppo. Mancano agli ultimi 12 |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo e il terzo sono fatti. Poi tocca al quarto.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo e il quarto sono fatti. Poi tocca al quinto.
 
 ### Le regole che valgono per tutti
 
@@ -51,7 +51,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
 | Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
 | Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
-| Mosse che mancano | Due di corpo: Hoist e Pinpoint. Le hanno solo mostri dal gruppo 4 in poi, e arrivano con loro. Bodyguard, Head-On e Shriek ci sono |
+| Mosse che mancano | Una di corpo: Pinpoint. La hanno solo mostri col becco, dal gruppo 5 in poi, e arriva con loro. Bodyguard, Head-On, Shriek e Hoist ci sono |
 
 ---
 
@@ -938,3 +938,304 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 - Se lo scorpione pieno è troppo lento: parte già da lentissimo.
 - Se si vede bene chi ha in mano il pipistrello, in mezzo all’orda.
 - Se il corrotto di Trapianto è troppo, con un compagno come il colibrì.
+
+---
+
+## Il quarto gruppo
+
+È nel gioco dal 29 dicembre, nell’orda e nel duello
+
+Cavalluccio, cervo, scoiattolo e clamidosauro: cosa fanno, con che numeri, e le loro tre passive.
+
+È il quarto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Cavalluccio, Cervo, Scoiattolo volante, Clamidosauro. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Anche qui il secondo elemento arriva evolvendo: allo stadio 2 per i primi tre, allo stadio 3 per il clamidosauro.
+
+### In breve
+
+| | |
+| --- | --- |
+| Cavalluccio | Guarda due bersagli insieme. Uno lo scegli tu, l’altro lo sceglie lui |
+| Cervo | Le sue corna crescono da sole. Più aspetti, più il fulmine salta |
+| Scoiattolo volante | Si strofina contro i nemici, si carica e scatta tutto insieme |
+| Clamidosauro | Col collare chiuso corre, col collare aperto si ferma e respinge tutti |
+
+### Cavalluccio
+
+#### Attacco base: Due schizzi
+
+Due schizzi piccoli e veloci, da lontano, su due nemici diversi: uno per occhio. Poco danno. Lasciano il segno di Acqua. Se il nemico è uno solo, vanno tutti e due su di lui: nel duello è sempre così.
+
+#### I due occhi, coi numeri
+
+| | |
+| --- | --- |
+| Il primo occhio | È tuo: guarda dove punti |
+| Il secondo | Guarda l’élite più vicino. Se non c’è, il nemico più vicino al domatore |
+| Dove lo vedi | Un cerchietto sopra chi sta guardando, anche fuori dal Focus |
+| Nel duello | Il secondo guarda la zampa del boss. Con Snout Shot il suo primo attacco del turno dopo fa il 20% in meno |
+| Tacche | Non ne ha, come avevamo deciso. Ha sempre due bersagli |
+
+#### Le passive
+
+##### Un occhio di guardia
+
+Uno guarda i nemici, l’altro guarda te.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un élite sta per colpire qualcuno, uno schizzo va sempre in faccia a lui, e il colpo parte un secondo più tardi. Una volta per attacco |
+| Nel duello | Può attaccare e poi difendere a forza piena. Di norma chi ha già agito difende a metà |
+| Come si gioca | È il difensore di chi vuole usare tutte le azioni. Però solo chi è rimasto fermo del tutto lascia il boss aperto per il turno dopo: questo a lui non riesce |
+
+##### Rincaro
+
+Se il nemico ha già un guaio, gliene aggiunge un altro.
+
+| | |
+| --- | --- |
+| Nell’orda | Se il nemico ha già uno stato, i Due schizzi lo rallentano anche. Di norma un attacco base non lascia stati |
+| Nel duello | Uguale, coi suoi schizzi |
+| Come si gioca | Un compagno sporca tutta la folla con uno stato, e lui passa a rallentarla due alla volta |
+
+##### Occhi ubbidienti (nascosta)
+
+Guarda dove gli dici tu. Con tutti e due.
+
+| | |
+| --- | --- |
+| Nell’orda | Nel Focus scegli anche il secondo bersaglio, con un secondo clic. Vale per tutte e due le firme |
+| Nel duello | Scegli dove va il secondo occhio: sul boss, e ferisce anche lui, o ai piedi di un compagno o del domatore, e il prossimo colpo su di lui fa un terzo in meno |
+| Come si gioca | Incroci i due getti sullo stesso élite, o chiudi due strade insieme. Prima metà della mossa la decideva lui |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Colpisce due nemici diversi 200 volte, o al livello 6 |
+| Stadio 3 | Indebolisce 150 nemici coi due ciuffi di Drifting Garden, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Cervo e Scorpione. Nel duello si passano la palla in cerchio: il cervo distrae il boss per Snout Shot, il cavalluccio lo logora per Ballast Drop, e lo scorpione lo spiazza per il fulmine del cervo.
+
+### Cervo
+
+#### Attacco base: Ciuffo di muschio
+
+Scrolla la testa e lancia un ciuffo di muschio sul nemico più vicino, da lontano. Poco danno. Lascia il segno di Natura.
+
+#### Le corna, coi numeri
+
+| | |
+| --- | --- |
+| Quante punte | 3 allo stadio 1, 5 allo stadio 2, 8 allo stadio 3. Ogni punta si accende sulle corna |
+| Nell’orda | Ne spunta una ogni 6 secondi. Velvet Rub ne dà due subito |
+| Nel duello | Fino a 5 tacche: una a ogni giro, due con Velvet Rub, una quando difende |
+| Con Velvet Rub | La nuvola è il 10% più larga per ogni punta, e non le spende |
+| Con Shedding Bolt | Le spende tutte: un salto per ogni punta. Nel duello +25% di danno per ogni tacca |
+| Se i nemici finiscono | Il fulmine torna indietro e ripassa. Dalla seconda volta fa metà, e non fa scattare le cariche che ha appena messo lui |
+
+#### Le passive
+
+##### Corna in regalo
+
+Le corna cadute le rosicchiano gli altri.
+
+| | |
+| --- | --- |
+| Nell’orda | Dopo Shedding Bolt le corna restano a terra 8 secondi. Il primo compagno che lancia una mossa da lì vicino se le mangia: la sua mossa fa anche un salto di fulmine ogni due punte |
+| Nel duello | Il prossimo compagno che ferisce il boss nello stesso giro aggiunge un fulmine ogni due tacche spese |
+| Come si gioca | Conta chi viene dopo di lui, e dove sta. Se nessuno arriva in tempo, le corna si perdono |
+
+##### Capobanda
+
+È il re del bosco: quando parte lui, partono tutti come lui.
+
+| | |
+| --- | --- |
+| Nell’orda | L’All-Out della squadra diventa di Natura: colpisce chi è debole alla Natura e lascia tutti indeboliti |
+| Nel duello | Uguale: può sbilanciare il boss, e lo lascia indebolito |
+| Come si gioca | L’All-Out smette di essere solo il gran finale. Conviene aprire con quello, e poi difendersi da un’orda che picchia piano |
+
+##### Fischio d’inizio (nascosta)
+
+Butta giù un nemico, e chiama tutti addosso.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando fa cadere un nemico, ogni compagno gli dà subito un attacco base. Una volta per raffica |
+| Nel duello | Uguale, quando è lui a mandare a terra il boss. Vale anche se ci riesce difendendo |
+| Come si gioca | Ogni attacco base lascia il segno del suo elemento: chi è caduto si rialza già pronto per una reazione |
+
+Dalla realtà: le corna cadute sono piene di minerali, e gli animali le rosicchiano. In uno studio sui caribù, 86 corna su 100 erano state rosicchiate.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Riempie le corna 5 volte, o al livello 6 |
+| Stadio 3 | Il fulmine di Shedding Bolt tocca 300 nemici in tutto, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Scoiattolo volante e Tartaruga. Lo scoiattolo e la tartaruga spiazzano il boss per Shedding Bolt, e il cervo lo distrae per la scarica dello scoiattolo.
+
+### Scoiattolo volante
+
+#### Attacco base: Scintilla
+
+Una scintilla sul nemico più vicino, da poco lontano. Poco danno, velocissima. Lascia il segno di Fulmine. Col pelo pieno salta su altri tre nemici.
+
+#### Il pelo, coi numeri
+
+| | |
+| --- | --- |
+| Come si carica | Sfiorando i nemici mentre corre. Ne servono 25 per riempirlo. Lo stesso nemico conta di nuovo dopo 3 secondi |
+| Si svuota da solo? | No. Lo spende solo Hair Trigger |
+| Con Hair Trigger | Prende 5 nemici a pelo vuoto, 25 a pelo pieno |
+| Con Updraft Glide | Ogni nemico sorvolato vale come uno sfiorato |
+| Nel duello | Fino a 5 tacche: una ogni volta che fa qualcosa, anche in difesa, due con Updraft Glide. Hair Trigger le spende: +25% di danno per ognuna |
+
+#### Le passive
+
+##### Strofina tutto
+
+Non solo i nemici: si strofina anche sulle cose.
+
+| | |
+| --- | --- |
+| Nell’orda | Se passa sopra una cosa della squadra (rovi, pozze, muri, creature) il pelo si carica come con 5 nemici, e per 5 secondi chi tocca quella cosa resta carico. Una volta per cosa |
+| Nel duello | Se avete qualcosa in campo prende una tacca in più quando agisce, e la prossima volta che quella cosa colpisce lascia il boss carico |
+| Come si gioca | Vuole compagni che riempiono il campo: loro costruiscono, lui ci corre sopra |
+
+##### Grilletto facile
+
+Scatta per un niente.
+
+| | |
+| --- | --- |
+| Nell’orda | Anche il suo attacco base fa partire le reazioni, una volta ogni 4 secondi. Se il pelo è pieno, su tutti e quattro i nemici che prende. Di norma le reazioni le fanno solo le mosse |
+| Nel duello | Il suo attacco base può fare una reazione, e intanto ti ridà Focus |
+| Come si gioca | I compagni segnano, lui fa scoppiare senza spendere niente |
+
+##### Secondo tempo (nascosta)
+
+Finita la festa, lui ha ancora voglia di correre.
+
+| | |
+| --- | --- |
+| Nell’orda | Dopo l’All-Out le sue mosse sono tutte pronte |
+| Nel duello | Dopo l’All-Out può agire un’altra volta, se restano azioni. Serve che avesse già agito prima |
+| Come si gioca | L’All-Out si lancia a metà giro, non alla fine: lui agisce prima e dopo |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Riempie il pelo 10 volte, o al livello 6 |
+| Stadio 3 | Sorvola 300 nemici con Updraft Glide, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Medusa e Colibrì. Il gorgo della medusa ammucchia i nemici, e lui li sorvola tutti insieme. Il colibrì distrae il boss per Hair Trigger, e i suoi tanti colpi piccoli fanno scattare le cariche.
+
+### Clamidosauro
+
+#### Attacco base: Soffio
+
+Un colpo di vento corto e stretto sul nemico più vicino a lui. Poco danno. Lascia il segno di Aria. Col collare aperto diventa un cono largo che spinge indietro.
+
+#### Il collare, coi numeri
+
+| | |
+| --- | --- |
+| Chiuso | Corre lungo il bordo, e il Soffio è stretto |
+| Aperto | Sta fermo. Il Soffio prende un cono tre volte più largo, e spinge |
+| Si apre da solo | Quando ha 8 nemici vicini. Resta aperto 5 secondi, poi per altri 6 non si riapre |
+| Lo apri tu | Con Frill Fright: 8 secondi, nella direzione che scegli |
+| Con Corona Dash | Se era aperto l’anello è una volta e mezza più largo, e il collare si chiude. L’anello dura 6 secondi |
+| Nel duello | Una tacca sola: aperto o chiuso. Aperto, le sue mosse fanno il 40% in più, ma non può difendere nessuno. L’anello di Corona Dash prende questo e la sua volta e mezza, tutti e due |
+| Quando si apre, nel duello | Con Frill Fright, o da solo se il boss lo ferisce. Si chiude alla fine del tuo giro dopo |
+
+#### Le passive
+
+##### Porta in giro
+
+Il vento prende quello che trova, e lo porta agli altri.
+
+| | |
+| --- | --- |
+| Nell’orda | Col collare aperto, gli stati di chi viene spinto passano ai nemici dietro contro cui sbatte. Chi li riceve li ha per metà del tempo |
+| Nel duello | A collare aperto, quando ferisce il boss gli stati che ha addosso ricominciano da capo. Una volta per stato |
+| Come si gioca | Un compagno brucia la prima fila, e lui spinge il fuoco fino all’ultima |
+
+##### Risveglio brusco
+
+Chi si riprende dallo spavento barcolla.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando a un nemico finisce la paura o lo stordimento, resta sbilanciato: la prossima mossa lo stende. Vale anche per chi hanno spaventato i compagni |
+| Nel duello | Se il boss ha saltato un attacco, comincia il giro dopo sbilanciato |
+| Come si gioca | Frill Fright manda via tutti, e tornano pronti per cadere. Basta aspettarli con una mossa larga |
+
+##### Camaleonte (nascosta)
+
+Soffia quello che ha appena soffiato il compagno.
+
+| | |
+| --- | --- |
+| Nell’orda | Nella raffica, la sua mossa prende l’elemento di quella subito prima |
+| Nel duello | Uguale, con chi ha agito subito prima nel giro |
+| Come si gioca | Colpisci due volte la stessa debolezza. In cambio niente reazione: l’elemento è lo stesso |
+
+Il clamidosauro vero apre il collare proprio per questo: passa di colpo da nascosto a vistosissimo, e chi lo attacca si spaventa (studio). Poi scappa sulle zampe di dietro.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Spaventa 50 nemici con Frill Fright, o al livello 6 |
+| Stadio 3 | Tiene il collare aperto 60 secondi in tutto, con almeno 5 nemici davanti, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tasso e Squalo. Frill Fright distrae il boss per Ravage, e Corona Dash lo logora per Pile Driver. Nell’orda lui tiene chiuso un lato, e loro due picchiano dall’altro.
+
+### Una mossa nuova: Hoist
+
+Arriva col cervo, dallo stadio 2. Hoist infila le corna sotto il nemico più grosso e lo lancia dove vuoi: anche in una trappola, o fuori dai piedi del domatore. Nessun danno. Un élite fa due passi verso la caduta. Nel duello alza il boss da terra: due passi, e resta spiazzato. In difesa non si usa.
+
+Pinpoint resta per dopo: di questi quattro nessuno ha il becco.
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve.
+
+| | |
+| --- | --- |
+| Cavalluccio | Eye Beam al 3, Bubble Guard al 5, Flotsam al 7, Spore Burst all’8, Ebb Tide al 10. Quando evolve allo stadio 2: Sea Spray, Tangle, Nectar Theft. Da obiettivo: Sproutlings dopo 15 Drifting Garden con nemici in tutti e due i ciuffi |
+| Cervo | Bramble Patch al 3, Stampede al 5, Taproot al 7, Skybolt all’8, Static Pulse al 9, Puffball al 10, Thunderhead al 12. Quando evolve allo stadio 2: Head-On, Hoist, Flash Step. Da obiettivo: Ball Lightning dopo 10 Shedding Bolt con almeno 5 punte, Sproutlings dopo 150 nemici indeboliti |
+| Scoiattolo volante | Ball Lightning al 3, Live Wire al 5, Slipstream al 7, Hit and Run all’8, Thunderhead al 12. Quando evolve: Crosswind allo stadio 2, Downdraft allo stadio 3. Da obiettivo: Forked Lightning dopo 20 volte il pelo pieno, Dust Devil dopo 150 nemici confusi, Second Wind dallo stadio 3, dopo 500 nemici sorvolati |
+| Clamidosauro | Slipstream al 3, Dust Devil al 9, Hot Breath al 12, Battering Ram al 13, Fan the Flames al 14, Backdraft al 15, Tail Sweep al 16. Quando evolve allo stadio 3: Flare, Rend. Da obiettivo: Downdraft dopo 150 nemici spaventati, Wildfire dopo 150 nemici bruciati con Corona Dash |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| Tre nomi di attacchi base | “Folata” è già del leone, “Scossa” somiglia a Scossetta del lombrico, e “Spore” si confonde con Spore Burst. Sono diventati Soffio, Scintilla e Ciuffo di muschio |
+| Il collare nel duello | Si apre anche da solo, se il boss lo ferisce. Nell’orda si apriva già da solo, nel duello no |
+| Gli occhi del cavalluccio | Nel disegno nuovo dello stadio 3 sono piccoli. Evil Eye ed Eye Beam li impara prima, quindi restano sue |
+| Livelli spostati | Cavalluccio, cervo e scoiattolo ne avevano due o tre insieme, al 3 e al 6. Al clamidosauro ne arrivavano sette in un colpo allo stadio 3 |
+| Le passive di prima | “dura di più”, “ogni tanto fa un’onda attorno a sé”, “corre il doppio” e simili non ci sono: avevi chiesto regole, non numeri |
+| Passive comuni | Rincaro, Capobanda, Fischio d’inizio, Grilletto facile, Secondo tempo, Risveglio brusco e Camaleonte vengono dal parco che avevi già letto. Le cinque nuove sono Un occhio di guardia, Occhi ubbidienti, Corna in regalo, Strofina tutto e Porta in giro |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se si capisce al volo dove guarda il secondo occhio, in mezzo all’orda.
+- Se 6 secondi per punta sono troppi: a 8 punte vuol dire quasi un minuto di attesa.
+- Quanto ci mette lo scoiattolo a riempirsi con l’orda vera.
+- Se il collare che si apre da solo aiuta, o ferma il clamidosauro nel momento sbagliato.

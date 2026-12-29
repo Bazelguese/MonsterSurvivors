@@ -204,6 +204,21 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		super._echo_reactions(echoes, shape, a, b, size, attack)
 
 
+# Hoist: lega solo chi viene lanciato, un attimo prima che voli.
+func on_hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vector2) -> void:
+	var grip: AttackInfo = AttackInfo.new(0.0, technique.type, false)
+	grip.technique = technique
+	grip.source = source
+	grip.leaves_mark = false
+	var i: int = _crowd.biggest(a, technique.radius)
+	if i >= 0 and _counts(grip):
+		var outer: Strike = _begin(grip)
+		_strike_now.struck[i] = Vector2i(_mark[i], _link[i])
+		_after_strike(TechniqueData.Shape.CIRCLE, _pos[i], _pos[i], technique.radius, grip, _pos[i])
+		_end(outer)
+	super(technique, source, a, to)
+
+
 func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
 	if not _counts(attack):
 		return super(center, radius, attack)
@@ -906,9 +921,13 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				if not near.is_finite():
 					return []
 				return [[_one(_single_target(near, move.hit_radius)), near]]
-			return [[_in_area(circle, _tamer_pos, _tamer_pos, size), _tamer_pos]]
+			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
+		TechniqueData.Effect.KNOCKBACK when move.hurl_range > 0.0:
+			# Hoist: solo chi viene lanciato.
+			return [[_one(_crowd.biggest(a, move.radius)), a]]
 		TechniqueData.Effect.SCATTER:
-			return [[PackedInt32Array(HordePicks.of(move).chosen(self, _tamer_pos).keys()), _tamer_pos]]
+			var middle: Vector2 = from if move.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			return [[PackedInt32Array(HordePicks.of(move).chosen(self, middle).keys()), middle]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
 			var center: Vector2 = _tamer_pos if move.follows_tamer and move.effect == TechniqueData.Effect.BOLT_RAIN else a

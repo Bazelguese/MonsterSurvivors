@@ -16,10 +16,10 @@ LABEL = 40
 
 def read_eyes(path):
     text = open(path, encoding="utf-8").read()
-    textures = {key: value for value, key in re.findall(r'path="res://(art/sprites/[^"]+)" id="(s\d+)"', text)}
+    textures = {key: value for value, key in re.findall(r'path="res://(art/sprites/[^"]+)" id="([^"]+)"', text)}
     entries = []
     for block in text.split("[sub_resource")[1:]:
-        sprite = re.search(r'sprite = ExtResource\("(s\d+)"\)', block)
+        sprite = re.search(r'sprite = ExtResource\("([^"]+)"\)', block)
         eyes = re.search(r"eyes = PackedVector3Array\(([^)]*)\)", block)
         note = re.search(r'note = "([^"]*)"', block)
         if not sprite:

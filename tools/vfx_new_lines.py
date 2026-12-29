@@ -359,3 +359,14 @@ NEW_EXTRA_LIBRARY += THREE_EXTRA_LIBRARY
 NEW_HITS |= THREE_HITS
 for _kind, _moves in THREE_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Cavalluccio, cervo, scoiattolo volante e clamidosauro anche, con Hoist.
+from vfx_group_four import FOUR_EXTRA_LIBRARY, FOUR_HITS, FOUR_LINKS, FOUR_MOMENTS, FOUR_SHEETS, FOUR_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= FOUR_SHEETS
+NEW_VOLUMES |= FOUR_VOLUMES
+NEW_LINKS |= FOUR_LINKS
+NEW_EXTRA_LIBRARY += FOUR_EXTRA_LIBRARY
+NEW_HITS |= FOUR_HITS
+for _kind, _moves in FOUR_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)

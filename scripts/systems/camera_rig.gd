@@ -739,6 +739,9 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 				pad = config.burst_margin * 2.0
 			elif technique.helps_ally():
 				points = PackedVector2Array([origin, a])
+			elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.NEAR_CASTER:
+				points = PackedVector2Array([origin])
+				pad = technique.radius * 0.6
 			elif technique.effect in [TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.WARD, TechniqueData.Effect.SCATTER]:
 				points = PackedVector2Array([_tamer])
 			elif not technique.strikes_at_launch():
