@@ -400,6 +400,7 @@ func _test_fuga() -> void:
 	var from: Vector2 = _at(FERRET)
 	var at: Vector2 = from + Vector2(4.0, 0.0)
 	var i: int = _place(at)
+	_squad._attack_timer.fill(9.0)
 	await _launch(FERRET, RUN, at, at)
 	await _until(func() -> bool: return _horde._hp[i] < LIFE)
 	await _photo("fuga")
@@ -463,6 +464,8 @@ func _file(name: String) -> TechniqueData:
 # Quanto toglie al nemico i il primo colpo da più di 8.
 func _big_hit(i: int) -> float:
 	for n: int in 240:
+		# Nessun attacco base nel mezzo: si sommerebbe al colpo che si misura.
+		_squad._attack_timer.fill(9.0)
 		var before: float = _horde._hp[i]
 		await _frames(1)
 		if before - _horde._hp[i] > 8.0:

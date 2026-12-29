@@ -43,6 +43,9 @@ var stun_seconds: float = 0.0
 ## Vero solo per il colpo di lancio di una tecnica: non per gli attacchi base
 ## né per il danno che una tecnica continua a fare dopo.
 var can_react: bool = false
+## Lo scoppio in fondo a una linea: per i colpi legati è un pezzo del lancio,
+## come lo conta l'anteprima (HordeLinks).
+var ends_line: bool = false
 ## All-Out dello Stratega: se non è vuoto, ogni nemico è colpito con
 ## l'elemento di questo elenco a cui è debole (se ce n'è uno).
 var weakness_pool: Array[TypeData] = []

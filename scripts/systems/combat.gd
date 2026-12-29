@@ -3538,6 +3538,7 @@ func _air_extras(technique: TechniqueData, shape: TechniqueData.Shape, start: Ve
 # senza segno) che spinge via dal centro di end_burst_push. Non fa reagire.
 static func _end_burst_attack(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
 	var hit: AttackInfo = attack.with_damage(attack.damage * technique.end_burst_damage) if technique.end_burst_damage > 0.0 else _state_only(attack, technique if technique.end_burst_push <= 0.0 else null)
+	hit.ends_line = technique.end_burst_damage > 0.0 and technique.effect == TechniqueData.Effect.DAMAGE
 	hit.knockback = technique.end_burst_push
 	hit.knockback_sideways = false
 	hit.knockback_inward = false

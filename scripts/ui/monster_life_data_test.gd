@@ -37,6 +37,7 @@ const SHEET: Array[Vector3i] = [
 	Vector3i(2, 1, 3), Vector3i(3, 2, 3), Vector3i(5, 5, 2), Vector3i(4, 3, 2),
 	Vector3i(3, 1, 3), Vector3i(3, 4, 2), Vector3i(3, 2, 2), Vector3i(3, 3, 3),
 	Vector3i(4, 4, 1), Vector3i(4, 2, 3), Vector3i(2, 2, 3), Vector3i(3, 2, 3),
+	Vector3i(4, 3, 2), Vector3i(4, 5, 1), Vector3i(2, 2, 2), Vector3i(5, 1, 3),
 ]
 ## Le 16 mosse degli élite e se sono fisiche (DESIGN.md, "Vita dei mostri").
 const ELITE_MOVES: Dictionary = {

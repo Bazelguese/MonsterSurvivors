@@ -243,7 +243,7 @@ func _shot_of(attack: AttackInfo) -> LinkShot:
 # reagisce solo il primo nemico della prima foglia (Thorn Volley, Frond Fan; le
 # foglie prendono un nemico alla volta, i rovi che lasciano no).
 func _launches(shot: LinkShot, attack: AttackInfo) -> bool:
-	return attack.can_react or (shot.landed and not shot.hit) or (not shot.technique.leaves_mark and shot.technique.strikes_at_launch()) or (shot.technique.effect == TechniqueData.Effect.LEAF_FAN and attack.single_target)
+	return attack.can_react or attack.ends_line or (shot.landed and not shot.hit) or (not shot.technique.leaves_mark and shot.technique.strikes_at_launch()) or (shot.technique.effect == TechniqueData.Effect.LEAF_FAN and attack.single_target)
 
 
 # Comincia a contare un colpo. Risponde quello in corso, da ridare a _end.

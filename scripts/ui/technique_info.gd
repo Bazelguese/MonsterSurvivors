@@ -150,7 +150,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.TRAP:
 			# Passo M27: Tripwire è un filo teso, non una tagliola.
 			if technique.shape == TechniqueData.Shape.LINE:
-				parts.append("filo teso per %s s: chi lo tocca fa scattare le lame su tutto il filo" % _number(technique.duration))
+				parts.append("filo teso per %s s: chi lo tocca fa scattare tutte le sue lame" % _number(technique.duration))
 			else:
 				parts.append("ferma chi ci cade e i vicini per %s s" % _number(technique.stun_seconds) if technique.damage <= 0.0 and technique.burst_radius > 0.0 else "tagliola")
 			if technique.trap_springs > 1:
@@ -506,14 +506,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.skewer > 0.0:
 		parts.append("si ferma sul primo élite che incontra: danno x%s" % _number(technique.skewer))
 	if technique.wire_delay > 0.0:
-		parts.append("le lame escono %s s dopo il tocco" % _number(technique.wire_delay))
+		parts.append("dopo %s s" % _number(technique.wire_delay))
 	parts.append_array(_two_parts(technique))
 	if technique.guard_slow > 0.0:
 		parts.append("%s più lento del %d%%" % ["se lo dai al domatore, cammina" if technique.helps_ally() else "il domatore è", roundi(technique.guard_slow * 100.0)])
 	if technique.execute_below > 0.0:
 		parts.append("finisce chi resta sotto il %d%% della vita (élite: %d%%)" % [roundi(technique.execute_below * 100.0), roundi(technique.execute_elite_below * 100.0)])
 	if technique.execute_weakened > 0.0:
-		parts.append("se è indebolito, sotto il %d%% (élite: %d%%)" % [roundi(technique.execute_weakened * 100.0), roundi(technique.execute_elite_weakened * 100.0)])
+		parts.append("indebolito: sotto il %d%% (élite: %d%%)" % [roundi(technique.execute_weakened * 100.0), roundi(technique.execute_elite_weakened * 100.0)])
 	if technique.weakest_target:
 		parts.append("colpisce chi ha meno vita")
 	if technique.wire_cross_degrees > 0.0:
@@ -658,9 +658,9 @@ static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
 	if technique.scrap_seconds > 0.0:
 		parts.append("i pezzi restano a terra %s s" % _number(technique.scrap_seconds))
 	if technique.prey_damage > 0.0:
-		parts.append("ogni preda cade nell'area e prende x%s danni" % _number(technique.prey_damage))
+		parts.append("cadendo prendono danno x%s" % _number(technique.prey_damage))
 	if technique.prey_focus > 0.0:
-		parts.append("ogni preda ridà %s Focus, mai più del costo" % _number(technique.prey_focus))
+		parts.append("ognuna ridà %s Focus, mai più del costo" % _number(technique.prey_focus))
 	if technique.recall_damage > 0.0:
 		parts.append("richiama i pezzi a terra: feriscono chi attraversano (%s)" % _number(technique.recall_damage))
 	return parts

@@ -590,7 +590,19 @@ Sono i numeri del primo gruppo (85-100%): non è stato toccato niente. Il leone 
 - **Passive:** Trapianto (Spare Gill si può mirare su un compagno: per 10 secondi quello che colpisce resta corrotto; nel duello va alla prossima mossa di un compagno), Compagnone (la cura, lo scudo o il potenziamento che gli dà un compagno arriva intero anche a un altro), Come nuovo (nascosta: con Gill Tide ogni compagno ha di nuovo pronta la mossa che gli manca di più; nel duello nessuno deve più riposare).
 - **Evoluzione:** 20 branchie staccate, o livello 6; poi 8 Gill Tide che curano il domatore, o livello 12.
 
-@@BAL@@
+*Misurato (2026-12-29, livello 12, boss di sempre, 60 duelli; duelli vinti intervenendo a caso / scegliendo bene, e giri in media scegliendo bene):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Montone, lombrico, medusa | 98 / 100% | 7,2 |
+| Axolotl, talpa, tasso | 98 / 100% | 4,8 |
+| Pipistrello, lombrico, medusa | 87 / 98% | 8,9 |
+| Scorpione, tartaruga, medusa | 100 / 100% | 7,6 |
+| Scorpione, tasso, lemure | 58 / 83% | 7,2 |
+| Pipistrello, falena, tartaruga | 5 / 32% | 9,4 |
+| I quattro insieme (Stratega) | 87 / 98% | 5,0 |
+
+Coi compagni giusti sono i numeri dei primi due gruppi. Con tasso e lemure lo scorpione sta fra lo squalo (67 / 90%) e la tartaruga (18 / 57%) al suo posto: sono i compagni a essere fragili. Falena e tartaruga insieme fanno poco danno con chiunque (col colibrì 62 / 58%, col tasso 43 / 85%), ma il pipistrello è quello che ne soffre di più: numeri segnaposto, da riguardare quando si bilancia.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

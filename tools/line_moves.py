@@ -78,7 +78,7 @@ MOVES = {
         gauge_text="cresce coi pezzi, senza spenderli", gauge_per_unit=True, gauge_area_bonus=0.07, effect="PULL")),
     "talon_drop": ("Talon Drop", "metal", "blaster", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=10.0, radius=1.9, damage=11.0, cooldown=8.0, dash_speed=22.0, leap_height=3.0, prey_damage=1.6,
-        gauge_spend=ALL, gauge_text="lascia cadere tutte le prede", gauge_per_unit=True, gauge_damage_bonus=0.6, effect="LEAP_AND_BURN")),
+        gauge_spend=ALL, gauge_text="cade con tutte le prede", gauge_per_unit=True, gauge_damage_bonus=0.6, effect="LEAP_AND_BURN")),
     "grim_visage": ("Grim Visage", "corruption", "harvest", dict(
         shape=CONE, attack_range=6.0, angle_degrees=80.0, damage=0.0, cooldown=24.0, terror_seconds=3.0, leaves_mark=False, prey_focus=8.0,
         gauge_spend=ALL, gauge_text="divora tutte le prede", effect="DAMAGE")),

@@ -832,7 +832,9 @@ Se è già steso, si porta via anche il più grosso.
 
 #### Una squadra per provarlo
 
-Con Falena e Tartaruga. La falena distrae il boss per Talon Drop. La tartaruga ammucchia i nemici sotto di lui.
+Con Medusa e Lombrico. La medusa distrae il boss per Talon Drop, e nell’orda il suo gorgo raccoglie i nemici sotto di lui. Il lombrico resta accanto a te quando il pipistrello è in volo.
+
+Prima qui c’erano falena e tartaruga: provandole, in tre fanno troppo poco danno al boss.
 
 ### Axolotl
 
