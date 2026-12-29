@@ -4,6 +4,10 @@ extends Node3D
 
 signal position_changed(new_position: Vector3)
 signal hp_changed(hp: int, max_hp: int)
+## A ogni fotogramma di gioco: a che velocità va da sé (zero = fermo, o spinto).
+signal walked(velocity: Vector2)
+## Dov'è il palmo della sua destra, da che parte guarda e quanti secondi suoi sono passati: la lanterna.
+signal hand_moved(hand: Vector3, body: Vector3, facing: float, step: float)
 signal died
 ## Il domatore ha perso HP (non scatta se lo scudo ha fermato il colpo).
 signal damaged(amount: int)
@@ -116,6 +120,7 @@ func _ready() -> void:
 		_model = model_scene.instantiate() as TamerModel
 		add_child(_model)
 		_model.set_terrain(terrain)
+		_model.hand_moved.connect(func(hand: Vector3, step: float) -> void: hand_moved.emit(hand, _model.global_position, _model.rotation.y, step))
 		_body = _model.body()
 	else:
 		# Un materiale tutto suo, per farlo lampeggiare quando viene colpito.
@@ -222,6 +227,7 @@ func _process(delta: float) -> void:
 		var moved: Vector3 = (global_position - before) / (delta * _sim_speed)
 		# Spinto, non cammina: resta girato com'era.
 		_model.on_moved(Vector2(moved.x, moved.z) if walks else Vector2.ZERO)
+		walked.emit(Vector2(moved.x, moved.z) if walks else Vector2.ZERO)
 
 
 ## Da collegare al segnale tamer_carried del combattimento (Slipstream): fra delay
@@ -345,10 +351,7 @@ func on_watching(look: Vector3, aside: Vector2) -> void:
 	if _model == null or hp <= 0:
 		return
 	var watching: bool = look.is_finite()
-	var step: Vector3 = Vector3(aside.x, 0.0, aside.y)
-	if terrain != null and watching and aside != Vector2.ZERO:
-		step.y = terrain.height_at(Vector2(global_position.x, global_position.z) + aside) - global_position.y
-	_model.position = step if watching else Vector3.ZERO
+	_model.position = _step_aside(aside) if watching else Vector3.ZERO
 	_model.look_to(look, false)
 	_model.on_sim_speed_changed(1.0 if watching else _sim_speed)
 	if _model.is_seated():
@@ -398,6 +401,48 @@ func on_seat_changed(seat: Transform3D, side: float) -> void:
 	var shadow: Node3D = get_node_or_null(^"Shadow")
 	if shadow != null:
 		shadow.visible = side == 0.0
+
+
+## Da collegare al segnale ridden della Bardatura (ZonesBard): in sella a lei. size = quanto è grande lui,
+## beat = a che punto è il suo galoppo (-1 = da fermo).
+func on_ridden(seat: Transform3D, beat: float, size: float) -> void:
+	if _model != null:
+		_model.ride_as(size)
+		_model.ride_along(beat)
+	on_seat_changed(seat, 1.0)
+
+
+## Da collegare al segnale light_tinted della Bardatura: la luce ai piedi prende il colore della fiamma.
+func on_light_tinted(color: Color, share: float) -> void:
+	if _model != null:
+		_model.tint_light(color, share)
+
+
+## Da collegare al segnale alighted della Bardatura: non è più lei a portarlo.
+func on_alighted() -> void:
+	if _model != null:
+		if _model.is_seated():
+			_model.land_from(maxf(_model.position.y, 0.0))
+		_model.ride_as(0.0)
+		_model.ride_along(-1.0)
+		if not _model.is_seated():
+			_model.position = Vector3.ZERO
+
+
+## Da collegare al segnale stood_aside della Bardatura: si vede in piedi accanto al mostro, di tanto più in là. La sua
+## posizione resta quella; torna al suo posto quando risale (on_ridden) o scende (on_alighted).
+func on_stood_aside(aside: Vector2) -> void:
+	on_seat_changed(Transform3D.IDENTITY, 0.0)
+	if _model != null:
+		_model.position = _step_aside(aside)
+
+
+# Di quanto si vede spostato, col terreno di là.
+func _step_aside(aside: Vector2) -> Vector3:
+	var step: Vector3 = Vector3(aside.x, 0.0, aside.y)
+	if terrain != null and aside != Vector2.ZERO:
+		step.y = terrain.height_at(Vector2(global_position.x, global_position.z) + aside) - global_position.y
+	return step
 
 
 ## Quanto è alto da terra il dorso su cui sta (0 = a piedi; per le prove).

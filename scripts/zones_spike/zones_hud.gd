@@ -30,7 +30,7 @@ const SIGN_FAR: float = 78.0
 const SIGN_HEIGHT: float = 7.5
 const GAIT_SECONDS: float = 3.5
 # Largo, così passa dietro la testa di chi è in sella e non sul petto.
-const RING_RADIUS: float = 2.4
+const RING_RADIUS: float = 3.1
 ## Le frecce verso i fuggiaschi: a quanto dal domatore, e quanto sono grandi.
 const ARROW_FAR: float = 3.4
 const ARROW_SIZE: float = 0.7
