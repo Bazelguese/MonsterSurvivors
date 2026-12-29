@@ -169,7 +169,7 @@ SHOTS = {
         "beam_length": 3.5, "beam_width": 1.0, "beam_spin": 180},
     "scorpione": {"radius": 0.75, "drawn_radius": 0.9, "speed": 6, "reach": 6, "orbit_radius": 2.4, "copy_gap": 1.5, "at_target": True,
         "beam_length": 4.5, "beam_width": 0.9, "beam_spin": 140},
-    "pipistrello": {"radius": 0.45, "drawn_radius": 0.6, "speed": 14, "reach": 7, "orbit_radius": 1.8, "copy_gap": 0.8, "at_target": True,
+    "pipistrello": {"radius": 0.45, "drawn_radius": 0.6, "speed": 14, "reach": 7, "orbit_radius": 1.8, "copy_gap": 0.8, "at_target": True, "least_size": 0.85,
         "beam_length": 4, "beam_width": 0.5, "beam_spin": 360},
     "axolotl": {"radius": 0.55, "drawn_radius": 0.7, "speed": 8, "reach": 6.5, "orbit_radius": 2.0, "copy_gap": 1.1, "at_target": True,
         "one_only": True, "beam_length": 4, "beam_width": 1.1, "beam_spin": 160},

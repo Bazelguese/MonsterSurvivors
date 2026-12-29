@@ -162,6 +162,11 @@ func _test_montone() -> void:
 
 func _test_pipistrello() -> void:
 	await _runner("pipistrello", SquadCharges.SWOOP_SHORT)
+	# Gli artigli sono già piccoli: chi li rimpicciolisce non deve lasciarne uno solo sotto.
+	var pack: Array = range(6).map(func(k: int) -> Vector2: return Vector2(2.5, 0.0) + Vector2.from_angle(k * TAU / 6.0) * 0.4) + [Vector2(2.5, 0.0)]
+	await _strike_at(["dattilografo"], pack, 0.25, false)
+	var hurt: int = range(7).filter(func(i: int) -> bool: return _lost(i) > 0.0).size()
+	_check(hurt == 7, "Dattilografo: prende ancora il mucchietto", hurt)
 	# La discesa per prendere una preda non lancia il colpo.
 	await _strike_at(["boomerancia"], [Vector2(3.0, 0.0)], 0.0)
 	_squad._attack_timer[WHO] = 9.0

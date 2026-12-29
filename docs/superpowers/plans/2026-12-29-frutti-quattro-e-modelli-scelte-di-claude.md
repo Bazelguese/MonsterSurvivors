@@ -11,6 +11,8 @@
 - **Il pipistrello rapisce quanto oggi con ogni frutto**: quando è ora di prendere una preda, quella passa davanti al prossimo attacco.
 - Coi colpi legati (gemma Chiusura) il boccone tira solo chi ha morso, gli altri legati no: è come era già senza frutti.
 
+- **Dattilografo rimpicciolisce poco gli artigli del pipistrello** (campo nuovo della scheda, `least_size`): sono già piccoli, e più piccoli prendevano un nemico solo, cioè metà dei danni di nessun frutto — un numero.
+
 ## Corretto dalla revisione
 
 - **Con Trapera matura e Camamelonte montone e pipistrello correvano addosso anche a 8-12 unità** di distanza, invece di 4-5.

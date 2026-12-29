@@ -17,6 +17,7 @@ reach = 7.0
 orbit_radius = 1.8
 copy_gap = 0.8
 at_target = true
+least_size = 0.85
 beam_length = 4.0
 beam_width = 0.5
 beam_spin = 360.0

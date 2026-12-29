@@ -423,7 +423,7 @@ func _strike_spot(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape,
 			_squad.base_area_attack_fired.emit(shape, a + side, a + side + reach * made.long, size * made.size, hit)
 			ends.append(a + side + reach * made.long * 0.6)
 		elif not around and shape == TechniqueData.Shape.CIRCLE:
-			_squad.base_area_attack_fired.emit(shape, a + reach + side, a + reach + side, size * made.size * (wider if k == 0 else 1.0), hit)
+			_squad.base_area_attack_fired.emit(shape, a + reach + side, a + reach + side, size * maxf(made.size, made.shot.least_size) * (wider if k == 0 else 1.0), hit)
 			ends.append(a + reach + side)
 		else:
 			# Un'onda o un morso: gli altri partono dopo, un po' più lunghi.
