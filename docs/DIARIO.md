@@ -7588,4 +7588,4 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **I primi otto frutti in 3D**, con la vetrina (`scenes/tests/test_attack_fruits.tscn`) e la foto nel pannello F5.
 - Una revisione indipendente ha trovato due difetti veri (montone e pipistrello correvano troppo lontano con Trapera e Camamelonte; con Dattilografo il pipistrello non rapiva più) e qualche piccolezza: corretti, ognuno con la sua prova.
 - Senza frutti la partita è identica a prima (impronte dell'orda e duello uguali al ramo principale).
-- Aperto: il giudizio di Davide sui quattro mostri e sullo stile dei modelli. Gli altri 37 modelli, gli alberi (F5) e il bilanciamento (F6) non partono prima.
+- Giudizio di Davide, 2026-12-29, sui quattro mostri e sullo stile dei modelli: "Mi piace". Aperto: gli altri 37 modelli (ora si possono fare); gli alberi (F5) e il bilanciamento (F6) vogliono un suo sì.
