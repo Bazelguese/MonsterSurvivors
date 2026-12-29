@@ -2,7 +2,9 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## Prova dell'attacco speciale con cui il Padrone si porta via il domatore (DuelCaptive).
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_captive.tscn -- --quit-at-end
 ## --only=turn|free|round|others, e --only=help --part=k/n (ogni intervento di otto mostri, da lanciare a pezzi insieme).
-## --film=<cartella> --count=N --pick=N --step=N --from=N --frames=N: i fotogrammi di un attacco intero, dall'avviso (xvfb-run).
+## --film=<cartella> --count=N --pick=N --step=N --from=N --frames=N: i fotogrammi di un attacco intero, dall'avviso (xvfb-run);
+## --plain senza schermata, --who=N chi interviene, --look=N un set del guardaroba.
+## --film= --tour: un giro con una mossa vera, da filmare con --write-movie.
 
 const PADRONE: String = "res://data/bosses/padrone.tres"
 
@@ -92,6 +94,18 @@ func _film_captive(folder: String) -> void:
 				await get_tree().process_frame
 				if not folder.is_empty() and k >= from and w == 48:
 					await _photo("%s/%04d_giro%02d.png" % [folder, k, w])
+			if OS.get_cmdline_user_args().has("--tour"):
+				# Prima una mossa vera, mentre lui è sotto la zampa.
+				await _settle(40)
+				_press(&"pick_2")
+				_press(&"ui_accept")
+				await _settle(80)
+				_press(&"pick_1")
+				await _settle(10)
+				_press(&"ui_accept")
+				await _settle(40)
+				await _until_picking()
+				await _settle(60)
 			_duel._end_player_turn()
 		if _hud.state.helping and over[0] == 0:
 			chosen += 1
