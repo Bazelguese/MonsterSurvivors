@@ -44,7 +44,7 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - **Lui vede:** un video col domatore che si cambia a caso, fermo e in corsa.
 - **Com'è venuto:** il forno è un file suo, `tools/gear_bake.py`; nel gioco i pezzi sono `GearPieceData` e li monta `GearOutfit`, accanto a quelli del guardaroba di oggi, che così non è stato toccato (in E5b ne resta uno solo). Il foglio di tessuto è 2048 x 1024. Il confronto col forno è su 249 figure, polsi, gomiti e collo su tutte le 1920, la stoffa su 33 figure in cui ogni pezzo incontra ogni pezzo degli altri posti. Al più 10.562 triangoli (oggi 2.700-4.700): gli fps si misurano in E5c.
 
-### E5b. Il guardaroba e la partita (fatto il 2026-12-29, aspetta il giudizio di Davide)
+### E5b. Il guardaroba e la partita (fatto il 2026-12-29; giudizio sulle inquadrature rifatte: "Inquadrature ok, fai E5c")
 
 - **Il guardaroba c'è già e non si rifà** (Davide, 2026-12-28: "C'è già il guardaroba, controlla"): è la sartoria nella via delle botteghe, approvata da lui in un'altra chat (PR 217, unita il 2026-12-28). Restano luogo, luce, telecamera senza stacchi, bande nere, lame, nome grande, tasti. Si aggiunge solo:
   - **due lame:** da "tutto, testa, mani, vestito" a "tutto, testa, spalle, busto, braccia, gambe" (`ROWS` di `WardrobeBoard`; le lame vanno strette o avvicinate, perché sotto c'è il nome);

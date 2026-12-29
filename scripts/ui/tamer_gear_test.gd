@@ -335,7 +335,7 @@ func _check_every(quarter: int) -> void:
 		most = maxi(most, _tamer.triangles())
 		gaps.append_array(_gaps())
 		await _rest(seen)
-	_expect(most <= MOST_TRIANGLES, "%d combinazioni, al più %d triangoli (il limite è %d)" % [seen, most, MOST_TRIANGLES])
+	_expect(most <= MOST_DRESSED, "%d combinazioni, al più %d triangoli (il limite è %d)" % [seen, most, MOST_DRESSED])
 	_expect(gaps.is_empty(), "polsi, gomiti e collo chiusi in ogni combinazione (%d buchi) %s" % [gaps.size(), ", ".join(gaps.slice(0, 5))])
 	print("Cambiarsi: %.1f ms in media, al più %.1f" % [total / seen, slowest])
 

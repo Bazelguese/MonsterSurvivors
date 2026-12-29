@@ -18,7 +18,7 @@ const LOOKS: Array[String] = ["hood", "hat", "bare"]
 const LOOK_NAMES: Array[String] = ["Stratega: cappuccio", "Cacciatore: cappello", "Specialista: capo scoperto"]
 const CLASSES: Array[ClassData] = [preload("res://data/classes/stratega.tres"), preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/specialista.tres")]
 ## Quanti triangoli può avere vestito di tutto punto: corpo base compreso.
-const MOST_TRIANGLES: int = 11000
+const MOST_DRESSED: int = 11000
 ## Cosa non deve mai attraversare cosa: frase, stoffa (vuoto = il cappotto), corpo, da che parte di
 ## peso un triangolo è del corpo. Le code escono da sotto i giri della sciarpa: contro la schiena si
 ## guarda dal secondo pezzo in giù.
@@ -450,11 +450,11 @@ func _check_model(part: int) -> void:
 	var names: PackedStringArray = _tamer.movements()
 	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after", "walk", "stoop", "dodge", "pivot"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
-	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= MOST_TRIANGLES, "triangoli nel gioco: %d (al massimo %d)" % [_tamer.triangles(), MOST_TRIANGLES])
+	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= MOST_DRESSED, "triangoli nel gioco: %d (al massimo %d)" % [_tamer.triangles(), MOST_DRESSED])
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
 	for look: int in LOOKS.size():
 		_wear(look)
-		_expect(_tamer.movements() == names and _tamer.triangles() <= MOST_TRIANGLES, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
+		_expect(_tamer.movements() == names and _tamer.triangles() <= MOST_DRESSED, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
 	_wear(0)
 	# Il movimento segue quello che fa.
 	_tamer.on_moved(Vector2(6.0, 0.0))
