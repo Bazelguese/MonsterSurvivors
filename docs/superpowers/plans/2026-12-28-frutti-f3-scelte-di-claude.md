@@ -86,3 +86,27 @@
 - Un nemico spinto due volte mentre vola può urtare due volte lo stesso vicino.
 - I due fantasmi di Fantasmango maturo si dividono i sei scoppi e i sei fulmini.
 - La prova del peso (`--only=peso`, 300 nemici, tutti e tre i mostri con tre frutti maturi, senza scheda grafica): i frutti di F3b costano da 0,2 a 0,8 ms a fotogramma. Le due terne più care sono di F3a (Kumquattro, Dattilografo e Uvalanga; Susinferno, Kumquattro e Trottoliva) e oggi segnano 3,3-3,8 ms, sopra il limite di 3 della prova: col codice di prima di F3b, sulla stessa macchina, la prima fa gli stessi 3,3-3,7. Non è peggiorato, ma i 2,7 scritti in F3a erano ottimisti.
+
+## F3c: cos'è il colpo (2026-12-29)
+
+**Nell'orda**
+
+- Melontano: il colpo che cade è largo almeno 0,7: quello sottile del colibrì cadrebbe su un nemico solo — un numero.
+- Mentre cade (mezzo secondo, sempre) l'ombra insegue chi c'è sotto a 3 unità al secondo, se no chi cammina ne esce — un numero.
+- Una strada (Boomerancia, Orbitangerino...) comincia da dove il colpo è caduto, e lì torna, non dal mostro — nessun costo.
+- Con Susinferno la colonna più larga prende più nemici ma non diventa molto più grossa da vedere: quanto prende lo dice l'ombra a terra — solo aspetto.
+- Camamelonte prende dal compagno forma, elemento e segno; danno, tempi e frutti restano di chi attacca. È il suo attacco: l'ardore del furetto sale lo stesso — una riga.
+- Camamelonte maturo: il colpo in più, nella forma dell'altro, è una copia (agli élite fa meno); quello vero resta il suo — una riga.
+- La lumaca tiene la sua scia e in più lancia la forma dell'altro — nessun costo.
+- Macedonia pesca fra tutti gli altri 44, con la stessa probabilità. Se esce uno che ha già, per quel colpo è maturo — nessun costo.
+- Un raggio pescato resta acceso 2 secondi, e così la forma di un altro in un raggio: a ogni scatto sarebbe uno sfarfallio — un numero.
+- La raffica del colibrì è un attacco solo: tutti gli aghi hanno lo stesso frutto — nessun costo.
+- Il pannello di prova (F5) scrive cosa è uscito dalla Macedonia — solo debug.
+
+**Nel duello**
+
+- Melontano: "lo nota la metà" vuol dire che per il boss il danno di quel mostro conta metà quando sceglie chi colpire col primo attacco del turno. Se è rimasto solo lui, o tocca a chi ha meno vita, viene colpito come gli altri — un numero.
+- Camamelonte: "chi ha agito prima" è l'ultimo dei compagni ad avere agito in quel giro, con qualunque mossa. Se è il primo, il segno è il suo — nessun costo.
+- Camamelonte maturo si disegna solo nella forma del compagno, non in tutte e due — solo aspetto.
+- Macedonia: un frutto che vale "ogni due attacchi" (o ogni quattro giri), uscito da lei, vale subito — una riga.
+- Con tanti frutti insieme le loro frasi sulla carta vanno a capo nella nota, e l'etichetta dice solo "frutti" — solo testo.
