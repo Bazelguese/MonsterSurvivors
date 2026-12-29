@@ -200,6 +200,13 @@ func _check_game() -> void:
 		if near > 3:
 			break
 	_check(near > 3 and known >= near and (game.get_node("ZonesEntrance") as ZonesEntrance).map_shape == SHAPE, "chi evolve o sbuca fra gli alberi si guarda da dove nessun tronco lo copre", "%d tronchi lì attorno, ne conosce %d" % [near, known])
+	# Chi si tuffa nella bestia da sella, o ne balza fuori, per aria gira attorno ai tronchi: qui il più vicino gli sta sulla strada.
+	var squad_node: Squad = game.get_node("Squad")
+	trunks.sort_custom(func(a: MapObstacle, b: MapObstacle) -> bool: return a.points[0].distance_to(warm) < b.points[0].distance_to(warm))
+	squad_node._offsets[0] = trunks[0].points[0] - squad_node._tamer_pos
+	squad_node._fly(0, squad_node.monsters[0], 1.0, 1.0 / 60.0)
+	_check(not SHAPE.is_free(trunks[0].points[0], true) and SHAPE.is_free(squad_node._world_positions[0], true), "chi si tuffa nella bestia non passa dentro i tronchi", str(squad_node._world_positions[0]))
+	squad_node._leap_lift[0] = 0.0
 	# Un ostacolo rotto cambia la terra sua, e quando il posto è libero guarisce.
 	game.get_node("ZonesObstacles").debug_break(0, 0)
 	for n: int in 90:

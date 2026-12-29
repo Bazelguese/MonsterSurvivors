@@ -1642,7 +1642,8 @@ func _end_spring(i: int) -> void:
 
 # Dov'è adesso, a quell'altezza da terra.
 func _fly(i: int, data: MonsterData, lift: float, sim_delta: float) -> void:
-	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i)) if lift <= 0.0 else _tamer_pos + _offsets[i]
+	# Per aria l'acqua non conta, ma i tronchi e le rocce sì: ci gira attorno.
+	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i) or lift > 0.0)
 	_place_view(i, world)
 	_set_underground(i, false, world)
 	_leap_lift[i] = maxf(lift, 0.0)
