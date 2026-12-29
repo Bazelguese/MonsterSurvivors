@@ -6,6 +6,13 @@ extends RefCounted
 
 const STRIKES: Array[StringName] = [&"embrace", &"canon", &"turn", &"stare", &"voice"]
 const OTHERS: Array[StringName] = [&"twitch", &"hit", &"fall", &"rise", &"split", &"die"]
+## Quelli della tana: lo si guarda dall'alto, e il bersaglio è più vicino e può stare ovunque (distanza, gradi).
+const LAIR_STRIKES: Array[StringName] = [&"plunge", &"scythe", &"breath"]
+const LAIR_OTHERS: Array[StringName] = [&"waits", &"glance", &"pressed", &"chorus", &"asleep", &"wake"]
+const LAIR_SPOTS: Array[Vector2] = [Vector2(2.8, 0.0), Vector2(4.1, 8.0), Vector2(3.05, 72.0), Vector2(3.05, -72.0)]
+const LAIR_VIEW: Vector4 = Vector4(30.0, 38.0, 0.0, 3.0)
+## Non colpisce nessuno della squadra: qui non si guarda chi investe.
+const NOBODY: int = -2
 const FRAME: float = 1.0 / 60.0
 ## Ogni quanti fotogrammi si cercano gli incastri: sono i conti lunghi.
 const EVERY: int = 6
@@ -31,6 +38,7 @@ var _beats: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _closest: float = INF
 var _around: int = 0
+var _view: Vector4 = Vector4.ZERO
 
 
 func _init(test: Node, choir: ChoirModel, stage: DuelStage) -> void:
@@ -58,6 +66,14 @@ func run(only: PackedStringArray) -> void:
 			if only.is_empty() or only.has(id + tail):
 				for on: int in int(_test.call(&"_monsters")) + 1:
 					_strike(id, face, on)
+		if not face:
+			for id: StringName in LAIR_STRIKES:
+				if only.is_empty() or only.has(id):
+					for spot: Vector2 in LAIR_SPOTS:
+						_lair_strike(id, spot)
+			for id: StringName in LAIR_OTHERS:
+				if only.is_empty() or only.has(id):
+					_lair_other(id)
 		for id: StringName in OTHERS:
 			if (only.is_empty() or only.has(id + tail)) and not (face and id == &"split"):
 				_other(id, face)
@@ -70,6 +86,8 @@ func _ready_as(face: bool, on: int) -> void:
 	var from: PackedFloat64Array = (_test.call(&"_option", "--from=") as String).split_floats(",", false)
 	if from.size() == 2:
 		_test.set(&"_view", Vector4(19.0, from[1], from[0], 4.2))
+	elif _view != Vector4.ZERO:
+		_test.set(&"_view", _view)
 	_test.call(&"_look")
 	_choir.set_expression(ChoirModel.Look.OWN)
 	_choir.set_form(ChoirModel.Form.FACE if face else ChoirModel.Form.BODY)
@@ -102,6 +120,47 @@ func _strike(id: StringName, face: bool, on: int) -> void:
 	if id == &"embrace":
 		_test.call(&"_expect", _closest < HUG and _around >= HUGGING, "%s: gli arriva addosso (la faccia più vicina a %.2f, %d attorno)" % [name, _closest, _around])
 	_test.call(&"_expect", _choir.current_movement() == &"", "%s: poi torna a riposo" % name)
+
+
+# Come nella tana: guardano sempre chi gioca.
+func _ready_in_lair() -> void:
+	_view = LAIR_VIEW
+	_ready_as(false, -1)
+	_view = Vector4.ZERO
+	_choir.watch_viewer()
+	_choir.play(&"waits")
+	_run(1.0)
+
+
+func _lair_strike(id: StringName, spot: Vector2) -> void:
+	var name: String = "%s nella tana, a %.1f e %.0f gradi" % [id, spot.x, spot.y]
+	var target: Vector3 = _choir.to_global(Vector3(0.0, 0.0, spot.x).rotated(Vector3.UP, deg_to_rad(spot.y)))
+	_ready_in_lair()
+	_choir.poise(id, target)
+	_watch(name + ", l'agguato", 1.6, NOBODY)
+	_beats.clear()
+	_clock = 0.0
+	var first: float = _choir.strike(id, target, 0.6)
+	_run(first + 0.05)
+	var head: Vector3 = _choir.spine_at(0.96)
+	var off: float = Vector2(head.x, head.z).distance_to(Vector2(_choir.to_local(target).x, _choir.to_local(target).z))
+	_test.call(&"_expect", _beats.size() == 1 and absf(_beats[0] - first) <= LATE_BEAT, "%s: arriva quando deve (%.2f, %s)" % [name, first, _beats])
+	_test.call(&"_expect", off < 0.3 and head.y < 0.6, "%s: la testa è a terra, lì (a %.2f, alta %.2f)" % [name, off, head.y])
+	_choir.play(&"pressed")
+	_watch(name + ", la testa a terra", 1.6, NOBODY)
+	_choir.play(&"waits")
+	_watch(name + ", si rialza", 1.6, NOBODY)
+
+
+func _lair_other(id: StringName) -> void:
+	_ready_in_lair()
+	if id == &"wake":
+		_choir.play(&"asleep")
+		_run(2.0)
+	_choir.reach_for(_choir.to_global(Vector3(0.0, 0.0, 3.0)))
+	_choir.play(id)
+	_watch("%s nella tana" % id, _choir.length_of(id) + 1.2, NOBODY)
+	_test.call(&"_expect", _choir.current_movement() == (id if id in [&"pressed", &"asleep"] else &"waits"), "%s nella tana: finisce dove deve (%s)" % [id, _choir.current_movement()])
 
 
 func _other(id: StringName, face: bool) -> void:
@@ -301,6 +360,8 @@ func _in_cloth(i: int, spine: PackedVector3Array) -> bool:
 # Quanta aria resta fra la stoffa e chi non è il bersaglio.
 func _near(spine: PackedVector3Array, on: int) -> float:
 	var out: float = INF
+	if on == NOBODY:
+		return out
 	for who: int in int(_test.call(&"_monsters")) + 1:
 		if who == on:
 			continue

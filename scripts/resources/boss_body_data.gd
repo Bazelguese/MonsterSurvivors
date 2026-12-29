@@ -144,6 +144,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var lair_rage_glow: float = 0.55
 ## La mano che colpisce cresce tanto, e quando è piantata prende questo colore: è da colpire.
 @export var lair_hand_grow: float = 2.1
+## Se è tanto grosso da coprire il domatore: quanto è larga la finestra che gli si apre attorno (unità; 0 = nessuna).
+@export var lair_window: float = 0.0
 @export var lair_open_color: Color = Color(0.1, 0.3, 0.13)
 ## La terra che si spacca: schegge, lastre attorno alla mano (quante, a che distanza e quanto alte in
 ## unità), di che colore.
@@ -179,9 +181,6 @@ extends Resource
 @export var end_beats: PackedFloat32Array = PackedFloat32Array()
 
 
-var _silhouette: Texture2D
-
-
 ## Arriva col buio, non dalla terra.
 func comes_in_dark() -> bool:
 	return rise_blink != Vector3.ZERO
@@ -200,15 +199,3 @@ func rise_darkness(at: float, left: float, length: float) -> float:
 ## Che parte del danno fa una spazzata a ognuno, con tanti mostri.
 func sweep_share(monsters: int) -> float:
 	return sweep_shares[clampi(monsters, 1, sweep_shares.size()) - 1] if not sweep_shares.is_empty() else 0.0
-
-
-## Il ritratto di chi non si sa ancora chi è: tutto nero.
-func silhouette() -> Texture2D:
-	if _silhouette == null and portrait != null:
-		var image: Image = portrait.get_image()
-		image.convert(Image.FORMAT_RGBA8)
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				image.set_pixel(x, y, Color(0.0, 0.0, 0.0, image.get_pixel(x, y).a))
-		_silhouette = ImageTexture.create_from_image(image)
-	return _silhouette

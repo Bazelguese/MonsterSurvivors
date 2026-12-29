@@ -472,7 +472,6 @@ func _check_lair() -> void:
 			_reveal._open = true
 			_reveal.config = config
 			_reveal._portrait = config.boss.body.portrait
-			_reveal._shadow = config.boss.body.silhouette()
 			_lair.on_sight_changed(_reveal.sight())
 			for veins: Array in VEINS:
 				_lair._veins = PackedStringArray(veins)
@@ -488,7 +487,6 @@ func _check_lair() -> void:
 	_reveal._most = 1
 	_reveal._open = false
 	_reveal._portrait = config.boss.body.portrait
-	_reveal._shadow = config.boss.body.silhouette()
 	_lair._veins = PackedStringArray()
 	_lair.on_run_drawn(config)
 	_lair.on_sight_changed(_reveal.sight())

@@ -42,6 +42,17 @@ CONFIDE = RISE + [B(0, 1.9, -.9), B(0, 2.7, -.4), W(0, 2.9, .16), W(0, 2.45, .40
 FLUNG = RISE + [B(.1, 1.65, -.95), B(.25, 2.3, -.95), B(.35, 2.55, -.55)]
 ASK = RISE + [B(-.05, 1.75, -.7), B(-.05, 2.55, -.15), B(-.12, 2.85, .25)]
 
+# Nella tana lo si guarda dall'alto: aspetta col collo piegato in avanti (dritto se ne vedrebbe la bocca aperta), la
+# testa si alza sopra il punto e ci si butta, e per terra resta stesa.
+WAIT = RISE + [B(.10, 1.75, -.75), B(-.10, 2.35, -.20), B(-.05, 2.62, .50), B(0, 2.30, 1.15)]
+HANG = RISE + [B(-.05, 1.75, -.8), B(0, 2.35, -.2), W(0, 2.6, .34), W(0, 2.5, .64), W(0, 2.0, .88)]
+WIND = RISE + [B(0, 1.75, -1.0), B(0, 2.4, -.85), B(0, 2.85, -.2), W(0, 2.85, .30), W(0, 2.35, .52)]
+CRASH = RISE + [B(-.05, 1.7, -.7), W(0, 2.1, .15), W(0, 1.8, .45), W(0, 1.05, .76), T(0, .38, -.24), T(0, .27, .28)]
+COCKED = RISE + [B(0, 1.65, -1.0), W(0, 1.9, .12), W(0, 1.55, .45), W(0, 1.0, .80)]
+SCRAPE = RISE + [B(-.05, 1.65, -.7), W(0, 1.90, .15), W(0, 1.62, .44), W(0, .85, .76), T(0, .38, -.24), T(0, .30, .26)]
+HOWL = RISE + [B(0, 1.75, -.8), B(0, 2.3, -.3), B(0, 2.6, .35), B(0, 2.55, 1.0)]
+CURLED = RISE + [B(-.3, 1.35, -1.0), B(-.95, 1.22, -.5), B(-1.0, 1.16, .30), B(-.3, 1.20, .80), B(.45, 1.24, .55)]
+
 
 def pose(at, neck=(), pace=SMOOTH, **more):
     return dict(at=at, neck=list(neck), pace=pace, **more)
@@ -112,6 +123,25 @@ MOVES = {
     "die": move(8.0, pose(0), pose(.7, TALL, alive=.5), pose(3.6, ASK, EVEN, turned=1, late_turned=-1, alive=.35), pose(4.9, ASK, turned=1, late_turned=-1, alive=.1), pose(5.5, ASK, turned=1, eyes=.5, alive=0),
         pose(6.0, ASK, turned=1, eyes=.1, alive=0), pose(6.7, ASK, turned=1, eyes=.02, alive=0), pose(7.6, FLUNG, IN, turned=1, eyes=0, alive=0, empty=1), pose(8.0, FLUNG, turned=1, eyes=0, alive=0, empty=1),
         events=[(6.0, DROP), (6.25, LIMP)], holds=True),
+    # --- Nella tana (solo il corpo: il volto grande lì non si vede mai). Il colpo finisce sempre con la testa a terra. ---
+    "waits": move(1.0, pose(0, WAIT), holds=True),
+    # Quella in ritardo smette di guardarti, e poi ci ripensa.
+    "glance": move(2.8, pose(0, WAIT), pose(.6, WAIT, late_turned=1), pose(1.7, WAIT, late_turned=1), pose(2.1, WAIT), pose(2.8, WAIT), next="waits"),
+    "ready_plunge": move(.7, pose(0, HANG, alive=.6), holds=True),
+    "plunge": move(2.3, pose(0, WAIT), pose(.5, HANG), pose(.72, WIND, press=.3, alive=.2), pose(.95, CRASH, IN, press=.6, mouths=M(.3), eyes=1.4, alive=0),
+        pose(1.35, CRASH, press=.6, alive=.3), pose(2.3, WAIT), hits=[.95], next="waits"),
+    "ready_scythe": move(.7, pose(0, COCKED, alive=.6), holds=True),
+    "scythe": move(2.5, pose(0, WAIT), pose(.5, COCKED), pose(.9, SCRAPE, IN, mouths=M(.5), alive=.2), pose(1.6, SCRAPE, press=.4, alive=.3), pose(2.5, WAIT), hits=[.9], next="waits"),
+    # Come la Voltata, ma l'aria la butta per terra: di schiena la risucchiano, poi si voltano e gliela soffiano addosso.
+    "ready_breath": move(.8, pose(0, HANG, turned=1, press=.5, alive=.5), holds=True),
+    "breath": move(2.7, pose(0, WAIT), pose(.6, HANG, turned=1), pose(.95, WIND, turned=1, press=1, bulge=(.80, .40), alive=.2), pose(1.2, CRASH, IN, turned=0, mouths=M(1), eyes=1.3),
+        pose(1.75, CRASH, mouths=M(.8), alive=.5), pose(2.7, WAIT), hits=[1.2], next="waits"),
+    # La testa resta a terra: si dimena, con le facce che ti guardano da lì.
+    "pressed": move(1.0, pose(0, CRASH, press=.6, alive=.8, mouths=M(.12)), holds=True),
+    # Si infuria: si alza più che può e si spalancano tutte, senza una voce.
+    "chorus": move(2.2, pose(0, WAIT), pose(.45, BACK, press=.6, eyes=.4, alive=.1), pose(.8, HOWL, OUT_, mouths=M(1), eyes=1.8, alive=.4), pose(1.7, HOWL, mouths=M(1), eyes=1.8, alive=1), pose(2.2, WAIT, mouths=M(.2)), lag=.08, next="waits"),
+    "asleep": move(2.0, pose(0, CURLED, turned=1, eyes=.15, alive=.35), holds=True),
+    "wake": move(1.7, pose(0, CURLED, turned=1, eyes=.15, alive=.35), pose(.75, HOWL, turned=1, eyes=.15, alive=.6), pose(1.1, HOWL, turned=0, eyes=1.6, alive=.1), pose(1.7, WAIT), lag=.08, next="waits"),
     # --- Col volto grande: ogni momento ha il suo volto (look). -------------------------------------
     # Per un momento gli occhi non ci sono più, poi tornano.
     "twitch_face": move(2.6, pose(0), pose(.5, look=BLIND), pose(1.5, look=BLIND, pitch=3), pose(2.6)),

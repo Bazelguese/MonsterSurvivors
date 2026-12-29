@@ -26,6 +26,16 @@ extends Resource
 ## Quello che manda addosso da lontano, l'enigma e lo speciale in arrivo.
 @export var voices: ChoirVoicesConfig
 
+@export_group("Nella tana")
+## Che movimento del Coro fa per ogni nome che gli chiede il gigante (ZonesGiantBody): i colpi per gesto, il resto intero.
+@export var lair_moves: Dictionary[StringName, StringName] = {}
+## A che parte del corpo (0-1) sta la testa che batte a terra.
+@export var head_at: float = 0.96
+## Quanti gradi di giro valgono come un'unità di strada: anche voltandosi striscia.
+@export var creep_degrees: float = 12.0
+## Se in un fotogramma si sposta più di così (unità) è uno stacco, non strada.
+@export var creep_most: float = 3.0
+
 @export_group("Quando aspetta")
 ## Per quanto guardano chi hanno scelto, prima di tornare a guardare chi ha la parola.
 @export var point_seconds: float = 1.6

@@ -22,7 +22,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (choir_gone(FRAGCOORD.xy)) {
+	if (choir_gone(FRAGCOORD.xy, VERTEX, VIEW_MATRIX)) {
 		discard;
 	}
 	vec3 paint = texture(cloth, UV).rgb * (FRONT_FACING ? 1.0 : inside);

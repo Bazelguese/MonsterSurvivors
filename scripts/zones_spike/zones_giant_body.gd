@@ -36,6 +36,7 @@ const SWEEP_HEIGHT: float = 0.3
 const HAND_HEIGHT: float = 0.1
 ## A che altezza ha gli occhi il domatore: chi sa girare la testa guarda lì.
 const TAMER_EYES: float = 1.6
+const TAMER_WAIST: float = 0.8
 ## Dove si apre ancora la terra se il colpo è lungo una riga, in parti della strada fino alla mano.
 const LINE_CRACKS: Array[float] = [0.55, 1.35]
 
@@ -144,6 +145,9 @@ func _process(delta: float) -> void:
 			if _length - _left > HAND_STAYS:
 				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
 	_place()
+	if _data.lair_window > 0.0:
+		var seen: Vector3 = TerrainData.ground(terrain, _tamer, TAMER_WAIST)
+		_model.paint(&"window", Vector4(seen.x, seen.y, seen.z, _data.lair_window if _phase != ZonesGiant.Phase.ENTERING and _phase != ZonesGiant.Phase.FALLING else 0.0))
 	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
@@ -175,6 +179,7 @@ func on_enraged() -> void:
 
 
 func on_paw_struck() -> void:
+	_model.flinch(strikes_at())
 	_flash = 1.0
 	_jolt = 1.0
 

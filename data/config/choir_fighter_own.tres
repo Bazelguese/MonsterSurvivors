@@ -27,3 +27,16 @@ gesture_moves = Dictionary[String, StringName]({
 "snap": &"embrace",
 "sweep": &"turn"
 })
+lair_moves = Dictionary[StringName, StringName]({
+&"asleep": &"asleep",
+&"idle": &"waits",
+&"pound": &"breath",
+&"roar": &"chorus",
+&"slam": &"plunge",
+&"snap": &"breath",
+&"stuck": &"pressed",
+&"stuckL": &"pressed",
+&"sweep": &"scythe",
+&"twitch": &"glance",
+&"wake": &"wake"
+})

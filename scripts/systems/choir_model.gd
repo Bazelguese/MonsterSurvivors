@@ -168,6 +168,14 @@ var _marked: bool = false
 var _dyed_face: int = DYED
 var whisper: float = 0.0
 var _seconds: float = 0.0
+## Quanta strada ha strisciato, da che parte sta andando, e quanto sta strisciando adesso (0-1).
+var _crept: float = 0.0
+var _creep_way: Vector3 = Vector3.BACK
+var _creeping: float = 0.0
+var _creeps: bool = false
+## La testa è piantata a terra: il collo si dimena, la testa no. Quanto lo è adesso (0-1).
+var head_planted: bool = false
+var _still: float = 0.0
 var _sim_speed: float = 1.0
 var _way: PackedVector3Array = PackedVector3Array()
 var _mover: ChoirMover
@@ -315,6 +323,17 @@ func is_marked() -> bool:
 	return _marked
 
 
+## Si è spostato di tanto (nel mondo, o girandosi): le spire vanno a onde. Zero = è fermo.
+func creep(moved: Vector3, far: float) -> void:
+	_creeps = far > 0.0001
+	if not _creeps:
+		return
+	_crept += far / global_basis.x.length()
+	var way: Vector3 = global_basis.inverse() * moved
+	if way.length() > 0.0001:
+		_creep_way = (_creep_way + way.normalized() * 0.2).normalized()
+
+
 ## Fa un movimento (nel volto grande, la sua versione), senza un bersaglio nuovo.
 func play(id: StringName) -> void:
 	_begin(id, config.blend_seconds)
@@ -358,8 +377,15 @@ func strike(id: StringName, target: Vector3, seconds: float = 0.0) -> float:
 	return seconds
 
 
-## Colpito da qualcosa che viene da un punto del mondo: le maschere da quella parte sbattono.
+## Colpito da qualcosa che viene da un punto del mondo: le maschere da quella parte sbattono, e il collo va indietro.
 func hit(from: Vector3) -> void:
+	knock(from)
+	if not is_down() and not is_dying():
+		_begin(&"hit", 0.05)
+
+
+## Sbattono soltanto, da quella parte: continua a fare quello che faceva.
+func knock(from: Vector3) -> void:
 	var way: Vector3 = to_local(from) - _along(_way, 0.75)
 	way.y *= 0.3
 	way = way.normalized()
@@ -368,8 +394,6 @@ func hit(from: Vector3) -> void:
 		var near: float = clampf(1.0 - (out - way * 0.6).length() / (config.knock_reach * (1.6 if form == Form.FACE else 1.0)), 0.0, 1.0)
 		_knocks[i] = near * (1.0 if _turns[i] > 0.5 else -1.0) * lerpf(0.6, 1.0, _turns[i])
 	_knocked = 0.0
-	if not is_down() and not is_dying():
-		_begin(&"hit", 0.05)
 
 
 ## Cadono tutte; poi la stoffa, vuota. Resta a terra finché non si rialza.
@@ -416,6 +440,11 @@ func is_dying() -> bool:
 ## Il movimento di adesso (vuoto = a riposo), e a che punto è.
 func current_movement() -> StringName:
 	return _mover.move.id if _mover.move != null else &""
+
+
+## Resta in questo movimento finché non gliene si chiede un altro.
+func is_holding() -> bool:
+	return _mover.move != null and _mover.move.holds
 
 
 func position_in_movement() -> float:
@@ -485,6 +514,8 @@ func advance(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
 	_seconds += seconds
+	_creeping = move_toward(_creeping, float(_creeps), seconds / config.creep_ease)
+	_still = move_toward(_still, float(head_planted), seconds / config.creep_ease)
 	_mover.advance(seconds)
 	_shed.advance(seconds)
 	_limbs.advance(seconds)
@@ -955,10 +986,11 @@ func _find_way() -> void:
 	var last: int = config.spine.size() - 1
 	var coils: PackedVector3Array = config.spine.slice(0, config.neck_root + 1)
 	for i: int in coils.size():
-		coils[i] += _sway(i, last) * alive
+		coils[i] += _sway(i, last) * alive + _creep_wave(i)
 	var neck: PackedVector3Array = _mover.neck.duplicate()
 	for q: int in neck.size():
-		neck[q] += _sway(lerpf(config.neck_root, last, float(q) / (neck.size() - 1)), last) * alive
+		var up: float = float(q) / (neck.size() - 1)
+		neck[q] += _sway(lerpf(config.neck_root, last, up), last) * alive * (1.0 - _still * smoothstep(0.45, 1.0, up))
 	_way = _path.laid(coils, neck)
 	if empty > 0.0:
 		var ground: PackedVector3Array = ChoirPath.spread(_ground())
@@ -970,6 +1002,15 @@ func _find_way() -> void:
 func _sway(i: float, last: int) -> Vector3:
 	var high: float = pow(maxf(i / last - 0.6, 0.0) / 0.4, 2.0)
 	return Vector3(sin(_seconds * 1.3 - i * 0.9), 0.0, 0.7 * cos(_seconds * 1.1 - i * 0.8)) * config.crawl + Vector3(sin(_seconds * 0.9), 0.16 * cos(_seconds * 0.63), 0.33 * cos(_seconds * 0.63)) * config.sway * high
+
+
+# Le spire mentre striscia: un'onda che le percorre dalla cima alla coda, di lato e un po' in su.
+func _creep_wave(i: float) -> Vector3:
+	if _creeping <= 0.0:
+		return Vector3.ZERO
+	var turn: float = _crept * config.creep_wave * TAU / 4.0 + i * config.creep_turns
+	var side: Vector3 = Vector3.UP.cross(_creep_way)
+	return (side * sin(turn) * config.creep_side + Vector3.UP * maxf(cos(turn), 0.0) * config.creep_lift) * _creeping
 
 
 func _pose_sheath() -> void:

@@ -17,6 +17,13 @@ extends Resource
 ## Quanto striscia sul posto, e quanto ondeggia la cima.
 @export var crawl: float = 0.07
 @export var sway: float = 0.30
+## Quando si sposta davvero (creep): di quanto le spire vanno di lato e si alzano, quante onde per unità di strada e
+## lungo il corpo, e in quanti secondi comincia e smette.
+@export var creep_side: float = 0.20
+@export var creep_lift: float = 0.10
+@export var creep_wave: float = 2.6
+@export var creep_turns: float = 1.15
+@export var creep_ease: float = 0.35
 ## Il respiro: di quanto si gonfia e quanto in fretta (radianti al secondo).
 @export var breath: float = 0.05
 @export var breath_speed: float = 2.4

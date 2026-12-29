@@ -36,6 +36,9 @@ var _last_view: float = INF
 ## Quello che manda addosso da lontano, e quanto restano a bocca aperta mentre si carica.
 var _voices: ChoirVoices
 var _hush: float = 0.0
+## Nella tana (exact): dov'era e com'era girato, per sapere quanto striscia.
+var _stood: Vector3 = Vector3.INF
+var _faced: float = 0.0
 ## Un colpo su tre viene da un'altra parte: non sbattono sempre le stesse.
 var _knock_from: int = 0
 
@@ -80,11 +83,14 @@ func advance(seconds: float) -> void:
 		_next_twitch -= seconds
 		if _next_twitch <= 0.0:
 			_perform(TWITCH)
-	if _has_target:
-		_reaching = _reaching.lerp(_target, 1.0 - exp(-seconds / fighter.follow_seconds))
-		if current_movement() != IDLE:
-			_choir.reach_for(_reaching if is_striking() else _near(_reaching))
-	_choir.watch(_target if _is_aiming() else _watched)
+	if exact:
+		_live_in_lair(seconds)
+	else:
+		if _has_target:
+			_reaching = _reaching.lerp(_target, 1.0 - exp(-seconds / fighter.follow_seconds))
+			if current_movement() != IDLE:
+				_choir.reach_for(_reaching if is_striking() else _near(_reaching))
+		_choir.watch(_target if _is_aiming() else _watched)
 	if current_movement() == SPLIT:
 		for span: Vector3 in fighter.split_spans:
 			if _choir.position_in_movement() >= span.x and _choir.position_in_movement() < span.y:
@@ -103,6 +109,28 @@ func advance(seconds: float) -> void:
 	if not _has_landed and not _has_target and config.strike_at.has(id) and _at >= config.strike_at[id]:
 		_has_landed = true
 		landed.emit(id, global_position)
+
+
+# Nella tana la testa va proprio dove dice il gigante, le facce guardano sempre chi gioca, e il corpo striscia.
+func _live_in_lair(_seconds: float) -> void:
+	if _has_target:
+		_choir.reach_for(_target)
+	if _real() == REST and fighter.lair_moves.has(IDLE):
+		_choir.play(fighter.lair_moves[IDLE])
+	_choir.watch_viewer()
+	_choir.head_planted = _has_target and (is_striking() or _doing in [STUCK, STUCK_LEFT])
+	var turned: float = global_rotation.y
+	var moved: Vector3 = global_position - _stood if _stood != Vector3.INF else Vector3.ZERO
+	var far: float = moved.length() + absf(rad_to_deg(angle_difference(_faced, turned))) / fighter.creep_degrees
+	# Uno stacco non è strada.
+	_choir.creep(moved, far if far < fighter.creep_most else 0.0)
+	_stood = global_position
+	_faced = turned
+
+
+# Il movimento del Coro per questo nome, se nella tana ne ha uno suo (vuoto = no).
+func _lair_move(id: StringName) -> StringName:
+	return fighter.lair_moves.get(id, REST) if exact else REST
 
 
 # Le maschere restano dalla parte di chi guarda; dopo uno stacco ci sono già.
@@ -142,7 +170,11 @@ func _perform(id: StringName) -> void:
 	_pointing = 0.0
 	if id == IDLE:
 		_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
-	if REACHING.has(id):
+	if _lair_move(id) != REST:
+		_choir.play(_lair_move(id))
+	elif exact and id in [WALK, RUN]:
+		_choir.play(_lair_move(IDLE))
+	elif REACHING.has(id):
 		_reaching = _target if _has_target else _watched
 		_choir.reach_for(_near(_reaching))
 		_choir.play(LOOM_MOVE)
@@ -205,6 +237,8 @@ func announce(attack: BossAttackData) -> void:
 
 # Con che movimento fa il colpo kind ("slam", "cast"...).
 func _move_of(kind: String) -> StringName:
+	if exact:
+		return _lair_move(StringName(kind))
 	return _attack_move if _attack_move != REST else fighter.gesture_moves[kind]
 
 
@@ -216,7 +250,7 @@ func poise(id: StringName, target: Vector3) -> void:
 	_take_aim(target)
 	_poised = StringName(READY + id)
 	_doing = _poised
-	_choir.poise(_move_of(_kind_of(id)), _near(target))
+	_choir.poise(_move_of(_kind_of(id)), target if exact else _near(target))
 
 
 func calm() -> void:
@@ -261,7 +295,7 @@ func _hit_with(id: StringName, move: StringName, target: Vector3, seconds: float
 	if goes_on:
 		return seconds
 	# Dall'agguato parte da dove era teso, e il collo lo raggiunge strada facendo: se no farebbe uno scatto.
-	_reaching = _near(target) if poised else target
+	_reaching = _near(target) if poised and not exact else target
 	var takes: float = _choir.strike(move, target, seconds)
 	_choir.reach_for(_reaching)
 	return takes
@@ -346,13 +380,34 @@ func hold_down(_side: String, target: Vector3) -> void:
 
 ## Andando si tende verso dove va; indietreggiando ritira il collo.
 func run(speed: float) -> void:
+	if exact:
+		_go(RUN)
+		return
 	_poised = &""
 	_has_target = false
 	_perform(RUN if speed > 0.0 else IDLE)
 
 
 func walk(speed: float) -> void:
-	run(speed)
+	if exact:
+		_go(WALK)
+	else:
+		run(speed)
+
+
+## Le facce della testa rimasta a terra sbattono: il resto non molla.
+func flinch(at_point: Vector3) -> void:
+	_choir.knock(at_point + Vector3.UP * 3.0)
+
+
+# Nella tana si sposta strisciando: non smette di fare quello che stava facendo (alzare la testa da terra), e se
+# aspettava comincia da lì.
+func _go(id: StringName) -> void:
+	if is_poised() or _doing == id:
+		return
+	_has_target = false
+	if _real() == REST or _choir.is_holding():
+		_perform(id)
 
 
 func fall() -> void:
@@ -414,6 +469,7 @@ func death_start() -> float:
 
 func reset() -> void:
 	_let_all_go(IDLE)
+	_stood = Vector3.INF
 	_attack_move = REST
 	_watches = false
 	_watched = global_position + global_basis.z * 8.0 + Vector3.UP * 1.5
@@ -438,8 +494,8 @@ func _real() -> StringName:
 
 func current_movement() -> StringName:
 	var real: StringName = _real()
-	if real == REST:
-		return _doing if _pointing > 0.0 else IDLE
+	if real == REST or exact and real == _lair_move(IDLE):
+		return _doing if _pointing > 0.0 or exact and _doing in [WALK, RUN] else IDLE
 	if real == DOWN_MOVE:
 		return DOWNED
 	return real if real in [FALL, RISE, SPLIT, DIE, TWITCH, HIT] else _doing
@@ -463,6 +519,8 @@ func length_of(id: StringName) -> float:
 		return fighter.point_seconds
 	if id == DOWNED:
 		return _choir.length_of(DOWN_MOVE)
+	if _lair_move(id) != REST:
+		return _choir.length_of(_lair_move(id))
 	if REACHING.has(id):
 		return _choir.length_of(LOOM_MOVE)
 	var plain: String = String(id).trim_prefix(READY)
@@ -516,8 +574,12 @@ func strike_point() -> Vector3:
 	return throat()
 
 
+## Nella tana è la testa intera che batte a terra, non una faccia.
 func palm(_arm: String) -> Vector3:
-	return throat()
+	if not exact:
+		return throat()
+	var head: Vector3 = _choir.spine_at(fighter.head_at)
+	return _choir.to_global(head + Vector3.DOWN * minf(_choir.girth_at(fighter.head_at), head.y))
 
 
 func joint(bone: String) -> Vector3:

@@ -21,8 +21,28 @@ uniform float eye_glow = 1.0;
 
 #include "res://shaders/duel_light.gdshaderinc"
 
-bool choir_gone(vec2 pixel) {
-	return gone > 0.0 && fract(52.9829189 * fract(dot(floor(pixel * 0.5), vec2(0.06711056, 0.00583715)))) < gone;
+// Nella tana copre chi gli finisce sotto o dietro: attorno a questo punto del mondo (xyz) si apre una finestra
+// larga w, a quadretti. w = 0: mai.
+uniform vec4 window = vec4(0.0);
+
+// at = il punto, visto dalla telecamera (VERTEX).
+float choir_open(vec3 at, mat4 to_view) {
+	if (window.w <= 0.0) {
+		return 0.0;
+	}
+	vec3 there = (to_view * vec4(window.xyz, 1.0)).xyz;
+	float far = length(there);
+	float along = dot(at, there / far);
+	if (along > far - 0.5 || along <= 0.0) {
+		return 0.0;
+	}
+	float off = length(at - there / far * along) * far / along;
+	return 0.94 * (1.0 - smoothstep(window.w * 0.6, window.w, off));
+}
+
+bool choir_gone(vec2 pixel, vec3 at, mat4 to_view) {
+	float share = max(gone, choir_open(at, to_view));
+	return share > 0.0 && fract(52.9829189 * fract(dot(floor(pixel * 0.5), vec2(0.06711056, 0.00583715)))) < share;
 }
 
 // Il colore finito, con quello che gli succede nel duello. burst = la luce degli effetti lì.

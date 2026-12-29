@@ -36,7 +36,7 @@ void vertex() {
 void fragment() {
 	vec4 paint = texture(cloth, UV);
 	// Il pezzo che manca a quella rotta.
-	if (paint.a < 0.2 || choir_gone(FRAGCOORD.xy)) {
+	if (paint.a < 0.2 || choir_gone(FRAGCOORD.xy, VERTEX, VIEW_MATRIX)) {
 		discard;
 	}
 	float glows = (1.0 - step(0.75, paint.a)) * step(paint.g * 3.0, paint.r);

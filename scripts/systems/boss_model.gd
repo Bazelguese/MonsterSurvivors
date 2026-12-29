@@ -460,6 +460,11 @@ func is_pinned() -> bool:
 	return _pinned
 
 
+## Una mossa gli ha preso la mano rimasta a terra: chi sa farlo se ne accorge.
+func flinch(_at_point: Vector3) -> void:
+	pass
+
+
 ## Resta con la mano side ("L" o "R") incastrata a terra in quel punto.
 func hold_down(side: String, target: Vector3) -> void:
 	_poised = &""
