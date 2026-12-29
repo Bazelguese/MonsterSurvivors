@@ -267,6 +267,66 @@ Cosa se ne ricava:
 - `copy_elite_share` (quanto fanno le copie agli élite, 0,35) da solo non basta a tenere gli élite al Focus: il danno viene soprattutto dal colpo vero, che parte sempre.
 - Nel duello i frutti accorciano di un terzo di giro: non c'è niente da ritoccare adesso.
 
+### La classifica dei quarantacinque, dal più debole al più forte (2026-12-29)
+
+Ogni frutto da solo, contro la stessa folla che arriva (150 nemici da 22 di vita, 20 secondi, un mostro solo che attacca, senza mosse): quante volte il danno di chi non ha mangiato niente. "x1" = come senza frutto. I tre numeri in fondo sono furetto, tartaruga e colibrì, col frutto normale; la media è fra i tre. **Il colibrì da solo falsa un po' tutto**: il suo ago prende un nemico alla volta e parte da pochissimo, quindi ogni frutto che ne fa prendere di più lo moltiplica. Si rifà con `test_fruit_attacks -- --only=classifica`.
+
+| Frutto | Normale | Maturo | Furetto / tartaruga / colibrì |
+| --- | --- | --- | --- |
+| **Corazzucca** | x1,1 | x1,0 | 1,1 / 1,0 / 1,1 |
+| **Inchiodurian** | x1,1 | x1,1 | 1,4 / 0,9 / 1,1 |
+| **Fiacco d'India** | x1,1 | x1,1 | 1,3 / 1,0 / 1,1 |
+| **Tamarapido** | x1,1 | x1,1 | 1,3 / 1,0 / 1,1 |
+| **Languria** | x1,1 | x1,1 | 1,4 / 1,0 / 1,1 |
+| **Nocciolo duro** | x1,2 | x1,1 | 1,4 / 1,0 / 1,1 |
+| **Ribrezzo** | x1,2 | x1,2 | 1,6 / 1,0 / 1,1 |
+| **Scivolanana** | x1,2 | x1,3 | 1,6 / 1,0 / 1,1 |
+| **Dominespola** | x1,2 | x1,3 | 1,5 / 1,1 / 1,1 |
+| **Melamarcia** | x1,3 | x1,3 | 1,4 / 1,3 / 1,3 |
+| **Cacaos** | x1,3 | x1,5 | 1,5 / 1,1 / 1,4 |
+| **Succhiamora** | x1,3 | x1,5 | 1,6 / 1,1 / 1,3 |
+| **Ananascosto** | x1,3 | x2,3 | 1,2 / 1,1 / 1,7 |
+| **Limalimone** | x1,3 | x1,4 | 1,6 / 1,2 / 1,2 |
+| **Dattilografo** | x1,4 | x1,7 | 1,0 / 1,4 / 2,0 |
+| **Pomodorosso** | x1,7 | x2,5 | 1,3 / 1,9 / 1,9 |
+| **Avvocado** | x1,7 | x3,1 | 2,5 / 1,9 / 1,1 |
+| **Pesca grossa** | x1,7 | x1,9 | 2,7 / 1,8 / 1,1 |
+| **Lamponembo** | x1,8 | x3,3 | 2,4 / 1,3 / 1,9 |
+| **Mangostanco** | x1,9 | x3,1 | 1,6 / 4,4 / 1,0 |
+| **Fantasmango** | x2,1 | x2,9 | 2,2 / 2,0 / 2,1 |
+| **Pompelmotore** | x2,1 | x3,3 | 2,3 / 1,8 / 2,2 |
+| **Doppianana** | x2,2 | x4,6 | 2,0 / 2,6 / 2,1 |
+| **Cocomerone** | x2,3 | x4,0 | 2,6 / 3,4 / 1,4 |
+| **Ciliegemelle** | x2,3 | x2,4 | 2,7 / 2,1 / 2,1 |
+| **Boomerancia** | x2,4 | x4,0 | 4,0 / 3,2 / 1,1 |
+| **Ventananas** | x2,6 | x4,1 | 2,5 / 2,3 / 3,2 |
+| **Carambolata** | x2,7 | x3,8 | 2,6 / 1,4 / 5,3 |
+| **Trapera** | x2,9 | x4,4 | 1,8 / 1,8 / 7,4 |
+| **Fichiodi** | x3,2 | x4,5 | 2,8 / 1,6 / 7,0 |
+| **Uvalanga** | x3,2 | x4,6 | 3,4 / 2,3 / 4,2 |
+| **Trottoliva** | x3,5 | x4,2 | 6,2 / 6,4 / 1,1 |
+| **Susinferno** | x3,6 | x5,7 | 2,8 / 1,6 / 10,4 |
+| **Camamelonte** | x3,6 | x5,3 | 2,0 / 0,9 / 25,6 |
+| **Orbitangerino** | x3,7 | x4,1 | 6,5 / 7,5 / 1,1 |
+| **Kumquattro** | x3,8 | x6,8 | 3,5 / 3,5 / 4,2 |
+| **Macedonia** | x3,8 | x2,7 | 3,1 / 3,5 / 4,9 |
+| **Melagranata** | x3,8 | x7,8 | 3,9 / 2,2 / 6,6 |
+| **Mirtilotto** | x3,9 | x5,5 | 3,4 / 5,2 / 3,4 |
+| **Melontano** | x4,1 | x9,0 | 2,7 / 2,0 / 12,3 |
+| **Coccolpo** | x4,7 | x7,1 | 4,0 / 3,4 / 7,8 |
+| **Semelone** | x4,9 | x6,6 | 7,3 / 8,2 / 2,0 |
+| **Fragolosa** | x5,2 | x6,5 | 5,3 / 7,5 / 3,5 |
+| **Concedro** | x5,3 | x7,4 | 2,5 / 1,9 / 31,2 |
+| **Albiscossa** | x10,7 | x11,0 | 4,7 / 4,5 / 57,3 |
+
+- **Fuori scala in alto: Albiscossa.** Ogni colpo lascia un carico, e il colpo dopo lo fa scaricare su tutti quelli attorno. La scarica fa sempre lo stesso danno, per quanto debole sia il colpo che la fa partire: per questo col colibrì, che ha il colpo più debole e più rapido, il salto è enorme. Il secondo (Concedro) sta alla metà.
+- **In basso ci sono quelli che non fanno danno di mestiere**: rallentano, inchiodano, spaventano, stordiscono, proteggono, ridanno ricarica. Che tengano i nemici lontani qui non si conta. Con la tartaruga, che morde da vicino, un nemico tenuto lontano è un nemico in meno: per questo Corazzucca matura le toglie un quinto del danno e Inchiodurian un dodicesimo.
+- **Camamelonte dipende dai compagni**: alla tartaruga, che ha già un colpo largo, toglie qualcosa; al colibrì lo moltiplica per venti.
+- **Macedonia matura rende meno di quella normale**: probabilmente è il caso, perché in 20 secondi escono pochi frutti; una prova sola non basta a dirlo.
+- **Corretti perché rendevano meno di nessun frutto**: Dattilografo (0,6 col furetto) e Ananascosto (0,7 con la tartaruga). Dattilografo col furetto resta alla pari.
+
+**Nel duello non c'è una classifica**: 40 duelli per frutto, dato a tutti e tre (furetto, colibrì, tartaruga), fanno dal -7% al +9% di danno al boss per giro, e senza frutti gli stessi duelli cambiano da soli del 4% in su o in giù. L'attacco base lì è un'azione su quattro: nessun frutto sposta davvero un duello, né in meglio né in peggio. I più alti sono Kumquattro (+8% normale, +9% maturo) e Susinferno (+6%, +4%). Chi gioca da solo nella prova non sceglie l'attacco base perché ha il frutto giusto: una persona può ricavarne di più.
+
 ## Fuori da qui
 
 - I frutti delle MT.

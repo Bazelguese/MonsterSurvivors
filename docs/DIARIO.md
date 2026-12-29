@@ -7010,3 +7010,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Corretto**: gli occhi rossi dei corrotti di Furetto 2, Colibrì 3 e Squalo 3 stavano dove li avevano i disegni vecchi. Guardando i filmati, Bruco 2 da svenuto sembrava a occhio aperto.
 - Giudizio di Davide, 2026-12-29, visti i tre video: "Belli".
 - **Resta**: i nomi delle linee nuove (li sceglie lui) e gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-29 — Frutti, passo F3c: gli ultimi tre, e la classifica ("Sì, fai F3c")
+
+- **Fatto**: Melontano (il colpo cade dal cielo sul gruppo più fitto), Camamelonte (la forma dell'attacco di un compagno, a turno) e Macedonia (ogni attacco un frutto a caso), normali e maturi, su tutti e otto i mostri, nell'orda e nel duello. I frutti sono tutti e 45.
+- **Per provarli**: F5 in partita (o nel duello di prova), Q fino all'ultima pagina, 1-4, E il mostro dopo, X svuota. Con la Macedonia il pannello scrive cosa è uscito.
+- **La classifica** (tabella nella spec): ogni frutto da solo contro la stessa folla. Fuori scala in alto Albiscossa (dieci volte il danno di base in media); in basso quelli che trattengono o proteggono. Nel duello nessun frutto sposta davvero la partita.
+- **Corretti perché rendevano meno di nessun frutto**: Dattilografo e Ananascosto (numeri nelle scelte).
+- **Corretto dalla revisione indipendente**: la lumaca col Camamelonte maturo; il segno sbagliato di chi attacca al seguito, nel duello; la colonna di luce che correva avanti e indietro. Guardando i video, la scritta di tanti frutti che copriva il boss.
+- **Verificato**: tutte le coppie e un sesto delle terne nell'orda, tutte le coppie nel duello, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_body` (97), `test_duel_fruits` (489).
+- Aperto: il giudizio di Davide su F3 (e su Albiscossa). Poi, col suo sì, F4 (i modelli).
