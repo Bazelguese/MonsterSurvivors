@@ -74,7 +74,7 @@ Danno, misura e tempo sono volte il colpo di sempre. "Come normale" = da maturo 
 | **Fantasmango** | un'eco dopo 0,6 s da dove stava | due echi, a 0,6 e 1,2 s | ogni 2 attacchi: fantasma, 8 a fine giro per 2 giri → 12 |
 | **Concedro** | un compagno, a turno, in forma che vola | due compagni | il prossimo compagno +15% → +22% |
 | **Mirtilotto** | da 1 a 5 | da 3 a 7 | da 0 a 30 → da 0 a 45 |
-| **Dattilografo** | misura 0,5, velocità 1,8, danno 0,45, attesa 0,35 | misura 0,4, danno 0,35, attesa 0,2 | 5 colpetti al 20% l'uno, percentuali tirate 2 volte → 3 volte |
+| **Dattilografo** | misura 0,6, velocità 1,8, danno 0,7, attesa 0,35 (fino a F3c misura 0,5 e danno 0,45: contro la folla rendeva meno di nessun frutto) | misura 0,5, danno 0,55, attesa 0,2 (prima 0,4 e 0,35) | 5 colpetti al 20% l'uno, percentuali tirate 2 volte → 3 volte |
 | **Mangostanco** | attesa 1,5; misura e danno crescono fino a +150% in 3 s | fino a +300% | +20, quel turno non interviene → +30 |
 | **Pompelmotore** | attesa x0,92 a ogni attacco, fino a 0,45; si azzera dopo 1,5 s fermo | x0,86, fino a 0,25 | +4 per giro di fila, fino a +20 → +6, fino a +30 |
 | **Fragolosa** | +12% misura e danno a nemico, fino a x3 | +20%, fino a x5 | +10 carica All-Out → +15 |
@@ -102,7 +102,7 @@ Danno, misura e tempo sono volte il colpo di sempre. "Come normale" = da maturo 
 | **Nocciolo duro** | stordito 0,6 s | 1,2 s | ogni 2 attacchi il prossimo attacco ha un colpo in meno → due in meno |
 | **Inchiodurian** | inchiodato 0,8 s | 1,6 s | in quel turno il boss attacca solo lui → e lui prende un quarto in meno |
 | **Corazzucca** | muretto largo 1,2 per 2 s | largo 1,8 per 4 s | scudo di 10 a chi ha meno vita → 15 |
-| **Melontano** | cade sul gruppo più fitto dopo 0,5 s, area x1,5, danno x1,3 | area x2,2, danno x2 | il boss lo nota la metà → un quarto |
+| **Melontano** | cade sul gruppo più fitto dopo 0,5 s, area x1,5, danno x1,3 | area x2,2, danno x2 | al primo attacco del turno il boss lo nota la metà → un quarto |
 | **Camamelonte** | la forma dell'attacco di un compagno, a turno, col suo elemento | in più anche la sua | lascia il segno del compagno che ha agito prima → e il danno vale di quell'elemento, se conviene |
 | **Macedonia** | un frutto a caso di tutto il catalogo a ogni attacco | due | l'effetto di un frutto a caso a ogni giro → due |
 
