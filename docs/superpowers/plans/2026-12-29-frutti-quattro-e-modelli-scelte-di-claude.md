@@ -4,10 +4,20 @@
 
 ## I quattro nell'orda
 
-- **Montone e pipistrello corrono addosso anche coi frutti**, e il colpo coi frutti parte quando arrivano. Restano al loro posto solo quando il frutto lo chiede: raggio, colpi che cadono dal cielo, che girano attorno, che fanno la guardia o che spariscono e riappaiono. Se il colpo vola lontano (Boomerancia, Trapera...) non lo inseguono fin là: corrono quanto oggi — un numero.
+- **Montone e pipistrello corrono addosso anche coi frutti**, e il colpo coi frutti parte quando arrivano. Restano al loro posto solo quando il frutto lo chiede: raggio, colpi che cadono dal cielo, che girano attorno, che fanno la guardia o che spariscono e riappaiono. Se il colpo arriva più lontano (Boomerancia, Trapera, la forma di un compagno) non lo inseguono fin là: corrono quanto oggi — un numero.
 - **Se il bersaglio muore a metà corsa** e il colpo è di quelli che volano, parte lo stesso: se no, con una folla debole, metà attacchi sparirebbero — una riga.
-- **La rabbia del montone sale una volta per attacco**, anche se con un frutto i colpi sono sei; col raggio sale agli scatti che contano come attacco — una riga.
-- **Il risucchio dell'axolotl lo ha solo il colpo vero**: copie, fantasmi e schegge non tirano. Con Coccolpo, che spinge, li sputa invece di tirarli. Col raggio tira poco a ogni scatto, in tutto quanto un morso.
+- **La rabbia del montone sale una volta per attacco andato a segno**, anche se con un frutto i colpi sono sei; col raggio sale agli scatti che contano come attacco — una riga.
+- **Il risucchio dell'axolotl lo ha solo il colpo vero**: copie, fantasmi e schegge non tirano. Con Coccolpo, che spinge, li sputa invece di tirarli. Col raggio tira poco a ogni scatto, in tutto quanto un morso, e non ferma chi sta volando via per la spinta di un compagno.
+- **Il pipistrello rapisce quanto oggi con ogni frutto**: quando è ora di prendere una preda, quella passa davanti al prossimo attacco.
+- Coi colpi legati (gemma Chiusura) il boccone tira solo chi ha morso, gli altri legati no: è come era già senza frutti.
+
+## Corretto dalla revisione
+
+- **Con Trapera matura e Camamelonte montone e pipistrello correvano addosso anche a 8-12 unità** di distanza, invece di 4-5.
+- **Con Dattilografo il pipistrello non rapiva più nessuno**, perché era sempre a metà di una picchiata.
+- Il fantasma di Fantasmango compariva al posto di riposo del mostro invece che dove aveva colpito.
+- A 30 fotogrammi al secondo il boomerang del pipistrello non ritrovava chi l'aveva lanciato.
+- Le foto piccole del pannello erano scalettate.
 
 ## I modelli
 

@@ -137,6 +137,7 @@ func _tour() -> void:
 		for other: int in _models.size():
 			_models[other].visible = other == k
 			_discs[other].visible = other == k
+		_models[k]._seconds = 0.0  # tutti cominciano dal davanti
 		_tamer.position = Vector3(_spots[k].x - 0.75, 0.0, _spots[k].y + 0.1)
 		_tell()
 		var left: float = 4.2

@@ -7525,3 +7525,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - **Scritti**, non costruito niente: i frutti per montone, scorpione, pipistrello e axolotl (`docs/superpowers/plans/2026-12-29-frutti-gli-ultimi-quattro-mostri.md`) e i 45 modelli in 3D, prima otto da giudicare e poi gli altri 37 (`docs/superpowers/plans/2026-12-29-frutti-f4-i-modelli.md`).
 - Aperto: l'ok di Davide su tutti e due.
+
+## 2026-12-29 — Frutti: gli ultimi quattro mostri e i primi otto modelli ("Sì")
+
+- **Montone, scorpione, pipistrello e axolotl mangiano i frutti**, nell'orda e nel duello: ora li mangiano tutti e venti i mostri. Montone e pipistrello corrono addosso anche coi frutti; il boccone dell'axolotl tira ancora verso di lui.
+- **I primi otto frutti in 3D**, con la vetrina (`scenes/tests/test_attack_fruits.tscn`) e la foto nel pannello F5.
+- Una revisione indipendente ha trovato due difetti veri (montone e pipistrello correvano troppo lontano con Trapera e Camamelonte; con Dattilografo il pipistrello non rapiva più) e qualche piccolezza: corretti, ognuno con la sua prova.
+- Senza frutti la partita è identica a prima (impronte dell'orda e duello uguali al ramo principale).
+- Aperto: il giudizio di Davide sui quattro mostri e sullo stile dei modelli. Gli altri 37 modelli, gli alberi (F5) e il bilanciamento (F6) non partono prima.
