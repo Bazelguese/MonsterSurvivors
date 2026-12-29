@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -88,6 +88,28 @@ MOVES = {
     "gill_tide": ("Gill Tide", "water", "sap", dict(
         shape=NO_AIM, from_tamer=True, radius=3.6, damage=0.0, cooldown=26.0, slow_fraction=0.5, slow_seconds=4.0, heal_fraction=0.05, heal_per_missing=0.8,
         gauge_gain=6.0, gauge_text="le branchie ricrescono tutte", effect="HEAL_AND_SCALD")),
+    "snout_shot": ("Snout Shot", "water", "hook", dict(
+        shape=LINE, attack_range=13.0, width=0.75, damage=8.0, cooldown=4.0, second_eye=True, effect="DAMAGE")),
+    "drifting_garden": ("Drifting Garden", "nature", "helper", dict(
+        shape=CIRCLE, attack_range=11.0, radius=1.7, damage=0.0, cooldown=13.0, duration=6.0, weaken_fraction=0.4, state_inside_only=True, one_per_monster=True,
+        second_eye=True, tally="GARDEN_WEAKENED", effect="DAMAGE_AND_BURN")),
+    "velvet_rub": ("Velvet Rub", "nature", "helper", dict(
+        shape=NO_AIM, radius=2.8, damage=0.0, cooldown=6.0, weaken_fraction=0.4, weaken_seconds=5.0,
+        gauge_gain=2.0, gauge_per_unit=True, gauge_area_bonus=0.1, gauge_text="+2 punte; più larga del 10% per punta", effect="DAMAGE")),
+    "shedding_bolt": ("Shedding Bolt", "lightning", "domino", dict(
+        shape=CIRCLE, attack_range=13.0, radius=1.2, damage=13.0, cooldown=9.0, chain_range=4.5, gauge_jumps=True, chain_returns=True,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="spende tutte le punte: un salto l'una", effect="CHAIN")),
+    "hair_trigger": ("Hair Trigger", "lightning", "blaster", dict(
+        shape=NO_AIM, radius=6.5, hit_radius=0.6, damage=9.0, cooldown=5.0, picks=3, pick_count=5, pick_full=25,
+        gauge_spend=ALL, gauge_text="spende tutto il pelo: da 5 a 25 nemici", effect="SCATTER")),
+    "updraft_glide": ("Updraft Glide", "air", "helper", dict(
+        shape=LINE, attack_range=11.0, width=2.2, damage=0.0, cooldown=9.0, dash_speed=10.0, passes_walls=True, glide_height=0.9, effect="DASH")),
+    "frill_fright": ("Frill Fright", "air", "opener", dict(
+        shape=CONE, attack_range=5.5, angle_degrees=100.0, damage=0.0, cooldown=9.0, terror_seconds=2.5, knockback_distance=1.6, leaves_element_state=False,
+        opens_seconds=8.0, gauge_gain=1.0, gauge_text="apre il collare", effect="KNOCKBACK")),
+    "corona_dash": ("Corona Dash", "fire", "hook", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.9, damage=3.0, cooldown=16.0, duration=6.0, ring_hole=0.68, laps_tamer=True, tally="RING_BURNED",
+        gauge_spend=ALL, gauge_area_bonus=0.5, gauge_text="col collare aperto è più largo, e lo chiude", effect="WARD")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -160,6 +182,27 @@ DUEL = {
                   "gli rompe l'armatura; +2 zavorra", dict(rests=True), [], [("STATE", dict(tick_state=ARMOR_BROKEN)), ("SHOVE", dict())],
                   (DEFENDS, "Tira il colpo su di sé: ne prende il 33% in meno, e un altro 8% per ogni tacca di zavorra. I pezzi restano.",
                    [("TAKE", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.08)))])),
+    "snout_shot": (LIGHT, CLOSE, "SHOT", "Due getti: uno ferisce il boss e lo rallenta, l'altro gli bagna la zampa. Il suo prossimo attacco fa il 20% in meno.",
+                   "rallentato; il prossimo attacco −{weak}%", dict(damage=12.0), [], [("WEAKEN", dict(amount=0.2))]),
+    "drifting_garden": (MEDIUM, PREPARE, "PLACE", "Due ciuffi di alghe gli crescono sotto e si avvolgono alle zampe: resta indebolito per due turni.",
+                        "indebolito, turni del boss: {lasts}", dict(), [], [("STATE", dict(tick_amount=2)), ("SHOVE", dict())],
+                        (DEFLECTS, "Le alghe si avvolgono alla zampa e la frenano: −33%.", [("CUT", dict(amount=0.33))])),
+    "velvet_rub": (LIGHT, PREPARE, "SUPPORT", "Si sfrega le corna: le spore indeboliscono il boss, e spuntano due punte.",
+                   "indebolito; +2 punte", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],
+                   (DEFLECTS, "Spore negli occhi del boss: −33%. Le corna mettono una punta.", [("CUT", dict(amount=0.33))])),
+    "shedding_bolt": (HEAVY, CLOSE, "SKY", "Le corna cadono e diventano fulmini. Preparata, spende tutte le punte: ognuna aggiunge danno. Il boss resta carico.",
+                      "lascia una carica", dict(damage=24.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "hair_trigger": (LIGHT, CLOSE, "ASSAULT", "Scarica tutto il pelo sul boss. Preparata, spende tutte le tacche: ognuna aggiunge danno. Il boss resta carico.",
+                     "lascia una carica", dict(damage=12.0, notch_spend=ALL, notch_damage=0.25), [], [],
+                     (DEFLECTS, "Il boss tocca il pelo, prende la scossa e ritira la zampa: −33%, 4 danni e altri 3 per tacca. Le spende.",
+                      [("CUT", dict(amount=0.33)), ("DAMAGE", dict(amount=4.0, bonus=dict(when="LINE", per_count=3.0))), ("NOTCHES", dict(count=-99))])),
+    "updraft_glide": (MEDIUM, PREPARE, "LEAP", "Plana sopra il boss e lo confonde: metà dei colpi del suo prossimo attacco li prende lui. Il pelo prende due tacche.",
+                      "confuso; +2 pelo", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())]),
+    "frill_fright": (MEDIUM, PREPARE, "SUPPORT", "Apre il collare di scatto: il boss salta il prossimo attacco, mai due turni di fila. Il collare resta aperto.",
+                     "salta un attacco; apre il collare", dict(guard_note="in guardia: lo rallenta e basta"), [], [("STUN", dict(terror=True)), ("SHOVE", dict())],
+                     (DEFLECTS, "Il collare si apre a metà del colpo e il boss salta indietro: −55%. Resta aperto.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
+    "corona_dash": (HEAVY, PREPARE, "ASSAULT", "Un anello di fuoco attorno alla squadra: per due turni il boss lo attraversa a ogni attacco. Col collare aperto brucia di più, e si chiude.",
+                    "", dict(notch_spend=ALL, notch_damage=0.5), [], [("TRAP", dict(damage=7.0, turns=2, always=True, tick_state=BURN, note="{sting} e bruciatura a ogni suo attacco, 2 turni"))]),
 }
 
 
@@ -179,7 +222,7 @@ def move_file(key, effects):
                 out.insert(6, f'[ext_resource type="Resource" path="res://data/vfx/{v}.tres" id="{field[:-6]}"]')
                 out.append(f'{field} = ExtResource("{field[:-6]}")')
             continue
-        out.append(f"{field} = {effects.index(v) if field == 'effect' else value(v)}")
+        out.append(f"{field} = {effects.index(v) if field == 'effect' else '&' + value(v) if field == 'tally' else value(v)}")
     out += ['duel = ExtResource("duel_version")', 'character = ExtResource("character")']
     return path, "\n".join(out) + "\n"
 

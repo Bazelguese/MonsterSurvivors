@@ -30,10 +30,10 @@
 [ext_resource type="Resource" path="res://data/moves/water/flotsam.tres" id="mix_flotsam"]
 
 [ext_resource type="Resource" path="res://data/moves/water/flash_flood.tres" id="mix_flash_flood"]
+[ext_resource type="Resource" path="res://data/base_shots/medusa_ciclope.tres" id="base_shot"]
 [ext_resource type="Resource" path="res://data/passives/angelo_custode.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/niente_sprechi.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/doppia_traccia.tres" id="passive_3"]
-[ext_resource type="Resource" path="res://data/base_shots/medusa_ciclope.tres" id="base_shot"]
 
 
 [sub_resource type="Resource" id="body_part_1"]
@@ -229,6 +229,6 @@ stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 common_moves = ExtResource("common")
 bones_on_field = true
+base_shot = ExtResource("base_shot")
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
-base_shot = ExtResource("base_shot")

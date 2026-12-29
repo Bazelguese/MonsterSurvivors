@@ -122,7 +122,8 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
 ## fiore, al più pick_count a testa; poi i fiori spariscono (Lion's Tooth).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS }
+## NEAR_CASTER: i più vicini a chi la usa (Hair Trigger).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -1253,6 +1254,32 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var heal_per_missing: float = 0.0
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
+## SCATTER: a riserva piena ne prende tanti; con meno, in proporzione fra pick_count e questi (Hair
+## Trigger; 0 = sempre pick_count).
+@export var pick_full: int = 0
+## Shedding Bolt: un salto della catena per ogni unità di riserva che spende. chain_returns: se
+## finiscono i nemici torna indietro e ripassa; dalla seconda volta fa chain_return_share del danno.
+@export var gauge_jumps: bool = false
+@export var chain_returns: bool = false
+@export var chain_return_share: float = 0.5
+## Il collare di chi la usa resta aperto tanti secondi, verso dove ha mirato (Frill Fright).
+@export var opens_seconds: float = 0.0
+## Mentre parte, chi la usa fa un giro di corsa attorno al domatore (Corona Dash).
+@export var laps_tamer: bool = false
+## Lo scatto è una planata: sopra i nemici e gli ostacoli, a questa altezza (Updraft Glide).
+@export var glide_height: float = 0.0
+## Il secondo occhio del cavalluccio: la mossa parte anche verso eye_at (una linea in più, o un
+## cerchio in più).
+@export var second_eye: bool = false
+## Hoist: si mira due volte, prima il nemico e poi dove lanciarlo, al massimo a hurl_range da lui.
+## Un élite vola la metà, e fa hurl_falls passi verso la caduta.
+@export var hurl_range: float = 0.0
+@export var hurl_falls: int = 0
+## Chi sta sotto, entro hurl_radius da dove cade, resta stordito tanti secondi (alterazione).
+@export var hurl_stun: float = 0.0
+@export var hurl_radius: float = 0.0
+## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
+@export var tally: StringName = &""
 
 @export_group("Presagio")
 ## Il presagio della falena (HordeOmens). omens: quanti ne lascia su ognuno che prende.
@@ -1266,6 +1293,8 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
+## Dove guarda adesso il secondo occhio (INF = non c'è): lo tiene aggiornato la Squadra.
+var eye_at: Vector2 = Vector2.INF
 ## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
 var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue

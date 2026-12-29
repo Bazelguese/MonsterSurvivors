@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 33
+amount = 0.2
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 2
+opening = ExtResource("opening")
+act = 3
+text = "Due getti: uno ferisce il boss e lo rallenta, l'altro gli bagna la zampa. Il suo prossimo attacco fa il 20% in meno."
+note = "rallentato; il prossimo attacco −{weak}%"
+damage = 12.0
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true

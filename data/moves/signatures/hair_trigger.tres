@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/hair_trigger.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 1
+display_name = "Hair Trigger"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+radius = 6.5
+hit_radius = 0.6
+damage = 9.0
+cooldown = 5.0
+picks = 3
+pick_count = 5
+pick_full = 25
+gauge_spend = -1
+gauge_text = "spende tutto il pelo: da 5 a 25 nemici"
+effect = 28
+duel = ExtResource("duel_version")
+character = ExtResource("character")

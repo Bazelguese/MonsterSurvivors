@@ -41,6 +41,13 @@ extends Resource
 @export var gain_mate_hits: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
 @export var gain_defending: int = 0
+## A ogni azione che fa nel suo giro, tranne quelle che le spendono (scoiattolo).
+@export var gain_acting: int = 0
+## Quando il boss lo ferisce (clamidosauro).
+@export var gain_struck: int = 0
+## Le perde tutte alla fine di questo suo giro dopo quello in cui le ha prese (0 = le tiene; il
+## collare del clamidosauro).
+@export var shuts_after: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
@@ -53,6 +60,8 @@ extends Resource
 ## Danno in più dell'attacco base per tacca: le spende tutte, a meno di base_keeps.
 @export var base_damage_per_notch: float = 0.0
 @export var base_keeps: bool = false
+## Finché ne ha, non interviene in difesa (clamidosauro).
+@export var holds_help: bool = false
 ## Danno per tacca all'inizio di ogni turno del boss.
 @export var tick_damage: float = 0.0
 ## Da queste tacche in su, dopo una mossa fa un attacco base gratis (0 = mai).

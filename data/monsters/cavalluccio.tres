@@ -1,0 +1,211 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/cavalluccio_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/cavalluccio_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/cavalluccio_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/values/cavalluccio.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="move_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/water/downpour.tres" id="move_downpour"]
+[ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="move_eye_beam"]
+[ext_resource type="Resource" path="res://data/moves/water/bubble_guard.tres" id="move_bubble_guard"]
+[ext_resource type="Resource" path="res://data/moves/water/flotsam.tres" id="move_flotsam"]
+[ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="move_spore_burst"]
+[ext_resource type="Resource" path="res://data/moves/water/ebb_tide.tres" id="move_ebb_tide"]
+[ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="move_sea_spray"]
+[ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="move_tangle"]
+[ext_resource type="Resource" path="res://data/moves/nature/nectar_theft.tres" id="move_nectar_theft"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="move_sproutlings"]
+[ext_resource type="Resource" path="res://data/moves/signatures/snout_shot.tres" id="move_snout_shot"]
+[ext_resource type="Resource" path="res://data/moves/signatures/drifting_garden.tres" id="move_drifting_garden"]
+[ext_resource type="Resource" path="res://data/passives/occhio_di_guardia.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/rincaro.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/occhi_ubbidienti.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("part")
+part = 5
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tentacles"]
+script = ExtResource("part")
+part = 7
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_evil_eye")
+planned_name = "Evil Eye"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_downpour")
+planned_name = "Downpour"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_eye_beam")
+planned_name = "Eye Beam"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_bubble_guard")
+planned_name = "Bubble Guard"
+level = 5
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_flotsam")
+planned_name = "Flotsam"
+level = 7
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("row")
+move = ExtResource("move_spore_burst")
+planned_name = "Spore Burst"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("row")
+move = ExtResource("move_ebb_tide")
+planned_name = "Ebb Tide"
+level = 10
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_sea_spray")
+planned_name = "Sea Spray"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_tangle")
+planned_name = "Tangle"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_nectar_theft")
+planned_name = "Nectar Theft"
+stage = 2
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_sproutlings")
+planned_name = "Sproutlings"
+goal = 34
+goal_count = 15
+goal_text = "Drifting Garden con nemici in tutti e due i ciuffi"
+stage = 2
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_snout_shot")
+planned_name = "Snout Shot"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Galoppino"
+face_rect = Rect2(34, 14, 150, 136)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/cavalluccio_1.tres"
+saddle_point = Vector2(0.58, 0.5)
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes"), SubResource("part_tail")])
+
+[sub_resource type="Resource" id="signature_2_1"]
+script = ExtResource("row")
+move = ExtResource("move_drifting_garden")
+planned_name = "Drifting Garden"
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Frondimare"
+face_rect = Rect2(28, 34, 126, 116)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.0
+rig = "res://data/rig/cavalluccio_2.tres"
+saddle_point = Vector2(0.56, 0.48)
+floats = true
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_2_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes"), SubResource("part_tail"), SubResource("part_tentacles")])
+evolution = 2
+evolution_feat = 21
+evolution_count = 200
+fallback_level = 6
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Algiardino"
+face_rect = Rect2(10, 40, 120, 116)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/cavalluccio_3.tres"
+saddle_point = Vector2(0.52, 0.38)
+floats = true
+behavior = 4
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes"), SubResource("part_tail"), SubResource("part_tentacles")])
+evolution = 2
+evolution_feat = 22
+evolution_count = 150
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Galoppino"
+role = "Guarda due nemici insieme. Uno lo scegli tu, l'altro lui"
+pitch = "spruzza due nemici alla volta, da lontano; le sue firme partono anche dove guarda l'altro occhio."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+second_from_stage = 1
+zone = 2
+behavior = 4
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.5
+move_speed = 4.0
+base_attack_kind = 15
+base_damage = 3.0
+base_attack_interval = 1.1
+base_attack_range = 10.0
+base_attack_radius = 0.6
+replant_interval = 8.0
+power = 2
+attack_speed = 4
+cooldown = 3
+area = 3
+reach = 4
+movement = 1
+life = 2
+defense = 3
+magic_defense = 3
+growth_main_a = 4
+growth_main_b = 1
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")
