@@ -7503,10 +7503,12 @@ func _draw_signs(sim_delta: float) -> void:
 		add_child(_signs)
 	# Dietro le carte (figure in posa) niente cerchietto: non c'è nessuno da guardare.
 	var looks: Array[Array] = []
+	var prey: Array[Array] = []
 	if _scene_spots.is_empty():
 		looks = _eyes.marks()
+		prey = _scent.marks()
 	_signs.advance(sim_delta, looks, _antlers.fallen, _gauges.lights(), _current_tilt(), _camera_turn)
-	_signs.advance_more(_scent.marks() if _scene_spots.is_empty() else [] as Array[Array], _ash, _ash_left, _scent.petals, _petals_left, _lobs.balls, _current_tilt(), _camera_turn)
+	_signs.advance_more(prey, _ash, _ash_left, _scent.petals, _petals_left, _lobs.balls, _current_tilt(), _camera_turn)
 
 
 ## Da collegare al segnale barrier_bumped dell'orda: hanno sbattuto contro chi fa da muro.

@@ -750,6 +750,9 @@ const TABLE: Dictionary = {
 	"signatures/snout_shot": [L, CLOSE, 12], "signatures/drifting_garden": [M, PREP, 0], "signatures/velvet_rub": [L, PREP, 0], "signatures/shedding_bolt": [P, CLOSE, 24],
 	"signatures/hair_trigger": [L, CLOSE, 12], "signatures/updraft_glide": [M, PREP, 0], "signatures/frill_fright": [M, PREP, 0], "signatures/corona_dash": [P, PREP, 0],
 	"body/hoist": [P, PREP, 0],
+	"signatures/clay_cast": [L, PREP, 0], "signatures/memory_lane": [P, CLOSE, 11], "signatures/puff_up": [M, PREP, 0], "signatures/hot_air": [M, CLOSE, 8],
+	"signatures/rekindle": [M, CLOSE, 8], "signatures/full_bloom": [P, PREP, 0], "signatures/follow_the_leader": [M, PREP, 0], "signatures/crunch_time": [P, CLOSE, 30],
+	"body/pinpoint": [L, PUSH, 15],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -767,7 +770,9 @@ const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix
 	"ballast_drop": "scorpione", "lodestone": "scorpione",
 	"talon_drop": "pipistrello", "grim_visage": "pipistrello", "spare_gill": "axolotl", "gill_tide": "axolotl",
 	"snout_shot": "cavalluccio", "drifting_garden": "cavalluccio", "velvet_rub": "cervo", "shedding_bolt": "cervo",
-	"hair_trigger": "scoiattolo", "updraft_glide": "scoiattolo", "frill_fright": "clamidosauro", "corona_dash": "clamidosauro"}
+	"hair_trigger": "scoiattolo", "updraft_glide": "scoiattolo", "frill_fright": "clamidosauro", "corona_dash": "clamidosauro",
+	"clay_cast": "elefante", "memory_lane": "elefante", "puff_up": "pescepalla", "hot_air": "pescepalla",
+	"rekindle": "upupa", "full_bloom": "upupa", "follow_the_leader": "formica", "crunch_time": "formica"}
 
 
 func _user_of(path: String) -> String:
@@ -788,13 +793,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 152, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 161, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 152, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 161, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -809,7 +814,7 @@ func _check_table() -> void:
 			_states().apply(S.BURN)
 		elif path == "signatures/doomlight":
 			_duel._moves.lines.gain(0, 2)
-		elif path in ["signatures/coil_shot", "signatures/buried_bolt", "signatures/make_a_wish"]:
+		elif path in ["signatures/full_bloom", "signatures/coil_shot", "signatures/buried_bolt", "signatures/make_a_wish"]:
 			_duel._moves.lines.gain(0, 1)
 		elif path == "signatures/lions_tooth":
 			_duel._moves._set_flowers(1)

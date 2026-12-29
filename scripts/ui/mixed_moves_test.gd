@@ -9,7 +9,7 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const MIXED: Dictionary = {
-	"fire/pass_the_torch": ["agnello", "falena", "furetto_mascherato"], "metal/whetstone": ["pipistrello", "tartaruga_cyborg"], "body/stampede": ["agnello", "cervo", "leone", "talpa_geode"],
+	"fire/pass_the_torch": ["agnello", "falena", "furetto_mascherato", "upupa"], "metal/whetstone": ["pipistrello", "tartaruga_cyborg"], "body/stampede": ["agnello", "cervo", "elefante", "leone", "talpa_geode"],
 	"nature/taproot": ["cervo", "coniglio", "leone", "lumaca_felce"], "corruption/bloodletting": ["axolotl", "coniglio", "pipistrello", "tasso_occhi"], "lightning/live_wire": ["barracuda", "lemure", "scoiattolo"],
 	"water/flotsam": ["axolotl", "cavalluccio", "medusa_ciclope"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "lemure", "pipistrello", "scoiattolo"],
 }

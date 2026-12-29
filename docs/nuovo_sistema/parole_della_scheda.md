@@ -1100,6 +1100,38 @@ Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
 
+#### Elefante d’argilla
+
+Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 85 | 30 | 65 | 65 | 60 | 15 | 80 | 40 | 25 |
+
+#### Pesce palla
+
+Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 60 | 35 | 40 | 65 | 20 | 40 | 75 | 70 | 45 |
+
+#### Upupa
+
+Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 70 | 50 | 60 | 60 | 45 | 40 | 35 | 25 | 60 |
+
+#### Formica corazzata
+
+Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
+
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.
@@ -1167,6 +1199,38 @@ Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
 | Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
+
+#### Elefante d’argilla
+
+Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 85 | 30 | 65 | 65 | 60 | 15 | 80 | 40 | 25 |
+
+#### Pesce palla
+
+Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 60 | 35 | 40 | 65 | 20 | 40 | 75 | 70 | 45 |
+
+#### Upupa
+
+Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 70 | 50 | 60 | 60 | 45 | 40 | 35 | 25 | 60 |
+
+#### Formica corazzata
+
+Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
 
 ### Gli ultimi dodici
 
@@ -1467,7 +1531,7 @@ Con due mosse sulla stessa statistica la cresci al massimo. Dove non ha nessuna 
 | Scoiattolo volante | Potenza, Affinità, Velocità d’attacco, Area, Velocità di movimento | Ricarica |
 | Clamidosauro | Potenza, Affinità, Ricarica, Area, Velocità di movimento, Difesa magica | Velocità d’attacco, Portata |
 | Elefante d’argilla | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Velocità d’attacco, Ricarica |
-| Pesce palla | Potenza, Affinità, Velocità di movimento, Vita, Difesa | Velocità d’attacco |
+| Pesce palla | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa | Velocità d’attacco |
 | Upupa | Potenza, Affinità, Area, Velocità di movimento, Vita | tutte coperte |
 | Formica corazzata | Potenza, Affinità, Area, Vita, Difesa, Difesa magica | Ricarica, Portata |
 | Cuculo | Potenza, Affinità, Velocità di movimento, Difesa magica | Velocità d’attacco |

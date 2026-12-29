@@ -1138,7 +1138,7 @@ Gatekeeper (stadio 1), Khamsin (stadio 3). Solo sue.
 
 ## Coniglio
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 L’amico immaginario. Di elemento Natura e Corruzione.
 
@@ -1227,7 +1227,7 @@ Peekaboo (stadio 1), Last Laugh (stadio 3). Solo sue.
 
 ## Leone
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il seminatore. Di elemento Aria e Natura.
 
@@ -1315,7 +1315,7 @@ Make a Wish (stadio 2), Lion’s Tooth (stadio 3). Solo sue.
 
 ## Lombrico
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il verme dei passi. Di elemento Fulmine e Terra.
 
@@ -1400,7 +1400,7 @@ Buried Bolt (stadio 1), Glass Quake (stadio 3). Solo sue.
 
 ## Squalo
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il maglio. Di elemento Metallo e Acqua.
 
@@ -1488,7 +1488,7 @@ Pile Driver (stadio 1), Full Throttle (stadio 3). Solo sue.
 
 ## Montone
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Da giovane una testa calda, crescendo una testa dura. Nasce di Fuoco e prende Terra allo stadio 3.
 
@@ -1572,7 +1572,7 @@ Hothead (stadio 1), Hardheaded (stadio 3). Solo sue.
 
 ## Scorpione
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 La zavorra. Nasce di Terra e prende Metallo allo stadio 2.
 
@@ -1657,7 +1657,7 @@ Ballast Drop (stadio 1), Lodestone (stadio 2). Solo sue.
 
 ## Pipistrello
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Il ghermitore. Nasce di Metallo e prende Corruzione allo stadio 3.
 
@@ -1746,7 +1746,7 @@ Talon Drop (stadio 1), Grim Visage (stadio 3). Solo sue.
 
 ## Axolotl
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Un sorriso carino che crescendo diventa un ghigno. Nasce di Corruzione e prende Acqua allo stadio 2.
 
@@ -1834,7 +1834,7 @@ Spare Gill (stadio 1), Gill Tide (stadio 2). Solo sue.
 
 ## Cavalluccio
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 La sentinella dai due occhi. Nasce di Acqua e prende Natura allo stadio 2.
 
@@ -1920,7 +1920,7 @@ Snout Shot (stadio 1), Drifting Garden (stadio 2). Solo sue.
 
 ## Cervo
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Il re del bosco. Nasce di Natura e prende Fulmine allo stadio 2.
 
@@ -2003,7 +2003,7 @@ Velvet Rub (stadio 1), Shedding Bolt (stadio 2). Solo sue.
 
 ## Scoiattolo volante
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Il batuffolo carico. Nasce di Fulmine e prende Aria allo stadio 2.
 
@@ -2088,7 +2088,7 @@ Hair Trigger (stadio 1), Updraft Glide (stadio 2). Solo sue.
 
 ## Clamidosauro
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Lo spauracchio del bordo. Nasce di Aria e prende Fuoco allo stadio 3.
 
@@ -2174,7 +2174,7 @@ Frill Fright (stadio 1), Corona Dash (stadio 3). Solo sue.
 
 ## Elefante d’argilla
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua allo stadio 3.
 
@@ -2182,6 +2182,7 @@ Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua al
 
 | | |
 | --- | --- |
+| Stadi | Impastino, Mastargilla, Elefonte |
 | Elementi | Terra e Acqua |
 | Zona | Perimetro |
 | Parti del corpo | Corpo; proboscide (afferra come un tentacolo) e zanne dallo stadio 2; terzo occhio allo stadio 3 |
@@ -2192,7 +2193,7 @@ Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua al
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male. Tutti i mostri a confronto.
 
@@ -2256,13 +2257,13 @@ Clay Cast (stadio 1), Memory Lane (stadio 3). Solo sue.
 | Stampede | Sì, dallo stadio 2 | Pesante e largo. Allo stadio 3 sta seduto, ma si alza quando serve. |
 | Flotsam | Sì, dallo stadio 3 | Allo stadio 3 siede già in mezzo alle onde. |
 | Flash Flood | Sì, dallo stadio 3 | Una proboscide piena, tutta in una volta. |
-| Mud Pack | Sì, livello da decidere | È fatto di argilla, e gli elefanti si spalmano il fango da soli. |
+| Mud Pack | Sì, livello 5 | È fatto di argilla, e gli elefanti si spalmano il fango da soli. |
 
 ---
 
 ## Pesce palla
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Più si gonfia, più i suoi aculei bruciano. Nasce di Acqua e prende Fuoco allo stadio 2.
 
@@ -2270,9 +2271,10 @@ Più si gonfia, più i suoi aculei bruciano. Nasce di Acqua e prende Fuoco allo 
 
 | | |
 | --- | --- |
+| Stadi | Bollicino, Spinampa, Balardente |
 | Elementi | Acqua e Fuoco |
 | Zona | Campo |
-| Parti del corpo | Aculei, pinna di coda |
+| Parti del corpo | Aculei; allo stadio 3 è una balena, con la coda grande |
 
 ### La sua Meccanica: Paura
 
@@ -2280,7 +2282,7 @@ Si gonfia quando ha paura: se il domatore viene ferito, o se un élite sta per a
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé. Tutti i mostri a confronto.
 
@@ -2309,7 +2311,7 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Whiplash | No | Code larghe o rigide: schiaffeggiano, non frustano. |
-| Tail Sweep | No | Da piccolo la coda è grande quanto lui, ma gonfiandosi resta una pinna dietro una palla. |
+| Tail Sweep | Sì, dallo stadio 3 | Allo stadio 3 ha il corpo lungo e una coda da balena, larga e forte. |
 | Chomp | No | La bocca c’è, ma nei disegni non ha denti. |
 
 #### Di elemento
@@ -2320,15 +2322,15 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 | Flame Lance | No | Le fiamme sono sulle punte di tutti gli aculei, e guardano da ogni parte. |
 | Hot Breath | Sì, dallo stadio 2 | Si gonfia e butta fuori tutto dalla bocca tonda. Dallo stadio 2 quello che esce è rovente. |
 | Blaze Trail | No | È una palla con le pinne piccole: galleggia, non scatta. |
-| Lava Flow | No | Le sue fiamme sono in cima agli aculei: si staccano, non colano. |
+| Lava Flow | Sì, livello 13 | La lava ce l’ha nella pancia, si vede: apre la bocca e cola. |
 | Fan the Flames | Sì, dallo stadio 2 | La pinna della coda è un ventaglio. È di Fuoco dallo stadio 2. |
 | Powder Keg | Sì, dallo stadio 2 | È lui stesso una bomba: tondo, gonfio, e dallo stadio 2 fuma. |
 | Wildfire | No | Ha tante fiammelle separate, una per aculeo: non fanno un incendio. |
 | Water Jet | Sì, dall’inizio | Si gonfia d’acqua e la spruzza dalla bocca tonda. |
 | Sea Spray | Sì, dall’inizio | Ha una coda a ventaglio quasi grande quanto lui: con un colpo spruzza tutti. |
-| Rogue Wave | No | Galleggia, e ha le pinne piccole: spruzza, ma non sposta tanta acqua. |
+| Rogue Wave | Sì, livello 14 | Allo stadio 3 è una balena: basta che si muova e fa un’onda. |
 | Ripple | Sì, dall’inizio | Quando si gonfia, spinge l’acqua da tutte le parti. |
-| Downpour | No | Dallo stadio 2 dalla testa gli sale fumo, non una nuvola di pioggia. |
+| Downpour | Sì, livello 15 | Soffia in alto come una balena, e l’acqua ricade. |
 | Bubble Guard | Sì, dall’inizio | Bocca tonda e guance piene d’aria: è nato per soffiare bolle. |
 | Hot Spring | Sì, dallo stadio 2 | Acqua e Fuoco insieme: la pozza la scalda davvero. |
 | Ebb Tide | No | Dallo stadio 2 brucia, e quello che brucia non torna com’era. |
@@ -2343,7 +2345,7 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 
 ## Upupa
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 La fiamma che sboccia in un fiore. Nasce di Fuoco e prende Natura allo stadio 3.
 
@@ -2351,6 +2353,7 @@ La fiamma che sboccia in un fiore. Nasce di Fuoco e prende Natura allo stadio 3.
 
 | | |
 | --- | --- |
+| Stadi | Upupilla, Upupira, Florupupa |
 | Elementi | Fuoco e Natura |
 | Zona | Attorno |
 | Parti del corpo | Becco, cresta; ali aperte allo stadio 3 |
@@ -2361,7 +2364,7 @@ Ogni nemico che cade mentre brucia lascia un mucchietto di cenere. L’upupa pu�
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto. Tutti i mostri a confronto.
 
@@ -2403,7 +2406,7 @@ Rekindle (stadio 1), Full Bloom (stadio 3). Solo sue.
 | Hot Breath | No | Da un becco così sottile esce un getto stretto, non un soffio largo. Per lei c’è Flame Lance. |
 | Blaze Trail | No | Ha le ali anche lei, ma sono di piume: di fuoco ha solo la cresta. Volando non lascia niente a terra. |
 | Lava Flow | No | La cresta fa scintille leggere, che volano via. |
-| Fan the Flames | Sì, dallo stadio 3 | Allo stadio 3 apre le ali: larghe, a strisce, proprio come due ventagli. |
+| Fan the Flames | Sì, livello 8 | La cresta aperta è già un ventaglio. Allo stadio 3 apre anche le ali, larghe e a strisce. |
 | Powder Keg | No | Le scintille della cresta sono piccole e leggere: bruciano, non esplodono. |
 | Wildfire | Sì, dallo stadio 2 | Dalla cresta cadono scintille, e il fuoco si allarga come un fiore che si apre. |
 | Spore Burst | Sì, dallo stadio 3 | L’upupa vera difende il nido con un odore terribile. Il suo fiore fa lo stesso. |
@@ -2426,7 +2429,7 @@ Rekindle (stadio 1), Full Bloom (stadio 3). Solo sue.
 
 ## Formica corazzata
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Il guscio verde che crescendo diventa pietra. Nasce di Natura e prende Terra allo stadio 2.
 
@@ -2434,6 +2437,7 @@ Il guscio verde che crescendo diventa pietra. Nasce di Natura e prende Terra all
 
 | | |
 | --- | --- |
+| Stadi | Mollica, Formaglia, Formidabile |
 | Elementi | Natura e Terra |
 | Zona | Campo |
 | Parti del corpo | Morso (le mandibole), corpo e guscio |
@@ -2444,7 +2448,7 @@ Il nemico che morde prende il suo odore: è la preda, e i compagni lo attaccano 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve. Tutti i mostri a confronto.
 
@@ -2478,7 +2482,7 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 | Bodyguard | Sì, dallo stadio 2 | Il guscio si fa pietra allo stadio 2. Allo stadio 3 la corazza della testa è uno scudo. |
 | Tangle | No | Le antenne sentono, non afferrano. |
 | Backlash | Sì, dallo stadio 2 | Il guscio diventa di pietra allo stadio 2. È nata per reggere i colpi. |
-| Feast | Sì, livello 6 | Mandibole grandi già al primo stadio. |
+| Feast | Sì, livello 5 | Mandibole grandi già al primo stadio. |
 
 #### Di elemento
 
@@ -2505,7 +2509,7 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Mud Pack | Sì, dallo stadio 2 | Ripara i compagni come ripara il formicaio. |
-| Nectar Theft | Sì, livello da decidere | Porta a casa quello che trova e lo divide. |
+| Nectar Theft | Sì, livello 7 | Porta a casa quello che trova e lo divide. |
 
 ---
 
@@ -3213,6 +3217,7 @@ Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto l
 | Barracuda | 13 | 2 | 2 |
 | Falena | 13 | 3 | 3 |
 | Lombrico | 13 | 4 | 5 |
+| Pesce palla | 13 | 4 | 2 |
 | Tasso | 13 | 3 | 3 |
 | Axolotl | 12 | 3 | 4 |
 | Cervo | 12 | 1 | 2 |
@@ -3238,5 +3243,4 @@ Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto l
 | Istrice | 9 | 1 | 3 |
 | Lemure | 9 | 2 | 2 |
 | Lucciola | 9 | 3 | 2 |
-| Pesce palla | 9 | 4 | 2 |
 | Upupa | 9 | 3 | 3 |

@@ -307,7 +307,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un’onda larga che ferisce i nemici, li raccoglie e li lascia tutti ammucchiati più in là.
 
-In italiano: Onda anomala. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Onda anomala. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 7. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -398,9 +398,9 @@ No la bozza dice da obiettivo
 
 #### Pesce palla
 
-No solo dal disegno
+Sì, livello 14 nuovo
 
-Galleggia, e ha le pinne piccole: spruzza, ma non sposta tanta acqua.
+Allo stadio 3 è una balena: basta che si muova e fa un’onda.
 
 ### Effetto
 
@@ -606,7 +606,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 Una nuvola si mette sopra un nemico e lo segue dovunque va. Piove su di lui e su chi gli sta vicino.
 
-In italiano: Acquazzone. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 6. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Acquazzone. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 7. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -697,9 +697,9 @@ La sua acqua fa parte del corpo: sono le branchie e la coda. Non la manda in cie
 
 #### Pesce palla
 
-No solo dal disegno
+Sì, livello 15 nuovo
 
-Dallo stadio 2 dalla testa gli sale fumo, non una nuvola di pioggia.
+Soffia in alto come una balena, e l’acqua ricade.
 
 ### Effetto
 

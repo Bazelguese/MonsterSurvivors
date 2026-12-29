@@ -341,7 +341,10 @@ func _quietly(figure: RigFigure, seconds: float) -> float:
 			shown.append(1 if figure.body.is_shown(i) else 0)
 		await get_tree().process_frame
 		left -= get_process_delta_time()
-		worst = maxf(worst, _farthest(figure, before, shown))
+		var far: float = _farthest(figure, before, shown)
+		if far >= CALM_STEP and OS.get_cmdline_user_args().has("--tell"):
+			print("      scatto a %.2f secondi dalla fine: %s, %.0f pixel" % [left, _mover, far])
+		worst = maxf(worst, far)
 	return worst
 
 

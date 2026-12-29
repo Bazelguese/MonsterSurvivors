@@ -7607,3 +7607,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Corretto anche: la mira prometteva più nemici di quelli presi con Hoist (ne lancia uno: si accende solo lui) e con Corona Dash (contava chi sta nel buco dell'anello).
 - **Verificato**: 397 prove, poi rifatte quelle toccate sul gioco unito. Restano rosse, uguali nel ramo principale da solo: uno stacco della telecamera nella scena di mezzanotte (`test_zones_checks --only=rise`), la Testata del boss (`test_duel_boss_attacks --only=wait --part=1/4`), la presa chiesta al Padrone, che non ce l'ha (`--only=grab --boss=padrone`). Con un altro seme (`--seed=77`) l'anteprima di Khamsin in fondo a una coda di quattro dice due nemici in meno: non guardato.
 - Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; i nomi delle linee; il quinto gruppo, che comincia da una pagina da approvare.
+
+## 2026-12-29 — Il quinto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Elefante d'argilla (Impastino, Mastargilla, Elefonte), pesce palla (Bollicino, Spinampa, Balardente), upupa (Upupilla, Upupira, Florupupa) e formica corazzata (Mollica, Formaglia, Formidabile): pagina approvata da Davide ("Sì"). Otto firme, dodici passive, e Pinpoint, l'ultima mossa di corpo che mancava; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 28, le mosse 161.
+- Pezzi nuovi: le impronte colorate dell'elefante (ogni mossa di un compagno ne lascia una), il pesce palla che si gonfia di paura e poi rimbalza da un nemico all'altro, la cenere di chi muore bruciando che si riaccende o fiorisce, la preda della formica che i compagni attaccano per prima.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Disegni, corse che tengono il passo e andature da élite fatti per tutti e quattro.
+- Corretto col giro di prove: con la formica in squadra le carte del level-up davano un errore; elefante e upupa facevano uno scatto quando si impaurivano; Boccone indigesto decide al momento del colpo, come promette la carta.

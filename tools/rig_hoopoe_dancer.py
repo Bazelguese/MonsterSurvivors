@@ -17,6 +17,7 @@ FIRE = {"flame1": (2.0, 0.03, 0.9, 0.0), "flame2": (3.0, 0.05, 1.1, 0.2), "flick
         "flick4": (7.0, 0.13, 1.2, 0.35), "flick5": (7.0, 0.14, 1.4, 0.65), "flick6": (7.0, 0.14, 1.3, 0.05), "flick7": (8.0, 0.14, 1.6, 0.45), "flick8": (8.0, 0.13, 1.5, 0.75), "flick9": (9.0, 0.16, 1.7, 0.3)}
 # Di quanto si allarga ogni lingua quando il fuoco si apre (al contrario: si stringe in una punta sola).
 OPEN = {"flick1": 10.0, "flick2": 16.0, "flick3": 16.0, "flick4": 6.0, "flick5": -4.0, "flick6": -12.0, "flick7": -18.0, "flick8": -18.0, "flick9": -12.0}
+QUIET = ("stanco", "teme", "pronto")     # gli umori che durano
 SPARKS = {"spark1": (0.75, 0.0, 3.0), "spark2": (0.9, 0.35, -5.0), "spark3": (0.8, 0.7, -4.0)}
 
 
@@ -53,6 +54,10 @@ def finish(title, clip, lines):
         back = np.clip((u - 0.62) / 0.38, 0, 1)
         gone = u < 0.6
         size = np.where(gone, 1 - out ** 5, np.sqrt(back)) * np.clip(lines.get("sparks", big) * 1.6 - 0.6, 0, 1.25)
+        if title in QUIET:
+            # Negli umori stanno spente e ferme: accese, passando da un umore all'altro si vedrebbero saltare indietro.
+            folded(clip, bone, np.zeros(n))
+            continue
         add(clip, f"{bone}.y", np.where(gone, 24 * out, -16 * (1 - back)))
         add(clip, f"{bone}.x", np.where(gone, aside * out * 1.6, -aside * 2.4 * (1 - back)))
         folded(clip, bone, size)

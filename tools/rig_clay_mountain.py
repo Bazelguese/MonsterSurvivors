@@ -94,6 +94,7 @@ def clips(r, bones, picture):
     # Impaurito: cosi' grosso, cerca di farsi piccolo: si abbraccia la pancia, si tappa gli occhi con le orecchie e ogni tanto ne alza una per sbirciare.
     peek = lambda low, up: f"0:{low} 1.3:{low} 1.5:{up} 2.0:{up} 2.12:{low} 2.4:{low}"
     do("teme", 2.4, loop=True, y=peek(-32, -26), x=lambda p: -8.0 + 1.0 * np.sin(TAU * 26 * p), roll=peek(9, 4), chest=peek(13, 7), head=peek(26, 8), an1=peek(-20, -14), an2=peek(-84, -78), an3=peek(-20, -10), show_fist_lungo=1.0, af1_x=-30.0, af1=peek(56, 50), af2=peek(50, 50), belly_y=lambda p: 6.0 + 2.2 * np.sin(TAU * 13 * p), **nose(peek(40, 30), peek(-0.55, -0.35)), ear_near=peek(4, -78), ear_near_largo=-1.86, ear_near2=0.0, ear_near2_largo=-1.86, ear_far=peek(28, 14), cloth=-8.0, lid=peek(1, 0))
+    made["teme"]["slow"] = (0.4, ["an1", "an2", "an3", "show_fist", "af1", "af2", "af3", "trunk1", "trunk2", "trunk3", "trunk4"])     # sono lunghe: arrivano piano, senza scatto
     # Pronto: passa il peso da un pugno all'altro, e la proboscide fa da pendolo.
     do("pronto", 1.7, loop=True, x=wave(6.0, 0.0, 1), y=lambda p: -23.0 + 3.0 * np.cos(TAU * 2 * p), roll=wave(5.0, 0.0, 1, 11.0), chest=wave(5.0, 0.1, 1, 4.0), head=wave(7.0, 0.55, 1, -4.0), belly_x=wave(5.0, 0.15, 1), belly_y=wave(3.0, 0.2, 2), trunk1=wave(18.0, 0.2, 1, 6.0), trunk2=wave(16.0, 0.3, 1, 8.0), trunk3=wave(20.0, 0.4, 1, 14.0), trunk4=wave(22.0, 0.5, 1), **flap(wave(9.0, 0.3, 2, 6.0)), cloth=wave(10.0, 0.2, 1, -4.0))
     near("pronto", 44.0, lambda p: 15.0 * np.clip(np.sin(TAU * (p + 0.02)), 0, 1) ** 1.5)
