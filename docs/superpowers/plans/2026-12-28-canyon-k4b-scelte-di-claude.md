@@ -133,7 +133,18 @@ Dove c'è scritto "fatto" ho percorso io quei tasti, partendo dal titolo, e ho g
 | **Il radar.** Riparti. **S** per 2 secondi, poi **D** per 4: il guado, più chiaro, è davanti a te a destra. Guarda in alto a destra. *(fatto)* | Il torrente è una striscia azzurra, e si interrompe dove c'è il guado. Vai verso la parete: è un arco color terra. I massi sono puntini, vanno cercati |
 | **La folla al guado.** Sempre lì, premi **F2** tre volte e aspetta. | Passano stretti nel guado e ti vengono addosso, senza ammassarsi in un angolo lontano. Il mucchio di prima si vedeva solo con 1000 nemici e un minuto fermo: giocando cadi molto prima. L'ho provato con un domatore che non cade |
 | **Chi colpiscono Piumetea e Voltino.** Mettiti con un masso o la parete da un lato e pochi nemici attorno. Guarda i colpi che volano | Vanno ai nemici liberi, non alla pietra. Se sono tutti dietro la pietra tirano lo stesso, e il colpo si ferma lì |
-| **Le creature evocate.** Al guado premi **F2** cinque volte e **muoviti**: fermo cadi in venti secondi. Dopo una quindicina di secondi Germolo può imparare **Sproutlings**: accetta. *(fatto fin qui)* Poi apri il Focus (**Spazio**) e lancialo su un nemico dietro un masso, o vicino al guado | Le tre creature si dividono e girano dai due lati del masso, o passano dal guado. Prima restavano ferme contro la pietra |
+| **Le creature evocate.** Germolo impara **Sproutlings** quando **50 nemici sono caduti sui suoi rovi**, le piante che si lascia dietro. Non dipende dal tempo: bisogna farseli correre dietro. I passi sono scritti sotto la tabella. *(fatto)* | I germogli verdi corrono lungo la parete, girano attorno alla punta e mordono i nemici dall'altra parte. Non restano fermi contro la pietra |
+
+**Le creature evocate, passo per passo.** Tieni la telecamera dritta: non toccare il mouse fino al passo 6.
+
+1. Riparti. **S** per 2 secondi, **D** per 7 (passi il guado), **W** per 6. Sei accanto alla punta sinistra della parete.
+2. Premi **F2** una volta sola: arrivano 100 nemici.
+3. Cammina in quadrato senza fermarti: **D**, **S**, **A**, **W**, 2 secondi l'uno, e ricomincia. I nemici ti inseguono e calpestano i rovi.
+4. Intanto si aprono delle schermate. Se è una carta, scegline una che **non** sia "Mossa nuova". Se Germolo o un altro può imparare una mossa, **rifiuta** (**3**), finché esce **Sproutlings**: quella **imparala** (**1**). Nelle mie prove usciva dopo 17-32 secondi di quadrato.
+5. Appena l'hai imparata, torna alla punta sinistra e passa dall'altra parte della parete: **W** poco più di un secondo, **D** poco più di un secondo, poi **S** finché tocchi la pietra. I nemici che ti inseguivano restano di là.
+6. **Subito** apri il Focus (**Spazio**), premi **F** (Sproutlings, la quarta mossa di Germolo), porta il mouse sui tuoi piedi e **clicca**. Richiudi con **Spazio**.
+
+Ho fatto questi passi dal titolo, con tasti e mouse e senza cure. Per il quadrato e per il giro attorno alla parete guardavo dov'ero e correggevo, come farai tu. **Sproutlings è uscita sempre, 22 volte su 22, e non sono mai caduto prima di lanciarla.** Lanciandola subito, 9 volte: **6 volte i germogli hanno doppiato la punta**; le altre 3 hanno corso lungo la pietra verso la punta, ma si sono fermati prima, perché i nemici arrivavano già da quella parte. Se ti capita, aspetta che si ricarichi (circa 14 secondi), rifai il giro della punta e riprova. **Non premere altri F2** prima di lanciarla: con tanti nemici dalla tua parte i germogli mordono quelli. Il passaggio dal guado così non l'ho visto: lì hanno sempre trovato nemici dalla loro parte. Quello l'ho visto solo mettendo io creature e preda.
 
 **Gli fps, la cosa che mi serve di più.** Si leggono con **F1**.
 
