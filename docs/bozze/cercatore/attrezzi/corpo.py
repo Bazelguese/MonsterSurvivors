@@ -196,7 +196,7 @@ BODIES = dict(a=accucciato, b=pieno, c=cappio)
 
 
 def look(name, step=.026, target=None, size=430, eyes=((25, 8), (0, 4), (78, 6), (155, 12))):
-    c = BODIES[name](); v, f = mesh(c, (-2, -.15, -1.7), (2, 4.3, 2.1), step)
+    c = BODIES[name](); v, f = mesh(c, (-2.4, -.15, -1.7), (2.4, 4.6, 2.3), step)
     if target: v, f = light(v, f, target)
     form = dressed(c, (v, f)); at, h = c.view; at = np.array(at, float); row = []
     for a, e in eyes: A, E = np.radians(a), np.radians(e); row.append(together([c], [form], at + V(np.sin(A) * np.cos(E), np.sin(E), np.cos(A) * np.cos(E)) * h * 2.9, at, size, int(size * 1.15), 24, COL))

@@ -7526,3 +7526,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Davide: "Sì unisci e poi direi di passare al prossimo boss che dici?" (la PR 192 del Coro è unita) e "Ok sì e migliora il modello" alla proposta di Claude: Il Cercatore, tre bozze ferme prima del modello, pensandolo al posto dello Squalo.
 - Fatto: tre corpi scolpiti con gli attrezzi del Padrone, 6800 triangoli l'uno, fotografati nella radura del duello (`docs/bozze/cercatore/tre_corpi.jpg`): le mani nella pancia, il volto sotto la pelle, il cappio. Via il bordo di carne, gli spuntoni e la pancia piena di occhi della tavola di dicembre, che somigliava alla gabbia de L'ultimo domatore.
 - Nel gioco non è cambiato niente. Aperto: quale corpo sceglie Davide; poi progetto scritto, modello vero e la testa che esce a metà vita.
+
+## 2026-12-29 — Il Cercatore: il corpo della prima tavola, riscolpito
+
+- Davide, viste le tre bozze: "Mi piaceva 1 con tanti occhi dentro, il modello che avevi fatto la prima volta andava bene volevo solo migliorarlo". Quindi si tiene quella forma: costole che si chiudono come dita, speroni d'osso a gomiti e ginocchia, torace lungo, dieci paia d'occhi nel buio, la testa che esce col collare tra i denti.
+- Fatto: riscolpito prima e dopo metà vita, 7300 e 7600 triangoli, fotografato nella radura (`docs/bozze/cercatore/corpo.jpg`). Nel gioco non è cambiato niente.
+- Aperto: il suo giudizio sul corpo; poi il progetto scritto e il modello con le ossa. Dal campo largo il collo copre ancora circa mezza pancia.
