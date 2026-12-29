@@ -31,7 +31,7 @@ const EVIL_EYE: TechniqueData = preload("res://data/moves/body/evil_eye.tres")
 ## sceglie da sé, tirando a caso, chi colpire.
 const BY_CHANCE: PackedStringArray = ["thunderhead", "downpour", "crystal_shower", "needlestorm", "stormcatcher"]
 ## Le cose che restano in campo dopo il lancio, elenco per elenco (CombatSystem).
-const LEFTOVERS: PackedStringArray = ["_burns", "_vortices", "_rains", "_traps", "_living", "_brambles", "_springs", "_end_bursts", "_pull_bursts", "_lures", "_wires", "_clouds", "_storms", "_growing_areas", "_echoes"]
+const LEFTOVERS: PackedStringArray = ["_burns", "_vortices", "_rains", "_traps", "_living", "_brambles", "_springs", "_end_bursts", "_pull_bursts", "_lures", "_wires", "_clouds", "_storms", "_growing_areas", "_echoes", "_wards"]
 const SEED: int = 20261222
 ## Quanti secondi veri si aspetta il momento di una schermata.
 const SHOT_LIMIT: float = 60.0

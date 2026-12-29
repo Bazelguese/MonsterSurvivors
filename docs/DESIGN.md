@@ -641,6 +641,18 @@ Coi compagni giusti sono i numeri dei primi due gruppi. Con tasso e lemure lo sc
 - **Passive:** Porta in giro (a collare aperto gli stati di chi viene spinto passano, per metà del tempo, a chi sta dietro; nel duello gli stati del boss ricominciano da capo, una volta l'uno), Risveglio brusco (chi si riprende da paura o stordimento resta sbilanciato: la prossima mossa lo stende), Camaleonte (nascosta: nella raffica la sua mossa prende l'elemento di quella prima).
 - **Evoluzione:** 50 nemici spaventati con Frill Fright, o livello 6; poi 60 secondi a collare aperto con almeno 5 nemici davanti, o livello 12.
 
+*Misurato (2026-12-29, livello 12, boss di sempre, 60 duelli; duelli vinti intervenendo a caso / scegliendo bene, e giri in media scegliendo bene; furetto, medusa e tartaruga nello stesso momento: 92 / 100%, 6,8 giri):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Clamidosauro, medusa, tartaruga | 100 / 100% | 8,2 |
+| Cervo, colibrì, lombrico | 87 / 98% | 8,4 |
+| Scoiattolo, colibrì, squalo | 88 / 83% | 6,4 |
+| Cavalluccio, tartaruga, cervo | 90 / 93% | 9,6 |
+| I quattro insieme (Stratega) | 98 / 98% | 8,5 |
+
+Vincono quanto gli altri, in due o tre giri in più: tre di loro disturbano più di quanto colpiscano.
+
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 
 ### Il roster di prima (tolto dal gioco il 2026-12-03)
