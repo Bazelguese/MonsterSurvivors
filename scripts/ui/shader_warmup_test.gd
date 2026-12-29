@@ -7,8 +7,9 @@ const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres
 ## Quelli del duello e della vetrina delle mappe non servono alla partita, e nemmeno la polvere in cui si
 ## disfa il boss: succede solo nel duello.
 ## Gli habitat ("habitat") sono di "Chi ti segue?", prima della partita: si preparano lì, mentre è buio.
-## Il Coro si vede solo nella sua vetrina; i brandelli del Padrone, quando si strappa la faccia, solo nel duello.
-const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "hub_", "wilds", "habitat"]
+## Il Coro si vede solo nella sua vetrina; i brandelli del Padrone, quando si strappa la faccia, e la stoffa con
+## cui tira a sé chi prende ("leash_") solo nel duello.
+const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "hub_", "wilds", "habitat", "leash_"]
 ## Quelli del canyon che si usano solo nella sua vetrina.
 const SHOWCASE: PackedStringArray = ["map_figure.gdshader", "map_measure.gdshader", "map_silhouette.gdshader"]
 
