@@ -35,6 +35,8 @@ extends Resource
 ## Quanto vale ogni nemico preso (al più most_caught), e quanto pesano: ogni grado di giro, il mostro coperto dal
 ## terreno, le cose solide davanti, quelle fra lui e il bersaglio, ogni nemico davanti a lui.
 @export var caught_weight: float = 0.42
+## Prenderne almeno uno vale di più: una mossa provata a vuoto non dice niente.
+@export var first_caught: float = 1.6
 @export var most_caught: int = 8
 @export var turn_weight: float = 0.005
 @export var hidden_weight: float = 1.5

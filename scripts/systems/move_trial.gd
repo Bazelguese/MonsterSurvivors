@@ -176,7 +176,8 @@ func _aim() -> void:
 		var off: float = _config.way_step * ceili(n * 0.5) * (1.0 if n % 2 == 0 else -1.0)
 		for reach: float in reaches:
 			var points: PackedVector2Array = _points(from + off, reach)
-			var score: float = minf(_count_inside(points), _config.most_caught) * _config.caught_weight - absf(off) * _config.turn_weight
+			var count: int = _count_inside(points)
+			var score: float = mini(count, _config.most_caught) * _config.caught_weight + (_config.first_caught if count > 0 else 0.0) - absf(off) * _config.turn_weight
 			# Gli altri conti tolgono e basta.
 			if score > most:
 				score -= _cost(from + off, reach, points, middle, solids, boxes)

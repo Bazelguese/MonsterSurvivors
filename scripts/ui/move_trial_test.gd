@@ -243,6 +243,8 @@ func _all_moves_checks() -> void:
 	var off: PackedStringArray = PackedStringArray()
 	var slow: float = 0.0
 	var count: int = 0
+	var missed: int = 0
+	var could: int = 0
 	for k: int in range(int(part[0]) - 1, all.size(), int(part[1])):
 		var began: int = Time.get_ticks_usec()
 		_scene.on_move_watched(who, _squad.monsters[who], _squad._stage[who], all[k])
@@ -251,6 +253,9 @@ func _all_moves_checks() -> void:
 		await _watch(100)
 		if _drawn == 0:
 			empty.append(all[k].display_name)
+		if all[k].hurts() and _trial()._near.size() > 0 and all[k].full_reach() > 3.0:
+			could += 1
+			missed += int(_trial().caught().is_empty())
 		if _flashed != _trial().caught().size():
 			off.append("%s %d/%d" % [all[k].display_name, _flashed, _trial().caught().size()])
 		var points: PackedVector2Array = _trial().aim()
@@ -258,6 +263,7 @@ func _all_moves_checks() -> void:
 			off.append("%s va in %s" % [all[k].display_name, points[3]])
 	_check("%d mosse del gioco, provate: di ognuna si vede il disegno" % count, empty.is_empty(), str(empty))
 	_check("e chi è preso lampeggia", off.is_empty(), str(off.slice(0, 8)))
+	_check("quasi mai a vuoto, se attorno c'è qualcuno", missed <= could / 8, "%d su %d" % [missed, could])
 	_check("scegliere da che parte lanciarla costa meno di 60 millesimi", slow < 60.0, "%.0f" % slow)
 	await _key(KEY_3)
 	await _until_plays()
