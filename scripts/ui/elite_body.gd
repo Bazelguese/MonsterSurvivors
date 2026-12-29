@@ -15,13 +15,12 @@ var body: RigBody
 
 var _skin: ShaderMaterial
 var _shade: ShaderMaterial
-var _tall_share: float = 1.0
 var _doing: Doing = Doing.WALK
 # Secondi che mancano perché il gesto si possa interrompere.
 var _busy: float = 0.0
 var _gait: int = -1
 var _gaits: Array[StringName] = []
-# Quanto va ogni passo per una figura alta 1.
+# Quanto va ogni passo quando il disegno è grande 1.
 var _gait_speeds: PackedFloat32Array = PackedFloat32Array()
 var _speed: float = 0.0
 var _last: Vector2 = Vector2.INF
@@ -48,11 +47,10 @@ func build(rig: RigData, look: Array, corruption: CorruptionConfig, shade_config
 	body = EvolutionView.add_body(self, rig, _skin, _shade)
 	body.keep_open(look[2])
 	body.clip_ended.connect(_on_clip_ended)
-	_tall_share = EvolutionCast.figure_size(rig, 1.0).y
 	var found: Array = []
 	for role: String in config.gaits:
 		if rig.roles.has(role):
-			found.append([body.ground_speed(_clip(role), _tall_share), _clip(role)])
+			found.append([body.ground_speed(_clip(role), 1.0), _clip(role)])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for one: Array in found:
 		_gait_speeds.append(one[0])
@@ -157,7 +155,7 @@ func _choose(pose: ElitePose) -> void:
 	if _doing == Doing.WALK or _doing == Doing.FLINCH:
 		if pose.stagger > _stagger:
 			_doing = Doing.FLINCH
-			body.pace = 1.0
+			body.pace = maxf(body.clip_seconds(_clip("hurt")) / config.flinch_seconds, 1.0)
 			body.play(_clip("hurt"), 0.05)
 		elif pose.struck and _doing == Doing.WALK:
 			_act("hit", PackedFloat32Array([0.0, config.touch_seconds.x, config.touch_seconds.y, config.touch_seconds.z]), 0.05)
@@ -174,7 +172,12 @@ func _begin_charge(pose: ElitePose) -> void:
 	# Chi salta o carica stacca quando comincia a muoversi, e colpisce arrivando.
 	if pose.flight.y > 0.0:
 		hit = clampf(pose.flight.y, 0.02, maxf(_due_in - 0.05, 0.02))
-	_act(role, PackedFloat32Array([_due_in - hit, hit, config.after_seconds.x, config.after_seconds.y]), config.blend_seconds)
+	if config.held_roles.has(role):
+		# Si mette in posa, e la tiene finché il segno non scatta.
+		var up: float = minf(config.held_rise, _due_in * 0.5)
+		_act(role, PackedFloat32Array([up, _due_in - up, config.after_seconds.x + config.after_seconds.y]), config.blend_seconds)
+	else:
+		_act(role, PackedFloat32Array([_due_in - hit, hit, config.after_seconds.x, config.after_seconds.y]), config.blend_seconds)
 	_doing = Doing.CHARGE
 	_due_move = null
 
@@ -208,13 +211,14 @@ func _rise(seconds: float) -> void:
 
 # Il passo più lento che ci sta dietro senza correre troppo: così i piedi non scivolano.
 func _walk(side: float) -> void:
-	var tall: float = side * _tall_share
 	var wanted: int = -1
 	if _speed > config.move_min_speed and not _gaits.is_empty():
 		wanted = _gaits.size() - 1
+		# Un po' di margine perché non cambi di continuo, ma non se intanto quello che fa va già al rallentatore.
+		var steady: bool = _gait >= 0 and _speed > _gait_speeds[_gait] * side * config.pace_lazy
 		for k: int in _gaits.size():
-			var room: float = 1.0 - config.gait_room if k < _gait else 1.0
-			if _speed <= _gait_speeds[k] * tall * config.pace_max * room:
+			var room: float = 1.0 - config.gait_room if steady and k < _gait else 1.0
+			if _speed <= _gait_speeds[k] * side * config.pace_max * room:
 				wanted = k
 				break
 	if wanted != _gait:
@@ -223,7 +227,7 @@ func _walk(side: float) -> void:
 		var named: StringName = _clip("stand") if wanted < 0 else _gaits[wanted]
 		_gait = wanted
 		body.play(named, config.blend_seconds, share * body.clip_seconds(named))
-	body.pace = 1.0 if wanted < 0 else clampf(_speed / (_gait_speeds[wanted] * tall), config.pace_min, config.pace_max)
+	body.pace = 1.0 if wanted < 0 else clampf(_speed / (_gait_speeds[wanted] * side), config.pace_min, config.pace_max)
 
 
 func _walk_again() -> void:
@@ -280,4 +284,4 @@ func gait() -> StringName:
 
 ## Quanto scivolano i piedi: strada vera meno strada del passo, in unità al secondo.
 func slip(side: float) -> float:
-	return absf(_speed - _gait_speeds[_gait] * side * _tall_share * body.pace) if _gait >= 0 else 0.0
+	return absf(_speed - _gait_speeds[_gait] * side * body.pace) if _gait >= 0 else 0.0

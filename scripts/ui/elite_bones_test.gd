@@ -1,21 +1,39 @@
 extends "res://scripts/ui/elite_return_test.gd"
 ## Prova degli élite con le ossa (scenes/tests/test_elite_bones.tscn; progetto in
 ## docs/superpowers/specs/2026-12-29-elite-con-le-ossa-design.md), nella partita vera.
-## Aperta da sola, senza opzioni, si gioca: nell'arena torna sempre un furetto élite, con un po' di folla e senza
+## Aperta da sola, senza opzioni, si gioca: nell'arena passano gli élite di tutte le linee, uno alla volta, con un po' di folla e senza
 ## livelli da salire (F6 mette e toglie le ossa, per confronto).
-## Dopo --: --quit-at-end; --in=arena|moor|canyon; --only=<gruppi separati da virgola> fra nascita, passo, colpi,
+## Dopo --: --quit-at-end; --in=arena|moor|canyon|wood; --line=<linea> (i nomi sono quelli di LINES; da lanciare più linee insieme); --only=<gruppi separati da virgola> fra nascita, passo, colpi,
 ## tacca, terra, battuto, aspetto, tasto, tanti, partita; con lo schermo finto --shots=<cartella> fotografa i momenti (--old
-## col disegno di prima, --hour=0|1|2) e --tour gira il filmato (--write-movie; --old).
+## col disegno di prima, --hour=0|1|2) e --tour gira il filmato (--write-movie; --old); --tour --lines=<linee separate da virgola>
+## ne passa più d'una, col nome: cammina e fa le sue due mosse.
 
 const SEEN: Array[StringName] = [&"light_spots", &"light_glows", &"light_gain", &"burst_amount", &"focus_a", &"focus_b", &"area_radius", &"clear_radius", &"icon_radius", &"see_through_share", &"front_gap", &"icons_off"]
 
+## Ogni linea: il passo da élite e i movimenti delle sue due mosse. Una linea nuova va aggiunta qui.
+const LINES: Dictionary[String, Array] = {
+	"fire": ["prowl", "leap", "tail"], "earth": ["run", "hit", "call"], "metal": ["run", "leap", "place"], "corruption": ["prowl", "hit", "cast"],
+	"water": ["prowl", "call", "call"], "air": ["prowl", "cast", "hit"], "nature": ["run", "call", "cast"], "lightning": ["run", "cast", "call"],
+	"falena": ["prowl", "cast", "cast"], "scarabeo": ["prowl", "cast", "leap"], "barracuda": ["prowl", "cast", "cast"], "sfinge": ["prowl", "place", "cast"],
+	"coniglio": ["prowl", "cast", "cast"], "leone": ["prowl", "cast", "cast"], "lombrico": ["run", "cast", "place"], "squalo": ["prowl", "cast", "leap"],
+}
+
+## Chi di suo ha le zampe a terra ma da élite scivola sospeso.
+const HOVERS: PackedStringArray = ["falena"]
+
 var _bones: EliteBones
+# La linea di cui parla la prova (--line=).
+var _kin: String = "fire"
+# In battaglia passano tutte, una dopo l'altra (tranne con --line=): a che punto si è.
+var _turn: int = 0
 var _attacks: EliteAttacks
 
 
 func _run() -> void:
 	await _open()
 	_bones = _main.get_node(^"EliteBones") as EliteBones
+	if LINES.has(_element):
+		_kin = _element
 	_attacks = _main.get_node(^"EliteAttacks") as EliteAttacks
 	if OS.get_cmdline_user_args().is_empty():
 		RenderingServer.render_loop_enabled = true
@@ -33,7 +51,10 @@ func _run() -> void:
 		for named: String in ["Squad", "Projectiles"]:
 			_main.get_node(named).process_mode = Node.PROCESS_MODE_DISABLED
 	if _has("--tour"):
-		await _film()
+		if _lines_asked().is_empty():
+			await _film()
+		else:
+			await _film_lines()
 	elif not _shots.is_empty():
 		await _shoot()
 	else:
@@ -50,9 +71,9 @@ func _run() -> void:
 
 # --- Attrezzi ---
 
-# Un furetto élite col suo corpo già addosso, che non attacca finché non lo si chiede.
+# Un élite di quella linea col suo corpo già addosso, che non attacca finché non lo si chiede.
 func _born(side: float = 3.0, ahead: float = 1.0) -> int:
-	var id: int = _elite("fire", side, ahead)
+	var id: int = _elite(_kin, side, ahead)
 	_attacks._elites[id]["cooldown"] = INF
 	_horde.enemy_types[_horde._type[_index(id)]].monster.rig_at(2)
 	for n: int in 200:
@@ -105,6 +126,11 @@ func _attack_with(id: int, move: int) -> void:
 			return
 
 
+# Da dove la sua prima mossa ci arriva.
+func _away() -> float:
+	return 3.4 if LINES[_kin][1] == "leap" else 1.8
+
+
 func _wipe() -> void:
 	for i: int in _horde._count:
 		if _horde._hp[i] > 0.0:
@@ -116,7 +142,17 @@ func _wipe() -> void:
 	await _clear()
 
 
-# Una battaglia che non finisce: un furetto élite alla volta, e un po' di folla.
+func _next_kin() -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--line="):
+			return _kin
+		if arg.begins_with("--from=") and _turn == 0:
+			_turn = arg.get_slice("=", 1).to_int()
+	_turn += 1
+	return LINES.keys()[(_turn - 1) % LINES.size()]
+
+
+# Una battaglia che non finisce: un élite alla volta, e un po' di folla.
 func _play(seconds: float, each_frame: Callable, crowd: int = 12) -> void:
 	for named: String in ["Squad", "Projectiles", "CombatSystem"]:
 		_main.get_node(named).process_mode = Node.PROCESS_MODE_INHERIT
@@ -134,7 +170,7 @@ func _play(seconds: float, each_frame: Callable, crowd: int = 12) -> void:
 		alone = 0.0 if there else alone + get_process_delta_time()
 		if alone > 2.5:
 			alone = 0.0
-			_elite("fire", 7.0, 2.0)
+			_elite(_next_kin(), 7.0, 2.0)
 		if others < crowd:
 			_horde.spawn(1)
 
@@ -249,10 +285,57 @@ func _film() -> void:
 	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
 
 
+func _lines_asked() -> PackedStringArray:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--lines="):
+			return arg.get_slice("=", 1).split(",")
+	return PackedStringArray()
+
+
+# Una linea dopo l'altra: arriva camminando, fa la prima mossa, poi la seconda. In alto chi è e cosa sta facendo.
+func _film_lines() -> void:
+	_set_hour()
+	_main.get_node(^"Squad").process_mode = Node.PROCESS_MODE_DISABLED
+	(_main.get_node(^"Squad") as Node3D).visible = false
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 100
+	var told: Label = Label.new()
+	told.position = Vector2(700, 36)
+	told.size = Vector2(520, 100)
+	told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	told.add_theme_font_size_override(&"font_size", 40)
+	told.add_theme_constant_override(&"outline_size", 12)
+	told.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	layer.add_child(told)
+	add_child(layer)
+	for named: String in _lines_asked():
+		_kin = named
+		RenderingServer.render_loop_enabled = false
+		var id: int = await _born(6.2, 0.4)
+		_horde._pos[_index(id)] = _tamer_at() + _horde._screen_side() * 6.2
+		await _frames(20)
+		RenderingServer.render_loop_enabled = true
+		var from: int = Engine.get_process_frames()
+		var kind: EnemyData = _attacks._elites[id]["kind"]
+		told.text = kind.monster.name_at(kind.stage - 1)
+		await _frames(105)
+		for move: int in 2:
+			told.text = "%s\n%s" % [kind.monster.name_at(kind.stage - 1), kind.elite_techniques[move].display_name]
+			_tamer.hp = _tamer.data.max_hp
+			if LINES[_kin][move + 1] != "leap":
+				_horde._pos[_index(id)] = _tamer_at() + _horde._screen_side() * minf(2.6, _horde._pos[_index(id)].distance_to(_tamer_at()))
+			await _attack_with(id, move)
+			await _frames(135)
+		print("TAGLIO %s %d %d" % [named, from, Engine.get_process_frames()])
+		RenderingServer.render_loop_enabled = false
+		_defeat(id)
+		await _wipe()
+
+
 # --- Controlli ---
 
 func _birth_checks() -> void:
-	var id: int = _elite("fire")
+	var id: int = _elite(_kin)
 	_attacks._elites[id]["cooldown"] = INF
 	var always: bool = true
 	var frames: int = 0
@@ -270,7 +353,12 @@ func _birth_checks() -> void:
 	_check("sta dove dice l'orda", _flat(figure.global_position).distance_to(_horde._pos[i]) < 0.01, "%.3f" % _flat(figure.global_position).distance_to(_horde._pos[i]))
 	_check("è grande come il disegno", absf(figure.body.scale.y - _horde._kind_draw_half[_horde._type[i]] * 2.0) < 0.001)
 	_check("ha i piedi sul terreno", absf(figure.global_position.y - TerrainData.ground(_horde.terrain, _horde._pos[i]).y) < 0.01)
-	var other: int = _elite("earth", -4.0)
+	# Una linea sola nell'elenco: le altre restano come prima.
+	var all_lines: EliteBonesConfig = _bones.config
+	_bones.config = all_lines.duplicate()
+	_bones.config.lines = [_horde.enemy_types[_horde._type[i]].monster] as Array[MonsterData]
+	var other: int = _elite("earth" if _kin != "earth" else "fire", -4.0)
+	_bones.config = all_lines
 	if other >= 0:
 		await _frames(40)
 		_check("chi non è nell'elenco resta un disegno intero", _bones.body_of(other) == null and not _signs_only(other) and _drawn(other) == 1)
@@ -282,6 +370,7 @@ func _walk_checks() -> void:
 	var id: int = await _born(9.0, 3.0)
 	await _frames(50)
 	var worst: float = 0.0
+	var pace: Vector2 = Vector2(INF, 0.0)
 	var gaits: Dictionary[StringName, int] = {}
 	var changes: int = 0
 	var was: StringName = &""
@@ -289,12 +378,21 @@ func _walk_checks() -> void:
 		await get_tree().process_frame
 		var figure: EliteBody = _figure(id)
 		worst = maxf(worst, figure.slip(figure.body.scale.y))
+		pace = Vector2(minf(pace.x, figure.body.pace), maxf(pace.y, figure.body.pace))
 		gaits[figure.gait()] = 1
 		if figure.gait() != was:
 			changes += 1
 			was = figure.gait()
-	_check("cammina col suo passo da élite", gaits.size() == 1 and gaits.has(&"incede"), str(gaits.keys()))
-	_check("i piedi non scivolano", worst < 0.12, "%.2f unità al secondo" % worst)
+	_check("cammina col suo passo da élite", gaits.size() == 1 and gaits.has(_gait_clip(id, LINES[_kin][0])), str(gaits.keys()))
+	_check("né al rallentatore né di corsa", pace.x > 0.7 and pace.y < 1.5, "%.2f-%.2f" % [pace.x, pace.y])
+	_check("il passo copre la strada che fa", worst < 0.12, "%.2f unità al secondo" % worst)
+	_horde._pos[_index(id)] = _tamer_at() + _horde._screen_side() * 9.0
+	await _frames(30)
+	var feet: Array = await _feet(id)
+	if feet.is_empty():
+		_check("sta sospeso: niente piedi a terra da guardare", HOVERS.has(_kin) or _figure(id).body.data.floats or _figure(id).body.data.legs.is_empty())
+	else:
+		_check("i piedi che poggiano restano dove sono", (feet[0] as float) < 0.22, "%.2f unità al secondo, %d appoggi" % feet)
 	_check("non cambia passo di continuo", changes == 1, "%d" % changes)
 	var figure: EliteBody = _figure(id)
 	var right: bool = _horde._facing_right[_index(id)] == 1
@@ -302,7 +400,7 @@ func _walk_checks() -> void:
 	# Rallentato: un passo più corto, sempre senza scivolare.
 	_horde._speed[_index(id)] = 0.6
 	await _frames(50)
-	_check("rallentato passa al passo corto", figure.gait() == &"cammina" and figure.slip(figure.body.scale.y) < 0.15, "%s, %.2f" % [figure.gait(), figure.slip(figure.body.scale.y)])
+	_check("rallentato fa passi più corti o più lenti", (figure.gait() == _gait_clip(id, "go") or figure.gait() == _gait_clip(id, LINES[_kin][0])) and figure.slip(figure.body.scale.y) < 0.15, "%s, %.2f" % [figure.gait(), figure.slip(figure.body.scale.y)])
 	_horde._speed[_index(id)] = 0.0
 	await _frames(40)
 	_check("fermo, sta fermo", _role(id) == "stand", _role(id))
@@ -313,7 +411,7 @@ func _walk_checks() -> void:
 	var galloped: bool = false
 	for n: int in 20:
 		await get_tree().process_frame
-		galloped = galloped or figure.gait() == &"galoppa" or figure.gait() == &"corre"
+		galloped = galloped or figure.gait() == _gait_clip(id, "gallop") or (figure.gait() == _gait_clip(id, "run") and LINES[_kin][0] != "run")
 	_check("spinto da un colpo non si mette a correre", not galloped)
 	# A gioco fermo resta nella posa.
 	_horde.on_sim_speed_changed(0.0)
@@ -325,11 +423,65 @@ func _walk_checks() -> void:
 	await _wipe()
 
 
+func _gait_clip(id: int, role: String) -> StringName:
+	return StringName(_figure(id).body.data.roles[role] as String)
+
+
+# Quanto si muovono davvero, sul terreno, i piedi mentre poggiano (sono in basso e il corpo gli passa sopra): la mediana, e
+# quanti appoggi ha visto. Lui cammina
+# di traverso allo schermo, quindi la strada è tutta lungo la destra della telecamera. Vuoto = non ha zampe che poggiano.
+func _feet(id: int) -> Array:
+	var body: RigBody = _figure(id).body
+	var data: RigData = body.data
+	var soles: Array[PackedInt32Array] = []
+	for k: int in range(2, data.legs.size(), 4):
+		var sole: PackedInt32Array = PackedInt32Array()
+		for n: int in data.points.size():
+			for j: int in range(n * 4, n * 4 + 4):
+				if data.point_bones[j] == data.legs[k] and data.point_weights[j] > 0.9:
+					sole.append(n)
+		if not sole.is_empty():
+			soles.append(sole)
+	if soles.is_empty() or data.floats or HOVERS.has(_kin):
+		return []
+	var right: Vector3 = _horde._quad_basis.x
+	var tracks: Array[PackedVector2Array] = []
+	var roads: PackedFloat32Array = PackedFloat32Array()
+	for sole: PackedInt32Array in soles:
+		tracks.append(PackedVector2Array())
+	for n: int in 150:
+		await get_tree().process_frame
+		var at: PackedVector2Array = body.places()
+		var unit: float = body.scale.y / data.picture_size
+		var along: float = _figure(id).global_position.dot(right)
+		roads.append(along)
+		for k: int in soles.size():
+			var low: float = INF
+			var middle: float = 0.0
+			for point: int in soles[k]:
+				low = minf(low, at[point].y)
+				middle += at[point].x / soles[k].size()
+			tracks[k].append(Vector2(along + (middle - data.picture_size * 0.5) * unit * signf(body.scale.x), low * unit))
+	var moves: PackedFloat32Array = PackedFloat32Array()
+	for track: PackedVector2Array in tracks:
+		var floor_at: float = INF
+		for spot: Vector2 in track:
+			floor_at = minf(floor_at, spot.y)
+		for n: int in range(2, track.size()):
+			var road: float = roads[n] - roads[n - 2]
+			var foot: float = track[n].x - track[n - 2].x
+			if maxf(track[n].y, track[n - 2].y) < floor_at + 0.12 and (foot - road) * road < 0.0:
+				moves.append(absf(foot) * 30.0)
+	moves.sort()
+	return [moves[moves.size() / 2], moves.size()] if moves.size() > 0 else [INF, 0]
+
+
 func _strike_checks() -> void:
 	for move: int in 2:
-		var id: int = await _born(3.4 if move == 0 else 1.8, 0.5)
+		# Chi salta o carica parte da lontano; gli altri devono arrivarci.
+		var id: int = await _born(3.4 if LINES[_kin][move + 1] == "leap" else 1.8, 0.5)
 		var technique: TechniqueData = _attacks._elites[id]["kind"].elite_techniques[move]
-		var role: String = "leap" if move == 0 else "tail"
+		var role: String = LINES[_kin][move + 1]
 		await _attack_with(id, move)
 		await _frames(2)
 		_check("%s: carica col suo movimento" % technique.display_name, _role(id) == role and _figure(id).doing() == EliteBody.Doing.CHARGE, _role(id))
@@ -348,7 +500,7 @@ func _strike_checks() -> void:
 		_check("%s: poi torna a camminare" % technique.display_name, _figure(id).doing() == EliteBody.Doing.WALK or _role(id) == "hit", _role(id))
 		await _wipe()
 	# Mentre carica va a terra: niente colpo a vuoto.
-	var id: int = await _born(3.4)
+	var id: int = await _born(_away())
 	await _attack_with(id, 0)
 	await _frames(20)
 	_horde._lay_down(_index(id))
@@ -356,7 +508,7 @@ func _strike_checks() -> void:
 	_check("a terra mentre carica: cade da lì", _role(id) == "fall" and _figure(id).doing() == EliteBody.Doing.LIE, _role(id))
 	await _wipe()
 	# E stordito: lascia perdere.
-	id = await _born(3.4)
+	id = await _born(2.0)
 	await _attack_with(id, 1)
 	await _frames(20)
 	_horde._status[_index(id)] |= Horde.STATUS_STUN
@@ -450,7 +602,11 @@ func _defeat_checks() -> void:
 		var once: bool = true
 		var fell_again: bool = false
 		var jump: float = 0.0
-		var pose: float = 0.0
+		# Quanto è diverso il grosso del corpo passando di mano, e di quanto va avanti la caduta.
+		var pose: float = -1.0
+		var pace: float = 0.0
+		var later: float = INF
+		var reached: float = 0.0
 		var was: Vector2 = Vector2.INF
 		var bones: PackedVector2Array = PackedVector2Array()
 		for n: int in 400:
@@ -464,20 +620,23 @@ func _defeat_checks() -> void:
 				if lying and _figure(id).body.clip_time < second - 0.01:
 					fell_again = true
 				at = _flat(_figure(id).global_position)
-				bones = _figure(id).body.places()
+				var now: PackedVector2Array = _figure(id).body.places()
+				pace = _apart(bones, now) if not bones.is_empty() else 0.0
+				bones = now
+				reached = _figure(id).body.clip_time
 			elif small != null and small.step_now() == ReturnFigure.Step.CHANGE:
 				at = small.place()
 				if not bones.is_empty():
 					var now: PackedVector2Array = small._bodies[0].places()
-					for k: int in now.size():
-						pose = maxf(pose, now[k].distance_to(bones[k]))
+					pose = _apart(bones, now)
+					later = small._bodies[0].clip_time - reached
 					bones = PackedVector2Array()
 			if was != Vector2.INF and at != Vector2.INF:
 				jump = maxf(jump, was.distance_to(at))
 			was = at
 		_check("battuto %s: si vede sempre una volta sola" % named, once)
 		_check("battuto %s: scivola dov'è il corpo senza scatti" % named, jump < 0.3 and was.distance_to(_horde._pos[_index(id)]) < 0.05, "%.2f, %.2f" % [jump, was.distance_to(_horde._pos[_index(id)])])
-		_check("battuto %s: chi lo fa tornare piccolo parte dalla stessa posa" % named, pose > 0.0 and pose < 14.0, "%.1f pixel del disegno" % pose)
+		_check("battuto %s: chi lo fa tornare piccolo parte dalla stessa posa" % named, pose >= 0.0 and pose < 4.0 + pace * 2.0 and later >= 0.0 and later < 0.05, "%.1f pixel del disegno (prima ne faceva %.1f), %.3f secondi" % [pose, pace, later])
 		if lying:
 			_check("non cade due volte", not fell_again)
 		await _frames(3)
@@ -497,7 +656,7 @@ func _defeat_checks() -> void:
 	_horde._defeat_left[_index(late)] = 0.05
 	await _clear()
 	# Un colpo solo mentre carica.
-	var id: int = await _born(3.4)
+	var id: int = await _born(_away())
 	await _attack_with(id, 0)
 	await _frames(30)
 	_defeat(id)
@@ -506,6 +665,15 @@ func _defeat_checks() -> void:
 	await _returned(id)
 	_check("e il suo corpo se n'è andato", _bones.count() == 0)
 	await _clear()
+
+
+# Quanto è lontano il grosso dei punti fra una posa e l'altra (la mediana).
+func _apart(before: PackedVector2Array, after: PackedVector2Array) -> float:
+	var far: PackedFloat32Array = PackedFloat32Array()
+	for k: int in after.size():
+		far.append(after[k].distance_to(before[k]))
+	far.sort()
+	return far[far.size() / 2]
 
 
 func _look_checks() -> void:

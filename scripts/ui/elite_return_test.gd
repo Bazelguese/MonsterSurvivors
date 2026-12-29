@@ -5,7 +5,7 @@ extends Node
 ## riserva, fuga, cresciuto, girata, lento; con lo schermo finto --shots=<cartella> fotografa i momenti
 ## (--line=<elemento>, --after=pact|flee|reserve cosa succede dopo) e --tour gira il filmato (--write-movie).
 
-const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn", "canyon": "res://scenes/tests/test_canyon_game.tscn"}
+const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn", "canyon": "res://scenes/tests/test_canyon_game.tscn", "wood": "res://scenes/wood.tscn"}
 const ELEMENTS: PackedStringArray = ["fire", "earth", "nature", "metal", "water", "air", "lightning", "corruption"]
 const STEP: float = 1.0 / 60.0
 
@@ -69,7 +69,7 @@ func _run() -> void:
 func _open() -> void:
 	seed(7)
 	_main = (load(SCENES[_where]) as PackedScene).instantiate()
-	if _where == "moor":
+	if _where in ["moor", "wood"]:
 		(_main.get_node(^"SquadSelect") as ZonesSquadSelect).offers = false
 		var draw: ZonesDraw = _main.get_node(^"ZonesDraw") as ZonesDraw
 		draw.code = "PROVA2"
@@ -98,7 +98,7 @@ func _open() -> void:
 	# Niente ondate e niente attacchi: gli élite li mette e li batte la prova.
 	(_main.get_node(^"RunSystem") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	(_main.get_node(^"CombatSystem") as Node).process_mode = Node.PROCESS_MODE_DISABLED
-	if _where == "moor":
+	if _where in ["moor", "wood"]:
 		(_main.get_node(^"ZonesWar") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	# E niente esperienza: un livello salito aprirebbe le carte a metà di un controllo.
 	for told: String in ["enemies_defeated", "enemies_defeated_by"]:

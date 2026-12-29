@@ -27,6 +27,9 @@ def clips(r):
     do("fermo", 5.2, loop=True, y=wave(5.0, 0.0, 1), nod=wave(4.6, 0.0, 1), neck=wave(3.0, 0.02, 1), head=wave(-3.0, 0.02, 1), **down(wave(4.0, 0.1, 1), 0.12), jaw="0:0 2.2:0 2.9:-12 3.5:-12 3.62:3 4.0:0", lid="1.4:0 1.52:1 1.7:0 3.6:0 3.68:.6 3.9:0", fin=wave(8.0, 0.2, 2), **sails(wave(2.5, 0.0, 1), 0.1), horn="0:0 3.55:0 3.65:-5 3.95:0")
     # Va come un serpente di mare: l'onda parte dal collo e la testa ci scivola sopra.
     do("cammina", 1.6, loop=True, y=wave(4.0, 0.1, 1), nod=wave(3.0, 0.1, 1), neck=wave(5.0, 0.0, 1), head=wave(-5.0, 0.03, 1), **down(wave(7.0, 0.12, 1), 0.12), jaw=wave(2.0, 0.3, 1, -8.0), fin=wave(14.0, 0.1, 1), **sails(wave(4.0, 0.2, 1, -3.0), 0.1))
+    # Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): il corpo lavora e l'arma no. Le spire si stringono e si
+    # distendono a onde larghe, il collo le assorbe tutte, e il muso resta puntato, basso, con le rotaie che si aprono piano.
+    do("incede", 1.15, loop=True, y=wave(7.0, 0.1, 1, -4.0), x=wave(5.0, 0.35, 1), nod=wave(6.0, 0.1, 1, 3.0), neck=wave(10.0, 0.0, 1, 3.0), head=wave(-10.0, 0.02, 1, -2.0), reach=wave(3.0, 0.6, 1, 5.0), **down(wave(15.0, 0.12, 1), 0.13), jaw=wave(6.0, 0.6, 1, 1.0), lid=0.25, fin=wave(20.0, 0.1, 1, -6.0), horn=wave(4.0, 0.3, 1, 4.0), **sails(wave(7.0, 0.2, 1, 5.0), 0.1))
     do("corre", 0.9, loop=True, y=wave(6.0, 0.1, 1), roll=wave(5.0, 0.3, 1, 5.0), nod=wave(3.0, 0.1, 1), neck=wave(7.0, 0.0, 1, -4.0), head=wave(-8.0, 0.05, 1, 2.0), reach=4.0, **down(wave(11.0, 0.12, 1), 0.13), jaw=-14.0, fin=wave(12.0, 0.1, 1, -18.0), horn=8.0, **sails(wave(4.0, 0.2, 1, -10.0), 0.1))
     do("galoppa", 0.6, loop=True, y=wave(7.0, 0.1, 1), roll=wave(6.0, 0.3, 1, 9.0), nod=wave(3.0, 0.1, 1), neck=wave(7.0, 0.0, 1, -9.0), head=wave(-8.0, 0.05, 1, 3.0), reach=7.0, **down(wave(13.0, 0.12, 1, 4.0), 0.13), jaw=-18.0, lid=0.3, fin=wave(8.0, 0.1, 1, -32.0), horn=14.0, **sails(wave(4.0, 0.2, 1, -18.0), 0.1))
     # Colpisce da serpente: si tira indietro e si carica ad arco, tutto raccolto sulle spire, a rotaie aperte... e in un attimo e' una lancia:
@@ -69,4 +72,4 @@ def clips(r):
     dark(made["cade"], [(0.12, 0.05), (0.24, 0.04), (0.34, 0.07), (0.42, 9.0)])
     dark(made["si_rialza"], [(0.0, 0.42), (0.47, 0.06), (0.62, 0.04)])
     afloat(made, 10.0)
-    return stride(made, cammina=90.0, corre=230.0, galoppa=360.0)
+    return stride(made, cammina=90.0, incede=168.2, corre=230.0, galoppa=360.0)

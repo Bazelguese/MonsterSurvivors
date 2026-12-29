@@ -45,6 +45,9 @@ def clips(r, bones):
     do("fermo", 6.0, loop=True, y="0:0 1.4:-.3 2.4:-2.6 3.0:-3 3.35:1.6 3.8:.4 4.9:.8 ^4.96:-.6 5.3:0", **eyes("0:.1 1.4:.05 2.4:-1.15 3.0:-1.2 3.35:.5 3.8:.3 5.0:.1"), **wings("0:0 1.4:3 2.4:-7 3.0:-8 3.35:9 4.0:4 5.2:0"), head="0:0 2.6:0 3.6:-9 4.9:-10 ^4.96:3 5.2:0", lid="1.0:0 1.05:1 1.13:0 4.92:0 4.97:1 5.06:0", **feelers(wave(4.0, 0.1, 2)), an3=wave(2.0, 0.0, 2), af3=wave(2.0, 0.2, 2), chest=wave(0.5, 0.2, 2))
     # Va: cammina, e fa piu' paura: dritta, lenta, le braccia ferme. Poi vola: il corpo disteso, i piedi dietro, le ali larghe.
     made["cammina"] = gait(r, 1.3, (0.0, 0.5), 0.62, 44.0, 8.0, curl=16.0, late=0.75, y=wave(0.8, 0.1, 2), rear=1.5, head=wave(1.0, 0.1, 1, -2.0), an1=wave(1.5, 0.1, 1), af1=wave(-1.5, 0.1, 1), **wings(wave(4.0, 0.0, 1, 3.0)), **eyes(wave(0.2, 0.25, 1)), **feelers(wave(3.0, 0.1, 2, -4.0)))
+    # Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): non cammina piu' e non vola ancora: scivola, dritta, i piedi che
+    # pendono a un palmo da terra, le braccia ferme. Si muovono solo le ali, piano, con gli occhi spalancati su di te.
+    do("incede", 1.2, loop=True, y=wave(2.6, 0.1, 1, 13.0), x=wave(1.5, 0.35, 1), back=1.0, roll=wave(1.6, 0.3, 1, 7.0), hn_g=wave(4.0, 0.4, 1, 24.0), hf_g=wave(4.0, 0.5, 1, 26.0), hf_y=6.0, hf_x=wave(2.0, 0.5, 1, 7.0), hn_x=wave(2.0, 0.4, 1, -9.0), head=wave(-1.6, 0.3, 1, -9.0), an1=wave(2.0, 0.5, 1, 6.0), af1=wave(2.0, 0.55, 1, 6.0), an3=wave(3.0, 0.6, 1, 6.0), af3=wave(3.0, 0.65, 1, 6.0), **wings(wave(17.0, 0.0, 1, 8.0)), **eyes(wave(0.3, 0.3, 1, 0.45)), **feelers(wave(4.0, 0.2, 1, -8.0)))
     fly = lambda degrees, foot: {"back": 1.0, "roll": degrees, "hn_g": foot, "hf_g": foot + 6, "hf_y": 5.0, "chest": 4.0}
     do("corre", 0.9, loop=True, y=wave(5.0, 0.0, 1, 17.0), **fly(30.0, 30.0), head=wave(2.0, 0.2, 1, -26.0), an1=22.0, af1=20.0, an3=wave(3.0, 0.1, 1, 10.0), af3=wave(3.0, 0.2, 1, 10.0), **wings(wave(24.0, 0.05, 1, 2.0)), **eyes(wave(0.25, 0.3, 1)), **feelers(wave(3.0, 0.1, 1, -14.0)))
     do("galoppa", 0.6, loop=True, y=wave(3.0, 0.0, 1, 18.0), **fly(47.0, 34.0), head=wave(1.5, 0.2, 1, -38.0), x=3.0, an1=26.0, af1=24.0, an3=wave(3.0, 0.1, 2, 14.0), af3=wave(3.0, 0.2, 2, 14.0), **wings(wave(15.0, 0.05, 1, 12.0)), **eyes(wave(0.15, 0.3, 1, -0.35)), **feelers(wave(3.0, 0.1, 2, -24.0)), lid=0.2)
@@ -96,5 +99,6 @@ def clips(r, bones):
         for bone, shift in (("wr2", 0.0), ("wl2", 2.0)):
             clip["tracks"][f"{bone}.largo"] = 0.06 * live * np.sin(TAU * times * at + shift)
             clip["tracks"][f"{bone}.giro"] = clip["tracks"][f"{bone}.giro"] + 1.6 * live * np.sin(TAU * times * at + shift + 1.0)
+    made["incede"]["stride"] = 175.5
     made["corre"]["stride"], made["galoppa"]["stride"] = 230.0, 380.0
     return fit_lids(made)

@@ -1,26 +1,35 @@
 [gd_resource type="Resource" script_class="EliteBonesConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/elite_bones_config.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
 [ext_resource type="Resource" path="res://data/config/field_bones.tres" id="moves"]
 
 [resource]
 script = ExtResource("1")
-lines = Array[ExtResource("2")]([ExtResource("furetto")])
 moves = ExtResource("moves")
 part_roles = Dictionary[int, String]({
 3: "tail"
 })
+gesture_roles = Dictionary[int, String]({
+6: "place"
+})
+act_roles = Dictionary[int, String]({
+3: "cast",
+4: "call",
+5: "place"
+})
 gaits = PackedStringArray("go", "prowl", "run", "gallop")
 move_min_speed = 0.35
-pace_min = 0.5
-pace_max = 1.35
+pace_min = 0.3
+pace_lazy = 0.65
+pace_max = 1.5
 gait_room = 0.15
 speed_seconds = 0.12
 blend_seconds = 0.14
 strike_seconds = 0.14
 after_seconds = Vector2(0.16, 0.35)
+held_roles = PackedStringArray("call")
+held_rise = 0.38
+flinch_seconds = 0.65
 touch_seconds = Vector3(0.07, 0.12, 0.2)
 rise_early = 0.55
 rise_late = 0.3

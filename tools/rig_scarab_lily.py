@@ -107,6 +107,9 @@ def clips(r):
     do("fermo", 5.2, loop=True, y=wave(3.5, 0.0, 2), roll=wave(1.5, 0.2, 1), head="0:0 1.6:5 2.6:6 3.0:-5 4.0:-3 4.8:0", **lily("0:.2 1.6:-1.0 2.6:-1.1 3.0:.9 3.4:.6 4.4:.3"), **shells("0:0 1.6:-5 2.6:-6 3.0:6 3.8:2 4.6:0"), **legs(wave(6.0, 0.0, 2)), crest="0:0 1.6:3 2.6:3 3.0:-4 4.0:0", lid="1.6:0 1.9:.6 2.7:.6 2.9:0")
     # Va: un volo grosso, da calabrone: il muso basso, il corpo che oscilla, le zampe in coda. Al galoppo il fiore e' una scia.
     do("cammina", 1.4, loop=True, y=wave(4.0, 0.0, 1), roll=wave(2.5, 0.25, 1, 5.0), head=wave(-2.0, 0.3, 1, -3.0), **shells(wave(2.5, 0.0, 1, 2.0)), **legs(wave(5.0, 0.0, 1, 14.0)), crest=wave(3.0, 0.4, 1, -8.0), tip=-6.0)
+    # Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): il calabrone che ha scelto: si abbassa e risale a pendolo,
+    # il corno puntato, le elitre larghe, e le sei zampe aperte sotto di lui che si chiudono a ogni affondo come per prendere.
+    do("incede", 1.0, loop=True, y=wave(6.0, 0.0, 1, 2.0), x=wave(3.0, 0.25, 1), roll=wave(4.5, 0.2, 1, 9.0), head=wave(-3.5, 0.2, 1, 3.0), reach=2.0, **shells(wave(4.0, 0.05, 1, 13.0)), **legs(wave(15.0, 0.3, 1, -4.0)), crest=wave(5.0, 0.4, 1, -10.0), tip=wave(6.0, 0.55, 1, -8.0), **lily(wave(0.35, 0.1, 1, 0.5)), lid=0.15)
     do("corre", 0.8, loop=True, y=wave(3.0, 0.0, 1), roll=wave(2.0, 0.25, 1, 13.0), head=-8.0, **shells(wave(2.0, 0.0, 1, -4.0)), **legs(wave(4.0, 0.0, 1, 30.0)), crest=wave(3.0, 0.4, 1, -22.0), tip=wave(4.0, 0.6, 1, -14.0), crest_largo=-0.1)
     do("galoppa", 0.5, loop=True, y=wave(2.0, 0.0, 1), x=3.0, roll=wave(1.5, 0.25, 1, 19.0), head=-12.0, **shells(-12.0), **legs(wave(3.0, 0.0, 1, 44.0)), crest=wave(3.0, 0.4, 1, -34.0), tip=wave(5.0, 0.6, 1, -20.0), crest_largo=-0.22, crest_lungo=0.12, lid=0.3)
     # Colpisce: una carica di corna: si raccoglie (bocciolo, elitre giu'), entra basso, e solleva. Il fiore si apre sul colpo.
@@ -143,6 +146,6 @@ def clips(r):
     do("sussulta", y=".06:-9 .16:3 .26:5 .38:-2 .5:0", x=".06:3 .18:-7 .34:-5 .56:0", roll=".06:10 .18:-8 .32:3 .46:0", **shells("^.05:-20 .16:-16 .28:4 .45:0", 0.0), **lily("^.06:-1.0 .2:-.4 .34:.4 .5:0"), head=".06:12 .18:-6 .32:3 .46:0", **legs(".07:-16 .22:10 .42:0", 0.01), lid=".06:.9 .16:.9 .24:0")
     flicker(made, ("crest", "tip"), 0.5, out=())      # nella caduta il giglio si piega da se'
     buzz(made, {"": 1.0, "fermo": wave(0.12, 0.0, 2, 0.9), "corre": 1.15, "galoppa": 1.3, "morde": ".34:.6 .42:1.5 .6:1.2 1.0:1", "piomba": "0:1 .12:.4 .29:.2 .36:1.7 .5:1.6 .6:.6 .66:.6 .72:1.3 1.0:1.4 1.4:1", "colpito": "0:1 .08:.2 .46:.35 .6:1.4 1.05:1", "esulta": "0:1 .08:.3 .14:1.8 .28:.5 .34:1.9 .66:1", "trionfa": "0:1 .12:.4 .32:.3 .44:1.8 .84:1.5 1.12:1", "posa": "0:1 .34:.4 .42:.1 .6:.1 .7:1.5 1.15:1", "cade": "0:1 .08:1.4 .15:.2 .22:1.3 .3:.2 .36:.5 .42:0 1.0:0", "si_rialza": "0:0 .74:0 .82:.8 .88:.2 .98:1.4 1.6:1", "schiva": ".1:.3 .22:1.6 .6:1", "stanco": "0:.7 1.2:.35 1.45:1.3 2.0:.7", "teme": 0.8, "pronto": 1.3, "chiama": ".3:1 .86:1.5 1.2:1"})
-    heart(made, {"cammina": 1.4, "corre": 2.5, "galoppa": 4.0, "teme": 3.0, "pronto": 2.2, "stanco": 0.7, "chiama": 1.6, "si_rialza": 1.9, "cade": 2.0})
+    heart(made, {"cammina": 1.4, "incede": 2.0, "corre": 2.5, "galoppa": 4.0, "teme": 3.0, "pronto": 2.2, "stanco": 0.7, "chiama": 1.6, "si_rialza": 1.9, "cade": 2.0})
     afloat(made, 12.0, lost=0.4, found=(0.6, 1.1))
-    return stride(made, cammina=100.0, corre=210.0, galoppa=370.0)
+    return stride(made, cammina=100.0, incede=146.3, corre=210.0, galoppa=370.0)

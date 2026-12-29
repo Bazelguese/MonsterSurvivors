@@ -18,7 +18,8 @@ INK_MAX = 0.13
 SPUR = 6.0
 TIDY = True
 SKIN, SKIN_DARK = (88, 72, 90), (52, 44, 60)
-ROLES = rig_moves.ROLES
+# Da elite: il passo pesante (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 
 BONES = [
     ("body", None, (96, 164), (96, 142)),

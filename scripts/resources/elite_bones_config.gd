@@ -10,13 +10,19 @@ extends Resource
 @export var moves: FieldBonesConfig
 ## Prima di guardare lì: il movimento di chi colpisce con una parte del corpo, se il suo scheletro ce l'ha.
 @export var part_roles: Dictionary[TechniqueData.BodyPart, String] = {}
+## Poi: il movimento di certi gesti, se per un élite è diverso da quello della squadra (la scossa attorno a sé si pianta a terra).
+@export var gesture_roles: Dictionary[TechniqueData.Gesture, String] = {}
+## Una firma non ha un gesto: vale come la si gioca nel duello.
+@export var act_roles: Dictionary[DuelMoveData.Act, String] = {}
 
 @export_group("Passo")
 ## I passi che può fare; si prende il più lento che ci sta dietro.
 @export var gaits: PackedStringArray = ["go", "prowl", "run", "gallop"]
 @export_range(0.0, 5.0, 0.05) var move_min_speed: float = 0.35
-@export_range(0.1, 1.0, 0.05) var pace_min: float = 0.5
-@export_range(1.0, 4.0, 0.05) var pace_max: float = 1.35
+@export_range(0.1, 1.0, 0.05) var pace_min: float = 0.3
+## Sotto questa quota un passo si vede al rallentatore: appena uno più lento basta, si passa a quello.
+@export_range(0.1, 1.0, 0.05) var pace_lazy: float = 0.65
+@export_range(1.0, 4.0, 0.05) var pace_max: float = 1.5
 ## Quanto la velocità deve scendere sotto la soglia prima di tornare al passo più lento (quota).
 @export_range(0.0, 0.5, 0.01) var gait_room: float = 0.15
 @export_range(0.0, 0.5, 0.01) var speed_seconds: float = 0.12
@@ -29,6 +35,13 @@ extends Resource
 @export var after_seconds: Vector2 = Vector2(0.16, 0.35)
 ## Il colpo dato col corpo a chi gli sta addosso: arriva, resta, torna.
 @export var touch_seconds: Vector3 = Vector3(0.07, 0.12, 0.2)
+
+## I movimenti che si tengono per tutto il segno (il richiamo al cielo), invece di caricare piano e scattare; e in quanto ci si mette in posa.
+@export var held_roles: PackedStringArray = ["call"]
+@export_range(0.05, 1.5, 0.01) var held_rise: float = 0.38
+
+## Quando perde una tacca di Squilibrio trasale, e in tanto tempo al più riprende a camminare.
+@export_range(0.1, 2.0, 0.01) var flinch_seconds: float = 0.65
 
 @export_group("A terra")
 ## Da quanti secondi prima di essere di nuovo in piedi comincia a rialzarsi.
@@ -59,4 +72,8 @@ func role_of(move: TechniqueData, roles: Dictionary) -> String:
 	if roles.has(of_part):
 		return of_part
 	var role: String = moves.role_of(move) if moves != null else "hit"
+	if gesture_roles.has(move.gesture):
+		role = gesture_roles[move.gesture]
+	elif move.gesture == TechniqueData.Gesture.NONE and move.duel != null and moves != null and not moves.effect_roles.has(move.effect):
+		role = act_roles.get(move.duel.act, role)
 	return role if roles.has(role) else "hit"
