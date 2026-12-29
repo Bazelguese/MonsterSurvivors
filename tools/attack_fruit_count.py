@@ -174,8 +174,9 @@ def cocomerone(m):
 def dattilografo(m):
     # Datteri in fila su due rametti, ognuno col suo tasto di macchina da scrivere.
     p = [(.16, 0), (.12, .050), (.02, .083), (-.10, .066), (-.13, 0)]
-    for y, z, letters, start in ((.10, -.07, "ASDF", -.345), (-.14, .06, "JKLE", -.265)):
-        way = np.array([(start - .06, y + .13, z - .06), (start + .20, y + .175, z - .07), (start + .44, y + .17, z - .07), (start + .66, y + .12, z - .06)])
+    for y, z, letters, start in ((.10, -.07, "ASDF", -.345), (-.14, .06, "JKL", -.165)):
+        wide = (len(letters) - 1) / 3
+        way = np.array([(start - .06, y + .13, z - .06), (start + .20 * wide, y + .175, z - .07), (start + .44 * wide, y + .17, z - .07), (start + .66 * wide, y + .12, z - .06)])
         tube(m, "twig", curve(way, 6), .018, "husk", 4)
         for k, letter in enumerate(letters):
             at = np.array([start + k * .205, y, z])
@@ -188,23 +189,25 @@ def dattilografo(m):
 
 
 def mangostanco(m):
-    # Sgonfio, col cappello di foglie calato davanti.
-    p = round_([(.09, 0), (.10, .15), (.03, .30), (-.08, .405), (-.17, .425), (-.23, .32), (-.245, 0)], 11)
-    rng = np.random.default_rng(3)
-
-    def sag(q, k):
-        a = np.arctan2(q[0], q[2])
-        fold = 1 + .055 * np.cos(a * 7 + 1) * smooth(.12, -.05, q[1])
-        return q * (fold, 1, fold) + (.02 * np.sin(a * 2), -.05 * smooth(.0, .3, q[2]) * smooth(-.25, .1, q[1]), 0)
-    put(m, "body", lathe(p, 21, sag), "mangostano", ribs=7, mottle=.3, dip=.05, tone=.05)
-    turn = rot(x=30)
-    top = np.array([0, .135, .085])
-    for k, a in enumerate(ring(4, 45)):
+    # Sgonfio: la buccia si è seduta, gli spicchi bianchi gli escono davanti e il cappello gli è calato sopra.
+    p = round_([(.20, 0), (.20, .14), (.11, .285), (-.06, .375), (-.21, .385), (-.30, .27), (-.32, 0)], 8)
+    n, opening = 14, 84
+    lons = np.radians(np.linspace(opening / 2, 360 - opening / 2, n))
+    rows = np.array([[(np.sin(o) * r * (1 + .05 * np.cos(o * 7)), y, np.cos(o) * r * (1 + .05 * np.cos(o * 7))) for o in lons] for y, r in p])
+    put(m, "skin", rows, "mangostano", False, mottle=.3, tone=.03)
+    inner = rows * (.80, .88, .80)
+    put(m, "inside", inner, "rind", False, flip=True, settled=True)
+    for col, flip in ((0, True), (-1, False)):
+        put(m, "lip", np.stack([rows[:, col], inner[:, col]], 1), "rind", False, flip=flip, settled=True)
+    for x, y, z, s, lean in ((-.150, -.120, .150, .165, 24), (.030, -.135, .215, .185, -6), (.190, -.150, .120, .135, -34)):
+        ball = lathe([(np.cos(k) * s * 1.12, np.sin(k) * s * .80) for k in np.linspace(0, np.pi, 6)], 7) @ rot(z=lean, x=-12).T
+        put(m, "pulp", ball + (x, y, z), "white", tone=.0)
+    turn = rot(x=24)
+    top = np.array([0, .215, .060])
+    for a in ring(4, 45):
         o = turn @ out_of(a)
-        petal(m, top + o * .01, o, turn @ np.array([0, 1, 0]), .36, .20, "leaf", flare=-.34, keel=.10, shape=((0, .45), (.4, 1), (.8, .85), (1, .28)), thick=.030)
-    stem(m, [top, top + turn @ np.array([0, .10, 0]), top + turn @ np.array([.05, .16, .0])], .050, "husk", 6)
-    # La goccia di sudore.
-    turned(m, "drop", [(.085, 0), (.03, .022), (-.02, .034), (-.045, 0)], 6, (.33, .13, .14), (0, 1, 0), "sweat", tone=.2)
+        petal(m, top + o * .01, o, turn @ np.array([0, 1, 0]), .31, .175, "leaf", flare=-.36, keel=.10, shape=((0, .45), (.4, 1), (.8, .85), (1, .28)), thick=.030)
+    stem(m, [top, top + turn @ np.array([0, .09, 0]), top + turn @ np.array([.05, .15, .0])], .050, "husk", 6)
 
 
 def fragolosa(m):
@@ -258,7 +261,7 @@ def key(t):
 
 
 FAMILY = types.SimpleNamespace(PAINTERS=painters(mango=two("mango", "mango_rosso", 873, 2.4, .7), ghost=ghostly, vine=vine, lotto=marked(peel("mirtillo")), key=key, strawberry=strawberry, flesh_red=flesh_red,
-                                                 sweat=lambda t: shade(t, natural("fantasma"), .5 + t["lit"] * .5)))
+                                                 rind=lambda t: shade(t, natural("mangostano"), .96 + (noise(t["p"] * 22, 893) - .5) * .4), white=lambda t: shade(t, IVORY, .54 + t["lit"] * .5 - (np.abs(np.mod(t["u"] * 5, 1) - .5) < .07) * .14)))
 # Nome del file di data/fruits/: ricetta, giro e inclinazione della foto, colori che brillano.
 FRUITS = {"doppianana": (doppianana, 0, 6, ()), "ventananas": (ventananas, 0, 4, ()), "kumquattro": (kumquattro, 0, 4, ()), "ciliegemelle": (ciliegemelle, 0, 6, ()),
           "fantasmango": (fantasmango, 0, 6, ()), "concedro": (concedro, -6, 8, ()), "mirtilotto": (mirtilotto, 0, 4, ()), "cocomerone": (cocomerone, 12, 10, ()),

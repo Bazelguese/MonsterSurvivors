@@ -341,14 +341,14 @@ def currant(t):
     k = d @ f
     vein = np.abs(np.mod(np.arctan2(d[:, 0], d[:, 2]) * 8 / (2 * np.pi), 1) - .5) < .06
     out = shade(t, natural("ribes"), .52 + t["lit"] * .44 - vein * .14 - .18 * smooth(.35, .8, k))
-    # Il seme: una goccia storta e bruna, coi contorni sfumati dalla polpa (non una pupilla).
+    # I semi: due o tre granelli bruni che si intravedono nella polpa, da una parte sola (mai una pupilla).
     x = np.cross((0, 1, 0), f)
     a, b = d @ x, d @ np.cross(f, x)
-    a, b = a * .82 + b * .57, b * .82 - a * .57
-    drop = np.hypot(a / (.20 - .16 * b), b / .44) + (noise(t["p"] * 40, 999) - .5) * .30
-    near = k > 0
-    out = np.where((near & (drop < 1.55))[:, None], shade(t, hexes("54431f 95804a c4ad72"), .60 + t["lit"] * .4), out)
-    return np.where((near & (drop < 1))[:, None], shade(t, hexes("1f0f08 3f2212 6a4020"), .25 + t["lit"] * .55), out)
+    for sa, sb, lean in ((-.24, .10, .9), (.20, .22, -.5), (.04, -.26, .3)):
+        u, w = (a - sa) * np.cos(lean) + (b - sb) * np.sin(lean), (b - sb) * np.cos(lean) - (a - sa) * np.sin(lean)
+        near = (k > 0) & (np.hypot(u / .105, w / .21) < 1)
+        out = np.where(near[:, None], shade(t, hexes("3a2410 6b4a24 94703c"), .30 + t["lit"] * .55), out)
+    return out
 
 
 def nocciolo_duro(m):

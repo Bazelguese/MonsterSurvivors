@@ -215,5 +215,5 @@ def bit(t):
 
 FAMILY = types.SimpleNamespace(PAINTERS=painters(wedges=wedges, segment=segment, peach=two("pesca", "pesca_rossa", 911, 2.2, .35), line=fishing, cue=marked(star_skin, wide=.50), linen=linen, bit=bit, tuft=both_sides(lambda t: leafy(t, hexes("10160b 27361a 47602c 6f8c42 9bb465"))),
                                                  avocado_half=lambda t: halved(t, natural("kiwi"))))
-FRUITS = {"boomerancia": (boomerancia, 0, 4, ()), "orbitangerino": (orbitangerino, 0, 14, ()), "pesca_grossa": (pesca_grossa, 0, 6, ()), "trottoliva": (trottoliva, 0, 6, ()),
+FRUITS = {"boomerancia": (boomerancia, 0, 4, ()), "orbitangerino": (orbitangerino, 0, 34, ()), "pesca_grossa": (pesca_grossa, 0, 6, ()), "trottoliva": (trottoliva, 0, 6, ()),
           "carambolata": (carambolata, 0, 8, ()), "ananascosto": (ananascosto, 0, 8, ()), "avvocado": (avvocado, 14, 4, ()), "trapera": (trapera, 0, 6, ())}

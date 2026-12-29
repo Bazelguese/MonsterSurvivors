@@ -37,6 +37,7 @@ def lamponembo(m):
         for k, a in enumerate(ring(count, y * 420)):
             puff = size * (rng.uniform(.88, 1.12) if paint == "nube" else 1)
             orb(m, out_of(a) * r + (0, y + (rng.uniform(-.02, .02) if paint == "nube" else 0), 0), (puff, puff * .88, puff), paint, 6, 4, tone=(-.18 if paint == "nube" else 0) + rng.uniform(-.06, .06), mottle=.2, tip=-.42)
+    orb(m, (0, -.03, 0), (.17, .22, .17), "lampone", 4, 4, tone=-.3)
     # La saetta: tre pezzi a zig zag, che esce da sotto.
     zig = np.array([(-.055, -.245), (.030, -.245), (.005, -.355), (.070, -.355), (-.045, -.545), (-.010, -.405), (-.070, -.405)])
     front = np.concatenate([zig, np.full((7, 1), .022)], 1)
@@ -171,23 +172,29 @@ def sprout(t):
 
 
 def succhiamora(m):
-    # Una mora coi granelli che finiscono a ventosa.
-    p = round_([(.22, 0), (.20, .14), (.04, .235), (-.16, .19), (-.31, .07), (-.33, 0)], 7)
-    put(m, "core", lathe(p, 9), "mora", tone=-.20, mottle=.2)
-    for row, (y, count, size) in enumerate(((.13, 5, .088), (-.015, 6, .096), (-.155, 5, .088), (-.265, 3, .070))):
-        for a in ring(count, row * 31 + 4):
+    # Una mora: i granelli sono tondi come sempre, ma sei si sono allungati e finiscono a ventosa.
+    p = [(.20, .12), (.10, .20), (-.02, .235), (-.15, .185), (-.27, .09)]
+    rng = np.random.default_rng(33)
+    suckers = {(0, 1): 1.0, (1, 0): 1.25, (1, 3): 1.0, (2, 1): .95, (2, 4): 1.2, (3, 0): 1.05}
+    orb(m, (0, -.04, 0), (.205, .28, .205), "mora", 6, 6, tone=-.25)
+    for row, (y, count) in enumerate(((.13, 5), (.0, 6), (-.135, 6), (-.26, 4))):
+        for k, a in enumerate(ring(count, row * 31 + 8)):
             o = out_of(a)
-            way = o + (0, (y + .03) * 2.0, 0)
+            r = girth(p, y)
+            at = o * r * .92 + (0, y, 0)
+            if (row, k) not in suckers:
+                orb(m, at, .096 - .010 * (row == 3), "mora", 5, 4, tone=rng.uniform(-.04, .12), tip=-.3)
+                continue
+            long = suckers[row, k]
+            way = o + (0, (y + .02) * 1.6, 0)
             way /= np.linalg.norm(way)
-            at = o * girth(p, y) * .92 + (0, y, 0)
-            cup = [(-.02, .64), (1.28, 1.10), (1.20, .80), (.62, 0)]
-            turn = aim(way)
-            rows = lathe([(h * size, r * size) for h, r in cup], 6) @ turn.T + at
-            put(m, "stalk", rows[:2], "mora", settled=True, flip=True, tone=.06, tip=.30)
-            put(m, "cup", rows[1:], "sucker", settled=True, flip=True)
+            cup = [(-.02, .070), (.13 * long, .052), (.21 * long, .112), (.195 * long, .080), (.15 * long, 0)]
+            rows = lathe(cup, 7) @ aim(way).T + at
+            put(m, "stalk", rows[:3], "mora", settled=True, flip=True, tone=.10, tip=.20)
+            put(m, "cup", rows[2:], "sucker", settled=True, flip=True)
     for a in ring(5, 20):
-        petal(m, out_of(a) * .02 + (0, .225, 0), out_of(a) + (0, .16, 0), (0, 1, 0), .25, .066, "leaf", flare=-.40)
-    stem(m, [(0, .22, 0), (.01, .32, 0), (.05, .39, 0)], .030, "leaf")
+        petal(m, out_of(a) * .02 + (0, .235, 0), out_of(a) + (0, .16, 0), (0, 1, 0), .25, .066, "leaf", flare=-.40)
+    stem(m, [(0, .22, 0), (.01, .33, 0), (.05, .40, 0)], .030, "leaf")
 
 
 def sucker(t):
@@ -229,37 +236,35 @@ def domino(t):
 
 
 def tamarapido(m):
-    # Un baccello di tamarindo lanciato di corsa: la punta avanti, i filamenti che restano indietro come una scia.
-    way = curve([(-.13, -.26, 0), (.0, -.12, 0), (.12, .04, 0), (.27, .18, 0), (.46, .245, 0)], 15)
-    fat = np.array([.040, .098, .122, .096, .122, .134, .104, .130, .136, .104, .126, .120, .090, .066, .016])
-    put(m, "pod", capped(pipe(way, fat, 10)), "podshell", mottle=.40, tone=.0)
-    tail = way[0]
-    tube(m, "stalk", [way[1], tail + (-.02, -.03, 0), tail + (-.075, -.075, 0)], (.045, .032, .040), "husk", 6)
-    # La scia: partono tutti dalla coda e dal dorso, paralleli.
-    back = np.array([-.80, -.60, 0])
-    side = np.array([-.60, .80, 0])
-    for k, (j, s, z, long) in enumerate(((0, .6, .02, .34), (0, -.7, -.01, .40), (1, .9, .03, .44), (2, -.9, .02, .36), (3, 1.0, -.02, .50), (5, 1.0, .03, .42), (4, -1.0, -.02, .38), (7, 1.0, -.03, .44))):
-        at = way[j] + side * fat[j] * s * .92 + (0, 0, z)
-        wave = side * .016 * (-1) ** k
-        tube(m, "thread", [at - back * .05, at + back * long * .35 + wave, at + back * long * .7 - wave, at + back * long + wave], (.018, .015, .011, .003), "fibre", 4)
+    # Un baccello di tamarindo lanciato di corsa: curvo in avanti, coi filamenti che restano indietro.
+    way = curve([(.26, .34, 0), (.11, .30, 0), (-.03, .18, 0), (-.09, .0, 0), (-.05, -.19, 0), (.08, -.35, 0)], 17)
+    fat = np.array([.036, .076, .112, .078, .112, .130, .088, .128, .138, .092, .134, .128, .086, .110, .096, .060, .014])
+    put(m, "pod", capped(pipe(way, fat, 9)), "podshell", mottle=.30, tone=-.06)
+    knot = way[0]
+    stem(m, [way[1], knot + (.04, .02, 0), knot + (.09, .07, 0)], .038)
+    # Le foglioline del tamarindo, a coppie sul rametto.
+    twig = curve([knot + (.05, .03, 0), knot + (-.05, .14, .03), knot + (-.20, .17, .05)], 4)
+    tube(m, "twig", twig, .012, "leaf", 4)
+    for k, q in enumerate((.45, .75, 1.0)):
+        at = twig[0] + (twig[-1] - twig[0]) * q + (0, .030 * (1 - q), 0)
+        for s in (-1, 1):
+            petal(m, at, (-.45, .20, s * .9), (0, 1, 0), .115, .034, "leaf", flare=-.25)
+    # La scia: cinque filamenti lunghi e paralleli, tirati indietro dal vento.
+    for k, (j, long, z, up) in enumerate(((4, .30, .04, .75), (6, .42, -.04, .35), (8, .50, .05, .1), (10, .46, -.04, -.1), (12, .50, .03, -.2), (14, .40, -.02, -.3))):
+        at = way[j] + (-fat[j] * .72, fat[j] * up, z)
+        bow = .018 * (-1) ** k
+        tube(m, "thread", [at, at + (-long * .4, bow, 0), at + (-long * .75, -bow + .008, 0), at + (-long, .018, 0)], (.015, .012, .008, .002), "fibre", 3)
 
 
 def podshell(t):
-    """Il guscio: bruno e polveroso; una spaccatura lungo il davanti fa vedere la polpa appiccicosa."""
+    """Il guscio: bruno e polveroso, con le strozzature fra un seme e l'altro più scure."""
     out = peel("tamarindo")(t)
-    p = t["p"]
-    v = t["v"]
-    crack = np.abs(t["u"] - .74 + (noise(p * 7, 972) - .5) * .10) - .060 * smooth(.16, .34, v) * smooth(.86, .66, v)
-    out = np.where((crack < .016)[:, None], natural("tamarindo")[0], out)
-    return np.where((crack < 0)[:, None], pulp(t), out)
+    cut_ = np.minimum.reduce([np.abs(t["v"] - k) for k in (.17, .365, .56, .755)])
+    return np.where((cut_ < .012)[:, None], natural("tamarindo")[1], out)
 
 
 def fibre(t):
     return shade(t, STRING, .40 + t["lit"] * .55 + .2 * t["v"])
-
-
-def pulp(t):
-    return shade(t, hexes("1c0a05 46190c 7a3115 a8522a cf8048"), .30 + t["lit"] * .70 + (noise(t["p"] * 26, 971) - .5) * .4)
 
 
 FAMILY = types.SimpleNamespace(PAINTERS=painters(bolt=bolt, crash=crash, gauze=gauze, netted=netted, melon_flesh=melon_flesh, seed=seed, sprout=both_sides(sprout), sucker=sucker, domino=domino, fibre=fibre, podshell=podshell))
