@@ -407,9 +407,10 @@ func _compare(one: LearnBoard.Owned, k: int) -> void:
 					other = found[1]
 			one.compare.append(PackedStringArray([row[0], other, row[1]] if pair[2] == 2 else [row[0], row[1], other]))
 	# Prima il danno, in fondo la ricarica.
-	for n: int in one.compare.size() - 1:
-		if one.compare[0][0] == "RICARICA":
-			one.compare.append(one.compare.pop_front())
+	for n: int in one.compare.size():
+		if one.compare[n][0] == "RICARICA":
+			one.compare.append(one.compare.pop_at(n))
+			break
 	var price: PackedStringArray = PackedStringArray()
 	var cards: int = _upgrade_times(_moves[k])
 	if cards > 0:

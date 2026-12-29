@@ -285,6 +285,9 @@ func _check_slots(what: String) -> void:
 		bad.append_array(_wrong())
 		if _watched[-1] != _screen._moves[k]:
 			bad.append("prova %s invece di %s" % [_watched[-1].display_name, _screen._moves[k].display_name])
+		var told: Array[PackedStringArray] = _screen.board()._owned[k].compare
+		if told[-1][0] != "RICARICA":
+			bad.append("la ricarica di %s non è in fondo: %s" % [_screen._moves[k].display_name, told])
 	_check(bad.is_empty(), "%s: guardate una per una, ognuna si prova, dice tutto e niente si copre" % what, bad.slice(0, 5))
 
 
