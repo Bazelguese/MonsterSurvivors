@@ -141,6 +141,8 @@ var _flat_turns: Dictionary[String, Basis] = {}
 ## Vero se la mano va proprio sul punto dato, qualunque strada faccia il gesto: nella tana, dove il corpo
 ## le si mette davanti da solo.
 var exact: bool = false
+## Il duello è finito: le sue voci tacciono.
+var quiet: bool = false
 ## Da fermo ogni tanto fa un gesto; in una scena no, i gesti li decide la regia.
 var restless: bool = true
 ## Vero se le sue braccia si allungano di più: l'attacco ne prende più d'uno.
@@ -187,7 +189,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta * _sim_speed)
-	breathe(delta, true)
+	breathe(delta, not quiet)
 
 
 ## I suoni che si ripetono, col tempo vero; awake = falso: il gioco è fermo o lui non c'è, e tacciono.

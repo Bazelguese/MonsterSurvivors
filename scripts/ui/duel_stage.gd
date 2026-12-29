@@ -2629,6 +2629,11 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 		figure.take_lights(spots, glows)
 
 
+## Da collegare a duel_ended: niente più voci sotto la schermata della fine.
+func on_duel_ended(_won: bool) -> void:
+	_boss.model().quiet = true
+
+
 ## Da collegare al segnale duel_ending del duello: la scena finale. Quello che
 ## stava per succedere non succede più.
 func on_duel_ending(won: bool) -> void:

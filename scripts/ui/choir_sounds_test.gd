@@ -185,5 +185,10 @@ func _check_duel() -> void:
 		for song: SoundData in NUMBERS.songs:
 			sung += counts.get(song, 0)
 		_check("%s: una voce del Canone per colpo, o nessuna" % attack.display_name, sung == 0 or sung == hits[0], "%d voci, %d colpi" % [sung, hits[0]])
+		if attack == boss.attack_list()[-1]:
+			# Perso o vinto, finito il duello tace.
+			_duel.duel_ended.emit(false)
+			await _settle(40)
+			_check("finito il duello tacciono", sounds.held_db(NUMBERS.murmur) == -80.0 and sounds.held_db(NUMBERS.whisper) == -80.0, "%.1f" % sounds.held_db(NUMBERS.murmur))
 		for sound: SoundData in counts:
 			_check("%s: %s una volta sola" % [attack.display_name, sound.caption], counts[sound] == 1 or NUMBERS.songs.has(sound), "%d" % counts[sound])
