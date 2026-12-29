@@ -7046,3 +7046,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Come funziona: al livello il mondo si ferma e si scurisce, le carte entrano subito da destra e intanto la telecamera scende in mezzo all'orda, accanto a chi riceve la carta guardata. Con W / S va da un altro. Per una carta del domatore va da lui; per una reazione il secondo mostro arriva di corsa accanto al primo. Presa la carta, chi la riceve esulta mezzo secondo e la telecamera torna su.
 - Via lo spicchio di raggi, il velo e i pezzi dell'interfaccia: restano due bande nere, il livello, le lastre e il nome.
 - Da sistemare costruendola: quando una pietra o una costruzione sta in mezzo la telecamera deve scegliere un altro lato; la nuvola della Palude di miasmi copre chi ci sta dentro e va nascosta; canyon, arena e notte nel Bosco non provati; suoni; fps.
+
+## 2026-12-29 — Le carte del level-up dove si sta giocando, nel gioco
+- **Giudizio di Davide** sulla bozza filmata: "Mi piace molto". Costruite in brughiera, notte nel Bosco, arena e canyon (`docs/superpowers/specs/2026-12-29-carte-dove-si-gioca-design.md`).
+- **Risolto rispetto alla bozza**: la telecamera sceglie il lato libero; se non c'è sale, e pietre e rovi davanti si aprono come l'erba; il domatore si fa da parte; in sella si riprende la bestia; luci e segni dei luoghi si spengono; più livelli di fila non fanno su e giù.
+- **Provato**: `test_card_scene` nei quattro posti, le prove delle carte e dell'interfaccia di prima, una partita automatica intera nella brughiera e una nel Bosco col duello. Senza mappa l'orda dà le stesse impronte.
+- **Prove cambiate**: `test_gem_cards` ora aspetta la fine della scena prima di dare un altro livello; `test_choice_tour` guarda il domatore vero invece del ritratto.
+- **Aperto**: il giudizio di Davide giocando, gli fps sul suo PC, i suoni (sono quelli di prima). Poi, una alla volta: mossa da imparare, patto, premi, cimelio, evoluzione.

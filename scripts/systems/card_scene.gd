@@ -75,6 +75,8 @@ var _flash: float = 0.0
 # Presa la carta: quanto manca alla fine dell'esultanza e a quando riparte il gioco (sotto zero = no).
 var _cheer_left: float = -1.0
 var _back_left: float = -1.0
+var _staged: bool = false
+var _speed: float = 1.0
 var _back_wanted: float = 0.0
 var _parted: float = 0.0
 var _parted_way: Vector2 = Vector2.ZERO
@@ -104,6 +106,7 @@ func on_level_up_changed(active: bool) -> void:
 		if plays and config != null and not _boss_called and not _filming and get_viewport().get_camera_3d() != null:
 			_filming = true
 			_aimed = false
+			_back_left = -1.0
 			_base = get_viewport().get_camera_3d().rotation_degrees.y
 			held_changed.emit(true)
 			filming_changed.emit(true)
@@ -122,8 +125,7 @@ func on_card_watched(index: int, card: CardData, tones: EnamelTones) -> void:
 	_tones = tones
 	_cast = null
 	_is_centered = false
-	if not _aimed:
-		staged_changed.emit(true)
+	_stage(true)
 	var offset: float = config.offsets[index % config.offsets.size()] if not config.offsets.is_empty() else 0.0
 	cast_wanted.emit(card, _base + offset, config)
 	if _cast == null:
@@ -237,9 +239,12 @@ func _aim(offset: float) -> void:
 	_goal = View.new()
 	_goal.look = _middle() + way.x * wide * (0.5 - (config.subject_x.y if is_group else config.subject_x.x)) - Vector3.UP * distance * half * 2.0 * config.subject_up
 	_goal.tilt = tilt
-	_goal.turn = turn
+	# Dalla parte più corta.
+	_goal.turn = _now.turn + rad_to_deg(angle_difference(deg_to_rad(_now.turn), deg_to_rad(turn)))
 	_goal.distance = distance
 	_goal.lens = config.lens
+	# Se la strada è tanta ci mette di più: una molla fa al massimo strada x velocità / e.
+	_speed = minf(config.speed, minf(config.fastest.x * exp(1.0) / maxf(_eye_of(_now).distance_to(_eye_of(_goal)), 0.01), config.fastest.y * exp(1.0) / maxf(absf(_goal.turn - _now.turn), 0.01)))
 	_parted = 0.0
 	_parted_way = Vector2(way.z.x, way.z.z) * distance * 1.1
 	shot_framed.emit(PackedVector2Array([_cast.at]), maxf(_cast.size.x, _cast.size.y) * 0.6)
@@ -249,7 +254,11 @@ func _aim(offset: float) -> void:
 
 
 func _eye() -> Vector3:
-	return _goal.look + Basis(Vector3.UP, deg_to_rad(_goal.turn)) * CameraConfig.eye_offset_for(_goal.tilt, _goal.distance)
+	return _eye_of(_goal)
+
+
+func _eye_of(view: View) -> Vector3:
+	return view.look + Basis(Vector3.UP, deg_to_rad(view.turn)) * CameraConfig.eye_offset_for(view.tilt, view.distance)
 
 
 # Da che parte guardarlo, e quanto dall'alto: da dove si guardava, o dal lato libero più vicino; in un posto
@@ -327,7 +336,7 @@ func advance(delta: float) -> void:
 	if _back_left >= 0.0:
 		_back_left -= delta
 		if _back_left < 0.0:
-			held_changed.emit(false)
+			_let_go()
 	if not _filming or _cast == null:
 		return
 	_clock += delta
@@ -366,9 +375,9 @@ var _last_pace: Variant
 func _sprung(at: Variant, goal_at: Variant, pace: Variant, delta: float) -> Variant:
 	# La formula esatta: non esplode coi fotogrammi lenti.
 	var gap: Variant = at - goal_at
-	var pull: Variant = (pace + gap * config.speed) * delta
-	var decay: float = exp(-config.speed * delta)
-	_last_pace = (pace - pull * config.speed) * decay
+	var pull: Variant = (pace + gap * _speed) * delta
+	var decay: float = exp(-_speed * delta)
+	_last_pace = (pace - pull * _speed) * decay
 	return goal_at + (gap + pull) * decay
 
 
@@ -403,10 +412,17 @@ func _finish() -> void:
 	grass_parted.emit(Vector2.ZERO, Vector2.ZERO, 0.0, 0.0)
 	watch_wanted.emit(Vector3.INF, Vector2.ZERO)
 	cast_released.emit()
-	staged_changed.emit(false)
 	filming_changed.emit(false)
 
 
+# Il gioco riparte, e solo adesso tornano colpi, numeri e rovi: con la telecamera ancora in basso le starebbero davanti.
 func _let_go() -> void:
 	_back_left = -1.0
+	_stage(false)
 	held_changed.emit(false)
+
+
+func _stage(active: bool) -> void:
+	if _staged != active:
+		_staged = active
+		staged_changed.emit(active)

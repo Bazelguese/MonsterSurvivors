@@ -1496,6 +1496,7 @@ chart = ExtResource("chart")
 [connection signal="boxed" from="ZonesErrandView" to="CardScene" method="on_boxed"]
 [connection signal="boxed" from="ZonesPassageView" to="CardScene" method="on_boxed"]
 [connection signal="grass_parted" from="CardScene" to="Moor" method="on_grass_parted"]
+[connection signal="grass_parted" from="CardScene" to="ZonesObstacleView" method="on_grass_parted"]
 [connection signal="staged_changed" from="CardScene" to="ZonesTrickView" method="on_staged_changed"]
 [connection signal="staged_changed" from="CardScene" to="ZonesPrizeView" method="on_staged_changed"]
 [connection signal="staged_changed" from="CardScene" to="ZonesErrandView" method="on_staged_changed"]

@@ -6,6 +6,8 @@ extends Resource
 @export var lens: float = 36.0
 ## Quanto è svelta (molla smorzata: parte svelta e arriva morbida) e quanto ondeggia da ferma (gradi: giro, inclinazione).
 @export var speed: float = 9.0
+## Ma mai più di così (unità al secondo, gradi al secondo): se deve andare lontano ci mette di più.
+@export var fastest: Vector2 = Vector2(50.0, 330.0)
 @export var sway: Vector2 = Vector2(1.6, 0.5)
 ## Quanta parte dello schermo prende al massimo chi si guarda (larghezza, altezza); per due o per tutti, l'altezza.
 @export var shares: Vector2 = Vector2(0.4, 0.52)

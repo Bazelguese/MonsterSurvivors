@@ -949,6 +949,7 @@ boxed ZonesObstacleView CardScene on_boxed
 boxed ZonesErrandView CardScene on_boxed
 boxed ZonesPassageView CardScene on_boxed
 grass_parted CardScene Moor on_grass_parted
+grass_parted CardScene ZonesObstacleView on_grass_parted
 staged_changed CardScene ZonesTrickView on_staged_changed
 staged_changed CardScene ZonesPrizeView on_staged_changed
 staged_changed CardScene ZonesErrandView on_staged_changed

@@ -514,6 +514,7 @@ var _card_growth: PackedFloat32Array = PackedFloat32Array()
 # anche se la medusa torna polipo.
 var _level_points: PackedFloat32Array = PackedFloat32Array()
 var _paths: Array[Dictionary] = []
+var _cards_staged: bool = false
 var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
 var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
@@ -2098,6 +2099,11 @@ func on_cast_cheered() -> void:
 
 func on_cast_released() -> void:
 	_cards.release()
+
+
+## Da collegare al segnale staged_changed di CardScene: finché dura, le scritte sopra i mostri aspettano.
+func on_cards_staged(active: bool) -> void:
+	_cards_staged = active
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
@@ -5615,8 +5621,8 @@ func _update_level_labels(delta: float) -> void:
 		var label: Label3D = _level_labels[i]
 		if _is_out(i):
 			_level_label_left[i] = 0.0
-		# Durante la scena dell'evoluzione le scritte aspettano.
-		if _level_label_left[i] <= 0.0 or _actor >= 0:
+		# Durante la scena dell'evoluzione e quella delle carte le scritte aspettano.
+		if _level_label_left[i] <= 0.0 or _actor >= 0 or _cards_staged:
 			label.visible = false
 			continue
 		_level_label_left[i] -= delta

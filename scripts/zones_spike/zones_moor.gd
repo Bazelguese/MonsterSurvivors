@@ -112,6 +112,7 @@ var _shadow: SurfaceTool = SurfaceTool.new()
 var _marks: ZonesLandmarks = ZonesLandmarks.new()
 var _solids: PackedVector3Array = PackedVector3Array()
 var _noting: bool = false
+var _boxes: Array[Transform3D] = []
 ## Cocci e travi sparsi: ci si può stare accanto. Lo accende chi costruisce (ZonesLandmarks).
 var loose: bool = false
 
@@ -665,9 +666,8 @@ func shade(at: Vector2, corners: PackedVector3Array) -> void:
 
 # Un MultiMesh per forma, e tutte le ombre in un pezzo solo; poi si riparte da vuoto.
 func _lay_rocks() -> void:
-	var boxes: Array[Transform3D] = []
 	for shape: Mesh in _rocks:
-		boxes.append_array(SightLine.boxes_of(shape, _rocks[shape]))
+		_boxes.append_array(SightLine.boxes_of(shape, _rocks[shape]))
 		var many: MultiMesh = MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true
@@ -677,7 +677,7 @@ func _lay_rocks() -> void:
 			many.set_instance_transform(k, _rocks[shape][k])
 			many.set_instance_custom_data(k, Color(1.0 if _signed.get(shape, false) else 0.0, 0.0, 0.0))
 		_show_many(many, _cover.get(shape, rock_material), Vector3.ZERO)
-	boxed.emit(name, boxes)
+	boxed.emit(name, _boxes)
 	_show(_shadow.commit(), _shade_paint, Vector3.ZERO)
 	_rocks.clear()
 	_shadow.clear()

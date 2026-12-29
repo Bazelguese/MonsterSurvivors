@@ -1,7 +1,7 @@
 extends Node
 ## Prova delle carte del level-up girate dove si gioca (scenes/tests/test_card_scene.tscn; progetto in
 ## docs/superpowers/specs/2026-12-29-carte-dove-si-gioca-design.md): la partita vera, in mezzo all'orda.
-## Dopo --: --quit-at-end; --in=arena|moor|canyon|wood; --class=0|1|2 (4, 2 o 3 mostri), --alone uno solo;
+## Dopo --: --quit-at-end; --in=arena|moor|canyon|wood; --class=0|1|2 (4, 2 o 3 mostri);
 ## --squad=<quattro nomi di mostri, da virgole> e --stage=0|1|2; --only=<gruppi separati da virgola> fra viste,
 ## ritorno, fretta, livelli, rimescola, altre, mossa, terra, sella (solo moor e wood), posti;
 ## con lo schermo finto --shots=<cartella> fotografa ogni carta (--place=N il luogo della brughiera o del bosco, --at=x,z un punto, --mounted in
@@ -10,6 +10,8 @@ extends Node
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn", "canyon": "res://scenes/tests/test_canyon_game.tscn", "wood": "res://scenes/wood.tscn"}
 ## I nodi che nella scena non si devono vedere.
 const HIDDEN: PackedStringArray = ["MonsterBars", "TargetMarks", "AttackEffects", "VolumeEffects", "Projectiles", "HitEffects", "Pickups", "BrambleView", "BarrierView", "Summons", "LinkView", "EliteReturn"]
+# Chi manda le cose solide che si aprono davanti a chi si guarda (parted_way).
+const OPENING: PackedStringArray = ["Moor", "ZonesObstacleView"]
 const STEP: float = 1.0 / 60.0
 ## Quanto si aspetta per vedere la telecamera arrivata.
 const SETTLED: int = 80
@@ -257,10 +259,18 @@ func _covered(cast: CardCast, eye: Vector3) -> float:
 		for y: float in [0.0, -0.3, 0.4] as Array[float]:
 			points.append(middle + across * x * cast.size.x + Vector3.UP * y * cast.size.y)
 	var boxes: Array[Transform3D] = []
+	var opening: Array[Transform3D] = []
 	for from: StringName in _scene._boxes:
-		boxes.append_array(SightLine.near_boxes(middle, eye.distance_to(middle), _scene._boxes[from]))
+		(opening if from in OPENING else boxes).append_array(SightLine.near_boxes(middle, eye.distance_to(middle), _scene._boxes[from]))
 	var solids: PackedVector3Array = SightLine.around(cast.at, eye.distance_to(middle), PackedVector3Array(), _scene.terrain, _scene.map_shape)
-	return SightLine.boxed(eye, points, boxes) + SightLine.hidden(eye, middle + Vector3.UP * maxf(0.55 - cast.size.y * 0.5, 0.0), _scene.terrain, _scene.map_shape, solids)
+	# Pietre, costruzioni e rovi davanti si aprono (parted_way): contano solo per i punti fuori dal varco.
+	var heart: Vector3 = TerrainData.ground(_camera.terrain, cast.at, 0.7)
+	var outside: PackedVector3Array = PackedVector3Array()
+	for point: Vector3 in points:
+		if Geometry3D.get_closest_point_to_segment_uncapped(point, eye, heart).distance_to(point) >= (cast.size.x + 0.8) * 0.75:
+			outside.append(point)
+	var shut: float = SightLine.boxed(eye, outside, opening) * outside.size() / points.size() if not outside.is_empty() else 0.0
+	return shut + SightLine.boxed(eye, points, boxes) + SightLine.hidden(eye, middle + Vector3.UP * maxf(0.55 - cast.size.y * 0.5, 0.0), _scene.terrain, _scene.map_shape, solids)
 
 
 func _all_seen(cast: CardCast) -> bool:
@@ -274,6 +284,7 @@ func _all_seen(cast: CardCast) -> bool:
 func _return_checks() -> void:
 	await _frames(40)
 	var before: Array = _state()
+	var high: float = _camera._distance
 	var deck: Array[CardData] = _deck()
 	_offer(deck.slice(-3) if deck.size() >= 3 else [deck[0], deck[0], deck[-1]] as Array[CardData])
 	var wrong: PackedStringArray = PackedStringArray()
@@ -281,15 +292,22 @@ func _return_checks() -> void:
 	for named: String in HIDDEN:
 		if _main.get_node(NodePath(named)).get(&"visible"):
 			wrong.append(named)
+	_squad.on_monster_leveled_up(0, 7)
+	await _frames(3)
+	if _squad._level_labels[0].visible:
+		wrong.append("la scritta del livello")
 	_check("effetti, barre e segni non si vedono", wrong.is_empty(), str(wrong))
 	var curtain: HudCurtain = _main.get_node(^"HudCurtain") as HudCurtain
 	_check("l'interfaccia se n'è andata", not (_main.get_node(^"Hud") as CanvasLayer).visible, str(curtain._menu))
 	for k: int in 2:
 		await _key(KEY_S)
 		await _frames(30)
+	var low: float = _camera._distance
 	await _key(KEY_ENTER)
 	_check("presa la carta si guarda ancora un attimo chi la riceve", _picked == [2] and _time.sim_speed == 0.0 and _scene.is_filming() and not _screen._screen.visible, str(_picked))
-	var waited: float = await _until_plays()
+	var early: PackedStringArray = PackedStringArray()
+	var waited: float = await _until_plays(early)
+	_check("finché la telecamera è in basso colpi, numeri e barre non tornano", early.is_empty() and _camera._distance > lerpf(low, high, 0.6), "%s, a %.1f fra %.1f e %.1f" % [early, _camera._distance, low, high])
 	_check("poi il gioco riparte, dopo quanto deve (%.2f s)" % (_scene.config.cheer_seconds + _scene.config.back_seconds), absf(waited - _scene.config.cheer_seconds - _scene.config.back_seconds) < 0.08, "%.2f" % waited)
 	var after: Array = _state()
 	_check("ognuno è dove e com'era", _alike(before, after), "%s\n%s" % [before, after])
@@ -346,7 +364,9 @@ func _levels_checks() -> void:
 
 
 func _reroll_checks() -> void:
-	await _frames(40)
+	# Giocando può essere arrivata una mossa da imparare, che si aprirebbe sopra le carte e prenderebbe i tasti.
+	await _through()
+	(_main.get_node(^"MovesSystem") as MovesSystem)._pending.clear()
 	_progression._rerolls_left = 2
 	var deck: Array[CardData] = _deck()
 	_offer([deck[0], deck[-1], deck[0]])
@@ -461,6 +481,8 @@ func _mount() -> void:
 # In tanti posti della mappa, da tutte le parti: non deve mai restarci una pietra davanti.
 func _place_checks() -> void:
 	var covered: PackedStringArray = PackedStringArray()
+	var shut: PackedStringArray = PackedStringArray()
+	var costs: Array[float] = []
 	var count: int = 0
 	var spots: PackedVector2Array = _spots()
 	for at: Vector2 in spots:
@@ -474,16 +496,34 @@ func _place_checks() -> void:
 		for k: int in 2:
 			if k > 0:
 				await _key(KEY_S)
-			await _frames(2)
+			# Il varco ha il tempo di aprirsi.
+			await _frames(ceili(_scene.config.part_seconds * 60.0) + 2)
 			count += 1
 			var cast: CardCast = _scene.shown_cast()
 			var goal: CardScene.View = _scene.goal()
 			var hidden: float = _covered(cast, goal.look + Basis(Vector3.UP, deg_to_rad(goal.turn)) * CameraConfig.eye_offset_for(goal.tilt, goal.distance))
+			var began: int = Time.get_ticks_usec()
+			_scene._clearest(_scene._base, goal.tilt, goal.distance)
+			costs.append((Time.get_ticks_usec() - began) / 1000.0)
+			if _has_places() and not _opens(cast):
+				shut.append(str(at.round()))
 			if hidden > 0.35:
 				covered.append("%s carta %d %.1f" % [at.round(), k + 1, hidden])
 		await _key(KEY_1)
 		await _through()
+	costs.sort()
+	# Il terzo più lento: con la macchina carica un conto ogni tanto aspetta il suo turno.
+	_check("scegliere da che parte guardare costa meno di 16 millesimi", costs[-3] < 16.0, "%.1f, in mezzo %.1f" % [costs[-3], costs[costs.size() / 2]])
+	_check("pietre e rovi davanti a chi la riceve si aprono", shut.is_empty(), str(shut))
 	_check("in %d posti della mappa niente copre chi riceve la carta" % spots.size(), covered.is_empty(), str(covered))
+
+
+# Il varco c'è davvero, largo quanto conta _covered.
+func _opens(cast: CardCast) -> bool:
+	var paints: Array = [(_main.get_node(^"Moor") as ZonesMoor).rock_material]
+	for site: ZonesObstacleView.Site in (_main.get_node(^"ZonesObstacleView") as ZonesObstacleView)._sites:
+		paints.append_array([site.body_paint, site.parts_paint])
+	return paints.all(func(paint: ShaderMaterial) -> bool: return float(paint.get_shader_parameter(&"parted_wide")) > (cast.size.x + 0.8) * 0.7)
 
 
 func _spots() -> PackedVector2Array:
@@ -562,19 +602,19 @@ func _film() -> void:
 		await _mount()
 	RenderingServer.render_loop_enabled = true
 	var from: int = Engine.get_process_frames()
-	await _frames(80)
+	await _seconds(1.3)
 	for turn: int in int(_option("levels", "2")):
 		await _key(KEY_L)
-		await _frames(110)
+		await _seconds(1.8)
 		for k: int in 2:
 			await _key(KEY_S)
-			await _frames(95)
+			await _seconds(1.6)
 		if turn == 0:
 			await _key(KEY_W)
-			await _frames(80)
+			await _seconds(1.3)
 		await _key(KEY_ENTER)
 		await _until_plays()
-		await _frames(100)
+		await _seconds(1.7)
 	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
 	RenderingServer.render_loop_enabled = false
 
@@ -588,11 +628,15 @@ func _take() -> void:
 
 
 # Quanti secondi prima che il gioco riparta.
-func _until_plays() -> float:
+func _until_plays(early: PackedStringArray = PackedStringArray()) -> float:
 	var passed: float = 0.0
 	while _time.sim_speed == 0.0 and passed < 4.0:
 		passed += STEP
 		await get_tree().process_frame
+		if _time.sim_speed == 0.0:
+			for named: String in HIDDEN:
+				if _main.get_node(NodePath(named)).get(&"visible") and not early.has(named):
+					early.append(named)
 	return passed
 
 
@@ -621,6 +665,11 @@ func _key(code: Key) -> void:
 func _frames(count: int) -> void:
 	for n: int in count:
 		await get_tree().process_frame
+
+
+# Nel filmato: a quanti fotogrammi al secondo lo dice --fixed-fps.
+func _seconds(count: float) -> void:
+	await _frames(roundi(count / maxf(get_process_delta_time(), 0.001)))
 
 
 func _option(named: String, fallback: String) -> String:

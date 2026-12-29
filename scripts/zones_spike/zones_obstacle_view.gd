@@ -67,6 +67,7 @@ class Site:
 	var falls: Array[Transform3D] = []
 	var body_paint: ShaderMaterial
 	var parts: MultiMeshInstance3D
+	var spots: Array[Transform3D] = []
 	var parts_paint: ShaderMaterial
 	var beam: MeshInstance3D
 	# Solo per la palude e per l'occhio.
@@ -136,7 +137,20 @@ func _tell_boxes() -> void:
 	for site: Site in _sites:
 		if site.state <= ZonesObstacles.State.CALLED:
 			bodies.append(site.body)
-	boxed.emit(name, SightLine.boxes_under(bodies))
+	var boxes: Array[Transform3D] = SightLine.boxes_under(bodies)
+	for site: Site in _sites:
+		# I sassi della rupe e della pietra spuntano solo dopo.
+		if site.state > ZonesObstacles.State.CALLED or site.place.obstacle.kind in [ZonesObstacleData.Kind.BRAMBLES, ZonesObstacleData.Kind.MARSH]:
+			boxes.append_array(SightLine.boxes_of(site.parts.multimesh.mesh, site.spots))
+	boxed.emit(name, boxes)
+
+
+## Da collegare al segnale grass_parted delle carte: anche rovi e sassi si aprono davanti a chi si guarda.
+func on_grass_parted(at: Vector2, _way: Vector2, radius: float, amount: float) -> void:
+	for site: Site in _sites:
+		for paint: ShaderMaterial in [site.body_paint, site.parts_paint]:
+			paint.set_shader_parameter(&"parted_at", TerrainData.ground(terrain, at, 0.7))
+			paint.set_shader_parameter(&"parted_wide", radius * 0.75 * amount)
 
 
 func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
@@ -446,6 +460,7 @@ func _shape_parts(site: Site, shapes: Array[Mesh], size: Vector2) -> void:
 	for k: int in spots.size():
 		many.set_instance_transform(k, spots[k])
 	site.parts.multimesh = many
+	site.spots = spots
 
 
 # Il groviglio: rami spinosi che escono da terra, si arcuano e si intrecciano.
