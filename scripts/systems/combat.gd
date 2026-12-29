@@ -871,6 +871,9 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.state_multiplier = technique.state_damage_multiplier
 	# Heartpiercer: doppio sugli élite.
 	attack.elite_multiplier = technique.elite_damage_multiplier
+	attack.charging_multiplier = technique.charging_multiplier
+	attack.stops_attack = technique.stops_attack
+	attack.self_harm = technique.self_harm
 	# L'esca della tartaruga: Bear Trap mette all'amo; Clamp Down e Bear Trap
 	# fanno di più su chi è all'amo.
 	attack.hook_seconds = technique.hook_seconds
@@ -3347,18 +3350,26 @@ var _next_barrier: int = 0
 # origin, mirando in a; size = il raggio già cresciuto): colpisce chi sta
 # dove nasce (il colpo di lancio, che fa reagire) e la mette in campo.
 func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
-	var info: BarrierInfo = technique.barrier_at(origin, a, size)
+	# Chi fa da muro guarda fuori, dalla parte opposta al domatore.
+	var info: BarrierInfo = technique.barrier_at(_tamer_pos if technique.wall_in_person else origin, a, size)
 	info.id = _next_barrier
 	_next_barrier += 1
 	info.color = technique.type.color
 	info.source = monster
 	info.life = technique.barrier_life
 	info.seconds = technique.duration
+	if technique.wall_in_person:
+		info.in_person = true
+		info.bumps = attack.with_damage(0.0)
+		info.bumps.leaves_mark = false
 	if technique.barrier_thorns > 0.0:
 		# Hedgehog: chi la colpisce prende il colpo, con lo stato del suo
 		# elemento (la copia non fa reagire: non è il colpo di lancio).
 		info.thorns = attack.with_damage(attack.damage * technique.barrier_thorns)
-	if info.ring:
+	if info.in_person:
+		# Non ferisce: chi ci va contro prende lo stato. Attorno agli zoccoli resta il suo segno.
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius, info.seconds, info.color, technique.vfx, technique.vfx_sheet)
+	elif info.ring:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius + info.thickness * 0.5, attack)
 	else:
 		var ends: PackedVector2Array = info.ends()
@@ -3403,7 +3414,7 @@ func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> v
 	for k: int in mini(ids.size(), damages.size()):
 		for j: int in _barriers.size():
 			var barrier: Barrier = _barriers[j]
-			if barrier.info.id != ids[k]:
+			if barrier.info.id != ids[k] or barrier.info.in_person:
 				continue
 			barrier.life -= damages[k]
 			if barrier.life <= 0.0:
@@ -3413,6 +3424,18 @@ func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> v
 			break
 	if changed:
 		_emit_barriers()
+
+
+## Da collegare al segnale wall_left della squadra: chi faceva da muro è altrove.
+func on_wall_left(monster: int) -> void:
+	for k: int in range(_barriers.size() - 1, -1, -1):
+		if _barriers[k].info.in_person and _barriers[k].info.source == monster:
+			var id: int = _barriers[k].info.id
+			var at: Vector2 = _barriers[k].info.center
+			_barriers.remove_at(k)
+			barrier_fallen.emit(id, false)
+			_emit_barriers()
+			ground_area_ended.emit(at)
 
 
 ## La vita che resta alla barriera id (-1 se non c'è più): per le prove e

@@ -118,6 +118,11 @@ var state_multiplier: float = 1.0
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla
 ## tecnica). 1 = come sui comuni.
 var elite_multiplier: float = 1.0
+## Più danno a un élite che sta caricando un attacco, e se glielo ferma, col costo per chi lo dà
+## in parte della sua vita (Head-On).
+var charging_multiplier: float = 1.0
+var stops_attack: bool = false
+var self_harm: float = 0.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.
 var leaves_mark: bool = true
@@ -435,6 +440,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.corrupted_multiplier = corrupted_multiplier
 	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
+	copy.charging_multiplier = charging_multiplier
+	copy.stops_attack = stops_attack
+	copy.self_harm = self_harm
 	copy.armor_break_bonus = armor_break_bonus
 	copy.armor_break_seconds = armor_break_seconds
 	copy.tip_multiplier = tip_multiplier

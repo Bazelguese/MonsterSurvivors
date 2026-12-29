@@ -171,6 +171,36 @@ func ate(m: int) -> bool:
 	return true
 
 
+# --- La rabbia: Vede le stelle, Una tira l'altra, Adesso basta -------------------
+
+## Il mostro m carica con held di riserva: chi è vicino all'urto resta confuso.
+func sees_stars(m: int, held: float) -> bool:
+	var passive: PassiveData = with(m, Effect.SEES_STARS)
+	return passive != null and floorf(held + 0.001) >= passive.count
+
+
+func dazes(m: int, held: float, attack: AttackInfo) -> void:
+	if sees_stars(m, held):
+		attack.confuse_seconds = with(m, Effect.SEES_STARS).seconds
+
+
+## Quante testate dà la carica del mostro m che ha held di riserva.
+func butts(m: int, held: float) -> int:
+	return maxi(floori(held + 0.001), 1) if with(m, Effect.ONE_AFTER_ANOTHER) != null else 1
+
+
+## Il mostro who è andato a terra: chi non lo sopporta si arrabbia del tutto e ha tutto pronto.
+func mate_fell(who: int) -> void:
+	for m: int in _squad.monsters.size():
+		if m == who or with(m, Effect.ENOUGH) == null:
+			continue
+		_squad._gauges.rise(m, _squad._gauges.usual(m))
+		for slot: int in _squad._techniques.size():
+			if _squad._technique_owner[slot] == m:
+				_squad._cooldown_left[slot] = 0.0
+		_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
+
+
 # --- Gli anelli: Ultimo colpo, Idea fissa, Risparmiatore ----------------------
 
 ## La mossa appena partita ha portato la riserva del mostro m da before a now.

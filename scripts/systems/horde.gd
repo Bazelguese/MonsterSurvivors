@@ -1604,6 +1604,11 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Colpo al cuore: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
+	if attack.charging_multiplier > 1.0 and _elite_id[i] >= 0 and _charging.has(_elite_id[i]):
+		damage *= attack.charging_multiplier
+		if attack.stops_attack:
+			_apply_statuses(i, 0.0, 0.0, CLASH_SECONDS, true)
+			clashed.emit(attack.source, attack.self_harm)
 	# All'amo (prima del colpo): Clamp Down lo morde con danno enorme, Bear
 	# Trap scatta più forte. Conta per l'obiettivo dei morsi all'amo.
 	if _status[i] & STATUS_HOOKED != 0:
@@ -3833,6 +3838,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	if i == -1:
 		return
 	_pin_left[i] = INF
+	_charging[elite] = true
 	_knock[i] = Vector2.ZERO
 	if not b.is_empty():
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
@@ -3856,6 +3862,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
 func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 	_mixed.elite_landed(elite)
+	_charging.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		# Passo M21: anche il colpo dell'élite conta per la Memoria di Ebb Tide.
@@ -3875,6 +3882,7 @@ func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData,
 ## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna
 ## libero; se stava saltando o caricando si ferma dov'è (e torna a terra, dove può stare).
 func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
+	_charging.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		_pin_left[i] = 0.0
@@ -5379,6 +5387,7 @@ var _bar_bound_sq: PackedFloat32Array = PackedFloat32Array()
 var _bar_reach_across: PackedFloat32Array = PackedFloat32Array()
 var _bar_reach_along: PackedFloat32Array = PackedFloat32Array()
 var _bar_thorns: Array[AttackInfo] = []
+var _bar_bumps: Array[AttackInfo] = []  # quello che prende chi ci sbatte contro
 var _bar_hits: PackedFloat32Array = PackedFloat32Array()  # danno preso in questo frame
 var _bar_blocked: PackedInt32Array = PackedInt32Array()  # per nemico: la barriera che lo ferma (-1)
 # Per nemico: 0 lontano dalle barriere, 1 vicino, 2 dentro una (ne esce spinto).
@@ -5404,6 +5413,7 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 	_bar_hits.resize(_bar_count)
 	_bar_hits.fill(0.0)
 	_bar_thorns.clear()
+	_bar_bumps.clear()
 	for k: int in _bar_count:
 		var info: BarrierInfo = barriers[k]
 		_bar_ids[k] = info.id
@@ -5418,6 +5428,17 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 		_bar_reach_across[k] = _bar_thick[k] + BARRIER_NEAR
 		_bar_reach_along[k] = bound
 		_bar_thorns.append(info.thorns)
+		_bar_bumps.append(info.bumps)
+
+
+## Il mostro source ha fermato di testa l'attacco di un élite: gli costa share della sua vita.
+signal clashed(source: int, share: float)
+const CLASH_SECONDS: float = 0.4
+# Gli élite che stanno caricando un attacco, per numero.
+var _charging: Dictionary[int, bool] = {}
+## Tanti nemici hanno sbattuto, per la prima volta, contro il mostro source che fa da muro.
+signal barrier_bumped(source: int, count: int)
+var _bumped: Dictionary[int, int] = {}
 
 
 ## Gli id delle barriere che l'orda conosce adesso (per le prove).
@@ -5489,6 +5510,10 @@ func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool
 	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
 	if _bar_blocked[i] == -1:
 		_bar_blocked[i] = k
+		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]):
+			_set_hitter(_bar_bumps[k].source, _bar_bumps[k].technique)
+			_apply_attack_states(i, _bar_bumps[k])
+			_bumped[_bar_bumps[k].source] = _bumped.get(_bar_bumps[k].source, 0) + 1
 	var normal: Vector2 = out.normalized()
 	return p_start + normal * maxf((p + out - p_start).dot(normal), 0.0)
 
@@ -5518,6 +5543,9 @@ func _barrier_after_push(i: int, p: Vector2) -> Vector2:
 # preso da ogni barriera (barriers_struck: il combattimento può romperla e
 # cambiare l'elenco, quindi va mandato per ultimo).
 func _flush_barrier_hits() -> void:
+	for source: int in _bumped.keys():
+		barrier_bumped.emit(source, _bumped[source])
+	_bumped.clear()
 	if not _bar_thorn_queue.is_empty():
 		var queue: PackedInt32Array = _bar_thorn_queue
 		_bar_thorn_queue = PackedInt32Array()

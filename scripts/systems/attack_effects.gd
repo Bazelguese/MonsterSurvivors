@@ -308,6 +308,9 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 	# BarrierView): qui il colpo di lancio, nell'anello o in fila lungo il
 	# muro. Il fantasma della mira mostra il muro come una striscia.
 	if technique.barrier_life > 0.0:
+		# Chi fa da muro in persona ha il suo segno attorno, che arriva dal combattimento.
+		if technique.wall_in_person and not ghost:
+			return
 		var barrier: BarrierInfo = technique.barrier_at(origin, a, size)
 		var vfx: TechniqueData.Vfx = _launch_vfx(technique)
 		if barrier.ring:

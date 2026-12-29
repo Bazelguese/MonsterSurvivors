@@ -200,6 +200,19 @@ func on_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_
 		life_changed.emit(monster, _life[monster], max_life)
 
 
+## Da collegare al segnale clashed dell'orda: fermare quell'attacco gli costa share della sua
+## vita massima, ma non lo manda a terra.
+func on_clashed(monster: int, share: float) -> void:
+	if monster < 0 or monster >= _life.size() or _down[monster] == 1 or share <= 0.0:
+		return
+	var amount: float = minf(_max_life[monster] * share, _life[monster] - 1.0)
+	if amount <= 0.0:
+		return
+	_set_life(monster, _life[monster] - amount)
+	_remember_loss(monster, amount)
+	monster_damaged.emit(monster, amount, 0)
+
+
 ## Un colpo di élite o boss prende il mostro: "damage" prima di debolezze e
 ## difese, "attack_type" l'elemento del colpo, "physical" se lo para la
 ## Difesa (altrimenti la Difesa magica). Un mostro a terra non si colpisce.

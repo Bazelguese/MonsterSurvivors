@@ -13,6 +13,11 @@ const POUNCE_HALF_ANGLE: float = deg_to_rad(35.0)
 const POUNCE_SHORT: float = 1.2
 const POUNCE_PACK: float = 1.6
 const BEHIND_NEAR: float = 0.6
+## Hothead: a che distanza dalla sua strada un nemico lo ferma.
+const RUN_REACH: float = 0.8
+## Hardheaded: quanto davanti al domatore sta il muro, e quanto dietro al muro sta il mostro.
+const WALL_FROM_TAMER: float = 1.9
+const WALL_DEPTH: float = 0.55
 
 ## Il posto della mossa nell'elenco della Squadra.
 var slot: int = -1
@@ -99,6 +104,14 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 		b = a
 	if move.pounce_range > 0.0 and move.shape == TechniqueData.Shape.LINE:
 		return pounced(move, at, a, b, prey)
+	if move.wall_in_person:
+		# Hardheaded: davanti al domatore, dalla parte del cursore.
+		var way: Vector2 = a - tamer
+		a = tamer + (way.normalized() if way.length_squared() > 0.0001 else Vector2.DOWN) * WALL_FROM_TAMER
+		b = a
+	if move.charges and horde != null:
+		a = first_on_way(horde, at, a)
+		b = a
 	match move.effect:
 		TechniqueData.Effect.DASH_TO_TAMER:
 			# Atterra vicino al domatore, dalla parte in cui è il mostro.
@@ -113,6 +126,25 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 					a = first
 					b = first
 	return PackedVector2Array([a, b])
+
+
+## Il punto in cui una corsa dritta da from a to incontra il primo nemico (to = nessuno).
+static func first_on_way(horde: Horde, from: Vector2, to: Vector2) -> Vector2:
+	var length: float = from.distance_to(to)
+	if length < 0.01:
+		return to
+	var way: Vector2 = (to - from) / length
+	var along: float = 0.0
+	while along < length:
+		var spot: Vector2 = from + way * along
+		var near: Vector2 = horde.nearest_enemy_position(spot, length - along + RUN_REACH)
+		if not near.is_finite():
+			return to
+		var gap: float = near.distance_to(spot)
+		if gap <= RUN_REACH and (near - spot).dot(way) >= -RUN_REACH * 0.5:
+			return from + way * clampf((near - from).dot(way), 0.0, length)
+		along += maxf(gap - RUN_REACH, 0.2)
+	return to
 
 
 ## Ravage: i due punti del colpo se davanti ci sono nemici terrorizzati: parte da
@@ -159,7 +191,7 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			return PackedVector2Array([a, shape.nearest_free(b, floats) if move.passes_walls else shape.reached(at, b, floats)])
 		TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.DASH_TO_TAMER:
-			landing = shape.nearest_free(a, floats)
+			landing = shape.reached(at, a, floats) if move.charges else shape.nearest_free(a, floats)
 		_:
 			# Un filo teso (Tripwire) è una linea: non si posa nel punto mirato.
 			if move.pounce_range > 0.0 and long_shape:
@@ -186,6 +218,11 @@ static func behind(at: Vector2, tamer: Vector2, cursor: Vector2) -> Vector2:
 	return way.normalized() if way.length_squared() > 0.0001 else Vector2.DOWN
 
 
+## Dove si pianta chi fa da muro nel punto a: subito dietro, dalla parte del domatore.
+static func behind_wall(tamer: Vector2, a: Vector2) -> Vector2:
+	return a + (tamer - a).normalized() * WALL_DEPTH if a.distance_squared_to(tamer) > 0.0001 else a
+
+
 ## Dove arriva il mostro che ha lanciato la mossa da a a b (at se non lo sposta).
 static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2) -> Vector2:
 	match move.effect:
@@ -194,6 +231,8 @@ static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2)
 		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW:
 			return a
 	if move.pounce_range > 0.0 or move.latches:
+		return a
+	if move.wall_in_person:
 		return a
 	if move.step_forward > 0.0:
 		return a + (b - a).normalized() * move.step_forward

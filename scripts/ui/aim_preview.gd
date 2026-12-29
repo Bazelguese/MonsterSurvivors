@@ -114,6 +114,8 @@ const NOTE_RESIST: Color = Color(0.72, 0.7, 0.78)
 ## La forma della mappa: la mira mostra i punti veri del lancio, fermati da bordo
 ## e ostacoli (LaunchForecast.kept). Vuoto = quelli mirati, e niente si rifiuta.
 @export var map_shape: MapShape
+## L'orda, per sapere su chi va a sbattere chi carica (Hothead). Vuota = arriva fin dove si mira.
+@export var horde: Horde
 ## Colpi legati: l'area si disegna alla misura che avrà davvero nella raffica.
 ## Vuoto: quella di sempre.
 @export var links_config: LinksConfig
@@ -329,6 +331,10 @@ func _drawn_points(slot: int, a: Vector2, b: Vector2) -> PackedVector2Array:
 		# Ravage: il disegno sta dove salterà.
 		var leap: PackedVector2Array = LaunchForecast.pounced(move, a, a, end, _prey)
 		return _kept(slot, move, leap[0], leap[1])
+	if move.charges and horde != null:
+		# Hothead: il disegno sta addosso al primo che incontra.
+		a = LaunchForecast.first_on_way(horde, _launch_place(slot), a)
+		end = a
 	return _kept(slot, move, a, end)
 
 
@@ -438,6 +444,9 @@ func _target_for(slot: int) -> Array:
 		# Sceglie da sola: va su chi brucia di più.
 		var hot: Vector2 = HordeHeat.hottest(_fires, _heats, monster, _tamer_pos, technique.seeks_burning)
 		return Array(_kept(slot, technique, hot, hot)) if hot.is_finite() else [monster, monster]
+	if technique.wall_in_person and _tamer_known:
+		var front: Vector2 = LaunchForecast.launch_points(technique, monster, _tamer_pos, cursor, cursor, null)[0]
+		return Array(_kept(slot, technique, front, front))
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
@@ -865,6 +874,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 			# I rovi che strapperebbe si accendono.
 			for spot: Vector2 in _strip_spots:
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, STRIP_RING, 0.0, grow, terrain), tones, 4.0)
+		return
+	if technique.wall_in_person:
+		_draw_path(from, target, tones)
+		_draw_ring(camera, _fly, technique.radius, tones, grow)
 		return
 	var reach: PackedVector2Array = ElectricUi.ground_circle(camera, monster, technique.attack_range, 96, terrain)
 	for k: int in range(0, reach.size(), 2):

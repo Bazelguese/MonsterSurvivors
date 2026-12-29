@@ -133,7 +133,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
 			# Hit and Run lo dice tutto insieme più sotto (_two_parts).
-			if not technique.swaps_out:
+			if technique.charges:
+				parts.append("corre, e si ferma sul primo nemico che incontra")
+			elif not technique.swaps_out:
 				parts.append("balzo")
 		TechniqueData.Effect.BURROW:
 			parts.append("sotto terra")
@@ -202,7 +204,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("per %s s chi passa nel cono è corrotto e prende un presagio" % _number(technique.duration))
 	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
-	elif state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
+	elif state != "" and not technique.wall_in_person and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
 	if technique.charge_count > 1 and state != "":
 		parts.append("il carico fa scattare %d scariche" % technique.charge_count)
@@ -253,6 +255,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("spinge da parte")
 	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
 		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
+	if technique.charging_multiplier > 1.0:
+		parts.append("x%s a un élite che sta caricando un attacco%s" % [_number(technique.charging_multiplier),
+				", e glielo ferma; ma costa il %d%% della vita a chi la usa" % roundi(technique.self_harm * 100.0) if technique.stops_attack else ""])
 	# L'esca della tartaruga (passo M15).
 	if technique.hook_seconds > 0.0:
 		parts.append("mette all'amo")
@@ -407,7 +412,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.pull_burst > 0.0:
 		parts.append("alla fine scoppia al centro")
 	# Le barriere (passo M23).
-	if technique.barrier_life > 0.0:
+	if technique.wall_in_person:
+		parts.append("fa da muro davanti al domatore per %s s: ferma anche gli élite, e chi ci sbatte resta sbilanciato" % _number(technique.duration))
+	elif technique.barrier_life > 0.0:
 		parts.append("%s che ferma i nemici (vita %s, %s s)" % ["anello" if technique.barrier_ring else "muro", _number(technique.barrier_life), _number(technique.duration)])
 		if technique.barrier_thorns > 0.0:
 			parts.append("punge chi lo colpisce" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))

@@ -166,6 +166,15 @@ PASSIVES = {
     "collezionista": ("Collezionista", "COLLECTOR",
         "Un nemico con tre stati diversi addosso va a terra. Una volta sola per nemico.",
         "il terzo stato diverso avvicina il boss alla caduta. Una volta, finché non cade.", {"duel_count": 3}),
+    "vede_le_stelle": ("Vede le stelle", "SEES_STARS",
+        "Se carica con almeno 3 di rabbia, chi è vicino all'urto resta confuso.",
+        "se carica con almeno 3 di rabbia, il boss resta confuso.", {"count": 3, "seconds": 3.0, "duel_count": 3, "move": "signatures/hothead"}),
+    "adesso_basta": ("Adesso basta", "ENOUGH",
+        "Se un compagno va a terra la rabbia si riempie, e le sue mosse sono di nuovo pronte.",
+        "se un compagno va a terra, nel giro dopo può agire due volte. Una volta per compagno.", {}),
+    "una_tira_laltra": ("Una tira l'altra", "ONE_AFTER_ANOTHER",
+        "Hothead dà una testata per punto di rabbia, su nemici diversi. Ognuna fa meno male.",
+        "Hothead dà una testata per tacca, più leggera. Lo Squilibrio sale una volta sola.", {"multiplier": 0.5, "duel_amount": 0.5, "move": "signatures/hothead"}),
 }
 
 # mostro: normale, normale, nascosta
@@ -186,6 +195,7 @@ WHO = {
     "lombrico": ("sente_tremare", "mal_comune", "straordinari"),
     "coniglio": ("una_faccia_sola", "contagioso", "anch_io"),
     "leone": ("basta_un_soffio", "entrata_di_scena", "collezionista"),
+    "agnello": ("vede_le_stelle", "adesso_basta", "una_tira_laltra"),
 }
 
 

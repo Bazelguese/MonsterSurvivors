@@ -56,6 +56,9 @@ class Memory:
 	var mimicked: bool = false
 	## È intervenuto due volte: nel giro dopo questo non agisce (Straordinari).
 	var overtime: int = 0
+	## Adesso basta: il giro in cui può agire due volte, e per chi l'ha già fatto.
+	var fury: int = 0
+	var mourned: Array[DuelFighter] = []
 	## È sottoterra perché ce l'ha portato un altro.
 	var carried: bool = false
 
@@ -297,6 +300,8 @@ func acts_again(fighter: int) -> bool:
 		return false
 	if has(fighter, Effect.REBOUND):
 		return duel._down and _of(fighter).actions == 1
+	if has(fighter, Effect.ENOUGH):
+		return _of(fighter).fury == duel._round and _of(fighter).actions == 1
 	if has(fighter, Effect.SOLO):
 		return not duel._acted_and_left and range(duel._acted.size()).all(func(i: int) -> bool: return i == fighter or duel._acted[i] == 0)
 	return false
@@ -732,7 +737,7 @@ func provoker() -> int:
 
 ## Vero se l'attacco in corso al mostro non fa niente.
 func eats(fighter: int) -> bool:
-	return has(fighter, Effect.GLUTTON) and duel._attack != null and duel.chart.matchup(duel._attack.type, duel._setup.fighters[fighter].monster.elements()) < 0
+	return has(fighter, Effect.GLUTTON) and duel._attack != null and duel.chart.matchup(duel._attack.type, duel._setup.fighters[fighter].elements()) < 0
 
 
 # --- Il lombrico ---
@@ -884,13 +889,49 @@ func settle_states() -> void:
 		_infected.erase(state)
 		if duel.is_over() or duel._mark != null or not has(who, Effect.CONTAGIOUS):
 			continue
-		for element: TypeData in duel._setup.fighters[who].monster.elements():
+		for element: TypeData in duel._setup.fighters[who].elements():
 			if element.element_state == state:
 				duel._set_mark(element, who)
 				_tell(who, "resta il segno")
 
 
+# --- Il montone ---
+
+## I mostri che il boss ha ferito con l'attacco in corso.
+var _hurt: PackedInt32Array = PackedInt32Array()
+
+
+func hurt_now() -> PackedInt32Array:
+	return _hurt
+
+
+## Una tira l'altra: vero se la mossa dà una testata per tacca.
+func butts(fighter: int, move: TechniqueData) -> bool:
+	return has(fighter, Effect.ONE_AFTER_ANOTHER) and move.source_file() == of(fighter).move
+
+
+## Il mostro ha caricato spendendo tante tacche. Vede le stelle: il boss resta confuso.
+func charged(fighter: int, move: TechniqueData, spent: int, affinity: float) -> void:
+	if duel.is_over() or not has(fighter, Effect.SEES_STARS) or move.source_file() != of(fighter).move or spent < of(fighter).duel_count:
+		return
+	duel._states.apply(TypeData.ElementState.CONFUSED, 1, false, 0, 0.0, affinity)
+	duel._emit_states()
+	_tell(fighter, "il boss vede le stelle")
+
+
+## Adesso basta: un compagno è andato a terra, e nel giro dopo agisce due volte. Una volta sola
+## per compagno.
+func mate_fell(who: int) -> void:
+	for i: int in duel._setup.fighters.size():
+		if i == who or not has(i, Effect.ENOUGH) or _of(i).mourned.has(duel._setup.fighters[who]):
+			continue
+		_of(i).mourned.append(duel._setup.fighters[who])
+		_of(i).fury = duel._round + 1
+		_tell(i, "adesso basta!")
+
+
 func attack_begins() -> void:
+	_hurt = PackedInt32Array()
 	_eaten = false
 	_tamer_struck = false
 
@@ -901,7 +942,7 @@ func steps_in(target: int, only_look: bool) -> int:
 	if target < 0 or attack == null or DuelBlows.spread_of(duel.boss, attack) != DuelBlows.Spread.ONE:
 		return target
 	for i: int in duel._setup.fighters.size():
-		if i == target or not has(i, Effect.COVERS) or _of(i).covered or not duel._targetable(i) or duel.chart.matchup(attack.type, duel._setup.fighters[i].monster.elements()) >= 0:
+		if i == target or not has(i, Effect.COVERS) or _of(i).covered or not duel._targetable(i) or duel.chart.matchup(attack.type, duel._setup.fighters[i].elements()) >= 0:
 			continue
 		if not only_look:
 			_of(i).covered = true
@@ -962,6 +1003,8 @@ func ate(fighter: int) -> void:
 
 ## Il mostro ha perso vita: se dormiva si sveglia.
 func was_hurt(fighter: int) -> void:
+	if not _hurt.has(fighter):
+		_hurt.append(fighter)
 	if has(fighter, Effect.SLEEPER) and _of(fighter).last_round == duel._round and not _of(fighter).woken:
 		_of(fighter).woken = true
 		_tell(fighter, "si sveglia")
@@ -1091,6 +1134,10 @@ func tell_tags() -> void:
 			out[i + 1] = "dorme"
 		elif has(i, Effect.AMBUSH) and _of(i).hidden:
 			out[i + 1] = "in agguato"
+		elif duel._stats._player_turn and duel._moves.will_burst_out(i):
+			out[i + 1] = "sta per partire"
+		elif has(i, Effect.ENOUGH) and _of(i).fury == duel._round and _of(i).actions < 2:
+			out[i + 1] = "agisce due volte"
 		elif has(i, Effect.STUBBORN) and _of(i).hits > 0 and not _of(i).worn and duel._stats._player_turn:
 			out[i + 1] = "%d colpi su %d" % [_of(i).hits, of(i).duel_count]
 	duel.passive_tags_changed.emit(out)

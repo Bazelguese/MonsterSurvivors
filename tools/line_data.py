@@ -295,6 +295,38 @@ LINES = {
         eyes=[[(0.125, 0.41, 0.022), (0.31, 0.43, 0.026)], [(0.045, 0.61, 0.02), (0.16, 0.615, 0.022)], [(0.178, 0.25, 0.013), (0.258, 0.232, 0.021)]],
     ),
 
+    "agnello": dict(
+        name="Montone",
+        elements=("fire", "earth"),
+        second_from=3,
+        role="Una testata è una testata",
+        pitch="ogni zuccata lo arrabbia; al limite parte da solo, quindi lancialo tu un attimo prima.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=12.0, base_attack_kind="BUTT", base_damage=9.0, base_attack_interval=1.7, base_attack_range=5.5, base_attack_radius=0.8,
+                 guard_distance=1.7, hop_seconds=0.26, hop_pause=0.2, hop_slack=0.5,
+                 power=4, attack_speed=2, cooldown=3, area=3, reach=2, movement=3, life=4, defense=3, magic_defense=2, growth_main_a=0, growth_main_b=6),
+        gauge=dict(display_name="Rabbia", unit="rabbia", fill="BUTTS", maximums=(5, 5, 5), hits_each=3.0, bumps_each=5.0,
+                   outburst="signatures/hothead", outburst_share=0.5, outburst_wait=3.0, outburst_stay=5.0, outburst_text="sbuffa!"),
+        attack_sheet="butt",
+        stages=[
+            dict(name="Batuffoco", face=(2, 70, 150, 126), size=1.1, saddle=(0.60, 0.20), behavior="HOP_BESIDE",
+                 parts=[("CLAWS", 0), ("SHELL", 0)], signatures=[("signatures/hothead", "Hothead")]),
+            dict(name="Falovello", face=(4, 106, 164, 112), size=1.9, saddle=(0.70, 0.33), behavior="GUARD",
+                 parts=[("CLAWS", 0), ("SHELL", 0), ("HORNS", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=5, fallback_level=6)),
+            dict(name="Pomicorno", face=(44, 88, 116, 128), size=2.5, saddle=(0.70, 0.27), behavior="GUARD",
+                 parts=[("CLAWS", 0), ("SHELL", 0), ("HORNS", 1)], signatures=[("signatures/hardheaded", "Hardheaded")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_SPENT_FULL", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/bodyguard", "fire/flare", "fire/hot_breath", "fire/fan_the_flames"],
+        levels=[("fire/pass_the_torch", 3), ("body/stampede", 6), ("fire/wildfire", 9), ("earth/tremor", 12, 3)],
+        late=[("body/head_on", 2), ("fire/blaze_trail", 2), ("fire/backdraft", 2), ("fire/lava_flow", 3), ("earth/boulder_toss", 3), ("earth/ground_pound", 3)],
+        goals=[("fire/powder_keg", "GAUGE_FILLED", 10, "volte a rabbia piena")],
+        duel=dict(display_name="rabbia", gain_base_attack=1, gain_mate_struck=1, outburst="signatures/hothead", outburst_share=0.5,
+                  moves=[("signatures/hardheaded", 2)]),
+        enemies=("Montone corrotto", ["fire/flare", "fire/blaze_trail"]),
+        eyes=[[(0.150, 0.665, 0.030), (0.350, 0.660, 0.038)], [(0.240, 0.722, 0.018), (0.405, 0.715, 0.030)], [(0.310, 0.694, 0.018), (0.425, 0.668, 0.018)]],
+    ),
 }
 
 # Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
@@ -372,7 +404,7 @@ def monster_file(file, line):
                 subs.append(f'[sub_resource type="Resource" id="{parts[part, element]}"]\nscript = ExtResource("part")\n'
                             f'part = {PARTS.index(part)}\ntype = ExtResource("type_{element}")\n')
     starts = [row(f"start_{k}", key) for k, key in enumerate(line["start"], 1)]
-    levels = [row(f"level_{k}", key, level=level) for k, (key, level) in enumerate(line["levels"], 1)]
+    levels = [row(f"level_{k}", key, level=level, **(dict(stage=more[0]) if more else {})) for k, (key, level, *more) in enumerate(line["levels"], 1)]
     late = [row(f"late_{k}", key, stage=stage) for k, (key, stage) in enumerate(line["late"], 1)]
     goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text, **(more[0] if more else {}))
              for k, (key, goal, count, text, *more) in enumerate(line["goals"], 1)]
@@ -380,10 +412,12 @@ def monster_file(file, line):
         refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
         if "riddles" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["riddles"], "riddles"))
+        if "outburst" in line["gauge"]:
+            refs.append(ext("Resource", f"data/moves/{line['gauge']['outburst']}.tres", "outburst"))
         if "seeds" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
@@ -408,6 +442,8 @@ def monster_file(file, line):
            f'role = "{line["role"]}"', f'pitch = "{line["pitch"]}"', 'primary_type = ExtResource("type_0")']
     if len(line["elements"]) > 1:
         out.append('secondary_type = ExtResource("type_1")')
+    if line.get("second_from", 1) > 1:
+        out.append(f"second_from_stage = {line['second_from'] - 1}")
     out += [f"zone = {ZONE.index(line['zone'])}", f"behavior = {BEHAVIOR.index(first['behavior'])}", 'sprite = ExtResource("sprite_1")',
             f"sprite_size = {first['size']}"]
     for name, v in line["own"].items():
@@ -434,9 +470,11 @@ def duel_file(file, line):
         refs += [ext("Resource", duel["seed_move"], "seed_move"), ext("Script", "scripts/resources/duel_move_effect.gd", "effect")]
         subs = f'[sub_resource type="Resource" id="seed_effect"]\nscript = ExtResource("effect")\nkind = {enum_of("scripts/resources/duel_move_effect.gd", "Kind").index("RETURN")}\nturns = 1\ncount = 1\ndamage = 6.0\n\n'
         duel["seed_effect"] = None
+    if "outburst" in duel:
+        refs.append(ext("Resource", f"data/moves/{duel['outburst']}.tres", "outburst"))
     if any(k.endswith("_element") for k in duel):
         refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
-    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else value(v)}" for k, v in duel.items()]
+    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else 'ExtResource("outburst")' if k == 'outburst' else value(v)}" for k, v in duel.items()]
     out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",
             "move_gains = PackedInt32Array(" + ", ".join(str(gain) for _key, gain in moves) + ")"]
     return ROOT / f"data/duel_lines/{file}.tres", ('[gd_resource type="Resource" script_class="DuelLineData" format=3]\n\n'
@@ -448,7 +486,8 @@ def enemy_color(element):
 
 
 def enemy_file(file, line, k):
-    elements = line["elements"]
+    # Il secondo elemento può arrivare solo da uno stadio in poi (second_from).
+    elements = line["elements"][:2 if k + 1 >= line.get("second_from", 1) else 1]
     name, moves = line["enemies"]
     names = [name, name + " (stadio 2)", f"{line['stages'][2]['name']} corrotta (élite)" if name.endswith("a") else f"{line['stages'][2]['name']} corrotto (élite)"]
     refs = [ext("Script", "scripts/resources/enemy_data.gd", "1"), ext("Script", "scripts/resources/type_data.gd", "2")]

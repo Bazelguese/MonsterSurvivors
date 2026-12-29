@@ -1693,6 +1693,7 @@ func _end_player_turn() -> void:
 	if _mark != null and _round >= _mark_until_round:
 		_drop_mark()
 		refill_mark(false)
+	_moves.ready_outbursts()
 	_lines.end_player_turn(_acted)
 	_riddles.end_player_turn(_acted)
 	_states.expire_marks()
@@ -1759,6 +1760,9 @@ func _play_lone_effects() -> void:
 	if rod != null and not _fall_bolt(rod):
 		return
 	_moves.play_creatures()
+	if is_over():
+		return
+	_moves.play_outbursts()
 	if is_over():
 		return
 	_reactions.play_lone_effects()
@@ -2512,7 +2516,7 @@ func _take_on_fighter(hit: int) -> void:
 	if _taunt_now != null and _taunt_now.amount > 0.0:
 		share *= _moves.taunt_share()
 	_moves.guard_struck(i + 1)
-	var full: int = roundi(MonsterStatsConfig.damage_to_monster(_attack.damage_per_hit * _boss_dealt_multiplier() * share, _attack.type, fighter.monster.elements(), cut, chart))
+	var full: int = roundi(MonsterStatsConfig.damage_to_monster(_attack.damage_per_hit * _boss_dealt_multiplier() * share, _attack.type, fighter.elements(), cut, chart))
 	var damage: int = _moves.absorb(full)
 	if is_over():
 		return
@@ -2542,6 +2546,7 @@ func _fall_if_empty(i: int) -> void:
 	_class.fell(i)
 	_riddles.drop(i)
 	fighter_knocked_out.emit(i)
+	_passives.mate_fell(i)
 	if not _fighter_down.has(0):
 		_end(false)
 		return
@@ -2741,7 +2746,7 @@ func hit_size(target: int, share: float) -> int:
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
-	return roundi(MonsterStatsConfig.damage_to_monster(damage * share, _attack.type, _setup.fighters[i].monster.elements(), cut, chart))
+	return roundi(MonsterStatsConfig.damage_to_monster(damage * share, _attack.type, _setup.fighters[i].elements(), cut, chart))
 
 
 # Un colpo arriva (o non arriva), poi il boss paga quello che gli costa tirarlo.
@@ -3076,7 +3081,7 @@ func _attack_leaves() -> void:
 	_moves.attack_over()
 	_bait_over()
 	_passives.attack_over()
-	_lines.attacked(PackedByteArray(range(_setup.fighters.size()).map(func(i: int) -> int: return 0 if is_fighter_down(i) else 1)))
+	_lines.attacked(PackedByteArray(range(_setup.fighters.size()).map(func(i: int) -> int: return 0 if is_fighter_down(i) else 1)), _passives.hurt_now())
 
 
 # Chi si era preso l'attacco al posto degli altri è ancora in piedi: il boss resta com'è

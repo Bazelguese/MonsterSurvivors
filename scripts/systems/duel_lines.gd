@@ -152,11 +152,12 @@ func begin_round(burning: bool = false, tamer_struck: bool = false) -> void:
 			_fed[i] = 0
 
 
-## Il boss ha finito un attacco. up = chi è in piedi (1 = sì).
-func attacked(up: PackedByteArray) -> void:
+## Il boss ha finito un attacco. up = chi è in piedi (1 = sì), hurt = i mostri che ha ferito.
+func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array()) -> void:
 	for i: int in _lines.size():
 		if _lines[i] != null and i < up.size() and up[i] == 1:
-			gain(i, _lines[i].gain_per_attack)
+			var mates: bool = Array(hurt).any(func(who: int) -> bool: return who != i)
+			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0))
 
 
 ## Fine del turno del giocatore: cala chi non è stato alimentato. acted = chi ha agito.

@@ -233,7 +233,7 @@ func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: flo
 	_levels[monster] = level
 	if level <= before or _squad[monster] == null:
 		return
-	for entry: MoveEntry in _squad[monster].level_move_entries():
+	for entry: MoveEntry in _squad[monster].level_move_entries(_stages[monster]):
 		if entry.level > before and entry.level <= level:
 			_add_pending(monster, entry.move, false)
 
@@ -254,7 +254,7 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	_pending = _pending.filter(func(entry: Array) -> bool: return entry[0] != monster)
 	_batch = _batch.filter(func(entry: Array) -> bool: return entry[0] != monster)
 	_levels[monster] = maxi(level, 1)
-	for entry: MoveEntry in data.level_move_entries():
+	for entry: MoveEntry in data.level_move_entries(_stages[monster]):
 		if entry.level <= _levels[monster]:
 			_add_pending(monster, entry.move, true)
 	_offer_stage_moves(monster, true)
@@ -712,6 +712,13 @@ func _offer_stage_moves(monster: int, backlog: bool) -> void:
 		return
 	for entry: MoveEntry in _squad[monster].stage_move_entries(_stages[monster]):
 		_add_pending(monster, entry.move, backlog)
+	# Quelle a livello o da obiettivo che aspettavano anche lo stadio.
+	for entry: MoveEntry in _squad[monster].level_move_entries(_stages[monster]):
+		if entry.stage > 0 and entry.level <= _levels[monster]:
+			_add_pending(monster, entry.move, backlog)
+	for entry: MoveEntry in _squad[monster].goal_moves:
+		if entry != null and entry.stage > 0 and entry.stage <= _stages[monster] and (_goals_done[monster] as Dictionary).has(entry.goal):
+			_add_pending(monster, entry.move, backlog)
 
 
 func _add_pending(monster: int, move: TechniqueData, backlog: bool) -> void:
@@ -738,7 +745,8 @@ func _count_goal(monster: int, goal: MoveEntry.Goal, amount: int) -> void:
 	counts[goal] = mini(int(counts.get(goal, 0)) + amount, entry.goal_count)
 	if counts[goal] >= entry.goal_count:
 		done[goal] = true
-		_add_pending(monster, entry.move, false)
+		if entry.stage <= _stages[monster]:
+			_add_pending(monster, entry.move, false)
 		goal_reached.emit(monster, entry)
 	_emit_goal_progress(monster)
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/hardheaded.tres" id="move_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/hothead.tres" id="outburst"]
+
+[resource]
+script = ExtResource("1")
+display_name = "rabbia"
+gain_base_attack = 1
+gain_mate_struck = 1
+outburst = ExtResource("outburst")
+outburst_share = 0.5
+moves = Array[ExtResource("2")]([ExtResource("move_1")])
+move_gains = PackedInt32Array(2)

@@ -303,6 +303,10 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	return launch
 
 
+func _move_at(fighter: int, choice: int) -> TechniqueData:
+	return duel._setup.fighters[fighter].moves[choice - 1]
+
+
 ## Quante tacche spenderebbe la mossa: una che chiude, solo se è preparata.
 func notches_spent(fighter: int, data: DuelMoveData, opened: bool) -> int:
 	if waits_companion(data) and not opened:
@@ -628,6 +632,10 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			parts.append(bonus.text_on.format({"n": number}))
 	if data.notch_hits:
 		cast.hits = maxi(launch.spent, 1)
+	elif launch.spent > 1 and duel._passives.butts(fighter, _move_at(fighter, choice)):
+		# Una tira l'altra: una testata per tacca, ognuna più leggera.
+		cast.hits = launch.spent
+		multiplier *= duel._passives.of(fighter).duel_amount
 	if data.flower_hits:
 		# Un dente di leone solo, se nessuno l'ha preparata: gli altri aspettano.
 		cast.hits = maxi(flowers, 1) if launch.opened else 1
@@ -1080,6 +1088,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 			if duel.is_over():
 				return
 	_spend_notches(fighter, data, launch)
+	duel._passives.charged(fighter, move, launch.spent, launch.affinity)
 	if data.flower_hits and launch.opened:
 		_set_flowers(0)
 	if data.full_heal > 0.0 and launch.full:
@@ -1801,7 +1810,7 @@ func renew_states() -> void:
 
 ## Vero se qualcosa colpirà da solo all'inizio del turno del boss.
 func has_lone_effects() -> bool:
-	if not _of_kind(Kind.CREATURES).is_empty() or not _of_kind(Kind.LINGER).is_empty():
+	if not _of_kind(Kind.CREATURES).is_empty() or not _of_kind(Kind.LINGER).is_empty() or not _outbursts.is_empty():
 		return true
 	return not _line_ticks().is_empty()
 
@@ -1809,7 +1818,7 @@ func has_lone_effects() -> bool:
 ## Le cose in campo che colpiranno all'inizio del turno del boss: creature e
 ## mosse che restano.
 func boss_turn_strikes() -> Array[Placed]:
-	return _of_kind(Kind.CREATURES) + wounds()
+	return _of_kind(Kind.CREATURES) + wounds() + _outbursts
 
 
 ## Le mosse che restano e fanno danno: quelle che Rend fa scattare subito.
@@ -1829,6 +1838,51 @@ func player_turn_strikes() -> Array[Placed]:
 
 func _harmful(items: Array[Placed]) -> Array[Placed]:
 	return items.filter(func(item: Placed) -> bool: return item.effect.damage > 0.0)
+
+
+## Chi in questo turno del boss è partito da solo: non interviene (montone).
+var raging: Dictionary[int, bool] = {}
+var _outbursts: Array[Placed] = []
+
+
+## Vero se il mostro, a tacche piene, partirebbe da solo passando al boss.
+func will_burst_out(fighter: int) -> bool:
+	var line: DuelLineData = lines.line(fighter)
+	return line != null and line.outburst != null and lines.is_full(fighter) and duel._targetable(fighter) and taunt_by != fighter
+
+
+## Si passa al boss: chi è al limite carica da solo.
+func ready_outbursts() -> void:
+	raging.clear()
+	_outbursts.clear()
+	for i: int in duel._setup.fighters.size():
+		if not will_burst_out(i) or duel._setup.fighters[i].moves.is_empty():
+			continue
+		var line: DuelLineData = lines.line(i)
+		var item: Placed = _place(null, i, 1)
+		item.move = line.outburst
+		item.element = line.outburst.type
+		item.kind = Kind.RETURN
+		item.effect = DuelMoveEffect.new()
+		item.count = lines.value(i)
+		var data: DuelMoveData = version_of(line.outburst)
+		item.damage = data.damage * (1.0 + data.notch_damage * item.count) * line.outburst_share
+		raging[i] = true
+		_outbursts.append(item)
+
+
+func play_outbursts() -> void:
+	var now: Array[Placed] = _outbursts
+	_outbursts = []
+	for item: Placed in now:
+		var damage: int = _damage_of(item, item.damage)
+		duel.hurt_boss(damage, item.owner)
+		duel.boss_state_damage.emit("%s da solo" % duel.fighter_title(item.owner), damage)
+		lines.spend(item.owner)
+		duel._passives.charged(item.owner, item.move, item.count, item.affinity)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return
 
 
 func play_creatures() -> void:
@@ -2196,6 +2250,7 @@ func boss_fell() -> void:
 ## Fine del turno del boss. attacked: ha tirato almeno un attacco (se ha
 ## saltato il turno, quello che aspettava un suo turno aspetta ancora).
 func end_boss_turn(attacked: bool) -> void:
+	raging.clear()
 	attack_cut = 0.0
 	duel._interlocks.end_boss_turn(attacked)
 	if attacked:

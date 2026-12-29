@@ -1,0 +1,301 @@
+class_name SquadCharges
+extends RefCounted
+## Gli attacchi base che spostano il mostro (la Zuccata del montone), la carica che parte da sola
+## a riserva piena (GaugeData.outburst) e chi fa da muro in persona (Hardheaded). È un pezzo della
+## Squadra: i segnali sono i suoi.
+
+const Effect := PassiveData.Effect
+## Quanto dura l'andata di una zuccata, e il ritorno, in secondi di gioco.
+const OUT_SECONDS: float = 0.16
+const BACK_SECONDS: float = 0.34
+## Si ferma un po' prima del nemico.
+const SHORT_OF: float = 0.7
+## Fermo dov'è (in coda, in sella, a fare a botte) colpisce chi è entro tanto.
+const CLOSE_REACH: float = 1.9
+
+# Una zuccata: verso dove, da quanto, se ha già colpito.
+class Butt:
+	var target: Vector2
+	var time: float = 0.0
+	var landed: bool = false
+	var attack_radius: float = 0.0
+
+var _squad: Squad
+var _butts: Dictionary[int, Butt] = {}
+## Dove starebbe il mostro senza la zuccata.
+var _places: Dictionary[int, Vector2] = {}
+## Chi sbuffa: quanti secondi mancano. Chi sta correndo da solo, col colpo che darà.
+var _fuming: Dictionary[int, float] = {}
+var _raging: Dictionary[int, AttackInfo] = {}
+## Chi fa da muro: dove, e per quanto ancora.
+var _walls: Dictionary[int, Vector3] = {}
+## Una tira l'altra: [slot, colpi che restano, dove ha già colpito].
+var _chains: Dictionary[int, Array] = {}
+## Sta partendo una testata dopo la prima.
+var passing: bool = false
+
+
+func _init(squad: Squad) -> void:
+	_squad = squad
+
+
+## Il mostro m non è più quello, o è fuori gioco: niente resta a metà.
+func reset(m: int) -> void:
+	_butts.erase(m)
+	_places.erase(m)
+	_raging.erase(m)
+	_chains.erase(m)
+	drop_wall(m)
+	_calm(m)
+
+
+# --- La zuccata ----------------------------------------------------------------
+
+## Rimette il mostro m dov'è il suo posto, prima che il comportamento lo muova.
+func rest(m: int) -> void:
+	if _places.has(m):
+		_squad._world_positions[m] = _places[m]
+		_places.erase(m)
+
+
+## Dove si vede il mostro m, il cui posto è place.
+func shown(m: int, place: Vector2, sim_delta: float) -> Vector2:
+	var butt: Butt = _butts.get(m)
+	if butt == null:
+		return place
+	if _squad._held[m] == 1:
+		_butts.erase(m)
+		return place
+	butt.time += sim_delta
+	if butt.time >= OUT_SECONDS and not butt.landed:
+		butt.landed = true
+		_strike(m, butt.target)
+	var out: float = butt.time / OUT_SECONDS if butt.time < OUT_SECONDS else 1.0 - (butt.time - OUT_SECONDS) / BACK_SECONDS
+	if out <= 0.0:
+		_butts.erase(m)
+		return place
+	_places[m] = place
+	var reach: Vector2 = butt.target - place
+	var tip: Vector2 = _squad._run_end(m, place, place + reach.normalized() * maxf(reach.length() - SHORT_OF, 0.0))
+	return place.lerp(tip, 1.0 - (1.0 - out) * (1.0 - out))
+
+
+func is_butting(m: int) -> bool:
+	return _butts.has(m)
+
+
+## L'attacco base BUTT del mostro m che sta in origin: verso dove va (INF = non c'è nessuno).
+func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
+	var reach: float = data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH)
+	if _squad._held[m] == 1 or m == _squad._ridden or _walls.has(m):
+		var close: Vector2 = _squad.horde.nearest_enemy_position(origin, CLOSE_REACH)
+		if close.is_finite():
+			_strike(m, close)
+		return close
+	if _butts.has(m) or _squad._obstacle_leap[m] == 1:
+		return Vector2.INF
+	var target: Vector2 = _squad.horde.nearest_enemy_position(_squad._tamer_pos, reach)
+	if not target.is_finite():
+		return Vector2.INF
+	var fresh: Butt = Butt.new()
+	fresh.target = target
+	_butts[m] = fresh
+	return target
+
+
+func _strike(m: int, at: Vector2) -> void:
+	var data: MonsterData = _squad.monsters[m]
+	var radius: float = data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
+	# Quello che era lì può essersi spostato: colpisce chi c'è adesso.
+	var near: Vector2 = _squad.horde.nearest_enemy_position(at, radius + SHORT_OF)
+	if not near.is_finite():
+		return
+	_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, radius, _squad._base_attack(m, data))
+	var gauge: GaugeData = data.gauge
+	if gauge != null and gauge.fill == GaugeData.Fill.BUTTS and gauge.hits_each > 0.0:
+		_squad._gauges.rise(m, 1.0 / gauge.hits_each)
+
+
+# --- Il muro in persona --------------------------------------------------------
+
+## Il mostro m va a piantarsi nel punto at per tanti secondi.
+func stand_wall(m: int, at: Vector2, seconds: float) -> void:
+	_walls[m] = Vector3(at.x, at.y, seconds)
+	_calm(m)
+
+
+func is_wall(m: int) -> bool:
+	return _walls.has(m)
+
+
+## Il muro del mostro m finisce prima del tempo (lui è altrove).
+func drop_wall(m: int) -> void:
+	if _walls.erase(m):
+		_squad.wall_left.emit(m)
+
+
+## Tiene il mostro m al suo posto di muro: lo scostamento dal domatore.
+func wall_offset(m: int, sim_delta: float) -> Vector2:
+	var wall: Vector3 = _walls[m]
+	var place := Vector2(wall.x, wall.y) - _squad._tamer_pos
+	return _squad._offsets[m].move_toward(place, maxf(_squad._move_speed(m), 12.0) * sim_delta)
+
+
+## Contro il muro del mostro source sono andati a sbattere count nemici.
+func bumped(source: int, count: int) -> void:
+	var gauge: GaugeData = _squad._gauges.of(source)
+	if gauge != null and gauge.bumps_each > 0.0:
+		_squad._gauges.rise(source, count / gauge.bumps_each)
+
+
+# --- Quando parte da solo ------------------------------------------------------
+
+func advance(sim_delta: float) -> void:
+	if sim_delta <= 0.0:
+		return
+	for m: int in _walls.keys():
+		_walls[m].z -= sim_delta
+		if _walls[m].z <= 0.0 or _squad._is_out(m) or _squad._is_down(m) or _squad._dashing[m] == 1:
+			drop_wall(m)
+	for m: int in _squad.monsters.size():
+		if m == _squad._ridden or _squad._is_out(m) or _squad._gather_left > 0.0:
+			# Lì sta dove lo portano.
+			_butts.erase(m)
+			_places.erase(m)
+		var gauge: GaugeData = _squad._gauges.of(m)
+		if gauge == null or gauge.outburst == null:
+			continue
+		if not _squad._gauges.is_full(m) or not _is_free(m):
+			_calm(m)
+			continue
+		if not _fuming.has(m):
+			_fuming[m] = gauge.outburst_wait
+			_squad.fuming_changed.emit(m, gauge.outburst_text)
+		_fuming[m] -= sim_delta
+		if _fuming[m] <= 0.0:
+			_burst_out(m, gauge)
+
+
+# Niente lo tiene: non è in sella, in coda, a fare da muro, né in riserva o a terra.
+func _is_free(m: int) -> bool:
+	return not _walls.has(m) and _squad._held[m] == 0 and m != _squad._ridden and m != _squad._coming and not _squad._is_out(m) and not _squad._is_down(m) \
+			and _squad._arriving[m] == 0 and _squad._gather_left <= 0.0 and _squad._obstacle_leap[m] == 0 and not _squad._run_over
+
+
+func _calm(m: int) -> void:
+	if _fuming.erase(m):
+		_squad.fuming_changed.emit(m, "")
+
+
+## Se il mostro m sta sbuffando.
+func is_fuming(m: int) -> bool:
+	return _fuming.has(m)
+
+
+# Carica il nemico più grosso che si vede. Se non c'è nessuno, aspetta sbuffando.
+func _burst_out(m: int, gauge: GaugeData) -> void:
+	var target: Vector2 = _squad._strongest_enemy
+	if _squad.horde == null or not target.is_finite():
+		_fuming[m] = 0.01
+		return
+	_calm(m)
+	var move: TechniqueData = gauge.outburst
+	var data: MonsterData = _squad.monsters[m]
+	var full: float = 1.0 + move.gauge_damage_bonus
+	var attack: AttackInfo = AttackInfo.new(move.damage * _squad._stat_multiplier(m, MonsterData.Stat.POWER) * full * gauge.outburst_share, move.type, false)
+	attack.source = m
+	move.fill_states(attack, 1.0)
+	attack.affinity = _squad._stat_multiplier(m, MonsterData.Stat.AFFINITY)
+	attack.vfx_sheet = move.vfx_sheet
+	attack.vfx = move.vfx
+	_squad._inborn.dazes(m, _squad._gauges.value(m), attack)
+	_raging[m] = attack
+	_squad._gauges.gain(m, -_squad._gauges.value(m))
+	_places.erase(m)
+	_butts.erase(m)
+	_squad._hold_position[m] = _squad._world_positions[m]
+	_squad._start_dash(m, LaunchForecast.first_on_way(_squad.horde, _squad._hold_position[m], target), move.dash_speed)
+	_squad._stay_left[m] = gauge.outburst_stay
+	_squad.burst_out.emit(m)
+
+
+## La corsa del mostro m è arrivata.
+func landed(m: int) -> void:
+	if _raging.has(m):
+		var attack: AttackInfo = _raging[m]
+		_raging.erase(m)
+		var move: TechniqueData = _squad._gauges.of(m).outburst
+		var at: Vector2 = _squad._hold_position[m]
+		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, at, at, move.radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA) * (1.0 + move.gauge_area_bonus), attack)
+	if _chains.has(m):
+		_next_butt(m)
+
+
+# --- Una tira l'altra ----------------------------------------------------------
+
+## La mossa slot del mostro m, che spende la riserva, è partita verso at con count unità intere:
+## una testata per ognuna, su nemici diversi.
+func chain(m: int, slot: int, at: Vector2, count: int) -> void:
+	if count > 1:
+		_chains[m] = [slot, count - 1, [at]]
+
+
+func _next_butt(m: int) -> void:
+	var plan: Array = _chains[m]
+	var slot: int = plan[0]
+	plan[1] -= 1
+	if plan[1] <= 0:
+		_chains.erase(m)
+	if slot >= _squad._techniques.size() or _squad._technique_owner[slot] != m:
+		_chains.erase(m)
+		return
+	var move: TechniqueData = _squad._techniques[slot]
+	var from: Vector2 = _squad._hold_position[m]
+	var hit: Array = plan[2]
+	var next: Vector2 = _farther(from, move.attack_range, hit, move.radius)
+	if not next.is_finite():
+		_chains.erase(m)
+		return
+	hit.append(next)
+	# Quello che ha appena colpito gli è ancora addosso: questa volta non lo ferma.
+	move.charges = false
+	passing = true
+	_squad._launch_second(slot, m, next, next, 1.0)
+	move.charges = true
+	passing = false
+
+
+# Il nemico più vicino a from che non è dove ha già colpito.
+func _farther(from: Vector2, reach: float, hit: Array, room: float) -> Vector2:
+	var least: float = 0.0
+	for k: int in 12:
+		var near: Vector2 = _squad.horde.nearest_enemy_position(from, reach, least)
+		if not near.is_finite():
+			return near
+		if hit.all(func(spot: Vector2) -> bool: return spot.distance_to(near) > room):
+			return near
+		least = near.distance_to(from) + 0.4
+	return Vector2.INF
+
+
+## La mossa slot del mostro m parte verso at; prima di spenderla aveva held di riserva.
+func launched(m: int, slot: int, move: TechniqueData, held: float, at: Vector2) -> void:
+	_chains.erase(m)
+	if not move.charges or move.gauge_spend == 0:
+		return
+	if _squad._inborn.sees_stars(m, held):
+		_squad.knack_lent.emit(slot, Effect.SEES_STARS)
+	var count: int = _squad._inborn.butts(m, held)
+	if count > 1:
+		_squad.technique_empowered.emit(slot, _squad._inborn.with(m, Effect.ONE_AFTER_ANOTHER).multiplier)
+		chain(m, slot, at, count)
+
+
+## La stessa cosa prima di lanciarla: [quanto vale il danno, cosa si legge].
+func forecast(m: int, move: TechniqueData, held: float) -> Array:
+	if not move.charges or move.gauge_spend == 0:
+		return [1.0, ""]
+	var count: int = _squad._inborn.butts(m, held)
+	if count > 1:
+		return [_squad._inborn.with(m, Effect.ONE_AFTER_ANOTHER).multiplier, "%d testate, su nemici diversi" % count]
+	return [1.0, "Chi è vicino all'urto resta confuso" if _squad._inborn.sees_stars(m, held) else ""]

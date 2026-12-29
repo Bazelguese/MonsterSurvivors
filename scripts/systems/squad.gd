@@ -77,6 +77,12 @@ signal hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array)
 signal gauge_changed(monster: int, value: float, maximum: float)
 ## La riserva si è riempita: conta per l'evoluzione.
 signal gauge_filled(monster: int)
+## Un mostro a riserva piena sta per partire da solo (montone): text è cosa si legge sopra il suo
+## muso ("" = non più); burst_out = è partito.
+signal fuming_changed(monster: int, text: String)
+signal burst_out(monster: int)
+## Chi faceva da muro in persona è altrove: il muro finisce prima del tempo.
+signal wall_left(monster: int)
 ## Quanti semi ha nella criniera il mostro source (seeds vuoto = non ne ha), e quanto valgono il
 ## suo danno e la sua Affinità.
 signal seeds_told(source: int, held: int, seeds: SeedData, strength: float, affinity: float)
@@ -589,6 +595,7 @@ var _inborn: SquadPassives = SquadPassives.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
+var _charges: SquadCharges = SquadCharges.new(self)
 var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
@@ -1131,6 +1138,7 @@ func _process(delta: float) -> void:
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
 	_gauges.advance(sim_delta)
+	_charges.advance(sim_delta)
 	_riddles.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
@@ -1209,6 +1217,8 @@ func _process(delta: float) -> void:
 			_animate(i, data, gathered - _world_positions[i], sim_delta)
 			_world_positions[i] = gathered
 			continue
+		var seen_at: Vector2 = _world_positions[i]
+		_charges.rest(i)
 		var offset_before: Vector2 = _offsets[i]
 		# Anche nel fotogramma in cui atterra è ancora la mossa a portarlo.
 		var carried: bool = _is_carried(i)
@@ -1254,6 +1264,7 @@ func _process(delta: float) -> void:
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
 					_inborn.landed(i)
+					_charges.landed(i)
 			elif _surface_left[i] > 0.0:
 				# Fermo ancora un momento (Trivella, In formazione).
 				_surface_left[i] = 0.0 if _lost_grip(i) else _surface_left[i] - sim_delta
@@ -1269,6 +1280,8 @@ func _process(delta: float) -> void:
 			# Sotto e sopra: lo Spuntone l'ha fatta uscire; resta ferma fuori un
 			# momento, poi torna sotto per spostarsi.
 			_emerge_left[i] = maxf(_emerge_left[i] - sim_delta, 0.0)
+		elif _charges.is_wall(i):
+			_offsets[i] = _charges.wall_offset(i, sim_delta)
 		elif _rush_to.is_finite():
 			_update_rush(i, sim_delta)
 		elif _hunting[i] == 1 and _hunt_target[i].is_finite():
@@ -1310,14 +1323,14 @@ func _process(delta: float) -> void:
 					_update_sit_beside(i, data, sim_delta)
 		# Il movimento va avanti per conto suo: solo il posto in cui sta è tenuto
 		# dentro, e fuori dagli ostacoli.
-		var world: Vector2 = _shown_place(i, offset_before, carried, sim_delta)
+		var world: Vector2 = _charges.shown(i, _shown_place(i, offset_before, carried, sim_delta), sim_delta)
 		_place_view(i, world)
 		_update_underground(i, offset_before, world, sim_delta)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
-		var step_x: float = (world - _world_positions[i]).dot(_screen_right)
+		var step_x: float = (world - seen_at).dot(_screen_right)
 		if absf(step_x) > FACING_MIN_STEP:
 			_view_sprites[i].flip_h = (step_x > 0.0) != _faces_right(i)
-		_animate(i, data, world - _world_positions[i], sim_delta)
+		_animate(i, data, world - seen_at, sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	_settle_inside()
@@ -1878,7 +1891,7 @@ func on_staged(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: b
 		return
 	for i: int in monsters.size():
 		(_views[i].get_node("Halo") as Node3D).visible = ends
-		(_views[i].get_node("Ring") as Node3D).visible = ends and monsters[i].secondary_type != null
+		(_views[i].get_node("Ring") as Node3D).visible = ends and monsters[i].has_two_elements(_stage[i])
 		if _is_out(i) or _is_down(i):
 			continue
 		if begins:
@@ -2015,7 +2028,7 @@ func on_actor_released() -> void:
 	_clods.visible = true
 	for i: int in monsters.size():
 		(_views[i].get_node("Halo") as Node3D).visible = true
-		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
+		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].has_two_elements(_stage[i])
 		_view_sprites[i].modulate = Color.WHITE
 		_view_sprites[i].flip_h = _actor_flips.get(i, _view_sprites[i].flip_h)
 	_settle_inside()
@@ -2585,9 +2598,11 @@ func on_monster_knocked_out(monster: int) -> void:
 		else:
 			k += 1
 	_held[monster] = 0
+	_charges.reset(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
 	_inborn.refresh()
+	_inborn.mate_fell(monster)
 	if removed:
 		_tell_queue()
 	# A terra non salva il domatore (V6): lo si dice al domatore.
@@ -3093,6 +3108,7 @@ func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> voi
 func _leave_field(monster: int) -> Vector2:
 	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
 	_withdraw_techniques(monster)
+	_charges.reset(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
 	_mixed.forget(monster)
@@ -3241,6 +3257,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		_ardor_shown[monster] = _ardor[monster]
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
 	_gauges.reset(monster)
+	_charges.reset(monster)
 	_riddles.reset(monster)
 	if data.heartbeat_max > 0.0 or old.heartbeat_max > 0.0:
 		_heartbeat_shown[monster] = _heartbeat[monster]
@@ -3967,6 +3984,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
 				fired = true
 				aim = seen - origin
+		MonsterData.BaseAttack.BUTT:
+			var foe: Vector2 = _charges.butt(i, data, origin)
+			if foe.is_finite():
+				fired = true
+				aim = foe - origin
 		MonsterData.BaseAttack.SENTRY:
 			var near: Vector2 = _throw_splinter(i, data)
 			if near.is_finite():
@@ -4688,6 +4710,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var extra: String = _inborn.full_note(monster, move, forecast.is_full)
 		if extra != "":
 			forecast.note = extra if forecast.note == "" else "%s  ·  %s" % [forecast.note, extra]
+		var butts: Array = _charges.forecast(monster, move, forecast.held)
+		forecast.power *= butts[0]
+		if butts[1] != "":
+			forecast.note = butts[1] if forecast.note == "" else "%s  ·  %s" % [forecast.note, butts[1]]
 		_gauges.forecast_shared(monster, move, gauges)
 		forecast.power *= worth.x
 		forecast.area *= worth.y
@@ -4938,6 +4964,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_heartbeat(monster, slot, technique)
 	_use_burrow_charge(monster, slot, technique)
 	_use_hunger(monster, slot, technique)
+	_charges.launched(monster, slot, technique, _gauges.value(monster), a)
 	_gauges.spent(monster, slot, technique)
 	_gauges.shared(monster, technique)
 	if _inborn.is_hungry(monster):
@@ -4979,6 +5006,10 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			_start_dash(monster, b, technique.dash_speed, technique.passes_walls)
 		TechniqueData.Effect.LEAP_AND_BURN:
+			if technique.charges or _charges.passing:
+				# Hothead: corre a testa bassa, e gli ostacoli lo fermano.
+				_start_dash(monster, a, technique.dash_speed)
+				return
 			# Salta sul centro del cerchio mirato, ad arco.
 			_start_dash(monster, a, technique.dash_speed, true)
 			_leap_from[monster] = origin
@@ -5002,6 +5033,8 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 		_inborn.leaps(monster)
 	if technique.guards_in_person:
 		_bodyguard[monster] = technique.duration
+	if technique.wall_in_person:
+		_charges.stand_wall(monster, LaunchForecast.behind_wall(_tamer_pos, a), technique.duration)
 	# Ravage: addosso a chi scappa.
 	if technique.pounce_range > 0.0 and origin.distance_to(a) > ARRIVE_DISTANCE:
 		_start_dash(monster, a, technique.dash_speed, true)
@@ -5338,7 +5371,7 @@ func _emit_vitals(monster: int) -> void:
 		max_life = stats_config.wide_life(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.LIFE)))
 		defense_cut = stats_config.wide_defense_share(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.DEFENSE)))
 		magic_cut = stats_config.wide_defense_share(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.MAGIC_DEFENSE)))
-	monster_vitals_changed.emit(monster, max_life, defense_cut, magic_cut, data.elements())
+	monster_vitals_changed.emit(monster, max_life, defense_cut, magic_cut, data.elements(_stage[monster]))
 
 
 # Ricalcola tutto quello che dipende dalle statistiche di un mostro: le sue
@@ -5954,7 +5987,7 @@ func on_monster_damaged(monster: int, _amount: float, _matchup: int) -> void:
 
 # Sfera del colore del primo tipo (si vede solo se manca lo sprite), anello del
 # secondo tipo e alone bianco a terra, che lo distingue dall'orda. Lo sprite
-# lo mette _apply_sprite. Le 8 linee hanno un elemento solo: niente anello.
+# lo mette _apply_sprite; chi il secondo tipo lo prende evolvendo ha l'anello da allora.
 func _build_view(data: MonsterData) -> Node3D:
 	var view: Node3D = monster_scene.instantiate()
 	view.name = data.display_name
@@ -5990,6 +6023,8 @@ func _apply_sprite(i: int) -> void:
 	var view: Node3D = _views[i]
 	var sprite: Sprite3D = _view_sprites[i]
 	var body: MeshInstance3D = view.get_node("Body") as MeshInstance3D
+	if _scene_spots.is_empty():
+		(view.get_node("Ring") as Node3D).visible = monsters[i].has_two_elements(_stage[i])
 	if texture == null:
 		sprite.visible = false
 		body.visible = true
@@ -6897,6 +6932,11 @@ func on_enemies_corrupted(count: int, source: int) -> void:
 	var gauge: GaugeData = _gauges.of(source)
 	if gauge != null and gauge.high_from > 0 and _gauges.value(source) >= gauge.high_from:
 		deed_done.emit(&"CORRUPTED_HIGH", count, source)
+
+
+## Da collegare al segnale barrier_bumped dell'orda: hanno sbattuto contro chi fa da muro.
+func on_barrier_bumped(source: int, count: int) -> void:
+	_charges.bumped(source, count)
 
 
 ## Da collegare al segnale state_eaten dell'orda: il Goloso ha mangiato, la mossa torna pronta.

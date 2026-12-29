@@ -22,6 +22,10 @@ var radius: float = 0.0
 var thickness: float = 0.0
 ## Hedgehog: il colpo che prende ogni nemico che la colpisce (null = nessuno).
 var thorns: AttackInfo
+## Quello che prende, una volta, chi ci sbatte contro (null = niente).
+var bumps: AttackInfo
+## È un mostro in persona: non si disegna e non si rompe.
+var in_person: bool = false
 ## Il colore dell'elemento (per il disegno).
 var color: Color = Color.WHITE
 ## Chi l'ha alzata (lo slot del mostro).

@@ -38,6 +38,11 @@ extends Resource
 @export var values: PackedFloat32Array = PackedFloat32Array()
 
 
+## Gli elementi che ha allo stadio in cui arriva.
+func elements() -> Array[TypeData]:
+	return monster.elements(stage - 1)
+
+
 ## Lo stesso mostro come sarebbe in partita a questo livello, allenato dalle mosse che
 ## ha e con la strada della sua indole a ogni evoluzione: per le squadre scritte a mano.
 func grown(stats: MonsterStatsConfig, level: int, slots: int = 4) -> DuelFighter:

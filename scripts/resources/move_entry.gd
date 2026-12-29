@@ -45,7 +45,8 @@ enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, 
 @export var planned_name: String = ""
 ## Lista a livello: il livello del mostro a cui la può imparare (0 = no).
 @export var level: int = 0
-## Lista a stadio: arrivato a quale stadio la può imparare (2 o 3; 0 = no).
+## Lista a stadio: arrivato a quale stadio la può imparare (2 o 3; 0 = no). Nelle altre liste è
+## una condizione in più: prima di quello stadio la mossa aspetta.
 @export var stage: int = 0
 ## Lista da obiettivo: quale obiettivo, quante volte, e come si dice in parole
 ## (per esempio "nemici rallentati").

@@ -25,14 +25,14 @@ LEAVES = {
     # guarda altrove: creature, esche, aiuti alla squadra, cose nei piedi
     "distratto": """sirocco dust_devil wing_frenzy wildfire riposte quick_charge overclock puffball
         honeypot sproutlings transfix bubble_guard sinkhole rampart caltrops ironclad third_eye
-        shadow_brood incoraggia lecca_ferite riparo crosswind scapegoat harbinger gatekeeper bodyguard peekaboo make_a_wish""",
+        shadow_brood incoraggia lecca_ferite riparo crosswind scapegoat harbinger gatekeeper bodyguard peekaboo make_a_wish hardheaded shriek""",
     # consumato poco a poco: fuoco, veleni, ruggine, stanchezza
     "logorato": """second_wind blaze_trail hot_breath fan_the_flames static_pulse stormcatcher
         bramble_patch spore_burst fairy_ring frond_fan evil_eye hot_spring crystal_shower hedgehog
         can_opener live_wire miasma blight stuzzica latch_on backdraft coil_shot last_laugh""",
 }
 WANTS = {
-    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon glass_quake",
+    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon glass_quake hothead",
     "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight fire_lily",
     "logorato": "pile_driver chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker lions_tooth",
 }

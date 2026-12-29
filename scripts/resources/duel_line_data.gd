@@ -31,6 +31,14 @@ extends Resource
 ## Tacche perse in un turno in cui non la si alimenta.
 @export var fade: int = 0
 
+## A ogni attacco del boss che ferisce un compagno (montone).
+@export var gain_mate_struck: int = 0
+@export_group("Quando è piena parte da solo")
+## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
+## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
+## il boss deve attaccare (TAUNT), resta fermo.
+@export var outburst: TechniqueData
+@export var outburst_share: float = 0.5
 @export_group("Cosa dà")
 ## Danno in più delle sue mosse per tacca (0.06 = +6%).
 @export var move_damage_per_notch: float = 0.0

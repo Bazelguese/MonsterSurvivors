@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -64,6 +64,12 @@ MOVES = {
         gauge_spend=ALL, gauge_needs=1, effect="SCATTER")),
     "lions_tooth": ("Lion’s Tooth", "nature", "blaster", dict(
         shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=13.0, cooldown=20.0, weaken_fraction=0.7, weaken_seconds=5.0, picks=2, pick_count=5, effect="SCATTER")),
+    "hothead": ("Hothead", "fire", "snowball", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=8.0, radius=1.6, damage=16.0, cooldown=8.0, dash_speed=26.0, leap_height=0.0, charges=True,
+        gauge_spend=ALL, gauge_text="spende tutta la rabbia", gauge_damage_bonus=1.25, gauge_area_bonus=0.5, effect="LEAP_AND_BURN")),
+    "hardheaded": ("Hardheaded", "earth", "pivot", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.8, damage=0.0, cooldown=16.0, duration=5.0, leaves_mark=False,
+        wall_in_person=True, barrier_life=1.0, barrier_thickness=0.9, effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -112,6 +118,12 @@ DUEL = {
                      [("CUT", dict(amount=0.45, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1))])),
     "lions_tooth": (HEAVY, CLOSE, "PLACE", "Un dente di leone morde e indebolisce il boss. Preparata, mordono tutti quelli a terra, e poi spariscono.",
                     "indebolito", dict(damage=13.0, flower_hits=True), [], []),
+    "hothead": (MEDIUM, CLOSE, "ASSAULT", "Una testata e uno scoppio. Preparata, spende tutta la rabbia: più ce n'è, più fa male.",
+                "", dict(damage=20.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "hardheaded": (MEDIUM, PREPARE, "SUPPORT", "Si pianta davanti: il prossimo attacco lo prende lui a metà, e il boss resta sbilanciato. +2 rabbia, e non parte da solo.",
+                   "il prossimo attacco va su di lui, −50%, e sbilancia il boss; +2 rabbia", dict(), [],
+                   [("TAUNT", dict(amount=0.5, tick_state=UNBALANCED)), ("SHOVE", dict())],
+                   (DEFENDS, "Il bersaglio prende il 55% in meno. +1 rabbia.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
 }
 
 

@@ -160,11 +160,12 @@ enum Skeleton { STRIKE = 1, HARM = 2, BOOST = 4, HEAL = 8, GUARD = 16, MOVE = 32
 ## TAMER_GUARD: protezione del domatore. BOOST: potenziamento.
 ## SUMMON: evocazione. BARRIER: barriera.
 enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STRIKE, LINGERING_AREA, RAIN, CHAIN, PULL, TRAP, LURE, TAMER_GUARD, BOOST, SUMMON, BARRIER }
-## Le 7 parti del catalogo del corpo (MOSSE.md, sezione 4); NONE per le mosse
+## Le parti del catalogo del corpo (MOSSE.md, sezione 4); NONE per le mosse
 ## che non sono del corpo.
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
-## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici.
-enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
+## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici. HORNS: corna e zanne.
+## VOICE: becco o voce.
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE }
 ## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
@@ -1219,6 +1220,18 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var seeks_burning: float = 0.0
 @export var drinks_burn: float = 0.0
 @export var stays_seconds: float = 0.0
+## Un salto rasoterra: corre dritto verso il punto mirato, si ferma sul primo nemico che incontra
+## e lì scoppia (Hothead). Gli ostacoli lo fermano.
+@export var charges: bool = false
+## Una barriera che è il mostro stesso (Hardheaded): va davanti al domatore, dalla parte mirata, e
+## ci resta per tutta la durata. Non si rompe e non ferisce: chi ci sbatte contro prende gli stati
+## della mossa.
+@export var wall_in_person: bool = false
+## Più danno a un élite che sta caricando un attacco (Head-On; 2 = il doppio), e se lo ferma.
+@export var charging_multiplier: float = 1.0
+@export var stops_attack: bool = false
+## Quello che il colpo costa a chi lo dà, in parte della sua vita massima (Head-On alterata).
+@export var self_harm: float = 0.0
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
 
@@ -1300,7 +1313,7 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
-		return monster.own_element()
+		return monster.own_element(stage)
 	return type
 
 

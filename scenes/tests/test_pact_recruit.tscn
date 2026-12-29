@@ -50,6 +50,7 @@
 [ext_resource type="Resource" path="res://data/enemies/lombrico_elite.tres" id="lombrico_elite"]
 [ext_resource type="Resource" path="res://data/enemies/coniglio_elite.tres" id="coniglio_elite"]
 [ext_resource type="Resource" path="res://data/enemies/leone_elite.tres" id="leone_elite"]
+[ext_resource type="Resource" path="res://data/enemies/agnello_elite.tres" id="agnello_elite"]
 
 [node name="TestPactRecruit" type="Node3D"]
 script = ExtResource("script")
@@ -66,7 +67,7 @@ squad_members = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtR
 [node name="TimeSystem" parent="." instance=ExtResource("time")]
 
 [node name="Horde" parent="." instance=ExtResource("horde")]
-enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("fire_2"), ExtResource("fire_elite"), ExtResource("earth_elite"), ExtResource("metal_elite"), ExtResource("water_elite"), ExtResource("nature_elite"), ExtResource("lightning_elite"), ExtResource("air_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite"), ExtResource("barracuda_elite"), ExtResource("sfinge_elite"), ExtResource("squalo_elite"), ExtResource("lombrico_elite"), ExtResource("coniglio_elite"), ExtResource("leone_elite")])
+enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("fire_2"), ExtResource("fire_elite"), ExtResource("earth_elite"), ExtResource("metal_elite"), ExtResource("water_elite"), ExtResource("nature_elite"), ExtResource("lightning_elite"), ExtResource("air_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite"), ExtResource("barracuda_elite"), ExtResource("sfinge_elite"), ExtResource("squalo_elite"), ExtResource("lombrico_elite"), ExtResource("coniglio_elite"), ExtResource("leone_elite"), ExtResource("agnello_elite")])
 spawn_initial = false
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("squad")]

@@ -80,6 +80,8 @@ func lend(slot: int, attack: AttackInfo) -> void:
 		attack.eats_state = true
 	if knacks.has(slot):
 		attack.topples_held = knacks[slot] == Effect.ANVIL
+		if knacks[slot] == Effect.SEES_STARS and with(attack.source, Effect.SEES_STARS) != null:
+			attack.confuse_seconds = with(attack.source, Effect.SEES_STARS).seconds
 		knacks.erase(slot)
 	if _lent.has(slot):
 		attack.lend_burn(_lent[slot], attack.affinity)

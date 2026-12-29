@@ -241,7 +241,7 @@ func can(fighter: int) -> bool:
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
 func is_able(fighter: int) -> bool:
-	return duel._targetable(fighter) and not moves.latched.has(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
+	return duel._targetable(fighter) and not moves.latched.has(fighter) and not moves.raging.has(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
 
 
 # Vero se la mossa serve solo ad attaccare: nel turno del boss resta spenta.

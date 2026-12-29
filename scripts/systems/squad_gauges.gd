@@ -146,13 +146,13 @@ func advance(sim_delta: float) -> void:
 				if not _moving.has(m) and m != _squad._ridden:
 					gain(m, sim_delta / gauge.seconds_each)
 			GaugeData.Fill.CLOCK:
-				_rise(m, sim_delta / gauge.seconds_each)
+				rise(m, sim_delta / gauge.seconds_each)
 			GaugeData.Fill.NEAR_TAMER:
-				_rise(m, sim_delta / (gauge.seconds_pressed if _is_pressed(gauge) else gauge.seconds_each))
+				rise(m, sim_delta / (gauge.seconds_pressed if _is_pressed(gauge) else gauge.seconds_each))
 
 
-# Col tempo sale fino al massimo di sempre, mai oltre.
-func _rise(m: int, amount: float) -> void:
+## Sale fino al massimo di sempre, mai oltre.
+func rise(m: int, amount: float) -> void:
 	if value(m) < usual(m):
 		gain(m, minf(amount, usual(m) - value(m)))
 
@@ -166,12 +166,12 @@ func walked(distance: float, mounted: bool) -> void:
 	for m: int in _squad.monsters.size():
 		var gauge: GaugeData = of(m)
 		if gauge != null and gauge.fill == GaugeData.Fill.STEPS and not _squad._is_out(m) and not _squad._is_down(m) and _squad._arriving[m] == 0:
-			_rise(m, distance / (gauge.steps_each * (2.0 if mounted else 1.0)))
+			rise(m, distance / (gauge.steps_each * (2.0 if mounted else 1.0)))
 
 
 ## Sente tremare: il mostro m ne accende una.
 func felt(m: int) -> void:
-	_rise(m, 1.0)
+	rise(m, 1.0)
 
 
 # I secondi oltre il massimo passano: finiti, quello che c'è in più si perde.
