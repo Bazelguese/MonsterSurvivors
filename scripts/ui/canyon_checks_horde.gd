@@ -8,7 +8,7 @@ extends RefCounted
 ## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 41
+const CHECKS: int = 43
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -105,6 +105,12 @@ const BLOCK_CROWD: int = 300
 const BLOCK_TAKES: int = 6
 const BLOCK_FRAMES: int = 40
 const BLOCK_COST: float = 2.0
+const BLOCK_SIGHT_FRAMES: int = 240
+## Chi sta fermo accanto a un ostacolo: quanto sono lontani fra loro, perché la folla non li tocchi,
+## per quanti fotogrammi si contano le domande, e ogni quanto si cerca un posto per chi fluttua.
+const STILL_APART: float = 2.5
+const STILL_FRAMES: int = 30
+const STILL_GRID: float = 0.5
 ## La previsione di Perno: di quanto può sbagliare, e in quanti gradi stanno le spinte di chi è già
 ## appoggiato.
 const FORECAST_NEAR: float = 0.5
@@ -148,11 +154,14 @@ class Counted extends MapShape:
 
 	static func of(shape: MapShape) -> Counted:
 		var counted := Counted.new()
-		for property: Dictionary in shape.get_property_list():
-			if property["usage"] & PROPERTY_USAGE_STORAGE and property["name"] in counted and not (property["name"] as String).begins_with("resource") \
-					and property["name"] != "script":
-				counted.set(property["name"], shape.get(property["name"]))
+		counted.copy(shape)
 		return counted
+
+	func copy(shape: MapShape) -> void:
+		for property: Dictionary in shape.get_property_list():
+			if property["usage"] & PROPERTY_USAGE_STORAGE and property["name"] in self and not (property["name"] as String).begins_with("resource") \
+					and property["name"] != "script":
+				set(property["name"], shape.get(property["name"]))
 
 	func blocks(p: Vector2, floats: bool) -> bool:
 		var answer: bool = super(p, floats)
@@ -169,6 +178,21 @@ class Counted extends MapShape:
 	func nearest_free(p: Vector2, floats: bool) -> Vector2:
 		exact += 1
 		return super(p, floats)
+
+
+## E quella che conta quante volte uno di un blocco chiede se vede il centro.
+class Sighted extends Counted:
+	var group: Array = []
+	var looks: int = 0
+
+	static func of(shape: MapShape) -> Sighted:
+		var sighted := Sighted.new()
+		sighted.copy(shape)
+		return sighted
+
+	func reached(from: Vector2, to: Vector2, floats: bool) -> Vector2:
+		looks += int(not group.is_empty() and to == group[0])
+		return super(from, to, floats)
 
 
 ## Le strade più corte viste dal controllo, con una ricerca sua sulla forma esatta: le caselle da
@@ -255,6 +279,7 @@ static func run(test: CanyonGameTest) -> void:
 	_bare_check(test, shape)
 	_old_bake_check(test, shape)
 	_cost_check(test, shape)
+	_still_check(test, shape)
 	horde._guided = PackedByteArray()
 	horde._guides = PackedVector2Array()
 	var tamer: Vector2 = horde._tamer_pos
@@ -280,6 +305,7 @@ static func run(test: CanyonGameTest) -> void:
 	_block_check(test, shape)
 	await test._frames(1)
 	_block_cost_check(test, shape)
+	_block_sight_check(test, shape)
 	_forecast_check(test, shape)
 	_drawn_checks(test, shape)
 	_two_pulls_check(test, shape)
@@ -568,6 +594,72 @@ static func _cost_check(test: CanyonGameTest, shape: MapShape) -> void:
 			and counted.exact > 0 and counted.exact == counted.marked,
 			"%d in campo aperto: %d in %d fotogrammi; accanto agli ostacoli %d, celle segnate %d" % [
 			clear.size(), far, PAYING_FRAMES, counted.exact, counted.marked])
+
+
+# Chi sta fermo accanto a un ostacolo chiede alla mappa una volta sola; ma se è messo altrove a mano,
+# o smette di fluttuare (cambia specie, va a terra), chiede di nuovo.
+static func _still_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var counted: Counted = Counted.of(shape)
+	horde.map_shape = counted
+	# Contro ogni ostacolo, ognuno per conto suo.
+	var places: Array[Push] = []
+	for push: Push in _pushes(shape, false, 1):
+		_add_apart(places, Push.new(shape.reached(push.from, push.target, false), push.target))
+	_place(horde, places, false)
+	_stun_all(horde)
+	counted.exact = 0
+	horde._process(STEP)
+	var asked_first: int = counted.exact
+	counted.exact = 0
+	for frame: int in STILL_FRAMES:
+		horde._process(STEP)
+	var asked_later: int = counted.exact
+	for i: int in horde._count:
+		horde._pos[i] = places[i].target
+	horde._process(STEP)
+	var wrong: int = _not_free(horde, shape, false)
+	# Sull'acqua, dove anche per chi fluttua la mappa ha un segno.
+	var afloat: Array[Push] = []
+	var bounds: Rect2 = shape.bounds()
+	for y: int in int(bounds.size.y / STILL_GRID):
+		for x: int in int(bounds.size.x / STILL_GRID):
+			var p: Vector2 = bounds.position + Vector2(x, y) * STILL_GRID
+			if shape.blocks(p, true) and shape.is_free(p, true) and not shape.is_free(p, false):
+				_add_apart(afloat, Push.new(p, p))
+	_place(horde, afloat, true)
+	_stun_all(horde)
+	for frame: int in 2:
+		horde._process(STEP)
+	var on_water: int = _not_free(horde, shape, false)
+	for i: int in horde._count:
+		if i % 2 == 0:
+			horde._type[i] = _kind(horde, false)
+		else:
+			horde._lay_down(i)
+	horde._process(STEP)
+	var left: int = _not_free(horde, shape, false)
+	horde.map_shape = shape
+	test._check("chi sta fermo accanto a un ostacolo chiede alla mappa una volta sola, finché non cambia qualcosa",
+			places.size() > 1 and asked_first == places.size() and asked_later == 0 and wrong == 0
+			and afloat.size() > 1 and on_water == afloat.size() and left == 0,
+			"%d fermi: %d domande, poi %d in %d fotogrammi; messi nell'ostacolo ne restano dentro %d; %d sull'acqua, che non fluttuano più: ne restano %d" % [
+			places.size(), asked_first, asked_later, STILL_FRAMES, wrong, afloat.size(), left])
+	test._empty_horde()
+
+
+# Aggiunge un posto, se è lontano da quelli che ci sono già.
+static func _add_apart(places: Array[Push], place: Push) -> void:
+	for other: Push in places:
+		if other.from.distance_to(place.from) < STILL_APART:
+			return
+	places.append(place)
+
+
+static func _stun_all(horde: Horde) -> void:
+	for i: int in horde._count:
+		horde._status[i] = Horde.STATUS_STUN
+		horde._stun_left[i] = INF
 
 
 # --- Verso il domatore --------------------------------------------------------------
@@ -1103,6 +1195,36 @@ static func _block_cost_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var with_block: float = times[1][times[1].size() / 2]
 	test._check("e il giro dell'orda non costa più del doppio", starts.size() == BLOCK_CROWD and with_block <= usual * BLOCK_COST,
 			"%.2f ms col blocco contro la parete, %.2f senza, con %d nemici" % [with_block, usual, starts.size()])
+	test._empty_horde()
+
+
+# Un blocco che striscia lungo la parete: chi non è al suo posto chiede se vede il centro una volta
+# ogni HordeField.REMEMBERED fotogrammi, più una quando il centro cambia casella delle strade.
+static func _block_sight_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var sighted: Sighted = Sighted.of(shape)
+	horde.map_shape = sighted
+	var wall: Push = _walls(shape)[0]
+	_send(horde, wall.target, _block_places(shape, wall.from.move_toward(wall.target, RUN_UP)), false)
+	for k: int in ROAD_STEPS:
+		horde._advance_field()
+	_fuse(horde, BLOCK)
+	horde._process(STEP)
+	sighted.group = horde._fuse_groups.values()[0]
+	var crossed: int = 0
+	var away: int = 0
+	for frame: int in BLOCK_SIGHT_FRAMES:
+		var cell: int = shape.route_index(sighted.group[0])
+		horde._process(STEP)
+		crossed += int(shape.route_index(sighted.group[0]) != cell)
+		for i: int in horde._count:
+			away += int(horde._pos[i].distance_to((sighted.group[0] as Vector2) + horde._fuse_offset[i]) > horde._speed[i] * STEP)
+	horde._fuse_groups.clear()
+	horde.map_shape = shape
+	var most: int = BLOCK * (ceili(float(BLOCK_SIGHT_FRAMES) / HordeField.REMEMBERED) + crossed + 1)
+	test._check("e chi è in un blocco non chiede a ogni fotogramma se vede il centro", sighted.looks > 0 and away > most and sighted.looks <= most,
+			"%d domande in %d fotogrammi, al più %d; fuori posto %d volte, il centro ha cambiato casella %d volte" % [
+			sighted.looks, BLOCK_SIGHT_FRAMES, most, away, crossed])
 	test._empty_horde()
 
 

@@ -7,7 +7,7 @@ extends RefCounted
 ## modo, e i nemici nascono e basta.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 11
+const CHECKS: int = 12
 ## I posti del domatore, e quanti nemici di ogni genere nascono in ognuno.
 const PLACES: int = 20
 const BORN: int = 100
@@ -46,6 +46,10 @@ const RUN_WAYS: int = 16
 ## sta sotto il limite di almeno un decimo (le caselle sbagliano fin quasi a tanto).
 const RUN_AHEAD: float = 0.7071
 const RUN_SURE: float = 0.9
+## E cattivo di sicuro se sta oltre il limite di almeno un decimo: di quelli, da ogni parte, quanti
+## su cento si possono accettare.
+const RUN_BAD: float = 1.1
+const MOST_ACCEPTED: float = 5.0
 ## Dei punti buoni di sicuro davanti a lui, quanti su cento si possono scartare; e quanti gliene
 ## nascono davanti almeno, in quota di quanti ne nascerebbero se la strada fosse sempre pronta.
 const MOST_REFUSED: float = 5.0
@@ -196,6 +200,10 @@ static func _running_checks(test: CanyonGameTest, shape: MapShape) -> void:
 	var kind: int = CanyonChecksHorde._kind(horde, false)
 	var roads := CanyonChecksHorde.Roads.new(shape, false)
 	var pace: float = test._tamer.data.move_speed * FRAME
+	# Cattivi di sicuro, e accettati lo stesso.
+	var bad: int = 0
+	var accepted: int = 0
+	var found := PackedStringArray()
 	for along: bool in [false, true]:
 		var run: PackedVector2Array = _run_way(shape, pace, along)
 		var way: Vector2 = run[1]
@@ -209,6 +217,8 @@ static func _running_checks(test: CanyonGameTest, shape: MapShape) -> void:
 		var refused := PackedInt32Array([0, 0, 0])
 		var born := PackedInt32Array([0, 0, 0])
 		var steady := PackedInt32Array([0, 0, 0])
+		var bad_here: int = 0
+		var accepted_here: int = 0
 		var behind: float = 0.0
 		seed(SEED)
 		var frame: int = -roundi(RUN_BEFORE / FRAME)
@@ -226,7 +236,13 @@ static func _running_checks(test: CanyonGameTest, shape: MapShape) -> void:
 				_turn_view(test, rad_to_deg(way.angle()) + 360.0 * turn / RUN_TURNS, test._rig.free_config.tilt_start)
 				for k: int in RUN_BORN:
 					var p: Vector2 = tamer + horde._random_spawn_offset()
-					if not shape.is_free(p, false) or roads.from(p) > horde.config.birth_detour * RUN_SURE * p.distance_to(tamer):
+					if not shape.is_free(p, false):
+						continue
+					var around: float = roads.from(p) / p.distance_to(tamer)
+					if around > horde.config.birth_detour * RUN_BAD:
+						bad_here += 1
+						accepted_here += int(horde._birth_detour(p, false) <= horde.config.birth_detour)
+					if around > horde.config.birth_detour * RUN_SURE:
 						continue
 					var side: int = _run_side(p - tamer, way)
 					good[side] += 1
@@ -243,6 +259,12 @@ static func _running_checks(test: CanyonGameTest, shape: MapShape) -> void:
 				good[0] > RUN_BORN and born[0] > 0 and 100.0 * refused[0] / good[0] <= MOST_REFUSED and born[0] >= steady[0] * AHEAD_LEAST,
 				"da %s verso %s; la strada letta arriva fino a %.1f indietro; punti buoni davanti, di fianco, dietro %s, scartati %s; nati %s, con la strada pronta %s" % [
 				run[0].round(), way.snapped(Vector2(0.01, 0.01)), behind, good, refused, born, steady])
+		bad += bad_here
+		accepted += accepted_here
+		found.append("%s %d, accettati %d" % ["lungo il torrente" if along else "in campo aperto", bad_here, accepted_here])
+	# In campo aperto di punti cattivi ce ne sono pochi: si contano insieme a quelli lungo il torrente.
+	test._check("e a chi corre non si accettano nascite dietro un giro troppo lungo", bad > RUN_BORN and 100.0 * accepted / bad <= MOST_ACCEPTED,
+			"punti cattivi di sicuro %s: %.1f su cento" % [", ".join(found), 100.0 * accepted / maxi(bad, 1)])
 
 
 # Da dove e verso dove si corre: in campo aperto dalla partenza, dalla parte più lunga; lungo il

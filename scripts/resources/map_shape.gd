@@ -36,6 +36,11 @@ const SHORE_GAP: float = 0.02
 ## quelli di cui non ci si fida (un verso nullo: nessuno ci è mai oltre).
 const SHORE_LOOKS: int = 4
 const NO_SHORE: Vector4 = Vector4.ZERO
+## Quanto può allungarsi un pezzo di passo (stepped) scivolando attorno a un corpo tondo: un pezzo
+## è al più mezzo raggio, e lì fa 1,035. Di più vuol dire che ha tagliato uno spigolo: lo si
+## accorcia della metà, al più tante volte.
+const SLIDE_MOST: float = 1.04
+const SLIDE_HALVINGS: int = 5
 
 ## Tutto il terreno, in unità del mondo.
 @export var rect: Rect2 = Rect2()
@@ -400,9 +405,10 @@ func _is_shore(key: Vector3i, near: Vector2, out: Vector2) -> bool:
 
 ## Dove arriva chi va da `from` verso `to` coi suoi piedi, o fluttuando: si ferma contro
 ## bordo e ostacoli, e spinto di sbieco ci scivola lungo. Come walked, a pezzi di una cella
-## al più: ogni pezzo finisce in un punto libero, e fra un pezzo e l'altro si può tagliare
-## uno spigolo, mai passare dall'altra parte. Se `from` non è libero parte dal punto libero
-## più vicino.
+## al più: ogni pezzo finisce in un punto libero, e non è mai più lungo di quello chiesto (se
+## non di poco, girando attorno a una roccia): accanto a uno spigolo si scivola fino alla
+## punta e poi si gira, senza saltare di là. Se `from` non è libero parte dal punto libero più
+## vicino.
 func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
 	var ground: Ground = _ground(floats)
 	var at: Vector2 = nearest_free(from, floats)
@@ -418,7 +424,7 @@ func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
 		return ground.nearest(to)
 	var pieces: int = ceili(step.length() / piece)
 	for i: int in pieces:
-		at = ground.nearest(at + step / pieces)
+		at = ground.paced(at, step / pieces)
 	return at
 
 
@@ -819,6 +825,18 @@ class Ground:
 		if border != null:
 			near = _closer(p, near, _nearest_side(p, border.around(p, p.distance_to(near))))
 		return near if near.is_finite() else p
+
+	## Dove porta un pezzo di passo da `from`, che è libero: il punto libero più vicino a dove
+	## si voleva andare. Dentro una punta stretta (la riva contro il cerchio di un guado) quel
+	## punto può stare sull'altro lato, più lontano del passo: allora si va avanti di meno,
+	## restando sul proprio.
+	func paced(from: Vector2, step: Vector2) -> Vector2:
+		for i: int in SLIDE_HALVINGS + 1:
+			var to: Vector2 = nearest(from + step)
+			if from.distance_to(to) <= step.length() * SLIDE_MOST + ON_LINE * 2.0:
+				return to
+			step *= 0.5
+		return from
 
 	## `to` se da `from`, che è libero, ci si va dritti senza uscire, se no l'ultimo punto
 	## prima di uscire.

@@ -353,6 +353,8 @@ const GLOW_BEHIND: float = -0.01
 const ARRIVE_DISTANCE: float = 0.05
 ## Se non c'è nessun nemico a tiro, dopo quanti secondi riprova a cercarlo.
 const RETRY_INTERVAL: float = 0.1
+## Gli attacchi base che tirano proiettili: le rocce di una mappa li fermano.
+const SHOT_KINDS: Array[MonsterData.BaseAttack] = [MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.BOUNCING, MonsterData.BaseAttack.PROJECTILE]
 ## Quanto resta a terra la zavorra che si stacca da sé (Duro a cadere).
 const SHED_SECONDS: float = 8.0
 ## PLANT: quanto resta lontano dagli angoli quando sceglie dove piantarsi
@@ -5366,18 +5368,19 @@ func _update_storms(sim_delta: float) -> void:
 
 # Un ago di Needlestorm: un colpo che vola, della tecnica, dal mostro i al
 # nemico più vicino a dove era quello di prima (o, se lì non c'è più nessuno,
-# al centro mirato), entro il raggio della tecnica.
+# al centro mirato), entro il raggio della tecnica. Se una roccia sta in mezzo
+# si giudica da dov'è il mostro, non da dove si cerca.
 func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	if horde == null:
 		return
 	var origin: Vector2 = _world_positions[i]
 	var reach: float = technique.radius * storm[9]
-	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach)
+	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach, 0.0, null, false, origin)
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(storm[8], reach)
+		target = horde.nearest_enemy_position(storm[8], reach, 0.0, null, false, origin)
 	# Lì attorno non c'è più nessuno: gli aghi rimasti cercano chi è più vicino al domatore.
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(_tamer_pos, technique.attack_range)
+		target = horde.nearest_enemy_position(_tamer_pos, technique.attack_range, 0.0, null, false, origin)
 	if not target.is_finite():
 		return
 	storm[6] = target
@@ -5402,7 +5405,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	# Passo M26: con la Forma del colpo singolo forte un secondo ago, con meno
 	# danno, sul nemico più vicino al primo (lui escluso), entro il raggio.
 	if technique.second_target > 0.0:
-		var second: Vector2 = horde.nearest_enemy_position(target, reach, NEAREST_STEP)
+		var second: Vector2 = horde.nearest_enemy_position(target, reach, NEAREST_STEP, null, false, origin)
 		if second.is_finite():
 			var other: AttackInfo = attack.with_damage(attack.damage * technique.second_target)
 			other.counts_struck = attack.counts_struck
@@ -6244,7 +6247,7 @@ func _apply_sprite(i: int) -> void:
 
 # Dove terreno o rocce coprono un mostro, il suo corpo si vede come sagoma chiara: solo il
 # corpo, non ciò che gli è attaccato. Si rifà a ogni disegno nuovo; lo stesso corpo tiene
-# la sua sagoma. Senza map_look, su una mappa senza tetto o spente col tasto, non c'è.
+# la sua sagoma. Senza map_look, su una mappa senza le quote del terreno o spente col tasto, non c'è.
 func _apply_silhouette(body: GeometryInstance3D, texture: Texture2D) -> void:
 	var silhouette: ShaderMaterial = body.material_overlay as ShaderMaterial
 	if silhouette == null and _silhouettes_shown:
@@ -7029,11 +7032,14 @@ func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: floa
 # nemico già corrotto (segno o stato della Corruzione) se ne ha altri a tiro
 # (DESIGN.md, "La Corruzione", Bersagli): lo chiede alla funzione di domanda
 # che c'era già, con l'elemento da evitare.
+# Per gli attacchi base che tirano proiettili conta anche se una roccia sta in
+# mezzo; gli altri (cono, getto, radice, artigli) le rocce non li fermano.
 func _base_target(data: MonsterData, origin: Vector2, max_distance: float) -> Vector2:
 	var element: TypeData = data.primary_type
+	var shot_from: Vector2 = origin if data.base_attack_kind in SHOT_KINDS else Vector2.INF
 	if element != null and element.element_state == TypeData.ElementState.CORRUPTED:
-		return horde.nearest_enemy_position(origin, max_distance, 0.0, element)
-	return horde.nearest_enemy_position(origin, max_distance)
+		return horde.nearest_enemy_position(origin, max_distance, 0.0, element, false, shot_from)
+	return horde.nearest_enemy_position(origin, max_distance, 0.0, null, false, shot_from)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda. Ritorno (Corruzione

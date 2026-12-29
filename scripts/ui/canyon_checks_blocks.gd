@@ -139,8 +139,9 @@ static func _ford_checks(test: CanyonGameTest, seen: Seen) -> void:
 					path = await _push(test, seen, from, push, FORD_SECONDS)
 					# Girato lo spigolo si è nel guado. Chi spinge abbastanza di traverso arriva
 					# all'altra riva; gli altri, com'è giusto, contro l'acqua alta in fondo al guado.
+					# Lo dice la forma vera: il torrente curva.
 					var goal: int = _waded_in(shape, path)
-					if sin(deg_to_rad(slant)) * shape.ford_width * 0.5 > reach:
+					if _leads_across(shape, stream, ford, from, push):
 						steep += 1
 						goal = _landed(shape, stream, path)
 					turned += int(goal >= 0)
@@ -364,6 +365,14 @@ static func _waded_in(shape: MapShape, path: PackedVector2Array) -> int:
 		if _from_fords(shape, path[i]) < shape.ford_width * 0.5:
 			return i
 	return -1
+
+
+# Vero se chi da `from` entra nel guado spingendo verso `push` finisce sull'altra riva: spinto lì
+# dentro va nel punto del cerchio più avanti in quel verso, e da lì esce solo se appena fuori non
+# c'è l'acqua alta.
+static func _leads_across(shape: MapShape, stream: MapObstacle, ford: Vector2, from: Vector2, push: Vector2) -> bool:
+	var beyond: Vector2 = ford + push * (shape.ford_width * 0.5 + AGAINST)
+	return shape.is_free(beyond, false) and _landed(shape, stream, PackedVector2Array([from, beyond])) >= 0
 
 
 # Il primo fotogramma in cui si è sull'altra riva, fuori dall'acqua (-1 = mai).

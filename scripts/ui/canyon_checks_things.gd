@@ -6,7 +6,7 @@ class_name CanyonChecksThings
 ## sistemi si fanno avanzare da qui.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 12
+const CHECKS: int = 26
 const PUFFBALL: TechniqueData = preload("res://data/moves/nature/puffball.tres")
 const FAIRY_RING: TechniqueData = preload("res://data/moves/nature/fairy_ring.tres")
 const HONEYPOT: TechniqueData = preload("res://data/moves/nature/honeypot.tres")
@@ -29,12 +29,54 @@ const HUNT_PLACES: int = 8
 const PREY: int = 4
 const PREY_NEAR: float = 3.5
 const PREY_FRAMES: int = 45
-## Attorno a un masso: da che distanza si parte, e in quante direzioni.
+## Attorno a una roccia: a quanto dal suo orlo si parte, in quante direzioni, ogni quanto si cerca
+## l'orlo, e per quanti secondi al massimo una creatura può stare ferma.
 const WAYS: int = 16
 const RUN_UP: float = 2.0
+const RIM_STEP: float = 0.1
+const STILL_SECONDS: float = 1.0
+## Ferma: meno di questa parte di un passo.
+const STILL_SHARE: float = 0.05
+## Sull'altra riva: dove, lungo il torrente, a partire da un guado; e quanto lontano dai guadi
+## perché nessuna creatura, nemmeno dal suo posto, ne abbia uno nella zona in cui cerca (di sbieco).
+const FORD_ASIDE: Array[float] = [-8.0, -6.5, 6.5, 8.0]
+const NO_FORD: float = 28.0
+## Una caccia larga: tutte le prede di una prova ci stanno.
+const WIDE: float = 40.0
+## Quanto può scostarsi dal suo posto chi riposa (le altre la spingono).
+const AT_REST: float = 0.35
+## Le prede che non si raggiungono mentre si torna al proprio posto: quante, ogni quanto si prova un
+## punto, e quanto oltre la zona in cui si cerca.
+const LOST_PREY: int = 24
+const LOST_GAP: float = 2.0
+## Una folla rada: ogni preda in una casella sua, così ognuna va cercata a parte.
+const CROWD_GAP: float = 1.6
+const LOST_FROM: float = 3.0
+## La vita di chi non fa in tempo a fare il giro (parte di quella che serve), e di chi fa in tempo
+## (secondi in più).
+const LIFE_SHORT: float = 0.85
+const LIFE_MORE: float = 1.0
 ## Il domatore raccoglie da qui (quota del raggio con cui si raccoglie).
 const PICK_FROM: float = 0.9
 const LIMIT: int = 200
+
+
+## L'orda vera, che in più conta le domande che scorrono tutti i nemici, e quante sono la prima di
+## una scelta della preda (da vicino, senza una distanza minima, e larghe `first_reach`).
+class Counter extends Horde:
+	var real: Horde
+	var first_reach: float = 0.0
+	var asked: int = 0
+	var choices: int = 0
+
+	func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false,
+			shot_from: Vector2 = Vector2.INF) -> Vector2:
+		asked += 1
+		choices += int(min_distance == 0.0 and max_distance == first_reach)
+		return real.nearest_enemy_position(point, max_distance, min_distance, avoid, least_omens, shot_from)
+
+	func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
+		return real.hit_first_enemy(center, radius, attack)
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -64,6 +106,15 @@ static func run(test: CanyonGameTest) -> void:
 	_lure_check(test, combat, shape, places)
 	_hunt_checks(test, combat, summons, shape, places)
 	_around_check(test, summons, shape)
+	_ford_check(test, summons, shape)
+	_wet_prey_check(test, summons, shape)
+	_no_way_check(test, summons, shape)
+	_rest_check(test, summons, shape)
+	_moved_prey_check(test, summons, shape)
+	_way_back_check(test, summons, shape)
+	_long_way_checks(test, summons, shape)
+	_questions_check(test, summons, shape)
+	_searches_checks(test, summons, shape)
 	_item_check(test, pickups, shape, places)
 	_flower_check(test, pickups, shape, places)
 	_no_map_check(test, combat, summons, pickups, places)
@@ -291,50 +342,448 @@ static func _crosses_water(shape: MapShape, from: Vector2, to: Vector2) -> bool:
 	return false
 
 
-# Una preda dall'altra parte di una roccia, in tutte le direzioni: la creatura ci scivola
-# attorno. Non c'è una ricerca della strada: con la preda proprio dietro il lato lungo di un
-# masso, o dietro una parete che curva, il passo può spingere dritto contro la pietra e la
-# creatura resta lì, o ci mette quasi tutta la sua vita. Quei casi si contano a parte, e il numero si scrive.
-static func _around_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
-	var tries: int = 0
-	var arrived: int = 0
-	var behind: int = 0
-	var pinned: int = 0
+# Una sola evocazione di `count` creature, tutte in `from`, che caccia larga attorno a lui.
+static func _call(summons: SummonSystem, from: Vector2, count: int = 1, radius: float = WIDE) -> TechniqueData:
+	var move: TechniqueData = BROODS[0].duplicate()
+	move.summon_count = count
+	move.duration = HUNT_SECONDS + 1.0
+	summons.clear()
+	summons.on_summon_requested(move, AttackInfo.new(), AttackInfo.SOURCE_NONE, from, from, radius)
+	return move
+
+
+# Una creatura sola in `from` e una preda in `prey`: per quanti secondi di fila è stata ferma al
+# massimo prima di arrivarci, INF se non ci è arrivata.
+static func _chase(test: CanyonGameTest, summons: SummonSystem, from: Vector2, prey: Vector2) -> float:
+	var move: TechniqueData = _call(summons, from)
+	_enemies_at(test._horde, [prey])
+	var still: float = 0.0
+	var most: float = 0.0
+	for frame: int in roundi(HUNT_SECONDS / STEP):
+		var before: Vector2 = summons._pos[0]
+		summons.step(STEP)
+		if summons._pos[0].distance_to(prey) <= move.hit_radius:
+			return most
+		still = still + STEP if before.distance_to(summons._pos[0]) < move.summon_speed * STEP * STILL_SHARE else 0.0
+		most = maxf(most, still)
+	return INF
+
+
+# Il primo punto oltre l'orlo di una roccia andando da `inside` verso `way`, più RUN_UP; INF se lì
+# non ci si può stare.
+static func _past(shape: MapShape, inside: Vector2, way: Vector2) -> Vector2:
+	var p: Vector2 = inside
+	while not shape.is_free(p, false) and p.distance_to(inside) < WIDE:
+		p += way * RIM_STEP
+	p += way * RUN_UP
+	return p if shape.is_free(p, false) else Vector2.INF
+
+
+# Da dove a dove si va attorno alle rocce: una di qua e una di là, in tutte le direzioni, dal mezzo
+# di ogni pezzo; solo dove la linea dritta è chiusa, e dentro la zona in cui si cerca la strada.
+static func _around_pairs(summons: SummonSystem, shape: MapShape) -> Array[PackedVector2Array]:
+	var pairs: Array[PackedVector2Array] = []
 	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind != MapObstacle.Kind.ROCK:
 			continue
-		var axis: Vector2 = obstacle.points[0].direction_to(obstacle.points[-1])
-		var half: float = obstacle.points[0].distance_to(obstacle.points[-1]) * 0.5
-		var middle: Vector2 = (obstacle.points[0] + obstacle.points[-1]) * 0.5
-		var reach: float = obstacle.points[0].distance_to(middle) + obstacle.radius + shape.rock_room + RUN_UP
-		for way: int in WAYS:
-			var out := Vector2.from_angle(TAU * way / WAYS)
-			var from: Vector2 = middle + out * reach
-			var prey: Vector2 = middle - out * reach
-			if not shape.is_free(from, false) or not shape.is_free(prey, false):
+		for i: int in obstacle.points.size() - 1:
+			for way: int in WAYS:
+				var out := Vector2.from_angle(TAU * way / WAYS)
+				var middle: Vector2 = (obstacle.points[i] + obstacle.points[i + 1]) * 0.5
+				var from: Vector2 = _past(shape, middle, out)
+				var prey: Vector2 = _past(shape, middle, -out)
+				if from.is_finite() and prey.is_finite() and shape.reached(from, prey, false) != prey \
+						and from.distance_to(prey) < summons.config.path_window * shape.route_cell():
+					pairs.append(PackedVector2Array([from, prey]))
+	return pairs
+
+
+# Una preda dall'altra parte di una roccia, in tutte le direzioni: la creatura ci gira attorno,
+# anche dietro il lato lungo di un masso o dentro la curva della parete.
+static func _around_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var pairs: Array[PackedVector2Array] = _around_pairs(summons, shape)
+	var arrived: int = 0
+	var pinned: int = 0
+	var most: float = 0.0
+	for pair: PackedVector2Array in pairs:
+		var still: float = _chase(test, summons, pair[0], pair[1])
+		arrived += int(is_finite(still))
+		pinned += int(still > STILL_SECONDS)
+		most = maxf(most, still if is_finite(still) else 0.0)
+	summons.clear()
+	test._horde._count = 0
+	test._check("le creature girano attorno a ogni roccia, senza restarci schiacciate", not pairs.is_empty() and arrived == pairs.size()
+			and pinned == 0, "%d arrivate su %d, %d ferme o mai arrivate; chi è arrivata è stata ferma al più %.2f secondi" % [arrived, pairs.size(), pinned, most])
+
+
+# Il verso della corrente nel punto del torrente più vicino a `p`.
+static func _stream_way(shape: MapShape, p: Vector2) -> Vector2:
+	var way := Vector2.ZERO
+	var least: float = INF
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.WATER:
+			continue
+		for i: int in obstacle.points.size() - 1:
+			var away: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, obstacle.points[i], obstacle.points[i + 1]))
+			if away < least:
+				least = away
+				way = obstacle.points[i].direction_to(obstacle.points[i + 1])
+	return way
+
+
+# Un punto per riva, uno di fronte all'altro, oltre l'acqua attorno a `p`; vuoto se lì non si può.
+static func _banks(shape: MapShape, p: Vector2) -> PackedVector2Array:
+	var out: Vector2 = _stream_way(shape, p).orthogonal()
+	var a: Vector2 = _past(shape, p, out)
+	var b: Vector2 = _past(shape, p, -out)
+	return PackedVector2Array([a, b]) if a.is_finite() and b.is_finite() and shape.reached(a, b, false) != b else PackedVector2Array()
+
+
+# In mezzo al torrente, lontano dai guadi.
+static func _far_waters(shape: MapShape) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.WATER:
+			continue
+		for i: int in obstacle.points.size() - 1:
+			var p: Vector2 = (obstacle.points[i] + obstacle.points[i + 1]) * 0.5
+			var near: float = INF
+			for ford: Vector2 in shape.fords:
+				near = minf(near, p.distance_to(ford))
+			if near > NO_FORD and not _banks(shape, p).is_empty():
+				points.append(p)
+	return points
+
+
+static func _ford_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var bitten: int = 0
+	var crossed: int = 0
+	for ford: Vector2 in shape.fords:
+		for aside: float in FORD_ASIDE:
+			var banks: PackedVector2Array = _banks(shape, ford + _stream_way(shape, ford) * aside)
+			for k: int in banks.size():
+				tries += 1
+				_call(summons, banks[k])
+				_enemies_at(test._horde, [banks[1 - k]])
+				for frame: int in roundi(HUNT_SECONDS / STEP):
+					var before: Vector2 = summons._pos[0]
+					summons.step(STEP)
+					crossed += int(_crosses_water(shape, before, summons._pos[0]))
+					if summons._groups[0].first_bite_done:
+						bitten += 1
+						break
+	summons.clear()
+	test._horde._count = 0
+	test._check("la preda sull'altra riva, accanto a un guado, la raggiungono di lì", tries > 0 and bitten == tries and crossed == 0,
+			"%d morse su %d, %d passate fuori dal guado" % [bitten, tries, crossed])
+	# Il domatore è passato di là: chi lo segue fa lo stesso giro.
+	tries = 0
+	var followed: int = 0
+	for ford: Vector2 in shape.fords:
+		for aside: float in FORD_ASIDE:
+			var banks: PackedVector2Array = _banks(shape, ford + _stream_way(shape, ford) * aside)
+			for k: int in banks.size():
+				tries += 1
+				_call(summons, banks[k])
+				summons._groups[0].home = banks[1 - k]
+				for frame: int in roundi(HUNT_SECONDS / STEP):
+					summons.step(STEP)
+				followed += int(_worst_rest(summons, shape) <= MapShape.ON_LINE)
+	summons.clear()
+	test._check("chi segue il domatore passa dal guado anche senza prede", tries > 0 and followed == tries, "%d su %d" % [followed, tries])
+
+
+# La preda più vicina fluttua sopra l'acqua, una più lontana sta a terra.
+static func _wet_prey_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var good: int = 0
+	for water: Vector2 in _far_waters(shape):
+		for bank: Vector2 in _banks(shape, water):
+			var land: Vector2 = shape.reached(bank, bank + water.direction_to(bank) * bank.distance_to(water) * 1.5, false)
+			if bank.distance_to(land) <= bank.distance_to(water):
 				continue
-			var is_behind: bool = obstacle.points.size() > 2 or absf((prey - middle).dot(axis)) <= half + BROODS[0].hit_radius
-			var got_there: bool = false
-			var move: TechniqueData = BROODS[0].duplicate()
-			move.summon_count = 1
-			move.duration = HUNT_SECONDS + 1.0
-			summons.on_summon_requested(move, AttackInfo.new(), AttackInfo.SOURCE_NONE, from, from, reach * 2.0 + 1.0)
-			_enemies_at(test._horde, [prey])
+			tries += 1
+			_call(summons, bank)
+			_enemies_at(test._horde, [water, land])
+			var bit := Vector2.INF
 			for frame: int in roundi(HUNT_SECONDS / STEP):
 				summons.step(STEP)
-				if summons._pos[0].distance_to(prey) <= move.hit_radius:
-					got_there = true
+				if summons._groups[0].first_bite_done:
+					bit = summons._pos[0]
 					break
-			if is_behind:
-				behind += 1
-				pinned += int(not got_there)
-			else:
-				tries += 1
-				arrived += int(got_there)
-			summons.clear()
+			good += int(bit.distance_to(land) <= BROODS[0].hit_radius)
+	summons.clear()
 	test._horde._count = 0
-	test._check("le creature girano attorno a un masso", tries > 0 and arrived == tries,
-			"%d su %d; proprio dietro il lato lungo o una parete curva ne restano ferme %d su %d" % [arrived, tries, pinned, behind])
+	test._check("se la più vicina fluttua sull'acqua mordono quella a terra", tries > 0 and good == tries, "%d su %d" % [good, tries])
+
+
+# Una preda sola, di là dall'acqua e senza guadi vicini: si torna al proprio posto.
+static func _no_way_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var away: int = 0
+	for water: Vector2 in _far_waters(shape):
+		var banks: PackedVector2Array = _banks(shape, water)
+		for k: int in banks.size():
+			tries += 1
+			_call(summons, banks[k], BROODS[0].summon_count, BROODS[0].radius * 3.0)
+			_enemies_at(test._horde, [banks[1 - k]])
+			for frame: int in roundi(HUNT_SECONDS / STEP):
+				summons.step(STEP)
+				if frame * STEP > STILL_SECONDS and _worst_rest(summons, shape) > AT_REST:
+					away += 1
+					break
+	summons.clear()
+	test._horde._count = 0
+	test._check("la preda che non si raggiunge la lasciano, e stanno al loro posto", tries > 0 and away == 0,
+			"%d volte su %d ne manca una" % [away, tries])
+
+
+# Quanto è lontana dal suo posto (il punto libero più vicino) la creatura che lo è di più.
+static func _worst_rest(summons: SummonSystem, shape: MapShape) -> float:
+	var worst: float = 0.0
+	for i: int in summons._pos.size():
+		worst = maxf(worst, summons._pos[i].distance_to(shape.nearest_free(summons._group[i].home + summons._spot[i], false)))
+	return worst
+
+
+# Un posto di riposo che cade nell'acqua o nella roccia: si parte dal centro della caccia e ci si
+# va, anche se il punto libero più vicino è dall'altra parte.
+static func _rest_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var there: int = 0
+	var behind: int = 0
+	test._horde._count = 0
+	var pairs: Array[PackedVector2Array] = _around_pairs(summons, shape)
+	for water: Vector2 in _far_waters(shape):
+		pairs.append(PackedVector2Array([_banks(shape, water)[0], water]))
+	for pair: PackedVector2Array in pairs:
+		_call(summons, pair[0])
+		var spot: Vector2 = pair[0].lerp(pair[1], 0.45)
+		if shape.is_free(spot, false):
+			continue
+		tries += 1
+		summons._spot[0] = spot - pair[0]
+		var rest: Vector2 = shape.nearest_free(spot, false)
+		behind += int(shape.reached(pair[0], rest, false) != rest)
+		for frame: int in roundi(HUNT_SECONDS / STEP):
+			summons.step(STEP)
+		there += int(summons._pos[0].distance_to(rest) <= MapShape.ON_LINE)
+	summons.clear()
+	test._check("un posto di riposo dentro un ostacolo diventa il punto libero più vicino", tries > 0 and behind > 0 and there == tries,
+			"%d su %d, %d dietro l'ostacolo" % [there, tries, behind])
+
+
+# A metà del giro la preda passa dall'altra parte: la strada si rifà.
+static func _moved_prey_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var arrived: int = 0
+	var again: int = 0
+	for pair: PackedVector2Array in _around_pairs(summons, shape):
+		var move: TechniqueData = _call(summons, pair[0])
+		_enemies_at(test._horde, [pair[1]])
+		# Finché è a metà strada: da lì chi stava dove è partita non si vede più.
+		var frame: int = 0
+		while frame < roundi(HUNT_SECONDS / STEP) and shape.reached(summons._pos[0], pair[0], false) == pair[0]:
+			summons.step(STEP)
+			frame += 1
+		var searched: int = summons._searches
+		_enemies_at(test._horde, [pair[0]])
+		tries += 1
+		while frame < roundi(HUNT_SECONDS / STEP):
+			summons.step(STEP)
+			frame += 1
+			if summons._pos[0].distance_to(pair[0]) <= move.hit_radius:
+				arrived += 1
+				break
+		again += int(summons._searches > searched)
+	summons.clear()
+	test._horde._count = 0
+	test._check("se la preda passa dall'altra parte la strada si rifà", tries > 0 and arrived == tries and again > 0,
+			"%d arrivate su %d, %d strade rifatte" % [arrived, tries, again])
+
+
+# Il posto di riposo è dietro una roccia, e attorno ci sono tante prede che non si raggiungono (fuori
+# dalla zona in cui si cerca, e nemmeno in vista): si torna lo stesso, senza fermarsi sulla pietra.
+# Girando può comparirne una in vista: allora va bene anche morderla.
+static func _way_back_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var back: int = 0
+	var bitten: int = 0
+	var far: float = summons.config.path_window * shape.route_cell() + LOST_FROM
+	for pair: PackedVector2Array in _around_pairs(summons, shape):
+		var wall: Vector2 = shape.reached(pair[0], pair[1], false)
+		var crowd := PackedVector2Array()
+		var side: int = floori(WIDE / LOST_GAP)
+		for y: int in range(-side, side + 1):
+			for x: int in range(-side, side + 1):
+				var p: Vector2 = pair[0] + Vector2(x, y) * LOST_GAP
+				var away: float = p.distance_to(pair[0])
+				if crowd.size() < LOST_PREY and away > far and p.distance_to(pair[1]) < WIDE and shape.is_free(p, false) \
+						and shape.reached(pair[0], p, false) != p and shape.reached(wall, p, false) != p:
+					crowd.append(p)
+		if crowd.size() < LOST_PREY:
+			continue
+		tries += 1
+		_call(summons, pair[0])
+		summons._groups[0].home = pair[1]
+		_enemies_at(test._horde, crowd)
+		var still: float = 0.0
+		for frame: int in roundi(HUNT_SECONDS / STEP):
+			var before: Vector2 = summons._pos[0]
+			summons.step(STEP)
+			if summons._groups[0].first_bite_done:
+				bitten += 1
+				break
+			# Da dove vede il suo posto il giro è fatto.
+			if shape.reached(summons._pos[0], pair[1], false) == pair[1]:
+				back += 1
+				break
+			still = still + STEP if before.distance_to(summons._pos[0]) < BROODS[0].summon_speed * STEP * STILL_SHARE else 0.0
+			if still > STILL_SECONDS:
+				break
+	summons.clear()
+	test._horde._count = 0
+	test._check("con tante prede che non si raggiungono tornano al loro posto dietro una roccia", tries > 0 and back > 0 and back + bitten == tries,
+			"%d tornate e %d a mordere una preda comparsa, su %d" % [back, bitten, tries])
+
+
+# Una preda che si raggiunge solo con un giro: chi non vive abbastanza per farlo la lascia e resta
+# al suo posto, chi vive abbastanza la morde; e così chi viveva poco e poi vive di più.
+static func _long_way_checks(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var config: SummonsConfig = summons.config
+	var tries: int = 0
+	var left: int = 0
+	var hunted: int = 0
+	var renewed: int = 0
+	for pair: PackedVector2Array in _around_pairs(summons, shape):
+		var long: float = 0.0
+		var at: Vector2 = pair[0]
+		for point: Vector2 in ShortPath.find(shape, pair[0], pair[1], config.path_window, config.path_cells_most):
+			long += at.distance_to(point)
+			at = point
+		var needed: float = long / BROODS[0].summon_speed
+		tries += 1
+		for life: int in 3:
+			_call(summons, pair[0])
+			var group: SummonSystem.SummonGroup = summons._groups[0]
+			group.seconds_left = needed + LIFE_MORE if life == 1 else needed * LIFE_SHORT
+			_enemies_at(test._horde, [pair[1]])
+			var strayed: float = 0.0
+			var grows_at: int = roundi(needed * LIFE_SHORT * 0.5 / STEP)
+			for frame: int in roundi((HUNT_SECONDS * 2.0) / STEP):
+				if life == 2 and frame == grows_at:
+					# Un nemico finito, o il Rigoglio: può aspettare quanto dura il ricordo.
+					group.seconds_left = needed + LIFE_MORE + config.path_keep_seconds
+				summons.step(STEP)
+				if summons._pos.is_empty() or group.first_bite_done:
+					break
+				strayed = maxf(strayed, summons._pos[0].distance_to(pair[0]))
+			left += int(life == 0 and strayed <= AT_REST and not group.first_bite_done)
+			hunted += int(life == 1 and group.first_bite_done)
+			renewed += int(life == 2 and group.first_bite_done)
+	summons.clear()
+	test._horde._count = 0
+	test._check("la preda per cui non basta la vita la lasciano, e restano al loro posto", tries > 0 and left == tries, "%d su %d" % [left, tries])
+	test._check("quella per cui basta la mordono", tries > 0 and hunted == tries, "%d su %d" % [hunted, tries])
+	test._check("e la mordono anche se la vita cresce dopo", tries > 0 and renewed == tries, "%d su %d" % [renewed, tries])
+
+
+# Tante creature e tante prede di là dall'acqua, e una ricerca per fotogramma: chi aspetta il suo
+# turno non chiede di nuovo a tutta l'orda. Una creatura sceglie quando è ora, e quando tocca a lei
+# cercare: mai più di così.
+static func _questions_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var counter := Counter.new()
+	counter.real = test._horde
+	summons.horde = counter
+	var allowed: int = 0
+	var most: int = 0
+	var frames: int = 0
+	var searched: int = summons._searches
+	var count: int = BROODS[0].summon_max + BROODS[1].summon_count
+	for water: Vector2 in _far_waters(shape):
+		var banks: PackedVector2Array = _banks(shape, water)
+		_call(summons, banks[0], count, BROODS[0].radius * 3.0)
+		counter.first_reach = (BROODS[0].radius * 3.0 + summons.config.home_slack) * 2.0
+		var crowd := PackedVector2Array()
+		for k: int in LIMIT * PREY:
+			var p: Vector2 = banks[1] + Vector2.from_angle(k * 2.4) * sqrt(k) * CROWD_GAP
+			# Solo di là: chi è sulla riva delle creature lo morderebbero e basta.
+			if crowd.size() < count * PREY and shape.is_free(p, false) and shape.reached(banks[1], p, false) == p \
+					and shape.reached(banks[0], p, false) != p:
+				crowd.append(p)
+		_enemies_at(test._horde, crowd)
+		allowed += count * (ceili(HUNT_SECONDS / summons.config.retarget_seconds) + 1)
+		for frame: int in roundi(HUNT_SECONDS / STEP):
+			var before: int = counter.asked
+			summons.step(STEP)
+			most = maxi(most, counter.asked - before)
+			frames += 1
+	summons.clear()
+	summons.horde = test._horde
+	test._horde._count = 0
+	allowed += summons._searches - searched
+	test._check("chi aspetta di cercare la strada non interroga l'orda a ogni fotogramma", counter.choices > 0 and counter.choices <= allowed,
+			"%d scelte, al più %d; %.1f domande per fotogramma, al più %d" % [counter.choices, allowed, float(counter.asked) / frames, most])
+	counter.free()
+
+
+# Tante creature e tante prede di là dall'acqua: quante ricerche in un fotogramma, coi numeri veri e
+# senza il limite per fotogramma (lì conta quello di ogni scelta: path_tries prede, più la ricerca a
+# parte per tornare al suo posto). E in campo aperto, dove si va
+# dritti, nessuna.
+static func _searches_checks(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var config: SummonsConfig = summons.config
+	var most: PackedInt32Array = []
+	var over: PackedInt32Array = []
+	var total: PackedInt32Array = []
+	var longest: int = 0
+	for free_for_all: bool in [false, true]:
+		if free_for_all:
+			summons.config = config.duplicate()
+			summons.config.path_searches_per_step = LIMIT
+		most.append(0)
+		over.append(0)
+		total.append(0)
+		for water: Vector2 in _far_waters(shape):
+			var banks: PackedVector2Array = _banks(shape, water)
+			_call(summons, banks[0], BROODS[0].summon_max, BROODS[0].radius * 3.0)
+			var crowd := PackedVector2Array()
+			for k: int in BROODS[0].summon_max * PREY:
+				crowd.append(shape.nearest_free(banks[1] + Vector2.from_angle(k * 2.4) * sqrt(k), false))
+			_enemies_at(test._horde, crowd)
+			for frame: int in roundi(HUNT_SECONDS / STEP):
+				var before: int = summons._searches
+				var choosing: int = 0
+				for left: float in summons._retarget:
+					choosing += int(left <= STEP)
+				var began: int = Time.get_ticks_usec()
+				summons.step(STEP)
+				if not free_for_all:
+					longest = maxi(longest, Time.get_ticks_usec() - began)
+				var done: int = summons._searches - before
+				total[-1] += done
+				most[-1] = maxi(most[-1], done)
+				over[-1] += int(done > (choosing * (config.path_tries + 1) if free_for_all else config.path_searches_per_step))
+	summons.config = config
+	test._check("una ricerca della strada per fotogramma al più, fra tutte", total[0] > 0 and over[0] == 0,
+			"%d in tutto, al più %d in un fotogramma; il giro più lungo %.2f ms" % [total[0], most[0], longest / 1000.0])
+	test._check("e per ogni scelta non più di path_tries prede, più il suo posto", total[1] > 0 and most[1] > 1 and over[1] == 0,
+			"senza il limite di prima %d in tutto, al più %d in un fotogramma" % [total[1], most[1]])
+	var open: int = summons._searches
+	_call(summons, shape.start, BROODS[0].summon_max)
+	var bites: Array[int] = [0]
+	var on_bite: Callable = func(_form: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, _color: Color, _vfx: TechniqueData.Vfx, _sheet: VfxSheet) -> void: bites[0] += 1
+	summons.hit_area_shown.connect(on_bite)
+	for frame: int in roundi(HUNT_SECONDS / STEP):
+		if frame % PREY_FRAMES == 0:
+			_enemies_at(test._horde, [shape.start + Vector2.from_angle(frame) * PREY_NEAR])
+		summons.step(STEP)
+	summons.hit_area_shown.disconnect(on_bite)
+	summons.clear()
+	test._horde._count = 0
+	test._check("e nessuna per chi ha la linea libera", bites[0] > 0 and summons._searches == open,
+			"%d ricerche, %d morsi" % [summons._searches - open, bites[0]])
 
 
 # Un punto libero da cui il domatore arriva a prendere ciò che sta in `at`.
