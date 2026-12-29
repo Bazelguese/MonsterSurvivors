@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/level_up_screen.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/ui/choice_poster.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/ui/choice_header.gd" id="3"]
 
 [node name="LevelUpScreen" type="CanvasLayer"]
 layer = 115
@@ -17,56 +15,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Veil" type="Control" parent="Screen"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Poster" type="Control" parent="Screen"]
-unique_name_in_owner = true
-script = ExtResource("2")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Header" type="Control" parent="Screen"]
-unique_name_in_owner = true
-script = ExtResource("3")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Cards" type="Control" parent="Screen"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Reroll" type="Button" parent="Screen"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 52)
-layout_mode = 0
-offset_right = 440.0
-offset_bottom = 52.0
-focus_mode = 0
 
 [node name="Ghosts" type="Control" parent="."]
 unique_name_in_owner = true

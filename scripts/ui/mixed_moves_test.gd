@@ -55,34 +55,51 @@ func _run() -> void:
 	_horde.enemies_defeated.disconnect(_game.get_node("ProgressionSystem").on_enemies_defeated)
 	_health.set_process(false)
 	for monster: int in 3:
-		for name: String in MIXED.keys() + ["common/assalto", "common/buca", "fire/wildfire", "nature/bramble_patch"]:
+		for name: String in _known():
 			if not _squad._has_move(monster, _file(name)):
 				_squad._add_technique(monster, _file(name))
 	_squad._add_technique(BIRD, _file("air/needlestorm"))
 	_squad.techniques_changed.emit(_squad._techniques, _squad._technique_owners(), _squad._technique_owner)
 	await _clear()
-	for group: String in MIXED_GROUPS:
+	for group: String in _groups():
 		if _only.is_empty() or _only.split(",").has(group):
 			print("— %s" % group)
 			await call("_test_%s" % group)
 	OS.remove_logger(_errors)
 	_check(_errors.count == 0, "nessun errore di script", _errors.told())
-	if _only.is_empty() and _checks != MIXED_EXPECTED:
+	if _only.is_empty() and _checks != _expected():
 		_failed += 1
-		print("[NO] controlli fatti: %d, attesi: %d" % [_checks, MIXED_EXPECTED])
+		print("[NO] controlli fatti: %d, attesi: %d" % [_checks, _expected()])
 	print("Mosse a due scheletri: %s (%d controlli, %d sbagliati)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+# Quello che cambia nella prova della seconda serie (MixedMovesTwoTest).
+func _moves() -> Dictionary:
+	return MIXED
+
+
+func _groups() -> PackedStringArray:
+	return MIXED_GROUPS
+
+
+func _expected() -> int:
+	return MIXED_EXPECTED
+
+
+func _known() -> Array:
+	return MIXED.keys() + ["common/assalto", "common/buca", "fire/wildfire", "nature/bramble_patch"]
 
 
 # --- I dati ---
 
 func _test_dati() -> void:
-	for name: String in MIXED:
+	for name: String in _moves():
 		var move: TechniqueData = _file(name)
 		var options: Array[MoveAlterationData] = UPGRADES.alteration_options_for(move, {})
 		var learners: Array = ROSTER.monsters.filter(func(monster: MonsterData) -> bool: return (monster.level_moves + monster.stage_moves).any(func(entry: MoveEntry) -> bool: return entry.move == move)).map(func(monster: MonsterData) -> String: return monster.resource_path.get_file().get_basename())
 		learners.sort()
-		_check(move.duel != null and move.duel.attack_only and move.character != null and move.trains >= 0 and move.vfx_sheet != null and options.size() == 1 and learners == MIXED[name], "%s: duello, carattere, statistica, disegno, la sua alterazione e chi la impara" % move.display_name, [move.duel, move.character, move.trains, move.vfx_sheet, options.size(), learners])
+		_check(move.duel != null and move.duel.attack_only == (move.duel.intervention == null) and move.character != null and move.trains >= 0 and move.vfx_sheet != null and options.size() == 1 and learners == _moves()[name], "%s: duello, carattere, statistica, disegno, la sua alterazione e chi la impara" % move.display_name, [move.duel, move.character, move.trains, move.vfx_sheet, options.size(), learners])
 		print("      %s" % TechniqueInfo.describe(move))
 		print("      %s" % options[0].text)
 

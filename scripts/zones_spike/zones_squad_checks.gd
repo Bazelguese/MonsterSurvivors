@@ -107,33 +107,33 @@ func _choose() -> void:
 	_check("se ne sceglie uno solo, l'ultimo premuto", _select._selected() == PackedInt32Array([1]) and _select.can_start(), _select.status_text())
 	await _key(KEY_1)
 	await _three_enters()
-	await _frames(PAUSE)
+	await _pause()
 	var first: Array[MonsterData] = _screen.monsters().duplicate()
-	_check("poi arrivano tre offerte, e la partita aspetta", _screen.page() == ZonesOfferScreen.Page.OFFERS and first.size() == 3 and _starts == 0 and _screen.team_tiles().size() == tamer_class.field_monsters)
+	_check("poi arrivano tre offerte, e la partita aspetta", _screen.page() == ZonesOfferScreen.Page.OFFERS and first.size() == 3 and _starts == 0 and _screen.board().seats().size() == tamer_class.field_monsters)
 	_check("le scritte stanno nelle fasce", _texts_fit(), _misfits())
 	var lines: int = 0
 	for k: int in 3:
-		_screen._light(k)
+		_screen.look_at_choice(k)
 		var told: String = ZonesObstacleData.note_for(_select._keys, first[k])
-		lines += 1 if (told == "" or told in _screen._poster.shown_detail()) and ("Rompe" in _screen._poster.shown_detail()) == (told != "") else 0
-	_screen._light(0)
+		lines += 1 if (told == "" or told in _screen.board().shown_info()) and ("Rompe" in _screen.board().shown_info()) == (told != "") else 0
+	_screen.look_at_choice(0)
 	_check("anche per ogni offerta", lines == 3, str(lines))
 	await _shot("offerte")
 	await _key(KEY_ESCAPE)
 	await _frames(3)
 	var reopened: bool = _screen.page() == ZonesOfferScreen.Page.CLOSED and _select._open and _select._selected() == PackedInt32Array([0])
 	await _three_enters()
-	await _frames(PAUSE)
+	await _pause()
 	_check("Esc torna al primo mostro; ripreso lui, le stesse tre", reopened and _screen.monsters() == first)
 	await _key(KEY_4)
-	await _frames(PAUSE)
+	await _pause()
 	var second: Array[MonsterData] = _screen.monsters().duplicate()
 	_check("4 le cambia tutte e tre", second.size() == 3 and not second.any(func(one: MonsterData) -> bool: return first.has(one)))
 	await _key(KEY_4)
-	await _frames(PAUSE)
+	await _pause()
 	await _key(KEY_ESCAPE)
 	await _three_enters()
-	await _frames(PAUSE)
+	await _pause()
 	_check("una volta sola, e tornando indietro restano le nuove", _screen.monsters() == second)
 	var team: Array[MonsterData] = [_select.roster.monsters[0]]
 	var wanted: Array = []
@@ -142,17 +142,17 @@ func _choose() -> void:
 			_check("poi un'altra offerta, senza Esc per tornare al primo", _screen.page() == ZonesOfferScreen.Page.OFFERS and not _screen._back.visible and not _screen._can_reroll and not _screen.monsters().any(func(one: MonsterData) -> bool: return team.has(one)))
 		var taken: MonsterData = _screen.monsters()[1]
 		await _key(KEY_2)
-		await _frames(PAUSE)
+		await _pause()
 		if place == 1:
 			_check("poi le sue mosse", _screen.page() == ZonesOfferScreen.Page.MOVES and _screen.picked_moves().size() == 2)
 			_check("le scritte delle mosse stanno nelle fasce", _texts_fit(), _misfits())
-			_check("e le fasce col pulsante stanno sopra i posti della squadra", _screen._go.get_global_rect().end.y <= ZonesOfferScreen.TEAM_TOP, str(_screen._go.get_global_rect()))
+			_check("e dietro c'è solo lei, nel suo habitat", _screen.stage() != null and _screen.stage().home_count() == 1 and _screen.stage().trying() != null)
 			await _shot("mosse")
 			await _key(KEY_ESCAPE)
-			await _frames(PAUSE)
+			await _pause()
 			_check("Esc torna alle stesse tre", _screen.page() == ZonesOfferScreen.Page.OFFERS and _screen.monsters() == second)
 			await _key(KEY_2)
-			await _frames(PAUSE)
+			await _pause()
 			await _key(KEY_Q)
 			await _key(KEY_ENTER)
 			_check("con una mossa in meno non si va avanti", _screen.page() == ZonesOfferScreen.Page.MOVES and _screen.picked_moves().size() == 1)
@@ -162,7 +162,7 @@ func _choose() -> void:
 		if place == 2:
 			await _shot("mosse_2")
 		await _key(KEY_ENTER)
-		await _frames(PAUSE)
+		await _pause()
 	_check("alla fine la partita parte, una volta sola", _starts == 1 and _screen.page() == ZonesOfferScreen.Page.CLOSED and _squad.monsters == team, "%d" % _squad.monsters.size())
 	var moves_right: bool = true
 	for k: int in wanted.size():
@@ -172,6 +172,13 @@ func _choose() -> void:
 	_check("i posti sono quelli della classe", _reserve._field_places == tamer_class.field_monsters and _reserve._places == mini(tamer_class.reserve_monsters, 5 - tamer_class.field_monsters), "%d + %d" % [_reserve._field_places, _reserve._places])
 	var kinds: Array = _war.config.strongholds.map(func(place: StrongholdData) -> int: return place.prize.kind)
 	_check("fra i premi: la Cura e i posti che mancano a sei", kinds.count(ZonesPrizeData.Kind.CURE) == 1 and kinds.count(ZonesPrizeData.Kind.PLACE) == 6 - _reserve._field_places - _reserve._places, "%s" % [kinds])
+
+
+# Un attimo, e poi finché non sono comparse le scritte: mentre la telecamera arriva i tasti non scelgono.
+func _pause() -> void:
+	await _frames(PAUSE)
+	while _screen.page() != ZonesOfferScreen.Page.CLOSED and not _screen.board().is_out():
+		await get_tree().process_frame
 
 
 # --- I posti -------------------------------------------------------------------------------
@@ -199,7 +206,7 @@ func _places() -> void:
 		await _key(KEY_F8)
 		await _frames(5)
 		await _open_prize(0)
-		_check("si può scegliere: campo o riserva", _prize_screen.can_pick(0) and _prize_screen.can_pick(1) and _prize_screen.ribbons()[0].facts.sentence.contains(_squad.monsters[had].name_at(0)), _prize_screen.ribbons()[0].facts.sentence)
+		_check("si può scegliere: campo o riserva", _prize_screen.can_pick(0) and _prize_screen.can_pick(1) and _prize_screen.facts()[0].sentence.contains(_squad.monsters[had].name_at(0)), _prize_screen.facts()[0].sentence)
 		await _shot("posto_campo")
 		await _key(KEY_ESCAPE)
 		await _frames(5)
@@ -269,12 +276,11 @@ func _texts_fit() -> bool:
 
 func _misfits() -> String:
 	var found: PackedStringArray = PackedStringArray()
-	for ribbon: ChoiceRibbon in _screen.ribbons():
-		for text: Array in ribbon.measured_texts():
-			if float(text[2]) > float(text[3]) + 1.0 or str(text[0]).ends_with("…"):
-				found.append("%s %.0f/%.0f" % [text[0], text[2], text[3]])
-		if ribbon.position.x + ribbon.size.x > 1920.0 + ChoiceRibbon.SLANT or ribbon.position.y + ribbon.size.y > ZonesOfferScreen.TEAM_TOP:
-			found.append("fascia fuori: %s" % ribbon.get_rect())
+	for slab: ChoiceSlab in _screen.slabs():
+		found.append_array(SlabChecks.wrong(slab))
+	for text: Array in _screen.board().texts():
+		if not Rect2(20.0, 10.0, 1880.0, 1060.0).encloses(EnamelBoard.text_rect(text)):
+			found.append("%s fuori: %s" % [text[0], EnamelBoard.text_rect(text)])
 	return "; ".join(found)
 
 

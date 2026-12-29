@@ -8,6 +8,7 @@ extends Node3D
 ## La squadra usata se la scena viene aperta da sola, senza una partita prima.
 @export var fallback_squad: DuelSetup
 @export_file("*.tscn") var game_scene: String = "res://scenes/moor.tscn"
+@export_file("*.tscn") var title_scene: String = "res://scenes/title.tscn"
 
 @onready var _duel: DuelSystem = $BossDuel/DuelSystem
 @onready var _hud: DuelHud = $BossDuel/Ui/DuelHud
@@ -61,7 +62,7 @@ func _back_to_game() -> void:
 	if not _over:
 		_over = true
 		PlaytestLog.save_duel_result(false, _round, false)
-	get_tree().change_scene_to_file(game_scene)
+	LoadingScreen.travel(self, game_scene)
 
 
 # --- Il racconto della partita -------------------------------------------------------------
@@ -94,7 +95,7 @@ func _hit(fighter: int, damage: int) -> void:
 func _on_duel_ended(won: bool) -> void:
 	_story.won = won
 	_story.duel_rounds = _round
-	var lair: ZonesMapArt = ZonesStory.ART
+	var lair: ZonesMapArt = _story.art
 	var step: RunStory.Step = RunStory.Step.of(RunStory.Genre.BOSS, _story.seconds, "%s %s" % [_story.boss_name, "cade" if won else "ti ferma"], lair.lair)
 	step.is_place = true
 	step.foot = Vector2(lair.lair_middle.x, lair.lair_middle.y) / lair.lair.get_size()
@@ -111,3 +112,9 @@ func on_again_wanted() -> void:
 func on_change_wanted() -> void:
 	SquadSelect.ask_next()
 	_back_to_game()
+
+
+func on_title_wanted() -> void:
+	SquadSelect.ask_next()
+	ZonesSquadSelect.leave_trial()
+	LoadingScreen.travel(self, title_scene)

@@ -1,6 +1,6 @@
 extends Node
 ## La prova della mappa (passo I3 dell'interfaccia), nella brughiera vera e coi tasti veri.
-## Scena: scenes/tests/test_zones_map.tscn. Si lancia con --headless --fixed-fps 60; dopo "--":
+## Scena: scenes/tests/test_zones_map.tscn, e test_wood_map.tscn per il Bosco vecchio (stesse opzioni). Si lancia con --headless --fixed-fps 60; dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto;
 ##                      --quarters invece i quattro quarti che cambiano, --mark il segno, sul libro e in partita
@@ -10,7 +10,10 @@ extends Node
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
 
 ## Quanti controlli ha ogni parte, senza l'ultimo (nessun errore).
-const EXPECTED: Array[int] = [30, 42, 4, 38]
+const EXPECTED: Array[int] = [30, 42, 4, 39]
+## In una terra senza ostacoli e senza il quarto che cambia ce ne sono meno, nella parte 2.
+const WITHOUT_OBSTACLES: int = 2
+const WITHOUT_QUARTER: int = 1
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -75,7 +78,7 @@ func _run() -> void:
 			_facts()
 			_boss()
 			await _book()
-			wanted += EXPECTED[1]
+			wanted += EXPECTED[1] - (0 if _draw.with_obstacles else WITHOUT_OBSTACLES) - (0 if _draw.with_quarter else WITHOUT_QUARTER)
 		if _part in [0, 3]:
 			_names()
 			wanted += EXPECTED[2]
@@ -171,7 +174,7 @@ func _opens() -> void:
 			before = wrist
 			# Nelle misure della copertina di sinistra: sotto, e non oltre il suo bordo.
 			var held: Vector3 = book.left_cover().affine_inverse() * wrist
-			out = maxf(out, maxf(held.y + ZonesMapBook.BOOK.fold, maxf(held.x, -held.x - ZonesMapBook.BOOK.size.x * 0.5)))
+			out = maxf(out, maxf(held.y + _config.map_book.fold, maxf(held.x, -held.x - _config.map_book.size.x * 0.5)))
 		_check(absf(frames / 60.0 - wanted) < 0.1 and low > 5.0, "aprirlo dura quanto deve", "%.2f secondi" % (frames / 60.0))
 		_check(book.camera().transform.is_equal_approx(config.view()) and book.camera().fov == config.fov and opening.lettering() == 1.0 and book.is_flat(), "alla fine: libro aperto, la vista di sempre, le scritte")
 		_check(out <= 0.0 and jump < 0.6, "la sinistra resta sotto il libro dal primo all'ultimo istante, senza salti", "%.2f, %.2f" % [out, jump])
@@ -349,17 +352,15 @@ func _facts() -> void:
 	var told: String = _told(things, place.display_name)
 	_check(told.contains("%s, %d nemici" % [place.element.display_name, s.armies[0]]), "di una roccaforte: elemento e nemici", told)
 	_check(told.contains(place.prize.display_name) and told.contains(place.prize.sentence), "il premio e cosa fa")
-	_check(told.contains("Rompi %s con %s" % [place.obstacle.named, place.obstacle.keys()]), "l'ostacolo e chi lo rompe")
-	s.monsters = {0: _opener(place.obstacle)}
-	_check(_told(ZonesMapFacts.all(s), place.display_name).contains("%s può" % s.monsters[0].name_at(0)), "e chi della squadra ci riesce, per nome", _told(ZonesMapFacts.all(s), place.display_name))
-	s.down = {0: true}
-	_check(_told(ZonesMapFacts.all(s), place.display_name).contains("Nessuno dei tuoi può"), "non chi è a terra")
-	s.down = {}
+	_check(told.contains("Rompi %s con %s" % [place.obstacle.named, place.obstacle.keys()]) if place.obstacle != null else not told.contains("Rompi"), "l'ostacolo e chi lo rompe")
+	if place.obstacle != null:
+		_openers(s, place)
 	_check(told.contains(place.trick.hint) and told.contains("altare ti aspetta"), "la sua cosa speciale e l'altare", told)
 	_check(not _told(things, _config.strongholds[1].display_name).contains("altare"), "ma non l'altare di un altro luogo")
 	told = _told(things, _config.strongholds[1].display_name)
 	_check(told.contains("Libera") and told.contains("Premio già preso"), "di una libera: che è libera e il premio preso", told)
-	_check(told.contains("%d%%" % roundi(_config.strongholds[1].obstacle.life_lost * 100.0)) and not told.contains("Rompi"), "e l'arena cambiata, senza ostacolo", told)
+	var changed: bool = _config.strongholds[1].obstacle == null or told.contains("%d%%" % roundi(_config.strongholds[1].obstacle.life_lost * 100.0))
+	_check(changed and not told.contains("Rompi"), "e l'arena cambiata, senza ostacolo", told)
 	told = _told(things, _config.strongholds[2].display_name)
 	_check(told.contains("vuota") and told.contains("c'è solo il guardiano"), "di una con l'esercito via: che è vuota", told)
 	_check(_config.quiet_places().all(func(quiet: StrongholdData) -> bool: return _told(things, quiet.display_name).contains(quiet.trick.hint)), "anche i luoghi senza esercito dicono la loro")
@@ -381,7 +382,16 @@ func _facts() -> void:
 	told = "\n".join(things.map(func(thing: ZonesMapThing) -> String: return thing.told()))
 	_check(told.contains(s.event.event.display_name) and s.event_lines.size() == 3 and Array(s.event_lines).all(func(line: String) -> bool: return told.contains(line)), "l'evento: cosa fare, cosa dà, cosa costa", s.event_lines)
 	_check(told.contains("Temporale") and told.contains("Fuggiaschi") and told.contains("Ancora 42") and told.contains("Colonna in marcia") and told.contains("120 nemici"), "temporale, fuggiaschi e colonne, coi numeri")
-	_check(told.contains(_config.quarter.display_name) and told.contains(_config.quarter.hint) and told.contains(_config.quarter.side()), "il quarto che cambia: dov'è e la sua regola")
+	_check(not things.any(func(thing: ZonesMapThing) -> bool: return thing.look == ZonesMapThing.Look.QUARTER) if _config.quarter == null else told.contains(_config.quarter.display_name) and told.contains(_config.quarter.hint) and told.contains(_config.quarter.side()), "il quarto che cambia: dov'è e la sua regola")
+
+
+# Chi della squadra rompe l'ostacolo di quel luogo.
+func _openers(s: ZonesMapState, place: StrongholdData) -> void:
+	s.monsters = {0: _opener(place.obstacle)}
+	_check(_told(ZonesMapFacts.all(s), place.display_name).contains("%s può" % s.monsters[0].name_at(0)), "e chi della squadra ci riesce, per nome", _told(ZonesMapFacts.all(s), place.display_name))
+	s.down = {0: true}
+	_check(_told(ZonesMapFacts.all(s), place.display_name).contains("Nessuno dei tuoi può"), "non chi è a terra")
+	s.down = {}
 
 
 # Del boss solo quello che si sa.
@@ -447,7 +457,18 @@ func _book() -> void:
 	_check(worst < 1.0, "ogni cosa sta dove la si cerca col mouse", "%.2f pixel" % worst)
 	var far: Array = places.filter(func(thing: ZonesMapThing) -> bool: return not ZonesMapBoard.SHEET.encloses(_map.board().body_of(thing)))
 	_check(far.is_empty(), "e nessun luogo esce dal foglio", far.map(func(thing: ZonesMapThing) -> String: return thing.title))
-	# I quattro quarti, ognuno coi suoi pezzi, mai sopra un luogo.
+	if _draw.with_quarter:
+		_quarters()
+	_map.on_map_wanted(true)
+	await _key(KEY_M)
+	await _frames(30)
+	_check(not book.is_running() and not get_viewport().disable_3d, "chiusa, torna tutto com'era")
+	_check(_time.sim_speed == 1.0 and _hud.visible, "e si gioca")
+
+
+# I quattro quarti, ognuno coi suoi pezzi, mai sopra un luogo.
+func _quarters() -> void:
+	var book: ZonesMapBook = _map.board().book()
 	var squad: Array[MonsterData] = []
 	squad.assign(_map.state().monsters.values())
 	var told: PackedStringArray = PackedStringArray()
@@ -462,16 +483,11 @@ func _book() -> void:
 		if book.quarter_pieces().size() < 80:
 			wrong += 1
 		for spot: Vector2 in book.quarter_pieces():
-			if not drawn.quarter.has(spot) or drawn.places.any(func(place: StrongholdData) -> bool: return spot.distance_to(place.center) < ZonesMapBook.BOOK.radii[place.landmark] * ZonesMapBook.BOOK.unit):
+			if not drawn.quarter.has(spot) or drawn.places.any(func(place: StrongholdData) -> bool: return spot.distance_to(place.center) < _config.map_book.radii[place.landmark] * _config.map_book.unit):
 				wrong += 1
 	_draw.only_quarter = -1
 	_check(wrong == 0, "ginestra, fuoco, acqua e rovi stanno nel loro quarto, mai sopra un luogo", told)
 	print("     ", ", ".join(told))
-	_map.on_map_wanted(true)
-	await _key(KEY_M)
-	await _frames(30)
-	_check(not book.is_running() and not get_viewport().disable_3d, "chiusa, torna tutto com'era")
-	_check(_time.sim_speed == 1.0 and _hud.visible, "e si gioca")
 
 
 # I nomi non si coprono mai, su tante partite.
@@ -491,7 +507,7 @@ func _names() -> void:
 		var s: ZonesMapState = _full_state(drawn, rng)
 		# Una su due ha anche il segno, su un punto qualunque.
 		if n % 2 == 1:
-			s.mark = ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0)), "")
+			s.mark = ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, _anywhere(rng, 16.0), "")
 		board.open(s, ZonesMapFacts.all(s))
 		if s.mark != null and board.tags().any(func(tag: ZonesMapNames.Tag) -> bool: return tag.rect.intersection(board.flag_rect()).get_area() > board.flag_rect().get_area() * 0.25):
 			veiled.append(drawn.code)
@@ -522,6 +538,7 @@ func _routes() -> void:
 	var off: PackedStringArray = PackedStringArray()
 	var long: PackedStringArray = PackedStringArray()
 	var gaps: PackedStringArray = PackedStringArray()
+	var walls: PackedStringArray = PackedStringArray()
 	var on_road: float = 0.0
 	var all: float = 0.0
 	var slowest: float = 0.0
@@ -529,19 +546,22 @@ func _routes() -> void:
 	shut.resize(_config.strongholds.size())
 	var count: int = 300
 	for n: int in count:
-		var from: Vector2 = Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0))
-		var to: Vector2 = _config.places[n % _config.places.size()].center if n % 2 == 0 else Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0))
+		var from: Vector2 = _anywhere(rng, 16.0)
+		var to: Vector2 = _config.places[n % _config.places.size()].center if n % 2 == 0 else _anywhere(rng, 16.0)
 		var began: int = Time.get_ticks_usec()
 		var route: PackedVector2Array = ZonesRoute.find(_config, shut, from, to)
 		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
 		if route[0] != from or route[-1].distance_to(to) > 0.1:
 			off.append("%s %s" % [from, to])
-		if ZonesRoute.length(route) > from.distance_to(to) * ZonesMap.CONFIG.off_road + 0.5:
+		if ZonesRoute.length(route) > from.distance_to(to) * _config.map_book.off_road + 0.5 and ZonesRoute._wall_toll(_config.map_book, from, to) == 0.0:
 			long.append("%s %s: %d invece di %d" % [from, to, ZonesRoute.length(route), from.distance_to(to)])
 		for k: int in route.size() - 1:
 			var step: float = route[k].distance_to(route[k + 1])
+			if ZonesRoute._wall_toll(_config.map_book, route[k], route[k + 1]) > 0.0:
+				walls.append("%s %s" % [from, to])
 			if step > 30.0 and k > 0 and k < route.size() - 2:
 				gaps.append("%s %s: salta %d" % [from, to, step])
+	_check(walls.is_empty(), "e non attraversa una parete", "%d: %s" % [walls.size(), walls.slice(0, 3)])
 	_check(off.is_empty(), "la strada va da dove si è a dove si vuole andare", off.slice(0, 3))
 	_check(long.is_empty(), "non allunga mai troppo", long.slice(0, 3))
 	_check(gaps.is_empty(), "e non salta da un sentiero all'altro", gaps.slice(0, 3))
@@ -571,7 +591,7 @@ func _routes() -> void:
 
 func _off_road(at: Vector2) -> float:
 	var least: float = INF
-	for road: PackedVector2Array in ZonesMapBook.BOOK.roads:
+	for road: PackedVector2Array in _config.map_book.roads:
 		for k: int in road.size() - 1:
 			least = minf(least, at.distance_to(Geometry2D.get_closest_point_to_segment(at, road[k], road[k + 1])))
 	return least
@@ -601,12 +621,12 @@ func _marking() -> void:
 	_check(_mark.mark() != null and _mark.mark().at == far.at and _map.looked() == far, "un clic su un luogo lo segna, e lo si legge", far.title)
 	await _frames(90)
 	var line: PackedVector3Array = flag.line()
-	var from: Vector2 = Vector2(line[0].x, line[0].z) * ZonesMapBook.BOOK.unit
-	var to: Vector2 = Vector2(line[-1].x, line[-1].z) * ZonesMapBook.BOOK.unit
+	var from: Vector2 = _config.map_book.land_at(line[0])
+	var to: Vector2 = _config.map_book.land_at(line[-1])
 	_check(flag.is_up() and from.distance_to(_map.state().tamer) < 0.5 and to.distance_to(far.at) < 0.5, "il filo va dal domatore alla bandierina")
 	var under: PackedFloat32Array = PackedFloat32Array()
 	for at: Vector3 in line:
-		under.append(at.y - ZonesMapBook.BOOK.height_at(Vector2(at.x, at.z)))
+		under.append(at.y - _config.map_book.height_at(Vector2(at.x, at.z)))
 	_check(Array(under).min() > 0.02 and Array(under).max() < 0.08, "e sta posato sulla pagina", "%.3f - %.3f" % [Array(under).min(), Array(under).max()])
 	var top: Vector2 = board.book().camera().unproject_position(ZonesMapFlag.foot(_map.state()) + Vector3.UP * ZonesMap.CONFIG.flag_tall)
 	_check(ZonesMapBoard.SHEET.has_point(top), "la bandierina sta nello schermo", top)
@@ -719,7 +739,7 @@ func _followed() -> void:
 	var point: Vector2 = here + Vector2(ZonesMap.CONFIG.mark_near + 3.0, 0.0)
 	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, point, ""))
 	await _frames(20)
-	_check(_mark.mark() != null and not _radar.is_outside(point) and _radar.shown_mark().distance_to(Vector2((point.x - here.x) * _radar.config.diameter * 0.5 / _radar.config.radius, 0.0)) < 2.0, "da vicino il radar lo mostra al suo posto", _radar.shown_mark())
+	_check(_mark.mark() != null and not _radar.is_outside(point) and _radar.shown_mark().distance_to(Vector2((point.x - here.x) * _radar.zoom(), 0.0)) < 2.0, "da vicino il radar lo mostra al suo posto", _radar.shown_mark())
 	_tamer.global_position.x += 5.0
 	_tamer.position_changed.emit(_tamer.global_position)
 	await _frames(4)
@@ -735,7 +755,7 @@ func _followed() -> void:
 func _full_state(drawn: ZonesConfig, rng: RandomNumberGenerator = null) -> ZonesMapState:
 	var s: ZonesMapState = ZonesMapState.new()
 	s.on_run_drawn(drawn)
-	s.tamer = drawn.start if rng == null else Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0))
+	s.tamer = drawn.start if rng == null else _anywhere(rng, 16.0)
 	s.duration = 1200.0
 	s.elapsed = 440.0
 	s.monsters = _map.state().monsters.duplicate()
@@ -764,14 +784,14 @@ func _full_state(drawn: ZonesConfig, rng: RandomNumberGenerator = null) -> Zones
 			links.append(road)
 	s.free_roads = links
 	s.event = _show_of(drawn, ZonesEventData.Kind.RALLY)
-	s.event.at = Vector2(60.0, 60.0) if rng == null else Vector2(rng.randf_range(-200.0, 200.0), rng.randf_range(-200.0, 200.0))
+	s.event.at = drawn.middle + Vector2(60.0, 60.0) if rng == null else _anywhere(rng, 36.0)
 	_event_hud._show = s.event
 	s.event_lines = _event_hud.lines()
 	_event_hud._show = null
-	s.marcher_centers = PackedVector2Array([Vector2(-60.0, -20.0), Vector2(60.0, -130.0), Vector2(40.0, 30.0)])
+	s.marcher_centers = PackedVector2Array([drawn.middle + Vector2(-60.0, -20.0), drawn.middle + Vector2(60.0, -130.0), drawn.middle + Vector2(40.0, 30.0)])
 	s.marcher_sizes = PackedInt32Array([42, 120, 12])
 	s.marcher_kinds = PackedByteArray([ZonesWar.Kind.FUGITIVES, ZonesWar.Kind.COLUMN, ZonesWar.Kind.PATROL])
-	s.storm_at = Vector2(-40.0, 120.0) if rng == null else Vector2(rng.randf_range(-230.0, 230.0), rng.randf_range(-230.0, 230.0))
+	s.storm_at = drawn.middle + Vector2(-40.0, 120.0) if rng == null else _anywhere(rng, 6.0)
 	s.storm_radius = drawn.storm_radius
 	s.storm_strength = 1.0
 	s.lair_open = true
@@ -821,9 +841,10 @@ func _photos() -> void:
 	_look("")
 	await _photo("1_inizio")
 	_fake()
-	for pair: Array in [["2_roccaforte", _config.strongholds[0].display_name], ["3_libera", _config.strongholds[1].display_name], ["4_tana", "La tana"], ["5_evento", _map.state().event.event.display_name], ["6_temporale", "Temporale"], ["7_quarto", _config.quarter.display_name], ["8_cimeli", "Cimeli"], ["9_fuggiaschi", "Fuggiaschi"], ["10_quieto", _config.quiet_places()[0].display_name]]:
-		_look(pair[1])
-		await _photo(pair[0])
+	for pair: Array in [["2_roccaforte", _config.strongholds[0].display_name], ["3_libera", _config.strongholds[1].display_name], ["4_tana", "La tana"], ["5_evento", _map.state().event.event.display_name], ["6_temporale", "Temporale"], ["7_quarto", _config.quarter.display_name if _config.quarter != null else ""], ["8_cimeli", "Cimeli"], ["9_fuggiaschi", "Fuggiaschi"], ["10_quieto", _config.quiet_places()[0].display_name], ["12_ultima", _config.strongholds[-1].display_name]]:
+		if _find(pair[1]) != null:
+			_look(pair[1])
+			await _photo(pair[0])
 	for thing: ZonesMapThing in _map.things():
 		if thing.look == ZonesMapThing.Look.ERRAND and _config.errands[thing.index].passage != null:
 			_map.look_at_thing(thing)
@@ -957,7 +978,7 @@ func _tour() -> void:
 	var goal: Vector2 = Vector2.INF
 	for turn: int in 16:
 		var land: Vector2 = _map.state().tamer + Vector2.from_angle(-1.2 + turn * TAU / 16.0) * 40.0
-		var seen: Vector2 = ZonesMap.CONFIG.spot_of(ZonesMapBook.BOOK.ground(land), ZonesMapBoard.FRAME)
+		var seen: Vector2 = ZonesMap.CONFIG.spot_of(_config.map_book.ground(land), ZonesMapBoard.FRAME)
 		if goal == Vector2.INF and _map.board().thing_at(seen) == null and _map.board().land_under(seen) != Vector2.INF:
 			goal = seen
 	await _glide(goal)
@@ -993,6 +1014,15 @@ func _glide(to: Vector2) -> void:
 
 
 # --- Attrezzi ----------------------------------------------------------------------------------------
+
+# Un punto qualunque della terra dove si può stare, a tanto dal bordo della pagina.
+func _anywhere(rng: RandomNumberGenerator, margin: float) -> Vector2:
+	var area: Rect2 = _config.map_book.area.grow(-margin)
+	var at: Vector2 = Vector2.INF
+	while at == Vector2.INF or not _config.map_book.holds(at):
+		at = Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+	return at
+
 
 func _of(group: ZonesMapThing.Group) -> Array[ZonesMapThing]:
 	return _map.things().filter(func(thing: ZonesMapThing) -> bool: return thing.group == group)

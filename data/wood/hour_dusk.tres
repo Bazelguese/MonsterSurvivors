@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="WildsHourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/wilds_hour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tramonto"
+from = 0.0
+soil = Color(0.1686, 0.1294, 0.1137, 1)
+grass_low = Color(0.2706, 0.1843, 0.1333, 1)
+grass_high = Color(0.4392, 0.302, 0.1843, 1)
+path_color = Color(0.3569, 0.2902, 0.2275, 1)
+leaf_low = Color(0.2902, 0.1961, 0.1255, 1)
+leaf_high = Color(0.6275, 0.4157, 0.2039, 1)
+flower = Color(0.4196, 0.2314, 0.1725, 1)
+moss = Color(0.4196, 0.2902, 0.1412, 1)
+free_low = Color(0.2, 0.251, 0.1647, 1)
+free_high = Color(0.4353, 0.4784, 0.2196, 1)
+free_bloom = Color(0.851, 0.5451, 0.6902, 1)
+fog = Color(0.5804, 0.3529, 0.3373, 1)
+sun_color = Color(1.08, 0.8, 0.66, 1)
+shade_color = Color(0.36, 0.33, 0.52, 1)
+haze_color = Color(0.62, 0.34, 0.34, 1)
+haze_sun = Color(1.0, 0.55, 0.3, 1)
+wood_air = Color(0.33, 0.22, 0.26, 1)
+sky_low = Color(0.95, 0.5, 0.28, 1)
+sky_mid = Color(0.6, 0.28, 0.36, 1)
+sky_high = Color(0.22, 0.14, 0.34, 1)
+sky_cloud = Color(0.95, 0.58, 0.42, 1)
+wood_soil = Color(0.1686, 0.1725, 0.102, 1)
+wood_low = Color(0.2471, 0.2902, 0.1412, 1)
+wood_high = Color(0.4, 0.4392, 0.2275, 1)
+litter_low = Color(0.2196, 0.1608, 0.102, 1)
+litter_high = Color(0.3765, 0.2745, 0.1569, 1)
+moss_low = Color(0.3098, 0.3922, 0.1882, 1)
+moss_high = Color(0.498, 0.5608, 0.2824, 1)
+fallen_low = Color(0.4784, 0.2902, 0.1412, 1)
+fallen_high = Color(0.6588, 0.4549, 0.2039, 1)
+trail_low = Color(0.3059, 0.2392, 0.1647, 1)
+trail_high = Color(0.502, 0.4078, 0.2902, 1)
+plant_low = Color(0.2353, 0.3216, 0.149, 1)
+plant_high = Color(0.5412, 0.6039, 0.2902, 1)
+wood_leaf = Color(0.2275, 0.298, 0.1333, 1)
+wood_leaf_high = Color(0.5255, 0.5255, 0.2275, 1)
+bark_dark = Color(0.2745, 0.2039, 0.1647, 1)
+bark_light = Color(0.5098, 0.4157, 0.3216, 1)
+stone_low = Color(0.2902, 0.2745, 0.2667, 1)
+stone_mid = Color(0.4706, 0.4392, 0.4157, 1)
+stone_high = Color(0.6588, 0.6118, 0.5647, 1)
+bell = Color(0.6902, 0.6431, 0.9098, 1)
+foxglove = Color(0.8471, 0.6902, 0.7843, 1)
+cap = Color(0.8471, 0.6902, 0.5333, 1)
+glow_color = Color(0.6902, 0.6275, 0.3765, 1)
+mist_color = Color(0.4784, 0.3529, 0.3451, 1)
+beam_tone = Color(0.3529, 0.2275, 0.1412, 1)
+spark_tone = Color(1.0, 0.8157, 0.4392, 1)
+mist_most = 0.45
+dream = 0.15
+sky_stars = 0.1
+tint = Color(1.12, 0.92, 0.86, 1)
+cloud_dark = 0.3
+rim_wide = 1.2
+rim_light = 0.1

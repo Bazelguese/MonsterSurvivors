@@ -130,6 +130,18 @@ var _ring_skill: float = 0.5
 ## La scelta degli interventi, come la offre il duello.
 var _helper: int = 0
 var _rows: Array[DuelInterventions.Row] = []
+## Il buio (--eyes=X): quante volte capisce chi sta puntando; chi crede; quante volte è stato buio e ha indovinato.
+var _eyes: float = 0.7
+var _believed: int = 0
+var _darks: int = 0
+var _guesses: Vector2i = Vector2i.ZERO
+## Quante reazioni sono scoppiate, e quante volte ognuna ha fatto la sua cosa (--no-reactions
+## rimette i tre effetti di prima).
+var _bursts: int = 0
+## Quante in difesa, e quante difese hanno lasciato il boss aperto (--no-defences le spegne).
+var _help_bursts: int = 0
+var _help_opened: int = 0
+var _reacted: Dictionary[String, int] = {}
 ## Quante volte è scattato ogni incastro (--no-interlocks li spegne).
 var _locked: Dictionary[String, int] = {}
 var _can_help: PackedByteArray = []
@@ -186,6 +198,8 @@ func _ready() -> void:
 			seed(arg.trim_prefix("--seed=").to_int())
 		elif arg.begins_with("--squad="):
 			_count = arg.trim_prefix("--squad=").to_int()
+		elif arg.begins_with("--eyes="):
+			_eyes = arg.trim_prefix("--eyes=").to_float()
 		elif arg.begins_with("--way="):
 			_way = arg.trim_prefix("--way=").to_int()
 		elif arg.begins_with("--ring="):
@@ -273,6 +287,9 @@ func _ready() -> void:
 	if not _worked.is_empty():
 		print("Passive: %s" % str(_worked))
 	print("Incastri per duello (senza sbilanciato e carico): %.2f %s" % [float(_locked.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / maxi(_duels * (3 if _way < 0 else 1), 1), _locked])
+	var games: float = maxf(_duels * (3 if _way < 0 else 1), 1)
+	print("Reazioni per duello: %.2f scoppi, %.2f con la loro cosa %s" % [_bursts / games, float(_reacted.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / games, _reacted])
+	print("Difese per duello: %.2f reazioni, %.2f aperture" % [_help_bursts / games, _help_opened / games])
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
@@ -314,6 +331,10 @@ func _play_many(title: String, way: int) -> void:
 	for value: int in rounds:
 		total += value
 	print("  %s: vinti %d%%, media %.2f giri, giri per vincere %s, giri quando si perde %s, KO per duello %.2f (di colpo %.2f), speciali %.2f, ultime salvezze %.2f" % [title, roundi(100.0 * wins / _duels), total / maxi(rounds.size(), 1), _spread(rounds), _spread(lost_rounds), float(_knocked_out) / _duels, float(_felled_at_once) / _duels, float(_specials) / _duels, float(_stands) / _duels])
+	if _darks > 0:
+		print("    al buio %.2f volte per duello, indovinato %d%%" % [float(_darks) / _duels, roundi(100.0 * _guesses.x / maxi(_guesses.x + _guesses.y, 1))])
+	_darks = 0
+	_guesses = Vector2i.ZERO
 
 
 # Il quarto più corto, il mezzo e il quarto più lungo.
@@ -354,6 +375,11 @@ func _play(way: int) -> bool:
 		_matchups = matchups
 		_usable = usable)
 	_duel.support_targets_offered.connect(func(_f: int, _c: int, _n: PackedStringArray, usable: PackedByteArray) -> void: _targets = usable)
+	_duel.gaze_told.connect(func(over: PackedInt32Array, prey: int, _seconds: Vector2) -> void:
+		_darks += 1
+		over.remove_at(over.find(prey))
+		_believed = prey if randf() < _eyes else over[randi() % over.size()])
+	_duel.darkness_changed.connect(func(_on: bool, guess: int) -> void: _guesses += Vector2i(int(guess == 1), int(guess == 0)))
 	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
 		_helper = fighter
 		_rows = rows)
@@ -404,6 +430,17 @@ func _play(way: int) -> bool:
 			_worked[passive.display_name] = (_worked.get(passive.display_name, 0) as int) + 1)
 	if OS.get_cmdline_user_args().has("--no-interlocks"):
 		_duel.config.interlocks = null
+	if OS.get_cmdline_user_args().has("--no-reactions"):
+		_duel.config.reactions = null
+	if OS.get_cmdline_user_args().has("--no-defences"):
+		_duel.config.help_reacts = false
+		_duel.config.help_openings = [] as Array[DuelOpeningData]
+	_duel.reaction_triggered.connect(func(_reaction: ReactionData, _damage: int, _effect: int) -> void:
+		_bursts += 1
+		_help_bursts += int(_duel._help.in_boss_turn()))
+	_duel.reaction_worked.connect(func(data: DuelReactionData, _text: String, again: bool) -> void:
+		if not again:
+			_reacted[data.reaction.display_name] = _reacted.get(data.reaction.display_name, 0) + 1)
 	_duel.interlock_worked.connect(func(lock: InterlockData) -> void: _locked[lock.display_name] = _locked.get(lock.display_name, 0) + 1)
 	_duel.start(_squad())
 	var guard: int = 0
@@ -419,6 +456,11 @@ func _play(way: int) -> bool:
 				_order()
 			DuelSystem._State.INTERVENING:
 				_intervene(way)
+			DuelSystem._State.COVERING:
+				for k: int in _duel._cover_rows.size():
+					if _duel._cover_rows[k].cover == _believed or (way != 2 and k == 0):
+						_duel.on_action_chosen(k)
+						break
 			DuelSystem._State.TARGETING:
 				_duel.on_support_target_chosen(_target())
 			_:
@@ -453,7 +495,7 @@ func _intervene(way: int) -> void:
 			if _rows[choice].usable:
 				_helps_offered[_rows[choice].title] = _helps_offered.get(_rows[choice].title, 0) + 1
 				picks.append(Vector2i(_helper, choice))
-				scores.append(_worth(_rows[choice].outcome))
+				scores.append(_worth(_rows[choice].outcome) + _worth_open(_rows[choice].opening))
 		_duel.on_fighter_selected(1)
 	var pick: Vector2i = Vector2i(first, 0)
 	if way == 1 and not picks.is_empty():
@@ -470,14 +512,28 @@ func _intervene(way: int) -> void:
 		if _helper != pick.x:
 			_duel.on_fighter_selected(1)
 	if pick.y > 0:
+		_help_opened += int(_rows[pick.y].opening != null)
 		var style: String = DuelIntervention.STYLE_NAMES[_rows[pick.y].style]
 		_styles_picked[style] = _styles_picked.get(style, 0) + 1
 		_helps_picked[_rows[pick.y].title] = _helps_picked.get(_rows[pick.y].title, 0) + 1
 	_duel.on_action_chosen(pick.y)
 
 
+# Lasciare il boss aperto conviene se un compagno ha una chiusura che lo vuole così.
+func _worth_open(opening: DuelOpeningData) -> float:
+	if opening == null or _duel._moves.guarded.has(opening):
+		return 0.0
+	for i: int in _count:
+		if i != _helper and not _duel.is_fighter_down(i):
+			for move: TechniqueData in _duel._setup.fighters[i].moves:
+				if move.duel != null and move.duel.role == DuelMoveData.Role.CLOSE and move.duel.opening == opening:
+					return 12.0
+	return 0.0
+
+
 # Quanto è buono un esito: vita persa in parte della massima, KO, danno.
 func _worth(outcome: DuelInterventions.Outcome) -> float:
+	outcome = outcome.cases.get(_believed, outcome)
 	var worth: float = outcome.boss_damage * 0.25 + (25.0 if outcome.topples else 0.0)
 	for target: int in _count + 1:
 		var full: float = 100.0 if target == 0 else _duel.fighter_max_life(target - 1)
@@ -827,7 +883,6 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				# L'enigma della Sfinge: la carta giusta lo dice.
 				if not _duel._rule.boost_text(_elements[choice]).is_empty():
 					score += 40.0
-			score -= _echo_cost(choice)
 			# Chi rientra non spreca il premio con una mossa debole.
 			var back: float = _duel._class.return_bonus(_fighter)
 			if back > 0.0:
@@ -838,26 +893,6 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				_best_matchup = _matchups[choice]
 		_next_monster()
 	return out
-
-
-# Il Padrone: quanto costa finire il giro con questa voce, perché la copia o se la prende con chi l'ha
-# fatta. Conta solo per l'ultima azione.
-func _echo_cost(choice: int) -> float:
-	var rule: DuelBossRule = _duel._rule
-	if not rule._is(BossRuleData.Kind.MIMIC) or not _duel.is_last_action(_fighter):
-		return 0.0
-	if rule.resents():
-		# Meglio che agisca per ultimo chi sta bene.
-		return 40.0 * (1.0 - _life_share(_fighter))
-	var copy: BossAttackData = rule.echo_of(_duel._setup.fighters[_fighter], choice)
-	if copy == null:
-		return 0.0
-	var worst: float = 0.0
-	for i: int in _count:
-		if _duel._targetable(i):
-			var on: Array[TypeData] = _duel._setup.fighters[i].monster.elements()
-			worst = maxf(worst, 1.5 if _duel.chart.hits_weakness(copy.type, on) else (0.6 if _duel.chart.is_resisted(copy.type, on) else 1.0))
-	return 25.0 * worst
 
 
 # Con --road=2: vero se in questo round si va di attacchi base, perché il Focus

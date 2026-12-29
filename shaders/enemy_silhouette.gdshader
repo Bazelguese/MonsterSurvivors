@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted, skip_vertex_transform;
+render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted;
 // La sagoma viola, con gli occhi rossi, dei nemici coperti dalla mappa (docs/PIANO_CANYON.md,
 // passo K4b). È un terzo disegno dello stesso MultiMesh dell'orda, dopo sprite e ombre: stessa
 // posa e stessa alzata sul terreno di shaders/enemy_disc.gdshader. Dove appare lo decidono le
@@ -28,6 +28,8 @@ const float EYE_FROM = 0.3;
 
 // Il punto del nemico nel mondo, dov'è davvero.
 varying vec3 own_spot;
+// Quanto è lontano dall'occhio il punto avvicinato del margine, in quota di quello vero.
+varying flat float nearer;
 // Lo strato del disegno (-1 = nessuno, un disco), se è specchiato e se ha gli occhi: li perde
 // solo l'élite che si purifica col patto (quarto numero del dato extra negativo).
 varying flat float layer;
@@ -35,21 +37,25 @@ varying flat float mirrored;
 varying flat float has_eyes;
 
 void vertex() {
-	vec3 posed = VERTEX;
+	// Posa e alzata sono le stesse righe di shaders/enemy_disc.gdshader, e dove sta sullo schermo
+	// lo calcola Godot come per lui (il perché è in shaders/figure_silhouette.gdshader).
 	layer = -1.0;
 	if (COLOR.a < 0.99) {
 		layer = floor(COLOR.a * POSE_LAYERS_SCALE + 0.5) - 1.0;
-		posed = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
+		VERTEX = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
 	}
 	mirrored = INSTANCE_CUSTOM.r;
 	has_eyes = INSTANCE_CUSTOM.a < 0.0 ? 0.0 : 1.0;
 	// Tutto il nemico sta alla quota del terreno sotto i suoi piedi.
 	vec3 feet = (MODEL_MATRIX * vec4(0.0, -0.5, 0.0, 1.0)).xyz;
-	float hill = ground_at(feet.xz);
-	own_spot = (MODEL_MATRIX * vec4(posed, 1.0)).xyz + vec3(0.0, hill, 0.0);
-	// Si avvicina alla camera del margine, lungo la linea verso l'occhio: sullo schermo resta identico.
-	float away = -(VIEW_MATRIX * vec4(feet.x, feet.y + hill, feet.z, 1.0)).z;
-	VERTEX = (VIEW_MATRIX * vec4(own_spot, 1.0)).xyz * (1.0 - margin / max(away, margin * 2.0));
+	if (terrain_size > 0.0) {
+		float hill = ground_at(feet.xz);
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(0.0, hill, 0.0, 0.0)).xyz;
+		feet.y += hill;
+	}
+	own_spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float away = -(VIEW_MATRIX * vec4(feet, 1.0)).z;
+	nearer = 1.0 - margin / max(away, margin * 2.0);
 }
 
 void fragment() {
@@ -61,6 +67,7 @@ void fragment() {
 	if (is_buried(own_spot)) {
 		discard;
 	}
+	DEPTH = nearer_depth(VERTEX, nearer, PROJECTION_MATRIX);
 	ALBEDO = flat_color.rgb;
 	ALPHA = flat_color.a;
 	if (layer >= 0.0 && has_eyes > 0.5 && texture(eye_masks, vec3(at, layer)).r > EYE_FROM) {

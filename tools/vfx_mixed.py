@@ -15,6 +15,7 @@ from vfx_duel_far import HOT, MUZZLE, Shot
 from vfx_line_volumes import part, stood
 from vfx_lines import Effect, arc, capsule, star, zigzag
 from vfx_moves import Lasting, Snap, span_volume
+from vfx_mixed_two import TWO_EXTRA_LIBRARY, TWO_HITS, TWO_LINKS, TWO_MOMENTS, TWO_SHEETS, TWO_VOLUMES
 from vfx_volume import Emitter, around, loop_times
 
 
@@ -984,3 +985,12 @@ MIXED_HITS = {
     "body/hit_and_run": ("hit_run_hit", HitRunHit, "TWIST"),
 }
 MIXED_MOMENTS = {"trigger_sheet": {"lightning/live_wire": ("live_wire_snap", LiveWireSnap, None)}}
+
+# La seconda serie (vfx_mixed_two.py).
+MIXED_SHEETS.update(TWO_SHEETS)
+MIXED_VOLUMES.update(TWO_VOLUMES)
+MIXED_LINKS.update(TWO_LINKS)
+MIXED_EXTRA_LIBRARY += TWO_EXTRA_LIBRARY
+MIXED_HITS.update(TWO_HITS)
+for _field, _moves in TWO_MOMENTS.items():
+    MIXED_MOMENTS.setdefault(_field, {}).update(_moves)

@@ -1,0 +1,177 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/wilds_visit.gd" id="visit"]
+[ext_resource type="Script" path="res://scripts/systems/wilds_land.gd" id="land"]
+[ext_resource type="Script" path="res://scripts/systems/wilds_growth.gd" id="growth"]
+[ext_resource type="Script" path="res://scripts/systems/wilds_lookout.gd" id="lookout"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ride.gd" id="ride"]
+[ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="look"]
+[ext_resource type="Script" path="res://scripts/ui/fps_label.gd" id="fps"]
+[ext_resource type="Script" path="res://scripts/ui/bones_key.gd" id="bones_key"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="type"]
+[ext_resource type="Resource" path="res://data/config/wilds.tres" id="config"]
+[ext_resource type="Resource" path="res://data/wilds/land.tres" id="data"]
+[ext_resource type="Resource" path="res://data/wilds/shape.tres" id="shape"]
+[ext_resource type="Resource" path="res://data/wilds/terrain.tres" id="terrain"]
+[ext_resource type="Material" path="res://data/wilds/ground.tres" id="ground"]
+[ext_resource type="Material" path="res://data/wilds/plants.tres" id="plants"]
+[ext_resource type="Material" path="res://data/wilds/trees.tres" id="trees"]
+[ext_resource type="Material" path="res://data/wilds/grey.tres" id="grey"]
+[ext_resource type="Material" path="res://data/wilds/red.tres" id="red"]
+[ext_resource type="Material" path="res://data/wilds/black.tres" id="black"]
+[ext_resource type="Material" path="res://data/wilds/water.tres" id="water"]
+[ext_resource type="Material" path="res://data/wilds/fall.tres" id="fall"]
+[ext_resource type="Material" path="res://data/wilds/sky.tres" id="sky"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="monster_data"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="talpa"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="tasso"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://data/config/free_camera_wilds.tres" id="free_camera"]
+[ext_resource type="Resource" path="res://data/config/zones_spike.tres" id="zones"]
+[ext_resource type="Resource" path="res://data/config/tamer.tres" id="tamer_data"]
+[ext_resource type="Resource" path="res://data/config/wilds_zones.tres" id="wilds_zones"]
+[ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
+[ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="stats"]
+[ext_resource type="Resource" path="res://data/config/wilds_hd2d.tres" id="hd2d"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="tamer"]
+[ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
+[ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="combat_zones"]
+[ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="squad"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="filter"]
+[ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+
+[node name="Wilds" type="Node3D"]
+script = ExtResource("visit")
+config = ExtResource("config")
+data = ExtResource("data")
+shape = ExtResource("shape")
+team = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtResource("talpa"), ExtResource("tasso")])
+name_tones = Array[ExtResource("type")]([ExtResource("lightning"), ExtResource("nature")])
+
+[node name="Arena" parent="." instance=ExtResource("arena")]
+terrain = ExtResource("terrain")
+draws_ground = false
+
+[node name="Land" type="Node3D" parent="."]
+script = ExtResource("land")
+config = ExtResource("config")
+terrain = ExtResource("terrain")
+data = ExtResource("data")
+ground_material = ExtResource("ground")
+water_material = ExtResource("water")
+fall_material = ExtResource("fall")
+sky_material = ExtResource("sky")
+tree_material = ExtResource("trees")
+grey_material = ExtResource("grey")
+red_material = ExtResource("red")
+black_material = ExtResource("black")
+
+[node name="Growth" type="Node3D" parent="."]
+script = ExtResource("growth")
+config = ExtResource("config")
+terrain = ExtResource("terrain")
+data = ExtResource("data")
+plant_material = ExtResource("plants")
+tree_material = ExtResource("trees")
+
+[node name="CameraRig" parent="." instance=ExtResource("camera")]
+terrain = ExtResource("terrain")
+map_shape = ExtResource("shape")
+free_config = ExtResource("free_camera")
+
+[node name="CameraLook" type="Node" parent="."]
+script = ExtResource("look")
+config = ExtResource("free_camera")
+
+[node name="Lookout" type="Node" parent="."]
+script = ExtResource("lookout")
+config = ExtResource("config")
+terrain = ExtResource("terrain")
+
+[node name="Tamer" parent="." instance=ExtResource("tamer")]
+terrain = ExtResource("terrain")
+map_shape = ExtResource("shape")
+model_scene = ExtResource("tamer_model")
+
+[node name="CombatZones" parent="." instance=ExtResource("combat_zones")]
+config = ExtResource("wilds_zones")
+
+[node name="Squad" parent="." instance=ExtResource("squad")]
+stats_config = ExtResource("stats")
+bones_config = ExtResource("field_bones")
+terrain = ExtResource("terrain")
+map_shape = ExtResource("shape")
+wait_for_choice = true
+
+[node name="BonesKey" type="Node" parent="."]
+script = ExtResource("bones_key")
+
+[node name="Ride" type="Node" parent="."]
+script = ExtResource("ride")
+config = ExtResource("zones")
+tamer_data = ExtResource("tamer_data")
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("filter")]
+config = ExtResource("hd2d")
+
+[node name="Sounds" parent="." instance=ExtResource("sounds")]
+music_on_start = false
+
+[node name="Ui" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Paper" type="Control" parent="Ui"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fps" type="Label" parent="Ui"]
+offset_left = 24.0
+offset_top = 16.0
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+script = ExtResource("fps")
+
+[connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
+[connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Squad" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Ride" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Land" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Growth" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Lookout" method="on_tamer_position_changed"]
+[connection signal="layout_changed" from="CombatZones" to="Squad" method="on_layout_changed"]
+[connection signal="squad_ready" from="." to="Squad" method="on_squad_chosen"]
+[connection signal="squad_ready" from="." to="Ride" method="on_squad_chosen"]
+[connection signal="techniques_ready" from="Squad" to="Ride" method="on_techniques_ready"]
+[connection signal="monster_stages_changed" from="Squad" to="Ride" method="on_monster_stages_changed"]
+[connection signal="mounted_changed" from="Ride" to="Squad" method="on_mounted_changed"]
+[connection signal="mounted_changed" from="Ride" to="." method="on_mounted_changed"]
+[connection signal="pace_changed" from="Ride" to="Tamer" method="on_pace_changed"]
+[connection signal="seat_changed" from="Ride" to="Tamer" method="on_seat_changed"]
+[connection signal="camera_pulled" from="Ride" to="CameraRig" method="on_pull_changed"]
+[connection signal="saddle_changed" from="Squad" to="Ride" method="on_saddle_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="CameraRig" method="on_monster_positions_changed"]
+[connection signal="bones_toggled" from="BonesKey" to="Squad" method="on_bones_toggled"]
+[connection signal="looked" from="CameraLook" to="CameraRig" method="on_looked"]
+[connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Growth" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Squad" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Tamer" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Growth" method="on_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Land" method="on_turn_changed"]
+[connection signal="framed" from="Lookout" to="CameraRig" method="on_directed"]
+[connection signal="released" from="Lookout" to="CameraRig" method="on_released"]
+[connection signal="opened_changed" from="Lookout" to="." method="on_lookout_opened"]
+[connection signal="air_changed" from="." to="Land" method="on_air_changed"]
+[connection signal="air_changed" from="." to="Growth" method="on_air_changed"]
+[connection signal="level_wanted" from="." to="Sounds" method="hold"]

@@ -25,6 +25,11 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Lo stato comune: chi prepara lascia il boss così fino a fine round, chi chiude
 ## vuole che ce lo lasci un compagno. La scrive tools/duel_openings.py.
 @export var opening: DuelOpeningData
+## Per una mossa che chiude: con questo stato addosso il boss conta come preparato, anche
+## senza un compagno.
+@export var opened_by: TypeData.ElementState = TypeData.ElementState.NONE
+## Dopo l'uso riposa un giro anche se non è pesante.
+@export var rests: bool = false
 ## La coreografia, se non è quella del gesto (le firme, senza gesto, la dicono sempre).
 @export var act: Act = Act.BY_GESTURE
 ## La frase "Nel duello: ..." che si legge in partita quando si sceglie la mossa.
@@ -119,12 +124,6 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
 func strikes() -> bool:
 	return damage > 0.0 or boss_life_share > 0.0
-
-
-## Vero se fa male al boss di suo, adesso o nei turni dopo (fuoco che resta, creature). Le trappole
-## no: aspettano lui.
-func attacks() -> bool:
-	return strikes() or effects.any(func(effect: DuelMoveEffect) -> bool: return effect.damage > 0.0 and effect.kind in [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.CREATURES])
 
 
 ## Vero se la sua chiusura può aprirla un compagno: chiude, colpisce, e non

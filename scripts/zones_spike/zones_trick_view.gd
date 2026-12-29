@@ -2,19 +2,25 @@ class_name ZonesTrickView
 extends Node3D
 ## Le cose speciali dei luoghi, da vedere (docs/PIANO_LUOGHI.md, pezzo C2): i segni a
 ## terra, la pala del mulino che gira, la campana che oscilla, i rami della Quercia che si
-## accendono, la luce fra due pietre. Arancio = colpisce anche il domatore, verde = solo i
-## nemici. Solo disegno: cosa succede lo dice ZonesTricks.
+## accendono, la luce fra due pietre. Rosso = colpisce anche il domatore, verde = solo i
+## nemici (GroundMark: il gigante ha un aspetto suo). Solo disegno: cosa succede lo dice ZonesTricks.
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
+## L'ombra della madre, e da dove riparte la tecnica che si sta mirando.
 @export var mark_material: ShaderMaterial
+@export var boss_look: MarkLook
+@export var place_look: MarkLook
 @export var light_material: ShaderMaterial
 @export var oak_material: ShaderMaterial
 @export var wood_material: ShaderMaterial
 @export var iron_material: ShaderMaterial
 
-const DANGER: Color = Color(1.0, 0.55, 0.15)
-const SAFE: Color = Color(0.45, 0.95, 0.55)
+const SHAPES: Dictionary[ZonesTricks.Shape, TechniqueData.Shape] = {
+	ZonesTricks.Shape.CIRCLE: TechniqueData.Shape.CIRCLE,
+	ZonesTricks.Shape.STRIP: TechniqueData.Shape.LINE,
+	ZonesTricks.Shape.SECTOR: TechniqueData.Shape.CONE,
+}
 ## In quanti quadretti si divide il piano di un segno, per seguire il rilievo.
 const CUTS: int = 48
 const MARGIN: float = 1.0
@@ -25,6 +31,10 @@ const SWING_SECONDS: float = 4.0
 const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.03, 0.4)
 
 var _marks: Array[MeshInstance3D] = []
+var _boss_marks: Array[GroundMark] = []
+var _place_marks: Array[GroundMark] = []
+# Quelli con un aspetto proprio.
+var _own_marks: Array[GroundMark] = []
 var _plane: PlaneMesh = PlaneMesh.new()
 var _blade: Node3D
 var _blade_at: Vector2 = Vector2.ZERO
@@ -81,14 +91,32 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 
 func on_marks_changed(marks: Array) -> void:
-	while _marks.size() < marks.size():
-		var view: MeshInstance3D = _part(self, _plane, mark_material.duplicate(), Transform3D.IDENTITY)
-		view.extra_cull_margin = 8.0
-		_marks.append(view)
-	for k: int in _marks.size():
-		_marks[k].visible = k < marks.size()
-		if k < marks.size():
-			_lay(_marks[k], marks[k])
+	var plain: int = 0
+	var boss: int = 0
+	var place: int = 0
+	var own: int = 0
+	for mark: ZonesTricks.Mark in marks:
+		if mark.is_echo or mark.shape == ZonesTricks.Shape.SHADOW:
+			if plain == _marks.size():
+				var view: MeshInstance3D = _part(self, _plane, mark_material.duplicate(), Transform3D.IDENTITY)
+				view.extra_cull_margin = 8.0
+				_marks.append(view)
+			_marks[plain].visible = true
+			_lay(_marks[plain], mark)
+			plain += 1
+		elif mark.look != null:
+			_lay_blow(_own_marks, own, mark.look, mark)
+			own += 1
+		elif mark.is_boss:
+			_lay_blow(_boss_marks, boss, boss_look, mark)
+			boss += 1
+		else:
+			_lay_blow(_place_marks, place, place_look, mark)
+			place += 1
+	_hide_from(_marks, plain)
+	_hide_from(_boss_marks, boss)
+	_hide_from(_place_marks, place)
+	_hide_from(_own_marks, own)
 
 
 func on_charge_changed(place: StrongholdData, share: float) -> void:
@@ -118,10 +146,33 @@ func on_echo_shown(from: Vector2, to: Vector2, color: Color) -> void:
 
 ## Quanti segni si vedono adesso (per le prove).
 func shown() -> int:
-	return _marks.filter(func(view: MeshInstance3D) -> bool: return view.visible).size()
+	return shown_with(null) + shown_with(boss_look) + shown_with(place_look) + _own_marks.filter(func(view: GroundMark) -> bool: return view.visible).size()
+
+
+## Con quale aspetto (null = ombra ed eco della mira).
+func shown_with(look: MarkLook) -> int:
+	var views: Array = _marks if look == null else (_boss_marks if look == boss_look else _place_marks)
+	return views.filter(func(view: MeshInstance3D) -> bool: return view.visible).size()
 
 
 # --- Disegno ----------------------------------------------------------------------------
+
+func _lay_blow(views: Array[GroundMark], k: int, look: MarkLook, mark: ZonesTricks.Mark) -> void:
+	if k == views.size():
+		views.append(GroundMark.make(look, terrain))
+		add_child(views[k])
+	elif views[k].look != look:
+		views[k].look = look
+		look.teach(views[k].material_override)
+	# La mezza larghezza di una striscia, qui; per GroundMark è quella intera.
+	var size: float = mark.size * 2.0 if mark.shape == ZonesTricks.Shape.STRIP else mark.size
+	views[k].lay(SHAPES[mark.shape], mark.a, mark.b, size, mark.share, mark.harms, _clock, mark.hole, mark.sweep)
+
+
+func _hide_from(views: Array, from: int) -> void:
+	for k: int in range(from, views.size()):
+		(views[k] as MeshInstance3D).visible = false
+
 
 # Il piano copre appena la forma, girato come lei.
 func _lay(view: MeshInstance3D, mark: ZonesTricks.Mark) -> void:
@@ -146,7 +197,7 @@ func _lay(view: MeshInstance3D, mark: ZonesTricks.Mark) -> void:
 	paint.set_shader_parameter(&"hole", mark.hole)
 	paint.set_shader_parameter(&"sweep", mark.sweep)
 	paint.set_shader_parameter(&"share", mark.share)
-	paint.set_shader_parameter(&"tint", mark.color if mark.is_echo else (DANGER if mark.harms else SAFE))
+	paint.set_shader_parameter(&"tint", mark.color)
 	paint.set_shader_parameter(&"clock", _clock)
 
 

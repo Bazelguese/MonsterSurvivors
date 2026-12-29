@@ -204,6 +204,7 @@ func _only_launches() -> void:
 
 # Lo slot di una mossa di chi è in campo: può averla anche chi sta in riserva.
 func _give(monster: int, moves: Array[TechniqueData]) -> void:
+	_all_back()
 	super(monster, moves)
 	for move: TechniqueData in moves:
 		_given[move] = monster
@@ -245,7 +246,10 @@ func _catalog() -> Array[TechniqueData]:
 	for folder: String in ["air", "body", "corruption", "earth", "fire", "lightning", "metal", "nature", "signatures", "water"]:
 		for file: String in ResourceLoader.list_directory("res://data/moves/" + folder):
 			if file.ends_with(".tres") and not BY_CHANCE.has(file.get_basename()):
-				moves.append(load("res://data/moves/%s/%s" % [folder, file]))
+				var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file])
+				# Hit and Run fa uscire dal campo chi la usa: i controlli dopo non troverebbero più il mostro.
+				if not move.swaps_out:
+					moves.append(move)
 	return moves
 
 
@@ -253,6 +257,7 @@ func _catalog() -> Array[TechniqueData]:
 # o (roaming) dove li ha lasciati la raffica di prima.
 func _open(roaming: bool = false) -> void:
 	await _until(func() -> bool: return not _time._burst_lock and _squad._queue_slots.is_empty())
+	await _until(func() -> bool: return _squad._arriving.count(1) == 0)
 	_forget()
 	_struck.clear()
 	_broke.clear()
@@ -268,6 +273,15 @@ func _open(roaming: bool = false) -> void:
 	if not _time.focus_active:
 		_time._set_focus_active(true)
 	await _frames(2)
+
+
+# Chi è uscito con Hit and Run rientra: le prove danno le mosse ai primi quattro.
+func _all_back() -> void:
+	var reserve: ReserveSystem = _game.get_node("Reserve")
+	for monster: int in 4:
+		if reserve.reserve().has(monster):
+			var guests: Array = Array(reserve.field()).filter(func(other: int) -> bool: return other >= 4)
+			reserve.swap(guests[0], monster)
 
 
 # Mette in coda [mossa, punto] e aspetta che l'anteprima risponda.
@@ -362,7 +376,7 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check(tried == 88 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check(tried == 103 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.
@@ -826,40 +840,40 @@ func _check_fits() -> void:
 	await _line_up(longest.map(func(move: TechniqueData) -> Array: return [move, _at(4.0)]))
 	var wrong: Array = []
 	for place: int in 4:
-		wrong.append_array(_out_of(_wheel._queue_rect(place), _wheel.queue_texts(place), "coda %d" % (place + 1)))
+		wrong.append_array(_out_of(_wheel.queue_piece().rect(place), _wheel.queue_piece().texts(place), "coda %d" % (place + 1)))
 	_check(_squad._queue_slots.size() == 4 and _wheel.queue_places() == 4 and wrong.is_empty(), "coda di quattro: ogni scritta nel suo riquadro", wrong)
-	_check(_wheel._queue_rect(3).end.y <= _aim.card_top() - 4.0, "e la quarta riga sta sopra il riquadro della mira", [_wheel._queue_rect(3).end.y, _aim.card_top()])
+	_check(_wheel.queue_piece().rect(3).end.y <= AimCard.TOP - 22.0, "e la quarta riga sta sopra il riquadro della mira", _wheel.queue_piece().rect(3))
 	wrong.clear()
 	var pieces: Array[Array] = []
 	for monster: int in 4:
 		_wheel._current = monster
 		var row: int = Array(_wheel._monster_techniques[monster]).find(_slot(longest[monster]))
-		pieces = _wheel.row_texts(row)
-		wrong.append_array(_out_of(_wheel._row_rect(row), pieces, longest[monster].display_name))
-	_check(wrong.is_empty() and pieces.any(func(piece: Array) -> bool: return (piece[0] as String).contains("DOPPIA NATURA")), "lista: nome, carattere e gemma nella riga", [wrong, pieces.map(func(piece: Array) -> String: return piece[0])])
+		_wheel._cursor = row
+		_wheel._tell()
+		pieces = _wheel.moves_piece().texts(row)
+		wrong.append_array(_out_of(_wheel.moves_piece().row_rect(row), pieces, longest[monster].display_name))
+	_check(wrong.is_empty() and _wheel.moves_piece()._rows[_wheel._cursor].has_gem and " ".join(_wheel.footer_lines().map(func(line: Array) -> String: return line[0])).contains("Doppia natura"), "lista: il nome e la gemma nella riga, che gemma è sotto", [wrong, _wheel.footer_lines()])
 	# La presentazione con quattro mosse.
 	_time._set_focus_active(false)
 	await _frames(1)
 	var rects: Array[Rect2] = _cut_in.card_rects()
 	var apart: bool = rects.size() == 4 and rects[0].position.x > 0.0 and rects[3].end.x < _cut_in._canvas.size.x
 	for k: int in range(1, rects.size()):
-		apart = apart and rects[k].position.x - rects[k - 1].end.x >= _cut_in.card_lean()
-	# Il foglietto più in alto non tocca quello col totale della raffica.
-	apart = apart and _cut_in.marks_rect(rects[-1]).position.y > _cut_in._canvas.size.y * 0.165 + 10.0
+		apart = apart and rects[k].position.x >= rects[k - 1].end.x
+	# La scheda più in alto non tocca il totale della raffica.
+	apart = apart and rects[-1].position.y >= FocusCutIn.HEAD_END
 	_check(apart, "presentazione con quattro mosse: schede staccate e dentro lo schermo", rects)
 	if _time._cut_in_left > 0.0:
 		_time._end_cut_in()
 	await _until(func() -> bool: return _launches.size() >= 4)
 
 
-# I pezzi [scritta, carattere, grandezza, sinistra, base, spaziatura] fuori dal riquadro, o uno sull'altro.
+# I pezzi [scritta, grandezza, sinistra, base] fuori dal riquadro, o uno sull'altro.
 func _out_of(rect: Rect2, pieces: Array, what: String) -> Array:
 	var wrong: Array = []
 	var boxes: Array[Rect2] = []
 	for piece: Array in pieces:
-		var font: Font = piece[1]
-		var width: float = ElectricUi.text_width(font, piece[0], piece[2], piece[5])
-		var box: Rect2 = Rect2(piece[3], piece[4] - piece[2] * 0.68, width, piece[2] * 0.7)
+		var box: Rect2 = Rect2(piece[2], piece[3] - piece[1] * 0.62, Enamel.wide(piece[0], piece[1]), piece[1] * 0.66)
 		if box.position.x < rect.position.x or box.end.x > rect.end.x or box.position.y < rect.position.y or box.end.y > rect.end.y:
 			wrong.append("%s: \"%s\" esce" % [what, piece[0]])
 		for other: Rect2 in boxes:
@@ -944,7 +958,7 @@ func _check_presentation() -> void:
 
 # --- I controlli: la raffica -----------------------------------------------------------
 
-# I fili veri, il lampo, "N LEGATI", i due suoni e gli scoppi.
+# I fili veri, il lampo, "N legati", i due suoni e gli scoppi.
 func _check_burst_view() -> void:
 	_give(0, [FLARE])
 	_give(1, [SKYBOLT])
@@ -962,7 +976,7 @@ func _check_burst_view() -> void:
 	await _until(func() -> bool: return _launches.size() >= 2)
 	await _frames(3)
 	_check((_view.call("threads") as PackedVector2Array).size() == 6, "nella raffica i fili veri", (_view.call("threads") as PackedVector2Array).size())
-	_check(_view.call("pop_text") == "6 LEGATI" and _view.call("flash_age") >= 0.0, "il colpo corre lungo i fili: \"6 LEGATI\" e il lampo", [_view.call("pop_text"), _view.call("flash_age")])
+	_check(_view.call("pop_text") == "6 legati" and _view.call("flash_age") >= 0.0, "il colpo corre lungo i fili: \"6 legati\" e il lampo", [_view.call("pop_text"), _view.call("flash_age")])
 	_check(_played.count(run) == 1 and not _played.has(snap), "col suo suono, una volta", _played.count(run))
 	await _until(func() -> bool: return _view.call("pop_text") == "" and _horde._linked().is_empty(), 5.0)
 	_check(_view.call("pop_text") == "" and (_view.call("threads") as PackedVector2Array).is_empty() and not _view.call("is_drawing"), "poi scritta e fili spariscono, e non si disegna più")
@@ -971,7 +985,7 @@ func _check_burst_view() -> void:
 	await _line_up([[FLARE, _at(4.0)], [BALL, _at(-4.0)]])
 	_played.clear()
 	await _fire(2)
-	_check(_played.count(snap) == 1 and not _played.has(run) and _view.call("pop_text") == "CATENA SPEZZATA", "catena spezzata: scritta e suono suoi", [_played.count(snap), _view.call("pop_text")])
+	_check(_played.count(snap) == 1 and not _played.has(run) and _view.call("pop_text") == "catena spezzata", "catena spezzata: scritta e suono suoi", [_played.count(snap), _view.call("pop_text")])
 	# Detonatore: gli scoppi.
 	await _open()
 	await _line_up([[FLARE, _at(4.0)], [SKYBOLT, _at(4.0)]])
@@ -1021,7 +1035,7 @@ func _check_off() -> void:
 		_squad.on_technique_confirmed(_slot(aim[0]), aim[1], aim[1])
 	await _until(func() -> bool: return false, 0.4)
 	_check(_asked == 0 and _answer.is_empty() and not _view.call("is_drawing"), "spenti: nessuna domanda e niente da disegnare")
-	_check(_wheel.queue_marks(0).is_empty() and _wheel.queue_places() == 3 and _wheel.queue_texts(0).size() == 2 and _wheel.row_texts(0).size() == 2, "spenti: la lista e la coda sono quelle di prima", [_wheel.queue_marks(0), _wheel.queue_texts(0).size(), _wheel.row_texts(0).size()])
+	_check(_wheel.queue_marks(0).is_empty() and _wheel.queue_places() == 3 and _wheel.queue_piece()._places[0].characters.is_empty() and _wheel.moves_piece()._rows.all(func(row: FocusMoves.Row) -> bool: return row.note == "" and not row.has_gem), "spenti: lista e coda senza caratteri né gemme", _wheel.queue_marks(0))
 	await _until(func() -> bool: return false, 0.2)
 	await _aim_plain()
 	_time._set_focus_active(false)
@@ -1206,7 +1220,7 @@ func _scene(title: String, moves: Array[TechniqueData], around: Vector2) -> void
 	await _photo(title + "_spezzata_mira")
 	_click()
 	_time._set_focus_active(false)
-	await _photo_when(title + "_spezzata", func() -> bool: return _view.call("pop_text") == "CATENA SPEZZATA", 0.25)
+	await _photo_when(title + "_spezzata", func() -> bool: return _view.call("pop_text") == "catena spezzata", 0.25)
 	await _game_seconds(1.5)
 
 

@@ -110,6 +110,8 @@ const FRAME_SIDE: float = 1.35
 @export var defeat_shot: DuelShot
 
 @export_group("Movimenti della camera")
+## La camera sempre in movimento (data/config/duel_flow.tres). Vuoto = come prima.
+@export var flow: DuelFlow
 ## L'ondeggiare durante la scelta: gradi di lato, in alto, di pendenza, e
 ## quanti secondi dura un'andata e ritorno.
 @export var sway_turn: float = 0.0
@@ -140,8 +142,6 @@ const FRAME_SIDE: float = 1.35
 @export var good_shake: float = 0.22
 @export var hurt_shake: float = 0.18
 @export var boss_shake: float = 0.22
-## La sua regola "ti imita": quanto guarda chi ha agito prima di rifare la sua mossa.
-@export var eye_seconds: float = 1.0
 @export var shake_seconds: float = 0.3
 @export var shake_beats: float = 4.0
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
@@ -309,6 +309,9 @@ const FRAME_SIDE: float = 1.35
 ## disegno di una mossa che cresce.
 @export var again_after: float = 0.95
 @export var again_strength: float = 0.7
+## Una reazione: il suo disegno parte tanto dopo il colpo, e la scena lo aspetta per tanto.
+@export var reaction_after: float = 0.35
+@export var reaction_seconds: float = 0.75
 @export var again_growth: float = 0.14
 ## Più aree che restano insieme: ognuna si rimpicciolisce di tanto per ogni altra
 ## (fino a again_smallest) e si affiancano, larghe in tutto così (parte
@@ -469,6 +472,50 @@ const FRAME_SIDE: float = 1.35
 @export var special_shake: float = 0.4
 @export var special_after: float = 0.5
 
+@export_group("Il buio")
+## Gli occhi da vicinissimo: angolo, e di quanto sta più in là dei suoi occhi il punto guardato; da che distanza
+## parte e a che distanza arriva, in quanti secondi.
+@export var gaze_shot: DuelShot
+@export var gaze_far: float = 3.6
+@export var gaze_near: float = 2.4
+@export var gaze_lead: float = 0.8
+## Coi suoi occhi: quanto sta davanti a loro la camera, che lente, quanto pende, e in quanto passa da uno all'altro.
+@export var gaze_ahead: float = 2.6
+@export var gaze_fov: float = 30.0
+@export var gaze_roll: float = 4.0
+@export var gaze_turn: float = 0.2
+## Finché guarda qualcuno gli si avvicina, di tante unità al secondo, al massimo per tanti secondi.
+@export var gaze_push: float = 2.4
+@export var gaze_stare: float = 1.2
+## Il battito di palpebre fra un'inquadratura e l'altra.
+@export var blink_shut: float = 0.06
+@export var blink_opens: float = 0.16
+## Il campo largo prima che si spenga la luna, e in quanto si spegne.
+@export var moon_seconds: float = 0.35
+@export var lights_out_seconds: float = 0.45
+## Torna la luce: quanto dura il nero, poi per quanto lui sta lì e nessuno si muove, e la scossa.
+@export var dark_shut: float = 0.3
+@export var dark_stare: float = 0.7
+@export var dark_shake: float = 0.3
+## Quanto è vicino a chi colpirà, quanto agli altri almeno, e di quanti gradi può stargli di fianco.
+@export var dark_near: float = 4.8
+@export var dark_room: float = 3.6
+@export var dark_around: float = 40.0
+## Dopo il colpo resta lì almeno tanto; poi il nero con cui se ne va.
+@export var dark_linger: float = 0.55
+@export var dark_leave: float = 0.22
+## L'inquadratura di quando compare, contata da chi è nel mirino: dove sta la camera (di lato, in alto,
+## indietro), a che punto fra i due guarda e quanto in alto.
+@export var reveal_eye: Vector3 = Vector3(1.6, 0.9, 4.2)
+@export_range(0.0, 1.0, 0.01) var reveal_share: float = 0.5
+@export var reveal_up: float = 2.6
+## Fin dove arretra, e fra che altezze dello schermo si devono vedere i piedi di uno e gli occhi dell'altro (-1 = in
+## fondo, 1 = in cima).
+@export var reveal_most: float = 9.0
+@export var reveal_room: Vector2 = Vector2(-0.6, 0.72)
+@export var reveal_fov: float = 50.0
+@export var reveal_roll: float = -4.0
+
 @export_group("Allarme")
 ## Il boss attacca e si sceglie chi interviene (docs/PIANO_ALLARME.md). Spento =
 ## come prima: il boss aspetta fermo al suo posto.
@@ -495,6 +542,12 @@ const FRAME_SIDE: float = 1.35
 ## Per farlo venire più vicino la camera guarda ancora più in su, al massimo di
 ## tanti gradi.
 @export var alarm_tilt_most: float = 6.0
+## Al buio sta dritto: gli occhi si tengono più in basso di così (parte dello schermo), e per riuscirci
+## la camera può guardare più in su di altri gradi.
+@export var dark_eyes_lower: float = 0.04
+@export var dark_tilt: float = 8.0
+## E stanno più lontani di così dalla domanda sopra al menu.
+@export var dark_eyes_room: Vector2 = Vector2(0.04, 0.07)
 ## Quanto può stringere la camera (gradi) perché il boss incomba di più.
 @export var alarm_lens_least: float = 40.0
 ## Il titolo dell'allarme sta in alto a sinistra: gli occhi del boss cominciano più a
@@ -613,9 +666,11 @@ const FRAME_SIDE: float = 1.35
 @export var light_gain: float = 0.7
 
 
-## I posti a terra per una squadra di count mostri (1 usa i posti da 2).
+## I posti a terra per una squadra di count mostri (da solo: il primo dei posti da 2).
 func places(count: int) -> PackedVector3Array:
-	if count <= 2:
+	if count <= 1:
+		return places_two.slice(0, 1)
+	if count == 2:
 		return places_two
 	return places_three if count == 3 else places_four
 
@@ -631,12 +686,44 @@ func line() -> Vector3:
 	return (boss_at - tamer_at).normalized()
 
 
+## Le stesse misure, ma con le viste più alte e più larghe per un boss che sta su dritto (view_up, view_room del corpo).
+func for_body(body: BossBodyData) -> DuelStageConfig:
+	if body == null or (body.view_up == 0.0 and body.view_room == 1.0):
+		return self
+	var out: DuelStageConfig = duplicate() as DuelStageConfig
+	out.wide_shot = _raised(wide_shot, body.view_up, body.view_room)
+	out.order_shot = _raised(order_shot, body.order_up, body.order_room)
+	out.impact_shot = _raised(impact_shot, body.impact_up, 1.0)
+	out.alarm_tilt_most += body.alarm_tilt
+	out.choice_shot = _raised(choice_shot, 0.0, 1.0)
+	out.choice_shot.tilt -= body.choice_tilt
+	return out
+
+
+## Lo stesso, per un boss che ha cambiato corpo e adesso sta basso (choice_tilt_low).
+func for_low_body(body: BossBodyData) -> DuelStageConfig:
+	if body == null or body.choice_tilt_low == 0.0:
+		return self
+	var out: DuelStageConfig = duplicate() as DuelStageConfig
+	out.choice_shot = _raised(choice_shot, 0.0, 1.0)
+	out.choice_shot.tilt += body.choice_tilt_low
+	return out
+
+
+func _raised(shot: DuelShot, up: float, room: float) -> DuelShot:
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
+	out.look_at.y += up
+	out.distance *= room
+	return out
+
+
 ## La generale, sporta un po' verso chi sta in place.
 func leaning(place: Vector3) -> DuelShot:
 	var shot: DuelShot = wide_shot.duplicate() as DuelShot
 	shot.look_at += Vector3(place.x - shot.look_at.x, 0.0, place.z - shot.look_at.z) * lean_share
 	shot.distance *= 1.0 - lean_near
-	shot.source = wide_shot
+	shot.source = wide_shot.origin()
 	return shot
 
 
@@ -751,6 +838,18 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 	return numbers if numbers != null else DuelAct.new()
 
 
+## I numeri con cui si gioca davvero: con flow la camera è sempre in movimento e i
+## tempi sono i suoi. L'opzione --old-camera rimette la camera di prima, per confronto.
+func played() -> DuelStageConfig:
+	if flow == null:
+		return self
+	if not OS.get_cmdline_user_args().has("--old-camera"):
+		return flow.applied(self)
+	var before: DuelStageConfig = duplicate() as DuelStageConfig
+	before.flow = null
+	return before
+
+
 ## Quanto dura la scena di un ordine di questo genere.
 func order_seconds_of(kind: DuelOrderData.Kind) -> float:
 	return maxf(order_times.get(kind, 1.0) as float, order_call)
@@ -771,4 +870,13 @@ func views() -> Array[DuelShot]:
 				for shot: DuelShot in [choice_shot, alarm_shot, defense_shot, confirm_shot, fallen_shot]:
 					all.append(follow(shot, place, side))
 	all.append(follow(defense_shot, tamer_at, tamer_height))
+	if flow != null:
+		# I modi di riprendere una mossa, sul mostro e sul boss, e il giro attorno al boss.
+		for way: int in flow.ways.size():
+			for shot: DuelShot in [strike_shot, field_shot, squad_shot]:
+				all.append(flow.bent(shot, way, true))
+			for count: int in [2, 3, 4]:
+				for place: Vector3 in places(count):
+					all.append(flow.bent(follow(confirm_shot, place, full_side), way, false))
+		all.append(flow.orbited(impact_shot))
 	return all

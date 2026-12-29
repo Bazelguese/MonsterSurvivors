@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Campanaro"
 phrase = "Una campana crepata al posto della testa: dentro c'è ancora qualcuno."
-color = Color(0.643, 0.463, 0.227, 1)
+color = Color(0.722, 0.376, 0.173, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_bell.tres"

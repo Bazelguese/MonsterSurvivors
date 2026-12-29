@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://shaders/map_terrain.gdshader" id="sh_map_terrain"]
+[ext_resource type="Shader" path="res://shaders/map_water.gdshader" id="sh_map_water"]
+[ext_resource type="Shader" path="res://shaders/map_prop.gdshader" id="sh_map_prop"]
+[ext_resource type="Shader" path="res://shaders/map_prop_shadow.gdshader" id="sh_map_prop_shadow"]
 [ext_resource type="PackedScene" path="res://scenes/main.tscn" id="main"]
 [ext_resource type="Resource" path="res://data/terrain/canyon.tres" id="canyon"]
 [ext_resource type="Resource" path="res://data/maps/canyon_shape.tres" id="shape"]
@@ -11,6 +15,9 @@
 [ext_resource type="Resource" path="res://data/config/projectile.tres" id="projectile"]
 
 [node name="Main" instance=ExtResource("main")]
+
+[node name="ShaderWarmup" parent="."]
+place_shaders = Array[Shader]([ExtResource("sh_map_terrain"), ExtResource("sh_map_water"), ExtResource("sh_map_prop"), ExtResource("sh_map_prop_shadow")])
 
 [node name="Map" parent="." index="0" instance=ExtResource("map_scene")]
 map = ExtResource("map")
@@ -56,9 +63,6 @@ map_shape = ExtResource("shape")
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
-[node name="TechniqueWheel" parent="."]
-terrain = ExtResource("canyon")
-
 [node name="HitEffects" parent="."]
 terrain = ExtResource("canyon")
 
@@ -87,6 +91,10 @@ map_shape = ExtResource("shape")
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="EliteReturn" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("canyon")
 
@@ -102,9 +110,6 @@ map_shape = ExtResource("shape")
 [node name="EliteTelegraphs" parent="."]
 terrain = ExtResource("canyon")
 
-[node name="FocusCinema" parent="."]
-terrain = ExtResource("canyon")
-
 [node name="BrambleView" parent="."]
 terrain = ExtResource("canyon")
 
@@ -118,6 +123,9 @@ map_shape = ExtResource("shape")
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="ReactionHints" parent="."]
+terrain = ExtResource("canyon")
+
 [node name="LinkView" parent="."]
 terrain = ExtResource("canyon")
 
@@ -125,10 +133,7 @@ terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
 [node name="DuelGate" parent="."]
-back_scene = "res://scenes/moor.tscn"
-
-[node name="SquadSelect" parent="."]
-canyon_game_scene = ""
+back_scene = "res://scenes/tests/test_canyon_game.tscn"
 
 [node name="SilhouetteKey" type="Node" parent="."]
 script = ExtResource("silhouette_key")

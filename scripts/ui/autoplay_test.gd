@@ -124,6 +124,8 @@ extends Node
 ##                                         --shots=<cartella> fotografa anche
 ##   --duel-miss=3                         nel duello il bot lascia passare un
 ##                                         colpo del boss ogni 3 (senza: para tutti)
+##   --boss=padrone                        nel duello c'è lui (senza: quello di
+##                                         sempre)
 ##   --boss-at=240                         a tanti secondi di run preme F7 (va
 ##                                         subito al boss): per i video
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
@@ -600,15 +602,19 @@ func _choose_squad() -> void:
 	for wanted: String in _squad_names:
 		var index: int = _roster_index(roster, wanted.strip_edges())
 		if index == -1:
-			push_warning("Autoplay: mostro '%s' non trovato nel roster" % wanted)
+			_refuse("il mostro '%s' non c'è nel roster (vuole il nome del file o quello che si legge)" % wanted)
+			return
 		elif not picked.has(index):
 			picked.append(index)
 	# Prima la classe: dice quanti mostri si scelgono.
-	var class_index: int = 0
+	var class_index: int = 0 if _class_name.is_empty() else -1
 	for c: int in roster.classes.size():
 		var data: ClassData = roster.classes[c]
 		if data.display_name.to_lower() == _class_name or data.resource_path.get_file().get_basename() == _class_name:
 			class_index = c
+	if class_index < 0:
+		_refuse("la classe '%s' non c'è (cacciatore, specialista, stratega)" % _class_name)
+		return
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
 	var size: int = _select._field_size()
 	picked = picked.slice(0, size)
@@ -642,6 +648,13 @@ func _choose_squad() -> void:
 		chosen.append(roster.monsters[index].name_at(0))
 	_log("scelti %s, classe %s" % [", ".join(chosen), roster.classes[class_index].display_name])
 	_log("mosse d'inizio: %s" % "; ".join(moves))
+
+
+# Un nome sbagliato ferma tutto: ripiegando in silenzio si credeva di provare una squadra e se ne provava
+# un'altra (successo il 2026-12-28).
+func _refuse(why: String) -> void:
+	printerr("[NO] AUTOPLAY FERMATO: %s" % why)
+	get_tree().quit(1)
 
 
 # Le mosse d'inizio del mostro index del roster, coi tasti della schermata:
@@ -1288,7 +1301,7 @@ func _make_pact() -> void:
 	await _wait(PACT_SHOW_SECONDS)
 	# Una creatura rara (brughiera): una passiva a caso fra tutte.
 	if _pact_screen.shown_page() == "passive":
-		await _key(KEY_1 + randi() % _pact_screen.shown_ribbons().size())
+		await _key(KEY_1 + randi() % _pact_screen.choice_count())
 		await _wait(PACT_SHOW_SECONDS)
 	# Con un posto in riserva si passa subito alle mosse: nessuno se ne va.
 	var room: bool = _pact_screen.shown_page() == "mosse"
@@ -1609,6 +1622,8 @@ func _names_of(monsters: PackedInt32Array) -> PackedStringArray:
 # così resta vivo quando la scena cambia.
 func _prepare_duel() -> void:
 	_gate.owner = self
+	if DuelGate.asked_boss() != null:
+		_gate.on_boss_drawn(DuelGate.asked_boss())
 	var bot: DuelAutoplayBot = DuelAutoplayBot.new()
 	bot.name = "DuelAutoplayBot"
 	bot.quit_at_end = _quit_at_end

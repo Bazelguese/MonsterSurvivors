@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted, skip_vertex_transform;
+render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted;
 // La sagoma di domatore e mostri coperti dalla mappa, nella partita (passo K3b; la mette
 // FigureSilhouette). È la stessa figura di un colore solo, disegnata una seconda volta nei
 // pixel dove valgono tutte e due:
@@ -30,14 +30,18 @@ uniform bool shown = true;
 
 // Il punto della figura nel mondo, dov'è davvero.
 varying vec3 own_spot;
+// Quanto è lontano dall'occhio il punto avvicinato del margine, in quota di quello vero.
+varying flat float nearer;
 
 void vertex() {
-	// Come shaders/map_silhouette.gdshader: tutta la figura si avvicina alla camera, lungo la
-	// linea verso l'occhio, e sullo schermo resta identica.
-	vec3 origin = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	float nearer = 1.0 - margin / max(-origin.z, margin * 2.0);
+	// Dove sta sullo schermo lo calcola Godot, come per la figura: VERTEX non si tocca, e qui
+	// non si usano né skip_vertex_transform né MODELVIEW_MATRIX. Basta uno dei due perché la
+	// scheda faccia lo stesso conto in un altro ordine: il disegno si legge un filo più in là, e
+	// sull'orlo un pixel che la figura taglia (alfa 0,498) diventava sagoma (0,501).
+	// Il margine sta nella sola distanza, in fragment (nearer_depth).
+	float away = -(VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).z;
+	nearer = 1.0 - margin / max(away, margin * 2.0);
 	own_spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * nearer;
 }
 
 void fragment() {
@@ -45,6 +49,7 @@ void fragment() {
 	if (!shown || texture(sprite, UV).a < 0.5 || is_buried(own_spot)) {
 		discard;
 	}
+	DEPTH = nearer_depth(VERTEX, nearer, PROJECTION_MATRIX);
 	ALBEDO = flat_color.rgb;
 	ALPHA = flat_color.a;
 }

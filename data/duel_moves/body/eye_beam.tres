@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/eye_beam_hit.tres" id="hit"]
@@ -13,16 +14,29 @@ closes_from = 2
 text_on = "più forte: stati ×{n}"
 text_off = "più forte per ogni stato"
 
+[sub_resource type="Resource" id="needs_1"]
+script = ExtResource("2")
+when = 10
+at_least = 2
+text_off = "con due stati durano di più"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 27
+note = "i suoi stati durano un giro in più"
+needs = SubResource("needs_1")
+
 [resource]
 script = ExtResource("1")
 weight = 1
 role = 2
 opening = ExtResource("opening")
-text = "Un raggio che trapassa: la resistenza del boss non conta."
+text = "Un raggio che trapassa: la resistenza del boss non conta. Se ha due stati, li tiene un giro in più."
 note = "trapassa"
 damage = 18.0
 pierces = true
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
 attack_only = true
 leaves_state = false
 hit_sheet = ExtResource("hit")

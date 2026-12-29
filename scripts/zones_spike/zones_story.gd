@@ -6,11 +6,16 @@ extends Node
 signal step_told(step: RunStory.Step)
 ## Dove si è adesso, da dire in una frase ("alla Torbiera").
 signal place_changed(where: String)
+## Le miniature di questa mappa, per chi racconta anche la tana.
+signal art_told(art: ZonesMapArt)
 signal strongholds_changed(freed: int, total: int)
 
-const ART: ZonesMapArt = preload("res://data/zones_spike/map_art.tres")
-const OUTSIDE: String = "nella brughiera"
 const IN_LAIR: String = "nella tana"
+
+## Le miniature dei luoghi di questa mappa, e come si dice "in giro" qui.
+@export var art: ZonesMapArt = preload("res://data/zones_spike/map_art.tres")
+@export var outside: String = "nella brughiera"
+
 
 var _config: ZonesConfig
 var _free: PackedByteArray = PackedByteArray()
@@ -23,7 +28,8 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_config = drawn
 	_free.resize(drawn.strongholds.size())
 	_free.fill(0)
-	place_changed.emit(OUTSIDE)
+	art_told.emit(art)
+	place_changed.emit(outside)
 	_count()
 
 
@@ -31,7 +37,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 func on_stronghold_freed(index: int) -> void:
 	_free[index] = 1
 	var place: StrongholdData = _config.strongholds[index]
-	_tell_place(RunStory.Genre.STRONGHOLD, place, "%s liberat%s" % [place.display_name, place.ending()], ART.free)
+	_tell_place(RunStory.Genre.STRONGHOLD, place, "%s liberat%s" % [place.display_name, place.ending()], art.free)
 	_count()
 
 
@@ -47,7 +53,7 @@ func on_stronghold_entered(index: int) -> void:
 
 func on_stronghold_left(_index: int) -> void:
 	if not _in_lair:
-		place_changed.emit(OUTSIDE)
+		place_changed.emit(outside)
 
 
 ## Da collegare al segnale descended della tana.
@@ -76,7 +82,7 @@ func on_event_finished(event: ZonesEventData, won: bool) -> void:
 func _tell_place(genre: RunStory.Genre, place: StrongholdData, text: String, pictures: Array[Texture2D]) -> void:
 	var step: RunStory.Step = RunStory.Step.of(genre, 0.0, text, pictures[place.landmark])
 	step.is_place = true
-	step.foot = Vector2(ART.middles[place.landmark].x, ART.middles[place.landmark].y) / step.picture.get_size()
+	step.foot = Vector2(art.middles[place.landmark].x, art.middles[place.landmark].y) / step.picture.get_size()
 	step_told.emit(step)
 
 

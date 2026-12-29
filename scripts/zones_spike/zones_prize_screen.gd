@@ -1,9 +1,9 @@
 class_name ZonesPrizeScreen
 extends CanvasLayer
-## La scelta di un premio delle roccaforti (prova sulla brughiera), nello stile delle
-## altre schermate: a sinistra il poster del mostro in evidenza, a destra una fascia per
-## mostro; per le Mosse scordate, poi, una fascia per mossa. Esc torna indietro, o
-## lascia il premio acceso. Gira a tempo reale; chi applica la scelta è ZonesPrizes.
+## La scelta di un premio delle roccaforti (prova sulla brughiera), nella veste smalto dal passo S6: una
+## figurina per mostro (ZonesPrizeBoard); per le Mosse scordate, poi, la figurina scelta resta a sinistra e
+## accanto c'è una lastra per mossa. Esc torna indietro, o lascia il premio acceso. Si guarda col mouse, A/D,
+## W/S o le frecce; clic, numero o Invio prende. Gira a tempo reale; chi applica la scelta è ZonesPrizes.
 
 signal monster_picked(monster: int)
 signal move_picked(monster: int, move: TechniqueData)
@@ -18,16 +18,15 @@ signal choice_refused
 
 enum Page { CLOSED, WHO, MOVE, PLACE }
 
-const CARDS_AT: Vector2 = Vector2(-230.0, 216.0)
-const CARD_WIDTH: float = 1040.0
-const CARD_STEP: float = 26.0
-const CARD_GAP: float = 8.0
-const SLIM_FROM: int = 5
+const MOVES_AT: Vector2 = Vector2(716.0, 164.0)
+const MOVE_WIDE: float = 1140.0
+const MOVE_TALL: float = 88.0
+const MOVE_GAP: float = 22.0
+const MOVE_LINE: int = 26
+const MOVE_STEP: float = 30.0
 const STAGGER: float = 0.06
 const ACCEPT_DELAY: float = 0.3
-const VEIL: Color = Color(0.03, 0.04, 0.08, 0.9)
-const VEIL_FULL_ABOVE: float = 330.0
-const VEIL_ENDS_ABOVE: float = 190.0
+const BACK_AT: Vector2 = Vector2(1866.0, 970.0)
 
 var _page: Page = Page.CLOSED
 var _open_seconds: float = 0.0
@@ -42,37 +41,32 @@ var _monster: int = 0
 var _moves: Array[TechniqueData] = []
 # Chi entrerebbe in campo (null = nessuno) e il suo stadio.
 var _entering: MonsterData
+var _facts: Array[ChoiceFacts] = []
+var _entries: Array[ZonesPrizeBoard.Entry] = []
 var _screen: Control
-var _veil: Control
-var _poster: ChoicePoster
-var _header: ChoiceHeader
-var _cards: Control
-var _back: ChoiceMini
-var _ribbons: Array[ChoiceRibbon] = []
+var _board: ZonesPrizeBoard
+var _list: ChoiceList
+var _back: ChoiceKey
 
 
 func _ready() -> void:
 	layer = 116
-	_screen = _layer_of(Control.new(), self)
-	_screen.theme = ElectricUi.theme()
-	_veil = _layer_of(Control.new(), _screen)
-	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
-	_veil.draw.connect(_draw_veil)
-	_poster = _layer_of(ChoicePoster.new(), _screen)
-	_header = _layer_of(ChoiceHeader.new(), _screen)
-	_cards = _layer_of(Control.new(), _screen)
-	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cards.resized.connect(_place)
-	_back = ChoiceMini.new()
+	_screen = Control.new()
+	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_screen)
+	_screen.add_child(ChoiceVeil.new())
+	_board = ZonesPrizeBoard.new()
+	_board.picked.connect(_pick)
+	_screen.add_child(_board)
+	_list = ChoiceList.new()
+	_list.gap = MOVE_GAP
+	_list.turns = MoveSlab.TURNS
+	_list.picked.connect(_pick)
+	_screen.add_child(_list)
+	_back = ChoiceKey.new()
 	_back.pressed.connect(_go_back)
 	_screen.add_child(_back)
 	_screen.visible = false
-
-
-func _layer_of(sheet: Control, parent: Node) -> Control:
-	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	parent.add_child(sheet)
-	return sheet
 
 
 func _process(delta: float) -> void:
@@ -85,7 +79,9 @@ func _input(event: InputEvent) -> void:
 		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
-	for k: int in _ribbons.size():
+	if _list.press(event) if _page == Page.MOVE else _board.press(event):
+		return
+	for k: int in choice_count():
 		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
 			_pick(k)
 			return
@@ -123,24 +119,25 @@ func on_places_offered(prize: ZonesPrizeData, entering: MonsterData, stage: int,
 	_stages = PackedInt32Array([stage, stage])
 	_blocked = PackedStringArray(["" if more_field else "Già al massimo", "" if more_reserve else "Già al massimo"])
 	_page = Page.PLACE
-	_clear()
+	_facts = []
+	_entries = []
 	for k: int in 2:
 		var have: int = [field_places, reserve_places][k]
+		var is_free: bool = _blocked[k].is_empty()
 		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.tag = _blocked[k] if not _blocked[k].is_empty() else ("Combatte" if k == 0 else "Aspetta")
+		facts.tag = _blocked[k] if not is_free else ("Combatte" if k == 0 else "Aspetta")
 		facts.title = ["In campo", "In riserva"][k]
-		if _blocked[k].is_empty():
+		if is_free:
 			facts.add_row("Posti", str(have), str(have + 1))
+			facts.sentence = "Per il prossimo patto." if k == 1 else ("Entra subito %s." % entering.name_at(stage) if entering != null else "Resta vuoto fino al prossimo patto.")
 		else:
 			facts.add_row("Posti", "", str(have))
-		if _blocked[k].is_empty():
-			facts.sentence = "Per il prossimo patto." if k == 1 else ("Entra subito %s." % entering.name_at(stage) if entering != null else "Resta vuoto fino al prossimo patto.")
-		_add(k, prize.color, facts, false, _blocked[k].is_empty())
-	_place()
-	_header.announce(prize.display_name, "Dove? · clic o tasti 1-2", true, ChoiceHeader.NORMAL_SIZE, 190.0)
+		var joins: bool = k == 0 and entering != null and is_free
+		_add(facts, entering.sprite_at(stage) if joins else null, Enamel.element(entering.primary_type) if joins else Enamel.tinted(prize.color), is_free)
+		_entries[k].full.append(["posti %d › %d" % [have, have + 1] if is_free else "posti %d" % have, Enamel.CONFIG.bright])
+	_board.fill(_entries, "Dove?", prize.display_name, prize.sentence, 0 if more_field else 1, true)
 	_back.setup("Esc", "Dopo")
 	_open(true)
-	_light(0 if more_field else 1)
 
 
 ## Per le prove e la partita automatica: la pagina aperta, le fasce, chi si può scegliere.
@@ -148,8 +145,35 @@ func page() -> Page:
 	return _page
 
 
-func ribbons() -> Array[ChoiceRibbon]:
-	return _ribbons
+func facts() -> Array[ChoiceFacts]:
+	return _facts
+
+
+func choice_count() -> int:
+	return _facts.size() if _page != Page.CLOSED else 0
+
+
+func look_at_choice(k: int) -> void:
+	if _page == Page.MOVE:
+		_list.point(k)
+	else:
+		_board.point(k)
+
+
+func board() -> ZonesPrizeBoard:
+	return _board
+
+
+func slabs() -> Array[ChoiceSlab]:
+	return _list.slabs()
+
+
+func slab_place(k: int) -> Vector2:
+	return _list.place_of(k)
+
+
+func shown_keys() -> Array[ChoiceKey]:
+	return [_back]
 
 
 func moves() -> Array[TechniqueData]:
@@ -164,7 +188,8 @@ func can_pick(index: int) -> bool:
 
 func _show_who(restart: bool) -> void:
 	_page = Page.WHO
-	_clear()
+	_facts = []
+	_entries = []
 	for k: int in _squad.size():
 		var facts: ChoiceFacts = ChoiceFacts.new()
 		facts.tag = "In campo" if _blocked[k].is_empty() else _blocked[k]
@@ -183,13 +208,16 @@ func _show_who(restart: bool) -> void:
 			facts.sentence = "Diventa %s." % _squad[k].name_at(_stages[k] + 1)
 		else:
 			facts.sentence = "Non può crescere ancora."
-		_add(k, _squad[k].primary_type.color, facts, _squad.size() >= SLIM_FROM, _blocked[k].is_empty())
-	_place()
-	_header.announce(_prize.display_name, "%s · clic o tasti 1-%d" % [_question(), _squad.size()], restart, ChoiceHeader.NORMAL_SIZE, 190.0)
+		var grows: bool = _prize.kind == ZonesPrizeData.Kind.EVOLUTION and _levels == 0 and _stages[k] + 1 < _squad[k].stages.size() and _blocked[k].is_empty()
+		_add(facts, _squad[k].sprite_at(_stages[k]), Enamel.element(_squad[k].primary_type), _blocked[k].is_empty())
+		if grows:
+			_entries[k].after = _squad[k].sprite_at(_stages[k] + 1)
+			_entries[k].after_name = _squad[k].name_at(_stages[k] + 1)
+			_entries[k].full.push_front(["era %s" % _squad[k].name_at(_stages[k]), Enamel.CONFIG.bright])
+	var first: int = maxi(_blocked.find(""), 0)
+	_board.fill(_entries, _question(), _prize.display_name, _prize.sentence, _monster if not restart and _blocked[_monster].is_empty() else first, restart)
 	_back.setup("Esc", "Dopo")
 	_open(restart)
-	var first: int = maxi(_blocked.find(""), 0)
-	_light(_monster if not restart and _blocked[_monster].is_empty() else first)
 
 
 func _question() -> String:
@@ -201,12 +229,13 @@ func _question() -> String:
 func _show_moves(monster: int) -> void:
 	_monster = monster
 	_page = Page.MOVE
-	_clear()
+	_facts = []
 	_moves.clear()
 	_moves.append_array(_forgotten[monster])
 	var lost: int = _moves.size()
 	_moves.append_array(_coming[monster])
 	_moves.resize(mini(_moves.size(), config.prize_moves))
+	var all: Array[ChoiceSlab] = []
 	for k: int in _moves.size():
 		var move: TechniqueData = _moves[k]
 		var element: TypeData = move.element_in(_squad[monster], _stages[monster])
@@ -218,18 +247,33 @@ func _show_moves(monster: int) -> void:
 			facts.add_row(row[0], "", row[1])
 		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
 		facts.duel = MoveChoice.notes(move, links_config)
-		_add(k, element.color if element != null else _prize.color, facts, true, true)
-	_place()
-	_header.announce("Quale mossa?", "%s la impara subito; coi posti pieni scegli poi quale lascia" % _squad[monster].name_at(_stages[monster]), false, ChoiceHeader.NORMAL_SIZE, 190.0)
+		_facts.append(facts)
+		var slab: ChoiceSlab = ChoiceSlab.new()
+		slab.key_text = str(k + 1)
+		slab.tones = Enamel.element(element) if element != null else Enamel.CONFIG.iron
+		slab.facts = facts
+		slab.brief = "%s  ·  %s" % [facts.who, facts.tag.to_lower()] if facts.who != "" else facts.tag
+		slab.wide = MOVE_WIDE
+		slab.short_tall = MOVE_TALL
+		slab.line = MOVE_LINE
+		slab.line_step = MOVE_STEP
+		all.append(slab)
+	var name_now: String = _squad[monster].name_at(_stages[monster])
+	var one: ZonesPrizeBoard.Entry = _entries[monster]
+	one.full = [["impara una mossa", Enamel.CONFIG.paper]]
+	_board.fill([one] as Array[ZonesPrizeBoard.Entry], "Quale mossa?", _prize.display_name, "%s la impara subito; coi posti pieni scegli poi quale lascia." % name_now, 0, false, true)
+	_list.fill(all, MOVES_AT, 0, STAGGER)
 	_back.setup("Esc", "Indietro")
 	_open(false)
-	_light(0)
 
 
 func _open(restart: bool) -> void:
 	_open_seconds = 0.0 if restart else ACCEPT_DELAY * 0.5
 	_screen.visible = true
-	_place()
+	_list.visible = _page == Page.MOVE
+	if _page != Page.MOVE:
+		_list.clear()
+	_back.position = BACK_AT - Vector2(_back.size.x, 0.0)
 
 
 func _shut() -> void:
@@ -238,7 +282,7 @@ func _shut() -> void:
 
 
 func _pick(index: int) -> void:
-	if _page == Page.CLOSED or _open_seconds < ACCEPT_DELAY or index >= _ribbons.size():
+	if _page == Page.CLOSED or _open_seconds < ACCEPT_DELAY or index < 0 or index >= choice_count():
 		return
 	if not can_pick(index):
 		choice_refused.emit()
@@ -270,62 +314,31 @@ func _go_back() -> void:
 
 # --- Pezzi ------------------------------------------------------------------------------
 
-func _add(index: int, color: Color, facts: ChoiceFacts, slim: bool, enabled: bool) -> void:
-	var ribbon: ChoiceRibbon = ChoiceRibbon.new()
-	ribbon.ribbon_width = CARD_WIDTH
-	ribbon.compact = true
-	ribbon.slim = slim
-	ribbon.setup(str(index + 1), color, null, facts, index * STAGGER)
-	ribbon.enabled = enabled
-	ribbon.pressed.connect(func() -> void: _pick(index))
-	ribbon.mouse_entered.connect(func() -> void: _light(index))
-	_cards.add_child(ribbon)
-	_ribbons.append(ribbon)
-
-
-func _clear() -> void:
-	for ribbon: ChoiceRibbon in _ribbons:
-		_cards.remove_child(ribbon)
-		ribbon.queue_free()
-	_ribbons.clear()
-
-
-func _place() -> void:
-	var y: float = CARDS_AT.y
-	for k: int in _ribbons.size():
-		_ribbons[k].position = Vector2(_cards.size.x * 0.5 + CARDS_AT.x + CARD_STEP * k, y)
-		y += _ribbons[k].size.y + CARD_GAP
-	if _back != null:
-		_back.position = _header.mini_position(_back.size)
-
-
-# Il poster mostra il mostro in evidenza; per l'Evoluzione, com'è adesso e come diventa.
-func _light(index: int) -> void:
-	for k: int in _ribbons.size():
-		_ribbons[k].lit = k == index
-	if _page == Page.PLACE:
-		_poster.show_before(null, "")
-		var joins: bool = index == 0 and _entering != null
-		_poster.show_choice(_entering.primary_type.color if joins else _prize.color.darkened(0.3), _entering.sprite_at(_stages[0]) if joins else null, PackedColorArray() if joins else PackedColorArray([Color.WHITE]),
-				_entering.name_at(_stages[0]) if joins else "Un posto vuoto", "%s · stadio %d" % [_entering.primary_type.display_name, _stages[0] + 1] if joins else "", _prize.sentence)
-		return
-	var shown: int = _monster if _page == Page.MOVE else index
-	var data: MonsterData = _squad[shown]
-	var stage: int = _stages[shown]
-	var grows: bool = _prize.kind == ZonesPrizeData.Kind.EVOLUTION and _levels == 0 and stage + 1 < data.stages.size()
-	_poster.show_before(data.sprite_at(stage) if grows else null, data.name_at(stage) if grows else "")
-	var detail: String = _prize.sentence
-	if _page == Page.MOVE:
-		detail = "%s: %s" % [_moves[index].display_name, TechniqueInfo.describe(_moves[index], _moves[index].element_in(data, stage))]
-	_poster.show_choice(data.primary_type.color, data.sprite_at(stage + 1 if grows else stage), PackedColorArray(), data.name_at(stage + 1 if grows else stage),
-			"%s · stadio %d" % [data.primary_type.display_name, stage + (2 if grows else 1)], detail)
-
-
-# Pieno fin sopra la striscia dei mostri, che resta accesa.
-func _draw_veil() -> void:
-	var view: Vector2 = _veil.size
-	var full: float = maxf(view.y - VEIL_FULL_ABOVE, 0.0)
-	var ends: float = maxf(view.y - VEIL_ENDS_ABOVE, full)
-	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL)
-	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
-			PackedColorArray([VEIL, VEIL, Color(VEIL, 0.0), Color(VEIL, 0.0)]))
+# Una figurina: i suoi fatti, detti in breve sotto la lama; quella guardata li dice tutti.
+func _add(facts: ChoiceFacts, picture: Texture2D, tones: EnamelTones, enabled: bool) -> void:
+	_facts.append(facts)
+	var colors: EnamelConfig = Enamel.CONFIG
+	var one: ZonesPrizeBoard.Entry = ZonesPrizeBoard.Entry.new()
+	one.name = facts.title
+	one.picture = picture
+	one.tones = tones
+	one.enabled = enabled
+	var numbers: PackedStringArray = PackedStringArray()
+	for row: PackedStringArray in facts.rows:
+		if _page == Page.WHO:
+			numbers.append("%s %s%s" % [row[0].to_lower(), row[1] + " › " if row[1] != "" else "", row[2]])
+	if not enabled:
+		one.short.append([facts.tag, colors.bright])
+		one.full.append([facts.tag, colors.bright])
+		if facts.who != "":
+			one.full.append([facts.who.to_lower(), colors.paper])
+	else:
+		one.short.append([facts.sentence.trim_suffix("."), Color(0.9, 0.88, 0.94)])
+		if facts.who != "" and not facts.rows.any(func(row: PackedStringArray) -> bool: return row[0] == "Stadio"):
+			numbers.insert(0, facts.who.to_lower())
+		# "Diventa X" lo dice già il nome sulla lama; per i posti la frase serve.
+		if _page == Page.PLACE:
+			one.full.append([facts.sentence, colors.paper])
+	if not numbers.is_empty() and enabled:
+		one.full.append([" · ".join(numbers), colors.paper])
+	_entries.append(one)

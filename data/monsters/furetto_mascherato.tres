@@ -34,6 +34,8 @@
 [ext_resource type="Resource" path="res://data/passives/battistrada.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/assolo.tres" id="passive_3"]
 
+[ext_resource type="Resource" path="res://data/moves/fire/backdraft.tres" id="mix_backdraft"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -121,6 +123,7 @@ goal_text = "nemici morti mentre bruciano"
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(0, 44, 140, 140)
 display_name = "Scintillo"
 sprite = ExtResource("6")
 rig = "res://data/rig/furetto_1.tres"
@@ -133,6 +136,7 @@ ardor_glow_point = Vector2(0.14, 0.4)
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(0, 140, 118, 116)
 display_name = "Mascardo"
 sprite = ExtResource("7")
 rig = "res://data/rig/furetto_2.tres"
@@ -147,6 +151,7 @@ evolution_level = 5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(0, 40, 160, 150)
 display_name = "Fioretto"
 sprite = ExtResource("8")
 rig = "res://data/rig/furetto_3.tres"
@@ -172,6 +177,12 @@ script = ExtResource("m1_1")
 move = ExtResource("mix_hit_and_run")
 planned_name = "Hit and Run"
 level = 7
+
+[sub_resource type="Resource" id="row_backdraft"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_backdraft")
+planned_name = "Backdraft"
+level = 8
 
 [resource]
 script = ExtResource("1")
@@ -215,7 +226,7 @@ ardor_glow_size = 0.3
 ardor_glow_strength = 0.9
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_pass_the_torch"), SubResource("level_2"), SubResource("row_hit_and_run"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_pass_the_torch"), SubResource("level_2"), SubResource("row_hit_and_run"), SubResource("row_backdraft"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_3")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

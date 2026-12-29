@@ -2,8 +2,8 @@ class_name ZonesGiantHud
 extends CanvasLayer
 ## La barra del gigante (docs/PIANO_TANA.md): al centro dello schermo manda il nome e le tacche
 ## di Squilibrio, fra gli avvisi cosa fare adesso (un pericolo, mentre sta per colpire). Le
-## tacche restano anche nel Focus, perché è lì che serve sapere quante ne mancano: quelle, e i
-## numeri sulla zampa, si disegnano qui. I conti sono di ZonesGiant.
+## tacche restano anche nel Focus, perché è lì che serve sapere quante ne mancano: la stessa barra
+## (un HudCenter suo, nella banda nera in alto) e i numeri sulla zampa si disegnano qui. I conti sono di ZonesGiant.
 
 ## Per le zone dello schermo di gioco (Hud).
 signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
@@ -11,19 +11,14 @@ signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessa
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 
-const NOTCH: Vector2 = Vector2(38.0, 22.0)
-const NOTCH_GAP: float = 6.0
 ## Sopra le bande nere del Focus (45) e l'HUD (50), sotto la mira (55).
 const LAYER: int = 52
-const FOCUS_UP: float = 92.0
 const STRUCK_SECONDS: float = 1.1
 const STRUCK_HEIGHT: float = 4.0
-const EMPTY: Color = Color(0.13, 0.1, 0.17, 0.92)
 const FULL: Color = Color(1.0, 0.82, 0.29)
 const DANGER: Color = Color(1.0, 0.55, 0.15)
 const RAGE: Color = Color(1.0, 0.25, 0.25)
 const OPEN: Color = Color(0.45, 0.95, 0.55)
-const PULSE_SPEED: float = 3.0
 
 
 class Sheet:
@@ -45,12 +40,12 @@ class Floats:
 
 var _sheet: Sheet
 var _floats: Floats
+var _bar: HudCenter
 var _camera_busy: bool = false
 var _phase: ZonesGiant.Phase = ZonesGiant.Phase.HIDDEN
 var _share: float = 0.0
 var _hits: int = 0
 var _most: int = 10
-var _pulse: float = 0.0
 var _choosing: bool = false
 var _focus: bool = false
 var _missed: bool = true
@@ -72,6 +67,9 @@ func _ready() -> void:
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_sheet)
+	_bar = HudCenter.new()
+	_bar.visible = false
+	_sheet.add_child(_bar)
 	_floats = Floats.new()
 	_floats.hud = self
 	_floats.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,7 +78,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_pulse = maxf(_pulse - delta * PULSE_SPEED, 0.0)
 	_struck_left = maxf(_struck_left - delta, 0.0)
 	_sheet.modulate.a = move_toward(_sheet.modulate.a, 0.0 if _camera_busy and not _focus else 1.0, delta / HudCurtain.FADE_SECONDS)
 	_sheet.queue_redraw()
@@ -118,8 +115,6 @@ func on_slammed(at: Vector2, hit_tamer: bool) -> void:
 
 
 func on_stagger_changed(hits: int, maximum: int) -> void:
-	if hits > _hits:
-		_pulse = 1.0
 	_hits = hits
 	_most = maximum
 
@@ -171,7 +166,7 @@ func shown() -> String:
 func line() -> String:
 	match _phase:
 		ZonesGiant.Phase.RISING:
-			return "La terra trema: esci dal cerchio!"
+			return config.boss.body.rise_warning if config.boss.body != null else "La terra trema: esci dal cerchio!"
 		ZonesGiant.Phase.DOZING:
 			return "È intontito: colpiscilo con le mosse!"
 		ZonesGiant.Phase.RAGING:
@@ -218,9 +213,12 @@ func _speak() -> void:
 		bar.lit = _hits
 		# Il segno di metà barra: da lì in poi si arrabbia.
 		bar.half = ceili(_most * config.giant_rage_at)
-		bar.half_color = RAGE if _angry else ElectricUi.style().white
+		bar.half_color = RAGE if _angry else Enamel.CONFIG.paper
+		bar.line = "Infuriato: due colpi di fila" if _angry else "A metà si infuria"
 		task = _task_message()
 	message_told.emit(HudMessage.Zone.CENTER, &"giant", bar)
+	_bar.put(&"giant", bar)
+	_bar.visible = bar != null and _focus
 	message_told.emit(HudMessage.Zone.NOTICE, &"giant", task)
 
 
@@ -236,6 +234,8 @@ func _task_message() -> HudMessage:
 	if _phase in [ZonesGiant.Phase.WARNING, ZonesGiant.Phase.RISING, ZonesGiant.Phase.RAGING]:
 		message.color = DANGER
 		message.danger = true
+		if not message.title.ends_with("!"):
+			message.title += "!"
 	elif _phase == ZonesGiant.Phase.STUCK or _phase == ZonesGiant.Phase.DOZING:
 		message.color = OPEN
 		message.share = 1.0 - _share  # quanto resta dell'apertura
@@ -251,32 +251,16 @@ func _is_shown() -> bool:
 
 func _draw_on(canvas: Control) -> void:
 	if _is_shown() and _focus:
-		_draw_focus(canvas)
+		_draw_aim(canvas)
 
 
-# Nel Focus in alto a destra c'è la costellazione: le tacche vanno nella banda nera in basso, in mezzo
-# (negli angoli ci sono gli spicchi, sotto l'esperienza).
-func _draw_focus(canvas: Control) -> void:
-	var from: Vector2 = Vector2((canvas.size.x - _most * (NOTCH.x + NOTCH_GAP)) * 0.5, canvas.size.y - FOCUS_UP)
-	_draw_notches(canvas, from)
-	ElectricUi.letters(canvas, ElectricUi.small_font(), from + Vector2(0.0, 44.0), "%s: %d tacche su %d" % [config.boss.title(), _hits, _most], 21, ElectricUi.style().white)
+# Quante tacche farebbe la mossa che si sta mirando, sopra la zampa.
+func _draw_aim(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if aim_line() == "" or camera == null or camera.is_position_behind(_aim_at):
 		return
-	var at: Vector2 = camera.unproject_position(_aim_at).clamp(Vector2(300.0, 190.0), canvas.size - Vector2(300.0, 160.0))
-	ElectricUi.say(canvas, at, aim_line(), 34, FULL, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, 1.0)
-
-
-func _draw_notches(canvas: Control, from: Vector2) -> void:
-	# Il segno di metà barra: da lì in poi si arrabbia.
-	var half: float = from.x + ceilf(_most * config.giant_rage_at) * (NOTCH.x + NOTCH_GAP) - NOTCH_GAP * 0.5
-	canvas.draw_rect(Rect2(half - 1.5, from.y - 5.0, 3.0, NOTCH.y + 10.0), RAGE if _angry else ElectricUi.style().white)
-	for k: int in _most:
-		var box: Rect2 = Rect2(from + Vector2(k * (NOTCH.x + NOTCH_GAP), 0.0), NOTCH)
-		var lit: bool = k < _hits
-		if lit and k >= _hits - 2:
-			box = box.grow(5.0 * _pulse)
-		canvas.draw_colored_polygon(ElectricUi.shape(box, 6.0), FULL.lerp(Color.WHITE, _pulse) if lit else EMPTY)
+	var at: Vector2 = camera.unproject_position(_aim_at).clamp(Vector2(300.0, 230.0), canvas.size - Vector2(300.0, 160.0))
+	HudPiece.strip(canvas, at, aim_line(), 42, FULL)
 
 
 # Quante tacche ha fatto l'ultima mossa, sopra la zampa.
@@ -286,4 +270,4 @@ func _draw_struck(canvas: Control) -> void:
 		return
 	var gone: float = 1.0 - _struck_left / STRUCK_SECONDS
 	var at: Vector2 = camera.unproject_position(_struck_at) - Vector2(0.0, 40.0 * ease(gone, 0.4))
-	ElectricUi.say(canvas, at, _struck, 44, FULL, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, minf(_struck_left * 3.0, 1.0))
+	Enamel.write(canvas, at, _struck, 62, Color(FULL, minf(_struck_left * 3.0, 1.0)), 0.5, -0.04)

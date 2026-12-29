@@ -1,6 +1,6 @@
 extends "res://scripts/ui/duel_help_test.gd"
 ## Prova delle scene degli interventi (docs/PIANO_INTERVENTI.md, passo N3), col
-## duello vero: con tutte e 90 le mosse, su ogni bersaglio e con 2, 3 e 4 mostri,
+## duello vero: con tutte e 90 le mosse, su ogni bersaglio e con 1, 2, 3 e 4 mostri,
 ## chi aiuta si vede e fa la sua parte, la camera è ferma, i numeri arrivano col
 ## colpo e tutti tornano al loro posto; le inquadrature; chi va KO in mezzo;
 ## l'attacco speciale.
@@ -17,6 +17,10 @@ const Style = DuelIntervention.Style
 const TAMER: int = -1
 ## Da quando si conferma a quando si va avanti, oltre ai secondi dei colpi.
 const LONGEST: float = 3.4
+## Coi colpi in arrivo la camera sempre in movimento va al più così svelta (unità al
+## secondo), e sposta il bersaglio di così poco (1 = mezza altezza dello schermo).
+const GLIDE: float = 6.0
+const DRIFT: float = 1.0
 
 var _movie: bool = false
 
@@ -53,7 +57,7 @@ func _check_moves(part: Vector2i) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files.sort()
-	_check("ci sono tutte le mosse", files.size() == 108, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 116, str(files.size()))
 	for n: int in files.size():
 		if n % part.y != part.x - 1:
 			continue
@@ -75,6 +79,8 @@ class Seen extends RefCounted:
 	var struck_late: bool = true
 	var strikes: int = 0
 	var moved: bool = false
+	var fastest: float = 0.0
+	var drifted: float = 0.0
 	var shown: bool = true
 	var in_place: bool = true
 	var hits: int = 0
@@ -123,6 +129,8 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 	var seen: Seen = Seen.new()
 	var camera: DuelCamera = _stage.camera()
 	var eye: Array[Vector3] = [Vector3.INF]
+	var last: Vector3 = Vector3.INF
+	var first: Vector2 = Vector2.ZERO
 	_duel.boss_attack_started.connect(func(_a: BossAttackData, _i: int) -> void:
 		seen.started = true
 		eye[0] = Vector3.INF)
@@ -152,7 +160,18 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 		if seen.started and not seen.finished:
 			if eye[0] == Vector3.INF:
 				eye[0] = camera.global_position
-			seen.moved = seen.moved or not camera.global_position.is_equal_approx(eye[0]) or not camera.is_held()
+			if _stage.numbers().flow == null:
+				seen.moved = seen.moved or not camera.global_position.is_equal_approx(eye[0]) or not camera.is_held()
+			else:
+				# Sempre in movimento: gira piano attorno a chi prende il colpo, che si sposta poco sullo schermo.
+				var place: DuelShot = camera.place()
+				var spot: Vector2 = place.seen(_stage.own_place(on), _stage.figure_of(on).side, 0.84).get_center()
+				if last != Vector3.INF:
+					seen.fastest = maxf(seen.fastest, place.eye().distance_to(last) * 60.0)
+					seen.drifted = maxf(seen.drifted, spot.distance_to(first))
+				else:
+					first = spot
+				last = place.eye()
 			# Chi aiuta da lontano può farsi da parte: si è visto mentre si caricava.
 			seen.shown = seen.shown and _stage.is_seen(on) and (_stage.is_seen(who) or not (runs or help.takes()))
 		# Un attimo di quiete fra i colpi e quello che succede dopo non è la fine.
@@ -165,7 +184,10 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 		attack += delay
 	var long: float = seen.frames / 60.0 - attack
 	_check("%s: l'attacco si gioca" % called, seen.started and seen.finished and seen.hits > 0, str(seen.hits))
-	_check("%s: coi colpi la camera è ferma" % called, not seen.moved)
+	if _stage.numbers().flow == null:
+		_check("%s: coi colpi la camera è ferma" % called, not seen.moved)
+	else:
+		_check("%s: coi colpi la camera gira piano" % called, seen.fastest > 0.05 and seen.fastest < GLIDE and seen.drifted < DRIFT, "%.1f unità/s, bersaglio spostato di %.2f" % [seen.fastest, seen.drifted])
 	_check("%s: si vedono chi aiuta e il bersaglio" % called, seen.shown)
 	_check("%s: chi aiuta è dove deve essere quando arrivano i colpi" % called, seen.in_place)
 	_check("%s: nessun anello" % called, not ring)
@@ -181,7 +203,7 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 # --- Le inquadrature: chi è dentro, chi copre chi ---
 
 func _check_views() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for on: int in range(-1, count):
 			for stage: int in [1, 3]:
 				await _view_of(count, on, stage)
@@ -348,6 +370,9 @@ func _check_special() -> void:
 	_duel.hit_launched.connect(func(_h: int, _s: float, _c: Color) -> void: hits[0] += 1)
 	_press(&"pick_1")
 	_check("arriva l'anello", await _wait_ring())
+	# La camera sempre in movimento ci mette un attimo a fermarsi, senza strappo.
+	if _stage.numbers().flow != null:
+		await get_tree().create_timer(_stage.numbers().flow.still_seconds + 0.04).timeout
 	var eye: Vector3 = _stage.camera().global_position
 	var still: bool = true
 	while _hud.state.ring >= 0:

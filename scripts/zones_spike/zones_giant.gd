@@ -57,6 +57,8 @@ signal fan_struck(a: Vector2, b: Vector2, hole: float, degrees: float, damage: f
 signal strike_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
+## Quanto si spegne la luna mentre sta per arrivare (0-1; solo chi arriva col buio).
+signal dimmed(amount: float)
 ## La tana: il domatore è entrato, non può uscire, la camera tiene dentro tutti e due,
 ## l'orologio delle 20:00 è fermo.
 signal arena_entered(index: int)
@@ -126,6 +128,8 @@ var _next: int = 0
 var _again: bool = false
 var _angry: bool = false
 var _rumble_left: float = 0.0
+# Da quanti secondi sta per arrivare.
+var _risen: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer: Vector2 = Vector2.ZERO
 var _monsters: PackedVector2Array = PackedVector2Array()
@@ -158,7 +162,8 @@ func _process(delta: float) -> void:
 	match phase:
 		Phase.RISING:
 			_rumble_left -= sim_delta
-			if _rumble_left <= 0.0:
+			_risen += sim_delta
+			if _rumble_left <= 0.0 and not _is_dark():
 				_rumble_left = RUMBLE_EVERY
 				shaken.emit(config.giant_shake.x * RUMBLE_SHARE)
 			if _scene:
@@ -168,6 +173,8 @@ func _process(delta: float) -> void:
 				_burst_out()
 				if phase == Phase.DONE:
 					return
+			if _is_dark():
+				_darken()
 		Phase.DOZING:
 			# Come a zampa piantata: aspetta che la raffica finisca.
 			if _left <= 0.0 and not _scene:
@@ -273,8 +280,7 @@ func on_entrance_ended(at: Vector2) -> void:
 func on_time_ran_out() -> void:
 	if phase > Phase.BURIED:
 		return
-	var most: float = maxf(arena.size * 0.5 - config.lair_radius - ARRIVES.y, 0.0)
-	_home = _tamer.clamp(Vector2.ONE * -most, Vector2.ONE * most)
+	_home = arena.clamped(_tamer, config.lair_radius + ARRIVES.y)
 	_at = _home + (_tamer - _home).limit_length(config.lair_radius * 0.5)
 	_paw = _at
 	_shape = TechniqueData.Shape.CIRCLE
@@ -287,7 +293,8 @@ func on_time_ran_out() -> void:
 	hostile_ground_changed.emit(true)
 	arena_entered.emit(-1)
 	surfaced.emit(_home)
-	sound_wanted.emit(slam_sound)
+	_risen = 0.0
+	sound_wanted.emit(_rise_sound())
 	_begin(Phase.RISING, config.giant_rise)
 
 
@@ -449,11 +456,13 @@ func _burst_out() -> void:
 	var hit: bool = _inside(_tamer)
 	_hurt_monsters(config.giant_damage * _damage)
 	area_struck.emit(_at, _at, _size, config.giant_crush, Vector2.ZERO, config.giant_lift_height, _pass)
-	sound_wanted.emit(slam_sound)
-	shaken.emit(config.giant_shake.y)
+	if not _is_dark():
+		sound_wanted.emit(slam_sound)
+		shaken.emit(config.giant_shake.y)
 	if hit:
 		tamer_struck.emit(config.giant_damage * _damage)
 	if phase == Phase.DONE:
+		dimmed.emit(0.0)
 		return
 	# Attorno non c'era più nessuno: i suoi arrivano in tanti insieme.
 	var posts: PackedVector2Array = PackedVector2Array()
@@ -461,7 +470,23 @@ func _burst_out() -> void:
 		posts.append(Vector2.from_angle(_rng.randf() * TAU) * (config.lair_radius - ORDER_INSIDE))
 	_call(posts)
 	_begin(Phase.ENTERING, 1.0)
+	dimmed.emit(0.0)
 	rise_wanted.emit(_at)
+
+
+# Chi arriva col buio (BossBodyData): la luna si spegne, e niente terra che trema.
+func _is_dark() -> bool:
+	return config.boss.body != null and config.boss.body.comes_in_dark()
+
+
+func _rise_sound() -> SoundData:
+	var body: BossBodyData = config.boss.body
+	return body.rise_sound if body != null and body.rise_sound != null else slam_sound
+
+
+func _darken() -> void:
+	if phase == Phase.RISING:
+		dimmed.emit(config.boss.body.rise_darkness(_risen, INF if _scene else _left, config.giant_rise))
 
 
 # Piano verso il domatore, finché non è abbastanza vicino, senza uscire dalla tana.
@@ -651,6 +676,7 @@ func _end() -> void:
 	if phase == Phase.DONE:
 		return
 	phase = Phase.DONE
+	dimmed.emit(0.0)
 	phase_changed.emit(phase)
 	_tell_marks()
 
@@ -681,7 +707,7 @@ func _call(posts: PackedVector2Array) -> void:
 	band_wanted.emit(BAND, _home, posts, element, config.element_share, config.giant_stage_two)
 
 
-# L'area che sta per colpire (arancio), o la zampa da colpire (verde), che si svuota.
+# L'area che sta per colpire (rossa), o la zampa da colpire (verde), che si svuota.
 func _tell_marks() -> void:
 	var marks: Array[ZonesTricks.Mark] = []
 	if phase == Phase.WARNING or phase == Phase.RISING:
@@ -689,6 +715,9 @@ func _tell_marks() -> void:
 		mark.a = _a
 		mark.b = _b
 		mark.harms = true
+		mark.is_boss = true
+		if phase == Phase.RISING and config.boss.body != null:
+			mark.look = config.boss.body.rise_look
 		mark.share = 1.0 - _left / _length
 		mark.size = _size
 		if _shape == TechniqueData.Shape.LINE:
@@ -704,6 +733,7 @@ func _tell_marks() -> void:
 		mark.a = _paw
 		mark.b = _paw
 		mark.size = config.paw_radius
+		mark.is_boss = true
 		mark.share = _left / _length
 		marks.append(mark)
 	if not marks.is_empty() or _drew:

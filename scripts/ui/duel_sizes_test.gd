@@ -1,12 +1,12 @@
 extends Node
 ## Prova del passo R2 della riserva (docs/PIANO_RISERVA.md): il duello col
-## boss con 2, 3 e 4 mostri. Usa la scena vera del duello, a passi: ogni
+## boss con 1, 2, 3 e 4 mostri. Usa la scena vera del duello, a passi: ogni
 ## mostro ha il suo turno, si vede, sta in un posto suo, dentro lo schermo e
 ## libero da lista e riquadri; il boss lo prende di mira dove sta davvero; si
 ## perde solo quando sono KO tutti.
 ## Opzioni dopo "--":
 ##   --quit-at-end        si chiude dopo i controlli (codice 1 se qualcosa non va)
-##   --pose=2|3|4         niente controlli: mostra il duello con tanti mostri
+##   --pose=1|2|3|4        niente controlli: mostra il duello con tanti mostri
 ##   --moment=pick|boss   con --pose: la scelta della mossa, o il boss che mira
 ##                        all'ultimo mostro
 ##   --target=N           con --moment=boss: a chi mira (-1 = il domatore); se no
@@ -63,15 +63,15 @@ func _ready() -> void:
 		elif arg.begins_with("--move="):
 			move = arg.trim_prefix("--move=")
 	if move != "":
-		await _show_drawing(maxi(pose, 2), move, shot)
+		await _show_drawing(maxi(pose, 1), move, shot)
 		return
 	if pose > 0:
 		await _show_pose(pose, moment, target if target > -2 or moment != "boss" else pose - 1, shot)
 		return
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _check_size(count)
 	await _check_figures()
-	print("Duello con 2, 3 e 4 mostri: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	print("Duello con 1, 2, 3 e 4 mostri: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
 
@@ -242,7 +242,7 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 func _check_wide(count: int) -> void:
 	_stage.call("_show_only", DuelStage.EVERYONE, 0.0)
 	for chosen: int in count:
-		_look(_stage.config.leaning(_stage.place_of(chosen)))
+		_look(_stage.numbers().leaning(_stage.place_of(chosen)))
 		var who: String = "%d mostri, generale sul %d" % [count, chosen + 1]
 		var boss: Rect2 = _boss_body()
 		var eyes: Array[Rect2] = _boss_eyes()

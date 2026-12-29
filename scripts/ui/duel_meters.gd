@@ -11,6 +11,16 @@ var _beat: float = 0.0
 var _was_full: bool = true
 
 
+# L'anello da premere si legge anche quando il resto è via.
+func gone() -> float:
+	return 0.0 if state != null and state.ring >= 0 else super()
+
+
+# Quando il domatore si concentra, della casella in basso a destra resta il Focus.
+func _is_out() -> bool:
+	return super() and not state.focus_stays
+
+
 func refresh() -> void:
 	super()
 	var full: bool = state.focus >= state.focus_max
@@ -36,9 +46,15 @@ func _is_calling() -> bool:
 
 
 func _paint() -> void:
+	if state.away and state.ring >= 0:
+		_paint_guard()
+		return
 	# Durante l'allarme no: intervenire non costa niente, e l'All-Out lì non si usa.
 	if not state.is_playing() and not state.alarm:
+		if state.focus_stays:
+			_lay(-position)
 		_paint_focus()
+		_lay(Vector2.ZERO)
 		_paint_all_out()
 	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and (state.ring >= 0 or not state.with_help):
 		_paint_guard()
@@ -49,7 +65,7 @@ func _paint() -> void:
 ## I tasti di adesso: [tasto, cosa fa].
 func _keys() -> Array[Array]:
 	if state.ended:
-		return [["R", "ricomincia"], ["ESC", "torna al gioco"]]
+		return [["R", "ricomincia"], ["ESC", "esci"]]
 	if state.is_playing():
 		return [["INVIO", "tieni premuto: più veloce"], ["ESC", "esci"]]
 	if state.side == DuelSystem.Side.BOSS and not state.helping:
@@ -60,8 +76,12 @@ func _keys() -> Array[Array]:
 		return [["A / D", "chi agisce"], ["INVIO", "scegli l'ordine" if state.is_tamer_picked() else "scegli la mossa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
 	if state.targeting:
 		return [[pick, "oppure"], [numbers, "chi" if state.ordering else "su chi"], ["ESC", "indietro"]]
+	if state.covering:
+		return [[pick, "oppure"], ["1-%d" % (state.names.size() - 1), "chi coprire"], ["ESC", "indietro"]]
 	if state.helping:
-		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+		var calls: Array[Array] = [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+		# Un mostro solo: non c'è nessun altro da chiamare.
+		return calls.slice(1) if state.setup.fighters.size() == 1 else calls
 	var keys: Array[Array] = [[pick, "oppure"], [numbers, ("chi entra" if state.asks_who_enters() else "che ordine") if state.ordering else "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "indietro" if state.asks_who_enters() else "vedi tutti"]]
 	keys.push_front(["A / D", "un altro"])
 	return keys

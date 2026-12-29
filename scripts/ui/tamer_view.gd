@@ -1,8 +1,8 @@
 class_name TamerView
 extends SubViewport
 ## Il domatore con addosso quello che si è scelto, in un piccolo mondo suo fuori dalla partita, di cui si usa
-## l'immagine: intero e che gira per il guardaroba (show_look), o il busto fermo per il suo ritratto nel duello
-## (portrait), o fermo in piedi accanto agli altri nella prima schermata (stand). Disegna solo mentre serve: chi apre chiama stop quando chiude. Gira a tempo reale.
+## l'immagine: il busto fermo per il suo ritratto nel duello (portrait), o fermo in piedi accanto agli altri nella
+## prima schermata (stand). Disegna solo mentre serve: chi apre chiama stop quando chiude. Gira a tempo reale.
 
 const MODEL: PackedScene = preload("res://scenes/tamer_model.tscn")
 const PIXELS: int = 900
@@ -10,9 +10,8 @@ const PIXELS: int = 900
 const FULL_TALL: float = 2.5
 const FULL_MIDDLE: float = 1.13
 const FULL_TILT: float = 9.0
-## Da dove comincia a girare: un po' prima di stare di fronte.
-const FIRST_TURN: float = -20.0
-const TURN_SPEED: float = 32.0
+## Dove finiscono i piedi in quell'immagine, in parti dell'altezza.
+const FEET: float = 0.955
 const AIM_FOLLOW: float = 7.0
 ## Il ritratto, come quelli del forno (tools/tamer_wardrobe.py, bust): lato, angolo, filo chiaro attorno, da dove
 ## a dove arriva; se la testa è alta si allarga.
@@ -34,11 +33,10 @@ var pixels: int = PIXELS
 
 var _model: TamerModel
 var _camera: Camera3D
-var _turn: float = FIRST_TURN
+var _turn: float = 0.0
 var _shown: TamerLook
 # Dove si volta quando sta fermo in piedi, e chi è vestito adesso.
 var _aim: float = 0.0
-var _is_standing: bool = false
 var _class: ClassData
 
 
@@ -62,27 +60,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _is_standing:
-		_face(rad_to_deg(lerp_angle(deg_to_rad(_turn), deg_to_rad(_aim), 1.0 - exp(-AIM_FOLLOW * delta))))
-	else:
-		_face(_turn + TURN_SPEED * delta)
-
-
-## Lo mostra intero, vestito così; se ha cambiato qualcosa riparte di fronte, perché si veda.
-func show_look(look: TamerLook, tamer_class: ClassData) -> void:
-	if _shown == null or not _shown.is_same(look):
-		_turn = FIRST_TURN
-	_shown = look.copy()
-	_dress(look, tamer_class)
-	_face(_turn)
-	if not is_running():
-		_run(true)
+	_face(rad_to_deg(lerp_angle(deg_to_rad(_turn), deg_to_rad(_aim), 1.0 - exp(-AIM_FOLLOW * delta))))
 
 
 ## In piedi, vestito così, voltato di tanti gradi (aim): non gira, ma respira e si guarda attorno.
 ## Quando disegna lo dice hold.
 func stand(look: TamerLook, tamer_class: ClassData) -> void:
-	_is_standing = true
 	if _shown != null and _shown.is_same(look) and _class == tamer_class:
 		return
 	_shown = look.copy()
@@ -102,7 +85,6 @@ func hold(on: bool) -> void:
 
 
 func stop() -> void:
-	_turn = FIRST_TURN
 	_run(false)
 
 
@@ -119,7 +101,7 @@ func portrait(look: TamerLook, tamer_class: ClassData) -> Texture2D:
 	if DisplayServer.get_name() == "headless":
 		return null
 	_dress(look, tamer_class)
-	var top: float = maxf(FACE_TOP, _head_top(look, tamer_class) + FACE_ROOM)
+	var top: float = maxf(FACE_TOP, top_of(look.pieces(tamer_class, _model.wardrobe), [TamerPieceData.Slot.HEAD]) + FACE_ROOM)
 	var tall: float = top - FACE_LOW
 	eyes = Vector2(0.5 + EYES.x / tall, (top - EYES.y) / tall)
 	# Disegnato grande e poi rimpicciolito, così i bordi sono puliti.
@@ -155,12 +137,14 @@ func _dress(look: TamerLook, tamer_class: ClassData) -> void:
 	_model.shade(&"shadow_color", Color.TRANSPARENT)
 
 
-# Quanto è alta la testa che porta: il modello è in piedi, come l'ha fatto il forno.
-func _head_top(look: TamerLook, tamer_class: ClassData) -> float:
-	var head: Node = look.pieces(tamer_class, _model.wardrobe)[TamerPieceData.Slot.HEAD].model.instantiate()
-	var mesh: MeshInstance3D = head.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var top: float = mesh.mesh.get_aabb().end.y
-	head.free()
+## Quanto sono alti questi pezzi: il modello è in piedi, come l'ha fatto il forno.
+static func top_of(pieces: Array[TamerPieceData], slots: Array[int]) -> float:
+	var top: float = 0.0
+	for slot: int in slots:
+		var part: Node = pieces[slot].model.instantiate()
+		var mesh: MeshInstance3D = part.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		top = maxf(top, mesh.mesh.get_aabb().end.y)
+		part.free()
 	return top
 
 
@@ -172,6 +156,7 @@ func _run(on: bool) -> void:
 
 func _frame(pixels: int, tall: float, middle: float, tilt: float) -> void:
 	size = Vector2i.ONE * pixels
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = tall
 	_camera.basis = Basis(Vector3.RIGHT, -deg_to_rad(tilt))
 	_camera.position = Vector3.UP * middle + _camera.basis.z * 6.0

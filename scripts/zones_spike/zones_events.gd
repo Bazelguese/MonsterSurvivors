@@ -16,7 +16,8 @@ class Show:
 	## Dov'è (la caccia: la roccaforte da cui viene), e da che parte rispetto al domatore.
 	var at: Vector2 = Vector2.ZERO
 	var side: String = ""
-	var place: String = ""
+	## Il luogo di cui parla, se ce n'è uno (nelle frasi va col suo articolo: StrongholdData.after).
+	var home: StrongholdData
 	var left: float = 0.0
 	var total: float = 1.0
 	var count: int = 0
@@ -110,6 +111,8 @@ signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 
 @export var config: ZonesConfig
+## La forma della mappa, se ha bordo e ostacoli (vuoto = il campo aperto della brughiera).
+@export var map_shape: MapShape
 @export var call_sound: SoundData
 @export var charge_sound: SoundData
 
@@ -528,8 +531,8 @@ func _call(event: ZonesEventData) -> void:
 			if _target < 0:
 				return  # sono tutte libere: non ha senso
 			_show.at = config.strongholds[_target].center
-			_show.place = config.strongholds[_target].display_name
-			told.emit("Un guardiano ti cerca", "Lascia %s: arriva fra %d secondi" % [_show.place, roundi(event.call_seconds)], event.color)
+			_show.home = config.strongholds[_target]
+			told.emit("Un guardiano ti cerca", "Lascia %s: arriva fra %d secondi" % [_show.home.after(""), roundi(event.call_seconds)], event.color)
 		ZonesEventData.Kind.CHARGE:
 			_show.at = _plain()
 			if _pack <= 0:
@@ -554,9 +557,9 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.ASSAULT:
 			_target = _besieger()
 			_show.at = config.strongholds[_target].center
-			_show.place = config.strongholds[_target].display_name
+			_show.home = config.strongholds[_target]
 			_show.size = floori(_armies[_target] * config.assault_share)
-			told.emit("Assalto da %s!" % _show.place, "Escono in %d: arrivano da due lati fra %d secondi" % [_show.size, roundi(event.call_seconds)], event.color)
+			told.emit("Assalto %s!" % _show.home.after("da"), "Escono in %d: arrivano da due lati fra %d secondi" % [_show.size, roundi(event.call_seconds)], event.color)
 			host_called.emit(event, _show.at, _show.size)
 		ZonesEventData.Kind.MOON:
 			_show.at = _tamer
@@ -564,20 +567,20 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.STORM:
 			_target = _closest_standing()
 			_show.at = config.strongholds[_target].center
-			_show.place = config.strongholds[_target].display_name
-			told.emit("Il temporale si ferma", "Le nuvole corrono su %s" % _show.place, event.color)
+			_show.home = config.strongholds[_target]
+			told.emit("Il temporale si ferma", "Le nuvole corrono %s" % _show.home.after("su"), event.color)
 			storm_called.emit(_show.at, event.call_seconds)
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
-			told.emit("Sale la nebbia", "Avvicinati a %s: fra %d secondi non ti vedranno" % [_show.place, roundi(event.call_seconds)], event.color)
+			told.emit("Sale la nebbia", "Avvicinati %s: fra %d secondi non ti vedranno" % [_show.home.after("a"), roundi(event.call_seconds)], event.color)
 		ZonesEventData.Kind.RARE:
 			_draw_road()
 			told.emit("Una creatura rara!", "%s passerà %s: tagliale la strada" % [event.line.monster.name_at(0), ZonesErrands.side_of(_tamer, _show.at)], event.color)
 		ZonesEventData.Kind.COLOSSUS:
 			_target = _closest_freed()
-			_show.place = config.strongholds[_target].display_name
+			_show.home = config.strongholds[_target]
 			_draw_march(config.strongholds[_target].center)
-			told.emit("Arriva il Colosso!", "Marcia su %s con %d nemici: è %s" % [_show.place, _show.size, ZonesErrands.side_of(_tamer, _show.at)], event.color)
+			told.emit("Arriva il Colosso!", "Marcia %s con %d nemici: è %s" % [_show.home.after("su"), _show.size, ZonesErrands.side_of(_tamer, _show.at)], event.color)
 		ZonesEventData.Kind.MUSTER:
 			_aim_fog(_closest_holding())
 			told.emit("L'ultimo schieramento", "Fra %d secondi escono tutti gli eserciti" % roundi(event.call_seconds), event.color)
@@ -646,14 +649,14 @@ func _run_call() -> void:
 			if _show.left <= 0.0:
 				_begin()
 				army_thinned.emit(_target, config.storm_keeps)
-				told.emit("Fulmini su %s!" % _show.place, "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
+				told.emit("Fulmini %s!" % _show.home.after("su"), "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
 				shaken.emit(config.giant_shake.x)
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
 			if _show.left <= 0.0:
 				_begin()
 				fog_changed.emit(true)
-				told.emit("NEBBIA", "Ti vedono solo da vicino. Arriva al centro: %s" % _show.place, _show.event.color)
+				told.emit("NEBBIA", "Ti vedono solo da vicino. Arriva al centro: %s" % _show.home.display_name, _show.event.color)
 		ZonesEventData.Kind.RARE:
 			if _show.left <= 0.0:
 				_begin()
@@ -667,7 +670,7 @@ func _run_call() -> void:
 				_show.total = _show.from.distance_to(_show.to) / config.colossus_speed
 				_show.left = _show.total
 				host_called.emit(_show.event, _show.at, _show.size)
-				told.emit("Il Colosso è in marcia", "Fra %d secondi è a %s" % [roundi(_show.total), _show.place], _show.event.color)
+				told.emit("Il Colosso è in marcia", "Fra %d secondi è %s" % [roundi(_show.total), _show.home.after("a")], _show.event.color)
 				shaken.emit(config.giant_shake.x)
 				sound_wanted.emit(charge_sound)
 		ZonesEventData.Kind.MUSTER:
@@ -839,9 +842,9 @@ func _finish(won: bool, tells: bool = true) -> void:
 		ZonesEventData.Kind.ASSAULT:
 			host_left.emit(not won)
 			if won:
-				told.emit("Assalto respinto!", "%s resta mezza vuota" % _show.place, WON_COLOR)
+				told.emit("Assalto respinto!", "%s: resta mezza vuota" % _show.home.display_name, WON_COLOR)
 			else:
-				told.emit("Rientrano a %s" % _show.place, "Sono stanchi: un quarto in meno", LOST_COLOR)
+				told.emit("Rientrano %s" % _show.home.after("a"), "Sono stanchi: un quarto in meno", LOST_COLOR)
 		ZonesEventData.Kind.MOON:
 			if ran:
 				_end_moon()
@@ -1050,7 +1053,7 @@ func _aim_fog(index: int) -> void:
 		return
 	_target = index
 	_show.at = config.strongholds[index].center
-	_show.place = config.strongholds[index].display_name
+	_show.home = config.strongholds[index]
 
 
 # La roccaforte più vicina che ha ancora un esercito, anche quella in cui si è (-1 = nessuna).
@@ -1114,7 +1117,7 @@ func _draw_road() -> void:
 	var least: float = INF
 	for n: int in ROAD_TRIES:
 		var meet: Vector2 = _tamer + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(config.rare_near.x, config.rare_near.y)
-		if maxf(absf(meet.x), absf(meet.y)) > config.rare_edge:
+		if not config.roam_area().has_point(meet) or (map_shape != null and not map_shape.is_free(meet, false)):
 			continue
 		var way: Vector2 = Vector2.from_angle(_rng.randf() * TAU)
 		var from: Vector2 = _to_edge(meet, -way)
@@ -1137,28 +1140,35 @@ func _draw_road() -> void:
 func _draw_march(goal: Vector2) -> void:
 	var home: float = (config.lair - goal).angle()
 	var road: float = config.colossus_speed * _show.event.seconds
+	var area: Rect2 = config.roam_area()
 	var least: float = INF
 	for n: int in MARCH_TRIES:
 		var angle: float = home + TAU * n / MARCH_TRIES
 		var from: Vector2 = goal + Vector2.from_angle(angle) * road
 		var fault: float = absf(angle_difference(home, angle)) * MARCH_ASIDE
-		fault += maxf(maxf(absf(from.x), absf(from.y)) - config.rare_edge, 0.0) * ROAD_STEP
+		var kept: Vector2 = from.clamp(area.position, area.end)
+		fault += maxf(absf(from.x - kept.x), absf(from.y - kept.y)) * ROAD_STEP
+		if map_shape != null:
+			kept = map_shape.clipped(goal, kept)
+			fault += (road - goal.distance_to(kept)) * ROAD_STEP
+			from = kept
 		var steps: int = ceili(road / ROAD_STEP)
 		for k: int in steps + 1:
 			fault += ROAD_STEP * 2.0 if _in_the_way(from.lerp(goal, float(k) / steps)) else 0.0
 		if fault < least:
 			least = fault
-			_show.from = from.clamp(Vector2.ONE * -config.rare_edge, Vector2.ONE * config.rare_edge)
+			_show.from = kept
 	_show.at = _show.from
 	_show.to = goal
 
 
 func _to_edge(from: Vector2, way: Vector2) -> Vector2:
 	var far: float = INF
+	var area: Rect2 = config.roam_area()
 	for axis: int in 2:
 		if absf(way[axis]) > 0.001:
-			far = minf(far, (config.rare_edge * signf(way[axis]) - from[axis]) / way[axis])
-	return from + way * far
+			far = minf(far, ((area.end if way[axis] > 0.0 else area.position)[axis] - from[axis]) / way[axis])
+	return from + way * far if map_shape == null else map_shape.clipped(from, from + way * far)
 
 
 # Dove non si può inseguirla in sella: una roccaforte ancora in piedi, o la tana.

@@ -37,3 +37,15 @@ float bare_ground_at(vec2 p) {
 bool is_buried(vec3 at) {
 	return at.y < bare_ground_at(at.xz);
 }
+
+// La distanza da confrontare con ciò che è già disegnato (DEPTH): quella del punto `seen` (visto
+// dalla camera) portato verso l'occhio, lungo la sua linea, a `nearer` del suo cammino. Sullo
+// schermo il pixel resta lo stesso. In gl_compatibility le matrici la danno da -1 a 1.
+float nearer_depth(vec3 seen, float nearer, mat4 projection) {
+	vec4 at = projection * vec4(seen * nearer, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return at.z / at.w * 0.5 + 0.5;
+#else
+	return at.z / at.w;
+#endif
+}

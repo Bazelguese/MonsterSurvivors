@@ -26,6 +26,17 @@ signal decoy_changed(active: bool, center: Vector2, radius: float)
 signal shield_changed(active: bool)
 ## source sta per curare who (-1 = il domatore), che è in at: ci sono indeboliti lì vicino?
 signal weak_asked(source: int, who: int, at: Vector2, power: float)
+## Uno scudo di Mud Pack o Crosswind ha fermato un colpo: chi l'ha dato (e chi è entro
+## radius da at) prende gli stati di attack. of_tamer: lo porta il domatore.
+signal shield_answered(at: Vector2, radius: float, attack: AttackInfo, of_tamer: bool)
+## Jump Start: servono al massimo most cariche dei nemici entro radius da at.
+signal charges_wanted(at: Vector2, radius: float, most: int)
+## Jump Start con la sua alterazione: servono ancora most cariche, dalle batterie dei compagni.
+signal sparks_wanted(most: int)
+## Le mosse del mostro sono pronte seconds secondi prima.
+signal monster_quickened(monster: int, seconds: float)
+## Il Focus torna più in fretta di share per seconds secondi di gioco (Nectar Theft).
+signal focus_hurried(share: float, seconds: float)
 ## Classe: chi rientra (la sua prossima mossa fa bonus in più, 0.4 = +40%).
 signal returning_changed(monsters: PackedInt32Array, bonus: float)
 ## Classe: per quanto si moltiplica il danno di ogni mossa in coda, nell'ordine.
@@ -496,7 +507,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, damage_scale)
 	_inborn.lend(slot, attack)
-	_mixed.prepare(slot, technique, attack)
+	_mixed.prepare(slot, technique, attack, origin)
+	_mixed.teach_pools(technique, shape, a, b, size)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
@@ -584,7 +596,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				var group: int = _new_group()
 				# L'area a terra: una, o i cerchi in fila dell'anello (passo M24).
 				var ground_size: float = size * (technique.ground_share if technique.ground_share > 0.0 else 1.0)
-				for spot: Array in _ground_spots(technique, shape, pieces[k], pieces[k + 1], ground_size):
+				for spot: Array in ground_spots(technique, shape, pieces[k], pieces[k + 1], ground_size):
 					var tick: float = BURN_TICK
 					var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
 					if technique.hurts_walkers:
@@ -592,6 +604,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 						tick = WALK_TICK
 						ground.damage = technique.damage_per_second * damage_scale
 						ground.hurts_walkers = true
+					if technique.refills_mark > 0:
+						tick = WALK_TICK
+						_mixed.flood(ground, technique)
 					if technique.ground_state_only:
 						# Il filo: guarda spesso chi lo attraversa, e lascia solo lo stato.
 						tick = WALK_TICK
@@ -795,18 +810,23 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# insieme alle tagliole che attirano (una, o due con la Forma).
 			_start_lures(technique, attack, origin, a)
 		TechniqueData.Effect.SHIELD:
+			if technique.guards_squad:
+				for m: int in _monster_positions.size():
+					if not ReserveSystem.is_out(_field, m) and _life_shares.get(m, 1.0) > 0.0:
+						_shield_monster(technique, attack, m)
+						ally_helped.emit(technique, m)
+				return
+			if technique.heal_fraction > 0.0:
+				_mixed.mend(monster, technique.ally, technique.heal_fraction)
 			if technique.ally >= 0:
-				var finale: AttackInfo = _state_only(attack, technique) if technique.finale_state_radius > 0.0 else null
-				# Backlash: se ne porta già uno, quello di prima restituisce adesso.
-				if _ally_guards.has(technique.ally):
-					_give_back(_ally_guards[technique.ally][5], technique.ally)
-				_ally_guards[technique.ally] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration, _payback_of(technique, attack)]
-				monster_shield_requested.emit(technique.ally, technique.shield_share, technique.duration, technique.guard_share, technique.shield_hits)
+				_shield_monster(technique, attack, technique.ally)
 			elif not technique.helps_ally() or technique.ally == TechniqueData.ALLY_TAMER:
 				_raise_guard(technique, attack)
 			_tell_ally(technique)
 		TechniqueData.Effect.MEND:
-			if technique.ally >= 0:
+			if technique.takes_charge > 0.0:
+				_mixed.jump_start(technique, monster, origin)
+			elif technique.ally >= 0:
 				_inborn.healed(monster, technique.ally, technique.heal_fraction)
 				monster_mend_requested.emit(technique.ally, technique.heal_fraction)
 			elif technique.ally == TechniqueData.ALLY_TAMER:
@@ -1031,6 +1051,21 @@ func on_sharpened_changed(monsters: PackedInt32Array) -> void:
 ## Da collegare al segnale reaped dell'orda (Stampede, Taproot, Bloodletting).
 func on_reaped(source: int, reap: AttackInfo.Reap, gain: float) -> void:
 	_mixed.reaped(source, reap, gain)
+
+
+## Da collegare al segnale boulder_rolled dell'orda: il masso va avanti.
+func on_boulder_rolled(attack: AttackInfo, at: Vector2) -> void:
+	_mixed.roll_on(attack, at)
+
+
+## Da collegare al segnale charges_taken dell'orda (Jump Start).
+func on_charges_taken(spots: PackedVector2Array) -> void:
+	_mixed.charges = spots
+
+
+## Da collegare al segnale sparks_given della squadra (Jump Start con la sua alterazione).
+func on_sparks_given(count: int) -> void:
+	_mixed.sparks = count
 
 
 ## Da collegare al segnale technique_empowered della squadra, che arriva
@@ -1607,7 +1642,10 @@ func _count_things() -> int:
 	var zones: Dictionary = {}
 	for burn: Array in _burns:
 		var hit: AttackInfo = burn[3]
-		if hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only):
+		if hit.technique != null and hit.technique.shed_seconds > 0.0:
+			# Ogni mucchio di schegge è una cosa a sé.
+			zones[burn[0]] = true
+		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
 	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
 
@@ -1965,6 +2003,7 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.focus_back = attack.focus_back
 	copy.fallen_feed = attack.fallen_feed
 	copy.reap = attack.reap
+	copy.twist = attack.twist
 	copy.eats_burn = attack.eats_burn
 	copy.pierce_growth = attack.pierce_growth
 	copy.pierce_growth_max = attack.pierce_growth_max
@@ -2401,6 +2440,8 @@ func _give_back(payback: Payback, who: int) -> void:
 
 ## Da collegare al segnale shield_absorbed del domatore.
 func on_shield_absorbed(share: float) -> void:
+	if _guard != null and _guard.answer != null:
+		shield_answered.emit(_tamer_pos, _guard.answer_radius, _guard.answer, true)
 	# Un colpo fermato torna una volta sola: se lo segna il primo che ha ancora posto.
 	for guard: TamerGuard in _guards:
 		if guard.payback != null and guard.payback.held < guard.payback.full:
@@ -2413,6 +2454,8 @@ func on_monster_shield_absorbed(monster: int, share: float) -> void:
 	var guard: Array = _ally_guards.get(monster, [])
 	if not guard.is_empty() and guard[5] != null:
 		(guard[5] as Payback).held += share
+	if not guard.is_empty() and guard[6] != null and monster < _monster_positions.size():
+		shield_answered.emit(_monster_positions[monster], guard[7], guard[6], false)
 
 
 ## Da collegare al segnale fallen_fed dell'orda (Feast): cura chi sta peggio fra il mostro
@@ -2479,6 +2522,9 @@ class TamerGuard:
 	var push_radius: float = 0.0
 	## Quello che restituisce finendo (null = niente).
 	var payback: Payback
+	## Gli stati di chi lo colpisce (null = niente), e fin dove arrivano.
+	var answer: AttackInfo
+	var answer_radius: float = 0.0
 	## Quanto rallenta il domatore finché dura (Ironclad col suo Scambio).
 	var slow: float = 0.0
 	## Il Finale: lo stato ai vicini quando finisce (null = no).
@@ -2499,6 +2545,21 @@ class TamerGuard:
 func _tell_ally(technique: TechniqueData) -> void:
 	if technique.helps_ally() and technique.ally != TechniqueData.ALLY_NONE:
 		ally_helped.emit(technique, technique.ally)
+
+
+# Lo scudo della mossa technique sul mostro monster.
+func _shield_monster(technique: TechniqueData, attack: AttackInfo, monster: int) -> void:
+	var finale: AttackInfo = _state_only(attack, technique) if technique.finale_state_radius > 0.0 else null
+	# Backlash: se ne porta già uno, quello di prima restituisce adesso.
+	if _ally_guards.has(monster):
+		_give_back(_ally_guards[monster][5], monster)
+	_ally_guards[monster] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration, _payback_of(technique, attack), _answer_of(technique, attack), technique.answer_radius]
+	monster_shield_requested.emit(monster, technique.shield_share, technique.duration, technique.guard_share, technique.shield_hits)
+
+
+# Mud Pack, Crosswind: gli stati che prende chi colpisce lo scudo (null = niente).
+static func _answer_of(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
+	return _state_only(attack, technique) if technique.answers_state else null
 
 
 # Riparo con la sua alterazione: la spinta di quando lo scudo si rompe.
@@ -2555,6 +2616,8 @@ func _raise_guard(technique: TechniqueData, attack: AttackInfo) -> void:
 		made.finale = _state_only(attack, technique)
 		made.finale_radius = technique.finale_state_radius
 	made.payback = _payback_of(technique, attack)
+	made.answer = _answer_of(technique, attack)
+	made.answer_radius = technique.answer_radius
 	for guard: TamerGuard in _guards:
 		if guard.technique == technique:
 			_give_back(guard.payback, TechniqueData.ALLY_TAMER)
@@ -2932,11 +2995,12 @@ class Grab:
 	var element: TypeData
 
 
-# Dove resta a terra l'area di un colpo che resta (cerchio di centro a o linea
-# da a a b, misura size): lei stessa, oppure, con la Forma di Bramble Patch
-# (ring_hole), i cerchi in fila lungo l'anello, che si toccano senza
-# sovrapporsi (così nessuno è punto due volte). Ogni voce: [a, b, misura].
-static func _ground_spots(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> Array:
+## Dove resta a terra l'area di un colpo che resta (cerchio di centro a o linea
+## da a a b, misura size): lei stessa, oppure, con la Forma di Bramble Patch
+## (ring_hole), i cerchi in fila lungo l'anello, che si toccano senza
+## sovrapporsi (così nessuno è punto due volte). Ogni voce: [a, b, misura].
+## La usa anche l'anteprima della mira (AttackEffects con ghost).
+static func ground_spots(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> Array:
 	if technique.ring_hole <= 0.0 or shape != TechniqueData.Shape.CIRCLE:
 		return [[a, b, size]]
 	var hole: float = size * clampf(technique.ring_hole, 0.0, 0.95)

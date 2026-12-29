@@ -153,6 +153,13 @@ func clear_rest() -> void:
 	_heavy.clear()
 
 
+## Lo stesso, solo per un mostro.
+func clear_rest_of(fighter: int) -> void:
+	for key: Vector2i in _heavy.keys():
+		if key.x == fighter:
+			_heavy.erase(key)
+
+
 # --- Area ---
 
 ## Quante tacche di Squilibrio fa una mossa sulla debolezza, o una spinta.
@@ -179,8 +186,10 @@ func monster_hit() -> float:
 	return _by_squad(duel.config.stats_monster_hit)
 
 
+# Il primo numero vale per chi ha un mostro solo in tutto, riserva compresa.
 func _by_squad(list: PackedFloat32Array) -> float:
-	return list[clampi(_values.size(), 1, list.size()) - 1] if is_on() and not list.is_empty() else 1.0
+	var count: int = _values.size() if duel._setup.reserve.is_empty() else maxi(_values.size(), 2)
+	return list[clampi(count, 1, list.size()) - 1] if is_on() and not list.is_empty() else 1.0
 
 
 # --- Portata ---

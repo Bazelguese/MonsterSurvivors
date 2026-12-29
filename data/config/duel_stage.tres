@@ -122,6 +122,17 @@
 [ext_resource type="Resource" path="res://data/vfx/flotsam_hit.tres" id="flotsam_hit"]
 [ext_resource type="Resource" path="res://data/vfx/hit_run_hit.tres" id="hit_run_hit"]
 [ext_resource type="Resource" path="res://data/vfx/live_wire_snap.tres" id="live_wire_snap"]
+[ext_resource type="Resource" path="res://data/config/duel_flow.tres" id="flow"]
+[ext_resource type="Resource" path="res://data/vfx/backdraft_hit.tres" id="backdraft_hit"]
+[ext_resource type="Resource" path="res://data/vfx/flash_flood_hit.tres" id="flash_flood_hit"]
+[ext_resource type="Resource" path="res://data/vfx/nectar_hit.tres" id="nectar_hit"]
+[ext_resource type="Resource" path="res://data/vfx/shrapnel_hit.tres" id="shrapnel_hit"]
+[ext_resource type="Resource" path="res://data/vfx/mud_answer.tres" id="mud_answer"]
+[ext_resource type="Resource" path="res://data/vfx/wind_answer.tres" id="wind_answer"]
+[ext_resource type="Resource" path="res://data/vfx/charge_answer.tres" id="charge_answer"]
+[ext_resource type="Resource" path="res://data/vfx/goat_answer.tres" id="goat_answer"]
+[ext_resource type="Resource" path="res://data/vfx/splinter_snap.tres" id="splinter_snap"]
+[ext_resource type="Resource" path="res://data/vfx/boulder_snap.tres" id="boulder_snap"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -382,6 +393,14 @@ turn = -29.6
 fov = 56.0
 roll = -2.0
 
+[sub_resource type="Resource" id="gaze"]
+script = ExtResource("shot")
+distance = 4.6
+tilt = -4.0
+turn = -52.0
+fov = 34.0
+roll = -5.0
+
 [sub_resource type="Resource" id="roar"]
 script = ExtResource("shot")
 look_at = Vector3(3.9, 2.9, -1.9)
@@ -494,6 +513,7 @@ swings = true
 
 [resource]
 script = ExtResource("1")
+flow = ExtResource("flow")
 boss_at = Vector3(6.4, 0, -2.6)
 tamer_at = Vector3(-6.82, 0, 2.62)
 field_center = Vector3(0.5, 0, -0.6)
@@ -582,8 +602,14 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("boulder_snap"): 0.43,
+ExtResource("splinter_snap"): 0.43,
 ExtResource("live_wire_snap"): 0.43,
 ExtResource("pit_snap"): 0.43,
+ExtResource("goat_answer"): 0.08,
+ExtResource("charge_answer"): 0.06,
+ExtResource("wind_answer"): 0.07,
+ExtResource("mud_answer"): 0.06,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
 ExtResource("backlash_hit"): 0.23,
@@ -592,6 +618,10 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("shrapnel_hit"): 0.21,
+ExtResource("nectar_hit"): 0.15,
+ExtResource("flash_flood_hit"): 0.18,
+ExtResource("backdraft_hit"): 0.23,
 ExtResource("hit_run_hit"): 0.11,
 ExtResource("flotsam_hit"): 0.19,
 ExtResource("live_wire_hit"): 0.11,
@@ -783,6 +813,7 @@ shadow_reach = Vector2(-0.75, 0.5)
 shadow_color = Color(0.01, 0, 0.04, 0.62)
 light_gain = 0.7
 eyes_shot = SubResource("eyes")
+gaze_shot = SubResource("gaze")
 roar_shot = SubResource("roar")
 downed_eyes_shot = SubResource("downed_eyes")
 entrance = true

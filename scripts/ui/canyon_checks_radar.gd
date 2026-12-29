@@ -4,7 +4,7 @@ class_name CanyonChecksRadar
 ## shown_water e shown_rocks danno contorni chiusi, un lato alla volta: se un punto ci cade
 ## dentro lo dice quante volte li attraversa una linea che parte da lì.
 
-const CHECKS: int = 13
+const CHECKS: int = 14
 ## Di quanti pixel può sbagliare un contorno.
 const PIXELS: float = 2.0
 ## Ogni quanto si guarda un punto del campo, e quanto fitto lungo il torrente e attorno alle rocce.
@@ -14,9 +14,13 @@ const FINE: float = 0.1
 const FORD_SHARE: float = 0.8
 ## Quanto un colore sullo schermo può scostarsi da quello dei dati (ci passa sopra il riquadro della camera).
 const COLOR_NEAR: float = 0.12
-## Lontano dal guado quanto basta perché il segno del domatore non copra il punto, in unità.
-const BESIDE: float = 2.8
+## Di fianco al guado, quanto basta perché il segno del domatore non copra il varco, in unità.
+const BESIDE: float = 10.0
 const STEPS: int = 20
+## Le foto: quanti nemici fa la folla, quanto la si aspetta, e quanto si ingrandisce il radar.
+const CROWD: int = 250
+const CROWD_SECONDS: float = 8.0
+const ENLARGED: int = 4
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -40,14 +44,14 @@ static func _place_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape)
 	var points: int = 0
 	var wet: int = 0
 	var stony: int = 0
-	var near: float = PIXELS / radar._scale()
+	var near: float = PIXELS / radar.zoom()
 	for spot: Vector2 in _spots(shape):
 		test._put_tamer(spot)
 		var water: PackedVector2Array = radar.shown_water()
 		var rocks: PackedVector2Array = radar.shown_rocks()
 		for p: Vector2 in water + rocks:
 			points += 1
-			beyond += int(radar.is_outside(p))
+			beyond += int(radar.is_outside(p) or _within(radar, p) < -near)
 		for p: Vector2 in water:
 			beyond += int(shape.nearest_inside(p).distance_to(p) > CanyonChecksAim.ON_LINE)
 		var reach: float = radar.config.radius
@@ -57,8 +61,7 @@ static func _place_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape)
 			while x <= reach:
 				var p: Vector2 = spot + Vector2(x, y)
 				x += GRID
-				var inside: float = reach - p.distance_to(spot)
-				if inside < near:
+				if _within(radar, p) < near:
 					continue
 				var deep: float = _water_depth(p, shape)
 				if absf(deep) > near:
@@ -71,7 +74,7 @@ static func _place_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape)
 					if _holds(rocks, p) != (deep > 0.0):
 						wrong.append("roccia in %s da %s" % [p, spot])
 			y += GRID
-	test._check("radar: l'acqua sta dentro la linea su cui ci si ferma, e tutto dentro il cerchio", points > 0 and beyond == 0,
+	test._check("radar: l'acqua sta dentro la linea su cui ci si ferma, e tutto dentro la cornice", points > 0 and beyond == 0,
 			"%d punti, %d fuori" % [points, beyond])
 	test._check("radar: acqua e rocce dove le ha la mappa, e solo lì", wet > 100 and stony > 10 and wrong.is_empty(),
 			"%d punti d'acqua e %d di roccia; sbagliati %d %s" % [wet, stony, wrong.size(), "; ".join(wrong.slice(0, 3))])
@@ -114,9 +117,9 @@ static func _ford_check(test: CanyonGameTest, radar: Minimap, shape: MapShape) -
 			for b: Vector2 in down:
 				narrow = minf(narrow, a.distance_to(b))
 		good += int(ends == 2 and gap >= shape.ford_width * FORD_SHARE and is_finite(narrow))
-		told.append("%.1f pixel lungo il corso, %.1f nel punto più stretto" % [gap * radar._scale(), narrow * radar._scale()])
+		told.append("%.1f pixel lungo il corso, %.1f nel punto più stretto" % [gap * radar.zoom(), narrow * radar.zoom()])
 	test._check("radar: a ogni guado c'è un varco", good == shape.fords.size() and good > 0,
-			"%s; ne servono %.1f" % ["; ".join(told), shape.ford_width * FORD_SHARE * radar._scale()])
+			"%s; ne servono %.1f" % ["; ".join(told), shape.ford_width * FORD_SHARE * radar.zoom()])
 
 
 # La parete e i massi, uno per uno, da lì vicino.
@@ -138,10 +141,10 @@ static func _rock_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape) 
 		for k: int in range(0, drawn.size(), 2):
 			var p: Vector2 = (drawn[k] + drawn[k + 1]) * 0.5
 			var off: float = p.distance_to(MapShape.nearest_on(p, obstacle.points))
-			if off < obstacle.radius * 2.0 and p.distance_to(radar._tamer) < radar.config.radius - obstacle.radius:
+			if off < obstacle.radius * 2.0 and _within(radar, p) > obstacle.radius:
 				worst = maxf(worst, absf(off - obstacle.radius))
 	test._check("radar: la parete e i massi ci sono tutti", rocks == 6 and seen == rocks, "%d su %d" % [seen, rocks])
-	test._check("radar: parete e massi al loro posto", seen > 0 and worst * radar._scale() < PIXELS, "%.2f pixel al peggio" % (worst * radar._scale()))
+	test._check("radar: parete e massi al loro posto", seen > 0 and worst * radar.zoom() < PIXELS, "%.2f pixel al peggio" % (worst * radar.zoom()))
 
 
 static func _turn_check(test: CanyonGameTest, radar: Minimap, shape: MapShape) -> void:
@@ -193,7 +196,7 @@ static func _border_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape
 		shown += int(not border.is_empty())
 		# Fra un trattino e l'altro c'è un vuoto: a cavallo del raggio le due risposte possono scostarsi di quello.
 		var away: float = MapShape.nearest_on(spot, shape.stop_line()).distance_to(spot) - radar.config.radius
-		if (not border.is_empty() and not radar._arena_near()) or (absf(away) > Minimap.BORDER_DASH / radar._scale() and radar._arena_near() != (away < 0.0)):
+		if (not border.is_empty() and not radar._arena_near()) or (absf(away) > Minimap.BORDER_DASH / radar.zoom() and radar._arena_near() != (away < 0.0)):
 			wrong.append("%s" % spot)
 		radar.map_shape = bare
 		same = same and border == radar.shown_border()
@@ -202,76 +205,118 @@ static func _border_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape
 	test._check("radar: sa quando il bordo è vicino", shown > 0 and wrong.is_empty(), "; ".join(wrong))
 
 
-# Il fondo si ridisegna camminando solo se la mappa ha degli ostacoli.
+# Il foglio degli ostacoli si ridisegna solo camminando; dove la mappa non ne ha non c'è, e pietra e
+# fondo restano quelli disegnati all'inizio.
 static func _redraw_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape) -> void:
 	var drawn: Array[int] = [0]
 	var count := func() -> void: drawn[0] += 1
-	radar._back.draw.connect(count)
-	var bare := MapShape.new()
-	var counts := PackedInt32Array()
-	for map: MapShape in [shape, null, bare]:
+	var ground: Control = radar._ground
+	var stood: bool = ground != null and ground.get_index() > radar._cone.get_index() and radar._back.get_index() < radar._dots.get_index()
+	var walked: int = 0
+	var still: int = 0
+	if ground != null:
+		ground.draw.connect(count)
+		walked = await _walk(test, shape, drawn)
+		drawn[0] = 0
+		await test._frames(STEPS)
+		still = drawn[0]
+	test._check("radar: gli ostacoli stanno sopra il campo inquadrato e sotto i puntini, e si ridisegnano solo camminando",
+			stood and walked >= STEPS - 1 and walked <= STEPS + 1 and still == 0, "%d volte su %d passi, %d da fermo" % [walked, STEPS, still])
+	var fixed: Array[Node] = [radar._back, radar._back.get_child(0)]
+	for sheet: Control in fixed:
+		sheet.draw.connect(count)
+	var told := PackedStringArray()
+	var clean: bool = true
+	for map: MapShape in [null, MapShape.new()]:
 		radar.map_shape = map
 		await test._frames(3)
-		drawn[0] = 0
-		for step: int in STEPS:
-			test._put_tamer(shape.fords[0] + Vector2(step * 0.1, 0.0))
-			await test._frames(1)
-		counts.append(drawn[0])
-	radar._back.draw.disconnect(count)
+		var again: int = await _walk(test, shape, drawn)
+		clean = clean and again == 0 and radar._ground == null and radar._back.get_child_count() == 2
+		told.append("%d ridisegni, %d fogli" % [again, radar._back.get_child_count()])
+	for sheet: Control in fixed:
+		sheet.draw.disconnect(count)
 	radar.map_shape = shape
-	test._check("radar: camminando fra gli ostacoli il fondo si ridisegna", counts[0] >= STEPS - 1, "%d volte su %d passi" % [counts[0], STEPS])
-	test._check("radar: senza mappa, o senza ostacoli, il fondo non si ridisegna mai", counts[1] == 0 and counts[2] == 0, "%d e %d volte" % [counts[1], counts[2]])
+	test._check("radar: senza mappa, o senza ostacoli, nessun foglio in più e il fondo non si ridisegna mai", clean, "; ".join(told))
 
 
-# Quello che si vede davvero (i colori si leggono col domatore ancora al guado): acqua, varco, roccia, e un nemico sopra l'acqua.
+# Una camminata accanto al guado: quante volte si è ridisegnato ciò che si conta.
+static func _walk(test: CanyonGameTest, shape: MapShape, drawn: Array[int]) -> int:
+	test._put_tamer(shape.fords[0])
+	await test._frames(3)
+	drawn[0] = 0
+	for step: int in STEPS:
+		test._put_tamer(shape.fords[0] + Vector2((step + 1) * 0.1, 0.0))
+		await test._frames(1)
+	return drawn[0]
+
+
+# Quello che si vede davvero (i colori si leggono col domatore di fianco al guado): acqua, varco, roccia, e un nemico sopra l'acqua.
 static func _picture_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape) -> void:
 	var stream: PackedVector2Array = _stream(shape).points
 	var ford: Vector2 = shape.fords[0]
 	var middle: Vector2 = MapShape.nearest_on(ford, stream)
 	var way: Vector2 = _way(middle, stream)
 	var wet: Vector2 = MapShape.nearest_on(middle + way * shape.ford_width, stream)
-	var crossed: Vector2 = MapShape.nearest_on(middle + way * BESIDE, stream)
+	var beside: Vector2 = shape.nearest_free(middle + way.orthogonal() * BESIDE, false)
 	var stone: MapObstacle = null
 	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.ROCK and obstacle.points[0].distance_to(ford) < radar.config.radius * 0.8:
 			stone = obstacle
 	var rock: Vector2 = (stone.points[0] + stone.points[1]) * 0.5 if stone != null else Vector2.INF
 	test._empty_horde()
-	test._put_tamer(ford)
+	test._put_tamer(beside)
 	# Intanto l'orda non manda i suoi puntini: cancellerebbe quello di prova.
 	var sent: MinimapConfig = test._horde.radar
 	test._horde.radar = null
-	radar.on_radar_changed(ford, PackedVector2Array())
+	radar.on_radar_changed(beside, PackedVector2Array())
 	await test._frames(3)
 	var plain: Image = await _picture(test)
-	radar.on_radar_changed(ford, PackedVector2Array([wet]))
+	radar.on_radar_changed(beside, PackedVector2Array([wet]))
 	var dotted: Image = await _picture(test)
-	radar.on_radar_changed(ford, PackedVector2Array())
+	radar.on_radar_changed(beside, PackedVector2Array())
+	radar.on_fog_changed(true)
+	var foggy: Image = await _picture(test)
+	radar.on_fog_changed(false)
 	test._horde.radar = sent
 	var water: float = _far(_seen(plain, radar, wet), radar.config.water_color)
-	var gap: float = _far(_seen(plain, radar, crossed), radar.config.water_color)
+	var gap: float = _far(_seen(plain, radar, middle), radar.config.water_color)
 	var gray: float = _far(_seen(plain, radar, rock), radar.config.rock_color) if stone != null else INF
 	var dot: float = _far(_seen(dotted, radar, wet), radar.config.horde_color)
 	test._check("radar: sullo schermo si vedono acqua, varco e roccia", water < COLOR_NEAR and gap > COLOR_NEAR * 2.0 and gray < COLOR_NEAR,
 			"scarto acqua %.2f, varco %.2f, roccia %.2f" % [water, gap, gray])
 	test._check("radar: i puntini stanno sopra l'acqua", dot < COLOR_NEAR and water < COLOR_NEAR, "scarto %.2f" % dot)
+	var veil: float = maxf(_far(_seen(foggy, radar, wet), Minimap.FOG_COLOR), _far(_seen(foggy, radar, rock), Minimap.FOG_COLOR) if stone != null else INF)
+	test._check("radar: nella nebbia non si vedono nemmeno acqua e rocce", veil < COLOR_NEAR and water < COLOR_NEAR, "scarto %.2f" % veil)
 	if not test._shots_folder.is_empty():
-		plain.save_png(test._shots_folder.path_join("radar_guado.png"))
 		await _take_shots(test, radar, shape)
 
 
-# Le foto per chi guarda: partenza, i guadi, la parete, contro il bordo dove entra il torrente.
+# Le foto per chi guarda, ognuna anche col solo radar ingrandito: partenza, i guadi di fianco, la
+# parete, i massi, contro il bordo dove entra il torrente, e la folla attorno al torrente.
 static func _take_shots(test: CanyonGameTest, radar: Minimap, shape: MapShape) -> void:
-	var spots: PackedVector2Array = [shape.start, shape.fords[0], shape.fords[1]]
+	var stream: PackedVector2Array = _stream(shape).points
+	var spots: Dictionary[String, Vector2] = {"partenza": shape.start}
+	for k: int in shape.fords.size():
+		var middle: Vector2 = MapShape.nearest_on(shape.fords[k], stream)
+		spots["guado_%d" % k] = shape.nearest_free(middle + _way(middle, stream).orthogonal() * BESIDE, false)
 	for obstacle: MapObstacle in shape.obstacles:
-		if obstacle.kind == MapObstacle.Kind.ROCK and obstacle.points.size() > 2:
-			spots.append(obstacle.points[0] + Vector2(0.0, 6.0))
-	spots.append(shape.nearest_free(_mouth(shape), false))
-	for k: int in spots.size():
-		test._put_tamer(spots[k])
-		test._horde.spawn(CanyonGameTest.FEW * 3)
-		await test._seconds(1.5)
-		await test._shot("radar_%d" % k)
+		if obstacle.kind == MapObstacle.Kind.ROCK:
+			var title: String = "parete" if obstacle.points.size() > 2 else "masso"
+			if not spots.has(title):
+				spots[title] = shape.nearest_free(obstacle.points[0] + Vector2(0.0, obstacle.radius * 4.0), false)
+	spots["bordo"] = shape.nearest_free(_mouth(shape), false)
+	spots["folla"] = spots["guado_0"]
+	for title: String in spots:
+		var crowd: bool = title == "folla"
+		test._put_tamer(spots[title])
+		test._horde.spawn(CROWD if crowd else CanyonGameTest.FEW * 3)
+		await test._seconds(CROWD_SECONDS if crowd else 1.5)
+		var whole: Image = await _picture(test)
+		whole.save_png(test._shots_folder.path_join("radar_%s.png" % title))
+		var side: int = int(radar.config.diameter + radar.config.margin.y * 2.0)
+		var near: Image = whole.get_region(Rect2i(Vector2i(radar._center()) - Vector2i.ONE * (side / 2), Vector2i.ONE * side).intersection(Rect2i(Vector2i.ZERO, whole.get_size())))
+		near.resize(near.get_width() * ENLARGED, near.get_height() * ENLARGED, Image.INTERPOLATE_NEAREST)
+		near.save_png(test._shots_folder.path_join("radar_%s_x%d.png" % [title, ENLARGED]))
 		test._empty_horde()
 
 
@@ -344,6 +389,16 @@ static func _rock_depth(p: Vector2, shape: MapShape) -> float:
 		if obstacle.kind == MapObstacle.Kind.ROCK:
 			depth = maxf(depth, obstacle.radius - p.distance_to(MapShape.nearest_on(p, obstacle.points)))
 	return depth
+
+
+# Quanto un punto del campo sta dentro la cornice di pietra del disco, in unità (negativo = quanto ci sale sopra).
+static func _within(radar: Minimap, p: Vector2) -> float:
+	var at: Vector2 = (p - radar._tamer) * radar.zoom()
+	var disc: PackedVector2Array = radar._disc()
+	var away: float = INF
+	for k: int in disc.size():
+		away = minf(away, (at - disc[k]).dot(disc[k].direction_to(disc[(k + 1) % disc.size()]).orthogonal()) * -1.0)
+	return (away - Minimap.STONE) / radar.zoom()
 
 
 # Se un punto sta dentro dei contorni dati un lato alla volta.

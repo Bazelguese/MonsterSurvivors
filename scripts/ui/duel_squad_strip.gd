@@ -15,6 +15,8 @@ var _blink: float = 0.0
 var _lift: PackedFloat32Array = PackedFloat32Array()
 var _shake: PackedFloat32Array = PackedFloat32Array()
 var _had: PackedFloat32Array = PackedFloat32Array()
+## Per casella, la parte di vita persa da poco: resta chiara e si accorcia piano.
+var _trail: PackedFloat32Array = PackedFloat32Array()
 ## Quali caselle vanno alzate: lo dice il disegno.
 var _lit: PackedByteArray = PackedByteArray()
 
@@ -32,7 +34,7 @@ func area() -> Rect2:
 func cell_offset(index: int) -> Vector2:
 	if index >= _lift.size():
 		return Vector2.ZERO
-	var out: Vector2 = Vector2(0.0, -config.cell_lift * _spring(_lift[index], config.lift_snap if _lit[index] == 1 else 0.0))
+	var out: Vector2 = _cell_leaves(index) + Vector2(0.0, -config.cell_lift * _spring(_lift[index], config.lift_snap if _lit[index] == 1 else 0.0))
 	# Mentre l'anello si stringe sta tutto fermo.
 	if state.ring < 0 and _shake[index] > 0.0:
 		var beat: float = TAU * config.shake_beat * config.shake_seconds * (1.0 - _shake[index])
@@ -40,10 +42,37 @@ func cell_offset(index: int) -> Vector2:
 	return out
 
 
-# Chi ha perso vita da prima: la sua casella trema.
+# Ogni casella se ne va per conto suo: a lame una dopo l'altra, e quella che un ordine tocca resta.
+func leave_offset() -> Vector2:
+	return Vector2.ZERO
+
+
+func _cell_leaves(index: int) -> Vector2:
+	return leave_way * _leave_share(_cell_gone(index))
+
+
+func _cell_gone(index: int) -> float:
+	return state.gone[leave_slot + index] if leave_slot + index < state.gone.size() else 0.0
+
+
+# Finché una casella si muove si ridisegna; tornata l'ultima, si vede chi è stato colpito.
+func gone() -> float:
+	if state == null or state.setup == null:
+		return 0.0
+	var most: float = 0.0
+	for i: int in state.fighter_count() + 1:
+		most = maxf(most, _cell_gone(i))
+	return most
+
+
+func _is_out() -> bool:
+	return range(state.fighter_count() + 1).all(func(i: int) -> bool: return _cell_gone(i) > 0.5)
+
+
+# Chi ha perso vita da prima: la sua casella trema. Se la schermata è via, quando torna.
 func refresh() -> void:
 	super()
-	if state == null or state.setup == null:
+	if state == null or state.setup == null or gone() > 0.0:
 		return
 	var count: int = state.fighter_count() + 1
 	if _lift.size() != count:
@@ -55,6 +84,8 @@ func refresh() -> void:
 		_lit.fill(0)
 		_had.resize(count)
 		_had.fill(0.0)
+		_trail.resize(count)
+		_trail.fill(0.0)
 	for i: int in count:
 		var life: float = float(state.tamer_hp) if i == count - 1 else (state.life.get(i, Vector2.ZERO) as Vector2).x
 		# Dopo un cambio la vita non c'è ancora: quella nuova non è un colpo.
@@ -80,9 +111,33 @@ func _move_cells(delta: float) -> void:
 # batte.
 func _live(delta: float) -> void:
 	_move_cells(delta)
-	if state.helping or shows_eye(0 if state.threat == DuelSystem.THREAT_ALL else state.threat):
+	_move_trails(delta)
+	if gone() > 0.0:
+		queue_redraw()
+	if state.helping or shows_eye(0 if state.threat >= DuelSystem.THREAT_ALL else state.threat):
 		_blink += delta
 		queue_redraw()
+
+
+# La vita persa raggiunge la barra, come nella targa del boss.
+func _move_trails(delta: float) -> void:
+	if gone() > 0.0:
+		return
+	for i: int in _trail.size():
+		var share: float = _share_of(i)
+		if _trail[i] < share:
+			_trail[i] = share
+		elif _trail[i] > share:
+			_trail[i] = move_toward(_trail[i], share, delta * maxf(_trail[i] - share, 0.04) * 3.0 / config.life_trail_seconds)
+			queue_redraw()
+
+
+# Quanta vita ha una casella (0-1).
+func _share_of(index: int) -> float:
+	if index >= state.fighter_count():
+		return clampf(float(state.tamer_hp) / state.tamer_max_hp, 0.0, 1.0)
+	var life: Vector2 = state.life.get(index, Vector2.ONE)
+	return 0.0 if state.knocked.has(index) else clampf(life.x / maxf(life.y, 1.0), 0.0, 1.0)
 
 
 func _paint() -> void:
@@ -90,7 +145,7 @@ func _paint() -> void:
 		_paint_monster(i)
 	_paint_tamer()
 	if state.boost:
-		_tag(config.squad_corner + Vector2(6.0, config.cell_size.y + 14.0), "squadra potenziata", GOLD, 20)
+		_tag(config.squad_corner + _cell_leaves(0) + Vector2(6.0, config.cell_size.y + 14.0), "squadra potenziata", GOLD, 20)
 
 
 # Il fondo di una casella; lit = è il momento di questo (chi agisce, o chi è
@@ -124,7 +179,7 @@ func _paint_monster(i: int) -> void:
 	var title: String = state.fighter_name(i)
 	_title(at + Vector2(TEXT_LEFT, 27.0), title, ElectricUi.fit(ElectricUi.title_font(), title, 27, room, 0.5, 16), GREY if knocked else CREAM)
 	var life: Vector2 = state.life.get(i, Vector2.ONE)
-	_life(at, room, 0.0 if knocked else life.x / maxf(life.y, 1.0), "KO" if knocked else "%d / %d" % [roundi(life.x), roundi(life.y)], LIFE, _loss(i + 1) / maxf(life.y, 1.0))
+	_life(at, room, i, 0.0 if knocked else life.x / maxf(life.y, 1.0), "KO" if knocked else "%d / %d" % [roundi(life.x), roundi(life.y)], LIFE, _loss(i + 1) / maxf(life.y, 1.0))
 	var line: Array = state.line_of(i)
 	if not line.is_empty():
 		var width: float = _small(at + Vector2(TEXT_LEFT - 1.0, 67.0), line[0], 15, GREY if knocked else CREAM)
@@ -141,6 +196,9 @@ func _paint_monster(i: int) -> void:
 	var opening: DuelOpeningData = state.prepared_by(i)
 	if opening != null and state.side == DuelSystem.Side.PLAYER:
 		tags.append([opening.done_text, opening.color])
+		# L'ha fatto difendendo: se ha agito si dice lo stesso.
+		if acted and state.guarded.has(i):
+			tags.append(["ha agito", GREY])
 	elif acted:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
 	if not state.return_text(i).is_empty() and not knocked:
@@ -167,7 +225,7 @@ func _paint_tamer() -> void:
 		_draw_face(face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)
 	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
 	_title(at + Vector2(TEXT_LEFT, 27.0), "Domatore", 27, CREAM)
-	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE, _loss(0) / state.tamer_max_hp)
+	_life(at, room, state.fighter_count(), float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE, _loss(0) / state.tamer_max_hp)
 	# Nel turno del giocatore qui sotto ci sono le azioni che restano; la barriera
 	# diventa un cartellino.
 	var counts: bool = state.actions_total > 0 and state.side == DuelSystem.Side.PLAYER and not state.ended
@@ -202,14 +260,14 @@ func _add_help_tags(tags: Array[Array], who: int) -> void:
 	if (state.soaks.get(who, 0) as int) > 0:
 		tags.append(["scudo %d" % state.soaks[who], SHIELD])
 	if state.side == DuelSystem.Side.PLAYER and state.is_threatened(who) and not state.ended:
-		tags.append(["nel mirino", TARGET_COLOR])
+		tags.append(["nel mirino?" if state.is_threat_unknown() else "nel mirino", TARGET_COLOR])
 	var end: DuelInterventions.Outcome = state.outcome()
 	if end == null:
 		return
 	if end.falls.has(who):
-		tags.append(["andrebbe KO" if who > 0 else "cadrebbe", TARGET_COLOR])
+		tags.append([("se punta qui: KO" if not end.cases.is_empty() else "andrebbe KO") if who > 0 else ("se punta qui: fine" if not end.cases.is_empty() else "cadrebbe"), TARGET_COLOR])
 	elif _loss(who) > 0.0:
-		tags.append(["−%d" % roundi(_loss(who)), TARGET_COLOR])
+		tags.append(["se punta qui −%d" % roundi(_loss(who)) if not end.cases.is_empty() else "−%d" % roundi(_loss(who)), TARGET_COLOR])
 	if (end.heals.get(who, 0) as int) > 0:
 		tags.append(["+%d" % end.heals[who], LIFE])
 
@@ -221,9 +279,9 @@ func _loss(who: int) -> float:
 
 
 # loss: la parte di vita che si perderebbe, che lampeggia in fondo alla barra.
-func _life(at: Vector2, room: float, share: float, text: String, color: Color, loss: float = 0.0) -> void:
+func _life(at: Vector2, room: float, index: int, share: float, text: String, color: Color, loss: float = 0.0) -> void:
 	var bar: Rect2 = Rect2(at + Vector2(TEXT_LEFT + 2.0, 35.0), Vector2(room, 16.0))
-	_bar(bar, share, color)
+	_bar(bar, share, color, _trail[index] if index < _trail.size() else 0.0)
 	if loss > 0.0:
 		var gone: float = minf(loss, share)
 		_slab(Rect2(bar.position + Vector2(bar.size.x * (share - gone), 0.0), Vector2(bar.size.x * gone, bar.size.y)), Color(TARGET_COLOR, 0.65 + 0.35 * sin(_blink * config.loss_blink)), 6.0)
@@ -238,6 +296,11 @@ func shows_eye(who: int) -> bool:
 func _paint_eye(at: Vector2) -> void:
 	var pulse: float = pow(1.0 - fposmod(_blink * config.eye_beat, 1.0), 3.0)
 	_lay(at + Vector2(30.0, -24.0))
+	if state.is_threat_unknown():
+		# Non si sa chi: al posto dell'occhio c'è la domanda.
+		_title(Vector2(0.0, 14.0), "?", roundi(config.eye_cell_width * (0.85 + 0.12 * pulse)), TARGET_COLOR, 0.5, INK)
+		_lay(Vector2.ZERO)
+		return
 	_eye(config.eye_cell_width * 0.5 * (1.0 + 0.12 * pulse), pulse)
 	_lay(Vector2.ZERO)
 

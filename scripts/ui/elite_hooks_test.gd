@@ -343,7 +343,7 @@ func _test_aim() -> void:
 	await _frames(4)
 	var text: String = _aim.elite_preview_text()
 	_check(group, "il comune debole conta come \"a terra\", l'élite no", _aim._weak_count == 1 and _aim._weak_marks.size() == 1 and (_aim._weak_marks[0] as Vector2).distance_to(common_spot) < 0.05, "%d a terra" % _aim._weak_count)
-	_check(group, "l'élite mostra lo Squilibrio: 0/3 → 1/3", text.contains("◆ Squilibrio 0/3 → 1/3"), text)
+	_check(group, "l'élite mostra lo Squilibrio: 0/3 → 1/3", text.contains("Squilibrio 0/3 → 1/3"), text)
 	_check(group, "i rombi sotto l'élite: 0 presi su 3, questo colpo ne aggiunge uno", _aim._elite_staggers.size() == 1 and _aim._elite_staggers[0] == 0 and _aim._elite_maxes[0] == 3 and _aim._elite_weak[0] == 1, "")
 	# Due colpi di tecnica sulla debolezza: Squilibrio a 2 su 3.
 	for n: int in 2:
@@ -353,13 +353,13 @@ func _test_aim() -> void:
 		_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, elite_spot, elite_spot, 0.3, hit)
 	await _frames(3)
 	text = _aim.elite_preview_text()
-	_check(group, "a 2 su 3: \"Squilibrio 2/3 → a terra!\"", text.contains("◆ Squilibrio 2/3 → a terra!"), text)
+	_check(group, "a 2 su 3: \"Squilibrio 2/3 → a terra!\"", text.contains("Squilibrio 2/3 → a terra!"), text)
 	# Il Colpo al cuore (Aria): non è la sua debolezza, ma fa il doppio.
 	_aim.on_technique_chosen(1)
 	_horde.on_aim_area_changed(true, TechniqueData.Shape.CIRCLE, center, center, 3.0, _heart.type)
 	await _frames(4)
 	text = _aim.elite_preview_text()
-	_check(group, "Colpo al cuore: \"Squilibrio 2/3: non debole\"", text.contains("◇ Squilibrio 2/3: non debole"), text)
+	_check(group, "Colpo al cuore: \"Squilibrio 2/3: non debole\"", text.contains("Squilibrio 2/3: non debole"), text)
 	_check(group, "Colpo al cuore: \"Danno x2 sull'élite\"", text.contains("Danno x2 sull'élite"), text)
 	_check(group, "Colpo al cuore: la riga dei dati dice \"x2 sugli élite\"", _aim._detail_of(_heart).contains("x2 sugli élite"), _aim._detail_of(_heart))
 	# Fuori dall'area: niente.

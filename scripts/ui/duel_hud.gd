@@ -41,6 +41,10 @@ enum On { BOSS, TAMER, TARGET, NOBODY }
 
 ## La regola del boss, sopra le altre scritte sul boss.
 const RULE_POPUP_OFFSET: Vector2 = Vector2(0.0, -0.13)
+## Tornata la luce: se si è coperto chi puntava davvero.
+const GUESS_POPUP: Vector2 = Vector2(0.215, 0.3)
+## Mentre guarda tutti, prima del buio.
+const GAZE_POPUP: Vector2 = Vector2(0.17, 0.29)
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -66,6 +70,8 @@ const PASSIVE_POPUP: Vector2 = Vector2(0.3, 0.43)
 ## Un incastro fra uno stato del boss e una mossa: ancora sotto.
 const INTERLOCK_POPUP: Vector2 = Vector2(0.3, 0.52)
 const BOSS_POPUP_TOP: float = 0.26
+## Quante caselle al massimo: quattro mostri e il domatore.
+const CELLS: int = 5
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
 ## Due scritte nate da poco così vicine (frazioni dello schermo) si coprono:
@@ -126,6 +132,8 @@ var _alarm_age: float = 0.0
 ## Quanti colpi del cuore si sono già sentiti in questo allarme.
 var _beats: int = 0
 var _next_jolt: float = 0.0
+## Quanto ogni pezzo deve ancora aspettare prima di uscire o rientrare.
+var _leave_wait: PackedFloat32Array = PackedFloat32Array()
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Invio è premuto.
 var _accept_held: bool = false
@@ -150,6 +158,7 @@ func _ready() -> void:
 	_add_part("meters", DuelMeters.new())
 	var banner: DuelBanner = DuelBanner.new()
 	_add_part("banner", banner)
+	_add_part("slip", DuelReactionSlip.new())
 	var prey: DuelAlarmPrey = DuelAlarmPrey.new()
 	prey.banner = banner
 	_add_part("prey", prey)
@@ -160,6 +169,7 @@ func _ready() -> void:
 		_parts[title].sway = config.alarm_menu_shake
 	for title: String in ["banner", "prey", "call"]:
 		_parts[title].sway = config.alarm_title_shake
+	_set_leaving()
 	_top = Control.new()
 	_top.name = "Top"
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -175,10 +185,70 @@ func _add_part(title: String, part: DuelHudPart) -> void:
 	_parts[title] = part
 
 
+# In che ordine se ne vanno i pezzi durante un attacco, e da che parte. Dopo la squadra
+# (una casella per volta) vengono la riserva e quello che sta in basso a destra.
+func _set_leaving() -> void:
+	var ways: Dictionary[String, Vector3] = {
+		"banner": Vector3(0, -1.0, 0.07), "boss": Vector3(1, 1.0, -0.07), "chips": Vector3(2, 1.0, 0.0),
+		"meters": Vector3(3, 1.0, 0.05), "squad": Vector3(4, -0.35, 1.0), "bench": Vector3(4 + CELLS, -1.0, 0.0),
+	}
+	for title: String in ways:
+		var way: Vector2 = Vector2(ways[title].y, ways[title].z)
+		_parts[title].leave_slot = int(ways[title].x)
+		_parts[title].leave_way = way * (config.away_down if title == "squad" else config.away_side)
+
+
+# C'è una scena da guardare (via) o qualcosa da scegliere (torna): i pezzi si danno il cambio.
+# defending = ci si difende: a lame. stays = i pezzi che restano (leave_slot).
+func _send_away(on: bool, defending: bool = false, stays: PackedInt32Array = PackedInt32Array(), focus_stays: bool = false) -> void:
+	on = on and config.goes_away and not state.ended
+	if state.away == on:
+		return
+	# Torna com'è andata via, o a lame se torna per difendersi; se riparte a metà strada non
+	# cambia maniera.
+	if on and is_home():
+		state.blades = defending
+		state.stays = stays
+		state.focus_stays = focus_stays
+	elif not on and defending and is_away():
+		state.blades = true
+	state.away = on
+	if state.gone.is_empty():
+		state.gone.resize(4 + CELLS + 1)
+	_leave_wait.resize(state.gone.size())
+	for slot: int in _leave_wait.size():
+		_leave_wait[slot] = _away_times().z * slot + (0.0 if on else config.back_wait)
+	_changed()
+
+
+func _away_times() -> Vector3:
+	return config.blade_times if state.blades else config.soft_times
+
+
+func _move_away(delta: float) -> void:
+	var times: Vector3 = _away_times()
+	for slot: int in mini(state.gone.size(), _leave_wait.size()):
+		var goal: float = 1.0 if state.away and not state.stays.has(slot) else 0.0
+		if _leave_wait[slot] > 0.0:
+			_leave_wait[slot] -= delta
+		elif state.gone[slot] != goal:
+			state.gone[slot] = move_toward(state.gone[slot], goal, delta / maxf(times.x if state.away else times.y, 0.01))
+
+
+## Vero se la schermata è via del tutto, o del tutto al suo posto (anche per le prove).
+func is_away() -> bool:
+	return state.away and range(state.gone.size()).all(func(slot: int) -> bool: return state.gone[slot] == (0.0 if state.stays.has(slot) else 1.0))
+
+
+func is_home() -> bool:
+	return not state.away and Array(state.gone).all(func(share: float) -> bool: return share == 0.0)
+
+
 func _process(delta: float) -> void:
 	_watch_hurry()
 	_beat(delta)
-	var goal: float = 1.0 if _cinema else 0.0
+	_move_away(delta)
+	var goal: float = 1.0 if _cinema or state.away and state.blades else 0.0
 	if _bands != goal:
 		_bands = move_toward(_bands, goal, delta / maxf(config.band_seconds, 0.01))
 		queue_redraw()
@@ -237,7 +307,7 @@ func _feel_heart() -> void:
 func _push() -> void:
 	for part: DuelHudPart in _parts.values():
 		if part.sway > 0.0:
-			part.position = (state.jolt * part.sway).round()
+			part.nudge = (state.jolt * part.sway).round()
 
 
 ## Da collegare al segnale alarm_changed della scena: la schermata cambia pelle
@@ -357,7 +427,7 @@ func _step_back() -> void:
 	if state.targeting and state.is_choosing():
 		target_chosen.emit(state.names.size() - 1)
 	elif state.picks_what():
-		if state.asks_who_enters():
+		if state.asks_who_enters() or state.covering:
 			action_chosen.emit(state.names.size() - 1)
 		elif not state.helping:
 			_set_overview(true)
@@ -399,6 +469,11 @@ func part_rects() -> Dictionary[String, Rect2]:
 	for title: String in _parts:
 		out[title] = _parts[title].area()
 	return out
+
+
+## Vero se quel pezzo adesso si vede.
+func shows_part(title: String) -> bool:
+	return _parts[title].wanted()
 
 
 ## Quanto sono dentro le bande nere (0 = non ci sono, 1 = del tutto).
@@ -452,6 +527,11 @@ func _paint_tamer_face(setup: DuelSetup) -> void:
 
 
 func on_turn_changed(side: int, round: int) -> void:
+	# Col turno partono gli effetti rimasti: la schermata torna quando c'è da scegliere.
+	if not state.with_help:
+		_send_away(false)
+	elif side == DuelSystem.Side.BOSS:
+		_send_away(true)
 	state.entering = false
 	state.in_scene = false
 	_struck = true
@@ -475,6 +555,7 @@ func on_turn_changed(side: int, round: int) -> void:
 
 
 func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray) -> void:
+	_send_away(false)
 	state.entering = false
 	state.in_scene = false
 	_cinema = false
@@ -540,6 +621,7 @@ func _blank_rows() -> void:
 ## Da collegare al segnale orders_offered del duello: il ventaglio è quello
 ## degli ordini. Il cursore parte dal primo che si può dare.
 func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
+	_send_away(false)
 	_cinema = false
 	state.entering = false
 	state.in_scene = false
@@ -563,7 +645,8 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 
 
 ## Da collegare al segnale order_given del duello: il domatore parla.
-func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
+func on_order_given(order: DuelOrderData, target: int, _element: TypeData) -> void:
+	_send_away(true, false, _touched_by(order, target), order.kind == DuelOrderData.Kind.FOCUS)
 	_struck = false
 	state.order_done = state.order_done or order.kind != DuelOrderData.Kind.PROTECT
 	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, ORDER_POPUP, 58, On.NOBODY)
@@ -573,6 +656,24 @@ func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> v
 			_focus_coming = row.effect
 	_set_overview(true)
 	_hide_choice()
+
+
+# I pezzi della schermata che un ordine cambia: durante la sua scena restano (scelto da Davide).
+func _touched_by(order: DuelOrderData, target: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	var cells: int = _parts["squad"].leave_slot
+	match order.kind:
+		DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.PROTECT:
+			out.append(cells + (target - 1 if target > 0 else state.fighter_count()))
+		DuelOrderData.Kind.SWAP:
+			out.append_array([cells + target - 1, _parts["bench"].leave_slot])
+		DuelOrderData.Kind.WEAK_NOTCHES:
+			out.append(_parts["boss"].leave_slot)
+		DuelOrderData.Kind.LAST_BOOST, DuelOrderData.Kind.SAME_ELEMENT:
+			for i: int in mini(state.can_act.size(), state.fighter_count()):
+				if state.can_act[i] == 1:
+					out.append(cells + i)
+	return out
 
 
 ## Da collegare al segnale bench_changed del duello.
@@ -626,9 +727,16 @@ func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 	_paid = ""
 
 
-## Da collegare al segnale choice_echoes_offered del duello.
-func on_choice_echoes_offered(texts: PackedStringArray) -> void:
-	state.echoes = texts
+## Da collegare al segnale choice_reactions_offered del duello.
+func on_choice_reactions_offered(cards: Array[PackedStringArray]) -> void:
+	state.reaction_cards = cards
+
+
+## Da collegare al segnale reaction_worked del duello: cosa ha appena fatto la reazione, sotto
+## al suo nome. Quando colpisce ancora lo dice il suo numero.
+func on_reaction_worked(data: DuelReactionData, text: String, _again: bool) -> void:
+	if not text.is_empty():
+		_add_popup(text, data.element.color.lightened(0.35), _boss_popup + Vector2(0.0, 0.23), 34)
 
 
 ## Da collegare al segnale choice_openings_offered del duello.
@@ -638,6 +746,12 @@ func on_choice_openings_offered(openings: Array[DuelOpeningData]) -> void:
 
 ## Da collegare al segnale preparations_changed del duello.
 func on_preparations_changed(openings: Array[DuelOpeningData]) -> void:
+	# Quelle che arrivano nel turno del boss le ha lasciate chi difende.
+	if state.side == DuelSystem.Side.BOSS or openings.is_empty():
+		state.guarded = {}
+		for i: int in openings.size():
+			if openings[i] != null and state.side == DuelSystem.Side.BOSS:
+				state.guarded[i] = true
 	state.prepared = openings
 	_changed()
 
@@ -659,10 +773,12 @@ func on_downed_bonus_changed(bonus: float) -> void:
 ## Da collegare al segnale interventions_offered del duello: il ventaglio è
 ## quello dei modi di intervenire del mostro, con "incassa" per primo.
 func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
+	_send_away(false)
 	_cinema = false
 	state.in_scene = false
 	state.targeting = false
 	state.helping = true
+	state.covering = false
 	state.ordering = false
 	state.help_rows = rows
 	state.fighter = fighter
@@ -690,6 +806,36 @@ func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) 
 	_changed()
 
 
+## Da collegare al segnale covers_offered del duello: al buio, scelta la mossa, chi si copre.
+func on_covers_offered(fighter: int, choice: int, rows: Array[DuelInterventions.Row]) -> void:
+	var move: String = state.names[choice] if choice < state.names.size() else ""
+	on_interventions_offered(fighter, rows)
+	state.covering = true
+	state.asking = move
+	state.cursor = 0
+	_changed()
+
+
+## Da collegare al segnale gaze_told del duello: guarda tutti, e si deve guardare lui.
+func on_gaze_told(_over: PackedInt32Array, _prey: int, _seconds: Vector2) -> void:
+	state.in_scene = true
+	_cinema = true
+	_add_popup("guarda su chi si ferma", WHITE, GAZE_POPUP + Vector2(0.0, 0.07), 38, On.NOBODY)
+	_changed()
+
+
+## Da collegare al segnale darkness_changed del duello.
+func on_darkness_changed(on: bool, guess: int) -> void:
+	state.dark = on
+	# Mentre guarda, e quando ricompare addosso a qualcuno, è cinema; mentre si sceglie no.
+	_cinema = not on
+	if on:
+		on_boss_target_changed(DuelHudState.NO_TARGET)
+	elif guess >= 0:
+		_add_popup("INDOVINATO!" if guess == 1 else "BERSAGLIO SBAGLIATO!", MONSTER_HP_COLOR if guess == 1 else TAKEN_COLOR, GUESS_POPUP, 72, On.NOBODY)
+	_changed()
+
+
 ## Da collegare al segnale help_strength_changed del duello.
 func on_help_strength_changed(factors: PackedFloat32Array) -> void:
 	state.help_factors = factors
@@ -706,6 +852,7 @@ func on_interveners_changed(can: PackedByteArray, done: PackedByteArray, _curren
 
 ## Da collegare al segnale intervention_confirmed del duello: chi e come.
 func on_intervention_confirmed(fighter: int, _choice: int, style: int, _element: TypeData, _aimed: int) -> void:
+	_send_away(true, true)
 	_helper = fighter
 	_helper_popup = _speaker_popup
 	if style >= 0:
@@ -825,6 +972,7 @@ func on_actions_changed(left: int, total: int) -> void:
 ## Da collegare al segnale action_confirmed del duello (regia, G2): scelta la
 ## voce, il ventaglio lascia vedere la scena. Se la mossa chiude, le bande.
 func on_action_confirmed(fighter_index: int, choice: int, _element: TypeData, hits_boss: bool) -> void:
+	_send_away(true)
 	_struck = hits_boss
 	if choice >= 0 and choice < state.boosts.size():
 		_paid = state.boosts[choice]
@@ -909,6 +1057,7 @@ func on_all_out_changed(charge: float, maximum: float) -> void:
 
 ## Da collegare al segnale all_out_incoming del duello: la scena è tutta loro.
 func on_all_out_incoming() -> void:
+	_send_away(true)
 	_set_overview(true)
 	_cinema = true
 	_hide_choice()
@@ -1060,16 +1209,28 @@ func on_boss_rule_worked(event: int, text: String, element: TypeData) -> void:
 		_changed()
 	if text.is_empty():
 		return
-	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK, DuelBossRule.Event.MIMICS, DuelBossRule.Event.RESENTS]
+	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK, DuelBossRule.Event.DARKENS]
+	if event == DuelBossRule.Event.DARKENS:
+		_add_popup(text, WHITE, GAZE_POPUP, 64, On.NOBODY)
+		return
 	_add_popup(text, _element_color(element) if element != null else WHITE, _boss_popup + RULE_POPUP_OFFSET, 64 if loud else 42)
 
 
 ## Da collegare al segnale fighter_swept del duello: il colpo che prende tutti. I numeri
 ## stanno sulle caselle, perché la camera guarda il bersaglio.
 func on_fighter_swept(fighter: int, damage: int) -> void:
+	if state.away:
+		return
 	var cell: Rect2 = cell_rects()[fighter]
 	var at: Vector2 = Vector2(cell.get_center().x, cell.position.y - 18.0) / size
 	_add_popup("-%d" % damage if damage > 0 else "PARATO", TAKEN_COLOR if damage > 0 else SHIELD_COLOR, at, 42, On.NOBODY)
+
+
+## Da collegare al segnale swept_shown della scena: con la schermata via le caselle non ci
+## sono, il numero sta su di lui.
+func on_swept_shown(damage: int, at: Vector2) -> void:
+	if state.away:
+		_add_popup("-%d" % damage if damage > 0 else "PARATO", TAKEN_COLOR if damage > 0 else SHIELD_COLOR, at.clamp(Vector2(0.06, 0.2), Vector2(0.94, 0.85)), 42, On.NOBODY)
 
 
 ## Da collegare al segnale boss_slept del duello: la vena del sonno era spezzata.
@@ -1090,6 +1251,7 @@ func on_boss_enraged(_attacks: int) -> void:
 ## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =
 ## il domatore) è il bersaglio dell'attacco che parte.
 func on_boss_target_changed(fighter: int) -> void:
+	_send_away(false, true)
 	state.sweeping = false
 	state.spread = DuelBlows.Spread.ONE
 	state.drawn = PackedInt32Array()
@@ -1116,6 +1278,8 @@ func on_hit_turned(target: int) -> void:
 
 
 func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
+	# Con le parate a tempo di prima i tasti servono: lì resta.
+	_send_away(state.with_help, true)
 	state.attack_name = attack.display_name
 	_cinema = false
 	_changed()
@@ -1232,6 +1396,9 @@ func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 ## Da collegare al segnale boss_attack_finished del duello: se l'ultimo colpo è
 ## stato parato, la sua scritta è quella grande.
 func on_boss_attack_finished() -> void:
+	# Con gli interventi torna alla prossima scelta: prima può esserci chi va a terra da guardare.
+	if not state.with_help:
+		_send_away(false)
 	if not _last_parry.is_empty():
 		_last_parry["size"] = config.last_parry_size
 	_last_parry = {}
@@ -1239,6 +1406,7 @@ func on_boss_attack_finished() -> void:
 
 ## Da collegare al segnale counter_incoming del duello.
 func on_counter_incoming(_fighter_index: int, _element: TypeData) -> void:
+	_send_away(true)
 	_show_scene()
 
 
@@ -1256,12 +1424,14 @@ func _show_scene() -> void:
 
 ## Da collegare al segnale duel_ending del duello: la scena finale.
 func on_duel_ending(_won: bool) -> void:
+	_send_away(true)
 	state.ring = -1
 	_show_scene()
 	_hide_choice()
 
 
 func on_duel_ended(won: bool) -> void:
+	_send_away(false)
 	state.ended = true
 	state.won = won
 	_cinema = false
@@ -1373,6 +1543,9 @@ func _popup_at(popup: Dictionary) -> Vector2:
 		var limit: float = ((popup["from"] as Vector2).x + (popup["shift"] as Vector2).x + config.popup_reach) * size.x
 		var end: float = at.x + ElectricUi.text_width(ElectricUi.title_font(), popup["text"], popup["size"], 2.0) * 0.5
 		at.x -= maxf(end - limit, 0.0) * clampf(_beside_now / 0.05, 0.0, 1.0)
+	# Un nome lungo ("Corrente ascensionale") non esce dallo schermo.
+	var half: float = ElectricUi.text_width(ElectricUi.title_font(), popup["text"], popup["size"], 2.0) * 0.5 + 14.0
+	at.x = clampf(at.x, minf(half, size.x * 0.5), maxf(size.x - half, size.x * 0.5))
 	at.y = maxf(at.y, _parts["boss"].area().end.y + (popup["size"] as int) * 0.76)
 	return at
 

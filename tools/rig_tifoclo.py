@@ -3,6 +3,7 @@ il vortice si torce e i suoi anelli di vento girano attorno.
 Si sforna con python3 tools/rig_bake.py tifoclo."""
 
 import rig_bird
+import rig_bird_storm
 from rig_bird import Bird
 from rig_core import Part, ellipse, poly_mask, step
 
@@ -15,7 +16,7 @@ INK_REACH = 4.0
 SPUR = 5.0
 TIDY = True
 NAVY = (40, 46, 60)
-FACE = (228, 233, 246)
+FACE = (212, 219, 238)
 ROLES = rig_bird.ROLES
 FLOATS = True
 LEGS = []
@@ -48,10 +49,10 @@ BONES = [
 ]
 for _name, (_root, _tip, _, _) in {**RIGHT, **LEFT}.items():
     BONES.append((_name, "body", _root, _tip))
-LOOSE = [("crest", 0.3, 120.0, 9.0), ("twist2", 0.12, 70.0, 7.0), ("twist3", 0.2, 60.0, 6.0)]
+LOOSE = [("crest", 0.2, 120.0, 5.0), ("twist2", 0.12, 70.0, 7.0), ("twist3", 0.2, 60.0, 6.0)]
 LOOSE += [(name, 0.15, 160.0, 12.0) for name in (*RIGHT, *LEFT)]
 BIRD = Bird(wings=[((n,), 1.0, 26.0 * v[3], v[3], 0.22 * i) for i, (n, v) in enumerate(RIGHT.items())] + [((n,), -1.0, 26.0 * v[3], v[3], 0.2 + 0.22 * i) for i, (n, v) in enumerate(LEFT.items())],
-            beats=6, hover=8.0, down=46.0, twister=True, limp=-46.0, dive=36.0)
+            beats=6, hover=8.0, down=46.0, twister=True, limp=-46.0, dive=36.0, ruffle=0.22)
 
 # Gli anelli di vento: dietro il corpo i lobi, davanti la fascia bianca.
 GUST1 = [[(66, 164), (86, 164), (86, 170), (94, 178), (95, 184), (105, 188), (108, 193), (113, 194), (113, 200), (86, 205), (66, 204)],
@@ -61,6 +62,10 @@ GUST2 = [[(96, 216), (96, 204), (116, 200), (120, 206), (127, 212), (128, 217), 
          [(156, 196), (184, 196), (184, 216), (170, 226), (160, 230), (158, 222), (156, 214), (155, 204)], [(174, 224), (180, 224), (180, 234), (174, 234)]]
 BAND2 = [(146, 229), (150, 225), (160, 219), (166, 222), (160, 230), (152, 234), (144, 236)]
 GUST3 = [[(142, 240), (156, 239), (162, 247), (166, 247), (166, 240), (164, 233), (180, 231), (180, 250), (160, 256), (142, 252)]]
+
+# La tromba d'aria sotto le due fasce bianche.
+UNDER = [[(108, 190), (124, 186), (145, 172), (151, 168), (155, 176), (156, 184), (140, 194), (122, 202), (114, 200)],
+         [(140, 224), (156, 214), (161, 219), (165, 229), (158, 236), (150, 236), (144, 231)]]
 
 
 def build_parts(src):
@@ -78,11 +83,11 @@ def build_parts(src):
     back = [lobes("gust1b", "gust1", GUST1), lobes("gust2b", "gust2", GUST2), lobes("gust3b", "gust3", GUST3)]
     front = [lobes("gust1", "gust1", [BAND1]), lobes("gust2", "gust2", [BAND2])]
     beak = Part("beak", ["head"], BLOCK, INK).reach(line=3.4, grow=5.0, ink_reach=2.2).take(src, BEAK)
-    body = Part("body", ["body", "head", "crest", "twist1", "twist2", "twist3"], BLOCK, INK).reach(line=3.4, grow=9.0)
+    body = Part("body", ["body", "head", "crest", "twist1", "twist2", "twist3"], BLOCK, INK).reach(*UNDER, line=3.4, grow=0.0, shade=0.95)
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], back + right + left + front + [beak])
     lid = Part("lid", ["lid"], BLOCK, INK)
-    lid.fill([(83, 100), (84, 94), (88, 88), (93, 86.5), (96, 89), (95.5, 96), (92, 102), (87, 105), (83.5, 104)], NAVY)
-    lid.fill([(83, 97), (84, 93), (88, 87), (93, 86), (96, 88), (95.5, 93), (92, 99), (87, 102), (83.5, 101)], FACE)
+    lid.fill([(81, 100), (82, 93), (86, 87.5), (92, 85), (96.5, 87), (97, 94), (94, 101), (89, 105.5), (83, 105)], FACE)
+    lid.stroke([(82, 100), (89, 98.6), (96, 95.5)], 2.6, NAVY)
     return back + right[::-1] + left + [body, lid, beak] + front
 
 
@@ -91,7 +96,9 @@ def weigh(part, w):
     if part.name == "body":
         # Testa: sopra una linea che scende dalla nuca al becco.
         edge = 112 + (110 - x) * 0.28
-        up = step(edge + 6, edge - 8, y) * step(118, 104, x)
+        # In alto le penne del ciuffo vanno piu' indietro della nuca: anche le loro punte seguono la testa.
+        back = 20 * step(98, 84, y)
+        up = step(edge + 6, edge - 8, y) * step(118 + back, 104 + back, x)
         tuft = up * step(80, 58, y)
         d1, d2, d3 = step(152, 172, y), step(184, 202, y), step(216, 230, y)
         down = 1 - up
@@ -99,4 +106,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_bird.clips(BIRD)
+    return rig_bird.clips(BIRD, None, rig_bird_storm.own)

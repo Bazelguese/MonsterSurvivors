@@ -49,7 +49,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.STUN:
 			parts.append("stordisce %s s" % _number(technique.stun_seconds))
 		TechniqueData.Effect.KNOCKBACK:
-			parts.append("li porta tutti nello stesso punto" if technique.gathers else "respinge")
+			# Una mossa che tira lo dice da sola (pull_in).
+			if not technique.pull_in:
+				parts.append("li porta tutti nello stesso punto" if technique.gathers else "respinge")
 		TechniqueData.Effect.PULL:
 			if technique.grab_count > 0:
 				if technique.grab_count == 1:
@@ -61,9 +63,16 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.DECOY:
 			parts.append("esca per %s s" % _number(technique.duration))
 		TechniqueData.Effect.MEND:
-			parts.append("cura il %d%% della vita a chi scegli, o lo rialza" % roundi(technique.heal_fraction * 100.0))
+			parts.append("cura %s della vita a chi scegli%s" % [_share(technique.heal_fraction), ", o lo rialza" if technique.takes_charge <= 0.0 else ""])
 			if technique.mend_haste > 0.0:
 				parts.append("chi è curato corre il %d%% più in fretta per %s s" % [roundi(technique.mend_haste * 100.0), _number(technique.mend_haste_seconds)])
+		TechniqueData.Effect.SHIELD when technique.answers_state:
+			var who: String = "tutti i mostri" if technique.guards_squad else "chi scegli"
+			if technique.heal_fraction > 0.0:
+				parts.append("cura %s della vita a %s" % [_share(technique.heal_fraction), who])
+			var hits: String = "il primo colpo" if technique.shield_hits == 1 else "i primi %d colpi" % technique.shield_hits
+			parts.append("per %s s %s a %s %s" % [_number(technique.duration), hits, who, ("non fa niente" if technique.shield_hits == 1 else "non fanno niente") if technique.guard_share >= 1.0 else "fa il %d%% in meno" % roundi(technique.guard_share * 100.0)])
+			parts.append("%s chi l'ha dato%s" % [STATE_WORDS.get(technique.type.element_state, "colpisce"), " e i nemici vicini" if technique.answer_radius > 0.0 else ""])
 		TechniqueData.Effect.SHIELD when technique.helps_ally():
 			if technique.shield_share > 0.0:
 				parts.append("scudo a chi scegli: assorbe il %d%% della sua vita, per %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
@@ -147,7 +156,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.step_forward > 0.0:
 		parts.append("il mostro avanza")
 	if technique.pull_in:
-		parts.append("tira verso di sé")
+		parts.append("tira %s" % ("verso il punto che scegli" if technique.shape == TechniqueData.Shape.CIRCLE and technique.pull_gap > 0.0 else "verso di sé"))
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
 	var element_state: TypeData.ElementState = technique.element_state()
 	if element != null and technique.leaves_element_state:
@@ -452,6 +461,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("%s più lento del %d%%" % ["se lo dai al domatore, cammina" if technique.helps_ally() else "il domatore è", roundi(technique.guard_slow * 100.0)])
 	if technique.execute_below > 0.0:
 		parts.append("finisce chi resta sotto il %d%% della vita (élite: %d%%)" % [roundi(technique.execute_below * 100.0), roundi(technique.execute_elite_below * 100.0)])
+	if technique.execute_weakened > 0.0:
+		parts.append("se è indebolito, sotto il %d%% (élite: %d%%)" % [roundi(technique.execute_weakened * 100.0), roundi(technique.execute_elite_weakened * 100.0)])
 	if technique.weakest_target:
 		parts.append("colpisce chi ha meno vita")
 	if technique.wire_cross_degrees > 0.0:
@@ -472,14 +483,39 @@ static func _two_parts(technique: TechniqueData) -> PackedStringArray:
 	if technique.reaps != TechniqueData.Reap.NONE:
 		var each: String = _number(technique.reap_each * 100.0)
 		var most: String = _number(technique.reap_max * 100.0)
-		var prey: String = {TechniqueData.Reap.FALLEN: "nemico a terra calpestato", TechniqueData.Reap.OVER_THINGS: "nemico sopra una cosa della squadra", TechniqueData.Reap.CORRUPTED: "corrotto, che smette di esserlo"}[technique.reaps]
+		var prey: String = {TechniqueData.Reap.FALLEN: "nemico a terra calpestato", TechniqueData.Reap.OVER_THINGS: "nemico sopra una cosa della squadra", TechniqueData.Reap.CORRUPTED: "corrotto, che smette di esserlo",
+				TechniqueData.Reap.WEAKENED: "indebolito", TechniqueData.Reap.ARMOR_BROKEN: "nemico con l'armatura rotta"}[technique.reaps]
 		match technique.reap_gift:
+			TechniqueData.ReapGift.NEXT_STRONGER:
+				parts.append("ogni %s: la prossima mossa di un compagno che ferisce vale +%s%% (al massimo +%s%%)" % [prey, each, most])
+			TechniqueData.ReapGift.FASTER_FOCUS:
+				parts.append("ogni %s: il Focus torna il %s%% più in fretta (al massimo +%s%%) per %s s" % [prey, each, most, _number(technique.duration)])
+			TechniqueData.ReapGift.SPLINTERS:
+				parts.append("da ogni %s cadono schegge, al massimo %d mucchi: per %s s %s a passo a chi si muove lì sopra" % [prey, roundi(technique.reap_max), _number(technique.shed_seconds), _number(technique.shed_damage)])
+			TechniqueData.ReapGift.SPLINTERS_FLY:
+				parts.append("da ogni %s volano schegge sui vicini: %s danni (al massimo %d volte)" % [prey, _number(technique.shed_damage), roundi(technique.reap_max)])
 			TechniqueData.ReapGift.HASTE_ALL, TechniqueData.ReapGift.HASTE_MONSTERS:
 				var all: String = "squadra e domatore più veloci" if technique.reap_gift == TechniqueData.ReapGift.HASTE_ALL else "mostri più veloci"
 				parts.append("ogni %s: %s, +%s%% l'uno (al massimo +%s%%) per %s s" % [prey, all, each, most, _number(technique.duration)])
 			_:
 				var cured: String = {TechniqueData.ReapGift.HEAL_WORST: "a chi sta peggio", TechniqueData.ReapGift.HEAL_TAMER: "al domatore", TechniqueData.ReapGift.HEAL_MONSTER: "al mostro ferito peggio"}[technique.reap_gift]
 				parts.append("ogni %s: +%s%% di vita %s (al massimo +%s%%)" % [prey, each, cured, most])
+	if technique.refills_mark > 0:
+		parts.append("lascia una pozza per %s s: chi ci sta sopra ha sempre il segno %s, anche dopo una reazione (fino a %d a testa)" % [_number(technique.duration), "dell'ultimo elemento che l'ha toccata" if technique.pool_learns else "dell'Acqua", technique.refills_mark])
+	if technique.takes_charge > 0.0:
+		parts.append("prende le cariche vicine%s: +%s%% di vita l'una (fino a +%s%%)" % [" e delle batterie dei compagni" if technique.takes_mates else "", _number(technique.takes_charge * 100.0), _number(technique.takes_max * 100.0)])
+		if technique.quickens > 0.0:
+			parts.append("con %d o più le sue mosse sono pronte %s s prima" % [technique.quickens_from, _number(technique.quickens)])
+	if technique.bait_seconds > 0.0:
+		parts.append("%s: per %s s gli altri attaccano lui, e se cade restano fermi un attimo (un élite si corrompe e basta)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
+	if technique.chews_seconds > 0.0:
+		parts.append("glielo mangia: per %s s lo lasciano i suoi attacchi base" % _number(technique.chews_seconds))
+	if technique.rolls_on > 0.0:
+		parts.append("se chi è nel mezzo è sbilanciato, il masso rotola sul nemico dopo")
+	if technique.drags_slowed:
+		parts.append("i rallentati li porta con sé fino in fondo")
+	if technique.ferries_states:
+		parts.append("gli stati del primo passano anche all'ultimo della fila")
 	if technique.carries_things:
 		parts.append("porta con sé le cose della squadra che tocca: %s" % ("tornano dal domatore" if technique.carries_home else "si fermano in fondo"))
 	if technique.swaps_out:
@@ -554,7 +590,10 @@ static func nature_line(data: MonsterData) -> String:
 	if not STATS_CONFIG.wide_scale or data.values == null:
 		return ""
 	var order: Array = Array(MonsterData.STAT_ORDER)
-	order.sort_custom(func(a: int, b: int) -> bool: return data.values.value(a as MonsterData.Stat) > data.values.value(b as MonsterData.Stat))
+	# A pari valore resta l'ordine in cui si mostrano: se no la frase cambierebbe da una volta all'altra.
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var gap: int = data.values.value(a as MonsterData.Stat) - data.values.value(b as MonsterData.Stat)
+		return gap > 0 or gap == 0 and MonsterData.STAT_ORDER.find(a) < MonsterData.STAT_ORDER.find(b))
 	return "Indole: %s · forte in %s %d e %s %d" % [MonsterData.STAT_SHORT[data.values.nature],
 			MonsterData.STAT_SHORT[order[0]], data.values.value(order[0]), MonsterData.STAT_SHORT[order[1]], data.values.value(order[1])]
 
@@ -574,6 +613,12 @@ static func notes(technique: TechniqueData, gem: MoveGemData = null) -> String:
 
 static func _character_words(character: MoveCharacterData) -> String:
 	return "%s · %s, %s" % [character.display_name, character.when_text, character.text]
+
+
+# "il 10%", ma "l'8%" e "l'11%".
+static func _share(part: float) -> String:
+	var whole: int = roundi(part * 100.0)
+	return "%s%d%%" % ["l'" if whole == 8 or whole == 11 or (whole >= 80 and whole < 90) else "il ", whole]
 
 
 static func _number(value: float) -> String:

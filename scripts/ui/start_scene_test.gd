@@ -1,17 +1,20 @@
 extends Node
-## Da dove si parte e dove si torna, coi tasti veri: il gioco si apre sulla brughiera, e
-## da lì si va all'arena, al canyon, alla vetrina e al duello di prova, tornando sempre
-## alla brughiera (docs/PIANO_PARTITA_VERA.md). Il duello dell'arena torna all'arena.
+## Da dove si parte e dove si torna, coi tasti veri: il gioco si apre sul titolo, e da lì si va alla
+## brughiera e a ogni modalità, tornando sempre al titolo. Il duello di una partita torna alla sua partita.
 ## Sta alla radice, così resta viva quando le scene cambiano.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_start_scene.tscn
 ## (senza opzioni: --quit-at-end chiuderebbe la vetrina e il duello di prova; si chiude da sola)
 ## Con --shot=<file> e lo schermo finto fotografa la schermata d'avvio e basta.
 
+const TITLE: String = "res://scenes/title.tscn"
 const MOOR: String = "res://scenes/moor.tscn"
 const ARENA: String = "res://scenes/main.tscn"
 const CANYON: String = "res://scenes/tests/test_canyon_game.tscn"
 const SOLO: String = "res://scenes/moor_solo.tscn"
 const MAP_VIEW: String = "res://scenes/tests/test_map_view.tscn"
+const HUB: String = "res://scenes/hub.tscn"
+const WILDS: String = "res://scenes/wilds.tscn"
+const WOOD: String = "res://scenes/wood.tscn"
 const PRACTICE: String = "res://scenes/tests/test_boss_duel.tscn"
 const DUEL: String = "res://scenes/boss_duel_run.tscn"
 ## Classe, tre mostri, si parte.
@@ -37,30 +40,25 @@ func _move_to_root() -> void:
 
 
 func _run() -> void:
-	_check("il gioco si apre sulla brughiera", str(ProjectSettings.get_setting("application/run/main_scene")) == MOOR)
-	get_tree().change_scene_to_file(MOOR)
-	await _arrive(MOOR)
-	var select: SquadSelect = _select()
+	_check("il gioco si apre sul titolo", str(ProjectSettings.get_setting("application/run/main_scene")) == TITLE)
+	get_tree().change_scene_to_file(TITLE)
+	await _arrive(TITLE)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			await _frames(30)
 			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	await _key(KEY_P)
-	var keys: Array = select.trials().map(func(row: PackedStringArray) -> String: return row[1])
-	_check("P apre le cinque prove", keys == ["B", "M", "N", "V", "O"] and select.page().spots(&"trial") == 5 and select.page().told().contains("l'arena da 10 minuti"), ", ".join(keys))
-
-	await _round_trip("V: l'arena da 10 minuti, e da lì V torna", KEY_V, ARENA, KEY_V)
-	await _round_trip("N: il canyon, e da lì V torna", KEY_N, CANYON, KEY_V)
-	await _round_trip("O: da soli, e da lì V torna", KEY_O, SOLO, KEY_V)
-	await _round_trip("M: la vetrina, ed Esc torna", KEY_M, MAP_VIEW, KEY_ESCAPE)
-	await _round_trip("B: il duello di prova, ed Esc torna", KEY_B, PRACTICE, KEY_ESCAPE)
-
-	_check("il duello della brughiera torna nella brughiera", (get_tree().current_scene.get_node("DuelGate") as DuelGate).snapshot().back_scene == MOOR)
-	var canyon: Node = (load(CANYON) as PackedScene).instantiate()
-	_check("quello del canyon anche", (canyon.get_node("DuelGate") as DuelGate).back_scene == MOOR)
-	canyon.free()
+	await _round_trip("Parti: la brughiera", KEY_ENTER, MOOR)
+	await _round_trip("V: l'arena da 10 minuti", KEY_V, ARENA)
+	await _round_trip("N: il canyon", KEY_N, CANYON)
+	await _round_trip("O: da un mostro solo, anche dalle domande", KEY_O, SOLO)
+	await _round_trip("M: la vetrina", KEY_M, MAP_VIEW)
+	await _round_trip("H: l'hub", KEY_H, HUB)
+	await _round_trip("J: la Terra intatta", KEY_J, WILDS)
+	await _round_trip("L: la notte nel Bosco", KEY_L, WOOD)
+	await _round_trip("B: il duello di prova", KEY_B, PRACTICE)
+	await _check_moor()
 
 	# L'arena fino in fondo: squadra, F7, duello, e di nuovo l'arena.
 	await _key(KEY_V)
@@ -74,10 +72,7 @@ func _run() -> void:
 	if _now(DUEL):
 		(get_tree().current_scene.get_node("BossDuel/Ui/DuelHud") as DuelHud).exit_requested.emit()
 		_check("il duello dell'arena torna nell'arena", await _arrive(ARENA))
-	_select().change_squad()
-	await _frames(60)
-	await _key(KEY_V)
-	await _arrive(MOOR)
+	_check("dall'arena in corso si torna al titolo", await _leave_from_pause())
 	await _check_solo()
 	_finish()
 
@@ -108,18 +103,21 @@ func _check_solo() -> void:
 	_select().change_squad()
 	await _frames(60)
 	_check("cambiando mostro si sceglie di nuovo, sempre da soli, senza rifare le domande", _now(SOLO) and _select()._open and not _asks())
-	await _key(KEY_V)
+	await _back_to_title()
+	await _key(KEY_ENTER)
 	await _arrive(MOOR)
 	var moor: ZonesSquadSelect = _select() as ZonesSquadSelect
 	_check("tornando alla partita di sempre la sciarpa è quella della classe", SquadSelect._look.own_scarf == null and SquadSelect._look.is_plain())
 	var scarf: Texture2D = moor._look.own_scarf
+	await _back_to_title()
 	await _key(KEY_O)
 	await _arrive(SOLO)
 	_check("tornando da soli niente domande, e la sciarpa è di nuovo la sua", _select()._open and not _asks() and SquadSelect._look.own_scarf != null and scarf == null)
-	await _key(KEY_V)
+	await _back_to_title()
+	await _key(KEY_ENTER)
 	await _arrive(MOOR)
 	moor = _select() as ZonesSquadSelect
-	_check("nella partita di sempre si hanno tutti", moor._state().missing_lines.is_empty() and not moor.questions_first and moor.trials().size() == 5 and get_tree().current_scene.get_node_or_null("Collection") == null)
+	_check("nella partita di sempre si hanno tutti", moor._state().missing_lines.is_empty() and not moor.questions_first and moor.trials().is_empty() and get_tree().current_scene.get_node_or_null("Collection") == null)
 	_check("la partita di sempre ha ancora la squadra offerta", moor.offers and not moor.solo and not (get_tree().current_scene.get_node("Reserve") as ReserveSystem).places_from_class and not (get_tree().current_scene.get_node("MonsterHealth") as MonsterHealth).lone_gets_up)
 
 
@@ -129,17 +127,60 @@ func _asks() -> bool:
 	return questions != null and questions.is_open()
 
 
-func _round_trip(what: String, go: Key, there: String, back: Key) -> void:
+func _round_trip(what: String, go: Key, there: String) -> void:
 	await _key(go)
 	var went: bool = await _arrive(there)
-	if went and there != MAP_VIEW and there != PRACTICE:
-		_check("%s: lì la squadra si sceglie di nuovo" % what.left(1), _select()._open or _asks())
-	await _key(back)
-	var returned: bool = await _arrive(MOOR)
-	_check(what, went and returned and _select()._open, "andata %s, ritorno %s" % [went, returned])
+	_check("%s: si arriva, e il gioco riparte" % what, went and not get_tree().paused and not LoadingScreen.is_traveling())
+	if went and there in [MOOR, ARENA, CANYON, SOLO]:
+		_check("%s: lì si sceglie chi viene" % what.get_slice(":", 0), _select()._open or _asks())
+	_check("%s: Esc riporta al titolo" % what.get_slice(":", 0), await _back_to_title())
+
+
+# Esc, tante volte quante servono (chi è già scelto se ne va prima).
+func _back_to_title() -> bool:
+	for k: int in 8:
+		if LoadingScreen.is_traveling():
+			break
+		await _key(KEY_ESCAPE)
+	var returned: bool = await _arrive(TITLE)
 	if not returned:
-		get_tree().change_scene_to_file(MOOR)
-		await _arrive(MOOR)
+		get_tree().paused = false
+		get_tree().change_scene_to_file(TITLE)
+		await _arrive(TITLE)
+	return returned
+
+
+# In partita: Esc, Esci, "Torna al titolo", sì.
+func _leave_from_pause() -> bool:
+	if _select()._open:
+		for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
+			await _key(code)
+		await _frames(30)
+	var pause: PauseMenu = get_tree().current_scene.get_node("PauseMenu") as PauseMenu
+	await _key(KEY_ESCAPE)
+	await _key(KEY_W)
+	await _key(KEY_ENTER)
+	for k: int in 6:
+		if pause.chosen_row().id == PauseMenu.TITLE:
+			break
+		await _key(KEY_S)
+	await _key(KEY_ENTER)
+	await _key(KEY_S)
+	await _key(KEY_ENTER)
+	return await _arrive(TITLE)
+
+
+# Nella brughiera: il duello torna lì, dalla partita e dalla fine della partita si torna al titolo.
+func _check_moor() -> void:
+	await _key(KEY_ENTER)
+	await _arrive(MOOR)
+	(_select() as ZonesSquadSelect).offers = false
+	_check("il duello della brughiera torna nella brughiera", (get_tree().current_scene.get_node("DuelGate") as DuelGate).snapshot().back_scene == MOOR)
+	var canyon: Node = (load(CANYON) as PackedScene).instantiate()
+	_check("quello del canyon nel canyon", (canyon.get_node("DuelGate") as DuelGate).back_scene == CANYON)
+	canyon.free()
+	(get_tree().current_scene.get_node("EndScreen") as EndScreen).title_wanted.emit()
+	_check("dalla fine della partita si torna al titolo", await _arrive(TITLE))
 
 
 func _select() -> SquadSelect:
@@ -152,7 +193,7 @@ func _now(path: String) -> bool:
 
 func _arrive(path: String) -> bool:
 	for k: int in LONGEST:
-		if _now(path):
+		if _now(path) and not LoadingScreen.is_traveling():
 			await _frames(10)
 			return true
 		await get_tree().process_frame

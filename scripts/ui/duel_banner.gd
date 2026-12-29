@@ -7,12 +7,16 @@ extends DuelHudPart
 ## Da quando è cominciato l'allarme (0-1): il titolo piomba giù.
 var _slam: float = 1.0
 var _was_alarm: bool = false
+## Il titolo com'era quando la schermata ha cominciato ad andarsene.
+var _leaves_red: bool = false
 
 
 func refresh() -> void:
 	super()
 	if state.alarm and not _was_alarm:
 		_slam = 0.0
+	if not state.away:
+		_leaves_red = state.alarm
 	_was_alarm = state.alarm
 
 
@@ -35,7 +39,7 @@ func _line() -> String:
 
 
 func _paint() -> void:
-	if state.alarm:
+	if state.alarm or _leaves_red:
 		_paint_alarm()
 		return
 	var line: String = _line()

@@ -8,7 +8,7 @@ extends Node
 ##   --tour             il giro dei menu, da registrare con --write-movie <file>.avi --fixed-fps 30
 ## Va lanciata con --fixed-fps 60.
 
-const EXPECTED: int = 69
+const EXPECTED: int = 70
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SAVED: String = "user://opzioni_prova.cfg"
 
@@ -69,6 +69,8 @@ func _run() -> void:
 			_tamer.on_heal_requested.call_deferred(1.0))
 	($Main/ZonesDraw as ZonesDraw).code = "PROVA2"
 	await _frames(5)
+	# Da lì Esc porta al titolo (lo guarda test_start_scene): qui la scena non deve cambiare.
+	_select.title_scene = ""
 	await _key(KEY_ESCAPE)
 	_check(_pause.page() == PauseMenu.Page.NONE and _select._open, "mentre si sceglie la squadra Esc non apre la pausa")
 	await _start_playing()
@@ -177,7 +179,7 @@ func _walk_pages() -> void:
 	await _key(KEY_W)
 	await _key(KEY_W)
 	await _key(KEY_ENTER)
-	_check(_words() == PackedStringArray(["Ricomincia", "Cambia squadra", "Chiudi il gioco", "Indietro"]), "Esci: le tre cose, e Indietro", _words())
+	_check(_words() == PackedStringArray(["Ricomincia", "Cambia squadra", "Torna al titolo", "Chiudi il gioco", "Indietro"]), "Esci: le quattro cose, e Indietro", _words())
 	await _frames(40)
 	await _photo("4_esci")
 	_check(_spilled().is_empty(), "le scritte stanno tutte sulla stoffa", _spilled())
@@ -209,7 +211,7 @@ func _set_options() -> void:
 	for k: int in 4:
 		await _key(KEY_S)
 	await _key(KEY_ENTER)
-	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira"]), "le sei opzioni", _words())
+	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira", "Avvisi"]), "le sette opzioni", _words())
 	await _frames(40)
 	await _photo("6_opzioni")
 	for n: int in 3:
@@ -237,13 +239,16 @@ func _set_options() -> void:
 	await _frames(40)
 	await _photo("7_opzioni_cambiate")
 	var tight: PackedStringArray = PackedStringArray()
-	for k: int in 6:
+	var low: float = 0.0
+	for k: int in _settings.config.settings.size():
 		await _key(KEY_S)
 		await _frames(30)
 		for each: ScarfStrip in _pause.stage().strips():
 			if each.name_span().y > each.value_span().x:
 				tight.append(_pause.rows()[k].text)
+		low = maxf(low, _pause.stage().bottom_of(_pause.rows().size() - 1))
 	_check(tight.is_empty(), "nessun nome arriva sul suo valore, qualunque striscia sia scelta", tight)
+	_check(low < PauseMenu.NOTE_TOP, "e l'ultima striscia sta sopra le istruzioni", low)
 	await _key(KEY_S)
 	await _key(KEY_ENTER)
 	_check(_look._hold and _pause.chosen_row().value == "col destro", "Invio cambia una scelta fra parole", _pause.chosen_row().value)

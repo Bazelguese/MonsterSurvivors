@@ -6,7 +6,6 @@ extends Control
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
-const EDGE: float = ZonesMapBook.EDGE
 ## Dove sta il foglio dei nomi (la colonna a destra comincia dopo).
 const SHEET: Rect2 = Rect2(24.0, 24.0, 1326.0, 982.0)
 const INK: Color = Color(0.13, 0.095, 0.08)
@@ -33,6 +32,11 @@ var _s: ZonesMapState
 var _things: Array[ZonesMapThing] = []
 var _looked: ZonesMapThing
 var _tags: Array[ZonesMapNames.Tag] = []
+
+
+## Prima di entrare in scena: il libro di questa terra.
+func setup(data: ZonesMapBookData) -> void:
+	_book.data = data
 
 
 func _ready() -> void:
@@ -108,7 +112,7 @@ func page_under(at: Vector2, over: float = CONFIG.hand_over) -> Vector3:
 	var level: float = 0.2
 	for k: int in 4:
 		spot = from.origin + ray * (level + over - from.origin.y) / ray.y
-		level = maxf(ZonesMapBook.BOOK.height_at(Vector2(spot.x, spot.z)), ZonesMapBook.floor_at(Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit, _s))
+		level = maxf(_book.data.height_at(Vector2(spot.x, spot.z)), ZonesMapBook.floor_at(_book.data.land_at(spot), _s))
 	return spot
 
 
@@ -116,11 +120,10 @@ func book() -> ZonesMapBook:
 	return _book
 
 
-## Il punto della brughiera sotto un punto dello schermo (INF = fuori dalla pagina).
+## Il punto della terra sotto un punto dello schermo (INF = fuori dalla pagina, o dove non si può andare).
 func land_under(at: Vector2) -> Vector2:
-	var spot: Vector3 = page_under(at, 0.0)
-	var land: Vector2 = Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit
-	return land if maxf(absf(land.x), absf(land.y)) <= EDGE else Vector2.INF
+	var land: Vector2 = _book.data.land_at(page_under(at, 0.0))
+	return land if _book.data.holds(land) else Vector2.INF
 
 
 ## Il mouse è sulla bandierina?
@@ -225,7 +228,7 @@ func _plate_of(thing: ZonesMapThing) -> Rect2:
 
 # La nuvola del temporale, sullo schermo.
 func _cloud_of(thing: ZonesMapThing) -> Rect2:
-	var middle: Vector3 = ZonesMapBook.cloud_spot(thing.at)
+	var middle: Vector3 = ZonesMapBook.cloud_spot(thing.at, _s)
 	var wide: float = ZonesMapBook.cloud_size(_s)
 	var left: Vector2 = _seen(middle - Vector3.RIGHT * wide)
 	return Rect2(left, Vector2(_seen(middle + Vector3.RIGHT * wide).x - left.x, 0.0)).grow_individual(0.0, _seen(middle).y - _seen(middle + Vector3.UP * wide * 0.55).y, 0.0, _seen(middle - Vector3.UP * wide * 0.3).y - _seen(middle).y)
@@ -244,8 +247,8 @@ func _is_mini(thing: ZonesMapThing) -> bool:
 func _place_names() -> void:
 	_tags.clear()
 	var solid: Array[Rect2] = []
-	var me: Vector2 = _seen(ZonesMapBook.BOOK.ground(_s.tamer.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE)))
-	var tall: float = me.y - _seen(ZonesMapBook.above(ZonesMapBook.BOOK.ground(_s.tamer), CONFIG.tamer_tall)).y
+	var me: Vector2 = _seen(_book.data.ground(_book.data.kept(_s.tamer)))
+	var tall: float = me.y - _seen(ZonesMapBook.above(_book.data.ground(_s.tamer), CONFIG.tamer_tall)).y
 	solid.append(Rect2(me - Vector2(tall * 0.28, tall * 0.95), Vector2(tall * 0.56, tall)))
 	if _s.mark != null:
 		solid.append(flag_rect())
@@ -274,12 +277,18 @@ func _place_names() -> void:
 	ZonesMapNames.place(_tags, solid, SHEET, CONFIG.name_gap)
 
 
+## Dove sta il nome del quarto, dal centro (0) al bordo della mappa (1), e dove se lì c'è la tana.
+const NAME_OUT: Vector2 = Vector2(0.77, 0.925)
+const NAME_IN: float = 0.25
+
+
 # Lungo il bordo di fuori del quarto, dalla parte dove non c'è la tana: lì sta il suo nome.
 func _corner_of(quarter: ZonesQuarterData) -> Vector2:
-	var side: Vector2 = quarter.area.get_center().sign()
-	var out: Vector2 = side * Vector2(185.0, 222.0)
-	var inner: Vector2 = side * Vector2(60.0, 222.0)
-	return _seen(ZonesMapBook.BOOK.ground(out if out.distance_to(_s.config.lair) >= inner.distance_to(_s.config.lair) else inner))
+	var middle: Vector2 = quarter.edge.get_center()
+	var way: Vector2 = (quarter.area.get_center() - middle).sign() * quarter.edge.size * 0.5
+	var out: Vector2 = middle + way * NAME_OUT
+	var inner: Vector2 = middle + way * Vector2(NAME_IN, NAME_OUT.y)
+	return _seen(_book.data.ground(out if out.distance_to(_s.config.lair) >= inner.distance_to(_s.config.lair) else inner))
 
 
 func _tag_of(title: String) -> ZonesMapNames.Tag:
@@ -297,7 +306,7 @@ func _draw() -> void:
 	# Chi marcia: quanti sono, accanto alle loro figure.
 	for k: int in _s.marcher_centers.size():
 		if _s.marcher_kinds[k] != ZonesWar.Kind.PATROL:
-			_write(_seen(ZonesMapBook.BOOK.ground(_s.marcher_centers[k])) + Vector2(24.0, 12.0), str(_s.marcher_sizes[k]), 25, ZonesMapFacts.marcher_color(_s.marcher_kinds[k]))
+			_write(_seen(_book.data.ground(_s.marcher_centers[k])) + Vector2(24.0, 12.0), str(_s.marcher_sizes[k]), 25, ZonesMapFacts.marcher_color(_s.marcher_kinds[k]))
 	for tag: ZonesMapNames.Tag in _tags:
 		# Di quello che si guarda il nome è già grande, a destra.
 		if _looked == null or tag.text != _looked.title:
@@ -319,12 +328,13 @@ func _draw_tag(tag: ZonesMapNames.Tag) -> void:
 				ZonesMapThing.Look.EVENT:
 					paper = PAPER.lerp(_s.event.event.color, 0.55)
 	# Gli angoli tagliati con le forbici, uno diverso dall'altro; non esce mai dal suo rettangolo.
+	# I due tagli di un lato insieme restano sotto la sua altezza: oltre, il foglio si incrocerebbe.
 	var cuts: int = tag.text.hash()
 	var shape: PackedVector2Array = PackedVector2Array()
 	var corners: PackedVector2Array = PackedVector2Array([tag.rect.position, Vector2(tag.rect.end.x, tag.rect.position.y), tag.rect.end, Vector2(tag.rect.position.x, tag.rect.end.y)])
 	for n: int in 4:
 		var inward: Vector2 = (tag.rect.get_center() - corners[n]).sign()
-		var cut: Vector2 = Vector2(3.0 + (cuts >> n * 4 & 7), tag.rect.size.y * (0.18 + 0.05 * (cuts >> (n * 4 + 3) & 7)))
+		var cut: Vector2 = Vector2(3.0 + (cuts >> n * 4 & 7), tag.rect.size.y * (0.18 + 0.04 * (cuts >> (n * 4 + 3) & 7)))
 		var pair: PackedVector2Array = PackedVector2Array([corners[n] + inward * Vector2(0.0, cut.y), corners[n] + inward * Vector2(cut.x, (cuts >> n) & 1)])
 		if n % 2 == 1:
 			pair.reverse()

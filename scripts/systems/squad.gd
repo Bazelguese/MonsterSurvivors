@@ -182,6 +182,11 @@ signal flame_lent(slot: int, element: TypeData, strength: float)
 signal flame_changed(giver: int, uses: int)
 ## Chi è affilato adesso (Whetstone): i suoi colpi non sentono le resistenze.
 signal sharpened_changed(monsters: PackedInt32Array)
+## Nectar Theft: la prossima mossa che ferisce di un mostro diverso da giver vale tanto di
+## più (0 = niente).
+signal nectar_changed(giver: int, bonus: float)
+## Jump Start con la sua alterazione: quante scintille hanno dato le batterie.
+signal sparks_given(count: int)
 ## Hit and Run: leaving ha colpito ed esce, entering entra dove sta lui. recharge_times:
 ## quante volte più lunga del solito è la ricarica del cambio.
 signal slipped_out(leaving: int, entering: int, recharge_times: float)
@@ -304,7 +309,7 @@ const LEVEL_LABEL_SECONDS: float = 1.3
 const LEVEL_LABEL_RISE: float = 1.2
 const LEVEL_LABEL_FONT_SIZE: int = 56
 const LEVEL_LABEL_PIXEL_SIZE: float = 0.012
-const LEVEL_LABEL_COLOR: Color = Color(1.0, 0.88, 0.35)
+const LEVEL_LABEL_OUTLINE: int = 16
 ## Sotto terra (UNDERGROUND_EDGE): il mostro va sotto quando in un frame si
 ## sposta nella sua zona di più di tanto (unità). Mentre è sotto lascia una
 ## striscia di terra smossa: un mucchietto ogni DIRT_STEP di strada, che
@@ -1538,12 +1543,16 @@ func on_mounted_changed(monster: int) -> void:
 
 ## A che passo vanno al loro posto.
 const STAGE_SPEED: float = 1.6
+const STAGE_LEAP_ROLE: String = "hit"
 
 # Dove sta ognuno in campo (per posto; vuoto = si gioca), chi guardano, se ci si trovano già, e quanto
 # sono scuri.
 var _scene_spots: PackedVector2Array = PackedVector2Array()
 var _stage_look: Vector2 = Vector2.ZERO
 var _stage_cut: bool = false
+# Chi in scena è a mezz'aria, per posto (-1 = nessuno), e dove.
+var _stage_leaper: int = -1
+var _stage_leap_at: Vector3 = Vector3.INF
 var _stage_tint: Color = Color.WHITE
 
 
@@ -1584,6 +1593,20 @@ func on_staged(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: b
 		_play_stage(0.0)
 
 
+## Dalla scena: il mostro in quel posto è a mezz'aria qui (INF = torna a terra).
+func on_stage_leap(place: int, at: Vector3) -> void:
+	if at.is_finite() and _stage_leaper < 0:
+		for i: int in monsters.size():
+			if _bones[i] != null and _place_of(i) == place and not _is_out(i):
+				_bones[i].act(STAGE_LEAP_ROLE, Vector3(0.3, 0.1, 0.5))
+	if not at.is_finite() and _stage_leaper >= 0:
+		for i: int in monsters.size():
+			if _place_of(i) == _stage_leaper:
+				_leap_lift[i] = 0.0
+	_stage_leaper = place if at.is_finite() else -1
+	_stage_leap_at = at
+
+
 func _play_stage(delta: float) -> void:
 	for i: int in monsters.size():
 		if _is_out(i) or _arriving[i] == 1:
@@ -1595,9 +1618,13 @@ func _play_stage(delta: float) -> void:
 		if _stage_cut:
 			_world_positions[i] = spot
 		var at: Vector2 = _world_positions[i].move_toward(spot, STAGE_SPEED * delta)
+		if _stage_leaper >= 0 and _place_of(i) == _stage_leaper:
+			at = Vector2(_stage_leap_at.x, _stage_leap_at.z)
+			_leap_lift[i] = maxf(_stage_leap_at.y - TerrainData.height(terrain, at), 0.01)
 		var step: Vector2 = at - _world_positions[i]
 		var way: float = (step if step != Vector2.ZERO else _stage_look - at).dot(_screen_right)
-		_view_sprites[i].flip_h = (way > 0.0) != _faces_right(i)
+		if _stage_leaper < 0 or _place_of(i) != _stage_leaper:
+			_view_sprites[i].flip_h = (way > 0.0) != _faces_right(i)
 		_view_sprites[i].modulate = _stage_tint
 		_place_view(i, at)
 		_animate(i, monsters[i], step, delta)
@@ -4204,6 +4231,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		fire.uses = _mixed.flame.uses
 	var sharp: Dictionary = _mixed.sharp_now()
 	var fresh: Dictionary = {}
+	var drunk: bool = false
 	for place: int in slots.size():
 		var slot: int = slots[place]
 		var monster: int = _technique_owner[slot]
@@ -4234,6 +4262,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		if not fresh.has(monster):
 			fresh[monster] = true
 			forecast.power *= 1.0 + _mixed.fresh_bonus(monster)
+		if not drunk and _mixed.drinks(monster, move):
+			drunk = true
+			forecast.power *= 1.0 + _mixed.nectar
+			forecast.note = SquadMixed.nectar_note(_mixed.nectar) if forecast.note == "" else "%s  ·  %s" % [forecast.note, SquadMixed.nectar_note(_mixed.nectar)]
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
@@ -4891,6 +4923,10 @@ func _refresh_technique(slot: int) -> void:
 	live.damage_per_second = base.damage_per_second * power
 	live.lodge_damage = base.lodge_damage * power
 	live.payback_radius = base.payback_radius * area
+	live.answer_radius = base.answer_radius * area
+	live.takes_radius = base.takes_radius * area
+	live.bait_radius = base.bait_radius * area
+	live.quickens = base.quickens * _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
 	live.extra_hits = live.extra_for(_things)
 	# La bruciatura (lo stato del Fuoco) segue la Potenza: quella della mossa o,
 	# se non ne ha, quella del suo elemento (TechniqueData.fill_states).
@@ -4947,8 +4983,14 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.shield_share = base.shield_share * affinity
 	live.fallen_heal = base.fallen_heal * affinity
 	live.fallen_heal_max = base.fallen_heal_max * affinity
-	live.reap_each = base.reap_each * affinity
-	live.reap_max = base.reap_max * affinity
+	# Quanti mucchi di schegge cadono non cambia: cambia quanto pungono.
+	var counts: bool = base.reap_gift == TechniqueData.ReapGift.SPLINTERS or base.reap_gift == TechniqueData.ReapGift.SPLINTERS_FLY
+	live.reap_each = base.reap_each * (1.0 if counts else affinity)
+	live.reap_max = base.reap_max * (1.0 if counts else affinity)
+	live.shed_damage = base.shed_damage * affinity
+	live.takes_charge = base.takes_charge * affinity
+	live.takes_max = base.takes_max * affinity
+	live.bait_seconds = base.bait_seconds * steady
 	live.kill_heal = base.kill_heal * affinity
 	live.barrier_life = base.barrier_life * affinity
 	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)
@@ -4959,7 +5001,7 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.guard_share = MonsterStatsConfig.stronger_share(base.guard_share, affinity)
 	if base.effect == TechniqueData.Effect.SHIELD and base.guard_share >= 1.0:
 		live.duration = base.duration * steady
-	if base.sharpens():
+	if base.lasts_with_affinity():
 		live.duration = base.duration * steady
 	# Più forti con lo stadio, come in _refresh_technique.
 	var strength: float = base.stage_factor(stage)
@@ -5063,11 +5105,12 @@ func _emit_base_damages() -> void:
 # Guarda la camera fissa con la sua inclinazione, come i numeri del danno.
 func _build_level_label() -> Label3D:
 	var label: Label3D = Label3D.new()
+	label.font = Enamel.CONFIG.font
 	label.font_size = LEVEL_LABEL_FONT_SIZE
 	label.pixel_size = LEVEL_LABEL_PIXEL_SIZE
-	label.outline_size = 12
-	label.modulate = LEVEL_LABEL_COLOR
-	label.outline_modulate = Color.BLACK
+	label.outline_size = LEVEL_LABEL_OUTLINE
+	label.modulate = Enamel.GOLD
+	label.outline_modulate = Enamel.CONFIG.shadow
 	label.shaded = false
 	label.no_depth_test = true
 	label.render_priority = 10
@@ -5078,7 +5121,7 @@ func _build_level_label() -> Label3D:
 	return label
 
 
-# La scritta sale sopra lo sprite e svanisce, a tempo reale: si legge anche in Focus.
+# La scritta sale sopra lo sprite, piena fin quasi alla fine, e svanisce, a tempo reale: si legge anche in Focus.
 func _update_level_labels(delta: float) -> void:
 	for i: int in _level_labels.size():
 		var label: Label3D = _level_labels[i]
@@ -5092,7 +5135,7 @@ func _update_level_labels(delta: float) -> void:
 		var done: float = 1.0 - maxf(_level_label_left[i], 0.0) / LEVEL_LABEL_SECONDS
 		var world: Vector2 = _world_positions[i]
 		label.position = TerrainData.ground(terrain, world, _sprite_size(i) + LEVEL_LABEL_RISE * done)
-		label.modulate.a = clampf((1.0 - done) * 3.0, 0.0, 1.0)
+		label.modulate.a = clampf((1.0 - done) * 9.0, 0.0, 1.0)
 		label.outline_modulate.a = label.modulate.a
 		label.visible = true
 
@@ -6301,7 +6344,33 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 		technique_cooldowns_changed.emit(_cooldown_left)
 
 
-## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso.
+## Da collegare al segnale monster_quickened del combattimento (Jump Start): le mosse del
+## mostro sono pronte seconds secondi prima.
+func on_monster_quickened(monster: int, seconds: float) -> void:
+	for slot: int in mini(_cooldown_left.size(), _techniques.size()):
+		if _technique_owner[slot] == monster:
+			_cooldown_left[slot] = maxf(_cooldown_left[slot] - seconds, 0.0)
+	technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale sparks_wanted del combattimento (Jump Start con la sua
+## alterazione): al massimo most scintille dalle batterie dei mostri in campo.
+func on_sparks_wanted(most: int) -> void:
+	var given: int = 0
+	for m: int in monsters.size():
+		var taken: int = mini(_battery[m], most - given)
+		if taken <= 0 or _is_out(m) or _is_down(m):
+			continue
+		_battery[m] -= taken
+		given += taken
+		battery_changed.emit(m, _battery[m], monsters[m].battery_sparks)
+		if _battery[m] == 0:
+			_battery_emptied(m)
+	sparks_given.emit(given)
+
+
+## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso, Nectar
+## Theft ha bevuto dagli indeboliti.
 func on_reaped(source: int, reap: AttackInfo.Reap, _gain: float) -> void:
 	_mixed.reaped(source, reap)
 
