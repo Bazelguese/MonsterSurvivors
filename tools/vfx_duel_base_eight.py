@@ -10,9 +10,9 @@ import numpy as np
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_duel import CHEST, clamp01, join, lightning, oval, pop, spray
 from vfx_duel_base_parts import Base, BaseBeam
-from vfx_duel_far import bow, mix, puffs
+from vfx_duel_far import bow, local, mix, puffs
 from vfx_fruits_eight import almond
-from vfx_lines import capsule, crystal
+from vfx_lines import capsule, crystal, rock
 
 
 def facet_wedge(frame, x, y, lean, tall, wide, alpha=1.0):
@@ -173,8 +173,10 @@ class HammerHit(Base):
             wave = ease_out(clamp01(u / 0.28))
             for way in (-1, 1):
                 bow(frame, way * 2, CHEST + 2, (22 + 25 * wave), 15 + 13 * wave, 9.0 * (1.0 - wave) + 0.6, alpha, 0.0 if way > 0 else math.pi)
-        for half, step in ((17.0, 1), (14.6, 3), (5.0, 5)):
-            frame.tri(-half, y - 6, half, y - 6, 0, y - 44, step, MAIN, alpha)
+        # Il collo: sale dritto e si perde nell'aria, da dove e' arrivato.
+        fade = np.clip(1.0 - (y - 8 - frame.py) / 34.0, 0.0, 1.0)
+        for half, step in ((11.5, 1), (9.5, 3), (3.5, 5)):
+            frame.fill((np.abs(frame.px) <= half * (0.75 + 0.25 * fade)) & (frame.py < y - 6) & (frame.bayer < fade * 1.05), step, MAIN, alpha)
         for grow, step in ((2.0, 1), (0.0, 3)):
             capsule(frame, -25, y - 3, 25, y - 3, 7.0 + grow, step, MAIN, alpha)
             for way in (-1, 1):
@@ -222,31 +224,35 @@ class GlassHit(Base):
         return join(spray(2206, 16, 0, 8, (40, 130), (60, 180), 0.03, size=(1, 2)), spray(2207, 8, 4, 48, (50, 130), (-20, 90), GlassHit.BITE))
 
 
+def rose_thorn(frame, x, y, turn, long, wide, alpha=1.0):
+    """Una spina di rosa con la punta in (x, y): base larga e tagliata, dorso curvo, punta aguzza."""
+    lx, ly = local(frame, x, y, turn)
+    for grow, step in ((1.8, 0), (0.0, 3)):
+        v = np.clip(-lx / long, 0.0, 1.0)
+        back = -wide * 0.72 * v ** 1.7 - grow
+        belly = wide * 0.5 * v ** 2.8 + grow
+        inside = (lx <= grow * 1.5) & (lx >= -long - grow)
+        frame.fill(inside & (ly >= back) & (ly <= belly), step, MAIN, alpha)
+    frame.fill(inside & (ly >= back + 1.4) & (ly <= back + 1.4 + (belly - back) * 0.4), 5, MAIN, alpha)
+    frame.fill(inside & (ly >= back + 1.6) & (ly <= back + 1.6 + (belly - back) * 0.14), 7, MAIN, alpha)
+    frame.fill((lx <= -long + 3.0) & (lx >= -long - 1.8) & (ly >= -wide * 0.66) & (ly <= wide * 0.44), 1, MAIN, alpha)
+
+
 class ThornHookHit(Base):
-    """Coniglio: una spina ricurva lo aggancia di fianco, tira, e strappa via le foglie."""
+    """Coniglio: tre spine di rosa gli si piantano addosso, la grande in mezzo, e tirando gli strappano via le foglie."""
 
     PREVIEW = "nature"
 
     def draw(self, frame):
         u, alpha = self.after(), self.shown()
-        head = clamp01(self.t / self.BITE)
         tug = -9.0 * math.sin(clamp01(u / 0.26) * math.pi) if u > 0.0 else 0.0
-        x, y = mix((-66, CHEST + 12), (8, CHEST), head)
-        x += tug
-        spots = []
-        for k in range(20):
-            v = k / 19.0
-            # Sale dritta e poi si piega di colpo in giu', come un uncino.
-            spots.append((x - 48 + 60 * v ** 0.8, y + 16 - 38.0 * math.sin(v ** 1.5 * math.pi * 0.9), 8.5 * (1.0 - v) + 0.5))
-        for less, lift, step in ((-1.4, 0.0, 0), (0.0, 0.0, 2), (2.4, -1.4, 4), (5.4, -2.6, 6)):
-            for (x0, y0, r0), (x1, y1, _r) in zip(spots, spots[1:]):
-                if r0 - less > 0.4:
-                    capsule(frame, x0, y0 + lift, x1, y1 + lift, r0 - less, step, MAIN, alpha)
-        for k in range(3):
-            bx, by, r = spots[3 + k * 4]
-            frame.tri(bx - 5, by - r * 0.6, bx + 4, by - r * 0.9, bx - 11, by - r - 11, 0, MAIN, alpha)
-            frame.tri(bx - 3.5, by - r * 0.6, bx + 3, by - r * 0.9, bx - 9.5, by - r - 9, 5, MAIN, alpha)
-        pop(frame, x + 6, y - 1, u, 14, 26.0)
+        for late, spot, turn, long, wide in ((0.03, (5, CHEST - 17), 0.5, 30.0, 13.0), (0.05, (3, CHEST + 17), -0.38, 28.0, 12.0), (0.0, (12, CHEST), 0.1, 52.0, 23.0)):
+            head = clamp01((self.t - late) / (self.BITE - 0.02))
+            if head <= 0.0:
+                continue
+            away = 62.0 * (1.0 - head)
+            rose_thorn(frame, spot[0] - math.cos(turn) * away + tug, spot[1] - math.sin(turn) * away, turn, long, wide, alpha)
+        pop(frame, 12 + tug, CHEST, u, 14, 26.0)
 
     @staticmethod
     def particles():
@@ -316,7 +322,7 @@ class EmbersHit(BaseBeam):
     def draw(self, frame):
         inside, left = self.lit(frame)
         half = (15.0 + 2.0 * np.sin(frame.px / 5.0 - self.t * 40.0) + 1.4 * np.sin(frame.px / 3.1 - self.t * 58.0)) * left * self.tail(frame)
-        for share, step in ((1.0, 2), (0.8, 4), (0.56, 5), (0.2, 6)):
+        for share, step in ((1.0, 1), (0.84, 2), (0.6, 3), (0.3, 5)):
             frame.fill(inside & (np.abs(frame.py - CHEST) <= half * share), step)
         span = self.TO - self.FROM
         for k in range(9):
@@ -324,8 +330,11 @@ class EmbersHit(BaseBeam):
             size = 5.6 * clamp01((x - self.FROM) / 46.0) * left
             if self.t > self.BITE and size > 1.0:
                 y = CHEST + ((k * 5) % 9 - 4) * 2.3 * size / 5.6
-                frame.disc(x, y, size, 1)
-                frame.disc(x - 1, y - 1.2, size * 0.6, 7 if k % 2 else 6)
+                # Un carbone: nero, spaccato, col fuoco nella crepa e la coda di fiamma.
+                frame.tri(x, y - size * 0.8, x, y + size * 0.8, x - size * 3.0, y, 6)
+                rock(frame, x, y, size, self.t * 14.0 + k, 1.0, GREY, 7 + k)
+                frame.line(x - size * 0.5, y - size * 0.3, x + size * 0.1, y + size * 0.1, 7)
+                frame.line(x + size * 0.1, y + size * 0.1, x + size * 0.5, y - size * 0.4, 6)
         frame.glow(self.TO, CHEST, 30.0, 0.5 * left)
         self.tip(frame)
 

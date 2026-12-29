@@ -18,6 +18,11 @@ def cut(frame):
     frame.cover[np.abs(frame.px) > 8.0] = 0.0
 
 
+def smoked(frame):
+    """Vetro affumicato: tanti insieme, coi toni chiari del cristallo, diventerebbero una macchia bianca."""
+    frame.step[:] = np.where(frame.step > 1, np.maximum(frame.step - 2, 1), frame.step)
+
+
 def almond(frame, x, y, wide, tall, lid, look, alpha=1.0):
     """Un occhio aperto: la mandorla scura, il bianco, l'iride e la pupilla che guarda da look (-1..1)."""
     across = np.clip((frame.px - x) / wide, -1.0, 1.0)
@@ -55,7 +60,7 @@ class FruitEye(Effect):
                 frame.tri(far - 2.2, side * 2.0, far + 2.2, side * 3.5, far - long, tip, 2 if k else 3)
                 frame.tri(far - 1.0, side * 2.0, far + 1.6, side * 3.2, far - long * 0.75, tip * 0.8, 5)
         almond(frame, 1.0, 0.0, 11.0, 7.0, 0.88 + 0.12 * math.sin(phase * 2.0), 1.0)
-        frame.glow(2, 0, 12.0, 0.35)
+        frame.glow(2, 0, 12.0, 0.12)
 
 
 class FruitEmber(Effect):
@@ -156,9 +161,10 @@ class FruitHammer(Effect):
     def draw(self, frame):
         phase = self.t / self.SECONDS
         push = 0.8 * math.sin(phase * math.tau)
-        # Il collo, che si assottiglia all'indietro.
-        for half, back, step in ((10.5, -23.0, 1), (9.0, -20.0, 3), (3.4, -16.0, 5)):
-            frame.tri(2, -half, 2, half, back, 0, step)
+        # Il collo, che si perde all'indietro.
+        fade = np.clip(1.0 + (frame.px + 2.0) / 22.0, 0.0, 1.0)
+        for half, step in ((7.4, 1), (6.0, 3), (2.2, 5)):
+            frame.fill((np.abs(frame.py) <= half * (0.6 + 0.4 * fade)) & (frame.px < 2) & (frame.bayer < fade * 1.05), step)
         # La traversa: larga, coi capi piu' grossi e gli occhi in cima.
         for grow, step in ((1.4, 1), (0.0, 3)):
             capsule(frame, 3, -14, 3, 14, 4.4 + grow, step)
@@ -194,14 +200,17 @@ class FruitGlass(Effect):
         high = max(up * (1.0 - down ** 1.5), 0.05)
         frame.disc(0, 0, 6.5, 1, GREY, 0.75 * (1.0 - 0.5 * down), GROUND)
         frame.disc(0, 0, 4.0, 4, MAIN, 0.8 * (1.0 - 0.6 * down), GROUND)
-        for x, tall, wide, lean in ((-4.5, 11, 5, -4), (4.5, 13, 5.5, 4), (0, 21, 7, 1)):
+        for x, tall, wide, lean in ((-3.5, 8, 4, -4), (1, 17, 6, 2)):
             if tall * high > 2.5:
                 crystal(frame, x, 1, tall * high, wide, lean)
         if t < 0.55:
             shape = int(self.t * 20)
-            for k, way in enumerate((-1, 1)):
-                bolt(frame, zigzag(500 + shape * 3 + k, 1, -20 * high, way * 9, -9 - 4 * k, 3.0, 4), 7, 5, MAIN, 1.0, 0.7)
-            frame.glow(0, -12, 11.0, 0.5 * (1.0 - t))
+            smoked(frame)
+            for k, way in enumerate((1,)):
+                bolt(frame, zigzag(500 + shape * 3 + k, 2, -16 * high, way * 8, -7 - 4 * k, 3.0, 4), 6, 4, MAIN, 1.0, 0.6)
+            frame.glow(0, -12, 9.0, 0.12)
+        else:
+            smoked(frame)
 
 
 class FruitThorn(Effect):
@@ -372,12 +381,13 @@ class FruitHedge(Effect):
         up = ease_out(min(self.t / self.INTRO, 1.0)) if self.t > 0 else 0.3
         shape = int(max(self.t - self.INTRO, 0.0) * self.FPS)
         frame.disc(0, 0, 8.0, 1, GREY, 0.7, GROUND)
-        for x, tall, wide, lean in ((-6, 15, 6, -3), (6, 17, 6.5, 3), (0.5, 23, 8, 0.5)):
+        for x, tall, wide, lean in ((-5, 11, 5, -4), (3, 18, 6, 2)):
             crystal(frame, x, 1 + (x > 0), tall * up, wide, lean)
+        smoked(frame)
         if up > 0.8:
-            for k, (a, b) in enumerate((((-9, -14), (0, -22)), ((0, -22), (10, -15)))):
-                bolt(frame, zigzag(700 + shape * 2 + k, *a, *b, 3.4, 4), 7, 5, MAIN, 1.0, 0.8)
-            frame.glow(0, -16, 12.0, 0.35 + 0.15 * (shape % 2))
+            for k, (a, b) in enumerate((((-9, -10), (4, -17)), ((4, -17), (10, -8)))):
+                bolt(frame, zigzag(700 + shape * 2 + k, *a, *b, 3.4, 4), 6, 4, MAIN, 1.0, 0.7)
+            frame.glow(0, -16, 10.0, 0.1)
 
 
 class FruitRayThorns(RayPiece):
@@ -410,12 +420,12 @@ class FruitRayWind(RayPiece):
         inside = np.abs(frame.px) <= 8.0
         for lane, (y, speed, shift) in enumerate(((-7.0, 1.0, 0.0), (0.0, 2.0, 2.0), (7.0, 1.0, 4.0))):
             middle = y + 1.8 * self.wave(frame, 1, speed, shift)
-            # Il nastro si gonfia e si assottiglia: si vede correre, e resta aria in mezzo.
-            thick = 1.4 + 1.5 * (0.5 + 0.5 * self.wave(frame, 1, speed, shift + 1.6))
+            # Sbuffi staccati, a goccia, non un nastro continuo: si vedono correre, e resta aria in mezzo.
+            thick = 3.4 * np.clip(self.wave(frame, 1, speed, shift + 1.6) - 0.1, 0.0, 1.0)
             far = np.abs(frame.py - middle)
             for share, step in ((1.0, 3), (0.66, 5), (0.3, 7)):
-                frame.fill(inside & (far <= thick * share), step)
-        frame.light += np.where(inside, 0.2 * np.exp(-(frame.py / 9.0) ** 2), 0.0)
+                frame.fill(inside & (thick > 0.2) & (far <= thick * share), step)
+            frame.fill(inside & (far <= 0.5) & (thick <= 0.2), 3, MAIN, 0.5)
 
 
 EIGHT_SHEETS = {

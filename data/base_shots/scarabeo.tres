@@ -10,12 +10,12 @@
 script = ExtResource("1")
 sheet = ExtResource("2")
 beam_sheet = ExtResource("3")
-radius = 0.8
+radius = 0.6
 drawn_radius = 0.8
 speed = 6.0
 reach = 6.0
 orbit_radius = 2.0
-copy_gap = 1.4
+copy_gap = 1.2
 beam_length = 3.0
 beam_width = 1.3
 beam_spin = 200.0
