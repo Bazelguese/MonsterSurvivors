@@ -293,9 +293,12 @@ func stems() -> Array[Stem]:
 	return _stems
 
 
-## Dov'è il mostro; otherwise se non si sa.
-func home_of(monster: int, otherwise: Vector2) -> Vector2:
-	return _positions[monster] if monster >= 0 and monster < _positions.size() else otherwise
+## Da dove partono i colpi del mostro, e dove tornano: da lui, o dal domatore per chi lo difende;
+## otherwise se non si sa (un fantasma).
+func home_of(monster: int, shot: BaseShotData, otherwise: Vector2) -> Vector2:
+	if monster < 0 or monster >= _positions.size():
+		return otherwise
+	return tamer() if shot.from_tamer else _positions[monster]
 
 
 func tamer() -> Vector2:
@@ -335,7 +338,7 @@ func _move(one: Shot, sim_delta: float) -> void:
 	if before < 0.0:
 		one.asked = 0.0
 	if not one.owner_gone and one.volley.owner >= 0 and one.volley.owner < _positions.size():
-		var now: Vector2 = _positions[one.volley.owner]
+		var now: Vector2 = home_of(one.volley.owner, one.volley.shot, one.home)
 		if now.is_finite() and now.distance_to(one.home) <= OWNER_JUMP:
 			one.home = now
 		else:
@@ -727,7 +730,7 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.leg = -1
 	one.bounces_left = 0
 	one.at = from
-	one.home = home_of(volley.owner, volley.from)
+	one.home = home_of(volley.owner, volley.shot, volley.from)
 	one.asked_home = one.home
 	one.owner_gone = false
 	one.direction = Vector2.from_angle(volley.heading)

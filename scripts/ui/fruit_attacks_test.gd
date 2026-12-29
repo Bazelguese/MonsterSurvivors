@@ -7,7 +7,8 @@ extends CommonMovesTest
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
 ##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
 ##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
-##   --crew=2|3      "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --crew=2 … 6    "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --ranked=a,b,c  "classifica" su altri tre mostri
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
@@ -18,7 +19,8 @@ const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.t
 const BIRD_SHOT: BaseShotData = preload("res://data/base_shots/colibri_vortice.tres")
 const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 ## Chi si prova in "tutte" e "peso": tre per volta. La talpa due volte: metà storia è sotto terra.
-const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode"]
+const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode",
+	"falena,scarabeo,barracuda", "sfinge,squalo,lombrico", "coniglio,leone,falena"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -943,7 +945,7 @@ func _test_peso() -> void:
 
 
 ## La classifica: chi attacca, quanti nemici, con quanta vita e per quanti secondi.
-const RANKED: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
+var _ranked: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
 const RANK_CROWD: int = 150
 const RANK_LIFE: float = 22.0
 const RANK_SECONDS: float = 20.0
@@ -955,7 +957,12 @@ const RANK_LEAST_HOLDS: float = 0.75
 
 # Quanto rende ogni frutto da solo: la stessa folla che arriva, un mostro solo che attacca.
 func _test_classifica() -> void:
-	_squad.replace_monster(JELLY, load("res://data/monsters/%s.tres" % RANKED[JELLY]), 1, null)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--ranked="):
+			_ranked = arg.trim_prefix("--ranked=").split(",")
+	for monster: int in 3:
+		if _squad.monsters[monster] != load("res://data/monsters/%s.tres" % _ranked[monster]):
+			_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % _ranked[monster]), 1, null)
 	_listen()
 	_grown(1)
 	var beaten: Array[int] = [0]
@@ -975,10 +982,10 @@ func _test_classifica() -> void:
 		if not plain.has(monster):
 			plain[monster] = (await _yield(monster, "", beaten)).x
 		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
-		print("RESA %s %s %.2f %.1f" % [RANKED[monster], cases[k][1], made.x / plain[monster], made.y])
+		print("RESA %s %s %.2f %.1f" % [_ranked[monster], cases[k][1], made.x / plain[monster], made.y])
 		var fruit: FruitData = _fruit((cases[k][1] as String).trim_suffix("*"))
 		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0
-		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [RANKED[monster], cases[k][1]], made.x / plain[monster])
+		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [_ranked[monster], cases[k][1]], made.x / plain[monster])
 	await _clear_all()
 
 

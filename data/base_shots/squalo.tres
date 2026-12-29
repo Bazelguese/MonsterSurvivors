@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_hammer.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray_hammers.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/base_hammer_hit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/base_hammers_hit.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.9
+drawn_radius = 0.9
+speed = 7.0
+reach = 7.0
+orbit_radius = 2.0
+copy_gap = 1.5
+at_target = true
+beam_length = 3.5
+beam_width = 1.2
+beam_spin = 120.0
+duel_sheet = ExtResource("4")
+duel_beam = ExtResource("5")
+duel_reaction = 4
+duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)

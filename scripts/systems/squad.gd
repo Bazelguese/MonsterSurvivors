@@ -3952,7 +3952,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.GROUND_SLAM:
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			# Il raggio è un'area: lo cambia l'Area, non la Portata.
-			var slam_radius: float = data.base_attack_range * area * _gauges.base_area(i)
+			var slam_radius: float = data.base_attack_range * area * _fruits.heat(i)
 			if _fruits.aim(i, data, origin, slam_radius).is_finite():
 				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				fired = true
@@ -4005,12 +4005,13 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				if burst_target.is_finite():
 					aim = burst_target - origin
 		MonsterData.BaseAttack.GLANCE:
-			var seen: Vector2 = horde.nearest_enemy_position(origin, attack_range, 0.0, null, true)
+			var seen: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if seen.is_finite():
-				var glance: AttackInfo = _base_attack(i, data)
-				glance.single_target = true
-				glance.omen = AttackInfo.omens_of(data, 1)
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, seen, data.base_attack_radius):
+					var glance: AttackInfo = _base_attack(i, data)
+					glance.single_target = true
+					glance.omen = AttackInfo.omens_of(data, 1)
+					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
 				fired = true
 				aim = seen - origin
 		MonsterData.BaseAttack.SENTRY:
@@ -4019,9 +4020,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				aim = near - origin
 		_:
-			var target: Vector2 = _base_target(data, origin, shot_range)
+			var target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 			if target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
+				if not _fruits.fire_shot(i, origin, target):
+					base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 				fired = true
 				aim = target - origin
 	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * _fruits.wait(i) if fired else RETRY_INTERVAL
@@ -4052,10 +4054,13 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 
 
 # SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro. Risponde
-# dove è caduta (INF = non c'era nessuno).
-func _throw_splinter(i: int, data: MonsterData) -> Vector2:
-	var near: Vector2 = horde.nearest_enemy_position(_tamer_pos, data.base_attack_range * _stat_multiplier(i, MonsterData.Stat.REACH))
-	if near.is_finite():
+# dove è caduta (INF = non c'era nessuno). answers: non è il suo attacco, risponde a chi ha colpito il domatore.
+func _throw_splinter(i: int, data: MonsterData, answers: bool = false) -> Vector2:
+	var near: Vector2 = _fruits.aim(i, data, _tamer_pos, data.base_attack_range * _stat_multiplier(i, MonsterData.Stat.REACH))
+	if not near.is_finite():
+		return near
+	var changed: bool = _fruits.answer(i, _tamer_pos, near, data.base_attack_radius) if answers else _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, _tamer_pos, near, data.base_attack_radius)
+	if not changed:
 		var attack: AttackInfo = _base_attack(i, data)
 		attack.single_target = true
 		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, data.base_attack_radius, attack)

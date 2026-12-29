@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.**
+**Stato: approvato da Davide il 2026-12-29 ("Approvo, costruisci"), compresi i colpi di sfinge e coniglio che partono dal domatore. Tutto di fila, un controllo indipendente alla fine.**
 
 **Cosa potrai fare.** Quello che fai già con gli altri otto: **F5** in partita o nel duello di prova, **Q** la pagina, **1-9** il frutto, **E** il mostro dopo, **X** svuota. Nessuno dirà più che non può mangiare.
 

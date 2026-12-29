@@ -665,7 +665,7 @@ func tamer_struck() -> void:
 		if answer == null or _squad._passive_timer[i] > 0.0 or _squad.horde == null or _squad._arriving[i] == 1:
 			continue
 		var data: MonsterData = _squad.monsters[i]
-		var near: Vector2 = _squad._throw_splinter(i, data)
+		var near: Vector2 = _squad._throw_splinter(i, data, true)
 		if near.is_finite():
 			_squad._passive_timer[i] = answer.interval
 			if _squad.anim_config != null:

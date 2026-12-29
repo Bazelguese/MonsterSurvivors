@@ -123,7 +123,7 @@ func advance(sim_delta: float) -> void:
 		if beam.nail_left <= 0.0:
 			beam.nail_left += _shots.config.beam_nail_seconds
 			for line: PackedVector2Array in beam.lines:
-				_shots.touch().leave(beam.volley, _tip(line, beam.spots[0] if not beam.spots.is_empty() else _shots.home_of(monster, beam.volley.from)), beam.angle, beam.row)
+				_shots.touch().leave(beam.volley, _tip(line, beam.spots[0] if not beam.spots.is_empty() else _shots.home_of(monster, beam.volley.shot, beam.volley.from)), beam.angle, beam.row)
 		_forget_old(beam, sim_delta)
 
 
@@ -332,7 +332,7 @@ func _start(monster: int, beam: Beam, k: int) -> Vector2:
 		return beam.spots[k]
 	if k < beam.starts.size() and beam.starts[k].is_finite():
 		return beam.starts[k]
-	return _shots.tamer() if beam.volley.recipe.road_of(FruitData.Road.GUARD) != null else _shots.home_of(monster, beam.volley.from)
+	return _shots.tamer() if beam.volley.recipe.road_of(FruitData.Road.GUARD) != null else _shots.home_of(monster, beam.volley.shot, beam.volley.from)
 
 
 # Chi sparisce comincia addosso a un nemico, uno diverso per copia.

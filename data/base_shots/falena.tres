@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_eye.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray_gaze.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/base_glance_hit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/base_gaze_hit.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.6
+drawn_radius = 0.6
+speed = 9.0
+reach = 12.0
+orbit_radius = 2.2
+copy_gap = 1.2
+at_target = true
+one_only = true
+beam_length = 7.0
+beam_width = 0.5
+beam_spin = 150.0
+duel_sheet = ExtResource("4")
+duel_beam = ExtResource("5")
+duel_reaction = 2
+duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)
