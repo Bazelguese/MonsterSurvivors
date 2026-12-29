@@ -200,6 +200,15 @@
 [ext_resource type="Resource" path="res://data/vfx/base_briar_hit.tres" id="base_briar_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_puff_hit.tres" id="base_puff_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_gust_hit.tres" id="base_gust_hit"]
+[ext_resource type="Resource" path="res://data/vfx/snout_shot_hit.tres" id="snout_shot_hit"]
+[ext_resource type="Resource" path="res://data/vfx/drifting_garden_hit.tres" id="drifting_garden_hit"]
+[ext_resource type="Resource" path="res://data/vfx/velvet_rub_hit.tres" id="velvet_rub_hit"]
+[ext_resource type="Resource" path="res://data/vfx/shedding_bolt_hit.tres" id="shedding_bolt_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hair_trigger_hit.tres" id="hair_trigger_hit"]
+[ext_resource type="Resource" path="res://data/vfx/updraft_glide_hit.tres" id="updraft_glide_hit"]
+[ext_resource type="Resource" path="res://data/vfx/frill_fright_hit.tres" id="frill_fright_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hoist_hit.tres" id="hoist_hit"]
+[ext_resource type="Resource" path="res://data/vfx/corona_dash_ring.tres" id="corona_dash_ring"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -809,6 +818,7 @@ ExtResource("base_jet_hit"): 0.11,
 ExtResource("base_splash_hit"): 0.15,
 ExtResource("base_ray_hit"): 0.11,
 ExtResource("base_stab_hit"): 0.13,
+ExtResource("corona_dash_ring"): 0.19,
 ExtResource("last_laugh_sting"): 0.23,
 ExtResource("stone_snap"): 0.27,
 ExtResource("boulder_snap"): 0.43,
@@ -828,6 +838,14 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("hoist_hit"): 0.21,
+ExtResource("frill_fright_hit"): 0.23,
+ExtResource("updraft_glide_hit"): 0.33,
+ExtResource("hair_trigger_hit"): 0.17,
+ExtResource("shedding_bolt_hit"): 0.21,
+ExtResource("velvet_rub_hit"): 0.27,
+ExtResource("drifting_garden_hit"): 0.31,
+ExtResource("snout_shot_hit"): 0.19,
 ExtResource("gill_tide_hit"): 0.27,
 ExtResource("spare_gill_hit"): 0.29,
 ExtResource("shriek_hit"): 0.21,

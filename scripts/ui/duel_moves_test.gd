@@ -747,6 +747,9 @@ const TABLE: Dictionary = {
 	"signatures/ballast_drop": [M, CLOSE, 22], "signatures/lodestone": [M, PREP, 0],
 	"signatures/talon_drop": [M, CLOSE, 24], "signatures/grim_visage": [P, PREP, 0],
 	"signatures/spare_gill": [L, PREP, 9], "signatures/gill_tide": [P, PREP, 0],
+	"signatures/snout_shot": [L, CLOSE, 12], "signatures/drifting_garden": [M, PREP, 0], "signatures/velvet_rub": [L, PREP, 0], "signatures/shedding_bolt": [P, CLOSE, 24],
+	"signatures/hair_trigger": [L, CLOSE, 12], "signatures/updraft_glide": [M, PREP, 0], "signatures/frill_fright": [M, PREP, 0], "signatures/corona_dash": [P, PREP, 7],
+	"body/hoist": [P, PREP, 0],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -762,7 +765,9 @@ const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix
 	"peekaboo": "coniglio", "last_laugh": "coniglio", "make_a_wish": "leone", "lions_tooth": "leone",
 	"hothead": "agnello", "hardheaded": "agnello", "head_on": "agnello",
 	"ballast_drop": "scorpione", "lodestone": "scorpione",
-	"talon_drop": "pipistrello", "grim_visage": "pipistrello", "spare_gill": "axolotl", "gill_tide": "axolotl"}
+	"talon_drop": "pipistrello", "grim_visage": "pipistrello", "spare_gill": "axolotl", "gill_tide": "axolotl",
+	"snout_shot": "cavalluccio", "drifting_garden": "cavalluccio", "velvet_rub": "cervo", "shedding_bolt": "cervo",
+	"hair_trigger": "scoiattolo", "updraft_glide": "scoiattolo", "frill_fright": "clamidosauro", "corona_dash": "clamidosauro"}
 
 
 func _user_of(path: String) -> String:
@@ -783,13 +788,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 143, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 152, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 143, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 152, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
