@@ -7447,3 +7447,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide** su E5c: "Unisci la pr, va bene". La PR 210 (corpo base, posa, cinque posti, guardaroba, duello e scene) è unita.
 - **Prima di unire** è stato preso l'ultimo ramo principale (la mossa da imparare provata sul campo) e sono state rifatte le prove che toccano sia i vestiti sia quella novità.
 - **Aperto**: gli fps sul PC di Davide con F1 in mezzo all'orda. Poi, quando vuole lui: come si trovano i pezzi, gli altri nove set.
+
+## 2026-12-29 — Il Cercatore: tre bozze del corpo
+
+- Davide: "Sì unisci e poi direi di passare al prossimo boss che dici?" (la PR 192 del Coro è unita) e "Ok sì e migliora il modello" alla proposta di Claude: Il Cercatore, tre bozze ferme prima del modello, pensandolo al posto dello Squalo.
+- Fatto: tre corpi scolpiti con gli attrezzi del Padrone, 6800 triangoli l'uno, fotografati nella radura del duello (`docs/bozze/cercatore/tre_corpi.jpg`): le mani nella pancia, il volto sotto la pelle, il cappio. Via il bordo di carne, gli spuntoni e la pancia piena di occhi della tavola di dicembre, che somigliava alla gabbia de L'ultimo domatore.
+- Nel gioco non è cambiato niente. Aperto: quale corpo sceglie Davide; poi progetto scritto, modello vero e la testa che esce a metà vita.

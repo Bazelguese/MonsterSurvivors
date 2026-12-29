@@ -171,6 +171,8 @@ Tra parentesi, dove l'ho usato. I link sono in fondo.
 
 ## 6. Il Cercatore
 
+**2026-12-29:** Davide l'ha scelto come prossimo boss, pensandolo al posto dello Squalo. Tre corpi nuovi da scegliere in [`bozze/cercatore/tre_corpi.jpg`](bozze/cercatore/tre_corpi.jpg); la tavola qui sotto è quella vecchia.
+
 ![](bozze/boss_quarta_serie/cercatore.jpg)
 
 **Chi era.** Stava per perdere la sua creatura, e l'ha mangiata per tenerla con sé. Poi si è pentito, ed **è entrato a cercarla**.
