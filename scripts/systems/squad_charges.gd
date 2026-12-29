@@ -10,6 +10,8 @@ const OUT_SECONDS: float = 0.16
 const BACK_SECONDS: float = 0.34
 ## Si ferma un po' prima del nemico.
 const SHORT_OF: float = 0.7
+## Una picchiata arriva quasi sopra.
+const SWOOP_SHORT: float = 0.3
 ## Fermo dov'è (in coda, in sella, a fare a botte) colpisce chi è entro tanto.
 const CLOSE_REACH: float = 1.9
 
@@ -18,7 +20,9 @@ class Butt:
 	var target: Vector2
 	var time: float = 0.0
 	var landed: bool = false
-	var attack_radius: float = 0.0
+	## Va a prendere una preda, non a colpire (pipistrello).
+	var grabs: bool = false
+	var short_of: float = SHORT_OF
 
 var _squad: Squad
 var _butts: Dictionary[int, Butt] = {}
@@ -45,6 +49,7 @@ func reset(m: int) -> void:
 	_places.erase(m)
 	_raging.erase(m)
 	_chains.erase(m)
+	_squad._hunt.reset(m)
 	drop_wall(m)
 	_calm(m)
 
@@ -69,14 +74,17 @@ func shown(m: int, place: Vector2, sim_delta: float) -> Vector2:
 	butt.time += sim_delta
 	if butt.time >= OUT_SECONDS and not butt.landed:
 		butt.landed = true
-		_strike(m, butt.target)
+		if butt.grabs:
+			_squad._hunt.pounced(m, butt.target)
+		else:
+			_strike(m, butt.target)
 	var out: float = butt.time / OUT_SECONDS if butt.time < OUT_SECONDS else 1.0 - (butt.time - OUT_SECONDS) / BACK_SECONDS
 	if out <= 0.0:
 		_butts.erase(m)
 		return place
 	_places[m] = place
 	var reach: Vector2 = butt.target - place
-	var tip: Vector2 = _squad._run_end(m, place, place + reach.normalized() * maxf(reach.length() - SHORT_OF, 0.0))
+	var tip: Vector2 = _squad._run_end(m, place, place + reach.normalized() * maxf(reach.length() - butt.short_of, 0.0))
 	return place.lerp(tip, 1.0 - (1.0 - out) * (1.0 - out))
 
 
@@ -84,9 +92,19 @@ func is_butting(m: int) -> bool:
 	return _butts.has(m)
 
 
-## L'attacco base BUTT del mostro m che sta in origin: verso dove va (INF = non c'è nessuno).
+## Va e torna da at senza colpire, per prendere chi c'è (pipistrello).
+func swoop(m: int, at: Vector2) -> void:
+	var fresh: Butt = Butt.new()
+	fresh.target = at
+	fresh.grabs = true
+	fresh.short_of = SWOOP_SHORT
+	_butts[m] = fresh
+
+
+## L'attacco base BUTT o SWOOP del mostro m che sta in origin: verso dove va (INF = non c'è nessuno).
 func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 	var reach: float = data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH)
+	var dives: bool = data.base_attack_kind == MonsterData.BaseAttack.SWOOP
 	if _squad._held[m] == 1 or m == _squad._ridden or _walls.has(m):
 		var close: Vector2 = _squad.horde.nearest_enemy_position(origin, CLOSE_REACH)
 		if close.is_finite():
@@ -94,11 +112,13 @@ func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 		return close
 	if _butts.has(m) or _squad._obstacle_leap[m] == 1:
 		return Vector2.INF
-	var target: Vector2 = _squad.horde.nearest_enemy_position(_squad._tamer_pos, reach)
+	var target: Vector2 = _squad.horde.nearest_enemy_position(origin if dives else _squad._tamer_pos, reach)
 	if not target.is_finite():
 		return Vector2.INF
 	var fresh: Butt = Butt.new()
 	fresh.target = target
+	if dives:
+		fresh.short_of = SWOOP_SHORT
 	_butts[m] = fresh
 	return target
 
@@ -180,6 +200,11 @@ func advance(sim_delta: float) -> void:
 func _is_free(m: int) -> bool:
 	return not _walls.has(m) and _squad._held[m] == 0 and m != _squad._ridden and m != _squad._coming and not _squad._is_out(m) and not _squad._is_down(m) \
 			and _squad._arriving[m] == 0 and _squad._gather_left <= 0.0 and _squad._obstacle_leap[m] == 0 and not _squad._run_over
+
+
+## Lo stesso, per gli altri pezzi della Squadra.
+func is_loose(m: int) -> bool:
+	return _is_free(m)
 
 
 func _calm(m: int) -> void:

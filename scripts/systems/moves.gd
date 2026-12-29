@@ -104,6 +104,8 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.KILLS_NEAR_TAMER,
 	MoveEntry.Goal.SEEDS_SOWN,
 	MoveEntry.Goal.REACTIONS_MADE,
+	MoveEntry.Goal.GAUGE_GAINED,
+	MoveEntry.Goal.ENEMIES_TERRIFIED,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -137,6 +139,8 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.KILLS_NEAR_TAMER: "Battuti vicino a te",
 	MoveEntry.Goal.SEEDS_SOWN: "Seminati",
 	MoveEntry.Goal.REACTIONS_MADE: "Reazioni",
+	MoveEntry.Goal.GAUGE_GAINED: "Prede",
+	MoveEntry.Goal.ENEMIES_TERRIFIED: "Terrorizza",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -548,6 +552,12 @@ func on_riddle_solved(monster: int, _seals: int) -> void:
 func on_deed_done(deed: StringName, count: int, monster: int) -> void:
 	if MoveEntry.Goal.has(String(deed)):
 		_count_goal(monster, MoveEntry.Goal[String(deed)], count)
+
+
+## Da collegare al segnale enemies_terrified dell'orda.
+func on_enemies_terrified(count: int, source: int) -> void:
+	if source >= 0 and source < _squad.size() and _squad[source] != null:
+		_count_goal(source, MoveEntry.Goal.ENEMIES_TERRIFIED, count)
 
 
 ## Da collegare al segnale enemies_struck dell'orda: quanti ne prende un lancio solo.

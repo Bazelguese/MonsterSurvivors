@@ -106,6 +106,8 @@ class Launch:
 	var heal: float = 1.0
 	## Le tacche che spende; se le aveva tutte; quanto vale il danno per quelle che ha.
 	var spent: int = 0
+	## Contano ma restano: il boss è a terra, e vale tutto intero (Preda grossa).
+	var big_game: bool = false
 	var full: bool = false
 	var swing: float = 1.0
 	## La mossa sta colpendo: le sue parole dicono cosa fa, non cosa potrebbe.
@@ -293,6 +295,7 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.nectar = nectar.life if nectar != null and _takes_cheer(data) and nectar.author != duel._setup.fighters[fighter] else 0.0
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
+	launch.big_game = launch.spent > 0 and duel._passives.is_big_game(fighter, data)
 	launch.full = lines.is_full(fighter)
 	launch.swing = lines.line(fighter).element_multiplier(_element_of(fighter, data), lines.value(fighter)) if lines.line(fighter) != null else 1.0
 	if launch.opened and duel._class.partner_step() > 0.0:
@@ -313,6 +316,8 @@ func notches_spent(fighter: int, data: DuelMoveData, opened: bool) -> int:
 		return 0
 	if data.notch_spend == 0:
 		return ceili(lines.value(fighter) * (1.0 if lines.is_over(fighter) else lines.line(fighter).spending_share)) if _spends_by_element(fighter, data) else 0
+	if duel._passives.is_big_game(fighter, data):
+		return maxi(duel._passives.of(fighter).duel_count, lines.value(fighter))
 	return lines.value(fighter) if data.notch_spend < 0 else mini(data.notch_spend, lines.value(fighter))
 
 
@@ -334,7 +339,7 @@ func _notch_worth(fighter: int, data: DuelMoveData) -> float:
 
 # Spende le tacche della mossa appena data, a meno che non le tenga.
 func _spend_notches(fighter: int, data: DuelMoveData, launch: Launch) -> void:
-	if launch.spent <= 0:
+	if launch.spent <= 0 or launch.big_game:
 		return
 	if keeps[fighter] > 0:
 		keeps[fighter] -= 1
@@ -359,7 +364,7 @@ func _notches_text(fighter: int, data: DuelMoveData, launch: Launch) -> String:
 	if number <= 0:
 		return "" if data.notch_damage <= 0.0 else "senza %s" % line.display_name
 	var worth: float = _notch_worth(fighter, data)
-	var text: String = "%s %s" % ["usa" if keeps[fighter] > 0 or data.notch_keeps else "spende", line.counted(number)]
+	var text: String = "vale %s" % line.counted(number) if duel._passives.is_big_game(fighter, data) else "%s %s" % ["usa" if keeps[fighter] > 0 or data.notch_keeps else "spende", line.counted(number)]
 	if worth > 0.0:
 		text += ": %s" % ClassData.percent(worth * number)
 	return "preparata %s" % text if waits else text
@@ -644,6 +649,12 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 	var notches_text: String = _notches_text(fighter, data, launch)
 	if not notches_text.is_empty():
 		parts.append(notches_text)
+	if data.notch_focus > 0.0 and launch.spent > 0:
+		cast.focus_back += data.notch_focus * launch.spent
+		parts.append("+%d Focus" % roundi(minf(data.notch_focus * launch.spent, maxf(duel.full_cost(data) - 1.0, 0.0))))
+	var returned: String = duel._passives.spilling(fighter, data, launch.spent)
+	if not returned.is_empty():
+		parts.append(returned)
 	# Una mossa ridà sempre meno Focus di quello che costa.
 	cast.focus_back = minf(cast.focus_back, maxf(duel.full_cost(data) - 1.0, 0.0))
 	# Dopo le condizioni, che possono ridare Focus.
@@ -1087,6 +1098,9 @@ func run(fighter: int, choice: int, target: int) -> void:
 			_apply(effect, fighter, choice, target, launch)
 			if duel.is_over():
 				return
+	if data.notch_focus > 0.0 and launch.spent > 0 and not data.strikes() and not duel._stats.is_second_time():
+		duel._add_focus(minf(data.notch_focus * launch.spent, maxf(duel.full_cost(data) - 1.0, 0.0)))
+	duel._passives.spill(fighter, data, launch)
 	_spend_notches(fighter, data, launch)
 	duel._passives.charged(fighter, move, launch.spent, launch.affinity)
 	if data.flower_hits and launch.opened:

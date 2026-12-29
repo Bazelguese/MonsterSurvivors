@@ -61,6 +61,9 @@ class Memory:
 	## Adesso basta: il giro in cui può agire due volte, e per chi l'ha già fatto.
 	var fury: int = 0
 	var mourned: Array[DuelFighter] = []
+	## Merce avariata: le schegge che ha, e gli stati che il boss aveva quando le ha strappate.
+	var shards: int = 0
+	var stolen: Dictionary[int, int] = {}
 	## È sottoterra perché ce l'ha portato un altro.
 	var carried: bool = false
 
@@ -70,6 +73,9 @@ class Opening:
 	var data: DuelOpeningData
 	var author: DuelFighter
 
+
+## Gli stati che una scheggia può ricordare.
+const SPILLED: PackedInt32Array = [TypeData.ElementState.BURN, TypeData.ElementState.SLOW, TypeData.ElementState.UNBALANCED, TypeData.ElementState.WEAKENED, TypeData.ElementState.CONFUSED, TypeData.ElementState.CHARGED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED]
 
 var duel: DuelSystem
 var _memory: Dictionary[DuelFighter, Memory] = {}
@@ -708,6 +714,78 @@ func shed(fighter: int) -> void:
 	_tell(fighter, "si rompe la corazza")
 
 
+# --- Il pipistrello ---
+
+## Merce avariata: il Graffio parte. La scheggia ricorda gli stati di adesso, anche quelli che il
+## colpo consuma.
+func base_starts(fighter: int) -> void:
+	if has(fighter, Effect.SPOILED) and duel._lines.value(fighter) < duel._lines.maximum(fighter):
+		_remember(fighter)
+
+
+func _remember(fighter: int) -> void:
+	for state: int in SPILLED:
+		var count: int = duel._moves.states.count(state)
+		if count > 0:
+			_of(fighter).stolen[state] = maxi(_of(fighter).stolen.get(state, 0), count)
+
+
+## Una scheggia in più ricorda gli stati di adesso; finite, non ricorda niente.
+func shard_taken(fighter: int) -> void:
+	if not has(fighter, Effect.SPOILED):
+		return
+	var memory: Memory = _of(fighter)
+	var now: int = duel._lines.value(fighter)
+	if now > memory.shards:
+		_remember(fighter)
+	elif now == 0:
+		memory.stolen.clear()
+	memory.shards = now
+
+
+## "gli ridà: bruciatura, carico": quello che le schegge ricordano e il boss adesso non ha.
+func spilling(fighter: int, data: DuelMoveData, spent: int) -> String:
+	if spent <= 0 or not _is_drop(fighter, data) or not has(fighter, Effect.SPOILED):
+		return ""
+	var names: PackedStringArray = PackedStringArray()
+	for state: int in _of(fighter).stolen:
+		if _of(fighter).stolen[state] > duel._moves.states.count(state):
+			names.append(DuelStates.NAMES[state])
+	return "gli ridà: %s" % ", ".join(names) if not names.is_empty() else ""
+
+
+func spill(fighter: int, data: DuelMoveData, launch: DuelMoves.Launch) -> void:
+	if spilling(fighter, data, launch.spent).is_empty():
+		return
+	_tell(fighter, spilling(fighter, data, launch.spent))
+	for state: int in _of(fighter).stolen:
+		var missing: int = _of(fighter).stolen[state] - duel._moves.states.count(state)
+		if missing > 0:
+			duel._moves.states.apply(state, missing, false, 0, 0.0, launch.affinity)
+
+
+## Preda grossa: col boss a terra la picchiata vale come con tante schegge, e non le spende.
+func is_big_game(fighter: int, data: DuelMoveData) -> bool:
+	return has(fighter, Effect.BIG_GAME) and duel._down and _is_drop(fighter, data)
+
+
+func _is_drop(fighter: int, data: DuelMoveData) -> bool:
+	return duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return move.duel == data and move.prey_damage > 0.0)
+
+
+## Salta su!: il compagno messo peggio, finché chi lo tiene in volo non ha agito (-1 = nessuno).
+func in_flight() -> int:
+	for i: int in duel._setup.fighters.size():
+		if not has(i, Effect.HOP_ON) or duel._acted[i] == 1 or not duel._targetable(i):
+			continue
+		var worst: int = -1
+		for mate: int in duel._setup.fighters.size():
+			if mate != i and duel._targetable(mate) and (worst < 0 or duel._life[mate] / duel._max_life[mate] < duel._life[worst] / duel._max_life[worst]):
+				worst = mate
+		return worst
+	return -1
+
+
 # --- Preparazioni ---
 
 ## Vero se una passiva di un altro (o il nascondiglio di chi la lancia) apre la chiusura.
@@ -1183,6 +1261,8 @@ func tell_tags() -> void:
 	var out: Dictionary[int, String] = {}
 	if angel() >= 0:
 		out[guarded()] = "protetto"
+	if in_flight() >= 0:
+		out[in_flight() + 1] = "in volo"
 	for i: int in duel._setup.fighters.size():
 		if _is_asleep(i):
 			out[i + 1] = "dorme"

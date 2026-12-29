@@ -79,7 +79,9 @@ const STAT_EFFECTS: PackedStringArray = [
 ## SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro (sfinge).
 ## BUTT: una carica corta contro il nemico più vicino al domatore, poi torna al suo posto
 ## (montone, Zuccata). I colpi li dà SquadCharges.
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT }
+## SWOOP: una picchiata sul nemico più vicino a lui, poi risale (pipistrello, Graffio).
+## GULP: colpisce il nemico più vicino a lui e lo tira a sé (axolotl, Risucchio).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.

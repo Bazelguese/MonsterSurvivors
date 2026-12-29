@@ -848,7 +848,7 @@ func _check_burst() -> void:
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
 const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
 const LION: MonsterData = preload("res://data/monsters/leone.tres")
-const NO_DAMAGE: Array[String] = ["signatures/full_throttle", "signatures/make_a_wish", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:

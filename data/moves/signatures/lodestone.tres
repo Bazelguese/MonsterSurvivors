@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 34
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Lodestone"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 4.0
 damage = 0.0
 cooldown = 14.0

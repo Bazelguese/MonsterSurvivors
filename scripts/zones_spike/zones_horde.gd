@@ -216,16 +216,16 @@ func _ready() -> void:
 			kinds.append(_firsts[kind])
 	enemy_types = kinds
 	super()
-	_counted.resize(config.capacity)
-	_band.resize(config.capacity)
-	_post.resize(config.capacity)
-	_toss.resize(config.capacity)
-	_guided.resize(config.capacity)
-	_spared.resize(config.capacity)
-	_guides.resize(config.capacity)
-	_muddy.resize(config.capacity)
-	_trod.resize(config.capacity)
-	_woken.resize(config.capacity)
+	_counted.resize(config.capacity + HordePrey.MOST)
+	_band.resize(config.capacity + HordePrey.MOST)
+	_post.resize(config.capacity + HordePrey.MOST)
+	_toss.resize(config.capacity + HordePrey.MOST)
+	_guided.resize(config.capacity + HordePrey.MOST)
+	_spared.resize(config.capacity + HordePrey.MOST)
+	_guides.resize(config.capacity + HordePrey.MOST)
+	_muddy.resize(config.capacity + HordePrey.MOST)
+	_trod.resize(config.capacity + HordePrey.MOST)
+	_woken.resize(config.capacity + HordePrey.MOST)
 
 
 # La prima creatura di una linea: piccola, allo stadio 1, con una mossa sola.

@@ -12,7 +12,7 @@ import numpy as np
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_duel import CHEST, Hit, clamp01, join, oval, pop, spray
 from vfx_group_one import facet
-from vfx_line_volumes import burst, dust_ring, part
+from vfx_line_volumes import burst, cone_point, dust_ring, fan, part
 from vfx_lines import Effect, capsule, star
 from vfx_moves import Lasting, ground_lines, loop_times
 from vfx_volume import Emitter, around
@@ -749,21 +749,485 @@ class LodestoneHit(Hit):
                     spray(2742, 14, 0, 60, (40, 120), (0, 90), 0.22, kind=SPARK, steps=(6, 7), life=(0.2, 0.45), size=(1, 2)))
 
 
+# ---------------------------------------------------------------------------
+# Il pipistrello nella partita
+# ---------------------------------------------------------------------------
+
+def blade(frame, points, hot=0, alpha=1.0):
+    """Una lama curva lungo i punti (x, y, metà larghezza): bordo scuro, acciaio, e il filo chiaro dalla parte di sopra."""
+    for grow, step in ((1.3, 0), (0.0, 3 + hot)):
+        for (x0, y0, h0), (x1, y1, h1) in zip(points, points[1:]):
+            capsule(frame, x0, y0, x1, y1, (h0 + h1) / 2 + grow, step, MAIN, alpha)
+    for (x0, y0, h0), (x1, y1, h1) in zip(points, points[1:]):
+        half = (h0 + h1) / 2
+        capsule(frame, x0, y0 - half * 0.35, x1, y1 - half * 0.35, half * 0.5, 5 + hot, MAIN, alpha)
+    for (x0, y0, h0), (x1, y1, h1) in zip(points, points[1:]):
+        half = (h0 + h1) / 2
+        capsule(frame, x0, y0 - half * 0.75, x1, y1 - half * 0.75, max(half * 0.16, 0.4), 7, MAIN, alpha)
+
+
+def talon(frame, x, y, size, side, turn=0.0, hot=0, alpha=1.0):
+    """Una falce d'acciaio del pipistrello: sottile alla radice, larga in mezzo, la punta affilata che scende verso il centro. side = -1 o 1; turn = quanto è aperta."""
+    points = []
+    for k in range(17):
+        u = k / 16
+        a = -2.05 + 2.5 * u + turn * 0.5
+        # Un quarto di giro attorno a un centro spostato verso l'interno: la curva sta fuori, la punta torna dentro.
+        px, py = math.cos(a) * size * 0.72, math.sin(a) * size
+        half = size * 0.17 * math.sin(math.pi * (0.12 + 0.88 * u)) ** 0.8 * (1.0 if u < 0.6 else 1.0 - 0.5 * (u - 0.6))
+        points.append((x + side * (px - size * 0.3), y + py + size * 0.45, max(half, 0.35)))
+    # Il manico: due nocche di ferro.
+    blade(frame, points, hot, alpha)
+    for n in range(2):
+        kx, ky, _ = points[2 * n]
+        frame.disc(kx, ky, size * 0.1 + 1.2, 0, MAIN, alpha)
+        frame.disc(kx, ky, size * 0.1, 4 + hot, MAIN, alpha)
+
+
+class SwoopClaw(Effect):
+    """Graffio: due uncini calano incrociati e lasciano due tagli curvi, chiari in punta."""
+
+    RADIUS = 0.6
+    SIZE = (56, 60)
+    ORIGIN = (28, 44)
+    SECONDS = 0.3
+    PREVIEW = "metal"
+
+    def draw(self, frame):
+        t = self.t
+        cut = ease_out(clamp01(t / 0.1))
+        gone = clamp01((t - 0.13) / 0.16)
+        # Due tagli incrociati, a mezzaluna: ognuno corre dall'alto di fuori al basso di dentro.
+        for side in (-1, 1):
+            points = []
+            for k in range(15):
+                u = k / 14
+                if u > cut or u < gone:
+                    continue
+                x = side * (17 - 32 * u)
+                y = -34 + 36 * u - 9 * math.sin(math.pi * u)
+                points.append((x, y, max(3.6 * math.sin(math.pi * u) * (1.0 - 0.6 * gone), 0.4)))
+            if len(points) > 1:
+                blade(frame, points, 1 if t < 0.12 else 0, 1.0 - gone)
+        if t < 0.14:
+            star(frame, 0, -8, 11 * (1.0 - t / 0.14), 7)
+        ground_lines(frame, [(-7, -3, 9 * cut, 4 * cut, 4), (7, -3, -9 * cut, 4 * cut, 4)], MAIN, 1.0 - gone)
+
+
+class SwoopClaw3D:
+    """Graffio: i due tagli in piedi, qualche scintilla di ferro."""
+
+    RADIUS = SwoopClaw.RADIUS
+    GROUND = "swoop_claw3d_ground"
+    BODY = "swoop_claw3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(2801), SPARK, 8, 10, (50, 130), (0.12, 0.28))
+        return out
+
+
+class TalonDrop(Effect):
+    """Talon Drop: piomba giù coi due uncini avanti: si piantano incrociati, la terra si riga a mezzaluna da tutte e due le parti e il vento della picchiata corre fuori."""
+
+    RADIUS = 1.9
+    SIZE = (92, 104)
+    ORIGIN = (46, 70)
+    SECONDS = 0.7
+    PREVIEW = "metal"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        wave = ease_out(clamp01((t - 0.05) / 0.22))
+        gone = clamp01((t - 0.36) / 0.32)
+        if t > 0.05:
+            left = 1.0 - clamp01((t - 0.05) / 0.36)
+            frame.ring(0, 0, reach * (0.3 + 0.7 * wave), 4.0 * left + 0.5, 6, MAIN, left)
+            # I solchi degli artigli: due mezzelune da tre righe.
+            grooves = []
+            for side in (-1, 1):
+                for n in range(3):
+                    r = reach * (0.42 + 0.17 * n)
+                    for k in range(6):
+                        a0, a1 = -0.9 + 0.32 * k, -0.9 + 0.32 * (k + 1)
+                        if k / 6.0 > wave:
+                            continue
+                        grooves.append((side * math.cos(a0) * r, math.sin(a0) * r, side * math.cos(a1) * r, math.sin(a1) * r, 7 if t < 0.16 else (4 if n == 1 else 2)))
+            ground_lines(frame, grooves, MAIN, 1.0 - gone)
+        # I due uncini.
+        fall = clamp01(t / 0.07)
+        opened = ease_out(clamp01((t - 0.18) / 0.2))
+        alpha = 1.0 - clamp01((t - 0.24) / 0.2)
+        if alpha > 0.0:
+            for side in (-1, 1):
+                talon(frame, side * (9 + 7 * opened), -19 - 30 * (1.0 - fall) - 6 * opened, 17.0, side, 0.5 * opened, 1 if t < 0.12 else 0, alpha)
+        # Il vento della picchiata, a strisce.
+        if t < 0.2:
+            for n in range(5):
+                x = (n - 2) * 9.0
+                capsule(frame, x, -58 + 30 * fall, x * 0.8, -36 + 26 * fall, 0.8, 6, MAIN, 1.0 - t / 0.2)
+        if 0.06 < t < 0.2:
+            star(frame, 0, -4, 20 * (1.0 - (t - 0.06) / 0.14), 7)
+        frame.glow(0, -6, 30.0, 0.3 * (1.0 - clamp01(t / 0.3)))
+
+
+class TalonDrop3D:
+    """Talon Drop: uncini in piedi, solchi e cerchio a terra, schegge e polvere che volano."""
+
+    RADIUS = TalonDrop.RADIUS
+    GROUND = "talon_drop3d_ground"
+    BODY = "talon_drop3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        r = Rng(2811)
+        burst(out, r, SPARK, 16, 6, (60, 170), (0.2, 0.45), delay=0.06)
+        dust_ring(out, r, 12, 18, (40, 90), (0.3, 0.5), (2, 4), delay=0.06)
+        return out
+
+
+def grim_face(frame, y, wide, open_, alpha=1.0, hot=0, jaw=1.0):
+    """La faccia di Facciala: due occhi storti a mandorla e una bocca larga a denti di sega, dentro due ali tese. wide = metà larghezza; open_ = quanto è aperta (0-1)."""
+    if open_ <= 0.02:
+        return
+    w = wide * (0.5 + 0.5 * open_)
+    h = wide * open_
+    # Le ali tese attorno, a lembi.
+    for side in (-1, 1):
+        for n in range(4):
+            u0, u1 = n / 4.0, (n + 1) / 4.0
+            frame.tri(side * w * (0.5 + 0.55 * u0), y - h * (0.75 - 0.5 * u0), side * w * (0.5 + 0.55 * u1), y - h * (0.75 - 0.5 * u1), side * w * (0.75 + 0.6 * u1), y - h * (0.95 - 0.95 * u1), 1, MAIN, alpha)
+            frame.tri(side * w * 0.35, y - h * 0.4, side * w * (0.55 + 0.5 * u1), y - h * (0.78 - 0.55 * u1), side * w * (0.55 + 0.42 * u1), y - h * (0.2 - 0.55 * u1), 2, MAIN, alpha)
+        # L'occhio.
+        for grow, step in ((1.25, 0), (1.0, 5 + hot), (0.55, 7)):
+            cx, cy = side * w * 0.42, y - h * 0.36
+            frame.tri(cx - side * w * 0.26 * grow, cy + h * 0.13 * grow, cx + side * w * 0.3 * grow, cy - h * 0.2 * grow, cx + side * w * 0.12 * grow, cy + h * 0.17 * grow, step, MAIN, alpha)
+    # La bocca: buio dentro, denti sopra e sotto.
+    m = h * 0.5 * jaw
+    mouth = (np.abs(frame.px) <= w * 0.72) & (frame.py >= y + h * 0.04 - np.abs(frame.px) * 0.12) & (frame.py <= y + h * 0.04 + m * np.sqrt(np.clip(1 - (frame.px / (w * 0.74)) ** 2, 0, 1)))
+    frame.fill(mouth, 0, MAIN, alpha)
+    teeth = 7
+    for n in range(teeth):
+        x = (n - (teeth - 1) / 2) * w * 1.3 / teeth
+        half = w * 0.085
+        top = y + h * 0.04 - abs(x) * 0.12
+        low = y + h * 0.04 + m * math.sqrt(max(1 - (x / (w * 0.74)) ** 2, 0.0))
+        long = m * (0.42 if n % 2 else 0.3)
+        frame.tri(x - half, top - 1, x + half, top - 1, x, top + long, 6 + (hot if n % 2 else 0), MAIN, alpha)
+        if low - top > 5:
+            frame.tri(x - half * 0.9, low + 1, x + half * 0.9, low + 1, x, low - long * 0.8, 5 + hot, MAIN, alpha)
+
+
+class GrimVisageFace(Effect):
+    """La faccia che si apre da dove sta lui, a mezz'aria: spalanca occhi e bocca, poi si richiude di scatto."""
+
+    SIZE = (84, 72)
+    ORIGIN = (42, 56)
+    SECONDS = 0.55
+    RADIUS = 6.0
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        t = self.t
+        open_ = ease_out(clamp01(t / 0.1)) * (1.0 - clamp01((t - 0.4) / 0.13))
+        grim_face(frame, -24, 26.0, open_, 1.0, 1 if t < 0.16 else 0, 1.0 + 0.12 * math.sin(t * 50))
+        frame.glow(0, -24, 26.0, 0.5 * open_)
+
+
+class GrimVisageOne(Effect):
+    """Un'onda di paura, rivolta a destra: un arco a denti di sega che trema. Si ripete."""
+
+    SIZE = (40, 56)
+    ORIGIN = (30, 28)
+    SECONDS = 0.1
+    FPS = 20
+    RADIUS = 1.0
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        n = int(self.t * self.FPS + 0.5) % 2
+        points = []
+        for k in range(11):
+            a = -1.0 + 0.2 * k
+            r = 19.0 + (3.4 if (k + n) % 2 else -1.4)
+            points.append((math.cos(a) * r - 16, math.sin(a) * r))
+        for half, step in ((2.0, 2), (1.0, 6)):
+            for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                capsule(frame, x0, y0, x1, y1, half, step, MAIN)
+        frame.glow(-2, 0, 8.0, 0.14)
+
+
+class GrimVisage3D:
+    """Grim Visage: la faccia si spalanca dove sta lui, e tre onde a denti di sega partono a ventaglio."""
+
+    RADIUS = 6.0
+    GROUND = None
+    BODY = "grim_visage3d_face"
+    FLIER = "grim_visage3d_one"
+    FLIER_DRAG = 3.0
+    FLIER_SHADOW = 7.0
+
+    @staticmethod
+    def fliers():
+        r = Rng(2821)
+        out = []
+        for wave in range(3):
+            late = 0.08 + wave * 0.11
+            out += fan(r, GrimVisage3D.RADIUS * PPU, 80.0, 4, 0.42, GrimVisage3D.FLIER_DRAG, (12, 15), delay=(late, late), far=(0.95, 1.0))
+        return out
+
+    @staticmethod
+    def particles():
+        r = Rng(2822)
+        out = Emitter()
+        reach = GrimVisage3D.RADIUS * PPU
+        for _ in range(12):
+            dx, dz, away = cone_point(r, 80.0, reach, 0.3, 0.95)
+            out.add(DUST, (dx * away, r.range(3, 10), dz * away), (dx * 20, r.range(14, 30), dz * 20), r.range(0.3, 0.5), r.range(1.5, 3), step=r.pick([2, 3]), delay=0.12 + away / reach * 0.3)
+        return out
+
+
+class GrimVisageFlat(Effect):
+    """Grim Visage, il foglio piatto: la faccia, e tre archi a denti di sega sul terreno."""
+
+    SIZE = (200, 200)
+    ORIGIN = (100, 100)
+    SECONDS = 0.6
+    RADIUS = 6.0
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        t = self.t
+        lines = []
+        for wave in range(3):
+            v = (t - 0.08 - 0.11 * wave) / 0.36
+            if not 0.0 < v < 1.0:
+                continue
+            r = self.RADIUS * PPU * ease_out(v)
+            points = [(math.cos(a) * (r + (3 if k % 2 else -1)), math.sin(a) * (r + (3 if k % 2 else -1))) for k, a in enumerate(np.linspace(-0.7, 0.7, 13))]
+            lines += [(x0, y0, x1, y1, 6 if v < 0.5 else 3) for (x0, y0), (x1, y1) in zip(points, points[1:])]
+        ground_lines(frame, lines, MAIN, 1.0 - clamp01((t - 0.45) / 0.15))
+
+
+class Shriek(Effect):
+    """Shriek: tre anelli di grido corrono fuori uno dietro l'altro, a onde fitte; il bordo dell'area resta segnato un attimo."""
+
+    RADIUS = 4.8
+    SIZE = (176, 176)
+    ORIGIN = (88, 88)
+    SECONDS = 0.62
+    PREVIEW = "metal"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        lines = []
+        for wave in range(3):
+            v = (t - 0.08 * wave) / 0.34
+            if not 0.0 < v < 1.0:
+                continue
+            r = reach * ease_out(v)
+            count = 48
+            points = []
+            for k in range(count + 1):
+                a = math.tau * k / count
+                points.append((math.cos(a) * (r + (2.2 if k % 2 else -1.2)), math.sin(a) * (r + (2.2 if k % 2 else -1.2))))
+            lines += [(x0, y0, x1, y1, (7 if v < 0.45 else 5) if wave == 0 else 4) for (x0, y0), (x1, y1) in zip(points, points[1:])]
+        ground_lines(frame, lines, MAIN, 1.0 - clamp01((t - 0.4) / 0.2))
+        if t > 0.2:
+            frame.ring(0, 0, reach, 1.0, 5, MAIN, 0.8 * (1.0 - clamp01((t - 0.36) / 0.24)))
+
+
+class Shriek3D:
+    """Shriek: gli anelli a terra, e dei trattini che partono in tondo a mezz'aria."""
+
+    RADIUS = Shriek.RADIUS
+    GROUND = "shriek"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(2831)
+        out = Emitter()
+        for n in range(18):
+            turn = math.tau * n / 18 + r.range(-0.1, 0.1)
+            push = r.range(170, 230)
+            out.add(SPARK, (math.cos(turn) * 8, 14, math.sin(turn) * 8), (math.cos(turn) * push, r.range(-4, 12), math.sin(turn) * push), r.range(0.25, 0.36), 1, step=r.pick([6, 7]), delay=0.02 * (n % 3), bounce=False)
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Il pipistrello nel duello, addosso al boss
+# ---------------------------------------------------------------------------
+
+class TalonDropHit(Hit):
+    """Talon Drop: le schegge di corazza gli grandinano addosso dall'alto, poi due uncini enormi si chiudono sul petto e la corazza si spacca a croce."""
+
+    PREVIEW = "metal"
+    SIZE = (220, 214)
+    ORIGIN = (110, 192)
+    BITE = 0.34
+    SECONDS = 1.2
+    FADE = 0.26
+    BEATS = (0.12, 0.22)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        # Le schegge: piastre storte che piovono.
+        r = Rng(2841)
+        for n in range(11):
+            x0, late, size, spin = r.range(-58, 58), 0.025 * n, r.range(7, 12), r.range(-5, 5)
+            v = (t - late) / 0.17
+            if v < 0.0:
+                continue
+            x, y = x0, CHEST + r.range(-34, 30)
+            if v < 1.0:
+                y -= 120 * (1.0 - v)
+                capsule(frame, x, y - 26, x, y - 6, 1.6, 5, MAIN, 0.8)
+            else:
+                w = (t - late - 0.17)
+                x += x0 * 1.5 * w
+                y += -60 * w + 330 * w * w
+            fade = alpha * (1.0 - clamp01((v - 3.0) / 1.6))
+            if fade <= 0.0:
+                continue
+            turn = spin * t
+            c, s_ = math.cos(turn), math.sin(turn)
+            shape = ([(-1.3, -0.3), (0.1, -0.8), (1.2, -0.2), (0.3, 0.5)], [(-0.6, -1.1), (0.7, -0.6), (0.4, 1.2), (-0.5, 0.4)], [(-1.0, 0.5), (-0.1, -1.2), (0.9, 0.7)])[n % 3]
+            for grow, step in ((1.22, 0), (1.0, 3), (0.62, 6)):
+                facet(frame, [(x + (px * c - py * s_) * size * grow, y + (px * s_ + py * c) * size * grow) for px, py in shape], step, MAIN, fade)
+        # I due uncini: arrivano dall'alto, larghi, e si chiudono.
+        come = clamp01((t - self.BITE + 0.16) / 0.16)
+        left = 1.0 - clamp01((u - 0.3) / 0.3)
+        if come > 0.0 and left > 0.0:
+            for side in (-1, 1):
+                talon(frame, side * (58 - 26 * come ** 3), CHEST - 52 * (1.0 - come ** 2) - 34, 54.0, side, 0.7 * (1.0 - come ** 3), 1 if 0.0 < u < 0.1 else 0, alpha * left)
+        # La corazza si spacca a croce.
+        if u > 0.0:
+            long = 52 * ease_out(clamp01(u / 0.1))
+            fade = alpha * (1.0 - clamp01((u - 0.45) / 0.3))
+            for side in (-1, 1):
+                points = [(side * (k - 3) * long / 3 + 3 * math.sin(k * 2.9), CHEST + (k - 3) * long / 3.4 + 3 * math.cos(k * 3.7)) for k in range(7)]
+                for half, step in ((4.0, 0), (2.4, 5), (1.2, 7)):
+                    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                        capsule(frame, x0, y0, x1, y1, half * (1.0 - 0.6 * clamp01(u / 0.6)), step, MAIN, fade)
+        pop(frame, 0, CHEST, u, 40, 88.0, 0.14)
+        frame.glow(0, CHEST, 74.0, 0.4 * alpha * (1.0 - clamp01(max(u, 0.0) / 0.4)))
+
+    @staticmethod
+    def particles():
+        return join(spray(2842, 34, 0, 64, (70, 220), (10, 170), 0.36, kind=SPARK, steps=(5, 6, 7), life=(0.3, 0.7), size=(1, 2)),
+                    spray(2843, 16, 0, 60, (40, 120), (0, 90), 0.14, kind=SPARK, steps=(6, 7), life=(0.2, 0.4), size=(1, 2)))
+
+
+class GrimVisageHit(Hit):
+    """Grim Visage: alle spalle del boss si apre una faccia più grande di lui, occhi e bocca di sega; lo fissa, trema, e gli si chiude addosso con un morso."""
+
+    PREVIEW = "corruption"
+    SIZE = (240, 210)
+    ORIGIN = (120, 190)
+    BITE = 0.2
+    SECONDS = 1.4
+    FADE = 0.2
+    BEATS = (0.55,)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        open_ = ease_out(clamp01(t / 0.2))
+        snap = clamp01((u - 0.47) / 0.08)
+        after = clamp01((u - 0.55) / 0.4)
+        shake = 1.6 * math.sin(t * 70) if 0.0 < u < 0.45 else 0.0
+        # La paura esce a onde a denti di sega.
+        for n in range(3):
+            v = (u - 0.02 - 0.13 * n) / 0.36
+            if 0.0 < v < 1.0:
+                points = []
+                for k in range(33):
+                    a = math.tau * k / 32
+                    r = 40 + 62 * v + (5 if k % 2 else -2)
+                    points.append((math.cos(a) * r, CHEST + math.sin(a) * r * 0.8))
+                for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                    capsule(frame, x0, y0, x1, y1, 1.8 * (1.0 - v) + 0.4, 5, MAIN, (1.0 - v) * 0.9)
+        if after < 1.0:
+            grim_face(frame, CHEST - 6 + shake + 10 * snap, 74.0 * (1.0 - 0.18 * snap), open_ * (1.0 - after), alpha, 1 if snap >= 1.0 and after < 0.3 else 0, (1.25 + 0.06 * math.sin(t * 40)) * (1.0 - 0.75 * snap))
+        pop(frame, 0, CHEST + 14, u - 0.55, 36, 84.0, 0.14)
+        frame.glow(0, CHEST, 86.0, 0.36 * alpha * (1.0 - 0.6 * snap))
+
+    @staticmethod
+    def particles():
+        return join(spray(2851, 26, 0, 56, (40, 150), (20, 120), 0.74, kind=DUST, steps=(2, 3, 4), life=(0.4, 0.8), size=(2, 4)),
+                    spray(2852, 16, 0, 70, (60, 170), (0, 110), 0.76, kind=SPARK, steps=(5, 6, 7), life=(0.25, 0.5), size=(1, 2)))
+
+
+class ShriekHit(Hit):
+    """Shriek: il grido arriva da sinistra a strati, archi fitti che gli sbattono addosso uno dietro l'altro; attorno alla testa gli girano le stelle."""
+
+    PREVIEW = "metal"
+    SIZE = (240, 200)
+    ORIGIN = (140, 180)
+    BITE = 0.18
+    SECONDS = 1.2
+    FADE = 0.3
+    BEATS = (0.14, 0.28)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        for n in range(4):
+            v = (t - 0.14 * n) / 0.22
+            if not 0.0 < v < 1.5:
+                continue
+            x = -132 + 128 * min(v, 1.0)
+            tall = 20 + 44 * min(v, 1.0)
+            fade = 1.0 - clamp01((v - 1.0) / 0.5)
+            points = []
+            for k in range(17):
+                a = -1.05 + 2.1 * k / 16
+                bump = 4.0 if k % 2 else -2.0
+                points.append((x + math.cos(a) * (26 + bump) - 20, CHEST + math.sin(a) * tall))
+            for half, step in ((3.6, 1), (2.2, 5), (1.0, 7)):
+                for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                    capsule(frame, x0, y0, x1, y1, half, step, MAIN, alpha * fade)
+            pop(frame, 0, CHEST, t - 0.14 * n - 0.22, 22, 46.0, 0.12)
+        # Le stelle attorno alla testa.
+        if u > 0.2:
+            for n in range(5):
+                a = math.tau * n / 5 + u * 5.0
+                size = 9 + 4 * math.sin(a)
+                star(frame, math.cos(a) * 42, CHEST - 62 + math.sin(a) * 11, size * min((u - 0.2) * 6, 1.0), 7 if math.sin(a) > 0 else 5)
+        frame.glow(0, CHEST, 60.0, 0.25 * alpha * (1.0 - clamp01(max(u, 0.0) / 0.5)))
+
+    @staticmethod
+    def particles():
+        return spray(2861, 26, 0, 62, (60, 200), (0, 110), 0.22, side=70, kind=SPARK, steps=(6, 7), life=(0.2, 0.5), size=(1, 2))
+
+
 THREE_SHEETS = {"butt": Butt, "butt3d_ground": part(Butt, "ground"), "butt3d_body": part(Butt, "body"),
                 "hothead": HotheadBlast, "hothead3d_ground": part(HotheadBlast, "ground"), "hothead3d_body": part(HotheadBlast, "body"),
                 "hardheaded": Hardheaded, "hardheaded3d_ground": part(Hardheaded, "ground"), "hardheaded3d_body": part(Hardheaded, "body"),
                 "head_on": HeadOn, "head_on3d_ground": part(HeadOn, "ground"), "head_on3d_body": part(HeadOn, "body"),
                 "tail_drop": TailDrop, "tail_drop3d_ground": part(TailDrop, "ground"), "tail_drop3d_body": part(TailDrop, "body"),
                 "ballast_drop": BallastDrop, "ballast_drop3d_ground": part(BallastDrop, "ground"), "ballast_drop3d_body": part(BallastDrop, "body"),
-                "lodestone": Lodestone, "lodestone3d_ground": part(Lodestone, "ground")}
-THREE_VOLUMES = {"butt3d": Butt3D, "hothead3d": HotheadBlast3D, "hardheaded3d": Hardheaded3D, "head_on3d": HeadOn3D, "tail_drop3d": TailDrop3D, "ballast_drop3d": BallastDrop3D, "lodestone3d": Lodestone3D}
-THREE_LINKS = {"signatures/hothead": "hothead", "signatures/hardheaded": "hardheaded", "body/head_on": "head_on", "signatures/ballast_drop": "ballast_drop", "signatures/lodestone": "lodestone"}
-THREE_EXTRA_LIBRARY = ["butt", "tail_drop"]
+                "lodestone": Lodestone, "lodestone3d_ground": part(Lodestone, "ground"),
+                "swoop_claw": SwoopClaw, "swoop_claw3d_ground": part(SwoopClaw, "ground"), "swoop_claw3d_body": part(SwoopClaw, "body"),
+                "talon_drop": TalonDrop, "talon_drop3d_ground": part(TalonDrop, "ground"), "talon_drop3d_body": part(TalonDrop, "body"),
+                "grim_visage": GrimVisageFlat, "grim_visage3d_face": GrimVisageFace, "grim_visage3d_one": GrimVisageOne,
+                "shriek": Shriek}
+THREE_VOLUMES = {"butt3d": Butt3D, "hothead3d": HotheadBlast3D, "hardheaded3d": Hardheaded3D, "head_on3d": HeadOn3D, "tail_drop3d": TailDrop3D, "ballast_drop3d": BallastDrop3D, "lodestone3d": Lodestone3D,
+                 "swoop_claw3d": SwoopClaw3D, "talon_drop3d": TalonDrop3D, "grim_visage3d": GrimVisage3D, "shriek3d": Shriek3D}
+THREE_LINKS = {"signatures/hothead": "hothead", "signatures/hardheaded": "hardheaded", "body/head_on": "head_on", "signatures/ballast_drop": "ballast_drop", "signatures/lodestone": "lodestone",
+               "signatures/talon_drop": "talon_drop", "signatures/grim_visage": "grim_visage", "body/shriek": "shriek"}
+THREE_EXTRA_LIBRARY = ["butt", "tail_drop", "swoop_claw"]
 THREE_HITS = {
     "signatures/hothead": ("hothead_hit", HotheadHit, "PUSH"),
     "signatures/hardheaded": ("hardheaded_hit", HardheadedHit, "PUSH"),
     "body/head_on": ("head_on_hit", HeadOnHit, "PUSH"),
     "signatures/ballast_drop": ("ballast_drop_hit", BallastDropHit, "PUSH"),
     "signatures/lodestone": ("lodestone_hit", LodestoneHit, "PUSH"),
+    "signatures/talon_drop": ("talon_drop_hit", TalonDropHit, "PRESS"),
+    "signatures/grim_visage": ("grim_visage_hit", GrimVisageHit, "PUSH"),
+    "body/shriek": ("shriek_hit", ShriekHit, "PUSH"),
 }
 THREE_MOMENTS = {}

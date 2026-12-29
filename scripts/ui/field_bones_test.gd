@@ -8,7 +8,7 @@ extends Node
 const LINES: Dictionary[String, String] = {
 	"furetto": "furetto_mascherato", "talpa": "talpa_geode", "tartaruga": "tartaruga_cyborg", "tasso": "tasso_occhi",
 	"medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lumaca": "lumaca_felce", "lemure": "lemure",
-	"falena": "falena", "scarabeo": "scarabeo", "barracuda": "barracuda", "sfinge": "sfinge", "squalo": "squalo", "lombrico": "lombrico", "coniglio": "coniglio", "leone": "leone", "agnello": "agnello", "scorpione": "scorpione",
+	"falena": "falena", "scarabeo": "scarabeo", "barracuda": "barracuda", "sfinge": "sfinge", "squalo": "squalo", "lombrico": "lombrico", "coniglio": "coniglio", "leone": "leone", "agnello": "agnello", "scorpione": "scorpione", "pipistrello": "pipistrello",
 }
 ## Chi non ha piedi che posano a terra: striscia, vola, galleggia, rimbalza sulla coda.
 const NO_FEET: Array[String] = ["colibri", "lumaca"]

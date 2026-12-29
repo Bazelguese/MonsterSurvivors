@@ -1114,6 +1114,8 @@ func _now_lines() -> Array:
 	elif technique.avenge_bonus > 0.0:
 		var ready: bool = forecast.avenges
 		out.append(["Domatore colpito: x%s" % _number(1.0 + technique.avenge_bonus) if ready else "Domatore non colpito da poco", 26, NOTE_WEAK if ready else NOTE_RESIST])
+	if technique.prey_focus > 0.0:
+		out.append(["Ridà %d Focus" % roundi(forecast.returns) if forecast.returns > 0.0 else "Nessuna preda da divorare", 28, NOTE_WEAK if forecast.returns > 0.0 else NOTE_RESIST])
 	if forecast.leaves_zone:
 		out.append(["La fame lo farà uscire dalla sua zona", 26, NOTE_RESIST])
 	return out

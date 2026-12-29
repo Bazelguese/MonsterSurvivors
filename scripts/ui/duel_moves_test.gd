@@ -745,6 +745,7 @@ const TABLE: Dictionary = {
 	# Il terzo gruppo di mostri.
 	"signatures/hothead": [M, CLOSE, 20], "signatures/hardheaded": [M, PREP, 0], "body/head_on": [L, PUSH, 15], "body/shriek": [M, PREP, 0],
 	"signatures/ballast_drop": [M, CLOSE, 22], "signatures/lodestone": [M, PREP, 0],
+	"signatures/talon_drop": [M, CLOSE, 24], "signatures/grim_visage": [P, PREP, 0],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -759,7 +760,8 @@ const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix
 	"pile_driver": "squalo", "full_throttle": "squalo", "buried_bolt": "lombrico", "glass_quake": "lombrico", "bodyguard": "lombrico",
 	"peekaboo": "coniglio", "last_laugh": "coniglio", "make_a_wish": "leone", "lions_tooth": "leone",
 	"hothead": "agnello", "hardheaded": "agnello", "head_on": "agnello",
-	"ballast_drop": "scorpione", "lodestone": "scorpione"}
+	"ballast_drop": "scorpione", "lodestone": "scorpione",
+	"talon_drop": "pipistrello", "grim_visage": "pipistrello"}
 
 
 func _user_of(path: String) -> String:
@@ -780,13 +782,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 139, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 141, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 139, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 141, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))

@@ -83,8 +83,8 @@ class Strike extends RefCounted:
 
 func _ready() -> void:
 	super()
-	_link.resize(config.capacity)
-	_lifted_along.resize(config.capacity)
+	_link.resize(config.capacity + HordePrey.MOST)
+	_lifted_along.resize(config.capacity + HordePrey.MOST)
 
 
 func _m34_spawn(i: int) -> void:

@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Ballast Drop"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 6.0
 radius = 1.5
 damage = 16.0

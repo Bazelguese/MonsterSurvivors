@@ -76,6 +76,12 @@ MOVES = {
     "lodestone": ("Lodestone", "metal", "pivot", dict(
         shape=NO_AIM, radius=4.0, damage=0.0, cooldown=14.0, duration=4.0, pull_speed=2.4, vortex_state=True, pulls_to_self=True, recall_damage=6.0,
         gauge_text="cresce con la zavorra, e non la spende", gauge_per_unit=True, gauge_area_bonus=0.07, effect="PULL")),
+    "talon_drop": ("Talon Drop", "metal", "blaster", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=10.0, radius=1.9, damage=11.0, cooldown=8.0, dash_speed=22.0, leap_height=3.0, prey_damage=1.6,
+        gauge_spend=ALL, gauge_text="lascia cadere tutte le prede", gauge_per_unit=True, gauge_damage_bonus=0.6, effect="LEAP_AND_BURN")),
+    "grim_visage": ("Grim Visage", "corruption", "harvest", dict(
+        shape=CONE, attack_range=6.0, angle_degrees=80.0, damage=0.0, cooldown=24.0, terror_seconds=3.0, leaves_mark=False, prey_focus=8.0,
+        gauge_spend=ALL, gauge_text="divora tutte le prede", effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -132,6 +138,12 @@ DUEL = {
                    (DEFENDS, "Il bersaglio prende il 55% in meno. +1 rabbia.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
     "ballast_drop": (MEDIUM, CLOSE, "SKY", "I pezzi gli piombano addosso, e il boss resta sbilanciato. Preparata, spende tutta la zavorra: ogni tacca aggiunge danno.",
                      "lo sbilancia", dict(damage=22.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "talon_drop": (MEDIUM, CLOSE, "LEAP", "Gli rovescia addosso le schegge dall'alto e gli rompe l'armatura. Preparata, le spende tutte: ognuna aggiunge danno.",
+                   "gli rompe l'armatura", dict(damage=24.0, notch_spend=ALL, notch_damage=0.25), [], [],
+                   (RESCUES, "Afferra il compagno, lo porta in alto e lo rimette giù: −60%. Le schegge restano.", [("CUT", dict(amount=0.6))])),
+    "grim_visage": (HEAVY, PREPARE, "SUPPORT", "La faccia sulle ali: il boss salta il prossimo attacco, mai due turni di fila, e resta corrotto. Divora le schegge: Focus per ognuna.",
+                    "salta un attacco; corrotto", dict(rests=True, notch_spend=ALL, notch_focus=6.0, guard_note="in guardia: lo rallenta e basta"), [],
+                    [("STUN", dict(terror=True)), ("STATE", dict(tick_state=CORRUPTED))]),
     "lodestone": (MEDIUM, PREPARE, "PLACE", "Tira il boss in avanti e gli rompe l'armatura. I pezzi tornano da lui: +2 zavorra.",
                   "gli rompe l'armatura; +2 zavorra", dict(rests=True), [], [("STATE", dict(tick_state=ARMOR_BROKEN)), ("SHOVE", dict())],
                   (DEFENDS, "Tira il colpo su di sé: ne prende il 33% in meno, e un altro 8% per ogni tacca di zavorra. I pezzi restano.",

@@ -80,6 +80,14 @@ signal gauge_filled(monster: int)
 ## Un mostro a riserva piena sta per partire da solo (montone): text è cosa si legge sopra il suo
 ## muso ("" = non più); burst_out = è partito.
 signal fuming_changed(monster: int, text: String)
+## Le prede del pipistrello (SquadHunt), eseguite dall'orda: chi c'è da prendere (risponde
+## prey_seen), prendilo, lasciali cadere, lasciali andare, divorali; e dove sono gli artigli.
+signal prey_sought(monster: int, near: Vector2, reach: float, big: bool)
+signal prey_grabbed(monster: int, at: Vector2, seconds: float, big: bool)
+signal prey_dropped(monster: int, at: Vector2, reach: float, blow: AttackInfo, spoiled: bool)
+signal prey_let_go(monster: int)
+signal prey_devoured(monster: int, technique: TechniqueData)
+signal claws_moved(positions: PackedVector2Array, sizes: PackedFloat32Array)
 ## Quanti pezzi di zavorra ci sono a terra (scorpione): per chi conta le cose sul campo.
 signal scraps_told(count: int)
 ## Chi perderebbe la corazza invece di cadere (Duro a cadere): ha abbastanza zavorra.
@@ -605,6 +613,7 @@ var _mixed: SquadMixed = SquadMixed.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
 var _charges: SquadCharges = SquadCharges.new(self)
 var _scraps: SquadScraps = SquadScraps.new(self)
+var _hunt: SquadHunt = SquadHunt.new(self)
 var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
@@ -1149,6 +1158,7 @@ func _process(delta: float) -> void:
 	_gauges.advance(sim_delta)
 	_charges.advance(sim_delta)
 	_scraps.advance(sim_delta)
+	_hunt.advance(sim_delta)
 	_inborn.tell_weights()
 	_riddles.advance(sim_delta)
 	_update_cooldowns(sim_delta)
@@ -3996,7 +4006,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
 				fired = true
 				aim = seen - origin
-		MonsterData.BaseAttack.BUTT:
+		MonsterData.BaseAttack.BUTT, MonsterData.BaseAttack.SWOOP:
 			var foe: Vector2 = _charges.butt(i, data, origin)
 			if foe.is_finite():
 				fired = true
@@ -4978,6 +4988,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_hunger(monster, slot, technique)
 	_charges.launched(monster, slot, technique, _gauges.value(monster), a)
 	_scraps.launched(monster, technique, _gauges.value(monster), a)
+	_hunt.launched(monster, technique, _gauges.value(monster), _gauges.is_over(monster), origin, a)
 	_gauges.spent(monster, slot, technique)
 	_gauges.shared(monster, technique)
 	if _inborn.is_hungry(monster):
@@ -6950,6 +6961,20 @@ func on_enemies_corrupted(count: int, source: int) -> void:
 	var gauge: GaugeData = _gauges.of(source)
 	if gauge != null and gauge.high_from > 0 and _gauges.value(source) >= gauge.high_from:
 		deed_done.emit(&"CORRUPTED_HIGH", count, source)
+
+
+## Da collegare ai segnali prey_seen e prey_changed dell'orda.
+func on_prey_seen(_monster: int, at: Vector2) -> void:
+	_hunt.seen(at)
+
+
+func on_prey_changed(monster: int, count: int) -> void:
+	_gauges.carry(monster, count)
+
+
+## Da collegare al segnale mate_hopped degli attacchi degli élite (Salta su!).
+func on_mate_hopped(carrier: int, mate: int, to: Vector2) -> void:
+	_hunt.hop(carrier, mate, to)
 
 
 ## Da collegare al segnale armor_shed della vita dei mostri: la zavorra gli ha salvato la pelle.

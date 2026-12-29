@@ -70,7 +70,7 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.GAUGE_FILLED: "Riserva piena",
 	StageData.Feat.BURNED_NEARBY: "Caduti nel fuoco vicino",
 	StageData.Feat.RIDDLES_SOLVED: "Enigmi risolti",
-	StageData.Feat.GAUGE_GAINED: "Anelli accesi",
+	StageData.Feat.GAUGE_GAINED: "Raccolti",
 	StageData.Feat.GAUGE_SPENT_FULL: "Firma da piena",
 	StageData.Feat.ARMOR_BROKEN: "Armature rotte",
 	StageData.Feat.CORRUPTED_HIGH: "Corrotti col sorriso largo",

@@ -912,6 +912,8 @@ func commit(made: Plan) -> void:
 		else:
 			duel._passives.helped_twice(made.fighter)
 	done.append(made.fighter)
+	if duel._lines.line(made.fighter) != null:
+		duel._lines.gain(made.fighter, duel._lines.line(made.fighter).gain_defending)
 	next_factor = 1.0
 	duel._interlocks.start(made.locks.filter(func(lock: InterlockData) -> bool: return lock.state != TypeData.ElementState.CONFUSED))
 	_lost_hits = _lost_of(made)

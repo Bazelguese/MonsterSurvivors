@@ -184,6 +184,15 @@ PASSIVES = {
     "attrazione": ("Attrazione", "ATTRACTION",
         "A zavorra piena, le mosse della squadra che spingono i nemici vicini li mandano verso di lui.",
         "con 5 di zavorra, se un compagno spinge il boss, il boss resta anche spiazzato.", {"radius": 7.0, "duel_count": 5, "opening": "spiazzato"}),
+    "merce_avariata": ("Merce avariata", "SPOILED",
+        "Le prede tengono i loro stati: con Talon Drop li passano a tutti quelli su cui cadono.",
+        "ogni scheggia ricorda gli stati che il boss aveva: Talon Drop glieli rimette tutti.", {}),
+    "salta_su": ("Salta su!", "HOP_ON",
+        "Se un élite sta per colpire un compagno, lo afferra e lo porta fuori. Una volta ogni 20 s.",
+        "finché non ha agito tiene in volo il compagno messo peggio: il boss non può puntarlo.", {"interval": 20.0}),
+    "preda_grossa": ("Preda grossa", "BIG_GAME",
+        "Afferra anche un élite, se è a terra. Vale come tre prede, e lo tiene la metà del tempo.",
+        "col boss a terra, Talon Drop vale come con 5 schegge, e non le spende.", {"duel_count": 5}),
 }
 
 # mostro: normale, normale, nascosta
@@ -206,6 +215,7 @@ WHO = {
     "leone": ("basta_un_soffio", "entrata_di_scena", "collezionista"),
     "agnello": ("vede_le_stelle", "adesso_basta", "una_tira_laltra"),
     "scorpione": ("attaccaticcio", "duro_a_cadere", "attrazione"),
+    "pipistrello": ("merce_avariata", "salta_su", "preda_grossa"),
 }
 
 

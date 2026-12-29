@@ -651,6 +651,10 @@ static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
 		parts.append(technique.gauge_text + (each + " e ".join(gains) if not gains.is_empty() else ""))
 	if technique.scrap_seconds > 0.0:
 		parts.append("i pezzi restano a terra %s s" % _number(technique.scrap_seconds))
+	if technique.prey_damage > 0.0:
+		parts.append("ogni preda cade nell'area e prende x%s danni" % _number(technique.prey_damage))
+	if technique.prey_focus > 0.0:
+		parts.append("ogni preda ridà %s Focus, mai più del costo" % _number(technique.prey_focus))
 	if technique.recall_damage > 0.0:
 		parts.append("i pezzi a terra tornano da lui, e ognuno ferisce chi attraversa (%s)" % _number(technique.recall_damage))
 	return parts

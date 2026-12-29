@@ -9,9 +9,9 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const MIXED: Dictionary = {
-	"fire/pass_the_torch": ["falena", "furetto_mascherato"], "metal/whetstone": ["tartaruga_cyborg"], "body/stampede": ["leone", "talpa_geode"],
-	"nature/taproot": ["coniglio", "leone", "lumaca_felce"], "corruption/bloodletting": ["coniglio", "tasso_occhi"], "lightning/live_wire": ["barracuda", "lemure"],
-	"water/flotsam": ["medusa_ciclope"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "lemure"],
+	"fire/pass_the_torch": ["agnello", "falena", "furetto_mascherato"], "metal/whetstone": ["pipistrello", "tartaruga_cyborg"], "body/stampede": ["agnello", "leone", "talpa_geode"],
+	"nature/taproot": ["coniglio", "leone", "lumaca_felce"], "corruption/bloodletting": ["coniglio", "pipistrello", "tasso_occhi"], "lightning/live_wire": ["barracuda", "lemure"],
+	"water/flotsam": ["medusa_ciclope"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "lemure", "pipistrello"],
 }
 const MIXED_GROUPS: PackedStringArray = ["dati", "fiaccola", "lama", "mandria", "radice", "salasso", "filo", "onda", "fuga"]
 const MIXED_EXPECTED: int = 69

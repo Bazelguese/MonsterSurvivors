@@ -660,6 +660,7 @@ func start(setup: DuelSetup) -> void:
 	_lines.start(setup.fighters, config.move_versions)
 	_lines.changed.connect(_emit_line)
 	_lines.changed.connect(func(fighter: int) -> void: _passives.turn_face(fighter))
+	_lines.changed.connect(func(fighter: int) -> void: _passives.shard_taken(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
 	_rest.clear()
@@ -1166,6 +1167,7 @@ func _base_attack(free: bool) -> void:
 	var damage: int = _choice_damage(fighter, 0)
 	var line: DuelLineData = _lines.line(_actor)
 	var burns: bool = _passives.burns(_actor)
+	_passives.base_starts(_actor)
 	if line != null and line.base_damage_per_notch > 0.0 and not line.base_keeps:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
@@ -3207,15 +3209,17 @@ func _next_target(only_look: bool) -> int:
 		var next: BossAttackData = _rule.coming(_attack_cursor) if only_look else _attack
 		return _moves.stands_before(only_look) if DuelBlows.spread_of(boss, next) == DuelBlows.Spread.ONE else -1
 	var best: int = -1
+	# Salta su!: chi è in volo il boss non lo raggiunge.
+	var flown: int = _passives.in_flight()
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
 			# Chi sta lontano il boss lo nota di meno.
-			if _targetable(i) and _dealt_by[i] * _stats.notice(i) > (_dealt_by[best] * _stats.notice(best) if best >= 0 else 0.0):
+			if _targetable(i) and i != flown and _dealt_by[i] * _stats.notice(i) > (_dealt_by[best] * _stats.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
 		return _passives.steps_in(best, only_look)
 	for i: int in _life.size():
-		if _targetable(i) and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
+		if _targetable(i) and i != flown and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
 			best = i
 	return _passives.steps_in(best, only_look)
 

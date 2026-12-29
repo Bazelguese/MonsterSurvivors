@@ -101,6 +101,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_hits: bool = false
 ## Danno in più per ogni tacca che spende (0.12 = +12%).
 @export var notch_damage: float = 0.0
+## Focus che torna per ogni tacca che spende, mai più del costo (Grim Visage).
+@export var notch_focus: float = 0.0
 
 ## Con tutte le tacche cura il domatore di questa parte di vita (Make a Wish). Ogni tacca che spende
 ## pianta un seme, se plants_seeds. flower_hits: un colpo per ogni dente di leone a terra, che poi

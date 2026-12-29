@@ -48,6 +48,8 @@ var held: float = 0.0
 var is_full: bool = false
 ## Vero se la riserva cambia il danno di questa mossa, anche se la mossa di suo non la usa.
 var swings: bool = false
+## Focus che la mossa ridarebbe adesso (Grim Visage: le prede che divora).
+var returns: float = 0.0
 ## SCATTER: quanti colpi darà (0 = quelli della mossa).
 var picks: int = 0
 ## Secondi di gioco fra un lancio della coda e il successivo.

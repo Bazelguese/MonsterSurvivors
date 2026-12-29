@@ -83,6 +83,9 @@ func standing() -> PackedInt32Array:
 ## altro. coming = prima che l'attacco cominci.
 func in_sight(coming: bool = false) -> PackedInt32Array:
 	var out: PackedInt32Array = standing()
+	var flown: int = out.find(duel._passives.in_flight() + 1)
+	if flown > 0:
+		out.remove_at(flown)
 	if duel._reactions.hides_tamer(coming) and out.size() > 1:
 		out.remove_at(0)
 	return out

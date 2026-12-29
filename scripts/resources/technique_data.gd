@@ -1241,6 +1241,10 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var recall_damage: float = 0.0
 ## PULL: tira verso chi la usa, che intanto resta dov'è, e non verso il punto mirato.
 @export var pulls_to_self: bool = false
+## Le prede che ha negli artigli cadono dove atterra, e prendono tante volte il danno del colpo
+## (Talon Drop); oppure le divora, e ognuna ridà tanto Focus, mai più del costo (Grim Visage).
+@export var prey_damage: float = 0.0
+@export var prey_focus: float = 0.0
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
 

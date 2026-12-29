@@ -104,6 +104,21 @@ func grown(m: int) -> void:
 		_tell(m)
 
 
+## Ne ha proprio tante, anche oltre quelle che tiene di solito (le prede: un élite ne vale tre).
+func carry(m: int, count: int) -> void:
+	if of(m) == null:
+		return
+	if count > usual(m):
+		_over[m] = Vector2(count - usual(m), INF)
+	else:
+		_over.erase(m)
+	_put(m, count)
+
+
+func is_over(m: int) -> bool:
+	return _over.has(m)
+
+
 func _put(m: int, amount: float) -> void:
 	var most: float = usual(m)
 	var before: float = value(m)
@@ -398,6 +413,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	into.picks = picks_of(m, move, now)
 	into.is_full = now >= usual(m) - 0.001
 	into.swings = times != 1.0
+	into.returns = move.prey_focus * roundf(now)
 	if paid > 0.0:
 		held[[m]] = false
 	if move.gauge_over_seconds > 0.0:

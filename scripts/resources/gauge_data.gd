@@ -17,7 +17,9 @@ extends Resource
 ## lui mentre fa da muro (montone).
 ## SCRAPS: un pezzo ogni falls_each nemici che cadono entro radius da lui, chiunque li batta, ed
 ## elite_falls per un élite (scorpione).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS }
+## PREY: i nemici che tiene negli artigli. Ogni seconds_each ne prende un altro, il più vicino al
+## domatore entro radius, e lo tiene hold_seconds (pipistrello).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -33,6 +35,7 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SC
 @export var seconds_each: float = 1.0
 @export var seconds_pressed: float = 0.0
 @export var steps_each: float = 0.0
+@export var hold_seconds: float = 0.0
 @export var hits_each: float = 0.0
 @export var bumps_each: float = 0.0
 @export var falls_each: float = 0.0
