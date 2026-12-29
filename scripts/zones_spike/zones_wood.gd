@@ -120,7 +120,11 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Anche tronchi, chiome e piante si aprono davanti a chi si guarda in una scena.
 func on_grass_parted(at: Vector2, way: Vector2, radius: float, amount: float) -> void:
 	super(at, way, radius, amount)
-	growth.on_grass_parted(TerrainData.ground(terrain, at, 0.7), way, radius, amount)
+	var heart: Vector3 = TerrainData.ground(terrain, at, 0.7)
+	growth.on_grass_parted(heart, way, radius, amount)
+	# L'Albero padre è della terra, non della crescita.
+	land.tree_material.set_shader_parameter(&"parted_at", heart)
+	land.tree_material.set_shader_parameter(&"parted_wide", radius * 0.75 * amount)
 
 
 func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:

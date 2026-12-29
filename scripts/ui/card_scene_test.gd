@@ -271,7 +271,24 @@ func _covered(cast: CardCast, eye: Vector3) -> float:
 		if Geometry3D.get_closest_point_to_segment_uncapped(point, eye, heart).distance_to(point) >= (cast.size.x + 0.8) * 0.75:
 			outside.append(point)
 	var shut: float = SightLine.boxed(eye, outside, opening) * outside.size() / points.size() if not outside.is_empty() else 0.0
-	return shut + SightLine.boxed(eye, points, boxes) + SightLine.hidden(eye, middle + Vector3.UP * maxf(0.55 - cast.size.y * 0.5, 0.0), _scene.terrain, _scene.map_shape, solids)
+	# Colline, rocce della mappa e tronchi: un punto è coperto se lo sguardo ci passa sotto o dentro.
+	var buried: int = 0
+	for point: Vector3 in points:
+		buried += 1 if range(1, 40).any(func(k: int) -> bool: return _is_inside(eye.lerp(point, k / 40.0), solids)) else 0
+	return shut + SightLine.boxed(eye, points, boxes) + float(buried) / points.size()
+
+
+func _is_inside(at: Vector3, solids: PackedVector3Array) -> bool:
+	var flat: Vector2 = Vector2(at.x, at.z)
+	var high: float = TerrainData.height(_scene.terrain, flat)
+	if _scene.map_shape != null and _scene.map_shape.has_eye_floor():
+		high = maxf(high, _scene.map_shape.roof_at(flat))
+	if at.y < high - 0.02:
+		return true
+	for solid: Vector3 in solids:
+		if flat.distance_to(Vector2(solid.x, solid.y)) < solid.z:
+			return true
+	return false
 
 
 func _all_seen(cast: CardCast) -> bool:
@@ -419,13 +436,17 @@ func _learn_checks() -> void:
 	var moves: MovesSystem = _main.get_node(^"MovesSystem") as MovesSystem
 	var fresh: TechniqueData = null
 	# Coi posti pieni: se no la impara e basta.
+	var known: Array = moves._moves[1]
+	var pool: Array[TechniqueData] = _squad.monsters[1].start_move_choices()
 	for entry: MoveEntry in _squad.monsters[1].level_moves:
-		if (moves._moves[1] as Array).has(entry.move):
+		pool.append(entry.move)
+	for move: TechniqueData in pool:
+		if known.has(move):
 			continue
-		fresh = entry.move
+		fresh = move
 		if moves._free_slots(1) <= 0:
 			break
-		moves._teach(1, entry.move)
+		moves._teach(1, move)
 		await _frames(3)
 	var card: CardData = _monster_card(1)
 	card.kind = CardData.Kind.NEW_MOVE
