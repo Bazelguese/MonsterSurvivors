@@ -6968,4 +6968,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Verificato**: senza frutti orda e duello danno gli stessi numeri del ramo principale, cifra per cifra; ogni coppia e un sesto delle terne su tutti e otto i mostri; prove `test_fruit_touch` (128), `test_duel_fruits` (372), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits` e quelle dei giri prima.
 - **Costo**: i frutti nuovi sotto 1 ms a fotogramma. Due terne tutte mature di F3a superano il limite della prova (3,3-3,8 ms invece di 3), uguali a prima di F3b: è il caso estremo, da tenere d'occhio con gli fps sul PC di Davide.
 - **Unito** il ramo principale (Bosco di notte, Il Padrone).
-- Aperto: il giudizio di Davide. Poi, col suo sì, F3c (gli ultimi tre: cos'è il colpo).
+- **Giudizio di Davide (2026-12-29)**: "Molto belli bravo".
+- Aperto: il suo sì per F3c (gli ultimi tre: cos'è il colpo).
