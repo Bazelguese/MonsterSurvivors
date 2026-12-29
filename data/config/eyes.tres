@@ -138,7 +138,7 @@ eyes = PackedVector3Array(0.23, 0.59, 0.035)
 [sub_resource type="Resource" id="e20"]
 script = ExtResource("2")
 sprite = ExtResource("s20")
-eyes = PackedVector3Array(0.3, 0.527, 0.025)
+eyes = PackedVector3Array(0.241, 0.614, 0.02)
 note = "La sfera bianca sul filo davanti alla bocca non l'ho segnata come occhio."
 
 [sub_resource type="Resource" id="e21"]
