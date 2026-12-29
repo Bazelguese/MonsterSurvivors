@@ -57,12 +57,11 @@ def clips(tube, bones, puffs, curl, rope, slim):
     flow("corre", 0.8, swim, 230.0, 22.0, 16.0, 1.5, 62.0, head=wave(4.0, 0.3, 1, 0.0), whisk=-40.0, near=26.0, crest=-8.0, fold=-10.0)
     flow("galoppa", 0.56, dash, 330.0, 40.0, 15.0, 1.7, 84.0, head=wave(4.0, 0.3, 1, -4.0), whisk=-74.0, near=44.0, crest=-16.0, fold=-20.0, ears=-10.0, lid=0.2, lidf=0.2, puff=0.9)
 
-    # Il morso e' tutto il corpo: la testa affonda, la schiena le passa sopra e la coda arriva per ultima, come una frusta.
+    # Il morso e' tutto il corpo: la testa affonda e la schiena la spinge distesa; poi le spire si richiudono sotto di lei, piano.
     rear = R.bent((0, 6, -26), (5, 14, 26)).longer(0, 13, 0.06).moved(-16, 8)
     dive = k.line([(44, 190), (74, 178), (104, 146), (136, 116), (176, 106), (214, 122), (240, 152), (262, 160), (286, 140), (308, 126)], pack=pack)
-    over = k.line([(66, 184), (98, 194), (138, 190), (166, 164), (172, 124), (158, 84), (134, 50), (112, 14), (92, -20), (66, -44)], pack=pack)
-    lash = k.line([(76, 182), (108, 192), (146, 186), (168, 156), (162, 116), (130, 86), (86, 78), (42, 92), (10, 124), (-10, 166), (-20, 208), (-22, 236)], pack=pack)
-    k.clip("morde", **beats("morde"), poses=[(0, R), (0.26, rear), (0.34, rear.bent((0, 6, -6))), (0.46, dive), (0.60, over), (0.73, lash), (0.80, lash.moved(4, 5)), (0.88, lash.moved(0, 2)), (1.15, R)], rope=[(0.38, 1.0)], lag=0.05, ground=False, lift="0:0 .3:8 .46:2 .6:0 1.15:0", follow=0.0, trail=0.04,
+    swell = R.bent((0, 6, 20), (5, 14, -16)).moved(14, -2)
+    k.clip("morde", **beats("morde"), poses=[(0, R), (0.26, rear), (0.34, rear.bent((0, 6, -6))), (0.46, dive), (0.58, dive.moved(3, 4)), (0.74, swell), (1.0, R.bent((3, 9, 7))), (1.15, R)], rope=[(0.38, 1.0)], lag=0.05, ground=False, lift="0:0 .3:8 .46:2 .6:0 1.15:0", follow=0.0, trail=0.04,
            head=".2:-8 .34:-16 .45:16 .58:14 .74:8 .95:-4 1.15:0", jaw=".22:0 .38:40 .45:44 .49:0 .7:0", lid=".2:.3 .4:0 .47:.7 .7:.5 .9:0", lidf=".2:.3 .4:0 .47:.7 .7:.5 .9:0", ear=".3:16 .46:-26 .7:-10 .95:0", crest1=".3:6 .46:-12 .7:-6 .95:0", crest2=".3:8 .47:-18 .75:-6 1.0:0",
            puff=".3:1.08 .46:.92 .74:1.12 1.0:1", **beard("0:0 .3:18 .45:-60 .62:-30 .78:14 1.0:0 1.15:0"), **mane("0:0 .28:-14 .44:70 .6:50 .76:70 .88:80 1.0:14 1.15:0"))
 

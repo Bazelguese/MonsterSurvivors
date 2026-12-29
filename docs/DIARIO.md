@@ -7616,3 +7616,15 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Verificato: 141 controlli della vetrina (anche che in piccolo non si somiglino), pannello, dati.
 - Davide, 2026-12-29, visti i 37: "Unisci" (PR 250).
 - Aperto: la scheda dei frutti per cavalluccio, cervo, scoiattolo e clamidosauro; gli alberi (F5) e il bilanciamento (F6), col suo sì.
+
+## 2026-12-29 — Animazioni meno esagerate: il geco e gli altri
+
+- Davide: "il geco è troppo esagerato, le mani non hanno senso che ruotino così". La mano era girata seguendo il petto invece dell'avambraccio: ora segue il braccio e il polso si piega poco. Gesti e coda dei tre gechi più raccolti.
+- Misurati tutti i 162 mostri con lo stesso metro (attrezzo nuovo, `tools/rig_snap.gd`) e corretti Megattera 2, Calamaro 2, Vespa 2, i tre ratti canguro, Serpente 3 e Stella canestro 2. Regole in `docs/PIANO_SCHELETRI.md`, sezione 14.
+- Aperto: il giudizio di Davide sul video. Nessuno di questi mostri è ancora nel gioco: si guardano nella vetrina.
+
+## 2026-12-29 — Il geco, secondo giro: le mani restano dalla loro parte
+
+- Davide: "quella con entrambi i polsi verso lo schermo continua a muoversi illogicamente". La causa non era il polso ma la strada del braccio: passava davanti al petto col palmo sempre verso lo schermo, quindi la mano girava di mezzo giro. Rifatti i gesti delle braccia di Geco 2 e 3: si aprono e si chiudono di lato, a colpire è la mano davanti. Calmata la frustata di coda del terzo quando esulta.
+- Regola in `docs/PIANO_SCHELETRI.md`, sezione 14. Controlli della vetrina passati (67 e 67).
+- Davide, 2026-12-29, visto il video: "Sì, unisci pure" (PR 249).

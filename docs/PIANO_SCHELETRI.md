@@ -333,3 +333,17 @@ Davide, dopo aver rivisto i mostri fatti: "spesso alcuni movimenti si portano vi
 **Un secondo difetto comune.** Ciò che pende da una zampa (gli sbuffi di Erosfinge) restava indietro di un fotogramma: ora si rimette a posto dopo le zampe (`_hanging` in `rig_body.gd`).
 
 **Piccoli difetti rimasti, che si notano solo da vicino:** la criniera di Falovello rovesciato è un po' sfilacciata, Folgoverme steso ha i bordi leggermente seghettati, Corteccino ha due o tre puntini rosati sul collo, Tarassaleone non chiude mai del tutto la bocca, Lampuro steso è molto lungo.
+
+## 14. Mani e gesti: niente esagerazioni (Davide, 2026-12-29: "il geco è troppo esagerato, le mani non hanno senso che ruotino così")
+
+**Regole, per ogni mostro nuovo o rifatto:**
+
+- **La mano segue l'avambraccio.** Il polso si piega di poco (circa 26 gradi, fino a 60 se la mano è appoggiata a qualcosa). Mai comandare il giro della mano dal petto o dal mondo: quando il braccio cambia direzione gira come una ventola. Chi ha il braccio cortissimo la tiene dritta come nel disegno.
+- **Un palmo disegnato verso chi guarda resta dalla sua parte del corpo.** Il braccio si apre e si chiude di lato, come in un saluto, e non passa mai davanti al petto: lì il palmo dovrebbe girare di mezzo giro sul posto, e nessun braccio lo fa. Colpisce la mano che sta già davanti; quella vicina fa da contrappeso. Per chi è disegnato così c'è `SideArm` di `tools/rig_gecko.py` (si comanda dalla spalla: `open`, `fore`), che si ferma con un errore se il braccio passerebbe davanti al corpo; i gesti delle braccia stanno in una tabella a parte (`sides()` in `rig_gecko_mime.py` e `rig_gecko_wire.py`).
+- **Il braccio non si ribalta in un fotogramma** quando la mano passa vicino alla spalla, e le dita non finiscono nel terreno.
+- **Un gesto usa una parte della corsa possibile, non tutta.** Una coda non va da un estremo all'altro a ogni mossa; una capriola intera sta in un salto, non in un colpo normale o in un soffio.
+- Dopo aver sfornato: `tools/godot.sh --headless --path . --script res://tools/rig_snap.gd -- <nome>` elenca le ossa che girano di scatto o quasi un giro intero. Non sa se è giusto (fiamme, molle e capriole possono): dice cosa guardare.
+
+**Cosa è cambiato.** I tre gechi (polsi, bracci che si allungavano fino al doppio, code che si srotolavano di colpo). Con lo stesso occhio, misurati tutti i 162 e guardati quelli segnalati e tutte le 14 linee nuove: corretti Megattera 2 (due giri interi su sé stessa per uno schiaffo e un soffio), Calamaro 2 (un giro intero per colpire e uno quando lo colpiscono), Vespa 2 (l'addome che si ribaltava sopra la testa), i tre ratti canguro (la coda), Serpente 3 (dopo il morso si rovesciava) e Stella canestro 2 (due braccia squadrate contro il terreno al galoppo).
+
+**Secondo giro sul geco (Davide: "quella con entrambi i polsi verso lo schermo continua a muoversi illogicamente").** Al primo giro era stato corretto solo l'angolo del polso; la causa era la strada del braccio, che attraversava il petto. Rifatti tutti i gesti delle braccia di Geco 2 e 3 con `SideArm`; il geco 1 ha una mano sola aperta, sempre dritta, e resta com'era. Giudizio di Davide, 2026-12-29: "Sì, unisci pure".

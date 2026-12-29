@@ -166,6 +166,10 @@ EDGE = [((12, 88), "head"), ((22, 101), "head"), ((40, 102), "head"), ((43, 54),
         ((98, 172), "hips"), ((122, 184), "hips"), ((148, 146), "hips"), ((138, 126), "hips"), ((122, 106), "arn2"), ((32, 139), "arf2")]
 
 
+# Quanto resta grande la coda nei gesti in cui non lo regge da terra: intera frusterebbe a ogni mossa.
+CALM = {"soffia": 0.7, "incita": 0.7, "colpito": 0.6, "balza": 0.6, "esulta": 0.7, "sussulta": 0.7, "trionfa": 0.75, "posa": 0.75}
+
+
 def clips():
     four = Four(BONES, hip=(118, 142), shoulder=(66, 100), middle=(100, 128))
     trunk = h.Tail(BONES, TRUNK, rig_hopper_fighter.TRUNK, high=[11, 11])
@@ -173,4 +177,4 @@ def clips():
     a = h.Tail(BONES, TAIL_A, rig_hopper_fighter.BRANCH, up=up, high=[12, 13, 16, 18, 16])
     b = h.Tail(BONES, TAIL_B, rig_hopper_fighter.BRANCH, up=up, high=[14, 15, 17, 18, 16])
     feet = {"hn": h.Foot((158, 212), (121, 250), (162, 238)), "hf": h.Foot((60, 203), (14, 234), (58, 227))}
-    return rig_hopper_fighter.clips(h.Hopper(four, BONES, {"trunk": trunk, "ta": a, "tb": b}, feet), BONES, EDGE, SIZES)
+    return rig_hopper_fighter.clips(h.Hopper(four, BONES, {"trunk": trunk, "ta": a, "tb": b}, feet, CALM), BONES, EDGE, SIZES)

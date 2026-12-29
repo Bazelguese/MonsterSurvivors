@@ -13,6 +13,10 @@ from rig_moves import RATE, keys, paw
 from rig_spines import spun, stood
 
 FLOOR = 254.0
+# Il polso e' un polso, non una ventola: la mano segue l'avambraccio e puo' piegarsi di tanto (gradi), di piu' se e' appoggiata a qualcosa.
+WRIST, WRIST_HELD = 26.0, 34.0
+# Quanto restano grandi i gesti scritti nei file dei caratteri: le mani, la coda che si srotola, la coda che frusta.
+HANDS, UNROLL, WHIP = 0.85, 0.55, 0.7
 
 
 # --- Il taglio ---
@@ -284,12 +288,16 @@ def limb(name, bone, a, b, wide, skin, shade, dark, block, line, under=1.0, stri
 
 class Arm:
     """Un braccio comandato dalla mano: spalla, gomito e polso si trovano da se' (come le zampe), e si allunga un po' se serve.
-    fingers = [(osso, verso dove si chiude in gradi)]; slide = il braccio e' un osso solo nascosto dietro la mano, che scorre fuori."""
+    fingers = [(osso, verso dove si chiude in gradi)]; slide = il braccio e' un osso solo nascosto dietro la mano, che scorre fuori; upright = chi ha il braccio cortissimo tiene
+    la mano dritta come nel disegno, e la gira al massimo di tanto (gradi)."""
 
-    def __init__(self, name, upper, lower, hand, fingers=(), slide=False, most=1.35, low=False):
+    LIMB = ("x", "y", "g", "hold", "fist")
+
+    def __init__(self, name, upper, lower, hand, fingers=(), slide=False, most=1.35, low=False, upright=0.0):
         self.name, self.upper, self.lower, self.hand, self.fingers, self.slide, self.most, self.low = name, upper, lower, hand, fingers, slide, most, low
+        self.upright = upright
 
-    def solve(self, tracks, bones, x, y, turn, hold, bend=0.0):
+    def solve(self, tracks, bones, x, y, turn, hold, seconds):
         """x, y = di quanto la mano si sposta (avanti, in su) da dove la porta il corpo; hold = 1: appiccicata nel mondo, il corpo si muove e
         lei no; turn = quanto e' girata (contata dal petto, o dal mondo se appiccicata)."""
         up = {b[0]: b[1] for b in bones}
@@ -310,8 +318,8 @@ class Arm:
             end = np.array([next(b[3] for b in bones if b[0] == self.upper)][0], float)
             whole = np.hypot(*(np.array([end[0], 256 - end[1]]) - pivot[self.upper]))
             a = np.degrees(np.arctan2(line[:, 1], line[:, 0]) - np.arctan2(rest[1], rest[0]))
-            a = (a + 180.0) % 360.0 - 180.0
-            tracks[f"{self.upper}.giro"] = unwrap((a - giro[base] + 180.0) % 360.0 - 180.0)
+            a = eased(turned_on((a + 180.0) % 360.0 - 180.0), seconds, 0.05)
+            tracks[f"{self.upper}.giro"] = turned_on(a - giro[base])
             longer = np.clip(far / whole, 1.0, self.most)
             goal = shoulder + line * (np.minimum(far, whole * self.most) / far)[:, None]
             tracks[f"{self.upper}.lungo"] = longer - 1
@@ -319,8 +327,13 @@ class Arm:
             home = shoulder + spun(rest * np.stack([np.ones(n), longer], 1), a)
             off = goal - home
             tracks[f"{self.hand}.x"], tracks[f"{self.hand}.y"] = -off[:, 0], off[:, 1]
-            tracks[f"{self.hand}.giro"] = unwrap((wanted - a + 180.0) % 360.0 - 180.0)
+            tracks[f"{self.hand}.giro"] = turned_on(self.palm(wanted, a, giro[base], hold, seconds) - a)
             return tracks
+        # Quando la mano passa a un dito dalla spalla il braccio si ribalterebbe in un fotogramma: li' fa il giro piu' piano.
+        angle = np.unwrap(np.arctan2(line[:, 1], line[:, 0]))
+        rate = eased(np.abs(np.gradient(angle)) * (n - 1) / seconds, seconds, 0.03)
+        angle = angle + (eased(angle, seconds, 0.05) - angle) * np.clip((rate - 14.0) / 20.0, 0, 1)
+        line = np.stack([np.cos(angle), np.sin(angle)], 1) * far[:, None]
         thigh, shin = pivot[self.lower] - pivot[self.upper], pivot[self.hand] - pivot[self.lower]
         la, lb = np.hypot(*thigh), np.hypot(*shin)
         rest = pivot[self.hand] - pivot[self.upper]
@@ -336,6 +349,9 @@ class Arm:
         goal = shoulder + way * far[:, None]
         # low = il gomito sta sempre sotto: quando la mano passa sopra la spalla il braccio si accorcia e si riapre dall'altra parte.
         turned = np.clip(way[:, 0] * 2.2 * np.sign(rest[0]), -1, 1) if self.low else 1.0
+        if self.upright:    # il gomito si vede solo dov'e' disegnato: appena la mano si sposta il braccio e' una riga sola, che non si ribalta
+            still = spun(np.broadcast_to(rest * big[base], (n, 2)), giro[base])
+            turned = np.clip(1 - np.hypot(*(way * far[:, None] - still).T) / 16.0, 0, 1)
         along = along * np.abs(turned) + 0.5 * far * (1 - np.abs(turned))
         elbow = shoulder + way * along[:, None] + np.stack([-way[:, 1], way[:, 0]], 1) * (high * side * turned)[:, None]
         first = np.arctan2(elbow[:, 1] - shoulder[:, 1], elbow[:, 0] - shoulder[:, 0])
@@ -344,13 +360,29 @@ class Arm:
         before = giro[base]
         for bone, angle, part, size in ((self.upper, first, thigh, sizes[0]), (self.lower, second, shin, sizes[1])):
             whole = np.degrees(angle - np.arctan2(part[1], part[0]))
-            local = (whole - before + 180.0) % 360.0 - 180.0
-            tracks[f"{bone}.giro"] = unwrap(local)
+            local = eased(turned_on(whole), seconds, 0.03) - before
+            tracks[f"{bone}.giro"] = turned_on(local)
             before = before + tracks[f"{bone}.giro"]
             # Si allunga tutto insieme, e resta quasi della stessa grossezza.
             tracks[f"{bone}.lungo"], tracks[f"{bone}.largo"] = stretched(part, size)
-        tracks[f"{self.hand}.giro"] = unwrap((wanted - before + 180.0) % 360.0 - 180.0)
+        tracks[f"{self.hand}.giro"] = turned_on(self.palm(wanted, before, giro[base], hold, seconds) - before)
         return tracks
+
+    def lowest(self, tracks, bones):
+        """Quanto sta in basso la punta piu' bassa della mano, dita comprese."""
+        pivot, at, turn, big = stood(bones, tracks)
+        ends = {b[0]: np.array([b[3][0], 256.0 - b[3][1]], float) for b in bones}
+        names = [self.hand] + [n for one, _ in self.fingers for n in one if n in at]
+        return np.min([(at[n] + spun((ends[n] - pivot[n]) * big[n], turn[n]))[:, 1] for n in names], 0)
+
+    def palm(self, wanted, arm, chest, hold, seconds):
+        """Come sta la mano nel mondo: segue l'avambraccio (o il petto, se il braccio e' cortissimo) e non gira mai di scatto, nemmeno quando
+        passa vicino alla spalla e il braccio si ribalta."""
+        if self.upright:
+            return chest + self.upright * np.tanh((wanted - chest) / self.upright)
+        whole = np.degrees(np.unwrap(np.radians(arm + (WRIST + WRIST_HELD * hold) * np.sin(np.radians(wanted - arm)))))
+        whole = whole - 360.0 * np.round((whole[0] - arm[0]) / 360.0)
+        return eased(whole, seconds, 0.04)
 
     def close(self, tracks, how, apart=None):
         """La mano: 0 com'e' nel disegno, 1 = pugno (le dita si arrotolano sul palmo), sotto zero = spalancata. apart = {osso: quanto in piu'}."""
@@ -364,6 +396,55 @@ class Arm:
         return tracks
 
 
+class SideArm(Arm):
+    """Un braccio di chi mostra sempre il palmo a chi guarda (geco 2 e 3). Si apre e si chiude di lato, dalla sua parte, come in un saluto: mai
+    davanti al petto, perche' li' il palmo dovrebbe girare come una ventola. Si comanda dalla spalla: open = quanti gradi il braccio si apre
+    in fuori da come sta nel disegno, fore = quanto l'avambraccio (contati nel mondo, tutti e due: se il busto si piega le braccia pendono lo
+    stesso); turn = il polso, poco; long = quanto si allunga. hold = 1: la mano e' piantata per terra, spostata di (x, y) da com'e' nel disegno."""
+
+    LIMB = ("open", "fore", "turn", "long", "hold", "x", "y", "fist")
+    LEAST, MOST = -50.0, 125.0
+    STEADY = 0.3      # quanto la mano resta dritta mentre l'avambraccio gira
+
+    def __init__(self, name, upper, lower, hand, fingers, out, most=1.15):
+        super().__init__(name, upper, lower, hand, fingers, most=most)
+        self.out = out      # da che parte ci si apre: 1 = verso destra nel foglio, -1 = verso sinistra
+
+    def solve(self, tracks, bones, open_, fore, turn, long, hold, x, y, seconds):
+        up = {b[0]: b[1] for b in bones}
+        pivot, at, giro, _ = stood(bones, tracks)
+        n = len(tracks["body.y"])
+        full = lambda v: np.asarray(v, float) + np.zeros(n)
+        open_, fore, turn, long, hold, x, y = (full(v) for v in (open_, fore, turn, long, hold, x, y))
+        if open_.min() < self.LEAST or open_.max() > self.MOST:
+            raise ValueError(f"{self.name}: il braccio si apre da {open_.min():.0f} a {open_.max():.0f} gradi, passerebbe davanti al corpo")
+        first, second = self.out * open_, self.out * fore
+        size = 1 + long
+        if hold.max() > 0:
+            thigh, shin = pivot[self.lower] - pivot[self.upper], pivot[self.hand] - pivot[self.lower]
+            la, lb = np.hypot(*thigh), np.hypot(*shin)
+            line = pivot[self.hand] + np.stack([-x, y], 1) - at[self.upper]
+            far = np.clip(np.hypot(*line.T), abs(la - lb) + 1.0, (la + lb) * self.most)
+            longer = np.maximum(far / ((la + lb) * 0.999), 1.0)
+            a, b = la * longer, lb * longer
+            way = np.arctan2(line[:, 1], line[:, 0])
+            high = np.arccos(np.clip((a * a + far * far - b * b) / (2 * a * far), -1, 1))
+            low = np.arccos(np.clip((b * b + far * far - a * a) / (2 * b * far), -1, 1))
+            near = lambda v, part: (np.degrees(v - np.arctan2(part[1], part[0])) + 180.0) % 360.0 - 180.0
+            first = first + (near(way + self.out * high, thigh) - first) * hold      # il gomito sta sempre in fuori
+            second = second + (near(way - self.out * low, shin) - second) * hold
+            size = size + (longer - size) * hold
+        first, second = eased(first, seconds, 0.025), eased(second, seconds, 0.035)
+        palm = eased(second - np.clip(self.STEADY * second, -WRIST, WRIST) + self.out * np.clip(turn, -WRIST, WRIST), seconds, 0.03)
+        before = giro[up[self.upper]]
+        for bone, whole, end in ((self.upper, first, self.lower), (self.lower, second, self.hand)):
+            tracks[f"{bone}.giro"] = whole - before
+            before = whole
+            tracks[f"{bone}.lungo"], tracks[f"{bone}.largo"] = stretched(pivot[end] - pivot[bone], size)
+        tracks[f"{self.hand}.giro"] = palm - before
+        return tracks
+
+
 def stretched(part, size):
     """Un osso lungo size volte tanto ma quasi grosso uguale: le due misure sono quelle del foglio, quindi dipende da come sta disegnato."""
     flat = abs(part[0]) / np.hypot(*part)
@@ -372,6 +453,23 @@ def stretched(part, size):
     even = 0.55
     wide, tall = wide + (size - wide) * even, tall + (size - tall) * even
     return tall - 1, wide - 1 + 0.4 * (tall - 1)
+
+
+def eased(v, seconds, much):
+    """Una riga senza scatti (much = secondi); in cima e in fondo resta quella vera."""
+    n = len(v)
+    wide = much * (n - 1) / seconds
+    reach = int(np.ceil(3 * wide))
+    bell = np.exp(-0.5 * (np.arange(-reach, reach + 1) / wide) ** 2)
+    soft = np.convolve(np.pad(v, reach, mode="edge"), bell / bell.sum(), "valid")
+    edge = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / max(2 * wide, 1.0), 0, 1)
+    return v + (soft - v) * edge
+
+
+def turned_on(v):
+    """Gradi di seguito, senza salti di un giro: se alla fine ne resta uno intero lo toglie il gioco (RigBody)."""
+    v = np.degrees(np.unwrap(np.radians(v)))
+    return v - 360.0 * np.round(v[0] / 360.0)
 
 
 def around_one(s, how, loop):
@@ -385,41 +483,39 @@ def around_one(s, how, loop):
     return curve(s, how, loop)
 
 
-def unwrap(v):
-    """Una fila di gradi senza salti; se alla fine avrebbe fatto un giro in piu', quel giro si toglie dove la mano e' piu' svelta."""
-    v = np.degrees(np.unwrap(np.radians(v)))
-    for _ in range(4):
-        turns = np.round(v[-1] / 360.0) if abs(v[-1]) > 180 else 0.0
-        if turns == 0:
-            break
-        k = int((np.diff(v) * np.sign(turns)).argmax())
-        v[k + 1:] -= 360.0 * np.sign(turns)
-    return v
-
-
 class Gecko(Four):
     """Un corpo di geco: i movimenti si scrivono come in rig_four (act), piu' le braccia (near_x, near_y, near_g, near_hold, near_fist, e lo
     stesso con far_) e la coda (arch, coil, swing, tip, limp). lie = i punti che non vanno sotto terra [(punto, osso)]."""
 
-    LIMB = ("x", "y", "g", "hold", "fist")
     TAIL = {"root": 0.0, "arch": 1.0, "coil": 1.0, "swing": 0.0, "tip": 0.0, "limp": 0.0}
 
-    def __init__(self, bones, tail, near, far, lie, middle=None, lag=0.03, **how):
+    def __init__(self, bones, tail, near, far, lie, middle=None, lag=0.03, sides=None, **how):
         super().__init__(bones, middle=middle, whip=[0.0] * len(tail.names), **how)
         self.bones, self.coil, self.arms, self.lie, self.lag = bones, tail, {"near": near, "far": far}, lie, lag
+        self.sides = sides or {}      # {movimento: cosa fanno le braccia}, per chi le tiene in una tabella a parte
         self.said, self.made, self.more = {}, {}, {}
 
     def do(self, title, s, beats=None, loop=False, **how):
+        how.update(self.sides.get(title, {}))
         self.said[title] = (s, beats, loop, how)
         body, mine = dict(how), {}
         for name, always in self.TAIL.items():
             mine[name] = (around_one if always else curve)(s, body.pop(name, always), loop)
         lag = body.pop("lag", self.lag)
-        for arm in self.arms:
-            for what in self.LIMB:
+        for arm, side in self.arms.items():
+            for what in side.LIMB:
                 mine[f"{arm}_{what}"] = curve(s, body.pop(f"{arm}_{what}", 0.0), loop)
             mine[f"{arm}_apart"] = {bone: curve(s, line, loop) for bone, line in body.pop(f"{arm}_apart", {}).items()}
         clip = act(self, s, beats, loop, **body)
+        for name in mine:
+            if name.endswith(("_x", "_y")) and not clip["loop"] and not isinstance(self.arms[name.split("_")[0]], SideArm):      # nei passi la mano e' un piede: il suo passo non si tocca
+                mine[name] = HANDS * mine[name]
+        if title not in ("cade", "si_rialza", "stanco"):
+            mine["limp"] = 0.45 * mine["limp"]      # da svegli non la butta per terra
+        for name in ("arch", "coil"):
+            mine[name] = 1.0 + UNROLL * (mine[name] - 1.0)
+        for name in ("root", "swing", "tip"):
+            mine[name] = WHIP * mine[name]
         self.made[title] = clip
         self.more[title] = (mine, lag)
         return clip
@@ -427,9 +523,15 @@ class Gecko(Four):
     def rise(self, title, lying, s, leave=(0.14, 0.5), leaves=None, **how):
         """Si rialza: comincia da come e' caduto, e ogni cosa torna a posto; leaves = {cosa: (da, a)} chi parte prima o dopo."""
         _, _, _, fell = self.said[lying]
+        how.update(self.sides.pop(title, {}))
         full = {}
         for name, line in fell.items():
-            if name.endswith("_apart") or name in ("lag", "wags"):
+            if name in ("lag", "wags"):
+                continue
+            if name.endswith("_apart"):
+                a, b = (leaves or {}).get(name[:-6] + "_fist", leave)
+                ends = {bone: float(np.atleast_1d(curve(self.said[lying][0], v))[-1]) for bone, v in line.items()}
+                how[name] = {**{bone: keys(s, [(0, end), (a, end), (b, 0.0), (s, 0.0)]) for bone, end in ends.items()}, **how.get(name, {})}
                 continue
             end = float(np.atleast_1d(curve(self.said[lying][0], line))[-1])
             rest = self.TAIL.get(name, 0.0)
@@ -463,8 +565,18 @@ class Gecko(Four):
                 lift = np.convolve(np.pad(wide, 2, mode="edge"), np.ones(5) / 5, "valid")
                 t["body.y"] = t["body.y"] + lift
             for name, arm in self.arms.items():
-                arm.solve(t, self.bones, *(mine[f"{name}_{w}"] for w in ("x", "y", "g", "hold")))
-                arm.close(t, mine[f"{name}_fist"], mine[f"{name}_apart"])
+                want = {w: np.asarray(mine[f"{name}_{w}"], float) for w in arm.LIMB if w != "fist"}
+                open_hand = {f"{n}.giro": t.get(f"{n}.giro", 0.0) for one, _ in arm.fingers for n in one}
+                for _ in range(6):      # le dita che finirebbero nel terreno alzano la mano
+                    t.update(open_hand)
+                    arm.solve(t, self.bones, *want.values(), s)
+                    arm.close(t, mine[f"{name}_fist"], mine[f"{name}_apart"])
+                    sunk = np.maximum(256.0 - FLOOR + (7.0 if isinstance(arm, SideArm) else 4.0) - arm.lowest(t, self.bones), 0.0)
+                    if sunk.max() < 0.5:
+                        break
+                    want["y"] = want["y"] + sunk
+                    if "fore" in want:
+                        want["fore"] = want["fore"] + 1.1 * sunk
             self.coil.pose(t, self.bones, s, loop, *(mine[k] for k in self.TAIL), lag)
         return self.made
 
