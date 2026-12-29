@@ -6965,3 +6965,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
 - **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
+
+## Il terzo gruppo dei mostri nuovi: la proposta (2026-12-29)
+
+- Davide: "Prepara il terzo gruppo". Nella wiki c'è la pagina "Il terzo gruppo" (copia in `docs/nuovo_sistema/gli_altri_mostri.md`): montone, scorpione, pipistrello, axolotl, con attacco base, meccanica coi numeri nell'orda e nel duello, tre passive a testa, evoluzioni, livelli delle mosse e due mosse di corpo nuove (Head-On, Shriek). Solo proposta: nel gioco non c'è niente.
+- **Aperto**: Davide la legge e dice cosa cambiare; poi si costruisce. Restano da giudicare giocando squalo, lombrico, coniglio e leone.

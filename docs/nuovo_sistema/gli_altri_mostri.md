@@ -14,13 +14,13 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 | | |
 | --- | --- |
-| Disegni | Ci sono tutti e 84 |
-| Ossa, cioè come si muovono | Ci sono per 16 mostri su 28, i primi quattro gruppi |
+| Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
+| Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
 | Le due firme a testa | Scritte tutte e 56, costruite le sedici dei primi due gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
 | La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi otto. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi otto: le trovi in il primo gruppo e il secondo gruppo. Mancano agli altri 20 |
+| Le tre passive | Fatte per i primi otto: le trovi in il primo gruppo e il secondo gruppo. Quelle del gruppo 3 sono proposte in il terzo gruppo. Mancano agli altri 16 |
 
 ### In che ordine
 
@@ -34,13 +34,13 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Gruppo 6 | Cuculo, Martin pescatore, Istrice, Lucciola |
 | Gruppo 7 | Ghepardo, Rana che medita, Gipeto, Bruco di ferro |
 
-È lo stesso ordine delle ossa. I gruppi 5, 6 e 7 aspettano le loro.
+È lo stesso ordine delle ossa.
 
 ### Come si lavora
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo gruppo è fatto. Poi tocca al terzo.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo gruppo è fatto. Adesso tocca al terzo gruppo.
 
 ### Le regole che valgono per tutti
 
@@ -622,3 +622,315 @@ Come per il primo gruppo: una mossa per livello, e al massimo quattro mosse loro
 - Se il prato del leone fa confusione. Se sì, i fiori si fanno più piccoli o meno.
 - Se Pile Driver dopo Full Throttle è troppo forte.
 - Se il sorriso cresce troppo in fretta quando sei circondato.
+
+---
+
+## Il terzo gruppo
+
+È una proposta, da decidere insieme. Non è nel gioco
+
+Montone, scorpione, pipistrello e axolotl: cosa fanno, con che numeri, e le loro tre passive.
+
+È il terzo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Montone, Scorpione, Pipistrello, Axolotl. Qui c’è solo quello che mancava. Leggilo, dimmi cosa non va, e poi li costruisco. I numeri sono un punto di partenza.
+
+Una cosa nuova per tutti e quattro: il secondo elemento arriva evolvendo. Montone e pipistrello lo prendono allo stadio 3, scorpione e axolotl allo stadio 2. Prima di allora ne hanno uno solo, anche quando si difendono.
+
+### In breve
+
+| | |
+| --- | --- |
+| Montone | Si arrabbia finché non parte da solo. Tu devi lanciarlo un attimo prima |
+| Scorpione | Raccoglie i pezzi dei nemici caduti, diventa pesante e lento, poi li scarica tutti |
+| Pipistrello | Rapisce i nemici vicino a te, e li usa come sassi |
+| Axolotl | Si stacca pezzi di sé per combattere. Più gliene mancano, più ti cura |
+
+### Montone
+
+#### Attacco base: Zuccata
+
+Una carica corta contro il nemico più vicino al domatore, poi torna al suo posto. Danno medio, un po’ lenta. Lascia il segno di Fuoco.
+
+#### La rabbia, coi numeri
+
+| | |
+| --- | --- |
+| Quanta ne tiene | Da 0 a 5, uguale nell’orda e nel duello |
+| Nell’orda | Una ogni 3 zuccate. Con Hardheaded anche una ogni 5 nemici che gli sbattono contro |
+| Nel duello | Una a ogni sua Zuccata, e una a ogni attacco del boss che ferisce un compagno |
+| Come si spende | Tutta insieme con Hothead: +25% di danno per ognuna, e uno scoppio più largo |
+
+#### Quando parte da solo
+
+| | |
+| --- | --- |
+| Nell’orda | A 5 sbuffa dal naso per 3 secondi: è l’avviso. Poi carica il nemico più grosso, fa uno scoppio a metà forza e resta lì a fare a botte per 5 secondi. Intanto tu sei senza di lui |
+| Nel duello | Se la rabbia è piena quando passi al boss, carica da solo a metà forza, gratis. Però in quel turno non può difendere nessuno |
+| Come lo tieni fermo | Finché Hardheaded dura non parte, nemmeno a rabbia piena |
+
+#### Le passive
+
+##### Vede le stelle
+
+Chi prende una sua testata non sa più dov’è.
+
+| | |
+| --- | --- |
+| Nell’orda | Se carica con almeno 3 di rabbia, chi è vicino all’urto resta confuso |
+| Nel duello | Uguale: il boss resta confuso |
+| Come si gioca | Un nemico confuso che sbatte contro un muro o uno scudo va a terra da solo. E allo stadio 3 il muro è lui |
+
+##### Adesso basta
+
+Toccagli un amico, e perde la testa.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno va a terra, la rabbia si riempie e tutte le sue mosse sono di nuovo pronte |
+| Nel duello | Se un compagno va a terra, nel giro dopo può agire due volte. Una volta per compagno |
+| Come si gioca | È la rimonta: con la squadra in crisi lui raddoppia. Averli tutti in piedi conviene sempre di più |
+
+##### Una tira l’altra (nascosta)
+
+Una testata non gli basta mai.
+
+| | |
+| --- | --- |
+| Nell’orda | Hothead rimbalza: una testata per ogni punto di rabbia, ognuna su un nemico diverso. Ogni testata fa meno male, ma lascia la bruciatura |
+| Nel duello | Una testata per ogni tacca. Lo Squilibrio sale una volta sola |
+| Come si gioca | Vuole un compagno che lascia il boss carico: ogni testata fa partire una scarica |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Riempie la rabbia 5 volte, o al livello 6 |
+| Stadio 3 | 10 Hothead lanciati da te a rabbia piena, prima che parta da solo, o al livello 12 |
+
+La testa calda diventa una testa dura quando impara a controllarsi. Quindi glielo insegni tu.
+
+#### Una squadra per provarlo
+
+Con Lombrico e Medusa. Il lombrico lascia il boss spiazzato e carico, proprio quello che vuole Hothead. La medusa ti protegge mentre il montone è via.
+
+### Scorpione
+
+#### Attacco base: Colpo di coda
+
+La coda cala sul nemico più vicino a lui, e prende anche chi gli sta accanto. Danno alto, molto lento. Lascia il segno di Terra.
+
+#### La zavorra, coi numeri
+
+| | |
+| --- | --- |
+| Quanti pezzi porta | 4 allo stadio 1, 8 allo stadio 2, 12 allo stadio 3. Si vedono addosso |
+| Nell’orda | Un pezzo ogni 3 nemici che cadono vicino a lui, chiunque li batta. Un élite ne lascia 3 |
+| Cosa cambia | Per ogni pezzo fa il 4% di danno in più e cammina il 4% più piano |
+| Nel duello | Fino a 5 tacche. Una ogni volta che un compagno ferisce il boss con una mossa |
+| Come si spende | Tutta insieme con Ballast Drop: +12% di danno per ogni pezzo, +25% per ogni tacca. Lodestone non la spende |
+
+#### I pezzi a terra
+
+Dopo Ballast Drop i pezzi restano a terra 8 secondi. Con Lodestone tornano tutti da lui, e feriscono chi trovano sulla strada. Se aspetti troppo, li perdi. Per le mosse che contano le cose sul campo valgono una cosa sola, come il prato del leone.
+
+#### Le passive
+
+##### Attaccaticcio
+
+È una calamita: gli si attacca di tutto.
+
+| | |
+| --- | --- |
+| Nell’orda | Se passa su una trappola della squadra se la porta addosso, fino a 3. Scattano tutte sul primo nemico che colpisce |
+| Nel duello | La sua prima mossa del giro fa scattare subito una trappola che avete in campo |
+| Come si gioca | Le trappole non aspettano più che ci caschi qualcuno: gliele porta lui |
+
+##### Duro a cadere
+
+Prima di lui si rompe la corazza.
+
+| | |
+| --- | --- |
+| Nell’orda | Se ha almeno metà della zavorra, il colpo che lo farebbe cadere gli stacca tutti i pezzi e lo lascia in piedi, con un filo di vita |
+| Nel duello | Uguale, con almeno 3 tacche |
+| Come si gioca | Ogni volta decidi: scarichi adesso, o tieni i pezzi per salvarlo? |
+
+##### Attrazione (nascosta)
+
+Quando è pesante, tutto cade verso di lui.
+
+| | |
+| --- | --- |
+| Nell’orda | A zavorra piena, ogni mossa della squadra che spinge i nemici vicini li manda verso di lui |
+| Nel duello | Con 5 tacche, se un compagno spinge il boss, il boss resta anche spiazzato |
+| Come si gioca | Una ventata che allontana diventa una che raduna. E chi viene spostato mentre brucia accende gli altri |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Raccoglie 60 pezzi, o al livello 6 |
+| Stadio 3 | Tira a sé 150 nemici con Lodestone, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tasso e Lemure. Il tasso finisce tanti nemici da vicino, quindi più pezzi. Il lemure lascia il boss logorato per Ballast Drop.
+
+### Pipistrello
+
+#### Attacco base: Graffio
+
+Una picchiata sul nemico più vicino a lui, poi risale. Poco danno, veloce. Lascia il segno di Metallo.
+
+#### Le prede, coi numeri
+
+| | |
+| --- | --- |
+| Quante ne tiene | 1 allo stadio 1, 2 allo stadio 2, 3 allo stadio 3. Mai un élite |
+| Nell’orda | Ogni 4 secondi afferra il nemico più vicino al domatore. Lo tiene 10 secondi, poi lo lascia cadere verso il bordo |
+| Nel duello | Non ci sono nemici da rapire, quindi strappa schegge al boss. Fino a 5 tacche: una per ogni colpo del Graffio, e una ogni volta che difende |
+| Talon Drop | Senza prede è una picchiata debole. Ogni preda aggiunge il 60% di danno, ogni scheggia il 25% |
+| Grim Visage | Ogni preda divorata ti ridà 8 di Focus, ogni scheggia 6. Mai più di quanto è costata |
+
+#### Le passive
+
+##### Merce avariata
+
+Quello che ha addosso la preda se lo prende chi sta sotto.
+
+| | |
+| --- | --- |
+| Nell’orda | Le prede tengono i loro stati. Con Talon Drop li passano a tutti quelli su cui cadono |
+| Nel duello | Ogni scheggia ricorda gli stati che il boss aveva quando è stata strappata. Talon Drop glieli rimette tutti |
+| Come si gioca | Fai bruciare o caricare un nemico solo, lui lo afferra, e lo stato finisce su un gruppo intero |
+
+##### Salta su!
+
+Porta via i compagni dai guai.
+
+| | |
+| --- | --- |
+| Nell’orda | Se l’attacco di un élite sta per colpire un compagno, lo afferra e lo porta fuori. Una volta ogni 20 secondi |
+| Nel duello | Finché non ha agito, tiene in volo il compagno messo peggio: il boss non può sceglierlo come bersaglio. Gli attacchi che prendono tutti lo colpiscono lo stesso |
+| Come si gioca | Nel duello lasciarlo fermo diventa una difesa. Con lo Specialista conviene ancora di più: chi è stato fermo rientra più forte |
+
+##### Preda grossa (nascosta)
+
+Se è già steso, si porta via anche il più grosso.
+
+| | |
+| --- | --- |
+| Nell’orda | Può afferrare anche un élite, se è a terra. Vale come tre prede |
+| Nel duello | Col boss a terra, Talon Drop vale come con 5 schegge, e non le spende |
+| Come si gioca | Serve chi lo fa cadere. Poi lanci un élite addosso all’orda |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Porta via 25 prede, o al livello 6 |
+| Stadio 3 | 10 Talon Drop con tutte le prede che può tenere, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Falena e Tartaruga. La falena distrae il boss per Talon Drop. La tartaruga ammucchia i nemici sotto di lui.
+
+### Axolotl
+
+#### Attacco base: Risucchio
+
+Apre la bocca e tira a sé il nemico più vicino, di poco. Danno medio, da vicino. Lascia il segno di Corruzione.
+
+#### Le branchie, coi numeri
+
+| | |
+| --- | --- |
+| Quante ne ha | 6 nell’orda, 5 tacche nel duello. Comincia con tutte |
+| Come ricrescono | Una ogni 8 secondi. Nel duello una ogni due giri |
+| Quando sono tante | Per ogni branchia che ha, il Risucchio fa il 10% di danno in più |
+| Quando sono poche | Gill Tide cura il 5% della vita, più il 4% per ogni branchia che manca. Poi ricrescono tutte |
+| Come si spendono | Una alla volta con Spare Gill: il ciuffo vive 6 secondi e dà un morso al secondo. Nel duello morde adesso e per altri due turni |
+
+#### Le passive
+
+##### Trapianto
+
+Un suo pezzo attecchisce anche sugli altri.
+
+| | |
+| --- | --- |
+| Nell’orda | Spare Gill si può mirare anche su un compagno: il ciuffo gli resta addosso 10 secondi, e tutto quello che colpisce resta corrotto |
+| Nel duello | Puoi darlo a un compagno invece che al boss: la sua prossima mossa lascia anche il corrotto |
+| Come si gioca | Dallo a chi colpisce tanti nemici in fretta. Il prezzo c’è sempre: chi è corrotto picchia più forte |
+
+##### Compagnone
+
+Se qualcuno aiuta lui, lui si porta dietro un amico.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un compagno gli dà una cura, uno scudo o un potenziamento, lo riceve intero anche il mostro più vicino |
+| Nel duello | Uguale: lo riceve anche il compagno messo peggio |
+| Come si gioca | Aiutare lui vuol dire aiutarne due. Un Riparo solo ne copre due |
+
+##### Come nuovo (nascosta)
+
+Quando ricresce lui, si rimettono a posto tutti.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando usa Gill Tide, ogni compagno ha di nuovo pronta la mossa che gli manca di più. Dallo stadio 2 |
+| Nel duello | Dopo Gill Tide nessun compagno deve più riposare: chi ha usato una mossa pesante può rifarla al giro dopo |
+| Come si gioca | Gill Tide smette di essere solo una cura: è il momento in cui la squadra riparte da capo |
+
+Dagli axolotl veri: in laboratorio si spostano pezzi di zampa che sta ricrescendo da un axolotl a un altro, e quei pezzi continuano a crescere lì (studio). Il risucchio invece è proprio come mangiano (studio).
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Stacca 20 branchie, o al livello 6 |
+| Stadio 3 | Ti cura 8 volte con Gill Tide, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Talpa e Tasso. Spare Gill lascia il boss logorato e Gill Tide lo lascia distratto: talpa e tasso hanno chiusure per tutti e due. E il tasso finisce chi l’axolotl ha corrotto.
+
+### Due mosse nuove
+
+Erano già scritte, ma nessun mostro nel gioco le sapeva fare. Le costruisco con loro.
+
+| | |
+| --- | --- |
+| Head-On, il montone dallo stadio 2 | Una testata a un nemico solo. Se è un élite che sta caricando un attacco, fa il doppio del danno. In difesa il montone corre incontro al boss: il colpo fa un quarto in meno, e il boss si fa male |
+| Shriek, il pipistrello dallo stadio 2 | Un grido, e chi è vicino resta stordito per un secondo e mezzo. Nel duello il boss perde un attacco, mai due turni di fila, e resta distratto |
+
+Hoist e Pinpoint restano per dopo: di questi quattro non le impara nessuno.
+
+### I livelli che mancavano
+
+Come per gli altri due gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve.
+
+| | |
+| --- | --- |
+| Montone | Pass the Torch al 3, Stampede al 6, Wildfire al 9, Tremor al 12. Da obiettivo: Powder Keg dopo 10 volte la rabbia piena |
+| Scorpione | Railshot al 7, Hedgehog al 12. Da obiettivo: Upheaval dopo 60 nemici mandati a terra, Caltrops dopo 10 volte la zavorra piena, Coup de Grâce dopo 100 nemici battuti con l’armatura rotta |
+| Pipistrello | Whetstone al 3, Caltrops al 7, Tripwire all’8, Coup de Grâce al 9, Miasma al 12. Da obiettivo: Bayonet Charge dopo 60 prede, Rend dopo 15 Talon Drop con tutte le prede, Shadow Brood dopo 100 nemici terrorizzati |
+| Axolotl | Blight al 3, Bloodletting al 5, Ripple al 7, Flotsam all’8, Bubble Guard al 9. Da obiettivo: Wither dopo 150 nemici corrotti, Ebb Tide dopo 5 Gill Tide con almeno quattro branchie in meno |
+
+### Cosa cambio rispetto alle schede
+
+| | |
+| --- | --- |
+| Zuccata, non Cornata | Allo stadio 1 le corna non ci sono ancora. E Testata è già dello squalo |
+| I pezzi dello scorpione | La prima bozza arrivava a 15. A 12 si vedono ancora uno per uno, e non resta quasi fermo |
+| Le schegge del pipistrello | Ne prende anche quando difende. Col solo Graffio ci metteva troppi giri a riempirsi |
+| Livelli spostati | Al montone Pass the Torch e Stampede arrivavano insieme. Al pipistrello Caltrops era al 3, ma gli serve lo stadio 2. All’axolotl erano in tre al 6 |
+| Le evoluzioni di montone e axolotl | Erano per i disegni vecchi: la lana e le zampe in più. Le ho rifatte coi disegni di adesso |
+| Le passive di prima | “più danno a chi è corrotto”, “ricresce il doppio più in fretta” e simili non ci sono: avevi chiesto regole, non numeri |
+
+#### Da provare giocando
+
+- Se il montone che parte da solo diverte o dà fastidio. È la cosa che cambia di più il modo di giocare.
+- Se lo scorpione pieno è troppo lento: parte già da lentissimo.
+- Se si vede bene chi ha in mano il pipistrello, in mezzo all’orda.
+- Se il corrotto di Trapianto è troppo, con un compagno come il colibrì.
