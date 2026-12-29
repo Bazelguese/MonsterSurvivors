@@ -77,7 +77,7 @@ def clips(r, bones, legs, picture):
     finish("corre", made["corre"], {"tall": np.full(len(made["corre"]["tracks"]["body.x"]), 0.15)})
     # Galoppa: un grande salto a gambe aperte dopo l'altro, con le ali che la tengono su.
     sail = lambda p: 26.0 + 40.0 * np.sin(TAU * (2 * p + 0.1))
-    made["galoppa"] = gait(r, 0.62, (0.0, 0.5), 0.26, 58.0, 20.0, curl=44.0, late=0.5, lift=lambda p: 9.0 + 9.0 * np.sin(TAU * (2 * p - 0.31)), y=lambda p: 9.0 + 14.0 * np.sin(TAU * (2 * p - 0.31)), kneel=lambda p: 12.0 - 9.0 * np.sin(TAU * (2 * p - 0.12)), neck=wave(4.0, 0.0, 2, 2.0), head=wave(5.0, 0.4, 2, -18.0),
+    made["galoppa"] = gait(r, 0.6, (0.0, 0.5), 0.2, 67.0, 20.0, curl=44.0, late=0.5, lift=lambda p: 9.0 + 9.0 * np.sin(TAU * (2 * p - 0.31)), y=lambda p: 9.0 + 14.0 * np.sin(TAU * (2 * p - 0.31)), kneel=lambda p: 12.0 - 9.0 * np.sin(TAU * (2 * p - 0.12)), neck=wave(4.0, 0.0, 2, 2.0), head=wave(5.0, 0.4, 2, -18.0),
                             **fire(wave(12.0, 0.05, 2, -46.0), 0.04), tail1=wave(12.0, 0.3, 2, 6.0), **cape(sail, 0.03), wingf=lambda p: sail(p) * 0.9 + 14.0, wing1_lungo=0.12, wing1_largo=0.1)
     n = len(made["galoppa"]["tracks"]["body.x"])
     finish("galoppa", made["galoppa"], {"far": np.ones(n), "tall": np.full(n, 0.12)})

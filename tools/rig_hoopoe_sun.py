@@ -146,6 +146,10 @@ def clips(r, bones, legs, picture):
     made["cammina"] = gait(r, 1.2, (0.0, 0.5), 0.6, 34.0, 13.0, curl=20.0, late=0.8, y=wave(2.4, 0.15, 2, 0.5), x=wave(1.0, 0.0, 2), kneel=wave(2.0, 0.1, 2, 2.0), neck=wave(-2.0, 0.15, 2), head=wave(3.0, 0.3, 2, -2.0), tail1=wave(5.0, 0.2, 2, -3.0), **near(wave(7.0, 0.2, 1, -104.0), 0.06), **far(wave(7.0, 0.2, 1, 78.0), 0.06))
     n = len(made["cammina"]["tracks"]["body.x"])
     finish("cammina", made["cammina"], {"turn": 5.0 * np.sin(TAU * np.linspace(0, 1, n)), "wind": np.full(n, -4.0)})
+    # Incede: da élite: passo alto da ballerina, il petto in fuori, le ali aperte a mantello che si alzano a turno, la corona che gira piano.
+    made["incede"] = gait(r, 0.84, (0.0, 0.5), 0.45, 56.0, 24.0, curl=34.0, late=0.7, y=wave(4.6, 0.12, 2, 2.0), x=wave(1.5, 0.0, 2), kneel=wave(3.0, 0.1, 2, -3.0), neck=wave(-3.0, 0.15, 2, -4.0), head=wave(4.0, 0.3, 2, 3.0), tail1=wave(9.0, 0.2, 2, -8.0), **near(wave(16.0, 0.2, 1, -66.0), 0.05), **far(wave(16.0, 0.7, 1, 40.0), 0.05))
+    n = len(made["incede"]["tracks"]["body.x"])
+    finish("incede", made["incede"], {"turn": 11.0 * np.sin(TAU * np.linspace(0, 1, n)), "wind": -8.0 + 3.0 * np.sin(TAU * 2 * np.linspace(0, 1, n)), "glow": np.full(n, 1.1)})
     # Corre: falcate con le ali che spingono, i petali tirati indietro dal vento.
     made["corre"] = gait(r, 0.5, (0.0, 0.5), 0.36, 54.0, 20.0, curl=36.0, late=0.7, y=wave(6.0, 0.12, 2, 4.0), kneel=wave(3.0, 0.3, 2, 20.0), neck=wave(2.0, 0.1, 2, 2.0), head=wave(4.0, 0.2, 2, -20.0), tail1=wave(7.0, 0.2, 2, 6.0), **near(wave(17.0, 0.05, 2, -46.0)), **far(wave(-17.0, 0.05, 2, 8.0)))
     n = len(made["corre"]["tracks"]["body.x"])

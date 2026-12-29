@@ -41,13 +41,13 @@ def clips(r, bones, picture):
     far("corre", lambda p: 10.0 + step(p, 0.5, 0.46, 60.0, 0)[0], lambda p: step(p, 0.5, 0.46, 60.0, 26.0)[1], tilt=lambda p: -1.0 * step(p, 0.5, 0.46, 60.0, 26.0)[1])
     # Galoppa: butta avanti tutte e due le mani insieme, ci passa sopra con tutto il corpo e atterra di piedi: una frana che rimbalza.
     # Il giro: 0 = le mani toccano; 0.45 = si staccano; 0.5 = i piedi toccano; 0.95 = i piedi spingono.
-    hands = lambda p, late=0.0: step(p, late, 0.42, 92.0, 38.0)
-    feet = lambda p, late=0.0: step(p, 0.5 + late, 0.4, 84.0, 20.0)
-    do("galoppa", 0.66, loop=True, y=lambda p: -6.0 + 13.0 * np.sin(TAU * (p - 0.05)), roll=lambda p: 13.0 + 15.0 * np.cos(TAU * (p - 0.05)), chest=lambda p: 7.0 * np.cos(TAU * (p - 0.12)), head=lambda p: -6.0 - 13.0 * np.cos(TAU * (p - 0.12)), belly_y=lambda p: -9.0 * np.sin(TAU * (p - 0.2)), belly_x=lambda p: 5.0 * np.sin(TAU * (p - 0.1)), cloth=lambda p: -16.0 + 18.0 * np.sin(TAU * (p - 0.2)),
+    hands = lambda p, late=0.0: step(p, late, 0.3, 94.0, 38.0)
+    feet = lambda p, late=0.0: step(p, 0.5 + late, 0.28, 88.0, 20.0)
+    do("galoppa", 0.6, loop=True, y=lambda p: -6.0 + 13.0 * np.sin(TAU * (p - 0.05)), roll=lambda p: 13.0 + 15.0 * np.cos(TAU * (p - 0.05)), chest=lambda p: 7.0 * np.cos(TAU * (p - 0.12)), head=lambda p: -6.0 - 13.0 * np.cos(TAU * (p - 0.12)), belly_y=lambda p: -9.0 * np.sin(TAU * (p - 0.2)), belly_x=lambda p: 5.0 * np.sin(TAU * (p - 0.1)), cloth=lambda p: -16.0 + 18.0 * np.sin(TAU * (p - 0.2)),
        hn_x=lambda p: 6.0 + feet(p)[0], hn_y=lambda p: feet(p)[1], hf_x=lambda p: 10.0 + feet(p, 0.05)[0], hf_y=lambda p: 0.65 * feet(p, 0.05)[1], hn_g=lambda p: -1.1 * feet(p)[1], hf_g=lambda p: -1.1 * feet(p, 0.05)[1], **nose(lambda p: -18.0 + 18.0 * np.sin(TAU * (p - 0.15)), lambda p: 0.15 + 0.2 * np.sin(TAU * (p - 0.25))), **flap(lambda p: -8.0 + 22.0 * np.sin(TAU * (p - 0.25)), lambda p: 4.0 + 20.0 * np.sin(TAU * (p - 0.25))))
     near("galoppa", lambda p: 52.0 + hands(p)[0], lambda p: hands(p)[1], tilt=lambda p: -1.2 * hands(p)[1])
     far("galoppa", lambda p: 14.0 + hands(p, 0.06)[0], lambda p: hands(p, 0.06)[1], tilt=lambda p: -1.2 * hands(p, 0.06)[1])
-    made["galoppa"]["stride"] = 330.0
+    made["galoppa"]["stride"] = 313.0
     # Colpisce: il braccio sale piano, piano, sopra la testa... e cade come un tronco. Poi resta li', appoggiato, prima di tirarsi su.
     do("morde", an1=".1:-40 .24:-200 .34:-246 .4:-240 .46:-74 .5:-70 .74:-66 1.0:-10 1.15:0", an2=".1:-40 .24:40 .34:76 .4:66 .46:-4 .5:0 .74:-4 1.0:0", show_fist_lungo="0:0 .13:0 .131:1 1.0:1 1.001:0", an3=".2:10 .34:14 .46:10 .74:6 1.0:0", an1_lungo=".3:0 .46:.12 .74:.08 .95:0", an2_lungo=".3:0 .46:.14 .74:.08 .95:0", rear=".34:9 .4:6 .46:0 1.0:0", roll=".3:0 .38:-4 .46:27 .52:31 .74:27 1.0:3 1.12:0", chest=".34:-8 .46:14 .74:12 1.0:0", x=".34:-7 .46:14 .74:14 1.0:2 1.12:0", y=".2:-3 .34:4 .46:-20 .52:-25 .74:-21 1.0:-3 1.12:0", head=".34:-4 .46:-16 .74:-20 .9:-6 1.1:0",
        hf_y=".32:0 .4:9 .46:0", hf_x=".32:0 .46:16 .78:16 .9:0", belly_y=".34:4 .48:-12 .56:9 .66:-5 .76:0", belly_x=".34:-4 .47:8 .56:-6 .7:0", **nose(".2:-14 .34:-20 .46:20 .56:-14 .7:4 1.0:0", ".34:-.3 .47:.4 .6:0 1.0:0"), **flap(".34:-14 .47:26 .57:-16 .7:6 .85:0"), cloth=".34:4 .48:-24 .6:12 .75:0", af1=".34:30 .46:-14 .74:-10 1.0:0", af2=".34:14 .74:0", lid=".4:0 .45:1 .6:1 .68:0")

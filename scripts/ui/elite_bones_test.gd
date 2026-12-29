@@ -19,6 +19,7 @@ const LINES: Dictionary[String, Array] = {
 	"coniglio": ["prowl", "cast", "cast"], "leone": ["prowl", "cast", "cast"], "lombrico": ["run", "cast", "place"], "squalo": ["prowl", "cast", "leap"],
 	"agnello": ["run", "cast", "leap"], "scorpione": ["run", "cast", "hit"], "pipistrello": ["prowl", "hit", "leap"], "axolotl": ["prowl", "cast", "place"],
 	"cavalluccio": ["run", "call", "cast"], "cervo": ["prowl", "cast", "call"], "scoiattolo": ["prowl", "cast", "leap"], "clamidosauro": ["go", "cast", "cast"],
+	"elefante": ["run", "cast", "place"], "pescepalla": ["run", "place", "cast"], "upupa": ["prowl", "cast", "cast"], "formica": ["prowl", "hit", "place"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.

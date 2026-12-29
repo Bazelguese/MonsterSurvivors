@@ -104,5 +104,5 @@ def clips(r, coat):
     # Sussulta: hic! Gonfio e dritto come un riccio in un attimo, poi deglutisce.
     do("sussulta", x=".06:-10 .26:-6 .6:0", y=".06:13 .2:2 .32:4 .6:0", roll=".06:-13 .2:-3 .3:-7 .6:0", puff=".05:.3 .22:.22 .4:.02 .6:0", **quills(".05:1.4 .24:.9 .44:-.1 .6:0"), **wide(".05:.26 .3:.12 .5:0"), **both("mouth", ".05:.24 .2:0 .32:-.18 .46:0"), gape=".03:0 .07:.9 .18:0", tail=".06:26 .2:-12 .36:4 .6:0", **fan(".06:-.3 .2:.5 .45:0"), fin=".06:-46 .24:0 .4:0", finfar=".06:34 .24:0", lid=".3:0 .37:1 .45:0")
     afloat(made, 20.0, spine=[("tail1", 5.0, 0.1), ("up", 5.0, 0.3), ("low", 4.0, 0.36)], waves={"fermo": (3, 0.6), "stanco": (2, 0.5), "pronto": (2, 0.5), "": (1, 0.0)}, bob=0.0)
-    return stride(made, cammina=62.0, corre=160.0, galoppa=280.0)
+    return stride(made, cammina=62.0, corre=160.0, galoppa=590.0)
 

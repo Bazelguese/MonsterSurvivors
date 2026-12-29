@@ -42,7 +42,7 @@ def clips(r, shell, hull):
     made["corre"] = gait(r, 0.32, SIX, 0.46, 34.0, (13.0, 12.0), curl=(14.0, 14.0), lift=lambda p: 2.0, kneel=3.0, y=lambda p: 1.0 + 3.6 * np.sin(2 * TAU * (p - 0.12)), roll=wave(2.4, 0.1, 1), head=wave(3.6, 0.3, 2, -4.0), reach=4.0,
                          **layers(wag(wave(6.0, 0.35, 2, 8.0)), {"tail1": wave(8.0, 0.5, 2)}, near(wave(9.0, 0.4, 2, -30.0)), far(wave(9.0, 0.45, 2, 34.0)), jaws(-0.3)))
     # Galoppa: a tuffi, tre zampe e tre zampe, con la pancia alta che le balla dietro.
-    made["galoppa"] = gait(r, 0.24, SIX, 0.2, 32.0, (17.0, 14.0), curl=(18.0, 18.0), lift=lambda p: 3.0, kneel=4.0, y=lambda p: 0.5 + 4.0 * np.sin(2 * TAU * (p - 0.12)), roll=wave(2.5, 0.05, 1), head=wave(5.0, 0.3, 2, -6.0), reach=6.0,
+    made["galoppa"] = gait(r, 0.22, SIX, 0.17, 38.0, (17.0, 14.0), curl=(18.0, 18.0), lift=lambda p: 3.0, kneel=4.0, y=lambda p: 0.5 + 4.0 * np.sin(2 * TAU * (p - 0.12)), roll=wave(2.5, 0.05, 1), head=wave(5.0, 0.3, 2, -6.0), reach=6.0,
                            **layers(wag(wave(7.0, 0.35, 2, 13.0)), {"tail1": wave(10.0, 0.5, 2)}, near(wave(6.0, 0.4, 2, -46.0)), far(wave(6.0, 0.45, 2, 40.0)), jaws(-0.5)))
     # Morde: lo tocca due volte con le antenne, CHOMP. E non molla: tira indietro col sedere per aria, uno strattone, due... si stacca e cade a sedere.
     do("morde", x=".07:3 .13:1 .19:4 .33:-17 .46:20 .53:12 .59:19 .65:9 .71:17 .77:-13 .86:-7 1.04:0", y=".33:-6 .4:9 .46:-2 .53:-5 .65:-6 .74:2 .78:-3 .88:0", kneel=".1:2 .2:3 .33:-9 .46:9 .53:4 .6:8 .66:2 .71:7 .77:-12 .87:-5 1.0:0",
