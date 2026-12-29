@@ -12,14 +12,15 @@
 
 ## Le regole
 
-- **Sostituisce i Morsi a raffica** (`morsi.tres`) coi loro numeri: tre colpi da 5, stesso bersaglio, stessa frequenza. Gli attacchi normali restano quattro.
+- **I Morsi a raffica restano** (Davide, 2026-12-29: "Mi piacciono i morsi sono da cane"). La prima proposta era di metterlo al loro posto: scartata.
+- **Se si fa, è il quinto attacco**, coi numeri dei Morsi: tre colpi da 5, stesso bersaglio. Gli attacchi vanno in fila, due a turno e tre sotto metà vita: con cinque ognuno torna ogni due turni e mezzo invece che ogni due. L'Artigliata, che prende tutti, arriva quindi un po' meno spesso: la difficoltà va rimisurata.
 - **Durata:** oggi i tre morsi durano 1,9 secondi; tre strattoni pesanti ne vogliono circa 3. Da misurare.
 - **Nessun tasto.** Le difese sono quelle di oggi, senza eccezioni: chi ferma un colpo ferma uno strattone, chi si butta in mezzo tiene la stoffa.
 - **Se il bersaglio è un mostro**, che la sciarpa non ce l'ha, gli lega al collo la propria: era del suo padrone.
 
 ## Da decidere con Davide
 
-- Se sostituisce i Morsi a raffica (consiglio di Claude) o si aggiunge come quinto attacco. In più cambierebbe quanto spesso arrivano gli altri, e la difficoltà andrebbe rimisurata.
+- Se aggiungerlo come quinto attacco (consiglio di Claude) o lasciarlo perdere.
 - Il nome.
 
 ## Attenzioni per chi costruisce

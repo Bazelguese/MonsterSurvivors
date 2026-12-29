@@ -7163,4 +7163,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 ## 2026-12-29 — Il Padrone: la tavola di "Al guinzaglio"
 
 - **Fatta la tavola** (`docs/bozze/padrone_speciale/guinzaglio_normale.jpg`, otto riquadri con pose vere nella radura): in piedi, a quattro zampe, con un mostro che interviene, con un mostro come bersaglio e al buio. Senza tasto a tempo. Progetto in `docs/superpowers/specs/2026-12-29-padrone-guinzaglio-design.md`.
-- **Aperto:** il sì di Davide; se sostituisce i Morsi a raffica o si aggiunge. Nel gioco non è cambiato niente.
+- **Davide, 2026-12-29:** "Mi piacciono i morsi sono da cane". I Morsi a raffica restano: il guinzaglio non prende il loro posto.
+- **Aperto:** se aggiungerlo come quinto attacco o lasciarlo perdere. Nel gioco non è cambiato niente.

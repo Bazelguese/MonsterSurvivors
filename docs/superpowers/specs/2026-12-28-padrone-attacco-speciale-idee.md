@@ -28,7 +28,7 @@ Da decidere dopo la scelta: il nome dell'attacco e quanto dura.
 - **Il turno prima** ti mette la zampa sulla testa e resta lì per tutto il tuo giro, mentre scegli le mosse. Se lo mandate a terra, perde l'attacco (regola di oggi).
 - **Nel suo turno** apre la bocca: la camera è nella sua gola mentre si sceglie chi interviene. Chi interviene si mette fra i denti e dimezza il danno.
 - **Danno:** metà della vita massima, un quarto con un intervento. Da misurare.
-- **Il guinzaglio** resta da parte per un attacco normale, al posto di "Fra i denti" del vecchio progetto: tre strattoni, uno sull'altro.
+- **Il guinzaglio** resta da parte per un attacco normale in più (i Morsi restano: Davide, 2026-12-29), al posto di "Fra i denti" del vecchio progetto: tre strattoni, uno sull'altro.
 
 **Davide, 2026-12-29: "Sì, prepara la tavola e togli il tasto ovunque".** Il tasto è tolto da tutto il duello (regole in `docs/DESIGN.md`). La tavola è `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`: approvata lo stesso giorno ("Costruisci lo speciale"), costruita in `2026-12-29-padrone-a-cuccia-design.md`.
 
