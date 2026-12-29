@@ -56,6 +56,7 @@ func steer(one: FruitShots.Shot, before: float) -> bool:
 func _begin(one: FruitShots.Shot) -> void:
 	var piece: ShotRoad.Piece = one.road.piece()
 	one.bounces_left = 0
+	one.looked = -1.0
 	if piece.kind == ShotRoad.Leg.BOUNCE:
 		one.bounces_left = piece.step.rounds
 	elif piece.kind == ShotRoad.Leg.GUARD:
@@ -68,13 +69,17 @@ func _seek(one: FruitShots.Shot, before: float) -> void:
 	if _shots.horde == null:
 		return
 	var with: FruitConfig = _shots.config
+	var since: float = before if one.looked < 0.0 else one.looked
+	if one.looked >= 0.0 and _shots.active_count() > with.crowd and one.asked - since < with.seek_every:
+		return
+	one.looked = one.asked
 	var ahead: Vector2 = one.direction * with.seek_ahead
 	if one.number > 0:
 		ahead += one.direction.orthogonal() * with.seek_aside * (1.0 if one.number % 2 == 1 else -1.0)
 	var foe: Vector2 = _shots.horde.nearest_enemy_position(one.at + ahead, with.seek_sight)
 	if not foe.is_finite() or foe.distance_to(one.at) < FruitShots.JUMP_CLEARANCE:
 		return
-	var most: float = deg_to_rad(one.road.piece().step.turn) * (one.asked - before) / one.speed
+	var most: float = deg_to_rad(one.road.piece().step.turn) * (one.asked - since) / one.speed
 	one.road.bend(before, one.at, rotate_toward(one.direction.angle(), (foe - one.at).angle(), most))
 
 

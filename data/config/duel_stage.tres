@@ -209,6 +209,14 @@
 [ext_resource type="Resource" path="res://data/vfx/frill_fright_hit.tres" id="frill_fright_hit"]
 [ext_resource type="Resource" path="res://data/vfx/hoist_hit.tres" id="hoist_hit"]
 [ext_resource type="Resource" path="res://data/vfx/corona_dash_ring.tres" id="corona_dash_ring"]
+[ext_resource type="Resource" path="res://data/vfx/base_brow_hit.tres" id="base_brow_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_curls_hit.tres" id="base_curls_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_stinger_hit.tres" id="base_stinger_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_tail_hit.tres" id="base_tail_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_scythes_hit.tres" id="base_scythes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_slashes_hit.tres" id="base_slashes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_maw_hit.tres" id="base_maw_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_siphon_hit.tres" id="base_siphon_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -786,6 +794,14 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("base_siphon_hit"): 0.11,
+ExtResource("base_maw_hit"): 0.17,
+ExtResource("base_slashes_hit"): 0.11,
+ExtResource("base_scythes_hit"): 0.11,
+ExtResource("base_tail_hit"): 0.11,
+ExtResource("base_stinger_hit"): 0.15,
+ExtResource("base_curls_hit"): 0.11,
+ExtResource("base_brow_hit"): 0.13,
 ExtResource("base_gust_hit"): 0.11,
 ExtResource("base_puff_hit"): 0.13,
 ExtResource("base_briar_hit"): 0.11,

@@ -7,7 +7,7 @@ extends CommonMovesTest
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
 ##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
 ##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
-##   --crew=2 … 6    "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --crew=2 … 8    "tutte" e "peso" con altri tre mostri (vedi CREWS)
 ##   --squad=a,b,c   gli stessi, con tre mostri qualunque
 ##   --ranked=a,b,c  "classifica" su altri tre mostri
 ## Va lanciata con --headless --fixed-fps 60.
@@ -21,7 +21,8 @@ const BIRD_SHOT: BaseShotData = preload("res://data/base_shots/colibri_vortice.t
 const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 ## Chi si prova in "tutte" e "peso": tre per volta. La talpa due volte: metà storia è sotto terra.
 const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode",
-	"falena,scarabeo,barracuda", "sfinge,squalo,lombrico", "coniglio,leone,falena"]
+	"falena,scarabeo,barracuda", "sfinge,squalo,lombrico", "coniglio,leone,falena",
+	"agnello,scorpione,pipistrello", "axolotl,agnello,pipistrello"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -677,11 +678,17 @@ func _test_pannello() -> void:
 	_check(pages.size() == panel.page_count() and pages.values().max() <= 9 and pages.size() <= FruitPanel.PAGES.size(), "ogni frutto sta in una pagina, al più nove per pagina", pages)
 	var widest: float = 0.0
 	for fruit: FruitData in CONFIG.fruits:
-		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 230.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 230.0))
+		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 268.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 268.0))
 		if over > 0.0:
 			print("troppo lunga di %d: %s" % [over, fruit.display_name])
 		widest = maxf(widest, over)
 	_check(widest <= 0.0, "le frasi stanno nella loro colonna", widest)
+	# Le foto: solo quelle della pagina aperta, e chi non ha il modello resta col nome e basta.
+	_check(panel.photos().size() == panel.shown().size() and panel.photos()[0] == _fruit("doppianana").photo() and panel.photos()[0] != null, "accanto al nome c'è la foto", panel.photos())
+	_check(range(panel.shown().size()).all(func(k: int) -> bool: return (panel.photos()[k] == null) == (panel.shown()[k].look == &"")), "chi non ha ancora il modello ha solo il nome")
+	await _key(KEY_F5)
+	_check(panel.photos().is_empty(), "chiuso, le foto si lasciano andare")
+	await _key(KEY_F5)
 	await _photo("pannello")
 	_health.set_process(true)
 	out.charge = out.config.charge_max
@@ -803,10 +810,11 @@ func _test_tutte() -> void:
 			var before: Array = Array(_horde._hp.slice(0, _horde._count))
 			var drawn: PackedInt32Array = [0, 0, 0]
 			for n: int in 90:
+				var seen: PackedVector2Array = PackedVector2Array()
 				for monster: int in 3:
-					_squad._update_base_attack(monster, _squad.monsters[monster], _stroll(monster, n), 1.0 / 60.0)
+					seen.append(_turn(monster, _stroll(monster, n)))
 				_squad._fruits.advance(1.0 / 60.0)
-				_flying.on_monster_positions_changed(PackedVector2Array([_stroll(0, n), _stroll(1, n), _stroll(2, n)]))
+				_flying.on_monster_positions_changed(seen)
 				await get_tree().process_frame
 				drawn[0] = maxi(drawn[0], _flying._views.values().reduce(func(sum: int, view: FruitShots.View) -> int: return sum + view.count, 0))
 				if lost.size() < 6 and _flying._shots.slice(0, _flying.active_count()).any(func(one: FruitShots.Shot) -> bool: return not one.at.is_finite()):
@@ -931,7 +939,7 @@ func _test_peso() -> void:
 			_owner_at(Vector2.ZERO)
 			var from: int = Time.get_ticks_usec()
 			for monster: int in 3:
-				_squad._update_base_attack(monster, _squad.monsters[monster], _stroll(monster, n), 1.0 / 60.0)
+				_turn(monster, _stroll(monster, n))
 			_squad._fruits.advance(1.0 / 60.0)
 			_flying._process(1.0 / 60.0)
 			spent += Time.get_ticks_usec() - from
@@ -993,7 +1001,8 @@ func _test_classifica() -> void:
 		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
 		print("RESA %s %s %.2f %.1f" % [_ranked[monster], cases[k][1], made.x / plain[monster], made.y])
 		var fruit: FruitData = _fruit((cases[k][1] as String).trim_suffix("*"))
-		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0
+		# Chi rallenta (lo stato dell'Acqua) fa lo stesso.
+		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0 or (fruit.state != null and fruit.state.resource_path.ends_with("water.tres"))
 		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [_ranked[monster], cases[k][1]], made.x / plain[monster])
 	await _clear_all()
 
@@ -1013,9 +1022,7 @@ func _yield(monster: int, name: String, beaten: Array[int]) -> Vector2:
 	beaten[0] = 0
 	for n: int in roundi(RANK_SECONDS * 60.0):
 		_tamer.on_heal_requested(1.0)
-		_owner_at(Vector2.ZERO)
-		_squad._world_positions[monster] = _stroll(monster, n)
-		_squad._update_base_attack(monster, _squad.monsters[monster], _squad._world_positions[monster], 1.0 / 60.0)
+		_owner_at(_turn(monster, _stroll(monster, n)))
 		_squad._fruits.advance(1.0 / 60.0)
 		while _horde._count < RANK_CROWD:
 			_come(12.0, 16.0)
@@ -1051,6 +1058,7 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 	_sounded = 0
 	_squad._hits_left[monster] = 0
 	_squad._attack_timer[monster] = 0.0
+	_squad._charges.reset(monster)
 	_squad._fruits._held.clear()
 	_squad._ardor[FERRET] = 0.0
 	_squad._heartbeat[BIRD] = 0.0
@@ -1065,11 +1073,20 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 func _keep(monster: int, seconds: float) -> void:
 	for n: int in roundi(seconds * 60.0):
 		_clock = n / 60.0
-		_squad._world_positions[monster] = Vector2.ZERO
-		_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+		var seen: Vector2 = _turn(monster, Vector2.ZERO)
 		_squad._fruits.advance(1.0 / 60.0)
-		_owner_at(Vector2.ZERO)
+		_owner_at(seen)
 		await get_tree().process_frame
+
+
+# Un fotogramma del mostro monster, il cui posto è place: risponde dove si vede. Chi corre addosso ai
+# nemici (montone, pipistrello) va e torna da lì.
+func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
+	_squad._charges.rest(monster)
+	var seen: Vector2 = _squad._charges.shown(monster, place, delta)
+	_squad._world_positions[monster] = seen
+	_squad._update_base_attack(monster, _squad.monsters[monster], seen, delta)
+	return seen
 
 
 # La ricetta coi frutti scritti per nome ("*" in fondo = maturo).
