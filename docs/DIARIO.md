@@ -7176,3 +7176,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
+
+## 2026-12-29 — Bozza della mossa da imparare dove si sta giocando (da giudicare)
+
+- Davide: "Sì" (carte unite, PR 236, "passo alla mossa da imparare"). **Nel gioco la mossa da imparare è ancora quella di prima:** questa è una bozza filmata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/mossa/`, foto 23-26).
+- Come funziona: il mondo si ferma, la telecamera scende di lato al mostro e **lui la mossa la fa davvero**, col suo gesto e il suo disegno, sui nemici che ha attorno; la ripete finché non si sceglie. In basso uno strappo nero largo quanto lo schermo: la mossa nuova come lama, cosa fa, le mosse che ha, le tre scelte.
+- "Quale mossa lascia il posto?": le quattro mosse in fila; quella guardata il mostro la prova, dal lato opposto, e i numeri si confrontano (prima e dopo). Scelta, la telecamera va dritta alle carte.
+- È solo da vedere: i nemici prendono il lampo ma non perdono vita.
+- Da fare costruendola: ogni mossa del gioco provata una per una (il lampo deve arrivare quando arriva il disegno); mosse che aiutano, trappole ed evocazioni; chi è in sella o a terra; quando la proposta arriva dall'evoluzione o dal patto; Bosco, arena e canyon; il mouse; suoni.
