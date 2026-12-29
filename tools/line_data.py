@@ -664,7 +664,7 @@ LINES = {
         late=[("body/latch_on", 2), ("body/bodyguard", 2), ("earth/boulder_toss", 2)],
         goals=[("body/backlash", "ELITE_HITS", 8, "colpi presi dagli élite", dict(stage=2)),
                ("nature/sproutlings", "RALLIES", 10, "Follow the Leader")],
-        duel=dict(display_name="odore", gain_mate_hits=1, gain_defending=1, moves=[]),
+        duel=dict(display_name="odore", gain_mate_hits=1, gain_mate_bases=1, gain_defending=1, moves=[]),
         enemies=("Formica corrotta", ["body/chomp", "nature/flytrap"]),
         eyes=[[(0.350, 0.630, 0.042), (0.122, 0.625, 0.028)], [(0.470, 0.665, 0.034)], [(0.452, 0.392, 0.026)]],
     ),

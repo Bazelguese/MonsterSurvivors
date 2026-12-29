@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="PassiveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/hot_air.tres" id="move"]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +10,4 @@ description = "Dallo stadio 2: se è già gonfio al massimo e si spaventa ancora
 duel_text = "a 5 tacche, se il boss ferisce ancora qualcuno parte da solo un Hot Air gratis. Una volta per turno."
 effect = 78
 works_from_stage = 2
+move = ExtResource("move")

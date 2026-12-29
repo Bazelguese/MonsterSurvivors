@@ -255,7 +255,7 @@ PASSIVES = {
         "da 3 tacche, se il boss lo colpisce perde l'attacco dopo e lui le tacche. Mai due turni di fila.", {"count": 3, "seconds": 2.5, "duel_count": 3}),
     "fino_a_scoppiare": ("Fino a scoppiare", "BURSTING",
         "Dallo stadio 2: se è già gonfio al massimo e si spaventa ancora, parte da solo un Hot Air gratis.",
-        "a 5 tacche, se il boss ferisce ancora qualcuno parte da solo un Hot Air gratis. Una volta per turno.", {"works_from_stage": 2}),
+        "a 5 tacche, se il boss ferisce ancora qualcuno parte da solo un Hot Air gratis. Una volta per turno.", {"works_from_stage": 2, "move": "signatures/hot_air"}),
     "cenere_negli_occhi": ("Cenere negli occhi", "ASH_IN_EYES",
         "Il primo nemico che passa su un mucchietto di cenere resta confuso. La cenere resta.",
         "se finite il giro con almeno 3 tacche, il boss comincia il suo turno confuso, e se ne va una tacca.", {"radius": 0.55, "seconds": 3.0, "duel_count": 3}),

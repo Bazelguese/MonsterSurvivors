@@ -7,6 +7,7 @@
 script = ExtResource("1")
 display_name = "odore"
 gain_mate_hits = 1
+gain_mate_bases = 1
 gain_defending = 1
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()

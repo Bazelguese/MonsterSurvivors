@@ -41,6 +41,8 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
+## Lo stesso per il suo attacco base (formica).
+@export var gain_mate_bases: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
 @export var gain_defending: int = 0
 ## A ogni azione che fa nel suo giro, tranne quelle che le spendono (scoiattolo).

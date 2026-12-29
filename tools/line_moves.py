@@ -226,7 +226,7 @@ DUEL = {
     "corona_dash": (HEAVY, PREPARE, "ASSAULT", "Un anello di fuoco attorno alla squadra: per due turni il boss lo attraversa a ogni attacco. Col collare aperto brucia di più, e si chiude.",
                     "", dict(notch_spend=ALL, notch_damage=0.5), [], [("TRAP", dict(damage=7.0, turns=2, always=True, tick_state=BURN, note="{sting} e bruciatura a ogni suo attacco, 2 turni"))]),
     "clay_cast": (LIGHT, PREPARE, "SHOT", "Il boss prende lo stato dell'ultima mossa di un compagno. Se nessuno ne ha ancora fatte, resta sbilanciato.",
-                  "", dict(), [], [("CAST", dict(tick_state=UNBALANCED)), ("SHOVE", dict())],
+                  "lascia {cast}", dict(), [], [("CAST", dict(tick_state=UNBALANCED)), ("SHOVE", dict())],
                   (DEFLECTS, "Una lastra d'argilla fresca si mette davanti al colpo: −33%, e ne prende l'impronta.", [("CUT", dict(amount=0.33))])),
     "memory_lane": (HEAVY, CLOSE, "SKY", "Un getto d'acqua. Preparata, uno per ogni impronta, e poi si cancellano. Il boss rallenta.",
                     "lo rallenta", dict(damage=11.0, notch_spend=ALL, notch_hits=True), [], []),
