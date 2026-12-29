@@ -233,13 +233,22 @@ func has_way(road: FruitData.Road) -> bool:
 	return road in [FruitData.Road.SEEK, FruitData.Road.SPIRAL, FruitData.Road.BOUNCE, FruitData.Road.HIDE]
 
 
+## Il colpo di shot cade dal cielo sul petto del boss.
+func drop_in(shot: BaseShotData, color: Color, seconds: float) -> void:
+	_fly(_mark_of(shot, color), chest() + Vector3.UP * _config.fruit_drop_high, chest(), maxf(seconds, 0.05), _config.fruit_road_size, 0.0)
+
+
 ## Il colpo di shot arriva sul petto del boss per la sua strada, in tanti secondi.
 func approach(road: FruitData.Road, shot: BaseShotData, color: Color, seconds: float) -> void:
+	_fly(_mark_of(shot, color), chest(), chest(), maxf(seconds, 0.05), _config.fruit_road_size, 0.0).way = road
+
+
+func _mark_of(shot: BaseShotData, color: Color) -> DuelFruits.Mark:
 	var mark: DuelFruits.Mark = DuelFruits.Mark.new()
 	mark.shot = shot
 	mark.element = TypeData.new()
 	mark.element.color = color
-	_fly(mark, chest(), chest(), maxf(seconds, 0.05), _config.fruit_road_size, 0.0).way = road
+	return mark
 
 
 ## Un picciolo fra due colpi: dove stanno, di lato e in alto dal petto del boss.

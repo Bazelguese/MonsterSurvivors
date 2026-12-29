@@ -15,7 +15,7 @@ duel_amount = 1.0
 [resource]
 script = ExtResource("1")
 display_name = "Camamelonte"
-horde_text = "hanno la forma dell'attacco di un compagno, a turno"
+horde_text = "hanno la forma di quelli dei compagni, a turno"
 duel_text = "lascia il segno del compagno che ha agito prima"
 part = 6
 page = 6

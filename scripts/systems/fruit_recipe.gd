@@ -117,6 +117,8 @@ var own_too: bool = false
 var draws: int = 0
 ## Ha preso la forma di un altro: vola.
 var thrown: bool = false
+## Nel duello, il colore della forma presa (nell'orda lo dice l'elemento del colpo).
+var form_tint: TypeData
 
 
 static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
@@ -377,10 +379,10 @@ func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	return pip
 
 
-## Di che elemento ha il colore il colpo numero k: a turno quelli di ciò che lascia (vuoto = il suo).
+## Di che elemento ha il colore il colpo numero k: a turno quelli di ciò che lascia (null = il suo).
 func tint(k: int) -> TypeData:
 	var count: int = states.size() + holds.size()
 	if count == 0:
-		return null
+		return form_tint
 	var n: int = (fired + k) % count
 	return states[n][0] if n < states.size() else holds[n - states.size()][2]

@@ -173,6 +173,9 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 # Il colpo disegnato del suo attacco base, o null.
 func _base_hit_of(fighter: int) -> DuelMoveData:
 	var shot: BaseShotData = stage.base_shot_of(fighter)
+	if shot != null and _look != null:
+		# Può aver preso la forma di un compagno.
+		shot = _look.shot
 	return shot.duel_hit(_look != null and _look.beam) if shot != null else null
 
 
@@ -201,6 +204,9 @@ func _show_base(hit: VfxSheet, color: Color, delay: float) -> void:
 	for k: int in copies.size():
 		if copies[k].tied_to > k and copies[k].tied_to < copies.size():
 			stage.later(_numbers.impact(), stage.fruit_view().tie.bind(spots[k] * tall, spots[copies[k].tied_to] * tall, row_color))
+	if _look.sky:
+		stage.later(maxf(_numbers.impact() - config.fruit_road_seconds, 0.0), stage.fruit_view().drop_in.bind(_look.shot, row_color, minf(_numbers.impact(), config.fruit_road_seconds)))
+		return
 	for step: ShotRoad.Step in _look.roads:
 		if stage.fruit_view().has_way(step.kind):
 			stage.later(maxf(_numbers.impact() - config.fruit_road_seconds, 0.0), stage.fruit_view().approach.bind(step.kind, _look.shot, row_color, minf(_numbers.impact(), config.fruit_road_seconds)))

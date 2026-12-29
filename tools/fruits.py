@@ -115,7 +115,7 @@ FRUITS = {
         {"beam_share": 1.25, "duel_amount": 5, "duel_turns": 2}, {"beam_share": 2.5, "beam_reach": 1.5, "duel_amount": 7.5, "duel_turns": 2}),
     "melontano": ("Melontano", "BODY", "UNNOTICED", "cadono dal cielo sul gruppo più fitto", "in quel turno il boss lo punta la metà", {"body": "SKY"},
         {"size": 1.5, "damage": 1.3, "duel_amount": 0.5}, {"size": 2.2, "damage": 2, "duel_amount": 0.25}),
-    "camamelonte": ("Camamelonte", "BODY", "MATE_MARK", "hanno la forma dell'attacco di un compagno, a turno", "lascia il segno del compagno che ha agito prima", {"body": "MATE"},
+    "camamelonte": ("Camamelonte", "BODY", "MATE_MARK", "hanno la forma di quelli dei compagni, a turno", "lascia il segno del compagno che ha agito prima", {"body": "MATE"},
         {"duel_amount": 0}, {"own_too": True, "duel_amount": 1}),
     "macedonia": ("Macedonia", "BODY", "SURPRISE", "ogni volta hanno l'effetto di un frutto a caso", "ogni giro l'effetto di un frutto a caso", {"body": "SURPRISE"},
         {"draws": 1, "duel_count": 1}, {"draws": 2, "duel_count": 2}),

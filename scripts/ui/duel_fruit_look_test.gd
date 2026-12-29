@@ -208,6 +208,7 @@ func _check_fruits() -> void:
 	# Quello oltre i posti dorme.
 	var over: Array[Array] = await _strike(who, "pomodorosso+uvalanga+fichiodi+doppianana")
 	_check("un frutto oltre i posti non conta", over.size() == 1)
+	await _check_borrowed()
 	# L'attacco regalato ha i frutti, il contrattacco no.
 	_eaten = [PackedStringArray(["doppianana"])]
 	await _open(1, null)
@@ -221,6 +222,42 @@ func _check_fruits() -> void:
 	_duel.counter_resolved.emit(0, _duel._setup.fighters[0].monster.primary_type, 5, 0)
 	await _pause(0.3)
 	_check("contrattacco: resta com'è", _drawn(sheet).is_empty())
+
+
+# Cade dal cielo, ha la forma di un compagno, ha l'aspetto di un frutto a caso (passo F3c).
+func _check_borrowed() -> void:
+	var who: String = "furetto_mascherato"
+	_crew = [who]
+	_eaten = [PackedStringArray(["melontano"])]
+	await _open(1, null)
+	_events.clear()
+	_duel.on_action_chosen(0)
+	await _until(func() -> bool: return _view().flying() > 0 or _count("action_resolved") > 0)
+	var began: float = _clock
+	_check("Melontano: il colpo cade dall'alto", _view().flying() == 1 and _view().get("_flights")[0].from.y > _view().chest().y + 4.0)
+	await _wait_for("action_resolved")
+	_check("e arriva col numero", absf(_clock - began - DuelStage.DEFAULT_CONFIG.fruit_road_seconds) <= LEAD_SLACK, "%.2f" % (_clock - began))
+	for mate: String in LOOKS:
+		if mate == who:
+			continue
+		_crew = [who, mate]
+		_eaten = [PackedStringArray(["camamelonte"])]
+		await _open(2, null)
+		_duel._fruits.acted(1)
+		await _attack()
+		await _pause(0.3)
+		var shot: BaseShotData = _duel._setup.fighters[1].monster.base_shot
+		var hits: Array[Array] = _drawn(shot.duel_sheet)
+		_check("Camamelonte dopo %s: la sua forma e il suo colore" % mate, hits.size() == 1 and hits[0][2][4] == _duel._setup.fighters[1].monster.primary_type.color, str(hits.size()))
+		_check("e batte all'impatto", hits.size() == 1 and absf(_when("action_resolved") - hits[0][1] - DuelStage.DEFAULT_CONFIG.lead_of_sheet(shot.duel_sheet)) <= LEAD_SLACK)
+	_crew = [who]
+	_eaten = [PackedStringArray(["macedonia"])]
+	await _open(1, null)
+	while not _duel._fruits.drawn(0).has(load("res://data/fruits/ventananas.tres")):
+		_duel._fruits.turn_began()
+	await _attack()
+	await _pause(0.3)
+	_check("Macedonia: se esce Ventananas sono tre", _drawn(_duel._setup.fighters[0].monster.base_shot.duel_sheet).size() == 3)
 
 
 # Quanti e dove: il ventaglio, uno per lato, le coppie legate, i colpetti (passo F3a).

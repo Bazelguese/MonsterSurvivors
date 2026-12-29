@@ -30,7 +30,7 @@ func _ready() -> void:
 	_group("Partita", _check_photo)
 	_group("Segnali", _check_told)
 	_group("Spenti", _check_off_same)
-	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies], ["Trapera", _check_pierce], ["Ogni due", _check_every_other], ["Dopo", _check_later], ["Coccolpo", _check_downed], ["Semelone", _check_seed], ["Succhiamora", _check_leech], ["Dominespola", _check_lengthen], ["Tamarapido", _check_ready], ["Otto stati", _check_states], ["Ribrezzo", _check_fright], ["Nocciolo", _check_fewer], ["Inchiodurian", _check_lure], ["Corazzucca", _check_shield]]:
+	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies], ["Trapera", _check_pierce], ["Ogni due", _check_every_other], ["Dopo", _check_later], ["Coccolpo", _check_downed], ["Semelone", _check_seed], ["Succhiamora", _check_leech], ["Dominespola", _check_lengthen], ["Tamarapido", _check_ready], ["Otto stati", _check_states], ["Ribrezzo", _check_fright], ["Nocciolo", _check_fewer], ["Inchiodurian", _check_lure], ["Corazzucca", _check_shield], ["Melontano", _check_unnoticed], ["Camamelonte", _check_chameleon], ["Macedonia", _check_surprise]]:
 		_group(group[0], group[1])
 	OS.remove_logger(errors)
 	_check(errors.count == 0, "nessun errore di script: %s" % errors.told())
@@ -862,3 +862,113 @@ func _check_shield() -> void:
 	_duel._life[1] = 0.0
 	_act(0, 0)
 	_same(roundi(_duel._help.soak[2]), 0, "a chi è a terra no")
+
+
+# --- Gli ultimi tre (passo F3c) ---------------------------------------------------
+
+func _check_unnoticed() -> void:
+	_play([_full(FURETTO, ["melontano"]), _plain(TALPA), _plain(LEMURE)])
+	_duel._attack_index = 0
+	_duel._dealt_by[1] = 100.0
+	_duel._dealt_by[0] = 100.0 - _card(0, 0)
+	_check(_said(0, 0).contains("notato al 50%"), "Melontano: la carta lo dice: %s" % _said(0, 0))
+	_act(0, 0)
+	_same(roundi(_duel._dealt_by[0]), 100, "hanno fatto lo stesso danno")
+	_same(_last("threat_changed")[0], 2, "e l'occhio va sull'altro")
+	_same(_duel._next_target(false), 1, "che è davvero chi colpisce")
+	_duel._dealt_by[0] = 210.0
+	_same(_duel._next_target(true), 0, "col doppio invece tocca a lui")
+	_duel._round += 1
+	_duel._fruits.turn_began()
+	_duel._dealt_by[0] = 110.0
+	_same(_duel._next_target(true), 0, "il giro dopo lo nota come sempre")
+	_play([_full(FURETTO, ["melontano*"]), _plain(TALPA)])
+	_act(0, 0)
+	_duel._dealt_by[1] = 100.0
+	_duel._dealt_by[0] = 390.0
+	_same(_duel._next_target(true), 1, "maturo un quarto")
+
+
+func _check_chameleon() -> void:
+	_play([_full(FURETTO, ["camamelonte"]), _plain(TALPA), _plain(LEMURE)])
+	var earth: TypeData = _duel._setup.fighters[1].monster.primary_type
+	_check(_said(0, 0).contains("segno suo"), "Camamelonte: per primo il segno è suo: %s" % _said(0, 0))
+	_act(1, 0)
+	_check(_said(0, 0).contains("segno " + earth.display_name), "poi quello di chi ha agito prima: %s" % _said(0, 0))
+	_act(0, 0)
+	_same(_duel._mark, earth, "e lo lascia")
+	_pass_round()
+	_act(0, 0)
+	_same(_duel._mark, _fire, "il giro dopo si ricomincia")
+	# Maturo colpisce con quello che conviene.
+	for matchup: TypeMatchup in _duel.chart.matchups:
+		var weak: Array[TypeData] = [matchup.element]
+		if _duel.chart.matchup(earth, weak) > 0 and _duel.chart.matchup(_fire, weak) < 0:
+			var damages: Array[int] = []
+			for names: Array in [["camamelonte"], ["camamelonte*"]]:
+				_play([_full(FURETTO, names), _plain(TALPA)], "stratega", [], Callable(), weak)
+				_act(1, 0)
+				var said: int = _card(0, 0)
+				var before: float = _boss_lost()
+				if names[0].ends_with("*"):
+					_check(_said(0, 0).contains("colpisce di " + earth.display_name), "la carta lo dice: %s" % _said(0, 0))
+				_act(0, 0)
+				_same(roundi(_boss_lost() - before), said, "%s: la carta dice il danno vero" % names[0])
+				damages.append(said)
+			_check(damages[1] > damages[0] * 2, "maturo usa la debolezza migliore: %s" % [damages])
+			break
+	_play([_full(FURETTO, ["camamelonte*"], [_strike(_fire)])], "cacciatore")
+	_check(_said(0, 0).contains("nessun compagno"), "da solo la carta lo dice: %s" % _said(0, 0))
+	_act(0, 0)
+	_same(_duel._mark, _fire, "e il segno è il suo")
+
+
+func _check_surprise() -> void:
+	var seen: Dictionary[FruitData, bool] = {}
+	var wrong: PackedStringArray = PackedStringArray()
+	_play([_full(FURETTO, ["macedonia"]), _plain(TALPA)], "stratega", [_full(LEMURE, ["macedonia"])])
+	for n: int in 600:
+		var drawn: Array[FruitData] = _duel._fruits.drawn(0)
+		if drawn.size() != 1 or drawn != _duel._fruits.drawn(0) or not _duel._fruits.note(0).contains(drawn[0].display_name):
+			wrong.append("%s: %s" % [drawn, _duel._fruits.note(0)])
+		seen[drawn[0]] = true
+		_duel._fruits.turn_began()
+	_same(wrong, PackedStringArray(), "Macedonia: uno per giro, e la carta ne scrive il nome")
+	_same(seen.size(), FRUITS.fruits.size() - 1, "prima o poi escono tutti")
+	_check(not seen.keys().any(func(fruit: FruitData) -> bool: return fruit.duel == FruitData.Duel.SURPRISE), "mai un'altra Macedonia")
+	for case: Array in [["doppianana", 15], ["lamponembo", 0], ["cacaos", 0]]:
+		_play([_full(FURETTO, ["macedonia"]), _plain(TALPA)])
+		_wait_for_fruit(0, case[0])
+		var said: String = _said(0, 0)
+		_check(not said.contains("poi") and not said.contains("al prossimo"), "%s: vale subito: %s" % [case[0], said])
+		if case[1] > 0:
+			_same(_card(0, 0), case[1], "%s: la carta lo conta" % case[0])
+			_act(0, 0)
+			_same(roundi(_boss_lost()), case[1], "e il colpo fa quello")
+	# Ogni frutto pescato fa la sua parte, senza errori, e se l'ha già è maturo.
+	for fruit: FruitData in FRUITS.fruits:
+		if fruit.duel == FruitData.Duel.SURPRISE:
+			continue
+		var name: String = fruit.resource_path.get_file().get_basename()
+		_play([_full(FURETTO, ["macedonia", name]), _plain(TALPA)])
+		_wait_for_fruit(0, name)
+		_same(_duel._fruits._numbers(0, fruit), fruit.ripe, "%s già mangiato: maturo" % name)
+		_same(_duel._fruits._awake(0).count(fruit), 1, "e una volta sola")
+		_act(0, 0)
+		_play([_full(FURETTO, ["macedonia"]), _plain(TALPA)])
+		_wait_for_fruit(0, name)
+		_act(0, 0)
+	_play([_full(FURETTO, ["macedonia*"]), _plain(TALPA)], "stratega", [_full(LEMURE, ["macedonia"])])
+	var two: Array[FruitData] = _duel._fruits.drawn(0)
+	_check(two.size() == 2 and two[0] != two[1], "matura: due diversi")
+	_duel._bench.swap(0, 0)
+	_check(_duel._fruits.drawn(0).size() == 1 and _said(0, 0).contains(_duel._fruits.drawn(0)[0].display_name), "chi entra dalla riserva ha già il suo: %s" % _said(0, 0))
+	_duel._bench.swap(0, 0)
+	_same(_duel._fruits.drawn(0), two, "e chi rientra ritrova i suoi")
+
+
+# Aspetta il giro in cui a questo mostro esce questo frutto.
+func _wait_for_fruit(i: int, name: String) -> void:
+	var fruit: FruitData = load("res://data/fruits/%s.tres" % name)
+	while not _duel._fruits.drawn(i).has(fruit):
+		_duel._fruits.turn_began()

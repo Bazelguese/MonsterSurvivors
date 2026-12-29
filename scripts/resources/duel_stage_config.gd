@@ -430,6 +430,8 @@ const FRAME_SIDE: float = 1.35
 ## Le strade: in quanto arriva il colpo, da quanto lontano, quanto è lungo.
 @export var fruit_road_seconds: float = 0.36
 @export var fruit_road_far: float = 5.0
+## Da quanto in alto cade un colpo che viene dal cielo.
+@export var fruit_drop_high: float = 7.0
 @export var fruit_road_size: float = 3.4
 ## Il picciolo: quanto è spesso e per quanto si vede.
 @export var fruit_stem_width: float = 0.35

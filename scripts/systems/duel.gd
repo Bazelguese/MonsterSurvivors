@@ -1089,8 +1089,7 @@ func _free_attack_comes() -> bool:
 # L'attacco base: danno, scarica, segno, Focus (se non è uno di quelli gratis)
 # e la meccanica della linea.
 func _base_attack(free: bool) -> void:
-	var fighter: DuelFighter = _setup.fighters[_actor]
-	var element: TypeData = fighter.monster.primary_type
+	var element: TypeData = _fruits.strike_element(_actor)
 	var damage: int = base_strike(_actor, _fruits.luck(_actor)) + _fruits.added(_actor)
 	var line: DuelLineData = _lines.line(_actor)
 	var burns: bool = _passives.burns(_actor)
@@ -1106,7 +1105,7 @@ func _base_attack(free: bool) -> void:
 	_moves.discharge(hits)
 	_reactions.flayed(hits)
 	_emit_states()
-	_mark_or_react(element, false)
+	_mark_or_react(_fruits.mark_element(_actor), false)
 	_reactions.blow_over()
 	emit_boss_hp()
 	if is_over():
@@ -3154,7 +3153,7 @@ func _next_target(only_look: bool) -> int:
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
 			# Chi sta lontano il boss lo nota di meno.
-			if _targetable(i) and _dealt_by[i] * _stats.notice(i) > (_dealt_by[best] * _stats.notice(best) if best >= 0 else 0.0):
+			if _targetable(i) and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
 		return best
@@ -3806,6 +3805,8 @@ func cost_with(who: int, data: DuelMoveData, discount: float) -> float:
 
 
 func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
+	if choice == 0 and _setup.fighters.has(fighter):
+		return _fruits.strike_element(_setup.fighters.find(fighter))
 	if choice == 0 or _is_dig(fighter, choice):
 		return fighter.monster.primary_type
 	return _orders.element_of(fighter.moves[choice - 1], _version(fighter, choice))
@@ -3820,7 +3821,7 @@ func base_hits_of(i: int) -> int:
 func base_strike(i: int, luck: float = 0.0) -> int:
 	var fighter: DuelFighter = _setup.fighters[i]
 	var power: float = fighter.power_multiplier * _lines.base_multiplier(i) * _help.turn_multiplier(i)
-	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), fighter.monster.primary_type, _stats.reach(i), _fruits.pierces(i))
+	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), _fruits.strike_element(i), _stats.reach(i), _fruits.pierces(i))
 
 
 # Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).

@@ -168,7 +168,7 @@ func on_fruits_changed(fruits: Array) -> void:
 	_tell()
 
 
-## Da collegare al segnale fruits_drawn della squadra, o del duello.
+## Da collegare al segnale fruits_drawn della squadra.
 func on_fruits_drawn(monster: int, fruits: Array[FruitData]) -> void:
 	_drawn[monster] = fruits
 	_tell()
