@@ -533,6 +533,7 @@ var _card_growth: PackedFloat32Array = PackedFloat32Array()
 # anche se la medusa torna polipo.
 var _level_points: PackedFloat32Array = PackedFloat32Array()
 var _paths: Array[Dictionary] = []
+var _cards_staged: bool = false
 var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
 var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
@@ -609,6 +610,7 @@ var _inborn: SquadPassives = SquadPassives.new(self)
 var _fruits: SquadFruits = SquadFruits.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
+var _cards: SquadCards = SquadCards.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
 var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
@@ -1150,6 +1152,9 @@ func _process(delta: float) -> void:
 		return
 	if _actor >= 0:
 		_watch_actor(delta)
+		return
+	if _cards.is_on():
+		_cards.advance(delta)
 		return
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
@@ -2097,6 +2102,34 @@ func _make_room(i: int, delta: float) -> void:
 		return
 	var way: float = 1.0 if side > 0.0 or (side == 0.0 and i % 2 == 0) else -1.0
 	_place_view(i, here.move_toward(_world_positions[_actor] + _screen_right * way * room * 1.02 + back * maxf(deep, 0.3), delta * ROOM_SPEED))
+
+
+# --- Le carte del level-up (CardScene; il resto è in SquadCards) ---
+
+## Chi riceve la carta guardata. Parte subito, dentro on_cast_wanted.
+signal cast_told(cast: CardCast)
+
+
+func on_cast_wanted(card: CardData, turn: float, card_config: CardSceneConfig) -> void:
+	if _is_set_up and _actor < 0 and _scene_spots.is_empty():
+		cast_told.emit(_cards.start(card, turn, card_config))
+
+
+func on_cast_seen(turn: float, tint: Color) -> void:
+	_cards.see(turn, tint)
+
+
+func on_cast_cheered() -> void:
+	_cards.cheer()
+
+
+func on_cast_released() -> void:
+	_cards.release()
+
+
+## Da collegare al segnale staged_changed di CardScene: finché dura, le scritte sopra i mostri aspettano.
+func on_cards_staged(active: bool) -> void:
+	_cards_staged = active
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
@@ -5665,8 +5698,8 @@ func _update_level_labels(delta: float) -> void:
 		var label: Label3D = _level_labels[i]
 		if _is_out(i):
 			_level_label_left[i] = 0.0
-		# Durante la scena dell'evoluzione le scritte aspettano.
-		if _level_label_left[i] <= 0.0 or _actor >= 0:
+		# Durante la scena dell'evoluzione e quella delle carte le scritte aspettano.
+		if _level_label_left[i] <= 0.0 or _actor >= 0 or _cards_staged:
 			label.visible = false
 			continue
 		_level_label_left[i] -= delta

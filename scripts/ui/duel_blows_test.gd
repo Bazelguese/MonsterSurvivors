@@ -90,9 +90,8 @@ func _check_sweep() -> void:
 	_same(_losses(0, 0), [5, 25, 0, 0], "chi ha lo scudo lo consuma, chi è a terra non c'entra")
 	_start("fire/flare", 1)
 	_duel._tamer_hp = 3
-	_ring = "press"
 	_losses(0, 0)
-	_check(not _all("tamer_ring_started").is_empty() and not _duel.is_over(), "se sarebbe mortale, il domatore ha la sua ultima salvezza")
+	_check(not _all("tamer_stood").is_empty() and not _duel.is_over(), "se sarebbe mortale, il domatore ha la sua ultima salvezza")
 
 
 func _check_shields_all() -> void:

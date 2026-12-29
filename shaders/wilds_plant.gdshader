@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, world_vertex_coords;
 #include "res://shaders/wilds.gdshaderinc"
+#include "res://shaders/parted.gdshaderinc"
 // Le piante: riquadri girati come la camera, gli stessi ripetuti su tutta la mappa. Che pianta è, e se c'è, lo
 // decide la terra su cui cade. Dati di ognuna (INSTANCE_CUSTOM): sorte, grandezza, specchiata, tinta.
 // Il foglio (tools/wilds_art.py): 0 ciuffo, 1 erba bassa, 2 ginestra, 3 margherite, 4 felce, 5 felce piccola,
@@ -115,6 +116,7 @@ void vertex() {
 		float aside = abs(dot(feet - eye, vec2(-to.y, to.x)));
 		size *= mix(0.42, 1.0, smoothstep(3.0, 9.0, away) * smoothstep(1.5, 5.0, aside + max(along - full, 0.0)));
 	}
+	size *= parted_at(feet);
 	vec2 q = vec2(UV.x - 0.5, 1.0 - UV.y);
 	float wave = sin(clock * 2.1 - feet.x * 0.35 - feet.y * 0.2) * 0.7 + sin(clock * 4.3 + feet.x * 0.9) * 0.3;
 	vec2 out_way = feet - walker;

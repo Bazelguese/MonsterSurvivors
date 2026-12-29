@@ -4,6 +4,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
 #include "res://shaders/moor.gdshaderinc"
+#include "res://shaders/parted_way.gdshaderinc"
 uniform vec3 dark : source_color;
 uniform vec3 mid : source_color;
 uniform vec3 light : source_color;
@@ -33,6 +34,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (in_the_way(wp, CAMERA_POSITION_WORLD)) { discard; }
 	vec3 n = normalize(cross(dFdy(wp), dFdx(wp)));
 	if (dot(n, CAMERA_POSITION_WORLD - wp) < 0.0) { n = -n; }
 	float l = dot(n, normalize(vec3(-0.55, 0.75, -0.1))) + (vnoise(floor(vec2(wp.x + wp.z, wp.y) * 10.0) * 0.16) - 0.5) * 0.35;

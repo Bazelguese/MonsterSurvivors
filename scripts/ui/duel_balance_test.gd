@@ -6,7 +6,7 @@ extends Control
 ## Nel turno del boss: nessun intervento, interventi a caso, scelti bene.
 ## Opzioni dopo "--": --duels=N (per riga), --boss-hp=N, --power=X (Potenza di
 ## tutti, prima del moltiplicatore della classe, come nella partita), --seed=N, --squad=N (mostri in campo), --way=K (una riga sola, da 0),
-## --no-orders (il domatore non dà ordini), --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
+## --no-orders (il domatore non dà ordini),
 ## --only-order=class|focus (dà solo quello, per confrontare quanto valgono),
 ## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
 ## --boss-damage=X (quanta parte del suo danno fa il boss), --stage=N (lo stadio dei mostri), --moves=N (quante mosse),
@@ -128,7 +128,6 @@ var _uses_of: Dictionary = {}
 var _names: PackedStringArray = []
 var _count: int = 3
 var _way: int = -1
-var _ring_skill: float = 0.5
 ## La scelta degli interventi, come la offre il duello.
 var _helper: int = 0
 var _rows: Array[DuelInterventions.Row] = []
@@ -147,7 +146,6 @@ var _reacted: Dictionary[String, int] = {}
 ## Quante volte è scattato ogni incastro (--no-interlocks li spegne).
 var _locked: Dictionary[String, int] = {}
 var _can_help: PackedByteArray = []
-var _ring_left: float = -1.0
 var _knocked_out: int = 0
 ## Cadute con un attacco solo da quasi pieni, e la vita (in parte della massima)
 ## che ogni mostro aveva quando l'attacco è partito.
@@ -204,8 +202,6 @@ func _ready() -> void:
 			_eyes = arg.trim_prefix("--eyes=").to_float()
 		elif arg.begins_with("--way="):
 			_way = arg.trim_prefix("--way=").to_int()
-		elif arg.begins_with("--ring="):
-			_ring_skill = arg.trim_prefix("--ring=").to_float()
 		elif arg.begins_with("--relics="):
 			for relic: String in arg.trim_prefix("--relics=").split(","):
 				_relics.append(load("res://data/zones_spike/relic_%s.tres" % relic))
@@ -374,7 +370,6 @@ func _play(way: int) -> bool:
 	_duel.all_out = ALL_OUT
 	add_child(_duel)
 	_duel.set_process(false)
-	_ring_left = -1.0
 	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
 		_roles = roles
 		_closes = closes)
@@ -396,12 +391,8 @@ func _play(way: int) -> bool:
 		_helper = fighter
 		_rows = rows)
 	_duel.interveners_changed.connect(func(can: PackedByteArray, _done: PackedByteArray, _current: int) -> void: _can_help = can)
-	_duel.tamer_ring_started.connect(func(ring: DuelSystem.Ring, seconds: float, _c: Color) -> void:
-		_ring_left = seconds if randf() < _ring_skill else -1.0
-		if ring == DuelSystem.Ring.SPECIAL:
-			_specials += 1
-		else:
-			_stands += 1)
+	_duel.special_warned.connect(func(_attack: BossAttackData, active: bool) -> void: _specials += int(not active and _duel.is_special()))
+	_duel.tamer_stood.connect(func() -> void: _stands += 1)
 	_duel.boss_attack_started.connect(func(_attack: BossAttackData, _index: int) -> void:
 		_life_before = []
 		for k: int in _count:
@@ -485,11 +476,6 @@ func _play(way: int) -> bool:
 
 
 func _tick() -> void:
-	if _ring_left >= 0.0:
-		_ring_left -= STEP
-		if _ring_left <= STEP:
-			_ring_left = -1.0
-			_duel.on_parry_pressed()
 	_duel.advance(STEP)
 
 
@@ -590,7 +576,7 @@ func _any_squad() -> DuelSetup:
 			"sleep":
 				setup.boss_sleeps = true
 			"eyes":
-				setup.ring_ease = 1.35
+				setup.special_ease = 1.35
 			"heart":
 				setup.boss_life_multiplier = 0.85
 	setup.relics = _relics

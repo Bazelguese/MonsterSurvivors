@@ -26,6 +26,8 @@ var _wanted: Vector2 = Vector2.ZERO
 ## Dove sono adesso, e dove vanno.
 var _at: Vector3 = Vector3.ZERO
 var _at_wanted: Vector3 = Vector3.ZERO
+## Da dove parte il filo.
+var _from: Vector3 = Vector3.ZERO
 var _color: Color = Color.WHITE
 var _color_wanted: Color = Color.WHITE
 
@@ -36,6 +38,7 @@ func setup(config: DuelStageConfig) -> void:
 	_circle = _plane(Vector2(reach, reach), FRONT_SHADER)
 	_thread = _plane(Vector2(1.0, config.thread_width), THREAD_SHADER)
 	_at = config.tamer_at
+	_from = config.tamer_at
 	_at_wanted = _at
 	_lay()
 	_show()
@@ -44,6 +47,12 @@ func setup(config: DuelStageConfig) -> void:
 ## Cerchio e filo vanno a questo posto a terra.
 func point_at(place: Vector3) -> void:
 	_at_wanted = place
+
+
+## Il filo parte da qui: i piedi del domatore.
+func start_from(place: Vector3) -> void:
+	_from = place
+	_lay()
 
 
 ## Per le prove: dov'è adesso il cerchio e dove finisce il filo.
@@ -58,14 +67,14 @@ func thread_end() -> Vector3:
 # Il cerchio dov'è adesso, il filo dai piedi del domatore al suo bordo.
 func _lay() -> void:
 	_circle.position = _at + Vector3.UP * ABOVE_GROUND
-	var way: Vector3 = _at - _config.tamer_at
+	var way: Vector3 = _at - _from
 	var long: float = way.length() - _config.front_radius
 	# Sotto al domatore stesso il filo non serve.
 	_thread.visible = long > 0.1
 	if not _thread.visible:
 		return
 	way = way.normalized()
-	_thread.position = _config.tamer_at + way * long * 0.5 + Vector3.UP * ABOVE_GROUND
+	_thread.position = _from + way * long * 0.5 + Vector3.UP * ABOVE_GROUND
 	_thread.rotation.y = atan2(-way.z, way.x)
 	_thread.scale.x = long
 

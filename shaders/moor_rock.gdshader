@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled;
 #include "res://shaders/moor.gdshaderinc"
+#include "res://shaders/parted_way.gdshaderinc"
 uniform vec3 rock_dark : source_color;
 uniform vec3 rock_mid : source_color;
 uniform vec3 rock_light : source_color;
@@ -33,6 +34,7 @@ void fragment() {
 	vec3 to = wp - CAMERA_POSITION_WORLD;
 	float along = dot(to, ray);
 	if (along < full - 0.6 && length(to - ray * along) < 2.3 && mod(floor(FRAGCOORD.x / 3.0) + floor(FRAGCOORD.y / 3.0), 2.0) < 0.5) { discard; }
+	if (in_the_way(wp, CAMERA_POSITION_WORLD)) { discard; }
 	vec3 n = normalize(cross(dFdy(wp), dFdx(wp)));
 	if (dot(n, CAMERA_POSITION_WORLD - wp) < 0.0) { n = -n; }
 	vec2 cellp = floor(vec2(wp.x + wp.z, wp.y) * 10.0) / 10.0;
