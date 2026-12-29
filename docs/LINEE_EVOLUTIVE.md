@@ -484,7 +484,7 @@ Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo 
 
 ## 7. Metallo — Tartaruga alligatore cyborg (quinta linea, fatta)
 
-**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** muso più lungo con la bocca spalancata, esca bianca, placche rialzate sul guscio, coda a segmenti che si alza con un aculeo in punta. Entra nel gioco insieme al suo scheletro nuovo. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** muso più lungo con la bocca spalancata, esca bianca, placche rialzate sul guscio, coda a segmenti che si alza con un aculeo in punta. È nel gioco, col suo scheletro, dal 2026-12-29. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: una tartaruga che diventa macchina
 
