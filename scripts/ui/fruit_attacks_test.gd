@@ -1001,7 +1001,8 @@ func _test_classifica() -> void:
 		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
 		print("RESA %s %s %.2f %.1f" % [_ranked[monster], cases[k][1], made.x / plain[monster], made.y])
 		var fruit: FruitData = _fruit((cases[k][1] as String).trim_suffix("*"))
-		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0
+		# Chi rallenta (lo stato dell'Acqua) fa lo stesso.
+		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0 or (fruit.state != null and fruit.state.resource_path.ends_with("water.tres"))
 		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [_ranked[monster], cases[k][1]], made.x / plain[monster])
 	await _clear_all()
 

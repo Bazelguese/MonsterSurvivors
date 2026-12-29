@@ -403,6 +403,58 @@ La partita automatica dell'arena con falena, squalo e coniglio (700 secondi):
 
 Senza frutti questi tre lasciano alle mosse molto più lavoro dei primi otto (un terzo dei nemici), e coi frutti il vantaggio sparisce: il conto da fare in F6 è lo stesso.
 
+### Gli ultimi quattro mostri (2026-12-29)
+
+La stessa classifica con un montone, un pipistrello e un axolotl (`--ranked=agnello,pipistrello,axolotl`), dal frutto che batte meno nemici al secondo a quello che ne batte di più. L'axolotl di suo prende un nemico alla volta, come falena e sfinge. Dattilografo sul pipistrello rendeva la metà di nessun frutto: corretto. Languria maturo sul montone resta un filo sotto (0,9), perché chi è rallentato arriva a portata più tardi.
+
+| Frutto | Montone | Pipistrello | Axolotl |
+| --- | --- | --- | --- |
+| **Ribrezzo** | x1,1, 0,8/s (maturo x1,2, 0,2/s) | x1,1, 0,0/s (maturo x1,1, 0,0/s) | x1,2, 0,0/s (maturo x1,2, 0,0/s) |
+| **Scivolanana** | x1,0, 2,0/s (maturo x1,1, 1,5/s) | x1,2, 0,1/s (maturo x1,2, 0,0/s) | x1,1, 0,1/s (maturo x1,2, 0,0/s) |
+| **Corazzucca** | x0,8, 1,8/s (maturo x0,8, 1,8/s) | x0,9, 0,2/s (maturo x0,6, 0,2/s) | x1,1, 0,2/s (maturo x1,0, 0,3/s) |
+| **Tamarapido** | x1,0, 2,3/s (maturo x1,0, 2,3/s) | x1,0, 0,6/s (maturo x1,0, 0,6/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Fiacco d'India** | x1,0, 2,3/s (maturo x1,0, 2,3/s) | x1,0, 0,6/s (maturo x1,0, 0,6/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Nocciolo duro** | x1,0, 2,2/s (maturo x1,0, 2,3/s) | x1,0, 0,7/s (maturo x0,9, 0,6/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Languria** | x1,0, 2,3/s (maturo x0,9, 2,2/s) | x0,9, 0,7/s (maturo x1,2, 0,7/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Inchiodurian** | x1,0, 2,5/s (maturo x1,0, 2,3/s) | x1,0, 0,6/s (maturo x1,0, 0,8/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Cacaos** | x1,0, 2,2/s (maturo x1,1, 2,0/s) | x1,4, 0,9/s (maturo x1,5, 1,1/s) | x1,2, 0,3/s (maturo x1,4, 0,4/s) |
+| **Limalimone** | x1,0, 2,3/s (maturo x1,0, 2,3/s) | x1,1, 1,0/s (maturo x1,3, 1,1/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Melamarcia** | x1,0, 2,3/s (maturo x1,0, 2,3/s) | x1,1, 1,0/s (maturo x1,1, 1,0/s) | x1,0, 0,3/s (maturo x1,0, 0,3/s) |
+| **Dominespola** | x1,2, 2,8/s (maturo x1,3, 3,2/s) | x1,2, 0,8/s (maturo x1,3, 1,0/s) | x1,2, 0,4/s (maturo x1,4, 0,4/s) |
+| **Pomodorosso** | x1,0, 2,3/s (maturo x1,8, 4,4/s) | x1,6, 1,6/s (maturo x2,5, 2,3/s) | x1,9, 0,8/s (maturo x1,9, 0,8/s) |
+| **Dattilografo** | x1,1, 3,0/s (maturo x1,8, 4,8/s) | x1,7, 1,5/s (maturo x2,4, 2,2/s) | x2,0, 0,6/s (maturo x3,1, 0,9/s) |
+| **Trapera** | x1,0, 2,3/s (maturo x1,0, 2,3/s) | x1,0, 0,6/s (maturo x1,0, 0,6/s) | x5,9, 2,3/s (maturo x6,0, 2,5/s) |
+| **Lamponembo** | x1,5, 3,5/s (maturo x3,0, 7,5/s) | x1,8, 1,5/s (maturo x3,9, 3,2/s) | x1,8, 0,4/s (maturo x4,3, 1,5/s) |
+| **Succhiamora** | x1,2, 3,2/s (maturo x1,3, 3,3/s) | x1,5, 1,4/s (maturo x1,9, 1,8/s) | x1,9, 0,8/s (maturo x1,9, 0,9/s) |
+| **Doppianana** | x1,8, 4,8/s (maturo x3,6, 9,1/s) | x1,4, 1,1/s (maturo x3,5, 2,9/s) | x2,0, 0,8/s (maturo x4,0, 1,5/s) |
+| **Pompelmotore** | x1,7, 4,4/s (maturo x2,7, 7,1/s) | x1,9, 1,8/s (maturo x3,1, 3,0/s) | x1,9, 0,7/s (maturo x3,3, 1,2/s) |
+| **Fantasmango** | x1,9, 5,1/s (maturo x2,8, 7,4/s) | x1,9, 1,6/s (maturo x2,6, 2,5/s) | x1,9, 0,8/s (maturo x2,9, 1,1/s) |
+| **Ciliegemelle** | x2,2, 5,3/s (maturo x2,3, 5,7/s) | x2,2, 1,9/s (maturo x2,3, 2,0/s) | x4,2, 1,5/s (maturo x6,2, 2,5/s) |
+| **Ananascosto** | x1,4, 3,9/s (maturo x1,8, 2,3/s) | x1,4, 0,1/s (maturo x2,4, 0,7/s) | x10,8, 4,9/s (maturo x14,2, 3,3/s) |
+| **Coccolpo** | x2,4, 4,8/s (maturo x3,3, 8,1/s) | x6,0, 4,0/s (maturo x7,9, 6,1/s) | x5,7, 0,6/s (maturo x6,5, 1,2/s) |
+| **Ventananas** | x2,1, 5,6/s (maturo x2,7, 7,3/s) | x2,8, 2,8/s (maturo x3,2, 3,0/s) | x2,9, 1,2/s (maturo x4,8, 2,0/s) |
+| **Mirtilotto** | x2,5, 6,4/s (maturo x3,9, 9,8/s) | x2,9, 2,5/s (maturo x4,0, 3,8/s) | x2,3, 0,8/s (maturo x4,8, 1,4/s) |
+| **Carambolata** | x2,2, 4,3/s (maturo x2,8, 6,4/s) | x3,3, 1,1/s (maturo x3,2, 1,7/s) | x14,8, 5,2/s (maturo x20,8, 7,2/s) |
+| **Camamelonte** | x1,6, 2,3/s (maturo x2,1, 4,6/s) | x5,9, 4,8/s (maturo x6,3, 4,8/s) | x13,4, 4,3/s (maturo x13,9, 4,1/s) |
+| **Melagranata** | x2,5, 5,8/s (maturo x6,4, 16,5/s) | x3,5, 2,8/s (maturo x8,2, 7,1/s) | x9,4, 3,0/s (maturo x28,8, 12,6/s) |
+| **Kumquattro** | x2,9, 7,6/s (maturo x4,0, 10,9/s) | x2,4, 2,5/s (maturo x4,2, 4,1/s) | x3,9, 1,6/s (maturo x7,3, 3,2/s) |
+| **Fichiodi** | x2,0, 5,2/s (maturo x2,9, 7,8/s) | x2,6, 2,5/s (maturo x4,4, 4,3/s) | x10,9, 4,4/s (maturo x18,6, 8,1/s) |
+| **Melontano** | x2,0, 4,7/s (maturo x5,9, 16,2/s) | x2,5, 2,1/s (maturo x6,3, 5,1/s) | x15,2, 5,6/s (maturo x40,2, 18,0/s) |
+| **Pesca grossa** | x2,4, 4,3/s (maturo x2,8, 6,6/s) | x3,0, 1,3/s (maturo x3,2, 2,0/s) | x19,8, 7,3/s (maturo x23,5, 9,3/s) |
+| **Avvocado** | x2,3, 5,6/s (maturo x4,6, 12,4/s) | x3,0, 1,0/s (maturo x5,9, 4,2/s) | x19,8, 7,2/s (maturo x29,4, 13,0/s) |
+| **Susinferno** | x2,4, 5,7/s (maturo x4,9, 11,9/s) | x2,2, 1,0/s (maturo x4,4, 3,0/s) | x23,7, 9,4/s (maturo x42,4, 17,7/s) |
+| **Concedro** | x2,0, 4,3/s (maturo x2,8, 5,7/s) | x9,8, 8,1/s (maturo x14,2, 15,3/s) | x12,7, 3,8/s (maturo x20,5, 7,3/s) |
+| **Macedonia** | x3,6, 9,5/s (maturo x3,0, 7,3/s) | x2,6, 1,9/s (maturo x11,3, 9,7/s) | x12,2, 5,2/s (maturo x26,8, 11,6/s) |
+| **Uvalanga** | x3,6, 8,2/s (maturo x4,6, 11,8/s) | x5,0, 3,4/s (maturo x8,6, 5,8/s) | x27,3, 10,5/s (maturo x37,5, 15,9/s) |
+| **Albiscossa** | x2,8, 7,2/s (maturo x2,8, 7,2/s) | x14,3, 14,8/s (maturo x14,3, 14,8/s) | x1,0, 0,4/s (maturo x2,7, 0,8/s) |
+| **Cocomerone** | x4,3, 11,9/s (maturo x8,0, 21,9/s) | x3,1, 2,8/s (maturo x8,0, 8,4/s) | x22,5, 10,4/s (maturo x44,8, 20,6/s) |
+| **Mangostanco** | x5,0, 13,8/s (maturo x9,0, 24,7/s) | x1,6, 1,0/s (maturo x4,2, 4,1/s) | x22,4, 10,3/s (maturo x41,0, 18,9/s) |
+| **Boomerancia** | x4,3, 11,1/s (maturo x6,5, 17,4/s) | x5,7, 3,5/s (maturo x9,3, 7,9/s) | x31,0, 13,1/s (maturo x48,5, 21,8/s) |
+| **Trottoliva** | x7,8, 20,1/s (maturo x9,7, 25,9/s) | x9,8, 7,6/s (maturo x15,5, 14,8/s) | x57,5, 24,3/s (maturo x71,9, 31,2/s) |
+| **Fragolosa** | x8,7, 23,8/s (maturo x10,3, 28,1/s) | x9,5, 10,1/s (maturo x16,3, 17,2/s) | x50,6, 22,5/s (maturo x55,3, 25,5/s) |
+| **Orbitangerino** | x8,8, 23,5/s (maturo x10,0, 27,0/s) | x12,7, 11,7/s (maturo x19,9, 20,6/s) | x59,3, 26,0/s (maturo x63,3, 27,8/s) |
+| **Semelone** | x10,7, 29,0/s (maturo x11,1, 30,1/s) | x18,8, 18,0/s (maturo x21,1, 22,2/s) | x34,2, 14,5/s (maturo x47,4, 20,4/s) |
+
 ## Fuori da qui
 
 - I frutti delle MT.

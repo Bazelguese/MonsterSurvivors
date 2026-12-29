@@ -150,6 +150,8 @@ class Shot:
 	## Il pezzo di strada per cui FruitSteer ha già deciso, e quanti rimbalzi gli restano.
 	var leg: int = -1
 	var bounces_left: int = 0
+	## Dove ha guardato l'ultima volta chi colpire (chi insegue); -1 = mai.
+	var looked: float = -1.0
 	## Dove ha chiesto l'ultima volta, e quanto era larga l'onda.
 	var asked: float = 0.0
 	var asked_swell: float = 0.0
