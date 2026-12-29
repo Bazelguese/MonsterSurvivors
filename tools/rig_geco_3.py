@@ -10,7 +10,7 @@ import rig_gecko
 import rig_gecko_wire
 import rig_moves
 from rig_core import Part, aside_bones, ellipse, grid, near_to, patches, poly_mask, smooth_shape, step
-from rig_gecko import Arm, Gecko, Tail, finger
+from rig_gecko import SideArm, Gecko, Tail, finger
 from rig_wasp import Small, joint
 
 NAME = "geco_3"
@@ -259,5 +259,5 @@ def clips():
     rig_core.CELL = 5
     near = [(["n1", "n1t"], -34.0), (["n2", "n2t"], -14.0), (["n3", "n3t"], 4.0), (["n4", "n4t"], 16.0), (["n5", "n5t"], 30.0)]
     far = [(["f1", "f1t"], 34.0), (["f2", "f2t"], 16.0), (["f3", "f3t"], 0.0), (["f4", "f4t"], -12.0), (["f5", "f5t"], -30.0)]
-    r = Gecko(BONES, TAIL, near=Arm("near", "arm", "fore", "hand", near, most=1.2), far=Arm("far", "armf", "foref", "handf", far, most=1.2), lie=LIE, middle=(132, 176), hip=(140, 204), shoulder=(112, 142), lag=0.02)
+    r = Gecko(BONES, TAIL, near=SideArm("near", "arm", "fore", "hand", near, 1, most=1.2), far=SideArm("far", "armf", "foref", "handf", far, -1, most=1.2), lie=LIE, middle=(132, 176), hip=(140, 204), shoulder=(112, 142), lag=0.02, sides=rig_gecko_wire.sides())
     return rig_gecko_wire.clips(r, SIZES, RUN)

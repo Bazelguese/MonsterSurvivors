@@ -291,6 +291,8 @@ class Arm:
     fingers = [(osso, verso dove si chiude in gradi)]; slide = il braccio e' un osso solo nascosto dietro la mano, che scorre fuori; upright = chi ha il braccio cortissimo tiene
     la mano dritta come nel disegno, e la gira al massimo di tanto (gradi)."""
 
+    LIMB = ("x", "y", "g", "hold", "fist")
+
     def __init__(self, name, upper, lower, hand, fingers=(), slide=False, most=1.35, low=False, upright=0.0):
         self.name, self.upper, self.lower, self.hand, self.fingers, self.slide, self.most, self.low = name, upper, lower, hand, fingers, slide, most, low
         self.upright = upright
@@ -394,6 +396,55 @@ class Arm:
         return tracks
 
 
+class SideArm(Arm):
+    """Un braccio di chi mostra sempre il palmo a chi guarda (geco 2 e 3). Si apre e si chiude di lato, dalla sua parte, come in un saluto: mai
+    davanti al petto, perche' li' il palmo dovrebbe girare come una ventola. Si comanda dalla spalla: open = quanti gradi il braccio si apre
+    in fuori da come sta nel disegno, fore = quanto l'avambraccio (contati nel mondo, tutti e due: se il busto si piega le braccia pendono lo
+    stesso); turn = il polso, poco; long = quanto si allunga. hold = 1: la mano e' piantata per terra, spostata di (x, y) da com'e' nel disegno."""
+
+    LIMB = ("open", "fore", "turn", "long", "hold", "x", "y", "fist")
+    LEAST, MOST = -50.0, 125.0
+    STEADY = 0.3      # quanto la mano resta dritta mentre l'avambraccio gira
+
+    def __init__(self, name, upper, lower, hand, fingers, out, most=1.15):
+        super().__init__(name, upper, lower, hand, fingers, most=most)
+        self.out = out      # da che parte ci si apre: 1 = verso destra nel foglio, -1 = verso sinistra
+
+    def solve(self, tracks, bones, open_, fore, turn, long, hold, x, y, seconds):
+        up = {b[0]: b[1] for b in bones}
+        pivot, at, giro, _ = stood(bones, tracks)
+        n = len(tracks["body.y"])
+        full = lambda v: np.asarray(v, float) + np.zeros(n)
+        open_, fore, turn, long, hold, x, y = (full(v) for v in (open_, fore, turn, long, hold, x, y))
+        if open_.min() < self.LEAST or open_.max() > self.MOST:
+            raise ValueError(f"{self.name}: il braccio si apre da {open_.min():.0f} a {open_.max():.0f} gradi, passerebbe davanti al corpo")
+        first, second = self.out * open_, self.out * fore
+        size = 1 + long
+        if hold.max() > 0:
+            thigh, shin = pivot[self.lower] - pivot[self.upper], pivot[self.hand] - pivot[self.lower]
+            la, lb = np.hypot(*thigh), np.hypot(*shin)
+            line = pivot[self.hand] + np.stack([-x, y], 1) - at[self.upper]
+            far = np.clip(np.hypot(*line.T), abs(la - lb) + 1.0, (la + lb) * self.most)
+            longer = np.maximum(far / ((la + lb) * 0.999), 1.0)
+            a, b = la * longer, lb * longer
+            way = np.arctan2(line[:, 1], line[:, 0])
+            high = np.arccos(np.clip((a * a + far * far - b * b) / (2 * a * far), -1, 1))
+            low = np.arccos(np.clip((b * b + far * far - a * a) / (2 * b * far), -1, 1))
+            near = lambda v, part: (np.degrees(v - np.arctan2(part[1], part[0])) + 180.0) % 360.0 - 180.0
+            first = first + (near(way + self.out * high, thigh) - first) * hold      # il gomito sta sempre in fuori
+            second = second + (near(way - self.out * low, shin) - second) * hold
+            size = size + (longer - size) * hold
+        first, second = eased(first, seconds, 0.025), eased(second, seconds, 0.035)
+        palm = eased(second - np.clip(self.STEADY * second, -WRIST, WRIST) + self.out * np.clip(turn, -WRIST, WRIST), seconds, 0.03)
+        before = giro[up[self.upper]]
+        for bone, whole, end in ((self.upper, first, self.lower), (self.lower, second, self.hand)):
+            tracks[f"{bone}.giro"] = whole - before
+            before = whole
+            tracks[f"{bone}.lungo"], tracks[f"{bone}.largo"] = stretched(pivot[end] - pivot[bone], size)
+        tracks[f"{self.hand}.giro"] = palm - before
+        return tracks
+
+
 def stretched(part, size):
     """Un osso lungo size volte tanto ma quasi grosso uguale: le due misure sono quelle del foglio, quindi dipende da come sta disegnato."""
     flat = abs(part[0]) / np.hypot(*part)
@@ -436,27 +487,28 @@ class Gecko(Four):
     """Un corpo di geco: i movimenti si scrivono come in rig_four (act), piu' le braccia (near_x, near_y, near_g, near_hold, near_fist, e lo
     stesso con far_) e la coda (arch, coil, swing, tip, limp). lie = i punti che non vanno sotto terra [(punto, osso)]."""
 
-    LIMB = ("x", "y", "g", "hold", "fist")
     TAIL = {"root": 0.0, "arch": 1.0, "coil": 1.0, "swing": 0.0, "tip": 0.0, "limp": 0.0}
 
-    def __init__(self, bones, tail, near, far, lie, middle=None, lag=0.03, **how):
+    def __init__(self, bones, tail, near, far, lie, middle=None, lag=0.03, sides=None, **how):
         super().__init__(bones, middle=middle, whip=[0.0] * len(tail.names), **how)
         self.bones, self.coil, self.arms, self.lie, self.lag = bones, tail, {"near": near, "far": far}, lie, lag
+        self.sides = sides or {}      # {movimento: cosa fanno le braccia}, per chi le tiene in una tabella a parte
         self.said, self.made, self.more = {}, {}, {}
 
     def do(self, title, s, beats=None, loop=False, **how):
+        how.update(self.sides.get(title, {}))
         self.said[title] = (s, beats, loop, how)
         body, mine = dict(how), {}
         for name, always in self.TAIL.items():
             mine[name] = (around_one if always else curve)(s, body.pop(name, always), loop)
         lag = body.pop("lag", self.lag)
-        for arm in self.arms:
-            for what in self.LIMB:
+        for arm, side in self.arms.items():
+            for what in side.LIMB:
                 mine[f"{arm}_{what}"] = curve(s, body.pop(f"{arm}_{what}", 0.0), loop)
             mine[f"{arm}_apart"] = {bone: curve(s, line, loop) for bone, line in body.pop(f"{arm}_apart", {}).items()}
         clip = act(self, s, beats, loop, **body)
         for name in mine:
-            if name.endswith(("_x", "_y")) and not clip["loop"]:      # nei passi la mano e' un piede: il suo passo non si tocca
+            if name.endswith(("_x", "_y")) and not clip["loop"] and not isinstance(self.arms[name.split("_")[0]], SideArm):      # nei passi la mano e' un piede: il suo passo non si tocca
                 mine[name] = HANDS * mine[name]
         if title not in ("cade", "si_rialza", "stanco"):
             mine["limp"] = 0.45 * mine["limp"]      # da svegli non la butta per terra
@@ -471,6 +523,7 @@ class Gecko(Four):
     def rise(self, title, lying, s, leave=(0.14, 0.5), leaves=None, **how):
         """Si rialza: comincia da come e' caduto, e ogni cosa torna a posto; leaves = {cosa: (da, a)} chi parte prima o dopo."""
         _, _, _, fell = self.said[lying]
+        how.update(self.sides.pop(title, {}))
         full = {}
         for name, line in fell.items():
             if name in ("lag", "wags"):
@@ -512,16 +565,18 @@ class Gecko(Four):
                 lift = np.convolve(np.pad(wide, 2, mode="edge"), np.ones(5) / 5, "valid")
                 t["body.y"] = t["body.y"] + lift
             for name, arm in self.arms.items():
-                want = {w: np.asarray(mine[f"{name}_{w}"], float) for w in ("x", "y", "g", "hold")}
+                want = {w: np.asarray(mine[f"{name}_{w}"], float) for w in arm.LIMB if w != "fist"}
                 open_hand = {f"{n}.giro": t.get(f"{n}.giro", 0.0) for one, _ in arm.fingers for n in one}
-                for _ in range(4):      # le dita che finirebbero nel terreno alzano la mano
+                for _ in range(6):      # le dita che finirebbero nel terreno alzano la mano
                     t.update(open_hand)
                     arm.solve(t, self.bones, *want.values(), s)
                     arm.close(t, mine[f"{name}_fist"], mine[f"{name}_apart"])
-                    sunk = np.maximum(256.0 - FLOOR + 4.0 - arm.lowest(t, self.bones), 0.0)
+                    sunk = np.maximum(256.0 - FLOOR + (7.0 if isinstance(arm, SideArm) else 4.0) - arm.lowest(t, self.bones), 0.0)
                     if sunk.max() < 0.5:
                         break
                     want["y"] = want["y"] + sunk
+                    if "fore" in want:
+                        want["fore"] = want["fore"] + 1.1 * sunk
             self.coil.pose(t, self.bones, s, loop, *(mine[k] for k in self.TAIL), lag)
         return self.made
 
