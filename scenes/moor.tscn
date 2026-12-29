@@ -1466,6 +1466,7 @@ chart = ExtResource("chart")
 [connection signal="squad_placed" from="ZonesEntrance" to="Squad" method="on_staged"]
 [connection signal="crowd_hushed" from="ZonesEntrance" to="Horde" method="on_hushed"]
 [connection signal="crowd_unhushed" from="ZonesEntrance" to="Horde" method="on_unhushed"]
+[connection signal="boss_led" from="ZonesEntrance" to="ZonesGiantView" method="on_led"]
 [connection signal="boss_acted" from="ZonesEntrance" to="ZonesGiantView" method="on_acted"]
 [connection signal="boss_slammed" from="ZonesEntrance" to="ZonesGiantView" method="on_slammed"]
 [connection signal="boss_tinted" from="ZonesEntrance" to="ZonesGiantView" method="on_tinted"]

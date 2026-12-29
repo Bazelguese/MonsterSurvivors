@@ -51,7 +51,9 @@ CRASH = RISE + [B(-.05, 1.7, -.7), W(0, 2.1, .15), W(0, 1.8, .45), W(0, 1.05, .7
 COCKED = RISE + [B(0, 1.65, -1.0), W(0, 1.9, .12), W(0, 1.55, .45), W(0, 1.0, .80)]
 SCRAPE = RISE + [B(-.05, 1.65, -.7), W(0, 1.90, .15), W(0, 1.62, .44), W(0, .85, .76), T(0, .38, -.24), T(0, .30, .26)]
 HOWL = RISE + [B(0, 1.75, -.8), B(0, 2.3, -.3), B(0, 2.6, .35), B(0, 2.55, 1.0)]
-CURLED = RISE + [B(-.3, 1.35, -1.0), B(-.95, 1.22, -.5), B(-1.0, 1.16, .30), B(-.3, 1.20, .80), B(.45, 1.24, .55)]
+CURLED = RISE + [B(-0.55, 1.41, -0.88), B(-1.08, 1.35, -0.67), B(-1.13, 1.19, 0.43), B(-0.48, 1.4, 0.75), B(0.34, 1.33, 0.3)]
+# Queste due sono cercate per tentativi, perché da vicino nessuna faccia ne tocchi un'altra (lo guarda ChoirMovesChecks).
+SPREAD = RISE + [B(0.35, 1.92, -1.24), B(0.46, 2.25, -1.19), B(0.21, 2.7, -0.29)]
 
 
 def pose(at, neck=(), pace=SMOOTH, **more):
@@ -142,6 +144,16 @@ MOVES = {
     "chorus": move(2.2, pose(0, WAIT), pose(.45, BACK, press=.6, eyes=.4, alive=.1), pose(.8, HOWL, OUT_, mouths=M(1), eyes=1.8, alive=.4), pose(1.7, HOWL, mouths=M(1), eyes=1.8, alive=1), pose(2.2, WAIT, mouths=M(.2)), lag=.08, next="waits"),
     "asleep": move(2.0, pose(0, CURLED, turned=1, eyes=.15, alive=.35), holds=True),
     "wake": move(1.7, pose(0, CURLED, turned=1, eyes=.15, alive=.35), pose(.75, HOWL, turned=1, eyes=.15, alive=.6), pose(1.1, HOWL, turned=0, eyes=1.6, alive=.1), pose(1.7, WAIT), lag=.08, next="waits"),
+    # --- Nelle scene della tana (tools/choir_scene.py). Tutte di spalle: se ne volta una, un attimo dopo tutte. ---
+    "one": move(1.6, pose(0, CURLED, turned=1, eyes=.15, alive=.35), pose(.75, CURLED, turned=1, eyes=.15, alive=.2), pose(1.1, CURLED, IN, turned=1, late_turned=-1, eyes=1.2, alive=.2), pose(1.6, CURLED, turned=1, late_turned=-1, eyes=1.2, alive=.35), holds=True),
+    "all": move(2.0, pose(0, CURLED, turned=1, late_turned=-1, eyes=1.2, alive=.2), pose(.7, CURLED, turned=1, late_turned=-1, eyes=1.2, alive=.1), pose(.95, CURLED, IN, late_turned=-1, eyes=1.4, alive=0), pose(2.0, CURLED, late_turned=-1, eyes=1.4, alive=.1), holds=True),
+    # Non erano tante persone: si alza una cosa sola.
+    "unfolds": move(2.6, pose(0, CURLED, eyes=1.4, alive=.1), pose(1.5, WAIT, eyes=1.4, alive=.3), pose(2.1, BACK, press=.4, eyes=1.4, alive=.3), pose(2.6, HOWL, OUT_, mouths=M(.6), eyes=1.8, alive=.6), holds=True, lag=.1),
+    # Gli gira attorno a bocca aperta, senza prenderlo.
+    "rings": move(2.4, pose(0, RING, inward=1, press=.2, mouths=M(.4, .2, 0), alive=.15), pose(1.1, RING, inward=1, press=.2, mouths=M(.7, .4, 0), alive=.15), pose(2.4, GRIP, inward=1, press=.2, mouths=M(1, .8, .1), alive=.15), holds=True),
+    # A terra, ma le facce sono di nuovo su, ferme, tutte verso chi guarda. Poi si tira su da lì.
+    "lies": move(1.0, pose(0, SPREAD, eyes=1.5, alive=0, empty=0.73, press=0.61), holds=True),
+    "gets_up": move(3.0, pose(0, SPREAD, eyes=1.5, alive=0, empty=0.73, press=0.61), pose(1.5, TALL, eyes=.6, empty=0, alive=.3), pose(2.4, TALL, eyes=1, alive=.6), pose(3.0), lag=.1),
     # --- Col volto grande: ogni momento ha il suo volto (look). -------------------------------------
     # Per un momento gli occhi non ci sono più, poi tornano.
     "twitch_face": move(2.6, pose(0), pose(.5, look=BLIND), pose(1.5, look=BLIND, pitch=3), pose(2.6)),
@@ -197,6 +209,8 @@ def check():
             odd = set(k) - set(NUMBERS) - {"at", "neck", "pace", "mouths", "bulge", "face", "look"}
             if odd:
                 wrong.append("%s: non so cosa sono %s" % (name, odd))
+    if MOVES["gets_up"]["seconds"] != MOVES["rise"]["seconds"]:
+        wrong.append("gets_up: dura diverso da rise, e il duello conta quello")
     for name in ("embrace", "canon", "turn", "stare", "voice"):
         for full in (name, name + "_face"):
             if "ready_" + full not in MOVES or not MOVES[full]["hits"]:

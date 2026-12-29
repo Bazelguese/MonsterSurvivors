@@ -240,6 +240,16 @@ func cut_to(id: StringName) -> void:
 	_start(id, 0.0)
 
 
+## Il prossimo movimento lo fa verso target (INF = verso nessuno). Chi non ha un collo da tendere non lo ascolta.
+func reach_toward(_target_point: Vector3) -> void:
+	pass
+
+
+## Gli occhi di uno solo, se ha più facce: quella che una scena guarda da vicino.
+func eyes_of_one() -> PackedVector3Array:
+	return eyes()
+
+
 ## Fermo dov'è, subito.
 func stop_here() -> void:
 	_poised = &""

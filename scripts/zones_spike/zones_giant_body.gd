@@ -79,6 +79,8 @@ var _is_out: bool = false
 var _lit: float = 1.0
 # A che punto è la mano spinta via (0-1).
 var _aside: float = 1.0
+# In una scena si guardano gli occhi di una faccia sola.
+var _one: bool = false
 
 
 func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
@@ -151,7 +153,7 @@ func _process(delta: float) -> void:
 	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
-	var eyes: PackedVector3Array = _model.eyes()
+	var eyes: PackedVector3Array = _model.eyes_of_one() if _one else _model.eyes()
 	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
 	if _phase == ZonesGiant.Phase.ENTERING:
 		if _aside < 1.0:
@@ -228,6 +230,12 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 
 
 # --- Le scene (ZonesEntrance) -------------------------------------------------------------
+
+## Il prossimo movimento lo fa verso reach (INF = verso nessuno); one = i suoi occhi sono quelli di una faccia sola.
+func lead(reach: Vector2, one: bool) -> void:
+	_one = one
+	_model.reach_toward(_on_ground(reach) if reach != Vector2.INF else Vector3.INF)
+
 
 ## Sta lì girato verso way, e da adesso fa quel movimento, cominciando da from secondi.
 func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:

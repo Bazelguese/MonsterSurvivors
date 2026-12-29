@@ -12,7 +12,8 @@ const MOOR: String = "res://scenes/moor.tscn"
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 ## Chi segue, per ogni posto: la prima delle tre, con le mosse già segnate.
 const OFFER_KEYS: Array[Key] = [KEY_1, KEY_ENTER]
-const LONGEST: int = 900
+## Più della scena più lunga (la caduta del Coro, 16 secondi).
+const LONGEST: int = 1300
 
 var _checks: int = 0
 var _failures: int = 0
@@ -127,6 +128,8 @@ func _film(giant: ZonesGiant, seconds: float) -> void:
 		count += 1
 		if count == 30 and "--skip" in OS.get_cmdline_user_args():
 			await _key(KEY_ENTER)
+		# Quello che nessuno salva non si disegna (vale con --fixed-fps): bastano i tre fotogrammi prima della foto.
+		RenderingServer.render_loop_enabled = folder.is_empty() or count % every == 0 or count % every > every - 4
 		if not folder.is_empty() and count % every == 0:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/caduta_%03d%s.jpg" % [folder, count, "_duello" if opened else ""], 0.85)

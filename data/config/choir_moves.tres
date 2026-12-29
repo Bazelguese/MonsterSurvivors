@@ -1252,7 +1252,7 @@ keys = Array[ExtResource("3")]([SubResource("chorus_0"), SubResource("chorus_1")
 [sub_resource type="Resource" id="asleep_0"]
 script = ExtResource("3")
 at = 0
-neck = PackedVector3Array(0.8, 1.05, -0.8, -0.3, 1.35, -1, -0.95, 1.22, -0.5, -1, 1.16, 0.3, -0.3, 1.2, 0.8, 0.45, 1.24, 0.55)
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
 frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
 turned = 1
 eyes = 0.15
@@ -1268,7 +1268,7 @@ keys = Array[ExtResource("3")]([SubResource("asleep_0")])
 [sub_resource type="Resource" id="wake_0"]
 script = ExtResource("3")
 at = 0
-neck = PackedVector3Array(0.8, 1.05, -0.8, -0.3, 1.35, -1, -0.95, 1.22, -0.5, -1, 1.16, 0.3, -0.3, 1.2, 0.8, 0.45, 1.24, 0.55)
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
 frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
 turned = 1
 eyes = 0.15
@@ -1305,6 +1305,233 @@ seconds = 1.7
 next = &"waits"
 lag = 0.08
 keys = Array[ExtResource("3")]([SubResource("wake_0"), SubResource("wake_1"), SubResource("wake_2"), SubResource("wake_3")])
+
+[sub_resource type="Resource" id="one_0"]
+script = ExtResource("3")
+at = 0
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+turned = 1
+eyes = 0.15
+alive = 0.35
+
+[sub_resource type="Resource" id="one_1"]
+script = ExtResource("3")
+at = 0.75
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+turned = 1
+eyes = 0.15
+alive = 0.2
+
+[sub_resource type="Resource" id="one_2"]
+script = ExtResource("3")
+at = 1.1
+pace = 1
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+turned = 1
+late_turned = -1
+eyes = 1.2
+alive = 0.2
+
+[sub_resource type="Resource" id="one_3"]
+script = ExtResource("3")
+at = 1.6
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+turned = 1
+late_turned = -1
+eyes = 1.2
+alive = 0.35
+
+[sub_resource type="Resource" id="one"]
+script = ExtResource("2")
+id = &"one"
+seconds = 1.6
+holds = true
+keys = Array[ExtResource("3")]([SubResource("one_0"), SubResource("one_1"), SubResource("one_2"), SubResource("one_3")])
+
+[sub_resource type="Resource" id="all_0"]
+script = ExtResource("3")
+at = 0
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+turned = 1
+late_turned = -1
+eyes = 1.2
+alive = 0.2
+
+[sub_resource type="Resource" id="all_1"]
+script = ExtResource("3")
+at = 0.7
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+turned = 1
+late_turned = -1
+eyes = 1.2
+alive = 0.1
+
+[sub_resource type="Resource" id="all_2"]
+script = ExtResource("3")
+at = 0.95
+pace = 1
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+late_turned = -1
+eyes = 1.4
+alive = 0
+
+[sub_resource type="Resource" id="all_3"]
+script = ExtResource("3")
+at = 2
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+late_turned = -1
+eyes = 1.4
+alive = 0.1
+
+[sub_resource type="Resource" id="all"]
+script = ExtResource("2")
+id = &"all"
+seconds = 2
+holds = true
+keys = Array[ExtResource("3")]([SubResource("all_0"), SubResource("all_1"), SubResource("all_2"), SubResource("all_3")])
+
+[sub_resource type="Resource" id="unfolds_0"]
+script = ExtResource("3")
+at = 0
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.55, 1.41, -0.88, -1.08, 1.35, -0.67, -1.13, 1.19, 0.43, -0.48, 1.4, 0.75, 0.34, 1.33, 0.3)
+frames = PackedInt32Array(0, 0, 0, 0, 0, 0)
+eyes = 1.4
+alive = 0.1
+
+[sub_resource type="Resource" id="unfolds_1"]
+script = ExtResource("3")
+at = 1.5
+neck = PackedVector3Array(0.8, 1.05, -0.8, 0.1, 1.75, -0.75, -0.1, 2.35, -0.2, -0.05, 2.62, 0.5, 0, 2.3, 1.15)
+frames = PackedInt32Array(0, 0, 0, 0, 0)
+eyes = 1.4
+alive = 0.3
+
+[sub_resource type="Resource" id="unfolds_2"]
+script = ExtResource("3")
+at = 2.1
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.65, -0.9, -0.1, 2.45, -0.75, -0.1, 2.9, -0.45)
+frames = PackedInt32Array(0, 0, 0, 0)
+eyes = 1.4
+alive = 0.3
+press = 0.4
+
+[sub_resource type="Resource" id="unfolds_3"]
+script = ExtResource("3")
+at = 2.6
+pace = 2
+neck = PackedVector3Array(0.8, 1.05, -0.8, 0, 1.75, -0.8, 0, 2.3, -0.3, 0, 2.6, 0.35, 0, 2.55, 1)
+frames = PackedInt32Array(0, 0, 0, 0, 0)
+eyes = 1.8
+alive = 0.6
+mouths = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="Resource" id="unfolds"]
+script = ExtResource("2")
+id = &"unfolds"
+seconds = 2.6
+holds = true
+lag = 0.1
+keys = Array[ExtResource("3")]([SubResource("unfolds_0"), SubResource("unfolds_1"), SubResource("unfolds_2"), SubResource("unfolds_3")])
+
+[sub_resource type="Resource" id="rings_0"]
+script = ExtResource("3")
+at = 0
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.1, 1.65, -0.75, 0.05, 1.6, 0.16, 0.12, 1.45, 0.46, 0.1, 1.8, 0.78, 0.05, 2.05, 0.1, 0.08, 1.6, 0.92, -0.12, 0.92, 1, -0.62, 0.74, 0.72)
+frames = PackedInt32Array(0, 0, 1, 1, 1, 2, 2, 2, 2)
+inward = 1
+alive = 0.15
+press = 0.2
+mouths = Vector3(0.4, 0.2, 0)
+
+[sub_resource type="Resource" id="rings_1"]
+script = ExtResource("3")
+at = 1.1
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.1, 1.65, -0.75, 0.05, 1.6, 0.16, 0.12, 1.45, 0.46, 0.1, 1.8, 0.78, 0.05, 2.05, 0.1, 0.08, 1.6, 0.92, -0.12, 0.92, 1, -0.62, 0.74, 0.72)
+frames = PackedInt32Array(0, 0, 1, 1, 1, 2, 2, 2, 2)
+inward = 1
+alive = 0.15
+press = 0.2
+mouths = Vector3(0.7, 0.4, 0)
+
+[sub_resource type="Resource" id="rings_2"]
+script = ExtResource("3")
+at = 2.4
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.1, 1.65, -0.75, 0.05, 1.6, 0.16, 0.1, 1.4, 0.46, 0.08, 1.72, 0.78, 0.05, 1.96, 0.08, 0.07, 1.54, 0.86, -0.11, 0.91, 0.94, -0.58, 0.74, 0.66)
+frames = PackedInt32Array(0, 0, 1, 1, 1, 2, 2, 2, 2)
+inward = 1
+alive = 0.15
+press = 0.2
+mouths = Vector3(1, 0.8, 0.1)
+
+[sub_resource type="Resource" id="rings"]
+script = ExtResource("2")
+id = &"rings"
+seconds = 2.4
+holds = true
+keys = Array[ExtResource("3")]([SubResource("rings_0"), SubResource("rings_1"), SubResource("rings_2")])
+
+[sub_resource type="Resource" id="lies_0"]
+script = ExtResource("3")
+at = 0
+neck = PackedVector3Array(0.8, 1.05, -0.8, 0.35, 1.92, -1.24, 0.46, 2.25, -1.19, 0.21, 2.7, -0.29)
+frames = PackedInt32Array(0, 0, 0, 0)
+eyes = 1.5
+alive = 0
+empty = 0.73
+press = 0.61
+
+[sub_resource type="Resource" id="lies"]
+script = ExtResource("2")
+id = &"lies"
+seconds = 1
+holds = true
+keys = Array[ExtResource("3")]([SubResource("lies_0")])
+
+[sub_resource type="Resource" id="gets_up_0"]
+script = ExtResource("3")
+at = 0
+neck = PackedVector3Array(0.8, 1.05, -0.8, 0.35, 1.92, -1.24, 0.46, 2.25, -1.19, 0.21, 2.7, -0.29)
+frames = PackedInt32Array(0, 0, 0, 0)
+eyes = 1.5
+alive = 0
+empty = 0.73
+press = 0.61
+
+[sub_resource type="Resource" id="gets_up_1"]
+script = ExtResource("3")
+at = 1.5
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
+frames = PackedInt32Array(0, 0, 0, 0)
+eyes = 0.6
+alive = 0.3
+empty = 0
+
+[sub_resource type="Resource" id="gets_up_2"]
+script = ExtResource("3")
+at = 2.4
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
+frames = PackedInt32Array(0, 0, 0, 0)
+eyes = 1
+alive = 0.6
+
+[sub_resource type="Resource" id="gets_up_3"]
+script = ExtResource("3")
+at = 3
+
+[sub_resource type="Resource" id="gets_up"]
+script = ExtResource("2")
+id = &"gets_up"
+seconds = 3
+lag = 0.1
+keys = Array[ExtResource("3")]([SubResource("gets_up_0"), SubResource("gets_up_1"), SubResource("gets_up_2"), SubResource("gets_up_3")])
 
 [sub_resource type="Resource" id="twitch_face_0"]
 script = ExtResource("3")
@@ -1980,4 +2207,4 @@ keys = Array[ExtResource("3")]([SubResource("die_face_0"), SubResource("die_face
 
 [resource]
 script = ExtResource("1")
-moves = Array[ExtResource("2")]([SubResource("twitch"), SubResource("loom"), SubResource("ready_embrace"), SubResource("ready_canon"), SubResource("ready_turn"), SubResource("ready_stare"), SubResource("ready_voice"), SubResource("embrace"), SubResource("canon"), SubResource("turn"), SubResource("stare"), SubResource("voice"), SubResource("hit"), SubResource("fall"), SubResource("down"), SubResource("rise"), SubResource("split"), SubResource("die"), SubResource("waits"), SubResource("glance"), SubResource("ready_plunge"), SubResource("plunge"), SubResource("ready_scythe"), SubResource("scythe"), SubResource("ready_breath"), SubResource("breath"), SubResource("pressed"), SubResource("chorus"), SubResource("asleep"), SubResource("wake"), SubResource("twitch_face"), SubResource("loom_face"), SubResource("ready_embrace_face"), SubResource("ready_canon_face"), SubResource("ready_turn_face"), SubResource("ready_stare_face"), SubResource("ready_voice_face"), SubResource("embrace_face"), SubResource("canon_face"), SubResource("turn_face"), SubResource("stare_face"), SubResource("voice_face"), SubResource("hit_face"), SubResource("fall_face"), SubResource("down_face"), SubResource("rise_face"), SubResource("die_face")])
+moves = Array[ExtResource("2")]([SubResource("twitch"), SubResource("loom"), SubResource("ready_embrace"), SubResource("ready_canon"), SubResource("ready_turn"), SubResource("ready_stare"), SubResource("ready_voice"), SubResource("embrace"), SubResource("canon"), SubResource("turn"), SubResource("stare"), SubResource("voice"), SubResource("hit"), SubResource("fall"), SubResource("down"), SubResource("rise"), SubResource("split"), SubResource("die"), SubResource("waits"), SubResource("glance"), SubResource("ready_plunge"), SubResource("plunge"), SubResource("ready_scythe"), SubResource("scythe"), SubResource("ready_breath"), SubResource("breath"), SubResource("pressed"), SubResource("chorus"), SubResource("asleep"), SubResource("wake"), SubResource("one"), SubResource("all"), SubResource("unfolds"), SubResource("rings"), SubResource("lies"), SubResource("gets_up"), SubResource("twitch_face"), SubResource("loom_face"), SubResource("ready_embrace_face"), SubResource("ready_canon_face"), SubResource("ready_turn_face"), SubResource("ready_stare_face"), SubResource("ready_voice_face"), SubResource("embrace_face"), SubResource("canon_face"), SubResource("turn_face"), SubResource("stare_face"), SubResource("voice_face"), SubResource("hit_face"), SubResource("fall_face"), SubResource("down_face"), SubResource("rise_face"), SubResource("die_face")])

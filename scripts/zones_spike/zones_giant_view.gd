@@ -73,6 +73,11 @@ func on_acted(movement: StringName, from: float, at: Vector2, way: Vector2) -> v
 	_body.act(movement, from, at, way)
 
 
+## Verso dove farà il prossimo movimento, e se i suoi occhi sono quelli di una faccia sola.
+func on_led(reach: Vector2, one: bool) -> void:
+	_body.lead(reach, one)
+
+
 ## Falso = si guarda coi suoi occhi: il corpo si muove ma non si vede.
 func on_boss_seen(seen: bool) -> void:
 	if _body != null:

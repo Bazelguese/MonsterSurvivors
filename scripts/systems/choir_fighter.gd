@@ -33,6 +33,7 @@ var _pointing: float = 0.0
 ## Dove si tende il collo adesso: insegue il bersaglio.
 var _reaching: Vector3 = Vector3.ZERO
 var _last_view: float = INF
+var _last_eye: Vector3 = Vector3.INF
 ## Quello che manda addosso da lontano, e quanto restano a bocca aperta mentre si carica.
 var _voices: ChoirVoices
 var _hush: float = 0.0
@@ -41,6 +42,8 @@ var _stood: Vector3 = Vector3.INF
 var _faced: float = 0.0
 ## Un colpo su tre viene da un'altra parte: non sbattono sempre le stesse.
 var _knock_from: int = 0
+## In una scena: verso dove fa il prossimo movimento (INF = verso nessuno).
+var _next_target: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
@@ -90,7 +93,10 @@ func advance(seconds: float) -> void:
 			_reaching = _reaching.lerp(_target, 1.0 - exp(-seconds / fighter.follow_seconds))
 			if current_movement() != IDLE:
 				_choir.reach_for(_reaching if is_striking() else _near(_reaching))
-		_choir.watch(_target if _is_aiming() else _watched)
+		if _choir.current_movement() == ChoirModel.LIES:
+			_choir.watch_viewer()
+		else:
+			_choir.watch(_target if _is_aiming() else _watched)
 	if current_movement() == SPLIT:
 		for span: Vector3 in fighter.split_spans:
 			if _choir.position_in_movement() >= span.x and _choir.position_in_movement() < span.y:
@@ -138,11 +144,23 @@ func _look_back(_seconds: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	if camera == null:
 		return
-	_choir.see_from(camera.global_position)
 	var here: Vector3 = to_local(camera.global_position)
 	var view: float = atan2(here.x, here.z)
-	if absf(angle_difference(_last_view, view)) > deg_to_rad(fighter.cut_degrees) or _last_view == INF:
-		_choir.face_viewer()
+	# Da così vicino, scivolando dalla parte di chi guarda, la vicina le passerebbe davanti.
+	if _choir.current_movement() == ChoirModel.LIES and eyes()[0].distance_to(camera.global_position) < fighter.lies_still:
+		_last_eye = camera.global_position
+		_last_view = view
+		return
+	_choir.see_from(camera.global_position)
+	# In una scena si stacca anche restando dalla stessa parte.
+	var leapt: bool = exact and _last_eye != Vector3.INF and camera.global_position.distance_to(_last_eye) > fighter.cut_far
+	_last_eye = camera.global_position
+	if leapt or absf(angle_difference(_last_view, view)) > deg_to_rad(fighter.cut_degrees) or _last_view == INF:
+		if leapt and _choir.current_movement() == ChoirModel.LIES:
+			# Ferme a terra: si vedono già a posto, non mentre ci vanno.
+			meet_view(camera.global_position)
+		else:
+			_choir.face_viewer()
 	_last_view = view
 
 
@@ -172,6 +190,8 @@ func _perform(id: StringName) -> void:
 		_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
 	if _lair_move(id) != REST:
 		_choir.play(_lair_move(id))
+	elif _has_move(id):
+		_choir.play(id)
 	elif exact and id in [WALK, RUN]:
 		_choir.play(_lair_move(IDLE))
 	elif REACHING.has(id):
@@ -207,11 +227,16 @@ func _struck_from() -> Vector3:
 
 func play(id: StringName) -> void:
 	_has_target = false
-	# A terra ci resta, e quello che c'è solo nella tana per ora non ce l'ha.
+	# A terra ci resta.
 	if id == DOWNED:
-		lie()
-	elif id == STIR or (is_down() and id == HIT):
+		if _choir.current_movement() != ChoirModel.LIES:
+			lie()
+	elif id == STIR:
+		_wake_down()
+	elif is_down() and id == HIT:
 		return
+	elif exact and String(id).begins_with(READY) and not _has_move(id):
+		poise(StringName(String(id).trim_prefix(READY)), _next_target if _next_target != Vector3.INF else _watched)
 	elif id == SPLIT:
 		split()
 	elif id == FALL:
@@ -223,6 +248,32 @@ func play(id: StringName) -> void:
 	else:
 		_poised = &""
 		_perform(id)
+		if _next_target != Vector3.INF:
+			_take_aim(_next_target)
+			_choir.reach_for(_next_target)
+	_next_target = Vector3.INF
+
+
+# Il volto grande a terra resta com'è: le sue facce sono troppe perché tornino su senza farsi vedere.
+func _wake_down() -> void:
+	if _choir.current_movement() == ChoirModel.LIES or _choir.form == FACE:
+		return
+	_let_all_go(FALL)
+	_choir.lie_awake()
+	_has_landed = true
+
+
+# Un movimento che ha solo lui, per le scene della tana.
+func _has_move(id: StringName) -> bool:
+	return exact and _choir.moves.find(id) != null
+
+
+func reach_toward(target_point: Vector3) -> void:
+	_next_target = target_point
+
+
+func eyes_of_one() -> PackedVector3Array:
+	return _choir.late_eyes()
 
 
 func cut_to(id: StringName) -> void:
@@ -412,11 +463,13 @@ func _go(id: StringName) -> void:
 
 
 func fall() -> void:
+	ember = 0.0
 	_let_all_go(FALL)
 	_choir.fall()
 
 
 func lie() -> void:
+	ember = 0.0
 	_let_all_go(FALL)
 	_choir.lie()
 	_has_landed = true
@@ -497,8 +550,10 @@ func current_movement() -> StringName:
 	var real: StringName = _real()
 	if real == REST or exact and real == _lair_move(IDLE):
 		return _doing if _pointing > 0.0 or exact and _doing in [WALK, RUN] else IDLE
-	if real == DOWN_MOVE:
+	if real == DOWN_MOVE or real == ChoirModel.LIES:
 		return DOWNED
+	if real == ChoirModel.GETS_UP:
+		return RISE
 	return real if real in [FALL, RISE, SPLIT, DIE, TWITCH, HIT] else _doing
 
 

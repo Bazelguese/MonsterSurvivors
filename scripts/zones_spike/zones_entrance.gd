@@ -21,6 +21,8 @@ signal crowd_unhushed
 ## Lui è caduto qui, e l'orda vola via; e dopo non c'è più.
 signal crowd_swept(center: Vector2)
 signal crowd_gone
+## Subito prima di boss_acted: verso dove lo farà (INF = verso nessuno), e se si guarda una faccia sola.
+signal boss_led(reach: Vector2, one: bool)
 signal boss_acted(movement: StringName, from: float, at: Vector2, way: Vector2)
 ## gone = da quanti secondi la mano sta già calando quando si comincia a guardare.
 signal boss_slammed(at: Vector2, seconds: float, hand: String, gone: float)
@@ -275,6 +277,7 @@ func _start_shot(index: int) -> void:
 	var shot: ZonesShot = _now.shots[index]
 	if shot.crowd_hole > 0.0:
 		crowd_hushed.emit(_home, shot.crowd_hole, _way, shot.crowd_lane, false)
+	boss_led.emit(_ground(shot.boss_reach) if shot.boss_reach != Vector2.ZERO else Vector2.INF, shot.boss_one)
 	if not shot.boss_move.is_empty():
 		boss_acted.emit(shot.boss_move, shot.boss_from, _ground(shot.boss_spot) if shot.boss_placed else boss_at(), _boss_way(shot))
 	boss_tinted.emit(Color(shot.boss_light, shot.boss_light, shot.boss_light * 1.1, shot.boss_eyes))

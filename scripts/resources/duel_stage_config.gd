@@ -190,6 +190,8 @@ const FRAME_SIDE: float = 1.35
 @export var frame_seconds: float = 0.55
 @export var eyes_entrance_times: Vector3 = Vector3(0.75, 1.25, 0.9)
 @export var eyes_entrance_from: float = 2.35
+## Chi si dispone secondo da dove lo si guarda, all'apertura è disposto come se la camera fosse a questa distanza dagli occhi.
+@export var eyes_met_from: float = 3.4
 @export var downed_eyes_shot: DuelShot
 @export var skip_seconds: float = 0.3
 ## Il ruggito: in quanto la camera ci va e il boss si alza, la scossa, e quante

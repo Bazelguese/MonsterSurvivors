@@ -160,6 +160,8 @@ extends Resource
 @export var late_seconds: float = 0.85
 ## Quale è in ritardo (0 = quella in cima).
 @export var late: int = 5
+## Quella che sorride: caduto, è nei suoi occhi che si finisce.
+@export var smiler: int = 6
 
 @export_group("Il volto grande")
 ## Dove sta il centro del volto e quanto è alto (dove stanno le maschere: data/config/choir_face.tres).

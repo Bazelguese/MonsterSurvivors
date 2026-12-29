@@ -98,6 +98,10 @@ enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
 @export var boss_placed: bool = false
 @export var boss_spot: Vector2 = Vector2.ZERO
 @export var boss_facing: float = 0.0
+## Verso dove fa quel movimento, se il suo collo si tende (contato come gli altri punti a terra; zero = verso nessuno).
+@export var boss_reach: Vector2 = Vector2.ZERO
+## Se ha più facce, i suoi occhi sono quelli di una sola: per guardarla da vicino.
+@export var boss_one: bool = false
 ## Falso = si guarda coi suoi occhi: il corpo non si vede.
 @export var boss_seen: bool = true
 ## Fra che secondi i suoi occhi si spengono, e si riaccendono (zero = restano come sono).

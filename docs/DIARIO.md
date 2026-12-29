@@ -7062,4 +7062,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Fatto: nelle roccaforti, finché non si sa chi c'è, una macchia nera uguale per tutti i boss (vale anche nella partita vera).
 - Preparate le tavole di ingresso, caduta e arrivo delle 20:00 in `docs/bozze/coro/tana/`: si costruiscono solo dopo il suo sì.
 - Prove: `test_zones_checks -- --boss=coro` (corpo, gigante, colpi, boss, 20:00, viaggio), `test_choir_model -- --check --part=moves` coi nove movimenti nuovi, mappa, conferma della tana.
-- Aperto: il suo giudizio su combattimento e tavole; gli fps sul suo PC; se lo Sguardo debba cadere sul mostro che ha fatto più danno (idea di Claude, non decisa). Poi C6, suoni e prova generale.
+- Giudizio di Davide su combattimento e tavole, lo stesso giorno: "Sì mi piace".
+- Fatte le tre scene (`tools/choir_scene.py`): ingresso, caduta fino al duello, arrivo delle 20:00. Quattro movimenti nuovi per le scene e due per il duello che riparte a terra con le facce già su. Le pose viste da vicino sono cercate per tentativi, perché nessuna faccia ne tocchi un'altra. Il sonno nella tana (`asleep`) prende la posa nuova anche lei.
+- Prove con `--boss=coro`: ingresso, ingresso saltato, caduta, caduta saltata, 20:00, sbucare, viaggio fino al duello; e i movimenti nuovi in `test_choir_model`.
+- Aperto: il suo giudizio sulle scene; gli fps sul suo PC; se e quando metterlo nel sorteggio al posto della Sfinge; se lo Sguardo debba cadere sul mostro che ha fatto più danno (idea di Claude, non decisa). Poi C6, suoni e prova generale.

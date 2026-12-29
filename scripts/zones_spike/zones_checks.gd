@@ -1528,7 +1528,7 @@ func _bars(skeleton: Skeleton3D, links: Array) -> Array:
 	return bars
 
 
-# L'ingresso del Padrone (un boss con una scena sua): fermo, buio, più vicino. Nessuno si butta: il colpo glielo devia un mostro.
+# L'ingresso di un boss che ha una scena sua (il Padrone, il Coro). Il colpo o glielo devia un mostro, e il domatore non si muove, o il domatore si butta: lo dicono le inquadrature.
 func _entrance_own_checks() -> void:
 	_lair._open_up()
 	var center: Vector2 = _config.lair
@@ -1536,7 +1536,9 @@ func _entrance_own_checks() -> void:
 	await _frames(60)
 	var life: Array = [_tamer.hp, _health._life.duplicate(), _run_system._elapsed]
 	var scene: Array[ZonesShot] = _entrance.entrance_of().shots
-	_check("ha una scena tutta sua", scene != _entrance.config.shots and scene.size() > 20, str(scene.size()))
+	_check("ha una scena tutta sua", scene != _entrance.config.shots and scene.size() > 10, str(scene.size()))
+	var parried: bool = scene.any(func(one: ZonesShot) -> bool: return one.parried_by >= 0)
+	var slows: bool = scene.any(func(one: ZonesShot) -> bool: return one.slow.z > 0.0)
 	var body: ZonesGiantBody = _giant_view.body()
 	var model: BossModel = body.model()
 	var parries: Array[Vector3] = []
@@ -1582,7 +1584,7 @@ func _entrance_own_checks() -> void:
 		dodged = dodged or _tamer._model.current_movement() == TamerModel.DODGE
 		if shot == index:
 			var speed: float = _at().distance_to(before) * 60.0
-			if speed > worst["fast"]:
+			if speed > worst["fast"] and not plan.tamer_darts:
 				worst["fast"] = speed
 				where["fast"] = spot
 			var spin: float = absf(angle_difference(turn, _tamer._model.rotation.y)) * 60.0
@@ -1629,7 +1631,7 @@ func _entrance_own_checks() -> void:
 	_check("tutte le inquadrature, in ordine", shots == PackedInt32Array(range(scene.size())), str(shots))
 	_check("la telecamera non va mai sotto terra", worst["eye"] >= CameraRig.SCENE_MARGIN - 0.05, "%.2f, %s" % [worst["eye"], where["eye"]])
 	_check("il domatore guarda sempre quello che deve guardare", worst["away"] < 0.5, "%.2f secondi, %s" % [worst["away"], where["away"]])
-	_check("cammina piano, e non si butta mai", worst["fast"] < 1.6 and not dodged, "%.2f al secondo, %s" % [worst["fast"], where["fast"]])
+	_check("cammina piano, e si butta solo se nessuno devia il colpo", worst["fast"] < 1.6 and dodged != parried, "%.2f al secondo, %s" % [worst["fast"], where["fast"]])
 	_check("si volta senza scatti", worst["turned"] < 9.0, "%.1f, %s" % [worst["turned"], where["turned"]])
 	_check("lui non lo si vede mai spostarsi", worst["slid"] < 0.05, "%.2f, %s" % [worst["slid"], where["slid"]])
 	_check("i mostri restano dove stanno, fra un buio e l'altro", worst["strayed"] < 0.3, "%.2f, %s" % [worst["strayed"], where["strayed"]])
@@ -1637,9 +1639,9 @@ func _entrance_own_checks() -> void:
 	for one: ZonesShot in scene:
 		if one.parried_by >= 0:
 			meant = _entrance._spot(one.parry_at)
-	_check("un mostro gli prende la mano, una volta sola, proprio dov'è la mano", parries.size() == 1 and parries[0].distance_to(meant) < 1.6 and worst["leap"] > 3.0, "%s, a %s, alto %.1f" % [parries.size(), parries[0] - meant if not parries.is_empty() else Vector3.INF, worst["leap"]])
+	_check("un mostro gli prende la mano, una volta sola, proprio dov'è la mano", parries.size() == 1 and parries[0].distance_to(meant) < 1.6 and worst["leap"] > 3.0 or not parried and parries.is_empty(), "%s, a %s, alto %.1f" % [parries.size(), parries[0] - meant if not parries.is_empty() else Vector3.INF, worst["leap"]])
 	_check("il colpo cade di fianco al domatore, vicino ma non addosso", hits.size() == 1 and hits[0] > 1.8 and hits[0] < 4.0, str(hits))
-	_check("al rallentatore", slowest < 0.3, "%.2f" % slowest)
+	_check("al rallentatore, se la scena ce l'ha", (slowest < 0.3) == slows, "%.2f" % slowest)
 	_check("la faccia non si strappa", not torn)
 	_check("compare il suo nome", named == _config.boss.title(), named)
 	_check("nessuno si è fatto male, e l'orologio è fermo", _tamer.hp == life[0] and _health._life == life[1] and _run_system._elapsed == life[2])

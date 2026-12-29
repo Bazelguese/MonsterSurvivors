@@ -43,6 +43,10 @@ extends Resource
 @export var point_seconds: float = 1.6
 ## Oltre quanti gradi in un fotogramma un cambio di camera è uno stacco: le maschere sono già voltate.
 @export var cut_degrees: float = 12.0
+## Nella tana, e se si sposta di colpo di tante unità.
+@export var cut_far: float = 2.0
+## A terra con le facce su: con la telecamera più vicina di così a quella che si guarda, nessuna si sposta più.
+@export var lies_still: float = 3.0
 ## La bocca: quanto sotto gli occhi (volte la distanza fra loro).
 @export var mouth_low: float = 1.1
 

@@ -46,7 +46,10 @@ const DYED_SPOT: Vector2 = Vector2(-0.13, 0.0)
 ## I nomi dei movimenti: quelli del volto grande finiscono così, e gli agguati cominciano così.
 const OF_FACE: String = "_face"
 const READY: String = "ready_"
-const DOWN: Array[StringName] = [&"fall", &"down", &"fall_face", &"down_face"]
+const DOWN: Array[StringName] = [&"fall", &"down", &"fall_face", &"down_face", LIES]
+## A terra, con le facce di nuovo su; e come si tira su da lì.
+const LIES: StringName = &"lies"
+const GETS_UP: StringName = &"gets_up"
 const DYING: Array[StringName] = [&"die", &"die_face"]
 ## Ogni quanti secondi si ricorda dove guardavano: serve a quella in ritardo.
 const MEMORY_STEP: float = 0.05
@@ -402,7 +405,21 @@ func fall() -> void:
 
 
 func rise() -> void:
-	_begin(&"rise", 0.0)
+	_begin(GETS_UP if current_movement() == LIES else &"rise", 0.0)
+
+
+## È a terra, ma le facce sono già tornate su: nessuno le ha viste farlo.
+func lie_awake() -> void:
+	_shed.reset()
+	_limbs.reset()
+	_limp_in.fill(INF)
+	_begin(LIES, 0.0)
+	advance(0.0)
+	_pose(INF)
+	var left: float = LYING_SETTLE
+	while left > 0.0:
+		advance(LYING_STEP)
+		left -= LYING_STEP
 
 
 func is_down() -> bool:
@@ -555,8 +572,17 @@ func eyes() -> PackedVector3Array:
 			var seen: Vector3 = face.eyes[Look.STARE * 2 + int(side > 0.0)] * config.face_height
 			out.append(to_global(_places[i].origin if _has_eyes(_worn[i]) else _face_frame() * seen))
 		else:
-			out.append(to_global(_places[0] * Vector3(side * 0.152, 0.085, 0.1)))
+			out.append(_eye_in(config.smiler if current_movement() == LIES else 0, side))
 	return out
+
+
+## Gli occhi di quella che arriva sempre dopo.
+func late_eyes() -> PackedVector3Array:
+	return PackedVector3Array([_eye_in(config.late, -1.0), _eye_in(config.late, 1.0)])
+
+
+func _eye_in(i: int, side: float) -> Vector3:
+	return to_global(_places[i] * Vector3(side * 0.152, 0.085, 0.1))
 
 
 ## La stoffa del corpo.

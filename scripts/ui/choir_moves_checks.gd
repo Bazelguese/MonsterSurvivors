@@ -11,6 +11,12 @@ const LAIR_STRIKES: Array[StringName] = [&"plunge", &"scythe", &"breath"]
 const LAIR_OTHERS: Array[StringName] = [&"waits", &"glance", &"pressed", &"chorus", &"asleep", &"wake"]
 const LAIR_SPOTS: Array[Vector2] = [Vector2(2.8, 0.0), Vector2(4.1, 8.0), Vector2(3.05, 72.0), Vector2(3.05, -72.0)]
 const LAIR_VIEW: Vector4 = Vector4(30.0, 38.0, 0.0, 3.0)
+## Quelli delle scene della tana (tools/choir_scene.py): dove sta la telecamera, nello spazio del corpo, e cosa c'è prima.
+const SCENES: Dictionary[StringName, Vector3] = {&"one": Vector3(0.0, 1.8, 6.0), &"all": Vector3(0.0, 1.9, 6.6), &"unfolds": Vector3(-6.7, 2.1, 4.7), &"rings": Vector3(0.35, 0.35, 2.9), &"lies": Vector3(0.0, 1.7, 4.0), &"gets_up": Vector3(3.0, 2.5, 9.0)}
+const BEFORE: Dictionary[StringName, StringName] = {&"one": &"asleep", &"all": &"one", &"unfolds": &"all", &"rings": &"waits"}
+## In questa si stacca quando il movimento è già a questo secondo.
+const CUT_IN: Dictionary[StringName, float] = {&"rings": 1.0}
+const TAMER_FAR: float = 4.4
 ## Non colpisce nessuno della squadra: qui non si guarda chi investe.
 const NOBODY: int = -2
 const FRAME: float = 1.0 / 60.0
@@ -74,6 +80,9 @@ func run(only: PackedStringArray) -> void:
 			for id: StringName in LAIR_OTHERS:
 				if only.is_empty() or only.has(id):
 					_lair_other(id)
+			for id: StringName in SCENES:
+				if only.is_empty() or only.has(id):
+					_scene_move(id)
 		for id: StringName in OTHERS:
 			if (only.is_empty() or only.has(id + tail)) and not (face and id == &"split"):
 				_other(id, face)
@@ -161,6 +170,33 @@ func _lair_other(id: StringName) -> void:
 	_choir.play(id)
 	_watch("%s nella tana" % id, _choir.length_of(id) + 1.2, NOBODY)
 	_test.call(&"_expect", _choir.current_movement() == (id if id in [&"pressed", &"asleep"] else &"waits"), "%s nella tana: finisce dove deve (%s)" % [id, _choir.current_movement()])
+
+
+# Un movimento che si vede solo in una scena.
+func _scene_move(id: StringName) -> void:
+	_ready_as(false, -1)
+	_choir.see_from(_choir.to_global(SCENES[id]))
+	_choir.face_viewer()
+	_choir.reach_for(_choir.to_global(Vector3(0.0, 0.0, TAMER_FAR)))
+	if BEFORE.has(id):
+		_choir.play(BEFORE[id])
+		_run(_choir.length_of(BEFORE[id]) + 0.5)
+		_choir.play(id)
+		_run(CUT_IN.get(id, 0.0))
+	else:
+		_choir.lie()
+		_choir.lie_awake()
+		_choir.face_viewer()
+		if id == &"gets_up":
+			_run(0.5)
+			_choir.rise()
+	_watch("%s, nella scena" % id, _choir.length_of(id) + 1.2, NOBODY)
+	_test.call(&"_expect", _choir.current_movement() == (&"" if id == &"gets_up" else id), "%s, nella scena: finisce dove deve (%s)" % [id, _choir.current_movement()])
+	if id == &"lies":
+		var up: int = 0
+		for i: int in _choir.masks_shown():
+			up += int(not _choir.is_loose(i) and not _choir.is_limp(i) and _choir.mask_place(i).basis.z.dot(_choir._eye - _choir.mask_place(i).origin) > 0.0)
+		_test.call(&"_expect", up == _choir.masks_shown() and _choir.is_down(), "lies, nella scena: a terra, ma le facce sono tutte su e guardano di qua (%d di %d)" % [up, _choir.masks_shown()])
 
 
 func _other(id: StringName, face: bool) -> void:

@@ -193,9 +193,14 @@ Regole, danni, tempi e aree sono quelli di tutti: cambia come lo fa lui. Le scel
 - **È enorme e può coprire il domatore:** allora il corpo gli si apre attorno a quadretti, quanto basta per vederlo (`lair_window` di `BossBodyData`; gli altri boss non ce l'hanno).
 - **La macchia:** finché non si sa chi c'è nella tana, nelle roccaforti si vede una macchia nera uguale per tutti i boss (`tools/boss_unknown.py`). Prima era la sagoma di quello vero, e chi li conosce lo riconosceva. Vale anche nella partita vera.
 
-**Le scene: tavole da approvare** (`docs/bozze/coro/tana/ingresso.jpg`, `caduta.jpg`, `venti.jpg`). Finché non le approva, dopo l'ultima tacca si vede la caduta comune, che non è fatta per lui. L'idea che le tiene insieme: *nessuno ti guarda, poi ti guardano tutti*.
+Giudizio di Davide su combattimento e tavole, 2026-12-29: "Sì mi piace".
 
-- **L'ingresso:** un mucchio di gente di spalle. Se ne volta una. Poi tutte.
-- **La caduta:** le mani mollano le facce, resta stoffa vuota. Il domatore ci cammina in mezzo. Poi si rialzano senza un rumore, e la camera va negli occhi di quella che sorride.
-- **Le 20:00:** il domatore di fronte, sempre la stessa inquadratura. A ogni battito della luna, dietro di lui, c'è qualcosa in più.
-- Per costruirle servono tre pose nuove (`attrezzi/movimenti.patch`): di spalle con una sola girata, da raccolto e da teso, e a terra con le facce rialzate.
+## Le tre scene (C5, 2026-12-29)
+
+L'idea che le lega: nessuno ti guarda, poi ti guardano tutti. Tavole: `docs/bozze/coro/tana/ingresso.jpg`, `caduta.jpg`, `venti.jpg`. Si cambiano in `tools/choir_scene.py`.
+
+- **Ingresso (circa 30 secondi).** Un mucchio di gente di spalle, l'orda che guarda altrove. Se ne volta una; un attimo dopo, insieme, tutte, orda compresa. Contro la luna si vede che è una cosa sola. Tre stacchi coi loro occhi. Il collo gli gira attorno a bocche aperte, senza una voce. La testa sale sopra di lui e ci si butta; il domatore si tuffa. Il nome.
+- **Caduta (circa 16 secondi).** Le mani mollano tutte, le facce piovono, la stoffa si affloscia e l'urto fa volare via l'orda. Il domatore ci cammina in mezzo. Una maschera a terra: dietro gli occhi non c'è niente. Stacco: si sono rialzate, senza un rumore. La telecamera finisce negli occhi di quella che sorride, e da lì riparte il duello, dove restano tutte rivolte a chi gioca finché il boss è a terra.
+- **Le 20:00 (circa 15 secondi).** La luna si spegne un attimo, un'ombra si allarga ("Qualcuno è dietro di te: esci dal cerchio!"). Poi il domatore di fronte e l'inquadratura non si muove più: a ogni battito della luna, dietro di lui c'è qualcosa in più. Nessuno; un mucchio di spalle, e una che guarda; tutte; già sopra di lui. Alza la testa solo quando lo si vede coi loro occhi.
+
+Scelte di Claude: i tempi; che si volti anche l'orda; che alle 20:00 arrivi col buio, come Il Padrone, invece che dalla terra (cerchio, tempo e danno sono quelli di tutti). I suoni sono in prestito dalle scene che ci sono già: i suoi arrivano con C6. Il volto grande non si vede mai: resta per metà vita.

@@ -939,6 +939,7 @@ tamer_led ZonesEntrance Tamer on_led
 squad_placed ZonesEntrance Squad on_staged
 crowd_hushed ZonesEntrance Horde on_hushed
 crowd_unhushed ZonesEntrance Horde on_unhushed
+boss_led ZonesEntrance ZonesGiantView on_led
 boss_acted ZonesEntrance ZonesGiantView on_acted
 boss_slammed ZonesEntrance ZonesGiantView on_slammed
 boss_tinted ZonesEntrance ZonesGiantView on_tinted

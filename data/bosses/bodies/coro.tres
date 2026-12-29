@@ -6,6 +6,12 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_shot.gd" id="shot"]
 [ext_resource type="Script" path="res://scripts/resources/duel_reaction.gd" id="4"]
 
+[ext_resource type="Resource" path="res://data/config/zones_coro_entrance.tres" id="entrance"]
+[ext_resource type="Resource" path="res://data/config/zones_coro_fall.tres" id="fall"]
+[ext_resource type="Resource" path="res://data/config/zones_coro_rise.tres" id="rise"]
+[ext_resource type="Resource" path="res://data/marks/shadow.tres" id="shadow"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_dark.tres" id="dark"]
+
 [sub_resource type="Resource" id="crushed"]
 script = ExtResource("4")
 crush = Vector2(1.45, 0.3)
@@ -122,4 +128,12 @@ lair_turn = 70.0
 lair_window = 3.0
 lair_swing_seconds = 0.6
 lair_sweep_degrees = 0.0
+entrance_scene = ExtResource("entrance")
+fall_scene = ExtResource("fall")
+rise_scene = ExtResource("rise")
+rise_warning = "Qualcuno è dietro di te: esci dal cerchio!"
+rise_look = ExtResource("shadow")
+rise_sound = ExtResource("dark")
+rise_blink = Vector3(0.08, 0.32, 0.3)
+rise_dim = Vector2(0.35, 0.65)
 end_seconds = 8.6

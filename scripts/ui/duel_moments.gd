@@ -7,6 +7,9 @@ extends RefCounted
 
 const Kind = DuelSparks.Kind
 
+## Quante volte si cercano i suoi occhi prima di aprirsi lì.
+const EYES_ROUNDS: int = 3
+
 var stage: DuelStage
 
 ## Quello che è successo a metà di un attacco e aspetta l'ultimo colpo per
@@ -72,6 +75,13 @@ func enter_on_eyes(frame: Texture2D) -> void:
 	var times: Vector3 = config.eyes_entrance_times
 	_entering = true
 	stage.boss_wakes(config.eyes_entrance_from)
+	# Chi si sistema secondo da dove lo si guarda sposta anche gli occhi: si ripete finché stanno fermi.
+	for again: int in EYES_ROUNDS:
+		stage.look_in_eyes(0.0)
+		stage.camera().advance(0.0)
+		var shot: DuelShot = stage.camera().place()
+		# Come le lascia la scena della tana, che gli arriva addosso da più lontano.
+		stage.boss_figure().meet_view(shot.look_at + (shot.eye() - shot.look_at).normalized() * config.eyes_met_from)
 	stage.look_in_eyes(0.0)
 	stage.follow_eyes(true)
 	stage.camera().advance(0.0)
