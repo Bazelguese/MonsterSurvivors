@@ -101,6 +101,7 @@ func _come() -> void:
 	_walks = config.captive_walk
 	_stand_off(_far.x)
 	stage.boss_figure().walks(_walks)
+	stage.clear_ground(DuelStage.TAMER)
 	var wide: DuelShot = _framed(config.captive_come_shot, _own)
 	_cut_to(wide)
 	stage.look(config.pushed(wide, config.captive_push), config.captive_come * 1.3, DuelStage.TAMER)
@@ -115,6 +116,7 @@ func _caress() -> void:
 	_blink()
 	_stand_off(config.captive_near)
 	stage.boss_figure().keep_under(BossModel.CARESS, _own, true)
+	stage.clear_ground(DuelStage.TAMER)
 	_cut_to(_framed(config.captive_back_shot, _own))
 	stage.look(_framed(config.captive_side_shot, _own), config.captive_caress, DuelStage.TAMER)
 	stage.only(DuelStage.TAMER, 0.0)

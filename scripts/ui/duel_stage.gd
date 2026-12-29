@@ -690,6 +690,12 @@ func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
 	_threat_seen = Vector2.INF
 
 
+## Una scena in cui cerchio e filo a terra non servono; il boss guarda solo who.
+func clear_ground(who: int) -> void:
+	_front.light(_numbers.threat_color, 0.0, 0.0)
+	_boss.watch(figure_of(who))
+
+
 ## Si vede solo who (EVERYONE = tutti).
 func only(who: int, seconds: float) -> void:
 	_show_only(who, seconds)
@@ -2023,7 +2029,12 @@ func _look_at_blow(seconds: float) -> void:
 ## (partner) e il boss, uno accanto all'altro.
 func show_blow(aimed: int, partner: int, seconds: float) -> void:
 	if _captive.is_on():
-		# Ci è già, e spinge piano.
+		# La camera ci è già, e spinge piano: si vedono solo lui e chi gli salta davanti.
+		var others: Array[int] = []
+		for i: int in _fighters.size():
+			if i != partner:
+				others.append(i)
+		_show_only(EVERYONE, _numbers.show_seconds, others)
 		return
 	# Un attacco che ne prende più d'uno si vede con tutti nell'inquadratura.
 	var shot: DuelShot = blow_view(aimed)
