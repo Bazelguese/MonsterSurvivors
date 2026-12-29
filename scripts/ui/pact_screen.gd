@@ -187,6 +187,12 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Da collegare al segnale trial_changed di CardScene: sopra c'è una mossa da imparare provata sul campo, e si deve
+## vedere il campo.
+func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
+	_screen.modulate.a = 0.0 if active else 1.0
+
+
 ## Da collegare al segnale pact_changed del sistema Patto.
 func on_pact_changed(active: bool) -> void:
 	if active:

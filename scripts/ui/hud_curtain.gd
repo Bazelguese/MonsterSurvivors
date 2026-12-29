@@ -61,6 +61,11 @@ func on_menu_shown_changed(shown: bool) -> void:
 	_start()
 
 
+## Da collegare al segnale trial_changed di CardScene (la mossa da imparare provata sul campo).
+func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
+	on_menu_shown_changed(active)
+
+
 ## Adesso questo pezzo deve stare via?
 func is_hidden(layer: CanvasLayer) -> bool:
 	if _menu:
