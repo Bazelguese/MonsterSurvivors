@@ -26,6 +26,10 @@ extends Resource
 @export_group("Come attacca")
 ## Sul posto è un cerchio sul nemico (spuntone, graffio), non attorno al mostro.
 @export var at_target: bool = false
+## Sul posto prende un nemico solo, finché un frutto non lo fa più grande.
+@export var one_only: bool = false
+## Parte dal domatore, torna da lui e gli gira attorno, dovunque sia il mostro (sfinge, coniglio).
+@export var from_tamer: bool = false
 ## Quanti altri nemici raggiunge saltando dopo il primo (lemure), e da quanto lontano.
 @export var jumps: int = 0
 @export var jump_range: float = 0.0

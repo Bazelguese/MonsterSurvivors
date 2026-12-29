@@ -7503,3 +7503,26 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Fatto**, su richiesta di Davide: nella wiki delle mosse la pagina "Il quarto gruppo", con cavalluccio, cervo, scoiattolo volante e clamidosauro. Per ognuno: attacco base, meccanica coi numeri (orda e duello), tre passive, quando evolve, una squadra per provarlo. In fondo i livelli delle mosse e Hoist, che arriva col cervo. Copia in `docs/nuovo_sistema/gli_altri_mostri.md`. **Nel gioco non c'è ancora niente.**
 - **Scelte di Claude da giudicare:** cinque passive nuove (Un occhio di guardia, Occhi ubbidienti, Corna in regalo, Strofina tutto, Porta in giro) e sette prese dal parco già letto; tre attacchi base con un nome nuovo, perché quelli della bozza c'erano già o si confondevano; nel duello il collare del clamidosauro si apre anche da solo se il boss lo ferisce.
 - **Aperto**: l'approvazione di Davide. Poi si costruisce. Restano da giudicare giocando il secondo e il terzo gruppo.
+
+## 2026-12-29 — Frutti: F3 giudicato, il piano per gli otto mostri nuovi
+
+- **Giudizio di Davide** su F3 (tutti e 45 i frutti): "Tutti ok, ora i mostri nuovi".
+- **Fatto**: il piano per far mangiare i frutti a falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone (`docs/superpowers/plans/2026-12-29-frutti-gli-otto-mostri-nuovi.md`). Solo carta: nel gioco non è cambiato niente.
+- Aperto: il suo sì al piano, e se i colpi di sfinge e coniglio possono partire dal domatore. Albiscossa resta com'è.
+
+## 2026-12-29 — Frutti: anche gli otto mostri nuovi ("Approvo, costruisci")
+
+- **Fatto**: falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone mangiano tutti e 45 i frutti, nell'orda e nel duello. Ognuno col suo colpo che vola, il suo raggio, e i suoi due disegni addosso al boss. I colpi di sfinge e coniglio partono dal domatore. Adesso i frutti li mangiano tutti e sedici i mostri del gioco.
+- **Resta di ognuno il suo carattere**: la falena segna chi ha meno presagi (uno per attacco, non per ogni occhio in più), lo scarabeo caldo colpisce più largo, la sfinge risponde ancora a chi tocca il domatore.
+- **Per provarli**: F5 in partita o nel duello di prova, 1-9 un frutto, Q pagina, E il mostro dopo, X svuota.
+- **Corretto dalla revisione indipendente**: lo scarabeo pieno di calore con Mangostanco o Fragolosa colpiva mezzo schermo; quattro piccolezze (elenco nelle scelte). Misurando: coi raggi lunghi in otto copie una parte non si disegnava; Dattilografo maturo al lombrico toglieva invece di dare.
+- **Verificato**: tutte le coppie e un sesto delle terne su tre squadre nuove, tutte le coppie nel duello, quello che resta sul campo coi due boss, tre partite intere nell'arena e una nella brughiera, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_eight` nuova.
+- **Trovato, non dei frutti**: `test_lion` ("il terzo stato lo manda a terra") ogni tanto fallisce anche sul ramo principale: non toccato.
+- Aperto: il giudizio di Davide sugli otto mostri (e su Albiscossa). Poi, col suo sì, F4 (i modelli).
+
+## 2026-12-29 — Frutti: gli otto mostri nuovi giudicati ("Mi piace")
+
+- **Giudizio di Davide** sugli otto mostri coi frutti: "Mi piace".
+- **Unito il ramo principale** (canyon K4b, terzo gruppo di mostri). I frutti seguono già la regola nuova: chi tira proiettili sceglie un nemico che le rocce non coprono. Rifatte le prove dei frutti e quelle dei quattro mostri appena arrivati: verdi.
+- **Montone, scorpione, pipistrello e axolotl non mangiano ancora**: serve la scheda del loro colpo, coi disegni. Il pannello F5 lo dice; le prove li hanno in un elenco a parte.
+- Aperto, solo col suo sì: i frutti ai quattro nuovi, F4 (i modelli). Albiscossa resta com'è.

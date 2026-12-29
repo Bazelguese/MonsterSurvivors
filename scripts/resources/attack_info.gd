@@ -480,6 +480,9 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 	var copy: AttackInfo = with_damage(new_damage)
 	if elite_multiplier >= 1.0:
 		copy.elite_multiplier *= elite_share
+	# I presagi, e il colpire uno solo, sono dell'attacco vero.
+	copy.omen = null
+	copy.single_target = false
 	return copy
 
 

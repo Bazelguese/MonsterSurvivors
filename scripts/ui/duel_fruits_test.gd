@@ -194,9 +194,9 @@ func _check_pool() -> void:
 	_same(roundi(_boss_lost()), 35, "e dura due turni")
 
 
-# I mostri del passo F2: gli otto frutti valgono anche per loro, e la carta dice il vero.
+# Gli altri mostri: i frutti valgono anche per loro, e la carta dice il vero.
 func _check_five() -> void:
-	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO]:
+	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO, "falena", "scarabeo", "barracuda", "sfinge", "squalo", "lombrico", "coniglio", "leone"]:
 		_check((load("res://data/monsters/%s.tres" % title) as MonsterData).base_shot != null, "%s può mangiare" % title)
 		var usual: int = 0
 		var gained: Array[int] = []
