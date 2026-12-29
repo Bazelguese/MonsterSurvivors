@@ -129,6 +129,9 @@ const CAST: Array[Dictionary] = [
 	{"name": "Grillo 1", "rig": "grillo_1", "picture": "grillo_1", "pace": 1.1, "tall": 1.1},
 	{"name": "Grillo 2", "rig": "grillo_2", "picture": "grillo_2", "pace": 1.1, "tall": 1.6},
 	{"name": "Grillo 3", "rig": "grillo_3", "picture": "grillo_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Gipeto 1", "rig": "gipeto_1", "picture": "gipeto_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Gipeto 2", "rig": "gipeto_2", "picture": "gipeto_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Gipeto 3", "rig": "gipeto_3", "picture": "gipeto_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
