@@ -60,6 +60,8 @@ var _broke: Dictionary = {}
 var _pauses: Dictionary = {}
 ## A quale mostro la prova ha dato ogni mossa.
 var _given: Dictionary = {}
+## Con --moves=<file>,... solo queste mosse, e solo la prova una per una.
+var _only: PackedStringArray = PackedStringArray()
 ## Le schermate non riuscite.
 var _missed: int = 0
 
@@ -146,6 +148,8 @@ func _run() -> void:
 	_time.config.focus_max = 1000.0
 	_rng.seed = SEED
 	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--moves="):
+			_only = arg.trim_prefix("--moves=").split(",")
 		if arg.begins_with("--seed="):
 			_rng.seed = int(arg.trim_prefix("--seed="))
 	_horde.connect("link_preview_changed", func(reach: PackedInt32Array, broken: PackedByteArray, scales: PackedFloat32Array, linked: PackedVector2Array) -> void:
@@ -165,6 +169,9 @@ func _run() -> void:
 		await _bench()
 		return
 	await _check_every_move()
+	if not _only.is_empty():
+		_finish("Colpi legati, mosse scelte", 2)
+		return
 	await _check_random_queues()
 	_check_fast_leaves()
 	await _check_not_striking()
@@ -248,7 +255,7 @@ func _catalog() -> Array[TechniqueData]:
 			if file.ends_with(".tres") and not BY_CHANCE.has(file.get_basename()):
 				var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file])
 				# Hit and Run fa uscire dal campo chi la usa: i controlli dopo non troverebbero più il mostro.
-				if not move.swaps_out:
+				if not move.swaps_out and (_only.is_empty() or _only.has(file.get_basename())):
 					moves.append(move)
 	return moves
 
@@ -400,7 +407,7 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check(tried == 130 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check((tried == 139 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.

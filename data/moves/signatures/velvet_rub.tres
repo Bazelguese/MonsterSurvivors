@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 2
 trains = 2
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Velvet Rub"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 2.8
 damage = 0.0
 cooldown = 6.0

@@ -349,8 +349,11 @@ func radius_factor(m: int, move: TechniqueData) -> float:
 ## Quanti colpi dà una mossa SCATTER del mostro m che ha held: quelli scritti, o uno per ogni
 ## unità intera che spende.
 func picks_of(m: int, move: TechniqueData, held: float) -> int:
-	if move.effect != TechniqueData.Effect.SCATTER or of(m) == null:
+	if move.effect != TechniqueData.Effect.SCATTER:
 		return 0
+	if of(m) == null:
+		# Chi non ha la riserva che spende: quelli scritti nella mossa.
+		return move.pick_count
 	if move.pick_full > 0:
 		# Hair Trigger: da pick_count a riserva vuota fino a pick_full.
 		return roundi(lerpf(move.pick_count, move.pick_full, clampf(held / maxf(usual(m), 1.0), 0.0, 1.0)))

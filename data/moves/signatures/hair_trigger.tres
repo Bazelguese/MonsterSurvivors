@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 1
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Hair Trigger"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 6.5
 hit_radius = 0.6
 damage = 9.0

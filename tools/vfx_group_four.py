@@ -1118,8 +1118,8 @@ class CoronaDashRing(Hit):
     PREVIEW = "fire"
     SIZE = (240, 190)
     ORIGIN = (120, 166)
-    BITE = 0.16
-    SECONDS = 1.1
+    BITE = 0.22
+    SECONDS = 1.16
     FADE = 0.28
 
     def draw(self, frame):
@@ -1142,8 +1142,8 @@ class CoronaDashRing(Hit):
 
     @staticmethod
     def particles():
-        return join(spray(3501, 40, 0, 10, (50, 170), (60, 210), 0.17, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8), size=(1, 2)),
-                    spray(3502, 10, 0, 20, (20, 80), (40, 90), 0.4, kind=SMOKE, steps=(1, 2), life=(0.5, 0.9), size=(4, 6)))
+        return join(spray(3501, 40, 0, 10, (50, 170), (60, 210), 0.23, kind=EMBER, steps=(5, 6, 7), life=(0.4, 0.8), size=(1, 2)),
+                    spray(3502, 10, 0, 20, (20, 80), (40, 90), 0.46, kind=SMOKE, steps=(1, 2), life=(0.5, 0.9), size=(4, 6)))
 
 
 FOUR_SHEETS = {"twin_squirt": TwinSquirt, "twin_squirt3d_ground": part(TwinSquirt, "ground"), "twin_squirt3d_body": part(TwinSquirt, "body"),

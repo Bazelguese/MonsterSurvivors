@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 66
 trains = 9
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Drifting Garden"
 type = ExtResource("2")
 move_kind = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 11.0
 radius = 1.7
 damage = 0.0

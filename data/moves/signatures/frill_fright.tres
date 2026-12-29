@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 34
 trains = 8
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Frill Fright"
 type = ExtResource("2")
 move_kind = 1
 shape = 2
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 5.5
 angle_degrees = 100.0
 damage = 0.0

@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Shedding Bolt"
 type = ExtResource("2")
 move_kind = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 13.0
 radius = 1.2
 damage = 13.0

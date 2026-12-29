@@ -848,7 +848,7 @@ func _check_burst() -> void:
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
 const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
 const LION: MonsterData = preload("res://data/monsters/leone.tres")
-const NO_DAMAGE: Array[String] = ["signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:
@@ -878,7 +878,7 @@ func _check_hits() -> void:
 		await _wait_for("support_resolved" if title in NO_DAMAGE or data.leaves_mark or title == "fire/fan_the_flames" else "action_resolved")
 		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == data.hit_sheet)
 		_check("%s: si vede una volta, addosso al boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(boss.home.x, boss.home.z)) < 1.6, "%d volte" % shown.size())
-		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) else 0), "%d" % _count("technique_shown"))
+		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) and CONFIG.act_of(move) == DuelMoveData.Act.ASSAULT else 0), "%d" % _count("technique_shown"))
 		var white: float = 0.0
 		var moved: float = 0.0
 		var from: float = _clock
@@ -894,7 +894,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 115", found == 115, "%d" % found)
+	_check("i colpi disegnati per il duello sono 123", found == 123, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])
@@ -1170,7 +1170,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono nove", found == 9, "%d" % found)
+	_check("le trappole sono dieci", found == 10, "%d" % found)
 
 
 # --- I colpi del boss volano ---
@@ -1350,7 +1350,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_duel.set("_life_lost", lost)
 	# Doomlight vuole dei presagi e Coil Shot un anello: si prestano quelli della falena.
 	if move != null and (move.fulfils_omens or move.duel != null and move.duel.notch_needs > 0):
-		_duel._lines.hold(_holder, [LION.duel_line if move.duel.plants_seeds else MOTH.duel_line, 3, 0])
+		_duel._lines.hold(_holder, [LION.duel_line if move.duel.plants_seeds else MOTH.duel_line, 3, 0, 0])
 		_duel._offer()
 	# Lion's Tooth morde coi denti di leone che ci sono.
 	if move != null and move.duel != null and move.duel.flower_hits:

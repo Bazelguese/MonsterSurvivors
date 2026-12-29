@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 34
 trains = 5
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Updraft Glide"
 type = ExtResource("2")
 move_kind = 1
 shape = 0
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 11.0
 width = 2.2
 damage = 0.0

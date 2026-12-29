@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 96
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Corona Dash"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 from_tamer = true
 radius = 2.9
 damage = 3.0

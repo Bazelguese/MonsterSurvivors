@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 4
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Snout Shot"
 type = ExtResource("2")
 move_kind = 1
 shape = 0
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 13.0
 width = 0.75
 damage = 8.0

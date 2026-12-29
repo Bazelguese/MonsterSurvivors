@@ -134,7 +134,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			elif technique.stings_every > 0.0:
 				parts.append("per %s s un pungiglione colpisce chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
 			elif technique.laps_tamer:
-				parts.append("per %s s corre in cerchio attorno al domatore: chi tocca l'anello prende fuoco, dentro niente" % _number(technique.duration))
+				parts.append("per %s s corre attorno al domatore: ferisce solo l'anello" % _number(technique.duration))
 			elif technique.duration <= 0.0:
 				parts.append("prende tutti quelli attorno al domatore")
 			else:
@@ -421,7 +421,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("ogni fungo che scoppia ne fa nascere uno")
 	if technique.finale_traps > 0:
 		parts.append("sparendo lascia %d vesce" % technique.finale_traps)
-	if technique.ring_hole > 0.0:
+	if technique.ring_hole > 0.0 and not technique.laps_tamer:
 		parts.append("anello vuoto al centro")
 	if technique.pull_burst > 0.0:
 		parts.append("alla fine scoppia al centro")
