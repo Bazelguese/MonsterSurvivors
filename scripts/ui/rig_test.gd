@@ -144,6 +144,12 @@ const CAST: Array[Dictionary] = [
 	{"name": "Chitone 1", "rig": "chitone_1", "picture": "chitone_1", "pace": 1.0, "tall": 1.1},
 	{"name": "Chitone 2", "rig": "chitone_2", "picture": "chitone_2", "pace": 1.0, "tall": 1.6},
 	{"name": "Chitone 3", "rig": "chitone_3", "picture": "chitone_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Cactus 1", "rig": "cactus_1", "picture": "cactus_1", "pace": 1.0, "tall": 1.1},
+	{"name": "Cactus 2", "rig": "cactus_2", "picture": "cactus_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Cactus 3", "rig": "cactus_3", "picture": "cactus_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Rana pescatrice 1", "rig": "rana_pescatrice_1", "picture": "rana_pescatrice_1", "pace": 1.0, "tall": 1.1},
+	{"name": "Rana pescatrice 2", "rig": "rana_pescatrice_2", "picture": "rana_pescatrice_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Rana pescatrice 3", "rig": "rana_pescatrice_3", "picture": "rana_pescatrice_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
