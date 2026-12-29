@@ -31,7 +31,10 @@ def load_source(picture):
     """Il disegno intero, ritagliato come fa la pipeline degli sprite ma piu' grande."""
     rules = json.loads(sprite_pipeline.RETOUCH_FILE.read_text()).get(picture, {})
     sprite_pipeline.SPRITE_SIZE, sprite_pipeline.MARGIN = SIDE, 2 * RES
-    done = sprite_pipeline.process(ROOT / f"art/concept/{picture}.png", rules)
+    path = ROOT / f"art/concept/{picture}.png"
+    if not path.exists():   # le linee 40-50 stanno fra le bozze, qualcuna in webp
+        path = next(ROOT.glob(f"art/concept/bozze/{picture}.*"))
+    done = sprite_pipeline.process(path, rules)
     return np.asarray(done, dtype=np.float32) / 255.0
 
 
