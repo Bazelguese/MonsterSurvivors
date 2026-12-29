@@ -75,6 +75,8 @@ class Outcome:
 	var boss_damage: int = 0
 	## La medusa che si salva, o salva il domatore, tornando piccola (-1 = no).
 	var rescuer: int = -1
+	## L'ultima salvezza: il domatore resterebbe in piedi con 1 di vita.
+	var stands: bool = false
 	## Il boss andrà a terra.
 	var topples: bool = false
 	## Chi divide il colpo con un compagno che cadrebbe (Mal comune; -1 = nessuno).
@@ -236,7 +238,7 @@ func fighter_left(fighter: int) -> void:
 
 ## Vero se il mostro può intervenire su questo attacco.
 func can(fighter: int) -> bool:
-	return is_able(fighter) and not duel._reactions.outruns(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by) or duel._passives.helps_twice(fighter))
+	return is_able(fighter) and not duel._reactions.outruns(fighter) and not duel._fruits.is_tired(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by) or duel._passives.helps_twice(fighter))
 
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
@@ -341,6 +343,7 @@ func _outcome_of(fighter: int, choice: int) -> Outcome:
 		out.hits = maxi(out.hits, one.hits)
 		out.boss_damage = maxi(out.boss_damage, one.boss_damage)
 		out.topples = out.topples or one.topples
+		out.stands = out.stands or one.stands
 		for hurt: int in one.losses:
 			out.losses[hurt] = maxi(out.losses.get(hurt, 0), one.losses[hurt])
 		for fallen: int in one.falls:
@@ -678,8 +681,7 @@ func hit_by(made: Plan) -> int:
 	return taker + 1 if _taker_steps_in(made) else aimed
 
 
-## Come finirebbe l'attacco con l'intervento made, senza toccare niente. Per
-## l'attacco speciale conta il danno pieno (il tasto a tempo lo decide dopo).
+## Come finirebbe l'attacco con l'intervento made, senza toccare niente.
 func predict(made: Plan) -> Outcome:
 	var out: Outcome = Outcome.new()
 	var taking: int = hit_by(made)
@@ -692,6 +694,9 @@ func predict(made: Plan) -> Outcome:
 	for each: int in soak.size():
 		covered[each] = duel.has_shield(each)
 	var cushion: float = duel._relics.cushion()
+	# L'ultima salvezza viene dopo la medusa.
+	var stand: bool = duel.can_stand() and (duel._rescuer() < 0 or duel._passives.guarded() != 0)
+	var guards: PackedFloat32Array = duel._fruits.cushions()
 	# Quanta parte dello scudo di chi interviene finisce usata.
 	var held: float = 0.0
 	for part: DuelInterventionPart in made.parts:
@@ -710,6 +715,9 @@ func predict(made: Plan) -> Outcome:
 			continue
 		out.hits += 1
 		var victims: PackedInt32Array = duel._blows.victims(hit, taking)
+		# In piedi con 1: il resto dell'attacco non gli fa niente.
+		if out.stands and victims[-1] == 0:
+			continue
 		# L'attacco caricato prende anche gli altri.
 		for other: int in duel._rule.swept(victims[-1]):
 			if covered[other]:
@@ -732,6 +740,9 @@ func predict(made: Plan) -> Outcome:
 			if who == 0 and cushion < 1.0 and not covered[who]:
 				damage = roundf(damage * cushion)
 				cushion = 1.0
+			if who == 0 and damage > 0.0 and not covered[who] and not guards.is_empty():
+				damage = roundf(damage * guards[0])
+				guards.remove_at(0)
 			var full: float = damage
 			# Prima si consuma il muro, poi gli scudi.
 			var walled: float = minf(walls, damage)
@@ -746,7 +757,10 @@ func predict(made: Plan) -> Outcome:
 			soaks[who] -= soaked
 			held += _shell_part(made, who, soaked)
 			damage -= soaked
-			_lose(out, left, who, damage, made.holds and (who == aimed or (who > 0 and duel._blows.shields_all())))
+			if who == 0 and stand and damage > 0.0 and damage >= left.get(0, _life_of(0)):
+				out.stands = true
+				stand = false
+			_lose(out, left, who, damage, (who == 0 and out.stands) or (made.holds and (who == aimed or (who > 0 and duel._blows.shields_all()))))
 			if made.split > 0.0 and made.fighter + 1 != who and duel._blows.covers(who, taking):
 				_lose(out, left, made.fighter + 1, _split_size(made), false)
 			if (made.takes or duel._blows.shields_all()) and made.thorns > 0.0 and who == made.fighter + 1:

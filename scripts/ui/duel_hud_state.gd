@@ -103,6 +103,8 @@ var attack_name: String = ""
 var attack_hits: int = 0
 ## È l'attacco speciale: sul domatore, con l'anello.
 var attack_special: bool = false
+## Il boss tiene il domatore sotto la zampa: lo dice la scena.
+var held: bool = false
 ## Il boss si sta caricando: il nome dell'attacco speciale ("" = no).
 var special_name: String = ""
 
@@ -127,8 +129,6 @@ var cheers: Dictionary = {}
 var honed: Dictionary = {}
 ## Chi riceverà il primo attacco del boss (0 = domatore, i+1; -1 = nessuno).
 var threat: int = -1
-## L'anello sul domatore: DuelSystem.Ring, -1 = non c'è.
-var ring: int = -1
 
 # --- Ordini (docs/PIANO_ORDINI_DOMATORE.md) ---
 ## Le voci sono gli ordini del domatore (fighter è allora il numero dopo
@@ -514,6 +514,8 @@ func outcome_parts(row: int) -> Array[Array]:
 		out.append(["nessun danno", GAIN_COLOR])
 	if end.rescuer >= 0:
 		out.append(["%s torna piccola: niente KO" % fighter_name(end.rescuer), SOAK_COLOR])
+	if end.stands:
+		out.append(["ultima salvezza: resta con 1", SOAK_COLOR])
 	if end.shields.size() > 1:
 		out.append(["scudo a tutti", SOAK_COLOR])
 	for who: int in end.shields:
@@ -543,6 +545,8 @@ func _dark_parts(row: int) -> Array[Array]:
 	var out: Array[Array] = [["se indovini %s" % text if help_rows[row].asks else text, LOSS_COLOR if span.y > 0 else GAIN_COLOR]]
 	if not end.falls.is_empty():
 		out.append(["KO possibile", LOSS_COLOR])
+	if end.stands:
+		out.append(["ultima salvezza: resta con 1", SOAK_COLOR])
 	if end.boss_damage > 0:
 		out.append(["boss −%d" % end.boss_damage, BOSS_COLOR])
 	if end.topples:
@@ -673,7 +677,7 @@ func attack_line() -> String:
 	var line: String = "%s %s" % [many, "sul domatore" if target < 0 else "su %s" % fighter_name(target)]
 	if sweeping:
 		line += " e su tutti i mostri" if target < 0 else " e sugli altri mostri"
-	return line + " · poi SPAZIO a tempo" if attack_special else line
+	return line
 
 
 func row_color(row: int) -> Color:
@@ -809,8 +813,10 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 			return order_rows[row].reason if ordering else help_rows[row].reason
 		Sign.ORDER:
 			# Un cimelio può dire tre cose insieme: per intero solo sulla voce scelta.
-			if full or not boosts[row].contains("cimelio"):
+			if full or not (boosts[row].contains("cimelio") or boosts[row].contains(DuelFruits.WORD)):
 				return boosts[row]
+			if boosts[row].contains(DuelFruits.WORD):
+				return "frutti e altro" if boosts[row].contains("cimelio") or not boosts[row].begins_with(DuelFruits.WORD) else "frutti"
 			return "ordine e cimelio" if boosts[row].contains("ordine") else "cimelio"
 	return ""
 

@@ -300,11 +300,11 @@ func _case_tasto() -> void:
 	await _climb(0)
 	await _hold_f5()
 	await _frames(4)
-	_check("F5: si cavalca il disegno, come prima", not _place.is_here() and _hidden() == [] and _tamer.seat_height() > 0.1 and _tamer._model.scale.x < 1.0 and _ride.mounted() == 0, _state())
+	_check("F12: si cavalca il disegno, come prima", not _place.is_here() and _hidden() == [] and _tamer.seat_height() > 0.1 and _tamer._model.scale.x < 1.0 and _ride.mounted() == 0, _state())
 	await _photo("prima")
 	await _hold_f5()
 	await _frames(60)
-	_check("F5 di nuovo: la bestia", _place.is_here() and _hidden() == [0] and _tamer._model.scale.x == 1.0, _state())
+	_check("F12 di nuovo: la bestia", _place.is_here() and _hidden() == [0] and _tamer._model.scale.x == 1.0, _state())
 	await _photo("adesso")
 
 

@@ -79,6 +79,9 @@ extends Node
 ##                                         a turno: come si gioca lo Specialista
 ##   --downed=0.5                          il danno in più del Cacciatore a chi è a
 ##                                         terra, per misurarlo
+##   --fruits=furetto_mascherato:doppianana+uvalanga*   i frutti dell'attacco base
+##                                         all'inizio (* = maturo; vedi FruitTally).
+##                                         In fondo la riga FRUTTI, sempre
 ##   --pact                                fa il patto con ogni élite sconfitto
 ##   --pact-offer=2                        quale offerta (1-3); senza, a caso
 ##                                         (con un posto in riserva non si
@@ -123,7 +126,7 @@ extends Node
 ##                                         tutto ci stia (MenuRounds); con
 ##                                         --shots=<cartella> fotografa anche
 ##   --duel-miss=3                         nel duello il bot lascia passare un
-##                                         colpo del boss ogni 3 (senza: para tutti)
+##                                         attacco del boss ogni 3 (senza: interviene sempre)
 ##   --boss=padrone                        nel duello c'è lui (senza: quello di
 ##                                         sempre)
 ##   --boss-at=240                         a tanti secondi di run preme F7 (va
@@ -246,6 +249,8 @@ var _burst: int = 0  # mosse per raffica; 0 = una per mostro
 var _rest: bool = false
 var _hunter_class: ClassData = null  # tenuta qui perché il numero provato non si perda
 var _links: LinkTally
+var _fruits: FruitTally
+var _meals: Dictionary[String, Array] = {}
 ## Quante volte è scattato ogni incastro, e su quanti nemici.
 var _locked: Dictionary[String, Array] = {}
 var _gems: Array[MoveGemData] = []  # la gemma di ogni mossa (stesso ordine di _techniques)
@@ -406,6 +411,7 @@ func _ready() -> void:
 	_squad.technique_cooldowns_changed.connect(func(left: PackedFloat32Array) -> void: _cooldowns = left)
 	_squad.technique_gems_changed.connect(func(gems: Array[MoveGemData]) -> void: _gems = gems)
 	_links = LinkTally.new(_squad, _horde, _time, _progression)
+	_fruits = FruitTally.new(_squad, _horde)
 	for system: Node in [_horde, _squad]:
 		system.interlock_worked.connect(func(state: TypeData.ElementState, positions: PackedVector2Array) -> void:
 			var title: String = _horde.interlocks_config.of(state).display_name
@@ -499,6 +505,11 @@ func _read_args() -> void:
 			_focus_every = maxf(arg.trim_prefix("--focus-every=").to_float(), 1.0)
 		elif arg == "--rest":
 			_rest = true
+		elif arg.begins_with("--fruits="):
+			var wrong: PackedStringArray = PackedStringArray()
+			_meals = FruitTally.parse(arg.trim_prefix("--fruits=").to_lower(), wrong)
+			if not wrong.is_empty():
+				_refuse("; ".join(wrong))
 		elif arg.begins_with("--downed="):
 			_hunter_class = load("res://data/classes/cacciatore.tres")
 			_hunter_class.downed_damage_bonus = arg.trim_prefix("--downed=").to_float()
@@ -550,6 +561,7 @@ func _process(delta: float) -> void:
 		return
 	var running: bool = _sim_speed > 0.0 and not _focus_active
 	if running:
+		_fruits.watch(delta, _enemy_count)
 		_since_focus += delta
 		if _fast_levels > 0.0:
 			_fast_clock += delta
@@ -648,6 +660,19 @@ func _choose_squad() -> void:
 		chosen.append(roster.monsters[index].name_at(0))
 	_log("scelti %s, classe %s" % [", ".join(chosen), roster.classes[class_index].display_name])
 	_log("mosse d'inizio: %s" % "; ".join(moves))
+	_serve_fruits()
+
+
+# I frutti di --fruits, mangiati appena si comincia: quelli maturi due volte.
+func _serve_fruits() -> void:
+	for monster: int in _squad.monsters.size():
+		var names: PackedStringArray = PackedStringArray()
+		for eaten: FruitRecipe.Eaten in FruitTally.of(_meals, _squad.monsters[monster]):
+			for time: int in 2 if eaten.ripe else 1:
+				_squad.eat(monster, eaten.fruit)
+			names.append(eaten.fruit.display_name + (" maturo" if eaten.ripe else ""))
+		if not names.is_empty():
+			_log("%s mangia %s" % [_name_of(monster), ", ".join(names)])
 
 
 # Un nome sbagliato ferma tutto: ripiegando in silenzio si credeva di provare una squadra e se ne provava
@@ -1679,6 +1704,7 @@ func _report() -> void:
 	_log("strade dell'evoluzione: %s" % ("; ".join(_paths_taken) if not _paths_taken.is_empty() else "nessuna"))
 	_log("mosse in campo: %s" % _moves_now())
 	print("[autoplay] INCASTRI (nome: [volte, nemici presi]): %s" % _locked)
+	_log(_fruits.report())
 	for line: String in _links.report():
 		_log(line)
 	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))

@@ -6,7 +6,7 @@ extends Node3D
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
 ## --only=read|guard|defences|dark|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help1|help2|help3|help4|guard1-4|guardfull4|stats3|def2-4|deftwice3|defboth4|defopen4|defafter4|defhit3|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept|dark1-4|cover1-4 --shot=<file>
+## Con --moment=help1|help2|help3|help4|guard1-4|guardfull4|stats3|def2-4|deftwice3|defboth4|defopen4|defafter4|defhit3|tamer|many|eye|warn|special|stand|hit|sweep|swept|dark1-4|cover1-4 --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -144,12 +144,13 @@ func _check_reading() -> void:
 	await _open(_squad(3))
 	_duel.special_warned.emit(_duel.boss.special, true)
 	await _settle(4)
-	_reads("speciale: si carica", "SI CARICA: %s" % _duel.boss.special.display_name, "chips")
-	_reads("speciale: su chi, e come toglierlo", "sul domatore · atterralo e lo perde", "chips")
+	var takes: bool = _hud.state.held
+	_reads("speciale: si carica", "TIENE IL DOMATORE" if takes else "SI CARICA: %s" % _duel.boss.special.display_name, "chips")
+	_reads("speciale: su chi, e come toglierlo", "poi morde · atterralo e lo lascia" if takes else "sul domatore · atterralo e lo perde", "chips")
 	_all_inside("speciale")
 	_duel.special_warned.emit(_duel.boss.special, false)
 	await _settle(4)
-	_check("speciale passato: non si legge più", not _seen("SI CARICA"))
+	_check("speciale passato: non si legge più", not _seen("SI CARICA") and not _seen("TIENE IL DOMATORE"))
 	# Gli scudi che assorbono.
 	_duel.soak_changed.emit(0, 25)
 	_duel.soak_changed.emit(2, 17)
@@ -662,42 +663,40 @@ func _check_scene() -> void:
 	_check("si carica: occhi più accesi, poi come prima e mai spenti", glow > after * 1.5 and after > 0.0, "%.2f %.2f" % [glow, after])
 
 
-# --- I due anelli sul domatore ---
+# --- Attacco speciale e ultima salvezza: niente da premere ---
 
 func _check_rings() -> void:
-	for on_time: bool in [true, false]:
-		var how: String = "a tempo" if on_time else "fuori tempo"
-		await _open(_squad(3))
-		await _force_special()
-		_check("speciale %s: è sul domatore" % how, _hud.state.target == -1 and _duel.is_special())
-		_reads("speciale %s: si legge del tasto" % how, "SPAZIO", "banner")
-		_press(&"pick_1")
-		_check("speciale %s: l'anello arriva" % how, await _wait_ring())
-		_reads("speciale %s: il tasto" % how, "SPAZIO", "meters")
-		_reads("speciale %s: quando" % how, "quando l'anello si chiude", "meters")
-		_check("speciale %s: la camera è alle spalle del domatore, o di fianco se il boss gli balza addosso" % how, _beside(-1) if _stage.boss_figure().body().blow_room > 1.0 else _behind(-1))
-		_check("speciale %s: un anello solo" % how, (_stage.get("_rings") as Array).size() == 1)
-		var before: int = _hud.state.tamer_hp
-		await _press_at_end(on_time)
-		await _settle(150)
-		var lost: int = before - _hud.state.tamer_hp
-		_check("speciale %s: perde %s" % [how, "un quarto" if on_time else "metà vita"], lost == (roundi(before * 0.5 * 0.25) if on_time else roundi(before * 0.5)), str(lost))
-		_check("speciale %s: anello e scritta non restano" % how, (_stage.get("_rings") as Array).is_empty() and _hud.state.ring == -1)
-	for on_time: bool in [true, false]:
-		var how: String = "a tempo" if on_time else "fuori tempo"
-		var setup: DuelSetup = _squad(3)
-		await _open(setup)
-		_leave_with(2)
-		_duel.set("_boss_attack_count", CONFIG.tamer_target_every - 1)
-		await _to_help()
-		_check("ultima salvezza %s: tocca al domatore" % how, _hud.state.target == -1, str(_hud.state.target))
-		_reads("ultima salvezza %s: si legge che cadrebbe" % how, "cadrebbe", "squad")
-		_press(&"pick_1")
-		_check("ultima salvezza %s: l'anello arriva" % how, await _wait_ring())
-		await _press_at_end(on_time)
-		await _settle(30)
-		_check("ultima salvezza %s: %s" % [how, "resta con 1" if on_time else "è finita"], _hud.state.tamer_hp == (1 if on_time else 0) and _duel.is_over() != on_time, str(_hud.state.tamer_hp))
-		_check("ultima salvezza %s: anello e scritta non restano" % how, (_stage.get("_rings") as Array).is_empty() and _hud.state.ring == -1)
+	await _open(_squad(3))
+	await _force_special()
+	_check("speciale: è sul domatore", _hud.state.target == -1 and _duel.is_special())
+	_no_keys("speciale, mentre si sceglie")
+	_press(&"pick_1")
+	_check("speciale: il colpo arriva", await _wait_blow())
+	_check("speciale: la camera è alle spalle del domatore, o di fianco se il boss gli balza addosso", _beside(-1) if _stage.boss_figure().body().blow_room > 1.0 else _behind(-1))
+	_no_keys("speciale, mentre arriva")
+	var before: int = _hud.state.tamer_hp
+	_press(&"duel_parry")
+	await _settle(150)
+	_check("speciale: perde metà vita, anche premendo Spazio", before - _hud.state.tamer_hp == roundi(before * 0.5), str(before - _hud.state.tamer_hp))
+	await _open(_squad(3))
+	_leave_with(2)
+	_duel.set("_boss_attack_count", CONFIG.tamer_target_every - 1)
+	await _to_help()
+	_check("ultima salvezza: tocca al domatore", _hud.state.target == -1, str(_hud.state.target))
+	_reads("ultima salvezza: la carta lo dice", "resta con 1", "fan")
+	_press(&"pick_1")
+	_check("ultima salvezza: il colpo arriva", await _wait_blow())
+	_no_keys("ultima salvezza")
+	var titles: PackedStringArray = PackedStringArray()
+	_stage.title_shown.connect(func(title: String, _s: String, _c: Color, _t: float) -> void: titles.append(title))
+	await _settle(400)
+	_check("ultima salvezza: resta con 1", _hud.state.tamer_hp == 1 and not _duel.is_over(), str(_hud.state.tamer_hp))
+	_check("ultima salvezza: il titolo", titles.has("ANCORA IN PIEDI"), " | ".join(titles))
+
+
+# Niente anello e niente tasto da nessuna parte.
+func _no_keys(when: String) -> void:
+	_check("%s: nessun anello e nessun tasto a tempo" % when, (_stage.get("_rings") as Array).is_empty() and not _seen("SPAZIO") and not _seen("a tempo"))
 
 
 # Il domatore resta con hp vita (all'inizio il duello non lo lascia così basso).
@@ -713,25 +712,13 @@ func _force_special() -> void:
 	await _to_help()
 
 
-func _wait_ring() -> bool:
-	for k: int in 600:
-		if _hud.state.ring >= 0:
+func _wait_blow() -> bool:
+	for k: int in 900:
+		if _duel.get("_state") == DuelSystem._State.BOSS_ATTACK:
 			await _settle(3)
 			return true
 		await get_tree().process_frame
 	return false
-
-
-func _press_at_end(on_time: bool) -> void:
-	if on_time:
-		var rings: Array = _stage.get("_rings")
-		while not rings.is_empty() and rings[0]["left"] > 0.08:
-			await get_tree().process_frame
-	_press(&"duel_parry")
-	for k: int in 300:
-		if _hud.state.ring < 0:
-			return
-		await get_tree().process_frame
 
 
 # --- Un duello intero, coi tasti e con la scena vera ---
@@ -760,7 +747,7 @@ func _check_whole() -> void:
 		await _open(_squad(count))
 		var asked: Array[int] = [0, 0]
 		_duel.interventions_offered.connect(func(_f: int, _r: Array[DuelInterventions.Row]) -> void: asked[0] += 1)
-		_duel.tamer_ring_started.connect(func(_r: int, _s: float, _c: Color) -> void: asked[1] += 1)
+		_duel.tamer_stood.connect(func() -> void: asked[1] += 1)
 		var frames: int = 0
 		while not _hud.state.ended and frames < 40000:
 			frames += 1
@@ -771,11 +758,7 @@ func _check_whole() -> void:
 				_press(&"focus_accept")
 			elif _hud.state.is_choosing():
 				_press(&"pick_%d" % (1 + (frames / 5) % 5))
-			elif _hud.state.ring >= 0:
-				var rings: Array = _stage.get("_rings")
-				if not rings.is_empty() and rings[0]["left"] < 0.12:
-					_press(&"duel_parry")
-		_check("%d mostri: il duello finisce (%s, giro %d, %d scelte d'intervento, %d anelli)" % [count, "vinto" if _hud.state.won else "perso", _hud.state.round, asked[0], asked[1]], _hud.state.ended and asked[0] > 2, str(frames))
+		_check("%d mostri: il duello finisce (%s, giro %d, %d scelte d'intervento, %d ultime salvezze)" % [count, "vinto" if _hud.state.won else "perso", _hud.state.round, asked[0], asked[1]], _hud.state.ended and asked[0] > 2, str(frames))
 		_check("%d mostri: alla fine niente anelli né scie" % count, (_stage.get("_rings") as Array).is_empty() and (_stage.get("_bolts") as Dictionary).is_empty())
 
 
@@ -1005,7 +988,7 @@ func _take_shot(moment: String, file: String) -> void:
 			await _to_help()
 			if moment == "stand":
 				_press(&"pick_1")
-				await _wait_ring()
+				await _duel.tamer_stood
 				await _settle(25)
 		"warn":
 			_duel.special_warned.emit(_duel.boss.special, true)
@@ -1013,11 +996,6 @@ func _take_shot(moment: String, file: String) -> void:
 		"special":
 			await _force_special()
 			await _settle(60)
-		"ring":
-			await _force_special()
-			_press(&"pick_1")
-			await _wait_ring()
-			await _settle(30)
 		"hit":
 			await _to_help()
 			while _helper != 2:

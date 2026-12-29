@@ -96,7 +96,8 @@ func _see_cards() -> void:
 				bad.append_array(SlabChecks.wrong(slab))
 			if _cards.shown_cards()[k].sprite == null and _cards.shown_cards()[k].facts.emblem.size() == 1:
 				tamer = k
-				_check("la carta del domatore mostra il suo volto", _cards.hero().shown_picture() != null)
+				# Girate dove si gioca (CardScene) si guarda lui, non il suo ritratto.
+				_check("la carta del domatore mostra il domatore", ($Main/CardScene as CardScene).shown_cast().kind == CardCast.Kind.TAMER if _cards.is_filmed() else _cards.hero().shown_picture() != null)
 				await _shoot("domatore")
 			elif k == 0 and turn < 3:
 				await _shoot("carte_%d" % turn)

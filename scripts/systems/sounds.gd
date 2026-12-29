@@ -528,6 +528,13 @@ func on_base_attack_fired(_origin: Vector2, _direction: Vector2, attack: AttackI
 
 ## Da collegare al segnale base_area_attack_fired della squadra (colpi ad area).
 func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void:
+	if attack.trace == null:
+		_play_attack(attack)
+
+
+## Da collegare al segnale fruit_attack_fired della squadra: un attacco cambiato dai frutti suona
+## una volta sola, quante che siano le copie.
+func on_fruit_attack_fired(attack: AttackInfo) -> void:
 	_play_attack(attack)
 
 
@@ -915,17 +922,9 @@ func on_duel_special_warned(_attack: BossAttackData, active: bool) -> void:
 		on_duel_boss_roared()
 
 
-## Da collegare al segnale tamer_ring_started del duello.
-func on_duel_tamer_ring_started(_ring: int, seconds: float, color: Color) -> void:
-	on_duel_hit_incoming(0, seconds, color)
-
-
-## Da collegare al segnale tamer_ring_ended del duello.
-func on_duel_tamer_ring_ended(_ring: int, on_time: bool) -> void:
-	if on_time:
-		play(config.duel_parry if config.duel_parry != null else config.technique_queued)
-	else:
-		play(config.ui_refuse)
+## Da collegare al segnale tamer_stood del duello.
+func on_duel_tamer_stood() -> void:
+	play(config.duel_parry if config.duel_parry != null else config.technique_queued)
 
 
 ## Da collegare al segnale boss_downed del duello.

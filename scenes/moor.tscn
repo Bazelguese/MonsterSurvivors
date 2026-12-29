@@ -193,6 +193,9 @@ terrain = ExtResource("moor")
 [node name="Projectiles" parent="."]
 terrain = ExtResource("moor")
 
+[node name="FruitShots" parent="."]
+terrain = ExtResource("moor")
+
 [node name="Pickups" parent="."]
 terrain = ExtResource("moor")
 
@@ -225,6 +228,9 @@ terrain = ExtResource("moor")
 terrain = ExtResource("moor")
 
 [node name="EvolutionScene" parent="."]
+terrain = ExtResource("moor")
+
+[node name="CardScene" parent="."]
 terrain = ExtResource("moor")
 
 [node name="EvolutionView" parent="."]
@@ -1488,6 +1494,19 @@ chart = ExtResource("chart")
 [connection signal="solids_built" from="Moor" to="ZonesEntrance" method="on_solids_built"]
 [connection signal="solids_built" from="Moor" to="EvolutionScene" method="on_solids_built"]
 [connection signal="grass_parted" from="EvolutionScene" to="Moor" method="on_grass_parted"]
+[connection signal="boxed" from="Moor" to="CardScene" method="on_boxed"]
+[connection signal="boxed" from="ZonesObstacleView" to="CardScene" method="on_boxed"]
+[connection signal="boxed" from="ZonesErrandView" to="CardScene" method="on_boxed"]
+[connection signal="boxed" from="ZonesPassageView" to="CardScene" method="on_boxed"]
+[connection signal="grass_parted" from="CardScene" to="Moor" method="on_grass_parted"]
+[connection signal="grass_parted" from="CardScene" to="ZonesObstacleView" method="on_grass_parted"]
+[connection signal="staged_changed" from="CardScene" to="ZonesTrickView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesPrizeView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesErrandView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesPassageView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesAltarView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesEventView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="ZonesObstacleView" method="on_staged_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesEntrance" method="on_tamer_position_changed"]
 [connection signal="ended" from="ZonesEntrance" to="ZonesGiant" method="on_entrance_ended"]
 [connection signal="staged_changed" from="ZonesEntrance" to="TimeSystem" method="on_staged_changed"]
@@ -1499,6 +1518,7 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesEntrance" to="AttackEffects" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="VolumeEffects" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Projectiles" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="FruitShots" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="HitEffects" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Pickups" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="BrambleView" method="on_staged_changed"]
@@ -1567,6 +1587,7 @@ chart = ExtResource("chart")
 [connection signal="left" from="ZonesLairScreen" to="ZonesThreshold" method="on_left"]
 [connection signal="entered" from="ZonesThreshold" to="ZonesLair" method="on_entered"]
 [connection signal="left" from="ZonesThreshold" to="ZonesLair" method="on_left"]
+[connection signal="staged_changed" from="ZonesThreshold" to="ZonesBard" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesThreshold" to="Tamer" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesThreshold" to="HudCurtain" method="on_menu_shown_changed"]
 [connection signal="staged_changed" from="ZonesThreshold" to="MonsterBars" method="on_staged_changed"]

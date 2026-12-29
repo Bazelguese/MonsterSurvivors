@@ -361,6 +361,12 @@ func on_watching(look: Vector3, aside: Vector2) -> void:
 		_model.face(Vector2(look.x, look.z) - Vector2(global_position.x, global_position.z) - aside)
 
 
+## Da collegare al segnale tamer_cheered delle carte: quella presa è sua.
+func on_card_taken() -> void:
+	if _model != null and hp > 0 and not _model.is_seated():
+		_model.act(TamerModel.ORDER, 1.0)
+
+
 ## Dal regista della scena: il punto che guarda (Vector3.INF = dove lo porta il movimento).
 func on_looked(at: Vector3, at_once: bool) -> void:
 	if _model != null:
