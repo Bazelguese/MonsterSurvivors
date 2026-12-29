@@ -1579,7 +1579,6 @@ Sono dettagli: cosa succede in un caso particolare di una mossa. Sono tutti deci
 - Wing Frenzy. Quanti secondi il battito resta fermo. Deciso: pochi: il tempo di un Heartpiercer e qualche raffica.
 - Heartpiercer. Se il battito deve restare un po’ quando il colpo finisce il nemico. Per ora no.
 - Ravage. Quanto lontano può saltare. Deciso: fin dove arriva Third Eye, non di più.
-- Harbinger. Se chi resta davanti per tutto il tempo prende un presagio solo o due. Deciso: uno solo.
 - Heatseeker. Se lo scarabeo deve restare lì o tornare. Abbiamo deciso che resti: il suo posto è in mezzo ai fuochi.
 - Coil Shot. Quanti anelli allo stadio 1. La scheda dice due, ma nel disegno nuovo se ne vede uno solo. Deciso: due: lo stesso anello, più luminoso.
 - Tide Cannon. Se il giro in cui riposa accende anelli lo stesso. Deciso di sì: sta fermo, quindi si carica.

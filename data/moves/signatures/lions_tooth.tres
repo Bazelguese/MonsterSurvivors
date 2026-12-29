@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/lions_tooth.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/lions_tooth.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 0
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Lion’s Tooth"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+from_tamer = true
+radius = 16.0
+hit_radius = 1.0
+damage = 13.0
+cooldown = 20.0
+weaken_fraction = 0.7
+weaken_seconds = 5.0
+picks = 2
+pick_count = 5
+effect = 28
+duel = ExtResource("duel_version")
+character = ExtResource("character")

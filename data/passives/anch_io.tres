@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Anch'io"
+description = "Se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per raffica."
+duel_text = "se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per giro."
+effect = 45

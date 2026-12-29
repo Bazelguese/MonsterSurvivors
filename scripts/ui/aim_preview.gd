@@ -36,6 +36,8 @@ extends Node3D
 signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
 ## La mossa mirata non sente la resistenza dei nemici (Eye Beam).
 signal aim_full_damage_changed(full: bool)
+## La mossa mirata dà un colpo a testa (null = no): a chi, lo sceglie l'orda.
+signal aim_picks_changed(technique: TechniqueData)
 ## La tecnica che si sta mirando e dove colpirebbe (null = nessuna), per il
 ## fantasma dell'effetto. Stessi punti di technique_confirmed.
 signal aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2)
@@ -147,6 +149,8 @@ var _ally: int = TechniqueData.ALLY_NONE
 var _chosen: int = -1
 var _mouse_position: Vector2 = Vector2.ZERO
 var _area_active: bool = false
+## La mossa mirata, se dà un colpo a testa (l'ultima detta all'orda).
+var _scattered: TechniqueData
 var _enemy_count: int = 0
 var _weak_count: int = 0
 var _resist_count: int = 0
@@ -200,6 +204,13 @@ var _fall_from: Vector2 = Vector2.ZERO
 var _fall: float = 0.0
 var _open: float = 0.0
 var _aim_age: float = 0.0
+# Chi brucia, e quanto (Heatseeker).
+var _fires: PackedVector2Array = PackedVector2Array()
+## I denti di leone sul campo: si accendono quando si mira Lion's Tooth.
+var _flowers: PackedVector2Array = PackedVector2Array()
+var _heats: PackedFloat32Array = PackedFloat32Array()
+# Quanti nemici hanno il presagio della falena.
+var _omened: int = 0
 var _card: AimCard = AimCard.new()
 
 
@@ -284,6 +295,9 @@ func _process(delta: float) -> void:
 		TechniqueData.Shape.CONE:
 			_draw_area(technique, a, b, fill, border, 1.0)
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
+		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
+			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
+			_set_area(true, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius)
 		_:
 			_set_area(false, technique.shape, a, b, 0.0)
 	_aim_ready = true
@@ -420,6 +434,10 @@ func _target_for(slot: int) -> Array:
 		_ally = AllyAim.nearest(technique.ally_target, _owner_slots[slot], cursor, _tamer_pos, _tamer_known, _monster_positions, _down, _field)
 		var place: Vector2 = monster if _ally == TechniqueData.ALLY_NONE else _tamer_pos if _ally == TechniqueData.ALLY_TAMER else _monster_positions[_ally]
 		return [place, place]
+	if technique.seeks_burning > 0.0:
+		# Sceglie da sola: va su chi brucia di più.
+		var hot: Vector2 = HordeHeat.hottest(_fires, _heats, monster, _tamer_pos, technique.seeks_burning)
+		return Array(_kept(slot, technique, hot, hot)) if hot.is_finite() else [monster, monster]
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
@@ -429,6 +447,8 @@ func _target_for(slot: int) -> Array:
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
+			if technique.blows_behind:
+				direction = LaunchForecast.behind(monster, _tamer_pos, cursor)
 			var end: Vector2 = monster + direction * technique.attack_range
 			if map_shape != null:
 				end = map_shape.clipped(monster, end)
@@ -633,6 +653,9 @@ func _stop_aiming() -> void:
 	_forget_aimed()
 	if _area_active:
 		_area_active = false
+		if _scattered != null:
+			_scattered = null
+			aim_picks_changed.emit(null)
 		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
 	if links_config != null:
 		aim_moved.emit(-1, Vector2.ZERO, Vector2.ZERO)
@@ -663,6 +686,10 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	if hits_nobody:
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and _techniques[_chosen].effect == TechniqueData.Effect.SCATTER else null
+	if scattered != _scattered:
+		_scattered = scattered
+		aim_picks_changed.emit(scattered)
 	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
@@ -678,7 +705,52 @@ func _aims_at_nobody() -> bool:
 	if _techniques[_chosen].swaps_out:
 		# Hit and Run: se non trova un nemico, non parte.
 		return _enemy_count == 0
+	if _techniques[_chosen].fulfils_omens:
+		return _omened == 0 and not _omens_coming()
+	if _techniques[_chosen].seeks_burning > 0.0:
+		return not _finds_fire() and not _fire_coming()
+	if why_not() != "":
+		return true
 	return map_shape != null and _is_a_point(drawn_move(_chosen).shape, _aim_a, _aim_b)
+
+
+## Perché la mossa scelta non può partire, da leggere ("" = può): le manca la riserva.
+func why_not() -> String:
+	var forecast: LaunchForecast = (_planned[_chosen] as TechniqueData).forecast if _planned.has(_chosen) else null
+	return forecast.why_not if forecast != null else ""
+
+
+# Heatseeker: brucia qualcuno, o brucerà per una mossa che parte prima.
+func _finds_fire() -> bool:
+	return HordeHeat.hottest(_fires, _heats, _tamer_pos, _tamer_pos, _techniques[_chosen].seeks_burning).is_finite()
+
+
+func _fire_coming() -> bool:
+	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
+
+
+## Da collegare al segnale flowers_told dell'orda.
+func on_flowers_told(points: PackedVector2Array, _lasting: PackedFloat32Array, _seeds: SeedData) -> void:
+	_flowers = points
+
+
+## Da collegare al segnale burning_told dell'orda.
+func on_burning_told(positions: PackedVector2Array, heats: PackedFloat32Array) -> void:
+	_fires = positions
+	_heats = heats
+
+
+# Se in coda c'è già una mossa che metterà dei presagi prima di questa.
+func _omens_coming() -> bool:
+	for slot: int in _queue:
+		if _techniques[slot].omens > 0 or (_techniques[slot].is_glance and _owners[slot].omen_max > 0):
+			return true
+	return false
+
+
+## Da collegare al segnale omens_changed dell'orda: quanti nemici hanno un presagio.
+func on_omens_changed(enemies: int) -> void:
+	_omened = enemies
 
 
 # Il fantasma si aggiorna solo quando la mira si sposta davvero.
@@ -784,8 +856,11 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		_draw_ring(camera, monster, ALLY_RING, tones, grow)
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): il cerchio lì.
-		if technique.radius > 0.0:
-			_draw_ring(camera, monster, technique.radius, tones, grow)
+		if technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
+			for spot: Vector2 in _flowers:
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.radius > 0.0:
+			_draw_ring(camera, _tamer_pos if technique.from_tamer else monster, technique.radius, tones, grow)
 		if technique.strips_brambles:
 			# I rovi che strapperebbe si accendono.
 			for spot: Vector2 in _strip_spots:
@@ -814,6 +889,9 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 			if screen.size() > 1:
 				screen.append(screen[0])
 				Enamel.trail(_overlay, screen, tones, OUTLINE_WIDTH)
+			if technique.shape == TechniqueData.Shape.LINE and technique.end_burst > 0.0:
+				# Lo scoppio in fondo.
+				_draw_ring(camera, end, technique.width * technique.end_burst, tones, grow)
 			# Frecce che corrono dal mostro verso la fine, nel verso del colpo.
 			var side: Vector2 = direction.orthogonal() * minf(technique.width if technique.shape == TechniqueData.Shape.LINE else 1.0, 1.2) * 0.35
 			for n: int in 3:
@@ -923,6 +1001,18 @@ func card_lines() -> Array:
 	var lines: Array = []
 	if technique.helps_ally():
 		lines.append(["Nessuno da aiutare", 30, NOTE_RESIST] if _ally == TechniqueData.ALLY_NONE else ["Per %s" % _ally_name(), 36, NOTE_WEAK])
+	elif technique.fulfils_omens:
+		# Doomlight: conta chi è stato guardato, dovunque sia.
+		if _aims_at_nobody():
+			lines.append(["Nessuno ha il presagio", 30, NOTE_RESIST])
+		elif _omened == 0:
+			lines.append(["Prima i presagi, poi il fuoco", 30, NOTE_WEAK])
+		else:
+			lines.append(["%d %s fuoco" % [_omened, "prende" if _omened == 1 else "prendono"], AimCard.HEAD, white])
+	elif technique.seeks_burning > 0.0 and not _finds_fire():
+		lines.append(["Prima il fuoco, poi lui", 30, NOTE_WEAK] if _fire_coming() else ["Nessuno brucia", 30, NOTE_RESIST])
+	elif why_not() != "":
+		lines.append([why_not(), 30, NOTE_RESIST])
 	elif _area_active and _aims_at_nobody():
 		lines.append(["Niente da colpire qui", 30, NOTE_RESIST])
 	elif _area_active:
@@ -930,6 +1020,14 @@ func card_lines() -> Array:
 		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
 		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
 		lines.append(["%d %s" % [taken, "colpito" if taken == 1 else "colpiti"], AimCard.HEAD, white])
+		if technique.drinks_burn > 0.0:
+			var put_out: int = 0
+			for spot: Vector2 in _fires:
+				put_out += int(spot.distance_to(_aim_a) <= drawn_move(_chosen).radius)
+			if put_out > 0:
+				lines.append(["%d %s e lo %s" % [put_out, "si spegne" if put_out == 1 else "si spengono", "scalda" if put_out == 1 else "scaldano"], 28, NOTE_WEAK])
+		if technique.is_glance and _owners[_chosen].omen_max > 0:
+			lines.append(["Lascia un presagio", 26, NOTE_WEAK])
 		if taken != _enemy_count:
 			lines.append(["%d nell'area" % _enemy_count, 26, NOTE_RESIST])
 		if _weak_count > 0:
@@ -998,7 +1096,7 @@ func _now_lines() -> Array:
 		var count: int = _strip_spots.size()
 		power *= 1.0 + technique.strip_damage_bonus * _strip_growth
 		out.append(["Strappa %d %s" % [count, "rovo" if count == 1 else "rovi"], 26, Enamel.CONFIG.paper])
-	if technique.spends_reserve():
+	if technique.spends_reserve() or forecast.swings and technique.damage > 0.0:
 		out.append(["Adesso: %d danni (x%s)" % [roundi(technique.damage * power), _number(snappedf(power, 0.1))], 28, NOTE_WEAK if power > 1.0 else Enamel.CONFIG.paper])
 	elif technique.avenge_bonus > 0.0:
 		var ready: bool = forecast.avenges

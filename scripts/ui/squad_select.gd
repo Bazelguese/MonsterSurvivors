@@ -155,7 +155,7 @@ func _key(event: InputEvent) -> void:
 		if event.is_action_pressed(StringName(_trials()[k][0])):
 			_do_trial(_trials()[k][0])
 			return
-	for k: int in roster.monsters.size():
+	for k: int in mini(roster.monsters.size(), FirstPage.KEYED):
 		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
 			_pick(k)
 	for k: int in roster.classes.size():
@@ -166,6 +166,8 @@ func _key(event: InputEvent) -> void:
 		_press_move(move_key)
 	if event.is_action_pressed(&"open_wardrobe"):
 		_open_wardrobe()
+	elif event.is_action_pressed(&"own_element"):
+		_turn_element()
 	elif event.is_action_pressed(&"open_trials"):
 		_toggle_trials()
 	elif event.is_action_pressed(&"wheel_previous", true) or event.is_action_pressed(&"ui_left", true):
@@ -230,6 +232,8 @@ func _click(click: InputEventMouseButton) -> void:
 			_pick_passive(_other_passive())
 		&"move":
 			_press_move(spot.which)
+		&"element":
+			_turn_element()
 		&"wardrobe":
 			_open_wardrobe()
 		&"next":
@@ -293,7 +297,8 @@ func _back() -> void:
 	if _trials_open:
 		_toggle_trials()
 	elif _step != FirstState.Step.WHO:
-		_to_step((_step - 1) as FirstState.Step)
+		# Con nessuno in squadra il passo delle mosse non si apre: si torna ai mostri.
+		_to_step(FirstState.Step.WHO if _selected().is_empty() else (_step - 1) as FirstState.Step)
 	elif not _is_single() and not _order.is_empty():
 		_trim()
 		_look_at(_order[-1])
@@ -399,6 +404,15 @@ func _press_move(choice: int) -> void:
 		_to_step(FirstState.Step.MOVES)
 	elif choice < roster.monsters[_looked].start_move_choices().size():
 		_toggle_move(_looked, choice)
+
+
+# J: l'altro elemento per Assalto e Stuzzica, a chi ne ha due.
+func _turn_element() -> void:
+	if _step != FirstState.Step.MOVES or not roster.monsters[_looked].has_two_elements():
+		return
+	roster.monsters[_looked].turn_own_element()
+	choice_changed.emit(true)
+	_refresh()
 
 
 func _other_passive() -> int:

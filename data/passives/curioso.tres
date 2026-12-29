@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Curioso"
+description = "Se in una raffica scattano due reazioni diverse, la prossima coda ha un posto in più."
+duel_text = "la prima volta che una reazione scatta nel duello ti torna un'azione. Una per giro."
+effect = 36

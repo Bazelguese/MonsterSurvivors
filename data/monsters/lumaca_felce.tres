@@ -30,11 +30,11 @@
 [ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="n7_evil_eye"]
 
 [ext_resource type="Resource" path="res://data/moves/nature/taproot.tres" id="mix_taproot"]
+
+[ext_resource type="Resource" path="res://data/moves/nature/nectar_theft.tres" id="mix_nectar_theft"]
 [ext_resource type="Resource" path="res://data/passives/radici_profonde.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/custode.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/terra_fertile.tres" id="passive_3"]
-
-[ext_resource type="Resource" path="res://data/moves/nature/nectar_theft.tres" id="mix_nectar_theft"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")

@@ -572,6 +572,9 @@ func _routes() -> void:
 	freed.fill(1)
 	var through: int = 0
 	var around: int = 0
+	var games: Array[ZonesConfig] = [_config]
+	for n: int in 5:
+		games.append(_draw.draw("STRADA%d" % n, [] as Array[MonsterData]))
 	for a: StrongholdData in _config.places:
 		for b: StrongholdData in _config.places:
 			if a != b:
@@ -579,8 +582,10 @@ func _routes() -> void:
 				for k: int in trail.size() - 1:
 					all += trail[k].distance_to(trail[k + 1])
 					on_road += trail[k].distance_to(trail[k + 1]) if _off_road((trail[k] + trail[k + 1]) * 0.5) < 0.6 else 0.0
-				through += _crossed(ZonesRoute.find(_config, freed, a.center, b.center), a, b)
-				around += _crossed(ZonesRoute.find(_config, shut, a.center, b.center), a, b)
+				# Su più sorteggi: con qualche terna di luoghi un altro giro non c'è.
+				for drawn: ZonesConfig in games:
+					through += _crossed(drawn, ZonesRoute.find(drawn, freed, a.center, b.center), a, b)
+					around += _crossed(drawn, ZonesRoute.find(drawn, shut, a.center, b.center), a, b)
 	_check(on_road > all * 0.7, "da un luogo all'altro va lungo i sentieri", "%d%%" % (on_road / all * 100.0))
 	_check(around < through and through > 0, "passa meno in mezzo alle roccaforti nemiche che a quelle libere", "%d volte invece di %d" % [around, through])
 	var line: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(10.0, 0.0), Vector2(10.0, 10.0)])
@@ -598,9 +603,9 @@ func _off_road(at: Vector2) -> float:
 
 
 # In quante altre roccaforti passa.
-func _crossed(route: PackedVector2Array, a: StrongholdData, b: StrongholdData) -> int:
+func _crossed(config: ZonesConfig, route: PackedVector2Array, a: StrongholdData, b: StrongholdData) -> int:
 	var count: int = 0
-	for place: StrongholdData in _config.strongholds:
+	for place: StrongholdData in config.strongholds:
 		if place.landmark not in [a.landmark, b.landmark] and Array(route).any(func(at: Vector2) -> bool: return place.depth(at) < -place.radius * 0.5):
 			count += 1
 	return count

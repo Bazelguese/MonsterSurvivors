@@ -1,0 +1,226 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/scarabeo_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/scarabeo_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/scarabeo_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/heat_flash.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/scarabeo.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/scarabeo.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="move_battering_ram"]
+[ext_resource type="Resource" path="res://data/moves/fire/hot_breath.tres" id="move_hot_breath"]
+[ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="move_blaze_trail"]
+[ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="move_can_opener"]
+[ext_resource type="Resource" path="res://data/moves/fire/lava_flow.tres" id="move_lava_flow"]
+[ext_resource type="Resource" path="res://data/moves/fire/fan_the_flames.tres" id="move_fan_the_flames"]
+[ext_resource type="Resource" path="res://data/moves/metal/ironclad.tres" id="move_ironclad"]
+[ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="move_backlash"]
+[ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="move_flare"]
+[ext_resource type="Resource" path="res://data/moves/fire/powder_keg.tres" id="move_powder_keg"]
+[ext_resource type="Resource" path="res://data/moves/fire/wildfire.tres" id="move_wildfire"]
+[ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="move_coup_de_grace"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/heatseeker.tres" id="move_heatseeker"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fire_lily.tres" id="move_fire_lily"]
+[ext_resource type="Resource" path="res://data/passives/corazza_rovente.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/ci_penso_io.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/goloso.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="part_wings"]
+script = ExtResource("part")
+part = 4
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_battering_ram")
+planned_name = "Battering Ram"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_hot_breath")
+planned_name = "Hot Breath"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_blaze_trail")
+planned_name = "Blaze Trail"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("row")
+move = ExtResource("move_can_opener")
+planned_name = "Can Opener"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_lava_flow")
+planned_name = "Lava Flow"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_fan_the_flames")
+planned_name = "Fan the Flames"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_ironclad")
+planned_name = "Ironclad"
+level = 9
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_backlash")
+planned_name = "Backlash"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_flare")
+planned_name = "Flare"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_powder_keg")
+planned_name = "Powder Keg"
+goal = 20
+goal_count = 8
+goal_text = "volte rovente"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("row")
+move = ExtResource("move_wildfire")
+planned_name = "Wildfire"
+goal = 21
+goal_count = 100
+goal_text = "nemici caduti bruciando accanto a lui"
+
+[sub_resource type="Resource" id="goal_3"]
+script = ExtResource("row")
+move = ExtResource("move_coup_de_grace")
+planned_name = "Coup de Grâce"
+goal = 6
+goal_count = 60
+goal_text = "nemici mandati a terra"
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Calore"
+unit = "grado"
+fill = 0
+maximums = PackedInt32Array(10, 10, 10)
+seconds_each = 1.0
+radius = 3.5
+fade_per_second = 0.25
+base_area_bonus = 1.0
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_heatseeker")
+planned_name = "Heatseeker"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Bracolo"
+face_rect = Rect2(20, 74, 192, 150)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/scarabeo_1.tres"
+saddle_point = Vector2(0.62, 0.31)
+behavior = 12
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Fornacio"
+face_rect = Rect2(28, 112, 100, 90)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.6
+rig = "res://data/rig/scarabeo_2.tres"
+saddle_point = Vector2(0.6, 0.42)
+behavior = 12
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+evolution = 2
+evolution_feat = 9
+evolution_count = 5
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_fire_lily")
+planned_name = "Fire Lily"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Gigliofuso"
+face_rect = Rect2(42, 104, 92, 84)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.3
+rig = "res://data/rig/scarabeo_3.tres"
+saddle_point = Vector2(0.4, 0.5)
+floats = true
+behavior = 12
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell"), SubResource("part_wings")])
+evolution = 2
+evolution_feat = 10
+evolution_count = 150
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Bracolo"
+role = "Il cacciaincendi"
+pitch = "corre dove i nemici bruciano e lì si scalda; poi lascia andare tutto il calore in un colpo solo."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+zone = 1
+behavior = 12
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.5
+move_speed = 11.0
+base_attack_kind = 1
+base_damage = 5.0
+base_attack_interval = 1.5
+base_attack_range = 1.7
+power = 3
+attack_speed = 3
+cooldown = 3
+area = 4
+reach = 2
+movement = 4
+life = 3
+defense = 4
+magic_defense = 2
+growth_main_a = 3
+growth_main_b = 7
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

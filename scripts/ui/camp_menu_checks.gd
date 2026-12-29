@@ -478,7 +478,7 @@ func _page_fits() -> void:
 					lowest = maxf(lowest, _camp.page().end())
 					if _camp.page().end() > _camp.config.page_bottom + 1.0 or _camp.page().smallest() < (_camp.config.least_size if full else 21):
 						tight.append("%s, %s%s: fino a %d, %d punti" % [monster.display_name, passive.display_name, ", piena" if full else "", _camp.page().end(), _camp.page().smallest()])
-	_check(tight.is_empty(), "il testo più lungo di ogni mostro sta nella colonna (fino a %d, %d punti)" % [lowest, least], tight.slice(0, 8))
+	_check(tight.is_empty(), "il testo più lungo di ogni mostro sta nella colonna (fino a %d, %d punti)" % [lowest, least], tight)
 
 
 func _long(monster: CampMonster, move: CampMonster.Move) -> int:

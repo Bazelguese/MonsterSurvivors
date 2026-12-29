@@ -55,6 +55,9 @@ var _rooted_on: DuelFighter
 var _resting: Dictionary[DuelFighter, int] = {}
 ## Chi deve ancora tirare il suo attacco base (Calamita).
 var _pulled: Array[DuelFighter] = []
+## Calamita in difesa: chi era pronto quando si è scelto l'intervento. Chi cade durante quell'attacco
+## il suo colpo lo dà lo stesso, com'è scritto sulla carta.
+var _drawn_ahead: Array[DuelFighter] = []
 ## Quanti attacchi normali ha già cominciato in questo turno, e i colpi che andranno a vuoto.
 var _attacks: int = 0
 var _missed: Dictionary[int, bool] = {}
@@ -155,10 +158,16 @@ func _base_damage(fighter: DuelFighter) -> int:
 
 
 # Chi la calamita fa colpire: ha già agito in questo giro ed è in piedi e sopra terra.
+## L'intervento di who è scelto (vedi _drawn_ahead).
+func help_chosen(who: int) -> void:
+	_drawn_ahead = []
+	_drawn_ahead = _drawn_by(who)
+
+
 func _drawn_by(who: int) -> Array[DuelFighter]:
 	var out: Array[DuelFighter] = []
 	for i: int in duel._setup.fighters.size():
-		if i != who and duel._acted[i] == 1 and duel._targetable(i):
+		if i != who and duel._acted[i] == 1 and (duel._targetable(i) or _defending() and _drawn_ahead.has(duel._setup.fighters[i])):
 			out.append(duel._setup.fighters[i])
 	return out
 

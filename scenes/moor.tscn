@@ -1013,6 +1013,7 @@ chart = ExtResource("chart")
 [connection signal="host_called" from="ZonesEvents" to="ZonesWar" method="on_host_called"]
 [connection signal="host_left" from="ZonesEvents" to="ZonesWar" method="on_host_left"]
 [connection signal="host_set" from="ZonesWar" to="Horde" method="on_host_set"]
+[connection signal="host_line_set" from="ZonesWar" to="Horde" method="on_host_line_set"]
 [connection signal="field_cleared" from="ZonesWar" to="Horde" method="on_field_cleared"]
 [connection signal="captive_wanted" from="ZonesEvents" to="Horde" method="on_captive_wanted"]
 [connection signal="stage_ensured" from="ZonesEvents" to="EvolutionSystem" method="on_stage_ensured"]

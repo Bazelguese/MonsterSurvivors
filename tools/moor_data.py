@@ -3,6 +3,7 @@
 # (data/config/zones_spike.tres, solo posti e premi: il resto sono i valori di
 # scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
 import math, os, random
+from line_data import LINES
 SIDE = 480.0
 RADIUS, LAIR_RADIUS = 29.0, 22.0
 
@@ -289,7 +290,7 @@ ERRANDS = [  # file, ZonesErrandData.Kind, nome, colore, cosa fare, cosa dà, ch
 PASSAGES = [  # file, ZonesPassageData.Kind, nome, colore, chi ci riesce, in due parole, chiamata, stadi (da, a), vola, sempre, nemici
     ("tunnel", 0, "Cunicolo", "0.95, 0.75, 0.5", "Ci passa chi è piccolo: stadio 1, o la linea della talpa", "Piccoli", "C'è un cunicolo", 0, 0, False, "talpa_geode", 0),
     ("boulder", 1, "Masso in bilico", "0.8, 0.85, 0.95", "Lo spinge chi è grosso: stadio 3, o la linea della tartaruga", "Grossi", "C'è un masso in bilico", 2, 2, False, "tartaruga_cyborg", 40),
-    ("ledge", 2, "Sporgenza", "0.65, 0.95, 0.95", "Ci arriva chi vola o galleggia: colibrì, medusa cresciuta", "Chi vola", "C'è una sporgenza", 0, 2, True, "", 0),
+    ("ledge", 2, "Sporgenza", "0.65, 0.95, 0.95", "Ci arriva chi vola, galleggia o ha le ali", "Chi vola", "C'è una sporgenza", 0, 2, True, "", 0),
 ]
 for name, kind, label, color, who, short, call, first, last, wings, always, guards in PASSAGES:
     line = f'[ext_resource type="Resource" path="res://data/monsters/{always}.tres" id="m"]\n' if always else ""
@@ -500,8 +501,10 @@ every = {float(every)}
 seconds = {float(seconds)}
 {'sheet = ExtResource("3")' + chr(10) if sheet else ''}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
+# Le linee entrate dopo le prime otto hanno anche loro il guardiano (tools/line_data.py).
+GUARDIANS = ELEMENTS + list(LINES)
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
-links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(GUARDIANS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/passage_{p[0]}.tres" id="y{k}"]' for k, p in enumerate(PASSAGES))
@@ -520,7 +523,7 @@ obstacles = ", ".join(f'ExtResource("o{k}")' for k in range(len(OBSTACLES)))
 events = ", ".join(f'ExtResource("v{k}")' for k in range(len(EVENTS)))
 relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
 errands = ", ".join(f'ExtResource("e{k}")' for k in range(len(ERRANDS)))
-guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
+guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(GUARDIANS)))
 prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
 names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))
 paths = ", ".join("Vector4(%s)" % ", ".join(number(v) for v in a + b) for a, b in ROADS)

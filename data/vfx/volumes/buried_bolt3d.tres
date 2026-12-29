@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/buried_bolt3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/buried_bolt3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.0
+light_strength = 0.7
+light_reach = 2.2
+light_delay = 0.05
+light_seconds = 0.22
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, -0.0618, 0.25, 0.2422, 0.1071, 0.25, 0.2259, -0.1279, 0.25, -0.2148, -0.1592, 0.25, 0.1928, -0.01982, 0.25, 0.2492, -0.2415, 0.25, -0.06456, 0.04047, 0.25, -0.2467)
+velocities = PackedVector3Array(-2.499, 5.133, 3.899, -0.7608, 3.29, 8.058, -3.924, 2.166, -2.227, 3.183, 2.542, 0.1062, 4.329, 2.651, -0.7431, -1.153, 5.214, 2.554, -4.297, 3.497, 1.479, -1.715, 3.765, 0.1655, -4.298, 6.076, 1.006, -0.5381, 10.2, 2.109, 1.691, 7.637, 3.569, -0.6497, 7.392, -1.091, -1.322, 6.49, 1.602, -0.1108, 8.388, 1.393, -2.245, 5.225, -0.6, 0.4139, 8.063, -2.523)
+lives = PackedFloat32Array(0.1461, 0.2206, 0.1252, 0.294, 0.2269, 0.2758, 0.2573, 0.2177, 0.2943, 0.3801, 0.4261, 0.3514, 0.473, 0.3888, 0.4033, 0.4712)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 2)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 4, 3, 4, 4, 3, 3, 4)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

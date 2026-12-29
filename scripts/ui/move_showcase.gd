@@ -341,13 +341,18 @@ func _record_duel(path: String) -> void:
 	if move.only_grows_burn:
 		duel._states.apply(TypeData.ElementState.BURN)
 		duel._offer()
+	if move.duel.flower_hits:
+		# Un prato, e un compagno che ha preparato: mordono tutti.
+		duel._moves._set_flowers(4)
+		duel._moves.prepared[1] = move.duel.opening
+		duel._offer()
 	duel.on_action_chosen(1)
 	if not started.is_empty():
 		duel.on_support_target_chosen(maxi((started[-1] as PackedByteArray).find(1), 0))
 	if duel._state == DuelSystem._State.CHOOSING:
 		push_error("%s: nel duello non parte (%s)" % [path, duel._wasted_reason(setup.fighters[0], 1)])
 	# Le firme che consumano il contatore entrano con un taglio: il colpo arriva dopo.
-	await _grab(2.7 if _enters_big(path) else 1.6)
+	await _grab(2.7 if _enters_big(path) or move.duel.flower_hits else 1.6)
 	if _waits_for_later(move.duel):
 		await _play_until_it_fires(duel, move.duel)
 	scene.queue_free()
@@ -362,7 +367,7 @@ func _waits_for_later(move: DuelMoveData) -> bool:
 # Creature, mosse che restano e colpi che tornano, col loro disegno sul boss:
 # si filma anche quando colpiscono di nuovo.
 func _strikes_again(move: DuelMoveData) -> bool:
-	return move.hit_sheet != null and move.effects.any(func(effect: DuelMoveEffect) -> bool: return (effect.damage > 0.0 or effect.tick_state != TypeData.ElementState.NONE) and effect.kind in [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN])
+	return move.plants_seeds or move.hit_sheet != null and move.effects.any(func(effect: DuelMoveEffect) -> bool: return (effect.damage > 0.0 or effect.tick_state != TypeData.ElementState.NONE) and effect.kind in [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN])
 
 
 # Gli altri fanno l'attacco base e il boss attacca: si riprende a filmare
