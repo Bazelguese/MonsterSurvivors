@@ -27,7 +27,8 @@ RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciot
            "ghepardo_1", "ghepardo_2", "ghepardo_3",
            "bruco_1", "bruco_2", "bruco_3",
            "rana_1", "rana_2", "rana_3",
-           "casuario_1", "casuario_2", "casuario_3"]
+           "casuario_1", "casuario_2", "casuario_3",
+           "grillo_1", "grillo_2", "grillo_3"]
 
 
 def main():
