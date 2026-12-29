@@ -28,6 +28,11 @@ var _way: Vector3 = Vector3.FORWARD
 var _spot: Vector3 = Vector3.ZERO
 ## Vero da quando le dita (o i denti) si sono chiuse sulla stoffa.
 var _held: bool = false
+## Quando arriva ogni strattone, quanti ne sono arrivati, di quanto lo trascina il prossimo, e fin dove la camera pensava di trovarlo.
+var _impacts: PackedFloat32Array = PackedFloat32Array()
+var _hits: int = 0
+var _step: float = 0.0
+var _planned: float = 0.0
 ## Sta ancora prendendola: la stoffa parte da dietro la nuca.
 var _taking: bool = false
 ## Di quanto è stato trascinato, da dove e fin dove sta andando, e da quanto.
@@ -210,46 +215,78 @@ func answered() -> void:
 	stage.only(_who, 0.0)
 
 
-## Partono gli strattoni: impacts = fra quanti secondi arriva ognuno. La camera si stringe con la distanza fra i due.
-func pulls(impacts: PackedFloat32Array) -> void:
+## Partono gli strattoni: impacts = fra quanti secondi arriva ognuno, share = quanta parte di ognuno gli arriva. La
+## camera si stringe con la distanza fra i due.
+func pulls(impacts: PackedFloat32Array, share: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	if impacts.is_empty():
 		return
-	var far: DuelShot = blow_view()
-	var near: DuelShot = _framed(config.leash_hoist_low if _low() else config.leash_hoist_shot)
+	_impacts = impacts
+	_hits = 0
+	_planned = _dragged
 	if config.flow == null:
 		stage.camera().release()
-		stage.look(near, impacts[-1], _who)
+		stage.look(_view_at(config.leash_drag * impacts.size() * share), impacts[-1], _who)
 		return
+	_follow(share)
+
+
+# La camera va con lui: a ogni strattone che manca è dove sarà lui.
+func _follow(share: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
 	var shots: Array[DuelShot] = []
 	var times: PackedFloat32Array = PackedFloat32Array()
-	for k: int in impacts.size():
-		shots.append(DuelShot.between(far, near, float(k + 1) / impacts.size()))
-		times.append(impacts[k] + config.leash_follows)
+	var now: float = _impacts[_hits - 1] if _hits > 0 else 0.0
+	_step = config.leash_drag * share
+	if _hits > 0:
+		shots.append(_view_at(_to))
+		times.append(config.leash_drag_seconds)
+	for k: int in range(_hits, _impacts.size()):
+		shots.append(_view_at(_to + _step * (k - _hits + 1)))
+		times.append(_impacts[k] - now + config.leash_follows)
+	_planned = _to
 	stage.camera().travel(shots, times, 0.0, true)
 
 
+# Di fianco, quando lo ha trascinato di tanto.
+func _view_at(dragged: float) -> DuelShot:
+	var config: DuelStageConfig = stage.numbers()
+	var near: DuelShot = _framed(config.leash_hoist_low if _low() else config.leash_hoist_shot)
+	return DuelShot.between(blow_view(), near, clampf(dragged / (config.leash_drag * maxi(_impacts.size(), 1)), 0.0, 1.0))
+
+
 ## Uno strattone è arrivato. stopped = qualcuno l'ha fermato: la stoffa si allenta, e lui torna un po' indietro.
-func hit(stopped: bool) -> void:
+## share = quanta parte gliene arriva (0 = lo prende un altro).
+func hit(stopped: bool, share: float) -> void:
 	if not _held or _let_go:
 		return
 	var config: DuelStageConfig = stage.numbers()
 	_from = _dragged
 	_since = 0.0
+	_yanked(stopped, share)
+	_hits += 1
+	_planned += _step
+	# Non è andata come si pensava: la camera non deve correre avanti senza di lui.
+	if _hits <= _impacts.size() and config.flow != null and absf(_planned - _to) > 0.05:
+		_follow(0.0 if _holder() != null else share)
+
+
+func _yanked(stopped: bool, share: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
 	if stopped:
 		_to = maxf(_dragged - config.leash_slips, 0.0)
 		_sag = config.leash_slack
 		_sag_wanted = 0.0
 		return
 	_yanks += 1
-	if _holder() != null:
+	if _holder() != null or share <= 0.0:
 		# Qualcuno la tiene in mezzo: lo strattone lo prende lui, chi è preso resta dov'è.
 		_to = _dragged
 		_cloth.hum = config.leash_hum
 		_cloth.hum_time = 0.0
 		stage.boss_called.emit(config.leash_yank_sound)
 		return
-	_to = minf(_dragged + config.leash_drag, _room())
+	_to = minf(_dragged + config.leash_drag * share, _room())
 	_sag_wanted = 0.0
 	_cloth.hum = config.leash_hum
 	_cloth.hum_time = 0.0
@@ -349,7 +386,7 @@ func _draw_cloth() -> void:
 
 # Chi si è messo fra i due: la stoffa passa da lui.
 func _holder() -> DuelFigure:
-	if _let_go:
+	if _let_go or not stage.help_scenes().stands_between():
 		return null
 	var from: Vector3 = _own + _figure().rush
 	for fighter: int in stage.fighter_count():

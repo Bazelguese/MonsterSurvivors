@@ -668,6 +668,8 @@ const FRAME_SIDE: float = 1.35
 ## Ogni strattone: di quanto lo trascina, in quanto, e di quanto torna indietro se qualcuno lo ferma. Più vicino di così non arriva.
 @export var leash_drag: float = 1.0
 @export var leash_drag_seconds: float = 0.38
+## Quanta parte di quel tratto fa, se qualcuno indebolisce il colpo senza fermarlo.
+@export_range(0.0, 1.0, 0.05) var leash_weaker: float = 0.65
 @export var leash_slips: float = 0.35
 @export var leash_least: float = 3.7
 ## Di quanti gradi il domatore si butta indietro mentre aspetta, a ogni strattone, e all'ultimo (meno di zero = è tirato avanti),

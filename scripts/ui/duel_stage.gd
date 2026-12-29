@@ -1894,7 +1894,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	_boss.set_prey(figure_of(_target))
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
 	if _leash.is_on():
-		_leash.pulls(impacts)
+		_leash.pulls(impacts, _yank_share())
 	elif attack != null and attack.gesture != BossAttackData.Gesture.GRAB and not _captive.is_on():
 		var passes: Vector2i = _sweep_ends()
 		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos(), _boss.will_call(attack, _sweeping or takes_everyone()))
@@ -2449,6 +2449,17 @@ func on_hit_wasted(hit: int) -> void:
 			return
 
 
+func help_scenes() -> DuelHelpScenes:
+	return _help_scenes
+
+
+# Quanta parte di uno strattone arriva a chi è al guinzaglio, con chi è intervenuto.
+func _yank_share() -> float:
+	if _help_scenes.takes_it():
+		return 0.0
+	return _numbers.leash_weaker if _help_scenes.stops_blow() else 1.0
+
+
 func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	# Vita dei mostri (V10): il boss confuso si colpisce da solo.
 	if result == DuelSystem.Defense.SELF:
@@ -2469,9 +2480,8 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 		_light_marks()
 	if _parried_last or (takes_everyone() and result == DuelSystem.Defense.LOST) or (not takes_everyone() and result == DuelSystem.Defense.BLOCKED) or (not open and _help_scenes.stops_blow()):
 		_boss.blow_stopped()
-		_leash.hit(true)
-	elif _leash.is_on():
-		_leash.hit(result == DuelSystem.Defense.DODGED or result == DuelSystem.Defense.LOST)
+	if _leash.is_on():
+		_leash.hit(result in [DuelSystem.Defense.PARRIED, DuelSystem.Defense.DODGED, DuelSystem.Defense.LOST, DuelSystem.Defense.BLOCKED], _yank_share())
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
 	var by_hand: bool = _boss.hits_by_hand()

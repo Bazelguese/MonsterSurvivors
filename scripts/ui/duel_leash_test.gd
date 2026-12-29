@@ -1,6 +1,7 @@
 extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## Prova di "Al guinzaglio" (DuelLeash), l'attacco con cui il Padrone prende qualcuno per la sciarpa e lo tira a sé.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_leash.tscn -- --quit-at-end
+## --film=reel --reel: una ripresa intera, da filmare con --write-movie.
 ## --only=necks|turn|help|times|free|night|others; turn --part=k/n (ogni bersaglio, 1-4 mostri, in piedi e a quattro zampe), help --part=k/n (ogni
 ## intervento): a pezzi insieme.
 ## --film=<cartella> --count=N --on=N --pick=N --who=N --step=N --from=N --frames=N: i fotogrammi, da quando la prende (xvfb-run);
@@ -92,7 +93,8 @@ func _reach_leash(count: int, on: int, torn: bool) -> Array[bool]:
 
 
 func _film_leash(folder: String) -> void:
-	DirAccess.make_dir_recursive_absolute(folder)
+	if folder != "reel":
+		DirAccess.make_dir_recursive_absolute(folder)
 	RenderingServer.render_loop_enabled = false
 	var torn: bool = OS.get_cmdline_user_args().has("--torn")
 	var began: Array[bool] = [true, false]
@@ -106,9 +108,13 @@ func _film_leash(folder: String) -> void:
 		(_scene.get_node(^"Ui") as CanvasLayer).visible = false
 	var after: int = 0
 	var chosen: int = 0
-	for k: int in _number("frames", 520):
+	# Da filmare con --write-movie: si disegna sempre, niente foto, e TAGLIO dice i fotogrammi buoni.
+	var reel: bool = OS.get_cmdline_user_args().has("--reel")
+	RenderingServer.render_loop_enabled = reel
+	var from: int = Engine.get_process_frames()
+	for k: int in _number("frames", 520 if not reel else 1200):
 		await get_tree().process_frame
-		if k % _number("step", 12) == 0 and k >= _number("from", 0):
+		if not reel and k % _number("step", 12) == 0 and k >= _number("from", 0):
 			await _photo("%s/%04d.png" % [folder, k])
 		if _hud.state.helping:
 			chosen += 1
@@ -120,8 +126,10 @@ func _film_leash(folder: String) -> void:
 				_press(StringName("pick_%d" % _number("cover", 1)))
 		if began[1]:
 			after += 1
-			if after > 75:
+			if after > (75 if not reel else 60):
 				break
+	if reel:
+		print("TAGLIO 0 %d %d" % [from, Engine.get_process_frames()])
 
 
 # --- I controlli ---
@@ -262,12 +270,13 @@ func _is_over(called: String, own: Vector3, on: int, count: int) -> void:
 # Ogni intervento di ogni mostro: finisce, arrivano tre colpi, tutti tornano a posto.
 func _check_help(part: Vector2i) -> void:
 	var n: int = 0
-	for count: int in [2, 4]:
+	for count: int in [2, 3, 4]:
 		for who: int in count:
 			for pick: int in range(2, 6):
 				n += 1
 				if n % part.y == part.x - 1:
-					await _help_one(count, who, pick, (who + pick) % (count + 1) - 1, pick % 2 == 0)
+					# Con tre mostri il bersaglio è sempre il domatore, nelle due forme.
+					await _help_one(count, who, pick, (who + pick) % (count + 1) - 1 if count != 3 else -1, pick % 2 == 0 if count != 3 else (who + pick) % 2 == 1)
 
 
 func _help_one(count: int, who: int, pick: int, on: int, torn: bool) -> void:
@@ -293,12 +302,34 @@ func _help_one(count: int, who: int, pick: int, on: int, torn: bool) -> void:
 	var held: bool = false
 	var most: float = 0.0
 	var seconds: float = 0.0
+	var lost: PackedStringArray = PackedStringArray()
+	var hidden: PackedStringArray = PackedStringArray()
+	var fast: float = 0.0
+	var turned: float = 0.0
+	var watched: Array[bool] = [true, false]
+	_duel.boss_attack_finished.connect(func() -> void: watched[0] = false, CONNECT_ONE_SHOT)
+	# Lo stacco della conferma non conta.
+	await _settle(6)
+	var camera: Camera3D = _stage.camera()
+	var before: Transform3D = camera.global_transform
 	while _leash().is_on() and seconds < 15.0:
 		await get_tree().process_frame
 		seconds += 1.0 / 60.0
+		if watched[0]:
+			fast = maxf(fast, before.origin.distance_to(camera.global_position) * 60.0)
+			turned = maxf(turned, rad_to_deg(before.basis.z.angle_to(camera.global_basis.z)) * 60.0)
+			var at: Vector2 = camera.unproject_position(_stage.figure_of(on).middle())
+			if not SCREEN.grow(-90.0).has_point(at) and lost.size() < 3:
+				lost.append("%.2f %s" % [seconds, at.round()])
+			if Array(_model().eyes()).all(func(eye: Vector3) -> bool: return not _over(eye, []).is_empty()) and hidden.size() < 3:
+				hidden.append("%.2f" % seconds)
+		before = camera.global_transform
 		held = held or _leash()._holder() != null
 		most = maxf(most, _leash().dragged())
 	_check("%s: si chiude" % called, seconds < 10.0 and hits[0] >= 1, "%.1f secondi, %d colpi" % [seconds, hits[0]])
+	_check("%s: chi è preso resta nello schermo" % called, lost.is_empty(), str(lost))
+	_check("%s: e gli occhi del boss" % called, hidden.is_empty(), str(hidden))
+	_check("%s: la camera non corre" % called, fast < 30.0 and turned < 150.0, "%.1f unità, %.0f gradi al secondo" % [fast, turned])
 	if held and scenes._data != null and scenes._data.takes():
 		_check("%s: chi la tiene non lo lascia andare" % called, most < 0.01, "%.2f" % most)
 	await _settle(40)

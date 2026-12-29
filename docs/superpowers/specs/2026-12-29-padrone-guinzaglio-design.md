@@ -33,6 +33,7 @@
 - Movimenti del Padrone in `tools/padrone_leash.py`: la prende, resta fermo con la stoffa tesa, tre strattoni; in piedi con la mano, a quattro zampe coi denti.
 - Il collo di ogni mostro, stadio per stadio, è in `data/config/necks.tres` (`python3 tools/necks.py`).
 - Si allontana e torna a casa solo mentre lo schermo è nero.
+- Chi indebolisce il colpo senza fermarlo accorcia lo strattone (`leash_weaker`); la camera segue quanto si è mosso davvero chi è preso.
 
 ## Da decidere con Davide
 
