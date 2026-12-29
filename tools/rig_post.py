@@ -22,7 +22,7 @@ TIMES = {**WHEN, "testata": WHEN["morde"], "sguardo": WHEN["soffia"], "sboccia":
 
 HALF = 46.0        # mezza larghezza della base: inclinandosi gira sul bordo
 LONG = 80.0        # meta' della sua altezza: steso, resta al centro del suo posto
-LIE = -80.0        # quanto si rovescia cadendo
+LIE = -87.0
 
 
 def act(s, beats=None, loop=False, tall=0.0, lean=0.0, lid=0.0, eye_x=0.0, eye_y=0.0, stare=0.0, **how):
@@ -131,7 +131,7 @@ def clips():
     # Balza: un tappo di bottiglia.
     do("balza", y=".0:0 .06:4 .2:36 .32:26 .42:0", squash="0:1.8 .05:1.2 .11:-1.7 .24:-.6 .36:-1.1 .43:1.8 .52:-.8 .6:.3 .68:0", bend="0:12 .1:-12 .26:12 .4:-12 .46:20 .56:-9 .67:0", tilt="0:0 .14:-7 .3:8 .42:0 .52:-4 .64:0", low_largo="0:.08 .1:0 .38:0 .43:.1 .54:0", lid="0:.4 .08:0 .38:0 .43:1 .52:0", eye_y="0:-3 .12:3 .3:-3 .45:0", stare="0:0 .16:.12 .34:.05 .42:0", tall="0:.2 .1:-.8 .3:.1 .42:-.9 .54:.8 .69:0", lean="0:0 .12:-26 .3:26 .42:-14 .5:18 .64:0")
     # Cade: dondola una volta, due, sempre di piu'... la terza non torna. Batte, rimbalza, e quello dentro smette. La fiamma si fa piccola.
-    do("cade", tilt=f".08:-16 .22:17 .37:-24 .42:-28 .58:{LIE} .66:{LIE + 13} .75:{LIE} .81:{LIE + 3} .87:{LIE} 1.0:{LIE}", bend=".07:-26 .2:24 .36:-20 .5:16 .585:-22 .67:12 .76:-6 .86:0 1.0:0", squash=".06:1.1 .16:-.3 .3:.4 .5:-.5 .59:.9 .68:-.3 .78:.2 1.0:.15", snake=".06:-5 .16:4 .56:0 .6:-5 .7:3 .8:0", mid_largo=".56:0 .6:.12 .7:0 1.0:0",
+    do("cade", tilt=f".08:-16 .22:17 .37:-24 .42:-28 .58:{LIE + 5} .66:{LIE + 13} .75:{LIE} .81:{LIE + 3} .87:{LIE} 1.0:{LIE}", bend=".07:-26 .2:24 .36:-20 .5:16 .585:-22 .67:12 .76:-6 .86:0 1.0:0", squash=".06:1.1 .16:-.3 .3:.4 .5:-.5 .59:.9 .68:-.3 .78:.2 1.0:.15", snake=".06:-5 .16:4 .56:0 .6:-5 .7:3 .8:0", mid_largo=".56:0 .6:.12 .7:0 1.0:0",
        lid=".04:0 .06:.9 .14:.2 .3:.4 .44:0 .55:0 .58:1 .68:.55 .84:1 1.0:1", eye_x=".08:-3 .24:3 .4:-3 .6:0", eye_y=".4:0 .5:3 .64:-1 1.0:0", stare=".36:0 .46:.18 .57:0", tall=".06:-.6 .22:.2 .4:-.3 .59:-1.0 .7:-.5 .85:-1.05 1.0:-1.1", lean=".06:44 .22:-26 .38:26 .52:-46 .6:50 .72:26 1.0:62")
     made["si_rialza"] = rise(made["cade"])
     # Stanco: pende in avanti sempre di piu', gli occhi scivolano giu'... sta per andare: si riprende con un sobbalzo. Impaurito: si e' fatto piccolo, gli occhi in fondo alla crepa. Pronto: una molla carica che batte.
