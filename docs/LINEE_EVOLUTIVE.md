@@ -198,7 +198,7 @@ Passate dallo script: **l'occhio si legge in tutti e tre**, ed è la cosa che le
 
 ## 3. Terra — Talpa-geode (seconda linea, fatta)
 
-**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** tre grandi artigli per zampa davanti, trivella sporgente, cristalli blu e viola in fila sulla schiena, corazza ocra. Davide: "Sostituisci tutti e 6". Entra nel gioco insieme al suo scheletro nuovo. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** tre grandi artigli per zampa davanti, trivella sporgente, cristalli blu e viola in fila sulla schiena, corazza ocra. Davide: "Sostituisci tutti e 6". È nel gioco, col suo scheletro, dal 2026-12-29. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: un mostro col corpo di pietra che si apre
 
