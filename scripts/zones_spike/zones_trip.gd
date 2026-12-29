@@ -43,8 +43,11 @@ func _go() -> void:
 	tamer.position_changed.emit(tamer.global_position)
 	await _frames(5)
 	await _key(KEY_E)
-	await _frames(40)
+	# Prima si guarda la soglia; poi ci si butta dentro.
+	var screen: ZonesLairScreen = game.get_node("ZonesLairScreen")
+	await _until(func() -> bool: return screen.is_ready_to_pick())
 	await _key(KEY_1)
+	await _until(func() -> bool: return not (game.get_node("ZonesThreshold") as ZonesThreshold).is_playing())
 	var giant: ZonesGiant = game.get_node("ZonesGiant")
 	# La scena in cui esce si salta con Invio.
 	await _frames(60)
