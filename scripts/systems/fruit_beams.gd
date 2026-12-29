@@ -404,12 +404,26 @@ func draw() -> void:
 			_shots.draw_ribbon(_shots.config.stem_sheet, pair, _shots.config.stem_width * 2.0, beam.row, true)
 		for k: int in beam.spots.size():
 			_shots.sky().draw_column(beam.spots[k], _column_width(beam.volley), beam.age + k * 0.13, beam.row)
+		# Tanti raggi sottili e lunghi insieme: si disegnano a pezzi più lunghi, che costano meno.
+		var points: int = 0
+		for line: PackedVector2Array in beam.lines:
+			points += line.size()
+		var skip: int = ceili(float(points) / _shots.config.ribbon_most)
 		for line: PackedVector2Array in beam.lines:
 			if line.size() < 2:
 				continue
 			if not shot.beam_stands:
-				_shots.draw_ribbon(shot.beam_sheet, line, _width(beam.volley), beam.row)
+				_shots.draw_ribbon(shot.beam_sheet, line if skip <= 1 else _thinned(line, skip), _width(beam.volley), beam.row)
 				continue
 			# In piedi un pezzo grosso il doppio sarebbe anche alto il doppio: cresce di metà.
 			for k: int in range(1, line.size()):
 				_shots.draw_standing(shot.beam_sheet, line[k], beam.age + k * 0.13, beam.row, lerpf(1.0, _width(beam.volley) / shot.beam_width, 0.5))
+
+
+# Un punto ogni tanti, coi due capi sempre.
+func _thinned(line: PackedVector2Array, skip: int) -> PackedVector2Array:
+	var made: PackedVector2Array = PackedVector2Array()
+	for k: int in range(0, line.size() - 1, skip):
+		made.append(line[k])
+	made.append(line[-1])
+	return made

@@ -146,6 +146,17 @@ func _test_barracuda() -> void:
 	_check(_needles.is_empty() and _volleys.size() == 1 and _volleys[0].recipe.copies == 2 and _lost(0) > 0.0, "Doppianana: due siluri", [_needles.size(), _volleys.size()])
 	var foes: Array[int] = await _strike_at(["boomerancia"], [Vector2(3, 0), Vector2(6, 0)])
 	_check(_lost(0) > 0.0 and _lost(1) == 0.0, "si ferma sul primo e torna", foes.map(_lost))
+	# Otto raggi lunghi e sottili, più quelli dei fantasmi: nessuno resta senza disegno perché non c'è più posto.
+	for meal: Array in [["susinferno*", "kumquattro*", "trottoliva*"], ["susinferno*", "kumquattro*", "fantasmango*"]]:
+		await _strike_at(meal, [Vector2(5, 0)], 0.4, false)
+		_flying._process(0.0)
+		var most: int = 0
+		var full: bool = false
+		for view: FruitShots.View in _flying._views.values():
+			most = maxi(most, view.count)
+			full = full or view.count >= _flying.config.drawn_max
+		_check(most > 50 and not full, "%s: tutti i raggi si disegnano" % ", ".join(meal), most)
+		_flying.clear()
 	# Fermo, gli anelli si accendono anche coi frutti, col raggio pure.
 	for fruit: String in ["orbitangerino", "susinferno"]:
 		await _strike_at([fruit], [Vector2(5, 0)], 0.0)

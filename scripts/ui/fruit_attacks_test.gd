@@ -8,6 +8,7 @@ extends CommonMovesTest
 ##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
 ##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
 ##   --crew=2 … 6    "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --squad=a,b,c   gli stessi, con tre mostri qualunque
 ##   --ranked=a,b,c  "classifica" su altri tre mostri
 ## Va lanciata con --headless --fixed-fps 60.
 
@@ -850,8 +851,8 @@ func _stroll(monster: int, n: int) -> Vector2:
 # I tre che si provano, tutti allo stadio che tiene tre frutti.
 func _grown(stage: int) -> void:
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--crew="):
-			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false)
+		if arg.begins_with("--crew=") or arg.begins_with("--squad="):
+			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false) if arg.begins_with("--crew=") else arg.trim_prefix("--squad=").split(",")
 			for monster: int in crew.size():
 				_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % crew[monster]), 1, null)
 			_listen()
@@ -907,6 +908,9 @@ func _test_peso() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--half="):
 			sets = [[]] + (sets.slice(1, 5) if arg.ends_with("0") else sets.slice(5))
+		# --meal=a*+b*: solo quello.
+		if arg.begins_with("--meal="):
+			sets = [[], Array(arg.trim_prefix("--meal=").split("+"))]
 	var plain: float = 0.0
 	for names: Array in sets:
 		_crowd(300)  # tutta intera ogni volta: chi viene prima la sfoltisce
