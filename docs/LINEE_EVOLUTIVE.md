@@ -198,6 +198,8 @@ Passate dallo script: **l'occhio si legge in tutti e tre**, ed è la cosa che le
 
 ## 3. Terra — Talpa-geode (seconda linea, fatta)
 
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** tre grandi artigli per zampa davanti, trivella sporgente, cristalli blu e viola in fila sulla schiena, corazza ocra. Davide: "Sostituisci tutti e 6". È nel gioco, col suo scheletro, dal 2026-12-29. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
+
 ### L'idea: un mostro col corpo di pietra che si apre
 
 Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, una talpa dal naso a stella, era "solo una talpa"). La talpa-geode è un mostro fatto di due materie: **testa e zampe sono di talpa, pelose e calde; il corpo è un geode**, una pietra tonda che dentro è cava e piena di cristalli. Crescendo il geode si crepa e poi si spacca, e i cristalli escono.
@@ -481,6 +483,8 @@ Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo 
 **Cosa controllare dopo ogni ritocco:** lo stile è rimasto lo stesso (pixel della stessa grandezza, stesso contorno)? Il resto dell'immagine è rimasto uguale? Se lo strumento ha ridisegnato tutto, si scarta e si riprova con una richiesta più corta.
 
 ## 7. Metallo — Tartaruga alligatore cyborg (quinta linea, fatta)
+
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** muso più lungo con la bocca spalancata, esca bianca, placche rialzate sul guscio, coda a segmenti che si alza con un aculeo in punta. È nel gioco, col suo scheletro, dal 2026-12-29. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: una tartaruga che diventa macchina
 
@@ -1009,6 +1013,8 @@ young fire metal beetle monster, bigger round chunky armored beetle standing hig
 
 ## 13. Natura / Corruzione — Coniglio dalla maschera (fatta)
 
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** maschera pallida di legno coi denti a zig-zag, rami fioriti come corna, orecchie di foglia, tre artigli per mano, coda di vertebre con un solo aculeo rosa. L'ombra a terra è tolta dallo script. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
+
 ### L'idea: il coniglio carino che non si toglie più la maschera
 
 Idea di Davide (2026-12-02): "qualcosa come il coniglio di *Donnie Darko*". Quel coniglio è un personaggio di un film, quindi **non si rifà**: niente maschera argentata, niente denti scoperti alla sua maniera, niente costume. Si prende **l'atmosfera**: un coniglietto carino che crescendo diventa alto, umanoide e inquietante, con una maschera e un sorriso storto.
@@ -1128,6 +1134,8 @@ Change only the red outline around the white mane: make it dark green or dark gr
 ---
 
 ## 15. Fulmine / Terra — Lombrico-folgorite (fatta)
+
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** la testa è una bocca tonda piena di luce con una corona di raggi a saetta, due occhietti bianchi, segmenti percorsi da scariche, zampe di roccia alla base. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: il verme che il fulmine trasforma in vetro
 
@@ -1660,6 +1668,8 @@ Davide ha generato due immagini e le tiene **così come sono** ("l'axotol va ben
 ---
 
 ## 21. Acqua → Natura — Cavalluccio marino (proposta, 2026-12-04)
+
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** corpo di steli intrecciati attorno alle scaglie blu, fiore azzurro sul dorso, foglie lunghe e separate, stami in testa, coda a spirale ben visibile. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: il cavalluccio diventa un'alga in fiore
 
@@ -2282,6 +2292,8 @@ Generate da Davide coi prompt qui sopra, senza riferimenti (lo stadio 3 col prom
 
 ## 29. Corruzione → Aria — Cuculo (fatta, 2026-12-07)
 
+**Stadi 2 e 3 ridisegnati (approvati da Davide il 2026-12-28, "Sostituisci il cuculo": valgono questi):** il 2 è tozzo, in piedi con le ali chiuse e la coda alzata, becco scuro spalancato, cresta a punta e due lunghi filamenti rosa che pendono dal becco; occhio azzurro cerchiato di rosa. Il 3 è in volo, becco lungo e curvo, collare di piume a fiore bianche e blu notte, guancia e filamenti rosa acceso, ali e coda azzurre, zampe raccolte. Originali in `art/concept/bozze/restyling/`. Dove il testo sotto descrive gli stadi di prima (occhi rossi compresi), vale questa riga.
+
 ### L'idea: il pulcino impostore che si traveste da rapace
 
 Idea di Claude (Davide: "trova altre idee"). Il cuculo è l'inganno fatto uccello: depone l'uovo nel nido di altri, e il pulcino, più grande dei fratelli, li butta fuori e si fa nutrire dai genitori adottivi con una **bocca enorme spalancata** ([Cambridge](https://www.cam.ac.uk/research/news/cheating-birds-mimic-host-nestlings-to-deceive-foster-parents)). Da adulto ha il petto a strisce e le ali a punta dello sparviero: gli uccellini lo scambiano per un rapace (esperimento di Davies e Welbergen, 2008: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2587796), [National Geographic](https://www.nationalgeographic.com/science/article/cuckoos-mimic-hawks-to-fool-small-birds)). La Corruzione è l'inganno (il rosa della bocca che chiede); l'Aria arriva con le ali da rapace. Il Ritorno: il cuculo migra e torna ogni primavera.
@@ -2332,6 +2344,8 @@ Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte, conf
 ---
 
 ## 30. Aria → Metallo — Martin pescatore (fatta, 2026-12-08)
+
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** blu acciaio, collo lungo con la gola bianca, cresta di piume lucide, un'ala di piume d'acciaio blu sovrapposte al posto del mantello di lame grigie. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: l'azzurro che non è un colore
 
@@ -2769,6 +2783,8 @@ Generate da Davide. Concept in `art/concept/rana_1..3.png`, sprite in `art/sprit
 ---
 
 ## 35. Corruzione → Terra — Gipeto armato d'ossa (fatta, 2026-12-26)
+
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** avvoltoio massiccio in piedi, piume nere, becco d'osso ricurvo e aperto, cresta di lunghe spine ossee all'indietro, costole chiare sul petto rosa, ala vicina alzata col gomito d'osso, coda di penne lunghe. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
 
 ### L'idea: il mangiatore d'ossa che si arma di ciò che resta
 

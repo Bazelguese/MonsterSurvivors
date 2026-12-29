@@ -7,14 +7,17 @@ extends RefCounted
 ## Soccorre: una luce tiene in piedi il bersaglio. Il disegno è quello che la
 ## mossa ha già. Come DuelMoments è un pezzo del regista, non un sistema a parte:
 ## lo crea DuelStage. Tempi e misure in data/config/duel_stage.tres, "Interventi".
-## Dal primo all'ultimo colpo del boss la camera è ferma: l'inquadratura si
-## sceglie prima, con dentro il bersaglio, chi aiuta e il boss.
+## Dal primo all'ultimo colpo del boss la camera è ferma, o con DuelFlow gira piano:
+## l'inquadratura si sceglie prima, con dentro il bersaglio, chi aiuta e il boss, e i
+## colpi aspettano che ci sia arrivata.
 
 const Style = DuelIntervention.Style
 const Glow = DuelSparks.Kind
 const NOBODY: int = -2
 ## Per una mossa senza il suo intervento, come nel duello.
 const SPARE: DuelIntervention = preload("res://data/duel_moves/default_intervention.tres")
+## In quanti passi si cerca da dove guardare chi aiuta, se è troppo lontano per andargli addosso.
+const PASS_STEPS: int = 10
 
 var stage: DuelStage
 
@@ -72,14 +75,7 @@ func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int, there:
 		# Il boss è già addosso a qualcuno: si va dritti dove colpirà.
 		stage.look(stage.blow_view(_seen_from()), config.help_charge + config.help_move, _seen_from(), fighter)
 	elif config.flow != null:
-		# Se il bersaglio è lontano la camera parte un po' prima di chi aiuta, per non correre.
-		var near: DuelShot = stage.with_face(stage.shot_on(config.confirm_shot, fighter), true)
-		var ends: float = config.help_charge + config.help_move
-		var needs: float = config.flow.seconds_for(near, stage.blow_view(_seen_from()))
-		var leaves: float = clampf(ends - needs, clampf(config.flow.seconds_for(stage.camera().place(), near), config.help_charge * 0.4, config.help_charge), config.help_charge)
-		# E se non basta (un boss che si guarda più da lontano) finisce di arrivare un po' dopo.
-		ends = clampf(leaves + needs, ends, ends + config.flow.settle)
-		stage.travel([near, stage.blow_view(_seen_from())], PackedFloat32Array([leaves, ends]), _seen_from(), fighter)
+		_pass_by(fighter)
 		stage.camera().steer(-1.0)
 	else:
 		stage.look(stage.shot_on(config.confirm_shot, fighter), config.help_charge * 0.8, fighter)
@@ -87,7 +83,42 @@ func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int, there:
 	stage.sparks().flash(Glow.DRAW, figure.middle(), color, figure.side * 1.7, config.help_charge * 1.2)
 	stage.sparks().flash(Glow.RING, figure.middle(), color, figure.side * 1.4, 0.3, config.help_charge)
 	stage.later(config.help_charge, _go)
-	stage.occupy(config.help_charge + config.help_move)
+	# I colpi partono quando la camera è dove si vedranno: se no correrebbe ancora mentre arrivano.
+	stage.occupy(maxf(config.help_charge + config.help_move, stage.camera().time_left()))
+
+
+# La camera va da chi aiuta, che si carica, a dove si vedranno i colpi, in un movimento solo. Se lui è tanto lontano
+# che dovrebbe correre non gli va proprio addosso: passa un po' spostata verso i colpi, solo quanto basta.
+func _pass_by(fighter: int) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var close: DuelShot = stage.with_face(stage.shot_on(config.confirm_shot, fighter), true)
+	var goal: DuelShot = stage.blow_view(_seen_from())
+	var here: DuelShot = stage.camera().place()
+	var ends: float = config.help_charge + config.help_move
+	var best: Array[DuelShot] = []
+	var times: PackedFloat32Array = PackedFloat32Array()
+	var least: float = INF
+	for k: int in PASS_STEPS:
+		var by: DuelShot = close
+		if k > 0:
+			by = DuelShot.between(close, goal, float(k) / PASS_STEPS)
+			by.source = close.origin()
+		var there: float = config.flow.seconds_for(here, by)
+		var needs: float = config.flow.seconds_for(by, goal)
+		# Lo lascia quando parte lui, o un po' prima se la strada che resta è lunga; se non basta divide
+		# il tempo fra i due tratti secondo quanto sono lunghi.
+		for leaves: float in [maxf(ends - needs, there), ends * there / maxf(there + needs, 0.01)]:
+			var when: PackedFloat32Array = PackedFloat32Array([clampf(leaves, config.help_charge * 0.4, config.help_charge), ends])
+			var haste: float = stage.camera().haste_of([by, goal], when)
+			if haste < least:
+				least = haste
+				best = [by, goal]
+				times = when
+			if least <= 1.0:
+				break
+		if least <= 1.0:
+			break
+	stage.travel(best, times, _seen_from(), fighter)
 
 
 ## Si incassa: nessuna scena.

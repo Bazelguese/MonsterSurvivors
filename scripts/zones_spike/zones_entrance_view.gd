@@ -41,6 +41,9 @@ var _bars: float = 0.0
 var _named: float = -1.0
 var _torn: float = -1.0
 var _eyes_lit: float = 1.0
+# Quanto è nero lo schermo: per l'inquadratura, e perché lo chiede la soglia (ZonesThreshold).
+var _shut: float = 0.0
+var _dim: float = 0.0
 
 
 func _ready() -> void:
@@ -89,7 +92,7 @@ func _process(delta: float) -> void:
 	if _named >= 0.0:
 		_named += delta
 	_draw_all()
-	if not _playing and _share <= 0.0 and _bars <= 0.0:
+	if not _playing and _share <= 0.0 and _bars <= 0.0 and _dim <= 0.0:
 		_sheet.visible = false
 		_light.visible = false
 		_named = -1.0
@@ -144,9 +147,10 @@ func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2, way: Vector2
 
 
 func on_shot_moved(seconds: float) -> void:
-	_black.color.a = 0.0 if _shot.opens_in <= 0.0 else 1.0 - smoothstep(0.15, 1.0, seconds / _shot.opens_in)
+	_shut = 0.0 if _shot.opens_in <= 0.0 else 1.0 - smoothstep(0.15, 1.0, seconds / _shot.opens_in)
 	if _shot.black.y > 0.0 and seconds >= _shot.black.x and seconds < _shot.black.y:
-		_black.color.a = 1.0
+		_shut = 1.0
+	_black.color.a = maxf(_shut, _dim)
 	var dimmed: float = 1.0 if _shot.dark_when.y <= 0.0 else smoothstep(_shot.dark_when.x, _shot.dark_when.y, seconds)
 	_paint.set_shader_parameter(&"dark", lerpf(_shot.dark.x, _shot.dark.y, dimmed))
 	_paint.set_shader_parameter(&"glow", _eyes_lit * lerpf(_shot.glow.x, _shot.glow.y, clampf(seconds / _shot.seconds, 0.0, 1.0)))
@@ -171,13 +175,32 @@ func on_name_shown() -> void:
 func on_closed(at_once: bool) -> void:
 	_playing = false
 	_scarf.visible = false
-	_black.color.a = 0.0
+	_shut = 0.0
 	if at_once:
 		_share = 0.0
 		_bars = 0.0
 		_named = -1.0
 		_sheet.visible = false
 		_light.visible = false
+
+
+## Da ZonesThreshold: lo schermo si fa nero (1) o torna.
+func on_dimmed(amount: float) -> void:
+	_dim = amount
+	if amount > 0.0:
+		_sheet.visible = true
+	_draw_all()
+
+
+## Da ZonesThreshold: la soglia non si guarda più, la sciarpa resta dov'è.
+func on_threshold_closed() -> void:
+	on_closed(true)
+	_scarf.visible = _torn < 0.0
+
+
+## Quanto è nero lo schermo (per le prove).
+func shown_black() -> float:
+	return maxf(_shut, _dim) if _sheet.visible else 0.0
 
 
 ## Quanto si vede la luce della scena, e se c'è la sciarpa (per le prove).
@@ -239,6 +262,7 @@ func _draw_all() -> void:
 	_top.size = Vector2(screen.x, band)
 	_bottom.position = Vector2(0.0, screen.y - band)
 	_bottom.size = Vector2(screen.x, band)
+	_black.color.a = maxf(_shut, _dim)
 	_black.position = Vector2.ZERO
 	_black.size = screen
 	var shown: float = 0.0 if _named < 0.0 else clampf(_named / NAME_IN, 0.0, 1.0) * clampf(_share * 3.0 - 2.0, 0.0, 1.0)
