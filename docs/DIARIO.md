@@ -6891,3 +6891,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Corretto per strada**: guardando i filmati, qualcuno da svenuto restava sospeso; sistemati i nuovi e tre di quelli già approvati (Nefalena, Ciclomeda, Crisalume). Ora c'è un controllo apposta, e passano tutti e 84.
 - Giudizio di Davide, 2026-12-28: "Vanno bene, continua".
 - **Resta**: i nomi delle linee nuove (li sceglie lui), i gruppi 6, 7 e 8. In `formica_3.png` c'è un buchino trasparente nell'occhio: lo scheletro lo riempie, il disegno va corretto quando la formica entrerà nel gioco.
+
+## 2026-12-29 — Scheletri: gruppi 6 e 7, e i disegni nuovi
+
+- **Fatto**: 24 mostri nuovi con ossa e 21 movimenti (cuculo, martin pescatore, istrice, lucciola; ghepardo, rana, gipeto, bruco), solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo). Del gruppo 8 ci sono già grillo, canocchia e casuario.
+- **Disegni nuovi** ("Sostituisci tutti e 6", "Sostituisci il cuculo"): i nove del giro di restyling hanno preso il posto dei vecchi, con ossa e movimenti rifatti. Due sono nel gioco, Drusore e Fortezzuga: disegno, scheletro, muso, sella e occhi. Prove passate: ossa nel duello e in partita, sella, smalto, patto, bivacco.
+- **Corretto**: gli occhi rossi dei corrotti di Furetto 2, Colibrì 3 e Squalo 3 stavano dove li avevano i disegni vecchi. Guardando i filmati, Bruco 2 da svenuto sembrava a occhio aperto.
+- **Resta**: il diavolo spinoso, il giudizio di Davide sui due video, i nomi delle linee nuove (li sceglie lui).

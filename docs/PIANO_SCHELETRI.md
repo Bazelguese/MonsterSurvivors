@@ -157,9 +157,9 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
 | 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4") |
 | 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | **fatto il 2026-12-28** (Davide: "Vanno bene, continua") |
-| 6 | cuculo, martin pescatore, istrice, lucciola | in corso dal 2026-12-28 |
-| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | cominciato il 2026-12-28 (ghepardo e rana) |
-| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | |
+| 6 | cuculo, martin pescatore, istrice, lucciola | **fatto il 2026-12-29** (video mandato, si aspetta il giudizio) |
+| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | **fatto il 2026-12-29** (video mandato, si aspetta il giudizio) |
+| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | fatti grillo, canocchia e casuario; il diavolo spinoso è in corso |
 
 Davide, il 2026-12-28, giudicata la revisione: "aggiungi anche tutti gli altri che mancano". Quindi 16 linee e non 12: le quattro del gruppo 8 allora non c'erano. Dopo ogni gruppo gli si manda il video, ma si va avanti senza aspettare.
 
@@ -204,6 +204,23 @@ Aggiunti col gruppo 5 (i nomi li sceglie Davide: per ora "Elefante 1, 2, 3"):
 - **Upupa** (parti comuni in `rig_hoopoe.py`): il pulcino (`rig_hoopoe_chick.py`) becchetta e apre la cresta a ventaglio; la seconda (`rig_hoopoe_dancer.py`) balla e tira di scherma col becco; la terza (`rig_hoopoe_sun.py`) ha un girasole attorno al viso che si chiude e risboccia.
 - **Formica corazzata** (conti in `rig_ant.py`: dove tocca terra ogni guscio): la piccola (`rig_ant_baby.py`) tasta tutto con le antenne; l'operaia (`rig_ant_worker.py`) pinza e sega; il soldato (`rig_ant_soldier.py`) usa la testa come un maglio.
 - **Chi sviene poggia a terra.** Guardando i filmati, qualcuno da svenuto restava sospeso con la sua ombra sotto (anche Nefalena, Ciclomeda e Crisalume, già approvati: corretti). Sui fogli verdi non si vede, perché lì il terreno non c'è. Ora lo controlla la vetrina ("alla fine poggia a terra", `_check_lying` di `rig_test.gd`), e per chi sta sospeso c'è `lay_down` in `rig_float.py`.
+
+Aggiunti coi gruppi 6, 7 e 8 (anche questi hanno nomi provvisori, "Cuculo 1, 2, 3"; chi è e come si muove ognuno sta nella prima riga del suo file di gesti):
+
+- **Cuculo** (penne in `rig_cuckoo_plumes.py`, ognuna un pezzo suo; filamenti in `rig_cuckoo_hang.py`): il pulcino che pretende (`rig_cuckoo_brat.py`), l'impostore che recita (`rig_cuckoo_actor.py`), il gran bugiardo col collare a fiore (`rig_cuckoo_hawk.py`).
+- **Martin pescatore:** il becco gli pesa e lo comanda (`rig_martin_heavy.py`), la testa inchiodata nell'aria mentre il corpo gira (`rig_martin_aim.py`), il maestro di spada (`rig_martin_blade.py`).
+- **Istrice** (`rig_quills.py`: tenere a terra un corpo pieno di aculei): palla di pelo miope (`rig_quill_pup.py`), sonagliere in armatura (`rig_quill_rattle.py`), temporale che cammina (`rig_quill_storm.py`).
+- **Lucciola** (`rig_firefly.py`: quanto è accesa la lampada): lampeggia per farsi capire (`rig_firefly_baby.py`), parla a punti e linee e si sposta al buio (`rig_firefly_signal.py`), inganna stando ferma (`rig_firefly_lure.py`).
+- **Ghepardo:** finge di essere arrabbiato (`rig_cheetah_cub.py`), non sa stare fermo (`rig_cheetah_dash.py`), la calma prima del lampo (`rig_cheetah_calm.py`).
+- **Rana:** il girino e la sua coda (`rig_rana_1.py`), chi si sforza di meditare (`rig_frog_zen.py`), il rospo che muove l'aria e non se stesso (`rig_toad_wind.py`).
+- **Gipeto** (`rig_vulture.py`: un'ala aperta fatta di braccio e penne a dita): il becchino dalla testa troppo pesante (`rig_vulture_chick.py`), il ragazzo che si crede re (`rig_vulture_king.py`), il cavaliere d'ossa (`rig_vulture_knight.py`).
+- **Bruco di ferro:** uno stomaco con gli occhi (`rig_grub_glutton.py`), la crisalide su una punta sola (`rig_chrysalis_iron.py`), l'arma appena sveglia (`rig_mantis_scythes.py`).
+- **Grillo** (`rig_cricket.py`: la zampa da salto a Z): la molla che non si dosa (`rig_cricket_spring.py`), il lottatore (`rig_cricket_wrestler.py`), il campione che canta (`rig_cricket_singer.py`).
+- **Canocchia** (`rig_mantis.py`: la bolla che scoppia davanti al pugno): il cucciolo coi pugni più forti di lui (`rig_mantis_hatch.py`), il pugile (`rig_mantis_boxer.py`), il campione che parla col ventaglio (`rig_mantis_champion.py`).
+- **Casuario** (`rig_cassowary.py`): il pulcino serissimo (`rig_cassowary_chick.py`), il corridore con la testa ferma (`rig_cassowary_runner.py`), l'ariete corazzato (`rig_cassowary_ram.py`).
+- **L'occhio chiuso è pelle con una riga sola.** Se della palpebra resta il cerchio, da svenuti sembra un occhio aperto, una vite o un cartello di divieto (visto su Gipeto 1 e Bruco 2): la palpebra ha il colore di ciò che le sta attorno e copre anche il bordo dell'occhio. Sui fogli in piccolo non si nota: si guarda nel filmato, sulla posa da svenuto.
+- **Forellini.** `patches()` di `rig_core.py` lavora a un terzo della risoluzione e salta i buchi di un pixel: vanno chiusi nella ricetta. Contati su tutti i fogli dei pezzi; restano 28 in `cervo_3` e 27 in `clamidosauro_2`, solo contati, da guardare se un giorno si vedono.
+- **I terzi stadi ridisegnati sono tutti nel progetto (2026-12-29)**, con le loro ossa. Cambiando un disegno del gioco cambiano insieme anche `face_rect` e `saddle_point` (`data/monsters/`) e la sua voce in `data/config/eyes.tres`: quest'ultima era rimasta vecchia per Furetto 2, Colibrì 3 e Squalo 3, col rosso degli occhi corrotti fuori posto (corretti).
 
 ## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
 
