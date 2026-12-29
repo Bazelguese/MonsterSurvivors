@@ -381,11 +381,16 @@ func _paint_card(row: int) -> void:
 	# Con tanti segni insieme la reazione tiene solo il suo nome: rimpicciolire non basta.
 	if _tags_width(tags, TAG_SMALL) > right + 8.0 - tag_x and signs.has(DuelHudState.Sign.REACTION):
 		tags[signs.find(DuelHudState.Sign.REACTION)][0] = state.reactions[row]
+	# Con tanti frutti le loro frasi vanno a capo nella nota, e il segno dice solo che ci sono.
+	var note: String = state.note_text(row)
+	if _tags_width(tags, OUTCOME_SMALLEST) > right + 8.0 - tag_x and signs.has(DuelHudState.Sign.ORDER) and state.boosts[row].contains(DuelFruits.WORD):
+		tags[signs.find(DuelHudState.Sign.ORDER)][0] = state.sign_text(row, DuelHudState.Sign.ORDER, false)
+		note = state.boosts[row] if note.is_empty() else "%s · %s" % [note, state.boosts[row]]
 	while tag_size > OUTCOME_SMALLEST and _tags_width(tags, tag_size) > right + 8.0 - tag_x:
 		tag_size -= 1
 	for tag: Array in tags:
 		tag_x += _tag(Vector2(tag_x, top + 134.0), tag[0], tag[1], tag_size) + 9.0
-	_paint_note(state.note_text(row), Vector2(CARD_LEFT - 2.0, top + 102.0), right - CARD_LEFT - 6.0, 2 if not signs.is_empty() else 3)
+	_paint_note(note, Vector2(CARD_LEFT - 2.0, top + 102.0), right - CARD_LEFT - 6.0, 2 if not signs.is_empty() else 3)
 
 
 # La nota intera, a capo, più grande che si può in tante righe.

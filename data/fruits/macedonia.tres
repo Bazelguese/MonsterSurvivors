@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+draws = 1
+duel_count = 1
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+draws = 2
+duel_count = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Macedonia"
+horde_text = "ogni volta hanno l'effetto di un frutto a caso"
+duel_text = "ogni giro l'effetto di un frutto a caso"
+part = 6
+page = 6
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+body = 4
+duel = 37

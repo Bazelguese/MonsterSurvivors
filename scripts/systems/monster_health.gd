@@ -43,6 +43,8 @@ signal monster_rescued(monster: int, guardian: int)
 signal attack_swallowed(monster: int)
 ## Si ha un mostro solo in tutto (campo, riserva e chi è via), o non più.
 signal lone_changed(alone: bool)
+## Un mostro a vita piena ha succhiato altra vita: va al domatore (quota della sua).
+signal tamer_fed(share: float)
 ## Mal comune: sharer ha preso metà del colpo al posto di monster.
 signal pain_shared(monster: int, sharer: int)
 
@@ -113,6 +115,8 @@ func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0 or config == null:
 		return
 	_clock += sim_delta
+	for i: int in _drained.keys():
+		_drained[i] = maxf(_drained[i] - _drain_most.get(i, 0.0) * sim_delta, 0.0)
 	for i: int in _share_wait:
 		_share_wait[i] -= sim_delta
 	for i: int in _life.size():
@@ -294,6 +298,33 @@ func on_monster_healed(monster: int, share: float) -> void:
 	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
 		return
 	_set_life(monster, minf(_max_life[monster], _life[monster] + _max_life[monster] * share))
+
+
+## Per mostro: quanta vita ha succhiato da poco (quota della sua), quanta ne può succhiare al secondo, e
+## quella da dare al domatore, che ne vuole almeno un centesimo per volta.
+const TAMER_SIP: float = 0.01
+var _drained: Dictionary[int, float] = {}
+var _drain_most: Dictionary[int, float] = {}
+var _tamer_sip: float = 0.0
+
+
+## Da collegare al segnale fruit_drained dell'orda: a monster torna amount di vita, mai più di most (quota
+## della sua) al secondo; se è già a vita piena beve il domatore.
+func on_fruit_drained(monster: int, amount: float, most: float) -> void:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
+		return
+	_drain_most[monster] = most
+	var share: float = minf(amount / _max_life[monster], most - _drained.get(monster, 0.0))
+	if share <= 0.0:
+		return
+	_drained[monster] = _drained.get(monster, 0.0) + share
+	if _life[monster] < _max_life[monster]:
+		on_monster_healed(monster, share)
+		return
+	_tamer_sip += share
+	if _tamer_sip >= TAMER_SIP:
+		tamer_fed.emit(TAMER_SIP * floorf(_tamer_sip / TAMER_SIP))
+		_tamer_sip = fmod(_tamer_sip, TAMER_SIP)
 
 
 ## Cura l'alleato scelto (Lecca ferite) di share della sua vita massima; se è a

@@ -35,6 +35,8 @@ signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: floa
 ## Prima e dopo il disegno di un colpo del boss: va visto allo specchio, perché i disegni
 ## nascono per colpire da sinistra a destra.
 signal mirror_changed(mirrored: bool)
+## I disegni chiesti da qui in poi stanno più in alto (o in basso) di così: i colpi dei frutti.
+signal hits_raised(height: float)
 ## Un colpo è arrivato sul boss: stessi argomenti di enemies_hit dell'orda.
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Un lampo su tutto lo schermo (al massimo uno ogni flash_gap secondi): quanto
@@ -143,6 +145,9 @@ var _camera: DuelCamera
 var _shake_share: float = 1.0
 var _front: DuelFront
 var _sparks: DuelSparks
+var _fruit_view: DuelFruitView
+## Il frutto che ha appena colpito: ha il suo scoppio, il suo danno non fa il lampo.
+var _fruit_struck: String = ""
 var _acts: DuelActs = DuelActs.new(self)
 var _moments: DuelMoments = DuelMoments.new(self)
 var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
@@ -383,6 +388,7 @@ func _refresh_pace() -> void:
 	for mark: DuelFront in _marks:
 		mark.speed = pace
 	_sparks.speed = pace * world
+	_fruit_view.speed = slowed * world
 	_scenery.speed = pace * world
 	for figure: DuelFigure in _fighters + [_tamer, _boss]:
 		figure.speed = slowed
@@ -477,6 +483,11 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_sparks.name = "Sparks"
 	_root.add_child(_sparks)
 	_sparks.setup(_numbers)
+	_fruit_struck = ""
+	_fruit_view = DuelFruitView.new()
+	_fruit_view.name = "Fruits"
+	_root.add_child(_fruit_view)
+	_fruit_view.setup(self, _numbers)
 	_tamer = DuelTamer.new()
 	_tamer.name = "Tamer"
 	_root.add_child(_tamer)
@@ -546,6 +557,7 @@ func _on_view_changed(tilt: float, turn: float) -> void:
 	for figure: DuelFigure in _fighters + [_tamer, _boss] + _mounds.values():
 		figure.face(upright, turn)
 	_sparks.face(_basis)
+	_fruit_view.face(_basis)
 	for ring: MeshInstance3D in _all_rings():
 		_face_ring(ring)
 	_place_rings()
@@ -834,6 +846,11 @@ func on_support_aimed(target: int) -> void:
 	_acts.aim_support(target - 1)
 
 
+## Da collegare al segnale base_look_told del duello: come i frutti cambiano il suo attacco base.
+func on_base_look_told(_fighter: int, look: FruitRecipe) -> void:
+	_acts.dress_base(look)
+
+
 ## Da collegare al segnale action_confirmed del duello: il domatore dà
 ## l'ordine, il mostro si carica e la sua coreografia parte.
 func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_boss: bool) -> void:
@@ -1003,6 +1020,16 @@ func camera() -> DuelCamera:
 	return _camera
 
 
+func fruit_view() -> DuelFruitView:
+	return _fruit_view
+
+
+## Il disegno del mostro allo stadio di adesso, e se va specchiato: {face, mirrored}.
+func picture_of(fighter: int) -> Dictionary:
+	var data: MonsterData = _setup.fighters[fighter].monster
+	return {"face": data.sprite_at(_stages[fighter] - 1), "mirrored": not _faces_right(data, _stages[fighter] - 1)}
+
+
 func boss_figure() -> DuelBoss:
 	return _boss
 
@@ -1045,6 +1072,13 @@ func move_of(fighter: int, choice: int) -> TechniqueData:
 	if _setup == null or fighter < 0 or fighter >= _setup.fighters.size() or choice <= 0 or choice > _setup.fighters[fighter].moves.size():
 		return null
 	return _setup.fighters[fighter].moves[choice - 1]
+
+
+## Com'è fatto l'attacco base del mostro (null = non ha un colpo disegnato).
+func base_shot_of(fighter: int) -> BaseShotData:
+	if not _numbers.base_hits or _setup == null or fighter < 0 or fighter >= _setup.fighters.size():
+		return null
+	return _setup.fighters[fighter].monster.base_shot
 
 
 ## Il domatore e i mostri in piedi.
@@ -1313,7 +1347,32 @@ func on_boss_state_damage(kind: String, _damage: int) -> void:
 	if kind == _answered:
 		_answered = ""
 		return
+	if kind == _fruit_struck:
+		_fruit_struck = ""
+		return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
+
+
+## Da collegare al segnale fruits_left_changed del duello: quello che gli attacchi base coi frutti
+## hanno lasciato sul campo.
+func on_fruits_left_changed(left: Array[DuelFruits.Mark]) -> void:
+	_fruit_view.on_left_changed(left)
+
+
+## Da collegare al segnale fruit_incoming del duello: stanno per colpire da sole.
+func on_fruit_incoming(marks: Array[DuelFruits.Mark]) -> void:
+	occupy(_fruit_view.incoming(marks))
+
+
+## Da collegare al segnale fruit_struck del duello: il suo scoppio al posto del lampo.
+func on_fruit_struck(mark: DuelFruits.Mark) -> void:
+	_fruit_struck = mark.fruit.display_name
+	_fruit_view.struck(mark)
+	if mark.fruit.duel == FruitData.Duel.RETURN:
+		# Lo prende alle spalle.
+		_boss.react(_numbers.reactions[DuelMoveData.Reaction.PUSH], -_numbers.line(), _numbers.again_strength, 1.0)
+	else:
+		_boss.shake(_numbers.boss_shake * 0.4, 0.0)
 
 
 ## Da collegare al segnale move_struck del duello: un colpo che torna senza danno,
@@ -1460,12 +1519,16 @@ func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
 
 ## Il colpo disegnato per il duello, addosso al boss e in scala con lui (a terra
 ## è più basso, e il disegno anche); scaling lo
-## allarga, aside lo sposta di lato lungo lo schermo.
-func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0) -> void:
+## allarga, aside lo sposta di lato lungo lo schermo, rise lo alza.
+func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0, rise: float = 0.0) -> void:
 	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
 	var at: Vector2 = _flat(_alarm.place() + toward * _numbers.hit_ahead + _basis.x * aside)
-	var size: float = _boss.side * _numbers.hit_size_share * scaling * lerpf(_boss.rest_squash.y, 1.0, 0.35)
-	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
+	var low: float = lerpf(_boss.rest_squash.y, 1.0, 0.35)
+	if rise != 0.0:
+		hits_raised.emit(rise * low)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _boss.side * _numbers.hit_size_share * scaling * low, color, TechniqueData.Vfx.AUTO, sheet)
+	if rise != 0.0:
+		hits_raised.emit(0.0)
 
 
 ## Un disegno in piedi in un punto del campo, grande size, un passo verso la camera.
@@ -2481,6 +2544,7 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 ## Da collegare al segnale duel_ending del duello: la scena finale. Quello che
 ## stava per succedere non succede più.
 func on_duel_ending(won: bool) -> void:
+	_fruit_view.clear()
 	_moods.relax()
 	_moods.hush()
 	_camera.release()

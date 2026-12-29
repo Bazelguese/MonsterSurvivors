@@ -968,6 +968,7 @@ staged_changed ZonesEntrance TargetMarks on_staged_changed
 staged_changed ZonesEntrance AttackEffects on_staged_changed
 staged_changed ZonesEntrance VolumeEffects on_staged_changed
 staged_changed ZonesEntrance Projectiles on_staged_changed
+staged_changed ZonesEntrance FruitShots on_staged_changed
 staged_changed ZonesEntrance HitEffects on_staged_changed
 staged_changed ZonesEntrance Pickups on_staged_changed
 staged_changed ZonesEntrance BrambleView on_staged_changed

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+copies = 2
+tie_share = 0.5
+duel_amount = 0.5
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+copies = 2
+tie_share = 1.0
+duel_amount = 0.75
+
+[resource]
+script = ExtResource("1")
+display_name = "Ciliegemelle"
+horde_text = "sono due, legati da un picciolo che taglia"
+duel_text = "un compagno aggiunge metà del suo attacco"
+part = 0
+page = 0
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+layout = 3
+duel = 11
