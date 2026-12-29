@@ -7,13 +7,13 @@ extends SceneTree
 
 const CHART: TypeChart = preload("res://data/types/chart.tres")
 const ZONES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
-const STATS: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica"]
+const STATS: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica", "Affinità"]
 const GESTURES: PackedStringArray = ["", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
 const SHAPES: PackedStringArray = ["linea", "cerchio", "cono", "senza mira"]
 const KINDS: PackedStringArray = ["", "firma", "elemento", "corpo"]
 const PARTS: PackedStringArray = ["", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici"]
 const FEATS: PackedStringArray = ["", "colpi finali a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti"]
-const BASE_ATTACKS: PackedStringArray = ["proiettile", "colpo a terra", "cono", "colpo che insegue", "scintilla che rimbalza", "radici", "getto", "scoppio", "artigli", "scia"]
+const BASE_ATTACKS: PackedStringArray = ["proiettile", "colpo a terra", "cono", "colpo che insegue", "scintilla che rimbalza", "radici", "getto", "scoppio", "artigli", "scia", "sguardo da lontano", "scheggia vicino al domatore"]
 
 
 func _initialize() -> void:
@@ -95,13 +95,37 @@ func _move(m: TechniqueData, owner: MonsterData, stage: int) -> Dictionary:
 	}
 
 
+# Come si dice l'impresa: le prime con FEATS, quelle dei mostri entrati dopo qui.
+func _feat(stage: StageData) -> String:
+	var n: int = stage.evolution_count
+	var move: String = stage.feat_technique.display_name if stage.feat_technique != null else "una mossa"
+	match stage.evolution_feat:
+		StageData.Feat.ELITE_FINAL_BLOW:
+			return "con il colpo finale a un élite" if n == 1 else "con %d colpi finali a un élite" % n
+		StageData.Feat.OMENS_PLACED: return "con %d presagi" % n
+		StageData.Feat.ELITE_APPEARS: return "quando compare un élite"
+		StageData.Feat.GAUGE_FILLED: return "con la riserva piena %d volte" % n
+		StageData.Feat.BURNED_NEARBY: return "con %d caduti nel fuoco vicino" % n
+		StageData.Feat.TECHNIQUE_STRIKES: return "con %d colpi di %s" % [n, move]
+		StageData.Feat.RIDDLES_SOLVED: return "con %d enigmi risolti" % n
+		StageData.Feat.GAUGE_GAINED: return "con %d anelli accesi" % n
+		StageData.Feat.GAUGE_SPENT_FULL: return "con la firma lanciata da piena %d volte" % n
+		StageData.Feat.ARMOR_BROKEN: return "con %d armature rotte" % n
+		StageData.Feat.CORRUPTED_HIGH: return "con %d corrotti col sorriso largo" % n
+		StageData.Feat.SEEDS_SOWN: return "con %d semi" % n
+		StageData.Feat.FLOWERS_GROWN: return "con %d denti di leone" % n
+	if stage.evolution_feat < FEATS.size():
+		return "con %d %s" % [n, FEATS[stage.evolution_feat]]
+	return "con %d imprese" % n
+
+
 func _evolution(stage: StageData) -> String:
 	var fallback: String = "" if stage.fallback_level <= 0 else ", o al livello %d" % stage.fallback_level
 	match stage.evolution:
 		StageData.Evolution.LEVEL:
 			return "evolve al livello %d" % stage.evolution_level
 		StageData.Evolution.FEAT:
-			return "evolve con %d %s%s" % [stage.evolution_count, FEATS[stage.evolution_feat], fallback]
+			return "evolve %s%s" % [_feat(stage), fallback]
 		StageData.Evolution.ITEMS:
 			return "evolve con %d %s%s" % [stage.evolution_count, stage.item_name, fallback]
 		StageData.Evolution.ALL_OUT_AFTER_LEVEL:
