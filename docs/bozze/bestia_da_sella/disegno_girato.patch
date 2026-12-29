@@ -1,0 +1,45 @@
+--- /home/user/MonsterSurvivors/scripts/systems/squad.gd	2026-12-28 17:34:21.755728971 +0000
++++ /tmp/claude-0/s/835221517914/scratchpad/spike/scripts/systems/squad.gd	2026-12-28 17:42:16.711757204 +0000
+@@ -1838,10 +1838,42 @@
+ 	if absf(step.dot(_screen_right)) > FACING_MIN_STEP:
+ 		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
+ 	_animate(i, data, step, sim_delta)
++	_spike_turn(i, step, sim_delta)
+ 	_world_positions[i] = _tamer_pos
+ 	saddle_changed.emit(_saddle_of(i), 1.0 if _view_sprites[i].flip_h != _faces_right(i) else -1.0)
+ 
+ 
++# PROVA USA E GETTA: il foglio gira verso dove si va.
++var _spike_yaw: float = 0.0
++var _spike_most: float = float(OS.get_environment("SPIKE_MOST"))
++var _spike_axial: float = float(OS.get_environment("SPIKE_AXIAL"))
++var _spike_back: float = float(OS.get_environment("SPIKE_BACK"))
++
++# Quanto regge ognuno (stadi 1, 2, 3): 1 = tutto.
++const SPIKE_SHARES: Dictionary = {"medusa_ciclope": [0.0, 0.0, 0.0], "colibri_vortice": [0.6, 1.0, 0.5], "lemure": [0.6, 1.0, 0.5],
++	"tasso_occhi": [0.8, 1.0, 0.6], "talpa_geode": [0.6, 0.9, 0.9], "lumaca_felce": [0.9, 0.8, 0.7]}
++
++func _spike_share(i: int) -> float:
++	var shares: Array = SPIKE_SHARES.get(monsters[i].resource_path.get_file().get_basename(), [1.0, 1.0, 1.0])
++	return shares[monsters[i].stages.find(_current_stage(i))]
++
++
++func _spike_turn(i: int, step: Vector2, sim_delta: float) -> void:
++	var sprite: Sprite3D = _view_sprites[i]
++	var ahead: Vector2 = _screen_right.rotated(-PI * 0.5)
++	var want: float = 0.0
++	if step.length() > 0.001:
++		want = clampf(rad_to_deg(atan2(step.dot(ahead), absf(step.dot(_screen_right)))), -_spike_back, _spike_most) * _spike_share(i)
++	_spike_yaw = lerpf(_spike_yaw, want, 1.0 - exp(-12.0 * sim_delta))
++	var s: float = 1.0 if sprite.flip_h != _faces_right(i) else -1.0
++	var base: Basis = CameraConfig.sprite_basis(_current_tilt(), _camera_turn)
++	var spun: Basis = Basis(Vector3.UP, deg_to_rad(_spike_yaw) * s) * base
++	var x: Vector3 = spun.x
++	var n: Vector3 = (base.z - x * base.z.dot(x)).normalized()
++	var axial: Basis = Basis(x, n.cross(x), n)
++	sprite.basis = Basis(spun.get_rotation_quaternion().slerp(axial.get_rotation_quaternion(), _spike_axial)).scaled_local(sprite.scale)
++
++
+ # Il punto della schiena segnato nel disegno, dove sta adesso.
+ func _saddle_of(i: int) -> Transform3D:
+ 	var sprite: Sprite3D = _view_sprites[i]

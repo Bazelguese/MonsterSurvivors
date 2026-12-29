@@ -247,6 +247,9 @@ config = ExtResource("wood_zones")
 [node name="ZonesFogView" parent="."]
 terrain = ExtResource("wood_terrain")
 
+[node name="ZonesBard" parent="."]
+terrain = ExtResource("wood_terrain")
+
 [node name="ZonesDay" parent="."]
 config = ExtResource("wood_zones")
 
