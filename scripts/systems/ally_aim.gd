@@ -28,6 +28,6 @@ static func can_help(target: TechniqueData.AllyTarget, caster: int, ally: int, d
 		return false
 	if ally == TechniqueData.ALLY_TAMER:
 		return target != TechniqueData.AllyTarget.MATE
-	if ReserveSystem.is_out(field, ally) or (target == TechniqueData.AllyTarget.MATE and ally == caster):
+	if ReserveSystem.is_out(field, ally) or ((target == TechniqueData.AllyTarget.MATE or target == TechniqueData.AllyTarget.OTHERS) and ally == caster):
 		return false
 	return target == TechniqueData.AllyTarget.HURT or ally >= down.size() or down[ally] == 0

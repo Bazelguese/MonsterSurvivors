@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -304,6 +304,15 @@ func _ride_checks() -> void:
 		if _horde._band[i] == 2 and (_horde._guides[i].distance_to(spring.center) > spring.radius or _horde._guided[i] == 0):
 			astray += 1
 	_check("chi arriva in un luogo mai visto si schiera lì", _horde.band_alive(2) == 8 and astray == 0, "%d fuori posto" % astray)
+	# Uno è negli artigli del pipistrello mentre la sua banda arriva: torna giù in quella nuova.
+	_horde.on_band_wanted(61, spring.center + Vector2(-20.0, 0.0), _crowd(1, 0.5), null, 0.0, 0.0)
+	_horde._prey.grab(0, _horde._pos[_horde._count - 1], 60.0, false)
+	await _frames(3)
+	var held: int = _horde._prey.count_of(0)
+	_horde.on_band_merged(61, 2)
+	_horde._prey.let_go(0)
+	await _frames(40)
+	_check("una preda che torna giù ritrova la banda in cui la sua è finita", held == 1 and _horde.band_alive(61) == 0 and _horde.band_alive(2) == 9, "%d prese, %d nella vecchia, %d nella nuova" % [held, _horde.band_alive(61), _horde.band_alive(2)])
 
 
 # --- Gli eserciti --------------------------------------------------------------------------

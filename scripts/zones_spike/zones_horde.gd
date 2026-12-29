@@ -216,16 +216,16 @@ func _ready() -> void:
 			kinds.append(_firsts[kind])
 	enemy_types = kinds
 	super()
-	_counted.resize(config.capacity)
-	_band.resize(config.capacity)
-	_post.resize(config.capacity)
-	_toss.resize(config.capacity)
-	_guided.resize(config.capacity)
-	_spared.resize(config.capacity)
-	_guides.resize(config.capacity)
-	_muddy.resize(config.capacity)
-	_trod.resize(config.capacity)
-	_woken.resize(config.capacity)
+	_counted.resize(config.capacity + HordePrey.MOST)
+	_band.resize(config.capacity + HordePrey.MOST)
+	_post.resize(config.capacity + HordePrey.MOST)
+	_toss.resize(config.capacity + HordePrey.MOST)
+	_guided.resize(config.capacity + HordePrey.MOST)
+	_spared.resize(config.capacity + HordePrey.MOST)
+	_guides.resize(config.capacity + HordePrey.MOST)
+	_muddy.resize(config.capacity + HordePrey.MOST)
+	_trod.resize(config.capacity + HordePrey.MOST)
+	_woken.resize(config.capacity + HordePrey.MOST)
 
 
 # La prima creatura di una linea: piccola, allo stadio 1, con una mossa sola.
@@ -304,10 +304,18 @@ func on_band_moved(band: int, center: Vector2) -> void:
 	_centers[band] = center
 
 
+# I numeri di tutti: chi è in campo e chi è negli artigli del pipistrello (HordePrey), che quando
+# torna giù deve ritrovare la sua banda com'è diventata.
+func _everyone() -> PackedInt32Array:
+	var all: PackedInt32Array = PackedInt32Array(range(_count))
+	all.append_array(_prey.slots())
+	return all
+
+
 ## Da collegare al segnale band_merged: chi è di una banda passa a un'altra. Di quella in cui
 ## arrivano l'orda deve già sapere centro e ordine (band_moved, band_ordered).
 func on_band_merged(from: int, to: int) -> void:
-	for i: int in _count:
+	for i: int in _everyone():
 		if _band[i] == from:
 			_band[i] = to
 			_post[i] += _centers.get(from, Vector2.ZERO) - _centers.get(to, Vector2.ZERO)
@@ -333,7 +341,7 @@ func on_band_settled(band: int) -> void:
 	_fleeing.erase(band)
 	_paces.erase(band)
 	_at_war.erase(band)
-	for i: int in _count:
+	for i: int in _everyone():
 		if _band[i] == band:
 			_calm(i)
 
@@ -382,7 +390,7 @@ func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Ar
 		_centers[bands[k]] = gathers[k]
 		_attacking[bands[k]] = false
 		_fleeing[bands[k]] = false
-	for i: int in _count:
+	for i: int in _everyone():
 		if _band[i] != from or _hp[i] <= 0.0:
 			continue
 		var best: int = -1
@@ -391,6 +399,8 @@ func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Ar
 				best = k
 		if best < 0:
 			_band[i] = -1
+			if i >= _count:
+				continue  # è negli artigli del pipistrello: ci pensa lui
 			_hp[i] = 0.0
 			_dead_pending += 1
 			continue
@@ -406,7 +416,7 @@ func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Ar
 ## Da collegare al segnale band_scattered: ognuno scappa lontano dal domatore.
 func on_band_scattered(band: int) -> void:
 	if not _fleeing.has(band):
-		for i: int in _count:
+		for i: int in _everyone():
 			if _band[i] == band:
 				_scare(i)
 	_fleeing[band] = true
@@ -416,7 +426,7 @@ func on_band_scattered(band: int) -> void:
 func on_band_hurried(band: int, speed: float) -> void:
 	_paces[band] = speed
 	_fleeing[band] = false
-	for i: int in _count:
+	for i: int in _everyone():
 		if _band[i] == band:
 			_scare(i)
 

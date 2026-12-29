@@ -225,7 +225,7 @@ func _refresh_types() -> void:
 	for slot: int in _squad.size():
 		if not _can_get_cards(slot):
 			continue
-		for element: TypeData in _squad[slot].elements():
+		for element: TypeData in _squad[slot].elements(_monster_stages[slot] if slot < _monster_stages.size() else 0):
 			if not _squad_types.has(element):
 				_squad_types.append(element)
 
@@ -285,6 +285,7 @@ func on_monster_names_changed(names: PackedStringArray) -> void:
 ## ogni mostro.
 func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_monster_stages = stages.duplicate()
+	_refresh_types()
 
 
 ## Da collegare al segnale evolution_changed dell'evoluzione: mentre si sceglie
@@ -849,7 +850,7 @@ func new_moves_of(slot: int) -> Array[TechniqueData]:
 		return list
 	var data: MonsterData = _squad[slot]
 	var candidates: Array[TechniqueData] = data.start_move_choices()
-	for entry: MoveEntry in data.level_move_entries():
+	for entry: MoveEntry in data.level_move_entries(_monster_stages[slot] if slot < _monster_stages.size() else 1):
 		candidates.append(entry.move)
 	for entry: MoveEntry in data.stage_move_entries(_monster_stages[slot] if slot < _monster_stages.size() else 1):
 		candidates.append(entry.move)

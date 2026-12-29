@@ -8,7 +8,7 @@ cambiano nelle tabelle qui sotto e si rilancia
 
 Scrive le mosse in data/moves/, le versioni da duello in data/duel_moves/ e le righe
 delle liste dei mostri. Tiene quello che scrivono gli altri strumenti (disegni, trains,
-apertura). I numeri sono segnaposto. C'è anche Bodyguard, che è solo una Difesa ma si scrive allo stesso modo.
+apertura). I numeri sono segnaposto. Ci sono anche le mosse di corpo nuove che sono pure (Bodyguard, Head-On, Shriek): si scrivono allo stesso modo.
 """
 import re
 import sys
@@ -18,7 +18,7 @@ from common_moves import ROOT, SHEETS, enum_of, kept, kinds_of, value
 LINE, CIRCLE, CONE, NO_AIM = 0, 1, 2, 3
 MULTIPLY, SET = 0, 3
 SHAPE, STRONGER, FINALE, TRAIL, TRADE = 0, 1, 2, 3, 4
-CLAWS, WINGS, SHELL_PART = 2, 4, 6
+CLAWS, WINGS, SHELL_PART, HORNS, VOICE = 2, 4, 6, 8, 9
 PHYSICAL = 1
 # Gesti: servono per l'elenco dei gesti di ogni elemento e per la famiglia nel duello.
 POINT, DASH, LONG_LINE, CONE_GESTURE, RING, SINGLE = 1, 3, 4, 5, 6, 7
@@ -73,6 +73,15 @@ MOVES = {
         body_part=SHELL_PART, shape=NO_AIM, damage=0.0, cooldown=12.0, duration=5.0, guard_share=0.5, guards_in_person=True, leaves_mark=False,
         effect="SHIELD"),
         ("shove", TRAIL, "respinge chi colpisce", "Mentre protegge, chi colpisce il domatore viene spinto via.", [("answers_push", SET, 2.0)])),
+    "body/head_on": ("Head-On", "fire", SINGLE, "domino", dict(
+        damage_class=PHYSICAL, body_part=HORNS, shape=CIRCLE, attack_range=4.5, radius=1.2, single_target=True, damage=13.0, cooldown=4.5,
+        dash_speed=28.0, charges=True, charging_multiplier=2.0, effect="LEAP_AND_BURN"),
+        ("clash", TRADE, "ferma l'attacco, ma si fa male", "Lo scontro ferma l'attacco dell'élite, ma costa al mostro il 10% della vita.",
+         [("stops_attack", SET, 1.0), ("self_harm", SET, 0.1)])),
+    "body/shriek": ("Shriek", "no_element", RING, "opener", dict(
+        body_part=VOICE, shape=NO_AIM, radius=4.8, damage=0.0, cooldown=10.0, stun_seconds=1.5, leaves_mark=False, effect="STUN"),
+        ("scare", TRADE, "scappano invece di fermarsi", "I nemici scappano terrorizzati invece di fermarsi.",
+         [("stun_seconds", SET, 0.0), ("terror_seconds", SET, 2.5)])),
 }
 # A chi va una mossa per la squadra: chiunque sia in piedi, domatore compreso.
 STANDING = 3
@@ -148,6 +157,11 @@ DUEL = {
     "body/bodyguard": (LIGHT, PREPARE, "SUPPORT", "Si mette davanti al domatore: il primo attacco diretto a lui lo prende questo mostro, più piccolo.",
                        "il prossimo attacco al domatore lo prende lui: −{guard}%", dict(), [("STEP_IN", dict(amount=0.6, on_tamer=True))],
                        (DEFENDS, "Si mette in mezzo e prende lui il colpo: −50%.", [("TAKE", dict(amount=0.5))])),
+    "body/head_on": (LIGHT, PUSH, "ASSAULT", "Una testata secca. In difesa rende di più: gli va incontro mentre attacca.",
+                     "secca, senza condizioni", dict(damage=15.0), [],
+                     (ASSISTS, "Danno 12, −25%: gli va incontro.", [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=12.0))])),
+    "body/shriek": (MEDIUM, PREPARE, "SUPPORT", "Niente danno: il boss salta il prossimo attacco. Mai due turni di fila.",
+                    "salta il prossimo attacco", dict(guard_note="in guardia: lo rallenta e basta"), [("STUN", dict())]),
 }
 # La seconda serie: in fondo, per chi si usa anche in difesa, (etichetta, frase, pezzi).
 DUEL |= {

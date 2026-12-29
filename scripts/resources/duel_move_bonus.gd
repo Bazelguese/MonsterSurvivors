@@ -36,6 +36,7 @@ enum When {
 	INTERVENED,  ## quanti interventi ci sono già stati in questo turno del boss
 	LAST_ATTACK,  ## è l'ultimo attacco del turno
 	CREATURES,  ## creature in campo
+	LINE_MISSING,  ## tacche che mancano alla meccanica di chi la usa
 }
 
 @export var when: When = When.BURN

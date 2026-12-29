@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Compagnone"
+description = "Cure, scudi e potenziamenti che gli dà un compagno li riceve interi anche il mostro più vicino."
+duel_text = "cure, scudi e aiuti che gli dà un compagno li riceve anche il compagno messo peggio."
+effect = 59

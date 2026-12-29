@@ -601,9 +601,9 @@ func _look_at_move(choice: int) -> void:
 
 
 func _turn_element() -> void:
-	if _page != Page.MOVES or _kind == null or not _kind.monster.has_two_elements():
+	if _page != Page.MOVES or _kind == null or not _kind.monster.has_two_elements(0):
 		return
-	_kind.monster.turn_own_element()
+	_kind.monster.turn_own_element(0)
 	_refresh_moves(_list.slabs())
 	_look_at_move(_list.cursor())
 
@@ -644,7 +644,7 @@ func _refresh_moves(all: Array[ChoiceSlab]) -> void:
 		for move: TechniqueData in picked_moves():
 			names.append(move.display_name)
 		_moves_status_text = "Scelte: %s" % ", ".join(names)
-	_element_key.visible = line != null and line.has_two_elements()
+	_element_key.visible = line != null and line.has_two_elements(0)
 	if _element_key.visible:
 		_element_key.setup("J", FirstPage.own_words(line))
 	_confirm_key.setup("Invio", "Stringi il patto" if missing <= 0 else _moves_status_text.trim_suffix("."), missing <= 0)
@@ -659,7 +659,7 @@ func _show_page(page: Page) -> void:
 	if page == Page.REPLACEMENT:
 		_list.clear()
 	_confirm_key.visible = page == Page.MOVES
-	_element_key.visible = page == Page.MOVES and _kind != null and _kind.monster != null and _kind.monster.has_two_elements()
+	_element_key.visible = page == Page.MOVES and _kind != null and _kind.monster != null and _kind.monster.has_two_elements(0)
 	_screen.visible = true
 
 
@@ -835,8 +835,8 @@ func _monster_entry(index: int, line: MonsterData) -> PactRow.Entry:
 	entry.tones = _tones(monster)
 	entry.place = "Livello %d" % _level_of(slot)
 	var about: PackedStringArray = PackedStringArray()
-	if _element_text(monster) != "":
-		about.append(_element_text(monster))
+	if _element_text(monster, stage - 1) != "":
+		about.append(_element_text(monster, stage - 1))
 	about.append_array(PackedStringArray([where.to_lower(), "stadio %d" % stage, "livello %d" % _level_of(slot)]))
 	if _move_cards_taken.get(slot, 0) > 0:
 		var cards: int = _move_cards_taken[slot]
@@ -863,11 +863,11 @@ func _tones(line: MonsterData) -> EnamelTones:
 	return Enamel.element(line.primary_type) if line != null and line.primary_type != null else Enamel.CONFIG.charge
 
 
-func _element_text(line: MonsterData) -> String:
+func _element_text(line: MonsterData, stage: int = 0) -> String:
 	if line == null:
 		return ""
 	var names: PackedStringArray = PackedStringArray()
-	for element: TypeData in line.elements():
+	for element: TypeData in line.elements(stage):
 		names.append(element.display_name)
 	return " / ".join(names)
 

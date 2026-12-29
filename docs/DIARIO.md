@@ -7309,6 +7309,26 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
 - **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
 
+## Il terzo gruppo dei mostri nuovi: la proposta (2026-12-29)
+
+- Davide: "Prepara il terzo gruppo". Nella wiki c'è la pagina "Il terzo gruppo" (copia in `docs/nuovo_sistema/gli_altri_mostri.md`): montone, scorpione, pipistrello, axolotl, con attacco base, meccanica coi numeri nell'orda e nel duello, tre passive a testa, evoluzioni, livelli delle mosse e due mosse di corpo nuove (Head-On, Shriek). Solo proposta: nel gioco non c'è niente.
+- **Aperto**: Davide la legge e dice cosa cambiare; poi si costruisce. Restano da giudicare giocando squalo, lombrico, coniglio e leone.
+- Risposta di Davide, lo stesso giorno: "Va bene".
+
+## 2026-12-29 — Montone, scorpione, pipistrello e axolotl: finito il terzo gruppo
+
+- **Fatto**: Batuffoco, Sassorpio, Pipiferro e Rosetto coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, guardiani della brughiera e del Bosco, impronte, domande sul lago, habitat di "Chi ti segue?". Otto firme nuove (Hothead, Hardheaded, Ballast Drop, Lodestone, Talon Drop, Grim Visage, Spare Gill, Gill Tide), Head-On e Shriek fra le mosse di corpo (ora le mosse sono 143) e dodici passive. Nel duello di prova sono l'ultima squadra del tasto M.
+- **Novità di gioco**: il secondo elemento che arriva evolvendo; un mostro che a rabbia piena parte da solo; pezzi dei nemici raccolti che appesantiscono chi li porta; nemici rapiti e lasciati cadere addosso agli altri; una riserva che comincia piena e che conviene svuotare.
+- **Scelto da Claude, da dire a Davide**: la carica che il montone fa da solo nel duello fa solo danno; ogni testata di Una tira l'altra vale la metà; lo scorpione resta piantato finché Lodestone tira, e il suo +4% a pezzo non si somma al premio di Ballast Drop; nel duello l'attacco base di un compagno non dà zavorra; l'élite di Preda grossa è tenuto 5 secondi e non 10; nel duello chi il pipistrello tiene in volo non lo prendono nemmeno i colpi sparsi e quelli al buio; Trapianto nel duello non fa scegliere, il ciuffo va alla prossima mossa di un compagno qualunque; Compagnone vale anche in difesa.
+- **Corretto per strada**: Rosetto guardava dalla parte sbagliata; un nome usato due volte fermava la brughiera (trovato aprendola: da qui la regola in `CLAUDE.md`). Nella brughiera un nemico rapito dal pipistrello, se intanto la sua banda finiva in un'altra, tornando giù cercava quella vecchia (errore di script visto solo giocando una partita automatica intera: ora chi cambia una banda conta anche le prede, `_everyone` di `ZonesHorde`). Tide Cannon: lo scoppio in fondo non valeva come parte del colpo per i colpi legati.
+- **Misurato** (60 duelli, livello 12): coi compagni giusti chi sceglie bene vince il 98-100%; pipistrello con falena e tartaruga solo il 32%. Tabella in `docs/DESIGN.md`. Le impronte dell'orda sono uguali al ramo principale.
+- **Partite automatiche intere** nella brughiera coi quattro nuovi: Cacciatore, Specialista e Stratega arrivano al boss e lo battono, senza errori di script. Lì si è visto anche che chi balza fuori dalla sella mentre viene scambiato con la riserva restava segnato in volo: corretto. Resta da ricontrollare, già scritto con le carte, "dei pezzi non se ne vanno" quando si sale e si scende di continuo.
+- **Ballerine, anche nel ramo principale da solo**: qualche controllo di `test_fruit_body` a gruppi insieme. Rosse anche lì: `test_duel_boss_attacks` `wait` 4/4 e `grab` col Padrone, che la presa non ce l'ha.
+- **Unito il ramo principale** (45 frutti, carte dove si gioca, A cuccia). I dodici mostri dei tre gruppi non mangiano ancora i frutti: manca la loro scheda.
+- **Unito ancora, prima di chiudere la PR** ("Unisci la PR 237"): la mossa da imparare provata sul campo, il Coro nella brughiera, l'equipaggiamento a pezzi, Al guinzaglio. Ai quattro mostri nuovi mancava il collo per il guinzaglio (`tools/necks.py`): aggiunto. Le carte di reazione ora guardano anche gli elementi dello stadio in cui il mostro è. Rossa anche nel ramo principale da solo: `test_zones_checks -- --only=rise`, la telecamera alle 20:00 salta di 0,20 a uno stacco (il limite è 0,15).
+- **Corse nuove**: Batuffoco, Sassorpio e Rosetto più svelti; Pipiferro di gran corsa vola basso, perché con le sue zampine il passo del domatore non lo tiene. Facciala chiude le ali un filo più piano; Branchiolo spaventato raccoglie branchie e coda invece di farle scattare.
+- **Prove**: quelle dei quattro ora passano anche lanciate tutte di fila. `test_field_bones` non chiede più che una zampa che non tocca terra stia ferma; `test_evolution_scene` mette il muro dalla parte da cui si guarda davvero; `test_duel_defences` non conta la risposta di una Riposte messa prima.
+
 ## 2026-12-29 — Il Coro, passo C5: nella tana
 
 - Davide sugli attacchi (C4): "Sì", si passa alla tana.

@@ -13,7 +13,13 @@ extends Resource
 ## NEAR_TAMER: come CLOCK, ma ogni seconds_pressed se c'è un nemico entro radius dal domatore (coniglio).
 ## STEPS: ne arriva uno ogni tanta strada che fa il domatore (steps_each; in sella il doppio): da
 ## fermi niente (lombrico).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS }
+## BUTTS: una ogni hits_each zuccate a segno, e una ogni bumps_each nemici che sbattono contro di
+## lui mentre fa da muro (montone).
+## SCRAPS: un pezzo ogni falls_each nemici che cadono entro radius da lui, chiunque li batta, ed
+## elite_falls per un élite (scorpione).
+## PREY: i nemici che tiene negli artigli. Ogni seconds_each ne prende un altro, il più vicino al
+## domatore entro radius, e lo tiene hold_seconds (pipistrello).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -29,12 +35,34 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS }
 @export var seconds_each: float = 1.0
 @export var seconds_pressed: float = 0.0
 @export var steps_each: float = 0.0
+@export var hold_seconds: float = 0.0
+## Si comincia col massimo, non da zero (axolotl).
+@export var starts_full: bool = false
+@export var hits_each: float = 0.0
+@export var bumps_each: float = 0.0
+@export var falls_each: float = 0.0
+@export var elite_falls: float = 0.0
+## Quanto danno in più fanno i suoi attacchi, e quanto va più piano, per ognuna che porta. Le
+## mosse che la spendono hanno il loro premio al posto di questo.
+@export var weight_damage: float = 0.0
+@export var weight_slow: float = 0.0
 ## NEAR_BURNING: quanto vicino deve bruciare qualcuno. NEAR_TAMER: quanto vicino al domatore.
 @export var radius: float = 0.0
 ## Quanto scende al secondo quando non sale (0 = non scende mai).
 @export var fade_per_second: float = 0.0
 ## Quanto è più larga l'area dell'attacco base a riserva piena (1 = il doppio), in proporzione.
 @export var base_area_bonus: float = 0.0
+
+@export_group("Quando è piena parte da solo")
+## A riserva piena il mostro avvisa per outburst_wait secondi di gioco, poi carica il nemico più
+## grosso con la mossa outburst, che vale outburst_share, e resta lì outburst_stay secondi
+## (montone). Vuota = non parte mai da solo.
+@export var outburst: TechniqueData
+@export var outburst_share: float = 0.5
+@export var outburst_wait: float = 3.0
+@export var outburst_stay: float = 5.0
+## Come si dice, sopra il suo muso: "sbuffa!".
+@export var outburst_text: String = ""
 
 @export_group("Con le mosse di un elemento")
 ## Ogni mossa del mostro di questo elemento la riempie di tanto (squalo: l'Acqua).

@@ -408,9 +408,9 @@ func _press_move(choice: int) -> void:
 
 # J: l'altro elemento per Assalto e Stuzzica, a chi ne ha due.
 func _turn_element() -> void:
-	if _step != FirstState.Step.MOVES or not roster.monsters[_looked].has_two_elements():
+	if _step != FirstState.Step.MOVES or not roster.monsters[_looked].has_two_elements(0):
 		return
-	roster.monsters[_looked].turn_own_element()
+	roster.monsters[_looked].turn_own_element(0)
 	choice_changed.emit(true)
 	_refresh()
 

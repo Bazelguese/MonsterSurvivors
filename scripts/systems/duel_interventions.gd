@@ -22,6 +22,8 @@ class Plan:
 	var fighter: int = -1
 	var choice: int = 0
 	var move: TechniqueData
+	## La vita dei mostri quando si sceglie (Compagnone: chi è messo peggio).
+	var lives: PackedFloat32Array = PackedFloat32Array()
 	var element: TypeData
 	var data: DuelIntervention
 	## Quanto vale (1.5 = una volta e mezza).
@@ -72,6 +74,8 @@ class Outcome:
 	var heals: Dictionary[int, int] = {}
 	## Chi cade (0 = il domatore).
 	var falls: PackedInt32Array = PackedInt32Array()
+	## Chi resterebbe in piedi perdendo la corazza (Duro a cadere).
+	var shed: Array[int] = []
 	var boss_damage: int = 0
 	## La medusa che si salva, o salva il domatore, tornando piccola (-1 = no).
 	var rescuer: int = -1
@@ -243,7 +247,7 @@ func can(fighter: int) -> bool:
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
 func is_able(fighter: int) -> bool:
-	return duel._targetable(fighter) and not moves.latched.has(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
+	return duel._targetable(fighter) and not moves.latched.has(fighter) and not moves.raging.has(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
 
 
 # Vero se la mossa serve solo ad attaccare: nel turno del boss resta spenta.
@@ -444,6 +448,7 @@ func plan_of(fighter: int, choice: int) -> Plan:
 	var made: Plan = Plan.new()
 	made.fighter = fighter
 	made.choice = choice
+	made.lives = duel._life.duplicate()
 	made.move = duel._setup.fighters[fighter].moves[choice - 1]
 	made.element = made.move.type if made.move.type != null else duel._setup.fighters[fighter].monster.primary_type
 	made.data = of_move(made.move)
@@ -574,6 +579,12 @@ func _own_text(text: String, made: Plan) -> String:
 		var now: String = "%d%%" % roundi(share * 100.0)
 		text = text.substr(0, at) + now + text.substr(at + old.length())
 		from = at + now.length()
+		if part.kind == Kind.HEAL and part.bonus != null and part.bonus.per_count > 0.0:
+			# Anche il pezzo in più per ogni cosa contata.
+			var step: String = "%d%%" % roundi(part.bonus.per_count * 100.0)
+			at = text.find(step, from)
+			if at >= 0:
+				text = text.substr(0, at) + "%d%%" % roundi(part.bonus.per_count * made.affinity * made.heal * 100.0) + text.substr(at + step.length())
 	return text
 
 
@@ -635,6 +646,15 @@ func guarded_hits() -> PackedInt32Array:
 ## Chi riceve quello che un intervento dà al bersaglio (scudi, cure): tutti, se l'attacco prende tutti.
 func helped() -> PackedInt32Array:
 	return _helped if duel._blows.shields_all() else PackedInt32Array([aimed])
+
+
+## Lo stesso, col compagno che Compagnone fa aiutare insieme al bersaglio.
+func helped_by(made: Plan) -> PackedInt32Array:
+	var out: PackedInt32Array = helped()
+	var mate: int = duel._passives.shares_help(aimed, made.fighter, DuelMoveEffect.Kind.HEAL, made.lives) if not duel._blows.shields_all() else -1
+	if mate >= 0:
+		out.append(mate)
+	return out
 
 
 # Quanto ne riceve ognuno.
@@ -701,7 +721,7 @@ func predict(made: Plan) -> Outcome:
 	var held: float = 0.0
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.SHIELD:
-			for target: int in helped():
+			for target: int in helped_by(made):
 				var added: float = _shield_size(target, part.amount * made.affinity * made.factor * _spread())
 				out.shields[target] = roundi(added)
 				if part.before:
@@ -845,6 +865,10 @@ func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, 
 		_lose(out, left, sharer + 1, half, true)
 	var after: float = maxf(before - amount, 1.0 if stands else 0.0)
 	after = minf(after, before)
+	# Duro a cadere: la zavorra lo tiene in piedi, una volta.
+	if after <= 0.0 and who > 0 and duel._passives.is_tough(who - 1) and not out.shed.has(who):
+		out.shed.append(who)
+		after = minf(duel._passives.scrap_life(who - 1), before)
 	left[who] = after
 	out.losses[who] = (out.losses.get(who, 0) as int) + roundi(before - after)
 	if after <= 0.0 and not out.falls.has(who):
@@ -866,7 +890,7 @@ func _shield_size(target: int, share: float) -> float:
 
 # Che parte dello scudo messo dall'intervento made sono taken danni fermati su target.
 func _shell_part(made: Plan, target: int, taken: float) -> float:
-	if made.gives_back <= 0 or made.shell <= 0.0 or not helped().has(target):
+	if made.gives_back <= 0 or made.shell <= 0.0 or not helped_by(made).has(target):
 		return 0.0
 	return taken / soak_measure(target, made.shell)
 
@@ -890,7 +914,7 @@ func _healed(part: DuelInterventionPart, made: Plan) -> PackedInt32Array:
 				if target != made.fighter + 1 and (target == 0 or not duel.is_fighter_down(target - 1)):
 					all.append(target)
 			return all
-	return helped()
+	return helped_by(made)
 
 
 # Vero se l'intervento riempie lo Squilibrio: sulla debolezza, o perché spinge.
@@ -920,6 +944,8 @@ func commit(made: Plan) -> void:
 		else:
 			duel._passives.helped_twice(made.fighter)
 	done.append(made.fighter)
+	if duel._lines.line(made.fighter) != null:
+		duel._lines.gain(made.fighter, duel._lines.line(made.fighter).gain_defending)
 	next_factor = 1.0
 	duel._interlocks.start(made.locks.filter(func(lock: InterlockData) -> bool: return lock.state != TypeData.ElementState.CONFUSED))
 	_lost_hits = _lost_of(made)
@@ -932,7 +958,7 @@ func commit(made: Plan) -> void:
 				duel.pay_tamer_life(part.amount)
 			Kind.SHIELD:
 				if part.before:
-					for target: int in helped():
+					for target: int in helped_by(made):
 						give_soak(target, part.amount * made.affinity * made.factor * _spread())
 			Kind.TAKE:
 				if part.span == Span.REST and (made.takes or duel._blows.shields_all()):
@@ -1132,7 +1158,7 @@ func _finish(part: DuelInterventionPart, made: Plan) -> void:
 			moves.hook(made.fighter)
 		Kind.SHIELD:
 			if not part.before:
-				for target: int in helped():
+				for target: int in helped_by(made):
 					give_soak(target, part.amount * made.affinity * made.factor * _spread())
 		Kind.HEAL:
 			if part.bonus != null and part.bonus.consumes:
