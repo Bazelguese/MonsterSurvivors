@@ -27,6 +27,11 @@ func _init(squad: Squad) -> void:
 	_squad = squad
 
 
+## Squadra nuova: niente secondi bersagli scelti prima.
+func clear() -> void:
+	_chosen.clear()
+
+
 func has_two(m: int) -> bool:
 	return m >= 0 and m < _squad.monsters.size() and _squad.monsters[m].base_attack_kind == MonsterData.BaseAttack.TWIN
 

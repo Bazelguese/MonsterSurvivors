@@ -36,7 +36,13 @@ func _init(squad: Squad) -> void:
 	_squad = squad
 
 
-func reset(m: int) -> void:
+## m = -1: tutti (squadra nuova).
+func reset(m: int = -1) -> void:
+	if m == -1:
+		_frills.clear()
+		_trigger.clear()
+		_felt = Vector3i.ZERO
+		return
 	_frills.erase(m)
 	_trigger.erase(m)
 

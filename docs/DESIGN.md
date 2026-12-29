@@ -449,7 +449,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 ### Gli altri 28 mostri
 
-*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29). Le schede sono in `docs/nuovo_sistema/`.*
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29). Le schede sono in `docs/nuovo_sistema/`.*
 
 Regole che valgono per tutti:
 
@@ -603,6 +603,43 @@ Sono i numeri del primo gruppo (85-100%): non è stato toccato niente. Il leone 
 | I quattro insieme (Stratega) | 87 / 98% | 5,0 |
 
 Coi compagni giusti sono i numeri dei primi due gruppi. Con tasso e lemure lo scorpione sta fra lo squalo (67 / 90%) e la tartaruga (18 / 57%) al suo posto: sono i compagni a essere fragili. Falena e tartaruga insieme fanno poco danno con chiunque (col colibrì 62 / 58%, col tasso 43 / 85%), ma il pipistrello è quello che ne soffre di più: numeri segnaposto, da riguardare quando si bilancia.
+
+**Il cavalluccio (Galoppino, Frondimare, Algiardino; Acqua, e dallo stadio 2 anche Natura; nel gioco dal 2026-12-29).** Guarda due bersagli insieme: uno lo scegli tu, l'altro lo sceglie lui.
+
+- **Due schizzi**, l'attacco base: due schizzi piccoli da lontano, su due nemici diversi (se ce n'è uno solo, tutti e due su di lui).
+- **I due occhi**: il primo va dove punti; il secondo guarda l'élite più vicino o, se non c'è, il nemico più vicino al domatore. Lo dice un cerchietto sopra chi sta guardando. Niente tacche nel duello: ha sempre due bersagli.
+- **Snout Shot** (firma, dallo stadio 1, Acqua): due getti in linea, uno per occhio; fradicio. Nel duello il secondo bagna la zampa: il prossimo attacco del boss fa il 20% in meno.
+- **Drifting Garden** (firma, dallo stadio 2, Natura): due ciuffi di alghe, uno per occhio, che per 6 secondi trattengono e indeboliscono chi li attraversa.
+- **Passive:** Un occhio di guardia (uno schizzo in faccia all'élite che sta per colpire: il colpo parte un secondo più tardi, una volta per attacco; nel duello può attaccare e poi difendere a forza piena), Rincaro (a chi ha già uno stato i Due schizzi mettono anche il rallentato), Occhi ubbidienti (nascosta: nel Focus il secondo bersaglio lo scegli tu, con un secondo clic; nel duello va sul boss, o ai piedi di un compagno o del domatore: il prossimo colpo su di lui fa un terzo in meno).
+- **Evoluzione:** 200 volte due nemici diversi, o livello 6; poi 150 nemici indeboliti nel giardino, o livello 12.
+
+**Il cervo (Muschietto, Cervolto, Ramofolgore; Natura, e dallo stadio 2 anche Fulmine; nel gioco dal 2026-12-29).** Le corna gli crescono da sole: più si aspetta, più il fulmine salta.
+
+- **Ciuffo di muschio**, l'attacco base: da lontano, sul più vicino.
+- **Corna**, 3, 5 e 8 punte secondo lo stadio, accese sulla testa: ne spunta una ogni 6 secondi. Nel duello fino a 5 tacche: una a giro, due con Velvet Rub, una quando difende.
+- **Velvet Rub** (firma, dallo stadio 1, Natura): una nuvola di spore attorno a lui indebolisce, e spuntano due punte. È il 10% più larga per ogni punta, e non le spende.
+- **Shedding Bolt** (firma, dallo stadio 2, Fulmine): spende tutte le punte, un salto l'una (nel duello +25% a tacca). Finiti i nemici il fulmine ripassa su quelli già presi: dalla seconda volta metà, e non fa scattare le cariche che ha appena messo lui.
+- **Hoist** (mossa di corpo, dallo stadio 2): infila le corna sotto il nemico più grosso e lo lancia dove si vuole. Nessun danno; un élite fa due passi verso la caduta. Nel duello due passi, una volta per giro, e il boss resta spiazzato. In difesa no.
+- **Passive:** Corna in regalo (le corna di Shedding Bolt restano a terra 8 secondi: la mossa del primo compagno lì vicino fa anche un salto di fulmine ogni due punte), Capobanda (l'All-Out della squadra diventa di Natura e lascia tutti indeboliti), Fischio d'inizio (nascosta: quando fa cadere un nemico, ogni compagno gli dà subito un attacco base, una volta per raffica).
+- **Evoluzione:** corna piene 5 volte, o livello 6; poi 300 nemici toccati da Shedding Bolt, o livello 12.
+
+**Lo scoiattolo volante (Scossetto, Planello, Cumulone; Fulmine, e dallo stadio 2 anche Aria; nel gioco dal 2026-12-29).** Si strofina contro i nemici, si carica e scatta tutto insieme.
+
+- **Scintilla**, l'attacco base: velocissima e debole; a pelo pieno salta su altri tre.
+- **Pelo**: si riempie sfiorando i nemici mentre corre (25; lo stesso conta di nuovo dopo 3 secondi) e non si svuota da solo. Nel duello fino a 5 tacche: una ogni volta che fa qualcosa, anche in difesa, due con Updraft Glide.
+- **Hair Trigger** (firma, dallo stadio 1, Fulmine): un colpo a testa ai nemici più vicini a lui, da 5 a 25 secondo il pelo, e li carica. Spende tutto (+25% a tacca).
+- **Updraft Glide** (firma, dallo stadio 2, Aria): plana sopra i nemici in linea retta e li confonde; ogni sorvolato vale come uno sfiorato.
+- **Passive:** Strofina tutto (passando su una cosa della squadra il pelo si carica come con 5 nemici, e per 5 secondi chi la tocca resta carico, una volta per cosa), Grilletto facile (il suo attacco base fa reazione, una volta ogni 4 secondi; nel duello una a giro, e ridà Focus), Secondo tempo (nascosta: dopo l'All-Out le sue mosse sono pronte; nel duello, se aveva già agito, può agire ancora).
+- **Evoluzione:** pelo pieno 10 volte, o livello 6; poi 300 nemici sorvolati, o livello 12.
+
+**Il clamidosauro (Collarino, Sventolo, Solecorsa; Aria, e dallo stadio 3 anche Fuoco; nel gioco dal 2026-12-29).** Col collare chiuso corre lungo il bordo, col collare aperto si ferma e respinge tutti.
+
+- **Soffio**, l'attacco base: corto e stretto; a collare aperto un cono tre volte più largo, che spinge.
+- **Collare**: si apre da solo con 8 nemici vicini, per 5 secondi, poi per altri 6 non si riapre. Nel duello è una tacca sola: aperto, le sue mosse fanno il 40% in più ma non può difendere; si apre anche se il boss lo ferisce, e si chiude alla fine del suo giro dopo.
+- **Frill Fright** (firma, dallo stadio 1, Aria): apre il collare per 8 secondi e terrorizza chi ha davanti. Nel duello il boss salta il prossimo attacco, mai due turni di fila.
+- **Corona Dash** (firma, stadio 3, Fuoco): un anello di fuoco attorno al domatore per 6 secondi, vuoto in mezzo; col collare aperto è una volta e mezza più largo (nel duello brucia una volta e mezza, oltre al 40% del collare) e lo chiude. Nel duello è una trappola: il boss la attraversa a ogni attacco per due turni.
+- **Passive:** Porta in giro (a collare aperto gli stati di chi viene spinto passano, per metà del tempo, a chi sta dietro; nel duello gli stati del boss ricominciano da capo, una volta l'uno), Risveglio brusco (chi si riprende da paura o stordimento resta sbilanciato: la prossima mossa lo stende), Camaleonte (nascosta: nella raffica la sua mossa prende l'elemento di quella prima).
+- **Evoluzione:** 50 nemici spaventati con Frill Fright, o livello 6; poi 60 secondi a collare aperto con almeno 5 nemici davanti, o livello 12.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

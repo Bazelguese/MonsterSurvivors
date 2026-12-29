@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "scintilla", "pelo", "grilletto", "planata", "strofina", "facile", "secondo", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 44
 const TRIGGER: String = "signatures/hair_trigger"
 const GLIDE: String = "signatures/updraft_glide"
 const PIT: String = "common/buca"
@@ -254,7 +254,9 @@ func _test_mira() -> void:
 	await _frames(4)
 	await _open_focus()
 	await _aim_at(SELF, TRIGGER, from)
-	await _frames(20)
+	# Il pelo si sgonfia piano anche mentre si mira: si riempie appena prima di leggere.
+	_hold(25.0)
+	await _frames(6)
 	_check(_aim._enemy_count >= 23, "Hair Trigger dice quanti ne prende adesso", _aim.card_lines())
 	await _photo("mira_trigger")
 	await _aim_at(SELF, GLIDE, from + Vector2(6.0, 0.0))

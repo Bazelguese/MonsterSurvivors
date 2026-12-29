@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import monster_values
+import fruits
 import passives
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -494,7 +495,7 @@ LINES = {
         gauge=dict(display_name="Pelo", unit="scossa", shown_as="SPARKS", fill="BRUSH", maximums=(25, 25, 25), seconds_each=3.0, radius=0.35),
         attack_sheet="static_spark",
         stages=[
-            dict(name="Scossetto", face=(22, 76, 118, 104), size=0.9, saddle=(0.50, 0.50), behavior="ZIGZAG",
+            dict(name="Scossetto", face=(22, 76, 118, 104), size=0.9, saddle=(0.50, 0.50), behavior="ZIGZAG", carries=False,
                  parts=[("TAIL", 0), ("CLAWS", 0)], signatures=[("signatures/hair_trigger", "Hair Trigger")]),
             dict(name="Planello", face=(30, 34, 110, 100), size=1.9, saddle=(0.48, 0.52), behavior="ZIGZAG",
                  parts=[("TAIL", 0), ("CLAWS", 0), ("WINGS", 1)], signatures=[("signatures/updraft_glide", "Updraft Glide")],
@@ -673,7 +674,11 @@ def monster_file(file, line):
             "level_moves = " + many("row", levels), "stage_moves = " + many("row", late), "goal_moves = " + many("row", goals),
             *(['duel_line = ExtResource("duel_line")'] if line["duel"] is not None else []), 'common_moves = ExtResource("common")', "bones_on_field = true"]
     text = '[gd_resource type="Resource" script_class="MonsterData" format=3]\n\n' + "\n".join(refs) + "\n\n" + "\n".join(subs) + "\n" + "\n".join(out) + "\n"
-    return ROOT / f"data/monsters/{file}.tres", passives.monster_with(text, passives.WHO[file])
+    text = passives.monster_with(text, passives.WHO[file])
+    if (ROOT / f"data/base_shots/{file}.tres").exists():
+        # La scheda dei frutti (tools/fruits.py): si riscrive il mostro senza perderla.
+        text = fruits.monster_with(text, file)
+    return ROOT / f"data/monsters/{file}.tres", text
 
 
 def duel_file(file, line):

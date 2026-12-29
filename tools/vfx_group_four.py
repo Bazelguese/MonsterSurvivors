@@ -645,7 +645,7 @@ class FrillFace(Effect):
     def draw(self, frame):
         t = self.t
         open_ = ease_out(clamp01(t / 0.08)) * (1.0 - clamp01((t - 0.42) / 0.16))
-        frill(frame, 0, -22, 34, open_, 1.0, 1 if t < 0.14 else 0, 1.4 * math.sin(t * 60) if t < 0.35 else 0.0, 1.0, 0.62)
+        frill(frame, 0, -21, 28, open_, 1.0, 1 if t < 0.14 else 0, 1.4 * math.sin(t * 60) if t < 0.35 else 0.0, 1.0, 0.62)
 
 
 class FrillFrightFlat(Effect):

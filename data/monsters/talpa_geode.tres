@@ -32,10 +32,10 @@
 [ext_resource type="Resource" path="res://data/moves/body/stampede.tres" id="mix_stampede"]
 
 [ext_resource type="Resource" path="res://data/moves/earth/mud_pack.tres" id="mix_mud_pack"]
-[ext_resource type="Resource" path="res://data/base_shots/talpa_geode.tres" id="base_shot"]
 [ext_resource type="Resource" path="res://data/passives/tana_comune.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/atterraggio_pesante.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/imboscata.tres" id="passive_3"]
+[ext_resource type="Resource" path="res://data/base_shots/talpa_geode.tres" id="base_shot"]
 
 
 [sub_resource type="Resource" id="body_part_1"]
@@ -230,6 +230,6 @@ goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goa
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")
 bones_on_field = true
-base_shot = ExtResource("base_shot")
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
+base_shot = ExtResource("base_shot")

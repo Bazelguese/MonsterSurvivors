@@ -96,4 +96,5 @@ def clips(r, bones, picture):
         tracks["zap2.x"], tracks["zap2.y"] = np.where(away, 32.0, 0.0), np.where(away, -16.0, 0.0)
     afloat(made, 14.0, lost=0.7, found=(0.4, 0.85))
     off_ground(made, bones, picture, room=-2.0, extra=[((88, 204), "lf1")])      # la coscia di la', che da steso gli resta sotto la pancia
-    return stride(made, cammina=70.0, corre=210.0, galoppa=420.0)
+    made["teme"]["slow"] = (0.42, list(PUFFS))     # le nuvole delle ali sono lontane dal corpo: si raccolgono, non scattano
+    return stride(made, cammina=70.0, corre=210.0, galoppa=465.0)

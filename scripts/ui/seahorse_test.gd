@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "schizzi", "occhio", "getti", "giardino", "guardia", "rincaro", "ubbidienti", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 35
 const SHOT: String = "signatures/snout_shot"
 const GARDEN: String = "signatures/drifting_garden"
 

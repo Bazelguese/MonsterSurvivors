@@ -31,6 +31,12 @@ func clear() -> void:
 	_whistled.clear()
 
 
+## Il mostro m non è più lui (patto): le sue corna a terra non sono di nessuno.
+func reset(m: int) -> void:
+	fallen = fallen.filter(func(one: Fallen) -> bool: return one.owner != m)
+	_whistled.erase(m)
+
+
 func open_burst() -> void:
 	_whistled.clear()
 

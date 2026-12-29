@@ -52,8 +52,8 @@ const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 96
-const CATALOG_EXISTING: int = 96
+const CATALOG_TOTAL: int = 97
+const CATALOG_EXISTING: int = 97
 ## Mosse che dal passo N7 nessuna linea impara: aspettano i mostri che verranno (la carica con la baionetta è arrivata con lo squalo).
 const WAITING: Array[String] = []
 const SIGNATURE_TOTAL: int = 48

@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "soffio", "collare", "spavento", "corona", "porta", "risveglio", "camaleonte", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 53
 const FRIGHT: String = "signatures/frill_fright"
 const CORONA: String = "signatures/corona_dash"
 
@@ -295,3 +295,10 @@ func _test_cresce() -> void:
 	await _clear()
 	_squad.set_stage(SELF, 0)
 	await _calm()
+	# Chi prende il suo posto col patto non eredita il collare aperto né le corna a terra.
+	_crowd().open(SELF, 8.0, Vector2.RIGHT)
+	var left: SquadAntlers.Fallen = SquadAntlers.Fallen.new()
+	left.owner = SELF
+	_squad._antlers.fallen.append(left)
+	_squad.replace_monster(SELF, _squad.monsters[SELF], 1, null)
+	_check(not _crowd().is_open(SELF) and _squad._antlers.fallen.is_empty(), "chi prende il suo posto comincia a collare chiuso, senza corna a terra")

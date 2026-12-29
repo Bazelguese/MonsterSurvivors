@@ -163,6 +163,7 @@ sprite = ExtResource("sprite_1")
 sprite_size = 0.9
 rig = "res://data/rig/scoiattolo_1.tres"
 saddle_point = Vector2(0.5, 0.5)
+can_carry = false
 behavior = 1
 signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
 body_parts = Array[ExtResource("part")]([SubResource("part_tail"), SubResource("part_claws")])

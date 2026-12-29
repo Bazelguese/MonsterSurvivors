@@ -748,7 +748,7 @@ const TABLE: Dictionary = {
 	"signatures/talon_drop": [M, CLOSE, 24], "signatures/grim_visage": [P, PREP, 0],
 	"signatures/spare_gill": [L, PREP, 9], "signatures/gill_tide": [P, PREP, 0],
 	"signatures/snout_shot": [L, CLOSE, 12], "signatures/drifting_garden": [M, PREP, 0], "signatures/velvet_rub": [L, PREP, 0], "signatures/shedding_bolt": [P, CLOSE, 24],
-	"signatures/hair_trigger": [L, CLOSE, 12], "signatures/updraft_glide": [M, PREP, 0], "signatures/frill_fright": [M, PREP, 0], "signatures/corona_dash": [P, PREP, 7],
+	"signatures/hair_trigger": [L, CLOSE, 12], "signatures/updraft_glide": [M, PREP, 0], "signatures/frill_fright": [M, PREP, 0], "signatures/corona_dash": [P, PREP, 0],
 	"body/hoist": [P, PREP, 0],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],

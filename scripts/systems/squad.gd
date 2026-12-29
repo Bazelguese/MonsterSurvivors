@@ -1171,6 +1171,9 @@ func _setup() -> void:
 			burrow_charge_changed.emit(i, _burrow_charge[i], _burrow_max(i))
 		if monsters[i].hunger_max > 0.0:
 			hunger_changed.emit(i, _hunger[i], monsters[i].hunger_max)
+	_crowd.reset()
+	_antlers.clear()
+	_eyes.clear()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -3400,6 +3403,8 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if data.ardor_max > 0.0 or old.ardor_max > 0.0:
 		_ardor_shown[monster] = _ardor[monster]
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
+	_crowd.reset(monster)
+	_antlers.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
