@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/hothead.tres" id="move"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Una tira l'altra"
+description = "Hothead dà una testata per punto di rabbia, su nemici diversi. Ognuna fa meno male."
+duel_text = "Hothead dà una testata per tacca, più leggera. Lo Squilibrio sale una volta sola."
+effect = 51
+multiplier = 0.5
+duel_amount = 0.5
+move = ExtResource("move")

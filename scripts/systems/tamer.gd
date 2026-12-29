@@ -152,7 +152,7 @@ func on_look_chosen(look: TamerLook) -> void:
 
 ## Da collegare al segnale class_chosen della schermata di scelta: ogni classe ha la sua testa.
 func on_class_chosen(tamer_class: ClassData) -> void:
-	if _model == null or tamer_class == null or tamer_class.tamer_model == null:
+	if _model == null or tamer_class == null:
 		return
 	_model.wear_look(_look, tamer_class)
 	_body = _model.body()
@@ -344,6 +344,14 @@ func on_staged_changed(active: bool) -> void:
 		_model.on_sim_speed_changed(_sim_speed)
 
 
+# Guardato da una scena a gioco fermo: oltre questa distanza cambia posto disfacendosi, invece di scivolare.
+const SLIP_FROM: float = 0.6
+const SLIP_FADE: float = 14.0
+const SLIP_SECONDS: float = 0.16
+var _slip: Tween
+var _watching: bool = false
+
+
 ## Da collegare al segnale watch_wanted della scena dell'evoluzione, a gioco fermo: sta in guardia e guarda
 ## quel punto (Vector3.INF = la scena è finita). aside = di quanto si vede farsi da parte: è solo da vedere,
 ## la sua posizione resta quella.
@@ -351,14 +359,35 @@ func on_watching(look: Vector3, aside: Vector2) -> void:
 	if _model == null or hp <= 0:
 		return
 	var watching: bool = look.is_finite()
-	_model.position = _step_aside(aside) if watching else Vector3.ZERO
+	if _slip != null:
+		_slip.kill()
+		_slip = null
+	var place: Vector3 = _step_aside(aside) if watching else Vector3.ZERO
+	# Già di lato, e adesso serve altrove: si disfa, e ricompare là. Da fermo non può scivolare.
+	if watching and _watching and _model.position.distance_to(place) > SLIP_FROM and not _model.is_seated():
+		_slip = create_tween()
+		_slip.tween_method(_model.fade_near, 0.0, SLIP_FADE, SLIP_SECONDS)
+		_slip.tween_callback(_stand_aside.bind(place, look, aside))
+		_slip.tween_method(_model.fade_near, SLIP_FADE, 0.0, SLIP_SECONDS)
+		return
+	_watching = watching
+	_model.fade_near(0.0)
 	_model.look_to(look, false)
 	_model.on_sim_speed_changed(1.0 if watching else _sim_speed)
 	if _model.is_seated():
+		_model.position = place
 		return
 	_model.act(TamerModel.GUARD if watching else &"", 0.0)
 	if watching:
-		_model.face(Vector2(look.x, look.z) - Vector2(global_position.x, global_position.z) - aside)
+		_stand_aside(place, look, aside)
+	else:
+		_model.position = place
+
+
+func _stand_aside(place: Vector3, look: Vector3, aside: Vector2) -> void:
+	_model.position = place
+	_model.look_to(look, false)
+	_model.face(Vector2(look.x, look.z) - Vector2(global_position.x, global_position.z) - aside)
 
 
 ## Da collegare al segnale tamer_cheered delle carte: quella presa è sua.

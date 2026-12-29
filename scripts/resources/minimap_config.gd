@@ -36,3 +36,6 @@ extends Resource
 @export var pact_color: Color = Color.WHITE
 @export var flag_color: Color = Color.WHITE
 @export var tamer_color: Color = Color.WHITE
+## Gli ostacoli della mappa, sotto i puntini: il torrente (coi guadi come varchi) e le rocce.
+@export var water_color: Color = Color.WHITE
+@export var rock_color: Color = Color.WHITE

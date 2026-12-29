@@ -15,6 +15,9 @@ signal body_passed(id: int, body: RigBody, at: Vector2)
 @export var corruption: CorruptionConfig
 @export var shade_config: SpriteShadeConfig
 @export var terrain: TerrainData
+## La mappa, per la sagoma viola di chi è coperto da una roccia, come per l'orda (passo K4b). Vuoti = niente.
+@export var map_shape: MapShape
+@export var map_look: MapLook
 
 var _bodies: Dictionary[int, EliteBody] = {}
 # Chi non ha ancora il corpo: aspetta che il suo scheletro sia letto.
@@ -23,6 +26,7 @@ var _waiting: Dictionary[int, EnemyData] = {}
 var _looks: Dictionary[StringName, Variant] = {}
 var _shown: bool = true
 var _staged: bool = false
+var _outlined: bool = true
 var _tilt: float = 45.0
 var _turn: float = 0.0
 
@@ -112,6 +116,13 @@ func on_bones_toggled() -> void:
 	_tell()
 
 
+## Da SilhouetteKey (F11, partita nel canyon).
+func on_silhouettes_toggled(shown: bool) -> void:
+	_outlined = shown
+	for figure: EliteBody in _bodies.values():
+		figure.show_outline(shown)
+
+
 ## Nella tana l'orda si mette in posa da sé: lì torna il disegno intero.
 func on_staged_changed(active: bool) -> void:
 	_staged = active
@@ -147,6 +158,8 @@ func _build(id: int, kind: EnemyData) -> void:
 
 func _dress(figure: EliteBody, pose: ElitePose) -> void:
 	var kind: EnemyData = figure.get_meta(&"kind")
+	figure.outline_with(FigureSilhouette.make_elite(map_shape, map_look))
+	figure.show_outline(_outlined)
 	figure.build(kind.monster.rig_at(kind.stage - 1), corruption.look_of(kind.stage_data().sprite), corruption, shade_config, pose)
 	figure.face(_tilt, _turn)
 	for named: StringName in _looks:

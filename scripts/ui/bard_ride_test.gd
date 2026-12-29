@@ -9,7 +9,9 @@ extends Node
 
 const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "ferro", "lanterna", "terra"]
 ## I vestiti (il caso "vestiti", a parte: --sets=da-a, da lanciare a pezzi insieme).
-const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
+const WARDROBE: GearWardrobeData = preload("res://data/tamer/gear_wardrobe.tres")
+## Le tre classi coi loro abiti, i set interi e uno mescolato (LookSamples): [come, classe].
+const WORN: Array[Array] = [["0", "stratega"], ["0", "cacciatore"], ["0", "specialista"], ["1", "stratega"], ["2", "stratega"], ["3", "stratega"], ["mix", "cacciatore"]]
 ## Come nella prova del camerino: quale stoffa, cosa la può bucare, quanto peso conta. E la piega dell'anca da seduti.
 const CLOTHS: Array[Array] = [[null, TamerCloth.LEGS, 0.9], [TamerCloth.SCARF, TamerCloth.ARMS, 0.4],
 		[["tail1", "tail2", "tail3", "short1"], ["chest", "spine", "hips"], 0.4]]
@@ -292,6 +294,15 @@ func _case_riserva() -> void:
 	_ride.on_field_changed(field, PackedInt32Array())
 	await _frames(28)
 	_check("tornato in campo si vede", _on_foot(0), _state())
+	# Il cambio arriva mentre sta balzando fuori dalla sella: non deve restare a mezz'aria.
+	_squad._spring_age[0] = 0.0
+	_squad._springing[0] = Vector2(2.0, 0.0)
+	await _frames(2)
+	var flying: bool = _squad._springing.has(0)
+	_squad.on_field_changed(PackedInt32Array([1, 2, 3]), PackedInt32Array([0]))
+	_check("cambiato mentre balza fuori: il balzo finisce lì", flying and _squad._springing.is_empty(), str(_squad._springing))
+	_squad.on_field_changed(field, PackedInt32Array())
+	await _frames(28)
 
 
 func _case_tasto() -> void:
@@ -558,16 +569,15 @@ func _case_vista() -> void:
 # Ogni vestito del guardaroba in sella alla bestia: ci sta seduto, e le gambe non bucano il cappotto né le braccia la
 # sciarpa, da fermo, al trotto, al galoppo, girando e mentre ordina. Con --shots le foto da davanti, di fianco e da dietro.
 func _case_vestiti() -> void:
-	var sets: PackedStringArray = "0-14".split("-")
+	var sets: PackedStringArray = ("0-%d" % (WORN.size() - 1)).split("-")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--sets="):
 			sets = arg.trim_prefix("--sets=").split("-")
 	for n: int in range(int(sets[0]), int(sets[-1]) + 1):
-		var one: TamerSetData = WARDROBE.sets[n]
-		var look: TamerLook = TamerLook.new()
-		look.put_all(one)
+		var look: TamerLook = LookSamples.named(WORN[n][0], WARDROBE)
+		var title: String = "%s, vestito %s" % [WORN[n][1], WORN[n][0]]
 		_tamer.on_look_chosen(look)
-		_tamer.on_class_chosen(load("res://data/classes/stratega.tres"))
+		_tamer.on_class_chosen(load("res://data/classes/%s.tres" % WORN[n][1]))
 		await _climb(0)
 		var model: TamerModel = _tamer._model
 		var clips: Array[ClothClip] = []
@@ -597,9 +607,9 @@ func _case_vestiti() -> void:
 							holes[c] += 1
 							where = "tratto %d, passo %d: %s" % [k, step, clips[c].spots[0]]
 			if k in [0, 1, 4]:
-				await _dressed_photo("%02d_%s_%d" % [n, one.title.to_lower().replace(" ", "_"), k], k)
-		_check("%s: sta seduto sulla bestia" % one.title, furthest < 0.2 and model.is_seated(), "a %.2f" % furthest)
-		_check("%s: niente buca cappotto e sciarpa" % one.title, holes[0] + holes[1] + holes[2] == 0, "momenti %s su 105; %s" % [holes, where])
+				await _dressed_photo("%02d_%s_%d" % [n, title.replace(", vestito ", "_"), k], k)
+		_check("%s: sta seduto sulla bestia" % title, furthest < 0.2 and model.is_seated(), "a %.2f" % furthest)
+		_check("%s: niente buca cappotto e sciarpa" % title, holes[0] + holes[1] + holes[2] == 0, "momenti %s su 105; %s" % [holes, where])
 		_go(Vector2.ZERO)
 		_ride.dismount()
 		await _frames(50)

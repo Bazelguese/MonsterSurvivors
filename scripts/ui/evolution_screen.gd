@@ -157,6 +157,12 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 		_squad_files.append(technique.source_file() if technique != null else null)
 
 
+## Da collegare al segnale trial_changed di CardScene: sopra c'è una mossa da imparare provata sul campo, e si deve
+## vedere il campo.
+func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
+	_screen.modulate.a = 0.0 if active else 1.0
+
+
 ## Da collegare al segnale technique_upgrades_changed della squadra: per dire
 ## quante carte si perdono lasciando una mossa.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
@@ -233,12 +239,19 @@ func info_rows() -> Array[PackedStringArray]:
 	if _stats_text() != "":
 		rows.append(PackedStringArray(["STATISTICHE", _stats_text()]))
 	var signatures: Array[TechniqueData] = _new_signatures()
+	if _new_element() != null:
+		rows.append(PackedStringArray(["ELEMENTO", "anche %s" % _new_element().display_name]))
 	if signatures.is_empty():
 		rows.append(PackedStringArray(["FIRMA NUOVA", "nessuna a questo stadio"]))
 	for technique: TechniqueData in signatures:
 		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
 		rows.append(PackedStringArray(["FIRMA NUOVA", technique.display_name + (" · " + numbers if numbers != "" else "")]))
 	return rows
+
+
+# L'elemento che prende con questo cambio (null = nessuno).
+func _new_element() -> TypeData:
+	return _data.secondary_type if _data.has_two_elements(_to_stage) and not _data.has_two_elements(_from_stage) else null
 
 
 # Di quanto salgono le statistiche con questo cambio ("" = non si sa).
@@ -287,6 +300,8 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	_open_seconds = 0.0
 	_screen.visible = true
 	_news = []
+	if _new_element() != null:
+		_news.append(["Adesso è anche di %s" % _new_element().display_name, Enamel.element(_new_element()).tones[4]])
 	if signatures.is_empty():
 		_news.append(["Nessuna firma nuova a questo stadio", Enamel.CONFIG.paper])
 	for technique: TechniqueData in signatures:

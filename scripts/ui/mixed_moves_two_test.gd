@@ -11,9 +11,9 @@ extends MixedMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const SECOND: Dictionary = {
-	"fire/backdraft": ["falena", "furetto_mascherato"], "water/flash_flood": ["medusa_ciclope", "squalo"], "earth/mud_pack": ["lombrico", "talpa_geode"],
+	"fire/backdraft": ["agnello", "falena", "furetto_mascherato"], "water/flash_flood": ["axolotl", "medusa_ciclope", "squalo"], "earth/mud_pack": ["lombrico", "talpa_geode"],
 	"nature/nectar_theft": ["lumaca_felce"], "air/crosswind": ["colibri_vortice", "leone", "sfinge"], "lightning/jump_start": ["barracuda", "lemure", "lombrico"],
-	"metal/shrapnel": ["squalo", "tartaruga_cyborg"], "corruption/scapegoat": ["coniglio", "falena", "tasso_occhi"],
+	"metal/shrapnel": ["scorpione", "squalo", "tartaruga_cyborg"], "corruption/scapegoat": ["coniglio", "falena", "tasso_occhi"],
 }
 const SECOND_GROUPS: PackedStringArray = ["dati", "fiamma", "pozza", "fango", "nettare", "vento", "scossa", "schegge", "capro", "morso", "masso", "grazia", "ariete", "raggio"]
 const SECOND_EXPECTED: int = 77

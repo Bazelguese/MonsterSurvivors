@@ -74,6 +74,7 @@
 [ext_resource type="Script" path="res://scripts/systems/evolution_scene.gd" id="evo_scene"]
 [ext_resource type="Script" path="res://scripts/systems/card_scene.gd" id="card_scene"]
 [ext_resource type="Resource" path="res://data/config/card_scene.tres" id="card_scene_config"]
+[ext_resource type="Resource" path="res://data/config/move_trial.tres" id="move_trial_config"]
 [ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
 [ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
@@ -142,6 +143,18 @@
 [ext_resource type="Resource" path="res://data/enemies/leone.tres" id="enemy_leone"]
 [ext_resource type="Resource" path="res://data/enemies/leone_2.tres" id="enemy_leone_2"]
 [ext_resource type="Resource" path="res://data/enemies/leone_elite.tres" id="enemy_leone_elite"]
+[ext_resource type="Resource" path="res://data/enemies/agnello.tres" id="enemy_agnello"]
+[ext_resource type="Resource" path="res://data/enemies/agnello_2.tres" id="enemy_agnello_2"]
+[ext_resource type="Resource" path="res://data/enemies/agnello_elite.tres" id="enemy_agnello_elite"]
+[ext_resource type="Resource" path="res://data/enemies/scorpione.tres" id="enemy_scorpione"]
+[ext_resource type="Resource" path="res://data/enemies/scorpione_2.tres" id="enemy_scorpione_2"]
+[ext_resource type="Resource" path="res://data/enemies/scorpione_elite.tres" id="enemy_scorpione_elite"]
+[ext_resource type="Resource" path="res://data/enemies/pipistrello.tres" id="enemy_pipistrello"]
+[ext_resource type="Resource" path="res://data/enemies/pipistrello_2.tres" id="enemy_pipistrello_2"]
+[ext_resource type="Resource" path="res://data/enemies/pipistrello_elite.tres" id="enemy_pipistrello_elite"]
+[ext_resource type="Resource" path="res://data/enemies/axolotl.tres" id="enemy_axolotl"]
+[ext_resource type="Resource" path="res://data/enemies/axolotl_2.tres" id="enemy_axolotl_2"]
+[ext_resource type="Resource" path="res://data/enemies/axolotl_elite.tres" id="enemy_axolotl_elite"]
 [ext_resource type="PackedScene" path="res://scenes/fruit_shots.tscn" id="fruit_shots"]
 [ext_resource type="Resource" path="res://data/config/fruits.tres" id="fruits"]
 [ext_resource type="PackedScene" path="res://scenes/fruit_panel.tscn" id="fruit_panel"]
@@ -190,7 +203,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite"), ExtResource("enemy_squalo"), ExtResource("enemy_squalo_2"), ExtResource("enemy_squalo_elite"), ExtResource("enemy_lombrico"), ExtResource("enemy_lombrico_2"), ExtResource("enemy_lombrico_elite"), ExtResource("enemy_coniglio"), ExtResource("enemy_coniglio_2"), ExtResource("enemy_coniglio_elite"), ExtResource("enemy_leone"), ExtResource("enemy_leone_2"), ExtResource("enemy_leone_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite"), ExtResource("enemy_squalo"), ExtResource("enemy_squalo_2"), ExtResource("enemy_squalo_elite"), ExtResource("enemy_lombrico"), ExtResource("enemy_lombrico_2"), ExtResource("enemy_lombrico_elite"), ExtResource("enemy_coniglio"), ExtResource("enemy_coniglio_2"), ExtResource("enemy_coniglio_elite"), ExtResource("enemy_leone"), ExtResource("enemy_leone_2"), ExtResource("enemy_leone_elite"), ExtResource("enemy_agnello"), ExtResource("enemy_agnello_2"), ExtResource("enemy_agnello_elite"), ExtResource("enemy_scorpione"), ExtResource("enemy_scorpione_2"), ExtResource("enemy_scorpione_elite"), ExtResource("enemy_pipistrello"), ExtResource("enemy_pipistrello_2"), ExtResource("enemy_pipistrello_elite"), ExtResource("enemy_axolotl"), ExtResource("enemy_axolotl_2"), ExtResource("enemy_axolotl_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -235,7 +248,8 @@ stats_config = ExtResource("stats_wide")
 [node name="Pickups" parent="." instance=ExtResource("46")]
 terrain = ExtResource("hills")
 
-[node name="AimPreview" parent="." instance=ExtResource("15")]
+[node name="AimPreview" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("15")]
+horde = NodePath("../Horde")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
@@ -282,6 +296,7 @@ terrain = ExtResource("hills")
 [node name="CardScene" type="Node" parent="."]
 script = ExtResource("card_scene")
 config = ExtResource("card_scene_config")
+trial_config = ExtResource("move_trial_config")
 terrain = ExtResource("hills")
 
 [node name="EvolutionView" type="Node3D" parent="."]
@@ -526,6 +541,7 @@ script = ExtResource("duel_announce")
 [connection signal="squad_chosen" from="SquadSelect" to="PlaytestLog" method="on_squad_chosen"]
 [connection signal="techniques_ready" from="Squad" to="AllOutSystem" method="on_techniques_ready"]
 [connection signal="base_damages_changed" from="Squad" to="AllOutSystem" method="on_base_damages_changed"]
+[connection signal="monster_stages_changed" from="Squad" to="AllOutSystem" method="on_monster_stages_changed"]
 [connection signal="technique_launched" from="Squad" to="AllOutSystem" method="on_technique_launched"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="AllOutSystem" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="AllOutSystem" method="on_focus_changed"]
@@ -621,6 +637,7 @@ script = ExtResource("duel_announce")
 [connection signal="level_changed" from="MonsterLevels" to="EvolutionSystem" method="on_monster_level_changed"]
 [connection signal="enemies_defeated_by" from="Horde" to="EvolutionSystem" method="on_enemies_defeated_by"]
 [connection signal="enemies_terrified" from="Horde" to="EvolutionSystem" method="on_enemies_terrified"]
+[connection signal="enemies_terrified" from="Horde" to="MovesSystem" method="on_enemies_terrified"]
 [connection signal="battery_filled" from="Squad" to="EvolutionSystem" method="on_battery_filled"]
 [connection signal="item_collected" from="Pickups" to="EvolutionSystem" method="on_item_collected"]
 [connection signal="all_out_hit" from="AllOutSystem" to="EvolutionSystem" method="on_all_out_hit"]
@@ -1078,11 +1095,9 @@ script = ExtResource("duel_announce")
 [connection signal="techniques_ready" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
 [connection signal="technique_upgrades_changed" from="Squad" to="LearnMoveScreen" method="on_technique_upgrades_changed"]
-[connection signal="level_up_changed" from="ProgressionSystem" to="LearnMoveScreen" method="on_level_up_changed"]
 [connection signal="aim_counted" from="AimPreview" to="FocusCutIn" method="on_aim_counted"]
 [connection signal="focus_cost_changed" from="TimeSystem" to="FocusCutIn" method="on_focus_cost_changed"]
 [connection signal="technique_upgrades_changed" from="Squad" to="EvolutionScreen" method="on_technique_upgrades_changed"]
-[connection signal="evolution_changed" from="EvolutionSystem" to="LearnMoveScreen" method="on_evolution_changed"]
 [connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="DuelGate" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="Tamer" method="on_class_chosen"]
@@ -1337,6 +1352,7 @@ script = ExtResource("duel_announce")
 [connection signal="position_changed" from="Tamer" to="EvolutionScene" method="on_tamer_position_changed"]
 [connection signal="monster_positions_changed" from="Squad" to="EvolutionScene" method="on_monster_positions_changed"]
 [connection signal="field_changed" from="Reserve" to="EvolutionScene" method="on_field_changed"]
+[connection signal="learning_changed" from="MovesSystem" to="CardScene" method="on_learning_changed"]
 [connection signal="learning_changed" from="MovesSystem" to="EvolutionScene" method="on_learning_changed"]
 [connection signal="boss_requested" from="RunSystem" to="EvolutionScene" method="on_boss_requested"]
 [connection signal="actor_wanted" from="EvolutionScene" to="Squad" method="on_actor_wanted"]
@@ -1413,6 +1429,10 @@ script = ExtResource("duel_announce")
 [connection signal="gauge_changed" from="Squad" to="DuelGate" method="on_line_meter_changed"]
 [connection signal="gauge_filled" from="Squad" to="EvolutionSystem" method="on_gauge_filled"]
 [connection signal="gauge_filled" from="Squad" to="MovesSystem" method="on_gauge_filled"]
+[connection signal="fuming_changed" from="Squad" to="Hud" method="on_fuming_changed"]
+[connection signal="wall_left" from="Squad" to="CombatSystem" method="on_wall_left"]
+[connection signal="barrier_bumped" from="Horde" to="Squad" method="on_barrier_bumped"]
+[connection signal="clashed" from="Horde" to="MonsterHealth" method="on_clashed"]
 [connection signal="burned_nearby" from="Squad" to="EvolutionSystem" method="on_burned_nearby"]
 [connection signal="burned_nearby" from="Squad" to="MovesSystem" method="on_burned_nearby"]
 [connection signal="burning_wanted" from="Squad" to="Horde" method="on_burning_wanted"]
@@ -1454,6 +1474,23 @@ script = ExtResource("duel_announce")
 [connection signal="enemies_fell" from="Horde" to="Squad" method="on_enemies_fell"]
 [connection signal="aim_picks_changed" from="AimPreview" to="Horde" method="on_aim_picks_changed"]
 [connection signal="picks_struck" from="Horde" to="CombatSystem" method="on_picks_struck"]
+[connection signal="scraps_told" from="Squad" to="CombatSystem" method="on_scraps_told"]
+[connection signal="armored_changed" from="Squad" to="MonsterHealth" method="on_armored_changed"]
+[connection signal="armor_shed" from="MonsterHealth" to="Squad" method="on_armor_shed"]
+[connection signal="attractors_changed" from="Squad" to="Horde" method="on_attractors_changed"]
+[connection signal="carried_traps_changed" from="CombatSystem" to="Hud" method="on_carried_traps_changed"]
+[connection signal="prey_sought" from="Squad" to="Horde" method="on_prey_sought"]
+[connection signal="prey_grabbed" from="Squad" to="Horde" method="on_prey_grabbed"]
+[connection signal="prey_dropped" from="Squad" to="Horde" method="on_prey_dropped"]
+[connection signal="prey_let_go" from="Squad" to="Horde" method="on_prey_let_go"]
+[connection signal="prey_devoured" from="Squad" to="Horde" method="on_prey_devoured"]
+[connection signal="claws_moved" from="Squad" to="Horde" method="on_claws_moved"]
+[connection signal="prey_seen" from="Horde" to="Squad" method="on_prey_seen"]
+[connection signal="prey_changed" from="Horde" to="Squad" method="on_prey_changed"]
+[connection signal="mate_hopped" from="EliteAttacks" to="Squad" method="on_mate_hopped"]
+[connection signal="grafts_changed" from="Squad" to="CombatSystem" method="on_grafts_changed"]
+[connection signal="grafts_changed" from="Squad" to="TechniqueWheel" method="on_grafts_changed"]
+[connection signal="grafts_changed" from="Squad" to="MonsterBars" method="on_grafts_changed"]
 [connection signal="cards_offered" from="ProgressionSystem" to="CardScene" method="on_cards_offered"]
 [connection signal="cards_resolved" from="ProgressionSystem" to="CardScene" method="on_cards_resolved"]
 [connection signal="card_watched" from="LevelUpScreen" to="CardScene" method="on_card_watched"]
@@ -1461,7 +1498,6 @@ script = ExtResource("duel_announce")
 [connection signal="flashed" from="CardScene" to="LevelUpScreen" method="on_flashed"]
 [connection signal="framing_changed" from="CardScene" to="LevelUpScreen" method="on_framing_changed"]
 [connection signal="framing_changed" from="CardScene" to="HudCurtain" method="on_menu_shown_changed"]
-[connection signal="learning_changed" from="MovesSystem" to="CardScene" method="on_learning_changed"]
 [connection signal="held_changed" from="CardScene" to="TimeSystem" method="on_cards_held"]
 [connection signal="position_changed" from="Tamer" to="CardScene" method="on_tamer_position_changed"]
 [connection signal="boss_requested" from="RunSystem" to="CardScene" method="on_boss_requested"]
@@ -1542,3 +1578,27 @@ script = ExtResource("duel_announce")
 [connection signal="bones_toggled" from="BonesKey" to="EliteBones" method="on_bones_toggled"]
 [connection signal="bodies_changed" from="EliteBones" to="Horde" method="on_bodies_changed"]
 [connection signal="body_passed" from="EliteBones" to="EliteReturn" method="on_body_passed"]
+[connection signal="move_watched" from="LearnMoveScreen" to="CardScene" method="on_move_watched"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="CardScene" method="on_other_changed"]
+[connection signal="pact_changed" from="PactSystem" to="CardScene" method="on_other_changed"]
+[connection signal="trial_changed" from="CardScene" to="LearnMoveScreen" method="on_trial_changed"]
+[connection signal="trial_changed" from="CardScene" to="LevelUpScreen" method="on_trial_changed"]
+[connection signal="trial_changed" from="CardScene" to="PactScreen" method="on_trial_changed"]
+[connection signal="trial_changed" from="CardScene" to="EvolutionScreen" method="on_trial_changed"]
+[connection signal="trial_changed" from="CardScene" to="HudCurtain" method="on_trial_changed"]
+[connection signal="trial_changed" from="CardScene" to="AimGhost" method="on_trial_changed"]
+[connection signal="trial_changed" from="CardScene" to="GhostVolumes" method="on_trial_changed"]
+[connection signal="trial_wanted" from="CardScene" to="Squad" method="on_trial_wanted"]
+[connection signal="trial_acted" from="CardScene" to="Squad" method="on_trial_acted"]
+[connection signal="trial_posed" from="CardScene" to="Squad" method="on_trial_posed"]
+[connection signal="trial_leapt" from="CardScene" to="Squad" method="on_trial_leapt"]
+[connection signal="lane_told" from="CardScene" to="Squad" method="on_lane_told"]
+[connection signal="trial_drawn" from="CardScene" to="AimGhost" method="on_trial_drawn"]
+[connection signal="trial_sounded" from="CardScene" to="Sounds" method="on_technique_launched"]
+[connection signal="trial_tamer_moved" from="CardScene" to="AimGhost" method="on_tamer_position_changed"]
+[connection signal="trial_tamer_moved" from="CardScene" to="GhostVolumes" method="on_tamer_position_changed"]
+[connection signal="crowd_wanted" from="CardScene" to="Horde" method="on_crowd_wanted"]
+[connection signal="crowd_told" from="Horde" to="CardScene" method="on_crowd_told"]
+[connection signal="crowd_flashed" from="CardScene" to="Horde" method="on_crowd_flashed"]
+[connection signal="trial_framed" from="CardScene" to="Horde" method="on_trial_framed"]
+[connection signal="trial_framed" from="CardScene" to="Hd2dFilter" method="on_shot_framed"]

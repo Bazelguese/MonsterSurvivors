@@ -13,6 +13,10 @@ signal landed(id: StringName, at: Vector3)
 signal changed_body()
 ## Nella presa: la mano si è chiusa su chi c'era.
 signal gripped()
+## Le sue voci, per chi ne ha di sue: un suono da far partire (tono, quanto più piano in dB, da che suo secondo), e uno che si ripete,
+## forte tanto (0 = spento).
+signal sound_wanted(sound: SoundData, pitch: float, quieter: float, from: float)
+signal sound_held(sound: SoundData, level: float)
 
 @export var config: BossModelConfig
 @export var shade_config: SpriteShadeConfig
@@ -67,6 +71,11 @@ const CARESS: StringName = &"caress"
 const UNDER: StringName = &"hold"
 const SQUEEZE: StringName = &"squeeze"
 const MAW: String = "maw"
+## Tiene qualcuno per la sciarpa: la prende, aspetta con la stoffa tesa, poi i suoi strattoni, uno dopo l'altro (sempre R).
+const GRASP: StringName = &"grasp"
+const LEASH: String = "leash"
+const LEASH_READY: StringName = &"ready_leashR"
+const YANKS: PackedStringArray = [LEASH, "tug", "hoist"]
 const BOTH: String = "B"
 ## In agguato prima di un colpo: questo davanti al suo nome (ready_slamL, ready_cast).
 const READY: String = "ready_"
@@ -142,6 +151,10 @@ var _flat_turns: Dictionary[String, Basis] = {}
 ## Vero se la mano va proprio sul punto dato, qualunque strada faccia il gesto: nella tana, dove il corpo
 ## le si mette davanti da solo.
 var exact: bool = false
+## Da lontano: quanti secondi passano da quando il colpo scatta a quando arriva. Lo dice chi lo fa attaccare.
+var flight: float = 0.0
+## Il duello è finito: le sue voci tacciono.
+var quiet: bool = false
 ## Da fermo ogni tanto fa un gesto; in una scena no, i gesti li decide la regia.
 var restless: bool = true
 ## Vero se le sue braccia si allungano di più: l'attacco ne prende più d'uno.
@@ -188,6 +201,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta * _sim_speed)
+	breathe(delta, not quiet)
+
+
+## I suoni che si ripetono, col tempo vero; awake = falso: il gioco è fermo o lui non c'è, e tacciono.
+func breathe(_seconds: float, _awake: bool) -> void:
+	pass
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -243,6 +262,16 @@ func play(id: StringName) -> void:
 func cut_to(id: StringName) -> void:
 	_has_target = false
 	_start(id, 0.0)
+
+
+## Il prossimo movimento lo fa verso target (INF = verso nessuno). Chi non ha un collo da tendere non lo ascolta.
+func reach_toward(_target_point: Vector3) -> void:
+	pass
+
+
+## Gli occhi di uno solo, se ha più facce: quella che una scena guarda da vicino.
+func eyes_of_one() -> PackedVector3Array:
+	return eyes()
 
 
 ## Fermo dov'è, subito.
@@ -388,9 +417,60 @@ func watch(_at_point: Vector3) -> void:
 	pass
 
 
+## Che attacco sta per fare (null = nessuno): serve a chi ne ha uno diverso per ognuno.
+func announce(_attack: BossAttackData) -> void:
+	pass
+
+
+## Da adesso lo si guarda da eye, di colpo: serve a chi si volta verso chi guarda.
+func meet_view(_eye: Vector3) -> void:
+	pass
+
+
 ## Il bersaglio del colpo in corso si è spostato.
 func retarget(target: Vector3) -> void:
 	_target = target
+
+
+## Vero per chi ha un modo suo di colpire da lontano: allora la luce in volo e il disegno del colpo non si
+## vedono, e il duello gli dice con shoot da dove passa ogni colpo (road: una parte della strada, 0-1 -> il
+## punto) e a che parte del suo tempo è (clock; meno di zero = è arrivato). stop_shots = qualcosa li ferma.
+func shoots() -> bool:
+	return false
+
+
+func shoot(_beat: int, _road: Callable, _when: Callable, _color: Color) -> void:
+	pass
+
+
+func stop_shots() -> void:
+	pass
+
+
+## Che colore prende per un attimo chi incassa un suo colpo da lontano (trasparente = nessuno), e quante schegge saltano.
+func shot_stone() -> Color:
+	return Color.TRANSPARENT
+
+
+func shot_chips() -> int:
+	return 0
+
+
+func shot_hold() -> float:
+	return 0.0
+
+
+## La sua regola ha un elemento (l'enigma): chi sa farlo se lo mette addosso. marked_point = dove (INF = da nessuna parte).
+func mark(_color: Color) -> void:
+	pass
+
+
+func unmark() -> void:
+	pass
+
+
+func marked_point() -> Vector3:
+	return Vector3.INF
 
 
 ## La mano è stata fermata: rimbalza indietro.
@@ -412,6 +492,11 @@ func pin(on: bool) -> void:
 
 func is_pinned() -> bool:
 	return _pinned
+
+
+## Una mossa gli ha preso la mano rimasta a terra: chi sa farlo se ne accorge.
+func flinch(_at_point: Vector3) -> void:
+	pass
 
 
 ## Resta con la mano side ("L" o "R") incastrata a terra in quel punto.
@@ -525,6 +610,26 @@ func looming() -> Array[StringName]:
 	return [LOOM]
 
 
+## E quali di quelle può prendere adesso, se sa già che attacco farà.
+func looming_now() -> Array[StringName]:
+	return looming()
+
+
+## Vero se in quelle pose si tende verso il bersaglio: allora gli occhi stanno da quella parte, non dritti davanti.
+func leans_to_target() -> bool:
+	return false
+
+
+## In che momenti di quella posa vanno guardati gli occhi, per sapere dove possono finire (share va da 0 a 1).
+func looming_moment(pose: StringName, share: float) -> float:
+	return length_of(pose) * share
+
+
+## Di quanto gli occhi vanno ancora in giro in quelle pose (unità), per chi non sta mai fermo.
+func eyes_wander() -> float:
+	return 0.0
+
+
 ## Vero se adesso, col corpo che ha, sa tenere qualcuno sotto la zampa.
 func captures() -> bool:
 	return false
@@ -543,6 +648,22 @@ func gape(_at: Vector3) -> void:
 ## Non lo tiene più.
 func let_captive_go() -> void:
 	pass
+
+
+## Vero se sa tenere qualcuno per la sciarpa e tirarlo a sé.
+func leashes() -> bool:
+	return false
+
+
+## Fa questo movimento (GRASP, LEASH_READY) verso chi sta in at, che da adesso tiene: resta piantato dov'è, girato verso di
+## lui, fino a let_captive_go. at_once = è già in quella posa.
+func hold_leash(_id: StringName, _at: Vector3, _at_once: bool) -> void:
+	pass
+
+
+## Dove stringe la stoffa, nel mondo.
+func leash_point() -> Vector3:
+	return throat()
 
 
 ## Dov'è la gola, e verso dove si apre la bocca (la punta del muso).
@@ -739,6 +860,21 @@ func _light_menace(delta: float) -> void:
 	if on:
 		_menacing = arm.right(1)
 	_menace = move_toward(_menace, 1.0 if on else 0.0, delta / maxf(config.menace_seconds, 0.01))
+
+
+## Che posto occupa adesso, nel mondo, a pezzi (come SightLine.boxes_of): per chi deve girargli attorno.
+func solids() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for k: int in _skeleton.get_bone_count():
+		var parent: int = _skeleton.get_bone_parent(k)
+		# Le ossa attaccate alla radice portano notizie, non corpo; dita e occhi stanno già dentro gli altri pezzi.
+		if parent < 0 or _skeleton.get_bone_parent(parent) < 0:
+			continue
+		var from: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(parent).origin
+		var to: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(k).origin
+		if from.distance_to(to) > config.solid_least:
+			out.append(SightLine.limb(from, to, config.solid_wide))
+	return out
 
 
 func _news(bone: String) -> Vector3:

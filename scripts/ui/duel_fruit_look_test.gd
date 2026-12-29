@@ -7,7 +7,7 @@ extends "res://scripts/ui/duel_acts_test.gd"
 ## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni, DIDASCALIA cosa scriverci sotto).
 ## Con --early prima dell'impatto (il colpo che arriva per la sua strada). Con --left: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
-const LOOKS: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
+static var LOOKS: PackedStringArray = RosterLines.eaters()
 const LEAD_SLACK: float = 0.04
 ## Quanto possono stare lontani gli acini dalla schiena del boss, in parti della sua altezza.
 const STUCK_FAR: float = 0.5
@@ -747,7 +747,14 @@ const FILM_F3C: Array[Array] = [
 	["furetto_mascherato", "melontano", ""], ["medusa_ciclope", "melontano+doppianana", ""],
 	["talpa_geode", "camamelonte", "second"], ["tasso_occhi", "camamelonte", "second"], ["furetto_mascherato", "macedonia", "again"], ["tartaruga_cyborg", "macedonia*", "again"],
 ]
-const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C}
+## Gli otto mostri nuovi (--set=otto): ognuno a digiuno, poi con un frutto.
+const FILM_EIGHT: Array[Array] = [
+	["falena", "", ""], ["falena", "kumquattro", ""], ["scarabeo", "", ""], ["scarabeo", "cocomerone", ""],
+	["barracuda", "", ""], ["barracuda", "susinferno", ""], ["sfinge", "", ""], ["sfinge", "melontano", ""],
+	["squalo", "", ""], ["squalo", "doppianana*", ""], ["lombrico", "", ""], ["lombrico", "susinferno", ""],
+	["coniglio", "", ""], ["coniglio", "carambolata", ""], ["leone", "", ""], ["leone", "boomerancia", "next"],
+]
+const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C, "otto": FILM_EIGHT}
 
 
 func _film_tour() -> void:

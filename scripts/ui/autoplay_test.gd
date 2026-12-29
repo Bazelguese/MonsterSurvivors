@@ -44,6 +44,7 @@ extends Node
 ##   --squad=scintillo,gocciolo,ciottolo   i 3 mostri: nome di uno stadio o del
 ##                                         file (furetto, medusa, talpa, ...)
 ##   --class=specialista                   specialista, stratega o cacciatore
+##   --look=1                              cosa indossa il domatore (LookSamples: 1-3 un set, mix; senza, il vestito della classe)
 ##   --start-moves=flare+rend/random/-     le 2 mosse d'inizio di ogni mostro,
 ##                                         nell'ordine di --squad, separati da /:
 ##                                         nome della mossa o del file (con _ al
@@ -223,6 +224,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 
 var _squad_names: PackedStringArray = DEFAULT_SQUAD
 var _class_name: String = DEFAULT_CLASS
+var _look: String = ""
 var _start_moves: PackedStringArray = PackedStringArray()  # una voce per mostro di --squad
 var _fast_levels: float = 0.0  # 0 = spento
 var _focus_every: float = FOCUS_EVERY
@@ -282,6 +284,7 @@ var _items: PackedVector2Array = PackedVector2Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _held: Dictionary = {}  # tasto -> premuto
 var _menus: MenuRounds  # il giro dei menu (--menus)
+var _elite_watch: EliteWatch  # gli élite con le ossa (passo EL3)
 var _busy: bool = false  # dentro il Focus o una schermata
 # Il primo Focus arriva poco dopo l'inizio.
 var _since_focus: float = FOCUS_EVERY - 3.0
@@ -367,6 +370,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_read_args()
+	_elite_watch = EliteWatch.new()
+	add_child(_elite_watch)
+	_elite_watch.setup($Main)
 	# I sistemi della scena di gioco sono già pronti e hanno già mandato i
 	# primi segnali: i valori di partenza si leggono una volta qui.
 	_sim_speed = _time.sim_speed
@@ -495,6 +501,8 @@ func _read_args() -> void:
 			_squad_names = arg.trim_prefix("--squad=").to_lower().split(",", false)
 		elif arg.begins_with("--class="):
 			_class_name = arg.trim_prefix("--class=").to_lower()
+		elif arg.begins_with("--look="):
+			_look = arg.trim_prefix("--look=")
 		elif arg.begins_with("--start-moves="):
 			_start_moves = arg.trim_prefix("--start-moves=").to_lower().split("/", true)
 		elif arg == "--fast-levels":
@@ -627,6 +635,8 @@ func _choose_squad() -> void:
 	if class_index < 0:
 		_refuse("la classe '%s' non c'è (cacciatore, specialista, stratega)" % _class_name)
 		return
+	if not _look.is_empty():
+		_select._look = LookSamples.named(_look, _select.wardrobe)
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
 	var size: int = _select._field_size()
 	picked = picked.slice(0, size)
@@ -1692,6 +1702,7 @@ func _report() -> void:
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
 	if _menus != null:
 		_log(_menus.report())
+	_log(_elite_watch.told())
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
 	_log("mosse proposte: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode])

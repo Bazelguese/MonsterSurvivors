@@ -6,7 +6,8 @@ extends CanvasLayer
 ## freccia sul bordo se sono più lontani del raggio), gli élite a terra a cui
 ## si può proporre il patto (cerchio dorato col tasto del patto), il riquadro
 ## di campo che la camera inquadra e il bordo dell'arena, o quello della mappa
-## se ce n'è una. I luoghi sono gemme: lontani, incastonate nella pietra dalla
+## se ce n'è una, coi suoi ostacoli sotto i puntini: torrente (i guadi sono i
+## varchi), pareti e massi. I luoghi sono gemme: lontani, incastonate nella pietra dalla
 ## loro parte. Con Tab, sotto, quanti nemici ci sono. Senza fondo nero: solo il disco (passo S2b).
 ## Tutto arriva dai segnali: radar_changed, elites_changed,
 ## defeated_elites_changed ed enemy_count_changed dell'orda, position_changed
@@ -18,6 +19,7 @@ extends CanvasLayer
 	set(value):
 		config = value
 		_dashes = PackedVector2Array()
+		_field = PackedVector2Array()
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
 @export var arena: ArenaConfig
@@ -27,6 +29,10 @@ extends CanvasLayer
 	set(value):
 		map_shape = value
 		_dashes = PackedVector2Array()
+		_water.clear()
+		_rocks.clear()
+		_obstacles_read = false
+		_lay_ground()
 
 ## Il bordo sul radar: spessore, trattino (lungo quanto il vuoto dopo) e quanto
 ## resta dentro il cerchio, in pixel.
@@ -47,12 +53,15 @@ const GEM_SETTING: float = 5.0
 const PACT_GEM: float = 18.0
 const BORDER_DASH: float = 7.0
 const BORDER_INSET: float = 2.0
+## Quanti lati ha il cerchio di un guado.
+const ROUND_SIDES: int = 64
 ## Quanto deve scendere almeno uno sguardo (parte del suo passo) perché il radar ne segua il punto a terra.
 const VIEW_FALL: float = 0.1
 
 var _dots: DotCanvas
 var _back: Control
 var _cone: EnamelSheet
+var _ground: GroundCanvas  # gli ostacoli della mappa (null se non ce ne sono)
 var _gems: EnamelSheet
 var _gem_look: PackedInt32Array = PackedInt32Array()
 var _tamer: Vector2 = Vector2.ZERO
@@ -73,6 +82,16 @@ var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in 
 # una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
 # cambiano la mappa o i numeri del radar.
 var _dashes: PackedVector2Array = PackedVector2Array()
+# Quanto era lontano il trattino più vicino, e da dove lo si è misurato.
+var _border_away: float = 0.0
+var _border_from: Vector2 = Vector2.INF
+# Gli ostacoli della mappa come contorni pieni, in punti del mondo: si preparano una volta
+# per mappa, poi si tagliano solo sul disco.
+var _water: Array[PackedVector2Array] = []
+var _rocks: Array[PackedVector2Array] = []
+var _obstacles_read: bool = false
+# Dove si possono disegnare: il disco senza la cornice di pietra, in pixel dal centro.
+var _field: PackedVector2Array = PackedVector2Array()
 var _details: bool = false
 
 
@@ -86,6 +105,15 @@ class DotCanvas extends Control:
 		var side: Vector2 = Vector2(dot, dot)
 		for point: Vector2 in points:
 			draw_rect(Rect2(point - side * 0.5, side), color)
+
+
+## Sopra il campo inquadrato e sotto i puntini: gli ostacoli della mappa. C'è solo se la mappa ne ha, e
+## si ridisegna solo quando il domatore si è mosso.
+class GroundCanvas extends Control:
+	var owner_map: Minimap
+
+	func _draw() -> void:
+		owner_map._draw_ground(self)
 
 
 ## Sopra i puntini: bordo dell'arena, élite, corpi, domatore e conteggio.
@@ -119,6 +147,7 @@ func _ready() -> void:
 	for canvas: Control in [_back, _dots, _gems, _top]:
 		canvas.position = holder
 	_carve_stone()
+	_lay_ground()
 
 
 func _process(_delta: float) -> void:
@@ -193,6 +222,8 @@ func shown_mark() -> Vector2:
 func on_fog_changed(active: bool) -> void:
 	_fog = active
 	_dots.visible = not active
+	if _ground != null:
+		_ground.visible = not active
 	_carve_cone()
 	_redraw_top()
 
@@ -212,6 +243,8 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 		if absf(way.angle_to(_heading)) > 0.05:
 			_redraw_top()
 		_heading = way
+	if _ground != null and now != _tamer:
+		_ground.queue_redraw()
 	_tamer = now
 	if not _elites.is_empty() or not _corpses.is_empty() or _mark != Vector2.INF or _arena_near():
 		_redraw_top()
@@ -261,9 +294,8 @@ func shown_border() -> PackedVector2Array:
 	var shown: PackedVector2Array = PackedVector2Array()
 	if config == null or not _has_outline():
 		return shown
-	if _dashes.is_empty():
-		_dashes = _dashed(map_shape.stop_line(), BORDER_DASH / zoom())
-	var reach: float = config.radius - BORDER_INSET / zoom()
+	_read_dashes()
+	var reach: float = _reach()
 	for k: int in range(0, _dashes.size(), 2):
 		var from: Vector2 = _dashes[k] - _tamer
 		var to: Vector2 = _dashes[k + 1] - _tamer
@@ -277,6 +309,19 @@ func shown_border() -> PackedVector2Array:
 	return shown
 
 
+## Il contorno del torrente che il radar disegna adesso, un lato alla volta: coppie di punti
+## del mondo, già tagliate al disco, alla linea su cui ci si ferma e ai guadi.
+func shown_water() -> PackedVector2Array:
+	_read_obstacles()
+	return _sides(_in_field(_water))
+
+
+## Il contorno di pareti e massi che il radar disegna adesso, come shown_water.
+func shown_rocks() -> PackedVector2Array:
+	_read_obstacles()
+	return _sides(_in_field(_rocks))
+
+
 func _redraw_top() -> void:
 	if _top != null:
 		_top.queue_redraw()
@@ -287,6 +332,11 @@ func zoom() -> float:
 	return (config.diameter * 0.5 - STONE * 0.8) / maxf(config.radius, 0.001)
 
 
+# Fin dove si disegna il bordo, in unità di campo: un filo dentro il cerchio.
+func _reach() -> float:
+	return config.radius - BORDER_INSET / zoom()
+
+
 # Il centro del cerchio sullo schermo.
 func _center() -> Vector2:
 	return Vector2(get_viewport().get_visible_rect().size.x - config.margin.x - config.diameter * 0.5, config.margin.y + config.diameter * 0.5)
@@ -295,6 +345,80 @@ func _center() -> Vector2:
 # Se la mappa ha una linea su cui ci si ferma: allora il bordo è quella.
 func _has_outline() -> bool:
 	return map_shape != null and not map_shape.stop_line().is_empty()
+
+
+func _read_dashes() -> void:
+	if _dashes.is_empty():
+		_dashes = _dashed(map_shape.stop_line(), BORDER_DASH / zoom())
+		_border_from = Vector2.INF
+
+
+func _has_obstacles() -> bool:
+	_read_obstacles()
+	return not _water.is_empty() or not _rocks.is_empty()
+
+
+# Le rocce per intero; l'acqua solo dov'è acqua per chi cammina: dentro la linea su cui ci si
+# ferma e fuori dal cerchio di ogni guado.
+func _read_obstacles() -> void:
+	if _obstacles_read or map_shape == null:
+		return
+	_obstacles_read = true
+	for obstacle: MapObstacle in map_shape.obstacles:
+		if obstacle.kind == MapObstacle.Kind.ROCK:
+			_rocks.append_array(_thick(obstacle))
+		elif obstacle.kind == MapObstacle.Kind.WATER:
+			var pieces: Array[PackedVector2Array] = _thick(obstacle)
+			if _has_outline():
+				pieces = _cut(pieces, Geometry2D.intersect_polygons, map_shape.stop_line())
+			for ford: Vector2 in map_shape.fords:
+				pieces = _cut(pieces, Geometry2D.clip_polygons, _circle(ford, map_shape.ford_width * 0.5))
+			_water.append_array(pieces)
+
+
+# Il contorno pieno di un ostacolo: la sua spezzata, larga il suo raggio.
+static func _thick(obstacle: MapObstacle) -> Array[PackedVector2Array]:
+	var end: Geometry2D.PolyEndType = Geometry2D.END_JOINED if obstacle.closed else Geometry2D.END_ROUND
+	return _filled(Geometry2D.offset_polyline(obstacle.points, obstacle.radius, Geometry2D.JOIN_ROUND, end))
+
+
+# Ogni contorno passato per un taglio di Geometry2D (intersect_polygons o clip_polygons).
+static func _cut(pieces: Array[PackedVector2Array], how: Callable, shape: PackedVector2Array) -> Array[PackedVector2Array]:
+	var left: Array[PackedVector2Array] = []
+	for piece: PackedVector2Array in pieces:
+		left.append_array(_filled(how.call(piece, shape)))
+	return left
+
+
+# Senza i buchi: Geometry2D li dà in senso orario.
+static func _filled(pieces: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	return pieces.filter(func(piece: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(piece))
+
+
+static func _circle(center: Vector2, reach: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for k: int in ROUND_SIDES:
+		points.append(center + Vector2.from_angle(TAU * k / ROUND_SIDES) * reach)
+	return points
+
+
+# La parte di quei contorni che adesso cade nel disco, senza salire sulla cornice.
+func _in_field(pieces: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	if config == null or pieces.is_empty():
+		return []
+	if _field.is_empty():
+		_field = Geometry2D.offset_polygon(_disc(), -STONE, Geometry2D.JOIN_MITER)[0]
+	return _cut(pieces, Geometry2D.intersect_polygons, Transform2D(0.0, Vector2.ONE / zoom(), 0.0, _tamer) * _field)
+
+
+# I lati di più contorni chiusi, a coppie di punti.
+static func _sides(pieces: Array[PackedVector2Array]) -> PackedVector2Array:
+	var pairs: PackedVector2Array = PackedVector2Array()
+	for piece: PackedVector2Array in pieces:
+		for k: int in piece.size():
+			pairs.append(piece[k])
+			pairs.append(piece[(k + 1) % piece.size()])
+	return pairs
 
 
 # Una linea divisa in trattini lunghi quanto i vuoti: coppie di punti. Un trattino che
@@ -318,11 +442,20 @@ static func _dashed(line: PackedVector2Array, dash: float) -> PackedVector2Array
 	return pairs
 
 
+# Se il bordo può essere dentro il cerchio. Con una mappa i trattini si rimisurano solo quando
+# il domatore si è spostato abbastanza da poter cambiare la risposta.
 func _arena_near() -> bool:
 	if config == null:
 		return false
 	if _has_outline():
-		return MapShape.nearest_on(_tamer, map_shape.stop_line()).distance_to(_tamer) < config.radius
+		_read_dashes()
+		if _tamer.distance_to(_border_from) >= absf(_border_away - config.radius):
+			_border_from = _tamer
+			var nearest: float = INF
+			for point: Vector2 in _dashes:
+				nearest = minf(nearest, point.distance_squared_to(_tamer))
+			_border_away = sqrt(nearest)
+		return _border_away < config.radius
 	if arena == null:
 		return false
 	var half: float = arena.size * 0.5
@@ -350,15 +483,21 @@ func _camera_view() -> PackedVector2Array:
 	return corners
 
 
+# Il contorno del disco di pietra, in pixel dal centro.
+func _disc() -> PackedVector2Array:
+	var disc: PackedVector2Array = PackedVector2Array()
+	for k: int in SIDES:
+		disc.append(Vector2.from_angle(TAU * k / SIDES + 0.16) * (config.diameter * 0.5 + (ROUGH if k % 2 == 1 else -ROUGH)))
+	return disc
+
+
 # Il disco di pietra, con la sua ombra: non cambia mai.
 func _carve_stone() -> void:
 	var stone: EnamelSheet = EnamelSheet.new()
 	_back.add_child(stone)
 	_back.add_child(_cone)
 	var rim: float = config.diameter * 0.5
-	var disc: PackedVector2Array = PackedVector2Array()
-	for k: int in SIDES:
-		disc.append(Vector2.from_angle(TAU * k / SIDES + 0.16) * (rim + (ROUGH if k % 2 == 1 else -ROUGH)))
+	var disc: PackedVector2Array = _disc()
 	stone.begin()
 	stone.flat(Enamel.shifted(disc, EnamelSheet.SHADOW_BY), Enamel.CONFIG.shadow)
 	stone.plate(disc, Enamel.CONFIG.off, STONE, Vector2(-rim, 0.0), Vector2(rim, 0.0), config.diameter + 4.0, 0.0, 0.0, null, EnamelTones.of(STONE_TONES), false)
@@ -383,6 +522,38 @@ func _carve_cone() -> void:
 		if not Geometry2D.triangulate_polygon(clipped).is_empty():
 			_cone.flat(clipped, CONE_COLOR)
 	_cone.commit()
+
+
+# Il foglio degli ostacoli, fra il campo inquadrato e i puntini: nasce con una mappa che ne ha, e
+# se ne va con lei.
+func _lay_ground() -> void:
+	if _back == null or config == null:
+		return
+	if _ground != null:
+		_ground.queue_free()
+		_ground = null
+	if _has_obstacles():
+		_ground = GroundCanvas.new()
+		_ground.owner_map = self
+		_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ground.visible = not _fog
+		_back.add_child(_ground)
+
+
+func _draw_ground(canvas: Control) -> void:
+	_draw_pieces(canvas, _in_field(_water), config.water_color)
+	_draw_pieces(canvas, _in_field(_rocks), config.rock_color)
+
+
+# Contorni pieni, dai punti del mondo ai pixel dal centro.
+func _draw_pieces(canvas: Control, pieces: Array[PackedVector2Array], color: Color) -> void:
+	var place: Transform2D = Transform2D(0.0, Vector2.ONE * zoom(), 0.0, -_tamer * zoom())
+	for piece: PackedVector2Array in pieces:
+		var points: PackedVector2Array = place * piece
+		# Un ritaglio sottile come un filo non ha triangoli, e il motore scriverebbe un errore.
+		var triangles: PackedInt32Array = Geometry2D.triangulate_polygon(points)
+		if not triangles.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), triangles, points, PackedColorArray([color]))
 
 
 # Le gemme: i luoghi, del loro colore, e gli élite a terra, d'oro. Si riscolpiscono solo se una si è

@@ -4,7 +4,8 @@ extends Node
 ## è già fermo e la telecamera scende in mezzo all'orda, accanto a chi riceve la carta guardata; se se ne guarda
 ## un'altra va da quell'altro. Le carte ci sono da subito: non si aspetta mai la telecamera. Presa una carta, chi
 ## la riceve esulta e si torna a giocare. Solo segnali e conti, tempo vero.
-## plays spento, o senza config: la schermata delle carte resta quella con la scheggia di raggi.
+## Gira anche la mossa da imparare, che il mostro prova lì dov'è (MoveTrial): dentro le carte, o da sola.
+## plays spento, o senza config: le due schermate restano quelle coi raggi.
 
 ## La scena c'è, dalla prima carta fino a quando si torna (schermata delle carte, interfaccia).
 signal filming_changed(active: bool)
@@ -35,6 +36,29 @@ signal grass_parted(at: Vector2, way: Vector2, radius: float, amount: float)
 ## Alla schermata: il lampo di chi prende la carta (0-1).
 signal flashed(amount: float)
 
+# --- La mossa da imparare (MoveTrial) ---
+## C'è una mossa in prova: le altre schermate si nascondono, e il fantasma della mira la disegna intera. lasting =
+## quanto resta al più un disegno, pace = quanto va piano.
+signal trial_changed(active: bool, lasting: float, pace: float)
+## Alla Squadra: chi la prova (risponde con cast_told); il gesto; dove si vede; il balzo indietro; chi ci sta in mezzo.
+signal trial_wanted(monster: int, config: CardSceneConfig)
+signal trial_acted(move: TechniqueData, seconds: Vector3)
+signal trial_posed(at: Vector2, lift: float, looks_right: bool)
+signal trial_leapt(seconds: float)
+signal lane_told(from: Vector2, to: Vector2)
+## Al fantasma: la mossa parte (null = via tutto). picks = chi prende un colpo a testa.
+signal trial_drawn(move: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, picks: PackedVector2Array)
+## Al suono, la prima volta: come un lancio vero.
+signal trial_sounded(slot: int, move: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## A chi disegna attorno al domatore: dove si vede.
+signal trial_tamer_moved(at: Vector3)
+## All'orda: chi c'è (risponde con crowd_told), chi lampeggia adesso; e all'orda e al filtro, cosa si guarda.
+signal crowd_wanted
+signal crowd_flashed(numbers: PackedInt32Array)
+signal trial_framed(points: PackedVector2Array, pad: float)
+## Alla Bardatura, se è il mostro cavalcato a provarla: si muove anche a gioco fermo.
+signal steed_paced(sim_speed: float)
+
 const LONGEST_STEP: float = 0.05
 ## Quante luci riceve l'orda (VolumeEffects.LIGHTS).
 const LIGHTS: int = 8
@@ -52,6 +76,8 @@ class View:
 	var lens: float = 36.0
 
 @export var config: CardSceneConfig
+## La mossa da imparare; vuoto = la schermata coi raggi.
+@export var trial_config: MoveTrialConfig
 @export var terrain: TerrainData
 ## La mappa con le rocce (canyon, bosco); vuoto = solo il terreno.
 @export var map_shape: MapShape
@@ -80,15 +106,26 @@ var _speed: float = 1.0
 var _back_wanted: float = 0.0
 var _parted: float = 0.0
 var _parted_way: Vector2 = Vector2.ZERO
+var _parted_at: Vector2 = Vector2.ZERO
+var _parted_wide: float = 0.0
 # Costruzioni, rocce e ostacoli, per chi li ha disegnati.
 var _boxes: Dictionary[StringName, Array] = {}
 var _tamer: Vector2 = Vector2.ZERO
 var _boss_called: bool = false
 var _learning: bool = false
 var _framing: bool = false
+# Le carte sono aperte, e quale si guarda.
+var _cards_open: bool = false
+var _index: int = 0
+# Sotto c'è un'altra schermata che tiene fermo il gioco (evoluzione, patto).
+var _others: int = 0
+var _trial: MoveTrial
+var _tamer_height: float = 0.0
 
 
 func _ready() -> void:
+	if trial_config != null:
+		_trial = MoveTrial.new(self, trial_config)
 	# Dopo telecamera, squadra ed effetti: l'ultima parola è la sua.
 	process_priority = 100
 
@@ -102,19 +139,30 @@ func _process(delta: float) -> void:
 
 ## Da collegare al segnale level_up_changed: si apre, o è stata presa l'ultima carta.
 func on_level_up_changed(active: bool) -> void:
+	_cards_open = active
 	if active:
-		if plays and config != null and not _boss_called and not _filming and get_viewport().get_camera_3d() != null:
-			_filming = true
-			_aimed = false
-			_back_left = -1.0
-			_base = get_viewport().get_camera_3d().rotation_degrees.y
-			held_changed.emit(true)
+		if _roll():
 			filming_changed.emit(true)
 			_tell_framing()
-	elif _filming and _cheer_left < 0.0:
+	elif _filming and _cheer_left < 0.0 and not _is_trying():
 		# Chiusa senza prendere niente.
 		_finish()
 		_let_go()
+
+
+# Si comincia a girare. Falso se non si può, o se si girava già.
+func _roll() -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if not plays or config == null or _boss_called or _filming or camera == null:
+		return false
+	_filming = true
+	_aimed = false
+	# Se stava ancora tornando, si torna a dov'era diretta.
+	if _back_left < 0.0:
+		_base = camera.rotation_degrees.y
+	_back_left = -1.0
+	held_changed.emit(true)
+	return true
 
 
 ## Da collegare al segnale card_watched della schermata: si guarda questa, dei colori tones (numero index in fila).
@@ -122,7 +170,11 @@ func on_card_watched(index: int, card: CardData, tones: EnamelTones) -> void:
 	if not _filming:
 		return
 	_card = card
+	_index = index
 	_tones = tones
+	# Prima la mossa da imparare che le sta sopra.
+	if _is_trying():
+		return
 	_cast = null
 	_is_centered = false
 	_stage(true)
@@ -142,7 +194,7 @@ func on_cards_offered(_level: int, _cards: Array[CardData], _targets: PackedStri
 
 ## Da collegare al segnale cards_resolved: presa (null = rimescolate).
 func on_cards_resolved(chosen: CardData, _discarded: Array[CardData]) -> void:
-	if chosen == null or not _filming or _cast == null:
+	if chosen == null or not _filming or _cast == null or _is_trying():
 		return
 	_flash = 1.0
 	_cheer_left = clampf(_clock * config.cheer_share, config.cheer_least, config.cheer_seconds)
@@ -160,16 +212,73 @@ func on_boss_requested(_elapsed: float = 0.0) -> void:
 ## Da collegare al segnale cast_told della Squadra: ecco chi è.
 func on_cast_told(cast: CardCast) -> void:
 	_cast = cast
+	if _trial != null:
+		_trial.on_cast_told(cast)
 
 
-## Da collegare al segnale learning_changed del sistema Mosse: può aprirsi sopra le carte.
+## Da collegare al segnale learning_changed del sistema Mosse: può aprirsi sopra le carte, o da sola. Va collegato
+## prima di EvolutionScene, che finita la proposta comincia la sua scena.
 func on_learning_changed(active: bool) -> void:
 	_learning = active
 	_tell_framing()
+	if active or not _filming:
+		return
+	var tried: bool = _is_trying()
+	_end_trial()
+	if _cards_open and _card != null:
+		# Alle carte si va da qui, senza tornare su in mezzo.
+		on_card_watched(_index, _card, _tones)
+	if _cards_open or not tried:
+		return
+	_finish()
+	if _others > 0:
+		_let_go()
+	else:
+		_back_left = config.back_seconds
+
+
+## Da collegare al segnale move_watched della schermata: il mostro prova questa mossa.
+func on_move_watched(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> void:
+	if _trial == null or not _learning:
+		return
+	_roll()
+	if not _filming:
+		return
+	_cheer_left = -1.0
+	_stage(true)
+	if not _trial.watch(monster, data, stage, move):
+		# Qui non c'è (è in riserva): la schermata si guarda coi raggi.
+		_end_trial()
+		if not _cards_open:
+			_finish()
+			_let_go()
+
+
+func _is_trying() -> bool:
+	return _trial != null and _trial.is_on()
+
+
+func _end_trial() -> void:
+	if not _is_trying():
+		return
+	_trial.stop()
+	trial_tamer_moved.emit(Vector3(_tamer.x, _tamer_height, _tamer.y))
+	steed_paced.emit(0.0)
+
+
+## Da collegare ai segnali evolution_changed e pact_changed.
+func on_other_changed(active: bool) -> void:
+	_others = maxi(_others + (1 if active else -1), 0)
+
+
+## Da collegare al segnale crowd_told dell'orda.
+func on_crowd_told(places: PackedVector2Array, numbers: PackedInt32Array) -> void:
+	if _trial != null:
+		_trial.on_crowd_told(places, numbers)
 
 
 func _tell_framing() -> void:
-	if _framing != (_filming and not _learning):
+	if _framing != (_filming and _cards_open and not _learning):
 		_framing = not _framing
 		framing_changed.emit(_framing)
 
@@ -183,6 +292,7 @@ func on_boxed(from: StringName, boxes: Array[Transform3D]) -> void:
 
 func on_tamer_position_changed(at: Vector3) -> void:
 	_tamer = Vector2(at.x, at.z)
+	_tamer_height = at.y
 
 
 ## Per le prove.
@@ -196,6 +306,48 @@ func shown_cast() -> CardCast:
 
 func goal() -> View:
 	return _goal
+
+
+func trial() -> MoveTrial:
+	return _trial
+
+
+# --- Per la mossa in prova ---
+
+func tamer_spot() -> Vector2:
+	return _tamer
+
+
+func aspect() -> float:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	return view.x / maxf(view.y, 1.0)
+
+
+## Da che parte si sta guardando adesso.
+func shown_turn() -> float:
+	return _now.turn if _aimed else _base
+
+
+func boxes_near(at: Vector3, reach: float) -> Array[Transform3D]:
+	var boxes: Array[Transform3D] = []
+	for from: StringName in _boxes:
+		boxes.append_array(SightLine.near_boxes(at, reach, _boxes[from]))
+	return boxes
+
+
+## La telecamera va a questa vista, alla velocità speed.
+func go_to(view: View, speed: float) -> void:
+	if not _aimed:
+		_open()
+	_goal = view
+	_hurry(speed)
+
+
+func part_grass(at: Vector2, way: Vector2, radius: float) -> void:
+	_parted = 0.0
+	_parted_at = at
+	_parted_way = way
+	_parted_wide = radius
 
 
 # --- La ripresa ---
@@ -221,12 +373,10 @@ func _middle() -> Vector3:
 
 
 func _aim(offset: float) -> void:
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	var aspect: float = view.x / maxf(view.y, 1.0)
 	var half: float = tan(deg_to_rad(config.lens * 0.5))
 	var is_group: bool = _cast.is_group()
 	var tall: float = _cast.size.y / (2.0 * half * (config.group_share if is_group else config.shares.y))
-	var distance: float = maxf(maxf(tall, _cast.size.x / (2.0 * half * config.shares.x * aspect)), config.nearest)
+	var distance: float = maxf(maxf(tall, _cast.size.x / (2.0 * half * config.shares.x * aspect())), config.nearest)
 	var tilt: float = config.group_tilt if is_group else config.tilt + absf(offset) * config.tilt_per_degree
 	var free: Vector2 = _clearest(_base + offset, tilt, distance)
 	var turn: float = free.x
@@ -235,32 +385,38 @@ func _aim(offset: float) -> void:
 	_cast.at += Vector2(way.x.x, way.x.z) * _cast.gap * 0.5
 	_is_centered = true
 	# Lui a sinistra, le carte a destra.
-	var wide: float = 2.0 * distance * half * aspect
+	var wide: float = 2.0 * distance * half * aspect()
 	_goal = View.new()
 	_goal.look = _middle() + way.x * wide * (0.5 - (config.subject_x.y if is_group else config.subject_x.x)) - Vector3.UP * distance * half * 2.0 * config.subject_up
 	_goal.tilt = tilt
-	# Dalla parte più corta.
-	_goal.turn = _now.turn + rad_to_deg(angle_difference(deg_to_rad(_now.turn), deg_to_rad(turn)))
+	_goal.turn = turn
 	_goal.distance = distance
 	_goal.lens = config.lens
-	# Se la strada è tanta ci mette di più: una molla fa al massimo strada x velocità / e. Se gira e si sposta insieme
-	# la strada è la somma, non la distanza fra i due punti.
-	var swing: float = absf(_goal.turn - _now.turn)
-	var path: float = maxf(_eye_of(_now).distance_to(_eye_of(_goal)), _now.look.distance_to(_goal.look) + _goal.distance * deg_to_rad(swing))
-	_speed = minf(config.speed, minf(config.fastest.x * exp(1.0) / maxf(path, 0.01), config.fastest.y * exp(1.0) / maxf(swing, 0.01)))
-	_parted = 0.0
-	_parted_way = Vector2(way.z.x, way.z.z) * distance * 1.1
+	_hurry(config.speed)
+	part_grass(_cast.at, Vector2(way.z.x, way.z.z) * distance * 1.1, _cast.size.x + 0.8)
 	shot_framed.emit(PackedVector2Array([_cast.at]), maxf(_cast.size.x, _cast.size.y) * 0.6)
 	cast_seen.emit(turn, config.mates_tint)
 	var watched: Vector3 = _eye() if _cast.kind == CardCast.Kind.TAMER or _cast.rides else _middle()
 	watch_wanted.emit(watched, _step_aside(way, distance))
 
 
+# Quanto svelta: se la strada è tanta ci mette di più. Una molla fa al massimo strada x velocità / e; se gira e si
+# sposta insieme la strada è la somma, non la distanza fra i due punti.
+func _hurry(speed: float) -> void:
+	# Dalla parte più corta.
+	_goal.turn = _now.turn + rad_to_deg(angle_difference(deg_to_rad(_now.turn), deg_to_rad(_goal.turn)))
+	var swing: float = absf(_goal.turn - _now.turn)
+	# Quanto è largo il giro: chi parte dall'alto ne fa uno più grande di quello d'arrivo.
+	var wide: float = maxf(_goal.distance, (_now.distance * cos(deg_to_rad(_now.tilt)) + _goal.distance * cos(deg_to_rad(_goal.tilt))) * 0.5)
+	var path: float = maxf(eye_of(_now).distance_to(eye_of(_goal)), _now.look.distance_to(_goal.look) + wide * deg_to_rad(swing))
+	_speed = minf(speed, minf(config.fastest.x * exp(1.0) / maxf(path, 0.01), config.fastest.y * exp(1.0) / maxf(swing, 0.01)))
+
+
 func _eye() -> Vector3:
-	return _eye_of(_goal)
+	return eye_of(_goal)
 
 
-func _eye_of(view: View) -> Vector3:
+static func eye_of(view: View) -> Vector3:
 	return view.look + Basis(Vector3.UP, deg_to_rad(view.turn)) * CameraConfig.eye_offset_for(view.tilt, view.distance)
 
 
@@ -268,9 +424,7 @@ func _eye_of(view: View) -> Vector3:
 # stretto si sale.
 func _clearest(wanted: float, tilt: float, distance: float) -> Vector2:
 	var solids: PackedVector3Array = SightLine.around(_cast.at, distance, PackedVector3Array(), terrain, map_shape)
-	var boxes: Array[Transform3D] = []
-	for from: StringName in _boxes:
-		boxes.append_array(SightLine.near_boxes(_middle(), distance, _boxes[from]))
+	var boxes: Array[Transform3D] = boxes_near(_middle(), distance)
 	var tries: Array[Vector3] = []
 	for n: int in config.ways:
 		var turned: float = config.way_step * ceili(n * 0.5) * (1.0 if n % 2 == 0 else -1.0)
@@ -349,12 +503,15 @@ func advance(delta: float) -> void:
 			_finish()
 			_back_left = _back_wanted
 			return
+	var tries: bool = _is_trying()
+	if tries:
+		_trial.advance(delta)
 	_move(delta)
-	_dark = move_toward(_dark, config.darkness, delta / config.dark_seconds)
+	_dark = move_toward(_dark, trial_config.darkness if tries else config.darkness, delta / config.dark_seconds)
 	darkened.emit(_dark, 0.0)
 	if _parted < 1.0:
 		_parted = move_toward(_parted, 1.0, delta / config.part_seconds)
-		grass_parted.emit(_cast.at, _parted_way, _cast.size.x + 0.8, _parted)
+		grass_parted.emit(_parted_at, _parted_way, _parted_wide, _parted)
 	_shine()
 
 
@@ -370,7 +527,9 @@ func _move(delta: float) -> void:
 	_pace.distance = _last_pace
 	_now.lens = _sprung(_now.lens, _goal.lens, _pace.lens, delta)
 	_pace.lens = _last_pace
-	framed.emit(_now.look, _now.tilt + sin(_clock * 0.7) * config.sway.y, _now.turn + sin(_clock * 0.55) * config.sway.x, _now.distance, _now.lens)
+	var sway: Vector2 = trial_config.sway if _is_trying() else config.sway
+	var jolt: Vector3 = _trial.jolt(_clock) if _is_trying() else Vector3.ZERO
+	framed.emit(_now.look + jolt, _now.tilt + sin(_clock * 0.7) * sway.y, _now.turn + sin(_clock * 0.55) * sway.x, _now.distance, _now.lens)
 
 
 var _last_pace: Variant
@@ -389,7 +548,9 @@ func _shine() -> void:
 	var glows: PackedVector3Array = PackedVector3Array()
 	spots.resize(LIGHTS)
 	glows.resize(LIGHTS)
-	if _tones != null:
+	if _is_trying():
+		_trial.shine(spots, glows)
+	elif _tones != null:
 		var color: Color = _tones.tones[2]
 		spots[0] = Vector3(_cast.at.x, _cast.at.y, config.glow_reach)
 		glows[0] = Vector3(color.r, color.g, color.b) * config.glow * (1.0 + _flash)
@@ -399,6 +560,7 @@ func _shine() -> void:
 # La telecamera torna alla sua vista e tutto riprende il suo posto.
 func _finish() -> void:
 	_filming = false
+	_card = null
 	_tell_framing()
 	_cheer_left = -1.0
 	_dark = 0.0

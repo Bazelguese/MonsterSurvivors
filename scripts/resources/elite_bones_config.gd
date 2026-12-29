@@ -23,6 +23,10 @@ extends Resource
 ## Sotto questa quota un passo si vede al rallentatore: appena uno più lento basta, si passa a quello.
 @export_range(0.1, 1.0, 0.05) var pace_lazy: float = 0.65
 @export_range(1.0, 4.0, 0.05) var pace_max: float = 1.5
+## Fin qui, se il passo dopo andrebbe al rallentatore.
+@export_range(1.0, 4.0, 0.05) var pace_hurried: float = 1.75
+## Quanto è alto un élite come gli altri: chi è più piccolo (la prima creatura) può fare passettini più svelti di pace_max.
+@export_range(0.5, 8.0, 0.1) var common_side: float = 2.8
 ## Quanto la velocità deve scendere sotto la soglia prima di tornare al passo più lento (quota).
 @export_range(0.0, 0.5, 0.01) var gait_room: float = 0.15
 @export_range(0.0, 0.5, 0.01) var speed_seconds: float = 0.12

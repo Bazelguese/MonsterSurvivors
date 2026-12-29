@@ -63,6 +63,11 @@ func is_going() -> bool:
 	return _is_going
 
 
+## Quanti secondi mancano per arrivare.
+func left() -> float:
+	return maxf(_wait + _shot.travel - _time, 0.0) if _is_going else 0.0
+
+
 ## Quanto è inclinata adesso, in gradi (180 = sottosopra).
 func roll() -> float:
 	return rad_to_deg(_now[ROLL])

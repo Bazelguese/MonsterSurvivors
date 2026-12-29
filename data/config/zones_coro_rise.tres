@@ -1,0 +1,381 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_entrance_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_shot.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/sounds/lair_wind.tres" id="wind"]
+[ext_resource type="Resource" path="res://data/sounds/lair_heart.tres" id="heart"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_dark.tres" id="dark"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_light.tres" id="light"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_sniff.tres" id="sniff"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_breath.tres" id="breath"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_drone.tres" id="drone"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_creak.tres" id="creak"]
+[ext_resource type="Resource" path="res://data/sounds/lair_fall.tres" id="fall"]
+[ext_resource type="Resource" path="res://data/sounds/choir_slam.tres" id="crush"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_parry.tres" id="parry"]
+[ext_resource type="Resource" path="res://data/sounds/choir_name.tres" id="name"]
+[ext_resource type="Resource" path="res://data/sounds/lair_eyes.tres" id="eyes"]
+[ext_resource type="Resource" path="res://data/sounds/lair_dodge.tres" id="dodge"]
+[ext_resource type="Resource" path="res://data/sounds/choir_poise.tres" id="poise"]
+[ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="weight"]
+
+[sub_resource type="Resource" id="shot1"]
+resource_name = "1, si voltano tutti"
+script = ExtResource("2")
+seconds = 2.2
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = 0.5
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = true
+look_from = Vector3(0, 2.2, -3.5)
+look_to = Vector3(0, 2.2, -3.5)
+tilt = Vector2(6, 6)
+heading = Vector2(14, 14)
+distance = Vector2(15, 13)
+lens = 44
+mist = Vector4(12, 0.045, 0.8, 0.45)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+sounds = Array[ExtResource("3")]([ExtResource("wind")])
+sounds_at = PackedFloat32Array(0)
+boss_seen = false
+crowd_hole = 8
+rim = 1
+opens_in = 0.35
+
+[sub_resource type="Resource" id="shot2"]
+resource_name = "2, dietro non c'è nessuno"
+script = ExtResource("2")
+seconds = 1.7
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = -1
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+mist = Vector4(12, 0.045, 0.8, 0.45)
+key_way = Vector3(-0.5, 0.6, 1)
+key_color = Color(0.7, 0.8, 0.9, 1)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_seen = false
+rim = 1
+key_power = 0.3
+
+[sub_resource type="Resource" id="shot3"]
+resource_name = "3, un battito"
+script = ExtResource("2")
+seconds = 0.35
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0
+crowd_stares_at = -1
+monsters = PackedVector2Array(-5, -12, 5, -12, -7, -12, 7, -12)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+dark = Vector2(1, 1)
+mist = Vector4(12, 0.03, 0.1, 0.02)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_eyes = 0
+boss_move = &"one"
+boss_from = 1.6
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0
+sounds = Array[ExtResource("3")]([ExtResource("dark")])
+sounds_at = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="shot4"]
+resource_name = "4, di spalle"
+script = ExtResource("2")
+seconds = 1.6
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = -1
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+mist = Vector4(12, 0.045, 0.8, 0.45)
+key_way = Vector3(-0.5, 0.6, 1)
+key_color = Color(0.7, 0.8, 0.9, 1)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_eyes = 1
+boss_move = &"one"
+boss_from = 1.7
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0.6
+sounds = Array[ExtResource("3")]([ExtResource("light")])
+sounds_at = PackedFloat32Array(0)
+rim = 1
+key_power = 0.3
+
+[sub_resource type="Resource" id="shot5"]
+resource_name = "5, un altro battito"
+script = ExtResource("2")
+seconds = 0.35
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0
+crowd_stares_at = -1
+monsters = PackedVector2Array(-5, -12, 5, -12, -7, -12, 7, -12)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+dark = Vector2(1, 1)
+mist = Vector4(12, 0.03, 0.1, 0.02)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_eyes = 0
+boss_move = &"idle"
+boss_from = 2
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0
+sounds = Array[ExtResource("3")]([ExtResource("dark")])
+sounds_at = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="shot6"]
+resource_name = "6, tutte"
+script = ExtResource("2")
+seconds = 1.5
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = -1
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+mist = Vector4(12, 0.045, 0.8, 0.45)
+key_way = Vector3(-0.5, 0.6, 1)
+key_color = Color(0.7, 0.8, 0.9, 1)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_eyes = 1
+boss_move = &"idle"
+boss_from = 0
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0.75
+sounds = Array[ExtResource("3")]([ExtResource("light")])
+sounds_at = PackedFloat32Array(0)
+rim = 1
+key_power = 0.35
+
+[sub_resource type="Resource" id="shot7"]
+resource_name = "7, un altro ancora"
+script = ExtResource("2")
+seconds = 0.35
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0
+crowd_stares_at = -1
+monsters = PackedVector2Array(-5, -12, 5, -12, -7, -12, 7, -12)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+dark = Vector2(1, 1)
+mist = Vector4(12, 0.03, 0.1, 0.02)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_eyes = 0
+boss_move = &"ready_embrace"
+boss_from = 1.5
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0
+boss_reach = Vector2(0, -3.5)
+sounds = Array[ExtResource("3")]([ExtResource("dark")])
+sounds_at = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="shot8"]
+resource_name = "8, addosso"
+script = ExtResource("2")
+seconds = 1.8
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = -1
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0.5, 2, -3.5)
+look_to = Vector3(0.5, 2, -3.5)
+tilt = Vector2(-7, -7)
+heading = Vector2(4, 4)
+distance = Vector2(5, 5)
+lens = 44
+mist = Vector4(12, 0.045, 0.8, 0.45)
+key_way = Vector3(-0.5, 0.6, 1)
+key_color = Color(0.7, 0.8, 0.9, 1)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 180)
+tamer_move = &"guard"
+boss_eyes = 1
+boss_move = &"ready_embrace"
+boss_from = 1.5
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0.95
+boss_reach = Vector2(0, -3.5)
+sounds = Array[ExtResource("3")]([ExtResource("light"), ExtResource("poise")])
+sounds_at = PackedFloat32Array(0, 0.1)
+rim = 1
+key_power = 0.5
+
+[sub_resource type="Resource" id="shot9"]
+resource_name = "9, come ti vedono"
+script = ExtResource("2")
+seconds = 1.6
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = -1
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 4
+tamer_look = 0
+eased = 1
+skip_shown = false
+look_from = Vector3(0, 1.3, -3.5)
+look_to = Vector3(0, 1.3, -3.5)
+tilt = Vector2(46, 46)
+heading = Vector2(170, 170)
+distance = Vector2(5, 4.3)
+lens = 42
+mist = Vector4(6, 0.06, 0.7, 0.5)
+key_way = Vector3(-0.4, 0.8, 0.6)
+key_color = Color(0.7, 0.8, 0.9, 1)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(180, 130)
+tamer_move = &"guard"
+tamer_when = Vector2(0.3, 1.2)
+sounds = Array[ExtResource("3")]([ExtResource("heart")])
+sounds_at = PackedFloat32Array(0)
+boss_seen = false
+key_power = 1.2
+rim = 0.9
+roll = Vector2(-7, -5)
+tamer_look_then = 1
+tamer_look_then_at = 0.35
+tamer_look_spot = Vector3(0, 5, 0)
+
+[sub_resource type="Resource" id="shot10"]
+resource_name = "10, il nome"
+script = ExtResource("2")
+seconds = 3.4
+moon_behind = Vector3(4, 24, 120)
+moon_size = 0.24
+crowd_stares_at = 0
+monsters = PackedVector2Array(-3.2, -2.6, 3.4, -3, -5.2, -1.6, 5.4, -1.8)
+monsters_look = 2
+tamer_look = 2
+eased = 1
+skip_shown = false
+look_from = Vector3(0.95, 3, -3.5)
+look_to = Vector3(0.95, 3, -3.5)
+tilt = Vector2(-10, -10)
+heading = Vector2(0, 0)
+distance = Vector2(4.2, 4.9)
+lens = 52
+mist = Vector4(12, 0.045, 0.8, 0.45)
+key_way = Vector3(-0.5, 0.6, 1)
+key_color = Color(0.7, 0.8, 0.9, 1)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(0, 0)
+tamer_move = &"guard"
+boss_eyes = 1
+boss_move = &"idle"
+boss_from = 2
+boss_placed = true
+boss_spot = Vector2(0, 9)
+boss_facing = 180
+boss_light = 0.8
+sounds = Array[ExtResource("3")]([ExtResource("name")])
+sounds_at = PackedFloat32Array(0)
+name_at = 0.35
+key_power = 0.3
+rim = 1
+
+[resource]
+script = ExtResource("1")
+shots = Array[ExtResource("2")]([SubResource("shot1"), SubResource("shot2"), SubResource("shot3"), SubResource("shot4"), SubResource("shot5"), SubResource("shot6"), SubResource("shot7"), SubResource("shot8"), SubResource("shot9"), SubResource("shot10")])
+boss_ahead = 9.0
+boss_facing = 180.0
+hush_seconds = 0.3
+music_at_name = true
+hand_sound = ExtResource("creak")
+plant_sound = ExtResource("crush")
+slam_sound = ExtResource("crush")
+parry_sound = ExtResource("parry")

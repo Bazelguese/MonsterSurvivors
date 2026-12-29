@@ -103,6 +103,9 @@ var _ghost_wait: float = 0.0
 # L'anteprima della mira ha un sistema di effetti a volume collegato: allora
 # mostra gli stessi disegni della partita, non i fogli piatti di una volta.
 var _ghost_volumes: bool = false
+# La mossa da imparare (CardScene): i numeri di sempre, da rimettere, e quanto va piano.
+var _usual: AttackEffectsConfig
+var _trial_pace: float = 1.0
 # Ha chiesto effetti a volume che non sono ancora finiti.
 var _ghost_running: bool = false
 
@@ -177,7 +180,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# Il fantasma gira a tempo reale, come tutta l'anteprima.
-	var sim_delta: float = delta if ghost else delta * _sim_speed
+	var sim_delta: float = delta * (_trial_pace if ghost else _sim_speed)
 	if ghost:
 		_update_ghost(delta)
 	var i: int = 0
@@ -314,6 +317,9 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 	# BarrierView): qui il colpo di lancio, nell'anello o in fila lungo il
 	# muro. Il fantasma della mira mostra il muro come una striscia.
 	if technique.barrier_life > 0.0:
+		# Chi fa da muro in persona ha il suo segno attorno, che arriva dal combattimento.
+		if technique.wall_in_person and not ghost:
+			return
 		var barrier: BarrierInfo = technique.barrier_at(origin, a, size)
 		var vfx: TechniqueData.Vfx = _launch_vfx(technique)
 		if barrier.ring:
@@ -762,6 +768,36 @@ func on_aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2) 
 		volumes_advanced.emit(_ghost_age)
 
 
+## Da collegare al segnale trial_changed di CardScene: qui si guarda una mossa provata sul campo, quindi si disegna
+## intera e non a mezza forza. lasting = quanto resta al più un disegno; pace = quanto va piano.
+func on_trial_changed(active: bool, lasting: float, pace: float) -> void:
+	if not ghost or active == (_usual != null):
+		return
+	clear()
+	_trial_pace = pace
+	if active:
+		_usual = config
+		config = config.duplicate() as AttackEffectsConfig
+		config.ghost_visibility = 1.0
+		config.ghost_max_seconds = lasting
+	else:
+		config = _usual
+		_usual = null
+	volume_strength_changed.emit(config.ghost_visibility)
+
+
+## Da collegare al segnale trial_drawn di CardScene: la mossa parte da origin, coi suoi due punti veri (null = via
+## tutto). picks = chi prende un colpo a testa (SCATTER).
+func on_trial_drawn(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, picks: PackedVector2Array) -> void:
+	clear()
+	if technique == null:
+		return
+	for at: Vector2 in picks:
+		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, at, at, technique.hit_radius, technique.type.color):
+			_circle(Sheet.HIT, at, technique.hit_radius, technique.type.color)
+	on_technique_launched(-1, technique, origin, a, b)
+
+
 ## Da collegare al segnale mirror_changed di DuelStage: i colpi del boss del duello vanno su un
 ## mostro, e restano della misura chiesta anche sotto quella minima.
 func on_exact_changed(exact: bool) -> void:
@@ -860,6 +896,12 @@ func _chain_link(a: Vector2, b: Vector2, type: TypeData, color: Color, burst: fl
 func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
 	var sheet: VfxSheet = technique.vfx_sheet
 	match technique.effect:
+		TechniqueData.Effect.HEAL_AND_SCALD when technique.duration <= 0.0:
+			# Gill Tide: l'onda è larga quanto l'area.
+			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, color, 0.0, true)
+		TechniqueData.Effect.WARD when technique.helps_ally() and technique.ally >= 0:
+			# Trapianto: il ciuffo è su un compagno, e lo dice la sua barretta.
+			return true
 		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND:
 			# Sul domatore, e lo segue.
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)

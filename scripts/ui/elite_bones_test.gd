@@ -4,9 +4,10 @@ extends "res://scripts/ui/elite_return_test.gd"
 ## Aperta da sola, senza opzioni, si gioca: nell'arena passano gli élite di tutte le linee, uno alla volta, con un po' di folla e senza
 ## livelli da salire (F6 mette e toglie le ossa, per confronto).
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon|wood; --line=<linea> (i nomi sono quelli di LINES; da lanciare più linee insieme); --only=<gruppi separati da virgola> fra nascita, passo, colpi,
-## tacca, terra, battuto, aspetto, tasto, tanti, partita; con lo schermo finto --shots=<cartella> fotografa i momenti (--old
+## tacca, terra, battuto, aspetto, tasto, tanti, speciali (solo in brughiera e nel Bosco: Colosso, creatura rara, caccia, guerra), partita; con lo schermo finto --shots=<cartella> fotografa i momenti (--old
 ## col disegno di prima, --hour=0|1|2) e --tour gira il filmato (--write-movie; --old); --tour --lines=<linee separate da virgola>
 ## ne passa più d'una, col nome: cammina e fa le sue due mosse (con --falls: crolla, e battuto torna piccolo).
+## --tour --specials --in=moor: la creatura rara, il Colosso, chi dà la caccia, due guardiani che si battono (le linee con --lines=).
 
 const SEEN: Array[StringName] = [&"light_spots", &"light_glows", &"light_gain", &"burst_amount", &"focus_a", &"focus_b", &"area_radius", &"clear_radius", &"icon_radius", &"see_through_share", &"front_gap", &"icons_off"]
 
@@ -16,6 +17,7 @@ const LINES: Dictionary[String, Array] = {
 	"water": ["prowl", "call", "call"], "air": ["prowl", "cast", "hit"], "nature": ["run", "call", "cast"], "lightning": ["run", "cast", "call"],
 	"falena": ["prowl", "cast", "cast"], "scarabeo": ["prowl", "cast", "leap"], "barracuda": ["prowl", "cast", "cast"], "sfinge": ["prowl", "place", "cast"],
 	"coniglio": ["prowl", "cast", "cast"], "leone": ["prowl", "cast", "cast"], "lombrico": ["run", "cast", "place"], "squalo": ["prowl", "cast", "leap"],
+	"agnello": ["run", "cast", "leap"], "scorpione": ["run", "cast", "hit"], "pipistrello": ["prowl", "hit", "leap"], "axolotl": ["prowl", "cast", "place"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.
@@ -27,6 +29,8 @@ var _kin: String = "fire"
 # In battaglia passano tutte, una dopo l'altra (tranne con --line=): a che punto si è.
 var _turn: int = 0
 var _attacks: EliteAttacks
+# La scritta dei filmati.
+var _told: Label
 
 
 func _run() -> void:
@@ -51,14 +55,16 @@ func _run() -> void:
 		for named: String in ["Squad", "Projectiles"]:
 			_main.get_node(named).process_mode = Node.PROCESS_MODE_DISABLED
 	if _has("--tour"):
-		if _lines_asked().is_empty():
+		if _has("--specials"):
+			await _film_specials()
+		elif _lines_asked().is_empty():
 			await _film()
 		else:
 			await _film_lines()
 	elif not _shots.is_empty():
 		await _shoot()
 	else:
-		for group: Array in [["nascita", _birth_checks], ["passo", _walk_checks], ["colpi", _strike_checks], ["tacca", _stagger_checks], ["terra", _down_checks], ["battuto", _defeat_checks], ["aspetto", _look_checks], ["tasto", _switch_checks], ["tanti", _many_checks], ["partita", _game_checks]]:
+		for group: Array in [["nascita", _birth_checks], ["passo", _walk_checks], ["colpi", _strike_checks], ["tacca", _stagger_checks], ["terra", _down_checks], ["battuto", _defeat_checks], ["aspetto", _look_checks], ["tasto", _switch_checks], ["tanti", _many_checks], ["speciali", _special_checks], ["partita", _game_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
 				await (group[1] as Callable).call()
@@ -192,8 +198,25 @@ func _story(id: int) -> Array[Array]:
 		["8_raffica", _hide_scene.bind(id), [20]],
 		["9_folla", _crowd.bind(id), [30, 45]],
 		["9_folla_a_terra", func() -> void: _horde._lay_down(_index(id)), [40]],
+		["9_coperto", _hide_behind.bind(id), [30]],
 		["6_battuto", func() -> void: _defeat(id), [3, 8, 14, 20, 26, 34, 42, 52, 60, 70, 84, 95, 110]],
 	]
+
+
+# Nel canyon: dietro una roccia, dove si deve vedere la sagoma viola con gli occhi rossi.
+func _hide_behind(id: int) -> void:
+	var shape: MapShape = _bones.map_shape
+	if shape == null:
+		return
+	for near: int in range(0, 3000):
+		var p: Vector2 = _tamer_at() + Vector2.from_angle(near * 2.4) * sqrt(near) * 1.6
+		var wall: float = shape.roof_at(p + Vector2(0.0, 1.6)) - shape.height_at(p)
+		if shape.is_free(p, false) and wall > 1.3 and wall < 6.0 and shape.is_free(p + Vector2(0.0, 6.0), false):
+			_tamer.on_start_drawn(p + Vector2(0.0, 6.0))
+			await _frames(90)
+			_horde._speed[_index(id)] = 0.0
+			_horde._pos[_index(id)] = p
+			return
 
 
 func _lie_with_signs(id: int) -> void:
@@ -245,7 +268,7 @@ func _shoot() -> void:
 		if not _only.is_empty() and not _only.has(part[0]) and part[0] != "6_battuto":
 			continue
 		# Sempre alla stessa distanza dal domatore.
-		if part[0] != "6_battuto":
+		if part[0] != "6_battuto" and part[0] != "9_coperto":
 			_horde._pos[_index(id)] = _tamer_at() + _horde._screen_side() * 3.0
 			await _frames(8)
 		await (part[1] as Callable).call()
@@ -283,6 +306,83 @@ func _film() -> void:
 			Input.action_release(&"move_left")
 			await _frames(75)
 	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
+
+
+# Una cosa dopo l'altra, col suo nome in alto.
+func _film_specials() -> void:
+	_set_hour()
+	_main.get_node(^"Squad").process_mode = Node.PROCESS_MODE_DISABLED
+	(_main.get_node(^"Squad") as Node3D).visible = false
+	var told: Label = _caption()
+	var moor: ZonesHorde = _horde as ZonesHorde
+	var far: Vector2 = _horde._screen_side()
+	var up: Vector2 = Vector2(far.y, -far.x)
+	var kins: PackedStringArray = _lines_asked()
+	if kins.is_empty():
+		kins = ["leone", "earth", "squalo", "scorpione"]
+	for kin: String in kins:
+		_kind_of(kin).monster.rig_at(0)
+		_kind_of(kin).monster.rig_at(2)
+	for kin: String in kins:
+		var rare: EnemyData = moor._rares.keys().filter(func(one: EnemyData) -> bool: return one.monster == _kind_of(kin).monster)[0]
+		moor.on_rare_wanted(rare, _tamer_at() - far * 11.0 + up * 1.5, _tamer_at() + far * 60.0 + up * 1.5, 1.0)
+		await _take("Creatura rara: %s" % _kind_of(kin).monster.name_at(0), 95)
+		moor.on_walker_dismissed()
+		await _cut()
+	for kin: String in kins.slice(0, 2):
+		var giant: EnemyData = moor._rares.keys().filter(func(one: EnemyData) -> bool: return one.monster == _kind_of(kin).monster)[0]
+		moor.on_colossus_wanted(giant, _tamer_at() - far * 7.0 + up * 1.5, _tamer_at() + far * 60.0 + up * 1.5, 1.0)
+		var id: int = _last_id()
+		_attacks._elites[id]["cooldown"] = INF
+		await _take("Il Colosso: %s" % _kind_of(kin).monster.name_at(2), 190)
+		_attacks._elites[id]["cooldown"] = 0.0
+		await _take(told.text, 190)
+		_defeat(id)
+		await _take(told.text, 130)
+		await _cut()
+	moor.on_guardian_wanted(0, _kind_of(kins[2]), _tamer_at() + far * 13.0 + up, 1.0)
+	moor.on_hunter_wanted(0)
+	_attacks._elites[_last_id()]["cooldown"] = INF
+	await _take("Chi dà la caccia: %s" % _kind_of(kins[2]).monster.name_at(2), 170)
+	await _cut()
+	for k: int in 2:
+		moor.on_guardian_wanted(k + 1, _kind_of(kins[k * 3]), _tamer_at() + far * (4.0 - 8.0 * k) + up * 2.5, 1.0)
+		moor.on_duelist_wanted(k + 1, _tamer_at() + up * 2.5)
+		_attacks._elites[_last_id()]["cooldown"] = INF
+	await _take("Due guardiani in guerra", 260)
+	print("TAGLI FINITI")
+
+
+func _caption() -> Label:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 100
+	var told: Label = Label.new()
+	told.name = "Told"
+	told.position = Vector2(60, 300)
+	told.size = Vector2(700, 100)
+	told.add_theme_font_size_override(&"font_size", 40)
+	told.add_theme_constant_override(&"outline_size", 12)
+	told.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	layer.add_child(told)
+	add_child(layer)
+	_told = told
+	return told
+
+
+func _take(named: String, frames: int) -> void:
+	_told.text = named
+	RenderingServer.render_loop_enabled = true
+	var from: int = Engine.get_process_frames()
+	for n: int in frames:
+		_tamer.hp = _tamer.data.max_hp
+		await get_tree().process_frame
+	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
+	RenderingServer.render_loop_enabled = false
+
+
+func _cut() -> void:
+	(_horde as ZonesHorde)._dueling.clear()
+	await _wipe()
 
 
 func _lines_asked() -> PackedStringArray:
@@ -691,6 +791,8 @@ func _look_checks() -> void:
 	var id: int = await _born(3.0)
 	await _frames(10)
 	var figure: EliteBody = _figure(id)
+	if _where == "canyon":
+		_check("dietro le rocce ha la sua sagoma", figure.body.mesh_view.material_overlay != null)
 	_check("di suo ha la sua luce", absf(_painted(figure, &"light") - 1.0) < 0.01, "%.2f" % _painted(figure, &"light"))
 	_horde._flash_left[_index(id)] = _horde._flash_seconds
 	await _frames(1)
@@ -788,6 +890,95 @@ func _many_checks() -> void:
 	await _returned(ids[1])
 	await _wipe()
 	_check("alla fine non resta nessuno", _bones.count() == 0 and _bones.get_child_count() == 0)
+
+
+# Chi non è un élite come gli altri (ZonesHorde): enorme, piccolo o velocissimo. Anche loro col corpo, uno solo, al loro posto,
+# e col passo che ci vuole.
+func _special_checks() -> void:
+	var moor: ZonesHorde = _horde as ZonesHorde
+	if moor == null:
+		return
+	var kind: EnemyData = null
+	for one: EnemyData in moor._rares:
+		if one.monster == _kind_of(_kin).monster:
+			kind = one
+	var far: Vector2 = _horde._screen_side()
+	# La creatura rara: allo stadio 1, attraversa di corsa.
+	var past: Vector2 = Vector2(far.y, -far.x) * 3.5
+	moor.on_rare_wanted(kind, _tamer_at() - far * 9.0 + past, _tamer_at() + far * 60.0 + past, 1.0)
+	await _look_at_special("la creatura rara", _last_id(), ["gallop"], 50, 0)
+	moor.on_walker_dismissed()
+	await _wipe()
+	# Il Colosso: enorme, e pesta a terra.
+	moor.on_colossus_wanted(kind, _tamer_at() - far * 6.0, _tamer_at() + far * 60.0, 1.0)
+	var id: int = _last_id()
+	await _look_at_special("il Colosso", id, ["go", "prowl", "run"], 80, 2)
+	_check("ed è grande quanto deve", absf(_figure(id).body.scale.y - moor.zones.colossus_size) < 0.05, "%.2f" % _figure(id).body.scale.y)
+	_attacks._elites[id]["cooldown"] = 0.0
+	var stomped: bool = false
+	for n: int in 400:
+		await get_tree().process_frame
+		stomped = stomped or _figure(id).doing() == EliteBody.Doing.STRIKE
+	_check("il Colosso pesta: si carica e colpisce", stomped)
+	_defeat(id)
+	await _frames(45)
+	_check("il Colosso battuto è steso, uno solo", _drawn(id) == 1, "%d" % _drawn(id))
+	await _wipe()
+	# Il padrone della roccaforte, poi lo stesso guardiano che dà la caccia, e due che si battono.
+	moor.on_guardian_wanted(0, _kind_of(_kin), _tamer_at() + far * 14.0, 1.0)
+	moor.on_hunter_wanted(0)
+	await _look_at_special("chi dà la caccia", _last_id(), ["prowl", "run", "gallop"], 25, 2)
+	await _wipe()
+	moor.on_guardian_wanted(1, _kind_of(_kin), _tamer_at() + far * 4.0 + Vector2(far.y, -far.x) * 4.0, 1.0)
+	id = _last_id()
+	moor.on_duelist_wanted(1, _tamer_at() + Vector2(far.y, -far.x) * 4.0)
+	await _look_at_special("chi si batte con un altro", id, ["go", "prowl", "run", "gallop", "stand"], 60, 2)
+	moor._dueling.clear()
+	await _wipe()
+
+
+func _kind_of(element: String) -> EnemyData:
+	for one: EnemyData in _horde.enemy_types:
+		if one.elite and one.resource_path.get_file() == "%s_elite.tres" % element:
+			return one
+	return null
+
+
+func _last_id() -> int:
+	return _horde._elite_id[_horde._count - 1]
+
+
+# Lo guarda per tanti fotogrammi: si vede sempre una volta, al suo posto, con uno di quei passi e non al rallentatore.
+func _look_at_special(named: String, id: int, roles: Array[String], frames: int, stage: int) -> void:
+	if _attacks._elites.has(id):
+		_attacks._elites[id]["cooldown"] = INF
+	_horde.enemy_types[_horde._type[_index(id)]].monster.rig_at(stage)
+	for n: int in 60:
+		if _figure(id) != null and _figure(id).visible:
+			break
+		await get_tree().process_frame
+	_check("%s ha il suo corpo" % named, _figure(id) != null and _figure(id).visible)
+	if _figure(id) == null:
+		return
+	await _frames(12)
+	var once: bool = true
+	var off: float = 0.0
+	var paces: Array[float] = []
+	var seen: Dictionary[String, bool] = {}
+	for n: int in frames:
+		await get_tree().process_frame
+		if _index(id) < 0 or _figure(id) == null:
+			break
+		once = once and _drawn(id) == 1
+		off = maxf(off, _flat(_figure(id).global_position).distance_to(_shown_at(id)))
+		if _figure(id).doing() == EliteBody.Doing.WALK:
+			seen[_role(id)] = true
+			paces.append(_figure(id).body.pace)
+	paces.sort()
+	_check("%s si vede una volta sola" % named, once)
+	_check("%s sta dove dice l'orda" % named, off < 0.05, "%.2f" % off)
+	_check("%s va col passo giusto" % named, seen.keys().all(func(role: String) -> bool: return roles.has(role)), str(seen.keys()))
+	_check("%s non va al rallentatore" % named, not paces.is_empty() and paces[paces.size() / 2] > 0.35, "%.2f" % (paces[paces.size() / 2] if not paces.is_empty() else 0.0))
 
 
 # Una battaglia vera, con la squadra che attacca e i colpi suoi: a ogni fotogramma ogni élite si vede una volta sola.

@@ -3,7 +3,8 @@ extends Node
 ## docs/superpowers/specs/2026-12-29-carte-dove-si-gioca-design.md): la partita vera, in mezzo all'orda.
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon|wood; --class=0|1|2 (4, 2 o 3 mostri);
 ## --squad=<quattro nomi di mostri, da virgole> e --stage=0|1|2; --only=<gruppi separati da virgola> fra viste,
-## ritorno, fretta, livelli, rimescola, altre, mossa, terra, sella (solo moor e wood), posti;
+## ritorno, fretta, livelli, rimescola, altre, mossa, terra, sella (solo moor e wood), posti, boss
+## (solo moor e wood: nella tana, attorno al gigante; --boss=<nome>, --free = come se il regista non sapesse che c'è);
 ## con lo schermo finto --shots=<cartella> fotografa ogni carta (--place=N il luogo della brughiera o del bosco, --at=x,z un punto, --mounted in
 ## sella, --hour=0|1|2), --tour gira il filmato (con --write-movie; le righe TAGLIO dicono i fotogrammi).
 
@@ -57,11 +58,11 @@ func _run() -> void:
 	await _open()
 	if _has("--tour"):
 		await _film()
-	elif not _shots.is_empty():
+	elif not _shots.is_empty() and not _only.has("boss"):
 		await _shoot()
 	else:
 		for group: Array in [["viste", _view_checks], ["ritorno", _return_checks], ["fretta", _hurry_checks], ["livelli", _levels_checks], ["rimescola", _reroll_checks],
-				["altre", _other_checks], ["mossa", _learn_checks], ["sella", _saddle_checks], ["posti", _place_checks], ["terra", _down_checks]]:
+				["altre", _other_checks], ["mossa", _learn_checks], ["sella", _saddle_checks], ["posti", _place_checks], ["terra", _down_checks], ["boss", _boss_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
 				await (group[1] as Callable).call()
@@ -84,6 +85,7 @@ func _open() -> void:
 		draw.with_events = false
 		draw.with_storm = false
 		draw.with_quarter = false
+		draw.only_boss = load("res://data/bosses/%s.tres" % _option("boss", "coro")) as BossData
 	add_child(_main)
 	_tamer = _main.get_node(^"Tamer") as Tamer
 	_squad = _main.get_node(^"Squad") as Squad
@@ -422,6 +424,9 @@ func _other_checks() -> void:
 		# Chi evolve può avere anche una mossa da imparare, che viene prima.
 		if left % 40 == 0 and (_main.get_node(^"LearnMoveScreen") as LearnMoveScreen).shown_page() != "":
 			await _key(KEY_3)
+		# Se intanto la squadra ha guadagnato un altro livello, le carte restano aperte finché non si sceglie.
+		elif left % 40 == 0 and (_main.get_node(^"ProgressionSystem") as ProgressionSystem)._choosing:
+			await _key(KEY_ENTER)
 		await get_tree().process_frame
 		both = both or scene.is_playing() and _scene.is_filming()
 	_check("poi evolve, e le due scene non si sovrappongono", scene.is_playing() and not both, "%d" % left)
@@ -461,7 +466,7 @@ func _learn_checks() -> void:
 	await _frames(20)
 	_check("si apre la mossa da imparare, e la cornice delle carte non c'è", learn.shown_page() != "" and not _screen.frame()._shown, learn.shown_page())
 	await _frames(60)
-	_check("finché non si decide il gioco è fermo", _time.sim_speed == 0.0 and not _scene.is_filming())
+	_check("finché non si decide il gioco è fermo, e il mostro prova la mossa (test_move_trial)", _time.sim_speed == 0.0 and learn.is_filmed())
 	await _key(KEY_3)
 	await _through()
 	_check("deciso, si gioca", _time.sim_speed > 0.0 and learn.shown_page() == "")
@@ -574,9 +579,91 @@ func _spots() -> PackedVector2Array:
 	return out
 
 
+# Nella tana, con la squadra tutt'attorno al gigante: non resta mai davanti a chi riceve la carta, né addosso
+# alla telecamera.
+func _boss_checks() -> void:
+	if not _has_places():
+		return
+	var view: ZonesGiantView = _main.get_node(^"ZonesGiantView") as ZonesGiantView
+	var giant: ZonesGiant = _main.get_node(^"ZonesGiant") as ZonesGiant
+	if _has("--free"):
+		_scene.held_changed.disconnect(view.on_scene_held)
+		_scene.grass_parted.disconnect(view.on_grass_parted)
+	(_main.get_node(^"ZonesEntrance") as ZonesEntrance).plays = false
+	var lair: ZonesLair = _main.get_node(^"ZonesLair") as ZonesLair
+	lair._open_up()
+	lair.on_entered()
+	await _until_calm(giant)
+	var covered: PackedStringArray = PackedStringArray()
+	var inside: PackedStringArray = PackedStringArray()
+	var brushed: int = 0
+	var opened: int = 0
+	var worst: float = 0.0
+	for n: int in 12:
+		var near: float = [3.0, 4.5, 7.0][n % 3]
+		await _stand(giant.spot() + Vector2.from_angle(n * TAU / 12.0 + 0.2) * near)
+		_camera._look_turn = 47.0 * n
+		_camera._turn = _camera._look_turn
+		await _frames(3)
+		var deck: Array[CardData] = _deck()
+		_offer([deck[n % _squad.monsters.size()], deck[-1], deck[0]])
+		for k: int in 2:
+			if k > 0:
+				await _key(KEY_S)
+			for frame: int in SETTLED:
+				await _frames(1)
+				brushed += 1 if _is_within(_camera.global_position, view.body().model().solids()) else 0
+			var cast: CardCast = _scene.shown_cast()
+			var middle: Vector3 = TerrainData.ground(_camera.terrain, cast.at, cast.size.y * 0.5)
+			var eye: Vector3 = _camera.global_position
+			var across: Vector3 = _camera.global_basis.x
+			var points: PackedVector3Array = PackedVector3Array([middle])
+			for x: float in [-0.35, 0.0, 0.35] as Array[float]:
+				for y: float in [-0.25, 0.1, 0.35] as Array[float]:
+					points.append(middle + across * x * cast.size.x + Vector3.UP * y * cast.size.y)
+			var boxes: Array[Transform3D] = SightLine.near_boxes(middle, eye.distance_to(middle), view.body().model().solids())
+			var hidden: float = SightLine.boxed(eye, points, boxes)
+			# Chi è tanto grosso da non poterci girare attorno si apre lì davanti.
+			var window: Vector4 = view.body().window()
+			var is_open: bool = window.w >= cast.size.x and Vector2(window.x, window.z).distance_to(cast.at) < 0.1
+			opened += 1 if is_open and hidden > 0.35 else 0
+			if is_open:
+				hidden = 0.0
+			worst = maxf(worst, hidden)
+			var told: String = "%d.%d a %.1f: %.2f, finestra larga %.1f a %.1f" % [n, k + 1, near, hidden, window.w, Vector2(window.x, window.z).distance_to(cast.at)]
+			if hidden > 0.35:
+				covered.append(told)
+			if not is_open and _is_within(eye, view.body().model().solids()):
+				inside.append(told)
+			if not _shots.is_empty():
+				await _shot("boss_%02d_%d" % [n, k + 1])
+		# Quella del domatore: con l'esperienza si aprirebbe anche una mossa da imparare.
+		await _key(KEY_2)
+		await _through()
+	_check("nella tana il boss non copre chi riceve la carta, in 24 viste", covered.is_empty(), "%d coperte (%s), al peggio %.2f; %d aperte a quadretti" % [covered.size(), ", ".join(covered), worst, opened])
+	_check("e la telecamera non si ferma dentro di lui", inside.is_empty(), "%s; di passaggio %d fotogrammi" % [inside, brushed])
+
+
+func _until_calm(giant: ZonesGiant) -> void:
+	for frame: int in 3000:
+		if giant.phase == ZonesGiant.Phase.CALM:
+			break
+		await _frames(1)
+	_check("il gigante è fuori", giant.phase == ZonesGiant.Phase.CALM, str(giant.phase))
+
+
+func _is_within(at: Vector3, solids: Array[Transform3D]) -> bool:
+	return solids.any(func(solid: Transform3D) -> bool: return SightLine.CUBE.has_point(solid.affine_inverse() * at))
+
+
 # Chi è a terra si vede steso, e non salta.
 func _down_checks() -> void:
 	await _frames(20)
+	# Il giro dei posti sposta il domatore di colpo: chi non gli sta appiccicato (pipistrello, montone) torna a piedi.
+	for wait: int in 3600:
+		if _squad._world_positions[0].distance_to(Vector2(_tamer.global_position.x, _tamer.global_position.z)) < 12.0:
+			break
+		await _frames(1)
 	var health: MonsterHealth = _main.get_node(^"MonsterHealth") as MonsterHealth
 	health.monster_knocked_out.emit(0)
 	_squad.on_monster_knocked_out(0)

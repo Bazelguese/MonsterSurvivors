@@ -199,7 +199,7 @@ var _play: Control
 var _medal: TamerMedal
 ## Il ritratto di quando nessuno ha ancora detto che classe è (le scene di prova).
 @export var plain_face: Texture2D
-@export var wardrobe: TamerWardrobeData
+@export var wardrobe: GearWardrobeData
 var _look: TamerLook = TamerLook.new()
 var _strip_drop: float = 0.0  # di quanto la striscia è scesa (pixel)
 # Qualcosa è cambiato: la striscia si riempie una volta sola, al prossimo frame.
@@ -507,6 +507,28 @@ func on_returning_changed(monsters: PackedInt32Array, bonus: float) -> void:
 	_strip_dirty = true
 
 
+# Chi sta per partire da solo, e cosa si legge sopra il suo muso.
+var _fuming: Dictionary[int, String] = {}
+
+
+## Da collegare al segnale fuming_changed della squadra (montone).
+func on_fuming_changed(monster: int, text: String) -> void:
+	_fuming.erase(monster)
+	if text != "":
+		_fuming[monster] = text
+	_strip_dirty = true
+
+
+# Quante trappole porta addosso ogni mostro.
+var _carried: Dictionary[int, int] = {}
+
+
+## Da collegare al segnale carried_traps_changed del combattimento (Attaccaticcio).
+func on_carried_traps_changed(monster: int, count: int) -> void:
+	_carried[monster] = count
+	_strip_dirty = true
+
+
 ## Da collegare al segnale all_out_hit del sistema All-Out: lampo a tutto schermo.
 func on_all_out_hit() -> void:
 	_flash_left = FLASH_SECONDS
@@ -763,6 +785,10 @@ func _refresh_strip() -> void:
 			card.tag = ClassData.return_text(_return_bonus).to_lower()
 		if _level_up_left.has(monster) and _levels.has(monster):
 			card.tag = "livello %d!" % int(_levels[monster].x)
+		if _carried.get(monster, 0) > 0:
+			card.tag = "1 trappola" if _carried[monster] == 1 else "%d trappole" % _carried[monster]
+		if _fuming.has(monster):
+			card.tag = _fuming[monster]
 		var gauge: Array = _gauge_of(monster)
 		if gauge[0] != "":
 			card.gauge = clampf(gauge[1] / maxf(gauge[2], 0.001), 0.0, 1.0)

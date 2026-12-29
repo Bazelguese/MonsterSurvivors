@@ -15,6 +15,8 @@ var body: RigBody
 
 var _skin: ShaderMaterial
 var _shade: ShaderMaterial
+# La sagoma dietro le rocce della mappa; null = niente.
+var _outline: ShaderMaterial
 var _doing: Doing = Doing.WALK
 # Secondi che mancano perché il gesto si possa interrompere.
 var _busy: float = 0.0
@@ -55,8 +57,22 @@ func build(rig: RigData, look: Array, corruption: CorruptionConfig, shade_config
 	for one: Array in found:
 		_gait_speeds.append(one[0])
 		_gaits.append(one[1])
+	if _outline != null:
+		_outline.set_shader_parameter(&"whole", look[0])
+		_outline.set_shader_parameter(&"eyes", look[1])
+		_outline.set_shader_parameter(&"eye_color", corruption.eye_color)
+		FigureSilhouette.dress(body.mesh_view, _outline, rig.atlas)
 	face(_tilt, _turn)
 	appear(pose)
+
+
+## Prima di build: come si vede quando la mappa lo copre (FigureSilhouette.make_elite).
+func outline_with(outline: ShaderMaterial) -> void:
+	_outline = outline
+
+
+func show_outline(shown: bool) -> void:
+	FigureSilhouette.teach_view(_outline, shown)
 
 
 ## Compare adesso, a cose cominciate (appena pronto, o riacceso): si mette com'è l'élite, senza rifare la strada.
@@ -213,21 +229,49 @@ func _rise(seconds: float) -> void:
 func _walk(side: float) -> void:
 	var wanted: int = -1
 	if _speed > config.move_min_speed and not _gaits.is_empty():
-		wanted = _gaits.size() - 1
-		# Un po' di margine perché non cambi di continuo, ma non se intanto quello che fa va già al rallentatore.
-		var steady: bool = _gait >= 0 and _speed > _gait_speeds[_gait] * side * config.pace_lazy
-		for k: int in _gaits.size():
-			var room: float = 1.0 - config.gait_room if steady and k < _gait else 1.0
-			if _speed <= _gait_speeds[k] * side * config.pace_max * room:
-				wanted = k
-				break
+		wanted = _closest_gait(side) if _footless() else _planted_gait(side)
 	if wanted != _gait:
 		# Da un passo all'altro si resta allo stesso punto del giro.
 		var share: float = body.clip_time / body.clip_seconds(body.clip) if _gait >= 0 and wanted >= 0 else 0.0
 		var named: StringName = _clip("stand") if wanted < 0 else _gaits[wanted]
 		_gait = wanted
 		body.play(named, config.blend_seconds, share * body.clip_seconds(named))
-	body.pace = 1.0 if wanted < 0 else clampf(_speed / (_gait_speeds[wanted] * side), config.pace_min, config.pace_max)
+	body.pace = 1.0 if wanted < 0 else clampf(_speed / (_gait_speeds[wanted] * side), config.pace_lazy if _footless() else config.pace_min, maxf(_quickest(side), config.pace_hurried if not _footless() and wanted < _gaits.size() - 1 else 0.0))
+
+
+# Chi poggia i piedi: il passo più lento che ci sta dietro, perché non pattinino.
+func _planted_gait(side: float) -> int:
+	# Un po' di margine perché non cambi di continuo, ma non se intanto quello che fa va già al rallentatore.
+	var steady: bool = _gait >= 0 and _speed > _gait_speeds[_gait] * side * config.pace_lazy
+	for k: int in _gaits.size():
+		var room: float = 1.0 - config.gait_room if steady and k < _gait else 1.0
+		if _speed <= _gait_speeds[k] * side * _quickest(side) * room:
+			# Meglio quello prima un po' di fretta che questo al rallentatore.
+			if k > 0 and _speed < _gait_speeds[k] * side * config.pace_lazy and _speed <= _gait_speeds[k - 1] * side * config.pace_hurried * (1.0 if _gait != k else 1.0 - config.gait_room):
+				return k - 1
+			return k
+	return _gaits.size() - 1
+
+
+# Chi vola, nuota o striscia: il passo che va stirato di meno. Se non torna preciso non si vede.
+func _closest_gait(side: float) -> int:
+	var best: int = _gait
+	var least: float = absf(log(_speed / (_gait_speeds[_gait] * side))) - config.gait_room if _gait >= 0 else INF
+	for k: int in _gaits.size():
+		var off: float = absf(log(_speed / (_gait_speeds[k] * side)))
+		if off < least:
+			least = off
+			best = k
+	return best
+
+
+func _footless() -> bool:
+	return body.data.floats or body.data.legs.is_empty()
+
+
+# Chi è piccolo può andare a passettini più svelti; un Colosso no.
+func _quickest(side: float) -> float:
+	return config.pace_max * maxf(sqrt(config.common_side / side), 1.0)
 
 
 func _walk_again() -> void:

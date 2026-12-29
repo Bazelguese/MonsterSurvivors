@@ -64,12 +64,18 @@ func _read(i: int, id: int, pose: ElitePose) -> void:
 	else:
 		# In piedi: dov'è il riquadro, che sa già di balzi e contraccolpi.
 		pose.place = Vector3(_horde._buffer[b + 3], _horde._buffer[b + 7], _horde._buffer[b + 11]) - _horde._quad_basis.y * half
+	var lifted: float = -1.0 if _horde._prey == null else _horde._prey.lift_of(id)
+	if lifted >= 0.0:
+		pose.place = Vector3(_horde._pos[i].x, lifted, _horde._pos[i].y)
 	pose.looks_right = _horde._facing_right[i] == 1
 	pose.walks = _horde._vel[i] != Vector2.ZERO and _horde._knock[i] == Vector2.ZERO
 	pose.light = _horde._buffer[b + 12] / Horde.SPRITE_TINT
 	pose.stunned = _horde._status[i] & Horde.STATUS_STUN != 0
 	pose.stone = pose.stunned and _horde._stone[i] == 1
 	pose.down_left = _horde._down_left[i] if pose.downed else 0.0
+	if lifted >= 0.0:
+		# Finché è negli artigli del pipistrello non si rialza.
+		pose.down_left = INF
 	pose.defeated = _horde._is_defeated_elite(i)
 	pose.center = _horde._lying_center(i) if pose.defeated else _horde._pos[i]
 	pose.stagger = _horde._stagger[i]

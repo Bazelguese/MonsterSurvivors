@@ -1,6 +1,6 @@
 # Gli élite con le ossa
 
-**Chiesto da Davide il 2026-12-29:** "Prepara la proposta per gli élite". **Stato: approvato lo stesso giorno ("Approvo, fai EL1"). EL1 fatto e passato ("Procedi", 2026-12-29). EL2 fatto lo stesso giorno ("Mi convince"); EL3 dopo i gruppi 9-12 degli scheletri.** Sulla reazione ai colpi non ha detto altro: vale il consiglio, trasale solo quando perde una tacca di Squilibrio.
+**Chiesto da Davide il 2026-12-29:** "Prepara la proposta per gli élite". **Stato: approvato lo stesso giorno ("Approvo, fai EL1"). EL1 fatto e passato ("Procedi", 2026-12-29). EL2 fatto lo stesso giorno ("Mi convince"); EL3 fatto dopo i gruppi 9-12 degli scheletri, aspetta il suo giudizio.** Sulla reazione ai colpi non ha detto altro: vale il consiglio, trasale solo quando perde una tacca di Squilibrio.
 
 **A cosa serve.** Un élite è il nemico che si guarda di più: è grande, ha un nome, carica i colpi e poi può diventare tuo. Oggi però si muove come la folla, cioè un'immagine intera che saltella e si inclina. Con le ossa si capisce cosa sta per fare, e quando cade si vede che è caduto.
 

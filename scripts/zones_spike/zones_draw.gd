@@ -209,14 +209,14 @@ func _first(drawn: ZonesConfig, first: MonsterData) -> void:
 	var covers: Callable = func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster)
 	var others: Array[EnemyData] = config.guardians.filter(func(kind: EnemyData) -> bool: return kind.monster != first)
 	_shuffle(others, rng)
-	var fair: Array[EnemyData] = others.filter(func(kind: EnemyData) -> bool: return not chart.is_resisted(first.primary_type, kind.monster.elements()))
+	var fair: Array[EnemyData] = others.filter(func(kind: EnemyData) -> bool: return not chart.is_resisted(first.primary_type, kind.monster.elements(0)))
 	fair.append_array(others.filter(func(kind: EnemyData) -> bool: return not fair.has(kind)))
 	var kinds: Array[EnemyData] = []
 	for wanted: Callable in [lacks, covers]:
 		if kinds.any(wanted):
 			continue
 		for kind: EnemyData in fair:
-			if wanted.call(kind) and not chart.is_resisted(first.primary_type, kind.monster.elements()):
+			if wanted.call(kind) and not chart.is_resisted(first.primary_type, kind.monster.elements(0)):
 				kinds.append(kind)
 				break
 	for kind: EnemyData in fair:

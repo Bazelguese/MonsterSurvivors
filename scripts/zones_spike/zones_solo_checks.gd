@@ -143,7 +143,7 @@ func _draw_checks() -> void:
 	var tried: int = 0
 	for first: int in lines.size():
 		var one: MonsterData = lines[first]
-		var fair: Array[MonsterData] = lines.filter(func(line: MonsterData) -> bool: return line != one and not _draw.chart.is_resisted(one.primary_type, line.elements()))
+		var fair: Array[MonsterData] = lines.filter(func(line: MonsterData) -> bool: return line != one and not _draw.chart.is_resisted(one.primary_type, line.elements(0)))
 		for n: int in CODES:
 			var code: String = "SOLO%02d" % n
 			var tamer_class: ClassData = ($Main/SquadSelect as SquadSelect).roster.classes[n % 3]
@@ -300,6 +300,10 @@ func _choice_checks() -> void:
 	await _put(_mine().at + (_config.start - _mine().at).normalized() * (_draw.solo.creature_near - 2.0))
 	await _frames(3)
 	_check("arrivando vicino è scelta, prima no", still and _alone(), str(_first.chosen()))
+	var bones: EliteBones = _horde.get_parent().get_node(^"EliteBones") as EliteBones
+	var her: int = _horde._elite_id[_creature()]
+	await _until(func() -> bool: return bones.body_of(her) != null and bones.body_of(her).visible)
+	_check("ha il suo corpo di ossa, piccolo com'è lei", bones.body_of(her) != null and bones.body_of(her).visible and absf(bones.body_of(her).body.scale.y - _draw.solo.creature_size) < 0.05)
 	# Orda piena.
 	await _again()
 	var room: int = _horde.config.capacity

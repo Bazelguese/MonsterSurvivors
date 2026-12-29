@@ -96,3 +96,20 @@ Passi, dopo ognuno video e giudizio di Davide:
   Misurato: dal collo in giù la sagoma coincideva con quella di sempre all'85-93% (stesso cappotto per tutti), contro il 75-84% dei set che gli erano piaciuti. Regola `[P]` da qui in poi: **un set nuovo non parte dal cappotto di sempre** e si comincia dai volumi grezzi, senza tessuti, da far giudicare a lui; sotto il 70% circa.
   I primi volumi (nido, conchiglia, ali d'ossa, vela) bocciati anche loro: costumi, non equipaggiamento. Seconda proposta, `docs/bozze/set_domatore/`: Gazza (giubbotto corto bianco e nero, spallaccio a lame, visiera a becco), Ossario (corazza leggera a costole d'osso, mezzo elmo), Fondale (muta stagna, bombole, collare d'ottone, lampada su braccio), Arpione (cerata corta, lamiere sulla spalla, cima, arpione). Fermi: "per ora lasciamo stare" (2026-12-27).
 - **P2.** Bosco e Forgia. **P3.** Miniera e Tempesta. **P4.** Ferro e Convalescenti. **P5.** Sciame e Campi. **P6.** Campane e Regno caduto.
+
+## L'equipaggiamento a pezzi (2026-12-28)
+`[D]` Davide, vista la bozza dei tredici pezzi sul corpo base (`docs/bozze/equipaggiamento_a_pezzi/`): "Ok sono d'accordo con tutto ma voglio che rielabori ora correttamente quelli già presenti, la base già l'abbiamo perché buttarla?". Quindi:
+- `[D]` **Pezzi piccoli sopra il corpo base** (`tools/tamer_base.py`), non più vestiti interi: attorno al pezzo il domatore si vede.
+- `[D]` **Cinque posti:** testa, spalle, busto, braccia, gambe (la cintura sta con le gambe). La schiena resta fuori.
+- `[D]` **I dodici set di oggi si dividono in cinque pezzi, senza ridisegnarli.** Due versioni ridisegnate da me sono state bocciate lo stesso giorno ("troppo cartonosi, lo stile prima di low poly era voluto"; poi "ancora troppo cartoon... i pezzi devono vestire coerentemente, l'idea è che il set sia molto bello unico ma che in game alla fine sarà possibile raccogliere solo pezzo per pezzo e deve stare bene anche quello, le versioni set hanno molta personalità, non voglio rinunciarci"). I cinque pezzi insieme danno il set di sempre.
+- `[D]` Non serve lasciare sempre pelle scoperta: conta che i pezzi vestano in modo coerente.
+- `[D]` **Niente neri riempitivi:** "sarebbe stato figo evitare dei neri riempitivi di buio nel caso si potesse far vedere il modello". Dietro il becco e il teschio ci sono i capelli e la pelle, nell'elmo il viso dietro una grata, sotto il cappotto aperto maglia e calzoni del corpo base.
+- `[P]` Un cappotto si taglia alla vita: sopra è la giacca (busto), sotto le falde (gambe, con cintura e stivali); il tratto fra vita e anca sta in tutti e due, così la giacca da sola finisce sui fianchi.
+- `[P]` Quando il set non è intero, un pezzo può mostrare qualcosa in più per finire bene: il collo di penne sulla giacca del Corvo, il collo di pelo, le ossa e le foglie su quella del Cervo, la vita alta sui calzoni del Palombaro. Col set intero spariscono.
+- `[P]` I vestiti del corpo base prendono i materiali dei set (pixel grossi, retino, sporco); viso e pelle restano puliti.
+- `[P]` I tredici pezzi della bozza restano da parte: se servono si valutano a set finiti.
+
+Passi, dopo ognuno immagini e giudizio di Davide:
+- **E1. Corvo, Palombaro, Cervo.** Fatto il 2026-12-28, accolto da Davide lo stesso giorno ("Per ora limitiamoci a questo e quello che era il vestito standard"). `tools/gear_sets.py`, `tools/tamer_gear.py`.
+- **E2.** Fornaciaio, Minatore, Tempestaio. **E3.** Ferrovecchio, Risanato, Apicoltore. **E4.** Spaventapasseri, Campanaro, Erede senza regno.
+- **E5. Nel gioco:** corpo base e cinque posti al posto di testa, mani e vestito, nella partita, nel duello, in sella e nel guardaroba. Piano: `docs/superpowers/plans/2026-12-28-equipaggiamento-e5-nel-gioco.md`. `[D]` 2026-12-28: ogni classe parte col suo vestito intero; prima i pezzi si indossano soltanto, trovarli in partita viene dopo; i nove set non divisi si nascondono.

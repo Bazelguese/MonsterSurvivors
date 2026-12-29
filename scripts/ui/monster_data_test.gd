@@ -10,9 +10,9 @@ extends Control
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 const STAT_NAMES: PackedStringArray = ["Potenza", "Vel. d'attacco", "Ricarica", "Area", "Portata", "Vel. di movimento"]
-const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati"]
+const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati", "pezzi staccati", "cure al domatore"]
 const GESTURE_NAMES: PackedStringArray = ["nessuno", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici"]
+const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici", "corna e zanne", "becco o voce"]
 const PORTRAIT: float = 72.0
 
 ## Le firme di ogni linea come in docs/MOSTRI.md: nome, stadio (0 = il primo)
@@ -34,6 +34,10 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"lombrico.tres": [["Buried Bolt", 0, "signatures/buried_bolt"], ["Glass Quake", 2, "signatures/glass_quake"]],
 	"coniglio.tres": [["Peekaboo", 0, "signatures/peekaboo"], ["Last Laugh", 2, "signatures/last_laugh"]],
 	"leone.tres": [["Make a Wish", 1, "signatures/make_a_wish"], ["Lion’s Tooth", 2, "signatures/lions_tooth"]],
+	"agnello.tres": [["Hothead", 0, "signatures/hothead"], ["Hardheaded", 2, "signatures/hardheaded"]],
+	"scorpione.tres": [["Ballast Drop", 0, "signatures/ballast_drop"], ["Lodestone", 1, "signatures/lodestone"]],
+	"pipistrello.tres": [["Talon Drop", 0, "signatures/talon_drop"], ["Grim Visage", 2, "signatures/grim_visage"]],
+	"axolotl.tres": [["Spare Gill", 0, "signatures/spare_gill"], ["Gill Tide", 1, "signatures/gill_tide"]],
 }
 ## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
 ## elemento nella cartella col nome del suo file in data/types/ (fire/...),
@@ -44,12 +48,12 @@ const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 94
-const CATALOG_EXISTING: int = 94
+const CATALOG_TOTAL: int = 96
+const CATALOG_EXISTING: int = 96
 ## Mosse che dal passo N7 nessuna linea impara: aspettano i mostri che verranno (la carica con la baionetta è arrivata con lo squalo).
 const WAITING: Array[String] = []
-const SIGNATURE_TOTAL: int = 32
-const SIGNATURE_EXISTING: int = 32
+const SIGNATURE_TOTAL: int = 40
+const SIGNATURE_EXISTING: int = 40
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []

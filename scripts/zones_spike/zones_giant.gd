@@ -385,7 +385,7 @@ func on_shot_landed(_slot: int, technique: TechniqueData, origin: Vector2, a: Ve
 	hits = mini(hits + notches, config.giant_stagger)
 	stagger_changed.emit(hits, config.giant_stagger)
 	paw_struck.emit(_paw, notches, weak)
-	sound_wanted.emit(hit_sound)
+	sound_wanted.emit(_own(config.boss.body.lair_hit if config.boss.body != null else null, hit_sound))
 	if hits >= config.giant_stagger:
 		_begin(Phase.SPENT, config.giant_spent)
 
@@ -443,7 +443,7 @@ func _rest() -> void:
 		return
 	_angry = true
 	enraged.emit()
-	sound_wanted.emit(roar_sound)
+	sound_wanted.emit(_own(config.boss.body.roar_sound if config.boss.body != null else null, roar_sound))
 	shaken.emit(config.giant_shake.y)
 	strike_shown.emit(TechniqueData.Shape.CIRCLE, _at, _at, config.giant_radius, config.boss.types[0].color, TechniqueData.Vfx.SHOCKWAVE, null)
 	_begin(Phase.RAGING, config.giant_rage)
@@ -477,6 +477,11 @@ func _burst_out() -> void:
 # Chi arriva col buio (BossBodyData): la luna si spegne, e niente terra che trema.
 func _is_dark() -> bool:
 	return config.boss.body != null and config.boss.body.comes_in_dark()
+
+
+# Il suo, se ne ha uno.
+func _own(sound: SoundData, common: SoundData) -> SoundData:
+	return sound if sound != null else common
 
 
 func _rise_sound() -> SoundData:
@@ -616,7 +621,8 @@ func _slam() -> void:
 	# Prima i mostri: se il domatore cade, la partita finisce lì.
 	_hurt_monsters(damage)
 	_strike()
-	sound_wanted.emit(slam_sound)
+	var slams: Array[SoundData] = config.boss.body.lair_slams if config.boss.body != null else [] as Array[SoundData]
+	sound_wanted.emit(_own(slams[_blow] if _blow < slams.size() else null, slam_sound))
 	shaken.emit(config.giant_shake.x)
 	slammed.emit(_paw, hit)
 	if _missed:

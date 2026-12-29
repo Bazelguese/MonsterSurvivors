@@ -259,7 +259,7 @@ func _place_footing() -> void:
 		_footing_fallen = fallen
 		_give_footing(_between(fallen))
 	for shade: ShaderMaterial in _shades():
-		shade.set_shader_parameter(&"footing_at", feet + knock)
+		shade.set_shader_parameter(&"footing_at", feet + knock + Vector3(rush.x, 0.0, rush.z))
 		shade.set_shader_parameter(&"footing_share", 1.0 - depth)
 
 
@@ -663,13 +663,15 @@ func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: fl
 		crush = (goal[2] as Vector2).lerp(Vector2.ONE, share), 0.0, 1.0, how.back_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
-## Un lampo di colore, poi torna com'era.
-func flash(delay: float, color: Color = FLASH) -> void:
+## Un lampo di colore, poi torna com'era (hold = quanto ci resta).
+func flash(delay: float, color: Color = FLASH, hold: float = 0.0) -> void:
 	paint(&"flash_color", Vector3(color.r, color.g, color.b))
 	var light_up: Callable = func(amount: float) -> void: paint(&"flash", amount)
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
 	motion.tween_method(light_up, 0.0, 0.85 * _config.flash_strength, 0.03)
+	if hold > 0.0:
+		motion.tween_interval(hold)
 	motion.tween_method(light_up, 0.85 * _config.flash_strength, 0.0, 0.2)
 
 
