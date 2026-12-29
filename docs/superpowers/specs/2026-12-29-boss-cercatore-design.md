@@ -1,0 +1,91 @@
+# Il Cercatore, boss in 3D: progetto
+
+**Stato: proposta, aspetta il sì di Davide.** Il corpo è approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Tutto il resto è una proposta di Claude, tranne dove è scritto che l'ha deciso lui.
+
+![](../../bozze/cercatore/corpo.jpg)
+
+## Chi è
+Era un domatore. Stava per perdere la sua creatura e l'ha mangiata per tenerla con sé. Poi ha cominciato a cercarla: dentro di sé, e dentro tutte le altre che ha incontrato. I collari che ha al collo sono i loro. Gli occhi nella pancia sono loro.
+
+Il tema è **l'ossessione** (lettura di Davide, `docs/TEMI_BOSS.md`). Nel gioco non si spiega mai.
+
+## Cosa deve riuscire
+- Fa paura **da fermo**, perché non smette mai: il collo spinge anche mentre non succede niente.
+- **Lui non ti vede, quelli dentro sì.** Prima di metà vita capisci chi sta per colpire da dove si voltano gli occhi nella pancia.
+- **La testa che esce è una sorpresa**, tutta in una volta e senza stacchi.
+- Un poco fa pena.
+
+## Cosa non si fa
+- Nessun numero nuovo e nessuna regola nuova: sono quelli di oggi dello Squalo. L'equilibrio però va rimisurato (sotto).
+- Niente sangue: la pancia è asciutta, buia, d'osso e di stoffa.
+- Niente parole. Niente disegni in pixel sopra i colpi da vicino.
+- **Nella tana la testa non esce mai**, come la maschera de L'ultimo domatore: la prima volta si vede nel duello.
+
+## Quando si incontra
+Prende **il posto dello Squalo** (Metallo e Acqua, debole solo alla Terra; idea a cui Davide ha detto "Ok sì"). Nel sorteggio della brughiera e del Bosco restano così quattro boss, uno a testa: Il Padrone, Il Coro, Il Cercatore e, sul Lombrico, L'ultimo domatore. L'arena non cambia.
+
+Entra nel sorteggio solo all'ultimo passo, col suo sì. Fino ad allora sta nel duello di prova.
+
+## I momenti
+
+| Momento | Prima di metà vita | Dopo |
+|---|---|---|
+| Aspetta | Il collo spinge e si ritira. Ogni tanto si blocca tutto: ascolta. Poi ricomincia, più forte. | La testa ondeggia in cima al collo. Il collare tra i denti trema. |
+| Guarda qualcuno | Gli occhi nella pancia si voltano tutti verso di lui. Il corpo no. | Si volta lui, piano. Gli occhi dentro guardano un altro. |
+| Colpito | Le mani lasciano tutto e chiudono la pancia, a proteggerla. | Stringe i denti sul collare. |
+| A terra | Cade in ginocchio, col collo ancora dentro. Le medagliette smettono di suonare. | Il collare gli cade di bocca. Una mano lo cerca a tentoni finché non si rialza. |
+| Vinto | (la vita finisce sempre dopo metà) | Guarda il collare. Se lo infila al collo, accanto agli altri. Chiude la pancia con le mani. Gli occhi dentro si spengono uno a uno; i suoi per ultimi, e guardano la medaglietta, non te. |
+
+**Metà vita (circa 6 secondi, una ripresa sola).** Si ferma di colpo. Il guinzaglio, che entrava molle nella pancia, si tende: dall'altra parte c'è qualcosa. Tira. Il collo comincia a uscire, un collare dopo l'altro, e non finisce più. La testa esce di nuca, ferma. Si gira. Ha un collare tra i denti, e ti vede.
+
+## I colpi
+Elementi, danni e ritmo sono quelli dello Squalo.
+
+| Colpo | Prima era | Prende | Come lo fa |
+|---|---|---|---|
+| **Tastoni** (Metallo, 14) | Testata | uno solo | Una mano lascia il collo e batte a terra, qua e là, cercando. Trova. Si ferma un istante. Schiaccia. |
+| **Acqua nera** (Acqua, 7 x 2) | Getti incrociati | uno solo, da lontano | La pancia si gonfia e la rigetta: due getti di acqua scura, con dentro vecchi collari. |
+| **Rovista** (Acqua, 14) | Risacca | **tutti**, col danno diviso | Passa il braccio steso a terra, da un capo all'altro, come chi cerca sotto un letto. |
+| **Dentro** (Metallo, 14, lento) | Maglio | uno solo | Lo afferra e **se lo mette nella pancia**. Le costole si chiudono come dita. Silenzio. Non è lei. Lo ributta fuori. |
+| **Sei tu?** (speciale, metà della vita del domatore) | Picchiata d'acciaio | il domatore | Le costole si aprono tutte, il corpo gli si piega sopra e si chiude: nero, solo occhi attorno. Poi lo lascia cadere. |
+
+- **"Dentro" è il suo colpo**, quello da ricordare. Vale per i mostri e per il domatore. Se qualcuno lo ferma, le costole si chiudono a vuoto.
+- Dopo metà vita i colpi sono gli stessi, ma ci vede: i Tastoni vanno dritti, e prima di "Dentro" e di "Sei tu?" la testa scende a guardare la preda da vicino.
+- **"Sei tu?" non è "A cuccia" del Padrone:** nessun giro passato sotto, nessuna regola in più. È un colpo solo.
+
+**La sua regola è quella di oggi, "Resta piantato":** dopo lo speciale, il giro dopo fa un attacco in meno. Qui il perché si vede: non ha trovato niente, e **torna dentro a cercare**. Dopo metà vita rimette la testa nella pancia per un giro. Proposta per il nome: "Torna a cercare".
+
+**Equilibrio.** Oggi lo Squalo ha il corpo de L'ultimo domatore, che ai quattro attacchi ne aggiunge due suoi, la Presa e i Pugni a terra. Col corpo nuovo non ci sono più. Va rimisurato con 2, 3 e 4 mostri, e se diventa troppo facile te lo dico coi numeri prima di toccare qualcosa.
+
+## Nella tana
+Lo stesso corpo, più grande, visto dall'alto: si vedono il cappotto, l'arco del collo coi collari, le mani. Resta piantata a terra **la mano**, quella dei Tastoni. La spazzata è Rovista, la mossa della linea è l'Acqua nera, che oggi è già un'onda.
+
+Le tre scene (ingresso, caduta, ore 20:00) all'inizio sono quelle comuni. Hai detto che le scene della tana si rifanno più avanti: non ne faccio di sue finché non lo chiedi.
+
+## I suoni
+**Le medagliette.** A ogni passo e a ogni spinta del collo tintinnano, piano: si sentono prima di vederlo. Quando si ferma ad ascoltare tacciono, ed è peggio. Da dentro, ovattati, versi di creature. Tutto fatto dal codice, come gli altri.
+
+## Come si costruisce
+1. **Un corpo solo con le ossa, e la testa che c'è davvero. Proposto.** Il collo è una catena di ossa che segue una strada, i collari ci scorrono sopra, la testa sta nel buio della pancia. A metà vita esce sul serio, senza trucchi: è la parte che deve funzionare.
+2. *Due corpi, uno per metà, come Il Padrone.* Più facile, ma il cambio va nascosto, e qui nascondere vorrebbe dire non far vedere la cosa migliore.
+3. *Il collo disegnato dal codice, come nel Coro.* Serve quando un corpo ha cento pezzi. Qui i pezzi sono pochi, e le mani devono stringerlo: con le ossa è più sicuro.
+
+- **Forno** nuovo in `tools/`, dalle ricette della bozza (`docs/bozze/cercatore/attrezzi/`), con gli attrezzi di scultura del Padrone, che non si toccano. Disegni e modelli in una cartella sua.
+- **Nel duello** entra come gli altri: un corpo che risponde agli stessi comandi di `BossModel`, scelto dal file di dati. Nessun `if` sul nome.
+- **Peso.** La bozza è a circa 10.000 triangoli, L'ultimo domatore e Il Padrone stanno sotto i 6.000. Obiettivo: **8.000 o meno**. Se non ci sto senza rovinarlo, te lo dico.
+
+## Rischi
+- **Il collo davanti alla pancia.** Nel duello gli occhi dentro si devono vedere, perché dicono chi verrà colpito: se il collo li copre, si gira il corpo o si sposta il collo, mai la misura del boss. In ogni caso il segno rosso e la schermata dicono già chi è puntato.
+- **Dall'alto, nella tana, la pancia si vede poco.** Lì contano il cappotto, i collari e le mani.
+- **La mano sul collo e quella sul bordo** devono restare attaccate mentre tutto si muove: è la cosa più facile da sbagliare e la prima che si nota. Un controllo la misura.
+- **"Dentro" con mostri di forme diverse.** Come per la Presa, va provato con tutti.
+
+## Passi
+Uno alla volta. Dopo ognuno guardi e decidi tu.
+
+- **R1, il corpo.** Il modello vero con le ossa, alleggerito, prima e dopo metà vita, nella sua vetrina. Il gioco non cambia.
+- **R2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video.
+- **R3, nel duello di prova.** Attesa, colpito, a terra, metà vita, fine, ritratto.
+- **R4, attacca.** I colpi veri, "Dentro", lo speciale, la regola che si vede. Equilibrio rimisurato.
+- **R5, nella tana.**
+- **R6, i suoni e la prova generale**, poi, col tuo sì, nel sorteggio.

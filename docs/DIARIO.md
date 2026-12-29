@@ -7535,3 +7535,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Davide: "Mi sembra un po' scarno, cioè bella come base ma lo sento un po' senz'anima". Stessa base, con addosso chi era e cosa vuole (proposte di Claude): il cappotto da domatore strappato; al collo i collari delle creature in cui ha già cercato; il guinzaglio al polso, che entra nella pancia; una mano tiene aperto e l'altra si spinge il collo dentro; la pancia ricucita e riaperta; dietro gli occhi si intravedono musi. Dopo metà vita ha in bocca il collare della sua creatura e tiene in mano il guinzaglio.
 - **Un pezzo di storia nuovo, da confermare:** gli occhi nella pancia sono le creature che ha mangiato cercandola.
 - Aperto: il suo giudizio sul corpo; poi il progetto scritto e il modello con le ossa, da alleggerire (la bozza è a circa 10.000 triangoli, gli altri boss a 6000).
+
+## 2026-12-29 — Il Cercatore: corpo approvato, progetto scritto
+
+- Davide, sul corpo con cappotto, collari e guinzaglio: "Molto meglio, mi piace!".
+- Scritto il progetto (`docs/superpowers/specs/2026-12-29-boss-cercatore-design.md`): momenti, cinque colpi al posto di quelli dello Squalo, metà vita, fine, tana, suoni, passi R1-R6. Numeri e regola restano quelli dello Squalo.
+- Aperto: il suo sì al progetto. R1 (il modello vero con le ossa) non parte prima.

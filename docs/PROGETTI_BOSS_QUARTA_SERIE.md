@@ -171,7 +171,7 @@ Tra parentesi, dove l'ho usato. I link sono in fondo.
 
 ## 6. Il Cercatore
 
-**2026-12-29:** Davide l'ha scelto come prossimo boss, pensandolo al posto dello Squalo. Provati tre corpi nuovi ([`tre_corpi.jpg`](bozze/cercatore/tre_corpi.jpg)), ma per lui andava bene quello della prima tavola, qui sotto, "con tanti occhi dentro": "volevo solo migliorarlo". Riscolpito così in [`corpo.jpg`](bozze/cercatore/corpo.jpg), aspetta il suo giudizio.
+**2026-12-29:** Davide l'ha scelto come prossimo boss, pensandolo al posto dello Squalo. Provati tre corpi nuovi ([`tre_corpi.jpg`](bozze/cercatore/tre_corpi.jpg)), ma per lui andava bene quello della prima tavola, qui sotto, "con tanti occhi dentro": "volevo solo migliorarlo". Riscolpito così in [`corpo.jpg`](bozze/cercatore/corpo.jpg), poi con cappotto, collari e guinzaglio: "Molto meglio, mi piace!". Progetto in [`2026-12-29-boss-cercatore-design.md`](superpowers/specs/2026-12-29-boss-cercatore-design.md).
 
 ![](bozze/boss_quarta_serie/cercatore.jpg)
 
