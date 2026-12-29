@@ -157,9 +157,9 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
 | 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4") |
 | 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | **fatto il 2026-12-28** (Davide: "Vanno bene, continua") |
-| 6 | cuculo, martin pescatore, istrice, lucciola | **fatto il 2026-12-29** (video mandato, si aspetta il giudizio) |
-| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | **fatto il 2026-12-29** (video mandato, si aspetta il giudizio) |
-| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | **fatto il 2026-12-29** (si aspetta il giudizio) |
+| 6 | cuculo, martin pescatore, istrice, lucciola | **fatto il 2026-12-29** (Davide: "Belli") |
+| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | **fatto il 2026-12-29** (Davide: "Belli") |
+| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | **fatto il 2026-12-29** (Davide: "Belli") |
 
 Davide, il 2026-12-28, giudicata la revisione: "aggiungi anche tutti gli altri che mancano". Quindi 16 linee e non 12: le quattro del gruppo 8 allora non c'erano. Dopo ogni gruppo gli si manda il video, ma si va avanti senza aspettare.
 

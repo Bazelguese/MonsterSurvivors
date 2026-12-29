@@ -6897,4 +6897,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Fatto**: 36 mostri nuovi con ossa e 21 movimenti (cuculo, martin pescatore, istrice, lucciola; ghepardo, rana, gipeto, bruco; grillo, canocchia, casuario, diavolo spinoso), solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo). Ora ce l'hanno tutte e 40 le linee coi tre stadi scelti (120 mostri).
 - **Disegni nuovi** ("Sostituisci tutti e 6", "Sostituisci il cuculo"): i nove del giro di restyling hanno preso il posto dei vecchi, con ossa e movimenti rifatti. Due sono nel gioco, Drusore e Fortezzuga: disegno, scheletro, muso, sella e occhi. Prove passate: ossa nel duello e in partita, sella, smalto, patto, bivacco.
 - **Corretto**: gli occhi rossi dei corrotti di Furetto 2, Colibrì 3 e Squalo 3 stavano dove li avevano i disegni vecchi. Guardando i filmati, Bruco 2 da svenuto sembrava a occhio aperto.
-- **Resta**: il giudizio di Davide sui tre video, i nomi delle linee nuove (li sceglie lui).
+- Giudizio di Davide, 2026-12-29, visti i tre video: "Belli".
+- **Resta**: i nomi delle linee nuove (li sceglie lui) e gli fps sul suo PC con le ossa accese e spente (F1, F6).
