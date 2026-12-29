@@ -7039,3 +7039,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Trovato, non della sella e non toccato**: ogni "Patto della mente" toglie 20 al Focus massimo, senza un minimo. Dopo quattro il massimo è 20 e una mossa ne costa 25: non se ne lancia più nessuna, e il gigante della tana non può cadere. Il rimedio (un minimo, o non offrirlo più sotto una soglia) lo decide Davide.
 - **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
 - **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
+
+## 2026-12-29 — Gli élite con le ossa: proposta da approvare
+- **Fatto**: progetto in `docs/superpowers/specs/2026-12-29-elite-con-le-ossa-design.md`, dopo una prova usa e getta fuori dal progetto (video mandato a Davide). Nel gioco non è cambiato niente.
+- **Misurato**: 0,08-0,23 millesimi di secondo a élite nei conti; il disegno no.
+- **Aperto**: se si fa, e quanto un élite reagisce ai colpi.
