@@ -52,6 +52,14 @@ shake = 0.3
 hit_seconds = 0.07
 back_seconds = 0.5
 
+[sub_resource type="Resource" id="bitten"]
+script = ExtResource("4")
+step = 0.25
+crush = Vector2(1.16, 0.72)
+shake = 0.3
+hit_seconds = 0.05
+back_seconds = 0.5
+
 [resource]
 script = ExtResource("1")
 display_name = "Il Padrone"
@@ -63,8 +71,8 @@ portrait_head = Rect2(0.36, 0.025, 0.2, 0.26)
 give = 0.35
 sweep_shares = PackedFloat32Array(0.5, 0.45, 0.33, 0.26)
 hit_rest_seconds = 0.4
-victims = Array[ExtResource("4")]([SubResource("crushed"), SubResource("swept"), SubResource("seized"), SubResource("blasted"), SubResource("slammed"), SubResource("crushed")])
-blow_heights = PackedFloat32Array(0.3, 1.2, 1.5, 1.8, 0.1, 0.35)
+victims = Array[ExtResource("4")]([SubResource("crushed"), SubResource("swept"), SubResource("seized"), SubResource("blasted"), SubResource("slammed"), SubResource("crushed"), SubResource("bitten")])
+blow_heights = PackedFloat32Array(0.3, 1.2, 1.5, 1.8, 0.1, 0.35, 1.2)
 blow_hold = 0.06
 blow_room = 1.4
 blow_up = 1.5

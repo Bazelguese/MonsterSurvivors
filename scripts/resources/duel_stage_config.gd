@@ -599,6 +599,48 @@ const FRAME_SIDE: float = 1.35
 @export var reveal_fov: float = 50.0
 @export var reveal_roll: float = -4.0
 
+@export_group("Sotto la zampa")
+## L'attacco speciale di chi si porta via il domatore (DuelCaptive). Dove lo tiene: a quante unità dal boss, e di quanti gradi
+## fuori dalla strada della squadra (meno di zero = nella vista larga sta a sinistra del boss, lontano dal menu).
+@export var captive_near: float = 4.25
+@export var captive_turn: float = -48.0
+## La prima volta lo si vede arrivare: per quanto, da che distanza e a che velocità; le inquadrature che spingono, di quanto.
+@export var captive_come: float = 2.1
+@export var captive_from: float = 10.0
+@export var captive_walk: float = 2.2
+@export_range(0.0, 0.5, 0.01) var captive_push: float = 0.12
+## La carezza: quanto dura in scena, quando la zampa tocca la testa, quanto lui cede (unità, secondi) e quanto trema tutto.
+@export var captive_caress: float = 2.7
+@export var captive_touch: float = 0.95
+@export var captive_nudge: Vector2 = Vector2(0.08, 0.3)
+@export var captive_shake: float = 0.12
+## Il nero con cui se lo porta via (quanto dura, in quanto si riapre), e per quanto poi si guarda prima di scegliere.
+@export var captive_dark: Vector2 = Vector2(0.34, 0.2)
+@export var captive_rest: float = 1.0
+## Il suo turno: quanto dura la stretta, quando comincia a piegarlo e in quanto, fin dove (parte del movimento), e quanto ci
+## mette ad aprirgli la bocca davanti.
+@export var captive_squeeze: float = 1.4
+@export var captive_bend: Vector2 = Vector2(0.28, 0.55)
+@export_range(0.0, 1.0, 0.01) var captive_bow: float = 0.4
+@export var captive_gape: float = 0.75
+## Dopo il morso, prima del nero che lo riporta al suo posto.
+@export var captive_linger: float = 0.6
+## Da quando si è scelto al morso la camera spinge piano, per tanto.
+@export var captive_strike: float = 2.4
+## Quanto è buio il cielo visto dalla gola.
+@export_range(0.0, 1.0, 0.05) var captive_throat_dark: float = 0.45
+## Dalla gola: dove sta la camera (di lato, in alto, quanto verso la punta del muso), cosa guarda (altezza su di lui).
+@export var captive_throat: Vector3 = Vector3(0.0, -0.36, 0.22)
+@export var captive_throat_aim: float = 1.1
+@export var captive_throat_fov: float = 78.0
+@export var captive_throat_roll: float = 0.0
+@export var captive_come_shot: DuelShot
+@export var captive_back_shot: DuelShot
+@export var captive_side_shot: DuelShot
+@export var captive_order_shot: DuelShot
+@export var captive_squeeze_shot: DuelShot
+@export var captive_blow_shot: DuelShot
+
 @export_group("Allarme")
 ## Il boss attacca e si sceglie chi interviene (docs/PIANO_ALLARME.md). Spento =
 ## come prima: il boss aspetta fermo al suo posto.
