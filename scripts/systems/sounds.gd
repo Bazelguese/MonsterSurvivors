@@ -528,6 +528,13 @@ func on_base_attack_fired(_origin: Vector2, _direction: Vector2, attack: AttackI
 
 ## Da collegare al segnale base_area_attack_fired della squadra (colpi ad area).
 func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void:
+	if attack.trace == null:
+		_play_attack(attack)
+
+
+## Da collegare al segnale fruit_attack_fired della squadra: un attacco cambiato dai frutti suona
+## una volta sola, quante che siano le copie.
+func on_fruit_attack_fired(attack: AttackInfo) -> void:
 	_play_attack(attack)
 
 

@@ -71,6 +71,9 @@ extends Resource
 ## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
 @export var rage_road: Array[DuelShot] = []
 @export var rage_times: PackedFloat32Array = PackedFloat32Array()
+## A quale osso gli restano attaccati gli acini di Uvalanga, e quanto più in alto.
+@export var pips_bone: String = "cage"
+@export var pips_up: float = 0.0
 ## Per chi sta su dritto: di quanto guardano più in alto, e quanto stanno più indietro, le viste di tutta la squadra.
 @export var view_up: float = 0.0
 @export var view_room: float = 1.0
