@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 1
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Crunch Time"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 9.0
 radius = 0.6
 damage = 24.0

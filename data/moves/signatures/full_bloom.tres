@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 10
 trains = 6
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Full Bloom"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 60.0
 hit_radius = 1.8
 damage = 0.0

@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Memory Lane"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 60.0
 damage = 15.0
 cooldown = 18.0

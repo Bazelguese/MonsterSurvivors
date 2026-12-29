@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 5
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Hot Air"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 0
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 8.0
 width = 0.9
 damage = 9.0

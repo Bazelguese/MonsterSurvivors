@@ -232,8 +232,8 @@ class ClayCast(Effect):
                 a = math.tau * n / 13
                 far = 14 + 16 * ease_out(v)
                 x, y = math.cos(a) * far, math.sin(a) * far * GROUND
-                tall = (12 + 5 * (n % 3)) * math.sin(math.pi * v)
-                stroke(frame, [(x * 0.86, y * 0.86), (x, y - tall)], 3.0 * (1.0 - 0.5 * v), ((1.0, 1), (0.64, 4), (0.26, 6)), 1.0 - v ** 3, 0.5)
+                tall = (5 + 3 * (n % 3)) * math.sin(math.pi * v)
+                stroke(frame, [(x * 0.8, y * 0.8), (x * 0.96, y - tall * 0.8), (x * 1.06, y - tall * 0.7)], 2.6 * (1.0 - 0.5 * v), ((1.0, 1), (0.64, 4), (0.26, 6)), 1.0 - v ** 3, 0.5)
         if t < 0.06:
             frame.disc(0, -9, 11, 5)
 
@@ -272,7 +272,7 @@ class MemoryLane(Effect):
         footprint(frame, 0, 1, 12 * full, 4, 1.0 - gone, GROUND, 7)
         k = clamp01((t - 0.1) / 0.4)
         frame.ring(0, 0, 8 + 11 * ease_out(k), 2.2 * (1.0 - k) + 0.5, 6, MAIN, 1.0 - k)
-        tall = 44 * up * (1.0 - fall ** 2)
+        tall = 30 * up * (1.0 - fall ** 2)
         if tall > 3:
             for wide, step in ((1.0, 2), (0.7, 4), (0.32, 7)):
                 for n in range(10):
@@ -288,7 +288,7 @@ class MemoryLane(Effect):
                 v = (t - 0.18 - 0.03 * (n % 3)) / 0.36
                 if 0.0 < v < 1.0:
                     side = 1 if n % 2 else -1
-                    px, py = side * (7 + 2.2 * n * v), -44 + 40 * v * v - 9 * math.sin(math.pi * v)
+                    px, py = side * (7 + 2.2 * n * v), -30 + 28 * v * v - 7 * math.sin(math.pi * v)
                     capsule(frame, px, py - 3 * v, px, py, 1.2, 6, MAIN, 1.0 - v ** 3)
         frame.glow(0, -14, 16, 0.3 * (1.0 - gone))
 
@@ -306,7 +306,7 @@ class MemoryLane3D:
         out = Emitter()
         for _ in range(14):
             turn, push = around(r), r.range(15, 60)
-            out.add(SPARK, (0, 34, 0), (math.cos(turn) * push, r.range(30, 90), math.sin(turn) * push), r.range(0.35, 0.65), r.pick([1, 2]), step=r.pick([5, 6, 7]), delay=0.16)
+            out.add(SPARK, (0, 24, 0), (math.cos(turn) * push, r.range(30, 90), math.sin(turn) * push), r.range(0.35, 0.65), r.pick([1, 2]), step=r.pick([5, 6, 7]), delay=0.16)
         return out
 
 
@@ -403,21 +403,21 @@ class HotAir(Effect):
     """Hot Air: ogni volta che rimbalza su qualcuno: una pernacchia d'aria bollente a nuvolette, col cerchio della botta e due aculei che saltano via."""
 
     RADIUS = 0.9
-    SIZE = (60, 60)
-    ORIGIN = (30, 42)
-    SECONDS = 0.4
+    SIZE = (52, 54)
+    ORIGIN = (26, 38)
+    SECONDS = 0.3
     PREVIEW = "fire"
 
     def draw(self, frame):
         t = self.t
-        u = ease_out(clamp01(t / 0.26))
-        gone = clamp01((t - 0.16) / 0.24)
+        u = ease_out(clamp01(t / 0.2))
+        gone = clamp01((t - 0.08) / 0.2)
         frame.ring(0, 0, 4 + 10 * u, 2.2 * (1.0 - u) + 0.5, 5, MAIN, 1.0 - gone)
-        for n in range(6):
-            a = math.tau * n / 6 + 0.4
-            far = 4 + 8 * u
-            puff(frame, math.cos(a) * far, -11 + math.sin(a) * far * 0.7 - 5 * u, 7.4 * (1.0 - 0.6 * gone), 1.0 - gone, n)
-        pop(frame, 0, -11, t, 13, 20.0, 0.1)
+        for n in range(5):
+            a = math.tau * n / 5 + 0.4
+            far = 3 + 7 * u
+            puff(frame, math.cos(a) * far, -9 + math.sin(a) * far * 0.7 - 4 * u, 5.0 * (1.0 - 0.6 * gone), 1.0 - gone, n)
+        pop(frame, 0, -9, t, 10, 16.0, 0.08)
 
 
 class HotAir3D:
@@ -494,8 +494,8 @@ class Rekindle(Effect):
             frame.disc(math.cos(a) * 7, math.sin(a) * 7 * GROUND, 3.6, 5 if t > 0.05 else 3, MAIN if t > 0.05 else GREY, 1.0 - gone, GROUND)
         k = clamp01((t - 0.04) / 0.3)
         frame.ring(0, 0, 6 + (reach - 6) * ease_out(k), 3.0 * (1.0 - k) + 0.6, 6, MAIN, 1.0 - k)
-        tuft(frame, 0, -1, 45, open_, t * 2.6, 1.0 - gone, 9)
-        frame.glow(0, -16, 26, 0.45 * (1.0 - gone))
+        tuft(frame, 0, -1, 29, open_, t * 2.6, 1.0 - gone, 7)
+        frame.glow(0, -11, 20, 0.4 * (1.0 - gone))
 
 
 class Rekindle3D:
@@ -538,12 +538,12 @@ class FullBloom(Effect):
             a = math.tau * n / 6 + 0.3
             lines.append((math.cos(a) * 3, math.sin(a) * 3, math.cos(a + 0.3) * 13 * grow, math.sin(a + 0.3) * 13 * grow, 3))
         ground_lines(frame, lines, MAIN, 1.0 - gone)
-        head = -26 * grow
+        head = -15 * grow
         stroke(frame, [(0, 0), (2.5 * math.sin(t * 5), head * 0.5), (0, head)], 2.4, ((1.0, 1), (0.55, 4)), 1.0 - gone)
         for side in (-1, 1):
-            leaf = 9 * open_
+            leaf = 6 * open_
             frame.tri(0, head * 0.35, side * leaf, head * 0.35 - 5 * open_, side * leaf * 0.55, head * 0.35 + 2, 2, MAIN, 1.0 - gone)
-        bloom(frame, 0, head - 3, 20, open_, 0.5 * t, 1.0 - gone, 0.92)
+        bloom(frame, 0, head - 2, 12, open_, 0.5 * t, 1.0 - gone, 0.92)
         if open_ > 0.5:
             k = clamp01((t - 0.24) / 0.4)
             frame.ring(0, 0, 8 + (reach - 8) * ease_out(k), 2.0 * (1.0 - k) + 0.5, 6, MAIN, 1.0 - k)
@@ -562,7 +562,7 @@ class FullBloom3D:
         out = Emitter()
         for _ in range(18):
             turn, push = around(r), r.range(12, 46)
-            out.add(DUST, (math.cos(turn) * 6, r.range(26, 34), math.sin(turn) * 6), (math.cos(turn) * push, r.range(10, 40), math.sin(turn) * push), r.range(0.5, 0.9), r.pick([1, 2]), step=r.pick([6, 7]), delay=r.range(0.2, 0.36))
+            out.add(DUST, (math.cos(turn) * 6, r.range(14, 20), math.sin(turn) * 6), (math.cos(turn) * push, r.range(10, 40), math.sin(turn) * push), r.range(0.5, 0.9), r.pick([1, 2]), step=r.pick([6, 7]), delay=r.range(0.2, 0.36))
         return out
 
 
@@ -866,8 +866,8 @@ class PuffUpHit(Hit):
     SIZE = (280, 210)
     ORIGIN = (165, 186)
     BITE = 0.22
-    SECONDS = 1.1
-    FADE = 0.26
+    SECONDS = 0.8
+    FADE = 0.24
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
