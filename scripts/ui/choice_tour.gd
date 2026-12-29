@@ -166,7 +166,7 @@ func _see_moves() -> void:
 func _see_evolution() -> void:
 	var evolution: EvolutionScreen = $Main/EvolutionScreen
 	var seen: Dictionary[String, bool] = {}
-	for turn: int in 40:
+	for turn: int in 90:
 		if evolution.shown_page() == "" and _learn.shown_page() == "" and not ($Main/EvolutionScene as EvolutionScene).is_playing():
 			await _key(KEY_L, true)
 		await _wait(0.4)
@@ -263,27 +263,6 @@ func _see_offers() -> void:
 	_check("squadra fatta, si gioca", screen.page() == ZonesOfferScreen.Page.CLOSED and ($Main/Squad as Squad).monsters.size() == 4)
 
 
-# Le parti prima danno tanti livelli: una mossa da imparare o un'evoluzione può
-# aspettare ancora il suo turno. Si risponde finché non si gioca davvero.
-func _answer_waiting() -> void:
-	var evolution: EvolutionScreen = $Main/EvolutionScreen
-	var calm: int = 0
-	for turn: int in 120:
-		if _learn.shown_page() != "":
-			await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
-			calm = 0
-		elif evolution.shown_page() != "":
-			await _key(KEY_ENTER)
-			calm = 0
-		elif ($Main/EvolutionScene as EvolutionScene).is_playing():
-			calm = 0
-		else:
-			calm += 1
-			if calm >= 4:
-				return
-		await _wait(0.4)
-
-
 # Tre premi accesi, presi con E accanto alla loro colonna di luce.
 func _see_prizes() -> void:
 	var prizes: ZonesPrizes = $Main/ZonesPrizes
@@ -295,10 +274,13 @@ func _see_prizes() -> void:
 		prizes._states[k] = ZonesPrizes.State.DARK
 		prizes.on_guardian_settled(k)
 		await _stand(prizes.spot(k))
-		await _answer_waiting()
+		for turn: int in 6:
+			await _through_due()
+			if prizes._prompt == k:
+				break
 		await _key(KEY_E)
 		await _wait(_calm * 1.4)
-		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0, "%d scelte, velocità %.2f, stadi %s" % [screen.choice_count(), ($Main/TimeSystem as TimeSystem).sim_speed, ($Main/Squad as Squad)._stage])
+		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0, _who_waits())
 		for page: int in 2:
 			for n: int in screen.choice_count():
 				await _key(KEY_S)
@@ -311,21 +293,33 @@ func _see_prizes() -> void:
 			await _wait(_calm)
 		await _key(KEY_2 if k == 2 and screen.can_pick(1) else KEY_1)
 		await _wait(0.6)
-		var evolution: EvolutionScreen = $Main/EvolutionScreen
-		for step: int in 40:
-			if ($Main/EvolutionScene as EvolutionScene).is_playing():
-				await _wait(0.3)
-			elif evolution.shown_page() != "":
-				await _wait(0.5)
-				await _key(KEY_1)
-			elif _learn.shown_page() != "":
-				await _wait(0.5)
-				await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
-			else:
-				await _wait(0.1)
-				if step > 12:
-					break
-		_check("preso, si torna a giocare", screen.choice_count() == 0 and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0)
+		await _through_due()
+		_check("preso, si torna a giocare", screen.choice_count() == 0 and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0, _who_waits())
+
+
+# Chi tiene fermo il gioco, se una scelta non si apre.
+func _who_waits() -> String:
+	var prizes: ZonesPrizes = $Main/ZonesPrizes
+	return "suggerito %d, scelta %s, scena %s, patto %s, in corso %s; evoluzione \"%s\", mossa \"%s\", carte %s, fermo %s" % [prizes._prompt, prizes._choosing, prizes._scene, prizes._pact_near, prizes._teaching, ($Main/EvolutionScreen as EvolutionScreen).shown_page(), _learn.shown_page(), ($Main/LevelUpScreen as CanvasLayer).visible if has_node("Main/LevelUpScreen") else "?", ($Main/TimeSystem as TimeSystem).sim_speed]
+
+
+# Le schermate dovute a chi è salito di livello (evoluzione, mossa da imparare) si aprono da sole: si finiscono,
+# se no il tasto E aspetta loro.
+func _through_due() -> void:
+	var evolution: EvolutionScreen = $Main/EvolutionScreen
+	for step: int in 40:
+		if ($Main/EvolutionScene as EvolutionScene).is_playing():
+			await _wait(0.3)
+		elif evolution.shown_page() != "":
+			await _wait(0.5)
+			await _key(KEY_1)
+		elif _learn.shown_page() != "":
+			await _wait(0.5)
+			await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
+		else:
+			await _wait(0.1)
+			if step > 12:
+				break
 
 
 # L'altare di un guardiano.
@@ -361,16 +355,20 @@ func _see_lair() -> void:
 	await _wait(0.4)
 	await _stand(($Main/ZonesWar as ZonesWar).config.lair)
 	await _key(KEY_E)
-	await _wait(_calm * 1.8)
 	_check("E nella tana chiede conferma", screen.is_open())
+	for n: int in 60:
+		if screen.is_ready_to_pick():
+			break
+		await _wait(0.1)
+	await _wait(_calm * 0.6)
 	_check("la tana: tutto si legge", _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
 	await _shoot("tana_entra")
 	await _key(KEY_D)
 	await _wait(_calm * 1.6)
 	await _shoot("tana_non_ancora")
 	await _key(KEY_ENTER)
-	await _wait(0.8)
-	_check("non ancora: si torna a giocare", not screen.is_open())
+	await _wait(1.0)
+	_check("non ancora: si torna a giocare", not screen.is_open() and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0)
 
 
 func _place_of(k: int) -> StrongholdData:

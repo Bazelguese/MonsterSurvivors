@@ -17,7 +17,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"), ("Resource", "res://data/marks/boss.tres", "mark_boss"), ("Resource", "res://data/marks/place.tres", "mark_place"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
-    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"), ("Resource", "res://data/config/zones_rise.tres", "rise"),
+    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_threshold.gd", "s_threshold"), ("Resource", "res://data/config/zones_threshold.tres", "threshold"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"), ("Resource", "res://data/config/zones_rise.tres", "rise"),
     ("Shader", "res://shaders/moor_scene.gdshader", "scene_shader"), ("Shader", "res://shaders/moor_scarf.gdshader", "scarf_shader"), ("FontFile", "res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2", "name_font"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
     ("Script", "res://scripts/zones_spike/zones_relics.gd", "s_relics"), ("Script", "res://scripts/zones_spike/zones_relic_screen.gd", "s_relic_screen"),
@@ -110,8 +110,6 @@ boss_requested RunSystem ZonesLair on_boss_requested
 run_ended RunSystem ZonesLair on_run_ended
 choice_changed ZonesLair TimeSystem on_prize_changed
 confirm_offered ZonesLair ZonesLairScreen on_confirm_offered
-entered ZonesLairScreen ZonesLair on_entered
-left ZonesLairScreen ZonesLair on_left
 choice_changed ZonesLairScreen Sounds on_squad_choice_changed
 descended ZonesLair ZonesGiant on_descended
 descended ZonesLair ZonesHud on_descended
@@ -983,6 +981,46 @@ pace_wanted ZonesEntrance Tamer on_stage_pace
 pace_wanted ZonesEntrance ZonesGiantView on_sim_speed_changed
 pace_wanted ZonesEntrance ZonesLairView on_sim_speed_changed
 sim_speed_changed TimeSystem ZonesEntrance on_sim_speed_changed
+run_drawn ZonesDraw ZonesThreshold on_run_drawn
+position_changed Tamer ZonesThreshold on_tamer_position_changed
+monster_positions_changed Squad ZonesThreshold on_monster_positions_changed
+field_changed Reserve ZonesThreshold on_field_changed
+confirm_offered ZonesLair ZonesThreshold on_confirm_offered
+words_wanted ZonesThreshold ZonesLairScreen on_words_wanted
+looked ZonesLairScreen ZonesThreshold on_looked
+marking_changed ZonesLairScreen ZonesThreshold on_marking_changed
+entered ZonesLairScreen ZonesThreshold on_entered
+left ZonesLairScreen ZonesThreshold on_left
+entered ZonesThreshold ZonesLair on_entered
+left ZonesThreshold ZonesLair on_left
+staged_changed ZonesThreshold Tamer on_staged_changed
+staged_changed ZonesThreshold HudCurtain on_menu_shown_changed
+staged_changed ZonesThreshold MonsterBars on_staged_changed
+staged_changed ZonesThreshold TargetMarks on_staged_changed
+staged_changed ZonesThreshold AttackEffects on_staged_changed
+staged_changed ZonesThreshold VolumeEffects on_staged_changed
+staged_changed ZonesThreshold Projectiles on_staged_changed
+staged_changed ZonesThreshold HitEffects on_staged_changed
+staged_changed ZonesThreshold Pickups on_staged_changed
+staged_changed ZonesThreshold BrambleView on_staged_changed
+staged_changed ZonesThreshold BarrierView on_staged_changed
+staged_changed ZonesThreshold Summons on_staged_changed
+staged_changed ZonesThreshold LinkView on_staged_changed
+staged_changed ZonesThreshold EliteReturn on_staged_changed
+framed ZonesThreshold CameraRig on_directed
+released ZonesThreshold CameraRig on_released
+tamer_led ZonesThreshold Tamer on_led
+tamer_looked ZonesThreshold Tamer on_looked
+squad_placed ZonesThreshold Squad on_staged
+dismounted ZonesThreshold ZonesRide dismount
+crowd_posed ZonesThreshold Horde on_crowd_posed
+crowd_unposed ZonesThreshold Horde on_crowd_unposed
+grass_parted ZonesThreshold Moor on_grass_parted
+music_hushed ZonesThreshold Sounds on_music_hushed
+sound_wanted ZonesThreshold Sounds play
+shot_started ZonesThreshold ZonesEntranceView on_shot_started
+dimmed ZonesThreshold ZonesEntranceView on_dimmed
+closed ZonesThreshold ZonesEntranceView on_threshold_closed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -1012,6 +1050,7 @@ out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtR
            'mark_material = ExtResource("mark")\nboss_look = ExtResource("mark_boss")\nplace_look = ExtResource("mark_place")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
 out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nfall_config = ExtResource("fall")\nrise_config = ExtResource("rise")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesThreshold" type="Node" parent="."]\nscript = ExtResource("s_threshold")\nconfig = ExtResource("threshold")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = ExtResource("s_entrance_view")\nconfig = ExtResource("zones")\nscene_config = ExtResource("entrance")\nterrain = ExtResource("moor")\n'
            'light_shader = ExtResource("scene_shader")\nscarf_shader = ExtResource("scarf_shader")\nname_font = ExtResource("name_font")\n')
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'

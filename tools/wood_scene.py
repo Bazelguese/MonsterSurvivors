@@ -26,6 +26,7 @@ MORE = {  # che altro cambia nei nodi della brughiera
     "ZonesEvents": 'map_shape = ExtResource("shape")\n',
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": 'map_shape = ExtResource("shape")\nmiddle = Vector2(-300, 60)\n',
+    "ZonesThreshold": "middle = Vector2(-300, 60)\n",
     "ShaderWarmup": "place_shaders = Array[Shader]([" + ", ".join(f'ExtResource("sh_{s}")' for s in SHADERS) + "])\n",
     "ZonesErrandView": "fog_span = Vector2(90, 420)\n",
     "ZonesObstacleView": "fog_span = Vector2(90, 420)\n",

@@ -149,6 +149,8 @@ func _run() -> void:
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
 	_entrance.plays = _only in ["entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "rise", "film"] and not OS.get_cmdline_user_args().has("--no-entrance")
+	# La soglia ha la sua prova (test_lair_threshold): qui la conferma si apre sul gioco.
+	($Main/ZonesThreshold as ZonesThreshold).plays = false
 	# La scena di luce dell'evoluzione la guarda test_evolution_scene.
 	($Main/EvolutionScene as EvolutionScene).plays = false
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
@@ -3199,7 +3201,7 @@ func _relic_mark_checks() -> void:
 	_lair_screen.entered.connect(func() -> void: entered.append(1))
 	# Solo la schermata: il gigante qui non si sveglia.
 	for link: Dictionary in _lair_screen.entered.get_connections():
-		if (link["callable"] as Callable).get_object() == _lair:
+		if (link["callable"] as Callable).get_object() == $Main/ZonesThreshold:
 			_lair_screen.entered.disconnect(link["callable"])
 	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0, 0)
 	_lair_screen._open_seconds = 1.0
