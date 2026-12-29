@@ -948,6 +948,7 @@ boxed Moor CardScene on_boxed
 boxed ZonesObstacleView CardScene on_boxed
 boxed ZonesErrandView CardScene on_boxed
 boxed ZonesPassageView CardScene on_boxed
+steed_paced CardScene ZonesBard on_sim_speed_changed
 grass_parted CardScene Moor on_grass_parted
 grass_parted CardScene ZonesObstacleView on_grass_parted
 staged_changed CardScene ZonesTrickView on_staged_changed

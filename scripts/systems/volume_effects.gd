@@ -347,6 +347,11 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+## Da collegare al segnale trial_changed di CardScene: il fantasma disegna una mossa provata sul campo, più piano.
+func on_trial_changed(_active: bool, _lasting: float, pace: float) -> void:
+	_sim_speed = pace
+
+
 ## Da collegare al segnale tilt_changed della camera: la camera del gioco non
 ## ruota, cambia solo inclinazione, e tutto resta rivolto verso di lei.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:

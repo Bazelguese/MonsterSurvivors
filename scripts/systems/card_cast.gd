@@ -18,6 +18,9 @@ var gap: float = 0.0
 var rides: bool = false
 ## Il domatore è in sella a qualcuno: non può farsi da parte.
 var tamer_rides: bool = false
+## Per la mossa da imparare (MoveTrial): può fare il gesto (non è a terra), e passa sopra l'acqua.
+var can_act: bool = true
+var floats: bool = false
 
 
 func is_group() -> bool:
