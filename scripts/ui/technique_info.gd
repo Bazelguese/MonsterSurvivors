@@ -28,6 +28,17 @@ const STRONG_WORDS: Dictionary = {
 }
 
 
+## Senza quello che vale solo per la linea che ha quella meccanica: la batteria, il battito, la fame.
+static func without_foreign(text: String, monster: MonsterData) -> String:
+	if monster.battery_sparks <= 0:
+		text = text.replace(" · ogni nemico preso carica la batteria", "")
+	if monster.heartbeat_max <= 0.0:
+		text = text.replace(" · ogni ago a segno fa salire il battito", "")
+	if monster.hunger_max <= 0.0:
+		text = text.replace(" · ogni morso cala la fame", "").replace("ogni morso cala la fame · ", "").replace(" · fa salire la fame", "")
+	return text
+
+
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
 ## element: l'elemento della mossa in mano a chi la usa (element_in), per le
 ## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
@@ -66,6 +77,18 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("cura %s della vita a chi scegli%s" % [_share(technique.heal_fraction), ", o lo rialza" if technique.takes_charge <= 0.0 else ""])
 			if technique.mend_haste > 0.0:
 				parts.append("chi è curato corre il %d%% più in fretta per %s s" % [roundi(technique.mend_haste * 100.0), _number(technique.mend_haste_seconds)])
+		TechniqueData.Effect.SHIELD when technique.guards_in_person:
+			parts.append("per %s s sta addosso al domatore, che prende il %d%% di danno in meno; intanto non attacca" % [_number(technique.duration), roundi(technique.guard_share * 100.0)])
+			if technique.answers_push > 0.0:
+				parts.append("chi colpisce il domatore viene spinto via")
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
+			parts.append("i denti di leone sul campo mordono chi è entro %s (al più %d morsi a testa) e spariscono" % [_number(technique.hit_radius), technique.pick_count])
+		TechniqueData.Effect.SCATTER when technique.plants_seeds:
+			parts.append("tutti i semi, uno a testa, sui nemici più lontani: poi germogliano")
+			if technique.full_heal > 0.0:
+				parts.append("a criniera piena cura il domatore: %d%%" % roundi(technique.full_heal * 100.0))
+		TechniqueData.Effect.SCATTER:
+			parts.append("un colpo a testa sui nemici più %s, entro %s" % ["vicini al domatore" if technique.picks == TechniqueData.Picks.NEAR_TAMER else "lontani dal domatore", _number(technique.radius)])
 		TechniqueData.Effect.SHIELD when technique.answers_state:
 			var who: String = "tutti i mostri" if technique.guards_squad else "chi scegli"
 			if technique.heal_fraction > 0.0:
@@ -95,6 +118,15 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("pozza sotto il domatore per %s s: cura lui e i mostri dentro del %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
 			else:
 				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+		TechniqueData.Effect.WARD:
+			if technique.petrifies:
+				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
+			elif technique.stings_every > 0.0:
+				parts.append("per %s s un pungiglione colpisce chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
+			elif technique.duration <= 0.0:
+				parts.append("prende tutti quelli attorno al domatore")
+			else:
+				parts.append("per %s s un vento attorno al domatore spinge via chi si avvicina" % _number(technique.duration))
 		TechniqueData.Effect.REWIND:
 			parts.append("a domatore e mostri torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
@@ -164,7 +196,11 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	var state: String = STATE_WORDS.get(element_state, "") if not technique.only_grows_burn else ""
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
-	if technique.ground_state_only:
+	if technique.fulfils_omens:
+		parts.append("brucia chi ha il presagio, dovunque sia: uno strato l'uno, fino a %d" % (STATES_CONFIG.burn_max_steps + 1))
+	elif technique.omens > 0:
+		parts.append("per %s s chi passa nel cono è corrotto e prende un presagio" % _number(technique.duration))
+	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
 	elif state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
@@ -204,6 +240,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("sazia la fame: piena, danno x%s" % _number(1.0 + technique.hunger_sate_damage_bonus))
 	if technique.hunger_relief_per_hit > 0.0:
 		parts.append("ogni morso cala la fame")
+	parts.append_array(_gauge_parts(technique))
 	if technique.spends_ardor:
 		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:
@@ -264,7 +301,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.flow_pool > 0.0:
 		parts.append("in fondo si raccoglie in una pozza")
 	if technique.burn_hold_seconds > 0.0:
-		parts.append("a chi ci sta sopra la bruciatura non si spegne")
+		parts.append("chi ci sta sopra resta acceso")
 	if technique.catch_growth > 0.0:
 		parts.append("si allarga a ogni nemico che ci cade dentro (fino a x%s)" % _number(1.0 + technique.catch_growth_max))
 	if technique.sparks_early:
@@ -337,7 +374,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	# Terra e artigli (passo M22).
 	if technique.landing_ring > 0.0:
 		parts.append("atterra con un anello che si allarga")
-	if technique.from_tamer:
+	# Chi l'ha già detto ("attorno al domatore") non lo ripete.
+	if technique.from_tamer and technique.effect != TechniqueData.Effect.SCATTER and not Array(parts).any(func(part: String) -> bool: return part.contains("al domatore") and not part.contains("cura")):
 		parts.append("parte dal domatore")
 	if technique.follows_tamer:
 		parts.append("segue il domatore")
@@ -507,7 +545,7 @@ static func _two_parts(technique: TechniqueData) -> PackedStringArray:
 		if technique.quickens > 0.0:
 			parts.append("con %d o più le sue mosse sono pronte %s s prima" % [technique.quickens_from, _number(technique.quickens)])
 	if technique.bait_seconds > 0.0:
-		parts.append("%s: per %s s gli altri attaccano lui, e se cade restano fermi un attimo (un élite si corrompe e basta)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
+		parts.append("%s: per %s s gli altri attaccano lui, e se cade restano fermi un attimo (un élite no)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
 	if technique.chews_seconds > 0.0:
 		parts.append("glielo mangia: per %s s lo lasciano i suoi attacchi base" % _number(technique.chews_seconds))
 	if technique.rolls_on > 0.0:
@@ -582,6 +620,28 @@ static func trains_line(technique: TechniqueData) -> String:
 ## La stessa cosa in piccolo, da mettere accanto al nome di una mossa.
 static func trains_short(technique: TechniqueData) -> String:
 	return "allena %s" % MonsterData.STAT_SHORT[technique.source_file().trains] if STATS_CONFIG.wide_scale else ""
+
+
+# La riserva del mostro: quanta ne spende e cosa ne ricava, e le regole di Heatseeker.
+static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
+	var parts: PackedStringArray = PackedStringArray()
+	if technique.seeks_burning > 0.0:
+		parts.append("va da sola su chi brucia di più; se nessuno brucia non parte")
+	if technique.drinks_burn > 0.0:
+		parts.append("spegne chi prende, e ognuno lo scalda")
+	if technique.burn_head_start > 0:
+		parts.append("chi prende brucia già forte")
+	if technique.blows_behind:
+		parts.append("getti all'indietro, verso il domatore")
+	if technique.gauge_over_seconds > 0.0:
+		parts.append("+%s, anche oltre il massimo per %s s; la prossima mossa che la usa la spende tutta" % [_number(technique.gauge_gain), _number(technique.gauge_over_seconds)])
+	if technique.gauge_text != "":
+		var gains: PackedStringArray = PackedStringArray()
+		for gain: Array in [["danno", technique.gauge_damage_bonus], ["area", technique.gauge_area_bonus], ["durata", technique.gauge_seconds_bonus]]:
+			if gain[1] > 0.0:
+				gains.append("%s x%s" % [gain[0], _number(1.0 + gain[1])])
+		parts.append(technique.gauge_text + (": al massimo " + " e ".join(gains) if not gains.is_empty() else ""))
+	return parts
 
 
 ## Com'è un mostro nel sistema nuovo: la sua indole e le due statistiche più

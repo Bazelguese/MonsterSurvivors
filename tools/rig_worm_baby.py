@@ -19,7 +19,7 @@ def clips(w):
     made["scivola"] = gait(w, 0.52, {"f1": 0.0, "ff1": 0.4, "f2": 0.28, "f3": 0.62}, 0.52, 27.0, 11.0, y=lambda p: 1.5 + 1.6 * sin(p, 1, 0.1) + 1.3 * sin(p, 2, 0.3), arch=lambda p: 20 + 22 * sin(p, 1, 0.1), front=lambda p: 7 + 7 * sin(p, 1, 0.45),
                            head=lambda p: -4 + 8 * sin(p, 1, 0.75), tail=lambda p: 8 + 18 * sin(p, 1, 0.55), bolt=lambda p: -14 + 13 * sin(p, 1, 0.8), body_x=lambda p: 4 + 4 * sin(p, 1, 0.3), long=lambda p: 0.02 - 0.08 * sin(p, 1, 0.1))
     # A balzi: la schiena si gonfia come un ponte, poi scatta dritta.
-    made["balzella"] = gait(w, 0.36, {"f1": 0.80, "ff1": 0.86, "f2": 0.02, "f3": 0.08}, 0.44, 46.0, 15.0, 22.0, y=lambda p: 5 + 6 * sin(p, 1, 0.18), arch=lambda p: 24 + 40 * sin(p, 1, 0.92), front=lambda p: 2 - 12 * sin(p, 1, 0.1),
+    made["balzella"] = gait(w, 0.31, {"f1": 0.80, "ff1": 0.86, "f2": 0.02, "f3": 0.08}, 0.21, 60.0, 13.0, 22.0, lift=lambda p: 16 + 14 * sin(p, 1, 0.18), y=lambda p: 17 + 15 * sin(p, 1, 0.18), arch=lambda p: 24 + 40 * sin(p, 1, 0.92), front=lambda p: 2 - 12 * sin(p, 1, 0.1),
                             tilt=lambda p: 7 * sin(p, 1, 0.42), head=lambda p: -4 + 12 * sin(p, 1, 0.3), tail=lambda p: 10 + 24 * sin(p, 1, 0.45), bolt=lambda p: -20 + 18 * sin(p, 1, 0.5), body_x=lambda p: 4, long=lambda p: 0.03 - 0.12 * sin(p, 1, 0.92))
     # Testata: si drizza sulla coda, vacilla, e si lascia cadere di faccia. Poi un altro colpetto col mento.
     do("testata", front=".14:14 .31:-46 .37:-50 .46:26 .55:20 .62:-14 .7:22 .84:14 1.06:-3", head=".14:8 .31:0 .38:-6 .46:24 .55:16 .62:-8 .7:20 .84:8", tail=".14:-10 .32:26 .46:-14 .52:44 .62:6 .7:30 .9:-4", tilt=".32:-8 .46:6 .6:0 .7:4",

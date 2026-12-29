@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Contagioso"
+description = "Se un nemico cade con uno stato messo da lui, lo prende il più vicino."
+duel_text = "quando un suo stato sul boss finisce, resta il segno."
+effect = 44
+radius = 4.5

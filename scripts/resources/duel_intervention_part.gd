@@ -21,7 +21,7 @@ enum Kind {
 	HOOK,  ## il boss finisce all'amo di chi interviene
 	EFFECT,  ## effect, come se lo posasse la mossa
 	FOCUS,  ## amount di Focus
-	NOTCHES,  ## count tacche a chi interviene (meno di zero = le spende)
+	NOTCHES,  ## count tacche a chi interviene (meno di zero = le spende; -99 = tutte, anche se non ne ha)
 	NEXT_STRONGER,  ## il prossimo intervento vale amount volte
 	AGAIN,  ## un compagno che è già intervenuto può farlo di nuovo
 	SELF_COST,  ## chi interviene perde amount di vita (non può cadere per questo)

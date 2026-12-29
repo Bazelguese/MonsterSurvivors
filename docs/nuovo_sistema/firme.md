@@ -1756,7 +1756,7 @@ Se davanti ci sono nemici terrorizzati, il tasso gli salta addosso e colpisce l�
 
 ## Doomlight
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La fiammella sulla testa si alza, e tutti i nemici col presagio prendono fuoco insieme, dovunque siano. Il presagio si consuma.
 
@@ -1823,7 +1823,7 @@ Nell’orda. Lasciala guardare, poi accendi. Per esempio dal bordo ha segnato tr
 | Ricarica | media |
 | Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
 
-Nel duello. Il presagio sul boss si conta in tacche, fino a cinque: ogni attacco base della falena ne aggiunge una. Doomlight le spende tutte: il boss prende fuoco, e ogni tacca lo fa bruciare più forte.
+Nel duello. Il presagio sul boss si conta in tacche, fino a cinque: ogni attacco base della falena ne aggiunge una. Doomlight le spende tutte: il boss prende fuoco, e ogni tacca è uno strato di bruciatura. Se nessuno l’ha distratto accende uno strato solo, e le altre tacche restano. Senza tacche non si può usare.
 
 | | |
 | --- | --- |
@@ -1852,7 +1852,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ### Deciso
 
-Più volte la falena guarda lo stesso nemico, più forte brucia, fino a un massimo. Vale nell’orda e nel duello.
+Più volte la falena guarda lo stesso nemico, più forte brucia, fino a un massimo: tre su un nemico, cinque su un élite e sul boss.
 
 ### La regola
 
@@ -1862,9 +1862,9 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Harbinger
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
-La falena apre le ali, con due occhi enormi disegnati sopra. Per qualche secondo chi le sta davanti prende il presagio e resta corrotto. Nessun danno. Si usa anche in difesa.
+La falena apre le ali, con due occhi enormi disegnati sopra. Per quattro secondi chi le sta davanti prende un presagio, uno solo a testa, e resta corrotto. Nessun danno. Si usa anche in difesa.
 
 In italiano: Presagio di sventura. È una Mossa firma: ce l’ha solo la falena, dallo stadio 3. È un Disturbo: peggiora i nemici senza ferirli.
 
@@ -1959,15 +1959,11 @@ Le carte possono dare: cono più largo, ali aperte più a lungo, ricarica più b
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
-### Dettagli decisi
-
-- Se chi resta davanti per tutto il tempo prende un presagio solo o due. Deciso: uno solo.
-
 ---
 
 ## Heatseeker
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo scarabeo sente chi brucia di più e gli piomba addosso con la corazza, dovunque sia. Poi beve il fuoco dei nemici attorno e si scalda. Si usa anche in difesa.
 
@@ -2074,7 +2070,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Fire Lily
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il fiore di fuoco sulla schiena sboccia: un’ondata esce tutto attorno e accende chi tocca. Più la corazza è calda, più è grande. Poi si raffredda.
 
@@ -2175,7 +2171,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Coil Shot
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il barracuda spende un anello e spara una scarica dritta che trapassa tutta la fila. Chi viene preso resta carico. Si usa anche in difesa.
 
@@ -2284,7 +2280,7 @@ Finché ha anelli accesi il barracuda resta fermo: si sposta solo quando li ha f
 
 ## Tide Cannon
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il barracuda spende tutti gli anelli e spara una palla d’acqua attraverso il campo. Trapassa tutto, e in fondo scoppia. Più anelli, più è enorme.
 
@@ -2385,7 +2381,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Gatekeeper
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La sfinge fissa chi si avvicina: per un po’ ogni nemico che arriva troppo vicino al domatore diventa di pietra e si ferma. Nessun danno. Si usa anche in difesa.
 
@@ -2490,7 +2486,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Khamsin
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un vento di sabbia si alza attorno al domatore e gira con lui. Spinge via i nemici e li confonde. Spende tutti i sigilli: più ne hai, più è grande. Nessun danno.
 
@@ -2591,7 +2587,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Peekaboo
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il coniglio alza la maschera e mostra il suo musetto: i nemici attorno al domatore restano sorpresi e colpiscono più piano. Il sorriso torna a zero. Nessun danno. Si usa anche in difesa.
 
@@ -2697,7 +2693,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Last Laugh
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il sorriso si spalanca. Per qualche secondo la coda col pungiglione colpisce da sola chiunque si avvicini al domatore, e lo lascia corrotto. Poi il sorriso resta al massimo.
 
@@ -2798,7 +2794,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Make a Wish
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il leone soffia via tutta la criniera. I semi volano sul campo, e ognuno si posa su un nemico diverso, che resta confuso e poi germoglia. Si usa anche in difesa.
 
@@ -2907,7 +2903,7 @@ Se la criniera era piena, il desiderio si avvera: il domatore recupera un po’ 
 
 ## Lion’s Tooth
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Tutti i denti di leone sul campo tirano fuori i denti e mordono chi hanno attorno. Più prato c’è, più colpi. Poi i fiori spariscono.
 
@@ -3008,7 +3004,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Buried Bolt
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un fulmine corre sottoterra e spunta sotto i nemici più vicini al domatore: uno per ogni anello acceso. Chi viene preso resta carico.
 
@@ -3110,7 +3106,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Glass Quake
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il lombrico si lascia cadere lungo disteso, e la terra trema. Più anelli ha accesi, più l’area è grande, ma non li spende. Chi viene preso resta sbilanciato. Si usa anche in difesa.
 
@@ -3215,7 +3211,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Pile Driver
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo squalo piomba su un punto e batte la testa a terra come un maglio. Rompe l’armatura a chi prende. Spende la pressione: più ce n’era, più è enorme.
 
@@ -3316,7 +3312,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Full Throttle
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 I motori vanno al massimo e oltre: la pressione sale fino al doppio del normale. Intanto i getti d’acqua rallentano chi resta dietro. Nessun danno. Si usa anche in difesa.
 

@@ -63,7 +63,7 @@ extends Node3D
 const STAGES: int = 2
 const STACK_STAGES: int = 3
 const SPRITE_TINT: float = 0.5
-const LAYER_STEP: float = 1.0 / 32.0
+const LAYER_STEP: float = 1.0 / 128.0
 const MOVE_BLEND_MAX: float = 0.99
 
 var _style: int = 0
@@ -230,7 +230,7 @@ func _build_stack() -> void:
 	var images: Array[Image] = []
 	var eye_masks: Array[Image] = []
 	var without_eyes: PackedStringArray = PackedStringArray()
-	_floats.resize(32)
+	_floats.resize(128)
 	for monster: MonsterData in roster.monsters:
 		var element_index: int = _elements.find(monster.primary_type) + 1
 		for stage_index: int in STACK_STAGES:

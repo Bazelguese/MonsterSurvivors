@@ -46,6 +46,7 @@ const OWN: Dictionary = {
 	"signatures/bear_trap": Act.PLACE, "signatures/blow_a_fuse": Act.ASSAULT, "signatures/clamp_down": Act.ASSAULT,
 	"signatures/fleche": Act.ASSAULT, "signatures/heartpiercer": Act.ASSAULT, "signatures/ravage": Act.ASSAULT,
 	"signatures/riposte": Act.ASSAULT, "signatures/undermine": Act.LEAP, "signatures/fault_line": Act.SHOT,
+	"signatures/doomlight": Act.SHOT, "signatures/harbinger": Act.SHOT,
 	"signatures/frond_fan": Act.SHOT, "signatures/third_eye": Act.SHOT, "signatures/transfix": Act.SHOT,
 	"signatures/unfurl": Act.SHOT, "signatures/maelstrom": Act.SKY, "signatures/stormcatcher": Act.SKY,
 	"signatures/wing_frenzy": Act.SUPPORT, "body/feast": Act.ASSAULT,
@@ -157,7 +158,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 116", moves.size() == 116, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 133", moves.size() == 133, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -845,7 +846,9 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
+const LION: MonsterData = preload("res://data/monsters/leone.tres")
+const NO_DAMAGE: Array[String] = ["signatures/full_throttle", "signatures/make_a_wish", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:
@@ -891,7 +894,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 91", found == 91, "%d" % found)
+	_check("i colpi disegnati per il duello sono 105", found == 105, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])
@@ -1165,7 +1168,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono otto", found == 8, "%d" % found)
+	_check("le trappole sono nove", found == 9, "%d" % found)
 
 
 # --- I colpi del boss volano ---
@@ -1343,6 +1346,14 @@ func _open(count: int, move: TechniqueData) -> void:
 	lost.resize(count + 1)
 	lost.fill(5.0)
 	_duel.set("_life_lost", lost)
+	# Doomlight vuole dei presagi e Coil Shot un anello: si prestano quelli della falena.
+	if move != null and (move.fulfils_omens or move.duel != null and move.duel.notch_needs > 0):
+		_duel._lines.hold(_holder, [LION.duel_line if move.duel.plants_seeds else MOTH.duel_line, 3, 0])
+		_duel._offer()
+	# Lion's Tooth morde coi denti di leone che ci sono.
+	if move != null and move.duel != null and move.duel.flower_hits:
+		_duel._moves._set_flowers(3)
+		_duel._offer()
 	# Fan the Flames fa solo crescere il fuoco che c'è già.
 	if move != null and move.only_grows_burn:
 		_duel._states.apply(TypeData.ElementState.BURN)

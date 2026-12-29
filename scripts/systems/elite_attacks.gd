@@ -51,6 +51,8 @@ signal monster_targeted(monster: int, attack: int, active: bool)
 ## La mappa con gli ostacoli: l'area segnata finisce dove l'élite può arrivare davvero (vuoto =
 ## arriva dove mira).
 @export var map_shape: MapShape
+## Per sapere a cosa resiste chi si mette in mezzo (Ci penso io).
+@export var type_chart: TypeChart
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -69,6 +71,9 @@ var _positions_sim_delta: float = 0.0
 var _attack_serial: int = 0
 ## Provocatore: mostro -> per quanti secondi di gioco ancora lo mirano tutti.
 var _taunts: Dictionary[int, float] = {}
+## Chi si mette in mezzo, e fin dove; e gli elementi di ogni mostro.
+var _covers: Dictionary[int, float] = {}
+var _elements: Dictionary = {}
 ## numero dell'élite -> stato (vedi _new_state).
 var _elites: Dictionary = {}
 
@@ -276,6 +281,31 @@ func _taunter(at: Vector2) -> int:
 	return best
 
 
+## Da collegare al segnale active_passives_changed della Squadra.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_covers.clear()
+	for monster: int in passives.size():
+		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.COVERS:
+			_covers[monster] = passives[monster].radius
+
+
+## Da collegare al segnale monster_vitals_changed della Squadra: gli elementi di ognuno.
+func on_monster_vitals_changed(monster: int, _max_life: float, _defense_cut: float, _magic_cut: float, elements: Array[TypeData]) -> void:
+	_elements[monster] = elements
+
+
+# Chi prende il colpo al posto del mostro mirato: vicino a lui, resiste, e la mossa ci arriva
+# (-1 = nessuno).
+func _cover_for(monster: int, technique: TechniqueData, from: Vector2) -> int:
+	if monster < 0 or type_chart == null or _covers.has(monster):
+		return -1
+	for cover: int in _covers:
+		if _can_target(cover) and _monster_pos[cover].distance_to(_monster_pos[monster]) <= _covers[cover] and from.distance_to(_monster_pos[cover]) <= _reach(technique) \
+				and type_chart.matchup(technique.type, _elements.get(cover, [] as Array[TypeData])) < 0:
+			return cover
+	return -1
+
+
 # Un mostro si può mirare se è in campo, in piedi e non sotto terra.
 func _can_target(monster: int) -> bool:
 	return monster < _monster_pos.size() and not _knocked_out.has(monster) and not _underground.has(monster) and not ReserveSystem.is_out(_field, monster)
@@ -293,6 +323,10 @@ func _start_attack(id: int, state: Dictionary, kind: EnemyData, target: Vector2,
 		if technique == null or distance > _reach(technique):
 			continue
 		var aim: Vector2 = target + velocity * kind.elite_aim_lead_seconds
+		var cover: int = _cover_for(monster, technique, from)
+		if cover >= 0:
+			monster = cover
+			aim = _monster_pos[cover]
 		_aim(state, technique, from, aim)
 		# Contro un ostacolo non ha dove caricare: come una tecnica che non ci arriva.
 		if map_shape != null and _is_charge(technique) and from.distance_to(state["b"][0]) < config.min_charge_run:

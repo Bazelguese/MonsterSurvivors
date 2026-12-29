@@ -108,6 +108,19 @@ static func capacity(gems: Array[MoveGemData], base: int) -> int:
 	return base + 1 if _has(gems, MoveGemData.Id.FOURTH) else base
 
 
+## Lesto (falena): un posto in più se fra le mosse della coda (con quella che entra) ce n'è
+## una senza danno di chi ha la passiva. passives: per mostro. spare: i posti che la coda ha
+## già in più per un'altra passiva (Risparmiatore, Curioso): non si sommano.
+static func quick_place(moves: Array[TechniqueData], owners: PackedInt32Array, passives: Array[PassiveData], spare: int = 0) -> int:
+	if spare > 0:
+		return 1
+	for k: int in moves.size():
+		var passive: PassiveData = passives[owners[k]] if owners[k] < passives.size() else null
+		if passive != null and passive.effect == PassiveData.Effect.QUICK and moves[k].is_harmless():
+			return 1
+	return 0
+
+
 ## Non costa Focus: Prestito su di lei, o Staffetta sulla mossa prima.
 static func is_free(gems: Array[MoveGemData], place: int) -> bool:
 	return is_loan(gems, place) or is_gifted(gems, place)

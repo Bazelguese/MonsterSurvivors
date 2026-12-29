@@ -9,7 +9,7 @@ extends Node
 ## lasci, cinque mostri), 3 (le mosse), 4 (chi lasci, sei mostri), 5 (le passive); --shots=<cartella>.
 
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
-const LINES: Array[String] = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "colibri_vortice", "tartaruga_cyborg", "lumaca_felce", "lemure", "tasso_occhi"]
+static var LINES: PackedStringArray = RosterLines.files()
 const LEVELS: Array[int] = [6, 4, 5, 3, 4, 2]
 const PRICES: Array[String] = ["patto_del_sangue", "patto_della_mente", "patto_della_furia", "patto_del_compagno", "patto_puro", "patto_della_rinuncia"]
 const VIEW: Vector2 = Vector2(1920.0, 1080.0)
@@ -187,6 +187,8 @@ func _page_wrong() -> PackedStringArray:
 	var keys: Array[ChoiceKey] = [_screen._leave_key]
 	if _screen.shown_page() == "mosse":
 		keys.append(_screen._confirm_key)
+		if _screen._element_key.visible:
+			keys.append(_screen._element_key)
 	for k: int in free.size():
 		var rect: Rect2 = _rect(free[k])
 		if free[k][1] < Enamel.CONFIG.smallest:
@@ -422,6 +424,14 @@ func _check_everything() -> void:
 		wrong.append_array(_all_wrong())
 		_screen.on_moves_asked(7, kind, _offers[2], 2)
 		wrong.append_array(_all_wrong())
+		if line.has_two_elements():
+			await _settle()
+			var at: int = _screen.move_choices().find_custom(func(move: TechniqueData) -> bool: return move.owner_element)
+			await _press_key(KEY_J)
+			_check(_screen.slabs()[at].tones == Enamel.element(line.secondary_type) and _screen._element_key.shown().contains(line.secondary_type.display_name), "%s: J passa al secondo elemento per %s" % [line.name_at(0), _screen.move_choices()[at].display_name])
+			wrong.append_array(_all_wrong())
+			await _press_key(KEY_J)
+			_check(_screen.slabs()[at].tones == Enamel.element(line.primary_type), "J di nuovo torna al primo")
 		_check(wrong.is_empty(), "%s in tutte le pagine%s" % [line.name_at(0), "" if wrong.is_empty() else ": " + "; ".join(wrong.slice(0, 4))])
 		await _frames(1)
 

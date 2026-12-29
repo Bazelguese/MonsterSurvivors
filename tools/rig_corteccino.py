@@ -157,7 +157,7 @@ def clips():
     made = rig_bunny_mask.clips(r)
     made["cammina"] = hopping(0.62, 26.0, 0.36, 13.0, 9.0, 26.0)
     made["corre"] = hopping(0.42, 34.0, 0.24, 24.0, 14.0, 40.0)
-    made["galoppa"] = hopping(0.34, 40.0, 0.135, 33.0, 18.0, 52.0)
+    made["galoppa"] = hopping(0.33, 42.0, 0.135, 33.0, 18.0, 52.0)
     # La coda striscia quasi per terra: quando il davanti si alza lei non va sotto.
     for title, clip in made.items():
         t, n = clip["tracks"], len(clip["tracks"]["body.y"])

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Basta un soffio"
+description = "I fiori toccati da una mossa d'Aria di un compagno, o che sposta, soffiano subito e restano lì."
+duel_text = "se un compagno usa una mossa d'Aria o spinge il boss, i semi germogliano subito."
+effect = 46

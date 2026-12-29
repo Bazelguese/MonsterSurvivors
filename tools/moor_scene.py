@@ -486,6 +486,7 @@ event_changed ZonesEvents ZonesErrands on_event_changed
 host_called ZonesEvents ZonesWar on_host_called
 host_left ZonesEvents ZonesWar on_host_left
 host_set ZonesWar Horde on_host_set
+host_line_set ZonesWar Horde on_host_line_set
 field_cleared ZonesWar Horde on_field_cleared
 captive_wanted ZonesEvents Horde on_captive_wanted
 stage_ensured ZonesEvents EvolutionSystem on_stage_ensured

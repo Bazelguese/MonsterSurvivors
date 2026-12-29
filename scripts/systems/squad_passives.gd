@@ -17,6 +17,14 @@ const ESCORT_LEAP: float = 1.0
 const MATE_GAP: float = 1.1
 ## Ogni quanti secondi di gioco cura Fuori tiro.
 const RESERVE_TICK: float = 1.0
+## Risparmiatore: di quante mosse dev'essere la raffica corta.
+const SAVER_SHOTS: int = 2
+## Curioso: quante reazioni diverse, e fin quanto dopo la fine della raffica.
+const CURIOUS_REACTIONS: int = 2
+const LATE_SECONDS: float = 2.0
+## Ultimo colpo: mira a chi è almeno a tanto.
+const FAR_ENOUGH: float = 2.0
+const AGAIN_NOTE: String = "Finisce gli anelli: poi un altro colpo, gratis"
 ## Sotto questa distanza due punti sono lo stesso.
 const SAME_PLACE: float = 0.05
 
@@ -37,6 +45,29 @@ var _rebounded: Dictionary[int, bool] = {}
 var _mates: Dictionary[int, int] = {}
 ## Riserva: secondi dall'ultima cura o scintilla.
 var _waits: Dictionary[int, float] = {}
+## Ultimo colpo: chi ha finito gli anelli e deve ancora scattare, e chi sta scattando.
+var _emptied: Dictionary[int, bool] = {}
+var _relocating: Dictionary[int, bool] = {}
+## Idea fissa: la mossa che usa ogni mostro (il file d'origine), e cosa si è detto.
+var _only: Dictionary[int, TechniqueData] = {}
+var _only_told: Dictionary[int, TechniqueData] = {}
+## Risparmiatore: i posti in più della prossima coda, e quante mosse ha avuto questa raffica.
+var spare_places: int = 0
+var _shots: int = 0
+## Curioso: le reazioni diverse di questa raffica, se è finita, e da quanto.
+var _seen: Array[ReactionData] = []
+var _over_for: float = 0.0
+var _is_over: bool = true
+## Sente tremare: anelli già accesi in questa raffica, e chi sta per atterrare da un salto.
+var _felt: Dictionary[int, int] = {}
+var _leaps: Dictionary[int, bool] = {}
+## Straordinari: chi li ha già fatti, e chi può farli adesso.
+var _spent: Dictionary[int, bool] = {}
+var _late_told: PackedInt32Array = PackedInt32Array()
+## Anch'io: chi ha già imitato un compagno in questa raffica.
+var _mimicked: Dictionary[int, bool] = {}
+## Una faccia sola: chi ha le mosse dell'elemento che comanda.
+var _faced: Dictionary[int, bool] = {}
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
@@ -52,6 +83,11 @@ func _init(squad: Squad) -> void:
 func with(i: int, effect: Effect) -> PassiveData:
 	var passive: PassiveData = _live(i)
 	return passive if passive != null and passive.effect == effect else null
+
+
+## Le passive accese adesso, per mostro.
+func shining() -> Array[PassiveData]:
+	return _told
 
 
 func _live(i: int) -> PassiveData:
@@ -81,6 +117,7 @@ func refresh() -> void:
 	_squad.active_passives_changed.emit(now)
 	tell_guard()
 	tell_starts()
+	tell_only()
 
 
 ## Il tempo di gioco passa.
@@ -88,13 +125,276 @@ func advance(sim_delta: float) -> void:
 	refresh()
 	if sim_delta <= 0.0:
 		return
+	_over_for += sim_delta
+	_rest_from_work()
 	for i: int in _asleep.keys():
 		_asleep[i] -= sim_delta
 		if _asleep[i] <= 0.0 or with(i, Effect.SLEEPER) == null:
 			_wake(i)
 	for i: int in _squad.monsters.size():
+		if _faced.has(i) or with(i, Effect.ONE_FACE) != null:
+			_turn_face(i)
 		if _squad._is_out(i) and not _squad._is_down(i):
 			_wait_in_reserve(i, sim_delta)
+		elif with(i, Effect.HOT_ARMOR) != null:
+			_scorch(i, sim_delta)
+		if _emptied.has(i):
+			_relocate(i)
+
+
+# --- Il calore: Corazza rovente, Goloso ---------------------------------------
+
+# Col calore oltre la metà, chi tocca lo scarabeo prende fuoco.
+func _scorch(i: int, sim_delta: float) -> void:
+	var armor: PassiveData = with(i, Effect.HOT_ARMOR)
+	if _squad._gauges.share(i) <= 0.5 or _squad._arriving[i] == 1 or not _ticks(i, sim_delta, armor.interval):
+		return
+	var data: MonsterData = _squad.monsters[i]
+	var touch: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+	touch.source = i
+	touch.leaves_mark = false
+	touch.lend_burn(data.primary_type, _squad._stat_multiplier(i, MonsterData.Stat.AFFINITY))
+	var at: Vector2 = _squad._world_positions[i]
+	_squad.touch_fired.emit(TechniqueData.Shape.CIRCLE, at, at, data.radius + armor.radius, touch)
+
+
+## Goloso: se la prossima mossa del mostro m toglie uno stato a chi prende.
+func is_hungry(m: int) -> bool:
+	return with(m, Effect.DEVOURER) != null and not _rebounded.has(m)
+
+
+## Ha mangiato: vero se la sua mossa torna pronta.
+func ate(m: int) -> bool:
+	if not is_hungry(m):
+		return false
+	_rebounded[m] = true
+	return true
+
+
+# --- Gli anelli: Ultimo colpo, Idea fissa, Risparmiatore ----------------------
+
+## La mossa appena partita ha portato la riserva del mostro m da before a now.
+func emptied(m: int, before: float, now: float) -> void:
+	if fires_again(m, before, now):
+		_emptied[m] = true
+
+
+## Sull'incudine: la mossa del mostro m parte a riserva piena.
+func lends_full(m: int, slot: int, move: TechniqueData, full: bool) -> void:
+	if full and _on_anvil(m, move):
+		_squad.knack_lent.emit(slot, Effect.ANVIL)
+
+
+func full_note(m: int, move: TechniqueData, full: bool) -> String:
+	return "Pressione piena: chi è trattenuto va a terra" if full and _on_anvil(m, move) else ""
+
+
+func _on_anvil(m: int, move: TechniqueData) -> bool:
+	return with(m, Effect.ANVIL) != null and move.hurts() and move.type == _squad.monsters[m].gauge.spending_element
+
+
+## Se così il mostro m finisce gli anelli e spara ancora una volta.
+func fires_again(m: int, before: float, now: float) -> bool:
+	return before >= 1.0 and now < 1.0 and with(m, Effect.LAST_RING) != null and _gift_of(m) != -1
+
+
+# Dove tiene la mossa che la passiva gli regala (-1 = non ce l'ha più).
+func _gift_of(m: int) -> int:
+	var gift: TechniqueData = _squad._passives[m].move
+	for slot: int in _squad._techniques.size():
+		if _squad._technique_owner[slot] == m and _squad._techniques[slot].source_file() == gift:
+			return slot
+	return -1
+
+
+# Ultimo colpo: finito quello che aveva in coda, scatta nel posto nuovo.
+func _relocate(m: int) -> void:
+	if _squad._queued_count(m) > 0 or _squad._held[m] == 1 or _squad._obstacle_leap[m] == 1 or _squad._gather_left > 0.0 or _squad._arriving[m] == 1:
+		return
+	_emptied.erase(m)
+	var passive: PassiveData = with(m, Effect.LAST_RING)
+	if passive == null:
+		return
+	_relocating[m] = true
+	if m == _squad._ridden:
+		landed(m)
+		return
+	_squad._hold_position[m] = _squad._world_positions[m]
+	_squad._start_dash(m, _squad._tamer_pos + _squad._next_post(m), passive.speed)
+	_squad._gauges.moving(m, false)
+
+
+## Lo scatto del mostro m è finito: se era quello di Ultimo colpo, spara.
+func landed(m: int) -> void:
+	if _leaps.has(m):
+		_leaps.erase(m)
+		trembled(PackedVector2Array([_squad._hold_position[m]]), m)
+	if not _relocating.has(m):
+		return
+	_relocating.erase(m)
+	var slot: int = _gift_of(m) if with(m, Effect.LAST_RING) != null else -1
+	if slot == -1 or _squad.horde == null:
+		return
+	var move: TechniqueData = _squad._techniques[slot]
+	var from: Vector2 = _squad._world_positions[m] if m == _squad._ridden else _squad._hold_position[m]
+	# Uno un po' distante: chi gli sta addosso non dice da che parte è la fila.
+	var target: Vector2 = _squad.horde.nearest_enemy_position(from, move.attack_range, FAR_ENOUGH)
+	if not target.is_finite():
+		target = _squad.horde.nearest_enemy_position(from, move.attack_range)
+	if target.is_finite():
+		_squad._launch_second(slot, m, from, from + _squad._direction_to(from, target) * move.attack_range, 1.0)
+
+
+# --- Il coniglio: Una faccia sola, Anch'io -------------------------------------
+
+# Una faccia sola: col sorriso basso tutte le mosse, tranne le firme, sono dell'elemento che
+# cala, con quello largo dell'elemento che cresce. Senza la passiva tornano com'erano.
+func _turn_face(m: int) -> void:
+	var gauge: GaugeData = _squad._gauges.of(m)
+	var on: bool = with(m, Effect.ONE_FACE) != null and gauge != null
+	if on:
+		_faced[m] = true
+	else:
+		_faced.erase(m)
+	var changed: bool = false
+	for slot: int in _squad._techniques.size():
+		var move: TechniqueData = _squad._techniques[slot]
+		if _squad._technique_owner[slot] != m or move.move_kind == TechniqueData.MoveKind.SIGNATURE:
+			continue
+		var element: TypeData = move.source_file().element_in(_squad.monsters[m], _squad._stage[m])
+		if on:
+			element = gauge.rising_element if floorf(_squad._gauges.value(m) + 0.001) >= gauge.high_from else gauge.falling_element
+		if move.type != element:
+			move.type = element
+			changed = true
+	if changed:
+		_squad.techniques_changed.emit(_squad._techniques, _squad._technique_owners(), _squad._technique_owner)
+
+
+## Il mostro m ha lanciato move verso a e b: chi fa tutto quello che fanno gli altri, se ha la
+## stessa mossa comune, la rifà subito dopo.
+func mimic(m: int, move: TechniqueData, a: Vector2, b: Vector2) -> void:
+	for i: int in _squad.monsters.size():
+		if i == m or _mimicked.has(i) or with(i, Effect.ME_TOO) == null or _squad._arriving[i] == 1 or _squad._obstacle_leap[i] == 1:
+			continue
+		var common: CommonMovesData = _squad.monsters[i].common_moves
+		var slot: int = _squad._slot_of_file(i, move.source_file())
+		if common == null or not common.has(move) or slot == -1:
+			continue
+		_mimicked[i] = true
+		_squad._techniques[slot].ally = move.ally
+		_squad._repeat_later(slot, _squad._techniques[slot], i, _squad._world_positions[i] if move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE else a, b)
+
+
+# --- La terra che trema: Sente tremare ----------------------------------------
+
+## Il mostro m è partito con un salto: quando atterra la terra trema.
+func leaps(m: int) -> void:
+	_leaps[m] = true
+
+
+## La terra ha tremato in questi punti (un nemico è andato a terra, o by è atterrato): chi lo
+## sente vicino accende un anello, al più count per raffica.
+func trembled(spots: PackedVector2Array, by: int = -1) -> void:
+	for m: int in _squad.monsters.size():
+		var passive: PassiveData = with(m, Effect.FEELS_TREMORS)
+		if passive == null or m == by:
+			continue
+		for spot: Vector2 in spots:
+			if _felt.get(m, 0) < passive.count and spot.distance_to(_squad._world_positions[m]) <= passive.radius:
+				_felt[m] = _felt.get(m, 0) + 1
+				_squad._gauges.felt(m)
+
+
+# --- Straordinari ---------------------------------------------------------------
+
+## Se il mostro m può usare adesso una mossa che è ancora in ricarica: una sola, e poi non più
+## finché non sono tornate tutte.
+func works_late(m: int) -> bool:
+	if with(m, Effect.OVERTIME) == null or _spent.has(m):
+		return false
+	for slot: int in _squad._queue_slots:
+		if _squad._technique_owner[slot] == m and _squad._cooldown_left[slot] > 0.0:
+			return false
+	return true
+
+
+## Ne ha usata una: ricominciano tutte.
+func overworked(m: int) -> void:
+	if with(m, Effect.OVERTIME) == null:
+		return
+	_spent[m] = true
+	for slot: int in _squad._techniques.size():
+		if _squad._technique_owner[slot] == m:
+			_squad._start_cooldown(slot, 1.0)
+
+
+# Chi ha riposato abbastanza può rifarli; chi può farli adesso lo sa anche la lista del Focus.
+func _rest_from_work() -> void:
+	for m: int in _spent.keys():
+		var ready: bool = true
+		for slot: int in _squad._techniques.size():
+			ready = ready and (_squad._technique_owner[slot] != m or _squad._cooldown_left[slot] <= 0.0)
+		if ready:
+			_spent.erase(m)
+	var now: PackedInt32Array = PackedInt32Array()
+	for m: int in _squad.monsters.size():
+		if works_late(m):
+			now.append(m)
+	if now != _late_told:
+		_late_told = now
+		_squad.late_workers_changed.emit(now)
+
+
+## Idea fissa: la mossa del mostro m resta pronta.
+func keeps_ready(m: int, move: TechniqueData) -> bool:
+	if with(m, Effect.FIXATION) == null:
+		return false
+	_only[m] = move.source_file()
+	return true
+
+
+# L'unica mossa che il mostro m può usare adesso (null = tutte): quella di prima, o la
+# prima che ha in coda.
+func _only_of(m: int) -> TechniqueData:
+	if with(m, Effect.FIXATION) == null:
+		return null
+	if _only.has(m):
+		return _only[m]
+	for slot: int in _squad._queue_slots:
+		if _squad._technique_owner[slot] == m:
+			return _squad._techniques[slot].source_file()
+	return null
+
+
+## Se adesso il mostro m non può usare la mossa: pensa a un'altra.
+func shuts(m: int, move: TechniqueData) -> bool:
+	var only: TechniqueData = _only_of(m)
+	return only != null and move.source_file() != only
+
+
+## Dice alla lista del Focus a che mossa pensa ognuno.
+func tell_only() -> void:
+	for m: int in _squad.monsters.size():
+		var only: TechniqueData = _only_of(m)
+		if only != _only_told.get(m):
+			_only_told[m] = only
+			_squad.only_move_changed.emit(m, only)
+
+
+# La raffica è stata di due mosse: la prossima può averne una in più. Si spende
+# quando comincia la raffica dopo.
+func _set_spare(count: int) -> void:
+	if count != spare_places:
+		spare_places = count
+		_squad.spare_places_changed.emit(count)
+
+
+func _anyone(effect: Effect) -> bool:
+	for m: int in _squad.monsters.size():
+		if with(m, effect) != null:
+			return true
+	return false
 
 
 # --- La riserva: Fuori tiro, Valigia pronta ----------------------------------
@@ -286,6 +586,10 @@ func escort(m: int, from: Vector2) -> void:
 ## Il mostro m ha finito quello che aveva in coda, è caduto o è uscito.
 func settle(m: int) -> void:
 	_escorted.erase(m)
+	_emptied.erase(m)
+	_relocating.erase(m)
+	_only.erase(m)
+	tell_only()
 
 
 # --- La raffica: Assolo, Dormiglione, Rimbalzo, Provocatore ------------------
@@ -294,11 +598,19 @@ func settle(m: int) -> void:
 func open_burst() -> void:
 	_launchers.clear()
 	_rebounded.clear()
+	_felt.clear()
+	_mimicked.clear()
+	_shots = 0
+	_seen.clear()
+	_is_over = false
+	if not _squad._queue_slots.is_empty():
+		_set_spare(0)
 
 
 ## Il mostro m ha appena lanciato la mossa slot. last = era l'ultima della coda.
 func launched(m: int, last: bool) -> void:
 	_launchers[m] = true
+	_shots += 1
 	var taunter: PassiveData = with(m, Effect.TAUNTER)
 	if taunter != null:
 		_squad.taunted.emit(m, taunter.seconds)
@@ -311,11 +623,53 @@ func _close_burst() -> void:
 	for i: int in _asleep.keys():
 		if not _launchers.has(i):
 			_wake(i)
+	# Idea fissa: chi ha saltato la raffica può pensare a un'altra mossa.
+	for i: int in _only.keys():
+		if not _launchers.has(i):
+			_only.erase(i)
+	tell_only()
+	if _shots == SAVER_SHOTS and _anyone(Effect.SAVER):
+		_set_spare(1)
+	_is_over = true
+	_over_for = 0.0
+	_please_curious()
 	for i: int in _launchers:
 		var sleeper: PassiveData = with(i, Effect.SLEEPER)
 		if sleeper != null:
 			_asleep[i] = sleeper.seconds
 	_squad.asleep_changed.emit(PackedInt32Array(_asleep.keys()))
+
+
+## È scattata una reazione. Quelle dell'ultima mossa arrivano un attimo dopo che la raffica è
+## finita: contano lo stesso.
+func reacted(reaction: ReactionData) -> void:
+	if not _seen.has(reaction) and (not _is_over or _over_for <= LATE_SECONDS):
+		_seen.append(reaction)
+		_please_curious()
+
+
+# Curioso: due reazioni diverse in una raffica, e la prossima coda ha un posto in più. Non
+# si somma con quello del Risparmiatore.
+func _please_curious() -> void:
+	if _is_over and _seen.size() >= CURIOUS_REACTIONS and _anyone(Effect.CURIOUS):
+		_seen.clear()
+		_set_spare(1)
+
+
+# --- Il domatore è colpito: Braccio destro ------------------------------------
+
+## Il domatore ha perso vita: chi gli sta a fianco tira una scheggia a chi l'ha toccato.
+func tamer_struck() -> void:
+	for i: int in _squad.monsters.size():
+		var answer: PassiveData = with(i, Effect.RIGHT_HAND)
+		if answer == null or _squad._passive_timer[i] > 0.0 or _squad.horde == null or _squad._arriving[i] == 1:
+			continue
+		var data: MonsterData = _squad.monsters[i]
+		var near: Vector2 = _squad._throw_splinter(i, data)
+		if near.is_finite():
+			_squad._passive_timer[i] = answer.interval
+			if _squad.anim_config != null:
+				_squad._start_attack_pose(i, data, near - _squad._world_positions[i])
 
 
 func _wake(i: int) -> void:
@@ -371,6 +725,10 @@ func note_for(m: int, move: TechniqueData, start: Vector2, ahead: int, ardor: fl
 		return "Arriva con %s e parte da lì" % _squad.monsters[ahead].name_at(_squad._stage[ahead])
 	if lent_element(m, ardor) != null:
 		return "Ardore pieno: lascia la bruciatura"
+	if with(m, Effect.FIXATION) != null:
+		return "Non va in ricarica: finché la usa, usa solo questa"
+	if is_hungry(m) and move.hurts():
+		return "Toglie uno stato: se ci riesce torna pronta"
 	if second_share(m) > 0.0 and Squad._repeats(move):
 		return "Ben riposato: parte due volte"
 	return ""
@@ -444,6 +802,7 @@ func carry(m: int) -> bool:
 # --- Entrare in campo: Atterraggio pesante -----------------------------------
 
 func entered(i: int, at: Vector2) -> void:
+	_make_entrance(i, at)
 	var heavy: PassiveData = with(i, Effect.HEAVY_LANDING)
 	if heavy == null:
 		return
@@ -455,6 +814,25 @@ func entered(i: int, at: Vector2) -> void:
 	blow.unbalance_falls = 1
 	blow.vfx = TechniqueData.Vfx.SHOCKWAVE
 	_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, at, at, heavy.radius, blow)
+
+
+# Entrata di scena: lancia gratis la prima delle sue mosse, come a riserva piena. Mira da sola: il
+# nemico più vicino a lui.
+func _make_entrance(i: int, at: Vector2) -> void:
+	if with(i, Effect.STAGE_ENTRY) == null:
+		return
+	var slot: int = _squad._technique_owner.find(i)
+	if slot == -1:
+		return
+	var move: TechniqueData = _squad._techniques[slot]
+	if _squad._gauges.refusal(i, move, _squad._gauges.usual(i)) != "":
+		return
+	var near: Vector2 = _squad.horde.nearest_enemy_position(at, INF) if _squad.horde != null else Horde.NO_ENEMY
+	var way: Vector2 = at.direction_to(near) if near.is_finite() and near.distance_squared_to(at) > 0.0001 else (at - _squad._tamer_pos).normalized()
+	var long: bool = move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE
+	var end: Vector2 = at + way * (move.attack_range if long or not near.is_finite() else minf(at.distance_to(near), move.attack_range))
+	move.ally = TechniqueData.ALLY_TAMER
+	_squad._repeat_later(slot, move, i, at if long else end, end, true)
 
 
 # --- Angelo custode ----------------------------------------------------------

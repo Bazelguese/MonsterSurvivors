@@ -124,6 +124,8 @@ signal downed_struck(source: int, technique: TechniqueData)
 ## Anche i colpi che volano, se lo chiedono (hit_first_enemy, un nemico per
 ## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
+## Dove sono caduti i colpi di una mossa che ne dà uno a testa (HordePicks).
+signal picks_struck(points: PackedVector2Array, attack: AttackInfo)
 ## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
 ## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
@@ -145,6 +147,27 @@ signal charges_taken(spots: PackedVector2Array)
 signal chewing_changed(source: int, element: TypeData)
 ## Scapegoat: dove sono adesso i capri espiatori.
 signal baits_changed(spots: PackedVector2Array)
+## Il presagio della falena: quanti ne ha messi un colpo, quanti si sono avverati e dove, e
+## quanti nemici ne hanno uno adesso.
+signal omens_placed(count: int, source: int)
+signal omens_fulfilled(count: int, spots: PackedVector2Array, source: int)
+signal omens_changed(enemies: int)
+## Chi brucia adesso, e quanto è cresciuto il suo fuoco (in passi). Solo se qualcuno lo ha
+## chiesto (on_burning_wanted).
+signal burning_told(positions: PackedVector2Array, heats: PackedFloat32Array)
+## Heatseeker: la mossa technique del mostro source ha spento count nemici.
+signal burns_drunk(count: int, source: int, technique: TechniqueData)
+## Goloso: la mossa technique del mostro source ha tolto uno stato a qualcuno.
+signal state_eaten(source: int, technique: TechniqueData)
+## Il mostro source ha fatto count volte deed: il nome è quello di un'impresa (StageData.Feat)
+## o di un obiettivo (MoveEntry.Goal).
+signal deed_done(deed: StringName, count: int, source: int)
+## Una mossa di source ha lasciato un seme della criniera su un nemico (HordeSeeds).
+signal seed_sown(source: int)
+## Dove sono i denti di leone, e per quanti secondi ancora: ogni volta che cambia qualcosa.
+signal flowers_told(points: PackedVector2Array, lasting: PackedFloat32Array, seeds: SeedData)
+## Un dente di leone ha soffiato i suoi semi.
+signal flower_blew(at: Vector2, seeds: SeedData)
 ## Latch On: il mostro source ha preso un nemico (dov'è e quanto è grosso) e lo tiene
 ## per tanti secondi (la metà se è un élite). Arriva mentre il colpo parte.
 signal latched(source: int, at: Vector2, radius: float, seconds: float)
@@ -306,6 +329,10 @@ const WIND_HOLD_SECONDS: float = 0.4
 ## diviso per questo numero.
 const LOOK_CODE_SCALE: float = 32768.0
 const LOOK_MARK_STEP: int = 2048
+## Chi è diventato di pietra: si aggiunge al numero degli elementi, sopra i presagi (fino a 63).
+const STONE_LOOK: float = 64.0
+## Lo stesso per chi ha un seme del leone.
+const SEED_LOOK: float = 128.0
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
 ## Quando reagiscono in tanti insieme, gli effetti ad area (i vicini, gli
@@ -318,8 +345,8 @@ const KNOCKBACK_SPEED: float = 18.0
 ## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
 ## cambiata. L'alfa dice quale sprite della pila usare (1 = nessuno, disco).
 const SPRITE_TINT: float = 0.5
-const SPRITE_LAYER_STEP: float = 1.0 / 32.0
-const MAX_SPRITE_LAYERS: int = 31
+const SPRITE_LAYER_STEP: float = 1.0 / 128.0
+const MAX_SPRITE_LAYERS: int = 127
 ## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
 ## muove in orizzontale più veloce di così (unità al secondo).
 const FACING_MIN_SPEED: float = 0.1
@@ -406,6 +433,7 @@ var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco an
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _slow_source: PackedInt32Array = PackedInt32Array()  # chi l'ha rallentato per ultimo (Radici profonde)
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
+var _stone: PackedByteArray = PackedByteArray()  # 1 = lo stordito è diventato di pietra (Gatekeeper)
 # Il segno: l'elemento dell'ultimo colpo preso (0 = nessuno, poi il numero
 # dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
 var _mark: PackedByteArray = PackedByteArray()
@@ -453,6 +481,10 @@ var _mark_once: PackedInt32Array = PackedInt32Array()
 var _state_once: PackedInt32Array = PackedInt32Array()
 var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
+var _omens: HordeOmens  # il presagio della falena
+var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
+var _sowing: HordeSeeds  # i semi e i fiori del leone
+var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri nuovi
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -607,6 +639,9 @@ var _on_screen: int = -1
 
 # L'area mirata dal giocatore: i nemici dentro vengono schiariti e contati.
 var _aim_active: bool = false
+## Un colpo a testa: chi prenderebbe la mossa che si mira (null = tutti quelli nell'area).
+var _aim_picks: HordePicks
+var _aim_picked: Dictionary[int, bool] = {}
 var _aim_needs_repaint: bool = false  # un ultimo giro per rimettere i colori a posto
 var _aim_shape: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
 var _aim_half_angle: float = 0.0
@@ -699,6 +734,8 @@ var _elite_holds: Dictionary = {}
 # le ondate dicono quanta parte dei nemici deve essere di stadio 2.
 var _kinds_by_element: Dictionary = {}
 var _stage_two_by_element: Dictionary = {}
+# Mentre nasce un gruppo tutto di una linea (il Raduno): la linea. Più linee hanno lo stesso elemento.
+var _line_wanted: MonsterData = null
 var _base_kinds: PackedInt32Array = PackedInt32Array()
 var _stage_two_kinds: PackedInt32Array = PackedInt32Array()
 # Per quanto restano a terra i nemici: la regola normale, o quella della classe.
@@ -815,6 +852,7 @@ func _ready() -> void:
 	_m34_ready(config.capacity)  # Passo M34
 	_resize_m33b(config.capacity)  # Passo M33b
 	_stun_left.resize(config.capacity)
+	_stone.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
 	_mark_twin.resize(config.capacity)
@@ -887,6 +925,10 @@ func _ready() -> void:
 	_dist_sq.resize(config.capacity)
 	_grid = _new_grid()
 	_mixed = HordeMixed.new(self, config.capacity)
+	_omens = HordeOmens.new(self, config.capacity)
+	_heat = HordeHeat.new(self)
+	_notes = HordeNotes.new(self, config.capacity)
+	_sowing = HordeSeeds.new(self, config.capacity)
 	if interlocks_config != null:
 		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
@@ -1175,6 +1217,9 @@ func _process(delta: float) -> void:
 	_update_enemies(delta * _sim_speed)
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
+	_heat.tell(delta)
+	_sowing.advance(delta * _sim_speed)
+	_notes.tell()
 	if _hints != null:
 		_hints.tick(delta)
 	if radar != null:
@@ -1211,6 +1256,15 @@ func spawn(amount: int, type_index: int = -1) -> void:
 	_spawn_many(amount, type_index, null, 0.0, 1.0, stage_two_share)
 
 
+# Fra queste specie, solo quelle della linea chiesta.
+func _of_line(kinds: PackedInt32Array) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for kind: int in kinds:
+		if enemy_types[kind].monster == _line_wanted:
+			out.append(kind)
+	return out
+
+
 # Fa nascere dei nemici. La specie è type_index se è dato; altrimenti, con la
 # probabilità "share", una specie dell'elemento dato (se ce n'è una), e per il
 # resto una qualsiasi. Con la probabilità "stage_two_share" si sceglie fra le
@@ -1221,6 +1275,9 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		return
 	var of_element: PackedInt32Array = _kinds_by_element.get(element, PackedInt32Array())
 	var two_of_element: PackedInt32Array = _stage_two_by_element.get(element, PackedInt32Array())
+	if _line_wanted != null:
+		of_element = _of_line(of_element)
+		two_of_element = _of_line(two_of_element)
 	var free_slots: int = config.capacity - _count
 	for n: int in mini(amount, free_slots):
 		var kind: int = type_index
@@ -1289,6 +1346,9 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		if _locks != null:
 			_locks.born(i)
 		_mixed.born(i)
+		_omens.born(i)
+		_notes.born(i)
+		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_wound_time[i] = -INF
@@ -1355,7 +1415,7 @@ func _write_look(i: int) -> void:
 	# Il quarto numero del dato extra dice allo shader stati e segno.
 	_buffer[b + 19] = (_status[i] + (_second_mark[i] if _second_shown[i] == 1 else _mark[i]) * LOOK_MARK_STEP) / LOOK_CODE_SCALE
 	if _kind_is_sprite[kind] == 1:
-		_buffer[b + 17] = _kind_element_code[kind]
+		_buffer[b + 17] = _kind_element_code[kind] + _omens.look(i) + (SEED_LOOK if _sowing.has(i) else 0.0) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -1366,7 +1426,11 @@ func _write_look(i: int) -> void:
 ## Passo M34, la regola dei bersagli della Corruzione (DESIGN.md): con avoid
 ## (un elemento) si preferisce il più vicino che non ha né il segno né lo
 ## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null) -> Vector2:
+## Con least_omens (l'Occhiata della falena) vince chi ha meno presagi, e fra quelli il più
+## vicino.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false) -> Vector2:
+	if least_omens:
+		return _omens.least_seen(point, max_distance)
 	var best: Vector2 = NO_ENEMY
 	var best_sq: float = max_distance * max_distance
 	var min_sq: float = min_distance * min_distance
@@ -1505,6 +1569,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	_struck_before = _status[i]
 	if attack.twist != null:
 		_mixed.before(i, attack)
+	if attack.topples_held or not _notes.stubborn.is_empty():
+		_notes.before(i, attack, attack_bit)
 	# Passo M28: Wither toglie una parte della vita massima (meno sugli élite).
 	damage += _max_hp_damage(i, attack)
 	# Passo M34: Spolpato, ogni colpo toglie in più una parte della vita massima.
@@ -1561,6 +1627,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_queue_discharge(i)
 	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
 		_eat_burn(i, attack.eats_burn)
+	if (attack.drinks_burn or attack.eats_state) and deals_damage:
+		_heat.struck(i, attack, _struck_before)
 	if reaped_here and attack.reap.kind == TechniqueData.Reap.CORRUPTED:
 		_spend_weakness(i, TechniqueData.Strong.CORRUPTED)
 	if attack.strong_spends and _is_strong(i, attack):
@@ -1579,6 +1647,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			return knocked
 	var deep: bool = _locks != null and _locks.is_deep(i, attack)
 	_apply_attack_states(i, attack)
+	if attack.burn_head_start > 0:
+		_heat.head_start(i, attack)
 	if deep:
 		_locks.deepen(i, attack)
 	if not _stubborn.is_empty() and deals_damage and _stubborn.has(attack.source):
@@ -1587,6 +1657,12 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		var eaten: AttackInfo = _leftovers[attack.source]
 		_leftovers.erase(attack.source)
 		_apply_attack_states(i, eaten)
+	if attack.omen != null:
+		_omens.struck(i, attack)
+	if attack.technique != null:
+		_sowing.struck(i, attack)
+	if attack.topples_held or not _notes.collectors.is_empty():
+		_notes.after(i, attack)
 	if attack.twist != null:
 		_mixed.after(i, attack)
 	elif _mixed.chews():
@@ -1798,7 +1874,7 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	var resisted: bool = false
 	if weak:
 		damage *= type_chart.weakness_multiplier
-	elif _kind_resist_bits[_type[i]] & attack_bit != 0 and not _full_damage:
+	elif _kind_resist_bits[_type[i]] & attack_bit & ~_notes.stripped[i] != 0 and not _full_damage:
 		# Resistenza: metà danno, e mai a terra (weak è falso).
 		damage *= type_chart.resistance_multiplier
 		resisted = true
@@ -1861,6 +1937,23 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if knocked or elite_knocked:
 		_lay_down(i)
 	return knocked
+
+
+# Il nemico i va a terra senza che il colpo lo chieda da sé: un élite fa un passo verso la
+# caduta. Il merito è di chi sta colpendo adesso.
+func _topple(i: int) -> void:
+	if _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or _is_airborne(i):
+		return
+	var stagger_max: int = _kind_stagger_hits[_type[i]]
+	if stagger_max <= 0:
+		_lay_down(i)
+		_report_knockdowns(1)
+		return
+	_stagger[i] += 1
+	if _stagger[i] >= stagger_max:
+		_stagger[i] = 0
+		elite_knocked_down.emit(_elite_id[i], _pos[i])
+		_lay_down(i)
 
 
 # Il nemico i va a terra.
@@ -2028,6 +2121,9 @@ func _count_kill(i: int) -> void:
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
 	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
+	_omens.died(i)
+	_notes.died(i)
+	_sowing.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -2265,6 +2361,8 @@ func _report_burn_end(i: int, died: bool) -> void:
 # Avvisa gli obiettivi delle mosse di quello che ha fatto il colpo di source
 # appena applicato (reazioni comprese), e riazzera i conti.
 func _report_goal_counts(source: int, knocked_down: int) -> void:
+	_omens.report(source)
+	_heat.report(source)
 	if knocked_down > 0:
 		enemies_knocked_down_by.emit(knocked_down, source)
 	if _slowed_now > 0:
@@ -2441,7 +2539,10 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 		_slow_source[i] = _hit_source
 		updated |= STATUS_SLOW
 	if stun_seconds > 0.0:
-		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
+		if status & STATUS_STUN == 0:
+			_stun_left[i] = 0.0
+			_stone[i] = 0
+		_stun_left[i] = maxf(_stun_left[i], stun_seconds)
 		updated |= STATUS_STUN
 	if updated != status:
 		_status[i] = updated
@@ -2450,6 +2551,8 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 
 # Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
 func _apply_attack_states(i: int, attack: AttackInfo) -> void:
+	if not _notes.contagious.is_empty():
+		_notes.infects(attack, _hit_source)
 	if attack.pass_radius > 0.0 and attack.attack_type != null:
 		_pass_attack[i] = attack
 	# I rovi di un mostro: chi l'ha punto e quando (Radici profonde).
@@ -2460,6 +2563,9 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
 		if attack.stun_seconds > 0.0:
 			_stunned_now += 1
+			if attack.petrifies and _stone[i] == 0:
+				_stone[i] = 1
+				_write_look(i)
 			if attack.latches:
 				latched.emit(attack.source, _pos[i], _radius[i], _stun_left[i])
 	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
@@ -2486,6 +2592,8 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if attack.weaken_seconds > 0.0 and attack.weaken_fraction > 0.0:
 		var factor: float = clampf(1.0 - attack.weaken_fraction * share, 0.0, 1.0)
 		var weakened: bool = status & STATUS_WEAKENED != 0
+		if not weakened:
+			_notes.count(&"ENEMIES_WEAKENED", _hit_source)
 		_weaken_factor[i] = minf(_weaken_factor[i], factor) if weakened else factor
 		_weaken_left[i] = maxf(_weaken_left[i], attack.weaken_seconds) if weakened else attack.weaken_seconds
 		updated |= STATUS_WEAKENED
@@ -2558,6 +2666,7 @@ func _apply_armor_break(i: int, bonus: float, seconds: float) -> void:
 	_armor_bonus[i] = maxf(_armor_bonus[i], bonus) if already else bonus
 	_armor_left[i] = maxf(_armor_left[i], seconds) if already else seconds
 	if not already:
+		_notes.count(&"ARMOR_BROKEN", _hit_source)
 		_status[i] = status | STATUS_ARMOR_BROKEN
 		_write_look(i)
 
@@ -2644,6 +2753,12 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_scavengers = _with(passives, PassiveData.Effect.SCAVENGER)
 	_rebounders = _with(passives, PassiveData.Effect.REBOUND)
 	_trawlers = _with(passives, PassiveData.Effect.TRAWL)
+	_omens.contagious = _with(passives, PassiveData.Effect.OMEN_PASSES)
+	_omens.spreaders = _with(passives, PassiveData.Effect.WORD_OF_MOUTH)
+	_notes.stubborn = _with(passives, PassiveData.Effect.HARD_HEADED)
+	_notes.collectors = _with(passives, PassiveData.Effect.COLLECTOR)
+	_notes.contagious = _with(passives, PassiveData.Effect.CONTAGIOUS)
+	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
 	for source: int in _leftovers.keys():
 		if not _scavengers.has(source):
 			_leftovers.erase(source)
@@ -2655,6 +2770,16 @@ static func _with(passives: Array[PassiveData], effect: PassiveData.Effect) -> D
 		if passives[i] != null and passives[i].effect == effect:
 			found[i] = passives[i]
 	return found
+
+
+## Da collegare al segnale seeds_told della squadra: quanti semi ha il mostro source.
+func on_seeds_told(source: int, held: int, seeds: SeedData, strength: float, affinity: float) -> void:
+	_sowing.told(source, held, seeds, strength, affinity)
+
+
+## Da collegare al segnale burning_wanted della squadra: qualcuno vuole sapere chi brucia.
+func on_burning_wanted(wanted: bool) -> void:
+	_heat.watched = wanted
 
 
 ## Da collegare al segnale snags_changed del combattimento: dove sono trappole e rovi della
@@ -2849,6 +2974,17 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 	_aim_direction = (b - a) / _aim_length if _aim_length > 0.0001 else Vector2.ZERO
 
 
+## Da collegare al segnale aim_picks_changed della mira: la mossa che dà un colpo a testa
+## (null = una mossa di sempre).
+func on_aim_picks_changed(technique: TechniqueData) -> void:
+	_aim_picks = HordePicks.of(technique)
+
+
+## Se la mira di adesso prende il nemico i.
+func aim_covers(i: int) -> bool:
+	return _aim_picked.has(i) if _aim_picks != null else _inside_area(i, _aim_shape, _aim_a, _aim_direction, _aim_length, _aim_size, _aim_half_angle)
+
+
 ## Da collegare al segnale technique_watched della lista del Focus: la mossa che si sta
 ## guardando (null = nessuna) e dov'è chi la lancia. Risponde reaction_hints_told.
 func on_technique_watched(technique: TechniqueData, at: Vector2) -> void:
@@ -2984,14 +3120,26 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var ferried: Array = _mixed.ferry(shape, a, direction, length, size, half_angle) if attack.twist != null and attack.twist.technique.ferries_states and only == -1 else []
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
+	# Passaparola: i segni che consuma.
+	var spreads: bool = can_react and _omens.spreaders.has(attack.source)
+	var spent: Dictionary[int, int] = {}
 	_full_damage = attack.ignores_resistance
+	var picked: Dictionary[int, bool] = {}
+	if attack.picks != null:
+		picked = attack.picks.chosen(self, a)
+	if not picked.is_empty() or attack.picks != null and attack.picks.bites():
+		picks_struck.emit(attack.picks.spots(self, picked), attack)
+	# Doomlight: chi ha il presagio, dovunque sia.
+	var fulfils: bool = attack.omen != null and attack.omen.fulfils
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		if only != -1 and i != only and i != second:
 			continue
 		var rel: Vector2 = _pos[i] - a
-		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
+		if fulfils and not _omens.has(i) or attack.picks != null and not picked.has(i):
+			continue
+		if only == -1 and not fulfils and attack.picks == null and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
 		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
@@ -3020,7 +3168,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				continue
 		struck += 1
 		var rooted: bool = _rooted_before(i, attack)
-		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):
+		if _strike(i, second_hit if i == second else attack if attack.picks == null else attack.picks.blow_on(i, attack), attack_bit, deals_damage):
 			knocked_down += 1
 		if attack.chain_jumps > 0:
 			hit_list.append(i)
@@ -3034,6 +3182,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			(reacting[twin] as Array).append(i)
 		if reaction != -1:
 			_mixed.reacts(i)
+			if spreads:
+				spent[i] = _mark[i]
 			_spend_mark(i)
 			if _hp[i] > 0.0:
 				_write_look(i)
@@ -3089,6 +3239,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	for key: int in reacting:
 		_resolve_reaction(_paired(_reactions[key], reacting[key], attack), reacting[key])
 	_hit_cause = KILL_HIT
+	if not spent.is_empty():
+		_omens.spread(attack.source, spent)
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
 	if _burning_struck and attack.focus_back != null:
@@ -3103,6 +3255,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var gain: float = attack.reap.take(_reaped_now)
 		if gain > 0.0:
 			reaped.emit(attack.source, attack.reap, gain)
+	if attack.picks != null and attack.picks.bites():
+		_sowing.harvested()
+	elif not _sowing.breathers.is_empty():
+		_sowing.fanned(shape, a, direction, length, size, half_angle, attack)
 	if attack.twist != null and attack.twist.rolls:
 		attack.twist.rolls = false
 		boulder_rolled.emit(attack, a)
@@ -4452,6 +4608,8 @@ func _update_enemies(sim_delta: float) -> void:
 		_density_count.fill(0)
 		_density_sum.fill(Vector2.ZERO)
 	var paint: bool = _aim_active or _aim_needs_repaint
+	if _aim_active and _aim_picks != null:
+		_aim_picked = _aim_picks.chosen(self, _aim_a)
 	var defeated_lying: int = 0
 	var aimed: int = 0
 	var aimed_weak: int = 0
@@ -4677,7 +4835,9 @@ func _update_enemies(sim_delta: float) -> void:
 			var inside: bool = false
 			if _aim_active and _hp[i] > 0.0:
 				var rel: Vector2 = p - _aim_a
-				match _aim_shape:
+				match _aim_shape if _aim_picks == null else TechniqueData.Shape.NO_AIM:
+					TechniqueData.Shape.NO_AIM:
+						inside = _aim_picked.has(i)
 					TechniqueData.Shape.LINE:
 						var along: float = rel.dot(_aim_direction)
 						inside = along >= -r and along <= _aim_length + r \
@@ -4718,7 +4878,7 @@ func _update_enemies(sim_delta: float) -> void:
 					if _elite_id[i] < 0:
 						aimed_weak += 1
 						weak_marks.append(p)
-				elif _kind_resist_bits[kind] & _aim_weak_bit != 0 and not _aim_full_damage:
+				elif _kind_resist_bits[kind] & _aim_weak_bit & ~_notes.stripped[i] != 0 and not _aim_full_damage:
 					# Resiste a questa tecnica: quasi non si accende.
 					aimed_resist += 1
 					highlight = AIM_HIGHLIGHT_RESIST
@@ -4760,7 +4920,7 @@ func _update_enemies(sim_delta: float) -> void:
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
-			_buffer[b + 17] = _kind_element_code[sprite_kind]
+			_buffer[b + 17] = _kind_element_code[sprite_kind] + _omens.look(i) + (SEED_LOOK if _sowing.has(i) else 0.0) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
 			# Lampo e cammino, per l'animazione fatta dallo shader.
 			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
 			_move_blend[i] = blend
@@ -4775,6 +4935,7 @@ func _update_enemies(sim_delta: float) -> void:
 		_flush_barrier_hits()
 	if _locks != null:
 		_locks.tell()
+	_omens.tell()
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
 		if not aim_hooked.is_empty() or not _aim_hooked.is_empty():
@@ -5003,6 +5164,7 @@ func _remove_dead() -> void:
 		_m34_copy(i, last)  # Passo M34
 		_copy_m33b(i, last)  # Passo M33b
 		_stun_left[i] = _stun_left[last]
+		_stone[i] = _stone[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
 		_mark_twin[i] = _mark_twin[last]
@@ -5043,6 +5205,9 @@ func _remove_dead() -> void:
 		if _locks != null:
 			_locks.copied(i, last)
 		_mixed.copied(i, last)
+		_omens.copied(i, last)
+		_notes.copied(i, last)
+		_sowing.copied(i, last)
 		_wind_left[i] = _wind_left[last]
 		_wind_way[i] = _wind_way[last]
 		_wind_slow[i] = _wind_slow[last]

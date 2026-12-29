@@ -59,6 +59,7 @@ const STORM_STAY: float = 150.0
 const STORM_STEP: float = 5.0
 ## Partendo da soli: in quante direzioni si cerca posto per le creature, e a quante distanze.
 const FIRST_WAYS: int = 72
+const FIRST_TRIES: int = 8
 const FIRST_STEPS: int = 5
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
@@ -169,6 +170,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		drawn.lair = config.lairs[maxi(only_lair, 0)]
 		taken.assign(Array(only_places).map(func(k: int) -> StrongholdData: return config.places[k]))
 	taken.sort_custom(func(a: StrongholdData, b: StrongholdData) -> bool: return drawn.start.distance_to(a.center) < drawn.start.distance_to(b.center))
+	_spread_elements(guardians, taken.size())
 	_be_fair(guardians, monsters, rng, taken.size())
 	var prizes: Array[ZonesPrizeData] = _prizes(called, taken.size())
 	var obstacles: Array[ZonesObstacleData] = _obstacles(called, taken.size(), monsters)
@@ -223,22 +225,26 @@ func _first(drawn: ZonesConfig, first: MonsterData) -> void:
 	_shuffle(kinds, rng)
 	drawn.first_kinds = kinds
 	# In ogni direzione il primo posto libero, dal più vicino; dove non ce n'è, quello con più spazio.
+	# Se non ne escono tre ben divisi si riprova girando un po' le direzioni.
 	var spots: Array = []
 	var rooms: Dictionary[Vector2, float] = {}
-	var turn: float = rng.randf() * TAU
-	for way: int in FIRST_WAYS:
-		var best: Vector2 = Vector2.INF
-		for step: int in FIRST_STEPS:
-			var spot: Vector2 = drawn.start + Vector2.from_angle(turn + TAU * way / FIRST_WAYS) * lerpf(solo.creature_far.x, solo.creature_far.y, step / float(FIRST_STEPS - 1))
-			rooms[spot] = _first_room(drawn, spot)
-			if best == Vector2.INF or (rooms[best] < solo.creature_clear and rooms[spot] > rooms[best]):
-				best = spot
-		spots.append(best)
-	_shuffle(spots, rng)
-	drawn.first_spots = _spread(spots.filter(func(spot: Vector2) -> bool: return rooms[spot] >= solo.creature_clear), drawn.start, PackedVector2Array())
-	if drawn.first_spots.is_empty():
-		spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return rooms[a] > rooms[b])
-		drawn.first_spots = _spread(spots, drawn.start, PackedVector2Array())
+	for attempt: int in FIRST_TRIES:
+		spots.clear()
+		var turn: float = rng.randf() * TAU
+		for way: int in FIRST_WAYS:
+			var best: Vector2 = Vector2.INF
+			for step: int in FIRST_STEPS:
+				var spot: Vector2 = drawn.start + Vector2.from_angle(turn + TAU * way / FIRST_WAYS) * lerpf(solo.creature_far.x, solo.creature_far.y, step / float(FIRST_STEPS - 1))
+				rooms[spot] = _first_room(drawn, spot)
+				if best == Vector2.INF or (rooms[best] < solo.creature_clear and rooms[spot] > rooms[best]):
+					best = spot
+			spots.append(best)
+		_shuffle(spots, rng)
+		drawn.first_spots = _spread(spots.filter(func(spot: Vector2) -> bool: return rooms[spot] >= solo.creature_clear), drawn.start, PackedVector2Array())
+		if not drawn.first_spots.is_empty():
+			return
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return rooms[a] > rooms[b])
+	drawn.first_spots = _spread(spots, drawn.start, PackedVector2Array())
 
 
 # Dei posti in cui le direzioni sono abbastanza lontane fra loro (vuoto = non ce ne sono).
@@ -275,7 +281,7 @@ func _first_room(drawn: ZonesConfig, spot: Vector2) -> float:
 func _boss(called: String, monsters: Array[MonsterData], guardians: Array[EnemyData]) -> BossData:
 	var ours: Array = guardians.map(func(one: EnemyData) -> TypeData: return one.types[0])
 	if not monsters.is_empty() and monsters[0] != null:
-		ours.append(monsters[0].primary_type)
+		ours.append_array(monsters[0].elements())
 	var order: Array[BossData] = _boss_order(called)
 	for boss: BossData in order:
 		if ours.any(func(element: TypeData) -> bool: return chart.hits_weakness(element, boss.types)):
@@ -391,7 +397,7 @@ func _quarter(drawn: ZonesConfig, monsters: Array[MonsterData]) -> ZonesQuarterD
 	_shuffle(kinds, rng)
 	if only_quarter >= 0:
 		kinds = kinds.filter(func(one: ZonesQuarterData) -> bool: return one.kind == only_quarter)
-	elif not monsters.any(func(one: MonsterData) -> bool: return one != null and one.primary_type.element_state == TypeData.ElementState.CHARGED):
+	elif not monsters.any(func(one: MonsterData) -> bool: return one != null and one.elements().any(func(element: TypeData) -> bool: return element.element_state == TypeData.ElementState.CHARGED)):
 		kinds = kinds.filter(func(one: ZonesQuarterData) -> bool: return one.kind != ZonesQuarterData.Kind.FLOOD)
 	var areas: Array[Rect2] = config.quarter_areas.duplicate()
 	_shuffle(areas, rng)
@@ -458,6 +464,10 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 	_shuffle(free, rng)
 	# Gli élite che vagano sono degli elementi che nessuna roccaforte ha.
 	var roamers: Array[EnemyData] = guardians.slice(mini(drawn.strongholds.size(), guardians.size() - 1))
+	# Due linee possono avere lo stesso elemento: chi ne ha uno già in una roccaforte resta fuori, se si può.
+	var others: Array[EnemyData] = roamers.filter(func(kind: EnemyData) -> bool: return drawn.strongholds.all(func(place: StrongholdData) -> bool: return place.element != kind.types[0]))
+	if not others.is_empty():
+		roamers = others
 	var beasts: Array[EnemyData] = config.guardians.duplicate()
 	_shuffle(beasts, rng)
 	var stones: Array[EnemyData] = config.guardians.duplicate()
@@ -536,7 +546,7 @@ func _fill_passage(errand: ZonesErrandData, passage: ZonesPassageData, gift: int
 # squadra (null = non ne ha).
 func _shell(boss: BossData, monsters: Array[MonsterData], rng: RandomNumberGenerator) -> TypeData:
 	var shells: Array[TypeData] = chart.shell_of(boss.types)
-	var useful: Array[TypeData] = shells.filter(func(element: TypeData) -> bool: return monsters.any(func(one: MonsterData) -> bool: return one != null and one.primary_type == element))
+	var useful: Array[TypeData] = shells.filter(func(element: TypeData) -> bool: return monsters.any(func(one: MonsterData) -> bool: return one != null and one.elements().has(element)))
 	if not useful.is_empty():
 		shells = useful
 	return shells[rng.randi() % shells.size()] if not shells.is_empty() else null
@@ -586,6 +596,21 @@ func _is_clear(a: Vector2, b: Vector2, drawn: ZonesConfig) -> bool:
 	return Geometry2D.get_closest_point_to_segment(drawn.lair, a, b).distance_to(drawn.lair) > drawn.lair_radius + ROUTE_CLEAR
 
 
+# Più linee possono avere lo stesso primo elemento: le roccaforti (le prime count) ne hanno
+# uno diverso a testa, chi lo ripete va in fondo.
+func _spread_elements(guardians: Array[EnemyData], count: int) -> void:
+	var first: Array[EnemyData] = []
+	var later: Array[EnemyData] = []
+	var seen: Array[TypeData] = []
+	for kind: EnemyData in guardians:
+		if first.size() < count and seen.has(kind.types[0]):
+			later.append(kind)
+		else:
+			first.append(kind)
+			seen.append(kind.types[0])
+	guardians.assign(first + later)
+
+
 # La fortuna onesta: una delle due roccaforti più vicine alla partenza (le prime due) ha
 # un elemento che la squadra batte. Se non è uscito, prende il posto di una delle due.
 func _be_fair(guardians: Array[EnemyData], monsters: Array[MonsterData], rng: RandomNumberGenerator, count: int) -> void:
@@ -594,6 +619,9 @@ func _be_fair(guardians: Array[EnemyData], monsters: Array[MonsterData], rng: Ra
 	for k: int in range(2, guardians.size()):
 		if beats(monsters, guardians[k]):
 			var here: int = rng.randi() % mini(2, count)
+			# Chi viene da fuori non porta un elemento che un'altra roccaforte ha già.
+			if k >= count and range(count).any(func(n: int) -> bool: return n != here and guardians[n].types[0] == guardians[k].types[0]):
+				continue
 			var kept: EnemyData = guardians[here]
 			guardians[here] = guardians[k]
 			guardians[k] = kept
@@ -602,7 +630,7 @@ func _be_fair(guardians: Array[EnemyData], monsters: Array[MonsterData], rng: Ra
 
 ## Se qualcuno della squadra ha l'elemento a cui il guardiano è debole.
 func beats(monsters: Array[MonsterData], guardian: EnemyData) -> bool:
-	return monsters.any(func(data: MonsterData) -> bool: return data != null and chart.matchup(data.primary_type, guardian.types) > 0)
+	return monsters.any(func(data: MonsterData) -> bool: return data != null and data.elements().any(func(element: TypeData) -> bool: return chart.matchup(element, guardian.types) > 0))
 
 
 func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:

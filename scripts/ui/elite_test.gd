@@ -166,7 +166,7 @@ func _arrivals() -> void:
 	var wave: WaveData = _run.wave
 	var times: PackedFloat32Array = wave.elite_seconds
 	_check("scaletta", "élite ai minuti 3, 5, 7 e 9", times == PackedFloat32Array([180.0, 300.0, 420.0, 540.0]), str(times))
-	_check("scaletta", "un élite per ognuno degli 8 elementi", _one_per_element(wave), "%d élite" % wave.elites.size())
+	_check("scaletta", "ognuno degli 8 elementi ha il suo élite, e ogni linea il suo", _one_per_element(wave), "%d élite" % wave.elites.size())
 	var biggest_common: float = 0.0
 	var toughest_common: float = 0.0
 	for kind: EnemyData in _horde.enemy_types:
@@ -416,10 +416,10 @@ func _bar_of(id: int) -> Dictionary:
 func _one_per_element(wave: WaveData) -> bool:
 	var seen: Dictionary = {}
 	for kind: EnemyData in wave.elites:
-		if kind.types.is_empty() or seen.has(kind.types[0]) or not kind.elite:
+		if kind.types.is_empty() or not kind.elite:
 			return false
 		seen[kind.types[0]] = true
-	return seen.size() == 8
+	return seen.size() == 8 and RosterLines.ROSTER.monsters.all(func(line: MonsterData) -> bool: return wave.elites.filter(func(kind: EnemyData) -> bool: return kind.monster == line).size() == 1)
 
 
 func _check(group: String, what: String, ok: bool, detail: String) -> void:
