@@ -163,3 +163,13 @@ func _give(monster: int, name: String) -> void:
 
 func _says(words: String) -> bool:
 	return _aim.card_lines().any(func(line: Array) -> bool: return str(line[0]).contains(words))
+
+
+# L'evoluzione riaccesa e coi conti a zero: le altre parti della prova l'hanno già fatta avanzare, e se un
+# mostro è già pronto a evolvere si aprirebbe la sua schermata nel mezzo.
+func _fresh_growth() -> EvolutionSystem:
+	var evolution: EvolutionSystem = _game.get_node("EvolutionSystem")
+	evolution._pending.clear()
+	evolution._progress.fill(0)
+	evolution.process_mode = Node.PROCESS_MODE_INHERIT
+	return evolution

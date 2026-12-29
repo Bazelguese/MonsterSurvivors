@@ -786,6 +786,50 @@ func in_flight() -> int:
 	return -1
 
 
+# --- L'axolotl ---
+
+## Trapianto: staccato un ciuffo (Spare Gill), la prossima mossa di un compagno lascia il suo stato.
+func detached(fighter: int, choice: int) -> void:
+	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
+	if move.graft_seconds <= 0.0 or not has(fighter, Effect.GRAFT):
+		return
+	var tuft: DuelMoveEffect = DuelMoveEffect.new()
+	tuft.kind = DuelMoveEffect.Kind.PASS_STATE
+	tuft.tick_state = move.type.element_state
+	duel._moves.graft = duel._moves._place(tuft, fighter, choice)
+	_tell(fighter, "un ciuffo a chi lo segue")
+
+
+## Compagnone: chi altri riceve quello che giver dà a target (-1 = nessuno): il compagno messo
+## peggio. lives = la vita da guardare (vuota = quella di adesso).
+func shares_help(target: int, giver: int, kind: DuelMoveEffect.Kind = DuelMoveEffect.Kind.HEAL, lives: PackedFloat32Array = duel._life) -> int:
+	if target <= 0 or giver < 0 or giver == target - 1 or not has(target - 1, Effect.GOOD_MATE) or not duel._targetable(target - 1):
+		return -1
+	var worst: int = -1
+	for mate: int in duel._setup.fighters.size():
+		if mate == target - 1 or not duel._targetable(mate) or (mate == giver and kind in [DuelMoveEffect.Kind.CHEER, DuelMoveEffect.Kind.HONE, DuelMoveEffect.Kind.TAUNT]):
+			continue
+		if worst < 0 or lives[mate] / duel._max_life[mate] < lives[worst] / duel._max_life[worst]:
+			worst = mate
+	if worst < 0 or kind == DuelMoveEffect.Kind.TAUNT:
+		return -1
+	return worst + 1
+
+
+func tell_shared(target: int, mate: int) -> void:
+	_tell(target - 1, "anche a %s" % _name(mate - 1))
+
+
+## Come nuovo: dopo Gill Tide i compagni non riposano più.
+func renewed(fighter: int) -> void:
+	if not has(fighter, Effect.LIKE_NEW):
+		return
+	for mate: int in duel._setup.fighters.size():
+		if mate != fighter:
+			duel.clear_rest_of(mate)
+	_tell(fighter, "nessuno riposa")
+
+
 # --- Preparazioni ---
 
 ## Vero se una passiva di un altro (o il nascondiglio di chi la lancia) apre la chiusura.
@@ -1227,6 +1271,10 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 		out.append("gratis")
 	elif is_move and data != null and cost <= 0.0 and meal_of(fighter, data) != 0 and not pays(fighter):
 		out.append("gratis, si mangia: %s" % DuelStates.NAMES[meal_of(fighter, data)])
+	if is_move and has(fighter, Effect.GRAFT) and who.moves[choice - 1].graft_seconds > 0.0:
+		out.append("un ciuffo anche a chi lo segue")
+	if data != null and data.refills and has(fighter, Effect.LIKE_NEW):
+		out.append("i compagni non riposano più")
 	if data != null and has(fighter, Effect.LAST_RING) and not _of(fighter).shot and _gift_of(fighter) > 0 and _empties(fighter, data):
 		out.append("poi %s gratis" % who.moves[_gift_of(fighter) - 1].display_name)
 	if data != null and data.effect_of(DuelMoveEffect.Kind.KINDLE) != null and has(fighter, Effect.OMEN_PASSES) and duel._moves.is_opened(fighter, data):

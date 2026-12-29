@@ -97,6 +97,8 @@ class Launch:
 	var honed: bool = false
 	## Lo stato che un compagno gli ha passato (Pass the Torch; null = nessuno).
 	var torch: Placed
+	## Il ciuffo che un axolotl gli ha dato (Trapianto; null = nessuno).
+	var graft: Placed
 	## La forza che un compagno ha rubato al boss (0.3 = +30%).
 	var nectar: float = 0.0
 	## Gli effetti che ci sono: quelli con una condizione solo se era vera al lancio.
@@ -199,6 +201,8 @@ var honed: PackedByteArray = PackedByteArray()
 var torch: Placed
 ## Nectar Theft: la forza che aspetta la mossa di un compagno (null = nessuna).
 var nectar: Placed
+## Trapianto: il ciuffo che aspetta la prossima mossa di un compagno (null = nessuno).
+var graft: Placed
 ## I denti di leone a terra: tutti insieme sono una cosa sola.
 var flowers: int = 0
 ## Stampede: in questa caduta l'azione è già tornata.
@@ -292,6 +296,7 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.cheer = cheers[fighter] if _takes_cheer(data) else 0.0
 	launch.honed = honed[fighter] > 0 and _takes_cheer(data)
 	launch.torch = torch if torch != null and data.strikes() and torch.author != duel._setup.fighters[fighter] else null
+	launch.graft = graft if graft != null and data.strikes() and graft.author != duel._setup.fighters[fighter] else null
 	launch.nectar = nectar.life if nectar != null and _takes_cheer(data) and nectar.author != duel._setup.fighters[fighter] else 0.0
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
@@ -588,6 +593,8 @@ func count_of(bonus: DuelMoveBonus, fighter: int, element: TypeData) -> int:
 			number = lines.value(fighter)
 		When.HOOKED:
 			number = 1 if is_hooked() else 0
+		When.LINE_MISSING:
+			number = lines.missing(fighter)
 	return mini(number, bonus.maximum) if bonus.maximum > 0 else number
 
 
@@ -682,6 +689,8 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		parts.append("affilato: la resistenza non conta")
 	if launch.torch != null:
 		parts.append("%s: anche %s" % [launch.torch.move.display_name, DuelStates.NAMES[launch.torch.effect.tick_state]])
+	if launch.graft != null:
+		parts.append("ciuffo: anche %s" % DuelStates.NAMES[launch.graft.effect.tick_state])
 	for lock: InterlockData in launch.locks:
 		parts.append(duel._interlocks.text_of(lock, fighter, data))
 	var own_note: String = _format_note(data, fighter, choice, move.type, launch.affinity, launch.heal)
@@ -749,7 +758,7 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 			continue
 		match effect.kind:
 			Kind.HEAL:
-				out["heal"] = roundi(minf(effect.amount * affinity * heal, 1.0) * 100.0)
+				out["heal"] = roundi(minf(heal_share(effect, fighter) * affinity * heal, 1.0) * 100.0)
 			Kind.HEAL_LATER:
 				out["later"] = roundi(minf(effect.amount * affinity * heal, 1.0) * 100.0)
 			Kind.BARRIER:
@@ -1011,6 +1020,9 @@ func target_usable(data: DuelMoveData, target: int) -> bool:
 	if i >= duel._life.size():
 		return false
 	var down: bool = i >= 0 and duel.is_fighter_down(i)
+	# Gill Tide serve anche solo a farsi ricrescere le branchie.
+	if data.refills and not down and lines.missing(duel._actor) > 0:
+		return true
 	return data.effects.any(func(effect: DuelMoveEffect) -> bool: return _serves_target(effect, i, down))
 
 
@@ -1069,6 +1081,8 @@ func run(fighter: int, choice: int, target: int) -> void:
 		torch.count -= 1
 		if torch.count <= 0:
 			torch = null
+	if launch.graft != null and not duel._stats.is_second_time():
+		graft = null
 	if launch.nectar > 0.0 and not duel._stats.is_second_time():
 		nectar.count -= 1
 		if nectar.count <= 0:
@@ -1095,12 +1109,18 @@ func run(fighter: int, choice: int, target: int) -> void:
 	_grow_lingers(move.type)
 	for effect: DuelMoveEffect in data.effects:
 		if launch.met.has(effect):
+			# Compagnone: lo riceve anche il compagno messo peggio.
+			var mate: int = duel._passives.shares_help(target, fighter, effect.kind) if effect.needs_target() else -1
 			_apply(effect, fighter, choice, target, launch)
+			if mate >= 0:
+				duel._passives.tell_shared(target, mate)
+				_apply(effect, fighter, choice, mate, launch)
 			if duel.is_over():
 				return
 	if data.notch_focus > 0.0 and launch.spent > 0 and not data.strikes() and not duel._stats.is_second_time():
 		duel._add_focus(minf(data.notch_focus * launch.spent, maxf(duel.full_cost(data) - 1.0, 0.0)))
 	duel._passives.spill(fighter, data, launch)
+	duel._passives.detached(fighter, choice)
 	_spend_notches(fighter, data, launch)
 	duel._passives.charged(fighter, move, launch.spent, launch.affinity)
 	if data.flower_hits and launch.opened:
@@ -1120,6 +1140,9 @@ func run(fighter: int, choice: int, target: int) -> void:
 	# Chomp che ha mangiato lo stato: le tacche le prende e basta.
 	lines.gain(fighter, maxi(gained, 0) if _fed else gained)
 	_fed = false
+	if data.refills:
+		lines.gain(fighter, lines.missing(fighter))
+		duel._passives.renewed(fighter)
 	duel._passives.shared(fighter, move)
 	emit_waiting()
 
@@ -1240,6 +1263,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 	if launch.torch != null:
 		var passed: DuelMoveEffect = launch.torch.effect
 		states.apply(passed.tick_state, passed.tick_amount, false, 0, 0.0, launch.torch.affinity)
+	if launch.graft != null:
+		states.apply(launch.graft.effect.tick_state, 1, false, 0, 0.0, launch.graft.affinity)
 	duel._reactions.move_over(launch.affinity)
 	duel._emit_states()
 
@@ -1477,7 +1502,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 		Kind.SHIELD:
 			duel.give_shield(target, maxf(power - 1.0, 0.0) * duel.config.affinity_shield)
 		Kind.HEAL:
-			duel.heal_target(target, minf(effect.amount * power * launch.heal, 1.0), effect.revives, fighter)
+			duel.heal_target(target, minf(heal_share(effect, fighter) * power * launch.heal, 1.0), effect.revives, fighter)
 		Kind.GUARD:
 			var guard: Placed = _place(effect, fighter, choice)
 			guard.turns += effect.per_notch * launch.spent
@@ -1549,6 +1574,11 @@ func _worst_off() -> int:
 			least = share
 			worst = target
 	return worst
+
+
+## Che parte di vita ridà la cura: di più per ogni tacca che manca (Gill Tide).
+func heal_share(effect: DuelMoveEffect, fighter: int) -> float:
+	return effect.amount + effect.per_missing * lines.missing(fighter)
 
 
 # Feast: col boss a terra si mangia, e la vita va a chi sta peggio fra i due.
@@ -2342,6 +2372,8 @@ func waiting() -> PackedStringArray:
 	out.append_array(duel._reactions.notes())
 	if torch != null:
 		out.append("%s: la prossima mossa di un compagno lascia %s" % [torch.move.display_name, DuelStates.NAMES[torch.effect.tick_state]])
+	if graft != null:
+		out.append("Ciuffo: la prossima mossa di un compagno lascia %s" % DuelStates.NAMES[graft.effect.tick_state])
 	if nectar != null:
 		out.append("%s: la prossima mossa di un compagno %s" % [nectar.move.display_name, ClassData.percent(nectar.life)])
 	if is_hooked():

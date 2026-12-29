@@ -118,9 +118,15 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("pozza sotto il domatore per %s s: cura lui e i mostri dentro del %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
 			else:
 				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+			if technique.heal_per_missing > 0.0:
+				parts.append("+%d%% per ogni branchia che manca" % roundi(technique.heal_fraction * technique.heal_per_missing * 100.0))
 		TechniqueData.Effect.WARD:
 			if technique.petrifies:
 				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
+			elif technique.graft_seconds > 0.0:
+				parts.append("per %s s un ciuffo morde chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
+				if technique.helps_ally():
+					parts.append("dato a un compagno: per %s s quello che colpisce resta corrotto" % _number(technique.graft_seconds))
 			elif technique.stings_every > 0.0:
 				parts.append("per %s s un pungiglione colpisce chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
 			elif technique.duration <= 0.0:
@@ -204,7 +210,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("per %s s chi passa nel cono è corrotto e prende un presagio" % _number(technique.duration))
 	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
-	elif state != "" and not technique.wall_in_person and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
+	elif state != "" and not technique.wall_in_person and (technique.effect != TechniqueData.Effect.HEAL_AND_SCALD or technique.duration <= 0.0) and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
 	if technique.charge_count > 1 and state != "":
 		parts.append("il carico fa scattare %d scariche" % technique.charge_count)

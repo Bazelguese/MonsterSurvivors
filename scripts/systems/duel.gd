@@ -1470,7 +1470,7 @@ func _next_at_start() -> void:
 			return
 	_moves.renew_states()
 	if _round > 1:
-		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck)
+		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck, _round)
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()

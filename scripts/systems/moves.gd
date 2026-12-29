@@ -106,6 +106,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.REACTIONS_MADE,
 	MoveEntry.Goal.GAUGE_GAINED,
 	MoveEntry.Goal.ENEMIES_TERRIFIED,
+	MoveEntry.Goal.HEALED_LOW,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -141,6 +142,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.REACTIONS_MADE: "Reazioni",
 	MoveEntry.Goal.GAUGE_GAINED: "Prede",
 	MoveEntry.Goal.ENEMIES_TERRIFIED: "Terrorizza",
+	MoveEntry.Goal.HEALED_LOW: "Gill Tide a corto di branchie",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.

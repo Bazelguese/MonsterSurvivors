@@ -41,7 +41,10 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 	var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
 	if line != null and fighter.stage < line.from_stage:
 		line = null
-	var value: int = roundi(fighter.line_share * line.maximum) if line != null else 0
+	var share: float = fighter.line_share
+	if share < 0.0 and line != null:
+		share = 1.0 if line.starts_full else 0.0
+	var value: int = roundi(share * line.maximum) if line != null else 0
 	# Chi si svuota da solo a tacche piene non può entrare già pieno.
 	if line != null and line.full_focus > 0.0 and not (fighter.passive != null and fighter.passive.effect == PassiveData.Effect.STORM_EYE):
 		value = mini(value, line.maximum - 1)
@@ -92,6 +95,11 @@ func maximum(fighter: int) -> int:
 	return data.maximum + _over.get(fighter, Vector2i.ZERO).x if data != null else 0
 
 
+## Quante ne mancano per arrivare al massimo di sempre.
+func missing(fighter: int) -> int:
+	return maxi(line(fighter).maximum - value(fighter), 0) if line(fighter) != null else 0
+
+
 ## Per rounds giri, questo compreso, ce ne stanno more in più.
 func overfill(fighter: int, more: int, rounds: int) -> void:
 	if line(fighter) != null:
@@ -139,8 +147,8 @@ func base_multiplier(fighter: int) -> float:
 
 
 ## Inizio di un giro (dal secondo). burning = il boss brucia.
-## tamer_struck = nel turno prima ha colpito il domatore.
-func begin_round(burning: bool = false, tamer_struck: bool = false) -> void:
+## tamer_struck = nel turno prima ha colpito il domatore. number = che giro comincia.
+func begin_round(burning: bool = false, tamer_struck: bool = false, number: int = 1) -> void:
 	for i: int in _lines.size():
 		_fed[i] = 0
 		if _over.has(i):
@@ -148,7 +156,7 @@ func begin_round(burning: bool = false, tamer_struck: bool = false) -> void:
 			if _over[i].y <= 0:
 				end_over(i)
 		if _lines[i] != null and (_values[i] > 0 or not _lines[i].gain_needs_one):
-			gain(i, _lines[i].gain_per_round + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0) + (_lines[i].gain_tamer_struck if tamer_struck else 0))
+			gain(i, (_lines[i].gain_per_round if (number - 1) % _lines[i].gain_every == 0 else 0) + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0) + (_lines[i].gain_tamer_struck if tamer_struck else 0))
 			_fed[i] = 0
 
 

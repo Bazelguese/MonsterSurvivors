@@ -158,6 +158,9 @@
 [ext_resource type="Resource" path="res://data/vfx/talon_drop_hit.tres" id="talon_drop_hit"]
 [ext_resource type="Resource" path="res://data/vfx/grim_visage_hit.tres" id="grim_visage_hit"]
 [ext_resource type="Resource" path="res://data/vfx/shriek_hit.tres" id="shriek_hit"]
+[ext_resource type="Resource" path="res://data/vfx/spare_gill_hit.tres" id="spare_gill_hit"]
+[ext_resource type="Resource" path="res://data/vfx/gill_tide_hit.tres" id="gill_tide_hit"]
+[ext_resource type="Resource" path="res://data/vfx/spare_gill_again.tres" id="spare_gill_again"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -639,12 +642,15 @@ ExtResource("wind_answer"): 0.07,
 ExtResource("mud_answer"): 0.06,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
+ExtResource("spare_gill_again"): 0.21,
 ExtResource("backlash_hit"): 0.23,
 ExtResource("riposte_again_hit"): 0.13,
 ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("gill_tide_hit"): 0.27,
+ExtResource("spare_gill_hit"): 0.29,
 ExtResource("shriek_hit"): 0.21,
 ExtResource("grim_visage_hit"): 0.23,
 ExtResource("talon_drop_hit"): 0.37,

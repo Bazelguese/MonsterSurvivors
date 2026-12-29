@@ -251,6 +251,8 @@ signal riddle_solved(monster: int, seals: int)
 signal deed_done(deed: StringName, count: int, monster: int)
 ## La mossa slot sta per partire con la passiva effect (Sull'incudine): arriva appena prima.
 signal knack_lent(slot: int, effect: PassiveData.Effect)
+## Trapianto: chi ha addosso un ciuffo dell'axolotl, e di che elemento è.
+signal grafts_changed(monsters: PackedInt32Array, element: TypeData)
 ## Angelo custode: chi può scegliere chi proteggere (-1 = nessuno), chi protegge (-1 = il
 ## domatore) e con quanta vita lo lascia.
 signal guard_changed(guardian: int, guarded: int, share: float)
@@ -612,8 +614,12 @@ var _inborn: SquadPassives = SquadPassives.new(self)
 var _mixed: SquadMixed = SquadMixed.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
 var _charges: SquadCharges = SquadCharges.new(self)
+## Da quante branchie in meno Gill Tide conta per Ebb Tide.
+const LOW_GILLS: int = 4
 var _scraps: SquadScraps = SquadScraps.new(self)
 var _hunt: SquadHunt = SquadHunt.new(self)
+## Compagnone sta passando un potenziamento: non si passa due volte.
+var _sharing: bool = false
 var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
@@ -3988,7 +3994,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
 				fired = true
 				aim = bounce_target - origin
-		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS:
+		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS, MonsterData.BaseAttack.GULP:
 			# Il primo colpo parte adesso, gli altri da _update_hit_series.
 			if _repeat_hit(i, data, origin):
 				fired = true
@@ -4075,7 +4081,13 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	if not claw_target.is_finite():
 		return false
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
+	var claw: AttackInfo = _base_attack(i, data)
+	if data.base_attack_kind == MonsterData.BaseAttack.GULP:
+		# Un boccone solo, tirato verso di lui.
+		claw.single_target = true
+		claw.knockback = data.base_attack_pull
+		claw.tugs_to = origin
+	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, claw)
 	return true
 
 
@@ -4512,6 +4524,8 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var lent: TypeData = _inborn.lent_element(i, _ardor[i])
 	if lent != null:
 		attack.lend_burn(lent, affinity)
+	if _inborn.grafted(i) != null:
+		attack.lend_corruption(_inborn.grafted(i))
 	return attack
 
 
@@ -4727,6 +4741,8 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.area = _forecast_area(monster, move, charges, ardors)
 		var held_before: float = gauges.get(monster, _gauges.value(monster))
 		var worth: Vector3 = _gauges.forecast(monster, move, gauges, forecast)
+		if move.heal_per_missing > 0.0:
+			forecast.heals = move.heal_fraction * (1.0 + move.heal_per_missing * _gauges.missing(monster, held_before))
 		if _inborn.fires_again(monster, held_before, gauges.get(monster, held_before)):
 			forecast.note = SquadPassives.AGAIN_NOTE if forecast.note == "" else "%s  ·  %s" % [forecast.note, SquadPassives.AGAIN_NOTE]
 		var extra: String = _inborn.full_note(monster, move, forecast.is_full)
@@ -4924,6 +4940,16 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if not burst_before.has("radius"):
 			burst_before["radius"] = technique.radius
 		technique.radius *= wider
+	if technique.heal_per_missing > 0.0:
+		var gone: int = _gauges.missing(monster)
+		burst_before["heal_fraction"] = technique.heal_fraction
+		technique.heal_fraction *= 1.0 + technique.heal_per_missing * gone
+		deed_done.emit(&"TAMER_HEALED", 1, monster)
+		if gone >= LOW_GILLS:
+			deed_done.emit(&"HEALED_LOW", 1, monster)
+		_inborn.renews(monster, technique)
+	if technique.graft_seconds > 0.0 and technique.helps_ally() and technique.ally >= 0:
+		_inborn.graft(technique.ally, technique)
 	if technique.effect == TechniqueData.Effect.SCATTER:
 		burst_before["pick_count"] = technique.pick_count
 		technique.pick_count = LaunchForecast.more_seeds(technique, _gauges.picks_of(monster, technique, _gauges.value(monster)), technique.launch_growth)
@@ -5271,6 +5297,12 @@ func _start_boost(monster: int, slot: int, technique: TechniqueData) -> void:
 func _add_boost(monster: int, slot: int, stat: MonsterData.Stat, multiplier: float, seconds: float, recharge: float, giver: int, stack_limit: int = 0) -> void:
 	if _is_out(monster):
 		return
+	var mate: int = _inborn.shares_with(monster, giver) if slot >= 0 and not _sharing else -1
+	if mate >= 0:
+		# Compagnone: lo stesso anche al mostro più vicino, una volta sola.
+		_sharing = true
+		_add_boost(mate, slot, stat, multiplier, seconds, recharge, giver, stack_limit)
+		_sharing = false
 	var renewed: bool = false
 	var same: Array = _boosts.filter(func(boost: Array) -> bool: return boost[0] == monster and boost[1] == slot and boost[2] == stat and boost[6] == giver)
 	if stack_limit > 0 and same.size() < stack_limit:
@@ -5439,6 +5471,7 @@ func _refresh_technique(slot: int) -> void:
 	base.type = element
 	live.type = element
 	live.effect = base.effect_from(monsters[monster].zone)
+	live.ally_target = _inborn.ally_of(monster, base)
 	var power: float = _stat_multiplier(monster, MonsterData.Stat.POWER)
 	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
 	live.damage = base.damage * power

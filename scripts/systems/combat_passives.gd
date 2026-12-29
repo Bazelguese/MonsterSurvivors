@@ -16,6 +16,9 @@ const KEPT_MARGIN: float = 1.0
 
 var _combat: CombatSystem
 var _passives: Array[PassiveData] = []
+## Trapianto: chi lascia il corrotto con tutto quello che colpisce, e l'elemento del ciuffo.
+var grafts: PackedInt32Array = PackedInt32Array()
+var graft_element: TypeData
 var _lent: Dictionary[int, TypeData] = {}
 ## Goloso: la mossa che, partendo, toglie uno stato (-1 = nessuna).
 var appetite: int = -1
@@ -86,8 +89,22 @@ func lend(slot: int, attack: AttackInfo) -> void:
 		if knacks[slot] == Effect.SEES_STARS and with(attack.source, Effect.SEES_STARS) != null:
 			attack.confuse_seconds = with(attack.source, Effect.SEES_STARS).seconds
 		knacks.erase(slot)
+	if grafts.has(attack.source) and graft_element != null:
+		attack.lend_corruption(graft_element)
 	if _lent.has(slot):
 		attack.lend_burn(_lent[slot], attack.affinity)
+
+
+## Compagnone: quello che giver dà al mostro m lo riceve anche il più vicino (-1 = nessuno).
+func shares_with(m: int, giver: int) -> int:
+	if m < 0 or giver < 0 or giver == m or with(m, Effect.GOOD_MATE) == null:
+		return -1
+	var best: int = -1
+	var places: PackedVector2Array = _combat._monster_positions
+	for mate: int in places.size():
+		if mate != m and not ReserveSystem.is_out(_combat._field, mate) and _combat._life_shares.get(mate, 1.0) > 0.0 and (best < 0 or places[mate].distance_to(places[m]) < places[best].distance_to(places[m])):
+			best = mate
+	return best
 
 
 # --- Niente sprechi ----------------------------------------------------------
@@ -95,6 +112,9 @@ func lend(slot: int, attack: AttackInfo) -> void:
 ## Il mostro healer sta per curare who (-1 = il domatore) di share della sua vita massima:
 ## quello che avanza diventa scudo.
 func healed(healer: int, who: int, share: float) -> void:
+	var mate: int = shares_with(who, healer)
+	if mate >= 0:
+		_combat.monster_heal_requested.emit(mate, share)
 	var saver: PassiveData = with(healer, Effect.NO_WASTE)
 	if saver == null:
 		return

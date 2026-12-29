@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Come nuovo"
+description = "Dallo stadio 2: Gill Tide rimette pronta a ogni compagno la mossa che gli manca di più."
+duel_text = "dopo Gill Tide nessun compagno deve più riposare."
+effect = 60
+works_from_stage = 2

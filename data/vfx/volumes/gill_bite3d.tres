@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/gill_bite.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0)
+velocities = PackedVector3Array(-0.2853, 3.391, -4.367, 2.365, 3.341, -0.008335, -3.076, 2.692, 0.8509, -0.1917, 0.5719, -2.866, -1.72, 3.691, 1.792, 1.102, 5.199, -3.833, -1.462, 5.818, 1.784, -2.033, 3.899, 0.6722, 0.8331, 3.543, 5.539)
+lives = PackedFloat32Array(0.1459, 0.2989, 0.239, 0.2736, 0.2281, 0.3061, 0.2473, 0.2002, 0.2669)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)

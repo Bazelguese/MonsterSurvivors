@@ -41,12 +41,12 @@
 [sub_resource type="Resource" id="part_claws"]
 script = ExtResource("part")
 part = 2
-type = ExtResource("type_1")
+type = ExtResource("type_0")
 
 [sub_resource type="Resource" id="part_wings"]
 script = ExtResource("part")
 part = 4
-type = ExtResource("type_1")
+type = ExtResource("type_0")
 
 [sub_resource type="Resource" id="part_bite"]
 script = ExtResource("part")
@@ -58,14 +58,9 @@ script = ExtResource("part")
 part = 9
 type = ExtResource("type_0")
 
-[sub_resource type="Resource" id="part_bite_2"]
+[sub_resource type="Resource" id="part_wings_2"]
 script = ExtResource("part")
-part = 1
-type = ExtResource("type_1")
-
-[sub_resource type="Resource" id="part_voice_2"]
-script = ExtResource("part")
-part = 9
+part = 4
 type = ExtResource("type_1")
 
 [sub_resource type="Resource" id="start_1"]
@@ -239,7 +234,7 @@ saddle_point = Vector2(0.54, 0.66)
 floats = true
 behavior = 1
 signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
-body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_wings"), SubResource("part_bite_2"), SubResource("part_voice_2")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_wings_2"), SubResource("part_bite"), SubResource("part_voice")])
 evolution = 2
 evolution_feat = 14
 evolution_count = 10

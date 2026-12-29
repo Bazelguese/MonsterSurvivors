@@ -137,6 +137,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## JET: larghezza del getto. TRAIL: larghezza della scia. In unità.
 @export var base_attack_width: float = 0.0
 ## ROOT: raggio della radice. CLAWS: raggio di ogni graffio. In unità.
+## GULP: di quanto tira a sé chi colpisce.
+@export var base_attack_pull: float = 0.0
 @export var base_attack_radius: float = 0.0
 ## Quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
 ## secondi di gioco (ROOT, GROUND_SLAM e gli altri attacchi ad area; 0 = non

@@ -29,6 +29,7 @@ const MONSTERS: Array[String] = [
 	"res://data/monsters/agnello.tres",
 	"res://data/monsters/scorpione.tres",
 	"res://data/monsters/pipistrello.tres",
+	"res://data/monsters/axolotl.tres",
 ]
 ## Vita, Difesa e Difesa magica delle schede di docs/MOSTRI.md, nello stesso ordine.
 const SHEET: Array[Vector3i] = [

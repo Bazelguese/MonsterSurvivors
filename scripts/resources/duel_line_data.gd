@@ -11,6 +11,8 @@ extends Resource
 @export var maximum: int = 5
 ## Dallo stadio in cui la linea ce l'ha.
 @export_range(1, 3) var from_stage: int = 1
+## Si comincia col massimo, non da zero (axolotl).
+@export var starts_full: bool = false
 
 @export_group("Come si carica")
 @export var gain_base_attack: int = 0
@@ -19,6 +21,8 @@ extends Resource
 @export var move_gains: PackedInt32Array = PackedInt32Array()
 ## All'inizio di ogni giro, dal secondo; con gain_needs_one solo se ne ha già.
 @export var gain_per_round: int = 0
+## gain_per_round vale un giro ogni tanti.
+@export_range(1, 5) var gain_every: int = 1
 @export var gain_needs_one: bool = false
 ## All'inizio di ogni giro, dal secondo, se il boss brucia (scarabeo).
 @export var gain_burning: int = 0

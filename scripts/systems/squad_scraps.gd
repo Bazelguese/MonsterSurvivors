@@ -51,7 +51,8 @@ func pace(m: int) -> float:
 
 ## Quanto fanno più male i suoi attacchi per il peso.
 func weight(m: int) -> float:
-	return 1.0 + _squad._gauges.of(m).weight_damage * carried(m) if _gauge(m) != null else 1.0
+	var gauge: GaugeData = _squad._gauges.of(m)
+	return 1.0 + gauge.weight_damage * floorf(_squad._gauges.value(m) + 0.001) if gauge != null and gauge.weight_damage > 0.0 else 1.0
 
 
 ## Sono caduti dei nemici, chiunque li abbia battuti: chi raccoglie, lì vicino, prende i pezzi.

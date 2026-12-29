@@ -173,7 +173,8 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## A quale alleato si mira, invece che ai nemici: nel Focus conta il più vicino al
 ## cursore. MATE: un altro mostro in piedi. HURT: chiunque, domatore e sé stesso
 ## compresi, anche a terra. STANDING: chiunque sia in piedi, domatore compreso.
-enum AllyTarget { NONE, MATE, HURT, STANDING }
+## OTHERS: come STANDING, ma non sé stesso.
+enum AllyTarget { NONE, MATE, HURT, STANDING, OTHERS }
 ## Chi è stato scelto (ally): il domatore, o nessuno; da 0 in su è il mostro.
 const ALLY_TAMER: int = -1
 const ALLY_NONE: int = -2
@@ -1245,6 +1246,11 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## (Talon Drop); oppure le divora, e ognuna ridà tanto Focus, mai più del costo (Grim Visage).
 @export var prey_damage: float = 0.0
 @export var prey_focus: float = 0.0
+## Con Trapianto si dà anche a un compagno (il domatore = parte come sempre): per tanti secondi
+## quello che colpisce resta corrotto (Spare Gill).
+@export var graft_seconds: float = 0.0
+## La cura vale tanto in più per ogni unità che manca alla riserva di chi la usa (0.8 = +80%, Gill Tide).
+@export var heal_per_missing: float = 0.0
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
 
@@ -1522,7 +1528,7 @@ func strikes_at_launch() -> bool:
 	if barrier_life > 0.0 or summon_count > 0:
 		return false
 	# Hot Spring: se non scotta, cura e basta.
-	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0:
+	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
 	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
 

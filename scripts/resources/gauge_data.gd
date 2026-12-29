@@ -36,6 +36,8 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SC
 @export var seconds_pressed: float = 0.0
 @export var steps_each: float = 0.0
 @export var hold_seconds: float = 0.0
+## Si comincia col massimo, non da zero (axolotl).
+@export var starts_full: bool = false
 @export var hits_each: float = 0.0
 @export var bumps_each: float = 0.0
 @export var falls_each: float = 0.0

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/spare_gill.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/spare_gill.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 1
+display_name = "Spare Gill"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 3
+vfx_sheet = ExtResource("vfx_own")
+from_tamer = true
+radius = 3.4
+hit_radius = 0.6
+damage = 7.0
+cooldown = 4.0
+duration = 6.0
+stings_every = 1.0
+graft_seconds = 10.0
+gauge_spend = 1
+gauge_needs = 1
+gauge_text = "stacca una branchia"
+effect = 27
+duel = ExtResource("duel_version")
+character = ExtResource("character")

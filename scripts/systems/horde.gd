@@ -272,6 +272,8 @@ const AIM_PULSE_LOW: float = 0.35
 const AIM_PULSE_HZ: float = 2.5
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
+## Quanto lontano da chi lo tira si ferma il nemico (Risucchio).
+const TUG_ROOM: float = 0.9
 const STATE_DOWNED: int = 1
 ## Come è morto un nemico (enemies_defeated_by): un colpo (anche le aree a
 ## terra, la catena e l'All-Out), una reazione, il danno nel tempo.
@@ -1611,7 +1613,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Colpo al cuore: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
-	if attack.charging_multiplier > 1.0 and _elite_id[i] >= 0 and _charging.has(_elite_id[i]):
+	if attack.charging_multiplier > 1.0 and _elite_id[i] >= 0 and _in_charge.has(_elite_id[i]):
 		damage *= attack.charging_multiplier
 		if attack.stops_attack:
 			_apply_statuses(i, 0.0, 0.0, CLASH_SECONDS, true)
@@ -3277,6 +3279,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.gathers and direction != Vector2.ZERO:
 				# Rogue Wave: tutti nello stesso punto davanti al mostro.
 				away = (a + direction * attack.knockback - _pos[i]) / attack.knockback
+			if attack.tugs_to.is_finite():
+				var way: Vector2 = attack.tugs_to - _pos[i]
+				away = way.limit_length(maxf(way.length() - TUG_ROOM, 0.0)) / attack.knockback
+				away = away.limit_length(1.0)
 			if attack.twist != null:
 				away = _mixed.steer(i, away, attack, a, b, direction)
 			_push_away(i, away, attack, rooted)
@@ -3897,7 +3903,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	if i == -1:
 		return
 	_pin_left[i] = INF
-	_charging[elite] = true
+	_in_charge[elite] = true
 	_knock[i] = Vector2.ZERO
 	if not b.is_empty():
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
@@ -3921,7 +3927,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
 func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 	_mixed.elite_landed(elite)
-	_charging.erase(elite)
+	_in_charge.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		# Passo M21: anche il colpo dell'élite conta per la Memoria di Ebb Tide.
@@ -3941,7 +3947,7 @@ func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData,
 ## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna
 ## libero; se stava saltando o caricando si ferma dov'è (e torna a terra, dove può stare).
 func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
-	_charging.erase(elite)
+	_in_charge.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		_pin_left[i] = 0.0
@@ -5501,7 +5507,7 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 signal clashed(source: int, share: float)
 const CLASH_SECONDS: float = 0.4
 # Gli élite che stanno caricando un attacco, per numero.
-var _charging: Dictionary[int, bool] = {}
+var _in_charge: Dictionary[int, bool] = {}
 ## Tanti nemici hanno sbattuto, per la prima volta, contro il mostro source che fa da muro.
 signal barrier_bumped(source: int, count: int)
 var _bumped: Dictionary[int, int] = {}

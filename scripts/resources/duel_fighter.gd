@@ -16,7 +16,7 @@ extends Resource
 @export var move_damage_factors: PackedFloat32Array = PackedFloat32Array()
 ## La meccanica della sua linea a fine partita, da 0 (vuota) a 1 (piena): nel
 ## duello diventa tacche in proporzione.
-@export_range(0.0, 1.0, 0.01) var line_share: float = 0.0
+@export_range(-1.0, 1.0, 0.01) var line_share: float = -1.0
 ## La sua passiva, una per tutta la partita (DuelPassives).
 @export var passive: PassiveData
 

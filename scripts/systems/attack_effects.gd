@@ -857,6 +857,12 @@ func _chain_link(a: Vector2, b: Vector2, type: TypeData, color: Color, burst: fl
 func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
 	var sheet: VfxSheet = technique.vfx_sheet
 	match technique.effect:
+		TechniqueData.Effect.HEAL_AND_SCALD when technique.duration <= 0.0:
+			# Gill Tide: l'onda è larga quanto l'area.
+			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, color, 0.0, true)
+		TechniqueData.Effect.WARD when technique.helps_ally() and technique.ally >= 0:
+			# Trapianto: il ciuffo è su un compagno, e lo dice la sua barretta.
+			return true
 		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND:
 			# Sul domatore, e lo segue.
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)

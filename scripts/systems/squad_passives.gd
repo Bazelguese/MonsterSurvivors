@@ -29,6 +29,9 @@ const AGAIN_NOTE: String = "Finisce gli anelli: poi un altro colpo, gratis"
 const SAME_PLACE: float = 0.05
 
 var _squad: Squad
+## Trapianto: chi ha un ciuffo addosso, per quanto, e di che elemento.
+var _grafts: Dictionary[int, float] = {}
+var _grafted_by: TypeData
 var _told: Array[PassiveData] = []
 var _starts_told: bool = false
 ## Imboscata: il punto da cui parte la mossa che si sta mirando [slot, punto].
@@ -117,10 +120,68 @@ func refresh() -> void:
 	_told = now
 	for slot: int in _squad._techniques.size():
 		_squad._techniques[slot].keeps_character = with(_squad._technique_owner[slot], Effect.SOLO) != null
+		_squad._techniques[slot].ally_target = ally_of(_squad._technique_owner[slot], _squad._technique_bases[slot])
 	_squad.active_passives_changed.emit(now)
 	tell_guard()
 	tell_starts()
 	tell_only()
+
+
+# --- L'axolotl: Trapianto, Compagnone, Come nuovo -----------------------------
+
+## A chi si può dare la mossa: con Trapianto, Spare Gill anche a un compagno.
+func ally_of(m: int, base: TechniqueData) -> TechniqueData.AllyTarget:
+	return TechniqueData.AllyTarget.OTHERS if base.graft_seconds > 0.0 and with(m, Effect.GRAFT) != null else base.ally_target
+
+
+## Il ciuffo attecchisce su mate: per tanti secondi quello che colpisce resta corrotto.
+func graft(mate: int, move: TechniqueData) -> void:
+	_grafts[mate] = move.graft_seconds
+	_grafted_by = move.type
+	_tell_grafts()
+
+
+func grafted(m: int) -> TypeData:
+	return _grafted_by if _grafts.has(m) else null
+
+
+func _tell_grafts() -> void:
+	_squad.grafts_changed.emit(PackedInt32Array(_grafts.keys()), _grafted_by)
+
+
+func _wither_grafts(sim_delta: float) -> void:
+	for m: int in _grafts.keys():
+		_grafts[m] -= sim_delta
+		if _grafts[m] <= 0.0 or _squad._is_out(m) or _squad._is_down(m):
+			_grafts.erase(m)
+			_tell_grafts()
+
+
+## Compagnone: quello che giver dà a m lo riceve anche il mostro più vicino (-1 = nessuno).
+func shares_with(m: int, giver: int) -> int:
+	if giver < 0 or giver == m or with(m, Effect.GOOD_MATE) == null:
+		return -1
+	var best: int = -1
+	for mate: int in _squad.monsters.size():
+		if mate != m and not _squad._is_out(mate) and not _squad._is_down(mate) and (best < 0 or _squad._world_positions[mate].distance_to(_squad._world_positions[m]) < _squad._world_positions[best].distance_to(_squad._world_positions[m])):
+			best = mate
+	return best
+
+
+## Come nuovo: Gill Tide rimette pronta a ogni compagno la mossa che gli manca di più.
+func renews(m: int, move: TechniqueData) -> void:
+	if move.heal_per_missing <= 0.0 or with(m, Effect.LIKE_NEW) == null:
+		return
+	for mate: int in _squad.monsters.size():
+		if mate == m or _squad._is_out(mate):
+			continue
+		var slowest: int = -1
+		for slot: int in _squad._techniques.size():
+			if _squad._technique_owner[slot] == mate and _squad._cooldown_left[slot] > 0.0 and (slowest < 0 or _squad._cooldown_left[slot] > _squad._cooldown_left[slowest]):
+				slowest = slot
+		if slowest >= 0:
+			_squad._cooldown_left[slowest] = 0.0
+	_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
 
 
 ## Il tempo di gioco passa.
@@ -128,6 +189,7 @@ func advance(sim_delta: float) -> void:
 	refresh()
 	if sim_delta <= 0.0:
 		return
+	_wither_grafts(sim_delta)
 	_over_for += sim_delta
 	_rest_from_work()
 	for i: int in _asleep.keys():

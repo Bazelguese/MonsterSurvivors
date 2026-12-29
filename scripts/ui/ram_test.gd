@@ -10,7 +10,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const RAM_GROUPS: PackedStringArray = ["dati", "zuccata", "sfogo", "hothead", "muro", "stelle", "basta", "altra", "corna", "mira", "elementi", "cresce"]
-const RAM_EXPECTED: int = 58
+const RAM_EXPECTED: int = 67
 const HOTHEAD: String = "signatures/hothead"
 const WALL: String = "signatures/hardheaded"
 const HEAD_ON: String = "body/head_on"
@@ -267,14 +267,14 @@ func _test_corna() -> void:
 		var i: int = _elite(_at(SELF) + Vector2(2.6, 0.0))
 		var beside: int = _place(_horde._pos[i] + Vector2(0.6, 0.9))
 		if charging:
-			_horde._charging[_horde._elite_id[i]] = true
+			_horde._in_charge[_horde._elite_id[i]] = true
 		await _launch(SELF, HEAD_ON, _horde._pos[i], _horde._pos[i])
 		await _until(func() -> bool: return _horde._hp[i] < LIFE, 90)
 		await _frames(3)
 		await _photo("head_on_%d" % int(charging))
 		drops.append(LIFE - _horde._hp[i])
 		_check(_horde._hp[beside] == LIFE and not _burning(i), "prende uno solo, e non lascia stati", _horde._hp[beside])
-		_horde._charging.clear()
+		_horde._in_charge.clear()
 		await _frames(30)
 		await _clear()
 	_check(absf(drops[1] / drops[0] - 2.0) < 0.05, "a un élite che sta caricando fa il doppio", drops)
@@ -285,7 +285,7 @@ func _test_corna() -> void:
 	clash.stops_attack = true
 	clash.self_harm = 0.1
 	var elite: int = _elite(_center() + Vector2(4.0, 0.0))
-	_horde._charging[_horde._elite_id[elite]] = true
+	_horde._in_charge[_horde._elite_id[elite]] = true
 	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[elite], _horde._pos[elite], 0.5, clash)
 	await _frames(2)
 	_check(_horde._status[elite] & Horde.STATUS_STUN != 0 and absf(life - _health._life[SELF] - _health._max_life[SELF] * 0.1) < 0.5, "alterata ferma l'attacco, e gli costa un decimo della vita", life - _health._life[SELF])
@@ -349,16 +349,16 @@ func _test_elementi() -> void:
 # --- Come evolve e come impara ---
 
 func _test_cresce() -> void:
-	var evolution: EvolutionSystem = _game.get_node("EvolutionSystem")
+	var evolution: EvolutionSystem = _fresh_growth()
 	var moves: MovesSystem = _game.get_node("MovesSystem")
-	evolution.process_mode = Node.PROCESS_MODE_INHERIT
 	await _calm()
 	var before: int = evolution._progress[SELF]
+	var filled: int = moves.goal_count(SELF, MoveEntry.Goal.GAUGE_FILLED)
 	_hold(4.9)
 	_squad._gauges.rise(SELF, 0.2)
 	await _frames(3)
 	_check(evolution._progress[SELF] == before + 1, "ogni volta che la rabbia si riempie conta per Falovello", evolution._progress[SELF])
-	_check(moves.goal_count(SELF, MoveEntry.Goal.GAUGE_FILLED) == 1, "e per imparare Powder Keg", moves.goal_count(SELF, MoveEntry.Goal.GAUGE_FILLED))
+	_check(moves.goal_count(SELF, MoveEntry.Goal.GAUGE_FILLED) == filled + 1, "e per imparare Powder Keg", moves.goal_count(SELF, MoveEntry.Goal.GAUGE_FILLED))
 	_squad.set_stage(SELF, 1)
 	evolution._stage[SELF] = 1
 	await _calm()

@@ -400,9 +400,8 @@ func _test_elementi() -> void:
 # --- Come evolve e come impara ---
 
 func _test_cresce() -> void:
-	var evolution: EvolutionSystem = _game.get_node("EvolutionSystem")
+	var evolution: EvolutionSystem = _fresh_growth()
 	var moves: MovesSystem = _game.get_node("MovesSystem")
-	evolution.process_mode = Node.PROCESS_MODE_INHERIT
 	await _calm()
 	var before: int = evolution._progress[SELF]
 	var taken: int = moves.goal_count(SELF, MoveEntry.Goal.GAUGE_GAINED)

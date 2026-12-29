@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MONSTERS = ["colibri_vortice", "furetto_mascherato", "lemure", "lumaca_felce", "medusa_ciclope", "talpa_geode", "tartaruga_cyborg", "tasso_occhi", "falena", "scarabeo", "barracuda", "sfinge", "squalo", "lombrico", "coniglio", "leone", "agnello", "scorpione", "pipistrello"]
+MONSTERS = ["colibri_vortice", "furetto_mascherato", "lemure", "lumaca_felce", "medusa_ciclope", "talpa_geode", "tartaruga_cyborg", "tasso_occhi", "falena", "scarabeo", "barracuda", "sfinge", "squalo", "lombrico", "coniglio", "leone", "agnello", "scorpione", "pipistrello", "axolotl"]
 
 # I numeri degli elenchi (enum) di TechniqueData.
 LINE, CIRCLE, CONE, NO_AIM = 0, 1, 2, 3

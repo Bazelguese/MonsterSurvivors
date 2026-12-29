@@ -27,6 +27,8 @@ var knockback: float = 0.0
 var knockback_sideways: bool = false
 ## La spinta tira verso l'inizio dell'area invece di spingere via (la punta
 ## di Whiplash che tira verso il mostro, passo M20).
+## Chi è preso viene tirato verso questo punto, fin quasi lì (Risucchio; INF = no).
+var tugs_to: Vector2 = Vector2.INF
 var knockback_inward: bool = false
 ## Chi prende lo stato da questo colpo, se cade mentre ce l'ha, lo passa al
 ## nemico più vicino entro tante unità (Stuzzica; 0 = no).
@@ -379,6 +381,11 @@ func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_do
 func lend_burn(element: TypeData, by_affinity: float) -> void:
 	burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity)
 	burn_seconds = maxf(burn_seconds, element.state_seconds)
+
+
+## Trapianto: il colpo lascia anche il corrotto di element.
+func lend_corruption(element: TypeData) -> void:
+	corrupt_seconds = maxf(corrupt_seconds, element.state_seconds)
 
 
 ## Il presagio che lascia chi ha questa meccanica (null se non ce l'ha).

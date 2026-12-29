@@ -138,6 +138,8 @@ var _flame_giver: int = -1
 var _nectar_giver: int = -1
 var _nectar: float = 0.0
 var _sharp: PackedInt32Array = PackedInt32Array()
+## Chi ha addosso un ciuffo dell'axolotl.
+var _grafted: PackedInt32Array = PackedInt32Array()
 var _paused: bool = false  # si sta scegliendo una carta o un'evoluzione
 # Il pannello appare in dissolvenza quando si apre o si cambia mostro: mentre
 # la camera scivola sul mostro nuovo, il mostro si vede attraverso.
@@ -366,6 +368,8 @@ func tab_note(m: int) -> String:
 		notes.append(ClassData.return_text(_return_bonus))
 	if _sharp.has(m):
 		notes.append("AFFILATO")
+	if _grafted.has(m):
+		notes.append("HA IL CIUFFO")
 	if _flame_giver >= 0 and m != _flame_giver and not _knocked_out.has(m):
 		notes.append("HA LA FIAMMA")
 	if _nectar > 0.0 and m != _nectar_giver and not _knocked_out.has(m):
@@ -399,6 +403,12 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 func on_nectar_changed(giver: int, bonus: float) -> void:
 	_nectar_giver = giver
 	_nectar = bonus
+	_refresh()
+
+
+## Da collegare al segnale grafts_changed della squadra (Trapianto).
+func on_grafts_changed(monsters: PackedInt32Array, _element: TypeData) -> void:
+	_grafted = monsters
 	_refresh()
 
 

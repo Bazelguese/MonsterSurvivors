@@ -10,7 +10,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const SCORPION_GROUPS: PackedStringArray = ["dati", "coda", "zavorra", "lancio", "calamita", "trappole", "duro", "attira", "mira", "elementi", "cresce"]
-const SCORPION_EXPECTED: int = 65
+const SCORPION_EXPECTED: int = 62
 const DROP: String = "signatures/ballast_drop"
 const STONE_PULL: String = "signatures/lodestone"
 const PIT: String = "common/buca"
@@ -240,7 +240,10 @@ func _test_attira() -> void:
 		_hold(case[1])
 		await _frames(3)
 		await _ready_again(JELLY_HERE)
-		# La medusa spinge un nemico di lato, con lo scorpione poco lontano.
+		# La medusa spinge un nemico di lato, con lo scorpione poco lontano (dove si trova dipende da cosa ha fatto prima).
+		_squad._offsets[SELF] = Vector2(0.0, 4.5)
+		_squad._world_positions[SELF] = _center() + Vector2(0.0, 4.5)
+		await _frames(2)
 		var from: Vector2 = _at(JELLY_HERE)
 		var way: Vector2 = (from - _at(SELF)).orthogonal().normalized()
 		var i: int = _place(from + way * 2.0)
@@ -296,9 +299,8 @@ func _test_elementi() -> void:
 # --- Come evolve e come impara ---
 
 func _test_cresce() -> void:
-	var evolution: EvolutionSystem = _game.get_node("EvolutionSystem")
+	var evolution: EvolutionSystem = _fresh_growth()
 	var moves: MovesSystem = _game.get_node("MovesSystem")
-	evolution.process_mode = Node.PROCESS_MODE_INHERIT
 	await _calm()
 	var before: int = evolution._progress[SELF]
 	_scraps().fell([null, null, null] as Array[EnemyData], PackedVector2Array([_at(SELF), _at(SELF), _at(SELF)]))

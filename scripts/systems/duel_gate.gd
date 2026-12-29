@@ -395,7 +395,7 @@ func _fighter_of(i: int) -> DuelFighter:
 	fighter.moves = moves
 	fighter.move_damage_factors = factors
 	fighter.passive = _passives[i] if i < _passives.size() else null
-	fighter.line_share = _line_shares.get(i, 0.0) as float
+	fighter.line_share = _line_shares.get(i, -1.0) as float
 	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
 	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
 	if _vitals.has(i):

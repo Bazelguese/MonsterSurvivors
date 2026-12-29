@@ -1204,6 +1204,355 @@ class ShriekHit(Hit):
         return spray(2861, 26, 0, 62, (60, 200), (0, 110), 0.22, side=70, kind=SPARK, steps=(6, 7), life=(0.2, 0.5), size=(1, 2))
 
 
+# ---------------------------------------------------------------------------
+# L'axolotl nella partita
+# ---------------------------------------------------------------------------
+
+def tuft(frame, x, y, size, lean=0.0, sway=0.0, spread=1.0, hot=0, alpha=1.0, pairs=7):
+    """Un ciuffo di branchie: uno stelo grosso e curvo, e le frange a pettine che si aprono ai lati, chiare in punta. (x, y) = la radice; lean = quanto pende di lato; spread = quanto le frange sono aperte."""
+    stem = []
+    for k in range(13):
+        u = k / 12
+        stem.append((x + size * (lean * u + sway * 0.16 * math.sin(u * 2.6)), y - size * (u - 0.14 * abs(lean) * u * u)))
+    fringes = []
+    for n in range(pairs):
+        u = 0.2 + 0.8 * n / (pairs - 1)
+        px, py = stem[round(u * 12)]
+        reach = size * 0.46 * math.sin(math.pi * (0.22 + 0.62 * u)) * spread
+        for side in (-1, 1):
+            a = -math.pi / 2 + side * (1.25 - 0.75 * u) * spread + lean * 0.5 + 0.18 * sway * math.sin(n * 1.7)
+            fringes.append((px, py, px + math.cos(a) * reach, py + math.sin(a) * reach + reach * 0.1))
+    fat = max(size * 0.045, 0.6) if size < 40 else size * 0.024
+    for (x0, y0), (x1, y1) in zip(stem, stem[1:]):
+        capsule(frame, x0, y0, x1, y1, fat * 1.7 + 1.0, 1, MAIN, alpha)
+    if size < 40:
+        for x0, y0, x1, y1 in fringes:
+            capsule(frame, x0, y0, x1, y1, fat + 1.0, 1, MAIN, alpha)
+    # Dall'alto in basso: da grande ogni frangia ha il suo orlo scuro, e si conta.
+    for x0, y0, x1, y1 in reversed(fringes):
+        if size >= 40:
+            capsule(frame, x0, y0, x1, y1, fat + 1.3, 1, MAIN, alpha)
+        capsule(frame, x0, y0, x1, y1, fat, 4 + hot, MAIN, alpha)
+        capsule(frame, x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.7, x1, y1, fat * 0.9, 6, MAIN, alpha)
+    for k, ((x0, y0), (x1, y1)) in enumerate(zip(stem, stem[1:])):
+        capsule(frame, x0, y0, x1, y1, fat * (1.7 - 0.07 * k), 3 + hot, MAIN, alpha)
+        capsule(frame, x0 - fat * 0.5, y0, x1 - fat * 0.5, y1, fat * 0.5, 5, MAIN, alpha)
+
+
+class Gulp(Effect):
+    """Risucchio: l'aria si stringe a ventaglio verso il punto e due labbra larghe si chiudono, con uno schiocco e tre bollicine."""
+
+    RADIUS = 0.7
+    SIZE = (60, 56)
+    ORIGIN = (30, 40)
+    SECONDS = 0.34
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        t = self.t
+        shut = ease_out(clamp01((t - 0.03) / 0.12))
+        gone = clamp01((t - 0.2) / 0.13)
+        y = -11
+        # L'aria che entra: trattini che corrono dentro.
+        for n in range(10):
+            a = math.tau * n / 10 + 0.3
+            u = clamp01((t - 0.008 * (n % 3)) / 0.13)
+            far, near = 25 * (1.0 - u * 0.8), 25 * (1.0 - min(u * 1.25, 1.0) * 0.85)
+            if u < 1.0:
+                capsule(frame, math.cos(a) * far, y + math.sin(a) * far * 0.8, math.cos(a) * near, y + math.sin(a) * near * 0.8, 0.8, 5 if n % 2 else 6)
+        # Le due labbra: un arco sopra e uno sotto che si chiudono.
+        for side in (-1, 1):
+            points = []
+            for k in range(17):
+                v = k / 16 * 2 - 1
+                points.append((17 * v, y + side * (13 * (1.0 - shut) + 0.8) * (1.0 - v * v) ** 0.6 + side * 0.6))
+            for half, step in ((3.0, 1), (1.9, 4), (0.8, 7)):
+                for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                    capsule(frame, x0, y0, x1, y1, half * (1.0 - 0.5 * gone), step, MAIN, 1.0 - gone)
+        if 0.12 < t < 0.22:
+            star(frame, 0, y, 10 * (1.0 - (t - 0.12) / 0.1), 7)
+        ground_lines(frame, [(-12 * (1 - shut) - 4, 0, -4, 0, 4), (12 * (1 - shut) + 4, 0, 4, 0, 4)], MAIN, 1.0 - gone)
+
+
+class Gulp3D:
+    """Risucchio: la bocca in piedi; tre bollicine che salgono."""
+
+    RADIUS = Gulp.RADIUS
+    GROUND = "gulp3d_ground"
+    BODY = "gulp3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(2901)
+        out = Emitter()
+        for n in range(8):
+            turn, far = around(r), r.range(14, 20)
+            life = r.range(0.12, 0.2)
+            speed = (far - 3) / life
+            out.add(SPARK, (math.cos(turn) * far, r.range(6, 18), math.sin(turn) * far), (-math.cos(turn) * speed, r.range(-10, 10), -math.sin(turn) * speed), life, 1, step=r.pick([5, 6, 7]), bounce=False)
+        return out
+
+
+class SpareGill(Lasting):
+    """Spare Gill: il ciuffo staccato corre in tondo attorno al domatore a balzelli, e dietro lascia qualche goccia. Un filo a terra dice fin dove arriva."""
+
+    RADIUS = 3.4
+    SIZE = (142, 130)
+    ORIGIN = (71, 74)
+    LOOP = 1.2
+    SECONDS = 1.7
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        show, phase, gone = loop_times(self)
+        alpha = 1.0 - gone
+        grow = ease_out(clamp01(self.t / self.INTRO))
+        reach = self.RADIUS * PPU
+        # Il bordo: un filo a trattini.
+        for k in range(18):
+            a = math.tau * (k + 0.15) / 18
+            b = a + math.tau * 0.5 / 18
+            ground_lines(frame, [(math.cos(a) * reach, math.sin(a) * reach, math.cos(b) * reach, math.sin(b) * reach, 4)], MAIN, alpha * 0.75 * grow)
+        a = math.tau * phase + 0.6
+        far = 25.0
+        hop = abs(math.sin(math.tau * phase * 3.0))
+        x, y = math.cos(a) * far, math.sin(a) * far * GROUND
+        for n in range(1, 5):
+            b = a - 0.34 * n
+            ground_lines(frame, [(math.cos(b) * far - 1.4, math.sin(b) * far, math.cos(b) * far + 1.4, math.sin(b) * far, 5 if n < 3 else 3)], MAIN, alpha * (1.0 - n / 5))
+        way = -math.sin(a)
+        tuft(frame, x, y - 1 - 7 * hop, 17 * grow, lean=0.42 * way, sway=math.sin(math.tau * phase * 6), spread=0.75 + 0.3 * hop, hot=0, alpha=alpha)
+        # Due piedini sotto la radice.
+        for side in (-1, 1):
+            capsule(frame, x + side * 2.4, y - 1 - 6 * hop, x + side * (3.2 + 1.4 * hop), y - 5 * hop, 1.0, 5, MAIN, alpha * grow)
+
+
+class SpareGill3D:
+    """Spare Gill: il bordo a terra e il ciuffo in piedi."""
+
+    RADIUS = SpareGill.RADIUS
+    GROUND = "spare_gill3d_ground"
+    BODY = "spare_gill3d_body"
+    REPEAT = SpareGill.LOOP
+
+    @staticmethod
+    def particles():
+        r = Rng(2911)
+        out = Emitter()
+        for n in range(10):
+            a = math.tau * n / 10 + 0.6
+            out.add(SPARK, (math.cos(a) * 25, 4, math.sin(a) * 25), (r.range(-14, 14), r.range(26, 52), r.range(-14, 14)), r.range(0.3, 0.5), 1, step=r.pick([5, 6]), delay=SpareGill.LOOP * n / 10)
+        return out
+
+
+class GillBite(Effect):
+    """Il morso del ciuffo: le frange si chiudono sul nemico come una bocca a pettine, e schizzano via."""
+
+    RADIUS = 0.6
+    SIZE = (56, 60)
+    ORIGIN = (28, 46)
+    SECONDS = 0.36
+    PREVIEW = "corruption"
+
+    def draw(self, frame):
+        t = self.t
+        shut = ease_out(clamp01((t - 0.02) / 0.1))
+        gone = clamp01((t - 0.22) / 0.13)
+        y = -13
+        for side in (-1, 1):
+            # Una mascella di frange per parte.
+            root = side * (22 - 9 * shut)
+            for n in range(6):
+                v = n / 5 * 2 - 1
+                x0, y0 = root + side * 3 * (1 - v * v), y + 14 * v
+                x1, y1 = side * (13 * (1.0 - shut) + 0.5 + 2.5 * (n % 2)), y + 9.5 * v
+                capsule(frame, x0, y0, x1, y1, 2.0, 1, MAIN, 1.0 - gone)
+                capsule(frame, x0, y0, x1, y1, 1.0, 4, MAIN, 1.0 - gone)
+                capsule(frame, x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, x1, y1, 0.9, 7 if t < 0.16 else 6, MAIN, 1.0 - gone)
+        if 0.09 < t < 0.2:
+            star(frame, 0, y, 12 * (1.0 - (t - 0.09) / 0.11), 7)
+
+
+class GillBite3D:
+    RADIUS = GillBite.RADIUS
+    GROUND = None
+    BODY = "gill_bite"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(2921), SPARK, 9, 12, (40, 110), (0.14, 0.32))
+        return out
+
+
+class GillTide(Effect):
+    """Gill Tide: un'onda bassa si allarga dal domatore, con la cresta a frange come le sue branchie; dietro resta un velo d'acqua che si ritira."""
+
+    RADIUS = 3.6
+    SIZE = (172, 172)
+    ORIGIN = (86, 86)
+    SECONDS = 0.95
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        out = ease_out(clamp01(t / 0.5))
+        gone = clamp01((t - 0.55) / 0.38)
+        r = max(reach * (0.12 + 0.86 * out), 2.0)
+        # Il velo: due anelli sottili dentro.
+        for n, share in enumerate((0.72, 0.46)):
+            frame.ring(0, 0, r * share, 1.2, 4 - n, MAIN, (1.0 - gone) * 0.8)
+        frame.ring(0, 0, r, 3.4, 3, MAIN, 1.0 - gone)
+        frame.ring(0, 0, r + 1.0, 1.2, 6, MAIN, 1.0 - gone)
+        # La cresta: frange stese in fuori come le sue branchie, uno stelo e tre denti per lato.
+        long_ = 11.0 * math.sin(math.pi * clamp01(t / 0.8)) ** 0.6
+        lines = []
+        for n in range(18):
+            a = math.tau * n / 18 + 0.08 * math.sin(t * 12 + n)
+            size = long_ * (1.0 if n % 2 == 0 else 0.62)
+            if size < 2.0:
+                continue
+            c, k = math.cos(a), math.sin(a)
+            lines.append((c * r, k * r, c * (r + size), k * (r + size), 7 if n % 2 == 0 else 6))
+            for m in range(3):
+                at = r + size * (0.2 + 0.28 * m)
+                far = size * (0.42 - 0.08 * m)
+                for side in (-1, 1):
+                    b = a + side * 0.75
+                    lines.append((c * at, k * at, c * at + math.cos(b) * far, k * at + math.sin(b) * far, 5 if m == 0 else 6))
+        ground_lines(frame, lines, MAIN, 1.0 - gone)
+
+
+class GillTide3D:
+    """Gill Tide: l'onda a terra, gocce che saltano dal bordo."""
+
+    RADIUS = GillTide.RADIUS
+    GROUND = "gill_tide3d_ground"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(2931)
+        out = Emitter()
+        for n in range(26):
+            turn, push = around(r), r.range(60, 130)
+            out.add(SPARK, (math.cos(turn) * 10, 4, math.sin(turn) * 10), (math.cos(turn) * push, r.range(60, 130), math.sin(turn) * push), r.range(0.35, 0.65), r.pick([1, 1, 2]), step=r.pick([5, 6, 7]), delay=r.range(0.0, 0.2))
+        return out
+
+
+# ---------------------------------------------------------------------------
+# L'axolotl nel duello, addosso al boss
+# ---------------------------------------------------------------------------
+
+class SpareGillHit(Hit):
+    """Spare Gill: il ciuffo arriva saltando da sinistra, gli si attacca al petto con la radice e gli chiude addosso le frange, due volte; poi resta lì, che respira."""
+
+    PREVIEW = "corruption"
+    SIZE = (250, 210)
+    ORIGIN = (150, 190)
+    BITE = 0.26
+    SECONDS = 1.3
+    FADE = 0.2
+    BEATS = (0.3,)
+    ARRIVES = True
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        rides = clamp01(t / self.BITE) if self.ARRIVES else 1.0
+        x = -128 * (1.0 - rides) - 6
+        y = CHEST + 34 - 50 * math.sin(math.pi * rides) * (1.0 if rides < 1 else 0)
+        beat = 0.0
+        for at in (0.0,) + self.BEATS:
+            v = u - at
+            if 0.0 <= v < 0.22:
+                beat = max(beat, math.sin(math.pi * v / 0.22))
+        breathe = math.sin(max(u, 0.0) * 9.0)
+        # Le frange che si chiudono: due pettini, uno per parte.
+        if u > -0.06:
+            for side in (-1, 1):
+                open_ = 1.0 - beat
+                for n in range(8):
+                    v = n / 7 * 2 - 1
+                    x0, y0 = -6 + side * (42 - 11 * beat), CHEST + 7 + 28 * v
+                    x1, y1 = -6 + side * (28 * open_ + 3 + 4 * (n % 2)), CHEST + 7 + 20 * v
+                    if beat > 0.02:
+                        for half, step in ((3.4, 1), (2.1, 4), (1.0, 7)):
+                            capsule(frame, x0, y0, x1, y1, half, step, MAIN, alpha * min(beat * 2, 1.0))
+        tuft(frame, x, y, 58 + 4 * breathe, lean=0.5 * (1.0 - rides) - 0.1, sway=math.sin(t * 16) * (1.4 - rides), spread=0.92 + 0.08 * breathe - 0.35 * beat, hot=1 if beat > 0.5 else 0, alpha=alpha, pairs=13)
+        for at in (0.0,) + self.BEATS:
+            pop(frame, -6, CHEST, u - at, 30, 60.0, 0.12)
+        if u > 0.0:
+            frame.glow(-6, CHEST, 60.0, 0.22 * alpha * (1.0 - clamp01(u / 0.6)))
+
+    @staticmethod
+    def particles():
+        return join(spray(2941, 22, -6, 62, (50, 170), (0, 120), 0.27, kind=SPARK, steps=(5, 6, 7), life=(0.25, 0.55), size=(1, 2)),
+                    spray(2942, 14, -6, 62, (40, 140), (0, 100), 0.57, kind=SPARK, steps=(5, 6), life=(0.2, 0.45), size=(1, 2)))
+
+
+class SpareGillAgain(SpareGillHit):
+    """Il ciuffo, già attaccato, morde di nuovo."""
+
+    BITE = 0.18
+    SECONDS = 0.95
+    BEATS = ()
+    ARRIVES = False
+
+    @staticmethod
+    def particles():
+        return spray(2951, 18, -6, 62, (50, 160), (0, 110), 0.19, kind=SPARK, steps=(5, 6, 7), life=(0.2, 0.5), size=(1, 2))
+
+
+class GillTideHit(Hit):
+    """Gill Tide: l'onda gli arriva ai piedi da sinistra, gli sale attorno alle gambe a ciuffi e lo tiene lì, pesante; poi scola giù."""
+
+    PREVIEW = "water"
+    SIZE = (270, 180)
+    ORIGIN = (150, 160)
+    BITE = 0.24
+    SECONDS = 1.35
+    FADE = 0.3
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        come = ease_out(clamp01(t / self.BITE))
+        rise = ease_out(clamp01((u + 0.04) / 0.22)) * (1.0 - 0.75 * clamp01((u - 0.6) / 0.45))
+        # L'onda che corre a terra.
+        head = -140 + 140 * come
+        if u < 0.25:
+            fade = 1.0 - clamp01(u / 0.25)
+            for n in range(6):
+                x = head - 17 * n
+                tuft(frame, x, 2, (34 - 4 * n) * min(come * 2, 1.0), lean=0.75, sway=math.sin(t * 18 + n), spread=0.9, hot=1 if n == 0 else 0, alpha=alpha * fade, pairs=6)
+        # L'acqua attorno alle gambe: tre giri, e i ciuffi che si alzano, dietro e davanti.
+        if rise > 0.02:
+            # La colonna d'acqua: larga ai piedi, stretta alle ginocchia, a fasce.
+            top = 24 * rise
+            for n in range(24):
+                v = n / 23
+                half = 60 - 10 * v + 2.0 * math.sin(v * 7 + u * 10)
+                step = 2 if v < 0.25 else 3 if v < 0.7 else 4
+                capsule(frame, -half, 2 - top * v, half, 2 - top * v, 1.1, step, MAIN, alpha * 0.9)
+            for n in range(5):
+                v = 0.12 + 0.2 * n
+                shift = 60 * math.sin(u * 6 + n * 2.1)
+                half = 52 - 10 * v
+                capsule(frame, max(shift - 22, -half), 2 - top * v, min(shift + 22, half), 2 - top * v - 2, 1.3, 6, MAIN, alpha)
+            # La cresta: le frange che si rovesciano in fuori, e la schiuma.
+            for n in range(9):
+                v = n / 8 * 2 - 1
+                tuft(frame, 50 * v, 4 - top - 4 * (1 - v * v), (19 if n % 2 == 0 else 13) * rise, lean=0.65 * v, sway=math.sin(u * 9 + n), spread=0.95, hot=1, alpha=alpha, pairs=6)
+            oval(frame, 0, 2 - top, 51, 9, 1.1, 6, MAIN, alpha)
+            oval(frame, 0, 3, 63, 11, 1.1, 5, MAIN, alpha)
+        pop(frame, 0, -24, u, 26, 56.0, 0.12)
+
+    @staticmethod
+    def particles():
+        return join(spray(2961, 28, 0, 14, (50, 170), (60, 190), 0.25, kind=SPARK, steps=(5, 6, 7), life=(0.35, 0.7), size=(1, 2, 2)),
+                    spray(2962, 14, 0, 30, (30, 90), (20, 80), 0.5, kind=SPARK, steps=(5, 6), life=(0.3, 0.6), size=(1, 2)))
+
+
 THREE_SHEETS = {"butt": Butt, "butt3d_ground": part(Butt, "ground"), "butt3d_body": part(Butt, "body"),
                 "hothead": HotheadBlast, "hothead3d_ground": part(HotheadBlast, "ground"), "hothead3d_body": part(HotheadBlast, "body"),
                 "hardheaded": Hardheaded, "hardheaded3d_ground": part(Hardheaded, "ground"), "hardheaded3d_body": part(Hardheaded, "body"),
@@ -1214,12 +1563,17 @@ THREE_SHEETS = {"butt": Butt, "butt3d_ground": part(Butt, "ground"), "butt3d_bod
                 "swoop_claw": SwoopClaw, "swoop_claw3d_ground": part(SwoopClaw, "ground"), "swoop_claw3d_body": part(SwoopClaw, "body"),
                 "talon_drop": TalonDrop, "talon_drop3d_ground": part(TalonDrop, "ground"), "talon_drop3d_body": part(TalonDrop, "body"),
                 "grim_visage": GrimVisageFlat, "grim_visage3d_face": GrimVisageFace, "grim_visage3d_one": GrimVisageOne,
-                "shriek": Shriek}
+                "shriek": Shriek,
+                "gulp": Gulp, "gulp3d_ground": part(Gulp, "ground"), "gulp3d_body": part(Gulp, "body"),
+                "spare_gill": SpareGill, "spare_gill3d_ground": part(SpareGill, "ground"), "spare_gill3d_body": part(SpareGill, "body"), "gill_bite": GillBite,
+                "gill_tide": GillTide, "gill_tide3d_ground": part(GillTide, "ground")}
 THREE_VOLUMES = {"butt3d": Butt3D, "hothead3d": HotheadBlast3D, "hardheaded3d": Hardheaded3D, "head_on3d": HeadOn3D, "tail_drop3d": TailDrop3D, "ballast_drop3d": BallastDrop3D, "lodestone3d": Lodestone3D,
-                 "swoop_claw3d": SwoopClaw3D, "talon_drop3d": TalonDrop3D, "grim_visage3d": GrimVisage3D, "shriek3d": Shriek3D}
+                 "swoop_claw3d": SwoopClaw3D, "talon_drop3d": TalonDrop3D, "grim_visage3d": GrimVisage3D, "shriek3d": Shriek3D,
+                 "gulp3d": Gulp3D, "spare_gill3d": SpareGill3D, "gill_bite3d": GillBite3D, "gill_tide3d": GillTide3D}
 THREE_LINKS = {"signatures/hothead": "hothead", "signatures/hardheaded": "hardheaded", "body/head_on": "head_on", "signatures/ballast_drop": "ballast_drop", "signatures/lodestone": "lodestone",
-               "signatures/talon_drop": "talon_drop", "signatures/grim_visage": "grim_visage", "body/shriek": "shriek"}
-THREE_EXTRA_LIBRARY = ["butt", "tail_drop", "swoop_claw"]
+               "signatures/talon_drop": "talon_drop", "signatures/grim_visage": "grim_visage", "body/shriek": "shriek",
+               "signatures/spare_gill": "spare_gill", "signatures/gill_tide": "gill_tide"}
+THREE_EXTRA_LIBRARY = ["butt", "tail_drop", "swoop_claw", "gulp", "gill_bite"]
 THREE_HITS = {
     "signatures/hothead": ("hothead_hit", HotheadHit, "PUSH"),
     "signatures/hardheaded": ("hardheaded_hit", HardheadedHit, "PUSH"),
@@ -1229,5 +1583,7 @@ THREE_HITS = {
     "signatures/talon_drop": ("talon_drop_hit", TalonDropHit, "PRESS"),
     "signatures/grim_visage": ("grim_visage_hit", GrimVisageHit, "PUSH"),
     "body/shriek": ("shriek_hit", ShriekHit, "PUSH"),
+    "signatures/spare_gill": ("spare_gill_hit", SpareGillHit, "TWIST"),
+    "signatures/gill_tide": ("gill_tide_hit", GillTideHit, "TRIP"),
 }
-THREE_MOMENTS = {}
+THREE_MOMENTS = {"again_sheet": {"signatures/spare_gill": ("spare_gill_again", SpareGillAgain, None)}}

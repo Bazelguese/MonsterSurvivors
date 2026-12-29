@@ -193,6 +193,15 @@ PASSIVES = {
     "preda_grossa": ("Preda grossa", "BIG_GAME",
         "Afferra anche un élite, se è a terra. Vale come tre prede, e lo tiene la metà del tempo.",
         "col boss a terra, Talon Drop vale come con 5 schegge, e non le spende.", {"duel_count": 5}),
+    "trapianto": ("Trapianto", "GRAFT",
+        "Spare Gill si mira anche su un compagno: per 10 s quello che colpisce resta corrotto.",
+        "Spare Gill va anche a un compagno: la sua prossima mossa che colpisce lascia il boss corrotto.", {"seconds": 10.0}),
+    "compagnone": ("Compagnone", "GOOD_MATE",
+        "Cure, scudi e potenziamenti che gli dà un compagno li riceve interi anche il mostro più vicino.",
+        "cure, scudi e aiuti che gli dà un compagno li riceve anche il compagno messo peggio.", {}),
+    "come_nuovo": ("Come nuovo", "LIKE_NEW",
+        "Dallo stadio 2: Gill Tide rimette pronta a ogni compagno la mossa che gli manca di più.",
+        "dopo Gill Tide nessun compagno deve più riposare.", {"works_from_stage": 2}),
 }
 
 # mostro: normale, normale, nascosta
@@ -216,6 +225,7 @@ WHO = {
     "agnello": ("vede_le_stelle", "adesso_basta", "una_tira_laltra"),
     "scorpione": ("attaccaticcio", "duro_a_cadere", "attrazione"),
     "pipistrello": ("merce_avariata", "salta_su", "preda_grossa"),
+    "axolotl": ("trapianto", "compagnone", "come_nuovo"),
 }
 
 

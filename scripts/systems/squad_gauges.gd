@@ -41,6 +41,9 @@ func reset(monster: int = -1) -> void:
 		for memory: Dictionary in [_values, _told, _filled, _moving, _over, _full_time]:
 			memory.erase(m)
 		if of(m) != null:
+			if of(m).starts_full:
+				_values[m] = usual(m)
+				_filled[m] = true
 			_tell(m)
 		elif had:
 			_squad.gauge_changed.emit(m, 0.0, 0.0)
@@ -299,7 +302,7 @@ func worth(m: int, move: TechniqueData, held: float, over: bool) -> float:
 	if move.gauge_spend == 0 and _spends(gauge, move):
 		times *= 1.0 + gauge.spending_damage * price(m, move, held, over)
 	var whole: float = floorf(held + 0.001)
-	if move.gauge_spend == 0:
+	if move.gauge_spend == 0 and gauge.fill == GaugeData.Fill.SCRAPS:
 		times *= 1.0 + gauge.weight_damage * whole
 	if gauge.rising_element != null and move.type == gauge.rising_element:
 		times *= 1.0 + gauge.rising_damage * whole
@@ -363,6 +366,8 @@ func spent(m: int, slot: int, move: TechniqueData) -> void:
 		_squad.technique_ardor_used.emit(slot, damage, 1.0 + move.gauge_area_bonus * minf(full, INF if move.gauge_per_unit else 1.0))
 	var paid: float = price(m, move, before, over)
 	_squad._inborn.lends_full(m, slot, move, is_full(m))
+	if paid >= 1.0:
+		_squad.deed_done.emit(&"GAUGE_SPENT", roundi(paid), m)
 	if paid > 0.0 or move.gauge_spend != 0:
 		if move.gauge_spend < 0 and is_full(m):
 			_squad.deed_done.emit(&"GAUGE_SPENT_FULL", 1, m)
@@ -376,6 +381,11 @@ func spent(m: int, slot: int, move: TechniqueData) -> void:
 	if of(m).fill == GaugeData.Fill.STANDING and value(m) < 1.0 and move.gauge_spend != 0:
 		# Finiti: cambia posto.
 		moving(m, true)
+
+
+## Quante gliene mancano.
+func missing(m: int, held: float = value(m)) -> int:
+	return maxi(floori(usual(m)) - floori(held + 0.001), 0) if of(m) != null else 0
 
 
 ## Stesso tubo: la mossa di owner, un compagno, riempie anche chi ha la passiva.

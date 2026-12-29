@@ -82,6 +82,12 @@ MOVES = {
     "grim_visage": ("Grim Visage", "corruption", "harvest", dict(
         shape=CONE, attack_range=6.0, angle_degrees=80.0, damage=0.0, cooldown=24.0, terror_seconds=3.0, leaves_mark=False, prey_focus=8.0,
         gauge_spend=ALL, gauge_text="divora tutte le prede", effect="DAMAGE")),
+    "spare_gill": ("Spare Gill", "corruption", "helper", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, from_tamer=True, radius=3.4, hit_radius=0.6, damage=7.0, cooldown=4.0, duration=6.0, stings_every=1.0, sting_sheet="gill_bite", graft_seconds=10.0,
+        gauge_spend=1, gauge_needs=1, gauge_text="stacca una branchia", effect="WARD")),
+    "gill_tide": ("Gill Tide", "water", "sap", dict(
+        shape=NO_AIM, from_tamer=True, radius=3.6, damage=0.0, cooldown=26.0, slow_fraction=0.5, slow_seconds=4.0, heal_fraction=0.05, heal_per_missing=0.8,
+        gauge_gain=6.0, gauge_text="le branchie ricrescono tutte", effect="HEAL_AND_SCALD")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -144,6 +150,12 @@ DUEL = {
     "grim_visage": (HEAVY, PREPARE, "SUPPORT", "La faccia sulle ali: il boss salta il prossimo attacco, mai due turni di fila, e resta corrotto. Divora le schegge: Focus per ognuna.",
                     "salta un attacco; corrotto", dict(rests=True, notch_spend=ALL, notch_focus=6.0, guard_note="in guardia: lo rallenta e basta"), [],
                     [("STUN", dict(terror=True)), ("STATE", dict(tick_state=CORRUPTED))]),
+    "spare_gill": (LIGHT, PREPARE, "SHOT", "Stacca una branchia: il ciuffo morde il boss adesso e per altri 2 turni, e lo lascia corrotto.",
+                   "morde adesso e per 2 turni; corrotto", dict(damage=9.0, notch_spend=1, notch_needs=1), [], [("LINGER", dict(turns=2, damage=6.0, tick_state=CORRUPTED)), ("SHOVE", dict())]),
+    "gill_tide": (HEAVY, PREPARE, "SUPPORT", "Cura chi scegli, o lo rialza: di più per ogni branchia che manca, e poi tornano tutte. Il boss rallenta.",
+                  "cura {heal}% chi scegli, o lo rialza; rallentato", dict(rests=True, refills=True), [], [("HEAL", dict(amount=0.12, per_missing=0.06, revives=True)), ("STATE", dict(tick_state=SLOW))],
+                  (DEFENDS, "Un'onda davanti al bersaglio: −33%. Poi lo cura del 5%, e di un altro 4% per ogni branchia che manca.",
+                   [("CUT", dict(amount=0.33)), ("HEAL", dict(amount=0.05, bonus=dict(when="LINE_MISSING", per_count=0.04)))])),
     "lodestone": (MEDIUM, PREPARE, "PLACE", "Tira il boss in avanti e gli rompe l'armatura. I pezzi tornano da lui: +2 zavorra.",
                   "gli rompe l'armatura; +2 zavorra", dict(rests=True), [], [("STATE", dict(tick_state=ARMOR_BROKEN)), ("SHOVE", dict())],
                   (DEFENDS, "Tira il colpo su di sé: ne prende il 33% in meno, e un altro 8% per ogni tacca di zavorra. I pezzi restano.",

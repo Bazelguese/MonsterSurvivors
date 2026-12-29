@@ -776,7 +776,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				tamer_heal_requested.emit(technique.heal_fraction)
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
 		TechniqueData.Effect.WARD:
-			_raise_ward(technique, attack, size)
+			if technique.helps_ally() and technique.ally >= 0:
+				# Trapianto: il ciuffo va a un compagno (lo tiene la Squadra), non attorno al domatore.
+				_tell_ally(technique)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, _monster_positions[technique.ally], _monster_positions[technique.ally], technique.hit_radius, technique.type.color, technique.vfx, technique.sting_sheet)
+			else:
+				_raise_ward(technique, attack, size)
 		TechniqueData.Effect.SCATTER:
 			attack.picks = HordePicks.of(technique)
 			if technique.heal_fraction > 0.0:
@@ -840,6 +845,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_mixed.mend(monster, technique.ally, technique.heal_fraction)
 			if technique.ally >= 0:
 				_shield_monster(technique, attack, technique.ally)
+				var mate: int = _inborn.shares_with(technique.ally, monster)
+				if mate >= 0:
+					_shield_monster(technique, attack, mate)
 			elif not technique.helps_ally() or technique.ally == TechniqueData.ALLY_TAMER:
 				_raise_guard(technique, attack)
 			_tell_ally(technique)
@@ -1068,6 +1076,12 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale grafts_changed della squadra (Trapianto).
+func on_grafts_changed(monsters: PackedInt32Array, element: TypeData) -> void:
+	_inborn.grafts = monsters
+	_inborn.graft_element = element
 
 
 ## Da collegare al segnale knack_lent della squadra: la passiva effect vale per la mossa slot, che
