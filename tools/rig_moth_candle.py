@@ -82,6 +82,32 @@ def crawl(do, title, s, step, high, back=(0.0, 0.42), ahead=(0.48, 0.9), fly=0.0
         {"leaf_y": lift(*ahead, 5.0), "s1_y": lift(*ahead, 4.0)}, how))
 
 
+# Quanta strada fa con un balzo di corsa (pixel).
+SPRING = 372.0
+
+
+def spring(do, title, s, step, high, fly, touch=0.17, late=0.2, **how):
+    """La corsa a balzi: ogni meta' tocca terra per touch del giro, il sedere late dopo il davanti; a terra sta ferma dov'e'."""
+    def goes(at):
+        def x(p):
+            q = (np.asarray(p, float) - at) % 1.0
+            u = np.clip((q - touch) / (1 - touch), 0, 1)
+            return step * touch * np.where(q < touch, 0.5 - q / touch, -0.5 + u * u * (3 - 2 * u))
+        return x
+    def jumps(at):
+        return lambda p: fly * np.sin(np.pi * np.clip(((np.asarray(p, float) - at) % 1.0 - touch) / (1 - touch), 0, 1))
+    face, mid, rear = goes(0.0), goes(0.5 * late), goes(late)
+    up, half, down = jumps(0.0), jumps(0.5 * late), jumps(late)
+    arch = lambda p: high * np.clip((rear(p) - face(p)) / (0.8 * step * touch), -0.2, 1.2)
+    # Il corpo sale tutto insieme (ci sta seduto il domatore); gli anelli ci aggiungono la differenza, i piedini vanno da soli.
+    over = lambda how: lambda p: how(p) - half(p)
+    do(title, s, loop=True, y=half, **layers(
+        {f"{name}_x": face for name in ("s1", "leaf", "f1", "ff1")}, {f"{name}_y": over(up) for name in ("s1", "leaf")}, {"f1_y": up, "ff1_y": up},
+        {f"{name}_x": mid for name in ("s2", "s3", "f2")}, {"f2_y": half},
+        {f"{name}_x": rear for name in ("s4", "f3", "g2")}, {"s4_y": over(down), "f3_y": down, "g2_y": down},
+        {"s2_y": lambda p: 0.55 * arch(p), "s3_y": arch, "s4_y": lambda p: 0.4 * arch(p)}, how))
+
+
 def clips(r):
     made, do = book(r)
     # Fermo: gli occhi si chiudono, la testa scende, la fiamma con lei... la testa cade: si sveglia di soprassalto, la fiamma fa un balzo. Guarda su: c'e' ancora.
@@ -89,7 +115,8 @@ def clips(r):
     # Va: a gobbe. La testa resta dritta e la fiamma si piega all'indietro solo quando il davanti si allunga.
     crawl(do, "cammina", 1.5, 34.0, 24.0, leaf_giro=wave(2.0, 0.2, 1), **flame(wave(0.12, 0.4, 1), lambda p: -9.0 * np.sin(np.pi * np.clip((p % 1.0 - 0.48) / 0.42, 0, 1)) + 3.0), s5=wave(9.0, 0.1, 1), lid=0.2)
     crawl(do, "corre", 0.72, 50.0, 34.0, leaf_giro=wave(3.0, 0.2, 1), **flame(wave(0.2, 0.4, 1, -0.2), lambda p: -16.0 * np.sin(np.pi * np.clip((p % 1.0 - 0.45) / 0.5, 0, 1)) - 6.0), s5=wave(14.0, 0.1, 1), lid=0.0)
-    crawl(do, "galoppa", 0.5, 66.0, 40.0, back=(0.0, 0.4), ahead=(0.42, 0.86), fly=9.0, leaf_giro=wave(4.0, 0.2, 1), **flame(wave(0.2, 0.4, 1, -0.4), wave(8.0, 0.1, 1, -26.0)), s5=wave(18.0, 0.1, 1), lid=0.0)
+    # Corre dietro al domatore: a molla. Atterra col davanti, il sedere lo raggiunge, la gobba lo rilancia; per aria si stende, la fiamma tutta indietro.
+    spring(do, "galoppa", 0.34, SPRING, 52.0, 40.0, leaf_giro=wave(7.0, 0.3, 1, 2.0), **flame(wave(0.3, 0.4, 1, -0.4), wave(10.0, 0.1, 1, -30.0)), s5=wave(20.0, 0.1, 1), lid=0.0)
     # Colpisce (l'occhiata): chiude gli occhi. La fiamma si spegne quasi. Li apre: la fiamma esplode, e il colpo gli corre indietro lungo tutti gli anelli.
     do("morde", x=".12:-2 .34:-9 .41:-10 .46:12 .6:9 .74:7 1.0:0", **layers(front(".12:0 .34:-4 .41:-5 .46:25 .58:18 .74:4 .9:0"), hump(".12:4 .34:20 .41:23 .46:-15 .6:-8 .85:2 1.0:0"), ripple(".44:0 .5:13 .58:-5 .68:3 .8:0", 0.05), {"leaf_giro": ".12:3 .34:13 .41:16 .46:-13 .58:-4 .7:-7 .9:2 1.05:0", "leaf_x": ".34:-4 .46:11 .6:7 .85:0"}, flame(".12:-.2 .34:-1.0 .42:-1.1 .47:1.7 .58:1.1 .8:.2 1.0:0", ".34:0 .46:26 .56:-12 .7:5 .85:0")), s5=".34:-14 .42:-18 .5:24 .62:-10 .78:5 .95:0", lid=".08:0 .13:1 .43:1 .455:0 .84:0 .89:1 .97:0")
     # Piomba: una gobba altissima, come una molla... e salta tutto insieme; per aria si stende; atterra di pancia, PLAF, e la fiamma ci mette un attimo a tornare.
@@ -127,4 +154,4 @@ def clips(r):
     do("sussulta", **layers(hump("^.05:18 .18:10 .4:0"), {"leaf_y": "^.05:8 .16:-2 .3:0", "leaf_giro": "^.05:-8 .18:4 .36:0", "leaf_x": "^.05:-6 .3:-3 .5:0", "f1_y": "^.05:7 .14:0", "ff1_y": "^.05:7 .14:0"}, flame("^.05:-.9 .2:.9 .34:.1 .5:0", ".06:28 .18:-16 .32:0")), lid=".07:0 .12:1 .2:0", s5=".06:24 .2:-8 .34:0")
     flicker(made, out=())
     fit_lids(made)
-    return stride(made, cammina=34.0, corre=50.0, galoppa=66.0)
+    return stride(made, cammina=34.0, corre=50.0, galoppa=SPRING)

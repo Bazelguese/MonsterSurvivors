@@ -30,7 +30,7 @@ uniform float landing_squash = 0.0;
 uniform float hit_shake = 0.0;
 // Chi fluttua (uno per ogni sprite della pila: 1 = fluttua) sta sospeso e
 // ondeggia invece di saltellare.
-uniform float layer_floats[32];
+uniform float layer_floats[128];
 uniform float float_height = 0.0;
 uniform float float_bob = 0.0;
 uniform float float_bob_seconds = 1.0;
@@ -43,7 +43,7 @@ const float BREATH_OFFSET = 0.618;
 // Lo slancio arriva in fondo dopo questa quota del tempo, poi torna indietro piano.
 const float STRIKE_PEAK = 0.25;
 // Come lo shader dei nemici trova lo sprite nella pila dall'alfa del colore d'istanza.
-const float POSE_LAYERS_SCALE = 32.0;
+const float POSE_LAYERS_SCALE = 128.0;
 
 // La posizione di un vertice del riquadro dopo l'animazione, nelle coordinate
 // del riquadro. tint e custom sono colore e dato extra dell'istanza.
@@ -73,7 +73,9 @@ vec3 enemy_pose(vec3 posed, vec4 tint, vec4 custom, mat4 model, int which) {
 	float upright = 1.0 - abs(normalize(model[1].xyz).x);
 	float hover = floats * upright * (float_height
 			+ sin(TAU * (anim_time / float_bob_seconds + float(which) * BREATH_OFFSET)) * float_bob);
-	float breath = sin(TAU * (anim_time / breath_seconds + float(which) * BREATH_OFFSET))
+	// Di pietra (Horde.STONE_LOOK) non respira.
+	float alive = mod(custom.g, 128.0) < 64.0 ? 1.0 : 0.0;
+	float breath = alive * sin(TAU * (anim_time / breath_seconds + float(which) * BREATH_OFFSET))
 			* breath_amount * (1.0 - walk);
 	float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash + pop - landing;
 	float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5 + pop + landing * 0.6;

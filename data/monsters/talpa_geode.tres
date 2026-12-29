@@ -30,11 +30,12 @@
 [ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="a_backlash"]
 
 [ext_resource type="Resource" path="res://data/moves/body/stampede.tres" id="mix_stampede"]
+
+[ext_resource type="Resource" path="res://data/moves/earth/mud_pack.tres" id="mix_mud_pack"]
 [ext_resource type="Resource" path="res://data/passives/tana_comune.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/atterraggio_pesante.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/imboscata.tres" id="passive_3"]
 
-[ext_resource type="Resource" path="res://data/moves/earth/mud_pack.tres" id="mix_mud_pack"]
 [ext_resource type="Resource" path="res://data/base_shots/talpa_geode.tres" id="base_shot"]
 
 [sub_resource type="Resource" id="body_part_1"]

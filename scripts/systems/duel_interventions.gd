@@ -13,6 +13,8 @@ const Kind = DuelInterventionPart.Kind
 const Span = DuelInterventionPart.Span
 const Who = DuelInterventionPart.Who
 const When = DuelMoveBonus.When
+## NOTCHES con questo count: le toglie tutte, quante che siano, e non ne chiede.
+const ALL_NOTCHES: int = -99
 
 
 ## Un intervento coi numeri di adesso. Senza mossa (fighter -1) è "incassa".
@@ -75,6 +77,8 @@ class Outcome:
 	var rescuer: int = -1
 	## Il boss andrà a terra.
 	var topples: bool = false
+	## Chi divide il colpo con un compagno che cadrebbe (Mal comune; -1 = nessuno).
+	var sharer: int = -1
 	## Il colpo arriva sul boss, quindi lascia il segno o fa reazione.
 	var touches: bool = false
 	## Quanti colpi arrivano davvero.
@@ -232,7 +236,7 @@ func fighter_left(fighter: int) -> void:
 
 ## Vero se il mostro può intervenire su questo attacco.
 func can(fighter: int) -> bool:
-	return is_able(fighter) and not duel._reactions.outruns(fighter) and not duel._fruits.is_tired(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by))
+	return is_able(fighter) and not duel._reactions.outruns(fighter) and not duel._fruits.is_tired(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by) or duel._passives.helps_twice(fighter))
 
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
@@ -427,6 +431,8 @@ func blocked(made: Plan) -> String:
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.TAMER_COST and duel._tamer_hp <= roundi(duel._tamer_max_hp * part.amount):
 			return "il domatore non può pagare il prezzo"
+		if part.kind == Kind.NOTCHES and part.count > ALL_NOTCHES and moves.lines.line(made.fighter) != null and moves.lines.value(made.fighter) < -part.count:
+			return "serve %s" % moves.lines.line(made.fighter).counted(-part.count)
 	return ""
 
 
@@ -820,6 +826,13 @@ func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, 
 	var before: float = left.get(who, _life_of(who))
 	if before <= 0.0:
 		return
+	# Mal comune: metà la prende un compagno.
+	var sharer: int = duel._passives.sharer_of(who - 1, roundf(amount), left) if who > 0 and not stands and out.sharer < 0 else -1
+	if sharer >= 0:
+		var half: float = roundf(roundf(amount) * duel._passives.of(sharer).bonus)
+		amount = roundf(amount) - half
+		out.sharer = sharer
+		_lose(out, left, sharer + 1, half, true)
 	var after: float = maxf(before - amount, 1.0 if stands else 0.0)
 	after = minf(after, before)
 	left[who] = after
@@ -888,10 +901,14 @@ func _pushes(made: Plan, back: int = 0) -> bool:
 ## Il mostro interviene: prezzi, Focus, scudi messi prima del colpo.
 func commit(made: Plan) -> void:
 	plan = made
+	duel._reactions.help_chosen(made.fighter)
 	if made.fighter < 0:
 		return
 	if done.has(made.fighter):
-		again -= 1
+		if again > 0 and made.fighter != _again_by:
+			again -= 1
+		else:
+			duel._passives.helped_twice(made.fighter)
 	done.append(made.fighter)
 	next_factor = 1.0
 	duel._interlocks.start(made.locks.filter(func(lock: InterlockData) -> bool: return lock.state != TypeData.ElementState.CONFUSED))
@@ -1142,4 +1159,5 @@ func _leave_state(part: DuelInterventionPart) -> void:
 		moves.states.apply(state, part.count, false, 0, 0.0, plan.affinity)
 		if plan.locked(TypeData.ElementState.ARMOR_BROKEN) and state != TypeData.ElementState.ARMOR_BROKEN:
 			moves.states.deepen(state)
+		duel._passives.left_by(plan.fighter, state)
 		duel._emit_states()

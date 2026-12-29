@@ -82,6 +82,9 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _battery: Dictionary = {}
 var _battery_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
 var _battery_labels: Dictionary = {}  # mostro -> Label
+var _gauges: Dictionary = {}  # mostro -> [nome, quanto, massimo] (calore, anelli, sigilli)
+var _gauge_bars: Dictionary = {}
+var _gauge_labels: Dictionary = {}
 var _ardor: Dictionary = {}  # mostro -> Vector2(ardore, massimo)
 var _ardor_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
 var _ardor_labels: Dictionary = {}  # mostro -> Label
@@ -714,6 +717,8 @@ func _gauge_of(monster: int) -> Array:
 		return ["Battito", _heartbeat[monster].x, _heartbeat[monster].y]
 	if _burrow.has(monster):
 		return ["Carica", _burrow[monster].x, _burrow[monster].y]
+	if _gauges.has(monster):
+		return [_gauges[monster][0], _gauges[monster][1], _gauges[monster][2]]
 	if _hunger.has(monster):
 		return ["Fame", _hunger[monster].x, _hunger[monster].y]
 	return ["", 0.0, 1.0]
@@ -885,6 +890,7 @@ func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
 			_refresh()
 		else:
 			_refresh_ardor()
+	_refresh_gauges()
 
 
 ## Da collegare al segnale heartbeat_changed della squadra (colibrì).
@@ -946,6 +952,35 @@ func on_hunger_changed(monster: int, hunger: float, maximum: float) -> void:
 			_refresh()
 		else:
 			_refresh_hunger()
+
+
+## Da collegare al segnale gauge_changed della squadra (calore, anelli, sigilli).
+func on_gauge_changed(monster: int, value: float, maximum: float) -> void:
+	var known: bool = _gauges.has(monster)
+	if maximum <= 0.0:
+		_gauges.erase(monster)
+	else:
+		_gauges[monster] = [_gauge_name(monster), value, maximum]
+	if not is_node_ready():
+		return
+	if known != _gauges.has(monster):
+		_build_slots()
+		_refresh()
+	else:
+		_refresh_gauges()
+
+
+func _gauge_name(monster: int) -> String:
+	for k: int in _owners.size():
+		if _owner_slots[k] == monster and _owners[k].gauge != null:
+			return _owners[k].gauge.display_name
+	return ""
+
+
+## Il testo della riserva nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_gauge(monster: int) -> String:
+	var label: Label = _gauge_labels.get(monster, null)
+	return label.text if label != null else ""
 
 
 ## Il testo della fame nella casella del mostro (vuoto se non ce l'ha). Per le prove.
@@ -1111,6 +1146,8 @@ func _build_slots() -> void:
 	_upgrade_boxes.resize(_techniques.size())
 	_battery_bars.clear()
 	_battery_labels.clear()
+	_gauge_bars.clear()
+	_gauge_labels.clear()
 	_ardor_bars.clear()
 	_ardor_labels.clear()
 	_heartbeat_bars.clear()
@@ -1233,6 +1270,11 @@ func _build_slots() -> void:
 			box.add_child(burrow_bar)
 			_burrow_bars[monster] = burrow_bar
 			_burrow_labels[monster] = burrow_label
+		if _gauges.has(monster):
+			_gauge_labels[monster] = _make_label("", SHEET_TEXT, color)
+			box.add_child(_gauge_labels[monster])
+			_gauge_bars[monster] = _thin_bar(color)
+			box.add_child(_gauge_bars[monster])
 		if _hunger.has(monster):
 			var hunger_label: Label = _make_label("", SHEET_TEXT, color)
 			box.add_child(hunger_label)
@@ -1442,6 +1484,16 @@ func _refresh_ardor() -> void:
 		bar.max_value = maxf(ardor.y, 0.001)
 		bar.value = ardor.x
 		(_ardor_labels[monster] as Label).text = "Ardore %d/%d" % [floori(ardor.x + 0.001), roundi(ardor.y)]
+
+
+# La riserva di ogni mostro che ce l'ha: "Calore 7/10" e la barretta.
+func _refresh_gauges() -> void:
+	_strip_dirty = true
+	for monster: int in _gauge_bars:
+		var gauge: Array = _gauges.get(monster, ["", 0.0, 0.0])
+		(_gauge_bars[monster] as ProgressBar).max_value = maxf(gauge[2], 0.001)
+		(_gauge_bars[monster] as ProgressBar).value = gauge[1]
+		(_gauge_labels[monster] as Label).text = "%s %s" % [_gauge_name(monster), GaugeData.text(gauge[1], gauge[2])]
 
 
 # Il battito di ogni mostro che ce l'ha: "Battito 7/10" e la barretta.

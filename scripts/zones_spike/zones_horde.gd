@@ -135,6 +135,7 @@ var _struck: Dictionary[int, int] = {}
 # Il gruppo di un evento, quanti ne sono andati a terra e chi è già contato; se è la grande
 # carica cadono al primo travolgimento.
 var _host: int = -1
+var _host_line: MonsterData = null
 var _host_count: int = 0
 var _host_fell: Vector2 = Vector2.ZERO
 var _host_told: int = 0
@@ -277,7 +278,9 @@ func on_band_wanted(band: int, center: Vector2, posts: PackedVector2Array, eleme
 		_spots[k] += center
 	_spawning = band
 	var before: int = _count
+	_line_wanted = _host_line if band == _host else null
 	_spawn_many(posts.size(), -1, element, share, 1.0, stage_two_share)
+	_line_wanted = null
 	for i: int in range(before, _count):
 		_post[i] = _pos[i] - center
 		_hp[i] *= _weaker.get(band, 1.0)
@@ -893,6 +896,11 @@ func _spread_shock(attack: AttackInfo) -> void:
 
 
 # --- Gli eventi ---------------------------------------------------------------------------
+
+## Da ZonesWar: il gruppo da contare è tutto di questa linea (il Raduno); null = no.
+func on_host_line_set(line: MonsterData) -> void:
+	_host_line = line
+
 
 ## Da ZonesWar: il gruppo da contare (-1 = nessuno).
 func on_host_set(band: int) -> void:

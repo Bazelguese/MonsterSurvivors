@@ -16,7 +16,7 @@ const UPGRADES: MoveUpgradesConfig = preload("res://data/config/move_upgrades.tr
 const STATS: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.tres")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const GROUPS: PackedStringArray = ["dati", "assalto", "stuzzica", "incoraggia", "lecca", "riparo", "spallata", "buca", "mira", "legati"]
-const EXPECTED: int = 73
+var EXPECTED: int = 65 + ROSTER.monsters.size()
 ## Furetto (Fuoco), medusa (Acqua) e colibrì, che combatte da lontano. Z = tre mostri.
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_5, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const FERRET: int = 0
@@ -150,6 +150,10 @@ func _test_assalto() -> void:
 	var live: TechniqueData = _live(FERRET, "assalto")
 	var home: Vector2 = _at(FERRET)
 	var near: Vector2 = home + Vector2(3.0, 0.0)
+	# Senza passive: "In formazione" di un compagno a volte colpisce un attimo prima, e il suo segno farebbe reazione.
+	var born: Array[PassiveData] = _squad._passives.duplicate()
+	_squad._passives.fill(null)
+	_squad._inborn.refresh()
 	var i: int = _place(near)
 	var j: int = _place(near + Vector2(0.9, 0.0))
 	await _launch(FERRET, "assalto", near, near)
@@ -157,6 +161,8 @@ func _test_assalto() -> void:
 	await _photo("assalto_vicino")
 	_check(LIFE - _horde._hp[i] >= live.damage - 0.5 and _horde._hp[j] == LIFE, "colpisce solo il più vicino al cursore (danno %.1f)" % live.damage, [LIFE - _horde._hp[i], LIFE - _horde._hp[j]])
 	_check(_horde._mark[i] != 0 and _horde._status[i] & Horde.STATUS_BURN == 0 and _horde._knock[i] == Vector2.ZERO, "lascia il segno, non lo stato, e non spinge", [_horde._mark[i], _horde._status[i]])
+	_squad._passives.assign(born)
+	_squad._inborn.refresh()
 	_check(live.effect == TechniqueData.Effect.LEAP_AND_BURN and _at(FERRET).distance_to(near) < 1.6, "il furetto gli corre addosso", _at(FERRET).distance_to(near))
 	await _clear()
 	_check(_at(FERRET).distance_to(home) < 1.0, "e poi torna al suo posto", _at(FERRET).distance_to(home))

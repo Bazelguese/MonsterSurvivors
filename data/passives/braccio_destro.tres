@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Braccio destro"
+description = "Se colpiscono te, tira subito una scheggia a chi è stato e gli lascia il segno."
+duel_text = "se il boss colpisce te, a fine attacco gli tira una scheggia. Una volta per turno."
+effect = 35
+interval = 3.0
+duel_amount = 1.0

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/last_laugh_sting.tres" id="trigger"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 2
+damage = 9.0
+turns = 2
+always = true
+tick_state = 8
+note = "{sting} a ogni suo attacco, 2 turni"
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 0
+opening = ExtResource("opening")
+act = 5
+text = "Il sorriso si apre del tutto e ci resta. Per due turni, a ogni attacco del boss, il pungiglione lo colpisce e lo lascia corrotto."
+note = "+5 denti"
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+trigger_sheet = ExtResource("trigger")

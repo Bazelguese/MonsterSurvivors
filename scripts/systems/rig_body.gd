@@ -194,6 +194,7 @@ func move_on(delta: float) -> void:
 	_read_pose()
 	for mood: Array in moods:
 		_mix(mood[0], mood[1], mood[2])
+	_mix_slow(delta)
 	_stand_softly(delta)
 	_place_legs()
 	_show()
@@ -251,6 +252,11 @@ func feet_bones() -> PackedInt32Array:
 ## Quanto un osso si è spostato da dove sta nel disegno, in pixel.
 func moved(i: int) -> Vector2:
 	return _at[i] - _pivots[i]
+
+
+## L'osso i si vede: non è spento né rimpicciolito a un punto.
+func is_shown(i: int) -> bool:
+	return _size[i].x > SHUT * 2.0 and _size[i].y > SHUT * 2.0
 
 
 ## Il punto più basso della figura adesso, in pixel da terra (y + = in su). Lento: solo per le prove.
@@ -368,11 +374,56 @@ func _drop_whole_turns() -> void:
 
 # Porta la posa verso quella di un altro movimento, di tanto (1 = del tutto).
 func _mix(named: StringName, much: float, second: float) -> void:
+	var slow: PackedByteArray = _slow_bones(named)
+	if not slow.is_empty():
+		_slow[named] = Vector4(_slow.get(named, Vector4.ZERO).x, _slow.get(named, Vector4.ZERO).y, second, much)
+	_blend(named, much, second, slow, 0)
+
+
+# Le ossa lunghe che in quel movimento arrivano più piano ("slow" nei dati: secondi e nomi), come una coda che
+# si avvolge: per ogni movimento quanto ci sono arrivate, a che velocità, a che secondo è e dove devono arrivare.
+var _slow: Dictionary[StringName, Vector4] = {}
+var _slow_of: Dictionary[StringName, PackedByteArray] = {}
+
+
+func _slow_bones(named: StringName) -> PackedByteArray:
+	if not _slow_of.has(named):
+		var out: PackedByteArray = PackedByteArray()
+		var names: Array = (data.clips[String(named)] as Dictionary).get("slow", [0.0, []])[1]
+		if not names.is_empty():
+			out.resize(data.bone_names.size())
+			for i: int in out.size():
+				out[i] = 1 if names.has(data.bone_names[i]) else 0
+		_slow_of[named] = out
+	return _slow_of[named]
+
+
+# Partono e si fermano piano, e tornano anche dopo che l'umore è passato.
+func _mix_slow(delta: float) -> void:
+	for named: StringName in _slow.keys():
+		var now: Vector4 = _slow[named]
+		var omega: float = 2.0 / maxf((data.clips[String(named)] as Dictionary)["slow"][0], 0.01)
+		var off: float = now.x - now.w
+		var push: float = (now.y + omega * off) * delta
+		var calm: float = exp(-omega * delta)
+		var share: float = now.w + (off + push) * calm
+		if now.w == 0.0 and share < 0.002:
+			_slow.erase(named)
+			continue
+		_slow[named] = Vector4(share, (now.y - omega * push) * calm, now.z + delta, 0.0)
+		_blend(named, clampf(share, 0.0, 1.0), now.z, _slow_bones(named), 1)
+
+
+# only = quali ossa: quelle segnate così in slow (vuoto = tutte).
+func _blend(named: StringName, much: float, second: float, slow: PackedByteArray, only: int) -> void:
 	var share: float = second / clip_seconds(named)
 	share = fposmod(share, 1.0) if (data.clips[String(named)] as Dictionary)["loop"] else clampf(share, 0.0, 1.0)
 	for i: int in _pose.size():
-		_pose[i] *= 1.0 - much
+		if slow.is_empty() or slow[i / CHANNELS] == only:
+			_pose[i] *= 1.0 - much
 	for track: Array in _tracks[named]:
+		if not slow.is_empty() and slow[(track[0] as int) / CHANNELS] != only:
+			continue
 		var values: PackedFloat32Array = track[1]
 		var at: float = share * (values.size() - 1)
 		var low: int = mini(int(at), values.size() - 2)

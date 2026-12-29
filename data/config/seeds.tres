@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SeedData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/seed_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/dandelion.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/dandelion_blow.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+sowing_element = ExtResource("2")
+sprout_seconds = 4.0
+sprout_element = ExtResource("3")
+sprout_damage = 5.0
+flower_seconds = 8.0
+blow_count = 2
+blow_radius = 4.5
+flowers_max = 20
+flower_size = 0.45
+flower_sheet = ExtResource("4")
+blow_sheet = ExtResource("5")

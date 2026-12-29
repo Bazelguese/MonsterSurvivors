@@ -128,6 +128,11 @@ func take_back() -> void:
 			weakened_share = minf(weakened_share, 1.0 - seen["weak"])
 
 
+## Gli stati che finiscono col giro, non quando agiscono.
+static func lasts_rounds(state: int) -> bool:
+	return state in [TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED]
+
+
 ## Quanto è forte lo stato, per l'Affinità di chi l'ha lasciato (1 = come sempre).
 func power_of(state: int) -> float:
 	return _powers.get(state, 1.0)

@@ -8,6 +8,7 @@ extends RefCounted
 const GOLDEN: float = 2.39996
 ## Quante volte si tira a caso prima di prendere quello che c'è.
 const TRIES: int = 6
+const SLICES: int = 8  # e quanti spicchi guarda, se a caso trova sempre lo stesso
 ## In quante direzioni si tasta la roccia per capire da che parte è libera, e quanto lontano.
 const FEELERS: int = 12
 const FEEL: float = 0.6
@@ -164,8 +165,12 @@ func _appear(one: FruitShots.Shot) -> void:
 		if not foe.is_finite():
 			foe = _shots.horde.nearest_enemy_position(one.home, reach)
 		if FruitShots.is_near(foe, one.volley.taken):
-			var other: Vector2 = _shots.fresh_foe(one.home, next.angle, reach, 0, one.volley.taken)
-			foe = other if other.is_finite() else foe
+			# A caso è capitato sempre chi è già preso: si guarda tutto attorno, spicchio per spicchio.
+			for slice: int in SLICES:
+				var found: Vector2 = _shots.horde.nearest_enemy_position(one.home + Vector2.from_angle(next.angle + TAU * slice / SLICES) * reach * 0.6, reach * 0.4)
+				if found.is_finite() and not FruitShots.is_near(found, one.volley.taken):
+					foe = found
+					break
 	var heading: float = next.angle
 	var middle: Vector2 = foe if foe.is_finite() else one.home + Vector2.from_angle(heading) * reach
 	if foe.is_finite():

@@ -10,6 +10,13 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_moor.gd" id="s_moor"]
 [ext_resource type="Shader" path="res://shaders/moor_shade.gdshader" id="shade_shader"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_ride.gd" id="s_ride"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_bard.gd" id="s_bard"]
+[ext_resource type="PackedScene" path="res://scenes/bard_model.tscn" id="bard_model"]
+[ext_resource type="Resource" path="res://data/sounds/bard_melt.tres" id="bard_melt"]
+[ext_resource type="Resource" path="res://data/sounds/bard_close.tres" id="bard_close"]
+[ext_resource type="Resource" path="res://data/sounds/bard_fall.tres" id="bard_fall"]
+[ext_resource type="Resource" path="res://data/sounds/bard_hoof.tres" id="bard_hoof"]
+[ext_resource type="Resource" path="res://data/sounds/lantern_shut.tres" id="lantern_shut"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_war.gd" id="s_war"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_horde.gd" id="s_horde"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_hud.gd" id="s_hud"]
@@ -402,6 +409,16 @@ script = ExtResource("s_fog_view")
 terrain = ExtResource("moor")
 fog_shader = ExtResource("fog_shader")
 
+[node name="ZonesBard" type="Node3D" parent="."]
+script = ExtResource("s_bard")
+model_scene = ExtResource("bard_model")
+terrain = ExtResource("moor")
+melt_sound = ExtResource("bard_melt")
+close_sound = ExtResource("bard_close")
+fall_sound = ExtResource("bard_fall")
+hoof_sound = ExtResource("bard_hoof")
+lantern_sound = ExtResource("lantern_shut")
+
 [node name="ZonesDay" type="Node" parent="."]
 script = ExtResource("s_day")
 config = ExtResource("zones")
@@ -779,6 +796,7 @@ chart = ExtResource("chart")
 [connection signal="tilt_changed" from="CameraRig" to="Moor" method="on_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Moor" method="on_turn_changed"]
 [connection signal="field_changed" from="Reserve" to="ZonesRide" method="on_field_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesBard" method="on_monster_knocked_out"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesRide" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="ZonesRide" method="on_monster_revived"]
 [connection signal="run_ended" from="RunSystem" to="ZonesWar" method="on_run_ended"]
@@ -826,7 +844,36 @@ chart = ExtResource("chart")
 [connection signal="mounted_changed" from="ZonesRide" to="ZonesHud" method="on_mounted_changed"]
 [connection signal="momentum_changed" from="ZonesRide" to="ZonesHud" method="on_momentum_changed"]
 [connection signal="pace_changed" from="ZonesRide" to="Tamer" method="on_pace_changed"]
-[connection signal="seat_changed" from="ZonesRide" to="Tamer" method="on_seat_changed"]
+[connection signal="seat_changed" from="ZonesRide" to="ZonesBard" method="on_seat_changed"]
+[connection signal="seat_changed" from="ZonesBard" to="Tamer" method="on_seat_changed"]
+[connection signal="ridden" from="ZonesBard" to="Tamer" method="on_ridden"]
+[connection signal="alighted" from="ZonesBard" to="Tamer" method="on_alighted"]
+[connection signal="stood_aside" from="ZonesBard" to="Tamer" method="on_stood_aside"]
+[connection signal="turn_changed" from="CameraRig" to="ZonesBard" method="on_turn_changed"]
+[connection signal="steed_changed" from="ZonesBard" to="Squad" method="on_steed_changed"]
+[connection signal="steed_ready" from="ZonesBard" to="Squad" method="on_steed_ready"]
+[connection signal="hand_moved" from="Tamer" to="ZonesBard" method="on_hand_moved"]
+[connection signal="light_tinted" from="ZonesBard" to="Tamer" method="on_light_tinted"]
+[connection signal="lantern_moved" from="ZonesBard" to="ZonesEntranceView" method="on_lantern_moved"]
+[connection signal="climb_changed" from="ZonesRide" to="Squad" method="on_climb_changed"]
+[connection signal="climb_changed" from="ZonesRide" to="ZonesBard" method="on_climb_changed"]
+[connection signal="charged" from="ZonesRide" to="ZonesBard" method="on_charged"]
+[connection signal="steed_lit" from="Squad" to="ZonesBard" method="on_steed_lit"]
+[connection signal="staged_changed" from="ZonesEntrance" to="ZonesBard" method="on_staged_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="ZonesBard" method="on_staged_changed"]
+[connection signal="run_ended" from="RunSystem" to="ZonesBard" method="on_run_ended"]
+[connection signal="sound_wanted" from="ZonesBard" to="Sounds" method="play"]
+[connection signal="steed_entered" from="Squad" to="ZonesBard" method="on_steed_entered"]
+[connection signal="mounted_changed" from="ZonesRide" to="ZonesBard" method="on_mounted_changed"]
+[connection signal="momentum_changed" from="ZonesRide" to="ZonesBard" method="on_momentum_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesBard" method="on_tamer_position_changed"]
+[connection signal="walked" from="Tamer" to="ZonesBard" method="on_tamer_walked"]
+[connection signal="monster_damaged" from="MonsterHealth" to="ZonesBard" method="on_monster_damaged"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesBard" method="on_sim_speed_changed"]
+[connection signal="techniques_ready" from="Squad" to="ZonesBard" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ZonesBard" method="on_techniques_ready"]
+[connection signal="monster_stages_changed" from="Squad" to="ZonesBard" method="on_monster_stages_changed"]
+[connection signal="hoof_fell" from="ZonesBard" to="AttackEffects" method="on_monster_stepped"]
 [connection signal="camera_pulled" from="ZonesRide" to="CameraRig" method="on_pull_changed"]
 [connection signal="trample_requested" from="ZonesRide" to="Horde" method="on_trample_requested"]
 [connection signal="charge_shown" from="ZonesRide" to="AttackEffects" method="on_hit_area_shown"]
@@ -1016,6 +1063,7 @@ chart = ExtResource("chart")
 [connection signal="host_called" from="ZonesEvents" to="ZonesWar" method="on_host_called"]
 [connection signal="host_left" from="ZonesEvents" to="ZonesWar" method="on_host_left"]
 [connection signal="host_set" from="ZonesWar" to="Horde" method="on_host_set"]
+[connection signal="host_line_set" from="ZonesWar" to="Horde" method="on_host_line_set"]
 [connection signal="field_cleared" from="ZonesWar" to="Horde" method="on_field_cleared"]
 [connection signal="captive_wanted" from="ZonesEvents" to="Horde" method="on_captive_wanted"]
 [connection signal="stage_ensured" from="ZonesEvents" to="EvolutionSystem" method="on_stage_ensured"]

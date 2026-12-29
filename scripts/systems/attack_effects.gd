@@ -271,6 +271,12 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			# Arriva quando gli scudetti del suo disegno stanno per sparire.
 			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true, -config.shield_after_seconds)
 		return
+	if technique.grows_with_gauge() and not ghost:
+		return
+	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
+	# accendono i nemici scelti.
+	if technique.effect == TechniqueData.Effect.SCATTER:
+		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
 			# Scintilla a tutti: la carica sul mostro (il suo foglio, o la
@@ -445,6 +451,8 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:
 			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
+		TechniqueData.Effect.WARD:
+			_circle(Sheet.WAVES, _tamer_pos, technique.radius, color, technique.duration, true)
 		_:
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
@@ -603,6 +611,15 @@ func on_interlock_worked(state: TypeData.ElementState, positions: PackedVector2A
 		_circle(Sheet.HIT, positions[k], config.hit_weak_radius, lock.element.color)
 
 
+## Da collegare al segnale omens_fulfilled dell'orda: dove il presagio si avvera si accende
+## una fiamma.
+func on_omens_fulfilled(_count: int, spots: PackedVector2Array, _source: int) -> void:
+	if config.omen_sheet == null:
+		return
+	for k: int in mini(spots.size(), config.omen_flames_max):
+		play_sheet(config.omen_sheet, TechniqueData.Shape.CIRCLE, spots[k], spots[k], config.omen_sheet.radius, config.omen_type.color)
+
+
 ## Da collegare al segnale enemies_hit dell'orda: su ogni nemico colpito la
 ## stella dell'impatto con le sue scintille, più grande se era la sua debolezza.
 func on_enemies_hit(positions: PackedVector2Array, _amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray) -> void:
@@ -709,7 +726,7 @@ func play_sheet(sheet: VfxSheet, shape: TechniqueData.Shape, a: Vector2, b: Vect
 			# Un foglio steso su un cerchio: parte dal centro, lungo quanto il raggio.
 			_spawn(s, a, Vector2.RIGHT, Vector2.ONE * maxf(size / sheet.radius, config.min_scale), color, lasting, follow, 0.0)
 		elif sheet.angle_degrees > 0.0:
-			_cone(s, a, b, size if shape == TechniqueData.Shape.CONE else sheet.angle_degrees, color)
+			_cone(s, a, b, size if shape == TechniqueData.Shape.CONE else sheet.angle_degrees, color, 0.0, lasting)
 		else:
 			_line(s, a, b, size if shape == TechniqueData.Shape.LINE else sheet.width, color, lasting)
 	elif shape == TechniqueData.Shape.CIRCLE:
@@ -846,6 +863,8 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND:
 			# Sul domatore, e lo segue.
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
+		TechniqueData.Effect.WARD:
+			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, color, config.ghost_max_seconds if ghost else technique.duration, true)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			if sheet.loop_frames > 0:
 				# Lo fa partire l'area che resta a terra. L'anteprima della mira
@@ -915,8 +934,9 @@ func _flat_circle(sheet: int, center: Vector2, radius: float, color: Color, seco
 	_spawn(sheet, center, Vector2.RIGHT, Vector2(scale, scale), color, seconds, follow, delay)
 
 
-# Un effetto steso a terra dentro un cono: a = punta, b = centro del bordo lontano.
-func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color, delay: float = 0.0) -> void:
+# Un effetto steso a terra dentro un cono: a = punta, b = centro del bordo lontano. seconds:
+# per quanto resta (0 = una volta sola).
+func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color, delay: float = 0.0, seconds: float = 0.0) -> void:
 	var reach: Vector2 = b - a
 	var data: VfxSheet = _sheets[sheet]
 	var long: float = reach.length() / data.radius
@@ -926,9 +946,9 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 	if volume != null and (not ghost or _ghost_volumes) and reach.length_squared() > 0.0001:
 		_ghost_running = ghost
 		# Rifatto a volume vero: il sistema VolumeEffects lo gira e lo allarga.
-		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, delay, reach.normalized(), wide)
+		volume_requested.emit(volume, a, reach.length(), color, seconds, false, delay, reach.normalized(), wide)
 		return
-	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, -delay)
+	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, seconds, false, -delay)
 
 
 # Un effetto steso a terra lungo una linea larga "width".

@@ -69,6 +69,8 @@ const RELIC_POPUP: Vector2 = Vector2(0.3, 0.34)
 const PASSIVE_POPUP: Vector2 = Vector2(0.3, 0.43)
 ## Un incastro fra uno stato del boss e una mossa: ancora sotto.
 const INTERLOCK_POPUP: Vector2 = Vector2(0.3, 0.52)
+## Un enigma della sfinge risolto.
+const RIDDLE_POPUP: Vector2 = Vector2(0.3, 0.61)
 const BOSS_POPUP_TOP: float = 0.26
 ## Quante caselle al massimo: quattro mostri e il domatore.
 const CELLS: int = 5
@@ -712,6 +714,22 @@ func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void
 ## Da collegare al segnale interlock_worked del duello: uno stato e una mossa si sono incastrati.
 func on_interlock_worked(lock: InterlockData) -> void:
 	_add_popup("INCASTRO: %s" % lock.display_name, lock.element.color.lightened(0.25), INTERLOCK_POPUP, 38, On.NOBODY)
+
+
+## Da collegare al segnale riddles_changed del duello: cosa chiede la sfinge.
+func on_riddles_changed(fighter: int, asks: Array[RiddleAsk]) -> void:
+	var next: Dictionary[int, Array] = state.asks.duplicate()
+	if asks.is_empty():
+		next.erase(fighter)
+	else:
+		next[fighter] = asks
+	state.asks = next
+	_changed()
+
+
+## Da collegare al segnale riddle_solved del duello.
+func on_riddle_solved(fighter: int, seals: int) -> void:
+	_add_popup("ENIGMA RISOLTO: +%d %s" % [seals, "sigillo" if seals == 1 else "sigilli"], state.fighter_color(fighter).lightened(0.2), RIDDLE_POPUP, 42, On.NOBODY)
 
 
 ## Da collegare al segnale passive_tags_changed del duello.

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Testardo"
+description = "La sua seconda mossa su un nemico gli toglie la resistenza a quell'elemento, per tutti."
+duel_text = "dalla sua seconda mossa il boss non resiste più al suo elemento, fino alla fine."
+effect = 38

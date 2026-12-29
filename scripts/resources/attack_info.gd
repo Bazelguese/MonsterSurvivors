@@ -82,6 +82,8 @@ var stretch_max: float = 0.0
 var ignores_resistance: bool = false
 ## Latch On: chi colpisce resta attaccato a chi prende.
 var latches: bool = false
+## Chi stordisce diventa di pietra (Gatekeeper).
+var petrifies: bool = false
 ## Lo scatto di un'area che resta: ogni quanti secondi arriva (0 = non è un'area).
 var tick_seconds: float = 0.0
 ## Wither: la parte di vita massima, tante volte più grande sui corrotti.
@@ -182,12 +184,20 @@ var strong_spends: bool = false
 ## Chi brucia prende subito tante volte il fuoco che gli restava, e si spegne (Powder
 ## Keg). Solo il colpo: le aree che lascia non lo copiano.
 var eats_burn: float = 0.0
+## Heatseeker: chi brucia si spegne, e si conta (Horde.burns_drunk).
+var drinks_burn: bool = false
+## Goloso: toglie uno stato a chi prende (Horde.state_eaten).
+var eats_state: bool = false
+## Fire Lily: la bruciatura che mette è già cresciuta di tanti passi.
+var burn_head_start: int = 0
 ## La vita che torna colpendo chi è già a terra (Feast; null = no).
 var fallen_feed: FallenFeed
 ## Quello che raccoglie da chi colpisce (Stampede, Taproot, Bloodletting; null = no).
 var reap: Reap
 ## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
 var twist: Twist
+## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
+var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
 ## il segno a testa.
 var pool: int = 0
@@ -222,6 +232,12 @@ var crowd_growth: float = 0.0
 var crowd_growth_max: float = 0.0
 ## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
 var twice_states: int = 0
+## Che lancio è: tutti i pezzi di una mossa hanno lo stesso numero (0 = un attacco base).
+var launch: int = 0
+## Sull'incudine: manda a terra chi è all'amo, inchiodato o stordito.
+var topples_held: bool = false
+## Un colpo a testa, solo su chi dice lei (SCATTER; null = tutti quelli nell'area).
+var picks: HordePicks
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -369,6 +385,15 @@ class Reap:
 		return due
 
 
+## Il presagio della falena (HordeOmens): quanti ne lascia su chi prende, fino a quanti (di
+## più su un élite), o se fa avverare quelli che ci sono.
+class Omen:
+	var count: int = 0
+	var most: int = 0
+	var elite_most: int = 0
+	var fulfils: bool = false
+
+
 ## Le regole in più del colpo di una mossa, e quello che è successo: la stessa copia per
 ## tutti i pezzi del lancio.
 class Twist:
@@ -448,7 +473,40 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 	return copy
 
 
+## Il presagio che lascia chi ha questa meccanica (null se non ce l'ha).
+static func omens_of(data: MonsterData, count: int) -> Omen:
+	if data == null or data.omen_max <= 0:
+		return null
+	var omen: Omen = Omen.new()
+	omen.count = count
+	omen.most = data.omen_max
+	omen.elite_most = data.omen_elite_max
+	return omen
+
+
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
+## Se lascia lo stato del suo elemento.
+func carries_state() -> bool:
+	match attack_type.element_state if attack_type != null else TypeData.ElementState.NONE:
+		TypeData.ElementState.BURN:
+			return burn_seconds > 0.0
+		TypeData.ElementState.SLOW:
+			return slow_seconds > 0.0
+		TypeData.ElementState.UNBALANCED:
+			return unbalance_seconds > 0.0
+		TypeData.ElementState.WEAKENED:
+			return weaken_seconds > 0.0
+		TypeData.ElementState.CONFUSED:
+			return confuse_seconds > 0.0
+		TypeData.ElementState.CHARGED:
+			return charge_seconds > 0.0
+		TypeData.ElementState.ARMOR_BROKEN:
+			return armor_break_seconds > 0.0
+		TypeData.ElementState.CORRUPTED:
+			return corrupt_seconds > 0.0
+	return false
+
+
 func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
 	copy.downed_multiplier = downed_multiplier
@@ -501,6 +559,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.mark_uses = mark_uses
 	copy.ignores_resistance = ignores_resistance
 	copy.latches = latches
+	copy.petrifies = petrifies
 	copy.mark_once = mark_once
 	copy.state_once = state_once
 	copy.pool = pool
@@ -512,6 +571,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.lodge_damage = lodge_damage
 	copy.lodge_max = lodge_max
 	copy.lodge_seconds = lodge_seconds
+	copy.omen = omen
+	copy.launch = launch
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

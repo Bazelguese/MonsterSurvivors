@@ -155,6 +155,8 @@ signal tamer_vulnerability_changed(multiplier: float)
 const PLANTED_SIZE: float = 0.5
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
+## Ogni quanto il cerchio attorno al domatore (WARD) prende chi c'è dentro.
+const WARD_TICK: float = 0.25
 ## Una trappola che scatta afferra il nemico più vicino entro questo raggio
 ## dal punto in cui è lui (un nemico solo).
 const TRAP_GRAB_RADIUS: float = 0.05
@@ -273,6 +275,8 @@ var _burst_first_pending: bool = false
 var _repeat_share: float = 0.0
 var _charge_stop: Vector2 = Horde.NO_ENEMY  # dove si è fermato lo scatto di adesso
 var _launch_worth: Dictionary[int, Vector2] = {}
+## Quante mosse sono partite: dà il numero al lancio (AttackInfo.launch).
+var _launches: int = 0
 # La classe del domatore (vuota = nessun bonus di classe).
 var _class: ClassData
 # I conti di classe della raffica: l'ultimo colpo, chi rientra.
@@ -380,6 +384,7 @@ var _trail_groups: Dictionary = {}
 # foglio della libreria]); gli anelli che si ritirano (Ripple col suo Finale:
 # ognuno [secondi al ritiro, centro, raggio, colpo che tira, colore]).
 var _springs: Array[Spring] = []
+var _wards: Array[Ward] = []
 var _sweeps: Array = []
 var _recoils: Array = []
 # I colpi che tornano indietro (Feather Dart, Tail Sweep). Ogni voce: [secondi che
@@ -509,6 +514,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, damage_scale)
 	_inborn.lend(slot, attack)
+	if technique.grows_with_gauge():
+		hit_area_shown.emit(shape, a, b, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 	_mixed.prepare(slot, technique, attack, origin)
 	_mixed.teach_pools(technique, shape, a, b, size)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
@@ -766,6 +773,15 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
 				tamer_heal_requested.emit(technique.heal_fraction)
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+		TechniqueData.Effect.WARD:
+			_raise_ward(technique, attack, size)
+		TechniqueData.Effect.SCATTER:
+			attack.picks = HordePicks.of(technique)
+			if technique.heal_fraction > 0.0:
+				# Make a Wish, a criniera piena.
+				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
+				tamer_heal_requested.emit(technique.heal_fraction)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
 			_rewind(technique, attack)
@@ -866,6 +882,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.strong_bonus = technique.strong_bonus
 	attack.strong_spends = technique.strong_spends
 	attack.eats_burn = technique.eats_burn
+	attack.drinks_burn = technique.drinks_burn > 0.0
+	attack.burn_head_start = technique.burn_head_start
 	attack.crowd_growth = technique.crowd_growth
 	attack.crowd_growth_max = technique.crowd_growth_max
 	attack.twice_states = technique.twice_states
@@ -917,9 +935,17 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	# delle trappole (le copie lo ereditano).
 	attack.source = monster
 	attack.technique = technique
+	_launches += 1
+	attack.launch = _launches
 	# La batteria del lemure si carica coi nemici presi: anche i colpi che non
 	# fanno reagire (i fulmini di Stormcatcher dopo il primo) vanno contati.
 	attack.counts_struck = technique.battery_per_hit > 0
+	# Il presagio della falena: chi guarda lo lascia, Doomlight lo fa avverare.
+	if technique.fulfils_omens:
+		attack.omen = AttackInfo.Omen.new()
+		attack.omen.fulfils = true
+	elif technique.omens > 0 or technique.is_glance:
+		attack.omen = AttackInfo.omens_of(_monster_data[monster] if monster >= 0 and monster < _monster_data.size() else null, maxi(technique.omens, 1))
 	# Passo M28: Wither, il prezzo di Blight, il Finale di Contagion.
 	_corruption_attack(attack, technique)
 	return attack
@@ -1036,6 +1062,44 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale knack_lent della squadra: la passiva effect vale per la mossa slot, che
+## parte subito dopo.
+func on_knack_lent(slot: int, effect: PassiveData.Effect) -> void:
+	_inborn.knacks[slot] = effect
+
+
+## Da collegare al segnale picks_struck dell'orda: ogni colpo si vede sotto chi l'ha preso.
+func on_picks_struck(points: PackedVector2Array, attack: AttackInfo) -> void:
+	var move: TechniqueData = attack.technique
+	# Un seme è grande quanto un seme, comunque cresca la mossa.
+	var wide: float = move.source_file().hit_radius if move.plants_seeds else move.hit_radius
+	for at: Vector2 in points:
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, wide, move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare al segnale flowers_told dell'orda: i denti di leone sono cose che restano sul
+## campo. Tutto il prato conta come una cosa sola.
+func on_flowers_told(points: PackedVector2Array, lasting: PackedFloat32Array, seeds: SeedData) -> void:
+	for at: Vector2 in _meadow:
+		if not points.has(at):
+			ground_area_ended.emit(at)
+	for k: int in points.size():
+		if not _meadow.has(points[k]) and seeds != null:
+			ground_area_started.emit(TechniqueData.Shape.CIRCLE, points[k], points[k], seeds.flower_size, lasting[k], seeds.sprout_element.color, TechniqueData.Vfx.AUTO, seeds.flower_sheet)
+	_meadow = points
+
+
+## Da collegare al segnale flower_blew dell'orda: il soffio.
+func on_flower_blew(at: Vector2, seeds: SeedData) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, seeds.blow_radius * 0.4, seeds.sowing_element.color, TechniqueData.Vfx.AUTO, seeds.blow_sheet)
+
+
+## Da collegare al segnale appetite_lent della squadra (Goloso), che arriva appena prima che la
+## mossa slot parta.
+func on_appetite_lent(slot: int) -> void:
+	_inborn.appetite = slot
 
 
 ## Da collegare al segnale flame_lent della squadra (Pass the Torch), che arriva appena
@@ -1644,6 +1708,10 @@ func _update_trap_lures() -> void:
 	trap_lures_changed.emit(centers, radii)
 
 
+## I denti di leone sul campo.
+var _meadow: PackedVector2Array = PackedVector2Array()
+
+
 # Quante cose della squadra ci sono sul campo: ogni trappola, ogni zona di una
 # mossa (una volta sola anche se è fatta di più pezzi; le scie degli attacchi
 # base no), ogni esca, ogni muro, ogni creatura evocata.
@@ -1656,7 +1724,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty())
 
 
 func _tell_things() -> void:
@@ -1933,6 +2001,15 @@ func _bramble_touches(bramble: Bramble, p: Vector2, q: Vector2, reach: float) ->
 	return Geometry2D.get_closest_point_to_segment(a, p, q).distance_to(a) <= reach + size
 
 
+## Un cerchio attorno al domatore, che lo segue (Gatekeeper, Khamsin; Last Laugh, che punge: stings).
+class Ward:
+	var stings: TechniqueData
+	var attack: AttackInfo
+	var radius: float = 0.0
+	var left: float = 0.0
+	var tick: float = 0.0
+
+
 # --- Passo M20: Fuoco e morso (Forma, Finale e Scia) -------------------------
 
 # Un'area che resta e cambia mentre dura: cresce (area_growth: il raggio di
@@ -2012,6 +2089,9 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.reap = attack.reap
 	copy.twist = attack.twist
 	copy.eats_burn = attack.eats_burn
+	copy.drinks_burn = attack.drinks_burn
+	copy.eats_state = attack.eats_state
+	copy.burn_head_start = attack.burn_head_start
 	copy.pierce_growth = attack.pierce_growth
 	copy.pierce_growth_max = attack.pierce_growth_max
 	copy.counts_struck = attack.counts_struck
@@ -2566,6 +2646,10 @@ func _shield_monster(technique: TechniqueData, attack: AttackInfo, monster: int)
 
 # Mud Pack, Crosswind: gli stati che prende chi colpisce lo scudo (null = niente).
 static func _answer_of(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
+	if technique.answers_push > 0.0:
+		var shove: AttackInfo = _state_only(attack)
+		shove.knockback = technique.answers_push
+		return shove
 	return _state_only(attack, technique) if technique.answers_state else null
 
 
@@ -2709,6 +2793,53 @@ func _guard_finale(attack: AttackInfo, radius: float, center: Vector2 = _tamer_p
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
 
 
+# Gatekeeper e Khamsin: il cerchio attorno al domatore, che lo segue. Il primo scatto è il
+# colpo di lancio (segna e fa reazione), gli altri lasciano solo quello che lasciano.
+func _raise_ward(technique: TechniqueData, attack: AttackInfo, size: float) -> void:
+	attack.stun_seconds = technique.stun_seconds
+	attack.petrifies = technique.petrifies
+	attack.knockback = technique.knockback_distance
+	var ward: Ward = Ward.new()
+	ward.radius = size
+	ward.left = technique.duration
+	if technique.stings_every > 0.0:
+		attack.single_target = true
+		ward.stings = technique
+		ward.attack = attack
+		_sting(ward)
+		ward.attack = attack.with_damage(attack.damage)
+	else:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
+		ward.attack = attack.with_damage(0.0)
+	if ward.left > 0.0:
+		_wards.append(ward)
+
+
+# Last Laugh: la coda colpisce chi è più vicino al domatore, se è nel cerchio.
+func _sting(ward: Ward) -> void:
+	var near: Vector2 = horde.nearest_enemy_position(_tamer_pos, ward.radius) if horde != null else Horde.NO_ENEMY
+	if not near.is_finite():
+		return
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, near, near, ward.stings.hit_radius, ward.attack)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, near, near, ward.stings.hit_radius, ward.stings.type.color, ward.stings.vfx, ward.stings.sting_sheet)
+
+
+func _update_wards(sim_delta: float) -> void:
+	for k: int in range(_wards.size() - 1, -1, -1):
+		var ward: Ward = _wards[k]
+		ward.left -= sim_delta
+		ward.tick += sim_delta
+		var every: float = ward.stings.stings_every if ward.stings != null else WARD_TICK
+		while ward.tick >= every:
+			ward.tick -= every
+			if ward.stings != null:
+				_sting(ward)
+			else:
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, ward.radius, ward.attack)
+		if ward.left <= 0.0:
+			_wards.remove_at(k)
+
+
 # Hot Spring: la pozza nasce sotto il domatore; la prima cura dopo un secondo.
 func _start_spring(technique: TechniqueData, attack: AttackInfo) -> void:
 	var spring: Spring = Spring.new()
@@ -2763,6 +2894,7 @@ func _water_extras(technique: TechniqueData, shape: TechniqueData.Shape, a: Vect
 
 func _update_water(sim_delta: float) -> void:
 	_update_springs(sim_delta)
+	_update_wards(sim_delta)
 	_update_sweeps(sim_delta)
 	_update_recoils(sim_delta)
 	_update_returns(sim_delta)
@@ -3360,14 +3492,14 @@ func _air_extras(technique: TechniqueData, shape: TechniqueData.Shape, start: Ve
 			_add_burn([start, b, size, _state_only(attack, technique), technique.trail_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.CRACKS)
 		if technique.end_burst > 0.0:
 			var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
-			_end_bursts.append([travel, b, size * technique.end_burst, _end_burst_attack(technique, attack), color])
+			_end_bursts.append([travel, b, size * technique.end_burst, _end_burst_attack(technique, attack), color, technique.end_burst_sheet])
 			if travel <= 0.0:
 				_update_end_bursts(0.0)
 		return
 	if technique.end_burst > 0.0:
 		var pieces: PackedVector2Array = technique.line_pieces(start, b, size)
 		for k: int in range(0, pieces.size(), 2):
-			_end_burst(pieces[k + 1], size * technique.end_burst, _end_burst_attack(technique, attack), color)
+			_end_burst(pieces[k + 1], size * technique.end_burst, _end_burst_attack(technique, attack), color, technique.end_burst_sheet)
 
 
 # Il colpo dello scoppio del Finale degli scatti e delle linee: una copia del
@@ -3386,9 +3518,9 @@ static func _end_burst_attack(technique: TechniqueData, attack: AttackInfo) -> A
 	return hit
 
 
-func _end_burst(center: Vector2, radius: float, hit: AttackInfo, color: Color) -> void:
+func _end_burst(center: Vector2, radius: float, hit: AttackInfo, color: Color, sheet: VfxSheet = null) -> void:
 	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, radius, hit)
-	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, sheet)
 
 
 # Gli scoppi del Finale degli scatti: quando il mostro arriva.
@@ -3401,7 +3533,7 @@ func _update_end_bursts(sim_delta: float) -> void:
 			k += 1
 			continue
 		_end_bursts.remove_at(k)
-		_end_burst(burst[1], burst[2], burst[3], burst[4])
+		_end_burst(burst[1], burst[2], burst[3], burst[4], burst[5])
 
 
 ## Quanto prima della fine dello scatto Slipstream lascia il domatore.

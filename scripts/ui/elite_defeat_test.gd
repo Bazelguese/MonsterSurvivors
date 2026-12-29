@@ -209,7 +209,7 @@ func _test_data() -> void:
 	for file: String in DirAccess.get_files_at("res://data/enemies"):
 		if file.ends_with("_elite.tres"):
 			elites.append(load("res://data/enemies/" + file) as EnemyData)
-	_check(group, "gli élite sono 8", elites.size() == 8, "%d" % elites.size())
+	_check(group, "un élite per ogni linea", elites.size() == RosterLines.files().size(), "%d" % elites.size())
 	var seconds_ok: bool = elites.all(func(e: EnemyData) -> bool: return e.elite and is_equal_approx(e.defeated_seconds, 8.0))
 	_check(group, "ognuno resta a terra 8 s (defeated_seconds)", seconds_ok, "")
 	var xp_ok: bool = elites.all(func(e: EnemyData) -> bool: return e.xp_worth >= XP_WORTH_MIN)

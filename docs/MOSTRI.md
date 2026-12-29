@@ -382,6 +382,8 @@ Per loro le mosse del corpo prendono l'elemento della parte come si vede nel dis
 
 ## 9. Corruzione / Fuoco — Falena dell'uomo-falena (fatta, 2026-12-04)
 
+*Nel gioco dal 2026-12-28. Le regole sono in `DESIGN.md`, "Gli altri 28 mostri"; dove questa scheda dice altro (passive, statistiche, mosse), vale quella.*
+
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa sulla testa e due grandi occhi rosa; stadio 2 bozzolo chiuso e fermo, gli occhi che guardano da una crepa e una fiammella in cima come uno stoppino; stadio 3 umanoide alto con due enormi occhi rosa e grandi ali di fuoco, con un occhio finto su ognuna). Dalla leggenda del Mothman, che si diceva annunciasse le disgrazie.
 
 | Voce | Deciso |

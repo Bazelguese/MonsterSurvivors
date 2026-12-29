@@ -11,7 +11,7 @@ const WIDE: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.t
 const OLD: MonsterStatsConfig = preload("res://data/config/monster_stats.tres")
 const SQUAD: PackedScene = preload("res://scenes/squad.tscn")
 const S = MonsterData.Stat
-const NAMES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
+static var NAMES: PackedStringArray = RosterLines.files()
 const FERRET: int = 0
 const JELLY: int = 1
 

@@ -24,6 +24,7 @@ var _horde: Horde
 var _element: int = 0
 var _at: Vector2 = Vector2.ZERO
 var _reach: float = 0.0
+var _fulfils: bool = false
 var _left: float = 0.0
 var _told: bool = false
 
@@ -38,6 +39,7 @@ func watch(technique: TechniqueData, at: Vector2) -> void:
 	_element = _horde._type_index.get(technique.type, 0) if technique != null and technique.can_start_reactions() else 0
 	_at = at
 	_reach = technique.full_reach() if technique != null else 0.0
+	_fulfils = technique != null and technique.fulfils_omens
 	if _element != before:
 		_left = 0.0
 
@@ -87,8 +89,10 @@ func _reaction(mark: int) -> int:
 
 
 func _is_taken(i: int) -> bool:
+	if _fulfils:
+		return _horde._omens.has(i)
 	if _horde._aim_active:
-		return _horde._inside_area(i, _horde._aim_shape, _horde._aim_a, _horde._aim_direction, _horde._aim_length, _horde._aim_size, _horde._aim_half_angle)
+		return _horde.aim_covers(i)
 	var reach: float = _reach + _horde._radius[i]
 	return _horde._pos[i].distance_squared_to(_at) <= reach * reach
 

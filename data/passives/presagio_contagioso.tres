@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Presagio contagioso"
+description = "Se un nemico cade col presagio addosso, il presagio passa al più vicino che non ce l'ha."
+duel_text = "Doomlight lascia una tacca di presagio invece di spenderle tutte."
+effect = 25
+duel_count = 1

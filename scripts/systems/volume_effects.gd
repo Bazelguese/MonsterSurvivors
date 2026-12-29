@@ -46,6 +46,9 @@ const LAYER_FOLLOWS: int = 2
 const LAYER_FLIES: int = 4
 const LAYER_SPANS: int = 8
 const LAYER_MIRRORED: int = 16
+const LAYER_BEHIND: int = 32
+## Quanto più lontano dalla camera conta un foglio che sta dietro la figura del suo posto.
+const BEHIND_BY: float = 0.6
 ## Un pezzo che vola sparisce a scacchi nell'ultima parte della sua vita.
 const FLIER_FADE: float = 0.25
 ## A che passi va avanti advance(), in secondi.
@@ -327,6 +330,9 @@ func _step(sim_delta: float) -> void:
 			var volume: VfxVolume = _e_volume[e]
 			if _e_age[e] < _e_duration[e] - volume.repeat_seconds:
 				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0, _e_strength[e])
+				if volume.flier != null:
+					_adding_shown = _e_strength[e]
+					_add_fliers(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0, 0.0, 0)
 			_e_next[e] += volume.repeat_seconds
 		e += 1
 	_update_lights(sim_delta)
@@ -427,6 +433,8 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
 	# Un'area che resta e si allarga sparge i suoi disegni, non li ingigantisce.
 	var stature: float = _stature(scale, across) if not lasting else minf(_stature(scale, across), config.lasting_body_max)
+	if volume.body_most > 0.0:
+		stature = minf(stature, volume.body_most)
 	if volume.body != null:
 		if volume.body_spots.is_empty():
 			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2.ZERO, across, across, direction, row, seconds, delay, 0.0, flags))
@@ -435,10 +443,10 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 			var late: float = volume.body_delays[k] if k < volume.body_delays.size() else 0.0
 			var phase: float = volume.body_phases[k] if k < volume.body_phases.size() else 0.0
 			var offset: Vector2 = direction * (spot.x * scale) + sideways * (spot.y * across)
-			lasts = maxf(lasts, _add_layer(volume.body, at, offset, stature * spot.z, stature * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
-	if volume.flier != null:
-		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
+			lasts = maxf(lasts, _add_layer(volume.body, at, offset, stature * spot.z, stature * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags | (LAYER_BEHIND if volume.body_behind else 0)))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
+	if volume.flier != null and not repeats:
+		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	if not repeats:
 		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay, strength))
 	var e: int = _effects
@@ -730,6 +738,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			nearer = maxf(sheet.frame_size.y - sheet.origin.y, 0.0) * unit_across * nearer_per_unit
 			if terrain != null:
 				nearer = TerrainData.nearer(terrain, _l_pos[k], (sheet.frame_size.y - sheet.origin.y) * unit_across, view)
+			if _l_flags[k] & LAYER_BEHIND != 0:
+				nearer -= BEHIND_BY
 		# La quota del terreno sotto il suo punto (i fogli stesi li alza lo shader).
 		var ground: float = 0.0
 		if terrain != null:

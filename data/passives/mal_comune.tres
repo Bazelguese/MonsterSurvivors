@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mal comune"
+description = "Se un compagno vicino sta per andare a terra, metà del colpo la prende lui. Ogni 20 secondi."
+duel_text = "se un compagno sta per andare a terra, metà del colpo la prende lui. Una volta per turno."
+effect = 41
+bonus = 0.5
+radius = 5.0
+interval = 20.0

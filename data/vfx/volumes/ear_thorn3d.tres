@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/ear_thorn3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/ear_thorn3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 0.4
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0, 0, 0.375, 0)
+velocities = PackedVector3Array(-2.73, 1.144, 1.567, -1.695, 3.304, 2.16, -0.5955, 2.712, -1.018, -2.664, 0.7329, -2.922, -0.8256, 1.732, 3.618, -0.1498, 1.387, 5.046)
+lives = PackedFloat32Array(0.226, 0.1585, 0.175, 0.1688, 0.1549, 0.1559)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0)

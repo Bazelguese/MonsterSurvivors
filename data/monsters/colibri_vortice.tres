@@ -28,11 +28,12 @@
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
 
 [ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="mix_hit_and_run"]
+
+[ext_resource type="Resource" path="res://data/moves/air/crosswind.tres" id="mix_crosswind"]
 [ext_resource type="Resource" path="res://data/passives/in_formazione.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/fuori_tiro.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/puntiglio.tres" id="passive_3"]
 
-[ext_resource type="Resource" path="res://data/moves/air/crosswind.tres" id="mix_crosswind"]
 [ext_resource type="Resource" path="res://data/base_shots/colibri_vortice.tres" id="base_shot"]
 
 [sub_resource type="Resource" id="body_part_1"]

@@ -443,4 +443,6 @@ func _who_receives(fighter: int, move: TechniqueData) -> PackedInt32Array:
 		data = move.duel if move.duel != null else move.source_file().duel
 	if data != null and data.is_own_only():
 		return PackedInt32Array([fighter])
+	if data != null and data.is_for_tamer():
+		return PackedInt32Array([DuelStage.TAMER])
 	return stage.standing()
