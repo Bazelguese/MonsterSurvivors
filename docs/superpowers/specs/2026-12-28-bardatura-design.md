@@ -110,7 +110,7 @@ Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle co
 - **Nel Focus, scegliendo chi ti porta,** la bestia si dissolve a quadretti, si vede lui dov'era, e il domatore sta in piedi lì accanto. Il progetto diceva "trasparente": provato, nel buio del Focus lei spariva e lui sembrava seduto in aria.
 - **Il cerchio dello slancio** è più largo (3,1 invece di 2,4): a misura del mostro piccolo tagliava la bestia.
 - **Ripremere il tasto a metà salita la annulla.**
-- **F5** (debug) passa dalla Bardatura alla sella di prima e viceversa, anche in corsa.
+- **F12** (debug; era F5, che adesso è il pannello dei frutti) passa dalla Bardatura alla sella di prima e viceversa, anche in corsa.
 - Arriva anche nella prova da soli e nella notte nel Bosco, che ereditano la brughiera. **La Terra intatta (tasto J) ha ancora la sella di prima.**
 
 ## BD4, come è fatto

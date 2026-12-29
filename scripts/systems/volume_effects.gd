@@ -121,6 +121,8 @@ var _l_offset: PackedVector2Array = PackedVector2Array()  # dove sta rispetto al
 ## Gli effetti che partono adesso sono visti allo specchio (i colpi del boss del duello, che
 ## arrivano da destra).
 var _mirrored: bool = false
+## Di quanto sono alzati da terra gli effetti che partono da qui in poi (vedi on_raised).
+var _lifted: float = 0.0
 var _l_flags: PackedByteArray = PackedByteArray()  # 1 = resta (usa inizio, giro, chiusura), 2 = segue il domatore
 var _l_dir: PackedVector2Array = PackedVector2Array()  # verso dove guarda (fogli stesi a terra)
 var _l_across: PackedFloat32Array = PackedFloat32Array()  # ingrandimento di traverso (in lungo è _l_scale)
@@ -368,6 +370,12 @@ func on_mirror_changed(mirrored: bool) -> void:
 	_mirrored = mirrored
 
 
+## Da collegare al segnale hits_raised di DuelStage: gli effetti che partono da qui in poi stanno
+## più in alto (o più in basso) di così.
+func on_raised(height: float) -> void:
+	_lifted = height
+
+
 ## Da collegare al segnale volume_strength_changed di AttackEffects: quanta
 ## forza hanno gli effetti che partono da qui in poi (1 = piena). Sotto 1 sono
 ## più sobri: i fogli si diradano a scacchi, partono meno cose che volano
@@ -486,7 +494,7 @@ func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, acr
 	_l_row[l] = row
 	_l_phase[l] = phase
 	_l_flags[l] = flags
-	_l_lift[l] = 0.0
+	_l_lift[l] = _lifted
 	_l_vel[l] = Vector3.ZERO
 	_l_drag[l] = 0.0
 	_l_shadow[l] = 0.0
@@ -521,7 +529,7 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 		if duration <= 0.0:
 			continue
 		var l: int = _layers - 1
-		_l_lift[l] = from.y
+		_l_lift[l] = from.y + _lifted
 		_l_vel[l] = along * push.x + up * push.y + side * push.z
 		_l_drag[l] = volume.flier_drag
 		_l_shadow[l] = volume.flier_shadow
@@ -538,7 +546,7 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 # e quelle che partono si vedono diradate a scacchi della stessa quota.
 func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float, share: float = 1.0) -> float:
 	var lasts: float = 0.0
-	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
+	var origin: Vector3 = Vector3(at.x, _lifted, at.y)
 	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
 	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
 	var stature: float = _stature(scale, across)

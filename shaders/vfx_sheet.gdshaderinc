@@ -22,7 +22,7 @@ uniform vec2 grid = vec2(1.0);
 // Larghezza e altezza di un fotogramma, in pixel.
 uniform vec2 frame_px = vec2(1.0);
 // Le scale: 8 colori per elemento, una riga dopo l'altra; poi quella neutra.
-uniform vec3 ramps[72] : source_color;
+uniform vec3 ramps[96] : source_color;
 uniform vec3 grey[8] : source_color;
 uniform vec3 warm[8] : source_color;
 uniform float brightness = 1.0;
