@@ -461,7 +461,7 @@ func _learn_checks() -> void:
 	await _frames(20)
 	_check("si apre la mossa da imparare, e la cornice delle carte non c'è", learn.shown_page() != "" and not _screen.frame()._shown, learn.shown_page())
 	await _frames(60)
-	_check("finché non si decide il gioco è fermo", _time.sim_speed == 0.0 and not _scene.is_filming())
+	_check("finché non si decide il gioco è fermo, e il mostro prova la mossa (test_move_trial)", _time.sim_speed == 0.0 and learn.is_filmed())
 	await _key(KEY_3)
 	await _through()
 	_check("deciso, si gioca", _time.sim_speed > 0.0 and learn.shown_page() == "")
