@@ -170,9 +170,27 @@ func pose() -> void:
 	var way: float = 1.0 if _faces_left else -1.0
 	var size: Vector2 = swell * squeezed * side
 	var stands: Transform3D = Transform3D(_view.scaled_local(Vector3(way * size.x, size.y, side)),
-			feet + knock + _mood_step() * able + Vector3.UP * (lift + _mood().y * able * side) - _view.y * (side * depth) + _view.x * jolt)
+			feet + rush + knock + _mood_step() * able + Vector3.UP * (lift + _mood().y * able * side) - _view.y * (side * depth) + _view.x * jolt)
 	# La mano del boss la tiene dov'è il suo corpo adesso, non dov'era nel disegno.
 	body.global_transform = in_hand(stands, stands * body.carried_point(_grip_bone, _grip_at)) if held_share > 0.0 else stands
+
+
+## L'osso che porta quel punto del disegno (da sinistra e dall'alto, com'è disegnato).
+func bone_at(point: Vector2) -> int:
+	return body.bone_near(point) if body != null else 0
+
+
+## Dov'è adesso quel punto del disegno, nel mondo, portato da quell'osso.
+func point_on(bone: int, point: Vector2) -> Vector3:
+	if body != null:
+		return body.global_transform * body.carried_point(bone, point)
+	var aside: float = (0.5 - point.x) if is_mirrored() else (point.x - 0.5)
+	return feet + rush + _view.x * (aside * side) + _view.y * ((1.0 - point.y) * side + lift)
+
+
+## Com'è girata verso chi guarda.
+func facing_view() -> Basis:
+	return _view
 
 
 # --- Umori ---

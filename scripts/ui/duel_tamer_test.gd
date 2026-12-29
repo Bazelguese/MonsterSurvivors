@@ -4,12 +4,12 @@ extends Node
 ## figure, e nella schermata c'è il suo ritratto.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va); --shots=<cartella> non
 ## controlla niente e fotografa le tre teste nei momenti che contano (vuole xvfb-run e
-## --fixed-fps 60), con --class=0|1|2 una sola. --look=N lo veste col set N del guardaroba (3-14).
+## --fixed-fps 60), con --class=0|1|2 una sola. --look=N lo veste col set N del guardaroba (1-3), --look=mix coi pezzi mescolati.
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/specialista.tres"), preload("res://data/classes/stratega.tres")]
-const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
+const WARDROBE: GearWardrobeData = preload("res://data/tamer/gear_wardrobe.tres")
 const NEAR: float = 0.02
 
 var _scene: Node3D
@@ -30,8 +30,7 @@ func _ready() -> void:
 		if option.begins_with("--class="):
 			only = option.trim_prefix("--class=").to_int()
 		elif option.begins_with("--look="):
-			_look = TamerLook.new()
-			_look.put_all(WARDROBE.sets[option.trim_prefix("--look=").to_int()])
+			_look = LookSamples.named(option.trim_prefix("--look="), WARDROBE)
 		elif option.begins_with("--shots="):
 			folder = option.trim_prefix("--shots=")
 	if not folder.is_empty():
@@ -77,10 +76,10 @@ func _check_heads() -> void:
 		await _check_worn()
 		return
 	var hud: DuelHud = _scene_hud(await _opened(null))
-	_check("senza classe: la testa e il ritratto di riserva", _tamer.painted(&"cloth") == CLASSES[2].tamer_cloth and hud.state.tamer_face(hud.config.tamer_face) == CLASSES[2].tamer_face)
+	_check("senza classe: la testa e il ritratto di riserva", LookSamples.is_worn(_tamer.model(), TamerLook.new(), CLASSES[2]) and _tamer.painted(&"cloth") == _tamer.model().cloth and hud.state.tamer_face(hud.config.tamer_face) == CLASSES[2].tamer_face)
 	for one: ClassData in CLASSES:
 		hud = _scene_hud(await _opened(one))
-		_check("%s: la sua testa" % one.display_name, _tamer.painted(&"cloth") == one.tamer_cloth and _tamer.model().body().is_visible_in_tree())
+		_check("%s: la sua testa" % one.display_name, LookSamples.is_worn(_tamer.model(), TamerLook.new(), one) and _tamer.model().body().is_visible_in_tree())
 		_check("%s: il suo ritratto" % one.display_name, one.tamer_face != null and hud.state.tamer_face(null) == one.tamer_face)
 
 
@@ -91,7 +90,7 @@ func _check_worn() -> void:
 		var hud: DuelHud = _scene_hud(await _opened(one))
 		await _pause(0.3)
 		sheets.append(_tamer.painted(&"cloth"))
-		_check("%s: indossa il set" % one.display_name, sheets[-1] != one.tamer_cloth and _tamer.model().triangles() > 3000 and _tamer.model().body().is_visible_in_tree())
+		_check("%s: indossa il set" % one.display_name, LookSamples.is_worn(_tamer.model(), _look, one) and _tamer.model().body().is_visible_in_tree())
 		if DisplayServer.get_name() == "headless":
 			_check("%s: senza schermo il ritratto è quello della classe" % one.display_name, hud.state.tamer_face(null) == one.tamer_face)
 		else:
@@ -211,7 +210,7 @@ func _shoot(one: ClassData, folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	# Si disegnano solo i fotogrammi delle foto (serve --fixed-fps).
 	RenderingServer.render_loop_enabled = false
-	var name_of: String = "%d%s" % [CLASSES.find(one), "" if _look == null else "_" + _look.sets[0].title]
+	var name_of: String = "%d%s" % [CLASSES.find(one), "" if _look == null else "_%s_%s" % [_look.families[0], _look.families[1]]]
 	var config: DuelStageConfig = DuelStage.DEFAULT_CONFIG
 	await _open(one)
 	await _shot("%s/%s_generale.png" % [folder, name_of])

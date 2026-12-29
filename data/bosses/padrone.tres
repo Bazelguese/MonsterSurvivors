@@ -9,7 +9,8 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/morsi.tres" id="8"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/padrone_artigliata.tres" id="9"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/latrato.tres" id="10"]
-[ext_resource type="Resource" path="res://data/bosses/attacks/fauci.tres" id="11"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/cuccia.tres" id="11"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/guinzaglio.tres" id="13"]
 [ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="12"]
 [ext_resource type="Resource" path="res://data/bosses/bodies/padrone.tres" id="body"]
 [ext_resource type="Resource" path="res://data/bosses/rules/padrone.tres" id="rule"]
@@ -23,6 +24,6 @@ types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
 max_hp = 2000.0
 stagger_hits = 5
 stagger_growth = 1
-attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("13")])
 line_move = ExtResource("12")
 special = ExtResource("11")

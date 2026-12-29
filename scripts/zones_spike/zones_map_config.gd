@@ -56,14 +56,10 @@ extends Resource
 @export var hand_tap_seconds: float = 0.22
 @export var hand_away: float = 0.7
 ## La mano presa al modello: quanto è ingrandita e più chiara che in partita; nelle misure del modello, dal
-## polso, dove si taglia il polsino, dove cominciano le dita, quanto sono lunghe, quanto si chiudono, e quanto l'indice va oltre le nocche.
+## polso, dove si taglia il polsino.
 @export var hand_size: float = 3.5
 @export var hand_light: float = 1.6
 @export var cuff: float = 0.15
-@export var knuckle: float = 0.08
-@export var finger_length: float = 0.085
-@export var fist_degrees: float = 165.0
-@export var index_length: float = 0.112
 
 @export_group("Luce")
 ## La lanterna: da dove viene e dove punta, quanto è forte e larga.

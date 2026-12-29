@@ -45,3 +45,32 @@ static func told(slab: ChoiceSlab) -> PackedStringArray:
 
 static func _flat(text: String) -> String:
 	return " ".join(text.replace("\n", " ").split(" ", false))
+
+
+## La mossa da imparare (LearnBoard): scritte troppo piccole, fuori dallo schermo o una sopra l'altra, e della
+## mossa guardata tutto quello che deve dire.
+static func board_wrong(board: LearnBoard, facts: ChoiceFacts) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var taken: Array[Rect2] = []
+	for text: Array in board.texts():
+		var room: Rect2 = Rect2(0.0, -text[1] * 0.72, Enamel.wide(text[0], text[1]), text[1] * 0.9)
+		var rect: Rect2 = Transform2D(text[4], text[2]) * room
+		if text[1] < Enamel.CONFIG.smallest:
+			out.append("\"%s\" piccola (%d)" % [text[0], text[1]])
+		if rect.position.x < 20.0 or rect.end.x > 1900.0 or rect.end.y > 1078.0 or (text[4] == 0.0 and rect.position.x < LearnBoard.RIGHT - 20.0 and rect.end.x > LearnBoard.RIGHT - 20.0):
+			out.append("\"%s\" esce (%s)" % [text[0], rect.abs()])
+		for other: Rect2 in taken:
+			if other.grow(-3.0).intersects(rect.grow(-3.0)):
+				out.append("\"%s\" sopra qualcosa (%s, %s)" % [text[0], rect, other])
+		taken.append(rect)
+	if board.title_size() < 40 or Enamel.wide(board.title(), board.title_size()) > LearnBoard.TITLE_ROOM + 1.0:
+		out.append("il titolo è piccolo o esce (%d)" % board.title_size())
+	var said: String = board_said(board).to_lower()
+	for text: String in PackedStringArray([facts.title, facts.sentence, facts.duel]):
+		if text != "" and not said.contains(_flat(text).to_lower()):
+			out.append("manca \"%s\"" % text)
+	return out
+
+
+static func board_said(board: LearnBoard) -> String:
+	return _flat(" ".join(board.texts().map(func(text: Array) -> String: return text[0])))

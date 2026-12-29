@@ -6,8 +6,9 @@ extends Resource
 ## Come colpisce chi ha un corpo in 3D: una mano enorme schiaccia, spazza o si chiude come una mascella;
 ## da lontano indica, e il colpo parte dalla massa nella gabbia. La presa: afferra, si porta al volto chi
 ## ha preso, lo guarda e lo schianta a terra dov'era (il colpo è lo schianto). I pugni battono a terra uno
-## dietro l'altro.
-enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB, POUND }
+## dietro l'altro. La bocca: si spalanca davanti a chi teneva sotto la zampa, e morde. Il guinzaglio: prende qualcuno per la
+## sciarpa, si allontana e lo tira a sé a strattoni (DuelLeash; chi non lo sa fare, BossModel.leashes, si chiude come una mascella).
+enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB, POUND, MAW, LEASH }
 
 @export var display_name: String = ""
 ## Per colore e suono, e (vita dei mostri, V9) per debolezze e resistenze del
@@ -35,3 +36,6 @@ enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB, POUND }
 @export var both_hands: bool = false
 ## Ogni colpo su un bersaglio a caso, domatore o mostro in piedi (solo per chi ha un corpo).
 @export var scattered: bool = false
+## Attacco speciale: quando si annuncia, un turno prima, il boss si porta via il domatore e lo tiene sotto la zampa
+## finché non attacca o non va a terra (solo chi ha un corpo che lo sa fare: BossModel.captures; se no è uno speciale come gli altri).
+@export var captures: bool = false

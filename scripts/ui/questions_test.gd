@@ -367,7 +367,7 @@ func _is_in_mirror(model: TamerModel) -> bool:
 
 func _with_set(look: TamerLook) -> TamerLook:
 	var other: TamerLook = look.copy()
-	other.put_all(_select.wardrobe.sets[5])
+	other.put_all(_select.wardrobe.own_sets()[0])
 	return other
 
 
@@ -419,15 +419,14 @@ func _bare() -> float:
 	return _questions.view().stage().tamer().painted(&"bare")
 
 
-# Il corpo cucito ha proprio quella sciarpa: il suo quarto del foglio è lo stesso disegno.
+# Il corpo cucito ha proprio quella sciarpa: la sua casella del foglio è lo stesso disegno.
 func _wears(model: TamerModel, scarf: Texture2D) -> bool:
 	var own: Image = scarf.get_image()
 	own.clear_mipmaps()
 	own.convert(Image.FORMAT_RGBA8)
 	var sheet: Image = model.cloth.get_image()
 	sheet.clear_mipmaps()
-	var side: int = own.get_width()
-	return sheet.get_width() == side * 2 and sheet.get_region(Rect2i(TamerOutfit._corner(0) * side, Vector2i.ONE * side)).get_data() == own.get_data()
+	return sheet.get_region(Rect2i(GearOutfit._corner(1), own.get_size())).get_data() == own.get_data()
 
 
 # --- Cosa ci sta -----------------------------------------------------------------------------

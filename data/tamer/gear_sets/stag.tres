@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_stag.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_stag_head.png" id="head"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_stag_shoulders.png" id="shoulders"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_stag_chest.png" id="chest"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_stag_arms.png" id="arms"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_stag_legs.png" id="legs"]
+
+[resource]
+script = ExtResource("1")
+id = &"stag"
+title = "Cervo"
+phrase = "Il teschio di un cervo, mani di radici e foglie morte all'orlo."
+color = Color(0.435, 0.710, 0.165, 1)
+face = ExtResource("face")
+of_class = false
+families = Array[StringName]([&"stag", &"stag", &"stag", &"stag", &"stag"])
+names = PackedStringArray("Teschio di cervo", "Mantella di foglie", "Giacca da bosco", "Mani di radici", "Falde di foglie")
+phrases = PackedStringArray("Un corno intero, uno spezzato, e il muschio che ci cresce sopra.", "Foglie morte legate una sull'altra, ancora umide.", "Colore della terra, e di terra ne ha addosso parecchia.", "Radici attorno alle braccia, che finiscono in dita.", "L'autunno intero attaccato all'orlo.")
+pictures = Array[Texture2D]([ExtResource("head"), ExtResource("shoulders"), ExtResource("chest"), ExtResource("arms"), ExtResource("legs")])

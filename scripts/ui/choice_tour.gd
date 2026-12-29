@@ -96,7 +96,8 @@ func _see_cards() -> void:
 				bad.append_array(SlabChecks.wrong(slab))
 			if _cards.shown_cards()[k].sprite == null and _cards.shown_cards()[k].facts.emblem.size() == 1:
 				tamer = k
-				_check("la carta del domatore mostra il suo volto", _cards.hero().shown_picture() != null)
+				# Girate dove si gioca (CardScene) si guarda lui, non il suo ritratto.
+				_check("la carta del domatore mostra il domatore", ($Main/CardScene as CardScene).shown_cast().kind == CardCast.Kind.TAMER if _cards.is_filmed() else _cards.hero().shown_picture() != null)
 				await _shoot("domatore")
 			elif k == 0 and turn < 3:
 				await _shoot("carte_%d" % turn)
@@ -140,7 +141,7 @@ func _see_moves() -> void:
 			else:
 				await _key(KEY_2)
 				await _wait(_calm)
-				_check("coi posti pieni si sceglie chi lascia", _learn.shown_page() == "sostituisci" and _learn.slabs().size() == 4)
+				_check("coi posti pieni si sceglie chi lascia", _learn.shown_page() == "sostituisci" and _learn._moves.size() == 4)
 				for k: int in 3:
 					await _key(KEY_S)
 					await _wait(_calm)
@@ -398,10 +399,7 @@ func _boards_wrong(board: EnamelBoard) -> PackedStringArray:
 
 
 func _all_told() -> bool:
-	for slab: ChoiceSlab in _learn.slabs():
-		if not SlabChecks.wrong(slab).is_empty():
-			return false
-	return _learn.board().name_size() >= 70
+	return SlabChecks.board_wrong(_learn.board(), _learn.new_move_facts()).is_empty() and _learn.board().name_size() >= 70
 
 
 # Dopo una carta può aprirsi una mossa da imparare: si impara, o si rifiuta.

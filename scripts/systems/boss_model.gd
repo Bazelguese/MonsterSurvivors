@@ -62,6 +62,16 @@ const SWEEP: String = "sweep"
 const SNAP: String = "snap"
 ## Un pugno a terra, di quelli dati uno dietro l'altro.
 const POUND: String = "pound"
+## Tiene sotto la zampa il domatore (attacco speciale): gliela posa sulla testa, ce la lascia, stringe; poi la bocca.
+const CARESS: StringName = &"caress"
+const UNDER: StringName = &"hold"
+const SQUEEZE: StringName = &"squeeze"
+const MAW: String = "maw"
+## Tiene qualcuno per la sciarpa: la prende, aspetta con la stoffa tesa, poi i suoi strattoni, uno dopo l'altro (sempre R).
+const GRASP: StringName = &"grasp"
+const LEASH: String = "leash"
+const LEASH_READY: StringName = &"ready_leashR"
+const YANKS: PackedStringArray = [LEASH, "tug", "hoist"]
 const BOTH: String = "B"
 ## In agguato prima di un colpo: questo davanti al suo nome (ready_slamL, ready_cast).
 const READY: String = "ready_"
@@ -518,6 +528,47 @@ func wear_body(_which: int) -> void:
 ## Le pose in cui può stare sospeso sul bersaglio, per chi deve tenerne gli occhi nello schermo.
 func looming() -> Array[StringName]:
 	return [LOOM]
+
+
+## Vero se adesso, col corpo che ha, sa tenere qualcuno sotto la zampa.
+func captures() -> bool:
+	return false
+
+
+## Fa questo movimento (CARESS, UNDER, SQUEEZE) su chi sta in at, che da adesso tiene. at_once = è già in quella posa.
+func keep_under(_id: StringName, _at: Vector3, _at_once: bool) -> void:
+	pass
+
+
+## Davanti a chi teneva, con la bocca aperta: da lì parte il morso.
+func gape(_at: Vector3) -> void:
+	pass
+
+
+## Non lo tiene più.
+func let_captive_go() -> void:
+	pass
+
+
+## Vero se sa tenere qualcuno per la sciarpa e tirarlo a sé.
+func leashes() -> bool:
+	return false
+
+
+## Fa questo movimento (GRASP, LEASH_READY) verso chi sta in at, che da adesso tiene: resta piantato dov'è, girato verso di
+## lui, fino a let_captive_go. at_once = è già in quella posa.
+func hold_leash(_id: StringName, _at: Vector3, _at_once: bool) -> void:
+	pass
+
+
+## Dove stringe la stoffa, nel mondo.
+func leash_point() -> Vector3:
+	return throat()
+
+
+## Dov'è la gola, e verso dove si apre la bocca (la punta del muso).
+func mouth() -> PackedVector3Array:
+	return PackedVector3Array([throat(), throat()])
 
 
 ## Colpisce col muso, non con una mano (chi morde davvero).

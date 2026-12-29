@@ -51,6 +51,11 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
+
+
 func _process(delta: float) -> void:
 	_clock += delta * _sim_speed
 	for k: int in _pillars.size():

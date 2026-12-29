@@ -49,6 +49,8 @@ var _growl: float = 0.0
 ## È comparso dov'è senza muoversi ("Il buio"), e allo stesso modo se ne va.
 var _appeared: bool = false
 var _leaving: bool = false
+## Tiene qualcuno per la sciarpa (DuelLeash): sta dove gli si è detto, e non si avvicina.
+var _held: bool = false
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -61,6 +63,7 @@ func rest() -> void:
 	_phase = Phase.NONE
 	_stays = 0.0
 	_appeared = false
+	_held = false
 	_dice.seed = 11
 
 
@@ -79,9 +82,15 @@ func start(target: int, hidden: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	if not config.alarm:
 		return
+	if _held:
+		_phase = Phase.CREEP
+		_time = 0.0
+		_growl = _dice.randf_range(config.alarm_growl.x, config.alarm_growl.y)
+		stage.refresh_pace()
+		return
 	# Piantato a terra resta dov'è: rallenta solo il mondo.
 	_hidden = hidden
-	_free = not stage.is_planted() and not hidden
+	_free = not stage.is_planted() and not hidden and not stage.captive().is_on()
 	var boss: DuelFigure = stage.boss_figure()
 	var gap: Vector3 = stage.place_of(target) - boss.home
 	gap.y = 0.0
@@ -114,8 +123,12 @@ func _room_ahead(from: Vector3) -> float:
 
 ## L'inquadratura della scelta addosso a who: guarda in su quanto basta perché gli
 ## occhi del boss si vedano anche quando sarà più vicino, gira attorno a who finché
-## l'angolo del titolo è libero, e stringe quanto può.
+## l'angolo del titolo è libero, e stringe quanto può. Col domatore sotto la zampa si guarda dalla gola.
 func view_of(who: int) -> DuelShot:
+	if stage.captive().is_on():
+		return stage.captive().throat_view()
+	if stage.leash().is_on():
+		return stage.leash().fist_view()
 	var config: DuelStageConfig = stage.numbers()
 	var shot: DuelShot = _aimed_at(who)
 	# E stringe finché ci stanno: il mostro resta grande uguale, il boss incombe.
@@ -245,6 +258,11 @@ func _seen_whole(views: Array[DuelShot], most: float, effort: float) -> float:
 func release() -> void:
 	if _phase != Phase.SURGE and _phase != Phase.CREEP:
 		return
+	if _held:
+		_phase = Phase.READY
+		_time = INF
+		stage.refresh_pace()
+		return
 	_enter(Phase.READY)
 	_to = _way * _ready_at
 	stage.refresh_pace()
@@ -268,6 +286,21 @@ func appear(target: int) -> void:
 	_way = (stage.place_of(target) - stage.boss_figure().home - _to).normalized()
 	_show(_to, 0.0)
 	stage.boss_lurks()
+	stage.refresh_pace()
+
+
+## Il boss è in spot, senza averci messo un passo, e ci resta finché non finisce l'attacco: poi se ne va nel nero.
+func hold_at(spot: Vector3) -> void:
+	_hidden = false
+	_held = true
+	_appeared = true
+	_free = true
+	_phase = Phase.READY
+	_time = INF
+	_to = (spot - stage.boss_figure().home) * Vector3(1.0, 0.0, 1.0)
+	_from = _to
+	_way = stage.boss_figure().home.direction_to(spot)
+	_show(_to, 0.0)
 	stage.refresh_pace()
 
 
@@ -354,6 +387,8 @@ func _back_seconds() -> float:
 ## scritte.
 func place() -> Vector3:
 	var boss: DuelFigure = stage.boss_figure()
+	if _held:
+		return boss.home + _to
 	match _phase:
 		Phase.SURGE, Phase.CREEP:
 			return boss.home + _way * _most
@@ -379,11 +414,14 @@ func advance(delta: float) -> void:
 			_show(_way * _most * config.alarm_surge * pow(share, 1.6), share)
 			if share >= 1.0:
 				_enter(Phase.CREEP)
-				stage.quake(config.alarm_shake)
+				# Da dentro la gola una scossa porterebbe la camera attraverso i denti.
+				if not stage.captive().is_on():
+					stage.quake(config.alarm_shake)
 				stage.refresh_pace()
 		Phase.CREEP:
 			var near: float = 1.0 - exp(-_time / maxf(config.alarm_creep, 0.01))
-			_show(_way * _most * lerpf(config.alarm_surge, 1.0, near), 1.0)
+			if not _held:
+				_show(_way * _most * lerpf(config.alarm_surge, 1.0, near), 1.0)
 			_growl -= delta
 			if _growl <= 0.0:
 				_growl = _dice.randf_range(config.alarm_growl.x, config.alarm_growl.y)
@@ -425,6 +463,7 @@ func _vanish(delta: float) -> void:
 			_go_dark()
 	elif _time >= stage.numbers().dark_leave * 0.5:
 		_appeared = false
+		_held = false
 		stage.boss_figure().rush = Vector3.ZERO
 		stage.boss_figure().rush_effort = 0.0
 		_phase = Phase.NONE

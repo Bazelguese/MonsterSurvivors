@@ -77,6 +77,15 @@ func on_air_changed(woods: float) -> void:
 		material.set_shader_parameter(&"in_woods", woods)
 
 
+## Davanti a chi si guarda in una scena (dal segnale grass_parted) le piante si abbassano e i tronchi si aprono.
+func on_grass_parted(at: Vector3, way: Vector2, radius: float, amount: float) -> void:
+	plant_material.set_shader_parameter(&"parted", Vector4(at.x, at.z, radius, amount))
+	plant_material.set_shader_parameter(&"parted_way", way)
+	for material: ShaderMaterial in [_near_material, _far_material, _thing_material]:
+		material.set_shader_parameter(&"parted_at", at)
+		material.set_shader_parameter(&"parted_wide", radius * 0.75 * amount)
+
+
 ## Chi si ammala con la terra: piante e alberi.
 func sick_materials() -> Array[ShaderMaterial]:
 	return _materials()

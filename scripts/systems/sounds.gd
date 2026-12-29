@@ -922,17 +922,9 @@ func on_duel_special_warned(_attack: BossAttackData, active: bool) -> void:
 		on_duel_boss_roared()
 
 
-## Da collegare al segnale tamer_ring_started del duello.
-func on_duel_tamer_ring_started(_ring: int, seconds: float, color: Color) -> void:
-	on_duel_hit_incoming(0, seconds, color)
-
-
-## Da collegare al segnale tamer_ring_ended del duello.
-func on_duel_tamer_ring_ended(_ring: int, on_time: bool) -> void:
-	if on_time:
-		play(config.duel_parry if config.duel_parry != null else config.technique_queued)
-	else:
-		play(config.ui_refuse)
+## Da collegare al segnale tamer_stood del duello.
+func on_duel_tamer_stood() -> void:
+	play(config.duel_parry if config.duel_parry != null else config.technique_queued)
 
 
 ## Da collegare al segnale boss_downed del duello.

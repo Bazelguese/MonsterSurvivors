@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GearSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_bare.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_bare.png" id="head"]
+
+[resource]
+script = ExtResource("1")
+id = &"bare"
+title = "Capo scoperto"
+phrase = "Il cappotto di sempre, a capo scoperto."
+color = Color(0.659, 0.455, 0.408, 1)
+face = ExtResource("face")
+of_class = true
+families = Array[StringName]([&"bare", &"hat", &"hat", &"hat", &"hat"])
+names = PackedStringArray("Capo scoperto", "", "", "", "")
+phrases = PackedStringArray("Niente in testa. Il vento fa quello che vuole.", "", "", "", "")
+pictures = Array[Texture2D]([ExtResource("head"), null, null, null, null])

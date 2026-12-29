@@ -854,7 +854,7 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 ## Il boss: duello a turni
 
-*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo** (dal 2026-12-23 no: ci si difende con gli **interventi** dei mostri, e il tasto resta solo sul domatore in due casi); **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
+*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo** (dal 2026-12-23 no: ci si difende con gli **interventi** dei mostri, e dal 2026-12-29 il tasto non c'è più nemmeno sul domatore); **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
 
 **Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, il boss, enorme, a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
 
@@ -898,10 +898,10 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 Mentre si sceglie, il boss tiene la posa del colpo che sta per fare, col braccio che poi colpisce, e quella mano si accende di rosso. **I colpi dati col corpo li fa il modello, mai un disegno in pixel** ("non voglio effetti pixelati così sugli attacchi fisici"): attorno ci sono solo schegge e polvere.
 
-**Il tasto a tempo, solo sul domatore e solo in due casi.** Un anello si stringe su di lui: Spazio quando si chiude.
+**Niente da premere a tempo, mai.** *Deciso da Davide il 2026-12-29: "abbiamo tolto i qte", "togli il tasto ovunque". Prima un anello si stringeva sul domatore in due casi, questi:*
 
-- **Ultima salvezza**, una volta per duello: il colpo che lo ucciderebbe lo lascia con 1 di vita. Fuori tempo è sconfitta.
-- **L'attacco speciale del boss:** un colpo solo, enorme, da metà della vita massima del domatore; a tempo ne passa un quarto. Arriva quando il boss scende sotto metà vita e poi ogni 3 suoi turni. Si vede un turno prima, e se il boss va a terra lo perde. Un intervento può al massimo dimezzarlo.
+- **Ultima salvezza**, una volta per duello: il colpo che lo ucciderebbe lo lascia con 1 di vita e il resto dell'attacco non gli fa niente. Scatta da sola, contro ogni attacco, anche quello speciale; la carta lo dice prima di scegliere. La medusa pronta viene prima.
+- **L'attacco speciale del boss:** un colpo solo, enorme, da metà della vita massima del domatore. Arriva quando il boss scende sotto metà vita e poi ogni 3 suoi turni. Si vede un turno prima, e se il boss va a terra lo perde. Un intervento può al massimo dimezzarlo. Con la vena degli occhi spezzata fa circa un quarto in meno (confermato da Davide il 2026-12-29).
 
 **Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza riempie di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
 
@@ -1027,7 +1027,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
 **Da decidere:**
 
-- [ ] Cosa fa di preciso la reazione del domatore, e che rapporto ha col tasto a tempo (ultima salvezza e attacco speciale).
+- [ ] Cosa fa di preciso la reazione del domatore (senza niente da premere a tempo: Davide, 2026-12-29).
 - [x] Se gli ordini usano gli stessi PA dei mostri o un'energia a parte: gli stessi PA (Davide, 2026-12-24). Nelle prove non era uscito un vincitore: è una scelta di design, perché un ordine deve costare una rinuncia.
 - [ ] Quanto deve valere ogni ordine ora che costa un'azione, a partire da Concentrati.
 - [ ] La guardia è il pezzo più debole: tenere fermo un mostro non rende mai chiaramente più che farlo agire. Provato e non aggiunto: chi fa la guardia prepara il round dopo. *Rimisurato il 2026-12-25 nel gioco vero: con 3 mostri, tenerne fermo uno a ogni round vale come farlo agire (98% e 98%); con 2 è molto peggio (65% contro 96%).*
@@ -1101,11 +1101,11 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 **La regia.** *Progetto approvato da Davide il 2026-12-22 (`PIANO_REGIA_DUELLO.md`, passi G1-G6). Durate e misure sono segnaposto, in `data/config/duel_stage.tres` e `duel_hud.tres`.* Il duello è una scena, non un elenco di numeri: guardando un fotogramma si deve capire chi agisce, chi è il bersaglio e quanto è lontano il boss.
 
 - **Il luogo.** Una radura di notte, con la luna dietro al boss. La squadra sta ad arco davanti al domatore, sempre a sinistra, e il boss lontano a destra, con terreno vuoto in mezzo. **Nessuno cambia mai posto** (Davide, 2026-12-23): chi ha la parola lo dicono il cerchio di luce sotto di lui, il filo che parte dal domatore e la camera. Fa eccezione chi interviene, che va davanti al compagno e poi torna.
-- **La camera** si muove sempre mentre si sceglie e cambia inquadratura secondo chi agisce. **È ferma mentre arrivano i colpi del boss:** quando c'è un anello, niente deve rendere più difficile leggerlo.
+- **La camera** si muove sempre mentre si sceglie e cambia inquadratura secondo chi agisce.
 - **La schermata.** Le mosse sono un ventaglio accanto al mostro di turno: grande quella scelta, a strisce le altre. Le informazioni ci sono tutte, e niente copre gli occhi del boss.
 - **Le mosse** si giocano con sei coreografie (assalto, salto, tiro, dal cielo, posa, sostegno). Numeri, barre e suoni arrivano all'impatto. Una mossa buona (debolezza, reazione, mossa che chiude) ha camera più vicina e un attimo di fermo.
 - **I momenti forti** hanno una scena loro: entrata del boss, CHIUDE! e All-Out col taglio a tutto schermo, attacco speciale del boss, ultima salvezza, KO, medusa che salva, boss a terra, metà vita (il cielo diventa rosso e ci resta), vittoria e sconfitta.
-- **Quanto durano, al massimo:** attacco base 0,9 s, mossa 1,3 s, mossa buona 1,8 s, CHIUDE! e All-Out 4 s, entrata 3 s. Invio salta l'entrata e, tenuto premuto, fa correre le scene tre volte più veloci, mai mentre un anello si stringe.
+- **Quanto durano, al massimo:** attacco base 0,9 s, mossa 1,3 s, mossa buona 1,8 s, CHIUDE! e All-Out 4 s, entrata 3 s. Invio salta l'entrata e, tenuto premuto, fa correre le scene tre volte più veloci.
 - **Scena viva** (2026-12-23). Ogni intervento ha la sua scena. Mentre si sceglie il boss minaccia chi ha nel mirino; i mostri gioiscono, si ritraggono, sono stanchi quando hanno poca vita. Il menu nasce dal mostro, col bordo del suo elemento.
 - **Lampi, scosse e rallentatore** si possono abbassare fino a zero nei dati, e non c'è mai più di un lampo a tutto schermo ogni mezzo secondo.
 
@@ -1130,7 +1130,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 - **A metà vita, nel duello,** la faccia gli si apre in due e resta così.
 - **Quando perde: "Esce e svanisce".** Le braccia si spezzano una alla volta, la massa scivola fuori dalla gabbia e si disfa, gli occhi si spengono uno a uno, per ultimi quelli del volto. Resta il corpo vuoto.
 
-**Il Padrone** (Corruzione e Fuoco, al posto di Rampasso nella brughiera; Davide, 2026-12-28). Una bestia che porta addosso la faccia, il cappotto e la sciarpa del suo padrone. All'inizio sta dritto e composto; a metà vita la faccia si strappa e va a quattro zampe. La sua regola è **Il buio**: un giro sì e uno no dal secondo, e sempre sotto metà vita, il primo attacco normale del turno arriva a luce spenta. Prima guarda tutti, e si ferma più a lungo su chi colpirà: scegli chi interviene e chi coprire.
+**Il Padrone** (Corruzione e Fuoco, al posto di Rampasso nella brughiera; Davide, 2026-12-28). Una bestia che porta addosso la faccia, il cappotto e la sciarpa del suo padrone. All'inizio sta dritto e composto; a metà vita la faccia si strappa e va a quattro zampe. La sua regola è **Il buio**: un giro sì e uno no dal secondo, e sempre sotto metà vita, il primo attacco normale del turno arriva a luce spenta. Prima guarda tutti, e si ferma più a lungo su chi colpirà: scegli chi interviene e chi coprire. Il suo attacco speciale (Davide, 2026-12-29: "Costruisci lo speciale", "Ti porta via"): un turno prima posa la zampa sulla testa del domatore e se lo porta dalla sua parte della radura, lontano dalla squadra; ci resta per tutto il giro. Se il boss va a terra è libero; se no gli apre la bocca davanti e morde. Quando arriva e quanto toglie sono le regole di ogni attacco speciale. Ha cinque attacchi normali: il quinto (Davide, 2026-12-29: "Sì, aggiungilo come quinto attacco") è **Al guinzaglio**. Prende qualcuno per la sciarpa, tende la stoffa e lo tira a sé con tre strattoni; a un mostro mette al collo la sua. Chi si butta in mezzo tiene la stoffa.
 
 ## Level-up
 
@@ -1365,12 +1365,12 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Boss (2026-12-19/21):**
 
-- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19; dal 2026-12-23 con gli interventi, vedi sotto). Vedi Il boss: duello a turni.
+- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19; dal 2026-12-23 con gli interventi, vedi sotto; dal 2026-12-29 niente tasto, mai). Vedi Il boss: duello a turni.
 - Il progetto del duello (`PIANO_BOSS.md`) approvato da Davide il 2026-12-19; costruito nei passi D1-D5. Scelte prese da Claude durante la costruzione, tutte segnaposto: due tasti in difesa (parata e schivata), un errore costa solo quel colpo, contrattacco, Squilibrio da 5 che si allunga, abbinamenti reazione-effetto, sei famiglie delle mosse, Focus come moneta, vita del boss di prova.
 - **Ogni mossa funziona in due modi (Davide, 2026-12-21/22):** una versione per l'orda e una per il duello, per tutte le 90 mosse, che sfruttano gli stati e le meccaniche delle linee; nel duello si sceglie anche chi agisce. Vedi Il boss: duello a turni.
 - **La regia del duello (Davide, 2026-12-22):** la camera del duello "mi sembra molto noiosa"; voleva più movimento, più pathos, un layout "un po' alla Persona 5 ma mantenendo lo stile del gioco", una distanza chiara fra squadra e boss e il domatore visibile. Progetto approvato in `PIANO_REGIA_DUELLO.md`, passi G1-G6. Regole e numeri del duello non cambiano. Vedi Il boss: duello a turni, "La regia". Il disegno del domatore è una sagoma provvisoria.
 - **Il domatore agisce nel duello (Davide, 2026-12-23):** "vorrei che anche il domatore potesse fare qualcosa": un ordine per giro, uno diverso per ogni classe. Scelte di Claude da confermare: il turno passa da solo se nessun ordine serve; "Tutti insieme" a +50% e boss a 2000 di vita, dalle misure. "Stesso elemento" era debole: dal 2026-12-23 la mossa che lo usa non costa Focus (approvato da Davide).
-- **Interventi al posto del tasto a tempo (Davide, 2026-12-23):** il boss "tende a far fuori per primo i mostri", e a difenderli sono le mosse dei compagni; "non voglio i qte sui mostri, al massimo raramente sul domatore per evitare di venir obliterato". Cambia tre decisioni di prima: un attacco su tre sui mostri (2026-12-19) diventa tre su quattro; il tasto a tempo per ogni colpo (2026-12-19) resta solo sul domatore, per l'ultima salvezza e l'attacco speciale; il KO "raro ma possibile" (2026-12-21) vale ancora nella partita, nel duello è più frequente per chi si difende male. Scelte di Claude da confermare: i numeri, l'attacco speciale, la forza del boss secondo quanti mostri ci sono (4, 7, 10). Vedi Il boss: duello a turni, "Gli interventi".
+- **Interventi al posto del tasto a tempo (Davide, 2026-12-23):** il boss "tende a far fuori per primo i mostri", e a difenderli sono le mosse dei compagni; "non voglio i qte sui mostri, al massimo raramente sul domatore per evitare di venir obliterato". Cambia tre decisioni di prima: un attacco su tre sui mostri (2026-12-19) diventa tre su quattro; il tasto a tempo per ogni colpo (2026-12-19) resta solo sul domatore, per l'ultima salvezza e l'attacco speciale; il KO "raro ma possibile" (2026-12-21) vale ancora nella partita, nel duello è più frequente per chi si difende male. Scelte di Claude da confermare: i numeri, l'attacco speciale, la forza del boss secondo quanti mostri ci sono (4, 7, 10). Vedi Il boss: duello a turni, "Gli interventi". *Dal 2026-12-29 il tasto è tolto anche sul domatore: "togli il tasto ovunque".*
 - Dalla partita si arriva al duello con un cambio di scena; dopo il duello si riparte con una partita nuova e la stessa squadra.
 
 **Mosse (2026-12-03):**
