@@ -29,8 +29,8 @@ def susinferno(m):
     put(m, "body", body, "susina", mottle=.30, tone=.03)
     rim = edge * size
     lip = rim * (1.10, 1.10, 1) + (0, 0, .040)
-    put(m, "lip", np.array([rim * (1.16, 1.14, .92), lip, rim * (.90, .90, 1) + (0, 0, .036), rim * (.86, .86, .70)]), "iron", settled=True, flip=True)
-    put(m, "inside", np.array([rim * (.86, .86, .70), rim * (.80, .80, .10), rim * (.40, .40, -.45), rim * (.001, .001, -.45)]), "ember", settled=True, flip=True, heat=.0)
+    put(m, "lip", np.array([rim * (1.16, 1.14, .92), lip, rim * (.90, .90, 1) + (0, 0, .036), rim * (.86, .86, .70)]), "iron", settled=True)
+    put(m, "inside", np.array([rim * (.86, .86, .70), rim * (.80, .80, .10), rim * (.40, .40, -.45), rim * (.001, .001, -.45)]), "ember", settled=True, heat=.0)
     # Le lingue di fuoco escono e salgono.
     rng = np.random.default_rng(5)
     for x, z, long, wide, heat in ((-.095, .20, .23, .052, -.05), (.0, .25, .31, .066, .20), (.095, .20, .25, .054, .0), (-.045, .15, .33, .055, .05), (.055, .14, .30, .055, -.05)):

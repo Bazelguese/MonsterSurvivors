@@ -25,7 +25,7 @@ def pompelmotore(m):
         # Una pala: uno spicchio girato di taglio, più alto da una parte.
         r = np.array([np.cos(a), np.sin(a), 0])
         s = np.array([-np.sin(a), np.cos(a), 0])
-        low, high = np.array([0, 0, -.025]), np.array([0, 0, .115])
+        low, high = np.array([0, 0, -.025]), np.array([0, 0, .092])
         rows = []
         for t, w in ((.075, .022), (.17, .066), (.27, .100), (.318, .070)):
             rows.append([r * t - s * w + low, r * (t + .004) + (0, 0, .062), r * t + s * w + high])
@@ -38,7 +38,7 @@ def pompelmotore(m):
         put(m, "pipe", pipe(way, (.050, .050, .052, .058, .070), 7), "metal")
         end = way[-1]
         up = (way[-1] - way[-2]) / np.linalg.norm(way[-1] - way[-2])
-        put(m, "mouth", pipe([end - up * .06, end], (.045, .069), 7)[:, ::-1], "dark", settled=True)
+        put(m, "mouth", pipe([end - up * .062, end - up * .06, end], (.001, .045, .069), 7), "dark", settled=True)
 
 
 FAMILY = types.SimpleNamespace(PAINTERS=painters())

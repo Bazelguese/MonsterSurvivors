@@ -15,15 +15,16 @@ def pomodorosso(m):
     put(m, "body", lathe(p, 18, lobes), "burst", mottle=.18, dip=.06, density=1.25)
     for a in ring(5, 12):
         o = out_of(a)
-        plate(m, o * .02 + (0, .262, 0), o + (0, .20, 0), (0, 1, 0), .32, .058, "leaf", flare=-.30, keel=.25, shape=((0, .7), (.35, 1), (1, .03)), thick=.02)
+        plate(m, o * .02 + (0, .262, 0), o + (0, .20, 0), (0, 1, 0), .32, .058, "leaf", flare=-.30, keel=.25, shape=((0, .7), (.35, 1), (1, .03)), thick=.004)
     stem(m, [(0, .20, 0), (.01, .32, 0), (.06, .42, 0)], .036, "leaf")
 
 
 def burst(t):
     out = peel("pomodoro")(t)
     # Le crepe si aprono sul davanti e sui fianchi, e attorno la buccia è bruciata.
-    open_ = smooth(.40, .62, noise(t["p"] * 2.6, 861)) * smooth(.24, .10, t["p"][:, 1])
-    k = cracks(t["p"], 3.3, 3.1, .26) * open_
+    p = t["p"] @ rot(y=205)      # la spaccatura più bella davanti
+    open_ = smooth(.40, .62, noise(p * 2.6, 861)) * smooth(.24, .10, p[:, 1])
+    k = cracks(p, 3.3, 3.1, .26) * open_
     out = line((44, 12, 10), out, k > .04, .72)
     return np.where((k > .46)[:, None], ember({**t, "part": {"heat": .05}}), out)
 
@@ -48,7 +49,7 @@ def corazzucca(m):
             put(m, "side", np.stack([edge, edge * (.90, 1, .90)], 1), "metal", False, flip=flip, settled=True)
         for row, flip in ((0, True), (-1, False)):
             edge = band[row]
-            put(m, "lip", np.stack([edge, edge * (.90, .985, .90)]), "metal", False, flip=not flip, settled=True)
+            put(m, "lip", np.stack([edge, edge * (.90, .985, .90)]), "metal", False, flip=flip, settled=True)
     stem(m, [(0, .19, 0), (.01, .30, 0), (.07, .40, .02)], .062, "husk", 6)
 
 
@@ -78,6 +79,7 @@ def languria(m):
     put(m, "back", np.array(back), "slice", False, settled=True)
     put(m, "left", np.array(left), "slice", False, settled=True)
     put(m, "right", np.array(right), "slice", False, settled=True)
+    put(m, "nose", np.array([back[0][::-1], front[0]]), "slice", False, settled=True)
     under = np.array([front[-1], back[-1][::-1]])
     put(m, "rind", under, "anguria", False, settled=True, melon=7)
     # Le gocce: colano dalla punta, e da sotto la buccia.
@@ -99,4 +101,4 @@ def slice_(t):
 
 
 FAMILY = types.SimpleNamespace(PAINTERS=painters(burst=burst, slice=slice_))
-FRUITS = {"pomodorosso": (pomodorosso, 205, 14, EMBER), "corazzucca": (corazzucca, 12, 14, ()), "languria": (languria, -8, 4, ())}
+FRUITS = {"pomodorosso": (pomodorosso, 0, 14, EMBER), "corazzucca": (corazzucca, 12, 14, ()), "languria": (languria, -8, 4, ())}

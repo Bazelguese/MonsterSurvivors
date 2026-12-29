@@ -15,7 +15,7 @@ def melagranata(m):
             r = np.sqrt(max(.33 ** 2 - y * y, 0)) * .82
             orb(m, (np.sin(a) * r, y, np.cos(a) * r), .058, "chicco", 5, 4, tone=.16)
     for a in ring(6, 30):
-        plate(m, out_of(a) * .070 + (0, .300, 0), out_of(a) * .75 + (0, 1, 0), out_of(a), .13, .055, "melagrana", flare=.45, tip=.3)
+        plate(m, out_of(a) * .070 + (0, .300, 0), out_of(a) * .75 + (0, 1, 0), out_of(a), .13, .055, "melagrana", flare=.45, tip=.3, thick=.006)
     put(m, "fuse", lathe([(.545, 0), (.545, .052), (.475, .056), (.465, .086), (.405, .086), (.395, .062), (.29, .062)], 8), "metal", hard=True)
     # La leva: parte da sopra e scende lungo il fianco.
     lever = curve([(.0, .555, 0), (-.12, .545, 0), (-.25, .43, 0), (-.375, .22, 0), (-.405, .02, 0)], 8)
