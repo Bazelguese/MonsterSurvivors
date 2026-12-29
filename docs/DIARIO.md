@@ -7031,3 +7031,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
 - **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
+
+## 2026-12-29 — La Bardatura, passo BD5: la prova generale
+- **Giudizio di Davide** su montaggio e smontaggio: "Animazione ok, fai BD5".
+- **Fatto**: cinque partite intere giocate da sole con un sorvegliante nuovo (`BardWatch`, righe "SELLA"; `--riders`), i dodici set in sella, tre ore del giorno, tre inclinazioni della telecamera. In sella 0 sbagliati.
+- **Corretti**: scelto un mostro, poi un altro, poi annullato, il domatore restava seduto in aria sulla bestia vuota; nel Bosco la creatura che si tuffa poteva passare dentro un tronco.
+- **Trovato, non della sella e non toccato**: ogni "Patto della mente" toglie 20 al Focus massimo, senza un minimo. Dopo quattro il massimo è 20 e una mossa ne costa 25: non se ne lancia più nessuna, e il gigante della tana non può cadere. Il rimedio (un minimo, o non offrirlo più sotto una soglia) lo decide Davide.
+- **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
+- **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.

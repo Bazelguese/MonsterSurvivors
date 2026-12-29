@@ -127,7 +127,9 @@ Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle co
 - **Corretto:** premendo un mostro, poi un altro, poi annullando, il domatore restava seduto in aria su una bestia vuota. E cambiando idea su chi mentre si sale, l'armatura si rimontava da capo: ora si monta una volta sola.
 - **I vestiti:** i dodici set e i tre domatori di sempre in sella, fermi, al galoppo, girando e mentre danno un ordine: niente buca cappotto e sciarpa (`test_bard_ride -- --only=vestiti --sets=0-3`).
 - **La vista:** in otto direzioni la bestia guarda dove va, e con la telecamera a 45 e 70 gradi un nemico basso si vede da meno di 2 unità davanti a lei; a 20 gradi, correndo via da chi guarda, copre fino a poco più di 4 (`--only=vista`, con `--hour=0|1|2` le ore del giorno).
-- **Le partite intere** fino al boss: in corso.
+- **Le partite intere**, giocate da sole: due nella brughiera (Stratega con attività ed eventi, Cacciatore), una col boss che sbuca alle 20:00, due nel Bosco. Più di 240 salite, con tutti e otto gli elementi, e sempre "0 sbagliati". Quattro sono arrivate al duello, tre l'hanno vinto. La quinta si è fermata dal gigante per una regola che non c'entra con la sella: vedi il diario, "Patto della mente".
+- **Corretto:** nel Bosco la creatura che si tuffa, o che balza fuori, poteva passare un attimo dentro un tronco: ora gli gira attorno.
+- **Non provato qui:** gli fps e i suoni sul PC di Davide. Nelle partite chi porta non è mai andato a terra: quel caso lo guarda solo `test_bard_ride` (`terra`).
 
 ## Suoni
 Quattro, fatti dal forno dei suoni: il mostro che si tuffa dentro, l'armatura che si monta (uno scatto per pezzo, il colpo grosso è la testiera), il galoppo (zoccoli di ferro, col passo vero), i pezzi che cadono. Li giudica Davide.
