@@ -112,6 +112,7 @@ var _act_speed: float = 0.0
 var _over_at: float = 0.0
 var _over_share: float = 0.0
 var _over_most: float = 1.0
+var _worn: Array[GearPieceData] = []
 var _over_way: Vector2 = Vector2.ZERO
 var _over_turn: float = 0.0
 var _over_leaned: float = 0.0
@@ -122,7 +123,7 @@ func _ready() -> void:
 	wear_look(null, null)
 
 
-## Mette un modello intero (stesso scheletro, stessi movimenti): lo usano solo le vetrine.
+## Mette un modello intero (stesso scheletro, stessi movimenti): lo usa solo la vetrina del corpo base.
 func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_put_on(new_model, new_cloth, [])
 
@@ -137,8 +138,13 @@ func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerP
 
 ## Lo veste coi pezzi di equipaggiamento sopra il corpo base, uno per posto (null = niente).
 func wear_gear(gear: GearWardrobeData, scarf: Texture2D, pieces: Array[GearPieceData]) -> void:
-	var worn: Array[GearPieceData] = GearOutfit.layers(gear, pieces)
-	_put_on(gear.body.model, GearOutfit.sheet(worn, scarf), [], worn)
+	_worn = GearOutfit.layers(gear, pieces)
+	_put_on(gear.body.model, GearOutfit.sheet(_worn, scarf), [], _worn)
+
+
+## Corpo, sciarpa e un pezzo per posto (GearOutfit.layers), come li ha addosso.
+func worn() -> Array[GearPieceData]:
+	return _worn
 
 
 ## Quello che ha scelto nel guardaroba, sopra gli abiti della classe: l'unica porta da cui si veste nel gioco.

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://rayqj0axtb5i"
-path="res://.godot/imported/hands_stag.glb-f4c78ce2b6069a52398bd26a12cb7036.scn"
+uid="uid://b0rud5n6fw1b0"
+path="res://.godot/imported/stag_arms_point.glb-9e319056ce822d5c1e34f383fdc7476f.scn"
 
 [deps]
 
-source_file="res://art/tamer/wardrobe/hands_stag.glb"
-dest_files=["res://.godot/imported/hands_stag.glb-f4c78ce2b6069a52398bd26a12cb7036.scn"]
+source_file="res://art/tamer/gear/stag_arms_point.glb"
+dest_files=["res://.godot/imported/stag_arms_point.glb-9e319056ce822d5c1e34f383fdc7476f.scn"]
 
 [params]
 

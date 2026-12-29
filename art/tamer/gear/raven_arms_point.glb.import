@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dv7mdbcuikv6a"
-path="res://.godot/imported/dress_hood.glb-860af15e139b3c3285c742e2be38ac05.scn"
+uid="uid://dlxjcdykryy7f"
+path="res://.godot/imported/raven_arms_point.glb-14636adf219f8391270c493eb28cfb5c.scn"
 
 [deps]
 
-source_file="res://art/tamer/wardrobe/dress_hood.glb"
-dest_files=["res://.godot/imported/dress_hood.glb-860af15e139b3c3285c742e2be38ac05.scn"]
+source_file="res://art/tamer/gear/raven_arms_point.glb"
+dest_files=["res://.godot/imported/raven_arms_point.glb-14636adf219f8391270c493eb28cfb5c.scn"]
 
 [params]
 

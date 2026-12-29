@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/gear_piece_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://art/tamer/gear/diver_arms.glb" id="2"]
 [ext_resource type="Texture2D" path="res://art/tamer/gear/diver_arms.png" id="3"]
+[ext_resource type="PackedScene" path="res://art/tamer/gear/diver_arms_point.glb" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -12,4 +13,5 @@ title = "Palombaro: braccia"
 model = ExtResource("2")
 cloth = ExtResource("3")
 closed_back = false
+pointing = ExtResource("4")
 needs = [[{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}]]

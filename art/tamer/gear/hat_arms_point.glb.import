@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d4m760vui7ckw"
-path="res://.godot/imported/dress_diver.glb-3027cc518b94dff86b65e7e0f5d0f48e.scn"
+uid="uid://bfusk64dlsdho"
+path="res://.godot/imported/hat_arms_point.glb-ace6f20b3ba3176a74774e574cef8598.scn"
 
 [deps]
 
-source_file="res://art/tamer/wardrobe/dress_diver.glb"
-dest_files=["res://.godot/imported/dress_diver.glb-3027cc518b94dff86b65e7e0f5d0f48e.scn"]
+source_file="res://art/tamer/gear/hat_arms_point.glb"
+dest_files=["res://.godot/imported/hat_arms_point.glb-ace6f20b3ba3176a74774e574cef8598.scn"]
 
 [params]
 

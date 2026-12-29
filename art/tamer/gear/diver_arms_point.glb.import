@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cm5we8bbrusla"
-path="res://.godot/imported/hands_hood.glb-45eebb1c392c0c9da46e49a62199f85c.scn"
+uid="uid://cwh5lo2pr1m1t"
+path="res://.godot/imported/diver_arms_point.glb-0cc9fd1b24572d7cda9b2e9f2a6f42fc.scn"
 
 [deps]
 
-source_file="res://art/tamer/wardrobe/hands_hood.glb"
-dest_files=["res://.godot/imported/hands_hood.glb-45eebb1c392c0c9da46e49a62199f85c.scn"]
+source_file="res://art/tamer/gear/diver_arms_point.glb"
+dest_files=["res://.godot/imported/diver_arms_point.glb-0cc9fd1b24572d7cda9b2e9f2a6f42fc.scn"]
 
 [params]
 

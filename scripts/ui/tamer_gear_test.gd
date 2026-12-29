@@ -18,11 +18,8 @@ const WHOLE: Array[Array] = [[&"hat", &"hat", &"hat", &"hat", &"hat"], [&"", &"h
 	[&"raven", &"raven", &"raven", &"raven", &"raven"], [&"diver", &"diver", &"diver", &"diver", &"diver"], [&"stag", &"stag", &"stag", &"stag", &"stag"]]
 const WHOLE_NAMES: Array[String] = ["Cacciatore", "Specialista", "Stratega", "Corvo", "Palombaro", "Cervo"]
 const MARKS: String = "res://art/tamer/gear/checks.json"
-## Quanti triangoli può avere vestito di tutto punto, e quante combinazioni ci sono (ogni posto è pieno, tranne la testa).
-const MOST_TRIANGLES: int = 11000
+## Quante combinazioni ci sono (ogni posto è pieno, tranne la testa).
 const COMBINATIONS: int = 1920
-## Il primo movimento dopo la caduta, nell'elenco di _check_coat.
-const AFTER_FALL: int = 10
 
 # Cosa indossa in ogni posto: il nome del set (vuoto = niente).
 var _worn: Array[StringName] = [&"hat", &"hat", &"hat", &"hat", &"hat"]
@@ -418,19 +415,11 @@ func _meet(figure: Array, met: Dictionary[String, bool]) -> void:
 
 
 func _check_cloth() -> void:
-	_read_acts()
-	var only: Vector2i = _acts
 	var figures: Array[Array] = _figures()
 	var slice: String = _option("--slice=", "1/1")
 	print("%d figure: ogni pezzo con ogni pezzo degli altri posti" % figures.size())
 	for k: int in figures.size():
 		if k % slice.get_slice("/", 1).to_int() == slice.get_slice("/", 0).to_int() - 1:
 			_mixed.assign(figures[k])
-			# Dopo la caduta riparte da in piedi: da terra nel gioco non ci si rialza di corsa.
-			var groups: Array[Vector2i] = [Vector2i(0, AFTER_FALL), Vector2i(AFTER_FALL, 999)]
-			if only.y < 999:
-				groups = [only]
-			for acts: Vector2i in groups:
-				_acts = acts
-				_check_coat(0)
+			_check_coats(0)
 	_mixed.clear()

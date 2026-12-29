@@ -1,6 +1,7 @@
 """Il forno dei pezzi di equipaggiamento: quelli che il gioco monta addosso al domatore (TamerOutfit).
 
     python3 tools/gear_bake.py                 sforna art/tamer/gear/ e data/tamer/gear/ (poi si importa)
+    python3 tools/gear_bake.py --point         solo le mani che indicano (la mappa), sui fogli già sfornati: un minuto
     python3 tools/gear_bake.py --check=1/4     una fetta di tutte le combinazioni: montate dai pezzi sono quelle intere?
 
 Un pezzo non è sempre uguale: cambia un po' secondo cosa ha vicino (la manica è più magra sotto una mantella, i capelli
@@ -21,6 +22,7 @@ import numpy as np
 from PIL import Image
 
 import gear_sets as gs
+import tamer_base as tb
 import tamer_gear as tg
 import tamer_model as tm
 import tamer_wardrobe as tw
@@ -209,7 +211,7 @@ PIECE = """[gd_resource type="Resource" script_class="GearPieceData" format=3]
 [ext_resource type="Script" path="res://scripts/resources/gear_piece_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://%s.glb" id="2"]
 [ext_resource type="Texture2D" path="res://%s.png" id="3"]
-
+%s
 [resource]
 script = ExtResource("1")
 slot = %d
@@ -217,7 +219,7 @@ family = &"%s"
 title = "%s"
 model = ExtResource("2")
 cloth = ExtResource("3")
-closed_back = %s
+closed_back = %s%s
 needs = [%s]
 """
 
@@ -231,7 +233,62 @@ def write_piece(stem, slot, family, title, piece, cloth, clips):
     tw.write_texture("%s/%s.png" % (ART, stem), cloth)
     told = lambda rule: "{%s}" % ", ".join('%d: PackedStringArray(%s)' % (SLOTS.index(s), ", ".join('"%s"' % n for n in who)) for s, who in rule.items())
     needs = ", ".join("[%s]" % ", ".join(map(told, rules)) for rules in piece.needs)
-    tw.write("%s/%s.tres" % (DATA, stem), (PIECE % ("%s/%s" % (ART, stem), "%s/%s" % (ART, stem), slot, family, title, str(slot == SLOTS.index("legs") and family in tw.CLOSED_BACK).lower(), needs)).encode())
+    points = slot == SLOTS.index("arms")
+    also = '[ext_resource type="PackedScene" path="res://%s/%s_point.glb" id="4"]\n' % (ART, stem) if points else ""
+    tw.write("%s/%s.tres" % (DATA, stem), (PIECE % ("%s/%s" % (ART, stem), "%s/%s" % (ART, stem), also, slot, family, title, str(slot == SLOTS.index("legs") and family in tw.CLOSED_BACK).lower(),
+                                                      '\npointing = ExtResource("4")' if points else "", needs)).encode())
+
+
+# La mano che indica: l'indice teso, le altre dita chiuse sotto il palmo (come FINGERS di tamer_base: quanto piega ogni nocca).
+POINTING = ((3, 7, 5), (66, 92, 62), (70, 94, 64), (72, 96, 66))
+
+
+def write_pointing(who, corners, wide, tall):
+    """La destra di un paio di guanti mentre indica (il puntatore della mappa): le stesse parti, sulla stoffa del pezzo."""
+    worn = dict(USUAL, arms=who)
+    m, usual = built(worn), tb.FINGERS
+    tb.FINGERS = tuple(f[:4] + (bend,) for f, bend in zip(usual, POINTING))
+    bent = built(worn)
+    tb.FINGERS = usual
+    assert len(m.pos) == len(bent.pos) and (m.part_of == bent.part_of).all(), "la mano che indica non ha le stesse parti"
+    bent.local = m.local
+    wrist = m.names.index("handR")
+    piece = Piece(m)
+    held = np.where(m.joints[bent.tris] == wrist, m.amounts[bent.tris], 0).sum(axis=2).min(axis=1) > .5
+    for k, (own, sheet) in sorted({k: (own, sheet) for own, sheet, k, _tris in scraps(m, worn).values()}.items()):
+        mine = held & (m.part_of[bent.tris[:, 0]] == k)
+        if mine.any():
+            assert own == ("arms", who), "la mano è di un altro pezzo: %s" % (own,)
+            piece.add(bent, bent.tris[mine], k, corners[sheet], m.parts[k]["px"], wide, tall, [])
+    piece.close()
+    blank = io.BytesIO()
+    Image.new("RGB", (1, 1)).save(blank, "PNG")
+    write_glb(os.path.join(tw.HOME, ART, "%s_arms_point.glb" % who), piece, blank.getvalue(), {}, tm.FPS, skinned=False)
+    tw.write_new("%s/%s_arms_point.glb.import" % (ART, who), tw.GLB_IMPORT)
+    print("%-16s %5d triangoli, la mano che indica" % (who, len(piece.tris)), flush=True)
+
+
+def layout(slot, sizes):
+    """Dove stanno i teli di un pezzo sul suo foglio: {firma: (x, y)}, larghezza, altezza."""
+    wide = CELL * 2 if slot == "body" else CELL // 2 if slot == "scarf" else CELL
+    corners, tall = pack(sizes, wide)
+    return corners, wide, next(t for t in (64, 128, 256, 384, 512, 9999) if t >= tall)
+
+
+def point(pool):
+    """Solo le mani che indicano: i teli stanno dove li ha messi l'ultima sfornata."""
+    sizes = {}
+    for worn, parts in pool.imap_unordered(sized, contexts(), 4):
+        for sheet, size in parts.items():
+            sizes.setdefault(worn["arms"], {})[sheet] = size
+    for who in CHOICES["arms"]:
+        write_pointing(who, *layout("arms", sizes[who]))
+
+
+def sized(worn):
+    """Quanto sono grandi i teli di quello che ha sulle braccia (gira in un processo a parte)."""
+    m = built(worn)
+    return worn, {sheet: tuple(np.array(m.parts[k]["px"]) + 2) for own, sheet, k, _t in scraps(m, worn).values() if own[0] == "arms"}
 
 
 def write_wardrobe():
@@ -301,9 +358,7 @@ def bake(pool):
         for who in [slot] if slot in ("body", "scarf") else [w for w in CHOICES[slot] if w]:
             mine = sorted((f for f in about if about[f][0] == (slot, who)), key=order)
             sizes = {about[f][1]: (cuts[about[f][1]].shape[1], cuts[about[f][1]].shape[0]) for f in mine}
-            wide = CELL * 2 if slot == "body" else CELL // 2 if slot == "scarf" else CELL
-            corners, tall = pack(sizes, wide)
-            tall = next(t for t in (64, 128, 256, 384, 512, 9999) if t >= tall)
+            corners, wide, tall = layout(slot, sizes)
             stem = slot if slot in ("body", "scarf") else "%s_%s" % (who, slot)
             if tall > CELL:
                 raise SystemExit("Il tessuto di %s non ci sta." % stem)
@@ -315,6 +370,8 @@ def bake(pool):
             title = {"body": "Il corpo", "scarf": "La sciarpa"}.get(slot) or tg.PIECES[stem][0]
             write_piece(stem, -1 if slot in ("body", "scarf") else SLOTS.index(slot), who, title, piece, sewn(cuts, corners, wide, tall), clips if slot == "body" else {})
             print("%-16s %5d triangoli, %3d parti, foglio %dx%d" % (stem, len(piece.tris), len(mine), wide, tall), flush=True)
+            if slot == "arms":
+                write_pointing(who, corners, wide, tall)
             if slot == "scarf":
                 pool.map(scarf_of, [(color, set(sizes), corners, wide, tall) for color in tw.SCARVES], 1)
     import gear_pictures
@@ -346,6 +403,8 @@ def main():
     with Pool(max(1, (os.cpu_count() or 4))) as pool:
         if part and part[0]:
             sys.exit(1 if check(pool, int(part[0][1]), int(part[0][2])) else 0)
+        if "--point" in sys.argv:
+            return point(pool)
         bake(pool)
 
 

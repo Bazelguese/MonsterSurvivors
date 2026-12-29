@@ -9,7 +9,6 @@ title = "Apicoltore"
 phrase = "Un alveare di paglia per cappello, con la porta accesa e il miele che cola."
 color = Color(1.000, 0.702, 0.039, 1)
 face = ExtResource("face")
-of_class = false
 head_file = "res://data/tamer/pieces/head_bees.tres"
 hands_file = "res://data/tamer/pieces/hands_bees.tres"
 dress_file = "res://data/tamer/pieces/dress_bees.tres"

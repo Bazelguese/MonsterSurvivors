@@ -48,6 +48,16 @@ static func shape_of(worn: Array[GearPieceData], layer: int) -> Array:
 	return whole
 
 
+## La mano destra mentre indica, coi guanti che ha, come starebbe in piedi: punti, normali, triangoli e tessuto.
+static func pointing(worn: Array[GearPieceData]) -> Array:
+	var layer: int = GearPieceData.Slot.ARMS + 2
+	var made: Node = worn[layer].pointing.instantiate()
+	var arrays: Array = (made.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_arrays(0)
+	made.free()
+	arrays[Mesh.ARRAY_TEX_UV] = _on_sheet(worn[layer], _corner(layer)) * (arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+	return arrays
+
+
 ## Fin dove arriva in alto un pezzo, in piedi come l'ha fatto il forno.
 static func top_of(piece: GearPieceData) -> float:
 	var top: float = 0.0
@@ -125,6 +135,11 @@ static func _families(worn: Array[GearPieceData]) -> Array[StringName]:
 	return out
 
 
+# Dal foglio di un pezzo al foglio intero.
+static func _on_sheet(piece: GearPieceData, corner: Vector2i) -> Transform2D:
+	return Transform2D(0.0, Vector2(piece.cloth.get_size()) / Vector2(GRID * CELL), 0.0, Vector2(corner) / Vector2(GRID * CELL))
+
+
 static func _corner(k: int) -> Vector2i:
 	var cell: int = k if k == 0 else k + 1
 	return Vector2i(cell % GRID.x, cell / GRID.x) * CELL
@@ -159,7 +174,7 @@ static func _add(whole: Array, piece: GearPieceData, shown: PackedByteArray, cor
 	var points: int = part[Mesh.ARRAY_VERTEX].size()
 	var spots: PackedVector2Array = part[Mesh.ARRAY_TEX_UV]
 	var index: PackedInt32Array = part[Mesh.ARRAY_INDEX]
-	var place: Transform2D = Transform2D(0.0, Vector2(piece.cloth.get_size()) / Vector2(GRID * CELL), 0.0, Vector2(corner) / Vector2(GRID * CELL))
+	var place: Transform2D = _on_sheet(piece, corner)
 	for id: int in ARRAYS + [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
 		if whole[id] == null:
 			whole[id] = part[id].slice(0, 0)

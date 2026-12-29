@@ -15,6 +15,8 @@ enum Slot { HEAD, SHOULDERS, CHEST, ARMS, LEGS }
 @export var cloth: Texture2D
 ## Solo per le gambe: dietro non c'è lo spacco, le due falde sono una stoffa sola fino all'orlo.
 @export var closed_back: bool = false
+## Solo per le braccia: la mano destra mentre indica, sullo stesso tessuto (il puntatore della mappa).
+@export var pointing: PackedScene
 ## Per ogni parte del modello le sue regole: basta che ne valga una. Una regola è {posto: set che ci possono stare}.
 @export var needs: Array = []
 
