@@ -38,7 +38,7 @@ class Clip:
     def open(self, n):
         self.close()
         self.p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", "%.5f" % ((n + 0.25) / FPS), "-i", self.path, "-f", "rawvideo", "-pix_fmt", "rgb24",
-                                   "-s", "%dx%d" % (W, H), "-"], stdout=subprocess.PIPE, bufsize=W * H * 3 * 2)
+                                   "-s", "%dx%d" % (W, H), "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=W * H * 3 * 2)
         self.at, self.keep = n - 1, {}
 
     def get(self, n):
@@ -114,8 +114,8 @@ def picture(clips, cut, k):
         light *= smooth(k / fi)
     if fo and k > length - fo:
         light *= smooth((length - k) / fo)
-    if light < 0.995:
-        img = (img * light).astype(np.uint8)
+    if abs(light - 1.0) > 0.005:
+        img = np.clip(img * light, 0, 255).astype(np.uint8)
     return img
 
 
@@ -138,6 +138,11 @@ def text_layer(text):
         sd.text((x, y), c, font=f, fill=255, anchor="ls")
         draw.text((x, y), c, font=f, fill=text.get("color", (240, 230, 210)) + (255,), anchor="ls")
         x += w
+    if text.get("line"):  # la striscia di sciarpa sotto al nome, come nel titolo del gioco
+        left = x - sum(widths)
+        top = [(left + sum(widths) * 0.84 * k / 12, y + 40 + (-4, 2, -1, 3, 0, -3, 1, 2, -2, 1, 0, 2, 7)[k]) for k in range(13)]
+        low = [(px, py + (15 if k < 12 else 2)) for k, (px, py) in enumerate(top)]
+        draw.polygon(top + low[::-1], fill=(224, 150, 40, 255))
     shade = shade.filter(ImageFilter.GaussianBlur(22))
     a = np.clip(np.asarray(shade).astype(float) * 1.7, 0, 215).astype(np.uint8)
     back = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -214,6 +219,10 @@ def sound(folder, music, total):
             end = keys[i + 1][0] if i + 1 < len(keys) else cut["to"]
             ln = (end - b) * BAR + 0.12
             a = read_audio(os.path.join(folder, cut["clip"] + ".avi"), s / FPS, ln)
+            # Le riprese escono pianissimo (il volume generale del gioco e' basso): ognuna si porta allo stesso livello, `sound` lo regola.
+            loud = np.sqrt(np.mean(a ** 2)) + 1e-6
+            a *= 10 ** (-17 / 20) / max(loud, 10 ** (-50 / 20))
+            a = np.tanh(a)
             f = int(0.012 * RATE)
             a[:f] *= np.linspace(0, 1, f)[:, None]
             f = min(int(0.12 * RATE), len(a))
@@ -238,7 +247,7 @@ def part(args, lo, hi, path):
     clips = {c["clip"]: Clip(os.path.join(args.riprese, c["clip"] + ".avi")) for c in CUTS if c["clip"]}
     layers = [text_layer(t) for t in TEXTS]
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
-                          "-c:v", "libx264", "-preset", "fast", "-crf", "15", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
+                          "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
     for n in range(lo, hi):
         p.stdin.write(frame(clips, layers, n).tobytes())
     p.stdin.close()

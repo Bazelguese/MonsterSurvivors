@@ -7497,3 +7497,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte, misure e come provarla: `docs/superpowers/plans/2026-12-28-canyon-k4b-scelte-di-claude.md`. Il prossimo passo del canyon è K5.
 - **Unito il ramo principale una seconda volta, a lavoro finito** (554852fe: otto mostri nuovi, frutti, carte dove si gioca). Adattato: in `nearest_enemy_position` il punto da cui parte il colpo va dopo il parametro nuovo della falena; le mosse contate sono 133; le sagome viola si controllano anche sulle otto linee nuove, e chi tira anche sul barracuda (canyon 372 controlli su 372).
 - **Dopo l'unione:** senza mappa le impronte sono ancora sette uguali su otto; il giro dell'orda costa dal 4 al 9% in meno del ramo principale (300 e 2000 nemici al guado). Aperto: coi frutti, i colpi che saltano, inseguono, riappaiono, scattano dalla guardia o vengono da un compagno scelgono chi colpire senza guardare le rocce.
+
+## 2026-12-29 — Il gioco si chiama Providence, e il trailer per gli amici
+
+- **Nome** (deciso da Davide): Providence nel titolo e nel nome del progetto. Opzioni, collezione e registri restano nella cartella di prima. `docs/DESIGN.md` ha ancora il nome vecchio nel titolo: va chiesto prima di toccarlo.
+- **Trailer, prima versione:** 79 secondi, 1920x1080 a 60 fotogrammi, tre frasi ("Erano come i tuoi.", "Ferma il tempo.", "Riportali indietro.") e il titolo. Tutto girato dentro il gioco, in una copia usa e getta; musica nuova fatta con gli strumenti del forno, i tagli cadono sulle battute. Copioni in `docs/bozze/trailer/`, il video non sta nel repository.
+- Fuori dal trailer: la metà vita dei boss e la maschera che si apre.
+- **Provato:** `test_title` 36 su 36 con lo schermo, `test_start_scene` 40 su 40.
+- **Aperto:** il giudizio di Davide su ritmo, ordine, frasi e musica (Claude non può ascoltarla). Su Steam c'è già un altro "Providence", non ancora uscito: per gli amici non conta, per una pagina Steam sì.

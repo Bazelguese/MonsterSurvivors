@@ -1,6 +1,6 @@
 # Il trailer (2026-12-29)
 
-Da far vedere agli amici: 16:9, circa 77 secondi, tre frasi e il titolo. Il video non sta nel repository. Scaletta: `docs/superpowers/specs/2026-12-29-trailer-design.md`.
+Da far vedere agli amici: 16:9, 79 secondi, tre frasi e il titolo. Il video non sta nel repository. Scaletta: `docs/superpowers/specs/2026-12-29-trailer-design.md`.
 
 Tutto si gira in una **copia usa e getta** del progetto, mai qui:
 

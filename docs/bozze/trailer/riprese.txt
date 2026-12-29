@@ -1,4 +1,5 @@
-TRWIN=170-700,2700-3200 lake res://scenes/tests/test_questions.tscn --tour --alone
+TRWIN=170-700 lake res://scenes/tests/test_questions.tscn --tour --alone
+TRWIN=2990-3400 luna res://scenes/tests/test_questions.tscn --tour --alone
 - focus res://trailer/wood.tscn --take=focus --hour=1 --aims=4:-3.5,2.5:-2.5,4.5:-1
 - back res://trailer/wood.tscn --take=back --hour=0
 - walk res://trailer/wilds.tscn --take=walk --side=20
