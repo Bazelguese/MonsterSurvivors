@@ -7210,3 +7210,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - **Fatto**: 12 mostri nuovi con le ossa e i 21 movimenti nella vetrina (`scenes/tests/test_rig.tscn`, Tab cambia mostro; sono in fondo), più la vespa del gruppo 10. Ogni linea rimandata a correggere almeno una volta dopo averla guardata a fotogrammi (lingua che usciva dietro la mandibola, zampe squadrate, fulmini tagliati dritti, palpebre a toppa). Controlli della vetrina tutti passati.
 - **Aperto**: il giudizio di Davide sul video; poi planaria, fregata, ragno; gruppi 11 e 12; EL3 degli élite.
+
+## 2026-12-29 — Gruppo 10 degli scheletri: vespa, planaria, fregata, ragno; e la megattera
+
+- **Fatto**: 15 mostri con le ossa e i 21 movimenti nella vetrina, coi controlli tutti passati. Rifatti dopo averli guardati: la vela e il colpo del ragno 3 (era un rettangolo tirato), la fiammata della fregata 3, le teste della planaria 3 che coprivano l'occhio, gli effetti d'acqua della megattera (quadretti troppo grossi).
+- **Forno**: opzione `ASIDE` in `tools/rig_core.py` per gli effetti dipinti grandi. Le ricette che non la usano escono identiche (riprovato con chitone 1).
+- **Aperto**: il giudizio di Davide sui due video (gruppi 9 e 10); poi granchio, ratto canguro, serpente, geco, stella canestro; EL3 degli élite.
