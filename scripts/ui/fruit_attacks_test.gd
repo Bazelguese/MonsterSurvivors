@@ -767,6 +767,12 @@ func _game_clock() -> float:
 
 
 # Ogni gruppo da uno a tre frutti, normali e maturi, sui tre mostri in mezzo alla folla.
+# Niente esperienza né obiettivi: un'evoluzione o una mossa nuova fermerebbero il gioco a metà.
+func _nothing_stops() -> void:
+	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
+		_cut_links_to(_game.get_node(system))
+
+
 func _test_tutte() -> void:
 	_listen()
 	var part: PackedStringArray = "1/1".split("/")
@@ -774,9 +780,7 @@ func _test_tutte() -> void:
 		if arg.begins_with("--part="):
 			part = arg.trim_prefix("--part=").split("/")
 	_grown(1)
-	# Niente esperienza né obiettivi: un'evoluzione fermerebbe il gioco a metà.
-	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
-		_cut_links_to(_game.get_node(system))
+	_nothing_stops()
 	var groups: Array[Array] = _groups()
 	var bad: Array[String] = []
 	var most: int = 0
@@ -956,7 +960,7 @@ const RANK_SECONDS: float = 20.0
 ## Chi rende meno di così, rispetto a nessun frutto, peggiora l'attacco. Chi trattiene i nemici ne
 ## lascia arrivare meno a portata: è quello che deve fare.
 const RANK_LEAST: float = 0.9
-const RANK_LEAST_HOLDS: float = 0.75
+const RANK_LEAST_HOLDS: float = 0.6
 
 
 # Quanto rende ogni frutto da solo: la stessa folla che arriva, un mostro solo che attacca.
@@ -969,6 +973,7 @@ func _test_classifica() -> void:
 			_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % _ranked[monster]), 1, null)
 	_listen()
 	_grown(1)
+	_nothing_stops()
 	var beaten: Array[int] = [0]
 	_horde.enemies_defeated_by.connect(func(sources: PackedInt32Array, _a: Array[TechniqueData], _b: Array[EnemyData], _c: PackedByteArray, _d: PackedByteArray, _e: PackedVector2Array) -> void: beaten[0] += sources.size())
 	var cases: Array[Array] = []

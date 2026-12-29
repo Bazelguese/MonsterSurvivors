@@ -40,7 +40,7 @@ FRUITS = {
         {"size": 3, "pace": 0.45, "damage": 3, "interval": 1.5, "duel_amount": 15}),
     "dattilografo": ("Dattilografo", "BUILD", "HITS", "sono minuscoli e velocissimi", "cinque colpetti: le percentuali si tirano due volte", {},
         {"size": 0.6, "pace": 1.8, "damage": 0.7, "interval": 0.35, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 2},
-        {"size": 0.5, "pace": 1.8, "damage": 0.55, "interval": 0.2, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 3}),
+        {"size": 0.6, "pace": 1.8, "damage": 0.55, "interval": 0.2, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 3}),
     "mangostanco": ("Mangostanco", "BUILD", "TIRED", "si caricano: più aspettano, più sono grossi", "+20 danni, ma in quel turno non interviene", {},
         {"interval": 1.5, "wait_growth": 1.5, "duel_amount": 20}, {"interval": 1.5, "wait_growth": 3, "duel_amount": 30}),
     "pompelmotore": ("Pompelmotore", "BUILD", "STREAK", "sono sempre più rapidi, se non si ferma", "+4 per ogni giro di fila che attacca, fino a +20", {},

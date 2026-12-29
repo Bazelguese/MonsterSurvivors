@@ -7143,3 +7143,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide** su F3 (tutti e 45 i frutti): "Tutti ok, ora i mostri nuovi".
 - **Fatto**: il piano per far mangiare i frutti a falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone (`docs/superpowers/plans/2026-12-29-frutti-gli-otto-mostri-nuovi.md`). Solo carta: nel gioco non è cambiato niente.
 - Aperto: il suo sì al piano, e se i colpi di sfinge e coniglio possono partire dal domatore. Albiscossa resta com'è.
+
+## 2026-12-29 — Frutti: anche gli otto mostri nuovi ("Approvo, costruisci")
+
+- **Fatto**: falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone mangiano tutti e 45 i frutti, nell'orda e nel duello. Ognuno col suo colpo che vola, il suo raggio, e i suoi due disegni addosso al boss. I colpi di sfinge e coniglio partono dal domatore. Adesso i frutti li mangiano tutti e sedici i mostri del gioco.
+- **Resta di ognuno il suo carattere**: la falena segna chi ha meno presagi (uno per attacco, non per ogni occhio in più), lo scarabeo caldo colpisce più largo, la sfinge risponde ancora a chi tocca il domatore.
+- **Per provarli**: F5 in partita o nel duello di prova, 1-9 un frutto, Q pagina, E il mostro dopo, X svuota.
+- **Corretto dalla revisione indipendente**: lo scarabeo pieno di calore con Mangostanco o Fragolosa colpiva mezzo schermo; quattro piccolezze (elenco nelle scelte). Misurando: coi raggi lunghi in otto copie una parte non si disegnava; Dattilografo maturo al lombrico toglieva invece di dare.
+- **Verificato**: tutte le coppie e un sesto delle terne su tre squadre nuove, tutte le coppie nel duello, quello che resta sul campo coi due boss, tre partite intere nell'arena e una nella brughiera, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_eight` nuova.
+- **Trovato, non dei frutti**: `test_lion` ("il terzo stato lo manda a terra") ogni tanto fallisce anche sul ramo principale: non toccato.
+- Aperto: il giudizio di Davide sugli otto mostri (e su Albiscossa). Poi, col suo sì, F4 (i modelli).

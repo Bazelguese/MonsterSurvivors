@@ -12,6 +12,9 @@
 - Braccio destro (la passiva della sfinge) usa il colpo coi frutti, ma non conta come un attacco: non carica Pompelmotore né Dattilografo — una riga.
 - I colpi sono più piccoli di come li diceva il piano (falena, scarabeo, sfinge, squalo, leone): visti nel gioco erano più grandi dei mostri — numeri.
 
+- Dattilografo maturo: colpi grandi come da normale (0,6 invece di 0,5). Al lombrico rendeva meno di nessun frutto — un numero.
+- Falena e sfinge coi frutti che attraversano i nemici fanno 80 volte il loro attacco di partenza, che ne prende uno solo: in assoluto battono quanti ne batte il furetto, quindi non le ho frenate — numeri, da guardare in F6.
+
 ## Nel disegno
 
 - I vetri del lombrico coi frutti sono di vetro affumicato, più scuri di quelli del duello: tanti insieme diventavano una macchia bianca.
