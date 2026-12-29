@@ -23,6 +23,7 @@ const NAME_TALL: float = 168.0
 const NAME: int = 124
 const NAME_ROOM: float = 640.0
 const ABOUT: int = 36
+const ABOUT_END: float = 1866.0
 const PANEL_TOP: float = 330.0
 const PANEL_LOW: float = 930.0
 const LINES_AT: Vector2 = Vector2(950.0, 384.0)
@@ -191,7 +192,8 @@ func texts() -> Array[Array]:
 	var one: Entry = _all[_cursor]
 	var big: int = Enamel.fit(one.name, NAME, NAME_ROOM)
 	out.append([one.name, big, NAME_AT + Vector2(64.0, NAME_TALL * 0.5 + big * 0.3), colors.paper])
-	out.append([one.about, ABOUT, NAME_AT + Vector2(64.0 + Enamel.wide(one.name, big) + 34.0, NAME_TALL * 0.5 + big * 0.3), colors.paper])
+	var beside: float = NAME_AT.x + 64.0 + Enamel.wide(one.name, big) + 34.0
+	out.append([one.about, Enamel.fit(one.about, ABOUT, ABOUT_END - beside), Vector2(beside, NAME_AT.y + NAME_TALL * 0.5 + big * 0.3), colors.paper])
 	_fill(out, one.rows, LINES_AT, LINES_ROOM, PANEL_LOW - 24.0, LINE_GAP, LINE_SIZES)
 	return out
 

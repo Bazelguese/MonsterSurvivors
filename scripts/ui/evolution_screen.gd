@@ -291,10 +291,13 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 		_news.append(["Nessuna firma nuova a questo stadio", Enamel.CONFIG.paper])
 	for technique: TechniqueData in signatures:
 		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
-		_news.append(["Firma nuova: %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""], Enamel.CONFIG.bright])
-		# Coi colpi legati, il loro carattere.
+		# Coi colpi legati, il loro carattere; con due firme insieme (chi salta uno stadio) c'è posto solo per il nome.
 		var character: String = MoveChoice.character_line(technique, links_config)
-		if character != "":
+		var is_many: bool = signatures.size() > 1
+		if is_many and character != "":
+			numbers += (" · " if numbers != "" else "") + technique.character.display_name
+		_news.append(["Firma nuova: %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""], Enamel.CONFIG.bright])
+		if character != "" and not is_many:
 			_news.append([character, Enamel.CONFIG.paper])
 	_board.set_change(data.name_at(from_stage), data.sprite_at(from_stage), data.name_at(to_stage), data.sprite_at(to_stage), _tones(), to_stage + 1, data.stages.size(), "Come ci è arrivato: %s" % how, _stats_text().split(" ")[0])
 	_path_index = 0

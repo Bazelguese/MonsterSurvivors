@@ -7014,6 +7014,47 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Giudizio di Davide, 2026-12-29, visti i tre video: "Belli".
 - **Resta**: i nomi delle linee nuove (li sceglie lui) e gli fps sul suo PC con le ossa accese e spente (F1, F6).
 
+## 2026-12-28 — La falena, il primo dei 28 mostri che mancano ("Sì devono esserci tuttii")
+
+- **Fatto**: Lumarva, Crisalume e Nefalena sono nel gioco: squadra, folla, élite, patto, duello, difesa, brughiera. Con lei le prime due mosse che contano i presagi (Doomlight e Harbinger, ora le mosse sono 118) e tre passive.
+- **Fatto, serve a tutti quelli dopo**: l'orda regge 127 figure diverse invece di 31; la scelta del mostro mostra otto creature e scorre; due elementi in difesa, nei testi e nei sorteggi; il tasto J sceglie l'elemento di Assalto e Stuzzica; impronte e domande del lago per la linea nuova. I dati di una linea li scrive `tools/line_data.py`, i disegni `tools/vfx_new_lines.py`.
+- **Cambiato rispetto a prima**: scegliendo la classe senza nessun mostro, Esc non faceva niente; ora torna ai mostri. Il bruco ha una corsa nuova, a molla: strisciando non teneva il passo del domatore.
+- **Le prove** con l'elenco degli otto mostri scritto a mano ora leggono il roster (`RosterLines`), così ogni linea nuova viene provata da sola.
+- **Rosse da prima, corrette**: `test_monster_data` non sapeva dei gesti delle otto mosse miste (i gesti di Fuoco, Aria e Metallo ora li comprendono).
+- **Ballano da un lancio all'altro**: "entrati, attaccano" di `test_zones_checks --only=war` (fra 60 e 80, il limite è 60) e Assalto in `test_common_moves`; rilanciate passano.
+- Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti". Poi scarabeo, barracuda e sfinge insieme.
+
+## 2026-12-28 — Scarabeo, barracuda e sfinge: finito il primo gruppo
+
+- **Fatto**: Bracolo, Bobinotto e Scolpino coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, brughiera, impronte, domande sul lago. Sei firme nuove (Heatseeker, Fire Lily, Coil Shot, Tide Cannon, Gatekeeper, Khamsin: ora le mosse sono 124) e nove passive.
+- **Novità di gioco**: le riserve (calore, anelli, sigilli), che si riempiono giocando in un certo modo e che le firme spendono; gli enigmi della sfinge, nell'orda a tempo e nel duello uno a giro.
+- **Scelto da Claude, da dire a Davide**: i livelli che nelle schede mancavano (Ironclad 9, Static Pulse 11, Ground Pound 9, Second Wind dopo 6 enigmi, Upheaval dopo 60 nemici a terra); il barracuda impara una mossa per livello (Ball Lightning 2, Live Wire 7, Jump Start 10); Khamsin coi tre sigilli è larga il 60% in più e non il doppio, perché copriva tutto lo schermo.
+- **Corretto per strada**: una mossa in coda che non poteva più partire lasciava il mostro bloccato; il Raduno mescolava due linee dello stesso elemento; il posto in sella leggeva una tabella sbagliata; chi ha le ali ma cammina ora arriva alle sporgenze; la prova di Assalto che ballava dipendeva da una passiva.
+- **Corse nuove o ritoccate**: Bracolo, Fornacio, Bobinotto e Scolpino, perché tengano il passo del domatore.
+- **Misurato** nel duello: 85% con lo scarabeo e due compagni fragili, 98-100% gli altri (tabella in `DESIGN.md`).
+- **Rosse da prima, sistemate**: i quattro controlli del rallentatore di `test_duel_moments` leggevano i numeri di prima della camera sempre in movimento.
+- **Unito il ramo principale** con la revisione delle ossa: tenute le sue pose, rimesse sopra le corse che reggono il passo del domatore. Dati della notte nel Bosco rifatti coi mostri nuovi. Sulla mappa due nomi che si incastravano ora si spostano insieme.
+- Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti".
+- **Secondo gruppo (coniglio, leone, lombrico, squalo)**: scritta la pagina nella wiki coi numeri, le passive e i livelli che mancavano; copia in `docs/nuovo_sistema/`.
+- Risposta di Davide, lo stesso giorno: "Sì, costruiscili".
+
+## 2026-12-28 — Squalo, lombrico, coniglio e leone: finito il secondo gruppo
+
+- **Fatto**: Martellotto, Lombrillo, Corteccino e Gemmaleo coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, guardiani della brughiera e del Bosco, impronte, domande sul lago, habitat di "Chi ti segue?". Otto firme nuove (Pile Driver, Full Throttle, Buried Bolt, Glass Quake, Peekaboo, Last Laugh, Make a Wish, Lion's Tooth), Bodyguard fra le mosse di corpo (ora le mosse sono 133) e dodici passive.
+- **Novità di gioco**: la pressione dello squalo, gli anelli di vetro che si accendono correndo, il sorriso del coniglio, i semi del leone che diventano un prato di denti di leone; mosse che danno un colpo a testa a nemici scelti; un mostro che nel duello prende il colpo al posto di un altro; una passiva che fa agire chi entra dalla riserva.
+- **Scelto da Claude, da dire a Davide**: tutto il prato conta come una cosa sola per le mosse che contano le cose in campo; Make a Wish che apre la raffica semina la metà in più; Entrata di scena lancia la mossa come a riserva piena, senza spenderla, e nello Specialista prende anche il bonus di chi rientra; Peekaboo usa un movimento che il coniglio aveva già, senza un disegno nuovo.
+- **Corretto per strada**: la Calamita fatta in difesa prometteva anche il colpo di un mostro che poi cadeva durante l'attacco (difetto già nel gioco): adesso quel colpo arriva. Nella schermata "Chi ti segue?" il tasto J copriva la descrizione e un nome lungo mandava fuori l'elemento.
+- **Trovato dal giro delle prove e corretto**: Last Laugh nella previsione dei colpi legati contava tutto il gruppo e non un nemico solo; nel bivacco i testi più lunghi di coniglio, leone, barracuda e sfinge uscivano dalla colonna (frasi accorciate, e "carica la batteria" o "cala la fame" non si leggono più su chi non ce l'ha); Lombrillo e Corteccino esultando uscivano dalla loro immagine; il barracuda, nel suo habitat, usciva dallo schermo in un salto.
+- **Rossa anche sul ramo principale, uguale**: `test_duel_boss_attacks -- --only=wait --part=4/4` (2 casi), da sistemare a parte. La telecamera degli interventi con 4 mostri, che era rossa, l'ha corretta il ramo principale (2026-12-28).
+- **Unita al ramo principale il 2026-12-29** (Davide: "Ok intanto unisci la pr"), con la soglia vera della tana: i mostri nuovi si vedono anche lì.
+- **Aperto nei testi**: fuori dal bivacco una mossa può ancora dire "carica la batteria" anche a chi non ha la batteria.
+- **Corse più veloci** per Martellotto, i tre lombrichi e Corteccino, perché tengano il passo del domatore.
+- **Misurato** nel duello: tabella in `DESIGN.md`.
+- **Tre partite automatiche intere** nella brughiera, una per classe, coi mostri nuovi: tutte vinte (duello in 4, 6 e 11 giri), nessun errore. Senza mappa e con gli stessi nemici l'orda dà le impronte del ramo principale.
+- **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
+- **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
+- **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
+
 ## 2026-12-29 — Il Coro, passo C5: nella tana
 
 - Davide sugli attacchi (C4): "Sì", si passa alla tana.

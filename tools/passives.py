@@ -91,6 +91,81 @@ PASSIVES = {
     "debito_di_sangue": ("Debito di sangue", "BLOOD_DEBT",
         "Se il Focus non basta per una sua mossa, il resto lo paghi tu in vita. Mai fino a morire.",
         "se il Focus non basta, il resto lo paghi tu in vita. Mai fino a morire.", {"heal_fraction": 0.006, "duel_amount": 0.006}),
+    "presagio_contagioso": ("Presagio contagioso", "OMEN_PASSES",
+        "Se un nemico cade col presagio addosso, il presagio passa al più vicino che non ce l'ha.",
+        "Doomlight lascia una tacca di presagio invece di spenderle tutte.", {"duel_count": 1}),
+    "lesto": ("Lesto", "QUICK",
+        "La sua prima mossa senza danno di ogni raffica non occupa un posto in coda.",
+        "la sua prima mossa senza danno del giro non costa un'azione.", {}),
+    "passaparola": ("Passaparola", "WORD_OF_MOUTH",
+        "Quando fa reagire un nemico, i vicini prendono il segno appena consumato.",
+        "dopo una sua reazione sul boss resta il segno della mossa che l'ha fatta.", {"radius": 4.0}),
+    "corazza_rovente": ("Corazza rovente", "HOT_ARMOR",
+        "Col calore oltre la metà, chi lo tocca prende fuoco.",
+        "con almeno tre tacche di calore, se il boss colpisce lui prende uno strato di bruciatura.",
+        {"radius": 0.6, "interval": 0.5, "duel_count": 3}),
+    "ci_penso_io": ("Ci penso io", "COVERS",
+        "Se un élite mira un compagno vicino con un elemento a cui lui resiste, il colpo va su di lui.",
+        "se resiste al colpo il boss punta lui al posto del compagno, una volta per turno.", {"radius": 10.0}),
+    "goloso": ("Goloso", "DEVOURER",
+        "La sua mossa toglie uno stato a chi colpisce ed è di nuovo pronta. Una volta per raffica.",
+        "la sua mossa toglie uno stato al boss e non costa Focus. Una volta per giro.", {}),
+    "ultimo_colpo": ("Ultimo colpo", "LAST_RING",
+        "Speso l'ultimo anello scatta in un posto nuovo, e da lì parte un Coil Shot gratis.",
+        "speso l'ultimo anello parte un Coil Shot gratis. Una volta per giro.", {"speed": 30.0, "move": "signatures/coil_shot"}),
+    "risparmiatore": ("Risparmiatore", "SAVER",
+        "Dopo una raffica di due mosse, la prossima può averne quattro.",
+        "un'azione avanzata si usa al giro dopo. Una sola.", {}),
+    "idea_fissa": ("Idea fissa", "FIXATION",
+        "La mossa che usa non va in ricarica. Per usarne un'altra deve uscire o saltare una raffica.",
+        "la stessa mossa di fila non costa Focus. Per usarne un'altra deve saltare un giro.", {}),
+    "domanda_doppia": ("Domanda doppia", "TWO_ANSWERS",
+        "L'enigma ha due risposte: la facile dà un sigillo, la difficile due. Ne vale una sola.",
+        "l'enigma ha due risposte: la facile dà un sigillo, la difficile due. Ne vale una sola.", {}),
+    "braccio_destro": ("Braccio destro", "RIGHT_HAND",
+        "Se colpiscono te, tira subito una scheggia a chi è stato e gli lascia il segno.",
+        "se il boss colpisce te, a fine attacco gli tira una scheggia. Una volta per turno.",
+        {"interval": 3.0, "duel_amount": 1.0}),
+    "curioso": ("Curioso", "CURIOUS",
+        "Se in una raffica scattano due reazioni diverse, la prossima coda ha un posto in più.",
+        "la prima volta che una reazione scatta nel duello ti torna un'azione. Una per giro.", {}),
+    "stesso_tubo": ("Stesso tubo", "SAME_PIPE",
+        "Anche le mosse d'Acqua dei compagni gli danno una pressione.",
+        "anche le mosse d'Acqua dei compagni gli danno una pressione.", {"count": 1, "duel_count": 1}),
+    "testardo": ("Testardo", "HARD_HEADED",
+        "La sua seconda mossa su un nemico gli toglie la resistenza a quell'elemento, per tutti.",
+        "dalla sua seconda mossa il boss non resiste più al suo elemento, fino alla fine.", {}),
+    "sull_incudine": ("Sull'incudine", "ANVIL",
+        "A pressione piena il suo Metallo manda a terra chi è all'amo, inchiodato o stordito.",
+        "a pressione piena il Metallo avvicina alla caduta il boss trattenuto. Una volta per giro.", {}),
+    "sente_tremare": ("Sente tremare", "FEELS_TREMORS",
+        "Si accende un anello anche quando un nemico va a terra vicino, o un compagno atterra da un salto.",
+        "un anello a ogni tacca di Squilibrio del boss, e tutti quando il boss cade.", {"count": 3, "radius": 5.0}),
+    "mal_comune": ("Mal comune", "SHARED_PAIN",
+        "Se un compagno vicino sta per andare a terra, metà del colpo la prende lui. Ogni 20 secondi.",
+        "se un compagno sta per andare a terra, metà del colpo la prende lui. Una volta per turno.",
+        {"bonus": 0.5, "radius": 5.0, "interval": 20.0}),
+    "straordinari": ("Straordinari", "OVERTIME",
+        "Può usare una mossa ancora in ricarica. Dopo ricominciano tutte da capo.",
+        "può intervenire due volte nello stesso turno del boss. Al giro dopo non agisce.", {}),
+    "una_faccia_sola": ("Una faccia sola", "ONE_FACE",
+        "Fino a 2 denti tutte le sue mosse sono di Natura, da 3 tutte di Corruzione. Le firme no.",
+        "fino a 2 denti tutte le sue mosse sono di Natura, da 3 tutte di Corruzione. Le firme no.", {"duel_count": 3}),
+    "contagioso": ("Contagioso", "CONTAGIOUS",
+        "Se un nemico cade con uno stato messo da lui, lo prende il più vicino.",
+        "quando un suo stato sul boss finisce, resta il segno.", {"radius": 4.5}),
+    "anch_io": ("Anch'io", "ME_TOO",
+        "Se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per raffica.",
+        "se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per giro.", {}),
+    "basta_un_soffio": ("Basta un soffio", "ONE_BREATH",
+        "I fiori toccati da una mossa d'Aria di un compagno, o che sposta, soffiano subito e restano lì.",
+        "se un compagno usa una mossa d'Aria o spinge il boss, i semi germogliano subito.", {}),
+    "entrata_di_scena": ("Entrata di scena", "STAGE_ENTRY",
+        "Appena entra dalla riserva lancia gratis la prima delle sue mosse, come a criniera piena.",
+        "appena entra fa gratis la prima delle sue mosse, come con tutti i semi. Poi può agire.", {}),
+    "collezionista": ("Collezionista", "COLLECTOR",
+        "Un nemico con tre stati diversi addosso va a terra. Una volta sola per nemico.",
+        "il terzo stato diverso avvicina il boss alla caduta. Una volta, finché non cade.", {"duel_count": 3}),
 }
 
 # mostro: normale, normale, nascosta
@@ -103,6 +178,14 @@ WHO = {
     "lemure": ("occhio_della_tempesta", "valigia_pronta", "dormiglione"),
     "tartaruga_cyborg": ("pesca_a_strascico", "provocatore", "ne_vado_ghiotto"),
     "tasso_occhi": ("mangia_tutto", "rimbalzo", "debito_di_sangue"),
+    "falena": ("presagio_contagioso", "lesto", "passaparola"),
+    "scarabeo": ("corazza_rovente", "ci_penso_io", "goloso"),
+    "barracuda": ("ultimo_colpo", "risparmiatore", "idea_fissa"),
+    "sfinge": ("domanda_doppia", "braccio_destro", "curioso"),
+    "squalo": ("stesso_tubo", "testardo", "sull_incudine"),
+    "lombrico": ("sente_tremare", "mal_comune", "straordinari"),
+    "coniglio": ("una_faccia_sola", "contagioso", "anch_io"),
+    "leone": ("basta_un_soffio", "entrata_di_scena", "collezionista"),
 }
 
 
@@ -120,9 +203,11 @@ def file_of(name: str, numbers: dict) -> str:
     body = ["", "[resource]", 'script = ExtResource("1")', f'display_name = "{title}"', f'description = "{text}"', f'duel_text = "{duel}"']
     if "opening" in values:
         head.append(f'[ext_resource type="Resource" path="res://data/duel_openings/{values["opening"]}.tres" id="2"]')
+    if "move" in values:
+        head.append(f'[ext_resource type="Resource" path="res://data/moves/{values["move"]}.tres" id="move"]')
     body.append(f"effect = {numbers[effect]}")
     for key, value in values.items():
-        body.append('duel_opening = ExtResource("2")' if key == "opening" else f"{key} = {value}")
+        body.append('duel_opening = ExtResource("2")' if key == "opening" else 'move = ExtResource("move")' if key == "move" else f"{key} = {value}")
     return "\n".join(head + body) + "\n"
 
 
@@ -154,6 +239,8 @@ def main() -> None:
     files = {OUT / f"{name}.tres": file_of(name, numbers) for name in PASSIVES}
     for monster, names in WHO.items():
         path = ROOT / f"data/monsters/{monster}.tres"
+        if not path.exists():
+            continue  # lo scrive tools/line_data.py
         files[path] = monster_with(path.read_text(), names)
     late = [path for path, text in files.items() if not path.exists() or path.read_text() != text]
     if "--check" in sys.argv:
@@ -164,4 +251,5 @@ def main() -> None:
     print(f"{len(PASSIVES)} passive, {len(late)} file scritti")
 
 
-main()
+if __name__ == "__main__":
+    main()

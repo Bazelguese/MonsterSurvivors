@@ -30,7 +30,11 @@ func fits(monster: MonsterData, stage: int) -> bool:
 	if always.has(monster):
 		return true
 	if needs_wings:
-		return monster.floats if monster.stages.is_empty() else monster.stages[clampi(stage, 0, monster.stages.size() - 1)].floats
+		if monster.stages.is_empty():
+			return monster.floats
+		# Chi vola o galleggia, e chi ha le ali anche se di solito cammina (la sfinge).
+		return monster.stages[clampi(stage, 0, monster.stages.size() - 1)].floats \
+			or monster.body_parts_at(stage).any(func(part: BodyPartData) -> bool: return part.part == TechniqueData.BodyPart.WINGS)
 	return stage >= from_stage and stage <= to_stage
 
 

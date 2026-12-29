@@ -1,0 +1,271 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/leone_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/leone_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/leone_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/lion_puff.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/leone.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/leone.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/nature/thorn_volley.tres" id="move_thorn_volley"]
+[ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="move_puffball"]
+[ext_resource type="Resource" path="res://data/moves/air/wind_shear.tres" id="move_wind_shear"]
+[ext_resource type="Resource" path="res://data/moves/air/needlestorm.tres" id="move_needlestorm"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="move_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/air/sirocco.tres" id="move_sirocco"]
+[ext_resource type="Resource" path="res://data/moves/nature/taproot.tres" id="move_taproot"]
+[ext_resource type="Resource" path="res://data/moves/nature/fairy_ring.tres" id="move_fairy_ring"]
+[ext_resource type="Resource" path="res://data/moves/air/crosswind.tres" id="move_crosswind"]
+[ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="move_second_wind"]
+[ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="move_rend"]
+[ext_resource type="Resource" path="res://data/moves/body/stampede.tres" id="move_stampede"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="move_chomp"]
+[ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="move_feast"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="move_sproutlings"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="move_bramble_patch"]
+[ext_resource type="Resource" path="res://data/reactions/polline.tres" id="reaction_polline"]
+[ext_resource type="Resource" path="res://data/moves/air/downdraft.tres" id="move_downdraft"]
+[ext_resource type="Resource" path="res://data/moves/signatures/make_a_wish.tres" id="move_make_a_wish"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="technique"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/config/seeds.tres" id="seeds"]
+[ext_resource type="Resource" path="res://data/moves/signatures/lions_tooth.tres" id="move_lions_tooth"]
+[ext_resource type="Resource" path="res://data/passives/basta_un_soffio.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/entrata_di_scena.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/collezionista.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="part_bite"]
+script = ExtResource("part")
+part = 1
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_thorn_volley")
+planned_name = "Thorn Volley"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_puffball")
+planned_name = "Puffball"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_wind_shear")
+planned_name = "Wind Shear"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("row")
+move = ExtResource("move_needlestorm")
+planned_name = "Needlestorm"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_whiplash")
+planned_name = "Whiplash"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_sirocco")
+planned_name = "Sirocco"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_taproot")
+planned_name = "Taproot"
+level = 7
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("row")
+move = ExtResource("move_fairy_ring")
+planned_name = "Fairy Ring"
+level = 9
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("row")
+move = ExtResource("move_crosswind")
+planned_name = "Crosswind"
+level = 10
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("row")
+move = ExtResource("move_second_wind")
+planned_name = "Second Wind"
+level = 12
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_rend")
+planned_name = "Rend"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_stampede")
+planned_name = "Stampede"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_chomp")
+planned_name = "Chomp"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_feast")
+planned_name = "Feast"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_sproutlings")
+planned_name = "Sproutlings"
+goal = 29
+goal_count = 150
+goal_text = "nemici seminati"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("row")
+move = ExtResource("move_bramble_patch")
+planned_name = "Bramble Patch"
+goal = 30
+goal_count = 50
+goal_text = "reazioni Polline"
+goal_reaction = ExtResource("reaction_polline")
+
+[sub_resource type="Resource" id="goal_3"]
+script = ExtResource("row")
+move = ExtResource("move_downdraft")
+planned_name = "Downdraft"
+goal = 26
+goal_count = 10
+goal_text = "nemici presi con un solo Make a Wish"
+goal_techniques = Array[ExtResource("technique")]([ExtResource("move_make_a_wish")])
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Semi"
+unit = "seme"
+fill = 3
+maximums = PackedInt32Array(4, 10, 15)
+seconds_each = 2.0
+seeds = ExtResource("seeds")
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Gemmaleo"
+face_rect = Rect2(38, 44, 132, 116)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/leone_1.tres"
+saddle_point = Vector2(0.6, 0.62)
+behavior = 4
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_tail")])
+
+[sub_resource type="Resource" id="signature_2_1"]
+script = ExtResource("row")
+move = ExtResource("move_make_a_wish")
+planned_name = "Make a Wish"
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Soffileo"
+face_rect = Rect2(4, 30, 142, 126)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.8
+rig = "res://data/rig/leone_2.tres"
+saddle_point = Vector2(0.6, 0.51)
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_2_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_tail"), SubResource("part_claws")])
+evolution = 2
+evolution_feat = 17
+evolution_count = 60
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_lions_tooth")
+planned_name = "Lion’s Tooth"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Tarassaleone"
+face_rect = Rect2(4, 62, 130, 116)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.3
+rig = "res://data/rig/leone_3.tres"
+saddle_point = Vector2(0.56, 0.59)
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_tail"), SubResource("part_claws"), SubResource("part_bite")])
+evolution = 2
+evolution_feat = 18
+evolution_count = 50
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Gemmaleo"
+role = "Il seminatore"
+pitch = "le sue mosse d'Aria lasciano semi sui nemici: germogliano, e il campo si riempie di denti di leone."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+zone = 2
+behavior = 4
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.5
+move_speed = 10.0
+base_attack_kind = 10
+base_damage = 3.5
+base_attack_interval = 1.1
+base_attack_range = 12.0
+base_attack_radius = 0.6
+side_check_interval = 1.5
+replant_interval = 7.0
+power = 2
+attack_speed = 2
+cooldown = 3
+area = 4
+reach = 4
+movement = 2
+life = 3
+defense = 2
+magic_defense = 3
+growth_main_a = 3
+growth_main_b = 9
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

@@ -65,6 +65,17 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.BATTERY_FULL: "Batteria piena",
 	StageData.Feat.ENEMIES_TERRIFIED: "Terrore",
 	StageData.Feat.CORRUPTED_KILLS: "Corrotti sconfitti",
+	StageData.Feat.OMENS_PLACED: "Presagi",
+	StageData.Feat.ELITE_APPEARS: "Compare un élite",
+	StageData.Feat.GAUGE_FILLED: "Riserva piena",
+	StageData.Feat.BURNED_NEARBY: "Caduti nel fuoco vicino",
+	StageData.Feat.RIDDLES_SOLVED: "Enigmi risolti",
+	StageData.Feat.GAUGE_GAINED: "Anelli accesi",
+	StageData.Feat.GAUGE_SPENT_FULL: "Firma da piena",
+	StageData.Feat.ARMOR_BROKEN: "Armature rotte",
+	StageData.Feat.CORRUPTED_HIGH: "Corrotti col sorriso largo",
+	StageData.Feat.SEEDS_SOWN: "Seminati",
+	StageData.Feat.FLOWERS_GROWN: "Denti di leone",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
@@ -232,6 +243,50 @@ func on_enemies_terrified(count: int, source: int) -> void:
 ## Da collegare al segnale battery_filled della squadra (lemure).
 func on_battery_filled(monster: int) -> void:
 	_count_feat(monster, StageData.Feat.BATTERY_FULL, 1)
+
+
+## Da collegare al segnale omens_placed dell'orda (falena).
+func on_omens_placed(count: int, source: int) -> void:
+	_count_feat(source, StageData.Feat.OMENS_PLACED, count)
+
+
+## Da collegare al segnale gauge_filled della squadra (calore, anelli).
+func on_gauge_filled(monster: int) -> void:
+	_count_feat(monster, StageData.Feat.GAUGE_FILLED, 1)
+
+
+## Da collegare al segnale burned_nearby della squadra (scarabeo).
+func on_burned_nearby(count: int, monster: int) -> void:
+	_count_feat(monster, StageData.Feat.BURNED_NEARBY, count)
+
+
+## Da collegare al segnale deed_done di squadra e orda: quello che non ha un segnale suo. Il
+## nome è quello dell'impresa.
+func on_deed_done(deed: StringName, count: int, monster: int) -> void:
+	if StageData.Feat.has(String(deed)):
+		_count_feat(monster, StageData.Feat[String(deed)], count)
+
+
+## Da collegare al segnale riddle_solved della squadra (sfinge).
+func on_riddle_solved(monster: int, _seals: int) -> void:
+	_count_feat(monster, StageData.Feat.RIDDLES_SOLVED, 1)
+
+
+## Da collegare al segnale enemies_struck dell'orda: quanti nemici prende la mossa
+## dell'impresa (barracuda).
+func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> void:
+	var next: StageData = _next_stage(source) if technique != null and source >= 0 and source < _squad.size() else null
+	if next != null and next.evolution_feat == StageData.Feat.TECHNIQUE_STRIKES and _is_feat_technique(next, technique):
+		_count_feat(source, StageData.Feat.TECHNIQUE_STRIKES, count)
+
+
+## Da collegare al segnale elite_spawned dell'orda: chi evolve quando compare un élite, dal
+## livello evolution_level in su (falena).
+func on_elite_spawned(_id: int, _kind: EnemyData, _position: Vector2) -> void:
+	for monster: int in _squad.size():
+		var next: StageData = _next_stage(monster)
+		if next != null and _level[monster] >= _needed_level(monster, next.evolution_level):
+			_count_feat(monster, StageData.Feat.ELITE_APPEARS, 1)
 
 
 ## Nemici risucchiati da una tecnica (impresa della medusa col Gorgo). Da

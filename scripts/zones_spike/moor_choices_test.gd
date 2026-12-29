@@ -7,7 +7,7 @@ extends Node
 ## Scena: scenes/tests/test_moor_choices.tscn. Opzioni dopo "--": --quit-at-end; --only=relics|prizes|offers|lair;
 ## --shots=<cartella> (con xvfb-run e --fixed-fps 60); --tour=1|2 "Chi ti segue?" da filmare (con --write-movie).
 
-const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "colibri_vortice", "tartaruga_cyborg", "lumaca_felce", "lemure", "tasso_occhi"]
+static var LINES: PackedStringArray = RosterLines.files()
 const PRIZES: PackedStringArray = ["evolution", "moves", "place"]
 const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone"]
 const VEINS: Array = [[], ["occhi", "cuore"], ["guscio", "collera"], ["sonno", "guscio (Natura)"]]
@@ -234,7 +234,7 @@ func _check_offers() -> void:
 				wrong.append_array(_wrong(_offers, _offers.board().texts))
 				for k: int in 3:
 					_offers.look_at_choice(k)
-					var told: Array = [three[k].name_at(0), three[k].primary_type.display_name, passives[k].display_name, passives[k].description, "Rompe la Palude", TechniqueInfo.nature_line(three[k]), "Forte contro " if three[k].primary_type.display_name != "Corruzione" else "Non è forte su nessuno.", "Debole a", "Posto %d di %d" % [places, places]]
+					var told: Array = [three[k].name_at(0), three[k].primary_type.display_name, passives[k].display_name, passives[k].description, "Rompe la Palude", TechniqueInfo.nature_line(three[k]), "Forte contro " if three[k].elements().any(func(one: TypeData) -> bool: return one.display_name != "Corruzione") else "Non è forte su nessuno.", "Debole a", "Posto %d di %d" % [places, places]]
 					for move: TechniqueData in three[k].start_move_choices() + three[k].signature_moves_at(0):
 						told.append(move.display_name)
 					wrong.append_array(_missing(_offers.board(), told))
@@ -286,6 +286,18 @@ func _check_offers() -> void:
 	await _key(KEY_ENTER)
 	var want: Array[TechniqueData] = [choices[1], choices[2]]
 	_check(_got.back() == ["mosse", want] and _offers.page() == ZonesOfferScreen.Page.CLOSED, "clic sulla terza e Invio: entra con %s e %s" % [want[0].display_name, want[1].display_name], [str(_got)])
+	_got.clear()
+	var moth: MonsterData = load("res://data/monsters/falena.tres") as MonsterData
+	_offers.on_offered(three, passives, _squad(0, 1), 4, false, true)
+	_offers.on_moves_asked(moth, moth.passives[0], _squad(0, 1), 4)
+	await _settle()
+	await _photo("offerte_due_elementi")
+	var own: int = _offers._choices.find_custom(func(move: TechniqueData) -> bool: return move.owner_element)
+	await _key(KEY_J)
+	var turned: bool = _offers.slabs()[own].tones == Enamel.element(moth.secondary_type)
+	await _key(KEY_J)
+	_check(turned and _offers.slabs()[own].tones == Enamel.element(moth.primary_type), "chi ha due elementi: J cambia quello di Assalto e Stuzzica, e torna")
+	_offers._shut()
 	_got.clear()
 
 

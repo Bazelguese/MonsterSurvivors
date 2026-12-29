@@ -2216,6 +2216,11 @@ func _shape_checks() -> void:
 			wrong.append(row[0])
 	move.radius = 9.0
 	move.damage = 4.0
+	# Il cerchio attorno al domatore (Gatekeeper) si misura da lui, non dal mostro.
+	move.from_tamer = true
+	if ZonesGiant.reaches(move, paw, Vector2(-9.0, 0.0), Vector2(-9.0, 0.0), paw, 2.0) or not ZonesGiant.reaches(move, Vector2(-30.0, 0.0), Vector2.ZERO, Vector2.ZERO, paw, 2.0):
+		wrong.append("attorno al domatore")
+	move.from_tamer = false
 	move.effect = TechniqueData.Effect.NEEDLE_STORM
 	if not ZonesGiant.reaches(move, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, paw, 2.0):
 		wrong.append("aghi")
@@ -6466,9 +6471,9 @@ func _passage_draw_checks() -> void:
 				if passage.fits(one, stage):
 					who.append("%s%d" % [one.resource_path.get_file().left(4), stage + 1])
 		able.append(who)
-	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == 10 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
-	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == 10 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
-	_check("sporgenza: colibrì, e la medusa dallo stadio 2", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3"]) , str(able[2]))
+	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == roster.monsters.size() + 2 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
+	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == roster.monsters.size() + 2 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
+	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3"]) , str(able[2]))
 
 
 # Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.
@@ -7592,7 +7597,7 @@ func _boss_checks() -> void:
 
 # Se il primo mostro o uno dei guardiani gli è superefficace.
 func _has_answer(drawn: ZonesConfig, first: MonsterData, boss: BossData) -> bool:
-	return _draw.chart.hits_weakness(first.primary_type, boss.types) or drawn.strongholds.any(func(place: StrongholdData) -> bool: return _draw.chart.hits_weakness(place.guardian.types[0], boss.types))
+	return first.elements().any(func(element: TypeData) -> bool: return _draw.chart.hits_weakness(element, boss.types)) or drawn.strongholds.any(func(place: StrongholdData) -> bool: return _draw.chart.hits_weakness(place.guardian.types[0], boss.types))
 
 
 func _spots(drawn: ZonesConfig) -> Array:

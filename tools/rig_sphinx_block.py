@@ -31,7 +31,7 @@ def clips(r):
     # Corre: pende in avanti, e gratta con lo spigolo davanti.
     made["corre"] = gait(r, 0.3, (0.0, 0.5, 0.52, 0.02), 0.44, 30.0, 11.0, curl=22.0, y=1.0, dive=wave(1.2, 0.0, 2, 4.0), x=wave(1.6, 0.0, 2), head=wave(2.4, 0.2, 2, -6.0), reach=3.0, ears=wave(8.0, 0.0, 2, 14.0), tail=wave(10.0, 0.2, 1, 20.0))
     # A tutta velocita': il blocco vola in piano, immobile, e sotto c'e' un turbine di zampe.
-    made["galoppa"] = gait(r, 0.2, (0.0, 0.5, 0.52, 0.02), 0.32, 54.0, 14.0, curl=30.0, y=wave(1.0, 0.0, 2, 4.0), dive=3.0, head=-5.0, reach=4.0, nod=wave(1.2, 0.2, 2), ears=wave(5.0, 0.0, 2, 20.0), tail=wave(6.0, 0.2, 2, 26.0))
+    made["galoppa"] = gait(r, 0.2, (0.0, 0.5, 0.52, 0.02), 0.3, 57.0, 14.0, curl=30.0, y=wave(4.4, 0.0, 1, 5.5), dive=3.0, head=-5.0, reach=4.0, nod=wave(1.2, 0.2, 2), ears=wave(5.0, 0.0, 2, 20.0), tail=wave(6.0, 0.2, 2, 26.0))
     # La testata: arretra puntando lo spigolo di dietro, tutto inclinato, fermo un attimo in bilico... poi si butta avanti intero, a testa
     # bassa, e sbatte. Il contraccolpo lo rimanda indietro e lo fa ricadere, tonf, tonf.
     do("morde", x=".05:0 .14:-14 .27:-40 .39:-46 ^.46:44 .5:46 .6:22 .72:14 .86:12 1.08:0", rear=".05:0 .14:9 .3:27 .39:31 .43:6 .455:0 .49:0 .57:19 .66:0 .7:5 .75:0", dive=".41:0 .455:19 .49:17 .53:0", front=".02:0 .06:1 .95:1 1.05:0", back=".02:0 .06:1 .95:1 1.05:0", hn_y=".05:0 .14:-3 .3:-8 .39:-9 .45:0 .5:0 .57:-6 .66:0", hf_y=".05:0 .14:-3 .3:-8 .39:-9 .45:0 .5:0 .57:-6 .66:0", y=".05:0 .14:-3 .3:-10 .39:-12 .43:-3 .455:0 .5:0 .57:-7 .66:0 .68:-6 .74:0 .77:-4 .84:0",
