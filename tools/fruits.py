@@ -40,7 +40,7 @@ FRUITS = {
         {"size": 3, "pace": 0.45, "damage": 3, "interval": 1.5, "duel_amount": 15}),
     "dattilografo": ("Dattilografo", "BUILD", "HITS", "sono minuscoli e velocissimi", "cinque colpetti: le percentuali si tirano due volte", {},
         {"size": 0.6, "pace": 1.8, "damage": 0.7, "interval": 0.35, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 2},
-        {"size": 0.5, "pace": 1.8, "damage": 0.55, "interval": 0.2, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 3}),
+        {"size": 0.6, "pace": 1.8, "damage": 0.55, "interval": 0.2, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 3}),
     "mangostanco": ("Mangostanco", "BUILD", "TIRED", "si caricano: più aspettano, più sono grossi", "+20 danni, ma in quel turno non interviene", {},
         {"interval": 1.5, "wait_growth": 1.5, "duel_amount": 20}, {"interval": 1.5, "wait_growth": 3, "duel_amount": 30}),
     "pompelmotore": ("Pompelmotore", "BUILD", "STREAK", "sono sempre più rapidi, se non si ferma", "+4 per ogni giro di fila che attacca, fino a +20", {},
@@ -149,8 +149,24 @@ SHOTS = {
         "beam_length": 3, "beam_width": 1.8, "beam_spin": 150},
     "tasso_occhi": {"radius": 0.55, "drawn_radius": 0.55, "speed": 12, "reach": 6, "orbit_radius": 1.6, "copy_gap": 0.7, "at_target": True,
         "beam_length": 3.5, "beam_width": 0.7, "beam_spin": 360},
+    "falena": {"radius": 0.5, "drawn_radius": 0.6, "speed": 9, "reach": 12, "orbit_radius": 2.2, "copy_gap": 1.2, "at_target": True,
+        "one_only": True, "beam_length": 7, "beam_width": 0.5, "beam_spin": 150},
+    "scarabeo": {"radius": 0.6, "drawn_radius": 0.8, "speed": 6, "reach": 6, "orbit_radius": 2.0, "copy_gap": 1.2,
+        "beam_length": 3, "beam_width": 1.3, "beam_spin": 200},
+    "barracuda": {"radius": 0.35, "drawn_radius": 0.35, "speed": 16, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.2, "copy_gap": 0.6,
+        "beam_length": 9, "beam_width": 0.35, "beam_spin": 90},
+    "sfinge": {"radius": 0.45, "drawn_radius": 0.6, "speed": 10, "reach": 8, "orbit_radius": 2.4, "copy_gap": 1.1, "at_target": True,
+        "one_only": True, "from_tamer": True, "beam_length": 5, "beam_width": 0.8, "beam_spin": 200},
+    "squalo": {"radius": 0.65, "drawn_radius": 0.9, "speed": 7, "reach": 7, "orbit_radius": 2.0, "copy_gap": 1.2, "at_target": True,
+        "beam_length": 3.5, "beam_width": 1.2, "beam_spin": 120},
+    "lombrico": {"radius": 0.5, "drawn_radius": 0.5, "speed": 13, "reach": 7, "orbit_radius": 1.6, "copy_gap": 0.8, "at_target": True,
+        "wake": 3, "beam_length": 4.5, "beam_width": 0.6, "beam_spin": 300, "beam_stands": True},
+    "coniglio": {"radius": 0.35, "drawn_radius": 0.35, "speed": 12, "reach": 7.5, "orbit_radius": 2.0, "copy_gap": 0.7, "at_target": True,
+        "one_only": True, "from_tamer": True, "beam_length": 4.5, "beam_width": 0.4, "beam_spin": 300},
+    "leone": {"radius": 0.55, "drawn_radius": 0.7, "speed": 7, "reach": 12, "orbit_radius": 2.4, "copy_gap": 1.3, "at_target": True,
+        "one_only": True, "beam_length": 6, "beam_width": 0.9, "beam_spin": 150},
 }
-# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py)
+# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py e vfx_fruits_eight.py)
 SHEETS = {
     "furetto_mascherato": ("fruit_blade", "fruit_ray"),
     "medusa_ciclope": ("fruit_ring", "fruit_ray"),
@@ -160,6 +176,10 @@ SHEETS = {
     "lemure": ("bolt", "fruit_ray_arc"),
     "tartaruga_cyborg": ("fruit_jaw", "fruit_ray_teeth"),
     "tasso_occhi": ("fruit_crescent", "fruit_ray_shadow"),
+    "falena": ("fruit_eye", "fruit_ray_gaze"), "scarabeo": ("fruit_ember", "fruit_ray_embers"),
+    "barracuda": ("fruit_torpedo", "fruit_ray_jet"), "sfinge": ("fruit_splinter", "fruit_ray_sand"),
+    "squalo": ("fruit_hammer", "fruit_ray_hammers"), "lombrico": ("fruit_glass", "fruit_hedge"),
+    "coniglio": ("fruit_thorn", "fruit_ray_thorns"), "leone": ("fruit_curl", "fruit_ray_wind"),
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.

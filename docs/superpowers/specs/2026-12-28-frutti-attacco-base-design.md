@@ -1,6 +1,6 @@
 # I frutti che cambiano l'attacco base
 
-*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è giudicato ("Sì, prepara F2"); F2 è giudicato ("Tutti ok, fai il duello", 2026-12-28); il colpo nel duello è giudicato ("Sì, prepara F3", 2026-12-28).** Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
+*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è giudicato ("Sì, prepara F2"); F2 è giudicato ("Tutti ok, fai il duello", 2026-12-28); il colpo nel duello è giudicato ("Sì, prepara F3", 2026-12-28); F3 è giudicato ("Tutti ok, ora i mostri nuovi", 2026-12-29).** Gli otto mostri nuovi: `docs/superpowers/plans/2026-12-29-frutti-gli-otto-mostri-nuovi.md`, approvato ("Approvo, costruisci") e costruito il 2026-12-29; giudizio: "Mi piace" (2026-12-29). I quattro mostri arrivati dopo (montone, scorpione, pipistrello, axolotl) non mangiano ancora: manca la loro scheda. Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
 
 ## Perché
 
@@ -337,6 +337,71 @@ Ogni frutto da solo, contro la stessa folla che arriva (150 nemici da 22 di vita
 - **Corretti perché rendevano meno di nessun frutto**: Dattilografo (0,6 col furetto) e Ananascosto (0,7 con la tartaruga). Dattilografo col furetto resta alla pari.
 
 **Nel duello non c'è una classifica**: 40 duelli per frutto, dato a tutti e tre (furetto, colibrì, tartaruga), fanno dal -7% al +9% di danno al boss per giro, e senza frutti gli stessi duelli cambiano da soli del 4% in su o in giù. L'attacco base lì è un'azione su quattro: nessun frutto sposta davvero un duello, né in meglio né in peggio. I più alti sono Kumquattro (+8% normale, +9% maturo) e Susinferno (+6%, +4%). Chi gioca da solo nella prova non sceglie l'attacco base perché ha il frutto giusto: una persona può ricavarne di più.
+
+### Gli otto mostri nuovi (2026-12-29)
+
+La stessa classifica con una falena, una sfinge e un lombrico (`--ranked=falena,sfinge,lombrico`), dal frutto che batte meno nemici al secondo a quello che ne batte di più. Accanto a quante volte il danno di partenza ci sono i nemici battuti al secondo, perché qui il solo "quante volte" inganna: **falena e sfinge di loro colpiscono un nemico alla volta**, quindi un frutto che ne attraversa tanti le moltiplica per 80, ma in assoluto arrivano dove arriva il furetto con lo stesso frutto (Orbitangerino: 21 e 20 nemici al secondo, lui 24).
+
+| Frutto | Falena | Sfinge | Lombrico |
+| --- | --- | --- | --- |
+| **Ribrezzo** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,2, 0,0/s (maturo x1,2, 0,0/s) | x0,9, 0,0/s (maturo x0,9, 0,0/s) |
+| **Scivolanana** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,1, 0,0/s (maturo x1,2, 0,0/s) | x1,0, 0,1/s (maturo x1,0, 0,0/s) |
+| **Corazzucca** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,1, 0,1/s (maturo x1,1, 0,1/s) | x0,7, 0,4/s (maturo x0,6, 0,3/s) |
+| **Inchiodurian** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x0,9, 0,2/s (maturo x0,9, 0,2/s) | x1,0, 0,8/s (maturo x1,0, 0,8/s) |
+| **Languria** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,0, 0,2/s (maturo x0,9, 0,2/s) | x1,0, 0,8/s (maturo x0,9, 0,7/s) |
+| **Nocciolo duro** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,0, 0,2/s (maturo x0,9, 0,2/s) | x1,1, 0,8/s (maturo x1,0, 0,9/s) |
+| **Fiacco d'India** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,0, 0,2/s (maturo x1,0, 0,2/s) | x1,0, 0,9/s (maturo x1,0, 0,9/s) |
+| **Limalimone** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,0, 0,2/s (maturo x1,3, 0,2/s) | x1,1, 0,9/s (maturo x1,3, 1,1/s) |
+| **Tamarapido** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,0, 0,2/s (maturo x1,0, 0,2/s) | x1,0, 0,9/s (maturo x1,0, 0,9/s) |
+| **Melamarcia** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,0, 0,2/s (maturo x1,0, 0,2/s) | x1,2, 0,9/s (maturo x1,2, 0,9/s) |
+| **Dominespola** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x1,2, 0,2/s (maturo x1,4, 0,2/s) | x1,0, 0,9/s (maturo x1,0, 0,9/s) |
+| **Cacaos** | x2,3, 0,0/s (maturo x3,3, 0,2/s) | x1,6, 0,2/s (maturo x1,6, 0,2/s) | x1,3, 0,9/s (maturo x1,6, 1,1/s) |
+| **Ananascosto** | x6,5, 0,3/s (maturo x9,1, 0,6/s) | x8,2, 0,9/s (maturo x14,3, 1,5/s) | x1,9, 0,0/s (maturo x3,0, 0,3/s) |
+| **Succhiamora** | x2,1, 0,0/s (maturo x3,3, 0,0/s) | x1,4, 0,3/s (maturo x2,1, 0,6/s) | x1,3, 1,1/s (maturo x1,5, 1,5/s) |
+| **Lamponembo** | x1,8, 0,0/s (maturo x3,9, 0,0/s) | x1,8, 0,3/s (maturo x4,3, 0,9/s) | x1,8, 1,2/s (maturo x3,8, 3,0/s) |
+| **Dattilografo** | x2,0, 0,0/s (maturo x2,6, 0,0/s) | x2,2, 0,4/s (maturo x2,9, 0,6/s) | x1,5, 1,4/s (maturo x2,1, 2,0/s) |
+| **Trapera** | x6,5, 0,0/s (maturo x6,5, 0,0/s) | x6,0, 1,2/s (maturo x6,0, 1,2/s) | x0,9, 0,8/s (maturo x0,9, 0,8/s) |
+| **Fantasmango** | x2,0, 0,0/s (maturo x2,9, 0,0/s) | x2,0, 0,3/s (maturo x2,7, 0,7/s) | x1,9, 1,8/s (maturo x3,0, 2,7/s) |
+| **Pomodorosso** | x4,0, 0,0/s (maturo x4,7, 1,1/s) | x1,6, 0,3/s (maturo x2,2, 0,6/s) | x2,2, 1,9/s (maturo x2,7, 2,8/s) |
+| **Doppianana** | x2,0, 0,4/s (maturo x3,9, 0,8/s) | x2,0, 0,4/s (maturo x4,3, 0,6/s) | x1,8, 1,5/s (maturo x3,8, 3,6/s) |
+| **Pompelmotore** | x2,0, 0,0/s (maturo x3,4, 0,0/s) | x1,7, 0,4/s (maturo x3,2, 0,8/s) | x1,9, 2,0/s (maturo x3,5, 3,5/s) |
+| **Mirtilotto** | x2,6, 0,0/s (maturo x5,2, 0,2/s) | x3,4, 0,6/s (maturo x5,4, 0,8/s) | x2,9, 2,4/s (maturo x5,2, 4,9/s) |
+| **Ventananas** | x3,0, 0,0/s (maturo x4,8, 1,1/s) | x2,7, 0,7/s (maturo x4,6, 1,1/s) | x2,8, 2,8/s (maturo x4,1, 4,4/s) |
+| **Ciliegemelle** | x4,2, 0,8/s (maturo x6,4, 1,3/s) | x4,4, 0,9/s (maturo x6,4, 1,4/s) | x2,6, 2,2/s (maturo x3,1, 2,8/s) |
+| **Kumquattro** | x3,8, 0,1/s (maturo x7,6, 1,8/s) | x3,8, 0,9/s (maturo x7,6, 1,9/s) | x3,7, 3,5/s (maturo x6,6, 6,9/s) |
+| **Coccolpo** | x7,6, 0,1/s (maturo x11,8, 0,9/s) | x6,5, 0,7/s (maturo x11,4, 0,8/s) | x5,6, 3,8/s (maturo x9,3, 8,0/s) |
+| **Carambolata** | x18,1, 1,6/s (maturo x21,7, 3,0/s) | x16,4, 2,3/s (maturo x20,3, 2,8/s) | x3,2, 0,8/s (maturo x4,5, 1,7/s) |
+| **Mangostanco** | x12,4, 0,3/s (maturo x20,9, 3,3/s) | x21,9, 4,8/s (maturo x73,1, 20,2/s) | x1,6, 1,5/s (maturo x3,5, 3,1/s) |
+| **Camamelonte** | x19,4, 3,8/s (maturo x20,6, 3,3/s) | x11,4, 1,6/s (maturo x12,9, 1,5/s) | x3,7, 1,5/s (maturo x4,8, 3,2/s) |
+| **Fichiodi** | x9,3, 2,0/s (maturo x16,0, 3,8/s) | x10,6, 2,6/s (maturo x20,1, 5,2/s) | x2,5, 2,5/s (maturo x3,8, 4,0/s) |
+| **Susinferno** | x15,4, 1,0/s (maturo x23,4, 4,4/s) | x21,1, 4,0/s (maturo x38,5, 8,8/s) | x3,5, 2,1/s (maturo x6,4, 4,9/s) |
+| **Pesca grossa** | x23,7, 2,8/s (maturo x30,1, 4,8/s) | x19,6, 3,0/s (maturo x25,5, 3,8/s) | x3,6, 1,6/s (maturo x3,8, 2,1/s) |
+| **Avvocado** | x19,9, 3,0/s (maturo x36,8, 7,7/s) | x18,4, 3,0/s (maturo x29,9, 7,2/s) | x3,4, 1,6/s (maturo x8,3, 6,7/s) |
+| **Melagranata** | x11,6, 2,1/s (maturo x43,7, 10,1/s) | x9,9, 2,0/s (maturo x31,0, 7,1/s) | x4,2, 3,5/s (maturo x12,2, 11,7/s) |
+| **Macedonia** | x7,7, 0,3/s (maturo x39,2, 9,1/s) | x18,0, 3,0/s (maturo x35,9, 7,2/s) | x5,2, 4,7/s (maturo x10,8, 10,9/s) |
+| **Concedro** | x20,3, 3,2/s (maturo x39,9, 9,0/s) | x9,6, 0,6/s (maturo x16,3, 1,6/s) | x7,3, 6,3/s (maturo x12,4, 11,4/s) |
+| **Cocomerone** | x20,0, 2,3/s (maturo x45,9, 10,9/s) | x20,8, 4,7/s (maturo x76,2, 20,0/s) | x4,1, 4,0/s (maturo x10,6, 10,7/s) |
+| **Melontano** | x21,6, 4,7/s (maturo x51,4, 12,0/s) | x23,1, 5,6/s (maturo x36,8, 8,4/s) | x4,0, 2,2/s (maturo x10,9, 10,4/s) |
+| **Uvalanga** | x30,7, 5,7/s (maturo x50,1, 10,2/s) | x26,2, 5,7/s (maturo x31,2, 6,8/s) | x5,9, 3,4/s (maturo x8,6, 6,8/s) |
+| **Boomerancia** | x34,6, 6,9/s (maturo x54,9, 12,4/s) | x30,3, 6,3/s (maturo x51,9, 12,9/s) | x6,7, 5,3/s (maturo x11,5, 11,5/s) |
+| **Albiscossa** | x1,0, 0,0/s (maturo x1,0, 0,0/s) | x8,4, 1,5/s (maturo x8,4, 1,5/s) | x18,7, 19,3/s (maturo x18,7, 19,3/s) |
+| **Trottoliva** | x35,2, 7,2/s (maturo x59,2, 12,2/s) | x53,0, 12,6/s (maturo x83,3, 19,7/s) | x12,0, 11,1/s (maturo x20,4, 19,9/s) |
+| **Semelone** | x48,5, 10,7/s (maturo x83,5, 19,3/s) | x35,6, 7,4/s (maturo x65,0, 15,7/s) | x20,1, 21,7/s (maturo x21,8, 22,5/s) |
+| **Fragolosa** | x57,8, 13,9/s (maturo x88,5, 22,5/s) | x87,0, 22,9/s (maturo x107,6, 26,9/s) | x14,4, 14,7/s (maturo x23,6, 25,0/s) |
+| **Orbitangerino** | x85,2, 20,7/s (maturo x100,3, 25,0/s) | x75,8, 19,8/s (maturo x90,6, 24,0/s) | x13,2, 14,5/s (maturo x22,2, 23,2/s) |
+
+- Corazzucca toglie un quarto al lombrico (un terzo da matura): il muretto tiene lontani i nemici che lui morde da vicino, come con la tartaruga. È quello che deve fare.
+- **Corretto**: Dattilografo maturo rendeva al lombrico 0,6: i colpi erano così piccoli da prenderne uno solo del gruppo. Da maturo adesso resta grande come da normale e solo più veloce (x2,1; anche furetto e tartaruga ci guadagnano un decimo).
+
+La partita automatica dell'arena con falena, squalo e coniglio (700 secondi):
+
+| Frutti | Battuti dagli attacchi base | Battuti dalle mosse | Danno agli élite dagli attacchi base | Campo vuoto |
+| --- | --- | --- | --- | --- |
+| nessuno | 65% | 32% | 97% | 3% |
+| due normali a testa | 96% | 3% | 73% | 16% |
+| tre maturi a testa | 95% | 3% | 100% | 22% |
+
+Senza frutti questi tre lasciano alle mosse molto più lavoro dei primi otto (un terzo dei nemici), e coi frutti il vantaggio sparisce: il conto da fare in F6 è lo stesso.
 
 ## Fuori da qui
 

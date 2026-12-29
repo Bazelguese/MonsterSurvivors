@@ -57,6 +57,7 @@ from vfx_duel_areas import AREA_HITS
 from vfx_duel_rest import REST_HITS, REST_MOMENTS
 from vfx_duel_common import COMMON_HITS, COMMON_MOMENTS
 from vfx_fruits import FRUIT_SHEETS
+from vfx_fruits_eight import EIGHT_SHEETS
 from vfx_mixed import MIXED_HITS, MIXED_MOMENTS, MIXED_SHEETS, MIXED_VOLUMES
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
@@ -948,7 +949,7 @@ EFFECTS.update(LINE_VOLUME_SHEETS)
 EFFECTS.update(MOVE_SHEETS)
 EFFECTS.update(COMMON_SHEETS)
 EFFECTS.update(MIXED_SHEETS)
-EFFECTS.update(FRUIT_SHEETS)
+EFFECTS.update({**FRUIT_SHEETS, **EIGHT_SHEETS})
 HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **base_sheets(), **FAR_HITS, **AREA_HITS, **REST_HITS, **COMMON_HITS, **MIXED_HITS, **{f"{move} ({field})": hit for field, moves in {"again": AGAIN_HITS, **{key: {**REST_MOMENTS.get(key, {}), **COMMON_MOMENTS.get(key, {}), **MIXED_MOMENTS.get(key, {})} for key in {**REST_MOMENTS, **COMMON_MOMENTS, **MIXED_MOMENTS}}}.items() for move, hit in moves.items()}})
 EFFECTS.update(HIT_SHEETS)
 VOLUMES.update(LINE_VOLUMES)

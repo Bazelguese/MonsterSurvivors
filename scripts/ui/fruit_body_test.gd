@@ -6,7 +6,7 @@ extends FruitAttacksTest
 ## --only=<gruppi>. Va lanciata con --headless --fixed-fps 60.
 
 const BODY: PackedStringArray = ["cielo", "strade", "colonna", "maschere", "caso"]
-const ALL: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
+static var ALL: PackedStringArray = RosterLines.eaters()
 ## Il gruppo fitto, lontano e a schermo.
 const GROUP: Vector2 = Vector2(7.5, -4.5)
 
@@ -256,8 +256,14 @@ func _alone() -> void:
 	_squad._team = team
 
 
+# Sono tante coppie: --part=k/n ne fa una parte.
 func _faces_everywhere() -> void:
-	for name: String in ALL:
+	var part: PackedStringArray = ["1", "1"]
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = arg.trim_prefix("--part=").split("/")
+	for n: int in range(part[0].to_int() - 1, ALL.size(), part[1].to_int()):
+		var name: String = ALL[n]
 		_squad.replace_monster(FERRET, load("res://data/monsters/%s.tres" % name), 1, null)
 		_listen()
 		for lender: String in ALL:
@@ -272,7 +278,7 @@ func _faces_everywhere() -> void:
 					wrong += " %s%s: %s, %d lanci" % [lender, ripe, _lost(0), _volleys.size()]
 			if wrong != "":
 				_check(false, "%s nella forma di" % name, wrong)
-	_check(true, "tutti e otto prendono la forma di tutti gli altri")
+	_check(true, "ognuno prende la forma di tutti gli altri")
 	for monster: int in 2:
 		_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % ALL[monster]), 1, null)
 	_listen()
