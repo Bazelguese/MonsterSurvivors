@@ -1,8 +1,10 @@
 extends "res://scripts/ui/elite_return_test.gd"
 ## Prova degli élite con le ossa (scenes/tests/test_elite_bones.tscn; progetto in
 ## docs/superpowers/specs/2026-12-29-elite-con-le-ossa-design.md), nella partita vera.
+## Aperta da sola, senza opzioni, si gioca: nell'arena torna sempre un furetto élite, con un po' di folla e senza
+## livelli da salire (F6 mette e toglie le ossa, per confronto).
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon; --only=<gruppi separati da virgola> fra nascita, passo, colpi,
-## tacca, terra, battuto, aspetto, tasto, tanti; con lo schermo finto --shots=<cartella> fotografa i momenti (--old
+## tacca, terra, battuto, aspetto, tasto, tanti, partita; con lo schermo finto --shots=<cartella> fotografa i momenti (--old
 ## col disegno di prima, --hour=0|1|2) e --tour gira il filmato (--write-movie; --old).
 
 const SEEN: Array[StringName] = [&"light_spots", &"light_glows", &"light_gain", &"burst_amount", &"focus_a", &"focus_b", &"area_radius", &"clear_radius", &"icon_radius", &"see_through_share", &"front_gap", &"icons_off"]
@@ -15,6 +17,17 @@ func _run() -> void:
 	await _open()
 	_bones = _main.get_node(^"EliteBones") as EliteBones
 	_attacks = _main.get_node(^"EliteAttacks") as EliteAttacks
+	if OS.get_cmdline_user_args().is_empty():
+		RenderingServer.render_loop_enabled = true
+		# Il domatore non muore, e l'élite ha meno vita: serve a guardarlo, non a vincere.
+		var known: Dictionary[int, bool] = {}
+		await _play(INF, func() -> void:
+			_tamer.hp = _tamer.data.max_hp
+			for i: int in _horde._count:
+				if _horde._elite_id[i] >= 0 and not known.has(_horde._elite_id[i]):
+					known[_horde._elite_id[i]] = true
+					_horde._hp[i] *= 0.4, 5)
+		return
 	if not _has("--tour") and _shots.is_empty():
 		# Nessuno lo colpisce e nessuno gli va addosso: i colpi li fa partire la prova.
 		for named: String in ["Squad", "Projectiles"]:
@@ -24,7 +37,7 @@ func _run() -> void:
 	elif not _shots.is_empty():
 		await _shoot()
 	else:
-		for group: Array in [["nascita", _birth_checks], ["passo", _walk_checks], ["colpi", _strike_checks], ["tacca", _stagger_checks], ["terra", _down_checks], ["battuto", _defeat_checks], ["aspetto", _look_checks], ["tasto", _switch_checks], ["tanti", _many_checks]]:
+		for group: Array in [["nascita", _birth_checks], ["passo", _walk_checks], ["colpi", _strike_checks], ["tacca", _stagger_checks], ["terra", _down_checks], ["battuto", _defeat_checks], ["aspetto", _look_checks], ["tasto", _switch_checks], ["tanti", _many_checks], ["partita", _game_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
 				await (group[1] as Callable).call()
@@ -101,6 +114,29 @@ func _wipe() -> void:
 				_horde._removed_ids.append(_horde._elite_id[i])
 				_horde._removed_positions.append(_horde._pos[i])
 	await _clear()
+
+
+# Una battaglia che non finisce: un furetto élite alla volta, e un po' di folla.
+func _play(seconds: float, each_frame: Callable, crowd: int = 12) -> void:
+	for named: String in ["Squad", "Projectiles", "CombatSystem"]:
+		_main.get_node(named).process_mode = Node.PROCESS_MODE_INHERIT
+	var clock: float = 0.0
+	var alone: float = 2.0
+	while clock < seconds and is_inside_tree():
+		await get_tree().process_frame
+		clock += get_process_delta_time()
+		each_frame.call()
+		var there: bool = false
+		var others: int = 0
+		for i: int in _horde._count:
+			there = there or _horde._elite_id[i] >= 0
+			others += int(_horde._elite_id[i] < 0)
+		alone = 0.0 if there else alone + get_process_delta_time()
+		if alone > 2.5:
+			alone = 0.0
+			_elite("fire", 7.0, 2.0)
+		if others < crowd:
+			_horde.spawn(1)
 
 
 # --- Foto e filmato ---
@@ -188,19 +224,28 @@ func _shoot() -> void:
 
 func _film() -> void:
 	_set_hour()
-	var id: int = await _born(5.0, 1.5)
+	# Lui e il domatore, che ogni tanto si allontana: così lo si vede anche camminare.
+	_main.get_node(^"Squad").process_mode = Node.PROCESS_MODE_DISABLED
+	(_main.get_node(^"Squad") as Node3D).visible = false
+	var id: int = await _born(4.5, 0.6)
 	if _has("--old"):
 		await _key(KEY_F6)
-	_horde.spawn(30)
 	RenderingServer.render_loop_enabled = true
 	var from: int = Engine.get_process_frames()
-	await _frames(70)
+	await _frames(60)
 	for part: Array in _story(id):
-		if (part[0] as String)[0] in ["7", "8", "9"]:
+		if (part[0] as String)[0] in ["1", "7", "8", "9"]:
 			continue
+		if _index(id) < 0:
+			break
 		_horde._hp[_index(id)] = _horde._kind_max_hp[_horde._type[_index(id)]]
 		await (part[1] as Callable).call()
-		await _frames({"1_passo": 60, "3_tacca": 50, "5_terra": 200, "6_battuto": 170}.get(part[0], 120))
+		await _frames({"2_coda": 115, "3_tacca": 45, "4_affondo": 115, "5_terra": 200, "6_battuto": 150}[part[0]])
+		if part[0] in ["2_coda", "4_affondo"]:
+			Input.action_press(&"move_left")
+			await _frames(35)
+			Input.action_release(&"move_left")
+			await _frames(75)
 	print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
 
 
@@ -564,3 +609,38 @@ func _many_checks() -> void:
 	await _returned(ids[1])
 	await _wipe()
 	_check("alla fine non resta nessuno", _bones.count() == 0 and _bones.get_child_count() == 0)
+
+
+# Una battaglia vera, con la squadra che attacca e i colpi suoi: a ogni fotogramma ogni élite si vede una volta sola.
+func _game_checks() -> void:
+	var seen: Dictionary[int, bool] = {}
+	var wrong: PackedStringArray = PackedStringArray()
+	var doings: Dictionary[int, bool] = {}
+	var far: Array[float] = [0.0]
+	_heard.clear()
+	# Si guarda nel momento in cui l'orda manda il disegno: fra un fotogramma e l'altro un colpo può averlo riscritto.
+	var look: Callable = func(_told: Dictionary[int, ElitePose], _seconds: float) -> void:
+		for i: int in _horde._count:
+			var id: int = _horde._elite_id[i]
+			if id < 0:
+				continue
+			if _drawn(id) != 1 and wrong.size() < 5:
+				wrong.append("%d: %d volte, ritorno %d" % [id, _drawn(id), _horde._return[i]])
+			if _figure(id) != null and _figure(id).visible:
+				doings[_figure(id).doing()] = true
+				if not _horde._is_defeated_elite(i) and _horde._state[i] != Horde.STATE_DOWNED:
+					far[0] = maxf(far[0], _flat(_figure(id).global_position).distance_to(_shown_at(id)))
+	_horde.elite_poses_told.connect(look)
+	await _play(60.0, func() -> void:
+		_tamer.hp = _tamer.data.max_hp
+		for i: int in _horde._count:
+			# Con poca vita, perché la squadra ne batta più d'uno.
+			if _horde._elite_id[i] >= 0 and not seen.has(_horde._elite_id[i]):
+				seen[_horde._elite_id[i]] = true
+				_horde._hp[i] *= 0.2)
+	_horde.elite_poses_told.disconnect(look)
+	_check("in una battaglia vera ogni élite si vede sempre, e una volta sola", wrong.is_empty(), ", ".join(wrong))
+	_check("e ne passano più d'uno, battuti dalla squadra", seen.size() >= 2 and not _heard_of("elite_defeated").is_empty(), "%d, %d battuti" % [seen.size(), _heard_of("elite_defeated").size()])
+	_check("cammina, carica, colpisce", doings.has(EliteBody.Doing.WALK) and doings.has(EliteBody.Doing.CHARGE) and doings.has(EliteBody.Doing.STRIKE), str(doings.keys()))
+	_check("sempre dove dice l'orda", far[0] < 0.05, "%.2f" % far[0])
+	await _wipe()

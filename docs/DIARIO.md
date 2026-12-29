@@ -7050,6 +7050,6 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Fatto**: l'élite del furetto (Fioretto corrotto) si muove con le sue ossa dalla nascita alla fine: passo pesante nuovo, carica per tutto il segno rosso e colpisce nell'istante in cui scatta, spazzata di coda nuova per Tail Sweep, trasale solo se perde una tacca, crolla, si rialza in tempo, battuto si strizza partendo da dov'è svenuto. F6 rimette il disegno di prima.
 - **Regole non toccate**: le impronte dell'orda sono uguali a quelle del ramo principale, e gli altri nemici sono disegnati identici pixel per pixel.
 - **Corretto per strada**: gli occhi rossi di chi torna piccolo si spegnevano a pezzi (palpebre e contorni scuri): ora restano interi.
-- **Prova nuova**: `scenes/tests/test_elite_bones.tscn`.
+- **Prova nuova**: `scenes/tests/test_elite_bones.tscn` (72 controlli). Aperta senza opzioni si gioca: nell'arena torna sempre un furetto élite.
 - **Rossa anche sul ramo principale, uguale**: `test_lair_threshold`, "in sella: si scende", da sistemare a parte.
 - **Aperto**: il giudizio di Davide sul video; gli fps sul suo PC (F1, F6); in una folla fitta un élite a terra si vede meno di prima; EL2 (le altre linee) ed EL3 (scene e casi speciali) solo col suo sì.
