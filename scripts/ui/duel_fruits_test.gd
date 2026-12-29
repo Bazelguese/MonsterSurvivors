@@ -900,6 +900,12 @@ func _check_chameleon() -> void:
 	_pass_round()
 	_act(0, 0)
 	_same(_duel._mark, _fire, "il giro dopo si ricomincia")
+	# Chi attacca al seguito di un compagno viene dopo di lui.
+	var bird: DuelFighter = _full(COLIBRI, ["camamelonte"])
+	bird.passive = _with(COLIBRI, PassiveData.Effect.FORMATION).passive
+	_play([_plain(FURETTO), bird])
+	_act(0, 0)
+	_same(_duel._mark, _fire, "chi attacca al seguito lascia il segno di chi ha aperto")
 	# Maturo colpisce con quello che conviene.
 	for matchup: TypeMatchup in _duel.chart.matchups:
 		var weak: Array[TypeData] = [matchup.element]

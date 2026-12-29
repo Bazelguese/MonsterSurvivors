@@ -85,6 +85,10 @@ extends Resource
 @export var drop_seconds: float = 0.5
 @export var drop_height: float = 8.0
 @export var drop_follow: float = 3.0
+## Una colonna di luce segue il suo gruppo finché non si sposta più di tanto; per andare da un altro
+## aspetta tanti secondi.
+@export var column_near: float = 2.0
+@export var column_stay: float = 1.5
 ## Il più stretto che può essere dove cade, e quanto lontano cadono le copie.
 @export var drop_least: float = 0.7
 @export var drop_spread: float = 1.6

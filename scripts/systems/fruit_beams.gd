@@ -30,6 +30,9 @@ class Beam:
 	## Chi viene dal cielo: dove sta ogni colonna, e dove deve andare.
 	var spots: PackedVector2Array = PackedVector2Array()
 	var goals: PackedVector2Array = PackedVector2Array()
+	## Su che gruppo sta, e quando l'ha scelto (nel conto di age).
+	var drop_at: Vector2 = Vector2.INF
+	var chosen: float = -INF
 
 
 var _shots: FruitShots
@@ -139,6 +142,7 @@ func _is_column(volley: FruitShots.Volley) -> bool:
 func _find_spots(beam: Beam) -> void:
 	beam.goals.clear()
 	if beam.volley.recipe.sky:
+		_keep_group(beam)
 		for k: int in beam.volley.copies.size():
 			beam.goals.append(_shots.sky().spot_of(beam.volley, k))
 	for k: int in range(beam.spots.size(), beam.goals.size()):
@@ -146,6 +150,19 @@ func _find_spots(beam: Beam) -> void:
 	beam.spots.resize(beam.goals.size())
 	if beam.volley.recipe.road_of(FruitData.Road.HIDE) != null:
 		beam.spots = beam.goals.duplicate()  # sparisce, ed è già di là
+
+
+# Il gruppo più fitto cambia di continuo: se è un altro si aspetta un po' prima di andarci.
+func _keep_group(beam: Beam) -> void:
+	var volley: FruitShots.Volley = beam.volley
+	var config: FruitConfig = _shots.config
+	var stays: bool = beam.drop_at.is_finite() and volley.recipe.road_of(FruitData.Road.GUARD) == null
+	if stays and beam.drop_at.distance_to(volley.drop_at) > config.column_near:
+		if beam.age - beam.chosen < config.column_stay:
+			volley.drop_at = beam.drop_at
+			return
+		beam.chosen = beam.age
+	beam.drop_at = volley.drop_at
 
 
 func _column_width(volley: FruitShots.Volley) -> float:

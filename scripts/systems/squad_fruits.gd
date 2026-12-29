@@ -442,15 +442,26 @@ func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: flo
 		return
 	made = _attack_now(i)
 	_squad._attack_timer[i] += _between(i, data, made)
-	if masked and (_wear_face(i, made, origin) or not made.in_flight()):
-		return
+	if masked:
+		if _wear_face(i, made, origin):
+			_pose(i, data, target - origin)
+			return
+		if made.own_too and not made.in_flight():
+			# La scia ce l'ha comunque: il colpo suo, in più, è un pezzo che se ne stacca.
+			made = made.as_form(made.shot)
+		if not made.in_flight():
+			return
 	_guests.call_mates(i, made, origin, 0.0)
 	var attack: AttackInfo = _squad._base_attack(i, data)
 	attack.damage *= made.shot.power
 	_squad.fruit_attack_fired.emit(attack)
 	_launch(i, _volley(i, made, attack, origin, target))
+	_pose(i, data, target - origin)
+
+
+func _pose(i: int, data: MonsterData, along: Vector2) -> void:
 	if _squad.anim_config != null:
-		_squad._start_attack_pose(i, data, target - origin)
+		_squad._start_attack_pose(i, data, along)
 
 
 # Secondi di gioco fra un attacco e l'altro, per chi non segue l'attesa della Squadra.

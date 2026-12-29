@@ -212,7 +212,7 @@ func _test_ritmo() -> void:
 	var hurt: float = _areas[0].attack.damage
 	await _attacks(FERRET, ["dattilografo"], 5.0)
 	var times: float = float(_areas.size()) / usual
-	_check(times > 2.5 and times < 3.1 and _near(_areas[0].size, wide * 0.5, 0.01) and _near(times * _areas[0].attack.damage / hurt, 1.28, 0.15), "Dattilografo: quasi il triplo degli attacchi, larghi la metà, un po' più danno in tutto", [times, _areas[0].size / wide, times * _areas[0].attack.damage / hurt])
+	_check(times > 2.5 and times < 3.1 and _near(_areas[0].size, wide * 0.6, 0.01) and _near(times * _areas[0].attack.damage / hurt, 1.95, 0.15), "Dattilografo: quasi il triplo degli attacchi, più sottili, il doppio del danno a chi prendono", [times, _areas[0].size / wide, times * _areas[0].attack.damage / hurt])
 	await _attacks(BIRD, ["dattilografo"], 3.0, Vector2(1.0, 0.0), false)
 	var fast: int = _volleys.size()
 	await _attacks(BIRD, ["doppianana"], 3.0, Vector2(1.0, 0.0), false)
@@ -223,7 +223,7 @@ func _test_ritmo() -> void:
 	var gap: float = _areas[1].at - _areas[0].at
 	_check(_near(_areas[1].attack.damage, hurt * (1.0 + 1.5 * gap / 3.0), hurt * 0.03), "il secondo quanto ha aspettato (%.2f s)" % gap, _areas[1].attack.damage / hurt)
 	await _attacks(FERRET, ["mangostanco", "dattilografo"], 2.0)
-	_check(_areas[-1].attack.damage < hurt * 0.45 * 1.5, "con Dattilografo: tanti e quasi mai carichi", _areas[-1].attack.damage / hurt)
+	_check(_areas[-1].attack.damage < hurt * 0.7 * 1.5, "con Dattilografo: tanti e quasi mai carichi", _areas[-1].attack.damage / hurt)
 	# Pompelmotore: sempre più svelto, poi si ferma.
 	await _attacks(FERRET, ["pompelmotore"], 12.0)
 	_check(_near((_areas[-1].at - _areas[-2].at) / (5.0 / usual), 0.45, 0.06) and _near(_squad._fruits.wait(FERRET), 0.45, 0.001), "Pompelmotore: l'attesa scende fino a 0,45", [_areas[-1].at - _areas[-2].at, _squad._fruits.wait(FERRET)])

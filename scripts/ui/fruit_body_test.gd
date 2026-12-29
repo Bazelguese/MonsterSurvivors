@@ -65,6 +65,7 @@ func _test_strade() -> void:
 func _test_colonna() -> void:
 	_listen()
 	await _columns()
+	await _steady_column()
 	await _done()
 
 
@@ -283,16 +284,29 @@ func _snail_faces() -> void:
 	var trails: Array[int] = [0]
 	var count: Callable = func(_a: Vector2, _b: Vector2, _w: float, _attack: AttackInfo, _s: float, _l: float) -> void: trails[0] += 1
 	_squad.trail_dropped.connect(count)
-	await _attacks(FERRET, ["camamelonte"], 0.0)
+	await _crawl(["camamelonte"])
+	_squad.trail_dropped.disconnect(count)
+	_check(trails[0] > 2 and _volleys.size() >= 2 and _volleys.size() <= 4 and _volleys[0].shot == JELLY_SHOT and _volleys[1].shot == BIRD_SHOT, "la lumaca tiene la sua scia e lancia la forma degli altri", [trails[0], _volleys.size()])
+	var usual: int = _volleys.size()
+	await _crawl(["camamelonte*"])
+	var own: Array = _volleys.filter(func(volley: FruitShots.Volley) -> bool: return volley.shot == _squad.monsters[FERRET].base_shot)
+	_check(own.size() == usual and own[0].attack.elite_multiplier == 1.0 and _volleys.size() == usual * 2 and _sounded >= usual, "matura: in più il suo colpo, quello vero", [own.size(), _volleys.size(), _sounded])
+	await _crawl(["camamelonte*", "concedro"])
+	_check(_volleys.size() == usual * 3, "e Concedro chiama ancora", _volleys.size())
+	await _crawl(["camamelonte*", "fantasmango"])
+	_check(_volleys.any(func(volley: FruitShots.Volley) -> bool: return volley.recipe.spent.has(FruitRecipe.Maker.GHOST)), "e il fantasma rifà il suo colpo", _volleys.size())
+	_squad.replace_monster(FERRET, load("res://data/monsters/furetto_mascherato.tres"), 1, null)
+	_listen()
+
+
+# Chi lascia una scia gira in tondo per due secondi e mezzo.
+func _crawl(names: Array) -> void:
+	await _attacks(FERRET, names, 0.0)
 	for n: int in 150:
 		var at: Vector2 = Vector2.from_angle(n * 0.05) * 1.3
 		_squad._update_base_attack(FERRET, _squad.monsters[FERRET], at, 1.0 / 60.0)
 		_squad._fruits.advance(1.0 / 60.0)
 		await get_tree().process_frame
-	_squad.trail_dropped.disconnect(count)
-	_check(trails[0] > 2 and _volleys.size() >= 2 and _volleys.size() <= 4 and _volleys[0].shot == JELLY_SHOT and _volleys[1].shot == BIRD_SHOT, "la lumaca tiene la sua scia e lancia la forma degli altri", [trails[0], _volleys.size()])
-	_squad.replace_monster(FERRET, load("res://data/monsters/furetto_mascherato.tres"), 1, null)
-	_listen()
 
 
 func _face_beams() -> void:
@@ -390,3 +404,22 @@ func _test_caso() -> void:
 func _force(monster: int, name: String) -> void:
 	while _squad._fruits.drawn(monster) != ([_fruit(name)] as Array[FruitData]):
 		_squad._fruits._draw(monster)
+
+
+# In mezzo alla folla il gruppo più fitto cambia di continuo: la colonna non deve fare avanti e indietro.
+func _steady_column() -> void:
+	seed(3)
+	await _attacks(FERRET, ["susinferno", "melontano"], 0.0, Vector2(1.6, 0.0), false)
+	_crowd(60)
+	var turns: int = 0
+	var before: Vector2 = Vector2.INF
+	for n: int in 60:
+		_squad._densest_group = _horde._pos[(n * 7) % _horde._count]
+		await _keep(FERRET, 0.1)
+		var beam: FruitBeams.Beam = _flying.beams()._beams.get(FERRET)
+		if beam == null:
+			continue
+		if before.is_finite() and before.distance_to(beam.goals[0]) > 2.0:
+			turns += 1
+		before = beam.goals[0]
+	_check(turns >= 2 and turns <= 5, "in mezzo alla folla la colonna sceglie dove andare ogni tanto, non a ogni scatto", turns)

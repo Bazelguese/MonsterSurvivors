@@ -232,7 +232,13 @@ func _is_rested(i: int) -> bool:
 ## Il mostro ha agito in questo giro.
 func acted(i: int) -> void:
 	_tally(i).acted_round = duel._round
-	_order.append(duel._setup.fighters[i])
+	moved(i)
+
+
+## Ha fatto la sua cosa: chi attacca al suo seguito viene dopo di lui.
+func moved(i: int) -> void:
+	if i >= 0 and i < duel._setup.fighters.size() and (_order.is_empty() or _order[-1] != duel._setup.fighters[i]):
+		_order.append(duel._setup.fighters[i])
 
 
 # --- Il segno di un compagno ---

@@ -1023,6 +1023,7 @@ func _next_in_action() -> void:
 		_free_attack_open = false
 		_confirm(0, _base_attack.bind(true))
 		return
+	_fruits.moved(_actor)
 	# Calamita: chi ha già agito gli tira un attacco base, uno dopo l'altro.
 	var pulled: int = _reactions.next_pulled()
 	if pulled >= 0:

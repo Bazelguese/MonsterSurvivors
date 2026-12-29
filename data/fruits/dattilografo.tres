@@ -5,9 +5,9 @@
 
 [sub_resource type="Resource" id="normal"]
 script = ExtResource("2")
-size = 0.5
+size = 0.6
 pace = 1.8
-damage = 0.45
+damage = 0.7
 interval = 0.35
 duel_amount = 0.2
 duel_count = 5
@@ -15,9 +15,9 @@ duel_rolls = 2
 
 [sub_resource type="Resource" id="ripe"]
 script = ExtResource("2")
-size = 0.4
+size = 0.5
 pace = 1.8
-damage = 0.35
+damage = 0.55
 interval = 0.2
 duel_amount = 0.2
 duel_count = 5
