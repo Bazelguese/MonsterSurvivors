@@ -7561,3 +7561,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (canyon K4b, terzo gruppo di mostri). I frutti seguono già la regola nuova: chi tira proiettili sceglie un nemico che le rocce non coprono. Rifatte le prove dei frutti e quelle dei quattro mostri appena arrivati: verdi.
 - **Montone, scorpione, pipistrello e axolotl non mangiano ancora**: serve la scheda del loro colpo, coi disegni. Il pannello F5 lo dice; le prove li hanno in un elenco a parte.
 - Aperto, solo col suo sì: i frutti ai quattro nuovi, F4 (i modelli). Albiscossa resta com'è.
+
+## 2026-12-29 — Scheletri: finite le ultime 14 linee; élite con le ossa, passo EL3
+
+- **Gruppi 11 e 12**: megattera, granchio, ratto canguro, serpente, geco, stella canestro. Con questi la vetrina ha 162 mostri. Quattro video mandati (gruppi 9-12).
+- **EL3**: Colosso, creatura rara, prime creature, caccia e guerra hanno il corpo di ossa col passo giusto; montone, scorpione, pipistrello e axolotl aggiunti; ombra da ogni zampa; sagoma viola dietro le rocce del canyon. Cosa è venuto fuori è in fondo alla spec.
+- **Unito il ramo principale** (canyon K4b, terzo gruppo di mostri, mossa provata sul campo): orda identica cifra per cifra.
+- **Verificato**: `test_elite_bones` (nuovo gruppo `speciali`, tutte e 20 le linee), canyon, carte, ritorno da piccolo, quattro linee nuove; partite automatiche intere con `EliteWatch` a zero sbagliati.
+- **Trovato, non di questo lavoro**: `test_card_scene` intera ha un rosso ("si vede steso"), uguale sul ramo principale; in una partita nella brughiera il sorvegliante della Bardatura ha visto dei pezzi rimasti a terra 14,9 secondi.
+- Aperto: il giudizio di Davide sui video (gruppi 9-12, EL3), gli fps sul suo PC, i nomi delle linee nuove.

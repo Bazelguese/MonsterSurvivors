@@ -57,6 +57,9 @@ extends Resource
 ## E la botta lo porta dove si farà il patto, in tanti secondi.
 @export_range(0.05, 1.0, 0.01) var defeat_slide_seconds: float = 0.3
 
+## In quanto l'ombra passa da zampa per zampa (in piedi) a un'ombra sola (steso).
+@export_range(0.01, 1.0, 0.01) var plant_seconds: float = 0.3
+
 @export_group("Umori")
 ## Stordito si affloscia: in quanto si sente.
 @export_range(0.01, 2.0, 0.01) var mood_seconds: float = 0.25

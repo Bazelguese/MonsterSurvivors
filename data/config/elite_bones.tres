@@ -37,4 +37,5 @@ rise_early = 0.55
 rise_late = 0.3
 defeat_pace = 1.35
 defeat_slide_seconds = 0.3
+plant_seconds = 0.3
 mood_seconds = 0.25

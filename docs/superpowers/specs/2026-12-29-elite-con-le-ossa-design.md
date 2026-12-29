@@ -63,4 +63,14 @@ Le immagini vengono da una prova usa e getta, girata nella partita vera (arena) 
 - **Due ricette degli scheletri erano rotte**, senza effetti nel gioco: quella del terzo tasso era tornata a una versione vecchia, quella del primo girino (rana) aveva perso un file. Recuperate: rifacendole tutte e 120 escono i file che il gioco già usa.
 - **La battaglia di prova** fa passare gli élite di tutte le linee, uno alla volta.
 
+## Cosa è venuto fuori con EL3
+- **Colosso, creatura rara, prime creature, chi dà la caccia, guardiani in guerra:** tutti col corpo, uno solo, dove dice l'orda, provati per tutte e 20 le linee.
+- **I passi.** Chi vola, nuota o striscia sceglie il passo che va stirato di meno e non scende mai al rallentatore; chi è piccolo può andare a passettini più svelti; piuttosto che un passo al rallentatore si prende quello prima, un po' di fretta. Movimenti nuovi: pipistrello e axolotl (allo stadio 3), furetto e talpa (allo stadio 1, per chi parte da solo).
+- **Le quattro linee arrivate col terzo gruppo** (montone, scorpione, pipistrello, axolotl) ce l'hanno anche loro. Lo scorpione con la coda cala la palla.
+- **L'ombra parte da ogni zampa**, come già nel duello: su un Colosso quella delle zampe lontane si vedeva staccata.
+- **Nel canyon** anche questi corpi, dietro le rocce, sono una sagoma viola con gli occhi rossi.
+- **Chi è negli artigli del pipistrello** resta svenuto finché non lo lascia.
+- **Le scene della tana:** lì élite non se ne vedono (l'orda mostra solo la folla della tana), quindi non c'era niente da fare.
+- **Partite automatiche intere** (arena, canyon, brughiera, Bosco, da soli) col sorvegliante `EliteWatch`: nessun élite doppio, mancante o fuori posto. Insieme se ne sono visti al massimo tre, e ogni corpo costa 0,1-0,2 millesimi di conti a fotogramma. **Il disegno resta da misurare sul PC di Davide.**
+
 Le altre scelte (i momenti, il passo pesante, l'ordine dei passi) sono proposte di Claude, da correggere se non convincono.

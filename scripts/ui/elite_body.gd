@@ -17,6 +17,10 @@ var _skin: ShaderMaterial
 var _shade: ShaderMaterial
 # La sagoma dietro le rocce della mappa; null = niente.
 var _outline: ShaderMaterial
+# Dove poggia il disegno (Footing), com'è e girato; vuoto = sta sospeso. E quanto conta adesso (0 = steso).
+var _footings: Array[PackedFloat32Array] = []
+var _turned: int = -1
+var _planted: float = 1.0
 var _doing: Doing = Doing.WALK
 # Secondi che mancano perché il gesto si possa interrompere.
 var _busy: float = 0.0
@@ -62,6 +66,11 @@ func build(rig: RigData, look: Array, corruption: CorruptionConfig, shade_config
 		_outline.set_shader_parameter(&"eyes", look[1])
 		_outline.set_shader_parameter(&"eye_color", corruption.eye_color)
 		FigureSilhouette.dress(body.mesh_view, _outline, rig.atlas)
+	if _shade != null and not rig.floats:
+		# L'ombra parte da ogni zampa: quella lontana è disegnata più in alto, e in grande si vedrebbe staccata.
+		_footings = [Footing.of_picture(look[0], false), Footing.of_picture(look[0], true)]
+		_shade.set_shader_parameter(&"footings", _footings[0].size())
+		_shade.set_shader_parameter(&"footing_mean", Footing.mean(_footings[0]))
 	face(_tilt, _turn)
 	appear(pose)
 
@@ -141,7 +150,7 @@ func step(pose: ElitePose, delta: float) -> void:
 			_clock += delta
 			_feel(pose, delta)
 			body.move_on(delta)
-	_place(pose)
+	_place(pose, delta)
 	_stagger = pose.stagger
 
 
@@ -293,7 +302,7 @@ func _feel(pose: ElitePose, delta: float) -> void:
 	body.moods = moods
 
 
-func _place(pose: ElitePose) -> void:
+func _place(pose: ElitePose, delta: float) -> void:
 	var at: Vector2 = Vector2(pose.place.x, pose.place.z)
 	if pose.defeated:
 		var share: float = clampf(_defeated_for / config.defeat_slide_seconds, 0.0, 1.0)
@@ -310,6 +319,21 @@ func _place(pose: ElitePose) -> void:
 	_skin.set_shader_parameter(&"petrified", 1.0 if pose.stone else 0.0)
 	if _shade != null:
 		_shade.set_shader_parameter(&"feet_height", ground.y)
+		_plant(pose, ground, delta)
+
+
+# Steso, il terreno è uno solo: le zampe non contano più.
+func _plant(pose: ElitePose, ground: Vector3, delta: float) -> void:
+	if _footings.is_empty():
+		return
+	var turned: int = int(pose.looks_right != body.data.flipped)
+	if turned != _turned:
+		_turned = turned
+		_shade.set_shader_parameter(&"footing", _footings[turned])
+	_planted = move_toward(_planted, 0.0 if pose.downed else 1.0, delta / config.plant_seconds)
+	_shade.set_shader_parameter(&"footing_share", _planted)
+	_shade.set_shader_parameter(&"footing_at", ground)
+	_shade.set_shader_parameter(&"footing_wide", pose.side)
 
 
 func _clip(role: String) -> StringName:

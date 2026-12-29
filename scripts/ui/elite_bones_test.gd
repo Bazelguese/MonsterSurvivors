@@ -67,6 +67,8 @@ func _run() -> void:
 		for group: Array in [["nascita", _birth_checks], ["passo", _walk_checks], ["colpi", _strike_checks], ["tacca", _stagger_checks], ["terra", _down_checks], ["battuto", _defeat_checks], ["aspetto", _look_checks], ["tasto", _switch_checks], ["tanti", _many_checks], ["speciali", _special_checks], ["partita", _game_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
+				# Gli élite lo colpiscono per tutta la prova: non deve morire, se no la partita finisce.
+				_tamer.hp = _tamer.data.max_hp
 				await (group[1] as Callable).call()
 		_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	OS.remove_logger(_errors)
@@ -326,7 +328,7 @@ func _film_specials() -> void:
 	for kin: String in kins:
 		var rare: EnemyData = moor._rares.keys().filter(func(one: EnemyData) -> bool: return one.monster == _kind_of(kin).monster)[0]
 		moor.on_rare_wanted(rare, _tamer_at() - far * 11.0 + up * 1.5, _tamer_at() + far * 60.0 + up * 1.5, 1.0)
-		await _take("Creatura rara: %s" % _kind_of(kin).monster.name_at(0), 95)
+		await _take("Creatura rara: %s" % _kind_of(kin).monster.name_at(0), 52)
 		moor.on_walker_dismissed()
 		await _cut()
 	for kin: String in kins.slice(0, 2):
@@ -334,9 +336,13 @@ func _film_specials() -> void:
 		moor.on_colossus_wanted(giant, _tamer_at() - far * 7.0 + up * 1.5, _tamer_at() + far * 60.0 + up * 1.5, 1.0)
 		var id: int = _last_id()
 		_attacks._elites[id]["cooldown"] = INF
-		await _take("Il Colosso: %s" % _kind_of(kin).monster.name_at(2), 190)
+		await _take("Il Colosso: %s" % _kind_of(kin).monster.name_at(2), 150)
 		_attacks._elites[id]["cooldown"] = 0.0
-		await _take(told.text, 190)
+		await _take(told.text, 100)
+		_attacks._elites[id]["cooldown"] = INF
+		_horde._pos[_index(id)] = _tamer_at() - far * 3.0 + up * 1.5
+		await _frames(20)
+		await _take(told.text, 30)
 		_defeat(id)
 		await _take(told.text, 130)
 		await _cut()
