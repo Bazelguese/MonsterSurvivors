@@ -27,4 +27,5 @@ page = 0
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 layout = 1
+look = &"ventananas"
 duel = 9

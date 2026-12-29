@@ -28,4 +28,5 @@ part = 1
 page = 1
 normal = SubResource("normal")
 ripe = SubResource("ripe")
+look = &"cocomerone"
 duel = 2

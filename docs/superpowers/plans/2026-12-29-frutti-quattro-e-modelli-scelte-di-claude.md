@@ -28,3 +28,12 @@
 - La punta di Trottoliva è inclinata, come una trottola che sta per cadere. La fetta di Languria pende da un lato e gocciola anche dalla punta.
 - Pomodorosso ha una crepa grande e il resto sano: tutto crepato non sembrava più un pomodoro ma un pezzo di lava.
 - Nessuno ha il ricciolo né il disegno sulla buccia: quelli restano il segno dei frutti delle MT.
+
+## Gli altri 37 modelli
+
+- **Ribrezzo:** i chicchi dovevano essere "voltati verso di te"; col seme scuro in mezzo sembravano occhi, che in questo stile non vogliamo. Ora i semi si intravedono da una parte sola.
+- **Mangostanco:** oltre al cappello calato gli escono davanti gli spicchi bianchi, se no non si capiva che frutto era.
+- **Succhiamora:** solo sei granelli sono ventose, gli altri restano da mora.
+- **Dattilografo:** sette tasti invece di otto.
+- **Limalimone:** il giallo resta sulle due punte, se no era solo una palla di ferro.
+- Restano due palle col numero (Mirtilotto e Carambolata): si distinguono per colore e per quante sono.

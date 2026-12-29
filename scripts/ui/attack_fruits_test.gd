@@ -3,7 +3,7 @@ extends "res://scripts/ui/tamer_model_test.gd"
 ## F5, sospesi, in cui si cammina col domatore; del più vicino si leggono nome ed effetti. Li sforna
 ## tools/attack_fruit_model.py. Estende la vetrina del domatore: stessi tasti (WASD, Q/E, Z/X, F, O, H, T).
 ## Prove: -- --check --quit-at-end (con xvfb-run, o --headless senza le foto); -- --shots=<cartella>;
-## -- --tour da filmare (--write-movie <file>.avi --fixed-fps 30).
+## -- --tour da filmare (--write-movie <file>.avi --fixed-fps 30; --part=1/3 … 3/3 a pezzi insieme).
 
 const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 const LIGHT_SHADER: Shader = preload("res://shaders/tamer_light.gdshader")
@@ -133,14 +133,17 @@ func _tour() -> void:
 	_tilt = 16.0
 	_view = 2
 	_help.add_theme_font_size_override(&"font_size", 30)
-	for k: int in _fruits.size():
+	# --part=1/3 … 3/3: un pezzo del filmato, da registrare insieme agli altri.
+	var part: PackedStringArray = _option("--part=", "1/1").split("/")
+	var each: int = ceili(_fruits.size() / float(part[1].to_int()))
+	for k: int in range((part[0].to_int() - 1) * each, mini(part[0].to_int() * each, _fruits.size())):
 		for other: int in _models.size():
 			_models[other].visible = other == k
 			_discs[other].visible = other == k
 		_models[k]._seconds = 0.0  # tutti cominciano dal davanti
 		_tamer.position = Vector3(_spots[k].x - 0.75, 0.0, _spots[k].y + 0.1)
 		_tell()
-		var left: float = 4.2
+		var left: float = 4.2 if _fruits.size() <= 12 else 2.6  # tutti e 45 insieme: due minuti
 		while left > 0.0:
 			left -= get_process_delta_time()
 			_follow()
@@ -148,11 +151,19 @@ func _tour() -> void:
 	get_tree().quit()
 
 
+func _option(name: String, normal: String) -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(name):
+			return arg.trim_prefix(name)
+	return normal
+
+
 # --- Controlli -------------------------------------------------------------------------------------
 func _check() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	_expect(_fruits.size() >= 8, "almeno i primi otto hanno il modello (%d)" % _fruits.size())
+	var without_model: Array = CONFIG.fruits.filter(func(fruit: FruitData) -> bool: return fruit.look == &"").map(func(fruit: FruitData) -> String: return fruit.display_name)
+	_expect(without_model.is_empty(), "tutti hanno il modello (%d su %d), mancano %s" % [_fruits.size(), CONFIG.fruits.size(), without_model])
 	for k: int in _fruits.size():
 		var fruit: FruitData = _fruits[k]
 		_expect(fruit.model() != null and fruit.cloth() != null and fruit.photo() != null, "%s: modello, tessuto e foto" % fruit.display_name)
