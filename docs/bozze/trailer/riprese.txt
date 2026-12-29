@@ -1,0 +1,20 @@
+TRWIN=170-700,2700-3200 lake res://scenes/tests/test_questions.tscn --tour --alone
+- focus res://trailer/wood.tscn --take=focus --hour=1 --aims=4:-3.5,2.5:-2.5,4.5:-1
+- back res://trailer/wood.tscn --take=back --hour=0
+- walk res://trailer/wilds.tscn --take=walk --side=20
+- friend res://trailer/wilds.tscn --take=friend --at=-537,650
+- pact res://trailer/moor.tscn --take=pact --hour=2 --at=12,-78 --tx=-1.9 --tz=-1.2 --far=4.2
+- eyes res://trailer/wood.tscn --take=eyes --hour=1
+- ring res://trailer/wood.tscn --take=ring --hour=1
+- ride res://trailer/moor.tscn --take=ride --hour=0 --place=2
+- run res://trailer/moor.tscn --take=run --hour=1
+- allout res://trailer/wood.tscn --take=allout --hour=1
+- coro res://scenes/tests/test_zones_checks.tscn --only=film --part=8 --boss=coro --first=1 --last=5 --quit-at-end
+- dom res://scenes/tests/test_zones_checks.tscn --only=film --part=8 --first=4 --last=10 --quit-at-end
+- pad res://scenes/tests/test_zones_checks.tscn --only=film --part=8 --boss=padrone --first=4 --last=9 --quit-at-end
+- padb res://scenes/tests/test_zones_checks.tscn --only=film --part=8 --boss=padrone --first=15 --last=18 --quit-at-end
+- evo res://scenes/tests/test_evolution_scene.tscn --tour --in=moor --hour=1 --line=tasso --stage=2
+TRWIN=760-1090,1400-1640,2200-2480,2560-2860 flow res://scenes/tests/test_duel_flow.tscn
+- dcoro res://scenes/tests/test_duel_boss_attacks.tscn --boss=coro --tour=1/1 --acts=coro_abbraccio,3,2,1
+- dpad res://scenes/tests/test_duel_boss_attacks.tscn --boss=padrone --tour=1/1 --acts=latrato,3,1,1
+- dpresa res://scenes/tests/test_duel_boss_attacks.tscn --tour=1/1 --acts=presa,3,0,1

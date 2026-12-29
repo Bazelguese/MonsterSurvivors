@@ -54,7 +54,7 @@ func _begin() -> void:
 
 func _test_root() -> void:
 	_check("le quattro voci, e si parte da Parti", _words() == ["Parti", "Modalità", "Opzioni", "Esci dal gioco"] and _title.looked() == 0, str(_words()))
-	_check("il nome del gioco si legge", _says("Monster") and _says("Survivors"))
+	_check("il nome del gioco si legge", _says("Providence"))
 	_check("niente si copre, niente esce", _clash() == "", _clash())
 	await _key(KEY_W)
 	_check("W dalla prima va all'ultima", _title.looked() == 3)

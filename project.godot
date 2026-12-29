@@ -10,7 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Monster Survivors"
+config/name="Providence"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Monster Survivors"
 run/main_scene="res://scenes/title.tscn"
 boot_splash/bg_color=Color(0.055, 0.016, 0.03, 1)
 boot_splash/show_image=false
