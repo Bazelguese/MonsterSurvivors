@@ -1,0 +1,537 @@
+#!/usr/bin/env python3
+"""I mostri entrati dopo i primi otto (docs/nuovo_sistema/mostri.md): tutto quello che il
+gioco sa di una linea nuova sta nella tabella LINES. Per cambiare un numero, una mossa o un
+livello si cambia qui e si rilancia
+
+    python3 tools/line_data.py            scrive i file
+    python3 tools/line_data.py --check    controlla e basta
+
+Scrive data/monsters/<linea>.tres, il contatore del duello (data/duel_lines/), i tre
+nemici corrotti (data/enemies/) e i posti dove stanno gli elenchi di mostri e nemici. Valori,
+passive e mosse comuni li prende dagli altri strumenti (monster_values, passives,
+common_moves), che vanno lanciati prima. Le roccaforti (data/config/zones_spike.tres) le
+aggiorna tools/moor_data.py, che legge LINES da qui. I numeri sono segnaposto.
+"""
+import re
+import sys
+from pathlib import Path
+
+import monster_values
+import passives
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def enum_of(script, name):
+    """I nomi di un elenco (enum) di uno script, in ordine: il posto è il numero."""
+    text = (ROOT / script).read_text(encoding="utf-8")
+    body = re.search(rf"enum {name} \{{(.*?)\n?\}}", text, re.S)[1]
+    body = re.sub(r"##[^\n]*", "", body)
+    return [item.split("=")[0].strip() for item in body.split(",") if item.strip()]
+
+
+MONSTER, STAGE, ENTRY = "scripts/resources/monster_data.gd", "scripts/resources/stage_data.gd", "scripts/resources/move_entry.gd"
+BEHAVIOR, ZONE, ATTACK = enum_of(MONSTER, "Behavior"), enum_of(MONSTER, "Zone"), enum_of(MONSTER, "BaseAttack")
+EVOLUTION, FEAT, GOAL = enum_of(STAGE, "Evolution"), enum_of(STAGE, "Feat"), enum_of(ENTRY, "Goal")
+FILL = enum_of("scripts/resources/gauge_data.gd", "Fill")
+PARTS = enum_of("scripts/resources/technique_data.gd", "BodyPart")
+
+# file: tutto della linea. I numeri di "own" sono campi di MonsterData.
+LINES = {
+    "falena": dict(
+        name="Falena",
+        elements=("corruption", "fire"),
+        role="La sentinella del presagio",
+        pitch="con lo sguardo, anche con Evil Eye, lascia presagi; poi li accende tutti insieme, dovunque siano.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=16.0, base_attack_kind="GLANCE", base_damage=5.0, base_attack_interval=1.0,
+                 base_attack_range=12.0, base_attack_radius=0.6, side_check_interval=1.5, replant_interval=7.0,
+                 power=2, attack_speed=4, cooldown=3, area=3, reach=5, movement=2, life=3, defense=1, magic_defense=3,
+                 growth_main_a=4, growth_main_b=1, omen_max=3, omen_elite_max=5),
+        attack_sheet="glance",
+        stages=[
+            dict(name="Lumarva", face=(4, 128, 132, 118), size=1.1, saddle=(0.64, 0.59), behavior="PATROL_EDGE",
+                 parts=[("EYES", 0)], signatures=[("signatures/doomlight", "Doomlight")]),
+            dict(name="Crisalume", face=(66, 66, 112, 112), size=1.6, saddle=(0.5, 0.28), behavior="PLANT", carries=False,
+                 parts=[("EYES", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="OMENS_PLACED", evolution_count=100, fallback_level=6)),
+            dict(name="Nefalena", face=(40, 44, 100, 92), size=2.2, saddle=(0.47, 0.36), behavior="PATROL_EDGE", floats=True,
+                 parts=[("EYES", 0), ("WINGS", 1)], signatures=[("signatures/harbinger", "Harbinger")],
+                 when=dict(evolution="FEAT", evolution_feat="ELITE_APPEARS", evolution_count=1, evolution_level=10, fallback_level=12)),
+        ],
+        start=["body/evil_eye", "fire/flare", "fire/lava_flow", "corruption/contagion"],
+        levels=[("corruption/grave_burst", 3), ("fire/pass_the_torch", 6), ("fire/flame_lance", 9)],
+        late=[(move, 3) for move in ("body/wing_buffet", "fire/blaze_trail", "fire/fan_the_flames", "corruption/shadow_brood",
+                                     "fire/backdraft", "corruption/scapegoat")],
+        goals=[("fire/wildfire", "OMENS_FULFILLED", 100, "presagi avverati"),
+               ("fire/powder_keg", "OMENS_AT_ONCE", 20, "presagi avverati con un solo Doomlight"),
+               ("corruption/wither", "ENEMIES_CORRUPTED", 150, "nemici corrotti")],
+        duel=dict(display_name="presagio", gain_base_attack=1, moves=[("body/evil_eye", 1), ("signatures/harbinger", 3)]),
+        enemies=("Falena corrotta", ["fire/flame_lance", "signatures/harbinger"]),
+        # Gli occhi di ogni stadio nel disegno: posto (da sinistra, dall'alto) e raggio, in quote.
+        eyes=[[(0.273, 0.735, 0.058), (0.082, 0.735, 0.036)], [(0.47, 0.465, 0.05), (0.328, 0.453, 0.036)],
+              [(0.365, 0.31, 0.042), (0.273, 0.31, 0.032)]],
+    ),
+    "scarabeo": dict(
+        name="Scarabeo",
+        elements=("fire", "metal"),
+        role="Il cacciaincendi",
+        pitch="corre dove i nemici bruciano e lì si scalda; poi lascia andare tutto il calore in un colpo solo.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=11.0, base_attack_kind="GROUND_SLAM", base_damage=5.0, base_attack_interval=1.5, base_attack_range=1.7,
+                 power=3, attack_speed=3, cooldown=3, area=4, reach=2, movement=4, life=3, defense=4, magic_defense=2, growth_main_a=3, growth_main_b=7),
+        gauge=dict(display_name="Calore", unit="grado", fill="NEAR_BURNING", maximums=(10, 10, 10), seconds_each=1.0, radius=3.5,
+                   fade_per_second=0.25, base_area_bonus=1.0),
+        attack_sheet="heat_flash",
+        stages=[
+            dict(name="Bracolo", face=(20, 74, 192, 150), size=1.1, saddle=(0.62, 0.31), behavior="FOLLOW_FIRE",
+                 parts=[("SHELL", 1)], signatures=[("signatures/heatseeker", "Heatseeker")]),
+            dict(name="Fornacio", face=(28, 112, 100, 90), size=1.6, saddle=(0.60, 0.42), behavior="FOLLOW_FIRE",
+                 parts=[("SHELL", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=5, fallback_level=6)),
+            dict(name="Gigliofuso", face=(42, 104, 92, 84), size=2.3, saddle=(0.40, 0.50), behavior="FOLLOW_FIRE", floats=True,
+                 parts=[("SHELL", 1), ("WINGS", 0)], signatures=[("signatures/fire_lily", "Fire Lily")],
+                 when=dict(evolution="FEAT", evolution_feat="BURNED_NEARBY", evolution_count=150, fallback_level=12)),
+        ],
+        start=["body/battering_ram", "fire/hot_breath", "fire/blaze_trail", "metal/can_opener"],
+        levels=[("fire/lava_flow", 3), ("fire/fan_the_flames", 6), ("metal/ironclad", 9)],
+        late=[("body/backlash", 2), ("fire/flare", 3)],
+        goals=[("fire/powder_keg", "GAUGE_FILLED", 8, "volte rovente"),
+               ("fire/wildfire", "BURNED_NEARBY", 100, "nemici caduti bruciando accanto a lui"),
+               ("metal/coup_de_grace", "ENEMIES_KNOCKED_DOWN", 60, "nemici mandati a terra")],
+        duel=dict(display_name="calore", base_damage_per_notch=0.2, base_keeps=True, gain_burning=1, moves=[]),
+        enemies=("Scarabeo corrotto", ["fire/lava_flow", "body/battering_ram"]),
+        eyes=[[(0.5, 0.59, 0.08), (0.2, 0.55, 0.055)], [(0.345, 0.672, 0.045), (0.178, 0.672, 0.02)],
+              [(0.283, 0.63, 0.028), (0.205, 0.625, 0.016)]],
+    ),
+    "barracuda": dict(
+        name="Barracuda",
+        elements=("water", "lightning"),
+        role="Il cannone",
+        pitch="sta fermo sul bordo ad accendere i suoi anelli; poi li spara dritti nella fila, uno alla volta o tutti insieme.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=12.0, base_attack_kind="PROJECTILE", base_damage=4.0, base_attack_interval=1.4, side_check_interval=1.5,
+                 power=4, attack_speed=2, cooldown=3, area=2, reach=5, movement=3, life=3, defense=2, magic_defense=2, growth_main_a=0, growth_main_b=4),
+        gauge=dict(display_name="Anelli", unit="anello", fill="STANDING", maximums=(2, 4, 5), seconds_each=4.0),
+        attack_sheet="water_dart",
+        stages=[
+            dict(name="Bobinotto", face=(6, 60, 128, 116), size=1.1, saddle=(0.50, 0.25), behavior="CANNON", floats=True,
+                 parts=[("BITE", 0), ("TAIL", 0)], signatures=[("signatures/coil_shot", "Coil Shot")]),
+            dict(name="Silurago", face=(4, 150, 112, 98), size=1.8, saddle=(0.46, 0.67), behavior="CANNON", floats=True,
+                 parts=[("BITE", 0), ("TAIL", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_STRIKES", feat_technique="signatures/coil_shot", evolution_count=150, fallback_level=6)),
+            dict(name="Rotaiodonte", face=(12, 120, 120, 106), size=2.3, saddle=(0.60, 0.40), behavior="CANNON", floats=True,
+                 parts=[("BITE", 0), ("TAIL", 0)], signatures=[("signatures/tide_cannon", "Tide Cannon")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/chomp", "water/water_jet", "water/downpour", "lightning/skybolt"],
+        levels=[("lightning/ball_lightning", 2), ("lightning/forked_lightning", 3), ("body/feast", 6), ("lightning/live_wire", 7), ("water/rogue_wave", 9),
+                ("lightning/jump_start", 10), ("lightning/static_pulse", 11), ("lightning/quick_charge", 12)],
+        late=[("body/whiplash", 3)],
+        goals=[("lightning/thunderhead", "GAUGE_FILLED", 8, "volte tutti gli anelli accesi"),
+               ("lightning/overclock", "ENEMIES_CHARGED", 120, "nemici lasciati carichi")],
+        duel=dict(display_name="anelli", one_name="anello", gain_per_round=1, gain_resting=1, moves=[]),
+        enemies=("Barracuda corrotto", ["water/water_jet", "lightning/skybolt"]),
+        eyes=[[(0.33, 0.42, 0.08)], [(0.2, 0.72, 0.028)], [(0.305, 0.655, 0.022)]],
+    ),
+    "sfinge": dict(
+        name="Sfinge",
+        elements=("earth", "air"),
+        role="La guardiana dell'enigma",
+        pitch="chiede una cosa alla squadra: se la fate in tempo vi dà un sigillo, e coi sigilli difende il domatore.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=9.0, base_attack_kind="SENTRY", base_damage=6.5, base_attack_interval=1.5, base_attack_range=7.0, base_attack_radius=0.8,
+                 guard_distance=1.6, hop_pause=0.6, hop_slack=2.2, leap_speed=12.0, leap_height=1.0,
+                 power=2, attack_speed=3, cooldown=4, area=3, reach=3, movement=2, life=3, defense=3, magic_defense=3, growth_main_a=9, growth_main_b=2),
+        gauge=dict(display_name="Sigilli", unit="sigillo", fill="RIDDLES", maximums=(3, 3, 3), riddles="data/config/riddles.tres"),
+        attack_sheet="sand_splinter",
+        stages=[
+            dict(name="Scolpino", face=(4, 84, 124, 104), size=1.1, saddle=(0.60, 0.20), behavior="SIT_BESIDE",
+                 parts=[("CLAWS", 0), ("TAIL", 0)], signatures=[("signatures/gatekeeper", "Gatekeeper")]),
+            dict(name="Arenigma", face=(4, 44, 130, 112), size=1.6, saddle=(0.60, 0.55), behavior="SIT_BESIDE",
+                 parts=[("CLAWS", 0), ("TAIL", 0), ("WINGS", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="RIDDLES_SOLVED", evolution_count=5, fallback_level=6)),
+            dict(name="Erosfinge", face=(0, 30, 92, 80), size=2.3, saddle=(0.45, 0.48), behavior="GUARD",
+                 parts=[("CLAWS", 0), ("TAIL", 0), ("WINGS", 1)], signatures=[("signatures/khamsin", "Khamsin")],
+                 when=dict(evolution="FEAT", evolution_feat="RIDDLES_SOLVED", evolution_count=10, fallback_level=12)),
+        ],
+        start=["earth/tremor", "earth/rampart", "air/headwind"],
+        levels=[("earth/sinkhole", 6), ("earth/ground_pound", 9)],
+        late=[("body/feather_dart", 2), ("air/crosswind", 2), ("body/wing_buffet", 3), ("air/wind_shear", 3)],
+        goals=[("air/second_wind", "RIDDLES_SOLVED", 6, "enigmi risolti"),
+               ("earth/upheaval", "ENEMIES_KNOCKED_DOWN", 60, "nemici mandati a terra")],
+        duel=dict(display_name="sigilli", one_name="sigillo", maximum=3, moves=[]),
+        enemies=("Sfinge corrotta", ["earth/tremor", "air/headwind"]),
+        eyes=[[(0.275, 0.54, 0.06), (0.10, 0.53, 0.045)], [(0.255, 0.41, 0.038), (0.09, 0.39, 0.026)],
+              [(0.17, 0.33, 0.024), (0.065, 0.31, 0.017)]],
+    ),
+    "coniglio": dict(
+        name="Coniglio",
+        elements=("nature", "corruption"),
+        role="L'amico immaginario",
+        pitch="il sorriso della maschera si allarga da solo: più è largo, più è forte la sua Corruzione e più debole la Natura.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=9.5, base_attack_kind="SENTRY", base_damage=3.0, base_attack_interval=0.8, base_attack_range=6.5, base_attack_radius=0.4,
+                 guard_distance=1.5, hop_seconds=0.24, hop_pause=0.2, hop_slack=0.5,
+                 power=3, attack_speed=4, cooldown=3, area=2, reach=2, movement=3, life=2, defense=2, magic_defense=3, growth_main_a=1, growth_main_b=9),
+        gauge=dict(display_name="Sorriso", unit="dente", fill="NEAR_TAMER", maximums=(5, 5, 5), seconds_each=6.0, seconds_pressed=3.0, radius=5.0,
+                   rising_element="corruption", rising_damage=0.10, falling_element="nature", falling_damage=0.06, high_from=3),
+        attack_sheet="ear_thorn",
+        stages=[
+            dict(name="Corteccino", face=(30, 40, 110, 96), size=1.1, saddle=(0.68, 0.46), behavior="HOP_BESIDE",
+                 parts=[("EYES", 1)], signatures=[("signatures/peekaboo", "Peekaboo")]),
+            dict(name="Ghignello", face=(44, 44, 86, 76), size=1.8, saddle=(0.60, 0.38), behavior="GUARD",
+                 parts=[("EYES", 1), ("CLAWS", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=4, fallback_level=6)),
+            dict(name="Ghignaspina", face=(32, 66, 98, 86), size=2.3, saddle=(0.56, 0.42), behavior="GUARD",
+                 parts=[("EYES", 1), ("CLAWS", 1), ("TAIL", 1)], signatures=[("signatures/last_laugh", "Last Laugh")],
+                 when=dict(evolution="FEAT", evolution_feat="CORRUPTED_HIGH", evolution_count=100, fallback_level=12)),
+        ],
+        start=["nature/spore_burst", "corruption/miasma"],
+        levels=[("nature/thorn_volley", 2), ("nature/puffball", 3), ("body/evil_eye", 5), ("nature/taproot", 6), ("corruption/scapegoat", 7), ("corruption/contagion", 8),
+                ("nature/sproutlings", 9)],
+        late=[("body/flurry", 2), ("body/rend", 2), ("nature/bramble_patch", 2), ("nature/flytrap", 2), ("corruption/bloodletting", 2), ("body/whiplash", 3)],
+        goals=[("nature/fairy_ring", "ENEMIES_WEAKENED", 200, "nemici indeboliti"),
+               ("corruption/shadow_brood", "GAUGE_FULL_SECONDS", 60, "secondi a sorriso pieno"),
+               ("corruption/bloodlust", "KILLS_NEAR_TAMER", 100, "nemici battuti vicino al domatore")],
+        duel=dict(display_name="denti", one_name="dente", gain_per_round=1, gain_tamer_struck=1, rising_element="corruption", rising_damage=0.10,
+                  falling_element="nature", falling_damage=0.06, moves=[("signatures/last_laugh", 5)]),
+        enemies=("Coniglio corrotto", ["nature/spore_burst", "corruption/miasma"]),
+        eyes=[[(0.21, 0.36, 0.05), (0.375, 0.36, 0.055)], [(0.255, 0.31, 0.03), (0.36, 0.305, 0.036)], [(0.243, 0.44, 0.016), (0.326, 0.434, 0.027)]],
+    ),
+    "leone": dict(
+        name="Leone",
+        elements=("air", "nature"),
+        role="Il seminatore",
+        pitch="le sue mosse d'Aria lasciano semi sui nemici: germogliano, e il campo si riempie di denti di leone.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=10.0, base_attack_kind="GLANCE", base_damage=3.5, base_attack_interval=1.1, base_attack_range=12.0, base_attack_radius=0.6,
+                 side_check_interval=1.5, replant_interval=7.0,
+                 power=2, attack_speed=2, cooldown=3, area=4, reach=4, movement=2, life=3, defense=2, magic_defense=3, growth_main_a=3, growth_main_b=9),
+        gauge=dict(display_name="Semi", unit="seme", fill="CLOCK", maximums=(4, 10, 15), seconds_each=2.0, seeds="data/config/seeds.tres"),
+        attack_sheet="lion_puff",
+        stages=[
+            dict(name="Gemmaleo", face=(38, 44, 132, 116), size=1.1, saddle=(0.60, 0.62), behavior="PLANT",
+                 parts=[("TAIL", 1)], signatures=[]),
+            dict(name="Soffileo", face=(4, 30, 142, 126), size=1.8, saddle=(0.60, 0.51), behavior="PATROL_EDGE",
+                 parts=[("TAIL", 1), ("CLAWS", 1)], signatures=[("signatures/make_a_wish", "Make a Wish")],
+                 when=dict(evolution="FEAT", evolution_feat="SEEDS_SOWN", evolution_count=60, fallback_level=6)),
+            dict(name="Tarassaleone", face=(4, 62, 130, 116), size=2.3, saddle=(0.56, 0.59), behavior="PATROL_EDGE",
+                 parts=[("TAIL", 1), ("CLAWS", 1), ("BITE", 0)], signatures=[("signatures/lions_tooth", "Lion’s Tooth")],
+                 when=dict(evolution="FEAT", evolution_feat="FLOWERS_GROWN", evolution_count=50, fallback_level=12)),
+        ],
+        start=["nature/thorn_volley", "nature/puffball", "air/wind_shear", "air/needlestorm"],
+        levels=[("body/whiplash", 3), ("air/sirocco", 6), ("nature/taproot", 7), ("nature/fairy_ring", 9), ("air/crosswind", 10), ("air/second_wind", 12)],
+        late=[("body/rend", 2), ("body/stampede", 2), ("body/chomp", 3), ("body/feast", 3)],
+        goals=[("nature/sproutlings", "SEEDS_SOWN", 150, "nemici seminati"),
+               ("nature/bramble_patch", "REACTIONS_MADE", 50, "reazioni Polline", dict(reaction="polline")),
+               ("air/downdraft", "STRUCK_AT_ONCE", 10, "nemici presi con un solo Make a Wish", dict(techniques=["signatures/make_a_wish"]))],
+        duel=dict(display_name="semi", one_name="seme", gain_per_round=1, sowing_element="air", seed_move="data/duel/semi.tres", flowers_max=5, moves=[]),
+        enemies=("Leone corrotto", ["air/wind_shear", "nature/thorn_volley"]),
+        eyes=[[(0.255, 0.40, 0.035), (0.435, 0.425, 0.045)], [(0.13, 0.44, 0.03), (0.275, 0.44, 0.036)], [(0.12, 0.485, 0.024), (0.2, 0.49, 0.026)]],
+    ),
+    "squalo": dict(
+        name="Squalo",
+        elements=("metal", "water"),
+        role="Il maglio",
+        pitch="le mosse d'Acqua gli danno pressione, quelle di Metallo la spendono e colpiscono più forte.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=11.0, base_attack_kind="CLAWS", base_damage=8.0, base_attack_interval=1.8, base_attack_range=2.6, base_attack_radius=0.7,
+                 base_attack_hits=1, lunge_pause=0.5,
+                 power=5, attack_speed=2, cooldown=3, area=3, reach=2, movement=4, life=4, defense=4, magic_defense=1, growth_main_a=0, growth_main_b=5),
+        gauge=dict(display_name="Pressione", unit="pressione", fill="CLOCK", maximums=(5, 5, 5), seconds_each=5.0, feeding_element="water", feeding_gain=2.0,
+                   spending_element="metal", spending_share=0.5, spending_damage=0.15),
+        attack_sheet="headbutt",
+        stages=[
+            dict(name="Martellotto", face=(0, 124, 134, 122), size=1.1, saddle=(0.42, 0.55), behavior="ZIGZAG", floats=True,
+                 parts=[("BITE", 0), ("SHELL", 0), ("TAIL", 0)], signatures=[("signatures/pile_driver", "Pile Driver")]),
+            dict(name="Turbomaglio", face=(0, 122, 124, 112), size=1.8, saddle=(0.36, 0.585), behavior="LUNGE", floats=True,
+                 parts=[("BITE", 0), ("SHELL", 0), ("TAIL", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="ARMOR_BROKEN", evolution_count=80, fallback_level=6)),
+            dict(name="Incudone", face=(0, 126, 124, 112), size=2.4, saddle=(0.34, 0.57), behavior="LUNGE", floats=True,
+                 parts=[("BITE", 0), ("SHELL", 0), ("TAIL", 0)], signatures=[("signatures/full_throttle", "Full Throttle")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_SPENT_FULL", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/chomp", "water/rogue_wave", "metal/can_opener", "metal/bayonet_charge"],
+        levels=[("body/tail_sweep", 2), ("water/sea_spray", 3), ("body/battering_ram", 6), ("body/feast", 7), ("metal/shrapnel", 8), ("water/water_jet", 9),
+                ("water/downpour", 12)],
+        late=[("water/flash_flood", 2)],
+        goals=[("metal/coup_de_grace", "KILLS_ARMOR_BROKEN", 100, "nemici battuti con l'armatura rotta"),
+               ("metal/railshot", "STRUCK_AT_ONCE", 10, "nemici presi con un solo Pile Driver", dict(techniques=["signatures/pile_driver"]))],
+        duel=dict(display_name="pressione", gain_per_round=1, feeding_element="water", feeding_gain=2, spending_element="metal", spending_share=0.5,
+                  spending_damage=0.15, moves=[("signatures/full_throttle", 0)]),
+        enemies=("Squalo corrotto", ["water/rogue_wave", "metal/bayonet_charge"]),
+        eyes=[[(0.043, 0.677, 0.02), (0.43, 0.729, 0.022)], [(0.055, 0.715, 0.02), (0.361, 0.77, 0.022)], [(0.053, 0.715, 0.016), (0.33, 0.77, 0.02)]],
+    ),    "lombrico": dict(
+        name="Lombrico",
+        elements=("lightning", "earth"),
+        role="La batteria coi piedi",
+        pitch="ogni passo del domatore gli accende un anello di vetro; poi un fulmine esce da terra sotto i nemici più vicini.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=8.0, base_attack_kind="CLAWS", base_damage=2.5, base_attack_interval=0.7, base_attack_range=3.4, base_attack_radius=0.5,
+                 base_attack_hits=1, guard_distance=1.7, orbit_radius=2.4, hop_pause=0.8, hop_slack=2.2, leap_speed=8.0, leap_height=0.2,
+                 power=3, attack_speed=3, cooldown=4, area=4, reach=1, movement=2, life=4, defense=2, magic_defense=3, growth_main_a=2, growth_main_b=3),
+        gauge=dict(display_name="Anelli", unit="anello", fill="STEPS", maximums=(2, 5, 9), steps_each=12.0),
+        attack_sheet="glass_spark",
+        stages=[
+            dict(name="Lombrillo", face=(10, 52, 128, 116), size=1.1, saddle=(0.66, 0.53), behavior="GUARD",
+                 parts=[("SHELL", 1)], signatures=[("signatures/buried_bolt", "Buried Bolt")]),
+            dict(name="Vetrolombro", face=(2, 112, 70, 64), size=1.7, saddle=(0.60, 0.66), behavior="ORBIT",
+                 parts=[("SHELL", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_GAINED", evolution_count=20, fallback_level=6)),
+            dict(name="Folgoverme", face=(18, 38, 96, 84), size=2.4, saddle=(0.71, 0.755), behavior="SIT_BESIDE",
+                 parts=[("SHELL", 0), ("BITE", 1)], signatures=[("signatures/glass_quake", "Glass Quake")],
+                 when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_STRIKES", feat_technique="signatures/buried_bolt", evolution_count=60, fallback_level=12)),
+        ],
+        start=["lightning/ball_lightning", "lightning/static_pulse", "body/bodyguard"],
+        levels=[("lightning/forked_lightning", 3), ("lightning/jump_start", 6), ("earth/rampart", 7), ("earth/sinkhole", 8), ("lightning/quick_charge", 9),
+                ("earth/mud_pack", 10)],
+        late=[("earth/crystal_shower", 2), ("body/backlash", 2), ("body/chomp", 3)],
+        goals=[("earth/upheaval", "ENEMIES_KNOCKED_DOWN", 60, "nemici mandati a terra"),
+               ("lightning/thunderhead", "REACTIONS_MADE", 50, "reazioni Folgorite", dict(reaction="folgorite")),
+               ("lightning/overclock", "GAUGE_SPENT_FULL", 10, "Buried Bolt con tutti gli anelli accesi")],
+        duel=dict(display_name="anelli", one_name="anello", gain_per_attack=1, moves=[]),
+        enemies=("Lombrico corrotto", ["lightning/skybolt", "earth/tremor"]),
+        eyes=[[(0.125, 0.41, 0.022), (0.31, 0.43, 0.026)], [(0.045, 0.61, 0.02), (0.16, 0.615, 0.022)], [(0.178, 0.25, 0.013), (0.258, 0.232, 0.021)]],
+    ),
+
+}
+
+# Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
+STATS_OF = [dict(max_hp=10.0, move_speed=2.5, attack_damage=2.0, attack_interval=1.0, attack_windup=0.4, radius=0.4, sprite_size=1.0),
+            dict(max_hp=22.0, move_speed=2.2, attack_damage=3.5, attack_interval=1.0, attack_windup=0.4, radius=0.55, sprite_size=1.35),
+            dict(max_hp=300.0, move_speed=1.6, attack_damage=8.0, attack_interval=1.2, attack_windup=0.6, radius=0.7, sprite_size=2.8)]
+SUFFIX = ["", "_2", "_elite"]
+
+
+def value(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return f'"{v}"'
+    return repr(v)
+
+
+def title_of(key):
+    return re.search(r'^display_name = "(.*)"', (ROOT / f"data/moves/{key}.tres").read_text(encoding="utf-8"), re.M)[1]
+
+
+def ext(kind, path, id_):
+    return f'[ext_resource type="{kind}" path="res://{path}" id="{id_}"]'
+
+
+def typed(line, element):
+    return f'ExtResource("type_{line["elements"].index(element)}")'
+
+
+def monster_file(file, line):
+    refs, subs = [], []
+    script = "scripts/resources/"
+    refs += [ext("Script", script + "monster_data.gd", "1"), ext("Script", script + "stage_data.gd", "2"),
+             ext("Script", script + "passive_data.gd", "3"), ext("Script", script + "move_entry.gd", "row"),
+             ext("Script", script + "body_part_data.gd", "part")]
+    refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
+    refs += [ext("Texture2D", f"art/sprites/{file}_{k}.png", f"sprite_{k}") for k in (1, 2, 3)]
+    if (ROOT / f"data/vfx/{line['attack_sheet']}.tres").exists():
+        refs.append(ext("Resource", f"data/vfx/{line['attack_sheet']}.tres", "attack_sheet"))
+    refs += [ext("Resource", f"data/duel_lines/{file}.tres", "duel_line"), ext("Resource", f"data/values/{file}.tres", "values"),
+             ext("Resource", "data/config/common_moves.tres", "common")]
+    known = []
+
+    def row(id_, key, **more):
+        ref = "move_" + key.split("/")[1]
+        if ref not in known:
+            known.append(ref)
+            refs.append(ext("Resource", f"data/moves/{key}.tres", ref))
+        # Le mosse e la reazione che contano per un obiettivo.
+        links = ""
+        if "techniques" in more:
+            for other in (counted := more.pop("techniques")):
+                if "move_" + other.split("/")[1] not in known:
+                    known.append("move_" + other.split("/")[1])
+                    refs.append(ext("Resource", f"data/moves/{other}.tres", known[-1]))
+            refs.append(ext("Script", script + "technique_data.gd", "technique"))
+            links += 'goal_techniques = Array[ExtResource("technique")]([' + ", ".join(f'ExtResource("move_{other.split("/")[1]}")' for other in counted) + "])\n"
+        if "reaction" in more:
+            reaction = more.pop("reaction")
+            refs.append(ext("Resource", f"data/reactions/{reaction}.tres", f"reaction_{reaction}"))
+            links += f'goal_reaction = ExtResource("reaction_{reaction}")\n'
+        subs.append(f'[sub_resource type="Resource" id="{id_}"]\nscript = ExtResource("row")\nmove = ExtResource("{ref}")\n'
+                    f'planned_name = "{title_of(key)}"\n' + "".join(f"{k} = {value(v)}\n" for k, v in more.items()) + links)
+        return id_
+
+    def many(kind, ids):
+        return f'Array[ExtResource("{kind}")]([' + ", ".join(f'SubResource("{i}")' for i in ids) + "])"
+
+    parts = {}
+    for stage in line["stages"]:
+        for part, element in stage["parts"]:
+            if (part, element) not in parts:
+                # La stessa parte può cambiare elemento crescendo (il corpo del lombrico).
+                parts[part, element] = f"part_{part.lower()}" + ("_2" if any(other == part for other, _ in parts) else "")
+                subs.append(f'[sub_resource type="Resource" id="{parts[part, element]}"]\nscript = ExtResource("part")\n'
+                            f'part = {PARTS.index(part)}\ntype = ExtResource("type_{element}")\n')
+    starts = [row(f"start_{k}", key) for k, key in enumerate(line["start"], 1)]
+    levels = [row(f"level_{k}", key, level=level) for k, (key, level) in enumerate(line["levels"], 1)]
+    late = [row(f"late_{k}", key, stage=stage) for k, (key, stage) in enumerate(line["late"], 1)]
+    goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text, **(more[0] if more else {}))
+             for k, (key, goal, count, text, *more) in enumerate(line["goals"], 1)]
+    if "gauge" in line:
+        refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
+        if "riddles" in line["gauge"]:
+            refs.append(ext("Resource", line["gauge"]["riddles"], "riddles"))
+        if "seeds" in line["gauge"]:
+            refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
+        subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
+            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            for k, v in line["gauge"].items()))
+    for k, stage in enumerate(line["stages"], 1):
+        signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
+        out = [f'[sub_resource type="Resource" id="stage_{k}"]', 'script = ExtResource("2")', f'display_name = "{stage["name"]}"',
+               f'face_rect = Rect2({", ".join(map(str, stage["face"]))})', f'sprite = ExtResource("sprite_{k}")',
+               f'sprite_size = {stage["size"]}', f'rig = "res://data/rig/{file}_{k}.tres"',
+               f'saddle_point = Vector2({stage["saddle"][0]}, {stage["saddle"][1]})']
+        if not stage.get("carries", True):
+            out.append("can_carry = false")
+        if stage.get("floats"):
+            out.append("floats = true")
+        out += [f"behavior = {BEHAVIOR.index(stage['behavior'])}", f"signatures = {many('row', signatures)}",
+                f"body_parts = {many('part', [parts[p] for p in stage['parts']])}"]
+        for name, v in stage.get("when", {}).items():
+            if name == "feat_technique":
+                out.append(f'feat_technique = ExtResource("move_{v.split("/")[1]}")')
+                continue
+            out.append(f"{name} = {EVOLUTION.index(v) if name == 'evolution' else FEAT.index(v) if name == 'evolution_feat' else v}")
+        subs.append("\n".join(out) + "\n")
+    first = line["stages"][0]
+    out = ["[resource]", 'script = ExtResource("1")', 'values = ExtResource("values")', f'display_name = "{first["name"]}"',
+           f'role = "{line["role"]}"', f'pitch = "{line["pitch"]}"', 'primary_type = ExtResource("type_0")']
+    if len(line["elements"]) > 1:
+        out.append('secondary_type = ExtResource("type_1")')
+    out += [f"zone = {ZONE.index(line['zone'])}", f"behavior = {BEHAVIOR.index(first['behavior'])}", 'sprite = ExtResource("sprite_1")',
+            f"sprite_size = {first['size']}"]
+    for name, v in line["own"].items():
+        out.append(f"{name} = {ATTACK.index(v) if name == 'base_attack_kind' else value(v)}")
+    if any('id="attack_sheet"' in ref for ref in refs):
+        out.append('base_attack_vfx_sheet = ExtResource("attack_sheet")')
+    if "gauge" in line:
+        out.append('gauge = SubResource("gauge")')
+    out += ["stages = " + many("2", ["stage_1", "stage_2", "stage_3"]), "start_moves = " + many("row", starts),
+            "level_moves = " + many("row", levels), "stage_moves = " + many("row", late), "goal_moves = " + many("row", goals),
+            'duel_line = ExtResource("duel_line")', 'common_moves = ExtResource("common")', "bones_on_field = true"]
+    text = '[gd_resource type="Resource" script_class="MonsterData" format=3]\n\n' + "\n".join(refs) + "\n\n" + "\n".join(subs) + "\n" + "\n".join(out) + "\n"
+    return ROOT / f"data/monsters/{file}.tres", passives.monster_with(text, passives.WHO[file])
+
+
+def duel_file(file, line):
+    duel = dict(line["duel"])
+    moves = duel.pop("moves")
+    refs = [ext("Script", "scripts/resources/duel_line_data.gd", "1"), ext("Script", "scripts/resources/technique_data.gd", "2")]
+    refs += [ext("Resource", f"data/moves/{key}.tres", f"move_{k}") for k, (key, _gain) in enumerate(moves, 1)]
+    subs = ""
+    if "seed_move" in duel:
+        # Il germoglio: un colpo che torna al giro dopo.
+        refs += [ext("Resource", duel["seed_move"], "seed_move"), ext("Script", "scripts/resources/duel_move_effect.gd", "effect")]
+        subs = f'[sub_resource type="Resource" id="seed_effect"]\nscript = ExtResource("effect")\nkind = {enum_of("scripts/resources/duel_move_effect.gd", "Kind").index("RETURN")}\nturns = 1\ncount = 1\ndamage = 6.0\n\n'
+        duel["seed_effect"] = None
+    if any(k.endswith("_element") for k in duel):
+        refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
+    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else value(v)}" for k, v in duel.items()]
+    out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",
+            "move_gains = PackedInt32Array(" + ", ".join(str(gain) for _key, gain in moves) + ")"]
+    return ROOT / f"data/duel_lines/{file}.tres", ('[gd_resource type="Resource" script_class="DuelLineData" format=3]\n\n'
+                                                   + "\n".join(refs) + "\n\n" + subs + "\n".join(out) + "\n")
+
+
+def enemy_color(element):
+    return re.search(r"^color = (.*)$", (ROOT / f"data/enemies/{element}.tres").read_text(encoding="utf-8"), re.M)[1]
+
+
+def enemy_file(file, line, k):
+    elements = line["elements"]
+    name, moves = line["enemies"]
+    names = [name, name + " (stadio 2)", f"{line['stages'][2]['name']} corrotta (élite)" if name.endswith("a") else f"{line['stages'][2]['name']} corrotto (élite)"]
+    refs = [ext("Script", "scripts/resources/enemy_data.gd", "1"), ext("Script", "scripts/resources/type_data.gd", "2")]
+    refs += [ext("Resource", f"data/types/{e}.tres", f"type_{n}") for n, e in enumerate(elements)]
+    refs.append(ext("Resource", f"data/monsters/{file}.tres", "4"))
+    out = ["[resource]", 'script = ExtResource("1")', f'display_name = "{names[k]}"',
+           'types = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("type_{n}")' for n in range(len(elements))) + "])"]
+    out += [f"{key} = {v}" for key, v in STATS_OF[k].items()]
+    out += [f"color = {enemy_color(elements[0])}", f"ring_color = {enemy_color(elements[-1])}", 'monster = ExtResource("4")', f"stage = {k + 1}"]
+    if k == 2:
+        refs.append(ext("Script", "scripts/resources/technique_data.gd", "tech_script"))
+        refs += [ext("Resource", f"data/moves/{key}.tres", f"elite_tech_{n}") for n, key in enumerate(moves, 1)]
+        out += ["elite = true", "stagger_hits = 3", "defeated_seconds = 8.0", "xp_worth = 40.0",
+                'elite_techniques = Array[ExtResource("tech_script")]([' + ", ".join(f'ExtResource("elite_tech_{n}")' for n in range(1, len(moves) + 1)) + "])",
+                "elite_attack_interval = 4.0", "elite_telegraph_seconds = 1.2", "elite_attack_damage = 15.0", "elite_aim_lead_seconds = 0.4"]
+    return ROOT / f"data/enemies/{file}{SUFFIX[k]}.tres", ('[gd_resource type="Resource" script_class="EnemyData" format=3]\n\n'
+                                                          + "\n".join(refs) + "\n\n" + "\n".join(out) + "\n")
+
+
+def joined(text, field, kind, path, id_):
+    """Il testo di un file con la risorsa path aggiunta in fondo all'elenco field."""
+    if f'path="res://{path}"' not in text:
+        end = text.index("\n", text.rindex("[ext_resource ")) + 1
+        text = text[:end] + ext(kind, path, id_) + "\n" + text[end:]
+    else:
+        id_ = re.search(rf'path="res://{re.escape(path)}" id="([^"]+)"', text)[1]
+    found = re.search(rf"^{field} = (?:Array\[[^\n]*?\]\()?\[(.*?)\]\)?$", text, re.M)
+    if f'ExtResource("{id_}")' not in found[1]:
+        text = text[:found.end(1)] + f', ExtResource("{id_}")' + text[found.end(1):]
+    return text
+
+
+def eyed(text, file, line):
+    """Gli occhi dei tre disegni in data/config/eyes.tres."""
+    for k, eyes in enumerate(line["eyes"], 1):
+        ref, sub = f"s_{file}_{k}", f"e_{file}_{k}"
+        spots = ", ".join(repr(v) for eye in eyes for v in eye)
+        block = f'[sub_resource type="Resource" id="{sub}"]\nscript = ExtResource("2")\nsprite = ExtResource("{ref}")\neyes = PackedVector3Array({spots})\n\n'
+        if f'id="{ref}"' not in text:
+            end = text.index("\n", text.rindex("[ext_resource ")) + 1
+            text = text[:end] + ext("Texture2D", f"art/sprites/{file}_{k}.png", ref) + "\n" + text[end:]
+        text = re.sub(rf'\[sub_resource type="Resource" id="{sub}"\]\n.*?\n\n', "", text, flags=re.S)
+        text = text.replace("[resource]", block + "[resource]", 1)
+        if f'SubResource("{sub}")' not in text:
+            text = re.sub(r"^(sprites = .*)\]\)$", rf'\1, SubResource("{sub}")])', text, flags=re.M)
+    return text
+
+
+def lists():
+    """Gli elenchi del gioco in cui una linea nuova deve comparire."""
+    paths = {name: ROOT / name for name in ("scenes/main.tscn", "data/config/roster.tres", "data/waves/fase_2.tres", "data/config/eyes.tres")}
+    texts = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+    for file, line in LINES.items():
+        for suffix in SUFFIX:
+            texts["scenes/main.tscn"] = joined(texts["scenes/main.tscn"], "enemy_types", "Resource", f"data/enemies/{file}{suffix}.tres", f"enemy_{file}{suffix}")
+        texts["data/config/roster.tres"] = joined(texts["data/config/roster.tres"], "monsters", "Resource", f"data/monsters/{file}.tres", file)
+        texts["data/waves/fase_2.tres"] = joined(texts["data/waves/fase_2.tres"], "elites", "Resource", f"data/enemies/{file}_elite.tres", f"elite_{file}")
+        texts["data/config/eyes.tres"] = eyed(texts["data/config/eyes.tres"], file, line)
+    # Le scene di prova che vogliono un élite per linea.
+    for name in ("test_elite", "test_elite_attacks", "test_pact_recruit"):
+        path = ROOT / f"scenes/tests/{name}.tscn"
+        text = path.read_text(encoding="utf-8")
+        for file in LINES:
+            text = joined(text, "enemy_types", "Resource", f"data/enemies/{file}_elite.tres", f"{file}_elite")
+        paths[path.name], texts[path.name] = path, text
+    return [(paths[name], text) for name, text in texts.items()]
+
+
+def main():
+    check = "--check" in sys.argv
+    files = []
+    for file, line in LINES.items():
+        assert monster_values.IN_GAME.get(line["name"]) == file, f"{line['name']} non è in IN_GAME di monster_values.py"
+        files += [monster_file(file, line), duel_file(file, line)] + [enemy_file(file, line, k) for k in range(3)]
+    files += lists()
+    changed = [(path, text) for path, text in files if not path.exists() or path.read_text(encoding="utf-8") != text]
+    for path, text in changed:
+        print("da cambiare" if check else "scritto", path.relative_to(ROOT))
+        if not check:
+            path.write_text(text, encoding="utf-8")
+    print(f"{len(LINES)} linee; file da cambiare: {len(changed)}")
+    sys.exit(1 if check and changed else 0)
+
+
+if __name__ == "__main__":
+    main()

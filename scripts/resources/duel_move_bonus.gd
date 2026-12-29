@@ -66,6 +66,8 @@ enum When {
 @export var consumes: bool = false
 ## Se ha consumato qualcosa, tante tacche a chi la usa.
 @export var line_gain: int = 0
+## line_gain vale per ogni cosa contata (Heatseeker: una tacca per strato).
+@export var gain_each: bool = false
 ## La riga si accende e dice "CHIUDE!" da questo conto in su (solo le mosse
 ## che chiudono; 0 = mai).
 @export var closes_from: int = 1

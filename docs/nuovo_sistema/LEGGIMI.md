@@ -24,9 +24,10 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 | [Mosse a due scheletri](mosse_a_due_scheletri.md) | le otto nate il 28 dicembre 2026, tutte nel gioco: Pass the Torch, Whetstone, Stampede, Taproot, Bloodletting, Live Wire, Flotsam, Hit and Run |
 | [Stati, reazioni e difese](stati_reazioni_e_difese.md) | il progetto in quattro pezzi approvato il 28 dicembre 2026: **è tutto nel gioco**: gli otto incastri, le 28 reazioni, le difese che preparano, le otto mosse miste e le cinque sistemate |
 | [Mosse miste, seconda serie](mosse_miste_seconda_serie.md) | le otto mosse nuove del quarto pezzo: nel gioco dal 28 dicembre 2026 |
+| [Gli altri mostri](gli_altri_mostri.md) | in che ordine entrano i 28 che mancano, le regole comuni, e i primi due gruppi coi numeri e le passive: **falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone sono nel gioco** dal 28 dicembre 2026 |
 | [Firme](firme.md) | le due firme di ognuno dei 36 mostri |
 | [Archetipi](archetipi.md) | i dieci modi di giocare, con le squadre per provarli e i quattro pezzi aggiunti (27 dicembre 2026) |
-| [Passive](passive.md) | il parco delle passive: nel gioco ci sono le 24 degli otto mostri (`docs/PIANO_PASSIVE.md`), le altre sono idee per i 28 che arrivano |
+| [Passive](passive.md) | il parco delle passive: nel gioco ci sono le 24 degli otto mostri (`docs/PIANO_PASSIVE.md`) e le 24 dei primi due gruppi, le altre sono idee per i 20 che arrivano |
 | [Tipi e gruppi](tipi_e_gruppi.md) | che gruppi di mosse esistono e chi può impararle |
 | [Scheletri](scheletri.md) | i sette scheletri |
 | [Parole della scheda](parole_della_scheda.md) | statistiche, valori, crescita, indole, cosa allena ogni mossa, regole uguali per tutte |

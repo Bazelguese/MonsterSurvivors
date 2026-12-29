@@ -805,7 +805,7 @@ Third Eye (stadio 1), Ravage (stadio 2). Solo sue.
 
 ## Falena
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 La sentinella del presagio. Di elemento Corruzione e Fuoco.
 
@@ -824,7 +824,7 @@ Il suo sguardo segna i nemici; le firme fanno avverare il segno su tutti insieme
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Segna i nemici da lontanissimo. Il prezzo: il colpo in sé fa poco male, e cade presto. Tutti i mostri a confronto.
 
@@ -890,7 +890,7 @@ Doomlight (stadio 1), Harbinger (stadio 3). Solo sue.
 
 ## Scarabeo
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il cacciaincendi. Di elemento Fuoco e Metallo.
 
@@ -909,7 +909,7 @@ La corazza si scalda stando vicino ai nemici che bruciano. Più è calda, più i
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Va dove brucia e prende tanti nemici insieme. Il prezzo: deve arrivargli addosso. Tutti i mostri a confronto.
 
@@ -962,14 +962,14 @@ Heatseeker (stadio 1), Fire Lily (stadio 3). Solo sue.
 | Bayonet Charge | No | Ha già due scatti: un terzo sarebbe di troppo. |
 | Caltrops | No | Ha una corazza liscia, tutta d’un pezzo: non ha niente da spargere. |
 | Tripwire | No | Sta in mezzo ai fuochi: un filo teso lontano non gli serve. |
-| Ironclad | Sì, livello da decidere | È tutto corazza. La scheda lo escludeva perché doveva stare vicino al domatore, ma questa si dà anche da lontano. |
+| Ironclad | Sì, livello 9 | È tutto corazza. La scheda lo escludeva perché doveva stare vicino al domatore, ma questa si dà anche da lontano. |
 | Hedgehog | No | Gli serve correre da un fuoco all’altro: un anello lo tiene fermo. |
 
 ---
 
 ## Barracuda
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il cannone. Di elemento Acqua e Fulmine.
 
@@ -988,7 +988,7 @@ Finché sta fermo gli anelli si accendono uno alla volta. Le firme li spendono.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Un cannone: forte e da lontanissimo. Il prezzo: attacca piano, e i suoi colpi sono stretti. Tutti i mostri a confronto.
 
@@ -1034,8 +1034,8 @@ Coil Shot (stadio 1), Tide Cannon (stadio 3). Solo sue.
 | Bubble Guard | No | La sua bocca è tutta denti: morde, non soffia. |
 | Hot Spring | No | È carico di elettricità: nessuno vuole farci il bagno insieme. |
 | Ebb Tide | No | È un proiettile: parte e non torna indietro. |
-| Ball Lightning | Sì, dall’inizio | La spara via dagli anelli, senza muoversi. |
-| Static Pulse | Sì, livello da decidere | Gli anelli elettrici li ha già attorno al corpo. La scheda lo escludeva solo perché sta sul bordo, ma è proprio lì che arriva l’orda. |
+| Ball Lightning | Sì, livello 2 | La spara via dagli anelli, senza muoversi. |
+| Static Pulse | Sì, livello 11 | Gli anelli elettrici li ha già attorno al corpo. La scheda lo escludeva solo perché sta sul bordo, ma è proprio lì che arriva l’orda. |
 | Skybolt | Sì, dall’inizio | Resta fermo e mira: è un cannone. |
 | Thunderhead | Sì, da obiettivo | Sta fermo ad accendere gli anelli: il temporale lavora mentre lui aspetta. |
 | Forked Lightning | Sì, livello 3 | Parte dagli anelli mentre lui resta fermo. |
@@ -1047,14 +1047,14 @@ Coil Shot (stadio 1), Tide Cannon (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Live Wire | Sì, livello 6 | Spara dritto, e il filo gli resta davanti a proteggerlo. |
-| Jump Start | Sì, livello 9 | Le bobine cariche le ha già: basta un contatto. |
+| Live Wire | Sì, livello 7 | Spara dritto, e il filo gli resta davanti a proteggerlo. |
+| Jump Start | Sì, livello 10 | Le bobine cariche le ha già: basta un contatto. |
 
 ---
 
 ## Sfinge
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 La guardiana dell’enigma. Di elemento Terra e Aria.
 
@@ -1073,7 +1073,7 @@ Chiede una cosa alla squadra. Se la fate in tempo, prende un sigillo da spendere
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Quello che lascia dura, e le mosse tornano presto. Il prezzo: fa poco male ed è lenta. Tutti i mostri a confronto.
 
@@ -1114,7 +1114,7 @@ Gatekeeper (stadio 1), Khamsin (stadio 3). Solo sue.
 | --- | --- | --- |
 | Boulder Toss | No | Ha quattro zampe da leone: non ha niente per afferrare un masso e lanciarlo. |
 | Upheaval | Sì, da obiettivo | È una statua viva: chiama altra pietra dal terreno. |
-| Ground Pound | Sì, livello da decidere | Allo stadio 1 ha un blocco di pietra al posto della criniera: dove cade, si sente. La scheda la escludeva solo perché deve stare vicino al domatore. |
+| Ground Pound | Sì, livello 9 | Allo stadio 1 ha un blocco di pietra al posto della criniera: dove cade, si sente. La scheda la escludeva solo perché deve stare vicino al domatore. |
 | Tremor | Sì, dall’inizio | È di pietra: basta che batta una zampa. |
 | Sinkhole | Sì, livello 6 | È la guardiana di una tomba: sotto i suoi piedi ci sono stanze vuote. |
 | Crystal Shower | No | È di pietra liscia: quando si rompe fa polvere, non schegge. |
@@ -1157,7 +1157,7 @@ Il sorriso della maschera si allarga da solo. Più è largo, più è forte la Co
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Attacca in fretta, spaventa e corrompe. Il prezzo: zone strette, e arriva solo vicino. Tutti i mostri a confronto.
 
@@ -1246,7 +1246,7 @@ Le sue mosse d’Aria portano via un seme per ogni nemico colpito; il seme germo
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Sparge i semi su tutto il campo, da lontano. Il prezzo: fa poco male ed è lento. Tutti i mostri a confronto.
 
@@ -1334,7 +1334,7 @@ Più il domatore cammina, più anelli si accendono. Le firme li usano.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Scarica spesso, tutto attorno al domatore. Il prezzo: arriva solo vicino, ed è lento. Tutti i mostri a confronto.
 
@@ -1419,7 +1419,7 @@ Le mosse d’Acqua la caricano, quelle di Metallo la spendono e colpiscono più 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Piomba addosso e spacca tutto. Il prezzo: attacca piano, e la magia gli fa male. Tutti i mostri a confronto.
 

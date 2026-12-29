@@ -17,7 +17,17 @@ enum Evolution { NONE, LEVEL, FEAT, ITEMS, ALL_OUT_AFTER_LEVEL }
 ## BATTERY_FULL: riempire la batteria (lemure).
 ## ENEMIES_TERRIFIED: terrorizzare nemici.
 ## CORRUPTED_KILLS: sconfiggere nemici corrotti.
-enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS }
+## OMENS_PLACED: mettere presagi (falena).
+## ELITE_APPEARS: compare un élite, dal livello evolution_level in su (falena).
+## GAUGE_FILLED: riempire la riserva (calore, anelli).
+## BURNED_NEARBY: nemici caduti mentre bruciano vicino a lui (scarabeo).
+## TECHNIQUE_STRIKES: nemici presi da feat_technique (barracuda).
+## RIDDLES_SOLVED: enigmi risolti (sfinge).
+## Da qui in poi le conta un segnale solo, deed_done, che porta il nome dell'impresa:
+## GAUGE_GAINED: unità di riserva guadagnate (lombrico). GAUGE_SPENT_FULL: volte che la firma
+## l'ha spesa tutta da piena (squalo). ARMOR_BROKEN: armature rotte (squalo). CORRUPTED_HIGH:
+## corrotti con la riserva alta (coniglio). SEEDS_SOWN, FLOWERS_GROWN: semi e fiori (leone).
+enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS, GAUGE_FILLED, BURNED_NEARBY, TECHNIQUE_STRIKES, RIDDLES_SOLVED, GAUGE_GAINED, GAUGE_SPENT_FULL, ARMOR_BROKEN, CORRUPTED_HIGH, SEEDS_SOWN, FLOWERS_GROWN }
 
 ## Il nome del mostro a questo stadio.
 @export var display_name: String = ""
@@ -54,17 +64,19 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## In sella (brughiera): dove si siede il domatore nel disegno di questo stadio, come
 ## ardor_glow_point: il punto della schiena su cui poggia. (0, 0) = a metà del riquadro.
 @export var saddle_point: Vector2 = Vector2.ZERO
+## Se a questo stadio può portare il domatore: un bozzolo no.
+@export var can_carry: bool = true
 ## Il muso, per l'interfaccia di gioco: il pezzo del disegno che si vede, in pixel. Uno stadio nuovo deve
 ## averlo (zero = tutto il disegno).
 @export var face_rect: Rect2 = Rect2()
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE
-## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro.
+## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro. FEAT con ELITE_APPEARS: da che livello conta.
 @export var evolution_level: int = 0
 ## FEAT: quale impresa.
 @export var evolution_feat: Feat = Feat.NONE
-## FEAT: la tecnica che conta (TECHNIQUE_KILLS, TECHNIQUE_PULLS).
+## FEAT: la tecnica che conta (TECHNIQUE_KILLS, TECHNIQUE_PULLS, TECHNIQUE_STRIKES).
 @export var feat_technique: TechniqueData
 ## FEAT e ITEMS: quante volte.
 @export var evolution_count: int = 0

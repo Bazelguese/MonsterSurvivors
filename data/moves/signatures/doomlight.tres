@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/doomlight.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/doomlight.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+trains = 9
+display_name = "Doomlight"
+type = ExtResource("2")
+cooldown = 10.0
+move_kind = 1
+skeletons = 2
+shape = 3
+vfx_sheet = ExtResource("vfx_own")
+radius = 0.8
+effect = 0
+damage = 0.0
+fulfils_omens = true
+duel = ExtResource("duel_version")
+character = ExtResource("character")

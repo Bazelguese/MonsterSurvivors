@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/last_laugh.tres" id="move_1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="type_1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "denti"
+one_name = "dente"
+gain_per_round = 1
+gain_tamer_struck = 1
+rising_element = ExtResource("type_1")
+rising_damage = 0.1
+falling_element = ExtResource("type_0")
+falling_damage = 0.06
+moves = Array[ExtResource("2")]([ExtResource("move_1")])
+move_gains = PackedInt32Array(5)

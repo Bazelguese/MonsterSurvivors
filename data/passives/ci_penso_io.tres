@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ci penso io"
+description = "Se un élite mira un compagno vicino con un elemento a cui lui resiste, il colpo va su di lui."
+duel_text = "se resiste al colpo il boss punta lui al posto del compagno, una volta per turno."
+effect = 29
+radius = 10.0

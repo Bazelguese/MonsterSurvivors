@@ -47,6 +47,8 @@ signal guards_alerted(errand: int, active: bool)
 ## Il gruppo di un evento (ZonesEvents), da contare uno per uno; durante la grande carica
 ## tutte le altre bande spariscono.
 signal host_set(band: int)
+## Il gruppo di un Raduno è tutto di una linea: quale (null = no). Arriva subito dopo host_set.
+signal host_line_set(line: MonsterData)
 signal field_cleared(but: int)
 ## I ladri e la luna rossa: chi è di questa banda corre così e non fa male; il gruppo si
 ## muove, ha raggiunto il domatore, è arrivato alla tana.
@@ -502,6 +504,7 @@ func on_host_called(event: ZonesEventData, at: Vector2, size: int) -> void:
 	_robbed = false
 	_sent = false
 	host_set.emit(_host.band)
+	host_line_set.emit(event.line.monster if event.kind == ZonesEventData.Kind.RALLY else null)
 	if event.kind == ZonesEventData.Kind.THIEVES:
 		band_hurried.emit(_host.band, config.thief_speed.x)
 	elif event.kind == ZonesEventData.Kind.ASSAULT:

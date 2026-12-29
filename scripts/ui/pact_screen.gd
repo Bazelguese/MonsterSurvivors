@@ -70,6 +70,7 @@ const MOVE_TURNS: PackedFloat32Array = [-0.006, 0.005]
 const RIGHT: float = 1880.0
 const KEY_LOW: float = 966.0
 const CONFIRM_LOW: float = 868.0
+const KEY_GAP: float = 26.0
 const BACK_HIGH: float = 34.0
 ## Ritardo fra l'entrata di una lastra e la successiva (secondi).
 const CARD_STAGGER: float = 0.06
@@ -135,6 +136,8 @@ var _row: PactRow
 var _list: ChoiceList
 var _leave_key: ChoiceKey
 var _confirm_key: ChoiceKey
+# Chi ha due elementi: quale usa per Assalto e Stuzzica (J).
+var _element_key: ChoiceKey
 # La riga "offerta · dove va" della pagina delle mosse: la leggono le prove.
 var _moves_offer: String = ""
 # Dove va la creatura che arriva ("in riserva"): lo ridice il poster.
@@ -159,7 +162,9 @@ func _input(event: InputEvent) -> void:
 		var key: int = MoveChoice.start_key(event, _move_choices.size())
 		if key != -1:
 			_toggle_move(key)
-		if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
+		if event.is_action_pressed(&"own_element"):
+			_turn_element()
+		elif event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
 			_confirm_moves()
 		elif event.is_action_pressed(&"pick_4") or event.is_action_pressed(&"pact_back"):
 			_leave()
@@ -589,6 +594,14 @@ func _look_at_move(choice: int) -> void:
 	_board.show_after(_moves_title_text, "%s · scegli %d mosse d'inizio" % [_moves_offer, _move_count], shown_creature_sprite(), tones, _creature_name(), info, PackedStringArray([_moves_signatures_text.replace("◆ ", ""), MOVES_TEXT]))
 
 
+func _turn_element() -> void:
+	if _page != Page.MOVES or _kind == null or not _kind.monster.has_two_elements():
+		return
+	_kind.monster.turn_own_element()
+	_refresh_moves(_list.slabs())
+	_look_at_move(_list.cursor())
+
+
 # Invio, o clic su "Stringi il patto": con tutte le mosse scelte il patto è
 # fatto; con meno, rifiutato (la riga dello stato dice quante mancano).
 func _confirm_moves() -> void:
@@ -612,6 +625,7 @@ func _refresh_moves(all: Array[ChoiceSlab]) -> void:
 		var element: TypeData = move.element_in(line, 0)
 		var chosen: bool = _picked.has(k)
 		slab.picked = 1 if chosen else 0
+		slab.tones = Enamel.element(element) if element != null else Enamel.CONFIG.iron
 		slab.brief = MoveSlab.brief_of(move, chosen, links_config)
 		if slab.is_inside_tree():
 			slab.settle(_list.place_of(k), slab.short_tall, slab.lit)
@@ -624,6 +638,9 @@ func _refresh_moves(all: Array[ChoiceSlab]) -> void:
 		for move: TechniqueData in picked_moves():
 			names.append(move.display_name)
 		_moves_status_text = "Scelte: %s" % ", ".join(names)
+	_element_key.visible = line != null and line.has_two_elements()
+	if _element_key.visible:
+		_element_key.setup("J", FirstPage.own_words(line))
 	_confirm_key.setup("Invio", "Stringi il patto" if missing <= 0 else _moves_status_text.trim_suffix("."), missing <= 0)
 	_place_keys()
 
@@ -636,6 +653,7 @@ func _show_page(page: Page) -> void:
 	if page == Page.REPLACEMENT:
 		_list.clear()
 	_confirm_key.visible = page == Page.MOVES
+	_element_key.visible = page == Page.MOVES and _kind != null and _kind.monster != null and _kind.monster.has_two_elements()
 	_screen.visible = true
 
 
@@ -643,6 +661,7 @@ func _place_keys() -> void:
 	var is_high: bool = _page == Page.REPLACEMENT
 	_leave_key.position = Vector2(RIGHT - _leave_key.size.x, BACK_HIGH if is_high else KEY_LOW)
 	_confirm_key.position = Vector2(RIGHT - _confirm_key.size.x, CONFIRM_LOW)
+	_element_key.position = Vector2(_leave_key.position.x - KEY_GAP - _element_key.size.x, KEY_LOW)
 
 
 # Tre lastre in riga, alte uguale: quanto serve alla più lunga.
@@ -866,5 +885,7 @@ func _build() -> void:
 	_leave_key.pressed.connect(_leave)
 	_confirm_key = ChoiceKey.new()
 	_confirm_key.pressed.connect(_confirm_moves)
-	for part: Control in [_veil, _board, _row, _list, _leave_key, _confirm_key]:
+	_element_key = ChoiceKey.new()
+	_element_key.pressed.connect(_turn_element)
+	for part: Control in [_veil, _board, _row, _list, _leave_key, _confirm_key, _element_key]:
 		_screen.add_child(part)

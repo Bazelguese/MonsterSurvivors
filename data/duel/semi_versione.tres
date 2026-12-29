@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/seed_sprout.tres" id="hit"]
+
+[resource]
+script = ExtResource("1")
+text = "I semi del leone germogliano sul boss."
+note = "germogliano"
+damage = 6.0
+leaves_state = false
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 0
+answer_sheet = ExtResource("hit")

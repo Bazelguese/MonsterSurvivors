@@ -52,6 +52,9 @@ enum Kind {
 	FLOOD,  ## per turns turni del boss il segno di questo elemento torna dopo ogni reazione, al più count volte
 	NEXT_MATE,  ## la prossima mossa di un compagno che colpisce fa amount in più
 	TAKE_CHARGES,  ## cura chi si sceglie: amount, più step per ogni carica che toglie al boss; con count cariche, chi si sceglie non riposa più
+	KINDLE,  ## le tacche di chi la lancia diventano fuoco: preparata le spende tutte, ognuna uno strato di bruciatura; se no uno strato solo, e le tacche restano. Senza tacche la mossa non serve
+	OVERFILL,  ## chi la lancia prende count tacche, e per turns giri (questo compreso) ne tiene fino a maximum oltre il massimo; la prossima mossa che le spende le spende tutte
+	STEP_IN,  ## chi la lancia si mette davanti al domatore: il primo attacco diretto a lui lo prende questo mostro, con amount in meno
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -73,6 +76,8 @@ enum Kind {
 ## Lo stato che lascia quando agisce, e quanto (tick_amount).
 @export var tick_state: TypeData.ElementState = TypeData.ElementState.NONE
 @export var tick_amount: int = 1
+## Per ogni tacca spesa dalla mossa: tanti turni in più (STATE: tanto tick_amount in più).
+@export var per_notch: int = 0
 ## STATE: dura un giro in più (bruciatura e carico: uno strato o una carica in più).
 @export var longer: bool = false
 ## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.
@@ -96,6 +101,8 @@ enum Kind {
 @export var at_once: bool = false
 ## GUARD: vale per un attacco solo, quando arriva.
 @export var one_attack: bool = false
+## GUARD: sempre sul domatore, senza scegliere.
+@export var on_tamer: bool = false
 ## TAUNT: il boss se la prende col compagno scelto, non con chi la lancia.
 @export var on_mate: bool = false
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
@@ -129,4 +136,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] or (kind == Kind.TAUNT and on_mate)
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] and not on_tamer or (kind == Kind.TAUNT and on_mate)

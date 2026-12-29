@@ -1,0 +1,624 @@
+# Gli altri mostri
+
+*Copia della wiki delle mosse, deciso con Davide il 2026-12-25/26. Non si corregge a mano: vedi [LEGGIMI](LEGGIMI.md).*
+
+## Il piano in una pagina
+
+I primi otto mostri sono nel gioco, gli altri 20 aspettano
+
+28 mostri da far entrare nel gioco, quattro alla volta. I primi otto ci sono dal 28 dicembre.
+
+Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
+
+### Cosa c’è e cosa manca
+
+| | |
+| --- | --- |
+| Disegni | Ci sono tutti e 84 |
+| Ossa, cioè come si muovono | Ci sono per 16 mostri su 28, i primi quattro gruppi |
+| Valori, indole, mosse che imparano | Scritti per tutti |
+| Le due firme a testa | Scritte tutte e 56, costruite le sedici dei primi due gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi otto. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
+| Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
+| Le tre passive | Fatte per i primi otto: le trovi in il primo gruppo e il secondo gruppo. Mancano agli altri 20 |
+
+### In che ordine
+
+| | |
+| --- | --- |
+| Gruppo 1 | Falena, Scarabeo, Barracuda, Sfinge |
+| Gruppo 2 | Coniglio, Leone, Lombrico, Squalo |
+| Gruppo 3 | Montone, Scorpione, Pipistrello, Axolotl |
+| Gruppo 4 | Cavalluccio, Cervo, Scoiattolo volante, Clamidosauro |
+| Gruppo 5 | Elefante d’argilla, Pesce palla, Upupa, Formica corazzata |
+| Gruppo 6 | Cuculo, Martin pescatore, Istrice, Lucciola |
+| Gruppo 7 | Ghepardo, Rana che medita, Gipeto, Bruco di ferro |
+
+È lo stesso ordine delle ossa. I gruppi 5, 6 e 7 aspettano le loro.
+
+### Come si lavora
+
+- La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
+- Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo gruppo è fatto. Poi tocca al terzo.
+
+### Le regole che valgono per tutti
+
+| | |
+| --- | --- |
+| Due elementi, in difesa | Si sommano, come per i nemici. Se uno dei due è debole a un colpo e l’altro resiste, il colpo vale normale |
+| Due elementi, in attacco | Ogni mossa ha il suo. L’attacco base usa sempre il primo. Per Assalto e Stuzzica scegli tu quando lo prendi in squadra, col tasto J |
+| La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
+| Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
+| Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
+| Mosse che mancano | Quattro di corpo: Head-On, Shriek, Hoist e Pinpoint. Le hanno solo mostri dal gruppo 3 in poi, e arrivano con loro. Bodyguard c’è |
+
+---
+
+## Il primo gruppo
+
+È nel gioco dal 28 dicembre, nell’orda e nel duello
+
+Falena, scarabeo, barracuda e sfinge: cosa fanno, con che numeri, e le loro tre passive.
+
+È il primo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Falena, Scarabeo, Barracuda, Sfinge. Qui c’è solo quello che mancava. Sono tutti e quattro nel gioco dal 28 dicembre. I numeri sono un punto di partenza, si aggiustano giocando.
+
+### In breve
+
+| | |
+| --- | --- |
+| Falena | Segna i nemici da lontano, poi li accende tutti insieme |
+| Scarabeo | Corre dove brucia, si scalda, e poi sboccia |
+| Barracuda | Sta fermo, carica gli anelli, e spara dritto |
+| Sfinge | Ti chiede una cosa: se la fate, vi difende meglio |
+
+### Falena
+
+È nel gioco dal 28 dicembre. Nel duello con un compagno robusto vince quanto gli altri. Con due compagni fragili fatica: vuole qualcuno che regga i colpi.
+
+#### Attacco base: Occhiata
+
+Guarda il nemico più vicino a lei fra quelli che ha guardato di meno. Fa poco danno, arriva lontano, e lascia un presagio.
+
+#### Il presagio, coi numeri
+
+| | |
+| --- | --- |
+| Nell’orda | Fino a 3 su un nemico, fino a 5 su un élite. Non scade |
+| Nel duello | Fino a 5 tacche. Una per ogni attacco base e per Evil Eye, tre con Harbinger, una difendendo con Harbinger |
+| Quando si avvera | Con Doomlight ogni presagio diventa uno strato di bruciatura |
+
+#### Le passive
+
+##### Presagio contagioso
+
+La sfortuna non muore con chi ce l’ha.
+
+| | |
+| --- | --- |
+| Nell’orda | Se cade un nemico col presagio, passa al più vicino che non ne ha |
+| Nel duello | Doomlight lascia sul boss una tacca, invece di spenderle tutte |
+| Come si gioca | I compagni ripuliscono la folla, e i segni restano. Doomlight si può usare più spesso |
+
+##### Lesto
+
+La sua prima mossa senza danno è un di più.
+
+| | |
+| --- | --- |
+| Nell’orda | La prima della raffica non occupa un posto nella coda |
+| Nel duello | La prima del giro non costa un’azione. Lei però ha agito |
+| Come si gioca | Harbinger ed Evil Eye non fanno danno: lei segna gratis, poi colpiscono gli altri |
+
+##### Passaparola (nascosta)
+
+Una reazione chiama l’altra.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando fa reagire un nemico, i vicini prendono il segno appena consumato |
+| Nel duello | Dopo la reazione sul boss resta il segno della mossa che l’ha fatta |
+| Come si gioca | Con tre elementi in squadra la reazione si allarga a ogni colpo |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2, il bozzolo | 100 presagi messi, o al livello 6 |
+| Stadio 3 | Quando arriva il primo élite dopo il livello 10, o al livello 12 |
+
+Il bozzolo sta piantato sul bordo. Ogni tanto si ripianta in un altro punto. Finché è bozzolo non si può cavalcare.
+
+#### Una squadra per provarla
+
+Con Furetto e Colibrì. Lei segna, il colibrì porta via la folla e sparge i presagi, Doomlight accende. Poi Fan the Flames fa crescere il fuoco, e il furetto ci corre dentro.
+
+### Scarabeo
+
+#### Attacco base: Vampa
+
+Una vampata di calore tutto attorno, corta. Per usarla deve stare in mezzo.
+
+#### Il calore, coi numeri
+
+| | |
+| --- | --- |
+| Nell’orda | Va da 0 a 10. Sale di uno al secondo vicino a chi brucia, chiunque l’abbia acceso; lontano scende piano. A 10 la Vampa è larga il doppio |
+| Nel duello | Fino a 5 tacche. Una a ogni giro in cui il boss brucia. Heatseeker ne dà una per ogni strato di bruciatura che beve, al massimo 3. Ogni tacca rende più forte il suo attacco base |
+| Quando si spende | Tutto insieme, con Fire Lily |
+
+#### Le passive
+
+##### Corazza rovente
+
+Da caldo, scotta chi lo tocca.
+
+| | |
+| --- | --- |
+| Nell’orda | Col calore oltre la metà, chi lo tocca prende fuoco |
+| Nel duello | Con almeno 3 tacche, se il boss colpisce lui prende uno strato di bruciatura |
+| Come si gioca | Si scalda da solo: basta buttarlo in mezzo, o farlo difendere |
+
+##### Ci penso io
+
+Si prende i colpi che a lui fanno poco.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un élite mira un compagno vicino con un elemento a cui lui resiste, il colpo va su di lui |
+| Nel duello | Il boss punta lui al posto del compagno. Una volta per turno |
+| Come si gioca | Guardi che attacco arriva, e lui è già lì davanti |
+
+##### Goloso (nascosta)
+
+Si mangia uno stato e riparte.
+
+| | |
+| --- | --- |
+| Nell’orda | La sua mossa toglie uno stato a chi colpisce, ed è di nuovo pronta. Una volta per raffica |
+| Nel duello | Toglie uno stato al boss, e la mossa non costa Focus. Una volta per giro |
+| Come si gioca | È la domanda di sempre dello scarabeo: il fuoco serve addosso a loro, o dentro di lui? |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Riempie il calore 5 volte, o al livello 6 |
+| Stadio 3 | 150 nemici battuti mentre bruciano vicino a lui, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Furetto e Falena: loro accendono, lui corre dove brucia.
+
+### Barracuda
+
+#### Attacco base: Dardo d’acqua
+
+Uno schizzo veloce sul più vicino, da lontano. Poco danno: serve a lasciare il segno d’Acqua mentre carica.
+
+#### Gli anelli, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne ha | 2 allo stadio 1, 4 allo stadio 2, 5 allo stadio 3 |
+| Nell’orda | Se ne accende uno ogni 4 secondi, stando fermo. Si sposta solo quando li ha finiti, e va dove ne prende di più in fila |
+| Nel duello | Fino a 5 tacche. Una a ogni giro, due se resta fermo |
+| Come si spendono | Uno alla volta con Coil Shot, tutti insieme con Tide Cannon |
+
+#### Le passive
+
+##### Ultimo colpo
+
+Quando finisce gli anelli, spara ancora una volta.
+
+| | |
+| --- | --- |
+| Nell’orda | Speso l’ultimo anello scatta nel posto nuovo, e da lì parte un Coil Shot gratis |
+| Nel duello | Speso l’ultimo anello, dopo la mossa parte un Coil Shot gratis. Una volta per giro |
+| Come si gioca | Svuotare diventa un piano. Dopo Tide Cannon arriva anche la scarica, e il boss resta carico |
+
+##### Risparmiatore
+
+Un turno saltato non è perso.
+
+| | |
+| --- | --- |
+| Nell’orda | Se lanci una raffica di due mosse, la prossima può averne quattro |
+| Nel duello | Un’azione avanzata si usa al giro dopo. Una sola |
+| Come si gioca | Lui vuole aspettare: così aspettare serve a tutta la squadra |
+
+##### Idea fissa (nascosta)
+
+Sa fare una cosa sola, e non si ferma più.
+
+| | |
+| --- | --- |
+| Nell’orda | La mossa che usa non va in ricarica. Le altre restano chiuse finché non esce, o non salta una raffica |
+| Nel duello | Dalla seconda volta di fila la mossa non costa Focus. Per usarne un’altra deve saltare un giro |
+| Come si gioca | Con Coil Shot spara finché ha anelli. Con Skybolt diventa un’altra cosa |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Trapassa 150 nemici con Coil Shot, o al livello 6 |
+| Stadio 3 | Accende tutti gli anelli 10 volte, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tartaruga e Talpa. La tartaruga raduna i nemici, la talpa li sbilancia, e lui ha tutta la fila davanti.
+
+### Sfinge
+
+#### Attacco base: Scheggia d’arenaria
+
+Una scheggia di pietra sul nemico più vicino al domatore, non a lei. Danno medio.
+
+#### L’enigma, coi numeri
+
+| | |
+| --- | --- |
+| Nell’orda | Ne fa uno ogni 25 secondi, e avete 15 secondi. Il tempo resta fermo nel Focus |
+| Nel duello | Ne fa uno all’inizio di ogni giro, e vale per quel giro |
+| Il premio | Un sigillo, al massimo 3 |
+| Se non lo fate | Niente. Non si perde nulla |
+
+Cosa può chiedere. Solo cose che la tua squadra sa fare, e mai la stessa due volte di fila.
+
+| | |
+| --- | --- |
+| In tutti e due | Fate una reazione. Usate una mossa di un certo elemento. Usate una mossa senza danno. Fate un incastro |
+| Solo nell’orda | Mandate a terra 5 nemici. Prendetene 15 con una mossa sola. Non fatevi colpire per 10 secondi |
+| Solo nel duello | Uno prepara e un altro chiude. Lasciate fermo un mostro. Avvicinate il boss alla caduta |
+
+#### Le passive
+
+##### Domanda doppia
+
+L’enigma ha due risposte: scegli quale.
+
+| | |
+| --- | --- |
+| Nell’orda | Compaiono due richieste insieme. Quella facile dà un sigillo, quella difficile due. Appena ne fate una, l’altra sparisce |
+| Nel duello | Uguale, a ogni giro |
+| Come si gioca | Decidi tu quanto rischiare. Con la difficile Khamsin è pronta in due domande |
+
+##### Braccio destro
+
+Se colpiscono te, risponde lei.
+
+| | |
+| --- | --- |
+| Nell’orda | Tira subito una scheggia a chi ti ha colpito, e gli lascia il segno. Una volta ogni 3 secondi |
+| Nel duello | Risponde al boss, a fine attacco. Una volta per turno |
+| Come si gioca | Chi ti tocca è già pronto per una reazione |
+
+##### Curioso (nascosta)
+
+Più cose diverse succedono, più lei vi premia.
+
+| | |
+| --- | --- |
+| Nell’orda | Se in una raffica scattano due reazioni diverse, la prossima coda ha un posto in più |
+| Nel duello | La prima volta che una reazione scatta in quel duello, ti torna un’azione. Una per giro |
+| Come si gioca | Vuole una squadra di elementi diversi. Il suo enigma preferito è proprio la reazione |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | 5 enigmi risolti, o al livello 6 |
+| Stadio 3 | 15 enigmi risolti in tutto, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Medusa e Lemure: con i suoi due fanno quattro elementi, quindi tante reazioni, e in due proteggono il domatore.
+
+### Cosa ho cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| Khamsin coi tre sigilli | È larga il 60% in più, non il doppio. Al doppio copriva tutto lo schermo |
+| I livelli che mancavano | Ironclad allo scarabeo al livello 9. Static Pulse al barracuda al livello 11. Ground Pound alla sfinge al livello 9. Second Wind dopo 6 enigmi risolti, Upheaval dopo 60 nemici mandati a terra |
+| Livelli spostati al barracuda | Una mossa per livello: Ball Lightning al 2, Live Wire al 7, Jump Start al 10 |
+| La falena da bozzolo | Non si cavalca, perché sta piantata sul bordo |
+| Gli anelli del barracuda | Erano 2, 5 e 7. Ora 2, 4 e 5: così nell’orda e nel duello il massimo è lo stesso numero |
+| Bobine calde, la sua passiva | Non serviva più, da quando non si sposta finché ha anelli. Al suo posto c’è Ultimo colpo |
+| Le passive da numeri | “più danno a chi è segnato”, “dura di più” e simili non ci sono: avevi chiesto regole, non numeri |
+| Il presagio | Si somma sullo stesso nemico, come deciso per Doomlight |
+| Gli enigmi | Ci sono anche gli incastri e le preparazioni, che prima non esistevano |
+
+#### Da provare giocando
+
+- La sfinge chiede cose a tempo: è l’unica che ti fa cambiare piano. Se dà fastidio, allunghiamo il tempo o le facciamo parlare di meno.
+- Lesto sulla falena può essere troppo forte con Harbinger. Se lo è, vale solo per le mosse che costano poco.
+
+---
+
+## Il secondo gruppo
+
+È nel gioco dal 28 dicembre, nell’orda e nel duello
+
+Coniglio, leone, lombrico e squalo: cosa fanno, con che numeri, e le loro tre passive.
+
+È il secondo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Coniglio, Leone, Lombrico, Squalo. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+### In breve
+
+| | |
+| --- | --- |
+| Coniglio | Ti difende, ma la sua maschera sorride sempre di più. Decidi tu quando fermarla |
+| Leone | Semina i nemici lontani, il prato si allarga da solo, poi lo fa mordere |
+| Lombrico | Si carica coi tuoi passi, e scarica quando ti fermi |
+| Squalo | Prima l’Acqua per caricarsi, poi il Metallo per schiacciare |
+
+### Coniglio
+
+#### Attacco base: Spina
+
+Dalle orecchie parte una spina sul nemico più vicino al domatore. Poco danno, ma veloce. Lascia il segno di Natura.
+
+#### Il sorriso, coi numeri
+
+| | |
+| --- | --- |
+| Quanto è largo | Da 0 a 5 denti, uguale nell’orda e nel duello |
+| Nell’orda | Un dente ogni 6 secondi. Ogni 3 se ci sono nemici vicino al domatore |
+| Nel duello | Uno a ogni giro, due se il boss ha colpito il domatore |
+| Cosa cambia | Ogni dente rende più forti le sue mosse di Corruzione (+10%) e più deboli quelle di Natura (−6%) |
+| Come si riporta a zero | Con Peekaboo. Last Laugh invece lo spalanca del tutto, e lo lascia così |
+
+#### Le passive
+
+##### Una faccia sola
+
+Comanda la faccia che si vede.
+
+| | |
+| --- | --- |
+| Nell’orda | Fino a 2 denti tutte le sue mosse diventano di Natura. Da 3 in su, tutte di Corruzione. Le due firme restano com’erano |
+| Nel duello | Uguale, con le tacche |
+| Come si gioca | Cambi elemento a tutto il mostro con una mossa sola. Decidi tu quale debolezza colpire e quale reazione fare |
+
+##### Contagioso
+
+Un sorriso è contagioso.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un nemico cade con uno stato messo da lui, lo prende il più vicino |
+| Nel duello | Quando un suo stato sul boss finisce, resta il segno: è pronto per una reazione |
+| Come si gioca | Vuole un compagno che finisce tanti nemici in fretta |
+
+##### Anch’io (nascosta)
+
+È l’amico immaginario: fa quello che fai tu.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per raffica |
+| Nel duello | Uguale, una volta per giro. Non conta come sua azione |
+| Come si gioca | Per la prima volta conviene avere la stessa mossa in due. Due Assalti, o due Ripari |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Porta il sorriso al massimo 4 volte, o al livello 6 |
+| Stadio 3 | Corrompe 100 nemici con almeno 3 denti, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tasso e Medusa. Il tasso finisce chi il coniglio ha corrotto. La medusa tiene in vita il domatore mentre il sorriso cresce.
+
+### Leone
+
+#### Attacco base: Folata
+
+Un soffio sul nemico più vicino a lui, da lontano. Poco danno. Non porta via semi: quelli partono solo con le mosse.
+
+#### I semi, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne ha | 4 nel bocciolo, 10 nel soffione, 15 allo stadio 3. Ne ricresce uno ogni 2 secondi |
+| Come partono | Ogni mossa d’Aria lascia un seme su ogni nemico che colpisce, finché ce n’è |
+| Quando germogliano | Dopo 4 secondi, o appena il nemico cade. Fanno un po’ di danno, e lì spunta un dente di leone |
+| Il dente di leone | Resta 8 secondi, poi soffia due semi sui nemici vicini e sparisce. I fiori nati da quei semi non soffiano più. Al massimo 20 fiori sul campo |
+| Nel duello | Fino a 5 tacche, una a ogni giro. Una mossa d’Aria ne spende una e pianta un seme: al giro dopo ferisce il boss e lascia un fiore a terra, al massimo 5 |
+| Il desiderio | Make a Wish a criniera piena ridà al domatore il 10% della vita. Se apre la raffica partono la metà dei semi in più |
+| Il colpo che fa germogliando | È di Natura, ma non lascia il segno e non fa reazione |
+
+Per le mosse che contano le cose sul campo, tutto il prato vale come una cosa sola. Se no Thorn Volley avrebbe venti spine in più.
+
+#### Le passive
+
+##### Basta un soffio
+
+Non importa chi soffia.
+
+| | |
+| --- | --- |
+| Nell’orda | Se una mossa di un compagno è d’Aria, o sposta i nemici, i fiori che tocca soffiano subito i loro semi. E restano lì |
+| Nel duello | Se un compagno usa una mossa d’Aria, o spinge il boss, i semi già piantati germogliano subito |
+| Come si gioca | Il prato non è più solo del leone. Il colibrì ci passa sopra e lo raddoppia |
+
+##### Entrata di scena
+
+Entra ruggendo.
+
+| | |
+| --- | --- |
+| Nell’orda | Appena entra dalla riserva lancia gratis la prima delle sue mosse. Quale tenere per prima lo decidi tu |
+| Nel duello | Uguale, ogni volta che entra |
+| Come si gioca | Con Make a Wish per prima, farlo entrare vuol dire seminare mezzo campo |
+
+##### Collezionista (nascosta)
+
+Tre stati insieme sono troppi.
+
+| | |
+| --- | --- |
+| Nell’orda | Un nemico con tre stati diversi addosso va a terra. Una volta sola per nemico |
+| Nel duello | Il terzo stato diverso avvicina il boss alla caduta. Una volta, finché non cade |
+| Come si gioca | Lui ne sa mettere due. Il terzo lo porta un compagno |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Semina 60 nemici, o al livello 6 |
+| Stadio 3 | Fa spuntare 50 denti di leone, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Colibrì e Tartaruga. Il colibrì soffia sui fiori, la tartaruga raduna i nemici in mezzo al prato.
+
+### Lombrico
+
+#### Attacco base: Scossetta
+
+Una scintilla sul nemico più vicino a lui, da vicino. Poco danno, veloce. Lascia il segno di Fulmine.
+
+#### Gli anelli di vetro, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne ha | 2 allo stadio 1, 5 allo stadio 2, 9 allo stadio 3 |
+| Nell’orda | Se ne accende uno ogni 2 secondi di corsa del domatore. In sella ci vuole il doppio della strada. Da fermi, niente |
+| Nel duello | Fino a 5 tacche. Una a ogni attacco del boss: è la terra che trema |
+| Come si usano | Buried Bolt li spende tutti, un fulmine per anello. Glass Quake diventa più grande con ogni anello, ma non li spegne |
+
+È il contrario del Barracuda: quello si carica da fermo, questo quando corri.
+
+#### Le passive
+
+##### Sente tremare
+
+Non servono solo i tuoi passi.
+
+| | |
+| --- | --- |
+| Nell’orda | Si accende un anello anche quando un nemico va a terra vicino a voi, o quando un compagno atterra da un salto. Al massimo 3 per raffica |
+| Nel duello | Un anello a ogni tacca di Squilibrio, e tutti quando il boss cade |
+| Come si gioca | Con una squadra che fa cadere i nemici si ricarica senza correre |
+
+##### Mal comune
+
+Il colpo se lo dividono.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno vicino sta per andare a terra, metà del colpo la prende lui. Una volta ogni 20 secondi |
+| Nel duello | Uguale, una volta per turno del boss |
+| Come si gioca | Ha tanta vita e sta sempre accanto al domatore. Mettigli vicino uno fragile |
+
+##### Straordinari (nascosta)
+
+Una cosa in più adesso, poi si ferma.
+
+| | |
+| --- | --- |
+| Nell’orda | Può usare una mossa che è ancora in ricarica. Dopo ricominciano tutte da capo |
+| Nel duello | Può intervenire due volte nello stesso turno. Al giro dopo non agisce |
+| Come si gioca | Due Buried Bolt di fila, o due difese contro l’attacco speciale. Ma dopo resti senza di lui |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Accende 20 anelli, o al livello 6 |
+| Stadio 3 | Lascia carichi 60 nemici con Buried Bolt, o al livello 12 |
+
+#### Una mossa nuova: Bodyguard
+
+Il lombrico è il primo che la sa fare. Sta addosso al domatore per 5 secondi e gli dimezza il danno. Nel duello, e in difesa, prende lui il colpo al posto di un altro.
+
+#### Una squadra per provarlo
+
+Con Colibrì e Talpa. Il colibrì colpisce tante volte e fa scattare le cariche. La talpa li manda a terra.
+
+### Squalo
+
+#### Attacco base: Testata
+
+Un colpo di testa sul nemico più vicino. Danno medio, ma lento. Lascia il segno di Metallo e non spende pressione.
+
+#### La pressione, coi numeri
+
+| | |
+| --- | --- |
+| Quanta ne tiene | Da 0 a 5, uguale nell’orda e nel duello |
+| Nell’orda | Una ogni 5 secondi, più due a ogni sua mossa d’Acqua |
+| Nel duello | Una a ogni giro, più due a ogni sua mossa d’Acqua |
+| Come si spende | Le mosse di Metallo ne spendono metà, e fanno il 15% di danno in più per ognuna. Pile Driver le spende tutte, e fa il 25% in più per ognuna |
+| Oltre il massimo | Con Full Throttle arriva a 10 per 8 secondi, o fino alla fine del giro dopo. Un Pile Driver a 10 fa tre volte e mezzo il danno |
+
+#### Le passive
+
+##### Stesso tubo
+
+L’acqua è acqua, chiunque la porti.
+
+| | |
+| --- | --- |
+| Nell’orda | Anche le mosse d’Acqua dei compagni gli danno una pressione |
+| Nel duello | Uguale |
+| Come si gioca | Con un altro mostro d’Acqua lui non deve più caricarsi da solo: colpisce e basta |
+
+##### Testardo
+
+Per lui tutto è un chiodo.
+
+| | |
+| --- | --- |
+| Nell’orda | La seconda mossa sullo stesso nemico gli toglie la resistenza a quell’elemento, per tutta la squadra |
+| Nel duello | Dopo due sue mosse il boss non resiste più al loro elemento, fino alla fine |
+| Come si gioca | Per quando il boss resiste proprio a te |
+
+##### Sull’incudine (nascosta)
+
+Uno lo tiene fermo, lui batte.
+
+| | |
+| --- | --- |
+| Nell’orda | A pressione piena, le sue mosse di Metallo mandano a terra chi è trattenuto: all’amo, inchiodato o stordito |
+| Nel duello | A pressione piena, se il boss è rallentato o all’amo, la mossa lo avvicina alla caduta. Una volta per giro |
+| Come si gioca | È quello che fa lo squalo martello vero: tiene schiacciata la preda. Qui a tenerla è un compagno |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Rompe l’armatura a 80 nemici, o al livello 6 |
+| Stadio 3 | 10 Pile Driver a pressione piena, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tartaruga e Medusa. La tartaruga tiene fermi i nemici, la medusa porta altra Acqua.
+
+### I livelli che mancavano
+
+Come per il primo gruppo: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio.
+
+| | |
+| --- | --- |
+| Coniglio | Thorn Volley al 2, Puffball al 3, Evil Eye al 5, Taproot al 6, Scapegoat al 7, Contagion all’8, Sproutlings al 9. Da obiettivo: Fairy Ring dopo 200 nemici indeboliti, Shadow Brood dopo un minuto a sorriso pieno, Bloodlust dopo 100 nemici battuti vicino al domatore |
+| Leone | Whiplash al 3, Sirocco al 6, Taproot al 7, Fairy Ring al 9, Crosswind al 10, Second Wind al 12. Da obiettivo: Sproutlings dopo 150 nemici seminati, Bramble Patch dopo 50 reazioni Polline, Downdraft seminandone 10 con un Make a Wish solo |
+| Lombrico | Forked Lightning al 3, Jump Start al 6, Rampart al 7, Sinkhole all’8, Quick Charge al 9, Mud Pack al 10. Da obiettivo: Upheaval dopo 60 nemici mandati a terra, Thunderhead dopo 50 reazioni Folgorite, Overclock dopo 10 Buried Bolt con tutti gli anelli accesi |
+| Squalo | Tail Sweep al 2, Sea Spray al 3, Battering Ram al 6, Feast al 7, Shrapnel all’8, Water Jet al 9, Downpour al 12. Da obiettivo: Coup de Grâce dopo 100 nemici battuti con l’armatura rotta, Railshot colpendone 10 con un Pile Driver |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| Mosse d’inizio | Leone e squalo ne avevano cinque. Whiplash al leone arriva al livello 3, Tail Sweep allo squalo al 2. Chomp resta dall’inizio, come avevi deciso |
+| Quanti semi ha il leone | Erano 3, 10 e 20. Venti insieme riempivano lo schermo |
+| Il musetto del coniglio | Per Peekaboo non serve un disegno nuovo. Usa un movimento che aveva già: si copre con l’orecchio e poi salta fuori. Se un giorno disegni il musetto, lo mettiamo |
+| Le passive di prima | “più danno a chi è indebolito”, “dura di più” e simili non ci sono: avevi chiesto regole, non numeri |
+
+#### Da provare giocando
+
+- Se il prato del leone fa confusione. Se sì, i fiori si fanno più piccoli o meno.
+- Se Pile Driver dopo Full Throttle è troppo forte.
+- Se il sorriso cresce troppo in fretta quando sei circondato.

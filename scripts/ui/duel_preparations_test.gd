@@ -70,7 +70,7 @@ func _check_data() -> void:
 				_check(false, "%s chiude ma non dice come vuole il boss" % path)
 		elif data.opening != null:
 			_check(false, "%s non prepara e non aspetta un compagno: niente stato" % path)
-	_check(prepares == 61 and waits == 20, "mosse che preparano %d, che aspettano un compagno %d" % [prepares, waits])
+	_check(prepares == 71 and waits == 27, "mosse che preparano %d, che aspettano un compagno %d" % [prepares, waits])
 	for name: String in [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO]:
 		var monster: MonsterData = load("res://data/monsters/%s.tres" % name)
 		var leaves: Dictionary = {}
@@ -267,12 +267,13 @@ func _check_every_closing() -> void:
 	var moves: Dictionary = _all_moves()
 	for path: String in moves:
 		var data: DuelMoveData = (moves[path] as TechniqueData).duel
-		if not data.closes_with_companion() or data.delayed:
+		if not data.closes_with_companion() or data.delayed or data.effect_of(DuelMoveEffect.Kind.KINDLE) != null:
 			continue
 		var dealt: Array[int] = []
 		var promised: Array[int] = []
 		for prepared: bool in [false, true]:
 			_new_duel([_fighter(LUMACA, 3, [path]), _fighter(LEMURE, 1, [_role(PREPARE, data.opening.display_name)])], 100.0)
+			_duel._moves.flowers = 1  # Lion's Tooth ne vuole uno.
 			if prepared:
 				_use(1, 1)
 			_row(0)

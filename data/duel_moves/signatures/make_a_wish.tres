@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/make_a_wish_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 10
+tick_amount = 1
+
+[sub_resource type="Resource" id="iv_part_bonus_1"]
+script = ExtResource("2")
+when = 21
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.45
+only_if = true
+bonus = SubResource("iv_part_bonus_1")
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 15
+count = -1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Gli soffia i semi negli occhi: −45%. Ne spende uno."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+opening = ExtResource("opening")
+act = 3
+text = "Soffia via tutti i semi e confonde il boss. Al giro dopo ognuno lo ferisce e lascia un fiore. Con 5 semi cura anche te."
+note = "confuso"
+notch_spend = -1
+notch_needs = 1
+plants_seeds = true
+full_heal = 0.1
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3

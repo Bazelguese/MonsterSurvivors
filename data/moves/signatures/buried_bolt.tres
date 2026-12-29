@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/buried_bolt.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/buried_bolt.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 1
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Buried Bolt"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+radius = 8.0
+hit_radius = 0.55
+damage = 12.0
+cooldown = 5.0
+picks = 0
+gauge_spend = -1
+gauge_needs = 1
+gauge_text = "spende tutti gli anelli: un fulmine l'uno"
+effect = 28
+duel = ExtResource("duel_version")
+character = ExtResource("character")

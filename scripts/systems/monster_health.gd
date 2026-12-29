@@ -43,6 +43,8 @@ signal monster_rescued(monster: int, guardian: int)
 signal attack_swallowed(monster: int)
 ## Si ha un mostro solo in tutto (campo, riserva e chi è via), o non più.
 signal lone_changed(alone: bool)
+## Mal comune: sharer ha preso metà del colpo al posto di monster.
+signal pain_shared(monster: int, sharer: int)
 
 @export var config: MonsterHealthConfig
 ## Chi ha un mostro solo in tutto (campo, riserva e chi è via) non perde se va a terra: si
@@ -80,6 +82,8 @@ var _rescuer: int = -1
 var _guardian: int = -1
 var _guarded: int = -1
 var _guard_share: float = 0.0
+## Mal comune: secondi di gioco prima che un mostro possa farlo di nuovo.
+var _share_wait: Dictionary[int, float] = {}
 ## Le passive accese, per mostro.
 var _passives: Array[PassiveData] = []
 
@@ -109,6 +113,8 @@ func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0 or config == null:
 		return
 	_clock += sim_delta
+	for i: int in _share_wait:
+		_share_wait[i] -= sim_delta
 	for i: int in _life.size():
 		if _known[i] == 0 or ReserveSystem.is_out(_field, i):
 			continue
@@ -212,6 +218,17 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	amount = _absorbed(monster, amount)
 	if amount <= 0.0:
 		return
+	var sharer: int = _sharer_for(monster, amount)
+	if sharer >= 0:
+		var half: float = amount * _passives[sharer].bonus
+		amount -= half
+		_share_wait[sharer] = _passives[sharer].interval
+		half = minf(half, _life[sharer] - 1.0)
+		_since_hit[sharer] = 0.0
+		_set_life(sharer, _life[sharer] - half)
+		_remember_loss(sharer, half)
+		pain_shared.emit(monster, sharer)
+		monster_damaged.emit(sharer, half, 0)
 	amount = minf(amount, _life[monster])
 	_set_life(monster, _life[monster] - amount)
 	_remember_loss(monster, amount)
@@ -231,6 +248,20 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 			monster_saved_itself.emit(monster)
 		else:
 			_knock_out(monster)
+
+
+# Mal comune: chi si prende metà del colpo che manderebbe a terra il mostro (-1 = nessuno). Solo
+# se così resta in piedi, e solo chi non rischia di cadere lui.
+func _sharer_for(monster: int, amount: float) -> int:
+	if amount < _life[monster]:
+		return -1
+	for i: int in mini(_passives.size(), _life.size()):
+		var passive: PassiveData = _passives[i]
+		if i == monster or passive == null or passive.effect != PassiveData.Effect.SHARED_PAIN or _down[i] == 1 or _life[i] <= 1.0 or _share_wait.get(i, 0.0) > 0.0:
+			continue
+		if amount * (1.0 - passive.bonus) < _life[monster] and i < _positions.size() and monster < _positions.size() and _positions[i].distance_to(_positions[monster]) <= passive.radius:
+			return i
+	return -1
 
 
 ## Da collegare al segnale tamer_rescue_changed della Squadra: chi può salvare
