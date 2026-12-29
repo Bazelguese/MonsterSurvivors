@@ -181,13 +181,13 @@ func _lying_checks(view: CanyonChecksSilhouette.View) -> void:
 	_pose(view, place)
 	var found: Found = await _found("a_terra", true)
 	_test._check("un élite battuto dietro la parete ha la sua sagoma, stesa, con gli occhi rossi",
-			found.is_clean(CanyonChecksSilhouette.MAX_BURIED_SHARE) and found.has_eyes(), found.told())
+			found.is_clean() and found.has_eyes(), found.told())
 	_horde._purifying[0] = 1
 	_horde._defeat_left[0] = _horde.corruption.purify_seconds * 0.8
 	_pose(view, place)
 	found = await _found("purificato", true)
 	_test._check("mentre si purifica la sagoma resta, senza occhi",
-			found.is_clean(CanyonChecksSilhouette.MAX_BURIED_SHARE) and found.red == 0 and _horde._buffer[19] < 0.0,
+			found.is_clean() and found.red == 0 and _horde._buffer[19] < 0.0,
 			"%s; corruzione svanita %.2f" % [found.told(), -_horde._buffer[19]])
 	_stand_up(0)
 	_clear()
