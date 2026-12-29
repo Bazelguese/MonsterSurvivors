@@ -8,6 +8,7 @@ import rig_moves
 import rig_moth_omen
 from rig_core import Part, ellipse, smooth_shape, step, wipe
 from rig_four import Four
+from rig_float import lay_down
 
 NAME = "falena_3"
 PICTURE = "falena_3"
@@ -119,4 +120,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_moth_omen.clips(Four(BONES, hip=(96, 164), shoulder=(96, 116), middle=(96, 140)), BONES)
+    return lay_down(rig_moth_omen.clips(Four(BONES, hip=(96, 164), shoulder=(96, 116), middle=(96, 140)), BONES), 28.0)
