@@ -1004,7 +1004,8 @@ func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, da
 		_add_popup("resiste", RESIST_COLOR, _boss_popup + Vector2(0.0, -0.07), 34)
 	# La mossa ha usato l'ordine del domatore: si dice una volta.
 	if not _paid.is_empty():
-		_add_popup(_paid, ALL_OUT_COLOR, _boss_popup + Vector2(0.0, 0.08), 40)
+		# Con tanti frutti è lunga: più piccola, se no passa davanti al boss.
+		_add_popup(_paid, ALL_OUT_COLOR, _boss_popup + Vector2(0.0, 0.08), ElectricUi.fit(ElectricUi.title_font(), _paid, 40, config.popup_wide * size.x, 2.0, 24))
 		_paid = ""
 	_hide_choice()
 
