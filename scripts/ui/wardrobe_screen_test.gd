@@ -78,7 +78,7 @@ func _tour(is_second: bool) -> void:
 		for n: int in 4:
 			await _key(KEY_N)
 			await _frames(40)
-		await _frames(330)
+		await _frames(290)
 		await _key(KEY_ENTER)
 		await _frames(30)
 		return
@@ -215,6 +215,7 @@ func _check_parts() -> void:
 		longest.append_array(_wrong_words())
 		await _key(KEY_S)
 	_check("anche coi nomi più lunghi tutti insieme ci sta, su ogni lama", longest.is_empty(), ", ".join(longest))
+	_check("e da mescolato c'è la sua frase, non quella di un set", _board.shown().row == 0 and _board.told().contains("un pezzo di là"))
 	_check("la gemma di 'tutto' sta su ogni set che dà un pezzo", range(4).filter(_board.gives).size() >= 2, str(range(4).filter(_board.gives)))
 	# Chi porta il pezzo della sua classe, cambiando classe, prende quello della nuova.
 	_screen.open(TamerLook.new(), _select.roster.classes[2])

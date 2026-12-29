@@ -14,6 +14,7 @@ signal choice_changed(added: bool)
 const KEYS_AT: Vector2 = Vector2(1890.0, 984.0)
 const KEYS_GAP: float = 8.0
 const MIXED: String = "Mescolato"
+const MIXED_PHRASE: String = "Un pezzo di qua, un pezzo di là: così non lo porta nessun altro."
 
 var _wardrobe: GearWardrobeData
 var _class: ClassData
@@ -255,5 +256,7 @@ func _refresh(restart: bool = false) -> void:
 		shown.row_tones.append(Enamel.tinted(here.color))
 	var looked: GearSetData = _choices[index] if _choices[index] != null else _own()
 	shown.phrase = looked.phrases[slot] if _row > 0 else looked.phrase
+	if _row == 0 and shown.is_mixed:
+		shown.phrase = MIXED_PHRASE
 	_stage.dress(worn, _class, shown.tones[index])
 	_board.fill(shown, index, restart)
