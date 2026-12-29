@@ -6889,3 +6889,4 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - Fatte tre tavole con pose vere del Padrone nella radura del duello: la carezza, dentro la bocca, al guinzaglio (`docs/bozze/padrone_speciale/`; confronto in `docs/superpowers/specs/2026-12-28-padrone-attacco-speciale-idee.md`). Nel gioco non è cambiato niente.
 - Aperto: Davide sceglie; solo dopo il progetto e la costruzione.
+- **2026-12-29, risposta di Davide: "Mi piacciono ma abbiamo tolto i qte".** Le idee vanno rifatte senza tasto a tempo; proposta nuova nello stesso documento (la carezza annuncia, la bocca colpisce). Aperto: il suo sì, e se togliere il tasto anche dall'ultima salvezza e dagli altri boss.

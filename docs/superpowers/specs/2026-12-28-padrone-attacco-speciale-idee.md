@@ -16,3 +16,16 @@ Chieste da Davide il 2026-12-28 ("Prepara le tre idee"). **Sono proposte di Clau
 **Il consiglio di Claude: la carezza.** È la più inquietante, è diversa da tutti gli altri suoi colpi (qui non salta addosso a nessuno) e dice chi è: la carezza che lui non ha mai avuto (`docs/TEMI_BOSS.md`). Era già nel primo progetto col nome "Bravo": quel nome non si usa più, perché dà un sesso al domatore.
 
 Da decidere dopo la scelta: il nome dell'attacco e quanto dura.
+
+## Correzione: niente tasto a tempo
+
+**Davide, 2026-12-29: "Mi piacciono ma abbiamo tolto i qte".** Le righe "Il tasto" della tabella e gli anelli SPAZIO sulle tavole non valgono più. Nel codice di oggi il tasto c'è ancora in due casi, uguali per ogni boss: l'attacco speciale e l'ultima salvezza (`docs/DESIGN.md`, "Il tasto a tempo, solo sul domatore"). Se toglierlo anche lì è una domanda aperta.
+
+**Un errore di Claude da tenere a mente:** l'attacco speciale arriva solo sotto metà vita, quando il Padrone è già a quattro zampe. Con le regole di oggi la carezza in piedi della tavola non si vedrebbe mai: va rifatta a quattro zampe.
+
+**Proposta nuova di Claude, da approvare: la carezza annuncia, la bocca colpisce.**
+
+- **Il turno prima** ti mette la zampa sulla testa e resta lì per tutto il tuo giro, mentre scegli le mosse. Se lo mandate a terra, perde l'attacco (regola di oggi).
+- **Nel suo turno** apre la bocca: la camera è nella sua gola mentre si sceglie chi interviene. Chi interviene si mette fra i denti e dimezza il danno.
+- **Danno:** metà della vita massima, un quarto con un intervento. Da misurare.
+- **Il guinzaglio** resta da parte per un attacco normale, al posto di "Fra i denti" del vecchio progetto: tre strattoni, uno sull'altro.
