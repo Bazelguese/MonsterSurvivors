@@ -17,7 +17,8 @@ SPUR = 5.0
 TIDY = True
 NAVY = (40, 46, 60)
 FACE = (212, 219, 238)
-ROLES = rig_bird.ROLES
+# Da elite: come avanza (prowl).
+ROLES = {**rig_bird.ROLES, "prowl": "incede"}
 FLOATS = True
 LEGS = []
 

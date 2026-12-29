@@ -31,7 +31,10 @@ def load_source(picture):
     """Il disegno intero, ritagliato come fa la pipeline degli sprite ma piu' grande."""
     rules = json.loads(sprite_pipeline.RETOUCH_FILE.read_text()).get(picture, {})
     sprite_pipeline.SPRITE_SIZE, sprite_pipeline.MARGIN = SIDE, 2 * RES
-    done = sprite_pipeline.process(ROOT / f"art/concept/{picture}.png", rules)
+    path = ROOT / f"art/concept/{picture}.png"
+    if not path.exists():   # le linee 40-50 stanno fra le bozze, qualcuna in webp
+        path = next(ROOT.glob(f"art/concept/bozze/{picture}.*"))
+    done = sprite_pipeline.process(path, rules)
     return np.asarray(done, dtype=np.float32) / 255.0
 
 
@@ -276,7 +279,7 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
                 owner[patch] = -1
     owner = settle(clip_thorns(parts, settle(owner, whole), line, usual), whole)
     for k, part in enumerate(parts):
-        if part.exact:
+        if part.exact and part.real is not None:
             stray = (owner == k) & (part.real[..., 3] <= 0.5)
             owner[stray] = settle(np.where(owner == k, -1, owner), whole)[stray]
     images = []
@@ -767,7 +770,22 @@ def nums(values, digits=4):
     return ", ".join(f"{v:.{digits}f}".rstrip("0").rstrip(".") if isinstance(v, float) else str(v) for v in values)
 
 
+# Un effetto dipinto grande (un'onda, una fiammata) sta "sopra" al corpo nel foglio, e il filo di luce del duello, che si legge dal disegno
+# intero dove un pezzo sta da fermo, gliene porterebbe addosso l'orlo in tanti schizzi. La ricetta elenca le sue ossa in ASIDE e i loro
+# punti, da fermi, stanno di lato fuori dal foglio. Quelle ossa vanno scritte gia' spostate: aside_bones.
+ASIDE_BY = (-400.0, -50.0)
+
+
+def aside_bones(places, parent="body"):
+    """Le ossa degli effetti messi da parte: places = {nome: dove sta il perno nel foglio dipinto}."""
+    return [(name, parent, (x + ASIDE_BY[0], y + ASIDE_BY[1]), (x + ASIDE_BY[0], y + ASIDE_BY[1] - 10)) for name, (x, y) in places.items()]
+
+
 def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
+    aside = getattr(recipe, "ASIDE", ())
+    if aside:
+        mine = [b[0] in aside for b in recipe.BONES]
+        verts = [v + (ASIDE_BY[k % 3] if k % 3 < 2 and mine[bone_ids[4 * (k // 3)]] else 0.0) for k, v in enumerate(verts)]
     index = {b[0]: i for i, b in enumerate(recipe.BONES)}
     # Chi e' disegnato rivolto a destra: ossa e punti allo specchio, cosi' "avanti" vale come per tutti.
     flipped = getattr(recipe, "FLIPPED", False)

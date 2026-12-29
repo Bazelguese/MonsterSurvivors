@@ -14,6 +14,8 @@ const SMOKE: Shader = preload("res://shaders/return_smoke.gdshader")
 const HEART: float = 0.42
 ## Quando salta nel gesto "joy", in parti del gesto.
 const HOP: Vector2 = Vector2(0.18, 0.75)
+## Chi è svenuto con le sue ossa finisce di scivolare dov'è il corpo in tanti secondi.
+const SETTLE_SECONDS: float = 0.24
 
 var config: EliteReturnConfig
 var shade_config: SpriteShadeConfig
@@ -47,6 +49,8 @@ var _feet: Vector2 = Vector2.ZERO
 var _center: Vector2 = Vector2.ZERO
 var _at: Vector2 = Vector2.ZERO
 var _lying: float = 0.0
+# Prima aveva un corpo con le ossa: è svenuto per davvero, non è un disegno steso sul fianco.
+var _fainted: bool = false
 var _right: bool = false
 var _swaps: int = 0
 var _tall: float = 1.0
@@ -110,6 +114,9 @@ func step(delta: float, tamer: Vector2) -> void:
 		Step.FLEE:
 			_leave(tamer, delta)
 	if _freeing >= 0.0:
+		if _freeing < config.clean_seconds and _freeing + delta >= config.clean_seconds:
+			# Non è più corrotto: gli occhi si possono chiudere.
+			_body().keep_open(PackedVector3Array())
 		_freeing += delta
 		_skins[_swaps].set_shader_parameter(&"clean", clampf(_freeing / config.clean_seconds, 0.001, 1.0))
 	if _step != Step.GONE:
@@ -127,6 +134,23 @@ func change() -> void:
 	_time = 0.0
 	_change()
 	_place()
+
+
+## L'élite aveva già le ossa: from è il suo corpo, che è svenuto (o sta ancora cadendo) in at. Il primo corpo
+## riprende da lì, chi viene dopo nasce svenuto allo stesso modo, e l'ultimo si rialza.
+func lie(from: RigBody, at: Vector2) -> void:
+	while _bodies.size() < _stages.size():
+		_build_next()
+	_fainted = true
+	_lying = 0.0
+	_feet = at
+	for k: int in _bodies.size():
+		_bodies[k].play(StringName(_bodies[k].data.roles["fall"] as String), 0.0, INF)
+	if from.clip == _bodies[0].clip:
+		_bodies[0].take_over(from)
+	if _step == Step.CHANGE:
+		_change()
+		_place()
 
 
 ## È piccolo e in piedi, ancora corrotto: ringhia e aspetta.
@@ -227,6 +251,8 @@ func _change() -> void:
 		_puff(_beaten)
 		_beaten += 1
 		_swaps = mini(_beaten, _stages.size() - 1)
+		if _fainted and _beaten == _beats.size():
+			_get_up()
 	var crush: float = 0.0
 	var dark: float = 0.0
 	var trembling: float = 0.0
@@ -253,7 +279,7 @@ func _change() -> void:
 		dark = 1.0 - smoothstep(config.open_seconds, config.open_seconds + config.ring_seconds, since)
 		up = lerpf(float(k), float(k + 1), smoothstep(-0.2, 1.0, opened)) / _beats.size()
 	# Si raddrizza a strappi, uno per battito, dov'era il corpo steso.
-	_at = _feet.lerp(_center, up)
+	_at = _feet.lerp(_center, smoothstep(0.0, SETTLE_SECONDS, _time) if _fainted else up)
 	_turner.rotation.z = _lying * (1.0 - up)
 	_turner.position.y = _sides[0] * Horde.LYING_LIFT * absf(sin(_turner.rotation.z))
 	_turner.position.x = sin(_time * 83.0) * config.shake * _tall * trembling
@@ -263,6 +289,13 @@ func _change() -> void:
 	# Strizzandosi va verso il cuore: resta coi piedi vicino a terra.
 	_body().position.y = -HEART * _tall * maxf(crush, 0.0) * config.crush * 0.45 * up
 	_squeeze(_swaps, crush * config.crush, clampf(dark, 0.0, 1.0))
+
+
+# Il piccolo è uscito dall'ultimo battito svenuto: si rialza, e finisce quando l'orda lo dà in piedi.
+func _get_up() -> void:
+	var left: float = config.change_seconds - _beats[-1]
+	_body().play(_clip("rise"), 0.0)
+	_body().pace = _body().clip_seconds(_clip("rise")) / maxf(left, 0.1)
 
 
 func _squeeze(k: int, crush: float, dark: float) -> void:
@@ -365,6 +398,7 @@ func _build_next() -> void:
 	skin.set_shader_parameter(&"heart", Vector2(0.0, HEART * _talls[k] / _sides[k]))
 	var body: RigBody = EvolutionView.add_body(_turner, rig, skin, shade)
 	_bodies.append(body)
+	body.keep_open(looks[_stages[k]][2])
 	body.scale = _scale_of(k, _talls[k])
 	body.visible = false
 	body.clip_ended.connect(_on_clip_ended.bind(k))

@@ -50,6 +50,9 @@ const NO_EYES: Vector2 = Vector2(0.5, 0.35)
 ## Quanto si schiarisce alla fine (0 = niente, 1 = bianco).
 @export_range(0.0, 1.0, 0.05) var purify_glow: float = 0.8
 
+# I disegni già preparati per i corpi con le ossa (look_of).
+var _looks: Dictionary[Texture2D, Array] = {}
+
 
 ## La maschera degli occhi di uno sprite: 1 al centro di un occhio, 0,5 sul
 ## bordo, poi scende a 0 fino a eye_glow_reach raggi (il bagliore). Le
@@ -80,6 +83,14 @@ func eye_mask(texture: Texture2D) -> Image:
 	var mask: Image = Image.create_from_data(n, n, false, Image.FORMAT_L8, values)
 	mask.generate_mipmaps()
 	return mask
+
+
+## Il disegno intero con le mipmap (che gli sprite nel file non hanno) la maschera dei suoi occhi e
+## dove sono: quello che serve a corrompere un corpo con le ossa. Si fa una volta sola per disegno.
+func look_of(sprite: Texture2D) -> Array:
+	if not _looks.has(sprite):
+		_looks[sprite] = [ImageTexture.create_from_image(Horde.sprite_image(sprite)), ImageTexture.create_from_image(eye_mask(sprite)), eyes.eyes_for(sprite) if eyes != null else PackedVector3Array()]
+	return _looks[sprite]
 
 
 ## A metà fra gli occhi di un disegno, da 0 a 1 (se non sono segnati: in alto).

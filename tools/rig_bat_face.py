@@ -43,6 +43,9 @@ def clips(r):
     do("fermo", 6.0, loop=True, y="0:0 1.2:1.6 1.8:-1.5 2.6:1 3.9:1.8 5.0:-1.2 6.0:0", roll="0:0 3.2:0 3.9:-9 4.9:-9 5.02:0", **layers(shut("0:0 1.69:0 1.785:51 1.845:53 1.95:-5 2.1:0"), cheeks("0:0 1.94:7 2.2:0 3.3:0 3.9:6 4.9:6 5.02:0")), lid="1.68:0 1.75:1 1.88:1 1.95:0 4.4:0 4.45:1 4.55:0", **both("body", "0:0 1.78:-.07 1.95:.05 2.15:0"), jaw_y="0:0 3.6:0 4.2:-5 4.9:-6 5.02:0", **layers(ripple(5.0, 3), rags("0:0 1.78:-16 1.96:14 2.2:0")), **fangs("0:0 3.6:0 4.2:8 4.9:9 5.02:0"), foot_near=wave(3.0, 0.1, 2), foot_far=wave(3.0, 0.3, 2), ears="1.7:0 1.8:-8 1.96:6 2.1:0")
     # Va: senza battere le ali. Scivola, e basta, e i lembi restano indietro. Correndo la bocca si apre. Al galoppo e' tutta bocca.
     do("cammina", 1.8, loop=True, y=wave(5.0, 0.0, 1), roll=wave(7.0, 0.42, 1, 3.0), **cheeks(wave(11.0, 0.05, 1), 0.05), **ripple(15.0, 1, 14.0), jaw_y=wave(1.5, 0.3, 1, -1.0), foot_near=wave(10.0, 0.2, 1, 14.0), foot_far=wave(10.0, 0.35, 1, 12.0), ears=wave(5.0, 0.3, 1, -3.0))
+    # Da elite: non scivola piu', avanza. Una sola spinta larga e lenta delle ali, la bocca che si schiude mentre viene su, e a ogni
+    # spinta la faccia si sporge verso chi guarda.
+    do("incede", 1.2, loop=True, x="0:-3 .3:4 .75:1", y="0:-6 .24:7 .5:4 .85:-4", roll="0:9 .24:1 .55:4 .9:9", **both("body", "0:0 .26:.045 .6:0"), **cheeks("0:14 .1:18 .34:-13 .6:-8 .95:9", 0.03), **ripple(13.0, 1, 17.0), jaw_y="0:-1 .3:-11 .55:-9 .9:-1", **fangs("0:2 .3:17 .6:11 .95:1"), foot_near=wave(9.0, 0.25, 1, 20.0), foot_far=wave(9.0, 0.38, 1, 17.0), ears="0:-9 .28:5 .7:-4")
     do("corre", 0.9, loop=True, y="0:-2 .14:6 .32:3 .5:-6 .66:-5 .78:-1 .9:-2", roll=wave(6.0, 0.42, 1, 11.0), **layers(cheeks(wave(14.0, 0.0, 1, 12.0), 0.03), shut(6.0)), **ripple(16.0, 1, 24.0), jaw_y=wave(4.0, 0.0, 1, -7.0), **fangs(wave(8.0, 0.1, 1, 14.0)), foot_near=wave(8.0, 0.2, 1, 28.0), foot_far=wave(8.0, 0.3, 1, 24.0), ears=wave(6.0, 0.2, 1, -8.0))
     do("galoppa", 0.5, loop=True, y=wave(3.0, 0.0, 2), x=3.0, roll=wave(3.0, 0.15, 2, 17.0), **layers(shut(wave(9.0, 0.0, 1, 26.0), 0.02), cheeks(lambda p: 8.0 + 2.0 * np.sin(TAU * 5 * p), 0.0)), **ripple(14.0, 1, 36.0), jaw_y=wave(2.0, 0.1, 1, -13.0), **fangs(wave(6.0, 0.1, 1, 24.0)), foot_near=40.0, foot_far=36.0, ears=-16.0, lid=0.2)
     # Morde: la faccia si spalanca, enorme... e si chiude. CLAC. Le ali, i denti, le falci, tutto insieme. Mastica una volta, si riapre.
@@ -84,4 +87,4 @@ def clips(r):
         if "jaw.y" in clip["tracks"]:
             clip["tracks"]["jaw.y"] = np.minimum(np.asarray(clip["tracks"]["jaw.y"], float) * 1.1, 6.0)
     afloat(made, 26.0, lost=0.55, found=(0.62, 1.0))
-    return stride(made, cammina=110.0, corre=230.0, galoppa=380.0)
+    return stride(made, cammina=110.0, incede=176.0, corre=230.0, galoppa=380.0)

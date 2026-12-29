@@ -223,6 +223,26 @@ Aggiunti coi gruppi 6, 7 e 8 (anche questi hanno nomi provvisori, "Cuculo 1, 2, 
 - **Forellini.** `patches()` di `rig_core.py` lavora a un terzo della risoluzione e salta i buchi di un pixel: vanno chiusi nella ricetta. Contati su tutti i fogli dei pezzi; restano 28 in `cervo_3` e 27 in `clamidosauro_2`, solo contati, da guardare se un giorno si vedono.
 - **I terzi stadi ridisegnati sono tutti nel progetto (2026-12-29)**, con le loro ossa. Cambiando un disegno del gioco cambiano insieme anche `face_rect` e `saddle_point` (`data/monsters/`) e la sua voce in `data/config/eyes.tres`: quest'ultima era rimasta vecchia per Furetto 2, Colibrì 3 e Squalo 3, col rosso degli occhi corrotti fuori posto (corretti).
 
+### Gruppi 9-12: le ultime 14 linee caricate (Davide, 2026-12-29: "mancano alcuni mostri, gli ultimi caricati")
+
+I disegni erano in `art/concept/bozze/` e non erano mai stati importati. Importati tutti e 42 il 2026-12-29 (occhi del chitone 2 e 3 riportati all'ambra, tolta l'ombra dipinta sotto il geco 3). Gruppi: 9 cactus, calamaro, rana pescatrice, chitone; 10 vespa, planaria, fregata, ragno; 11 megattera, granchio, ratto canguro, serpente; 12 geco, stella canestro. Dopo ogni gruppo un video.
+
+**Fatto il gruppo 9 (2026-12-29)**, video mandato, aspetta il giudizio. Cactus: 1 si gonfia e rotola, 2 usa il figlio in punta alla coda come una mazza, 3 lancia i quattro figli, che gli rispuntano. Calamaro: 1 una molla, 2 schiaffo d'ala in capriola, 3 ala a falce. Rana pescatrice: 1 il pescatore ingenuo, 2 l'arco fra le due esche, 3 la tagliola. Chitone: 1 si appallottola, 2 frusta con la lingua, 3 rotola come una ruota di spine.
+
+**Fatto il gruppo 10 (2026-12-29)**, video mandato, aspetta il giudizio. Vespa: 1 il ronzio goffo, 2 la schermitrice con l'ago, 3 la regina con la lancia. Planaria: 1 comanda la testa, 2 testa e occhio litigano, 3 comanda l'occhio e le tre teste sono le sue braccia. Fregata: 1 il pallone permaloso, 2 il pirata che plana, 3 la regina che frusta con le due code. Ragno: 1 butta avanti la bolla, 2 pesca con le braccia lunghe, 3 abbatte la vela d'acqua. Del gruppo 11 è pronta la megattera (la marea).
+
+**Fatto il gruppo 11 (2026-12-29)**, video mandato, aspetta il giudizio. Megattera: 1 la balenottera tonda che si gonfia, 2 la danzatrice che si piega tutta come un'onda, 3 la marea, che quasi non si muove e fa muovere l'acqua. Granchio: 1 il sasso annoiato coi guantoni, 2 il muratore con le tenaglie, 3 la montagna con le due falci. Ratto canguro: 1 il topino che scatta sul piede lunghissimo, 2 la molla che carica nelle cosce, 3 il saltatore con le due code a mano. Serpente: 1 il cucciolo che si acciambella, 2 il cobra che danza col mantello, 3 il ciclone che nuota nell'aria con le nuvole addosso.
+
+**Fatto il gruppo 12 (2026-12-29)**, video mandato, aspetta il giudizio. Geco: 1 il gechino con la manina alzata, 2 due palmi aperti che battono e scaricano, 3 il lottatore basso sulle quattro zampe. Stella canestro: 1 la stellina che sorride e rotola, 2 tre spirali che si srotolano, 3 il corpo fermo e tre braccia che mordono per conto loro. **Con questo le 14 linee sono finite: 54 linee, 162 mostri nella vetrina.**
+
+**Effetti grandi coi quadretti fini:** le ossa di un effetto dipinto grande vanno in `ASIDE` della ricetta e si scrivono con `aside_bones` di `rig_core.py` (esempio: `rig_whale_water.py`), se no la luce di bordo lo riempie di schizzi rosa. Alla misura massima i quadretti non sono più di 1,3 volte quelli del corpo, il contorno è di un quadretto del colore scuro dell'elemento, le estremità finiscono a punta o a ricciolo. Un telo si disegna aperto, col bordo a festoni, e si ripiega da chiuso: tirare un pezzo stretto fa un rettangolo a strisce.
+
+Trucchi nuovi: il forno prende i disegni anche da `art/concept/bozze/`; una luce o un effetto si dipinge in alto nel foglio, anche in piccolo, e lo porta e lo ingrandisce il suo osso (`rig_angler.py`, `rig_wasp.py`), se no esce grigio o a strisce; la palpebra prende i colori della pelle attorno (`eyelid` di `rig_chitone_1.py`, `BlockLid` di `rig_wasp.py`), mai una toppa squadrata.
+
+Altri, dai gruppi 11 e 12: un pezzo prende luce secondo quanto sta in alto nel foglio, quindi se cambia molto quota si schiarisce o si scurisce; un osso di `ASIDE` va appeso a chi gira piano, se no l'effetto parte per la tangente; dentro un ciclo i gesti scritti con `act` finiscono a zero; i pezzi spenti contano lo stesso nel controllo "sotto terra"; quanto un disegno cambia da fermo si misura sul disegno già ritoccato, non sull'originale (per questo `canocchia_1` segna 7%).
+
+Lo stesso giorno, sui gruppi già fatti: il collare di fuoco del clamidosauro 3 non gira più, si spalanca come una vampata; la rana 3 attacca con tutto il corpo (colpo, soffio e tonfo rifatti), perché il suo attacco era "poco chiaro".
+
 ## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
 
 Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma a volte si sposano male come nel caso dei montoni"; "l'axolotl terzo stadio in teoria ha 4 gambe per lato e poi l'axolotl a stadio 2 in poi me lo immagino come se fluttuasse"; "ricordati che devono rispecchiare il mostro".
