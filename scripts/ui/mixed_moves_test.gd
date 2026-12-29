@@ -172,6 +172,9 @@ func _test_lama() -> void:
 	await _frames(int(live.duration * 60.0) + 20)
 	_check(_marked("blade").is_empty(), "dopo %.0f secondi finisce" % live.duration, _marked("blade"))
 	await _clear()
+	# Il colibrì ci vola sopra anche lui: qui si misura solo Assalto, e i suoi aghi non pesano.
+	var needle: float = _squad.monsters[BIRD].base_damage
+	_squad.monsters[BIRD].base_damage = 0.0
 	at = _at(FERRET) + Vector2(3.0, 0.0)
 	i = _place_kind(at, tough)
 	_squad._mixed._sharp[FERRET] = 5.0
@@ -179,6 +182,7 @@ func _test_lama() -> void:
 	await _launch(FERRET, "common/assalto", at, at)
 	var full: float = await _big_hit(i)
 	_check(_near(full / usual, 2.0, 0.05), "affilato, chi resiste prende danno pieno", [usual, full])
+	_squad.monsters[BIRD].base_damage = needle
 	await _clear()
 	at = _at(BIRD) + Vector2(4.0, 0.0)
 	_check(_squad._mixed.note_for(FERRET, _live(FERRET, "common/assalto"), at, null, {FERRET: true}).contains("Affilato"), "la mira lo dice prima")
@@ -400,11 +404,11 @@ func _test_fuga() -> void:
 	var from: Vector2 = _at(FERRET)
 	var at: Vector2 = from + Vector2(4.0, 0.0)
 	var i: int = _place(at)
-	_squad._attack_timer.fill(9.0)
 	await _launch(FERRET, RUN, at, at)
-	await _until(func() -> bool: return _horde._hp[i] < LIFE)
+	# Il colibrì può pungerlo un attimo prima: si aspetta che ci sia arrivato il furetto.
+	await _until(func() -> bool: return _horde._hp[i] < LIFE and _at(FERRET).distance_to(at) < 1.6)
 	await _photo("fuga")
-	_check(_at(FERRET).distance_to(at) < 1.6, "gli corre addosso e lo colpisce", _at(FERRET).distance_to(at))
+	_check(_horde._hp[i] < LIFE and _at(FERRET).distance_to(at) < 1.6, "gli corre addosso e lo colpisce", _at(FERRET).distance_to(at))
 	await _clear()
 	_check(_reserve.field().has(FERRET) and _at(FERRET).distance_to(from) < 1.0, "riserva vuota: torna al suo posto", [_reserve.field(), _at(FERRET)])
 	await _clear()
@@ -464,8 +468,6 @@ func _file(name: String) -> TechniqueData:
 # Quanto toglie al nemico i il primo colpo da più di 8.
 func _big_hit(i: int) -> float:
 	for n: int in 240:
-		# Nessun attacco base nel mezzo: si sommerebbe al colpo che si misura.
-		_squad._attack_timer.fill(9.0)
 		var before: float = _horde._hp[i]
 		await _frames(1)
 		if before - _horde._hp[i] > 8.0:

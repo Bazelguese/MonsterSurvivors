@@ -422,6 +422,9 @@ func _other_checks() -> void:
 		# Chi evolve può avere anche una mossa da imparare, che viene prima.
 		if left % 40 == 0 and (_main.get_node(^"LearnMoveScreen") as LearnMoveScreen).shown_page() != "":
 			await _key(KEY_3)
+		# Se intanto la squadra ha guadagnato un altro livello, le carte restano aperte finché non si sceglie.
+		elif left % 40 == 0 and (_main.get_node(^"ProgressionSystem") as ProgressionSystem)._choosing:
+			await _key(KEY_ENTER)
 		await get_tree().process_frame
 		both = both or scene.is_playing() and _scene.is_filming()
 	_check("poi evolve, e le due scene non si sovrappongono", scene.is_playing() and not both, "%d" % left)
@@ -577,6 +580,11 @@ func _spots() -> PackedVector2Array:
 # Chi è a terra si vede steso, e non salta.
 func _down_checks() -> void:
 	await _frames(20)
+	# Il giro dei posti sposta il domatore di colpo: chi non gli sta appiccicato (pipistrello, montone) torna a piedi.
+	for wait: int in 3600:
+		if _squad._world_positions[0].distance_to(Vector2(_tamer.global_position.x, _tamer.global_position.z)) < 12.0:
+			break
+		await _frames(1)
 	var health: MonsterHealth = _main.get_node(^"MonsterHealth") as MonsterHealth
 	health.monster_knocked_out.emit(0)
 	_squad.on_monster_knocked_out(0)

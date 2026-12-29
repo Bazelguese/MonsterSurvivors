@@ -69,7 +69,7 @@ func forget() -> void:
 		_yard = null
 	elif _is_asked:
 		# Letta ma mai usata: chi legge in sottofondo la tiene finché non gliela si chiede.
-		while not _is_read():
+		while not _is_read() and is_inside_tree():
 			await get_tree().process_frame
 		for file: String in HubYard.files(HubYard.STREET):
 			ResourceLoader.load_threaded_get(file)
