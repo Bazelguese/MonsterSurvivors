@@ -70,6 +70,18 @@ def stride(made, **how):
     return made
 
 
+def lay_down(made, gap, falls=(0.6, 0.86), rises=(0.03, 0.2)):
+    """Chi, svenuto, resta sospeso di gap pixel si posa: scende mentre cade e risale rialzandosi, senza cambiare posa. Quanto
+    manca lo dice il controllo "alla fine poggia a terra" della vetrina. falls e rises = fra quali parti del movimento."""
+    for title, (a, b), way in (("cade", falls, 1.0), ("si_rialza", rises, -1.0)):
+        t = made[title]["tracks"]
+        y = np.asarray(t["body.y"], float)
+        u = np.clip((np.linspace(0, 1, len(y)) - a) / (b - a), 0, 1)
+        u = u * u * (3 - 2 * u)
+        t["body.y"] = y - gap * (u if way > 0 else 1 - u)
+    return made
+
+
 def off_ground(made, bones, picture, room=0.0, floor=254.0, flipped=False, extra=(), legs=()):
     """Chi si gira tutto intero (una picchiata, una caduta) non finisce sotto terra: si alza quanto serve. Si guardano i bordi
     del disegno, ognuno portato dal suo osso e da quelli sopra; extra = altri
