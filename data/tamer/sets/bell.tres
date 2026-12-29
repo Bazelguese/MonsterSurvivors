@@ -9,7 +9,6 @@ title = "Campanaro"
 phrase = "Una campana crepata al posto della testa: dentro c'è ancora qualcuno."
 color = Color(0.722, 0.376, 0.173, 1)
 face = ExtResource("face")
-of_class = false
 head_file = "res://data/tamer/pieces/head_bell.tres"
 hands_file = "res://data/tamer/pieces/hands_bell.tres"
 dress_file = "res://data/tamer/pieces/dress_bell.tres"

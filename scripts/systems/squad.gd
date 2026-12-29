@@ -1834,7 +1834,7 @@ func on_steed_changed(here: bool) -> void:
 # Chi sta dentro la bestia adesso: il cavalcato, finché non deve fare qualcosa di suo e nel Focus non si sceglie lui.
 func _rides_inside() -> int:
 	var i: int = _ridden
-	if not _steed or i < 0 or i >= monsters.size() or i == _actor or _is_out(i) or _is_down(i) or _arriving[i] == 1:
+	if not _steed or i < 0 or i >= monsters.size() or i == _actor or i == _cards.trier() or _is_out(i) or _is_down(i) or _arriving[i] == 1:
 		return -1
 	if _held[i] == 1 or _gather_left > 0.0 or (_focus_active and _spotlight == i) or not _scene_spots.is_empty():
 		return -1
@@ -2165,6 +2165,28 @@ func on_cast_cheered() -> void:
 
 func on_cast_released() -> void:
 	_cards.release()
+
+
+## La mossa da imparare, provata qui (MoveTrial): risponde con cast_told; il resto sono i suoi segnali.
+func on_trial_wanted(monster: int, card_config: CardSceneConfig) -> void:
+	if _is_set_up and _actor < 0 and _scene_spots.is_empty() and monster >= 0 and monster < monsters.size():
+		cast_told.emit(_cards.start_trial(monster, card_config))
+
+
+func on_trial_acted(move: TechniqueData, seconds: Vector3) -> void:
+	_cards.act(move, seconds)
+
+
+func on_trial_posed(at: Vector2, lift: float, looks_right: bool) -> void:
+	_cards.pose(at, lift, looks_right)
+
+
+func on_trial_leapt(seconds: float) -> void:
+	_cards.leap(seconds)
+
+
+func on_lane_told(from: Vector2, to: Vector2) -> void:
+	_cards.clear_lane(from, to)
 
 
 ## Da collegare al segnale staged_changed di CardScene: finché dura, le scritte sopra i mostri aspettano.

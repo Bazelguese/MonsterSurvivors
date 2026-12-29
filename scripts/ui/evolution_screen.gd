@@ -157,6 +157,12 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 		_squad_files.append(technique.source_file() if technique != null else null)
 
 
+## Da collegare al segnale trial_changed di CardScene: sopra c'è una mossa da imparare provata sul campo, e si deve
+## vedere il campo.
+func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
+	_screen.modulate.a = 0.0 if active else 1.0
+
+
 ## Da collegare al segnale technique_upgrades_changed della squadra: per dire
 ## quante carte si perdono lasciando una mossa.
 func on_technique_upgrades_changed(upgrades: Array) -> void:

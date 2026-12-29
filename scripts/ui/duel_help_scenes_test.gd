@@ -412,7 +412,7 @@ func _check_special() -> void:
 	_press(&"pick_1")
 	await _duel.hit_resolved
 	# Il corpo in 3D colpisce con la mano: nessun disegno, a meno che non tiri da lontano.
-	var sheets: int = 0 if _stage.boss_figure().hits_by_hand() else 1
+	var sheets: int = 0 if _stage.boss_figure().hits_by_hand() or _stage.boss_figure().shoots() else 1
 	_check("il disegno del colpo si chiude una volta sola (con la mano, mai)", drawn[0] == sheets, str(drawn[0]))
 	await _settle(150)
 	_check("poi il cielo torna chiaro", is_zero_approx(scenery.dark()), str(scenery.dark()))

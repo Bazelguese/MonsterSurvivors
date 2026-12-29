@@ -1,28 +1,18 @@
 class_name LearnMoveScreen
 extends CanvasLayer
-## La proposta di una mossa da imparare (sistema Mosse, piano delle mosse M6).
-## Si apre dentro una pausa (carte del level-up, evoluzione, patto), sopra la
-## sua schermata: il gioco è fermo. Due pagine:
-## 1. "Scintillo può imparare Hot Breath": la scheda della mossa nuova, le
-##    mosse che il mostro ha adesso coi loro numeri (le firme col rombo ◆) e
-##    tre scelte coi tasti 1, 2, 3 o col clic: Impara (solo con un posto
-##    libero), Sostituisci (solo se ha una mossa di catalogo), Rifiuta;
-## 2. Sostituisci: in alto la mossa che entra, poi una scheda per ogni mossa
-##    del mostro (tasti 1-4 o clic); le firme non si possono scegliere (suono
-##    del rifiuto). Esc o "Indietro" tornano alla pagina 1. La carta "mossa
-##    nuova" coi posti pieni (passo M8) apre subito questa pagina
-##    (on_replace_offered).
-## Quello che si sceglie lo decide il sistema Mosse: qui si mostra e si
-## mandano i segnali. Finché è aperta ferma tutti i tasti del gioco (e delle
-## schermate sotto). Gira a tempo reale.
-## Dal 2026-12-28 in smalto (passo S4), al contrario delle carte: i raggi
-## dell'elemento riempiono lo schermo, il mostro è a destra, e a sinistra un
-## grande strappo nero da cui esce la mossa nuova come una lama gigante
-## (LearnBoard), con sotto le mosse che ha e le tre scelte. Pagina 2: una
-## lastra per mossa (ChoiceSlab); quella guardata si apre e dice cosa si perde.
-## Si guarda col mouse, con A/D o W/S o con le frecce; anche Invio prende.
-## I numeri sono quelli della mossa coi suoi potenziamenti, senza le
-## statistiche del mostro (come sulla carta "mossa nuova"): così la mossa
+## La proposta di una mossa da imparare (sistema Mosse). Si apre dentro una pausa (carte del level-up, evoluzione,
+## patto, un premio): il gioco è fermo. Sopra resta il campo, dove il mostro la mossa la prova (CardScene con
+## MoveTrial, a cui si dice quale con move_watched); sotto, lo strappo nero con le scritte (LearnBoard). Due pagine:
+## 1. "Scintillo può imparare Hot Breath": la lama della mossa nuova, cosa fa, le mosse che ha adesso coi loro numeri
+##    (le firme con la gemma) e tre scelte coi tasti 1, 2, 3 o col clic: Impara (solo con un posto libero),
+##    Sostituisci (solo se ha una mossa che può lasciare il posto), Rifiuta;
+## 2. Sostituisci: le mosse che ha, in fila (tasti 1-4 o clic); quella guardata la prova, e di lei si legge cosa fa, i
+##    numeri prima e dopo, cosa si perde. L'ultima firma non si può scegliere (suono del rifiuto). Esc o "Indietro"
+##    tornano alla pagina 1. La carta "mossa nuova" coi posti pieni apre subito questa pagina (on_replace_offered).
+## Quello che si sceglie lo decide il sistema Mosse: qui si mostra e si mandano i segnali. Finché è aperta ferma tutti
+## i tasti del gioco (e delle schermate sotto). Gira a tempo reale.
+## Se il mostro non è in campo (è in riserva), o senza CardScene, dietro ci sono i raggi del suo elemento con lui
+## grande. I numeri sono quelli della mossa coi suoi potenziamenti, senza le statistiche del mostro: così la mossa
 ## nuova e quelle che ha si confrontano alla pari.
 
 ## Impara, in un posto libero.
@@ -35,23 +25,17 @@ signal refuse_chosen
 signal choice_refused
 ## Una scelta fatta (per il suono; sempre true).
 signal choice_changed(added: bool)
+## A chi gira la scena: il mostro prova questa mossa.
+signal move_watched(monster: int, data: MonsterData, stage: int, move: TechniqueData)
 
 enum Page { NONE, OFFER, REPLACE }
 
 ## Per tanti secondi dopo ogni proposta (e ogni pagina) i tasti e i clic non
 ## scelgono: un tasto premuto un attimo prima non sceglie per sbaglio.
 const ACCEPT_DELAY: float = 0.3
-## Ritardo fra l'entrata di una lastra e la successiva (secondi).
-const CARD_STAGGER: float = 0.06
-## Pagina 1: le tre scelte, in riga.
-const CHOICES_AT: Vector2 = Vector2(48.0, 836.0)
-const CHOICE_WIDE: float = 312.0
-const CHOICE_TALL: float = 98.0
-const CHOICE_GAP: float = 34.0
-## Pagina 2: le mosse che ha, in colonna; fin dove possono arrivare.
-const SLOTS_AT: Vector2 = Vector2(58.0, 170.0)
-const SLOTS_END: float = 950.0
 const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti; se era in coda esce dalla coda e il Focus torna."
+## Dove sta il mostro quando non c'è il campo.
+const HERO_ROOM: Rect2 = Rect2(560.0, 110.0, 800.0, 540.0)
 ## I tipi di potenziamento delle mosse: per contare i numeri di una mossa coi
 ## suoi potenziamenti. Vuoto: valgono i numeri del file.
 @export var move_upgrades: MoveUpgradesConfig
@@ -77,32 +61,28 @@ var _element_text: String = ""
 var _description_text: String = ""
 var _owned_text: String = ""
 var _left_text: String = ""
-var _poster_info: String = ""
 # I potenziamenti presi da ogni mossa in campo (dalla squadra): file della
 # mossa e slot del mostro -> {tipo: volte}.
 var _squad_files: Array[TechniqueData] = []
 var _squad_owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_upgrades: Array = []
 var _squad_gems: Array[MoveGemData] = []
-# Sotto c'è la schermata delle carte: la striscia dei mostri resta accesa.
-var _over_cards: bool = false
-var _cards_open: bool = false
-var _evolution_open: bool = false
+var _filmed: bool = false
 
 var _screen: Control
 var _board: LearnBoard
 var _hero: ChoiceHero
-var _choices: ChoiceList
-var _slots: ChoiceList
 var _back_button: ChoiceKey
 # I fatti della mossa nuova, e quelli di ogni mossa che ha.
 var _facts: ChoiceFacts
+# Presa: di che colore è il lampo.
+var _took: bool = false
+var _flash_color: Color = Color.WHITE
 
 
 func _ready() -> void:
 	layer = 120
 	_build()
-	_screen.visible = false
 
 
 func _process(delta: float) -> void:
@@ -124,38 +104,31 @@ func _input(event: InputEvent) -> void:
 		if not done and _page == Page.REPLACE and event.is_action_pressed(&"pact_back"):
 			_go_back()
 		elif not done:
-			_list().press(event)
+			_board.press(event)
 	# Mentre si sceglie, nessun tasto arriva al gioco né alle schermate sotto.
 	get_viewport().set_input_as_handled()
 
 
 ## Da collegare al segnale learning_changed del sistema Mosse.
 func on_learning_changed(active: bool) -> void:
-	if not active:
-		_page = Page.NONE
-		_screen.visible = false
+	if active or _page == Page.NONE:
+		return
+	_page = Page.NONE
+	_back_button.visible = false
+	_hero.visible = false
+	if _filmed:
+		_board.leave(_flash_color, _took)
+	else:
+		_board.visible = false
 
 
-## Da collegare al segnale level_up_changed della progressione: se la proposta
-## si apre sopra le carte, il fondo si ferma sopra la striscia dei mostri (che
-## lì resta accesa); sopra le altre schermate è pieno.
-func on_level_up_changed(active: bool) -> void:
-	_cards_open = active
-	_refresh_back()
-
-
-## Da collegare al segnale evolution_changed dell'evoluzione: anche la sua
-## schermata lascia accesa la striscia dei mostri.
-func on_evolution_changed(active: bool) -> void:
-	_evolution_open = active
-	_refresh_back()
-
-
-func _refresh_back() -> void:
-	# Sopra l'evoluzione copre tutto: lì sotto non c'è la squadra.
-	_over_cards = _cards_open and not _evolution_open
-	if _board != null:
-		_board.is_cut = _over_cards
+## Da collegare al segnale trial_changed di CardScene: il mostro la sta provando sul campo, che si deve vedere.
+func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
+	_filmed = active
+	if _page == Page.NONE:
+		return  # se ne sta già andando
+	_board.is_filmed = active
+	_hero.visible = not active
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
@@ -198,16 +171,14 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 	_owned_text = "Ha: %s  (%s)" % [", ".join(owned) if not owned.is_empty() else "nessuna mossa", slots]
 	_left_text = "Dopo questa: ancora %d mosse da decidere" % left if left > 1 else ("Dopo questa: ancora 1 mossa da decidere" if left == 1 else "")
 	_facts = _new_move_facts(element)
-	var can_replace: bool = _leaving_count() > 0
-	var buttons: Array[ChoiceSlab] = [
-		_choice(0, "Impara", "nel posto libero" if free_slots > 0 else "posti pieni", _tones(), free_slots > 0),
-		_choice(1, "Sostituisci", "al posto di una" if can_replace else "ha solo firme", _tones(), can_replace),
-		_choice(2, "Rifiuta", "non torna da sola", Enamel.CONFIG.iron, true)]
-	_choices.fill(buttons, CHOICES_AT, 0 if free_slots > 0 else 1 if can_replace else 2, CARD_STAGGER)
-	var monster_element: String = data.element_words(_stage)
-	var places: String = "posti %d di %d" % [moves.size(), moves.size() + free_slots]
-	_poster_info = places if monster_element == "" else "%s · %s" % [monster_element, places]
-	_show_page(Page.OFFER, _page == Page.NONE)
+	# Un'altra dopo questa: il lampo di quella presa.
+	if _page != Page.NONE and _took:
+		_board.flash(_flash_color)
+	_took = false
+	var opens: bool = _page == Page.NONE
+	_show_hero(opens)
+	_show_offer(opens)
+	move_watched.emit(monster, data, stage, move)
 
 
 ## Da collegare al segnale replace_offered del sistema Mosse: la proposta
@@ -244,10 +215,7 @@ func shown_details() -> String:
 ## Per le prove e la partita automatica: quali scelte della pagina 1 si
 ## possono fare (Impara, Sostituisci, Rifiuta).
 func shown_choices() -> Array[bool]:
-	var list: Array[bool] = []
-	for button: ChoiceSlab in _choices.slabs():
-		list.append(button.enabled)
-	return list
+	return [_free_slots > 0, _leaving_count() > 0, true]
 
 
 ## Per le prove e la partita automatica: i posti della pagina 2 che si possono
@@ -263,7 +231,7 @@ func replaceable_positions() -> PackedInt32Array:
 ## Per le prove: il testo di ogni scheda della pagina 2 (le righe unite).
 func shown_move_cards() -> PackedStringArray:
 	var texts: PackedStringArray = PackedStringArray()
-	for k: int in _slots.slabs().size():
+	for k: int in _moves.size() if _page == Page.REPLACE else 0:
 		var facts: ChoiceFacts = _slot_facts(k)
 		var name_text: String = ("◆ %s" if _signatures[k] == 1 else "%s") % facts.title
 		texts.append(" | ".join([name_text, facts.summary(), "Lascia il posto" if _can_leave(k) else "Ultima firma: resta"]))
@@ -295,7 +263,7 @@ func header_hint() -> String:
 	return ""
 
 
-## Per le prove: lo sfondo con le scritte, il mostro, e le lastre della pagina aperta.
+## Per le prove: le scritte e i pezzi, e il mostro quando non c'è il campo.
 func board() -> LearnBoard:
 	return _board
 
@@ -304,21 +272,21 @@ func hero() -> ChoiceHero:
 	return _hero
 
 
-func slabs() -> Array[ChoiceSlab]:
-	return _list().slabs()
+func is_filmed() -> bool:
+	return _filmed
 
 
 func new_move_facts() -> ChoiceFacts:
 	return _facts
 
 
-## Per le prove: guarda la scelta k della pagina aperta.
+## Per le prove: guarda la scelta k della pagina aperta, e quale si guarda.
 func look_at_choice(k: int) -> void:
-	_list().point(k)
+	_board.point(k)
 
 
 func look() -> int:
-	return _list().cursor()
+	return _board.cursor()
 
 
 ## Per le prove: dove cliccare la scelta k della pagina aperta (pagina 1:
@@ -326,11 +294,7 @@ func look() -> int:
 func click_point(k: int) -> Vector2:
 	if k < 0:
 		return _back_button.get_global_rect().get_center()
-	return _list().place_of(k) + _list().slabs()[k].size * 0.5
-
-
-func _list() -> ChoiceList:
-	return _slots if _page == Page.REPLACE else _choices
+	return _board.rect_of(k, true).get_center()
 
 
 func _pick(index: int) -> void:
@@ -342,7 +306,7 @@ func _pick(index: int) -> void:
 				if _free_slots <= 0:
 					choice_refused.emit()
 					return
-				choice_changed.emit(true)
+				_take(_move)
 				learn_chosen.emit()
 			1:
 				if _leaving_count() <= 0:
@@ -356,43 +320,63 @@ func _pick(index: int) -> void:
 		if index < 0 or index >= _moves.size() or not _can_leave(index):
 			choice_refused.emit()
 			return
-		choice_changed.emit(true)
+		_take(_move)
 		replace_chosen.emit(_moves[index])
+
+
+# Presa: il lampo è del suo colore.
+func _take(move: TechniqueData) -> void:
+	_took = true
+	_flash_color = _move_tones(move).tones[3]
+	choice_changed.emit(true)
 
 
 func _go_back() -> void:
 	if _page == Page.REPLACE and _open_seconds >= ACCEPT_DELAY:
-		_show_page(Page.OFFER)
+		_show_offer(false)
+		move_watched.emit(_monster, _data, _stage, _move)
+
+
+func _show_offer(restart: bool) -> void:
+	_show_page(Page.OFFER)
+	var start: int = 0 if _free_slots > 0 else (1 if _leaving_count() > 0 else 2)
+	_board.show_offer(header_title(), _left_text, _facts, _move_tones(_move), _owned(), _free_slots, shown_choices(), start, restart)
 
 
 func _open_replace() -> void:
 	_replace_title_text = "Quale mossa lascia il posto a %s?" % _move.display_name
-	var all: Array[ChoiceSlab] = []
-	for k: int in _moves.size():
-		all.append(_slot(k))
-	var free: PackedInt32Array = replaceable_positions()
-	_slots.fill(all, SLOTS_AT, free[0] if not free.is_empty() else 0, CARD_STAGGER)
 	_show_page(Page.REPLACE)
+	var owned: Array[LearnBoard.Owned] = _owned()
+	for k: int in owned.size():
+		_compare(owned[k], k)
+	var free: PackedInt32Array = replaceable_positions()
+	_board.show_replace(_replace_title_text, owned, WARNING_TEXT, free[0] if not free.is_empty() else 0)
 
 
-func _show_page(page: Page, restart: bool = false) -> void:
+func _show_page(page: Page) -> void:
 	_page = page
 	_open_seconds = 0.0
-	_choices.visible = page == Page.OFFER
-	_slots.visible = page == Page.REPLACE
 	_back_button.visible = page == Page.REPLACE
-	_screen.visible = true
+
+
+# Un'altra scelta guardata: nella pagina 2 prova quella.
+func _on_pointed(index: int) -> void:
+	if _page == Page.REPLACE and index >= 0 and index < _moves.size():
+		move_watched.emit(_monster, _data, _stage, _moves[index])
+
+
+# Senza il campo: i raggi del suo elemento, e lui.
+func _show_hero(opens: bool) -> void:
+	if opens:
+		_filmed = false
 	_board.tones = _tones()
-	if page == Page.OFFER:
-		_board.show_offer(_title_text.left(_title_text.length() - _move.display_name.length()).strip_edges(), _facts, _move_tones(_move), _owned(), _free_slots, _left_text, restart)
-	else:
-		var character: String = MoveChoice.character_line(_move, links_config)
-		_board.show_replace(_replace_title_text, header_hint(), "" if character == "" else "%s: %s" % [_move.display_name, character], WARNING_TEXT)
+	_board.is_filmed = _filmed
+	_hero.visible = not _filmed
 	var tones: Array[EnamelTones] = [_tones()]
-	_hero.show_one(tones, _data.sprite_at(_stage), _data.name_at(_stage), _poster_info, restart)
+	_hero.show_one(tones, _data.sprite_at(_stage), "", "", opens)
 
 
-# Le mosse che ha adesso, per la pagina 1.
+# Le mosse che ha adesso.
 func _owned() -> Array[LearnBoard.Owned]:
 	var out: Array[LearnBoard.Owned] = []
 	for k: int in _moves.size():
@@ -400,11 +384,43 @@ func _owned() -> Array[LearnBoard.Owned]:
 		one.name = _moves[k].display_name
 		one.is_signature = _signatures[k] == 1
 		one.tones = _move_tones(_moves[k])
-		one.trains = TechniqueInfo.trains_short(_moves[k])
+		one.leaves = _can_leave(k)
 		for row: PackedStringArray in _numbers(_moves[k]):
 			one.numbers.append("%s %s" % [row[0].to_lower(), row[1]])
 		out.append(one)
 	return out
+
+
+# Pagina 2: cosa fa la mossa nel posto k, i numeri prima e dopo, cosa si perde.
+func _compare(one: LearnBoard.Owned, k: int) -> void:
+	one.facts = _slot_facts(k)
+	one.facts.tag = one.facts.tag.replace(" ◆", "").replace("◆ ", "")
+	var was: Array[PackedStringArray] = _numbers(_moves[k])
+	var now: Array[PackedStringArray] = _numbers(_move)
+	for pair: Array in [[now, was, 2], [was, now, 1]]:
+		for row: PackedStringArray in pair[0]:
+			if one.compare.any(func(told: PackedStringArray) -> bool: return told[0] == row[0]):
+				continue
+			var other: String = "—"
+			for found: PackedStringArray in pair[1]:
+				if found[0] == row[0]:
+					other = found[1]
+			one.compare.append(PackedStringArray([row[0], other, row[1]] if pair[2] == 2 else [row[0], row[1], other]))
+	# Prima il danno, in fondo la ricarica.
+	for n: int in one.compare.size():
+		if one.compare[n][0] == "RICARICA":
+			one.compare.append(one.compare.pop_at(n))
+			break
+	var price: PackedStringArray = PackedStringArray()
+	var cards: int = _upgrade_times(_moves[k])
+	if cards > 0:
+		price.append("1 carta" if cards == 1 else "%d carte" % cards)
+	if _gem(_moves[k]) != null:
+		price.append("la gemma %s" % _gem(_moves[k]).display_name)
+	if not one.leaves:
+		one.price = "È la sua ultima firma: resta."
+	elif not price.is_empty():
+		one.price = "Perde %s." % " e ".join(price)
 
 
 # Quante mosse possono lasciare il posto a quella nuova: tutte, tranne l'ultima firma.
@@ -474,46 +490,26 @@ func _new_move_facts(element: TypeData) -> ChoiceFacts:
 
 func _build() -> void:
 	_screen = Control.new()
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_screen)
 	# Prende i clic e copre quello che c'è sotto.
 	_board = LearnBoard.new()
+	_board.visible = false
+	_board.picked.connect(_pick)
+	_board.pointed.connect(_on_pointed)
 	_hero = ChoiceHero.new()
-	_hero.room = Rect2(1150.0, 70.0, 740.0, 640.0)
-	_hero.middle = LearnBoard.RAYS_FROM
-	_hero.name_at = Vector2(1236.0, 760.0)
-	_hero.name_room = 600.0
-	_hero.side = 1.0
-	_choices = ChoiceList.new()
-	_choices.across = true
-	_choices.gap = CHOICE_GAP
-	_slots = ChoiceList.new()
-	_slots.gap = MoveSlab.GAP
-	_slots.turns = MoveSlab.TURNS
+	_hero.room = HERO_ROOM
+	_hero.visible = false
 	_back_button = ChoiceKey.new()
 	_back_button.setup("Esc", "Indietro")
-	_back_button.position = Vector2(1884.0 - _back_button.size.x, 24.0)
+	_back_button.position = Vector2(1896.0 - _back_button.size.x, 4.0)
+	_back_button.visible = false
 	_back_button.pressed.connect(_go_back)
-	for list: ChoiceList in [_choices, _slots]:
-		list.picked.connect(_pick)
-	for part: Control in [_board, _hero, _choices, _slots, _back_button]:
-		_screen.add_child(part)
-
-
-# Una scelta della pagina 1: tasto, nome e una riga sotto.
-func _choice(index: int, title: String, note: String, tones: EnamelTones, enabled: bool) -> ChoiceSlab:
-	var slab: ChoiceSlab = ChoiceSlab.new()
-	slab.key_text = str(index + 1)
-	slab.facts = ChoiceFacts.new()
-	slab.facts.title = title
-	slab.brief = note
-	slab.tones = tones
-	slab.enabled = enabled
-	slab.is_plain = true
-	slab.wide = CHOICE_WIDE
-	slab.short_tall = CHOICE_TALL
-	slab.side = -1.0
-	return slab
+	_screen.add_child(_board)
+	_board.add_child(_hero)
+	_board.move_child(_hero, 1)
+	_screen.add_child(_back_button)
 
 
 # I fatti della mossa nel posto k, col prezzo di lasciarla.
@@ -523,10 +519,3 @@ func _slot_facts(k: int) -> ChoiceFacts:
 	if leaves and _signatures[k] == 1:
 		facts.tag = MoveChoice.LEAVING_SIGNATURE
 	return facts
-
-
-# Una lastra della pagina 2: la mossa del posto k.
-func _slot(k: int) -> ChoiceSlab:
-	var slab: ChoiceSlab = MoveSlab.make(str(k + 1), _slot_facts(k), _move_tones(_moves[k]), _signatures[k] == 1, _upgrade_times(_moves[k]), "" if _can_leave(k) else "Ultima firma, resta")
-	slab.side = -1.0
-	return slab

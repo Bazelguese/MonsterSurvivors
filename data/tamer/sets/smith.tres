@@ -9,7 +9,6 @@ title = "Fornaciaio"
 phrase = "Una stufa al posto della testa: dallo sportello si vede la brace."
 color = Color(0.941, 0.322, 0.110, 1)
 face = ExtResource("face")
-of_class = false
 head_file = "res://data/tamer/pieces/head_smith.tres"
 hands_file = "res://data/tamer/pieces/hands_smith.tres"
 dress_file = "res://data/tamer/pieces/dress_smith.tres"

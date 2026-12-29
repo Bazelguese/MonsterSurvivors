@@ -44,7 +44,10 @@ func _check_data(boss: BossData) -> void:
 		_check("%s, %s: elemento, danno, colpi" % [who, attack.display_name], attack.type != null and attack.damage_per_hit > 0.0 and not attack.hit_delays.is_empty() and attack.ring_seconds > 0.0)
 		_check("%s, %s: è di un suo elemento, o del corpo" % [who, attack.display_name], boss.types.has(attack.type) or attack.physical)
 		_check("%s, %s: il suo disegno c'è nel gioco" % [who, attack.display_name], attack.hit_sheet == null or EFFECTS.library.has(attack.hit_sheet))
-	_check("%s: l'attacco speciale, col suo disegno" % who, boss.special != null and boss.special.tamer_life_share > 0.0 and EFFECTS.library.has(boss.special.hit_sheet))
+	# Chi colpisce da lontano a modo suo (shoots) non ha disegni.
+	var model: BossModel = boss.body.duel_scene.instantiate() as BossModel
+	_check("%s: l'attacco speciale, col suo disegno se gli serve" % who, boss.special != null and boss.special.tamer_life_share > 0.0 and (EFFECTS.library.has(boss.special.hit_sheet) or (boss.special.hit_sheet == null and model.shoots())))
+	model.free()
 	_check("%s: la mossa della linea è di un suo elemento" % who, boss.line_move != null and boss.types.has(boss.line_move.type))
 	_check("%s: nella tana si sa cosa resta piantato" % who, boss.lair_part().begins_with("la ") or boss.lair_part().begins_with("l'"), boss.lair_part())
 

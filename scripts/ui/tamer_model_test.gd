@@ -1,7 +1,7 @@
 extends "res://scripts/ui/corruption_test.gd"
 ## Vetrina del domatore in 3D (passo T1): lui accanto a tre mostri e in mezzo a una folla di
 ## corrotti, col terreno, il filtro e la telecamera del gioco. Folla e mostri sono quelli della
-## vetrina della corruzione, che questa scena estende. Il gioco vero non usa ancora il modello.
+## vetrina della corruzione, che questa scena estende. Gli aspetti sono i vestiti delle tre classi.
 ## WASD cammina; 1-6 i movimenti; Q/E gira la telecamera, Z/X la inclina; F più vicino o più
 ## lontano; V l'aspetto; B il contorno; O la folla; H il filtro; T il tempo lento.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per gli shader); -- --shots=<cartella>;
@@ -15,7 +15,10 @@ const VIEW_NAMES: Array[String] = ["come nel gioco", "come nel Focus", "da vicin
 const OUTLINE_NAMES: Array[String] = ["nessuno", "chiaro", "scuro"]
 const OUTLINE_PIXELS: float = 1.5
 const LOOKS: Array[String] = ["hood", "hat", "bare"]
-const LOOK_NAMES: Array[String] = ["A cappuccio", "B cappello", "C capo scoperto"]
+const LOOK_NAMES: Array[String] = ["Stratega: cappuccio", "Cacciatore: cappello", "Specialista: capo scoperto"]
+const CLASSES: Array[ClassData] = [preload("res://data/classes/stratega.tres"), preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/specialista.tres")]
+## Quanti triangoli può avere vestito di tutto punto: corpo base compreso.
+const MOST_DRESSED: int = 11000
 ## Cosa non deve mai attraversare cosa: frase, stoffa (vuoto = il cappotto), corpo, da che parte di
 ## peso un triangolo è del corpo. Le code escono da sotto i giri della sciarpa: contro la schiena si
 ## guarda dal secondo pezzo in giù.
@@ -27,6 +30,8 @@ const FOLD: float = 0.17
 ## Un giro di corsa, in passi della prova, e in quanti momenti del giro si guarda un ordine di lato.
 const RUN_STEPS: int = 36
 const PHASES: int = 12
+## Il primo movimento dopo la caduta, nell'elenco di _check_coat.
+const AFTER_FALL: int = 10
 const LIGHT_OUTLINE: Color = Color(1.0, 0.97, 0.88)
 const WALK_SPEED: float = 6.0
 const SLOW: float = 0.1
@@ -217,8 +222,7 @@ func _follow() -> void:
 
 func _wear(look: int) -> void:
 	_look = look
-	var path: String = "res://art/tamer/tamer_%s" % LOOKS[look]
-	_tamer.wear(load(path + ".glb") as PackedScene, load(path + ".png") as Texture2D)
+	_tamer.wear_look(null, CLASSES[look])
 	_apply_outline()
 
 
@@ -415,6 +419,13 @@ func _expect(right: bool, what: String) -> void:
 	print("%s %s" % ["[ok]" if right else "[NO]", what])
 
 
+# --acts=inizio-fine: solo quei movimenti nella prova della stoffa.
+func _read_acts() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--acts="):
+			_acts = Vector2i(arg.get_slice("=", 1).get_slice("-", 0).to_int(), arg.get_slice("=", 1).get_slice("-", 1).to_int())
+
+
 func _check() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
@@ -425,7 +436,7 @@ func _check() -> void:
 			part = int(arg.get_slice("=", 1))
 	if part > 0:
 		_photo = true
-		_check_coat(part - 1)
+		_check_coats(part - 1)
 	else:
 		await _check_model(part)
 	OS.remove_logger(errors)
@@ -439,11 +450,11 @@ func _check_model(part: int) -> void:
 	var names: PackedStringArray = _tamer.movements()
 	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after", "walk", "stoop", "dodge", "pivot"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
-	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2900, "triangoli nel gioco: %d (al massimo 2900)" % _tamer.triangles())
+	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= MOST_DRESSED, "triangoli nel gioco: %d (al massimo %d)" % [_tamer.triangles(), MOST_DRESSED])
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
 	for look: int in LOOKS.size():
 		_wear(look)
-		_expect(_tamer.movements() == names and _tamer.triangles() <= 2900, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
+		_expect(_tamer.movements() == names and _tamer.triangles() <= MOST_DRESSED, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
 	_wear(0)
 	# Il movimento segue quello che fa.
 	_tamer.on_moved(Vector2(6.0, 0.0))
@@ -471,7 +482,7 @@ func _check_model(part: int) -> void:
 	_check_gestures()
 	if part < 0:
 		for look: int in LOOKS.size():
-			_check_coat(look)
+			_check_coats(look)
 	if DisplayServer.get_name() != "headless":
 		await _check_picture()
 
@@ -667,6 +678,22 @@ func _arm(bones: Skeleton3D) -> Vector3:
 
 
 # Il corpo non attraversa mai la stoffa, con nessuna testa e in nessun movimento.
+# Quali movimenti guarda _check_coat (inizio, fine).
+var _acts: Vector2i = Vector2i(0, 999)
+
+
+# Tutti i movimenti. Dopo la caduta riparte da in piedi: da terra nel gioco non ci si rialza di corsa.
+func _check_coats(look: int) -> void:
+	_read_acts()
+	if _acts.y < 999:
+		_check_coat(look)
+		return
+	for acts: Vector2i in [Vector2i(0, AFTER_FALL), Vector2i(AFTER_FALL, 999)] as Array[Vector2i]:
+		_acts = acts
+		_check_coat(look)
+	_acts = Vector2i(0, 999)
+
+
 func _check_coat(look: int) -> void:
 	_tamer.set_process(false)
 	_wear(look)
@@ -709,10 +736,8 @@ func _check_coat(look: int) -> void:
 	# passi chi corre e ordina a sinistra buca ancora cappotto e sciarpa (--acts=11-13; difetto noto, docs/DIARIO.md).
 	acts.append_array([[&"dodge", 90], [&"pivot", 90]])
 	var usual: TamerModelConfig = _tamer.config
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--acts="):
-			# Solo quei movimenti (inizio-fine), per provare in fretta: il conto dei momenti allora non basta.
-			acts = acts.slice(arg.get_slice("=", 1).get_slice("-", 0).to_int(), arg.get_slice("=", 1).get_slice("-", 1).to_int())
+	# Solo quei movimenti (inizio-fine), per provare in fretta: il conto dei momenti allora non basta.
+	acts = acts.slice(_acts.x, _acts.y)
 	for act: Array in acts:
 		_tamer.config = DUEL_CONFIG if act[0] is StringName and act[0] in [&"guard", &"ready", &"win"] else usual
 		var seated: bool = act[0] is StringName and act[0] in [&"ride", &"saddled"]

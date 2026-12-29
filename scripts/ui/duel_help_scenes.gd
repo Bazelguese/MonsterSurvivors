@@ -280,6 +280,16 @@ func stops_blow() -> bool:
 	return not lands_whole() and _data.style != Style.DEFLECTS
 
 
+## Vero se chi interviene resta col corpo fra il bersaglio e il boss (non se gli corre solo addosso).
+func stands_between() -> bool:
+	return _helper != NOBODY and (_data.takes() or _data.style == Style.DEFENDS)
+
+
+## Vero se i colpi li prende lui al posto del bersaglio.
+func takes_it() -> bool:
+	return _helper != NOBODY and _data.takes() and _taker == _helper
+
+
 ## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce, hit il suo numero.
 func hit_flies(bolt: int, seconds: float, hit: int = 0) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:
@@ -379,7 +389,7 @@ func _meet(at: Vector3) -> void:
 
 ## Un colpo è arrivato: quello deviato continua oltre il bersaglio.
 func hit_lands(color: Color) -> void:
-	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand() or stage.boss_figure().uses_voice():
+	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand() or stage.boss_figure().uses_voice() or stage.boss_figure().shoots():
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)

@@ -58,7 +58,7 @@ const CLICK_WAIT: float = 0.3
 ## Colpi legati: di una mossa si legge anche il carattere. Vuoto: senza.
 @export var links_config: LinksConfig
 ## I set del domatore da scegliere nel guardaroba (G). Vuoto: niente guardaroba.
-@export var wardrobe: TamerWardrobeData
+@export var wardrobe: GearWardrobeData
 
 @onready var _screen: Control = %Screen
 @onready var _stage: SunsetStage = %Stage
@@ -746,7 +746,7 @@ func _missing_monsters() -> String:
 func _worn_words() -> String:
 	if _look.wears_class():
 		return "gli abiti di classe"
-	return _look.sets[0].title if _look.is_whole() else "un po' di tutto"
+	return wardrobe.set_of(_look.families[0]).title if _look.is_whole() else "un po' di tutto"
 
 
 # --- Per le prove e la partita automatica --------------------------------------------------

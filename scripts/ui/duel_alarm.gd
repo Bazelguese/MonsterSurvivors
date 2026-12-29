@@ -21,7 +21,7 @@ enum Phase {
 ## Di quanto si prova ad avvicinarlo di meno, se uscirebbe dall'inquadratura.
 const STEP: float = 0.2
 ## Di quanti gradi per volta la camera guarda più in su, e stringe.
-const TILT_STEP: float = 0.5
+const TILT_STEP: float = 0.25
 const TURN_STEP: float = 2.0
 const LENS_STEP: float = 1.0
 
@@ -49,6 +49,8 @@ var _growl: float = 0.0
 ## È comparso dov'è senza muoversi ("Il buio"), e allo stesso modo se ne va.
 var _appeared: bool = false
 var _leaving: bool = false
+## Tiene qualcuno per la sciarpa (DuelLeash): sta dove gli si è detto, e non si avvicina.
+var _held: bool = false
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -61,6 +63,7 @@ func rest() -> void:
 	_phase = Phase.NONE
 	_stays = 0.0
 	_appeared = false
+	_held = false
 	_dice.seed = 11
 
 
@@ -78,6 +81,12 @@ func pace() -> float:
 func start(target: int, hidden: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	if not config.alarm:
+		return
+	if _held:
+		_phase = Phase.CREEP
+		_time = 0.0
+		_growl = _dice.randf_range(config.alarm_growl.x, config.alarm_growl.y)
+		stage.refresh_pace()
 		return
 	# Piantato a terra resta dov'è: rallenta solo il mondo.
 	_hidden = hidden
@@ -100,7 +109,7 @@ func start(target: int, hidden: bool = false) -> void:
 
 # Quanta strada c'è prima di arrivare troppo vicino a qualcuno della squadra.
 func _room_ahead(from: Vector3) -> float:
-	var room: float = stage.numbers().alarm_room
+	var room: float = stage.numbers().alarm_room + stage.boss_figure().body().alarm_room_more
 	var most: float = INF
 	for who: int in stage.standing():
 		var gap: Vector3 = stage.place_of(who) - from
@@ -118,6 +127,8 @@ func _room_ahead(from: Vector3) -> float:
 func view_of(who: int) -> DuelShot:
 	if stage.captive().is_on():
 		return stage.captive().throat_view()
+	if stage.leash().is_on():
+		return stage.leash().fist_view()
 	var config: DuelStageConfig = stage.numbers()
 	var shot: DuelShot = _aimed_at(who)
 	# E stringe finché ci stanno: il mostro resta grande uguale, il boss incombe.
@@ -129,7 +140,7 @@ func view_of(who: int) -> DuelShot:
 		lens = maxf(lens - LENS_STEP, config.alarm_lens_least)
 		closer.distance *= tan(deg_to_rad(closer.fov) * 0.5) / tan(deg_to_rad(lens) * 0.5)
 		closer.fov = lens
-		if not _fits(closer, _most, 1.0) or not _clears_title(closer) or not _clears_chips(closer) or (_clears_monster(shot, who) and not _clears_monster(closer, who)) or (_clears_call(shot) and not _clears_call(closer)):
+		if not _fits(closer, _most, 1.0) or (_in_frame(shot) and not _in_frame(closer)) or not _clears_title(closer) or not _clears_chips(closer) or (_clears_monster(shot, who) and not _clears_monster(closer, who)) or (_clears_call(shot) and not _clears_call(closer)):
 			break
 		shot = closer
 	return shot
@@ -154,17 +165,33 @@ func _aimed_at(who: int) -> DuelShot:
 				shot = turned
 				break
 			back += TURN_STEP
+	# O fuori dallo schermo a destra: chi allunga il collo ci arriva.
+	if around <= 0.0 and not _in_frame(shot):
+		var back: float = -around + TURN_STEP
+		while back <= config.alarm_turn_back and not _in_frame(shot):
+			var turned: DuelShot = _looking_up(who, more, -back)
+			if not _clears_title(turned):
+				break
+			around = -back
+			shot = turned
+			back += TURN_STEP
 	while around < config.alarm_turn_most and not _clears_monster(shot, who):
 		var next: float = minf(around + TURN_STEP, config.alarm_turn_most)
 		var turned: DuelShot = _looking_up(who, more, next)
-		if not _clears_call(turned):
+		if not _clears_call(turned) or (_in_frame(shot) and not _in_frame(turned)):
 			break
 		around = next
 		shot = turned
-	var steepest: float = config.alarm_tilt_most + (config.dark_tilt if _hidden else 0.0)
-	while more < steepest and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
-		more = minf(more + TILT_STEP, steepest)
-		shot = _looking_up(who, more, around)
+	var usual: float = config.alarm_tilt_most + (config.dark_tilt if _hidden else 0.0)
+	var most_up: float = usual + stage.boss_figure().body().alarm_tilt_more
+	while more < most_up and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
+		var up: DuelShot = _looking_up(who, minf(more + TILT_STEP, most_up), around)
+		# Più su del solito solo se gli occhi uscirebbero in alto. E si ferma prima che scendano sotto al menu.
+		var sinks: bool = most_up > usual and _clears_call(shot) and not _clears_call(up)
+		if (more >= usual and (sinks or _fits(shot, _most, 1.0))) or (sinks and _fits(shot, _most, 1.0)):
+			break
+		more = minf(more + TILT_STEP, most_up)
+		shot = up
 	# Al buio, chi sta basso va tirato su: gli occhi non devono sfiorare la domanda sopra al menu.
 	while _hidden and more > -config.dark_tilt and not _clears_call(shot):
 		var lower: DuelShot = _looking_up(who, more - TILT_STEP, around)
@@ -214,6 +241,11 @@ func _clears_title(shot: DuelShot) -> bool:
 	return minf(_eyes(shot, _most * config.alarm_surge, 1.0).position.x, _eyes(shot, _most, 1.0).position.x) >= config.alarm_eyes_left
 
 
+# Vero se gli occhi non escono a destra.
+func _in_frame(shot: DuelShot) -> bool:
+	return _eyes(shot, _most, 1.0).end.x <= 1.0
+
+
 # Vero se gli occhi non finiscono sotto "CHI LO FERMA?" e il menu.
 func _clears_call(shot: DuelShot) -> bool:
 	var corner: Vector2 = stage.numbers().alarm_eyes_menu - (stage.numbers().dark_eyes_room if _hidden else Vector2.ZERO)
@@ -247,6 +279,11 @@ func _seen_whole(views: Array[DuelShot], most: float, effort: float) -> float:
 func release() -> void:
 	if _phase != Phase.SURGE and _phase != Phase.CREEP:
 		return
+	if _held:
+		_phase = Phase.READY
+		_time = INF
+		stage.refresh_pace()
+		return
 	_enter(Phase.READY)
 	_to = _way * _ready_at
 	stage.refresh_pace()
@@ -270,6 +307,21 @@ func appear(target: int) -> void:
 	_way = (stage.place_of(target) - stage.boss_figure().home - _to).normalized()
 	_show(_to, 0.0)
 	stage.boss_lurks()
+	stage.refresh_pace()
+
+
+## Il boss è in spot, senza averci messo un passo, e ci resta finché non finisce l'attacco: poi se ne va nel nero.
+func hold_at(spot: Vector3) -> void:
+	_hidden = false
+	_held = true
+	_appeared = true
+	_free = true
+	_phase = Phase.READY
+	_time = INF
+	_to = (spot - stage.boss_figure().home) * Vector3(1.0, 0.0, 1.0)
+	_from = _to
+	_way = stage.boss_figure().home.direction_to(spot)
+	_show(_to, 0.0)
 	stage.refresh_pace()
 
 
@@ -356,6 +408,8 @@ func _back_seconds() -> float:
 ## scritte.
 func place() -> Vector3:
 	var boss: DuelFigure = stage.boss_figure()
+	if _held:
+		return boss.home + _to
 	match _phase:
 		Phase.SURGE, Phase.CREEP:
 			return boss.home + _way * _most
@@ -387,7 +441,8 @@ func advance(delta: float) -> void:
 				stage.refresh_pace()
 		Phase.CREEP:
 			var near: float = 1.0 - exp(-_time / maxf(config.alarm_creep, 0.01))
-			_show(_way * _most * lerpf(config.alarm_surge, 1.0, near), 1.0)
+			if not _held:
+				_show(_way * _most * lerpf(config.alarm_surge, 1.0, near), 1.0)
 			_growl -= delta
 			if _growl <= 0.0:
 				_growl = _dice.randf_range(config.alarm_growl.x, config.alarm_growl.y)
@@ -429,6 +484,7 @@ func _vanish(delta: float) -> void:
 			_go_dark()
 	elif _time >= stage.numbers().dark_leave * 0.5:
 		_appeared = false
+		_held = false
 		stage.boss_figure().rush = Vector3.ZERO
 		stage.boss_figure().rush_effort = 0.0
 		_phase = Phase.NONE

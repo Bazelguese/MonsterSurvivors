@@ -21,9 +21,13 @@ signal crowd_unhushed
 ## Lui è caduto qui, e l'orda vola via; e dopo non c'è più.
 signal crowd_swept(center: Vector2)
 signal crowd_gone
+## Subito prima di boss_acted: verso dove lo farà (INF = verso nessuno), e se si guarda una faccia sola.
+signal boss_led(reach: Vector2, one: bool)
 signal boss_acted(movement: StringName, from: float, at: Vector2, way: Vector2)
 ## gone = da quanti secondi la mano sta già calando quando si comincia a guardare.
 signal boss_slammed(at: Vector2, seconds: float, hand: String, gone: float)
+## La telecamera sta per guardarlo negli occhi, da eye: chi si volta verso chi guarda si volta prima.
+signal boss_met(eye: Vector3)
 ## Gli hanno preso la mano a mezz'aria: finisce qui.
 signal boss_parried(at: Vector2)
 ## Dov'è il mostro che salta, per posto (INF = è tornato a terra).
@@ -75,6 +79,8 @@ const PARRY_ARC: float = 0.5
 const PARRY_LOW: float = 0.9
 const PARRY_FALLS: float = 0.5
 const SIGHT_FAR: float = 45.0
+## Chi gira una scena passa prima di chi ci recita.
+const FIRST: int = -10
 
 ## La scena che si gioca, e se è la caduta.
 var _now: ZonesEntranceConfig
@@ -110,6 +116,12 @@ var _lands: Vector3 = Vector3.ZERO
 var _fallen: float = 0.0
 ## Dov'era davvero la mano (per la prova).
 var parried_hand: Vector3 = Vector3.INF
+
+
+## Prima di tutti gli altri: a uno stacco orda, mostri e boss si mettono già in posa per la telecamera nuova,
+## se no per un fotogramma si vedrebbero come stavano per quella di prima (visto da Davide, 2026-12-29).
+func _ready() -> void:
+	process_priority = FIRST
 
 
 func _process(delta: float) -> void:
@@ -275,6 +287,7 @@ func _start_shot(index: int) -> void:
 	var shot: ZonesShot = _now.shots[index]
 	if shot.crowd_hole > 0.0:
 		crowd_hushed.emit(_home, shot.crowd_hole, _way, shot.crowd_lane, false)
+	boss_led.emit(_ground(shot.boss_reach) if shot.boss_reach != Vector2.ZERO else Vector2.INF, shot.boss_one)
 	if not shot.boss_move.is_empty():
 		boss_acted.emit(shot.boss_move, shot.boss_from, _ground(shot.boss_spot) if shot.boss_placed else boss_at(), _boss_way(shot))
 	boss_tinted.emit(Color(shot.boss_light, shot.boss_light, shot.boss_light * 1.1, shot.boss_eyes))
@@ -283,11 +296,22 @@ func _start_shot(index: int) -> void:
 		crowd_gone.emit()
 	if not shot.monsters.is_empty():
 		_place_squad(shot)
+	var eye: Vector3 = _first_eye(shot)
+	if shot.on_eyes:
+		# Voltandosi sposta gli occhi, e la telecamera con loro: in due volte si trovano.
+		for n: int in 2:
+			boss_met.emit(eye)
+			eye = _first_eye(shot)
+	shot_started.emit(shot, (_spot(shot.moon_behind) - eye).normalized(), _home, _way)
+	_follow(shot, true)
+
+
+# Dove comincia la telecamera di questa inquadratura.
+func _first_eye(shot: ZonesShot) -> Vector3:
 	var eye: Vector3 = _seen(shot, shot.look_from) + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.x))) * CameraConfig.eye_offset_for(shot.tilt.x, shot.distance.x)
 	if terrain != null:
 		eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)))
-	shot_started.emit(shot, (_spot(shot.moon_behind) - eye).normalized(), _home, _way)
-	_follow(shot, true)
+	return eye
 
 
 func _follow(shot: ZonesShot, cut: bool) -> void:

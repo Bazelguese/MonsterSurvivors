@@ -32,7 +32,9 @@ strike_at = Dictionary[StringName, float]({
 &"cast": 1.0667,
 &"die": 7.1,
 &"fall": 1.0,
+&"hoistR": 0.85,
 &"land": 1.9,
+&"leashR": 0.9,
 &"mawR": 0.8,
 &"poundL": 0.9667,
 &"poundR": 0.9667,
@@ -43,10 +45,12 @@ strike_at = Dictionary[StringName, float]({
 &"snapL": 0.8,
 &"snapR": 0.8,
 &"sweepL": 0.8667,
-&"sweepR": 0.8667
+&"sweepR": 0.8667,
+&"tugR": 0.85
 })
 loaded_at = Dictionary[String, float]({
 "cast": 0.42,
+"leash": 0.3,
 "maw": 0.3,
 "pound": 0.5,
 "slam": 0.5,
@@ -56,6 +60,8 @@ loaded_at = Dictionary[String, float]({
 strike_hand = Dictionary[StringName, String]({
 &"again": "cage",
 &"cast": "cage",
+&"hoistR": "FR",
+&"leashR": "FR",
 &"mawR": "FR",
 &"poundL": "FL",
 &"poundR": "FR",
@@ -68,7 +74,8 @@ strike_hand = Dictionary[StringName, String]({
 &"stuck": "FR",
 &"stuckL": "FL",
 &"sweepL": "FL",
-&"sweepR": "FR"
+&"sweepR": "FR",
+&"tugR": "FR"
 })
 strike_tail = 0.42
 load_rate_most = 2.2

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Dove passa il cappio di "Al guinzaglio" (il Padrone) sul disegno di ogni mostro: scrive data/config/necks.tres.
+Si cambia qui. Ogni riga: mezzo del cappio (da sinistra e dall'alto, in parti del disegno), quanto è largo (parte del lato), di quanti
+gradi è inclinato (0 = in piano, più di zero = scende a destra). Chi non ha un collo lo prende nel punto più stretto, o attorno al corpo.
+    python3 tools/necks.py            scrive il file
+    python3 tools/necks.py --check    dice solo se manca qualcuno o se il file è vecchio
+    python3 tools/necks.py --sheet <cartella>    disegna i cappi sugli sprite: vanno guardati
+Un mostro o uno stadio nuovo deve avere la sua riga."""
+import argparse
+import glob
+import math
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "data", "config", "necks.tres")
+
+NECKS = {
+    "agnello": [(.50, .66, .38, -60), (.52, .72, .34, -45), (.57, .69, .30, -55)],
+    "axolotl": [(.52, .66, .32, 40), (.45, .70, .30, -75), (.31, .70, .20, -65)],
+    "barracuda": [(.68, .55, .42, -60), (.40, .73, .24, 85), (.48, .47, .20, 45)],
+    "colibri_vortice": [(.56, .575, .38, 0), (.40, .725, .17, -20), (.38, .455, .20, -10)],
+    "coniglio": [(.34, .53, .42, 0), (.42, .455, .22, -40), (.43, .50, .24, -65)],
+    "falena": [(.42, .76, .36, 85), (.48, .585, .36, 0), (.35, .385, .18, 0)],
+    "furetto_mascherato": [(.33, .50, .27, -12), (.26, .795, .16, -60), (.28, .68, .22, -30)],
+    "lemure": [(.46, .41, .27, -20), (.35, .74, .24, -60), (.47, .545, .17, 0)],
+    "leone": [(.42, .65, .34, 0), (.48, .64, .34, -45), (.42, .66, .30, -45)],
+    "lombrico": [(.33, .53, .44, 3), (.25, .57, .30, -75), (.47, .62, .25, -5)],
+    "lumaca_felce": [(.46, .75, .28, -75), (.41, .75, .26, -75), (.38, .77, .26, -75)],
+    "medusa_ciclope": [(.50, .73, .68, 0), (.47, .765, .40, 0), (.49, .60, .54, 0)],
+    "pipistrello": [(.37, .60, .46, 0), (.37, .845, .24, 0), (.33, .90, .28, 0)],
+    "scarabeo": [(.51, .70, .80, 0), (.42, .60, .24, -75), (.36, .58, .22, -60)],
+    "scorpione": [(.56, .62, .46, 80), (.55, .61, .26, -70), (.43, .60, .26, -75)],
+    "sfinge": [(.25, .70, .28, 5), (.36, .595, .28, -12), (.21, .485, .18, -8)],
+    "squalo": [(.54, .71, .37, 80), (.66, .765, .25, 75), (.59, .765, .23, 75)],
+    "talpa_geode": [(.38, .52, .46, -15), (.40, .60, .34, -40), (.50, .55, .34, -60)],
+    "tartaruga_cyborg": [(.42, .59, .30, -65), (.35, .65, .28, -65), (.31, .69, .30, -65)],
+    "tasso_occhi": [(.56, .57, .50, -40), (.46, .55, .42, -60), (.47, .29, .30, -50)],
+}
+
+
+def written():
+    rows = []
+    for name in sorted(NECKS):
+        for stage, (x, y, wide, tilt) in enumerate(NECKS[name]):
+            rows.append('"%s_%d": Vector4(%g, %g, %g, %g)' % (name, stage + 1, x, y, wide, tilt))
+    return ('[gd_resource type="Resource" script_class="NeckMap" format=3]\n\n'
+            '[ext_resource type="Script" path="res://scripts/resources/neck_map.gd" id="1"]\n\n'
+            '[resource]\nscript = ExtResource("1")\nnecks = Dictionary[String, Vector4]({\n%s\n})\n' % ",\n".join(rows))
+
+
+def missing():
+    lines = [os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, "data", "monsters", "*.tres"))]
+    return sorted(n for n in lines if len(NECKS.get(n, [])) != 3)
+
+
+def sheet(folder):
+    from PIL import Image, ImageDraw
+    cell, wide = 330, 6
+    all_ = [("%s_%d" % (n, k + 1), v) for n in sorted(NECKS) for k, v in enumerate(NECKS[n])]
+    os.makedirs(folder, exist_ok=True)
+    for part in range(0, len(all_), 24):
+        im = Image.new("RGB", (cell * wide, cell * 4), (60, 70, 60))
+        d = ImageDraw.Draw(im)
+        for k, (name, (u, v, w, t)) in enumerate(all_[part:part + 24]):
+            x, y = k % wide * cell, k // wide * cell
+            a = Image.open(os.path.join(ROOT, "art", "sprites", name + ".png")).convert("RGBA").resize((cell, cell))
+            im.paste(a, (x, y), a)
+            c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+            pts = []
+            for i in range(25):
+                q = i / 24 * math.pi * 2
+                ex, ey = math.cos(q) * w / 2, math.sin(q) * w * .13
+                pts.append((x + cell * (u + ex * c - ey * s), y + cell * (v + ex * s + ey * c)))
+            d.line(pts, fill=(255, 170, 0), width=6)
+            d.text((x + 4, y + 4), name, fill=(255, 255, 0))
+        im.save(os.path.join(folder, "necks_%d.png" % (part // 24)))
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--check", action="store_true")
+    args.add_argument("--sheet", metavar="DIR")
+    asked = args.parse_args()
+    if missing():
+        sys.exit("Senza cappio: " + ", ".join(missing()))
+    if asked.sheet:
+        sheet(asked.sheet)
+    elif asked.check:
+        if open(OUT).read() != written():
+            sys.exit("data/config/necks.tres è vecchio: python3 tools/necks.py")
+        print("a posto: %d disegni" % (3 * len(NECKS)))
+    else:
+        open(OUT, "w").write(written())
+        print("scritto", OUT)

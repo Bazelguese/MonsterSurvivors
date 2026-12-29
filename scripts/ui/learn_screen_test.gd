@@ -2,11 +2,11 @@ extends Node
 ## Prova della schermata della mossa da imparare rifatta (schermate di scelta,
 ## passo P2 del piano in docs/DIARIO.md). Solo la schermata: la prova le dà
 ## gli stessi messaggi che le arrivano in partita (la tartaruga con due firme
-## e due mosse di catalogo, una potenziata due volte) e controlla fascia,
-## scheda della mossa nuova, lista delle mosse che ha coi numeri, pulsanti,
-## schede della pagina Sostituisci, carte perse, tasti, clic ed Esc. Il resto
-## (quando si apre, cosa succede dopo la scelta) lo provano test_learn_moves
-## e test_cards. Scena: scenes/tests/test_learn_screen.tscn.
+## e due mosse di catalogo, una potenziata due volte) e controlla la lama della
+## mossa nuova, la lista delle mosse che ha coi numeri, le scelte, la pagina
+## Sostituisci, carte perse, tasti, clic ed Esc. Il resto (quando si apre, cosa
+## succede dopo la scelta) lo provano test_learn_moves e test_cards; il mostro
+## che la prova sul campo test_move_trial. Scena: scenes/tests/test_learn_screen.tscn.
 ## Opzioni dopo "--": --quit-at-end; --pose=1 (la proposta) e --pose=2
 ## (quale mossa lascia il posto) e --pose=3 (la proposta con un posto libero), ferme;
 ## con lo schermo, --shot=<file> salva la foto e chiude.
@@ -26,6 +26,7 @@ var _learned: int = 0
 var _refused: int = 0
 var _bad: int = 0
 var _replaced: Array[TechniqueData] = []
+var _watched: Array[TechniqueData] = []
 var _checks: int = 0
 var _failed: int = 0
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_screen.refuse_chosen.connect(func() -> void: _refused += 1)
 	_screen.choice_refused.connect(func() -> void: _bad += 1)
 	_screen.replace_chosen.connect(func(move: TechniqueData) -> void: _replaced.append(move))
+	_screen.move_watched.connect(func(_monster: int, _of: MonsterData, _stage: int, move: TechniqueData) -> void: _watched.append(move))
 	_data = load("res://data/monsters/tartaruga_cyborg.tres") as MonsterData
 	_moves = _data.signature_moves_at(0).duplicate()
 	for move: TechniqueData in _data.first_start_moves(2):
@@ -212,35 +214,16 @@ func _move_paths() -> PackedStringArray:
 	return paths
 
 
-# Quello che non va nella pagina aperta: scritte piccole, fuori posto, una sopra l'altra, o lastre storte.
+# Quello che non va nella pagina aperta: scritte piccole, fuori posto, una sopra l'altra, o che mancano.
 func _wrong() -> PackedStringArray:
-	var bad: PackedStringArray = PackedStringArray()
-	var board: LearnBoard = _screen.board()
-	var taken: Array[Rect2] = [_screen.hero().words_rect().grow_individual(30.0, 0.0, 30.0, 8.0)]
-	if board.title_size() < 44:
-		bad.append("il titolo è piccolo (%d)" % board.title_size())
-	for slab: ChoiceSlab in _screen.slabs():
-		bad.append_array(SlabChecks.wrong(slab))
-		if slab.get_rect().end.y > LearnMoveScreen.SLOTS_END:
-			bad.append("%s arriva a %.0f" % [slab.facts.title, slab.get_rect().end.y])
-		taken.append(slab.get_rect())
-	if _screen.shown_page() == "proposta" and board.name_size() < 70:
-		bad.append("il nome della mossa è piccolo (%d)" % board.name_size())
-	for text: Array in board.texts():
-		var rect: Rect2 = Rect2((text[2] as Vector2) - Vector2(0.0, text[1] * 0.72), Vector2(Enamel.wide(text[0], text[1]), text[1] * 0.9))
-		if text[1] < Enamel.CONFIG.smallest:
-			bad.append("\"%s\" piccola (%d)" % [text[0], text[1]])
-		if rect.end.x > (1010.0 if rect.position.x < 1100.0 else 1900.0) or rect.end.y > get_viewport().get_visible_rect().size.y - LearnBoard.CUT_ABOVE + 40.0:
-			bad.append("\"%s\" esce (%s)" % [text[0], rect])
-		for other: Rect2 in taken:
-			if other.grow(-3.0).intersects(rect.grow(-3.0)):
-				bad.append("\"%s\" sopra qualcosa" % text[0])
-		taken.append(rect)
+	var bad: PackedStringArray = SlabChecks.board_wrong(_screen.board(), _screen.new_move_facts() if _screen.shown_page() == "proposta" else _screen._slot_facts(_screen.look()))
+	if _screen.shown_page() == "proposta" and _screen.board().name_size() < 70:
+		bad.append("il nome della mossa è piccolo (%d)" % _screen.board().name_size())
 	return bad
 
 
 func _said() -> String:
-	return SlabChecks._flat(" ".join(_screen.board().texts().map(func(text: Array) -> String: return text[0])))
+	return SlabChecks.board_said(_screen.board())
 
 
 func _check_offer() -> void:
@@ -249,8 +232,8 @@ func _check_offer() -> void:
 	await _frames(2)
 	var name_text: String = _data.name_at(0)
 	_check(_screen.shown_page() == "proposta" and _screen.shown_title() == "%s può imparare Chomp" % name_text and _screen.board().title() == "%s può imparare" % name_text, "in alto \"%s\", e sulla lama il nome della mossa" % _screen.board().title())
-	var hero: ChoiceHero = _screen.hero()
-	_check(hero.shown_name() == name_text and hero.shown_picture() == _data.sprite_at(0) and hero.shown_info().ends_with("posti 3 di 4"), "a destra %s, \"%s\"" % [hero.shown_name(), hero.shown_info()])
+	_check(_screen.hero().shown_picture() == _data.sprite_at(0) and _screen.hero().visible and not _screen.is_filmed(), "senza il campo, dietro c'è lui grande")
+	_check(_watched.size() == 1 and _watched[0] == _new_move, "chiede di farla provare")
 	var facts: ChoiceFacts = _screen.new_move_facts()
 	_check(facts.tag.begins_with("MOSSA NUOVA · ") and facts.title == "Chomp" and facts.rows.size() == 2 and facts.rows[0][0] == "DANNO" and facts.rows[1][2].ends_with(" s"), "la mossa nuova: %s" % facts.summary())
 	var chomp: TechniqueData = load("res://data/moves/body/chomp.tres") as TechniqueData
@@ -259,17 +242,17 @@ func _check_offer() -> void:
 	_check_duel_lines()
 	var lines: PackedStringArray = _screen.owned_lines()
 	_check(lines.size() == 3 and lines[0].begins_with("◆ ") and lines[0].contains("RICARICA") and not lines[2].begins_with("◆"), "le mosse che ha, coi numeri e il rombo sulle firme: %s" % " / ".join(lines))
-	_check(_said().contains("danno") and _said().contains(_moves[0].display_name) and _said().contains("posto libero") and _said().contains("ancora 1 mossa"), "la lista si legge tutta, col posto libero e quante ne restano da decidere")
+	_check(_said().contains("danno") and _said().contains(_moves[0].display_name) and _said().contains("1 posto libero") and _screen.board()._side_text.contains("ancora 1 mossa"), "la lista si legge tutta, col posto libero; in alto quante ne restano da decidere")
 	_check(_screen.shown_choices() == [true, true, true] and _screen.shown_details().contains("1 posto libero") and _screen.shown_details().contains("ancora 1 mossa"), "Impara, Sostituisci e Rifiuta si possono scegliere; i testi di prima ci sono ancora")
 	# Prima del ritardo un tasto non sceglie.
 	await _press_key(KEY_1)
 	_check(_learned == 0, "un tasto premuto subito non sceglie")
 	await _settle()
 	# A e D guardano le tre scelte.
-	var looked: Array[int] = [_screen._choices.cursor()]
+	var looked: Array[int] = [_screen.look()]
 	for key: Key in [KEY_D, KEY_RIGHT, KEY_D, KEY_A]:
 		await _press_key(key)
-		looked.append(_screen._choices.cursor())
+		looked.append(_screen.look())
 	_check(looked == [0, 1, 2, 0, 2], "A, D e frecce passano fra le tre scelte", looked)
 	await _press_key(KEY_1)
 	_check(_learned == 1, "tasto 1: Impara")
@@ -285,49 +268,53 @@ func _check_offer() -> void:
 	_check(_screen.shown_choices() == [false, true, true] and _screen.shown_details().contains("posti pieni"), "coi posti pieni Impara è spento")
 	await _press_key(KEY_1)
 	_check(_learned == 1 and _bad == 1, "tasto 1 coi posti pieni: rifiutato, col suo segnale")
-	# Sopra le carte il fondo lascia vedere la striscia dei mostri; altrimenti è pieno.
-	_check(not bool(_screen.get("_over_cards")), "sopra una schermata qualunque il fondo è pieno")
-	_screen.on_level_up_changed(true)
-	_check(bool(_screen.get("_over_cards")), "sopra le carte il fondo si ferma sopra la striscia dei mostri")
-	_screen.on_level_up_changed(false)
+	# Sul campo: niente raggi né mostro grande.
+	_screen.on_trial_changed(true, 1.0, 1.0)
+	_check(_screen.is_filmed() and not _screen.hero().visible and _screen.board()._back.count() == 0, "quando la prova sul campo i raggi e il mostro grande non ci sono")
+	_screen.on_trial_changed(false, 0.0, 1.0)
+	_check(_screen.hero().visible and _screen.board()._back.count() > 0, "se il campo non c'è più, tornano")
 
 
 # Le mosse che ha, guardate una per una.
 func _check_slots(what: String) -> void:
-	await _frames(20)
+	await _frames(40)
 	var bad: PackedStringArray = PackedStringArray()
-	for k: int in _screen.slabs().size():
+	for k: int in _moves.size():
 		_screen.look_at_choice(k)
+		await _frames(14)
 		bad.append_array(_wrong())
-		for n: int in range(1, _screen.slabs().size()):
-			if _screen._slots.place_of(n).y < _screen._slots.place_of(n - 1).y + _screen.slabs()[n - 1].size.y + 24.0:
-				bad.append("le lastre %d e %d si toccano" % [n - 1, n])
-	_check(bad.is_empty(), "%s: guardate una per una, ognuna dice tutto e niente si copre" % what, bad.slice(0, 5))
+		if _watched[-1] != _screen._moves[k]:
+			bad.append("prova %s invece di %s" % [_watched[-1].display_name, _screen._moves[k].display_name])
+		var told: Array[PackedStringArray] = _screen.board()._owned[k].compare
+		if told[-1][0] != "RICARICA":
+			bad.append("la ricarica di %s non è in fondo: %s" % [_screen._moves[k].display_name, told])
+	_check(bad.is_empty(), "%s: guardate una per una, ognuna si prova, dice tutto e niente si copre" % what, bad.slice(0, 5))
 
 
 func _check_replace() -> void:
 	await _press_key(KEY_2)
 	await _frames(2)
-	_check(_screen.shown_page() == "sostituisci" and _screen.header_title() == "Quale mossa lascia il posto a Chomp?" and _screen.board().title() == _screen.header_title() and _said().contains("Entra Chomp · danno ") and _said().contains(LearnMoveScreen.WARNING_TEXT), "tasto 2: in alto \"%s\", sotto \"%s\"" % [_screen.header_title(), _screen.header_hint()])
+	_check(_screen.shown_page() == "sostituisci" and _screen.header_title() == "Quale mossa lascia il posto a Chomp?" and _screen.board().title() == _screen.header_title() and _said().contains(LearnMoveScreen.WARNING_TEXT), "tasto 2: in alto \"%s\", sotto cosa si perde" % _screen.header_title())
 	var cards: PackedStringArray = _screen.shown_move_cards()
-	var buttons: Array[ChoiceSlab] = _screen.slabs()
-	var ok: bool = cards.size() == 4
+	var owned: Array[LearnBoard.Owned] = _screen.board()._owned
+	var ok: bool = cards.size() == 4 and owned.size() == 4
 	for k: int in cards.size():
 		var signature: bool = _signatures[k] == 1
-		ok = ok and cards[k].contains(_moves[k].display_name) and cards[k].contains("Lascia il posto") and cards[k].begins_with("◆ ") == signature
-		ok = ok and buttons[k].enabled and cards[k].contains("CARTE PERSE") and buttons[k].brief.contains("Firma") == signature
-	_check(ok, "una lastra per mossa, le firme lo dicono: con due firme può andarsene anche una di loro")
+		ok = ok and cards[k].contains(_moves[k].display_name) and cards[k].contains("Lascia il posto") and cards[k].begins_with("◆ ") == signature and owned[k].leaves
+	_check(ok, "una lama per mossa: con due firme può andarsene anche una di loro")
 	await _check_slots("le quattro mosse")
 	print("    %s" % " / ".join(cards))
 	var last: int = _moves.size() - 1
-	_check(_screen.lost_cards(last) == 3 and _screen.lost_cards(last - 1) == 0 and cards[last].contains("CARTE PERSE 3") and buttons[last].warning == "Perde 3 carte" and buttons[last].brief.contains("perde 3 carte") and buttons[last - 1].warning == "", "la mossa potenziata tre volte dice che si perdono 3 carte")
+	_check(_screen.lost_cards(last) == 3 and _screen.lost_cards(last - 1) == 0 and cards[last].contains("CARTE PERSE 3") and owned[last].price == "Perde 3 carte." and owned[last - 1].price == "", "la mossa potenziata tre volte dice che si perdono 3 carte")
 	# I numeri contano i potenziamenti: danno +40%, ricarica -12%.
 	var move: TechniqueData = _moves[last]
-	var rows: Array[PackedStringArray] = buttons[last].facts.rows
+	var rows: Array[PackedStringArray] = owned[last].facts.rows
 	var damage: float = move.damage if move.damage > 0.0 else move.damage_per_second
 	_check(rows[0][2] == ChoiceFacts.number(damage * 1.4) and rows[1][2] == "%s s" % ChoiceFacts.number(move.cooldown * 0.88), "i suoi numeri contano i potenziamenti (%s %s, %s %s)" % [rows[0][0], rows[0][2], rows[1][0], rows[1][2]])
+	var fresh: Array[PackedStringArray] = _screen.new_move_facts().rows
+	_check(owned[last].compare[0] == PackedStringArray([rows[0][0], rows[0][2], fresh[0][2]]) and owned[last].compare[1] == PackedStringArray([rows[1][0], rows[1][2], fresh[1][2]]) and _screen.look() == last and _said().contains(rows[0][2]), "accanto i numeri della mossa che entra: %s" % str(owned[last].compare))
 	_check(_screen.replaceable_positions() == PackedInt32Array([0, 1, 2, 3]), "si può togliere ognuna delle quattro")
-	_check(buttons[last].facts.duel == TechniqueInfo.duel_line(move) and cards[last].contains("Nel duello: ") == (TechniqueInfo.duel_line(move) != ""), "ogni scheda ha la frase del duello della sua mossa")
+	_check(owned[last].facts.duel == TechniqueInfo.duel_line(move) and cards[last].contains("Nel duello: ") == (TechniqueInfo.duel_line(move) != ""), "ogni scheda ha la frase del duello della sua mossa")
 	await _settle()
 	# L'ultima firma rimasta non si sceglie, né col tasto né col clic.
 	_screen._signatures = PackedByteArray([0, 1, 0, 0])
@@ -350,7 +337,7 @@ func _check_replace() -> void:
 	await _click(_screen.click_point(3))
 	_check(_replaced.size() == 1 and _replaced[0] == _moves[3], "clic sulla quarta scheda: lascia il posto %s" % _moves[3].display_name)
 	_screen.on_learning_changed(false)
-	_check(_screen.shown_page() == "" and not (_screen.get("_screen") as Control).visible, "finita la proposta la schermata si chiude")
+	_check(_screen.shown_page() == "" and not _screen.board().visible, "finita la proposta la schermata si chiude")
 
 
 # Coi colpi legati il carattere si legge sulla mossa nuova e su quelle che ha,
@@ -371,13 +358,12 @@ func _check_links() -> void:
 	await _settle()
 	await _press_key(KEY_2)
 	await _frames(2)
-	var buttons: Array[ChoiceSlab] = _screen.slabs()
-	var ok: bool = buttons.size() == 4
-	for k: int in buttons.size():
-		ok = ok and buttons[k].facts.duel == TechniqueInfo.notes(_moves[k]) and buttons[k].facts.duel.contains(_moves[k].character.display_name)
-	_check(ok and buttons[3].warning == "Perde 3 carte e la gemma Doppia natura" and not buttons[2].warning.contains("gemma"), "quale mossa lascia: ogni lastra ha il carattere, quella con la gemma dice \"%s\"" % buttons[3].warning)
+	var owned: Array[LearnBoard.Owned] = _screen.board()._owned
+	var ok: bool = owned.size() == 4
+	for k: int in owned.size():
+		ok = ok and owned[k].facts.duel == TechniqueInfo.notes(_moves[k]) and owned[k].facts.duel.contains(_moves[k].character.display_name)
+	_check(ok and owned[3].price == "Perde 3 carte e la gemma Doppia natura." and not owned[2].price.contains("gemma"), "quale mossa lascia: di ognuna il carattere, quella con la gemma dice \"%s\"" % owned[3].price)
 	await _check_slots("coi colpi legati e una gemma")
-	_check(_said().contains(_new_move.character.display_name), "e a destra si ricorda il carattere della mossa che entra")
 	await _check_every_move()
 	await _settle()
 	await _press_key(KEY_ESCAPE)
@@ -397,6 +383,7 @@ func _check_every_move() -> void:
 	for move: TechniqueData in all:
 		_new_move = move
 		_offer(0, 2)
+		_screen.board()._enter = 1.0
 		for one: String in _wrong():
 			bad.append("%s: %s" % [move.display_name, one])
 	_check(all.size() >= 90 and bad.is_empty(), "ognuna delle %d mosse del gioco come mossa nuova: tutto si legge e niente si copre" % all.size(), bad.slice(0, 6))
@@ -409,6 +396,8 @@ func _check_every_move() -> void:
 		_screen.on_replace_offered()
 		for k: int in 4:
 			_screen.look_at_choice(k)
+			for n: int in 4:
+				_screen.board()._shares[n] = 1.0 if n == k else 0.0
 			for one: String in _wrong():
 				bad.append("%s: %s" % [_moves[k].display_name, one])
 	_check(bad.is_empty(), "le quaranta coi testi più lunghi, da lasciare", bad.slice(0, 6))
@@ -443,7 +432,7 @@ func _check_gem_numbers() -> void:
 		var line: String = _screen.owned_lines()[last]
 		_screen.on_replace_offered()
 		await _frames(2)
-		var rows: Array[PackedStringArray] = _screen.slabs()[last].facts.rows
+		var rows: Array[PackedStringArray] = _screen.board()._owned[last].facts.rows
 		_check(rows[0][2] == words[0] and rows[1][2] == words[1] and line.contains(" %s · " % words[0]) and line.ends_with(" " + words[1]), "%s: %s e %s, nella lista e nella fascia (%s | %s, %s)" % [gem.display_name, words[0], words[1], line, rows[0][2], rows[1][2]])
 	_screen.on_learning_changed(false)
 	# Chi fa danno subito e nel tempo dice il secondo nella frase.

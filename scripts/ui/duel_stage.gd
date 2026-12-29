@@ -87,6 +87,10 @@ signal prey_changed(faces: Array[Dictionary])
 signal boss_stomped
 ## Il boss abbaia: il suono è del suo corpo (BossBodyData.voice_sound).
 signal boss_called(sound: SoundData)
+## Che corpo ha il boss: chi fa i suoni usa i suoi, se ne ha. E le sue voci (BossModel).
+signal boss_dressed(body: BossBodyData)
+signal boss_voiced(sound: SoundData, pitch: float, quieter: float, from: float)
+signal boss_voice_held(sound: SoundData, level: float)
 ## La camera ha fatto uno stacco (solo con DuelFlow).
 signal camera_cut
 
@@ -96,6 +100,9 @@ signal camera_cut
 ## I numeri della scena. Senza, si usano quelli del gioco.
 @export var config: DuelStageConfig
 
+## In quanti passi si cerca il posto per la testa di un boss molto alto.
+const ROOM_STEPS: int = 24
+const NECKS: NeckMap = preload("res://data/config/necks.tres")
 const DEFAULT_CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Il domatore, dove di solito c'è il numero di un mostro.
 const TAMER: int = -1
@@ -103,6 +110,8 @@ const TAMER: int = -1
 const ORDER_COLOR: Color = Color(1.0, 0.82, 0.25)
 ## La camera guarda tutti, non uno solo.
 const EVERYONE: int = -2
+## In quanti passi si restringe la vista dei colpi, se la strada è troppa.
+const AMPLE_STEPS: int = 5
 ## L'anello: parte largo così tante volte il bersaglio e si stringe fino a 1.
 const RING_START: float = 3.4
 const RING_RADIUS: float = 1.05
@@ -266,7 +275,6 @@ var _front_seen: Vector2 = Vector2.INF
 var _helping: bool = false
 var _aim: DuelFront
 var _bolts: Dictionary[int, int] = {}
-# Chi guarda il boss per la sua regola.
 ## Il buio: non si vede chi punta, e l'attacco che farà.
 var _dark: bool = false
 var _hidden_attack: BossAttackData
@@ -284,6 +292,9 @@ var _loaded: bool = false
 ## La presa del boss in 3D.
 var _grab: DuelGrab = DuelGrab.new(self)
 var _captive: DuelCaptive = DuelCaptive.new(self)
+var _leash: DuelLeash = DuelLeash.new(self)
+## L'attacco annunciato: al buio non si sa ancora su chi.
+var _coming: BossAttackData
 ## L'attacco del boss in corso, o l'ultimo.
 var _attack: BossAttackData
 
@@ -307,6 +318,7 @@ func _process(delta: float) -> void:
 		_pull_bolts()
 	_grab.advance(delta * _speed)
 	_captive.advance(delta * _speed)
+	_leash.advance(delta * _speed)
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -452,6 +464,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_moods.rest()
 	_alarm.rest()
 	_captive.rest()
+	_leash.rest()
 	_lower_alarm()
 	_first_alarm = true
 	_closes.clear()
@@ -516,6 +529,9 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss.name = "Boss"
 	_root.add_child(_boss)
 	_boss.dress(boss, corruption, _numbers)
+	_boss.model().sound_wanted.connect(boss_voiced.emit)
+	_boss.model().sound_held.connect(boss_voice_held.emit)
+	boss_dressed.emit(_boss.body())
 	if _boss.voice() != null:
 		_boss.voice().called.connect(_on_boss_called)
 	_fit_views()
@@ -673,6 +689,7 @@ func _frame_choice() -> void:
 		_choice_view = _numbers.leaning(place_of(who) if who != EVERYONE else _numbers.wide_shot.look_at)
 		if not was_near and not _view_of.is_empty():
 			seconds = _numbers.lean_seconds
+	_choice_view = roomy(_choice_view)
 	_view_of = goal
 	var sway: float = 1.0
 	if _numbers.flow != null and not goal[0]:
@@ -719,6 +736,8 @@ func only(who: int, seconds: float) -> void:
 func is_seen(who: int) -> bool:
 	if who == TAMER and _captive.is_on():
 		return true
+	if _leash.is_on() and who == _leash.who():
+		return true
 	return (_alone == EVERYONE or _alone == who) and not _aside.has(who)
 
 
@@ -736,7 +755,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 			continue
 		var nearer: bool = shot.depth_of(place_of(i)) < maxf(shot.depth_of(place_of(star)), _numbers.too_near)
 		var lane: Vector3 = Geometry3D.get_closest_point_to_segment(place_of(i), place_of(star), _numbers.boss_at)
-		if nearer or body.intersects(eyes) or lane.distance_to(place_of(i)) < _numbers.lane:
+		if nearer or body.intersects(eyes) or lane.distance_to(place_of(i)) < _numbers.lane + _boss.body().lane_more:
 			out.append(i)
 	return out
 
@@ -995,6 +1014,32 @@ func tamer_moved() -> void:
 	_emit_anchors()
 
 
+func leash() -> DuelLeash:
+	return _leash
+
+
+## La sciarpa che il domatore ha addosso, e un'altra qualunque con cui confrontarla (LeashCloth.dye).
+func scarf_of_tamer() -> Array[Texture2D]:
+	var wardrobe: GearWardrobeData = _tamer.model().wardrobe
+	var worn: Texture2D = _setup.tamer_look.scarf(_setup.tamer_class, wardrobe) if _setup.tamer_look != null else wardrobe.scarves[0]
+	return [worn, wardrobe.scarves[1] if worn == wardrobe.scarves[0] else wardrobe.scarves[0]]
+
+
+## Dove passa un cappio nel disegno del mostro fighter (NeckMap).
+func neck_of(fighter: int) -> Vector4:
+	return NECKS.neck_of(_setup.fighters[fighter].monster.sprite_at(_stages[fighter] - 1))
+
+
+## Chi prende i colpi si sta spostando: le scritte su di lui lo seguono.
+func follow_target() -> void:
+	_emit_target_anchor()
+
+
+## Il cerchio a terra sotto a chi prende i colpi va dov'è lui adesso.
+func circle_follows(at: Vector3) -> void:
+	_front.point_at(at)
+
+
 func alarm() -> DuelAlarm:
 	return _alarm
 
@@ -1087,6 +1132,30 @@ func eyes_seen(shot: DuelShot, feet: Vector3, degrees: float) -> Rect2:
 	return _boss.eyes_seen(shot, feet, degrees, get_viewport().get_visible_rect().size)
 
 
+## La stessa inquadratura, ma con posto per la testa di un boss molto più alto degli altri: la camera guarda più
+## in su e si allarga. Per gli altri, o se lui non c'entra, è quella di prima.
+func roomy(shot: DuelShot) -> DuelShot:
+	var top: Vector2 = _boss.crown()
+	if top.x <= 0.0:
+		return shot
+	var place: Vector3 = _alarm.place()
+	var way: Vector3 = shot.eye() - place
+	way.y = 0.0
+	var head: Vector3 = place + Vector3.UP * top.x + way.normalized() * top.y
+	var seen: Vector2 = _boss.seen_at(shot, head, get_viewport().get_visible_rect().size)
+	if seen == Vector2.INF or seen.x < 0.0 or seen.x > 1.0 or seen.y >= _numbers.tall_top:
+		return shot
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
+	for k: int in range(1, ROOM_STEPS + 1):
+		var share: float = float(k) / ROOM_STEPS
+		out.tilt = shot.tilt - _numbers.tall_tilt_most * share
+		out.fov = shot.fov + _numbers.tall_lens_most * share
+		if _boss.seen_at(out, head, get_viewport().get_visible_rect().size).y >= _numbers.tall_top:
+			break
+	return out
+
+
 ## Quanto è largo lo schermo rispetto a quanto è alto.
 func screen_shape() -> float:
 	return get_viewport().get_visible_rect().size.aspect()
@@ -1131,6 +1200,7 @@ func standing() -> PackedInt32Array:
 ## agli occhi del boss si fa da parte, cioè non si vede (EVERYONE = nessuno in
 ## particolare, si vedono tutti). partner = chi è in scena con lui, e resta.
 func look(shot: DuelShot, seconds: float, star: int = EVERYONE, partner: int = EVERYONE) -> void:
+	shot = roomy(shot)
 	_view_of = []
 	_show_only(EVERYONE, _numbers.show_seconds, _in_the_way(shot, star, partner))
 	_camera.go(shot, seconds)
@@ -1140,6 +1210,10 @@ func look(shot: DuelShot, seconds: float, star: int = EVERYONE, partner: int = E
 ## Un movimento solo che passa da queste inquadrature (DuelCamera.travel).
 func travel(shots: Array[DuelShot], times: PackedFloat32Array, star: int = EVERYONE, partner: int = EVERYONE) -> void:
 	_view_of = []
+	var with_room: Array[DuelShot] = []
+	for shot: DuelShot in shots:
+		with_room.append(roomy(shot))
+	shots = with_room
 	var aside: Array[int] = []
 	for shot: DuelShot in shots:
 		for who: int in _in_the_way(shot, star, partner):
@@ -1651,6 +1725,11 @@ func on_boss_enraged(attacks: int) -> void:
 	_moments.enraged(attacks, _setup.boss_stays_calm)
 
 
+## Da collegare al segnale boss_rule_changed del duello: l'elemento della regola è addosso a lui finché vale.
+func on_boss_rule_changed(_notes: PackedStringArray, element: TypeData) -> void:
+	_boss.bear(element)
+
+
 ## Da collegare al segnale boss_rule_worked del duello: la regola del boss si vede addosso a lui.
 func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 	var color: Color = element.color if element != null else _numbers.threat_color
@@ -1671,9 +1750,10 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 		DuelBossRule.Event.DARKENS:
 			pass
 		_:
-			_sparks.flash(DuelSparks.Kind.RING, _boss.middle(), color, _boss.side * 0.9, 0.45)
 			if event == DuelBossRule.Event.ASKED:
+				_boss.bear(element)
 				_boss.ask()
+			_sparks.flash(DuelSparks.Kind.RING, _boss.sign_point(), color, _boss.side * 0.9, 0.45)
 
 
 ## Da collegare al segnale gaze_told del duello: prima che si spenga la luna guarda ognuno di loro, e su
@@ -1703,6 +1783,7 @@ func boss_lurks() -> void:
 
 func boss_is_back() -> void:
 	_boss.stand_still()
+	_leash.drop()
 
 
 ## Un istante di nero.
@@ -1818,6 +1899,7 @@ func on_hit_turned(target: int) -> void:
 ## Da collegare al segnale boss_preparing del duello: il boss si alza e gli
 ## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
+	_coming = attack
 	if _dark:
 		_hidden_attack = attack
 		_boss.choose(null, Vector3.ZERO, false)
@@ -1827,6 +1909,11 @@ func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 		_boss.choose(attack, place_of(TAMER), false)
 		light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
 		_captive.squeeze()
+		return
+	if _leash.takes(attack) and not _is_wide():
+		light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
+		_leash.take(_target)
+		_boss.choose(attack, place_of(_target), false)
 		return
 	var view: DuelShot = shot_on(_numbers.defense_shot, _speaker)
 	look(view, _unless_far(view, _numbers.prepare_seconds * 0.7), _speaker)
@@ -1852,7 +1939,9 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 		impacts.append(seconds)
 	_boss.set_prey(figure_of(_target))
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
-	if attack != null and attack.gesture != BossAttackData.Gesture.GRAB and not _captive.is_on():
+	if _leash.is_on():
+		_leash.pulls(impacts, _yank_share())
+	elif attack != null and attack.gesture != BossAttackData.Gesture.GRAB and not _captive.is_on():
 		var passes: Vector2i = _sweep_ends()
 		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos(), _boss.will_call(attack, _sweeping or takes_everyone()))
 		_emit_anchors()
@@ -1974,6 +2063,7 @@ func on_boss_attack_finished() -> void:
 	_moments.attack_over(figure_of(_target) if _parried_last else null)
 	_parried_last = false
 	_help_scenes.attack_over()
+	_leash.over()
 	_alarm.go_home()
 	if _sweeping:
 		_loaded = false
@@ -2044,7 +2134,10 @@ func _lower_alarm() -> void:
 func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: TypeData, aimed: int) -> void:
 	_helping = false
 	_view_of = []
-	if _appearing:
+	if _appearing and _leash.takes(_coming) and not _is_wide():
+		_leash.appear(_target)
+		_boss.choose(_coming, place_of(_target), false)
+	elif _appearing:
 		_alarm.appear(_target)
 	_alarm.release()
 	_lower_alarm()
@@ -2053,6 +2146,8 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
 	if _captive.is_on():
 		_captive.answered()
+	elif _leash.is_on() and not _appearing:
+		_leash.answered()
 	if _appearing:
 		_dark_scenes.appear(_target)
 		later(_dark_scenes.appear_seconds(), func() -> void:
@@ -2068,7 +2163,7 @@ func _answer(fighter: int, choice: int, element: TypeData, aimed: int) -> void:
 		var color: Color = element.color if element != null else element_color(fighter)
 		_tamer.order()
 		_front.light(color, 1.0, _numbers.thread_bright)
-		_help_scenes.begin(fighter, choice, color, aimed - 1, _target, _appearing or _captive.is_on())
+		_help_scenes.begin(fighter, choice, color, aimed - 1, _target, _appearing or _captive.is_on() or _leash.is_on())
 		later(_numbers.help_charge, _face_the_blow)
 	else:
 		_help_scenes.nobody()
@@ -2083,6 +2178,8 @@ func _look_at_blow(seconds: float) -> void:
 	var shot: DuelShot = everyone_shot() if _is_wide() else blow_views(_target)[-1]
 	if not _is_wide() and _numbers.flow != null and _boss.about_to_call():
 		shot = throat_shot(_target)
+	if not _is_wide() and _boss.hits_by_hand():
+		shot = _roomier(shot, _target, seconds)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)
@@ -2101,11 +2198,21 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 				others.append(i)
 		_show_only(EVERYONE, _numbers.show_seconds, others)
 		return
+	if _leash.is_on():
+		# Lui, chi lo tiene e chi aiuta: nessun altro sulla strada della stoffa.
+		var others: Array[int] = []
+		for i: int in range(TAMER, _fighters.size()):
+			if i != partner and i != aimed:
+				others.append(i)
+		look(_leash.blow_view(), seconds, aimed, partner)
+		_show_only(EVERYONE, _numbers.show_seconds, others)
+		return
 	# Un attacco che ne prende più d'uno si vede con tutti nell'inquadratura.
 	var shot: DuelShot = blow_view(aimed)
 	if _is_wide():
 		look(shot, seconds)
 		return
+	shot = _roomier(shot, aimed, seconds)
 	look(shot, seconds, aimed, partner)
 	if _numbers.flow != null:
 		_camera.steer(-1.0)
@@ -2117,6 +2224,26 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 		if i != aimed and i != partner and not aside.has(i) and body.has_area() and body.intersection(frame).get_area() < body.get_area() * 0.5:
 			aside.append(i)
 	_show_only(EVERYONE, _numbers.show_seconds, aside)
+
+
+# La vista dei colpi larga e alta quanto piace a questo boss (blow_ample), o quanto si può: ci si arriva in seconds
+# senza correre, e aimed non finisce in fondo allo schermo.
+func _roomier(shot: DuelShot, aimed: int, seconds: float) -> DuelShot:
+	var torn: bool = _boss.model().worn_body() > 0
+	var ample: Vector2 = _boss.body().blow_torn_ample if torn else _boss.body().blow_ample
+	if _numbers.flow == null or ample == Vector2.ZERO or (_is_special(_coming) and not torn):
+		return shot
+	var least: Vector2 = _boss.body().blow_torn if torn else Vector2(_boss.body().blow_room, _boss.body().blow_up)
+	var low: float = minf(1.0 - 2.0 * _numbers.flow.low_line, seen_in(shot, aimed).position.y)
+	for k: int in AMPLE_STEPS:
+		var share: float = 1.0 - float(k) / AMPLE_STEPS
+		var wider: DuelShot = shot.duplicate() as DuelShot
+		wider.source = shot.origin()
+		wider.distance *= lerpf(1.0, ample.x / maxf(least.x, 1.0), share)
+		wider.look_at.y += (ample.y - least.y) * share
+		if _numbers.flow.seconds_for(_camera.place(), wider) <= seconds and seen_in(wider, aimed).position.y >= low:
+			return wider
+	return shot
 
 
 # Le viste vanno bene per com'è adesso: dritto è alto, a quattro zampe bastano quelle di tutti.
@@ -2154,13 +2281,20 @@ func blow_views(aimed: int) -> Array[DuelShot]:
 func blow_on(aimed: int) -> DuelShot:
 	if aimed == TAMER and _captive.is_on():
 		return _captive.blow_view()
+	if _leash.is_on():
+		return _leash.blow_view()
 	var shot: DuelShot = _numbers.follow(_numbers.blow_shot, own_place(aimed), _numbers.full_side)
 	if _numbers.flow != null:
 		shot.distance *= _numbers.flow.blow_wide
 	# Chi si butta addosso con tutto il corpo ha bisogno di più posto.
 	if _boss.body().blow_room > 1.0:
-		shot.distance *= _boss.body().blow_room
-		shot.look_at.y += _boss.body().blow_up
+		var room: Vector2 = Vector2(_boss.body().blow_room, _boss.body().blow_up)
+		if _boss.model().worn_body() > 0 and _boss.body().blow_torn != Vector2.ZERO:
+			room = _boss.body().blow_torn
+		elif _is_special(_coming) and _boss.body().blow_special != Vector2.ZERO:
+			room = _boss.body().blow_special
+		shot.distance *= room.x
+		shot.look_at.y += room.y
 	return shot
 
 
@@ -2207,6 +2341,7 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	_bolts[hit] = _throw_bolt(seconds, color, _numbers.special_bolt if _is_special(_attack) else 1.0)
 	if _boss.hits_by_hand() or _boss.uses_voice():
 		_sparks.hide_bolt(_bolts[hit])
+	_give_shot(hit, _bolts[hit], color)
 	if _boss.uses_voice():
 		_boss.voice().send(hit, seconds - _boss.body().voice_seconds, figure_of(_target).middle(), color)
 	if takes_everyone() or not _is_open(hit):
@@ -2218,6 +2353,13 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, _target))
 
 
+# Se il boss colpisce da lontano a modo suo, la luce fa la strada senza farsi vedere e lui la segue.
+func _give_shot(beat: int, bolt: int, color: Color) -> void:
+	if _boss.shoots():
+		_sparks.hide_bolt(bolt)
+		_boss.shoot(beat, func(along: float) -> Vector3: return _sparks.point_of(bolt, along), _sparks.progress.bind(bolt), color)
+
+
 # Il boss abbaia: la radura si corica dove passa la sua voce.
 func _on_boss_called(from: Vector3, to: Vector3, seconds: float, reach: float) -> void:
 	_scenery.gust(from, to, seconds, reach, _boss.body().voice_force)
@@ -2227,9 +2369,9 @@ func _on_boss_called(from: Vector3, to: Vector3, seconds: float, reach: float) -
 
 ## Da collegare al segnale sweep_launched del duello: il colpo che prende tutti.
 func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
-	if _attack == null or _attack.hit_sheet == null or _boss.hits_by_hand() or _boss.uses_voice():
+	if _attack == null or _boss.hits_by_hand() or _boss.uses_voice():
 		return
-	if _help_scenes.lands_whole():
+	if _attack.hit_sheet != null and not _boss.shoots() and _help_scenes.lands_whole():
 		for i: int in fighters:
 			later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, i))
 
@@ -2244,7 +2386,7 @@ func _pull_bolts() -> void:
 
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
 func _draws_blow() -> bool:
-	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand() and not _boss.uses_voice()
+	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand() and not _boss.uses_voice() and not _boss.shoots()
 
 
 # Il colpo del boss addosso a chi lo prende.
@@ -2389,6 +2531,17 @@ func on_hit_wasted(hit: int) -> void:
 			return
 
 
+func help_scenes() -> DuelHelpScenes:
+	return _help_scenes
+
+
+# Quanta parte di uno strattone arriva a chi è al guinzaglio, con chi è intervenuto.
+func _yank_share() -> float:
+	if _help_scenes.takes_it():
+		return 0.0
+	return _numbers.leash_weaker if _help_scenes.stops_blow() else 1.0
+
+
 func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	# Vita dei mostri (V10): il boss confuso si colpisce da solo.
 	if result == DuelSystem.Defense.SELF:
@@ -2409,6 +2562,8 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 		_light_marks()
 	if _parried_last or (takes_everyone() and result == DuelSystem.Defense.LOST) or (not takes_everyone() and result == DuelSystem.Defense.BLOCKED) or (not open and _help_scenes.stops_blow()):
 		_boss.blow_stopped()
+	if _leash.is_on():
+		_leash.hit(result in [DuelSystem.Defense.PARRIED, DuelSystem.Defense.DODGED, DuelSystem.Defense.LOST, DuelSystem.Defense.BLOCKED], _yank_share())
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
 	var by_hand: bool = _boss.hits_by_hand()
@@ -2450,12 +2605,15 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 				if _bolts.is_empty() and not _boss.strikes_again():
 					freeze(_numbers.hand_freeze)
 				return
-			if not _draws_blow() and not by_hand:
+			var by_shot: bool = _boss.shoots() and _help_scenes.lands_whole()
+			if not _draws_blow() and not by_hand and not by_shot:
 				_burst(figure.middle(), TAKEN_COLOR, 1.0, 0.0)
 			# Coi colpi in arrivo la camera non trema: la scossa arriva alla fine.
 			_shake_waiting = maxf(_shake_waiting, _numbers.hurt_shake)
+			var turned: bool = by_shot and _boss.shot_lands(figure, stands)
 			if stands:
-				figure.flash(0.0, TAKEN_COLOR)
+				if not turned:
+					figure.flash(0.0, TAKEN_COLOR)
 				figure.shake(_numbers.boss_shake, 0.0)
 				figure.recoil(-_numbers.line() * _numbers.recoil_distance)
 
@@ -2489,6 +2647,7 @@ func on_fighter_knocked_out(fighter: int) -> void:
 		return
 	_knocked_out[fighter] = true
 	_help_scenes.fallen(fighter)
+	_leash.loses(fighter)
 	_fighters[fighter].fall()
 	_fighters[fighter].set_tint(KO_TINT)
 	_moments.fallen(fighter)
@@ -2584,6 +2743,11 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 	_scenery.set_lights(spots, glows)
 	for figure: DuelFigure in _fighters + [_tamer, _boss] + _mounds.values():
 		figure.take_lights(spots, glows)
+
+
+## Da collegare a duel_ended: niente più voci sotto la schermata della fine.
+func on_duel_ended(_won: bool) -> void:
+	_boss.model().quiet = true
 
 
 ## Da collegare al segnale duel_ending del duello: la scena finale. Quello che
@@ -2838,6 +3002,9 @@ func _emit_front_anchor() -> void:
 	if _helping and _captive.is_on():
 		# Dalla gola chi interviene non si vede: il menu nasce dal domatore.
 		feet = _tamer.home
+	elif _helping and _leash.is_on():
+		# Si guarda dal suo pugno: chi interviene può essere fuori dallo schermo.
+		feet = figure_of(_leash.who()).home
 	if _camera.is_position_behind(feet):
 		return
 	var at: Vector2 = _camera.unproject_position(feet) / get_viewport().get_visible_rect().size
@@ -2853,4 +3020,4 @@ func _emit_target_anchor() -> void:
 	if _camera == null or not is_inside_tree():
 		return
 	var figure: DuelFigure = figure_of(_target)
-	target_anchor_changed.emit(_camera.project_at_arrival(figure.home + Vector3.UP * (figure.side * 0.6)))
+	target_anchor_changed.emit(_camera.project_at_arrival(figure.home + figure.rush + Vector3.UP * (figure.side * 0.6)))

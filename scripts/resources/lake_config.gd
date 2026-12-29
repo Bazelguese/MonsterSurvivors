@@ -52,10 +52,10 @@ extends Resource
 @export var lights_seconds: float = 4.0
 @export var flash_after: float = 1.7
 ## Chi si vede solo nel riflesso: com'è vestito, dove sta, dopo quanto compare e in quanto.
-@export var lost_set: TamerSetData
+@export var lost_set: GearSetData
 @export var lost_at: Vector3 = Vector3(0.85, 0.0, 0.15)
-## Dove sono i suoi occhi nel foglio della sua testa (x, y del primo e del secondo, 0-1).
-@export var lost_eyes: Vector4 = Vector4(0.150, 0.092, 0.192, 0.092)
+## Dove sono i suoi occhi: quanto dal mezzo e a che altezza (tools/tamer_base.py, paint_face).
+@export var lost_eyes: Vector2 = Vector2(0.0335, 1.6)
 @export var lost_after: float = 4.6
 @export var lost_seconds: float = 2.4
 

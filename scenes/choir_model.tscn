@@ -4,19 +4,31 @@
 [ext_resource type="Resource" path="res://data/config/choir_model.tres" id="2"]
 [ext_resource type="PackedScene" path="res://art/choir/sheath.glb" id="3"]
 [ext_resource type="Texture2D" path="res://art/choir/sheath.png" id="4"]
-[ext_resource type="PackedScene" path="res://art/choir/mask.glb" id="5"]
-[ext_resource type="Texture2D" path="res://art/choir/mask.png" id="6"]
+[ext_resource type="PackedScene" path="res://art/choir/masks.glb" id="5"]
+[ext_resource type="Texture2D" path="res://art/choir/masks.png" id="6"]
+[ext_resource type="PackedScene" path="res://art/choir/limbs.glb" id="limbs"]
+[ext_resource type="Texture2D" path="res://art/choir/limbs.png" id="flesh"]
 [ext_resource type="Shader" path="res://shaders/choir_body.gdshader" id="7"]
 [ext_resource type="Shader" path="res://shaders/choir_mask.gdshader" id="8"]
 [ext_resource type="Shader" path="res://shaders/choir_shadow.gdshader" id="9"]
+[ext_resource type="Resource" path="res://data/config/choir_face.tres" id="10"]
+[ext_resource type="PackedScene" path="res://art/choir/shroud.glb" id="11"]
+[ext_resource type="Texture2D" path="res://art/choir/shroud.png" id="12"]
+[ext_resource type="Resource" path="res://data/config/choir_moves.tres" id="13"]
 
 [node name="ChoirModel" type="Node3D"]
 script = ExtResource("1")
 config = ExtResource("2")
+moves = ExtResource("13")
 sheath_scene = ExtResource("3")
 sheath_cloth = ExtResource("4")
 mask_scene = ExtResource("5")
 mask_cloth = ExtResource("6")
+limb_scene = ExtResource("limbs")
+limb_cloth = ExtResource("flesh")
+face = ExtResource("10")
+shroud_scene = ExtResource("11")
+shroud_cloth = ExtResource("12")
 body_shader = ExtResource("7")
 mask_shader = ExtResource("8")
 shadow_shader = ExtResource("9")

@@ -199,7 +199,7 @@ var _play: Control
 var _medal: TamerMedal
 ## Il ritratto di quando nessuno ha ancora detto che classe è (le scene di prova).
 @export var plain_face: Texture2D
-@export var wardrobe: TamerWardrobeData
+@export var wardrobe: GearWardrobeData
 var _look: TamerLook = TamerLook.new()
 var _strip_drop: float = 0.0  # di quanto la striscia è scesa (pixel)
 # Qualcosa è cambiato: la striscia si riempie una volta sola, al prossimo frame.

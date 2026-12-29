@@ -1,7 +1,10 @@
 """Il guardaroba del domatore: la ricetta dei set (docs/superpowers/specs/2026-12-26-set-domatore-design.md).
 
+I set già divisi in cinque pezzi (DIVIDED: i vestiti delle classi, Corvo, Palombaro, Cervo) qui restano solo come
+ricetta, e li sforna tools/gear_bake.py. Questo forno scrive gli altri nove, che si vedono solo nel loro camerino.
+
     python3 tools/tamer_wardrobe.py                     sforna tutto in art/tamer/wardrobe/ e data/tamer/
-    python3 tools/tamer_wardrobe.py --only raven        un set solo (hood, hat, bare, raven, diver, ...)
+    python3 tools/tamer_wardrobe.py --only smith        un set solo (hat rifà il corpo coi movimenti e le sciarpe)
     python3 tools/tamer_wardrobe.py --preview <file>    anche un foglio di foto da guardare
     python3 tools/tamer_wardrobe.py --check             solo i controlli
 
@@ -87,16 +90,15 @@ def dress_collar(m):
 # Nome, testa, mani, vestito e quali pezzi si scrivono da questa figura. Un pezzo si dipinge addosso
 # al suo set, così gli angoli riparati sono quelli giusti.
 SETS = dict(
-    hood=("Di sempre: cappuccio", head_hood, hands_usual, dress_mantle, ("head", "hands", "dress")),
-    hat=("Di sempre: cappello", head_hat, hands_usual, dress_collar, ("body", "head", "dress")),
-    bare=("Di sempre: capo scoperto", head_bare, hands_usual, dress_collar, ("head",)))
-# Da dove viene un pezzo che il set non scrive.
-SHARED = dict(hat=dict(hands="hood"), bare=dict(hands="hood", dress="hat"))
+    hood=("Di sempre: cappuccio", head_hood, hands_usual, dress_mantle, ()),
+    hat=("Di sempre: cappello", head_hat, hands_usual, dress_collar, ("body",)),
+    bare=("Di sempre: capo scoperto", head_bare, hands_usual, dress_collar, ()))
+DIVIDED = ("hood", "hat", "bare", "raven", "diver", "stag")
 # Le famiglie, nell'ordine in cui i set si leggono nel gioco.
 FAMILIES = (wardrobe_beasts, wardrobe_trades, wardrobe_survivors, wardrobe_moor)
 DYES, CLOSED_BACK = {}, ()
 for _family in FAMILIES:
-    SETS.update({name: made + (SLOTS[1:],) for name, made in _family.SETS.items()})
+    SETS.update({name: made + (() if name in DIVIDED else SLOTS[1:],) for name, made in _family.SETS.items()})
     DYES.update(_family.DYES)
     CLOSED_BACK += _family.CLOSED_BACK
 for _set, _scales in DYES.items():
@@ -276,20 +278,22 @@ closed_back = %s
 
 def write_data():
     """I set e il guardaroba, dai nomi di qui sopra."""
-    for name, (title, *_rest) in SETS.items():
+    whole = [name for name in SETS if name not in DIVIDED]
+    for name in whole:
+        title = SETS[name][0]
         lines = ['[gd_resource type="Resource" script_class="TamerSetData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]']
-        face = "art/tamer/tamer_%s_face.png" % name if name in tm.LOOKS else "%s/face_%s.png" % (ART, name)
+        face = "%s/face_%s.png" % (ART, name)
         color = [int(SHOWN[name][0][k:k + 2], 16) / 255 for k in (0, 2, 4)]
         lines += ['[ext_resource type="Texture2D" path="res://%s" id="face"]' % face, "", "[resource]", 'script = ExtResource("1")', 'title = "%s"' % title,
-                  'phrase = "%s"' % SHOWN[name][1], "color = Color(%.3f, %.3f, %.3f, 1)" % tuple(color), 'face = ExtResource("face")', "of_class = %s" % str(name in tm.LOOKS).lower()]
-        lines += ['%s_file = "res://%s/pieces/%s_%s.tres"' % (slot, DATA, slot, SHARED.get(name, {}).get(slot, name)) for slot in SLOTS[1:]]
+                  'phrase = "%s"' % SHOWN[name][1], "color = Color(%.3f, %.3f, %.3f, 1)" % tuple(color), 'face = ExtResource("face")']
+        lines += ['%s_file = "res://%s/pieces/%s_%s.tres"' % (slot, DATA, slot, name) for slot in SLOTS[1:]]
         write("%s/sets/%s.tres" % (DATA, name), ("\n".join(lines) + "\n").encode())
     lines = ['[gd_resource type="Resource" script_class="TamerWardrobeData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/tamer_wardrobe_data.gd" id="1"]', '[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="set"]',
              '[ext_resource type="PackedScene" path="res://%s/body.glb" id="body"]' % ART]
-    lines += ['[ext_resource type="Resource" path="res://%s/sets/%s.tres" id="%s"]' % (DATA, name, name) for name in SETS]
+    lines += ['[ext_resource type="Resource" path="res://%s/sets/%s.tres" id="%s"]' % (DATA, name, name) for name in whole]
     lines += ['[ext_resource type="Texture2D" path="res://%s/scarf_%s.png" id="%s"]' % (ART, scarf, scarf) for scarf in SCARVES]
     lines += ["", "[resource]", 'script = ExtResource("1")', 'body = ExtResource("body")',
-              'sets = Array[ExtResource("set")]([%s])' % ", ".join('ExtResource("%s")' % n for n in SETS),
+              'sets = Array[ExtResource("set")]([%s])' % ", ".join('ExtResource("%s")' % n for n in whole),
               "scarves = Array[Texture2D]([%s])" % ", ".join('ExtResource("%s")' % n for n in SCARVES)]
     write("%s/wardrobe.tres" % DATA, ("\n".join(lines) + "\n").encode())
 
@@ -312,9 +316,9 @@ def make(name, args):
     clips = tm.bake_clips(m) if "body" in own else {}
     for slot in own:
         write_piece(name, slot, m, texture, clips)
-    if name not in tm.LOOKS:
+    if name not in DIVIDED:
         write_texture("%s/face_%s.png" % (ART, name), np.array(bust(m, texture)))
-    print("%s: scritti %s (tessuto: %d righe su %d)" % (name, ", ".join(own), m.used, SHEET // 2))
+    print("%s: scritti %s (tessuto: %d righe su %d)" % (name, ", ".join(own) or "niente (lo fa gear_bake.py)", m.used, SHEET // 2))
     return True
 
 

@@ -36,6 +36,9 @@ const SWEEP_HEIGHT: float = 0.3
 const HAND_HEIGHT: float = 0.1
 ## A che altezza ha gli occhi il domatore: chi sa girare la testa guarda lì.
 const TAMER_EYES: float = 1.6
+const TAMER_WAIST: float = 0.8
+## Fin dove si apre la finestra, oltre il domatore; e nelle carte, dove una faccia può stargli addosso.
+const WINDOW_PAST: Vector2 = Vector2(-0.5, 0.45)
 ## Dove si apre ancora la terra se il colpo è lungo una riga, in parti della strada fino alla mano.
 const LINE_CRACKS: Array[float] = [0.55, 1.35]
 
@@ -57,6 +60,11 @@ var _yaw: float = 0.0
 var _at: Vector2 = Vector2.ZERO
 var _tamer: Vector2 = Vector2.ZERO
 var _angry: bool = false
+## Nelle carte del level-up: chi si guarda al posto del domatore, quanto largo, e quanto ci si è già spostati.
+var _parted_at: Vector2 = Vector2.ZERO
+var _parted_wide: float = 0.0
+var _parted: float = 0.0
+var _window: Vector4 = Vector4.ZERO
 ## Il colpo: quale, i due capi della strada della mano, dove si mette il corpo, girato come, con che mano.
 var _blow: ZonesGiant.Blow = ZonesGiant.Blow.STOMP
 var _from: Vector2 = Vector2.ZERO
@@ -78,6 +86,8 @@ var _is_out: bool = false
 var _lit: float = 1.0
 # A che punto è la mano spinta via (0-1).
 var _aside: float = 1.0
+# In una scena si guardano gli occhi di una faccia sola.
+var _one: bool = false
 
 
 func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
@@ -100,6 +110,19 @@ func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
 	_rubble.grain = config.giant_size / body.height
 	_crater = ZonesGiantCrater.new()
 	add_child(_crater)
+
+
+## Da CardScene: la finestra si apre attorno a chi riceve la carta (amount 0 = di nuovo attorno al domatore).
+func part_for(at: Vector2, wide: float, amount: float) -> void:
+	if amount > 0.0:
+		_parted_at = at
+		_parted_wide = wide
+	_parted = amount
+
+
+## Dov'è aperto adesso, e quanto largo (per le prove; zero = questo corpo non si apre).
+func window() -> Vector4:
+	return _window
 
 
 func model() -> BossModel:
@@ -126,6 +149,7 @@ func _arm() -> String:
 
 func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
+	_model.breathe(delta, is_visible_in_tree() and (_sim_speed > 0.0 or _phase in [ZonesGiant.Phase.ENTERING, ZonesGiant.Phase.FALLING]))
 	if not is_visible_in_tree():
 		return
 	var sim: float = delta * _sim_speed
@@ -144,20 +168,31 @@ func _process(delta: float) -> void:
 			if _length - _left > HAND_STAYS:
 				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
 	_place()
+	if _data.lair_window > 0.0:
+		var seen: Vector3 = TerrainData.ground(terrain, _tamer.lerp(_parted_at, _parted), TAMER_WAIST)
+		_window = Vector4(seen.x, seen.y, seen.z, maxf(_data.lair_window, _parted_wide * _parted) if _phase != ZonesGiant.Phase.ENTERING and _phase != ZonesGiant.Phase.FALLING else 0.0)
+		_model.paint(&"window", _window)
+		_model.paint(&"window_past", lerpf(WINDOW_PAST.x, WINDOW_PAST.y, _parted))
 	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
-	var eyes: PackedVector3Array = _model.eyes()
-	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
+	_tell_where()
 	if _phase == ZonesGiant.Phase.ENTERING:
 		if _aside < 1.0:
 			_aside = minf(_aside + sim / ASIDE_SECONDS, 1.0)
 			_model.retarget(_on_ground(_from.lerp(_to, smoothstep(0.0, 1.0, _aside)), HAND_HEIGHT))
-		hand_moved.emit(strikes_at())
 		_break_ground()
 	_model.paint(&"flash", _flash * FLASH)
 	_rubble.advance(sim)
 	_crater.advance(sim)
+
+
+# Occhi e mano. Anche appena si mette in posa: a uno stacco la telecamera li cerca subito.
+func _tell_where() -> void:
+	var eyes: PackedVector3Array = _model.eyes_of_one() if _one else _model.eyes()
+	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
+	if _phase == ZonesGiant.Phase.ENTERING:
+		hand_moved.emit(strikes_at())
 
 
 # --- Collegamenti (li gira ZonesGiantView) ------------------------------------------------
@@ -175,6 +210,7 @@ func on_enraged() -> void:
 
 
 func on_paw_struck() -> void:
+	_model.flinch(strikes_at())
 	_flash = 1.0
 	_jolt = 1.0
 
@@ -224,6 +260,12 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 
 # --- Le scene (ZonesEntrance) -------------------------------------------------------------
 
+## Il prossimo movimento lo fa verso reach (INF = verso nessuno); one = i suoi occhi sono quelli di una faccia sola.
+func lead(reach: Vector2, one: bool) -> void:
+	_one = one
+	_model.reach_toward(_on_ground(reach) if reach != Vector2.INF else Vector3.INF)
+
+
 ## Sta lì girato verso way, e da adesso fa quel movimento, cominciando da from secondi.
 func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	var jumps: bool = _stand.distance_to(at) > JUMPS
@@ -237,6 +279,7 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	if movement == _model.current_movement() and from >= _model.position_in_movement():
 		# Lo stesso di prima: va avanti, o salta fin lì.
 		_model.advance(maxf(from - _model.position_in_movement(), 0.0))
+		_tell_where()
 		return
 	if movement == BossModel.ARISE:
 		_model.reset()
@@ -258,6 +301,13 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 		_model.play(movement)
 	_place()
 	_model.advance(from)
+	_tell_where()
+
+
+## Dopo uno stacco, chi si volta verso chi guarda si vede già voltato.
+func meet(eye: Vector3) -> void:
+	_model.meet_view(eye)
+	_tell_where()
 
 
 ## Quanto sono accesi gli occhi: 0 = spento, 1 = tutti. Si riaccendono per primi quelli del volto.
