@@ -77,7 +77,9 @@ func breathe(seconds: float, awake: bool, mute: bool = false) -> void:
 		return
 	var goal: float = float(config.murmurs.get(_plain(_movement), 1.0)) if awake and not mute else 0.0
 	_murmur = move_toward(_murmur, goal, seconds / (config.murmur_in if goal > _murmur else config.murmur_out))
-	_whisper = move_toward(_whisper, 1.0 if awake and _choir.is_marked() else 0.0, seconds / config.whisper_seconds)
+	# Dove tacciono tutte tace anche quella dell'enigma.
+	var tells: bool = _choir.is_marked() and goal > 0.0
+	_whisper = move_toward(_whisper, float(tells), seconds / (config.whisper_seconds if tells else config.murmur_out))
 	var dragging: float = clampf(_crept / seconds / config.drag_speed, 0.0, 1.0) if awake else 0.0
 	_drag = lerpf(_drag, dragging, 1.0 - exp(-seconds / config.drag_seconds))
 	if _drag < 0.01:

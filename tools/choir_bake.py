@@ -605,7 +605,7 @@ SOUNDS = {
     "stare": (stare, False, "Lo Sguardo", -3.0, UI, 1, 0.0),
     "own": (own, False, "La tua voce", -3.5, UI, 1, 0.0),
     "hurt": (hurt, False, "Il Coro è colpito", -8.0, UI, 2, 0.06),
-    "drop": (drop, False, "Le maschere cadono", -4.0, UI, 1, 0.0),
+    "drop": (drop, False, "Le maschere cadono", -1.0, UI, 1, 0.0),
     "gather": (gather, False, "Le mani riprendono le facce", -7.0, UI, 1, 0.0),
     "swallow": (swallow, False, "Il Coro inghiotte le sue facce", -9.0, UI, 1, 0.0),
     "rip": (rip, False, "Il cappuccio si apre", -1.5, UI, 1, 0.0),

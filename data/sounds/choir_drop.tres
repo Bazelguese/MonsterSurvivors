@@ -8,5 +8,5 @@ script = ExtResource("1")
 caption = "Le maschere cadono"
 stream = ExtResource("2")
 channel = 1
-volume_db = -4.0
+volume_db = -1.0
 max_voices = 1
