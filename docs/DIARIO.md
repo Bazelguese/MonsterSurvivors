@@ -7150,3 +7150,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
+## 2026-12-29 — Élite con le ossa, passo EL2: tutte e 16 le linee ("Procedi")
+
+- **Fatto**: ogni élite cammina, carica le sue due mosse, colpisce, cade e si rialza col suo corpo. Dieci passi nuovi, lenti e pesanti (coniglio, leone, sfinge, falena, scarabeo, squalo, barracuda, colibrì, medusa, tasso); le altre linee usano la corsa che avevano.
+- **Corretto un errore di EL1**: le zampe andavano circa il 40% più in fretta del terreno, e il controllo non lo vedeva perché rifaceva lo stesso conto. Ora misura i piedi veri. Corretto anche chi, dopo uno scatto, restava al galoppo al rallentatore.
+- **Recuperate due ricette degli scheletri** (terzo tasso e primo girino), rotte senza effetti nel gioco: rifatte tutte e 120, escono i file che il gioco già usa.
+- **Per provarlo**: `scenes/tests/test_elite_bones.tscn` con F6 (gli élite passano uno alla volta), o una partita qualunque; F6 dentro il gioco spegne e riaccende le ossa.
+- **Aperto**: il giudizio di Davide; gli fps sul suo PC (F1); EL3 solo col suo sì.

@@ -1,6 +1,6 @@
 # Gli élite con le ossa
 
-**Chiesto da Davide il 2026-12-29:** "Prepara la proposta per gli élite". **Stato: approvato lo stesso giorno ("Approvo, fai EL1"). EL1 fatto, aspetta il suo giudizio; EL2 ed EL3 solo col suo sì.** Sulla reazione ai colpi non ha detto altro: vale il consiglio, trasale solo quando perde una tacca di Squilibrio.
+**Chiesto da Davide il 2026-12-29:** "Prepara la proposta per gli élite". **Stato: approvato lo stesso giorno ("Approvo, fai EL1"). EL1 fatto e passato ("Procedi", 2026-12-29). EL2 fatto lo stesso giorno, aspetta il suo giudizio; EL3 solo col suo sì.** Sulla reazione ai colpi non ha detto altro: vale il consiglio, trasale solo quando perde una tacca di Squilibrio.
 
 **A cosa serve.** Un élite è il nemico che si guarda di più: è grande, ha un nome, carica i colpi e poi può diventare tuo. Oggi però si muove come la folla, cioè un'immagine intera che saltella e si inclina. Con le ossa si capisce cosa sta per fare, e quando cade si vede che è caduto.
 
@@ -55,5 +55,12 @@ Le immagini vengono da una prova usa e getta, girata nella partita vera (arena) 
 - **I segni restano dritti sopra di lui** anche quando è a terra; prima ruotavano col cartoncino.
 - **A terra è basso**, quindi in mezzo a una folla fitta si vede meno di prima, quando restava in piedi sul muso. Da guardare giocando.
 - **Durante le scene della tana** torna per ora il disegno intero (è lavoro di EL3).
+
+## Cosa è venuto fuori con EL2
+- **Le zampe di EL1 andavano troppo in fretta.** Il conto del passo teneva conto due volte dell'altezza: i piedi del furetto pattinavano di circa il 40%. Il controllo rifaceva lo stesso conto e quindi non lo vedeva. Ora la prova misura i piedi veri sul terreno, per ogni linea: fermi quando poggiano (al più 0,22 unità al secondo; quasi tutti sotto 0,1).
+- **I passi nuovi sono dieci, non tre:** coniglio, leone, sfinge, falena, scarabeo, squalo, barracuda, colibrì, medusa e tasso. Le altre cinque linee usano la corsa che avevano, che a quella velocità regge.
+- **Quale movimento per quale mossa** lo dice il gesto della mossa. Chi chiama qualcosa dall'alto resta in quella posa finché il colpo non parte; chi scuote la terra ci si pianta.
+- **Due ricette degli scheletri erano rotte**, senza effetti nel gioco: quella del terzo tasso era tornata a una versione vecchia, quella del primo girino (rana) aveva perso un file. Recuperate: rifacendole tutte e 120 escono i file che il gioco già usa.
+- **La battaglia di prova** fa passare gli élite di tutte le linee, uno alla volta.
 
 Le altre scelte (i momenti, il passo pesante, l'ordine dei passi) sono proposte di Claude, da correggere se non convincono.

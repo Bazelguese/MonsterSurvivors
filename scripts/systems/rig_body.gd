@@ -10,6 +10,8 @@ signal clip_ended(clip: StringName)
 # Quanto una zampa si puo' allungare al massimo, rispetto al disegno.
 const LONGEST: float = 1.4
 const LAYER_GAP: float = 0.004
+# Come si chiamano le ossa che spostano solo l'iride.
+const IRISES: PackedStringArray = ["eye", "iris", "pupil"]
 ## I canali di ogni osso in una posa.
 const X: int = 0
 const Y: int = 1
@@ -60,7 +62,7 @@ var _at: PackedVector2Array
 var _angle: PackedFloat32Array
 var _size: PackedVector2Array
 var _is_leg: PackedByteArray
-var _kept_open: PackedByteArray  # le palpebre che non si chiudono (keep_open)
+var _kept_open: PackedByteArray  # 1 = palpebra che non si chiude, 2 = iride che non si sposta (keep_open)
 var _hanging: PackedInt32Array = []  # pendono da una zampa: si mettono dopo di lei
 ## Per ogni osso, il suo posto fra le parti morbide (-1 = non lo è).
 var _soft_of: PackedInt32Array
@@ -271,11 +273,14 @@ func moved(i: int) -> Vector2:
 
 
 ## Tiene aperti questi occhi (com'è scritto in eyes.tres: quota da sinistra e dall'alto, raggio), qualunque cosa
-## faccia: a un corpo corrotto non si spengono mai. Con un elenco vuoto le palpebre tornano a chiudersi.
+## faccia: a un corpo corrotto non si spengono mai. Con un elenco vuoto le palpebre tornano a chiudersi. Anche l'iride
+## resta al suo posto: spostandosi si lascerebbe dietro metà del bagliore.
 func keep_open(eyes: PackedVector3Array) -> void:
 	_kept_open.resize(_at.size())
 	_kept_open.fill(0)
 	for i: int in data.bone_names.size():
+		if not eyes.is_empty() and IRISES.has(data.bone_names[i]):
+			_kept_open[i] = 2
 		if not data.bone_names[i].begins_with("lid"):
 			continue
 		for eye: Vector3 in eyes:
@@ -473,6 +478,8 @@ func _stand_bone(i: int, extra: float) -> void:
 	var c: int = i * CHANNELS
 	var parent: int = data.bone_parents[i]
 	var moved: Vector2 = Vector2(-_pose[c + X], _pose[c + Y])
+	if not _kept_open.is_empty() and _kept_open[i] == 2:
+		moved = Vector2.ZERO
 	if parent < 0:
 		_at[i] = _pivots[i] + moved
 		_angle[i] = _pose[c + TURN] + extra

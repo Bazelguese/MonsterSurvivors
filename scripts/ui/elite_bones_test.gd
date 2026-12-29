@@ -6,7 +6,7 @@ extends "res://scripts/ui/elite_return_test.gd"
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon|wood; --line=<linea> (i nomi sono quelli di LINES; da lanciare più linee insieme); --only=<gruppi separati da virgola> fra nascita, passo, colpi,
 ## tacca, terra, battuto, aspetto, tasto, tanti, partita; con lo schermo finto --shots=<cartella> fotografa i momenti (--old
 ## col disegno di prima, --hour=0|1|2) e --tour gira il filmato (--write-movie; --old); --tour --lines=<linee separate da virgola>
-## ne passa più d'una, col nome: cammina e fa le sue due mosse.
+## ne passa più d'una, col nome: cammina e fa le sue due mosse (con --falls: crolla, e battuto torna piccolo).
 
 const SEEN: Array[StringName] = [&"light_spots", &"light_glows", &"light_gain", &"burst_amount", &"focus_a", &"focus_b", &"area_radius", &"clear_radius", &"icon_radius", &"see_through_share", &"front_gap", &"icons_off"]
 
@@ -300,9 +300,9 @@ func _film_lines() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 100
 	var told: Label = Label.new()
-	told.position = Vector2(700, 36)
+	told.position = Vector2(60, 300)
 	told.size = Vector2(520, 100)
-	told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	told.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	told.add_theme_font_size_override(&"font_size", 40)
 	told.add_theme_constant_override(&"outline_size", 12)
 	told.add_theme_color_override(&"font_outline_color", Color.BLACK)
@@ -318,6 +318,17 @@ func _film_lines() -> void:
 		var from: int = Engine.get_process_frames()
 		var kind: EnemyData = _attacks._elites[id]["kind"]
 		told.text = kind.monster.name_at(kind.stage - 1)
+		if _has("--falls"):
+			_horde._pos[_index(id)] = _tamer_at() + _horde._screen_side() * 3.4
+			await _frames(12)
+			_horde._lay_down(_index(id))
+			await _frames(70)
+			_defeat(id)
+			await _frames(80)
+			print("TAGLIO %s %d %d" % [named, from, Engine.get_process_frames()])
+			RenderingServer.render_loop_enabled = false
+			await _wipe()
+			continue
 		await _frames(105)
 		for move: int in 2:
 			told.text = "%s\n%s" % [kind.monster.name_at(kind.stage - 1), kind.elite_techniques[move].display_name]
