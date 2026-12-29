@@ -55,6 +55,10 @@ signal aim_moved(slot: int, a: Vector2, b: Vector2)
 ## Clic di conferma su una mira che non può colpire nessuno (contro il bordo o un
 ## ostacolo): non è partito technique_confirmed e la mira resta aperta.
 signal aim_blocked(slot: int)
+## Occhi ubbidienti: dove deve guardare il secondo occhio per la mossa slot (INF = decide da solo).
+signal eye_aimed(slot: int, at: Vector2)
+## Il secondo colpo della mossa mirata, dove guarda l'altro occhio: conta anche chi c'è lì.
+signal aim_eye_changed(active: bool, a: Vector2, b: Vector2)
 ## Mentre si mira: quanti nemici hanno ogni stato? at = attorno a chi si cura (INF = il domatore).
 signal interlocks_asked(active: bool, at: Vector2)
 ## Imboscata: da dove parte la mossa che si sta mirando (INF = da dove sta il mostro).
@@ -240,6 +244,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			aim_blocked.emit(slot)
 			return
+		if _first.is_empty() and _wants_two(slot):
+			# Il primo punto è scelto: adesso il secondo.
+			_first = [_aim_a, _aim_b]
+			_aim_age = 0.0
+			get_viewport().set_input_as_handled()
+			return
 		_queued[_techniques[slot]] = [_aim_a, _aim_b]
 		var counted: Vector2i = Vector2i(_enemy_count, _weak_count)
 		_stop_aiming()
@@ -285,7 +295,10 @@ func _process(delta: float) -> void:
 	_aim_age += delta
 	_fall = minf(_fall + delta / FALL_SECONDS, 1.0)
 	_open = minf(_open + delta / 0.35, 1.0)
-	var goal: Vector2 = a if technique.shape == TechniqueData.Shape.CIRCLE else b
+	var goal: Vector2 = a if technique.shape == TechniqueData.Shape.CIRCLE and _first.is_empty() else b
+	if technique.second_eye:
+		var second: PackedVector2Array = _eye_piece(technique, a, b)
+		aim_eye_changed.emit(not second.is_empty(), second[0] if not second.is_empty() else a, second[1] if not second.is_empty() else a)
 	_fly = _fly.lerp(goal, 1.0 - exp(-FLY_SPEED * delta))
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
@@ -299,7 +312,8 @@ func _process(delta: float) -> void:
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
 		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
-			_set_area(true, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius)
+			var middle: Vector2 = a if technique.picks == TechniqueData.Picks.NEAR_CASTER and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
+			_set_area(true, TechniqueData.Shape.CIRCLE, middle, middle, technique.radius)
 		_:
 			_set_area(false, technique.shape, a, b, 0.0)
 	_aim_ready = true
@@ -359,9 +373,12 @@ func on_hideouts_changed(spots: PackedVector2Array) -> void:
 ## dove.
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_ambushers.clear()
+	_obedient.clear()
 	for monster: int in passives.size():
 		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.AMBUSH:
 			_ambushers[monster] = passives[monster].radius
+		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.OBEDIENT_EYES:
+			_obedient[monster] = true
 
 
 # Da dove parte la mossa slot, se non dal suo mostro (INF).
@@ -433,6 +450,8 @@ func _is_floating(slot: int) -> bool:
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var cursor: Vector2 = _cursor_on_ground()
+	if slot == _chosen and not _first.is_empty():
+		return _second_for(slot, technique, cursor)
 	if slot == _chosen:
 		_look_for_hideout(slot, cursor)
 	var monster: Vector2 = _aimed_from(slot)
@@ -463,6 +482,43 @@ func _target_for(slot: int) -> Array:
 				end = map_shape.clipped(monster, end)
 			return Array(_kept(slot, technique, monster, end))
 	return [monster, monster]
+
+
+# Le mosse che si mirano due volte: Hoist (chi, poi dove) e, con Occhi ubbidienti, quelle coi due
+# occhi. _first = quello che si è scelto col primo clic (vuoto = si sta scegliendo quello).
+var _first: Array = []
+var _obedient: Dictionary[int, bool] = {}
+
+
+func _wants_two(slot: int) -> bool:
+	return _techniques[slot].hurl_range > 0.0 or _techniques[slot].second_eye and _obedient.has(_owner_slots[slot])
+
+
+## Si sta scegliendo il secondo punto.
+func is_on_second() -> bool:
+	return not _first.is_empty()
+
+
+# Il colpo del secondo occhio della mossa mirata da a a b: [inizio, fine] (vuoto = non guarda nessuno).
+func _eye_piece(technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
+	if not technique.second_eye or not technique.eye_at.is_finite():
+		return PackedVector2Array()
+	if technique.shape == TechniqueData.Shape.LINE:
+		var lines: PackedVector2Array = technique.line_pieces(a, b, technique.width)
+		return lines.slice(2, 4) if lines.size() >= 4 else PackedVector2Array()
+	var points: PackedVector2Array = technique.strike_points(_aimed_from(_chosen), a, technique.radius)
+	return PackedVector2Array([points[1], points[1]]) if points.size() > 1 else PackedVector2Array()
+
+
+func _second_for(slot: int, technique: TechniqueData, cursor: Vector2) -> Array:
+	if technique.hurl_range > 0.0:
+		var from: Vector2 = _first[0]
+		var way: Vector2 = cursor - from
+		if way.length() < 0.6:
+			way = way.normalized() * 0.6 if way.length_squared() > 0.0001 else Vector2.DOWN
+		return Array(_kept(slot, technique, from, from + way.limit_length(technique.hurl_range)))
+	eye_aimed.emit(slot, cursor)
+	return _first
 
 
 # Il centro di un cerchio, tenuto nella mappa. Dove il bordo fa una rientranza il punto
@@ -534,6 +590,9 @@ func aimed_ally() -> int:
 ## Da collegare al segnale technique_chosen della ruota.
 func on_technique_chosen(slot: int) -> void:
 	_chosen = slot
+	_first = []
+	if slot >= 0 and _techniques[slot].second_eye:
+		eye_aimed.emit(slot, Vector2.INF)
 	_hideout = Vector2.INF
 	if slot >= 0:
 		aim_start_chosen.emit(slot, _hideout)
@@ -658,6 +717,8 @@ func elite_preview_text() -> String:
 
 func _stop_aiming() -> void:
 	_chosen = -1
+	_first = []
+	aim_eye_changed.emit(false, Vector2.ZERO, Vector2.ZERO)
 	_aim_ready = false
 	_forget_aimed()
 	if _area_active:
@@ -695,7 +756,7 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	if hits_nobody:
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
-	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and _techniques[_chosen].effect == TechniqueData.Effect.SCATTER else null
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect == TechniqueData.Effect.SCATTER or _techniques[_chosen].hurl_range > 0.0) else null
 	if scattered != _scattered:
 		_scattered = scattered
 		aim_picks_changed.emit(scattered)
@@ -883,6 +944,22 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 	for k: int in range(0, reach.size(), 2):
 		_overlay.draw_rect(Rect2(reach[k] - Vector2.ONE * 4.0, Vector2.ONE * 8.0), Color(Enamel.CONFIG.shadow, grow))
 		_overlay.draw_rect(Rect2(reach[k] - Vector2.ONE * 2.0, Vector2.ONE * 4.0), Color(tones.tones[3], grow))
+	var eye: PackedVector2Array = _eye_piece(technique, _aim_a, _aim_b)
+	if not eye.is_empty():
+		# Dove colpisce il secondo occhio.
+		if technique.shape == TechniqueData.Shape.CIRCLE:
+			_draw_ring(camera, eye[0], technique.radius, tones, grow)
+		else:
+			var other: PackedVector2Array = _project(camera, GroundShapes.denser(GroundShapes.strip_points(eye[0], eye[0].lerp(eye[1], grow), technique.width), terrain))
+			if other.size() > 1:
+				other.append(other[0])
+				Enamel.trail(_overlay, other, tones, OUTLINE_WIDTH)
+	if technique.hurl_range > 0.0 and is_on_second():
+		# Hoist, secondo clic: da chi si lancia a dove cade.
+		_draw_ring(camera, _aim_a, technique.radius, tones, 1.0)
+		_draw_path(_ground_point(camera, _aim_a), target, tones)
+		_draw_ring(camera, _fly, ALLY_RING, tones, grow)
+		return
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			_draw_path(from, target, tones)
@@ -1012,6 +1089,11 @@ func card_lines() -> Array:
 	var technique: TechniqueData = _techniques[_chosen]
 	var white: Color = Enamel.CONFIG.paper
 	var lines: Array = []
+	if _wants_two(_chosen):
+		var step: String = "Primo clic: chi lanciare" if technique.hurl_range > 0.0 else "Primo clic: il primo occhio"
+		if is_on_second():
+			step = "Secondo clic: dove lanciarlo" if technique.hurl_range > 0.0 else "Secondo clic: l'altro occhio"
+		lines.append([step, 28, NOTE_WEAK])
 	if technique.helps_ally():
 		lines.append(["Nessuno da aiutare", 30, NOTE_RESIST] if _ally == TechniqueData.ALLY_NONE else ["Per %s" % _ally_name(), 36, NOTE_WEAK])
 	elif technique.fulfils_omens:

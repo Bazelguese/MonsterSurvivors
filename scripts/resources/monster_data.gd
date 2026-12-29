@@ -81,7 +81,10 @@ const STAT_EFFECTS: PackedStringArray = [
 ## (montone, Zuccata). I colpi li dà SquadCharges.
 ## SWOOP: una picchiata sul nemico più vicino a lui, poi risale (pipistrello, Graffio).
 ## GULP: colpisce il nemico più vicino a lui e lo tira a sé (axolotl, Risucchio).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP }
+## TWIN: due colpi insieme, uno sul nemico più vicino al mostro e uno su chi guarda il secondo
+## occhio (cavalluccio, Due schizzi). SPARK: un nemico solo; a riserva piena salta su altri
+## base_attack_bounces (scoiattolo, Scintilla).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.

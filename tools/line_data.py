@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import monster_values
+import fruits
 import passives
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -423,6 +424,126 @@ LINES = {
         enemies=("Axolotl corrotto", ["corruption/miasma", "water/ripple"]),
         eyes=[[(0.610, 0.525, 0.034), (0.800, 0.520, 0.030)], [(0.130, 0.730, 0.034), (0.355, 0.720, 0.040)], [(0.120, 0.670, 0.020), (0.235, 0.690, 0.022)]],
     ),
+    "cavalluccio": dict(
+        name="Cavalluccio",
+        elements=("water", "nature"),
+        second_from=2,
+        role="Guarda due nemici insieme. Uno lo scegli tu, l'altro lui",
+        pitch="spruzza due nemici alla volta, da lontano; le sue firme partono anche dove guarda l'altro occhio.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=4.0, base_attack_kind="TWIN", base_damage=3.0, base_attack_interval=1.1, base_attack_range=10.0, base_attack_radius=0.6,
+                 replant_interval=8.0,
+                 power=2, attack_speed=4, cooldown=3, area=3, reach=4, movement=1, life=2, defense=3, magic_defense=3, growth_main_a=4, growth_main_b=1),
+        attack_sheet="twin_squirt",
+        stages=[
+            dict(name="Galoppino", face=(34, 14, 150, 136), size=1.1, saddle=(0.58, 0.50), behavior="PLANT",
+                 parts=[("EYES", 0), ("TAIL", 0)], signatures=[("signatures/snout_shot", "Snout Shot")]),
+            dict(name="Frondimare", face=(28, 34, 126, 116), size=2.0, saddle=(0.56, 0.48), behavior="PLANT", floats=True,
+                 parts=[("EYES", 0), ("TAIL", 0), ("TENTACLES", 1)], signatures=[("signatures/drifting_garden", "Drifting Garden")],
+                 when=dict(evolution="FEAT", evolution_feat="TWIN_HITS", evolution_count=200, fallback_level=6)),
+            dict(name="Algiardino", face=(10, 40, 120, 116), size=2.6, saddle=(0.52, 0.38), behavior="PLANT", floats=True,
+                 parts=[("EYES", 0), ("TAIL", 0), ("TENTACLES", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GARDEN_WEAKENED", evolution_count=150, fallback_level=12)),
+        ],
+        start=["body/evil_eye", "water/downpour"],
+        levels=[("body/eye_beam", 3), ("water/bubble_guard", 5), ("water/flotsam", 7), ("nature/spore_burst", 8, 2), ("water/ebb_tide", 10)],
+        late=[("water/sea_spray", 2), ("body/tangle", 2), ("nature/nectar_theft", 2)],
+        goals=[("nature/sproutlings", "BOTH_TUFTS", 15, "Drifting Garden con nemici in tutti e due i ciuffi", dict(stage=2))],
+        duel=None,
+        enemies=("Cavalluccio corrotto", ["water/downpour", "body/eye_beam"]),
+        eyes=[[(0.460, 0.330, 0.066), (0.215, 0.310, 0.034)], [(0.435, 0.355, 0.045), (0.275, 0.330, 0.024)], [(0.200, 0.355, 0.018)]],
+    ),
+    "cervo": dict(
+        name="Cervo",
+        elements=("nature", "lightning"),
+        second_from=2,
+        role="Le sue corna crescono da sole. Più aspetti, più il fulmine salta",
+        pitch="mette punte sulle corna col tempo; poi le fa cadere, e diventano un fulmine che attraversa l'orda.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=9.0, base_attack_kind="PROJECTILE", base_damage=5.0, base_attack_interval=1.3,
+                 power=4, attack_speed=3, cooldown=2, area=4, reach=3, movement=4, life=3, defense=2, magic_defense=2, growth_main_a=0, growth_main_b=3),
+        gauge=dict(display_name="Corna", unit="punta", shown_as="TIPS", fill="CLOCK", maximums=(3, 5, 8), seconds_each=6.0),
+        attack_sheet="moss_tuft",
+        stages=[
+            dict(name="Muschietto", face=(28, 24, 128, 124), size=1.1, saddle=(0.62, 0.55), behavior="PATROL_EDGE",
+                 parts=[("CLAWS", 0)], signatures=[("signatures/velvet_rub", "Velvet Rub")]),
+            dict(name="Cervolto", face=(20, 10, 118, 124), size=2.3, saddle=(0.60, 0.48), behavior="PATROL_EDGE",
+                 parts=[("CLAWS", 0), ("HORNS", 1)], signatures=[("signatures/shedding_bolt", "Shedding Bolt")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=5, fallback_level=6)),
+            dict(name="Ramofolgore", face=(20, 8, 126, 130), size=2.8, saddle=(0.62, 0.50), behavior="PATROL_EDGE",
+                 parts=[("CLAWS", 0), ("HORNS", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_STRIKES", evolution_count=300, feat_technique="signatures/shedding_bolt", fallback_level=12)),
+        ],
+        start=["nature/thorn_volley", "nature/fairy_ring"],
+        levels=[("nature/bramble_patch", 3), ("body/stampede", 5), ("nature/taproot", 7), ("lightning/skybolt", 8, 2), ("lightning/static_pulse", 9, 2), ("nature/puffball", 10), ("lightning/thunderhead", 12, 2)],
+        late=[("body/head_on", 2), ("body/hoist", 2), ("lightning/flash_step", 2)],
+        goals=[("lightning/ball_lightning", "LONG_BOLT", 10, "Shedding Bolt con almeno 5 punte", dict(stage=2)),
+               ("nature/sproutlings", "ENEMIES_WEAKENED", 150, "nemici indeboliti")],
+        duel=dict(display_name="punte", one_name="punta", gain_per_round=1, gain_defending=1, moves=[("signatures/velvet_rub", 2)]),
+        enemies=("Cervo corrotto", ["nature/thorn_volley", "nature/bramble_patch"]),
+        eyes=[[(0.390, 0.390, 0.034), (0.235, 0.370, 0.020)], [(0.320, 0.370, 0.030), (0.200, 0.360, 0.018)], [(0.325, 0.375, 0.025)]],
+    ),
+    "scoiattolo": dict(
+        name="Scoiattolo volante",
+        elements=("lightning", "air"),
+        second_from=2,
+        role="Si strofina contro i nemici, si carica e scatta tutto insieme",
+        pitch="corre in mezzo all'orda e si riempie di scosse; Hair Trigger le scarica su chi ha più vicino.",
+        zone="FIELD",
+        own=dict(radius=0.45, move_speed=15.0, base_attack_kind="SPARK", base_damage=2.5, base_attack_interval=0.6, base_attack_range=4.5, base_attack_radius=0.6, base_attack_bounces=3,
+                 power=3, attack_speed=5, cooldown=3, area=2, reach=2, movement=5, life=2, defense=1, magic_defense=3, growth_main_a=1, growth_main_b=5),
+        gauge=dict(display_name="Pelo", unit="scossa", shown_as="SPARKS", fill="BRUSH", maximums=(25, 25, 25), seconds_each=3.0, radius=0.35),
+        attack_sheet="static_spark",
+        stages=[
+            dict(name="Scossetto", face=(22, 76, 118, 104), size=0.9, saddle=(0.50, 0.50), behavior="ZIGZAG", carries=False,
+                 parts=[("TAIL", 0), ("CLAWS", 0)], signatures=[("signatures/hair_trigger", "Hair Trigger")]),
+            dict(name="Planello", face=(30, 34, 110, 100), size=1.9, saddle=(0.48, 0.52), behavior="ZIGZAG",
+                 parts=[("TAIL", 0), ("CLAWS", 0), ("WINGS", 1)], signatures=[("signatures/updraft_glide", "Updraft Glide")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=10, fallback_level=6)),
+            dict(name="Cumulone", face=(20, 100, 106, 96), size=2.5, saddle=(0.44, 0.60), behavior="ZIGZAG", floats=True,
+                 parts=[("TAIL", 0), ("CLAWS", 0), ("WINGS", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_STRIKES", evolution_count=300, feat_technique="signatures/updraft_glide", fallback_level=12)),
+        ],
+        start=["body/tail_sweep", "lightning/static_pulse", "lightning/skybolt", "lightning/flash_step"],
+        levels=[("lightning/ball_lightning", 3), ("lightning/live_wire", 5), ("air/slipstream", 7, 2), ("body/hit_and_run", 8), ("lightning/thunderhead", 12, 2)],
+        late=[("air/crosswind", 2), ("air/downdraft", 3)],
+        goals=[("lightning/forked_lightning", "GAUGE_FILLED", 20, "pelo pieno"),
+               ("air/dust_devil", "ENEMIES_CONFUSED", 150, "nemici confusi", dict(stage=2)),
+               ("air/second_wind", "GLIDED", 500, "nemici sorvolati", dict(stage=3))],
+        duel=dict(display_name="pelo", gain_acting=1, gain_defending=1, moves=[("signatures/updraft_glide", 1)]),
+        enemies=("Scoiattolo corrotto", ["lightning/skybolt", "lightning/flash_step"]),
+        eyes=[[(0.300, 0.490, 0.030), (0.150, 0.490, 0.018)], [(0.320, 0.330, 0.040), (0.190, 0.315, 0.022)], [(0.280, 0.585, 0.022)]],
+    ),
+    "clamidosauro": dict(
+        name="Clamidosauro",
+        elements=("air", "fire"),
+        second_from=3,
+        role="A collare chiuso corre. A collare aperto si ferma e respinge tutti",
+        pitch="corre lungo il bordo; quando apre il collare si pianta, e soffia via chiunque arrivi da quella parte.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=12.0, base_attack_kind="CONE", base_damage=4.0, base_attack_interval=1.0, base_attack_range=4.2, base_attack_angle_degrees=36.0,
+                 power=3, attack_speed=3, cooldown=3, area=5, reach=2, movement=5, life=2, defense=2, magic_defense=1, growth_main_a=3, growth_main_b=5),
+        gauge=dict(display_name="Collare", unit="apertura", fill="FRILL", maximums=(1, 1, 1), seconds_each=6.0, hold_seconds=5.0, radius=4.0, crowd=8, open_wider=3.0, open_push=1.3, facing_count=5),
+        attack_sheet="frill_gust",
+        stages=[
+            dict(name="Collarino", face=(94, 4, 158, 150), size=1.1, saddle=(0.46, 0.62), behavior="PATROL_EDGE", flipped=True,
+                 parts=[("TAIL", 0)], signatures=[("signatures/frill_fright", "Frill Fright")]),
+            dict(name="Sventolo", face=(8, 14, 176, 166), size=1.9, saddle=(0.56, 0.68), behavior="PATROL_EDGE",
+                 parts=[("TAIL", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="ENEMIES_TERRIFIED", evolution_count=50, fallback_level=6)),
+            dict(name="Solecorsa", face=(8, 10, 176, 166), size=2.7, saddle=(0.60, 0.68), behavior="PATROL_EDGE",
+                 parts=[("TAIL", 0), ("CLAWS", 0), ("SHELL", 0)], signatures=[("signatures/corona_dash", "Corona Dash")],
+                 when=dict(evolution="FEAT", evolution_feat="FRILL_SECONDS", evolution_count=60, fallback_level=12)),
+        ],
+        start=["body/whiplash", "air/headwind", "air/sirocco", "air/wind_shear"],
+        levels=[("air/slipstream", 3), ("air/dust_devil", 9), ("fire/hot_breath", 12, 3), ("body/battering_ram", 13, 3), ("fire/fan_the_flames", 14, 3), ("fire/backdraft", 15, 3), ("body/tail_sweep", 16, 3)],
+        late=[("fire/flare", 3), ("body/rend", 3)],
+        goals=[("air/downdraft", "ENEMIES_TERRIFIED", 150, "nemici spaventati"),
+               ("fire/wildfire", "RING_BURNED", 150, "nemici accesi con Corona Dash", dict(stage=3))],
+        duel=dict(display_name="collare", one_name="collare aperto", none_text="collare chiuso", maximum=1, move_damage_per_notch=0.4, gain_struck=1, shuts_after=1, holds_help=True, moves=[("signatures/frill_fright", 1)]),
+        enemies=("Clamidosauro corrotto", ["air/headwind", "body/whiplash"]),
+        eyes=[[(0.640, 0.195, 0.045)], [(0.380, 0.330, 0.045), (0.225, 0.340, 0.022)], [(0.375, 0.360, 0.020)]],
+    ),
 }
 
 # Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
@@ -462,8 +583,9 @@ def monster_file(file, line):
     refs += [ext("Texture2D", f"art/sprites/{file}_{k}.png", f"sprite_{k}") for k in (1, 2, 3)]
     if (ROOT / f"data/vfx/{line['attack_sheet']}.tres").exists():
         refs.append(ext("Resource", f"data/vfx/{line['attack_sheet']}.tres", "attack_sheet"))
-    refs += [ext("Resource", f"data/duel_lines/{file}.tres", "duel_line"), ext("Resource", f"data/values/{file}.tres", "values"),
-             ext("Resource", "data/config/common_moves.tres", "common")]
+    if line["duel"] is not None:
+        refs.append(ext("Resource", f"data/duel_lines/{file}.tres", "duel_line"))
+    refs += [ext("Resource", f"data/values/{file}.tres", "values"), ext("Resource", "data/config/common_moves.tres", "common")]
     known = []
 
     def row(id_, key, **more):
@@ -513,7 +635,7 @@ def monster_file(file, line):
         if "seeds" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else ('NONE', 'TIPS', 'SPARKS').index(v) if k == 'shown_as' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
@@ -550,9 +672,13 @@ def monster_file(file, line):
         out.append('gauge = SubResource("gauge")')
     out += ["stages = " + many("2", ["stage_1", "stage_2", "stage_3"]), "start_moves = " + many("row", starts),
             "level_moves = " + many("row", levels), "stage_moves = " + many("row", late), "goal_moves = " + many("row", goals),
-            'duel_line = ExtResource("duel_line")', 'common_moves = ExtResource("common")', "bones_on_field = true"]
+            *(['duel_line = ExtResource("duel_line")'] if line["duel"] is not None else []), 'common_moves = ExtResource("common")', "bones_on_field = true"]
     text = '[gd_resource type="Resource" script_class="MonsterData" format=3]\n\n' + "\n".join(refs) + "\n\n" + "\n".join(subs) + "\n" + "\n".join(out) + "\n"
-    return ROOT / f"data/monsters/{file}.tres", passives.monster_with(text, passives.WHO[file])
+    text = passives.monster_with(text, passives.WHO[file])
+    if (ROOT / f"data/base_shots/{file}.tres").exists():
+        # La scheda dei frutti (tools/fruits.py): si riscrive il mostro senza perderla.
+        text = fruits.monster_with(text, file)
+    return ROOT / f"data/monsters/{file}.tres", text
 
 
 def duel_file(file, line):
@@ -657,7 +783,7 @@ def main():
     files = []
     for file, line in LINES.items():
         assert monster_values.IN_GAME.get(line["name"]) == file, f"{line['name']} non è in IN_GAME di monster_values.py"
-        files += [monster_file(file, line), duel_file(file, line)] + [enemy_file(file, line, k) for k in range(3)]
+        files += [monster_file(file, line)] + ([duel_file(file, line)] if line["duel"] is not None else []) + [enemy_file(file, line, k) for k in range(3)]
     files += lists()
     changed = [(path, text) for path, text in files if not path.exists() or path.read_text(encoding="utf-8") != text]
     for path, text in changed:

@@ -1068,6 +1068,38 @@ Cura, e ha tanta vita. Il prezzo: lento, e i colpi fisici gli fanno male.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50 | 65 | 45 | 70 | 45 | 35 | 30 | 80 | 30 | 50 |
 
+#### Cavalluccio
+
+Da lontano, spesso, e quello che lascia si sente. Il prezzo: sta fermo, e il colpo in sé è debole.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 75 | 70 | 50 | 50 | 75 | 15 | 35 | 45 | 50 |
+
+#### Cervo
+
+Tuona su tanti nemici, e si sposta svelto. Il prezzo: i colpi gli fanno male.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 45 | 50 | 40 | 65 | 55 | 60 | 55 | 30 | 35 |
+
+#### Scoiattolo volante
+
+Attacca di continuo e non sta mai fermo. Il prezzo: un colpo fisico lo stende.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 40 | 90 | 50 | 30 | 30 | 90 | 40 | 25 | 60 |
+
+#### Clamidosauro
+
+Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
+
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.

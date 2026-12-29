@@ -283,11 +283,57 @@ def axolotl():
     return pen
 
 
+# Cavalluccio: non poggia: lascia gocce a coppie e, ogni tanto, il ricciolo della coda che sfiora terra.
+def seahorse():
+    pen = Pen()
+    pen.foot(32, 20)
+    curl = [(math.cos(a) * (9.4 - a * 1.18), math.sin(a) * (9.4 - a * 1.18)) for a in np.linspace(0.0, 6.6, 26)]
+    for k, (a, b) in enumerate(zip(curl, curl[1:])):
+        pen.bar(a, b, 3.4 - k * 0.05, 3.4 - k * 0.05)
+    for x, y, size in ((20, 44, 1.0), (43, 40, 0.8), (27, 57, 0.95), (45, 54, 1.0)):
+        pen.foot(x, y, size=size)
+        pen.shape([(0, -7), (3.4, 0.6), (2.6, 3.6), (0, 4.8), (-2.6, 3.6), (-3.4, 0.6)]); pen.oval(-0.8, 1.6, 1.1, 1.5, lit=True)
+    return pen
+
+
+# Cervo: lo zoccolo a cuore, due mezze lune strette e lunghe che si toccano in punta, coi due speroni dietro.
+def deer(pen):
+    for side in (-1, 1):
+        pen.shape([(side * 0.8, 9), (side * 0.7, -4), (side * 1.4, -13), (side * 4.2, -8), (side * 6.0, 0), (side * 5.0, 7.4), (side * 2.8, 9.8)])
+        pen.bar((side * 3.0, 5), (side * 2.4, -7), 1.6, 0.8, lit=True)
+        pen.oval(side * 3.6, 14.0, 1.3, 1.9)
+
+
+# Scoiattolo volante: atterra a salti: le due manine vicine in mezzo, e davanti i piedoni lunghi, aperti, a cinque dita.
+def squirrel():
+    pen = Pen()
+    for start in (0, 32):
+        for side in (-1, 1):
+            pen.foot(32 + side * 5.4, start + 23, side, 6, 0.62)
+            pen.oval(0, 3, 4.4, 4.2)
+            for x, y in ((-4.6, -4.4), (-1.6, -7.4), (2.0, -7.4), (5.0, -4.4)):
+                pen.bar((x * 0.5, 0), (x, y), 2.8, 1.5)
+            pen.foot(32 + side * 14.5, start + 11, side, 16, 0.74)
+            pen.oval(0, 5.4, 4.0, 6.6); pen.oval(0, 6.4, 1.8, 3.6, lit=True)
+            for x, y in ((-6.4, -4.0), (-3.4, -8.6), (0, -10.4), (3.4, -8.6), (6.4, -4.0)):
+                pen.bar((x * 0.45, 0), (x, y), 2.8, 1.5)
+    return pen
+
+
+# Clamidosauro: corre su due zampe: tre dita lunghissime e sottili a ventaglio, un dito corto di lato e il tallone stretto.
+def frilled(pen):
+    pen.oval(0, 8.4, 2.6, 4.2); pen.oval(0, 8.4, 1.1, 2.4, lit=True)
+    for x, y in ((-8.4, -5.2), (-0.6, -13.4), (7.4, -7.6)):
+        pen.bar((x * 0.12, 5.4), (x * 0.62, y * 0.55), 3.4, 2.4); pen.bar((x * 0.62, y * 0.55), (x, y), 2.4, 0.8)
+    pen.bar((1.4, 8.4), (6.6, 6.8), 2.4, 0.9)
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
          ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6)),
          ("squalo", shark), ("lombrico", worm), ("coniglio", rabbit), ("leone", lambda: pair(lion, 12.0, 4)),
-         ("agnello", lambda: pair(ram, 10.5, 3)), ("scorpione", scorpion), ("pipistrello", lambda: pair(bat, 11.0, 6)), ("axolotl", axolotl)]
+         ("agnello", lambda: pair(ram, 10.5, 3)), ("scorpione", scorpion), ("pipistrello", lambda: pair(bat, 11.0, 6)), ("axolotl", axolotl),
+         ("cavalluccio", seahorse), ("cervo", lambda: pair(deer, 9.0, 3)), ("scoiattolo", squirrel), ("clamidosauro", lambda: pair(frilled, 8.5, 2))]
 
 
 def main():
@@ -297,7 +343,7 @@ def main():
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

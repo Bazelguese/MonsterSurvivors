@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Capobanda"
+description = "L'All-Out diventa di Natura: vale di più su chi è debole, e lascia tutti indeboliti."
+duel_text = "l'All-Out diventa di Natura: può sbilanciare il boss, e lo lascia indebolito."
+effect = 65

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Un occhio di guardia"
+description = "Se un élite sta per colpire, uno schizzo gli va in faccia: il colpo parte un secondo dopo."
+duel_text = "può agire e poi difendere ancora a forza piena."
+effect = 61
+seconds = 1.0
