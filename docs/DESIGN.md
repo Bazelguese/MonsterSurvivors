@@ -706,6 +706,16 @@ La **classe del domatore**, scelta a inizio run insieme alla squadra, decide qua
 
 I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette di scegliere l'ordine della raffica, e la classe decide quale ordine paga.
 
+## Il legame e i colpi di coppia
+
+*Progetto approvato da Davide il 2026-12-29: `docs/superpowers/specs/2026-12-28-legame-colpi-di-coppia-design.md` (lì numeri, casi e motivi). Non ancora costruito; si fa nei passi B1-B4.*
+
+- **Il legame** è fra il domatore e una linea di mostri. Cresce nella brughiera: con le attività, con gli élite (di più se sono della stessa linea), ogni 1000 nemici, col boss battuto. Non scende mai e resta fra una partita e l'altra.
+- **Non dà statistiche, mosse o passive.** Sblocca un **colpo di coppia**, domatore e mostro insieme, uno diverso per linea. Tre gradi: il colpo; una cosa in più; due usi nella partita e un finale diverso della scena.
+- **Lo lancia il giocatore quando vuole**, dal Focus o dal menu del duello. Una volta nella partita e una nel duello, con usi separati. Nel Focus prende un posto della coda e chiude la raffica; non costa Focus. Nel duello costa una delle tre azioni e l'ordine del giro.
+- **Non riceve aiuti:** niente classi, gemme, carte sulle mosse, cimeli o passive, e non carica l'All-Out. Cresce col mostro; debolezze, stati e reazioni valgono.
+- **Il primo:** Passo a due (Scintillo, Mascardo, Fioretto), due tagli di Fuoco a croce.
+
 ## Orda, élite e patto
 
 L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. **Lo shader copre le fattezze** (deciso da Davide il 2026-12-02): della creatura resta la sagoma, i dettagli (faccia, occhi, colori) sono coperti dalla corruzione.
@@ -1328,3 +1338,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **I segni a terra dei colpi in arrivo (Davide, 2026-12-28):** scelti fra sei proposte viste in partita. Boss nella tana: buio a puntini, brace che avanza e crepe che si aprono, col bordo a crepa sottile. Élite: solo il buio e la brace, col bordo che è una luce sfumata. Trappole dei luoghi e fulmini: "qualcosa di più sobrio", un velo leggero. Il bordo "deve essere chiaro ma non per forza così marcato". Rosso se colpisce il domatore, verde se no. Misure, tempi e danni non cambiano; mira nel Focus e duello restano com'erano.
 - **Lo smalto è lo stile dell'interfaccia (Davide, 2026-12-28):** provato e approvato un passo alla volta (S1-S7). Cambia due decisioni di prima: il radar passa da sinistra a destra, e la striscia bassa al centro non c'è più. Sue le scelte: la dose "in equilibrio", lo schermo che respira, il radar più grande, l'All-Out come barra gialla sotto il Focus, gli avvisi come notifiche che si possono chiudere, le parole grandi di smalto. Vedi Interfaccia: lo smalto.
 - **Il Padrone, il secondo boss in 3D (Davide, 2026-12-28):** "Scene ok, mettilo", poi "colpi ok unisci". Prende il posto di Rampasso nel sorteggio della brughiera; nell'arena resta L'ultimo domatore. "Deve solo far paura": non imita il domatore. Regole in Il boss: duello a turni, "Il Padrone".
+- **Il legame e i colpi di coppia (Davide, 2026-12-28/29):** "tipo legame che aumenta", ma "per robe più speciali, tipo magari delle azioni inedite del domatore". Sue le scelte: "Solo colpi di coppia", lanciati "Quando voglio io". Prende il posto dell'idea del 19 dicembre (passive, tecniche e un po' di forza). Regole in Il legame e i colpi di coppia.

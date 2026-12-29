@@ -6897,3 +6897,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Chiesto da Davide: un legame che cresce con attività, élite, boss, ogni 1000 nemici e di più con gli élite della stessa linea. Non deve dare numeri ma "robe più speciali", alla ReFantazio o alla Persona. Scelto da lui: solo colpi di coppia fra domatore e mostro, lanciati quando vuole.
 - Scritto: `docs/superpowers/specs/2026-12-28-legame-colpi-di-coppia-design.md` (punti, tre gradi, regole nell'orda e nel duello, il primo colpo "Passo a due" del furetto, passi B1-B4). Niente è costruito.
 - Aperto: il suo ok al progetto. Poi il piano di B1 e l'aggiornamento di `DESIGN.md`, `IDEE_MONDO.md` e `CLAUDE.md`.
+
+## 2026-12-29 — Il legame coi mostri: progetto approvato, piano del primo passo
+
+- Davide ha approvato il progetto ("Sì"). Aggiornati `DESIGN.md`, `IDEE_MONDO.md` (la sezione 9 era l'idea di prima) e `CLAUDE.md`.
+- Scritto il piano di B1, "Passo a due" nella partita: `docs/superpowers/plans/2026-12-29-legame-b1-passo-a-due.md`. Scelta tecnica: il colpo non entra nella coda della Squadra, la aspetta; così prezzi, gemme e ricariche non c'entrano.
+- Aperto: il suo ok al piano. Niente è costruito.

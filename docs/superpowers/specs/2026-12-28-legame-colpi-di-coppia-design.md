@@ -1,6 +1,6 @@
 # Il legame e i colpi di coppia: progetto
 
-**Stato: da approvare.** Idea di Davide, 2026-12-28, scritta da Claude. `[D]` deciso da Davide; `[P]` proposta di Claude che Davide ha visto in chat e non ha corretto; `[C]` scelta di Claude, da leggere qui per la prima volta. Tutti i numeri sono segnaposto.
+**Stato: approvato da Davide il 2026-12-29** ("Sì"). Idea sua, 2026-12-28, scritta da Claude. `[D]` deciso da Davide; `[P]` proposta di Claude vista in chat; `[C]` scelta di Claude: tutte approvate col progetto. Piano del primo passo: `docs/superpowers/plans/2026-12-29-legame-b1-passo-a-due.md`. Tutti i numeri sono segnaposto.
 
 ## Perché
 
