@@ -124,8 +124,9 @@ func _process(delta: float) -> void:
 				break
 		_range_left[i] -= move
 		if hit and _bounces_left[i] > 0:
-			# Rimbalzo: riparte verso il nemico più vicino che non sia quello appena colpito.
-			var next_target: Vector2 = horde.nearest_enemy_position(_pos[i], _bounce_range[i], BOUNCE_CLEARANCE)
+			# Rimbalzo: riparte verso il nemico più vicino che non sia quello appena colpito,
+			# di preferenza uno che da qui può raggiungere.
+			var next_target: Vector2 = horde.nearest_enemy_position(_pos[i], _bounce_range[i], BOUNCE_CLEARANCE, null, false, _pos[i])
 			if next_target.is_finite():
 				_bounces_left[i] -= 1
 				_dir[i] = (next_target - _pos[i]).normalized()

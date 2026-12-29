@@ -374,7 +374,7 @@ const FACING_MIN_SPEED: float = 0.1
 const FLASH_STEPS: float = 15.0
 const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
-## I numeri dell'animazione che lo shader delle ombre deve avere uguali a
+## I numeri dell'animazione che gli shader di ombre e sagome devono avere uguali a
 ## quello degli sprite (shaders/enemy_anim.gdshaderinc), più la pila degli sprite.
 const POSE_PARAMETERS: Array[StringName] = [
 	&"attack_pop_amount", &"breath_amount", &"breath_seconds", &"hop_length", &"hop_height", &"hop_stretch",
@@ -394,6 +394,12 @@ const STRIKE_PEAK: float = 0.25
 ## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma e fuori dagli
 ## ostacoli (vuoto = il quadrato dell'arena; senza linea il quadrato, e gli ostacoli valgono).
 @export var map_shape: MapShape
+## L'aspetto della mappa: i nemici che lei copre si vedono come sagoma viola con gli occhi rossi
+## (vuoto = niente sagome). Vuole anche map_shape.
+@export var map_look: MapLook
+## I proiettili dei mostri: quanto sono grossi, per sapere se un colpo fermato da una roccia tocca
+## lo stesso il nemico (serve solo con map_shape).
+@export var projectile_config: ProjectileConfig
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
 @export var radar: MinimapConfig
@@ -592,6 +598,17 @@ var _hooked_struck_technique: TechniqueData
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
+# La mappa gli ha tagliato la spinta della folla, o ha ceduto a uno così: nel fotogramma dopo cede
+# chi gli sta addosso (vedi HordeConfig.crowd_cut_below). Il numero è per quante file la pressione
+# può ancora tornare indietro, 0 = non è segnato; e se ce n'è almeno uno.
+var _cut: PackedByteArray = PackedByteArray()
+var _any_cut: bool = false
+# Accanto a un ostacolo: dov'era ognuno l'ultima volta che si è chiesto alla mappa, e per quale
+# genere (0 = mai chiesto). Chi è ancora fermo lì non lo richiede.
+var _judged_at: PackedVector2Array = PackedVector2Array()
+var _judged_as: PackedByteArray = PackedByteArray()
+const JUDGED_WALKS: int = 1
+const JUDGED_FLOATS: int = 2
 var _step_from: PackedVector2Array = PackedVector2Array()  # dov'era a inizio fotogramma (solo con una mappa che ferma)
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
@@ -836,6 +853,8 @@ var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
 var _material: ShaderMaterial
 var _shadow_material: ShaderMaterial  # le ombre: stesso MultiMesh, altro shader
+var _silhouette_material: ShaderMaterial  # le sagome di chi è coperto dalla mappa; null = niente
+var _silhouettes: MultiMeshInstance3D
 var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
 var _flash_seconds: float = 0.0
 var _pop_seconds: float = 0.0
@@ -942,7 +961,10 @@ func _ready() -> void:
 	_pulled_serial.resize(slots)
 	_cell.resize(slots)
 	_push.resize(slots)
+	_cut.resize(slots)
 	_step_from.resize(slots)
+	_judged_at.resize(slots)
+	_judged_as.resize(slots)
 	_arounds.resize(slots)
 	_ways.resize(slots)
 	_dist_sq.resize(slots)
@@ -1141,6 +1163,7 @@ func _ready() -> void:
 			corruption.apply(material)
 	if shade_config != null:
 		_build_shadows(material)
+	_build_silhouettes(material)
 
 
 # Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
@@ -1332,6 +1355,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_state[i] = STATE_NORMAL
 		_down_left[i] = 0.0
 		_knock[i] = Vector2.ZERO
+		_cut[i] = 0
+		_judged_as[i] = 0
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
 		_facing_right[i] = 1 if (_tamer_pos - p).dot(_facing_side) > 0.0 else 0
@@ -1457,7 +1482,12 @@ func _write_look(i: int) -> void:
 ## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
 ## Con least_omens (l'Occhiata della falena) vince chi ha meno presagi, e fra quelli il più
 ## vicino.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false) -> Vector2:
+## Passo K4b: shot_from è il punto da cui parte un colpo che le rocce fermano. Con una mappa, fra
+## i nemici a tiro risponde il più vicino che quel colpo raggiunge (fra loro, prima chi non è da
+## evitare); se nessuno, la risposta di sempre. Vector2.INF = la risposta di sempre. L'Occhiata non
+## è un proiettile: con least_omens non conta.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false,
+		shot_from: Vector2 = Vector2.INF) -> Vector2:
 	if least_omens:
 		return _omens.least_seen(point, max_distance)
 	var best: Vector2 = NO_ENEMY
@@ -1485,7 +1515,45 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 		if avoid_mark != 0 and dist_sq < clean_sq and _mark[i] != avoid_mark and _status[i] & avoid_bit == 0:
 			clean_sq = dist_sq
 			clean = _pos[i]
-	return clean if avoid_mark != 0 and clean.is_finite() else best
+	var answer: Vector2 = clean if avoid_mark != 0 and clean.is_finite() else best
+	if map_shape != null and shot_from.is_finite() and answer.is_finite():
+		return _nearest_reached(answer, point, max_distance * max_distance, min_sq, avoid_mark, avoid_bit, shot_from)
+	return answer
+
+
+# Il più vicino a point che un colpo da shot_from raggiunge. Quasi sempre è answer, la risposta di
+# sempre: allora costa un conto esatto. Se no si chiede agli altri a tiro, dal più vicino, fino a
+# config.shot_tests_most conti in tutto; se non ne raggiunge nessuno resta answer.
+func _nearest_reached(answer: Vector2, point: Vector2, max_sq: float, min_sq: float, avoid_mark: int, avoid_bit: int, shot_from: Vector2) -> Vector2:
+	if config.shot_tests_most <= 0 or _is_shot_reaching(shot_from, _pos.find(answer)):
+		return answer
+	# (distanza al quadrato, numero del nemico): in ordine, sono dal più vicino.
+	var clean := PackedVector2Array()
+	var others := PackedVector2Array()
+	for i: int in _count:
+		if _hp[i] <= 0.0 or (_m33a_on and _graft_left[i] > 0.0) or (not _spared.is_empty() and _spared[i] == 1) or _pos[i] == answer:
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq < min_sq or dist_sq >= max_sq:
+			continue
+		if avoid_mark != 0 and (_mark[i] == avoid_mark or _status[i] & avoid_bit != 0):
+			others.append(Vector2(dist_sq, i))
+		else:
+			clean.append(Vector2(dist_sq, i))
+	clean.sort()
+	others.sort()
+	clean.append_array(others)
+	for k: int in mini(clean.size(), config.shot_tests_most - 1):
+		var i: int = int(clean[k].y)
+		if _is_shot_reaching(shot_from, i):
+			return _pos[i]
+	return answer
+
+
+# Vero se un proiettile tirato da from al nemico i lo tocca prima che una roccia o il bordo lo fermi.
+func _is_shot_reaching(from: Vector2, i: int) -> bool:
+	var contact: float = _radius[i] + (projectile_config.radius if projectile_config != null else 0.0)
+	return map_shape.shot_end(from, _pos[i]).distance_to(_pos[i]) < contact
 
 
 ## Funzione di domanda: la posizione del nemico più forte (quello con più
@@ -2368,7 +2436,10 @@ func _end_defeat(i: int) -> void:
 
 # Vero per un élite sconfitto: a terra in attesa di sparire, o appena sparito
 # (vita 0). Il ciclo non lo muove, non lo mette nella griglia, non lo fa
-# attaccare né urtare, e non lo conta fra i nemici a tiro.
+# attaccare né urtare, e non lo conta fra i nemici a tiro. La stessa regola è scritta per esteso
+# in altri tre posti, tutti in _update_enemies, dove una chiamata a testa pesa: in cima al primo
+# giro, in cima a quello della folla, e nel terzo (al contrario) prima del contatto col domatore.
+# Chi la cambia qui la cambia anche lì.
 func _is_defeated_elite(i: int) -> bool:
 	return _hp[i] <= 0.0 and _elite_id[i] >= 0
 
@@ -3028,6 +3099,8 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 	if _shadow_material != null:
 		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
 		_shadow_material.set_shader_parameter(&"view_right", _facing_side)
+	if _silhouette_material != null:
+		_silhouette_material.set_shader_parameter(&"view_right", _facing_side)
 
 
 ## Da collegare al segnale shot_framed della camera: nella raffica il
@@ -3155,6 +3228,30 @@ func _build_shadows(material: ShaderMaterial) -> void:
 	shadows.material_override = _shadow_material
 	shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadows)
+
+
+# Le sagome viola di chi è coperto dalla mappa: un terzo disegno dello stesso MultiMesh, con la
+# stessa posa. Senza l'aspetto della mappa o le sue tabelle non nasce niente.
+func _build_silhouettes(material: ShaderMaterial) -> void:
+	_silhouette_material = FigureSilhouette.make_horde(map_shape, map_look)
+	if _silhouette_material == null:
+		return
+	for parameter: StringName in POSE_PARAMETERS + [&"eye_masks", &"eye_color"]:
+		_silhouette_material.set_shader_parameter(parameter, material.get_shader_parameter(parameter))
+	TerrainData.teach(terrain, _silhouette_material)
+	_silhouettes = MultiMeshInstance3D.new()
+	_silhouettes.name = "Silhouettes"
+	_silhouettes.multimesh = _multimesh
+	_silhouettes.material_override = _silhouette_material
+	_silhouettes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_silhouettes)
+
+
+## Da collegare al segnale silhouettes_toggled di SilhouetteKey (partita nel canyon): spegne o
+## riaccende le sagome dei nemici coperti dalla mappa.
+func on_silhouettes_toggled(shown: bool) -> void:
+	if _silhouettes != null:
+		_silhouettes.visible = shown
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -4403,8 +4500,10 @@ func _update_enemies(sim_delta: float) -> void:
 		_bar_near.fill(0)
 		_bar_hits.fill(0.0)
 	var terrified_now: PackedVector2Array = PackedVector2Array()
+	# Da qui in giù ciò che si guarda per ogni nemico (_is_defeated_elite, _haste_speed, _grown) è
+	# scritto per esteso, o chiamato solo se serve: una chiamata a testa pesa più del conto.
 	for i: int in _count:
-		if _is_defeated_elite(i):
+		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
 			# Fuori dalla griglia: nessuno lo urta e nessun colpo lo trova.
 			_vel[i] = Vector2.ZERO
@@ -4529,7 +4628,8 @@ func _update_enemies(sim_delta: float) -> void:
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
-		speed *= _haste_speed(i, sim_delta)
+		if _haste_left[i] > 0.0:
+			speed *= _haste_speed(i, sim_delta)
 		if _wind_left[i] > 0.0:
 			_wind_left[i] -= sim_delta
 			if to_target.dot(_wind_way[i]) < 0.0 and _status[i] & STATUS_TERROR == 0:
@@ -4758,14 +4858,24 @@ func _update_enemies(sim_delta: float) -> void:
 	var landed: PackedInt32Array = PackedInt32Array() if _elite_holds.is_empty() else _landed_elites(sim_delta)
 	var any_landed: bool = not landed.is_empty()
 	var besides: PackedInt32Array = PackedInt32Array([0, 1, cols - 1, cols, cols + 1])
+	# Contro un muro la pressione torna indietro: chi non può arretrare fa cedere l'altro, e chi
+	# cede a lui conta così nel fotogramma dopo. Una fila per fotogramma, e una in meno ogni volta:
+	# lontano dai muri la folla resta quella di sempre.
+	var any_cut: bool = obstacles != null and _any_cut
+	_any_cut = false
+	var cut: PackedByteArray = _cut
+	var cut_now: PackedByteArray = PackedByteArray()
+	if obstacles != null:
+		cut_now.resize(_cut.size())  # anche i posti messi da parte in fondo (HordePrey)
 	for i: int in _count:
-		if _is_defeated_elite(i):
+		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			continue  # non è nella griglia
 		var p: Vector2 = _pos[i]
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
 		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0) or (any_landed and landed.has(i)) or (any_held and held[i] == 1)
+		var i_cut: int = cut[i]
 		for beside: int in besides:
 			var j: int = next[i] if beside == 0 else head[cell + beside]
 			while j != -1:
@@ -4785,6 +4895,13 @@ func _update_enemies(sim_delta: float) -> void:
 					# arrivato), si sposta l'altro.
 					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0) or (any_landed and landed.has(j)) or (any_held and held[j] == 1)):
 						i_moves = not i_pinned
+					elif any_cut and (i_cut == 0) != (cut[j] == 0):
+						i_moves = i_cut == 0
+						var yielding: int = i if i_moves else j
+						var rows_left: int = maxi(i_cut, cut[j]) - 1
+						if rows_left > cut_now[yielding]:
+							cut_now[yielding] = rows_left
+							_any_cut = true
 					if i_moves:
 						_push[i] += shove
 					else:
@@ -4846,6 +4963,9 @@ func _update_enemies(sim_delta: float) -> void:
 	if _shadow_material != null:
 		_shadow_material.set_shader_parameter(&"anim_time", _anim_time)
 		_shadow_material.set_shader_parameter(&"tamer_position", target)
+	if _silhouette_material != null:
+		_silhouette_material.set_shader_parameter(&"anim_time", _anim_time)
+		_silhouette_material.set_shader_parameter(&"tamer_position", target)
 	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
 	var pop_scale: float = 1.0 / _pop_seconds if _pop_seconds > 0.0 else 0.0
 	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0
@@ -4853,8 +4973,10 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
+		var shoved := Vector2.ZERO  # quanto lo sposta la folla
 		if not downed and _pin_left[i] <= 0.0 and not (any_held and held[i] == 1) and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
-			p += _push[i] * push_share if not queues or queued[i] == 0.0 else (_push[i] * push_share).limit_length(queued[i])
+			shoved = _push[i] * push_share if not queues or queued[i] == 0.0 else (_push[i] * push_share).limit_length(queued[i])
+			p += shoved
 			# Passo M23: la folla non spinge nessuno dentro una barriera.
 			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
 				p = _barrier_after_push(i, p)
@@ -4864,7 +4986,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist_sq: float = from_tamer.length_squared()
 		# Un élite sconfitto non è più un nemico: non blocca il domatore, non lo
 		# colpisce e non conta fra quelli vicini, a schermo o il più forte.
-		if not _is_defeated_elite(i):
+		if _hp[i] > 0.0 or _elite_id[i] < 0:
 			# Il domatore è un ostacolo: nessuno gli entra dentro.
 			var contact: float = r + tamer_radius
 			if dist_sq < contact * contact:
@@ -4929,8 +5051,11 @@ func _update_enemies(sim_delta: float) -> void:
 				var step_sq: float = _step_from[i].distance_squared_to(p)
 				var clear: bool = p.x >= marks_left and p.x <= marks_right and p.y >= marks_top and p.y <= marks_bottom \
 						and marks[int((p.y - marks_top) / marks_cell + 0.5) * marks_cols + int((p.x - marks_left) / marks_cell + 0.5)] == 0
-				# Chi è a terra non fluttua: sta dove si cammina.
-				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
+				# Chi è a terra non fluttua: sta dove si cammina. Chi non si è mosso da dove la mappa
+				# l'ha già messo, per lo stesso genere, è ancora a posto.
+				if (not clear or step_sq > sure_step_sq) \
+						and not (step_sq == 0.0 and _judged_at[i] == p and _judged_as[i] == (JUDGED_FLOATS if _floats(i) and not downed else JUDGED_WALKS)) \
+						and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
 						and not _is_airborne(i):
 					var floats: bool = _floats(i) and not downed
 					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
@@ -4942,6 +5067,8 @@ func _update_enemies(sim_delta: float) -> void:
 					# costa. In campo aperto un lancio più corto di sure_step passa intero.
 					var from: Vector2 = _step_from[i]
 					var kept: Vector2
+					# Dove andrebbe, dopo il tetto: il solo tetto non è un ostacolo.
+					var landing: Vector2 = from + (p - from).limit_length(short_step if _knock[i] != Vector2.ZERO else thrown_step)
 					if downed and _floats(i) and not obstacles.is_free(from, false):
 						# Appena caduto sull'acqua: va a riva, e il contraccolpo finisce lì.
 						_knock[i] = Vector2.ZERO
@@ -4949,13 +5076,18 @@ func _update_enemies(sim_delta: float) -> void:
 						_bring_down(i, 0.0)
 						kept = _pos[i]
 					elif _knock[i] != Vector2.ZERO:
-						kept = obstacles.nearest_free(from + (p - from).limit_length(short_step), floats)
+						kept = obstacles.nearest_free(landing, floats)
 					else:
-						kept = obstacles.pushed_free(from, from + (p - from).limit_length(thrown_step), floats)
+						kept = obstacles.pushed_free(from, landing, floats)
+						if kept != landing and shoved != Vector2.ZERO and _is_push_cut(shoved, p - from, landing - from, landing - kept):
+							cut_now[i] = config.crowd_cut_rows
+							_any_cut = true
 					# Un contraccolpo accorciato finisce lì: non resta a spingere.
-					if _knock[i] != Vector2.ZERO and (p - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
+					if _knock[i] != Vector2.ZERO and (landing - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
 						_knock[i] = Vector2.ZERO
 					p = kept
+					_judged_at[i] = kept
+					_judged_as[i] = JUDGED_FLOATS if floats else JUDGED_WALKS
 			elif border != null and border.is_outside(p):
 				# Oltre la linea: il passo si rifà scivolandoci lungo, con la domanda esatta.
 				# È cara, quindi solo per chi finirebbe in una cella segnata; sulla griglia
@@ -4993,7 +5125,8 @@ func _update_enemies(sim_delta: float) -> void:
 		else:
 			defeated_lying += 1
 		var b: int = i * STRIDE
-		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
+		var grown: float = _grown(i) if _mutated[i] > 0 else 1.0  # Passo M34
+		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * grown
 		if _kind_is_sprite[_type[i]] == 0:
 			# I dischi non hanno le pose degli sprite: rinculano quando sono
 			# colpiti e scattano quando colpiscono, spostando tutto il disco.
@@ -5032,16 +5165,16 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_lying(i, p, left_share * left_share, sin(PI * left_share) * _fall_hop * 0.6)
 			else:
 				_write_look(i)
-				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * grown
 		elif _elite_id[i] >= 0:
 			# Un élite in volo (balzo) sale lungo il cartoncino, come i mostri.
-			var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i)
+			var high: float = _kind_draw_half[_type[i]] * grown + _elite_lift(i)
 			_buffer[b + 7] = _quad_basis.y.y * high
 			_buffer[b + 11] = p.y + up_z * high
 			if _slide_left[i] > 0.0:
 				_draw_slide(i, sim_delta)
 		else:
-			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * grown
 		# Passo M33a: sollevato dalla Corrente ascensionale (l'ombra lo segue).
 		if m33a and not downed and _lift_left[i] > 0.0:
 			_draw_lift(i, b, p)
@@ -5145,6 +5278,8 @@ func _update_enemies(sim_delta: float) -> void:
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 		if _purifying[i] == 1 and _return[i] == Return.NONE:
 			_write_purify(i, b)
+	if obstacles != null:
+		_cut = cut_now
 	# Passo M23: le spine di Hedgehog e i colpi presi dalle barriere.
 	if bar_count > 0:
 		_flush_barrier_hits()
@@ -5344,6 +5479,16 @@ func _pass_states() -> void:
 			state_passed.emit(passed[0], _pos[best], attack.attack_type.color)
 
 
+# Vero se di una spinta della folla la mappa ha lasciato passare meno di crowd_cut_below. `step` è
+# tutto il passo (con la strada fatta da solo), `landing` lo stesso dopo il tetto, `lost` quello che
+# la mappa ne ha tolto: alla spinta si conta solo la sua parte verso il muro, il resto è del passo.
+func _is_push_cut(push: Vector2, step: Vector2, landing: Vector2, lost: Vector2) -> bool:
+	var given: Vector2 = push * (landing.length() / step.length())
+	var depth: float = lost.length()
+	var into: float = given.dot(lost) / depth
+	return into > 0.0 and minf(depth, into) * into > (1.0 - config.crowd_cut_below) * given.length_squared()
+
+
 # Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
 # così i vivi restano tutti in fila all'inizio degli array.
 func _remove_dead() -> void:
@@ -5490,6 +5635,11 @@ func _copy_enemy(i: int, last: int) -> void:
 	_attack_timer[i] = _attack_timer[last]
 	_pop_left[i] = _pop_left[last]
 	_struck_tamer_at[i] = _struck_tamer_at[last]
+	# K4b: la spinta tagliata da un muro e il giudizio ricordato seguono il nemico.
+	_push[i] = _push[last]
+	_cut[i] = _cut[last]
+	_judged_at[i] = _judged_at[last]
+	_judged_as[i] = _judged_as[last]
 	var from: int = last * STRIDE
 	var to: int = i * STRIDE
 	for k: int in STRIDE:
@@ -5497,9 +5647,10 @@ func _copy_enemy(i: int, last: int) -> void:
 
 
 # Dove nasce un nemico largo radius: appena fuori dallo schermo. Su una mappa che dice dove sono
-# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se la strada fino al
-# domatore è troppo lunga: allora se ne tira un altro, e se non ne esce uno buono si tiene il
-# migliore visto. Senza una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
+# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se il giro per arrivare
+# dal domatore (dov'era quando si è cominciato a cercare la strada, non dov'è adesso) è troppo
+# lungo: allora se ne tira un altro, e se non ne esce uno buono si tiene il migliore visto. Senza
+# una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
 func _birth_point(radius: float, floats: bool) -> Vector2:
 	if map_shape == null or not map_shape.has_marks():
 		return _kept_free(_tamer_pos + _random_spawn_offset(), radius, floats)
@@ -5521,9 +5672,10 @@ func _birth_point(radius: float, floats: bool) -> Vector2:
 	return best
 
 
-# Quante volte la linea retta è lunga la strada da p al domatore. Dove la strada non si sa (la
-# ricerca non è pronta, o p è fuori dalla sua finestra) basta che la linea retta sia libera; se
-# no non si sa, e vale come troppo lunga.
+# Quante volte la linea retta è lunga la strada da p. Tutte e due arrivano a dov'era il domatore
+# quando la ricerca è cominciata, non a dov'è adesso (HordeField.detour). Dove la strada non si sa
+# (la ricerca non è pronta, o p è fuori dalla sua finestra) basta che sia libera la linea retta fino
+# a dov'è adesso; se no non si sa, e vale come troppo lunga.
 func _birth_detour(p: Vector2, floats: bool) -> float:
 	var detour: float = _field.detour(p, floats) if _field != null else INF
 	if detour == INF:
@@ -5967,6 +6119,10 @@ var _graft_power: PackedFloat32Array = PackedFloat32Array()  # quante volte il s
 var _graft_source: PackedInt32Array = PackedInt32Array()
 var _fuse_group: PackedInt32Array = PackedInt32Array()  # il blocco saldato (-1 = nessuno)
 var _fuse_offset: PackedVector2Array = PackedVector2Array()  # dove sta nel blocco, dal centro
+# Se dal suo posto il centro si vede (vedi _sees_center): la casella delle strade in cui stava il
+# centro e il genere, col segno meno se non si vede; 0 = non si sa. E i giri fatti dai blocchi.
+var _fuse_seen: PackedInt32Array = PackedInt32Array()
+var _fuse_looks: int = 0
 # I blocchi della Fusione: numero -> [centro, secondi che restano, velocità,
 # distanza dal domatore del più vicino (frame prima), fermo (frame prima),
 # pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame,
@@ -6033,6 +6189,7 @@ func _m33a_resize(capacity: int) -> void:
 	_graft_source.resize(capacity)
 	_fuse_group.resize(capacity)
 	_fuse_offset.resize(capacity)
+	_fuse_seen.resize(capacity)
 	_fuse_group.fill(-1)
 
 
@@ -6043,6 +6200,7 @@ func _m33a_reset(i: int) -> void:
 	_lift_left[i] = 0.0
 	_graft_left[i] = 0.0
 	_fuse_group[i] = -1
+	_fuse_seen[i] = 0
 
 
 func _m33a_copy(i: int, from: int) -> void:
@@ -6062,6 +6220,7 @@ func _m33a_copy(i: int, from: int) -> void:
 	_graft_source[i] = _graft_source[from]
 	_fuse_group[i] = _fuse_group[from]
 	_fuse_offset[i] = _fuse_offset[from]
+	_fuse_seen[i] = _fuse_seen[from]
 
 
 # Una reazione comincia a risolversi: la Fusione farà un blocco nuovo.
@@ -6260,6 +6419,7 @@ func _land(i: int) -> void:
 func _move_fuse_groups(sim_delta: float) -> void:
 	var fresh: Dictionary = {}
 	var obstacles: MapShape = _obstacles()
+	_fuse_looks += 1
 	for g: int in _fuse_groups.keys():
 		var group: Array = _fuse_groups[g]
 		group[1] -= sim_delta
@@ -6345,7 +6505,7 @@ func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeFie
 	var p: Vector2 = _pos[i]
 	var pace: float = _speed[i] * sim_delta
 	if p.distance_squared_to(place) > pace * pace and field != null \
-			and obstacles.reached(p, group[0], _floats(i)) != group[0]:
+			and not _sees_center(i, p, group[0], obstacles):
 		# Fra lui e il centro c'è un ostacolo: chi è avanti aspetta il blocco, chi è indietro fa la
 		# stessa strada, finché non si rivedono.
 		var way: float = field.way(p, group[9])
@@ -6358,6 +6518,17 @@ func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeFie
 				return group[8]
 	_pos[i] = p.move_toward(place, pace)
 	return group[8]
+
+
+# Vero se dal nemico saldato i si arriva dritti al centro del suo blocco. La domanda alla mappa è
+# cara, e il blocco va piano: la risposta vale per HordeField.REMEMBERED giri al più, non tutti
+# nello stesso, e finché il centro non cambia casella.
+func _sees_center(i: int, p: Vector2, center: Vector2, obstacles: MapShape) -> bool:
+	var floats: bool = _floats(i)
+	var key: int = (obstacles.route_index(center) + 1) * 2 + int(floats) + 1
+	if (_fuse_looks + i) % HordeField.REMEMBERED == 0 or absi(_fuse_seen[i]) != key:
+		_fuse_seen[i] = key if obstacles.reached(p, center, floats) == center else -key
+	return _fuse_seen[i] > 0
 
 
 # Dentro la nube di Vapore: una direzione che gira piano, diversa per ognuno.

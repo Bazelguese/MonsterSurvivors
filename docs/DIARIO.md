@@ -6461,6 +6461,15 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prove: tutti i movimenti di corpo e volto da quattro lati, sette giri degli incastri, prova con lo schermo (31), forni: 0 sbagliati.
 - Aperto: il suo giudizio, poi C3 (il duello); fps sul suo PC mai misurati.
 
+## 2026-12-28 — Canyon: il piano del passo K4b
+
+- Davide: "Unisci la PR 173" (il canyon a 20-70 è nel ramo principale) e "Vai continua allora" sul piano di K4b.
+- Letto il codice per le sei parti (tre ricerche: sagome, bersagli ed evocati, mucchio e radar). Cose che il piano tiene: solo colibrì, lemure e Needlestorm tirano colpi che le rocce fermano; gli evocati sono due mosse, tutte creature che corrono e mordono; il viola delle sagome è già nei dati della mappa; il radar non ha bisogno di sfornare niente.
+- Le sue risposte alle domande a scelta: tutto in una consegna; occhi rossi anche sulla sagoma; se nessuno è colpibile il mostro spara lo stesso; sì al punto di partenza del colpo in fondo a `nearest_enemy_position`.
+- Scritto `docs/superpowers/plans/2026-12-28-canyon-k4b-orda-sagome.md`: dieci compiti (attrezzi di misura, mucchio, tetto al costo, bersagli, evocati, spigolo, radar, prova del segno, sagome viola, prova generale) e nove proposte da fargli approvare.
+- Davide, lo stesso giorno: "Approvo il piano K4b". Si costruisce un compito alla volta, ognuno col suo revisore.
+- Aperto: il suo giudizio su K4a e sul 20-70 giocati; la riga di `docs/DESIGN.md` che dice ancora "il canyon resta a 35-50".
+
 ## 2026-12-28 — Il Padrone entra nella tana: la scena
 
 - Davide sulla tavola: "Il colpo non mi è chiaro, comunque direi che va bene, ricordati sempre di giocare con la telecamera, fare qualcosa di cinematografico, close up, grandi campi".
@@ -7467,3 +7476,24 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide** su E5c: "Unisci la pr, va bene". La PR 210 (corpo base, posa, cinque posti, guardaroba, duello e scene) è unita.
 - **Prima di unire** è stato preso l'ultimo ramo principale (la mossa da imparare provata sul campo) e sono state rifatte le prove che toccano sia i vestiti sia quella novità.
 - **Aperto**: gli fps sul PC di Davide con F1 in mezzo all'orda. Poi, quando vuole lui: come si trovano i pezzi, gli altri nove set.
+
+## 2026-12-29 — Canyon, K4b: il mucchio, i bersagli, gli evocati, il radar, le sagome viola
+
+- **Davide ha approvato il piano il 2026-12-28** ("Approvo il piano K4b"). Costruito in dieci compiti, ognuno col suo revisore. **Non l'ha ancora provato** (dal titolo, tasto N).
+- **Il mucchio:** la folla non si ammucchia più contro i muri. Chi è premuto contro la pietra fa cedere chi gli sta addosso, per 30 file al più. Nel controllo, 1000 nemici fermi al guado: il quadretto più pieno passa da 101 a 8. Davanti al guado resta una ressa di 8-10, che non cresce.
+- **I bersagli:** colibrì e lemure (rimbalzi compresi) e gli aghi di Needlestorm tirano al nemico più vicino che possono colpire; se le rocce li coprono tutti, al più vicino. Si guarda al massimo a 8 nemici per volta.
+- **Le creature evocate** girano attorno a massi, parete e torrente passando dai guadi, e lasciano la preda che non raggiungono o che è troppo lontana per la vita che resta loro.
+- **Il radar** disegna torrente coi guadi, parete e massi. Rifatto sopra il radar di pietra, arrivato dal ramo principale a metà lavoro. Colori provvisori.
+- **Le sagome viola:** i nemici nascosti si vedono, con gli occhi rossi. La prova del segno è riuscita: ora è la mappa a dire dove copre, anche per le sagome chiare. Il trattino chiaro sull'élite non c'è più (da 72 pixel al peggio a 0).
+- **Lo spigolo:** accanto ai guadi un passo corto poteva diventare quasi il doppio. Corretto per domatore, mostri ed evocati. **Non per i nemici**, al contrario di quanto diceva il piano: usano un altro conto, e accorciano al più di 0,22.
+- **Costruiti, misurati e tolti:** un tetto ai conti della folla e una regola per chi è lontanissimo. Non servivano.
+- **Costo:** il giro dell'orda costa meno di prima ovunque (dal 4 al 16% con 300, 1000 e 2000 nemici). Con 2000 nemici fermi un minuto al guado e poi in corsa: da 34,7 millesimi a 10,2. Il merito è di un conto comune alleggerito: la correzione del mucchio da sola costa il 5-9% in più.
+- **Nemici a schermo** rispetto alle colline: fra l'84% e il 107% in cinque posti su sei. Contro il torrente il 54% (in K4a il 67%): nel canyon sono quelli di prima, sulle colline ora ce ne sono di più. La regola delle nascite non è stata toccata.
+- **Senza mappa non cambia un numero:** sette impronte su otto uguali al ramo principale; l'ottava, le domande della mappa, è cambiata apposta per lo spigolo.
+- Prove: canyon 369 su 369, forno 26, vetrina 50, ostacoli 74, sagome di prova 48, brughiera 49 gruppi, colpi legati, élite, patto, mosse, linee, riserva, telecamere; partite automatiche intere in canyon e arena, breve in brughiera, coi menu. Nessun errore di script o di shader.
+- **Rossi che ci sono anche sul ramo principale:** `test_burst_camera -- --only=camera --part=1/2` (Skybolt in vista 0,37 s invece di 0,5), sempre; `test_mixed_moves` (due controlli) e `test_passives_horde -- --half=1` (Pesca a strascico), ogni tanto, con la stessa frequenza nei due rami. Non toccati.
+- **Difetto trovato, non corretto, anche questo già sul ramo principale:** se la telecamera gira mentre un élite battuto cade o rimpicciolisce accanto all'acqua, il corpo può finire dentro (al più di 1 unità). L'ha segnato il sorvegliante in due partite su diciotto.
+- **Aperto, per Davide:** l'élite battuto tornato piccolo non ha la sagoma viola (già chiesto); dove due nemici nascosti si sovrappongono si vedono gli occhi di uno solo; i colori del radar; gli fps con le sagome sul suo PC (F11). La scritta sopra l'élite battuto con la telecamera girata è un passo a parte. La riga di `docs/DESIGN.md` che dice "35-50" è ancora lì.
+- Scelte, misure e come provarla: `docs/superpowers/plans/2026-12-28-canyon-k4b-scelte-di-claude.md`. Il prossimo passo del canyon è K5.
+- **Unito il ramo principale una seconda volta, a lavoro finito** (554852fe: otto mostri nuovi, frutti, carte dove si gioca). Adattato: in `nearest_enemy_position` il punto da cui parte il colpo va dopo il parametro nuovo della falena; le mosse contate sono 133; le sagome viola si controllano anche sulle otto linee nuove, e chi tira anche sul barracuda (canyon 372 controlli su 372).
+- **Dopo l'unione:** senza mappa le impronte sono ancora sette uguali su otto; il giro dell'orda costa dal 4 al 9% in meno del ramo principale (300 e 2000 nemici al guado). Aperto: coi frutti, i colpi che saltano, inseguono, riappaiono, scattano dalla guardia o vengono da un compagno scelgono chi colpire senza guardare le rocce.
