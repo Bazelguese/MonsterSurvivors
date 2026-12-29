@@ -133,8 +133,12 @@ EDGE = [((4, 195), "head"), ((8, 209), "head"), ((30, 223), "head"), ((60, 229),
         ((110, 142), "chest"), ((140, 149), "body"), ((158, 168), "hips"), ((166, 190), "hips"), ((162, 206), "hips"), ((146, 222), "hips")]
 
 
+# Quanto resta grande la coda nei gesti in cui non lo regge da terra: intera frusterebbe a ogni mossa.
+CALM = {"morde": 0.7, "piomba": 0.7, "soffia": 0.7, "posa": 0.6, "chiama": 0.6, "incita": 0.55, "colpito": 0.65, "balza": 0.6, "esulta": 0.6, "trionfa": 0.6, "sussulta": 0.6}
+
+
 def clips():
     four = Four(BONES, hip=(141, 186), shoulder=(84, 212), middle=(114, 192))
     foot = h.Foot((157, 232), (99, 248), (156, 243))
     tail = h.Tail(BONES, TAIL, rig_hopper_scamp.SHAPES, high=[9, 10, 16, 30, 36, 28, 19])
-    return rig_hopper_scamp.clips(h.Hopper(four, BONES, {"tail": tail}, {"hn": foot, "hf": foot}), BONES, EDGE, SIZES)
+    return rig_hopper_scamp.clips(h.Hopper(four, BONES, {"tail": tail}, {"hn": foot, "hf": foot}, CALM), BONES, EDGE, SIZES)

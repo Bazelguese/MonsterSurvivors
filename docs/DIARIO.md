@@ -7577,3 +7577,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Come è fatto (sorgenti accanto, foto 31-32): un foglio sullo schermo per tinte e strappo, un muro invisibile appena dietro le figure per i raggi, e gli stessi sei punti dello strappo dati a creatura e orda.
 - Da fare costruendola: quello scritto nella voce della prima bozza, più creature più larghe o alte, occhi dalla parte opposta, e la palpebra viola che si vede sugli occhi rossi quando ringhia.
 
+## 2026-12-29 — Animazioni meno esagerate: il geco e gli altri
+
+- Davide: "il geco è troppo esagerato, le mani non hanno senso che ruotino così". La mano era girata seguendo il petto invece dell'avambraccio: ora segue il braccio e il polso si piega poco. Gesti e coda dei tre gechi più raccolti.
+- Misurati tutti i 162 mostri con lo stesso metro (attrezzo nuovo, `tools/rig_snap.gd`) e corretti Megattera 2, Calamaro 2, Vespa 2, i tre ratti canguro, Serpente 3 e Stella canestro 2. Regole in `docs/PIANO_SCHELETRI.md`, sezione 14.
+- Aperto: il giudizio di Davide sul video. Nessuno di questi mostri è ancora nel gioco: si guardano nella vetrina.
