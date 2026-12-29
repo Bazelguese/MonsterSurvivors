@@ -790,7 +790,7 @@ Stacca la coda e la attacca a un amico. Come con le macchine in panne.
 
 #### Barracuda
 
-Sì, livello 9 nuovo
+Sì, livello 10 nuovo
 
 Le bobine cariche le ha già: basta un contatto.
 

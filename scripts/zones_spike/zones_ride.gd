@@ -185,6 +185,8 @@ func on_charge_changed(active: bool) -> void:
 	_charging = active
 	if active and _mounted < 0:
 		_mount_any()
+	elif not active and _mounted >= 0 and not _is_mount(_mounted):
+		dismount()
 	if _mounted >= 0:
 		_set_momentum(_momentum)
 
@@ -209,6 +211,9 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 
 func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_stages = stages
+	# Diventato bozzolo mentre lo cavalcava.
+	if _mounted >= 0 and not _charging and not _is_mount(_mounted):
+		dismount()
 
 
 ## Da ZonesRoads: su una strada libera lo slancio è pieno da subito.
@@ -266,6 +271,8 @@ func _choose(place: int) -> void:
 		_forget_climb()  # ripremuto a metà: ci ha ripensato
 	elif _hostile:
 		refused.emit("In terra nemica si combatte a piedi")
+	elif not _is_mount(monster):
+		refused.emit("È un bozzolo: non può portarti")
 	elif not _can_carry(monster):
 		refused.emit("È a terra: non può portarti")
 	else:
@@ -281,11 +288,23 @@ func _forget_climb() -> void:
 
 
 func _can_carry(monster: int) -> bool:
-	return _playing and not _down.has(monster)
+	return _playing and not _down.has(monster) and (_is_mount(monster) or _charging)
 
 
-# Il primo in campo che può portare il domatore.
+# Se a questo stadio si può cavalcare (nella grande carica, se non c'è altro, chiunque).
+func _is_mount(monster: int) -> bool:
+	if monster >= _squad.size() or monster >= _stages.size() or _squad[monster] == null or _squad[monster].stages.is_empty():
+		return true
+	return _squad[monster].stages[_stages[monster]].can_carry
+
+
+# Il primo in campo che può portare il domatore; chi non è fatto per farlo, solo se è l'unico.
 func _mount_any() -> void:
+	for place: int in PLACES:
+		var steed: int = place if _team.is_empty() and place < _count else (_team[place] if place < _team.size() else -1)
+		if steed >= 0 and _is_mount(steed) and _can_carry(steed):
+			_mount(steed)
+			return
 	for place: int in PLACES:
 		var monster: int = place if _team.is_empty() and place < _count else (_team[place] if place < _team.size() else -1)
 		if monster >= 0 and _can_carry(monster):

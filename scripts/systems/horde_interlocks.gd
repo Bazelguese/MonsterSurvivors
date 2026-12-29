@@ -231,19 +231,11 @@ func bumped(i: int) -> void:
 	var source: int = _horde._hit_source
 	var by: TechniqueData = _horde._hit_technique
 	_horde._set_hitter(_horde._confuse_source[i], null)
-	var stagger_max: int = _horde._kind_stagger_hits[_horde._type[i]]
-	if stagger_max > 0:
+	if _horde._kind_stagger_hits[_horde._type[i]] > 0:
 		# Un élite non cade per così poco: una tacca di Squilibrio.
 		_bump[i] = _config.elite_bump_seconds
 		_bumps = true
-		_horde._stagger[i] += 1
-		if _horde._stagger[i] >= stagger_max:
-			_horde._stagger[i] = 0
-			_horde.elite_knocked_down.emit(_horde._elite_id[i], _horde._pos[i])
-			_horde._lay_down(i)
-	else:
-		_horde._lay_down(i)
-		_horde._report_knockdowns(1)
+	_horde._topple(i)
 	_horde._hit_source = source
 	_horde._hit_technique = by
 
@@ -323,7 +315,7 @@ func _count_states() -> void:
 		if _horde._hp[i] <= 0.0 or _horde._status[i] == 0:
 			continue
 		var status: int = _horde._status[i]
-		var inside: bool = _horde._aim_active and _horde._inside_area(i, _horde._aim_shape, _horde._aim_a, _horde._aim_direction, _horde._aim_length, _horde._aim_size, _horde._aim_half_angle)
+		var inside: bool = _horde._aim_active and _horde.aim_covers(i)
 		for state: State in _elements:
 			if status & _horde._state_bit(state) == 0:
 				continue

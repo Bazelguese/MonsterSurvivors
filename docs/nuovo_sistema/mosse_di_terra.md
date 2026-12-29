@@ -365,7 +365,7 @@ Si lascia cadere seduto, e trema tutto.
 
 #### Sfinge
 
-Sì, livello da decidere la scheda dice no
+Sì, livello 9 la scheda dice no
 
 Allo stadio 1 ha un blocco di pietra al posto della criniera: dove cade, si sente. La scheda la escludeva solo perché deve stare vicino al domatore.
 

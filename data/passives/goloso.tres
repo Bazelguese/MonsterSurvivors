@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Goloso"
+description = "La sua mossa toglie uno stato a chi colpisce ed è di nuovo pronta. Una volta per raffica."
+duel_text = "la sua mossa toglie uno stato al boss e non costa Focus. Una volta per giro."
+effect = 30

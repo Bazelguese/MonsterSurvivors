@@ -302,7 +302,7 @@ func _tell(k: int, shown: float) -> void:
 	var x: float = _monster_x(k)
 	var lit: float = lerpf(0.42, 1.0, _light[k])
 	_centered(data.name_at(0), Vector2(x, config.monsters_y + 88.0), 66, Color(BONE, shown * lit))
-	_small("%s, %s" % [data.primary_type.display_name, data.role.to_lower()], Vector2(x, config.monsters_y + 130.0), 28, Color(ElectricUi.vivid(data.primary_type.color), shown * lit))
+	_small("%s, %s" % [data.element_words(), data.role.to_lower()], Vector2(x, config.monsters_y + 130.0), 28, Color(ElectricUi.vivid(data.primary_type.color), shown * lit))
 	for row: int in _pitches[k].size():
 		_small(_pitches[k][row], Vector2(x, config.monsters_y + 172.0 + 33.0 * row), PITCH_SIZE, Color(BONE, 0.85 * shown * lit))
 

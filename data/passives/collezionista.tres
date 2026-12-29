@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Collezionista"
+description = "Un nemico con tre stati diversi addosso va a terra. Una volta sola per nemico."
+duel_text = "il terzo stato diverso avvicina il boss alla caduta. Una volta, finché non cade."
+effect = 48
+duel_count = 3

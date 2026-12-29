@@ -843,7 +843,7 @@ Il pelo carico lascia la scossa dove passa.
 
 #### Barracuda
 
-Sì, livello 6 nuovo
+Sì, livello 7 nuovo
 
 Spara dritto, e il filo gli resta davanti a proteggerlo.
 

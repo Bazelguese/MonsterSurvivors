@@ -14,7 +14,7 @@ const Part := DuelInterventionPart.Kind
 const LASTING: PackedInt32Array = [Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.HEAL_LATER, Kind.FLOOD]
 const TRAPS: PackedInt32Array = [Kind.TRAP, Kind.HIT_TOLL]
 const HEALING: PackedInt32Array = [Kind.HEAL, Kind.HEAL_LATER, Kind.HEAL_THINGS, Kind.FEED, Kind.DRAIN, Kind.REWIND, Kind.TAKE_CHARGES]
-const PROTECTING: PackedInt32Array = [Kind.BARRIER, Kind.SOAK, Kind.GUARD, Kind.SHIELD, Kind.TAUNT]
+const PROTECTING: PackedInt32Array = [Kind.BARRIER, Kind.SOAK, Kind.GUARD, Kind.SHIELD, Kind.TAUNT, Kind.STEP_IN]
 ## I potenziamenti che durano a giri, e quelli che valgono per una mossa.
 const BOOSTS_ROUNDS: PackedInt32Array = [Kind.BOOST, Kind.DISCOUNT, Kind.SECOND_WIND]
 const BOOSTS_MOVES: PackedInt32Array = [Kind.CHEER, Kind.HONE, Kind.PASS_STATE, Kind.KEEP_NOTCHES, Kind.NEXT_MATE]
@@ -167,6 +167,8 @@ func _say(lock: InterlockData, text: String) -> String:
 func start(locks: Array[InterlockData]) -> void:
 	for lock: InterlockData in locks:
 		if lock.state == State.UNBALANCED or lock.state == State.CHARGED:
+			# Questi due li raccontano la caduta e la scarica; per l'enigma valgono.
+			duel._riddles.locked()
 			continue
 		_used[lock.state] = duel._states.round
 		if lock.state == State.CONFUSED:
@@ -177,6 +179,7 @@ func start(locks: Array[InterlockData]) -> void:
 
 func _tell(lock: InterlockData) -> void:
 	duel.interlock_worked.emit(lock)
+	duel._riddles.locked()
 
 
 ## Bruciatura e Movimento: uno strato in più, se dopo la mossa brucia ancora.

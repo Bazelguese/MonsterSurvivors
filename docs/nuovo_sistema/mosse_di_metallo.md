@@ -960,7 +960,7 @@ L’acciaio imbullonato ce l’ha addosso: ne mette un po’ anche agli altri.
 
 #### Scarabeo
 
-Sì, livello da decidere la scheda dice no
+Sì, livello 9 la scheda dice no
 
 È tutto corazza. La scheda lo escludeva perché doveva stare vicino al domatore, ma questa si dà anche da lontano.
 

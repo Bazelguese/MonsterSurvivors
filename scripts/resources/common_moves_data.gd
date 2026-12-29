@@ -9,6 +9,10 @@ extends Resource
 @export var entries: Array[MoveEntry] = []
 
 
+func has(move: TechniqueData) -> bool:
+	return entries.any(func(entry: MoveEntry) -> bool: return entry != null and entry.move == move.source_file())
+
+
 ## Le mosse che un mostro di livello level può avere; from: solo da questo livello in su.
 func moves_at(level: int, from: int = 0) -> Array[TechniqueData]:
 	var list: Array[TechniqueData] = []

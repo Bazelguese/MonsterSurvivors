@@ -30,11 +30,11 @@
 [ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="n7_tail"]
 
 [ext_resource type="Resource" path="res://data/moves/metal/whetstone.tres" id="mix_whetstone"]
+
+[ext_resource type="Resource" path="res://data/moves/metal/shrapnel.tres" id="mix_shrapnel"]
 [ext_resource type="Resource" path="res://data/passives/pesca_a_strascico.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/provocatore.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/ne_vado_ghiotto.tres" id="passive_3"]
-
-[ext_resource type="Resource" path="res://data/moves/metal/shrapnel.tres" id="mix_shrapnel"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -158,12 +158,12 @@ evolution_level = 5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
-face_rect = Rect2(4, 84, 130, 126)
+face_rect = Rect2(0, 112, 120, 122)
 display_name = "Fortezzuga"
 sprite = ExtResource("8")
 rig = "res://data/rig/tartaruga_3.tres"
 sprite_size = 2.2
-saddle_point = Vector2(0.52, 0.42)
+saddle_point = Vector2(0.51, 0.41)
 behavior = 11
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])

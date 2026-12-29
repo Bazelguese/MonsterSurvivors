@@ -346,12 +346,14 @@ func _ready() -> void:
 	_giant.stagger_changed.connect(func(hits: int, maximum: int) -> void: _log("tacche %d/%d, focus %.0f" % [hits, maximum, _focus]))
 	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
 		if active:
-			await _wait(PRIZE_SHOW_SECONDS)
-			await _key(KEY_1)
-			# Col Seme testardo c'è anche la pagina del segno.
-			await _wait(PRIZE_SHOW_SECONDS)
-			if ($Main/ZonesLairScreen as ZonesLairScreen).is_marking():
-				await _key(KEY_1))
+			# Le scritte entrano dopo che si è guardata la soglia; col Seme testardo c'è anche la pagina del segno.
+			var screen: ZonesLairScreen = $Main/ZonesLairScreen
+			for page: int in 2:
+				await _wait(PRIZE_SHOW_SECONDS)
+				while screen.is_open() and not screen.is_ready_to_pick():
+					await _wait(0.1)
+				if screen.is_open():
+					await _key(KEY_1))
 	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
 	_moor_horde.place_hit.connect(func(count: int) -> void: _place_hits += count)
