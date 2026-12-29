@@ -398,6 +398,7 @@ func walk(speed: float) -> void:
 ## Le facce della testa rimasta a terra sbattono: il resto non molla.
 func flinch(at_point: Vector3) -> void:
 	_choir.knock(at_point + Vector3.UP * 3.0)
+	_choir.paint(&"flash_at", Vector4(at_point.x, at_point.y, at_point.z, fighter.head_flash))
 
 
 # Nella tana si sposta strisciando: non smette di fare quello che stava facendo (alzare la testa da terra), e se

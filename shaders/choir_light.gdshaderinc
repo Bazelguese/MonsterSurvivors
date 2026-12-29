@@ -16,6 +16,9 @@ uniform float rim_from = 0.35;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec3 flash_color = vec3(1.0);
 uniform float flash = 0.0;
+// Il lampo si accende solo attorno a questo punto del mondo, largo w (0 = dappertutto): nella tana è così
+// grande che tutto acceso sbianca lo schermo.
+uniform vec4 flash_at = vec4(0.0);
 uniform float gone = 0.0;
 uniform float eye_glow = 1.0;
 
@@ -46,8 +49,12 @@ bool choir_gone(vec2 pixel, vec3 at, mat4 to_view) {
 }
 
 // Il colore finito, con quello che gli succede nel duello. burst = la luce degli effetti lì.
-vec3 choir_shown(vec3 color, vec3 paint, vec3 burst) {
-	return mix((color + burst * (0.25 + paint * 1.4)) * tint.rgb, flash_color, clamp(flash, 0.0, 1.0));
+vec3 choir_shown(vec3 color, vec3 paint, vec3 burst, vec3 at, mat4 to_view) {
+	float struck = clamp(flash, 0.0, 1.0);
+	if (struck > 0.0 && flash_at.w > 0.0) {
+		struck *= 1.0 - smoothstep(flash_at.w * 0.5, flash_at.w, length(at - (to_view * vec4(flash_at.xyz, 1.0)).xyz));
+	}
+	return mix((color + burst * (0.25 + paint * 1.4)) * tint.rgb, flash_color, struck);
 }
 
 vec3 choir_lit(vec3 paint, vec3 n, vec3 view, mat4 to_view) {

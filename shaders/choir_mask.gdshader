@@ -51,5 +51,5 @@ void fragment() {
 	vec3 lit = choir_lit(base, normalize(NORMAL), normalize(VIEW), VIEW_MATRIX);
 	// Accendendosi cresce solo il rosso: gli occhi non diventano mai gialli o bianchi.
 	vec3 eye = paint.rgb * eye_boost * vec3(gaze * eye_glow, min(gaze, 1.0), min(gaze, 1.0));
-	ALBEDO = choir_shown(mix(lit, eye, glows), base, burst * (1.0 - glows));
+	ALBEDO = choir_shown(mix(lit, eye, glows), base, burst * (1.0 - glows), VERTEX, VIEW_MATRIX);
 }

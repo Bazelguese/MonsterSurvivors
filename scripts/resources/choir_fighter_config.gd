@@ -31,6 +31,8 @@ extends Resource
 @export var lair_moves: Dictionary[StringName, StringName] = {}
 ## A che parte del corpo (0-1) sta la testa che batte a terra.
 @export var head_at: float = 0.96
+## Quanto è largo, attorno alla testa colpita, il lampo della mossa che la prende (unità): il resto del corpo non si accende.
+@export var head_flash: float = 4.5
 ## Quanti gradi di giro valgono come un'unità di strada: anche voltandosi striscia.
 @export var creep_degrees: float = 12.0
 ## Se in un fotogramma si sposta più di così (unità) è uno stacco, non strada.

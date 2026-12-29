@@ -26,5 +26,5 @@ void fragment() {
 		discard;
 	}
 	vec3 paint = texture(cloth, UV).rgb * (FRONT_FACING ? 1.0 : inside);
-	ALBEDO = choir_shown(choir_lit(paint, normalize(NORMAL), normalize(VIEW), VIEW_MATRIX), paint, burst);
+	ALBEDO = choir_shown(choir_lit(paint, normalize(NORMAL), normalize(VIEW), VIEW_MATRIX), paint, burst, VERTEX, VIEW_MATRIX);
 }
