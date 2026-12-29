@@ -524,7 +524,8 @@ func _paint_tamer_face(setup: DuelSetup) -> void:
 	if face != null:
 		mine.worn_face = face
 		mine.worn_eyes = view.eyes
-		_changed()
+		# Se l'allarme è già acceso, il suo riquadro ha ancora il volto di prima.
+		on_prey_changed(state.prey)
 	view.queue_free()
 
 

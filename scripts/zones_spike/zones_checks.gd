@@ -742,7 +742,8 @@ func _prize_checks() -> void:
 	await _pick_move(0)
 	_check("coi posti pieni si chiede quale lascia", $Main/LearnMoveScreen.shown_page() != "" and _time.sim_speed == 0.0, $Main/LearnMoveScreen.shown_page())
 	_moves.on_refuse_chosen()
-	await _frames(5)
+	# La telecamera torna su, e poi si gioca (CardScene).
+	await _frames(30)
 	_check("se la rifiuta il premio resta", _prizes.state_of(2) == ZonesPrizes.State.LIT and _time.sim_speed == 1.0 and _hud.news() == "Mossa rifiutata", _hud.news())
 	await _pick_move(0)
 	var gone: TechniqueData = null
@@ -750,7 +751,8 @@ func _prize_checks() -> void:
 		if not _squad.monsters[0].is_signature(move):
 			gone = move
 	_moves.on_replace_chosen(gone)
-	await _frames(5)
+	# La telecamera torna su, e poi si gioca (CardScene).
+	await _frames(30)
 	_check("presa al posto di un'altra, il premio è finito", _knows(0, wanted) and not _knows(0, gone) and _prizes.state_of(2) == ZonesPrizes.State.TAKEN)
 	var lost: Array = []
 	_moves.gift_moves_listed.connect(func(forgotten: Array, _coming: Array) -> void: lost.assign(forgotten[0]), CONNECT_ONE_SHOT)
@@ -767,6 +769,11 @@ func _light_up(index: int) -> void:
 
 
 func _pick_move(monster: int) -> void:
+	# Dopo una scena il premio si può prendere quando la telecamera è tornata.
+	for n: int in 200:
+		if _prizes._prompt >= 0:
+			break
+		await _frames(1)
 	await _key(KEY_E)
 	await _frames(25)
 	await _key([KEY_1, KEY_2, KEY_3][monster])

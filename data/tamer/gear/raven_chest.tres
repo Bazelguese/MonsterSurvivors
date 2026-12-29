@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearPieceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_piece_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/tamer/gear/raven_chest.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/raven_chest.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+slot = 2
+family = &"raven"
+title = "Corvo: busto"
+model = ExtResource("2")
+cloth = ExtResource("3")
+closed_back = false
+needs = [[{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("raven")}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver", "hat", "hood", "stag")}], [{1: PackedStringArray("hat")}], [{1: PackedStringArray("hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("diver")}], [{1: PackedStringArray("diver")}], [{1: PackedStringArray("hood", "stag")}], [{1: PackedStringArray("raven")}], [{1: PackedStringArray("hat")}]]

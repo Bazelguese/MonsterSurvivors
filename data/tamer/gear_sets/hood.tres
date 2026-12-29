@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GearSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_hood.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hood_head.png" id="head"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_hood_shoulders.png" id="shoulders"]
+
+[resource]
+script = ExtResource("1")
+id = &"hood"
+title = "Cappuccio"
+phrase = "Il cappuccio di sempre."
+color = Color(0.490, 0.541, 0.612, 1)
+face = ExtResource("face")
+of_class = true
+families = Array[StringName]([&"hood", &"hood", &"hat", &"hat", &"hat"])
+names = PackedStringArray("Cappuccio", "Mantellina", "", "", "")
+phrases = PackedStringArray("Tirato basso. Da fuori si vedono solo due occhi accesi.", "Stoffa pesante che scende fino ai gomiti e tiene fuori la pioggia.", "", "", "")
+pictures = Array[Texture2D]([ExtResource("head"), ExtResource("shoulders"), null, null, null])

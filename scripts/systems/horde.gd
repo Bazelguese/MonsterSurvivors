@@ -637,6 +637,8 @@ var _view_turn: float = 0.0
 ## dell'evoluzione, dove vale anche per chi gli sta proprio addosso.
 const FRONT_GAP: float = 0.3
 const STAGE_FRONT_GAP: float = -0.7
+const TRIAL_FRONT_GAP: float = 0.25
+const TRIAL_CLEAR: float = 0.75
 var _burst_amount: float = 0.0
 var _burst_target: float = 0.0
 var _sim_speed: float = 1.0
@@ -3080,6 +3082,40 @@ func on_stage_framed(points: PackedVector2Array, pad: float) -> void:
 			if _flash_left[i] > 0.0:
 				_flash_left[i] = 0.0
 				_write_look(i)
+
+
+## Chi c'è adesso: dov'è, e che numero ha. Parte subito, dentro on_crowd_wanted.
+signal crowd_told(places: PackedVector2Array, numbers: PackedInt32Array)
+
+
+## Da collegare al segnale crowd_wanted di CardScene (la mossa da imparare, a gioco fermo).
+func on_crowd_wanted() -> void:
+	var places: PackedVector2Array = PackedVector2Array()
+	var numbers: PackedInt32Array = PackedInt32Array()
+	for i: int in _count:
+		if _hp[i] > 0.0:
+			places.append(_pos[i])
+			numbers.append(i)
+	crowd_told.emit(places, numbers)
+
+
+## Da collegare al segnale crowd_flashed di CardScene: questi lampeggiano, gli altri no. Solo da vedere.
+func on_crowd_flashed(numbers: PackedInt32Array) -> void:
+	for i: int in _count:
+		var lit: bool = numbers.has(i)
+		if lit != (_flash_left[i] > 0.0):
+			_flash_left[i] = maxf(_flash_seconds, 0.01) if lit else 0.0
+			_write_look(i)
+
+
+## Da collegare al segnale trial_framed di CardScene: come nella scena dell'evoluzione, ma chi sta dietro o attorno
+## al bersaglio resta intero, perché il colpo si deve vedere su di loro.
+func on_trial_framed(points: PackedVector2Array, pad: float) -> void:
+	# Il primo punto è dove sta il mostro, l'ultimo dove lo porta la mossa: anche lì deve vedersi.
+	on_stage_framed(PackedVector2Array([points[0], points[-1]]) if not points.is_empty() else points, pad * 0.3)
+	if _material != null:
+		_material.set_shader_parameter(&"front_gap", TRIAL_FRONT_GAP)
+		_material.set_shader_parameter(&"clear_radius", TRIAL_CLEAR)
 
 
 # Trasparenza e segni della raffica si accendono e si spengono piano (tempo vero).
