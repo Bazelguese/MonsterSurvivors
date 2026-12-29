@@ -7583,6 +7583,19 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Come è fatto (sorgenti accanto, foto 31-32): un foglio sullo schermo per tinte e strappo, un muro invisibile appena dietro le figure per i raggi, e gli stessi sei punti dello strappo dati a creatura e orda.
 - Da fare costruendola: quello scritto nella voce della prima bozza, più creature più larghe o alte, occhi dalla parte opposta, e la palpebra viola che si vede sugli occhi rossi quando ringhia.
 
+## 2026-12-29 — Frutti: due piani da approvare ("Fai entrambi")
+
+- **Scritti**, non costruito niente: i frutti per montone, scorpione, pipistrello e axolotl (`docs/superpowers/plans/2026-12-29-frutti-gli-ultimi-quattro-mostri.md`) e i 45 modelli in 3D, prima otto da giudicare e poi gli altri 37 (`docs/superpowers/plans/2026-12-29-frutti-f4-i-modelli.md`).
+- Aperto: l'ok di Davide su tutti e due.
+
+## 2026-12-29 — Frutti: gli ultimi quattro mostri e i primi otto modelli ("Sì")
+
+- **Montone, scorpione, pipistrello e axolotl mangiano i frutti**, nell'orda e nel duello: ora li mangiano tutti e venti i mostri. Montone e pipistrello corrono addosso anche coi frutti; il boccone dell'axolotl tira ancora verso di lui.
+- **I primi otto frutti in 3D**, con la vetrina (`scenes/tests/test_attack_fruits.tscn`) e la foto nel pannello F5.
+- Una revisione indipendente ha trovato due difetti veri (montone e pipistrello correvano troppo lontano con Trapera e Camamelonte; con Dattilografo il pipistrello non rapiva più) e qualche piccolezza: corretti, ognuno con la sua prova.
+- Senza frutti la partita è identica a prima (impronte dell'orda e duello uguali al ramo principale).
+- Giudizio di Davide, 2026-12-29, sui quattro mostri e sullo stile dei modelli: "Mi piace". Aperto: gli altri 37 modelli (ora si possono fare); gli alberi (F5) e il bilanciamento (F6) vogliono un suo sì.
+
 ## 2026-12-29 — Il quarto gruppo di mostri è nel gioco (da giudicare giocando)
 
 - Cavalluccio (Galoppino, Frondimare, Algiardino), cervo (Muschietto, Cervolto, Ramofolgore), scoiattolo volante (Scossetto, Planello, Cumulone) e clamidosauro (Collarino, Sventolo, Solecorsa): pagina approvata da Davide ("Va bene"). Otto firme, dodici passive, una mossa di corpo nuova (Hoist); nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 24, le mosse 152.

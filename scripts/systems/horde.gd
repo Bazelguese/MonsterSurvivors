@@ -1727,7 +1727,8 @@ func _land_shot(best: int, center: Vector2, attack: AttackInfo) -> void:
 		_mark_from(best, mark, attack)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
-		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack, rooted)
+		away = away.normalized() if away.length_squared() > 0.0001 else Vector2.UP
+		_push_away(best, away if not attack.tugs_to.is_finite() else _tugged(best, attack), attack, rooted)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
@@ -2016,6 +2017,12 @@ func status_of(i: int) -> int:
 	return _status[i] if i >= 0 and i < _count else 0
 
 
+# Verso dove, e quanto (da 0 a 1 della spinta), il nemico i va da chi se lo tira addosso.
+func _tugged(i: int, attack: AttackInfo) -> Vector2:
+	var way: Vector2 = attack.tugs_to - _pos[i]
+	return (way.limit_length(maxf(way.length() - TUG_ROOM, 0.0)) / attack.knockback).limit_length(1.0)
+
+
 # Spinge il nemico i (vivo, non inchiodato) verso away di attack.knockback.
 # Radici profonde: se il colpo ce l'ha e il nemico era sui rovi dello stesso
 # autore (punto dai rovi della lumaca da poco) già prima di questo colpo
@@ -2027,7 +2034,10 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		return
 	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
 		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
-	_knock[i] = away * attack.knockback * _knock_taken(i)
+	var push: Vector2 = away * attack.knockback * _knock_taken(i)
+	if attack.trace != null and attack.tugs_to.is_finite() and _knock[i].length_squared() > push.length_squared():
+		return  # il risucchio continuo non taglia la spinta di un compagno
+	_knock[i] = push
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
 
@@ -3579,9 +3589,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				# Rogue Wave: tutti nello stesso punto davanti al mostro.
 				away = (a + direction * attack.knockback - _pos[i]) / attack.knockback
 			if attack.tugs_to.is_finite():
-				var way: Vector2 = attack.tugs_to - _pos[i]
-				away = way.limit_length(maxf(way.length() - TUG_ROOM, 0.0)) / attack.knockback
-				away = away.limit_length(1.0)
+				away = _tugged(i, attack)
 			if attack.twist != null:
 				away = _mixed.steer(i, away, attack, a, b, direction)
 			_push_away(i, away, attack, rooted)

@@ -49,6 +49,8 @@ extends Resource
 @export var seek_ahead: float = 3.0
 @export var seek_aside: float = 1.5
 @export var seek_sight: float = 4.0
+## Con tanti colpi in volo (crowd) chi insegue guarda dove andare solo ogni tante unità.
+@export var seek_every: float = 1.0
 ## Chi rimbalza e non trova nessun altro torna indietro storto di tanto (radianti).
 @export var bounce_slant: float = 0.6
 ## In guardia: a chi si avvicina tanto al domatore scattano addosso, uno ogni guard_gap secondi.
