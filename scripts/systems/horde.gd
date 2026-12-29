@@ -111,6 +111,21 @@ signal crowd_felt(monster: int, brushed: int, around: int, ahead: int)
 signal enemy_hurled(from: Vector2, to: Vector2, seconds: float)
 ## Il mostro source, che ha Fischio d'inizio, ha fatto cadere qualcuno in at.
 signal felled_by(source: int, at: Vector2)
+## Dove sono i mucchietti di cenere e per quanto restano, quando cambia (HordeAsh); e quelli che una
+## mossa ha fatto fiorire.
+signal ash_told(positions: PackedVector2Array, lasting: PackedFloat32Array)
+signal ash_bloomed(positions: PackedVector2Array, technique: TechniqueData, source: int)
+## La preda del mostro (INF = non ne ha), quanto è alta, e se è un'altra da prima (HordeScent).
+signal scent_told(monster: int, at: Vector2, height: float, fresh: bool)
+## Il mostro source ha colpito la preda di monster; e la preda è caduta (source e technique di chi).
+signal prey_struck(monster: int, source: int)
+signal prey_fell(monster: int, source: int, technique: TechniqueData)
+## Uno di noi: chi sta attorno alla preda l'ha morsa.
+signal pack_bit(at: Vector2, radius: float)
+## Hot Air: dov'è adesso chi rimbalza e quanto è sollevato, ogni rimbalzo, e dove si ferma.
+signal balloon_moved(source: int, at: Vector2, lift: float)
+signal balloon_bounced(at: Vector2, attack: AttackInfo)
+signal balloon_ended(source: int, at: Vector2)
 ## Feast ha preso nemici già a terra: torna share della vita massima al mostro
 ## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
 signal fallen_fed(source: int, share: float, both: bool)
@@ -523,6 +538,12 @@ var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
 var _sowing: HordeSeeds  # i semi e i fiori del leone
 var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri nuovi
 var _crowd: HordeCrowd  # il quarto gruppo: sfiorati, stati portati dal vento, Hoist
+var _ash: HordeAsh  # la cenere dell'upupa
+var _scent: HordeScent  # la preda della formica
+var _balloon: HordeBalloon  # i rimbalzi del pesce palla
+# Breccia: il colpo che si sta dando vale come su una debolezza; e se l'ultimo l'ha trovata.
+var _breached: bool = false
+var _at_weak: bool = false
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -990,6 +1011,9 @@ func _ready() -> void:
 	_boned = HordeBones.new(self)
 	_notes = HordeNotes.new(self, slots)
 	_crowd = HordeCrowd.new(self)
+	_ash = HordeAsh.new(self)
+	_scent = HordeScent.new(self, slots)
+	_balloon = HordeBalloon.new(self)
 	_sowing = HordeSeeds.new(self, slots)
 	_prey = HordePrey.new(self)
 	if interlocks_config != null:
@@ -1282,6 +1306,8 @@ func _process(delta: float) -> void:
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
 	_crowd.advance(delta * _sim_speed)
+	_balloon.advance(delta * _sim_speed)
+	_ash.advance(delta * _sim_speed)
 	_heat.tell(delta)
 	_sowing.advance(delta * _sim_speed)
 	_notes.tell()
@@ -1416,6 +1442,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_fruits.born(i)
 		_omens.born(i)
 		_notes.born(i)
+		_scent.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1805,7 +1832,17 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		attack.reap.spots.append(_pos[i])
 	if not _rebounders.is_empty() and deals_damage and attack.technique != null and _state[i] == STATE_DOWNED and _rebounders.has(attack.source):
 		downed_struck.emit(attack.source, attack.technique)
+	# Pinpoint alterata: più forte su chi resisterebbe.
+	if attack.technique != null and attack.technique.resisted_bonus > 0.0 and _kind_resist_bits[_type[i]] & attack_bit & ~_notes.stripped[i] != 0:
+		damage *= 1.0 + attack.technique.resisted_bonus
+	if _scent.breach[i] != 0 and _scent.opens(i, attack):
+		_breached = true
+		_scent.breach[i] = 0
+	_at_weak = false
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
+	_breached = false
+	if not _scent.hunts.is_empty():
+		_scent.struck(i, attack, deals_damage, _at_weak)
 	if discharge:
 		_queue_discharge(i)
 	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
@@ -2071,6 +2108,42 @@ func on_hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vecto
 	_crowd.hurl(technique, source, a, to)
 
 
+## Da collegare al segnale ash_kept della squadra: quanta cenere tiene il mostro (0 = niente).
+func on_ash_kept(monster: int, most: int, seconds: float) -> void:
+	_ash.kept(monster, most, seconds)
+
+
+## Da collegare al segnale scent_followed della squadra (HordeScent). Risponde scent_told.
+func on_scent_followed(monster: int, at: Vector2, elite_reach: float, reach: float, far_seconds: float, smell: float, strength: float, sim_delta: float) -> void:
+	_scent.follow(monster, at, elite_reach, reach, far_seconds, smell, strength, sim_delta)
+
+
+func on_scent_lost(monster: int) -> void:
+	_scent.forget(monster)
+
+
+## Da collegare al segnale prey_pointed della squadra (Follow the Leader).
+func on_prey_pointed(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	_scent.point_at(monster, at, radius, seconds)
+
+
+## Da collegare al segnale balloon_wanted del combattimento (Hot Air).
+func on_balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2) -> void:
+	_balloon.start(technique, attack, source, from, to)
+
+
+func on_balloon_stopped(source: int) -> void:
+	_balloon.stop(source)
+
+
+## Da collegare al segnale elite_dazed della squadra (Boccone indigesto): quell'élite resta stordito.
+func on_elite_dazed(elite: int, seconds: float) -> void:
+	var i: int = _elite_id.find(elite)
+	if i >= 0 and i < _count and _hp[i] > 0.0:
+		_apply_statuses(i, 0.0, 0.0, seconds)
+		_write_look(i)
+
+
 ## Attrazione (scorpione): chi attira a sé i nemici che la squadra spinge, e da quanto lontano.
 var _attractors: PackedVector2Array = PackedVector2Array()
 var _attract_reach: float = 0.0
@@ -2121,6 +2194,8 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if _freeze_left[i] > 0.0:
 		return false
 	var weak: bool = _kind_weak_bits[_type[i]] & attack_bit != 0
+	_at_weak = weak
+	weak = weak or _breached
 	var already_down: bool = _state[i] == STATE_DOWNED
 	var resisted: bool = false
 	if weak:
@@ -2377,6 +2452,8 @@ func _count_kill(i: int) -> void:
 	_omens.died(i)
 	_notes.died(i)
 	_sowing.died(i)
+	_ash.died(i)
+	_scent.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -3019,6 +3096,10 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_notes.collectors = _with(passives, PassiveData.Effect.COLLECTOR)
 	_notes.contagious = _with(passives, PassiveData.Effect.CONTAGIOUS)
 	_notes.kickers = _with(passives, PassiveData.Effect.KICKOFF)
+	_ash.all_ash = _with(passives, PassiveData.Effect.ALL_ASH)
+	_ash.blinders = _with(passives, PassiveData.Effect.ASH_IN_EYES)
+	_scent.breachers = _with(passives, PassiveData.Effect.BREACH)
+	_scent.turncoats = _with(passives, PassiveData.Effect.ONE_OF_US)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
 	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
@@ -3391,6 +3472,14 @@ func on_weak_asked(source: int, who: int, at: Vector2, power: float) -> void:
 
 
 ## Da collegare al segnale aim_full_damage_changed della mira: chi resiste non si segna.
+## Da collegare al segnale aim_owner_changed della mira.
+func on_aim_owner_changed(monster: int) -> void:
+	_aim_owner = monster
+
+
+var _aim_owner: int = -1
+
+
 func on_aim_full_damage_changed(full: bool) -> void:
 	_aim_full_damage = full
 
@@ -3489,7 +3578,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var picked: Dictionary[int, bool] = {}
 	if attack.picks != null:
 		picked = attack.picks.chosen(self, a)
-	if not picked.is_empty() or attack.picks != null and attack.picks.bites():
+		if attack.picks.kind == TechniqueData.Picks.AROUND_PRINTS:
+			_notes.count(&"MEMORIES", attack.source, picked.size())
+	if not picked.is_empty() or attack.picks != null and attack.picks.from_things():
 		picks_struck.emit(attack.picks.spots(self, picked), attack)
 	# Doomlight: chi ha il presagio, dovunque sia.
 	var fulfils: bool = attack.omen != null and attack.omen.fulfils
@@ -3629,6 +3720,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var gain: float = attack.reap.take(_reaped_now)
 		if gain > 0.0:
 			reaped.emit(attack.source, attack.reap, gain)
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.AROUND_ASH and not attack.picks.bites():
+		_ash.harvested(attack.picks.piles, attack.picks.burned, attack)
 	if attack.picks != null and attack.picks.bites():
 		_sowing.harvested()
 	elif not _sowing.breathers.is_empty():
@@ -5036,6 +5129,7 @@ func _update_enemies(sim_delta: float) -> void:
 		_density_sum.fill(Vector2.ZERO)
 	var paint: bool = _aim_active or _aim_needs_repaint
 	if _aim_active and _aim_picks != null:
+		_aim_picks.toward = _aim_a + _aim_direction * _aim_length
 		_aim_picked = _aim_picks.chosen(self, _aim_a)
 	var defeated_lying: int = 0
 	var aimed: int = 0
@@ -5308,7 +5402,7 @@ func _update_enemies(sim_delta: float) -> void:
 				if aim_row != 0 and (_mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1 or _any_second and _second_mark[i] != 0 and _reaction_of[_second_mark[i] * ELEMENT_SLOTS + aim_row] != -1):
 					aimed_react += 1
 				var highlight: float = AIM_HIGHLIGHT
-				var weak_up: bool = _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed
+				var weak_up: bool = (_kind_weak_bits[kind] & _aim_weak_bit != 0 or _scent.breach[i] != 0 and _aim_weak_bit != 0 and _aim_owner != _scent.breach[i] - 1) and not downed
 				if _elite_id[i] >= 0:
 					# Un élite non va a terra con un colpo: si mostra lo Squilibrio.
 					aim_elites.append(p)
@@ -5695,6 +5789,7 @@ func _copy_enemy(i: int, last: int) -> void:
 	_fruits.copied(i, last)
 	_omens.copied(i, last)
 	_notes.copied(i, last)
+	_scent.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

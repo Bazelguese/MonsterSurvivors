@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 0
 display_name = "Rekindle"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 shape = 3
 radius = 60.0
 hit_radius = 1.5
@@ -21,7 +21,7 @@ picks = 4
 pick_count = 1
 gauge_spend = -1
 gauge_needs = 1
-gauge_text = "riaccende tutta la cenere"
+gauge_text = "usa tutta la cenere"
 effect = 28
 duel = ExtResource("duel_version")
 character = ExtResource("character")

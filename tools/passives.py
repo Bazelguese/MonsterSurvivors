@@ -249,7 +249,7 @@ PASSIVES = {
         "Clay Cast lascia al boss gli stati delle ultime due mosse dei compagni, e lui perde due tacche.", {}),
     "permaloso": ("Permaloso", "TOUCHY",
         "Chi colpisce uno scudo dato da lui resta rallentato, anche se lo scudo è sul domatore.",
-        "se una sua protezione prende un attacco, il boss resta rallentato.", {"radius": 1.6}),
+        "se una sua protezione prende un attacco, il boss resta rallentato.", {"radius": 1.6, "element": "water"}),
     "boccone_indigesto": ("Boccone indigesto", "INDIGESTIBLE",
         "Se un élite lo colpisce da 3 gradi di paura in su, l'élite resta stordito e lui si sgonfia.",
         "da 3 tacche, se il boss lo colpisce perde l'attacco dopo e lui le tacche. Mai due turni di fila.", {"count": 3, "seconds": 2.5, "duel_count": 3}),
@@ -325,9 +325,11 @@ def file_of(name: str, numbers: dict) -> str:
         head.append(f'[ext_resource type="Resource" path="res://data/duel_openings/{values["opening"]}.tres" id="2"]')
     if "move" in values:
         head.append(f'[ext_resource type="Resource" path="res://data/moves/{values["move"]}.tres" id="move"]')
+    if "element" in values:
+        head.append(f'[ext_resource type="Resource" path="res://data/types/{values["element"]}.tres" id="element"]')
     body.append(f"effect = {numbers[effect]}")
     for key, value in values.items():
-        body.append('duel_opening = ExtResource("2")' if key == "opening" else 'move = ExtResource("move")' if key == "move" else f"{key} = {value}")
+        body.append('duel_opening = ExtResource("2")' if key == "opening" else f'{key} = ExtResource("{key}")' if key in ("move", "element") else f"{key} = {value}")
     return "\n".join(head + body) + "\n"
 
 

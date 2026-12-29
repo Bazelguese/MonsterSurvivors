@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 34
 trains = 7
 display_name = "Puff Up"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 34
 damage_class = 1
 shape = 3
 radius = 3.0

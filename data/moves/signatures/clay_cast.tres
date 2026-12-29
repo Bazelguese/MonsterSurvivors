@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 2
 trains = 9
 display_name = "Clay Cast"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 2
 shape = 1
 attack_range = 9.0
 radius = 2.4

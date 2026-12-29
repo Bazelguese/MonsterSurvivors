@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="PassiveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="element"]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +10,4 @@ description = "Chi colpisce uno scudo dato da lui resta rallentato, anche se lo 
 duel_text = "se una sua protezione prende un attacco, il boss resta rallentato."
 effect = 76
 radius = 1.6
+element = ExtResource("element")

@@ -31,6 +31,8 @@ signal all_knocked_out
 ## stesso: torna polipo con la vita piena (lo fa la Squadra).
 ## Duro a cadere: la zavorra gli ha salvato la pelle, e gli cade di dosso.
 signal armor_shed(monster: int)
+## Terracotta: la crosta ha preso il colpo al suo posto, e si è rotta.
+signal crust_cracked(monster: int)
 signal monster_saved_itself(monster: int)
 ## Lo scudo del mostro (Riparo) assorbe ancora amount di danno (0 = non c'è più).
 signal monster_shield_changed(monster: int, amount: float)
@@ -235,6 +237,13 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	if matchup < 0 and monster < _passives.size() and _passives[monster] != null and _passives[monster].effect == PassiveData.Effect.GLUTTON:
 		attack_swallowed.emit(monster)
 		return
+	if _baked.has(monster) and monster < _passives.size() and _passives[monster] != null:
+		# Terracotta: il colpo si ferma nella crosta.
+		amount *= _passives[monster].multiplier
+		_baked.remove_at(_baked.find(monster))
+		crust_cracked.emit(monster)
+		if amount <= 0.0:
+			return
 	_since_hit[monster] = 0.0
 	amount = _absorbed(monster, amount)
 	if amount <= 0.0:
@@ -306,6 +315,14 @@ func on_guard_changed(guardian: int, guarded: int, share: float) -> void:
 ## Da collegare al segnale armored_changed della Squadra (Duro a cadere).
 func on_armored_changed(monsters: PackedInt32Array) -> void:
 	_armored = monsters.duplicate()
+
+
+## Da collegare al segnale baked_changed della Squadra (Terracotta).
+func on_baked_changed(monsters: PackedInt32Array) -> void:
+	_baked = monsters.duplicate()
+
+
+var _baked: PackedInt32Array = PackedInt32Array()
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.

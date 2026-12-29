@@ -150,6 +150,11 @@ signal summon_requested(technique: TechniqueData, attack: AttackInfo, monster: i
 signal hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vector2)
 ## Strofina tutto: il mostro è passato sopra una cosa della squadra, e vale come count sfiorati.
 signal thing_rubbed(monster: int, count: int)
+## Hot Air: il mostro source schizza via da from verso to, e rimbalza (HordeBalloon).
+signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
+## I fiori di Full Bloom (CombatBlooms): dove sono e per quanto, e quando uno viene colto.
+signal blooms_told(positions: PackedVector2Array, lasting: PackedFloat32Array)
+signal bloom_picked(source: int, at: Vector2)
 ## Passo M28 (Corruzione). Il domatore paga la quota fraction della sua vita
 ## massima come prezzo di una mossa (Wither col suo Scambio): Tamer.on_life_cost_requested.
 signal tamer_life_cost_requested(fraction: float)
@@ -422,6 +427,7 @@ func _process(delta: float) -> void:
 	_update_m34(sim_delta)  # Passo M34: prima degli scatti delle aree
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
+	_blooms.advance(sim_delta)
 	_update_burns(sim_delta)
 	_update_brambles(sim_delta)
 	_update_traps(sim_delta)
@@ -520,6 +526,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, damage_scale)
 	_inborn.lend(slot, attack)
+	if technique.second_cast != null:
+		# Due manate: anche lo stato della penultima impronta.
+		attack.lend_state(technique.second_cast, technique.affinity)
 	if technique.grows_with_gauge():
 		hit_area_shown.emit(shape, a, b, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 	_mixed.prepare(slot, technique, attack, origin)
@@ -791,6 +800,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, _monster_positions[technique.ally], _monster_positions[technique.ally], technique.hit_radius, technique.type.color, technique.vfx, technique.sting_sheet)
 			else:
 				_raise_ward(technique, attack, size)
+		TechniqueData.Effect.BALLOON:
+			balloon_wanted.emit(technique, attack, monster, a, b)
+		TechniqueData.Effect.RALLY:
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.SCATTER:
 			attack.picks = HordePicks.of(technique)
 			if technique.heal_fraction > 0.0:
@@ -1105,8 +1118,32 @@ func on_picks_struck(points: PackedVector2Array, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
 	# Un seme è grande quanto un seme, comunque cresca la mossa.
 	var wide: float = move.source_file().hit_radius if move.plants_seeds else move.hit_radius
-	for at: Vector2 in points:
-		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, wide, move.type.color, move.vfx, move.vfx_sheet)
+	var widths: PackedFloat32Array = attack.picks.widths()
+	for k: int in points.size():
+		var at: Vector2 = points[k]
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, widths[k] if k < widths.size() else wide, move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare al segnale balloon_bounced dell'orda: il disegno di Hot Air a ogni rimbalzo.
+func on_balloon_bounced(at: Vector2, attack: AttackInfo) -> void:
+	var move: TechniqueData = attack.technique
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, maxf(move.width, 0.9), move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare al segnale ash_bloomed dell'orda (Full Bloom).
+func on_ash_bloomed(points: PackedVector2Array, technique: TechniqueData, source: int) -> void:
+	_blooms.grown(points, technique, source)
+
+
+var _blooms: CombatBlooms = CombatBlooms.new(self)
+
+
+## Da collegare al segnale ash_told dell'orda: i mucchietti di cenere, come il prato, valgono una cosa.
+func on_ash_told(points: PackedVector2Array, _lasting: PackedFloat32Array) -> void:
+	_ashes = points.size()
+
+
+var _ashes: int = 0
 
 
 ## Da collegare al segnale flowers_told dell'orda: i denti di leone sono cose che restano sul
@@ -1754,7 +1791,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + _inborn.carried_count()
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -2690,7 +2727,13 @@ func _shield_monster(technique: TechniqueData, attack: AttackInfo, monster: int)
 	# Backlash: se ne porta già uno, quello di prima restituisce adesso.
 	if _ally_guards.has(monster):
 		_give_back(_ally_guards[monster][5], monster)
-	_ally_guards[monster] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration, _payback_of(technique, attack), _answer_of(technique, attack), technique.answer_radius]
+	var answer: AttackInfo = _answer_of(technique, attack)
+	var answer_radius: float = technique.answer_radius
+	var touchy: PassiveData = _inborn.with(attack.source, PassiveData.Effect.TOUCHY)
+	if answer == null and touchy != null:
+		answer = _touchy_answer(attack, touchy)
+		answer_radius = touchy.radius
+	_ally_guards[monster] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration, _payback_of(technique, attack), answer, answer_radius]
 	monster_shield_requested.emit(monster, technique.shield_share, technique.duration, technique.guard_share, technique.shield_hits)
 
 
@@ -2701,6 +2744,19 @@ static func _answer_of(technique: TechniqueData, attack: AttackInfo) -> AttackIn
 		shove.knockback = technique.answers_push
 		return shove
 	return _state_only(attack, technique) if technique.answers_state else null
+
+
+# Permaloso: a chi colpisce una sua protezione resta lo stato della passiva, e nient'altro.
+static func _touchy_answer(attack: AttackInfo, passive: PassiveData) -> AttackInfo:
+	if passive.element == null:
+		return null
+	var sting: AttackInfo = AttackInfo.new(0.0, passive.element, false)
+	sting.source = attack.source
+	sting.technique = attack.technique
+	sting.leaves_mark = false
+	sting.can_knock_down = false
+	sting.lend_state(passive.element, attack.technique.affinity if attack.technique != null else 1.0)
+	return sting
 
 
 # Riparo con la sua alterazione: la spinta di quando lo scudo si rompe.
@@ -2759,6 +2815,10 @@ func _raise_guard(technique: TechniqueData, attack: AttackInfo) -> void:
 	made.payback = _payback_of(technique, attack)
 	made.answer = _answer_of(technique, attack)
 	made.answer_radius = technique.answer_radius
+	var touchy: PassiveData = _inborn.with(attack.source, PassiveData.Effect.TOUCHY)
+	if made.answer == null and touchy != null:
+		made.answer = _touchy_answer(attack, touchy)
+		made.answer_radius = touchy.radius
 	for guard: TamerGuard in _guards:
 		if guard.technique == technique:
 			_give_back(guard.payback, TechniqueData.ALLY_TAMER)

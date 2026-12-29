@@ -89,6 +89,16 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("tutti i semi, uno a testa, sui nemici più lontani: poi germogliano")
 			if technique.full_heal > 0.0:
 				parts.append("a criniera piena cura il domatore: %d%%" % roundi(technique.full_heal * 100.0))
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_PRINTS:
+			parts.append("un getto in ogni impronta, dov'aveva colpito il compagno: chi sta in due prende la metà in più")
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_ASH and technique.bloom_seconds > 0.0:
+			parts.append("ogni mucchietto di cenere diventa un fiore per %s s: chi della squadra lo coglie recupera vita (domatore %d%%, mostro %d%%)" % [_number(technique.bloom_seconds), roundi(technique.bloom_tamer * 100.0), roundi(technique.bloom_monster * 100.0)])
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_ASH:
+			parts.append("divampa ogni mucchietto di cenere, dovunque sia: un colpo solo a testa, a chi è entro %s" % _number(technique.hit_radius))
+		TechniqueData.Effect.BALLOON:
+			parts.append("schizza via e rimbalza da un nemico all'altro, fino a %s di distanza: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
+		TechniqueData.Effect.RALLY:
+			parts.append("la preda diventa il più grosso che scegli: per %s s tutta la squadra le corre addosso e attacca il %d%% più in fretta, e l'odore vale x%s" % [_number(technique.duration), roundi(technique.rally_haste * 100.0), _number(technique.rally_worth)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.NEAR_CASTER:
 			parts.append("un colpo a testa sui nemici più vicini a lui, entro %s" % _number(technique.radius))
 		TechniqueData.Effect.SCATTER:
@@ -203,6 +213,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("se batte un nemico, la durata riparte")
 	if technique.step_forward > 0.0:
 		parts.append("il mostro avanza")
+	if technique.seeks_prey:
+		parts.append("si butta sulla preda, fino a %s" % _number(technique.attack_range))
+		if technique.prey_head_start > 0:
+			parts.append("se la finisce, la prossima parte da %d di odore" % technique.prey_head_start)
+	if technique.swell_seconds > 0.0:
+		parts.append("si gonfia al massimo per %s s; più era sgonfio, più spinge" % _number(technique.swell_seconds))
+	if technique.resisted_bonus > 0.0:
+		parts.append("+%d%% a chi resiste" % roundi(technique.resisted_bonus * 100.0))
 	if technique.pull_in:
 		parts.append("tira %s" % ("verso il punto che scegli" if technique.shape == TechniqueData.Shape.CIRCLE and technique.pull_gap > 0.0 else "verso di sé"))
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
@@ -216,6 +234,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("brucia chi ha il presagio, dovunque sia: uno strato l'uno, fino a %d" % (STATES_CONFIG.burn_max_steps + 1))
 	elif technique.omens > 0:
 		parts.append("per %s s chi passa nel cono è corrotto e prende un presagio" % _number(technique.duration))
+	elif technique.casts_print:
+		parts.append("lascia lo stato e il segno dell'ultima impronta; se non ne ha, %s" % state)
 	elif technique.ground_state_only:
 		parts.append("il filo resta %s s: %s chi lo attraversa, una volta sola a testa" % [_number(technique.duration), state])
 	elif state != "" and not technique.wall_in_person and (technique.effect != TechniqueData.Effect.HEAL_AND_SCALD or technique.duration <= 0.0) and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:

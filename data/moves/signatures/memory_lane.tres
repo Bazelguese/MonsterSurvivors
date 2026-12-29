@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 3
 display_name = "Memory Lane"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 shape = 3
 radius = 60.0
 damage = 15.0
@@ -20,7 +20,7 @@ picks = 5
 pick_count = 5
 gauge_spend = -1
 gauge_needs = 1
-gauge_text = "un getto in ogni punto ricordato, poi le cancella"
+gauge_text = "usa tutte le impronte"
 effect = 28
 duel = ExtResource("duel_version")
 character = ExtResource("character")

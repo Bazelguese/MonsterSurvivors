@@ -114,7 +114,7 @@ MOVES = {
         shape=CIRCLE, attack_range=9.0, radius=2.4, damage=0.0, cooldown=8.0, casts_print=True, effect="DAMAGE")),
     "memory_lane": ("Memory Lane", "water", "harvest", dict(
         shape=NO_AIM, radius=60.0, damage=15.0, cooldown=18.0, picks=5, pick_count=5,
-        gauge_spend=ALL, gauge_needs=1, gauge_text="un getto in ogni punto ricordato, poi le cancella", effect="SCATTER")),
+        gauge_spend=ALL, gauge_needs=1, gauge_text="usa tutte le impronte", effect="SCATTER")),
     "puff_up": ("Puff Up", "water", "opener", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=3.0, damage=3.0, cooldown=10.0, knockback_distance=3.0, swell_seconds=6.0, effect="KNOCKBACK")),
     "hot_air": ("Hot Air", "fire", "domino", dict(
@@ -122,10 +122,10 @@ MOVES = {
         gauge_spend=ALL, gauge_text="spende tutta la paura: 4 rimbalzi in più a grado", effect="BALLOON")),
     "rekindle": ("Rekindle", "fire", "harvest", dict(
         shape=NO_AIM, radius=60.0, hit_radius=1.5, damage=14.0, cooldown=9.0, picks=4, pick_count=1,
-        gauge_spend=ALL, gauge_needs=1, gauge_text="riaccende tutta la cenere", effect="SCATTER")),
+        gauge_spend=ALL, gauge_needs=1, gauge_text="usa tutta la cenere", effect="SCATTER")),
     "full_bloom": ("Full Bloom", "nature", "sap", dict(
         shape=NO_AIM, radius=60.0, hit_radius=1.8, damage=0.0, cooldown=20.0, picks=4, pick_count=1, bloom_seconds=10.0, bloom_tamer=0.02, bloom_monster=0.05,
-        gauge_spend=ALL, gauge_needs=1, gauge_text="fa fiorire tutta la cenere", effect="SCATTER")),
+        gauge_spend=ALL, gauge_needs=1, gauge_text="usa tutta la cenere", effect="SCATTER")),
     "follow_the_leader": ("Follow the Leader", "nature", "helper", dict(
         shape=CIRCLE, attack_range=14.0, radius=1.4, damage=0.0, cooldown=22.0, duration=6.0, rally_haste=0.5, rally_worth=2.0,
         leaves_mark=False, leaves_element_state=False, effect="RALLY")),

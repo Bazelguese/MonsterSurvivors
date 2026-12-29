@@ -56,6 +56,8 @@ var heals: float = 0.0
 var picks: int = 0
 ## CHAIN: quanti salti farà (0 = quelli della mossa).
 var jumps: int = 0
+## BALLOON: quanti rimbalzi farà (0 = quelli della mossa).
+var bounces: int = 0
 ## Secondi di gioco fra un lancio della coda e il successivo.
 var interval: float = 0.0
 
@@ -63,11 +65,14 @@ var interval: float = 0.0
 ## La mossa coi numeri del suo lancio, cresciuta di scale: una copia, o lei
 ## stessa se non cambia niente (copiare costa).
 func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueData:
-	if scale <= 1.0 and area == 1.0 and picks == 0 and jumps == 0:
+	if scale <= 1.0 and area == 1.0 and picks == 0 and jumps == 0 and bounces == 0:
 		return move
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
 	copy.eye_at = move.eye_at
+	copy.prints = move.prints
+	copy.second_cast = move.second_cast
+	copy.bounces = bounces if bounces > 0 else copy.bounces
 	copy.launch_growth = scale
 	copy.chain_jumps = jumps if jumps > 0 else copy.chain_jumps
 	copy.pick_count = more_seeds(move, picks, scale) if picks > 0 else copy.pick_count
@@ -110,6 +115,10 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
 		a = tamer if move.from_tamer else at
 		b = a
+	if move.seeks_prey:
+		# Crunch Time: sulla preda, dovunque sia.
+		a = move.eye_at if move.eye_at.is_finite() else at
+		return PackedVector2Array([a, a])
 	if move.pounce_range > 0.0 and move.shape == TechniqueData.Shape.LINE:
 		return pounced(move, at, a, b, prey)
 	if move.wall_in_person:
@@ -240,8 +249,11 @@ static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2)
 			return b
 		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW:
 			return a
-	if move.pounce_range > 0.0 or move.latches:
+	if move.pounce_range > 0.0 or move.latches or move.seeks_prey:
 		return a
+	if move.effect == TechniqueData.Effect.BALLOON:
+		# Dove finiscono i rimbalzi non si sa: la strada che si mira.
+		return b
 	if move.wall_in_person:
 		return a
 	if move.step_forward > 0.0:

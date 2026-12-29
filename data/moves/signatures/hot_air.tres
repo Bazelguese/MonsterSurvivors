@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 5
 display_name = "Hot Air"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 damage_class = 1
 shape = 0
 attack_range = 8.0

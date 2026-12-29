@@ -997,6 +997,8 @@ func _cost_of(slot: int) -> float:
 	if _first_free and (place == 0 or _queue.is_empty()):
 		return 0.0
 	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
+	if place == -1 and _warm.has(monster):
+		return 0.0
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
 	if place != -1:
@@ -1390,6 +1392,14 @@ func _keys_shown() -> Array[Array]:
 # l'ha detto: vale quello del file).
 var _focus_cost: float = -1.0
 var _first_free: bool = false
+
+
+## Da collegare al segnale warm_changed della squadra (Sangue caldo): la prossima mossa di questi è gratis.
+func on_warm_changed(monsters: PackedInt32Array) -> void:
+	_warm = monsters
+
+
+var _warm: PackedInt32Array = PackedInt32Array()
 
 
 ## Da collegare al segnale first_free_changed dei cimeli (mappa delle zone).

@@ -1326,6 +1326,8 @@ var ally: int = ALLY_NONE
 var eye_at: Vector2 = Vector2.INF
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
 var prints: Array[PrintMark] = []
+## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).
+var second_cast: TypeData
 ## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
 var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
@@ -1590,7 +1592,7 @@ func strikes_at_launch() -> bool:
 	# Hot Spring: se non scotta, cura e basta.
 	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda

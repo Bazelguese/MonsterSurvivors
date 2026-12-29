@@ -744,7 +744,8 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
 		if shot.strikes:
-			var strikes: Array[Array] = _would_flow(big, points[0], points[1], links_config.grace_seconds if shot.last else forecast.interval) if big.flow_speed > 0.0 else _would_strike(big, from, points[0], points[1])
+			var room: float = links_config.grace_seconds if shot.last else forecast.interval
+			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_strike(big, from, points[0], points[1])
 			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
@@ -857,6 +858,20 @@ func _would_flow(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) ->
 			break
 		time += tick
 	return _flowed(move, lines, maxf(minf(time + links_config.settle_seconds, seconds), tick))
+
+
+# Hot Air rimbalza: la mossa si chiude settle_seconds dopo aver preso il primo, o quando parte la
+# prossima. Contano quelli presi per allora.
+func _would_bounce(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) -> Array[Array]:
+	var strikes: Array[Array] = []
+	var end: float = seconds
+	for hop: Array in _balloon.path(move, a, b):
+		if strikes.is_empty():
+			end = minf((hop[1] as float) + links_config.settle_seconds, seconds)
+		if hop[1] > end:
+			break
+		strikes.append([_one(hop[0]), hop[2]])
+	return strikes
 
 
 # Chi hanno sotto le colate dopo seconds secondi.

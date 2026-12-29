@@ -10,9 +10,9 @@ extends Control
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 const STAT_NAMES: PackedStringArray = ["Potenza", "Vel. d'attacco", "Ricarica", "Area", "Portata", "Vel. di movimento"]
-const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati", "pezzi staccati", "cure al domatore", "colpi col secondo occhio", "nemici indeboliti nel giardino", "secondi a collare aperto"]
+const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati", "pezzi staccati", "cure al domatore", "colpi col secondo occhio", "nemici indeboliti nel giardino", "secondi a collare aperto", "impronte prese", "mucchietti di cenere", "prede cadute"]
 const GESTURE_NAMES: PackedStringArray = ["nessuno", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici", "corna e zanne", "becco o voce"]
+const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici", "corna e zanne", "voce", "becco"]
 const PORTRAIT: float = 72.0
 
 ## Le firme di ogni linea come in docs/MOSTRI.md: nome, stadio (0 = il primo)

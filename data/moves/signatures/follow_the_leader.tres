@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 4
 trains = 8
 display_name = "Follow the Leader"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 4
 shape = 1
 attack_range = 14.0
 radius = 1.4

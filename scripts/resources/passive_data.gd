@@ -128,6 +128,8 @@ enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOL
 @export var heal_fraction: float = 0.0
 ## La mossa che la passiva regala (Ultimo colpo), se il mostro ce l'ha ancora.
 @export var move: TechniqueData
+## L'elemento dello stato che lascia (Permaloso).
+@export var element: TypeData
 
 @export_group("Nel duello")
 ## I numeri del duello, se sono diversi da quelli della partita: una quota o una

@@ -278,7 +278,8 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 		return
 	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
 	# accendono i nemici scelti.
-	if technique.effect == TechniqueData.Effect.SCATTER:
+	# Hot Air si vede a ogni rimbalzo, Follow the Leader sulla preda.
+	if technique.effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON, TechniqueData.Effect.RALLY]:
 		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
