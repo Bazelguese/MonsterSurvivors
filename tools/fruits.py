@@ -253,6 +253,8 @@ def fruit_file(name: str) -> str:
         text += f'body = {bodies[more["body"]]}\n'
     if "opening" in more:
         text += 'duel_opening = ExtResource("4")\n'
+    if (ROOT / f"art/attack_fruits/{name}.glb").exists():
+        text += f'look = &"{name}"\n'
     return text + f"duel = {duels[duel]}\n"
 
 

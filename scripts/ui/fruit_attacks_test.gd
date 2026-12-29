@@ -678,11 +678,17 @@ func _test_pannello() -> void:
 	_check(pages.size() == panel.page_count() and pages.values().max() <= 9 and pages.size() <= FruitPanel.PAGES.size(), "ogni frutto sta in una pagina, al più nove per pagina", pages)
 	var widest: float = 0.0
 	for fruit: FruitData in CONFIG.fruits:
-		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 230.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 230.0))
+		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 268.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 268.0))
 		if over > 0.0:
 			print("troppo lunga di %d: %s" % [over, fruit.display_name])
 		widest = maxf(widest, over)
 	_check(widest <= 0.0, "le frasi stanno nella loro colonna", widest)
+	# Le foto: solo quelle della pagina aperta, e chi non ha il modello resta col nome e basta.
+	_check(panel.photos().size() == panel.shown().size() and panel.photos()[0] == _fruit("doppianana").photo() and panel.photos()[0] != null, "accanto al nome c'è la foto", panel.photos())
+	_check(range(panel.shown().size()).all(func(k: int) -> bool: return (panel.photos()[k] == null) == (panel.shown()[k].look == &"")), "chi non ha ancora il modello ha solo il nome")
+	await _key(KEY_F5)
+	_check(panel.photos().is_empty(), "chiuso, le foto si lasciano andare")
+	await _key(KEY_F5)
 	await _photo("pannello")
 	_health.set_process(true)
 	out.charge = out.config.charge_max
