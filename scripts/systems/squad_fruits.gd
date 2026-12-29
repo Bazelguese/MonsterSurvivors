@@ -236,12 +236,16 @@ func heat(i: int, made: FruitRecipe = recipe(i)) -> float:
 	return hot if made == null else minf(hot, maxf(_squad.fruit_config.size_most / made.size, 1.0))
 
 
-# Il colpo vero del mostro, coi presagi di chi ne lascia.
+# Il colpo vero del mostro, coi presagi di chi ne lascia e il risucchio di chi tira a sé.
 func _own_attack(i: int) -> AttackInfo:
 	var data: MonsterData = _squad.monsters[i]
 	var attack: AttackInfo = _squad._base_attack(i, data)
 	if data.base_attack_kind == MonsterData.BaseAttack.GLANCE:
 		attack.omen = AttackInfo.omens_of(data, 1)
+	elif data.base_attack_kind == MonsterData.BaseAttack.GULP and recipe(i).shove <= 0.0:
+		# Il risucchio. Con un frutto che spinge via li sputa invece.
+		attack.knockback = data.base_attack_pull
+		attack.tugs_to = _squad._world_positions[i]
 	return attack
 
 
@@ -521,6 +525,11 @@ func _between(i: int, data: MonsterData, made: FruitRecipe) -> float:
 	return _usual(i, data, made) * wait(i)
 
 
+## Secondi di gioco fra un attacco del mostro i e l'altro, coi frutti che ha.
+func between(i: int) -> float:
+	return _between(i, _squad.monsters[i], recipe(i)) / maxf(_squad._haste, 0.01)
+
+
 # Senza frutti.
 func _usual(i: int, data: MonsterData, made: FruitRecipe) -> float:
 	var usual: float = made.shot.every if made.shot.every > 0.0 else data.base_attack_interval
@@ -574,9 +583,13 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 			_squad._charge_battery(i, data)
 		if _squad.anim_config != null:
 			_squad._start_attack_pose(i, data, target - origin)
+		_squad._charges.counted(i)
 	else:
 		attack.counts_struck = false
 		attack.omen = null
+	# Chi risucchia lo fa piano, a ogni scatto: in tutto quanto un boccone.
+	if attack.tugs_to.is_finite():
+		attack.knockback *= minf(_squad.fruit_config.beam_tick / every, 1.0)
 	held.lit = true
 	if face >= 0 and made.own_too:
 		var form: FruitRecipe = made.as_form(_squad.monsters[face].base_shot)

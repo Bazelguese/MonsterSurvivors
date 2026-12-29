@@ -483,6 +483,10 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 	# I presagi, e il colpire uno solo, sono dell'attacco vero.
 	copy.omen = null
 	copy.single_target = false
+	if tugs_to.is_finite():
+		# E così il risucchio.
+		copy.knockback = 0.0
+		copy.tugs_to = Vector2.INF
 	return copy
 
 
@@ -531,6 +535,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.knockback = knockback
 	copy.knockback_sideways = knockback_sideways
 	copy.knockback_inward = knockback_inward
+	copy.tugs_to = tugs_to
 	copy.pass_radius = pass_radius
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds

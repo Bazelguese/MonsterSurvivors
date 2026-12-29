@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.**
+**Stato: approvato da Davide il 2026-12-29 ("Sì"), insieme all'altro piano della stessa data.**
 
 **Come sono.** Il contrario dei 24 che hai già visto: quelli hanno la forma vera e il colore strano, questi hanno **il colore vero e un dettaglio strano che racconta il nome**. Così sull'albero non si confondono. Stessa mano del domatore e dei cimeli: scuri, a pixel, pochi piani netti, **niente faccine**.
 
