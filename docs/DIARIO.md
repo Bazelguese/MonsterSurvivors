@@ -7531,4 +7531,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - Davide, viste le tre bozze: "Mi piaceva 1 con tanti occhi dentro, il modello che avevi fatto la prima volta andava bene volevo solo migliorarlo". Quindi si tiene quella forma: costole che si chiudono come dita, speroni d'osso a gomiti e ginocchia, torace lungo, dieci paia d'occhi nel buio, la testa che esce col collare tra i denti.
 - Fatto: riscolpito prima e dopo metà vita, 7300 e 7600 triangoli, fotografato nella radura (`docs/bozze/cercatore/corpo.jpg`). Nel gioco non è cambiato niente.
-- Aperto: il suo giudizio sul corpo; poi il progetto scritto e il modello con le ossa. Dal campo largo il collo copre ancora circa mezza pancia.
+- Davide: "La testa finisce nel pube non nella pancia nel tuo modello". Corretto in tutte e due le forme: busto più lungo, apertura al posto dello stomaco (sotto si vedono basso ventre, anche, cintura e calzoni), il collo entra a metà altezza e sparisce nel buio. **Da tenere nel modello vero.**
+- Aperto: il suo giudizio sul corpo; poi il progetto scritto e il modello con le ossa. Dal campo largo il collo copre ancora una parte della pancia.
