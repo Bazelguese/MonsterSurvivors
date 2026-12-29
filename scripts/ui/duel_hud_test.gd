@@ -1213,7 +1213,9 @@ func _with_fruits(count: int, names: Array, monster: String = "") -> DuelSetup:
 
 # Le frasi più lunghe che tre frutti possono scrivere sulla carta dell'attacco base.
 const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"], ["mirtilotto", "ciliegemelle", "concedro"], ["avvocado", "fantasmango", "mangostanco"], ["kumquattro", "trottoliva", "carambolata"], ["pompelmotore", "fragolosa", "pesca_grossa"], ["dattilografo", "ventananas", "avvocado"],
-	["nocciolo_duro", "ribrezzo", "inchiodurian"], ["limalimone", "tamarapido", "dominespola"], ["lamponembo", "melagranata", "corazzucca"], ["semelone", "succhiamora", "scivolanana"], ["trapera", "coccolpo", "fiacco_india"]]
+	["nocciolo_duro", "ribrezzo", "inchiodurian"], ["limalimone", "tamarapido", "dominespola"], ["lamponembo", "melagranata", "corazzucca"], ["semelone", "succhiamora", "scivolanana"], ["trapera", "coccolpo", "fiacco_india"], ["melontano", "camamelonte", "macedonia"]]
+## Quello che esce dalla Macedonia matura: le due frasi più lunghe.
+const LONG_SURPRISES: Array = ["trapera", "nocciolo_duro"]
 
 
 func _check_fruits() -> void:
@@ -1233,6 +1235,8 @@ func _check_fruits() -> void:
 			_duel._down = names.has("coccolpo")
 			if names.has("succhiamora"):
 				_duel._life[0] *= 0.5
+			if names.has("macedonia"):
+				_duel._fruits._surprises[_duel._setup.fighters[0]] = LONG_SURPRISES.map(func(name: String) -> FruitData: return load("res://data/fruits/%s.tres" % name))
 			_duel._offer()
 			await _settle(3)
 			await _go_near()
