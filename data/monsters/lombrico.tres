@@ -195,11 +195,11 @@ planned_name = "Glass Quake"
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Folgoverme"
-face_rect = Rect2(14, 26, 66, 60)
+face_rect = Rect2(18, 38, 96, 84)
 sprite = ExtResource("sprite_3")
 sprite_size = 2.4
 rig = "res://data/rig/lombrico_3.tres"
-saddle_point = Vector2(0.63, 0.67)
+saddle_point = Vector2(0.71, 0.755)
 behavior = 10
 signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
 body_parts = Array[ExtResource("part")]([SubResource("part_shell_2"), SubResource("part_bite")])

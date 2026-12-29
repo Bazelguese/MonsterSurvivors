@@ -254,7 +254,7 @@ func _check_moods() -> void:
 			var still: PackedVector2Array = _places(figure)
 			(lasting[1] as Callable).call(1.0)
 			var jump: float = await _quietly(figure, 0.9)
-			_check("%s, %s: ci arriva piano, senza scatti" % [named, lasting[0]], jump < CALM_STEP, "al più %.1f pixel a fotogramma" % jump)
+			_check("%s, %s: ci arriva piano, senza scatti" % [named, lasting[0]], jump < CALM_STEP, "al più %.1f pixel a fotogramma, %s" % [jump, _mover])
 			_check("%s, %s: si muovono le ossa" % [named, lasting[0]], _weight(figure, lasting[0]) > 0.9 and _farthest(figure, still) > 6.0, "%.0f pixel" % _farthest(figure, still))
 			_check("%s, %s: la figura resta dritta e alta uguale" % [named, lasting[0]], figure.body.global_basis.y.normalized().dot(figure.get("_view").y) > 0.9999 and is_equal_approx(figure.body.global_basis.y.length(), figure.side))
 			figure.cast(Vector3.LEFT * 0.2, 0.25, 0.3)
@@ -264,7 +264,7 @@ func _check_moods() -> void:
 			_check("%s, %s: e poi torna" % [named, lasting[0]], _weight(figure, lasting[0]) > 0.9)
 			(lasting[1] as Callable).call(0.0)
 			jump = await _quietly(figure, 0.9)
-			_check("%s, %s: e passa piano" % [named, lasting[0]], jump < CALM_STEP and _weight(figure, lasting[0]) < 0.05, "al più %.1f pixel a fotogramma" % jump)
+			_check("%s, %s: e passa piano" % [named, lasting[0]], jump < CALM_STEP and _weight(figure, lasting[0]) < 0.05, "al più %.1f pixel a fotogramma, %s" % [jump, _mover])
 		for gesture: DuelGesture in [CONFIG.joy, CONFIG.great_joy, CONFIG.flinch]:
 			figure.play(gesture, CONFIG.line(), 1.0)
 			await _pause(gesture.seconds() * 0.3)
@@ -302,10 +302,18 @@ func _places(figure: RigFigure) -> PackedVector2Array:
 	return out
 
 
-func _farthest(figure: RigFigure, before: PackedVector2Array) -> float:
+# L'osso che si è mosso di più nell'ultimo confronto.
+var _mover: String = ""
+
+
+func _farthest(figure: RigFigure, before: PackedVector2Array, shown: PackedByteArray = PackedByteArray()) -> float:
 	var out: float = 0.0
 	for i: int in before.size():
-		out = maxf(out, figure.body.moved(i).distance_to(before[i]))
+		if shown.is_empty() or (shown[i] == 1 and figure.body.is_shown(i)):
+			var far: float = figure.body.moved(i).distance_to(before[i])
+			if far > out:
+				out = far
+				_mover = figure.body.data.bone_names[i]
 	return out
 
 
@@ -315,9 +323,13 @@ func _quietly(figure: RigFigure, seconds: float) -> float:
 	var left: float = seconds
 	while left > 0.0:
 		var before: PackedVector2Array = _places(figure)
+		# Un osso spento, o rimpicciolito a un punto, non si vede: può cambiare posto di colpo.
+		var shown: PackedByteArray = PackedByteArray()
+		for i: int in before.size():
+			shown.append(1 if figure.body.is_shown(i) else 0)
 		await get_tree().process_frame
 		left -= get_process_delta_time()
-		worst = maxf(worst, _farthest(figure, before))
+		worst = maxf(worst, _farthest(figure, before, shown))
 	return worst
 
 

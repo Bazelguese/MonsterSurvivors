@@ -7,6 +7,7 @@ import numpy as np
 import rig_jelly
 from rig_core import RES, Part, creep, ellipse, grid, poly_mask, segment_distance, spread, step, wipe
 from rig_jelly import ROLES
+from rig_float import lay_down
 
 NAME = "medusa_ciclope_3"
 PICTURE = "medusa_ciclope_3"
@@ -132,4 +133,4 @@ GROUND = {
 
 
 def clips():
-    return rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=27.0, splay=20.0, ground=GROUND, bones=BONES)
+    return lay_down(rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=27.0, splay=20.0, ground=GROUND, bones=BONES), 13.0, rises=(0.0, 0.1))

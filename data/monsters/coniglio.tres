@@ -222,11 +222,11 @@ planned_name = "Last Laugh"
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Ghignaspina"
-face_rect = Rect2(36, 50, 82, 72)
+face_rect = Rect2(32, 66, 98, 86)
 sprite = ExtResource("sprite_3")
 sprite_size = 2.3
 rig = "res://data/rig/coniglio_3.tres"
-saddle_point = Vector2(0.545, 0.36)
+saddle_point = Vector2(0.56, 0.42)
 behavior = 0
 signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
 body_parts = Array[ExtResource("part")]([SubResource("part_eyes"), SubResource("part_claws"), SubResource("part_tail")])

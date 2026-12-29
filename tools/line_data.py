@@ -183,7 +183,7 @@ LINES = {
             dict(name="Ghignello", face=(44, 44, 86, 76), size=1.8, saddle=(0.60, 0.38), behavior="GUARD",
                  parts=[("EYES", 1), ("CLAWS", 1)], signatures=[],
                  when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=4, fallback_level=6)),
-            dict(name="Ghignaspina", face=(36, 50, 82, 72), size=2.3, saddle=(0.545, 0.36), behavior="GUARD",
+            dict(name="Ghignaspina", face=(32, 66, 98, 86), size=2.3, saddle=(0.56, 0.42), behavior="GUARD",
                  parts=[("EYES", 1), ("CLAWS", 1), ("TAIL", 1)], signatures=[("signatures/last_laugh", "Last Laugh")],
                  when=dict(evolution="FEAT", evolution_feat="CORRUPTED_HIGH", evolution_count=100, fallback_level=12)),
         ],
@@ -197,7 +197,7 @@ LINES = {
         duel=dict(display_name="denti", one_name="dente", gain_per_round=1, gain_tamer_struck=1, rising_element="corruption", rising_damage=0.10,
                   falling_element="nature", falling_damage=0.06, moves=[("signatures/last_laugh", 5)]),
         enemies=("Coniglio corrotto", ["nature/spore_burst", "corruption/miasma"]),
-        eyes=[[(0.21, 0.36, 0.05), (0.375, 0.36, 0.055)], [(0.255, 0.31, 0.03), (0.36, 0.305, 0.036)], [(0.225, 0.33, 0.03), (0.32, 0.325, 0.034)]],
+        eyes=[[(0.21, 0.36, 0.05), (0.375, 0.36, 0.055)], [(0.255, 0.31, 0.03), (0.36, 0.305, 0.036)], [(0.243, 0.44, 0.016), (0.326, 0.434, 0.027)]],
     ),
     "leone": dict(
         name="Leone",
@@ -279,7 +279,7 @@ LINES = {
             dict(name="Vetrolombro", face=(2, 112, 70, 64), size=1.7, saddle=(0.60, 0.66), behavior="ORBIT",
                  parts=[("SHELL", 1)], signatures=[],
                  when=dict(evolution="FEAT", evolution_feat="GAUGE_GAINED", evolution_count=20, fallback_level=6)),
-            dict(name="Folgoverme", face=(14, 26, 66, 60), size=2.4, saddle=(0.63, 0.67), behavior="SIT_BESIDE",
+            dict(name="Folgoverme", face=(18, 38, 96, 84), size=2.4, saddle=(0.71, 0.755), behavior="SIT_BESIDE",
                  parts=[("SHELL", 0), ("BITE", 1)], signatures=[("signatures/glass_quake", "Glass Quake")],
                  when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_STRIKES", feat_technique="signatures/buried_bolt", evolution_count=60, fallback_level=12)),
         ],
@@ -292,7 +292,7 @@ LINES = {
                ("lightning/overclock", "GAUGE_SPENT_FULL", 10, "Buried Bolt con tutti gli anelli accesi")],
         duel=dict(display_name="anelli", one_name="anello", gain_per_attack=1, moves=[]),
         enemies=("Lombrico corrotto", ["lightning/skybolt", "earth/tremor"]),
-        eyes=[[(0.125, 0.41, 0.022), (0.31, 0.43, 0.026)], [(0.045, 0.61, 0.02), (0.16, 0.615, 0.022)], [(0.10, 0.25, 0.014), (0.205, 0.25, 0.02)]],
+        eyes=[[(0.125, 0.41, 0.022), (0.31, 0.43, 0.026)], [(0.045, 0.61, 0.02), (0.16, 0.615, 0.022)], [(0.178, 0.25, 0.013), (0.258, 0.232, 0.021)]],
     ),
 
 }

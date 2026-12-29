@@ -62,7 +62,7 @@ eyes = PackedVector3Array(0.225, 0.41, 0.045, 0.053, 0.396, 0.025)
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
 sprite = ExtResource("s1")
-eyes = PackedVector3Array(0.183, 0.707, 0.035, 0.043, 0.69, 0.02)
+eyes = PackedVector3Array(0.152, 0.773, 0.025, 0.037, 0.756, 0.014)
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
@@ -100,7 +100,7 @@ note = "Occhio non chiaro: ho segnato la fessura scura sul muso."
 [sub_resource type="Resource" id="e8"]
 script = ExtResource("2")
 sprite = ExtResource("s8")
-eyes = PackedVector3Array(0.21, 0.47, 0.04, 0.355, 0.5, 0.045)
+eyes = PackedVector3Array(0.437, 0.527, 0.034)
 
 [sub_resource type="Resource" id="e9"]
 script = ExtResource("2")
@@ -132,7 +132,7 @@ eyes = PackedVector3Array(0.354, 0.63, 0.025)
 [sub_resource type="Resource" id="e14"]
 script = ExtResource("2")
 sprite = ExtResource("s14")
-eyes = PackedVector3Array(0.354, 0.48, 0.02)
+eyes = PackedVector3Array(0.346, 0.375, 0.024)
 
 [sub_resource type="Resource" id="e15"]
 script = ExtResource("2")
@@ -162,7 +162,7 @@ eyes = PackedVector3Array(0.23, 0.59, 0.035)
 [sub_resource type="Resource" id="e20"]
 script = ExtResource("2")
 sprite = ExtResource("s20")
-eyes = PackedVector3Array(0.3, 0.527, 0.025)
+eyes = PackedVector3Array(0.241, 0.614, 0.02)
 note = "La sfera bianca sul filo davanti alla bocca non l'ho segnata come occhio."
 
 [sub_resource type="Resource" id="e21"]
@@ -184,12 +184,12 @@ eyes = PackedVector3Array(0.234, 0.113, 0.025, 0.271, 0.214, 0.02, 0.354, 0.199,
 [sub_resource type="Resource" id="e24"]
 script = ExtResource("2")
 sprite = ExtResource("s24")
-eyes = PackedVector3Array(0.209, 0.252, 0.023, 0.102, 0.252, 0.018)
+eyes = PackedVector3Array(0.258, 0.232, 0.02, 0.178, 0.25, 0.012)
 
 [sub_resource type="Resource" id="e25"]
 script = ExtResource("2")
 sprite = ExtResource("s25")
-eyes = PackedVector3Array(0.363, 0.828, 0.023, 0.046, 0.762, 0.018)
+eyes = PackedVector3Array(0.332, 0.77, 0.02, 0.055, 0.709, 0.015)
 
 [sub_resource type="Resource" id="e26"]
 script = ExtResource("2")
@@ -269,7 +269,7 @@ eyes = PackedVector3Array(0.255, 0.31, 0.03, 0.36, 0.305, 0.036)
 [sub_resource type="Resource" id="e_coniglio_3"]
 script = ExtResource("2")
 sprite = ExtResource("s_coniglio_3")
-eyes = PackedVector3Array(0.225, 0.33, 0.03, 0.32, 0.325, 0.034)
+eyes = PackedVector3Array(0.243, 0.44, 0.016, 0.326, 0.434, 0.027)
 
 [sub_resource type="Resource" id="e_leone_1"]
 script = ExtResource("2")
@@ -314,7 +314,7 @@ eyes = PackedVector3Array(0.045, 0.61, 0.02, 0.16, 0.615, 0.022)
 [sub_resource type="Resource" id="e_lombrico_3"]
 script = ExtResource("2")
 sprite = ExtResource("s_lombrico_3")
-eyes = PackedVector3Array(0.1, 0.25, 0.014, 0.205, 0.25, 0.02)
+eyes = PackedVector3Array(0.178, 0.25, 0.013, 0.258, 0.232, 0.021)
 
 [resource]
 script = ExtResource("1")

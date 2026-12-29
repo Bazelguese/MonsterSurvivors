@@ -6910,6 +6910,21 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Una partita automatica intera è entrata nella tana dalla soglia nuova, ha fatto cadere il boss e ha vinto il duello: 0 errori.
 - Aperto: gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
 
+## 2026-12-28 — Scheletri: gruppo 5 (elefante d'argilla, pesce palla, upupa, formica corazzata)
+
+- **Fatto**: 12 mostri nuovi con ossa e 21 movimenti, solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo all'elenco: ora sono 84). Nel gioco non cambia niente.
+- **Corretto per strada**: guardando i filmati, qualcuno da svenuto restava sospeso; sistemati i nuovi e tre di quelli già approvati (Nefalena, Ciclomeda, Crisalume). Ora c'è un controllo apposta, e passano tutti e 84.
+- Giudizio di Davide, 2026-12-28: "Vanno bene, continua".
+- **Resta**: i nomi delle linee nuove (li sceglie lui), i gruppi 6, 7 e 8. In `formica_3.png` c'è un buchino trasparente nell'occhio: lo scheletro lo riempie, il disegno va corretto quando la formica entrerà nel gioco.
+
+## 2026-12-29 — Scheletri: gruppi 6, 7 e 8, e i disegni nuovi
+
+- **Fatto**: 36 mostri nuovi con ossa e 21 movimenti (cuculo, martin pescatore, istrice, lucciola; ghepardo, rana, gipeto, bruco; grillo, canocchia, casuario, diavolo spinoso), solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo). Ora ce l'hanno tutte e 40 le linee coi tre stadi scelti (120 mostri).
+- **Disegni nuovi** ("Sostituisci tutti e 6", "Sostituisci il cuculo"): i nove del giro di restyling hanno preso il posto dei vecchi, con ossa e movimenti rifatti. Due sono nel gioco, Drusore e Fortezzuga: disegno, scheletro, muso, sella e occhi. Prove passate: ossa nel duello e in partita, sella, smalto, patto, bivacco.
+- **Corretto**: gli occhi rossi dei corrotti di Furetto 2, Colibrì 3 e Squalo 3 stavano dove li avevano i disegni vecchi. Guardando i filmati, Bruco 2 da svenuto sembrava a occhio aperto.
+- Giudizio di Davide, 2026-12-29, visti i tre video: "Belli".
+- **Resta**: i nomi delle linee nuove (li sceglie lui) e gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
 ## 2026-12-28 — La falena, il primo dei 28 mostri che mancano ("Sì devono esserci tuttii")
 
 - **Fatto**: Lumarva, Crisalume e Nefalena sono nel gioco: squadra, folla, élite, patto, duello, difesa, brughiera. Con lei le prime due mosse che contano i presagi (Doomlight e Harbinger, ora le mosse sono 118) e tre passive.
@@ -6948,5 +6963,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Misurato** nel duello: tabella in `DESIGN.md`.
 - **Tre partite automatiche intere** nella brughiera, una per classe, coi mostri nuovi: tutte vinte (duello in 4, 6 e 11 giri), nessun errore. Senza mappa e con gli stessi nemici l'orda dà le impronte del ramo principale.
 - **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
-- **Aperto**: coniglio e lombrico, stadio 3, hanno un disegno nuovo nella PR 222 (scheletri), non ancora unita: quando arriva vanno rimisurati muso (`face_rect`), sella (`saddle_point`) e passo di corsa, e rilanciate `test_enamel`, `test_saddle`, `test_field_bones` e `test_duel_bones` per quelle due linee.
+- **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
