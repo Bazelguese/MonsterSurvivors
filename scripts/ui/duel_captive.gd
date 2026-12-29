@@ -69,6 +69,7 @@ func take() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	_scene += 1
 	_own = _tamer().home if not _on else _own
+	_show_fruits(false)
 	_place = place()
 	_slipping = false
 	stage.darken(config.special_dark, config.captive_come * 0.6)
@@ -133,6 +134,7 @@ func _carry_off() -> void:
 	stage.screen_blinked.emit(config.captive_dark.x, config.captive_dark.y, false)
 	_on = true
 	stage.captive_changed.emit(true)
+	_show_fruits(true)
 	stage.boss_figure().rush = Vector3.ZERO
 	_put(_place)
 	stage.boss_figure().keep_under(BossModel.UNDER, _place, true)
@@ -186,6 +188,7 @@ func release() -> void:
 	stage.screen_blinked.emit(config.captive_dark.x * 0.6, config.captive_dark.y, false)
 	_on = false
 	stage.captive_changed.emit(false)
+	_show_fruits(true)
 	_tamer().under_paw = false
 	_tamer().bow(0.0, 0.0)
 	stage.boss_figure().rush = Vector3.ZERO
@@ -200,6 +203,7 @@ func release() -> void:
 ## Le dita stringono, lui si piega, la bocca si apre: poi si guarda da lì dentro.
 func squeeze() -> void:
 	var config: DuelStageConfig = stage.numbers()
+	_show_fruits(false)
 	_slipping = false
 	_scene += 1
 	stage.darken(1.0, config.captive_squeeze)
@@ -281,6 +285,12 @@ func _framed(shot: DuelShot, at: Vector3) -> DuelShot:
 	out.look_at = at + across * shot.look_at.x + Vector3.UP * shot.look_at.y + way * shot.look_at.z
 	out.turn = shot.turn + rad_to_deg(atan2(across.x, across.z))
 	return out
+
+
+# Quello che gli attacchi base coi frutti hanno lasciato sul campo si vede solo nel giro: da così vicino
+# coprirebbe lui e la bocca.
+func _show_fruits(shown: bool) -> void:
+	stage.fruit_view().visible = shown
 
 
 # Uno stacco vero: la camera è già lì, e da lì può ripartire.

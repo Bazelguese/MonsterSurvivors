@@ -5,7 +5,7 @@ extends Node3D
 ## porta il domatore entra nei finimenti (la Squadra non lo disegna più) e la bestia prende il segno del suo elemento;
 ## quando esce a fare una mossa restano i finimenti vuoti, che corrono lo stesso.
 ## La sella passa di qui: quella del mostro disegnato (seat_changed di ZonesRide) si ferma, e al domatore arriva quella
-## della bestia. Senza model_scene, o spenta con F5 (debug), si cavalca il disegno come prima.
+## della bestia. Senza model_scene, o spenta con F12 (debug), si cavalca il disegno come prima.
 ## La trasformazione: prima si monta l'armatura, vuota (BardPieces.build, mentre si sale): gli passa sotto, lo raccoglie e
 ## si alza sulle zampe. Solo quando la testiera è scattata il mostro ci si lancia dentro (steed_changed: il tuffo lo fa la
 ## Squadra), e la luce corre dal petto alla coda (fill). Scendendo è il contrario: la luce si ritira, il mostro balza fuori,

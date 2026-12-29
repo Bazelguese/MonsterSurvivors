@@ -238,7 +238,7 @@ func fighter_left(fighter: int) -> void:
 
 ## Vero se il mostro può intervenire su questo attacco.
 func can(fighter: int) -> bool:
-	return is_able(fighter) and not duel._reactions.outruns(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by) or duel._passives.helps_twice(fighter))
+	return is_able(fighter) and not duel._reactions.outruns(fighter) and not duel._fruits.is_tired(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by) or duel._passives.helps_twice(fighter))
 
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
@@ -696,6 +696,7 @@ func predict(made: Plan) -> Outcome:
 	var cushion: float = duel._relics.cushion()
 	# L'ultima salvezza viene dopo la medusa.
 	var stand: bool = duel.can_stand() and (duel._rescuer() < 0 or duel._passives.guarded() != 0)
+	var guards: PackedFloat32Array = duel._fruits.cushions()
 	# Quanta parte dello scudo di chi interviene finisce usata.
 	var held: float = 0.0
 	for part: DuelInterventionPart in made.parts:
@@ -739,6 +740,9 @@ func predict(made: Plan) -> Outcome:
 			if who == 0 and cushion < 1.0 and not covered[who]:
 				damage = roundf(damage * cushion)
 				cushion = 1.0
+			if who == 0 and damage > 0.0 and not covered[who] and not guards.is_empty():
+				damage = roundf(damage * guards[0])
+				guards.remove_at(0)
 			var full: float = damage
 			# Prima si consuma il muro, poi gli scudi.
 			var walled: float = minf(walls, damage)

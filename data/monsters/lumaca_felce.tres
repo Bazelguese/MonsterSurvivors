@@ -35,6 +35,8 @@
 [ext_resource type="Resource" path="res://data/passives/radici_profonde.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/custode.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/terra_fertile.tres" id="passive_3"]
+[ext_resource type="Resource" path="res://data/base_shots/lumaca_felce.tres" id="base_shot"]
+
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -220,3 +222,4 @@ common_moves = ExtResource("common")
 bones_on_field = true
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
+base_shot = ExtResource("base_shot")

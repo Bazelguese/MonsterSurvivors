@@ -4,6 +4,7 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## --only=turn|free|round|others, e --only=help --part=k/n (ogni intervento di otto mostri, da lanciare a pezzi insieme).
 ## --film=<cartella> --count=N --pick=N --step=N --from=N --frames=N: i fotogrammi di un attacco intero, dall'avviso (xvfb-run);
 ## --plain senza schermata, --who=N chi interviene, --look=N un set del guardaroba.
+## --fruits: con quello che gli attacchi base coi frutti lasciano sul campo.
 ## --film= --tour: un giro con una mossa vera, da filmare con --write-movie.
 
 const PADRONE: String = "res://data/bosses/padrone.tres"
@@ -69,6 +70,14 @@ func _reach_warning(count: int) -> void:
 		await get_tree().process_frame
 
 
+# Sul campo restano le cose dei frutti: davanti al domatore, attorno ai mostri, addosso e davanti al boss.
+func _leave_fruits() -> void:
+	for title: String in ["avvocado", "orbitangerino", "fantasmango", "uvalanga", "fichiodi", "susinferno", "semelone"]:
+		var fruit: FruitData = load("res://data/fruits/%s.tres" % title)
+		_duel._fruits._leave(0, fruit, 0.2)
+	_duel._fruits.tell()
+
+
 func _film_captive(folder: String) -> void:
 	if not folder.is_empty():
 		DirAccess.make_dir_recursive_absolute(folder)
@@ -79,6 +88,8 @@ func _film_captive(folder: String) -> void:
 	var pick: int = _number("pick", 1)
 	var over: Array[int] = [0]
 	await _reach_warning(_number("count", 3))
+	if OS.get_cmdline_user_args().has("--fruits"):
+		_leave_fruits()
 	if OS.get_cmdline_user_args().has("--plain"):
 		(_scene.get_node(^"Ui") as CanvasLayer).visible = false
 	_duel.boss_attack_finished.connect(func() -> void: over[0] = 1)
@@ -181,6 +192,7 @@ func _turn_one(count: int) -> void:
 	var own: Vector3 = _him().home
 	await _settle(45)
 	_check("%s: arriva guardando lui" % called, _boss()._watched == _him(), str(_boss()._watched))
+	_check("%s: mentre arriva le cose dei frutti non si vedono" % called, not _stage.fruit_view().visible)
 	var first: float = await _until_free()
 	_check("%s: se lo porta via" % called, _captive().is_on() and _him().home.distance_to(_captive().place()) < 0.01)
 	_check("%s: lontano dal suo posto" % called, _him().home.distance_to(own) > 3.0, str(_him().home.distance_to(own)))
@@ -190,6 +202,7 @@ func _turn_one(count: int) -> void:
 	await _until_picking()
 	await _settle(50)
 	_reads("%s: la schermata dice che lo tiene" % called, "TIENE IL DOMATORE", "chips")
+	_check("%s: nel giro sì" % called, _stage.fruit_view().visible)
 	_check("%s: si vedono tutti" % called, range(-1, count).all(func(i: int) -> bool: return _stage.is_seen(i)))
 	_check("%s: gli occhi del boss si vedono" % called, _eyes_seen() >= 1, str(_eyes_seen()))
 	_duel._end_player_turn()
@@ -199,6 +212,7 @@ func _turn_one(count: int) -> void:
 			break
 	await _settle(40)
 	_check("%s: dalla gola c'è solo lui" % called, _captive().is_on() and _stage.is_seen(DuelStage.TAMER) and range(count).all(func(i: int) -> bool: return not _stage.is_seen(i) or i == _hud.state.fighter), str(range(count).filter(func(i: int) -> bool: return _stage.is_seen(i))))
+	_check("%s: e niente dei frutti" % called, not _stage.fruit_view().visible)
 	var middle: Vector2 = _stage.camera().unproject_position(_him().feet + Vector3.UP * 1.0)
 	var parts: Dictionary = _hud.part_rects()
 	var covered: PackedStringArray = []
@@ -223,7 +237,7 @@ func _turn_one(count: int) -> void:
 	_check("%s: poi è al suo posto" % called, not _captive().is_on() and _him().home.distance_to(own) < 0.01 and not _him()._bowed)
 	await _settle(4)
 	_check("%s: e il boss al suo" % called, _boss().rush.length() < 0.01, str(_boss().rush))
-	_check("%s: si rivedono tutti" % called, range(-1, count).all(func(i: int) -> bool: return _stage.is_seen(i)))
+	_check("%s: si rivedono tutti, e le cose dei frutti" % called, _stage.fruit_view().visible and range(-1, count).all(func(i: int) -> bool: return _stage.is_seen(i)))
 	# La seconda volta non lo si vede più arrivare.
 	if count == 2:
 		await _until_free()
@@ -238,6 +252,7 @@ func _turn_one(count: int) -> void:
 func _is_home(called: String, own: Vector3) -> void:
 	await _settle(4)
 	_check("%s: il domatore è al suo posto, in piedi" % called, not _captive().is_on() and _him().home.distance_to(own) < 0.01 and not _him().under_paw and not _him()._bowed, str(_him().home))
+	_check("%s: le cose dei frutti si rivedono" % called, _stage.fruit_view().visible)
 	_check("%s: il boss anche" % called, _boss().rush.length() < 0.01, str(_boss().rush))
 
 

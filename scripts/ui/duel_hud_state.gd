@@ -813,8 +813,10 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 			return order_rows[row].reason if ordering else help_rows[row].reason
 		Sign.ORDER:
 			# Un cimelio può dire tre cose insieme: per intero solo sulla voce scelta.
-			if full or not boosts[row].contains("cimelio"):
+			if full or not (boosts[row].contains("cimelio") or boosts[row].contains(DuelFruits.WORD)):
 				return boosts[row]
+			if boosts[row].contains(DuelFruits.WORD):
+				return "frutti e altro" if boosts[row].contains("cimelio") or not boosts[row].begins_with(DuelFruits.WORD) else "frutti"
 			return "ordine e cimelio" if boosts[row].contains("ordine") else "cimelio"
 	return ""
 

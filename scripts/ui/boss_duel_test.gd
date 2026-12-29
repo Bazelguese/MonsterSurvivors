@@ -4,7 +4,7 @@ extends Node3D
 ## Senza opzioni si gioca: squadra fissa (data/duel/prova_classi.tres, 2, 3 o 4
 ## mostri secondo la classe) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
-## D o Shift schiva, Tab cambia boss, I dà tutti gli stati al boss, R ricomincia, Esc torna al titolo. Si apre anche dal gioco:
+## D o Shift schiva, Tab cambia boss, F5 dà i frutti dell'attacco base, I dà tutti gli stati al boss, R ricomincia, Esc torna al titolo. Si apre anche dal gioco:
 ## dal titolo, in Modalità (tasto B).
 ## Opzioni (dopo "--"):
 ##   --check         niente partita: i controlli automatici. Nel pannello
@@ -15,6 +15,7 @@ extends Node3D
 ##   --bot=parry|dodge|none   gioca da sola a velocità vera (per i video)
 
 ## Passo dell'orologio nei controlli, in secondi.
+const PANEL: PackedScene = preload("res://scenes/fruit_panel.tscn")
 const STEP: float = 0.01
 ## Attesa massima (secondi del duello) per un evento, nei controlli.
 const WAIT_LIMIT: float = 60.0
@@ -59,6 +60,8 @@ static var _which_squad: int = 0
 static var _which_mark: int = -1
 var _mark_mini: ChoiceMini
 var _keys_layer: CanvasLayer
+var _panel: FruitPanel
+static var _fruits_kept: Dictionary = {}
 var _which_passive: int = 0
 var _duel: DuelSystem
 var _hud: DuelHud
@@ -134,7 +137,9 @@ func _ready() -> void:
 	var chosen: DuelSetup = other_squads[_which_squad - 1] if _which_squad > 0 and _which_squad <= other_squads.size() else class_squad
 	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).with_passives(_which_passive).grown(_duel.config.wide_stats)
 	played.tamer_look = LastPlayed.look
+	_serve_fruits(played)
 	_duel.start(played)
+	_tell_fruits()
 
 
 func _process(delta: float) -> void:
@@ -183,6 +188,54 @@ func give_mark() -> void:
 
 func _mark_text() -> String:
 	return "Un segno sul boss: %s" % (load("res://data/types/%s.tres" % MARKS[(_which_mark + 1) % MARKS.size()]) as TypeData).display_name
+
+
+# I frutti dell'attacco base (F5): quelli mangiati restano anche ricominciando.
+func _serve_fruits(played: DuelSetup) -> void:
+	for fighter: DuelFighter in played.fighters + played.reserve:
+		var kept: Array = _fruits_kept.get(fighter.monster, [[], []])
+		fighter.fruits.assign(kept[0])
+		fighter.ripe.assign(kept[1])
+	_panel = PANEL.instantiate() as FruitPanel
+	_panel.in_duel = true
+	add_child(_panel)
+	_panel.eat_wanted.connect(_eat)
+	# Il duello avvisa a metà dei suoi conti: il pannello guarda appena ha finito.
+	_duel.fighter_swapped.connect(func(_slot: int, _comer: DuelFighter, _stage: int) -> void: _tell_fruits.call_deferred())
+	_duel.fighter_stage_changed.connect(func(_fighter: int, _stage: int) -> void: _tell_fruits.call_deferred())
+	_panel.empty_wanted.connect(_empty)
+
+
+func _eat(who: int, fruit: FruitData) -> void:
+	var fighter: DuelFighter = _duel._setup.fighters[who]
+	if fighter.fruits.has(fruit):
+		fighter.ripe.append(fruit)
+	else:
+		fighter.fruits.append(fruit)
+	_tell_fruits()
+
+
+func _empty(who: int) -> void:
+	_duel._setup.fighters[who].fruits.clear()
+	_duel._setup.fighters[who].ripe.clear()
+	_tell_fruits()
+
+
+# Il pannello e la carta dell'attacco base dicono subito quello che c'è.
+func _tell_fruits() -> void:
+	var eaten: Array = []
+	var monsters: Array[MonsterData] = []
+	var stages: PackedInt32Array = PackedInt32Array()
+	for i: int in _duel._setup.fighters.size():
+		var fighter: DuelFighter = _duel._setup.fighters[i]
+		monsters.append(fighter.monster)
+		stages.append(_duel._stage_now[i] - 1)
+		_fruits_kept[fighter.monster] = [fighter.fruits.duplicate(), fighter.ripe.duplicate()]
+		eaten.append(fighter.fruits.map(func(fruit: FruitData) -> FruitRecipe.Eaten: return FruitRecipe.Eaten.new(fruit, fighter.ripe.has(fruit))))
+	_panel.show_fighters(monsters, stages)
+	_panel.on_fruits_changed(eaten)
+	if _duel._state == DuelSystem._State.CHOOSING:
+		_duel._offer()
 
 
 ## Tutti gli stati al boss, per provare gli incastri fra stati e mosse (tasto I).

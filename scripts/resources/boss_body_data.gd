@@ -43,6 +43,9 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
+## A quale osso gli restano attaccati gli acini di Uvalanga, e quanto più in alto.
+@export var pips_bone: String = "cage"
+@export var pips_up: float = 0.0
 ## Per chi sta su dritto: di quanto guardano più in alto, e quanto stanno più indietro, le viste di tutta la squadra.
 @export var view_up: float = 0.0
 @export var view_room: float = 1.0

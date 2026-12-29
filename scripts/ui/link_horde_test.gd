@@ -22,7 +22,7 @@ const HP: float = 100000.0
 const NEAR: Vector2 = Vector2(3.0, 0.0)
 const FAR: Vector2 = Vector2(9.0, 0.0)
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED_CHECKS: int = 148
+const EXPECTED_CHECKS: int = 151
 const NOWHERE: Vector2 = Vector2(-30.0, -30.0)
 ## Specie di prova: senza elemento, debole al Fuoco, élite debole al Fuoco.
 const PLAIN: int = 0
@@ -987,12 +987,28 @@ func _check_closer() -> void:
 	_check(horde.hit_first_enemy(FAR, 0.05, base), "un attacco base su uno slegato")
 	_step(0.5)
 	_check(_lost(3) == 24.0 and _linked().size() == 6 and _heard("links_broken").is_empty(), "non corre, non lega, non spezza")
+	# I colpi dei frutti, che volano e passano sopra a tutti.
+	_forget()
+	var before: float = _lost(0)
+	var flying := AttackInfo.new(3.0, FIRE, false)
+	flying.source = 0
+	flying.trace = AttackInfo.Trace.new()
+	horde.on_shot_moved(horde._pos[0], 0.05, 0.0, flying)
+	_check(_lost(0) == before + 3.0 and _lost(3) == before + 3.0, "e un colpo che vola coi frutti", [before, _lost(0), _lost(3)])
+	horde.on_shot_moved(horde._pos[3], 0.05, 0.0, flying)
+	_check(_lost(0) == before + 3.0 and _lost(3) == before + 3.0, "ma lo stesso colpo prende ognuno una volta sola", [_lost(0), _lost(3)])
+	var nail := AttackInfo.new(1.0, FIRE, false)
+	nail.source = 0
+	nail.trace = AttackInfo.Trace.new()
+	nail.trace.runs = false
+	horde.on_shot_moved(horde._pos[0], 0.05, 0.0, nail)
+	_check(_lost(0) == before + 4.0 and _lost(3) == before + 3.0, "un chiodo a terra punge solo chi ci sta sopra", [_lost(0), _lost(3)])
 	var nobody := AttackInfo.new(7.0, FIRE, false)
 	_hit(nobody, horde._pos[0], 0.05)
-	_check(_lost(3) == 24.0, "un colpo senza autore non corre")
+	_check(_lost(3) == 27.0, "un colpo senza autore non corre")
 	_shoot(FAR, 0.5)
 	_hit(base, horde._pos[0], 0.05)
-	_check(_lost(3) == 24.0, "una mossa nuova chiude la Chiusura")
+	_check(_lost(3) == 27.0, "una mossa nuova chiude la Chiusura")
 
 	# Un colpo che non è di una mossa riconta i legati solo se ne muore uno.
 	_stage()

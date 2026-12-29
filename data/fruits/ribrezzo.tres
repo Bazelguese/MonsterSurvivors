@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+[ext_resource type="Resource" path="res://data/config/fruit_terror.tres" id="5"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+hold_seconds = 1.2
+duel_amount = 0.25
+duel_depth = 0.3
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+hold_seconds = 2.4
+duel_amount = 0.375
+duel_depth = 0.3
+
+[resource]
+script = ExtResource("1")
+display_name = "Ribrezzo"
+horde_text = "terrorizzano"
+duel_text = "25%: il prossimo attacco del boss fa il 30% in meno"
+part = 4
+page = 5
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+hold = 1
+tint = ExtResource("5")
+duel = 23

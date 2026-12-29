@@ -1,6 +1,6 @@
 # Il Padrone: l'attacco speciale "A cuccia"
 
-Tavola approvata da Davide il 2026-12-29 ("Costruisci lo speciale"; `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`). Dove sta il domatore durante il giro l'ha scelto lui: **"Ti porta via"**. **Il nome "A cuccia" è una proposta di Claude, da confermare.** Prende il posto di "Fauci dell'abisso", il morso in prestito da Rampasso.
+Tavola approvata da Davide il 2026-12-29 ("Costruisci lo speciale"; `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`). Dove sta il domatore durante il giro l'ha scelto lui: **"Ti porta via"**. **Il nome "A cuccia" l'ha proposto Claude; giudizio di Davide su nome e scena, 2026-12-29: "Va bene".** Prende il posto di "Fauci dell'abisso", il morso in prestito da Rampasso.
 
 ## Cosa si vede
 

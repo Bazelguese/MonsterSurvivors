@@ -264,6 +264,9 @@ const FRAME_SIDE: float = 1.35
 ## quanti secondi battono. Partono prima di altrettanto, così toccano il boss
 ## proprio all'impatto. Sono i light_delay dei loro effetti a volume.
 @export var sheet_leads: Dictionary[VfxSheet, float] = {}
+## L'attacco base ha il suo colpo disegnato (BaseShotData.duel_sheet), e i frutti lo cambiano.
+## Spento = corsa e lampo bianco.
+@export var base_hits: bool = true
 ## I colpi disegnati per il duello (hit_sheet delle versioni da duello): quanto
 ## sono grandi (raggio, parte dell'altezza del boss), quanto stanno davanti a lui
 ## verso la camera, quanto trema tutto, e quanto pesano sul boss una mossa buona
@@ -359,6 +362,86 @@ const FRAME_SIDE: float = 1.35
 ## I pugni a terra: quanto trema la camera a ognuno, quanto sobbalza chi non è colpito e per quanto.
 @export var pound_shake: float = 0.35
 @export var pound_jounce: Vector2 = Vector2(0.45, 0.24)
+
+@export_group("Frutti")
+## I colpi in più della Doppianana: quanto distano di lato e in alto (parti dell'altezza del boss), e
+## dopo quanto parte ognuno. Un raggio di lato non si vedrebbe: ognuno sta sopra al vicino.
+@export var fruit_copy_step: float = 0.15
+@export var fruit_copy_rise: float = 0.09
+@export var fruit_beam_rise: float = 0.15
+@export var fruit_copy_delay: float = 0.05
+## A che altezza è il petto nei disegni (parte dell'altezza del boss): un colpo più grande cresce
+## attorno a lì, non dai piedi.
+@export var fruit_chest: float = 0.54
+## Quanto si vede della grandezza del Cocomerone, e il più che un colpo può crescere: poco dopo gli
+## occhi del boss devono tornare a vedersi.
+@export var fruit_size_share: float = 0.5
+@export var fruit_size_max: float = 1.8
+## Quello che resta sul campo (DuelFruitView): i fogli dei colpi, l'acino, lo scoppio, la pozza.
+@export var fruit_config: FruitConfig
+@export var fruit_pip_sheet: VfxSheet
+@export var fruit_pop_sheet: VfxSheet
+@export var fruit_pool_sheet: VfxSheet
+## Acini: quanto distanti fra loro e da quelli di un altro mostro (parti dell'altezza del boss) e quanto
+## grandi. Dove stanno lo dice il corpo del boss (pips_bone).
+@export var fruit_pip_ring: float = 0.07
+@export var fruit_lane: float = 0.17
+@export var fruit_pip_size: float = 0.36
+## Lo scoppio di un acino (raggio).
+@export var fruit_pop_size: float = 0.9
+## Uno scoppio grosso (Melagranata, un seme che fiorisce) e il fulmine, dal petto del boss.
+@export var fruit_burst_size: float = 2.6
+@export var fruit_bolt_sheet: VfxSheet
+@export var fruit_bolt_size: float = 1.5
+## Il seme: quanto sotto il petto (parti dell'altezza del boss), quanto è grande, in quanto si gonfia.
+@export var fruit_seed_below: float = 0.12
+@export var fruit_seed_size: float = 0.75
+@export var fruit_swell_seconds: float = 0.5
+## La vita succhiata: quante gocce.
+@export var fruit_drops: int = 3
+## Chiodi: quanti, quanto davanti al boss, quanto distanti, quanto grandi.
+@export var fruit_nails: int = 4
+@export var fruit_nail_before: float = 2.6
+@export var fruit_nail_step: float = 0.95
+@export var fruit_nail_size: float = 0.75
+## Quanto è larga la pozza (parte dell'altezza del boss), e in quanto ribolle prima di ferirlo.
+@export var fruit_pool_share: float = 0.8
+@export var fruit_boil_seconds: float = 0.35
+## Spine attorno al mostro: quante, quanto lontane (parte della sua altezza), quanto lunghe, quanto
+## corrono (radianti al secondo), in quanto arrivano sul boss.
+@export var fruit_thorns: int = 3
+@export var fruit_orbit: float = 0.56
+@export var fruit_thorn_size: float = 0.9
+@export var fruit_spin: float = 2.6
+@export var fruit_sting_seconds: float = 0.22
+## Il colpo che torna: quanto è lungo, quanto lontano va dietro al boss, in quanto, e quanto si alza.
+@export var fruit_return_size: float = 2.0
+@export var fruit_far: float = 9.0
+@export var fruit_back_seconds: float = 0.42
+@export var fruit_arc: float = 1.2
+
+## Quanti colpi si disegnano al massimo in un attacco. Un ventaglio, o uno per lato, sta attorno al
+## petto a questa distanza (parte dell'altezza del boss); quelli legati da un picciolo sono più larghi.
+@export var fruit_copies_most: int = 12
+@export var fruit_ring: float = 0.24
+@export var fruit_tied_step: float = 0.3
+## I colpetti di fila: quanto si sparpagliano (parte dell'altezza del boss).
+@export var fruit_flurry: float = 0.16
+## Le strade: in quanto arriva il colpo, da quanto lontano, quanto è lungo.
+@export var fruit_road_seconds: float = 0.36
+@export var fruit_road_far: float = 5.0
+## Da quanto in alto cade un colpo che viene dal cielo.
+@export var fruit_drop_high: float = 7.0
+@export var fruit_road_size: float = 3.4
+## Il picciolo: quanto è spesso e per quanto si vede.
+@export var fruit_stem_width: float = 0.35
+@export var fruit_stem_seconds: float = 0.35
+## Il fantasma: quanto sta di fianco e indietro rispetto al mostro (parti della sua altezza).
+@export var fruit_ghost_step: Vector2 = Vector2(0.55, 0.35)
+@export var fruit_ghost_tint: Color = Color(0.8, 0.93, 1.0, 0.6)
+## In guardia davanti al domatore: quanto avanti (parte della sua altezza), quanto grande.
+@export var fruit_guard_ahead: float = 0.6
+@export var fruit_guard_size: float = 1.1
 
 @export_group("La presa")
 ## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna

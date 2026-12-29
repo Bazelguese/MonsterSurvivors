@@ -57,6 +57,7 @@ var _notches: int = 0
 var _saved: DuelSetup
 ## Con --team: "linea" o "linea:mossa+mossa", una per mostro.
 var _team: PackedStringArray = PackedStringArray()
+var _meals: Dictionary[String, Array] = {}
 ## Con --plan: per ogni giro, le mosse da provare per prime.
 var _plan: PackedStringArray = PackedStringArray()
 var _life: float = 1.0
@@ -107,6 +108,7 @@ var _doubled: int = 0
 ## Il danno dato dalle regole della classe, su tutto quello fatto al boss.
 var _class_damage: float = 0.0
 var _all_damage: float = 0.0
+var _rounds_played: int = 0
 var _factor: float = 1.0
 ## Quante volte si è rientrati, e quanti colpi a boss a terra.
 var _returns: int = 0
@@ -203,6 +205,14 @@ func _ready() -> void:
 		elif arg.begins_with("--relics="):
 			for relic: String in arg.trim_prefix("--relics=").split(","):
 				_relics.append(load("res://data/zones_spike/relic_%s.tres" % relic))
+		elif arg.begins_with("--fruits="):
+			# I frutti dell'attacco base: --fruits=doppianana+uvalanga* (a tutti) o mostro:frutti,...
+			var wrong: PackedStringArray = PackedStringArray()
+			_meals = FruitTally.parse(arg.trim_prefix("--fruits=").to_lower(), wrong)
+			if not wrong.is_empty():
+				printerr("[NO] FERMATA: %s" % "; ".join(wrong))
+				get_tree().quit(1)
+				return
 		elif arg.begins_with("--veins="):
 			_veins = arg.trim_prefix("--veins=").split(",")
 		elif arg == "--floored":
@@ -289,6 +299,7 @@ func _ready() -> void:
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
+	print("Danno al boss per giro: %.1f" % (_all_damage / maxi(_rounds_played, 1)))
 	print("Rimasti con un mostro solo: %d duelli, vinti lo stesso %d%%" % [_left_alone, roundi(100.0 * _alone_won / maxi(_left_alone, 1))])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
@@ -316,6 +327,7 @@ func _play_many(title: String, way: int) -> void:
 	var wins: int = 0
 	for k: int in _duels:
 		var won: bool = _play(way)
+		_rounds_played += _duel._round
 		if won:
 			wins += 1
 			rounds.append(_duel._round)
@@ -606,6 +618,10 @@ func _random_fighter(line: String) -> DuelFighter:
 	fighter.line_share = randf_range(0.0, 0.6)
 	fighter.moves = _moves_of(fighter.monster)
 	fighter.passive = _passive_of(fighter.monster, line)
+	for eaten: FruitRecipe.Eaten in FruitTally.of(_meals, fighter.monster):
+		fighter.fruits.append(eaten.fruit)
+		if eaten.ripe:
+			fighter.ripe.append(eaten.fruit)
 	return fighter
 
 
