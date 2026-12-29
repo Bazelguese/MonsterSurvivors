@@ -7040,3 +7040,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
 - **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
 
+## Il terzo gruppo dei mostri nuovi: la proposta (2026-12-29)
+
+- Davide: "Prepara il terzo gruppo". Nella wiki c'è la pagina "Il terzo gruppo" (copia in `docs/nuovo_sistema/gli_altri_mostri.md`): montone, scorpione, pipistrello, axolotl, con attacco base, meccanica coi numeri nell'orda e nel duello, tre passive a testa, evoluzioni, livelli delle mosse e due mosse di corpo nuove (Head-On, Shriek). Solo proposta: nel gioco non c'è niente.
+- **Aperto**: Davide la legge e dice cosa cambiare; poi si costruisce. Restano da giudicare giocando squalo, lombrico, coniglio e leone.
