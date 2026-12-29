@@ -436,6 +436,7 @@ func on_moon_changed(active: bool) -> void:
 		var after: EnemyData = enemy_types[grown]
 		_hp[i] *= after.max_hp / before.max_hp
 		_radius[i] = after.radius
+		_largest_radius = maxf(_largest_radius, after.radius)
 		_speed[i] *= after.move_speed / before.move_speed
 		_attack_damage[i] *= after.attack_damage / maxf(before.attack_damage, 0.001)
 		_attack_interval[i] = after.attack_interval
@@ -1387,6 +1388,14 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	_striking = before
 	_spread_shock(attack)
 	return hit
+
+
+func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo) -> void:
+	var before: TypeData = _striking
+	_striking = attack.attack_type
+	super(at, radius, hollow, attack)
+	_striking = before
+	_spread_shock(attack)
 
 
 func _resolve_reaction(reaction: ReactionData, who: Array) -> void:

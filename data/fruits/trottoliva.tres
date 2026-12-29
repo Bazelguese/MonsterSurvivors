@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="4"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+rounds = 2
+duel_turns = 1
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+rounds = 4
+duel_turns = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Trottoliva"
+horde_text = "partono a spirale e si allargano"
+duel_text = "il boss resta distratto: apre la chiusura di un compagno"
+part = 2
+page = 2
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+road = 4
+duel_opening = ExtResource("4")
+duel = 19

@@ -191,6 +191,8 @@ extends Resource
 @export var popup_beside: float = 1.3
 ## Quanto può arrivare a destra una scritta larga, da dove nasce (parte dello schermo).
 @export var popup_reach: float = 0.045
+## Una scritta con tante cose insieme (i frutti) si rimpicciolisce per stare in questa parte dello schermo.
+@export var popup_wide: float = 0.33
 ## In quanti secondi la vita persa dal boss, rimasta chiara, raggiunge la barra.
 @export var life_trail_seconds: float = 0.7
 

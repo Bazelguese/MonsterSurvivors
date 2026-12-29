@@ -6557,6 +6557,17 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Errore mio nelle prove dei passi S2-S6: davo alla partita automatica i numeri al posto dei nomi (`--class=1`), e lei giocava sempre con lo Specialista. Ora un nome sbagliato la ferma.
 - Aperto: il giudizio di Davide sul piano intero; gli fps sul suo PC; se scrivere lo smalto in `docs/DESIGN.md`; il guardaroba e il titolo, ancora nella veste di prima.
 
+## 2026-12-28 — I frutti che cambiano l'attacco base (solo progetto)
+
+- Idea di Davide: frutti dai nomi buffi che danno effetti all'attacco base, uno nel duello e uno nell'orda (esempi suoi: Doppianana, Pomodorosso). Sono un'altra famiglia rispetto a quelli delle MT.
+- Deciso da lui: li mangia chiunque; un mostro ne tiene 2, poi 3, poi 3 secondo lo stadio, uguale per tutti e fuori dai 500 punti finché non farà il bilanciamento; si trovano solo sugli alberi.
+- Scritto il progetto, `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`: all'inizio nove frutti (sette proposti da Claude), otto alberi a partita, passi F1-F6. Nel gioco non c'è niente.
+- Davide, sulla lista da nove: "ne voglio molto di più, devono dare tanti effetti sia in arena che in duello". Il catalogo adesso ne ha 45, in sette gruppi.
+- Davide ha scartato due versioni dell'orda: la prima ("effetti tristi") e la seconda, con cose enormi ogni tanto. Il paragone giusto è suo: le lacrime di The Binding of Isaac. Ogni frutto dà una proprietà al colpo, sempre attiva, e le proprietà si sommano; trasformano "l'attacco che ha già" (deciso da lui), non proiettili uguali per tutti.
+- Per farlo ogni attacco base ha una sua versione che vola (una lama, un anello, una fila di spuntoni...), e su quella valgono tutte le strade. F1: otto frutti su furetto, medusa e colibrì.
+- Approvato da Davide ("Sì, prepara F1"). Scritta la regola in `docs/DESIGN.md` e il piano di F1, `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`.
+- Aperto: il suo ok sul piano di F1.
+
 ## 2026-12-28 — Lo smalto in DESIGN.md
 
 - Chiesto da Davide ("Scrivilo in DESIGN"): sezione nuova "Interfaccia: lo smalto", nota nel Sistema Focus, e segnate come superate la striscia bassa, il Manifesto e la veste Elettrico (che resta nel duello e nel guardaroba).
@@ -6850,6 +6861,67 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
 
+## 2026-12-28 — I frutti che cambiano l'attacco base, passo F1 ("Approvo, costruisci")
+
+- **Fatto**: otto frutti (Doppianana, Cocomerone, Boomerancia, Orbitangerino, Uvalanga, Pomodorosso, Fichiodi, Susinferno) su furetto, medusa e colibrì. Nell'orda cambiano l'attacco che il mostro ha già e si sommano fra loro; nel duello ognuno ha il suo effetto, scritto sulla carta dell'attacco base.
+- **Per provarli**: F5 in partita e nel duello di prova apre un pannello: 1-8 un frutto (due volte = maturo), E il mostro dopo, X svuota.
+- **Da guardare**: `test_fruit_tour` li mette in scena uno per uno e in combinazione, nella partita vera.
+- **Corretto guardando le foto**: col Pomodorosso i colpi che non volano restavano del colore di sempre.
+- **Corretto dopo la revisione indipendente**: con Chiusura (colpi legati) i colpi coi frutti non arrivavano a tutti i legati; il raggio della medusa con Uvalanga non si divideva quasi mai; nel duello di prova, dopo un cambio, il pannello parlava ancora del mostro uscito.
+- **Lasciato per dopo**: le piccolezze in `docs/superpowers/plans/2026-12-28-frutti-f1-scelte-di-claude.md`, e il colpo del duello, che per ora non cambia aspetto coi frutti: la spec lo vuole, il piano di F1 no.
+- **Misurato** (tabella nella spec): gli attacchi base battono già oggi dall'80 al 90% dei nemici; con tre frutti maturi a testa il 99%, e nell'arena il Focus non serve quasi più. Nel duello i frutti accorciano di un terzo di giro. In F1 non si è ritoccato niente.
+- **Verificato**: `test_fruit_attacks` (tutte le combinazioni comprese), `test_duel_fruits` (53), gruppo `fruits` di `test_duel_hud`; senza frutti l'orda dà le stesse impronte di prima.
+- Aperto: il giudizio di Davide ("viene voglia di provarne altri?"). Poi F2, gli altri cinque mostri.
+
+## 2026-12-28 — Frutti: F1 giudicato, piano di F2
+
+- Giudizio di Davide su F1 ("ti viene voglia di provarne altri?"): "Sì, prepara F2".
+- Scritto il piano di F2, gli altri cinque mostri: `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. Nel gioco non è cambiato niente.
+- Aperto: il suo ok sul piano; e se il colpo che cambia aspetto nel duello si fa subito dopo, a parte (proposta di Claude).
+
+## 2026-12-28 — I frutti che cambiano l'attacco base, passo F2 ("Approvo, costruisci")
+
+- **Fatto**: gli otto frutti valgono anche per talpa, lumaca, lemure, tartaruga e tasso. Ognuno cambia l'attacco che ha già: la fila di spuntoni che corre, i rovi che partono dalla scia, la scintilla che salta da un nemico all'altro, la mascella e le artigliate che volano.
+- **Per provarli**: F5 in partita, poi 1-8 un frutto, E il mostro dopo, X svuota. Nel duello di prova uguale.
+- **Corretto guardando le foto**: i raggi del Susinferno erano a pezzi staccati, anche in F1; il raggio del tasso sembrava una stuoia.
+- **Misurato** (tabella nella spec): come in F1, con tre frutti maturi a testa gli attacchi base fanno quasi tutto. Il disegno delle file di spuntoni e rovi è stato alleggerito: caso peggiore 2,7 ms a fotogramma con 256 colpi.
+- **Verificato**: tutte le combinazioni di tre frutti su tutti e otto, `test_fruit_five`, `test_duel_fruits` (131), `test_duel_hud -- --only=fruits`; revisione indipendente (corretto: la talpa col Bastone del pastore perdeva la carica); senza frutti l'orda dà le stesse impronte di prima.
+- Aperto: il giudizio di Davide ("ce n'è uno, dei cinque, che coi frutti non ti dà gusto?"). Poi, a parte, il colpo che cambia aspetto nel duello.
+
+## 2026-12-28 — Frutti: F2 giudicato, piano del duello
+
+- Giudizio di Davide su F2: "Tutti ok, fai il duello".
+- Scritto il piano del colpo che cambia aspetto nel duello: `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`. Si è visto che oggi lì l'attacco base non ha nessun disegno (corsa e lampo bianco): prima serve un colpo per mostro. Nel gioco non è cambiato niente.
+- Aperto: il suo ok, e se il colpo disegnato si vede anche senza frutti (Claude propone di sì).
+
+## 2026-12-28 — I frutti nel duello: il colpo che cambia aspetto ("Approvo, anche senza")
+
+- **Fatto**: nel duello l'attacco base di ogni mostro ha il suo colpo disegnato sul boss, anche senza frutti (prima: una corsa e un lampo bianco). I frutti lo cambiano: due o quattro colpi, più grande, del colore del Fuoco, un raggio, un colpo che passa oltre e torna. Quello che lasciano si vede sul campo: acini sul petto del boss, chiodi davanti, pozza sotto, colpi che girano attorno al mostro.
+- **I conti del duello non sono cambiati**: `test_duel_balance` con lo stesso seme dà le stesse righe di prima.
+- **Per provarlo**: dal titolo, Modalità, B; F5 apre il pannello dei frutti (1-8 un frutto, E il mostro dopo, X svuota); poi si attacca con l'attacco base.
+- **Corretto guardando le foto**: i colpi grandi coprivano la testa del boss, due stoccate sembravano una, gli acini sembravano fari, sul Padrone stavano per aria.
+- **Verificato**: `test_duel_fruit_look` (tutte le coppie e venti terne su tutti e otto, anche col Padrone), `test_duel_fruits` (145), e le prove di coreografie, interventi, attacchi del boss, momenti forti, schermata e cambio.
+- **Revisione indipendente**: corretto un difetto (quando il Padrone si buttava addosso a qualcuno gli acini restavano per aria); le piccolezze rimandate sono nel documento delle scelte.
+- **Trovato, non toccato**: `test_duel_alarm -- --only=rush --boss=padrone --boss-torn` ha un errore da prima (con quattro mostri, in un caso, gli occhi del Padrone escono di pochi pixel dallo schermo).
+- Aperto: il giudizio di Davide ("guardando il campo capisci che frutti ha mangiato chi attacca?"). Poi, col suo sì, F3.
+
+## 2026-12-28 — I frutti nel duello giudicati; il piano di F3 ("Sì, prepara F3")
+
+- **Giudizio di Davide** sul colpo che cambia aspetto nel duello: guardando il campo si capisce cosa ha mangiato chi attacca.
+- **Scritto il piano dei 37 frutti che mancano** (`docs/superpowers/plans/2026-12-28-frutti-f3-gli-altri-trentasette.md`): tre giri, 15 (forma e strada), 19 (cosa succede ai nemici) e 3 (cos'è il colpo), ognuno con un video e il suo giudizio. Ci sono i numeri di ognuno, da normale e da maturo.
+- **Trovato scrivendolo**: due frutti che generano colpi potevano rilanciarsi a vicenda per sempre (un acino pianta un seme, il seme fa acini): nel piano ogni copia si ricorda anche cosa ha fatto chi l'ha fatta.
+- Aperto: l'ok di Davide. Niente di costruito.
+
+## 2026-12-28 — Frutti, passo F3a: quindici frutti che cambiano forma e strada del colpo ("Approvo, parti da F3a")
+
+- **Fatto**: Ventananas, Kumquattro, Ciliegemelle, Mirtilotto, Fantasmango, Concedro, Dattilografo, Mangostanco, Pompelmotore, Fragolosa, Pesca grossa, Trottoliva, Carambolata, Ananascosto e Avvocado, da normali e da maturi, su tutti e otto i mostri, nell'orda e nel duello. Con gli otto di prima sono 23.
+- **Per provarli**: F5 in partita (o nel duello di prova, tasto B dal titolo), poi Q volta pagina, 1-9 danno il frutto, E passa al mostro dopo, X svuota.
+- **Corretto guardando le foto**: il fantasma era scuro e il doppio del mostro; nel duello i colpi che arrivano di lato erano minuscoli, e il frutto davanti al domatore copriva lo schermo quando ci si avvicinava a un mostro.
+- **Corretto dalla revisione indipendente**: con due frutti che moltiplicano le onde della medusa diventavano larghe come la mappa; la lumaca attaccava "a nessuno" dieci volte al secondo; Dattilografo poteva dimezzare il danno; sulla carta del duello alcune frasi dicevano il falso.
+- **Tetti nuovi**: 24 colpi al secondo per mostro (il danno che si perde torna in ogni colpo), un colpo largo al più quattro volte. Caso peggiore 2,7 ms a fotogramma con 300 nemici (prima dei tetti 12).
+- **Verificato**: senza frutti orda e duello danno gli stessi numeri di prima, cifra per cifra; ogni coppia e ogni terna di frutti colpisce e si vede; prove `test_fruit_shape`, `test_fruit_attacks`, `test_fruit_five`, `test_duel_fruits` (230), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits`.
+- Aperto: il giudizio di Davide ("ce n'è uno, dei quindici, che non cambia davvero il tuo colpo?"). Poi, col suo sì, F3b (19 frutti: cosa succede a chi viene colpito).
+
 ## 2026-12-28 — La conferma della tana nel luogo vero (BOZZA, da approvare)
 
 - "Chi ti segue?" negli habitat e il guardaroba sono nel ramo principale (PR 217).
@@ -6966,6 +7038,20 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Deciso da Davide**: "lascia perdere la questione del segno". Il passo LA2 (i nemici nella luce prendono il segno del tipo) è scartato; nel codice non c'era ancora niente.
 - **Aperto**: il suo giudizio su montaggio e smontaggio della Bardatura; LA3 (la lanterna fuori dalla brughiera) e BD5 (la prova generale), se li vuole.
 
+## 2026-12-28 — Frutti, passo F3b: diciannove frutti, cosa succede a chi viene colpito ("Tutti ok, fai F3b")
+
+- **Giudizio di Davide su F3a**: "Tutti ok, fai F3b".
+- **Fatto**: Trapera, Melagranata, Lamponembo, Coccolpo, Semelone, Succhiamora, Dominespola, Tamarapido, Corazzucca, sette frutti che lasciano uno stato (Languria, Scivolanana, Fiacco d'India, Cacaos, Albiscossa, Limalimone, Melamarcia) e tre che fermano (Ribrezzo, Nocciolo duro, Inchiodurian). Da normali e da maturi, su tutti e otto i mostri, nell'orda e nel duello. Con quelli di prima sono 42 su 45.
+- **Per provarli**: F5 in partita (o nel duello di prova, tasto B dal titolo), Q volta pagina, 1-9 danno il frutto, E passa al mostro dopo, X svuota. I nuovi sono alle pagine 4, 5 e 6.
+- **Trovato provando le combinazioni**: con Avvocado maturo (F3a) il colpo si perdeva dopo il primo scatto invece di tornare in guardia. Corretto.
+- **Corretto dalla revisione indipendente**: la lumaca con Tamarapido azzerava quasi le ricariche; nel duello la carta diceva "seme 12" e il seme ne faceva 18; Dominespola e Corazzucca promettevano più del vero; i colpi in volo di un mostro sostituito curavano chi arrivava al suo posto.
+- **Misurato** (tabelle nella spec): tre frutti nuovi a testa portano gli attacchi base dal 89 al 96% dei nemici battuti; nel duello non cambia la durata.
+- **Verificato**: senza frutti orda e duello danno gli stessi numeri del ramo principale, cifra per cifra; ogni coppia e un sesto delle terne su tutti e otto i mostri; prove `test_fruit_touch` (128), `test_duel_fruits` (372), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits` e quelle dei giri prima.
+- **Costo**: i frutti nuovi sotto 1 ms a fotogramma. Due terne tutte mature di F3a superano il limite della prova (3,3-3,8 ms invece di 3), uguali a prima di F3b: è il caso estremo, da tenere d'occhio con gli fps sul PC di Davide.
+- **Unito** il ramo principale (Bosco di notte, Il Padrone).
+- **Giudizio di Davide (2026-12-29)**: "Molto belli bravo".
+- Aperto: il suo sì per F3c (gli ultimi tre: cos'è il colpo).
+
 ## 2026-12-28 — La conferma della tana sulla soglia vera (fatta; giudizio di Davide: "Molto bello")
 
 - Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
@@ -7053,3 +7139,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prova nuova**: `scenes/tests/test_elite_bones.tscn` (72 controlli). Aperta senza opzioni si gioca: nell'arena torna sempre un furetto élite.
 - **Rossa anche sul ramo principale, uguale**: `test_lair_threshold`, "in sella: si scende", da sistemare a parte.
 - **Aperto**: il giudizio di Davide sul video; gli fps sul suo PC (F1, F6); in una folla fitta un élite a terra si vede meno di prima; EL2 (le altre linee) ed EL3 (scene e casi speciali) solo col suo sì.
+## 2026-12-29 — Frutti, passo F3c: gli ultimi tre, e la classifica ("Sì, fai F3c")
+
+- **Fatto**: Melontano (il colpo cade dal cielo sul gruppo più fitto), Camamelonte (la forma dell'attacco di un compagno, a turno) e Macedonia (ogni attacco un frutto a caso), normali e maturi, su tutti e otto i mostri, nell'orda e nel duello. I frutti sono tutti e 45.
+- **Per provarli**: F5 in partita (o nel duello di prova), Q fino all'ultima pagina, 1-4, E il mostro dopo, X svuota. Con la Macedonia il pannello scrive cosa è uscito.
+- **La classifica** (tabella nella spec): ogni frutto da solo contro la stessa folla. Fuori scala in alto Albiscossa (dieci volte il danno di base in media); in basso quelli che trattengono o proteggono. Nel duello nessun frutto sposta davvero la partita.
+- **Corretti perché rendevano meno di nessun frutto**: Dattilografo e Ananascosto (numeri nelle scelte).
+- **Corretto dalla revisione indipendente**: la lumaca col Camamelonte maturo; il segno sbagliato di chi attacca al seguito, nel duello; la colonna di luce che correva avanti e indietro. Guardando i video, la scritta di tanti frutti che copriva il boss.
+- **Verificato**: tutte le coppie e un sesto delle terne nell'orda, tutte le coppie nel duello, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_body` (97), `test_duel_fruits` (489).
+- **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
+- **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
+- Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).

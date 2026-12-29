@@ -193,6 +193,9 @@ terrain = ExtResource("moor")
 [node name="Projectiles" parent="."]
 terrain = ExtResource("moor")
 
+[node name="FruitShots" parent="."]
+terrain = ExtResource("moor")
+
 [node name="Pickups" parent="."]
 terrain = ExtResource("moor")
 
@@ -1502,6 +1505,7 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesEntrance" to="AttackEffects" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="VolumeEffects" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Projectiles" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="FruitShots" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="HitEffects" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Pickups" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="BrambleView" method="on_staged_changed"]

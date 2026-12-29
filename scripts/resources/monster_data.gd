@@ -155,6 +155,10 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var base_trail_step: float = 0.0
 ## BOUNCING: quante volte rimbalza dopo il primo nemico colpito.
 @export var base_attack_bounces: int = 0
+## Frutti: il suo attacco quando si stacca da lui e vola (vuoto = non può mangiarne), e quanti ne
+## tiene a ogni stadio.
+@export var base_shot: BaseShotData
+@export var fruit_slots: PackedInt32Array = [2, 3, 3]
 ## CONE: apertura del cono, in gradi.
 @export var base_attack_angle_degrees: float = 0.0
 ## Batteria (lemure): ogni attacco base lanciato la carica di 1; dopo

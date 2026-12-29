@@ -104,6 +104,10 @@ map_shape = ExtResource("shape")
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
 
+[node name="FruitShots" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
 [node name="Pickups" parent="."]
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
