@@ -33,8 +33,8 @@
 [ext_resource type="Resource" path="res://data/passives/angelo_custode.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/niente_sprechi.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/doppia_traccia.tres" id="passive_3"]
-
 [ext_resource type="Resource" path="res://data/base_shots/medusa_ciclope.tres" id="base_shot"]
+
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")

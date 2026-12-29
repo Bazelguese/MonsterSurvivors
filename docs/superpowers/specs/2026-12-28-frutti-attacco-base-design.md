@@ -260,6 +260,17 @@ Gli stati lasciati dai frutti non fanno scattare più incastri: chi gioca da sol
 
 Nel duello (30 duelli per riga, livello 12, tre mostri, chi gioca sceglie bene): 5,7 giri senza frutti, 5,6 con Melagranata, Lamponembo e Semelone, 5,8 con gli stessi maturi, 5,8 con Inchiodurian, Nocciolo duro e Succhiamora; vinti dal 97 al 100%. Sono differenze dentro il caso.
 
+Lo stesso con **F3c** (2026-12-29; furetto, medusa e colibrì, 700 secondi). "A caso": furetto Orbitangerino, Lamponembo, Succhiamora; medusa Pompelmotore, Melagranata, Dattilografo; colibrì Melontano, Concedro, Doppianana, tutti maturi.
+
+| Frutti | Battuti dagli attacchi base | Battuti dalle mosse | Danno agli élite dagli attacchi base | Incastri al minuto | Campo vuoto |
+| --- | --- | --- | --- | --- | --- |
+| nessuno | 93% | 5% | 70% | 0,8 | 4% |
+| Melontano, Camamelonte, Macedonia a tutti | 97% | 2% | 100% | 0,0 | 20% |
+| gli stessi, maturi | 99% | 0% | 100% | 0,4 | 24% |
+| a caso, maturi | 99% | 1% | 95% | 0,7 | 19% |
+
+**Nella brughiera** (una partita automatica da 1000 secondi a testa, con luoghi diversi: i numeri si leggono solo a grandi linee), tre frutti a caso a ogni mostro. Normali: quattro roccaforti in 460 secondi, circa 13 battuti al secondo, 4243 in tutto. Maturi: tutte e cinque in 400 secondi, circa 20 al secondo, 5213 in tutto. Nessun errore, mai più di 304 nemici in campo.
+
 Cosa se ne ricava:
 
 - **Gli attacchi base battono già oggi quattro nemici su cinque o più**, prima dei frutti: è la partita automatica dell'arena, dove i nemici sono pochi (in media una trentina).

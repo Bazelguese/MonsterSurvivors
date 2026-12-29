@@ -127,3 +127,5 @@
 
 - Camamelonte maturo: se il nemico è a portata solo della forma dell'altro, chi ha un colpo corto lo fa comunque, a vuoto.
 - Il tetto di 24 colpi al secondo non conta il colpo in più di Camamelonte maturo.
+- Quale elemento lascia il segno nel duello viene chiesto di nuovo dopo il colpo: se il colpo stesso cambia chi è in campo potrebbe essere un altro. Non l'ho mai visto succedere.
+- Gli otto mostri dei due gruppi nuovi non mangiano ancora i frutti: manca la loro scheda (`data/base_shots/`) e il disegno del loro attacco base nel duello.

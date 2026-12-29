@@ -35,8 +35,8 @@
 [ext_resource type="Resource" path="res://data/passives/lama_rovente.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/battistrada.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/assolo.tres" id="passive_3"]
-
 [ext_resource type="Resource" path="res://data/base_shots/furetto_mascherato.tres" id="base_shot"]
+
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")

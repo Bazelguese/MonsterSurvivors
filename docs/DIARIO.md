@@ -7134,4 +7134,6 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Corretti perché rendevano meno di nessun frutto**: Dattilografo e Ananascosto (numeri nelle scelte).
 - **Corretto dalla revisione indipendente**: la lumaca col Camamelonte maturo; il segno sbagliato di chi attacca al seguito, nel duello; la colonna di luce che correva avanti e indietro. Guardando i video, la scritta di tanti frutti che copriva il boss.
 - **Verificato**: tutte le coppie e un sesto delle terne nell'orda, tutte le coppie nel duello, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_body` (97), `test_duel_fruits` (489).
-- Aperto: il giudizio di Davide su F3 (e su Albiscossa). Poi, col suo sì, F4 (i modelli).
+- **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
+- **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
+- Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).

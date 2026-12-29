@@ -37,8 +37,8 @@
 [ext_resource type="Resource" path="res://data/passives/mangia_tutto.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/rimbalzo.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/debito_di_sangue.tres" id="passive_3"]
-
 [ext_resource type="Resource" path="res://data/base_shots/tasso_occhi.tres" id="base_shot"]
+
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
