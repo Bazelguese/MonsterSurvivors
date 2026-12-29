@@ -61,6 +61,16 @@ func count_of(owner: int) -> int:
 	return count
 
 
+## I posti in fondo agli array dove stanno le prede (un élite resta fra gli altri): li chiede chi
+## cambia qualcosa a tutta una banda (ZonesHorde).
+func slots() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for held: Held in _held:
+		if held.elite < 0:
+			out.append(held.slot)
+	return out
+
+
 # --- Cosa chiede la Squadra ----------------------------------------------------
 
 ## Il nemico che monster può afferrare, il più vicino a near entro reach (INF = nessuno). Con big
