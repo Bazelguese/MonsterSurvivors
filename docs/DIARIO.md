@@ -7159,3 +7159,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
+
+## 2026-12-29 — Il Padrone: la tavola di "Al guinzaglio"
+
+- **Fatta la tavola** (`docs/bozze/padrone_speciale/guinzaglio_normale.jpg`, otto riquadri con pose vere nella radura): in piedi, a quattro zampe, con un mostro che interviene, con un mostro come bersaglio e al buio. Senza tasto a tempo. Progetto in `docs/superpowers/specs/2026-12-29-padrone-guinzaglio-design.md`.
+- **Aperto:** il sì di Davide; se sostituisce i Morsi a raffica o si aggiunge. Nel gioco non è cambiato niente.

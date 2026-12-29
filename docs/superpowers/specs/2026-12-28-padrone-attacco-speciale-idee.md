@@ -31,3 +31,5 @@ Da decidere dopo la scelta: il nome dell'attacco e quanto dura.
 - **Il guinzaglio** resta da parte per un attacco normale, al posto di "Fra i denti" del vecchio progetto: tre strattoni, uno sull'altro.
 
 **Davide, 2026-12-29: "Sì, prepara la tavola e togli il tasto ovunque".** Il tasto è tolto da tutto il duello (regole in `docs/DESIGN.md`). La tavola è `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`: approvata lo stesso giorno ("Costruisci lo speciale"), costruita in `2026-12-29-padrone-a-cuccia-design.md`.
+
+**Il guinzaglio come attacco normale:** tavola chiesta da Davide il 2026-12-29, in `2026-12-29-padrone-guinzaglio-design.md` (da approvare).
