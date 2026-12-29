@@ -159,7 +159,7 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | **fatto il 2026-12-28** (Davide: "Vanno bene, continua") |
 | 6 | cuculo, martin pescatore, istrice, lucciola | **fatto il 2026-12-29** (video mandato, si aspetta il giudizio) |
 | 7 | ghepardo, rana che medita, gipeto, bruco di ferro | **fatto il 2026-12-29** (video mandato, si aspetta il giudizio) |
-| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | fatti grillo, canocchia e casuario; il diavolo spinoso è in corso |
+| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | **fatto il 2026-12-29** (si aspetta il giudizio) |
 
 Davide, il 2026-12-28, giudicata la revisione: "aggiungi anche tutti gli altri che mancano". Quindi 16 linee e non 12: le quattro del gruppo 8 allora non c'erano. Dopo ogni gruppo gli si manda il video, ma si va avanti senza aspettare.
 
@@ -218,6 +218,7 @@ Aggiunti coi gruppi 6, 7 e 8 (anche questi hanno nomi provvisori, "Cuculo 1, 2, 
 - **Grillo** (`rig_cricket.py`: la zampa da salto a Z): la molla che non si dosa (`rig_cricket_spring.py`), il lottatore (`rig_cricket_wrestler.py`), il campione che canta (`rig_cricket_singer.py`).
 - **Canocchia** (`rig_mantis.py`: la bolla che scoppia davanti al pugno): il cucciolo coi pugni più forti di lui (`rig_mantis_hatch.py`), il pugile (`rig_mantis_boxer.py`), il campione che parla col ventaglio (`rig_mantis_champion.py`).
 - **Casuario** (`rig_cassowary.py`): il pulcino serissimo (`rig_cassowary_chick.py`), il corridore con la testa ferma (`rig_cassowary_runner.py`), l'ariete corazzato (`rig_cassowary_ram.py`).
+- **Diavolo spinoso** (`rig_devil.py`: spine rigide e petali): il cucciolo che si crede enorme (`rig_devil_pup.py`), il pescatore che usa il fiore della coda come esca (`rig_devil_angler.py`), l'attore col fiore sulla finta testa e la testa vera che sbircia da sotto (`rig_devil_actor.py`).
 - **L'occhio chiuso è pelle con una riga sola.** Se della palpebra resta il cerchio, da svenuti sembra un occhio aperto, una vite o un cartello di divieto (visto su Gipeto 1 e Bruco 2): la palpebra ha il colore di ciò che le sta attorno e copre anche il bordo dell'occhio. Sui fogli in piccolo non si nota: si guarda nel filmato, sulla posa da svenuto.
 - **Forellini.** `patches()` di `rig_core.py` lavora a un terzo della risoluzione e salta i buchi di un pixel: vanno chiusi nella ricetta. Contati su tutti i fogli dei pezzi; restano 28 in `cervo_3` e 27 in `clamidosauro_2`, solo contati, da guardare se un giorno si vedono.
 - **I terzi stadi ridisegnati sono tutti nel progetto (2026-12-29)**, con le loro ossa. Cambiando un disegno del gioco cambiano insieme anche `face_rect` e `saddle_point` (`data/monsters/`) e la sua voce in `data/config/eyes.tres`: quest'ultima era rimasta vecchia per Furetto 2, Colibrì 3 e Squalo 3, col rosso degli occhi corrotti fuori posto (corretti).
