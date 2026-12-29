@@ -259,7 +259,7 @@ func _place_footing() -> void:
 		_footing_fallen = fallen
 		_give_footing(_between(fallen))
 	for shade: ShaderMaterial in _shades():
-		shade.set_shader_parameter(&"footing_at", feet + knock)
+		shade.set_shader_parameter(&"footing_at", feet + knock + Vector3(rush.x, 0.0, rush.z))
 		shade.set_shader_parameter(&"footing_share", 1.0 - depth)
 
 

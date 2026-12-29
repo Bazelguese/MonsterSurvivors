@@ -18,7 +18,7 @@ const EYES_ROOM: float = 0.02
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
 const LOOM_LOOKS: int = 6
 ## Il colpo che fa ogni gesto (CAST non ha la mano).
-const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND, BossAttackData.Gesture.MAW: BossModel.MAW}
+const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND, BossAttackData.Gesture.MAW: BossModel.MAW, BossAttackData.Gesture.LEASH: BossModel.LEASH}
 
 var _body: BossBodyData
 var _corruption: CorruptionConfig
@@ -57,6 +57,9 @@ var _rubble: DuelRubble
 var _voice: DuelVoice
 ## Tiene il domatore sotto la zampa (DuelCaptive): sta fermo dov'è, qualunque cosa gli arrivi.
 var _keeps: bool = false
+## Tiene qualcuno per la sciarpa (DuelLeash), che sta lì.
+var _leashing: bool = false
+var _leash_at: Vector3 = Vector3.ZERO
 ## Chi guarda quando non sta attaccando.
 var _watched: DuelFigure
 ## Entra a terra ma già col volto su, a questo secondo di STIR (meno di zero = steso e basta).
@@ -335,7 +338,7 @@ func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
 func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
 	if not STRIKES.has(_gesture_of(attack, all)):
 		return "R"
-	if attack.gesture == BossAttackData.Gesture.MAW and _keeps:
+	if _keeps and attack.gesture in [BossAttackData.Gesture.MAW, BossAttackData.Gesture.LEASH]:
 		return "R"
 	if attack.both_hands and not all:
 		return BossModel.BOTH
@@ -347,6 +350,8 @@ func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
 	if attack.gesture == BossAttackData.Gesture.MAW and not _keeps:
 		# Non ha nessuno sotto la zampa: morde come gli altri.
 		return BossAttackData.Gesture.SNAP
+	if attack.gesture == BossAttackData.Gesture.LEASH and not _leashing:
+		return BossAttackData.Gesture.SWEEP if all else BossAttackData.Gesture.SNAP
 	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
 
 
@@ -503,7 +508,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 		_blows.append(blow)
 		_sides.append(side)
 		free_at = blow.lands + _body.blow_hold
-		if side != BossModel.BOTH:
+		if side != BossModel.BOTH and not _leashing:
 			side = "R" if side == "L" else "L"
 
 
@@ -511,7 +516,9 @@ func _strike(blow: Blow) -> void:
 	var seconds: float = maxf(blow.lands - _attack_time, 0.05)
 	_spot += 1
 	_passing = blow if _kind == BossAttackData.Gesture.SWEEP and _path.size() >= 2 else null
-	if STRIKES.has(_kind):
+	if _kind == BossAttackData.Gesture.LEASH:
+		_model.strike(BossModel.YANKS[mini(_spot, BossModel.YANKS.size() - 1)], _landing(), seconds, blow.side)
+	elif STRIKES.has(_kind):
 		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
 	else:
 		_model.cast_at(_landing(), seconds)
@@ -520,6 +527,8 @@ func _strike(blow: Blow) -> void:
 # Il punto che la mano deve toccare: a terra se schiaccia, a mezza altezza se spazza o afferra.
 # Chi è lì e non ha niente davanti lo prende in mezzo al corpo (l'altezza di _blow_at).
 func _landing() -> Vector3:
+	if _kind == BossAttackData.Gesture.LEASH:
+		return _leash_at
 	if _kind == BossAttackData.Gesture.GRAB and _prey != null and not _model.is_gripping():
 		return _prey.grip_point()
 	if _passing != null:
@@ -680,8 +689,13 @@ func _hand_lands(figure: DuelFigure, alive: bool) -> void:
 			way = (across + _facing.z * 0.6 + Vector3.UP * 0.45).normalized()
 		BossAttackData.Gesture.SNAP, BossAttackData.Gesture.MAW:
 			way = (Vector3.UP * 0.8 - _facing.z * 0.6).normalized()
+		BossAttackData.Gesture.LEASH:
+			# Lo tira a sé.
+			way = figure.home.direction_to(home + rush)
 	if alive and _kind < _body.victims.size() and _body.victims[_kind] != null:
 		figure.react(_body.victims[_kind], way, 1.0, -signf(way.dot(_view.x)) if way.dot(_view.x) != 0.0 else 1.0)
+	if _kind == BossAttackData.Gesture.LEASH:
+		return
 	var many: int = _body.rubble_count * (2 if _kind == BossAttackData.Gesture.GRAB or _sides.has(BossModel.BOTH) else 1)
 	_rubble.burst(figure.home, many, way * Vector3(1.0, 0.0, 1.0), _body.rubble_color, _chip_tint)
 
@@ -753,9 +767,25 @@ func gape(at: Vector3) -> void:
 	_model.gape(at)
 
 
+## Tiene per la sciarpa chi sta in at: vedi BossModel.hold_leash.
+func leash(id: StringName, at: Vector3, at_once: bool) -> void:
+	_keeps = true
+	_leashing = true
+	_leash_at = at
+	pose()
+	_model.hold_leash(id, at, at_once)
+	if at_once:
+		_model.advance(0.0)
+
+
+func leash_point() -> Vector3:
+	return _model.leash_point()
+
+
 ## Non lo tiene più: se è in piedi è di nuovo al suo posto, fermo.
 func let_captive_go() -> void:
 	_keeps = false
+	_leashing = false
 	_model.let_captive_go()
 	pose()
 	stand_still()

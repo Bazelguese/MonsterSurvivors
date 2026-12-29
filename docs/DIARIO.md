@@ -7272,6 +7272,20 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
 
+## 2026-12-29 — Il Padrone: la tavola di "Al guinzaglio"
+
+- **Fatta la tavola** (`docs/bozze/padrone_speciale/guinzaglio_normale.jpg`, otto riquadri con pose vere nella radura): in piedi, a quattro zampe, con un mostro che interviene, con un mostro come bersaglio e al buio. Senza tasto a tempo. Progetto in `docs/superpowers/specs/2026-12-29-padrone-guinzaglio-design.md`.
+- **Davide, 2026-12-29:** "Mi piacciono i morsi sono da cane". I Morsi a raffica restano: il guinzaglio non prende il loro posto.
+- **Aperto:** se aggiungerlo come quinto attacco o lasciarlo perdere. Nel gioco non è cambiato niente.
+
+## 2026-12-29 — Il Padrone: "Al guinzaglio" è il quinto attacco
+
+- **Costruito** ("Sì, aggiungilo come quinto attacco"); i Morsi restano. Prende qualcuno per la sciarpa (a un mostro mette la sua), si allontana nel nero con la stoffa tesa, si sceglie guardando dal suo pugno, poi tre strattoni. A quattro zampe tira coi denti. Chi si butta in mezzo tiene la stoffa.
+- **Difficoltà rimisurata** con 2, 3 e 4 mostri, 300 duelli per riga: uguale a prima, nessun numero toccato (tabella nel progetto).
+- **Prova nuova** `test_duel_leash`: ogni bersaglio con 1-4 mostri nelle due forme, ogni intervento, buio, KO, caduta, vittoria, sconfitta, ultima salvezza.
+- **Giudizio di Davide, 2026-12-29:** "Va bene" (chiesti insieme scena, nome e cappio attorno al corpo di chi non ha un vero collo).
+- **Unito il ramo principale** con l'equipaggiamento a pezzi: la sciarpa del guinzaglio prende i colori dal guardaroba nuovo (senza la correzione il duello non partiva). Riguardata la scena con gli abiti della classe e coi set Corvo, Palombaro e Cervo.
+
 ## 2026-12-29 — Equipaggiamento E5c: duello, scene, mappa e prova generale
 
 - **Giudizio di Davide** sulla telecamera della sartoria: "Inquadrature ok, fai E5c".

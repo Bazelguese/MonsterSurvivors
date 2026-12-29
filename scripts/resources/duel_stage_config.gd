@@ -641,6 +641,68 @@ const FRAME_SIDE: float = 1.35
 @export var captive_squeeze_shot: DuelShot
 @export var captive_blow_shot: DuelShot
 
+@export_group("Al guinzaglio")
+## L'attacco di chi prende qualcuno per la sciarpa (DuelLeash). Dove ci sono due numeri, o due inquadrature: in piedi, a quattro
+## zampe. A quante unità gli sta mentre la prende, e poi con la stoffa tesa.
+@export var leash_near: Vector2 = Vector2(3.6, 4.2)
+@export var leash_far: Vector2 = Vector2(6.9, 7.4)
+## Mentre la prende sta di tanto a lato, perché la mano arrivi sulla sciarpa e non sulla testa.
+@export var leash_beside: float = 0.3
+## La stoffa deve passare a tante unità dagli altri: per riuscirci lui si mette di fianco, al massimo di tanti gradi.
+@export var leash_lane: float = 1.5
+@export var leash_around: float = 40.0
+## La prende: quanto dura in scena, quando le dita si chiudono, quanto sobbalza chi è preso (unità, secondi), quanto spinge la
+## camera. Poi, dal suo pugno, per quanto si guarda prima di scegliere.
+@export var leash_take: float = 1.25
+@export var leash_grab: float = 0.7
+@export var leash_nudge: Vector2 = Vector2(0.06, 0.18)
+@export_range(0.0, 0.5, 0.01) var leash_push: float = 0.1
+## Con un mostro, che è più basso: di quanto guarda più giù, e quanto sta più indietro (volte).
+@export var leash_take_down: Vector2 = Vector2(0.65, 1.12)
+@export var leash_rest: float = 0.55
+## Quanto è buio il cielo finché tiene qualcuno, e in quanto torna com'era.
+@export_range(0.0, 1.0, 0.05) var leash_dark: float = 0.6
+@export var leash_dawn: float = 0.5
+## Al buio, tornata la luce: per quanto si vedono solo la stoffa e i suoi occhi.
+@export var leash_unseen: float = 0.25
+## Ogni strattone: di quanto lo trascina, in quanto, e di quanto torna indietro se qualcuno lo ferma. Più vicino di così non arriva.
+@export var leash_drag: float = 1.0
+@export var leash_drag_seconds: float = 0.38
+## Quanta parte di quel tratto fa, se qualcuno indebolisce il colpo senza fermarlo.
+@export_range(0.0, 1.0, 0.05) var leash_weaker: float = 0.65
+@export var leash_slips: float = 0.35
+@export var leash_least: float = 3.7
+## Di quanti gradi il domatore si butta indietro mentre aspetta, a ogni strattone, e all'ultimo (meno di zero = è tirato avanti),
+## che lo piega anche di tanto (parte del movimento).
+@export var leash_lean: Vector3 = Vector3(6.0, 12.0, -6.0)
+@export_range(0.0, 1.0, 0.01) var leash_bow: float = 0.3
+## Prima di puntare i piedi, lo strattone lo fa scattare in avanti di tanti gradi; e quanto li punta (parte del movimento).
+@export var leash_jerk: float = 16.0
+@export_range(0.0, 1.0, 0.01) var leash_brace: float = 0.3
+## La stoffa: di quanto pende se è molle, quanto vibra a uno strattone; finito l'attacco, dopo quanto la molla e in quanto sparisce.
+@export var leash_slack: float = 0.35
+@export var leash_hum: float = 0.1
+@export var leash_lets_go: float = 0.2
+@export var leash_fades: float = 0.35
+## Dal suo pugno (o da accanto al muso, coi denti sulla stoffa): dove sta la camera rispetto a lì (di lato, in alto, verso di lui), cosa guarda (altezza su chi è
+## preso, e di quanto a lato: così resta posto per il menu), con che lente.
+@export var leash_fist: Vector3 = Vector3(0.42, 0.5, 1.9)
+@export var leash_fist_low: Vector3 = Vector3(1.35, -0.6, 2.1)
+@export var leash_fist_aim: float = 0.7
+@export var leash_fist_aside: Vector2 = Vector2(-0.3, -0.6)
+@export var leash_fist_fov: float = 34.0
+@export var leash_fist_roll: float = -3.0
+## Quanto dopo lo strattone la camera è arrivata.
+@export var leash_follows: float = 0.12
+@export var leash_take_shot: DuelShot
+@export var leash_take_low: DuelShot
+@export var leash_blow_shot: DuelShot
+@export var leash_blow_low: DuelShot
+@export var leash_hoist_shot: DuelShot
+@export var leash_hoist_low: DuelShot
+@export var leash_grab_sound: SoundData
+@export var leash_yank_sound: SoundData
+
 @export_group("Allarme")
 ## Il boss attacca e si sceglie chi interviene (docs/PIANO_ALLARME.md). Spento =
 ## come prima: il boss aspetta fermo al suo posto.

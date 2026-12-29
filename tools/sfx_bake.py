@@ -1423,6 +1423,25 @@ def padrone_bark():
     return finish(room(np.tanh((muzzle * 1.25 + man * 0.62 + air * 0.55) * 1.7) * shape + chest * 0.95 + rattle * 0.45, size=2.0, mix=0.3, tail=0.8), fade=0.12)
 
 
+def leash_grab():
+    """Due dita si chiudono su una sciarpa e la sfilano piano: stoffa che striscia, poi si tende con uno scricchiolio."""
+    t = seconds(0.7)
+    slide = bandpass(noise(t.size, 1207), 900.0, glide(t, 2600.0, 5200.0)) * np.interp(t, [0.0, 0.05, 0.30, 0.42, 0.7], [0.0, 0.8, 0.5, 0.1, 0.0])
+    grain = np.clip(np.sin(2 * np.pi * np.cumsum(np.interp(t, [0.0, 0.34, 0.6], [38.0, 70.0, 120.0])) / RATE), 0.0, 1.0) ** 6
+    creak = bandpass(noise(t.size, 1213), 420.0, 1500.0) * grain * np.interp(t, [0.0, 0.26, 0.36, 0.6, 0.7], [0.0, 0.0, 1.0, 0.25, 0.0])
+    return finish(room(slide * 0.7 + creak * 1.1, size=1.2, mix=0.2, tail=0.4), fade=0.08)
+
+
+def leash_yank():
+    """Uno strattone: la stoffa schiocca tesa come una vela, sotto un tonfo sordo, e i piedi che scavano nella terra."""
+    t = seconds(0.9)
+    snap = bandpass(noise(t.size, 1217), 700.0, glide(t, 7200.0, 1300.0)) * envelope(t, 0.002, 0.055)
+    hum = np.tanh(2.0 * sine(glide(t, 210.0, 88.0))) * envelope(t, 0.003, 0.10)
+    thud = np.tanh(2.2 * sine(glide(t, 112.0, 40.0))) * envelope(t, 0.003, 0.14)
+    dirt = bandpass(noise(t.size, 1223), 180.0, 1400.0) * np.clip(noise(t.size, 1229), 0.0, 1.0) * np.interp(t, [0.0, 0.05, 0.12, 0.42, 0.9], [0.0, 0.2, 0.9, 0.3, 0.0])
+    return finish(room(snap * 1.2 + hum * 0.5 + thud * 0.9 + dirt * 0.8, size=1.8, mix=0.25, tail=0.6), fade=0.1)
+
+
 def padrone_light():
     """Il Padrone entra nella tana: la luna si riaccende, e lui è più vicino. Un archetto storto e lontano, brevissimo."""
     t = seconds(1.6)
@@ -1504,6 +1523,8 @@ SOUNDS = {
     "padrone_dark": padrone_dark,
     "padrone_bark": padrone_bark,
     "padrone_light": padrone_light,
+    "leash_grab": leash_grab,
+    "leash_yank": leash_yank,
     "padrone_sniff": padrone_sniff,
     "padrone_breath": padrone_breath,
     "padrone_drone": padrone_drone,

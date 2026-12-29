@@ -13,7 +13,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
 ## Con --acts=latrato,3,1,1/... solo quelli (attacco, mostri, su chi, scelta).
 
-const EVERY_ATTACK: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
+const EVERY_ATTACK: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "guinzaglio", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
 const Gesture = BossAttackData.Gesture
 ## Tre fotogrammi.
 const LATE: float = 0.051
@@ -24,6 +24,8 @@ const WARDROBE: GearWardrobeData = preload("res://data/tamer/gear_wardrobe.tres"
 
 var _clock: float = 0.0
 var _look: TamerLook
+## Al buio il Padrone fa solo questo attacco (null = quelli che ha).
+var _dark_attack: BossAttackData
 
 
 func _process(delta: float) -> void:
@@ -77,6 +79,9 @@ func _ready() -> void:
 func _attacks() -> PackedStringArray:
 	var boss: BossData = DuelGate.asked_boss()
 	var out: PackedStringArray = EVERY_ATTACK.duplicate()
+	# Chi tiene davvero al guinzaglio ha una prova sua (test_duel_leash); gli altri si chiudono come una mascella.
+	if boss != null and boss.body.resource_path.get_file() == "padrone.tres":
+		out.remove_at(out.find("guinzaglio"))
 	if boss != null and boss.body.attacks.is_empty():
 		out.remove_at(out.find("presa"))
 		out.remove_at(out.find("pugni"))
@@ -184,7 +189,7 @@ func _time_one(file: String, count: int, on: int) -> void:
 	for k: int in many:
 		gaps.append(seen.hits[k] - seen.lands[k] - _flight(attack))
 	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else ("la voce parte quanto basta per arrivare col colpo" if _calls(attack) else "il colpo scatta dalla gabbia a metà volo")], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
-	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound"][attack.gesture]
+	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound", "", "snap"][attack.gesture]
 	_check("%s: è il suo gesto" % called, range(many).all(func(k: int) -> bool: return String(seen.moves[k]).begins_with(named) if not _calls(attack) or k == 0 else seen.moves[k] == BossModel.AGAIN), str(seen.moves))
 	if melee:
 		var swaps: bool = true
@@ -935,6 +940,8 @@ func _photo(path: String) -> void:
 func _reach_dark(count: int, prey: int, torn: bool = false) -> void:
 	var boss: BossData = (load("res://data/bosses/padrone.tres") as BossData).duplicate() as BossData
 	boss.max_hp = 40000.0
+	if _dark_attack != null:
+		boss.attacks = [_dark_attack] as Array[BossAttackData]
 	DuelGate.practice_boss = boss
 	await _open(_squad(count))
 	for i: int in count:

@@ -3,7 +3,7 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_captive.tscn -- --quit-at-end
 ## --only=turn|free|round|others, e --only=help --part=k/n (ogni intervento di otto mostri, da lanciare a pezzi insieme).
 ## --film=<cartella> --count=N --pick=N --step=N --from=N --frames=N: i fotogrammi di un attacco intero, dall'avviso (xvfb-run);
-## --plain senza schermata, --who=N chi interviene, --look=N un set del guardaroba.
+## --plain senza schermata, --who=N chi interviene, --look=N un set del guardaroba (1-3, o mix).
 ## --fruits: con quello che gli attacchi base coi frutti lasciano sul campo.
 ## --film= --tour: un giro con una mossa vera, da filmare con --write-movie.
 
@@ -16,8 +16,7 @@ func _ready() -> void:
 	_config = DuelStage.DEFAULT_CONFIG
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--look="):
-			_look = TamerLook.new()
-			_look.put_all(WARDROBE.sets[arg.trim_prefix("--look=").to_int()])
+			_look = LookSamples.named(arg.trim_prefix("--look="), WARDROBE)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--film="):
 			await _film_captive(arg.trim_prefix("--film="))
