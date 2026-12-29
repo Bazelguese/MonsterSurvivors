@@ -2909,6 +2909,12 @@ func on_stage_framed(points: PackedVector2Array, pad: float) -> void:
 	if plays:
 		_material.set_shader_parameter(&"area_radius", 0.0)
 		_material.set_shader_parameter(&"see_through_share", 1.0)
+		_material.set_shader_parameter(&"icon_radius", -1.0)
+		# A gioco fermo il lampo bianco di chi è stato appena colpito resterebbe acceso.
+		for i: int in _count:
+			if _flash_left[i] > 0.0:
+				_flash_left[i] = 0.0
+				_write_look(i)
 
 
 # Trasparenza e segni della raffica si accendono e si spengono piano (tempo vero).

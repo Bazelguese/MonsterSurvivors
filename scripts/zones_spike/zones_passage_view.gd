@@ -4,6 +4,9 @@ extends Node3D
 ## punta, lo sperone con un nido in cima; sopra ognuno un filo di luce. E chi va: corre fin
 ## là, sparisce dentro o in cima, e alla fine ne riesce. Solo disegno.
 
+## Quanto è grosso ogni pezzo in piedi (come boxed di ZonesMoor): a chi gira una scena.
+signal boxed(from: StringName, boxes: Array[Transform3D])
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var rock_material: ShaderMaterial
@@ -71,6 +74,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	for k: int in config.errands.size():
 		if config.errands[k].passage != null:
 			_build(k)
+	boxed.emit(name, SightLine.boxes_under(get_children()))
 
 
 func on_boulder_set(errand: int, way: Vector2) -> void:
@@ -142,6 +146,12 @@ func on_tilt_changed(tilt_deg: float) -> void:
 
 func on_turn_changed(turn_deg: float) -> void:
 	_turn = turn_deg
+
+
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	for site: Site in _sites.values():
+		site.beam.layers = 0 if active else 1
 
 
 func _process(delta: float) -> void:

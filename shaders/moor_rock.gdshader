@@ -8,6 +8,9 @@ uniform vec3 moss : source_color;
 uniform vec3 free_moss : source_color;
 uniform vec3 rune : source_color = vec3(0.5, 0.9, 1.0);
 uniform vec3 walker_at = vec3(0.0);
+// Nelle carte: chi si guarda, e quanto è largo il varco che gli si apre davanti (0 = niente).
+uniform vec3 parted_at = vec3(0.0);
+uniform float parted_wide = 0.0;
 varying vec3 wp;
 varying vec3 lp;
 // 1 = una pietra del Cerchio, col suo segno inciso.
@@ -33,6 +36,13 @@ void fragment() {
 	vec3 to = wp - CAMERA_POSITION_WORLD;
 	float along = dot(to, ray);
 	if (along < full - 0.6 && length(to - ray * along) < 2.3 && mod(floor(FRAGCOORD.x / 3.0) + floor(FRAGCOORD.y / 3.0), 2.0) < 0.5) { discard; }
+	if (parted_wide > 0.0) {
+		vec3 seen = parted_at - CAMERA_POSITION_WORLD;
+		float far = length(seen);
+		seen /= far;
+		float deep = dot(to, seen);
+		if (deep < far + 0.4 && length(to - seen * deep) < parted_wide) { discard; }
+	}
 	vec3 n = normalize(cross(dFdy(wp), dFdx(wp)));
 	if (dot(n, CAMERA_POSITION_WORLD - wp) < 0.0) { n = -n; }
 	vec2 cellp = floor(vec2(wp.x + wp.z, wp.y) * 10.0) / 10.0;

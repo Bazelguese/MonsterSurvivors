@@ -142,6 +142,10 @@ terrain = ExtResource("wood_terrain")
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
 
+[node name="CardScene" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("wood_terrain")
 

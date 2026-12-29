@@ -8,6 +8,9 @@ extends Node3D
 
 ## Le costruzioni dei luoghi: dove (x, z), e quanto posto libero vogliono attorno.
 signal solids_built(solids: PackedVector3Array)
+## Rocce e pezzi delle costruzioni com'è davvero grosso ognuno: un cubo di lato 1 portato al suo posto. Per chi
+## deve sapere cosa sta in mezzo a uno sguardo (CardScene).
+signal boxed(from: StringName, boxes: Array[Transform3D])
 ## Dove sbuca il gigante sprofonda tutto: di quanto spostare chi disegna il resto (attività, ostacoli, altari).
 signal sank(by: Vector3)
 
@@ -253,6 +256,10 @@ func on_grass_parted(at: Vector2, way: Vector2, radius: float, amount: float) ->
 	for material: ShaderMaterial in [plant_material, reed_material, banner_material]:
 		material.set_shader_parameter(&"parted", Vector4(at.x, at.y, radius, amount))
 		material.set_shader_parameter(&"parted_way", way)
+	# Se non c'era un lato libero, la pietra che resta in mezzo si apre anche lei.
+	for material: ShaderMaterial in [rock_material, stone_material, wood_material, iron_material, shell_material]:
+		material.set_shader_parameter(&"parted_at", TerrainData.ground(terrain, at, 0.7))
+		material.set_shader_parameter(&"parted_wide", radius * 0.75 * amount)
 
 
 func _is_dark() -> bool:
@@ -658,7 +665,9 @@ func shade(at: Vector2, corners: PackedVector3Array) -> void:
 
 # Un MultiMesh per forma, e tutte le ombre in un pezzo solo; poi si riparte da vuoto.
 func _lay_rocks() -> void:
+	var boxes: Array[Transform3D] = []
 	for shape: Mesh in _rocks:
+		boxes.append_array(SightLine.boxes_of(shape, _rocks[shape]))
 		var many: MultiMesh = MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true
@@ -668,6 +677,7 @@ func _lay_rocks() -> void:
 			many.set_instance_transform(k, _rocks[shape][k])
 			many.set_instance_custom_data(k, Color(1.0 if _signed.get(shape, false) else 0.0, 0.0, 0.0))
 		_show_many(many, _cover.get(shape, rock_material), Vector3.ZERO)
+	boxed.emit(name, boxes)
 	_show(_shadow.commit(), _shade_paint, Vector3.ZERO)
 	_rocks.clear()
 	_shadow.clear()

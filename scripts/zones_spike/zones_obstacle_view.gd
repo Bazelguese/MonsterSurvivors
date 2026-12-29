@@ -6,6 +6,9 @@ extends Node3D
 ## crollano, e l'onda del terreno nuovo cambia i pezzi sparsi (il terreno lo colora
 ## ZonesMoor). Anche il mostro che esce dalla riserva e torna. Solo disegno.
 
+## Quanto è grosso ogni pezzo in piedi (come boxed di ZonesMoor): a chi gira una scena.
+signal boxed(from: StringName, boxes: Array[Transform3D])
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var body_material: ShaderMaterial
@@ -118,11 +121,22 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	for place: StrongholdData in config.strongholds:
 		if place.obstacle != null:
 			_build(place)
+	_tell_boxes()
 
 
 func on_states_changed(states: PackedByteArray, _keys: PackedByteArray) -> void:
 	for site: Site in _sites:
 		site.state = states[config.strongholds.find(site.place)]
+	_tell_boxes()
+
+
+# Quelli rotti sono solo sassi a terra.
+func _tell_boxes() -> void:
+	var bodies: Array[Node] = []
+	for site: Site in _sites:
+		if site.state <= ZonesObstacles.State.CALLED:
+			bodies.append(site.body)
+	boxed.emit(name, SightLine.boxes_under(bodies))
 
 
 func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
@@ -201,6 +215,14 @@ func _tell_view() -> void:
 
 
 # --- Ogni fotogramma ----------------------------------------------------------------------
+
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	for site: Site in _sites:
+		site.beam.layers = 0 if active else 1
+		if site.mist != null:
+			site.mist.layers = 0 if active else 1
+
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
