@@ -1887,7 +1887,7 @@ func _watch_cuts() -> SceneCutWatch:
 
 
 func _check_cuts(cuts: SceneCutWatch) -> void:
-	_check("a ogni stacco tutti si mettono in posa per la telecamera nuova, nessun fotogramma storto", cuts.cuts > 1 and cuts.late == 0 and cuts.moved < 0.25 and cuts.turned < 20.0, "%d stacchi, %d in ritardo; una maschera si sposta di %.2f e gira di %.0f gradi (%s)" % [cuts.cuts, cuts.late, cuts.moved, cuts.turned, cuts.where])
+	_check("a ogni stacco tutti si mettono in posa per la telecamera nuova, nessun fotogramma storto", cuts.cuts > 1 and cuts.late == 0 and cuts.jumped < 0.15 and cuts.moved < 0.25 and cuts.turned < 20.0, "%d stacchi, %d in ritardo, la telecamera salta di %.2f; una maschera si sposta di %.2f e gira di %.0f gradi (%s)" % [cuts.cuts, cuts.late, cuts.jumped, cuts.moved, cuts.turned, cuts.where])
 	cuts.queue_free()
 
 

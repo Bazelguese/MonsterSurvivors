@@ -167,7 +167,8 @@ func _look_back(_seconds: float) -> void:
 func meet_view(eye: Vector3) -> void:
 	_choir.see_from(eye)
 	_choir.face_viewer()
-	var left: float = fighter.settle_seconds
+	# Ferme a terra hanno il tempo di sistemarsi; in un movimento no, o andrebbe avanti da solo.
+	var left: float = fighter.settle_seconds if _choir.current_movement() == ChoirModel.LIES else 0.0
 	while left > 0.0:
 		_choir.advance(0.05)
 		left -= 0.05

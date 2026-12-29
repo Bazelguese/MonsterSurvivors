@@ -24,6 +24,9 @@ var late: int = 0
 var moved: float = 0.0
 var turned: float = 0.0
 var where: String = ""
+## Di quanto si sposta la telecamera nel fotogramma dopo uno stacco.
+var jumped: float = 0.0
+var _eye: Vector3 = Vector3.ZERO
 
 
 func _init(entrance: ZonesEntrance, rig: CameraRig, choir: ChoirModel) -> void:
@@ -39,6 +42,10 @@ func _process(_delta: float) -> void:
 
 ## A fine fotogramma, finché si gioca la scena.
 func look(tells: bool = false) -> void:
+	var here: Vector3 = _rig.global_position
+	if cuts > 1 and _entrance.shot_index() == _shot and _since == 0:
+		jumped = maxf(jumped, here.distance_to(_eye))
+	_eye = here
 	var now: Array[Transform3D] = []
 	if _choir != null and _choir.is_visible_in_tree():
 		for i: int in _choir._seats.size():

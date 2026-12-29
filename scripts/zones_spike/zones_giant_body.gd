@@ -153,22 +153,23 @@ func _process(delta: float) -> void:
 	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
-	_tell_eyes()
+	_tell_where()
 	if _phase == ZonesGiant.Phase.ENTERING:
 		if _aside < 1.0:
 			_aside = minf(_aside + sim / ASIDE_SECONDS, 1.0)
 			_model.retarget(_on_ground(_from.lerp(_to, smoothstep(0.0, 1.0, _aside)), HAND_HEIGHT))
-		hand_moved.emit(strikes_at())
 		_break_ground()
 	_model.paint(&"flash", _flash * FLASH)
 	_rubble.advance(sim)
 	_crater.advance(sim)
 
 
-# Anche appena si mette in posa: a uno stacco la telecamera li cerca subito.
-func _tell_eyes() -> void:
+# Occhi e mano. Anche appena si mette in posa: a uno stacco la telecamera li cerca subito.
+func _tell_where() -> void:
 	var eyes: PackedVector3Array = _model.eyes_of_one() if _one else _model.eyes()
 	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
+	if _phase == ZonesGiant.Phase.ENTERING:
+		hand_moved.emit(strikes_at())
 
 
 # --- Collegamenti (li gira ZonesGiantView) ------------------------------------------------
@@ -255,7 +256,7 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	if movement == _model.current_movement() and from >= _model.position_in_movement():
 		# Lo stesso di prima: va avanti, o salta fin lì.
 		_model.advance(maxf(from - _model.position_in_movement(), 0.0))
-		_tell_eyes()
+		_tell_where()
 		return
 	if movement == BossModel.ARISE:
 		_model.reset()
@@ -277,14 +278,13 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 		_model.play(movement)
 	_place()
 	_model.advance(from)
-	_tell_eyes()
+	_tell_where()
 
 
-## A terra, dopo uno stacco, chi si volta verso chi guarda si vede già voltato.
+## Dopo uno stacco, chi si volta verso chi guarda si vede già voltato.
 func meet(eye: Vector3) -> void:
-	if _model.is_down():
-		_model.meet_view(eye)
-	_tell_eyes()
+	_model.meet_view(eye)
+	_tell_where()
 
 
 ## Quanto sono accesi gli occhi: 0 = spento, 1 = tutti. Si riaccendono per primi quelli del volto.
