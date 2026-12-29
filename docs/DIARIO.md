@@ -7138,6 +7138,23 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
 
+## 2026-12-29 — Bozza delle carte del level-up dove si sta giocando (da giudicare)
+
+- Davide: "Unisci e fai le carte". La conferma della tana è nel ramo principale (PR 229). **Nel gioco le carte sono ancora quelle di prima:** questa è solo una bozza filmata, girata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/carte/`, foto 20-22).
+- Come funziona: al livello il mondo si ferma e si scurisce, le carte entrano subito da destra e intanto la telecamera scende in mezzo all'orda, accanto a chi riceve la carta guardata. Con W / S va da un altro. Per una carta del domatore va da lui; per una reazione il secondo mostro arriva di corsa accanto al primo. Presa la carta, chi la riceve esulta mezzo secondo e la telecamera torna su.
+- Via lo spicchio di raggi, il velo e i pezzi dell'interfaccia: restano due bande nere, il livello, le lastre e il nome.
+- Da sistemare costruendola: quando una pietra o una costruzione sta in mezzo la telecamera deve scegliere un altro lato; la nuvola della Palude di miasmi copre chi ci sta dentro e va nascosta; canyon, arena e notte nel Bosco non provati; suoni; fps.
+
+## 2026-12-29 — Le carte del level-up dove si sta giocando, nel gioco
+- **Giudizio di Davide** sulla bozza filmata: "Mi piace molto". Costruite in brughiera, notte nel Bosco, arena e canyon (`docs/superpowers/specs/2026-12-29-carte-dove-si-gioca-design.md`).
+- **Risolto rispetto alla bozza**: la telecamera sceglie il lato libero; se non c'è sale, e pietre e rovi davanti si aprono come l'erba; il domatore si fa da parte; in sella si riprende la bestia; luci e segni dei luoghi si spengono; più livelli di fila non fanno su e giù.
+- **Provato**: `test_card_scene` nei quattro posti, le prove delle carte e dell'interfaccia di prima, una partita automatica intera nella brughiera e una nel Bosco col duello. Senza mappa l'orda dà le stesse impronte.
+- **Prove cambiate**: `test_gem_cards` ora aspetta la fine della scena prima di dare un altro livello; `test_choice_tour` guarda il domatore vero invece del ritratto.
+- **Visto, non delle carte e non toccato**: nella partita automatica del Bosco il sorvegliante della sella ha segnato una volta "dei pezzi non se ne vanno" per 15 secondi. Poco prima il bot saliva e scendeva di continuo, quindi forse sono tanti mucchi uno dopo l'altro e non uno rimasto lì: da ricontrollare.
+- **Giudizio di Davide** sulle carte nel gioco, 2026-12-29: "Sì".
+- **Unito il ramo principale** coi 45 frutti: durante la scena delle carte si nascondono anche i loro colpi.
+- **Aperto**: gli fps sul suo PC, i suoni (sono quelli di prima). Poi, una alla volta: mossa da imparare, patto, premi, cimelio, evoluzione.
+
 ## 2026-12-28 — Il Padrone: tre idee per l'attacco speciale
 
 - Fatte tre tavole con pose vere del Padrone nella radura del duello: la carezza, dentro la bocca, al guinzaglio (`docs/bozze/padrone_speciale/`; confronto in `docs/superpowers/specs/2026-12-28-padrone-attacco-speciale-idee.md`). Nel gioco non è cambiato niente.
