@@ -7608,6 +7608,15 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Verificato**: 397 prove, poi rifatte quelle toccate sul gioco unito. Restano rosse, uguali nel ramo principale da solo: uno stacco della telecamera nella scena di mezzanotte (`test_zones_checks --only=rise`), la Testata del boss (`test_duel_boss_attacks --only=wait --part=1/4`), la presa chiesta al Padrone, che non ce l'ha (`--only=grab --boss=padrone`). Con un altro seme (`--seed=77`) l'anteprima di Khamsin in fondo a una coda di quattro dice due nemici in meno: non guardato.
 - Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; i nomi delle linee; il quinto gruppo, che comincia da una pagina da approvare.
 
+## 2026-12-29 — Frutti: tutti e 45 hanno il modello in 3D
+
+- La PR 246 (i quattro mostri e i primi otto modelli) è nel ramo principale; unendola è entrato anche il quarto gruppo di mostri, che i frutti non li mangia ancora.
+- **Fatti gli altri 37 modelli**, come diceva il piano dopo il suo "Mi piace": colore vero e un dettaglio che racconta il nome. Si vedono nella vetrina (`scenes/tests/test_attack_fruits.tscn`, una fila per pagina) e nel pannello F5.
+- Fatti riconoscere alla cieca, senza i nomi: rifatti i più deboli (Ribrezzo sembrava pieno di occhi, Mangostanco e Tamarapido non si capivano, Succhiamora era tutta buchi).
+- Verificato: 141 controlli della vetrina (anche che in piccolo non si somiglino), pannello, dati.
+- Davide, 2026-12-29, visti i 37: "Unisci" (PR 250).
+- Aperto: la scheda dei frutti per cavalluccio, cervo, scoiattolo e clamidosauro; gli alberi (F5) e il bilanciamento (F6), col suo sì.
+
 ## 2026-12-29 — Animazioni meno esagerate: il geco e gli altri
 
 - Davide: "il geco è troppo esagerato, le mani non hanno senso che ruotino così". La mano era girata seguendo il petto invece dell'avambraccio: ora segue il braccio e il polso si piega poco. Gesti e coda dei tre gechi più raccolti.
@@ -7618,4 +7627,4 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - Davide: "quella con entrambi i polsi verso lo schermo continua a muoversi illogicamente". La causa non era il polso ma la strada del braccio: passava davanti al petto col palmo sempre verso lo schermo, quindi la mano girava di mezzo giro. Rifatti i gesti delle braccia di Geco 2 e 3: si aprono e si chiudono di lato, a colpire è la mano davanti. Calmata la frustata di coda del terzo quando esulta.
 - Regola in `docs/PIANO_SCHELETRI.md`, sezione 14. Controlli della vetrina passati (67 e 67).
-- Aperto: il giudizio di Davide sul video.
+- Davide, 2026-12-29, visto il video: "Sì, unisci pure" (PR 249).

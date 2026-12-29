@@ -22,4 +22,5 @@ part = 5
 page = 5
 normal = SubResource("normal")
 ripe = SubResource("ripe")
+look = &"fichiodi"
 duel = 7

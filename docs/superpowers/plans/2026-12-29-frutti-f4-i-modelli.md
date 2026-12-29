@@ -112,9 +112,9 @@
 
 **Interfaces — Produces:** `FRUITS: dict[str, tuple]` = nome del file di `data/fruits/` → (gruppo, ricetta, giro, inclinazione, colori accesi); ricette `def melagranata(m) -> None`; `natural(name: str)` = la scala di sei toni di un colore vero.
 
-- [ ] **Step 1:** `--check` con l'elenco degli otto e ricette vuote: fallisce per ognuno.
-- [ ] **Step 2:** colori e materiali, poi le otto ricette, guardando `--preview` (sei lati, da sopra e da sotto) dopo ognuna.
-- [ ] **Step 3:** `--check` verde; impronte di `art/relics/` e `art/fruits/` uguali a prima; import; commit.
+- [x] **Step 1:** `--check` con l'elenco degli otto e ricette vuote: fallisce per ognuno.
+- [x] **Step 2:** colori e materiali, poi le otto ricette, guardando `--preview` (sei lati, da sopra e da sotto) dopo ognuna.
+- [x] **Step 3:** `--check` verde; impronte di `art/relics/` e `art/fruits/` uguali a prima; import; commit.
 
 ### Task 2: Dati, vetrina, pannello
 
@@ -127,14 +127,14 @@ func cloth() -> Texture2D
 func photo() -> Texture2D
 ```
 
-- [ ] **Step 1:** prova `test_attack_fruits -- --check --quit-at-end`, che fallisce: ogni `look` non vuoto ha i tre file; il modello sta in 800 triangoli e gira col suo centro; `fruits.tres` da solo non carica nessun `.glb`; fra tutte le foto a 48 pixel nessuna coppia è più simile della soglia misurata sui 24 delle MT; un frutto senza `look` nel pannello scrive solo il nome.
-- [ ] **Step 2:** campo e dati, vetrina (una fila per pagina di `PAGES`, col nome sopra e i due effetti di quello più vicino), foto nel pannello lette quando si apre la pagina.
-- [ ] **Step 3:** foto della vetrina nelle tre ore; prova verde, `test_fruit_attacks -- --only=pannello`; commit.
-- [ ] **Step 4:** filmato e foglio degli otto a Davide. **Ci si ferma qui finché non giudica lo stile.**
+- [x] **Step 1:** prova `test_attack_fruits -- --check --quit-at-end`, che fallisce: ogni `look` non vuoto ha i tre file; il modello sta in 800 triangoli e gira col suo centro; `fruits.tres` da solo non carica nessun `.glb`; fra tutte le foto a 48 pixel nessuna coppia è più simile della soglia misurata sui 24 delle MT; un frutto senza `look` nel pannello scrive solo il nome.
+- [x] **Step 2:** campo e dati, vetrina (una fila per pagina di `PAGES`, col nome sopra e i due effetti di quello più vicino), foto nel pannello lette quando si apre la pagina.
+- [x] **Step 3:** foto della vetrina nelle tre ore; prova verde, `test_fruit_attacks -- --only=pannello`; commit.
+- [x] **Step 4:** filmato e foglio degli otto a Davide. **Ci si ferma qui finché non giudica lo stile.**
 
 ### Task 3: Gli altri 37
 
-- [ ] **Step 1:** l'elenco completo: la prova pretende i 45 e fallisce per 37.
-- [ ] **Step 2:** le ricette, un file per volta (quanti e come fatti, strada, tocco, addosso e resta, cosa sono), ognuno con `--check`, anteprime guardate, import e commit.
-- [ ] **Step 3:** la prova delle foto simili su tutti; chi si confonde si rifà.
-- [ ] **Step 4:** revisione indipendente coi fogli di foto; filmato per Davide, documenti, PR.
+- [x] **Step 1:** l'elenco completo: la prova pretende i 45 e fallisce per 37.
+- [x] **Step 2:** le ricette, un file per volta (quanti e come fatti, strada, tocco, addosso e resta, cosa sono), ognuno con `--check`, anteprime guardate, import e commit.
+- [x] **Step 3:** la prova delle foto simili su tutti; chi si confonde si rifà.
+- [x] **Step 4:** revisione indipendente coi fogli di foto; filmato per Davide, documenti, PR.

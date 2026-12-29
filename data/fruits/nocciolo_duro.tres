@@ -27,4 +27,5 @@ normal = SubResource("normal")
 ripe = SubResource("ripe")
 hold = 2
 tint = ExtResource("5")
+look = &"nocciolo_duro"
 duel = 24
