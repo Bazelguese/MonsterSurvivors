@@ -7,7 +7,7 @@ La luce ai piedi del domatore c'era già e l'aveva scelta lui ("Tieni la lantern
 
 ## I passi (dopo ognuno il suo giudizio)
 - **LA1, l'oggetto e la trasformazione** (fatto il 2026-12-28, nella brughiera e in quello che ne eredita).
-- **LA2, la regola** (proposta di Claude, **da approvare**): per qualche secondo dopo la discesa i nemici che entrano nella luce prendono il segno di quell'elemento, quello che fa partire le reazioni; più slancio si aveva, più dura. Il domatore continua a non attaccare. Va misurata, perché può dare troppe reazioni gratis.
+- **LA2, la regola: scartata da Davide il 2026-12-29** ("lascia perdere la questione del segno"). Era una proposta di Claude: i nemici nella luce prendevano il segno dell'elemento. La lanterna è solo da vedere, non cambia nessuna regola.
 - **LA3, dappertutto** (da approvare): arena, canyon, duello, bivacco, mappa, menu.
 
 ## LA1, come è fatto

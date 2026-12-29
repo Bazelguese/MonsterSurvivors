@@ -6946,3 +6946,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Corretto**: scendendo il domatore schizzava in alto un attimo.
 - **Prove**: `test_bard_ride` 80 per metà della squadra; ripassate sella, domatore, brughiera (andature, carica, tana, gigante, cimeli, passaggi, strada, scene), evoluzione, ossa, Bosco, riserva, raffica, schermo pulito.
 - **Aperto**: il suo giudizio su animazione e suoni; poi LA2 e LA3 della lanterna, BD5. La prova `trip` è stata sistemata sul ramo principale.
+
+## 2026-12-29 — La lanterna resta solo da vedere
+- **Deciso da Davide**: "lascia perdere la questione del segno". Il passo LA2 (i nemici nella luce prendono il segno del tipo) è scartato; nel codice non c'era ancora niente.
+- **Aperto**: il suo giudizio su montaggio e smontaggio della Bardatura; LA3 (la lanterna fuori dalla brughiera) e BD5 (la prova generale), se li vuole.
