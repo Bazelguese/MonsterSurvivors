@@ -32,11 +32,13 @@
 [ext_resource type="Resource" path="res://data/moves/body/latch_on.tres" id="n7_latch"]
 
 [ext_resource type="Resource" path="res://data/moves/corruption/bloodletting.tres" id="mix_bloodletting"]
+
+[ext_resource type="Resource" path="res://data/moves/corruption/scapegoat.tres" id="mix_scapegoat"]
 [ext_resource type="Resource" path="res://data/passives/mangia_tutto.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/rimbalzo.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/debito_di_sangue.tres" id="passive_3"]
+[ext_resource type="Resource" path="res://data/base_shots/tasso_occhi.tres" id="base_shot"]
 
-[ext_resource type="Resource" path="res://data/moves/corruption/scapegoat.tres" id="mix_scapegoat"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -252,3 +254,4 @@ common_moves = ExtResource("common")
 bones_on_field = true
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
+base_shot = ExtResource("base_shot")

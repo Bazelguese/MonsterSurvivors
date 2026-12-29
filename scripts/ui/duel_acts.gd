@@ -29,6 +29,10 @@ var _is_base: bool = false
 var _strikes: bool = false
 ## La mossa dell'ultimo impatto, se ha il suo colpo disegnato per il duello.
 var _hit: DuelMoveData
+## Il colpo dell'attacco base in corso (null = la corsa e il lampo bianco).
+var _base_hit: DuelMoveData
+## Come lo cambiano i frutti di chi attacca (null = nessun frutto).
+var _look: FruitRecipe
 ## Su chi va una mossa di sostegno (-1 = il domatore), e il bersaglio scelto.
 var _receivers: PackedInt32Array = PackedInt32Array()
 var _aimed: int = NOBODY
@@ -70,6 +74,11 @@ func receivers() -> PackedInt32Array:
 ## Il bersaglio scelto per scudi, cure e protezioni (-1 = il domatore).
 func aim_support(who: int) -> void:
 	_aimed = who
+
+
+## Come sarà il prossimo attacco base (null = senza frutti).
+func dress_base(look: FruitRecipe) -> void:
+	_look = look
 
 
 ## Nessuno sta agendo.
@@ -145,7 +154,13 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))
 	var lead: float = config.lead_of(move)
 	var hit: VfxSheet = DuelStageConfig.hit_sheet_of(move)
-	if hit != null and not DuelMoveData.strikes_later(move):
+	if _is_base:
+		_base_hit = _base_hit_of(fighter)
+		hit = _base_hit.hit_sheet if _base_hit != null else null
+		lead = config.lead_of_sheet(hit)
+	if _is_base and hit != null:
+		_show_base(hit, color, maxf(_numbers.impact() - lead, 0.0))
+	elif hit != null and not DuelMoveData.strikes_later(move):
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
 	elif move != null and DuelMoveData.strikes_later(move) and _lay_of(move) != null:
 		lead = config.lead_of_sheet(_lay_of(move))
@@ -153,6 +168,69 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())
+
+
+# Il colpo disegnato del suo attacco base, o null.
+func _base_hit_of(fighter: int) -> DuelMoveData:
+	var shot: BaseShotData = stage.base_shot_of(fighter)
+	if shot != null and _look != null:
+		# Può aver preso la forma di un compagno.
+		shot = _look.shot
+	return shot.duel_hit(_look != null and _look.beam) if shot != null else null
+
+
+# Il colpo dell'attacco base, come lo cambiano i frutti: quanti, dove, quanto grandi, di che colore.
+func _show_base(hit: VfxSheet, color: Color, delay: float) -> void:
+	if _look == null:
+		stage.later(delay, stage.show_hit.bind(hit, color))
+		return
+	var config: DuelStageConfig = stage.numbers()
+	var size: float = clampf(1.0 + (_look.size - 1.0) * config.fruit_size_share, 0.4, config.fruit_size_max)
+	var rooted: bool = _look.shot.duel_rooted
+	var tall: float = stage.boss_figure().side
+	# Cresce attorno al petto del boss, se no gli passerebbe sopra la testa.
+	var sinks: float = 0.0 if rooted else (1.0 - size) * config.fruit_chest
+	var copies: Array[FruitRecipe.Copy] = _look.arrange().slice(0, config.fruit_copies_most)
+	var spots: Array[Vector2] = _base_spots(copies, rooted)
+	var turns: int = clampi(_look.flurry, 1, maxi(config.fruit_copies_most / copies.size(), 1))
+	for n: int in turns:
+		# I colpetti dopo il primo cadono un po' qua e un po' là.
+		var off: Vector2 = Vector2.ZERO if n == 0 else Vector2.from_angle(n * FruitSteer.GOLDEN) * config.fruit_flurry
+		for k: int in copies.size():
+			var tint: TypeData = _look.tint(k)
+			var spot: Vector2 = spots[k] + (Vector2(off.x, 0.0) if rooted else off)
+			stage.later(delay + (n * copies.size() + k) * config.fruit_copy_delay * (1.0 if turns * copies.size() <= 5 else 0.5), stage.show_hit.bind(hit, tint.color if tint != null else color, size, spot.x * tall, (spot.y + (sinks if not rooted else 0.0)) * tall))
+	var row_color: Color = _look.tint(0).color if _look.tint(0) != null else color
+	for k: int in copies.size():
+		if copies[k].tied_to > k and copies[k].tied_to < copies.size():
+			stage.later(_numbers.impact(), stage.fruit_view().tie.bind(spots[k] * tall, spots[copies[k].tied_to] * tall, row_color))
+	if _look.sky:
+		stage.later(maxf(_numbers.impact() - config.fruit_road_seconds, 0.0), stage.fruit_view().drop_in.bind(_look.shot, row_color, minf(_numbers.impact(), config.fruit_road_seconds)))
+		return
+	for step: ShotRoad.Step in _look.roads:
+		if stage.fruit_view().has_way(step.kind):
+			stage.later(maxf(_numbers.impact() - config.fruit_road_seconds, 0.0), stage.fruit_view().approach.bind(step.kind, _look.shot, row_color, minf(_numbers.impact(), config.fruit_road_seconds)))
+			break
+
+
+# Dove sta ogni colpo attorno al petto del boss: di lato e in alto, in parti della sua altezza.
+func _base_spots(copies: Array[FruitRecipe.Copy], rooted: bool) -> Array[Vector2]:
+	var config: DuelStageConfig = stage.numbers()
+	var spots: Array[Vector2] = []
+	var around: bool = copies.any(func(copy: FruitRecipe.Copy) -> bool: return absf(copy.turn) > PI * 0.5)
+	for k: int in copies.size():
+		var lane: float = FruitRecipe.lane(k, copies.size())
+		var copy: FruitRecipe.Copy = copies[k]
+		if rooted:
+			# Escono da terra: stanno tutti in fila.
+			spots.append(Vector2(lane * config.fruit_copy_step, 0.0))
+		elif _look.beam:
+			# Un raggio di lato non si vedrebbe.
+			spots.append(Vector2(0.0, -lane * config.fruit_beam_rise))
+		else:
+			var ring: Vector2 = Vector2(sin(copy.turn), cos(copy.turn) - (0.0 if around else 1.0)) * config.fruit_ring if copy.leans else Vector2.ZERO
+			spots.append(ring + Vector2(copy.side * config.fruit_copy_step + signf(copy.aside) * config.fruit_tied_step, -copy.side * config.fruit_copy_rise))
+	return spots
 
 
 # Il disegno del lancio di una mossa che scoppia dopo, o null.
@@ -292,6 +370,8 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
 	var config: DuelStageConfig = stage.numbers()
 	var drawn: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
+	if acting and _is_base:
+		drawn = _base_hit
 	_hit = drawn if not laid and drawn != null and drawn.hit_sheet != null else null
 	if _hit != null:
 		# Il disegno è già partito: alla conferma, o in begin_burst.
@@ -363,4 +443,6 @@ func _who_receives(fighter: int, move: TechniqueData) -> PackedInt32Array:
 		data = move.duel if move.duel != null else move.source_file().duel
 	if data != null and data.is_own_only():
 		return PackedInt32Array([fighter])
+	if data != null and data.is_for_tamer():
+		return PackedInt32Array([DuelStage.TAMER])
 	return stage.standing()

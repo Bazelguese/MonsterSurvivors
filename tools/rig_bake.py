@@ -15,7 +15,23 @@ RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciot
            "lumarva", "crisalume", "nefalena", "bracolo", "fornacio", "gigliofuso", "bobinotto", "silurago", "rotaiodonte", "sfinge", "nemesia", "sfinge_vento",
            "corteccino", "ghignello", "ghignaspina", "gemmaleo", "soffileo", "tarassaleone", "lombrillo", "vetrolombro", "folgoverme", "martellotto", "turbomaglio", "incudone",
            "batuffoco", "falovello", "pomicorno", "sassorpio", "magnetorpio", "scavatorpio", "pipiferro", "aquilaccio", "facciala", "rosetto", "branchiolo", "eternotl",
-           "galoppino", "frondimare", "algiardino", "muschietto", "cervolto", "ramofolgore", "scossetto", "planello", "cumulone", "collarino", "sventolo", "solecorsa"]
+           "galoppino", "frondimare", "algiardino", "muschietto", "cervolto", "ramofolgore", "scossetto", "planello", "cumulone", "collarino", "sventolo", "solecorsa",
+           "pescepalla_1", "pescepalla_2", "pescepalla_3",
+           "upupa_1", "upupa_2", "upupa_3",
+           "formica_1", "formica_2", "formica_3",
+           "elefante_1", "elefante_2", "elefante_3",
+           "martin_1", "martin_2", "martin_3",
+           "cuculo_1", "cuculo_2", "cuculo_3",
+           "lucciola_1", "lucciola_2", "lucciola_3",
+           "istrice_1", "istrice_2", "istrice_3",
+           "ghepardo_1", "ghepardo_2", "ghepardo_3",
+           "bruco_1", "bruco_2", "bruco_3",
+           "rana_1", "rana_2", "rana_3",
+           "casuario_1", "casuario_2", "casuario_3",
+           "grillo_1", "grillo_2", "grillo_3",
+           "gipeto_1", "gipeto_2", "gipeto_3",
+           "canocchia_1", "canocchia_2", "canocchia_3",
+           "diavolo_1", "diavolo_2", "diavolo_3"]
 
 
 def main():

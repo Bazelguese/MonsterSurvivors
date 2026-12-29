@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="3"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+state_power = 1.0
+duel_amount = 0.2
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+state_power = 2.0
+duel_amount = 0.3
+
+[resource]
+script = ExtResource("1")
+display_name = "Cacaos"
+horde_text = "confondono"
+duel_text = "20% di confondere"
+part = 4
+page = 4
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+state = ExtResource("3")
+duel = 6

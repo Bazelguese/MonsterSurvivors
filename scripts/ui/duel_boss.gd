@@ -18,7 +18,7 @@ const EYES_ROOM: float = 0.02
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
 const LOOM_LOOKS: int = 6
 ## Il colpo che fa ogni gesto (CAST non ha la mano).
-const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND}
+const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND, BossAttackData.Gesture.MAW: BossModel.MAW}
 
 var _body: BossBodyData
 var _corruption: CorruptionConfig
@@ -55,6 +55,8 @@ var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
 var _voice: DuelVoice
+## Tiene il domatore sotto la zampa (DuelCaptive): sta fermo dov'è, qualunque cosa gli arrivi.
+var _keeps: bool = false
 ## Chi guarda quando non sta attaccando.
 var _watched: DuelFigure
 ## Entra a terra ma già col volto su, a questo secondo di STIR (meno di zero = steso e basta).
@@ -190,7 +192,7 @@ func pose() -> void:
 		return
 	var give: float = _body.give
 	# A terra non lo sposta più nessuno; un corpo così grande, in piedi, poco.
-	var able: float = 0.0 if _model.is_down() or _model.is_dying() else 1.0
+	var able: float = 0.0 if _model.is_down() or _model.is_dying() or _keeps else 1.0
 	var shape: Vector2 = Vector2.ONE.lerp(squash * swell * crush, give * able)
 	var mood: Vector4 = _mood() * give * able
 	var bent: Basis = Basis(_view.z.normalized(), deg_to_rad((lean + bend + rest_bend) * give * able + mood.z)) * _facing
@@ -298,7 +300,7 @@ func _flinch(delay: float) -> void:
 
 
 func _is_idling() -> bool:
-	return not _model.is_down() and not _model.is_dying() and (_model.is_poised() or IDLING.has(_model.current_movement()))
+	return not _keeps and not _model.is_down() and not _model.is_dying() and (_model.is_poised() or IDLING.has(_model.current_movement()))
 
 
 ## Minaccia: indica chi ha nel mirino.
@@ -333,6 +335,8 @@ func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
 func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
 	if not STRIKES.has(_gesture_of(attack, all)):
 		return "R"
+	if attack.gesture == BossAttackData.Gesture.MAW and _keeps:
+		return "R"
 	if attack.both_hands and not all:
 		return BossModel.BOTH
 	return "L" if _model.is_pinned() else _model.side_of(at)
@@ -340,6 +344,9 @@ func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
 
 # Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
 func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
+	if attack.gesture == BossAttackData.Gesture.MAW and not _keeps:
+		# Non ha nessuno sotto la zampa: morde come gli altri.
+		return BossAttackData.Gesture.SNAP
 	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
 
 
@@ -520,7 +527,7 @@ func _landing() -> Vector3:
 	if _kind == BossAttackData.Gesture.POUND and not _spots.is_empty():
 		var spot: Vector3 = _spots[clampi(_spot, 0, _spots.size() - 1)]
 		return Vector3(spot.x, _body.blow_heights[_kind], spot.z)
-	var aims_body: bool = _blow_at.y > 0.0 and _kind in [BossAttackData.Gesture.SWEEP, BossAttackData.Gesture.SNAP]
+	var aims_body: bool = _blow_at.y > 0.0 and _kind in [BossAttackData.Gesture.SWEEP, BossAttackData.Gesture.SNAP, BossAttackData.Gesture.MAW]
 	return Vector3(_blow_at.x, _blow_at.y if aims_body else _body.blow_heights[_kind], _blow_at.z)
 
 
@@ -671,7 +678,7 @@ func _hand_lands(figure: DuelFigure, alive: bool) -> void:
 			# Dalla parte opposta a quella da cui arriva la mano, e un po' via da lui.
 			var across: Vector3 = _facing.x * (-1.0 if _model.striking_arm() == "FL" else 1.0)
 			way = (across + _facing.z * 0.6 + Vector3.UP * 0.45).normalized()
-		BossAttackData.Gesture.SNAP:
+		BossAttackData.Gesture.SNAP, BossAttackData.Gesture.MAW:
 			way = (Vector3.UP * 0.8 - _facing.z * 0.6).normalized()
 	if alive and _kind < _body.victims.size() and _body.victims[_kind] != null:
 		figure.react(_body.victims[_kind], way, 1.0, -signf(way.dot(_view.x)) if way.dot(_view.x) != 0.0 else 1.0)
@@ -724,6 +731,34 @@ func alarm_moves(phase: DuelAlarm.Phase, ground_speed: float) -> void:
 			_model.calm()
 			if _model.current_movement() == BossModel.RUN:
 				_model.play(BossModel.IDLE)
+
+
+# --- Il domatore sotto la zampa (DuelCaptive) ---
+
+## Viene avanti piano, a tante unità al secondo.
+func walks(speed_now: float) -> void:
+	_model.walk(speed_now)
+
+
+## Gli tiene la zampa addosso, a chi sta in at: vedi BossModel.keep_under.
+func keep_under(id: StringName, at: Vector3, at_once: bool) -> void:
+	_keeps = true
+	pose()
+	_model.keep_under(id, at, at_once)
+	if at_once:
+		_model.advance(0.0)
+
+
+func gape(at: Vector3) -> void:
+	_model.gape(at)
+
+
+## Non lo tiene più: se è in piedi è di nuovo al suo posto, fermo.
+func let_captive_go() -> void:
+	_keeps = false
+	_model.let_captive_go()
+	pose()
+	stand_still()
 
 
 # --- La sua regola ---

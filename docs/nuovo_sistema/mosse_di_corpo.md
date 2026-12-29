@@ -1829,7 +1829,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Bodyguard
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Il mostro corre dal domatore e gli fa da scudo col corpo. Si usa anche in difesa.
 

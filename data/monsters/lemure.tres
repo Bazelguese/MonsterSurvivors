@@ -30,11 +30,13 @@
 [ext_resource type="Resource" path="res://data/moves/lightning/live_wire.tres" id="mix_live_wire"]
 
 [ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="mix_hit_and_run"]
+
+[ext_resource type="Resource" path="res://data/moves/lightning/jump_start.tres" id="mix_jump_start"]
 [ext_resource type="Resource" path="res://data/passives/occhio_della_tempesta.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/valigia_pronta.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/dormiglione.tres" id="passive_3"]
+[ext_resource type="Resource" path="res://data/base_shots/lemure.tres" id="base_shot"]
 
-[ext_resource type="Resource" path="res://data/moves/lightning/jump_start.tres" id="mix_jump_start"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -214,3 +216,4 @@ common_moves = ExtResource("common")
 bones_on_field = true
 passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
 hidden_passive = ExtResource("passive_3")
+base_shot = ExtResource("base_shot")

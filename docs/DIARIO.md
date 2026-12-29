@@ -6566,6 +6566,17 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Errore mio nelle prove dei passi S2-S6: davo alla partita automatica i numeri al posto dei nomi (`--class=1`), e lei giocava sempre con lo Specialista. Ora un nome sbagliato la ferma.
 - Aperto: il giudizio di Davide sul piano intero; gli fps sul suo PC; se scrivere lo smalto in `docs/DESIGN.md`; il guardaroba e il titolo, ancora nella veste di prima.
 
+## 2026-12-28 — I frutti che cambiano l'attacco base (solo progetto)
+
+- Idea di Davide: frutti dai nomi buffi che danno effetti all'attacco base, uno nel duello e uno nell'orda (esempi suoi: Doppianana, Pomodorosso). Sono un'altra famiglia rispetto a quelli delle MT.
+- Deciso da lui: li mangia chiunque; un mostro ne tiene 2, poi 3, poi 3 secondo lo stadio, uguale per tutti e fuori dai 500 punti finché non farà il bilanciamento; si trovano solo sugli alberi.
+- Scritto il progetto, `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`: all'inizio nove frutti (sette proposti da Claude), otto alberi a partita, passi F1-F6. Nel gioco non c'è niente.
+- Davide, sulla lista da nove: "ne voglio molto di più, devono dare tanti effetti sia in arena che in duello". Il catalogo adesso ne ha 45, in sette gruppi.
+- Davide ha scartato due versioni dell'orda: la prima ("effetti tristi") e la seconda, con cose enormi ogni tanto. Il paragone giusto è suo: le lacrime di The Binding of Isaac. Ogni frutto dà una proprietà al colpo, sempre attiva, e le proprietà si sommano; trasformano "l'attacco che ha già" (deciso da lui), non proiettili uguali per tutti.
+- Per farlo ogni attacco base ha una sua versione che vola (una lama, un anello, una fila di spuntoni...), e su quella valgono tutte le strade. F1: otto frutti su furetto, medusa e colibrì.
+- Approvato da Davide ("Sì, prepara F1"). Scritta la regola in `docs/DESIGN.md` e il piano di F1, `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`.
+- Aperto: il suo ok sul piano di F1.
+
 ## 2026-12-28 — Lo smalto in DESIGN.md
 
 - Chiesto da Davide ("Scrivilo in DESIGN"): sezione nuova "Interfaccia: lo smalto", nota nel Sistema Focus, e segnate come superate la striscia bassa, il Manifesto e la veste Elettrico (che resta nel duello e nel guardaroba).
@@ -6859,6 +6870,75 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
 
+## 2026-12-28 — I frutti che cambiano l'attacco base, passo F1 ("Approvo, costruisci")
+
+- **Fatto**: otto frutti (Doppianana, Cocomerone, Boomerancia, Orbitangerino, Uvalanga, Pomodorosso, Fichiodi, Susinferno) su furetto, medusa e colibrì. Nell'orda cambiano l'attacco che il mostro ha già e si sommano fra loro; nel duello ognuno ha il suo effetto, scritto sulla carta dell'attacco base.
+- **Per provarli**: F5 in partita e nel duello di prova apre un pannello: 1-8 un frutto (due volte = maturo), E il mostro dopo, X svuota.
+- **Da guardare**: `test_fruit_tour` li mette in scena uno per uno e in combinazione, nella partita vera.
+- **Corretto guardando le foto**: col Pomodorosso i colpi che non volano restavano del colore di sempre.
+- **Corretto dopo la revisione indipendente**: con Chiusura (colpi legati) i colpi coi frutti non arrivavano a tutti i legati; il raggio della medusa con Uvalanga non si divideva quasi mai; nel duello di prova, dopo un cambio, il pannello parlava ancora del mostro uscito.
+- **Lasciato per dopo**: le piccolezze in `docs/superpowers/plans/2026-12-28-frutti-f1-scelte-di-claude.md`, e il colpo del duello, che per ora non cambia aspetto coi frutti: la spec lo vuole, il piano di F1 no.
+- **Misurato** (tabella nella spec): gli attacchi base battono già oggi dall'80 al 90% dei nemici; con tre frutti maturi a testa il 99%, e nell'arena il Focus non serve quasi più. Nel duello i frutti accorciano di un terzo di giro. In F1 non si è ritoccato niente.
+- **Verificato**: `test_fruit_attacks` (tutte le combinazioni comprese), `test_duel_fruits` (53), gruppo `fruits` di `test_duel_hud`; senza frutti l'orda dà le stesse impronte di prima.
+- Aperto: il giudizio di Davide ("viene voglia di provarne altri?"). Poi F2, gli altri cinque mostri.
+
+## 2026-12-28 — Frutti: F1 giudicato, piano di F2
+
+- Giudizio di Davide su F1 ("ti viene voglia di provarne altri?"): "Sì, prepara F2".
+- Scritto il piano di F2, gli altri cinque mostri: `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. Nel gioco non è cambiato niente.
+- Aperto: il suo ok sul piano; e se il colpo che cambia aspetto nel duello si fa subito dopo, a parte (proposta di Claude).
+
+## 2026-12-28 — I frutti che cambiano l'attacco base, passo F2 ("Approvo, costruisci")
+
+- **Fatto**: gli otto frutti valgono anche per talpa, lumaca, lemure, tartaruga e tasso. Ognuno cambia l'attacco che ha già: la fila di spuntoni che corre, i rovi che partono dalla scia, la scintilla che salta da un nemico all'altro, la mascella e le artigliate che volano.
+- **Per provarli**: F5 in partita, poi 1-8 un frutto, E il mostro dopo, X svuota. Nel duello di prova uguale.
+- **Corretto guardando le foto**: i raggi del Susinferno erano a pezzi staccati, anche in F1; il raggio del tasso sembrava una stuoia.
+- **Misurato** (tabella nella spec): come in F1, con tre frutti maturi a testa gli attacchi base fanno quasi tutto. Il disegno delle file di spuntoni e rovi è stato alleggerito: caso peggiore 2,7 ms a fotogramma con 256 colpi.
+- **Verificato**: tutte le combinazioni di tre frutti su tutti e otto, `test_fruit_five`, `test_duel_fruits` (131), `test_duel_hud -- --only=fruits`; revisione indipendente (corretto: la talpa col Bastone del pastore perdeva la carica); senza frutti l'orda dà le stesse impronte di prima.
+- Aperto: il giudizio di Davide ("ce n'è uno, dei cinque, che coi frutti non ti dà gusto?"). Poi, a parte, il colpo che cambia aspetto nel duello.
+
+## 2026-12-28 — Frutti: F2 giudicato, piano del duello
+
+- Giudizio di Davide su F2: "Tutti ok, fai il duello".
+- Scritto il piano del colpo che cambia aspetto nel duello: `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`. Si è visto che oggi lì l'attacco base non ha nessun disegno (corsa e lampo bianco): prima serve un colpo per mostro. Nel gioco non è cambiato niente.
+- Aperto: il suo ok, e se il colpo disegnato si vede anche senza frutti (Claude propone di sì).
+
+## 2026-12-28 — I frutti nel duello: il colpo che cambia aspetto ("Approvo, anche senza")
+
+- **Fatto**: nel duello l'attacco base di ogni mostro ha il suo colpo disegnato sul boss, anche senza frutti (prima: una corsa e un lampo bianco). I frutti lo cambiano: due o quattro colpi, più grande, del colore del Fuoco, un raggio, un colpo che passa oltre e torna. Quello che lasciano si vede sul campo: acini sul petto del boss, chiodi davanti, pozza sotto, colpi che girano attorno al mostro.
+- **I conti del duello non sono cambiati**: `test_duel_balance` con lo stesso seme dà le stesse righe di prima.
+- **Per provarlo**: dal titolo, Modalità, B; F5 apre il pannello dei frutti (1-8 un frutto, E il mostro dopo, X svuota); poi si attacca con l'attacco base.
+- **Corretto guardando le foto**: i colpi grandi coprivano la testa del boss, due stoccate sembravano una, gli acini sembravano fari, sul Padrone stavano per aria.
+- **Verificato**: `test_duel_fruit_look` (tutte le coppie e venti terne su tutti e otto, anche col Padrone), `test_duel_fruits` (145), e le prove di coreografie, interventi, attacchi del boss, momenti forti, schermata e cambio.
+- **Revisione indipendente**: corretto un difetto (quando il Padrone si buttava addosso a qualcuno gli acini restavano per aria); le piccolezze rimandate sono nel documento delle scelte.
+- **Trovato, non toccato**: `test_duel_alarm -- --only=rush --boss=padrone --boss-torn` ha un errore da prima (con quattro mostri, in un caso, gli occhi del Padrone escono di pochi pixel dallo schermo).
+- Aperto: il giudizio di Davide ("guardando il campo capisci che frutti ha mangiato chi attacca?"). Poi, col suo sì, F3.
+
+## 2026-12-28 — I frutti nel duello giudicati; il piano di F3 ("Sì, prepara F3")
+
+- **Giudizio di Davide** sul colpo che cambia aspetto nel duello: guardando il campo si capisce cosa ha mangiato chi attacca.
+- **Scritto il piano dei 37 frutti che mancano** (`docs/superpowers/plans/2026-12-28-frutti-f3-gli-altri-trentasette.md`): tre giri, 15 (forma e strada), 19 (cosa succede ai nemici) e 3 (cos'è il colpo), ognuno con un video e il suo giudizio. Ci sono i numeri di ognuno, da normale e da maturo.
+- **Trovato scrivendolo**: due frutti che generano colpi potevano rilanciarsi a vicenda per sempre (un acino pianta un seme, il seme fa acini): nel piano ogni copia si ricorda anche cosa ha fatto chi l'ha fatta.
+- Aperto: l'ok di Davide. Niente di costruito.
+
+## 2026-12-28 — Frutti, passo F3a: quindici frutti che cambiano forma e strada del colpo ("Approvo, parti da F3a")
+
+- **Fatto**: Ventananas, Kumquattro, Ciliegemelle, Mirtilotto, Fantasmango, Concedro, Dattilografo, Mangostanco, Pompelmotore, Fragolosa, Pesca grossa, Trottoliva, Carambolata, Ananascosto e Avvocado, da normali e da maturi, su tutti e otto i mostri, nell'orda e nel duello. Con gli otto di prima sono 23.
+- **Per provarli**: F5 in partita (o nel duello di prova, tasto B dal titolo), poi Q volta pagina, 1-9 danno il frutto, E passa al mostro dopo, X svuota.
+- **Corretto guardando le foto**: il fantasma era scuro e il doppio del mostro; nel duello i colpi che arrivano di lato erano minuscoli, e il frutto davanti al domatore copriva lo schermo quando ci si avvicinava a un mostro.
+- **Corretto dalla revisione indipendente**: con due frutti che moltiplicano le onde della medusa diventavano larghe come la mappa; la lumaca attaccava "a nessuno" dieci volte al secondo; Dattilografo poteva dimezzare il danno; sulla carta del duello alcune frasi dicevano il falso.
+- **Tetti nuovi**: 24 colpi al secondo per mostro (il danno che si perde torna in ogni colpo), un colpo largo al più quattro volte. Caso peggiore 2,7 ms a fotogramma con 300 nemici (prima dei tetti 12).
+- **Verificato**: senza frutti orda e duello danno gli stessi numeri di prima, cifra per cifra; ogni coppia e ogni terna di frutti colpisce e si vede; prove `test_fruit_shape`, `test_fruit_attacks`, `test_fruit_five`, `test_duel_fruits` (230), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits`.
+- Aperto: il giudizio di Davide ("ce n'è uno, dei quindici, che non cambia davvero il tuo colpo?"). Poi, col suo sì, F3b (19 frutti: cosa succede a chi viene colpito).
+
+## 2026-12-28 — La conferma della tana nel luogo vero (BOZZA, da approvare)
+
+- "Chi ti segue?" negli habitat e il guardaroba sono nel ramo principale (PR 217).
+- Bozza filmata nella brughiera vera (17 secondi; `docs/bozze/interfaccia/25_luoghi/18_tana_entra.jpg`, `19_tana_non_ancora.jpg`, sorgenti in `sorgenti/tana/`): premuto E la telecamera scende alle spalle del domatore. Guardando "Entra adesso" si ha davanti la tana, con l'orda e gli occhi rossi, e in alto quello che si sa del boss; con "Non ancora" gli gira attorno: il suo volto, la luna, la brughiera, e in alto quello che resta da prendere là fuori. I numeri mostrano quanto cresce il boss aspettando (2250 › 3000). Scelto "Entra", la telecamera passa oltre e parte la scena d'ingresso.
+- Proposte di Claude: le due strade sono due inquadrature; il boss non si vede mai nella tana, solo il suo volto nel riquadro (deciso da Davide il 2026-12-27: compare solo nella scena d'ingresso); la luna sta dove sta nella scena d'ingresso; l'erba si apre davanti alla telecamera.
+- Da fare costruendola: le tre tane e il Bosco (la telecamera non deve entrare in un masso né dietro un tronco), 2, 3 e 4 mostri, il segno del Seme testardo, chi è in sella, il ritorno a "Non ancora". Nel gioco non è cambiato niente.
+- Corretta la prova delle scelte nella partita vera (`test_choice_tour`): i mostri salgono di livello da soli mentre gira, e la loro evoluzione teneva fermo il tasto E; la prova la dava per un errore. Otto giri di fila a posto. In uno dei giri prima dell'ultima correzione il gioco era rimasto fermo dopo il premio "Mosse" senza che si capisse perché: non è più ricapitato, e adesso, se succede, la prova scrive chi lo tiene fermo.
+
 - 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
 
 ## 2026-12-28 — La prova del viaggio (`--only=trip`) di nuovo a posto
@@ -6886,6 +6966,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 - 2026-12-28: Registro del domatore: i nove disegni del giro di restyling (terzi stadi di talpa, tartaruga, coniglio, lombrico, cavalluccio, martin pescatore e gipeto; cuculo 2 e 3) prendono il posto di quelli di prima, ritagliati con la pipeline (nomi rs_, senza i ritocchi del disegno vecchio) e col cartellino "Disegno rifatto". Per i cinque con lo scheletro quello stadio resta fermo finché le ossa nuove non entrano in main (ramo claude/jolly-fermi-l86lan). Pubblicato sullo stesso link.
 
+## 2026-12-28 — Interventi: la camera non corre più quando partono i colpi
+
+- Causa: se chi interviene è lontano dal bersaglio, la camera andava addosso a lui e poi fin dove si vedono i colpi, più strada di quanta ne stia in un secondo. Dal lavoro sul Padrone in piedi poteva arrivare fino a un quarto di secondo dopo, ma i colpi partivano lo stesso: li si vedeva con la camera ancora in corsa (fino a 32,6 unità al secondo). Col Padrone succedeva anche scegliendo con calma, con 3 e 4 mostri.
+- Ora la camera passa accanto a chi aiuta, spostata verso i colpi solo di quanto serve, e i colpi la aspettano. Gli interventi durano uguale (aspettare soltanto li avrebbe allungati oltre il limite). Durante i colpi va a 2-3 unità al secondo, 4-5 col Padrone; prima dei colpi mai oltre 30 (era arrivata a 38).
+- Limiti della prova non toccati; controlli in più: quanto corre prima dei colpi, se chi aiuta si vede mentre si carica, e il gruppo nuovo `roads` (chiunque aiuti chiunque).
+- Aperto: scegliendo in un istante un mostro lontano, con la camera che non è ancora arrivata da lui, lo si vede un po' tagliato (almeno il 70% del corpo). Il giudizio di Davide giocando.
+
 ## 2026-12-28 — Il Padrone: il latrato è la sua voce
 
 - Fatto (scelta di Davide: "La sua voce"): niente più pallina bianca. Tossisce due volte, si gonfia con la gola che si accende, abbaia due volte di fila; da ogni latrato parte un'onda d'aria che piega l'erba, alza polvere e brace e sbatte indietro il mostro. In piedi e a quattro zampe, con il suo suono. Vale per tutti gli attacchi da lontano quando il corpo è il suo.
@@ -6893,6 +6980,212 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
 - Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
+
+## 2026-12-28 — In sella andando avanti: la bestia da sella, tre bozze
+
+- **Chiesto da Davide**: i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito). Idea sua: una bestia apposta, "un mostro ti dà il suo potere e si trasforma nella bestia cavalcabile".
+- **Fatto, solo bozze** (`docs/bozze/bestia_da_sella/`, niente nel gioco): tre corpi in 3D fotografati nella brughiera col domatore in groppa, Veltro, Mole e Bardatura, e gli otto segni dei mostri. Provata anche la strada veloce, girare il disegno di oggi verso dove si va: aiuta i quadrupedi, non la medusa.
+- **Scelto da Davide**: la Bardatura ("mi piace tantissimo il concept"). Progetto a passi BD1-BD5 in `docs/superpowers/specs/2026-12-28-bardatura-design.md`.
+- **Progetto approvato** ("Approvo, fai BD1").
+
+## 2026-12-28 — La Bardatura, passo BD1: il corpo
+
+- **Fatto**: il modello vero (`tools/bard_model.py`, `art/bard/`), con gli otto segni dei mostri che crescono con lo stadio. Ferro vuoto, luce che scorre dentro, domatore in sella a grandezza vera. Fra i 3990 e i 4434 triangoli.
+- **Si guarda** in `scenes/tests/test_bard_model.tscn` (nella brughiera). Tavola e video in `docs/bozze/bardatura/`. Nella partita non c'è niente.
+- **Prova**: 37 controlli con lo schermo, 28 senza, tutti giusti; `test_shader_warmup` 6 su 6.
+- **Aperto**: il giudizio di Davide. Le pose sono tre, ferme: i movimenti sono il passo BD2.
+
+## 2026-12-28 — La Bardatura spiritata: un segno per tipo, e la neutra
+
+- **Chiesto da Davide**, a cui il corpo piace molto: "qualcosa per colore, non per mostro", una versione neutra "come una bardatura spiritata", e dettagli diversi per tipo, "tutti simili ma diversi e peculiari".
+- **Fatto**: crepe accese nel ferro, scie dagli occhi, fessure sul muso, fiato che si sfalda in punta; otto segni nuovi fatti del loro elemento e quello neutro. Le forme dei singoli mostri (coda ad anelli, occhio della medusa, mascherina, guscio) non ci sono più. Fra 4122 e 4392 triangoli.
+- **Prova**: `test_bard_model` 50 con lo schermo, 40 senza, tutti giusti; `test_shader_warmup` 6 su 6.
+- **Giudizio di Davide**: "Corpo ok, fai BD2".
+
+## 2026-12-28 — La Bardatura, passo BD2: i movimenti
+
+- **Fatto**: trotto, galoppo e slancio pieno, che passano uno nell'altro con la velocità vera; frenata puntando le zampe; ferma, con due gesti (gratta il terreno, scuote la testa); scarto se colpita. In curva il muso gira prima, lei si piega in dentro e la coda resta indietro; segue il pendio; il domatore galoppa a tempo.
+- **Si guida** in `scenes/tests/test_bard_model.tscn` con le frecce. Nella partita non c'è ancora (BD3).
+- **Prova**: 74 controlli con lo schermo, 64 senza; gli zoccoli a terra scivolano al più del 4% della strada, da 5,5 a 14 unità al secondo. Il forno controlla anche che nessuno zoccolo ne tocchi un altro e che la criniera non finisca addosso al domatore. `test_saddle` 62 + 62, `test_tamer_game` 29.
+- **Aperto**: il giudizio di Davide; i dodici set in sella si guardano con BD5.
+
+## 2026-12-28 — La Bardatura: spirito e finimenti sono due modelli
+
+- **Chiesto da Davide**: "migliora il modello, lo spirito e i pezzi devono essere modelli separati ma che funzionano assieme ma anche no".
+- **Fatto**: lo spirito è una bestia intera, scolpita come il Padrone (`tools/bard_spirit.py`); i finimenti sono un'armatura vuota modellata addosso a lui (`tools/bard_armor.py`). File, scheletro e movimenti propri. Nel gioco `carry` sceglie cosa c'è, `let_out` fa uscire lo spirito e `take_in` lo riprende; vuoti, i finimenti si spengono e stanno a testa bassa (movimento nuovo, `hollow`).
+- **Limite dei triangoli** alzato da 4500 a 7500 per tutti e tre insieme (ce n'è una sola in campo): da confermare con gli fps sul PC di Davide.
+- **Prova**: `test_bard_model` 82 con lo schermo, 72 senza; il forno controlla che nessuna piastra entri nello spirito (da fermi). Tavola: `docs/bozze/bardatura/tavola_due_modelli.jpg`.
+- **Aperto**: il giudizio di Davide, poi BD3.
+
+## 2026-12-28 — La Bardatura, passo BD3: nella brughiera
+- **Fatto**: salendo in sella compare la bestia, col segno del tipo e grande secondo lo stadio; il mostro è lo spirito che la riempie, quindi non si vede. Se esce per una mossa o per l'All-Out restano i finimenti vuoti; nel Focus su di lui la bestia si dissolve e il domatore gli sta accanto. Tutti i casi del progetto: cambio in corsa, KO, riserva, terra nemica, grande carica, evoluzione, tana. Nuovo: ripremere il tasto a metà salita la annulla. Cerchio dello slancio più largo.
+- **F5** confronta con la sella di prima.
+- **Prove**: nuova `test_bard_ride` (63 per metà della squadra); passano sella, andature, strada, grande carica, tana, evoluzione in sella, ossa, domatore, Bosco, Terra intatta, schermo pulito, raffica.
+- **Aperto**: il giudizio di Davide giocando e i suoi fps; compare e scompare di colpo (BD4); la Terra intatta ha ancora la sella di prima; le partite intere e i dodici set in sella (BD5).
+
+## 2026-12-28 — La Bardatura, passo BD4: la trasformazione e i suoni
+- **Giudizio di Davide su BD3**: "Si gioca bene, fai BD4".
+- **Fatto**: il mostro corre dal domatore e diventa luce mentre il ferro si alza da terra a pezzi; la bestia esce dal terreno e lo solleva, i pezzi si chiudono dagli zoccoli alla testiera. Scendendo il ferro cade, rimbalza e sparisce, e il mostro si ricompone di fianco. In corsa cambia solo la luce; con la carica d'ingresso i pezzi volano avanti; annullando ricadono; nelle scene niente.
+- **Quattro suoni** dal forno: si scioglie, si chiude, cadono, zoccoli a tempo col passo.
+- **Prove**: `test_bard_ride` 78 per metà della squadra; ripassate sella, andature, carica, tana, evoluzione, ossa, Bosco, Terra intatta, da soli.
+- **Trovato, non nostro**: `test_zones_checks -- --only=trip` fallisce anche sul ramo principale da solo (3 su 10: la partita non viene sorteggiata). Da sistemare a parte.
+- **Aperto**: il giudizio di Davide su trasformazione e suoni (Claude non li può ascoltare); BD5, la prova generale.
+
+## 2026-12-28 — La lanterna del domatore, passo LA1
+- **Giudizio di Davide su BD4**: "Bellissima". Ha chiesto che i pezzi della bestia tornino assieme in qualcosa di utile; fra lanterna, stendardo e corazza ha scelto la lanterna.
+- **Fatto**: scendendo quattordici piastre volano in mano al domatore e si chiudono attorno alla fiamma del mostro che lo portava; salendo la lanterna si apre e torna bestia. Appena sceso la luce ai piedi prende quel colore. Suono `lantern_shut`.
+- **Aperto**: il suo giudizio; LA2 (i nemici nella luce prendono il segno), LA3 (duello, bivacco, menu, arena); BD5, la prova generale della Bardatura, dopo.
+
+## 2026-12-28 — La Bardatura: montaggio e smontaggio rifatti
+- **Chiesto da Davide** dopo la lanterna: "prima fai bene l'animazione, sia di assemblaggio che di smontaggio", e "prima l'armatura e poi la creatura che ci si lancia dentro".
+- **Fatto**: l'armatura si monta vuota attorno a lui nel mezzo secondo della salita (dorso, zampe, collo, testiera), poi la creatura balza e si tuffa nel petto e la luce corre fino alla coda. Scendendo la creatura balza fuori e l'armatura si smonta dalla testa agli zoccoli posandolo a terra. Suoni rifatti sui tempi nuovi. Le regole della sella non cambiano.
+- **Corretto**: scendendo il domatore schizzava in alto un attimo.
+- **Prove**: `test_bard_ride` 80 per metà della squadra; ripassate sella, domatore, brughiera (andature, carica, tana, gigante, cimeli, passaggi, strada, scene), evoluzione, ossa, Bosco, riserva, raffica, schermo pulito.
+- **Aperto**: il suo giudizio su animazione e suoni; poi LA2 e LA3 della lanterna, BD5. La prova `trip` è stata sistemata sul ramo principale.
+
+## 2026-12-29 — La lanterna resta solo da vedere
+- **Deciso da Davide**: "lascia perdere la questione del segno". Il passo LA2 (i nemici nella luce prendono il segno del tipo) è scartato; nel codice non c'era ancora niente.
+- **Aperto**: il suo giudizio su montaggio e smontaggio della Bardatura; LA3 (la lanterna fuori dalla brughiera) e BD5 (la prova generale), se li vuole.
+
+## 2026-12-28 — Frutti, passo F3b: diciannove frutti, cosa succede a chi viene colpito ("Tutti ok, fai F3b")
+
+- **Giudizio di Davide su F3a**: "Tutti ok, fai F3b".
+- **Fatto**: Trapera, Melagranata, Lamponembo, Coccolpo, Semelone, Succhiamora, Dominespola, Tamarapido, Corazzucca, sette frutti che lasciano uno stato (Languria, Scivolanana, Fiacco d'India, Cacaos, Albiscossa, Limalimone, Melamarcia) e tre che fermano (Ribrezzo, Nocciolo duro, Inchiodurian). Da normali e da maturi, su tutti e otto i mostri, nell'orda e nel duello. Con quelli di prima sono 42 su 45.
+- **Per provarli**: F5 in partita (o nel duello di prova, tasto B dal titolo), Q volta pagina, 1-9 danno il frutto, E passa al mostro dopo, X svuota. I nuovi sono alle pagine 4, 5 e 6.
+- **Trovato provando le combinazioni**: con Avvocado maturo (F3a) il colpo si perdeva dopo il primo scatto invece di tornare in guardia. Corretto.
+- **Corretto dalla revisione indipendente**: la lumaca con Tamarapido azzerava quasi le ricariche; nel duello la carta diceva "seme 12" e il seme ne faceva 18; Dominespola e Corazzucca promettevano più del vero; i colpi in volo di un mostro sostituito curavano chi arrivava al suo posto.
+- **Misurato** (tabelle nella spec): tre frutti nuovi a testa portano gli attacchi base dal 89 al 96% dei nemici battuti; nel duello non cambia la durata.
+- **Verificato**: senza frutti orda e duello danno gli stessi numeri del ramo principale, cifra per cifra; ogni coppia e un sesto delle terne su tutti e otto i mostri; prove `test_fruit_touch` (128), `test_duel_fruits` (372), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits` e quelle dei giri prima.
+- **Costo**: i frutti nuovi sotto 1 ms a fotogramma. Due terne tutte mature di F3a superano il limite della prova (3,3-3,8 ms invece di 3), uguali a prima di F3b: è il caso estremo, da tenere d'occhio con gli fps sul PC di Davide.
+- **Unito** il ramo principale (Bosco di notte, Il Padrone).
+- **Giudizio di Davide (2026-12-29)**: "Molto belli bravo".
+- Aperto: il suo sì per F3c (gli ultimi tre: cos'è il colpo).
+
+## 2026-12-28 — La conferma della tana sulla soglia vera (fatta; giudizio di Davide: "Molto bello")
+
+- Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
+- Il giro attorno al domatore va dall'altra parte rispetto alla bozza: così la telecamera non passa in mezzo ai mostri. I quattro mostri stanno di fronte all'orda, due per parte, e si vedono in tutte le tane anche coi massi grandi; in mezzo resta libera la strada della telecamera. Dall'alto la nebbia comincia più lontano.
+- Col Seme testardo la telecamera corre fino alla sciarpa piantata nella terra e le gira attorno: dietro, piccolo contro la luna, resta il domatore. Scelto il segno, si butta addosso alla sciarpa.
+- "Non ancora" rimette tutto dov'era, a schermo nero; l'orda non si è mai mossa davvero. Chi era in sella scende, e resta a piedi.
+- Nuova prova `test_lair_threshold` (34 controlli), passata nelle tre tane della brughiera e nelle due del Bosco, con due, tre e quattro mostri: telecamera mai dentro i massi, sotto terra o addosso a qualcuno, e niente fuori posto al ritorno.
+- Una partita automatica intera è entrata nella tana dalla soglia nuova, ha fatto cadere il boss e ha vinto il duello: 0 errori.
+- Aperto: gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
+
+## 2026-12-28 — Scheletri: gruppo 5 (elefante d'argilla, pesce palla, upupa, formica corazzata)
+
+- **Fatto**: 12 mostri nuovi con ossa e 21 movimenti, solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo all'elenco: ora sono 84). Nel gioco non cambia niente.
+- **Corretto per strada**: guardando i filmati, qualcuno da svenuto restava sospeso; sistemati i nuovi e tre di quelli già approvati (Nefalena, Ciclomeda, Crisalume). Ora c'è un controllo apposta, e passano tutti e 84.
+- Giudizio di Davide, 2026-12-28: "Vanno bene, continua".
+- **Resta**: i nomi delle linee nuove (li sceglie lui), i gruppi 6, 7 e 8. In `formica_3.png` c'è un buchino trasparente nell'occhio: lo scheletro lo riempie, il disegno va corretto quando la formica entrerà nel gioco.
+
+## 2026-12-29 — Scheletri: gruppi 6, 7 e 8, e i disegni nuovi
+
+- **Fatto**: 36 mostri nuovi con ossa e 21 movimenti (cuculo, martin pescatore, istrice, lucciola; ghepardo, rana, gipeto, bruco; grillo, canocchia, casuario, diavolo spinoso), solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo). Ora ce l'hanno tutte e 40 le linee coi tre stadi scelti (120 mostri).
+- **Disegni nuovi** ("Sostituisci tutti e 6", "Sostituisci il cuculo"): i nove del giro di restyling hanno preso il posto dei vecchi, con ossa e movimenti rifatti. Due sono nel gioco, Drusore e Fortezzuga: disegno, scheletro, muso, sella e occhi. Prove passate: ossa nel duello e in partita, sella, smalto, patto, bivacco.
+- **Corretto**: gli occhi rossi dei corrotti di Furetto 2, Colibrì 3 e Squalo 3 stavano dove li avevano i disegni vecchi. Guardando i filmati, Bruco 2 da svenuto sembrava a occhio aperto.
+- Giudizio di Davide, 2026-12-29, visti i tre video: "Belli".
+- **Resta**: i nomi delle linee nuove (li sceglie lui) e gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-28 — La falena, il primo dei 28 mostri che mancano ("Sì devono esserci tuttii")
+
+- **Fatto**: Lumarva, Crisalume e Nefalena sono nel gioco: squadra, folla, élite, patto, duello, difesa, brughiera. Con lei le prime due mosse che contano i presagi (Doomlight e Harbinger, ora le mosse sono 118) e tre passive.
+- **Fatto, serve a tutti quelli dopo**: l'orda regge 127 figure diverse invece di 31; la scelta del mostro mostra otto creature e scorre; due elementi in difesa, nei testi e nei sorteggi; il tasto J sceglie l'elemento di Assalto e Stuzzica; impronte e domande del lago per la linea nuova. I dati di una linea li scrive `tools/line_data.py`, i disegni `tools/vfx_new_lines.py`.
+- **Cambiato rispetto a prima**: scegliendo la classe senza nessun mostro, Esc non faceva niente; ora torna ai mostri. Il bruco ha una corsa nuova, a molla: strisciando non teneva il passo del domatore.
+- **Le prove** con l'elenco degli otto mostri scritto a mano ora leggono il roster (`RosterLines`), così ogni linea nuova viene provata da sola.
+- **Rosse da prima, corrette**: `test_monster_data` non sapeva dei gesti delle otto mosse miste (i gesti di Fuoco, Aria e Metallo ora li comprendono).
+- **Ballano da un lancio all'altro**: "entrati, attaccano" di `test_zones_checks --only=war` (fra 60 e 80, il limite è 60) e Assalto in `test_common_moves`; rilanciate passano.
+- Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti". Poi scarabeo, barracuda e sfinge insieme.
+
+## 2026-12-28 — Scarabeo, barracuda e sfinge: finito il primo gruppo
+
+- **Fatto**: Bracolo, Bobinotto e Scolpino coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, brughiera, impronte, domande sul lago. Sei firme nuove (Heatseeker, Fire Lily, Coil Shot, Tide Cannon, Gatekeeper, Khamsin: ora le mosse sono 124) e nove passive.
+- **Novità di gioco**: le riserve (calore, anelli, sigilli), che si riempiono giocando in un certo modo e che le firme spendono; gli enigmi della sfinge, nell'orda a tempo e nel duello uno a giro.
+- **Scelto da Claude, da dire a Davide**: i livelli che nelle schede mancavano (Ironclad 9, Static Pulse 11, Ground Pound 9, Second Wind dopo 6 enigmi, Upheaval dopo 60 nemici a terra); il barracuda impara una mossa per livello (Ball Lightning 2, Live Wire 7, Jump Start 10); Khamsin coi tre sigilli è larga il 60% in più e non il doppio, perché copriva tutto lo schermo.
+- **Corretto per strada**: una mossa in coda che non poteva più partire lasciava il mostro bloccato; il Raduno mescolava due linee dello stesso elemento; il posto in sella leggeva una tabella sbagliata; chi ha le ali ma cammina ora arriva alle sporgenze; la prova di Assalto che ballava dipendeva da una passiva.
+- **Corse nuove o ritoccate**: Bracolo, Fornacio, Bobinotto e Scolpino, perché tengano il passo del domatore.
+- **Misurato** nel duello: 85% con lo scarabeo e due compagni fragili, 98-100% gli altri (tabella in `DESIGN.md`).
+- **Rosse da prima, sistemate**: i quattro controlli del rallentatore di `test_duel_moments` leggevano i numeri di prima della camera sempre in movimento.
+- **Unito il ramo principale** con la revisione delle ossa: tenute le sue pose, rimesse sopra le corse che reggono il passo del domatore. Dati della notte nel Bosco rifatti coi mostri nuovi. Sulla mappa due nomi che si incastravano ora si spostano insieme.
+- Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti".
+- **Secondo gruppo (coniglio, leone, lombrico, squalo)**: scritta la pagina nella wiki coi numeri, le passive e i livelli che mancavano; copia in `docs/nuovo_sistema/`.
+- Risposta di Davide, lo stesso giorno: "Sì, costruiscili".
+
+## 2026-12-28 — Squalo, lombrico, coniglio e leone: finito il secondo gruppo
+
+- **Fatto**: Martellotto, Lombrillo, Corteccino e Gemmaleo coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, guardiani della brughiera e del Bosco, impronte, domande sul lago, habitat di "Chi ti segue?". Otto firme nuove (Pile Driver, Full Throttle, Buried Bolt, Glass Quake, Peekaboo, Last Laugh, Make a Wish, Lion's Tooth), Bodyguard fra le mosse di corpo (ora le mosse sono 133) e dodici passive.
+- **Novità di gioco**: la pressione dello squalo, gli anelli di vetro che si accendono correndo, il sorriso del coniglio, i semi del leone che diventano un prato di denti di leone; mosse che danno un colpo a testa a nemici scelti; un mostro che nel duello prende il colpo al posto di un altro; una passiva che fa agire chi entra dalla riserva.
+- **Scelto da Claude, da dire a Davide**: tutto il prato conta come una cosa sola per le mosse che contano le cose in campo; Make a Wish che apre la raffica semina la metà in più; Entrata di scena lancia la mossa come a riserva piena, senza spenderla, e nello Specialista prende anche il bonus di chi rientra; Peekaboo usa un movimento che il coniglio aveva già, senza un disegno nuovo.
+- **Corretto per strada**: la Calamita fatta in difesa prometteva anche il colpo di un mostro che poi cadeva durante l'attacco (difetto già nel gioco): adesso quel colpo arriva. Nella schermata "Chi ti segue?" il tasto J copriva la descrizione e un nome lungo mandava fuori l'elemento.
+- **Trovato dal giro delle prove e corretto**: Last Laugh nella previsione dei colpi legati contava tutto il gruppo e non un nemico solo; nel bivacco i testi più lunghi di coniglio, leone, barracuda e sfinge uscivano dalla colonna (frasi accorciate, e "carica la batteria" o "cala la fame" non si leggono più su chi non ce l'ha); Lombrillo e Corteccino esultando uscivano dalla loro immagine; il barracuda, nel suo habitat, usciva dallo schermo in un salto.
+- **Rossa anche sul ramo principale, uguale**: `test_duel_boss_attacks -- --only=wait --part=4/4` (2 casi), da sistemare a parte. La telecamera degli interventi con 4 mostri, che era rossa, l'ha corretta il ramo principale (2026-12-28).
+- **Unita al ramo principale il 2026-12-29** (Davide: "Ok intanto unisci la pr"), con la soglia vera della tana: i mostri nuovi si vedono anche lì.
+- **Aperto nei testi**: fuori dal bivacco una mossa può ancora dire "carica la batteria" anche a chi non ha la batteria.
+- **Corse più veloci** per Martellotto, i tre lombrichi e Corteccino, perché tengano il passo del domatore.
+- **Misurato** nel duello: tabella in `DESIGN.md`.
+- **Tre partite automatiche intere** nella brughiera, una per classe, coi mostri nuovi: tutte vinte (duello in 4, 6 e 11 giri), nessun errore. Senza mappa e con gli stessi nemici l'orda dà le impronte del ramo principale.
+- **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
+- **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
+- **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
+
+## 2026-12-29 — La Bardatura, passo BD5: la prova generale
+- **Giudizio di Davide** su montaggio e smontaggio: "Animazione ok, fai BD5".
+- **Fatto**: cinque partite intere giocate da sole con un sorvegliante nuovo (`BardWatch`, righe "SELLA"; `--riders`), i dodici set in sella, tre ore del giorno, tre inclinazioni della telecamera. In sella 0 sbagliati.
+- **Corretti**: scelto un mostro, poi un altro, poi annullato, il domatore restava seduto in aria sulla bestia vuota; nel Bosco la creatura che si tuffa poteva passare dentro un tronco.
+- **Trovato, non della sella e non toccato**: ogni "Patto della mente" toglie 20 al Focus massimo, senza un minimo. Dopo quattro il massimo è 20 e una mossa ne costa 25: non se ne lancia più nessuna, e il gigante della tana non può cadere. Il rimedio (un minimo, o non offrirlo più sotto una soglia) lo decide Davide.
+- **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
+- **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
+
+## 2026-12-29 — Frutti, passo F3c: gli ultimi tre, e la classifica ("Sì, fai F3c")
+
+- **Fatto**: Melontano (il colpo cade dal cielo sul gruppo più fitto), Camamelonte (la forma dell'attacco di un compagno, a turno) e Macedonia (ogni attacco un frutto a caso), normali e maturi, su tutti e otto i mostri, nell'orda e nel duello. I frutti sono tutti e 45.
+- **Per provarli**: F5 in partita (o nel duello di prova), Q fino all'ultima pagina, 1-4, E il mostro dopo, X svuota. Con la Macedonia il pannello scrive cosa è uscito.
+- **La classifica** (tabella nella spec): ogni frutto da solo contro la stessa folla. Fuori scala in alto Albiscossa (dieci volte il danno di base in media); in basso quelli che trattengono o proteggono. Nel duello nessun frutto sposta davvero la partita.
+- **Corretti perché rendevano meno di nessun frutto**: Dattilografo e Ananascosto (numeri nelle scelte).
+- **Corretto dalla revisione indipendente**: la lumaca col Camamelonte maturo; il segno sbagliato di chi attacca al seguito, nel duello; la colonna di luce che correva avanti e indietro. Guardando i video, la scritta di tanti frutti che copriva il boss.
+- **Verificato**: tutte le coppie e un sesto delle terne nell'orda, tutte le coppie nel duello, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_body` (97), `test_duel_fruits` (489).
+- **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
+- **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
+- Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
+
+- 2026-12-29: Registro del domatore aggiornato: i 16 mostri del gioco coi dati veri (sfinge, coniglio e leone uscivano vuoti: mancavano Affinità e imprese nuove nel lettore), frasi d'evoluzione in italiano, nomi dei due attacchi base nuovi, tutte e 40 le linee animate con gli scheletri (anche i terzi stadi rifatti), "fi" non più storpiato dal carattere della pagina. Pubblicato sullo stesso link.
+## 2026-12-29 — Bozza delle carte del level-up dove si sta giocando (da giudicare)
+
+- Davide: "Unisci e fai le carte". La conferma della tana è nel ramo principale (PR 229). **Nel gioco le carte sono ancora quelle di prima:** questa è solo una bozza filmata, girata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/carte/`, foto 20-22).
+- Come funziona: al livello il mondo si ferma e si scurisce, le carte entrano subito da destra e intanto la telecamera scende in mezzo all'orda, accanto a chi riceve la carta guardata. Con W / S va da un altro. Per una carta del domatore va da lui; per una reazione il secondo mostro arriva di corsa accanto al primo. Presa la carta, chi la riceve esulta mezzo secondo e la telecamera torna su.
+- Via lo spicchio di raggi, il velo e i pezzi dell'interfaccia: restano due bande nere, il livello, le lastre e il nome.
+- Da sistemare costruendola: quando una pietra o una costruzione sta in mezzo la telecamera deve scegliere un altro lato; la nuvola della Palude di miasmi copre chi ci sta dentro e va nascosta; canyon, arena e notte nel Bosco non provati; suoni; fps.
+
+## 2026-12-29 — Le carte del level-up dove si sta giocando, nel gioco
+- **Giudizio di Davide** sulla bozza filmata: "Mi piace molto". Costruite in brughiera, notte nel Bosco, arena e canyon (`docs/superpowers/specs/2026-12-29-carte-dove-si-gioca-design.md`).
+- **Risolto rispetto alla bozza**: la telecamera sceglie il lato libero; se non c'è sale, e pietre e rovi davanti si aprono come l'erba; il domatore si fa da parte; in sella si riprende la bestia; luci e segni dei luoghi si spengono; più livelli di fila non fanno su e giù.
+- **Provato**: `test_card_scene` nei quattro posti, le prove delle carte e dell'interfaccia di prima, una partita automatica intera nella brughiera e una nel Bosco col duello. Senza mappa l'orda dà le stesse impronte.
+- **Prove cambiate**: `test_gem_cards` ora aspetta la fine della scena prima di dare un altro livello; `test_choice_tour` guarda il domatore vero invece del ritratto.
+- **Visto, non delle carte e non toccato**: nella partita automatica del Bosco il sorvegliante della sella ha segnato una volta "dei pezzi non se ne vanno" per 15 secondi. Poco prima il bot saliva e scendeva di continuo, quindi forse sono tanti mucchi uno dopo l'altro e non uno rimasto lì: da ricontrollare.
+- **Giudizio di Davide** sulle carte nel gioco, 2026-12-29: "Sì".
+- **Unito il ramo principale** coi 45 frutti: durante la scena delle carte si nascondono anche i loro colpi.
+- **Aperto**: gli fps sul suo PC, i suoni (sono quelli di prima). Poi, una alla volta: mossa da imparare, patto, premi, cimelio, evoluzione.
+
+## 2026-12-28 — Il Padrone: tre idee per l'attacco speciale
+
+- Fatte tre tavole con pose vere del Padrone nella radura del duello: la carezza, dentro la bocca, al guinzaglio (`docs/bozze/padrone_speciale/`; confronto in `docs/superpowers/specs/2026-12-28-padrone-attacco-speciale-idee.md`). Nel gioco non è cambiato niente.
+- Aperto: Davide sceglie; solo dopo il progetto e la costruzione.
+- **2026-12-29, risposta di Davide: "Mi piacciono ma abbiamo tolto i qte".** Le idee vanno rifatte senza tasto a tempo; proposta nuova nello stesso documento (la carezza annuncia, la bocca colpisce). Aperto: il suo sì, e se togliere il tasto anche dall'ultima salvezza e dagli altri boss.
+
+## 2026-12-29 — Niente più tasto a tempo nel duello, e la tavola "La carezza, poi la bocca"
+
+- **Tolto il tasto a tempo ovunque** (Davide: "togli il tasto ovunque"): via anello, scritta SPAZIO e finestra per premere. L'attacco speciale fa metà vita, al massimo dimezzato da un intervento. L'ultima salvezza scatta da sola una volta per duello, anche contro lo speciale; la carta lo dice prima ("ultima salvezza: resta con 1") e dopo il colpo c'è la sua scena, "ANCORA IN PIEDI".
+- **Vena degli occhi:** nel duello rallentava gli anelli, quindi non serviva più. Ora indebolisce lo speciale di circa un quarto (37 di vita su 100 invece di 50). **È una proposta di Claude: da confermare.** Contro il gigante è come prima.
+- **Equilibrio**, 60 duelli per riga, livello 12, prima e dopo: chi sceglie bene vince il 98% e il 98% con 2 e con 3 mostri; chi interviene a caso 97% e 92% con 2, 97% e 90% con 3; chi non interviene mai 38% e 28% con 2, 32% e 17% con 3. Con 4 mostri non è peggiorato (a caso 87% e 95%). Con così pochi duelli qualche punto è caso. Boss e danni non sono stati toccati.
+- `test_duel_defences` contava come promessa mancata la risposta di una Riposte lanciata in un giro prima: è una cosa che scatta da sola, e la prova ora la lascia fuori come le altre.
+- **Tavola nuova** in `docs/bozze/padrone_speciale/carezza_e_bocca.jpg`, tutta a quattro zampe. Aperto: il sì di Davide per costruirla.
+
+## 2026-12-29 — Il Padrone: l'attacco speciale tutto suo, "A cuccia"
+
+- **Costruito** dalla tavola approvata ("Costruisci lo speciale", "Ti porta via"): la zampa sulla testa un turno prima, il nero, il giro col domatore dalla sua parte della radura, la scelta da dentro la gola, il morso. Prende il posto del morso di Rampasso; le regole non cambiano. Progetto in `docs/superpowers/specs/2026-12-29-padrone-a-cuccia-design.md`.
+- **Prova nuova** `test_duel_captive`: giro intero con 1, 2, 3 e 4 mostri, ogni intervento di quattro mostri, caduta, vittoria, sconfitta, ultima salvezza, e gli altri boss che restano com'erano. Guardato con tutti i set del guardaroba.
+- **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
+- **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
+- **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
 
 ## 2026-12-29 — Canyon, K4b: il mucchio, i bersagli, gli evocati, il radar, le sagome viola
 

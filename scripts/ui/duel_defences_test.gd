@@ -338,9 +338,10 @@ func _check_promises() -> void:
 			if _duel._state == State.ENDED or _duel._round > 7:
 				break
 			if told != null and _duel._state == State.BOSS_GAP and not _duel._scene_busy:
-				# I colpi che il boss confuso si dà da solo non sono dell'intervento.
+				# I colpi che il boss confuso si dà da solo non sono dell'intervento, e nemmeno
+				# le spine di una protezione messa prima.
 				for args: Array in (_events.get("boss_state_damage", []) as Array).slice(seen):
-					before -= args[1] if args[0] == "si colpisce" else 0
+					before -= args[1] if args[0] == "si colpisce" or args[0] == "Hedgehog" and told.title != "Hedgehog" else 0
 				if absi(before - _duel._boss_hp - told.outcome.boss_damage) > 3:
 					wrong.append("%s: perde %d, detto %d, scritte %s" % [about, before - _duel._boss_hp, told.outcome.boss_damage, (_events.get("boss_state_damage", []) as Array).slice(seen)])
 				tried += 1
@@ -355,7 +356,8 @@ func _check_promises() -> void:
 				# Le cose del campo che scattano da sole durante l'attacco non le promette nessuno.
 				before = _duel._boss_hp
 				seen = (_events.get("boss_state_damage", []) as Array).size()
-				if _duel._moves.things_on_boss() > 0 or _duel._reactions._waiting.has(Kd.MUTATE) or _duel._reactions._now.has(Kd.MUTATE):
+				var answers: bool = _duel._moves.placed.any(func(item: DuelMoves.Placed) -> bool: return item.kind == DuelMoveEffect.Kind.TAMER_RIPOSTE)
+				if answers or _duel._moves.things_on_boss() > 0 or _duel._reactions._waiting.has(Kd.MUTATE) or _duel._reactions._now.has(Kd.MUTATE):
 					told = null
 				about = "duello %d giro %d, %s, %s %s" % [game, _duel._round, _duel._attack.display_name, rows[choice].title, rows[choice].reaction]
 				if told != null and rows[choice].reaction.size() > 0:

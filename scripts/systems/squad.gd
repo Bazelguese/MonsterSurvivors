@@ -20,6 +20,23 @@ signal base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInfo
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
 signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Frutti: un attacco base che si stacca dal mostro e vola (FruitShots).
+signal volley_fired(volley: FruitShots.Volley)
+## Frutti: due colpi sul posto legati da un picciolo, che taglia da a a b.
+signal stem_wanted(volley: FruitShots.Volley, a: Vector2, b: Vector2)
+## Frutti: i fantasmi che ripetono un attacco, per chi li disegna.
+signal ghosts_changed(ghosts: Array[FruitGuests.Echo])
+## Frutti: un mostro ha lasciato il campo, o la squadra: i suoi colpi in guardia finiscono.
+signal fruits_left(monster: int)
+## Frutti: un attacco base cambiato è partito. Una volta per attacco, non per copia: è il suo suono.
+signal fruit_attack_fired(attack: AttackInfo)
+## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.
+signal beam_held(monster: int, volley: FruitShots.Volley)
+signal beam_ended(monster: int)
+## Macedonia: i frutti usciti a caso per il prossimo attacco base di monster (vuoto = nessuno).
+signal fruits_drawn(monster: int, fruits: Array[FruitData])
+## Frutti: chi ha mangiato cosa, un elenco di FruitRecipe.Eaten per mostro.
+signal fruits_changed(fruits: Array)
 ## Un mostro con la scia (lumaca) ha posato un pezzo di scia a terra, da a a b,
 ## largo width: resta seconds secondi di gioco e punge con attack chi ci sta
 ## sopra, ogni sting_seconds secondi di gioco.
@@ -72,6 +89,23 @@ signal hunger_sated_at_max(monster: int)
 ## hunt_targets_changed (dove sono i loro bersagli), che si collega a
 ## on_hunt_targets_changed: niente funzioni di domanda nuove (regola 6).
 signal hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array)
+## La riserva del mostro monster (calore, anelli, sigilli: MonsterData.gauge) è cambiata:
+## quanta è e il massimo (0 = non ce l'ha). Mentre sale arriva a piccoli passi.
+signal gauge_changed(monster: int, value: float, maximum: float)
+## La riserva si è riempita: conta per l'evoluzione.
+signal gauge_filled(monster: int)
+## Quanti semi ha nella criniera il mostro source (seeds vuoto = non ne ha), e quanto valgono il
+## suo danno e la sua Affinità.
+signal seeds_told(source: int, held: int, seeds: SeedData, strength: float, affinity: float)
+## Lo scarabeo è in campo: l'orda deve dire chi brucia (burning_told).
+signal burning_wanted(wanted: bool)
+## count nemici sono caduti mentre bruciavano accanto al mostro monster, che si scalda.
+signal burned_nearby(count: int, monster: int)
+## Corazza rovente: chi tocca il mostro. Il combattimento lo tratta come un attacco base,
+## ma non si disegna.
+signal touch_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Goloso: la mossa slot, che sta per partire, toglie uno stato a chi colpisce.
+signal appetite_lent(slot: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -199,6 +233,21 @@ signal taunted(monster: int, seconds: float)
 signal asleep_changed(monsters: PackedInt32Array)
 ## Fuori tiro: un mostro in riserva recupera questa quota della sua vita.
 signal reserve_healed(monster: int, share: float)
+## Idea fissa: il mostro monster adesso può usare solo la mossa move (il file d'origine;
+## null = tutte).
+signal only_move_changed(monster: int, move: TechniqueData)
+## Straordinari: chi adesso può usare una mossa ancora in ricarica.
+signal late_workers_changed(monsters: PackedInt32Array)
+## Risparmiatore: la prossima coda ha count posti in più.
+signal spare_places_changed(count: int)
+## La sfinge monster chiede asks (vuoto = più niente): restano left secondi su total.
+signal riddles_changed(monster: int, asks: Array[RiddleAsk], left: float, total: float)
+## La squadra ha risposto all'enigma della sfinge monster: tanti sigilli.
+signal riddle_solved(monster: int, seals: int)
+## Il mostro monster ha fatto count volte deed: come il segnale dell'orda con lo stesso nome.
+signal deed_done(deed: StringName, count: int, monster: int)
+## La mossa slot sta per partire con la passiva effect (Sull'incudine): arriva appena prima.
+signal knack_lent(slot: int, effect: PassiveData.Effect)
 ## Angelo custode: chi può scegliere chi proteggere (-1 = nessuno), chi protegge (-1 = il
 ## domatore) e con quanta vita lo lascia.
 signal guard_changed(guardian: int, guarded: int, share: float)
@@ -270,6 +319,13 @@ signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float,
 ## nemico prima che la presa si perda.
 const LATCH_GAP: float = 0.35
 const LATCH_REACH: float = 0.8
+## Fin dove dal domatore lo scarabeo va a cercare chi brucia, camminando.
+const FIRE_REACH: float = 16.0
+## Bodyguard: quanto vicino al domatore sta il mostro, e quanto in fretta ci arriva.
+const GUARD_GAP: float = 0.45
+const GUARD_SPEED: float = 16.0
+## Oltre questa distanza in un fotogramma il domatore non ha camminato: l'hanno spostato.
+const STEP_JUMP: float = 2.0
 const GLOW_BEHIND: float = -0.01
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -395,6 +451,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var config: SquadConfig
 ## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## I frutti dell'attacco base. Vuoto = non se ne possono mangiare.
+@export var fruit_config: FruitConfig
 ## Lo scheletro nella partita, per i mostri che ce l'hanno (bones_on_field). Vuoto = disegni interi.
 @export var bones_config: FieldBonesConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
@@ -451,6 +509,10 @@ var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì):
 ## Wing Frenzy: secondi di gioco in cui il battito resta al massimo.
 ## Latch On: secondi per cui terrà il nemico appena arrivato, e dove lo tiene.
 var _latch_left: PackedFloat32Array = PackedFloat32Array()
+## Quanto il mostro resterà dov'è arrivato, finito lo scatto (stays_seconds).
+var _stay_left: Dictionary[int, float] = {}
+## Bodyguard: secondi di gioco che ogni mostro passa ancora attaccato al domatore.
+var _bodyguard: Dictionary[int, float] = {}
 var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
 # Quanto i corrotti battuti hanno già allungato il potenziamento di ogni mossa.
@@ -473,6 +535,7 @@ var _card_growth: PackedFloat32Array = PackedFloat32Array()
 # anche se la medusa torna polipo.
 var _level_points: PackedFloat32Array = PackedFloat32Array()
 var _paths: Array[Dictionary] = []
+var _cards_staged: bool = false
 var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
 var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
@@ -545,8 +608,13 @@ var _queue_b: PackedVector2Array = PackedVector2Array()
 var _queue_from: PackedVector2Array = PackedVector2Array()
 # Le passive nella partita, un pezzo della Squadra.
 var _inborn: SquadPassives = SquadPassives.new(self)
+# I frutti che cambiano l'attacco base.
+var _fruits: SquadFruits = SquadFruits.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
+var _cards: SquadCards = SquadCards.new(self)
+var _gauges: SquadGauges = SquadGauges.new(self)
+var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
 var _launch_timer: float = 0.0
@@ -1063,8 +1131,14 @@ func _setup() -> void:
 			burrow_charge_changed.emit(i, _burrow_charge[i], _burrow_max(i))
 		if monsters[i].hunger_max > 0.0:
 			hunger_changed.emit(i, _hunger[i], monsters[i].hunger_max)
+	_gauges.reset()
+	_riddles.reset()
 	_inborn.refresh()
 	_emit_rescue()
+
+
+func _exit_tree() -> void:
+	_fruits.close()
 
 
 func _process(delta: float) -> void:
@@ -1081,10 +1155,16 @@ func _process(delta: float) -> void:
 	if _actor >= 0:
 		_watch_actor(delta)
 		return
+	if _cards.is_on():
+		_cards.advance(delta)
+		return
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
+	_fruits.advance(sim_delta)
+	_gauges.advance(sim_delta)
+	_riddles.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
@@ -1122,6 +1202,19 @@ func _process(delta: float) -> void:
 			continue
 		if _inborn.carry(i):
 			continue
+		if _held[i] == 0 and _gather_left <= 0.0:
+			if i == _diving:
+				_dive(i, data, sim_delta)
+				continue
+			if _springing.has(i):
+				_spring(i, data, sim_delta)
+				continue
+			# Sta salendo, o è già in sella e l'armatura non è ancora finita.
+			if i == _coming and i != _ridden or i == _ridden and _steed_ready and not _steed:
+				_come(i, data, sim_delta)
+				continue
+		elif _springing.has(i):
+			_end_spring(i)
 		if i == _ridden and _held[i] == 0 and _gather_left <= 0.0:
 			_carry(i, data, sim_delta)
 			if _rider_fights:
@@ -1176,6 +1269,11 @@ func _process(delta: float) -> void:
 						_surface_left[i] = data.surface_seconds
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
+					elif _stay_left.get(i, 0.0) > 0.0:
+						# Heatseeker: resta lì, in mezzo a chi bruciava.
+						_surface_left[i] = _stay_left[i]
+						_stay_left.erase(i)
+						_held[i] = 1
 					elif _latch_left[i] > 0.0:
 						_surface_left[i] = _latch_left[i]
 						_latch_left[i] = 0.0
@@ -1188,6 +1286,7 @@ func _process(delta: float) -> void:
 						_surface_left[i] = data.base_attack_hits * _hit_gap(i, data)
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
+					_inborn.landed(i)
 			elif _surface_left[i] > 0.0:
 				# Fermo ancora un momento (Trivella, In formazione).
 				_surface_left[i] = 0.0 if _lost_grip(i) else _surface_left[i] - sim_delta
@@ -1209,6 +1308,8 @@ func _process(delta: float) -> void:
 			# La fame: molto affamato, esce dalla sua zona e insegue i nemici
 			# non corrotti, dovunque (il bersaglio lo dice l'orda).
 			_update_hunt(i, data, sim_delta)
+		elif _bodyguard.has(i):
+			_stand_by_tamer(i, sim_delta)
 		elif _leaving.has(i):
 			_step_aside(i, sim_delta)
 		else:
@@ -1229,6 +1330,11 @@ func _process(delta: float) -> void:
 					_update_spiral(i, data, sim_delta)
 				MonsterData.Behavior.WALK_TO_HORDE:
 					_update_walk_to_horde(i, data, sim_delta)
+				MonsterData.Behavior.FOLLOW_FIRE:
+					var hearth: Vector2 = HordeHeat.hearth(_gauges.fires, _tamer_pos, FIRE_REACH)
+					_walk_to(i, data, hearth if hearth.is_finite() else _densest_group, sim_delta)
+				MonsterData.Behavior.CANNON:
+					_update_cannon(i, data, sim_delta)
 				MonsterData.Behavior.LURE_LIGHT:
 					_update_lure_light(i, data, sim_delta)
 				MonsterData.Behavior.HOP_BESIDE:
@@ -1247,6 +1353,9 @@ func _process(delta: float) -> void:
 		_animate(i, data, world - _world_positions[i], sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
+	_settle_inside()
+	if sim_delta > 0.0:
+		_show_melt(delta)
 	_update_storms(sim_delta)
 	_update_dirt(sim_delta)
 	_tamer_before = _tamer_pos
@@ -1513,9 +1622,239 @@ var _ridden: int = -1
 var _leaving: Dictionary[int, Vector2] = {}
 
 
+## Il mostro cavalcato è entrato nella Bardatura, e non si vede (-1 = ne è uscito, o non c'è nessuno).
+## in_the_way = è fuori, ma sta ancora nello stesso posto della bestia: è lui che si deve vedere.
+signal steed_entered(monster: int, in_the_way: bool)
+
+## Il mostro si è sciolto in luce ed è corso dentro la bestia, o ne è uscito: da dove a dove.
+signal steed_lit(monster: int, from: Vector2, to: Vector2)
+
+## Mentre l'armatura si monta chi deve entrare corre fin lì accanto (a tante unità dal domatore), al massimo così in fretta.
+const COMING_SPEED: float = 24.0
+const BESIDE: float = 1.9
+## Poi ci si lancia dentro: quanto dura il tuffo (secondi, secondo la strada), quanto salta, a che altezza sta il petto, e
+## da che punto è luce.
+const DIVE_SPEED: float = 9.0
+const DIVE_SECONDS: Vector2 = Vector2(0.24, 0.42)
+const DIVE_HIGH: float = 1.15
+const DIVE_CHEST: float = 0.85
+const DIVE_MELT: float = 0.58
+## A questo punto del tuffo è dentro.
+const DIVE_IN: float = 0.93
+## Uscendo balza fuori allo stesso modo.
+const SPRING_SECONDS: float = 0.36
+## In quanti secondi veri si ricompone chi esce, e quanto è acceso mentre è di luce.
+const MELT_BACK: float = 0.3
+const MELT_LIGHT: float = 5.0
+## Se la luce ha meno strada di così non si vede correre.
+const LIGHT_FROM: float = 0.6
+
+# Chi sta correndo a farsi cavalcare (-1 = nessuno), fra quanto deve esserci, e quanto ognuno è di luce (0-1).
+var _coming: int = -1
+var _coming_left: float = 0.0
+# Chi si sta tuffando (-1 = nessuno), da quanto, in quanto, da dove (rispetto al domatore) e da che altezza; chi c'è
+# riuscito; e chi sta balzando fuori: verso dove, e da quanto.
+var _diving: int = -1
+var _dive_age: float = 0.0
+var _dive_seconds: float = 1.0
+var _dive_from: Vector2 = Vector2.ZERO
+var _dive_lift: float = 0.0
+var _dived: int = -1
+var _springing: Dictionary[int, Vector2] = {}
+var _spring_age: Dictionary[int, float] = {}
+var _melt: Dictionary[int, float] = {}
+
+
+## Da collegare al segnale climb_changed della sella: con la Bardatura il mostro corre dal domatore e si scioglie.
+func on_climb_changed(monster: int, seconds: float) -> void:
+	_coming = monster if _steed_ready else -1
+	_coming_left = seconds
+
+
+## Da collegare al segnale steed_ready della Bardatura: si cavalca lei, non il disegno.
+func on_steed_ready(ready: bool) -> void:
+	_steed_ready = ready
+	if not ready:
+		_coming = -1
+
+
+# Corre accanto al domatore, dalla sua parte, e aspetta lì che l'armatura sia pronta.
+func _come(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	_cancel_obstacle_leap(i)
+	if _lure_left[i] > 0.0:
+		_end_lure(i)
+	_coming_left = maxf(_coming_left - sim_delta, 0.0)
+	var side: Vector2 = _offsets[i].normalized() if _offsets[i].length() > 0.1 else Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1))
+	var to: Vector2 = side * (BESIDE + data.radius * 0.5)
+	var speed: float = minf(_offsets[i].distance_to(to) / maxf(_coming_left, 0.05), COMING_SPEED)
+	_offsets[i] = _offsets[i].move_toward(to, speed * sim_delta)
+	_fly(i, data, 0.0, sim_delta)
+	if i == _ridden:
+		# È già lui a portarlo: la sella lo deve sapere (dopo una scena si risale così).
+		saddle_changed.emit(_saddle_of(i), 1.0 if _view_sprites[i].flip_h != _faces_right(i) else -1.0)
+
+
+# Il tuffo: un arco dal suo posto al petto dell'armatura, che intanto corre; nella seconda metà è già luce.
+func _dive(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	_cancel_obstacle_leap(i)
+	_dive_age += sim_delta
+	var u: float = clampf(_dive_age / _dive_seconds, 0.0, 1.0)
+	_offsets[i] = _dive_from * (1.0 - u * (0.55 + 0.45 * u))
+	_melt[i] = smoothstep(DIVE_MELT, 1.1, u)
+	_fly(i, data, lerpf(_dive_lift, DIVE_CHEST, u) + DIVE_HIGH * 4.0 * u * (1.0 - u) * 0.6, sim_delta)
+	if u >= DIVE_IN:
+		_dived = i
+		_end_dive()
+		_settle_inside()
+
+
+func _end_dive() -> void:
+	if _diving >= 0:
+		_leap_lift[_diving] = 0.0
+	_diving = -1
+
+
+# Balza fuori dal petto e atterra di fianco, tornando intero.
+func _spring(i: int, data: MonsterData, sim_delta: float) -> void:
+	_spring_age[i] += sim_delta
+	var u: float = clampf(_spring_age[i] / SPRING_SECONDS, 0.0, 1.0)
+	_offsets[i] = _springing[i] * (1.0 - (1.0 - u) * (1.0 - u))
+	_melt[i] = 1.0 - smoothstep(0.0, 0.55, u)
+	_fly(i, data, DIVE_CHEST * (1.0 - u) + DIVE_HIGH * 4.0 * u * (1.0 - u) * 0.6, sim_delta)
+	if u >= 1.0:
+		_end_spring(i)
+
+
+func _end_spring(i: int) -> void:
+	if _springing.has(i):
+		_springing.erase(i)
+		_spring_age.erase(i)
+		_leap_lift[i] = 0.0
+		_waypoints[i] = _offsets[i]
+
+
+# Dov'è adesso, a quell'altezza da terra.
+func _fly(i: int, data: MonsterData, lift: float, sim_delta: float) -> void:
+	# Per aria l'acqua non conta, ma i tronchi e le rocce sì: ci gira attorno.
+	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i) or lift > 0.0)
+	_place_view(i, world)
+	_set_underground(i, false, world)
+	_leap_lift[i] = maxf(lift, 0.0)
+	var step: Vector2 = world - _world_positions[i]
+	if absf(step.dot(_screen_right)) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
+	_animate(i, data, step, sim_delta)
+	_world_positions[i] = world
+
+
+# Chi è di luce: acceso del suo colore, più stretto e più alto. Chi non si sta tuffando si ricompone.
+func _show_melt(delta: float) -> void:
+	for i: int in _melt.keys():
+		if i != _diving and not _springing.has(i):
+			_melt[i] = maxf(_melt[i] - delta / MELT_BACK, 0.0)
+		var share: float = _melt[i]
+		if share <= 0.0 or _is_down(i) or _is_out(i):
+			_melt.erase(i)
+			if not _is_down(i):
+				_view_sprites[i].modulate = Color.WHITE
+			continue
+		var tone: Color = monsters[i].primary_type.color
+		_view_sprites[i].modulate = Color.WHITE.lerp(Color(1.0 + tone.r * MELT_LIGHT, 1.0 + tone.g * MELT_LIGHT, 1.0 + tone.b * MELT_LIGHT), share)
+		_view_sprites[i].scale *= Vector3(1.0 - 0.8 * share * share, 1.0 + 0.35 * share, 1.0)
+		if _bones_of(i) != null:
+			_bones[i].follow(_shadow_look(i))
+
+
+# Chi esce dalla bestia balza di fianco, dalla sua parte.
+func _spring_out(i: int) -> void:
+	var to: Vector2 = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (1.5 + monsters[i].radius)
+	_springing[i] = _free_place(_tamer_pos + to, _floats(i)) - _tamer_pos
+	_spring_age[i] = 0.0
+	_offsets[i] = Vector2.ZERO
+	_world_positions[i] = _tamer_pos
+	_melt[i] = 1.0
+	_place_view(i, _tamer_pos)
+
+
+# C'è la bestia sotto il domatore, e chi c'è dentro (-1 = nessuno).
+var _steed_ready: bool = false
+var _steed: bool = false
+var _in_steed: int = -1
+var _in_the_way: bool = false
+## Più vicino di così al domatore, chi è uscito dalla bestia le sta addosso.
+const STEED_ROOM: float = 1.5
+
+
+## Da collegare al segnale steed_changed della Bardatura (ZonesBard): lei c'è, o non c'è più.
+func on_steed_changed(here: bool) -> void:
+	_steed = here
+	_settle_inside()
+
+
+# Chi sta dentro la bestia adesso: il cavalcato, finché non deve fare qualcosa di suo e nel Focus non si sceglie lui.
+func _rides_inside() -> int:
+	var i: int = _ridden
+	if not _steed or i < 0 or i >= monsters.size() or i == _actor or _is_out(i) or _is_down(i) or _arriving[i] == 1:
+		return -1
+	if _held[i] == 1 or _gather_left > 0.0 or (_focus_active and _spotlight == i) or not _scene_spots.is_empty():
+		return -1
+	return i
+
+
+func _settle_inside() -> void:
+	var now: int = _rides_inside()
+	if now < 0 or now != _dived:
+		_dived = -1
+	if _diving >= 0 and _diving != now:
+		_end_dive()
+	if now >= 0 and _in_the_way and _world_positions[now].distance_to(_tamer_pos) < STEED_ROOM * 0.5:
+		_dived = now  # nel Focus lo si era solo guardato: non è mai andato via
+	# Prima di entrare ci si deve tuffare.
+	var jumps: bool = now >= 0 and _dived != now
+	if jumps:
+		if _diving < 0:
+			_end_spring(now)
+			_diving = now
+			_dive_age = 0.0
+			_dive_from = _world_positions[now] - _tamer_pos
+			_dive_lift = _leap_lift[now]
+			_dive_seconds = clampf(_dive_from.length() / DIVE_SPEED, DIVE_SECONDS.x, DIVE_SECONDS.y)
+		now = -1
+	# Nell'All-Out no: lì sono tutti in cerchio attorno, e lei resta.
+	var blocked: bool = _steed and now < 0 and not jumps and _gather_left <= 0.0 and _ridden >= 0 and _ridden < monsters.size() and _ridden != _actor and not _is_down(_ridden) \
+			and _world_positions[_ridden].distance_to(_tamer_pos) < STEED_ROOM
+	if now == _in_steed and blocked == _in_the_way:
+		return
+	_in_the_way = blocked
+	var was: int = _in_steed
+	_in_steed = now
+	if was >= 0 and was != now and not _is_out(was) and not _is_down(was) and was != _actor:
+		if was != _ridden or not _steed:
+			_spring_out(was)
+		else:
+			_melt[was] = 1.0
+			_tell_light(was, _tamer_pos, _world_positions[was])
+	if now >= 0:
+		_melt.erase(now)
+		_view_sprites[now].modulate = Color.WHITE
+	if was >= 0 and was != now:
+		_views[was].visible = not _is_out(was) and _arriving[was] == 0 and _underground[was] == 0 and was != _actor
+	if now >= 0:
+		_set_underground(now, false, _world_positions[now], true)
+		_views[now].visible = false
+	steed_entered.emit(now, blocked)
+
+
+func _tell_light(i: int, from: Vector2, to: Vector2) -> void:
+	if from.distance_to(to) > LIGHT_FROM:
+		steed_lit.emit(i, from, to)
+
+
 # Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.
 func _leave_saddle(i: int) -> void:
-	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT]:
+	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT, MonsterData.Behavior.FOLLOW_FIRE]:
 		_leaving[i] = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (_around_radius + monsters[i].radius + 1.0)
 
 
@@ -1537,6 +1876,7 @@ func on_mounted_changed(monster: int) -> void:
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster)
+	_settle_inside()
 
 
 # --- In scena (l'ingresso del boss nella tana, ZonesEntrance) ---
@@ -1667,9 +2007,10 @@ func on_actor_wanted(monster: int, tint: Color, room: float) -> void:
 		return
 	# La talpa di solito sta arrivando sotto terra: affiora, senza che conti.
 	_set_underground(monster, false, _world_positions[monster], true)
-	if not _views[monster].visible:
+	if not _views[monster].visible and monster != _in_steed:
 		return
 	_actor = monster
+	_settle_inside()
 	_mates_tint = tint
 	_actor_room = room
 	_cheering = -1.0
@@ -1710,6 +2051,7 @@ func on_actor_released() -> void:
 		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
 		_view_sprites[i].modulate = Color.WHITE
 		_view_sprites[i].flip_h = _actor_flips.get(i, _view_sprites[i].flip_h)
+	_settle_inside()
 
 
 # Il gioco è fermo: gli altri respirano (tempo vero) e guardano chi evolve.
@@ -1764,6 +2106,34 @@ func _make_room(i: int, delta: float) -> void:
 	_place_view(i, here.move_toward(_world_positions[_actor] + _screen_right * way * room * 1.02 + back * maxf(deep, 0.3), delta * ROOM_SPEED))
 
 
+# --- Le carte del level-up (CardScene; il resto è in SquadCards) ---
+
+## Chi riceve la carta guardata. Parte subito, dentro on_cast_wanted.
+signal cast_told(cast: CardCast)
+
+
+func on_cast_wanted(card: CardData, turn: float, card_config: CardSceneConfig) -> void:
+	if _is_set_up and _actor < 0 and _scene_spots.is_empty():
+		cast_told.emit(_cards.start(card, turn, card_config))
+
+
+func on_cast_seen(turn: float, tint: Color) -> void:
+	_cards.see(turn, tint)
+
+
+func on_cast_cheered() -> void:
+	_cards.cheer()
+
+
+func on_cast_released() -> void:
+	_cards.release()
+
+
+## Da collegare al segnale staged_changed di CardScene: finché dura, le scritte sopra i mostri aspettano.
+func on_cards_staged(active: bool) -> void:
+	_cards_staged = active
+
+
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
 
 ## Dopo quanto chi è appena entrato lancia la sua mossa gratis, per quanto aspetta un
@@ -1804,6 +2174,18 @@ func on_recharge_wanted() -> void:
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
+## Da collegare al segnale recharge_wanted dei colpi dei frutti: le mosse di monster sono pronte seconds
+## prima.
+func on_fruit_recharge(monster: int, seconds: float) -> void:
+	var changed: bool = false
+	for slot: int in _cooldown_left.size():
+		if _technique_owner[slot] == monster and _cooldown_left[slot] > 0.0:
+			_cooldown_left[slot] = maxf(_cooldown_left[slot] - seconds, 0.0)
+			changed = true
+	if changed:
+		technique_cooldowns_changed.emit(_cooldown_left)
+
+
 ## Il mostro lancia una sua mossa senza pagarla né farla ricaricare, appena il Focus è
 ## chiuso, la coda è vuota e c'è un nemico a tiro.
 func on_free_launch_wanted(monster: int) -> void:
@@ -1829,7 +2211,7 @@ func _update_free_launch(sim_delta: float) -> void:
 	var best: int = -1
 	for slot: int in _techniques.size():
 		var move: TechniqueData = _techniques[slot]
-		if _technique_owner[slot] != m or not move.strikes_at_launch() or from.distance_to(target) > _reach_of(move):
+		if _technique_owner[slot] != m or not move.strikes_at_launch() or move.fulfils_omens or from.distance_to(target) > _reach_of(move):
 			continue
 		if best < 0 or move.damage > _techniques[best].damage:
 			best = slot
@@ -1987,7 +2369,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
-	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster):
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or (_cooldown_left[slot] > 0.0 and not _inborn.works_late(monster)) or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster) or _inborn.shuts(monster, _techniques[slot]):
 		return
 	if _techniques[slot].helps_ally():
 		var ally: int = _ally_near(slot, a)
@@ -2012,10 +2394,21 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	_tell_queue()
 
 
+# Lesto: il posto in più della sua mossa senza danno, con la mossa entering in coda.
+func _quick_place(entering: int) -> int:
+	var moves: Array[TechniqueData] = []
+	var owners: PackedInt32Array = PackedInt32Array()
+	for slot: int in _queue_slots + PackedInt32Array([entering]):
+		moves.append(_techniques[slot])
+		owners.append(_technique_owner[slot])
+	return LinkRules.quick_place(moves, owners, _inborn.shining(), _inborn.spare_places)
+
+
 # La coda è cambiata: lo sanno tutti, e la mira sa da dove partono le mosse.
 func _tell_queue() -> void:
 	technique_queue_changed.emit(_queue_slots)
 	_inborn.tell_starts()
+	_inborn.tell_only()
 
 
 # Via dalla coda la mossa del posto k.
@@ -2343,6 +2736,8 @@ func on_terrified_changed(positions: PackedVector2Array) -> void:
 ## Da collegare al segnale damaged del domatore (ha perso HP): Riposte lo vendica.
 func on_tamer_damaged(_amount: int) -> void:
 	_since_tamer_hit = 0.0
+	_riddles.tamer_hurt()
+	_inborn.tamer_struck()
 
 
 ## Da collegare al segnale enemies_struck dell'orda: count nemici hanno preso
@@ -2363,6 +2758,7 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 			_gain_heartbeat(source, data.heartbeat_per_needle * count)
 		return
 	_mixed.struck(source, technique)
+	_riddles.struck(count)
 	# La fame: i morsi di Chomp la calano un po'.
 	if technique.hunger_relief_per_hit > 0.0 and monsters[source].hunger_max > 0.0:
 		_set_hunger(source, _hunger[source] - technique.hunger_relief_per_hit * count)
@@ -2431,6 +2827,7 @@ func _harvest(corrupted: PackedByteArray, kinds: Array[EnemyData], positions: Pa
 		_harvested[technique] = _harvested.get(technique, 0.0) + given[technique]
 	if not given.is_empty():
 		interlock_worked.emit(TypeData.ElementState.CORRUPTED, spots)
+		_riddles.locked()
 
 
 # Di quanto si allunga adesso quello che ha dato la mossa: lo stesso per tutti quelli che ce
@@ -2455,7 +2852,10 @@ func _renew_boosts(monster: int) -> void:
 
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	var before: Vector2 = _tamer_pos
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+	if _is_set_up and _tamer_pos != before and _tamer_pos.distance_to(before) < STEP_JUMP:
+		_gauges.walked(_tamer_pos.distance_to(before), _ridden >= 0)
 
 
 ## Da collegare al segnale layout_changed del sistema delle zone.
@@ -2577,6 +2977,7 @@ func set_stage(monster: int, stage: int) -> void:
 	if data.stages.is_empty():
 		return
 	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
+	_fruits.refresh(monster)
 	_apply_sprite(monster)
 	_emit_names()
 	_emit_floats()
@@ -2585,6 +2986,7 @@ func set_stage(monster: int, stage: int) -> void:
 	if data.burrow_charge_max > 0.0:
 		_burrow_charge_shown[monster] = _burrow_charge[monster]
 		burrow_charge_changed.emit(monster, _burrow_charge[monster], _burrow_max(monster))
+	_gauges.grown(monster)
 	if _layout_ready:
 		# Il movimento nuovo parte da dove il mostro è adesso.
 		_start_behavior(monster, false)
@@ -2765,6 +3167,7 @@ func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> voi
 func _leave_field(monster: int) -> Vector2:
 	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
 	_withdraw_techniques(monster)
+	fruits_left.emit(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
 	_mixed.forget(monster)
@@ -2863,6 +3266,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	monsters[monster] = data
 	_mixed.forget(monster)
 	_reset_monster(monster, level, passive)
+	_fruits.forget(monster)
 	# Un corpo nuovo (nome, colori e sprite del nuovo), con la sua ombra.
 	var old_view: Node3D = _views[monster]
 	if old_view != null:
@@ -2912,6 +3316,8 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if data.ardor_max > 0.0 or old.ardor_max > 0.0:
 		_ardor_shown[monster] = _ardor[monster]
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
+	_gauges.reset(monster)
+	_riddles.reset(monster)
 	if data.heartbeat_max > 0.0 or old.heartbeat_max > 0.0:
 		_heartbeat_shown[monster] = _heartbeat[monster]
 		heartbeat_changed.emit(monster, _heartbeat[monster], data.heartbeat_max)
@@ -3168,6 +3574,14 @@ func _has_move(i: int, move: TechniqueData) -> bool:
 	return false
 
 
+# Dove il mostro i tiene la mossa di questo file (-1 = non ce l'ha).
+func _slot_of_file(i: int, move: TechniqueData) -> int:
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == i and _technique_sources[slot] == move:
+			return slot
+	return -1
+
+
 # Quante mosse può tenere un mostro (senza configurazione: nessun limite).
 func _slot_limit() -> int:
 	return config.move_slots if config != null and config.move_slots > 0 else 1 << 30
@@ -3239,6 +3653,13 @@ func _update_guard(i: int, data: MonsterData, sim_delta: float) -> void:
 			direction = to_enemy
 	var target: Vector2 = direction.normalized() * data.guard_distance
 	_offsets[i] = _offsets[i].move_toward(target, _move_speed(i) * sim_delta)
+
+
+# Bodyguard: attaccato al domatore, dalla parte del nemico più vicino.
+func _stand_by_tamer(i: int, sim_delta: float) -> void:
+	var way: Vector2 = _nearest_enemy - _tamer_pos if _has_enemies else _offsets[i]
+	var spot: Vector2 = (way.normalized() if way.length_squared() > 0.0001 else Vector2.DOWN) * (GUARD_GAP + monsters[i].radius)
+	_offsets[i] = _offsets[i].move_toward(spot, maxf(GUARD_SPEED, _move_speed(i)) * sim_delta)
 
 
 # ZIGZAG: va da un lato all'altro del Campo; a ogni arrivo sceglie un'altezza
@@ -3324,6 +3745,30 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
 
 
+# CANNON: sta fermo al suo posto sull'anello del Perimetro finché ha qualcosa nella riserva;
+# quando la finisce va in mezzo al lato con più nemici, e lì ricomincia a caricarsi.
+func _update_cannon(i: int, data: MonsterData, sim_delta: float) -> void:
+	var step: float = _move_speed(i) * sim_delta
+	if _gauges.is_moving(i):
+		_check_timer[i] -= sim_delta
+		if _check_timer[i] <= 0.0:
+			_check_timer[i] = data.side_check_interval
+			_target_side[i] = _busiest_side(_target_side[i])
+		var side: int = _target_side[i]
+		var diff: float = fposmod(_side_start(side) + _side_length(side) * 0.5 - _loop_pos[i] + _loop_length * 0.5, _loop_length) - _loop_length * 0.5
+		_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
+		if absf(diff) <= maxf(step, ARRIVE_DISTANCE):
+			_gauges.moving(i, false)
+	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
+
+
+# Il posto nuovo del barracuda: in mezzo al lato con più nemici, contato dal domatore.
+func _next_post(i: int) -> Vector2:
+	_target_side[i] = _busiest_side(_target_side[i])
+	_loop_pos[i] = fposmod(_side_start(_target_side[i]) + _side_length(_target_side[i]) * 0.5, _loop_length)
+	return _point_on_loop(_loop_pos[i])
+
+
 # ORBIT: gira in tondo attorno al domatore, alla sua distanza e alla sua velocità.
 func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
 	var speed: float = _move_speed(i)
@@ -3377,10 +3822,14 @@ func _spiral_outer(direction: Vector2, inset: float, inner: float) -> float:
 # schermo e si ferma a walk_stop_distance dal suo centro; resta nel Campo e
 # non entra nell'Attorno. Senza nemici resta dov'è.
 func _update_walk_to_horde(i: int, data: MonsterData, sim_delta: float) -> void:
-	if not _densest_group.is_finite():
+	_walk_to(i, data, _densest_group, sim_delta)
+
+
+func _walk_to(i: int, data: MonsterData, goal: Vector2, sim_delta: float) -> void:
+	if not goal.is_finite():
 		return
 	var keep_out: float = _around_radius + data.radius
-	var group: Vector2 = _densest_group - _tamer_pos
+	var group: Vector2 = goal - _tamer_pos
 	var to_group: Vector2 = group - _offsets[i]
 	if to_group.length() <= data.walk_stop_distance:
 		return
@@ -3507,11 +3956,21 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # la Portata allunga la distanza a cui cerca e raggiunge il nemico, l'Area
 # allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	if _bodyguard.has(i):
+		# Il corpo gli serve per coprire: finché dura non attacca.
+		_bodyguard[i] -= sim_delta
+		if _bodyguard[i] <= 0.0:
+			_bodyguard.erase(i)
+		return
 	# In formazione: la passiva torna pronta col tempo di gioco.
 	_passive_timer[i] = maxf(_passive_timer[i] - sim_delta, 0.0)
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		if _obstacle_leap[i] == 0:
 			_update_trail(i, data, origin)
+		if horde != null and not _fruits.hold_beam(i, data, origin, sim_delta * _haste):
+			_fruits.throw_from_trail(i, data, origin, sim_delta * _haste)
+		return
+	if horde != null and _fruits.hold_beam(i, data, origin, sim_delta * _haste):
 		return
 	_update_hit_series(i, data, origin, sim_delta)
 	_attack_timer[i] -= sim_delta * _haste
@@ -3528,35 +3987,35 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.GROUND_SLAM:
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			# Il raggio è un'area: lo cambia l'Area, non la Portata.
-			var slam_radius: float = data.base_attack_range * area
-			if horde.nearest_enemy_position(origin, slam_radius).is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, slam_radius, _base_attack(i, data))
+			var slam_radius: float = data.base_attack_range * area * _gauges.base_area(i)
+			if _fruits.aim(i, data, origin, slam_radius).is_finite():
+				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				fired = true
 		MonsterData.BaseAttack.CONE:
-			var cone_target: Vector2 = _base_target(data, origin, attack_range)
+			var cone_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area), _base_attack(i, data))
+				_fire_base_area(i, data, TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area))
 				fired = true
 				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
-			var jet_target: Vector2 = _base_target(data, origin, attack_range)
+			var jet_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if jet_target.is_finite():
 				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area, _base_attack(i, data))
+				_fire_base_area(i, data, TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area)
 				fired = true
 				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
-			var root_target: Vector2 = _base_target(data, origin, attack_range)
+			var root_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if root_target.is_finite():
 				# Sotto e sopra: sotto terra, lo Spuntone la fa uscire (attacca da
 				# fuori, ferma un momento, poi torna sotto per spostarsi).
 				if _underground[i] == 1 and _held[i] == 0:
 					_set_underground(i, false, origin)
 					_emerge_left[i] = data.surface_seconds
-				_fire_spike(i, data, root_target, data.base_attack_radius * area)
+				_fire_spike(i, data, origin, root_target, data.base_attack_radius * area)
 				fired = true
 				aim = root_target - origin
 		MonsterData.BaseAttack.HOMING:
@@ -3565,9 +4024,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				aim = _strongest_enemy - origin
 		MonsterData.BaseAttack.BOUNCING:
-			var bounce_target: Vector2 = _base_target(data, origin, shot_range)
+			var bounce_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 			if bounce_target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
+				if not _fruits.fire_shot(i, origin, bounce_target):
+					base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
 				fired = true
 				aim = bounce_target - origin
 		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS:
@@ -3576,20 +4036,65 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				_hits_left[i] = data.base_attack_hits - 1
 				_hit_timer[i] = _hit_gap(i, data)
-				var burst_target: Vector2 = _base_target(data, origin, shot_range)
+				var burst_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 				if burst_target.is_finite():
 					aim = burst_target - origin
+		MonsterData.BaseAttack.GLANCE:
+			var seen: Vector2 = horde.nearest_enemy_position(origin, attack_range, 0.0, null, true)
+			if seen.is_finite():
+				var glance: AttackInfo = _base_attack(i, data)
+				glance.single_target = true
+				glance.omen = AttackInfo.omens_of(data, 1)
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
+				fired = true
+				aim = seen - origin
+		MonsterData.BaseAttack.SENTRY:
+			var near: Vector2 = _throw_splinter(i, data)
+			if near.is_finite():
+				fired = true
+				aim = near - origin
 		_:
 			var target: Vector2 = _base_target(data, origin, shot_range)
 			if target.is_finite():
 				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 				fired = true
 				aim = target - origin
-	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * _fruits.wait(i) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
 		_charge_battery(i, data, 1)
+
+
+# Il colpo sul posto di un attacco base: coi frutti lo fa partire SquadFruits.
+func _fire_base_area(i: int, data: MonsterData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if not _fruits.fire_area(i, shape, a, b, size):
+		base_area_attack_fired.emit(shape, a, b, size, _base_attack(i, data))
+
+
+## Il mostro mangia un frutto. Falso = non può: non ha il suo colpo, è pieno, o quel frutto è maturo.
+func eat(monster: int, fruit: FruitData) -> bool:
+	return _fruits.eat(monster, fruit)
+
+
+func empty_fruits(monster: int) -> void:
+	_fruits.forget(monster)
+
+
+## Da collegare al segnale fruit_struck dell'orda.
+func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
+	_fruits.touched(attack, places.size())
+
+
+# SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro. Risponde
+# dove è caduta (INF = non c'era nessuno).
+func _throw_splinter(i: int, data: MonsterData) -> Vector2:
+	var near: Vector2 = horde.nearest_enemy_position(_tamer_pos, data.base_attack_range * _stat_multiplier(i, MonsterData.Stat.REACH))
+	if near.is_finite():
+		var attack: AttackInfo = _base_attack(i, data)
+		attack.single_target = true
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, data.base_attack_radius, attack)
+	return near
 
 
 # BURST e CLAWS: i colpi dopo il primo, uno ogni _hit_gap secondi di gioco.
@@ -3618,16 +4123,19 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
 	if data.base_attack_kind == MonsterData.BaseAttack.BURST:
 		var shot_range: float = projectile_config.attack_range * reach
-		var shot_target: Vector2 = _base_target(data, origin, shot_range)
+		var shot_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 		if not shot_target.is_finite():
 			return false
+		if _fruits.fire_shot(i, origin, shot_target):
+			return true
 		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 		return true
-	var claw_target: Vector2 = _base_target(data, origin, data.base_attack_range * reach)
+	var claw_target: Vector2 = _fruits.aim(i, data, origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
 		return false
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
+	if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, claw_target, claw_radius):
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
 	return true
 
 
@@ -3635,7 +4143,7 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 # d'attacco (e il battito del colibrì) li accorcia come accorcia
 # l'intervallo fra un attacco e l'altro.
 func _hit_gap(i: int, data: MonsterData) -> float:
-	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
+	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * minf(_fruits.wait(i), 1.0)
 
 
 # TRAIL: ogni base_trail_step di strada fatta nel mondo posa un pezzo di scia
@@ -3655,9 +4163,9 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 		return
 	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
-	var attack: AttackInfo = _base_attack(i, data)
 	var seconds: float = data.base_trail_seconds
-	trail_dropped.emit(anchor, origin, width, attack, sting, seconds)
+	if not _fruits.lay_trail(i, anchor, origin, width, sting, seconds):
+		trail_dropped.emit(anchor, origin, width, _base_attack(i, data), sting, seconds)
 	_trail_anchor[i] = origin
 
 
@@ -4027,13 +4535,21 @@ func _end_storm_eye(i: int) -> void:
 
 # Lo Spuntone (ROOT) sotto il nemico più vicino, target.
 # Sotto e sopra: spende tutta la carica, per un colpo più forte e più largo.
-func _fire_spike(i: int, data: MonsterData, target: Vector2, radius: float) -> void:
-	var share: float = _burrow_share(i)
-	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
-		_set_burrow_charge(i, 0.0)
+func _fire_spike(i: int, data: MonsterData, origin: Vector2, target: Vector2, radius: float) -> void:
+	var share: float = _spend_burrow(i)
+	if _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, target, radius, 1.0 + data.burrow_spike_damage_bonus * share, 1.0 + data.burrow_spike_area_bonus * share):
+		return
 	var spike: AttackInfo = _base_attack(i, data)
 	spike.damage *= 1.0 + data.burrow_spike_damage_bonus * share
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, target, target, radius * (1.0 + data.burrow_spike_area_bonus * share), spike)
+
+
+# Quanto era carica la talpa (0-1): lo Spuntone se la prende tutta.
+func _spend_burrow(i: int) -> float:
+	var share: float = _burrow_share(i)
+	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
+		_set_burrow_charge(i, 0.0)
+	return share
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
@@ -4063,7 +4579,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	# Lama rovente: con l'ardore pieno brucia anche la stoccata.
 	var lent: TypeData = _inborn.lent_element(i, _ardor[i])
 	if lent != null:
-		attack.lend_burn(lent, affinity)
+		attack.lend_state(lent, affinity)
 	return attack
 
 
@@ -4112,8 +4628,15 @@ func _update_queue(sim_delta: float) -> void:
 	# A gioco fermo (cut-in, level-up, evoluzione) la coda aspetta.
 	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or _launch_held or sim_delta <= 0.0:
 		return
-	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
+	if _gauges.fizzles(_technique_owner[slot], _techniques[slot]):
+		# Non può partire (nessuno brucia, nessun anello acceso): non spende niente, e chi la teneva è libero.
+		_forget_queued(0)
+		_held[_technique_owner[slot]] = 1 if _queued_count(_technique_owner[slot]) > 0 else 0
+		_give_back(0)
+		_tell_queue()
+		return
+	_launch_timer = config.launch_interval
 	# Una tecnica partita senza che il Focus si sia chiuso con lei in coda
 	# (succede nelle scene di prova): la raffica è lei con quelle in coda.
 	if not _burst_slots.has(slot):
@@ -4222,6 +4745,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	var ardors: Dictionary = {}
 	# Carica sotto terra, battito e fame: [quanto resta, per mostro].
 	var stores: Dictionary = {}
+	var gauges: Dictionary = {}
 	var starts: PackedVector2Array = _inborn.starts(aimed if slots.size() > _queue_slots.size() else -1, a, b)
 	# La fiamma e chi è affilato, come saranno quando tocca a ogni mossa.
 	var fire: SquadMixed.Flame = null
@@ -4269,6 +4793,17 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
+		var held_before: float = gauges.get(monster, _gauges.value(monster))
+		var worth: Vector3 = _gauges.forecast(monster, move, gauges, forecast)
+		if _inborn.fires_again(monster, held_before, gauges.get(monster, held_before)):
+			forecast.note = SquadPassives.AGAIN_NOTE if forecast.note == "" else "%s  ·  %s" % [forecast.note, SquadPassives.AGAIN_NOTE]
+		var extra: String = _inborn.full_note(monster, move, forecast.is_full)
+		if extra != "":
+			forecast.note = extra if forecast.note == "" else "%s  ·  %s" % [forecast.note, extra]
+		_gauges.forecast_shared(monster, move, gauges)
+		forecast.power *= worth.x
+		forecast.area *= worth.y
+		move.duration *= worth.z
 		move.forecast = forecast
 		moves.append(move)
 		gems.append(_gem_of(slot))
@@ -4443,6 +4978,23 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if technique.latches:
 			burst_before["stun_seconds"] = technique.stun_seconds
 			technique.stun_seconds *= 1.0 + second
+	var longer: float = _gauges.seconds_factor(monster, technique)
+	if longer != 1.0:
+		if not burst_before.has("duration"):
+			burst_before["duration"] = technique.duration
+		technique.duration *= longer
+	var wider: float = _gauges.radius_factor(monster, technique)
+	if wider != 1.0:
+		if not burst_before.has("radius"):
+			burst_before["radius"] = technique.radius
+		technique.radius *= wider
+	if technique.effect == TechniqueData.Effect.SCATTER:
+		burst_before["pick_count"] = technique.pick_count
+		technique.pick_count = LaunchForecast.more_seeds(technique, _gauges.picks_of(monster, technique, _gauges.value(monster)), technique.launch_growth)
+		_last_picks[slot] = technique.pick_count
+		if technique.full_heal > 0.0:
+			burst_before["heal_fraction"] = technique.heal_fraction
+			technique.heal_fraction = technique.full_heal if _gauges.is_full(monster) else 0.0
 	_start_moving(monster, technique, origin, a, b)
 	_inborn.escort(monster, origin)
 	match technique.effect:
@@ -4487,7 +5039,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Richiamo: partita per ultima, è subito pronta.
 	var gem: MoveGemData = _gem_of(slot)
 	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
-	_start_cooldown(slot, 0.0 if recalled else 1.0)
+	var forced: bool = _cooldown_left[slot] > 0.0
+	_start_cooldown(slot, 0.0 if recalled or _inborn.keeps_ready(monster, technique) else 1.0)
+	if forced:
+		_inborn.overworked(monster)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	state_lent.emit(slot, _inborn.lent_element(monster, _ardor[monster]))
@@ -4495,6 +5050,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_heartbeat(monster, slot, technique)
 	_use_burrow_charge(monster, slot, technique)
 	_use_hunger(monster, slot, technique)
+	_gauges.spent(monster, slot, technique)
+	_gauges.shared(monster, technique)
+	if _inborn.is_hungry(monster):
+		appetite_lent.emit(slot)
 	_mixed.launched(monster, slot, technique)
 	if anim_config != null:
 		# Scatta verso dove ha mirato; le tecniche senza mira e quelle che
@@ -4513,8 +5072,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_shot_glow_left[monster] = focus_glow.launch_seconds
 	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
+	_riddles.launched(technique)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)
+	_inborn.mimic(monster, technique, a, b)
 	_inborn.launched(monster, _queue_slots.is_empty())
 	for property: String in burst_before.keys():
 		technique.set(property, burst_before[property])
@@ -4547,6 +5108,12 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 		_leap_from[monster] = origin
 		_leap_height[monster] = technique.leap_height
 		_begin_arc(monster, origin, _dash_target[monster])
+	if technique.stays_seconds > 0.0:
+		_stay_left[monster] = technique.stays_seconds
+	if _leap_height[monster] > 0.0:
+		_inborn.leaps(monster)
+	if technique.guards_in_person:
+		_bodyguard[monster] = technique.duration
 	# Ravage: addosso a chi scappa.
 	if technique.pounce_range > 0.0 and origin.distance_to(a) > ARRIVE_DISTANCE:
 		_start_dash(monster, a, technique.dash_speed, true)
@@ -4571,6 +5138,11 @@ func _points_from(monster: int, technique: TechniqueData, at: Vector2, a: Vector
 		if technique.ally != TechniqueData.ALLY_NONE:
 			a = _ally_place(technique.ally)
 		return PackedVector2Array([a, a])
+	if technique.seeks_burning > 0.0:
+		# Heatseeker: va da sola su chi brucia di più adesso.
+		var hot: Vector2 = _gauges.hottest(at, technique)
+		a = hot if hot.is_finite() else a
+		b = a
 	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, a, b, horde, _prey)
 	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
 
@@ -4593,6 +5165,8 @@ func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = fa
 	_burrow_dash[monster] = 0
 	_formation[monster] = 0
 	_surface_left[monster] = 0.0
+	_stay_left.erase(monster)
+	_bodyguard.erase(monster)
 	_latch_left[monster] = 0.0
 	_latch_at[monster] = Vector2.INF
 	# Un ostacolo poteva tenerlo lontano dal suo posto: corre da dove si vede, se no
@@ -4691,12 +5265,12 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 		return
 	var origin: Vector2 = _world_positions[i]
 	var reach: float = technique.radius * storm[9]
-	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach, 0.0, null, origin)
+	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach, 0.0, null, false, origin)
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(storm[8], reach, 0.0, null, origin)
+		target = horde.nearest_enemy_position(storm[8], reach, 0.0, null, false, origin)
 	# Lì attorno non c'è più nessuno: gli aghi rimasti cercano chi è più vicino al domatore.
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(_tamer_pos, technique.attack_range, 0.0, null, origin)
+		target = horde.nearest_enemy_position(_tamer_pos, technique.attack_range, 0.0, null, false, origin)
 	if not target.is_finite():
 		return
 	storm[6] = target
@@ -4713,7 +5287,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	technique.fill_states(attack)
 	attack.ignores_resistance = technique.ignores_resistance or _mixed.is_sharp(i)
 	if storm[11] != null:
-		attack.lend_burn(storm[11], storm[12])
+		attack.lend_state(storm[11], storm[12])
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
@@ -4721,7 +5295,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	# Passo M26: con la Forma del colpo singolo forte un secondo ago, con meno
 	# danno, sul nemico più vicino al primo (lui escluso), entro il raggio.
 	if technique.second_target > 0.0:
-		var second: Vector2 = horde.nearest_enemy_position(target, reach, NEAREST_STEP, null, origin)
+		var second: Vector2 = horde.nearest_enemy_position(target, reach, NEAREST_STEP, null, false, origin)
 		if second.is_finite():
 			var other: AttackInfo = attack.with_damage(attack.damage * technique.second_target)
 			other.counts_struck = attack.counts_struck
@@ -5127,8 +5701,8 @@ func _update_level_labels(delta: float) -> void:
 		var label: Label3D = _level_labels[i]
 		if _is_out(i):
 			_level_label_left[i] = 0.0
-		# Durante la scena dell'evoluzione le scritte aspettano.
-		if _level_label_left[i] <= 0.0 or _actor >= 0:
+		# Durante la scena dell'evoluzione e quella delle carte le scritte aspettano.
+		if _level_label_left[i] <= 0.0 or _actor >= 0 or _cards_staged:
 			label.visible = false
 			continue
 		_level_label_left[i] -= delta
@@ -5161,7 +5735,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			if place:
 				_offsets[i] = _random_field_edge_point(false, data.radius)
 			_waypoints[i] = _random_field_edge_point(true, data.radius)
-		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.UNDERGROUND_EDGE, MonsterData.Behavior.PLANT:
+		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.UNDERGROUND_EDGE, MonsterData.Behavior.PLANT, MonsterData.Behavior.CANNON:
 			# PLANT: timer a zero, al primo frame sceglie subito dove piantarsi.
 			_check_timer[i] = 0.0
 			if place:
@@ -5171,6 +5745,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			else:
 				# Cambio di stadio: riparte dal punto dell'anello più vicino a dov'è.
 				_loop_pos[i] = _nearest_loop_distance(_offsets[i])
+			_gauges.moving(i, _behavior(i) == MonsterData.Behavior.CANNON and _gauges.value(i) < 1.0)
 		MonsterData.Behavior.ORBIT:
 			_orbit_angle[i] = 0.0 if place else _offsets[i].angle()
 			if place:
@@ -5191,7 +5766,7 @@ func _start_behavior(i: int, place: bool) -> void:
 				_orbit_angle[i] = _offsets[i].angle()
 				var outer: float = _spiral_outer(Vector2.from_angle(_orbit_angle[i]), data.radius, inner)
 				_spiral_t[i] = clampf(inverse_lerp(inner, outer, _offsets[i].length()), 0.0, 1.0) if outer > inner else 0.0
-		MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT:
+		MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT, MonsterData.Behavior.FOLLOW_FIRE:
 			# LURE_LIGHT: la prima luce dopo lure_interval secondi di cammino.
 			_check_timer[i] = data.lure_interval
 			if place:
@@ -5287,7 +5862,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 		_hop_phase[i] = 0.0
 	else:
 		var phase: float = _hop_phase[i] + moved / anim_config.hop_length
-		if phase >= 1.0 and blend > 0.5 and _underground[i] == 0:
+		if phase >= 1.0 and blend > 0.5 and _underground[i] == 0 and i != _in_steed:
 			monster_stepped.emit(_world_positions[i] + step)
 		_hop_phase[i] = fposmod(phase, 1.0)
 	_breath_time[i] = fposmod(_breath_time[i] + sim_delta / anim_config.breath_seconds, 1.0)
@@ -5369,6 +5944,8 @@ func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float) 
 	var deep: float = _bones[i].buried
 	var stepped: bool = _bones[i].advance(step.length(), lifted, _held[i] == 1 and _dashing[i] == 0, sim_delta)
 	_bones[i].follow(_shadow_look(i))
+	if i == _in_steed:
+		return
 	if stepped and _underground[i] == 0 and not _floats(i) and _bones[i].buried == 0.0 and not _bones[i].is_sliding():
 		monster_stepped.emit(_world_positions[i] + step)
 	if _underground[i] == 0:
@@ -6252,7 +6829,7 @@ func _overclock_launch(technique: TechniqueData) -> float:
 # attirano o tengono una cosa sola in campo durano di più, invece.
 static func _repeats(technique: TechniqueData) -> bool:
 	return not technique.one_per_monster and not technique.latches and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
-			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM]
+			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.WARD]
 
 
 # La seconda volta arriva appena la prima è finita: dopo la corsa o il volo. Uno
@@ -6273,6 +6850,14 @@ func _plan_second(slot: int, technique: TechniqueData, origin: Vector2, a: Vecto
 		landing_awaited.emit(_landing_wait)
 
 
+# Anch'io: il mostro monster rifà gratis la mossa di un compagno, appena dopo di lui.
+func _repeat_later(slot: int, technique: TechniqueData, monster: int, a: Vector2, b: Vector2, full: bool = false) -> void:
+	_seconds_due.append([SECOND_TIME_SECONDS, slot, technique, a, b, 1.0, monster, full])
+	if not _queue_slots.is_empty():
+		_landing_wait = maxf(_landing_wait, SECOND_TIME_SECONDS)
+		landing_awaited.emit(_landing_wait)
+
+
 func _update_seconds(sim_delta: float) -> void:
 	for k: int in range(_seconds_due.size() - 1, -1, -1):
 		var due: Array = _seconds_due[k]
@@ -6285,11 +6870,16 @@ func _update_seconds(sim_delta: float) -> void:
 		# Intanto la mossa può essere cambiata, o il mostro caduto o uscito.
 		if slot >= _techniques.size() or _techniques[slot] != due[2] or _technique_owner[slot] != monster or _is_out(monster) or _is_down(monster):
 			continue
-		_launch_second(slot, monster, due[3], due[4], due[5])
+		_launch_second(slot, monster, due[3], due[4], due[5], due.size() > 7 and due[7])
 
 
-# La seconda volta di Overclock: gratis, senza ricarica né altra carica spesa.
-func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: float) -> void:
+## SCATTER: quanti colpi ha dato l'ultima volta la mossa slot.
+var _last_picks: Dictionary[int, int] = {}
+
+
+# La seconda volta di Overclock: gratis, senza ricarica né altra carica spesa. full = come se la
+# riserva fosse piena (Entrata di scena).
+func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: float, full: bool = false) -> void:
 	var technique: TechniqueData = _techniques[slot]
 	if _held[monster] == 0:
 		_hold_position[monster] = _world_positions[monster]
@@ -6302,11 +6892,17 @@ func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: floa
 	# Cure e scudi non passano dal danno: valgono meno anche loro.
 	var heal: float = technique.heal_fraction
 	var shield: float = technique.shield_share
+	var picks: int = technique.pick_count
+	if technique.effect == TechniqueData.Effect.SCATTER:
+		technique.pick_count = _gauges.picks_of(monster, technique, _gauges.usual(monster)) if full else _last_picks.get(slot, picks)
+		if full:
+			technique.heal_fraction = technique.full_heal
 	technique.heal_fraction *= share
 	technique.shield_share *= share
 	technique_repeated.emit(slot, technique, origin, points[0], points[1], share)
 	technique.heal_fraction = heal
 	technique.shield_share = shield
+	technique.pick_count = picks
 
 
 # --- Passo M34: le reazioni della Corruzione e la regola dei bersagli --------
@@ -6322,14 +6918,17 @@ func _base_target(data: MonsterData, origin: Vector2, max_distance: float) -> Ve
 	var element: TypeData = data.primary_type
 	var shot_from: Vector2 = origin if data.base_attack_kind in SHOT_KINDS else Vector2.INF
 	if element != null and element.element_state == TypeData.ElementState.CORRUPTED:
-		return horde.nearest_enemy_position(origin, max_distance, 0.0, element, shot_from)
-	return horde.nearest_enemy_position(origin, max_distance, 0.0, null, shot_from)
+		return horde.nearest_enemy_position(origin, max_distance, 0.0, element, false, shot_from)
+	return horde.nearest_enemy_position(origin, max_distance, 0.0, null, false, shot_from)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda. Ritorno (Corruzione
 ## + Aria), il prezzo: le tecniche della squadra usate negli ultimi
 ## rewind_seconds secondi di gioco tornano in ricarica dall'inizio.
 func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if reaction != null:
+		_riddles.reacted()
+		_inborn.reacted(reaction)
 	if reaction == null or not reaction.rewind_recharges or reaction.rewind_seconds <= 0.0:
 		return
 	var changed: bool = false
@@ -6367,6 +6966,61 @@ func on_sparks_wanted(most: int) -> void:
 		if _battery[m] == 0:
 			_battery_emptied(m)
 	sparks_given.emit(given)
+
+
+## Da collegare al segnale interlock_worked di orda e combattimento: un incastro è scattato.
+func on_interlock_worked(_state: TypeData.ElementState, _positions: PackedVector2Array) -> void:
+	_riddles.locked()
+
+
+## Da collegare al segnale enemies_knocked_down dell'orda.
+func on_enemies_knocked_down(count: int) -> void:
+	_riddles.fell(count)
+
+
+## Da collegare al segnale enemies_fell dell'orda: dove sono andati a terra.
+func on_enemies_fell(positions: PackedVector2Array, _heights: PackedFloat32Array, _seconds: float) -> void:
+	_inborn.trembled(positions)
+
+
+## Da collegare al segnale seed_sown dell'orda: un seme della criniera è partito.
+func on_seed_sown(source: int) -> void:
+	_gauges.gain(source, -1.0)
+
+
+## Da collegare al segnale flowers_told dell'orda.
+func on_flowers_told(points: PackedVector2Array, _lasting: PackedFloat32Array, _seeds: SeedData) -> void:
+	_gauges.flowers = points
+
+
+## Da collegare al segnale burning_told dell'orda: chi brucia.
+func on_burning_told(positions: PackedVector2Array, heats: PackedFloat32Array) -> void:
+	_gauges.told_fires(positions, heats)
+
+
+## Da collegare al segnale burns_drunk dell'orda (Heatseeker).
+func on_burns_drunk(count: int, source: int, technique: TechniqueData) -> void:
+	_gauges.drank(source, count, technique)
+
+
+## Da collegare al segnale burns_ended dell'orda.
+func on_burns_ended(positions: PackedVector2Array, _max_hps: PackedFloat32Array, died: PackedByteArray, _sources: PackedInt32Array, _elites: PackedByteArray) -> void:
+	_gauges.burned(positions, died)
+
+
+## Da collegare al segnale enemies_corrupted dell'orda: corrotti con la riserva alta (coniglio).
+func on_enemies_corrupted(count: int, source: int) -> void:
+	var gauge: GaugeData = _gauges.of(source)
+	if gauge != null and gauge.high_from > 0 and _gauges.value(source) >= gauge.high_from:
+		deed_done.emit(&"CORRUPTED_HIGH", count, source)
+
+
+## Da collegare al segnale state_eaten dell'orda: il Goloso ha mangiato, la mossa torna pronta.
+func on_state_eaten(source: int, technique: TechniqueData) -> void:
+	var slot: int = _techniques.find(technique)
+	if slot != -1 and _inborn.ate(source):
+		_cooldown_left[slot] = 0.0
+		technique_cooldowns_changed.emit(_cooldown_left)
 
 
 ## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso, Nectar

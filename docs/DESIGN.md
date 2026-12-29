@@ -447,6 +447,111 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 | Metallo | Tartaruga alligatore cyborg |
 | Corruzione | Tasso degli occhi |
 
+### Gli altri 28 mostri
+
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"). Le schede sono in `docs/nuovo_sistema/`.*
+
+Regole che valgono per tutti:
+
+- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 127 figure diverse (prima 31).
+- **Due elementi.** L'attacco base è sempre del primo. In difesa si sommano tutti e due, con le stesse regole dei nemici. Nelle roccaforti il mostro porta il primo.
+- **Assalto e Stuzzica** prendono l'elemento di chi le usa: chi ne ha due sceglie quale, una volta, quando lo si prende in squadra (tasto J).
+- **Nella scelta del mostro** se ne vedono otto alla volta; con A e D la fila scorre. I primi otto hanno anche il tasto col numero.
+- Due linee possono avere lo stesso primo elemento: due roccaforti della stessa partita non ce l'hanno mai uguale, e nemmeno gli élite vaganti.
+
+**La falena (Lumarva, Crisalume, Nefalena; Corruzione e Fuoco; nel gioco dal 2026-12-28).** Combatte da lontano e quasi non ferisce da sola.
+
+- **Occhiata**, l'attacco base: guarda il nemico che ha guardato di meno e gli lascia un **presagio**, un occhio rosa sopra la testa. Fino a 3 su un nemico, 5 su un élite; non scade. Anche Evil Eye, usata da lei, ne lascia uno.
+- **Doomlight** (firma, dallo stadio 1): chiunque abbia un presagio prende fuoco, dovunque sia sul campo, uno strato di bruciatura per presagio. Da sola non fa danno.
+- **Harbinger** (firma, stadio 3): apre le ali con due occhi enormi; per 4 secondi chi passa nel cono è corrotto e prende un presagio.
+- **Nel duello** i presagi sono tacche, fino a 5: una per ogni attacco base e per ogni Evil Eye, tre con Harbinger. Doomlight le spende tutte se un compagno ha distratto il boss; se no accende uno strato solo e le tacche restano. Senza tacche non si può usare. Harbinger si usa anche in difesa: −45% e una tacca.
+- **Passive:** Presagio contagioso (chi cade lo passa al più vicino che non ce l'ha), Lesto (le sue mosse che non feriscono occupano un posto in meno), Passaparola (nascosta: una reazione passa il presagio attorno).
+- **Evoluzione:** 100 presagi messi, o livello 6; poi il primo élite che compare dal livello 10, o livello 12. Da bozzolo (stadio 2) non si può cavalcare.
+- **Misurato nel duello** (2026-12-28): con un compagno robusto vince quanto gli altri (98-100% scegliendo bene, con 2, 3 e 4 mostri). Con due compagni fragili (furetto e lemure) il 45%, dove il colibrì fa 78% e il tasso 98%: è un mostro che ha bisogno di qualcuno che regga. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
+
+**Le riserve.** Scarabeo, barracuda e sfinge hanno una riserva loro (calore, anelli, sigilli) che si riempie giocando in un certo modo e che le loro firme spendono. Nel duello sono le tacche della linea.
+
+**Lo scarabeo (Bracolo, Fornacio, Gigliofuso; Fuoco e Metallo; nel gioco dal 2026-12-28).** Corre dove brucia, si scalda, e poi sboccia.
+
+- **Vampa**, l'attacco base: una vampata corta tutto attorno, sempre più larga col calore (il doppio a 10).
+- **Calore**, da 0 a 10: sale di uno al secondo accanto a chi brucia, chiunque l'abbia acceso; lontano scende piano. Nel duello fino a 5 tacche: una per ogni giro in cui il boss brucia; ogni tacca rende più forte il suo attacco base.
+- **Heatseeker** (firma, dallo stadio 1, Metallo): piomba su chi brucia di più entro 20, dovunque si miri, beve il fuoco di chi prende e si scalda di uno per ogni fuoco spento, poi resta lì qualche secondo. Se nessuno brucia non parte e non spende niente. Nel duello rompe l'armatura e, preparata, beve la bruciatura del boss (una tacca a strato, fino a 3); in difesa si prende il colpo (−45%).
+- **Fire Lily** (firma, stadio 3, Fuoco): un fiore di fuoco attorno a lui. Spende tutto il calore: a pieno fa il triplo del danno ed è larga il doppio, e chi è preso comincia già a bruciare forte.
+- **Passive:** Corazza rovente (da caldo scotta chi lo tocca), Ci penso io (si prende i colpi degli élite a cui resiste), Goloso (nascosta: toglie uno stato a chi colpisce e la mossa torna pronta).
+- **Evoluzione:** calore pieno 5 volte, o livello 6; poi 150 nemici caduti mentre bruciano vicino a lui, o livello 12.
+
+**Il barracuda (Bobinotto, Silurago, Rotaiodonte; Acqua e Fulmine; nel gioco dal 2026-12-28).** Sta fermo, carica gli anelli e spara dritto.
+
+- **Dardo d'acqua**, l'attacco base: uno schizzo veloce sul più vicino, da lontano, che lascia il segno d'Acqua.
+- **Anelli**, 2, 4 e 5 secondo lo stadio: se ne accende uno ogni 4 secondi stando fermo; finiti, si sposta dove ne prende di più in fila. Nel duello una tacca a giro, due se resta fermo.
+- **Coil Shot** (firma, dallo stadio 1, Fulmine): spende un anello, trapassa tutta la fila e la lascia carica. In difesa −25% e un po' di danno.
+- **Tide Cannon** (firma, stadio 3, Acqua): spende tutti gli anelli in una cannonata che si allarga e scoppia in fondo; ognuno aggiunge danno.
+- **Passive:** Ultimo colpo (speso l'ultimo anello scatta altrove e parte un Coil Shot gratis), Risparmiatore (una raffica corta dà un posto in più alla prossima; nel duello un'azione avanzata si usa al giro dopo), Idea fissa (nascosta: una mossa sola, che non va mai in ricarica).
+- **Evoluzione:** 150 nemici presi con Coil Shot, o livello 6; poi tutti gli anelli accesi 10 volte, o livello 12.
+
+**La sfinge (Scolpino, Arenigma, Erosfinge; Terra e Aria; nel gioco dal 2026-12-28).** Sta vicino al domatore e gli chiede una cosa: se la squadra la fa, lo difende meglio.
+
+- **Scheggia d'arenaria**, l'attacco base: sul nemico più vicino **al domatore**, non a lei.
+- **L'enigma:** una richiesta ogni 25 secondi, con 15 secondi per farla (fermi nel Focus); nel duello una a ogni giro. Chiede solo cose che la squadra sa fare, mai la stessa due volte di fila. Fatto, dà un **sigillo**, al massimo 3; non fatto, non si perde niente.
+- **Gatekeeper** (firma, dallo stadio 1, Terra): per 4 secondi chi entra nel cerchio attorno al domatore diventa di pietra per 2. I sigilli la fanno durare fino a due volte e mezza. Nel duello il domatore prende metà danno per un turno, più uno per sigillo; in difesa −40%, −80% spendendo un sigillo.
+- **Khamsin** (firma, stadio 3, Aria): un vento di sabbia attorno al domatore, che lo segue, spinge via e confonde. Coi tre sigilli è largo il 60% in più e dura il doppio. Nel duello confonde il boss e lo avvicina alla caduta.
+- **Passive:** Domanda doppia (due richieste insieme, una facile e una difficile da due sigilli), Braccio destro (risponde a chi colpisce il domatore), Curioso (nascosta: due reazioni diverse in una raffica danno un posto in più alla prossima).
+- **Evoluzione:** 5 enigmi risolti, o livello 6; poi altri 10, o livello 12.
+
+**Misurato nel duello** (2026-12-28, 3 mostri, livello 12, scegliendo bene): scarabeo con furetto e falena 85%, barracuda con tartaruga e talpa 100%, sfinge con medusa e lemure 98%, i tre insieme 98%. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
+
+**Lo squalo (Martellotto, Turbomaglio, Incudone; Acqua e Metallo; nel gioco dal 2026-12-28).** Prima l'Acqua per caricarsi, poi il Metallo per schiacciare.
+
+- **Testata**, l'attacco base: un colpo di testa lento e forte sul più vicino. Lascia il segno di Metallo e non spende pressione.
+- **Pressione**, da 0 a 5: una ogni 5 secondi (nel duello una a giro), più due a ogni sua mossa d'Acqua. Le mosse di Metallo ne spendono metà, +15% di danno per ognuna.
+- **Pile Driver** (firma, dallo stadio 1, Metallo): spende tutta la pressione, +25% per ognuna.
+- **Full Throttle** (firma, stadio 3, Acqua): +5 di pressione, fino a 10 per 8 secondi (nel duello fino alla fine del giro dopo); i getti spingono e rallentano chi sta dietro. In difesa porta via il bersaglio: −60%.
+- **Passive:** Stesso tubo (anche l'Acqua dei compagni gli dà pressione), Testardo (la seconda mossa sullo stesso nemico gli toglie quella resistenza, per tutti), Sull'incudine (nascosta: a pressione piena il Metallo manda a terra chi è trattenuto).
+- **Evoluzione:** 80 armature rotte, o livello 6; poi 10 Pile Driver a pressione piena, o livello 12.
+
+**Il lombrico (Lombrillo, Vetrolombro, Folgoverme; Fulmine e Terra; nel gioco dal 2026-12-28).** Si carica coi passi del domatore e scarica quando lui si ferma: il contrario del barracuda.
+
+- **Scossetta**, l'attacco base: una scintilla veloce sul più vicino a lui.
+- **Anelli di vetro**, 2, 5 e 9 secondo lo stadio: uno ogni 2 secondi di corsa del domatore, il doppio della strada se è in sella. Nel duello fino a 5, uno a ogni attacco del boss.
+- **Buried Bolt** (firma, dallo stadio 1, Fulmine): li spende tutti, un fulmine da sotto terra per ognuno, sui più vicini.
+- **Glass Quake** (firma, stadio 3, Terra): più forte e più grande con ogni anello acceso, e non li spegne.
+- **Bodyguard** (mossa di corpo, il primo che la sa fare): sta addosso al domatore e gli dimezza il danno. In difesa prende lui il colpo al posto di un altro.
+- **Passive:** Sente tremare (si accende anche quando un nemico va a terra vicino o un compagno atterra), Mal comune (prende metà del colpo che farebbe cadere un compagno), Straordinari (nascosta: usa una mossa ancora in ricarica, poi ricominciano tutte).
+- **Evoluzione:** 20 anelli accesi, o livello 6; poi 60 nemici lasciati carichi con Buried Bolt, o livello 12.
+
+**Il coniglio (Corteccino, Ghignello, Ghignaspina; Natura e Corruzione; nel gioco dal 2026-12-28).** Difende il domatore, ma la sua maschera sorride sempre di più.
+
+- **Spina**, l'attacco base: sul nemico più vicino al domatore.
+- **Sorriso**, da 0 a 5 denti: uno ogni 6 secondi, ogni 3 se ci sono nemici vicino al domatore (nel duello uno a giro, due se il boss l'ha colpito). Ogni dente: +10% alle sue mosse di Corruzione, −6% a quelle di Natura.
+- **Peekaboo** (firma, dallo stadio 1, Natura): salta fuori davanti al domatore e indebolisce chi ha attorno. Chiude il sorriso: più era largo, più prende largo (nel duello, più dura).
+- **Last Laugh** (firma, stadio 3, Corruzione): il sorriso si apre del tutto e ci resta; per un po' la coda punge chi si avvicina al domatore. Nel duello punge il boss a ogni suo attacco, per due turni.
+- **Passive:** Una faccia sola (fino a 2 denti tutte le sue mosse sono di Natura, da 3 di Corruzione), Contagioso (chi cade passa al più vicino lo stato messo da lui), Anch'io (nascosta: ripete gratis la mossa comune di un compagno, se l'ha anche lui).
+- **Evoluzione:** 4 volte il sorriso al massimo, o livello 6; poi 100 nemici corrotti con almeno 3 denti, o livello 12.
+
+**Il leone (Gemmaleo, Soffileo, Tarassaleone; Aria e Natura; nel gioco dal 2026-12-28).** Semina i nemici lontani, il prato si allarga da solo, poi morde.
+
+- **Folata**, l'attacco base: un soffio sul più vicino a lui, da lontano. Non porta via semi.
+- **Semi**, 4, 10 e 15 secondo lo stadio, uno nuovo ogni 2 secondi: ogni sua mossa d'Aria ne lascia uno su ogni nemico che colpisce. Dopo 4 secondi, o se il nemico cade, germoglia: ferisce un po' e lì spunta un **dente di leone**, che dopo 8 secondi soffia due semi sui vicini e sparisce. I fiori nati da quei semi non soffiano più; al massimo 20. Per le mosse che contano le cose sul campo tutto il prato vale come una. Il germoglio è di Natura, ma non lascia il segno e non fa reazione.
+- **Nel duello** fino a 5 tacche, una a giro: una mossa d'Aria ne spende una e pianta un seme, che al giro dopo ferisce e lascia un fiore (al massimo 5).
+- **Make a Wish** (firma, dallo stadio 2, Aria): soffia via tutti i semi, uno a testa, sui nemici più lontani dal domatore, che restano confusi. A criniera piena il domatore recupera il 10% della vita. Se apre la raffica ne partono la metà in più (il suo carattere è Apripista).
+- **Lion's Tooth** (firma, stadio 3, Natura): ogni dente di leone sul campo morde chi ha attorno (al più 5 morsi a testa), indebolisce e sparisce. Senza fiori non parte. Nel duello un morso solo; se un compagno ha logorato il boss, mordono tutti.
+- **Passive:** Basta un soffio (l'Aria di un compagno, o una mossa che sposta, fa soffiare subito i fiori che tocca), Entrata di scena (appena entra dalla riserva lancia gratis la prima delle sue mosse, come a criniera piena), Collezionista (nascosta: tre stati diversi mandano a terra, una volta per nemico).
+- **Evoluzione:** 60 nemici seminati, o livello 6; poi 50 denti di leone, o livello 12.
+
+*Misurato (2026-12-28, livello 12, boss di sempre, 60 duelli per caso, 3 mostri; duelli vinti intervenendo a caso / scegliendo bene, e giri in media scegliendo bene):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Lombrico, colibrì, talpa | 98 / 100% | 5,9 |
+| Squalo, tartaruga, medusa | 92 / 100% | 6,7 |
+| Coniglio, tasso, medusa | 97 / 98% | 7,3 |
+| Leone, colibrì, tartaruga | 72 / 92% | 7,3 |
+| I quattro insieme (Stratega, 40 duelli) | 83 / 95% | 7,5 |
+
+Sono i numeri del primo gruppo (85-100%): non è stato toccato niente. Il leone è quello che perdona meno, perché i suoi compagni sono fragili e il suo danno arriva un giro dopo.
+
+**Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
+
 ### Il roster di prima (tolto dal gioco il 2026-12-03)
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
@@ -749,7 +854,7 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 ## Il boss: duello a turni
 
-*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo** (dal 2026-12-23 no: ci si difende con gli **interventi** dei mostri, e il tasto resta solo sul domatore in due casi); **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
+*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo** (dal 2026-12-23 no: ci si difende con gli **interventi** dei mostri, e dal 2026-12-29 il tasto non c'è più nemmeno sul domatore); **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
 
 **Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, il boss, enorme, a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
 
@@ -793,10 +898,10 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 Mentre si sceglie, il boss tiene la posa del colpo che sta per fare, col braccio che poi colpisce, e quella mano si accende di rosso. **I colpi dati col corpo li fa il modello, mai un disegno in pixel** ("non voglio effetti pixelati così sugli attacchi fisici"): attorno ci sono solo schegge e polvere.
 
-**Il tasto a tempo, solo sul domatore e solo in due casi.** Un anello si stringe su di lui: Spazio quando si chiude.
+**Niente da premere a tempo, mai.** *Deciso da Davide il 2026-12-29: "abbiamo tolto i qte", "togli il tasto ovunque". Prima un anello si stringeva sul domatore in due casi, questi:*
 
-- **Ultima salvezza**, una volta per duello: il colpo che lo ucciderebbe lo lascia con 1 di vita. Fuori tempo è sconfitta.
-- **L'attacco speciale del boss:** un colpo solo, enorme, da metà della vita massima del domatore; a tempo ne passa un quarto. Arriva quando il boss scende sotto metà vita e poi ogni 3 suoi turni. Si vede un turno prima, e se il boss va a terra lo perde. Un intervento può al massimo dimezzarlo.
+- **Ultima salvezza**, una volta per duello: il colpo che lo ucciderebbe lo lascia con 1 di vita e il resto dell'attacco non gli fa niente. Scatta da sola, contro ogni attacco, anche quello speciale; la carta lo dice prima di scegliere. La medusa pronta viene prima.
+- **L'attacco speciale del boss:** un colpo solo, enorme, da metà della vita massima del domatore. Arriva quando il boss scende sotto metà vita e poi ogni 3 suoi turni. Si vede un turno prima, e se il boss va a terra lo perde. Un intervento può al massimo dimezzarlo. Con la vena degli occhi spezzata fa circa un quarto in meno (confermato da Davide il 2026-12-29).
 
 **Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza riempie di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
 
@@ -922,7 +1027,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
 **Da decidere:**
 
-- [ ] Cosa fa di preciso la reazione del domatore, e che rapporto ha col tasto a tempo (ultima salvezza e attacco speciale).
+- [ ] Cosa fa di preciso la reazione del domatore (senza niente da premere a tempo: Davide, 2026-12-29).
 - [x] Se gli ordini usano gli stessi PA dei mostri o un'energia a parte: gli stessi PA (Davide, 2026-12-24). Nelle prove non era uscito un vincitore: è una scelta di design, perché un ordine deve costare una rinuncia.
 - [ ] Quanto deve valere ogni ordine ora che costa un'azione, a partire da Concentrati.
 - [ ] La guardia è il pezzo più debole: tenere fermo un mostro non rende mai chiaramente più che farlo agire. Provato e non aggiunto: chi fa la guardia prepara il round dopo. *Rimisurato il 2026-12-25 nel gioco vero: con 3 mostri, tenerne fermo uno a ogni round vale come farlo agire (98% e 98%); con 2 è molto peggio (65% contro 96%).*
@@ -996,11 +1101,11 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 **La regia.** *Progetto approvato da Davide il 2026-12-22 (`PIANO_REGIA_DUELLO.md`, passi G1-G6). Durate e misure sono segnaposto, in `data/config/duel_stage.tres` e `duel_hud.tres`.* Il duello è una scena, non un elenco di numeri: guardando un fotogramma si deve capire chi agisce, chi è il bersaglio e quanto è lontano il boss.
 
 - **Il luogo.** Una radura di notte, con la luna dietro al boss. La squadra sta ad arco davanti al domatore, sempre a sinistra, e il boss lontano a destra, con terreno vuoto in mezzo. **Nessuno cambia mai posto** (Davide, 2026-12-23): chi ha la parola lo dicono il cerchio di luce sotto di lui, il filo che parte dal domatore e la camera. Fa eccezione chi interviene, che va davanti al compagno e poi torna.
-- **La camera** si muove sempre mentre si sceglie e cambia inquadratura secondo chi agisce. **È ferma mentre arrivano i colpi del boss:** quando c'è un anello, niente deve rendere più difficile leggerlo.
+- **La camera** si muove sempre mentre si sceglie e cambia inquadratura secondo chi agisce.
 - **La schermata.** Le mosse sono un ventaglio accanto al mostro di turno: grande quella scelta, a strisce le altre. Le informazioni ci sono tutte, e niente copre gli occhi del boss.
 - **Le mosse** si giocano con sei coreografie (assalto, salto, tiro, dal cielo, posa, sostegno). Numeri, barre e suoni arrivano all'impatto. Una mossa buona (debolezza, reazione, mossa che chiude) ha camera più vicina e un attimo di fermo.
 - **I momenti forti** hanno una scena loro: entrata del boss, CHIUDE! e All-Out col taglio a tutto schermo, attacco speciale del boss, ultima salvezza, KO, medusa che salva, boss a terra, metà vita (il cielo diventa rosso e ci resta), vittoria e sconfitta.
-- **Quanto durano, al massimo:** attacco base 0,9 s, mossa 1,3 s, mossa buona 1,8 s, CHIUDE! e All-Out 4 s, entrata 3 s. Invio salta l'entrata e, tenuto premuto, fa correre le scene tre volte più veloci, mai mentre un anello si stringe.
+- **Quanto durano, al massimo:** attacco base 0,9 s, mossa 1,3 s, mossa buona 1,8 s, CHIUDE! e All-Out 4 s, entrata 3 s. Invio salta l'entrata e, tenuto premuto, fa correre le scene tre volte più veloci.
 - **Scena viva** (2026-12-23). Ogni intervento ha la sua scena. Mentre si sceglie il boss minaccia chi ha nel mirino; i mostri gioiscono, si ritraggono, sono stanchi quando hanno poca vita. Il menu nasce dal mostro, col bordo del suo elemento.
 - **Lampi, scosse e rallentatore** si possono abbassare fino a zero nei dati, e non c'è mai più di un lampo a tutto schermo ogni mezzo secondo.
 
@@ -1025,7 +1130,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 - **A metà vita, nel duello,** la faccia gli si apre in due e resta così.
 - **Quando perde: "Esce e svanisce".** Le braccia si spezzano una alla volta, la massa scivola fuori dalla gabbia e si disfa, gli occhi si spengono uno a uno, per ultimi quelli del volto. Resta il corpo vuoto.
 
-**Il Padrone** (Corruzione e Fuoco, al posto di Rampasso nella brughiera; Davide, 2026-12-28). Una bestia che porta addosso la faccia, il cappotto e la sciarpa del suo padrone. All'inizio sta dritto e composto; a metà vita la faccia si strappa e va a quattro zampe. La sua regola è **Il buio**: un giro sì e uno no dal secondo, e sempre sotto metà vita, il primo attacco normale del turno arriva a luce spenta. Prima guarda tutti, e si ferma più a lungo su chi colpirà: scegli chi interviene e chi coprire.
+**Il Padrone** (Corruzione e Fuoco, al posto di Rampasso nella brughiera; Davide, 2026-12-28). Una bestia che porta addosso la faccia, il cappotto e la sciarpa del suo padrone. All'inizio sta dritto e composto; a metà vita la faccia si strappa e va a quattro zampe. La sua regola è **Il buio**: un giro sì e uno no dal secondo, e sempre sotto metà vita, il primo attacco normale del turno arriva a luce spenta. Prima guarda tutti, e si ferma più a lungo su chi colpirà: scegli chi interviene e chi coprire. Il suo attacco speciale (Davide, 2026-12-29: "Costruisci lo speciale", "Ti porta via"): un turno prima posa la zampa sulla testa del domatore e se lo porta dalla sua parte della radura, lontano dalla squadra; ci resta per tutto il giro. Se il boss va a terra è libero; se no gli apre la bocca davanti e morde. Quando arriva e quanto toglie sono le regole di ogni attacco speciale.
 
 ## Level-up
 
@@ -1260,12 +1365,12 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Boss (2026-12-19/21):**
 
-- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19; dal 2026-12-23 con gli interventi, vedi sotto). Vedi Il boss: duello a turni.
+- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19; dal 2026-12-23 con gli interventi, vedi sotto; dal 2026-12-29 niente tasto, mai). Vedi Il boss: duello a turni.
 - Il progetto del duello (`PIANO_BOSS.md`) approvato da Davide il 2026-12-19; costruito nei passi D1-D5. Scelte prese da Claude durante la costruzione, tutte segnaposto: due tasti in difesa (parata e schivata), un errore costa solo quel colpo, contrattacco, Squilibrio da 5 che si allunga, abbinamenti reazione-effetto, sei famiglie delle mosse, Focus come moneta, vita del boss di prova.
 - **Ogni mossa funziona in due modi (Davide, 2026-12-21/22):** una versione per l'orda e una per il duello, per tutte le 90 mosse, che sfruttano gli stati e le meccaniche delle linee; nel duello si sceglie anche chi agisce. Vedi Il boss: duello a turni.
 - **La regia del duello (Davide, 2026-12-22):** la camera del duello "mi sembra molto noiosa"; voleva più movimento, più pathos, un layout "un po' alla Persona 5 ma mantenendo lo stile del gioco", una distanza chiara fra squadra e boss e il domatore visibile. Progetto approvato in `PIANO_REGIA_DUELLO.md`, passi G1-G6. Regole e numeri del duello non cambiano. Vedi Il boss: duello a turni, "La regia". Il disegno del domatore è una sagoma provvisoria.
 - **Il domatore agisce nel duello (Davide, 2026-12-23):** "vorrei che anche il domatore potesse fare qualcosa": un ordine per giro, uno diverso per ogni classe. Scelte di Claude da confermare: il turno passa da solo se nessun ordine serve; "Tutti insieme" a +50% e boss a 2000 di vita, dalle misure. "Stesso elemento" era debole: dal 2026-12-23 la mossa che lo usa non costa Focus (approvato da Davide).
-- **Interventi al posto del tasto a tempo (Davide, 2026-12-23):** il boss "tende a far fuori per primo i mostri", e a difenderli sono le mosse dei compagni; "non voglio i qte sui mostri, al massimo raramente sul domatore per evitare di venir obliterato". Cambia tre decisioni di prima: un attacco su tre sui mostri (2026-12-19) diventa tre su quattro; il tasto a tempo per ogni colpo (2026-12-19) resta solo sul domatore, per l'ultima salvezza e l'attacco speciale; il KO "raro ma possibile" (2026-12-21) vale ancora nella partita, nel duello è più frequente per chi si difende male. Scelte di Claude da confermare: i numeri, l'attacco speciale, la forza del boss secondo quanti mostri ci sono (4, 7, 10). Vedi Il boss: duello a turni, "Gli interventi".
+- **Interventi al posto del tasto a tempo (Davide, 2026-12-23):** il boss "tende a far fuori per primo i mostri", e a difenderli sono le mosse dei compagni; "non voglio i qte sui mostri, al massimo raramente sul domatore per evitare di venir obliterato". Cambia tre decisioni di prima: un attacco su tre sui mostri (2026-12-19) diventa tre su quattro; il tasto a tempo per ogni colpo (2026-12-19) resta solo sul domatore, per l'ultima salvezza e l'attacco speciale; il KO "raro ma possibile" (2026-12-21) vale ancora nella partita, nel duello è più frequente per chi si difende male. Scelte di Claude da confermare: i numeri, l'attacco speciale, la forza del boss secondo quanti mostri ci sono (4, 7, 10). Vedi Il boss: duello a turni, "Gli interventi". *Dal 2026-12-29 il tasto è tolto anche sul domatore: "togli il tasto ovunque".*
 - Dalla partita si arriva al duello con un cambio di scena; dopo il duello si riparte con una partita nuova e la stessa squadra.
 
 **Mosse (2026-12-03):**
@@ -1327,4 +1432,5 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Le mosse a due scheletri, seconda serie (Davide, 2026-12-28):** otto mosse nuove, una per elemento, e cinque di oggi che non erano altro che un numero. Regole in Mosse, statistiche e crescita, "Le mosse a due scheletri, seconda serie".
 - **I segni a terra dei colpi in arrivo (Davide, 2026-12-28):** scelti fra sei proposte viste in partita. Boss nella tana: buio a puntini, brace che avanza e crepe che si aprono, col bordo a crepa sottile. Élite: solo il buio e la brace, col bordo che è una luce sfumata. Trappole dei luoghi e fulmini: "qualcosa di più sobrio", un velo leggero. Il bordo "deve essere chiaro ma non per forza così marcato". Rosso se colpisce il domatore, verde se no. Misure, tempi e danni non cambiano; mira nel Focus e duello restano com'erano.
 - **Lo smalto è lo stile dell'interfaccia (Davide, 2026-12-28):** provato e approvato un passo alla volta (S1-S7). Cambia due decisioni di prima: il radar passa da sinistra a destra, e la striscia bassa al centro non c'è più. Sue le scelte: la dose "in equilibrio", lo schermo che respira, il radar più grande, l'All-Out come barra gialla sotto il Focus, gli avvisi come notifiche che si possono chiudere, le parole grandi di smalto. Vedi Interfaccia: lo smalto.
+- **I frutti che cambiano l'attacco base (Davide, 2026-12-28):** "tipo le lacrime di Isaac": ogni frutto dà una proprietà all'attacco base che il mostro ha già, e le proprietà si sommano; nel duello ha un altro effetto. Sono un'altra famiglia rispetto ai frutti delle MT: li mangia chiunque, si trovano solo sugli alberi, un mostro ne tiene 2, 3 e 3 secondo lo stadio. Eccezione alla regola degli stati: un frutto può farli dare anche all'attacco base (Pomodorosso, bruciatura). Reazioni e knockdown restano solo alle mosse. Progetto in `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`; nel gioco non c'è ancora niente.
 - **Il Padrone, il secondo boss in 3D (Davide, 2026-12-28):** "Scene ok, mettilo", poi "colpi ok unisci". Prende il posto di Rampasso nel sorteggio della brughiera; nell'arena resta L'ultimo domatore. "Deve solo far paura": non imita il domatore. Regole in Il boss: duello a turni, "Il Padrone".

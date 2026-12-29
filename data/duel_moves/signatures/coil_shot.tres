@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/coil_shot_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.25
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 8.0
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 15
+count = -1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Gli spara mentre attacca: −25%, 8 danni. Spende un anello."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+opening = ExtResource("opening")
+act = 3
+text = "Spende un anello: ferisce il boss e gli lascia una carica, che scatta al colpo dopo."
+note = "lascia una carica"
+damage = 15.0
+notch_spend = 1
+notch_needs = 1
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.16)

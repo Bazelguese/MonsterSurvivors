@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "riddles": _check_riddles, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -471,6 +471,62 @@ func _check_interlocks() -> void:
 			await _settle(90)
 
 
+# La sfinge al primo posto, con le sue mosse; gli altri sono quelli di sempre.
+func _with_sphinx(count: int, twice: bool) -> DuelSetup:
+	var setup: DuelSetup = _squad(count)
+	var line: MonsterData = load("res://data/monsters/sfinge.tres")
+	var moves: Array[TechniqueData] = []
+	for file: String in ["signatures/gatekeeper", "signatures/khamsin", "earth/tremor", "earth/rampart"]:
+		moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+	setup.fighters[0].monster = line
+	setup.fighters[0].stage = 3
+	setup.fighters[0].moves = moves
+	setup.fighters[0].passive = load("res://data/passives/domanda_doppia.tres") if twice else null
+	return setup
+
+
+# Gli enigmi della sfinge: la domanda si legge accanto al boss, la carta giusta lo dice, e
+# risolto c'è la scritta. Ogni domanda, da sola e con quella difficile, anche col boss Sfinge.
+func _check_riddles() -> void:
+	var before: BossData = DuelGate.practice_boss
+	_orders_on(true)
+	var config: RiddleConfig = load("res://data/config/riddles.tres")
+	var water: TypeData = load("res://data/types/lightning.tres")
+	for count: int in [1, 2, 3, 4]:
+		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % ("sfinge" if count == 3 else "lombrico"))
+		await _open(_with_sphinx(count, true))
+		var hard: RiddleAsk = RiddleAsk.new(config.list.filter(func(one: RiddleData) -> bool: return one.kind == RiddleData.Kind.STAGGER)[0], 2)
+		for one: RiddleData in config.list:
+			if not one.in_duel:
+				continue
+			var who: String = "enigma \"%s\", %d mostri" % [one.short_text, count]
+			var ask: RiddleAsk = RiddleAsk.new(one, 1, water)
+			_duel._riddles._asks[0] = [ask, hard]
+			_duel._riddles._tell(0)
+			await _settle()
+			_reads(who, "Domanda: %s" % ask.short_text(), "chips")
+			_reads("%s: la seconda" % who, "oppure: %s" % hard.short_text(), "chips")
+			_all_inside(who)
+			_check_places(who)
+			_apart("chips", who)
+		_duel._riddles._asks[0] = [RiddleAsk.new(config.list.filter(func(one: RiddleData) -> bool: return one.kind == RiddleData.Kind.HARMLESS)[0], 1)]
+		_duel._riddles._tell(0)
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		_press(&"move_down")
+		_duel._offer()
+		await _settle()
+		_reads("%d mostri: la carta di Gatekeeper lo dice" % count, "risponde a Erosfinge: +1", "fan")
+		_all_inside("%d mostri, la carta" % count)
+		_duel.riddle_solved.emit(0, 2)
+		await _settle(8)
+		_check("%d mostri: la scritta quando è risolto" % count, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "ENIGMA RISOLTO: +2 sigilli"))
+		for box: Rect2 in _hud.popup_rects():
+			_check("%d mostri: sta nello schermo" % count, SCREEN.encloses(box), str(box))
+	_orders_on(false)
+	DuelGate.practice_boss = before
+
+
 # Le 28 reazioni: il foglietto dice nome, cosa succede e prezzo, con uno e con due segni sul
 # boss, e quando la reazione scatta la scritta sta nello schermo.
 func _check_reactions() -> void:
@@ -869,6 +925,11 @@ func _check_class_notes() -> void:
 		await _open(setup)
 		_duel._moves.prepared[1] = move.duel.opening
 		_duel._acted[1] = 1
+		# Doomlight vuole dei presagi: li ha la falena.
+		if move.fulfils_omens:
+			_duel._lines.hold(0, [(load("res://data/monsters/falena.tres") as MonsterData).duel_line, 3, 0])
+		# E Lion's Tooth dei denti di leone.
+		_duel._moves.flowers = 2
 		_duel.on_fighter_picked(0)
 		_duel._offer()
 		await _go_near()
@@ -1193,9 +1254,96 @@ func _check_passives() -> void:
 	_orders_on(false)
 
 
+# --- I frutti dell'attacco base ---
+
+# La squadra, coi frutti names (maturi) mangiati dal primo.
+func _with_fruits(count: int, names: Array, monster: String = "") -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)])
+	var fighter: DuelFighter = setup.fighters[0].duplicate() as DuelFighter
+	if monster != "":
+		fighter.monster = load("res://data/monsters/%s.tres" % monster)
+	fighter.stage = 3
+	fighter.life = -1.0
+	fighter.fruits = []
+	for name: String in names:
+		fighter.fruits.append(load("res://data/fruits/%s.tres" % name))
+	fighter.ripe = fighter.fruits.duplicate()
+	setup.fighters[0] = fighter
+	return setup
+
+
+# Le frasi più lunghe che tre frutti possono scrivere sulla carta dell'attacco base.
+const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"], ["mirtilotto", "ciliegemelle", "concedro"], ["avvocado", "fantasmango", "mangostanco"], ["kumquattro", "trottoliva", "carambolata"], ["pompelmotore", "fragolosa", "pesca_grossa"], ["dattilografo", "ventananas", "avvocado"],
+	["nocciolo_duro", "ribrezzo", "inchiodurian"], ["limalimone", "tamarapido", "dominespola"], ["lamponembo", "melagranata", "corazzucca"], ["semelone", "succhiamora", "scivolanana"], ["trapera", "coccolpo", "fiacco_india"], ["melontano", "camamelonte", "macedonia"]]
+## Quello che esce dalla Macedonia matura: le due frasi più lunghe.
+const LONG_SURPRISES: Array = ["trapera", "nocciolo_duro"]
+
+
+func _check_fruits() -> void:
+	_orders_on(true)
+	# --part=k/n ne fa una parte: insieme, in quattro, ci stanno in un minuto.
+	var part_of: PackedStringArray = PackedStringArray(["1", "1"])
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--part="):
+			part_of = option.trim_prefix("--part=").split("/")
+	for case: int in range(part_of[0].to_int() - 1, LONG_FRUITS.size() * 4, part_of[1].to_int()):
+		for count: int in [case % 4 + 1]:
+			var names: Array = LONG_FRUITS[case / 4]
+			var who: String = "%s, %d mostri" % [", ".join(names), count]
+			await _open(_with_fruits(count, names))
+			# Col boss messo male e il mostro ferito scrivono tutto quello che possono.
+			_duel._states.apply(TypeData.ElementState.WEAKENED)
+			_duel._down = names.has("coccolpo")
+			if names.has("succhiamora"):
+				_duel._life[0] *= 0.5
+			if names.has("macedonia"):
+				_duel._fruits._surprises[_duel._setup.fighters[0]] = LONG_SURPRISES.map(func(name: String) -> FruitData: return load("res://data/fruits/%s.tres" % name))
+			_duel._offer()
+			await _settle(3)
+			await _go_near()
+			while _hud.state.cursor != 1:
+				_press(&"move_down")
+			await _settle()
+			_reads("%s, voce non scelta" % who, "frutti", "fan")
+			_check_places("%s, voce non scelta" % who)
+			while _hud.state.cursor != 0:
+				_press(&"move_up")
+			await _settle()
+			for part: String in _duel._fruits.note(0).split(" · "):
+				_reads(who, part, "fan")
+			_check_places(who)
+			_all_inside(who)
+	if part_of[0] != part_of[1]:
+		_orders_on(false)
+		return
+	# Quello che hanno fatto al boss si legge nei suoi foglietti.
+	await _open(_with_fruits(3, ["nocciolo_duro", "inchiodurian"]))
+	_duel._fruits._tally(0).attacks = 1
+	_duel._fruits.struck(0, 10, true)
+	await _settle(3)
+	_reads("Nocciolo duro", "2 colpi in meno", "chips")
+	_reads("Inchiodurian", "attacca solo Ciclomeda", "chips")
+	_all_inside("i foglietti dei frutti")
+	# Chi scrive sulla carta anche la meccanica della sua linea.
+	for monster: String in ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
+		await _open(_with_fruits(3, LONG_FRUITS[0], monster))
+		await _go_near()
+		while _hud.state.cursor != 0:
+			_press(&"move_up")
+		await _settle()
+		for part: String in _duel._fruits.note(0).split(" · "):
+			_reads(monster, part, "fan")
+		_check_places(monster)
+		_all_inside(monster)
+	_hud.on_fruit_worked(0, load("res://data/fruits/pomodorosso.tres"), "bruciatura")
+	await _settle(2)
+	_all_inside("l'avviso di un frutto")
+	_orders_on(false)
+
+
 func _every_passive() -> Array[PassiveData]:
 	var out: Array[PassiveData] = []
-	for file: String in ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
+	for file: String in RosterLines.files():
 		out.append_array((load("res://data/monsters/%s.tres" % file) as MonsterData).all_passives())
 	return out
 
@@ -1900,6 +2048,18 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		await _save(file)
 		return
+	if moment.begins_with("riddle"):
+		# riddle3: la carta di Gatekeeper da vicino; riddlewide3: la vista generale.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		await _open(_with_sphinx(moment.right(1).to_int(), true))
+		if not moment.begins_with("riddlewide"):
+			_duel.on_fighter_picked(0)
+			await _go_near()
+			_press(&"move_down")
+		await _settle(60)
+		await _save(file)
+		return
 	if moment.begins_with("lock"):
 		# lock3: la carta di una mossa con due incastri; lockpop3: la scritta quando scatta.
 		RenderingServer.render_loop_enabled = false
@@ -1940,6 +2100,16 @@ func _take_shots(moment: String, file: String) -> void:
 			_duel.reaction_worked.emit(which, which.told, false)
 			await _settle(14)
 		await _save(file)
+		return
+	if moment.begins_with("fruit"):
+		# fruit1 … fruit4: la carta dell'attacco base di chi ha mangiato tre frutti.
+		_orders_on(true)
+		await _open(_with_fruits(moment.right(1).to_int(), LONG_FRUITS[0]))
+		await _go_near()
+		while _hud.state.cursor != 0:
+			_press(&"move_up")
+		await _settle(60)
+		get_viewport().get_texture().get_image().save_png(file)
 		return
 	if moment.begins_with("pas"):
 		# pasnear, pasdig, pasguard, passolo e il numero di mostri.

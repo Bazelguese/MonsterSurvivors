@@ -128,6 +128,11 @@ func take_back() -> void:
 			weakened_share = minf(weakened_share, 1.0 - seen["weak"])
 
 
+## Gli stati che finiscono col giro, non quando agiscono.
+static func lasts_rounds(state: int) -> bool:
+	return state in [TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED]
+
+
 ## Quanto è forte lo stato, per l'Affinità di chi l'ha lasciato (1 = come sempre).
 func power_of(state: int) -> float:
 	return _powers.get(state, 1.0)
@@ -253,6 +258,25 @@ func extend(state: int) -> void:
 			if not is_endless(state):
 				until[state] = (until[state] as int) + 1
 	_note(state)
+
+
+## Quanti stati si possono ancora allungare.
+func can_extend() -> int:
+	return NAMES.keys().filter(_extendable).size()
+
+
+func _extendable(state: int) -> bool:
+	if state == TypeData.ElementState.CHARGED and count(state) >= maxi(config.charged_max, 1):
+		return false
+	return state != STUNNED and has(state) and not _extended.has(state) and not is_endless(state)
+
+
+## Allunga i primi count che può. Dice quanti.
+func extend_some(count: int) -> int:
+	var chosen: Array = NAMES.keys().filter(_extendable).slice(0, count)
+	for state: int in chosen:
+		extend(state)
+	return chosen.size()
 
 
 func extend_all() -> void:

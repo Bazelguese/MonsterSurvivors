@@ -10,7 +10,7 @@ const FURETTO: String = "furetto_mascherato"
 const COLIBRI: String = "colibri_vortice"
 const TARTARUGA: String = "tartaruga_cyborg"
 const TASSO: String = "tasso_occhi"
-const ALL: PackedStringArray = [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO]
+var _all: PackedStringArray = RosterLines.files()
 
 var _outside: Array[DuelFighter] = []
 var _lightning: TypeData = load("res://data/types/lightning.tres")
@@ -57,7 +57,7 @@ func _ready() -> void:
 # --- Attrezzi ---
 
 func _passive_of(effect: Effect) -> PassiveData:
-	for title: String in ALL:
+	for title: String in _all:
 		for passive: PassiveData in (load("res://data/monsters/%s.tres" % title) as MonsterData).all_passives():
 			if passive.effect == effect:
 				return passive
@@ -175,7 +175,7 @@ func _knock_down() -> void:
 func _check_passive_data() -> void:
 	var seen: Array[int] = []
 	var texts: bool = true
-	for title: String in ALL:
+	for title: String in _all:
 		var all: Array[PassiveData] = (load("res://data/monsters/%s.tres" % title) as MonsterData).all_passives()
 		_same(all.size(), 3, "%s: passive" % title)
 		for passive: PassiveData in all:
@@ -633,7 +633,7 @@ func _check_debt() -> void:
 
 
 func _check_fallen() -> void:
-	for title: String in ALL:
+	for title: String in _all:
 		for passive: PassiveData in (load("res://data/monsters/%s.tres" % title) as MonsterData).all_passives():
 			_play([_with(title, passive.effect), _plain(FURETTO), _plain(LEMURE)])
 			_kill(0)
@@ -666,7 +666,7 @@ func _check_gate() -> void:
 
 # Una squadra a caso: mostri, mosse e passive (senza passive se plain).
 func _any_fighters(count: int, plain: bool) -> Array:
-	var titles: Array = Array(ALL)
+	var titles: Array = Array(_all)
 	titles.shuffle()
 	var out: Array = []
 	for title: String in titles.slice(0, count):
@@ -713,14 +713,13 @@ func _check_random() -> void:
 						var after: PackedFloat32Array = _duel._all_life()
 						for i: int in after.size():
 							var promised: float = maxf(before[i] - (said.losses.get(i, 0) as int) + (said.heals.get(i, 0) as int), 0.0)
-							if absf(after[i] - promised) > 2.0 and said.rescuer < 0 and not (i == 0 and _count("tamer_ring_started") > 0):
+							if absf(after[i] - promised) > 2.0 and said.rescuer < 0:
 								wrong.append("%s: bersaglio %d, resta %d invece di %d" % [where, i, after[i], promised])
 					var rows: Array[DuelInterventions.Row] = _last("interventions_offered")[1]
 					var chosen: int = randi_range(0, rows.size() - 1)
 					said = rows[chosen].outcome if rows[chosen].usable else null
 					before = _duel._all_life()
 					where = "%s contro %s" % [rows[chosen].title, _duel._attack.display_name]
-					_events.erase("tamer_ring_started")
 				elif _turn() == DuelSystem.Side.PLAYER:
 					said = null
 				if _duel._state == State.INTERVENING:

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+rounds = 1
+damage = 1.6
+duel_amount = 2.0
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+rounds = 2
+damage = 1.4
+duel_amount = 2.5
+
+[resource]
+script = ExtResource("1")
+display_name = "Ananascosto"
+horde_text = "spariscono e riappaiono su un nemico"
+duel_text = "danno doppio se nel giro prima non ha agito"
+part = 2
+page = 2
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+road = 6
+duel = 21

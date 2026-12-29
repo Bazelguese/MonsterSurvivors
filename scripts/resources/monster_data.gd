@@ -31,7 +31,11 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## ferma per lure_seconds e accende l'esca-luce: i nemici entro lure_radius da
 ## lei (non i terrorizzati, che ne scappano) vengono tirati verso di lei a
 ## lure_pull_speed (tartaruga, stadio 3: Luce esca).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT }
+## FOLLOW_FIRE: come WALK_TO_HORDE, ma va dove bruciano più nemici; se non brucia
+## nessuno, verso il gruppo più fitto (scarabeo).
+## CANNON: come PATROL_EDGE, ma finché ha qualcosa nella riserva (gauge) sta fermo nel
+## mondo; finita, va sul lato dove i nemici sono di più e più in fila (barracuda).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT, FOLLOW_FIRE, CANNON }
 ## Le 10 statistiche (DESIGN.md, "I mostri"). Le aggiunte (vita dei mostri,
 ## 2026-12-19; Affinità, 2026-12-26) sono in fondo, così i numeri delle altre
 ## nei file non cambiano.
@@ -70,7 +74,10 @@ const STAT_EFFECTS: PackedStringArray = [
 ## vicino: ognuno è un piccolo cerchio attorno a lui (tasso, graffi rapidi).
 ## TRAIL: nessun colpo; mentre si muove lascia a terra una scia che resta
 ## base_trail_seconds e punge chi ci passa sopra (lumaca, scia di rovi).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL }
+## GLANCE: guarda da lontano un nemico solo, il più vicino fra quelli che hanno meno
+## presagi, e gliene lascia uno (falena, Occhiata).
+## SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro (sfinge).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -148,6 +155,10 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var base_trail_step: float = 0.0
 ## BOUNCING: quante volte rimbalza dopo il primo nemico colpito.
 @export var base_attack_bounces: int = 0
+## Frutti: il suo attacco quando si stacca da lui e vola (vuoto = non può mangiarne), e quanti ne
+## tiene a ogni stadio.
+@export var base_shot: BaseShotData
+@export var fruit_slots: PackedInt32Array = [2, 3, 3]
 ## CONE: apertura del cono, in gradi.
 @export var base_attack_angle_degrees: float = 0.0
 ## Batteria (lemure): ogni attacco base lanciato la carica di 1; dopo
@@ -238,6 +249,18 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var burrow_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 @export var burrow_glow_size: float = 0.0
 @export var burrow_glow_strength: float = 0.0
+
+@export_group("Riserva")
+## La riserva delle linee entrate dopo le prime otto (calore, anelli, sigilli). Vuoto = non
+## ce l'ha.
+@export var gauge: GaugeData
+
+@export_group("Presagio")
+## Il presagio (falena): i suoi sguardi lasciano un occhio rosa sopra la testa di chi
+## guardano. Si somma fino a omen_max sullo stesso nemico, omen_elite_max su un élite (0 =
+## il mostro non ce l'ha). Doomlight li fa avverare.
+@export var omen_max: int = 0
+@export var omen_elite_max: int = 0
 
 @export_group("Medusa immortale")
 ## La medusa immortale (medusa, MOSSE.md sezione 8; passo M18): dallo stadio
@@ -394,6 +417,30 @@ func elements() -> Array[TypeData]:
 	if secondary_type != null and secondary_type != primary_type:
 		list.append(secondary_type)
 	return list
+
+
+## Come si leggono i suoi elementi: "Corruzione e Fuoco".
+func element_words() -> String:
+	return " e ".join(elements().map(func(element: TypeData) -> String: return element.display_name))
+
+
+## Chi ha due elementi sceglie, quando entra in squadra, quale usare per Assalto e Stuzzica
+## (le mosse con owner_element). È una scelta della partita, non un dato: non si salva.
+var _own_element: TypeData = null
+
+
+func own_element() -> TypeData:
+	return _own_element if elements().has(_own_element) else primary_type
+
+
+func has_two_elements() -> bool:
+	return elements().size() > 1
+
+
+## Passa all'altro elemento.
+func turn_own_element() -> void:
+	var all: Array[TypeData] = elements()
+	_own_element = all[posmod(all.find(own_element()) + 1, all.size())] if not all.is_empty() else null
 
 
 ## Il nome del mostro allo stadio stage (0 = il primo): per i mostri con gli

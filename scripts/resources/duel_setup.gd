@@ -35,9 +35,9 @@ var opens_on_eyes: bool = false
 var last_frame: Texture2D
 ## Quanti colpi di Squilibrio ha già preso, appena è in piedi (le roccaforti liberate).
 @export var boss_notches: int = 0
-## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere
-## (la vena degli occhi, mappa delle zone; altrove 1).
-@export var ring_ease: float = 1.0
+## Quanto è più debole l'attacco speciale del boss: il danno si divide per questo (la vena
+## degli occhi, mappa delle zone; altrove 1).
+@export var special_ease: float = 1.0
 ## Le altre vene spezzate: l'elemento a cui il boss non resiste più (vena del guscio), se
 ## sotto metà vita resta agli attacchi di prima (collera), se salta il primo turno in cui
 ## attaccherebbe (sonno).

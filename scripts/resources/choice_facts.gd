@@ -63,15 +63,20 @@ func summary() -> String:
 	return " | ".join(parts)
 
 
-## La frase di una mossa senza i pezzi "Danno 12" e "ricarica 7 s" (separati
-## da " · "): sulla scheda quei due numeri stanno già nelle righe del foglietto.
+## La frase di una mossa senza i pezzi "Danno 12" e "ricarica 7 s" (separati da " · "): sulla
+## scheda quei numeri stanno già nelle righe del foglietto. "4 al secondo" va via solo se la mossa
+## non fa anche un danno subito: allora nella riga c'è quello, e il secondo lo dice la frase.
 static func without_numbers(sentence: String) -> String:
 	var kept: PackedStringArray = PackedStringArray()
+	var hits: bool = false
 	for piece: String in sentence.split(" · "):
 		var words: PackedStringArray = piece.strip_edges().split(" ")
 		if words.size() == 2 and words[0] == "Danno" and words[1].is_valid_float():
+			hits = true
 			continue
 		if words.size() == 3 and words[0] == "ricarica" and words[1].is_valid_float() and words[2] == "s":
+			continue
+		if words.size() == 3 and words[1] == "al" and words[2] == "secondo" and words[0].is_valid_float() and not hits:
 			continue
 		kept.append(piece.strip_edges())
 	# Tolto il primo pezzo, la frase ricomincia con la maiuscola.

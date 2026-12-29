@@ -67,11 +67,11 @@ func tag() -> String:
 			return "in riserva"
 		Where.AWAY:
 			return "via"
-	return "%s, %d" % [element().display_name, level]
+	return "%s, %d" % [data.element_words(), level]
 
 
 func lead() -> String:
-	return "%s, livello %d. Vita %d su %d" % [element().display_name, level, ceili(life), ceili(max_life)]
+	return "%s, %s %d. Vita %d su %d" % [data.element_words(), "liv." if data.has_two_elements() else "livello", level, ceili(life), ceili(max_life)]
 
 
 ## Dov'è, se non è in campo in piedi ("" = lo è).
@@ -96,7 +96,7 @@ static func numbers(move: Move) -> String:
 
 ## Cosa fa, senza i numeri che stanno di fianco, e l'elemento se non è quello del mostro.
 func does(move: Move) -> String:
-	var said: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(move.data, move.data.type)).replace(" · ", ", ")
+	var said: String = ChoiceFacts.without_numbers(TechniqueInfo.without_foreign(TechniqueInfo.describe(move.data, move.data.type), data)).replace(" · ", ", ")
 	if said == "":
 		said = "Solo danno"  # Whiplash
 	if move.data.type != null and move.data.type != element():

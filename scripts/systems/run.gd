@@ -228,9 +228,9 @@ func _pick_elite(at: float) -> EnemyData:
 			_pick_next_element()
 			element = _next_element
 	if element != null:
-		for kind: EnemyData in wave.elites:
-			if not kind.types.is_empty() and kind.types[0] == element:
-				return kind
+		var fitting: Array[EnemyData] = wave.elites.filter(func(kind: EnemyData) -> bool: return not kind.types.is_empty() and kind.types[0] == element)
+		if not fitting.is_empty():
+			return fitting[randi() % fitting.size()] if fitting.size() > 1 else fitting[0]
 	return wave.elites[randi() % wave.elites.size()]
 
 

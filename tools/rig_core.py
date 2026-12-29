@@ -792,6 +792,8 @@ def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
     for name, clip in recipe.clips().items():
         tracks = ", ".join(f'"{t}": PackedFloat32Array({nums([float(v) for v in values], 3)})' for t, values in clip["tracks"].items() if known(t))
         extra = f'"beats": PackedFloat32Array({nums([float(v) for v in clip["beats"]], 3)}), ' if "beats" in clip else ""
+        if "slow" in clip:      # (secondi, ossa): negli umori quelle arrivano piu' piano, come una coda che si avvolge
+            extra += f'"slow": [{clip["slow"][0]}, [{", ".join(chr(34) + n + chr(34) for n in clip["slow"][1])}]], '
         text.append(f'"{name}": {{"seconds": {clip["seconds"]}, "loop": {str(clip["loop"]).lower()}, "stride": {float(clip.get("stride", 0.0)):.2f}, {extra}"tracks": {{{tracks}}}}}')
     lines.append("roles = {" + ", ".join(f'"{role}": "{name}"' for role, name in recipe.ROLES.items()) + "}")
     if flipped:

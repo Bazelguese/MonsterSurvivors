@@ -223,6 +223,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var swaps: bool = true
 ## Le passive dei mostri (docs/PIANO_PASSIVE.md). Spento = nessuna fa effetto.
 @export var passives: bool = true
+## I frutti dell'attacco base. Spento = chi ne ha mangiati attacca come gli altri.
+@export var fruits: bool = true
 ## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
 @export var interlocks: InterlockConfig
 ## L'ordine gratis di chi ha Angelo custode: scegliere chi protegge.
@@ -309,15 +311,11 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var graze_per_point: float = 0.0
 @export_range(0.0, 1.0, 0.05) var graze_max: float = 0.0
 
-@export_group("Tasto a tempo sul domatore")
-## Riesce se si preme quando al colpo mancano al massimo questi secondi.
-@export var tamer_window_seconds: float = 0.0
-## Ultima salvezza: secondi dell'anello, che si apre quando arriva il colpo mortale.
-@export var last_stand_seconds: float = 0.0
-## Attacco speciale: ogni quanti turni del boss torna, e quanta parte del
-## danno passa se si preme a tempo.
+@export_group("Attacco speciale e ultima salvezza")
+## Ultima salvezza: una volta per duello il colpo mortale lascia il domatore con 1 di vita.
+@export var last_stand: bool = false
+## Attacco speciale: ogni quanti turni del boss torna.
 @export var special_every: int = 0
-@export_range(0.0, 1.0, 0.05) var special_timed_share: float = 0.0
 
 @export_group("Stati degli elementi a turni")
 ## Acceso nel gioco. Le prove dei passi D2 e D3 lo spengono per misurare i

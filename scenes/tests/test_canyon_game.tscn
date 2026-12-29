@@ -51,6 +51,10 @@ map_look = ExtResource("look")
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
+[node name="FruitShots" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
 [node name="Pickups" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
@@ -85,6 +89,10 @@ terrain = ExtResource("canyon")
 terrain = ExtResource("canyon")
 
 [node name="EvolutionScene" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="CardScene" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
@@ -147,3 +155,4 @@ script = ExtResource("silhouette_key")
 [connection signal="silhouettes_toggled" from="SilhouetteKey" to="Tamer" method="on_silhouettes_toggled"]
 [connection signal="silhouettes_toggled" from="SilhouetteKey" to="Horde" method="on_silhouettes_toggled"]
 [connection signal="grass_parted" from="EvolutionScene" to="Map/Props" method="on_grass_parted"]
+[connection signal="grass_parted" from="CardScene" to="Map/Props" method="on_grass_parted"]

@@ -82,6 +82,8 @@ var stretch_max: float = 0.0
 var ignores_resistance: bool = false
 ## Latch On: chi colpisce resta attaccato a chi prende.
 var latches: bool = false
+## Chi stordisce diventa di pietra (Gatekeeper).
+var petrifies: bool = false
 ## Lo scatto di un'area che resta: ogni quanti secondi arriva (0 = non è un'area).
 var tick_seconds: float = 0.0
 ## Wither: la parte di vita massima, tante volte più grande sui corrotti.
@@ -182,12 +184,20 @@ var strong_spends: bool = false
 ## Chi brucia prende subito tante volte il fuoco che gli restava, e si spegne (Powder
 ## Keg). Solo il colpo: le aree che lascia non lo copiano.
 var eats_burn: float = 0.0
+## Heatseeker: chi brucia si spegne, e si conta (Horde.burns_drunk).
+var drinks_burn: bool = false
+## Goloso: toglie uno stato a chi prende (Horde.state_eaten).
+var eats_state: bool = false
+## Fire Lily: la bruciatura che mette è già cresciuta di tanti passi.
+var burn_head_start: int = 0
 ## La vita che torna colpendo chi è già a terra (Feast; null = no).
 var fallen_feed: FallenFeed
 ## Quello che raccoglie da chi colpisce (Stampede, Taproot, Bloodletting; null = no).
 var reap: Reap
 ## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
 var twist: Twist
+## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
+var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
 ## il segno a testa.
 var pool: int = 0
@@ -222,6 +232,12 @@ var crowd_growth: float = 0.0
 var crowd_growth_max: float = 0.0
 ## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
 var twice_states: int = 0
+## Che lancio è: tutti i pezzi di una mossa hanno lo stesso numero (0 = un attacco base).
+var launch: int = 0
+## Sull'incudine: manda a terra chi è all'amo, inchiodato o stordito.
+var topples_held: bool = false
+## Un colpo a testa, solo su chi dice lei (SCATTER; null = tutti quelli nell'area).
+var picks: HordePicks
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -267,6 +283,49 @@ var chain_source_hit: float = 0.0
 var execute_below: float = 0.0
 var execute_elite_below: float = 0.0
 var weakest_target: bool = false
+## I modi in cui un frutto ferma chi tocca, ognuno un colpo di soli stati: ne vale uno per volta, e
+## non sempre (HordeFruits). Le copie lo ereditano.
+var grips: Array[AttackInfo] = []
+## Il colpo di un frutto: chi ha già toccato, e se è del gruppo dei colpi che volano (null = un
+## colpo di sempre). Le copie di with_damage non lo ereditano.
+var trace: Trace
+
+
+## Quello che un colpo dei frutti si ricorda di chi ha toccato. L'orda ci scrive i numeri dei
+## nemici presi (ognuno ne ha uno suo per tutta la vita) e risponde con fruit_struck.
+class Trace:
+	var touched: Dictionary[int, bool] = {}
+	## Prende un nemico solo per volta: il più vicino.
+	var single: bool = false
+	## Ha già detto che è andato a segno (ardore, battito: una volta per colpo).
+	var counted: bool = false
+	## Si è già diviso.
+	var split: bool = false
+	## Con Chiusura corre lungo i fili (un chiodo a terra no).
+	var runs: bool = true
+	## Verso dove va, in radianti; outward = spinge via dal punto da cui viene (un'onda, dei rovi).
+	var heading: float = 0.0
+	var outward: bool = false
+	## Quanta strada fa fare a chi tocca, e quanto fa chi vola via a chi urta (in parti del colpo).
+	var shove: float = 0.0
+	var shove_share: float = 0.0
+	## Il danno che avanza: quante volte passa, e per quanto si moltiplica la prima.
+	var spills: int = 0
+	var spill_share: float = 1.0
+	## Pianta un seme in chi tocca; ci resta attaccato (danno di un morso, vita che torna e quanta al più
+	## al secondo), al più su bites_left nemici.
+	var seeds: bool = false
+	var bite_share: float = 0.0
+	var leech_share: float = 0.0
+	var leech_most: float = 0.0
+	var bites_left: int = 0
+	## Un raggio fa tutto questo solo ogni tanto: adesso no.
+	var quiet: bool = false
+	## L'elemento che gli dà il colore, quando un frutto gli fa lasciare uno stato (vuoto = il suo).
+	var tint: TypeData
+	## Da chi viene: FruitShots.Volley e, se vola, FruitShots.Shot.
+	var volley: RefCounted
+	var flight: RefCounted
 
 
 ## Quanto Focus torna da un lancio, e quanto ne è già tornato.
@@ -326,6 +385,15 @@ class Reap:
 		return due
 
 
+## Il presagio della falena (HordeOmens): quanti ne lascia su chi prende, fino a quanti (di
+## più su un élite), o se fa avverare quelli che ci sono.
+class Omen:
+	var count: int = 0
+	var most: int = 0
+	var elite_most: int = 0
+	var fulfils: bool = false
+
+
 ## Le regole in più del colpo di una mossa, e quello che è successo: la stessa copia per
 ## tutti i pezzi del lancio.
 class Twist:
@@ -344,14 +412,101 @@ func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_do
 	can_knock_down = p_can_knock_down
 
 
-## Lama rovente: il colpo lascia anche la bruciatura di element (il Fuoco), forte come
-## l'Affinità di chi colpisce. Se bruciava già di suo vale la più forte.
-func lend_burn(element: TypeData, by_affinity: float) -> void:
-	burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity)
-	burn_seconds = maxf(burn_seconds, element.state_seconds)
+## Nessuno si ferma del tutto: rallentato e indebolito prestati arrivano al più fin qui.
+const LENT_MOST: float = 0.8
+
+
+## Il colpo lascia anche lo stato di element (Lama rovente, i frutti), forte come l'Affinità di chi
+## colpisce; se lo lasciava già di suo vale il più forte, e il rallentato si somma. power: quante volte
+## più forte, o più lungo se lo stato ha solo una durata; by_time: quanto la allunga l'Affinità.
+func lend_state(element: TypeData, by_affinity: float, power: float = 1.0, by_time: float = 1.0) -> void:
+	var longer: float = element.state_seconds * power
+	match element.element_state:
+		TypeData.ElementState.BURN:
+			burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity * power)
+			burn_seconds = maxf(burn_seconds, element.state_seconds)
+		TypeData.ElementState.SLOW:
+			slow_fraction = minf(slow_fraction + MonsterStatsConfig.stronger_share(element.state_amount * power, by_affinity), LENT_MOST)
+			slow_seconds = maxf(slow_seconds, element.state_seconds)
+		TypeData.ElementState.UNBALANCED:
+			unbalance_seconds = maxf(unbalance_seconds, longer * by_time)
+		TypeData.ElementState.WEAKENED:
+			weaken_fraction = minf(maxf(weaken_fraction, MonsterStatsConfig.stronger_share(element.state_amount * power, by_affinity)), LENT_MOST)
+			weaken_seconds = maxf(weaken_seconds, element.state_seconds)
+		TypeData.ElementState.CONFUSED:
+			_new_grip().confuse_seconds = longer * by_time
+		TypeData.ElementState.CHARGED:
+			charge_seconds = maxf(charge_seconds, longer)
+		TypeData.ElementState.ARMOR_BROKEN:
+			armor_break_bonus = maxf(armor_break_bonus, element.state_amount * by_affinity * power)
+			armor_break_seconds = maxf(armor_break_seconds, element.state_seconds)
+		TypeData.ElementState.CORRUPTED:
+			corrupt_seconds = maxf(corrupt_seconds, longer)
+
+
+## Il colpo di un frutto ferma chi tocca.
+func lend_hold(hold: FruitData.Hold, seconds: float) -> void:
+	var grip: AttackInfo = _new_grip()
+	match hold:
+		FruitData.Hold.TERROR:
+			grip.terror_seconds = seconds
+		FruitData.Hold.STUN:
+			grip.stun_seconds = seconds
+		FruitData.Hold.PIN:
+			grip.pin_seconds = seconds
+
+
+func _new_grip() -> AttackInfo:
+	var grip: AttackInfo = AttackInfo.new(0.0, attack_type, false)
+	grip.leaves_mark = false
+	grip.source = source
+	grips = grips + ([grip] as Array[AttackInfo])  # un elenco nuovo: quello di prima può essere di altri colpi
+	return grip
+
+
+## Un colpo nato da questo per via di un frutto: agli élite fa meno, una volta sola (la copia di una
+## copia vale come lei).
+func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
+	var copy: AttackInfo = with_damage(new_damage)
+	if elite_multiplier >= 1.0:
+		copy.elite_multiplier *= elite_share
+	return copy
+
+
+## Il presagio che lascia chi ha questa meccanica (null se non ce l'ha).
+static func omens_of(data: MonsterData, count: int) -> Omen:
+	if data == null or data.omen_max <= 0:
+		return null
+	var omen: Omen = Omen.new()
+	omen.count = count
+	omen.most = data.omen_max
+	omen.elite_most = data.omen_elite_max
+	return omen
 
 
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
+## Se lascia lo stato del suo elemento.
+func carries_state() -> bool:
+	match attack_type.element_state if attack_type != null else TypeData.ElementState.NONE:
+		TypeData.ElementState.BURN:
+			return burn_seconds > 0.0
+		TypeData.ElementState.SLOW:
+			return slow_seconds > 0.0
+		TypeData.ElementState.UNBALANCED:
+			return unbalance_seconds > 0.0
+		TypeData.ElementState.WEAKENED:
+			return weaken_seconds > 0.0
+		TypeData.ElementState.CONFUSED:
+			return confuse_seconds > 0.0
+		TypeData.ElementState.CHARGED:
+			return charge_seconds > 0.0
+		TypeData.ElementState.ARMOR_BROKEN:
+			return armor_break_seconds > 0.0
+		TypeData.ElementState.CORRUPTED:
+			return corrupt_seconds > 0.0
+	return false
+
+
 func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
 	copy.downed_multiplier = downed_multiplier
@@ -392,6 +547,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.hook_seconds = hook_seconds
 	copy.hooked_multiplier = hooked_multiplier
 	copy.thorns = thorns
+	copy.grips = grips
 	copy.affinity = affinity
 	copy.source = source
 	copy.strong_against = strong_against
@@ -403,6 +559,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.mark_uses = mark_uses
 	copy.ignores_resistance = ignores_resistance
 	copy.latches = latches
+	copy.petrifies = petrifies
 	copy.mark_once = mark_once
 	copy.state_once = state_once
 	copy.pool = pool
@@ -414,6 +571,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.lodge_damage = lodge_damage
 	copy.lodge_max = lodge_max
 	copy.lodge_seconds = lodge_seconds
+	copy.omen = omen
+	copy.launch = launch
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

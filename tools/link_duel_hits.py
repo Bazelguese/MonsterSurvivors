@@ -14,6 +14,7 @@ import re
 
 from link_move_effects import ROOT, add_resource, register
 from vfx_duel import DUEL_HITS
+from vfx_duel_base import base_sheets
 from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
 from vfx_duel_rest import REST_HITS, REST_MOMENTS
@@ -72,6 +73,8 @@ def main():
         for move, (name, sheet, _reaction) in moves.items():
             sheets[name] = sheet
             link_moment(move, field, name)
+    # Gli attacchi base: qui solo libreria e anticipi, le schede le scrive tools/fruits.py.
+    sheets.update({name: sheet for name, sheet, _reaction in base_sheets().values()})
     register(list(sheets))
     stage = STAGE.read_text()
     for name, sheet in sheets.items():

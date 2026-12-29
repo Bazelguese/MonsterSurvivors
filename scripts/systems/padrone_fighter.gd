@@ -57,6 +57,9 @@ var tells_bend: bool = OS.get_cmdline_user_args().has("--bends")
 var _gaze_at: Vector3 = Vector3.ZERO
 var _gaze: float = 0.0
 var _gaze_step: float = 0.0
+## Chi tiene sotto la zampa (INF = nessuno), e se ci si è messo di colpo, a uno stacco.
+var _captive: Vector3 = Vector3.INF
+var _cut: bool = false
 ## Cosa fa mentre aspetta: si liscia la faccia o dà un ordine.
 var _twitch: StringName = SMOOTH
 
@@ -161,6 +164,7 @@ func advance(seconds: float) -> void:
 func stop_here() -> void:
 	_leap = Vector3.ZERO
 	_turn = 0.0
+	_captive = Vector3.INF
 	_steps.forget()
 	super()
 
@@ -177,6 +181,7 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 	_turn_from = _turn
 	_since = 0.0
 	_homing = false
+	_cut = blend == 0.0
 	if id == TWITCH and _beast.form == UPRIGHT:
 		# Quando pensa che nessuno guardi: si liscia la faccia di lui, o dà un ordine.
 		_twitch = SMOOTH if randf() < fighter.smooth_share else ORDER
@@ -190,6 +195,8 @@ func _finish_pose() -> void:
 	var id: StringName = current_movement()
 	if _is_held(id):
 		_stay_on(id)
+	elif _captive.is_finite() and fighter.captive_places.has(id):
+		_stand_over(id)
 	elif _has_target and not _homing and _planned[_beast.form].has(id):
 		_leap_at(id)
 	else:
@@ -444,6 +451,45 @@ func _stay_on(id: StringName) -> void:
 	_leap = _leap_from.lerp(goal.limit_length(fighter.leap_most), share)
 
 
+# --- Sotto la zampa ---
+
+func captures() -> bool:
+	return _beast.form == CRAWLING and _player.has_animation(UNDER)
+
+
+func keep_under(id: StringName, at: Vector3, at_once: bool) -> void:
+	_poised = &""
+	_has_target = false
+	_captive = at
+	if at_once:
+		_steps.forget()
+	_start(id, 0.0 if at_once else -1.0)
+
+
+func gape(at: Vector3) -> void:
+	_captive = at
+	poise(StringName(MAW + "R"), at)
+
+
+func let_captive_go() -> void:
+	_captive = Vector3.INF
+
+
+# Il corpo sta dove deve perché la zampa (o la bocca) sia su chi tiene, che non si muove.
+func _stand_over(id: StringName) -> void:
+	var share: float = 1.0 if _cut else _paced(_since / fighter.settle_seconds)
+	var there: Vector3 = to_local(_captive)
+	var turned: float = atan2(there.x, there.z)
+	var goal: Vector3 = there - Basis(Vector3.UP, turned) * fighter.captive_places[id]
+	goal.y = 0.0
+	_turn = lerpf(_turn_from, turned, share)
+	_leap = _leap_from.lerp(goal, share)
+
+
+func mouth() -> PackedVector3Array:
+	return PackedVector3Array([joint("head"), joint(MUZZLE)])
+
+
 func strike_point() -> Vector3:
 	var id: StringName = current_movement()
 	return palm(hand_of(id)) if not hand_of(id).is_empty() else global_position
@@ -476,7 +522,8 @@ func looming() -> Array[StringName]:
 
 
 func bites() -> bool:
-	return String(current_movement()).trim_prefix(READY).begins_with(SNAP)
+	var id: String = String(current_movement()).trim_prefix(READY)
+	return id.begins_with(SNAP) or id.begins_with(MAW)
 
 
 func throat() -> Vector3:
@@ -542,6 +589,7 @@ func reset() -> void:
 	_beast.set_form(UPRIGHT)
 	_take()
 	_torn = false
+	_captive = Vector3.INF
 	_leap = Vector3.ZERO
 	_turn = 0.0
 	_watches = false

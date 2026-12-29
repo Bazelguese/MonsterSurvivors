@@ -70,6 +70,13 @@ func _ready() -> void:
 		_lights.append(light)
 
 
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	for marks: Array in [_marks, _boss_marks, _place_marks, _own_marks]:
+		for mark: MeshInstance3D in marks:
+			mark.layers = 0 if active else 1
+
+
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_clock += sim_delta

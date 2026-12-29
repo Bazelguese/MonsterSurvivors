@@ -69,11 +69,11 @@ class Counter extends Horde:
 	var asked: int = 0
 	var choices: int = 0
 
-	func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null,
+	func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false,
 			shot_from: Vector2 = Vector2.INF) -> Vector2:
 		asked += 1
 		choices += int(min_distance == 0.0 and max_distance == first_reach)
-		return real.nearest_enemy_position(point, max_distance, min_distance, avoid, shot_from)
+		return real.nearest_enemy_position(point, max_distance, min_distance, avoid, least_omens, shot_from)
 
 	func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
 		return real.hit_first_enemy(center, radius, attack)

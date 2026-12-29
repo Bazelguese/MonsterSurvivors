@@ -8,10 +8,10 @@ extends RefCounted
 ## non con la domanda che usa il gioco.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 13
+const CHECKS: int = 15
 const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
 const CORRUPTION: TypeData = preload("res://data/types/corruption.tres")
-const SHOOTERS: Array[String] = ["colibri_vortice", "lemure"]
+const SHOOTERS: Array[String] = ["colibri_vortice", "lemure", "barracuda"]
 const FRAME: float = 1.0 / 60.0
 const MOST_FRAMES: int = 600
 ## Quanto più in là di dove ci si può fermare stanno, contro una roccia, chi spara e chi si nasconde.
@@ -86,7 +86,7 @@ static func _all_checks(test: CanyonGameTest, squad: Squad, shape: MapShape, sho
 	_print_cost(test, shape)
 
 
-# Colibrì e lemure: con uno libero più lontano tirano a lui e lo feriscono; da solo, quello
+# Colibrì, lemure e barracuda: con uno libero più lontano tirano a lui e lo feriscono; da solo, quello
 # dietro la roccia prende lo stesso la mira.
 static func _shooter_checks(test: CanyonGameTest, squad: Squad, shape: MapShape, shots: Projectiles, line: String) -> void:
 	var horde: Horde = test._horde
@@ -249,7 +249,7 @@ static func _crowd_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -
 	var counter: Counter = _counting(shape)
 	horde.map_shape = counter
 	var nearest: Vector2 = _nearest(horde, spot.from, reach, 0.0, null)
-	var answer: Vector2 = horde.nearest_enemy_position(spot.from, reach, 0.0, null, spot.from)
+	var answer: Vector2 = horde.nearest_enemy_position(spot.from, reach, 0.0, null, false, spot.from)
 	var asked: int = counter.asked
 	var fired: Array[Array] = _base_attack(squad, spot.from, 1)
 	var most: int = horde.config.shot_tests_most
@@ -265,7 +265,7 @@ static func _crowd_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -
 			places.append(spot.hidden + Vector2.from_angle(i) * SQUEEZED)
 		CanyonChecksShots._place(horde, places)
 		counter.asked = 0
-		found.append(horde.nearest_enemy_position(spot.from, reach, 0.0, null, spot.from))
+		found.append(horde.nearest_enemy_position(spot.from, reach, 0.0, null, false, spot.from))
 		asked = maxi(asked, counter.asked)
 	horde.map_shape = shape
 	test._check("si chiede ai %d più vicini, il più lontano di loro compreso, e non oltre" % most,
@@ -297,10 +297,10 @@ static func _plain_check(test: CanyonGameTest, shape: MapShape) -> void:
 		var wanted: Vector2 = _nearest(horde, from, most, least, avoid)
 		horde.map_shape = counter
 		same += int(horde.nearest_enemy_position(from, most, least, avoid) == wanted)
-		differ += int(counter.asked == 0 and horde.nearest_enemy_position(from, most, least, avoid, from) != wanted)
+		differ += int(counter.asked == 0 and horde.nearest_enemy_position(from, most, least, avoid, false, from) != wanted)
 		counter.asked = 0
 		horde.map_shape = null
-		blind += int(horde.nearest_enemy_position(from, most, least, avoid, from) == wanted)
+		blind += int(horde.nearest_enemy_position(from, most, least, avoid, false, from) == wanted)
 	horde.map_shape = shape
 	horde._mark.fill(0)
 	test._check("senza dire da dove parte il colpo, o senza mappa, %d domande a caso rispondono come sempre" % QUESTIONS,
@@ -320,11 +320,11 @@ static func _avoid_check(test: CanyonGameTest, shape: MapShape) -> void:
 		tried += 1
 		CanyonChecksShots._place(horde, [spot.hidden, marked, spot.clear])
 		horde._mark[1] = horde._type_index[CORRUPTION]
-		var both: Vector2 = horde.nearest_enemy_position(spot.from, 10.0, 0.0, CORRUPTION, spot.from)
+		var both: Vector2 = horde.nearest_enemy_position(spot.from, 10.0, 0.0, CORRUPTION, false, spot.from)
 		horde._pos[2] = AWAY
-		var dirty: Vector2 = horde.nearest_enemy_position(spot.from, 10.0, 0.0, CORRUPTION, spot.from)
+		var dirty: Vector2 = horde.nearest_enemy_position(spot.from, 10.0, 0.0, CORRUPTION, false, spot.from)
 		horde._pos[1] = AWAY
-		var none: Vector2 = horde.nearest_enemy_position(spot.from, 10.0, 0.0, CORRUPTION, spot.from)
+		var none: Vector2 = horde.nearest_enemy_position(spot.from, 10.0, 0.0, CORRUPTION, false, spot.from)
 		horde._mark[1] = 0
 		if both != spot.clear or dirty != marked or none != spot.hidden:
 			wrong.append("da %s: %s, %s, %s" % [spot.from, both, dirty, none])
@@ -346,13 +346,13 @@ static func _print_cost(test: CanyonGameTest, shape: MapShape) -> void:
 		CanyonChecksShots._place(horde, crowd)
 		horde.map_shape = counter
 		counter.asked = 0
-		horde.nearest_enemy_position(spot.from, reach, 0.0, null, spot.from)
+		horde.nearest_enemy_position(spot.from, reach, 0.0, null, false, spot.from)
 		horde.map_shape = shape
 		var took: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array()]
 		for k: int in TIMES:
 			for told: int in 2:
 				var began: int = Time.get_ticks_usec()
-				horde.nearest_enemy_position(spot.from, reach, 0.0, null, spot.from if told == 1 else Vector2.INF)
+				horde.nearest_enemy_position(spot.from, reach, 0.0, null, false, spot.from if told == 1 else Vector2.INF)
 				took[told].append(Time.get_ticks_usec() - began)
 		for list: PackedFloat64Array in took:
 			list.sort()

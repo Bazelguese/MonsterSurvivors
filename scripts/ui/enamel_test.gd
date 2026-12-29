@@ -4,7 +4,7 @@ extends Node
 ## mostri (due, tre, quattro), spazio un colpo. Opzioni dopo "--": --quit-at-end (controlla e si chiude),
 ## --shots=<cartella> (con lo schermo finto).
 
-const LINES: PackedStringArray = ["furetto_mascherato", "tasso_occhi", "medusa_ciclope", "lemure", "talpa_geode", "colibri_vortice", "lumaca_felce", "tartaruga_cyborg"]
+static var LINES: PackedStringArray = RosterLines.files()
 const FACES: PackedStringArray = ["res://art/tamer/tamer_bare_face.png", "res://art/tamer/tamer_hat_face.png", "res://art/tamer/tamer_hood_face.png"]
 
 var _data: Array[MonsterData] = []

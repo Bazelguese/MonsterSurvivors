@@ -69,6 +69,8 @@ const RELIC_POPUP: Vector2 = Vector2(0.3, 0.34)
 const PASSIVE_POPUP: Vector2 = Vector2(0.3, 0.43)
 ## Un incastro fra uno stato del boss e una mossa: ancora sotto.
 const INTERLOCK_POPUP: Vector2 = Vector2(0.3, 0.52)
+## Un enigma della sfinge risolto.
+const RIDDLE_POPUP: Vector2 = Vector2(0.3, 0.61)
 const BOSS_POPUP_TOP: float = 0.26
 ## Quante caselle al massimo: quattro mostri e il domatore.
 const CELLS: int = 5
@@ -269,7 +271,7 @@ func _process(delta: float) -> void:
 # Il battito dell'allarme: una scossa quando comincia, poi un cuore, due colpi
 # vicini e una pausa. Il ventaglio si muove appena, i titoli di più.
 func _beat(delta: float) -> void:
-	if not state.alarm or state.ring >= 0:
+	if not state.alarm:
 		if state.jolt != Vector2.ZERO or state.pulse != 0.0:
 			state.pulse = 0.0
 			state.jolt = Vector2.ZERO
@@ -698,6 +700,11 @@ func on_relic_worked(relic: RelicData, text: String) -> void:
 	_add_popup("%s: %s" % [relic.display_name, text], relic.color.lightened(0.2), RELIC_POPUP, 38, On.NOBODY)
 
 
+## Da collegare al segnale fruit_worked del duello: un frutto ha lasciato uno stato.
+func on_fruit_worked(fighter: int, fruit: FruitData, text: String) -> void:
+	_add_popup("%s: %s" % [fruit.display_name, text], state.fighter_color(fighter).lightened(0.2), PASSIVE_POPUP, 34, On.NOBODY)
+
+
 ## Da collegare al segnale passive_worked del duello: una passiva ha cambiato qualcosa.
 func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void:
 	if passive != null:
@@ -707,6 +714,22 @@ func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void
 ## Da collegare al segnale interlock_worked del duello: uno stato e una mossa si sono incastrati.
 func on_interlock_worked(lock: InterlockData) -> void:
 	_add_popup("INCASTRO: %s" % lock.display_name, lock.element.color.lightened(0.25), INTERLOCK_POPUP, 38, On.NOBODY)
+
+
+## Da collegare al segnale riddles_changed del duello: cosa chiede la sfinge.
+func on_riddles_changed(fighter: int, asks: Array[RiddleAsk]) -> void:
+	var next: Dictionary[int, Array] = state.asks.duplicate()
+	if asks.is_empty():
+		next.erase(fighter)
+	else:
+		next[fighter] = asks
+	state.asks = next
+	_changed()
+
+
+## Da collegare al segnale riddle_solved del duello.
+func on_riddle_solved(fighter: int, seals: int) -> void:
+	_add_popup("ENIGMA RISOLTO: +%d %s" % [seals, "sigillo" if seals == 1 else "sigilli"], state.fighter_color(fighter).lightened(0.2), RIDDLE_POPUP, 42, On.NOBODY)
 
 
 ## Da collegare al segnale passive_tags_changed del duello.
@@ -922,29 +945,17 @@ func on_threat_anchor_changed(at: Vector2) -> void:
 ## Da collegare al segnale special_warned del duello.
 func on_special_warned(attack: BossAttackData, active: bool) -> void:
 	state.special_name = attack.display_name if active else ""
-	if active:
+	# Chi si porta via il domatore si vede: la scritta non serve.
+	if active and not attack.captures:
 		_add_popup("SI CARICA!", TAKEN_COLOR, _boss_popup + Vector2(0.0, 0.1), 84)
-	elif state.down:
+	elif not active and state.down:
 		_add_popup("%s: perso!" % attack.display_name, WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.6, 40)
 	_changed()
 
 
-## Da collegare al segnale tamer_ring_started del duello: il solo tasto a tempo.
-func on_tamer_ring_started(ring: int, _seconds: float, _color: Color) -> void:
-	state.ring = ring
-	_changed()
-
-
-## Da collegare al segnale tamer_ring_ended del duello.
-func on_tamer_ring_ended(ring: int, on_time: bool) -> void:
-	state.ring = -1
-	if not on_time:
-		_add_popup("fuori tempo", RESIST_COLOR, _tamer_popup, 38, On.TAMER)
-	elif ring == DuelSystem.Ring.LAST_STAND:
-		_add_popup("RESISTE!", PARRY_COLOR, _tamer_popup, config.last_parry_size, On.TAMER)
-	else:
-		_add_popup("PARATA!", PARRY_COLOR, _tamer_popup, config.last_parry_size, On.TAMER)
-	_changed()
+## Da collegare al segnale tamer_stood del duello: l'ultima salvezza.
+func on_tamer_stood() -> void:
+	_add_popup("RESISTE!", PARRY_COLOR, _tamer_popup + Vector2(0.0, -0.1), config.last_parry_size, On.TAMER)
 
 
 ## Da collegare al segnale boss_preparing del duello: l'attacco si annuncia
@@ -999,7 +1010,8 @@ func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, da
 		_add_popup("resiste", RESIST_COLOR, _boss_popup + Vector2(0.0, -0.07), 34)
 	# La mossa ha usato l'ordine del domatore: si dice una volta.
 	if not _paid.is_empty():
-		_add_popup(_paid, ALL_OUT_COLOR, _boss_popup + Vector2(0.0, 0.08), 40)
+		# Con tanti frutti è lunga: più piccola, se no passa davanti al boss.
+		_add_popup(_paid, ALL_OUT_COLOR, _boss_popup + Vector2(0.0, 0.08), ElectricUi.fit(ElectricUi.title_font(), _paid, 40, config.popup_wide * size.x, 2.0, 24))
 		_paid = ""
 	_hide_choice()
 
@@ -1425,7 +1437,6 @@ func _show_scene() -> void:
 ## Da collegare al segnale duel_ending del duello: la scena finale.
 func on_duel_ending(_won: bool) -> void:
 	_send_away(true)
-	state.ring = -1
 	_show_scene()
 	_hide_choice()
 
@@ -1459,6 +1470,12 @@ func on_target_anchor_changed(at: Vector2) -> void:
 ## guarda. Le scritte su di lui nascono lì sopra.
 func on_front_anchor_changed(at: Vector2) -> void:
 	_speaker_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.24, 0.28, 0.6))
+
+
+## Da collegare al segnale captive_changed della scena.
+func on_captive_changed(held: bool) -> void:
+	state.held = held
+	_changed()
 
 
 ## Da collegare al segnale menu_root_changed della scena: la terra davanti a chi
@@ -1557,8 +1574,6 @@ func _draw_top() -> void:
 		var share: float = popup["age"] / POPUP_SECONDS
 		var at: Vector2 = _popup_at(popup)
 		ElectricUi.say(_top, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
-	if state.ring >= 0:
-		ElectricUi.say(_top, Vector2(_tamer_popup.x, maxf(_tamer_popup.y - 0.03, 0.22)) * size, "SPAZIO!", 72, WHITE, PARRY_COLOR, 0.5, 3.0)
 	if state.entering:
 		ElectricUi.write(_top, Vector2(size.x - 60.0, size.y - config.band_height * 0.5 + 9.0), "INVIO  salta", 26, WHITE, 1.0)
 	if state.ended and tells_end:

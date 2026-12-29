@@ -8,7 +8,7 @@ EXT = [
     ("PackedScene", "res://scenes/main.tscn", "main"), ("Resource", "res://data/terrain/moor.tres", "moor"),
     ("Resource", "res://data/config/moor_arena.tres", "arena"), ("Resource", "res://data/config/zones_spike.tres", "zones"),
     ("Resource", "res://data/config/zones_monster_levels.tres", "levels"), ("Resource", "res://data/waves/moor.tres", "wave"),
-    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
+    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"), ("Script", "res://scripts/zones_spike/zones_bard.gd", "s_bard"), ("PackedScene", "res://scenes/bard_model.tscn", "bard_model"), ("Resource", "res://data/sounds/bard_melt.tres", "bard_melt"), ("Resource", "res://data/sounds/bard_close.tres", "bard_close"), ("Resource", "res://data/sounds/bard_fall.tres", "bard_fall"), ("Resource", "res://data/sounds/bard_hoof.tres", "bard_hoof"), ("Resource", "res://data/sounds/lantern_shut.tres", "lantern_shut"),
     ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
@@ -17,7 +17,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"), ("Resource", "res://data/marks/boss.tres", "mark_boss"), ("Resource", "res://data/marks/place.tres", "mark_place"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
-    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"), ("Resource", "res://data/config/zones_rise.tres", "rise"),
+    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_threshold.gd", "s_threshold"), ("Resource", "res://data/config/zones_threshold.tres", "threshold"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"), ("Resource", "res://data/config/zones_rise.tres", "rise"),
     ("Shader", "res://shaders/moor_scene.gdshader", "scene_shader"), ("Shader", "res://shaders/moor_scarf.gdshader", "scarf_shader"), ("FontFile", "res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2", "name_font"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
     ("Script", "res://scripts/zones_spike/zones_relics.gd", "s_relics"), ("Script", "res://scripts/zones_spike/zones_relic_screen.gd", "s_relic_screen"),
@@ -110,8 +110,6 @@ boss_requested RunSystem ZonesLair on_boss_requested
 run_ended RunSystem ZonesLair on_run_ended
 choice_changed ZonesLair TimeSystem on_prize_changed
 confirm_offered ZonesLair ZonesLairScreen on_confirm_offered
-entered ZonesLairScreen ZonesLair on_entered
-left ZonesLairScreen ZonesLair on_left
 choice_changed ZonesLairScreen Sounds on_squad_choice_changed
 descended ZonesLair ZonesGiant on_descended
 descended ZonesLair ZonesHud on_descended
@@ -251,6 +249,7 @@ ground_view_changed CameraRig ZonesWar on_ground_view_changed
 tilt_changed CameraRig Moor on_tilt_changed
 turn_changed CameraRig Moor on_turn_changed
 field_changed Reserve ZonesRide on_field_changed
+monster_knocked_out MonsterHealth ZonesBard on_monster_knocked_out
 monster_knocked_out MonsterHealth ZonesRide on_monster_knocked_out
 monster_revived MonsterHealth ZonesRide on_monster_revived
 run_ended RunSystem ZonesWar on_run_ended
@@ -298,7 +297,36 @@ mounted_changed ZonesRide Squad on_mounted_changed
 mounted_changed ZonesRide ZonesHud on_mounted_changed
 momentum_changed ZonesRide ZonesHud on_momentum_changed
 pace_changed ZonesRide Tamer on_pace_changed
-seat_changed ZonesRide Tamer on_seat_changed
+seat_changed ZonesRide ZonesBard on_seat_changed
+seat_changed ZonesBard Tamer on_seat_changed
+ridden ZonesBard Tamer on_ridden
+alighted ZonesBard Tamer on_alighted
+stood_aside ZonesBard Tamer on_stood_aside
+turn_changed CameraRig ZonesBard on_turn_changed
+steed_changed ZonesBard Squad on_steed_changed
+steed_ready ZonesBard Squad on_steed_ready
+hand_moved Tamer ZonesBard on_hand_moved
+light_tinted ZonesBard Tamer on_light_tinted
+lantern_moved ZonesBard ZonesEntranceView on_lantern_moved
+climb_changed ZonesRide Squad on_climb_changed
+climb_changed ZonesRide ZonesBard on_climb_changed
+charged ZonesRide ZonesBard on_charged
+steed_lit Squad ZonesBard on_steed_lit
+staged_changed ZonesEntrance ZonesBard on_staged_changed
+staged_changed EvolutionScene ZonesBard on_staged_changed
+run_ended RunSystem ZonesBard on_run_ended
+sound_wanted ZonesBard Sounds play
+steed_entered Squad ZonesBard on_steed_entered
+mounted_changed ZonesRide ZonesBard on_mounted_changed
+momentum_changed ZonesRide ZonesBard on_momentum_changed
+position_changed Tamer ZonesBard on_tamer_position_changed
+walked Tamer ZonesBard on_tamer_walked
+monster_damaged MonsterHealth ZonesBard on_monster_damaged
+sim_speed_changed TimeSystem ZonesBard on_sim_speed_changed
+techniques_ready Squad ZonesBard on_techniques_ready
+techniques_changed Squad ZonesBard on_techniques_ready
+monster_stages_changed Squad ZonesBard on_monster_stages_changed
+hoof_fell ZonesBard AttackEffects on_monster_stepped
 camera_pulled ZonesRide CameraRig on_pull_changed
 trample_requested ZonesRide Horde on_trample_requested
 charge_shown ZonesRide AttackEffects on_hit_area_shown
@@ -488,6 +516,7 @@ event_changed ZonesEvents ZonesErrands on_event_changed
 host_called ZonesEvents ZonesWar on_host_called
 host_left ZonesEvents ZonesWar on_host_left
 host_set ZonesWar Horde on_host_set
+host_line_set ZonesWar Horde on_host_line_set
 field_cleared ZonesWar Horde on_field_cleared
 captive_wanted ZonesEvents Horde on_captive_wanted
 stage_ensured ZonesEvents EvolutionSystem on_stage_ensured
@@ -915,6 +944,19 @@ rise_wanted ZonesGiant ZonesEntrance on_rise_wanted
 solids_built Moor ZonesEntrance on_solids_built
 solids_built Moor EvolutionScene on_solids_built
 grass_parted EvolutionScene Moor on_grass_parted
+boxed Moor CardScene on_boxed
+boxed ZonesObstacleView CardScene on_boxed
+boxed ZonesErrandView CardScene on_boxed
+boxed ZonesPassageView CardScene on_boxed
+grass_parted CardScene Moor on_grass_parted
+grass_parted CardScene ZonesObstacleView on_grass_parted
+staged_changed CardScene ZonesTrickView on_staged_changed
+staged_changed CardScene ZonesPrizeView on_staged_changed
+staged_changed CardScene ZonesErrandView on_staged_changed
+staged_changed CardScene ZonesPassageView on_staged_changed
+staged_changed CardScene ZonesAltarView on_staged_changed
+staged_changed CardScene ZonesEventView on_staged_changed
+staged_changed CardScene ZonesObstacleView on_staged_changed
 position_changed Tamer ZonesEntrance on_tamer_position_changed
 ended ZonesEntrance ZonesGiant on_entrance_ended
 staged_changed ZonesEntrance TimeSystem on_staged_changed
@@ -926,6 +968,7 @@ staged_changed ZonesEntrance TargetMarks on_staged_changed
 staged_changed ZonesEntrance AttackEffects on_staged_changed
 staged_changed ZonesEntrance VolumeEffects on_staged_changed
 staged_changed ZonesEntrance Projectiles on_staged_changed
+staged_changed ZonesEntrance FruitShots on_staged_changed
 staged_changed ZonesEntrance HitEffects on_staged_changed
 staged_changed ZonesEntrance Pickups on_staged_changed
 staged_changed ZonesEntrance BrambleView on_staged_changed
@@ -982,6 +1025,46 @@ pace_wanted ZonesEntrance Tamer on_stage_pace
 pace_wanted ZonesEntrance ZonesGiantView on_sim_speed_changed
 pace_wanted ZonesEntrance ZonesLairView on_sim_speed_changed
 sim_speed_changed TimeSystem ZonesEntrance on_sim_speed_changed
+run_drawn ZonesDraw ZonesThreshold on_run_drawn
+position_changed Tamer ZonesThreshold on_tamer_position_changed
+monster_positions_changed Squad ZonesThreshold on_monster_positions_changed
+field_changed Reserve ZonesThreshold on_field_changed
+confirm_offered ZonesLair ZonesThreshold on_confirm_offered
+words_wanted ZonesThreshold ZonesLairScreen on_words_wanted
+looked ZonesLairScreen ZonesThreshold on_looked
+marking_changed ZonesLairScreen ZonesThreshold on_marking_changed
+entered ZonesLairScreen ZonesThreshold on_entered
+left ZonesLairScreen ZonesThreshold on_left
+entered ZonesThreshold ZonesLair on_entered
+left ZonesThreshold ZonesLair on_left
+staged_changed ZonesThreshold Tamer on_staged_changed
+staged_changed ZonesThreshold HudCurtain on_menu_shown_changed
+staged_changed ZonesThreshold MonsterBars on_staged_changed
+staged_changed ZonesThreshold TargetMarks on_staged_changed
+staged_changed ZonesThreshold AttackEffects on_staged_changed
+staged_changed ZonesThreshold VolumeEffects on_staged_changed
+staged_changed ZonesThreshold Projectiles on_staged_changed
+staged_changed ZonesThreshold HitEffects on_staged_changed
+staged_changed ZonesThreshold Pickups on_staged_changed
+staged_changed ZonesThreshold BrambleView on_staged_changed
+staged_changed ZonesThreshold BarrierView on_staged_changed
+staged_changed ZonesThreshold Summons on_staged_changed
+staged_changed ZonesThreshold LinkView on_staged_changed
+staged_changed ZonesThreshold EliteReturn on_staged_changed
+framed ZonesThreshold CameraRig on_directed
+released ZonesThreshold CameraRig on_released
+tamer_led ZonesThreshold Tamer on_led
+tamer_looked ZonesThreshold Tamer on_looked
+squad_placed ZonesThreshold Squad on_staged
+dismounted ZonesThreshold ZonesRide dismount
+crowd_posed ZonesThreshold Horde on_crowd_posed
+crowd_unposed ZonesThreshold Horde on_crowd_unposed
+grass_parted ZonesThreshold Moor on_grass_parted
+music_hushed ZonesThreshold Sounds on_music_hushed
+sound_wanted ZonesThreshold Sounds play
+shot_started ZonesThreshold ZonesEntranceView on_shot_started
+dimmed ZonesThreshold ZonesEntranceView on_dimmed
+closed ZonesThreshold ZonesEntranceView on_threshold_closed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -1011,6 +1094,7 @@ out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtR
            'mark_material = ExtResource("mark")\nboss_look = ExtResource("mark_boss")\nplace_look = ExtResource("mark_place")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
 out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nfall_config = ExtResource("fall")\nrise_config = ExtResource("rise")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesThreshold" type="Node" parent="."]\nscript = ExtResource("s_threshold")\nconfig = ExtResource("threshold")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = ExtResource("s_entrance_view")\nconfig = ExtResource("zones")\nscene_config = ExtResource("entrance")\nterrain = ExtResource("moor")\n'
            'light_shader = ExtResource("scene_shader")\nscarf_shader = ExtResource("scarf_shader")\nname_font = ExtResource("name_font")\n')
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'
@@ -1025,6 +1109,7 @@ out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResourc
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
+out.append('[node name="ZonesBard" type="Node3D" parent="."]\nscript = ExtResource("s_bard")\nmodel_scene = ExtResource("bard_model")\nterrain = ExtResource("moor")\nmelt_sound = ExtResource("bard_melt")\nclose_sound = ExtResource("bard_close")\nfall_sound = ExtResource("bard_fall")\nhoof_sound = ExtResource("bard_hoof")\nlantern_sound = ExtResource("lantern_shut")\n')
 out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource("s_day")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesRoads" type="Node" parent="."]\nscript = ExtResource("s_roads")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResource("s_trail")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\n')

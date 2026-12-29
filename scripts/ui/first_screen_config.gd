@@ -79,3 +79,9 @@ extends Resource
 @export var head_size: int = 0
 @export var option_size: int = 0
 @export var note_size: int = 0
+
+
+## Se chi viene away posti dopo quello in luce, su count in giro, ha un posto nella fila: se
+## ne vedono otto alla volta, gli altri arrivano scorrendo.
+func has_room(away: int, count: int) -> bool:
+	return away <= right_places.size() or count - away <= left_places.size()

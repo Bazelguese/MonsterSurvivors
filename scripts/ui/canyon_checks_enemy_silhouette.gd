@@ -8,11 +8,16 @@ extends RefCounted
 ## mappa (tutta la figura) e con la mappa (la parte che si vede). Intanto niente ombre né icone.
 ## Vuole uno schermo. Con --shots, a fine controlli, le foto per Davide (file "viola_...").
 
-const CHECKS: int = 29
+const CHECKS: int = 30
 const COMMON: EnemyData = preload("res://data/enemies/fire.tres")
 const STAGE_TWO: EnemyData = preload("res://data/enemies/fire_2.tres")
 const FLYER: EnemyData = preload("res://data/enemies/air.tres")
 const ELITE: EnemyData = preload("res://data/enemies/earth_elite.tres")
+## Le linee nuove: nella pila dei disegni stanno dopo le prime otto.
+const NEW_LINES: Array[EnemyData] = [
+	preload("res://data/enemies/falena_2.tres"), preload("res://data/enemies/scarabeo_2.tres"), preload("res://data/enemies/barracuda_2.tres"),
+	preload("res://data/enemies/sfinge_2.tres"), preload("res://data/enemies/squalo_2.tres"), preload("res://data/enemies/lombrico_2.tres"),
+	preload("res://data/enemies/coniglio_2.tres"), preload("res://data/enemies/leone_2.tres")]
 const GAMES: Array[String] = ["res://scenes/main.tscn", "res://scenes/moor.tscn"]
 const LEAST: int = CanyonChecksSilhouette.LEAST
 ## Della parte coperta, occhi a parte, quanta deve essere del viola giusto, in quota.
@@ -94,6 +99,7 @@ func _all_checks() -> void:
 	for view: CanyonChecksSilhouette.View in views.slice(0, 3):
 		await _covered_checks(view)
 	await _elite_check(views[2])
+	await _new_lines_check(views[2])
 	await _pose_checks(views[2])
 	await _lying_checks(views[2])
 	await _disc_check(views[2])
@@ -152,6 +158,26 @@ func _elite_check(view: CanyonChecksSilhouette.View) -> void:
 	var found: Found = await _found("elite")
 	_test._check("un élite dietro la parete è una sagoma viola con gli occhi rossi", found.is_clean() and found.has_eyes(), found.told())
 	_clear()
+
+
+# Ogni disegno della pila, anche oltre i primi 32: la sagoma prende quello giusto, coi suoi occhi.
+func _new_lines_check(view: CanyonChecksSilhouette.View) -> void:
+	var good: int = 0
+	var farthest: int = 0
+	var worst := PackedStringArray()
+	for kind: EnemyData in NEW_LINES:
+		_place_behind(view, kind, 1)
+		_pose(view)
+		var layer: int = roundi(_horde._type_colors[_horde.enemy_types.find(kind)].a / Horde.SPRITE_LAYER_STEP)
+		farthest = maxi(farthest, layer)
+		var found: Found = await _found("linea_%s" % kind.resource_path.get_file().get_basename())
+		var right: bool = _horde._kind_is_sprite[_horde.enemy_types.find(kind)] == 1 and found.is_clean() and found.has_eyes()
+		good += int(right)
+		if not right:
+			worst.append("%s (disegno %d): %s" % [kind.resource_path.get_file(), layer, found.told()])
+		_clear()
+	_test._check("i nemici delle linee nuove dietro la parete sono sagome viola del loro disegno, con gli occhi rossi",
+			good == NEW_LINES.size() and farthest > 32, "%d su %d, fino al disegno %d; %s" % [good, NEW_LINES.size(), farthest, "; ".join(worst)])
 
 
 # In corsa e colpito, e sospeso: la sagoma ha la posa del disegno.

@@ -319,6 +319,8 @@ func answer(at: Vector2, radius: float, attack: AttackInfo, of_tamer: bool) -> v
 	for i: int in hit:
 		if _horde._hp[i] > 0.0 and not _horde._is_defeated_elite(i):
 			_horde._apply_attack_states(i, attack)
+			if attack.knockback > 0.0 and _horde._pin_left[i] <= 0.0:
+				_horde._push_away(i, (_horde._pos[i] - at).normalized(), attack, false)
 	_horde._report_goal_counts(attack.source, 0)
 
 

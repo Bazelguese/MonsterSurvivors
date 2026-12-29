@@ -215,6 +215,21 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	return hit
 
 
+# I colpi cambiati dai frutti passano sopra a tanti nemici: quando toccano un legato arrivano a
+# tutti una volta sola, e chi l'ha preso lungo i fili non lo riprende dal colpo stesso.
+func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo) -> void:
+	if not _counts(attack):
+		super(at, radius, hollow, attack)
+		return
+	var outer: Strike = _begin(attack)
+	super(at, radius, hollow, attack)
+	if attack.trace.runs and _closer_on and not _strike_now.struck.is_empty():
+		_after_strike(TechniqueData.Shape.CIRCLE, at, at, radius, attack, at)
+		for i: int in _strike_now.struck:
+			attack.trace.touched[_uid[i]] = true
+	_end(outer)
+
+
 # L'All-Out non lega e non spezza, ma i fili di chi muore passano.
 func on_screen_damage_requested(attack: AttackInfo) -> void:
 	if not _counts(attack):
@@ -396,7 +411,12 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.fallen_feed = attack.fallen_feed
 	along.reap = attack.reap
 	along.twist = attack.twist
+	# Doomlight lungo i fili accende e basta: il presagio qui non serve.
+	along.omen = attack.omen if attack.omen != null and not attack.omen.fulfils else null
 	along.eats_burn = attack.eats_burn
+	along.drinks_burn = attack.drinks_burn
+	along.eats_state = attack.eats_state
+	along.burn_head_start = attack.burn_head_start
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null
 	along.max_hp_share = attack.max_hp_share
@@ -846,6 +866,13 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 			size = move.angle_degrees
 		TechniqueData.Shape.NO_AIM:
 			shape = TechniqueData.Shape.CIRCLE
+	if move.fulfils_omens:
+		# Doomlight: chi ha il presagio, dovunque sia.
+		var seen: PackedInt32Array = PackedInt32Array()
+		for i: int in _count:
+			if _hp[i] > 0.0 and _omens.has(i):
+				seen.append(i)
+		return [[seen, a]]
 	var circle: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
 	match move.effect:
 		TechniqueData.Effect.LEAF_FAN:
@@ -871,8 +898,16 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				skip = a.distance_to(target) + CombatSystem.NEAREST_STEP
 				strikes.append([_one(_single_target(target, CombatSystem.TRAP_GRAB_RADIUS)), target])
 			return strikes
-		TechniqueData.Effect.HEAL_AND_SCALD:
+		TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.WARD:
+			if move.stings_every > 0.0:
+				# Last Laugh: al lancio punge solo il più vicino.
+				var near: Vector2 = nearest_enemy_position(_tamer_pos, size)
+				if not near.is_finite():
+					return []
+				return [[_one(_single_target(near, move.hit_radius)), near]]
 			return [[_in_area(circle, _tamer_pos, _tamer_pos, size), _tamer_pos]]
+		TechniqueData.Effect.SCATTER:
+			return [[PackedInt32Array(HordePicks.of(move).chosen(self, _tamer_pos).keys()), _tamer_pos]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
 			var center: Vector2 = _tamer_pos if move.follows_tamer and move.effect == TechniqueData.Effect.BOLT_RAIN else a
@@ -901,6 +936,9 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 		var center: Vector2 = pieces[k] if shape == circle else pieces[k].lerp(pieces[k + 1], LaunchForecast.AIMED_SHARE)
 		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY
 		strikes.append([_chosen_in(move, shape, pieces[k], pieces[k + 1], size) if single else _in_area(shape, pieces[k], pieces[k + 1], size, hole), center])
+		if shape == TechniqueData.Shape.LINE and move.end_burst_damage > 0.0 and move.effect == TechniqueData.Effect.DAMAGE:
+			# Lo scoppio in fondo alla linea.
+			strikes.append([_in_area(circle, pieces[k + 1], pieces[k + 1], size * move.end_burst), pieces[k + 1]])
 	return strikes
 
 

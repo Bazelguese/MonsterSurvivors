@@ -42,6 +42,7 @@ var _powers: PackedFloat32Array = PackedFloat32Array()
 var _values: Dictionary[int, PackedFloat32Array] = {}
 ## La passiva di ogni mostro, come le manda la Squadra.
 var _passives: Array[PassiveData] = []
+var _fruits: Array = []
 ## Le tecniche della squadra e a quale mostro appartengono, come le manda la Squadra.
 var _techniques: Array[TechniqueData] = []
 var _technique_slots: PackedInt32Array = PackedInt32Array()
@@ -88,7 +89,7 @@ var _boss_damage: float = 1.0
 var _boss_floored: bool = false
 var _boss: BossData
 var _boss_notches: int = 0
-var _ring_ease: float = 1.0
+var _special_ease: float = 1.0
 var _boss_bare_to: TypeData
 var _boss_calm: bool = false
 var _boss_sleeps: bool = false
@@ -172,6 +173,11 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_passives = passives.duplicate()
 
 
+## Da collegare al segnale fruits_changed della squadra: per mostro, i suoi FruitRecipe.Eaten.
+func on_fruits_changed(fruits: Array) -> void:
+	_fruits = fruits.duplicate(true)
+
+
 ## Da collegare al segnale monster_replaced della squadra (patto).
 func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive: PassiveData) -> void:
 	while _monsters.size() <= monster:
@@ -248,10 +254,10 @@ func on_boss_floored() -> void:
 	_boss_floored = true
 
 
-## Da collegare al segnale eyes_broken delle attività (mappa delle zone): gli anelli del
-## duello si stringono più piano.
+## Da collegare al segnale eyes_broken delle attività (mappa delle zone): nel duello
+## l'attacco speciale è più debole.
 func on_eyes_broken(ease_more: float) -> void:
-	_ring_ease = ease_more
+	_special_ease = ease_more
 
 
 ## Da collegare ai segnali shell_broken, rage_broken e sleep_broken delle attività (mappa
@@ -367,7 +373,7 @@ func snapshot() -> DuelSetup:
 	setup.boss_starts_down = _boss_floored
 	setup.boss = _boss
 	setup.boss_notches = _boss_notches
-	setup.ring_ease = _ring_ease
+	setup.special_ease = _special_ease
 	setup.boss_bare_to = _boss_bare_to
 	setup.boss_stays_calm = _boss_calm
 	setup.boss_sleeps = _boss_sleeps
@@ -395,6 +401,10 @@ func _fighter_of(i: int) -> DuelFighter:
 	fighter.moves = moves
 	fighter.move_damage_factors = factors
 	fighter.passive = _passives[i] if i < _passives.size() else null
+	for eaten: FruitRecipe.Eaten in (_fruits[i] if i < _fruits.size() else []):
+		fighter.fruits.append(eaten.fruit)
+		if eaten.ripe:
+			fighter.ripe.append(eaten.fruit)
 	fighter.line_share = _line_shares.get(i, 0.0) as float
 	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
 	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).

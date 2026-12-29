@@ -136,6 +136,20 @@ func follow(shadow: ShaderMaterial) -> void:
 			_shade.set_shader_parameter(named, shadow.get_shader_parameter(named))
 
 
+## Da così vicino che si vedono le zampe: l'ombra parte da ognuna (footing, da Footing; vuoto = come sempre). at =
+## fra i piedi, a terra; wide = quanto è largo il disegno intero.
+func stand_on(footing: PackedFloat32Array, at: Vector3, wide: float) -> void:
+	if _shade == null:
+		return
+	_shade.set_shader_parameter(&"footings", footing.size())
+	if footing.is_empty():
+		return
+	_shade.set_shader_parameter(&"footing", footing)
+	_shade.set_shader_parameter(&"footing_mean", Footing.mean(footing))
+	_shade.set_shader_parameter(&"footing_wide", wide)
+	_shade.set_shader_parameter(&"footing_at", at)
+
+
 # --- Passo ---
 
 # Il passo più lento che ci sta dietro senza correre troppo: così i piedi non scivolano.
@@ -315,12 +329,12 @@ func place_of(point: Vector2) -> Vector3:
 
 
 ## La schiena in quel punto del disegno, nello spazio dello sprite: dov'è e quanto è piegata (w, radianti). La
-## porta un osso del corpo: mai un mantello o un ciuffo, che ci svolazzano sopra.
+## porta l'osso da cui parte tutto il corpo: mai un mantello, un'ala o un ciuffo, che ci svolazzano sopra.
 func seat_at(point: Vector2) -> Vector4:
 	if point != _seat_point:
 		_seat_point = point
 		_seat_bone = body.bone_near(point)
-		while body.data.loose[_seat_bone] > 0.0 and body.data.bone_parents[_seat_bone] >= 0:
+		while body.data.bone_parents[_seat_bone] >= 0:
 			_seat_bone = body.data.bone_parents[_seat_bone]
 	var here: Vector3 = body.transform * body.carried_point(_seat_bone, point)
 	var along: Vector3 = body.transform * body.carried_point(_seat_bone, point + Vector2(0.1, 0.0)) - here

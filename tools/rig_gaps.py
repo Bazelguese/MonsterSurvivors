@@ -49,7 +49,7 @@ def main():
     folder, many = Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 3
     found = {}
     with Pool() as pool:
-        for shots in pool.imap_unordered(look, sorted(p for p in folder.glob("*_*.png") if p.name[0] != "_"), 4):
+        for shots in pool.imap_unordered(look, sorted(p for p in folder.glob("*_*.png") if re.match(r"[a-z]\w*_\d_[a-z]+\.png$", p.name)), 4):
             for size, path, i in shots:
                 name, clip = re.match(r"(.+_\d)_(\w+)\.png", Path(path).name).groups()
                 found.setdefault(name, []).append((size, clip, i, path))

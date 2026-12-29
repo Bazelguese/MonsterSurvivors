@@ -9,11 +9,15 @@ extends CanvasLayer
 ## quella guardata si apre e dice tutto. Si guarda col mouse, con W/S o con le
 ## frecce; anche Invio la prende. I numeri "prima › dopo" li prepara la
 ## progressione (CardData.facts). La squadra in basso resta accesa.
+## Dal 2026-12-29 nella partita è girata dove si gioca: se c'è il regista (CardScene) la scheggia non si vede,
+## chi riceve la carta è quello vero, in mezzo all'orda, e attorno c'è la cornice (CardFrame).
 
 ## Il giocatore ha scelto la carta in questa posizione.
 signal card_picked(index: int)
 ## Il giocatore vuole altre carte.
 signal reroll_requested
+## Al regista: si guarda questa carta, di questi colori.
+signal card_watched(index: int, card: CardData, tones: EnamelTones)
 
 ## Ritardo fra l'entrata di una carta e la successiva (secondi).
 const CARD_STAGGER: float = 0.07
@@ -26,6 +30,9 @@ const TITLE_AT: Vector2 = Vector2(872.0, 116.0)
 const TITLE_SIZE: int = 116
 const HINT_TEXT: String = "clic, il numero, o W S e Invio"
 const HINT_SIZE: int = 28
+## Girate dove si gioca: le lastre salgono, e il tasto per rimescolare sta nella banda nera.
+const FILMED_UP: float = 62.0
+const FILMED_REROLL: float = 1000.0
 const REROLL_TEXT: String = "Rimescola, ne restano %d"
 ## La scheggia dei raggi.
 const SHAPE: PackedVector2Array = [Vector2(-30, 150), Vector2(330, 40), Vector2(640, 110), Vector2(806, 60), Vector2(742, 470), Vector2(800, 800), Vector2(420, 868), Vector2(60, 846), Vector2(-30, 900)]
@@ -33,6 +40,11 @@ const SHAPE: PackedVector2Array = [Vector2(-30, 150), Vector2(330, 40), Vector2(
 @onready var _screen: Control = %Screen
 @onready var _ghosts: Control = %Ghosts
 
+var _veil: ChoiceVeil = ChoiceVeil.new()
+var _frame: CardFrame = CardFrame.new()
+var _is_filmed: bool = false
+var _is_framed: bool = false
+var _cards: Array[CardData] = []
 var _hero: ChoiceHero = ChoiceHero.new()
 var _head: Control = Control.new()
 var _head_sheet: EnamelSheet = EnamelSheet.new()
@@ -63,12 +75,19 @@ func _ready() -> void:
 	_list.picked.connect(_pick)
 	_list.pointed.connect(_on_pointed)
 	_reroll.pressed.connect(_ask_reroll)
-	for part: Control in [ChoiceVeil.new(), _hero, _head, _list, _reroll]:
+	add_child(_frame)
+	move_child(_frame, 0)
+	for part: Control in [_veil, _hero, _head, _list, _reroll]:
 		_screen.add_child(part)
 
 
 func _input(event: InputEvent) -> void:
-	if not _open or not event is InputEventKey:
+	if not event is InputEventKey:
+		return
+	if not _open:
+		if _is_framed:
+			# Presa la carta si guarda ancora un attimo.
+			get_viewport().set_input_as_handled()
 		return
 	for k: int in _count:
 		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
@@ -87,24 +106,46 @@ func on_tamer_pictured(face: Texture2D, cloth: EnamelTones) -> void:
 	_tamer_cloth = cloth
 
 
+## Da collegare al segnale filming_changed del regista (CardScene), che arriva prima delle carte.
+func on_filming_changed(active: bool) -> void:
+	_is_filmed = active
+	_veil.visible = not active
+	if active:
+		_hero.visible = false
+		_head.visible = false
+
+
+## Da collegare al segnale framing_changed del regista.
+func on_framing_changed(active: bool) -> void:
+	_is_framed = active
+	_frame.show_frame(active)
+
+
+## Da collegare al segnale flashed del regista.
+func on_flashed(amount: float) -> void:
+	_frame.on_flashed(amount)
+
+
 ## Da collegare al segnale cards_offered della progressione.
 func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringArray, rerolls_left: int) -> void:
 	# Carte rimaste da una proposta di prima (rimescolata fatta da fuori): cadono.
 	_list.dismiss(-1)
 	_count = cards.size()
+	_cards = cards.duplicate()
 	_rerolls_left = rerolls_left
 	_is_opening = level != _level or not _open or not _hero.visible
 	_level = level
 	_open = true
 	_screen.visible = true
 	_show_all(true)
+	_frame.set_level(_title())
 	var slabs: Array[ChoiceSlab] = []
 	for k: int in cards.size():
 		slabs.append(_slab(k, cards[k], targets[k] if k < targets.size() else ""))
-	_list.fill(slabs, CARDS_AT, 0, CARD_STAGGER)
+	_list.fill(slabs, CARDS_AT - Vector2(0.0, FILMED_UP if _is_filmed else 0.0), 0, CARD_STAGGER)
 	_is_opening = false
 	_reroll.setup("4", REROLL_TEXT % rerolls_left, rerolls_left > 0)
-	_reroll.position = Vector2(1884.0 - _reroll.size.x, 982.0)
+	_reroll.position = Vector2(1884.0 - _reroll.size.x, FILMED_REROLL if _is_filmed else 982.0)
 	_head_sheet.begin()
 	_head_sheet.commit()
 	_head_ink.queue_redraw()
@@ -146,14 +187,23 @@ func reroll_key() -> ChoiceKey:
 	return _reroll
 
 
+func frame() -> CardFrame:
+	return _frame
+
+
+func is_filmed() -> bool:
+	return _is_filmed
+
+
 func _title() -> String:
 	return "Livello %d" % _level
 
 
 # Presa una carta resta solo il velo: può aprirsi la mossa da imparare.
 func _show_all(on: bool) -> void:
-	for part: Control in [_hero, _head, _reroll]:
-		part.visible = on
+	_reroll.visible = on
+	for part: Control in [_hero, _head]:
+		part.visible = on and not _is_filmed
 
 
 func _pick(index: int) -> void:
@@ -218,6 +268,11 @@ func _on_pointed(index: int) -> void:
 	var slab: ChoiceSlab = _list.slabs()[index]
 	var facts: ChoiceFacts = slab.facts
 	var who: PackedStringArray = _who_of(facts)
+	if _is_filmed:
+		var tones: EnamelTones = _tones_of(facts)[0]
+		_frame.show_who(who[0], who[1], tones)
+		card_watched.emit(index, _cards[index], tones)
+		return
 	var is_tamer: bool = slab.sprite == null and facts.emblem.size() == 1
 	_hero.show_one(_tones_of(facts), _tamer_face if is_tamer else slab.sprite, who[0], who[1], _is_opening, false, is_tamer)
 

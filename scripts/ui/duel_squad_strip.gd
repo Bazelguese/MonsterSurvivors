@@ -35,8 +35,7 @@ func cell_offset(index: int) -> Vector2:
 	if index >= _lift.size():
 		return Vector2.ZERO
 	var out: Vector2 = _cell_leaves(index) + Vector2(0.0, -config.cell_lift * _spring(_lift[index], config.lift_snap if _lit[index] == 1 else 0.0))
-	# Mentre l'anello si stringe sta tutto fermo.
-	if state.ring < 0 and _shake[index] > 0.0:
+	if _shake[index] > 0.0:
 		var beat: float = TAU * config.shake_beat * config.shake_seconds * (1.0 - _shake[index])
 		out += Vector2(cos(beat), 0.45 * sin(beat * 1.3)) * config.shake_pixels * _shake[index] * _shake[index]
 	return out
@@ -99,10 +98,9 @@ func _move_cells(delta: float) -> void:
 	for i: int in _lift.size():
 		var goal: float = float(_lit[i])
 		if _lift[i] != goal:
-			# Con l'anello che si stringe ci va subito, e resta ferma.
-			_lift[i] = goal if state.ring >= 0 else move_toward(_lift[i], goal, delta / maxf(config.lift_seconds, 0.01))
+			_lift[i] = move_toward(_lift[i], goal, delta / maxf(config.lift_seconds, 0.01))
 			queue_redraw()
-		if _shake[i] > 0.0 and state.ring < 0:
+		if _shake[i] > 0.0:
 			_shake[i] = maxf(_shake[i] - delta / maxf(config.shake_seconds, 0.01), 0.0)
 			queue_redraw()
 

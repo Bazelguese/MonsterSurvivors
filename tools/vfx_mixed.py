@@ -16,6 +16,7 @@ from vfx_line_volumes import part, stood
 from vfx_lines import Effect, arc, capsule, star, zigzag
 from vfx_moves import Lasting, Snap, span_volume
 from vfx_mixed_two import TWO_EXTRA_LIBRARY, TWO_HITS, TWO_LINKS, TWO_MOMENTS, TWO_SHEETS, TWO_VOLUMES
+from vfx_new_lines import NEW_EXTRA_LIBRARY, NEW_HITS, NEW_LINKS, NEW_MOMENTS, NEW_SHEETS, NEW_VOLUMES
 from vfx_volume import Emitter, around, loop_times
 
 
@@ -986,11 +987,13 @@ MIXED_HITS = {
 }
 MIXED_MOMENTS = {"trigger_sheet": {"lightning/live_wire": ("live_wire_snap", LiveWireSnap, None)}}
 
-# La seconda serie (vfx_mixed_two.py).
-MIXED_SHEETS.update(TWO_SHEETS)
-MIXED_VOLUMES.update(TWO_VOLUMES)
-MIXED_LINKS.update(TWO_LINKS)
-MIXED_EXTRA_LIBRARY += TWO_EXTRA_LIBRARY
-MIXED_HITS.update(TWO_HITS)
-for _field, _moves in TWO_MOMENTS.items():
-    MIXED_MOMENTS.setdefault(_field, {}).update(_moves)
+# La seconda serie (vfx_mixed_two.py) e le linee nuove (vfx_new_lines.py).
+for _sheets, _volumes, _links, _extra, _hits, _moments in ((TWO_SHEETS, TWO_VOLUMES, TWO_LINKS, TWO_EXTRA_LIBRARY, TWO_HITS, TWO_MOMENTS),
+                                                           (NEW_SHEETS, NEW_VOLUMES, NEW_LINKS, NEW_EXTRA_LIBRARY, NEW_HITS, NEW_MOMENTS)):
+    MIXED_SHEETS.update(_sheets)
+    MIXED_VOLUMES.update(_volumes)
+    MIXED_LINKS.update(_links)
+    MIXED_EXTRA_LIBRARY += _extra
+    MIXED_HITS.update(_hits)
+    for _field, _moves in _moments.items():
+        MIXED_MOMENTS.setdefault(_field, {}).update(_moves)

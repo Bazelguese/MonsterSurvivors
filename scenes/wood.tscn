@@ -104,6 +104,10 @@ map_shape = ExtResource("shape")
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
 
+[node name="FruitShots" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
 [node name="Pickups" parent="."]
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
@@ -139,6 +143,10 @@ terrain = ExtResource("wood_terrain")
 terrain = ExtResource("wood_terrain")
 
 [node name="EvolutionScene" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
+[node name="CardScene" parent="."]
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
 
@@ -210,6 +218,10 @@ terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
 middle = Vector2(-300, 60)
 
+[node name="ZonesThreshold" parent="."]
+terrain = ExtResource("wood_terrain")
+middle = Vector2(-300, 60)
+
 [node name="ZonesEntranceView" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
@@ -241,6 +253,9 @@ arena = ExtResource("wood_arena")
 config = ExtResource("wood_zones")
 
 [node name="ZonesFogView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesBard" parent="."]
 terrain = ExtResource("wood_terrain")
 
 [node name="ZonesDay" parent="."]

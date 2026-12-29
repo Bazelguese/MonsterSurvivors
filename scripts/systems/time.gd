@@ -76,6 +76,7 @@ var _learning: bool = false
 var _prize: bool = false
 # Fermo mentre si guarda una scena (il boss che entra nella tana).
 var _staged: bool = false
+var _carded: bool = false
 # Fermo per la pausa.
 var _menu: bool = false
 var _menu_allowed: bool = false
@@ -184,7 +185,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu and not _staged:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu and not _staged and not _carded:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -273,6 +274,14 @@ func on_staged_changed(active: bool) -> void:
 	_staged = active
 	_refresh_speed()
 	# Le schermate che si aprono da sole aspettano che finisca.
+	_update_scene(0.0)
+
+
+## Da collegare al segnale held_changed delle carte girate dove si gioca (CardScene): presa la carta il gioco
+## resta fermo ancora un attimo, e le altre schermate aspettano.
+func on_cards_held(active: bool) -> void:
+	_carded = active
+	_refresh_speed()
 	_update_scene(0.0)
 
 
@@ -623,7 +632,7 @@ func on_scene_held(active: bool) -> void:
 # con la camera tornata, così le schermate non cadono addosso all'ultimo colpo.
 func _update_scene(delta: float) -> void:
 	_show_left = maxf(_show_left - delta * sim_speed, 0.0)
-	if focus_active or _burst_lock or _camera_away or _scene_held or _staged or _show_left > 0.0:
+	if focus_active or _burst_lock or _camera_away or _scene_held or _staged or _carded or _show_left > 0.0:
 		_rest_left = config.scene_rest_seconds
 	else:
 		_rest_left -= delta
@@ -645,7 +654,7 @@ func _refresh_menu() -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu or _staged
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu or _staged or _carded
 	if (stopped or focus_active) != _choosing:
 		_choosing = not _choosing
 		choosing_changed.emit(_choosing)

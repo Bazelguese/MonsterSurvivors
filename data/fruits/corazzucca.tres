@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+wall_width = 1.2
+wall_seconds = 2.0
+duel_amount = 10.0
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+wall_width = 1.8
+wall_seconds = 4.0
+duel_amount = 15.0
+
+[resource]
+script = ExtResource("1")
+display_name = "Corazzucca"
+horde_text = "si piantano dove finiscono e fanno muro"
+duel_text = "scudo di 10 a chi ha meno vita"
+part = 5
+page = 5
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 34

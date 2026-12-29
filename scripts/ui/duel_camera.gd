@@ -230,15 +230,7 @@ func travel(shots: Array[DuelShot], times: PackedFloat32Array, sway: float = 0.0
 	if times[0] <= 0.0:
 		_jump(shots[0])
 		cut.emit()
-	_knots = [{"at": 0.0, "values": _state.duplicate(), "speed": _rush.duplicate()}]
-	for k: int in range(1 if times[0] <= 0.0 else 0, shots.size()):
-		_knots.append({"at": maxf(times[k], _knots[-1]["at"] + 0.01), "values": _values(shots[k]), "speed": _nothing()})
-	# Nelle inquadrature di passaggio corre come fra quella prima e quella dopo.
-	for k: int in range(1, _knots.size() - 1):
-		var before: Dictionary = _knots[k - 1]
-		var after: Dictionary = _knots[k + 1]
-		for i: int in _state.size():
-			_knots[k]["speed"][i] = (after["values"][i] - before["values"][i]) / (after["at"] - before["at"])
+	_knots = _route(shots, times)
 	_elapsed = 0.0
 	_seconds = _knots[-1]["at"]
 	if stops:
@@ -249,6 +241,25 @@ func travel(shots: Array[DuelShot], times: PackedFloat32Array, sway: float = 0.0
 	var turned: float = _values(goal)[5] - _state[5]
 	if absf(turned) > 0.5:
 		_drift_way = signf(turned)
+
+
+## Quanto correrebbe, partendo adesso, passando da queste inquadrature (times come in travel): fino a 1 non è troppo.
+func haste_of(shots: Array[DuelShot], times: PackedFloat32Array) -> float:
+	return _peak(_route(shots, times), PEAK_STEPS / 2) / (_flow.fastest * DRIFTS)
+
+
+# La strada da dov'è: le inquadrature da passare, con quando ci arriva e quanto corre lì.
+func _route(shots: Array[DuelShot], times: PackedFloat32Array) -> Array[Dictionary]:
+	var knots: Array[Dictionary] = [{"at": 0.0, "values": _state.duplicate(), "speed": _rush.duplicate()}]
+	for k: int in range(1 if times[0] <= 0.0 else 0, shots.size()):
+		knots.append({"at": maxf(times[k], knots[-1]["at"] + 0.01), "values": _values(shots[k]), "speed": _nothing()})
+	# Nelle inquadrature di passaggio corre come fra quella prima e quella dopo.
+	for k: int in range(1, knots.size() - 1):
+		var before: Dictionary = knots[k - 1]
+		var after: Dictionary = knots[k + 1]
+		for i: int in _state.size():
+			knots[k]["speed"][i] = (after["values"][i] - before["values"][i]) / (after["at"] - before["at"])
+	return knots
 
 
 # Quanti secondi ci vogliono per arrivarci senza correre troppo.
@@ -263,18 +274,19 @@ func _unhurried(shot: DuelShot, seconds: float) -> float:
 func _calm_down(most: float) -> void:
 	if _knots.size() != 2 or _elapsed > 0.0:
 		return
-	while _seconds > 0.0 and _seconds * CALMER <= most and _peak() > _flow.fastest * DRIFTS:
+	while _seconds > 0.0 and _seconds * CALMER <= most and _peak(_knots) > _flow.fastest * DRIFTS:
 		_knots[1]["at"] *= CALMER
 		_seconds = _knots[1]["at"]
 
 
 # Quanto correrà l'occhio nel punto in cui corre di più.
-func _peak() -> float:
+func _peak(knots: Array[Dictionary], steps: int = PEAK_STEPS) -> float:
 	var out: float = 0.0
-	var last: Vector3 = _shot_of(_along(0.0)).eye()
-	for k: int in range(1, PEAK_STEPS + 1):
-		var next: Vector3 = _shot_of(_along(_seconds * k / PEAK_STEPS)).eye()
-		out = maxf(out, next.distance_to(last) * PEAK_STEPS / _seconds)
+	var long: float = knots[-1]["at"]
+	var last: Vector3 = _shot_of(_along(0.0, knots)).eye()
+	for k: int in range(1, steps + 1):
+		var next: Vector3 = _shot_of(_along(long * k / steps, knots)).eye()
+		out = maxf(out, next.distance_to(last) * steps / long)
 		last = next
 	return out
 
@@ -310,7 +322,7 @@ func _flow_on(delta: float) -> void:
 	# Comincia a scivolare già mentre arriva, così non c'è mai un istante ferma.
 	_drift += delta * smoothstep(0.4, 1.0, _elapsed / maxf(_seconds, 0.01) if _seconds > 0.0 else 1.0)
 	var gone: float = 1.0 - exp(-_drift / _flow.drift_seconds)
-	_state = _along(_elapsed)
+	_state = _along(_elapsed, _knots)
 	if _sway_wanted <= 0.0:
 		_state[3] *= 1.0 - _flow.drift_near * _drift_near * gone
 		_state[5] += _drift_way * _flow.drift_turn * gone
@@ -338,14 +350,14 @@ func _jump(shot: DuelShot) -> void:
 
 # Dov'è lungo la strada dopo at secondi: fra un'inquadratura e l'altra parte e
 # arriva senza strappi, né di velocità né di spinta.
-func _along(at: float) -> PackedFloat32Array:
+func _along(at: float, knots: Array[Dictionary]) -> PackedFloat32Array:
 	var k: int = 1
-	while k < _knots.size() - 1 and at > _knots[k]["at"]:
+	while k < knots.size() - 1 and at > knots[k]["at"]:
 		k += 1
-	if k >= _knots.size():
-		return (_knots[-1]["values"] as PackedFloat32Array).duplicate()
-	var from: Dictionary = _knots[k - 1]
-	var to: Dictionary = _knots[k]
+	if k >= knots.size():
+		return (knots[-1]["values"] as PackedFloat32Array).duplicate()
+	var from: Dictionary = knots[k - 1]
+	var to: Dictionary = knots[k]
 	var long: float = to["at"] - from["at"]
 	var s: float = clampf((at - from["at"]) / long, 0.0, 1.0)
 	var out: PackedFloat32Array = _nothing()

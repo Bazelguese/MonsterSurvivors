@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Una faccia sola"
+description = "Fino a 2 denti tutte le sue mosse sono di Natura, da 3 tutte di Corruzione. Le firme no."
+duel_text = "fino a 2 denti tutte le sue mosse sono di Natura, da 3 tutte di Corruzione. Le firme no."
+effect = 43
+duel_count = 3

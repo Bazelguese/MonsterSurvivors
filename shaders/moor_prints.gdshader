@@ -25,7 +25,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 d = texture(sheet, (cell + clamp(UV, 0.002, 0.998)) / vec2(4.0, 2.0));
+	// Quattro disegni per riga: quante sono le righe lo dice il foglio.
+	float rows = 4.0 * float(textureSize(sheet, 0).y) / float(textureSize(sheet, 0).x);
+	vec4 d = texture(sheet, (cell + clamp(UV, 0.002, 0.998)) / vec2(4.0, rows));
 	float here = along + (0.5 - UV.y) * 2.0;
 	float behind = mod(glow_at - here, glow_every);
 	float glow = smoothstep(glow_long, 0.0, behind) * smoothstep(0.0, 0.6, behind);

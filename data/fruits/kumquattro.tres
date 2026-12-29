@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+copies = 4
+duel_amount = 4.0
+duel_turns = 4
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+copies = 8
+duel_amount = 6.0
+duel_turns = 4
+
+[resource]
+script = ExtResource("1")
+display_name = "Kumquattro"
+horde_text = "sono quattro, uno per lato"
+duel_text = "nei giri 4, 8 e 12 fa quattro volte il danno"
+part = 0
+page = 0
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+layout = 2
+duel = 10

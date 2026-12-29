@@ -18,10 +18,15 @@ func wanted() -> bool:
 func _paint() -> void:
 	var chips: Array[Dictionary] = []
 	if not state.special_name.is_empty():
-		chips.append({"text": "SI CARICA: %s" % state.special_name, "color": WARM})
-		chips.append({"text": "sul domatore · atterralo e lo perde", "color": WARM})
+		chips.append({"text": "TIENE IL DOMATORE" if state.held else "SI CARICA: %s" % state.special_name, "color": WARM})
+		chips.append({"text": "poi morde · atterralo e lo lascia" if state.held else "sul domatore · atterralo e lo perde", "color": WARM})
 	for text: String in state.rule_notes:
 		chips.append({"text": text, "color": ElectricUi.vivid(state.riddle.color if state.riddle != null else state.boss.types[0].color), "alone": true})
+	# L'enigma della sfinge: con due risposte, la seconda comincia con "oppure".
+	for who: int in state.asks:
+		for k: int in state.asks[who].size():
+			var ask: RiddleAsk = state.asks[who][k]
+			chips.append({"text": "%s: %s · +%d" % ["oppure" if k > 0 else "Domanda", ask.short_text(), ask.seals], "color": ElectricUi.vivid(ask.element.color if ask.element != null else state.fighter_color(who)), "alone": true})
 	# Come l'hanno lasciato i mostri che hanno preparato: serve a chi chiude.
 	for opening: DuelOpeningData in state.boss_openings():
 		chips.append({"text": "%s, per %s" % [opening.display_name, "il tuo turno" if state.side == DuelSystem.Side.BOSS else "questo giro"], "color": opening.color})

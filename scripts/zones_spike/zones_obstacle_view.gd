@@ -6,6 +6,9 @@ extends Node3D
 ## crollano, e l'onda del terreno nuovo cambia i pezzi sparsi (il terreno lo colora
 ## ZonesMoor). Anche il mostro che esce dalla riserva e torna. Solo disegno.
 
+## Quanto è grosso ogni pezzo in piedi (come boxed di ZonesMoor): a chi gira una scena.
+signal boxed(from: StringName, boxes: Array[Transform3D])
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var body_material: ShaderMaterial
@@ -64,6 +67,7 @@ class Site:
 	var falls: Array[Transform3D] = []
 	var body_paint: ShaderMaterial
 	var parts: MultiMeshInstance3D
+	var spots: Array[Transform3D] = []
 	var parts_paint: ShaderMaterial
 	var beam: MeshInstance3D
 	# Solo per la palude e per l'occhio.
@@ -118,11 +122,35 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	for place: StrongholdData in config.strongholds:
 		if place.obstacle != null:
 			_build(place)
+	_tell_boxes()
 
 
 func on_states_changed(states: PackedByteArray, _keys: PackedByteArray) -> void:
 	for site: Site in _sites:
 		site.state = states[config.strongholds.find(site.place)]
+	_tell_boxes()
+
+
+# Quelli rotti sono solo sassi a terra.
+func _tell_boxes() -> void:
+	var bodies: Array[Node] = []
+	for site: Site in _sites:
+		if site.state <= ZonesObstacles.State.CALLED:
+			bodies.append(site.body)
+	var boxes: Array[Transform3D] = SightLine.boxes_under(bodies)
+	for site: Site in _sites:
+		# I sassi della rupe e della pietra spuntano solo dopo.
+		if site.state > ZonesObstacles.State.CALLED or site.place.obstacle.kind in [ZonesObstacleData.Kind.BRAMBLES, ZonesObstacleData.Kind.MARSH]:
+			boxes.append_array(SightLine.boxes_of(site.parts.multimesh.mesh, site.spots))
+	boxed.emit(name, boxes)
+
+
+## Da collegare al segnale grass_parted delle carte: anche rovi e sassi si aprono davanti a chi si guarda.
+func on_grass_parted(at: Vector2, _way: Vector2, radius: float, amount: float) -> void:
+	for site: Site in _sites:
+		for paint: ShaderMaterial in [site.body_paint, site.parts_paint]:
+			paint.set_shader_parameter(&"parted_at", TerrainData.ground(terrain, at, 0.7))
+			paint.set_shader_parameter(&"parted_wide", radius * 0.75 * amount)
 
 
 func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
@@ -201,6 +229,14 @@ func _tell_view() -> void:
 
 
 # --- Ogni fotogramma ----------------------------------------------------------------------
+
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	for site: Site in _sites:
+		site.beam.layers = 0 if active else 1
+		if site.mist != null:
+			site.mist.layers = 0 if active else 1
+
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
@@ -424,6 +460,7 @@ func _shape_parts(site: Site, shapes: Array[Mesh], size: Vector2) -> void:
 	for k: int in spots.size():
 		many.set_instance_transform(k, spots[k])
 	site.parts.multimesh = many
+	site.spots = spots
 
 
 # Il groviglio: rami spinosi che escono da terra, si arcuano e si intrecciano.

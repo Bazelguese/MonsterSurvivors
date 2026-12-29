@@ -90,6 +90,25 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
 @export var mark_uses: int = 1
 
+@export_group("Le tacche di chi la usa")
+## Quante ne spende (-1 = tutte), e quante gliene servono per usarla. Una mossa che chiude
+## le conta e le spende solo se è preparata.
+@export var notch_spend: int = 0
+@export var notch_needs: int = 0
+## Le conta ma non le spende (Glass Quake).
+@export var notch_keeps: bool = false
+## Un colpo per ogni tacca che spende (Buried Bolt).
+@export var notch_hits: bool = false
+## Danno in più per ogni tacca che spende (0.12 = +12%).
+@export var notch_damage: float = 0.0
+
+## Con tutte le tacche cura il domatore di questa parte di vita (Make a Wish). Ogni tacca che spende
+## pianta un seme, se plants_seeds. flower_hits: un colpo per ogni dente di leone a terra, che poi
+## spariscono (Lion's Tooth); senza fiori non si può usare.
+@export var full_heal: float = 0.0
+@export var plants_seeds: bool = false
+@export var flower_hits: bool = false
+
 @export_group("Stato")
 ## Lascia lo stato del suo elemento (solo se colpisce).
 @export var leaves_state: bool = true
@@ -127,9 +146,15 @@ func strikes() -> bool:
 
 
 ## Vero se la sua chiusura può aprirla un compagno: chiude, colpisce, e non
-## toglie una parte fissa della vita (che non si moltiplica).
+## toglie una parte fissa della vita (che non si moltiplica). Vale anche per il fuoco
+## delle tacche (Doomlight), che non colpisce.
 func closes_with_companion() -> bool:
-	return role == Role.CLOSE and damage > 0.0 and boss_life_share <= 0.0
+	return role == Role.CLOSE and (damage > 0.0 or effect_of(DuelMoveEffect.Kind.KINDLE) != null) and boss_life_share <= 0.0
+
+
+## Vero se aiuta solo il domatore, senza chiederlo.
+func is_for_tamer() -> bool:
+	return not strikes() and effects.any(func(effect: DuelMoveEffect) -> bool: return effect.on_tamer)
 
 
 ## Vero se chiede su chi va (scudo, cura, protezione).
