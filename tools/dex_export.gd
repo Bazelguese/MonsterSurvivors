@@ -13,7 +13,7 @@ const SHAPES: PackedStringArray = ["linea", "cerchio", "cono", "senza mira"]
 const KINDS: PackedStringArray = ["", "firma", "elemento", "corpo"]
 const PARTS: PackedStringArray = ["", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici"]
 const FEATS: PackedStringArray = ["", "colpi finali a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti"]
-const BASE_ATTACKS: PackedStringArray = ["proiettile", "colpo a terra", "cono", "colpo che insegue", "scintilla che rimbalza", "radici", "getto", "scoppio", "artigli", "scia"]
+const BASE_ATTACKS: PackedStringArray = ["proiettile", "colpo a terra", "cono", "colpo che insegue", "scintilla che rimbalza", "radici", "getto", "scoppio", "artigli", "scia", "sguardo da lontano", "scheggia vicino al domatore"]
 
 
 func _initialize() -> void:

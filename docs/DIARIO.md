@@ -7137,3 +7137,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (secondo gruppo di mostri, Bardatura, lanterna). F5 faceva due cose nella brughiera: resta il pannello dei frutti, la sella di prima si riprova con **F12**. Gli otto mostri nuovi non mangiano ancora i frutti (il pannello lo dice).
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
+
+- 2026-12-29: Registro del domatore aggiornato: i 16 mostri del gioco coi dati veri (sfinge, coniglio e leone uscivano vuoti: mancavano Affinità e imprese nuove nel lettore), frasi d'evoluzione in italiano, nomi dei due attacchi base nuovi, tutte e 40 le linee animate con gli scheletri (anche i terzi stadi rifatti), "fi" non più storpiato dal carattere della pagina. Pubblicato sullo stesso link.
