@@ -227,6 +227,10 @@ Aggiunti coi gruppi 6, 7 e 8 (anche questi hanno nomi provvisori, "Cuculo 1, 2, 
 
 I disegni erano in `art/concept/bozze/` e non erano mai stati importati. Importati tutti e 42 il 2026-12-29 (occhi del chitone 2 e 3 riportati all'ambra, tolta l'ombra dipinta sotto il geco 3). Gruppi: 9 cactus, calamaro, rana pescatrice, chitone; 10 vespa, planaria, fregata, ragno; 11 megattera, granchio, ratto canguro, serpente; 12 geco, stella canestro. Dopo ogni gruppo un video.
 
+**Fatto il gruppo 9 (2026-12-29)**, video mandato, aspetta il giudizio. Cactus: 1 si gonfia e rotola, 2 usa il figlio in punta alla coda come una mazza, 3 lancia i quattro figli, che gli rispuntano. Calamaro: 1 una molla, 2 schiaffo d'ala in capriola, 3 ala a falce. Rana pescatrice: 1 il pescatore ingenuo, 2 l'arco fra le due esche, 3 la tagliola. Chitone: 1 si appallottola, 2 frusta con la lingua, 3 rotola come una ruota di spine. Del gruppo 10 è pronta la vespa.
+
+Trucchi nuovi: il forno prende i disegni anche da `art/concept/bozze/`; una luce o un effetto si dipinge in alto nel foglio, anche in piccolo, e lo porta e lo ingrandisce il suo osso (`rig_angler.py`, `rig_wasp.py`), se no esce grigio o a strisce; la palpebra prende i colori della pelle attorno (`eyelid` di `rig_chitone_1.py`, `BlockLid` di `rig_wasp.py`), mai una toppa squadrata.
+
 Lo stesso giorno, sui gruppi già fatti: il collare di fuoco del clamidosauro 3 non gira più, si spalanca come una vampata; la rana 3 attacca con tutto il corpo (colpo, soffio e tonfo rifatti), perché il suo attacco era "poco chiaro".
 
 ## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)

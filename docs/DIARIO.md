@@ -7205,3 +7205,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Rana 3**: colpo, soffio e tonfo rifatti. Prima il corpo stava quasi fermo e i nastri volavano sparsi; ora si butta avanti a palmo teso, risucchia il vento e soffia tre onde, piomba e ne manda due rasoterra.
 - **Mancavano 14 linee** (40-50, i disegni caricati per ultimi in `art/concept/bozze/`): importati tutti e 42 gli sprite. Gli scheletri arrivano a gruppi di quattro.
 - **Aperto**: i gruppi 9-12; poi EL3 degli élite.
+
+## 2026-12-29 — Gruppo 9 degli scheletri: cactus, calamaro, rana pescatrice, chitone
+
+- **Fatto**: 12 mostri nuovi con le ossa e i 21 movimenti nella vetrina (`scenes/tests/test_rig.tscn`, Tab cambia mostro; sono in fondo), più la vespa del gruppo 10. Ogni linea rimandata a correggere almeno una volta dopo averla guardata a fotogrammi (lingua che usciva dietro la mandibola, zampe squadrate, fulmini tagliati dritti, palpebre a toppa). Controlli della vetrina tutti passati.
+- **Aperto**: il giudizio di Davide sul video; poi planaria, fregata, ragno; gruppi 11 e 12; EL3 degli élite.
