@@ -47,7 +47,8 @@ const SLIVER_SPOTS: Dictionary[String, Array] = {
 	"da vicino": [Vector2(53.1005, 12.09388), Vector2(49.56496, 13.9652), 315.0],
 	"alzata": [Vector2(52.0, 11.799), Vector2(49.8324, 14.66892), 337.5],
 }
-const ELITE_SLIVERS: int = 0
+## Il più che può prenderne chiunque stia davanti, élite o no.
+const MOST_SLIVERS: int = 0
 ## Oltre a quello, quanti altri posti dove entra nella pietra si guardano.
 const SLIVER_MORE: int = 1
 ## Le pose in cui si fotografa: dal respiro più basso al più alto, dritto e specchiato. Meno
@@ -545,7 +546,7 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 		if front == null:
 			_clear_horde()
 	_test._check("%s: %s davanti a una roccia non prende la sagoma di chi è dietro" % [view.name, who],
-			shared >= least and worst <= (ELITE_SLIVERS if front == null else 0)
+			shared >= least and worst <= MOST_SLIVERS
 			and stone >= mini(least, LEAST) and bare <= stone * MAX_BARE_SHARE,
 			"%d posti, %d foto, %d nella peggiore%s; in tutto tinti %d dei suoi %d pixel; copre %d pixel della sagoma; di fianco, sulla pietra, se ne vedono %d e ne mancano %d (%.2f%%); %s" % [
 			tried, photos, worst, where, tinted, own, shared, stone - bare, bare, 100.0 * bare / maxi(stone, 1), "; ".join(told)])

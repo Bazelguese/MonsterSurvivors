@@ -63,7 +63,7 @@ static func _place_checks(test: CanyonGameTest, radar: Minimap, shape: MapShape)
 				x += GRID
 				if _within(radar, p) < near:
 					continue
-				var deep: float = _water_depth(p, shape)
+				var deep: float = _water_depth(p, shape, near)
 				if absf(deep) > near:
 					wet += int(deep > 0.0)
 					if _holds(water, p) != (deep > 0.0):
@@ -371,11 +371,12 @@ static func _way(p: Vector2, line: PackedVector2Array) -> Vector2:
 
 
 # Quanto un punto sta dentro l'acqua che si può vedere (negativo = quanto ne è fuori): nel letto,
-# fuori dai guadi, dentro la linea su cui ci si ferma.
-static func _water_depth(p: Vector2, shape: MapShape) -> float:
+# fuori dai guadi, dentro la linea su cui ci si ferma. Chi è fuori dal letto di più di `near` unità
+# è fuori e basta: il resto non si guarda.
+static func _water_depth(p: Vector2, shape: MapShape, near: float) -> float:
 	var stream: MapObstacle = _stream(shape)
 	var depth: float = stream.radius - p.distance_to(MapShape.nearest_on(p, stream.points))
-	if depth < -PIXELS:
+	if depth < -near:
 		return depth
 	for ford: Vector2 in shape.fords:
 		depth = minf(depth, p.distance_to(ford) - shape.ford_width * 0.5)

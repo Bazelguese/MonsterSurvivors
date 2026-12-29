@@ -729,7 +729,8 @@ static func _questions_check(test: CanyonGameTest, summons: SummonSystem, shape:
 
 
 # Tante creature e tante prede di là dall'acqua: quante ricerche in un fotogramma, coi numeri veri e
-# senza il limite per fotogramma (lì conta quello di ogni scelta). E in campo aperto, dove si va
+# senza il limite per fotogramma (lì conta quello di ogni scelta: path_tries prede, più la ricerca a
+# parte per tornare al suo posto). E in campo aperto, dove si va
 # dritti, nessuna.
 static func _searches_checks(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
 	var config: SummonsConfig = summons.config
@@ -763,11 +764,11 @@ static func _searches_checks(test: CanyonGameTest, summons: SummonSystem, shape:
 				var done: int = summons._searches - before
 				total[-1] += done
 				most[-1] = maxi(most[-1], done)
-				over[-1] += int(done > (choosing * config.path_tries if free_for_all else config.path_searches_per_step))
+				over[-1] += int(done > (choosing * (config.path_tries + 1) if free_for_all else config.path_searches_per_step))
 	summons.config = config
 	test._check("una ricerca della strada per fotogramma al più, fra tutte", total[0] > 0 and over[0] == 0,
 			"%d in tutto, al più %d in un fotogramma; il giro più lungo %.2f ms" % [total[0], most[0], longest / 1000.0])
-	test._check("e per ogni scelta della preda non più di path_tries", total[1] > 0 and most[1] > 1 and over[1] == 0,
+	test._check("e per ogni scelta non più di path_tries prede, più il suo posto", total[1] > 0 and most[1] > 1 and over[1] == 0,
 			"senza il limite di prima %d in tutto, al più %d in un fotogramma" % [total[1], most[1]])
 	var open: int = summons._searches
 	_call(summons, shape.start, BROODS[0].summon_max)

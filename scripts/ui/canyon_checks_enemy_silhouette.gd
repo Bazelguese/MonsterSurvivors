@@ -171,7 +171,10 @@ func _pose_checks(view: CanyonChecksSilhouette.View) -> void:
 	_clear()
 
 
-# Un élite battuto, steso. Finché si purifica niente occhi.
+# Un élite battuto, steso. Finché si purifica niente occhi. Questa seconda posa la mette il controllo:
+# nella partita, con return_config, chi ha lo scheletro torna piccolo e lo disegna EliteReturn, e qui
+# non ci si arriva più. Resta perché l'orda la sa ancora fare (chi non ha lo scheletro, o senza
+# return_config: _write_purify): del patto giocato non dice niente.
 func _lying_checks(view: CanyonChecksSilhouette.View) -> void:
 	var drawing: CanyonChecksSilhouette.Drawing = _drawing(ELITE)
 	drawing.lean = -PI * 0.5
@@ -377,6 +380,7 @@ func _no_look_checks() -> void:
 		# Il disegno è condiviso con l'orda viva: a questa se ne dà uno suo.
 		sprites.multimesh = sprites.multimesh.duplicate(true) as MultiMesh
 		game.remove_child(horde)
+		horde.owner = null
 		_test.add_child(horde)
 		var drawings: int = horde.find_children("*", "GeometryInstance3D", true, false).size()
 		_test._check("in %s l'orda non ha sagome: né nodo né materiale" % path.get_file(),
