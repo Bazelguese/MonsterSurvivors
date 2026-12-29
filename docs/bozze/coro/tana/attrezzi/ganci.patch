@@ -1,0 +1,158 @@
+--- scripts/zones_spike/zones_checks.gd	2026-12-28 22:31:54.131460296 +0000
++++ tmp_c5/tana_vera.gd	2026-12-29 03:46:04.718587880 +0000
+@@ -1,4 +1,3 @@
+-class_name ZonesChecks
+ extends Node
+ ## I controlli della prova sulla brughiera (docs/PIANO_ZONE.md). Si lancia
+ ## da scenes/tests/test_zones_checks.tscn, con --headless --fixed-fps 60 e, dopo --:
+@@ -96,6 +95,7 @@
+ # schermata si prepari.
+ func _enter_tree() -> void:
+ 	OS.add_logger(_errors)
++	RenderingServer.render_loop_enabled = false
+ 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+ 	# La scena dell'evoluzione ha la sua prova (test_evolution_scene.tscn).
+ 	($Main/EvolutionScene as EvolutionScene).plays = false
+@@ -1272,7 +1272,7 @@
+ 
+ # Un combattimento nella tana da registrare col Movie Maker di Godot (--only=film --part=0..3): quattro
+ # pezzi, da montare. Le righe TAGLIO dicono i fotogrammi buoni. Con --no-entrance si comincia già in battaglia.
+-func _film_checks() -> void:
++func _film_old() -> void:
+ 	_disarm()
+ 	RenderingServer.render_loop_enabled = false
+ 	for told: Signal in [_giant.tamer_struck, _giant.monster_struck, _horde.tamer_hit]:
+@@ -7786,3 +7786,133 @@
+ 	if not good:
+ 		_failures += 1
+ 	print("%s %s%s" % ["ok  " if good else "NO  ", what, "" if detail.is_empty() else " (%s)" % detail])
++
++
++func _film_checks() -> void:
++	_disarm()
++	RenderingServer.render_loop_enabled = false
++	for told: Signal in [_giant.tamer_struck, _giant.monster_struck, _horde.tamer_hit]:
++		for link: Dictionary in told.get_connections():
++			told.disconnect(link["callable"])
++	_entrance.plays = false
++	var what: String = _option_text("--what=", "stomp")
++	if what == "board":
++		await _board(); return
++	_lair._open_up()
++	await _put(_config.lair + Vector2(0.0, 12.0))
++	_look(Vector2.UP.rotated(deg_to_rad(_option("--turn=", 0.0))))
++	if what == "sleep":
++		$Main/ZonesErrands.sleep_broken.emit()
++	_lair.on_entered()
++	await _frames(20)
++	if what == "sleep":
++		await _strip("sonno", 5.0); return
++	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
++	if what == "calm":
++		await _strip("calma", 1.6); return
++	if what == "roar":
++		_giant.hits = 5
++		_giant._begin(ZonesGiant.Phase.STUCK, 0.05)
++		await _frames(4)
++		await _strip("rabbia", 4.5); return
++	if what == "under":
++		_giant._next = 1
++		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
++		await _put(_giant.spot() + Vector2(0.0, -float(_option("--deep=", 0.0))))
++		await _strip("sotto", 3.0); return
++	_giant._next = {"stomp": 0, "sweep": 1, "line": 2}[what]
++	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
++	_film_blow(_hitter(false), 2)
++	await _strip(what, 4.5)
++func _option_text(k: String, d: String) -> String:
++	for o in OS.get_cmdline_user_args():
++		if o.begins_with(k): return o.trim_prefix(k)
++	return d
++func _strip(called: String, seconds: float) -> void:
++	var every: int = int(_option("--every=", 15.0))
++	for n: int in roundi(seconds * 60 / every):
++		await _still("%s_%03d" % [called, n * every])
++		await _frames(every - 3)
++
++
++func _board() -> void:
++	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_option_text("--plan=", "")))
++	_lair._open_up()
++	_lair.on_entered()
++	await _put(_config.lair + Vector2(0.0, 9.0))
++	await _until(func() -> bool: return _giant.is_fighting())
++	_entrance.plays = true
++	await _frames(20)
++	var posts: PackedVector2Array = PackedVector2Array()
++	for n: int in 110:
++		posts.append(Vector2.from_angle(n * 2.4) * (_config.lair_radius - 3.0 - 6.0 * fposmod(n * 0.618, 1.0)))
++	_giant._call(posts)
++	await _frames(15)
++	var scene: ZonesEntranceConfig = load(plan["scene"])
++	_giant._begin(ZonesGiant.Phase.FALLING if plan["falls"] else ZonesGiant.Phase.ENTERING, 999.0)
++	_giant.set_process(false)
++	_entrance._now = scene
++	_entrance._falls = false
++	_entrance._face(_giant._home.direction_to(Vector2.ZERO))
++	_entrance._begin(_giant._home)
++	var first: int = int(_option("--first=", 1.0)) - 1
++	var last: int = int(_option("--last=", scene.shots.size())) - 1
++	await _frames(3)
++	for past: ZonesShot in scene.shots.slice(0, first):
++		if past.crowd_hole > 0.0:
++			_entrance.crowd_hushed.emit(_entrance._home, past.crowd_hole, _entrance._way, past.crowd_lane, false)
++		if past.crowd_gone:
++			_entrance.crowd_gone.emit()
++	(_giant_view.body().model() as ChoirFighter)._choir._mover = ChoirMover.new((_giant_view.body().model() as ChoirFighter)._choir.config, load("res://tmp_c5/moves.tres"))
++	for index: int in range(first, last + 1):
++		_entrance._at = 0.0
++		_entrance._start_shot(index)
++		var c: Dictionary = plan["coro"][index]
++		var fighter: ChoirFighter = _giant_view.body().model() as ChoirFighter
++		fighter.exact = not c.get("free", false)
++		fighter.restless = false
++		await _until(func() -> bool: return _entrance.shot_index() > index or _entrance._at >= scene.shots[index].seconds * float(c.get("when", 0.5)))
++		if c.has("move"):
++			var choir: ChoirModel = fighter._choir
++			choir.moves = load("res://tmp_c5/moves.tres")
++			if c.get("reset", true):
++				fighter.reset()
++			if c.has("target"):
++				fighter._target = _entrance._spot(Vector3(c["target"][0], 0.0, c["target"][1]))
++				fighter._has_target = true
++				fighter._reaching = fighter._target
++				choir.reach_for(fighter._target)
++			if c["move"] == "fall":
++				fighter.fall()
++			elif c["move"] == "down":
++				fighter.lie()
++			else:
++				choir.play(StringName(c["move"]))
++			if c.has("look"):
++				fighter.watch(_entrance._spot(Vector3(c["look"][0], c["look"][1], c["look"][2])))
++			if c.has("target"):
++				fighter._doing = &"slamL"
++			for told: Signal in [fighter.landed, choir.landed]:
++				for link: Dictionary in told.get_connections():
++					told.disconnect(link["callable"])
++			for n: int in int(float(c.get("at", 1.0)) * 30.0):
++				if c.has("target"):
++					choir.reach_for(fighter._target)
++				choir.advance(1.0 / 30.0)
++		if c.has("eyes"):
++			_giant_view.body().light_eyes(c["eyes"])
++		var one: int = int(c.get("face", -1))
++		if one >= 0:
++			for link: Dictionary in _giant_view.body().eyes_moved.get_connections():
++				_giant_view.body().eyes_moved.disconnect(link["callable"])
++			await _frames(2)
++			if one == 999:
++				one = fighter._choir.config.late
++			for n: int in 8:
++				_entrance._eyes = fighter._choir.mask_in_world(one).origin
++				await _frames(1)
++		if c.has("target"):
++			print("COLLO ", index + 1, " ", fighter._choir.current_movement(), " ", fighter._choir.position_in_movement(), " testa ", fighter._choir.spine_at(1.0), " bersaglio ", fighter._choir.to_local(fighter._target), " ", fighter._choir._reach if &"_reach" in fighter._choir else "")
++		await _still("%02d" % [index + 1])
++		_giant_view.body().set_process(true)
++		(_giant_view.body().model() as ChoirFighter).set_process(true)

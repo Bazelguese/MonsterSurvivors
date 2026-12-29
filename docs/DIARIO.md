@@ -6973,3 +6973,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
 - Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
+
+## 2026-12-29 — Il Coro, passo C5: nella tana
+
+- Davide sugli attacchi (C4): "Sì", si passa alla tana.
+- Fatto: il Coro combatte nella tana col suo corpo. Testata, collo che falcia, soffio, rabbia a bocche aperte; le facce guardano sempre chi gioca; quando si sposta striscia; se copre il domatore gli si apre una finestra attorno. Regole e numeri non cambiano.
+- Fatto: nelle roccaforti, finché non si sa chi c'è, una macchia nera uguale per tutti i boss (vale anche nella partita vera).
+- Preparate le tavole di ingresso, caduta e arrivo delle 20:00 in `docs/bozze/coro/tana/`: si costruiscono solo dopo il suo sì.
+- Prove: `test_zones_checks -- --boss=coro` (corpo, gigante, colpi, boss, 20:00, viaggio), `test_choir_model -- --check --part=moves` coi nove movimenti nuovi, mappa, conferma della tana.
+- Aperto: il suo giudizio su combattimento e tavole; gli fps sul suo PC; se lo Sguardo debba cadere sul mostro che ha fatto più danno (idea di Claude, non decisa). Poi C6, suoni e prova generale.

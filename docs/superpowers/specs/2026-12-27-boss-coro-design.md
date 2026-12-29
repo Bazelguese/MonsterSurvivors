@@ -177,3 +177,25 @@ Quello che si vede lo ha approvato Davide nella tabella dei colpi; come è fatto
 | 4 | 43 / 92 / 100% | 50 / 97 / 100% |
 
 Come provarlo: tasto B dal titolo (Modalità), poi Tab fino a "Il Coro".
+
+Giudizio di Davide, 2026-12-29: "Sì" (C4 va bene, si passa a C5).
+
+## Nella tana (C5, 2026-12-29)
+
+Regole, danni, tempi e aree sono quelli di tutti: cambia come lo fa lui. Le scelte qui sotto sono di Claude, da giudicare.
+
+- **Le facce guardano chi gioca.** La telecamera lo vede dall'alto, quindi sono girate in su. Una ogni tanto si distrae.
+- **La testata:** la testa si alza sopra il punto segnato e ci si butta. Resta lì, stesa a terra: è "la testa" la parte da colpire. Il collo intanto si dimena.
+- **La spazzata:** il collo falcia da un lato all'altro.
+- **La mossa della linea:** si girano tutte di spalle, risucchiano l'aria e la soffiano a terra.
+- **La rabbia:** il collo indietro, poi tutte a bocca aperta. Il volto grande qui non si vede mai.
+- **Quando si sposta** striscia, con un'onda lungo il corpo.
+- **È enorme e può coprire il domatore:** allora il corpo gli si apre attorno a quadretti, quanto basta per vederlo (`lair_window` di `BossBodyData`; gli altri boss non ce l'hanno).
+- **La macchia:** finché non si sa chi c'è nella tana, nelle roccaforti si vede una macchia nera uguale per tutti i boss (`tools/boss_unknown.py`). Prima era la sagoma di quello vero, e chi li conosce lo riconosceva. Vale anche nella partita vera.
+
+**Le scene: tavole da approvare** (`docs/bozze/coro/tana/ingresso.jpg`, `caduta.jpg`, `venti.jpg`). Finché non le approva, dopo l'ultima tacca si vede la caduta comune, che non è fatta per lui. L'idea che le tiene insieme: *nessuno ti guarda, poi ti guardano tutti*.
+
+- **L'ingresso:** un mucchio di gente di spalle. Se ne volta una. Poi tutte.
+- **La caduta:** le mani mollano le facce, resta stoffa vuota. Il domatore ci cammina in mezzo. Poi si rialzano senza un rumore, e la camera va negli occhi di quella che sorride.
+- **Le 20:00:** il domatore di fronte, sempre la stessa inquadratura. A ogni battito della luna, dietro di lui, c'è qualcosa in più.
+- Per costruirle servono tre pose nuove (`attrezzi/movimenti.patch`): di spalle con una sola girata, da raccolto e da teso, e a terra con le facce rialzate.

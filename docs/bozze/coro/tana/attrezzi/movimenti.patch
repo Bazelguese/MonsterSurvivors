@@ -1,0 +1,8 @@
+16c16
+< OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "config", "choir_moves.tres")
+---
+> OUT = "tmp_c5/moves.tres"
+142a143,145
+>     "one": move(2.0, pose(0, CURLED, turned=1, late_turned=-1, eyes=1.2, alive=.35), holds=True),
+>     "few": move(2.0, pose(0, WAIT, turned=1, late_turned=-1, eyes=1.2, alive=.35), holds=True),
+>     "lies": move(2.0, pose(0, FLUNG, eyes=1.8, alive=0, empty=1), holds=True),
