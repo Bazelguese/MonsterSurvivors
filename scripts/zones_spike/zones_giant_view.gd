@@ -10,7 +10,7 @@ signal eyes_moved(at: Vector3)
 ## E la mano con cui colpisce (per lo sguardo del domatore).
 signal hand_moved(at: Vector3)
 ## Le sue voci (BossModel), per il sistema dei suoni.
-signal voiced(sound: SoundData, pitch: float, quieter: float)
+signal voiced(sound: SoundData, pitch: float, quieter: float, from: float)
 signal voice_held(sound: SoundData, level: float)
 
 @export var config: ZonesConfig

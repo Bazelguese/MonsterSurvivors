@@ -69,6 +69,7 @@ movement = &"embrace"
 at = 0.0
 sound = ExtResource("embrace")
 quieter = 0.0
+lands = 1.25
 
 [sub_resource type="Resource" id="cue_6"]
 script = ExtResource("2")
@@ -76,6 +77,7 @@ movement = &"turn"
 at = 0.0
 sound = ExtResource("gust_in")
 quieter = 0.0
+lands = 1.16
 
 [sub_resource type="Resource" id="cue_7"]
 script = ExtResource("2")
@@ -90,6 +92,7 @@ movement = &"breath"
 at = 0.0
 sound = ExtResource("gust_in")
 quieter = 0.0
+lands = 1.16
 
 [sub_resource type="Resource" id="cue_9"]
 script = ExtResource("2")
@@ -97,6 +100,7 @@ movement = &"stare"
 at = 0.0
 sound = ExtResource("stare")
 quieter = 0.0
+lands = 1.5
 
 [sub_resource type="Resource" id="cue_10"]
 script = ExtResource("2")
@@ -104,6 +108,7 @@ movement = &"voice"
 at = 0.0
 sound = ExtResource("own")
 quieter = 0.0
+lands = 2.5
 
 [sub_resource type="Resource" id="cue_11"]
 script = ExtResource("2")

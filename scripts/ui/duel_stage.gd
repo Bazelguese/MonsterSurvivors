@@ -87,7 +87,7 @@ signal boss_stomped
 signal boss_called(sound: SoundData)
 ## Che corpo ha il boss: chi fa i suoni usa i suoi, se ne ha. E le sue voci (BossModel).
 signal boss_dressed(body: BossBodyData)
-signal boss_voiced(sound: SoundData, pitch: float, quieter: float)
+signal boss_voiced(sound: SoundData, pitch: float, quieter: float, from: float)
 signal boss_voice_held(sound: SoundData, level: float)
 ## La camera ha fatto uno stacco (solo con DuelFlow).
 signal camera_cut

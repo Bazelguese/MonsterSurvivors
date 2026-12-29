@@ -148,8 +148,8 @@ func _process(delta: float) -> void:
 
 ## Suona un suono. pitch moltiplica il tono (1 = com'è nel file).
 ## Restituisce false se il suono è stato saltato (vuoto, troppe copie,
-## troppo presto, nessun lettore libero). quieter = dB in più (o in meno).
-func play(sound: SoundData, pitch: float = 1.0, quieter: float = 0.0) -> bool:
+## troppo presto, nessun lettore libero). quieter = di quanti dB cambia il volume; from = da che secondo del suono.
+func play(sound: SoundData, pitch: float = 1.0, quieter: float = 0.0, from: float = 0.0) -> bool:
 	if sound == null or sound.stream == null:
 		return false
 	if sound.min_interval > 0.0 and _last_start.has(sound) and _clock - float(_last_start[sound]) < sound.min_interval:
@@ -169,7 +169,7 @@ func play(sound: SoundData, pitch: float = 1.0, quieter: float = 0.0) -> bool:
 	player.volume_db = sound.volume_db + quieter
 	_player_pitch[free] = maxf(pitch * (1.0 + _rng.randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
 	player.pitch_scale = _pitch_now(free, sound)
-	player.play()
+	player.play(from)
 	_player_sound[free] = sound
 	_last_start[sound] = _clock
 	sound_played.emit(sound, player.pitch_scale)

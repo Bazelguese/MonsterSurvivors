@@ -2,7 +2,7 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## Prova delle voci del Coro (ChoirSound, tools/choir_bake.py): ogni suono parte nel suo movimento al suo
 ## secondo e una volta sola, dove deve tacere tace, e nel duello e nella tana suona i suoi al posto di quelli di tutti.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_choir_sounds.tscn -- --boss=coro --quit-at-end
-## --only=moves|quiet|start|others|duel. Con --boss-torn il duello comincia già col volto grande.
+## --only=moves|blows|quiet|start|others|duel. Con --boss-torn il duello comincia già col volto grande.
 
 const FIGHTER: PackedScene = preload("res://scenes/duel_choir_body.tscn")
 const NUMBERS: ChoirSoundConfig = preload("res://data/config/choir_sounds.tres")
@@ -24,7 +24,7 @@ func _ready() -> void:
 			only = arg.trim_prefix("--only=")
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"moves": _check_moves, "quiet": _check_quiet, "start": _check_start, "others": _check_others, "duel": _check_duel}
+	var groups: Dictionary[String, Callable] = {"moves": _check_moves, "blows": _check_blows, "quiet": _check_quiet, "start": _check_start, "others": _check_others, "duel": _check_duel}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -43,7 +43,7 @@ func _alone(form: int) -> ChoirFighter:
 	him.wear_body(form)
 	_said.clear()
 	_levels.clear()
-	him.sound_wanted.connect(func(sound: SoundData, pitch: float, quieter: float) -> void: _said.append({"sound": sound, "at": _choir(him).position_in_movement(), "move": _choir(him).current_movement(), "pitch": pitch, "quieter": quieter}))
+	him.sound_wanted.connect(func(sound: SoundData, pitch: float, quieter: float, from: float) -> void: _said.append({"from": from, "left": him.get("_choir").next_hit_in(), "sound": sound, "at": _choir(him).position_in_movement(), "move": _choir(him).current_movement(), "pitch": pitch, "quieter": quieter}))
 	him.sound_held.connect(func(sound: SoundData, level: float) -> void: _levels[sound] = level)
 	return him
 
@@ -78,13 +78,36 @@ func _check_moves() -> void:
 				him.split()
 			else:
 				_choir(him).play(plain)
-			_go_on(him, 8.0)
+			_go_on(him, cue.at + 0.6)
 			var times: PackedFloat32Array = PackedFloat32Array()
 			for said: Dictionary in _said:
 				if said["sound"] == cue.sound and absf(float(said["at"]) - cue.at) < 0.08:
 					times.append(said["at"])
 			_check("%s, %s a %.2f: una volta, al suo momento" % ["volto" if form == 1 else "corpo", String(cue.movement), cue.at], times.size() == 1, "%d volte, %s" % [times.size(), times])
 			him.free()
+	_low_voice()
+
+
+# I colpi, partiti dall'agguato e in quanti secondi vuole il duello: il suono batte col colpo.
+func _check_blows() -> void:
+	for form: int in 2:
+		for cue: ChoirCue in NUMBERS.cues:
+			if cue.lands < 0.0:
+				continue
+			for seconds: float in [0.0, 0.45, 0.9, 1.6, 3.2]:
+				var him: ChoirFighter = _alone(form)
+				_choir(him).poise(StringName("ready_" + cue.movement), Vector3(0.0, 0.0, 4.0))
+				_go_on(him, 0.8)
+				_said.clear()
+				_choir(him).strike(cue.movement, Vector3(0.0, 0.0, 4.0), seconds)
+				_go_on(him, maxf(seconds, 2.6) + 0.2)
+				var mine: Array[Dictionary] = _said.filter(func(said: Dictionary) -> bool: return said["sound"] == cue.sound)
+				var off: float = absf((cue.lands - float(mine[0]["from"])) / float(mine[0]["pitch"]) - float(mine[0]["left"])) if not mine.is_empty() else INF
+				_check("%s, %s in %.2f s: batte col colpo" % ["volto" if form == 1 else "corpo", cue.movement, seconds], mine.size() == 1 and off < 0.02, "%d volte, fuori di %.3f" % [mine.size(), off])
+				him.free()
+
+
+func _low_voice() -> void:
 	var low: ChoirFighter = _alone(1)
 	_choir(low).play(&"hit")
 	_go_on(low, 0.3)
@@ -165,7 +188,7 @@ func _check_duel() -> void:
 		_check("%s: il duello usa i suoi suoni" % attack.display_name, sounds.get("_boss_body") == BODY)
 		var heard: Array[SoundData] = []
 		var counts: Dictionary[SoundData, int] = {}
-		_stage.boss_voiced.connect(func(sound: SoundData, _p: float, _q: float) -> void:
+		_stage.boss_voiced.connect(func(sound: SoundData, _p: float, _q: float, _from: float) -> void:
 			heard.append(sound)
 			counts[sound] = counts.get(sound, 0) + 1)
 		var over: Array[bool] = [false]
@@ -190,5 +213,9 @@ func _check_duel() -> void:
 			_duel.duel_ended.emit(false)
 			await _settle(40)
 			_check("finito il duello tacciono", sounds.held_db(NUMBERS.murmur) == -80.0 and sounds.held_db(NUMBERS.whisper) == -80.0, "%.1f" % sounds.held_db(NUMBERS.murmur))
+		var move: StringName = (_model() as ChoirFighter).call("_move_of", "cast") if (_model() as ChoirFighter).get("_attack_move") == &"" else (_model() as ChoirFighter).get("_attack_move")
+		for cue: ChoirCue in NUMBERS.cues:
+			if cue.lands >= 0.0 and cue.movement == move:
+				_check("%s: si sente la sua voce (%s)" % [attack.display_name, cue.sound.caption], counts.has(cue.sound), names)
 		for sound: SoundData in counts:
 			_check("%s: %s una volta sola" % [attack.display_name, sound.caption], counts[sound] == 1 or NUMBERS.songs.has(sound), "%d" % counts[sound])

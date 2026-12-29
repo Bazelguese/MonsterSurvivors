@@ -5,8 +5,8 @@ extends RefCounted
 ## suoni: non suona da sé. Così valgono uguali nel duello, nella tana e in qualunque scena. Numeri e tabelle:
 ## ChoirSoundConfig.
 
-## Un suono da far partire, con che tono e quanto più piano (dB).
-signal wanted(sound: SoundData, pitch: float, quieter: float)
+## Un suono da far partire, con che tono, quanto più piano (dB) e da che suo secondo.
+signal wanted(sound: SoundData, pitch: float, quieter: float, from: float)
 ## Un suono che si ripete, forte tanto (0 = spento).
 signal held(sound: SoundData, level: float)
 
@@ -19,6 +19,8 @@ var _whisper: float = 0.0
 var _drag: float = 0.0
 ## Quanto ha strisciato da quando è stato chiesto l'ultima volta.
 var _crept: float = 0.0
+## Quelli legati al colpo già partiti in questo movimento.
+var _tied: Array[ChoirCue] = []
 var _by_move: Dictionary[StringName, Array] = {}
 
 
@@ -39,7 +41,7 @@ func crept(far: float) -> void:
 ## Parte un colpo del Canone, il numero beat.
 func sing(beat: int) -> void:
 	if not config.songs.is_empty():
-		wanted.emit(config.songs[beat % config.songs.size()], _pitch(), 0.0)
+		wanted.emit(config.songs[beat % config.songs.size()], _pitch(), 0.0, 0.0)
 
 
 ## Il movimento è andato avanti: partono i suoni che ha passato.
@@ -49,10 +51,23 @@ func follow() -> void:
 	if movement != _movement or at < _at:
 		_movement = movement
 		_at = -INF
+		_tied.clear()
 	for cue: ChoirCue in _cues_of(movement):
+		if cue.lands >= 0.0:
+			_beat_with(cue)
+			continue
 		if cue.at > _at and cue.at <= at and at - cue.at < config.stale:
-			wanted.emit(cue.sound, _pitch(), cue.quieter)
+			wanted.emit(cue.sound, _pitch(), cue.quieter, 0.0)
 	_at = at
+
+
+# Parte quando manca al colpo quanto manca al suo colpo; se è già più tardi, da più avanti.
+func _beat_with(cue: ChoirCue) -> void:
+	var left: float = _choir.next_hit_in() * _pitch()
+	if _tied.has(cue) or left > cue.lands:
+		return
+	_tied.append(cue)
+	wanted.emit(cue.sound, _pitch(), cue.quieter, cue.lands - left)
 
 
 ## Quelli che si ripetono, col tempo vero. awake = falso: il gioco è fermo o lui non c'è, tacciono tutti. mute = a

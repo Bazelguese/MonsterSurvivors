@@ -13,9 +13,9 @@ signal landed(id: StringName, at: Vector3)
 signal changed_body()
 ## Nella presa: la mano si è chiusa su chi c'era.
 signal gripped()
-## Le sue voci, per chi ne ha di sue: un suono da far partire (tono, quanto più piano in dB), e uno che si ripete,
+## Le sue voci, per chi ne ha di sue: un suono da far partire (tono, quanto più piano in dB, da che suo secondo), e uno che si ripete,
 ## forte tanto (0 = spento).
-signal sound_wanted(sound: SoundData, pitch: float, quieter: float)
+signal sound_wanted(sound: SoundData, pitch: float, quieter: float, from: float)
 signal sound_held(sound: SoundData, level: float)
 
 @export var config: BossModelConfig
