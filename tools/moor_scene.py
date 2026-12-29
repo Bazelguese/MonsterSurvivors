@@ -1038,6 +1038,7 @@ entered ZonesLairScreen ZonesThreshold on_entered
 left ZonesLairScreen ZonesThreshold on_left
 entered ZonesThreshold ZonesLair on_entered
 left ZonesThreshold ZonesLair on_left
+staged_changed ZonesThreshold ZonesBard on_staged_changed
 staged_changed ZonesThreshold Tamer on_staged_changed
 staged_changed ZonesThreshold HudCurtain on_menu_shown_changed
 staged_changed ZonesThreshold MonsterBars on_staged_changed

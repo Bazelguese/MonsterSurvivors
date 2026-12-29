@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_diver.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_diver_head.png" id="head"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_diver_shoulders.png" id="shoulders"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_diver_chest.png" id="chest"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_diver_arms.png" id="arms"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_diver_legs.png" id="legs"]
+
+[resource]
+script = ExtResource("1")
+id = &"diver"
+title = "Palombaro"
+phrase = "Elmo d'ottone con la luce accesa dentro, tuta cerata, piombi sul petto."
+color = Color(0.071, 0.647, 0.541, 1)
+face = ExtResource("face")
+of_class = false
+families = Array[StringName]([&"diver", &"diver", &"diver", &"diver", &"diver"])
+names = PackedStringArray("Elmo d'ottone", "Collare d'ottone", "Tuta cerata", "Guanti di gomma", "Stivali piombati")
+phrases = PackedStringArray("Verde di sale, la grata sul vetro e un tubo che non porta più aria.", "Qui si avvitava l'elmo. Pesa anche senza.", "Due piombi sul petto, per restare giù.", "Soffietti ai polsi: non entra una goccia.", "Calzoni cerati e punte di piombo: ogni passo si sente.")
+pictures = Array[Texture2D]([ExtResource("head"), ExtResource("shoulders"), ExtResource("chest"), ExtResource("arms"), ExtResource("legs")])

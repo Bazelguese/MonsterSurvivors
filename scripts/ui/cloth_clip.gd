@@ -4,6 +4,10 @@ extends RefCounted
 ## cappotto, le braccia la sciarpa). Rifà il corpo com'è adesso (ossa e pesi del modello) e conta gli
 ## spigoli dell'uno che bucano le facce dell'altra, nei due versi.
 
+## Il lato di una casella della griglia, in unità.
+const CELL: float = 0.05
+const NOTHING: PackedInt32Array = []
+
 var _skeleton: Skeleton3D
 var _points: PackedVector3Array
 var _joints: PackedInt32Array
@@ -80,19 +84,56 @@ func count() -> int:
 	return _through(now, _body_edges, _cloth) + _through(now, _cloth_edges, _body)
 
 
+# Ogni faccia guarda solo gli spigoli che le stanno vicino, presi da una griglia: gli stessi di una prova di tutti
+# contro tutti, molto prima.
 func _through(now: PackedVector3Array, edges: PackedInt32Array, faces: PackedInt32Array) -> int:
 	var found: int = 0
-	var all: AABB = AABB(now[edges[0]], Vector3.ZERO)
-	for k: int in edges:
-		all = all.expand(now[k])
+	var boxes: Array[AABB] = []
+	var zone: AABB = AABB(now[faces[0]], Vector3.ZERO)
 	for t: int in range(0, faces.size(), 3):
-		var a: Vector3 = now[faces[t]]
-		var b: Vector3 = now[faces[t + 1]]
-		var c: Vector3 = now[faces[t + 2]]
-		var box: AABB = AABB(a, Vector3.ZERO).expand(b).expand(c)
-		if not box.intersects(all):
+		var box: AABB = AABB(now[faces[t]], Vector3.ZERO).expand(now[faces[t + 1]]).expand(now[faces[t + 2]])
+		boxes.append(box)
+		zone = zone.merge(box)
+	zone = zone.grow(CELL * 0.01)
+	var size: Vector3i = Vector3i(zone.size / CELL) + Vector3i.ONE
+	var grid: Dictionary[int, PackedInt32Array] = {}
+	for e: int in range(0, edges.size(), 2):
+		var p: Vector3 = now[edges[e]]
+		var q: Vector3 = now[edges[e + 1]]
+		var box: AABB = AABB(p, Vector3.ZERO).expand(q)
+		if not zone.intersects(box.grow(CELL * 0.01)):
 			continue
-		for e: int in range(0, edges.size(), 2):
+		var low: Vector3i = _cell(box.position, zone, size)
+		var high: Vector3i = _cell(box.end, zone, size)
+		for x: int in range(low.x, high.x + 1):
+			for y: int in range(low.y, high.y + 1):
+				for z: int in range(low.z, high.z + 1):
+					var cell: int = (z * size.y + y) * size.x + x
+					if not grid.has(cell):
+						grid[cell] = PackedInt32Array()
+					grid[cell].append(e)
+	var seen: PackedInt32Array = PackedInt32Array()
+	seen.resize(edges.size())
+	seen.fill(-1)
+	for k: int in boxes.size():
+		var box: AABB = boxes[k]
+		var low: Vector3i = _cell(box.position, zone, size)
+		var high: Vector3i = _cell(box.end, zone, size)
+		var near: PackedInt32Array = PackedInt32Array()
+		for x: int in range(low.x, high.x + 1):
+			for y: int in range(low.y, high.y + 1):
+				for z: int in range(low.z, high.z + 1):
+					for e: int in grid.get((z * size.y + y) * size.x + x, NOTHING):
+						if seen[e] != k:
+							seen[e] = k
+							near.append(e)
+		if near.is_empty():
+			continue
+		near.sort()
+		var a: Vector3 = now[faces[k * 3]]
+		var b: Vector3 = now[faces[k * 3 + 1]]
+		var c: Vector3 = now[faces[k * 3 + 2]]
+		for e: int in near:
 			var p: Vector3 = now[edges[e]]
 			var q: Vector3 = now[edges[e + 1]]
 			if box.intersects_segment(p, q) == null:
@@ -100,8 +141,12 @@ func _through(now: PackedVector3Array, edges: PackedInt32Array, faces: PackedInt
 			var where: Variant = Geometry3D.segment_intersects_triangle(p, q, a, b, c)
 			if where != null and not _in_fold(where):
 				found += 1
-				spots.append("%s in %s alto %.2f avanti %.2f lato %.2f" % [_main(edges[e]), _main(faces[t]), where.y, where.z, where.x])
+				spots.append("%s in %s alto %.2f avanti %.2f lato %.2f" % [_main(edges[e]), _main(faces[k * 3]), where.y, where.z, where.x])
 	return found
+
+
+func _cell(spot: Vector3, zone: AABB, size: Vector3i) -> Vector3i:
+	return Vector3i(((spot - zone.position) / CELL).floor()).clamp(Vector3i.ZERO, size - Vector3i.ONE)
 
 
 func _in_fold(spot: Vector3) -> bool:

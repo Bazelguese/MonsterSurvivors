@@ -1,9 +1,9 @@
 class_name WardrobeBoard
 extends EnamelBoard
 ## Le scritte del guardaroba sopra la sartoria (WardrobeStage), poche, perché si veda il posto: due bande nere da
-## cinema con dentro il titolo e la fila dei set, a destra le quattro lame (tutto, testa, mani, vestito) e, grande,
-## il nome di quello che si guarda. Solo quella scelta è una lama di smalto. W e S scelgono la lama, A e D quale
-## set. Solo disegno e puntamento: cosa succede lo decide WardrobeScreen. Tempo reale.
+## cinema con dentro il titolo e la fila di quello che si può mettere, a destra le lame (tutto, poi i cinque posti)
+## e, grande, il nome di quello che si guarda. Solo quella scelta è una lama di smalto. W e S scelgono la lama, A e
+## D cosa metterci: i set interi, o i pezzi di quel posto. Solo disegno e puntamento: cosa succede lo decide WardrobeScreen. Tempo reale.
 
 ## Cliccata la lama k (0 = tutto).
 signal row_picked(row: int)
@@ -18,15 +18,15 @@ const ROLE_GAP: float = 24.0
 ## Le due bande: fin dove scende quella di sopra, da dove comincia quella di sotto.
 const BAR_TOP: float = 80.0
 const BAR_LOW: float = 962.0
-const ROWS: PackedStringArray = ["Tutto", "Testa", "Mani", "Vestito"]
+const ROWS: PackedStringArray = ["Tutto", "Testa", "Spalle", "Busto", "Braccia", "Gambe"]
 ## Le lame: dove comincia la prima, di quanto si sposta la dopo, quanto sporge quella scelta.
-const ROW_AT: Vector2 = Vector2(1330.0, 236.0)
-const ROW_STEP: Vector2 = Vector2(-16.0, 82.0)
+const ROW_AT: Vector2 = Vector2(1330.0, 152.0)
+const ROW_STEP: Vector2 = Vector2(-13.0, 74.0)
 const ROW_OUT: float = 34.0
-const ROW_TALL: float = 68.0
+const ROW_TALL: float = 62.0
 const ROW_SIZE: int = 44
 const ROW_REST: int = 36
-## Di chi è il pezzo, accanto: solo se sono mescolati.
+## Quale pezzo, accanto: solo se sono mescolati.
 const FROM_AT: float = 190.0
 const FROM_SIZE: int = 34
 const NAME_AT: Vector2 = Vector2(1226.0, 740.0)
@@ -36,38 +36,42 @@ const PHRASE_AT: Vector2 = Vector2(1230.0, 802.0)
 const PHRASE_SIZE: int = 32
 const PHRASE_ROOM: float = 640.0
 const PHRASE_STEP: float = 38.0
-## La fila dei set, nella banda di sotto: il primo, il passo, e i rombi.
-const FIRST: Vector2 = Vector2(76.0, 1016.0)
-const STEP: float = 100.0
-const RADIUS: float = 42.0
-const LIT_RADIUS: float = 76.0
-const LIT_UP: float = 26.0
-const EDGE: float = 92.0
+## La fila, nella banda di sotto: il primo, il passo, e i rombi.
+const FIRST: Vector2 = Vector2(104.0, 1018.0)
+const STEP: float = 148.0
+const RADIUS: float = 50.0
+const LIT_RADIUS: float = 86.0
+const LIT_UP: float = 34.0
 const FACE_WIDE: float = 1.72
 const FACE_HIGH: float = 0.66
+## Il ritratto di un pezzo da solo: sta tutto nel rombo, e ne sporge appena.
+const PIECE_WIDE: float = 1.5
 const SECONDS_ROW: float = 0.1
 ## I tasti che scelgono, nella banda di sopra: gli altri sono comandi da cliccare (ChoiceKey).
-const KEYS: Array[Array] = [["W S", "tutto o un pezzo"], ["A D", "quale set"]]
+const KEYS: Array[Array] = [["W S", "tutto o un pezzo"], ["A D", "quale"]]
 const KEYS_AT: Vector2 = Vector2(1880.0, 54.0)
 const KEYS_SIZE: int = 30
 
 
 ## Tutto quello che c'è da far vedere.
 class Look:
-	## Il ritratto e i colori di ogni set, il primo sono gli abiti della classe.
+	## Il ritratto e i colori di ogni scelta, quali ha addosso, e se sono pezzi (se no sono set, coi loro volti).
 	var faces: Array[Texture2D] = []
 	var tones: Array[EnamelTones] = []
+	var given: Array[bool] = []
+	var is_piece: bool = false
 	## Chi si veste, e su quale lama si è.
 	var role: String = ""
 	var row: int = 0
-	## Le quattro lame: cosa c'è scritto e da quale set viene (-1 = da più d'uno).
-	var names: PackedStringArray = ["", "", "", ""]
-	var from: PackedInt32Array = [0, 0, 0, 0]
+	## Le lame: il nome di quello che c'è addosso e il suo colore; se i pezzi sono di set diversi.
+	var names: PackedStringArray = []
+	var row_tones: Array[EnamelTones] = []
+	var is_mixed: bool = false
 	var phrase: String = ""
 
 
 var _shown: Look = Look.new()
-var _outs: PackedFloat32Array = [1.0, 0.0, 0.0, 0.0]
+var _outs: PackedFloat32Array = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _wait: float = 0.0
 var _portraits: Control = Control.new()
 var _top: EnamelSheet = EnamelSheet.new()
@@ -106,18 +110,18 @@ func _show(on: bool) -> void:
 	came_out.emit(on)
 
 
-## cursor = il set che si guarda; restart = si apre adesso.
+## index = la scelta che si guarda; restart = si apre adesso.
 func fill(shown: Look, index: int, restart: bool) -> void:
-	_shown = shown
 	if restart:
 		for k: int in _outs.size():
 			_outs[k] = 1.0 if k == shown.row else 0.0
-	if restart or _count != shown.faces.size():
+	if restart or _count != shown.faces.size() or _shown.row != shown.row:
 		_count = shown.faces.size()
 		_shares.resize(_count)
 		_shares.fill(0.0)
 		_shares[index] = 1.0
 		_enter = 0.0 if restart else _enter
+	_shown = shown
 	_cursor = index
 	_paint()
 
@@ -168,9 +172,7 @@ func _process(delta: float) -> void:
 
 func _spot(k: int, at_rest: bool = false) -> Vector2:
 	var share: float = share_of(k, at_rest)
-	var x: float = FIRST.x + STEP * k
-	# In fondo alla fila il rombo grande resta sullo schermo.
-	return Vector2(lerpf(x, maxf(x, EDGE), share), FIRST.y - LIT_UP * share)
+	return Vector2(FIRST.x + STEP * k, FIRST.y - LIT_UP * share)
 
 
 func _radius(k: int) -> float:
@@ -193,7 +195,7 @@ func row_rect(k: int) -> Rect2:
 
 ## Mescolato: ogni lama dice di chi è il suo pezzo.
 func is_mixed() -> bool:
-	return _shown.from[0] < 0
+	return _shown.is_mixed
 
 
 func texts() -> Array[Array]:
@@ -247,7 +249,7 @@ func _bar_away() -> float:
 
 
 func _tones_of(k: int) -> EnamelTones:
-	return _shown.tones[_shown.from[k]] if _shown.from[k] >= 0 else _shown.tones[_cursor]
+	return _shown.row_tones[k]
 
 
 func _carve_board() -> void:
@@ -262,7 +264,7 @@ func _carve_board() -> void:
 		_low.rays(Enamel.shifted(Enamel.diamond(_spot(k), _radius(k) + 6.0), Vector2(0.0, _bar_away())), tones, _spot(k) + Vector2(0.0, _bar_away()), 0.1, _radius(k), 6.0)
 	for k: int in ROWS.size():
 		_carve_row(k)
-	# Una gemma gialla su ogni set che dà un pezzo.
+	# Una gemma gialla su quello che ha addosso.
 	for k: int in _count:
 		if gives(k):
 			_top.gem(_spot(k) - Vector2(0.0, _radius(k) + 4.0), lerpf(11.0, 16.0, _shares[k]), colors.charge, 1.0, 4.0)
@@ -286,9 +288,9 @@ func lit_rect() -> Rect2:
 	return Rect2(at.x - LIT_RADIUS, at.y - LIT_RADIUS - 24.0, LIT_RADIUS * 2.0, LIT_RADIUS * 2.0)
 
 
-## Il set k ha addosso almeno un pezzo.
+## Di questa scelta ha addosso il pezzo; fra i set, almeno uno.
 func gives(k: int) -> bool:
-	return _shown.from.slice(1).has(k)
+	return _shown.given[k]
 
 
 # Quello guardato per ultimo, sopra i vicini.
@@ -301,6 +303,11 @@ func _draw_portraits() -> void:
 		return
 	for k: int in _in_order():
 		var at: Vector2 = _spot(k)
+		var light: Color = Color.WHITE if k == _cursor else Color(0.62, 0.62, 0.7)
+		if _shown.is_piece:
+			var wide: float = _radius(k) * PIECE_WIDE
+			_portraits.draw_texture_rect(_shown.faces[k], Rect2(at - Vector2.ONE * wide * 0.5, Vector2.ONE * wide), false, light)
+			continue
 		var side: float = _radius(k) * FACE_WIDE
 		var area: Rect2 = Rect2(at.x - side * 0.5, at.y - side * FACE_HIGH, side, side)
 		# In basso il busto finisce dentro il rombo, in alto cappelli e corna ne escono.
@@ -309,4 +316,4 @@ func _draw_portraits() -> void:
 		var spots: PackedVector2Array = PackedVector2Array()
 		for tip: Vector2 in shape:
 			spots.append((tip - area.position) / area.size)
-		_portraits.draw_colored_polygon(shape, Color.WHITE if k == _cursor else Color(0.62, 0.62, 0.7), spots, _shown.faces[k])
+		_portraits.draw_colored_polygon(shape, light, spots, _shown.faces[k])

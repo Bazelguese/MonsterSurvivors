@@ -5,7 +5,7 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## --only=necks|turn|help|times|free|night|others; turn --part=k/n (ogni bersaglio, 1-4 mostri, in piedi e a quattro zampe), help --part=k/n (ogni
 ## intervento): a pezzi insieme.
 ## --film=<cartella> --count=N --on=N --pick=N --who=N --step=N --from=N --frames=N: i fotogrammi, da quando la prende (xvfb-run);
-## --torn a quattro zampe, --plain senza schermata, --look=N un set del guardaroba, --stage=N lo stadio dei mostri,
+## --torn a quattro zampe, --plain senza schermata, --look=N un set del guardaroba (1-3, o mix), --stage=N lo stadio dei mostri,
 ## --lines=lemure,leone,... chi sono i mostri, --night al buio.
 
 const PADRONE: String = "res://data/bosses/padrone.tres"
@@ -32,8 +32,7 @@ func _ready() -> void:
 		var parts: PackedFloat64Array = one.get_slice(":", 1).split_floats(",")
 		_config.set(one.get_slice(":", 0), parts[0] if parts.size() == 1 else Vector3(parts[0], parts[1], parts[2]) if parts.size() == 3 else Vector2(parts[0], parts[1]))
 	if not _word("look").is_empty():
-		_look = TamerLook.new()
-		_look.put_all(WARDROBE.sets[_number("look", 0)])
+		_look = LookSamples.named(_word("look"), WARDROBE)
 	if not _word("film").is_empty():
 		await _film_leash(_word("film"))
 		get_tree().quit()

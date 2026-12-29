@@ -13,7 +13,7 @@ const FULL_TILT: float = 9.0
 ## Dove finiscono i piedi in quell'immagine, in parti dell'altezza.
 const FEET: float = 0.955
 const AIM_FOLLOW: float = 7.0
-## Il ritratto, come quelli del forno (tools/tamer_wardrobe.py, bust): lato, angolo, filo chiaro attorno, da dove
+## Il ritratto, come quelli del forno (tools/gear_pictures.py): lato, angolo, filo chiaro attorno, da dove
 ## a dove arriva; se la testa è alta si allarga.
 const FACE: int = 256
 const FACE_TURN: float = 38.0
@@ -101,7 +101,7 @@ func portrait(look: TamerLook, tamer_class: ClassData) -> Texture2D:
 	if DisplayServer.get_name() == "headless":
 		return null
 	_dress(look, tamer_class)
-	var top: float = maxf(FACE_TOP, top_of(look.pieces(tamer_class, _model.wardrobe), [TamerPieceData.Slot.HEAD]) + FACE_ROOM)
+	var top: float = maxf(FACE_TOP, _head_top(look.pieces(tamer_class, _model.wardrobe)[GearPieceData.Slot.HEAD]) + FACE_ROOM)
 	var tall: float = top - FACE_LOW
 	eyes = Vector2(0.5 + EYES.x / tall, (top - EYES.y) / tall)
 	# Disegnato grande e poi rimpicciolito, così i bordi sono puliti.
@@ -137,15 +137,8 @@ func _dress(look: TamerLook, tamer_class: ClassData) -> void:
 	_model.shade(&"shadow_color", Color.TRANSPARENT)
 
 
-## Quanto sono alti questi pezzi: il modello è in piedi, come l'ha fatto il forno.
-static func top_of(pieces: Array[TamerPieceData], slots: Array[int]) -> float:
-	var top: float = 0.0
-	for slot: int in slots:
-		var part: Node = pieces[slot].model.instantiate()
-		var mesh: MeshInstance3D = part.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		top = maxf(top, mesh.mesh.get_aabb().end.y)
-		part.free()
-	return top
+static func _head_top(head: GearPieceData) -> float:
+	return GearOutfit.top_of(head) if head != null else 0.0
 
 
 func _run(on: bool) -> void:

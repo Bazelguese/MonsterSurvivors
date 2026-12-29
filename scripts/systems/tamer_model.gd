@@ -13,14 +13,14 @@ const PALM: float = 0.09
 
 @export var config: TamerModelConfig
 @export var shade_config: SpriteShadeConfig
-@export var model_scene: PackedScene
-@export var cloth: Texture2D
 @export var body_shader: Shader
 @export var outline_shader: Shader
 @export var shadow_shader: Shader
 @export var light_shader: Shader
-## I set che può indossare (wear_look).
-@export var wardrobe: TamerWardrobeData
+## I pezzi che può indossare (wear_look).
+@export var wardrobe: GearWardrobeData
+## Il foglio di tessuto che ha addosso adesso.
+var cloth: Texture2D
 
 const IDLE: StringName = &"idle"
 const RUN: StringName = &"run"
@@ -114,6 +114,7 @@ var _act_until: float = INF
 var _over_at: float = 0.0
 var _over_share: float = 0.0
 var _over_most: float = 1.0
+var _worn: Array[GearPieceData] = []
 var _over_way: Vector2 = Vector2.ZERO
 var _over_turn: float = 0.0
 var _over_leaned: float = 0.0
@@ -121,15 +122,15 @@ var _over_leaned: float = 0.0
 
 func _ready() -> void:
 	_build_light()
-	wear(model_scene, cloth)
+	wear_look(null, null)
 
 
-## Mette un altro aspetto (stesso scheletro, stessi movimenti).
+## Mette un modello intero (stesso scheletro, stessi movimenti): lo usa solo la vetrina del corpo base.
 func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_put_on(new_model, new_cloth, [])
 
 
-## Lo veste a pezzi (testa, mani, vestito), col colore della sciarpa.
+## Lo veste coi pezzi dei set non ancora divisi (testa, mani, vestito): solo nel loro camerino.
 func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerPieceData]) -> void:
 	var cloths: Array[Texture2D] = [scarf]
 	for piece: TamerPieceData in pieces:
@@ -137,15 +138,25 @@ func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerP
 	_put_on(body_model, TamerOutfit.sew(cloths), pieces)
 
 
-## Quello che ha scelto nel guardaroba, sopra gli abiti della classe; senza scelta è il domatore di sempre.
+## Lo veste coi pezzi di equipaggiamento sopra il corpo base, uno per posto (null = niente).
+func wear_gear(gear: GearWardrobeData, scarf: Texture2D, pieces: Array[GearPieceData]) -> void:
+	_worn = GearOutfit.layers(gear, pieces)
+	_put_on(gear.body.model, GearOutfit.sheet(_worn, scarf), [], _worn)
+
+
+## Corpo, sciarpa e un pezzo per posto (GearOutfit.layers), come li ha addosso.
+func worn() -> Array[GearPieceData]:
+	return _worn
+
+
+## Quello che ha scelto nel guardaroba, sopra gli abiti della classe: l'unica porta da cui si veste nel gioco.
+## Senza scelta (look = null) porta quelli della classe; senza classe quelli del primo set.
 func wear_look(look: TamerLook, tamer_class: ClassData) -> void:
-	if look != null and not look.is_plain():
-		wear_pieces(wardrobe.body, look.scarf(tamer_class, wardrobe), look.pieces(tamer_class, wardrobe))
-	elif tamer_class != null and tamer_class.tamer_model != null:
-		wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	var worn: TamerLook = look if look != null else TamerLook.new()
+	wear_gear(wardrobe, worn.scarf(tamer_class, wardrobe), worn.pieces(tamer_class, wardrobe))
 
 
-func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData]) -> void:
+func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData], gear: Array[GearPieceData] = []) -> void:
 	if _model != null:
 		_model.queue_free()
 		remove_child(_model)
@@ -155,6 +166,8 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 	_mesh = _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	if not pieces.is_empty():
 		TamerOutfit.dress(_mesh, pieces)
+	if not gear.is_empty():
+		_mesh.mesh = GearOutfit.figure(gear)
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo diamo noi, così in Focus rallenta con tutto il resto.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -170,7 +183,8 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 		_upper.append(_skeleton.find_bone(id))
 	_over = &""
 	_cloth = TamerCloth.new()
-	_cloth.setup(_skeleton, config, _mesh, pieces.any(func(piece: TamerPieceData) -> bool: return piece.closed_back))
+	_cloth.setup(_skeleton, config, _mesh, pieces.any(func(piece: TamerPieceData) -> bool: return piece.closed_back)
+			or gear.any(func(piece: GearPieceData) -> bool: return piece != null and piece.closed_back))
 	_cloth.seat(_seated)
 	_wait_glance()
 
@@ -482,6 +496,35 @@ func tint_light(color: Color, share: float) -> void:
 
 func skeleton() -> Skeleton3D:
 	return _skeleton
+
+
+## Dove porta ogni osso un movimento a quel punto (share, 0-1), contato dai suoi piedi e senza voltarsi: per misurare
+## una posa prima che ci arrivi (&"" = com'è adesso). In ordine di mesh (Skin), già da moltiplicare per i punti del modello.
+func posed(movement: StringName, share: float = 0.0) -> Array[Transform3D]:
+	var clip: Animation = _player.get_animation(movement) if movement != &"" else null
+	var root: String = "%s:" % _player.get_node(_player.root_node).get_path_to(_skeleton)
+	var whole: Array[Transform3D] = []
+	for bone: int in _skeleton.get_bone_count():
+		if clip == null:
+			whole.append(_skeleton.get_bone_global_pose(bone))
+			continue
+		var here: Transform3D = _skeleton.get_bone_rest(bone)
+		var path: NodePath = NodePath(root + _skeleton.get_bone_name(bone))
+		var turned: int = clip.find_track(path, Animation.TYPE_ROTATION_3D)
+		if turned >= 0:
+			here.basis = Basis(clip.rotation_track_interpolate(turned, clip.length * share))
+		var moved: int = clip.find_track(path, Animation.TYPE_POSITION_3D)
+		if moved >= 0:
+			here.origin = clip.position_track_interpolate(moved, clip.length * share)
+		var above: int = _skeleton.get_bone_parent(bone)
+		whole.append(whole[above] * here if above >= 0 else here)
+	var stand: Transform3D = global_transform.affine_inverse() * _skeleton.global_transform
+	var out: Array[Transform3D] = []
+	var skin: Skin = _mesh.skin
+	for k: int in skin.get_bind_count():
+		var bone: int = skin.get_bind_bone(k) if skin.get_bind_bone(k) >= 0 else _skeleton.find_bone(skin.get_bind_name(k))
+		out.append(stand * whole[bone] * skin.get_bind_pose(k))
+	return out
 
 
 func movements() -> PackedStringArray:

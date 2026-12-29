@@ -1009,7 +1009,7 @@ func leash() -> DuelLeash:
 
 ## La sciarpa che il domatore ha addosso, e un'altra qualunque con cui confrontarla (LeashCloth.dye).
 func scarf_of_tamer() -> Array[Texture2D]:
-	var wardrobe: TamerWardrobeData = _tamer.model().wardrobe
+	var wardrobe: GearWardrobeData = _tamer.model().wardrobe
 	var worn: Texture2D = _setup.tamer_look.scarf(_setup.tamer_class, wardrobe) if _setup.tamer_look != null else wardrobe.scarves[0]
 	return [worn, wardrobe.scarves[1] if worn == wardrobe.scarves[0] else wardrobe.scarves[0]]
 
