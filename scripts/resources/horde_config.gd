@@ -80,5 +80,5 @@ extends Resource
 @export_range(1, 255) var crowd_cut_rows: int = 1
 ## Chi tira proiettili preferisce un nemico che il colpo raggiunge, cioè senza rocce in mezzo: a quanti
 ## nemici al massimo, dal più vicino, si chiede se ci arriva. Se non ne raggiunge nessuno tira lo
-## stesso al più vicino.
-@export var shot_tests_most: int = 0
+## stesso al più vicino (0 = la scelta è spenta: sempre il più vicino).
+@export_range(0, 64) var shot_tests_most: int = 0

@@ -2185,7 +2185,10 @@ func _end_defeat(i: int) -> void:
 
 # Vero per un élite sconfitto: a terra in attesa di sparire, o appena sparito
 # (vita 0). Il ciclo non lo muove, non lo mette nella griglia, non lo fa
-# attaccare né urtare, e non lo conta fra i nemici a tiro.
+# attaccare né urtare, e non lo conta fra i nemici a tiro. La stessa regola è scritta per esteso
+# in altri tre posti, tutti in _update_enemies, dove una chiamata a testa pesa: in cima al primo
+# giro, in cima a quello della folla, e nel terzo (al contrario) prima del contatto col domatore.
+# Chi la cambia qui la cambia anche lì.
 func _is_defeated_elite(i: int) -> bool:
 	return _hp[i] <= 0.0 and _elite_id[i] >= 0
 

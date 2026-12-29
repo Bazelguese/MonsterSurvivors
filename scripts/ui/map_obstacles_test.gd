@@ -306,7 +306,9 @@ func _find_spikes() -> void:
 		_spikes.append(_spikes_of(_rims[-1], floats))
 
 
-# Accanto a uno spigolo un passo corto non diventa lungo: l'angolo non si taglia.
+# Accanto a uno spigolo un passo corto non diventa lungo: l'angolo non si taglia. Per chi fluttua il
+# difetto non c'è mai stato (l'acqua non lo ferma, e ai guadi non ha spigoli): quel controllo non si è
+# mai visto rosso, e sta solo a guardia che non compaia.
 func _near_spikes() -> void:
 	for floats: bool in [false, true]:
 		var dice := RandomNumberGenerator.new()
