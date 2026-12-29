@@ -60,6 +60,8 @@ var _queue_size: int = 0
 var _linked_charge: float = 0.0
 # Luna rossa: per quanto si moltiplica la carica.
 var _gain_scale: float = 1.0
+# Capobanda (cervo): l'elemento che prende l'All-Out (vuoto = nessuno).
+var _leader: TypeData
 
 
 func _ready() -> void:
@@ -138,6 +140,16 @@ func on_charge_scaled(factor: float) -> void:
 func on_base_damages_changed(damages: PackedFloat32Array) -> void:
 	_base_damages = damages
 	_sum_base_damage()
+
+
+## Da collegare al segnale active_passives_changed della squadra.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_leader = null
+	for monster: int in passives.size():
+		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.RINGLEADER:
+			for k: int in _owner_slots.size():
+				if _owner_slots[k] == monster:
+					_leader = _owners[k].primary_type
 
 
 func _sum_base_damage() -> void:
@@ -277,6 +289,11 @@ func _hit() -> void:
 				attack.weakness_pool = _squad_types
 			ClassData.Kind.HUNTER:
 				attack.execute_downed_below = _class.execute_hp_fraction
+	if _leader != null:
+		# Capobanda: diventa di Natura, butta giù chi è debole e lascia tutti indeboliti.
+		attack.attack_type = _leader
+		attack.can_knock_down = true
+		attack.lend_state(_leader, 1.0)
 	screen_damage_requested.emit(attack)
 	charge = 0.0
 	charge_changed.emit(charge, config.charge_max, _next_multiplier)

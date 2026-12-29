@@ -31,6 +31,7 @@ signal attack_landed(attack: int, elite: int, technique: TechniqueData, shape: T
 ## L'attacco non parte più: l'élite è andato a terra, è stato stordito o
 ## terrorizzato, o è morto mentre caricava.
 signal attack_cancelled(attack: int, elite: int)
+signal attack_postponed(attack: int, seconds: float)
 ## Il colpo ha preso il domatore: da collegare a take_damage del domatore,
 ## come il tamer_hit dell'orda.
 signal tamer_hit(damage: float)
@@ -293,6 +294,13 @@ func _taunter(at: Vector2) -> int:
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.
+func on_attack_delayed(attack: int, seconds: float) -> void:
+	for state: Dictionary in _elites.values():
+		if state["attack"] == attack:
+			state["left"] = (state["left"] as float) + seconds
+			attack_postponed.emit(attack, seconds)
+
+
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_covers.clear()
 	for carrier: int in _hops.keys():

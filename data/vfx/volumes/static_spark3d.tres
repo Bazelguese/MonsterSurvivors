@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/static_spark3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0)
+velocities = PackedVector3Array(-1.285, 2.722, -1.701, -2.461, 5.749, -1.284, -0.8762, 2.533, 3.488, 0.4665, 2.344, 2.149, 4.913, 1.86, -0.3035, 5.903, 0.6962, 3.567)
+lives = PackedFloat32Array(0.1324, 0.1116, 0.2281, 0.1082, 0.1087, 0.1496)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0)

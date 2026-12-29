@@ -70,7 +70,22 @@ extends Resource
 ## ONE_BREATH: Basta un soffio (leone).
 ## STAGE_ENTRY: Entrata di scena (leone).
 ## COLLECTOR: Collezionista (leone).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW }
+## GUARD_EYE: Un occhio di guardia (cavalluccio; seconds = quanto ritarda il colpo).
+## RAISE_STAKES: Rincaro (cavalluccio).
+## OBEDIENT_EYES: Occhi ubbidienti (cavalluccio; duello: duel_amount = quanto toglie al prossimo
+## colpo su un compagno, bonus = il danno del secondo getto sul boss).
+## GIFT_ANTLERS: Corna in regalo (cervo; seconds a terra, radius, count = una punta ogni quante fa un
+## fulmine; duello: bonus = il danno di ogni fulmine).
+## RINGLEADER: Capobanda (cervo).
+## KICKOFF: Fischio d'inizio (cervo).
+## RUBS_ALL: Strofina tutto (scoiattolo; count = quanto pelo dà, seconds = per quanto quella cosa
+## carica, radius = quanto vicino deve passarci).
+## EASY_TRIGGER: Grilletto facile (scoiattolo; interval; duello: duel_amount di Focus).
+## SECOND_HALF: Secondo tempo (scoiattolo).
+## CARRIES_AROUND: Porta in giro (clamidosauro; multiplier = quanto durano gli stati passati).
+## RUDE_AWAKENING: Risveglio brusco (clamidosauro; seconds = per quanto resta sbilanciato).
+## CHAMELEON: Camaleonte (clamidosauro).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

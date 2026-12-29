@@ -56,6 +56,28 @@ enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HI
 @export var duel: Duel = Duel.NONE
 ## DISTRACT: come lascia il boss.
 @export var duel_opening: DuelOpeningData
+## Il nome del suo modello in art/attack_fruits/ (tools/attack_fruit_model.py). Il nome e non il file:
+## 45 modelli si leggono solo quando servono. Vuoto = non ce l'ha ancora.
+@export var look: StringName = &""
+
+const LOOKS: String = "res://art/attack_fruits/%s%s"
+
+
+func model() -> PackedScene:
+	return _look(".glb") as PackedScene
+
+
+func cloth() -> Texture2D:
+	return _look("_cloth.png") as Texture2D
+
+
+func photo() -> Texture2D:
+	return _look("_photo.png") as Texture2D
+
+
+func _look(end: String) -> Resource:
+	var path: String = LOOKS % [look, end]
+	return load(path) if look != &"" and ResourceLoader.exists(path) else null
 
 
 func numbers(is_ripe: bool) -> FruitNumbers:

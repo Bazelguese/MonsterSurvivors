@@ -165,8 +165,16 @@ SHOTS = {
         "one_only": True, "from_tamer": True, "beam_length": 4.5, "beam_width": 0.4, "beam_spin": 300},
     "leone": {"radius": 0.55, "drawn_radius": 0.7, "speed": 7, "reach": 12, "orbit_radius": 2.4, "copy_gap": 1.3, "at_target": True,
         "one_only": True, "beam_length": 6, "beam_width": 0.9, "beam_spin": 150},
+    "agnello": {"radius": 0.6, "drawn_radius": 0.75, "speed": 9, "reach": 7, "orbit_radius": 2.0, "copy_gap": 1.2, "at_target": True,
+        "beam_length": 3.5, "beam_width": 1.0, "beam_spin": 180},
+    "scorpione": {"radius": 0.75, "drawn_radius": 0.9, "speed": 6, "reach": 6, "orbit_radius": 2.4, "copy_gap": 1.5, "at_target": True,
+        "beam_length": 4.5, "beam_width": 0.9, "beam_spin": 140},
+    "pipistrello": {"radius": 0.45, "drawn_radius": 0.6, "speed": 14, "reach": 7, "orbit_radius": 1.8, "copy_gap": 0.8, "at_target": True, "least_size": 0.85,
+        "beam_length": 4, "beam_width": 0.5, "beam_spin": 360},
+    "axolotl": {"radius": 0.55, "drawn_radius": 0.7, "speed": 8, "reach": 6.5, "orbit_radius": 2.0, "copy_gap": 1.1, "at_target": True,
+        "one_only": True, "beam_length": 4, "beam_width": 1.1, "beam_spin": 160},
 }
-# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py e vfx_fruits_eight.py)
+# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py, vfx_fruits_eight.py e vfx_fruits_four.py)
 SHEETS = {
     "furetto_mascherato": ("fruit_blade", "fruit_ray"),
     "medusa_ciclope": ("fruit_ring", "fruit_ray"),
@@ -180,6 +188,8 @@ SHEETS = {
     "barracuda": ("fruit_torpedo", "fruit_ray_jet"), "sfinge": ("fruit_splinter", "fruit_ray_sand"),
     "squalo": ("fruit_hammer", "fruit_ray_hammers"), "lombrico": ("fruit_glass", "fruit_hedge"),
     "coniglio": ("fruit_thorn", "fruit_ray_thorns"), "leone": ("fruit_curl", "fruit_ray_wind"),
+    "agnello": ("fruit_brow", "fruit_ray_curls"), "scorpione": ("fruit_stinger", "fruit_ray_tail"),
+    "pipistrello": ("fruit_scythes", "fruit_ray_claws"), "axolotl": ("fruit_maw", "fruit_ray_gulp"),
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.
@@ -243,6 +253,8 @@ def fruit_file(name: str) -> str:
         text += f'body = {bodies[more["body"]]}\n'
     if "opening" in more:
         text += 'duel_opening = ExtResource("4")\n'
+    if (ROOT / f"art/attack_fruits/{name}.glb").exists():
+        text += f'look = &"{name}"\n'
     return text + f"duel = {duels[duel]}\n"
 
 
@@ -325,4 +337,6 @@ def main() -> None:
     print(f"{len(FRUITS)} frutti, {len(late)} file scritti")
 
 
-main()
+# line_data.py lo importa per monster_with: importandolo non deve scrivere niente.
+if __name__ == "__main__":
+    main()

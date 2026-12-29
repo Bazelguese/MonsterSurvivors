@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/corona_dash.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/corona_dash.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 96
+trains = 3
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Corona Dash"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+from_tamer = true
+radius = 2.9
+damage = 3.0
+cooldown = 16.0
+duration = 6.0
+ring_hole = 0.68
+laps_tamer = true
+tally = &"RING_BURNED"
+gauge_spend = -1
+gauge_area_bonus = 0.5
+gauge_text = "col collare aperto è più largo, e lo chiude"
+effect = 27
+duel = ExtResource("duel_version")
+character = ExtResource("character")

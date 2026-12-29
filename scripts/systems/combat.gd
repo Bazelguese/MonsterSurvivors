@@ -146,6 +146,10 @@ signal tamer_strikers_struck(seconds: float, attack: AttackInfo)
 ## lancio). attack: il colpo di lancio, che va al primo morso. Le creature le
 ## tiene il sistema Evocazioni (SummonSystem.on_summon_requested).
 signal summon_requested(technique: TechniqueData, attack: AttackInfo, monster: int, origin: Vector2, center: Vector2, radius: float)
+## Hoist: il nemico più grosso in a va lanciato in to (uguale ad a = lontano dal domatore).
+signal hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vector2)
+## Strofina tutto: il mostro è passato sopra una cosa della squadra, e vale come count sfiorati.
+signal thing_rubbed(monster: int, count: int)
 ## Passo M28 (Corruzione). Il domatore paga la quota fraction della sua vita
 ## massima come prezzo di una mossa (Wither col suo Scambio): Tamer.on_life_cost_requested.
 signal tamer_life_cost_requested(fraction: float)
@@ -591,7 +595,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				pieces = technique.line_pieces(a, b, size)
 			# Passo M27: Caltrops con la Forma della trappola, tre aree più
 			# piccole a triangolo attorno al punto.
-			elif technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN and shape == TechniqueData.Shape.CIRCLE and technique.split_strikes > 1:
+			elif technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN and shape == TechniqueData.Shape.CIRCLE and (technique.split_strikes > 1 or technique.second_eye):
 				pieces = _split_circle(technique, origin, a, size)
 			for k: int in range(0, pieces.size(), 2):
 				var hit: AttackInfo = attack if k == 0 else _piece(attack)
@@ -717,6 +721,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# il combattimento.
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
+		TechniqueData.Effect.KNOCKBACK when technique.hurl_range > 0.0:
+			hurl_wanted.emit(technique, monster, a, b)
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance * knock_scale
 			# Passo M26: Headwind con la sua Forma spinge verso l'asse del cono.
@@ -755,6 +761,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			attack.single_target = true
 			attack.chain_jumps = technique.chain_jumps
 			attack.chain_range = technique.chain_range
+			attack.chain_return_share = technique.chain_return_share if technique.chain_returns else 0.0
 			# Passo M26: la Forma della catena e quella di Forked Lightning.
 			attack.chain_split = technique.chain_split
 			attack.chain_farthest = technique.chain_farthest
@@ -790,7 +797,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# Make a Wish, a criniera piena.
 				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
 				tamer_heal_requested.emit(technique.heal_fraction)
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
+			var middle: Vector2 = a if technique.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, middle, middle, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
 			_rewind(technique, attack)
@@ -1768,6 +1776,11 @@ func _tell_things() -> void:
 ## Da collegare al segnale summons_changed delle creature evocate.
 func on_summons_changed(count: int) -> void:
 	_creatures = count
+
+
+## Da collegare al segnale summons_moved delle creature evocate (Strofina tutto).
+func on_summons_moved(positions: PackedVector2Array, groups: PackedInt64Array) -> void:
+	_inborn.saw_creatures(positions, groups)
 
 
 # Bramble Patch: una mossa dello stesso elemento fa durare di più i rovi che
@@ -2836,6 +2849,7 @@ func _raise_ward(technique: TechniqueData, attack: AttackInfo, size: float) -> v
 	attack.stun_seconds = technique.stun_seconds
 	attack.petrifies = technique.petrifies
 	attack.knockback = technique.knockback_distance
+	attack.inner_radius = size * technique.ring_hole
 	var ward: Ward = Ward.new()
 	ward.radius = size
 	ward.left = technique.duration
@@ -2848,6 +2862,7 @@ func _raise_ward(technique: TechniqueData, attack: AttackInfo, size: float) -> v
 	else:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
 		ward.attack = attack.with_damage(0.0)
+		ward.attack.inner_radius = attack.inner_radius
 	if ward.left > 0.0:
 		_wards.append(ward)
 

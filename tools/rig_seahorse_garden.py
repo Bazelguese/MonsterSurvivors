@@ -157,4 +157,5 @@ def clips(r):
             angle = np.radians(sum(turn)) if turn else np.zeros(2)
             clip["tracks"][f"{bone}.x"] = np.cos(angle) * left + np.sin(angle) * up
             clip["tracks"][f"{bone}.y"] = np.cos(angle) * up - np.sin(angle) * left
+    made["teme"]["slow"] = (0.42, [f"l{k}{part}" for k in range(1, 5) for part in "abc" if (k, part) != (4, "c")])     # le foglie sono lunghe: si raccolgono, non scattano
     return stride(made, cammina=90.0, corre=190.0, galoppa=300.0)

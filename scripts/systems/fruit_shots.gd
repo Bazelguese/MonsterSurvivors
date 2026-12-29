@@ -16,8 +16,10 @@ signal wall_wanted(info: BarrierInfo, most: int)
 
 ## Numeri per colpo nel buffer del MultiMesh: 12 di posizione e forma, 4 di dato extra.
 const STRIDE: int = 16
-## Un mostro che in un fotogramma si sposta più di così non ha camminato: se n'è andato.
+## Un mostro che in un fotogramma si sposta più di così non ha camminato: se n'è andato. Il secondo è
+## in unità al secondo: con pochi fotogrammi una corsa fa passi più lunghi.
 const OWNER_JUMP: float = 3.0
+const OWNER_FASTEST: float = 150.0
 ## Quanto è largo il bordo di un'onda, in parti del raggio del suo colpo.
 const WAVE_BAND: float = 0.6
 ## Quanto è largo il raggio dentro il suo disegno, in unità.
@@ -148,6 +150,8 @@ class Shot:
 	## Il pezzo di strada per cui FruitSteer ha già deciso, e quanti rimbalzi gli restano.
 	var leg: int = -1
 	var bounces_left: int = 0
+	## Dove ha guardato l'ultima volta chi colpire (chi insegue); -1 = mai.
+	var looked: float = -1.0
 	## Dove ha chiesto l'ultima volta, e quanto era larga l'onda.
 	var asked: float = 0.0
 	var asked_swell: float = 0.0
@@ -342,7 +346,7 @@ func _move(one: Shot, sim_delta: float) -> void:
 		one.asked = 0.0
 	if not one.owner_gone and one.volley.owner >= 0 and one.volley.owner < _positions.size():
 		var now: Vector2 = home_of(one.volley.owner, one.volley.shot, one.home)
-		if now.is_finite() and now.distance_to(one.home) <= OWNER_JUMP:
+		if now.is_finite() and now.distance_to(one.home) <= maxf(OWNER_JUMP, OWNER_FASTEST * sim_delta):
 			one.home = now
 		else:
 			one.owner_gone = true

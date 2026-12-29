@@ -1418,7 +1418,7 @@ Gli occhi rosa brillano già da bruco. Il suo sguardo segna il nemico col presag
 
 Sì, dall’inizio come nella bozza
 
-Occhi enormi in tutti gli stadi. Tutta la sua meccanica è guardare.
+Occhi enormi da piccolo, e tutta la sua meccanica è guardare. Allo stadio 3 sono più piccoli, ma la mossa ormai la sa.
 
 #### Lumaca
 
@@ -2657,7 +2657,7 @@ Fonti sugli animali veri: lotta fra cervi, duelli fra elefanti.
 
 ## Hoist
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Infila le corna sotto il nemico più grosso e lo lancia via. Nessun danno.
 

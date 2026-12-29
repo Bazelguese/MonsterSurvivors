@@ -57,6 +57,14 @@ func on_attack_cancelled(attack: int, _elite: int) -> void:
 	_areas.erase(attack)
 
 
+## Da collegare al segnale attack_postponed degli attacchi degli élite: il segno torna indietro di
+## quanto il colpo parte più tardi.
+func on_attack_postponed(attack: int, seconds: float) -> void:
+	if _areas.has(attack):
+		var area: Dictionary = _areas[attack]
+		area["seconds"] = (area["seconds"] as float) + seconds
+
+
 ## Le aree segnate adesso, per le scene di prova: numero dell'attacco, forma,
 ## punti, grandezza e quanto è carica (da 0 a 1).
 func shown_areas() -> Array[Dictionary]:

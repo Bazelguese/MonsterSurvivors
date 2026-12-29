@@ -53,6 +53,9 @@ extends Resource
 @export var beam_chains: bool = false
 ## Il suo disegno sta in piedi a terra, un pezzo per tratto (la cresta della talpa).
 @export var beam_stands: bool = false
+## Un frutto che rimpicciolisce il colpo dato sul posto non scende sotto questa parte di com'è: chi ce
+## l'ha già piccolo prenderebbe un nemico solo.
+@export var least_size: float = 0.0
 @export_group("Nel duello")
 ## Il colpo addosso al boss (tools/vfx_duel_base.py) e il raggio di Susinferno.
 @export var duel_sheet: VfxSheet

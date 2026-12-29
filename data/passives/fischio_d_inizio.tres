@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fischio d'inizio"
+description = "Quando stende un nemico, ogni compagno gli dà subito un attacco base. Una volta per raffica."
+duel_text = "quando è lui a mandare a terra il boss, ogni compagno gli dà un attacco base."
+effect = 66

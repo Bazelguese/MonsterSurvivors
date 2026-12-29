@@ -19,6 +19,11 @@ var _fed: PackedByteArray = PackedByteArray()
 var _rested: PackedByteArray = PackedByteArray()
 ## Oltre il massimo (Full Throttle): quante in più ci stanno, e per quanti inizi di giro ancora.
 var _over: Dictionary[int, Vector2i] = {}
+## In che giro ha preso le ultime tacche (chi le perde da solo dopo un po': il collare).
+var _taken: PackedInt32Array = PackedInt32Array()
+## 1 = l'azione in corso le ha spese.
+var _spent: PackedByteArray = PackedByteArray()
+var _number: int = 1
 
 
 ## All'inizio del duello: chi ha la meccanica, e con quante tacche entra.
@@ -28,15 +33,20 @@ func start(fighters: Array[DuelFighter], enabled: bool) -> void:
 	_fed.clear()
 	_rested.clear()
 	_over.clear()
+	_taken.clear()
+	_spent.clear()
+	_number = 1
 	for fighter: DuelFighter in fighters:
 		var held_line: Array = entry(fighter, enabled)
 		_lines.append(held_line[0])
 		_values.append(held_line[1])
 		_fed.append(0)
 		_rested.append(0)
+		_taken.append(0)
+		_spent.append(0)
 
 
-## Con che meccanica entra un mostro: [la linea o null, le tacche, alimentata].
+## Con che meccanica entra un mostro: [la linea o null, le tacche, alimentata, in che giro le ha prese].
 static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 	var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
 	if line != null and fighter.stage < line.from_stage:
@@ -48,20 +58,22 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 	# Chi si svuota da solo a tacche piene non può entrare già pieno.
 	if line != null and line.full_focus > 0.0 and not (fighter.passive != null and fighter.passive.effect == PassiveData.Effect.STORM_EYE):
 		value = mini(value, line.maximum - 1)
-	return [line, value, 0]
+	return [line, value, 0, 0]
 
 
 ## La meccanica del posto fighter, da mettere da parte (il cambio con la riserva), e da
 ## rimettere: come entry.
 func held(fighter: int) -> Array:
 	end_over(fighter)
-	return [_lines[fighter], _values[fighter], _fed[fighter]]
+	return [_lines[fighter], _values[fighter], _fed[fighter], _taken[fighter]]
 
 
 func hold(fighter: int, line_held: Array) -> void:
 	_lines[fighter] = line_held[0]
 	_values[fighter] = line_held[1]
 	_fed[fighter] = line_held[2]
+	_taken[fighter] = line_held[3]
+	_spent[fighter] = 0
 	_rested[fighter] = 0
 	_over.erase(fighter)
 
@@ -80,6 +92,7 @@ func gain(fighter: int, amount: int) -> void:
 		return
 	if amount > 0:
 		_fed[fighter] = 1
+		_taken[fighter] = _number
 	var before: int = _values[fighter]
 	_values[fighter] = clampi(before + amount, 0, maximum(fighter))
 	if data.full_focus > 0.0 and _values[fighter] >= data.maximum and not (stays_full.is_valid() and stays_full.call(fighter)):
@@ -126,6 +139,7 @@ func spend(fighter: int, most: int = -1) -> int:
 	var taken: int = before if most < 0 else mini(most, before)
 	if taken > 0:
 		_values[fighter] = before - taken
+		_spent[fighter] = 1
 		changed.emit(fighter)
 	return taken
 
@@ -146,9 +160,26 @@ func base_multiplier(fighter: int) -> float:
 	return 1.0 + data.base_damage_per_notch * value(fighter) if data != null else 1.0
 
 
+## Un'azione del mostro comincia, o è finita: chi non ha speso tacche ne prende (scoiattolo).
+func act_begins(fighter: int) -> void:
+	_spent[fighter] = 0
+
+
+func acted(fighter: int, more: int = 0) -> void:
+	if line(fighter) != null and line(fighter).gain_acting > 0 and _spent[fighter] == 0:
+		gain(fighter, line(fighter).gain_acting + more)
+	_spent[fighter] = 0
+
+
+## Vero se finché ha le tacche non difende nessuno (il collare aperto).
+func holds_help(fighter: int) -> bool:
+	return line(fighter) != null and line(fighter).holds_help and value(fighter) > 0
+
+
 ## Inizio di un giro (dal secondo). burning = il boss brucia.
 ## tamer_struck = nel turno prima ha colpito il domatore. number = che giro comincia.
 func begin_round(burning: bool = false, tamer_struck: bool = false, number: int = 1) -> void:
+	_number = number
 	for i: int in _lines.size():
 		_fed[i] = 0
 		if _over.has(i):
@@ -165,7 +196,7 @@ func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array()) 
 	for i: int in _lines.size():
 		if _lines[i] != null and i < up.size() and up[i] == 1:
 			var mates: bool = Array(hurt).any(func(who: int) -> bool: return who != i)
-			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0))
+			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0))
 
 
 ## La mossa di who ha ferito il boss. up = chi è in piedi.
@@ -181,3 +212,5 @@ func end_player_turn(acted: PackedByteArray = PackedByteArray()) -> void:
 		_rested[i] = 1 if i < acted.size() and acted[i] == 0 else 0
 		if _lines[i] != null and _lines[i].fade > 0 and _fed[i] == 0:
 			gain(i, -_lines[i].fade)
+		if _lines[i] != null and _lines[i].shuts_after > 0 and _values[i] > 0 and _number >= _taken[i] + _lines[i].shuts_after:
+			gain(i, -_values[i])

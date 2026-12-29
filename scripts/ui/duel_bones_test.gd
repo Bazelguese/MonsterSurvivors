@@ -33,6 +33,10 @@ const LINES: Dictionary = {
 	"scorpione": [preload("res://data/monsters/scorpione.tres"), "scorpione"],
 	"pipistrello": [preload("res://data/monsters/pipistrello.tres"), "pipistrello"],
 	"axolotl": [preload("res://data/monsters/axolotl.tres"), "axolotl"],
+	"cavalluccio": [preload("res://data/monsters/cavalluccio.tres"), "cavalluccio"],
+	"cervo": [preload("res://data/monsters/cervo.tres"), "cervo"],
+	"scoiattolo": [preload("res://data/monsters/scoiattolo.tres"), "scoiattolo"],
+	"clamidosauro": [preload("res://data/monsters/clamidosauro.tres"), "clamidosauro"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {

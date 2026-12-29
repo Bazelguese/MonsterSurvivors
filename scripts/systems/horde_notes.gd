@@ -23,6 +23,9 @@ var stubborn: Dictionary[int, PassiveData] = {}
 var collectors: Dictionary[int, PassiveData] = {}
 ## Contagioso: chi cade con uno stato messo da loro lo passa al più vicino.
 var contagious: Dictionary[int, PassiveData] = {}
+## Fischio d'inizio: di chi conta chi fa cadere, e dove l'ha fatto in questo fotogramma.
+var kickers: Dictionary[int, PassiveData] = {}
+var _kicked: Dictionary[int, Vector2] = {}
 ## Se il nemico che si sta colpendo era trattenuto prima del colpo.
 var _was_held: bool = false
 ## Le imprese di questo fotogramma: [cosa, chi] -> quante.
@@ -104,8 +107,18 @@ func count(deed: StringName, source: int, times: int = 1) -> void:
 		_deeds[[deed, source]] = _deeds.get([deed, source], 0) + times
 
 
+## Il nemico i è caduto per mano di chi ha Fischio d'inizio.
+func kicked_off(i: int) -> void:
+	_kicked[_horde._hit_source] = _horde._pos[i]
+
+
 ## Una volta per fotogramma.
 func tell() -> void:
+	if not _kicked.is_empty():
+		var kicked: Dictionary[int, Vector2] = _kicked
+		_kicked = {}
+		for source: int in kicked:
+			_horde.felled_by.emit(source, kicked[source])
 	if _deeds.is_empty():
 		return
 	var told: Dictionary[Array, int] = _deeds

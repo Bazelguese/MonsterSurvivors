@@ -1853,7 +1853,7 @@ Ogni occhio sceglie il suo bersaglio: le firme mirano due punti insieme.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Da lontano, spesso, e quello che lascia si sente. Il prezzo: sta fermo, e il colpo in sé è debole. Tutti i mostri a confronto.
 
@@ -1883,7 +1883,7 @@ Snout Shot (stadio 1), Drifting Garden (stadio 2). Solo sue.
 | --- | --- | --- |
 | Whiplash | No | Con la coda si tiene ancorato al bordo. Se la usa per colpire si stacca. |
 | Tail Sweep | No | La coda lo tiene ancorato al bordo. |
-| Evil Eye | Sì, dall’inizio | Occhi enormi in tutti gli stadi. Tutta la sua meccanica è guardare. |
+| Evil Eye | Sì, dall’inizio | Occhi enormi da piccolo, e tutta la sua meccanica è guardare. Allo stadio 3 sono più piccoli, ma la mossa ormai la sa. |
 | Eye Beam | Sì, livello 3 | Sta sul bordo e tiene d’occhio due punti: una mossa lunga gli serve. |
 | Tangle | Sì, dallo stadio 2 | Dallo stadio 2 gli crescono le fronde. Allo stadio 3 sono quasi tutto il corpo. |
 | Grapple | No | La coda arricciata serve a tenersi, non a tirare. E lui sta lontano dai nemici. Per lui c’è Tangle. |
@@ -1939,7 +1939,7 @@ Le corna mettono punte col tempo. Le firme le fanno cadere: più punte, più for
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Tuona su tanti nemici, e si sposta svelto. Il prezzo: i colpi gli fanno male. Tutti i mostri a confronto.
 
@@ -2022,7 +2022,7 @@ Strofinandosi contro i nemici si carica. Quando è pieno, il suo attacco salta s
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Attacca di continuo e non sta mai fermo. Il prezzo: un colpo fisico lo stende. Tutti i mostri a confronto.
 
@@ -2107,7 +2107,7 @@ Chiuso, corre veloce. Aperto, sta fermo e il suo attacco diventa un cono largo c
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese. Tutti i mostri a confronto.
 

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/moss_tuft3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.75
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0)
+velocities = PackedVector3Array(2.209, 0.6441, 2.876, 1.497, 2.792, 0.06323, 1.867, 1.478, -1.032, -1.429, 2.183, -0.9559, 2.012, 0.3425, 0.8743, 2.802, 1.148, -2.308, -2.192, 3.243, 0.697, -2.057, 1.496, -0.7956, 1.276, 2.908, 0.4567, -0.2451, 1.151, 2.882)
+lives = PackedFloat32Array(0.4883, 0.4601, 0.2581, 0.4887, 0.2812, 0.2894, 0.453, 0.4578, 0.4552, 0.4588)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

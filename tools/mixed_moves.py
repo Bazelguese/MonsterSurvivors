@@ -82,6 +82,10 @@ MOVES = {
         body_part=VOICE, shape=NO_AIM, radius=4.8, damage=0.0, cooldown=10.0, stun_seconds=1.5, leaves_mark=False, effect="STUN"),
         ("scare", TRADE, "scappano invece di fermarsi", "I nemici scappano terrorizzati invece di fermarsi.",
          [("stun_seconds", SET, 0.0), ("terror_seconds", SET, 2.5)])),
+    "body/hoist": ("Hoist", "no_element", SINGLE, "pivot", dict(
+        body_part=HORNS, shape=CIRCLE, attack_range=5.0, radius=2.0, damage=0.0, cooldown=13.0, hurl_range=9.0, hurl_falls=2, leaves_mark=False, effect="KNOCKBACK"),
+        ("onto", TRADE, "stordisce chi sta sotto", "Lo lancia sugli altri nemici, e chi sta sotto resta stordito.",
+         [("hurl_stun", SET, 2.0), ("hurl_radius", SET, 1.8)])),
 }
 # A chi va una mossa per la squadra: chiunque sia in piedi, domatore compreso.
 STANDING = 3
@@ -162,6 +166,8 @@ DUEL = {
                      (ASSISTS, "Danno 12, −25%: gli va incontro.", [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=12.0))])),
     "body/shriek": (MEDIUM, PREPARE, "SUPPORT", "Niente danno: il boss salta il prossimo attacco. Mai due turni di fila.",
                     "salta il prossimo attacco", dict(guard_note="in guardia: lo rallenta e basta"), [("STUN", dict())]),
+    "body/hoist": (2, PREPARE, "ASSAULT", "Gli infila le corna sotto e gli alza le zampe da terra: due passi verso la caduta, una volta per giro.",
+                   "due passi verso la caduta", dict(), [("SHOVE", dict(count=2))]),
 }
 # La seconda serie: in fondo, per chi si usa anche in difesa, (etichetta, frase, pezzi).
 DUEL |= {

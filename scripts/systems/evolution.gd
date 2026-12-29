@@ -78,6 +78,9 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.CORRUPTED_HIGH: "Corrotti col sorriso largo",
 	StageData.Feat.SEEDS_SOWN: "Seminati",
 	StageData.Feat.FLOWERS_GROWN: "Denti di leone",
+	StageData.Feat.TWIN_HITS: "Due schizzi su due nemici",
+	StageData.Feat.GARDEN_WEAKENED: "Indeboliti coi ciuffi",
+	StageData.Feat.FRILL_SECONDS: "Secondi a collare aperto",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
