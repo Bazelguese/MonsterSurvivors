@@ -574,14 +574,13 @@ func _build_lost() -> void:
 	look.put_all(config.lost_set)
 	look.own_scarf = config.other_scarf
 	_lost.wear_look(look, null)
-	var other: Array[Texture2D] = [_lost.wardrobe.scarves[0]]
-	for piece: TamerPieceData in look.pieces(null, _lost.wardrobe):
-		other.append(piece.cloth)
-	_lost.paint(&"other_cloth", TamerOutfit.sew(other))
+	var worn: Array[GearPieceData] = GearOutfit.layers(_lost.wardrobe, look.pieces(null, _lost.wardrobe))
+	_lost.paint(&"other_cloth", GearOutfit.sheet(worn, _lost.wardrobe.scarves[0]))
 	_lost.paint(&"moon_direction", config.moon + Vector3.UP * 0.3)
 	_lost.paint(&"lost", 1.0)
-	var corner: Vector2 = Vector2(TamerOutfit._corner(1 + TamerPieceData.Slot.HEAD))
-	_lost.paint(&"eye_spots", (Vector4(corner.x, corner.y, corner.x, corner.y) + config.lost_eyes) * 0.5)
+	var one: Vector2 = GearOutfit.front_spot(GearOutfit.figure(worn), Vector2(-config.lost_eyes.x, config.lost_eyes.y))
+	var two: Vector2 = GearOutfit.front_spot(GearOutfit.figure(worn), config.lost_eyes)
+	_lost.paint(&"eye_spots", Vector4(one.x, one.y, two.x, two.y))
 	_lost.shade(&"shadow_color", Color.TRANSPARENT)
 	_lost.set_feet_light(Color.TRANSPARENT, 0.0, 0.0)
 	_lost.position = config.lost_at
@@ -664,11 +663,7 @@ func _dress() -> void:
 # Il foglio intero con questa sciarpa: cucirlo costa, quindi si tiene.
 func _sheet_of(scarf: Texture2D) -> Texture2D:
 	if not _sheets.has(scarf):
-		var look: TamerLook = TamerLook.new()
-		var cloths: Array[Texture2D] = [scarf]
-		for piece: TamerPieceData in look.pieces(null, _tamer.wardrobe):
-			cloths.append(piece.cloth)
-		_sheets[scarf] = TamerOutfit.sew(cloths)
+		_sheets[scarf] = GearOutfit.sheet(GearOutfit.layers(_tamer.wardrobe, TamerLook.new().pieces(null, _tamer.wardrobe)), scarf)
 	return _sheets[scarf]
 
 

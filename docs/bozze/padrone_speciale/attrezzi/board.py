@@ -44,12 +44,12 @@ B["carezza_e_bocca"]=("La carezza, poi la bocca","nessun tasto: conta come gioch
 ("La camera","larga, poi alle tue spalle; gira piano attorno a voi mentre giochi; poi stacco dentro la gola."),
 ("Se ti ucciderebbe","l'ultima salvezza scatta da sola: resti con 1 di vita, una volta per duello.")])
 def make(name,title,sub,cells,notes):
-    n=3; im=Image.new("RGB",(W*2+G*3,150+n*(H+C+G)+3*50+30),(12,12,13)); d=ImageDraw.Draw(im)
+    n=(len(cells)+1)//2; im=Image.new("RGB",(W*2+G*3,150+n*(H+C+G)+3*50+30),(12,12,13)); d=ImageDraw.Draw(im)
     ft=ImageFont.truetype(S+"padrone/g.ttf",76); d.text((G,20),title,font=ft,fill=(238,228,205))
     d.text((G+d.textlength(title,font=ft)+30,60),sub,font=F("SemiBold",36),fill=(165,158,145))
     for k,(p,h,t,ring) in enumerate(cells):
         x=G+(k%2)*(W+G); y=130+(k//2)*(H+C+G)
-        a=Image.open(f"{S}spec/f/{p}.jpg").convert("RGB").resize((W,H),Image.LANCZOS).point([round(255*(v/255)**.82) for v in range(256)]*3)
+        a=Image.open(f"{S}spec/f/{p}.jpg").convert("RGB"); a=(dark(a) if p=="6h" else a).resize((W,H),Image.LANCZOS).point([round(255*(v/255)**.82) for v in range(256)]*3)
         if ring:
             cx,cy,r1,r2,say=ring; o=Image.new("RGBA",(W*2,H*2)); e=ImageDraw.Draw(o)
             for r,c,w in ((r1,(255,214,40,255),16),(r2,(255,255,255,255),9)): e.ellipse([2*(cx*W-r*W),2*(cy*H-r*W),2*(cx*W+r*W),2*(cy*H+r*W)],outline=c,width=w)
@@ -60,6 +60,27 @@ def make(name,title,sub,cells,notes):
     for a,b in notes:
         f=F("Bold",34); d.text((G,y),a+":",font=f,fill=(226,160,50)); x=G+d.textlength(a+": ",font=f)+8; d.text((x,y),b,font=F("SemiBold",34),fill=(214,207,192)); assert x+d.textlength(b,font=F("SemiBold",34))<im.width-G,b; y+=50
     im.save(O+name+".jpg",quality=86); im.resize((im.width//2,im.height//2),Image.LANCZOS).save(f"{S}spec/{name}.jpg",quality=85); print(name,im.size)
+B["guinzaglio_normale"]=("Al guinzaglio","attacco normale, tre strattoni. Nessun tasto",[
+("6a","La prende","Si china in silenzio. Due dita sulla coda della tua sciarpa.",0),
+("6b","Chi lo ferma?","Dal suo pugno, lungo la stoffa, fino a te. Il mondo è quasi fermo: scegli.",0),
+("6c2","Primo strattone","Si butta indietro con tutto il peso. Tu punti i piedi, e strisci lo stesso.",0),
+("6d","Terzo strattone","A ogni colpo sei più vicino. All'ultimo sei lì sotto, e ti guarda.",0),
+("6e2","A quattro zampe","Sotto metà vita la tiene fra i denti. Scrolla la testa, come con una preda.",0),
+("6g","Un mostro ti tiene","Chi interviene morde la stoffa e tira dalla tua parte.",0),
+("6f","Se sceglie un mostro","Gli lega al collo la sua sciarpa, quella che era del suo padrone.",0),
+("6h","Al buio","Non vedi lui. Vedi la tua sciarpa che si tende, e dove finisce.",0)],
+[("I numeri","quelli dei Morsi a raffica, che sostituisce: tre colpi da 5. La difficoltà resta la stessa."),
+("Le difese","quelle di oggi. Chi ferma un colpo ferma uno strattone: la stoffa si allenta e tu torni indietro."),
+("La camera","vicina, poi dal suo pugno; a ogni strattone si stringe insieme alla distanza fra voi.")])
+# Il buio di quella tavola: resta la luce attorno a chi è preso, la stoffa si spegne verso di lui, gli occhi no.
+def dark(a):
+    import numpy as np
+    v=np.asarray(a).astype(float); h,w=v.shape[:2]; y,x=np.mgrid[0:h,0:w]; x=x/w; y=y/h
+    near=np.clip(1.25-np.hypot((x-.33)/.21,(y-.66)/.42),0,1)
+    cloth=((v[...,0]>v[...,2]*1.6)&(v[...,0]>70)&(abs(y-(.55+(x-.35)*.42))<.075)&(x>.33)&(x<.52))*np.clip((.53-x)/.13,.10,1)
+    red=(v[...,0]>120)&(v[...,1]<40)&(v[...,2]<50)&(x>.5)
+    k=np.maximum(np.maximum(near**1.3,cloth),.035); k[red]=1.15
+    return Image.fromarray(np.clip(v*k[...,None],0,255).astype("uint8"))
 import sys
 for n,v in B.items():
     if len(sys.argv)<2 or n in sys.argv[1:]: make(n,*v)

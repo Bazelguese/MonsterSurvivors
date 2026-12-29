@@ -8,6 +8,7 @@ extends Node
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --part=1|2|3|4     solo aprire, chiudere e la mano | solo cosa si legge e si guarda | solo i nomi | solo il segno
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
+##   --tour-hands       la mano che indica coi guanti della classe e di ogni set, da registrare allo stesso modo
 
 ## Quanti controlli ha ogni parte, senza l'ultimo (nessun errore).
 const EXPECTED: Array[int] = [30, 42, 4, 39]
@@ -55,7 +56,9 @@ func _ready() -> void:
 			_part = int(arg.trim_prefix("--part="))
 		elif arg.begins_with("--class="):
 			_class = int(arg.trim_prefix("--class="))
-	if asked.has("--tour"):
+	if asked.has("--tour-hands"):
+		_tour_hands.call_deferred()
+	elif asked.has("--tour"):
 		_tour.call_deferred()
 	elif asked.has("--quit-at-end"):
 		_run.call_deferred()
@@ -243,8 +246,8 @@ func _hand() -> void:
 	var longest: float = 0.0
 	var seen: Dictionary[String, bool] = {}
 	var bare: PackedStringArray = PackedStringArray()
-	var sets: Array[TamerSetData] = _tamer_model().wardrobe.sets
-	for one: TamerSetData in sets:
+	var sets: Array[GearSetData] = _tamer_model().wardrobe.own_sets()
+	for one: GearSetData in sets:
 		var look: TamerLook = TamerLook.new()
 		look.put_all(one)
 		_map.on_look_chosen(look)
@@ -865,7 +868,7 @@ func _opening_photos() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--set="):
 			var look: TamerLook = TamerLook.new()
-			look.put_all(_tamer_model().wardrobe.sets.filter(func(one: TamerSetData) -> bool: return not one.of_class)[int(arg.trim_prefix("--set="))])
+			look.put_all(_tamer_model().wardrobe.own_sets()[int(arg.trim_prefix("--set="))])
 			_map.on_look_chosen(look)
 			_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
 	_map.set_process(false)
@@ -883,7 +886,7 @@ func _opening_photos() -> void:
 func _hand_photos() -> void:
 	_fake()
 	_map.board().opening().hurry()
-	var sets: Array[TamerSetData] = _tamer_model().wardrobe.sets.filter(func(one: TamerSetData) -> bool: return not one.of_class)
+	var sets: Array[GearSetData] = _tamer_model().wardrobe.own_sets()
 	var spots: Array[Vector2] = [Vector2(960.0, 380.0), Vector2(420.0, 480.0), Vector2(1090.0, 500.0), Vector2(720.0, 260.0), Vector2(700.0, 760.0)]
 	# --few: solo i primi tre, per provare in fretta.
 	for k: int in 3 if OS.get_cmdline_user_args().has("--few") else sets.size() + 1:
@@ -1005,6 +1008,31 @@ func _tour() -> void:
 	for action: StringName in [&"move_up", &"move_down", &"move_left", &"move_right"]:
 		Input.action_release(action)
 	await _wait(1.2)
+	get_tree().quit()
+
+
+func _tour_hands() -> void:
+	await _start()
+	_fake()
+	await _wait(0.5)
+	print("TAGLIO %d" % Engine.get_process_frames())
+	var looks: Array[TamerLook] = [TamerLook.new()]
+	for one: GearSetData in _tamer_model().wardrobe.own_sets():
+		looks.append(TamerLook.new())
+		looks[-1].put_all(one)
+	for k: int in looks.size():
+		_map.on_look_chosen(looks[k])
+		_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
+		await _key(KEY_M)
+		await _wait(2.4 if k == 0 else 1.6)
+		_mouse_at = Vector2(1000.0, 640.0)
+		for n: int in 2:
+			var place: StrongholdData = _config.strongholds[(k * 2 + n) % _config.strongholds.size()]
+			await _glide(_map.board().spot_of(_find(place.display_name)))
+			_click(_mouse_at, MOUSE_BUTTON_LEFT)
+			await _wait(0.9)
+		await _key(KEY_ESCAPE)
+		await _wait(0.6)
 	get_tree().quit()
 
 

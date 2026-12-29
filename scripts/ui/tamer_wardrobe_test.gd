@@ -1,20 +1,18 @@
 extends "res://scripts/ui/tamer_model_test.gd"
-## Il camerino del domatore (docs/superpowers/specs/2026-12-26-set-domatore-design.md, passo V1): si prova ogni
-## set, o un pezzo per volta, fermo, in corsa, mentre ordina e in mezzo all'orda. Il gioco vero non usa
-## ancora questi pezzi. Terreno, folla, telecamera e movimenti sono quelli della vetrina del domatore.
+## Il camerino dei nove set non ancora divisi in cinque pezzi (docs/superpowers/specs/2026-12-26-set-domatore-design.md):
+## si prova ogni set, o un pezzo per volta, fermo, in corsa, mentre ordina e in mezzo all'orda. Nel gioco non ci
+## sono: quelli del gioco sono in test_tamer_gear. Terreno, folla, telecamera e movimenti sono quelli della vetrina del domatore.
 ## V il set intero; J la testa, K le mani, L il vestito; P la sciarpa; N a caso.
-## Prove: -- --check --quit-at-end (--part=0 i pezzi, 1-6 la stoffa di un vestito per volta);
+## Prove: -- --check --quit-at-end (--part=0 i pezzi, 1-9 la stoffa di un vestito per volta);
 ## -- --shots=<cartella>; -- --tour il giro da filmare con --write-movie (--tour=1 un set solo).
 
 @export var wardrobe: TamerWardrobeData
 
 const PIECE_KEYS: Array[Key] = [KEY_J, KEY_K, KEY_L]
 const SCARF_NAMES: Array[String] = ["ocra", "ruggine", "petrolio"]
-## I set che Davide non ha ancora visto: gli altri sono il domatore di sempre.
-const NEW_FROM: int = 3
 
 # Che set indossa in ogni pezzo: testa, mani, vestito.
-var _worn: Array[int] = [NEW_FROM, NEW_FROM, NEW_FROM]
+var _worn: Array[int] = [0, 0, 0]
 var _scarf: int = 0
 
 
@@ -52,10 +50,10 @@ func _wear(look: int) -> void:
 	_dress_up()
 
 
-# Nei vestiti nuovi la falda (Palombaro) o il mantello chiuso (Corvo, Cervo) stanno più larghi: la piega dell'anca
-# di chi è in ginocchio o seduto arriva un po' più in là che nel cappotto di sempre.
+# Le falde dei set stanno più larghe del cappotto di sempre: la piega dell'anca di chi è in ginocchio o seduto
+# arriva un po' più in là.
 func _fold() -> float:
-	return FOLD + (0.0 if _worn[2] < NEW_FROM else 0.04)
+	return FOLD + 0.04
 
 
 func _look_name(look: int) -> String:
@@ -117,7 +115,7 @@ const SET_TOUR: Array[Array] = [
 	[3.0, -1, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 0.8, true],
 ]
 # Pezzi mescolati: testa, mani, vestito, sciarpa.
-const MIXES: Array[Array] = [[14, 9, 5, 2], [13, 12, 14, 1], [12, 7, 13, 0], [3, 14, 12, 1], [10, 13, 14, 2], [14, 8, 3, 0]]
+const MIXES: Array[Array] = [[8, 3, 5, 2], [7, 6, 8, 1], [6, 1, 7, 0], [4, 7, 8, 2]]
 
 
 func _tour() -> void:
@@ -126,7 +124,7 @@ func _tour() -> void:
 	for view: Node3D in _squad_views:
 		view.visible = false
 	var only: int = _number("--set=", -1)
-	for look: int in range(NEW_FROM, wardrobe.sets.size()):
+	for look: int in wardrobe.sets.size():
 		if only >= 0 and look != only:
 			continue
 		_wear(look)
@@ -140,7 +138,7 @@ func _tour() -> void:
 			_dress_up()
 			var names: PackedStringArray = []
 			for k: int in _worn:
-				names.append(wardrobe.sets[k].title.replace("Di sempre: ", ""))
+				names.append(wardrobe.sets[k].title)
 			_help.text = "Mescolati: %s" % " + ".join(names)
 			await _film([2.6, -1, 3, 14.0, -40.0, 45.0, Vector2.ZERO, 0.0, false])
 	get_tree().quit()
@@ -173,8 +171,8 @@ func _film(part: Array) -> void:
 
 
 # --- Controlli -------------------------------------------------------------------------------------
-## Quanti triangoli può avere vestito di tutto punto.
-const MOST_TRIANGLES: int = 6000
+## Quanti triangoli può avere vestito di tutto punto, senza il corpo base sotto.
+const MOST_WHOLE: int = 6000
 
 
 func _check() -> void:
@@ -186,7 +184,7 @@ func _check() -> void:
 		_check_pieces()
 	for look: int in wardrobe.sets.size():
 		if part < 0 or part == look + 1:
-			_check_coat(look)
+			_check_coats(look)
 	if part <= 0 and DisplayServer.get_name() != "headless":
 		await _check_outlines()
 	OS.remove_logger(errors)
@@ -225,10 +223,10 @@ func _check_pieces() -> void:
 				longest = maxf(longest, (Time.get_ticks_usec() - start) / 1000.0)
 				most = maxi(most, _tamer.triangles())
 				gaps.append_array(_gaps())
-	_expect(most <= MOST_TRIANGLES, "al più %d triangoli (il limite è %d)" % [most, MOST_TRIANGLES])
+	_expect(most <= MOST_WHOLE, "al più %d triangoli (il limite è %d)" % [most, MOST_WHOLE])
 	_expect(gaps.is_empty(), "polsi e collo chiusi con ogni pezzo %s" % ", ".join(gaps.slice(0, 4)))
 	print("Vestirsi: al più %.1f ms" % longest)
-	_wear(NEW_FROM)
+	_wear(0)
 	_expect(_tamer.movements().size() >= 12, "il corpo a pezzi ha tutti i movimenti")
 
 
@@ -273,38 +271,45 @@ func _hits(points: PackedVector3Array, index: PackedInt32Array, from: Vector3, w
 	return false
 
 
-# Le sagome alla distanza della partita: quanto due set si sovrappongono (1 = uguali). I tre aspetti di sempre,
-# che Davide distingue, fanno da metro: un set nuovo deve somigliare agli altri meno di quanto si somigliano loro.
+# Le sagome alla distanza della partita: quanto due set si sovrappongono (1 = uguali). I vestiti delle tre
+# classi, che Davide distingue, fanno da metro: un set deve somigliare agli altri meno di quanto si somigliano loro.
 func _check_outlines() -> void:
 	($Hd2dFilter as CanvasLayer).visible = false
 	($Sparkles as CanvasLayer).visible = false
 	_tamer.feet_light().visible = false
 	for view: Node3D in _squad_views:
 		view.visible = false
+	var usual: Array[PackedByteArray] = []
+	for tamer_class: ClassData in CLASSES:
+		_tamer.wear_look(null, tamer_class)
+		_apply_outline()
+		usual.append(await _outline_of())
+	var most: float = maxf(_alike(usual[0], usual[1]), maxf(_alike(usual[1], usual[2]), _alike(usual[0], usual[2])))
 	var shapes: Array[PackedByteArray] = []
 	for look: int in wardrobe.sets.size():
 		_wear(look)
-		_tamer.shade(&"shadow_color", Color(0.0, 0.0, 0.0, 0.0))
-		var shape: PackedByteArray = PackedByteArray()
-		for turn: int in [0, 90, 200]:
-			await _pose(["", &"idle", 0.0, Vector2(0.0, 1.0), float(turn), 45.0, 0, false])
-			var there: Image = get_viewport().get_texture().get_image()
-			_tamer.visible = false
-			await _drawn()
-			var gone: Image = get_viewport().get_texture().get_image()
-			_tamer.visible = true
-			for y: int in range(400, 660):
-				for x: int in range(860, 1060):
-					shape.append(1 if there.get_pixel(x, y) != gone.get_pixel(x, y) else 0)
-		shapes.append(shape)
-	var usual: float = 0.0
-	for a: int in NEW_FROM:
-		for b: int in range(a + 1, NEW_FROM):
-			usual = maxf(usual, _alike(shapes[a], shapes[b]))
+		shapes.append(await _outline_of())
 	for a: int in shapes.size():
-		for b: int in range(maxi(a + 1, NEW_FROM), shapes.size()):
+		for b: int in range(a + 1, shapes.size()):
 			var alike: float = _alike(shapes[a], shapes[b])
-			_expect(shapes[b].count(1) > 6000 and alike < usual, "%s e %s hanno sagome diverse (uguali al %d%%; quelli di sempre fra loro %d%%)" % [_look_name(a), _look_name(b), roundi(100.0 * alike), roundi(100.0 * usual)])
+			_expect(shapes[b].count(1) > 6000 and alike < most, "%s e %s hanno sagome diverse (uguali al %d%%; quelli delle classi fra loro %d%%)" % [_look_name(a), _look_name(b), roundi(100.0 * alike), roundi(100.0 * most)])
+
+
+# I pixel che occupa, visto da tre parti.
+func _outline_of() -> PackedByteArray:
+	_tamer.shade(&"shadow_color", Color(0.0, 0.0, 0.0, 0.0))
+	var shape: PackedByteArray = PackedByteArray()
+	for turn: int in [0, 90, 200]:
+		await _pose(["", &"idle", 0.0, Vector2(0.0, 1.0), float(turn), 45.0, 0, false])
+		var there: Image = get_viewport().get_texture().get_image()
+		_tamer.visible = false
+		await _drawn()
+		var gone: Image = get_viewport().get_texture().get_image()
+		_tamer.visible = true
+		for y: int in range(400, 660):
+			for x: int in range(860, 1060):
+				shape.append(1 if there.get_pixel(x, y) != gone.get_pixel(x, y) else 0)
+	return shape
 
 
 func _alike(one: PackedByteArray, other: PackedByteArray) -> float:

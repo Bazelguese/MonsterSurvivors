@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/face_raven.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_raven_head.png" id="head"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_raven_shoulders.png" id="shoulders"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_raven_chest.png" id="chest"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_raven_arms.png" id="arms"]
+[ext_resource type="Texture2D" path="res://art/tamer/gear/item_raven_legs.png" id="legs"]
+
+[resource]
+script = ExtResource("1")
+id = &"raven"
+title = "Corvo"
+phrase = "Un becco lungo, un cappello piatto e un mantello di penne nere."
+color = Color(0.122, 0.576, 0.878, 1)
+face = ExtResource("face")
+of_class = false
+families = Array[StringName]([&"raven", &"raven", &"raven", &"raven", &"raven"])
+names = PackedStringArray("Becco", "Mantella di penne", "Giacca nera", "Artigli", "Falde di penne")
+phrases = PackedStringArray("La maschera di chi curava la peste, sotto un cappello piatto con tre penne.", "Penne nere cucite a file, dal collo ai gomiti.", "L'orlo si sfrangia in penne.", "Bracciali fasciati e unghie d'acciaio blu.", "Due ali chiuse che si aprono quando corre.")
+pictures = Array[Texture2D]([ExtResource("head"), ExtResource("shoulders"), ExtResource("chest"), ExtResource("arms"), ExtResource("legs")])

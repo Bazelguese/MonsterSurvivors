@@ -1,13 +1,13 @@
 extends "res://scripts/ui/tamer_model_test.gd"
-## Vetrina del corpo base del domatore (tools/tamer_base.py): chi c'è sotto l'equipaggiamento. Non è ancora
-## nel gioco: si giudica qui. V passa dal corpo con la sciarpa a quello a collo nudo e al domatore di oggi;
+## Vetrina del corpo base del domatore (tools/tamer_base.py): chi c'è sotto l'equipaggiamento.
+## V passa dal corpo con la sciarpa a quello a collo nudo e a quello vestito (lo Specialista);
 ## gli altri tasti sono quelli della vetrina del domatore, che questa scena estende.
 ## Prove: -- --check --quit-at-end (con --headless --fixed-fps 60; --part=0 forme e movimenti, --part=1 la
 ## sciarpa contro braccia e schiena); -- --tour i movimenti, da registrare con --write-movie (--half=1 e --half=2).
 
-const BODIES: Array[String] = ["base/base", "base/base_no_scarf", "tamer_bare"]
-const BODY_NAMES: Array[String] = ["corpo base", "corpo base, senza sciarpa", "come nel gioco oggi"]
-const MOST: int = 4200
+const BODIES: Array[String] = ["base", "base_no_scarf"]
+const BODY_NAMES: Array[String] = ["corpo base", "corpo base, senza sciarpa", "vestito, per confronto"]
+const MOST: int = 4500
 # Aspetto, secondi, vista, inclinazione, telecamera (dove parte, giro al secondo), velocità, giro della
 # corsa, folla, scritta, movimento da fermo.
 const REEL: Array[Array] = [
@@ -15,7 +15,7 @@ const REEL: Array[Array] = [
 	[0, 4.0, 2, 20.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.6, false, "Corsa", &""], [0, 1.6, 2, 20.0, 0.0, 0.0, Vector2.ZERO, 0.0, false, "", &""],
 	[0, 2.0, 3, 12.0, -20.0, 0.0, Vector2.ZERO, 0.0, false, "Ordine", &"order"], [0, 2.0, 3, 12.0, 20.0, 0.0, Vector2.ZERO, 0.0, false, "Colpito", &"hit"],
 	[0, 2.6, 2, 16.0, 40.0, 0.0, Vector2.ZERO, 0.0, false, "A terra", &"down"], [0, 3.0, 2, 14.0, 30.0, 0.0, Vector2.ZERO, 0.0, false, "In sella", &"ride"],
-	[0, 3.0, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.2, true, "Alla distanza del gioco", &""], [2, 3.0, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.2, true, "Per confronto: oggi", &""],
+	[0, 3.0, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.2, true, "Alla distanza del gioco", &""], [2, 3.0, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.2, true, "Per confronto: vestito", &""],
 ]
 
 
@@ -27,7 +27,11 @@ func _ready() -> void:
 
 func _wear(look: int) -> void:
 	_look = look
-	var path: String = "res://art/tamer/" + BODIES[look]
+	if look >= BODIES.size():
+		super(LOOKS.find("bare"))
+		_look = look
+		return
+	var path: String = "res://art/tamer/base/" + BODIES[look]
 	_tamer.wear(load(path + ".glb") as PackedScene, load(path + ".png") as Texture2D)
 	_apply_outline()
 

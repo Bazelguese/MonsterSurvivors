@@ -6524,6 +6524,22 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Le foto delle cose dei luoghi (`--only=shots --part=24..30`) adesso disegnano solo quando fotografano: 18 secondi invece di più di 100.
 - Aperto: gli fps sul PC di Davide con la spazzata del boss a schermo (le crepe costano più del disegno di prima, qui non si può misurare), e il suo giudizio giocando.
 
+## 2026-12-28 — L'equipaggiamento a pezzi sopra il corpo base (solo una bozza)
+
+- Chiesto da Davide ("Prepara la bozza"): quattro tavole in `docs/bozze/equipaggiamento_a_pezzi/`, niente nel gioco. Tredici pezzi veri (cappuccio, occhialoni, spallaccio, mezza cerata, gilet, mezza corazza, guanto della presa, cima col rampino, mezza falda, cintura con lanterna, gambale, stivaloni, zaino col laccio) messi sul corpo base da soli e mescolati, fermi e in corsa. Li fa `pezzi.py`, li fotografa `foto.gd`.
+- Alla grandezza della partita si riconoscono metallo, cerata, stivaloni e laccio; gilet, occhialoni e cima quasi no: servono più al duello e ai menu.
+- Non controllato: gli incastri in tutti i movimenti, la sella, il peso dei modelli. Da fare solo se la strada piace.
+- Aperto, da decidere con Davide: se si va avanti a pezzi piccoli, quanti posti (proposta di Claude: cinque), che fine fanno i dodici set.
+
+## 2026-12-28 — Corvo, Palombaro e Cervo rifatti a pezzi (passo E1)
+
+- Davide sulla bozza: d'accordo su tutto, ma i dodici set di oggi vanno rielaborati, non messi da parte. Quindi cinque pezzi per set (testa, spalle, busto, braccia, gambe) sopra il corpo base; piano E1-E5 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
+- Fatti i primi tre: quindici pezzi in `tools/gear_beasts.py`. Restano cappello, penne e maschera (adesso mezza, gli occhi si vedono), elmo d'ottone (sportello aperto, dentro c'è il viso), corna e pelliccia; sparisce il cappotto. Tavole `set_1_*.jpg` in `docs/bozze/equipaggiamento_a_pezzi/`: prima e adesso, pezzi, mescolati anche con quelli della bozza.
+- Gli attrezzi della bozza sono diventati veri: `gear_core.py`, `gear_street.py`, `tamer_gear.py` in `tools/`.
+- Controllato in tutti i movimenti (2088 momenti ciascuno): le gambe non bucano la coda di penne né il gonnellino, braccia e schiena non bucano la sciarpa (penne e pelliccia, dietro a sinistra, seguono la schiena e non il braccio: `held`). Non controllati gli incastri fra un pezzo e l'altro in movimento, tranne che a occhio fermo e in corsa.
+- Un set intero sta fra 7500 e 9200 triangoli, più dei 6300 di prima: da misurare gli fps quando entra nel gioco.
+- Aperto: il suo giudizio; poi E2 (Fornaciaio, Minatore, Tempestaio). Nel gioco non è cambiato niente.
+
 ## 2026-12-28 — L'interfaccia mentre si gioca, S5: il patto e l'evoluzione
 
 - Giudizio di Davide su S4: "Va bene, fai S5". Unito il ramo principale (la scena di luce dell'evoluzione).
@@ -6607,6 +6623,13 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
 
+## 2026-12-28 — I pezzi tornano al low poly di prima
+
+- Davide sui tre set a pezzi: "mi sembrano troppo cartonosi, lo stile prima di low poly era voluto". Aveva ragione: li avevo colorati a tinte piatte con righe pulite e toni più chiari, e sembravano plastica.
+- Ora pixel grossi, retino, macchie, verderame e consumo sono quelli dei set di sempre (stessi pittori e stessi colori), anche per i tredici pezzi della bozza e per maglia, pantaloni, stivali e sciarpa sotto. Forme e pesi non sono cambiati, quindi i controlli sugli incastri valgono ancora. Puliti restano viso e pelle.
+- Tavole rifatte, più `set_1_da_vicino.jpg` (prima e adesso, da vicino). Le tavole 1-4 della prima bozza hanno ancora i materiali lisci: sono superate.
+- Il corpo base da solo (`art/tamer/base/`) è ancora quello liscio approvato: quando entra nel gioco (E5) va dato lo stesso materiale. Aperto: il suo giudizio.
+
 ## 2026-12-28 — Il Padrone: "Il buio", seconda parte, la scena
 
 - Giudizio di Davide sulla prima parte (regola e menu): "Buio ok, fai la scena".
@@ -6654,6 +6677,53 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - **Trovato e corretto per strada**: con Scapegoat in campo la carta di una difesa prometteva un danno sbagliato; Lava Flow con le tre colate a ventaglio diceva nella mira meno nemici di quelli che prendeva; "cura il 8%" ora è "l'8%"; tre prove vecchie aggiornate (`test_moves_start_c`, rossa dalle 28 reazioni, `test_learn_moves`, `test_link_data`).
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
+
+## 2026-12-28 — Le mani rifatte da zero
+
+- Davide: "Le mani del modello mi sembrano orribili". Il palmo era una paletta, le dita bastoncini a punta staccati, il pollice uno stecco; i guanti dei set una muffola con gli artigli infilati.
+- Mano nuova: palmo con la carne del pollice, nocche ad arco, dita vicine con tre falangi piegate, unghie, mezza chiusa. Tutti e quattro i guanti (di sempre, Corvo, Palombaro, Cervo) sono la stessa mano più grossa; artigli e radici nascono dalle dita.
+- Corpo base a 4474 triangoli: il tetto, che era di Claude, passa da 4200 a 4500. Prova del corpo base: 0 sbagliati su 4 e su 3.
+- Prova di tutti i movimenti su corpo base, Stratega, Corvo, Palombaro e Cervo interi (gambe col cappotto, corpo e braccia con la sciarpa): zero contatti. Se le dita sfiorano i calzoni è stato guardato solo nelle foto.
+- Giudizio di Davide: "Mani ok, fai il piano". Piano di E5 in `docs/superpowers/plans/2026-12-28-equipaggiamento-e5-nel-gioco.md`, tre passi, con tre scelte sue (vestito intero di partenza, prima solo indossarli, i nove set nascosti).
+- Davide: "C'è già il guardaroba, controlla". Il piano partiva da quello di prima: quello nuovo, nella sartoria, è in un'altra chat (PR 217). Piano corretto: si tiene e gli si aggiungono solo due lame e due inquadrature.
+- Aperto: il suo ok al piano.
+
+## 2026-12-28 — Anche il vestito di sempre è diviso in pezzi
+
+- Davide: "Per ora limitiamoci a questo e quello che era il vestito standard, ora dividili in equipaggiamenti". Gli altri nove set sono fermi.
+- Il vestito di sempre fa sette pezzi: cappello e cappuccio (testa), bavero e mantellina (spalle), cappotto, guantone, falde con gli stivali. Con Corvo, Palombaro e Cervo fanno 22 pezzi.
+- Insieme danno i tre domatori di oggi. Cambia quello che c'era di nero: sotto il cappotto maglia e calzoni del corpo base, dentro il cappuccio il viso in ombra con gli occhi ambra ancora accesi (prima solo gli occhi). La mantellina è un po' più larga, perché avvolga le braccia.
+- Guardati uno per uno, interi e mescolati coi tre set; spalle e busto col magenta: niente buca.
+- Davide, a metà lavoro, con un ritaglio della fronte: "la differenza di colore non mi piace". Era un tono più chiaro sotto i capelli con un taglio dritto; ora il viso è di un tono solo (`SKIN_TOP` in `tamer_base.py`). Risfornati corpo base (prova: 0 sbagliati su 4 e su 3) e tutte le tavole.
+- Correndo e ordinando di lato la coscia sfiorava la falda del cappotto di sempre: sotto è più magra. Dopo, prova di tutti i movimenti su Cacciatore e Stratega interi, cappotto solo, falde sole e mantellina con la giacca del Corvo: zero contatti. Resta quello già noto: giacca del Palombaro con le falde del Corvo, un istante mentre cade (si sistema in E5).
+- Aperto: il suo giudizio, poi il passo E5, metterli nel gioco (cosa indossa all'inizio ogni classe, schermata del guardaroba, dove si trovano).
+
+## 2026-12-28 — Le spalle stanno sempre sopra il busto
+
+- Davide: "Spalle deve coprire busto però"; chiesto cosa intendeva, ha scelto "Sta sempre sopra la giacca" (stessa misura, niente che spunta attraverso).
+- Correndo la manica bucava ogni mantella, anche quella del suo stesso set (e lo fa nel gioco di oggi): la mantella era più stretta del braccio e lo seguiva a metà. Ora sui fianchi lo avvolge e lo segue, e la manica sotto è più magra. Davanti è aperta come prima.
+- Guardate le nove combinazioni di spalle e busto, da fermo e in corsa da tre lati, col busto colorato di magenta: esce solo da sotto.
+- Prova di gambe, braccia e schiena contro cappotto e sciarpa in tutti i movimenti: zero contatti per i tre set interi e per due mescolate (penne del Corvo sulla giacca del Palombaro, pelliccia del Cervo su quella del Corvo).
+- Aperto: il suo giudizio; poi E2.
+
+## 2026-12-28 — I pezzi non sono più vuoti dentro, maniche lunghe fino al polso
+
+- Davide sui set divisi: "Va bene ma sembrano vuoti dentro" (la mano in corsa, staccata dal braccio), e "se un vestito ha le maniche lunghe lasciale lunghe, non voglio spazi vuoti sui gomiti".
+- Il retro delle facce non si disegna: penne, pelo, foglie, maniche e falde viste da dentro sparivano. Ora ogni guscio ha il suo interno; l'ho cercato colorando di magenta tutto ciò che si vedeva da dietro (da oltre 5000 punti nella foto peggiore a circa 100, solo fili di taglio).
+- Fra bracciale e mano dei guanti c'erano pelle nuda e un buco: ora c'è il polso, che si piega con la mano. Il difetto c'è anche nei set di oggi nel gioco: sparirà con E5.
+- Le giacche senza i loro guanti hanno la manica fino al polso; coi guanti da soli la manica della maglia è srotolata e ci entra.
+- Un set intero ora sta fra 7300 e 9400 triangoli (prima 5000-6300): è una figura sola, ma gli fps vanno guardati in E5.
+- Controllati in tutti i movimenti i tre set interi e le tre giacche da sole: niente buca stoffa e sciarpa (correndo la coscia toccava l'orlo della giacca del Corvo: lì sotto adesso è più magra). Le mescolate le ho solo guardate; resta da E5 il contatto di un istante, cadendo, della giacca del Palombaro sulle falde del Corvo.
+- Tavole `set_1_*.jpg` e video rifatti. Aperto: il suo giudizio; poi E2.
+
+## 2026-12-28 — I set restano quelli, divisi in cinque pezzi (E1, terza versione)
+
+- Davide: "sono ancora troppo cartoon... le versioni set hanno molta personalità, non voglio rinunciarci"; e poi via "i neri riempitivi di buio" dove si può vedere il modello. Avevo capito male io: non andavano ridisegnati, andavano divisi.
+- Ora `tools/tamer_gear.py` costruisce il set originale e tiene le parti dei posti indossati (regole in `tools/gear_sets.py`, al posto di `gear_beasts.py`). Coi cinque pezzi addosso Corvo, Palombaro e Cervo sono quelli del gioco; al posto del nero ci sono capelli, viso, maglia e calzoni.
+- Da soli: la giacca del Corvo ha un collo di penne, quella del Cervo pelo, ossa e foglie, i calzoni del Palombaro la vita alta. Le maniche del Corvo sono nere: correndo spuntavano grigie fra le penne (succede anche nel set che è nel gioco).
+- Un set intero ora sta fra 5000 e 6300 triangoli: come quelli di oggi col corpo sotto, meno delle versioni bocciate.
+- Controllato in tutti i movimenti (2088 momenti) per i tre set interi: gambe, braccia e schiena non bucano mai cappotto e sciarpa. Sotto i cappotti chiusi la coscia del corpo base è più magra (`slimmer`), se no cadendo in ginocchio li bucava. Di mescolata ne ho provata una sola (giacca del Palombaro sulle falde del Corvo): un contatto di un istante quando cade a terra, da sistemare in E5. Le altre mescolate le ho solo guardate.
+- Tavole nuove `set_1_*.jpg` e un video coi set che si compongono un pezzo alla volta. Aperto: il suo giudizio; poi E2. Nel gioco non è cambiato niente.
 
 ## 2026-12-28 — Il Padrone: la camera del duello quando sta in piedi
 
@@ -7118,6 +7188,30 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
 
+## 2026-12-28 — Equipaggiamento a pezzi, E5a: il camerino
+
+- Davide: "Approvo, fai E5a". I 22 pezzi ora li monta il gioco, uno per posto sopra il corpo base. Li sforna `tools/gear_bake.py`: un pezzo tiene dentro le sue versioni (manica magra sotto una mantella, viso in ombra sotto il cappuccio...) e il gioco prende le parti giuste guardando i vicini. La partita non è cambiata.
+- Il confronto automatico ha trovato due difetti dei modelli, corretti: con la giacca del Palombaro sulle gambe del Corvo spariva il laccio della maschera, e un disegno della giacca del Corvo senza mantella finiva anche su stivali e cintura.
+- Corretto anche il contatto che si sapeva: cadendo, la coscia sfiorava l'orlo della giacca con le falde del Corvo o del Cervo. Coi set mescolati la coscia lì sotto è più magra; i set interi sono come approvati.
+- La prova della stoffa (`ClothClip`) è otto volte più veloce, con lo stesso risultato di prima spigolo per spigolo.
+- Provato: 249 figure montate dal gioco identiche a quelle intere del forno; polsi, gomiti e collo chiusi in tutte le 1920 combinazioni; 33 figure in cui ogni pezzo incontra ogni pezzo degli altri posti, in tutti i movimenti, mai stoffa bucata; cambiarsi costa circa 20 ms. Vetrina, camerino dei set (parti 0, 2, 4, 5, 8, 12) e corpo base come prima.
+- Aperto: giudizio di Davide sul video. Poi E5b (la sartoria coi cinque posti e la partita). Fps sul suo PC in E5c: coi pezzi nuovi il domatore ha il doppio dei triangoli.
+
+## 2026-12-29 — Equipaggiamento a pezzi, E5b: guardaroba e partita
+
+- Davide su E5a: "Molto belli". Nella sartoria le lame ora sono sei (tutto, testa, spalle, busto, braccia, gambe), ognuna con la sua inquadratura; nella fila in basso c'è il ritratto di ogni pezzo da solo, e ogni pezzo ha un nome e una frase suoi. In ogni posto si può mettere anche quello delle altre classi. I nove set non divisi non si vedono più.
+- Il domatore a cinque posti è in partita, sella, prima schermata, titolo, pausa, bivacco e medaglione, vestito di classe compreso. Anche il lago delle domande e il duello, che passano dalla stessa porta.
+- Trovato e corretto: chiudendo il guardaroba mentre la via si stava ancora leggendo, al cambio di scena usciva un errore (difetto di prima). Nel lago la persona corrotta aveva perso gli occhi rossi, perché il viso nuovo sta altrove sul foglio: ora il posto si cerca sulla figura.
+- Provato: guardaroba 61 (68 con lo schermo), prima schermata, partita con le tre classi e coi pezzi mescolati, sella con le otto linee, pausa, bivacco, titolo, passaggi fra le scene, mappa, domande, collezione, hub, fine partita: 0 sbagliati.
+- Aperto: giudizio di Davide. Poi E5c: duello e scene del boss, mano della mappa, prova generale, fps sul suo PC, unione.
+
+## 2026-12-29 — Guardaroba: la telecamera inquadra il pezzo che si sceglie
+
+- Davide, visto E5b: "Bello ma è da fare meglio, la telecamera non sembra inquadrare bene la parte soggetto". Vero: "Tutto" tagliava i piedi, "Spalle" mostrava la testa e tagliava la mantella, "Braccia" lasciava fuori un braccio.
+- Prima le inquadrature erano fisse, scelte a occhio. Ora la telecamera misura il pezzo addosso a lui e lo mette intero, grande e in mezzo allo spazio libero dalle scritte (`WardrobeFraming`); cambiando pezzo si aggiusta. Spalle e "Tutto" si guardano da un altro punto della via.
+- Provato: guardaroba 62 (69 con lo schermo), compreso un controllo nuovo che misura ogni pezzo sullo schermo.
+- Unito il ramo principale con la Bardatura e la lanterna: la prova dei vestiti in sella ora passa le tre classi, i tre set e uno mescolato, e niente buca la stoffa. Aperto: il giudizio di Davide.
+
 ## 2026-12-29 — La Bardatura, passo BD5: la prova generale
 - **Giudizio di Davide** su montaggio e smontaggio: "Animazione ok, fai BD5".
 - **Fatto**: cinque partite intere giocate da sole con un sorvegliante nuovo (`BardWatch`, righe "SELLA"; `--riders`), i dodici set in sella, tre ore del giorno, tre inclinazioni della telecamera. In sella 0 sbagliati.
@@ -7178,6 +7272,30 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
 
+## 2026-12-29 — Il Padrone: la tavola di "Al guinzaglio"
+
+- **Fatta la tavola** (`docs/bozze/padrone_speciale/guinzaglio_normale.jpg`, otto riquadri con pose vere nella radura): in piedi, a quattro zampe, con un mostro che interviene, con un mostro come bersaglio e al buio. Senza tasto a tempo. Progetto in `docs/superpowers/specs/2026-12-29-padrone-guinzaglio-design.md`.
+- **Davide, 2026-12-29:** "Mi piacciono i morsi sono da cane". I Morsi a raffica restano: il guinzaglio non prende il loro posto.
+- **Aperto:** se aggiungerlo come quinto attacco o lasciarlo perdere. Nel gioco non è cambiato niente.
+
+## 2026-12-29 — Il Padrone: "Al guinzaglio" è il quinto attacco
+
+- **Costruito** ("Sì, aggiungilo come quinto attacco"); i Morsi restano. Prende qualcuno per la sciarpa (a un mostro mette la sua), si allontana nel nero con la stoffa tesa, si sceglie guardando dal suo pugno, poi tre strattoni. A quattro zampe tira coi denti. Chi si butta in mezzo tiene la stoffa.
+- **Difficoltà rimisurata** con 2, 3 e 4 mostri, 300 duelli per riga: uguale a prima, nessun numero toccato (tabella nel progetto).
+- **Prova nuova** `test_duel_leash`: ogni bersaglio con 1-4 mostri nelle due forme, ogni intervento, buio, KO, caduta, vittoria, sconfitta, ultima salvezza.
+- **Giudizio di Davide, 2026-12-29:** "Va bene" (chiesti insieme scena, nome e cappio attorno al corpo di chi non ha un vero collo).
+- **Unito il ramo principale** con l'equipaggiamento a pezzi: la sciarpa del guinzaglio prende i colori dal guardaroba nuovo (senza la correzione il duello non partiva). Riguardata la scena con gli abiti della classe e coi set Corvo, Palombaro e Cervo.
+
+## 2026-12-29 — Equipaggiamento E5c: duello, scene, mappa e prova generale
+
+- **Giudizio di Davide** sulla telecamera della sartoria: "Inquadrature ok, fai E5c".
+- **La mano sulla mappa** ora è quella che si indossa davvero: indica con l'artiglio del Corvo, con la radice del Cervo, col dito di gomma del Palombaro. Prima l'indice era uguale per tutti. La sforna il forno dei pezzi (`gear_bake.py --point`).
+- **Duello**: presa del boss, vittoria, caduta e ritratti provati coi vestiti. La mano del boss si chiude a 0,36 e il più largo ai fianchi, con ogni busto e ogni gambe, misura 0,27: non c'è stato niente da cambiare. Il riquadro dell'allarme si aggiorna anche se il ritratto arriva dopo.
+- **Tolti i file vecchi**: i tre modelli interi delle classi, Corvo, Palombaro e Cervo in tre pezzi. Le ricette restano, e i nove set da dividere si vedono ancora nel loro camerino.
+- **Unito il ramo principale** (frutti, carte dove si gioca, "A cuccia"). Trovato e corretto un difetto che c'era già lì: arrivando in sella davanti alla tana aperta il domatore restava seduto durante la scena.
+- **Prova generale**: tre partite automatiche lunghe (due arrivate al gigante, nessuna al duello per il tempo) e tre più corte fino al duello, una per classe, con addosso Corvo, un misto e Cervo. Nessun errore, zone dell'interfaccia che si toccano 0, sella 0 sbagliati.
+- **Aperto**: il giudizio di Davide, gli fps sul suo PC (F1 in mezzo all'orda) e il suo sì per unire. Poi, quando vuole: come si trovano i pezzi, gli altri nove set.
+
 ## 2026-12-29 — Bozza della mossa da imparare dove si sta giocando (da giudicare)
 
 - Davide: "Sì" (carte unite, PR 236, "passo alla mossa da imparare"). **Nel gioco la mossa da imparare è ancora quella di prima:** questa è una bozza filmata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/mossa/`, foto 23-26).
@@ -7195,6 +7313,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Dopo aver guardato i filmati: il lato si sceglie prima di tutto perché la mossa prenda qualcuno (2 a vuoto su 85), chi si lancia in mezzo alla folla si vede anche dove atterra, le bandiere non stanno più davanti al colpo, la telecamera non corre quando parte dall'alto girando molto.
 - Partite automatiche: arena (menu a posto) e brughiera fino alla vittoria nel duello; Bosco. In brughiera il sorvegliante della sella dava 40 sbagliati, ma contava come partita il tempo della prova: gliel'ho insegnato, e in due partite nuove dà 0. Nel Bosco ne resta uno, visto anche prima di questo lavoro: il giocatore automatico sale e scende di continuo e i pezzi a terra non finiscono mai.
 - Resta aperto: il giudizio di Davide giocando e gli fps sul suo PC; il suono della mossa si sente solo la prima volta che la prova. `test_bard_ride` con più gruppi insieme sbaglia la lanterna anche sul ramo principale (da sola passa).
+
+## 2026-12-29 — L'equipaggiamento a pezzi entra nel ramo principale
+
+- **Giudizio di Davide** su E5c: "Unisci la pr, va bene". La PR 210 (corpo base, posa, cinque posti, guardaroba, duello e scene) è unita.
+- **Prima di unire** è stato preso l'ultimo ramo principale (la mossa da imparare provata sul campo) e sono state rifatte le prove che toccano sia i vestiti sia quella novità.
+- **Aperto**: gli fps sul PC di Davide con F1 in mezzo all'orda. Poi, quando vuole lui: come si trovano i pezzi, gli altri nove set.
 
 ## 2026-12-29 — Bozza del patto dove si è combattuto (da giudicare)
 
