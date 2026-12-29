@@ -519,7 +519,7 @@ def monster_file(file, line):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
         out = [f'[sub_resource type="Resource" id="stage_{k}"]', 'script = ExtResource("2")', f'display_name = "{stage["name"]}"',
                f'face_rect = Rect2({", ".join(map(str, stage["face"]))})', f'sprite = ExtResource("sprite_{k}")',
-               f'sprite_size = {stage["size"]}', f'rig = "res://data/rig/{file}_{k}.tres"',
+               f'sprite_size = {stage["size"]}', *(["sprite_faces_right = true"] if stage.get("flipped") else []), f'rig = "res://data/rig/{file}_{k}.tres"',
                f'saddle_point = Vector2({stage["saddle"][0]}, {stage["saddle"][1]})']
         if not stage.get("carries", True):
             out.append("can_carry = false")
@@ -541,7 +541,7 @@ def monster_file(file, line):
     if line.get("second_from", 1) > 1:
         out.append(f"second_from_stage = {line['second_from'] - 1}")
     out += [f"zone = {ZONE.index(line['zone'])}", f"behavior = {BEHAVIOR.index(first['behavior'])}", 'sprite = ExtResource("sprite_1")',
-            f"sprite_size = {first['size']}"]
+            f"sprite_size = {first['size']}", *(["sprite_faces_right = true"] if first.get("flipped") else [])]
     for name, v in line["own"].items():
         out.append(f"{name} = {ATTACK.index(v) if name == 'base_attack_kind' else value(v)}")
     if any('id="attack_sheet"' in ref for ref in refs):

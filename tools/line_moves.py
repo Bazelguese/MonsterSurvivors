@@ -141,7 +141,7 @@ DUEL = {
     "hardheaded": (MEDIUM, PREPARE, "SUPPORT", "Si pianta davanti: il prossimo attacco lo prende lui a metà, e il boss resta sbilanciato. +2 rabbia, e non parte da solo.",
                    "il prossimo attacco va su di lui, −50%, e sbilancia il boss; +2 rabbia", dict(), [],
                    [("TAUNT", dict(amount=0.5, tick_state=UNBALANCED)), ("SHOVE", dict())],
-                   (DEFENDS, "Il bersaglio prende il 55% in meno. +1 rabbia.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
+                   (DEFENDS, "Fa muro davanti al bersaglio: −55%. +1 rabbia.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
     "ballast_drop": (MEDIUM, CLOSE, "SKY", "I pezzi gli piombano addosso, e il boss resta sbilanciato. Preparata, spende tutta la zavorra: ogni tacca aggiunge danno.",
                      "lo sbilancia", dict(damage=22.0, notch_spend=ALL, notch_damage=0.25), [], []),
     "talon_drop": (MEDIUM, CLOSE, "LEAP", "Gli rovescia addosso le schegge dall'alto e gli rompe l'armatura. Preparata, le spende tutte: ognuna aggiunge danno.",

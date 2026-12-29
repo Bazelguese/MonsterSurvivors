@@ -451,7 +451,8 @@ func _cover_checks() -> void:
 	await _press_after(false)
 	await _confirm()
 	_back_to(0)
-	var toward: Vector2 = CameraConfig.turn_ground(Vector2.DOWN, _camera.rotation_degrees.y)
+	# Dalla parte da cui l'aveva guardato: chi sta accanto al domatore si guarda già da un lato.
+	var toward: Vector2 = CameraConfig.turn_ground(Vector2.DOWN, straight)
 	var before: PackedVector3Array = _scene._solids
 	var wall: Vector2 = _squad._world_positions[WHO] + toward * 2.4
 	_scene.on_solids_built(PackedVector3Array([Vector3(wall.x, wall.y, 1.2)]))

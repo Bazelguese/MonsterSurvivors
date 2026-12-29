@@ -134,6 +134,9 @@ func _step_checks() -> void:
 	_alone()
 	await _settle()
 	_check("fermo respira", bones.body.clip == bones._clip("stand"), bones.body.clip)
+	var standing: Dictionary = {}
+	for foot: int in bones.body.feet_bones():
+		standing[foot] = _foot(foot).z
 	_squad.monster_stepped.connect(func(_at: Vector2) -> void: _steps += 1)
 	for way: StringName in [&"move_right", &"move_left"]:
 		Input.action_press(way)
@@ -149,6 +152,8 @@ func _step_checks() -> void:
 			await _frames(1)
 			for foot: int in feet:
 				ground[foot] = minf(ground[foot], _foot(foot).z)
+		# Una zampa che non tocca mai terra non può pattinare: il piccolo pipistrello, di corsa, vola basso.
+		feet = PackedInt32Array(Array(feet).filter(func(foot: int) -> bool: return ground[foot] < standing[foot] + 0.03))
 		for n: int in 90:
 			var before: Dictionary = {}
 			for foot: int in feet:
@@ -165,9 +170,11 @@ func _step_checks() -> void:
 		# Sta a terra due o tre fotogrammi: gli altri sono quelli in cui sta già salendo.
 		var middle: float = slips[slips.size() / 4] if not slips.is_empty() else INF
 		_check("%s: va al passo, non resta fermo" % way, not used.has(bones._clip("stand")), str(used))
-		_check("%s: e tiene il ritmo del domatore" % way, bones.body.pace < bones.config.pace_max - 0.01, "%.2f" % bones.body.pace)
+		_check("%s: e tiene il ritmo del domatore" % way, bones.body.pace < bones.config.pace_max - 0.01, "%.2f, il passo da solo fa %.2f" % [bones.body.pace, bones._gait_speeds[2]])
 		_check("%s: guarda dove va" % way, (bones.body.scale.x < 0.0) == (way == &"move_right"))
-		if _has_feet():
+		if feet.is_empty():
+			_check("%s: vola basso, nessuna zampa tocca terra" % way, slips.is_empty())
+		elif _has_feet():
 			_check("%s: il piede a terra non pattina" % way, middle < _speed() * 0.35, "%.2f unità al secondo, mentre va a %.1f" % [middle, _speed()])
 		Input.action_release(way)
 		await _frames(30)

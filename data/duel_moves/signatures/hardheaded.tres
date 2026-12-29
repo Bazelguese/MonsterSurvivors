@@ -31,7 +31,7 @@ count = 1
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 0
-text = "Il bersaglio prende il 55% in meno. +1 rabbia."
+text = "Fa muro davanti al bersaglio: −55%. +1 rabbia."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]

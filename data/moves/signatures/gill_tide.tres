@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 2
 trains = 6
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Gill Tide"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 from_tamer = true
 radius = 3.6
 damage = 0.0

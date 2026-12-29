@@ -37,7 +37,7 @@ def clips(r):
     # Trotterella: le zampe in diagonale, a molla, la testa grossa che va su e giu'.
     made["cammina"] = gait(r, 0.4, (0.5, 0.0, 0.02, 0.52), 0.48, 22.0, 9.0, curl=8.0, y=wave(3.0, 0.2, 2, 1.6), dive=wave(2.6, 0.1, 1), head=wave(5.0, 0.42, 2), ears=wave(14.0, 0.5, 2), squash=wave(0.025, 0.7, 2), tail=wave(12.0, 0.0, 1, 6.0))
     made["corre"] = bounce(r, 0.46, 0.28, 40.0, 34.0, 7.0, 2.0)
-    made["galoppa"] = bounce(r, 0.38, 0.2, 48.0, 30.0, 6.0, 4.0)
+    made["galoppa"] = bounce(r, 0.35, 0.165, 52.0, 32.0, 6.0, 4.0)
     # Arretra a saltelli, si raccoglie basso, e scatta tutto intero: due testate di fila, coi piedi per aria; la seconda lo lascia intontito e scrolla il testone.
     made["morde"] = act(r, 1.15, (0.34, 0.46, 0.74, 1.04, 0.10, 0.22), x=[(0, 0), (0.1, -10), (0.2, -22), (0.3, -34), (0.35, -34), (0.45, 34), (0.5, 31), (0.56, 8), (0.61, 30), (0.68, 14), (0.8, 10), (0.92, 3), (1.02, 0), (1.15, 0)],
                         y=[(0, 0), (0.09, 7), (0.17, -4), (0.24, 2), (0.33, -16), (0.36, -15), (0.42, 24), (0.46, 17), (0.51, 8), (0.55, 13), (0.61, 7), (0.67, -6), (0.76, 1), (0.85, 0), (1.15, 0)], rear=[(0, 0), (0.24, 0), (0.34, 15), (0.4, 13), (0.45, 0), (1.15, 0)], dive=[(0, 0), (0.38, 0), (0.45, 17), (0.5, 15), (0.55, -4), (0.61, 14), (0.7, -5), (0.8, 0), (1.15, 0)],
