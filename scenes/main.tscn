@@ -72,6 +72,8 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="Script" path="res://scripts/systems/evolution_scene.gd" id="evo_scene"]
+[ext_resource type="Script" path="res://scripts/systems/card_scene.gd" id="card_scene"]
+[ext_resource type="Resource" path="res://data/config/card_scene.tres" id="card_scene_config"]
 [ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
 [ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
@@ -150,6 +152,9 @@
 [ext_resource type="Resource" path="res://data/enemies/axolotl.tres" id="enemy_axolotl"]
 [ext_resource type="Resource" path="res://data/enemies/axolotl_2.tres" id="enemy_axolotl_2"]
 [ext_resource type="Resource" path="res://data/enemies/axolotl_elite.tres" id="enemy_axolotl_elite"]
+[ext_resource type="PackedScene" path="res://scenes/fruit_shots.tscn" id="fruit_shots"]
+[ext_resource type="Resource" path="res://data/config/fruits.tres" id="fruits"]
+[ext_resource type="PackedScene" path="res://scenes/fruit_panel.tscn" id="fruit_panel"]
 
 [node name="Main" type="Node3D"]
 
@@ -205,6 +210,7 @@ interlocks_config = ExtResource("interlocks")
 stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
 bones_config = ExtResource("field_bones")
+fruit_config = ExtResource("fruits")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
@@ -213,6 +219,10 @@ wait_for_choice = true
 script = ExtResource("bones_key")
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
+terrain = ExtResource("hills")
+horde = NodePath("../Horde")
+
+[node name="FruitShots" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("fruit_shots")]
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
@@ -278,6 +288,11 @@ tells_end = false
 [node name="EvolutionScene" type="Node" parent="."]
 script = ExtResource("evo_scene")
 config = ExtResource("evo_config")
+terrain = ExtResource("hills")
+
+[node name="CardScene" type="Node" parent="."]
+script = ExtResource("card_scene")
+config = ExtResource("card_scene_config")
 terrain = ExtResource("hills")
 
 [node name="EvolutionView" type="Node3D" parent="."]
@@ -399,6 +414,8 @@ back_scene = "res://scenes/main.tscn"
 
 [node name="DuelAnnounce" type="CanvasLayer" parent="."]
 script = ExtResource("duel_announce")
+
+[node name="FruitPanel" parent="." instance=ExtResource("fruit_panel")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -557,6 +574,7 @@ script = ExtResource("duel_announce")
 [connection signal="xp_changed" from="ProgressionSystem" to="Hud" method="on_xp_changed"]
 [connection signal="xp_changed" from="ProgressionSystem" to="PlaytestLog" method="on_xp_changed"]
 [connection signal="level_up_changed" from="ProgressionSystem" to="TimeSystem" method="on_level_up_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="CardScene" method="on_level_up_changed"]
 [connection signal="level_up_changed" from="ProgressionSystem" to="LevelUpScreen" method="on_level_up_changed"]
 [connection signal="level_up_changed" from="ProgressionSystem" to="TechniqueWheel" method="on_level_up_changed"]
 [connection signal="cards_offered" from="ProgressionSystem" to="LevelUpScreen" method="on_cards_offered"]
@@ -1463,3 +1481,78 @@ script = ExtResource("duel_announce")
 [connection signal="grafts_changed" from="Squad" to="CombatSystem" method="on_grafts_changed"]
 [connection signal="grafts_changed" from="Squad" to="TechniqueWheel" method="on_grafts_changed"]
 [connection signal="grafts_changed" from="Squad" to="MonsterBars" method="on_grafts_changed"]
+[connection signal="cards_offered" from="ProgressionSystem" to="CardScene" method="on_cards_offered"]
+[connection signal="cards_resolved" from="ProgressionSystem" to="CardScene" method="on_cards_resolved"]
+[connection signal="card_watched" from="LevelUpScreen" to="CardScene" method="on_card_watched"]
+[connection signal="filming_changed" from="CardScene" to="LevelUpScreen" method="on_filming_changed"]
+[connection signal="flashed" from="CardScene" to="LevelUpScreen" method="on_flashed"]
+[connection signal="framing_changed" from="CardScene" to="LevelUpScreen" method="on_framing_changed"]
+[connection signal="framing_changed" from="CardScene" to="HudCurtain" method="on_menu_shown_changed"]
+[connection signal="learning_changed" from="MovesSystem" to="CardScene" method="on_learning_changed"]
+[connection signal="held_changed" from="CardScene" to="TimeSystem" method="on_cards_held"]
+[connection signal="position_changed" from="Tamer" to="CardScene" method="on_tamer_position_changed"]
+[connection signal="boss_requested" from="RunSystem" to="CardScene" method="on_boss_requested"]
+[connection signal="cast_wanted" from="CardScene" to="Squad" method="on_cast_wanted"]
+[connection signal="cast_told" from="Squad" to="CardScene" method="on_cast_told"]
+[connection signal="cast_seen" from="CardScene" to="Squad" method="on_cast_seen"]
+[connection signal="cast_cheered" from="CardScene" to="Squad" method="on_cast_cheered"]
+[connection signal="cast_released" from="CardScene" to="Squad" method="on_cast_released"]
+[connection signal="staged_changed" from="CardScene" to="Squad" method="on_cards_staged"]
+[connection signal="tamer_cheered" from="CardScene" to="Tamer" method="on_card_taken"]
+[connection signal="watch_wanted" from="CardScene" to="Tamer" method="on_watching"]
+[connection signal="framed" from="CardScene" to="CameraRig" method="on_directed"]
+[connection signal="released" from="CardScene" to="CameraRig" method="on_released"]
+[connection signal="shot_framed" from="CardScene" to="Horde" method="on_stage_framed"]
+[connection signal="shot_framed" from="CardScene" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="darkened" from="CardScene" to="Hd2dFilter" method="on_darkened"]
+[connection signal="lit" from="CardScene" to="Horde" method="on_effect_lights_changed"]
+[connection signal="staged_changed" from="CardScene" to="MonsterBars" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="TargetMarks" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="AttackEffects" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="VolumeEffects" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="Projectiles" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="HitEffects" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="Pickups" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="BrambleView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="BarrierView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="Summons" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="LinkView" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="EliteReturn" method="on_staged_changed"]
+[connection signal="staged_changed" from="CardScene" to="FruitShots" method="on_staged_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="FruitShots" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="FruitShots" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="FruitShots" method="on_camera_turn_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="FruitShots" method="on_monster_positions_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="FruitShots" method="on_staged_changed"]
+[connection signal="shot_moved" from="FruitShots" to="Horde" method="on_shot_moved"]
+[connection signal="fruit_struck" from="Horde" to="FruitShots" method="on_fruit_struck"]
+[connection signal="fruit_struck" from="Horde" to="Squad" method="on_fruit_struck"]
+[connection signal="volley_fired" from="Squad" to="FruitShots" method="on_volley_fired"]
+[connection signal="stem_wanted" from="Squad" to="FruitShots" method="on_stem_wanted"]
+[connection signal="ghosts_changed" from="Squad" to="FruitShots" method="on_ghosts_changed"]
+[connection signal="fruits_left" from="Squad" to="FruitShots" method="on_fruits_left"]
+[connection signal="bolts_wanted" from="FruitShots" to="Horde" method="on_bolts_wanted"]
+[connection signal="recharge_wanted" from="FruitShots" to="Squad" method="on_fruit_recharge"]
+[connection signal="wall_wanted" from="FruitShots" to="CombatSystem" method="on_fruit_wall"]
+[connection signal="clinging_changed" from="Horde" to="FruitShots" method="on_clinging_changed"]
+[connection signal="seed_bloomed" from="Horde" to="FruitShots" method="on_seed_bloomed"]
+[connection signal="damage_spilled" from="Horde" to="FruitShots" method="on_damage_spilled"]
+[connection signal="fruit_drained" from="Horde" to="MonsterHealth" method="on_fruit_drained"]
+[connection signal="tamer_fed" from="MonsterHealth" to="Tamer" method="on_heal_requested"]
+[connection signal="fruits_left" from="Squad" to="Horde" method="on_fruits_left"]
+[connection signal="position_changed" from="Tamer" to="FruitShots" method="on_tamer_position_changed"]
+[connection signal="ground_view_changed" from="CameraRig" to="FruitShots" method="on_ground_view_changed"]
+[connection signal="fruit_attack_fired" from="Squad" to="Sounds" method="on_fruit_attack_fired"]
+[connection signal="beam_held" from="Squad" to="FruitShots" method="on_beam_held"]
+[connection signal="beam_ended" from="Squad" to="FruitShots" method="on_beam_ended"]
+[connection signal="base_area_attack_fired" from="Squad" to="FruitShots" method="on_base_area_attack_fired"]
+[connection signal="fruit_area_ended" from="CombatSystem" to="FruitShots" method="on_fruit_area_ended"]
+[connection signal="fruits_changed" from="Squad" to="DuelGate" method="on_fruits_changed"]
+[connection signal="eat_wanted" from="FruitPanel" to="Squad" method="eat"]
+[connection signal="empty_wanted" from="FruitPanel" to="Squad" method="empty_fruits"]
+[connection signal="squad_chosen" from="SquadSelect" to="FruitPanel" method="on_squad_chosen"]
+[connection signal="monster_replaced" from="Squad" to="FruitPanel" method="on_monster_replaced"]
+[connection signal="monster_stages_changed" from="Squad" to="FruitPanel" method="on_monster_stages_changed"]
+[connection signal="fruits_changed" from="Squad" to="FruitPanel" method="on_fruits_changed"]
+[connection signal="fruits_drawn" from="Squad" to="FruitPanel" method="on_fruits_drawn"]
+[connection signal="choosing_changed" from="TimeSystem" to="FruitPanel" method="on_choosing_changed"]

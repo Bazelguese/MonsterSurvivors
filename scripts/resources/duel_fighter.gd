@@ -19,6 +19,9 @@ extends Resource
 @export_range(-1.0, 1.0, 0.01) var line_share: float = -1.0
 ## La sua passiva, una per tutta la partita (DuelPassives).
 @export var passive: PassiveData
+## I frutti dell'attacco base, nell'ordine in cui li ha mangiati, e quali di questi due volte (DuelFruits).
+@export var fruits: Array[FruitData] = []
+@export var ripe: Array[FruitData] = []
 
 @export_group("Vita dei mostri")
 ## Vita dei mostri (passo V9): la vita massima e quella che aveva a 10:00

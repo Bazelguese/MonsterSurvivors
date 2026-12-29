@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+copies = 3
+fan = 40.0
+duel_amount = 0.45
+duel_count = 3
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+copies = 5
+fan = 70.0
+duel_amount = 0.6
+duel_count = 3
+
+[resource]
+script = ExtResource("1")
+display_name = "Ventananas"
+horde_text = "sono tre, a ventaglio"
+duel_text = "tre colpi invece di uno, al 45% l'uno"
+part = 0
+page = 0
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+layout = 1
+duel = 9

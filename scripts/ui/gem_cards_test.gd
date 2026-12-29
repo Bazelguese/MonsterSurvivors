@@ -441,7 +441,12 @@ func _catalog_move(monster: int) -> TechniqueData:
 	return _moves_of(monster).filter(func(move: TechniqueData) -> bool: return not signatures.has(move))[0]
 
 
+# Presa una carta la scena dura ancora un attimo (CardScene), e fino ad allora non se ne aprono altre.
 func _level_up_now() -> void:
+	var left: int = 120
+	while _progression._scene and not _progression._choosing and left > 0:
+		left -= 1
+		await _frames(1)
 	_progression._gain(_progression._needed() - _progression.xp)
 
 
@@ -467,8 +472,8 @@ func _check_stale_after_replace() -> void:
 	_progression.cards_offered.connect(count)
 	seed(11)
 	_progression._any_card_chosen = true
-	_level_up_now()
-	_level_up_now()
+	await _level_up_now()
+	await _level_up_now()
 	await _frames(3)
 	var fresh: CardData = _progression._make_offer({card = load("res://data/cards/mossa_nuova.tres"), monster = 0, weight = 1.0})
 	_progression._offer[0] = fresh
@@ -504,7 +509,7 @@ func _check_stale_at_first_level() -> void:
 	for n: int in 4:
 		seed(100 + n)
 		_progression._any_card_chosen = false
-		_level_up_now()
+		await _level_up_now()
 		await _frames(3)
 		var victim: TechniqueData = _catalog_move(0)
 		var keep_a: CardData = _other_card("tempra")
@@ -525,7 +530,7 @@ func _check_stale_at_first_level() -> void:
 
 func _check_stale_other_ways() -> void:
 	_progression._any_card_chosen = true
-	_level_up_now()
+	await _level_up_now()
 	await _frames(3)
 	# La mossa della carta "mossa nuova" arriva intanto per un'altra strada.
 	var learned: CardData = _progression._make_offer({card = load("res://data/cards/mossa_nuova.tres"), monster = 0, weight = 1.0})
@@ -584,7 +589,7 @@ func _check_debug_key() -> void:
 	_check(wrong.is_empty(), "F9: ogni volta una gemma permessa su una mossa sola di chi è in campo", wrong)
 	_check(moves.size() > 3 and kinds.size() > 3, "a caso", [moves.keys(), kinds.keys()])
 	var gems: Array[MoveGemData] = _squad._technique_gems.duplicate()
-	_level_up_now()
+	await _level_up_now()
 	await _key(KEY_F9)
 	_check(_progression._choosing and _squad._technique_gems == gems, "con le carte aperte non fa niente")
 	await _close_offers()

@@ -580,7 +580,7 @@ WIND = dict(run=14., walk=2.)
 def GROUNDED(pose, name):
     """Chi poggia a terra e quando: [(osso, (da, a, a che velocità va la terra))]. Lo legge il controllo."""
     seconds = CLIPS[pose][name][1]
-    if name[:4] in ("slam", "swee", "snap") or name in ("fall", "rise", "die"):      # si butta sul bersaglio, o cade: stacca da terra
+    if name[:4] in ("slam", "swee", "snap", "mawR") or name in ("fall", "rise", "die"):      # si butta sul bersaglio, o cade: stacca da terra
         return []
     if name in ("walk", "run"):
         if pose == "up":
@@ -600,6 +600,8 @@ def GROUNDED(pose, name):
         return [(b, (0, seconds, 0)) for b in feet]
     if name[:10] in ("ready_slam", "ready_swee"):      # la zampa che colpirà è già alzata
         return [(b, (0, seconds, 0)) for b in feet + ["hand" + ("R" if name[-1] == "L" else "L")]]
+    if name in ("caress", "hold", "squeeze"):        # la destra sta sulla testa di chi tiene
+        return [(b, (0, seconds, 0)) for b in feet + ["handL"]]
     if name == "land":
         return [(b, (.2, seconds, 0)) for b in feet]
     return [(b, (0, seconds, 0)) for b in feet + hands]

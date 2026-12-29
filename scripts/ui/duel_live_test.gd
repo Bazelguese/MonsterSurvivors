@@ -164,11 +164,6 @@ func _check_cells() -> void:
 	_hud.on_tamer_hp_changed(60, 100)
 	await _settle(3)
 	_check("anche il domatore", strip.cell_offset(3) != Vector2.ZERO)
-	# Con l'anello che si stringe sta tutto fermo.
-	_hud.on_tamer_ring_started(DuelSystem.Ring.SPECIAL, 1.0, Color.RED)
-	await _settle(2)
-	_check("con l'anello: fermo", strip.cell_offset(3) == Vector2.ZERO or strip.cell_offset(3) == Vector2(0.0, -_hud.config.cell_lift), str(strip.cell_offset(3)))
-	_hud.on_tamer_ring_ended(DuelSystem.Ring.SPECIAL, true)
 	# Focus: un colpo quando si riempie, e solo allora.
 	_check("Focus: nessun colpo da solo", _meters().get("_kick") == 0.0)
 	_hud.on_focus_changed(60.0, 100.0)

@@ -227,10 +227,16 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 	var sober: bool = config.base_attack_strength < 1.0 and not ghost
 	if sober:
 		volume_strength_changed.emit(config.base_attack_strength)
-	if attack.vfx_sheet == null or not play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
-		play(shape, a, b, size, attack.attack_type.color, attack.vfx)
+	var color: Color = color_of(attack)
+	if attack.vfx_sheet == null or not play_sheet(attack.vfx_sheet, shape, a, b, size, color):
+		play(shape, a, b, size, color, attack.vfx)
 	if sober:
 		volume_strength_changed.emit(1.0)
+
+
+## Il colore di un attacco base: il suo elemento, o quello dello stato che gli ha dato un frutto.
+func color_of(attack: AttackInfo) -> Color:
+	return attack.trace.tint.color if attack.trace != null and attack.trace.tint != null else attack.attack_type.color
 
 
 ## Da collegare al segnale technique_launched della squadra: ogni effetto di

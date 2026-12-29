@@ -10,6 +10,10 @@ const SOLID_WEIGHT: float = 4.0
 ## Quanto è più largo di un tronco quello che copre, e da che altezza una cosa la sa già la quota delle rocce.
 const TRUNK_ROOM: float = 0.4
 const TOLD: float = 1.0
+const CUBE: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+## Una roccia è più tonda del cubo che la contiene.
+const BOX_SHARE: float = 0.88
+const FLAT: float = 0.2
 
 
 ## 0 = non lo copre niente. map_shape vuoto = si guarda solo il terreno; solids = le costruzioni, tonde (x, z,
@@ -28,6 +32,50 @@ static func hidden(eye: Vector3, look: Vector3, terrain: TerrainData, map_shape:
 				sum += SOLID_WEIGHT / LOOKS
 				break
 	return sum
+
+
+## Quanta parte di questi punti non si vede dall'occhio per colpa delle cose in boxes (0-1): ognuna è il contrario
+## della sua posa, da near_boxes. Il primo punto conta il doppio.
+static func boxed(eye: Vector3, points: PackedVector3Array, boxes: Array[Transform3D]) -> float:
+	var sum: float = 0.0
+	for k: int in points.size():
+		for box: Transform3D in boxes:
+			if CUBE.intersects_segment(box * eye, box * points[k]) != null:
+				sum += 2.0 if k == 0 else 1.0
+				break
+	return sum / (points.size() + 1.0)
+
+
+## Per ogni copia di una forma, il cubo che la contiene.
+static func boxes_of(shape: Mesh, poses: Array) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var room: AABB = shape.get_aabb()
+	var fit: Transform3D = Transform3D(Basis.from_scale(room.size.maxf(0.05) * BOX_SHARE), room.get_center())
+	for pose: Transform3D in poses:
+		out.append(pose * fit)
+	return out
+
+
+## Come boxes_of, per i pezzi già in scena sotto questi nodi. Le colonne di luce e le ombre a terra non coprono.
+static func boxes_under(roots: Array[Node]) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for root: Node in roots:
+		var piece: MeshInstance3D = root as MeshInstance3D
+		if piece != null and piece.mesh != null and not piece.is_queued_for_deletion() and not piece.mesh is CylinderMesh and not piece.mesh is QuadMesh and piece.get_aabb().size.y > FLAT:
+			out.append_array(boxes_of(piece.mesh, [piece.global_transform]))
+		if not root.is_queued_for_deletion():
+			out.append_array(boxes_under(root.get_children()))
+	return out
+
+
+## Quelle abbastanza vicine da stare in mezzo a uno sguardo lungo reach, già rovesciate.
+static func near_boxes(at: Vector3, reach: float, boxes: Array[Transform3D]) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for box: Transform3D in boxes:
+		var room: float = reach + (box.basis.x.length() + box.basis.y.length() + box.basis.z.length()) * 0.5
+		if box.origin.distance_squared_to(at) < room * room:
+			out.append(box.affine_inverse())
+	return out
 
 
 ## Quello che può stare in mezzo a uno sguardo lungo reach attorno ad at: le costruzioni, e i tronchi della

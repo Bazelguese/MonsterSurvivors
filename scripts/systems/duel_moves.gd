@@ -101,6 +101,8 @@ class Launch:
 	var graft: Placed
 	## La forza che un compagno ha rubato al boss (0.3 = +30%).
 	var nectar: float = 0.0
+	## Un frutto di un compagno (Concedro): danno in più.
+	var fruit: float = 0.0
 	## Gli effetti che ci sono: quelli con una condizione solo se era vera al lancio.
 	var met: Array[DuelMoveEffect] = []
 	## Gli incastri con gli stati che il boss aveva prima, e quanto valgono le cure.
@@ -241,6 +243,7 @@ func _tell_preparations() -> void:
 			told.append(guarded[i])
 	told.append_array(prepared_gone)
 	told.append_array(duel._passives.openings())
+	told.append_array(duel._fruits.openings())
 	duel.preparations_changed.emit(told)
 
 
@@ -269,7 +272,7 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 	for i: int in prepared.size():
 		if i != fighter and (prepared[i] == data.opening or guarded[i] == data.opening):
 			return true
-	return prepared_gone.has(data.opening) or duel._passives.opens_for(fighter, data)
+	return prepared_gone.has(data.opening) or duel._passives.opens_for(fighter, data) or duel._fruits.opens_for(fighter, data)
 
 
 ## Vero se il boss ha addosso lo stato che per questa mossa vale una preparazione.
@@ -293,11 +296,12 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.affinity = duel._stats.effect_power(fighter, choice, data.strikes())
 	launch.reach = duel._stats.reach(fighter)
 	launch.notches = duel._stats.notches(fighter)
-	launch.cheer = cheers[fighter] if _takes_cheer(data) else 0.0
-	launch.honed = honed[fighter] > 0 and _takes_cheer(data)
+	launch.cheer = cheers[fighter] if takes_boosts(data) else 0.0
+	launch.honed = honed[fighter] > 0 and takes_boosts(data)
 	launch.torch = torch if torch != null and data.strikes() and torch.author != duel._setup.fighters[fighter] else null
 	launch.graft = graft if graft != null and data.strikes() and graft.author != duel._setup.fighters[fighter] else null
-	launch.nectar = nectar.life if nectar != null and _takes_cheer(data) and nectar.author != duel._setup.fighters[fighter] else 0.0
+	launch.nectar = nectar.life if nectar != null and takes_boosts(data) and nectar.author != duel._setup.fighters[fighter] else 0.0
+	launch.fruit = duel._fruits.move_bonus(fighter) if takes_boosts(data) else 0.0
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
 	launch.big_game = launch.spent > 0 and duel._passives.is_big_game(fighter, data)
@@ -384,8 +388,8 @@ func _fed_text(fighter: int, data: DuelMoveData) -> String:
 	return "+%s" % line.counted(more) if more > 0 else ""
 
 
-# Una mossa che toglie una parte fissa della vita non ci guadagna.
-func _takes_cheer(data: DuelMoveData) -> bool:
+## Una mossa che toglie una parte fissa della vita non guadagna da chi la rinforza.
+func takes_boosts(data: DuelMoveData) -> bool:
 	return data.strikes() and data.boss_life_share <= 0.0
 
 
@@ -673,7 +677,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share() * launch.times * duel._reactions.passes())
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * launch.times, element, data.pierces or launch.honed or duel._passives.will_strip(fighter, element), _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
+		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * (1.0 + launch.fruit) * launch.times, element, data.pierces or launch.honed or duel._passives.will_strip(fighter, element), _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
@@ -947,7 +951,7 @@ func charges_share(effect: DuelMoveEffect, power: float) -> float:
 
 ## Vero se la mossa del mostro adesso non sente la resistenza del boss.
 func pierces_now(fighter: int, data: DuelMoveData) -> bool:
-	return data.pierces or (honed[fighter] > 0 and _takes_cheer(data)) or data.strikes() and duel._passives.will_strip(fighter, _element_of(fighter, data))
+	return data.pierces or (honed[fighter] > 0 and takes_boosts(data)) or data.strikes() and duel._passives.will_strip(fighter, _element_of(fighter, data))
 
 
 ## Le trappole armate in campo.
@@ -1075,6 +1079,8 @@ func run(fighter: int, choice: int, target: int) -> void:
 	var before: Array[Placed] = placed.duplicate()
 	if launch.cheer > 0.0:
 		_spend_cheer(fighter)
+	if launch.fruit > 0.0:
+		duel._fruits.spend_promise(fighter)
 	if launch.honed:
 		_spend_hone(fighter)
 	if launch.torch != null and not duel._stats.is_second_time():
@@ -1227,6 +1233,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 	duel._passives.struck(fighter, cast.hits)
 	if cast.damage > 0 and not returned:
 		lines.mate_hit(fighter, duel.standing())
+	duel._fruits.companion_struck(fighter)
 	if launch.full:
 		duel._passives.hammered(fighter, element)
 	discharge(cast.hits)
@@ -2378,6 +2385,7 @@ func waiting() -> PackedStringArray:
 		out.append("%s: la prossima mossa di un compagno %s" % [nectar.move.display_name, ClassData.percent(nectar.life)])
 	if is_hooked():
 		out.append("all'amo")
+	out.append_array(duel._fruits.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

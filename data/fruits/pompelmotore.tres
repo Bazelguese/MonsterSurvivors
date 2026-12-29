@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+rush_step = 0.08
+rush_least = 0.45
+duel_amount = 4.0
+duel_count = 5
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+rush_step = 0.14
+rush_least = 0.25
+duel_amount = 6.0
+duel_count = 5
+
+[resource]
+script = ExtResource("1")
+display_name = "Pompelmotore"
+horde_text = "sono sempre più rapidi, se non si ferma"
+duel_text = "+4 per ogni giro di fila che attacca, fino a +20"
+part = 1
+page = 1
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 16

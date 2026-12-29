@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="5"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+bolts = 2
+bolt_share = 0.4
+duel_amount = 12.0
+duel_every = 2
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+bolts = 5
+bolt_share = 0.6
+duel_amount = 18.0
+duel_every = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Lamponembo"
+horde_text = "fanno saltare un fulmine sui vicini"
+duel_text = "ogni due attacchi un fulmine: 12 danni"
+part = 3
+page = 3
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+tint = ExtResource("5")
+duel = 28

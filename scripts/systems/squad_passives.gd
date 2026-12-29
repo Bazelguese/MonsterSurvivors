@@ -218,7 +218,7 @@ func _scorch(i: int, sim_delta: float) -> void:
 	var touch: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
 	touch.source = i
 	touch.leaves_mark = false
-	touch.lend_burn(data.primary_type, _squad._stat_multiplier(i, MonsterData.Stat.AFFINITY))
+	touch.lend_state(data.primary_type, _squad._stat_multiplier(i, MonsterData.Stat.AFFINITY))
 	var at: Vector2 = _squad._world_positions[i]
 	_squad.touch_fired.emit(TechniqueData.Shape.CIRCLE, at, at, data.radius + armor.radius, touch)
 

@@ -16,22 +16,19 @@ extends Node
 ##   Indietro e attacco base;
 ## - quando il boss annuncia un attacco fa intervenire il mostro e la mossa che
 ##   salvano di più (guarda tutti con D), coi tasti 1-5;
-## - all'anello sul domatore preme Spazio poco prima che si chiuda; con miss_every
-##   a N lascia passare un intervento e un anello ogni N (per vedere feriti e KO).
+## - con miss_every a N lascia passare un intervento ogni N (per vedere feriti e KO).
 ## Scrive nel pannello Output cosa succede: "[duello bot 12.3 s] ...".
 ## Solo per le prove: non è nel gioco.
 class_name DuelAutoplayBot
 
 ## Quanto aspetta prima di scegliere (secondi), perché nel video si veda la lista.
 const THINK_SECONDS: float = 1.1
-## Quanto manca al colpo quando para (dentro la finestra della parata).
-const PARRY_AT: float = 0.04
 ## Secondi dopo la fine del duello prima di chiudere (con quit_at_end).
 const AFTER_END_SECONDS: float = 4.0
 const PICK_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 
 var quit_at_end: bool = false
-## Un colpo del boss ogni tanti non lo para (0 = para sempre).
+## Un attacco del boss ogni tanti nessuno interviene (0 = sempre qualcuno).
 var miss_every: int = 0
 
 var _duel: DuelSystem
@@ -48,9 +45,7 @@ var _helper: int = -1
 var _help_count: int = 0
 var _helps_asked: int = 0
 var _helps_done: int = 0
-var _presses: PackedFloat32Array = PackedFloat32Array()
 var _offers: int = 0
-var _rings: int = 0
 var _affordable: PackedByteArray = PackedByteArray()
 var _matchups: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()
@@ -128,9 +123,6 @@ func _process(delta: float) -> void:
 	if _help_at >= 0.0 and _elapsed >= _help_at:
 		_help_at = -1.0
 		_choose_help()
-	while not _presses.is_empty() and _presses[0] <= _elapsed:
-		_presses.remove_at(0)
-		_tap(KEY_SPACE)
 
 
 func _hook(duel: DuelSystem) -> void:
@@ -188,11 +180,7 @@ func _hook(duel: DuelSystem) -> void:
 			_log("nessuno interviene")
 		_help_rows.clear())
 	_duel.special_warned.connect(func(attack: BossAttackData, active: bool) -> void: _log("attacco speciale %s: %s" % [attack.display_name, "si carica" if active else "passato o perso"]))
-	_duel.tamer_ring_ended.connect(func(ring: int, on_time: bool) -> void: _log("anello sul domatore (%s): %s" % ["ultima salvezza" if ring == DuelSystem.Ring.LAST_STAND else "speciale", "a tempo" if on_time else "fuori tempo"]))
-	_duel.tamer_ring_started.connect(func(_ring: int, seconds: float, _c: Color) -> void:
-		_rings += 1
-		if miss_every <= 0 or _rings % miss_every != 0:
-			_presses.append(_elapsed + maxf(seconds - PARRY_AT, 0.0)))
+	_duel.tamer_stood.connect(func() -> void: _log("ultima salvezza: il domatore resta con 1"))
 	_duel.hit_resolved.connect(_on_hit_resolved)
 	_duel.boss_target_changed.connect(func(fighter: int) -> void:
 		if fighter >= 0:

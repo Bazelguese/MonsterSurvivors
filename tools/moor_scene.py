@@ -944,6 +944,19 @@ rise_wanted ZonesGiant ZonesEntrance on_rise_wanted
 solids_built Moor ZonesEntrance on_solids_built
 solids_built Moor EvolutionScene on_solids_built
 grass_parted EvolutionScene Moor on_grass_parted
+boxed Moor CardScene on_boxed
+boxed ZonesObstacleView CardScene on_boxed
+boxed ZonesErrandView CardScene on_boxed
+boxed ZonesPassageView CardScene on_boxed
+grass_parted CardScene Moor on_grass_parted
+grass_parted CardScene ZonesObstacleView on_grass_parted
+staged_changed CardScene ZonesTrickView on_staged_changed
+staged_changed CardScene ZonesPrizeView on_staged_changed
+staged_changed CardScene ZonesErrandView on_staged_changed
+staged_changed CardScene ZonesPassageView on_staged_changed
+staged_changed CardScene ZonesAltarView on_staged_changed
+staged_changed CardScene ZonesEventView on_staged_changed
+staged_changed CardScene ZonesObstacleView on_staged_changed
 position_changed Tamer ZonesEntrance on_tamer_position_changed
 ended ZonesEntrance ZonesGiant on_entrance_ended
 staged_changed ZonesEntrance TimeSystem on_staged_changed
@@ -955,6 +968,7 @@ staged_changed ZonesEntrance TargetMarks on_staged_changed
 staged_changed ZonesEntrance AttackEffects on_staged_changed
 staged_changed ZonesEntrance VolumeEffects on_staged_changed
 staged_changed ZonesEntrance Projectiles on_staged_changed
+staged_changed ZonesEntrance FruitShots on_staged_changed
 staged_changed ZonesEntrance HitEffects on_staged_changed
 staged_changed ZonesEntrance Pickups on_staged_changed
 staged_changed ZonesEntrance BrambleView on_staged_changed

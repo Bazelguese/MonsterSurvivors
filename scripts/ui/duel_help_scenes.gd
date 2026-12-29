@@ -71,7 +71,9 @@ func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int, there:
 	_drawn_until = 0.0
 	_striking = false
 	var figure: DuelFigure = stage.figure_of(fighter)
-	if there:
+	if stage.captive().is_on():
+		pass
+	elif there:
 		# Il boss è già addosso a qualcuno: si va dritti dove colpirà.
 		stage.look(stage.blow_view(_seen_from()), config.help_charge + config.help_move, _seen_from(), fighter)
 	elif config.flow != null:

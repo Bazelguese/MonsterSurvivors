@@ -20,6 +20,23 @@ signal base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInfo
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
 signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Frutti: un attacco base che si stacca dal mostro e vola (FruitShots).
+signal volley_fired(volley: FruitShots.Volley)
+## Frutti: due colpi sul posto legati da un picciolo, che taglia da a a b.
+signal stem_wanted(volley: FruitShots.Volley, a: Vector2, b: Vector2)
+## Frutti: i fantasmi che ripetono un attacco, per chi li disegna.
+signal ghosts_changed(ghosts: Array[FruitGuests.Echo])
+## Frutti: un mostro ha lasciato il campo, o la squadra: i suoi colpi in guardia finiscono.
+signal fruits_left(monster: int)
+## Frutti: un attacco base cambiato è partito. Una volta per attacco, non per copia: è il suo suono.
+signal fruit_attack_fired(attack: AttackInfo)
+## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.
+signal beam_held(monster: int, volley: FruitShots.Volley)
+signal beam_ended(monster: int)
+## Macedonia: i frutti usciti a caso per il prossimo attacco base di monster (vuoto = nessuno).
+signal fruits_drawn(monster: int, fruits: Array[FruitData])
+## Frutti: chi ha mangiato cosa, un elenco di FruitRecipe.Eaten per mostro.
+signal fruits_changed(fruits: Array)
 ## Un mostro con la scia (lumaca) ha posato un pezzo di scia a terra, da a a b,
 ## largo width: resta seconds secondi di gioco e punge con attack chi ci sta
 ## sopra, ogni sting_seconds secondi di gioco.
@@ -456,6 +473,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var config: SquadConfig
 ## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## I frutti dell'attacco base. Vuoto = non se ne possono mangiare.
+@export var fruit_config: FruitConfig
 ## Lo scheletro nella partita, per i mostri che ce l'hanno (bones_on_field). Vuoto = disegni interi.
 @export var bones_config: FieldBonesConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
@@ -538,6 +557,7 @@ var _card_growth: PackedFloat32Array = PackedFloat32Array()
 # anche se la medusa torna polipo.
 var _level_points: PackedFloat32Array = PackedFloat32Array()
 var _paths: Array[Dictionary] = []
+var _cards_staged: bool = false
 var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
 var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
@@ -610,8 +630,11 @@ var _queue_b: PackedVector2Array = PackedVector2Array()
 var _queue_from: PackedVector2Array = PackedVector2Array()
 # Le passive nella partita, un pezzo della Squadra.
 var _inborn: SquadPassives = SquadPassives.new(self)
+# I frutti che cambiano l'attacco base.
+var _fruits: SquadFruits = SquadFruits.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
+var _cards: SquadCards = SquadCards.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
 var _charges: SquadCharges = SquadCharges.new(self)
 ## Da quante branchie in meno Gill Tide conta per Ebb Tide.
@@ -1143,6 +1166,10 @@ func _setup() -> void:
 	_emit_rescue()
 
 
+func _exit_tree() -> void:
+	_fruits.close()
+
+
 func _process(delta: float) -> void:
 	if not _layout_ready or not _is_set_up:
 		return
@@ -1157,10 +1184,14 @@ func _process(delta: float) -> void:
 	if _actor >= 0:
 		_watch_actor(delta)
 		return
+	if _cards.is_on():
+		_cards.advance(delta)
+		return
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
+	_fruits.advance(sim_delta)
 	_gauges.advance(sim_delta)
 	_charges.advance(sim_delta)
 	_scraps.advance(sim_delta)
@@ -2113,6 +2144,34 @@ func _make_room(i: int, delta: float) -> void:
 	_place_view(i, here.move_toward(_world_positions[_actor] + _screen_right * way * room * 1.02 + back * maxf(deep, 0.3), delta * ROOM_SPEED))
 
 
+# --- Le carte del level-up (CardScene; il resto è in SquadCards) ---
+
+## Chi riceve la carta guardata. Parte subito, dentro on_cast_wanted.
+signal cast_told(cast: CardCast)
+
+
+func on_cast_wanted(card: CardData, turn: float, card_config: CardSceneConfig) -> void:
+	if _is_set_up and _actor < 0 and _scene_spots.is_empty():
+		cast_told.emit(_cards.start(card, turn, card_config))
+
+
+func on_cast_seen(turn: float, tint: Color) -> void:
+	_cards.see(turn, tint)
+
+
+func on_cast_cheered() -> void:
+	_cards.cheer()
+
+
+func on_cast_released() -> void:
+	_cards.release()
+
+
+## Da collegare al segnale staged_changed di CardScene: finché dura, le scritte sopra i mostri aspettano.
+func on_cards_staged(active: bool) -> void:
+	_cards_staged = active
+
+
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
 
 ## Dopo quanto chi è appena entrato lancia la sua mossa gratis, per quanto aspetta un
@@ -2151,6 +2210,18 @@ func on_power_changed(factor: float) -> void:
 func on_recharge_wanted() -> void:
 	_cooldown_left.fill(0.0)
 	technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale recharge_wanted dei colpi dei frutti: le mosse di monster sono pronte seconds
+## prima.
+func on_fruit_recharge(monster: int, seconds: float) -> void:
+	var changed: bool = false
+	for slot: int in _cooldown_left.size():
+		if _technique_owner[slot] == monster and _cooldown_left[slot] > 0.0:
+			_cooldown_left[slot] = maxf(_cooldown_left[slot] - seconds, 0.0)
+			changed = true
+	if changed:
+		technique_cooldowns_changed.emit(_cooldown_left)
 
 
 ## Il mostro lancia una sua mossa senza pagarla né farla ricaricare, appena il Focus è
@@ -2947,6 +3018,7 @@ func set_stage(monster: int, stage: int) -> void:
 	if data.stages.is_empty():
 		return
 	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
+	_fruits.refresh(monster)
 	_apply_sprite(monster)
 	_emit_names()
 	_emit_floats()
@@ -3137,6 +3209,7 @@ func _leave_field(monster: int) -> Vector2:
 	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
 	_withdraw_techniques(monster)
 	_charges.reset(monster)
+	fruits_left.emit(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
 	_mixed.forget(monster)
@@ -3235,6 +3308,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	monsters[monster] = data
 	_mixed.forget(monster)
 	_reset_monster(monster, level, passive)
+	_fruits.forget(monster)
 	# Un corpo nuovo (nome, colori e sprite del nuovo), con la sua ombra.
 	var old_view: Node3D = _views[monster]
 	if old_view != null:
@@ -3936,6 +4010,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		if _obstacle_leap[i] == 0:
 			_update_trail(i, data, origin)
+		if horde != null and not _fruits.hold_beam(i, data, origin, sim_delta * _haste):
+			_fruits.throw_from_trail(i, data, origin, sim_delta * _haste)
+		return
+	if horde != null and _fruits.hold_beam(i, data, origin, sim_delta * _haste):
 		return
 	_update_hit_series(i, data, origin, sim_delta)
 	_attack_timer[i] -= sim_delta * _haste
@@ -3953,34 +4031,34 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			# Il raggio è un'area: lo cambia l'Area, non la Portata.
 			var slam_radius: float = data.base_attack_range * area * _gauges.base_area(i)
-			if horde.nearest_enemy_position(origin, slam_radius).is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, slam_radius, _base_attack(i, data))
+			if _fruits.aim(i, data, origin, slam_radius).is_finite():
+				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				fired = true
 		MonsterData.BaseAttack.CONE:
-			var cone_target: Vector2 = _base_target(data, origin, attack_range)
+			var cone_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area), _base_attack(i, data))
+				_fire_base_area(i, data, TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area))
 				fired = true
 				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
-			var jet_target: Vector2 = _base_target(data, origin, attack_range)
+			var jet_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if jet_target.is_finite():
 				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area, _base_attack(i, data))
+				_fire_base_area(i, data, TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area)
 				fired = true
 				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
-			var root_target: Vector2 = _base_target(data, origin, attack_range)
+			var root_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if root_target.is_finite():
 				# Sotto e sopra: sotto terra, lo Spuntone la fa uscire (attacca da
 				# fuori, ferma un momento, poi torna sotto per spostarsi).
 				if _underground[i] == 1 and _held[i] == 0:
 					_set_underground(i, false, origin)
 					_emerge_left[i] = data.surface_seconds
-				_fire_spike(i, data, root_target, data.base_attack_radius * area)
+				_fire_spike(i, data, origin, root_target, data.base_attack_radius * area)
 				fired = true
 				aim = root_target - origin
 		MonsterData.BaseAttack.HOMING:
@@ -3989,9 +4067,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				aim = _strongest_enemy - origin
 		MonsterData.BaseAttack.BOUNCING:
-			var bounce_target: Vector2 = _base_target(data, origin, shot_range)
+			var bounce_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 			if bounce_target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
+				if not _fruits.fire_shot(i, origin, bounce_target):
+					base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
 				fired = true
 				aim = bounce_target - origin
 		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS, MonsterData.BaseAttack.GULP:
@@ -4000,7 +4079,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				_hits_left[i] = data.base_attack_hits - 1
 				_hit_timer[i] = _hit_gap(i, data)
-				var burst_target: Vector2 = _base_target(data, origin, shot_range)
+				var burst_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 				if burst_target.is_finite():
 					aim = burst_target - origin
 		MonsterData.BaseAttack.GLANCE:
@@ -4028,11 +4107,31 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 				fired = true
 				aim = target - origin
-	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * _fruits.wait(i) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
 		_charge_battery(i, data, 1)
+
+
+# Il colpo sul posto di un attacco base: coi frutti lo fa partire SquadFruits.
+func _fire_base_area(i: int, data: MonsterData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if not _fruits.fire_area(i, shape, a, b, size):
+		base_area_attack_fired.emit(shape, a, b, size, _base_attack(i, data))
+
+
+## Il mostro mangia un frutto. Falso = non può: non ha il suo colpo, è pieno, o quel frutto è maturo.
+func eat(monster: int, fruit: FruitData) -> bool:
+	return _fruits.eat(monster, fruit)
+
+
+func empty_fruits(monster: int) -> void:
+	_fruits.forget(monster)
+
+
+## Da collegare al segnale fruit_struck dell'orda.
+func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
+	_fruits.touched(attack, places.size())
 
 
 # SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro. Risponde
@@ -4072,12 +4171,14 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
 	if data.base_attack_kind == MonsterData.BaseAttack.BURST:
 		var shot_range: float = projectile_config.attack_range * reach
-		var shot_target: Vector2 = _base_target(data, origin, shot_range)
+		var shot_target: Vector2 = _fruits.aim(i, data, origin, shot_range)
 		if not shot_target.is_finite():
 			return false
+		if _fruits.fire_shot(i, origin, shot_target):
+			return true
 		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 		return true
-	var claw_target: Vector2 = _base_target(data, origin, data.base_attack_range * reach)
+	var claw_target: Vector2 = _fruits.aim(i, data, origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
 		return false
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
@@ -4087,7 +4188,8 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 		claw.single_target = true
 		claw.knockback = data.base_attack_pull
 		claw.tugs_to = origin
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, claw)
+	if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, claw_target, claw_radius):
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, claw)
 	return true
 
 
@@ -4095,7 +4197,7 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 # d'attacco (e il battito del colibrì) li accorcia come accorcia
 # l'intervallo fra un attacco e l'altro.
 func _hit_gap(i: int, data: MonsterData) -> float:
-	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
+	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * minf(_fruits.wait(i), 1.0)
 
 
 # TRAIL: ogni base_trail_step di strada fatta nel mondo posa un pezzo di scia
@@ -4115,9 +4217,9 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 		return
 	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
-	var attack: AttackInfo = _base_attack(i, data)
 	var seconds: float = data.base_trail_seconds
-	trail_dropped.emit(anchor, origin, width, attack, sting, seconds)
+	if not _fruits.lay_trail(i, anchor, origin, width, sting, seconds):
+		trail_dropped.emit(anchor, origin, width, _base_attack(i, data), sting, seconds)
 	_trail_anchor[i] = origin
 
 
@@ -4487,13 +4589,21 @@ func _end_storm_eye(i: int) -> void:
 
 # Lo Spuntone (ROOT) sotto il nemico più vicino, target.
 # Sotto e sopra: spende tutta la carica, per un colpo più forte e più largo.
-func _fire_spike(i: int, data: MonsterData, target: Vector2, radius: float) -> void:
-	var share: float = _burrow_share(i)
-	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
-		_set_burrow_charge(i, 0.0)
+func _fire_spike(i: int, data: MonsterData, origin: Vector2, target: Vector2, radius: float) -> void:
+	var share: float = _spend_burrow(i)
+	if _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, target, radius, 1.0 + data.burrow_spike_damage_bonus * share, 1.0 + data.burrow_spike_area_bonus * share):
+		return
 	var spike: AttackInfo = _base_attack(i, data)
 	spike.damage *= 1.0 + data.burrow_spike_damage_bonus * share
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, target, target, radius * (1.0 + data.burrow_spike_area_bonus * share), spike)
+
+
+# Quanto era carica la talpa (0-1): lo Spuntone se la prende tutta.
+func _spend_burrow(i: int) -> float:
+	var share: float = _burrow_share(i)
+	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
+		_set_burrow_charge(i, 0.0)
+	return share
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
@@ -4523,7 +4633,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	# Lama rovente: con l'ardore pieno brucia anche la stoccata.
 	var lent: TypeData = _inborn.lent_element(i, _ardor[i])
 	if lent != null:
-		attack.lend_burn(lent, affinity)
+		attack.lend_state(lent, affinity)
 	if _inborn.grafted(i) != null:
 		attack.lend_corruption(_inborn.grafted(i))
 	return attack
@@ -5261,7 +5371,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	technique.fill_states(attack)
 	attack.ignores_resistance = technique.ignores_resistance or _mixed.is_sharp(i)
 	if storm[11] != null:
-		attack.lend_burn(storm[11], storm[12])
+		attack.lend_state(storm[11], storm[12])
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
@@ -5682,8 +5792,8 @@ func _update_level_labels(delta: float) -> void:
 		var label: Label3D = _level_labels[i]
 		if _is_out(i):
 			_level_label_left[i] = 0.0
-		# Durante la scena dell'evoluzione le scritte aspettano.
-		if _level_label_left[i] <= 0.0 or _actor >= 0:
+		# Durante la scena dell'evoluzione e quella delle carte le scritte aspettano.
+		if _level_label_left[i] <= 0.0 or _actor >= 0 or _cards_staged:
 			label.visible = false
 			continue
 		_level_label_left[i] -= delta

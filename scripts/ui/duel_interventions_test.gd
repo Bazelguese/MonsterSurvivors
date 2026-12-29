@@ -8,7 +8,6 @@ const STEP: float = 0.02
 const Kind = DuelInterventionPart.Kind
 const State = DuelSystem._State
 const Defense = DuelSystem.Defense
-const Ring = DuelSystem.Ring
 const S = TypeData.ElementState
 const FURETTO: String = "furetto_mascherato"
 const MEDUSA: String = "medusa_ciclope"
@@ -25,8 +24,6 @@ var _only: String = ""
 var _duel: DuelSystem
 var _events: Dictionary = {}
 ## Cosa si fa quando si apre l'anello sul domatore: "none", "press", "early".
-var _ring: String = "none"
-var _ring_left: float = -1.0
 
 
 func _ready() -> void:
@@ -121,8 +118,6 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	add_child(_duel)
 	_duel.set_process(false)
 	_events.clear()
-	_ring = "none"
-	_ring_left = -1.0
 	for info: Dictionary in (_duel.get_script() as Script).get_script_signal_list():
 		_duel.connect(info["name"], _record.bind(info["name"]))
 	var setup: DuelSetup = DuelSetup.new()
@@ -143,10 +138,6 @@ func _record(...args: Array) -> void:
 	if not _events.has(title):
 		_events[title] = []
 	(_events[title] as Array).append(args.duplicate())
-	if title == "tamer_ring_started":
-		_ring_left = args[1]
-	elif title == "tamer_ring_ended":
-		_ring_left = -1.0
 
 
 func _all(title: String) -> Array:
@@ -158,11 +149,6 @@ func _last(title: String) -> Array:
 
 
 func _tick() -> void:
-	if _ring_left >= 0.0:
-		_ring_left -= STEP
-		if _ring == "press" and _ring_left <= 0.06 or _ring == "early":
-			_ring_left = -1.0
-			_duel.on_parry_pressed()
 	_duel.advance(STEP)
 
 
@@ -207,7 +193,7 @@ func _choose(who: int, choice: int) -> void:
 # Fino alla fine dell'attacco, effetti compresi.
 func _finish() -> void:
 	var guard: int = 0
-	while _duel._state in [State.WAITING, State.BOSS_ATTACK, State.LAST_STAND] and guard < 3000:
+	while _duel._state in [State.WAITING, State.BOSS_ATTACK] and guard < 3000:
 		_tick()
 		guard += 1
 
@@ -735,9 +721,7 @@ func _check_special() -> void:
 	_check(_duel._help.rows(2)[1].outcome.losses[0] == 25, "nessun intervento toglie più della metà")
 	_duel.on_action_chosen(0)
 	_finish()
-	_same(_duel._tamer_hp, 50, "senza premere: metà della vita massima")
-	_same(_all("tamer_ring_started").size(), 1, "un anello solo")
-	_same(_last("tamer_ring_ended"), [Ring.SPECIAL, false], "finito fuori tempo")
+	_same(_duel._tamer_hp, 50, "metà della vita massima")
 	_finish_turn()
 	_same(_all("boss_attack_started").size(), 6, "prende il posto di uno degli attacchi (3 + 3)")
 	_same(_duel._round, 3, "giro 3")
@@ -745,46 +729,45 @@ func _check_special() -> void:
 	_check(not _duel._special_warned, "non torna subito")
 	_finish_turn_all()
 	_check(_duel._round == 5 and _duel._special_warned, "torna 3 turni dopo")
+	# Premere Spazio non fa più niente (Davide, 2026-12-29).
 	_low_boss()
 	_finish_turn_all()
 	_to_attack()
-	_ring = "press"
 	_duel.on_action_chosen(0)
-	_finish()
-	_same(_duel._tamer_hp, 87, "a tempo: un quarto del danno")
-	# Gli occhi spezzati nella brughiera (DuelSetup.ring_ease): anelli più lenti.
-	var plain: float = _last("tamer_ring_started")[1]
+	for k: int in 6000:
+		if _duel._state not in [State.WAITING, State.BOSS_ATTACK]:
+			break
+		_duel.on_parry_pressed()
+		_duel.on_dodge_pressed()
+		_tick()
+	_same(_duel._tamer_hp, 50, "premere un tasto mentre arriva non cambia niente")
+	# Gli occhi spezzati nella brughiera (DuelSetup.special_ease): è più debole.
 	_low_boss()
-	_duel._setup.ring_ease = 1.35
+	_duel._setup.special_ease = 1.35
 	_finish_turn_all()
 	_to_attack()
-	_ring = "press"
+	_same(_duel._help.rows(1)[0].outcome.losses, {0: 37} as Dictionary[int, int], "occhi spezzati: la carta dice 37 invece di 50")
 	_duel.on_action_chosen(0)
 	_finish()
-	_check(absf(_last("tamer_ring_started")[1] / plain - 1.35) < 0.05 and _duel._tamer_hp == 87, "occhi spezzati: l'anello dura il 35%% in più (%.2f, prima %.2f)" % [_last("tamer_ring_started")[1], plain])
-	_duel._setup.ring_ease = 1.0
-	_low_boss()
-	_finish_turn_all()
-	_to_attack()
-	_duel._tamer_hp = 3
-	_ring = "press"
-	_duel.on_action_chosen(0)
-	_finish()
-	_check(_duel._tamer_hp == 1 and not _duel.is_over() and not _duel._stand_used, "a tempo lascia sempre in piedi, e non consuma l'ultima salvezza")
+	_same(_duel._tamer_hp, 63, "occhi spezzati: e così è")
+	_duel._setup.special_ease = 1.0
+	# L'ultima salvezza vale anche contro di lui, una volta sola.
 	_low_boss()
 	_finish_turn_all()
 	_to_attack()
 	_duel._tamer_hp = 50
+	_check(_duel._help.predict(DuelInterventions.Plan.new()).stands, "con metà vita: la carta dice ultima salvezza")
 	_duel.on_action_chosen(0)
 	_finish()
-	_check(_duel.is_over() and _all("tamer_ring_started").size() == 1, "fuori tempo con metà vita: sconfitta, senza un secondo anello")
+	_check(_duel._tamer_hp == 1 and not _duel.is_over() and _all("tamer_stood").size() == 1, "con metà vita: resta con 1")
 	_low_boss()
 	_finish_turn_all()
 	_to_attack()
-	_ring = "early"
+	_duel._tamer_hp = 50
+	_duel._stand_used = true
 	_duel.on_action_chosen(0)
 	_finish()
-	_same(_duel._tamer_hp, 50, "premere troppo presto è fuori tempo")
+	_check(_duel.is_over(), "ultima salvezza già usata: sconfitta")
 	# Potenziato non passa la metà.
 	_low_boss()
 	_finish_turn_all()
@@ -833,31 +816,29 @@ func _deadly(hits: int = 3) -> void:
 
 func _check_last_stand() -> void:
 	_deadly()
-	_check(_duel._help.predict(DuelInterventions.Plan.new()).falls.has(0), "la carta dice che il domatore cadrebbe")
-	_ring = "press"
+	var end: DuelInterventions.Outcome = _duel._help.predict(DuelInterventions.Plan.new())
+	_check(end.stands and not end.falls.has(0) and end.losses == ({0: 14} as Dictionary[int, int]), "la carta dice ultima salvezza: −14, resta con 1 %s" % end.losses)
 	_duel.on_action_chosen(0)
 	_finish()
-	_same(_duel._tamer_hp, 1, "a tempo resta in piedi con 1")
+	_same(_duel._tamer_hp, 1, "resta in piedi con 1, senza premere niente")
 	_same(_all("hit_resolved")[-1][1], Defense.LOST, "il resto dell'attacco non gli fa niente")
-	_same(_last("tamer_ring_ended"), [Ring.LAST_STAND, true], "anello finito bene")
+	_same(_all("tamer_stood").size(), 1, "l'ultima salvezza è annunciata")
 	_to_attack()
 	_aim(0)
+	_check(_duel._help.predict(DuelInterventions.Plan.new()).falls.has(0), "la seconda volta la carta dice che cadrebbe")
 	_duel.on_action_chosen(0)
 	_finish()
-	_check(_duel.is_over() and _all("tamer_ring_started").size() == 1, "una volta per duello")
+	_check(_duel.is_over() and _duel._tamer_hp == 0 and _all("tamer_stood").size() == 1, "una volta per duello")
 	_deadly()
+	_duel.config.last_stand = false
+	_check(_duel._help.predict(DuelInterventions.Plan.new()).falls.has(0), "spenta: la carta dice che cadrebbe")
 	_duel.on_action_chosen(0)
 	_finish()
-	_check(_duel.is_over() and _duel._tamer_hp == 0, "fuori tempo: sconfitta")
-	_deadly()
-	_ring = "early"
-	_duel.on_action_chosen(0)
-	_finish()
-	_check(_duel.is_over(), "troppo presto: sconfitta")
+	_check(_duel.is_over(), "spenta: sconfitta")
 	_deadly(1)
 	_duel.on_action_chosen(0)
 	_finish()
-	_same(_duel._tamer_hp, 5, "un colpo che non uccide non apre l'anello")
+	_check(_duel._tamer_hp == 5 and _all("tamer_stood").is_empty(), "un colpo che non uccide non la consuma")
 	# La medusa viene prima.
 	_new_duel([_fighter(MEDUSA, ["fire/flare"], 3), _fighter(LEMURE, ["fire/flare"])], 3)
 	_to_attack()
@@ -866,7 +847,7 @@ func _check_last_stand() -> void:
 	_check(_duel._help.predict(DuelInterventions.Plan.new()).rescuer == 0, "la carta dice che la medusa lo salva")
 	_duel.on_action_chosen(0)
 	_finish()
-	_check(_all("fighter_saved") == [[0, true]] and _all("tamer_ring_started").is_empty(), "la medusa salva prima dell'anello")
+	_check(_all("fighter_saved") == [[0, true]] and _all("tamer_stood").is_empty() and _duel.can_stand(), "la medusa salva prima, e l'ultima salvezza resta")
 
 
 # --- Le cinque mosse che parlavano di parate ---

@@ -293,6 +293,49 @@ var chain_source_hit: float = 0.0
 var execute_below: float = 0.0
 var execute_elite_below: float = 0.0
 var weakest_target: bool = false
+## I modi in cui un frutto ferma chi tocca, ognuno un colpo di soli stati: ne vale uno per volta, e
+## non sempre (HordeFruits). Le copie lo ereditano.
+var grips: Array[AttackInfo] = []
+## Il colpo di un frutto: chi ha già toccato, e se è del gruppo dei colpi che volano (null = un
+## colpo di sempre). Le copie di with_damage non lo ereditano.
+var trace: Trace
+
+
+## Quello che un colpo dei frutti si ricorda di chi ha toccato. L'orda ci scrive i numeri dei
+## nemici presi (ognuno ne ha uno suo per tutta la vita) e risponde con fruit_struck.
+class Trace:
+	var touched: Dictionary[int, bool] = {}
+	## Prende un nemico solo per volta: il più vicino.
+	var single: bool = false
+	## Ha già detto che è andato a segno (ardore, battito: una volta per colpo).
+	var counted: bool = false
+	## Si è già diviso.
+	var split: bool = false
+	## Con Chiusura corre lungo i fili (un chiodo a terra no).
+	var runs: bool = true
+	## Verso dove va, in radianti; outward = spinge via dal punto da cui viene (un'onda, dei rovi).
+	var heading: float = 0.0
+	var outward: bool = false
+	## Quanta strada fa fare a chi tocca, e quanto fa chi vola via a chi urta (in parti del colpo).
+	var shove: float = 0.0
+	var shove_share: float = 0.0
+	## Il danno che avanza: quante volte passa, e per quanto si moltiplica la prima.
+	var spills: int = 0
+	var spill_share: float = 1.0
+	## Pianta un seme in chi tocca; ci resta attaccato (danno di un morso, vita che torna e quanta al più
+	## al secondo), al più su bites_left nemici.
+	var seeds: bool = false
+	var bite_share: float = 0.0
+	var leech_share: float = 0.0
+	var leech_most: float = 0.0
+	var bites_left: int = 0
+	## Un raggio fa tutto questo solo ogni tanto: adesso no.
+	var quiet: bool = false
+	## L'elemento che gli dà il colore, quando un frutto gli fa lasciare uno stato (vuoto = il suo).
+	var tint: TypeData
+	## Da chi viene: FruitShots.Volley e, se vola, FruitShots.Shot.
+	var volley: RefCounted
+	var flight: RefCounted
 
 
 ## Quanto Focus torna da un lancio, e quanto ne è già tornato.
@@ -379,11 +422,65 @@ func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_do
 	can_knock_down = p_can_knock_down
 
 
-## Lama rovente: il colpo lascia anche la bruciatura di element (il Fuoco), forte come
-## l'Affinità di chi colpisce. Se bruciava già di suo vale la più forte.
-func lend_burn(element: TypeData, by_affinity: float) -> void:
-	burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity)
-	burn_seconds = maxf(burn_seconds, element.state_seconds)
+## Nessuno si ferma del tutto: rallentato e indebolito prestati arrivano al più fin qui.
+const LENT_MOST: float = 0.8
+
+
+## Il colpo lascia anche lo stato di element (Lama rovente, i frutti), forte come l'Affinità di chi
+## colpisce; se lo lasciava già di suo vale il più forte, e il rallentato si somma. power: quante volte
+## più forte, o più lungo se lo stato ha solo una durata; by_time: quanto la allunga l'Affinità.
+func lend_state(element: TypeData, by_affinity: float, power: float = 1.0, by_time: float = 1.0) -> void:
+	var longer: float = element.state_seconds * power
+	match element.element_state:
+		TypeData.ElementState.BURN:
+			burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity * power)
+			burn_seconds = maxf(burn_seconds, element.state_seconds)
+		TypeData.ElementState.SLOW:
+			slow_fraction = minf(slow_fraction + MonsterStatsConfig.stronger_share(element.state_amount * power, by_affinity), LENT_MOST)
+			slow_seconds = maxf(slow_seconds, element.state_seconds)
+		TypeData.ElementState.UNBALANCED:
+			unbalance_seconds = maxf(unbalance_seconds, longer * by_time)
+		TypeData.ElementState.WEAKENED:
+			weaken_fraction = minf(maxf(weaken_fraction, MonsterStatsConfig.stronger_share(element.state_amount * power, by_affinity)), LENT_MOST)
+			weaken_seconds = maxf(weaken_seconds, element.state_seconds)
+		TypeData.ElementState.CONFUSED:
+			_new_grip().confuse_seconds = longer * by_time
+		TypeData.ElementState.CHARGED:
+			charge_seconds = maxf(charge_seconds, longer)
+		TypeData.ElementState.ARMOR_BROKEN:
+			armor_break_bonus = maxf(armor_break_bonus, element.state_amount * by_affinity * power)
+			armor_break_seconds = maxf(armor_break_seconds, element.state_seconds)
+		TypeData.ElementState.CORRUPTED:
+			corrupt_seconds = maxf(corrupt_seconds, longer)
+
+
+## Il colpo di un frutto ferma chi tocca.
+func lend_hold(hold: FruitData.Hold, seconds: float) -> void:
+	var grip: AttackInfo = _new_grip()
+	match hold:
+		FruitData.Hold.TERROR:
+			grip.terror_seconds = seconds
+		FruitData.Hold.STUN:
+			grip.stun_seconds = seconds
+		FruitData.Hold.PIN:
+			grip.pin_seconds = seconds
+
+
+func _new_grip() -> AttackInfo:
+	var grip: AttackInfo = AttackInfo.new(0.0, attack_type, false)
+	grip.leaves_mark = false
+	grip.source = source
+	grips = grips + ([grip] as Array[AttackInfo])  # un elenco nuovo: quello di prima può essere di altri colpi
+	return grip
+
+
+## Un colpo nato da questo per via di un frutto: agli élite fa meno, una volta sola (la copia di una
+## copia vale come lei).
+func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
+	var copy: AttackInfo = with_damage(new_damage)
+	if elite_multiplier >= 1.0:
+		copy.elite_multiplier *= elite_share
+	return copy
 
 
 ## Trapianto: il colpo lascia anche il corrotto di element.
@@ -468,6 +565,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.hook_seconds = hook_seconds
 	copy.hooked_multiplier = hooked_multiplier
 	copy.thorns = thorns
+	copy.grips = grips
 	copy.affinity = affinity
 	copy.source = source
 	copy.strong_against = strong_against

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+interval = 1.5
+wait_growth = 1.5
+duel_amount = 20.0
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+interval = 1.5
+wait_growth = 3.0
+duel_amount = 30.0
+
+[resource]
+script = ExtResource("1")
+display_name = "Mangostanco"
+horde_text = "si caricano: più aspettano, più sono grossi"
+duel_text = "+20 danni, ma in quel turno non interviene"
+part = 1
+page = 1
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 15

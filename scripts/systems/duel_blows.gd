@@ -41,6 +41,7 @@ func aim(attack: BossAttackData, chosen: int, lured: bool, hits: int) -> int:
 		Spread.ALL:
 			return -1
 		Spread.SCATTERED:
+			held = held or (chosen >= 0 and chosen == duel._fruits.lured())
 			var able: PackedInt32Array = in_sight()
 			for hit: int in hits:
 				# Un'esca se ne tira addosso i primi due.

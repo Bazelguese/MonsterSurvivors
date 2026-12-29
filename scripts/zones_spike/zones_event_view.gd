@@ -145,6 +145,12 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	_shadow.basis = TerrainData.lean(terrain, _at) if terrain != null else Basis.IDENTITY
 
 
+## Da collegare al segnale staged_changed delle carte (CardScene): lì le luci non si vedono.
+func on_staged_changed(active: bool) -> void:
+	for light: MeshInstance3D in [_pillar, _ring]:
+		light.layers = 0 if active else 1
+
+
 func _process(delta: float) -> void:
 	_clock += delta * _sim_speed
 	_pillar_strength = move_toward(_pillar_strength, 1.0 if _pillar_on else 0.0, delta / GROW_SECONDS)

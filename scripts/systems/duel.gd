@@ -21,8 +21,8 @@ extends Node
 ## orologio, attacchi del boss e vita di tutti.
 ## Interventi (docs/PIANO_INTERVENTI.md, config.interventions): nel suo turno il
 ## boss annuncia un attacco e aspetta; un mostro interviene con una sua mossa
-## (DuelInterventions tiene i conti), senza niente da premere a tempo. Il tasto
-## a tempo resta solo sul domatore: l'ultima salvezza e l'attacco speciale.
+## (DuelInterventions tiene i conti), senza niente da premere a tempo: neanche per
+## l'attacco speciale e per il colpo mortale sul domatore (Davide, 2026-12-29).
 ## Ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, config.orders): nel turno
 ## del giocatore anche il domatore si può scegliere, e dà un ordine per giro
 ## (DuelOrders). Nei segnali il suo numero è quello dopo l'ultimo mostro.
@@ -38,16 +38,13 @@ enum Side { PLAYER, BOSS }
 ## SELF (vita dei mostri, V10): il boss confuso ha colpito sé stesso.
 ## LOST: un intervento gli ha fatto perdere quel colpo.
 enum Defense { PARRIED, DODGED, TAKEN, BLOCKED, SELF, LOST }
-## I due soli casi del tasto a tempo, sempre sul domatore.
-enum Ring { LAST_STAND, SPECIAL }
 
 ## TARGETING (V10): una mossa di Difesa aspetta il bersaglio (domatore o mostro).
 ## STARTING: inizio del turno del giocatore, scoppi in attesa e colpi che tornano.
 ## WAITING (regia, passo G2): si aspetta che la scena finisca, poi _after_scene.
 ## INTERVENING: il boss ha annunciato l'attacco e aspetta chi interviene.
-## LAST_STAND: il colpo mortale è fermo sul domatore, l'anello si stringe.
 ## ORDERING: come CHOOSING, ma è scelto il domatore e le voci sono gli ordini.
-enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING, INTERVENING, LAST_STAND, ORDERING, COVERING }
+enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING, INTERVENING, ORDERING, COVERING }
 ## Lo stato di un colpo del boss: PENDING = si può ancora giocare; SPENT = il
 ## giocatore ha premuto fuori tempo, all'impatto fa danno; DONE = concluso.
 enum _Hit { PENDING, SPENT, DONE }
@@ -100,6 +97,8 @@ signal support_aimed(target: int)
 ## Regia (G2): il mostro fighter ha scelto la voce choice e l'ha pagata; il
 ## colpo parte appena la scena è libera (subito, se nessuno si dichiara occupato).
 signal action_confirmed(fighter: int, choice: int, element: TypeData, hits_boss: bool)
+## Subito prima di action_confirmed di un attacco base: com'è coi frutti mangiati (null = nessuno).
+signal base_look_told(fighter: int, look: FruitRecipe)
 ## Regia (G4): parte da solo un gruppo di effetti (creature, bruciatura, mosse
 ## che restano; colpi che tornano e cure): si vedono insieme, poi si va avanti.
 signal lone_moment_started
@@ -257,6 +256,16 @@ signal orders_offered(rows: Array[DuelOrders.Row])
 ## L'All-Out ha il suo segnale, all_out_incoming.
 ## Un cimelio ha appena cambiato qualcosa, e cosa (mappa delle zone).
 signal relic_worked(relic: RelicData, text: String)
+## L'attacco base di fighter ha lasciato uno stato per via di un frutto (DuelFruits). I danni dei
+## frutti arrivano con boss_state_damage, col loro nome.
+signal fruit_worked(fighter: int, fruit: FruitData, text: String)
+## Quello che gli attacchi base coi frutti hanno lasciato sul campo, a ogni cambio.
+signal fruits_left_changed(left: Array[DuelFruits.Mark])
+## Queste stanno per colpire da sole (il colpo che torna, le pozze): i numeri arrivano quando la
+## scena ha finito, come con strikes_incoming.
+signal fruit_incoming(marks: Array[DuelFruits.Mark])
+## Una di loro ha colpito: subito prima di boss_state_damage.
+signal fruit_struck(mark: DuelFruits.Mark)
 ## La passiva del mostro fighter ha appena cambiato qualcosa, e cosa (DuelPassives).
 signal passive_worked(fighter: int, passive: PassiveData, text: String)
 ## Per ogni voce, le reazioni che farebbe: [nome, cosa succede, prezzo], una dopo l'altra.
@@ -352,10 +361,9 @@ signal threat_changed(target: int)
 ## L'attacco speciale arriva in questo giro (true), o non più: è passato, o il
 ## boss l'ha perso andando a terra.
 signal special_warned(attack: BossAttackData, active: bool)
-## Il tasto a tempo sul domatore: l'anello si chiude fra seconds secondi.
-signal tamer_ring_started(ring: Ring, seconds: float, color: Color)
-## Com'è finito. Fuori tempo arriva subito, anche prima che l'anello si chiuda.
-signal tamer_ring_ended(ring: Ring, on_time: bool)
+## L'ultima salvezza: il colpo che lo ucciderebbe lascia il domatore in piedi con 1 di
+## vita, una volta per duello, e il resto dell'attacco non gli fa niente.
+signal tamer_stood
 
 var _state: _State = _State.IDLE
 var _setup: DuelSetup
@@ -522,6 +530,7 @@ var _orders: DuelOrders
 var _relics: DuelRelics
 ## Le passive dei mostri.
 var _passives: DuelPassives
+var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
 ## Cosa fanno le 28 reazioni.
@@ -565,11 +574,6 @@ var _special_warned: bool = false
 var _special_now: bool = false
 ## L'anello sul domatore: aperto, già premuto fuori tempo, secondi che mancano
 ## (ultima salvezza), il colpo fermo e quanto toglierebbe.
-var _ring_open: bool = false
-var _ring_missed: bool = false
-var _stand_left: float = 0.0
-var _stand_hit: int = -1
-var _stand_damage: int = 0
 var _stand_used: bool = false
 ## Salvo per un soffio: il resto di questo attacco non gli fa niente.
 var _spared: bool = false
@@ -646,6 +650,7 @@ func start(setup: DuelSetup) -> void:
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_passives = DuelPassives.new(self)
+	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
 	_reactions = DuelReactions.new(self)
@@ -688,8 +693,6 @@ func start(setup: DuelSetup) -> void:
 	_special_round = 0
 	_special_warned = false
 	_special_now = false
-	_ring_open = false
-	_ring_missed = false
 	_stand_used = false
 	_spared = false
 	var first_mark: TypeData = _relics.first_mark(setup)
@@ -760,10 +763,6 @@ func advance(delta: float) -> void:
 		_State.BOSS_ATTACK:
 			_attack_time += delta
 			_advance_attack()
-		_State.LAST_STAND:
-			_stand_left -= delta
-			if _stand_left <= -config.late_grace_seconds:
-				_end_last_stand(false)
 		_State.BOSS_GAP:
 			_gap_left -= delta
 			if _gap_left <= 0.0 and not _scene_busy:
@@ -983,6 +982,8 @@ func _confirm(choice: int, then: Callable, target: int = -1) -> void:
 		support_aimed.emit(target)
 	elif data != null and data.is_for_tamer():
 		support_aimed.emit(0)
+	if choice == 0:
+		base_look_told.emit(_actor, _fruits.look(_actor))
 	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
 	if hits_now and data != null and data.effect_of(DuelMoveEffect.Kind.TICK_NOW) != null:
 		_announce_strikes(_moves.wounds(), wounds_incoming)
@@ -1055,6 +1056,7 @@ func _next_in_action() -> void:
 		_free_attack_open = false
 		_confirm(0, _base_attack.bind(true))
 		return
+	_fruits.moved(_actor)
 	# Calamita: chi ha già agito gli tira un attacco base, uno dopo l'altro.
 	var pulled: int = _reactions.next_pulled()
 	if pulled >= 0:
@@ -1096,6 +1098,7 @@ func _next_in_action() -> void:
 	if _actor < _acted.size():
 		_class.action_done(_actor)
 		_acted[_actor] = 1
+		_fruits.acted(_actor)
 		if _action_back:
 			_action_back = false
 			actions_changed.emit(_actions_left, _actions_total)
@@ -1162,30 +1165,33 @@ func _free_attack_comes() -> bool:
 # L'attacco base: danno, scarica, segno, Focus (se non è uno di quelli gratis)
 # e la meccanica della linea.
 func _base_attack(free: bool) -> void:
-	var fighter: DuelFighter = _setup.fighters[_actor]
-	var element: TypeData = fighter.monster.primary_type
-	var damage: int = _choice_damage(fighter, 0)
+	var element: TypeData = _fruits.strike_element(_actor)
+	var damage: int = base_strike(_actor, _fruits.luck(_actor)) + _fruits.added(_actor)
 	var line: DuelLineData = _lines.line(_actor)
 	var burns: bool = _passives.burns(_actor)
 	_passives.base_starts(_actor)
 	if line != null and line.base_damage_per_notch > 0.0 and not line.base_keeps:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
-	action_resolved.emit(_actor, 0, element, damage, _matchup(element))
-	var hits: int = _stats.base_hits(_actor)
+	action_resolved.emit(_actor, 0, element, damage, maxi(_matchup(element), 0) if _fruits.pierces(_actor) else _matchup(element))
+	var hits: int = base_hits_of(_actor)
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
 	_passives.struck(_actor, hits)
+	_fruits.companion_struck(_actor)
 	_moves.discharge(hits)
 	_reactions.flayed(hits)
 	_emit_states()
-	_mark_or_react(element, false)
+	_mark_or_react(_fruits.mark_element(_actor), false)
 	_reactions.blow_over()
 	emit_boss_hp()
 	if is_over():
 		return
 	if burns:
 		_passives.leave_burn(_actor, _stats.affinity(_actor))
+	_fruits.struck(_actor, damage, free)
+	if is_over():
+		return
 	if not free and config.move_versions:
 		_add_focus(_stats.base_focus(_actor))
 	if line != null:
@@ -1401,6 +1407,7 @@ func swap_fighter(fighter: int) -> void:
 		_life_lost[fighter + 1] = 0.0
 	_actor = fighter
 	fighter_swapped.emit(fighter, _setup.fighters[fighter], _stage_now[fighter])
+	_fruits.tell()
 	fighter_life_changed.emit(fighter, _life[fighter], _max_life[fighter])
 	_emit_line(fighter)
 	bench_changed.emit(_bench.seats)
@@ -1412,7 +1419,6 @@ func swap_fighter(fighter: int) -> void:
 ## Da collegare al segnale parry_pressed dell'interfaccia.
 func on_parry_pressed() -> void:
 	if config.interventions:
-		_press_ring()
 		return
 	_defend(Defense.PARRIED, config.parry_window_seconds)
 
@@ -1445,6 +1451,7 @@ func _begin_player_turn() -> void:
 	_stats.begin_player_turn()
 	_states.note_round()
 	turn_changed.emit(Side.PLAYER, _round)
+	_fruits.turn_began()
 	_passives.begin_turn()
 	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
@@ -1453,6 +1460,8 @@ func _begin_player_turn() -> void:
 		_start_queue.append(_play_rise)
 	if not _moves.returns().is_empty() or not _moves.heals().is_empty():
 		_start_queue.append(_play_returns)
+	if _fruits.has_returns():
+		_start_queue.append(_play_fruit_returns)
 	_state = _State.STARTING
 	_next_at_start()
 
@@ -1518,6 +1527,20 @@ func _play_returns() -> bool:
 	_announce_strikes(strikes)
 	_wait_scene(_land_announced_returns)
 	return true
+
+
+# I colpi di Boomerancia tornano sul boss: prima si vedono arrivare.
+func _play_fruit_returns() -> bool:
+	_fruits.announce(DuelFruits.AT_ROUND)
+	_wait_scene(_land_fruit_returns)
+	return true
+
+
+func _land_fruit_returns() -> void:
+	_state = _State.STARTING
+	_action_left = config.event_seconds
+	lone_moment_started.emit()
+	_fruits.begin_round()
 
 
 func _land_announced_returns() -> void:
@@ -1642,7 +1665,7 @@ func _offer() -> void:
 		costs.append(_choice_cost(fighter, choice))
 		damages.append(0 if data != null and data.delayed else (cast.damage if cast != null else _choice_damage(fighter, choice)))
 		var matchup: int = _matchup(element) if hits_boss else 0
-		matchups.append(maxi(matchup, 0) if data != null and _moves.pierces_now(_actor, data) else matchup)
+		matchups.append(maxi(matchup, 0) if (data != null and _moves.pierces_now(_actor, data)) or (choice == 0 and _fruits.pierces(_actor)) else matchup)
 		affordable.append(1 if usable else 0)
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
 		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
@@ -1657,8 +1680,11 @@ func _offer() -> void:
 		texts.append(_passives.boost_text(_actor, choice, data, _choice_cost(fighter, choice)))
 		if choice > 0:
 			texts.append(_rule.boost_text(element))
+			texts.append(_fruits.boost_text(_actor) if data != null and _moves.takes_boosts(data) else "")
 			if not _is_dig(fighter, choice):
 				texts.append(_riddles.boost_text(_actor, choice, data, element, reaction != null or other != null))
+		else:
+			texts.append(_fruits.note(_actor))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
 		aims.append(_aim_of(fighter, choice))
 		openings.append(data.opening if data != null and config.preparations else null)
@@ -1717,6 +1743,7 @@ func _open_boss_turn() -> void:
 	_announce_strikes(_moves.boss_turn_strikes())
 	if _relics.bolt() != null:
 		bolt_incoming.emit(_relics.bolt().element)
+	_fruits.announce([DuelFruits.Duel.POOL])
 	_wait_scene(_play_lone_effects)
 
 
@@ -1751,7 +1778,7 @@ func _fall_bolt(rod: RelicData) -> bool:
 func _play_lone_effects() -> void:
 	var bite: int = roundi(_relics.pack_damage() * _reactions.passes())
 	var rod: RelicData = _relics.bolt()
-	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects() or bite > 0 or rod != null or _reactions.has_lone_effects():
+	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects() or bite > 0 or rod != null or _reactions.has_lone_effects() or _fruits.has_pool():
 		lone_moment_started.emit()
 	if bite > 0:
 		hurt_boss(bite)
@@ -1768,6 +1795,9 @@ func _play_lone_effects() -> void:
 	if is_over():
 		return
 	_reactions.play_lone_effects()
+	if is_over():
+		return
+	_fruits.boss_turn_began()
 	if is_over():
 		return
 	_parries = 0
@@ -2104,8 +2134,11 @@ func _begin_attack() -> void:
 	_attacks_left -= 1
 	# Il prossimo attacco può aver perso l'ultimo colpo (mai l'unico).
 	var delays: PackedFloat32Array = _attack.hit_delays.duplicate()
-	if _moves.drop_hit and delays.size() > 1:
-		delays.remove_at(delays.size() - 1)
+	# (I frutti possono toglierne di più; a chi ne ha uno solo ne tolgono metà.)
+	var lost: int = maxi(1 if _moves.drop_hit else 0, _fruits.lost_hits())
+	if _fruits.lost_hits() > 0 and delays.size() == 1:
+		_moves.attack_cut = 1.0 - (1.0 - _moves.attack_cut) * 0.5
+	delays.resize(maxi(delays.size() - lost, mini(delays.size(), 1)))
 	# Le trappole scattano quando si muove: prima la scena mostra il morso.
 	var ready: Array[TechniqueData] = _moves.traps_ready()
 	if ready.is_empty():
@@ -2141,6 +2174,7 @@ func _announce_attack(delays: PackedFloat32Array) -> void:
 # Sceglie il bersaglio e prepara i colpi.
 func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_moves.drop_hit = false
+	_fruits.hits_lost()
 	if _special_now:
 		_special_round = _round + config.special_every
 		_special_warned = false
@@ -2158,9 +2192,8 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 		_target = _choose_target()
 		_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
 	_passives.attack_begins()
+	_fruits.attack_begins()
 	_spared = false
-	_ring_missed = false
-	_ring_open = false
 	_landed = false
 	if hidden:
 		darkness_changed.emit(true, -1)
@@ -2185,9 +2218,6 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	var at: float = 0.0
 	for delay: float in delays:
 		at += delay
-		# Occhi spezzati: il colpo speciale lascia il tempo all'anello più lungo.
-		if _special_now and _setup.ring_ease > 1.0 and _impacts.is_empty():
-			at = maxf(at, _attack.ring_seconds * _setup.ring_ease)
 		_impacts.append(at)
 		_ring_shown.append(0)
 		_hits.append(_Hit.PENDING)
@@ -2245,6 +2275,9 @@ func _finish_attack() -> void:
 	_reactions.attack_over(_special_now)
 	if is_over():
 		return
+	_fruits.boss_attacked(_attack_index == 0)
+	if is_over():
+		return
 	_bait_left = _taunt_now
 	if not _help.has_ending():
 		_attack_leaves()
@@ -2260,9 +2293,9 @@ func _finish_attack() -> void:
 
 
 # Quanto è più facile difendersi adesso: più di 1 se il boss è frastornato o rallentato
-# (anelli che compaiono prima e finestre più larghe), o se gli è stata spezzata una vena.
+# (anelli che compaiono prima e finestre più larghe). Solo senza interventi.
 func _ease() -> float:
-	return _setup.ring_ease * (config.dazed_multiplier if (_dazed_now or _slowed_now) and config.dazed_multiplier > 0.0 else 1.0)
+	return config.dazed_multiplier if (_dazed_now or _slowed_now) and config.dazed_multiplier > 0.0 else 1.0
 
 
 # Una pressione vale solo per il primo colpo non ancora concluso, e solo se
@@ -2580,7 +2613,7 @@ func _offer_help() -> void:
 
 ## Quanto vale l'intervento del mostro: di meno se nel round ha già agito.
 func help_factor(fighter: int) -> float:
-	return _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 else 1.0
+	return _fruits.help_share(fighter, _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 else 1.0)
 
 
 func _emit_interveners() -> void:
@@ -2662,8 +2695,7 @@ func _commit_help(plan: DuelInterventions.Plan, guess: int = -1) -> void:
 	_wait_scene(_start_hits)
 
 
-# I colpi arrivano uno per uno, senza niente da premere; solo sul domatore, e
-# solo per l'attacco speciale, c'è l'anello.
+# I colpi arrivano uno per uno, senza niente da premere.
 func _advance_hits() -> void:
 	for hit: int in _impacts.size():
 		if _state != _State.BOSS_ATTACK:
@@ -2676,8 +2708,7 @@ func _advance_hits() -> void:
 				_hit_self(hit)
 				_help.hit_thrown()
 			continue
-		var ahead: float = _attack.ring_seconds * (_ease() if _special_now else 1.0)
-		if _ring_shown[hit] == 0 and left <= ahead:
+		if _ring_shown[hit] == 0 and left <= _attack.ring_seconds:
 			_ring_shown[hit] = 1
 			var color: Color = _attack.type.color if _attack.type != null else Color.WHITE
 			hit_launched.emit(hit, maxf(left, 0.0), color)
@@ -2686,14 +2717,7 @@ func _advance_hits() -> void:
 				for other: int in _rule.swept(_target + 1) if not _blows.shields_all() else _swept_too(hit):
 					others.append(other - 1)
 				sweep_launched.emit(others, maxf(left, 0.0))
-			if _special_now:
-				_ring_open = true
-				tamer_ring_started.emit(Ring.SPECIAL, maxf(left, 0.0), color)
-		# Con l'anello aperto si può premere anche un attimo dopo.
-		if left <= (-config.late_grace_seconds if _ring_open else 0.0):
-			if _ring_open:
-				_ring_open = false
-				tamer_ring_ended.emit(Ring.SPECIAL, false)
+		if left <= 0.0:
 			_take(hit)
 	if _state == _State.BOSS_ATTACK and not _hits.has(_Hit.PENDING):
 		_finish_attack()
@@ -2738,12 +2762,14 @@ func hit_size(target: int, share: float) -> int:
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
 		if _attack.tamer_life_share > 0.0:
-			# L'attacco speciale non passa mai la sua parte, neanche potenziato.
-			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share)
+			# L'attacco speciale non passa mai la sua parte, neanche potenziato. Con gli occhi
+			# spezzati è più debole.
+			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share / maxf(_setup.special_ease, 1.0))
 		return roundi(_attack.damage_per_hit * damage * share)
 	var i: int = target - 1
 	if _passives.eats(i):
 		return 0
+	damage *= _fruits.lure_share(i)
 	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
@@ -2870,6 +2896,10 @@ func _land_hit(hit: int, full: int) -> void:
 	if target == 0 and full > 0 and not shielded:
 		full = roundi(full * _relics.cushion())
 		_relics.cushion_used()
+		var guards: PackedFloat32Array = _fruits.cushions()
+		if not guards.is_empty():
+			full = roundi(full * guards[0])
+			_fruits.cushion_used()
 	var damage: int = _moves.absorb(full)
 	if is_over():
 		return
@@ -2882,8 +2912,7 @@ func _land_hit(hit: int, full: int) -> void:
 	if damage <= 0 and full > 0:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
 	elif target == 0:
-		if not _hurt_tamer(hit, damage):
-			return
+		_hurt_tamer(hit, damage)
 	else:
 		_hurt_target(hit, _target, damage)
 	if is_over():
@@ -2906,16 +2935,21 @@ func _after_hit() -> void:
 	_help.hit_thrown()
 
 
-# Il domatore prende il colpo. Falso se il colpo è mortale e si apre l'ultima
-# salvezza: allora si va avanti quando l'anello è finito.
-func _hurt_tamer(hit: int, damage: int) -> bool:
+## Vero se il prossimo colpo mortale lascerebbe il domatore in piedi con 1 di vita.
+func can_stand() -> bool:
+	return config.last_stand and not _stand_used
+
+
+# Il domatore prende il colpo. Se è mortale lo salva la medusa pronta, poi l'ultima
+# salvezza; se no è finita.
+func _hurt_tamer(hit: int, damage: int) -> void:
 	_landed = true
 	_passives.tamer_struck()
 	if _tamer_hp - damage > 0:
 		_tamer_hp -= damage
 		hit_resolved.emit(hit, Defense.TAKEN, damage)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-		return true
+		return
 	# La medusa pronta viene prima.
 	var rescuer: int = _rescuer() if _passives.guarded() == 0 else -1
 	if rescuer >= 0:
@@ -2923,84 +2957,18 @@ func _hurt_tamer(hit: int, damage: int) -> bool:
 		hit_resolved.emit(hit, Defense.TAKEN, damage)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 		_revert_to_first_stage(rescuer, true)
-		return true
-	# Mai due anelli sullo stesso attacco.
-	if not _stand_used and not _special_now and config.last_stand_seconds > 0.0:
+		return
+	if can_stand():
 		_stand_used = true
-		_stand_hit = hit
-		_stand_damage = damage
-		_stand_left = config.last_stand_seconds * _setup.ring_ease
-		_ring_missed = false
-		_ring_open = true
-		_state = _State.LAST_STAND
-		tamer_ring_started.emit(Ring.LAST_STAND, _stand_left, _attack.type.color if _attack.type != null else Color.WHITE)
-		return false
-	_tamer_hp = 0
-	hit_resolved.emit(hit, Defense.TAKEN, damage)
-	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-	_end(false)
-	return true
-
-
-# Il tasto a tempo: conta solo con l'anello aperto, e una volta sola.
-func _press_ring() -> void:
-	if not _ring_open or _ring_missed:
-		return
-	var left: float = _stand_left
-	if _state == _State.BOSS_ATTACK:
-		left = _impacts[_hits.find(_Hit.PENDING)] - _attack_time
-	elif _state != _State.LAST_STAND:
-		return
-	var on_time: bool = left <= config.tamer_window_seconds * _ease()
-	if _state == _State.LAST_STAND:
-		if on_time:
-			_end_last_stand(true)
-		else:
-			_ring_missed = true
-			_end_last_stand(false)
-		return
-	_ring_open = false
-	tamer_ring_ended.emit(Ring.SPECIAL, on_time)
-	if on_time:
-		_take_special_on_time(_hits.find(_Hit.PENDING))
-	else:
-		_ring_missed = true
-		_advance_attack()
-
-
-# Attacco speciale a tempo: passa solo una parte, e non uccide mai.
-func _take_special_on_time(hit: int) -> void:
-	_hits[hit] = _Hit.DONE
-	if has_shield(0):
-		_break_shield(0)
-		hit_resolved.emit(hit, Defense.BLOCKED, 0)
-		_after_hit()
-	else:
-		var full: int = roundi(hit_size(0, _help.share_of(_help.plan)) * config.special_timed_share)
-		_land_hit(hit, mini(full, maxi(_tamer_hp - 1, 0)))
-	_advance_attack()
-
-
-# L'ultima salvezza è finita: in piedi con 1, o a terra per davvero.
-func _end_last_stand(on_time: bool) -> void:
-	_ring_open = false
-	_state = _State.BOSS_ATTACK
-	tamer_ring_ended.emit(Ring.LAST_STAND, on_time)
-	if on_time:
+		_spared = true
 		var lost: int = _tamer_hp - 1
 		_tamer_hp = 1
-		_spared = true
-		hit_resolved.emit(_stand_hit, Defense.TAKEN, lost)
+		hit_resolved.emit(hit, Defense.TAKEN, lost)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-		_help.hit_taken(0, _stand_damage)
-		if not is_over():
-			_moves.tamer_was_hit()
-		_after_hit()
-		if _state == _State.BOSS_ATTACK:
-			_advance_attack()
+		tamer_stood.emit()
 		return
 	_tamer_hp = 0
-	hit_resolved.emit(_stand_hit, Defense.TAKEN, _stand_damage)
+	hit_resolved.emit(hit, Defense.TAKEN, damage)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 	_end(false)
 
@@ -3048,6 +3016,7 @@ func _drain(i: int, damage: int, stands: bool) -> void:
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
 	if damage > 0:
 		_passives.was_hurt(i)
+		_fruits.was_hurt(i)
 	_fall_if_empty(i)
 
 
@@ -3159,7 +3128,9 @@ func _emit_threat() -> void:
 	if boss_will_attack():
 		target = 0 if _special_warned else _next_target(true) + 1
 		var next: BossAttackData = _rule.coming(_attack_cursor)
-		if not _special_warned and (target <= 0 or target != _reactions.rooted() + 1) and DuelBlows.spread_of(boss, next) != DuelBlows.Spread.ONE:
+		var spread: DuelBlows.Spread = DuelBlows.spread_of(boss, next)
+		var all_on_one: bool = target > 0 and (target == _reactions.rooted() + 1 or (spread == DuelBlows.Spread.SCATTERED and target == _fruits.lured() + 1))
+		if not _special_warned and not all_on_one and spread != DuelBlows.Spread.ONE:
 			target = THREAT_ALL
 		if not _special_warned and _rule.darkens():
 			target = THREAT_UNKNOWN
@@ -3196,6 +3167,8 @@ func _next_target(only_look: bool) -> int:
 			return taunter
 	if _reactions.rooted() >= 0:
 		return _reactions.rooted()
+	if _fruits.lured() >= 0:
+		return _fruits.lured()
 	if (only_look or _attack_index == 0) and _passives.provoker() >= 0:
 		return _passives.provoker()
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
@@ -3214,7 +3187,7 @@ func _next_target(only_look: bool) -> int:
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
 			# Chi sta lontano il boss lo nota di meno.
-			if _targetable(i) and i != flown and _dealt_by[i] * _stats.notice(i) > (_dealt_by[best] * _stats.notice(best) if best >= 0 else 0.0):
+			if _targetable(i) and i != flown and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
 		return _passives.steps_in(best, only_look)
@@ -3876,9 +3849,23 @@ func cost_with(who: int, data: DuelMoveData, discount: float) -> float:
 
 
 func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
+	if choice == 0 and _setup.fighters.has(fighter):
+		return _fruits.strike_element(_setup.fighters.find(fighter))
 	if choice == 0 or _is_dig(fighter, choice):
 		return fighter.monster.primary_type
 	return _orders.element_of(fighter.moves[choice - 1], _version(fighter, choice))
+
+
+## Quanti colpi dà un suo attacco base, frutti compresi.
+func base_hits_of(i: int) -> int:
+	return mini(_stats.base_hits(i) * _fruits.hits(i), maxi(config.hits_max, _stats.base_hits(i)))
+
+
+## Il danno dell'attacco base del mostro i adesso. luck: vedi DuelFruits.bonus.
+func base_strike(i: int, luck: float = 0.0) -> int:
+	var fighter: DuelFighter = _setup.fighters[i]
+	var power: float = fighter.power_multiplier * _lines.base_multiplier(i) * _help.turn_multiplier(i)
+	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), _fruits.strike_element(i), _stats.reach(i), _fruits.pierces(i))
 
 
 # Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).
@@ -3887,8 +3874,7 @@ func _choice_damage(fighter: DuelFighter, choice: int) -> int:
 	if _is_dig(fighter, choice):
 		return 0
 	if choice == 0:
-		var power_now: float = fighter.power_multiplier * _lines.base_multiplier(_actor) * _help.turn_multiplier(_actor)
-		return _damage(config.base_attack_damage * _stats.base_damage(_actor), power_now * (1.0 + _class.return_bonus(_actor)) * _stats.times(_actor, 0) * _class.downed_multiplier(), element, _stats.reach(_actor))
+		return base_strike(_actor) + _fruits.added(_actor)
 	# I potenziamenti sul danno presi in partita valgono in proporzione.
 	var power: float = fighter.power_multiplier * _move_factor(fighter, choice)
 	match _choice_family(fighter, choice):
@@ -3913,12 +3899,12 @@ func _move_factor(fighter: DuelFighter, choice: int) -> float:
 
 # Il danno di un colpo sul boss com'è adesso (debolezza, a terra, vulnerabile).
 # reach = quanto sfrutta le aperture chi colpisce (DuelStats.reach).
-func _damage(base: float, power: float, element: TypeData, reach: float = 1.0) -> int:
+func _damage(base: float, power: float, element: TypeData, reach: float = 1.0, pierces: bool = false) -> int:
 	var score: int = _matchup(element)
 	var multiplier: float = 1.0
 	if score > 0:
 		multiplier = chart.weakness_multiplier
-	elif score < 0:
+	elif score < 0 and not pierces:
 		multiplier = chart.resistance_multiplier
 	var open: float = 1.0 + _moves.open_bonus() + _moves.reach_bonus(reach) if config.move_versions else _boost_multiplier() * _downed_multiplier() * _vulnerable_multiplier()
 	return roundi(base * power * multiplier * open * _reactions.passes())

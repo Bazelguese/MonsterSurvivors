@@ -13,7 +13,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // Le quote delle cose che volano sono contate dal terreno sotto di loro.
 #include "res://shaders/terrain.gdshaderinc"
 
-uniform vec3 ramps[72] : source_color;
+uniform vec3 ramps[96] : source_color;
 uniform vec3 grey[8] : source_color;
 uniform vec3 warm[8] : source_color;
 
