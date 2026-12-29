@@ -81,7 +81,7 @@ Danno, misura e tempo sono volte il colpo di sempre. "Come normale" = da maturo 
 | **Pesca grossa** | gira verso il nemico vicino, 240°/s | 540°/s, e va lontano il doppio | +5 Focus → +8 |
 | **Trottoliva** | due giri a spirale fino alla portata | quattro giri | boss "distratto" per i compagni, questo giro → anche il prossimo |
 | **Carambolata** | 4 rimbalzi su nemici, bordo dello schermo e rocce | 8 | mezza tacca → tre quarti |
-| **Ananascosto** | sparisce 0,35 s, riappare su un nemico a caso a portata | lo rifà un'altra volta | x2 se nel giro prima non ha agito → x2,5 |
+| **Ananascosto** | sparisce 0,35 s, riappare su un nemico a caso a portata, danno 1,6 (fino a F3c 1: con la tartaruga rendeva meno di nessun frutto) | lo rifà un'altra volta, danno 1,4 | x2 se nel giro prima non ha agito → x2,5 |
 | **Avvocado** | fino a 8 in attesa per 8 s, scattano a 4 unità dal domatore | fino a 12, e tornano una volta | prossimo colpo sul domatore -25% → -37% |
 | **Trapera** | trapassa nemici e rocce, portata x1,3 | portata x2 | la resistenza non conta → e +5 danni |
 | **Melagranata** | scoppio di raggio 1,2 a metà danno | raggio 1,8, danno pieno | ogni 2 attacchi +15 → +22 |

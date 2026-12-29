@@ -110,3 +110,20 @@
 - Camamelonte maturo si disegna solo nella forma del compagno, non in tutte e due — solo aspetto.
 - Macedonia: un frutto che vale "ogni due attacchi" (o ogni quattro giri), uscito da lei, vale subito — una riga.
 - Con tanti frutti insieme le loro frasi sulla carta vanno a capo nella nota, e l'etichetta dice solo "frutti" — solo testo.
+
+**Corretto dopo la classifica** (il piano lasciava a Claude solo chi rendeva meno di nessun frutto)
+
+- Dattilografo: colpi un po' meno minuscoli (0,6 invece di 0,5; maturo 0,5 invece di 0,4) e più forti (0,7 invece di 0,45; maturo 0,55 invece di 0,35). Contro la folla il furetto faceva il 63% del suo danno — due numeri.
+- Ananascosto: danno 1,6 (maturo 1,4). La tartaruga faceva il 68%, perché il morso che riappare a caso trova meno nemici vicini — un numero.
+
+## Corretto dalla revisione di F3c
+
+- La lumaca con Camamelonte maturo: il secondo frutto la peggiorava contro gli élite, e Concedro e Fantasmango smettevano di funzionare. Ora lancia anche un colpo suo, quello vero.
+- Nel duello, chi attacca al seguito di un compagno (In formazione, Calamita) lasciava il segno come se fosse il primo.
+- La colonna di Susinferno e Melontano correva da un gruppo all'altro: ora segue il suo, e per andare da un altro aspetta un secondo e mezzo.
+- La frase di Melontano nel duello dice che vale per il primo attacco del turno.
+
+## Piccolezze rimandate di F3c
+
+- Camamelonte maturo: se il nemico è a portata solo della forma dell'altro, chi ha un colpo corto lo fa comunque, a vuoto.
+- Il tetto di 24 colpi al secondo non conta il colpo in più di Camamelonte maturo.

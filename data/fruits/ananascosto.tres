@@ -6,11 +6,13 @@
 [sub_resource type="Resource" id="normal"]
 script = ExtResource("2")
 rounds = 1
+damage = 1.6
 duel_amount = 2.0
 
 [sub_resource type="Resource" id="ripe"]
 script = ExtResource("2")
 rounds = 2
+damage = 1.4
 duel_amount = 2.5
 
 [resource]

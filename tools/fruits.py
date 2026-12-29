@@ -59,7 +59,7 @@ FRUITS = {
     "carambolata": ("Carambolata", "ROAD", "STAGGER", "rimbalzano sui nemici e sui bordi", "mezza tacca di Squilibrio", {"road": "BOUNCE"},
         {"rounds": 4, "duel_amount": 0.5}, {"rounds": 8, "duel_amount": 0.75}),
     "ananascosto": ("Ananascosto", "ROAD", "AMBUSH", "spariscono e riappaiono su un nemico", "danno doppio se nel giro prima non ha agito", {"road": "HIDE"},
-        {"rounds": 1, "duel_amount": 2}, {"rounds": 2, "duel_amount": 2.5}),
+        {"rounds": 1, "damage": 1.6, "duel_amount": 2}, {"rounds": 2, "damage": 1.4, "duel_amount": 2.5}),
     "avvocado": ("Avvocado", "ROAD", "GUARD_TAMER", "stanno attorno al domatore, poi scattano", "il prossimo colpo sul domatore fa un quarto in meno", {"road": "GUARD"},
         {"rounds": 1, "guards": 8, "duel_amount": 0.25}, {"rounds": 2, "guards": 12, "duel_amount": 0.37}),
     # --- Che succede quando toccano
