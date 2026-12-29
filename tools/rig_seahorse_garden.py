@@ -1,65 +1,160 @@
 """Algiardino: non e' piu' un animale che fa finta di essere un'alga: e' il posto in cui si nascondeva. Si muove come si muove
-un giardino sott'acqua: la corrente entra da una parte e lo attraversa, fronda dopo fronda. Lento, grande, piantato. Il
-ricciolo in mezzo gira come un orologio senza fretta. Quando attacca e' la marea: si ritira tutta... e torna."""
+un giardino sott'acqua: la corrente entra da una parte e lo attraversa, viticcio dopo viticcio. Lento, grande, piantato sulla
+curva della coda; si stacca da terra solo per andare, e allora sono le foglie della schiena a remare. Tutto in lui si tende e
+si allenta, tranne il muso. Tocca col muso come uno stocco, abbraccia coi viticci, frusta con la coda che si srotola, e la
+stessa coda la pianta come una radice. Le ninfee dicono come sta: spalancate se e' fiero, chiuse se dorme, teme o sviene."""
 
 import numpy as np
 
-from rig_float import alive, stride
+from rig_float import both, stride
 from rig_four import TAU, book, follow, layers, rise
-from rig_moves import wave
+from rig_moves import keys, wave
 
-# La corrente (1 = verso la coda), nell'ordine in cui la sente ognuna; e quanto ognuna si apre (1 = sboccia, -1 = appassisce).
-FLOW = {"f1": -0.7, "f2": -0.7, "f3": -0.8, "f4": -0.6, "crest_far": -1.0, "b1": 0.9, "crest_near": -0.6, "b2": 0.8, "collar1": -0.4, "mane1": -0.4, "b3": 0.8, "collar2": 0.8, "mane2": 0.8, "arm": -0.35, "b4": 0.5, "r1": -0.7, "r4": 0.7, "r3": 0.7}
-OPEN = {"b2": -0.5, "b1": -0.9, "b3": 0.6, "b4": 0.7, "f4": -0.8, "r4": 0.9, "f3": -0.9, "r3": 0.9, "f2": -0.9, "arm": -0.4, "f1": -0.9, "r1": 0.6, "collar1": 0.7, "collar2": 0.6, "mane1": 0.6, "mane2": 0.7, "crest_near": 0.8, "crest_far": 0.6}
-LEGS = {"b1": 1.0, "b2": 1.0, "b3": 1.0, "b4": 0.7}
+# Di quanto gira la strada della coda a ogni giuntura: tolta tutta, la spirale e' stesa.
+TURN = {"c2": 20, "c3": 34, "c4": 21, "c5": 17, "c6": 48, "c7": 28, "c8": 42, "c9": 32, "c10": 36, "c11": 49, "c12": 39, "c13": 45, "c14": 34, "c15": 16}
+SPINE = {"s1": 0.6, "s2": 0.7, "s3": 0.6, "s4": 0.5, "n1": -0.8, "n2": -0.9}
+SHUT = {"p_a": 4, "p_b": 1, "p_h": 26, "p_d": -46, "p_i": 38, "p_g": -4, "p_j": 62, "p_k": 75, "p_l": 75, "p_m": 135}
+WIDE = {"p_b": 5, "p_a": 18, "p_h": -11, "p_d": 26, "p_i": -15, "p_g": 14, "p_j": -18, "p_k": -22, "p_l": -26, "p_m": -22}
+LEAVES = {"l1a": 1.0, "l2a": 0.9, "l3a": 0.8, "l4a": 0.7}
+TIPS = {"l1b": 0.6, "l2b": 0.6, "l3b": 0.6, "l4b": 0.8, "l1c": 0.9, "l2c": 0.9, "l3c": 0.9}
+MANTLE = {"l1a_y": -8, "l2a_y": -5, "l1a": -92, "l2a": -74, "l3a": -52, "l4a": -26, "l1b": -16, "l2b": -10, "l3b": -6, "l4b": -10, "l1c": 10, "l2c": -6, "l3c": -10}
+# Quanto gira ogni stame per puntare davanti, e i tempi del suo tremolio.
+AIM = {"m1": 74, "m2": 62, "m3": 66, "m4": 92, "m5": 104, "m6": -96, "m7": 70}
+BEAT = {"m1": (3, 0.0), "m2": (4, 0.3), "m3": (2, 0.55), "m4": (5, 0.8), "m5": (3, 0.4), "m6": (4, 0.1), "m7": (2, 0.7)}
+JOINTS = "abcdefghij"
+WRAPS = [w + c for w in ("w1", "w2") for c in JOINTS]
+# Dove nascono i due viticci dell'abbraccio: di quanto si spostano (a sinistra, in su) dalla coda, di cui sono la copia, per stare dentro il petto.
+ROOTS = {"w1a": (82.0, 44.0, ("body", "s1", "s2", "s3")), "w2a": (82.0, 14.0, ("body", "s1", "s2"))}
+HIDDEN = -0.985
+STEADY = 0.36      # quando ha smesso di cadere: da qui i viticci pendono fermi
 
 
 def clips(r):
-    made, do = book(r)
-    flow = lambda how, lag=0.02: follow(FLOW, how, lag)
-    bloom = lambda how, lag=0.015: follow(OPEN, how, lag)
-    turn = lambda how: {"shell": how}
-    # Fermo: la corrente lo attraversa due volte; la testa esce dalle fronde, guarda piano da una parte e rientra.
-    do("fermo", 7.0, loop=True, **layers(flow(wave(9.0, 0.0, 2), 0.028), bloom(wave(3.0, 0.2, 1, 1.0), 0.03), {"trunk": wave(1.6, 0.05, 2), "ring": wave(1.2, 0.4, 2)}), head="0:0 1.8:0 2.8:-9 4.0:-9 5.0:6 6.0:4 7.0:0", reach="0:0 1.8:0 2.8:4 4.6:4 5.6:-1 7.0:0", lid="0:0 2.2:0 2.4:1 2.65:0 5.4:0 5.6:1 5.9:0", **turn(lambda p: 24.0 * np.sin(TAU * p)))
-    # Va: cammina sulle fronde di sotto, una alla volta, come un polpo: allunga, si ancora, tira. Tutto il giardino dondola dietro.
-    pull = lambda much: {bone: (lambda p, d=0.25 * i, s=s: much * s * np.sin(TAU * (p - d))) for i, (bone, s) in enumerate(LEGS.items())}
-    reach = lambda much: {bone + "_lungo": (lambda p, d=0.25 * i: much * np.maximum(np.cos(TAU * (p - d)), 0.0)) for i, bone in enumerate(LEGS)}
-    calm = {name: v for name, v in FLOW.items() if name not in LEGS}
-    do("cammina", 2.0, loop=True, y=wave(2.5, 0.1, 2, 2.0), rear=wave(2.0, 0.2, 2, -2.0), **layers(pull(22.0), follow(calm, wave(9.0, 0.3, 1, 5.0), 0.03), {"trunk": wave(2.5, 0.0, 2, 1.0), "ring": wave(2.0, 0.3, 2)}), **reach(-0.16), head=wave(-3.0, 0.1, 2), **turn(lambda p: -360.0 * p / 2 + 180.0 * p))
-    do("corre", 1.1, loop=True, y=wave(4.0, 0.1, 1, 12.0), rear=wave(3.0, 0.2, 1, -9.0), **layers(pull(26.0), {b: 12.0 for b in LEGS}, follow(calm, wave(10.0, 0.3, 1, 16.0), 0.04), {"trunk": wave(4.0, 0.0, 1, 1.0), "ring": wave(3.0, 0.3, 1)}), head=wave(-5.0, 0.1, 1, 5.0), reach=3.0, **turn(wave(25.0, 0.0, 1)))
-    # Galoppa: come una medusa: si chiude tutto di colpo e la spinta lo porta; poi si riapre piano.
-    beat = lambda p: np.where(p < 0.3, np.sin(np.pi * p / 0.6), np.cos(np.pi * (p - 0.3) / 1.4)) ** 2
-    do("galoppa", 0.72, loop=True, y=lambda p: 16.0 + 9.0 * np.sin(TAU * (p - 0.12)), rear=wave(4.0, 0.2, 1, -18.0), **layers({"b1": lambda p: -34.0 + 70.0 * beat(p), "b2": lambda p: -12.0 + 48.0 * beat(p), "b3": lambda p: 16.0 + 20.0 * beat(p), "b4": lambda p: 20.0 - 14.0 * beat(p)}, follow(calm, lambda p: 12.0 + 21.0 * beat(p), 0.025), {"trunk": wave(5.0, 0.1, 1), "ring": wave(4.0, 0.3, 1)}), trunk_lungo=lambda p: -0.05 + 0.1 * beat(p), head=wave(-6.0, 0.1, 1, 11.0), reach=5.0, **turn(lambda p: 50.0 * beat(p)))
-    # Colpisce: la marea si ritira: ogni fronda va indietro... silenzio... e torna tutta insieme: la chioma lunga frusta avanti sopra la testa.
-    do("morde", **layers(flow(".16:16 .34:44 .4:47 .48:-40 .6:-26 .78:10 1.0:0", 0.004), {"trunk": ".34:-9 .4:-10 .47:15 .6:9 .8:-2 1.0:0", "ring": ".34:-6 .4:-7 .49:10 .66:-3 .85:0", "mane1": ".34:-20 .39:-25 .47:60 .53:104 .63:88 .8:16 1.0:0", "mane2": ".34:-34 .41:-46 .51:44 .58:26 .66:12 .84:-10 1.02:0", "collar1": ".4:-14 .5:44 .64:30 .85:0", "collar2": ".42:-20 .53:30 .68:6 .86:0"}), x=".34:-9 .4:-10 .47:18 .62:12 .9:0", rear=".34:5 .4:6 .47:-9 .62:-6 .85:0", head=".34:-10 .4:-12 .46:12 .56:8 .74:-3 .95:0", reach=".4:-5 .47:9 .66:6 .9:0", lid=".3:.4 .42:0 .46:.7 .6:.5 .74:0", **turn(".34:-60 .4:-66 .5:90 .7:70 1.0:0"))
-    # Piomba: si sradica: si alza con le radici che pendono e gocciolano... plana... e si ripianta: giu', e il giardino rispunta tutto attorno.
-    do("piomba", y=".12:-3 .3:4 .44:40 .56:46 .68:0 .8:0 .95:2 1.1:0", trunk_y=".64:0 .71:-15 .82:4 .95:0", x=".3:-4 .56:3 .7:7 1.0:4 1.25:0", rear=".12:3 .3:-4 .46:5 .6:-4 .7:-3 .9:0", **layers({"b1": ".3:-20 .44:16 .56:-8 .64:10 .7:-40 .84:-10 1.0:0", "b2": ".3:-8 .44:14 .56:-12 .64:8 .7:-24 .84:0", "b3": ".3:10 .44:-14 .56:12 .64:-4 .7:26 .84:0", "b4": ".3:16 .44:-34 .56:-18 .64:-26 .7:24 .84:0"}, follow({n: v for n, v in OPEN.items() if n not in LEGS}, ".14:-14 .32:-26 .46:16 .58:26 .66:34 .74:-38 .86:22 1.0:-8 1.16:0", 0.008), {"trunk": ".3:-3 .56:4 .71:8 .9:0"}), head=".3:12 .46:-10 .6:4 .7:18 .84:-8 1.05:0", lid=".64:0 .7:1 .84:0", b1_lungo=".3:0 .44:.12 .6:.12 .67:0", b3_lungo=".3:0 .44:.1 .6:.1 .67:0", **turn(".4:-40 .6:100 .72:160 1.1:0"))
-    # Soffia: aspira (tutte le fronde verso il muso), si gonfia, e soffia una foschia lunga: le fronde sventolano indietro finche' dura.
-    do("soffia", **layers(flow(".12:-12 .3:-26 .37:26 .5:20 .62:22 .8:-6 1.0:0", 0.006), flow(".36~.62:0:4:.03", 0.004), {"trunk": ".24:-6 .32:-8 .38:7 .6:5 .82:0"}), trunk_largo=".2:.05 .32:.1 .4:-.04 .62:-.03 .8:0", head=".2:-9 .32:-15 .37:8 .6:5 .8:-2 1.0:0", reach=".32:-6 .37:7 .6:6 .8:0", x=".32:-3 .38:-6 .6:-5 .85:0", lid=".2:.5 .33:.7 .37:.2 .6:.3 .72:0", ring=".32:4 .4:-5 .6:-3 .8:0", **turn(".3:40 .4:-50 .65:-80 1.0:0"))
-    # Posa: china la testa fino a terra, con calma, come chi annaffia; le fronde di davanti si aprono e lasciano un fiore.
-    do("posa", rear=".14:2 .36:-17 .64:-17 .92:0", **layers({"trunk": ".14:-3 .36:15 .64:15 .9:-2 1.05:0", "f4": ".3:-34 .5:-40 .64:-36 .85:0", "f3": ".32:-26 .5:-32 .64:-28 .86:0", "b1": [".3:-24 .5:-30 .64:-26 .85:0", ".42~.62:0:5:.035"], "f2": ".36:14 .64:14 .88:0", "f1": ".36:18 .64:18 .88:0"}, follow({n: FLOW[n] for n in ("crest_far", "crest_near", "collar1", "mane1", "collar2", "mane2", "arm", "r1", "r4", "r3")}, ".2:10 .4:-14 .64:-10 .84:10 1.05:0", 0.012)), head=".2:-6 .36:20 .5:24 .64:20 .84:-5 1.0:0", reach=".36:6 .5:9 .64:6 .85:0", lid=".3:.4 .6:.6 .74:0", ring=".36:-6 .64:-6 .9:0", **turn(".36:60 .64:70 1.0:0"))
-    # Chiama: si chiude come un bocciolo... e sboccia, una fronda dopo l'altra dal basso in alto; poi resta aperto e trema di luce.
-    do("chiama", **layers(bloom(".14:-38 .2:-40 .34:32 .5:24 .86:30 1.06:-10 1.22:0", 0.012), bloom(".45~.86:0:3.5:.045", 0.004), {"trunk": ".14:7 .3:-7 .86:-8 1.06:3 1.2:0"}), trunk_lungo=".14:-.1 .32:.07 .86:.08 1.05:-.03 1.18:0", rear=".14:-3 .3:4 .86:4 1.06:0", head=".14:22 .32:-22 .86:-26 1.04:6 1.2:0", reach=".14:-6 .32:4 .86:4 1.05:0", lid=".08:1 .26:1 .34:0 .5:.6 .84:.6 .94:0", **turn(".14:-90 .4:120 .86:240 1.29:360 1.3:360"))
-    # Incita: la hola: la corrente parte da dietro e arriva davanti, due volte, e alla terza sono tutte su.
-    back_first = {name: OPEN[name] for name in ("r3", "r4", "r1", "arm", "b4", "mane2", "collar2", "mane1", "collar1", "b3", "crest_near", "b2", "crest_far", "f1", "f2", "f3", "b1", "f4")}
-    do("incita", **layers(follow(back_first, ".14:30 .3:-16 .44:32 .6:-18 .76:38 1.0:26 1.18:-6 1.32:0", 0.009), {"trunk": ".2:-5 .36:5 .52:-6 .68:6 .9:-6 1.15:0", "ring": ".14:-5 .3:4 .46:-6 .62:4 .84:-4 1.1:0"}), y=".7:0 .84:5 1.0:0", trunk_lungo=".3:-.04 .46:.03 .62:-.05 .84:.06 1.1:0", head=".2:-10 .36:8 .52:-12 .68:8 .88:-18 1.12:-8 1.32:0", lid=".84:0 .9:.8 1.08:.8 1.18:0", **turn(".3:70 .6:-40 .9:120 1.2:120 1.49:0"))
-    # Colpito: il corpo quasi non si sposta: e' il colpo che lo attraversa, si vede passare da davanti a dietro.
-    do("colpito", 1.1, x=".06:-6 .24:-3 .5:0", rear=".07:4 .24:-2 .4:0", **layers(flow(".06:42 .2:-24 .34:14 .48:-7 .62:0", 0.012), {"trunk": ".07:-9 .22:7 .38:-3 .55:0", "ring": ".12:-8 .28:6 .44:-2 .6:0"}), head=".05:-20 .18:10 .34:-4 .5:0", reach=".05:-7 .3:0", lid=".04:1 .16:.8 .3:0", **turn(".08:-50 .3:30 .6:0"))
-    # Schiva: si apre in due e lascia passare: la testa dietro le fronde, le fronde di davanti a terra.
-    do("schiva", **layers({"trunk": ".13:-20 .32:-18 .5:0", "ring": ".13:8 .32:7 .5:0"}, flow(".12:46 .32:40 .44:-10 .54:0", 0.003)), x=".13:-14 .32:-12 .5:0", rear=".13:6 .32:5 .5:0", trunk_y=".13:-6 .32:-6 .48:0", head=".13:14 .32:13 .46:0", lid=".1:.8 .28:.8 .4:0", **turn(".13:-70 .32:-60 .54:0"))
-    do("balza", y=".1:0 .22:14 .32:11 .42:0", trunk_y="0:-10 .12:3 .4:0 .46:-12 .56:3 .66:0", **layers(bloom("0:-24 .12:-8 .26:26 .38:30 .47:-30 .57:12 .67:0", 0.003), {"trunk": "0:4 .14:-5 .44:6 .58:0"}), head="0:12 .14:-8 .45:14 .57:-4 .67:0", lid=".42:0 .46:.8 .56:0", **turn("0:0 .3:60 .46:90 .67:0"))
-    # Cade: appassisce. Dal basso una fronda dopo l'altra si affloscia, il ricciolo si ferma, la testa si posa per ultima sulle sue foglie.
-    do("cade", trunk_y=".08:3 .3:-6 .48:-14 .62:0 1.0:0", x=".07:-5 .3:-2 1.0:-6", rear=".07:5 .3:-3 .46:4 .62:-11 .72:-5 1.0:-7", **layers(bloom(".06:16 .2:6 .4:-30 .54:-22 .68:12 .8:-5 1.0:0", 0.011), {"trunk": ".08:-6 .28:10 .37:6 .6:97 .68:87 .78:94 1.0:93", "ring": ".3:8 .5:12 .68:-50 .78:-36 .92:-44 1.0:-42", "arm": ".5:8 .74:-72 .84:-50 .95:-60 1.0:-58", "r1": ".5:0 .8:-54 .89:-30 1.0:-38", "r3": ".55:0 .82:26 1.0:20", "f1": ".3:0 .62:50 1.0:50", "f2": ".3:0 .62:50 1.0:50", "f3": ".3:0 .62:60 1.0:60", "f4": ".3:0 .62:50 1.0:50", "mane1": ".5:8 .74:-42 .84:-22 1.0:-30", "mane2": ".54:8 .78:-34 .88:-12 1.0:-20", "crest_near": ".5:8 .72:-42 .82:-22 1.0:-30", "crest_far": ".5:8 .74:-30 .84:-12 1.0:-20", "collar1": ".5:0 .74:-28 .84:-14 1.0:-20", "collar2": ".54:0 .78:-28 .88:-12 1.0:-20"}), head=".06:-14 .24:8 .44:-20 .58:-62 .68:-98 .77:-82 1.0:-88", lid=".05:.8 .14:.3 .4:.5 .62:.8 .76:1 1.0:1", **turn(".06:60 .3:-60 .55:-150 .8:-170 1.0:-170"))
-    # Si rialza: ricresce: prima spuntano le fronde di sotto, poi il corpo, i fiori, e la testa si apre la strada fra le foglie.
-    made["si_rialza"] = rise(r, made["cade"], 1.9, (0.5, 1.1), **layers(bloom(".2:0 .44:14 .7:-6 .95:26 1.2:20 1.45:-6 1.7:0", 0.02), {"trunk": ".5:0 .8:-6 1.15:-6 1.4:2 1.6:0"}), trunk_lungo=".5:0 .75:-.05 1.05:.06 1.35:-.02 1.6:0", head=".6:0 .9:16 1.15:-20 1.4:-6 1.65:0", lid=".8:0 1.1:0 1.2:.6 1.24:1 1.36:0", **turn(".5:0 1.1:120 1.89:170 1.9:170"))
-    # Il sussulto di chi ha paura: a meta' giro si stringe ancora di piu', di scatto, e piano riprende fiato.
+    made, do_ = book(r)
+    # k = quanto e' stesa la spirale: 0 com'e' disegnata, 1 dritta, sotto zero piu' stretta. first = da quale osso (i primi stanno a terra).
+    coil = lambda how, lag=0.012, first=2: follow({c: -v for c, v in TURN.items() if int(c[1:]) >= first}, how, lag)
+    sway = lambda how, lag=0.02: follow(SPINE, how, lag)
+    shut = lambda how, lag=0.008: follow(SHUT, how, lag)
+    wide = lambda how, lag=0.008: follow(WIDE, how, lag)
+    row = lambda how, lag=0.02: follow(LEAVES, how, lag)
+    tips = lambda how, lag=0.02: follow(TIPS, how, lag)
+    mantle = lambda how, lag=0.01: follow(MANTLE, how, lag)
+    soul = lambda how: {"vine_a_x": follow({"v": -4.0}, how)["v"], "vine_a_y": follow({"v": -5.0}, how)["v"], "vine_b_x": follow({"v": 5.0}, how)["v"], "vine_b_y": follow({"v": 2.0}, how)["v"], "s4_largo": follow({"v": 0.05}, how)["v"]}
+
+    def aim(how, lag=0.012):
+        return layers(follow({m + "a": v * 0.62 for m, v in AIM.items()}, how, lag), follow({m + "b": v * 0.38 for m, v in AIM.items()}, how, lag * 1.6))
+
+    def quiver(much=6.0, times=1):
+        """Gli stami tremano ognuno coi suoi tempi (solo nei movimenti in tondo)."""
+        out = {}
+        for m, (n, late) in BEAT.items():
+            out[m + "a"] = lambda p, n=n, late=late: much * np.sin(TAU * (n * times * p - late))
+            out[m + "b"] = lambda p, n=n, late=late: 1.5 * much * np.sin(TAU * (n * times * p - late - 0.16))
+        return out
+
+    def do(title, s=None, loop=False, grow=None, nape=None, **how):
+        """grow = quando crescono i viticci dell'abbraccio: altrimenti restano raccolti nel busto. nape = quando il viticcio
+        della schiena copre l'attacco delle foglie."""
+        for i, bone in enumerate(WRAPS):
+            how.update(both(bone, (lambda p: HIDDEN) if grow is None else grow(i % 10), 1.4))
+        for bone in ("wnape_a", "wnape_b"):
+            how.update(both(bone, nape or (lambda p: HIDDEN), 1.4))
+        do_(title, s, loop, **how)
+        still = ([] if grow else WRAPS) + ([] if nape else ["wnape_a", "wnape_b"])
+        for bone in still:
+            t = made[title]["tracks"]
+            t[f"{bone}.lungo"], t[f"{bone}.largo"] = np.full(2, HIDDEN), np.full(2, 1.4 * HIDDEN)
+
+    H, SHOWN = HIDDEN, lambda p: 0.0 * p
+    # Fermo: la corrente lo attraversa due volte. La testa segue qualcosa che passa, piano; la spirale respira.
+    do("fermo", 7.0, loop=True, lid="0:0 2.2:0 2.32:1 2.5:0 5.3:0 5.42:1 5.6:0", head="0:0 1.6:0 2.9:-10 4.1:-9 5.3:6 6.1:4 7.0:0", **layers(sway(wave(3.2, 0.0, 2), 0.05), coil(wave(0.055, 0.1, 2, 0.02), 0.03, 5), row(wave(4.5, 0.1, 2), 0.04), tips(wave(5.0, 0.25, 2), 0.05), wide(wave(0.28, 0.3, 1, 0.12), 0.03), soul(wave(0.4, 0.2, 2, 0.4)), quiver(6.0)))
+    # Va: si stacca appena da terra e scivola ritto; la spirale si allenta e si stringe, ed e' lei che spinge: un colpo di coda, l'onda sale per il busto, e le foglie arrivano in ritardo.
+    push = lambda p: 0.5 - 0.5 * np.cos(TAU * p)
+    do("cammina", 1.6, loop=True, y=wave(5.0, 0.1, 1, 11.0), x=wave(4.0, 0.35, 1), body=wave(4.0, 0.0, 1), head=wave(-9.0, 0.42, 1, -4.0),
+       **layers({"s1": 6.0}, sway(wave(13.0, 0.1, 1), 0.12), coil(lambda p: -0.12 + 0.62 * push(p + 0.1), 0.045), {"c1": wave(20.0, 0.5, 1, -8.0)}, row(wave(24.0, 0.55, 1, -4.0), 0.07), tips(wave(22.0, 0.8, 1), 0.05), quiver(6.0)))
+    do("corre", 1.1, loop=True, y=wave(4.0, 0.1, 1, 24.0), body=wave(3.0, 0.2, 1, 17.0), head=wave(-3.0, 0.3, 1, -17.0), **layers(sway(wave(6.0, 0.1, 1), 0.08), {"n1": -8.0, "n2": -8.0}, coil(lambda p: 0.22 + 0.26 * push(p), 0.05), {"c1": wave(13.0, 0.35, 1, -16.0)}, row(wave(22.0, 0.15, 1, 4.0), 0.05), tips(wave(17.0, 0.4, 1), 0.05), quiver(4.0), aim(0.2)))
+    # Galoppa: si stende e nuota. Le foglie si alzano piano, tutte aperte, e battono giu' di colpo: e' il battito che lo porta.
+    stroke = lambda p: np.where(p % 1 < 0.6, 0.5 - 0.5 * np.cos(np.pi * (p % 1) / 0.6), 0.5 + 0.5 * np.cos(np.pi * ((p % 1) - 0.6) / 0.4))
+    do("galoppa", 0.72, loop=True, y=lambda p: 40.0 - 9.0 * stroke(p - 0.06), body=wave(4.0, 0.0, 1, 38.0), head=wave(-5.0, 0.2, 1, -34.0), **layers(sway(wave(6.0, 0.2, 1), 0.1), {"n1": -10.0, "n2": -10.0, "s3": 10.0, "s4": 8.0}, coil(wave(0.13, 0.3, 1, 0.66), 0.07), {"c1": wave(13.0, 0.3, 1, -14.0)}, row(lambda p: -34.0 + 86.0 * stroke(p), 0.03), tips(lambda p: 26.0 - 52.0 * stroke(p - 0.16), 0.03), shut(0.22), quiver(4.0), aim(0.3), soul(lambda p: stroke(p))))
+    # Colpisce: lo stocco. Il collo si ripiega, il muso si mette in linea e ci resta; poi tutta la schiena si stende dietro la punta.
+    do("morde", x=".34:-10 .42:-12 .465:26 .6:22 .82:4 1.05:0", y=".34:0 .42:0 .47:6 .6:2 .8:0", head=".12:-24 .32:-78 .41:-80 .46:-66 .56:-58 .74:-34 .92:6 1.08:0", lid=".2:0 .32:.45 .42:.45 .46:0 .5:.6 .62:.3 .76:0",
+       **layers({"s1": ".32:-22 .41:-25 .465:27 .58:22 .78:4 1.0:0", "s2": ".32:4 .41:5 .465:20 .58:14 .8:-3 1.0:0", "s3": ".32:14 .41:16 .47:15 .58:10 .8:-2 1.02:0", "s4": ".32:8 .41:9 .47:-10 .58:-6 .8:2 1.0:0", "n1": ".32:20 .41:23 .47:-18 .6:-10 .82:3 1.0:0", "n2": ".32:14 .41:16 .47:-16 .6:-8 .82:3 1.0:0"},
+                coil(".32:-.2 .41:-.23 .48:.42 .62:.26 .84:-.04 1.0:0", 0.006, 4), aim(".14:.4 .34:1.5 .42:1.6 .47:1.5 .6:1.2 .84:0", 0.004), aim(".48~.7:0:.12:.03", 0.004), row(".32:26 .41:30 .5:-22 .66:-12 .86:4 1.0:0", 0.006), tips(".34:16 .42:18 .52:-24 .68:8 .9:0", 0.008), shut(".3:.35 .42:.4 .48:0 .9:0"), wide(".44:0 .5:.7 .66:.3 .86:0"), soul(".32:.8 .42:.9 .48:-.2 .7:0")))
+    # Piomba: si carica sulla spirale, scatta su con le braccia di viticcio aperte, e chi c'e' sotto resta nell'abbraccio: stringe due volte.
+    arms = lambda i: f"0:{H} {0.3 + 0.012 * i:.3f}:{H} {0.44 + 0.012 * i:.3f}:.05 {0.6 + 0.012 * i:.3f}:.2 {1.04 - 0.012 * i:.3f}:.2 {1.2 - 0.012 * i:.3f}:{H} 1.4:{H}"
+    bend = lambda wrap, how: follow({wrap + c: -v for c, v in zip(JOINTS[1:], list(TURN.values())[5:])}, how, 0.006)
+    do("piomba", nape=f"0:{H} .24:{H} .36:0 1.05:0 1.2:{H} 1.4:{H}", grow=arms, y=".12:0 .3:0 .36:18 .5:58 .58:52 .68:0 .8:0 .95:0", x=".3:-6 .5:6 .68:18 1.0:12 1.25:0", head=".28:16 .4:-26 .56:-20 .69:-34 .8:-30 .95:-18 1.2:0", lid=".64:0 .72:.8 .95:.6 1.05:0",
+       **layers({"s1": ".28:-14 .38:-4 .54:-8 .69:26 .82:22 .98:16 1.22:0", "s2": ".28:18 .38:-8 .54:-6 .69:18 .82:20 .98:12 1.22:0", "s3": ".28:16 .38:-8 .54:-8 .69:14 .82:18 .98:10 1.22:0", "s4": ".28:-6 .4:-6 .69:12 .82:14 1.0:6 1.2:0", "n1": ".28:-8 .4:6 .54:8 .7:6 .84:9 1.0:4 1.2:0", "n2": ".28:-8 .4:8 .7:0 .84:2 1.0:2 1.2:0"},
+                coil(".28:-.24 .38:.5 .54:.3 .66:.12 .74:-.16 .88:-.08 1.1:.04 1.28:0", 0.006), {"c1": ".28:0 .4:-46 .56:-34 .67:0"}, {"w1a": ".3:50 .54:44 .64:24 .72:-2 .8:4 .86:-4 .94:2 1.02:-2 1.2:30", "w2a": ".3:80 .54:80 .6:62 .66:46 .72:56 .8:54 .86:62 .94:56 1.02:60 1.2:80"},
+                bend("w1", ".3:0 .54:.95 .64:.92 .72:.74 .8:.84 .86:.7 .94:.8 1.02:.72 1.2:0"), bend("w2", ".3:0 .54:1.05 .64:1.05 .72:1.3 .8:1.2 .86:1.34 .94:1.25 1.02:1.3 1.2:0"), row(".28:-26 .42:-34 .56:44 .68:6 .76:-12 1.0:0", 0.008), tips(".28:14 .44:24 .58:-20 .7:24 .84:-6 1.0:0", 0.008), aim(".3:-.1 .5:.5 .7:.9 .95:.7 1.2:0", 0.008), wide(".34:0 .52:1 .66:.8 .74:-.4 .9:0"), soul(".3:-.3 .5:1.2 .7:-.4 .84:-.5 1.0:.3 1.2:0")))
+    # Lancia: la frustata. Si alza, la coda gli passa sotto ancora arrotolata e davanti si srotola tutta: schiocca dalla radice alla punta.
+    do("soffia", y=".12:6 .24:26 .36:22 .55:18 .72:22 .95:6 1.08:0", x=".2:6 .3:4 .37:-8 .55:-4 .9:0", head=".22:-12 .3:-20 .37:-44 .56:-36 .8:-6 1.0:0", lid=".2:.4 .32:.4 .35:0 .39:.7 .5:.3 .62:0",
+       **layers({"c1": ".12:8 .2:-20 .31:-62 .37:-66 .56:-64 .7:-50 .9:-12 1.05:0", "c2": ".2:0 .31:-30 .37:-30 .56:-30 .7:-24 .9:0", "c3": ".2:0 .31:-22 .37:-22 .56:-22 .7:-16 .9:0", "body": ".2:0 .31:-26 .37:-34 .56:-32 .7:-22 .9:0", "s1": ".2:8 .28:12 .36:16 .56:18 .8:10 1.0:0", "s2": ".2:6 .3:0 .36:-10 .56:-6 .8:2 1.0:0", "s3": ".2:4 .36:-4 .56:-2 .8:0", "s4": ".2:6 .36:-6 .56:-4 .8:0", "n1": ".22:8 .36:-10 .56:-6 .8:2 1.0:0", "n2": ".22:6 .36:-6 .56:-4 .8:0"},
+                coil(".12:-.16 .27:-.2 .33:.62 .37:1.02 .5:.94 .6:.1 .74:-.2 .96:.04 1.08:0", 0.003), aim(".2:.3 .34:1 .56:.9 .8:0", 0.005), row(".2:36 .3:20 .38:-30 .56:-8 .78:14 1.0:0", 0.008), tips(".22:-16 .32:20 .42:-20 .6:8 .85:0", 0.01), shut(".24:.4 .34:.3 .42:0 .8:0"), wide(".34:0 .42:.8 .6:.5 .84:0"), soul(".26:1 .38:.2 .6:.6 .9:0")))
+    # Posa: la radice. Si solleva, la coda si allunga giu' davanti a lui, tocca terra e ci spinge dentro la linfa, tre gonfiori che scendono.
+    sap = lambda bone, i: f".36:0 {0.38 + 0.016 * i:.3f}:0 {0.42 + 0.016 * i:.3f}:.18 {0.47 + 0.016 * i:.3f}:0 {0.52 + 0.016 * i:.3f}:.18 {0.57 + 0.016 * i:.3f}:0 1.0:0"
+    do("posa", x=".3:8 .6:8 .9:0", head=".22:4 .34:-30 .5:-24 .62:-30 .8:-4 1.0:0", lid=".3:.3 .42:.8 .6:.8 .74:0", **{f"{c}_largo": sap(c, i) for i, c in enumerate(["c1", *TURN])},
+       **layers({"body": ".12:0 .34:26 .62:28 .84:4 1.0:0", "c1": ".12:4 .33:-90 .62:-92 .84:-16 1.02:0", "s1": ".2:-8 .34:18 .62:18 .85:0", "s2": ".34:6 .62:6 .85:0", "s3": ".34:4 .62:4 .85:0", "n1": ".34:16 .62:16 .86:0", "n2": ".34:12 .62:12 .86:0"},
+                coil(".14:-.14 .24:.3 .34:.7 .62:.74 .8:.2 .92:-.05 1.05:0", 0.004), row(".16:24 .34:-30 .62:-34 .82:10 1.0:0", 0.01), tips(".2:-10 .36:14 .62:10 .85:0", 0.01), wide(".36:.2 .5:.7 .64:.6 .9:0"), soul(".3:0 .4:1 .47:.3 .52:1 .7:.4 .9:0"), aim(".34:-.12 .62:-.12 .86:0")))
+    # Chiama: si raccoglie in un bocciolo... e sboccia dal basso in alto: coda, busto, foglie a ruota, stami, e per ultime le ninfee.
+    do("chiama", nape=f"0:{H} .02:{H} .11:0 .2:0 .29:{H} 1.3:{H}", y=".14:0 .3:0 1.0:0", head=".14:6 .2:6 .36:-40 .48:-22 .6:-42 .72:-24 .86:-40 1.06:4 1.2:0", lid=".08:1 .26:1 .36:0 .5:.5 .84:.5 .94:0",
+       **layers({"s1": ".14:-12 .2:-12 .3:-8 .86:-8 1.08:2 1.2:0", "s2": ".14:16 .2:16 .33:-14 .86:-14 1.08:2 1.2:0", "s3": ".14:16 .2:16 .35:12 .86:12 1.08:0", "s4": ".14:10 .2:10 .37:16 .86:16 1.08:0", "n1": ".14:14 .2:14 .39:-14 .86:-14 1.1:0", "n2": ".14:10 .2:10 .41:-14 .86:-14 1.1:0"},
+                coil(".12:-.3 .19:-.3 .3:.3 .4:.16 .86:.2 1.04:-.05 1.18:0", 0.006, 3), mantle(".13:.8 .2:.85 .3:0 1.0:0"), row(".2:0 .36:56 .46:40 .86:44 1.08:-6 1.22:0", 0.018), tips(".2:0 .34:-30 .5:14 .86:8 1.08:0", 0.018), tips(".5~.86:0:5:.05", 0.006), shut(".13:1 .24:1 .42:0 1.2:0", 0.012), wide(".3:0 .5:1.35 .6:1.1 .86:1.15 1.08:0", 0.012), soul(".14:-.6 .22:-.6 .36:1.3 .86:1.2 1.1:0"), aim(".14:-.1 .36:.55 .5:.35 .86:.4 1.1:0", 0.016), aim(".48~.88:0:.1:.04", 0.006)))
+    # Incita: offre i suoi fiori: china la nuca verso i compagni, le ninfee si spalancano una volta, due, e le foglie si chiudono a mantello.
+    do("incita", nape=f"0:{H} .28:{H} .42:0 1.12:0 1.3:{H} 1.5:{H}", x=".2:-4 .5:8 1.0:6 1.3:0", head=".18:-14 .5:-24 .62:-18 .78:-26 1.05:-20 1.35:0", lid=".44:0 .54:1 1.0:1 1.1:0",
+       **layers({"s1": ".18:-10 .5:16 .62:12 .78:17 1.04:13 1.34:0", "s2": ".18:-6 .5:10 .62:7 .78:11 1.04:8 1.34:0", "s3": ".18:-4 .5:12 1.04:10 1.34:0", "s4": ".18:-8 .5:12 1.04:10 1.34:0", "n1": ".18:-8 .5:10 1.04:8 1.34:0", "n2": ".18:6 .5:-16 1.04:-14 1.34:0", "bloom": ".2:-8 .5:12 .62:4 .78:14 1.04:10 1.3:0"},
+                coil(".18:-.14 .5:.12 .62:.02 .78:.14 1.04:.08 1.34:0", 0.01, 4), row(".16:44 .28:52 .5:0 1.3:0", 0.012), mantle(".28:0 .54:.8 .64:.68 .8:.86 1.04:.8 1.34:0", 0.014), shut(".2:.6 .32:.6 .5:0 1.3:0"), wide(".3:0 .5:1.5 .64:.7 .78:1.6 1.02:1.3 1.32:0", 0.01), soul(".2:0 .5:1.2 .64:.5 .78:1.3 1.05:1 1.3:0"), aim(".2:-.15 .5:.4 .64:.25 .78:.45 1.05:.35 1.32:0", 0.012)))
+    # Colpito: il colpo gli corre dentro: si piega il collo, poi il busto, poi la spirale, che si apre di schianto e si riavvolge.
+    do("colpito", 1.1, x=".07:-12 .24:-7 .42:2 .6:0", head=".05:-24 .14:-28 .3:16 .46:-8 .64:0", lid=".03:0 .06:1 .22:.8 .36:0",
+       **layers({"n2": ".06:-13 .2:12 .36:-5 .56:0", "n1": ".08:-14 .23:12 .4:-5 .6:0", "s4": ".1:-13 .26:12 .43:-5 .64:0", "s3": ".12:-11 .28:10 .46:-4 .68:0", "s2": ".13:-10 .3:9 .48:-4 .72:0", "s1": ".14:-10 .32:9 .5:-4 .76:0"},
+                coil(".08:-.05 .2:.42 .34:-.2 .5:.12 .7:-.04 .9:0", 0.014, 3), row(".06:-20 .16:38 .32:-20 .5:10 .75:0", 0.012), tips(".08:26 .2:-34 .38:18 .56:-8 .8:0", 0.012), shut(".05:0 .12:.75 .24:.6 .5:0"), soul(".05:0 .12:1.6 .3:-.4 .5:0"), aim(".05:-.35 .16:.3 .32:-.15 .5:.06 .7:0", 0.012)))
+    # Schiva: la canna: si corica tutto all'indietro senza spostare la radice, il colpo gli passa sul muso.
+    do("schiva", x=".13:-6 .3:-5 .5:0", head=".12:22 .3:20 .46:-6 .55:0", lid=".1:.6 .28:.6 .4:0",
+       **layers({"body": ".13:-12 .3:-11 .44:3 .55:0", "s1": ".13:-18 .3:-16 .44:6 .55:0", "s2": ".13:-14 .3:-12 .45:4 .55:0", "s3": ".14:-10 .3:-8 .46:2 .55:0", "s4": ".14:-10 .3:-8 .46:0", "n1": ".14:-6 .3:-5 .46:0", "n2": ".14:8 .3:7 .46:0"}, coil(".12:-.2 .3:-.16 .42:.08 .54:0", 0.004, 4), row(".12:30 .28:18 .42:-8 .54:0", 0.004), tips(".12:22 .3:-10 .44:0"), shut(".12:.5 .3:.4 .46:0"), aim(".12:-.4 .3:-.3 .44:.06 .54:0")))
+    # Torna indietro: una remata in avanti lo porta via all'indietro, la coda distesa davanti; poi si riavvolge e si riappoggia.
+    do("balza", y=".06:8 .2:34 .32:22 .42:0 .7:0", head="0:-20 .12:-32 .3:-10 .44:18 .56:-4 .7:0", lid=".4:0 .45:.8 .55:0",
+       **layers({"s1": "0:4 .14:20 .3:12 .44:-10 .58:0", "s2": "0:-4 .14:-14 .3:-8 .45:14 .58:0", "s3": ".14:-10 .3:-4 .45:12 .58:0", "n1": ".14:10 .3:4 .46:10 .6:0", "n2": ".14:8 .46:8 .6:0", "c1": "0:-30 .14:-104 .26:-84 .4:0"}, coil("0:.1 .14:.56 .27:.3 .38:0 .46:-.24 .58:.06 .7:0", 0.003), row("0:30 .1:44 .22:-44 .36:12 .46:26 .6:0", 0.004), tips(".1:-16 .2:34 .34:-20 .47:20 .62:0", 0.004), wide(".16:.6 .36:.2 .5:0"), shut(".4:0 .46:.4 .6:0"), aim(".12:.7 .3:.4 .46:-.1 .6:0")))
+    # Cade: perde la forma, dal basso in alto. La spirale si allenta e si scioglie, il busto si affloscia un viticcio dopo l'altro, la testa si posa per ultima.
+    limp = {"m1": -30, "m2": -42, "m3": -52, "m4": 96, "m5": 84, "m6": 60, "m7": -46}
+    do("cade", nape=f"0:{H} .2:{H} .36:0 1.0:0", x=".1:-3 .4:-20 .7:-80 1.0:-84", y=".2:0 .36:-24 .5:-60 .66:-80 1.0:-80", head=".08:-14 .22:4 .34:-28 .46:-66 .6:-104 .72:-80 .82:-89 1.0:-87", lid=".04:.7 .12:.2 .34:.5 .56:.8 .72:1 1.0:1",
+       **layers({"c1": ".12:-6 .3:16 .4:12 .6:14 1.0:14", "s1": ".08:-6 .24:8 .4:26 .56:46 .64:38 .74:42 1.0:41", "s2": ".1:-6 .3:12 .46:34 .6:46 .68:42 .78:44 1.0:43", "s3": ".12:-4 .34:4 .5:20 .64:36 .72:32 .82:34 1.0:33", "s4": ".36:4 .54:0 .68:-6 1.0:-6", "n1": ".24:6 .4:-12 .56:-46 .72:-39 .86:-44 1.0:-43", "n2": ".26:5 .42:-10 .58:-38 .74:-27 .88:-33 1.0:-32", "bloom": ".3:0 .5:-20 .7:-128 .8:-108 .92:-120 1.0:-118"},
+                coil(".08:-.08 .22:.3 .34:.62 .5:.9 .62:1.0 1.0:1.0", 0.012), follow({"c3": 10, "c5": 9, "c7": 4, "c8": 26, "c9": 30, "c10": 40, "c11": 46, "c12": 42, "c13": 46, "c14": 40, "c15": 16}, ".3:0 .62:.6 .8:1.1 .92:.95 1.0:1", 0.006), shut(".1:.3 .3:.5 .6:1 1.0:1", 0.01),
+                follow({"l1a": -106, "l2a": -100, "l3a": -90, "l4a": -66}, ".06:-.1 .24:.12 .4:.2 .6:.52 .76:1.05 .88:.97 1.0:1", 0.014), follow({"l1b": 10, "l2b": 14, "l3b": 16, "l4b": 14, "l1c": 34, "l2c": 40, "l3c": 44}, ".3:-.6 .56:-1 .76:.6 .88:1.1 1.0:1", 0.014),
+                follow({m + "a": 0.6 * v for m, v in limp.items()}, ".08:.6 .3:.3 .6:-.6 .78:1.2 .9:.9 1.0:1", 0.006), follow({m + "b": 0.6 * v for m, v in limp.items()}, ".1:.8 .34:.3 .62:-.8 .82:1.3 .93:.9 1.0:1", 0.006), soul(".08:1 .3:.6 .6:-.3 1.0:-.3")))
+    # Si rialza: ricresce: la spirale si riavvolge e fa forza, il busto si drizza un pezzo per volta, le foglie si scrollano, le ninfee si riaprono.
+    made["si_rialza"] = rise(r, made["cade"], 1.9, (0.42, 1.12), **layers(coil(".3:0 .6:-.3 .85:-.5 1.2:-.1 1.5:.05 1.8:0", 0.012), {"s1": ".4:0 .7:-14 1.0:-8 1.3:-5 1.55:2 1.75:0", "s2": ".5:0 .8:-12 1.1:4 1.35:-5 1.6:0", "s3": ".55:0 .86:-10 1.15:8 1.4:-3 1.65:0", "n1": ".7:0 1.0:26 1.25:10 1.5:-6 1.7:0", "n2": ".7:0 1.02:20 1.28:8 1.52:-5 1.7:0"},
+                                                                                row(".9:0 1.15:34 1.3:-18 1.45:14 1.65:0", 0.02), tips(".9:0 1.18:-24 1.35:24 1.5:-12 1.75:0", 0.02), wide(".9:0 1.25:.2 1.5:.9 1.75:0", 0.015), aim(".8:0 1.15:.35 1.4:-.1 1.7:0", 0.02)), head=".6:0 .95:22 1.2:-16 1.45:-6 1.7:0", lid=".8:0 1.1:0 1.2:.6 1.26:1 1.38:0")
+    away = keys(1.9, [(0, 0), (0.75, 0), (0.95, HIDDEN), (1.9, HIDDEN)])
+    for bone in ("wnape_a", "wnape_b"):
+        made["si_rialza"]["tracks"].update({f"{bone}.lungo": away, f"{bone}.largo": 1.4 * away})
+    for bone in WRAPS:
+        for part, much in (("lungo", 1.0), ("largo", 1.4)):
+            made["si_rialza"]["tracks"][f"{bone}.{part}"] = np.full(2, much * HIDDEN)
+    # Stanco: bassa marea: pende tutto, la spirale e' mezza sciolta a terra, le ninfee quasi chiuse; si appisola, e si risveglia di soprassalto.
+    do("stanco", 4.4, loop=True, nape=SHOWN, head="0:-22 .9:-19 1.7:-9 2.5:2 2.95:6 3.15:-28 3.5:-20 3.8:-24 4.4:-22", lid="0:.4 1.4:.6 2.2:.9 2.5:1 3.0:1 3.12:0 3.6:.2 4.4:.4",
+       **layers({"s1": wave(1.5, 0.0, 1, 12.0), "s2": wave(1.5, 0.05, 1, 12.0), "s3": wave(2.0, 0.1, 1, 14.0), "s4": wave(1.5, 0.12, 1, 8.0), "n1": wave(2.0, 0.15, 1, 12.0), "n2": wave(1.5, 0.18, 1, 4.0), "c1": 14.0, "bloom": wave(2.0, 0.2, 1, -14.0)}, coil(wave(0.03, 0.1, 1, 0.44), 0.02), row(wave(4.0, 0.2, 1, -84.0), 0.03), tips(wave(5.0, 0.3, 1, 14.0), 0.03), shut(wave(0.06, 0.1, 1, 0.66)), aim(-0.24), quiver(2.5), soul(-0.3), {"l1a_y": -7.0, "l2a_y": -5.0}))
+    # Impaurito: bocciolo: la spirale strettissima, le foglie a mantello, il muso sotto; trema, e a meta' giro si stringe ancora.
     gasp = lambda p: np.where(p < 0.4, 0.0, np.where(p < 0.5, np.sin(np.pi * np.clip((p - 0.4) / 0.2, 0, 0.5)) ** 2, np.cos(np.pi * np.clip((p - 0.5) / 1.0, 0, 0.5)) ** 2))
-    # Stanco: bassa marea: pende tutto. Impaurito: un cespuglio chiuso che trema, la testa dentro. Pronto: le fronde alzate, tese, che aspettano la corrente.
-    do("stanco", 4.4, loop=True, trunk_y=wave(1.0, 0.0, 1, -8.0), rear=-3.0, **layers(bloom(wave(3.0, 0.1, 1, -26.0), 0.03), {"trunk": wave(1.2, 0.1, 1, 9.0)}), head=wave(2.0, 0.15, 1, 12.0), lid="0:.5 1.8:.8 2.1:1 2.8:1 3.1:.5", **turn(wave(6.0, 0.0, 1)))
-    do("teme", 1.3, loop=True, trunk_y=lambda p: -8.0 + 1.0 * np.sin(TAU * 13 * p) - 2.5 * gasp(p), **layers(bloom(lambda p: -36.0 + 3.4 * np.sin(TAU * 13 * p) - 7.0 * gasp(p), 0.02), {"trunk": lambda p: -7.0 - 2.5 * gasp(p), "f1": lambda p: -76.0 + 3.0 * np.sin(TAU * 13 * p), "crest_far": 66.0}), x=lambda p: -4.0 + 0.9 * np.sin(TAU * 13 * p + 1.0) - 2.0 * gasp(p), head=lambda p: 18.0 + 1.2 * np.sin(TAU * 13 * p) + 5.0 * gasp(p), reach=-9.0, lid="0:.2 .5:.2 .55:1 .64:.2", **turn(-60.0))
-    do("pronto", 1.5, loop=True, **layers(bloom(wave(3.0, 0.0, 1, 20.0), 0.02), flow(wave(3.0, 0.0, 2, 8.0), 0.03), {"trunk": wave(1.0, 0.1, 1, 3.0)}), trunk_lungo=wave(0.01, 0.0, 1, 0.03), head=wave(1.5, 0.1, 1, 3.0), reach=4.0, lid=0.25, **turn(wave(14.0, 0.0, 1)))
-    # Contento: sboccia di colpo. Vinto: tre onde di fioritura, ognuna piu' alta, e la testa in cima col muso al sole.
-    do("esulta", **layers(bloom(".09:-20 .2:38 .34:16 .44:28 .56:0", 0.003), {"trunk": ".09:4 .22:-5 .42:-3 .56:0"}), trunk_lungo=".09:-.05 .21:.07 .42:.04 .58:0", head=".09:9 .22:-17 .42:-13 .57:0", lid=".18:0 .23:.8 .44:.8 .54:0", **turn(".22:80 .45:100 .66:0"))
-    do("trionfa", **layers(bloom(".09:-14 .22:26 .34:-12 .48:34 .6:-10 .74:44 .9:36 1.05:0", 0.004), bloom(".76~.94:0:4:.04", 0.003), {"trunk": ".1:4 .24:-4 .36:4 .5:-6 .62:3 .76:-9 .92:-8 1.05:0"}), trunk_lungo=".1:-.04 .23:.04 .35:-.05 .49:.06 .61:-.05 .75:.1 .92:.08 1.05:0", y=".68:0 .78:6 .9:0", head=".1:8 .24:-10 .36:8 .5:-15 .62:8 .76:-28 .92:-26 1.05:0", lid=".7:0 .77:.9 .94:.9 1.02:0", **turn(".24:90 .5:210 .76:330 1.11:360 1.12:360"))
-    do("sussulta", **layers(flow(".06:34 .18:-14 .3:6 .42:0", 0.007), {"trunk": ".06:-6 .2:3 .36:0"}), trunk_y=".05:4 .18:-5 .34:0", head=".05:-14 .2:8 .4:0", reach=".05:-6 .3:-4 .5:0", lid=".05:0 .1:1 .2:0", **turn(".08:-40 .4:0"))
+    shake = lambda much, late=0.0: (lambda p: much * np.sin(TAU * (13 * p - late)))
+    do("teme", 1.3, loop=True, nape=SHOWN, x=lambda p: -4.0 + 0.9 * np.sin(TAU * 13 * p + 1.0) - 2.0 * gasp(p), head=lambda p: -2.0 + 1.4 * np.sin(TAU * 13 * p) + 7.0 * gasp(p), lid="0:.25 .5:.25 .56:1 .66:.25",
+       **layers({"s1": lambda p: -16.0 - 3.0 * gasp(p), "s2": lambda p: 20.0 + 3.0 * gasp(p), "s3": lambda p: 18.0 + 3.0 * gasp(p), "s4": 12.0, "n1": lambda p: 18.0 + 3.0 * gasp(p), "n2": 8.0}, {b: shake(0.8, 0.13 * i) for i, b in enumerate(SPINE)}, coil(lambda p: -0.27 - 0.05 * gasp(p), 0.0, 3), mantle(lambda p: 0.92 + 0.06 * gasp(p), 0.0), tips(shake(3.0), 0.05), shut(lambda p: 0.95 + 0.05 * gasp(p), 0.0), aim(-0.34), {m + "b": shake(5.0, 0.2 * i) for i, m in enumerate(AIM)}, soul(-0.6)))
+    # Pronto: tutto teso: gli stami puntano avanti, le foglie mezze alzate, la spirale carica che pulsa.
+    do("pronto", 1.5, loop=True, x=wave(1.5, 0.05, 1, -4.0), head=wave(2.5, 0.1, 1, -36.0), lid=0.2,
+       **layers({"s1": wave(2.0, 0.0, 1, -20.0), "s2": wave(2.0, 0.1, 1, 12.0), "s3": 10.0, "s4": wave(2.0, 0.2, 1, 10.0), "n1": wave(2.0, 0.25, 1, 6.0), "n2": 4.0}, coil(wave(0.07, 0.0, 1, -0.17), 0.02, 3), row(wave(8.0, 0.0, 1, 40.0), 0.04), tips(wave(5.0, 0.2, 1, -6.0), 0.04), wide(wave(0.15, 0.1, 1, 0.45)), aim(wave(0.08, 0.0, 1, 1.15), 0.05), quiver(3.0), soul(wave(0.35, 0.0, 1, 0.7))))
+    # Contento: due saltelli sulla molla della coda, e le ninfee si aprono di scatto con le foglie.
+    do("esulta", x=".09:-3 .22:5 .34:-3 .46:3 .6:0", y=".09:0 .19:22 .29:2 .38:13 .48:0", head=".08:16 .18:-26 .26:-8 .34:-28 .44:4 .52:-6 .62:0", lid=".16:0 .22:.8 .4:.8 .5:0",
+       **layers({"s1": ".08:-8 .2:-4 .44:-5 .58:0", "s2": ".08:12 .2:-8 .44:8 .58:0", "s3": ".08:10 .2:-6 .44:6 .58:0", "n1": ".08:10 .2:-12 .44:4 .58:0", "c1": ".09:0 .2:-34 .4:0"}, coil(".08:-.22 .18:.36 .32:.08 .43:-.2 .54:.05 .64:0", 0.003), row(".08:-20 .2:50 .3:10 .38:40 .5:-6 .62:0", 0.004), tips(".08:12 .2:-26 .32:22 .42:-10 .56:0", 0.004), wide(".1:-.3 .22:1.5 .4:1 .58:0", 0.004), soul(".2:1.2 .4:.8 .58:0"), aim(".08:-.2 .2:.5 .4:.2 .58:0", 0.004)))
+    # Vinto: la spirale si srotola tutta verso l'alto dietro di lui, come una fontana, le foglie a ruota, le ninfee spalancate; poi si riavvolge.
+    do("trionfa", y=".1:0 .3:26 .5:40 .74:38 .9:12 1.0:0", x=".1:-2 .4:6 .8:6 1.0:0", head=".1:20 .3:-30 .48:-42 .78:-40 .94:4 1.1:0", lid=".3:0 .46:.8 .76:.8 .88:0",
+       **layers({"s1": ".1:-10 .32:4 .5:8 .78:8 1.0:0", "s2": ".1:14 .32:-8 .5:-10 .78:-10 1.0:0", "s3": ".1:12 .32:-2 .78:-2 1.0:0", "n1": ".1:12 .34:-14 .5:-18 .78:-17 1.0:0", "n2": ".1:8 .34:-12 .78:-14 1.0:0", "c1": ".1:0 .3:20 .5:38 .78:34 .98:0"}, coil(".1:-.26 .26:.5 .4:1.0 .56:.84 .72:.95 .9:.1 1.0:-.08 1.1:0", 0.006), row(".1:-24 .3:50 .46:34 .6:56 .74:36 .92:-6 1.08:0", 0.008), tips(".12:14 .32:-26 .48:16 .62:-18 .78:12 .95:0", 0.008), shut(".1:.5 .24:0 1.1:0"), wide(".2:0 .42:1.7 .56:1.2 .7:1.7 .84:1 1.05:0", 0.008), soul(".12:-.3 .4:1.5 .78:1.3 1.0:0"), aim(".1:-.2 .36:.6 .5:.3 .64:.6 .8:.3 1.0:0", 0.01)))
+    # Sussulta: si richiude di scatto: ninfee, spirale e stami, poi riapre piano.
+    do("sussulta", x=".05:-7 .14:0 .22:-5 .31:1 .44:0", head=".05:-24 .13:10 .2:-5 .27:8 .34:-3 .42:3 .54:0", lid=".04:0 .08:1 .2:0",
+       **layers({"s1": ".06:-8 .2:4 .4:0", "s2": ".06:12 .24:3 .46:0", "s3": ".06:10 .24:3 .46:0", "n1": ".06:14 .22:4 .44:0", "n2": ".06:10 .22:3 .44:0"}, coil(".07:-.26 .2:-.2 .4:.05 .56:0", 0.004, 3), row(".06:34 .18:-26 .36:4 .52:0", 0.006), tips(".06:-20 .2:20 .4:0", 0.006), shut(".07:.95 .2:.85 .46:0", 0.004), aim(".05:.55 .16:-.2 .34:.04 .5:0", 0.005)))
+    # Le radici dei viticci dell'abbraccio girano col busto, se no uscirebbero dalla schiena.
+    for clip in made.values():
+        for bone, (left, up, spine) in ROOTS.items():
+            turn = [clip["tracks"][f"{name}.giro"] for name in spine if f"{name}.giro" in clip["tracks"]]
+            angle = np.radians(sum(turn)) if turn else np.zeros(2)
+            clip["tracks"][f"{bone}.x"] = np.cos(angle) * left + np.sin(angle) * up
+            clip["tracks"][f"{bone}.y"] = np.cos(angle) * up - np.sin(angle) * left
     return stride(made, cammina=90.0, corre=190.0, galoppa=300.0)
