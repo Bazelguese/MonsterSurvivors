@@ -406,7 +406,9 @@ func _hurry(speed: float) -> void:
 	# Dalla parte più corta.
 	_goal.turn = _now.turn + rad_to_deg(angle_difference(deg_to_rad(_now.turn), deg_to_rad(_goal.turn)))
 	var swing: float = absf(_goal.turn - _now.turn)
-	var path: float = maxf(eye_of(_now).distance_to(eye_of(_goal)), _now.look.distance_to(_goal.look) + _goal.distance * deg_to_rad(swing))
+	# Quanto è largo il giro: chi parte dall'alto ne fa uno più grande di quello d'arrivo.
+	var wide: float = maxf(_goal.distance, (_now.distance * cos(deg_to_rad(_now.tilt)) + _goal.distance * cos(deg_to_rad(_goal.tilt))) * 0.5)
+	var path: float = maxf(eye_of(_now).distance_to(eye_of(_goal)), _now.look.distance_to(_goal.look) + wide * deg_to_rad(swing))
 	_speed = minf(speed, minf(config.fastest.x * exp(1.0) / maxf(path, 0.01), config.fastest.y * exp(1.0) / maxf(swing, 0.01)))
 
 
