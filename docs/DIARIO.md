@@ -6910,3 +6910,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Una partita automatica intera è entrata nella tana dalla soglia nuova, ha fatto cadere il boss e ha vinto il duello: 0 errori.
 - Aperto: gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
 
+
+## 2026-12-29 — Bozza delle carte del level-up dove si sta giocando (da giudicare)
+
+- Davide: "Unisci e fai le carte". La conferma della tana è nel ramo principale (PR 229). **Nel gioco le carte sono ancora quelle di prima:** questa è solo una bozza filmata, girata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/carte/`, foto 20-22).
+- Come funziona: al livello il mondo si ferma e si scurisce, le carte entrano subito da destra e intanto la telecamera scende in mezzo all'orda, accanto a chi riceve la carta guardata. Con W / S va da un altro. Per una carta del domatore va da lui; per una reazione il secondo mostro arriva di corsa accanto al primo. Presa la carta, chi la riceve esulta mezzo secondo e la telecamera torna su.
+- Via lo spicchio di raggi, il velo e i pezzi dell'interfaccia: restano due bande nere, il livello, le lastre e il nome.
+- Da sistemare costruendola: quando una pietra o una costruzione sta in mezzo la telecamera deve scegliere un altro lato; la nuvola della Palude di miasmi copre chi ci sta dentro e va nascosta; canyon, arena e notte nel Bosco non provati; suoni; fps.
