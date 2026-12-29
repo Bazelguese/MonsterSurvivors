@@ -117,6 +117,12 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	glimmer.on_sim_speed_changed(sim_speed)
 
 
+## Anche tronchi, chiome e piante si aprono davanti a chi si guarda in una scena.
+func on_grass_parted(at: Vector2, way: Vector2, radius: float, amount: float) -> void:
+	super(at, way, radius, amount)
+	growth.on_grass_parted(TerrainData.ground(terrain, at, 0.7), way, radius, amount)
+
+
 func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
 	super(center, radius, strength)
 	_tell_wild(&"storm", Vector4(center.x, center.y, radius, strength) if strength > 0.0 else Vector4.ZERO)

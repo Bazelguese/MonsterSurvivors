@@ -262,7 +262,8 @@ func _covered(cast: CardCast, eye: Vector3) -> float:
 	var opening: Array[Transform3D] = []
 	for from: StringName in _scene._boxes:
 		(opening if from in OPENING else boxes).append_array(SightLine.near_boxes(middle, eye.distance_to(middle), _scene._boxes[from]))
-	var solids: PackedVector3Array = SightLine.around(cast.at, eye.distance_to(middle), PackedVector3Array(), _scene.terrain, _scene.map_shape)
+	# Nel Bosco i tronchi si aprono anche loro (_opens).
+	var solids: PackedVector3Array = SightLine.around(cast.at, eye.distance_to(middle), PackedVector3Array(), _scene.terrain, _scene.map_shape) if _where != "wood" else PackedVector3Array()
 	# Pietre, costruzioni e rovi davanti si aprono (parted_way): contano solo per i punti fuori dal varco.
 	var heart: Vector3 = TerrainData.ground(_camera.terrain, cast.at, 0.7)
 	var outside: PackedVector3Array = PackedVector3Array()
@@ -397,7 +398,8 @@ func _other_checks() -> void:
 	_check("chi deve evolvere aspetta che la scelta sia finita", not scene.is_playing() and _scene.is_filming())
 	await _key(KEY_ENTER)
 	var both: bool = false
-	var left: int = 400
+	# Prima possono esserci una mossa da imparare o altre carte guadagnate giocando.
+	var left: int = 1200
 	while not scene.is_playing() and left > 0:
 		left -= 1
 		# Chi evolve può avere anche una mossa da imparare, che viene prima.
@@ -521,6 +523,8 @@ func _place_checks() -> void:
 # Il varco c'è davvero, largo quanto conta _covered.
 func _opens(cast: CardCast) -> bool:
 	var paints: Array = [(_main.get_node(^"Moor") as ZonesMoor).rock_material]
+	if _where == "wood":
+		paints.append(((_main.get_node(^"Moor") as ZonesWood).growth as WildsGrowth)._near_material)
 	for site: ZonesObstacleView.Site in (_main.get_node(^"ZonesObstacleView") as ZonesObstacleView)._sites:
 		paints.append_array([site.body_paint, site.parts_paint])
 	return paints.all(func(paint: ShaderMaterial) -> bool: return float(paint.get_shader_parameter(&"parted_wide")) > (cast.size.x + 0.8) * 0.7)

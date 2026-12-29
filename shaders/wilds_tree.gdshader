@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled;
 #include "res://shaders/wilds.gdshaderinc"
+#include "res://shaders/parted_way.gdshaderinc"
 // Alberi (e, di notte nel Bosco, le cose a terra): facce piatte, foglie a pennellate. Colore del punto: rosso = foglia (0 corteccia), verde = riparo,
 // blu = quanto lo muove il vento. Dati di ognuno (INSTANCE_CUSTOM): numero suo, di quale terra è.
 // Di notte nel Bosco: pietra dei sassi, cappelli dei funghi.
@@ -58,6 +59,7 @@ void vertex() {
 
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
+	if (in_the_way(wp, eye)) { discard; }
 	// Quello che sta fra la camera e il domatore, o addosso alla camera, si dirada a scacchi.
 	vec3 ray = walker_at - eye;
 	float full = length(ray); ray /= full;
