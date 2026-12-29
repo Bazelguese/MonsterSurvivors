@@ -199,9 +199,10 @@ func on_climb_changed(monster: int, seconds: float) -> void:
 	if _bard == null or not _on or _staged or _over:
 		return
 	if monster >= 0:
-		if not _here and _iron == null:
+		# Se è già in piedi sotto di lui (ha solo cambiato idea su chi) non si rimonta.
+		if not _here and not _stands():
 			_raise(seconds * _bard.config.build_share)
-	elif _iron != null and not _here:
+	elif _stands() and not _here:
 		# Ci ha ripensato: ricade.
 		_take_down()
 
@@ -353,10 +354,18 @@ func _settle() -> void:
 		_take_down()
 		return
 	_beat = -1.0
-	if _iron == null:
+	if not _stands():
 		# Senza la salita (la grande carica, chi subentra).
 		_raise(_bard.config.build_quick)
+	elif _iron == null:
+		# Era già tutta montata e aspettava: si entra subito.
+		steed_changed.emit(true)
 	_tell_seat()
+
+
+# C'è, montata o quasi, e non si sta smontando.
+func _stands() -> bool:
+	return _up and _undoing == null
 
 
 # L'armatura si monta attorno a lui, vuota.

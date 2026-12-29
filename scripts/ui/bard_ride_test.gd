@@ -3,11 +3,19 @@ extends Node
 ## ogni caso in cui la bestia deve comparire, sparire, svuotarsi o cambiare segno. Alla fine di ogni caso il mostro
 ## dev'essere al suo posto, visibile, uno solo.
 ## Dopo --: --half=0|1 la squadra (otto linee in due metà, da lanciare insieme), --only=sale,verso,cambia,fretta,focus,
-## tuttinsieme,ferita,evolve,terra,carica,riserva,tasto,ferro solo quei casi, --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
-## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione), --tour il giro da filmare,
+## tuttinsieme,ferita,evolve,terra,carica,riserva,tasto,ferro solo quei casi (a parte vestiti, col guardaroba: --sets=0-3, e vista), --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
+## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione, --hour=0|1|2 l'ora), --tour il giro da filmare,
 ## e --tour --change la trasformazione da vicino.
 
 const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "ferro", "lanterna", "terra"]
+## I vestiti (il caso "vestiti", a parte: --sets=da-a, da lanciare a pezzi insieme).
+const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
+## Come nella prova del camerino: quale stoffa, cosa la può bucare, quanto peso conta. E la piega dell'anca da seduti.
+const CLOTHS: Array[Array] = [[null, TamerCloth.LEGS, 0.9], [TamerCloth.SCARF, TamerCloth.ARMS, 0.4],
+		[["tail1", "tail2", "tail3", "short1"], ["chest", "spine", "hips"], 0.4]]
+const SEAT_FOLD: float = 0.21
+## Oltre questa distanza davanti a sé un nemico basso si deve vedere (al galoppo sono 0,25 secondi).
+const SEEN_AHEAD: float = 3.0
 const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2(1, -1), Vector2(-1, 1)]
 const WHERE: Vector2 = Vector2(60.0, 60.0)
 
@@ -23,6 +31,7 @@ var _half: int = 0
 var _only: PackedStringArray = CASES
 var _shots: String = ""
 var _view: float = 0.0
+var _hour: int = 0
 var _checks: int = 0
 var _wrong: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -41,6 +50,8 @@ func _ready() -> void:
 			_only = arg.trim_prefix("--only=").split(",")
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--hour="):
+			_hour = int(arg.trim_prefix("--hour="))
 		elif arg.begins_with("--view="):
 			_view = float(arg.trim_prefix("--view="))
 	_run.call_deferred()
@@ -78,6 +89,10 @@ func _run() -> void:
 	if _view > 0.0:
 		_rig._look_tilt = _view
 		await _frames(40)
+	if _hour > 0:
+		var day: ZonesDay = $Main/ZonesDay
+		day._ahead = day.config.hours[_hour].from + day.config.hour_seconds
+		await _frames(10)
 	for case: String in _only:
 		_go(Vector2.ZERO)
 		_ride.dismount()
@@ -146,6 +161,24 @@ func _case_fretta() -> void:
 	await _key(KEY_1)
 	await _frames(60)
 	_check("ripremuto a metà della salita, si resta a piedi", _ride.mounted() == -1 and _on_foot(0), _state())
+	# Cambia idea su chi, mentre sale: l'armatura si monta una volta sola. E se poi ci ripensa del tutto, se ne va.
+	for gives_up: bool in [false, true]:
+		await _key(KEY_1)
+		await _frames(20)
+		await _key(KEY_2)
+		await _frames(24)
+		var stands: bool = _place._iron == null and _place._up and _ride.mounted() == -1
+		if gives_up:
+			await _key(KEY_2)
+			await _frames(60)
+			_check("cambiato chi e poi annullato, si resta a piedi e lei non c'è più", stands and _ride.mounted() == -1 and _on_foot(0), _state())
+		else:
+			await _frames(6)
+			var again: int = _place.piles_in(BardPieces.State.BUILD)
+			await _frames(40)
+			_check("cambiato chi mentre sale, non si rimonta da capo e dentro c'è il secondo", stands and again == 0 and _ride.mounted() == 1 and _hidden() == [1] and _place.is_here(), "%d %s" % [again, _state()])
+			await _key(KEY_2)
+			await _frames(60)
 	for code: Key in [KEY_1, KEY_2, KEY_1, KEY_1, KEY_3, KEY_3, KEY_2, KEY_4, KEY_4, KEY_1] as Array[Key]:
 		await _key(code)
 		await _frames(7)
@@ -478,6 +511,116 @@ func _case_terra() -> void:
 	await _key(KEY_1)
 	await _frames(50)
 	_check("a terra non può portarti", _ride.mounted() == -1 and not _place.is_here(), _state())
+
+
+# Quanto terreno copre davanti a sé, correndo in ogni verso, con la telecamera bassa, normale e alta: chi sta per essere
+# travolto si deve vedere arrivare. Conta un nemico basso (0,8): coperto = tutto dentro la sagoma di bestia e domatore.
+func _case_vista() -> void:
+	var camera: Camera3D = _rig.get_viewport().get_camera_3d()
+	for view: int in 3:
+		var tilt: float = [20.0, 45.0, 70.0][view]
+		# Un mostro diverso per ogni inclinazione: così le foto (--hour, --half) li fanno vedere tutti.
+		await _climb((view + _hour) % 4)
+		_rig._look_tilt = tilt
+		var worst: float = 0.0
+		var worst_way: int = 0
+		var off: float = 1.0
+		for k: int in 8:
+			var way: Vector2 = Vector2.UP.rotated(TAU * k / 8.0)
+			_go(way.snapped(Vector2.ONE * 0.7))
+			await _frames(50)
+			if k in [1, 5]:
+				await _photo("ora%d_meta%d_%.0f_%d" % [_hour, _half, tilt, k])
+			var bard: BardModel = _place.bard()
+			var front: Vector2 = Vector2(bard.global_basis.z.x, bard.global_basis.z.z).normalized()
+			off = minf(off, front.dot(way))
+			var shape: PackedVector2Array = PackedVector2Array()
+			for bones: Skeleton3D in [bard.skeleton(), _tamer._model.skeleton()] as Array[Skeleton3D]:
+				for b: int in bones.get_bone_count():
+					shape.append(camera.unproject_position(bones.global_transform * bones.get_bone_global_pose(b).origin))
+			shape = Geometry2D.convex_hull(shape)
+			var clear: float = 0.0
+			for n: int in range(2, 40):
+				var at: Vector2 = _at() + way * n * 0.25
+				var feet: Vector3 = TerrainData.ground(_tamer.terrain, at)
+				if [0.05, 0.4, 0.8].all(func(h: float) -> bool: return Geometry2D.is_point_in_polygon(camera.unproject_position(feet + Vector3.UP * h), shape)):
+					clear = n * 0.25
+			if clear > worst:
+				worst = clear
+				worst_way = k
+		print("     telecamera a %.0f (davvero %.0f): copre fino a %.2f davanti a sé (verso %d), guarda dove va %.3f" % [tilt, -rad_to_deg(camera.global_rotation.x), worst, worst_way, off])
+		_check("a %.0f gradi la bestia guarda dove va" % tilt, off > 0.98, "%.3f" % off)
+		if tilt >= 45.0:
+			_check("a %.0f gradi chi sta per essere travolto si vede" % tilt, worst < SEEN_AHEAD, "coperto fino a %.2f" % worst)
+	_go(Vector2.ZERO)
+
+
+# Ogni vestito del guardaroba in sella alla bestia: ci sta seduto, e le gambe non bucano il cappotto né le braccia la
+# sciarpa, da fermo, al trotto, al galoppo, girando e mentre ordina. Con --shots le foto da davanti, di fianco e da dietro.
+func _case_vestiti() -> void:
+	var sets: PackedStringArray = "0-14".split("-")
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--sets="):
+			sets = arg.trim_prefix("--sets=").split("-")
+	for n: int in range(int(sets[0]), int(sets[-1]) + 1):
+		var one: TamerSetData = WARDROBE.sets[n]
+		var look: TamerLook = TamerLook.new()
+		look.put_all(one)
+		_tamer.on_look_chosen(look)
+		_tamer.on_class_chosen(load("res://data/classes/stratega.tres"))
+		await _climb(0)
+		var model: TamerModel = _tamer._model
+		var clips: Array[ClothClip] = []
+		for pair: Array in CLOTHS:
+			var cloth: Array[String] = TamerCloth.coat()
+			if pair[0] != null:
+				cloth.assign(pair[0])
+			var body: Array[String] = []
+			body.assign(pair[1])
+			clips.append(ClothClip.new())
+			clips[-1].setup(model.skeleton(), model.body(), cloth, body, pair[2])
+		clips[0].fold = SEAT_FOLD
+		var holes := PackedInt32Array([0, 0, 0])
+		var where: String = ""
+		var furthest: float = 0.0
+		var gaps: Array[Vector2] = [Vector2.ZERO, Vector2.RIGHT, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.ZERO]
+		for k: int in gaps.size():
+			_go(gaps[k])
+			if k == 2 or k == 4:
+				model.give_order(gaps[k].orthogonal())
+			for step: int in 45:
+				await _frames(1)
+				if step % 3 == 0:
+					furthest = maxf(furthest, _off_saddle())
+					for c: int in clips.size():
+						if clips[c].count() > 0:
+							holes[c] += 1
+							where = "tratto %d, passo %d: %s" % [k, step, clips[c].spots[0]]
+			if k in [0, 1, 4]:
+				await _dressed_photo("%02d_%s_%d" % [n, one.title.to_lower().replace(" ", "_"), k], k)
+		_check("%s: sta seduto sulla bestia" % one.title, furthest < 0.2 and model.is_seated(), "a %.2f" % furthest)
+		_check("%s: niente buca cappotto e sciarpa" % one.title, holes[0] + holes[1] + holes[2] == 0, "momenti %s su 105; %s" % [holes, where])
+		_go(Vector2.ZERO)
+		_ride.dismount()
+		await _frames(50)
+
+
+func _dressed_photo(title: String, moment: int) -> void:
+	if _shots.is_empty():
+		return
+	var near: Camera3D = Camera3D.new()
+	near.fov = 30.0
+	add_child(near)
+	near.make_current()
+	# Da ferma guarda in giù (sud), al trotto a destra, al galoppo a sinistra: di tre quarti davanti, di fianco, da dietro.
+	var front: Vector3 = _place.bard().global_basis.z.normalized()
+	var side: Vector3 = _place.bard().global_basis.x.normalized()
+	var from: Vector3 = [front * 4.0 + side * 3.2, side * 5.4, side * 3.6 - front * 4.2][[0, 1, 4].find(moment)]
+	near.global_position = _tamer.global_position + from + Vector3.UP * 2.6
+	near.look_at(_tamer.global_position + Vector3.UP * 1.05)
+	await _photo(title)
+	near.queue_free()
+	_rig.make_current()
 
 
 # --- Il giro da filmare ---------------------------------------------------------------------------

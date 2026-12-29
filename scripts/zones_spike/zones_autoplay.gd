@@ -21,6 +21,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## --no-obstacles li toglie (senza, un colpo di passaggio può romperli), --life-lost=X prova
 ## un'altra parte di vita tolta, --obstacle-kind=0..3 mette solo quel tipo (ZonesObstacleData.Kind)
 ## e --freed=N chiude dopo N roccaforti libere.
+## Con --riders in sella va a turno su tutti, e ogni tanto cambia in corsa (senza, sempre sul primo).
 ## Con --offers la squadra è quella offerta: il primo di --squad, poi sempre a caso.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
@@ -60,6 +61,8 @@ const FOG_WAIT: float = 44.0
 ## Quanto lontano aspetta la fine della guerra fra corrotti.
 const WAR_WAIT: float = 27.0
 const MOUNT_EVERY: float = 1.0
+## Con --riders, dopo tanti secondi in sella passa a un altro.
+const RIDER_SECONDS: float = 6.0
 ## Dopo tanti secondi accanto a un'attività non finita se ne va.
 const ERRAND_PATIENCE: float = 60.0
 
@@ -70,6 +73,10 @@ const PAW_KEEP: float = 1.5
 ## Oltre questi avvisi in fila la partita automatica dice quali sono.
 const ONE_PIECE: Array[String] = ["All-Out e domatore", "luogo e righe", "domatore e riserva"]
 const LONG_QUEUE: int = 4
+var _bard_watch: BardWatch
+var _all_ride: bool = false
+var _rider: int = -1
+var _rode: float = 0.0
 var _most_waiting: int = 0
 var _most_notices: int = 0
 var _hud_clashes: int = 0
@@ -194,6 +201,9 @@ func _ready() -> void:
 	if _first != null:
 		_watch_first()
 	get_tree().process_frame.connect(_watch_hud)
+	_bard_watch = BardWatch.new()
+	add_child(_bard_watch)
+	_bard_watch.setup($Main)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--stroll":
 			_stroll = true
@@ -207,6 +217,9 @@ func _ready() -> void:
 		elif arg == "--sleepy":
 			# Come se la vena del sonno fosse già spezzata.
 			_sleepy = true
+		elif arg == "--riders":
+			_all_ride = true
+			get_tree().process_frame.connect(_change_rider)
 		elif arg == "--frames":
 			get_tree().process_frame.connect(_watch_frame)
 		elif arg.begins_with("--skip-to="):
@@ -478,7 +491,7 @@ func _walk(delta: float, can_move: bool) -> void:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
-				_tap(KEY_1)
+				_tap(_rider_key())
 		var bell: ZonesTricks.Site = _tricks.site_of(StrongholdData.Landmark.TOWER)
 		_bell_wait -= delta
 		if bell != null and away <= 0.0 and bell.index == _target and bell.left <= 0.0 and _guardian_at == Vector2.INF:
@@ -507,7 +520,7 @@ func _walk(delta: float, can_move: bool) -> void:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
-				_tap(KEY_1)
+				_tap(_rider_key())
 	var chased: ZonesWar.March = _chased()
 	if _war._inside < 0 and chased != null and followed == null:
 		# Va dove saranno quando li raggiunge.
@@ -519,7 +532,7 @@ func _walk(delta: float, can_move: bool) -> void:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
-				_tap(KEY_1)
+				_tap(_rider_key())
 	var prize: int = _wanted_prize()
 	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0 and _errand < 0:
 		_log("l'orologio salta a %.0f s" % _skip_to)
@@ -567,7 +580,7 @@ func _walk(delta: float, can_move: bool) -> void:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
-				_tap(KEY_1)
+				_tap(_rider_key())
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]
 	var fallen: Array = _fallen_in_field()
@@ -639,7 +652,7 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		_mount_wait -= delta
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
-			_tap(KEY_1)
+			_tap(_rider_key())
 	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM, ZonesEventData.Kind.COLOSSUS] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
@@ -652,7 +665,7 @@ func _rare_goal(show: ZonesEvents.Show, delta: float) -> Vector2:
 		_mount_wait -= delta
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
-			_tap(KEY_1)
+			_tap(_rider_key())
 	if show.phase == ZonesEvents.Phase.CALLING:
 		_rare_meet = show.at
 	var far: float = _tamer_pos.distance_to(show.at)
@@ -823,6 +836,8 @@ func _report() -> void:
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("INTERFACCIA  avvisi insieme al massimo %d, in fila al massimo %d, zone che si toccano %d volte %s" % [_most_notices, _most_waiting, _hud_clashes, _clashed if _hud_clashes > 0 else ""])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
+	for line: String in _bard_watch.told():
+		_log(line)
 
 
 # Il punto più vicino fuori dall'area che sta per colpire, senza uscire dalla battaglia.
@@ -891,6 +906,23 @@ func _watch_hud() -> void:
 				_log("INTERFACCIA  si toccano %s: %s %s (%s)" % [pair, rects[names[a]], rects[names[b]], center.shown().title if center.shown() != null else "niente al centro"])
 			_clashed[pair] = _clashed.get(pair, 0) + 1
 	_touching = touching
+
+
+# Il tasto di chi lo porta: il primo, o con --riders uno a turno.
+func _rider_key() -> Key:
+	if _all_ride:
+		_rider = (_rider + 1) % maxi(_field.size(), 1)
+	return KEY_1 + maxi(_rider, 0) as Key
+
+
+# Mai a gioco fermo o mentre il bot sta scegliendo qualcosa: lì lo stesso tasto prende una carta, o torna indietro.
+func _change_rider() -> void:
+	if _ride._busy or _busy or _ride._sim_speed <= 0.0:
+		return
+	_rode = _rode + get_process_delta_time() if _ride.mounted() >= 0 else 0.0
+	if _rode > RIDER_SECONDS:
+		_rode = 0.0
+		_tap(_rider_key())
 
 
 # Quanto è durato davvero ogni fotogramma (solo i conti: senza schermo non si disegna).
