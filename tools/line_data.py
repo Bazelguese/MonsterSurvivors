@@ -461,7 +461,7 @@ LINES = {
         zone="PERIMETER",
         own=dict(radius=0.5, move_speed=9.0, base_attack_kind="PROJECTILE", base_damage=5.0, base_attack_interval=1.3,
                  power=4, attack_speed=3, cooldown=2, area=4, reach=3, movement=4, life=3, defense=2, magic_defense=2, growth_main_a=0, growth_main_b=3),
-        gauge=dict(display_name="Corna", unit="punta", fill="CLOCK", maximums=(3, 5, 8), seconds_each=6.0),
+        gauge=dict(display_name="Corna", unit="punta", shown_as="TIPS", fill="CLOCK", maximums=(3, 5, 8), seconds_each=6.0),
         attack_sheet="moss_tuft",
         stages=[
             dict(name="Muschietto", face=(28, 24, 128, 124), size=1.1, saddle=(0.62, 0.55), behavior="PATROL_EDGE",
@@ -491,7 +491,7 @@ LINES = {
         zone="FIELD",
         own=dict(radius=0.45, move_speed=15.0, base_attack_kind="SPARK", base_damage=2.5, base_attack_interval=0.6, base_attack_range=4.5, base_attack_radius=0.6, base_attack_bounces=3,
                  power=3, attack_speed=5, cooldown=3, area=2, reach=2, movement=5, life=2, defense=1, magic_defense=3, growth_main_a=1, growth_main_b=5),
-        gauge=dict(display_name="Pelo", unit="scossa", fill="BRUSH", maximums=(25, 25, 25), seconds_each=3.0, radius=0.35),
+        gauge=dict(display_name="Pelo", unit="scossa", shown_as="SPARKS", fill="BRUSH", maximums=(25, 25, 25), seconds_each=3.0, radius=0.35),
         attack_sheet="static_spark",
         stages=[
             dict(name="Scossetto", face=(22, 76, 118, 104), size=0.9, saddle=(0.50, 0.50), behavior="ZIGZAG",
@@ -539,7 +539,7 @@ LINES = {
         late=[("fire/flare", 3), ("body/rend", 3)],
         goals=[("air/downdraft", "ENEMIES_TERRIFIED", 150, "nemici spaventati"),
                ("fire/wildfire", "RING_BURNED", 150, "nemici accesi con Corona Dash", dict(stage=3))],
-        duel=dict(display_name="collare", maximum=1, move_damage_per_notch=0.4, gain_struck=1, shuts_after=1, holds_help=True, moves=[("signatures/frill_fright", 1)]),
+        duel=dict(display_name="collare", one_name="collare aperto", none_text="collare chiuso", maximum=1, move_damage_per_notch=0.4, gain_struck=1, shuts_after=1, holds_help=True, moves=[("signatures/frill_fright", 1)]),
         enemies=("Clamidosauro corrotto", ["air/headwind", "body/whiplash"]),
         eyes=[[(0.640, 0.195, 0.045)], [(0.380, 0.330, 0.045), (0.225, 0.340, 0.022)], [(0.375, 0.360, 0.020)]],
     ),
@@ -634,7 +634,7 @@ def monster_file(file, line):
         if "seeds" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else ('NONE', 'TIPS', 'SPARKS').index(v) if k == 'shown_as' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]

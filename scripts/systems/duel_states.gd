@@ -286,9 +286,10 @@ func extend_all() -> void:
 
 ## Gli stati che ci sono ricominciano da capo: durata intera, e chi aveva già agito agisce
 ## ancora (Mangia tutto). Lo stordito no.
-func start_over() -> void:
+## only = solo questi (vuoto = tutti).
+func start_over(only: Array[int] = []) -> void:
 	for state: int in NAMES:
-		if state == STUNNED or not has(state):
+		if state == STUNNED or not has(state) or not only.is_empty() and not only.has(state):
 			continue
 		_extended.erase(state)
 		match state:

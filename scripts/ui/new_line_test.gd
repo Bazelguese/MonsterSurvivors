@@ -95,10 +95,15 @@ func _test_dati() -> void:
 			_check(move.duel != null and move.character != null and move.trains >= 0 and move.skeletons != 0 and move.vfx_sheet != null and move.duel.hit_sheet != null or move.duel != null and not move.duel.strikes() and move.vfx_sheet != null, "%s: duello, carattere, statistica e disegni" % move.display_name, [move.duel, move.character, move.trains, move.skeletons, move.vfx_sheet, move.duel.hit_sheet])
 			print("      %s" % TechniqueInfo.describe(move))
 	_check((_line.base_attack_vfx_sheet != null or _line.base_attack_kind == MonsterData.BaseAttack.PROJECTILE) and _line.stages.all(func(stage: StageData) -> bool: return stage.rig != ""), "l'attacco base ha il suo disegno e i tre corpi hanno le ossa")
-	_check(_line.passives.size() == 2 and _line.hidden_passive != null and _line.gauge != null, "due passive, quella nascosta, e la sua riserva")
+	_check(_line.passives.size() == 2 and _line.hidden_passive != null and (_line.gauge != null or not _has_gauge()), "due passive, quella nascosta, e la sua riserva")
 
 
 # --- Aiuti ---
+
+## Quasi tutte le linee nuove hanno una riserva; chi non ce l'ha lo dice qui.
+func _has_gauge() -> bool:
+	return true
+
 
 ## Un attacco base della linea in prova, da sé.
 func _base() -> void:
@@ -173,3 +178,8 @@ func _fresh_growth() -> EvolutionSystem:
 	evolution._progress.fill(0)
 	evolution.process_mode = Node.PROCESS_MODE_INHERIT
 	return evolution
+
+
+# Lascia sul nemico i il segno di un elemento, come farebbe un compagno.
+func _leave_mark(i: int, element: String) -> void:
+	_horde._mark_from(i, _horde._type_index[load("res://data/types/%s.tres" % element)], AttackInfo.new())

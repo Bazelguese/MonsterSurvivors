@@ -143,6 +143,7 @@ stage = 3
 script = ExtResource("gauge_script")
 display_name = "Pelo"
 unit = "scossa"
+shown_as = 2
 fill = 9
 maximums = PackedInt32Array(25, 25, 25)
 seconds_each = 3.0

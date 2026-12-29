@@ -28,6 +28,10 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SC
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
 @export var unit: String = ""
+## Come si vede sul mostro mentre si gioca (SignView): una luce per punta sopra la testa, o le
+## scosse che gli corrono addosso, tante quanto è pieno.
+enum Shown { NONE, TIPS, SPARKS }
+@export var shown_as: Shown = Shown.NONE
 @export var fill: Fill = Fill.NEAR_BURNING
 ## I semi: le mosse di un elemento ne lasciano sui nemici (leone).
 @export var seeds: SeedData
@@ -101,4 +105,6 @@ func maximum_at(stage: int) -> int:
 
 ## Quanto ce n'è, da leggere: "7/10".
 static func text(value: float, maximum: float) -> String:
+	if maximum <= 1.0:  # una cosa che c'è o non c'è: il collare
+		return "aperto" if value > 0.5 else "chiuso"
 	return "%d/%d" % [floori(value + 0.001), roundi(maximum)]

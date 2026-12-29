@@ -7,6 +7,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "collare"
+one_name = "collare aperto"
+none_text = "collare chiuso"
 maximum = 1
 move_damage_per_notch = 0.4
 gain_struck = 1

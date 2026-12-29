@@ -9,6 +9,8 @@ extends RefCounted
 const TELL_STEP: float = 0.05
 ## Quanto deve scendere, in parte del massimo, perché riempirsi conti di nuovo.
 const REARM_SHARE: float = 0.5
+## Quante punte servono perché il fulmine del cervo sia lungo (l'impresa).
+const LONG_BOLT: int = 5
 
 ## Chi brucia adesso, e quanto (lo dice l'orda, se in campo c'è chi lo vuole sapere).
 var fires: PackedVector2Array = PackedVector2Array()
@@ -349,6 +351,9 @@ func radius_factor(m: int, move: TechniqueData) -> float:
 func picks_of(m: int, move: TechniqueData, held: float) -> int:
 	if move.effect != TechniqueData.Effect.SCATTER or of(m) == null:
 		return 0
+	if move.pick_full > 0:
+		# Hair Trigger: da pick_count a riserva vuota fino a pick_full.
+		return roundi(lerpf(move.pick_count, move.pick_full, clampf(held / maxf(usual(m), 1.0), 0.0, 1.0)))
 	return move.pick_count if move.pick_count > 0 or move.picks == TechniqueData.Picks.AROUND_FLOWERS else floori(held + 0.001)
 
 
@@ -368,6 +373,8 @@ func spent(m: int, slot: int, move: TechniqueData) -> void:
 	_squad._inborn.lends_full(m, slot, move, is_full(m))
 	if paid >= 1.0:
 		_squad.deed_done.emit(&"GAUGE_SPENT", roundi(paid), m)
+	if move.gauge_jumps and paid >= LONG_BOLT:
+		_squad.deed_done.emit(&"LONG_BOLT", 1, m)
 	if paid > 0.0 or move.gauge_spend != 0:
 		if move.gauge_spend < 0 and is_full(m):
 			_squad.deed_done.emit(&"GAUGE_SPENT_FULL", 1, m)
@@ -421,6 +428,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	var times: float = worth(m, move, now, over)
 	var paid: float = price(m, move, now, over)
 	into.picks = picks_of(m, move, now)
+	into.jumps = floori(now + 0.001) if move.gauge_jumps else 0
 	into.is_full = now >= usual(m) - 0.001
 	into.swings = times != 1.0
 	into.returns = move.prey_focus * roundf(now)
@@ -430,6 +438,25 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 		held[[m]] = true
 	held[m] = clampf(now - paid + _fed_by(m, move), 0.0, usual(m) + (move.gauge_over if move.gauge_over_seconds > 0.0 else 0.0 if not held.get([m], false) else maximum(m) - usual(m)))
 	return Vector3(times, 1.0 + move.gauge_area_bonus * full, 1.0 + move.gauge_seconds_bonus * full)
+
+
+## Se in squadra c'è chi ha dei segni da vedere addosso (SignView).
+func wants_signs() -> bool:
+	for m: int in _squad.monsters.size():
+		if _squad._eyes.has_two(m) or of(m) != null and of(m).shown_as != GaugeData.Shown.NONE:
+			return true
+	return false
+
+
+## Le luci addosso a chi si carica: [dove, quanto è grande il disegno, quante, il pelo?].
+func lights() -> Array[Array]:
+	var out: Array[Array] = []
+	for m: int in _squad.monsters.size():
+		var gauge: GaugeData = of(m)
+		if gauge == null or gauge.shown_as == GaugeData.Shown.NONE or _squad._is_out(m) or _squad._is_down(m) or not _squad._scene_spots.is_empty() or not _squad._views[m].visible:
+			continue
+		out.append([_squad._world_positions[m], _squad.monsters[m].stages[_squad._stage[m]].sprite_size, floori(value(m) + 0.001), share(m), gauge.shown_as, _squad._leap_lift[m]])
+	return out
 
 
 ## Dove andrebbe adesso Heatseeker, lanciata da from (INF = non brucia nessuno).

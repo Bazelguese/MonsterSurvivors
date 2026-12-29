@@ -907,7 +907,8 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				return [[_one(_single_target(near, move.hit_radius)), near]]
 			return [[_in_area(circle, _tamer_pos, _tamer_pos, size), _tamer_pos]]
 		TechniqueData.Effect.SCATTER:
-			return [[PackedInt32Array(HordePicks.of(move).chosen(self, _tamer_pos).keys()), _tamer_pos]]
+			var middle: Vector2 = from if move.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			return [[PackedInt32Array(HordePicks.of(move).chosen(self, middle).keys()), middle]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
 			var center: Vector2 = _tamer_pos if move.follows_tamer and move.effect == TechniqueData.Effect.BOLT_RAIN else a

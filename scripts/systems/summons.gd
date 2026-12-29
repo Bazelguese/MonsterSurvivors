@@ -34,6 +34,8 @@ signal tamer_life_cost_requested(fraction: float)
 signal summon_born(at: Vector2, radius: float, color: Color)
 ## Quante creature ci sono in campo (per l'overlay e le prove).
 signal summons_changed(count: int)
+## Dove sono adesso, e di che evocazione è ognuna (Strofina tutto).
+signal summons_moved(positions: PackedVector2Array, groups: PackedInt64Array)
 
 ## Numeri per istanza nel buffer del corpo: 12 di posizione/forma, 4 di
 ## colore (la tinta), 4 di dato extra (colore del contorno, quanto si accende).
@@ -124,6 +126,7 @@ var _groups: Array[SummonGroup] = []
 var _next_group: int = 0
 # Le creature, una per indice (array di dati, come l'orda).
 var _group: Array[SummonGroup] = []
+var _was_told: bool = false
 var _pos: PackedVector2Array = PackedVector2Array()
 ## Dove sta quando non ha prede, rispetto al centro della caccia.
 var _spot: PackedVector2Array = PackedVector2Array()
@@ -183,6 +186,12 @@ func step(sim_delta: float) -> void:
 	if _pos.size() != _last_count:
 		_last_count = _pos.size()
 		summons_changed.emit(_last_count)
+	if not _pos.is_empty() or _was_told:
+		_was_told = not _pos.is_empty()
+		var owners: PackedInt64Array = PackedInt64Array()
+		for creature: SummonGroup in _group:
+			owners.append(creature.get_instance_id())
+		summons_moved.emit(_pos, owners)
 
 
 ## Da collegare al segnale summon_requested del combattimento: un'evocazione

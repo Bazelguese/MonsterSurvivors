@@ -138,6 +138,7 @@ goal_text = "nemici indeboliti"
 script = ExtResource("gauge_script")
 display_name = "Corna"
 unit = "punta"
+shown_as = 1
 fill = 3
 maximums = PackedInt32Array(3, 5, 8)
 seconds_each = 6.0

@@ -173,6 +173,10 @@ var _helped: PackedInt32Array = PackedInt32Array()
 var _lost_hits: Dictionary = {}
 
 
+## Chi sta finendo il suo intervento adesso (-1 = nessuno).
+var settler: int = -1
+
+
 func _init(system: DuelSystem, duel_moves: DuelMoves, fighters: int) -> void:
 	duel = system
 	moves = duel_moves
@@ -247,7 +251,7 @@ func can(fighter: int) -> bool:
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
 func is_able(fighter: int) -> bool:
-	return duel._targetable(fighter) and not moves.latched.has(fighter) and not moves.raging.has(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
+	return duel._targetable(fighter) and not moves.lines.holds_help(fighter) and not moves.latched.has(fighter) and not moves.raging.has(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
 
 
 # Vero se la mossa serve solo ad attaccare: nel turno del boss resta spenta.
@@ -1082,6 +1086,12 @@ func has_ending() -> bool:
 
 ## Finiti i colpi: danno al boss, segno, stati, cure e quello che resta.
 func settle() -> void:
+	settler = plan.fighter
+	_settle_now()
+	settler = -1
+
+
+func _settle_now() -> void:
 	# I danni che tornano a ogni attacco, lasciati da un intervento di prima.
 	for item: Dictionary in turn_damages.duplicate():
 		_strike(item["plan"], item["damage"])

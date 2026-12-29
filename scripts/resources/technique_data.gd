@@ -1588,6 +1588,9 @@ func landing_seconds(origin: Vector2, target: Vector2) -> float:
 ## raggio (il primo dalla parte opposta al mostro). Lo usano il combattimento
 ## e AttackEffects, così colpi e disegno stanno negli stessi punti.
 func strike_points(origin: Vector2, a: Vector2, radius: float) -> PackedVector2Array:
+	if second_eye and eye_at.is_finite():
+		# Il secondo occhio: un altro colpo dove guarda lui, fin dove la mossa arriva.
+		return PackedVector2Array([a, origin + (eye_at - origin).limit_length(attack_range)])
 	if split_strikes < 2:
 		return PackedVector2Array([a])
 	var away: Vector2 = a - origin
@@ -1608,6 +1611,9 @@ func line_pieces(a: Vector2, b: Vector2, width: float) -> PackedVector2Array:
 	var reach: Vector2 = b - a
 	var length: float = reach.length()
 	if fan_lines < 2 or length <= 0.0001:
+		if second_eye and eye_at.is_finite() and a.distance_squared_to(eye_at) > 0.0001:
+			# Il secondo getto parte insieme, verso dove guarda l'altro occhio.
+			return PackedVector2Array([a, b, a, a + (eye_at - a).normalized() * length])
 		return PackedVector2Array([a, b])
 	var spread: float = deg_to_rad(fan_degrees)
 	var pieces: PackedVector2Array = PackedVector2Array()

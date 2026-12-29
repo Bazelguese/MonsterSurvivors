@@ -360,7 +360,7 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 		var pieces: PackedVector2Array = PackedVector2Array([a, b])
 		if technique.shape == TechniqueData.Shape.LINE:
 			pieces = technique.line_pieces(a, b, size)
-		elif technique.shape == TechniqueData.Shape.CIRCLE and technique.split_strikes > 1:
+		elif technique.shape == TechniqueData.Shape.CIRCLE and (technique.split_strikes > 1 or technique.second_eye):
 			pieces = PackedVector2Array()
 			for point: Vector2 in technique.strike_points(origin, a, size):
 				pieces.append(point)

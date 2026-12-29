@@ -893,6 +893,7 @@ func on_action_chosen(choice: int) -> void:
 	var asks: bool = data.needs_target() if data != null else _passives.can_carry(_actor) if _is_dig(fighter, choice) else _choice_family(fighter, choice) == DuelConfig.Family.DEFENSE
 	if asks and data != null and data.strikes():
 		asks = _moves.has_target(data)
+	asks = asks or _passives.picks_eye(_actor, choice)
 	if _asks_entrant(data):
 		_swap_choice = choice
 		_entrants = _bench.rows(null)
@@ -948,6 +949,7 @@ func _launch(choice: int, target: int) -> void:
 		_rest[Vector2i(_actor, choice)] = _round + _stats.rest_rounds(_actor)
 	_choice = choice
 	_choice_target = target
+	_lines.act_begins(_actor)
 	if leaves_after(data) and _follower < 0:
 		_follower = _bench.ready()[0]
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
@@ -968,7 +970,8 @@ func _launch(choice: int, target: int) -> void:
 	if _under[_actor] == 1:
 		_under[_actor] = 0
 		fighter_dug.emit(_actor, false)
-	_confirm(choice, _perform.bind(choice, target), target)
+	# Il secondo occhio non è una mossa di sostegno: la scena guarda il colpo.
+	_confirm(choice, _perform.bind(choice, target), -1 if _passives.picks_eye(_actor, choice) else target)
 
 
 # Il mostro si carica (se c'è una scena che lo mostra), poi il colpo parte.
@@ -1031,7 +1034,7 @@ func _next_in_action() -> void:
 		_stats.begin_time(_doubled_share)
 		_doubled_share = 1.0
 		_relics.repeat_starts(_repeats == 0)
-		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
+		_confirm(_choice, _perform.bind(_choice, _choice_target), -1 if _passives.picks_eye(_actor, _choice) else _choice_target)
 		return
 	_stats.begin_time(1.0)
 	_relics.move_ended()
@@ -1059,6 +1062,9 @@ func _next_in_action() -> void:
 	_fruits.moved(_actor)
 	# Calamita: chi ha già agito gli tira un attacco base, uno dopo l'altro.
 	var pulled: int = _reactions.next_pulled()
+	if pulled < 0:
+		# Fischio d'inizio: chi ha mandato a terra il boss ha chiamato i compagni.
+		pulled = _passives.next_called()
 	if pulled >= 0:
 		if _puller < 0:
 			_puller = _actor
@@ -1097,6 +1103,7 @@ func _next_in_action() -> void:
 		return
 	if _actor < _acted.size():
 		_class.action_done(_actor)
+		_lines.acted(_actor, _passives.rubs(_actor))
 		_acted[_actor] = 1
 		_fruits.acted(_actor)
 		if _action_back:
@@ -1182,13 +1189,19 @@ func _base_attack(free: bool) -> void:
 	_moves.discharge(hits)
 	_reactions.flayed(hits)
 	_emit_states()
-	_mark_or_react(_fruits.mark_element(_actor), false)
+	var dirty: bool = _states.distinct() > 0
+	var triggers: bool = _passives.triggers(_actor)
+	if triggers:
+		_reactions.casting(_actor, 0, null, false, false)
+	_mark_or_react(_fruits.mark_element(_actor), triggers)
 	_reactions.blow_over()
 	emit_boss_hp()
 	if is_over():
 		return
 	if burns:
 		_passives.leave_burn(_actor, _stats.affinity(_actor))
+	if dirty:
+		_passives.raise_stakes(_actor)
 	_fruits.struck(_actor, damage, free)
 	if is_over():
 		return
@@ -1284,6 +1297,9 @@ func all_out_damage() -> int:
 	var multiplier: float = _reactions.passes() * all_out.damage_multiplier * (1.0 + _moves.open_bonus(false, true, false) if config.move_versions else _vulnerable_multiplier() * _boost_multiplier())
 	if _down:
 		multiplier *= all_out.downed_multiplier
+	# Capobanda: è una mossa di un elemento.
+	if _passives.leads() != null:
+		multiplier *= _moves.type_multiplier(_passives.leads())
 	return roundi(sum * multiplier)
 
 
@@ -1295,6 +1311,9 @@ func _land_all_out(damage: int) -> void:
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
 		_end(true)
+		return
+	_passives.all_out_landed()
+	if is_over():
 		return
 	if config.counts_actions():
 		return
@@ -1667,8 +1686,9 @@ func _offer() -> void:
 		var matchup: int = _matchup(element) if hits_boss else 0
 		matchups.append(maxi(matchup, 0) if (data != null and _moves.pierces_now(_actor, data)) or (choice == 0 and _fruits.pierces(_actor)) else matchup)
 		affordable.append(1 if usable else 0)
-		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
-		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
+		var reacts: bool = choice > 0 or _passives.triggers(_actor)
+		var reaction: ReactionData = _reaction_with_mark(element) if reacts and hits_boss and not _orders.changes_element(data) else null
+		var other: ReactionData = _reaction_with(_second_mark, element) if reacts and hits_boss and not _orders.changes_element(data) else null
 		reactions.append(" e ".join([reaction, other].filter(func(one: ReactionData) -> bool: return one != null).map(func(one: ReactionData) -> String: return one.display_name)))
 		cards.append(reaction_cards(element, _actor) if reaction != null or other != null else PackedStringArray())
 		notes.append(_row_note(fighter, choice, cast))
@@ -2106,6 +2126,8 @@ func _emit_line(fighter: int) -> void:
 	var line: DuelLineData = _lines.line(fighter)
 	if line != null:
 		fighter_line_changed.emit(fighter, line.display_name, _lines.value(fighter), _lines.maximum(fighter))
+		if line.holds_help:
+			_passives.tell_tags()
 
 
 func _end(won: bool) -> void:
@@ -2613,7 +2635,7 @@ func _offer_help() -> void:
 
 ## Quanto vale l'intervento del mostro: di meno se nel round ha già agito.
 func help_factor(fighter: int) -> float:
-	return _fruits.help_share(fighter, _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 else 1.0)
+	return _fruits.help_share(fighter, _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 and not _passives.guards_whole(fighter) else 1.0)
 
 
 func _emit_interveners() -> void:
@@ -3259,21 +3281,24 @@ func _offer_targets(fighter: DuelFighter, choice: int) -> void:
 	var usable: PackedByteArray = PackedByteArray()
 	for target: int in _setup.fighters.size() + 1:
 		usable.append(1 if _target_usable(fighter, choice, target) else 0)
-	_emit_targets(_actor, choice, usable)
+	_emit_targets(_actor, choice, usable, _passives.picks_eye(_actor, choice))
 
 
 # "Su chi?": il domatore, i mostri, indietro. who = chi sta scegliendo.
-func _emit_targets(who: int, choice: int, usable: PackedByteArray) -> void:
+# eye = il secondo occhio: il posto di chi sceglie è il boss.
+func _emit_targets(who: int, choice: int, usable: PackedByteArray, eye: bool = false) -> void:
 	var names: PackedStringArray = PackedStringArray(["Domatore"])
 	for i: int in _setup.fighters.size():
 		var other: DuelFighter = _setup.fighters[i]
 		var label: String = other.monster.name_at(_stage_now[i] - 1)
 		if is_fighter_down(i):
 			label += " (KO)"
-		names.append(label)
+		names.append("Il boss" if eye and i == who else label)
 	names.append("Indietro")
 	usable.append(1)
 	var aims: PackedInt32Array = PackedInt32Array(range(_setup.fighters.size() + 1))
+	if eye:
+		aims[who + 1] = AIM_BOSS
 	aims.append(AIM_BOSS)
 	choice_aims_offered.emit(aims)
 	support_targets_offered.emit(who, choice, names, usable)
@@ -3286,6 +3311,8 @@ func _target_usable(fighter: DuelFighter, choice: int, target: int) -> bool:
 	if _is_dig(fighter, choice):
 		# Da sola, o con chi deve ancora agire.
 		return target == _actor + 1 or (target > 0 and _passives.is_carriable(target - 1))
+	if _passives.picks_eye(_actor, choice):
+		return target == 0 or not is_fighter_down(target - 1)
 	var data: DuelMoveData = _version(fighter, choice)
 	if data != null:
 		return _moves.target_usable(data, target)
@@ -3587,6 +3614,14 @@ func _add_stagger(amount: float = 1.0) -> void:
 	_add_focus(config.focus_per_knockdown)
 	_moves.boss_fell()
 	_reactions.boss_fell()
+	_passives.felled(_feller())
+
+
+# Chi l'ha appena mandato a terra: chi sta agendo, o chi è intervenuto (-1 = nessuno di loro).
+func _feller() -> int:
+	if _help.settler >= 0:
+		return _help.settler
+	return _actor if _state == _State.ACTING and not _ordering else -1
 
 
 func _set_stagger_part(part: float) -> void:

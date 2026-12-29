@@ -8,6 +8,8 @@ extends Resource
 @export var display_name: String = ""
 ## Lo stesso per una tacca sola, se cambia ("anello" per "anelli").
 @export var one_name: String = ""
+## Quello che si legge su una mossa che le spende, quando non ce n'è nessuna (vuoto = "senza ...").
+@export var none_text: String = ""
 @export var maximum: int = 5
 ## Dallo stadio in cui la linea ce l'ha.
 @export_range(1, 3) var from_stage: int = 1

@@ -172,6 +172,15 @@ var sown: bool = false
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Finiti i nemici la catena torna indietro: dalla seconda volta fa tanta parte del danno (0 = si ferma).
+var chain_return_share: float = 0.0
+## Anche chi prende la catena può reagire (Grilletto facile), e se una reazione c'è stata.
+var chain_reacts: bool = false
+var reacted: bool = false
+## Rincaro: chi ha già uno stato prende anche questi.
+var raises: AttackInfo
+## Porta in giro: gli stati di chi è spinto passano a chi sta dietro, per tanta parte del tempo.
+var carries_states: float = 0.0
 ## Anche se non fa reagire, conta fra i nemici colpiti dalla tecnica (segnale
 ## enemies_struck dell'orda): i fulmini di Stormcatcher dopo il primo, perché
 ## ognuno carica la batteria. Anche un attacco base (senza tecnica) può
@@ -563,6 +572,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.second_target = second_target
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
+	copy.chain_return_share = chain_return_share
 	copy.chain_range = chain_range
 	copy.pin_seconds = pin_seconds
 	copy.hook_seconds = hook_seconds

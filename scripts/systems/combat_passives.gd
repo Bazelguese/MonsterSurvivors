@@ -64,6 +64,8 @@ func advance(sim_delta: float) -> void:
 		if _spare_left[who] <= 0.0:
 			drop_spare(who)
 	_pick_up()
+	if sim_delta > 0.0:
+		_rub(sim_delta)
 	if _frames <= 0:
 		_frames = SPOT_FRAMES
 		_tell_spots()
@@ -209,6 +211,103 @@ func _tell_spots() -> void:
 	if snags != _snags:
 		_snags = snags
 		_combat.snags_changed.emit(snags)
+
+
+# --- Strofina tutto ----------------------------------------------------------
+
+## Ogni quanto una cosa strofinata carica chi la tocca, e quanto è largo il tocco di una creatura.
+const RUB_TICK: float = 0.4
+const CREATURE_TOUCH: float = 0.7
+var _spark: TypeData = load("res://data/types/lightning.tres")
+
+var _creatures: PackedVector2Array = PackedVector2Array()
+var _creature_groups: PackedInt64Array = PackedInt64Array()
+## Le cose già strofinate: chi -> [mostro, secondi di scossa che restano, prossimo tocco].
+var _rubbed: Dictionary[Variant, Array] = {}
+
+
+func saw_creatures(positions: PackedVector2Array, groups: PackedInt64Array) -> void:
+	_creatures = positions
+	_creature_groups = groups
+
+
+# Le cose della squadra, coi loro pezzi: cosa -> [[forma, a, b, misura], ...]. I rovi di uno stesso
+# mostro, e i pezzi di una stessa mossa, sono una cosa sola.
+func _things() -> Dictionary[Variant, Array]:
+	var out: Dictionary[Variant, Array] = {}
+	var add: Callable = func(key: Variant, piece: Array) -> void:
+		if not out.has(key):
+			out[key] = []
+		(out[key] as Array).append(piece)
+	for burn: Array in _combat._burns:
+		var hit: AttackInfo = burn[3]
+		if hit.source >= 0:
+			add.call([hit.source, hit.technique], [burn[7], burn[0], burn[1], burn[2]])
+	for area: CombatSystem.LivingArea in _combat._living:
+		add.call(area, [area.shape, area.a, area.b, area.size])
+	for trap: Array in _combat._traps:
+		add.call(Vector3(trap[0].x, trap[0].y, 1.0), [TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1]])
+	for wire: Array in _combat._wires:
+		add.call(Vector4(wire[0].x, wire[0].y, wire[1].x, wire[1].y), [TechniqueData.Shape.LINE, wire[0], wire[1], wire[2]])
+	for spring: CombatSystem.Spring in _combat._springs:
+		add.call(spring, [TechniqueData.Shape.CIRCLE, spring.center, spring.center, spring.radius])
+	for barrier: CombatSystem.Barrier in _combat._barriers:
+		if barrier.small:
+			continue
+		var info: BarrierInfo = barrier.info
+		if info.ring:
+			add.call(barrier, [TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius + info.thickness])
+		else:
+			var ends: PackedVector2Array = info.ends()
+			add.call(barrier, [TechniqueData.Shape.LINE, ends[0], ends[1], info.thickness * 2.0])
+	for k: int in _creatures.size():
+		add.call(_creature_groups[k], [TechniqueData.Shape.CIRCLE, _creatures[k], _creatures[k], CREATURE_TOUCH])
+	return out
+
+
+# Chi ha la passiva passa sopra una cosa della squadra: il pelo si carica, e per un po' chi la tocca
+# resta carico. Una volta per cosa.
+func _rub(sim_delta: float) -> void:
+	if not _anyone(Effect.RUBS_ALL):
+		_rubbed.clear()
+		return
+	var things: Dictionary[Variant, Array] = _things()
+	for key: Variant in _rubbed.keys():
+		if not things.has(key):
+			_rubbed.erase(key)
+	for m: int in _passives.size():
+		var rubs: PassiveData = with(m, Effect.RUBS_ALL)
+		if rubs == null or m >= _combat._monster_positions.size():
+			continue
+		var at: Vector2 = _combat._monster_positions[m]
+		for key: Variant in things:
+			if not _rubbed.has(key) and (things[key] as Array).any(func(piece: Array) -> bool: return _reaches(piece, at, rubs.radius)):
+				_rubbed[key] = [m, rubs.seconds, 0.0]
+				_combat.thing_rubbed.emit(m, rubs.count)
+	for key: Variant in _rubbed:
+		var rub: Array = _rubbed[key]
+		if rub[1] <= 0.0:
+			continue
+		rub[1] -= sim_delta
+		rub[2] -= sim_delta
+		if rub[2] > 0.0 or with(rub[0], Effect.RUBS_ALL) == null:
+			continue
+		rub[2] = RUB_TICK
+		for piece: Array in things[key]:
+			var shock: AttackInfo = AttackInfo.new(0.0, _spark, false)
+			shock.source = rub[0]
+			shock.leaves_mark = false
+			shock.lend_state(_spark, 1.0)
+			_combat.area_damage_requested.emit(piece[0], piece[1], piece[2], piece[3], shock)
+
+
+# Se at tocca quel pezzo di campo, con un margine.
+static func _reaches(piece: Array, at: Vector2, margin: float) -> bool:
+	if piece[0] == TechniqueData.Shape.LINE:
+		return Geometry2D.get_closest_point_to_segment(at, piece[1], piece[2]).distance_to(at) <= (piece[3] as float) * 0.5 + margin
+	if piece[0] == TechniqueData.Shape.CONE:
+		return (piece[1] as Vector2).lerp(piece[2], 0.5).distance_to(at) <= (piece[1] as Vector2).distance_to(piece[2]) * CONE_REACH + margin
+	return (piece[1] as Vector2).distance_to(at) <= (piece[3] as float) + margin
 
 
 # --- Attaccaticcio -----------------------------------------------------------
