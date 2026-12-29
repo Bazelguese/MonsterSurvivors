@@ -115,6 +115,7 @@ func advance(seconds: float) -> void:
 	_choir.advance(seconds)
 	_at = _choir.position_in_movement()
 	if _sound != null:
+		_sound.flight = flight
 		_sound.follow()
 	_voices.blow(_at if _real() == TURN_MOVE and is_striking() else -1.0, _target, seconds)
 	_voices.advance(seconds)

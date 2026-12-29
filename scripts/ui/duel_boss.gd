@@ -75,6 +75,8 @@ var _passing: Blow
 class Blow:
 	var starts: float = 0.0
 	var lands: float = 0.0
+	## Da quando scatta a quando arriva addosso (da vicino 0).
+	var flight: float = 0.0
 	var side: String = ""
 
 
@@ -539,6 +541,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
 		blow.lands = impact if STRIKES.has(_kind) else impact - (_body.voice_seconds if uses_voice() else ahead * _body.cast_share)
+		blow.flight = impact - blow.lands
 		blow.starts = free_at
 		blow.side = side
 		_blows.append(blow)
@@ -555,6 +558,7 @@ func _strike(blow: Blow) -> void:
 	if STRIKES.has(_kind):
 		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
 	else:
+		_model.flight = blow.flight
 		_model.cast_at(_landing(), seconds)
 
 

@@ -101,6 +101,7 @@ at = 0.0
 sound = ExtResource("stare")
 quieter = 0.0
 lands = 1.5
+arrives = true
 
 [sub_resource type="Resource" id="cue_10"]
 script = ExtResource("2")
@@ -109,6 +110,7 @@ at = 0.0
 sound = ExtResource("own")
 quieter = 0.0
 lands = 2.5
+arrives = true
 
 [sub_resource type="Resource" id="cue_11"]
 script = ExtResource("2")

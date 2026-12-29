@@ -620,11 +620,12 @@ SOUNDS = {
 }
 
 # In quale movimento (col corpo o col volto), a che secondo, che suono, di quanto più piano. Un quinto numero = il secondo
-# del suono in cui arriva il colpo: allora batte col colpo vero, comunque sia partito il movimento.
+# del suono in cui arriva il colpo: allora batte col colpo vero, comunque sia partito il movimento; con True batte quando
+# il colpo arriva addosso, non quando scatta.
 CUES = [
     ("twitch", 0.45, "glance", 6), ("glance", 0.3, "glance", 5), ("ready_embrace", 0.0, "poise", 0), ("ready_plunge", 0.0, "poise", 2), ("ready_scythe", 0.0, "poise", 3),
     ("embrace", 0.0, "embrace", 0, 1.25), ("turn", 0.0, "gust_in", 0, 1.16), ("turn", 1.2, "gust_out", 0), ("breath", 0.0, "gust_in", 0, 1.16), 
-    ("stare", 0.0, "stare", 0, 1.5), ("voice", 0.0, "own", 0, 2.5), ("hit", 0.0, "hurt", 0),
+    ("stare", 0.0, "stare", 0, 1.5, True), ("voice", 0.0, "own", 0, 2.5, True), ("hit", 0.0, "hurt", 0),
     ("fall", 0.0, "hurt", 2), ("fall", 0.2, "drop", 0), ("rise", 0.1, "gather", 0), ("gets_up", 0.1, "gather", 0),
     ("split", 0.45, "swallow", 0), ("split", 1.72, "rip", 0), ("split", 4.6, "turned", 0), ("split", 6.35, "scream", 0),
     ("die", 0.0, "last", 0), ("die", 5.8, "drop", 1), ("die_face", 0.3, "last", 0), ("die_face", 6.3, "drop", 0),
@@ -649,7 +650,7 @@ def write_data():
            '[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="3"]']
     out += ['[ext_resource type="Resource" path="res://data/sounds/choir_%s.tres" id="%s"]' % (s, s) for s in used]
     for k, (move, at, sound, down, *lands) in enumerate(CUES):
-        out += ["", '[sub_resource type="Resource" id="cue_%d"]' % k, 'script = ExtResource("2")', 'movement = &"%s"' % move, "at = %s" % at, 'sound = ExtResource("%s")' % sound, "quieter = %s" % float(down)] + ["lands = %s" % x for x in lands]
+        out += ["", '[sub_resource type="Resource" id="cue_%d"]' % k, 'script = ExtResource("2")', 'movement = &"%s"' % move, "at = %s" % at, 'sound = ExtResource("%s")' % sound, "quieter = %s" % float(down)] + ["lands = %s" % x for x in lands[:1]] + ["arrives = true" for _x in lands[1:]]
     out += ["", "[resource]", 'script = ExtResource("1")', 'cues = Array[ExtResource("2")]([%s])' % ", ".join('SubResource("cue_%d")' % k for k in range(len(CUES))),
             'murmur = ExtResource("murmur")', 'whisper = ExtResource("whisper")', 'drag = ExtResource("drag")', 'songs = Array[ExtResource("3")]([ExtResource("canon_1"), ExtResource("canon_2"), ExtResource("canon_3")])',
             "murmurs = Dictionary[StringName, float]({\n%s\n})" % ",\n".join('&"%s": %s' % kv for kv in MURMURS.items()), ""]

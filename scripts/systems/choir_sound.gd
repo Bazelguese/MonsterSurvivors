@@ -11,6 +11,8 @@ signal wanted(sound: SoundData, pitch: float, quieter: float, from: float)
 signal held(sound: SoundData, level: float)
 
 var config: ChoirSoundConfig
+## Quanto ci mette il colpo ad arrivare, da quando scatta.
+var flight: float = 0.0
 var _choir: ChoirModel
 var _movement: StringName
 var _at: float = 0.0
@@ -63,7 +65,7 @@ func follow() -> void:
 
 # Parte quando manca al colpo quanto manca al suo colpo; se è già più tardi, da più avanti.
 func _beat_with(cue: ChoirCue) -> void:
-	var left: float = _choir.next_hit_in() * _pitch()
+	var left: float = (_choir.next_hit_in() + (flight if cue.arrives else 0.0)) * _pitch()
 	if _tied.has(cue) or left > cue.lands:
 		return
 	_tied.append(cue)

@@ -141,6 +141,8 @@ var _flat_turns: Dictionary[String, Basis] = {}
 ## Vero se la mano va proprio sul punto dato, qualunque strada faccia il gesto: nella tana, dove il corpo
 ## le si mette davanti da solo.
 var exact: bool = false
+## Da lontano: quanti secondi passano da quando il colpo scatta a quando arriva. Lo dice chi lo fa attaccare.
+var flight: float = 0.0
 ## Il duello è finito: le sue voci tacciono.
 var quiet: bool = false
 ## Da fermo ogni tanto fa un gesto; in una scena no, i gesti li decide la regia.

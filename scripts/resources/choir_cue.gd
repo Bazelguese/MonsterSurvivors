@@ -10,5 +10,7 @@ extends Resource
 ## Il secondo del suono in cui arriva il colpo (-1 = non è un colpo). Allora conta questo, non at: nel duello il
 ## colpo riparte dall'agguato e può metterci più o meno, e il suono comincia da dove serve per battere con lui.
 @export var lands: float = -1.0
+## Vero se batte quando il colpo arriva addosso, non quando parte (BossModel.flight).
+@export var arrives: bool = false
 ## Di quanti dB è più piano che nei suoi dati.
 @export var quieter: float = 0.0

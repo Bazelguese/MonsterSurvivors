@@ -197,7 +197,13 @@ func _check_duel() -> void:
 		var over: Array[bool] = [false]
 		_duel.boss_attack_finished.connect(func() -> void: over[0] = true, CONNECT_ONE_SHOT)
 		var hits: Array[int] = [0]
-		_duel.hit_resolved.connect(func(_h: int, _r: int, _d: int) -> void: hits[0] += 1)
+		# Quando arriva il primo colpo, e quando ci arriva il suono (secondi veri).
+		var beats: Array[float] = [-1.0]
+		var promised: Dictionary[SoundData, float] = {}
+		_stage.boss_voiced.connect(func(sound: SoundData, pitch: float, _q: float, from: float) -> void: promised[sound] = _clock - from / pitch)
+		_duel.hit_resolved.connect(func(_h: int, _r: int, _d: int) -> void:
+			beats[0] = _clock if beats[0] < 0.0 else beats[0]
+			hits[0] += 1)
 		_duel.on_action_chosen(0)
 		var played: bool = false
 		for k: int in 900:
@@ -220,5 +226,9 @@ func _check_duel() -> void:
 		for cue: ChoirCue in NUMBERS.cues:
 			if cue.lands >= 0.0 and cue.movement == move:
 				_check("%s: si sente la sua voce (%s)" % [attack.display_name, cue.sound.caption], counts.has(cue.sound), names)
+				if counts.has(cue.sound) and (cue.arrives or cue.movement == &"embrace"):
+					var pitch: float = NUMBERS.face_pitch if (_model() as ChoirFighter).worn_body() == 1 else 1.0
+					var off: float = promised[cue.sound] + cue.lands / pitch - beats[0]
+					_check("%s: batte quando il colpo arriva" % attack.display_name, absf(off) < 0.1, "%.3f" % off)
 		for sound: SoundData in counts:
 			_check("%s: %s una volta sola" % [attack.display_name, sound.caption], counts[sound] == 1 or NUMBERS.songs.has(sound), "%d" % counts[sound])
