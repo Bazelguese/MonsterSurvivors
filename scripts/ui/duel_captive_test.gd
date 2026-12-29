@@ -189,6 +189,7 @@ func _turn_one(count: int) -> void:
 	_check("%s: la zampa è sulla testa" % called, gap.x < 0.6 and gap.y > -0.3 and gap.y < 0.75, str(gap))
 	await _until_picking()
 	await _settle(50)
+	_reads("%s: la schermata dice che lo tiene" % called, "TIENE IL DOMATORE", "chips")
 	_check("%s: si vedono tutti" % called, range(-1, count).all(func(i: int) -> bool: return _stage.is_seen(i)))
 	_check("%s: gli occhi del boss si vedono" % called, _eyes_seen() >= 1, str(_eyes_seen()))
 	_duel._end_player_turn()

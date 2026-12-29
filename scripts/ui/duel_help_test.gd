@@ -144,7 +144,7 @@ func _check_reading() -> void:
 	await _open(_squad(3))
 	_duel.special_warned.emit(_duel.boss.special, true)
 	await _settle(4)
-	var takes: bool = _duel.boss.special.captures
+	var takes: bool = _hud.state.held
 	_reads("speciale: si carica", "TIENE IL DOMATORE" if takes else "SI CARICA: %s" % _duel.boss.special.display_name, "chips")
 	_reads("speciale: su chi, e come toglierlo", "poi morde · atterralo e lo lascia" if takes else "sul domatore · atterralo e lo perde", "chips")
 	_all_inside("speciale")

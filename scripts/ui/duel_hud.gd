@@ -940,7 +940,6 @@ func on_threat_anchor_changed(at: Vector2) -> void:
 ## Da collegare al segnale special_warned del duello.
 func on_special_warned(attack: BossAttackData, active: bool) -> void:
 	state.special_name = attack.display_name if active else ""
-	state.special_captures = attack.captures
 	# Chi si porta via il domatore si vede: la scritta non serve.
 	if active and not attack.captures:
 		_add_popup("SI CARICA!", TAKEN_COLOR, _boss_popup + Vector2(0.0, 0.1), 84)
@@ -960,7 +959,6 @@ func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 	state.attack_name = attack.display_name
 	state.attack_hits = attack.hit_delays.size()
 	state.attack_special = attack.tamer_life_share > 0.0
-	state.attack_captures = attack.captures
 	_changed()
 
 
@@ -1466,6 +1464,12 @@ func on_target_anchor_changed(at: Vector2) -> void:
 ## guarda. Le scritte su di lui nascono lì sopra.
 func on_front_anchor_changed(at: Vector2) -> void:
 	_speaker_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.24, 0.28, 0.6))
+
+
+## Da collegare al segnale captive_changed della scena.
+func on_captive_changed(held: bool) -> void:
+	state.held = held
+	_changed()
 
 
 ## Da collegare al segnale menu_root_changed della scena: la terra davanti a chi

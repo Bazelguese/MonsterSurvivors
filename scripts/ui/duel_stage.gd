@@ -63,6 +63,8 @@ signal anchors_changed(boss: Vector2, tamer: Vector2)
 signal front_anchor_changed(at: Vector2)
 ## La terra appena davanti a chi si guarda, come front_anchor_changed: da lì nasce il ventaglio.
 signal menu_root_changed(at: Vector2)
+## Il boss tiene il domatore sotto la zampa, o l'ha lasciato (DuelCaptive).
+signal captive_changed(held: bool)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
 ## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
 signal target_anchor_changed(at: Vector2)

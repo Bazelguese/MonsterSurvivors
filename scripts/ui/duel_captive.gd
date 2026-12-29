@@ -35,6 +35,7 @@ func _init(director: DuelStage) -> void:
 ## Un duello nuovo: niente resta di quello di prima.
 func rest() -> void:
 	_on = false
+	stage.captive_changed.emit(false)
 	_slipping = false
 	_seen = false
 	_walks = 0.0
@@ -131,6 +132,7 @@ func _carry_off() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	stage.screen_blinked.emit(config.captive_dark.x, config.captive_dark.y, false)
 	_on = true
+	stage.captive_changed.emit(true)
 	stage.boss_figure().rush = Vector3.ZERO
 	_put(_place)
 	stage.boss_figure().keep_under(BossModel.UNDER, _place, true)
@@ -183,6 +185,7 @@ func release() -> void:
 	_scene += 1
 	stage.screen_blinked.emit(config.captive_dark.x * 0.6, config.captive_dark.y, false)
 	_on = false
+	stage.captive_changed.emit(false)
 	_tamer().under_paw = false
 	_tamer().bow(0.0, 0.0)
 	stage.boss_figure().rush = Vector3.ZERO

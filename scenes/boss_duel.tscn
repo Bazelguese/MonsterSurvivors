@@ -170,6 +170,7 @@ config = ExtResource("settings_data")
 [connection signal="hits_shown" from="DuelStage" to="AttackEffects" method="on_enemies_hit"]
 [connection signal="anchors_changed" from="DuelStage" to="Ui/DuelHud" method="on_anchors_changed"]
 [connection signal="front_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_front_anchor_changed"]
+[connection signal="captive_changed" from="DuelStage" to="Ui/DuelHud" method="on_captive_changed"]
 [connection signal="menu_root_changed" from="DuelStage" to="Ui/DuelHud" method="on_menu_root_changed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="mirror_changed" from="DuelStage" to="AttackEffects" method="on_exact_changed"]
