@@ -14,6 +14,8 @@ const SHADES: int = 160
 ## Quanto è fitta l'ombra all'inizio e in fondo, e quanto è più larga del colpo quando parte.
 const DENSITY: Vector2 = Vector2(0.35, 0.85)
 const SHADE_FROM: float = 1.5
+## Una colonna più larga non è molto più grossa: quanto è larga lo dice l'ombra.
+const COLUMN_MOST: float = 1.35
 ## Pixel per unità.
 const PIXELS: float = 16.0
 
@@ -145,6 +147,11 @@ func draw_fall(one: FruitShots.Shot, frame: float) -> void:
 	_shade(at, shade_of(one), lerpf(DENSITY.x, DENSITY.y, share))
 	var sheet: VfxSheet = one.volley.shot.sheet
 	var grow: float = clampf(one.radius / one.volley.shot.drawn_radius, 0.6, _shots.config.size_most)
+	if sheet.flat:
+		# Un anello: il suo fotogramma largo quanto dove cadrà.
+		var wide: float = width_of(one.volley, one.volley.shot.radius)
+		frame = clampi(roundi(wide / sheet.radius) - 1, 0, sheet.frame_count - 1)
+		grow = wide / (sheet.radius * (frame + 1.0))
 	var high: float = GroundShapes.HEIGHT + height_of(one)
 	_shots.draw_falling(_shots.config.drop_sheet, sheet, TerrainData.ground(_shots.terrain, at, high), high, clampf(grow, 0.8, 1.8), grow, frame, one.row, one.tail > 0.0)
 
@@ -152,7 +159,7 @@ func draw_fall(one: FruitShots.Shot, frame: float) -> void:
 ## La colonna di un raggio dal cielo, accesa da age secondi.
 func draw_column(at: Vector2, wide: float, age: float, row: int) -> void:
 	_shade(at, wide, 0.3)
-	_shots.draw_standing(_shots.config.column_sheet, at, age, row, wide / _shots.config.column_sheet.radius)
+	_shots.draw_standing(_shots.config.column_sheet, at, age, row, minf(wide / _shots.config.column_sheet.radius, COLUMN_MOST))
 
 
 func finish() -> void:

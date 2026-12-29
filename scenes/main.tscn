@@ -1391,4 +1391,5 @@ script = ExtResource("duel_announce")
 [connection signal="monster_replaced" from="Squad" to="FruitPanel" method="on_monster_replaced"]
 [connection signal="monster_stages_changed" from="Squad" to="FruitPanel" method="on_monster_stages_changed"]
 [connection signal="fruits_changed" from="Squad" to="FruitPanel" method="on_fruits_changed"]
+[connection signal="fruits_drawn" from="Squad" to="FruitPanel" method="on_fruits_drawn"]
 [connection signal="choosing_changed" from="TimeSystem" to="FruitPanel" method="on_choosing_changed"]

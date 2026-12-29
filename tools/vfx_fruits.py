@@ -558,11 +558,11 @@ class FruitColumn(Effect):
         high = -frame.py
         lit = (high >= 126.0 * (1.0 - down)) & (high >= 0.0) & (high <= 128.0)
         run = (high / 32.0 + phase) * math.tau
-        half = 15.5 + 1.4 * np.sin(run * 2) + 0.9 * np.sin(run * 3 + 1.0)
+        half = 11.0 + 1.3 * np.sin(run * 2) + 0.9 * np.sin(run * 3 + 1.0)
         side = np.abs(frame.px + 0.8 * np.sin(run + 0.6))
         # In alto si dirada a righe, invece di finire tagliata.
         thin = np.clip((high - 78.0) / 48.0, 0.0, 1.0)
-        for share, step, alpha in ((1.0, 2, 0.75), (0.82, 4, 0.9), (0.55, 5, 1.0), (0.32, 6, 1.0), (0.15, 7, 1.0)):
+        for share, step, alpha in ((1.0, 3, 0.3), (0.78, 4, 0.45), (0.5, 5, 0.6), (0.3, 6, 0.85), (0.14, 7, 1.0)):
             strip = lit & (side <= half * share * (1.0 - 0.45 * thin))
             for level in range(5):
                 part = strip & (thin >= level / 5.0) & (thin < (level + 1) / 5.0 + (0.01 if level == 4 else 0.0))
@@ -572,14 +572,15 @@ class FruitColumn(Effect):
             for n in (0, 1):
                 ring = 14.0 + 9.0 * ((phase + n * 0.5) % 1.0)
                 frame.fill(np.abs(dist - ring) <= 1.3, 5 if n else 4, MAIN, 0.9 * (1.0 - (ring - 14.0) / 9.0))
-            frame.fill(dist <= 16.5, 4)
-            frame.fill(dist <= 12.0, 6)
-            frame.fill(dist <= 7.0, 7)
+            frame.fill(np.abs(dist - 18.0) <= 1.2, 5)
+            frame.fill(dist <= 11.0, 5, MAIN, 0.7)
+            frame.fill(dist <= 7.5, 6)
+            frame.fill(dist <= 4.0, 7)
             for k in range(6):
                 u = (phase + k / 6.0) % 1.0
                 x = -16 + k * 6.4
                 frame.disc(x * (1.0 + 0.4 * u), -2 - 20 * u, 1.6 * (1.0 - u), 6)
-        frame.light += np.where(lit, 0.35 * np.exp(-(frame.px / 13.0) ** 2) * (1.0 - thin), 0.0)
+        frame.light += np.where(lit, 0.22 * np.exp(-(frame.px / 9.0) ** 2) * (1.0 - thin), 0.0)
 
 
 # ---------------------------------------------------------------------------

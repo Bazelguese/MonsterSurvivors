@@ -1163,7 +1163,7 @@ func draw_falling(streak: VfxSheet, sheet: VfxSheet, at: Vector3, high: float, s
 	_write(streak, at, _right, _up, toward, streak_grow, floorf(_anim_time * streak.fps), row)
 	if sheet.flat:
 		# Il terreno a un foglio steso lo aggiunge già il suo shader.
-		_write(sheet, Vector3(at.x, high, at.z), Vector3.RIGHT, Vector3.BACK, Vector3.UP, grow, 2.0, row)
+		_write(sheet, Vector3(at.x, high, at.z), Vector3.RIGHT, Vector3.BACK, Vector3.UP, grow, frame, row)
 	elif upside:
 		_write(sheet, at, _right, -_up, toward, grow, sheet.frame_count * 0.35, row)
 	else:

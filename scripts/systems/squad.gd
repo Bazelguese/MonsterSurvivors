@@ -33,6 +33,8 @@ signal fruit_attack_fired(attack: AttackInfo)
 ## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.
 signal beam_held(monster: int, volley: FruitShots.Volley)
 signal beam_ended(monster: int)
+## Macedonia: i frutti usciti a caso per il prossimo attacco base di monster (vuoto = nessuno).
+signal fruits_drawn(monster: int, fruits: Array[FruitData])
 ## Frutti: chi ha mangiato cosa, un elenco di FruitRecipe.Eaten per mostro.
 signal fruits_changed(fruits: Array)
 ## Un mostro con la scia (lumaca) ha posato un pezzo di scia a terra, da a a b,

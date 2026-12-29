@@ -30,6 +30,8 @@ var _monsters: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 ## Per mostro, i suoi FruitRecipe.Eaten.
 var _eaten: Array = []
+## Per mostro, quelli usciti a caso adesso (Macedonia).
+var _drawn: Dictionary[int, Array] = {}
 var _who: int = 0
 var _page: int = 0
 var _open: bool = false
@@ -166,6 +168,17 @@ func on_fruits_changed(fruits: Array) -> void:
 	_tell()
 
 
+## Da collegare al segnale fruits_drawn della squadra, o del duello.
+func on_fruits_drawn(monster: int, fruits: Array[FruitData]) -> void:
+	_drawn[monster] = fruits
+	_tell()
+
+
+## Che cosa è uscito a caso al mostro che si guarda ("" = niente).
+func drawn_text() -> String:
+	return " e ".join(_drawn.get(_who, []).map(func(fruit: FruitData) -> String: return fruit.display_name))
+
+
 ## Da collegare al segnale choosing_changed del sistema Tempo: nel Focus e quando c'è una scelta
 ## a schermo i tasti sono suoi.
 func on_choosing_changed(active: bool) -> void:
@@ -194,6 +207,8 @@ func _draw_board() -> void:
 	_say(at.x, at.y, data.name_at(_stages[_who] if _who < _stages.size() else 0), tint)
 	_say(at.x + 200.0, at.y, " · ".join(names) if not names.is_empty() else (NOT_YET if data.base_shot == null else "a digiuno"), Color.WHITE)
 	at.y += ROW
+	if drawn_text() != "":
+		_say(at.x + 640.0, at.y, "adesso: " + drawn_text(), tint)
 	_say(at.x, at.y, "%s  (pagina %d di %d, Q la volta)" % [PAGES[_page], _page + 1, page_count()], yellow)
 	for k: int in fruits.size():
 		var fruit: FruitData = fruits[k]
