@@ -40,6 +40,14 @@ static func prepare(piece: GearPieceData) -> void:
 	_shape(piece)
 
 
+## Le parti che si vedono di una casella sola (l'ordine è quello di layers), coi vicini che ha: per misurarle.
+static func shape_of(worn: Array[GearPieceData], layer: int) -> Array:
+	var whole: Array = []
+	whole.resize(Mesh.ARRAY_MAX)
+	_add(whole, worn[layer], worn[layer].shown(_families(worn)), Vector2i.ZERO)
+	return whole
+
+
 ## Fin dove arriva in alto un pezzo, in piedi come l'ha fatto il forno.
 static func top_of(piece: GearPieceData) -> float:
 	var top: float = 0.0
@@ -98,9 +106,7 @@ static func _sew(worn: Array[GearPieceData], scarf: Texture2D) -> Texture2D:
 
 
 static func _build(worn: Array[GearPieceData]) -> ArrayMesh:
-	var names: Array[StringName] = []
-	for slot: int in GearPieceData.Slot.size():
-		names.append(worn[slot + 2].family if worn[slot + 2] != null else &"")
+	var names: Array[StringName] = _families(worn)
 	var whole: Array = []
 	whole.resize(Mesh.ARRAY_MAX)
 	for k: int in worn.size():
@@ -109,6 +115,14 @@ static func _build(worn: Array[GearPieceData]) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole)
 	return mesh
+
+
+# Il set del pezzo in ogni posto.
+static func _families(worn: Array[GearPieceData]) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for slot: int in GearPieceData.Slot.size():
+		out.append(worn[slot + 2].family if worn[slot + 2] != null else &"")
+	return out
 
 
 static func _corner(k: int) -> Vector2i:

@@ -10,11 +10,9 @@ extends Resource
 @export var shots: Array[WardrobeShot] = []
 ## Quanto si aspetta prima che entrino le scritte, la prima volta e le altre.
 @export var words_after: Vector2 = Vector2(1.6, 0.35)
-## Quanto è alto chi ci sta senza che la telecamera si tiri indietro, e in quanto tempo lo fa.
-@export var hat_from: float = 2.0
-## E di quanto si alza, per ogni unità che si tira indietro.
-@export var hat_lift: float = 0.25
-@export var hat_seconds: float = 0.35
+## Lo spazio libero dalle scritte, dove sta il pezzo che si guarda, e in quanto ci si aggiusta quando si cambia.
+@export var room: Rect2 = Rect2(70.0, 112.0, 1090.0, 818.0)
+@export var refit_seconds: float = 0.6
 @export_group("Il giro su sé stesso")
 @export var spin_after: float = 6.0
 @export var spin_speed: float = 70.0

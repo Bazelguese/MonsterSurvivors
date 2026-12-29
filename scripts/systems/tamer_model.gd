@@ -422,6 +422,35 @@ func skeleton() -> Skeleton3D:
 	return _skeleton
 
 
+## Dove porta ogni osso un movimento a quel punto (share, 0-1), contato dai suoi piedi e senza voltarsi: per misurare
+## una posa prima che ci arrivi (&"" = com'è adesso). In ordine di mesh (Skin), già da moltiplicare per i punti del modello.
+func posed(movement: StringName, share: float = 0.0) -> Array[Transform3D]:
+	var clip: Animation = _player.get_animation(movement) if movement != &"" else null
+	var root: String = "%s:" % _player.get_node(_player.root_node).get_path_to(_skeleton)
+	var whole: Array[Transform3D] = []
+	for bone: int in _skeleton.get_bone_count():
+		if clip == null:
+			whole.append(_skeleton.get_bone_global_pose(bone))
+			continue
+		var here: Transform3D = _skeleton.get_bone_rest(bone)
+		var path: NodePath = NodePath(root + _skeleton.get_bone_name(bone))
+		var turned: int = clip.find_track(path, Animation.TYPE_ROTATION_3D)
+		if turned >= 0:
+			here.basis = Basis(clip.rotation_track_interpolate(turned, clip.length * share))
+		var moved: int = clip.find_track(path, Animation.TYPE_POSITION_3D)
+		if moved >= 0:
+			here.origin = clip.position_track_interpolate(moved, clip.length * share)
+		var above: int = _skeleton.get_bone_parent(bone)
+		whole.append(whole[above] * here if above >= 0 else here)
+	var stand: Transform3D = global_transform.affine_inverse() * _skeleton.global_transform
+	var out: Array[Transform3D] = []
+	var skin: Skin = _mesh.skin
+	for k: int in skin.get_bind_count():
+		var bone: int = skin.get_bind_bone(k) if skin.get_bind_bone(k) >= 0 else _skeleton.find_bone(skin.get_bind_name(k))
+		out.append(stand * whole[bone] * skin.get_bind_pose(k))
+	return out
+
+
 func movements() -> PackedStringArray:
 	return _player.get_animation_list()
 

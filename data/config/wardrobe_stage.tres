@@ -17,97 +17,74 @@ turn = 40.0
 
 [sub_resource type="Resource" id="whole"]
 script = ExtResource("shot")
-eye_from = Vector3(1.45, 0.36, 2.0)
-eye_to = Vector3(1.3, 0.42, 1.9)
-look_from = Vector3(0.62, 1.22, -0.9)
-look_to = Vector3(0.6, 1.2, -0.9)
-fov_from = 50.0
-fov_to = 50.0
+eye_from = Vector3(2.35, 0.85, 2.3)
+eye_to = Vector3(2.25, 0.92, 2.2)
 seconds = 8.0
 travel = 1.7
-apart = 0.52
-turn = 32.0
+apart = 0.6
+turn = 30.0
 spins = true
-hat_room = 0.9
+fill = 0.98
 
 [sub_resource type="Resource" id="head"]
 script = ExtResource("shot")
-eye_from = Vector3(-0.9, 1.5, -0.62)
-eye_to = Vector3(-0.84, 1.52, -0.58)
-look_from = Vector3(0.98, 1.84, 2.0)
-look_to = Vector3(0.98, 1.84, 2.0)
-fov_from = 38.0
-fov_to = 38.0
+eye_from = Vector3(-1.22, 1.62, -0.84)
+eye_to = Vector3(-1.16, 1.64, -0.8)
 seconds = 8.0
 travel = 1.7
 side = 1
-rise = 0.55
+rise = 0.5
 apart = 0.62
 turn = -128.0
 spins = true
-hat_room = 2.2
+fill = 0.9
 
 [sub_resource type="Resource" id="arms"]
 script = ExtResource("shot")
-eye_from = Vector3(0.82, 1.22, 1.2)
-eye_to = Vector3(0.77, 1.2, 1.14)
-look_from = Vector3(0.09, 0.94, -0.75)
-look_to = Vector3(0.09, 0.94, -0.75)
-fov_from = 36.0
-fov_to = 36.0
+eye_from = Vector3(1.1, 1.3, 1.75)
+eye_to = Vector3(1.05, 1.28, 1.68)
 seconds = 8.0
 travel = 1.7
 rise = 0.35
-apart = 0.85
-turn = 28.0
+apart = 0.8
+turn = 24.0
 pose = &"guard"
-hat_room = 0.0
+fill = 0.8
 
 [sub_resource type="Resource" id="shoulders"]
 script = ExtResource("shot")
-eye_from = Vector3(-1.3, 1.72, -1.05)
-eye_to = Vector3(-1.25, 1.74, -1.01)
-look_from = Vector3(0.72, 1.24, 1.7)
-look_to = Vector3(0.72, 1.24, 1.7)
-fov_from = 40
-fov_to = 40
+eye_from = Vector3(0.6, 1.82, 1.95)
+eye_to = Vector3(0.58, 1.85, 1.87)
 seconds = 8.0
 travel = 1.6
-rise = 0.45
-apart = 0.52
-turn = -18.0
-hat_room = 0.6
+rise = 0.3
+apart = 0.8
+turn = 42.0
+spins = true
+fill = 0.9
 
 [sub_resource type="Resource" id="chest"]
 script = ExtResource("shot")
 eye_from = Vector3(2, 1.3, 0.75)
 eye_to = Vector3(1.93, 1.33, 0.724)
-look_from = Vector3(-0.22, 1.16, -0.92)
-look_to = Vector3(-0.22, 1.16, -0.92)
-fov_from = 42
-fov_to = 42
 seconds = 8.0
 travel = 1.6
 rise = 0.2
 apart = 0.62
-turn = 66.0
+turn = 58.0
 spins = true
-hat_room = 0.0
+fill = 0.84
 
 [sub_resource type="Resource" id="legs"]
 script = ExtResource("shot")
-eye_from = Vector3(2.35, 0.3, 0.75)
-eye_to = Vector3(2.268, 0.33, 0.724)
-look_from = Vector3(-0.2, 0.72, -0.92)
-look_to = Vector3(-0.2, 0.72, -0.92)
-fov_from = 42
-fov_to = 42
+eye_from = Vector3(2.35, 0.55, 0.75)
+eye_to = Vector3(2.268, 0.58, 0.724)
 seconds = 8.0
 travel = 1.6
 apart = 0.62
-turn = 70.0
+turn = 60.0
 spins = true
-hat_room = 0.0
+fill = 0.92
 
 [sub_resource type="Resource" id="street"]
 script = ExtResource("light")

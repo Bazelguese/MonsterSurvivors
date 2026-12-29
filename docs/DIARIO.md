@@ -7052,3 +7052,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: chiudendo il guardaroba mentre la via si stava ancora leggendo, al cambio di scena usciva un errore (difetto di prima). Nel lago la persona corrotta aveva perso gli occhi rossi, perché il viso nuovo sta altrove sul foglio: ora il posto si cerca sulla figura.
 - Provato: guardaroba 61 (68 con lo schermo), prima schermata, partita con le tre classi e coi pezzi mescolati, sella con le otto linee, pausa, bivacco, titolo, passaggi fra le scene, mappa, domande, collezione, hub, fine partita: 0 sbagliati.
 - Aperto: giudizio di Davide. Poi E5c: duello e scene del boss, mano della mappa, prova generale, fps sul suo PC, unione.
+
+## 2026-12-29 — Guardaroba: la telecamera inquadra il pezzo che si sceglie
+
+- Davide, visto E5b: "Bello ma è da fare meglio, la telecamera non sembra inquadrare bene la parte soggetto". Vero: "Tutto" tagliava i piedi, "Spalle" mostrava la testa e tagliava la mantella, "Braccia" lasciava fuori un braccio.
+- Prima le inquadrature erano fisse, scelte a occhio. Ora la telecamera misura il pezzo addosso a lui e lo mette intero, grande e in mezzo allo spazio libero dalle scritte (`WardrobeFraming`); cambiando pezzo si aggiusta. Spalle e "Tutto" si guardano da un altro punto della via.
+- Provato: guardaroba 62 (69 con lo schermo), compreso un controllo nuovo che misura ogni pezzo sullo schermo. Aperto: il giudizio di Davide.

@@ -43,6 +43,7 @@ func _ready() -> void:
 	_check_data()
 	await _check_opening()
 	await _check_whole()
+	await _check_framing()
 	await _check_parts()
 	await _check_mouse()
 	await _check_camera()
@@ -305,6 +306,41 @@ func _check_camera() -> void:
 	var head: Vector2 = stage.seen(Vector3.UP * 1.6)
 	await _click_at(_board.rect_of(2).get_center())
 	_check("il domatore sta a sinistra delle scritte", head.x > 150.0 and head.x < WardrobeBoard.NAME_AT.x - 300.0, str(head))
+
+
+# Il pezzo che si sceglie sta intero fra le bande nere e le scritte, in mezzo e grande: ogni pezzo di ogni lama,
+# misurato sulla figura com'è davvero in quel momento, mentre respira.
+func _check_framing() -> void:
+	var stage: WardrobeStage = _screen.stage()
+	var room: Rect2 = WardrobeStage.CONFIG.room
+	var free: Rect2 = Rect2(20.0, WardrobeBoard.BAR_TOP, WardrobeBoard.NAME_AT.x - 20.0, WardrobeBoard.BAR_LOW - WardrobeBoard.BAR_TOP)
+	var bad: PackedStringArray = PackedStringArray()
+	var least: float = INF
+	var most: float = 0.0
+	RenderingServer.render_loop_enabled = false
+	for row: int in 6:
+		_screen.open(TamerLook.new(), _select.roster.classes[1])
+		for n: int in row:
+			await _key(KEY_S)
+		await _until(func() -> bool: return not stage.is_going())
+		for k: int in LASTS[row] + 1:
+			await _frames(50)
+			for n: int in 4:
+				await _frames(9)
+				var points: PackedVector3Array = WardrobeFraming.subject(row, stage.pieces(), stage.model(), &"", rad_to_deg(stage.model().rotation.y))
+				var box: Rect2 = Rect2(stage.seen(points[0]), Vector2.ZERO)
+				for at: Vector3 in points:
+					box = box.expand(stage.seen(at))
+				var big: float = maxf(box.size.x / room.size.x, box.size.y / room.size.y)
+				var aside: Vector2 = (box.get_center() - room.get_center()).abs()
+				least = minf(least, big)
+				most = maxf(most, maxf(aside.x, aside.y))
+				if not free.encloses(box) or big < 0.7 or aside.x > 70.0 or aside.y > 70.0:
+					bad.append("%s %d: da %.0v largo %.0v" % [WardrobeBoard.ROWS[row], k, box.position, box.size])
+					break
+			await _key(KEY_D)
+	RenderingServer.render_loop_enabled = true
+	_check("il pezzo che si sceglie si vede intero, in mezzo e grande", bad.is_empty(), "almeno %.0f%% dello spazio, al più %.0f pixel dal centro; %s" % [least * 100.0, most, "; ".join(bad)])
 
 
 # Da ogni lama a ogni altra.
