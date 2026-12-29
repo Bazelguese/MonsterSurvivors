@@ -8,7 +8,7 @@ extends Node
 ## chiude da sola.
 
 ## Quanti sono i controlli: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = 65
+const EXPECTED_CHECKS: int = 74
 const SHAPE: String = "res://data/maps/canyon_shape.tres"
 const RULE_POINTS: int = 20000
 const BLOCKED_POINTS: int = 2000
@@ -32,6 +32,7 @@ const DENSER: int = 8
 const DENSER_WAVE: float = 0.002
 const TIMES: int = 5
 const TIMED_POINTS: int = 2000
+const PROJECTILE: String = "res://data/config/projectile.tres"
 const MOST_SLOWER: float = 2.0
 ## Il pavimento dell'occhio si legge fino a tanto oltre il terreno.
 const PAST_EDGE: float = 5.0
@@ -44,11 +45,46 @@ const MARK_REACH: float = 0.75
 const MARK_SEED: int = 20261225
 ## Quante caselle della griglia delle strade devono dire come is_free al loro centro, almeno.
 const ROUTES_ALIKE: float = 0.99
+## Gli spigoli vivi (passo K4b) si trovano guardando un anello largo SPIKE_RING attorno a ogni
+## punto dell'orlo: su un orlo dritto ne è chiusa metà, e uno spigolo se ne scosta di SPIKE_TURN.
+const SPIKE_EVERY: float = 0.1
+const SPIKE_RING: float = 0.15
+const SPIKE_SPOTS: int = 36
+const SPIKE_TURN: float = 0.08
+## Due trovati più vicini di così sono lo stesso.
+const SPIKE_APART: float = 0.5
+const SPIKE_STEPS: int = 200
+const SPIKE_STEP: float = 0.18
+const SPIKE_REACH: float = 0.4
+const SPIKE_MORE: float = 0.01
+const SPIKE_SEED: int = 20261228
+## I passi lontani dagli spigoli, e l'impronta di dove portavano prima della correzione: presa dal
+## ramo principale a 62c8fafd, con questa stessa prova. Dipende dalla mappa: se si risforna
+## con altri ostacoli si rifà sul codice di prima (il controllo scrive quella che trova).
+const FAR_STEPS: int = 120000
+const FAR_ROOM: float = 1.0
+const FAR_LONGEST: float = 1.2
+const FAR_BEFORE: String = "3d44cf64d2a6103594c35fc366ec970d30f392d672f76c110e3943be37a9305b"
+
+## La strada corta (ShortPath, passo K4b): i numeri con cui la chiedono le creature evocate, quante
+## coppie di punti attorno a ogni roccia, quanto lontani dal suo orlo, e a che passo si percorre.
+const SUMMONS: SummonsConfig = preload("res://data/config/summons.tres")
+const PATH_PAIRS: int = 40
+const PATH_ROOM: Vector2 = Vector2(0.0, 3.0)
+const PATH_STEP: float = 0.1
+const PATH_SEED: int = 20261229
+## Un passo è fermo se ne resta meno di questa parte.
+const PATH_STOPPED: float = 0.5
+## Da un guado più lontano di così (di sbieco) la zona in cui si cerca non lo contiene.
+const PATH_NO_FORD: float = 24.0
 
 var _shape: MapShape
 var _line: PackedVector2Array
 var _checks: int = 0
 var _failures: int = 0
+## Gli orli di dove si può stare e i loro spigoli vivi: per chi cammina, e per chi fluttua.
+var _rims: Array[PackedVector2Array] = []
+var _spikes: Array[PackedVector2Array] = []
 
 
 func _ready() -> void:
@@ -61,6 +97,10 @@ func _ready() -> void:
 	_eight_ways()
 	_along_bank()
 	_fords()
+	_find_spikes()
+	_near_spikes()
+	_far_from_spikes()
+	_round_fords()
 	_reached()
 	_shots()
 	_lone_rock()
@@ -72,6 +112,7 @@ func _ready() -> void:
 	_no_marks()
 	_routes()
 	_no_routes()
+	_short_paths()
 	_same_as_before("il contorno del canyon")
 	_cost()
 	# Lo stesso con un bordo di pochi lati lunghi, dove una casella ne tocca quasi tutti.
@@ -257,6 +298,100 @@ func _fords() -> void:
 			missed += int(at.distance_to(to) > NEAR or _shape.stepped(from, to, false).distance_to(to) > NEAR
 					or _shape.reached(from, to, false) != to)
 	_check("dai guadi si passa da una riva all'altra (%d traversate, %d fallite)" % [tries, missed], tries > 0 and missed == 0)
+
+
+func _find_spikes() -> void:
+	for floats: bool in [false, true]:
+		_rims.append(_rim(floats))
+		_spikes.append(_spikes_of(_rims[-1], floats))
+
+
+# Accanto a uno spigolo un passo corto non diventa lungo: l'angolo non si taglia. Per chi fluttua il
+# difetto non c'è mai stato (l'acqua non lo ferma, e ai guadi non ha spigoli): quel controllo non si è
+# mai visto rosso, e sta solo a guardia che non compaia.
+func _near_spikes() -> void:
+	for floats: bool in [false, true]:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = SPIKE_SEED
+		var longest: float = 0.0
+		var at_longest := Vector2.ZERO
+		var too_long: int = 0
+		var inside: int = 0
+		var bad_spikes: int = 0
+		var spikes: PackedVector2Array = _spikes[int(floats)]
+		for spike: Vector2 in spikes:
+			var before: int = too_long
+			for i: int in SPIKE_STEPS:
+				var near: Vector2 = spike + Vector2.from_angle(dice.randf() * TAU) * dice.randf() * SPIKE_REACH
+				var from: Vector2 = _shape.nearest_free(near, floats)
+				var to: Vector2 = _shape.stepped(from, from + Vector2.from_angle(dice.randf() * TAU) * SPIKE_STEP, floats)
+				inside += int(not _free_by_hand(_shape, to, floats))
+				var moved: float = from.distance_to(to)
+				too_long += int(moved > SPIKE_STEP + SPIKE_MORE)
+				if moved > longest:
+					longest = moved
+					at_longest = from
+			bad_spikes += int(too_long > before)
+		_check("stepped (%s) accanto a %d spigoli vivi: su %d passi da %.2f, %d più lunghi di %.2f (accanto a %d spigoli), il più lungo %.3f da %s; %d finiti dove non si può" % [
+				_who(floats), spikes.size(), spikes.size() * SPIKE_STEPS, SPIKE_STEP, too_long, SPIKE_STEP + SPIKE_MORE,
+				bad_spikes, longest, at_longest, inside], spikes.size() > 0 and too_long == 0 and inside == 0)
+
+
+# Lontano dagli spigoli stepped porta dove portava prima, bit per bit. Metà dei passi parte
+# accanto a un orlo, dove si scivola.
+func _far_from_spikes() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = SPIKE_SEED
+	var sum := HashingContext.new()
+	sum.start(HashingContext.HASH_SHA256)
+	var area: Rect2 = _shape.bounds().grow(1.0)
+	var steps: int = 0
+	var slides: int = 0
+	var different: int = 0
+	while steps < FAR_STEPS:
+		var floats: bool = steps % 2 == 1
+		var rim: PackedVector2Array = _rims[int(floats)]
+		var spikes: PackedVector2Array = _spikes[int(floats)]
+		var p := Vector2(dice.randf_range(area.position.x, area.end.x), dice.randf_range(area.position.y, area.end.y))
+		if steps % 4 < 2:
+			p = rim[dice.randi_range(0, rim.size() - 1)] + Vector2.from_angle(dice.randf() * TAU) * dice.randf() * SPIKE_REACH
+		var from: Vector2 = _shape.nearest_free(p, floats)
+		var to: Vector2 = from + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.01, FAR_LONGEST)
+		var is_near: bool = false
+		for spike: Vector2 in spikes:
+			if Geometry2D.get_closest_point_to_segment(spike, from, to).distance_to(spike) <= FAR_ROOM:
+				is_near = true
+				break
+		if is_near:
+			continue
+		steps += 1
+		var now: Vector2 = _shape.stepped(from, to, floats)
+		slides += int(now != to)
+		different += int(now != _stepped_before(from, to, floats))
+		sum.update(var_to_bytes(now))
+	var found: String = sum.finish().hex_encode()
+	_check("stepped a più di %.0f da ogni spigolo porta dove portava prima: %d passi, %d non liberi, %d diversi, impronta %s" % [
+			FAR_ROOM, steps, slides, different, found], different == 0 and slides > 0 and found == FAR_BEFORE)
+
+
+# Chi va verso un guado spingendo di sbieco contro la riva gira lo spigolo ed entra: non ci si
+# pianta.
+func _round_fords() -> void:
+	var tries: int = 0
+	var stuck: int = 0
+	for ford: Vector2 in _shape.fords:
+		var along: Vector2 = _stream_way(ford)
+		for side: float in [-1.0, 1.0]:
+			for back: float in [-1.0, 1.0]:
+				for step: float in [0.04, STEP, SPIKE_STEP]:
+					var start: Vector2 = ford + along * back * (_shape.ford_width * 0.5 + RUN_UP) + along.orthogonal() * side * (_to_water_radius() + 0.1)
+					var at: Vector2 = _shape.nearest_free(start, false)
+					tries += 1
+					for i: int in ceili(at.distance_to(ford) * 3.0 / step):
+						at = _shape.stepped(at, at.move_toward(ford, step), false)
+					stuck += int(at.distance_to(ford) > NEAR)
+	_check("di sbieco contro la riva si gira lo spigolo ed entra nel guado (%d prove, %d piantate)" % [tries, stuck],
+			tries > 0 and stuck == 0)
 
 
 func _reached() -> void:
@@ -511,6 +646,43 @@ func _cost_of_horde_questions(on_line: PackedVector2Array, beyond: PackedVector2
 		var step: float = _timed(func(i: int) -> void: _shape.stepped(from[i], to[i], false)) - idle
 		var read: float = _timed(func(i: int) -> void: _shape.blocks(to[i], false)) - idle
 		print("     passo %s: stepped %.2f us, blocks %.2f us" % [asked[0], step, read])
+	_cost_of_shots(on_line, idle)
+
+
+# Quanto costa chiedere dove si ferma un proiettile (shot_end), su tiri lunghi quanto la gittata, e
+# quanto costerebbe leggere prima i segni lungo tutta la strada. Si stampa e basta.
+func _cost_of_shots(on_line: PackedVector2Array, idle: float) -> void:
+	var length: float = (load(PROJECTILE) as ProjectileConfig).attack_range
+	var rocks: Array[MapObstacle] = _shape.obstacles.filter(func(obstacle: MapObstacle) -> bool:
+		return obstacle.kind == MapObstacle.Kind.ROCK)
+	# [da dove, verso dove]: in ogni gruppo le direzioni girano tutto attorno.
+	var places: Dictionary[String, Array] = {"in campo aperto": [], "accanto a una roccia": [], "lungo il bordo": []}
+	for i: int in TIMED_POINTS:
+		var way := Vector2.from_angle(i * 2.4)
+		var rock: MapObstacle = rocks[i % rocks.size()]
+		places["in campo aperto"].append(_shape.start + way * (i % 20) * 0.1)
+		places["accanto a una roccia"].append(_shape.nearest_free(rock.points[i % rock.points.size()] + way * rock.radius, false))
+		places["lungo il bordo"].append(on_line[i])
+	for title: String in places:
+		var from := PackedVector2Array(places[title])
+		var to := PackedVector2Array()
+		var stopped: int = 0
+		for i: int in TIMED_POINTS:
+			to.append(from[i] + Vector2.from_angle(i * 1.7) * length)
+			stopped += int(_shape.shot_end(from[i], to[i]) != to[i])
+		var exact: float = _timed(func(i: int) -> void: _shape.shot_end(from[i], to[i])) - idle
+		var read: float = _timed(func(i: int) -> void: _is_marked_free(from[i], to[i])) - idle
+		print("     tiro lungo %.0f %s: shot_end %.2f us (%d%% fermati), i segni lungo la strada %.2f us"
+				% [length, title, exact, stopped * 100 / TIMED_POINTS, read])
+
+
+# Vero se per i segni della griglia si può stare in ogni punto della strada.
+func _is_marked_free(from: Vector2, to: Vector2) -> bool:
+	var pieces: int = ceili(from.distance_to(to) / _shape.cell)
+	for i: int in pieces + 1:
+		if _shape.blocks(from.lerp(to, float(i) / pieces), true):
+			return false
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -555,6 +727,18 @@ func _clipped_before(from: Vector2, to: Vector2) -> Vector2:
 				return start.move_toward(to, reached)
 		reached = mark
 	return to
+
+
+# Il passo a piedi com'era prima della correzione dello spigolo (passo K4b), nel canyon.
+func _stepped_before(from: Vector2, to: Vector2, floats: bool) -> Vector2:
+	var at: Vector2 = _shape.nearest_free(from, floats)
+	var step: Vector2 = to - at
+	if step.is_zero_approx():
+		return at
+	var pieces: int = ceili(step.length() / minf(_shape.cell, _shape.sure_step() * 0.25))
+	for i: int in pieces:
+		at = _shape.nearest_free(at + step / pieces, floats)
+	return at
 
 
 static func _is_within_before(p: Vector2, line: PackedVector2Array) -> bool:
@@ -743,6 +927,101 @@ func _no_routes() -> void:
 # Gli attrezzi
 
 
+func _short_paths() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = PATH_SEED
+	var pairs: int = 0
+	var found: int = 0
+	var bent: int = 0
+	var stuck: int = 0
+	for rock: MapObstacle in _of_kind(MapObstacle.Kind.ROCK):
+		for k: int in PATH_PAIRS:
+			var from: Vector2 = _beside(rock, dice)
+			var to: Vector2 = _beside(rock, dice)
+			while from.distance_to(to) >= SUMMONS.path_window * _shape.route_cell():
+				to = _beside(rock, dice)  # la parete è più lunga della zona in cui si cerca
+			pairs += 1
+			var line: PackedVector2Array = _short_path(from, to)
+			found += int(not line.is_empty() and line[-1] == to)
+			bent += int(line.size() > 1)
+			stuck += int(not _walks(from, line))
+	_check("attorno alle rocce la strada corta c'è sempre (%d su %d, %d con una curva)" % [found, pairs, bent],
+			pairs > 0 and found == pairs and bent > 0)
+	_check("e si percorre a piedi senza fermarsi (%d ferme su %d)" % [stuck, pairs], pairs > 0 and stuck == 0)
+	# Da una riva all'altra: accanto a un guado ci si passa, lontano no.
+	var over: int = 0
+	var good: int = 0
+	for ford: Vector2 in _shape.fords:
+		var along: Vector2 = _stream_way(ford)
+		var room: float = _to_water_radius()
+		for aside: float in [-8.0, -6.5, 6.5, 8.0]:
+			for out: float in [room + 0.5, room + 2.0]:
+				var from: Vector2 = _shape.nearest_free(ford + along * aside + along.orthogonal() * out, false)
+				var to: Vector2 = _shape.nearest_free(ford + along * aside - along.orthogonal() * out, false)
+				if not _is_across(from, to) or _shape.reached(from, to, false) == to:
+					continue
+				over += 1
+				var line: PackedVector2Array = _short_path(from, to)
+				good += int(line.size() > 1 and line[-1] == to and _walks(from, line))
+	_check("accanto a un guado si passa sull'altra riva (%d su %d)" % [good, over], over > 0 and good == over)
+	var far: int = 0
+	var none: int = 0
+	var longest: int = 0
+	for place: Transform2D in _bank_places():
+		var to: Vector2 = place.origin + place.y * (_to_water_radius() + RUN_UP) * 2.0
+		if _from_fords(place.origin) < PATH_NO_FORD or not _shape.is_free(to, false) or not _is_across(place.origin, to):
+			continue
+		far += 1
+		var began: int = Time.get_ticks_usec()
+		none += int(_short_path(place.origin, to).is_empty())
+		longest = maxi(longest, Time.get_ticks_usec() - began)
+	_check("lontano dai guadi non c'è strada (%d su %d)" % [none, far], far > 0 and none == far)
+	print("     la ricerca più lunga che non trova niente: %d us" % longest)
+	# Con le risposte già ricordate, e nell'ordine contrario, le strade sono le stesse di quelle
+	# cercate da capo. Le mete sono vicine fra loro: qualcuna c'è, qualcuna no.
+	var asked: Array[PackedVector2Array] = []
+	for place: Transform2D in _bank_places():
+		for k: int in WAYS:
+			var way := Vector2.from_angle(TAU * k / WAYS) * RUN_UP * 2.0
+			asked.append(PackedVector2Array([place.origin, _shape.nearest_free(place.origin + place.y * RUN_UP * 3.0 + way, false)]))
+	var fresh: Array[PackedVector2Array] = []
+	var empty: int = 0
+	for pair: PackedVector2Array in asked:
+		ShortPath._known_shape = 0
+		fresh.append(_short_path(pair[0], pair[1]))
+		empty += int(fresh[-1].is_empty())
+	var other: int = 0
+	for turn: int in 2:
+		for i: int in range(asked.size() - 1, -1, -1):
+			other += int(_short_path(asked[i][0], asked[i][1]) != fresh[i])
+	_check("ricordando le risposte le strade non cambiano (%d domande, %d senza strada, %d diverse)" % [asked.size(), empty, other],
+			empty > 0 and empty < asked.size() and other == 0)
+
+
+func _short_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	return ShortPath.find(_shape, from, to, SUMMONS.path_window, SUMMONS.path_cells_most)
+
+
+# Un punto libero accanto a una roccia.
+func _beside(rock: MapObstacle, dice: RandomNumberGenerator) -> Vector2:
+	var i: int = dice.randi_range(0, rock.points.size() - 2)
+	var on: Vector2 = rock.points[i].lerp(rock.points[i + 1], dice.randf())
+	var out: float = rock.radius + _shape.rock_room + dice.randf_range(PATH_ROOM.x, PATH_ROOM.y)
+	return _shape.nearest_free(on + Vector2.from_angle(dice.randf_range(0.0, TAU)) * out, false)
+
+
+# Vero se da `from` si toccano tutti i punti della strada, a passi, senza mai fermarsi.
+func _walks(from: Vector2, line: PackedVector2Array) -> bool:
+	var at: Vector2 = from
+	for point: Vector2 in line:
+		while at.distance_to(point) > NEAR:
+			var to: Vector2 = _shape.stepped(at, at.move_toward(point, PATH_STEP), false)
+			if at.distance_to(to) < minf(PATH_STEP, at.distance_to(point)) * PATH_STOPPED:
+				return false
+			at = to
+	return not line.is_empty()
+
+
 # Vero se un punto sta a più di MARK_REACH da dove non si può stare, misurato dalle forme.
 func _is_far_from_all(p: Vector2, floats: bool) -> bool:
 	for obstacle: MapObstacle in _shape.obstacles:
@@ -764,6 +1043,72 @@ func _is_far_from_all(p: Vector2, floats: bool) -> bool:
 # Un punto senza numero non è uguale nemmeno a sé stesso.
 func _is_same(a: Vector2, b: Vector2) -> bool:
 	return a == b or not (a.is_finite() or b.is_finite())
+
+
+# Punti fitti lungo tutto l'orlo di dove si può stare, dalla parte libera.
+func _rim(floats: bool) -> PackedVector2Array:
+	var skin: float = MapShape.ON_LINE * 2.0
+	var outlines: PackedVector2Array = _along(_line, SPIKE_EVERY)
+	for obstacle: MapObstacle in _shape.obstacles:
+		var is_water: bool = obstacle.kind == MapObstacle.Kind.WATER
+		if obstacle.kind == MapObstacle.Kind.BORDER or (is_water and floats):
+			continue
+		var reach: float = obstacle.radius + skin + (_shape.water_room if is_water else _shape.rock_room)
+		var line: PackedVector2Array = obstacle.points
+		for i: int in line.size():
+			outlines.append_array(_ring(line[i], reach))
+			if i > 0:
+				var aside: Vector2 = line[i - 1].direction_to(line[i]).orthogonal() * reach
+				outlines.append_array(_along(PackedVector2Array([line[i - 1] + aside, line[i] + aside]), SPIKE_EVERY))
+				outlines.append_array(_along(PackedVector2Array([line[i - 1] - aside, line[i] - aside]), SPIKE_EVERY))
+	if not floats:
+		for ford: Vector2 in _shape.fords:
+			outlines.append_array(_ring(ford, _shape.ford_width * 0.5 - skin))
+	var rim := PackedVector2Array()
+	for p: Vector2 in outlines:
+		if _shape.is_free(p, floats) and _closed_around(p, AGAINST, floats) > 0.0:
+			rim.append(p)
+	return rim
+
+
+func _ring(center: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var count: int = ceili(TAU * radius / SPIKE_EVERY)
+	for i: int in count:
+		points.append(center + Vector2.from_angle(TAU * i / count) * radius)
+	return points
+
+
+# Quanta parte di un anello attorno a un punto è chiusa.
+func _closed_around(p: Vector2, ring: float, floats: bool) -> float:
+	var closed: int = 0
+	for i: int in SPIKE_SPOTS:
+		closed += int(not _shape.is_free(p + Vector2.from_angle(TAU * i / SPIKE_SPOTS) * ring, floats))
+	return float(closed) / SPIKE_SPOTS
+
+
+# Dove l'orlo gira di colpo, da una parte o dall'altra; di quelli vicini il più netto.
+func _spikes_of(rim: PackedVector2Array, floats: bool) -> PackedVector2Array:
+	var found: Array[Vector3] = []
+	for p: Vector2 in rim:
+		var turn: float = absf(_closed_around(p, SPIKE_RING, floats) - 0.5)
+		if turn > SPIKE_TURN:
+			found.append(Vector3(turn, p.x, p.y))
+	found.sort()
+	found.reverse()
+	var spikes := PackedVector2Array()
+	for spot: Vector3 in found:
+		var p := Vector2(spot.y, spot.z)
+		if spikes.is_empty() or _apart(p, spikes) > SPIKE_APART:
+			spikes.append(p)
+	return spikes
+
+
+func _apart(p: Vector2, points: PackedVector2Array) -> float:
+	var least: float = INF
+	for point: Vector2 in points:
+		least = minf(least, p.distance_to(point))
+	return least
 
 
 # La regola di is_free, guardando ogni pezzo di ogni ostacolo.

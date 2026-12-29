@@ -6,7 +6,7 @@ extends FruitAttacksTest
 ## --only=<gruppi>. Va lanciata con --headless --fixed-fps 60.
 
 const BODY: PackedStringArray = ["cielo", "strade", "colonna", "maschere", "caso"]
-static var ALL: PackedStringArray = RosterLines.files()
+static var ALL: PackedStringArray = RosterLines.eaters()
 ## Il gruppo fitto, lontano e a schermo.
 const GROUP: Vector2 = Vector2(7.5, -4.5)
 

@@ -3421,7 +3421,7 @@ La pressione sale oltre il massimo, fino al doppio, e la prossima mossa di Metal
 
 ## Ballast Drop
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo scorpione si scrolla di dosso tutti i pezzi che ha raccolto e li fa piombare su un punto. Più ne aveva, più il colpo è grande. Chi viene preso resta sbilanciato.
 
@@ -3526,7 +3526,7 @@ I pezzi restano a terra per qualche secondo, e Lodestone li richiama ferendo chi
 
 ## Lodestone
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 I cubi diventano calamite: per qualche secondo i nemici attorno vengono tirati piano verso di lui, e la loro armatura si rompe. Nessun danno. Si usa anche in difesa.
 
@@ -3631,7 +3631,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Talon Drop
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il pipistrello porta in alto i nemici che ha afferrato e li lascia cadere su un punto. Ferisce loro e chi sta sotto, e rompe l’armatura. Si usa anche in difesa.
 
@@ -3736,7 +3736,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Grim Visage
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Apre le ali, e insieme diventano una faccia mostruosa. Chi la guarda scappa terrorizzato e resta corrotto. Le prede che ha addosso finiscono in bocca.
 
@@ -4671,7 +4671,7 @@ L’anello segue il domatore, e per questo dura meno.
 
 ## Hothead
 
-È nuova: la scheda era per i disegni vecchi. Non è ancora nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il montone parte a testa bassa. Al primo nemico che prende, il fuoco che ha in testa scoppia. Più era arrabbiato, più lo scoppio è grande. Chi viene preso si brucia.
 
@@ -4777,7 +4777,7 @@ Con la rabbia piena il montone parte da solo contro il nemico più grosso. È un
 
 ## Hardheaded
 
-È nuova: la scheda era per i disegni vecchi. Non è ancora nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Pianta le zampe davanti al domatore, abbassa le corna di pietra, e di lì non passa nessuno. Chi ci sbatte contro resta sbilanciato. E lui si arrabbia. Nessun danno. Si usa anche in difesa.
 
@@ -4882,7 +4882,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Spare Gill
 
-È nuova: la scheda era per i disegni vecchi. Non è ancora nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’axolotl si stacca un ciuffo di branchie. Il ciuffo prende vita, corre verso i nemici vicini al domatore e li morde. Chi viene morso resta corrotto. Poi si scioglie.
 
@@ -4984,7 +4984,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Gill Tide
 
-È nuova: la scheda era per i disegni vecchi. Non è ancora nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le branchie si aprono e un’onda si allarga dal domatore. Lo cura, tanto più quante branchie mancano all’axolotl, e poi ricrescono tutte. I nemici attorno rallentano. Nessun danno. Si usa anche in difesa.
 

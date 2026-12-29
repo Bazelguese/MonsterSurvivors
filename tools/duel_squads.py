@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Le squadre del duello di prova con le mosse a due scheletri (tasto M): scrive
 data/duel/prova_miste_1.tres e prova_miste_2.tres; prova_falena.tres e
-prova_gruppo_uno.tres e prova_gruppo_due.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
+prova_gruppo_uno.tres, prova_gruppo_due.tres e prova_gruppo_tre.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
 seconda serie c'è chi mette lo stato che lei cerca. Si cambiano qui."""
 from pathlib import Path
 
@@ -23,10 +23,15 @@ SHARK = ("squalo", ["signatures/pile_driver", "signatures/full_throttle", "water
 WORM = ("lombrico", ["signatures/buried_bolt", "signatures/glass_quake", "body/bodyguard", "lightning/static_pulse"])
 RABBIT = ("coniglio", ["signatures/peekaboo", "signatures/last_laugh", "nature/spore_burst", "corruption/miasma"])
 LION = ("leone", ["signatures/make_a_wish", "signatures/lions_tooth", "air/wind_shear", "nature/thorn_volley"])
+RAM = ("agnello", ["signatures/hothead", "signatures/hardheaded", "body/head_on", "fire/flare"])
+SCORPION = ("scorpione", ["signatures/ballast_drop", "signatures/lodestone", "metal/can_opener", "earth/tremor"])
+BAT = ("pipistrello", ["signatures/talon_drop", "signatures/grim_visage", "body/shriek", "metal/bayonet_charge"])
+AXOLOTL = ("axolotl", ["signatures/spare_gill", "signatures/gill_tide", "corruption/blight", "water/ripple"])
 SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "prova_miste_2": ([SNAIL, MOLE, BIRD, BADGER], [FERRET, MEDUSA]),
           "prova_falena": ([MOTH, SCOUT, FERRET, LEMUR], [MEDUSA, TURTLE]),
           "prova_gruppo_uno": ([SPHINX, SCARAB, PIKE, FERRET], [MOTH, TURTLE]),
-          "prova_gruppo_due": ([LION, RABBIT, SHARK, WORM], [BIRD, TURTLE])}
+          "prova_gruppo_due": ([LION, RABBIT, SHARK, WORM], [BIRD, TURTLE]),
+          "prova_gruppo_tre": ([RAM, SCORPION, BAT, AXOLOTL], [LION, LEMUR])}
 
 
 def write(name, field, bench):

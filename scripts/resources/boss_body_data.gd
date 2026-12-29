@@ -43,6 +43,34 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
+## Lo stesso dopo metà vita, per chi cambia corpo (larga, alta; zero = come prima).
+@export var blow_torn: Vector2 = Vector2.ZERO
+## Prima di metà vita: larga e alta così, se la camera fa in tempo ad arrivarci senza correre (zero = no).
+@export var blow_ample: Vector2 = Vector2.ZERO
+## Lo stesso dopo metà vita.
+@export var blow_torn_ample: Vector2 = Vector2.ZERO
+## Lo stesso per l'attacco speciale, prima di metà vita, per chi lì si alza più del solito.
+@export var blow_special: Vector2 = Vector2.ZERO
+## Dove arriva la cima della testa, per ogni corpo che ha, se è così alta che la camera deve farle posto (guarda
+## più in su e si allarga: numeri tall_* di duel_stage.tres): x = altezza, y = quanto sta verso chi guarda
+## (unità). Zero o vuoto = non serve.
+@export var crowns: PackedVector2Array = PackedVector2Array()
+## Quanto è più larga la strada dei suoi colpi (unità): chi ci sta dentro si fa da parte.
+@export var lane_more: float = 0.0
+## Quanto più lontano dalla squadra si ferma nell'allarme (unità): chi si tende verso il bersaglio ci arriva col collo.
+@export var alarm_room_more: float = 0.0
+## Quanto sono grandi i suoi occhi rispetto a quelli de L'ultimo domatore: è lo spazio che barre e menu gli lasciano.
+@export var eyes_size: float = 1.0
+## Quanto più in alto arriva mentre colpisce e si ricompone.
+@export var crown_striking: float = 0.0
+## Nell'allarme, di quanti gradi in più la camera può guardare in su per lui (alarm_tilt_most di duel_stage.tres): così
+## chi ha la testa alta si fa sotto lo stesso.
+@export var alarm_tilt_more: float = 0.0
+## L'inquadratura di metà vita (vuoto = quella del ruggito).
+@export var rage_shot: DuelShot
+## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
+@export var rage_road: Array[DuelShot] = []
+@export var rage_times: PackedFloat32Array = PackedFloat32Array()
 ## A quale osso gli restano attaccati gli acini di Uvalanga, e quanto più in alto.
 @export var pips_bone: String = "cage"
 @export var pips_up: float = 0.0
@@ -86,6 +114,15 @@ extends Resource
 ## Il suono di ogni latrato.
 @export var voice_sound: SoundData
 
+@export_subgroup("I suoi suoni")
+## Al posto di quelli di tutti i boss (vuoto = quelli). Nel duello: quando ruggisce, ringhia, sbatte a terra.
+@export var roar_sound: SoundData
+@export var growl_sound: SoundData
+@export var stomp_sound: SoundData
+## Nella tana: i suoi tre colpi (ZonesGiant.Blow) quando arrivano, e quando lo si colpisce. La rabbia è roar_sound.
+@export var lair_slams: Array[SoundData] = []
+@export var lair_hit: SoundData
+
 @export_subgroup("")
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.
 ## Con alarm_back di duel_stage.tres deve stare in prepare_seconds: il duello non lo aspetta.
@@ -121,6 +158,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var lair_rage_glow: float = 0.55
 ## La mano che colpisce cresce tanto, e quando è piantata prende questo colore: è da colpire.
 @export var lair_hand_grow: float = 2.1
+## Se è tanto grosso da coprire il domatore: quanto è larga la finestra che gli si apre attorno (unità; 0 = nessuna).
+@export var lair_window: float = 0.0
 @export var lair_open_color: Color = Color(0.1, 0.3, 0.13)
 ## La terra che si spacca: schegge, lastre attorno alla mano (quante, a che distanza e quanto alte in
 ## unità), di che colore.
@@ -156,9 +195,6 @@ extends Resource
 @export var end_beats: PackedFloat32Array = PackedFloat32Array()
 
 
-var _silhouette: Texture2D
-
-
 ## Arriva col buio, non dalla terra.
 func comes_in_dark() -> bool:
 	return rise_blink != Vector3.ZERO
@@ -177,15 +213,3 @@ func rise_darkness(at: float, left: float, length: float) -> float:
 ## Che parte del danno fa una spazzata a ognuno, con tanti mostri.
 func sweep_share(monsters: int) -> float:
 	return sweep_shares[clampi(monsters, 1, sweep_shares.size()) - 1] if not sweep_shares.is_empty() else 0.0
-
-
-## Il ritratto di chi non si sa ancora chi è: tutto nero.
-func silhouette() -> Texture2D:
-	if _silhouette == null and portrait != null:
-		var image: Image = portrait.get_image()
-		image.convert(Image.FORMAT_RGBA8)
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				image.set_pixel(x, y, Color(0.0, 0.0, 0.0, image.get_pixel(x, y).a))
-		_silhouette = ImageTexture.create_from_image(image)
-	return _silhouette

@@ -105,6 +105,8 @@ enum Kind {
 @export var on_tamer: bool = false
 ## TAUNT: il boss se la prende col compagno scelto, non con chi la lancia.
 @export var on_mate: bool = false
+## HEAL: di quanto cresce amount per ogni tacca che manca a chi la usa.
+@export var per_missing: float = 0.0
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
 @export var revives: bool = false
 @export_group("Trappole")

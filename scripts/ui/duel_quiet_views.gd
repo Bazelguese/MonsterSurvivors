@@ -37,7 +37,12 @@ func order(kind: Kind, whos: PackedInt32Array, call: float, lasts: float) -> voi
 	var rest: float = lasts - call
 	match kind:
 		Kind.FOCUS:
-			stage.travel([flow.around(config.order_shot, flow.order_turn, flow.order_breath)], PackedFloat32Array([lasts]))
+			var breath: DuelShot = flow.around(config.order_shot, flow.order_turn, flow.order_breath)
+			if flow.seconds_for(stage.camera().place(), config.order_shot) <= call * 0.5:
+				# Prima finisce di arrivare: se no, con chi sceglie in fretta, la corsa che ha la porta troppo in basso.
+				stage.travel([config.order_shot, breath], PackedFloat32Array([call * 0.5, lasts]))
+			else:
+				stage.travel([breath], PackedFloat32Array([lasts]))
 		Kind.WEAK_NOTCHES:
 			var target: DuelShot = config.crowd_shot
 			# La barra del boss resta: chi chiama si guarda senza avvicinarsi, se no gli occhi ci finiscono sotto.

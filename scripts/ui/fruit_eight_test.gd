@@ -49,6 +49,9 @@ func _test_schede() -> void:
 	for name: String in RosterLines.files():
 		var data: MonsterData = load("res://data/monsters/%s.tres" % name)
 		var shot: BaseShotData = data.base_shot
+		if RosterLines.NO_FRUITS_YET.has(name):
+			_check(shot == null, "%s: è detto senza scheda, e non ce l'ha" % name)
+			continue
 		_check(shot != null and shot.sheet != null and shot.beam_sheet != null and shot.duel_sheet != null and shot.duel_beam != null and CONFIG.sheets.has(shot.sheet) and CONFIG.sheets.has(shot.beam_sheet), "%s: la scheda coi suoi quattro disegni" % name)
 		if shot == null:
 			continue

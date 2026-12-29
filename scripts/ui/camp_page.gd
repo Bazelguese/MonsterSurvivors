@@ -85,7 +85,7 @@ func _set_rows(monster: CampMonster) -> void:
 			pieces.assign(fact)
 			_say(pieces, config.line_size, 0.0)
 	if monster.passive != null:
-		_say([[monster.passive.display_name + ".", OCHRE], [monster.passive.description, BONE], ["Nel duello: " + monster.passive.duel_text, FAINT]], config.line_size, GAP * 1.3)
+		_say([[monster.passive.display_name.trim_suffix("!") + ("!" if monster.passive.display_name.ends_with("!") else "."), OCHRE], [monster.passive.description, BONE], ["Nel duello: " + monster.passive.duel_text, FAINT]], config.line_size, GAP * 1.3)
 	_say([[monster.goal_line(), FAINT]], config.line_size, GAP * 0.5)
 	_say([[monster.growth_line(), FAINT]], config.line_size, GAP * 0.5 if monster.goal_line().is_empty() else 0.0)
 

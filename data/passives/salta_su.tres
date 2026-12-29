@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Salta su!"
+description = "Se un élite sta per colpire un compagno, lo afferra e lo porta fuori. Una volta ogni 20 s."
+duel_text = "finché non ha agito tiene in volo il compagno messo peggio: il boss non può puntarlo."
+effect = 56
+interval = 20.0

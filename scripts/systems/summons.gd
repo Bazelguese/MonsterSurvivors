@@ -15,9 +15,10 @@ extends Node3D
 ## funzione di domanda dell'orda hit_first_enemy (il nemico più vicino che il
 ## morso tocca); la creatura grande della Forma e gli scoppi del Finale con un
 ## colpo ad area (area_damage_requested). Le prede si cercano con
-## nearest_enemy_position. Le morti arrivano col segnale enemies_defeated_by
-## dell'orda: per Sproutlings ogni nemico ucciso da un morso fa nascere una
-## creatura nuova. Il prezzo in vita di Shadow Brood va al domatore col
+## nearest_enemy_position. Con una mappa le creature girano attorno agli ostacoli
+## (ShortPath) e lasciano la preda che a piedi non raggiungono. Le morti
+## arrivano col segnale enemies_defeated_by dell'orda: per Sproutlings ogni
+## nemico ucciso da un morso fa nascere una creatura nuova. Il prezzo in vita di Shadow Brood va al domatore col
 ## segnale tamer_life_cost_requested. Tempi in secondi di gioco (sim_speed).
 
 ## Un colpo ad area (lo scoppio del Finale, il morso della creatura grande).
@@ -44,6 +45,8 @@ const NO_ENEMY: Vector2 = Vector2(INF, INF)
 const TURN_MIN_STEP: float = 0.0005
 ## Contro un ostacolo: se di un passo ne resta meno di questa parte, è ferma.
 const STOPPED_SHARE: float = 0.05
+## Quanto oltre l'ultima preda guardata si chiede la prossima.
+const NEXT_PREY: float = 0.001
 
 @export var config: SummonsConfig
 ## Per l'inclinazione di partenza della camera (poi arriva da tilt_changed).
@@ -97,6 +100,20 @@ class SummonGroup:
 	var born: int = 0
 	var ended: bool = false
 
+## La strada di una creatura attorno agli ostacoli della mappa.
+class Walk:
+	## I punti da toccare prima di andare dritta dove deve; vuoto = ci va già dritta.
+	var corners: PackedVector2Array = PackedVector2Array()
+	## I posti che non raggiunge, e fino a quando se lo ricorda.
+	var lost: PackedVector2Array = PackedVector2Array()
+	var lost_until: PackedFloat64Array = PackedFloat64Array()
+	## Lo stesso per il suo posto di riposo, che non c'entra con le prede.
+	var rest_lost: Vector2 = NO_ENEMY
+	var rest_lost_until: float = 0.0
+	## Quante prede può ancora cercare per questa scelta, e se aspetta il suo turno per farne una.
+	var tries: int = 0
+	var waits: bool = false
+
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _view_tilt: float = 45.0
@@ -119,6 +136,14 @@ var _gone: PackedFloat32Array = PackedFloat32Array()
 var _flip: PackedFloat32Array = PackedFloat32Array()
 var _flash: PackedFloat32Array = PackedFloat32Array()
 var _hop: PackedFloat32Array = PackedFloat32Array()
+## La strada di ognuna: vuoto (null) finché non serve, e senza mappa sempre.
+var _walks: Array[Walk] = []
+# Con una mappa: i secondi di gioco, per dimenticare i posti che non si raggiungevano; quante
+# strade si possono ancora cercare in questo passo, fra tutte; e quante se ne sono cercate (per le
+# prove).
+var _clock: float = 0.0
+var _searches_left: int = 0
+var _searches: int = 0
 # Sprite -> la sua voce (vedi _look): i MultiMesh di corpo e ombra, il
 # materiale dell'ombra, gli ultimi buffer scritti e quante creature.
 var _looks: Dictionary = {}
@@ -288,12 +313,15 @@ func clear() -> void:
 	_flip.clear()
 	_flash.clear()
 	_hop.clear()
+	_walks.clear()
 	_draw()
 
 
 # --- Il ciclo ------------------------------------------------------------------------
 
 func _update_creatures(sim_delta: float) -> void:
+	_clock += sim_delta
+	_searches_left = config.path_searches_per_step
 	var i: int = 0
 	while i < _pos.size():
 		var group: SummonGroup = _group[i]
@@ -310,17 +338,20 @@ func _update_creatures(sim_delta: float) -> void:
 			_vanish(i)
 			i += 1
 			continue
-		# La preda: la più vicina dentro il cerchio della caccia.
+		# La preda: la più vicina dentro il cerchio della caccia. Chi aspetta di cercare una strada
+		# sceglie di nuovo anche appena è il suo turno.
 		_retarget[i] -= sim_delta
-		if _retarget[i] <= 0.0:
+		if _retarget[i] <= 0.0 or (map_shape != null and _is_its_turn(i)):
 			_retarget[i] = config.retarget_seconds
 			_target[i] = _find_prey(group, _pos[i])
-		var goal: Vector2 = group.home + _spot[i]
+			if map_shape != null and map_shape.has_routes():
+				_plan(i, group)
 		var hunting: bool = _target[i] != NO_ENEMY
-		var stop: float = 0.0
-		if hunting:
-			goal = _target[i]
-			stop = group.reach * config.contact
+		var goal: Vector2 = _target[i] if hunting else _rest_of(i, group)
+		var stop: float = group.reach * config.contact if hunting else 0.0
+		if map_shape != null and _is_going_round(i, goal):
+			goal = _walks[i].corners[0]
+			stop = 0.0
 		var to_goal: Vector2 = goal - _pos[i]
 		var distance: float = to_goal.length()
 		var moved: Vector2 = Vector2.ZERO
@@ -336,6 +367,8 @@ func _update_creatures(sim_delta: float) -> void:
 				moved = at - _pos[i]
 				_pos[i] = at
 				stopped = moved.length() < wanted * STOPPED_SHARE
+				if stopped and _walks[i] != null:
+					_walks[i].corners.clear()
 			_hop[i] = 0.0 if stopped else fposmod(_hop[i] + sim_delta * config.hop_hz, 1.0)
 		else:
 			_hop[i] = 0.0
@@ -366,6 +399,128 @@ func _find_prey(group: SummonGroup, at: Vector2) -> Vector2:
 		return near
 	near = horde.nearest_enemy_position(group.home, limit)
 	return near
+
+
+# --- La strada attorno agli ostacoli (solo con una mappa) ------------------------------
+
+# Dove sta a riposo la creatura i; con una mappa, sul punto libero più vicino.
+func _rest_of(i: int, group: SummonGroup) -> Vector2:
+	var rest: Vector2 = group.home + _spot[i]
+	return rest if map_shape == null else map_shape.nearest_free(rest, false)
+
+
+# La preda che la creatura i ha appena scelto, se a piedi ci arriva; se no la prossima, e dopo
+# path_tries che non vanno torna al suo posto. Quelle che si sa già di non raggiungere non
+# contano fra le provate, e il posto ha la sua ricerca a parte. Se in questo passo non si può più
+# cercare, continua quando è il suo turno.
+func _plan(i: int, group: SummonGroup) -> void:
+	if _walks[i] == null:
+		_walks[i] = Walk.new()
+	var walk: Walk = _walks[i]
+	if not walk.waits:
+		walk.tries = config.path_tries
+	walk.waits = false
+	for k: int in range(walk.lost.size() - 1, -1, -1):
+		if walk.lost_until[k] <= _clock:
+			walk.lost.remove_at(k)
+			walk.lost_until.remove_at(k)
+	var limit: float = group.radius + config.home_slack
+	# Prima le più vicine a lei, poi, come _find_prey, le più vicine al centro della caccia.
+	var from: Vector2 = _pos[i]
+	var prey: Vector2 = _target[i]
+	_target[i] = NO_ENEMY
+	for _k: int in config.path_tries + walk.lost.size():
+		if prey == NO_ENEMY:
+			break
+		if _finds_way(i, prey):
+			_target[i] = prey
+			walk.waits = false
+			return
+		var beyond: float = from.distance_to(prey) + NEXT_PREY
+		if from != group.home:
+			prey = horde.nearest_enemy_position(from, limit * 2.0, beyond)
+			if prey != NO_ENEMY and prey.distance_to(group.home) <= limit:
+				continue
+			from = group.home
+			beyond = 0.0
+		prey = horde.nearest_enemy_position(from, limit, beyond)
+	var goes_back: bool = _finds_way(i, _rest_of(i, group), true)
+	if not goes_back and not walk.waits:
+		walk.corners.clear()
+
+
+# Vero se la creatura i aspettava di cercare una strada, e adesso si può.
+func _is_its_turn(i: int) -> bool:
+	return _searches_left > 0 and _walks[i] != null and _walks[i].waits
+
+
+# Vero se la creatura i arriva a piedi in goal: dritta, per la strada che ha già, o per una nuova,
+# se vive abbastanza per farla. Se no se lo ricorda. is_rest: è il suo posto, non una preda.
+func _finds_way(i: int, goal: Vector2, is_rest: bool = false) -> bool:
+	var walk: Walk = _walks[i]
+	var is_open: bool = map_shape.is_free(goal, false)
+	if is_open:
+		if map_shape.reached(_pos[i], goal, false) == goal:
+			walk.corners.clear()
+			return true
+		# La strada di prima va ancora bene se dal suo ultimo punto la meta si vede.
+		if not walk.corners.is_empty() and map_shape.reached(walk.corners[-1], goal, false) == goal \
+				and _has_time(i, walk.corners, goal):
+			return true
+	if is_rest:
+		if _clock < walk.rest_lost_until and walk.rest_lost.distance_to(goal) <= map_shape.route_cell():
+			walk.rest_lost = goal
+			return false
+	else:
+		for k: int in walk.lost.size():
+			if walk.lost[k].distance_to(goal) <= map_shape.route_cell():
+				walk.lost[k] = goal  # si è mossa: la si segue
+				return false
+	if is_open:
+		if not is_rest and walk.tries <= 0:
+			return false
+		if _searches_left <= 0:
+			walk.waits = true
+			return false
+		if not is_rest:
+			walk.tries -= 1
+		_searches_left -= 1
+		_searches += 1
+		var line: PackedVector2Array = ShortPath.find(map_shape, _pos[i], goal, config.path_window, config.path_cells_most)
+		if not line.is_empty() and _has_time(i, line, goal):
+			walk.corners = line.slice(0, -1)
+			return true
+	if is_rest:
+		walk.rest_lost = goal
+		walk.rest_lost_until = _clock + config.path_keep_seconds
+	else:
+		walk.lost.append(goal)
+		walk.lost_until.append(_clock + config.path_keep_seconds)
+	return false
+
+
+# Vero se la creatura i, nei secondi che le restano, fa in tempo a passare da quei punti fino a goal.
+func _has_time(i: int, points: PackedVector2Array, goal: Vector2) -> bool:
+	var long: float = points[-1].distance_to(goal)
+	var at: Vector2 = _pos[i]
+	for point: Vector2 in points:
+		long += at.distance_to(point)
+		at = point
+	return long <= _group[i].speed * _group[i].seconds_left
+
+
+# Vero se la creatura i ha ancora un punto da toccare prima della sua meta. Quello a cui è
+# arrivata (o quasi, se da lì vede il prossimo) lo toglie.
+func _is_going_round(i: int, goal: Vector2) -> bool:
+	var walk: Walk = _walks[i]
+	if walk == null or walk.corners.is_empty():
+		return false
+	var away: float = _pos[i].distance_to(walk.corners[0])
+	if away <= _group[i].size * config.separation:
+		var next: Vector2 = walk.corners[1] if walk.corners.size() > 1 else goal
+		if away <= MapShape.ON_LINE or map_shape.reached(_pos[i], next, false) == next:
+			walk.corners.remove_at(0)
+	return not walk.corners.is_empty()
 
 
 # Il morso della creatura i: il nemico più vicino che tocca (le piccole) o
@@ -440,6 +595,7 @@ func _spawn(group: SummonGroup, at: Vector2, spot: Vector2) -> void:
 	_flip.append(1.0)
 	_flash.append(0.0)
 	_hop.append(0.0)
+	_walks.append(null)
 	summon_born.emit(at, group.size * config.puff_size, group.color)
 
 
@@ -472,6 +628,7 @@ func _remove(i: int) -> void:
 	_flip.remove_at(i)
 	_flash.remove_at(i)
 	_hop.remove_at(i)
+	_walks.remove_at(i)
 
 
 func _alive_in(group: SummonGroup) -> int:

@@ -2400,7 +2400,7 @@ Fonti sugli animali veri: scheda dell’upupa.
 
 ## Shriek
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Un grido acuto: per un attimo tutti quelli vicini si fermano. Nessun danno.
 
@@ -2528,7 +2528,7 @@ Fonti sugli animali veri: studio sul verso del cuculo, fischio del martin pescat
 
 ## Head-On
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Il mostro corre contro un nemico e gli dà una testata. Se quello sta per attaccare, fa molto più male.
 

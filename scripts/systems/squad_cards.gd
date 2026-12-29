@@ -247,8 +247,8 @@ func _pair(reaction: ReactionData) -> PackedInt32Array:
 
 
 func _covers(a: int, b: int, reaction: ReactionData) -> bool:
-	var first: Array[TypeData] = _squad.monsters[a].elements()
-	var second: Array[TypeData] = _squad.monsters[b].elements()
+	var first: Array[TypeData] = _squad.monsters[a].elements(_squad._stage[a])
+	var second: Array[TypeData] = _squad.monsters[b].elements(_squad._stage[b])
 	return first.has(reaction.element_a) and second.has(reaction.element_b) or first.has(reaction.element_b) and second.has(reaction.element_a)
 
 

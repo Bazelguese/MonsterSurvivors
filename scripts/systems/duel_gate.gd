@@ -405,7 +405,7 @@ func _fighter_of(i: int) -> DuelFighter:
 		fighter.fruits.append(eaten.fruit)
 		if eaten.ripe:
 			fighter.ripe.append(eaten.fruit)
-	fighter.line_share = _line_shares.get(i, 0.0) as float
+	fighter.line_share = _line_shares.get(i, -1.0) as float
 	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
 	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
 	if _vitals.has(i):

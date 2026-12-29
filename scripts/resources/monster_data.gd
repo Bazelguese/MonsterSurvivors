@@ -77,7 +77,11 @@ const STAT_EFFECTS: PackedStringArray = [
 ## GLANCE: guarda da lontano un nemico solo, il più vicino fra quelli che hanno meno
 ## presagi, e gliene lascia uno (falena, Occhiata).
 ## SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro (sfinge).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY }
+## BUTT: una carica corta contro il nemico più vicino al domatore, poi torna al suo posto
+## (montone, Zuccata). I colpi li dà SquadCharges.
+## SWOOP: una picchiata sul nemico più vicino a lui, poi risale (pipistrello, Graffio).
+## GULP: colpisce il nemico più vicino a lui e lo tira a sé (axolotl, Risucchio).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -89,6 +93,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## Il secondo tipo dà il colore dell'anello. Facoltativo: le 8 linee di oggi
 ## hanno un elemento solo (vuoto). Per leggerli tutti e due: elements().
 @export var secondary_type: TypeData
+## Da che stadio ha anche il secondo (0 = dall'inizio).
+@export_range(0, 2) var second_from_stage: int = 0
 @export var zone: Zone = Zone.AROUND
 @export var behavior: Behavior = Behavior.GUARD
 ## Velocità in unità al secondo, rispetto al domatore (le zone lo seguono).
@@ -131,6 +137,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## JET: larghezza del getto. TRAIL: larghezza della scia. In unità.
 @export var base_attack_width: float = 0.0
 ## ROOT: raggio della radice. CLAWS: raggio di ogni graffio. In unità.
+## GULP: di quanto tira a sé chi colpisce.
+@export var base_attack_pull: float = 0.0
 @export var base_attack_radius: float = 0.0
 ## Quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
 ## secondi di gioco (ROOT, GROUND_SLAM e gli altri attacchi ad area; 0 = non
@@ -409,19 +417,22 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var common_moves: CommonMovesData
 
 
-## Gli elementi del mostro: il primo e, se c'è, il secondo.
-func elements() -> Array[TypeData]:
+## Gli elementi del mostro: il primo e, se c'è, il secondo. Con uno stadio (0 = il primo) quelli
+## che ha allora; senza, quelli di tutta la linea.
+func elements(stage: int = -1) -> Array[TypeData]:
 	var list: Array[TypeData] = []
 	if primary_type != null:
 		list.append(primary_type)
-	if secondary_type != null and secondary_type != primary_type:
+	if secondary_type != null and secondary_type != primary_type and (stage < 0 or stage >= second_from_stage):
 		list.append(secondary_type)
 	return list
 
 
-## Come si leggono i suoi elementi: "Corruzione e Fuoco".
-func element_words() -> String:
-	return " e ".join(elements().map(func(element: TypeData) -> String: return element.display_name))
+## Come si leggono i suoi elementi: "Corruzione e Fuoco"; di tutta la linea, se il secondo
+## arriva evolvendo, "Fuoco, poi Terra".
+func element_words(stage: int = -1) -> String:
+	var joint: String = ", poi " if stage < 0 and second_from_stage > 0 else " e "
+	return joint.join(elements(stage).map(func(element: TypeData) -> String: return element.display_name))
 
 
 ## Chi ha due elementi sceglie, quando entra in squadra, quale usare per Assalto e Stuzzica
@@ -429,18 +440,18 @@ func element_words() -> String:
 var _own_element: TypeData = null
 
 
-func own_element() -> TypeData:
-	return _own_element if elements().has(_own_element) else primary_type
+func own_element(stage: int = -1) -> TypeData:
+	return _own_element if elements(stage).has(_own_element) else primary_type
 
 
-func has_two_elements() -> bool:
-	return elements().size() > 1
+func has_two_elements(stage: int = -1) -> bool:
+	return elements(stage).size() > 1
 
 
 ## Passa all'altro elemento.
-func turn_own_element() -> void:
-	var all: Array[TypeData] = elements()
-	_own_element = all[posmod(all.find(own_element()) + 1, all.size())] if not all.is_empty() else null
+func turn_own_element(stage: int = -1) -> void:
+	var all: Array[TypeData] = elements(stage)
+	_own_element = all[posmod(all.find(own_element(stage)) + 1, all.size())] if not all.is_empty() else null
 
 
 ## Il nome del mostro allo stadio stage (0 = il primo): per i mostri con gli
@@ -571,11 +582,12 @@ func is_signature(move: TechniqueData) -> bool:
 
 
 ## Le righe della lista a livello che hanno un file, in ordine: le mosse che
-## il mostro può imparare salendo di livello (sistema Mosse, piano M6).
-func level_move_entries() -> Array[MoveEntry]:
+## il mostro può imparare salendo di livello (sistema Mosse, piano M6). Una riga può
+## chiedere anche uno stadio: prima di stage non c'è.
+func level_move_entries(stage: int = 3) -> Array[MoveEntry]:
 	var list: Array[MoveEntry] = []
 	for entry: MoveEntry in level_moves:
-		if entry != null and entry.exists() and entry.level > 0:
+		if entry != null and entry.exists() and entry.level > 0 and entry.stage <= stage:
 			list.append(entry)
 	return list
 

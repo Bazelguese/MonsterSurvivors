@@ -7,7 +7,7 @@ extends "res://scripts/ui/duel_acts_test.gd"
 ## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni, DIDASCALIA cosa scriverci sotto).
 ## Con --early prima dell'impatto (il colpo che arriva per la sua strada). Con --left: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
-static var LOOKS: PackedStringArray = RosterLines.files()
+static var LOOKS: PackedStringArray = RosterLines.eaters()
 const LEAD_SLACK: float = 0.04
 ## Quanto possono stare lontani gli acini dalla schiena del boss, in parti della sua altezza.
 const STUCK_FAR: float = 0.5

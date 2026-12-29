@@ -44,6 +44,12 @@ func _ahead() -> float:
 	return Vector2(_boss().rush.x, _boss().rush.z).length()
 
 
+# Quanto è arrivata avanti la sua testa, dal suo posto: c'è chi si fa sotto allungando il collo.
+func _head_ahead() -> float:
+	var gap: Vector3 = _stage.eyes_point() - _boss().home
+	return Vector2(gap.x, gap.z).length()
+
+
 # Quanto è lontano da chi della squadra gli è più vicino.
 func _nearest() -> float:
 	var least: float = INF
@@ -95,7 +101,9 @@ func _rush_at(count: int, on: int) -> void:
 	_check("%s: poi il tempo rallenta" % called, alarm.phase() == Phase.CREEP and _boss().drag == _config.alarm_pace)
 	_check("%s: ma non per camera e dissolvenze" % called, _stage.camera().speed == 1.0 and _boss().speed == 1.0)
 	var first: float = _ahead()
-	_check("%s: si è fatto avanti" % called, first > 1.8, "%.2f" % first)
+	# Chi ci arriva allungando il collo sposta poco il corpo.
+	var stretches: bool = first > 0.05 and _head_ahead() > 3.0
+	_check("%s: si è fatto avanti" % called, first > 1.8 or stretches, "%.2f, la testa %.2f" % [first, _head_ahead()])
 	# Se il colpo prende tutti punta in mezzo alla squadra, dritto verso il domatore.
 	var toward: Vector3 = _stage.place_of(-1 if _stage.takes_everyone() else on) - _boss().home
 	_check("%s: verso chi ha puntato" % called, Vector2(toward.x, toward.z).normalized().dot(Vector2(_boss().rush.x, _boss().rush.z).normalized()) > 0.999)
@@ -108,7 +116,7 @@ func _rush_at(count: int, on: int) -> void:
 		closer = closer and _ahead() >= last - 0.0001
 		last = _ahead()
 		least = minf(least, _nearest())
-	_check("%s: continua ad avvicinarsi" % called, closer and last > first + 0.2, "%.2f %.2f" % [first, last])
+	_check("%s: continua ad avvicinarsi" % called, closer and last > first + (0.02 if stretches else 0.2), "%.2f %.2f" % [first, last])
 	_check("%s: e non arriva mai, nemmeno dopo due minuti" % called, least > _config.alarm_room - 0.05 and alarm.phase() == Phase.CREEP and _hud.state.helping, "%.2f" % least)
 	# Da vicino a ognuno, col boss più avanti che può.
 	for k: int in count:
