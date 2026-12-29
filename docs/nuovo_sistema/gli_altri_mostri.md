@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi otto mostri sono nel gioco, gli altri 20 aspettano
+I primi dodici mostri sono nel gioco, gli altri 16 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi otto ci sono dal 28 dicembre.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi dodici ci sono già.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le sedici dei primi due gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi otto. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
+| Le due firme a testa | Scritte tutte e 56, costruite le ventiquattro dei primi tre gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi dodici. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi otto: le trovi in il primo gruppo e il secondo gruppo. Quelle del gruppo 3 sono proposte in il terzo gruppo. Mancano agli altri 16 |
+| Le tre passive | Fatte per i primi dodici: le trovi in il primo gruppo, il secondo gruppo e il terzo gruppo. Mancano agli altri 16 |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo gruppo è fatto. Adesso tocca al terzo gruppo.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo e il terzo sono fatti. Poi tocca al quarto.
 
 ### Le regole che valgono per tutti
 
@@ -51,7 +51,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
 | Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
 | Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
-| Mosse che mancano | Quattro di corpo: Head-On, Shriek, Hoist e Pinpoint. Le hanno solo mostri dal gruppo 3 in poi, e arrivano con loro. Bodyguard c’è |
+| Mosse che mancano | Due di corpo: Hoist e Pinpoint. Le hanno solo mostri dal gruppo 4 in poi, e arrivano con loro. Bodyguard, Head-On e Shriek ci sono |
 
 ---
 
@@ -627,11 +627,11 @@ Come per il primo gruppo: una mossa per livello, e al massimo quattro mosse loro
 
 ## Il terzo gruppo
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco dal 29 dicembre, nell’orda e nel duello
 
 Montone, scorpione, pipistrello e axolotl: cosa fanno, con che numeri, e le loro tre passive.
 
-È il terzo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Montone, Scorpione, Pipistrello, Axolotl. Qui c’è solo quello che mancava. Leggilo, dimmi cosa non va, e poi li costruisco. I numeri sono un punto di partenza.
+È il terzo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Montone, Scorpione, Pipistrello, Axolotl. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
 
 Una cosa nuova per tutti e quattro: il secondo elemento arriva evolvendo. Montone e pipistrello lo prendono allo stadio 3, scorpione e axolotl allo stadio 2. Prima di allora ne hanno uno solo, anche quando si difendono.
 
@@ -664,7 +664,7 @@ Una carica corta contro il nemico più vicino al domatore, poi torna al suo post
 | | |
 | --- | --- |
 | Nell’orda | A 5 sbuffa dal naso per 3 secondi: è l’avviso. Poi carica il nemico più grosso, fa uno scoppio a metà forza e resta lì a fare a botte per 5 secondi. Intanto tu sei senza di lui |
-| Nel duello | Se la rabbia è piena quando passi al boss, carica da solo a metà forza, gratis. Però in quel turno non può difendere nessuno |
+| Nel duello | Se la rabbia è piena quando passi al boss, carica da solo a metà forza, gratis: fa solo danno. Però in quel turno non può difendere nessuno |
 | Come lo tieni fermo | Finché Hardheaded dura non parte, nemmeno a rabbia piena |
 
 #### Le passive
@@ -695,7 +695,7 @@ Una testata non gli basta mai.
 
 | | |
 | --- | --- |
-| Nell’orda | Hothead rimbalza: una testata per ogni punto di rabbia, ognuna su un nemico diverso. Ogni testata fa meno male, ma lascia la bruciatura |
+| Nell’orda | Hothead rimbalza: una testata per ogni punto di rabbia, ognuna su un nemico diverso. Ogni testata fa metà danno, ma lascia la bruciatura |
 | Nel duello | Una testata per ogni tacca. Lo Squilibrio sale una volta sola |
 | Come si gioca | Vuole un compagno che lascia il boss carico: ogni testata fa partire una scarica |
 
@@ -725,12 +725,12 @@ La coda cala sul nemico più vicino a lui, e prende anche chi gli sta accanto. D
 | Quanti pezzi porta | 4 allo stadio 1, 8 allo stadio 2, 12 allo stadio 3. Si vedono addosso |
 | Nell’orda | Un pezzo ogni 3 nemici che cadono vicino a lui, chiunque li batta. Un élite ne lascia 3 |
 | Cosa cambia | Per ogni pezzo fa il 4% di danno in più e cammina il 4% più piano |
-| Nel duello | Fino a 5 tacche. Una ogni volta che un compagno ferisce il boss con una mossa |
-| Come si spende | Tutta insieme con Ballast Drop: +12% di danno per ogni pezzo, +25% per ogni tacca. Lodestone non la spende |
+| Nel duello | Fino a 5 tacche. Una ogni volta che un compagno ferisce il boss con una mossa. L’attacco base non conta |
+| Come si spende | Tutta insieme con Ballast Drop: +12% di danno per ogni pezzo, +25% per ogni tacca. Con questa mossa il 4% di prima non si somma. Lodestone non la spende |
 
 #### I pezzi a terra
 
-Dopo Ballast Drop i pezzi restano a terra 8 secondi. Con Lodestone tornano tutti da lui, e feriscono chi trovano sulla strada. Se aspetti troppo, li perdi. Per le mosse che contano le cose sul campo valgono una cosa sola, come il prato del leone.
+Dopo Ballast Drop i pezzi restano a terra 8 secondi. Con Lodestone tornano tutti addosso a lui, che finché tira resta piantato, e feriscono chi trovano sulla strada. Se aspetti troppo, li perdi. Per le mosse che contano le cose sul campo valgono una cosa sola, come il prato del leone.
 
 #### Le passive
 
@@ -819,7 +819,7 @@ Se è già steso, si porta via anche il più grosso.
 
 | | |
 | --- | --- |
-| Nell’orda | Può afferrare anche un élite, se è a terra. Vale come tre prede |
+| Nell’orda | Può afferrare anche un élite, se è a terra. Lo tiene 5 secondi, e vale come tre prede |
 | Nel duello | Col boss a terra, Talon Drop vale come con 5 schegge, e non le spende |
 | Come si gioca | Serve chi lo fa cadere. Poi lanci un élite addosso all’orda |
 
@@ -859,7 +859,7 @@ Un suo pezzo attecchisce anche sugli altri.
 | | |
 | --- | --- |
 | Nell’orda | Spare Gill si può mirare anche su un compagno: il ciuffo gli resta addosso 10 secondi, e tutto quello che colpisce resta corrotto |
-| Nel duello | Puoi darlo a un compagno invece che al boss: la sua prossima mossa lascia anche il corrotto |
+| Nel duello | Il ciuffo va anche a un compagno: la prossima mossa di uno qualunque lascia anche il corrotto. Non devi scegliere tu |
 | Come si gioca | Dallo a chi colpisce tanti nemici in fretta. Il prezzo c’è sempre: chi è corrotto picchia più forte |
 
 ##### Compagnone
@@ -869,7 +869,7 @@ Se qualcuno aiuta lui, lui si porta dietro un amico.
 | | |
 | --- | --- |
 | Nell’orda | Quando un compagno gli dà una cura, uno scudo o un potenziamento, lo riceve intero anche il mostro più vicino |
-| Nel duello | Uguale: lo riceve anche il compagno messo peggio |
+| Nel duello | Uguale: lo riceve anche il compagno messo peggio. Vale anche in difesa |
 | Come si gioca | Aiutare lui vuol dire aiutarne due. Un Riparo solo ne copre due |
 
 ##### Come nuovo (nascosta)
@@ -897,7 +897,7 @@ Con Talpa e Tasso. Spare Gill lascia il boss logorato e Gill Tide lo lascia dist
 
 ### Due mosse nuove
 
-Erano già scritte, ma nessun mostro nel gioco le sapeva fare. Le costruisco con loro.
+Erano già scritte, ma nessun mostro nel gioco le sapeva fare. Sono entrate con loro.
 
 | | |
 | --- | --- |
@@ -917,7 +917,7 @@ Come per gli altri due gruppi: una mossa per livello, e al massimo quattro mosse
 | Pipistrello | Whetstone al 3, Caltrops al 7, Tripwire all’8, Coup de Grâce al 9, Miasma al 12. Da obiettivo: Bayonet Charge dopo 60 prede, Rend dopo 15 Talon Drop con tutte le prede, Shadow Brood dopo 100 nemici terrorizzati |
 | Axolotl | Blight al 3, Bloodletting al 5, Ripple al 7, Flotsam all’8, Bubble Guard al 9. Da obiettivo: Wither dopo 150 nemici corrotti, Ebb Tide dopo 5 Gill Tide con almeno quattro branchie in meno |
 
-### Cosa cambio rispetto alle schede
+### Cosa è cambiato rispetto alle schede
 
 | | |
 | --- | --- |
@@ -929,6 +929,8 @@ Come per gli altri due gruppi: una mossa per livello, e al massimo quattro mosse
 | Le passive di prima | “più danno a chi è corrotto”, “ricresce il doppio più in fretta” e simili non ci sono: avevi chiesto regole, non numeri |
 
 #### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 - Se il montone che parte da solo diverte o dà fastidio. È la cosa che cambia di più il modo di giocare.
 - Se lo scorpione pieno è troppo lento: parte già da lentissimo.
