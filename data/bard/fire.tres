@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_fire.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_fire.png" id="3"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+title = "Fuoco"
+element = ExtResource("4")
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.2431, 0.03137, 0.01176, 1, 0.6275, 0.1098, 0.03137, 1, 0.9255, 0.2588, 0.07059, 1, 1, 0.549, 0.2039, 1, 1, 0.902, 0.6275, 1)
+flow_speed = 0.95
+flow_waves = 4.0
+growth = Vector3(0.62, 0.8, 1)

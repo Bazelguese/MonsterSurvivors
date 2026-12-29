@@ -5,6 +5,12 @@ extends Node3D
 ## usa gli passa la velocità con on_moved e il tempo con on_sim_speed_changed.
 ## Numeri: data/config/tamer_model.tres.
 
+## La mano destra è qui (il centro del palmo), a tanti secondi da prima: la lanterna (ZonesBard).
+signal hand_moved(hand: Vector3, step: float)
+
+## Quanto è più in là del polso il centro del palmo.
+const PALM: float = 0.09
+
 @export var config: TamerModelConfig
 @export var shade_config: SpriteShadeConfig
 @export var model_scene: PackedScene
@@ -74,6 +80,15 @@ var _seat_side: Vector2 = Vector2.RIGHT
 var _seat_lean: Quaternion = Quaternion.IDENTITY
 var _seat_loose: float = 0.0
 var _seat_speed: float = 0.0
+# A che punto è il galoppo di chi lo porta (-1 = va da sé).
+var _ride_beat: float = -1.0
+# Quanto è grande in sella (0 = come dice la configurazione).
+var _rides_as: float = 0.0
+# Sceso dalla sella: quanto è ancora in alto, e quanto in fretta va giù.
+var _landing: float = 0.0
+var _landing_speed: float = 0.0
+## Quanto pesa chi scende.
+const LANDING_PULL: float = 42.0
 var _flash: float = 0.0
 var _hit_rest: float = 0.0
 var _terrain: TerrainData
@@ -220,8 +235,14 @@ func _process(delta: float) -> void:
 	if _player.current_animation == RUN:
 		pace = maxf(_speed / config.run_speed, config.run_slowest)
 	_player.advance(step * pace)
+	if _ride_beat >= 0.0 and _player.current_animation == RIDE:
+		_player.seek(_ride_beat * _player.current_animation_length, true)
 	rotation.y = rotate_toward(rotation.y, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
 	if step > 0.0:
+		if _landing > 0.0 and not _seated:
+			_landing_speed += LANDING_PULL * step
+			_landing = maxf(_landing - _landing_speed * step, 0.0)
+			_sit(Vector3(position.x, _landing, position.z))
 		if _seated:
 			_seat_speed += (-_seat_loose * config.seated_spring - _seat_speed * config.seated_brake) * step
 			_seat_loose = clampf(_seat_loose + _seat_speed * step, -config.seated_loose, config.seated_loose)
@@ -233,6 +254,7 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(_flash - step / config.hit_flash_seconds, 0.0)
 		_body.set_shader_parameter(&"hit_flash", _flash)
+	hand_moved.emit(hand(), step)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -275,8 +297,9 @@ func on_seat_changed(seat: Transform3D, side: float) -> void:
 			_model.basis = Basis.IDENTITY
 			_cloth.down = Vector3.DOWN
 			_cloth.seat(false)
-			_sit(Vector3.ZERO)
+			_sit(Vector3.UP * _landing)
 		return
+	_landing = 0.0
 	if not was:
 		_seat_loose = 0.0
 		_seat_speed = 0.0
@@ -295,6 +318,27 @@ func on_seat_changed(seat: Transform3D, side: float) -> void:
 	_stay_seated()
 
 
+## In sella galoppa a tempo con chi lo porta: a che punto è il giro (0-1), o -1 = va da sé.
+func ride_along(beat: float) -> void:
+	_ride_beat = beat
+
+
+## In sella è grande così, invece che seated_size (0 = quello): sulla Bardatura ci sta intero.
+func ride_as(size: float) -> void:
+	_rides_as = size
+
+
+## Appena sceso, da quell'altezza: tocca terra in un attimo, e intanto si muove già.
+func land_from(height: float) -> void:
+	_landing = height
+	_landing_speed = 0.0
+
+
+## Quanto è grande in sella.
+func seated_size() -> float:
+	return _rides_as if _rides_as > 0.0 else config.seated_size
+
+
 # In sella guarda dove guarda il mostro, e verso dove va solo quanto il disegno di fianco lo regge.
 func _look_ahead() -> void:
 	var ahead: float = atan2(_seat_side.x, _seat_side.y)
@@ -307,13 +351,13 @@ func _look_ahead() -> void:
 func _stay_seated() -> void:
 	var up: Vector3 = _seat_lean * Vector3.UP
 	_cloth.down = -up * (config.seated_weight if _speed > config.still_speed else config.seated_weight_still)
-	_sit(_seat.origin + up * (_seat_loose - config.seated_hips * config.seated_size))
+	_sit(_seat.origin + up * (_seat_loose - config.seated_hips * seated_size()))
 
 
 # Il corpo si sposta, ombra e luce restano a terra. La luce resta anche grande uguale e sotto di lui.
 func _sit(at: Vector3) -> void:
 	position = at
-	scale = Vector3.ONE * (config.seated_size if _seated else 1.0)
+	scale = Vector3.ONE * (seated_size() if _seated else 1.0)
 	_shadow.set_shader_parameter(&"raised", at.y)
 	_light_mesh.scale = Vector3.ONE / scale.x
 	_light_mesh.position = (-at).rotated(Vector3.UP, -rotation.y) / scale.x
@@ -408,6 +452,20 @@ func perform(movement: StringName, blend: float) -> void:
 func dye(sheet: Texture2D) -> void:
 	cloth = sheet
 	_body.set_shader_parameter(&"cloth", sheet)
+
+
+## Il palmo della destra, nel mondo.
+func hand() -> Vector3:
+	var wrist: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("handR")).origin
+	var elbow: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("foreR")).origin
+	return _skeleton.global_transform * (wrist + (wrist - elbow).normalized() * PALM)
+
+
+## La luce ai piedi prende un po' di questo colore (0 = la sua di sempre).
+func tint_light(color: Color, share: float) -> void:
+	var tone: Color = config.feet_light.lerp(color, share)
+	tone.a = config.feet_light.a
+	_light.set_shader_parameter(&"light_color", tone)
 
 
 func skeleton() -> Skeleton3D:
