@@ -946,7 +946,7 @@ func on_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: 
 	if not _hushed:
 		_hushed = true
 		on_field_cleared(ZonesGiant.BAND)
-	_material.set_shader_parameter(&"icons_off", 1.0)
+	_dye(&"icons_off", 1.0)
 	if hole <= 0.0:
 		return
 	var crowd: PackedInt32Array = _lair_crowd()
@@ -1002,7 +1002,7 @@ func on_crowd_posed(center: Vector2, hole: float, way: Vector2, lane: float) -> 
 	_is_posed = true
 	_posed_for = 0.0
 	_shown_at.clear()
-	_material.set_shader_parameter(&"icons_off", 1.0)
+	_dye(&"icons_off", 1.0)
 	var crowd: PackedInt32Array = _lair_crowd()
 	var ring: PackedVector2Array = _ringed(crowd.size(), hole, way, lane)
 	for k: int in crowd.size():
@@ -1013,7 +1013,7 @@ func on_crowd_posed(center: Vector2, hole: float, way: Vector2, lane: float) -> 
 func on_crowd_unposed() -> void:
 	_is_posed = false
 	_shown_at.clear()
-	_material.set_shader_parameter(&"icons_off", 0.0)
+	_dye(&"icons_off", 0.0)
 	_refresh_view()
 
 
@@ -1061,7 +1061,7 @@ func on_swept_away() -> void:
 ## La scena è finita (o l'ordine è dato): tornano nemici come gli altri.
 func on_unhushed() -> void:
 	_hushed = false
-	_material.set_shader_parameter(&"icons_off", 0.0)
+	_dye(&"icons_off", 0.0)
 
 
 ## Da ZonesGiant: il tempo è scaduto e sta per sbucare lui. Scappano tutti, anche gli élite; chi è
@@ -1676,5 +1676,5 @@ func _wade() -> void:
 ## loro bordo lilla è più largo e più chiaro.
 func on_light_changed(look: ZonesHourData) -> void:
 	var style: CorruptionStyle = corruption.styles[corruption.chosen_style]
-	_material.set_shader_parameter(&"rim_width", style.rim_width * look.rim_wide)
-	_material.set_shader_parameter(&"rim_color", style.rim_color.lightened(look.rim_light))
+	_dye(&"rim_width", style.rim_width * look.rim_wide)
+	_dye(&"rim_color", style.rim_color.lightened(look.rim_light))

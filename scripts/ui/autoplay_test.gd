@@ -284,6 +284,7 @@ var _items: PackedVector2Array = PackedVector2Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _held: Dictionary = {}  # tasto -> premuto
 var _menus: MenuRounds  # il giro dei menu (--menus)
+var _elite_watch: EliteWatch  # gli élite con le ossa (passo EL3)
 var _busy: bool = false  # dentro il Focus o una schermata
 # Il primo Focus arriva poco dopo l'inizio.
 var _since_focus: float = FOCUS_EVERY - 3.0
@@ -369,6 +370,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_read_args()
+	_elite_watch = EliteWatch.new()
+	add_child(_elite_watch)
+	_elite_watch.setup($Main)
 	# I sistemi della scena di gioco sono già pronti e hanno già mandato i
 	# primi segnali: i valori di partenza si leggono una volta qui.
 	_sim_speed = _time.sim_speed
@@ -1698,6 +1702,7 @@ func _report() -> void:
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
 	if _menus != null:
 		_log(_menus.report())
+	_log(_elite_watch.told())
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
 	_log("mosse proposte: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode])

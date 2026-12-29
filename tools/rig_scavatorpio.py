@@ -16,7 +16,8 @@ INK = (2, 2, 2)
 INK_MAX = 0.055
 SPUR = 9.0
 TIDY = True
-ROLES = rig_bug.ROLES
+# Con la coda colpisce calando la palla (il gesto di "hit").
+ROLES = {**rig_bug.ROLES, "tail": rig_bug.ROLES["hit"]}
 
 BONES = [
     ("body", None, (130, 204), (130, 150)),

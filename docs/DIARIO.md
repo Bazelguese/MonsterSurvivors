@@ -7318,6 +7318,20 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
 - **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
 
+## 2026-12-29 — Gli élite con le ossa: proposta da approvare
+- **Fatto**: progetto in `docs/superpowers/specs/2026-12-29-elite-con-le-ossa-design.md`, dopo una prova usa e getta fuori dal progetto (video mandato a Davide). Nel gioco non è cambiato niente.
+- **Misurato**: 0,08-0,23 millesimi di secondo a élite nei conti; il disegno no.
+- **Aperto**: se si fa, e quanto un élite reagisce ai colpi.
+
+## 2026-12-29 — Gli élite con le ossa, passo EL1: il furetto
+- **Approvato da Davide**: "Approvo, fai EL1".
+- **Fatto**: l'élite del furetto (Fioretto corrotto) si muove con le sue ossa dalla nascita alla fine: passo pesante nuovo, carica per tutto il segno rosso e colpisce nell'istante in cui scatta, spazzata di coda nuova per Tail Sweep, trasale solo se perde una tacca, crolla, si rialza in tempo, battuto si strizza partendo da dov'è svenuto. F6 rimette il disegno di prima.
+- **Regole non toccate**: le impronte dell'orda sono uguali a quelle del ramo principale, e gli altri nemici sono disegnati identici pixel per pixel.
+- **Corretto per strada**: gli occhi rossi di chi torna piccolo si spegnevano a pezzi (palpebre e contorni scuri): ora restano interi.
+- **Prova nuova**: `scenes/tests/test_elite_bones.tscn` (72 controlli). Aperta senza opzioni si gioca: nell'arena torna sempre un furetto élite.
+- **Rossa anche sul ramo principale, uguale**: `test_lair_threshold`, "in sella: si scende", da sistemare a parte.
+- **Aperto**: il giudizio di Davide sul video; gli fps sul suo PC (F1, F6); in una folla fitta un élite a terra si vede meno di prima; EL2 (le altre linee) ed EL3 (scene e casi speciali) solo col suo sì.
+
 ## Il terzo gruppo dei mostri nuovi: la proposta (2026-12-29)
 
 - Davide: "Prepara il terzo gruppo". Nella wiki c'è la pagina "Il terzo gruppo" (copia in `docs/nuovo_sistema/gli_altri_mostri.md`): montone, scorpione, pipistrello, axolotl, con attacco base, meccanica coi numeri nell'orda e nel duello, tre passive a testa, evoluzioni, livelli delle mosse e due mosse di corpo nuove (Head-On, Shriek). Solo proposta: nel gioco non c'è niente.
@@ -7419,6 +7433,33 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
+## 2026-12-29 — Élite con le ossa, passo EL2: tutte e 16 le linee ("Procedi")
+
+- **Fatto**: ogni élite cammina, carica le sue due mosse, colpisce, cade e si rialza col suo corpo. Dieci passi nuovi, lenti e pesanti (coniglio, leone, sfinge, falena, scarabeo, squalo, barracuda, colibrì, medusa, tasso); le altre linee usano la corsa che avevano.
+- **Corretto un errore di EL1**: le zampe andavano circa il 40% più in fretta del terreno, e il controllo non lo vedeva perché rifaceva lo stesso conto. Ora misura i piedi veri. Corretto anche chi, dopo uno scatto, restava al galoppo al rallentatore.
+- **Recuperate due ricette degli scheletri** (terzo tasso e primo girino), rotte senza effetti nel gioco: rifatte tutte e 120, escono i file che il gioco già usa.
+- **Per provarlo**: `scenes/tests/test_elite_bones.tscn` con F6 (gli élite passano uno alla volta), o una partita qualunque; F6 dentro il gioco spegne e riaccende le ossa.
+- **Aperto**: il giudizio di Davide; gli fps sul suo PC (F1); EL3 solo col suo sì.
+
+## 2026-12-29 — Collare del clamidosauro, attacchi della rana, e i 42 disegni che mancavano
+
+- **Giudizio di Davide su EL2:** "Mi convince". Insieme, tre appunti sui mostri con le ossa.
+- **Clamidosauro 3**: il collare di fuoco non gira più. Resta chiuso mentre si carica e si spalanca al massimo nel colpo, con una seconda fiammata che esce da dietro il corpo.
+- **Rana 3**: colpo, soffio e tonfo rifatti. Prima il corpo stava quasi fermo e i nastri volavano sparsi; ora si butta avanti a palmo teso, risucchia il vento e soffia tre onde, piomba e ne manda due rasoterra.
+- **Mancavano 14 linee** (40-50, i disegni caricati per ultimi in `art/concept/bozze/`): importati tutti e 42 gli sprite. Gli scheletri arrivano a gruppi di quattro.
+- **Aperto**: i gruppi 9-12; poi EL3 degli élite.
+
+## 2026-12-29 — Gruppo 9 degli scheletri: cactus, calamaro, rana pescatrice, chitone
+
+- **Fatto**: 12 mostri nuovi con le ossa e i 21 movimenti nella vetrina (`scenes/tests/test_rig.tscn`, Tab cambia mostro; sono in fondo), più la vespa del gruppo 10. Ogni linea rimandata a correggere almeno una volta dopo averla guardata a fotogrammi (lingua che usciva dietro la mandibola, zampe squadrate, fulmini tagliati dritti, palpebre a toppa). Controlli della vetrina tutti passati.
+- **Aperto**: il giudizio di Davide sul video; poi planaria, fregata, ragno; gruppi 11 e 12; EL3 degli élite.
+
+## 2026-12-29 — Gruppo 10 degli scheletri: vespa, planaria, fregata, ragno; e la megattera
+
+- **Fatto**: 15 mostri con le ossa e i 21 movimenti nella vetrina, coi controlli tutti passati. Rifatti dopo averli guardati: la vela e il colpo del ragno 3 (era un rettangolo tirato), la fiammata della fregata 3, le teste della planaria 3 che coprivano l'occhio, gli effetti d'acqua della megattera (quadretti troppo grossi).
+- **Forno**: opzione `ASIDE` in `tools/rig_core.py` per gli effetti dipinti grandi. Le ricette che non la usano escono identiche (riprovato con chitone 1).
+- **Aperto**: il giudizio di Davide sui due video (gruppi 9 e 10); poi granchio, ratto canguro, serpente, geco, stella canestro; EL3 degli élite.
+
 
 ## 2026-12-29 — Il Padrone: la tavola di "Al guinzaglio"
 

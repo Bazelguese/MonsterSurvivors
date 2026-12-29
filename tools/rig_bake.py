@@ -31,7 +31,21 @@ RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciot
            "grillo_1", "grillo_2", "grillo_3",
            "gipeto_1", "gipeto_2", "gipeto_3",
            "canocchia_1", "canocchia_2", "canocchia_3",
-           "diavolo_1", "diavolo_2", "diavolo_3"]
+           "diavolo_1", "diavolo_2", "diavolo_3",
+           "calamaro_1", "calamaro_2", "calamaro_3",
+           "chitone_1", "chitone_2", "chitone_3",
+           "cactus_1", "cactus_2", "cactus_3",
+           "rana_pescatrice_1", "rana_pescatrice_2", "rana_pescatrice_3",
+           "vespa_1", "vespa_2", "vespa_3",
+           "fregata_1", "fregata_2", "fregata_3",
+           "planaria_1", "planaria_2", "planaria_3",
+           "ragno_1", "ragno_2", "ragno_3",
+           "megattera_1", "megattera_2", "megattera_3",
+           "ratto_canguro_1", "ratto_canguro_2", "ratto_canguro_3",
+           "granchio_1", "granchio_2", "granchio_3",
+           "geco_1", "geco_2", "geco_3",
+           "serpente_1", "serpente_2", "serpente_3",
+           "stella_canestro_1", "stella_canestro_2", "stella_canestro_3"]
 
 
 def main():

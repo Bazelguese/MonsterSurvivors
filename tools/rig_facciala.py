@@ -19,7 +19,8 @@ INK_REACH = 5.0
 SPUR = 7.0
 TIDY = True
 PINK = (190, 10, 70)
-ROLES = rig_moves.ROLES
+# Da elite: come avanza (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 FLOATS = True
 LEGS = []
 
