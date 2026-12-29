@@ -114,13 +114,20 @@ Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle co
 - Arriva anche nella prova da soli e nella notte nel Bosco, che ereditano la brughiera. **La Terra intatta (tasto J) ha ancora la sella di prima.**
 
 ## BD4, come è fatto
-**Rifatta il 2026-12-28.** Visto BD4 ("Bellissima") e la lanterna, Davide ha chiesto di rifare bene montaggio e smontaggio, e un ordine nuovo: "prima l'armatura e poi la creatura che ci si lancia dentro". Aspetta il suo giudizio.
+**Rifatta il 2026-12-28.** Visto BD4 ("Bellissima") e la lanterna, Davide ha chiesto di rifare bene montaggio e smontaggio, e un ordine nuovo: "prima l'armatura e poi la creatura che ci si lancia dentro". Giudizio, 2026-12-29: "Animazione ok".
 - **Si sale, prima l'armatura (mezzo secondo, il tempo di salita di sempre):** i pezzi escono da terra e girano attorno al domatore, che intanto continua a correre. Ognuno va al suo posto a spirale e scatta con due faville: il dorso gli passa sotto e lo raccoglie, si aprono le zampe e lo sollevano, il collo si chiude a onda, la testiera scatta per ultima e la bestia si assesta. È vuota: buia, a testa bassa.
 - **Poi la creatura:** intanto è corsa lì accanto; ora fa un balzo, diventa luce e si tuffa nel petto. Da lì la luce corre fino alla testa e alla coda, e gli occhi si accendono. Salta lei, mai il domatore: niente salti in sella.
 - **Si scende, al contrario (0,3 secondi):** la luce torna al petto e la creatura balza fuori di fianco; il ferro si smonta dalla testa agli zoccoli mentre le zampe si piegano e posano il domatore a terra. Quattordici piastre gli volano in mano e fanno la lanterna, le altre cadono, rimbalzano e spariscono.
 - **In corsa:** il mostro di prima balza fuori, l'armatura resta vuota un attimo, quello nuovo ci si tuffa. Lo stesso quando rientra dopo una mossa.
 - **Roccaforte a slancio pieno:** si sfascia di colpo e i pezzi volano avanti con l'onda. **KO:** crolla tutta insieme e lui resta steso. **Annullata:** ricade da dov'era. **Senza salita** (la grande carica, chi subentra): si monta lo stesso, più in fretta. **Scene e fine partita:** niente in giro.
 - **Suoni** (`bard_melt`, `bard_close`, `bard_fall`, `bard_hoof`): gli zoccoli battono quando nel movimento toccano terra, quattro colpi al galoppo e due al trotto.
+
+## BD5, la prova generale (2026-12-29)
+- **Un sorvegliante** (`BardWatch`, `scripts/ui/bard_watch.gd`) sta in ogni partita automatica della brughiera e del Bosco: a ogni fotogramma guarda che in sella e a piedi ci sia quello che ci deve essere, e scrive le righe "SELLA". Con `--riders` il bot sale a turno su tutti e cambia in corsa.
+- **Corretto:** premendo un mostro, poi un altro, poi annullando, il domatore restava seduto in aria su una bestia vuota. E cambiando idea su chi mentre si sale, l'armatura si rimontava da capo: ora si monta una volta sola.
+- **I vestiti:** i dodici set e i tre domatori di sempre in sella, fermi, al galoppo, girando e mentre danno un ordine: niente buca cappotto e sciarpa (`test_bard_ride -- --only=vestiti --sets=0-3`).
+- **La vista:** in otto direzioni la bestia guarda dove va, e con la telecamera a 45 e 70 gradi un nemico basso si vede da meno di 2 unità davanti a lei; a 20 gradi, correndo via da chi guarda, copre fino a poco più di 4 (`--only=vista`, con `--hour=0|1|2` le ore del giorno).
+- **Le partite intere** fino al boss: in corso.
 
 ## Suoni
 Quattro, fatti dal forno dei suoni: il mostro che si tuffa dentro, l'armatura che si monta (uno scatto per pezzo, il colpo grosso è la testiera), il galoppo (zoccoli di ferro, col passo vero), i pezzi che cadono. Li giudica Davide.

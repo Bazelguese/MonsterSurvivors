@@ -85,7 +85,9 @@ func _watch(delta: float) -> void:
 	_seen += 1
 	_seconds += step
 	var hidden: Array[int] = _hidden()
-	if mounted < 0:
+	if mounted < 0 and _ride._wanted >= 0:
+		pass  # sta salendo: l'armatura lo raccoglie, e aspetta finché lui non ha deciso su chi
+	elif mounted < 0:
 		_look("a piedi, ma la bestia c'è", bard.visible, step)
 		_look("a piedi, ma sta seduto", _tamer._model.is_seated(), step)
 		_look("a piedi, ma è per aria", _tamer._model.position.length() > 0.01 or _tamer.seat_height() != 0.0, step)
@@ -109,11 +111,11 @@ func _watch(delta: float) -> void:
 	_look("uno resta fatto di luce", not _squad._melt.is_empty() and _squad._diving < 0 and _squad._springing.is_empty(), step)
 
 
-# Chi è in campo, in piedi e non sottoterra, eppure non si vede.
+# Chi è in campo, in piedi e non sottoterra (nemmeno con la talpa: Tana comune), eppure non si vede.
 func _hidden() -> Array[int]:
 	var out: Array[int] = []
 	for i: int in _squad.monsters.size():
-		if not _squad._views[i].visible and not _squad._is_out(i) and not _squad._is_down(i) and _squad._underground[i] == 0 and _squad._arriving[i] == 0 and i != _squad._actor:
+		if not _squad._inborn._mates.values().has(i) and not _squad._views[i].visible and not _squad._is_out(i) and not _squad._is_down(i) and _squad._underground[i] == 0 and _squad._arriving[i] == 0 and i != _squad._actor:
 			out.append(i)
 	return out
 
