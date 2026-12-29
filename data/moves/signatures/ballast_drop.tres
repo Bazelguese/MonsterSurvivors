@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/ballast_drop.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/snowball.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/ballast_drop.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 0
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Ballast Drop"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 1
+attack_range = 6.0
+radius = 1.5
+damage = 16.0
+cooldown = 9.0
+scrap_seconds = 8.0
+gauge_spend = -1
+gauge_text = "spende tutti i pezzi"
+gauge_per_unit = true
+gauge_damage_bonus = 0.12
+gauge_area_bonus = 0.07
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

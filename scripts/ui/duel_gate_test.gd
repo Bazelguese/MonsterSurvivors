@@ -104,7 +104,7 @@ func _run_checks() -> void:
 	# La meccanica della linea: quanto è piena, da 0 a 1.
 	_gate.on_line_meter_changed(1, 6.0, 10.0)
 	setup = _gate.snapshot()
-	_check(is_equal_approx(setup.fighters[1].line_share, 0.6) and is_zero_approx(setup.fighters[0].line_share), "fotografia: l'ardore a 6 su 10 arriva al duello, chi non ha una meccanica è a zero")
+	_check(is_equal_approx(setup.fighters[1].line_share, 0.6) and setup.fighters[0].line_share < 0.0, "fotografia: l'ardore a 6 su 10 arriva al duello, chi non ha una meccanica comincia come dice la sua linea")
 	# Un patto cambia il secondo mostro: mosse e Potenza nuove.
 	_gate.on_monster_replaced(1, _tasso, 5, null)
 	techniques = [_water_jet, _ripple, _miasma, _railshot]
@@ -113,7 +113,7 @@ func _run_checks() -> void:
 	_gate.on_technique_upgrades_changed([{&"damage": 2}, {}, {}, {}])
 	setup = _gate.snapshot()
 	_check(setup.fighters[1].monster == _tasso and setup.fighters[1].moves == [_miasma], "fotografia: dopo un patto c'è il mostro nuovo con le sue mosse")
-	_check(is_zero_approx(setup.fighters[1].line_share), "fotografia: dopo un patto la meccanica riparte da zero")
+	_check(setup.fighters[1].line_share < 0.0, "fotografia: dopo un patto la meccanica riparte da come comincia la sua linea")
 	# Senza dati sulla Potenza o sullo stadio non si rompe: vale 1 e il primo stadio.
 	var bare: DuelGate = DuelGate.new()
 	bare.on_squad_chosen(monsters)

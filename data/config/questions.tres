@@ -21,6 +21,10 @@
 [ext_resource type="Resource" path="res://data/monsters/lombrico.tres" id="lombrico"]
 [ext_resource type="Resource" path="res://data/monsters/coniglio.tres" id="coniglio"]
 [ext_resource type="Resource" path="res://data/monsters/leone.tres" id="leone"]
+[ext_resource type="Resource" path="res://data/monsters/agnello.tres" id="agnello"]
+[ext_resource type="Resource" path="res://data/monsters/scorpione.tres" id="scorpione"]
+[ext_resource type="Resource" path="res://data/monsters/pipistrello.tres" id="pipistrello"]
+[ext_resource type="Resource" path="res://data/monsters/axolotl.tres" id="axolotl"]
 [ext_resource type="Texture2D" path="res://art/tamer/gear/scarf_ochre.png" id="c_ochre"]
 [ext_resource type="Texture2D" path="res://art/tamer/gear/scarf_rust.png" id="c_rust"]
 [ext_resource type="Texture2D" path="res://art/tamer/gear/scarf_rose.png" id="c_rose"]
@@ -47,22 +51,22 @@ answers = Array[ExtResource("a")]([SubResource("love_0"), SubResource("love_1")]
 [sub_resource type="Resource" id="q0_0"]
 script = ExtResource("a")
 text = "Mi metto in mezzo."
-lines = Array[ExtResource("m")]([ExtResource("ferruga"), ExtResource("gocciolo"), ExtResource("scarabeo"), ExtResource("lombrico")])
+lines = Array[ExtResource("m")]([ExtResource("ferruga"), ExtResource("gocciolo"), ExtResource("scarabeo"), ExtResource("lombrico"), ExtResource("agnello")])
 
 [sub_resource type="Resource" id="q0_1"]
 script = ExtResource("a")
 text = "Colpisco per primo."
-lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("demonasso"), ExtResource("barracuda"), ExtResource("squalo")])
+lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("demonasso"), ExtResource("barracuda"), ExtResource("squalo"), ExtResource("pipistrello")])
 
 [sub_resource type="Resource" id="q0_2"]
 script = ExtResource("a")
 text = "Aspetto il momento giusto."
-lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("piumetea"), ExtResource("lumarva"), ExtResource("leone")])
+lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("piumetea"), ExtResource("lumarva"), ExtResource("leone"), ExtResource("scorpione")])
 
 [sub_resource type="Resource" id="q0_3"]
 script = ExtResource("a")
 text = "Chiedo aiuto."
-lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("germolo"), ExtResource("sfinge"), ExtResource("coniglio")])
+lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("germolo"), ExtResource("sfinge"), ExtResource("coniglio"), ExtResource("axolotl")])
 
 [sub_resource type="Resource" id="q0"]
 script = ExtResource("q")
@@ -72,22 +76,22 @@ answers = Array[ExtResource("a")]([SubResource("q0_0"), SubResource("q0_1"), Sub
 [sub_resource type="Resource" id="q1_0"]
 script = ExtResource("a")
 text = "Restare senza nessuno."
-lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("gocciolo"), ExtResource("barracuda"), ExtResource("lombrico")])
+lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("gocciolo"), ExtResource("barracuda"), ExtResource("lombrico"), ExtResource("axolotl")])
 
 [sub_resource type="Resource" id="q1_1"]
 script = ExtResource("a")
 text = "Arrivare tardi."
-lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("piumetea"), ExtResource("lumarva"), ExtResource("squalo")])
+lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("piumetea"), ExtResource("lumarva"), ExtResource("squalo"), ExtResource("pipistrello")])
 
 [sub_resource type="Resource" id="q1_2"]
 script = ExtResource("a")
 text = "Quello che ho dentro."
-lines = Array[ExtResource("m")]([ExtResource("demonasso"), ExtResource("ciottolo"), ExtResource("scarabeo"), ExtResource("coniglio")])
+lines = Array[ExtResource("m")]([ExtResource("demonasso"), ExtResource("ciottolo"), ExtResource("scarabeo"), ExtResource("coniglio"), ExtResource("agnello")])
 
 [sub_resource type="Resource" id="q1_3"]
 script = ExtResource("a")
 text = "Che mi si dimentichi."
-lines = Array[ExtResource("m")]([ExtResource("germolo"), ExtResource("ferruga"), ExtResource("sfinge"), ExtResource("leone")])
+lines = Array[ExtResource("m")]([ExtResource("germolo"), ExtResource("ferruga"), ExtResource("sfinge"), ExtResource("leone"), ExtResource("scorpione")])
 
 [sub_resource type="Resource" id="q1"]
 script = ExtResource("q")
@@ -97,22 +101,22 @@ answers = Array[ExtResource("a")]([SubResource("q1_0"), SubResource("q1_1"), Sub
 [sub_resource type="Resource" id="q2_0"]
 script = ExtResource("a")
 text = "Avanti."
-lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("ferruga"), ExtResource("scarabeo"), ExtResource("squalo")])
+lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("ferruga"), ExtResource("scarabeo"), ExtResource("squalo"), ExtResource("agnello")])
 
 [sub_resource type="Resource" id="q2_1"]
 script = ExtResource("a")
 text = "Da qualcuno."
-lines = Array[ExtResource("m")]([ExtResource("gocciolo"), ExtResource("voltino"), ExtResource("sfinge"), ExtResource("lombrico")])
+lines = Array[ExtResource("m")]([ExtResource("gocciolo"), ExtResource("voltino"), ExtResource("sfinge"), ExtResource("lombrico"), ExtResource("axolotl")])
 
 [sub_resource type="Resource" id="q2_2"]
 script = ExtResource("a")
 text = "Lontano."
-lines = Array[ExtResource("m")]([ExtResource("piumetea"), ExtResource("demonasso"), ExtResource("barracuda"), ExtResource("leone")])
+lines = Array[ExtResource("m")]([ExtResource("piumetea"), ExtResource("demonasso"), ExtResource("barracuda"), ExtResource("leone"), ExtResource("pipistrello")])
 
 [sub_resource type="Resource" id="q2_3"]
 script = ExtResource("a")
 text = "Al buio."
-lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("germolo"), ExtResource("lumarva"), ExtResource("coniglio")])
+lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("germolo"), ExtResource("lumarva"), ExtResource("coniglio"), ExtResource("scorpione")])
 
 [sub_resource type="Resource" id="q2"]
 script = ExtResource("q")

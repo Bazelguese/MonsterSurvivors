@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_splinter.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray_sand.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/base_splinter_hit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/base_sand_hit.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.45
+drawn_radius = 0.6
+speed = 10.0
+reach = 8.0
+orbit_radius = 2.4
+copy_gap = 1.1
+at_target = true
+one_only = true
+from_tamer = true
+beam_length = 5.0
+beam_width = 0.8
+beam_spin = 200.0
+duel_sheet = ExtResource("4")
+duel_beam = ExtResource("5")
+duel_reaction = 3
+duel_beats = PackedFloat32Array(0.07, 0.14)
+duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)

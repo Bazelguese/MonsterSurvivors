@@ -424,7 +424,8 @@ func _check_everything() -> void:
 		wrong.append_array(_all_wrong())
 		_screen.on_moves_asked(7, kind, _offers[2], 2)
 		wrong.append_array(_all_wrong())
-		if line.has_two_elements():
+		# Chi il secondo elemento lo prende evolvendo, appena catturato ne ha uno solo: niente da scegliere.
+		if line.elements(0).size() > 1:
 			await _settle()
 			var at: int = _screen.move_choices().find_custom(func(move: TechniqueData) -> bool: return move.owner_element)
 			await _press_key(KEY_J)

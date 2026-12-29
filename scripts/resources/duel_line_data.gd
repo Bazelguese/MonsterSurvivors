@@ -11,6 +11,8 @@ extends Resource
 @export var maximum: int = 5
 ## Dallo stadio in cui la linea ce l'ha.
 @export_range(1, 3) var from_stage: int = 1
+## Si comincia col massimo, non da zero (axolotl).
+@export var starts_full: bool = false
 
 @export_group("Come si carica")
 @export var gain_base_attack: int = 0
@@ -19,6 +21,8 @@ extends Resource
 @export var move_gains: PackedInt32Array = PackedInt32Array()
 ## All'inizio di ogni giro, dal secondo; con gain_needs_one solo se ne ha già.
 @export var gain_per_round: int = 0
+## gain_per_round vale un giro ogni tanti.
+@export_range(1, 5) var gain_every: int = 1
 @export var gain_needs_one: bool = false
 ## All'inizio di ogni giro, dal secondo, se il boss brucia (scarabeo).
 @export var gain_burning: int = 0
@@ -31,6 +35,18 @@ extends Resource
 ## Tacche perse in un turno in cui non la si alimenta.
 @export var fade: int = 0
 
+## A ogni attacco del boss che ferisce un compagno (montone).
+@export var gain_mate_struck: int = 0
+## A ogni mossa di un compagno che ferisce il boss (scorpione).
+@export var gain_mate_hits: int = 0
+## Ogni volta che interviene in difesa (pipistrello).
+@export var gain_defending: int = 0
+@export_group("Quando è piena parte da solo")
+## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
+## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
+## il boss deve attaccare (TAUNT), resta fermo.
+@export var outburst: TechniqueData
+@export var outburst_share: float = 0.5
 @export_group("Cosa dà")
 ## Danno in più delle sue mosse per tacca (0.06 = +6%).
 @export var move_damage_per_notch: float = 0.0

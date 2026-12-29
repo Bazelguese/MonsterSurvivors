@@ -449,7 +449,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 ### Gli altri 28 mostri
 
-*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"). Le schede sono in `docs/nuovo_sistema/`.*
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29). Le schede sono in `docs/nuovo_sistema/`.*
 
 Regole che valgono per tutti:
 
@@ -457,6 +457,7 @@ Regole che valgono per tutti:
 - **Due elementi.** L'attacco base è sempre del primo. In difesa si sommano tutti e due, con le stesse regole dei nemici. Nelle roccaforti il mostro porta il primo.
 - **Assalto e Stuzzica** prendono l'elemento di chi le usa: chi ne ha due sceglie quale, una volta, quando lo si prende in squadra (tasto J).
 - **Nella scelta del mostro** se ne vedono otto alla volta; con A e D la fila scorre. I primi otto hanno anche il tasto col numero.
+- **Il secondo elemento può arrivare evolvendo** (dal terzo gruppo): prima di allora ne hanno uno solo, anche in difesa.
 - Due linee possono avere lo stesso primo elemento: due roccaforti della stessa partita non ce l'hanno mai uguale, e nemmeno gli élite vaganti.
 
 **La falena (Lumarva, Crisalume, Nefalena; Corruzione e Fuoco; nel gioco dal 2026-12-28).** Combatte da lontano e quasi non ferisce da sola.
@@ -549,6 +550,59 @@ Regole che valgono per tutti:
 | I quattro insieme (Stratega, 40 duelli) | 83 / 95% | 7,5 |
 
 Sono i numeri del primo gruppo (85-100%): non è stato toccato niente. Il leone è quello che perdona meno, perché i suoi compagni sono fragili e il suo danno arriva un giro dopo.
+
+**Il montone (Batuffoco, Falovello, Pomicorno; Fuoco, e dallo stadio 3 anche Terra; nel gioco dal 2026-12-29).** Si arrabbia finché non parte da solo: va lanciato un attimo prima.
+
+- **Zuccata**, l'attacco base: una carica corta sul nemico più vicino al domatore, poi torna al suo posto.
+- **Rabbia**, da 0 a 5: una ogni 3 zuccate; con Hardheaded anche una ogni 5 nemici che gli sbattono contro. Nel duello una a ogni sua Zuccata e una a ogni attacco del boss che ferisce un compagno.
+- **A rabbia piena parte da solo:** sbuffa per 3 secondi (è l'avviso), carica il nemico più grosso a metà forza e resta lì 5 secondi. Nel duello, se la rabbia è piena quando si passa al boss, carica gratis a metà forza (fa solo danno) e in quel turno non difende.
+- **Hothead** (firma, dallo stadio 1, Fuoco): spende tutta la rabbia, +25% per ognuna e uno scoppio più largo.
+- **Hardheaded** (firma, stadio 3, Terra): si pianta davanti al domatore ed è un muro. Finché dura non parte da solo.
+- **Head-On** (mossa di corpo, dallo stadio 2): una testata a uno solo; il doppio a un élite che sta caricando un attacco. In difesa −25% e il boss si fa male.
+- **Passive:** Vede le stelle (caricando con almeno 3 di rabbia, chi è vicino all'urto resta confuso), Adesso basta (un compagno a terra gli riempie la rabbia e gli ridà tutte le mosse; nel duello agisce due volte nel giro dopo), Una tira l'altra (nascosta: Hothead rimbalza, una testata per punto di rabbia, ognuna a metà forza).
+- **Evoluzione:** rabbia piena 5 volte, o livello 6; poi 10 Hothead lanciati a rabbia piena, o livello 12.
+
+**Lo scorpione (Sassorpio, Magnetorpio, Scavatorpio; Terra, e dallo stadio 2 anche Metallo; nel gioco dal 2026-12-29).** Raccoglie i pezzi di chi cade, diventa pesante e lento, poi scarica tutto.
+
+- **Colpo di coda**, l'attacco base: forte e molto lento, sul più vicino a lui e su chi gli sta accanto.
+- **Zavorra**, 4, 8 e 12 pezzi secondo lo stadio, si vedono addosso: uno ogni 3 nemici che cadono vicino a lui, 3 da un élite. Ogni pezzo: +4% di danno e 4% più lento. Nel duello fino a 5 tacche, una ogni volta che un compagno ferisce il boss con una mossa (l'attacco base no).
+- **Ballast Drop** (firma, dallo stadio 1, Terra): li spende tutti, +12% a pezzo (+25% a tacca; il +4% non si somma). I pezzi restano a terra 8 secondi e per le mosse che contano le cose sul campo valgono una cosa sola.
+- **Lodestone** (firma, dallo stadio 2, Metallo): tira a sé i nemici, rompe l'armatura e richiama i pezzi a terra, che feriscono chi trovano. Non spende la zavorra; finché tira lui resta piantato.
+- **Passive:** Attaccaticcio (passando su una trappola della squadra se la porta addosso, fino a 3, e scattano sul primo che colpisce), Duro a cadere (con almeno metà zavorra il colpo che lo farebbe cadere gli stacca i pezzi e lo lascia in piedi), Attrazione (nascosta: a zavorra piena chi viene spinto lì vicino va verso di lui).
+- **Evoluzione:** 60 pezzi raccolti, o livello 6; poi 150 nemici tirati con Lodestone, o livello 12.
+
+**Il pipistrello (Pipiferro, Aquilaccio, Facciala; Metallo, e dallo stadio 3 anche Corruzione; nel gioco dal 2026-12-29).** Rapisce i nemici vicini al domatore e li usa come sassi.
+
+- **Graffio**, l'attacco base: una picchiata veloce sul più vicino a lui.
+- **Prede**, 1, 2 e 3 secondo lo stadio: ogni 4 secondi afferra il nemico più vicino al domatore e lo tiene 10 secondi, poi lo lascia cadere verso il bordo. Mai un élite. Nel duello sono schegge strappate al boss, fino a 5: una per colpo del Graffio e una ogni volta che difende.
+- **Talon Drop** (firma, dallo stadio 1, Metallo): le lascia cadere dall'alto, +60% a preda (+25% a scheggia).
+- **Grim Visage** (firma, stadio 3, Corruzione): le divora e terrorizza; ogni preda ridà 8 di Focus, ogni scheggia 6, mai più del costo.
+- **Shriek** (mossa di corpo, dallo stadio 2): chi è vicino resta stordito un secondo e mezzo. Nel duello il boss perde un attacco, mai due turni di fila, e resta distratto.
+- **Passive:** Merce avariata (le prede tengono i loro stati e Talon Drop li passa a chi sta sotto), Salta su! (porta via un compagno dal colpo di un élite, ogni 20 secondi; nel duello finché non ha agito tiene in volo il compagno messo peggio, che il boss non può puntare), Preda grossa (nascosta: afferra anche un élite a terra, per 5 secondi; vale tre prede).
+- **Evoluzione:** 25 prede, o livello 6; poi 10 Talon Drop con tutte le prede che può tenere, o livello 12.
+
+**L'axolotl (Rosetto, Branchiolo, Eternotl; Corruzione, e dallo stadio 2 anche Acqua; nel gioco dal 2026-12-29).** Si stacca pezzi di sé per combattere; più gliene mancano, più cura.
+
+- **Risucchio**, l'attacco base: tira a sé di poco il nemico più vicino. +10% per ogni branchia che ha.
+- **Branchie**, 6 (5 tacche nel duello): comincia con tutte, ne ricresce una ogni 8 secondi (nel duello una ogni due giri).
+- **Spare Gill** (firma, dallo stadio 1, Corruzione): ne stacca una; il ciuffo vive 6 secondi e morde ogni secondo. Nel duello morde adesso e per altri due turni.
+- **Gill Tide** (firma, dallo stadio 2, Acqua): cura tutti del 5% della vita più il 4% per ogni branchia che manca, poi ricrescono tutte.
+- **Passive:** Trapianto (Spare Gill si può mirare su un compagno: per 10 secondi quello che colpisce resta corrotto; nel duello va alla prossima mossa di un compagno), Compagnone (la cura, lo scudo o il potenziamento che gli dà un compagno arriva intero anche a un altro), Come nuovo (nascosta: con Gill Tide ogni compagno ha di nuovo pronta la mossa che gli manca di più; nel duello nessuno deve più riposare).
+- **Evoluzione:** 20 branchie staccate, o livello 6; poi 8 Gill Tide che curano il domatore, o livello 12.
+
+*Misurato (2026-12-29, livello 12, boss di sempre, 60 duelli; duelli vinti intervenendo a caso / scegliendo bene, e giri in media scegliendo bene):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Montone, lombrico, medusa | 98 / 100% | 7,2 |
+| Axolotl, talpa, tasso | 98 / 100% | 4,8 |
+| Pipistrello, lombrico, medusa | 87 / 98% | 8,9 |
+| Scorpione, tartaruga, medusa | 100 / 100% | 7,6 |
+| Scorpione, tasso, lemure | 58 / 83% | 7,2 |
+| Pipistrello, falena, tartaruga | 5 / 32% | 9,4 |
+| I quattro insieme (Stratega) | 87 / 98% | 5,0 |
+
+Coi compagni giusti sono i numeri dei primi due gruppi. Con tasso e lemure lo scorpione sta fra lo squalo (67 / 90%) e la tartaruga (18 / 57%) al suo posto: sono i compagni a essere fragili. Falena e tartaruga insieme fanno poco danno con chiunque (col colibrì 62 / 58%, col tasso 43 / 85%), ma il pipistrello è quello che ne soffre di più: numeri segnaposto, da riguardare quando si bilancia.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

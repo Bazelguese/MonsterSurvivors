@@ -55,6 +55,8 @@ class Volley:
 	## Le sue statistiche: Portata e Area.
 	var reach: float = 1.0
 	var area: float = 1.0
+	## Quanto dell'Area viene dalla riserva del mostro (il calore).
+	var heat: float = 1.0
 	## Quanto è più forte e più largo solo il colpo vero (la carica della talpa).
 	var boost: float = 1.0
 	var wider: float = 1.0
@@ -122,6 +124,7 @@ class Volley:
 		made.owner = owner
 		made.reach = reach
 		made.area = area
+		made.heat = heat
 		made.drop_at = drop_at
 		return made
 
@@ -293,9 +296,12 @@ func stems() -> Array[Stem]:
 	return _stems
 
 
-## Dov'è il mostro; otherwise se non si sa.
-func home_of(monster: int, otherwise: Vector2) -> Vector2:
-	return _positions[monster] if monster >= 0 and monster < _positions.size() else otherwise
+## Da dove partono i colpi del mostro, e dove tornano: da lui, o dal domatore per chi lo difende;
+## otherwise se non si sa (un fantasma).
+func home_of(monster: int, shot: BaseShotData, otherwise: Vector2) -> Vector2:
+	if monster < 0 or monster >= _positions.size():
+		return otherwise
+	return tamer() if shot.from_tamer else _positions[monster]
 
 
 func tamer() -> Vector2:
@@ -335,7 +341,7 @@ func _move(one: Shot, sim_delta: float) -> void:
 	if before < 0.0:
 		one.asked = 0.0
 	if not one.owner_gone and one.volley.owner >= 0 and one.volley.owner < _positions.size():
-		var now: Vector2 = _positions[one.volley.owner]
+		var now: Vector2 = home_of(one.volley.owner, one.volley.shot, one.home)
 		if now.is_finite() and now.distance_to(one.home) <= OWNER_JUMP:
 			one.home = now
 		else:
@@ -727,7 +733,7 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.leg = -1
 	one.bounces_left = 0
 	one.at = from
-	one.home = home_of(volley.owner, volley.from)
+	one.home = home_of(volley.owner, volley.shot, volley.from)
 	one.asked_home = one.home
 	one.owner_gone = false
 	one.direction = Vector2.from_angle(volley.heading)
@@ -764,6 +770,7 @@ func split(volley: Volley, maker: FruitRecipe.Maker, count: int, touched: Dictio
 	pips.from = place
 	pips.reach = volley.reach * config.pip_reach
 	pips.area = volley.area
+	pips.heat = volley.heat
 	pips.attack = volley.attack
 	pips.is_orphan = volley.is_orphan
 	# Quelli di un raggio fanno quanto ha fatto lui da quando si è diviso l'ultima volta.
@@ -890,7 +897,7 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 func _grow(one: Shot, count: int) -> void:
 	one.eaten += count
 	var grown: float = one.volley.recipe.grown(one.eaten)
-	one.radius = one.first_radius * minf(grown, maxf(config.size_most / one.volley.recipe.size, 1.0))
+	one.radius = one.first_radius * minf(grown, maxf(config.size_most / (one.volley.recipe.size * one.volley.heat), 1.0))
 	one.attack.damage = one.first_damage * grown
 
 

@@ -54,6 +54,9 @@ var _flame_giver: int = -1
 var _nectar_giver: int = -1
 var _fangs: Dictionary[int, Color] = {}
 var _sharp: PackedInt32Array = PackedInt32Array()
+## Chi ha addosso un ciuffo dell'axolotl, e il suo colore.
+var _grafted: PackedInt32Array = PackedInt32Array()
+var _graft_color: Color = Color.WHITE
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _max: PackedFloat32Array = PackedFloat32Array()
 var _down: PackedByteArray = PackedByteArray()
@@ -132,9 +135,11 @@ class MarksCanvas extends Control:
 	var nectar: bool = false
 	## Di che colore è lo stato che ha in bocca (trasparente = niente).
 	var fang: Color = Color.TRANSPARENT
+	## Un ciuffo di branchie (Trapianto; trasparente = niente).
+	var tuft: Color = Color.TRANSPARENT
 
 	func _draw() -> void:
-		var left: float = size.x * 0.5 - 32.0 * (int(flame) + int(blade) + int(nectar) + int(fang.a > 0.0) - 1)
+		var left: float = size.x * 0.5 - 32.0 * (int(flame) + int(blade) + int(nectar) + int(fang.a > 0.0) + int(tuft.a > 0.0) - 1)
 		if flame:
 			_badge(Vector2(left, 32.0), MonsterBars.FLAME_COLOR, PackedVector2Array([Vector2(0, -20), Vector2(8, -7), Vector2(12, 4), Vector2(8, 14), Vector2(0, 18), Vector2(-8, 14), Vector2(-12, 4), Vector2(-6, -4), Vector2(-4, 2)]))
 			left += 64.0
@@ -146,6 +151,9 @@ class MarksCanvas extends Control:
 			left += 64.0
 		if fang.a > 0.0:
 			_badge(Vector2(left, 32.0), fang, PackedVector2Array([Vector2(-14, -13), Vector2(14, -13), Vector2(11, 0), Vector2(7, 17), Vector2(3, 0), Vector2(-3, 0), Vector2(-7, 17), Vector2(-11, 0)]))
+			left += 64.0
+		if tuft.a > 0.0:
+			_badge(Vector2(left, 32.0), tuft, PackedVector2Array([Vector2(0, -20), Vector2(4, -11), Vector2(12, -13), Vector2(7, -3), Vector2(15, -1), Vector2(6, 6), Vector2(11, 12), Vector2(2, 10), Vector2(2, 19), Vector2(-2, 19), Vector2(-2, 10), Vector2(-11, 12), Vector2(-6, 6), Vector2(-15, -1), Vector2(-7, -3), Vector2(-12, -13), Vector2(-4, -11)]))
 
 	func _badge(at: Vector2, color: Color, points: PackedVector2Array) -> void:
 		draw_circle(at, 28.0, Color(0.0, 0.0, 0.0, 0.7))
@@ -277,6 +285,13 @@ func on_chewing_changed(source: int, element: TypeData) -> void:
 	_refresh(source)
 
 
+## Da collegare al segnale grafts_changed della Squadra (Trapianto).
+func on_grafts_changed(monsters: PackedInt32Array, element: TypeData) -> void:
+	_grafted = monsters
+	_graft_color = element.color if element != null else Color.WHITE
+	_refresh_all()
+
+
 ## Da collegare al segnale sharpened_changed della Squadra.
 func on_sharpened_changed(monsters: PackedInt32Array) -> void:
 	_sharp = monsters
@@ -339,6 +354,7 @@ func shown() -> Array[Dictionary]:
 				"blade": _marks[k].blade,
 				"nectar": _marks[k].nectar,
 				"fang": _marks[k].fang.a > 0.0,
+				"tuft": _marks[k].tuft.a > 0.0,
 				"position": _bar_quads[k].global_position,
 				"up": _bar_quads[k].global_basis.y.normalized(),
 				"ring_up": _ring_quads[k].global_basis.z.normalized(),
@@ -357,13 +373,15 @@ func _refresh(k: int) -> void:
 	var blade: bool = here and _sharp.has(k)
 	var nectar: bool = here and _nectar_giver >= 0 and k != _nectar_giver
 	var fang: Color = _fangs.get(k, Color.TRANSPARENT) if here else Color.TRANSPARENT
-	if flame != _marks[k].flame or blade != _marks[k].blade or nectar != _marks[k].nectar or fang != _marks[k].fang:
+	var tuft: Color = _graft_color if here and _grafted.has(k) else Color.TRANSPARENT
+	if tuft != _marks[k].tuft or flame != _marks[k].flame or blade != _marks[k].blade or nectar != _marks[k].nectar or fang != _marks[k].fang:
 		_marks[k].flame = flame
 		_marks[k].blade = blade
 		_marks[k].nectar = nectar
 		_marks[k].fang = fang
+		_marks[k].tuft = tuft
 		_marks[k].queue_redraw()
-	_mark_quads[k].visible = flame or blade or nectar or fang.a > 0.0
+	_mark_quads[k].visible = flame or blade or nectar or fang.a > 0.0 or tuft.a > 0.0
 	_place(k)
 
 

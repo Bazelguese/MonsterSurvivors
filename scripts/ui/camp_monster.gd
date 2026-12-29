@@ -67,11 +67,11 @@ func tag() -> String:
 			return "in riserva"
 		Where.AWAY:
 			return "via"
-	return "%s, %d" % [data.element_words(), level]
+	return "%s, %d" % [data.element_words(stage), level]
 
 
 func lead() -> String:
-	return "%s, %s %d. Vita %d su %d" % [data.element_words(), "liv." if data.has_two_elements() else "livello", level, ceili(life), ceili(max_life)]
+	return "%s, %s %d. Vita %d su %d" % [data.element_words(stage), "liv." if data.has_two_elements(stage) else "livello", level, ceili(life), ceili(max_life)]
 
 
 ## Dov'è, se non è in campo in piedi ("" = lo è).

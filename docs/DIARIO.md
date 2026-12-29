@@ -6461,6 +6461,15 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prove: tutti i movimenti di corpo e volto da quattro lati, sette giri degli incastri, prova con lo schermo (31), forni: 0 sbagliati.
 - Aperto: il suo giudizio, poi C3 (il duello); fps sul suo PC mai misurati.
 
+## 2026-12-28 — Canyon: il piano del passo K4b
+
+- Davide: "Unisci la PR 173" (il canyon a 20-70 è nel ramo principale) e "Vai continua allora" sul piano di K4b.
+- Letto il codice per le sei parti (tre ricerche: sagome, bersagli ed evocati, mucchio e radar). Cose che il piano tiene: solo colibrì, lemure e Needlestorm tirano colpi che le rocce fermano; gli evocati sono due mosse, tutte creature che corrono e mordono; il viola delle sagome è già nei dati della mappa; il radar non ha bisogno di sfornare niente.
+- Le sue risposte alle domande a scelta: tutto in una consegna; occhi rossi anche sulla sagoma; se nessuno è colpibile il mostro spara lo stesso; sì al punto di partenza del colpo in fondo a `nearest_enemy_position`.
+- Scritto `docs/superpowers/plans/2026-12-28-canyon-k4b-orda-sagome.md`: dieci compiti (attrezzi di misura, mucchio, tetto al costo, bersagli, evocati, spigolo, radar, prova del segno, sagome viola, prova generale) e nove proposte da fargli approvare.
+- Davide, lo stesso giorno: "Approvo il piano K4b". Si costruisce un compito alla volta, ognuno col suo revisore.
+- Aperto: il suo giudizio su K4a e sul 20-70 giocati; la riga di `docs/DESIGN.md` che dice ancora "il canyon resta a 35-50".
+
 ## 2026-12-28 — Il Padrone entra nella tana: la scena
 
 - Davide sulla tavola: "Il colpo non mi è chiaro, comunque direi che va bene, ricordati sempre di giocare con la telecamera, fare qualcosa di cinematografico, close up, grandi campi".
@@ -7309,6 +7318,26 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
 - **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
 
+## Il terzo gruppo dei mostri nuovi: la proposta (2026-12-29)
+
+- Davide: "Prepara il terzo gruppo". Nella wiki c'è la pagina "Il terzo gruppo" (copia in `docs/nuovo_sistema/gli_altri_mostri.md`): montone, scorpione, pipistrello, axolotl, con attacco base, meccanica coi numeri nell'orda e nel duello, tre passive a testa, evoluzioni, livelli delle mosse e due mosse di corpo nuove (Head-On, Shriek). Solo proposta: nel gioco non c'è niente.
+- **Aperto**: Davide la legge e dice cosa cambiare; poi si costruisce. Restano da giudicare giocando squalo, lombrico, coniglio e leone.
+- Risposta di Davide, lo stesso giorno: "Va bene".
+
+## 2026-12-29 — Montone, scorpione, pipistrello e axolotl: finito il terzo gruppo
+
+- **Fatto**: Batuffoco, Sassorpio, Pipiferro e Rosetto coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, guardiani della brughiera e del Bosco, impronte, domande sul lago, habitat di "Chi ti segue?". Otto firme nuove (Hothead, Hardheaded, Ballast Drop, Lodestone, Talon Drop, Grim Visage, Spare Gill, Gill Tide), Head-On e Shriek fra le mosse di corpo (ora le mosse sono 143) e dodici passive. Nel duello di prova sono l'ultima squadra del tasto M.
+- **Novità di gioco**: il secondo elemento che arriva evolvendo; un mostro che a rabbia piena parte da solo; pezzi dei nemici raccolti che appesantiscono chi li porta; nemici rapiti e lasciati cadere addosso agli altri; una riserva che comincia piena e che conviene svuotare.
+- **Scelto da Claude, da dire a Davide**: la carica che il montone fa da solo nel duello fa solo danno; ogni testata di Una tira l'altra vale la metà; lo scorpione resta piantato finché Lodestone tira, e il suo +4% a pezzo non si somma al premio di Ballast Drop; nel duello l'attacco base di un compagno non dà zavorra; l'élite di Preda grossa è tenuto 5 secondi e non 10; nel duello chi il pipistrello tiene in volo non lo prendono nemmeno i colpi sparsi e quelli al buio; Trapianto nel duello non fa scegliere, il ciuffo va alla prossima mossa di un compagno qualunque; Compagnone vale anche in difesa.
+- **Corretto per strada**: Rosetto guardava dalla parte sbagliata; un nome usato due volte fermava la brughiera (trovato aprendola: da qui la regola in `CLAUDE.md`). Nella brughiera un nemico rapito dal pipistrello, se intanto la sua banda finiva in un'altra, tornando giù cercava quella vecchia (errore di script visto solo giocando una partita automatica intera: ora chi cambia una banda conta anche le prede, `_everyone` di `ZonesHorde`). Tide Cannon: lo scoppio in fondo non valeva come parte del colpo per i colpi legati.
+- **Misurato** (60 duelli, livello 12): coi compagni giusti chi sceglie bene vince il 98-100%; pipistrello con falena e tartaruga solo il 32%. Tabella in `docs/DESIGN.md`. Le impronte dell'orda sono uguali al ramo principale.
+- **Partite automatiche intere** nella brughiera coi quattro nuovi: Cacciatore, Specialista e Stratega arrivano al boss e lo battono, senza errori di script. Lì si è visto anche che chi balza fuori dalla sella mentre viene scambiato con la riserva restava segnato in volo: corretto. Resta da ricontrollare, già scritto con le carte, "dei pezzi non se ne vanno" quando si sale e si scende di continuo.
+- **Ballerine, anche nel ramo principale da solo**: qualche controllo di `test_fruit_body` a gruppi insieme. Rosse anche lì: `test_duel_boss_attacks` `wait` 4/4 e `grab` col Padrone, che la presa non ce l'ha.
+- **Unito il ramo principale** (45 frutti, carte dove si gioca, A cuccia). I dodici mostri dei tre gruppi non mangiano ancora i frutti: manca la loro scheda.
+- **Unito ancora, prima di chiudere la PR** ("Unisci la PR 237"): la mossa da imparare provata sul campo, il Coro nella brughiera, l'equipaggiamento a pezzi, Al guinzaglio. Ai quattro mostri nuovi mancava il collo per il guinzaglio (`tools/necks.py`): aggiunto. Le carte di reazione ora guardano anche gli elementi dello stadio in cui il mostro è. Rossa anche nel ramo principale da solo: `test_zones_checks -- --only=rise`, la telecamera alle 20:00 salta di 0,20 a uno stacco (il limite è 0,15).
+- **Corse nuove**: Batuffoco, Sassorpio e Rosetto più svelti; Pipiferro di gran corsa vola basso, perché con le sue zampine il passo del domatore non lo tiene. Facciala chiude le ali un filo più piano; Branchiolo spaventato raccoglie branchie e coda invece di farle scattare.
+- **Prove**: quelle dei quattro ora passano anche lanciate tutte di fila. `test_field_bones` non chiede più che una zampa che non tocca terra stia ferma; `test_evolution_scene` mette il muro dalla parte da cui si guarda davvero; `test_duel_defences` non conta la risposta di una Riposte messa prima.
+
 ## 2026-12-29 — Il Coro, passo C5: nella tana
 
 - Davide sugli attacchi (C4): "Sì", si passa alla tana.
@@ -7447,6 +7476,50 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide** su E5c: "Unisci la pr, va bene". La PR 210 (corpo base, posa, cinque posti, guardaroba, duello e scene) è unita.
 - **Prima di unire** è stato preso l'ultimo ramo principale (la mossa da imparare provata sul campo) e sono state rifatte le prove che toccano sia i vestiti sia quella novità.
 - **Aperto**: gli fps sul PC di Davide con F1 in mezzo all'orda. Poi, quando vuole lui: come si trovano i pezzi, gli altri nove set.
+
+## 2026-12-29 — Canyon, K4b: il mucchio, i bersagli, gli evocati, il radar, le sagome viola
+
+- **Davide ha approvato il piano il 2026-12-28** ("Approvo il piano K4b"). Costruito in dieci compiti, ognuno col suo revisore. **Non l'ha ancora provato** (dal titolo, tasto N).
+- **Il mucchio:** la folla non si ammucchia più contro i muri. Chi è premuto contro la pietra fa cedere chi gli sta addosso, per 30 file al più. Nel controllo, 1000 nemici fermi al guado: il quadretto più pieno passa da 101 a 8. Davanti al guado resta una ressa di 8-10, che non cresce.
+- **I bersagli:** colibrì e lemure (rimbalzi compresi) e gli aghi di Needlestorm tirano al nemico più vicino che possono colpire; se le rocce li coprono tutti, al più vicino. Si guarda al massimo a 8 nemici per volta.
+- **Le creature evocate** girano attorno a massi, parete e torrente passando dai guadi, e lasciano la preda che non raggiungono o che è troppo lontana per la vita che resta loro.
+- **Il radar** disegna torrente coi guadi, parete e massi. Rifatto sopra il radar di pietra, arrivato dal ramo principale a metà lavoro. Colori provvisori.
+- **Le sagome viola:** i nemici nascosti si vedono, con gli occhi rossi. La prova del segno è riuscita: ora è la mappa a dire dove copre, anche per le sagome chiare. Il trattino chiaro sull'élite non c'è più (da 72 pixel al peggio a 0).
+- **Lo spigolo:** accanto ai guadi un passo corto poteva diventare quasi il doppio. Corretto per domatore, mostri ed evocati. **Non per i nemici**, al contrario di quanto diceva il piano: usano un altro conto, e accorciano al più di 0,22.
+- **Costruiti, misurati e tolti:** un tetto ai conti della folla e una regola per chi è lontanissimo. Non servivano.
+- **Costo:** il giro dell'orda costa meno di prima ovunque (dal 4 al 16% con 300, 1000 e 2000 nemici). Con 2000 nemici fermi un minuto al guado e poi in corsa: da 34,7 millesimi a 10,2. Il merito è di un conto comune alleggerito: la correzione del mucchio da sola costa il 5-9% in più.
+- **Nemici a schermo** rispetto alle colline: fra l'84% e il 107% in cinque posti su sei. Contro il torrente il 54% (in K4a il 67%): nel canyon sono quelli di prima, sulle colline ora ce ne sono di più. La regola delle nascite non è stata toccata.
+- **Senza mappa non cambia un numero:** sette impronte su otto uguali al ramo principale; l'ottava, le domande della mappa, è cambiata apposta per lo spigolo.
+- Prove: canyon 369 su 369, forno 26, vetrina 50, ostacoli 74, sagome di prova 48, brughiera 49 gruppi, colpi legati, élite, patto, mosse, linee, riserva, telecamere; partite automatiche intere in canyon e arena, breve in brughiera, coi menu. Nessun errore di script o di shader.
+- **Rossi che ci sono anche sul ramo principale:** `test_burst_camera -- --only=camera --part=1/2` (Skybolt in vista 0,37 s invece di 0,5), sempre; `test_mixed_moves` (due controlli) e `test_passives_horde -- --half=1` (Pesca a strascico), ogni tanto, con la stessa frequenza nei due rami. Non toccati.
+- **Difetto trovato, non corretto, anche questo già sul ramo principale:** se la telecamera gira mentre un élite battuto cade o rimpicciolisce accanto all'acqua, il corpo può finire dentro (al più di 1 unità). L'ha segnato il sorvegliante in due partite su diciotto.
+- **Aperto, per Davide:** l'élite battuto tornato piccolo non ha la sagoma viola (già chiesto); dove due nemici nascosti si sovrappongono si vedono gli occhi di uno solo; i colori del radar; gli fps con le sagome sul suo PC (F11). La scritta sopra l'élite battuto con la telecamera girata è un passo a parte. La riga di `docs/DESIGN.md` che dice "35-50" è ancora lì.
+- Scelte, misure e come provarla: `docs/superpowers/plans/2026-12-28-canyon-k4b-scelte-di-claude.md`. Il prossimo passo del canyon è K5.
+- **Unito il ramo principale una seconda volta, a lavoro finito** (554852fe: otto mostri nuovi, frutti, carte dove si gioca). Adattato: in `nearest_enemy_position` il punto da cui parte il colpo va dopo il parametro nuovo della falena; le mosse contate sono 133; le sagome viola si controllano anche sulle otto linee nuove, e chi tira anche sul barracuda (canyon 372 controlli su 372).
+- **Dopo l'unione:** senza mappa le impronte sono ancora sette uguali su otto; il giro dell'orda costa dal 4 al 9% in meno del ramo principale (300 e 2000 nemici al guado). Aperto: coi frutti, i colpi che saltano, inseguono, riappaiono, scattano dalla guardia o vengono da un compagno scelgono chi colpire senza guardare le rocce.
+
+## 2026-12-29 — Frutti: F3 giudicato, il piano per gli otto mostri nuovi
+
+- **Giudizio di Davide** su F3 (tutti e 45 i frutti): "Tutti ok, ora i mostri nuovi".
+- **Fatto**: il piano per far mangiare i frutti a falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone (`docs/superpowers/plans/2026-12-29-frutti-gli-otto-mostri-nuovi.md`). Solo carta: nel gioco non è cambiato niente.
+- Aperto: il suo sì al piano, e se i colpi di sfinge e coniglio possono partire dal domatore. Albiscossa resta com'è.
+
+## 2026-12-29 — Frutti: anche gli otto mostri nuovi ("Approvo, costruisci")
+
+- **Fatto**: falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone mangiano tutti e 45 i frutti, nell'orda e nel duello. Ognuno col suo colpo che vola, il suo raggio, e i suoi due disegni addosso al boss. I colpi di sfinge e coniglio partono dal domatore. Adesso i frutti li mangiano tutti e sedici i mostri del gioco.
+- **Resta di ognuno il suo carattere**: la falena segna chi ha meno presagi (uno per attacco, non per ogni occhio in più), lo scarabeo caldo colpisce più largo, la sfinge risponde ancora a chi tocca il domatore.
+- **Per provarli**: F5 in partita o nel duello di prova, 1-9 un frutto, Q pagina, E il mostro dopo, X svuota.
+- **Corretto dalla revisione indipendente**: lo scarabeo pieno di calore con Mangostanco o Fragolosa colpiva mezzo schermo; quattro piccolezze (elenco nelle scelte). Misurando: coi raggi lunghi in otto copie una parte non si disegnava; Dattilografo maturo al lombrico toglieva invece di dare.
+- **Verificato**: tutte le coppie e un sesto delle terne su tre squadre nuove, tutte le coppie nel duello, quello che resta sul campo coi due boss, tre partite intere nell'arena e una nella brughiera, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_eight` nuova.
+- **Trovato, non dei frutti**: `test_lion` ("il terzo stato lo manda a terra") ogni tanto fallisce anche sul ramo principale: non toccato.
+- Aperto: il giudizio di Davide sugli otto mostri (e su Albiscossa). Poi, col suo sì, F4 (i modelli).
+
+## 2026-12-29 — Frutti: gli otto mostri nuovi giudicati ("Mi piace")
+
+- **Giudizio di Davide** sugli otto mostri coi frutti: "Mi piace".
+- **Unito il ramo principale** (canyon K4b, terzo gruppo di mostri). I frutti seguono già la regola nuova: chi tira proiettili sceglie un nemico che le rocce non coprono. Rifatte le prove dei frutti e quelle dei quattro mostri appena arrivati: verdi.
+- **Montone, scorpione, pipistrello e axolotl non mangiano ancora**: serve la scheda del loro colpo, coi disegni. Il pannello F5 lo dice; le prove li hanno in un elenco a parte.
+- Aperto, solo col suo sì: i frutti ai quattro nuovi, F4 (i modelli). Albiscossa resta com'è.
 
 ## 2026-12-29 — Il Cercatore: tre bozze del corpo
 

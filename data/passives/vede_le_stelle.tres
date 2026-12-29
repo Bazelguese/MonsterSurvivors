@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/hothead.tres" id="move"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Vede le stelle"
+description = "Se carica con almeno 3 di rabbia, chi è vicino all'urto resta confuso."
+duel_text = "se carica con almeno 3 di rabbia, il boss resta confuso."
+effect = 49
+count = 3
+seconds = 3.0
+duel_count = 3
+move = ExtResource("move")

@@ -100,6 +100,10 @@ signal burns_grown(count: int, source: int)
 ## Flare ha preso qualcuno che bruciava: torna tanto Focus (il Tempo lo tiene
 ## sotto a quello che è costata).
 signal focus_returned(amount: float)
+## Il pipistrello: quante prede ha adesso il mostro, e il nemico che potrebbe afferrare (INF =
+## nessuno), in risposta a prey_sought della squadra.
+signal prey_changed(monster: int, count: int)
+signal prey_seen(monster: int, at: Vector2)
 ## Feast ha preso nemici già a terra: torna share della vita massima al mostro
 ## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
 signal fallen_fed(source: int, share: float, both: bool)
@@ -279,6 +283,8 @@ const AIM_PULSE_LOW: float = 0.35
 const AIM_PULSE_HZ: float = 2.5
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
+## Quanto lontano da chi lo tira si ferma il nemico (Risucchio).
+const TUG_ROOM: float = 0.9
 const STATE_DOWNED: int = 1
 ## Come è morto un nemico (enemies_defeated_by): un colpo (anche le aree a
 ## terra, la catena e l'All-Out), una reazione, il danno nel tempo.
@@ -368,7 +374,7 @@ const FACING_MIN_SPEED: float = 0.1
 const FLASH_STEPS: float = 15.0
 const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
-## I numeri dell'animazione che lo shader delle ombre deve avere uguali a
+## I numeri dell'animazione che gli shader di ombre e sagome devono avere uguali a
 ## quello degli sprite (shaders/enemy_anim.gdshaderinc), più la pila degli sprite.
 const POSE_PARAMETERS: Array[StringName] = [
 	&"attack_pop_amount", &"breath_amount", &"breath_seconds", &"hop_length", &"hop_height", &"hop_stretch",
@@ -388,6 +394,12 @@ const STRIKE_PEAK: float = 0.25
 ## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma e fuori dagli
 ## ostacoli (vuoto = il quadrato dell'arena; senza linea il quadrato, e gli ostacoli valgono).
 @export var map_shape: MapShape
+## L'aspetto della mappa: i nemici che lei copre si vedono come sagoma viola con gli occhi rossi
+## (vuoto = niente sagome). Vuole anche map_shape.
+@export var map_look: MapLook
+## I proiettili dei mostri: quanto sono grossi, per sapere se un colpo fermato da una roccia tocca
+## lo stesso il nemico (serve solo con map_shape).
+@export var projectile_config: ProjectileConfig
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
 @export var radar: MinimapConfig
@@ -586,6 +598,17 @@ var _hooked_struck_technique: TechniqueData
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
+# La mappa gli ha tagliato la spinta della folla, o ha ceduto a uno così: nel fotogramma dopo cede
+# chi gli sta addosso (vedi HordeConfig.crowd_cut_below). Il numero è per quante file la pressione
+# può ancora tornare indietro, 0 = non è segnato; e se ce n'è almeno uno.
+var _cut: PackedByteArray = PackedByteArray()
+var _any_cut: bool = false
+# Accanto a un ostacolo: dov'era ognuno l'ultima volta che si è chiesto alla mappa, e per quale
+# genere (0 = mai chiesto). Chi è ancora fermo lì non lo richiede.
+var _judged_at: PackedVector2Array = PackedVector2Array()
+var _judged_as: PackedByteArray = PackedByteArray()
+const JUDGED_WALKS: int = 1
+const JUDGED_FLOATS: int = 2
 var _step_from: PackedVector2Array = PackedVector2Array()  # dov'era a inizio fotogramma (solo con una mappa che ferma)
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
@@ -830,123 +853,131 @@ var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
 var _material: ShaderMaterial
 var _shadow_material: ShaderMaterial  # le ombre: stesso MultiMesh, altro shader
+var _silhouette_material: ShaderMaterial  # le sagome di chi è coperto dalla mappa; null = niente
+var _silhouettes: MultiMeshInstance3D
 var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
 var _flash_seconds: float = 0.0
 var _pop_seconds: float = 0.0
 
 
 func _ready() -> void:
-	_pos.resize(config.capacity)
-	_vel.resize(config.capacity)
-	_hp.resize(config.capacity)
-	_type.resize(config.capacity)
-	_state.resize(config.capacity)
-	_speed.resize(config.capacity)
-	_radius.resize(config.capacity)
-	_attack_damage.resize(config.capacity)
-	_attack_interval.resize(config.capacity)
-	_attack_windup.resize(config.capacity)
-	_attack_timer.resize(config.capacity)
-	_pop_left.resize(config.capacity)
-	_struck_tamer_at.resize(config.capacity)
-	_down_left.resize(config.capacity)
-	_knock.resize(config.capacity)
-	_status.resize(config.capacity)
-	_facing_right.resize(config.capacity)
-	_flash_left.resize(config.capacity)
-	_move_blend.resize(config.capacity)
-	_down_age.resize(config.capacity)
-	_rise_left.resize(config.capacity)
-	_fall_right.resize(config.capacity)
-	_slow_left.resize(config.capacity)
-	_slow_factor.resize(config.capacity)
-	_slow_source.resize(config.capacity)
-	_resize_haste(config.capacity)  # Passo M28
-	_m33a_resize(config.capacity)  # Passo M33a
-	_m34_ready(config.capacity)  # Passo M34
-	_resize_m33b(config.capacity)  # Passo M33b
-	_stun_left.resize(config.capacity)
-	_stone.resize(config.capacity)
-	_mark.resize(config.capacity)
-	_mark_left.resize(config.capacity)
-	_mark_twin.resize(config.capacity)
-	_uid.resize(config.capacity)
-	_second_mark.resize(config.capacity)
-	_second_left.resize(config.capacity)
-	_second_shown.resize(config.capacity)
-	_pecks.resize(config.capacity)
-	_peck_time.resize(config.capacity)
-	_trawled.resize(config.capacity)
-	_armor_left.resize(config.capacity)
-	_armor_bonus.resize(config.capacity)
-	_burn_left.resize(config.capacity)
-	_burn_dps.resize(config.capacity)
-	_burn_steps.resize(config.capacity)
-	_terror_left.resize(config.capacity)
-	_burn_source.resize(config.capacity)
-	_burn_technique.resize(config.capacity)
-	_unbalance_left.resize(config.capacity)
-	_unbalance_falls.resize(config.capacity)
-	_fall_held.resize(config.capacity)
-	_lodged.resize(config.capacity)
-	_lodge_left.resize(config.capacity)
-	_lodge_hit.resize(config.capacity)
-	_weaken_left.resize(config.capacity)
-	_weaken_factor.resize(config.capacity)
-	_thorn_source.resize(config.capacity)
-	_thorn_time.resize(config.capacity)
-	_confuse_left.resize(config.capacity)
-	_confuse_source.resize(config.capacity)
-	_confuse_victim.resize(config.capacity)
-	_confuse_target.resize(config.capacity)
-	_charge_left.resize(config.capacity)
-	_charge_count.resize(config.capacity)
+	# In fondo, qualche posto in più per chi è negli artigli del pipistrello (HordePrey).
+	var slots: int = config.capacity + HordePrey.MOST
+	_pos.resize(slots)
+	_vel.resize(slots)
+	_hp.resize(slots)
+	_type.resize(slots)
+	_state.resize(slots)
+	_speed.resize(slots)
+	_radius.resize(slots)
+	_attack_damage.resize(slots)
+	_attack_interval.resize(slots)
+	_attack_windup.resize(slots)
+	_attack_timer.resize(slots)
+	_pop_left.resize(slots)
+	_struck_tamer_at.resize(slots)
+	_down_left.resize(slots)
+	_knock.resize(slots)
+	_status.resize(slots)
+	_facing_right.resize(slots)
+	_flash_left.resize(slots)
+	_move_blend.resize(slots)
+	_down_age.resize(slots)
+	_rise_left.resize(slots)
+	_fall_right.resize(slots)
+	_slow_left.resize(slots)
+	_slow_factor.resize(slots)
+	_slow_source.resize(slots)
+	_resize_haste(slots)  # Passo M28
+	_m33a_resize(slots)  # Passo M33a
+	_m34_ready(slots)  # Passo M34
+	_resize_m33b(slots)  # Passo M33b
+	_stun_left.resize(slots)
+	_stone.resize(slots)
+	_mark.resize(slots)
+	_mark_left.resize(slots)
+	_mark_twin.resize(slots)
+	_uid.resize(slots)
+	_second_mark.resize(slots)
+	_second_left.resize(slots)
+	_second_shown.resize(slots)
+	_pecks.resize(slots)
+	_peck_time.resize(slots)
+	_trawled.resize(slots)
+	_armor_left.resize(slots)
+	_armor_bonus.resize(slots)
+	_burn_left.resize(slots)
+	_burn_dps.resize(slots)
+	_burn_steps.resize(slots)
+	_terror_left.resize(slots)
+	_burn_source.resize(slots)
+	_burn_technique.resize(slots)
+	_unbalance_left.resize(slots)
+	_unbalance_falls.resize(slots)
+	_fall_held.resize(slots)
+	_lodged.resize(slots)
+	_lodge_left.resize(slots)
+	_lodge_hit.resize(slots)
+	_weaken_left.resize(slots)
+	_weaken_factor.resize(slots)
+	_thorn_source.resize(slots)
+	_thorn_time.resize(slots)
+	_confuse_left.resize(slots)
+	_confuse_source.resize(slots)
+	_confuse_victim.resize(slots)
+	_confuse_target.resize(slots)
+	_charge_left.resize(slots)
+	_charge_count.resize(slots)
 	for power: PackedFloat32Array in [_charge_power, _corrupt_power, _mark_power, _react_power, _mark_worth, _spent_worth]:
-		power.resize(config.capacity)
+		power.resize(slots)
 		power.fill(1.0)
-	_charge_source.resize(config.capacity)
-	_charge_technique.resize(config.capacity)
-	_pass_attack.resize(config.capacity)
-	_mark_uses.resize(config.capacity)
-	_mark_once.resize(config.capacity)
-	_state_once.resize(config.capacity)
-	_wind_left.resize(config.capacity)
-	_wind_way.resize(config.capacity)
-	_wind_slow.resize(config.capacity)
-	_walk_from.resize(config.capacity)
-	_walk_time.resize(config.capacity)
-	_wound_dps.resize(config.capacity)
-	_wound_bit.resize(config.capacity)
-	_wound_time.resize(config.capacity)
-	_walked.resize(config.capacity)
-	_corrupt_left.resize(config.capacity)
-	_pin_left.resize(config.capacity)
-	_hook_left.resize(config.capacity)
-	_prey_hits.resize(config.capacity)
-	_stagger.resize(config.capacity)
-	_elite_id.resize(config.capacity)
-	_slide_from.resize(config.capacity)
-	_slide_left.resize(config.capacity)
-	_defeat_left.resize(config.capacity)
-	_purifying.resize(config.capacity)
-	_return.resize(config.capacity)
-	_return_left.resize(config.capacity)
-	_pulled_serial.resize(config.capacity)
-	_cell.resize(config.capacity)
-	_push.resize(config.capacity)
-	_step_from.resize(config.capacity)
-	_arounds.resize(config.capacity)
-	_ways.resize(config.capacity)
-	_dist_sq.resize(config.capacity)
+	_charge_source.resize(slots)
+	_charge_technique.resize(slots)
+	_pass_attack.resize(slots)
+	_mark_uses.resize(slots)
+	_mark_once.resize(slots)
+	_state_once.resize(slots)
+	_wind_left.resize(slots)
+	_wind_way.resize(slots)
+	_wind_slow.resize(slots)
+	_walk_from.resize(slots)
+	_walk_time.resize(slots)
+	_wound_dps.resize(slots)
+	_wound_bit.resize(slots)
+	_wound_time.resize(slots)
+	_walked.resize(slots)
+	_corrupt_left.resize(slots)
+	_pin_left.resize(slots)
+	_hook_left.resize(slots)
+	_prey_hits.resize(slots)
+	_stagger.resize(slots)
+	_elite_id.resize(slots)
+	_slide_from.resize(slots)
+	_slide_left.resize(slots)
+	_defeat_left.resize(slots)
+	_purifying.resize(slots)
+	_return.resize(slots)
+	_return_left.resize(slots)
+	_pulled_serial.resize(slots)
+	_cell.resize(slots)
+	_push.resize(slots)
+	_cut.resize(slots)
+	_step_from.resize(slots)
+	_judged_at.resize(slots)
+	_judged_as.resize(slots)
+	_arounds.resize(slots)
+	_ways.resize(slots)
+	_dist_sq.resize(slots)
 	_grid = _new_grid()
-	_mixed = HordeMixed.new(self, config.capacity)
-	_fruits = HordeFruits.new(self, config.capacity)
-	_omens = HordeOmens.new(self, config.capacity)
+	_mixed = HordeMixed.new(self, slots)
+	_fruits = HordeFruits.new(self, slots)
+	_omens = HordeOmens.new(self, slots)
 	_heat = HordeHeat.new(self)
-	_notes = HordeNotes.new(self, config.capacity)
-	_sowing = HordeSeeds.new(self, config.capacity)
+	_notes = HordeNotes.new(self, slots)
+	_sowing = HordeSeeds.new(self, slots)
+	_prey = HordePrey.new(self)
 	if interlocks_config != null:
-		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
+		_locks = HordeInterlocks.new(self, interlocks_config, slots)
 	var elements: Array[TypeData] = type_chart.elements()
 	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
 	for k: int in elements.size():
@@ -1059,7 +1090,7 @@ func _ready() -> void:
 		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
 		_kind_element_code.append((first + second * 16) / 256.0)
 		_kind_color.append(data.types[0].color if not data.types.is_empty() else Color.WHITE)
-	_buffer.resize(config.capacity * STRIDE)
+	_buffer.resize(slots * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_view_tilt = camera_config.tilt_degrees
 	_quad_basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
@@ -1068,7 +1099,7 @@ func _ready() -> void:
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_multimesh.use_colors = true
 	_multimesh.use_custom_data = true
-	_multimesh.instance_count = config.capacity
+	_multimesh.instance_count = slots
 	_multimesh.visible_instance_count = 0
 	# Riquadro fisso grande quanto l'arena, o quanto il rilievo: Godot non deve
 	# ricalcolarlo a ogni frame.
@@ -1132,6 +1163,7 @@ func _ready() -> void:
 			corruption.apply(material)
 	if shade_config != null:
 		_build_shadows(material)
+	_build_silhouettes(material)
 
 
 # Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
@@ -1323,6 +1355,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_state[i] = STATE_NORMAL
 		_down_left[i] = 0.0
 		_knock[i] = Vector2.ZERO
+		_cut[i] = 0
+		_judged_as[i] = 0
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
 		_facing_right[i] = 1 if (_tamer_pos - p).dot(_facing_side) > 0.0 else 0
@@ -1448,7 +1482,12 @@ func _write_look(i: int) -> void:
 ## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
 ## Con least_omens (l'Occhiata della falena) vince chi ha meno presagi, e fra quelli il più
 ## vicino.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false) -> Vector2:
+## Passo K4b: shot_from è il punto da cui parte un colpo che le rocce fermano. Con una mappa, fra
+## i nemici a tiro risponde il più vicino che quel colpo raggiunge (fra loro, prima chi non è da
+## evitare); se nessuno, la risposta di sempre. Vector2.INF = la risposta di sempre. L'Occhiata non
+## è un proiettile: con least_omens non conta.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null, least_omens: bool = false,
+		shot_from: Vector2 = Vector2.INF) -> Vector2:
 	if least_omens:
 		return _omens.least_seen(point, max_distance)
 	var best: Vector2 = NO_ENEMY
@@ -1476,7 +1515,45 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 		if avoid_mark != 0 and dist_sq < clean_sq and _mark[i] != avoid_mark and _status[i] & avoid_bit == 0:
 			clean_sq = dist_sq
 			clean = _pos[i]
-	return clean if avoid_mark != 0 and clean.is_finite() else best
+	var answer: Vector2 = clean if avoid_mark != 0 and clean.is_finite() else best
+	if map_shape != null and shot_from.is_finite() and answer.is_finite():
+		return _nearest_reached(answer, point, max_distance * max_distance, min_sq, avoid_mark, avoid_bit, shot_from)
+	return answer
+
+
+# Il più vicino a point che un colpo da shot_from raggiunge. Quasi sempre è answer, la risposta di
+# sempre: allora costa un conto esatto. Se no si chiede agli altri a tiro, dal più vicino, fino a
+# config.shot_tests_most conti in tutto; se non ne raggiunge nessuno resta answer.
+func _nearest_reached(answer: Vector2, point: Vector2, max_sq: float, min_sq: float, avoid_mark: int, avoid_bit: int, shot_from: Vector2) -> Vector2:
+	if config.shot_tests_most <= 0 or _is_shot_reaching(shot_from, _pos.find(answer)):
+		return answer
+	# (distanza al quadrato, numero del nemico): in ordine, sono dal più vicino.
+	var clean := PackedVector2Array()
+	var others := PackedVector2Array()
+	for i: int in _count:
+		if _hp[i] <= 0.0 or (_m33a_on and _graft_left[i] > 0.0) or (not _spared.is_empty() and _spared[i] == 1) or _pos[i] == answer:
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq < min_sq or dist_sq >= max_sq:
+			continue
+		if avoid_mark != 0 and (_mark[i] == avoid_mark or _status[i] & avoid_bit != 0):
+			others.append(Vector2(dist_sq, i))
+		else:
+			clean.append(Vector2(dist_sq, i))
+	clean.sort()
+	others.sort()
+	clean.append_array(others)
+	for k: int in mini(clean.size(), config.shot_tests_most - 1):
+		var i: int = int(clean[k].y)
+		if _is_shot_reaching(shot_from, i):
+			return _pos[i]
+	return answer
+
+
+# Vero se un proiettile tirato da from al nemico i lo tocca prima che una roccia o il bordo lo fermi.
+func _is_shot_reaching(from: Vector2, i: int) -> bool:
+	var contact: float = _radius[i] + (projectile_config.radius if projectile_config != null else 0.0)
+	return map_shape.shot_end(from, _pos[i]).distance_to(_pos[i]) < contact
 
 
 ## Funzione di domanda: la posizione del nemico più forte (quello con più
@@ -1688,6 +1765,11 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Colpo al cuore: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
+	if attack.charging_multiplier > 1.0 and _elite_id[i] >= 0 and _in_charge.has(_elite_id[i]):
+		damage *= attack.charging_multiplier
+		if attack.stops_attack:
+			_apply_statuses(i, 0.0, 0.0, CLASH_SECONDS, true)
+			clashed.emit(attack.source, attack.self_harm)
 	# All'amo (prima del colpo): Clamp Down lo morde con danno enorme, Bear
 	# Trap scatta più forte. Conta per l'obiettivo dei morsi all'amo.
 	if _status[i] & STATUS_HOOKED != 0:
@@ -1924,9 +2006,61 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		_pin_left[i] = maxf(_pin_left[i], _deep_roots[_thorn_source[i]].seconds * _effect_share(i))
 		_knock[i] = Vector2.ZERO
 		return
+	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
+		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
 	_knock[i] = away * attack.knockback * _knock_taken(i)
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
+
+
+## Le prede del pipistrello (HordePrey).
+var _prey: HordePrey
+
+
+## Da collegare ai segnali della squadra (SquadHunt).
+func on_prey_sought(monster: int, near: Vector2, reach: float, big: bool) -> void:
+	prey_seen.emit(monster, _prey.seen(near, reach, big))
+
+
+func on_prey_grabbed(monster: int, at: Vector2, seconds: float, big: bool) -> void:
+	_prey.grab(monster, at, seconds, big)
+
+
+func on_prey_dropped(monster: int, at: Vector2, reach: float, blow: AttackInfo, spoiled: bool) -> void:
+	_prey.drop(monster, at, reach, blow, spoiled)
+
+
+func on_prey_let_go(monster: int) -> void:
+	_prey.let_go(monster)
+
+
+func on_prey_devoured(monster: int, technique: TechniqueData) -> void:
+	_prey.devour(monster, technique)
+
+
+func on_claws_moved(positions: PackedVector2Array, sizes: PackedFloat32Array) -> void:
+	_prey.carried(positions, sizes)
+
+
+## Attrazione (scorpione): chi attira a sé i nemici che la squadra spinge, e da quanto lontano.
+var _attractors: PackedVector2Array = PackedVector2Array()
+var _attract_reach: float = 0.0
+
+
+## Da collegare al segnale attractors_changed della squadra.
+func on_attractors_changed(positions: PackedVector2Array, reach: float) -> void:
+	_attractors = positions
+	_attract_reach = reach
+
+
+# Verso dove va davvero chi è spinto verso away di distance: se vicino c'è chi attira, verso di lui,
+# senza superarlo.
+func _drawn_away(i: int, away: Vector2, distance: float) -> Vector2:
+	for at: Vector2 in _attractors:
+		var gap: Vector2 = at - _pos[i]
+		if gap.length() <= _attract_reach:
+			return gap.normalized() * minf(maxf(gap.length() - 1.0, 0.0) / maxf(distance, 0.001), 1.0)
+	return away
 
 
 # Quanta strada fa il nemico i quando è spinto (1 = tutta).
@@ -2302,7 +2436,10 @@ func _end_defeat(i: int) -> void:
 
 # Vero per un élite sconfitto: a terra in attesa di sparire, o appena sparito
 # (vita 0). Il ciclo non lo muove, non lo mette nella griglia, non lo fa
-# attaccare né urtare, e non lo conta fra i nemici a tiro.
+# attaccare né urtare, e non lo conta fra i nemici a tiro. La stessa regola è scritta per esteso
+# in altri tre posti, tutti in _update_enemies, dove una chiamata a testa pesa: in cima al primo
+# giro, in cima a quello della folla, e nel terzo (al contrario) prima del contatto col domatore.
+# Chi la cambia qui la cambia anche lì.
 func _is_defeated_elite(i: int) -> bool:
 	return _hp[i] <= 0.0 and _elite_id[i] >= 0
 
@@ -2962,6 +3099,8 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 	if _shadow_material != null:
 		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
 		_shadow_material.set_shader_parameter(&"view_right", _facing_side)
+	if _silhouette_material != null:
+		_silhouette_material.set_shader_parameter(&"view_right", _facing_side)
 
 
 ## Da collegare al segnale shot_framed della camera: nella raffica il
@@ -3089,6 +3228,30 @@ func _build_shadows(material: ShaderMaterial) -> void:
 	shadows.material_override = _shadow_material
 	shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadows)
+
+
+# Le sagome viola di chi è coperto dalla mappa: un terzo disegno dello stesso MultiMesh, con la
+# stessa posa. Senza l'aspetto della mappa o le sue tabelle non nasce niente.
+func _build_silhouettes(material: ShaderMaterial) -> void:
+	_silhouette_material = FigureSilhouette.make_horde(map_shape, map_look)
+	if _silhouette_material == null:
+		return
+	for parameter: StringName in POSE_PARAMETERS + [&"eye_masks", &"eye_color"]:
+		_silhouette_material.set_shader_parameter(parameter, material.get_shader_parameter(parameter))
+	TerrainData.teach(terrain, _silhouette_material)
+	_silhouettes = MultiMeshInstance3D.new()
+	_silhouettes.name = "Silhouettes"
+	_silhouettes.multimesh = _multimesh
+	_silhouettes.material_override = _silhouette_material
+	_silhouettes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_silhouettes)
+
+
+## Da collegare al segnale silhouettes_toggled di SilhouetteKey (partita nel canyon): spegne o
+## riaccende le sagome dei nemici coperti dalla mappa.
+func on_silhouettes_toggled(shown: bool) -> void:
+	if _silhouettes != null:
+		_silhouettes.visible = shown
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -3351,6 +3514,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.gathers and direction != Vector2.ZERO:
 				# Rogue Wave: tutti nello stesso punto davanti al mostro.
 				away = (a + direction * attack.knockback - _pos[i]) / attack.knockback
+			if attack.tugs_to.is_finite():
+				var way: Vector2 = attack.tugs_to - _pos[i]
+				away = way.limit_length(maxf(way.length() - TUG_ROOM, 0.0)) / attack.knockback
+				away = away.limit_length(1.0)
 			if attack.twist != null:
 				away = _mixed.steer(i, away, attack, a, b, direction)
 			_push_away(i, away, attack, rooted)
@@ -3973,6 +4140,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	if i == -1:
 		return
 	_pin_left[i] = INF
+	_in_charge[elite] = true
 	_knock[i] = Vector2.ZERO
 	if not b.is_empty():
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
@@ -3996,6 +4164,7 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
 func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 	_mixed.elite_landed(elite)
+	_in_charge.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		# Passo M21: anche il colpo dell'élite conta per la Memoria di Ebb Tide.
@@ -4015,6 +4184,7 @@ func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData,
 ## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna
 ## libero; se stava saltando o caricando si ferma dov'è (e torna a terra, dove può stare).
 func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
+	_in_charge.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		_pin_left[i] = 0.0
@@ -4233,6 +4403,7 @@ var _guides: PackedVector2Array = PackedVector2Array()
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
 # 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
+	_prey.advance(sim_delta)
 	_update_m34(sim_delta)  # Passo M34: le reazioni della Corruzione
 	if not _passes.is_empty():
 		_pass_states()
@@ -4329,8 +4500,10 @@ func _update_enemies(sim_delta: float) -> void:
 		_bar_near.fill(0)
 		_bar_hits.fill(0.0)
 	var terrified_now: PackedVector2Array = PackedVector2Array()
+	# Da qui in giù ciò che si guarda per ogni nemico (_is_defeated_elite, _haste_speed, _grown) è
+	# scritto per esteso, o chiamato solo se serve: una chiamata a testa pesa più del conto.
 	for i: int in _count:
-		if _is_defeated_elite(i):
+		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
 			# Fuori dalla griglia: nessuno lo urta e nessun colpo lo trova.
 			_vel[i] = Vector2.ZERO
@@ -4455,7 +4628,8 @@ func _update_enemies(sim_delta: float) -> void:
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
-		speed *= _haste_speed(i, sim_delta)
+		if _haste_left[i] > 0.0:
+			speed *= _haste_speed(i, sim_delta)
 		if _wind_left[i] > 0.0:
 			_wind_left[i] -= sim_delta
 			if to_target.dot(_wind_way[i]) < 0.0 and _status[i] & STATUS_TERROR == 0:
@@ -4684,14 +4858,24 @@ func _update_enemies(sim_delta: float) -> void:
 	var landed: PackedInt32Array = PackedInt32Array() if _elite_holds.is_empty() else _landed_elites(sim_delta)
 	var any_landed: bool = not landed.is_empty()
 	var besides: PackedInt32Array = PackedInt32Array([0, 1, cols - 1, cols, cols + 1])
+	# Contro un muro la pressione torna indietro: chi non può arretrare fa cedere l'altro, e chi
+	# cede a lui conta così nel fotogramma dopo. Una fila per fotogramma, e una in meno ogni volta:
+	# lontano dai muri la folla resta quella di sempre.
+	var any_cut: bool = obstacles != null and _any_cut
+	_any_cut = false
+	var cut: PackedByteArray = _cut
+	var cut_now: PackedByteArray = PackedByteArray()
+	if obstacles != null:
+		cut_now.resize(_cut.size())  # anche i posti messi da parte in fondo (HordePrey)
 	for i: int in _count:
-		if _is_defeated_elite(i):
+		if _hp[i] <= 0.0 and _elite_id[i] >= 0:
 			continue  # non è nella griglia
 		var p: Vector2 = _pos[i]
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
 		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0) or (any_landed and landed.has(i)) or (any_held and held[i] == 1)
+		var i_cut: int = cut[i]
 		for beside: int in besides:
 			var j: int = next[i] if beside == 0 else head[cell + beside]
 			while j != -1:
@@ -4711,6 +4895,13 @@ func _update_enemies(sim_delta: float) -> void:
 					# arrivato), si sposta l'altro.
 					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0) or (any_landed and landed.has(j)) or (any_held and held[j] == 1)):
 						i_moves = not i_pinned
+					elif any_cut and (i_cut == 0) != (cut[j] == 0):
+						i_moves = i_cut == 0
+						var yielding: int = i if i_moves else j
+						var rows_left: int = maxi(i_cut, cut[j]) - 1
+						if rows_left > cut_now[yielding]:
+							cut_now[yielding] = rows_left
+							_any_cut = true
 					if i_moves:
 						_push[i] += shove
 					else:
@@ -4772,6 +4963,9 @@ func _update_enemies(sim_delta: float) -> void:
 	if _shadow_material != null:
 		_shadow_material.set_shader_parameter(&"anim_time", _anim_time)
 		_shadow_material.set_shader_parameter(&"tamer_position", target)
+	if _silhouette_material != null:
+		_silhouette_material.set_shader_parameter(&"anim_time", _anim_time)
+		_silhouette_material.set_shader_parameter(&"tamer_position", target)
 	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
 	var pop_scale: float = 1.0 / _pop_seconds if _pop_seconds > 0.0 else 0.0
 	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0
@@ -4779,8 +4973,10 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
+		var shoved := Vector2.ZERO  # quanto lo sposta la folla
 		if not downed and _pin_left[i] <= 0.0 and not (any_held and held[i] == 1) and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
-			p += _push[i] * push_share if not queues or queued[i] == 0.0 else (_push[i] * push_share).limit_length(queued[i])
+			shoved = _push[i] * push_share if not queues or queued[i] == 0.0 else (_push[i] * push_share).limit_length(queued[i])
+			p += shoved
 			# Passo M23: la folla non spinge nessuno dentro una barriera.
 			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
 				p = _barrier_after_push(i, p)
@@ -4790,7 +4986,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist_sq: float = from_tamer.length_squared()
 		# Un élite sconfitto non è più un nemico: non blocca il domatore, non lo
 		# colpisce e non conta fra quelli vicini, a schermo o il più forte.
-		if not _is_defeated_elite(i):
+		if _hp[i] > 0.0 or _elite_id[i] < 0:
 			# Il domatore è un ostacolo: nessuno gli entra dentro.
 			var contact: float = r + tamer_radius
 			if dist_sq < contact * contact:
@@ -4855,8 +5051,11 @@ func _update_enemies(sim_delta: float) -> void:
 				var step_sq: float = _step_from[i].distance_squared_to(p)
 				var clear: bool = p.x >= marks_left and p.x <= marks_right and p.y >= marks_top and p.y <= marks_bottom \
 						and marks[int((p.y - marks_top) / marks_cell + 0.5) * marks_cols + int((p.x - marks_left) / marks_cell + 0.5)] == 0
-				# Chi è a terra non fluttua: sta dove si cammina.
-				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
+				# Chi è a terra non fluttua: sta dove si cammina. Chi non si è mosso da dove la mappa
+				# l'ha già messo, per lo stesso genere, è ancora a posto.
+				if (not clear or step_sq > sure_step_sq) \
+						and not (step_sq == 0.0 and _judged_at[i] == p and _judged_as[i] == (JUDGED_FLOATS if _floats(i) and not downed else JUDGED_WALKS)) \
+						and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
 						and not _is_airborne(i):
 					var floats: bool = _floats(i) and not downed
 					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
@@ -4868,6 +5067,8 @@ func _update_enemies(sim_delta: float) -> void:
 					# costa. In campo aperto un lancio più corto di sure_step passa intero.
 					var from: Vector2 = _step_from[i]
 					var kept: Vector2
+					# Dove andrebbe, dopo il tetto: il solo tetto non è un ostacolo.
+					var landing: Vector2 = from + (p - from).limit_length(short_step if _knock[i] != Vector2.ZERO else thrown_step)
 					if downed and _floats(i) and not obstacles.is_free(from, false):
 						# Appena caduto sull'acqua: va a riva, e il contraccolpo finisce lì.
 						_knock[i] = Vector2.ZERO
@@ -4875,13 +5076,18 @@ func _update_enemies(sim_delta: float) -> void:
 						_bring_down(i, 0.0)
 						kept = _pos[i]
 					elif _knock[i] != Vector2.ZERO:
-						kept = obstacles.nearest_free(from + (p - from).limit_length(short_step), floats)
+						kept = obstacles.nearest_free(landing, floats)
 					else:
-						kept = obstacles.pushed_free(from, from + (p - from).limit_length(thrown_step), floats)
+						kept = obstacles.pushed_free(from, landing, floats)
+						if kept != landing and shoved != Vector2.ZERO and _is_push_cut(shoved, p - from, landing - from, landing - kept):
+							cut_now[i] = config.crowd_cut_rows
+							_any_cut = true
 					# Un contraccolpo accorciato finisce lì: non resta a spingere.
-					if _knock[i] != Vector2.ZERO and (p - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
+					if _knock[i] != Vector2.ZERO and (landing - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
 						_knock[i] = Vector2.ZERO
 					p = kept
+					_judged_at[i] = kept
+					_judged_as[i] = JUDGED_FLOATS if floats else JUDGED_WALKS
 			elif border != null and border.is_outside(p):
 				# Oltre la linea: il passo si rifà scivolandoci lungo, con la domanda esatta.
 				# È cara, quindi solo per chi finirebbe in una cella segnata; sulla griglia
@@ -4919,7 +5125,8 @@ func _update_enemies(sim_delta: float) -> void:
 		else:
 			defeated_lying += 1
 		var b: int = i * STRIDE
-		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
+		var grown: float = _grown(i) if _mutated[i] > 0 else 1.0  # Passo M34
+		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * grown
 		if _kind_is_sprite[_type[i]] == 0:
 			# I dischi non hanno le pose degli sprite: rinculano quando sono
 			# colpiti e scattano quando colpiscono, spostando tutto il disco.
@@ -4958,16 +5165,16 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_lying(i, p, left_share * left_share, sin(PI * left_share) * _fall_hop * 0.6)
 			else:
 				_write_look(i)
-				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * grown
 		elif _elite_id[i] >= 0:
 			# Un élite in volo (balzo) sale lungo il cartoncino, come i mostri.
-			var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i)
+			var high: float = _kind_draw_half[_type[i]] * grown + _elite_lift(i)
 			_buffer[b + 7] = _quad_basis.y.y * high
 			_buffer[b + 11] = p.y + up_z * high
 			if _slide_left[i] > 0.0:
 				_draw_slide(i, sim_delta)
 		else:
-			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * grown
 		# Passo M33a: sollevato dalla Corrente ascensionale (l'ombra lo segue).
 		if m33a and not downed and _lift_left[i] > 0.0:
 			_draw_lift(i, b, p)
@@ -5071,6 +5278,8 @@ func _update_enemies(sim_delta: float) -> void:
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 		if _purifying[i] == 1 and _return[i] == Return.NONE:
 			_write_purify(i, b)
+	if obstacles != null:
+		_cut = cut_now
 	# Passo M23: le spine di Hedgehog e i colpi presi dalle barriere.
 	if bar_count > 0:
 		_flush_barrier_hits()
@@ -5090,8 +5299,9 @@ func _update_enemies(sim_delta: float) -> void:
 		_aim_resist_count = aimed_resist
 		_aim_reaction_count = aimed_react
 		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist, aimed_react)
-	_multimesh.visible_instance_count = _count
-	if _count > 0:
+	var carried: int = 0 if _prey.is_empty() else _prey.draw()
+	_multimesh.visible_instance_count = _count + carried
+	if _count + carried > 0:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
@@ -5269,6 +5479,16 @@ func _pass_states() -> void:
 			state_passed.emit(passed[0], _pos[best], attack.attack_type.color)
 
 
+# Vero se di una spinta della folla la mappa ha lasciato passare meno di crowd_cut_below. `step` è
+# tutto il passo (con la strada fatta da solo), `landing` lo stesso dopo il tetto, `lost` quello che
+# la mappa ne ha tolto: alla spinta si conta solo la sua parte verso il muro, il resto è del passo.
+func _is_push_cut(push: Vector2, step: Vector2, landing: Vector2, lost: Vector2) -> bool:
+	var given: Vector2 = push * (landing.length() / step.length())
+	var depth: float = lost.length()
+	var into: float = given.dot(lost) / depth
+	return into > 0.0 and minf(depth, into) * into > (1.0 - config.crowd_cut_below) * given.length_squared()
+
+
 # Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
 # così i vivi restano tutti in fila all'inizio degli array.
 func _remove_dead() -> void:
@@ -5283,116 +5503,7 @@ func _remove_dead() -> void:
 		_count -= 1
 		if i == _count:
 			break
-		var last: int = _count
-		_pos[i] = _pos[last]
-		_vel[i] = _vel[last]
-		_hp[i] = _hp[last]
-		_type[i] = _type[last]
-		_state[i] = _state[last]
-		_down_left[i] = _down_left[last]
-		_knock[i] = _knock[last]
-		_status[i] = _status[last]
-		_facing_right[i] = _facing_right[last]
-		_flash_left[i] = _flash_left[last]
-		_move_blend[i] = _move_blend[last]
-		_down_age[i] = _down_age[last]
-		_rise_left[i] = _rise_left[last]
-		_fall_right[i] = _fall_right[last]
-		_slow_left[i] = _slow_left[last]
-		_slow_factor[i] = _slow_factor[last]
-		_slow_source[i] = _slow_source[last]
-		_copy_haste(i, last)  # Passo M28
-		_m33a_copy(i, last)  # Passo M33a
-		_m34_copy(i, last)  # Passo M34
-		_copy_m33b(i, last)  # Passo M33b
-		_stun_left[i] = _stun_left[last]
-		_stone[i] = _stone[last]
-		_mark[i] = _mark[last]
-		_mark_left[i] = _mark_left[last]
-		_mark_twin[i] = _mark_twin[last]
-		_uid[i] = _uid[last]
-		_second_mark[i] = _second_mark[last]
-		_second_left[i] = _second_left[last]
-		_second_shown[i] = _second_shown[last]
-		_pecks[i] = _pecks[last]
-		_peck_time[i] = _peck_time[last]
-		_trawled[i] = _trawled[last]
-		_armor_left[i] = _armor_left[last]
-		_armor_bonus[i] = _armor_bonus[last]
-		_burn_left[i] = _burn_left[last]
-		_burn_dps[i] = _burn_dps[last]
-		_burn_steps[i] = _burn_steps[last]
-		_terror_left[i] = _terror_left[last]
-		_burn_source[i] = _burn_source[last]
-		_burn_technique[i] = _burn_technique[last]
-		_unbalance_left[i] = _unbalance_left[last]
-		_weaken_left[i] = _weaken_left[last]
-		_weaken_factor[i] = _weaken_factor[last]
-		_thorn_source[i] = _thorn_source[last]
-		_thorn_time[i] = _thorn_time[last]
-		_confuse_left[i] = _confuse_left[last]
-		_confuse_source[i] = _confuse_source[last]
-		_confuse_victim[i] = _confuse_victim[last]
-		_confuse_target[i] = _confuse_target[last]
-		_charge_left[i] = _charge_left[last]
-		_charge_power[i] = _charge_power[last]
-		_charge_count[i] = _charge_count[last]
-		_corrupt_power[i] = _corrupt_power[last]
-		_mark_power[i] = _mark_power[last]
-		_react_power[i] = _react_power[last]
-		_mark_uses[i] = _mark_uses[last]
-		_mark_worth[i] = _mark_worth[last]
-		_spent_worth[i] = _spent_worth[last]
-		_mark_once[i] = _mark_once[last]
-		_state_once[i] = _state_once[last]
-		if _locks != null:
-			_locks.copied(i, last)
-		_mixed.copied(i, last)
-		_fruits.copied(i, last)
-		_omens.copied(i, last)
-		_notes.copied(i, last)
-		_sowing.copied(i, last)
-		_wind_left[i] = _wind_left[last]
-		_wind_way[i] = _wind_way[last]
-		_wind_slow[i] = _wind_slow[last]
-		_walk_from[i] = _walk_from[last]
-		_walk_time[i] = _walk_time[last]
-		_wound_dps[i] = _wound_dps[last]
-		_wound_bit[i] = _wound_bit[last]
-		_wound_time[i] = _wound_time[last]
-		_walked[i] = _walked[last]
-		_unbalance_falls[i] = _unbalance_falls[last]
-		_fall_held[i] = _fall_held[last]
-		_lodged[i] = _lodged[last]
-		_lodge_left[i] = _lodge_left[last]
-		_lodge_hit[i] = _lodge_hit[last]
-		_lodge_hit[last] = null
-		_charge_source[i] = _charge_source[last]
-		_charge_technique[i] = _charge_technique[last]
-		_pass_attack[i] = _pass_attack[last]
-		_corrupt_left[i] = _corrupt_left[last]
-		_pin_left[i] = _pin_left[last]
-		_hook_left[i] = _hook_left[last]
-		_prey_hits[i] = _prey_hits[last]
-		_stagger[i] = _stagger[last]
-		_elite_id[i] = _elite_id[last]
-		_defeat_left[i] = _defeat_left[last]
-		_purifying[i] = _purifying[last]
-		_return[i] = _return[last]
-		_return_left[i] = _return_left[last]
-		_pulled_serial[i] = _pulled_serial[last]
-		_speed[i] = _speed[last]
-		_radius[i] = _radius[last]
-		_attack_damage[i] = _attack_damage[last]
-		_attack_interval[i] = _attack_interval[last]
-		_attack_windup[i] = _attack_windup[last]
-		_attack_timer[i] = _attack_timer[last]
-		_pop_left[i] = _pop_left[last]
-		_struck_tamer_at[i] = _struck_tamer_at[last]
-		var from: int = last * STRIDE
-		var to: int = i * STRIDE
-		for k: int in STRIDE:
-			_buffer[to + k] = _buffer[from + k]
+		_copy_enemy(i, _count)
 	_dead_pending = 0
 	enemy_count_changed.emit(_count - _lying_elites)
 	# Un élite sconfitto che sparisce esce dagli array, ma il conto è già fatto.
@@ -5416,10 +5527,130 @@ func _remove_dead() -> void:
 		enemies_defeated_by.emit(sources, techniques, kinds, corrupted, causes, positions)
 
 
+# Il nemico nel posto last passa nel posto i, con tutto quello che lo riguarda. Una cosa nuova che
+# l'orda ricorda per nemico va aggiunta qui.
+func _copy_enemy(i: int, last: int) -> void:
+	_pos[i] = _pos[last]
+	_vel[i] = _vel[last]
+	_hp[i] = _hp[last]
+	_type[i] = _type[last]
+	_state[i] = _state[last]
+	_down_left[i] = _down_left[last]
+	_knock[i] = _knock[last]
+	_status[i] = _status[last]
+	_facing_right[i] = _facing_right[last]
+	_flash_left[i] = _flash_left[last]
+	_move_blend[i] = _move_blend[last]
+	_down_age[i] = _down_age[last]
+	_rise_left[i] = _rise_left[last]
+	_fall_right[i] = _fall_right[last]
+	_slow_left[i] = _slow_left[last]
+	_slow_factor[i] = _slow_factor[last]
+	_slow_source[i] = _slow_source[last]
+	_copy_haste(i, last)  # Passo M28
+	_m33a_copy(i, last)  # Passo M33a
+	_m34_copy(i, last)  # Passo M34
+	_copy_m33b(i, last)  # Passo M33b
+	_stun_left[i] = _stun_left[last]
+	_stone[i] = _stone[last]
+	_mark[i] = _mark[last]
+	_mark_left[i] = _mark_left[last]
+	_mark_twin[i] = _mark_twin[last]
+	_uid[i] = _uid[last]
+	_second_mark[i] = _second_mark[last]
+	_second_left[i] = _second_left[last]
+	_second_shown[i] = _second_shown[last]
+	_pecks[i] = _pecks[last]
+	_peck_time[i] = _peck_time[last]
+	_trawled[i] = _trawled[last]
+	_armor_left[i] = _armor_left[last]
+	_armor_bonus[i] = _armor_bonus[last]
+	_burn_left[i] = _burn_left[last]
+	_burn_dps[i] = _burn_dps[last]
+	_burn_steps[i] = _burn_steps[last]
+	_terror_left[i] = _terror_left[last]
+	_burn_source[i] = _burn_source[last]
+	_burn_technique[i] = _burn_technique[last]
+	_unbalance_left[i] = _unbalance_left[last]
+	_weaken_left[i] = _weaken_left[last]
+	_weaken_factor[i] = _weaken_factor[last]
+	_thorn_source[i] = _thorn_source[last]
+	_thorn_time[i] = _thorn_time[last]
+	_confuse_left[i] = _confuse_left[last]
+	_confuse_source[i] = _confuse_source[last]
+	_confuse_victim[i] = _confuse_victim[last]
+	_confuse_target[i] = _confuse_target[last]
+	_charge_left[i] = _charge_left[last]
+	_charge_power[i] = _charge_power[last]
+	_charge_count[i] = _charge_count[last]
+	_corrupt_power[i] = _corrupt_power[last]
+	_mark_power[i] = _mark_power[last]
+	_react_power[i] = _react_power[last]
+	_mark_uses[i] = _mark_uses[last]
+	_mark_worth[i] = _mark_worth[last]
+	_spent_worth[i] = _spent_worth[last]
+	_mark_once[i] = _mark_once[last]
+	_state_once[i] = _state_once[last]
+	if _locks != null:
+		_locks.copied(i, last)
+	_mixed.copied(i, last)
+	_fruits.copied(i, last)
+	_omens.copied(i, last)
+	_notes.copied(i, last)
+	_sowing.copied(i, last)
+	_wind_left[i] = _wind_left[last]
+	_wind_way[i] = _wind_way[last]
+	_wind_slow[i] = _wind_slow[last]
+	_walk_from[i] = _walk_from[last]
+	_walk_time[i] = _walk_time[last]
+	_wound_dps[i] = _wound_dps[last]
+	_wound_bit[i] = _wound_bit[last]
+	_wound_time[i] = _wound_time[last]
+	_walked[i] = _walked[last]
+	_unbalance_falls[i] = _unbalance_falls[last]
+	_fall_held[i] = _fall_held[last]
+	_lodged[i] = _lodged[last]
+	_lodge_left[i] = _lodge_left[last]
+	_lodge_hit[i] = _lodge_hit[last]
+	_lodge_hit[last] = null
+	_charge_source[i] = _charge_source[last]
+	_charge_technique[i] = _charge_technique[last]
+	_pass_attack[i] = _pass_attack[last]
+	_corrupt_left[i] = _corrupt_left[last]
+	_pin_left[i] = _pin_left[last]
+	_hook_left[i] = _hook_left[last]
+	_prey_hits[i] = _prey_hits[last]
+	_stagger[i] = _stagger[last]
+	_elite_id[i] = _elite_id[last]
+	_defeat_left[i] = _defeat_left[last]
+	_purifying[i] = _purifying[last]
+	_return[i] = _return[last]
+	_return_left[i] = _return_left[last]
+	_pulled_serial[i] = _pulled_serial[last]
+	_speed[i] = _speed[last]
+	_radius[i] = _radius[last]
+	_attack_damage[i] = _attack_damage[last]
+	_attack_interval[i] = _attack_interval[last]
+	_attack_windup[i] = _attack_windup[last]
+	_attack_timer[i] = _attack_timer[last]
+	_pop_left[i] = _pop_left[last]
+	_struck_tamer_at[i] = _struck_tamer_at[last]
+	# K4b: la spinta tagliata da un muro e il giudizio ricordato seguono il nemico.
+	_push[i] = _push[last]
+	_cut[i] = _cut[last]
+	_judged_at[i] = _judged_at[last]
+	_judged_as[i] = _judged_as[last]
+	var from: int = last * STRIDE
+	var to: int = i * STRIDE
+	for k: int in STRIDE:
+		_buffer[to + k] = _buffer[from + k]
+
+
 # Dove nasce un nemico largo radius: appena fuori dallo schermo. Su una mappa che dice dove sono
-# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se la strada fino al
-# domatore è troppo lunga: allora se ne tira un altro, e se non ne esce uno buono si tiene il
-# migliore visto. Senza una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
+# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se il giro per arrivare
+# dal domatore (dov'era quando si è cominciato a cercare la strada, non dov'è adesso) è troppo
+# lungo: allora se ne tira un altro, e se non ne esce uno buono si tiene il migliore visto. Senza
+# una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
 func _birth_point(radius: float, floats: bool) -> Vector2:
 	if map_shape == null or not map_shape.has_marks():
 		return _kept_free(_tamer_pos + _random_spawn_offset(), radius, floats)
@@ -5441,9 +5672,10 @@ func _birth_point(radius: float, floats: bool) -> Vector2:
 	return best
 
 
-# Quante volte la linea retta è lunga la strada da p al domatore. Dove la strada non si sa (la
-# ricerca non è pronta, o p è fuori dalla sua finestra) basta che la linea retta sia libera; se
-# no non si sa, e vale come troppo lunga.
+# Quante volte la linea retta è lunga la strada da p. Tutte e due arrivano a dov'era il domatore
+# quando la ricerca è cominciata, non a dov'è adesso (HordeField.detour). Dove la strada non si sa
+# (la ricerca non è pronta, o p è fuori dalla sua finestra) basta che sia libera la linea retta fino
+# a dov'è adesso; se no non si sa, e vale come troppo lunga.
 func _birth_detour(p: Vector2, floats: bool) -> float:
 	var detour: float = _field.detour(p, floats) if _field != null else INF
 	if detour == INF:
@@ -5523,6 +5755,7 @@ var _bar_bound_sq: PackedFloat32Array = PackedFloat32Array()
 var _bar_reach_across: PackedFloat32Array = PackedFloat32Array()
 var _bar_reach_along: PackedFloat32Array = PackedFloat32Array()
 var _bar_thorns: Array[AttackInfo] = []
+var _bar_bumps: Array[AttackInfo] = []  # quello che prende chi ci sbatte contro
 var _bar_hits: PackedFloat32Array = PackedFloat32Array()  # danno preso in questo frame
 var _bar_blocked: PackedInt32Array = PackedInt32Array()  # per nemico: la barriera che lo ferma (-1)
 # Per nemico: 0 lontano dalle barriere, 1 vicino, 2 dentro una (ne esce spinto).
@@ -5548,6 +5781,7 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 	_bar_hits.resize(_bar_count)
 	_bar_hits.fill(0.0)
 	_bar_thorns.clear()
+	_bar_bumps.clear()
 	for k: int in _bar_count:
 		var info: BarrierInfo = barriers[k]
 		_bar_ids[k] = info.id
@@ -5562,6 +5796,17 @@ func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
 		_bar_reach_across[k] = _bar_thick[k] + BARRIER_NEAR
 		_bar_reach_along[k] = bound
 		_bar_thorns.append(info.thorns)
+		_bar_bumps.append(info.bumps)
+
+
+## Il mostro source ha fermato di testa l'attacco di un élite: gli costa share della sua vita.
+signal clashed(source: int, share: float)
+const CLASH_SECONDS: float = 0.4
+# Gli élite che stanno caricando un attacco, per numero.
+var _in_charge: Dictionary[int, bool] = {}
+## Tanti nemici hanno sbattuto, per la prima volta, contro il mostro source che fa da muro.
+signal barrier_bumped(source: int, count: int)
+var _bumped: Dictionary[int, int] = {}
 
 
 ## Gli id delle barriere che l'orda conosce adesso (per le prove).
@@ -5633,6 +5878,10 @@ func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool
 	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
 	if _bar_blocked[i] == -1:
 		_bar_blocked[i] = k
+		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]):
+			_set_hitter(_bar_bumps[k].source, _bar_bumps[k].technique)
+			_apply_attack_states(i, _bar_bumps[k])
+			_bumped[_bar_bumps[k].source] = _bumped.get(_bar_bumps[k].source, 0) + 1
 	var normal: Vector2 = out.normalized()
 	return p_start + normal * maxf((p + out - p_start).dot(normal), 0.0)
 
@@ -5662,6 +5911,9 @@ func _barrier_after_push(i: int, p: Vector2) -> Vector2:
 # preso da ogni barriera (barriers_struck: il combattimento può romperla e
 # cambiare l'elenco, quindi va mandato per ultimo).
 func _flush_barrier_hits() -> void:
+	for source: int in _bumped.keys():
+		barrier_bumped.emit(source, _bumped[source])
+	_bumped.clear()
 	if not _bar_thorn_queue.is_empty():
 		var queue: PackedInt32Array = _bar_thorn_queue
 		_bar_thorn_queue = PackedInt32Array()
@@ -5867,6 +6119,10 @@ var _graft_power: PackedFloat32Array = PackedFloat32Array()  # quante volte il s
 var _graft_source: PackedInt32Array = PackedInt32Array()
 var _fuse_group: PackedInt32Array = PackedInt32Array()  # il blocco saldato (-1 = nessuno)
 var _fuse_offset: PackedVector2Array = PackedVector2Array()  # dove sta nel blocco, dal centro
+# Se dal suo posto il centro si vede (vedi _sees_center): la casella delle strade in cui stava il
+# centro e il genere, col segno meno se non si vede; 0 = non si sa. E i giri fatti dai blocchi.
+var _fuse_seen: PackedInt32Array = PackedInt32Array()
+var _fuse_looks: int = 0
 # I blocchi della Fusione: numero -> [centro, secondi che restano, velocità,
 # distanza dal domatore del più vicino (frame prima), fermo (frame prima),
 # pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame,
@@ -5933,6 +6189,7 @@ func _m33a_resize(capacity: int) -> void:
 	_graft_source.resize(capacity)
 	_fuse_group.resize(capacity)
 	_fuse_offset.resize(capacity)
+	_fuse_seen.resize(capacity)
 	_fuse_group.fill(-1)
 
 
@@ -5943,6 +6200,7 @@ func _m33a_reset(i: int) -> void:
 	_lift_left[i] = 0.0
 	_graft_left[i] = 0.0
 	_fuse_group[i] = -1
+	_fuse_seen[i] = 0
 
 
 func _m33a_copy(i: int, from: int) -> void:
@@ -5962,6 +6220,7 @@ func _m33a_copy(i: int, from: int) -> void:
 	_graft_source[i] = _graft_source[from]
 	_fuse_group[i] = _fuse_group[from]
 	_fuse_offset[i] = _fuse_offset[from]
+	_fuse_seen[i] = _fuse_seen[from]
 
 
 # Una reazione comincia a risolversi: la Fusione farà un blocco nuovo.
@@ -6160,6 +6419,7 @@ func _land(i: int) -> void:
 func _move_fuse_groups(sim_delta: float) -> void:
 	var fresh: Dictionary = {}
 	var obstacles: MapShape = _obstacles()
+	_fuse_looks += 1
 	for g: int in _fuse_groups.keys():
 		var group: Array = _fuse_groups[g]
 		group[1] -= sim_delta
@@ -6245,7 +6505,7 @@ func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeFie
 	var p: Vector2 = _pos[i]
 	var pace: float = _speed[i] * sim_delta
 	if p.distance_squared_to(place) > pace * pace and field != null \
-			and obstacles.reached(p, group[0], _floats(i)) != group[0]:
+			and not _sees_center(i, p, group[0], obstacles):
 		# Fra lui e il centro c'è un ostacolo: chi è avanti aspetta il blocco, chi è indietro fa la
 		# stessa strada, finché non si rivedono.
 		var way: float = field.way(p, group[9])
@@ -6258,6 +6518,17 @@ func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeFie
 				return group[8]
 	_pos[i] = p.move_toward(place, pace)
 	return group[8]
+
+
+# Vero se dal nemico saldato i si arriva dritti al centro del suo blocco. La domanda alla mappa è
+# cara, e il blocco va piano: la risposta vale per HordeField.REMEMBERED giri al più, non tutti
+# nello stesso, e finché il centro non cambia casella.
+func _sees_center(i: int, p: Vector2, center: Vector2, obstacles: MapShape) -> bool:
+	var floats: bool = _floats(i)
+	var key: int = (obstacles.route_index(center) + 1) * 2 + int(floats) + 1
+	if (_fuse_looks + i) % HordeField.REMEMBERED == 0 or absi(_fuse_seen[i]) != key:
+		_fuse_seen[i] = key if obstacles.reached(p, center, floats) == center else -key
+	return _fuse_seen[i] > 0
 
 
 # Dentro la nube di Vapore: una direzione che gira piano, diversa per ognuno.
