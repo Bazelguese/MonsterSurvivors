@@ -7614,4 +7614,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Fatti gli altri 37 modelli**, come diceva il piano dopo il suo "Mi piace": colore vero e un dettaglio che racconta il nome. Si vedono nella vetrina (`scenes/tests/test_attack_fruits.tscn`, una fila per pagina) e nel pannello F5.
 - Fatti riconoscere alla cieca, senza i nomi: rifatti i più deboli (Ribrezzo sembrava pieno di occhi, Mangostanco e Tamarapido non si capivano, Succhiamora era tutta buchi).
 - Verificato: 141 controlli della vetrina (anche che in piccolo non si somiglino), pannello, dati.
-- Aperto: il giudizio di Davide sui 37; la scheda dei frutti per cavalluccio, cervo, scoiattolo e clamidosauro; gli alberi (F5) e il bilanciamento (F6), col suo sì.
+- Davide, 2026-12-29, visti i 37: "Unisci" (PR 250).
+- Aperto: la scheda dei frutti per cavalluccio, cervo, scoiattolo e clamidosauro; gli alberi (F5) e il bilanciamento (F6), col suo sì.
