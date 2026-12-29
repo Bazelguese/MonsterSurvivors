@@ -204,6 +204,11 @@ func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector
 	for wide: float in [-0.9, -0.45, 0.45, 0.9] as Array[float]:
 		seen.append(far + across * wide)
 		seen.append(middle.lerp(far, 0.6) + across * wide)
+	# E un po' oltre il bersaglio, fin verso il bordo dello schermo.
+	var beyond: Vector3 = (far - middle) * Vector3(1.0, 0.0, 1.0)
+	if beyond.length_squared() > 0.01:
+		for more: float in [0.9, 1.8] as Array[float]:
+			seen.append(far + beyond.normalized() * more + Vector3.UP * 0.4)
 	cost += SightLine.boxed(eye, seen, boxes) * _config.boxed_weight
 	if _is_for_tamer():
 		cost += _hides_tamer(points[0] if _move.helps_ally() else _ahead(turn), eye, boxes) * _config.tamer_weight

@@ -430,5 +430,43 @@ func _shoot_moves() -> void:
 			RenderingServer.render_loop_enabled = false
 
 
+# Il filmato: due mosse a un livello (la prima si impara, la seconda prende il posto di un'altra), poi la carta.
+# --learn=<mostro>:<mossa> e --swap=<mostro>:<mossa>:<quante se ne guardano> dicono quali.
 func _film_trial() -> void:
-	pass
+	if _has("--mounted"):
+		await _mount()
+	var learn: PackedStringArray = _option("learn", "").split(":")
+	var swap: PackedStringArray = _option("swap", "").split(":")
+	_moves._pending.clear()
+	for job: PackedStringArray in [learn, swap] as Array[PackedStringArray]:
+		if job.size() < 2:
+			continue
+		if job == swap:
+			await _fill(int(job[0]))
+		_moves._pending.append([int(job[0]), load("res://data/moves/%s.tres" % job[1]) as TechniqueData, false])
+	await _frames(20)
+	RenderingServer.render_loop_enabled = true
+	print("TAGLIO %d" % Engine.get_process_frames())
+	await _seconds(1.4)
+	_progression._pending_levels = 1
+	_progression._open_if_pending()
+	if learn.size() >= 2 and _learn._monster == int(learn[0]):
+		await _seconds(6.2)
+		await _key(KEY_1)
+	if swap.size() >= 2:
+		await _seconds(3.4)
+		await _key(KEY_2)
+		for k: int in int(swap[2]):
+			await _seconds(2.7)
+			await _key(KEY_D)
+		await _seconds(2.7)
+		await _key(KEY_ENTER)
+	if _screen.shown_cards().size() > 0:
+		await _seconds(1.8)
+		await _key(KEY_S)
+		await _seconds(1.6)
+		await _key(KEY_ENTER)
+	await _until_plays()
+	await _seconds(1.6)
+	print("TAGLIO %d" % Engine.get_process_frames())
+	RenderingServer.render_loop_enabled = false
