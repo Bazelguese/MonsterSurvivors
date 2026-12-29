@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_water.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_water.png" id="3"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+title = "Acqua"
+element = ExtResource("4")
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.02353, 0.07059, 0.2039, 1, 0.05882, 0.2118, 0.5647, 1, 0.149, 0.4078, 0.8706, 1, 0.4235, 0.7059, 1, 1, 0.8863, 0.9725, 1, 1)
+flow_speed = 0.4
+flow_waves = 3.0
+growth = Vector3(0.62, 0.8, 1)

@@ -6900,6 +6900,72 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
 - Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
 
+## 2026-12-28 — In sella andando avanti: la bestia da sella, tre bozze
+
+- **Chiesto da Davide**: i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito). Idea sua: una bestia apposta, "un mostro ti dà il suo potere e si trasforma nella bestia cavalcabile".
+- **Fatto, solo bozze** (`docs/bozze/bestia_da_sella/`, niente nel gioco): tre corpi in 3D fotografati nella brughiera col domatore in groppa, Veltro, Mole e Bardatura, e gli otto segni dei mostri. Provata anche la strada veloce, girare il disegno di oggi verso dove si va: aiuta i quadrupedi, non la medusa.
+- **Scelto da Davide**: la Bardatura ("mi piace tantissimo il concept"). Progetto a passi BD1-BD5 in `docs/superpowers/specs/2026-12-28-bardatura-design.md`.
+- **Progetto approvato** ("Approvo, fai BD1").
+
+## 2026-12-28 — La Bardatura, passo BD1: il corpo
+
+- **Fatto**: il modello vero (`tools/bard_model.py`, `art/bard/`), con gli otto segni dei mostri che crescono con lo stadio. Ferro vuoto, luce che scorre dentro, domatore in sella a grandezza vera. Fra i 3990 e i 4434 triangoli.
+- **Si guarda** in `scenes/tests/test_bard_model.tscn` (nella brughiera). Tavola e video in `docs/bozze/bardatura/`. Nella partita non c'è niente.
+- **Prova**: 37 controlli con lo schermo, 28 senza, tutti giusti; `test_shader_warmup` 6 su 6.
+- **Aperto**: il giudizio di Davide. Le pose sono tre, ferme: i movimenti sono il passo BD2.
+
+## 2026-12-28 — La Bardatura spiritata: un segno per tipo, e la neutra
+
+- **Chiesto da Davide**, a cui il corpo piace molto: "qualcosa per colore, non per mostro", una versione neutra "come una bardatura spiritata", e dettagli diversi per tipo, "tutti simili ma diversi e peculiari".
+- **Fatto**: crepe accese nel ferro, scie dagli occhi, fessure sul muso, fiato che si sfalda in punta; otto segni nuovi fatti del loro elemento e quello neutro. Le forme dei singoli mostri (coda ad anelli, occhio della medusa, mascherina, guscio) non ci sono più. Fra 4122 e 4392 triangoli.
+- **Prova**: `test_bard_model` 50 con lo schermo, 40 senza, tutti giusti; `test_shader_warmup` 6 su 6.
+- **Giudizio di Davide**: "Corpo ok, fai BD2".
+
+## 2026-12-28 — La Bardatura, passo BD2: i movimenti
+
+- **Fatto**: trotto, galoppo e slancio pieno, che passano uno nell'altro con la velocità vera; frenata puntando le zampe; ferma, con due gesti (gratta il terreno, scuote la testa); scarto se colpita. In curva il muso gira prima, lei si piega in dentro e la coda resta indietro; segue il pendio; il domatore galoppa a tempo.
+- **Si guida** in `scenes/tests/test_bard_model.tscn` con le frecce. Nella partita non c'è ancora (BD3).
+- **Prova**: 74 controlli con lo schermo, 64 senza; gli zoccoli a terra scivolano al più del 4% della strada, da 5,5 a 14 unità al secondo. Il forno controlla anche che nessuno zoccolo ne tocchi un altro e che la criniera non finisca addosso al domatore. `test_saddle` 62 + 62, `test_tamer_game` 29.
+- **Aperto**: il giudizio di Davide; i dodici set in sella si guardano con BD5.
+
+## 2026-12-28 — La Bardatura: spirito e finimenti sono due modelli
+
+- **Chiesto da Davide**: "migliora il modello, lo spirito e i pezzi devono essere modelli separati ma che funzionano assieme ma anche no".
+- **Fatto**: lo spirito è una bestia intera, scolpita come il Padrone (`tools/bard_spirit.py`); i finimenti sono un'armatura vuota modellata addosso a lui (`tools/bard_armor.py`). File, scheletro e movimenti propri. Nel gioco `carry` sceglie cosa c'è, `let_out` fa uscire lo spirito e `take_in` lo riprende; vuoti, i finimenti si spengono e stanno a testa bassa (movimento nuovo, `hollow`).
+- **Limite dei triangoli** alzato da 4500 a 7500 per tutti e tre insieme (ce n'è una sola in campo): da confermare con gli fps sul PC di Davide.
+- **Prova**: `test_bard_model` 82 con lo schermo, 72 senza; il forno controlla che nessuna piastra entri nello spirito (da fermi). Tavola: `docs/bozze/bardatura/tavola_due_modelli.jpg`.
+- **Aperto**: il giudizio di Davide, poi BD3.
+
+## 2026-12-28 — La Bardatura, passo BD3: nella brughiera
+- **Fatto**: salendo in sella compare la bestia, col segno del tipo e grande secondo lo stadio; il mostro è lo spirito che la riempie, quindi non si vede. Se esce per una mossa o per l'All-Out restano i finimenti vuoti; nel Focus su di lui la bestia si dissolve e il domatore gli sta accanto. Tutti i casi del progetto: cambio in corsa, KO, riserva, terra nemica, grande carica, evoluzione, tana. Nuovo: ripremere il tasto a metà salita la annulla. Cerchio dello slancio più largo.
+- **F5** confronta con la sella di prima.
+- **Prove**: nuova `test_bard_ride` (63 per metà della squadra); passano sella, andature, strada, grande carica, tana, evoluzione in sella, ossa, domatore, Bosco, Terra intatta, schermo pulito, raffica.
+- **Aperto**: il giudizio di Davide giocando e i suoi fps; compare e scompare di colpo (BD4); la Terra intatta ha ancora la sella di prima; le partite intere e i dodici set in sella (BD5).
+
+## 2026-12-28 — La Bardatura, passo BD4: la trasformazione e i suoni
+- **Giudizio di Davide su BD3**: "Si gioca bene, fai BD4".
+- **Fatto**: il mostro corre dal domatore e diventa luce mentre il ferro si alza da terra a pezzi; la bestia esce dal terreno e lo solleva, i pezzi si chiudono dagli zoccoli alla testiera. Scendendo il ferro cade, rimbalza e sparisce, e il mostro si ricompone di fianco. In corsa cambia solo la luce; con la carica d'ingresso i pezzi volano avanti; annullando ricadono; nelle scene niente.
+- **Quattro suoni** dal forno: si scioglie, si chiude, cadono, zoccoli a tempo col passo.
+- **Prove**: `test_bard_ride` 78 per metà della squadra; ripassate sella, andature, carica, tana, evoluzione, ossa, Bosco, Terra intatta, da soli.
+- **Trovato, non nostro**: `test_zones_checks -- --only=trip` fallisce anche sul ramo principale da solo (3 su 10: la partita non viene sorteggiata). Da sistemare a parte.
+- **Aperto**: il giudizio di Davide su trasformazione e suoni (Claude non li può ascoltare); BD5, la prova generale.
+
+## 2026-12-28 — La lanterna del domatore, passo LA1
+- **Giudizio di Davide su BD4**: "Bellissima". Ha chiesto che i pezzi della bestia tornino assieme in qualcosa di utile; fra lanterna, stendardo e corazza ha scelto la lanterna.
+- **Fatto**: scendendo quattordici piastre volano in mano al domatore e si chiudono attorno alla fiamma del mostro che lo portava; salendo la lanterna si apre e torna bestia. Appena sceso la luce ai piedi prende quel colore. Suono `lantern_shut`.
+- **Aperto**: il suo giudizio; LA2 (i nemici nella luce prendono il segno), LA3 (duello, bivacco, menu, arena); BD5, la prova generale della Bardatura, dopo.
+
+## 2026-12-28 — La Bardatura: montaggio e smontaggio rifatti
+- **Chiesto da Davide** dopo la lanterna: "prima fai bene l'animazione, sia di assemblaggio che di smontaggio", e "prima l'armatura e poi la creatura che ci si lancia dentro".
+- **Fatto**: l'armatura si monta vuota attorno a lui nel mezzo secondo della salita (dorso, zampe, collo, testiera), poi la creatura balza e si tuffa nel petto e la luce corre fino alla coda. Scendendo la creatura balza fuori e l'armatura si smonta dalla testa agli zoccoli posandolo a terra. Suoni rifatti sui tempi nuovi. Le regole della sella non cambiano.
+- **Corretto**: scendendo il domatore schizzava in alto un attimo.
+- **Prove**: `test_bard_ride` 80 per metà della squadra; ripassate sella, domatore, brughiera (andature, carica, tana, gigante, cimeli, passaggi, strada, scene), evoluzione, ossa, Bosco, riserva, raffica, schermo pulito.
+- **Aperto**: il suo giudizio su animazione e suoni; poi LA2 e LA3 della lanterna, BD5. La prova `trip` è stata sistemata sul ramo principale.
+
+## 2026-12-29 — La lanterna resta solo da vedere
+- **Deciso da Davide**: "lascia perdere la questione del segno". Il passo LA2 (i nemici nella luce prendono il segno del tipo) è scartato; nel codice non c'era ancora niente.
+- **Aperto**: il suo giudizio su montaggio e smontaggio della Bardatura; LA3 (la lanterna fuori dalla brughiera) e BD5 (la prova generale), se li vuole.
+
 ## 2026-12-28 — La conferma della tana sulla soglia vera (fatta; giudizio di Davide: "Molto bello")
 
 - Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
@@ -6965,6 +7031,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
 - **Ghignaspina e Folgoverme col disegno nuovo** (2026-12-29, dopo la PR 222): rimisurati muso, occhi rossi e sella; a Folgoverme la corsa tiene di nuovo il passo del domatore; Ghignaspina spaventata avvolge la coda invece di farla scattare (`"slow"` nei dati di un movimento: le ossa lunghe che negli umori arrivano più piano, in `RigBody`). La prova delle ossa nel duello non conta più quelle spente, che non si vedono. Corretto anche un testo che usciva dallo schermo quando il leone salta uno stadio e porta due firme insieme.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
+
+## 2026-12-29 — La Bardatura, passo BD5: la prova generale
+- **Giudizio di Davide** su montaggio e smontaggio: "Animazione ok, fai BD5".
+- **Fatto**: cinque partite intere giocate da sole con un sorvegliante nuovo (`BardWatch`, righe "SELLA"; `--riders`), i dodici set in sella, tre ore del giorno, tre inclinazioni della telecamera. In sella 0 sbagliati.
+- **Corretti**: scelto un mostro, poi un altro, poi annullato, il domatore restava seduto in aria sulla bestia vuota; nel Bosco la creatura che si tuffa poteva passare dentro un tronco.
+- **Trovato, non della sella e non toccato**: ogni "Patto della mente" toglie 20 al Focus massimo, senza un minimo. Dopo quattro il massimo è 20 e una mossa ne costa 25: non se ne lancia più nessuna, e il gigante della tana non può cadere. Il rimedio (un minimo, o non offrirlo più sotto una soglia) lo decide Davide.
+- **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
+- **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
 
 ## 2026-12-29 — Bozza delle carte del level-up dove si sta giocando (da giudicare)
 
