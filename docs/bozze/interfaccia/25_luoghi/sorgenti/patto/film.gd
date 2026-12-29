@@ -10,7 +10,7 @@ var _id := -1
 var _kind: EnemyData
 var _on := false
 var _to := []; var _now := []; var _vel := []; var _speed := 4.6
-var _t := 0.0; var _dark := 0.0; var _shake := 0.0; var _dark_to := 0.55; var _dawn := 0.0; var _dawn_to := 0.0
+var _t := 0.0; var _dark := 0.0; var _shake := 0.0; var _dark_to := 0.3; var _dawn := 0.0; var _dawn_to := 0.0
 var _base := 0.0
 var _home := Vector2.ZERO; var _man := Vector2.ZERO
 var _lamp := Color.WHITE; var _lamp_to := Color.WHITE; var _lamp_share := 0.0
@@ -22,6 +22,9 @@ var _move: TechniqueData; var _clock := -1.0; var _side := 1.0; var _a := Vector
 var _acted := false; var _drawn := false; var _flashed := false; var _hit := []
 var _near: PackedVector2Array; var _numbers: PackedInt32Array
 var _film := false
+const RIP := [Vector2(70, -10), Vector2(-14, 190), Vector2(56, 330), Vector2(-60, 540), Vector2(20, 760), Vector2(-20, 1090)]
+var _tear: ShaderMaterial; var _tip := 0.0; var _tip_to := 0.0; var _gone_by := 0.0; var _gone_to := 0.0; var _cut := 900.0; var _force := 0.0; var _jolt := 0.0
+var _faces_away := true; var _hides := true; var _wall: ShaderMaterial; var _wall_at: MeshInstance3D
 
 func _enter_tree() -> void:
 	super()
@@ -82,6 +85,19 @@ func _index() -> int:
 func _dress() -> void:
 	_board = load(get_script().resource_path.get_base_dir() + "/board.gd").new()
 	var layer := CanvasLayer.new(); layer.layer = 121; add_child(layer); layer.add_child(_board)
+	var dir: String = get_script().resource_path.get_base_dir()
+	var under := CanvasLayer.new(); under.layer = 116; add_child(under)
+	var sheet := ColorRect.new(); sheet.set_anchors_preset(Control.PRESET_FULL_RECT); sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.add_child(sheet)
+	_tear = ShaderMaterial.new(); _tear.shader = Shader.new(); _tear.shader.code = FileAccess.get_file_as_string(dir + "/tear.gdshader"); sheet.material = _tear
+	var skin := Shader.new(); skin.code = FileAccess.get_file_as_string(dir + "/skin.gdshader")
+	for one in _fig._skins: one.shader = skin
+	_wall = ShaderMaterial.new(); _wall.shader = Shader.new(); _wall.shader.code = FileAccess.get_file_as_string(dir + "/wall.gdshader")
+	_wall_at = MeshInstance3D.new(); var quad := QuadMesh.new(); quad.size = Vector2(60, 24); quad.center_offset = Vector3(0, 11.6, 0); _wall_at.mesh = quad; _wall_at.material_override = _wall; add_child(_wall_at)
+	var crowd := Shader.new(); var code: String = _horde._material.shader.code
+	var cut_code := "uniform vec2 torn[6];\nuniform float tip = 0.0;\nfloat rip_x(float y) { for (int k = 0; k < 5; k++) { if (y <= torn[k + 1].y) { return mix(torn[k].x, torn[k + 1].x, clamp((y - torn[k].y) / (torn[k + 1].y - torn[k].y), 0.0, 1.0)); } } return torn[5].x; }\n"
+	code = code.replace("void fragment() {", cut_code + "void fragment() {\n\tif (SCREEN_UV.y * 1080.0 < tip * 1200.0 && SCREEN_UV.x * 1920.0 > rip_x(SCREEN_UV.y * 1080.0)) { discard; }")
+	crowd.code = code; _horde._material.shader = crowd
+	_set_tear()
 
 func _sec(film: float, name_: String) -> void:
 	if _film: await _wait(film)
@@ -96,34 +112,39 @@ func _play() -> void:
 	_screen._free = 0
 	_pact.offers_shown.emit(_id, _kind, _pact._offers)
 	_open()
-	_offers(0)
+	_offers(0); _board.shown = false
+	await _wait(1.15)
+	if not _film: await _shoot("1_prima")
+	_tip_to = 1.0; _shake = 0.7; _board.shown = true
+	if not _film: await _wait(0.1); await _shoot("1_taglio")
 	await _sec(4.2, "1_prezzo_a")
-	_offers(1); await _sec(2.4, "1_prezzo_b")
-	_offers(2); await _sec(2.0, "1_prezzo_c")
-	_offers(0); await _sec(1.6, "1_prezzo_d")
-	_board.flash_color = _lamp_to; _board.flash = 1.0
+	_offers(1); _jolt = 1.0; await _sec(2.4, "1_prezzo_b")
+	_offers(2); _jolt = 1.0; await _sec(2.0, "1_prezzo_c")
+	_offers(0); _jolt = 1.0; await _sec(1.8, "1_prezzo_d")
+	_board.flash_color = _lamp_to; _board.flash = 1.0; _board.shown = false
 	await _key(KEY_1)
-	_leave(0); await _sec(3.4, "2_lascia_a")
-	for k in [1, 2]: _leave(k); await _sec(2.2, "2_lascia_%s" % ["a", "b", "c"][k])
+	_gone_to = 1.0; _shake = 0.8; _fig.greet()
+	if not _film: await _wait(0.12); await _shoot("2_corre_via")
+	await _wait(0.5)
+	_faces_away = false; _fig._look_at(_man); _free_view(); await _wait(0.35)
+	_board.say(_kind.monster.name_at(0), _screen._tones(_kind.monster))
+	_lamp_to = _screen._tones(_kind.monster).tones[3]; _lamp_share = 0.5; _dark_to = 0.0; _dawn_to = 1.0
+	await _sec(2.0, "2_nome")
+	if OS.get_cmdline_user_args().has("--short"): return
+	_board.say("", _board.word_tones); _dark_to = 0.5; _dawn_to = 0.0
 	print("TAGLIO meta ", Engine.get_process_frames())
 	if _film and _opt("half", "1") == "1": get_tree().quit(); return
 	if _film: RenderingServer.render_loop_enabled = true
+	_board.shown = true
+	_hides = false; _leave(0); await _sec(3.4, "3_lascia_a")
+	for k in [1, 2]: _leave(k); await _sec(2.2, "3_lascia_%s" % ["a", "b", "c"][k])
 	_leaver = _row_look; _gone = 0.0; _board.shown = false
 	_scene.trial_leapt.emit(0.0)
 	await _wait(0.85)
-	if not _film: await _shoot("2_va_via")
-	await _wait(0.75)
-	# È libera.
+	if not _film: await _shoot("3_va_via")
+	await _wait(0.6)
 	await _key([KEY_1, KEY_2, KEY_3, KEY_4][_leaver])
-	_free_view()
-	await _wait(0.9)
-	_fig.greet(); _shake = 0.6
-	if not _film: await _wait(0.55); await _shoot("3_si_stacca"); await _wait(0.3)
-	else: await _wait(0.85)
-	_board.say(_kind.monster.name_at(0), _screen._tones(_kind.monster))
-	_lamp_to = _screen._tones(_kind.monster).tones[3]; _lamp_share = 0.5; _dark_to = 0.0; _dawn_to = 1.0
-	await _sec(1.9, "3_nome")
-	_board.say("", _board.word_tones)
+	_row_off()
 	_moves(0); await _sec(4.0, "4_mosse_a") if _film else await _stills("4_mosse_a")
 	for k in ([1, 2, 3] if not _film else [2, 3]): _moves(k); await _sec(3.2, "") if _film else await _stills("4_mosse_%s" % ["a", "b", "c", "d"][k])
 	_board.flash_color = _board.items[_board.look].tones.tones[3]; _board.flash = 1.0; _board.shown = false
@@ -137,6 +158,51 @@ func _stills(n: String) -> void:
 	for k in 3:
 		await _until(func() -> bool: return _clock >= [0.4, 0.62, 1.1][k])
 		await _shoot("%s_%d" % [n, k])
+
+# --- Lo strappo ---
+func _set_tear() -> void:
+	var pts := PackedVector2Array()
+	for p: Vector2 in RIP: pts.append(Vector2(_cut + p.x * (1.0 + _jolt * 0.9) - _gone_by * _gone_by * 2300.0, p.y))
+	for m: ShaderMaterial in [_tear] + _fig._skins:
+		m.set_shader_parameter(&"torn", pts); m.set_shader_parameter(&"tip", _tip)
+	_tear.set_shader_parameter(&"light", _screen._tones(_kind.monster).tones[3] if _kind.monster.primary_type != null else Color.WHITE)
+	_tear.set_shader_parameter(&"force", _force); _tear.set_shader_parameter(&"clock", _t)
+	var known := _screen._tones(_kind.monster).tones
+	for pair: Array in [[&"torn", pts], [&"tip", _tip], [&"force", _force], [&"deep", known[1]], [&"mid", known[2]], [&"light", known[3]], [&"heart", Vector2(_cut, 430.0)], [&"clock", _t]]: _wall.set_shader_parameter(pair[0], pair[1])
+	_wall_at.visible = _tip > 0.0 and _force > 0.0
+	if not _now.is_empty():
+		var back := -Basis(Vector3.UP, deg_to_rad(_now[2])).z
+		_wall_at.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(_now[2])), TerrainData.ground(_scene.terrain, _home) + back * 1.5)
+	_horde._material.set_shader_parameter(&"torn", pts); _horde._material.set_shader_parameter(&"tip", _tip if _hides else 0.0)
+	_tear.set_shader_parameter(&"deep", _screen._tones(_kind.monster).tones[1])
+	var cam: Camera3D = $Main/CameraRig
+	var feet := cam.unproject_position(_fig.global_position); var top := cam.unproject_position(_fig.global_position + _fig.global_basis.y * _fig.tall())
+	_tear.set_shader_parameter(&"body", feet.lerp(top, 0.45)); _tear.set_shader_parameter(&"body_size", feet.distance_to(top) * 0.85)
+	_tear.set_shader_parameter(&"heart", Vector2(_cut, 430.0))
+
+# Dove passa: appena oltre l'occhio più grande, che così resta rosso.
+func _find_cut() -> float:
+	var stage: int = _fig.shown_stage()
+	var picture: Texture2D = _kind.monster.stages[stage].sprite
+	var body := _fig._body()
+	var most := Vector3.ZERO
+	for eye in _screen._board.EYES.eyes_for(picture): if eye.z > most.z: most = eye
+	var cam: Camera3D = $Main/CameraRig
+	var at := body.global_transform * Vector3(most.x - 0.5, 1.0 - most.y, 0.0)
+	var edge := body.global_transform * Vector3(most.x - 0.5 + most.z, 1.0 - most.y, 0.0)
+	var a := cam.unproject_position(at); var b := cam.unproject_position(edge)
+	var rip := 0.0
+	for k in 5: if a.y >= RIP[k].y and a.y <= RIP[k + 1].y: rip = remap(a.y, RIP[k].y, RIP[k + 1].y, RIP[k].x, RIP[k + 1].x)
+	return a.x + a.distance_to(b) + 30.0 - rip
+
+func _step_tear(delta: float) -> void:
+	if _gone_to < 0.5:
+		var want := _find_cut(); _cut = want if _tip <= 0.0 else lerpf(_cut, want, 1.0 - exp(-10.0 * delta))
+	_tip = move_toward(_tip, _tip_to, delta / 0.2)
+	_force = move_toward(_force, 0.0 if _gone_by >= 1.0 else (1.0 if _tip > 0.0 else 0.0), delta / 0.18)
+	_gone_by = move_toward(_gone_by, _gone_to, delta / 0.8)
+	_jolt = maxf(_jolt - delta / 0.3, 0.0)
+	_set_tear()
 
 # --- Le pagine ---
 func _open() -> void:
@@ -162,14 +228,15 @@ func _open() -> void:
 
 func _offers(k: int) -> void:
 	_board.page = 1; _board.look = k; _board.version += 1
-	_board.title = "Che cosa cedi per %s?" % _kind.monster.name_at(0); _board.side = ""
+	_board.title = "Strappa %s alla corruzione" % _kind.monster.name_at(0); _board.side = ""
 	_board.foot = "Esc  la lasci lì, ancora corrotta"
 	_board.items = []
 	var hues := [Color(0.86, 0.08, 0.1), Color(0.18, 0.5, 1.0), Color(1.0, 0.72, 0.1)]
 	var slabs := _screen.slabs()
 	for n in slabs.size(): _board.items.append({name = slabs[n].facts.title, tones = Enamel.tinted(hues[n]), key = str(n + 1)})
 	var f: ChoiceFacts = slabs[k].facts
-	_board.lines = [[f.sentence, Enamel.CONFIG.paper], [_screen._element_text(_kind.monster) + " · " + _screen._goes_text(-1), Enamel.element(_kind.monster.primary_type).tones[4]], ["La riserva è piena: dovrai lasciare un mostro.", Enamel.CONFIG.bright]]
+	var known: Array[Array] = _screen._creature_rows(_kind.monster)
+	_board.lines = [[f.sentence, Enamel.CONFIG.paper], [known[0][0] + " · " + known[1][0], known[0][1]]] + known.slice(2)
 	_board.numbers = []
 	for r: PackedStringArray in f.rows: _board.numbers.append([r[0].to_lower(), r[1], r[2]])
 	_lamp_to = hues[k]; _lamp_share = 0.85
@@ -180,7 +247,7 @@ func _two(k: int) -> void:
 	var way := _man.direction_to(_home)
 	var best := 0.0; var most := -INF
 	var mid := TerrainData.ground(_scene.terrain, _man.lerp(_home, 0.55), 0.55)
-	for mirror in [1.0, -1.0]:
+	for mirror in [-1.0]:
 		# giro per cui la destra dello schermo è dalla sua parte
 		var t := rad_to_deg(-(way * mirror).angle())
 		for off in [18.0, 30.0, 8.0, -8.0]:
@@ -189,12 +256,12 @@ func _two(k: int) -> void:
 			var score := -_blocked(v, [mid, TerrainData.ground(_scene.terrain, _man, 0.9), TerrainData.ground(_scene.terrain, _home, 0.4)]) * 6.0 - absf(off - 18.0) * 0.01 - absf(wrapf(turn - _base, -180, 180)) * 0.002
 			if score > most: most = score; best = turn; _side = mirror
 	_go(_two_view(best + [0.0, -11.0, 9.0][k] * _side, _side, [0.0, 0.35, 0.2][k]), 4.6 if k == 0 and _t < 1.0 else 3.2)
-	_frame([_home, _man], 1.3)
+	_frame([_home + (_home - _man) * 0.7, _man], 2.3); _horde._material.set_shader_parameter(&"front_gap", -2.6)
 
 func _two_view(turn: float, mirror: float, closer: float) -> Array:
-	var d := 4.3 - closer
+	var d := 3.95 - closer
 	var half := tan(deg_to_rad(LENS * 0.5))
-	var look := TerrainData.ground(_scene.terrain, _man.lerp(_home, 0.56), 0.72) - Vector3.UP * d * half * 2.0 * 0.10
+	var look := TerrainData.ground(_scene.terrain, _man.lerp(_home, 0.72), 0.66) - Vector3.UP * d * half * 2.0 * 0.125
 	return [look, 7.5, turn, d, LENS]
 
 func _blocked(v: Array, points: Array) -> float:
@@ -235,16 +302,18 @@ func _leave(k: int) -> void:
 	_tamer.on_watching(TerrainData.ground(_scene.terrain, _row_at[k], 0.6), -across2 * 0.0 + CameraConfig.turn_ground(Vector2(-3.4, 0.2), _row_turn))
 	_frame([_row_at[0], _row_at[-1]], 1.7); _horde._material.set_shader_parameter(&"front_gap", -1.1)
 
-func _free_view() -> void:
-	_row_on = false; _fig.visible = true
+func _row_off() -> void:
+	_row_on = false; _fig.visible = true; _horde._material.set_shader_parameter(&"front_gap", 0.0)
 	_squad.on_cast_released()
 	_scene.trial_wanted.emit(-1, _scene.config)
 	for i in _squad.monsters.size(): _squad._views[i].visible = false
+
+func _free_view() -> void:
 	_tamer.on_watching(TerrainData.ground(_scene.terrain, _home, 0.4), Vector2.ZERO)
-	var turn := rad_to_deg(-(_man.direction_to(_home) * _side).angle()) + 6.0 * _side
+	var turn: float = _to[2]
 	var d := 2.5; var half := tan(deg_to_rad(LENS * 0.5)); var way := Basis(Vector3.UP, deg_to_rad(turn))
 	var w := 2.0 * d * half * 16.0 / 9.0
-	_go([TerrainData.ground(_scene.terrain, _home, 0.55) + way.x * w * 0.17, 7.0, turn, d, LENS], 4.4)
+	_go([TerrainData.ground(_scene.terrain, _home, 0.55) + way.x * w * 0.12, 7.0, turn, d, LENS], 4.4)
 	_frame([_home], 0.6); _lamp_share = 0.0
 
 func _moves(k: int) -> void:
@@ -366,8 +435,9 @@ func _process(delta: float) -> void:
 	_scene.lit.emit(spots, glows)
 	_returns.on_tilt_changed(_now[1]); _returns.on_turn_changed(_now[2])
 	if _row_on: _draw_row(delta)
+	if is_instance_valid(_fig): _step_tear(delta)
 	if is_instance_valid(_fig):
-		_fig.step(delta, _man if _clock < 0.0 and _move == null else _home + CameraConfig.turn_ground(Vector2(_side, 0), _now[2]))
+		_fig.step(delta, _home + (_home - _man) if _faces_away and _move == null else _man if _clock < 0.0 and _move == null else _home + CameraConfig.turn_ground(Vector2(_side, 0), _now[2]))
 	if _move != null: _try(delta)
 
 func _draw_row(delta: float) -> void:

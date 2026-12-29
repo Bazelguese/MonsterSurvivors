@@ -7326,3 +7326,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Una ripresa sola. **Il prezzo:** il domatore si china e tende la mano alla creatura, ancora viola e con gli occhi rossi; la luce ai suoi piedi prende il colore di quello che cede (sangue rosso, mente blu, furia gialla). **Chi lasci:** si guarda con gli occhi della creatura, i mostri sono in fila dietro di lui e quello guardato fa un passo avanti in luce; scelto, si volta e se ne va nel buio. **È libera:** il viola si stacca a brandelli, tornano i colori, compare il nome in smalto. **Le mosse d'inizio** le prova lei, come nella mossa da imparare.
 - In basso lo stesso strappo nero della mossa da imparare, coi testi di oggi.
 - Da fare costruendola: passiva della creatura rara; due-sei mostri in fila, riserva compresa; se c'è posto si salta "chi lasci"; mosse che nella bozza non si disegnano (fulmini a catena); tornare indietro (il viola deve tornare); sella; Bosco, arena e canyon; chi arriva già cresciuto; suoni.
+
+## 2026-12-29 — Bozza del patto, seconda versione: lo strappo dentro la scena (da giudicare)
+
+- Davide, vista la prima bozza: "Mi piaceva la divisione che c'era prima", e fra le strade proposte ha scelto "Strappo nella scena nuova". Nel gioco il patto è ancora quello di prima.
+- **Il prezzo:** lo strappo bianco passa dentro la creatura vera, appena oltre l'occhio più grande, e la segue. Di qua lei è viola con gli occhi rossi, e solo di qua si vede la folla nemica; di là ha i suoi colori, il luogo dietro diventa un fondale a raggi del suo elemento e c'è il domatore che tende la mano. Tornate anche le righe della schermata di prima (indole, firma).
+- Scelto il prezzo lo strappo corre via, il viola si stacca, compare il nome. **Solo dopo** viene "chi lasci", come nel gioco di adesso (nella prima bozza veniva prima).
+- Come è fatto (sorgenti accanto, foto 31-32): un foglio sullo schermo per tinte e strappo, un muro invisibile appena dietro le figure per i raggi, e gli stessi sei punti dello strappo dati a creatura e orda.
+- Da fare costruendola: quello scritto nella voce della prima bozza, più creature più larghe o alte, occhi dalla parte opposta, e la palpebra viola che si vede sugli occhi rossi quando ringhia.
