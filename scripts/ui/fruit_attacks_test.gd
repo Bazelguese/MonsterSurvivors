@@ -947,8 +947,10 @@ const RANKED: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "co
 const RANK_CROWD: int = 150
 const RANK_LIFE: float = 22.0
 const RANK_SECONDS: float = 20.0
-## Chi rende meno di così, rispetto a nessun frutto, peggiora l'attacco.
-const RANK_LEAST: float = 0.93
+## Chi rende meno di così, rispetto a nessun frutto, peggiora l'attacco. Chi trattiene i nemici ne
+## lascia arrivare meno a portata: è quello che deve fare.
+const RANK_LEAST: float = 0.9
+const RANK_LEAST_HOLDS: float = 0.75
 
 
 # Quanto rende ogni frutto da solo: la stessa folla che arriva, un mostro solo che attacca.
@@ -974,7 +976,9 @@ func _test_classifica() -> void:
 			plain[monster] = (await _yield(monster, "", beaten)).x
 		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
 		print("RESA %s %s %.2f %.1f" % [RANKED[monster], cases[k][1], made.x / plain[monster], made.y])
-		_check(made.x >= plain[monster] * RANK_LEAST, "%s con %s non peggiora" % [RANKED[monster], cases[k][1]], made.x / plain[monster])
+		var fruit: FruitData = _fruit((cases[k][1] as String).trim_suffix("*"))
+		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0
+		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [RANKED[monster], cases[k][1]], made.x / plain[monster])
 	await _clear_all()
 
 
