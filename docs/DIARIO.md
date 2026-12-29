@@ -7232,6 +7232,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Trovato e corretto**: Ananascosto con Doppianana a volte colpiva due volte lo stesso nemico, se l'altro era alle spalle.
 - Aperto: il giudizio di Davide su F3 (e su Albiscossa); le schede degli otto mostri nuovi. Poi, col suo sì, F4 (i modelli).
 
+- 2026-12-29: Registro del domatore aggiornato: i 16 mostri del gioco coi dati veri (sfinge, coniglio e leone uscivano vuoti: mancavano Affinità e imprese nuove nel lettore), frasi d'evoluzione in italiano, nomi dei due attacchi base nuovi, tutte e 40 le linee animate con gli scheletri (anche i terzi stadi rifatti), "fi" non più storpiato dal carattere della pagina. Pubblicato sullo stesso link.
 ## 2026-12-29 — Bozza delle carte del level-up dove si sta giocando (da giudicare)
 
 - Davide: "Unisci e fai le carte". La conferma della tana è nel ramo principale (PR 229). **Nel gioco le carte sono ancora quelle di prima:** questa è solo una bozza filmata, girata nella partita vera con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/carte/`, foto 20-22).
