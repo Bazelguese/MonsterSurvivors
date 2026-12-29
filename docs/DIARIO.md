@@ -7520,3 +7520,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** (canyon K4b, terzo gruppo di mostri). I frutti seguono già la regola nuova: chi tira proiettili sceglie un nemico che le rocce non coprono. Rifatte le prove dei frutti e quelle dei quattro mostri appena arrivati: verdi.
 - **Montone, scorpione, pipistrello e axolotl non mangiano ancora**: serve la scheda del loro colpo, coi disegni. Il pannello F5 lo dice; le prove li hanno in un elenco a parte.
 - Aperto, solo col suo sì: i frutti ai quattro nuovi, F4 (i modelli). Albiscossa resta com'è.
+
+## 2026-12-29 — Frutti: due piani da approvare ("Fai entrambi")
+
+- **Scritti**, non costruito niente: i frutti per montone, scorpione, pipistrello e axolotl (`docs/superpowers/plans/2026-12-29-frutti-gli-ultimi-quattro-mostri.md`) e i 45 modelli in 3D, prima otto da giudicare e poi gli altri 37 (`docs/superpowers/plans/2026-12-29-frutti-f4-i-modelli.md`).
+- Aperto: l'ok di Davide su tutti e due.
