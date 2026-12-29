@@ -3209,6 +3209,7 @@ func _leave_field(monster: int) -> Vector2:
 	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
 	_withdraw_techniques(monster)
 	_charges.reset(monster)
+	_end_spring(monster)  # chi balza fuori dalla sella proprio adesso
 	fruits_left.emit(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
