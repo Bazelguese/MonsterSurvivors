@@ -9,6 +9,7 @@ import rig_cut
 import rig_dots
 import rig_mantis
 import rig_mantis_boxer
+import rig_moves
 from rig_core import Part, ellipse, poly_mask, smooth_shape, step
 from rig_four import Four
 
@@ -180,4 +181,4 @@ HANGS = {"ff": "body", "fn": "body", "hn": "tail1"}
 
 
 def clips():
-    return rig_mantis_boxer.clips(Four(BONES, down=18.0, middle=(124, 180), whip=[0.3, 0.3, 0.25, 0.15], hip=(122, 236), shoulder=(122, 236)), rig_ant.Shell(BONES), HULL, HANGS)
+    return rig_moves.softly(rig_mantis_boxer.clips(Four(BONES, down=18.0, middle=(124, 180), whip=[0.3, 0.3, 0.25, 0.15], hip=(122, 236), shoulder=(122, 236)), rig_ant.Shell(BONES), HULL, HANGS), BONES, pronto=0.55)

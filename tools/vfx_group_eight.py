@@ -116,37 +116,34 @@ def foot(frame, x, y, size, a, alpha=1.0):
 
 
 def thorn(frame, x, y, a, long, base, alpha=1.0, curve=0.3, side=1):
-    """Una spina di rosa: la base larga che si allarga come un piede, scura, e l'uncino che si assottiglia fino alla punta in (x, y), rivolta verso a."""
+    """Una spina: un cono d'osso appena ricurvo, con la punta in (x, y) rivolta verso a; in fondo si scurisce, e la buccia verde da cui si e' staccata e' un anello sottile."""
     ca, sa = math.cos(a), math.sin(a)
-    rows = 26
-    left, right = [], []
+    rows = max(int(long * 0.5), 12)
+    edge = 1.6 if long > 40 else 1.1
+    spots = []
     for k in range(rows + 1):
         u = k / rows
         bend = side * curve * long * u * u
-        half = base * (0.12 * min(u * 6.0, 1.0) + 0.5 * u ** 0.8 + 0.2 * max(u - 0.7, 0.0) / 0.3) * (1.0 if u < 0.97 else 0.86)
-        px, py = x - ca * long * u - sa * bend, y - sa * long * u + ca * bend
-        left.append((px + sa * half, py - ca * half))
-        right.append((px - sa * half, py + ca * half))
-    mix = lambda p, q, v: (p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v)
+        # La normale segue la curva, se no il cono si schiaccia.
+        turn = math.atan2(ca * 2 * side * curve * u - sa, -ca - sa * 2 * side * curve * u)
+        spots.append((x - ca * long * u - sa * bend, y - sa * long * u + ca * bend, 0.5 * base * (0.04 + 0.96 * u ** 0.85), -math.sin(turn) * side, math.cos(turn) * side))
+    across = lambda spot, v, more=0.0: (spot[0] + spot[3] * (spot[2] + more) * v, spot[1] + spot[4] * (spot[2] + more) * v)
+
+    def band(k, v0, v1, step, ramp, more=0.0):
+        p, q = spots[k], spots[k + 1]
+        frame.tri(*across(p, v0, more), *across(p, v1, more), *across(q, v0, more), step, ramp, alpha)
+        frame.tri(*across(p, v1, more), *across(q, v0, more), *across(q, v1, more), step, ramp, alpha)
+    # Il contorno, col fondo tagliato netto.
     for k in range(rows):
-        p, q, r, s = left[k], right[k], left[k + 1], right[k + 1]
-        for half_, step in ((1.5, 0),):
-            capsule(frame, *p, *q, half_, step, MAIN, alpha)
-            capsule(frame, *r, *s, half_, step, MAIN, alpha)
+        band(k, -1.0, 1.0, 0, MAIN, edge)
+    last = spots[-1]
+    capsule(frame, *across(last, -0.95), *across(last, 0.95), edge, 0, MAIN, alpha)
     for k in range(rows):
         u = k / rows
-        dark = 2 if u > 0.86 else (1 if u > 0.66 else (0 if u > 0.34 else -1))
-        for v0, v1, step in ((0.0, 0.34, 7), (0.34, 0.68, 5), (0.68, 1.0, 3)):
-            tone = min(max(step - dark, 1), 7)
-            a0, a1 = mix(left[k], right[k], v0), mix(left[k], right[k], v1)
-            b0, b1 = mix(left[k + 1], right[k + 1], v0), mix(left[k + 1], right[k + 1], v1)
-            frame.tri(*a0, *a1, *b0, tone, MAIN, alpha)
-            frame.tri(*a1, *b0, *b1, tone, MAIN, alpha)
-    capsule(frame, x, y, *mix(left[3], right[3], 0.4), max(base * 0.05, 0.7), 7, MAIN, alpha)
-    if long > 40:
-        # Il piede con cui stava attaccata al ramo.
-        for grow, step in ((1.0, 0), (0.72, 1), (0.34, 3)):
-            capsule(frame, *mix(left[-1], right[-1], -0.12), *mix(left[-1], right[-1], 1.12), long * 0.065 * grow, step, MAIN, alpha)
+        green = u > 0.86
+        dark = 1 if u > 0.6 else 0
+        for v0, v1, step in ((-1.0, -0.2, 5), (-0.2, 0.45, 7), (0.45, 1.0, 6)):
+            band(k, v0, v1, step - 2 if green else step - dark, MAIN if green else GREY)
 
 
 def turf(frame, x, y, wide, tall, lean, alpha=1.0, seed=0):
@@ -687,17 +684,19 @@ class BreakNewGround(Effect):
         frame.fill(inside & (np.abs(y) <= wide + 1.2), 6, MAIN, 1.0 - gone)
         frame.fill(inside & (np.abs(y) <= wide), 1, MAIN, 1.0 - gone)
         frame.fill(inside & (np.abs(y) <= wide * 0.55), 0, MAIN, 1.0 - gone)
-        # I segni dell'aratro sul fondo.
-        for off in (-0.32, 0.32):
-            frame.fill(inside & (np.abs(y - off * wide) <= 0.6) & (np.mod(x, 9.0) < 6.0), 2, MAIN, 1.0 - gone)
+        # Il fondo smosso: grumi sparsi, mai una riga che lo farebbe sembrare una strada.
+        for n in range(22):
+            at = 5 + 6.4 * n
+            if at < head - 8:
+                frame.disc(at, (n * 5 % 7 - 3) * 1.1, 1.5 + (n * 3 % 4) * 0.4, 2 + n % 2, MAIN, 1.0 - gone)
         # Le zolle rivoltate, una per parte ogni tanto.
-        for n in range(16):
-            at = 6 + 8.8 * n
+        for n in range(30):
+            at = 4 + 4.7 * n
             v = clamp01((head - at) / 26.0)
             if v <= 0.0:
                 continue
             side = -1 if n % 2 else 1
-            boulder(frame, at - 3 * v, side * (8 + 8 * ease_out(v)), 3.0 + (n * 7 % 3) * 0.8, 60 + n, MAIN, 0, 1.0 - gone)
+            boulder(frame, at - 3 * v, side * (7 + (3 + n * 5 % 4) * ease_out(v)), 3.4 + (n * 7 % 4) * 0.9, 60 + n, MAIN, 0, 1.0 - gone)
         if t < self.RUN + 0.06:
             # La punta dell'aratro.
             lit = 1.0 - clamp01((t - self.RUN) / 0.06)
@@ -795,7 +794,7 @@ class BackSpines(Effect):
                 continue
             a = math.pi / 2 - lean + 0.09 * math.sin(u * 90) * (1.0 - clamp01((u - 0.07) / 0.14)) * (come >= 1.0)
             back = 34 * (1.0 - come)
-            thorn(frame, x - math.cos(a) * back, -8 - math.sin(a) * back, a, 26, 6.6, 1.0 - gone, 0.06, 1 if n else -1)
+            thorn(frame, x - math.cos(a) * back, -8 - math.sin(a) * back, a, 28, 6.0, 1.0 - gone, 0.06, 1 if n else -1)
         pop(frame, 0, -9, t - 0.07, 11, 20.0, 0.1)
         for n in range(3):
             v = clamp01((t - 0.08) / 0.2)
@@ -881,7 +880,7 @@ class ThornInTheSide(Effect):
                     fang(frame, px + math.cos(a - 1.5) * 5, py + math.sin(a - 1.5) * 5, a - 1.5, 5.5, 1.6, 1.0 - gone, 1, 0.0)
         beat = 1.0 + 0.1 * math.sin(t * 26) * (t > 0.1)
         far = 32 * (1.0 - come)
-        thorn(frame, x + 5 - far, y + 1 - far * 0.55, 0.5, 33 * beat, 13.0 * beat, 1.0 - gone, 0.36)
+        thorn(frame, x + 5 - far, y + 1 - far * 0.55, 0.5, 33 * beat, 9.0 * beat, 1.0 - gone, 0.36)
         pop(frame, x + 2, y, t - 0.08, 17, 26.0, 0.12)
 
 
@@ -1152,7 +1151,7 @@ class BurstYourBubbleHit(Hit):
 # ---------------------------------------------------------------------------
 
 class BreakNewGroundHit(Hit):
-    """Break New Ground: un aratro di pietra gli passa sotto da un lato all'altro, e la terra si ribalta dietro in una fila di lastroni alti fino al petto."""
+    """Break New Ground: un aratro di pietra gli passa sotto da un lato all'altro, e la terra si ribalta dietro in una fila di lastroni alti fino alla vita."""
 
     PREVIEW = "earth"
     SIZE = (270, 190)
@@ -1161,7 +1160,7 @@ class BreakNewGroundHit(Hit):
     SECONDS = 1.35
     FADE = 0.3
     # Dove, quanto alto, quanto pende, quanto è largo.
-    SLABS = ((0, 74, 0.05, 21), (-40, 66, -0.24, 20), (42, 64, 0.26, 20), (-78, 46, -0.5, 17), (80, 48, 0.52, 17), (-18, 40, -0.34, 16), (24, 38, 0.36, 15))
+    SLABS = ((0, 54, 0.05, 20), (-38, 49, -0.26, 19), (40, 47, 0.28, 19), (-74, 36, -0.52, 16), (76, 38, 0.54, 16), (-18, 31, -0.36, 15), (22, 29, 0.38, 14))
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
@@ -1294,7 +1293,7 @@ class ThornInTheSideHit(Hit):
         push = 7 * math.sin(math.pi * clamp01((u - 0.4) / 0.14)) + 7 * math.sin(math.pi * clamp01((u - 0.66) / 0.14))
         beat = 1.0 + 0.012 * push
         far = 96 * (1.0 - come) - push
-        thorn(frame, x + 16 - far, y + 3 - far * 0.42, 0.42, 84 * beat, 36 * beat, alpha, 0.36)
+        thorn(frame, x + 16 - far, y + 3 - far * 0.42, 0.42, 92 * beat, 24 * beat, alpha, 0.24)
         k = clamp01(u / 0.28)
         if u > 0.0:
             oval(frame, x + 4, y, 10 + 34 * ease_out(k), 16 + 46 * ease_out(k), 5.0 * (1.0 - k) + 0.5, 6, MAIN, alpha * (1.0 - k))
@@ -1320,7 +1319,7 @@ class ThornInTheSideAnswer(Hit):
         t, u, alpha = self.t, self.after(), self.shown()
         x, y = ThornInTheSideHit.SPOT
         push = 22 * clamp01(t / self.BITE) ** 1.5 - 8 * ease_out(clamp01((u - 0.05) / 0.2))
-        thorn(frame, x + 2 + push, y - 4 + push * 0.4, 0.42 + 0.12 * math.sin(u * 40) * (1.0 - clamp01(u / 0.2)) * (u > 0), 84, 36, alpha, 0.36)
+        thorn(frame, x + 2 + push, y - 4 + push * 0.4, 0.42 + 0.12 * math.sin(u * 40) * (1.0 - clamp01(u / 0.2)) * (u > 0), 92, 24, alpha, 0.24)
         if u > 0.0:
             size = 44 * (1.0 - 0.75 * clamp01(u / 0.24))
             sunburst(frame, x + 14, y, size, 9, 0.2, alpha * (1.0 - clamp01((u - 0.14) / 0.12)), 0.6, ((1.0, 2), (0.78, 5), (0.5, 7)))

@@ -74,10 +74,13 @@ def clips(r, body, hull):
     # Corre: chiude il mantello sul dorso e si allunga; passi lunghi, la criniera tirata indietro.
     made["corre"] = gait(r, 0.52, STATELY, 0.42, 46.0, (18.0, 22.0), curl=(20.0, 16.0), y=wave(4.0, 0.15, 2, -7.0), x=wave(2.0, 0.1, 2, 4.0), roll=wave(2.0, 0.25, 2, 6.0), hips=wave(3.5, 0.5, 2, -4.0), chest=wave(1.5, 0.4, 2, 3.0), head=wave(2.0, 0.45, 2, -5.0),
                          **layers(near(wave(6.0, 0.3, 2, -26.0)), far(wave(6.0, 0.4, 2, -32.0)), {"wing_near": wave(4.0, 0.3, 2, -34.0), "wing_far": wave(4.0, 0.4, 2, -46.0), "wing_near2": wave(3.0, 0.5, 2, -4.0), "wing_far2": wave(3.0, 0.6, 2, -5.0), "crest_lungo": 0.1, "lick_c1": wave(5.0, 0.2, 2, -22.0), "lick_c2": wave(5.0, 0.3, 2, -14.0), "lick_c3": wave(5.0, 0.4, 2, -12.0)}))
+    # Incede: da élite: il campione sale sul ring: petto in fuori, le ali alzate come una mantella che si gonfia a ogni spallata, i baffi aperti, le antenne puntate su chi ha scelto.
+    made["incede"] = gait(r, 0.7, STATELY, 0.5, 51.0, (17.0, 21.0), curl=(16.0, 12.0), y=wave(3.6, 0.1, 2, -4.0), x=wave(3.0, 0.1, 1, 3.0), roll=wave(3.4, 0.2, 1, -3.0), hips=wave(4.0, 0.6, 1), chest=wave(2.4, 0.1, 1, -5.0), head=wave(2.4, 0.35, 1, 5.0),
+                          **layers(near(wave(5.0, 0.2, 2, 9.0)), far(wave(5.0, 0.35, 2, 9.0)), jaws(wave(3.0, 0.4, 2, 7.0)), {"wing_near": wave(8.0, 0.3, 1, 7.0), "wing_far": wave(8.0, 0.42, 1, 5.0), "wing_near2": wave(6.0, 0.5, 1, 2.0), "wing_far2": wave(6.0, 0.62, 1, 2.0)}, {"crest_lungo": wave(0.1, 0.2, 2, 0.16), "lick_c1": wave(5.0, 0.2, 2, -8.0), "lick_c2": wave(5.0, 0.3, 2, -5.0), "lick_c3": wave(5.0, 0.4, 2, -4.0)}))
     # Galoppa: balzi lunghi e una planata. Le zampe da salto spingono insieme, le ali si aprono per aria e si chiudono all'appoggio.
     made["galoppa"] = gait(r, 0.5, (0.5, 0.56, 0.0, 0.05, 0.42, 0.62), 0.28, 62.0, (20.0, 22.0), curl=(26.0, 24.0), y=wave(9.0, 0.45, 1, 0.0), x=wave(6.0, 0.35, 1, 2.0), roll=wave(6.0, 0.0, 1, 2.0), hips=wave(8.0, 0.3, 1), chest=wave(3.0, 0.2, 1), head=wave(5.0, 0.3, 1, -3.0),
                            **layers(near(wave(9.0, 0.2, 1, -22.0)), far(wave(9.0, 0.28, 1, -28.0)), {"wing_near": wave(17.0, 0.55, 1, -15.0), "wing_far": wave(18.0, 0.58, 1, -20.0), "wing_near2": wave(8.0, 0.75, 1), "wing_far2": wave(8.0, 0.78, 1), "lick_c1": wave(8.0, 0.2, 1, -18.0), "lick_c2": wave(7.0, 0.3, 1, -12.0)}))
-    for title in ("cammina", "corre", "galoppa"):
+    for title in ("cammina", "corre", "incede", "galoppa"):
         made[title]["tracks"]["mf.x"] += 12.0       # la zampetta in mezzo, lontana: appoggia un poco piu' avanti, se no si piega tutta
         hold(title, {})
     # Morde: un colpo solo. Chiude le ali e gli occhi, si raccoglie; un affondo dritto come una spada, CLAC; e resta li', immobile, a guardarlo cadere.
