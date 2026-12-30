@@ -239,9 +239,7 @@ func _attack_checks() -> void:
 	await _frames(5)
 	_check("e arriva subito", bones.body.clip_time >= bones.body.data.clips[bones._clip("hit")]["beats"][1] - 0.01, "%.2f" % bones.body.clip_time)
 	await _shot("3_morde")
-	# Quanto manca alla fine del gesto (il più lungo è di 1,3 secondi), e un po' di margine.
-	var left: float = float(bones.body.data.clips[bones._clip("hit")]["seconds"]) - bones.body.clip_time
-	await _frames(maxi(40, ceili(left * 60.0) + 10))
+	await _frames(40)
 	_check("poi torna fermo", bones.body.clip == bones._clip("stand"), bones.body.clip)
 	var roles: Dictionary = {}
 	for slot: int in _squad._techniques.size():
@@ -509,6 +507,8 @@ func _alone() -> void:
 	_squad.config = _squad.config.duplicate() as SquadConfig
 	_held_behavior = _squad.monsters[WHO].stages[_stage].behavior
 	_squad.monsters[WHO].stages[_stage].behavior = MonsterData.Behavior.GUARD
+	# Un balzo cominciato col comportamento di prima non lo finirebbe più nessuno (il lemure): resterebbe in aria.
+	_squad._cancel_sit_leap(WHO)
 
 
 var _held_behavior: MonsterData.Behavior
