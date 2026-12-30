@@ -280,6 +280,24 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 			horde._bubbles.plant(i, 0, 1 + i % 2)
 			for bubble: HordeBubbles.Bubble in horde._bubbles._sets[i]:
 				bubble.element = colors[i % 3]
+	if move.picks == TechniqueData.Picks.BEARING or move.effect == TechniqueData.Effect.CALL_HOME:
+		# I figli del cactus, già addosso a qualcuno.
+		squad._kids.advance(0.0)
+		for i: int in [1, 4, 6]:
+			if i < horde._count and horde._kids.homes.has(0):
+				horde._kids._new_kid(0, from, i, null).state = HordeKids.State.HOLDING
+	if move.effect == TechniqueData.Effect.STORM:
+		# Tre scie del calamaro volante che si incrociano.
+		for wind: Array in [[Vector2(1.0, -2.6), Vector2(8.0, 2.4)], [Vector2(1.0, 2.6), Vector2(8.0, -2.2)], [Vector2(5.6, -3.4), Vector2(5.0, 3.4)]]:
+			squad._wakes._leave_wake(0, from + wind[0], from + wind[1], 1000.0)
+	if move.effect == TechniqueData.Effect.ROLL:
+		# Le piastre coperte, e i nudi da cui rimbalzare.
+		squad._gauges._put(0, 5.0)
+		for i: int in range(0, horde._count, 2):
+			horde._scrapes.scrape(i, 0, 20)
+	if move.wire_bonus > 0.0:
+		for mate: int in range(1, squad.monsters.size()):
+			squad._wires.used(mate)
 	if move.butterfly_seconds > 0.0:
 		# Cutting Edge apre i bozzoli del bruco: metà di quelli chiusi cade.
 		for i: int in mini(horde._count, 8):

@@ -174,7 +174,9 @@ func _test_scoppi() -> void:
 	before = _lost(both)
 	await _launch(SELF, LAST, _at(SELF), _at(SELF))
 	await _frames(4)
-	_check(absf((_lost(both) - before) / _lost(once) - 1.5) < 0.05, "chi è preso di nuovo prende la metà", [_lost(both) - before, _lost(once)])
+	# Il figlio che torna, poi, punge ancora chi lo portava.
+	var prick: float = _squad._base_damage(SELF) * 0.25
+	_check(absf((_lost(both) - before - prick) / _lost(once) - 1.5) < 0.05, "chi è preso di nuovo prende la metà", [_lost(both) - before, _lost(once), prick])
 	_squad.set_stage(SELF, 0)
 	await _clear()
 
