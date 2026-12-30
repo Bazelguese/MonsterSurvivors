@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/off_with_her_head.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/off_with_her_head.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 1
 trains = 6
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Off with Her Head"
 type = ExtResource("2")
 move_kind = 1

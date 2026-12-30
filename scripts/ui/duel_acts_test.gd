@@ -848,7 +848,8 @@ func _check_burst() -> void:
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
 const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
 const LION: MonsterData = preload("res://data/monsters/leone.tres")
-const NO_DAMAGE: Array[String] = ["signatures/family_ties", "signatures/ringside", "signatures/break_new_ground", "signatures/thorn_in_the_side", "signatures/deep_breath", "signatures/bare_bones", "signatures/all_wrapped_up", "signatures/big_mouth", "signatures/hall_of_mirrors", "signatures/spotlight", "signatures/clay_cast", "signatures/puff_up", "signatures/full_bloom", "signatures/follow_the_leader", "signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const ANSWERS_ELSEWHERE: Array[String] = ["signatures/joined_at_the_hip"]
+const NO_DAMAGE: Array[String] = ["signatures/family_ties", "signatures/ringside", "signatures/break_new_ground", "signatures/thorn_in_the_side", "signatures/deep_breath", "signatures/bare_bones", "signatures/all_wrapped_up", "signatures/big_mouth", "signatures/hall_of_mirrors", "signatures/spotlight", "signatures/clay_cast", "signatures/puff_up", "signatures/full_bloom", "signatures/follow_the_leader", "signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops", "signatures/joined_at_the_hip", "signatures/in_over_your_head"]
 
 
 func _check_hits() -> void:
@@ -894,7 +895,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 162", found == 162, "%d" % found)
+	_check("i colpi disegnati per il duello sono 170", found == 170, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])
@@ -1036,6 +1037,11 @@ func _check_answers(moves: Dictionary) -> void:
 		if move.duel.answer_sheet == null:
 			continue
 		found += 1
+		# Joined at the Hip risponde quando il boss ferisce un mostro legato: lo prova la
+		# scena delle regole di quel gruppo.
+		if title in ANSWERS_ELSEWHERE:
+			_check("%s: il disegno batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
+			continue
 		# Abbocca non risponde al boss: la sua scossa scatta quando un compagno lo colpisce.
 		if move.duel.effect_of(DuelMoveEffect.Kind.SNAG) != null:
 			_check("%s: la scossa batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
@@ -1055,7 +1061,7 @@ func _check_answers(moves: Dictionary) -> void:
 		await _wait_for("boss_attack_finished")
 		if toll != null:
 			_check("%s: una puntura per colpo tirato" % title, _count("move_struck") == _count("hit_resolved"), "%d su %d" % [_count("move_struck"), _count("hit_resolved")])
-	_check("le mosse che rispondono sono 7", found == 7, "%d" % found)
+	_check("le mosse che rispondono sono 8", found == 8, "%d" % found)
 
 
 # Chi risponde lasciando uno stato, senza danno: Mud Pack, Crosswind e Scapegoat quando

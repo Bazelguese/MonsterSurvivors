@@ -8219,6 +8219,62 @@ func _draw_kin(sim_delta: float) -> void:
 	_kin_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
 
 
+var _bell_view: BellView
+
+
+# Quello che si vede di vespa, planaria, fregata e ragno palombaro; le cose di un attimo si tolgono appena date.
+func _draw_bells(sim_delta: float) -> void:
+	var pieces: Array[Array] = []
+	for m: int in _props.pieces:
+		var stage: StageData = _current_stage(m)
+		var gauge: GaugeData = _gauges.of(m)
+		if stage == null or gauge == null:
+			continue
+		var rig: RigData = monsters[m].rig_at(_stage[m]) if bones_config != null and _bones_shown and monsters[m].bones_on_field else null
+		for piece: SquadPieces.Piece in _props.pieces[m]:
+			pieces.append([piece.id, piece.at, piece.way, piece.life, piece.left / maxf(gauge.hold_seconds, 0.01), piece.left, piece.wait, stage.sprite, rig, _sprite_size(m), _faces_right(m)])
+	var throats: Dictionary[int, Array] = {}
+	for m: int in _props.pouches:
+		if not _stands(m):
+			continue
+		var point: Vector2 = _current_stage(m).ardor_glow_point if _current_stage(m) != null else Vector2(0.5, 0.5)
+		var side: float = -1.0 if _view_sprites[m].flip_h else 1.0
+		var place: Vector3 = _bones[m].place_of(point) if _bones_of(m) != null else Vector3((point.x - 0.5) * side, 0.5 - point.y, 0.0) * _sprite_size(m) / monsters[m].radius
+		var colors: PackedColorArray = PackedColorArray()
+		for element: TypeData in _props.pouches[m]:
+			colors.append(element.color)
+		throats[m] = [_view_sprites[m].global_transform * place, _sprite_size(m), colors]
+	if _bell_view == null:
+		if pieces.is_empty() and throats.is_empty() and _props.holes.is_empty() and _props.ties.is_empty() and _props.bells.is_empty() and _props.robbed.is_empty() and _props.nets.is_empty() and _props.waves.is_empty():
+			return
+		_bell_view = BellView.new()
+		_bell_view.terrain = terrain
+		add_child(_bell_view)
+	var bodies: Dictionary[int, Array] = {}
+	for m: int in monsters.size():
+		if _stands(m):
+			bodies[m] = [_world_positions[m], _view_height(m, 0.5), _sprite_size(m)]
+	_bell_view.shooter = _world_positions[_spotlight] if _spotlight >= 0 and bodies.has(_spotlight) else _tamer_pos
+	_bell_view.bodies = bodies
+	_bell_view.holes = _props.holes
+	_bell_view.ties = _props.ties
+	_bell_view.bells = _props.bells
+	_bell_view.throats.assign(throats.values())
+	_bell_view.set_pieces(pieces, bones_config)
+	for ember: Array in _props.embers:
+		if throats.has(ember[0]):
+			_bell_view.drop_ember(throats[ember[0]][0], ember[1], (ember[2] as TypeData).color)
+	for blow: Array in _props.robbed:
+		_bell_view.fly_loot(blow[0], blow[1])
+	for net: Array in _props.nets:
+		_bell_view.throw_net(net[0], net[1])
+	for wave: Array in _props.waves:
+		_bell_view.break_wave(wave[1], wave[2])
+	for list: Array[Array] in [_props.embers, _props.robbed, _props.nets, _props.waves] as Array[Array]:
+		list.clear()
+	_bell_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
+
+
 ## Sulla testa finta del diavolo spinoso: morsa, bevuta, colpita da un élite; le spine e le cose a terra.
 func on_head_bitten(monster: int, count: int) -> void:
 	_decoy.bitten(monster, count)
@@ -8564,6 +8620,7 @@ func _draw_signs(sim_delta: float) -> void:
 	_draw_yarns(sim_delta)
 	_draw_bouts(sim_delta)
 	_draw_kin(sim_delta)
+	_draw_bells(sim_delta)
 	if _signs == null:
 		if not _gauges.wants_signs():
 			return

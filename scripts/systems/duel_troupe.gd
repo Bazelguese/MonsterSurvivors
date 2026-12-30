@@ -22,6 +22,8 @@ var _first_done: bool = false
 ## finora con l'attacco in corso.
 var tied: float = 0.0
 var _tied_by: DuelFighter
+## La mossa che l'ha legato: il suo disegno si vede quando il male gli torna indietro.
+var _tied_with: TechniqueData
 var _wounded: float = 0.0
 ## Quale sono io? e Aria buona: in quale attacco di questo turno sono servite (UNUSED = non ancora).
 var _swapped: Dictionary[DuelFighter, int] = {}
@@ -249,9 +251,10 @@ func use_pieces(i: int) -> void:
 
 
 ## Joined at the Hip.
-func tie(share: float, by: DuelFighter) -> void:
+func tie(share: float, by: DuelFighter, move: TechniqueData) -> void:
 	tied = maxf(tied, share)
 	_tied_by = by
+	_tied_with = move
 
 
 ## Un mostro ha perso amount di vita per un colpo del boss.
@@ -463,6 +466,7 @@ func attack_over() -> void:
 	var back: int = tied_back(_wounded)
 	_wounded = 0.0
 	if back > 0 and not duel.is_over():
+		duel.move_struck.emit(_tied_with)
 		duel._kin._shock(back, _slot_of(_tied_by), "legato")
 	duel._moves.emit_waiting()
 

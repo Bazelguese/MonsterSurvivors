@@ -132,7 +132,7 @@ func _check_nose() -> void:
 	_four("vespa", [NOSE])
 	var less: Array = _toll(2, 1)
 	_same(less[0], less[1], "in difesa la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.65), "−35%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.45), "−55%% (%s su %d)" % [less, full])
 
 
 # Nessuno interviene, e si arriva al giro dopo.
@@ -257,9 +257,12 @@ func _check_joined() -> void:
 		var told: int = _duel._help.rows(0)[0].outcome.boss_damage
 		var life: float = _life_now(case[0])
 		var boss: int = _duel._boss_hp
+		var shown: Array[TechniqueData] = []
+		_duel.move_struck.connect(func(move: TechniqueData) -> void: shown.append(move))
 		_duel.on_action_chosen(0)
 		_until_free()
 		var lost: float = life - _life_now(case[0])
+		_same(shown.map(func(move: TechniqueData) -> String: return move.display_name), ["Joined at the Hip"] if case[0] > 0 else [], "quando gli torna indietro si vede il disegno della mossa")
 		_same([boss - _duel._boss_hp, told], [roundi(lost * 0.33) if case[0] > 0 else 0, boss - _duel._boss_hp], "colpisce %d in %d volte e toglie %d: un terzo gli torna, se è un mostro, come dice la carta" % [case[0], case[1], lost])
 		_same(_duel._troupe.tied, 0.0, "a fine turno è sciolto")
 	_four("planaria", [JOINED])
@@ -424,11 +427,11 @@ func _check_robbery() -> void:
 	_use(0, 1)
 	var less: Array = _toll(2)
 	_same(less[0], less[1], "la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.65), "il primo attacco −35%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.5), "il primo attacco −50%% (%s su %d)" % [less, full])
 	_four("fregata", [ROBBERY])
 	var helped: Array = _toll(2, 1)
 	_same([helped[0], _held()], [helped[1], 1], "in difesa: come promesso, e una tacca")
-	_check(_near(helped[0][2] / float(full), 0.65), "−35%% (%s su %d)" % [helped, full])
+	_check(_near(helped[0][2] / float(full), 0.45), "−55%% (%s su %d)" % [helped, full])
 
 
 func _check_cough() -> void:
@@ -554,7 +557,7 @@ func _check_in_over() -> void:
 	_four("ragno", [BELL])
 	var less: Array = _toll(2, 1)
 	_same(less[0], less[1], "in difesa la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.55), "−45%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.55), "−55%% (%s su %d)" % [less, full])
 
 
 func _check_plunge() -> void:

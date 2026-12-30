@@ -79,9 +79,9 @@ def clips(r, points, weights):
     # Corre: basso, il collo spara avanti e ondeggia come una biscia, l'occhio avanti a tutti.
     clip = do("corre", 0.52, loop=True, stretch=wave(0.05, 0.0, 1, -0.08), x=wave(5.0, 0.2, 1, 4.0), y=wave(2.0, 0.3, 2, 2.0), roll=3.0, bulge_x=wave(6.0, 0.0, 1, 12.0), **sway(9.0, 1, mid=(28.0, 10.0, -6.0, -10.0, -8.0), nod=-1.1), hips_x=wave(12.0, 0.45, 1), **horns(wave(14.0, 0.3, 1, -36.0), wave(14.0, 0.4, 1, -44.0)), **curl(wave(24.0, 0.3, 1, -14.0)), **look(3.5), **shut(0.12), **peer(12.0, 0.0, wave(0.05, 0.0, 1, 0.08)))
     fw.paws(r, clip, {"sole5": 0.08, "sole4": 0.22, "sole3": 0.36, "sole2": 0.5, "sole1": 0.64}, 0.46, 50.0, 10.0, 12.0)
-    # Galoppa: non salta: plana sull'onda della sua pianta, il collo a S che resta fermo in alto mentre sotto tutto corre.
-    clip = do("galoppa", 0.6, loop=True, stretch=wave(0.05, 0.1, 1, -0.02), x=wave(4.0, 0.0, 1, 2.0), y=wave(5.0, 0.0, 1, 7.0), roll=wave(3.5, 0.22, 1, -2.0), bulge_x=wave(4.0, 0.3, 1, 10.0), bulge_y=wave(5.0, 0.4, 1, 2.0), **sway(9.0, 1, mid=(34.0, 8.0, -14.0, -18.0, -6.0)), hips_y=wave(9.0, 0.55, 1, 4.0), hips_x=-10.0, **horns(wave(16.0, 0.3, 1, -58.0), wave(16.0, 0.4, 1, -66.0)), **curl(wave(24.0, 0.35, 1, -16.0)), **look(3.5, wave(1.0, 0.0, 1)), **shut(0.2), **peer(12.0, 0.0, 0.14))
-    for name, waves in fw.ripple(r, 15.0, 3, 1.0).items():
+    # Galoppa: non salta: nuota a un dito da terra, sull'onda della sua pianta, il collo a S che resta fermo in alto mentre sotto tutto corre.
+    clip = do("galoppa", 0.6, loop=True, stretch=wave(0.05, 0.1, 1, -0.02), x=wave(4.0, 0.0, 1, 2.0), y=wave(5.0, 0.0, 1, 14.0), roll=wave(3.5, 0.22, 1, -2.0), bulge_x=wave(4.0, 0.3, 1, 10.0), bulge_y=wave(5.0, 0.4, 1, 2.0), **sway(9.0, 1, mid=(34.0, 8.0, -14.0, -18.0, -6.0)), hips_y=wave(9.0, 0.55, 1, 4.0), hips_x=-10.0, **horns(wave(16.0, 0.3, 1, -58.0), wave(16.0, 0.4, 1, -66.0)), **curl(wave(24.0, 0.35, 1, -16.0)), **look(3.5, wave(1.0, 0.0, 1)), **shut(0.2), **peer(12.0, 0.0, 0.14))
+    for name, waves in fw.ripple(r, 15.0, 3, 1.0, lift=9.0).items():
         for way, how in waves.items():
             clip["tracks"][f"{name}.{way}"] = curve(0.6, how, True)
     clip["stride"] = 3 * 176.0
@@ -141,6 +141,7 @@ def moods(r, made, do, points, weights):
        **droop(wave(8.0, 0.2, 1, 120.0), wave(8.0, 0.28, 1, 86.0)), **curl(wave(6.0, 0.3, 1, -28.0)), **look(0.0, -3.0), **shut("0:.62 1.2:.62 1.5:1 2.1:1 2.2:.2 2.5:.4 2.8:.62 3.2:.62"), **peer("0:9 1.0:9 1.1:-3 1.7:-3 1.8:9 3.2:9", "0:-3 1.0:-3 1.1:0 1.7:0 1.8:-3 3.2:-3", -0.02, "0:.42 .6:.42 .68:1 .82:1 .9:.42 1.9:.42 2.0:.1 2.4:.1 2.7:.42 3.2:.42"))
     # Impaurita: la testa si nasconde dietro l'occhio, coi lobi sugli occhi; l'occhio, lasciato li' davanti, si stringe e trema guardando dappertutto.
     do("teme", 1.6, loop=True, x=lambda p: -8.0 + np.sin(TAU * 17 * p), stretch=wave(0.02, 0.0, 3, -0.16), bulge_x=lambda p: -4.0 + 0.8 * np.sin(TAU * 21 * p), **neck(-52.0, -36.0, -6.0, 34.0, lambda p: 50.0 + 1.4 * np.sin(TAU * 13 * p)), **droop(lambda p: 186.0 + 2.0 * np.sin(TAU * 17 * p), lambda p: 160.0 + 2.0 * np.sin(TAU * 17 * p), 0.0), **curl(wave(4.0, 0.0, 3, 40.0)), **shut(1.0), **peer("0:12 .4:12 .46:-3 .8:-3 .86:12 1.3:12 1.36:3 1.5:3 1.6:12", "0:0 .4:0 .46:5 .8:5 .86:-2 1.3:-2 1.36:-7 1.5:-7 1.6:0", wave(0.03, 0.0, 3, -0.04), "0:.3 .82:.3 .87:1 .93:.3 1.6:.3", -0.3))
+    made["teme"]["slow"] = (0.95, [f"l{side}{k}" for side in "nf" for k in range(1, 6)])     # i lobi sono lunghi: si chiudono sugli occhi, non scattano
     # Pronta: il collo gia' a S, dondola piano come un cobra; stavolta guardano tutti e due avanti.
     do("pronto", 1.2, loop=True, stretch=wave(0.02, 0.1, 2, -0.08), x=wave(2.4, 0.3, 1, -4.0), roll=wave(1.2, 0.05, 2, 0.0), bulge_x=wave(3.0, 0.1, 1, 8.0), **sway(4.0, 1, 0.16, mid=(-22.0, -16.0, 18.0, 20.0, 2.0)), **horns(wave(9.0, 0.2, 2, -22.0), wave(9.0, 0.3, 2, -26.0), 0.0), **curl(wave(12.0, 0.3, 2, 20.0)), **look(3.5), **shut(0.16), **peer(12.0, 0.0, wave(0.03, 0.0, 2, 0.08), 0.18))
     # Contenta: saltano uno alla volta: prima l'occhio, poi la testa.

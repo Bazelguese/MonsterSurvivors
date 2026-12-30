@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/cough_it_up_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -17,8 +18,11 @@ opening = ExtResource("opening")
 act = 3
 text = "Un soffio. Preparata, uno per ogni stato in gola, e li spende tutti. Il boss riprende l'ultimo stato che aveva perso."
 note = "lascia la bruciatura; il boss riprende: {regain}"
-damage = 9.0
+damage = 10.0
 notch_spend = -1
 notch_hits = true
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 0
+hit_beats = PackedFloat32Array(0.15, 0.3, 0.45, 0.62)

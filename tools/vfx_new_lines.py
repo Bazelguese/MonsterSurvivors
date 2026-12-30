@@ -421,3 +421,13 @@ NEW_EXTRA_LIBRARY += NINE_EXTRA_LIBRARY
 NEW_HITS |= NINE_HITS
 for _kind, _moves in NINE_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+# Vespa, planaria, fregata e ragno palombaro.
+from vfx_group_ten import TEN_EXTRA_LIBRARY, TEN_HITS, TEN_LINKS, TEN_MOMENTS, TEN_SHEETS, TEN_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= TEN_SHEETS
+NEW_VOLUMES |= TEN_VOLUMES
+NEW_LINKS |= TEN_LINKS
+NEW_EXTRA_LIBRARY += TEN_EXTRA_LIBRARY
+NEW_HITS |= TEN_HITS
+for _kind, _moves in TEN_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)

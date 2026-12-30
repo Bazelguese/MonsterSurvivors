@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://art/sprites/vespa_1.png" id="sprite_1"]
 [ext_resource type="Texture2D" path="res://art/sprites/vespa_2.png" id="sprite_2"]
 [ext_resource type="Texture2D" path="res://art/sprites/vespa_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/wasp_stab.tres" id="attack_sheet"]
 [ext_resource type="Resource" path="res://data/duel_lines/vespa.tres" id="duel_line"]
 [ext_resource type="Resource" path="res://data/values/vespa.tres" id="values"]
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
@@ -208,6 +209,7 @@ defense = 3
 magic_defense = 1
 growth_main_a = 0
 growth_main_b = 5
+base_attack_vfx_sheet = ExtResource("attack_sheet")
 gauge = SubResource("gauge")
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])

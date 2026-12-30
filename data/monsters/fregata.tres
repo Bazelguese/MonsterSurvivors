@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://art/sprites/fregata_1.png" id="sprite_1"]
 [ext_resource type="Texture2D" path="res://art/sprites/fregata_2.png" id="sprite_2"]
 [ext_resource type="Texture2D" path="res://art/sprites/fregata_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/frigate_dive.tres" id="attack_sheet"]
 [ext_resource type="Resource" path="res://data/duel_lines/fregata.tres" id="duel_line"]
 [ext_resource type="Resource" path="res://data/values/fregata.tres" id="values"]
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
@@ -145,6 +146,7 @@ sprite = ExtResource("sprite_1")
 sprite_size = 1.2
 rig = "res://data/rig/fregata_1.tres"
 saddle_point = Vector2(0.74, 0.33)
+ardor_glow_point = Vector2(0.32, 0.54)
 floats = true
 behavior = 3
 signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
@@ -158,6 +160,7 @@ sprite = ExtResource("sprite_2")
 sprite_size = 2.1
 rig = "res://data/rig/fregata_2.tres"
 saddle_point = Vector2(0.4, 0.54)
+ardor_glow_point = Vector2(0.34, 0.65)
 floats = true
 behavior = 3
 signatures = Array[ExtResource("row")]([])
@@ -180,6 +183,7 @@ sprite = ExtResource("sprite_3")
 sprite_size = 2.7
 rig = "res://data/rig/fregata_3.tres"
 saddle_point = Vector2(0.58, 0.36)
+ardor_glow_point = Vector2(0.45, 0.47)
 floats = true
 behavior = 3
 signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
@@ -220,6 +224,7 @@ defense = 1
 magic_defense = 1
 growth_main_a = 9
 growth_main_b = 5
+base_attack_vfx_sheet = ExtResource("attack_sheet")
 gauge = SubResource("gauge")
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])

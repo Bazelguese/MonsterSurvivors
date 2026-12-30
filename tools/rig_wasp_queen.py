@@ -107,6 +107,9 @@ def clips(r, bones):
     # Cammina: avanza pesante, un colpo d'ali e via; l'addome le va dietro come un pendolo e la tenaglia si apre a ogni passo.
     do("cammina", 1.1, loop=True, y="0:-5 .3:9 .6:3 .85:-6 1.1:-5", x="0:-3 .35:4 .8:0 1.1:-3", dive="0:9 .3:4 .65:12 1.1:9", head="0:-6 .3:2 .65:-9 1.1:-6", **tail("0:30 .28:2 .6:26 .85:40 1.1:30"), needle="0:6 .35:-10 .7:8 1.1:6", **tongs("0:0 .3:20 .6:4 .8:-6 1.1:0"), crest="0:-4 .3:5 .7:-6 1.1:-4",
        **legs("0:18 .3:-8 .65:20 1.1:18"), **horns("0:-16 .3:8 .7:-20 1.1:-16"), **wings(1.1, "0:1 .15:1.6 .5:1 1.1:1", "0:0 .15:14 .4:-8 .8:6 1.1:0", loop=True))
+    # Da élite: si fa largo. Avanza a fronte alta, la cresta su, e a ogni bracciata la tenaglia si spalanca e si richiude, clac, davanti a tutti.
+    do("incede", 1.3, loop=True, y="0:-3 .3:7 .65:2 .95:-6 1.3:-3", x="0:-4 .4:5 .9:1 1.3:-4", rear="0:14 .35:20 .7:10 1.3:14", head="0:12 .35:4 .62:16 .9:14 1.3:12", **tail("0:6 .3:-10 .52:-22 .68:2 .95:14 1.3:6"), needle="0:0 .5:-10 .66:8 1.3:0", **tongs("0:10 .3:30 .5:44 .6:-12 .72:4 1.3:10"),
+       crest="0:8 .4:16 .62:4 .95:10 1.3:8", **legs("0:10 .35:-10 .7:14 1.3:10"), **horns("0:-10 .4:6 .64:-18 1.3:-10"), **jaws("0:4 .5:18 .62:-3 1.3:4"), **wings(1.3, "0:1 .2:1.5 .6:1 1.3:1", "0:8 .2:20 .55:-6 .9:6 1.3:8", loop=True))
     # Corre: bassa di fronte, cresta e mandibole davanti, l'addome steso dietro con la tenaglia chiusa.
     do("corre", 0.6, loop=True, y=wave(5.0, 0.1, 1, -12.0), x=wave(3.0, 0.35, 1), dive=wave(4.0, 0.0, 1, 17.0), head=wave(4.0, 0.3, 1, -14.0), **tail(wave(11.0, 0.2, 1, 78.0)), needle=wave(6.0, 0.45, 1, 16.0), **tongs(wave(7.0, 0.5, 1, -10.0)), crest=wave(4.0, 0.4, 1, -10.0),
        **legs(wave(8.0, 0.3, 1, 38.0), 0.35), **horns(wave(8.0, 0.35, 1, -46.0)), **jaws(8.0), **wings(0.6, "0:1.3 .6:1.3", -6.0, wave(5.0, 0.0, 1, -10.0), loop=True))
@@ -165,7 +168,7 @@ def clips(r, bones):
     # Sussulta: si gonfia di colpo, ali e tenaglia spalancate: chi e' la'?
     do("sussulta", y=".06:12 .16:16 .3:-3 .44:0", x=".06:-10 .18:-14 .4:-4 .56:0", rear=".06:20 .16:14 .32:0", head=".06:-24 .16:-10 .3:10 .46:0", **tail(".06:-30 .16:-16 .3:12 .46:0", 0.006), **tongs(".05:-10 .13:64 .3:50 .42:-8 .54:0"), crest=".06:-18 .14:36 .3:28 .46:0", **legs(".06:-44 .18:10 .34:-6 .5:0"), **horns(".06:-50 .16:34 .28:14 .44:0"), **jaws(".05:0 .13:30 .3:20 .42:0"), **wings(0.6, "0:1 .06:.4 .16:1.8 .4:1.4 .6:1", ".05:-10 .14:48 .3:40 .46:0"), lid=".05:0 .3:0 .36:1 .44:0")
     afloat(made, HOVER, lost=0.3, found=(0.7, 0.95))
-    return stride(made, cammina=60.0, corre=150.0, galoppa=240.0)
+    return stride(made, incede=196.0, cammina=60.0, corre=150.0, galoppa=240.0)
 
 
 def after(made, bones, sizes):

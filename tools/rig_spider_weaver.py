@@ -66,7 +66,9 @@ def clips(r, shell, hull, tips, veil):
     # Galoppa: falcate enormi, raccolta e distesa; l'addome le va su e giu' come un mantice.
     made["galoppa"] = gait(r, 0.38, ripple, 0.3, 62.0, 20.0, curl=20.0, **layers({"y": [wave(6.0, 0.22, 2, -4.0), wave(3.0, 0.1, 1)], "roll": [wave(3.4, 0.3, 2, 2.0), wave(1.8, 0.0, 1)], "dome": wave(6.5, 0.52, 2, -4.0), "head": [wave(3.4, 0.55, 2, -5.0), wave(3.4, 0.3, 1)], "water": wave(10.0, 0.6, 2, -3.0)}, far(turn(7.0, 0.2, 2, -14.0), turn(24.0, 0.4, 2, -16.0), 0.06), near(turn(7.0, 0.35, 2, -11.0), turn(24.0, 0.55, 2, -14.0), 0.06),
                                                                                       palps(wave(12.0, 0.1, 2, -14.0), wave(12.0, 0.3, 2, -14.0)), sp.boil(0.38, 4.0)))
-    for title, back in (("cammina", 6.0), ("corre", 11.0), ("galoppa", 15.0)):          # le zampe vicine lavorano piu' indietro: davanti mancherebbe il ginocchio
+    # Da élite: passi lunghi e pesanti, la campana che dondola di lato e le due vele che si aprono a turno come un mantello.
+    made["incede"] = gait(r, 0.8, r.starts, 0.56, 67.0, 24.0, curl=16.0, **layers({"y": [wave(4.0, 0.1, 2, -1.0), wave(2.0, 0.4, 1)], "roll": wave(3.0, 0.2, 1, -2.0), "dome": wave(5.4, 0.38, 1, 2.0), "head": wave(4.0, 0.55, 1, 3.0), "water": wave(10.0, 0.5, 1)}, far(turn(7.0, 0.0, 1, 4.0), turn(24.0, 0.2, 1, 6.0), 0.08), near(turn(7.0, 0.5, 1, 4.0), turn(24.0, 0.7, 1, 6.0), 0.08), palps(wave(9.0, 0.0, 1, 6.0), wave(9.0, 0.5, 1, 6.0)), sp.boil(0.8, 2.0)))
+    for title, back in (("cammina", 6.0), ("incede", 8.0), ("corre", 11.0), ("galoppa", 15.0)):          # le zampe vicine lavorano piu' indietro: davanti mancherebbe il ginocchio
         for foot, much in (("fn", 1.0), ("mn", 0.7), ("hn", 0.4)):
             made[title]["tracks"][f"{foot}.x"] = made[title]["tracks"][f"{foot}.x"] - much * back
         made[title]["tracks"]["fn.y"] = made[title]["tracks"]["fn.y"] * 0.55
