@@ -55,7 +55,7 @@ func _ready() -> void:
 			return
 	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "riddles": _check_riddles, "bouts": _check_bouts, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
-		if only.is_empty() or only == title:
+		if only.is_empty() or title in only.split(","):
 			await groups[title].call()
 	print("Schermata del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
@@ -539,7 +539,7 @@ func _with_bouts(count: int, first: int) -> DuelSetup:
 		var fighter: DuelFighter = setup.fighters[i]
 		fighter.monster = load("res://data/monsters/%s.tres" % line[0])
 		fighter.stage = 3
-		fighter.moves.clear()
+		fighter.moves = [] as Array[TechniqueData]
 		for file: String in line[2]:
 			fighter.moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
 		fighter.passive = load("res://data/passives/%s.tres" % line[1])
