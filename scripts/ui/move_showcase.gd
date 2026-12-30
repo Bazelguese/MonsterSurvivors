@@ -145,7 +145,7 @@ func _caster_of(move: TechniqueData) -> MonsterData:
 		for row: Dictionary in _learners(move):
 			if row["how"] == how:
 				for monster: MonsterData in ROSTER.monsters:
-					if monster.name_at(0) == row["monster"]:
+					if monster.resource_path.get_file().get_basename() == row["file"]:
 						return monster
 	return ROSTER.monsters[0]
 
