@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 33
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Eye of the Storm"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 4.2
 damage = 2.5
 cooldown = 20.0

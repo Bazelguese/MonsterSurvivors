@@ -7800,6 +7800,8 @@ func _draw_yarns(sim_delta: float) -> void:
 	for m: int in monsters.size():
 		if not _stands(m):
 			continue
+		if _bones_of(m) != null:
+			_bones[m].set_panting(_sprint.is_panting(m) and m != _ridden)
 		if _trophies.gauge_of(m) != null:
 			var colors: PackedColorArray = PackedColorArray()
 			for element: TypeData in _trophies.elements_of(m):

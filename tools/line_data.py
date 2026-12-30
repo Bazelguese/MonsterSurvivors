@@ -845,7 +845,7 @@ LINES = {
         goals=[("air/second_wind", "DEEP_CALM", 5, "Deep Breath con la calma al massimo", {"stage": 3})],
         duel=dict(display_name="calma", starts_with=2, gain_tamer_safe=2, halves_tamer_struck=True, moves=[]),
         enemies=("Rana corrotta", ["water/sea_spray", "air/headwind"]),
-        eyes=[[(0.345, 0.700, 0.070), (0.058, 0.670, 0.045)], [(0.370, 0.325, 0.055), (0.152, 0.300, 0.034)], [(0.545, 0.276, 0.030), (0.362, 0.246, 0.016)]],
+        eyes=[[(0.345, 0.700, 0.070), (0.058, 0.670, 0.045)], [(0.370, 0.325, 0.055), (0.152, 0.300, 0.034)], [(0.545, 0.276, 0.030), (0.362, 0.246, 0.016), (0.423, 0.236, 0.022)]],
     ),
     "gipeto": dict(
         name="Gipeto",
@@ -890,7 +890,7 @@ LINES = {
         gauge=dict(display_name="Bozzoli", unit="bozzolo", fill="COCOONS", maximums=(24, 24, 24), counts_only=True, threads=(4, 3, 3), thread_seconds=5.0, hold_seconds=6.0, elite_seconds=3.0, roll=2.0),
         attack_sheet="silk_thread",
         stages=[
-            dict(name="Brucotto", face=(0, 72, 138, 150), size=1.2, saddle=(0.58, 0.48), behavior="WALK_TO_HORDE",
+            dict(name="Brucotto", face=(0, 72, 138, 150), size=1.2, saddle=(0.65, 0.46), behavior="WALK_TO_HORDE",
                  parts=[], signatures=[("signatures/all_wrapped_up", "All Wrapped Up")]),
             dict(name="Corazzolo", face=(60, 68, 118, 110), size=1.7, saddle=(0.60, 0.20), behavior="PLANT", carries=False,
                  parts=[], signatures=[],

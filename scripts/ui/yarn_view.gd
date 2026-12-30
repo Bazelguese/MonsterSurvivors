@@ -10,11 +10,11 @@ const SHADER: Shader = preload("res://shaders/dig_clod.gdshader")
 enum Kind { BONE, BAND, COCOON, MOTH, MOTH_SHUT, SLEEP, PUFF, STRAND }
 const KINDS: int = 8
 const MOST: int = 256
-const TROPHY_SIZE: float = 0.34
+const TROPHY_SIZE: float = 0.4
 const LENT_SIZE: float = 0.5
 const DROP_SIZE: float = 0.62
 const MOTH_SIZE: float = 0.72
-const SLEEP_SIZE: float = 0.38
+const SLEEP_SIZE: float = 0.62
 const PUFF_SIZE: float = 0.5
 const STRAND_THICK: float = 0.55
 const STRAND_SECONDS: float = 0.22
@@ -149,7 +149,10 @@ func _draw_bones(facing: Basis, side: Vector2, trophies: Array[Array], bearers: 
 		var colors: PackedColorArray = worn[2]
 		for k: int in colors.size():
 			var off: float = k - (colors.size() - 1) * 0.5
-			_put(facing, (worn[0] as Vector2) + side * off * TROPHY_SIZE * 0.95, (worn[1] as float) + 0.24 - 0.05 * off * off, TROPHY_SIZE, -0.18 * off + 0.05 * sin(_time * 2.4 + k), Kind.BONE, colors[k].lerp(Color.WHITE, 0.35))
+			# In fila sopra la testa, lungo il disegno: con la telecamera alta non gli finiscono dietro.
+			var up: float = (worn[1] as float) + 0.3 - 0.05 * off * off
+			var lean: Vector2 = Vector2(facing.y.x, facing.y.z) * up
+			_put(facing, (worn[0] as Vector2) + lean + side * off * TROPHY_SIZE * 0.95, facing.y.y * up, TROPHY_SIZE, -0.18 * off + 0.05 * sin(_time * 2.4 + k), Kind.BONE, colors[k].lerp(Color.WHITE, 0.35))
 	for who: int in lent:
 		if not bearers.has(who):
 			continue

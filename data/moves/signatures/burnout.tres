@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Burnout"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 radius = 2.3
 damage = 11.0
 cooldown = 10.0

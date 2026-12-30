@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Bone to Pick"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 15.0
 radius = 0.7
 damage = 20.0

@@ -174,7 +174,7 @@ MOVES = {
         shape=CIRCLE, attack_range=10.0, radius=2.6, damage=0.0, cooldown=12.0, wraps=True, effect="DAMAGE")),
     "cutting_edge": ("Cutting Edge", "metal", "blaster", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=60.0, hit_radius=0.7, damage=24.0, cooldown=18.0, picks=8, pick_count=1, butterfly_seconds=6.0, butterfly_share=0.2,
-        gauge_needs=1, gauge_text="apre tutti i bozzoli", effect="SCATTER")),
+        gauge_needs=1, gauge_text="vuole almeno un bozzolo", effect="SCATTER")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -331,7 +331,7 @@ DUEL = {
                        "indebolito; +2 fili", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],
                        (DEFENDS, "Chiude il bersaglio in un bozzolo un attimo prima del colpo: −50%. +1 filo.", [("CUT", dict(amount=0.5))])),
     "cutting_edge": (HEAVY, CLOSE, "ASSAULT", "Taglia i fili. Preparata, da ognuno esce una farfalla: ferisce adesso, e un'altra volta al giro dopo. Armatura rotta.",
-                     "gli rompe l'armatura", dict(damage=7.5, notch_spend=ALL, notch_hits=True), [], [("RETURN", dict(turns=1, damage=4.0, count=0, per_notch=1, note="{a} al giro dopo, una volta per filo"))]),
+                     "gli rompe l'armatura", dict(damage=7.5, notch_spend=ALL, notch_hits=True), [], [("RETURN", dict(turns=1, damage=4.0, count=0, per_notch=1, note="{again} al giro dopo, una volta per filo"))]),
 }
 
 

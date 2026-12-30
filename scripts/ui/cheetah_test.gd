@@ -9,7 +9,7 @@ extends GroupSevenLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "corsa", "fiato", "caccia", "cambio", "sfinito", "sgambetto", "testimone", "pranzo", "mira", "cresce"]
-const MY_COUNT: int = 59
+const MY_COUNT: int = 61
 const FIRST: String = "signatures/hot_pursuit"
 const LAST: String = "signatures/burnout"
 
@@ -95,8 +95,11 @@ func _test_fiato() -> void:
 	_check(_at(SELF).distance_to(at) < 0.05 and _lost(foe) == 0.0, "resta lì e non morde nemmeno chi ha accanto", [_at(SELF).distance_to(at), _lost(foe)])
 	await _frames(150)
 	_check(_panting(), "per quattro secondi")
+	_check(_squad._bones[SELF]._panting and not _squad._bones[SELF].body.moods.is_empty(), "e intanto sta curvo", _squad._bones[SELF].body.moods)
+	await _photo("affanno")
 	await _frames(40)
 	_check(not _panting() and _held() > 7.0, "poi riparte con tutto il fiato", _held())
+	_check(not _squad._bones[SELF]._panting, "e il corpo si raddrizza")
 	await _clear()
 	await _calm()
 	_hold(2.0)

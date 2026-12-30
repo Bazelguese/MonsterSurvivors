@@ -125,4 +125,4 @@ BLADES = {"bl": [(206, 252), (218, 244), (228, 228), (228, 204), (208, 215), (20
 
 
 def clips():
-    return rig_mantis_scythes.clips(Shell(BONES), HULL, BLADES, BONES)
+    return rig_moves.softly(rig_mantis_scythes.clips(Shell(BONES), HULL, BLADES, BONES), BONES, teme=0.6, pronto=0.45)

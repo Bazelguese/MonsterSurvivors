@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 3
 trains = 1
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Hot Pursuit"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 60.0
 radius = 0.7
 damage = 4.0

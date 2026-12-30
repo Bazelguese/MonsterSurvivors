@@ -5,7 +5,7 @@ in piedi sopra, se ha paura ci si nasconde sotto. Quando sviene resta a pancia i
 
 import numpy as np
 
-from rig_float import EVEN, both, stride
+from rig_float import EVEN, both, quicken, stride
 from rig_four import book, follow, layers, rise, scaled
 from rig_moves import wave
 
@@ -51,7 +51,8 @@ def clips(r):
     do("corre", 0.5, loop=True, x=wave(3.0, 0.2, 2), y=wave(3.0, 0.1, 2, 6.0), roll=wave(6.0, 0.0, 1, 5.0), head=wave(6.0, 0.35, 1, -4.0), squash=wave(0.03, 0.3, 2, 0.05), tail1=wave(16.0, 0.0, 1, -26.0), tail2=wave(20.0, 0.14, 1, -36.0), tail3=wave(20.0, 0.28, 1, 0.0), tail4=wave(24.0, 0.42, 1, 6.0), **swish(wave(0.2, 0.1, 2, -0.18)), fold=wave(12.0, 0.5, 1, 6.0), **paddle(wave(20.0, 0.0, 2, 24.0), 0.1), bump=wave(8.0, 0.3, 2, 14.0), **look(3.0), **wide(0.04))
     # Galoppa: la coda si arrotola sotto, spara, e lui fa un balzo lungo a pancia tesa; atterra, si schiaccia, e la molla e' gia' carica.
     do("galoppa", 0.62, loop=True, x="0:-4 .12:-7 .3:7 .46:4 .62:-4", y="0:3 .1:0 .2:14 .34:40 .46:26 .56:7 .62:3", roll="0:9 .1:4 .19:-22 .34:-6 .48:14 .62:9", squash="0:.12 .09:.17 .18:-.13 .34:-.04 .5:0 .62:.12", head="0:5 .1:8 .2:-9 .36:-3 .5:4 .62:5", tail1="0:-44 .1:-62 .19:-58 .32:-20 .48:-8 .62:-44", tail2="0:-46 .1:-74 .2:-20 .34:-48 .5:-14 .62:-46", tail3="0:20 .1:42 .21:-12 .36:-8 .5:12 .62:20", tail4="0:20 .1:38 .22:-8 .38:0 .5:18 .62:20", **swish("0:0 .2:-.2 .4:-.05 .62:0"), **paddle("0:-16 .1:-26 .2:40 .34:52 .46:-20 .62:-16", 0.0), bump="0:-10 .1:-16 .2:24 .36:8 .5:-6 .62:-10", jaw="0:0 .2:9 .4:7 .54:0 .62:0", **look(3.0))
-    stride(made, cammina=62.0, corre=120.0, galoppa=250.0)
+    quicken(made, "galoppa", 0.4)
+    stride(made, cammina=62.0, corre=120.0, galoppa=335.0)
     # Colpisce: si carica sulla coda, abbassa la testa e parte come un tappo: TOC, col bernoccolo. Poi il bernoccolo pulsa, e gli gira la testa.
     do("morde", x=".12:-6 .34:-20 .39:-21 .46:32 .54:24 .66:-6 .84:-12 1.0:-3 1.15:0", y=".12:0 .34:6 .39:8 .46:23 .54:22 .68:2 .76:5 .86:0", roll=".12:-7 .34:-19 .39:-12 .46:42 .54:34 .68:-10 .82:7 .95:-5 1.08:0", squash=".12:.04 .34:.17 .4:-.12 .46:.2 .54:-.08 .66:.08 .8:0", head=".34:-6 .46:10 .56:-14 .7:8 .84:-8 .98:4 1.1:0", tail1=".12:-20 .34:-56 .39:-60 .47:-16 .6:20 .74:-14 .9:6 1.05:0", tail2=".12:-30 .34:-70 .4:-20 .5:-60 .62:28 .76:-14 .92:6 1.08:0", tail3=".12:16 .34:40 .41:-14 .52:-26 .64:30 .78:-14 .94:6 1.1:0", tail4=".12:20 .34:36 .42:-10 .54:-30 .66:34 .8:-16 .96:6 1.12:0",
        **paddle(".12:-10 .34:-28 .46:50 .58:-30 .7:24 .82:-20 .94:10 1.05:0", 0.01), lid=".3:0 .38:1 .52:1 .58:0 .74:0 .8:.6 .92:.5 1.0:0", **bump(".44:0 .47:-.4 .53:.75 .62:.3 .7:.62 .79:.28 .88:.45 .98:.1 1.1:0"), bump=".46:-30 .54:26 .66:-14 .78:8 .9:0", **wide(".54:0 .6:.14 .76:.05 .9:0"), **look(".56:0 .62:-4 .69:4 .76:-4 .83:4 .9:-3 .98:0", ".56:0 .64:3 .72:-2 .8:3 .88:-2 .98:0"), jaw=".1:0 .34:5 .46:0 .52:14 .7:7 .9:9 1.05:0", **swish(".44:-.35 .56:0"))

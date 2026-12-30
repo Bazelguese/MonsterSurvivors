@@ -48,23 +48,33 @@ def bite(frame, x, y, wide, back, long, alpha=1.0, hot=1, teeth=4):
             fang(frame, x + wide * s, root + way * tall, way * math.pi / 2, tall, long * 0.2, alpha, hot, 0.12 * (1 if s * way > 0 else -1))
 
 
-def hook(frame, x, y, a, long, half, alpha=1.0, open_=0.0, side=1):
-    """Il becco del gipeto: dritto e grosso, e in fondo la punta piega a uncino. (x, y) = la punta, rivolta verso a; open_ = quanto e' aperto."""
+def skull(frame, x, y, a, long, half, alpha=1.0, open_=0.0, side=1):
+    """La testa d'osso del gipeto, di profilo: becco a uncino, cranio tondo con l'orbita buia, e dietro il collare di penne
+    che si sfa. (x, y) = la punta, rivolta verso a; side = da che parte piega l'uncino."""
     ca, sa = math.cos(a), math.sin(a)
     at = lambda u, v: (x - ca * long * u - sa * side * v, y - sa * long * u + ca * side * v)
-    many = max(int(long / 1.1), 12)
-    for grow, step in ((1.0, 1), (0.78, 2), (0.4, 4)):
+    head, r = 0.82, half * 1.5
+    for n in range(7):
+        way = (n - 3) / 3.0
+        root, end = at(head + 0.1, r * 0.75 * way), at(head + 0.62 - 0.14 * abs(way), r * 2.0 * way)
+        wide = r * 0.3
+        for grow, step in ((1.0, 2), (0.6, 4)):
+            frame.tri(root[0] - sa * wide * grow, root[1] + ca * wide * grow, root[0] + sa * wide * grow, root[1] - ca * wide * grow,
+                      root[0] + (end[0] - root[0]) * grow, root[1] + (end[1] - root[1]) * grow, step, MAIN, alpha)
+    frame.disc(*at(head, 0), r + 1.2, 1, MAIN, alpha)
+    frame.disc(*at(head, 0), r, 5, MAIN, alpha)
+    # Le due meta' del becco: quella di sopra piega in punta, quella di sotto si apre.
+    many = max(int(long / 0.9), 14)
+    for grow, step in ((1.0, 1), (0.74, 7)):
         for k in range(many + 1):
-            u = k / many
-            # La mandibola di sotto, piu' corta.
-            if u > 0.2:
-                frame.disc(*at(u, half * (0.62 + 0.9 * open_ * (1.0 - u))), max(half * 0.5 * grow * min((u - 0.2) * 3.0, 1.0), 0.4), step, MAIN, alpha)
+            u = 0.74 * k / many
+            if u > 0.16:
+                frame.disc(*at(u, half * (0.55 + 2.1 * open_ * (0.74 - u))), max(half * 0.42 * grow * min((u - 0.1) * 3.0, 1.0), 0.4), step - (3 if step == 7 else 0), MAIN, alpha)
         for k in range(many + 1):
-            u = k / many
-            bend = half * 1.5 * max(0.26 - u, 0.0) ** 1.4 / 0.26 ** 1.4
-            r = half * grow * (0.16 + 0.84 * min(u * 2.6, 1.0) ** 0.8)
-            frame.disc(*at(u, bend - half * 0.45), max(r, 0.5), step + (1 if step > 1 else 0), MAIN, alpha)
-    stroke(frame, [at(u, half * (1.5 * max(0.26 - u, 0.0) ** 1.4 / 0.26 ** 1.4 - 0.95)) for u in np.linspace(0.06, 0.95, 9)], half * 0.14 + 0.4, ((1.0, 7),), alpha)
+            u = 0.74 * k / many
+            bend = half * 1.7 * max(0.24 - u, 0.0) / 0.24
+            frame.disc(*at(u, bend - half * 0.4), max(half * grow * (0.14 + 0.72 * min(u * 2.4, 1.0) ** 0.8), 0.5), step, MAIN, alpha)
+    frame.disc(*at(head - 0.04, -half * 0.35), r * 0.4, 1, MAIN, alpha)
 
 
 def shred(frame, x, y, a, long, half, alpha=1.0):
@@ -272,19 +282,20 @@ class CalmRing(Effect):
 
 
 class CalmRing3D:
-    """Tonfo: le creste in piedi, i cerchi a terra, gocce che ricadono."""
+    """Tonfo: i cerchi a terra e, lungo la corona, una fila di gocce alte che ricadono."""
 
     RADIUS = CalmRing.RADIUS
     GROUND = "calm_ring3d_ground"
-    BODY = "calm_ring3d_body"
+    BODY = None
 
     @staticmethod
     def particles():
         r = Rng(6101)
         out = Emitter()
-        for n in range(16):
-            a, push = math.tau * n / 16 + r.range(-0.1, 0.1), r.range(60, 120)
-            out.add(SPARK, (math.cos(a) * 6, 2, math.sin(a) * 6), (math.cos(a) * push, r.range(40, 90), math.sin(a) * push), r.range(0.25, 0.45), r.pick([1, 1, 2]), step=r.pick([5, 6, 7]))
+        for n in range(30):
+            # Partono con la corona e corrono alla sua velocita', un po' piu' in alto.
+            a, push = math.tau * n / 30 + r.range(-0.06, 0.06), r.range(95, 150)
+            out.add(SPARK, (math.cos(a) * 7, 2, math.sin(a) * 7), (math.cos(a) * push, r.range(50, 110), math.sin(a) * push), r.range(0.28, 0.46), r.pick([1, 2, 2]), step=r.pick([5, 6, 7]))
         return out
 
 
@@ -364,7 +375,7 @@ class EyeOfTheStorm(Lasting):
         ground_lines(frame, lines, MAIN, alpha)
         for level, late, wide in ((-4, 0.0, 0.97), (-15, 0.17, 0.86), (-26, 0.05, 0.93)):
             for n in range(3):
-                coil(frame, level, reach * wide, reach * wide * GROUND, 7.0, turn + late + n / 3.0, 0.22, alpha, ((1.0, 2), (0.7, 5), (0.32, 7)), 0.1)
+                coil(frame, level, reach * wide, reach * wide * GROUND * 0.78, 7.0, turn + late + n / 3.0, 0.22, alpha, ((1.0, 2), (0.7, 5), (0.32, 7)), 0.1)
         # Il bordo della calma: un filo solo, fermo.
         frame.ring(0, 0, reach * 0.52, 1.0, 6, MAIN, alpha)
 
@@ -429,7 +440,7 @@ class BoneCrack3D:
 
 
 class BoneToPick(Effect):
-    """Bone to Pick: un becco adunco cala dall'alto in verticale, si pianta, strappa; dal foro esce il nero."""
+    """Bone to Pick: un becco adunco cala di sbieco dall'alto, con la testa d'osso dietro, si pianta, strappa; dal foro esce il nero."""
 
     RADIUS = 0.8
     SIZE = (80, 96)
@@ -449,9 +460,12 @@ class BoneToPick(Effect):
                 v = clamp01((t - 0.06 - 0.008 * n) / 0.3)
                 far = 6 + 22 * ease_out(v)
                 shred(frame, math.cos(a) * far, -8 + math.sin(a) * far * 0.8, a + v * 2, 7.5 * (1.0 - 0.5 * v), 3.2, 1.0 - v ** 2)
-        hook(frame, 0, tip, math.pi / 2, 40, 7.5, 1.0 - gone, 0.5 * (1.0 - down))
+        lean = math.radians(58)
+        back = -8 - tip
+        tx, ty = -math.cos(lean) * back, tip
+        skull(frame, tx, ty, lean, 36, 6.6, 1.0 - gone, 1.0 - down)
         if t > 0.18:
-            points = [(-3 + 1.4 * k, tip + 2 - 0.5 * k + (k % 2)) for k in range(6)]
+            points = [(tx - 4 + 1.6 * k, ty + 2 - 0.5 * k + (k % 2)) for k in range(6)]
             stroke(frame, points, 1.8, ((1.0, 3), (0.5, 7)), 1.0 - gone)
         k = clamp01((t - 0.06) / 0.28)
         if k > 0.0:
@@ -792,7 +806,7 @@ class BoneToPickHit(Hit):
     SECONDS = 1.2
     FADE = 0.26
     BEATS = (0.24, 0.48)
-    PECKS = ((-18, -52, 0.35, 0.0), (22, -74, -0.35, 0.24), (0, -60, 0.0, 0.48))
+    PECKS = ((-14, -26, -0.72, 0.0), (18, -40, 0.72, 0.24), (4, -30, -0.62, 0.48))
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
@@ -811,10 +825,10 @@ class BoneToPickHit(Hit):
             down = clamp01((v + 0.12) / 0.12) ** 2
             up = ease_out(clamp01((v - 0.08) / 0.14))
             gone = clamp01((v - 0.12) / 0.12)
-            back = 100 * (1.0 - down) + 46 * up
+            back = 60 * (1.0 - down) + 30 * up
             a = math.pi / 2 + lean
             tx, ty = x - math.cos(a) * back, y - math.sin(a) * back
-            hook(frame, tx, ty, a, 100, 18, alpha * (1.0 - gone), 0.5 * (1.0 - down), -1 if n == 1 else 1)
+            skull(frame, tx, ty, a, 64, 12.5, alpha * (1.0 - gone), 1.0 - down, -1 if n == 1 else 1)
             if up > 0.0:
                 points = [(tx + (x - tx) * k / 5 + 5 * math.sin(k * 2.0 + n), ty + (y - ty) * k / 5) for k in range(6)]
                 stroke(frame, points, 5.0 * (1.0 - up) + 1.5, ((1.0, 1), (0.6, 3), (0.3, 6)), alpha * (1.0 - gone))
@@ -960,7 +974,7 @@ class CuttingEdgeAgain(Hit):
 
 
 SEVEN_SHEETS = (_parts("hot_heel", HotHeel, False) | _parts("hot_pursuit", HotPursuit, False) | _parts("burnout", Burnout)
-                | _parts("calm_ring", CalmRing) | _parts("deep_breath", DeepBreath) | _parts("eye_of_the_storm", EyeOfTheStorm)
+                | _parts("calm_ring", CalmRing, True, False) | _parts("deep_breath", DeepBreath) | _parts("eye_of_the_storm", EyeOfTheStorm)
                 | _parts("bone_crack", BoneCrack) | _parts("bone_to_pick", BoneToPick) | _parts("bare_bones", BareBones, False)
                 | _parts("silk_thread", SilkThread, False) | _parts("all_wrapped_up", AllWrappedUp, False) | _parts("cutting_edge", CuttingEdge, False))
 SEVEN_VOLUMES = {"hot_heel3d": HotHeel3D, "hot_pursuit3d": HotPursuit3D, "burnout3d": Burnout3D, "calm_ring3d": CalmRing3D, "deep_breath3d": DeepBreath3D,

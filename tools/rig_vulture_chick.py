@@ -64,9 +64,9 @@ def clips(r, bones, legs, picture):
     made["corre"] = gait(r, 0.34, (0.0, 0.5), 0.36, 40.0, 13.0, curl=36.0, late=0.8, x=4.0, y=wave(4.0, 0.12, 2, 2.0), kneel=wave(4.0, 0.3, 1, 25.0), neck=wave(4.0, 0.05, 1, 9.0), head=wave(4.0, 0.25, 1, -26.0), tail1=wave(8.0, 0.2, 2, -6.0), **wings(lambda p: 44.0 + 26.0 * np.sin(TAU * 2 * p)), **fan(.4), **clack(wave(9.0, 0.3, 2)), jaw=wave(2.5, 0.0, 2, 4.0))
     finish("corre", made["corre"], {})
     # Galoppa: a balzi, zampe insieme come gli avvoltoi veri; le ali lo tengono su, la testa casca prima di lui.
-    g = 0.3
-    hop = lambda p: -8.0 * np.sin(np.pi * p / g) if p < g else 30.0 * np.sin(np.pi * (p - g) / (1 - g))
-    made["galoppa"] = gait(r, 0.5, (0.0, 0.07), g, 52.0, 8.0, curl=30.0, late=0.6, lift=lambda p: max(hop(p), 0.0) * 0.85, y=hop, kneel=wave(12.0, 0.48, 1, 12.0), neck=wave(8.0, 0.6, 1, 2.0), head=wave(11.0, 0.68, 1, -12.0), tail1=wave(14.0, 0.05, 1, -2.0), **wings(lambda p: 42.0 + 44.0 * np.sin(TAU * (p - 0.22))), **fan(wave(.5, 0.2, 1, .4)), **clack(wave(12.0, 0.1, 1)))
+    g = 0.23
+    hop = lambda p: -8.0 * np.sin(np.pi * p / g) if p < g else 22.0 * np.sin(np.pi * (p - g) / (1 - g))
+    made["galoppa"] = gait(r, 0.3333, (0.0, 0.05), g, 63.0, 8.0, curl=30.0, late=0.6, lift=lambda p: max(hop(p), 0.0) * 0.85, y=hop, kneel=wave(12.0, 0.48, 1, 12.0), neck=wave(8.0, 0.6, 1, 2.0), head=wave(11.0, 0.68, 1, -12.0), tail1=wave(14.0, 0.05, 1, -2.0), **wings(lambda p: 42.0 + 44.0 * np.sin(TAU * (p - 0.22))), **fan(wave(.5, 0.2, 1, .4)), **clack(wave(12.0, 0.1, 1)))
     finish("galoppa", made["galoppa"], {})
     # Colpisce: tira indietro il testone fin quasi a cadere, lo butta giu' e rosicchia, gnam gnam gnam; poi in su e giu' per il gozzo.
     do("morde", x=".12:2 .32:-15 .46:27 .55:30 .64:26 .73:30 .84:-3 1.0:-2 1.1:0", y=".12:-6 .32:3 .46:-13 .55:-10 .64:-14 .73:-10 .85:4 1.0:0", kneel=".12:8 .32:-24 .46:33 .55:29 .64:33 .73:29 .86:-15 1.0:-4 1.1:0", chest=".32:-8 .46:5 .74:4 .86:-6 1.0:0", neck=".12:8 .32:-20 .46:12 .55:7 .64:13 .73:8 .86:-17 .96:-6 1.02:-10 1.12:0", neck_lungo=".32:-.1 .46:.12 .73:.1 .86:.16 .98:-.06 1.08:0",

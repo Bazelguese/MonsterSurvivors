@@ -45,6 +45,10 @@ const LINES: Dictionary = {
 	"martin": [preload("res://data/monsters/martin.tres"), "martin"],
 	"istrice": [preload("res://data/monsters/istrice.tres"), "istrice"],
 	"lucciola": [preload("res://data/monsters/lucciola.tres"), "lucciola"],
+	"ghepardo": [preload("res://data/monsters/ghepardo.tres"), "ghepardo"],
+	"rana": [preload("res://data/monsters/rana.tres"), "rana"],
+	"gipeto": [preload("res://data/monsters/gipeto.tres"), "gipeto"],
+	"bruco": [preload("res://data/monsters/bruco.tres"), "bruco"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {

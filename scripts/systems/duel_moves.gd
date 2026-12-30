@@ -852,6 +852,8 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 			Kind.WEAKEN, Kind.LATCH:
 				out["cut"] = roundi(DuelStats.firm(effect.amount, affinity) * 100.0)
 				out["weaken"] = out["cut"]
+			Kind.RETURN:
+				out["again"] = damage_now(effect.damage, launch_power(fighter, choice), duel._setup.fighters[fighter].moves[choice - 1].type, false, false, 0.0, false)
 			Kind.MIRRORS:
 				out["mirror"] = roundi(effect.amount * affinity * 100.0)
 			Kind.KINDLE:

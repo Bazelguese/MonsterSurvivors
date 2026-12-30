@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 16
 trains = 7
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Bare Bones"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 damage = 0.0
 cooldown = 30.0
 duration = 12.0
