@@ -9,7 +9,7 @@ extends GroupNineLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "leccata", "nudo", "limatura", "gratta", "rotola", "carta", "conca", "lima", "mira", "cresce"]
-const MY_COUNT: int = 47
+const MY_COUNT: int = 44
 const FIRST: String = "signatures/scratch_the_surface"
 const LAST: String = "signatures/get_the_ball_rolling"
 const FLAME: String = "fire/flare"
@@ -120,7 +120,7 @@ func _test_limatura() -> void:
 func _stand_up(monster: int) -> void:
 	_health._down[monster] = 0
 	_health._life[monster] = _health._max_life[monster]
-	_squad.on_monster_revived(monster, false)
+	_health.monster_revived.emit(monster, false)
 	await _frames(20)
 
 

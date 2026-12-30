@@ -40,6 +40,8 @@ class Roll:
 var _horde: Horde
 var _scraped: PackedByteArray = PackedByteArray()
 var naked: PackedByteArray = PackedByteArray()
+## Chi è stato grattato in questo fotogramma.
+var _licked: Dictionary[int, bool] = {}
 var _touch_until: PackedFloat32Array = PackedFloat32Array()
 ## Se in campo c'è, o c'è stato, qualcuno che gratta: se no niente conti.
 var on: bool = false
@@ -118,6 +120,7 @@ func scrape(i: int, m: int, many: int) -> void:
 	var elite: bool = _horde._elite_id[i] >= 0
 	var rasp: Rasp = rasps.get(m, _any_rasp)
 	_scraped[i] = mini(_scraped[i] + many, 255)
+	_licked[_horde._uid[i]] = true
 	if _scraped[i] < (rasp.elite_needs if elite else rasp.needs):
 		return
 	naked[i] = 1
@@ -254,14 +257,16 @@ func advance(sim_delta: float) -> void:
 	_tell()
 
 
-# Chi ha già perso qualche scaglia: [dove, quanto è alto, che parte ne ha persa (1 = nudo)].
+# Chi ha già perso qualche scaglia: [dove, quanto è alto, che parte ne ha persa (1 = nudo), se ne ha
+# persa una adesso].
 func _tell() -> void:
 	var marks: Array[Array] = []
 	for i: int in _horde._count:
 		if _scraped[i] == 0 or _horde._hp[i] <= 0.0:
 			continue
 		var needs: int = _least_needed(_horde._elite_id[i] >= 0)
-		marks.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, 1.0 if naked[i] == 1 else minf(float(_scraped[i]) / needs, 0.99)])
+		marks.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, 1.0 if naked[i] == 1 else minf(float(_scraped[i]) / needs, 0.99), _licked.has(_horde._uid[i])])
+	_licked.clear()
 	if _seen or not marks.is_empty():
 		_horde.scrapes_told.emit(marks)
 	_seen = not marks.is_empty()
