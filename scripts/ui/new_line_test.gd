@@ -86,7 +86,7 @@ func _run() -> void:
 # --- I dati ---
 
 func _test_dati() -> void:
-	_check(ROSTER.monsters.has(_line) and _line.elements().size() == 2, "è nel roster, con due elementi", _line.elements().size())
+	_check(ROSTER.monsters.has(_line) and _line.elements().size() == _element_count(), "è nel roster, con %d element%s" % [_element_count(), "o" if _element_count() == 1 else "i"], _line.elements().size())
 	var kinds: Array = _horde.enemy_types.filter(func(kind: EnemyData) -> bool: return kind.monster == _line)
 	_check(kinds.size() == 3 and kinds.filter(func(kind: EnemyData) -> bool: return kind.elite).size() == 1, "sta nella folla nei primi due stadi, e il terzo è un élite", kinds.size())
 	for stage: StageData in _line.stages:
@@ -103,6 +103,11 @@ func _test_dati() -> void:
 ## Quasi tutte le linee nuove hanno una riserva; chi non ce l'ha lo dice qui.
 func _has_gauge() -> bool:
 	return true
+
+
+## Quanti elementi ha: quasi tutte le linee nuove ne hanno due.
+func _element_count() -> int:
+	return 2
 
 
 ## Un attacco base della linea in prova, da sé.

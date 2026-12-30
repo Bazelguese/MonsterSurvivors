@@ -12,3 +12,4 @@ interval = 60.0
 seconds = 6.0
 radius = 4.5
 bonus = 0.3333
+multiplier = 2.5

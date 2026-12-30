@@ -97,6 +97,13 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.TROPHIES_HELD: "Trofei",
 	StageData.Feat.COCOONS_SPUN: "Bozzoli coi fili",
 	StageData.Feat.WRAPPED: "Chiusi con All Wrapped Up",
+	StageData.Feat.RIVALS_BEATEN: "Incontri vinti",
+	StageData.Feat.BUBBLES_POPPED: "Bolle scoppiate",
+	StageData.Feat.BUBBLES_COLORED: "Bolle dei compagni scoppiate",
+	StageData.Feat.STONES_KICKED: "Sassi calciati",
+	StageData.Feat.LONG_KICK: "Calci da 6 nemici",
+	StageData.Feat.HEAD_BITES: "Morsi alla testa finta",
+	StageData.Feat.HEAD_ELITE_BITES: "Élite ingannati",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di

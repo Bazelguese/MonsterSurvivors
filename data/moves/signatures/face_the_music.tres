@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 9
 display_name = "Face the Music"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 shape = 2
 attack_range = 8.0
 angle_degrees = 90.0
@@ -21,7 +21,7 @@ burn_damage_per_second = 4.0
 burn_seconds = 4.0
 flees_below = 0.35
 terror_seconds = 2.5
-gauge_text = "non spende le vittorie"
+gauge_text = "tutte le vittorie, senza spenderle"
 gauge_per_unit = true
 gauge_damage_bonus = 0.25
 effect = 0

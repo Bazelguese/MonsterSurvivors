@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 1
 trains = 9
 display_name = "Burst Your Bubble"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 1
 shape = 3
 radius = 60.0
 hit_radius = 1.2

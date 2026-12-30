@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 2
 trains = 9
 display_name = "Thorn in the Side"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 2
 shape = 1
 attack_range = 12.0
 radius = 0.8

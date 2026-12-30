@@ -180,7 +180,7 @@ MOVES = {
         leaves_element_state=False, effect="LEAP_AND_BURN")),
     "face_the_music": ("Face the Music", "fire", "snowball", dict(
         shape=CONE, attack_range=8.0, angle_degrees=90.0, damage=16.0, cooldown=11.0, burn_damage_per_second=4.0, burn_seconds=4.0, flees_below=0.35, terror_seconds=2.5,
-        gauge_text="non spende le vittorie", gauge_per_unit=True, gauge_damage_bonus=0.25, effect="DAMAGE")),
+        gauge_text="tutte le vittorie, senza spenderle", gauge_per_unit=True, gauge_damage_bonus=0.25, effect="DAMAGE")),
     "punch_drunk": ("Punch-Drunk", "water", "domino", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=8.0, radius=0.8, damage=12.0, cooldown=8.0, dash_speed=24.0, leap_height=0.3, single_target=True,
         slow_fraction=0.4, slow_seconds=4.0, plants_bubbles=3, reels_seconds=4.0, effect="LEAP_AND_BURN")),
@@ -188,7 +188,7 @@ MOVES = {
         shape=NO_AIM, radius=60.0, hit_radius=1.2, damage=13.0, cooldown=14.0, picks=9, pick_count=1, again_share=0.5,
         gauge_needs=1, gauge_text="", effect="SCATTER")),
     "break_new_ground": ("Break New Ground", "earth", "opener", dict(
-        damage_class=PHYSICAL, shape=LINE, attack_range=9.0, width=1.8, damage=0.0, cooldown=10.0, dash_speed=20.0, knockback_distance=1.6, shoves_aside=True,
+        damage_class=PHYSICAL, shape=LINE, attack_range=9.0, width=1.8, damage=0.0, cooldown=10.0, dash_speed=20.0, knockback_distance=1.6,
         unbalance_seconds=6.0, digs_stones=3, effect="DASH")),
     "no_stone_unturned": ("No Stone Unturned", "earth", "blaster", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=1.4, damage=18.0, cooldown=12.0, again_share=0.5,

@@ -360,7 +360,7 @@ PASSIVES = {
         "quando il boss la colpisce, o quando interviene, gli resta una bolla addosso.", {"duel_count": 1}),
     "bluff": ("Bluff", "BLUFF",
         "Sotto un terzo della vita spaventa chi ha vicino, e gli élite non la mirano. Una volta al minuto.",
-        "la prima volta che scende sotto un terzo, l'attacco dopo del boss va su un altro.", {"interval": 60.0, "seconds": 6.0, "radius": 4.5, "bonus": 0.3333}),
+        "la prima volta che scende sotto un terzo, l'attacco dopo del boss va su un altro.", {"interval": 60.0, "seconds": 6.0, "radius": 4.5, "bonus": 0.3333, "multiplier": 2.5}),
     "due_colori": ("Due colori", "TWO_COLORS",
         "Una bolla tiene gli ultimi due elementi che ha preso. Scoppiando fa la reazione fra i due.",
         "una bolla con due colori fa la loro reazione. Una volta per giro.", {}),

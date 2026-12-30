@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 0
 display_name = "Punch-Drunk"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 damage_class = 1
 shape = 1
 attack_range = 8.0

@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 66
 trains = 4
 display_name = "Break New Ground"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 66
 damage_class = 1
 shape = 0
 attack_range = 9.0
@@ -20,7 +20,6 @@ damage = 0.0
 cooldown = 10.0
 dash_speed = 20.0
 knockback_distance = 1.6
-shoves_aside = true
 unbalance_seconds = 6.0
 digs_stones = 3
 effect = 2

@@ -123,6 +123,10 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 		for i: int in horde._cocoons.wrapped():
 			out[i] = true
 		return out
+	if kind == TechniqueData.Picks.BUBBLED:
+		for i: int in horde._bubbles.covered():
+			out[i] = true
+		return out
 	var found: Array[Vector2] = []
 	for i: int in horde._count:
 		var far: float = horde._pos[i].distance_to(center)
