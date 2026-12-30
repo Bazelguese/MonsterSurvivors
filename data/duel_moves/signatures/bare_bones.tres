@@ -11,6 +11,7 @@
 script = ExtResource("3")
 kind = 53
 amount = 0.5
+one_attack = true
 
 [sub_resource type="Resource" id="iv_part_bonus_1"]
 script = ExtResource("2")

@@ -325,7 +325,7 @@ DUEL = {
     "bone_to_pick": (MEDIUM, CLOSE, "LEAP", "Un colpo di becco. Preparato, uno per ogni trofeo, e i trofei restano. Il boss resta corrotto.",
                      "lo corrompe", dict(damage=8.0, notch_spend=ALL, notch_keeps=True, notch_hits=True), [], []),
     "bare_bones": (HEAVY, PREPARE, "SUPPORT", "Ogni trofeo diventa un osso: il primo a chi scegli, gli altri uno a testa. Ognuno dimezza un colpo, e poi torna.",
-                   "un osso a testa: il prossimo colpo fa metà", dict(rests=True, notch_needs=1), [], [("BONES", dict(amount=0.5))],
+                   "un osso a testa: il prossimo colpo fa metà", dict(rests=True, notch_needs=1), [], [("BONES", dict(amount=0.5, one_attack=True))],
                    (DEFENDS, "Un osso si pianta davanti al bersaglio: −55%. Gli serve un trofeo, che poi torna.", [("CUT", dict(amount=0.55, only_if=True, bonus=dict(when="LINE")))])),
     "all_wrapped_up": (LIGHT, PREPARE, "SHOT", "La seta si avvolge alle zampe del boss, che inciampa e resta indebolito. +2 fili.",
                        "indebolito; +2 fili", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],

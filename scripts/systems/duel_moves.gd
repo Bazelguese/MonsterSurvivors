@@ -11,7 +11,7 @@ extends RefCounted
 const Kind = DuelMoveEffect.Kind
 const When = DuelMoveBonus.When
 ## Gli effetti che crescono con l'Affinità di chi li fa.
-const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE, Kind.STEP_IN, Kind.CAST, Kind.RALLY, Kind.MIRRORS]
+const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE, Kind.STEP_IN, Kind.CAST, Kind.RALLY, Kind.MIRRORS, Kind.BONES]
 ## Lo stato del boss di cui parla una condizione (solo quelli che si consumano).
 const STATE_OF: Dictionary = {
 	When.BURN: TypeData.ElementState.BURN,
@@ -283,7 +283,7 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 	for i: int in prepared.size():
 		if i != fighter and (prepared[i] == data.opening or guarded[i] == data.opening):
 			return true
-	return prepared_gone.has(data.opening) or duel._passives.opens_for(fighter, data) or duel._fruits.opens_for(fighter, data)
+	return prepared_gone.has(data.opening) or duel._quartet.eats_last(fighter, data) or duel._passives.opens_for(fighter, data) or duel._fruits.opens_for(fighter, data)
 
 
 ## Vero se il boss ha addosso lo stato che per questa mossa vale una preparazione.
@@ -368,6 +368,11 @@ func _spends_by_element(fighter: int, data: DuelMoveData) -> bool:
 func _element_of(fighter: int, data: DuelMoveData) -> TypeData:
 	var choice: int = _choice_of(fighter, data)
 	return duel._setup.fighters[fighter].moves[choice - 1].type if choice > 0 else null
+
+
+# Vero se il boss non resiste più al colpo per una passiva: Testardo, Esce diverso.
+func _strips(fighter: int, element: TypeData) -> bool:
+	return duel._passives.will_strip(fighter, element) or duel._quartet.is_fresh(fighter)
 
 
 # Quanto danno in più dà ogni tacca spesa.
@@ -689,6 +694,11 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			parts.append(bonus.text_on.format({"n": number}))
 	if data.notch_hits:
 		cast.hits = maxi(launch.spent, 1)
+	elif data.missing_hits:
+		# Burnout: una scossa per ogni tacca che gli manca; senza preparazione una sola.
+		cast.hits = clampi(lines.missing(fighter), 1, maxi(duel.config.hits_max, 1)) if launch.opened or not waits_companion(data) else 1
+		if cast.hits > 1:
+			parts.append("gli manca %s: %d scosse" % [lines.line(fighter).counted(cast.hits), cast.hits])
 	elif launch.spent > 1 and duel._passives.butts(fighter, _move_at(fighter, choice)):
 		# Una tira l'altra: una testata per tacca, ognuna più leggera.
 		cast.hits = launch.spent
@@ -718,7 +728,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share() * launch.times * duel._reactions.passes())
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * (1.0 + launch.fruit) * launch.rally * _breach_worth(launch, element, data.pierces or launch.honed or duel._passives.will_strip(fighter, element)) * launch.times, element, data.pierces or launch.honed or duel._passives.will_strip(fighter, element), _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
+		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * (1.0 + launch.fruit) * launch.rally * _breach_worth(launch, element, data.pierces or launch.honed or _strips(fighter, element)) * launch.times, element, data.pierces or launch.honed or _strips(fighter, element), _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
@@ -853,7 +863,7 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 				var left: int = effect.tick_state if effect.tick_state != TypeData.ElementState.NONE else duel._setup.fighters[fighter].moves[choice - 1].type.element_state if choice > 0 else TypeData.ElementState.NONE
 				# Quelli che durano a giri non si allungano con l'Affinità: prendono i turni del boss.
 				out["lasts"] = 2 + effect.per_notch * spent if DuelStates.lasts_rounds(left) else DuelStats.lasting(effect.tick_amount + effect.per_notch * spent, affinity, longest)
-			Kind.GUARD, Kind.TAUNT, Kind.STEP_IN:
+			Kind.GUARD, Kind.TAUNT, Kind.STEP_IN, Kind.BONES:
 				out["turns"] = effect.turns + effect.per_notch * spent
 				out["guard"] = roundi(DuelStats.firm(1.0 - effect.amount, affinity) * 100.0)
 	return out
@@ -1005,7 +1015,7 @@ func charges_share(effect: DuelMoveEffect, power: float) -> float:
 
 ## Vero se la mossa del mostro adesso non sente la resistenza del boss.
 func pierces_now(fighter: int, data: DuelMoveData) -> bool:
-	return data.pierces or (honed[fighter] > 0 and takes_boosts(data)) or data.strikes() and duel._passives.will_strip(fighter, _element_of(fighter, data))
+	return data.pierces or (honed[fighter] > 0 and takes_boosts(data)) or data.strikes() and _strips(fighter, _element_of(fighter, data))
 
 
 ## Le trappole armate in campo.
@@ -1093,7 +1103,7 @@ func _serves_target(effect: DuelMoveEffect, i: int, down: bool) -> bool:
 			return hurt or _shields_full(i + 1, effect) or (effect.kind == Kind.TAKE_CHARGES and i >= 0 and _wakes(effect) and duel.is_tired(i))
 		Kind.SHIELD:
 			return not duel._shield if i < 0 else not down and duel._fighter_shield[i] == 0
-		Kind.GUARD:
+		Kind.GUARD, Kind.BONES:
 			return not down and guard_share(i) >= 1.0
 		Kind.SOAK:
 			return not down and duel._help.takes_soak(i + 1, effect.amount)
@@ -1271,8 +1281,11 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		duel._passives.blow_counted(fighter)
 	var state: int = element.element_state if element != null else 0
 	var corrupts: bool = state == TypeData.ElementState.CORRUPTED
+	if not move.souvenirs.is_empty() and not duel._orders.changes_element(data):
+		# Souvenir cambia l'elemento del colpo, non quello che lascia.
+		state = move.type.element_state
 	var matchup: int = duel._matchup(element)
-	if data.pierces or launch.honed:
+	if data.pierces or launch.honed or duel._quartet.is_fresh(fighter):
 		matchup = maxi(matchup, 0)
 	if launch.breach:
 		matchup = 1
@@ -1336,6 +1349,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		if data.state_endless:
 			states.make_endless(state)
 		duel._passives.left_by(fighter, state)
+	duel._quartet.struck(fighter, launch.affinity)
 	if launch.torch != null:
 		var passed: DuelMoveEffect = launch.torch.effect
 		states.apply(passed.tick_state, passed.tick_amount, false, 0, 0.0, launch.torch.affinity)
@@ -1476,6 +1490,11 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			var item: Placed = _place(effect, fighter, choice)
 			if effect.kind == Kind.HEAL_LATER:
 				item.life *= launch.heal
+			if effect.kind == Kind.RETURN and effect.per_notch > 0:
+				# Un colpo per tacca spesa (Cutting Edge).
+				item.count = effect.count + effect.per_notch * launch.spent
+				if item.count <= 0:
+					return
 			placed.append(item)
 			if effect.at_once:
 				duel.heal_all(minf(effect.amount * power * launch.heal, 1.0), fighter)
@@ -1620,7 +1639,14 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			discount = effect.amount
 			discount_until = states.round + effect.turns + _more_moves(launch) - 1
 		Kind.CLEAR_REST:
-			duel.clear_rest()
+			if effect.all_from <= 0 or lines.value(fighter) >= effect.all_from:
+				duel.clear_rest()
+			else:
+				var tired: int = tired_mate(fighter)
+				if tired >= 0:
+					duel.clear_rest_of(tired)
+		Kind.BONES:
+			duel._quartet.give_bones(effect, fighter, choice, target)
 		Kind.NEXT_DISCOUNT:
 			next_discount = effect.amount
 		Kind.SECOND_WIND:
@@ -1647,6 +1673,15 @@ static func _more_moves(launch: Launch) -> int:
 # Incastro (armatura rotta e Disturbo): lo stato lasciato dura di più.
 static func _deep(launch: Launch, state: int) -> bool:
 	return state != TypeData.ElementState.ARMOR_BROKEN and DuelInterlocks.find(launch.locks, TypeData.ElementState.ARMOR_BROKEN)
+
+
+## Il compagno che riposa di più, da svegliare (-1 = nessuno riposa): il più forte fra quelli stanchi.
+func tired_mate(fighter: int) -> int:
+	var best: int = -1
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and not duel.is_fighter_down(i) and duel.is_tired(i) and (best < 0 or duel._setup.fighters[i].power_multiplier > duel._setup.fighters[best].power_multiplier):
+			best = i
+	return best
 
 
 func _spend_cheer(fighter: int) -> void:
@@ -1813,7 +1848,7 @@ func pool() -> Placed:
 ## un attacco solo l'ha usata.
 func guard_struck(target: int) -> void:
 	for item: Placed in _of_kind(Kind.GUARD):
-		if item.count == target - 1 and item.effect.one_attack:
+		if item.count == target - 1 and item.effect.one_attack and not _is_idle_bone(item):
 			item.struck = true
 
 
@@ -2351,11 +2386,16 @@ func _answer(item: Placed) -> void:
 func guard_share(fighter: int) -> float:
 	var share: float = 1.0
 	for item: Placed in _of_kind(Kind.GUARD):
-		if item.count == fighter:
+		if item.count == fighter and not _is_idle_bone(item):
 			share = minf(share, item.share)
 	if stepped != null and stepped.owner == fighter:
 		share = minf(share, stepped.share)
 	return share
+
+
+# Le ossa di Bare Bones non fermano l'attacco speciale, e non si rompono.
+func _is_idle_bone(item: Placed) -> bool:
+	return item.effect.kind == Kind.BONES and duel._special_now
 
 
 ## Chi provoca il boss: che parte del danno prende, e quanta vita ridà a tutti se regge.
