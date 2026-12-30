@@ -7700,3 +7700,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte di Claude nel duello: Bluff una volta per duello; con Te la lascio qui servono almeno 2 morsi; Assist vale per la prima mossa di un compagno dopo la sua, in quel giro; Lo senti nelle ossa una volta per giro; la testa finta non vale contro l'attacco speciale; Burst Your Bubble non preparata è un colpo solo e non spende bolle.
 - Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
 - Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
+
+## 2026-12-30 — Il nono gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cactus (Pungotto, Baliospino, Spinarca), calamaro volante (Ventosino, Planamaro, Falcalamaro), rana pescatrice (Boccaluce, Doppiesca, Tagliolampo) e chitone (Grattino, Raspalingua, Rullospina). **I mostri sono 44, le mosse 193.** Pagina nella wiki, "Il nono gruppo".
+- Pezzi nuovi: i figli che si attaccano e tornano a casa trascinando i nemici, le scie di vento che incrociandosi fanno vortici, i fili elettrici fra i mostri della squadra, le scaglie grattate via che lasciano nudi. Ognuno col suo segno a schermo (`KinView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: Battering Ram al chitone al posto di Stampede (non ha zampe); nel duello figli, scie e scaglie restano sul boss anche se il mostro esce; Messa a terra vale solo per il primo attacco del turno, se va su un mostro solo; Hook, Line and Sinker fa una scossa a testa.
+- Equilibrio misurato, in `docs/DESIGN.md`: vincono quanto gli altri, in circa due giri più dell'ottavo gruppo.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.

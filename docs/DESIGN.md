@@ -702,6 +702,16 @@ Con qualcuno che protegge o cura vincono quanto gli altri; le squadre tutte d'at
 
 L'ultimo numero è alto per la testa finta del diavolo spinoso, che dimezza da sola il primo attacco di ogni turno: senza di lei scende al 3%, e negli altri gruppi sta fra 0 e 10%. I numeri restano quelli della proposta; se in quattro il duello è troppo facile, il primo da toccare è quello.
 
+*Misurato (2026-12-30, nono gruppo, 60 duelli per casella, due mostri in riserva; fra parentesi l'ottavo gruppo nello stesso momento):*
+
+| Mostri del nono gruppo | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 10% (3) | 98% (92) | 100% (95) | 9,9 (11,4) |
+| 3 (Specialista) | 0% (32) | 97% (100) | 98% (100) | 8,4 (6,2) |
+| 4 (Stratega) | 0% (45) | 92% (100) | 98% (100) | 7,5 (5,9) |
+
+Vincono quanto gli altri, e chi non interviene mai perde. Ci mettono circa due giri più dell'ottavo gruppo, che è quello più forte.
+
 *La calma della rana (partita automatica, che si fa colpire più di un giocatore): con la medusa che protegge sta a zero per metà del tempo e al massimo per un quarto; senza chi protegge non arriva quasi mai al massimo; con 300 nemici addosso non sale. Numeri lasciati com'erano approvati (un punto ogni 8 secondi): se giocando è sempre a terra, il primo da toccare è quello.*
 
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
@@ -856,6 +866,46 @@ Nel duello il ghepardo logora il boss per il gipeto e per il bruco, la rana e il
 - **Evoluzione:** 60 morsi, o livello 6; poi 15 colpi di élite, o livello 12.
 
 Nel duello il casuario spiazza il boss per il grillo, il grillo lo distrae per la canocchia e per il diavolo, la canocchia e il diavolo lo logorano per il casuario.
+
+Il nono gruppo è cactus, calamaro volante, rana pescatrice e chitone, anche loro con **un elemento solo** (Natura, Aria, Fulmine, Metallo). Con loro i mostri sono 44.
+
+**Il cactus (Pungotto, Baliospino, Spinarca; Natura; nel gioco dal 2026-12-30).** Lancia i figli addosso ai nemici; poi li chiama, e loro tornano trascinandosi dietro chi hanno preso.
+
+- **Va' da papà**, l'attacco base: un figlio sul nemico più grosso a portata che non ne ha ancora. Con la coda vuota mena con quella, da vicino.
+- **Figli**: 1, 2 e 4 secondo lo stadio. Attaccati 6 secondi: rallentano (gli élite no) e pungono chi passa; poi tornano rotolando, e pungono chi trovano. Nel duello 5 tacche, i figli addosso al boss: ognuno toglie il 3% a tutti i suoi attacchi, uno torna a casa a ogni giro, anche se il cactus è fuori.
+- **Family Ties** (firma, dallo stadio 1): tutti tornano subito, ognuno col suo nemico e chi trova per strada: un mucchio di indeboliti davanti al cactus. Quelli ancora sulla coda partono prima. Gli élite rallentano. Nel duello prepara (spiazzato), 2 figli, e per quel giro nessuno torna.
+- **Chip off the Old Block** (firma, stadio 3): ogni figlio, dov'è, scoppia di spine, e anche il cactus; sullo stesso nemico dalla seconda in poi a metà. Nel duello, preparata, un colpo per figlio più il suo.
+- **Passive:** Baby-sitter (un figlio in spalla al compagno con meno vita prende per lui il primo colpo di un élite, ogni 20 secondi), Mette radici (se chi lo porta cade, per 12 secondi spara spine da lì; conta come cosa in campo), Adottato (nascosta: uscendo lascia un figlio a chi entra, che tira una spina a ogni attacco base).
+- **Evoluzione:** 40 figli attaccati, o livello 6; poi 60 nemici trascinati a casa, o livello 12.
+
+**Il calamaro volante (Ventosino, Planamaro, Falcalamaro; Aria; nel gioco dal 2026-12-30).** Attraversa il campo da parte a parte e lascia scie di vento; dove due si incrociano nasce un vortice.
+
+- **Traversata**, l'attacco base: vola da un lato all'altro del domatore e taglia chi trova; poi aspetta lì il prossimo volo. In sella taglia davanti a sé.
+- **Scie**: 2, 3 e 4 secondo lo stadio, per 5 secondi. Spingono i nemici nel verso del vento (gli élite no) e i mostri della squadra lì dentro attaccano il 15% più in fretta. Il vortice tira e ferisce per 2 secondi. Nel duello 5 tacche: una quando agisce, una quando due compagni di elementi diversi agiscono di fila; una se ne va a ogni giro.
+- **Fly-by-Night** (firma, dallo stadio 1): vola dove dici tu e lascia una scia nera, più larga, per 8 secondi: chi c'è dentro non vede; gli élite rallentano. Nel duello prepara (distratto), 2 tacche.
+- **Perfect Storm** (firma, stadio 3): ogni scia ferisce chi ha dentro e ogni incrocio diventa un vortice grande; poi si spengono. Nel duello, preparata, un colpo per scia, e il primo vale doppio se hanno già agito due elementi.
+- **Passive:** Vento in poppa (la mossa di un compagno lanciata da una scia arriva un terzo più lontano e spinge; nel duello 10 Focus in meno alla mossa subito dopo la sua), Sparisce nel nero (uscendo, o colpito da un élite, una nuvola che non fa vedere, ogni 20 secondi), In stormo (nascosta: parte con chi si sposta e lascia una scia accanto).
+- **Evoluzione:** 40 traversate, o livello 6; poi 40 vortici nati da un incrocio, o livello 12.
+
+**La rana pescatrice (Boccaluce, Doppiesca, Tagliolampo; Fulmine; nel gioco dal 2026-12-30).** Tende un filo elettrico fra sé e i compagni: chi sta in mezzo prende la scossa.
+
+- **Scossa**, l'attacco base: la corrente corre in tutti i fili e prende anche il nemico più vicino a lei.
+- **Fili**: 1, 2 e 4 secondo lo stadio, verso gli ultimi che hanno usato una mossa; se non c'è nessuno, verso il domatore. Oltre 10 passi si spezzano. Più la squadra sta larga, più prendono. Nel duello 5 tacche: una per ogni compagno che agisce dopo di lei nel giro, una quando il boss colpisce uno di loro.
+- **Hook, Line and Sinker** (firma, dallo stadio 1): per 6 secondi il filo va anche al nemico scelto, che resta carico e guarda solo l'esca; se cade salta al più grosso vicino. Vale anche per gli élite, per metà del tempo. Nel duello prepara (distratto) e ogni compagno che poi lo colpisce fa scattare una scossa piccola, una a testa.
+- **Bigger Fish to Fry** (firma, stadio 3): i fili si staccano, frustano verso il bersaglio e gli portano vicino chi trovano; poi il morso, +35% per filo. Se cade ne morde un altro, una volta. Nel duello, preparata, un colpo per filo; l'ultimo è più forte se il boss era carico.
+- **Passive:** Presa di corrente (chi è al filo da 5 secondi ha la prossima mossa che lascia carico), Corto circuito (se un élite colpisce chi è al filo la scossa gli torna e parte da tutti i capi), Messa a terra (nascosta: il colpo di un élite si divide fra tutti quelli al filo; nel duello il primo attacco del turno, se va su un mostro solo, fra tutti quelli in piedi).
+- **Evoluzione:** 150 nemici presi dal filo, o livello 6; poi 6 élite agganciati, o livello 12.
+
+**Il chitone (Grattino, Raspalingua, Rullospina; Metallo; nel gioco dal 2026-12-30).** Gratta via le difese; chi resta nudo non resiste più a niente.
+
+- **Leccata**, l'attacco base: corta, prende fino a tre nemici in fila.
+- **Nudo**: dopo 3 leccate (2 allo stadio 3, 10 per un élite) il nemico perde per sempre le resistenze e prende il 15% in più. **Limatura**: una piastra coperta per ogni nemico messo a nudo (3 per un élite), al massimo 8; ognuna gli toglie il 3% dei colpi. A terra la perde tutta. Nel duello 5 tacche, le scaglie tolte al boss: ogni 2 smette di resistere a un elemento della squadra; non si perdono e non si spendono.
+- **Scratch the Surface** (firma, dallo stadio 1): una leccata larga davanti a sé: 2 scaglie a tutti e armatura rotta. Nel duello prepara (logorato), 2 scaglie.
+- **Get the Ball Rolling** (firma, stadio 3): rotola, poi rimbalza verso i nudi vicini, una volta più una per piastra coperta; i nudi vanno a terra; spende la limatura. Nel duello, preparata, un colpo in più per scaglia tolta, e restano tolte.
+- **Passive:** Carta vetrata (chi lo tocca, o tocca il domatore vicino a lui, perde una scaglia ogni 2 secondi), Il suo posto (uscendo scava una conca che dimezza il danno a chi ci si ferma; rientrando ci torna rotolando), Mano di lima (nascosta: la mossa subito dopo la sua gratta una scaglia a tutti).
+- **Evoluzione:** 60 nemici messi a nudo, o livello 6; poi piastre piene 3 volte, o livello 12.
+
+Nel duello il cactus spiazza il boss per il calamaro e per la rana pescatrice, loro due lo distraggono per il chitone, il chitone lo logora per il cactus. Quello che hanno lasciato sul boss (figli, scie, scaglie) resta anche se escono.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 
