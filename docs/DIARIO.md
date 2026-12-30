@@ -7653,3 +7653,15 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Due prove davano rosso senza che il gioco c'entrasse. Élite con le ossa: ogni tanto (una volta su tre, a caso) il domatore veniva battuto mentre si aspettava la lettura dello scheletro, e tutto il resto restava fermo; adesso lì non può perdere. Ossa in partita, lemure 3: la prova gli cambiava comportamento a metà di un balzo e lui restava in aria; adesso il balzo si annulla, come fa il gioco quando un mostro evolve.
 - Verificato: vetrina su tutti i 162; ossa in partita (tre stadi) e nel duello delle 12 linee toccate; élite delle stesse 12.
 - Giudizio di Davide, visti immagine e video (2026-12-30): "Bellissimi".
+
+## 2026-12-30 — Il sesto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cuculo (Boccucù, Scroccucù, Falcucù), martin pescatore (Aghetto, Tuffardo, Specchiardo), istrice (Arruffino, Spillone, Saettistrice) e lucciola (Lumicino, Lampetta, Malaluce): pagina approvata da Davide ("Sì fai tutto"). Otto firme e dodici passive; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 32, le mosse 169.
+- Pezzi nuovi: chi imbocca il cuculo e poi vola via dal nido, il banco segnato da un cerchio d'acqua, gli aculei piantati nei nemici che chiamano il fulmine, la luce che si accende e si spegne ogni quattro secondi, gli specchi che rimandano i colpi dei compagni.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Disegni, corse che tengono il passo e andature da élite fatti per tutti e quattro. La mira della saetta unisce con una linea chi verrà preso.
+- Corretto col giro di prove: gli élite istrice e lucciola chiudevano l'occhio lontano; coi colpi legati Lights Out ne prometteva otto anche al buio; Hall of Mirrors in difesa dava il danno prima del colpo; umori con uno scatto; frasi troppo lunghe nel bivacco, nella prima schermata e nella mossa da imparare.
+- **Equilibrio del duello** in `docs/DESIGN.md`: vincono un po' meno degli altri. Lucciola e martin insieme, senza chi cura o protegge, perdono spesso.
+- **Verificato**: 430 prove, poi rifatte quelle rosse dopo le correzioni. Restano rosse, uguali nel ramo principale: `test_zones_checks --only=rise`, `test_duel_boss_attacks` con `--only=wait --part=1/4` e con `--only=grab --boss=padrone`, `test_wardrobe_screen` senza scheda video, `test_card_scene --in=wood --class=2` con una squadra precisa; `test_monster_levels` passa ma non si chiude da sola, e `test_duel_help` va lanciata a gruppi.
+- Ogni tanto rosse, a seconda del caso, anche nel ramo principale: `test_fruit_body` (Susinferno e Macedonia insieme) e `test_link_focus` (con Perno, la mossa dopo può partire un decimo di secondo prima che la tirata sia finita, se il primo nemico preso è lontano). Col sesto gruppo `test_link_focus` ci cade anche coi due semi di sempre.
+- Da fare: la scheda dei frutti per i dodici mostri degli ultimi tre gruppi; il settimo e ultimo gruppo (ghepardo, rana, gipeto, bruco di ferro), che comincia da una pagina da approvare.

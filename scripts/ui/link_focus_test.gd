@@ -372,6 +372,14 @@ func _hunt(monster: int) -> Vector2:
 	return _horde._pos[i]
 
 
+# Deep Dive e Hall of Mirrors vanno sul banco del martin pescatore: qui se ne finge uno, attorno a un nemico.
+func _shoal(monster: int) -> Vector2:
+	var at: Vector2 = _horde._pos[_rng.randi_range(0, _horde._count - 1)]
+	_squad._shoal._at[monster] = at
+	await _frames(2)
+	return at
+
+
 # Lion's Tooth vuole un dente di leone: uno finto, dove sta chi la usa.
 func _plant(move: TechniqueData, at: Vector2) -> void:
 	if move.picks != TechniqueData.Picks.AROUND_FLOWERS or move.effect != TechniqueData.Effect.SCATTER:
@@ -419,6 +427,9 @@ func _check_every_move() -> void:
 			target = await _set_fire(0)
 		if move.seeks_prey:
 			target = await _hunt(tried % 4)
+		_squad._shoal._at.clear()
+		if move.seeks_shoal:
+			target = await _shoal(tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)
@@ -428,14 +439,14 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check((tried == 148 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check((tried == 156 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.
 func _check_random_queues() -> void:
 	# Senza Heatseeker: in mezzo a una coda va dove le mosse prima hanno acceso il fuoco, e mirando non si sa ancora.
-	# Senza Crunch Time: va sulla preda, che le mosse prima possono spostare o far cadere.
-	var pool: Array[TechniqueData] = _catalog().filter(func(move: TechniqueData) -> bool: return (move.character == null or move.character.id != TRAIT.PIVOT) and move.seeks_burning <= 0.0 and not move.seeks_prey)
+	# Senza Crunch Time: va sulla preda, che le mosse prima possono spostare o far cadere. Lo stesso chi va sul banco.
+	var pool: Array[TechniqueData] = _catalog().filter(func(move: TechniqueData) -> bool: return (move.character == null or move.character.id != TRAIT.PIVOT) and move.seeks_burning <= 0.0 and not move.goes_to_eye())
 	var wrong: Array = []
 	var ran: int = 0
 	var broke: int = 0
@@ -673,6 +684,10 @@ func _check_every_pull() -> void:
 			await _set_fire(0)
 		if move.seeks_prey:
 			await _hunt(1)
+		_squad._shoal._at.clear()
+		if move.seeks_shoal:
+			_squad._shoal._at[1] = home + Vector2(1.0, 0.0)
+			await _frames(2)
 		_plant(move, home)
 		await _line_up([[FLARE, home + Vector2(1.0, 0.0)], [move, home + Vector2(1.0, 0.0)], [BALL, home + Vector2(1.0, 0.0)]])
 		await _fire(3)

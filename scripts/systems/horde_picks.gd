@@ -25,6 +25,10 @@ var prints: Array[PrintMark] = []
 ## Chi sta in due getti prende questa parte in più per ognuno dopo il primo.
 const AGAIN: float = 0.5
 var _blows: Dictionary[int, AttackInfo] = {}
+## QUILLED: quanto più male per aculeo, quante volte tanto su chi ne ha di più, e chi è.
+var quill_bonus: float = 0.0
+var quill_first: float = 1.0
+var _fullest: int = -1
 
 
 static func of(move: TechniqueData) -> HordePicks:
@@ -37,6 +41,8 @@ static func of(move: TechniqueData) -> HordePicks:
 	picks.reach = move.radius
 	picks.bite = move.hit_radius
 	picks.prints = move.prints
+	picks.quill_bonus = move.quill_bonus
+	picks.quill_first = move.quill_first
 	picks.balloon = move if move.effect == TechniqueData.Effect.BALLOON else null
 	return picks
 
@@ -104,10 +110,24 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 					_bites[i] = _bites.get(i, 0) + 1
 					out[i] = true
 		return out
+	if kind == TechniqueData.Picks.QUILLED:
+		_bites.clear()
+		_blows.clear()
+		_fullest = horde._quills.fullest()
+		for i: int in horde._count if _fullest >= 0 else 0:
+			if horde._hp[i] > 0.0 and horde._quills.counts[i] > 0:
+				_bites[i] = horde._quills.counts[i]
+				out[i] = true
+		return out
 	var found: Array[Vector2] = []
 	for i: int in horde._count:
 		var far: float = horde._pos[i].distance_to(center)
-		if horde._hp[i] > 0.0 and far - horde._radius[i] <= reach:
+		if horde._hp[i] <= 0.0:
+			continue
+		if kind == TechniqueData.Picks.DAZZLED and horde._wiles.ways[i] == HordeWiles.Way.DAZZLED:
+			# Gli abbagliati prima di tutti, anche i più lontani.
+			found.append(Vector2(far - 1000.0, i))
+		elif far - horde._radius[i] <= reach:
 			found.append(Vector2(far, i))
 	found.sort()
 	if kind == TechniqueData.Picks.FAR_FROM_TAMER:
@@ -140,6 +160,16 @@ func spots(horde: Horde, picked: Dictionary[int, bool]) -> PackedVector2Array:
 ## Il colpo che prende il nemico i: tanti morsi insieme fanno un colpo solo, più forte.
 func blow_on(i: int, attack: AttackInfo) -> AttackInfo:
 	var taken: int = _bites.get(i, 1)
+	if kind == TechniqueData.Picks.QUILLED:
+		var first: bool = i == _fullest
+		var key: int = -taken if first else taken
+		if not _blows.has(key):
+			_blows[key] = attack.with_damage(attack.damage * (1.0 + quill_bonus * taken) * (quill_first if first else 1.0))
+			_blows[key].technique = attack.technique
+			_blows[key].launch = attack.launch
+			_blows[key].can_react = attack.can_react
+			_blows[key].twist = attack.twist
+		return _blows[key]
 	if taken <= 1:
 		return attack
 	if not _blows.has(taken):

@@ -343,6 +343,7 @@ func rescued(fighter: int) -> void:
 
 ## Il mostro sta uscendo: se era lui il protetto, si torna al domatore.
 func leaving(fighter: int) -> void:
+	duel._wiles.leaving(fighter)
 	if _guarded == duel._setup.fighters[fighter]:
 		_guarded = null
 
@@ -405,6 +406,7 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 	_elements.append(element)
 	if choice > 0 and choice <= who.moves.size():
 		_move_made(fighter, element)
+	duel._wiles.action_done(fighter, choice)
 	_dye_all()
 	if _next != null and _next.author != who:
 		_next = null
@@ -721,6 +723,7 @@ func rose() -> void:
 
 ## Il mostro ha spinto il boss: coi rovi cresciuti di un compagno resta impigliato.
 func pushed(fighter: int) -> void:
+	duel._wiles.pushed(fighter)
 	for i: int in duel._setup.fighters.size():
 		if i == fighter or not has(i, Effect.DEEP_ROOTS) or duel._lines.value(i) < of(i).duel_count or duel._moves.next_cut >= of(i).duel_amount:
 			continue
@@ -733,6 +736,16 @@ func pushed(fighter: int) -> void:
 				or _openings.any(func(opening: Opening) -> bool: return opening.author == duel._setup.fighters[i] and opening.data == of(i).duel_opening):
 			continue
 		_open(i)
+
+
+## La passiva di fighter lo tiene già aperto in questo giro.
+func leaves_open(fighter: int) -> bool:
+	return _openings.any(func(opening: Opening) -> bool: return opening.author == duel._setup.fighters[fighter] and opening.data == of(fighter).duel_opening)
+
+
+## In questo attacco un colpo del boss è arrivato sul mostro.
+func was_struck(fighter: int) -> bool:
+	return _of(fighter).struck
 
 
 # Il boss resta nello stato comune della passiva di fighter fino a fine giro.
@@ -1176,6 +1189,7 @@ func mate_fell(who: int) -> void:
 
 
 func attack_begins() -> void:
+	duel._wiles.attack_begins()
 	_hurt = PackedInt32Array()
 	_eaten = false
 	_tamer_struck = false
@@ -1648,6 +1662,7 @@ func is_tamer_struck() -> bool:
 
 # L'attacco è finito: quello che le passive dei quattro lasciano al boss.
 func _group_five_after() -> void:
+	duel._wiles.attack_over()
 	for i: int in duel._setup.fighters.size():
 		var about: Memory = _of(i)
 		if duel.is_over():
@@ -1826,6 +1841,9 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var more: String = _group_five_text(fighter, choice, data if is_move else null)
 	if not more.is_empty():
 		out.append(more)
+	var wily: String = duel._wiles.text(fighter, data if is_move else null, hits)
+	if not wily.is_empty():
+		out.append(wily)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1857,6 +1875,8 @@ func tell_tags() -> void:
 			out[i + 1] = "in agguato"
 		elif is_baked(i):
 			out[i + 1] = "cotto"
+		elif duel._wiles.tag(i) != "":
+			out[i + 1] = duel._wiles.tag(i)
 		elif duel._lines.holds_help(i):
 			out[i + 1] = "collare aperto"
 		elif _of(i).encore and has(i, Effect.SECOND_HALF):

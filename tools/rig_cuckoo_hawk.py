@@ -98,6 +98,8 @@ def clips(r, bones, picture):
        head="0:0 1.9:0 1.97:11 2.5:12 2.58:-6 3.3:-4 3.7:0 5.0:0", jaw="0:-6 1.0:-22 2.5:-24 2.6:12 3.1:8 3.4:-22 4.6:-20 5.0:-6", open="0:-.12 .4:.1 .9:-.2 1.4:.06 2.0:-.6 2.5:-.75 2.64:1.12 3.3:1.0 3.9:-.5 4.5:-.3 5.0:-.12", late=0.022, stir="0:0 2.6:0 2.7:2.5 3.2:1.2 3.4:0 5.0:0", lid="0:.1 1.0:.1 1.06:1 1.12:1 1.2:.1 1.95:.45 2.5:.45 2.58:0 3.3:0 3.8:.7 4.4:.5 5.0:.1")
     # Cammina: nuota nell'aria come una medusa: il collare si apre mentre le ali salgono e si strizza a ogni remata.
     do("cammina", 1.7, loop=True, x="0:-2 .4:4 .9:0 1.7:-2", y="0:-4 .35:-6 .65:8 1.0:5 1.7:-4", roll="0:4 .35:0 .65:12 1.1:8 1.7:4", down="0:0 .24:.06 .62:1.8 .8:1.7 1.2:.2 1.5:0 1.7:0", swing="0:4 .3:10 .62:-6 .9:-10 1.4:0 1.7:4", fan="0:2 .3:-4 .6:9 .95:-4 1.7:2", rudder="0:4 .4:12 .7:-10 1.1:-4 1.7:4", tail="0:10 .4:2 .75:26 1.2:18 1.7:10", tuck="0:34 .7:58 1.7:34", neck="0:-4 .65:-10 1.7:-4", head="0:-2 .35:3 .65:-5 1.1:-3 1.7:-2", jaw=-22.0, open="0:.35 .28:.75 .62:-.8 .9:-.7 1.3:0 1.7:.35", late=0.012, lid=0.18, lag=0.022)
+    # Incede: da élite: la sfilata. Il collare resta un fiore tutto aperto e fa la ruota a onde; le ali scendono piano a mantello, la testa punta prima uno e poi l'altro.
+    do("incede", 1.6, loop=True, x=wave(2.5, 0.0, 1), y="0:-3 .4:-6 .8:6 1.2:2 1.6:-3", roll="0:-7 .5:-3 .9:-9 1.6:-7", down="0:.1 .3:.2 .7:1.35 .95:1.2 1.3:.3 1.6:.1", swing="0:6 .35:12 .7:-2 1.0:-6 1.6:6", fan="0:8 .4:4 .8:12 1.2:9 1.6:8", rudder=wave(6.0, 0.2, 1, 8.0), tail="0:4 .45:-6 .95:14 1.6:4", tuck=30.0, neck=wave(3.0, 0.1, 1, 6.0), head=wave(5.0, 0.35, 1, 3.0), jaw=-14.0, open="0:.8 .25:1 .55:.78 .8:1 1.1:.8 1.35:1 1.6:.8", late=0.02, lid=0.3, lag=0.022)
     # Corre: chiude tutto, si stende e rema fondo: due colpi e una scivolata, la coda dietro come uno strascico.
     do("corre", 1.0, loop=True, x="0:0 .28:5 .55:0 .75:4 1.0:0", y="0:-3 .13:-6 .27:6 .42:0 .56:9 .78:4 1.0:-3", roll="0:20 .14:15 .28:26 .42:19 .56:28 .8:23 1.0:20", down="0:0 .06:0 .24:1.75 .36:.1 .42:0 .57:1.75 .74:.4 .92:0 1.0:0", swing="0:-6 .06:4 .24:-14 .4:2 .57:-16 .78:-20 1.0:-6", fan="0:2 .22:11 .36:-5 .55:11 .74:0 1.0:2", rudder="0:-4 .28:-10 .44:0 .6:-10 .85:4 1.0:-4", tail="0:42 .16:34 .32:56 .46:42 .62:58 .85:50 1.0:42", tuck=66.0, neck="0:-6 .28:-11 .42:-6 .56:-12 1.0:-6", head="0:-13 .14:-8 .28:-16 .42:-12 .56:-18 .8:-14 1.0:-13", jaw=-24.0, open="0:-.7 .14:-.45 .28:-1 .42:-.6 .56:-1 .8:-.85 1.0:-.7", late=0.004, lid=0.25)
     # Galoppa: una freccia: ali a meta', punte che frullano, collare sparito.
@@ -188,4 +190,5 @@ def clips(r, bones, picture):
             last = hang(clip, bones, chain, start=ends.get(chain) if title == "si_rialza" else None, target=curve(s, droop, loop) if droop else None, end=title != "cade", speed=late)
             if title == "cade":
                 ends[chain] = last
-    return stride(made, cammina=110.0, corre=230.0, galoppa=170.0)
+    made["teme"]["slow"] = (0.5, ["lid_near", "neck", "head", "fan", "wa", "wb", "wfa", *NEAR, *FAR])     # testa e ali vengono da lontano: arrivano piano, senza scatto
+    return stride(made, cammina=110.0, incede=236.0, corre=230.0, galoppa=170.0)

@@ -379,7 +379,7 @@ Sceglie il più debole e ci piomba sopra: è un cacciatore.
 
 #### Martin pescatore
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 150 nemici presi nel banco solo dal disegno
 
 Un martin pescatore aspetta, poi si tuffa una volta sola.
 
@@ -669,13 +669,13 @@ Li lascia cadere mentre vola: è quello che fa sempre con le sue prede.
 
 #### Martin pescatore
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 Scuote le ali, e le piume d’acciaio restano piantate a terra.
 
 #### Istrice
 
-Sì, dallo stadio 2 solo dal disegno
+Sì, dall’inizio solo dal disegno
 
 Gli istrici veri perdono gli aculei dove passano. I suoi sono d’acciaio.
 
@@ -1118,7 +1118,7 @@ I cubi gli si staccano di dosso e gli si piantano attorno.
 
 #### Istrice
 
-Sì, dallo stadio 2 solo dal disegno
+Sì, dall’inizio solo dal disegno
 
 Si chiude e drizza tutto. È lui, in grande.
 

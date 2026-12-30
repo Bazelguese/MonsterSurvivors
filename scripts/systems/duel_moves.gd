@@ -11,7 +11,7 @@ extends RefCounted
 const Kind = DuelMoveEffect.Kind
 const When = DuelMoveBonus.When
 ## Gli effetti che crescono con l'Affinità di chi li fa.
-const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE, Kind.STEP_IN, Kind.CAST, Kind.RALLY]
+const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE, Kind.STEP_IN, Kind.CAST, Kind.RALLY, Kind.MIRRORS]
 ## Lo stato del boss di cui parla una condizione (solo quelli che si consumano).
 const STATE_OF: Dictionary = {
 	When.BURN: TypeData.ElementState.BURN,
@@ -107,6 +107,8 @@ class Launch:
 	var fruit: float = 0.0
 	## Follow the Leader di un compagno: quante volte vale (1 = niente).
 	var rally: float = 1.0
+	## Il segno d'Acqua c'era già (Acqua vera).
+	var wet: bool = false
 	## La breccia di un compagno: il colpo vale come su una debolezza.
 	var breach: bool = false
 	## Gli effetti che ci sono: quelli con una condizione solo se era vera al lancio.
@@ -313,6 +315,7 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.fruit = duel._fruits.move_bonus(fighter) if takes_boosts(data) else 0.0
 	launch.rally = rally_bonus(fighter) if takes_boosts(data) else 1.0
 	launch.breach = duel._passives.breaches(fighter, data)
+	launch.wet = duel._wiles.is_wet()
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
 	launch.big_game = launch.spent > 0 and duel._passives.is_big_game(fighter, data)
@@ -391,7 +394,7 @@ func _spend_notches(fighter: int, data: DuelMoveData, launch: Launch) -> void:
 		return
 	if data.notch_keeps:
 		return
-	lines.spend(fighter, launch.spent)
+	lines.spend(fighter, launch.spent - duel._wiles.water_kept(fighter, data, launch.spent, launch.wet))
 	lines.end_over(fighter)
 	if lines.value(fighter) == 0:
 		duel._passives.emptied(fighter)
@@ -546,6 +549,8 @@ func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: Typ
 	if not opened and data.opened_by != TypeData.ElementState.NONE:
 		parts.append("%s se è %s" % [gain, DuelStates.NAMES[data.opened_by]])
 	for bonus: DuelMoveBonus in data.bonuses:
+		if bonus.always:
+			continue
 		var number: int = count_of(bonus, fighter, element)
 		if bonus.only_tells():
 			parts.append(bonus.text_on.format({"n": number}) if number >= bonus.at_least else bonus.text_off)
@@ -660,7 +665,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		if launch.opened:
 			multiplier += duel.config.closing_bonus * launch.reach + duel._class.partner_step() * launch.partners
 		_forecast_opened(cast, data, fighter, element, launch, parts)
-		own_conditions = []
+		own_conditions = data.bonuses.filter(func(bonus: DuelMoveBonus) -> bool: return bonus.always)
 	var before: int = parts.size()
 	for bonus: DuelMoveBonus in own_conditions:
 		var number: int = count_of(bonus, fighter, element)
@@ -729,6 +734,8 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		parts.append("%s: %s" % [rally.move.display_name if rally != null else "tutti addosso", ClassData.percent(launch.rally - 1.0)])
 	if launch.breach and cast.strikes:
 		parts.append("breccia: come su una debolezza")
+	if cast.strikes and not data.delayed:
+		parts.append_array(duel._wiles.extras(fighter, element))
 	if launch.honed:
 		parts.append("affilato: la resistenza non conta")
 	if launch.torch != null:
@@ -834,6 +841,9 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 				out["nectar"] = roundi(effect.amount * affinity * 100.0)
 			Kind.WEAKEN, Kind.LATCH:
 				out["cut"] = roundi(DuelStats.firm(effect.amount, affinity) * 100.0)
+				out["weaken"] = out["cut"]
+			Kind.MIRRORS:
+				out["mirror"] = roundi(effect.amount * affinity * 100.0)
 			Kind.KINDLE:
 				out["layers"] = kindled(fighter, data)
 				out["omens"] = lines.value(fighter)
@@ -969,7 +979,7 @@ func is_hooked() -> bool:
 func things_on_boss() -> int:
 	var total: int = duel._lingers.size()
 	for item: Placed in placed:
-		if item.kind == Kind.LINGER or item.kind == Kind.TRAP or item.kind == Kind.HIT_TOLL or item.kind == Kind.CREATURES or item.kind == Kind.FLOOD:
+		if item.kind == Kind.LINGER or item.kind == Kind.TRAP or item.kind == Kind.HIT_TOLL or item.kind == Kind.CREATURES or item.kind == Kind.FLOOD or item.kind == Kind.MIRRORS:
 			total += 1
 	return total + int(flowers > 0) + _line_ticks().size() + duel._reactions.things.size()
 
@@ -978,7 +988,7 @@ func things_on_boss() -> int:
 func distinct_things() -> int:
 	var seen: Dictionary[String, bool] = {}
 	for item: Placed in placed:
-		if item.kind in [Kind.LINGER, Kind.TRAP, Kind.HIT_TOLL, Kind.CREATURES, Kind.BARRIER, Kind.FLOOD]:
+		if item.kind in [Kind.LINGER, Kind.TRAP, Kind.HIT_TOLL, Kind.CREATURES, Kind.BARRIER, Kind.FLOOD, Kind.MIRRORS]:
 			seen[item.move.display_name] = true
 	return seen.size() + int(flowers > 0) + _line_ticks().size() + duel._reactions.things.size()
 
@@ -1307,6 +1317,12 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 	_stagger(matchup, cast.push, corrupts, launch.notches)
 	if duel.is_over():
 		return
+	if cast.damage > 0:
+		duel._wiles.smash(fighter, matchup)
+	if not returned:
+		duel._wiles.move_struck(fighter, element, cast.damage)
+	if duel.is_over():
+		return
 	if cast.push > 0 and matchup >= 0:
 		duel._passives.pushed(fighter)
 	if launch.burns and not (data.leaves_state and state == TypeData.ElementState.BURN):
@@ -1560,6 +1576,16 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 		Kind.STEP_IN:
 			placed = placed.filter(func(item: Placed) -> bool: return item.kind != Kind.STEP_IN or item.owner != fighter)
 			placed.append(_place(effect, fighter, choice))
+		Kind.MIRRORS:
+			for old: Placed in _of_kind(Kind.MIRRORS):
+				if old.author == duel._setup.fighters[fighter]:
+					placed.erase(old)
+			var hall: Placed = _place(effect, fighter, choice)
+			hall.life = effect.amount * power
+			placed.append(hall)
+		Kind.WEAKEN when effect.turns > 0:
+			# Vale per tutto il suo turno, non per un attacco solo.
+			duel._wiles.turn_cut = maxf(duel._wiles.turn_cut, DuelStats.firm(effect.amount, power))
 		Kind.WEAKEN:
 			next_cut = maxf(next_cut, DuelStats.firm(effect.amount, power))
 		Kind.SHIELD:
@@ -2397,6 +2423,7 @@ func end_boss_turn(attacked: bool) -> void:
 	raging.clear()
 	attack_cut = 0.0
 	duel._interlocks.end_boss_turn(attacked)
+	duel._wiles.end_boss_turn(attacked)
 	if attacked:
 		latched.clear()
 		duel._help.end_brief_soaks()
@@ -2409,7 +2436,7 @@ func end_boss_turn(attacked: bool) -> void:
 			Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE, Kind.GUARD:
 				if attacked and not item.effect.one_attack:
 					_spend_turn(item)
-			Kind.FLOOD:
+			Kind.FLOOD, Kind.MIRRORS:
 				_spend_turn(item)
 			Kind.TRAP:
 				if item.effect.turns > 0:
@@ -2444,6 +2471,8 @@ func waiting() -> PackedStringArray:
 				out.append(("%s: il segno torna ×%d (%d)" % [title, item.count, item.turns]) if item.count > 0 else "%s (%d)" % [title, item.turns])
 			Kind.RETURN when item.grows:
 				out.append("%s ×%d: germogliano al prossimo turno" % [title, item.count])
+			Kind.MIRRORS:
+				out.append("%s: le mosse dei compagni rimbalzano al %d%% (%d)" % [title, roundi(item.life * 100.0), item.turns])
 			Kind.LINGER, Kind.RETURN, Kind.HEAL_LATER:
 				out.append("%s (%d)" % [title, item.turns])
 			Kind.CREATURES:
@@ -2470,6 +2499,7 @@ func waiting() -> PackedStringArray:
 	if is_hooked():
 		out.append("all'amo")
 	out.append_array(duel._fruits.waiting())
+	out.append_array(duel._wiles.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

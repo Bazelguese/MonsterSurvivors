@@ -34,9 +34,13 @@
 [ext_resource type="Resource" path="res://data/monsters/pescepalla.tres" id="pescepalla"]
 [ext_resource type="Resource" path="res://data/monsters/upupa.tres" id="upupa"]
 [ext_resource type="Resource" path="res://data/monsters/formica.tres" id="formica"]
+[ext_resource type="Resource" path="res://data/monsters/cuculo.tres" id="cuculo"]
+[ext_resource type="Resource" path="res://data/monsters/martin.tres" id="martin"]
+[ext_resource type="Resource" path="res://data/monsters/istrice.tres" id="istrice"]
+[ext_resource type="Resource" path="res://data/monsters/lucciola.tres" id="lucciola"]
 
 [resource]
 script = ExtResource("1")
-monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl"), ExtResource("cavalluccio"), ExtResource("cervo"), ExtResource("scoiattolo"), ExtResource("clamidosauro"), ExtResource("elefante"), ExtResource("pescepalla"), ExtResource("upupa"), ExtResource("formica")])
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl"), ExtResource("cavalluccio"), ExtResource("cervo"), ExtResource("scoiattolo"), ExtResource("clamidosauro"), ExtResource("elefante"), ExtResource("pescepalla"), ExtResource("upupa"), ExtResource("formica"), ExtResource("cuculo"), ExtResource("martin"), ExtResource("istrice"), ExtResource("lucciola")])
 squad_size = 3
 classes = Array[ExtResource("20")]([ExtResource("21"), ExtResource("22"), ExtResource("23")])

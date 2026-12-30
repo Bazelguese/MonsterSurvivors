@@ -234,13 +234,13 @@ Sì, dall’inizio come nella bozza
 
 #### Cuculo
 
-Sì, dall’inizio solo dal disegno
+Sì, dopo 100 nemici ingannati solo dal disegno
 
 È un copione: vive facendosi passare per un altro.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 Le lucciole si rispondono: una lampeggia, e le altre la imitano.
 
@@ -836,7 +836,7 @@ Un pipistrello solo non esiste: c’è sempre lo sciame.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 120 nemici abbagliati solo dal disegno
 
 Accende tante piccole luci attorno a sé. Nessuna è una lucciola.
 

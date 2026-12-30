@@ -30,7 +30,16 @@ extends Resource
 ## ASH: un mucchietto dove cade chi stava bruciando; dopo hold_seconds il vento lo porta via (upupa).
 ## SCENT: un punto per ogni colpo di un compagno sulla preda, che è un élite entro radius da lui o chi
 ## ha più vita entro reach. Se la preda resta lontana per hold_seconds ne sceglie un'altra (formica).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT }
+## NEST: quanti nemici sta ingannando. Chi gli passa entro radius si ferma a imboccarlo per hold_seconds,
+## poi per seconds_each non ci ricasca; più di così solo con una mossa (cuculo).
+## SHOAL: il banco, cioè quanti nemici ci sono nel cerchio più fitto attorno al domatore, largo radii
+## (stadio per stadio) e lontano al più reach; ne servono crowd. I suoi colpi lì dentro fanno crowd_damage
+## in più a nemico, fino a crowd_damage_most (martin pescatore).
+## QUILLS: gli aculei piantati in tutto il campo: uno a chi lo tocca (entro radius), al più ogni
+## seconds_each per nemico; un colpo base su un élite ne lascia uno ogni hold_seconds. Uno ne tiene
+## al più per_enemy, un élite per_elite, e ognuno punge i vicini di weight_damage dell'attacco base (istrice).
+## BLINK: la luce, accesa (1) o spenta (0). Cambia da sola ogni seconds_each (lucciola).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -75,6 +84,22 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 ## SCENT: fin dove può essere la preda, se non è un élite.
 @export var reach: float = 0.0
 
+## Come si legge una riserva che c'è o non c'è ("accesa", "spenta"; vuoto = "aperto", "chiuso").
+@export var on_text: String = ""
+@export var off_text: String = ""
+## Si legge solo quanti sono, senza il massimo ("34").
+@export var counts_only: bool = false
+## NEST: quanto dura l'inganno di un élite, che ci casca solo con Big Mouth.
+@export var elite_seconds: float = 0.0
+## SHOAL: quanto è largo il banco a ogni stadio, quanto vale un élite, e il danno in più.
+@export var radii: PackedFloat32Array = PackedFloat32Array()
+@export var elite_worth: int = 1
+@export var crowd_damage: float = 0.0
+@export var crowd_damage_most: float = 0.0
+## QUILLS: quanti aculei tiene un nemico, e quanti un élite.
+@export var per_enemy: int = 0
+@export var per_elite: int = 0
+
 @export_group("Il collare")
 @export var crowd: int = 0
 ## Aperto, il cono dell'attacco base è tante volte più largo, e spinge di tanto.
@@ -115,6 +140,19 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 
 func maximum_at(stage: int) -> int:
 	return maximums[clampi(stage, 0, maximums.size() - 1)] if not maximums.is_empty() else 0
+
+
+func radius_at(stage: int) -> float:
+	return radii[clampi(stage, 0, radii.size() - 1)] if not radii.is_empty() else radius
+
+
+## Come si legge questa riserva: "7/10", "34", "accesa".
+func told(value: float, maximum: float) -> String:
+	if on_text != "":
+		return on_text if value > 0.5 else off_text
+	if counts_only:
+		return "%d" % floori(value + 0.001)
+	return text(value, maximum)
 
 
 ## Quanto ce n'è, da leggere: "7/10".

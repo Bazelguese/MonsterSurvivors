@@ -84,6 +84,13 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.PRINTS_TAKEN: "Impronte prese",
 	StageData.Feat.ASH_LEFT: "Mucchietti di cenere",
 	StageData.Feat.PREY_FELLED: "Prede cadute",
+	StageData.Feat.FOOLED: "Nemici ingannati",
+	StageData.Feat.FOOLED_LOUD: "Ingannati con Big Mouth",
+	StageData.Feat.SHOALS_HIT: "Tuffi in un banco da 15",
+	StageData.Feat.QUILLS_PLANTED: "Aculei piantati",
+	StageData.Feat.PINCUSHIONS: "Nemici con 5 aculei",
+	StageData.Feat.DAZZLED_LIT: "Abbagliati con la luce accesa",
+	StageData.Feat.DAZZLED: "Nemici abbagliati",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di

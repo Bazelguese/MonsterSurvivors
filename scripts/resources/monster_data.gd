@@ -87,7 +87,9 @@ const STAT_EFFECTS: PackedStringArray = [
 ## base_attack_bounces (scoiattolo, Scintilla).
 ## LOB: una palla lanciata in alto, che cade sul nemico più vicino dopo base_attack_flight secondi e
 ## prende chi gli sta attorno (elefante). EMBER: una favilla che vola e scoppia sul più vicino (upupa).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER }
+## FLASH: una scintilla sul nemico più vicino; a riserva piena (la luce accesa) prende anche chi gli sta
+## attaccato, entro base_attack_radius (lucciola, Lampo).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -657,6 +659,11 @@ func body_parts_at(stage: int) -> Array[BodyPartData]:
 	if not stages.is_empty():
 		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].body_parts)
 	return list
+
+
+## Se allo stadio stage ha quella parte del corpo.
+func has_body_part(stage: int, part: TechniqueData.BodyPart) -> bool:
+	return body_parts_at(stage).any(func(item: BodyPartData) -> bool: return item.part == part)
 
 
 ## L'elemento della parte del corpo part allo stadio stage (0 = il primo):

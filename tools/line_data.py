@@ -668,6 +668,125 @@ LINES = {
         enemies=("Formica corrotta", ["body/chomp", "nature/flytrap"]),
         eyes=[[(0.350, 0.630, 0.042), (0.122, 0.625, 0.028)], [(0.470, 0.665, 0.034)], [(0.452, 0.392, 0.026)]],
     ),
+    "cuculo": dict(
+        name="Cuculo",
+        elements=("corruption", "air"),
+        second_from=3,
+        role="I nemici lo prendono per un pulcino e si fermano a imboccarlo",
+        pitch="chi gli passa vicino si ferma e non attacca più; da grande li butta fuori dal nido, addosso agli altri.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=7.0, base_attack_kind="CONE", base_damage=3.0, base_attack_interval=1.3, base_attack_range=2.4, base_attack_angle_degrees=80.0,
+                 walk_stop_distance=0.8,
+                 power=2, attack_speed=1, cooldown=3, area=3, reach=1, movement=2, life=5, defense=2, magic_defense=2, growth_main_a=6, growth_main_b=3),
+        gauge=dict(display_name="Ingannati", unit="ingannato", fill="NEST", maximums=(3, 5, 8), hold_seconds=4.0, seconds_each=8.0, radius=2.0, elite_seconds=1.5),
+        attack_sheet="maw_snap",
+        stages=[
+            dict(name="Boccucù", face=(0, 4, 168, 150), size=1.1, saddle=(0.68, 0.43), behavior="WALK_TO_HORDE",
+                 parts=[("VOICE", 0)], signatures=[("signatures/big_mouth", "Big Mouth")]),
+            dict(name="Scroccucù", face=(0, 30, 142, 126), size=1.8, saddle=(0.52, 0.50), behavior="WALK_TO_HORDE",
+                 parts=[("VOICE", 0), ("WINGS", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="FOOLED", evolution_count=60, fallback_level=6)),
+            dict(name="Falcucù", face=(4, 74, 150, 118), size=2.7, saddle=(0.56, 0.52), behavior="WALK_TO_HORDE", floats=True,
+                 parts=[("VOICE", 0), ("WINGS", 1)], signatures=[("signatures/empty_nest", "Empty Nest")],
+                 when=dict(evolution="FEAT", evolution_feat="FOOLED_LOUD", evolution_count=200, fallback_level=12)),
+        ],
+        start=["body/shriek", "corruption/miasma", "corruption/wither", "corruption/bloodlust"],
+        levels=[("corruption/scapegoat", 4), ("air/sirocco", 13, 3), ("air/wind_shear", 14, 3)],
+        late=[("body/wing_buffet", 2), ("air/headwind", 3), ("air/slipstream", 3), ("body/feather_dart", 3)],
+        goals=[("corruption/contagion", "FOOLED", 100, "nemici ingannati")],
+        duel=dict(display_name="inganno", gain_others_attacked=1, gain_defending=1, moves=[("signatures/big_mouth", 2)]),
+        enemies=("Cuculo corrotto", ["corruption/miasma", "corruption/contagion"]),
+        eyes=[[(0.422, 0.155, 0.038)], [(0.250, 0.205, 0.030)], [(0.302, 0.378, 0.026)]],
+    ),
+    "martin": dict(
+        name="Martin pescatore",
+        elements=("air", "metal"),
+        second_from=3,
+        role="Cerca il banco più fitto di nemici, e ci si tuffa",
+        pitch="un cerchio d'acqua a terra mostra il banco: più nemici ci sono dentro, più i suoi colpi fanno male.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=16.0, base_attack_kind="JET", base_damage=7.0, base_attack_interval=1.9, base_attack_range=11.0, base_attack_width=0.7,
+                 replant_interval=6.0,
+                 power=4, attack_speed=2, cooldown=2, area=2, reach=4, movement=4, life=2, defense=1, magic_defense=1, growth_main_a=0, growth_main_b=4),
+        gauge=dict(display_name="Banco", unit="nemico", fill="SHOAL", maximums=(20, 20, 20), crowd=5, radii=(2.0, 2.5, 3.0), reach=14.0, elite_worth=5, crowd_damage=0.03, crowd_damage_most=0.6),
+        attack_sheet="air_lance",
+        stages=[
+            dict(name="Aghetto", face=(92, 0, 160, 118), size=1.3, saddle=(0.68, 0.62), behavior="PLANT",
+                 parts=[("BEAK", 0), ("VOICE", 0)], signatures=[("signatures/deep_dive", "Deep Dive")]),
+            dict(name="Tuffardo", face=(36, 78, 132, 98), size=1.9, saddle=(0.60, 0.70), behavior="PLANT", floats=True,
+                 parts=[("BEAK", 0), ("VOICE", 0), ("WINGS", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="TECHNIQUE_STRIKES", evolution_count=80, feat_technique="signatures/deep_dive", fallback_level=6)),
+            dict(name="Specchiardo", face=(56, 0, 136, 104), size=2.6, saddle=(0.60, 0.45), behavior="PLANT",
+                 parts=[("BEAK", 0), ("VOICE", 0), ("WINGS", 1)], signatures=[("signatures/hall_of_mirrors", "Hall of Mirrors")],
+                 when=dict(evolution="FEAT", evolution_feat="SHOALS_HIT", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/pinpoint", "air/wind_shear", "air/needlestorm"],
+        levels=[("body/shriek", 4), ("body/hit_and_run", 8, 2), ("metal/caltrops", 13, 3), ("metal/whetstone", 14, 3)],
+        late=[("body/feather_dart", 2), ("air/slipstream", 2), ("metal/can_opener", 3), ("metal/bayonet_charge", 3)],
+        goals=[("metal/coup_de_grace", "SHOAL_CAUGHT", 150, "nemici presi nel banco", {"stage": 3})],
+        duel=dict(display_name="pazienza", gain_resting=2, gain_defending=1, moves=[]),
+        enemies=("Martin pescatore corrotto", ["air/wind_shear", "metal/bayonet_charge"]),
+        eyes=[[(0.612, 0.170, 0.040)], [(0.404, 0.447, 0.030)], [(0.416, 0.172, 0.022)]],
+    ),
+    "istrice": dict(
+        name="Istrice",
+        elements=("metal", "lightning"),
+        second_from=3,
+        role="Pianta aculei nei nemici, e poi li usa per chiamare il fulmine",
+        pitch="chi ha un aculeo addosso punge quelli che gli stanno attaccati; da grande una saetta cade su tutti quelli che ne hanno.",
+        zone="PERIMETER",
+        own=dict(radius=0.55, move_speed=6.0, base_attack_kind="PROJECTILE", base_damage=5.0, base_attack_interval=1.35, side_check_interval=1.5,
+                 power=3, attack_speed=3, cooldown=2, area=2, reach=3, movement=1, life=3, defense=4, magic_defense=1, growth_main_a=7, growth_main_b=0),
+        gauge=dict(display_name="Aculei", unit="aculeo", fill="QUILLS", maximums=(30, 30, 30), counts_only=True, radius=1.0, seconds_each=2.0, hold_seconds=3.0, weight_damage=0.1, per_enemy=5, per_elite=10),
+        attack_sheet="steel_quill",
+        stages=[
+            dict(name="Arruffino", face=(0, 74, 152, 118), size=1.3, saddle=(0.52, 0.38), behavior="PATROL_EDGE",
+                 parts=[("SHELL", 0)], signatures=[("signatures/pins_and_needles", "Pins and Needles")]),
+            dict(name="Spillone", face=(28, 92, 124, 100), size=1.9, saddle=(0.46, 0.46), behavior="PATROL_EDGE",
+                 parts=[("SHELL", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="QUILLS_PLANTED", evolution_count=60, fallback_level=6)),
+            dict(name="Saettistrice", face=(22, 104, 128, 98), size=2.6, saddle=(0.50, 0.48), behavior="PATROL_EDGE",
+                 parts=[("SHELL", 0)], signatures=[("signatures/bolt_from_the_blue", "Bolt from the Blue")],
+                 when=dict(evolution="FEAT", evolution_feat="PINCUSHIONS", evolution_count=20, fallback_level=12)),
+        ],
+        start=["metal/hedgehog", "metal/caltrops"],
+        levels=[("metal/shrapnel", 8, 2), ("lightning/thunderhead", 13, 3), ("lightning/overclock", 14, 3)],
+        late=[("metal/railshot", 2), ("metal/bayonet_charge", 2), ("lightning/static_pulse", 3), ("lightning/skybolt", 3), ("lightning/forked_lightning", 3)],
+        goals=[("lightning/live_wire", "QUILLS_PLANTED", 120, "aculei piantati", {"stage": 3})],
+        duel=dict(display_name="aculei", one_name="aculeo", gain_struck=1, gain_defending=1, moves=[("signatures/pins_and_needles", 2)]),
+        enemies=("Istrice corrotto", ["metal/railshot", "lightning/skybolt"]),
+        eyes=[[(0.222, 0.650, 0.040)], [(0.288, 0.635, 0.032)], [(0.300, 0.637, 0.030), (0.174, 0.645, 0.020)]],
+    ),
+    "lucciola": dict(
+        name="Lucciola",
+        elements=("lightning", "corruption"),
+        second_from=3,
+        role="Si accende e si spegne. Con la luce acceca, col buio caccia",
+        pitch="la luce cambia ogni 4 secondi: Spotlight va meglio accesa, Lights Out va meglio spenta.",
+        zone="AROUND",
+        own=dict(radius=0.45, move_speed=8.0, base_attack_kind="FLASH", base_damage=3.5, base_attack_interval=1.0, base_attack_range=6.0, base_attack_radius=1.1,
+                 guard_distance=2.2, orbit_radius=2.4, hop_seconds=0.28, hop_pause=0.35, hop_slack=1.0, ardor_glow_size=0.85, ardor_glow_strength=0.9,
+                 power=2, attack_speed=3, cooldown=4, area=3, reach=3, movement=2, life=1, defense=1, magic_defense=3, growth_main_a=2, growth_main_b=1),
+        gauge=dict(display_name="Luce", unit="luce", fill="BLINK", maximums=(1, 1, 1), seconds_each=4.0, starts_full=True, on_text="accesa", off_text="spenta"),
+        attack_sheet="lamp_spark",
+        stages=[
+            dict(name="Lumicino", face=(0, 88, 126, 118), size=1.1, saddle=(0.58, 0.34), behavior="HOP_BESIDE", glow=(0.80, 0.64),
+                 parts=[("EYES", 0)], signatures=[("signatures/spotlight", "Spotlight")]),
+            dict(name="Lampetta", face=(6, 92, 112, 116), size=1.7, saddle=(0.40, 0.52), behavior="ORBIT", floats=True, glow=(0.80, 0.68),
+                 parts=[("EYES", 0), ("WINGS", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="DAZZLED_LIT", evolution_count=60, fallback_level=6)),
+            dict(name="Malaluce", face=(36, 4, 112, 122), size=2.6, saddle=(0.52, 0.38), behavior="ORBIT", floats=True, glow=(0.67, 0.80),
+                 parts=[("EYES", 1), ("WINGS", 0), ("CLAWS", 0)], signatures=[("signatures/lights_out", "Lights Out")],
+                 when=dict(evolution="FEAT", evolution_feat="DAZZLED", evolution_count=200, fallback_level=12)),
+        ],
+        start=["lightning/ball_lightning", "lightning/quick_charge"],
+        levels=[("lightning/jump_start", 5), ("lightning/overclock", 8, 2), ("corruption/contagion", 13, 3), ("corruption/scapegoat", 14, 3)],
+        late=[("lightning/flash_step", 2), ("body/flurry", 3), ("body/evil_eye", 3), ("body/eye_beam", 3)],
+        goals=[("corruption/shadow_brood", "DAZZLED", 120, "nemici abbagliati", {"stage": 3})],
+        duel=dict(display_name="luce", maximum=1, starts_full=True, flips=True, full_text="accesa", none_text="spenta", moves=[]),
+        enemies=("Lucciola corrotta", ["lightning/ball_lightning", "corruption/contagion"]),
+        eyes=[[(0.270, 0.628, 0.052), (0.052, 0.592, 0.028)], [(0.248, 0.690, 0.046), (0.068, 0.655, 0.024)], [(0.346, 0.356, 0.036), (0.595, 0.848, 0.060), (0.215, 0.352, 0.022)]],
+    ),
 }
 
 # Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
@@ -759,7 +878,7 @@ def monster_file(file, line):
         if "seeds" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else ('NONE', 'TIPS', 'SPARKS', 'PRINTS').index(v) if k == 'shown_as' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else ('NONE', 'TIPS', 'SPARKS', 'PRINTS').index(v) if k == 'shown_as' else f'ExtResource("{k}")' if k in ('riddles', 'seeds', 'outburst') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else 'PackedFloat32Array(' + ', '.join(map(str, v)) + ')' if k == 'radii' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
@@ -767,6 +886,8 @@ def monster_file(file, line):
                f'face_rect = Rect2({", ".join(map(str, stage["face"]))})', f'sprite = ExtResource("sprite_{k}")',
                f'sprite_size = {stage["size"]}', *(["sprite_faces_right = true"] if stage.get("flipped") else []), f'rig = "res://data/rig/{file}_{k}.tres"',
                f'saddle_point = Vector2({stage["saddle"][0]}, {stage["saddle"][1]})']
+        if "glow" in stage:
+            out.append(f'ardor_glow_point = Vector2({stage["glow"][0]}, {stage["glow"][1]})')
         if not stage.get("carries", True):
             out.append("can_carry = false")
         if stage.get("floats"):

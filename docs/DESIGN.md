@@ -449,7 +449,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 ### Gli altri 28 mostri
 
-*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29), il quinto elefante d'argilla, pesce palla, upupa e formica corazzata ("Sì", 2026-12-29). Le schede sono in `docs/nuovo_sistema/`.*
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29), il quinto elefante d'argilla, pesce palla, upupa e formica corazzata ("Sì", 2026-12-29), il sesto cuculo, martin pescatore, istrice e lucciola ("Sì fai tutto", 2026-12-30). Le schede sono in `docs/nuovo_sistema/`.*
 
 Regole che valgono per tutti:
 
@@ -665,6 +665,20 @@ Vincono quanto gli altri, in due o tre giri in più: tre di loro disturbano più
 
 Vincono quanto gli altri. Due cose da guardare quando si bilancia: elefante, upupa e cavalluccio insieme non perdono quasi mai ma ci mettono il doppio dei giri, perché nessuno dei tre colpisce forte; e Crunch Time a odore pieno, con tutto preparato, una volta ha tolto quasi tutta la vita del boss (di solito fra un terzo e metà).
 
+*Misurato (2026-12-30, sesto gruppo; furetto, medusa e tartaruga nello stesso momento: 93 / 100%, 7,0 giri; colibrì, lemure e furetto, una squadra fragile di prima: 57 / 80%, 5,5 giri):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Martin pescatore, medusa, lucciola | 72 / 95% | 7,8 |
+| Cuculo, istrice, furetto | 67 / 88% | 5,6 |
+| Istrice, cuculo, barracuda | 63 / 85% | 7,0 |
+| Lucciola, istrice, medusa | 37 / 75% | 8,6 |
+| Lucciola, martin pescatore, tartaruga | 25 / 50% | 5,7 |
+| Lucciola, istrice, martin pescatore | 17 / 32% | 5,8 |
+| I quattro insieme (Stratega) | 35 / 82% | 6,5 |
+
+Più fragili del quinto gruppo. Lucciola e martin pescatore sono fra i tre mostri con meno vita e difese di tutti: insieme, senza qualcuno che cura o protegge, cadono prima di finire il boss, anche se fanno tanto danno. Con la medusa vincono quasi sempre. I numeri restano quelli delle schede: si guarda quando si bilancia.
+
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
 
 - **Palla di fango**, l'attacco base: lontana e lenta, cade a parabola su un gruppo.
@@ -701,6 +715,44 @@ Vincono quanto gli altri. Due cose da guardare quando si bilancia: elefante, upu
 - **Crunch Time** (firma, stadio 3, Terra): va sulla preda e la stringe, +15% a punto (nel duello +25% a tacca). Spende tutto l'odore; se la preda cade, la prossima comincia da 3.
 - **Passive:** Breccia (se colpisce una debolezza, la prossima mossa di un compagno su quel nemico vale come debole; nel duello una volta per giro), Nessuno resta indietro (trascina dal domatore il compagno a terra, ogni 30 secondi; nel duello, se resta ferma tutto il giro, rialza un compagno con un quarto della vita, una volta), Uno di noi (nascosta: con 5 di odore i nemici vicini alla preda la mordono; nel duello con 5 tacche il primo attacco del boss finisce su di lui, e poi si riparte da zero).
 - **Evoluzione:** 15 prede abbattute, o livello 6; poi odore pieno 10 volte, o livello 12.
+
+**Il cuculo (Boccucù, Scroccucù, Falcucù; Corruzione, e allo stadio 3 anche Aria; nel gioco dal 2026-12-30).** I nemici lo prendono per il loro pulcino e si fermano a imboccarlo; poi lui li butta fuori dal nido.
+
+- **Boccata**, l'attacco base: chiude il becco di scatto su chi ha davanti, da vicino. Prende anche chi lo sta imboccando.
+- **Inganno**: chi gli passa accanto si ferma e non attacca più nessuno, per 4 secondi; 3, 5 e 8 alla volta secondo lo stadio, con un cuore sopra la testa. Poi per 8 secondi quel nemico non ci ricasca. Gli élite no. Nel duello fino a 5 tacche: una ogni volta che il boss attacca qualcun altro, una quando difende.
+- **Big Mouth** (firma, dallo stadio 1, Corruzione): inganna tutti quelli attorno, anche oltre il massimo e anche gli élite (un secondo e mezzo), e li lascia corrotti. Nessun danno. Nel duello prepara: il boss si china (spiazzato), resta corrotto, due tacche.
+- **Empty Nest** (firma, stadio 3, Aria): una ventata. Ogni ingannato vola via e colpisce chi incontra; il primo che ognuno colpisce va a terra. Nel duello, preparata, un colpo per tacca.
+- **Passive:** Genitori premurosi (con 3 ingannati, il colpo di un élite su di lui lo prendono loro; nel duello, con 3 tacche, il boss che colpisce lui fa metà danno e comincia il giro dopo spiazzato), L'uovo nel nido (in riserva lascia un uovo che i nemici covano 8 secondi, e se rientra prima esce lì; nel duello il prossimo attacco del boss va sull'uovo, mai due turni di fila), Rapace per finta (nascosta: finito l'inganno, il nemico scappa terrorizzato; nel duello, dopo una sua firma, il primo attacco del boss fa metà).
+- **Evoluzione:** 60 nemici ingannati, o livello 6; poi 200 ingannati con Big Mouth, o livello 12.
+
+**Il martin pescatore (Aghetto, Tuffardo, Specchiardo; Aria, e allo stadio 3 anche Metallo; nel gioco dal 2026-12-30).** Cerca il punto dove i nemici sono più fitti, e si tuffa lì.
+
+- **Fiocinata**, l'attacco base: una punta d'aria che trapassa tutta la fila, da lontano e lenta. Mira il banco, non il più vicino.
+- **Banco**: il punto più fitto attorno al domatore, almeno 5 nemici (un élite vale 5), segnato da un cerchio d'acqua. Si sposta solo se un altro mucchio è più grosso di un terzo. I suoi colpi lì dentro fanno il 3% in più per nemico, al massimo 60%. Nel duello è la **pazienza**, fino a 5 tacche: due per ogni giro in cui non agisce, una quando difende.
+- **Deep Dive** (firma, dallo stadio 1, Aria): si tuffa in mezzo al banco, +5% per nemico fino al doppio, pieno per tutti. Senza banco non parte. Nel duello, preparata, spende la pazienza: +25% a tacca.
+- **Hall of Mirrors** (firma, stadio 3, Metallo): specchi attorno al banco per 6 secondi, armatura rotta, i nemici si stringono verso il centro. Ogni mossa di un compagno lì dentro colpisce una seconda volta al 40%. Nel duello per due giri le mosse dei compagni rimbalzano al 30%.
+- **Passive:** Acqua vera (se metà del banco ha il segno d'Acqua, Deep Dive torna subito pronto, una volta per raffica; nel duello tiene metà delle tacche), Contro il ramo (chi colpisce accanto a un muro o a una cosa della squadra va a terra; nel duello, con una cosa in campo, un passo di Squilibrio una volta per giro), Specchietto per le allodole (nascosta: ogni sua mossa lascia una piuma che attira i vicini per 5 secondi; nel duello ogni sua mossa lascia il boss distratto).
+- **Evoluzione:** 80 nemici presi con Deep Dive, o livello 6; poi 10 Deep Dive in un banco da almeno 15, o livello 12.
+
+**L'istrice (Arruffino, Spillone, Saettistrice; Metallo, e allo stadio 3 anche Fulmine; nel gioco dal 2026-12-30).** Pianta aculei nei nemici, e poi li usa per chiamare il fulmine.
+
+- **Spillo**, l'attacco base: un aculeo dritto sul più vicino, da lontano. In un élite resta piantato, al massimo uno ogni 3 secondi.
+- **Aculei**: uno a chi lo tocca (ogni 2 secondi), 5 per nemico e 10 per élite, finché sta in piedi. Una volta al secondo pungono i nemici attaccati a chi li porta: un decimo del suo attacco base l'uno. Nel duello fino a 5 tacche: una se il boss lo colpisce, una quando difende.
+- **Pins and Needles** (firma, dallo stadio 1, Metallo): scuote la schiena e pianta due aculei a tutti quelli vicini (uno allo stadio 1), e rompe l'armatura. Nel duello prepara, due tacche.
+- **Bolt from the Blue** (firma, stadio 3, Fulmine): una saetta su ogni nemico con aculei, dovunque sia, +20% per aculeo; chi ne ha di più prende il doppio. Poi gli aculei spariscono. La mira li unisce con una linea, da chi ne ha di più. Nel duello, preparata, una saetta per tacca.
+- **Passive:** Contropiede (chi colpisce uno scudo dato da lui, o sbatte su Hedgehog, resta sbilanciato, una volta a testa; nel duello, se il suo intervento ferma un colpo, il boss parte spiazzato), Infilzati (chi ha aculei e viene spinto addosso a un altro: fermi tutti e due per 2 secondi; nel duello una tacca quando un compagno sposta il boss, una volta per giro), Attira fulmini (nascosta: una mossa di Fulmine di un compagno colpisce a metà anche chi ha più aculei, e ne consuma uno; nel duello una tacca, una saetta).
+- **Evoluzione:** 60 aculei piantati, o livello 6; poi 20 nemici con 5 aculei, o livello 12.
+
+**La lucciola (Lumicino, Lampetta, Malaluce; Fulmine, e allo stadio 3 anche Corruzione; nel gioco dal 2026-12-30).** Si accende e si spegne: con la luce acceca, col buio caccia.
+
+- **Lampo**, l'attacco base: una scintilla sul più vicino, da mezza distanza. Accesa prende anche chi gli è attaccato.
+- **Lampeggio**: 4 secondi accesa, 4 spenta, col tempo del gioco; la lanterna si accende e si spegne davvero. Nel duello un giro accesa e uno spenta, comincia accesa; non ha tacche.
+- **Spotlight** (firma, dallo stadio 1, Fulmine): un lampo che abbaglia per 4 secondi (un élite 2): non attaccano e vagano piano. Restano carichi. Accesa, il cerchio è largo la metà in più. Nel duello prepara (distratto), e da accesa il boss nel suo turno fa il 25% in meno.
+- **Lights Out** (firma, stadio 3, Corruzione): artigli sugli abbagliati, dovunque siano, e poi sui più vicini: 8 da accesa, 16 da spenta. Restano corrotti. Nel duello 3 colpi da accesa, 6 da spenta.
+- **Passive:** Interruttore (ogni sua mossa rovescia la luce; nel duello, se agisce, il giro dopo la luce resta com'era), Luce amara (un élite che la colpisce accesa non mira più lei né chi le sta accanto per 10 secondi; nel duello il boss non la sceglie per due turni), Falsa luce (nascosta: spegnendosi lascia una luce finta che attira i vicini; nel duello, da spenta, il primo attacco del boss si perde, e il giro dopo resta spenta).
+- **Evoluzione:** 60 nemici abbagliati con la luce accesa, o livello 6; poi 200 abbagliati, o livello 12.
+
+Nel duello sono fatti per aprirsi a vicenda: cuculo e istrice l'uno per l'altro, l'istrice per la lucciola, la lucciola per il martin.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

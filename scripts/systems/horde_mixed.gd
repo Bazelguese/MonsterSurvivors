@@ -317,7 +317,7 @@ func answer(at: Vector2, radius: float, attack: AttackInfo, of_tamer: bool) -> v
 			hit[elite] = true
 	_horde._set_hitter(attack.source, attack.technique)
 	for i: int in hit:
-		if _horde._hp[i] > 0.0 and not _horde._is_defeated_elite(i):
+		if _horde._hp[i] > 0.0 and not _horde._is_defeated_elite(i) and not _horde._had_once(i, attack):
 			_horde._apply_attack_states(i, attack)
 			if attack.knockback > 0.0 and _horde._pin_left[i] <= 0.0:
 				_horde._push_away(i, (_horde._pos[i] - at).normalized(), attack, false)

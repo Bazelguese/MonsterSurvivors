@@ -116,6 +116,10 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.BLOOMS_PICKED,
 	MoveEntry.Goal.ELITE_HITS,
 	MoveEntry.Goal.RALLIES,
+	MoveEntry.Goal.FOOLED,
+	MoveEntry.Goal.SHOAL_CAUGHT,
+	MoveEntry.Goal.QUILLS_PLANTED,
+	MoveEntry.Goal.DAZZLED,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -161,6 +165,10 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.BLOOMS_PICKED: "Fiori colti",
 	MoveEntry.Goal.ELITE_HITS: "Colpi dagli élite",
 	MoveEntry.Goal.RALLIES: "Follow the Leader",
+	MoveEntry.Goal.FOOLED: "Ingannati",
+	MoveEntry.Goal.SHOAL_CAUGHT: "Presi nel banco",
+	MoveEntry.Goal.QUILLS_PLANTED: "Aculei piantati",
+	MoveEntry.Goal.DAZZLED: "Abbagliati",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.

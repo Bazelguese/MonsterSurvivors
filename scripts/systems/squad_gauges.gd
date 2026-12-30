@@ -327,6 +327,8 @@ func refusal(m: int, move: TechniqueData, held: float) -> String:
 		return "Nessun dente di leone sul campo"
 	if move.seeks_prey and not (move.eye_at.is_finite() and move.eye_at.distance_to(_squad._world_positions[m]) <= move.attack_range):
 		return "La preda è troppo lontana" if move.eye_at.is_finite() else "Nessuna preda"
+	if move.seeks_shoal and not move.eye_at.is_finite():
+		return "Nessun banco"
 	if move.gauge_needs <= 0:
 		return ""
 	var gauge: GaugeData = of(m)

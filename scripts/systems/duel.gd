@@ -530,6 +530,7 @@ var _orders: DuelOrders
 var _relics: DuelRelics
 ## Le passive dei mostri.
 var _passives: DuelPassives
+var _wiles: DuelWiles
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -650,6 +651,7 @@ func start(setup: DuelSetup) -> void:
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_passives = DuelPassives.new(self)
+	_wiles = DuelWiles.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -667,6 +669,7 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(func(fighter: int) -> void: _passives.turn_face(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _passives.shard_taken(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
+	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
 	_rest.clear()
 	_repeats = 0
@@ -1188,6 +1191,7 @@ func _base_attack(free: bool) -> void:
 	if damage > 0:
 		_lines.mate_hit(_actor, standing(), _moves.rally_leader(), true)
 	_passives.found_weak(_actor, _matchup(element))
+	_wiles.smash(_actor, _matchup(element))
 	_fruits.companion_struck(_actor)
 	_moves.discharge(hits)
 	_reactions.flayed(hits)
@@ -1503,6 +1507,7 @@ func _next_at_start() -> void:
 	if _round > 1:
 		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck, _round)
 		_passives.gather_ash()
+	_wiles.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1738,6 +1743,7 @@ func _end_player_turn() -> void:
 	_orders.end_turn()
 	_class.end_turn()
 	_passives.end_turn()
+	_wiles.end_turn()
 	_moves.clear_preparations()
 	_reactions.end_player_turn()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
@@ -1910,6 +1916,11 @@ func _launch_attacks() -> void:
 		if loses or not on_guard() or _states.power_of(DuelStates.STUNNED) <= 1.0:
 			_states.act(DuelStates.STUNNED)
 		_emit_states()
+	# L'attacco speciale non cade nel tranello.
+	if _attacks_left > int(_special_due()) and _wiles.loses_first():
+		_attacks_left -= 1
+		boss_attack_skipped.emit()
+		_moves.emit_waiting()
 	_attacks_left = _reactions.trim_attacks(_attacks_left)
 	if _attacks_left <= 0 or boss.attack_list().is_empty():
 		_end_boss_turn()
@@ -2131,7 +2142,7 @@ func is_tired(fighter: int) -> bool:
 func _emit_line(fighter: int) -> void:
 	var line: DuelLineData = _lines.line(fighter)
 	if line != null:
-		fighter_line_changed.emit(fighter, line.display_name, _lines.value(fighter), _lines.maximum(fighter))
+		fighter_line_changed.emit(fighter, line.shown_name(_lines.value(fighter)), _lines.value(fighter), _lines.maximum(fighter))
 		if line.holds_help:
 			_passives.tell_tags()
 
@@ -2151,7 +2162,7 @@ func _end(won: bool) -> void:
 # --- Attacchi del boss ---
 
 func _begin_attack() -> void:
-	_moves.attack_cut = 1.0 - (1.0 - _moves.next_cut) * (1.0 - _moves.latch_cut())
+	_moves.attack_cut = 1.0 - (1.0 - _moves.next_cut) * (1.0 - _moves.latch_cut()) * (1.0 - _wiles.turn_cut)
 	if _moves.next_cut > 0.0:
 		_moves.next_cut = 0.0
 		_moves.emit_waiting()
@@ -2800,7 +2811,7 @@ func hit_size(target: int, share: float) -> int:
 	if _passives.eats(i):
 		return 0
 	damage *= _fruits.lure_share(i)
-	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i)
+	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i) * _wiles.parents_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
@@ -3089,7 +3100,7 @@ func _attack_leaves() -> void:
 	_bait_over()
 	var tamer: bool = _passives.is_tamer_struck()
 	_passives.attack_over()
-	_lines.attacked(standing(), _passives.hurt_now(), tamer)
+	_lines.attacked(standing(), _passives.hurt_now(), tamer, _blows.attacked())
 	_passives.settled(tamer or not _passives.hurt_now().is_empty())
 
 
@@ -3221,12 +3232,12 @@ func _next_target(only_look: bool) -> int:
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
 			# Chi sta lontano il boss lo nota di meno.
-			if _targetable(i) and i != flown and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
+			if _targetable(i) and i != flown and not _wiles.shuns(i) and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
 		return _passives.steps_in(best, only_look)
 	for i: int in _life.size():
-		if _targetable(i) and i != flown and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
+		if _targetable(i) and i != flown and not _wiles.shuns(i) and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
 			best = i
 	return _passives.steps_in(best, only_look)
 

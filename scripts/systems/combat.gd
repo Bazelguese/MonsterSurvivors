@@ -59,6 +59,8 @@ signal monster_mend_requested(monster: int, share: float)
 signal monster_shield_requested(monster: int, share: float, seconds: float, part: float, hits: int)
 ## Imboscata: i punti da cui può spuntare (trappole, aree, muri e pozze della squadra).
 signal hideouts_changed(spots: PackedVector2Array)
+## Dove sono le cose della squadra, per chi ci sbatte contro i nemici (Contro il ramo).
+signal branches_told(spots: PackedVector2Array)
 ## Pesca a strascico: dove sono trappole e rovi della squadra.
 signal snags_changed(spots: PackedVector2Array)
 ## Lecca ferite con la sua alterazione: il domatore va più in fretta.
@@ -152,6 +154,10 @@ signal hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vector
 signal thing_rubbed(monster: int, count: int)
 ## Hot Air: il mostro source schizza via da from verso to, e rimbalza (HordeBalloon).
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
+## Empty Nest: gli ingannati del mostro source volano via da a verso b, larghi angle gradi (HordeFlings).
+signal fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float)
+## Hall of Mirrors: gli specchi si piantano in at (HordeWiles).
+signal mirrors_wanted(at: Vector2, radius: float, seconds: float, share: float, source: int)
 ## I fiori di Full Bloom (CombatBlooms): dove sono e per quanto, e quando uno viene colto.
 signal blooms_told(positions: PackedVector2Array, lasting: PackedFloat32Array)
 signal bloom_picked(source: int, at: Vector2)
@@ -588,6 +594,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_water_extras(technique, shape, a, b, size, attack, monster)
 				_plan_return(technique, shape, a, b, size, attack, monster)
 				_leave_crack(technique, a, b, size, attack)
+				if technique.mirror_share > 0.0:
+					mirrors_wanted.emit(a, size, technique.duration, technique.mirror_share, monster)
 				if technique.carries_things:
 					_mixed.carry(a, b, size, technique.carries_home)
 			# Passo M26: la Scia e il Finale degli scatti e delle linee.
@@ -733,6 +741,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.KNOCKBACK when technique.hurl_range > 0.0:
 			hurl_wanted.emit(technique, monster, a, b)
 		TechniqueData.Effect.KNOCKBACK:
+			if technique.flings_fooled:
+				# Fanno male gli ingannati che volano: la ventata spinge e basta.
+				fling_wanted.emit(technique, attack, monster, a, b, size)
+				attack.damage = 0.0
 			attack.knockback = technique.knockback_distance * knock_scale
 			# Passo M26: Headwind con la sua Forma spinge verso l'asse del cono.
 			attack.knockback_to_axis = technique.push_to_axis
@@ -810,7 +822,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# Make a Wish, a criniera piena.
 				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
 				tamer_heal_requested.emit(technique.heal_fraction)
-			var middle: Vector2 = a if technique.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, middle, middle, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
@@ -922,6 +934,7 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.burn_head_start = technique.burn_head_start
 	attack.crowd_growth = technique.crowd_growth
 	attack.crowd_growth_max = technique.crowd_growth_max
+	attack.crowd_elite = technique.crowd_elite
 	attack.twice_states = technique.twice_states
 	attack.wind_slow = technique.wind_slow
 	attack.mark_uses = technique.mark_uses
@@ -1144,6 +1157,21 @@ func on_ash_told(points: PackedVector2Array, _lasting: PackedFloat32Array) -> vo
 
 
 var _ashes: int = 0
+
+
+## Da collegare al segnale wiles_told dell'orda: richiami e specchi sono cose che restano sul campo.
+func on_wiles_told(_marks: Array[Array], lures: Array[HordeWiles.Lure], mirrors: Array[HordeWiles.Mirrors]) -> void:
+	_wile_things = lures.size() + mirrors.size()
+
+
+var _wile_things: int = 0
+const ROD_SHEET: VfxSheet = preload("res://data/vfx/bolt_from_the_blue.tres")
+const ROD_SIZE: float = 1.1
+
+
+## Da collegare al segnale rod_struck dell'orda (Attira fulmini): la saetta in più si vede cadere.
+func on_rod_struck(at: Vector2, attack: AttackInfo) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, ROD_SIZE, attack.attack_type.color, TechniqueData.Vfx.AUTO, ROD_SHEET)
 
 
 ## Da collegare al segnale flowers_told dell'orda: i denti di leone sono cose che restano sul
@@ -1791,7 +1819,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -2733,6 +2761,10 @@ func _shield_monster(technique: TechniqueData, attack: AttackInfo, monster: int)
 	if answer == null and touchy != null:
 		answer = _touchy_answer(attack, touchy)
 		answer_radius = touchy.radius
+	var foot: PassiveData = _inborn.with(attack.source, PassiveData.Effect.COUNTERFOOT)
+	if answer == null and foot != null:
+		answer = _counterfoot(attack, foot)
+		answer_radius = foot.radius
 	_ally_guards[monster] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration, _payback_of(technique, attack), answer, answer_radius]
 	monster_shield_requested.emit(monster, technique.shield_share, technique.duration, technique.guard_share, technique.shield_hits)
 
@@ -2757,6 +2789,21 @@ static func _touchy_answer(attack: AttackInfo, passive: PassiveData) -> AttackIn
 	sting.can_knock_down = false
 	sting.lend_state(passive.element, attack.technique.affinity if attack.technique != null else 1.0)
 	return sting
+
+
+## Contropiede: chi l'ha già preso una volta non lo riprende (AttackInfo.state_once).
+const COUNTERFOOT_ONCE: int = -77
+
+
+# Contropiede: chi sbatte contro la sua difesa perde l'equilibrio, una volta a testa.
+static func _counterfoot(attack: AttackInfo, passive: PassiveData) -> AttackInfo:
+	var stumble: AttackInfo = AttackInfo.new(0.0, attack.attack_type, false)
+	stumble.source = attack.source
+	stumble.technique = attack.technique
+	stumble.leaves_mark = false
+	stumble.unbalance_seconds = passive.seconds
+	stumble.state_once = COUNTERFOOT_ONCE
+	return stumble
 
 
 # Riparo con la sua alterazione: la spinta di quando lo scudo si rompe.
@@ -2819,6 +2866,10 @@ func _raise_guard(technique: TechniqueData, attack: AttackInfo) -> void:
 	if made.answer == null and touchy != null:
 		made.answer = _touchy_answer(attack, touchy)
 		made.answer_radius = touchy.radius
+	var foot: PassiveData = _inborn.with(attack.source, PassiveData.Effect.COUNTERFOOT)
+	if made.answer == null and foot != null:
+		made.answer = _counterfoot(attack, foot)
+		made.answer_radius = foot.radius
 	for guard: TamerGuard in _guards:
 		if guard.technique == technique:
 			_give_back(guard.payback, TechniqueData.ALLY_TAMER)
@@ -3479,6 +3530,8 @@ func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size:
 		info.in_person = true
 		info.bumps = attack.with_damage(0.0)
 		info.bumps.leaves_mark = false
+	elif _inborn.with(monster, PassiveData.Effect.COUNTERFOOT) != null:
+		info.bumps = _counterfoot(attack, _inborn.with(monster, PassiveData.Effect.COUNTERFOOT))
 	if technique.barrier_thorns > 0.0:
 		# Hedgehog: chi la colpisce prende il colpo, con lo stato del suo
 		# elemento (la copia non fa reagire: non è il colpo di lancio).

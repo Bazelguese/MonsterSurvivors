@@ -369,13 +369,57 @@ def ant():
     return pen
 
 
+# Cuculo: due dita avanti e due indietro, come tutti i cuculi: una croce storta, larga.
+def cuckoo(pen):
+    for x, y, wide in ((-5.4, -9.6, 2.7), (4.6, -10.4, 2.7), (-6.6, 7.2, 2.4), (6.0, 6.4, 2.4)):
+        pen.bar((0, 0), (x, y), wide, 1.1)
+    pen.oval(0, 0, 3.4, 3.4); pen.oval(-0.6, -0.8, 1.6, 1.3, lit=True)
+
+
+# Martin pescatore: tre dita corte e unite per metà, e davanti il puntino del becco che tocca terra.
+def kingfisher(pen):
+    pen.shape([(-3.6, -4.6), (0, -6.2), (3.6, -4.6), (2.2, 3.4), (-2.2, 3.4)])
+    for x, y in ((-5.4, -9.2), (0, -11.4), (5.4, -9.2)):
+        pen.bar((x * 0.6, -4.4), (x, y), 2.2, 0.9)
+    pen.bar((0, 2.4), (0, 8.2), 1.8, 0.8)
+
+
+# Istrice: zampe tonde con cinque unghie, e accanto gli aculei caduti.
+def porcupine():
+    pen = Pen()
+    for x, y, side in ((22, 14, -1), (42, 30, 1), (22, 46, -1), (42, 62, 1)):
+        pen.foot(x, y, side, 4 * side, 0.86)
+        pen.oval(0, 1.4, 5.6, 5.0); pen.oval(0, 2.0, 3.0, 2.6, lit=True)
+        for k in range(5):
+            turn = math.radians(-60 + 30 * k)
+            pen.bar((math.sin(turn) * 5.0, -math.cos(turn) * 4.4), (math.sin(turn) * 8.8, -math.cos(turn) * 8.4), 1.7, 0.7)
+    for x, y, turn in ((10, 32, 28), (54, 12, -20), (54, 48, 34)):
+        pen.foot(x, y, 1, turn); pen.bar((0, 6.4), (0, -6.4), 1.7, 0.6)
+    return pen
+
+
+# Lucciola: sei puntini di zampe leggere, e una goccia di luce ogni due passi: una piena, una vuota.
+def firefly():
+    pen = Pen()
+    for start in (0, 32):
+        for side in (-1, 1):
+            for y, out in ((6, 10.5), (15, 14.0), (24, 11.0)):
+                pen.foot(32 + side * out, start + y + (3 if side > 0 else 0), side, 14 * side, 0.9)
+                pen.bar((0, 2.6), (0, -2.6), 2.2, 1.0)
+        pen.foot(32, start + 17); pen.oval(0, 0, 5.0, 5.0)
+        if start == 0:
+            pen.oval(0, 0, 3.0, 3.0, lit=True)
+    return pen
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
          ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6)),
          ("squalo", shark), ("lombrico", worm), ("coniglio", rabbit), ("leone", lambda: pair(lion, 12.0, 4)),
          ("agnello", lambda: pair(ram, 10.5, 3)), ("scorpione", scorpion), ("pipistrello", lambda: pair(bat, 11.0, 6)), ("axolotl", axolotl),
          ("cavalluccio", seahorse), ("cervo", lambda: pair(deer, 9.0, 3)), ("scoiattolo", squirrel), ("clamidosauro", lambda: pair(frilled, 8.5, 2)),
-         ("elefante", lambda: pair(elephant, 14.0, 2)), ("pescepalla", puffer), ("upupa", lambda: pair(hoopoe, 9.0, 8)), ("formica", ant)]
+         ("elefante", lambda: pair(elephant, 14.0, 2)), ("pescepalla", puffer), ("upupa", lambda: pair(hoopoe, 9.0, 8)), ("formica", ant),
+         ("cuculo", lambda: pair(cuckoo, 9.0, 6)), ("martin", lambda: pair(kingfisher, 7.5, 3)), ("istrice", porcupine), ("lucciola", firefly)]
 
 
 def main():

@@ -38,7 +38,7 @@ enum Kind {
 	SOAK,  ## uno scudo su chi si sceglie: assorbe amount della sua vita massima, fino a fine turno del boss; con damage poi quello che ha fermato torna al boss: damage a scudo finito, in proporzione se ne resta
 	CHEER,  ## la prossima mossa che colpisce del compagno scelto fa amount in più (0.4 = +40%)
 	SHOVE,  ## un colpo di Squilibrio anche senza debolezza, una volta per giro; fa cadere nelle trappole con falls_on_shove
-	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%)
+	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%); con turns, tutti quelli del suo prossimo turno
 	KEEP_NOTCHES,  ## la prossima mossa di chi la lancia usa le tacche senza spenderle
 	LATCH,  ## chi la lancia resta attaccato al boss nel suo turno: tutti i suoi attacchi fanno amount in meno, e lui non interviene
 	FEED,  ## se il boss era a terra al lancio, amount di vita a chi sta peggio fra chi la lancia e il domatore
@@ -57,6 +57,7 @@ enum Kind {
 	STEP_IN,  ## chi la lancia si mette davanti al domatore: il primo attacco diretto a lui lo prende questo mostro, con amount in meno
 	CAST,  ## lascia lo stato dell'ultima mossa di un compagno con un elemento, in questo duello; se non ce n'è, tick_state (Clay Cast)
 	RALLY,  ## fino a fine giro i colpi dei compagni fanno amount in più, e ognuno dà count tacche in più a chi la lancia (Follow the Leader)
+	MIRRORS,  ## per turns giri (questo compreso) ogni mossa di un compagno che ferisce il boss lo colpisce ancora, con amount del danno (Hall of Mirrors)
 }
 
 @export var kind: Kind = Kind.LINGER

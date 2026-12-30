@@ -282,7 +282,7 @@ Le due falci sono la pietra e la lama.
 
 #### Martin pescatore
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Le piume diventano lame, e il becco le ripassa.
 
@@ -849,7 +849,7 @@ Spara dritto, e il filo gli resta davanti a proteggerlo.
 
 #### Istrice
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 120 aculei piantati solo dal disegno
 
 Pianta due aculei, e fra i due passa la corrente.
 
@@ -1145,7 +1145,7 @@ Le ali arrivano lì. Colpisce e torna nel buio.
 
 #### Martin pescatore
 
-Sì, dallo stadio 2 solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Si tuffa, prende e se ne va.
 

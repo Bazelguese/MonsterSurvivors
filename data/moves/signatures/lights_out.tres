@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/lights_out.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/harvest.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/lights_out.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 9
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Lights Out"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 3
+radius = 6.0
+hit_radius = 0.9
+damage = 12.0
+cooldown = 9.0
+picks = 7
+pick_count = 8
+dark_picks = 16
+effect = 28
+duel = ExtResource("duel_version")
+character = ExtResource("character")

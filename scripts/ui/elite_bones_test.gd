@@ -20,6 +20,7 @@ const LINES: Dictionary[String, Array] = {
 	"agnello": ["run", "cast", "leap"], "scorpione": ["run", "cast", "hit"], "pipistrello": ["prowl", "hit", "leap"], "axolotl": ["prowl", "cast", "place"],
 	"cavalluccio": ["run", "call", "cast"], "cervo": ["prowl", "cast", "call"], "scoiattolo": ["prowl", "cast", "leap"], "clamidosauro": ["go", "cast", "cast"],
 	"elefante": ["run", "cast", "place"], "pescepalla": ["run", "place", "cast"], "upupa": ["prowl", "cast", "cast"], "formica": ["prowl", "hit", "place"],
+	"cuculo": ["prowl", "cast", "cast"], "martin": ["prowl", "cast", "leap"], "istrice": ["prowl", "cast", "cast"], "lucciola": ["prowl", "cast", "cast"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.
@@ -463,6 +464,8 @@ func _birth_checks() -> void:
 	while Time.get_ticks_msec() - since < 15000 and _figure(id) == null:
 		await get_tree().process_frame
 		frames += 1
+		# Con la macchina carica l'attesa è lunga: il domatore non deve cadere intanto, se no la partita si ferma.
+		_tamer.hp = _tamer.data.max_hp
 		always = always and _drawn(id) == 1
 	_check("il corpo arriva da solo, e intanto si vede il disegno", _figure(id) != null and always, "%d fotogrammi" % frames)
 	await _frames(3)

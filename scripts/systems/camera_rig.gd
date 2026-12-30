@@ -739,10 +739,10 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 				pad = config.burst_margin * 2.0
 			elif technique.helps_ally():
 				points = PackedVector2Array([origin, a])
-			elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.NEAR_CASTER:
+			elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED]:
 				points = PackedVector2Array([origin])
 				pad = technique.radius * 0.6
-			elif technique.seeks_prey:
+			elif technique.goes_to_eye():
 				points = PackedVector2Array([origin, a])
 				pad = 1.5
 			elif technique.picks == TechniqueData.Picks.AROUND_PRINTS and technique.effect == TechniqueData.Effect.SCATTER and not technique.prints.is_empty():

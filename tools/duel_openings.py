@@ -22,21 +22,21 @@ LEAVES = {
     # spinto, tirato, senza più la terra sotto i piedi
     "spiazzato": """slipstream wing_buffet lava_flow ball_lightning lodestone tangle grapple flytrap maelstrom
         sea_spray khamsin tremor upheaval bear_trap tripwire bloodlust spallata buca mud_pack full_throttle buried_bolt
-        hoist updraft_glide puff_up follow_the_leader""",
+        hoist updraft_glide puff_up follow_the_leader big_mouth""",
     # guarda altrove: creature, esche, aiuti alla squadra, cose nei piedi
     "distratto": """sirocco dust_devil wing_frenzy wildfire riposte quick_charge overclock puffball
         honeypot sproutlings transfix bubble_guard sinkhole rampart caltrops ironclad third_eye
         shadow_brood incoraggia lecca_ferite riparo crosswind scapegoat harbinger gatekeeper bodyguard peekaboo make_a_wish hardheaded shriek grim_visage gill_tide
-        velvet_rub frill_fright full_bloom""",
+        velvet_rub frill_fright full_bloom hall_of_mirrors spotlight""",
     # consumato poco a poco: fuoco, veleni, ruggine, stanchezza
     "logorato": """second_wind blaze_trail hot_breath fan_the_flames static_pulse stormcatcher
         bramble_patch spore_burst fairy_ring frond_fan evil_eye hot_spring crystal_shower hedgehog
-        can_opener live_wire miasma blight stuzzica latch_on backdraft coil_shot last_laugh spare_gill drifting_garden corona_dash clay_cast""",
+        can_opener live_wire miasma blight stuzzica latch_on backdraft coil_shot last_laugh spare_gill drifting_garden corona_dash clay_cast pins_and_needles""",
 }
 WANTS = {
-    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon glass_quake hothead shedding_bolt hot_air crunch_time",
-    "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight fire_lily talon_drop snout_shot hair_trigger",
-    "logorato": "ballast_drop pile_driver chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker lions_tooth memory_lane rekindle",
+    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon glass_quake hothead shedding_bolt hot_air crunch_time bolt_from_the_blue",
+    "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight fire_lily talon_drop snout_shot hair_trigger deep_dive",
+    "logorato": "ballast_drop pile_driver chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker lions_tooth memory_lane rekindle empty_nest lights_out",
 }
 # Chiude, ma tiene la sua condizione: toglie una parte fissa di vita.
 ON_THEIR_OWN = {"wither"}

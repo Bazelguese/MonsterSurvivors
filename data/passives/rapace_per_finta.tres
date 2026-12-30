@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rapace per finta"
+description = "Quando un inganno finisce, il nemico vede il rapace e scappa terrorizzato per 3 s."
+duel_text = "se nel giro ha usato una sua firma, il primo attacco del boss fa metà danno."
+effect = 87
+seconds = 3.0
+duel_amount = 0.5

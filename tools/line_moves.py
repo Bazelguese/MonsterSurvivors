@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -132,6 +132,24 @@ MOVES = {
     "crunch_time": ("Crunch Time", "earth", "closer", dict(
         damage_class=PHYSICAL, shape=NO_AIM, attack_range=9.0, radius=0.6, damage=24.0, cooldown=9.0, dash_speed=26.0, seeks_prey=True, prey_head_start=3,
         leaves_element_state=False, gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.15, gauge_text="spende i punti d'odore", effect="DAMAGE")),
+    "big_mouth": ("Big Mouth", "corruption", "helper", dict(
+        shape=NO_AIM, radius=5.0, damage=0.0, cooldown=11.0, fool_seconds=4.0, fool_elite_seconds=1.5, effect="DAMAGE")),
+    "empty_nest": ("Empty Nest", "air", "blaster", dict(
+        damage_class=PHYSICAL, shape=CONE, attack_range=9.0, angle_degrees=70.0, damage=16.0, cooldown=11.0, knockback_distance=2.5, flings_fooled=True, fling_elite=1.5,
+        leaves_element_state=False, effect="KNOCKBACK")),
+    "deep_dive": ("Deep Dive", "air", "snowball", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, attack_range=60.0, radius=2.0, damage=16.0, cooldown=9.0, dash_speed=26.0, leap_height=2.8, seeks_shoal=True,
+        crowd_growth=0.05, crowd_growth_max=1.0, crowd_elite=5, leaves_element_state=False, effect="LEAP_AND_BURN")),
+    "hall_of_mirrors": ("Hall of Mirrors", "metal", "helper", dict(
+        shape=NO_AIM, attack_range=60.0, radius=2.0, damage=0.0, cooldown=20.0, duration=6.0, seeks_shoal=True, mirror_share=0.4, effect="DAMAGE")),
+    "pins_and_needles": ("Pins and Needles", "metal", "opener", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, radius=3.4, damage=5.0, cooldown=5.0, plants_quills=2, quills_small=1, effect="DAMAGE")),
+    "bolt_from_the_blue": ("Bolt from the Blue", "lightning", "hook", dict(
+        shape=NO_AIM, radius=60.0, hit_radius=1.1, damage=13.0, cooldown=18.0, picks=6, pick_count=1, quill_bonus=0.2, quill_first=2.0, gauge_needs=1, effect="SCATTER")),
+    "spotlight": ("Spotlight", "lightning", "opener", dict(
+        shape=CIRCLE, attack_range=12.0, radius=2.4, damage=0.0, cooldown=8.0, dazzle_seconds=4.0, dazzle_elite_seconds=2.0, lit_area=1.5, effect="DAMAGE")),
+    "lights_out": ("Lights Out", "corruption", "harvest", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, radius=6.0, hit_radius=0.9, damage=12.0, cooldown=9.0, picks=7, pick_count=8, dark_picks=16, effect="SCATTER")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -246,6 +264,28 @@ DUEL = {
     "crunch_time": (HEAVY, CLOSE, "ASSAULT", "Le mandibole si chiudono sul boss. Preparata, spende l'odore: più danno a tacca.",
                     "", dict(damage=30.0, notch_spend=ALL, notch_damage=0.25, leaves_state=False), [], [],
                     (DEFLECTS, "Le mandibole afferrano la zampa al volo: −55%. +1 odore.", [("CUT", dict(amount=0.55))])),
+    "big_mouth": (MEDIUM, PREPARE, "SUPPORT", "Il boss ci casca: si china su quella bocca aperta e perde l'equilibrio. Resta corrotto. +2 inganno.",
+                  "corrotto", dict(), [], [("STATE", dict(tick_state=CORRUPTED)), ("SHOVE", dict())],
+                  (DEFLECTS, "Davanti al colpo c'è un pulcino che ha fame, e il boss esita: −33%. +1 inganno.", [("CUT", dict(amount=0.33))])),
+    "empty_nest": (HEAVY, CLOSE, "SHOT", "Una raffica di vento. Preparata, una per ogni tacca d'inganno, e poi tornano a zero.",
+                   "una raffica per tacca", dict(damage=8.5, notch_spend=ALL, notch_hits=True, leaves_state=False), [], []),
+    "deep_dive": (MEDIUM, CLOSE, "LEAP", "Un tuffo solo, dall'alto. Preparato, spende tutta la pazienza: +25% di danno a tacca.",
+                  "", dict(damage=17.0, notch_spend=ALL, notch_damage=0.25, leaves_state=False), [], [],
+                  (DEFLECTS, "Piomba di becco sulla zampa e la devia: −33%, e 6 danni al boss. +1 pazienza.", [("CUT", dict(amount=0.33)), ("DAMAGE", dict(amount=6.0))])),
+    "hall_of_mirrors": (HEAVY, PREPARE, "PLACE", "Specchi attorno al boss: armatura rotta, e per due giri le mosse dei compagni rimbalzano, più piano.",
+                        "armatura rotta; 2 giri: le mosse dei compagni rimbalzano (+{mirror}%)", dict(), [], [("STATE", dict(tick_state=ARMOR_BROKEN)), ("MIRRORS", dict(turns=2, amount=0.3))],
+                        (DEFLECTS, "Una piuma d'acciaio si pianta davanti al bersaglio: −25%, e quello che toglie torna al boss.", [("CUT", dict(amount=0.25)), ("REFLECT", dict(amount=0.25))])),
+    "pins_and_needles": (LIGHT, PREPARE, "PLACE", "Gli aculei partono da ogni lato: due restano nel boss, e l'armatura si rompe.",
+                         "armatura rotta", dict(damage=5.0), [], [("SHOVE", dict())],
+                         (DEFENDS, "Gli dà le spalle, con gli aculei dritti: −25%, e un aculeo resta nella zampa.", [("CUT", dict(amount=0.25))])),
+    "bolt_from_the_blue": (HEAVY, CLOSE, "SKY", "Una saetta. Preparata, una per ogni aculeo piantato nel boss, e poi spariscono. Resta carico.",
+                           "lo lascia carico", dict(damage=8.5, notch_spend=ALL, notch_hits=True), [], []),
+    "spotlight": (LIGHT, PREPARE, "SHOT", "Un lampo negli occhi: il boss resta carico. Con la luce accesa, nel suo turno fa anche meno male.",
+                  "carico", dict(), [], [("STATE", dict(tick_state=CHARGED)), ("SHOVE", dict()),
+                                        ("WEAKEN", dict(amount=0.25, turns=1, needs=dict(when="LINE", at_least=1, text_off="luce spenta: i colpi restano forti"), note="luce accesa: nel suo turno fa {weaken}% in meno"))],
+                  (DEFLECTS, "Un lampo in faccia al boss: −25%. Con la luce accesa −55%.", [("CUT", dict(amount=0.25, bonus=dict(when="LINE", multiply=1.2)))])),
+    "lights_out": (MEDIUM, CLOSE, "ASSAULT", "Tre artigliate al buio, sei se la luce è già spenta. Il boss resta corrotto.",
+                   "lo corrompe", dict(damage=6.0, hits=3), [dict(when="LINE_MISSING", always=True, extra_hits=3, text_on="al buio: 6 colpi", text_off="luce accesa: 3 colpi", closes_from=0)], []),
 }
 
 

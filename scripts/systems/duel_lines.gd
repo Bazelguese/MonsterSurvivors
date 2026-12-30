@@ -13,6 +13,8 @@ var _lines: Array[DuelLineData] = []
 var _values: PackedInt32Array = PackedInt32Array()
 ## Dice se le tacche piene di un posto restano piene (Occhio della tempesta); vuoto = no.
 var stays_full: Callable = Callable()
+## Dice se la luce di un posto in questo giro resta com'era (Interruttore, Falsa luce); vuoto = no.
+var keeps_light: Callable = Callable()
 ## 1 = in questo turno è stata alimentata (non cala).
 var _fed: PackedByteArray = PackedByteArray()
 ## 1 = nel turno del giocatore di prima è rimasto fermo.
@@ -186,6 +188,9 @@ func begin_round(burning: bool = false, tamer_struck: bool = false, number: int 
 			_over[i].y -= 1
 			if _over[i].y <= 0:
 				end_over(i)
+		if _lines[i] != null and _lines[i].flips and not (keeps_light.is_valid() and keeps_light.call(i)):
+			_values[i] = _lines[i].maximum if _values[i] == 0 else 0
+			changed.emit(i)
 		if _lines[i] != null and (_values[i] > 0 or not _lines[i].gain_needs_one):
 			gain(i, (_lines[i].gain_per_round if (number - 1) % _lines[i].gain_every == 0 else 0) + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0) + (_lines[i].gain_tamer_struck if tamer_struck else 0))
 			_fed[i] = 0
@@ -193,11 +198,13 @@ func begin_round(burning: bool = false, tamer_struck: bool = false, number: int 
 
 ## Il boss ha finito un attacco. up = chi è in piedi (1 = sì), hurt = i mostri che ha ferito,
 ## tamer = anche il domatore.
-func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array(), tamer: bool = false) -> void:
+## aimed = chi ha attaccato (-1 = il domatore), feriti o no.
+func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array(), tamer: bool = false, aimed: PackedInt32Array = PackedInt32Array()) -> void:
 	for i: int in _lines.size():
 		if _lines[i] != null and i < up.size() and up[i] == 1:
 			var mates: bool = Array(hurt).any(func(who: int) -> bool: return who != i)
-			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0) + (_lines[i].gain_anyone_struck if tamer or not hurt.is_empty() else 0))
+			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0) + (_lines[i].gain_anyone_struck if tamer or not hurt.is_empty() else 0) \
+				+ (_lines[i].gain_others_attacked if Array(aimed).any(func(who: int) -> bool: return who != i) else 0))
 
 
 ## La mossa di who (o il suo attacco base) ha ferito il boss. up = chi è in piedi; doubled = per chi

@@ -802,7 +802,7 @@ Sta accanto al domatore: arriva dove serve.
 
 #### Lucciola
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Una luce che si riaccende, e tu con lei.
 
@@ -946,7 +946,7 @@ Le falci tagliano, e qualcosa cade sempre.
 
 #### Istrice
 
-Sì, dallo stadio 2 solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Pezzi appuntiti dappertutto: si sente a casa.
 
@@ -1068,7 +1068,7 @@ Indica l’altro, sorridendo.
 
 #### Cuculo
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Far prendere la colpa a un altro è la sua vita.
 
@@ -1080,7 +1080,7 @@ La polvere delle ali segna chi deve cadere.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Accende la luce sulla persona sbagliata.
 

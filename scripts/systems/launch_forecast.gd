@@ -71,6 +71,7 @@ func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueD
 	copy.origin = move.origin
 	copy.eye_at = move.eye_at
 	copy.prints = move.prints
+	copy.is_lit = move.is_lit
 	copy.second_cast = move.second_cast
 	copy.bounces = bounces if bounces > 0 else copy.bounces
 	copy.launch_growth = scale
@@ -115,8 +116,8 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
 		a = tamer if move.from_tamer else at
 		b = a
-	if move.seeks_prey:
-		# Crunch Time: sulla preda, dovunque sia.
+	if move.goes_to_eye():
+		# Crunch Time: sulla preda, dovunque sia. Deep Dive e Hall of Mirrors: sul banco.
 		a = move.eye_at if move.eye_at.is_finite() else at
 		return PackedVector2Array([a, a])
 	if move.pounce_range > 0.0 and move.shape == TechniqueData.Shape.LINE:

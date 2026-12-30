@@ -249,6 +249,8 @@ var wind_slow: float = 0.0
 ## +crowd_growth di danno per ogni altro nemico preso insieme (Dust Devil).
 var crowd_growth: float = 0.0
 var crowd_growth_max: float = 0.0
+## Quanti nemici vale un élite, in quel conto (Deep Dive).
+var crowd_elite: int = 1
 ## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
 var twice_states: int = 0
 ## Che lancio è: tutti i pezzi di una mossa hanno lo stesso numero (0 = un attacco base).
@@ -591,6 +593,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.strong_spends = strong_spends
 	copy.crowd_growth = crowd_growth
 	copy.crowd_growth_max = crowd_growth_max
+	copy.crowd_elite = crowd_elite
 	copy.twice_states = twice_states
 	copy.mark_uses = mark_uses
 	copy.ignores_resistance = ignores_resistance

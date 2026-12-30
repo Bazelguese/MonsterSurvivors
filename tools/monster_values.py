@@ -93,6 +93,10 @@ IN_GAME = {
     "Pesce palla": "pescepalla",
     "Upupa": "upupa",
     "Formica corazzata": "formica",
+    "Cuculo": "cuculo",
+    "Martin pescatore": "martin",
+    "Istrice": "istrice",
+    "Lucciola": "lucciola",
 }
 
 # Che statistica allena ogni mossa, per nome.

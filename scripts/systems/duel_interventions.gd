@@ -503,6 +503,9 @@ func plan_of(fighter: int, choice: int) -> Plan:
 				made.thorns = amount
 			Kind.GIVE_BACK:
 				made.gives_back = moves.damage_now(amount * made.factor, moves.power_of(fighter, choice), made.element)
+			Kind.REFLECT:
+				# Un pezzo di quello che l'attacco farebbe al bersaglio, se nessuno lo fermasse.
+				made.damage += roundi(duel.hit_size(aimed, 1.0) * guarded_hits().size() * amount * made.factor)
 			Kind.SHIELD:
 				made.shell = amount * made.affinity * made.factor * _spread()
 			Kind.BOSS_LIFE:
@@ -523,6 +526,9 @@ func plan_of(fighter: int, choice: int) -> Plan:
 # aperto per il turno dopo, secondo l'etichetta.
 func _opening_of(made: Plan) -> DuelOpeningData:
 	var config: DuelConfig = duel.config
+	var foot: DuelOpeningData = duel._wiles.opening_after(made)
+	if foot != null:
+		return foot
 	if not config.preparations or not config.guard_on() or duel._acted[made.fighter] == 1 or made.data.style >= config.help_openings.size():
 		return null
 	return config.help_openings[made.data.style]

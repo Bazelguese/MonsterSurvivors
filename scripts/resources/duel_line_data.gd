@@ -59,6 +59,12 @@ extends Resource
 ## A ogni mossa di squad_element della squadra, sua compresa (upupa).
 @export var squad_element: TypeData
 @export var gain_element_moves: int = 0
+## A ogni attacco del boss su qualcun altro (cuculo).
+@export var gain_others_attacked: int = 0
+## A ogni inizio di giro, dal secondo, passa da piena a vuota e al contrario (la luce della lucciola).
+@export var flips: bool = false
+## Per una cosa che c'è o non c'è: come si legge quando c'è ("accesa").
+@export var full_text: String = ""
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
@@ -112,7 +118,14 @@ extends Resource
 
 ## "3 calore", "1 anello", "3 anelli".
 func counted(number: int) -> String:
+	if not full_text.is_empty():
+		return shown_name(number)
 	return "%d %s" % [number, one_name if number == 1 and not one_name.is_empty() else display_name]
+
+
+## Come si chiama sullo schermo con number tacche: "luce accesa" per una cosa che c'è o non c'è.
+func shown_name(number: int) -> String:
+	return "%s %s" % [display_name, full_text if number > 0 else none_text] if not full_text.is_empty() else display_name
 
 
 ## Quanto cambia le tacche questa mossa. Quelle dell'elenco hanno il loro numero.
