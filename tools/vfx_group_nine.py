@@ -482,48 +482,46 @@ class FlyByNight3D:
 
 
 class PerfectStorm(Effect):
-    """Perfect Storm: la scia si alza da terra in una fila di creste di vento che si arricciano in avanti una dentro l'altra, come un'onda che rompe."""
+    """Perfect Storm: la scia si stacca da terra e corre via tutta intera, un'onda sola con la testa arricciata. Se ne alzano tante insieme: una per una
+    devono restare semplici."""
 
     RADIUS = 10.0
     WIDTH = 1.6
-    SIZE = (int(RADIUS * PPU) + 40, 76)
-    ORIGIN = (18, 56)
-    SECONDS = 0.72
+    SIZE = (int(RADIUS * PPU) + 40, 60)
+    ORIGIN = (18, 32)
+    SECONDS = 0.6
     FLAT = True
     PREVIEW = "air"
-    CRESTS = 7
+    LONG = 74.0      # quanto è lunga l'onda, in pixel
 
     def draw(self, frame):
         t = self.t
         length = self.RADIUS * PPU
-        gone = clamp01((t - 0.46) / 0.26)
-        # Il piede dell'onda: un nastro solo da cui salgono tutte le creste.
-        run = length * ease_out(clamp01(t / 0.14))
-        low = [(run * v, 1.6 * math.sin(v * 21 - t * 20)) for v in np.linspace(0.0, 1.0, 40)]
-        stroke(frame, low, 3.4 * (1.0 - 0.5 * gone), ((1.0, 1), (0.74, 3), (0.4, 5)), 1.0 - gone, 0.3)
-        for n in range(self.CRESTS):
-            late = 0.022 * n
-            u = t - late
-            up = ease_out(clamp01(u / 0.16))
-            if up <= 0.02:
-                continue
-            x = length * (n + 0.62) / self.CRESTS + 13 * ease_out(clamp01(u / 0.6)) - 6
-            tall = (18 + 3 * (n % 2)) * up * (1.0 - 0.45 * gone)
-            curl = 1.3 + 3.4 * ease_out(clamp01((u - 0.05) / 0.3))
-            r = 5.0 * up
-            points = [(x - 24 * (1.0 - v) ** 1.7 - 2, -(tall - r) * v ** 1.35) for v in np.linspace(0.0, 1.0, 8)]
-            cx, cy = points[-1][0] + r, points[-1][1]
+        head = (length - 6) * clamp01(t / 0.36) ** 1.25
+        gone = clamp01((t - 0.4) / 0.2)
+        # Per terra resta un filo, dove passava la scia.
+        low = [(head * v, 1.2 * math.sin(v * 17)) for v in np.linspace(0.0, 1.0, 36)]
+        stroke(frame, low, 1.6, ((1.0, 3),), 0.7 * (1.0 - clamp01(t / 0.46)), 1.0)
+        if head < 4:
+            return
+        rise = ease_out(clamp01(t / 0.12))
+        for off, share, thick in ((8.0, 0.74, 3.4), (0.0, 1.0, 6.6)):
+            back = max(head - self.LONG * share, 0.0) + (head - max(head - self.LONG * share, 0.0)) * 0.8 * gone
+            points = [(back + (head - back) * v, off - 5.0 * math.sin(v * math.pi) * rise) for v in np.linspace(0.0, 1.0, 16)]
+            r = (9.0 if off == 0.0 else 4.5) * rise
+            side = -1.0 if off == 0.0 else 1.0
+            hx, hy = points[-1]
             for j in range(1, 14):
-                b = math.pi + curl * j / 13
-                shrink = r * (1.0 - 0.62 * j / 13)
-                points.append((cx + math.cos(b) * shrink, cy + math.sin(b) * shrink))
-            stroke(frame, points, 3.8, ((1.0, 1), (0.74, 4), (0.36, 7)), 1.0 - gone, 0.72)
+                a = -side * math.pi / 2 + side * 4.5 * j / 13
+                shrink = r * (1.0 - 0.6 * j / 13)
+                points.append((hx + math.cos(a) * shrink, hy + side * r + math.sin(a) * shrink))
+            stroke(frame, points[::-1], thick, ((1.0, 1), (0.72, 4), (0.36, 7)), 1.0 - gone, 0.92)      # grossa in testa, a punta in coda
 
 
 def perfect_storm_bits():
     r = Rng(9121)
     out = Emitter()
-    for _ in range(36):
+    for _ in range(14):
         x = r.range(4, PerfectStorm.RADIUS * PPU)
         out.add(DUST, (x, r.range(4, 22), r.range(-10, 10)), (r.range(40, 120), r.range(30, 90), r.range(-14, 14)), r.range(0.3, 0.6), r.pick([1.5, 2, 2.5]), step=r.pick([5, 6, 7]), delay=r.range(0.0, 0.16))
     return out
@@ -1002,20 +1000,22 @@ class PerfectStormHit(Hit):
             if v <= 0.0:
                 continue
             head = clamp01(v / 0.18)
-            tail = 0.62 * clamp01((v - 0.2) / 0.3)
-            # Tre fili di vento affiancati, quello in mezzo più avanti, che in testa si arricciano.
+            tail = 0.98 * ease_out(clamp01((v - 0.13) / 0.17))      # passa oltre: quando arriva la prossima questa è già andata
+            # Una raffica grossa con un filo accanto, che in testa si arriccia.
             far = math.hypot(x1 - x0, y1 - y0)
             ux, uy = (x1 - x0) / far, (y1 - y0) / far
             side = 1 if x1 > x0 else -1
-            for k, (off, share, thick) in enumerate(((-13, 0.86, 3.6), (12, 0.8, 3.2), (0, 1.0, 5.4))):
-                ahead, behind = head * share, min(tail + 0.05 * (k < 2), head * share)
+            if tail > 0.94:
+                continue
+            for k, (off, share, thick) in enumerate(((-14, 0.84, 4.0), (0, 1.0, 8.0))):
+                ahead, behind = head * share, min(tail + 0.05 * (k < 1), head * share)
                 points = []
                 for w in np.linspace(behind, ahead, 14):
                     push = 4.0 * w * (1.0 - w) * bend + off
                     points.append((x0 + ux * far * w - uy * push, y0 + uy * far * w + ux * push))
                 hx, hy = points[-1]
                 a = math.atan2(points[-1][1] - points[-2][1], points[-1][0] - points[-2][0]) if ahead > behind else math.atan2(uy, ux)
-                r = (13 if k == 2 else 8) * head
+                r = (15 if k == 1 else 8) * head
                 cx, cy = hx + math.cos(a - side * math.pi / 2) * r, hy + math.sin(a - side * math.pi / 2) * r
                 for j in range(1, 13):
                     b = a + side * math.pi / 2 - side * 4.4 * j / 12
@@ -1316,7 +1316,7 @@ NINE_SHEETS = (_parts("tossed_child", TossedChild, False) | _parts("family_ties"
 NINE_VOLUMES = {
     "tossed_child3d": TossedChild3D, "family_ties3d": FamilyTies3D, "chip_off_the_old_block3d": ChipOff3D,
     "wing_crossing3d": WingCrossing3D, "fly_by_night3d": FlyByNight3D,
-    "perfect_storm3d": span_volume("PerfectStorm3D", "Perfect Storm: l'onda di creste in piedi lungo la scia.", "perfect_storm", PerfectStorm.RADIUS, 0.0, 9.0, perfect_storm_bits),
+    "perfect_storm3d": span_volume("PerfectStorm3D", "Perfect Storm: l'onda che corre via lungo la scia.", "perfect_storm", PerfectStorm.RADIUS, 0.0, 9.0, perfect_storm_bits),
     "wire_shock3d": span_volume("WireShock3D", "Scossa: la corrente all'altezza del petto, lungo il filo.", "wire_shock", WireShock.RADIUS, 11.0, 4.0, wire_shock_bits, (0.5, 2.0, 0.0, 0.2)),
     "hook_line_and_sinker3d": HookLine3D, "bigger_fish_to_fry3d": BiggerFish3D,
     "rasp_lick3d": span_volume("RaspLick3D", "Leccata: la lingua a mezz'aria, lunga quanto il colpo.", "rasp_lick", RaspLick.RADIUS, 11.0, 6.0, rasp_lick_bits),
