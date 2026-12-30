@@ -249,7 +249,7 @@
 [ext_resource type="Resource" path="res://data/vfx/no_stone_unturned_hit.tres" id="no_stone_unturned_hit"]
 [ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_hit.tres" id="thorn_in_the_side_hit"]
 [ext_resource type="Resource" path="res://data/vfx/heads_or_tails_hit.tres" id="heads_or_tails_hit"]
-[ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_answer.tres" id="thorn_in_the_side_answer"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_twist.tres" id="thorn_in_the_side_twist"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -867,6 +867,7 @@ ExtResource("base_jet_hit"): 0.11,
 ExtResource("base_splash_hit"): 0.15,
 ExtResource("base_ray_hit"): 0.11,
 ExtResource("base_stab_hit"): 0.13,
+ExtResource("thorn_in_the_side_twist"): 0.29,
 ExtResource("corona_dash_ring"): 0.25,
 ExtResource("last_laugh_sting"): 0.23,
 ExtResource("stone_snap"): 0.27,
@@ -874,7 +875,6 @@ ExtResource("boulder_snap"): 0.43,
 ExtResource("splinter_snap"): 0.43,
 ExtResource("live_wire_snap"): 0.43,
 ExtResource("pit_snap"): 0.43,
-ExtResource("thorn_in_the_side_answer"): 0.09,
 ExtResource("goat_answer"): 0.08,
 ExtResource("charge_answer"): 0.06,
 ExtResource("wind_answer"): 0.07,

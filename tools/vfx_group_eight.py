@@ -321,7 +321,7 @@ class Ringside(Effect):
         for n in sorted(range(self.POSTS), key=lambda j: math.sin(math.tau * j / self.POSTS - 2.0)):
             a = math.tau * n / self.POSTS - 2.0
             u = t - 0.26 * n / self.POSTS
-            torch(frame, math.cos(a) * reach * 0.97, math.sin(a) * reach * 0.97 * GROUND, 1.0, u, 1.0 - gone, n)
+            torch(frame, math.cos(a) * reach * 0.97, math.sin(a) * reach * 0.97 * GROUND, 0.66, u, 1.0 - gone, n)
         # Il rivale: una vampata sola, alta.
         if t < 0.7:
             left = 1.0 - clamp01((t - 0.3) / 0.4)
@@ -353,7 +353,7 @@ class RingPost(Effect):
     PREVIEW = "fire"
 
     def draw(self, frame):
-        torch(frame, 0, 0, 1.0, self.t + 0.02, 1.0 - clamp01((self.t - 0.8) / 0.2), 1)
+        torch(frame, 0, 0, 0.66, self.t + 0.02, 1.0 - clamp01((self.t - 0.8) / 0.2), 1)
 
 
 class Ringside3D:
@@ -369,8 +369,8 @@ class Ringside3D:
     def particles():
         r = Rng(8011)
         out = Emitter()
-        for n in range(16):
-            out.add(FIRE, (r.range(-7, 7), r.range(2, 12), r.range(-5, 5)), (r.range(-16, 16), r.range(50, 120), r.range(-12, 12)), r.range(0.3, 0.6), r.range(3.0, 5.5), delay=0.02 * n, smokes=n % 4 == 0)
+        for n in range(9):
+            out.add(FIRE, (r.range(-6, 6), r.range(2, 8), r.range(-5, 5)), (r.range(-12, 12), r.range(30, 70), r.range(-10, 10)), r.range(0.25, 0.45), r.range(1.6, 2.8), delay=0.02 * n)
         burst(out, r, SPARK, 14, 10, (60, 170), (0.2, 0.45))
         return out
 
@@ -426,7 +426,7 @@ class FaceTheMusic3D:
     def fliers():
         r = Rng(8021)
         out = []
-        for late, count, size in ((0.0, 5, (1.15, 1.15)), (0.13, 4, (0.95, 0.95))):
+        for late, count, size in ((0.0, 6, (0.78, 0.78)), (0.14, 5, (0.66, 0.66))):
             out += fan(r, FaceTheMusic3D.RADIUS * PPU, 84.0, count, 0.5, FaceTheMusic3D.FLIER_DRAG, (14, 14), delay=(late, late), far=(0.93, 0.93), size=size)
         return out
 
@@ -873,14 +873,14 @@ class ThornInTheSide(Effect):
                 for k in range(11):
                     u = grow * k / 10
                     turn = a + bend * u * 1.5
-                    points.append((x + math.cos(turn) * 24 * u, y + math.sin(turn) * 17 * u))
+                    points.append((x + math.cos(turn) * 17 * u, y + math.sin(turn) * 13 * u))
                 stroke(frame, points, 2.2, ((1.0, 1), (0.55, 5)), 1.0 - gone, 0.6)
                 for k in (4, 8):
                     px, py = points[k]
                     fang(frame, px + math.cos(a - 1.5) * 5, py + math.sin(a - 1.5) * 5, a - 1.5, 5.5, 1.6, 1.0 - gone, 1, 0.0)
         beat = 1.0 + 0.1 * math.sin(t * 26) * (t > 0.1)
         far = 32 * (1.0 - come)
-        thorn(frame, x + 5 - far, y + 1 - far * 0.55, 0.5, 33 * beat, 9.0 * beat, 1.0 - gone, 0.36)
+        thorn(frame, x + 5 - far, y + 1 - far * 0.55, 0.5, 23 * beat, 7.0 * beat, 1.0 - gone, 0.36)
         pop(frame, x + 2, y, t - 0.08, 17, 26.0, 0.12)
 
 
@@ -918,7 +918,7 @@ class HeadsOrTails(Effect):
         dashes(frame, reach, 20, 5, clamp01(t / 0.12) * (1.0 - gone))
         if u < 0.0:
             open_ = ease_out(clamp01(t / 0.12)) * (1.0 - clamp01((t - 0.2) / 0.1))
-            flower(frame, 0, -16, 19, open_, 1.0 - clamp01((t - 0.24) / 0.06))
+            flower(frame, 0, -15, 13, open_, 1.0 - clamp01((t - 0.24) / 0.06))
         else:
             k = clamp01(u / 0.34)
             frame.ring(0, 0, 8 + (reach - 8) * ease_out(k), 6.0 * (1.0 - k) + 0.8, 5, MAIN, 1.0 - k ** 2)
@@ -937,11 +937,11 @@ class HeadsOrTails(Effect):
             lift = 6 * math.sin(math.pi * clamp01(u / 0.12)) * (u > 0)
             start = math.radians(-190 + 14 * turn)
             sweep = math.radians(50 + 132 * turn)
-            points = [(x, y * 1.25 - lift) for x, y in bow_of(2, 0, 29, start, sweep, 15)]
-            spiny(frame, points, 7.5, 10.0, 1.0 - gone, 8)
+            points = [(x, y * 1.08 - lift) for x, y in bow_of(3, 0, 27, start, sweep, 19)]
+            spiny(frame, points, 4.8, 6.5, 1.0 - gone, 11)
         if u > 0.0:
-            sunburst(frame, 31, 0, 27 * (1.0 - 0.8 * clamp01((u - 0.05) / 0.16)), 11, 0.1, 1.0 - clamp01((u - 0.12) / 0.1), 0.5)
-        pop(frame, 31, 0, u, 22, 40.0, 0.12)
+            sunburst(frame, 30, 0, 19 * (1.0 - 0.8 * clamp01((u - 0.05) / 0.16)), 11, 0.1, 1.0 - clamp01((u - 0.12) / 0.1), 0.5)
+        pop(frame, 30, 0, u, 16, 30.0, 0.12)
 
 
 class HeadsOrTails3D:
@@ -1305,21 +1305,25 @@ class ThornInTheSideHit(Hit):
                     spray(8702, 10, -12, 50, (20, 70), (0, 80), 0.55, kind=GRIT, steps=(5, 6), life=(0.35, 0.6), size=(1, 2)))
 
 
-class ThornInTheSideAnswer(Hit):
-    """La spina che gli si rigira dentro quando attacca: scatta più a fondo, e la linfa schizza."""
+class ThornInTheSideTwist(Hit):
+    """La spina che scatta quando attacca: gliela si vede nel fianco, si tira indietro mentre lui fa il passo, poi si rigira e va piu' a fondo, e la linfa schizza."""
 
     PREVIEW = "nature"
-    SIZE = (200, 160)
-    ORIGIN = (120, 132)
-    BITE = 0.06
-    SECONDS = 0.5
-    FADE = 0.2
+    SIZE = (240, 180)
+    ORIGIN = (140, 146)
+    BITE = 0.26
+    SECONDS = 0.95
+    FADE = 0.25
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
         x, y = ThornInTheSideHit.SPOT
-        push = 22 * clamp01(t / self.BITE) ** 1.5 - 8 * ease_out(clamp01((u - 0.05) / 0.2))
-        thorn(frame, x + 2 + push, y - 4 + push * 0.4, 0.42 + 0.12 * math.sin(u * 40) * (1.0 - clamp01(u / 0.2)) * (u > 0), 92, 24, alpha, 0.24)
+        load = ease_out(clamp01(t / 0.2))
+        push = 20 * clamp01((t - 0.2) / (self.BITE - 0.2)) ** 1.5 - 13 * load * (1.0 - clamp01((t - 0.2) / (self.BITE - 0.2)))
+        if u > 0.0:
+            _vines(frame, x + 6, y, ease_out(clamp01(u / 0.2)), alpha)
+        turn = 0.42 - 0.16 * load * (u <= 0) + 0.12 * math.sin(u * 40) * (1.0 - clamp01(u / 0.24)) * (u > 0)
+        thorn(frame, x + 2 + push, y - 4 + push * 0.4, turn, 92 * (0.7 + 0.3 * load), 24, alpha, 0.24)
         if u > 0.0:
             size = 44 * (1.0 - 0.75 * clamp01(u / 0.24))
             sunburst(frame, x + 14, y, size, 9, 0.2, alpha * (1.0 - clamp01((u - 0.14) / 0.12)), 0.6, ((1.0, 2), (0.78, 5), (0.5, 7)))
@@ -1327,7 +1331,7 @@ class ThornInTheSideAnswer(Hit):
 
     @staticmethod
     def particles():
-        return spray(8711, 16, 0, 50, (40, 130), (20, 120), 0.06, kind=GRIT, steps=(5, 6, 7), life=(0.25, 0.5), size=(1, 2, 2))
+        return spray(8711, 20, 0, 50, (40, 130), (20, 120), 0.26, kind=GRIT, steps=(5, 6, 7), life=(0.25, 0.5), size=(1, 2, 2))
 
 
 class HeadsOrTailsHit(Hit):
@@ -1400,4 +1404,4 @@ EIGHT_HITS = {
     "signatures/thorn_in_the_side": ("thorn_in_the_side_hit", ThornInTheSideHit, "SQUEEZE"),
     "signatures/heads_or_tails": ("heads_or_tails_hit", HeadsOrTailsHit, "PRESS"),
 }
-EIGHT_MOMENTS = {"answer_sheet": {"signatures/thorn_in_the_side": ("thorn_in_the_side_answer", ThornInTheSideAnswer, None)}}
+EIGHT_MOMENTS = {"trigger_sheet": {"signatures/thorn_in_the_side": ("thorn_in_the_side_twist", ThornInTheSideTwist, None)}}

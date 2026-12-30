@@ -692,6 +692,16 @@ Più fragili del quinto gruppo. Lucciola e martin pescatore sono fra i tre mostr
 
 Con qualcuno che protegge o cura vincono quanto gli altri; le squadre tutte d'attacco cadono spesso, come colibrì, lemure e furetto. Rana e bruco insieme ci mettono il doppio dei giri: controllano molto e feriscono poco.
 
+*Misurato (2026-12-30, ottavo gruppo, 40 duelli scegliendo bene; nello stesso momento il settimo gruppo: 85 / 100 / 100%, 18,0 / 7,2 / 6,4 giri con 2, 3 e 4 mostri):*
+
+| Mostri dell'ottavo gruppo | Vinti | Giri | Vinti senza intervenire mai |
+|---|---|---|---|
+| 2 (Cacciatore) | 95% | 11,3 | 3% |
+| 3 (Specialista) | 100% | 6,2 | 10% |
+| 4 (Stratega) | 100% | circa 6 | 38% |
+
+L'ultimo numero è alto per la testa finta del diavolo spinoso, che dimezza da sola il primo attacco di ogni turno: senza di lei scende al 3%, e negli altri gruppi sta fra 0 e 10%. I numeri restano quelli della proposta; se in quattro il duello è troppo facile, il primo da toccare è quello.
+
 *La calma della rana (partita automatica, che si fa colpire più di un giocatore): con la medusa che protegge sta a zero per metà del tempo e al massimo per un quarto; senza chi protegge non arriva quasi mai al massimo; con 300 nemici addosso non sale. Numeri lasciati com'erano approvati (un punto ogni 8 secondi): se giocando è sempre a terra, il primo da toccare è quello.*
 
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
