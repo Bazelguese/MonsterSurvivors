@@ -665,6 +665,20 @@ Vincono quanto gli altri, in due o tre giri in più: tre di loro disturbano più
 
 Vincono quanto gli altri. Due cose da guardare quando si bilancia: elefante, upupa e cavalluccio insieme non perdono quasi mai ma ci mettono il doppio dei giri, perché nessuno dei tre colpisce forte; e Crunch Time a odore pieno, con tutto preparato, una volta ha tolto quasi tutta la vita del boss (di solito fra un terzo e metà).
 
+*Misurato (2026-12-30, sesto gruppo; furetto, medusa e tartaruga nello stesso momento: 93 / 100%, 7,0 giri; colibrì, lemure e furetto, una squadra fragile di prima: 57 / 80%, 5,5 giri):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Martin pescatore, medusa, lucciola | 72 / 95% | 7,8 |
+| Cuculo, istrice, furetto | 67 / 88% | 5,6 |
+| Istrice, cuculo, barracuda | 63 / 85% | 7,0 |
+| Lucciola, istrice, medusa | 37 / 75% | 8,6 |
+| Lucciola, martin pescatore, tartaruga | 25 / 50% | 5,7 |
+| Lucciola, istrice, martin pescatore | 17 / 32% | 5,8 |
+| I quattro insieme (Stratega) | 35 / 82% | 6,5 |
+
+Più fragili del quinto gruppo. Lucciola e martin pescatore sono fra i tre mostri con meno vita e difese di tutti: insieme, senza qualcuno che cura o protegge, cadono prima di finire il boss, anche se fanno tanto danno. Con la medusa vincono quasi sempre. I numeri restano quelli delle schede: si guarda quando si bilancia.
+
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
 
 - **Palla di fango**, l'attacco base: lontana e lenta, cade a parabola su un gruppo.
