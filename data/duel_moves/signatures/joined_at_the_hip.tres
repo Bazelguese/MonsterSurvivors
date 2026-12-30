@@ -12,12 +12,22 @@ script = ExtResource("3")
 kind = 10
 tick_state = 8
 
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 56
+amount = 0.33
+
 [sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="iv_part_2"]
 script = ExtResource("iv_p")
 kind = 20
 amount = 0.5
 
-[sub_resource type="Resource" id="iv_part_2"]
+[sub_resource type="Resource" id="iv_part_3"]
 script = ExtResource("iv_p")
 kind = 25
 amount = 0.5
@@ -26,7 +36,7 @@ amount = 0.5
 script = ExtResource("iv_i")
 style = 0
 text = "Si mette in mezzo: metà del colpo la prende lei, e altrettanto torna al boss."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
@@ -35,7 +45,8 @@ role = 0
 opening = ExtResource("opening")
 act = 6
 text = "Lo lega a sé fino alla fine del turno dopo: un terzo del danno che fa a un mostro torna a lui. Costa un po' di vita. +1 pezzo."
-note = "corrotto; un terzo dei suoi colpi gli torna"
+note = "corrotto; un terzo di quello che toglie ai mostri gli torna"
+life_price = 0.08
 leaves_state = false
-effects = Array[ExtResource("3")]([SubResource("effect_1")])
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
 intervention = SubResource("iv")

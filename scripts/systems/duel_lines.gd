@@ -8,6 +8,8 @@ extends RefCounted
 signal changed(fighter: int)
 ## La linea si è svuotata da sola e ridà questo Focus.
 signal overflowed(fighter: int, focus: float)
+## Ha preso amount tacche più di quante gliene stanno.
+signal spilled(fighter: int, amount: int)
 
 var _lines: Array[DuelLineData] = []
 var _values: PackedInt32Array = PackedInt32Array()
@@ -111,6 +113,8 @@ func gain(fighter: int, amount: int) -> void:
 		overflowed.emit(fighter, data.full_focus)
 	if _values[fighter] != before:
 		changed.emit(fighter)
+	if amount > 0 and before + amount > maximum(fighter):
+		spilled.emit(fighter, before + amount - maximum(fighter))
 
 
 ## Quante ce ne stanno adesso.
@@ -187,6 +191,11 @@ func base_multiplier(fighter: int) -> float:
 ## Un'azione del mostro comincia, o è finita: chi non ha speso tacche ne prende (scoiattolo).
 func act_begins(fighter: int) -> void:
 	_spent[fighter] = 0
+
+
+## Vero se l'azione in corso ha speso delle tacche.
+func has_spent(fighter: int) -> bool:
+	return _spent[fighter] == 1
 
 
 func acted(fighter: int, more: int = 0) -> void:
