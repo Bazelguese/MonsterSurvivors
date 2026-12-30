@@ -755,7 +755,7 @@ LINES = {
         goals=[("lightning/live_wire", "QUILLS_PLANTED", 120, "aculei piantati", {"stage": 3})],
         duel=dict(display_name="aculei", one_name="aculeo", gain_struck=1, gain_defending=1, moves=[("signatures/pins_and_needles", 2)]),
         enemies=("Istrice corrotto", ["metal/railshot", "lightning/skybolt"]),
-        eyes=[[(0.222, 0.650, 0.040)], [(0.288, 0.635, 0.032)], [(0.300, 0.637, 0.030)]],
+        eyes=[[(0.222, 0.650, 0.040)], [(0.288, 0.635, 0.032)], [(0.300, 0.637, 0.030), (0.174, 0.645, 0.020)]],
     ),
     "lucciola": dict(
         name="Lucciola",
@@ -785,7 +785,7 @@ LINES = {
         goals=[("corruption/shadow_brood", "DAZZLED", 120, "nemici abbagliati", {"stage": 3})],
         duel=dict(display_name="luce", maximum=1, starts_full=True, flips=True, full_text="accesa", none_text="spenta", moves=[]),
         enemies=("Lucciola corrotta", ["lightning/ball_lightning", "corruption/contagion"]),
-        eyes=[[(0.270, 0.628, 0.052), (0.052, 0.592, 0.028)], [(0.248, 0.690, 0.046), (0.068, 0.655, 0.024)], [(0.346, 0.356, 0.036), (0.595, 0.848, 0.060)]],
+        eyes=[[(0.270, 0.628, 0.052), (0.052, 0.592, 0.028)], [(0.248, 0.690, 0.046), (0.068, 0.655, 0.024)], [(0.346, 0.356, 0.036), (0.595, 0.848, 0.060), (0.215, 0.352, 0.022)]],
     ),
 }
 

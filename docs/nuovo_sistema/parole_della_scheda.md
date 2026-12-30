@@ -1132,6 +1132,38 @@ Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non s
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
 
+#### Cuculo
+
+Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 40 | 80 | 30 | 50 | 60 | 30 | 45 | 85 | 35 | 45 |
+
+#### Martin pescatore
+
+Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 35 | 40 | 35 | 45 | 85 | 85 | 35 | 30 | 30 |
+
+#### Istrice
+
+Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 45 | 60 | 40 | 40 | 65 | 25 | 50 | 80 | 30 |
+
+#### Lucciola
+
+Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
+
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.
@@ -1231,6 +1263,38 @@ Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non s
 | Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
+
+#### Cuculo
+
+Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 40 | 80 | 30 | 50 | 60 | 30 | 45 | 85 | 35 | 45 |
+
+#### Martin pescatore
+
+Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 35 | 40 | 35 | 45 | 85 | 85 | 35 | 30 | 30 |
+
+#### Istrice
+
+Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 45 | 60 | 40 | 40 | 65 | 25 | 50 | 80 | 30 |
+
+#### Lucciola
+
+Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
 
 ### Gli ultimi dodici
 

@@ -8,7 +8,7 @@ extends GroupSixLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "lampo", "lampeggio", "faro", "buio", "interruttore", "amara", "falsa", "mira", "cresce"]
-const MY_COUNT: int = 45
+const MY_COUNT: int = 43
 const FIRST: String = "signatures/spotlight"
 const LAST: String = "signatures/lights_out"
 

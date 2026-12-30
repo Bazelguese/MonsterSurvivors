@@ -2515,7 +2515,7 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 
 ## Cuculo
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Il pulcino impostore che si traveste da rapace. Nasce di Corruzione e prende Aria allo stadio 3.
 
@@ -2533,7 +2533,7 @@ I nemici che gli passano vicino lo prendono per il loro pulcino: si fermano, sme
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno. Tutti i mostri a confronto.
 
@@ -2561,7 +2561,7 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Wing Buffet | Sì, dallo stadio 2 | Da pulcino ha due moncherini. Dallo stadio 2 le ali sono più grandi del corpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest. |
+| Wing Buffet | Sì, dallo stadio 2 | Da pulcino ha due moncherini. Dallo stadio 2 ha due ali grandi: le tiene chiuse, e le apre di colpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest. |
 | Feather Dart | Sì, dallo stadio 3 | Le piume diventano lunghe, azzurre e a punta, come quelle del rapace che imita. |
 | Chomp | No | Hanno il becco, che ha già le sue mosse: Pinpoint e Shriek. |
 | Evil Eye | No | Hanno occhi grandi o colorati, ma normali: non sono la loro arma. |
@@ -2575,13 +2575,13 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 | Headwind | Sì, dallo stadio 3 | Allo stadio 3 arriva l’Aria, e le ali sono grandi quanto lui. |
 | Dust Devil | No | Allo stadio 3 è lungo e sottile: vola dritto, non gira. |
 | Slipstream | Sì, dallo stadio 3 | Allo stadio 3 vola come un falco: lungo, stretto e veloce. |
-| Sirocco | Sì, dallo stadio 3 | È un impostore: far sbagliare gli altri è la sua specialità. |
-| Wind Shear | Sì, dallo stadio 3 | Ali lunghe, con le punte affilate. |
+| Sirocco | Sì, livello 13 | È un impostore: far sbagliare gli altri è la sua specialità. |
+| Wind Shear | Sì, livello 14 | Ali lunghe, con le punte affilate. |
 | Downdraft | No | È leggero e sottile: di aria ne sposta poca. |
 | Needlestorm | No | Le sue piume sono grandi e larghe: per lui c’è Feather Dart. |
 | Second Wind | No | È cresciuto rubando il nido agli altri: aiutare non è da lui. |
 | Miasma | Sì, dall’inizio | È quasi tutto bocca. |
-| Contagion | Sì, dall’inizio | È un copione: vive facendosi passare per un altro. |
+| Contagion | Sì, dopo 100 nemici ingannati | È un copione: vive facendosi passare per un altro. |
 | Grave Burst | No | Sta nei nidi degli altri, in alto. |
 | Wither | Sì, dall’inizio | Il pulcino del cuculo mangia per tutti, e chi lo nutre si consuma. |
 | Blight | No | Il posto degli altri lo ruba, non lo rovina. |
@@ -2592,13 +2592,13 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Scapegoat | Sì, livello da decidere | Far prendere la colpa a un altro è la sua vita. |
+| Scapegoat | Sì, livello 4 | Far prendere la colpa a un altro è la sua vita. |
 
 ---
 
 ## Martin pescatore
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Le piume che diventano acciaio a specchio. Nasce di Aria e prende Metallo allo stadio 3.
 
@@ -2616,7 +2616,7 @@ Per lui l’orda è acqua. Un cerchio a terra gli mostra dove i nemici sono più
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto. Tutti i mostri a confronto.
 
@@ -2644,16 +2644,16 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Wing Buffet | No | Allo stadio 2 potrebbe, ma allo stadio 3 le ali si chiudono in un mantello d’acciaio. Perderebbe la mossa proprio crescendo. |
+| Wing Buffet | No | Allo stadio 2 potrebbe, ma allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse. Perderebbe la mossa proprio crescendo. |
 | Feather Dart | Sì, dallo stadio 2 | Piume dure e appuntite, che allo stadio 3 diventano d’acciaio. È il più adatto di tutti. |
 | Pinpoint | Sì, dall’inizio | Il becco più lungo e dritto di tutti, già da pulcino. |
-| Shriek | Sì, livello da decidere | Il martin pescatore vero ha un fischio acuto. Lui è un cacciatore preciso: questa è l’altra maniera di giocarlo. |
+| Shriek | Sì, livello 4 | Il martin pescatore vero ha un fischio acuto. Lui è un cacciatore preciso: questa è l’altra maniera di giocarlo. |
 
 #### Di elemento
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Headwind | No | Allo stadio 3 le ali diventano un mantello d’acciaio: perderebbe la mossa crescendo. |
+| Headwind | No | Allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse: perderebbe la mossa crescendo. |
 | Dust Devil | No | Fatto come una freccia: va dritto anche lui. |
 | Slipstream | Sì, dallo stadio 2 | I martin pescatori si tuffano come una freccia. |
 | Sirocco | No | Piume d’acciaio e pesci di fiume: di caldo non ha niente. |
@@ -2663,9 +2663,9 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 | Second Wind | No | I martin pescatori cacciano da soli. |
 | Can Opener | Sì, dallo stadio 3 | Infila il becco nella fessura e gira. |
 | Railshot | No | Il becco è una lancia, ma resta attaccato: è lui che ci va, col becco davanti. |
-| Coup de Grâce | Sì, dallo stadio 3 | Un martin pescatore aspetta, poi si tuffa una volta sola. |
+| Coup de Grâce | Sì, dopo 150 nemici presi nel banco | Un martin pescatore aspetta, poi si tuffa una volta sola. |
 | Bayonet Charge | Sì, dallo stadio 3 | La baionetta ce l’ha in faccia. |
-| Caltrops | Sì, dallo stadio 3 | Scuote le ali, e le piume d’acciaio restano piantate a terra. |
+| Caltrops | Sì, livello 13 | Scuote le ali, e le piume d’acciaio restano piantate a terra. |
 | Tripwire | No | I martin pescatori non intrecciano nidi: scavano buchi. Coi fili non ci sa fare. |
 | Ironclad | No | Le sue piume d’acciaio sono sottili: tagliano, non coprono. |
 | Hedgehog | No | Sta ritto e aspetta di tuffarsi: chiudersi non è da lui. |
@@ -2674,14 +2674,14 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Whetstone | Sì, dallo stadio 3 | Le piume diventano lame, e il becco le ripassa. |
-| Hit and Run | Sì, dallo stadio 2 | Si tuffa, prende e se ne va. |
+| Whetstone | Sì, livello 14 | Le piume diventano lame, e il becco le ripassa. |
+| Hit and Run | Sì, livello 8 | Si tuffa, prende e se ne va. |
 
 ---
 
 ## Istrice
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Gli aculei d’acciaio che diventano saette. Nasce di Metallo e prende Fulmine allo stadio 3.
 
@@ -2699,7 +2699,7 @@ Chi gli viene addosso si porta via un aculeo, che resta piantato finché il nemi
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta. Tutti i mostri a confronto.
 
@@ -2737,32 +2737,32 @@ Pins and Needles (stadio 1), Bolt from the Blue (stadio 3). Solo sue.
 | Ball Lightning | No | I suoi fulmini sono dritti e appuntiti, come gli aculei: niente di tondo. |
 | Static Pulse | Sì, dallo stadio 3 | Toccarlo faceva già male prima. Adesso dà anche la scossa. |
 | Skybolt | Sì, dallo stadio 3 | Ogni aculeo è una saetta. |
-| Thunderhead | Sì, dallo stadio 3 | Con venti punte di metallo dritte sulla schiena, i fulmini cadono tutti lì. |
+| Thunderhead | Sì, livello 13 | Con venti punte di metallo dritte sulla schiena, i fulmini cadono tutti lì. |
 | Forked Lightning | Sì, dallo stadio 3 | Ha venti aculei a saetta: il fulmine passa da uno all’altro. |
 | Flash Step | No | Zampe corte e una schiena carica di aculei: cammina. |
 | Quick Charge | No | I suoi aculei tengono lontani tutti, anche gli amici. |
-| Overclock | Sì, dallo stadio 3 | Punge un compagno con un aculeo a saetta: la scossa lo fa ripartire due volte. |
+| Overclock | Sì, livello 14 | Punge un compagno con un aculeo a saetta: la scossa lo fa ripartire due volte. |
 | Can Opener | No | Gli aculei pungono: per aprire serve qualcosa che faccia leva. |
 | Railshot | Sì, dallo stadio 2 | Ha la schiena piena di frecce d’acciaio. |
 | Coup de Grâce | No | Gli aculei servono a difendersi: non insegue chi scappa. |
 | Bayonet Charge | Sì, dallo stadio 2 | Carica all’indietro, con gli aculei avanti. Gli istrici veri fanno così. |
-| Caltrops | Sì, dallo stadio 2 | Gli istrici veri perdono gli aculei dove passano. I suoi sono d’acciaio. |
+| Caltrops | Sì, dall’inizio | Gli istrici veri perdono gli aculei dove passano. I suoi sono d’acciaio. |
 | Tripwire | No | Resterebbe impigliato da solo. |
 | Ironclad | No | Ha le punte, non una corazza: per proteggere fa Hedgehog. |
-| Hedgehog | Sì, dallo stadio 2 | Si chiude e drizza tutto. È lui, in grande. |
+| Hedgehog | Sì, dall’inizio | Si chiude e drizza tutto. È lui, in grande. |
 
 #### A due scheletri
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Live Wire | Sì, dallo stadio 3 | Pianta due aculei, e fra i due passa la corrente. |
-| Shrapnel | Sì, dallo stadio 2 | Pezzi appuntiti dappertutto: si sente a casa. |
+| Live Wire | Sì, dopo 120 aculei piantati | Pianta due aculei, e fra i due passa la corrente. |
+| Shrapnel | Sì, livello 8 | Pezzi appuntiti dappertutto: si sente a casa. |
 
 ---
 
 ## Lucciola
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 La luce che impara a mentire. Nasce di Fulmine e prende Corruzione allo stadio 3.
 
@@ -2780,7 +2780,7 @@ La sua luce si accende e si spegne da sola, sempre con lo stesso ritmo. Da acces
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti. Tutti i mostri a confronto.
 
@@ -2826,21 +2826,21 @@ Spotlight (stadio 1), Lights Out (stadio 3). Solo sue.
 | Forked Lightning | No | La sua luce resta chiusa nella lanterna: non corre. |
 | Flash Step | Sì, dallo stadio 2 | Si spegne qui e si riaccende là. |
 | Quick Charge | Sì, dall’inizio | Si accende, e accende tutti. |
-| Overclock | Sì, livello da decidere | Le lucciole lampeggiano: una volta, e poi un’altra. |
+| Overclock | Sì, livello 8 | Le lucciole lampeggiano: una volta, e poi un’altra. |
 | Miasma | No | La sua corruzione è una luce: non ha niente da soffiare. |
-| Contagion | Sì, dallo stadio 3 | Le lucciole si rispondono: una lampeggia, e le altre la imitano. |
+| Contagion | Sì, livello 13 | Le lucciole si rispondono: una lampeggia, e le altre la imitano. |
 | Grave Burst | No | Resta sospesa in aria con la sua lanterna. |
 | Wither | No | La sua luce inganna e attira: non consuma. |
 | Blight | No | Resta sospesa in aria con la sua lanterna. |
-| Shadow Brood | Sì, dallo stadio 3 | Accende tante piccole luci attorno a sé. Nessuna è una lucciola. |
+| Shadow Brood | Sì, dopo 120 nemici abbagliati | Accende tante piccole luci attorno a sé. Nessuna è una lucciola. |
 | Bloodlust | No | Fa perdere la strada, non la testa. |
 
 #### A due scheletri
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Jump Start | Sì, livello da decidere | Una luce che si riaccende, e tu con lei. |
-| Scapegoat | Sì, dallo stadio 3 | Accende la luce sulla persona sbagliata. |
+| Jump Start | Sì, livello 5 | Una luce che si riaccende, e tu con lei. |
+| Scapegoat | Sì, livello 14 | Accende la luce sulla persona sbagliata. |
 
 ---
 

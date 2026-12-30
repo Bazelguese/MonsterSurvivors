@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi venti mostri sono nel gioco, gli altri 8 aspettano
+I primi ventiquattro mostri sono nel gioco, gli altri 4 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi venti ci sono già.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi ventiquattro ci sono già.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le quaranta dei primi cinque gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi venti. Mancano alle ultime 8 |
-| Attacco base | Fatto per 20. Per gli ultimi 8 va ancora deciso |
-| Le tre passive | Fatte per i primi venti: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo, il quarto gruppo e il quinto gruppo. Mancano agli ultimi 8 |
+| Le due firme a testa | Scritte tutte e 56, costruite le quarantotto dei primi sei gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi ventiquattro. Mancano alle ultime 4 |
+| Attacco base | Fatto per 24. Per gli ultimi 4 va ancora deciso |
+| Le tre passive | Fatte per i primi ventiquattro: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo, il quarto gruppo, il quinto gruppo e il sesto gruppo. Mancano agli ultimi 4 |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto e il quinto sono fatti. Poi tocca al sesto.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti. Poi tocca al settimo, l’ultimo.
 
 ### Le regole che valgono per tutti
 
@@ -1571,3 +1571,322 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 - Quanta cenere nasce davvero con l’orda piena: se ce n’è sempre, scegliere fra ferire e curare non pesa più.
 - Quanto cura un fiore. Deve essere poco: possono essercene dodici.
 - Se la preda si riconosce al volo in mezzo alla folla.
+
+---
+
+## Il sesto gruppo
+
+È nel gioco dal 30 dicembre, nell’orda e nel duello
+
+Cuculo, martin pescatore, istrice e lucciola: cosa fanno, con che numeri, e le loro tre passive.
+
+È il sesto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Cuculo, Martin pescatore, Istrice, Lucciola. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Il secondo elemento arriva allo stadio 3, per tutti e quattro.
+
+### In breve
+
+| | |
+| --- | --- |
+| Cuculo | I nemici lo prendono per il loro pulcino e si fermano a imboccarlo. Poi lui li butta fuori dal nido |
+| Martin pescatore | Cerca il punto dove i nemici sono più fitti, e si tuffa lì |
+| Istrice | Pianta aculei nei nemici, e poi li usa per chiamare il fulmine |
+| Lucciola | Si accende e si spegne. Con la luce acceca, col buio caccia |
+
+Sono fatti anche per stare insieme. Nel duello il cuculo e l’istrice si aprono a vicenda, l’istrice apre per la lucciola, e la lucciola apre per il martin pescatore.
+
+### Cuculo
+
+#### Attacco base: Boccata
+
+Chiude il becco di scatto su quelli che ha davanti, da vicino. Poco danno. Prende anche chi lo sta imboccando: è un ingrato. Lascia il segno di Corruzione.
+
+#### L’inganno, coi numeri
+
+| | |
+| --- | --- |
+| Chi ci casca | Chi gli passa a due passi. Si ferma, non attacca più nessuno e lo imbocca |
+| Quanti alla volta | 3 allo stadio 1, 5 allo stadio 2, 8 allo stadio 3 |
+| Quanto dura | 4 secondi. Poi per 8 secondi quel nemico non ci ricasca |
+| Gli élite | Ci cascano solo con Big Mouth, e per un secondo e mezzo |
+| Come li riconosci | Un cuoricino sopra la testa |
+| Con Big Mouth | Tutti quelli attorno, anche oltre il massimo, e restano corrotti |
+| Con Empty Nest | Ogni ingannato vola via e colpisce chi incontra. Chi viene colpito può cadere |
+| Nel duello | Fino a 5 tacche: una ogni volta che il boss attacca qualcun altro, due con Big Mouth, una quando difende. Empty Nest dà un colpo per tacca |
+
+#### Le passive
+
+##### Genitori premurosi
+
+Se qualcuno minaccia il pulcino, ci pensano loro.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un élite sta per colpirlo, gli ingannati gli si mettono davanti e il colpo lo prendono loro. Servono almeno tre ingannati, e poi si svegliano |
+| Nel duello | Se ha almeno 3 tacche e il boss colpisce lui, si trattiene: fa metà danno, e comincia il giro dopo spiazzato. Costa 3 tacche |
+| Come si gioca | Con Stuzzica ti fai attaccare apposta. Il colpo del boss diventa la preparazione per Bolt from the Blue di un compagno |
+
+##### L’uovo nel nido
+
+Quando esce, lascia qualcosa al suo posto.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando va in riserva lascia un uovo dov’era. I nemici vicini si fermano a covarlo per 8 secondi. Se lui rientra prima, esce dal guscio proprio lì, e quelli attorno sono già ingannati |
+| Nel duello | Se esce, il prossimo attacco del boss va sull’uovo e si perde. Mai in due turni di fila, come sempre |
+| Come si gioca | Il cambio non è più una fuga: è una trappola. Lo togli quando sta per arrivare il colpo peggiore |
+
+##### Rapace per finta (nascosta)
+
+Quando capiscono chi è, è troppo tardi.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un inganno finisce, il nemico vede il rapace e scappa terrorizzato per 3 secondi |
+| Nel duello | Se nel giro ha usato una delle sue firme, il boss comincia il turno impaurito: il primo attacco fa metà danno |
+| Come si gioca | Prima li raduna, poi li sparpaglia. Se ti servivano fermi, usa la mossa grossa prima che si sveglino |
+
+Dalla realtà, due cose. Il pulcino del cuculo inganna i genitori adottivi, che lo nutrono al posto dei loro. E da adulto somiglia a uno sparviero: i piccoli uccelli ne hanno paura.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Inganna 60 nemici, o al livello 6 |
+| Stadio 3 | Inganna 200 nemici con Big Mouth, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Istrice e Furetto. Gli ingannati stanno fermi in mezzo a Wildfire. Nel duello l’istrice logora il boss per Empty Nest, e il cuculo lo spiazza per Bolt from the Blue.
+
+### Martin pescatore
+
+#### Attacco base: Fiocinata
+
+Allunga il becco di colpo, e una punta d’aria arriva lontano e trapassa la fila. Mira il centro del banco, non il nemico più vicino. Lenta. Danno buono. Lascia il segno di Aria.
+
+#### Il banco, coi numeri
+
+| | |
+| --- | --- |
+| Dov’è | Nel punto più fitto attorno al domatore. Servono almeno 5 nemici vicini. Un élite conta come 5 |
+| Quanto è grande | Un cerchio largo 4 passi allo stadio 1, 5 allo stadio 2, 6 allo stadio 3 |
+| Come lo vedi | Un cerchio d’acqua a terra, con le onde. Più onde, più è fitto |
+| Non salta | Si sposta solo se un altro mucchio è più grosso di un terzo. Così fai in tempo a mirare |
+| I suoi colpi lì dentro | +3% di danno per ogni nemico nel banco, fino a +60% |
+| Con Deep Dive | +5% per ogni nemico, fino al doppio. Il danno è pieno per tutti |
+| Con Hall of Mirrors | Gli specchi restano 6 secondi. Il rimbalzo fa il 40% del colpo |
+| Nel duello | Fino a 5 tacche di pazienza: due per ogni giro in cui non agisce, una quando difende. Deep Dive le spende tutte: +25% di danno per ognuna |
+
+#### Le passive
+
+##### Acqua vera
+
+Per lui l’orda è acqua. Se è bagnata davvero, meglio.
+
+| | |
+| --- | --- |
+| Nell’orda | Se almeno metà del banco ha il segno d’Acqua, Deep Dive torna subito pronto. Una volta per raffica |
+| Nel duello | Se il boss ha il segno d’Acqua, Deep Dive tiene metà delle tacche invece di spenderle tutte |
+| Come si gioca | Vuole un compagno d’Acqua prima di lui. E siccome Deep Dive è d’Aria, sullo stesso segno scatta anche la reazione |
+
+##### Contro il ramo
+
+Il pesce lo sbatte, prima di mangiarlo.
+
+| | |
+| --- | --- |
+| Nell’orda | Se chi colpisce è vicino a un muro, a un masso o a una trappola della squadra, lo sbatte lì: va a terra. A un élite toglie una tacca di Squilibrio |
+| Nel duello | Se in campo c’è una cosa della squadra, il suo colpo dà una tacca di Squilibrio anche se il boss non è debole. Una volta per giro |
+| Come si gioca | Le cose lasciate a terra dai compagni diventano il suo ramo |
+
+##### Specchietto per le allodole (nascosta)
+
+Si voltano tutti a guardare.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni sua mossa lascia una piuma lucida dove ha colpito, per 5 secondi. I nemici vicini ci vanno a specchiarsi, e lì nasce un banco nuovo |
+| Nel duello | Ogni sua mossa lascia il boss anche distratto, pure quelle che chiudono |
+| Come si gioca | Il banco non lo cerchi più: lo fai tu. E chi viene dopo trova i nemici già stretti |
+
+Dalla realtà, due cose. Il martin pescatore sbatte il pesce sul ramo prima di mandarlo giù. E lo specchietto per le allodole non è solo un modo di dire: è un attrezzo dei cacciatori, che attira gli uccelli coi riflessi.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Colpisce 80 nemici con Deep Dive, o al livello 6 |
+| Stadio 3 | Fa 10 Deep Dive in un banco da almeno 15 nemici, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Medusa e Lucciola. Maelstrom stringe tutti in un mucchio, e li bagna. Nel duello la lucciola distrae il boss con Spotlight, e lui si tuffa.
+
+### Istrice
+
+#### Attacco base: Spillo
+
+Lancia un aculeo dritto sul nemico più vicino, da lontano. Danno buono, ritmo medio. Se prende un élite l’aculeo resta piantato, al massimo uno ogni 3 secondi. Lascia il segno di Metallo.
+
+#### Gli aculei, coi numeri
+
+| | |
+| --- | --- |
+| Come si piantano | Uno a chi lo tocca, al massimo uno ogni 2 secondi per nemico. Due a tutti quelli vicini con Pins and Needles; uno solo allo stadio 1, perché sono ancora morbidi |
+| Quanti ne tiene uno | 5. Un élite 10 |
+| Quanto durano | Finché il nemico è in piedi |
+| Cosa fanno | Una volta al secondo pungono i nemici attaccati a chi li porta. Più aculei, più male: ognuno fa un decimo del suo attacco base. Nessuno viene punto più di una volta al secondo |
+| Come li vedi | Gli spuntano davvero dalla schiena. Sopra gli élite c’è anche il numero |
+| Con Bolt from the Blue | +20% di danno per ogni aculeo che ha quel nemico. Il primo prende il doppio degli altri. Poi gli aculei spariscono |
+| Nel duello | Fino a 5 tacche: una se il boss lo colpisce, una quando difende, due con Pins and Needles. Bolt from the Blue fa una saetta per tacca |
+
+#### Le passive
+
+##### Contropiede
+
+Chi sbatte contro la sua difesa perde l’equilibrio.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi colpisce uno scudo dato da lui, o sbatte contro Hedgehog, resta sbilanciato: la prossima mossa lo stende. Una volta per nemico |
+| Nel duello | Se il suo intervento ferma un colpo, il boss comincia il giro dopo spiazzato, anche se lui aveva già agito |
+| Come si gioca | Difendere e preparare diventano la stessa cosa. Però Bolt from the Blue vuole che ad aprire sia un compagno: qui lui lavora per gli altri |
+
+##### Infilzati
+
+Due nemici, uno spiedo.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un nemico con gli aculei viene spinto o tirato addosso a un altro, restano attaccati: fermi tutti e due per 2 secondi |
+| Nel duello | Ogni mossa di un compagno che sposta il boss spinge gli aculei più a fondo: una tacca in più, una volta per giro |
+| Come si gioca | Con Wing Buffet o Empty Nest di un compagno blocchi un gruppo intero, senza una mossa che ferma |
+
+##### Attira fulmini (nascosta)
+
+Il metallo piantato dritto fa il suo dovere.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni mossa di Fulmine di un compagno colpisce anche, a metà forza, il nemico con più aculei, ovunque sia. Consuma un aculeo |
+| Nel duello | Ogni mossa di Fulmine di un compagno consuma una tacca e fa cadere una saetta in più |
+| Come si gioca | Funziona già dallo stadio 1, prima che lui abbia il Fulmine. Ma ogni saetta è una tacca in meno per il gran finale |
+
+Dalla realtà: gli aculei degli istrici americani hanno uncini minuscoli. Entrano facilmente, e per toglierli ci vuole quattro volte la forza.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Pianta 60 aculei, o al livello 6 |
+| Stadio 3 | Ne pianta 5 addosso a 20 nemici diversi, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Cuculo e Barracuda. Il cuculo tiene i nemici fermi e stretti, e si pungono fra loro. Il barracuda porta i fulmini per la passiva nascosta. Nel duello Big Mouth apre per Bolt from the Blue.
+
+### Lucciola
+
+#### Attacco base: Lampo
+
+Una scintilla di luce sul nemico più vicino, da mezza distanza. Quando è accesa prende anche chi gli sta attaccato. Poco danno, ritmo buono. Lascia il segno di Fulmine.
+
+#### Il lampeggio, coi numeri
+
+| | |
+| --- | --- |
+| Il ritmo | 4 secondi accesa, 4 secondi spenta, sempre uguale |
+| Come lo vedi | La sua lanterna si accende e si spegne davvero. Nel Focus c’è anche quanto manca |
+| Nel Focus | Rallenta come tutto il resto, non si ferma |
+| Spotlight accesa | Il cerchio è largo la metà in più. Abbaglia per 4 secondi, un élite per 2 |
+| Lights Out spenta | Ne prende 16. Accesa ne prende 8 |
+| Nel duello | Un giro accesa e uno spenta. Comincia accesa. Non ha tacche: conta solo quello |
+
+#### Le passive
+
+##### Interruttore
+
+Dopo ogni mossa, clic.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni sua mossa rovescia la luce: se era accesa si spegne, e al contrario. Il ritmo riparte da lì |
+| Nel duello | Uguale: se agisce, il giro dopo resta com’era |
+| Come si gioca | Nell’orda fai Spotlight con la luce e subito dopo Lights Out col buio, nella stessa raffica. Nel duello resti nella metà che ti serve finché agisci |
+
+##### Luce amara
+
+Chi l’ha assaggiata una volta non ci riprova.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un élite la colpisce mentre è accesa, per 10 secondi non mira più lei né chi le sta accanto |
+| Nel duello | Se il boss la colpisce in un giro in cui è accesa, per due turni non sceglie più lei. Gli attacchi su tutti la prendono lo stesso |
+| Come si gioca | È la più fragile di tutti: un colpo lo prende, e poi il boss guarda gli altri. Decidi tu quando farle prendere quel colpo |
+
+##### Falsa luce (nascosta)
+
+Si spegne lei. La luce resta dov’era.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni volta che si spegne lascia lì una luce finta, finché non si riaccende. I nemici vicini vanno verso quella |
+| Nel duello | In un giro in cui è spenta, il primo attacco del boss va sulla luce finta e si perde. In cambio il giro dopo non si riaccende |
+| Come si gioca | Un’esca che torna da sola: stringe i nemici per la mossa di un compagno. Nel duello però resti al buio più a lungo, e Spotlight vale meno |
+
+Dalla realtà: i pipistrelli che assaggiano una lucciola imparano a evitarle, e la luce li aiuta a riconoscerle. E alcune lucciole copiano i lampi di altre specie per attirarle e mangiarsele.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Abbaglia 60 nemici con la luce accesa, o al livello 6 |
+| Stadio 3 | Abbaglia 200 nemici in tutto, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Istrice e Martin pescatore. Nel duello è una catena: l’istrice logora il boss per Lights Out, la lucciola lo distrae per Deep Dive, e gli specchi del martin aprono per il suo Eye Beam.
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve, o dopo.
+
+| | |
+| --- | --- |
+| Cuculo | Dall’inizio: Shriek, Miasma, Wither, Bloodlust. Scapegoat al 4. Quando evolve allo stadio 2: Wing Buffet. Quando evolve allo stadio 3: Headwind, Slipstream, Feather Dart. Sirocco al 13, Wind Shear al 14. Da obiettivo: Contagion dopo 100 nemici ingannati |
+| Martin pescatore | Dall’inizio: Pinpoint, Wind Shear, Needlestorm. Shriek al 4. Quando evolve allo stadio 2: Feather Dart, Slipstream. Hit and Run all’8. Quando evolve allo stadio 3: Can Opener, Bayonet Charge. Caltrops al 13, Whetstone al 14. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 150 nemici presi nel banco |
+| Istrice | Dall’inizio: Hedgehog, Caltrops. Quando evolve allo stadio 2: Railshot, Bayonet Charge. Shrapnel all’8. Quando evolve allo stadio 3: Static Pulse, Skybolt, Forked Lightning. Thunderhead al 13, Overclock al 14. Da obiettivo, dallo stadio 3: Live Wire dopo 120 aculei piantati |
+| Lucciola | Dall’inizio: Ball Lightning, Quick Charge. Jump Start al 5. Quando evolve allo stadio 2: Flash Step. Overclock all’8. Quando evolve allo stadio 3: Flurry, Evil Eye, Eye Beam. Contagion al 13, Scapegoat al 14. Da obiettivo, dallo stadio 3: Shadow Brood dopo 120 nemici abbagliati |
+
+### I nomi
+
+Ai disegni di questo gruppo mancava un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Cuculo | Boccucù, Scroccucù, Falcucù |
+| Martin pescatore | Aghetto, Tuffardo, Specchiardo |
+| Istrice | Arruffino, Spillone, Saettistrice |
+| Lucciola | Lumicino, Lampetta, Malaluce |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| L’istrice da piccolo | La scheda gli dava le mosse di Metallo solo dallo stadio 2, quindi all’inizio non aveva niente fra cui scegliere. Hedgehog e Caltrops le impara subito. Gli istrici veri nascono con gli aculei morbidi, e si induriscono in poche ore |
+| L’attacco base dell’istrice | La scheda diceva che gli aculei restano solo a chi lo tocca. Un élite però va dal domatore, non da lui: così se ne pianterebbero pochissimi proprio dove servono |
+| Lights Out | La scheda diceva sia “il doppio da spenta” sia “la metà da accesa”. Ma o è accesa o è spenta: resta 16 o 8 |
+| Il cuculo ridisegnato | Allo stadio 2 adesso sta ritto con le ali chiuse. Le apre per Wing Buffet. Allo stadio 3 ha un collare di piume a fiore: le firme non cambiano |
+| Il martin ridisegnato | Allo stadio 3 non ha più un mantello di piastre, ma un’ala chiusa di piume d’acciaio lucide. Per gli specchi è ancora meglio. Le mosse che impara non cambiano |
+| Attira fulmini | Nella scheda avevamo detto di no, per ora: gli aculei non attirano i fulmini dei compagni. Resta così per tutti. Lo fa solo chi ha questa passiva nascosta |
+| Passive comuni | Contropiede viene dal parco che avevi già letto. Le undici nuove sono tutte le altre |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se 8 nemici ingannati alla volta rendono il domatore troppo al sicuro.
+- Se il cerchio del banco si vede bene in mezzo alla folla, e se si sposta troppo.
+- Quanto pungono gli aculei con l’orda piena. Deve essere un fastidio, non il danno principale.
+- Se 4 secondi di luce e 4 di buio sono il ritmo giusto, o ti fanno aspettare.

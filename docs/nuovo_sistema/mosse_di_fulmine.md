@@ -536,7 +536,7 @@ Il temporale se lo porta addosso: allo stadio 3 ha due nuvole per ali.
 
 #### Istrice
 
-Sì, dallo stadio 3 aggiunta per pareggiare
+Sì, livello 13 aggiunta per pareggiare
 
 Con venti punte di metallo dritte sulla schiena, i fulmini cadono tutti lì.
 
@@ -1112,13 +1112,13 @@ Sì, da obiettivo come nella scheda
 
 #### Lucciola
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Le lucciole lampeggiano: una volta, e poi un’altra.
 
 #### Istrice
 
-Sì, dallo stadio 3 aggiunta per pareggiare
+Sì, livello 14 aggiunta per pareggiare
 
 Punge un compagno con un aculeo a saetta: la scossa lo fa ripartire due volte.
 

@@ -5928,7 +5928,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Big Mouth
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cuculo spalanca la bocca e grida che ha fame. Tutti i nemici attorno lo prendono per il loro pulcino: smettono di attaccare e corrono a imboccarlo. Restano lì qualche secondo, e intanto si corrompono. Nessun danno. Si usa anche in difesa.
 
@@ -6038,7 +6038,7 @@ Ci cascano anche gli élite, ma per meno tempo dei nemici normali.
 
 ## Empty Nest
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cuculo apre le ali da rapace e butta fuori dal nido tutti quelli che ha ingannato. Volano via nella direzione che scegli, e feriscono chi incontrano.
 
@@ -6140,7 +6140,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Deep Dive
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il martin pescatore si tuffa di becco nel punto dove i nemici sono più fitti. Più sono stretti, più fa male. Poi riemerge e torna al suo posto.
 
@@ -6246,9 +6246,9 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Hall of Mirrors
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
-Il martin pescatore scuote il mantello e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa.
+Il martin pescatore scuote l’ala e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa.
 
 In italiano: Stanza degli specchi. È una Mossa firma: ce l’ha solo il martin pescatore, dallo stadio 3. È un Campo e un Disturbo insieme, quindi è mista: lascia a terra qualcosa che poi lavora da solo e lascia uno stato che continua a lavorare.
 
@@ -6352,7 +6352,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Pins and Needles
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’istrice si scuote forte, e gli aculei partono da ogni lato. Ne restano piantati due in ogni nemico vicino, e la sua armatura si rompe. Gli aculei non cadono più. Si usa anche in difesa.
 
@@ -6458,7 +6458,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bolt from the Blue
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’istrice piega in avanti la cresta e chiama il fulmine. Una saetta enorme cade sul nemico che ha più aculei addosso, poi salta su tutti gli altri che ne hanno almeno uno, ovunque siano. Chi viene preso resta carico.
 
@@ -6560,7 +6560,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Spotlight
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La lucciola punta la sua luce su un gruppo di nemici. Restano abbagliati: per qualche secondo non vedono più il domatore e vagano a caso, carichi. Se la lanci mentre è accesa, il cerchio di luce è molto più grande. Nessun danno. Si usa anche in difesa.
 
@@ -6670,7 +6670,7 @@ Il momento conta: con la luce accesa la mossa è più forte. Se sbagli funziona 
 
 ## Lights Out
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La lanterna si spegne di colpo, e per un attimo è buio. Nel buio la lucciola afferra uno dopo l’altro i nemici che avevano la luce addosso. Quando si riaccende, sono feriti e corrotti. Se la lanci mentre è già spenta, ne prende il doppio.
 
