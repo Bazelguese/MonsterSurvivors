@@ -52,8 +52,9 @@ const SUGGESTED: int = 3
 ## Sotto a che altezza si scrive chi sono i tre mostri.
 @export var monsters_y: float = 702.0
 
-## A pari punti: il numero che mescola i pareggi, trovato da tools/questions_ties.py perché ogni linea esca quanto le altre.
-@export var tie_mix: int = 0
+## A pari punti: un numero per ogni combinazione di risposte (la prima domanda è quella che cambia più piano). Li trova
+## tools/questions_ties.py, perché ogni linea esca quanto le altre.
+@export var ties: PackedInt32Array = PackedInt32Array()
 
 
 ## Le tre linee con più punti; a pari punti quella della risposta più recente, poi un ordine deciso dalle risposte.
@@ -64,20 +65,27 @@ func suggest(given: Array[AnswerData], roster: Array[MonsterData]) -> Array[Mons
 			# Un punto vale più di qualunque pareggio; l'ultima risposta vale più di quelle prima.
 			points[line] = points.get(line, 0) - points.get(line, 0) % 100 + 100 + k + 1
 	# A parità di tutto l'ordine cambia con le risposte: se no chi è in fondo al roster perderebbe sempre.
-	var turn: int = 0
-	for one: AnswerData in given:
-		for line: MonsterData in one.lines:
-			turn += maxi(roster.find(line), 0)
+	var tie: int = _tie_of(given)
 	var order: Array[MonsterData] = roster.duplicate()
 	order.sort_custom(func(a: MonsterData, b: MonsterData) -> bool:
 		var first: int = points.get(a, 0)
 		var second: int = points.get(b, 0)
 		if first != second:
 			return first > second
-		return _tie(roster.find(a), turn) < _tie(roster.find(b), turn))
+		return _place(roster.find(a), tie) < _place(roster.find(b), tie))
 	return order.slice(0, SUGGESTED)
 
 
+# Il numero di questa combinazione di risposte.
+func _tie_of(given: Array[AnswerData]) -> int:
+	var which: int = 0
+	for one: AnswerData in given:
+		for question: QuestionData in questions:
+			if question.answers.has(one):
+				which = which * question.answers.size() + question.answers.find(one)
+	return ties[which] if which < ties.size() else 1
+
+
 # Il posto di una linea fra quelle a pari punti (gli stessi conti di tools/questions_ties.py).
-func _tie(line: int, turn: int) -> int:
-	return posmod((line + 1) * (turn * 7 + tie_mix), 1009) * 1000 + line
+func _place(line: int, tie: int) -> int:
+	return posmod((line + 1) * tie, 1009) * 1000 + line
