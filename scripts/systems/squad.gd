@@ -208,6 +208,14 @@ signal piece_joined(monster: int, id: int)
 signal piece_grafted(monster: int, id: int, mate: int)
 signal pieces_placed(places: Array[Array])
 signal life_paid(monster: int, share: float, of_now: bool)
+## La fregata monster: dov'è la sua gola, quando non c'è più, quando la svuota, uno stato che ci mette lei; chi cerca per
+## la picchiata; gli oggetti a terra lungo quella strada vanno dal domatore.
+signal pouch_placed(monster: int, pouch: HordePouch.Pouch)
+signal pouch_gone(monster: int)
+signal pouch_emptied(monster: int)
+signal state_gulped(monster: int, element: TypeData)
+signal stoop_wanted(monster: int, from: Vector2, reach: float)
+signal loot_carried(from: Vector2, to: Vector2, width: float)
 ## Quello che la mossa che sta per partire porta per le passive dei compagni (HordeRiders).
 signal rider_lent(technique: TechniqueData, rider: HordeRiders.Rider)
 ## La rana monster è in at, con tanti punti di calma; burst = quale raffica è questa. E quando non serve più (HordeCalm).
@@ -795,6 +803,7 @@ var _wires: SquadWires = SquadWires.new(self)
 var _plates: SquadPlates = SquadPlates.new(self)
 var _holes: SquadHoles = SquadHoles.new(self)
 var _pieces: SquadPieces = SquadPieces.new(self)
+var _pouch: SquadPouch = SquadPouch.new(self)
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1340,6 +1349,7 @@ func _setup() -> void:
 	_plates.reset()
 	_holes.reset()
 	_pieces.reset()
+	_pouch.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1399,6 +1409,8 @@ func _process(delta: float) -> void:
 	_holes.advance(sim_delta)
 	_pieces.advance(sim_delta)
 	_props.pieces = _pieces._pieces
+	_pouch.advance(sim_delta)
+	_props.pouches = _pouch._types
 	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
@@ -3690,6 +3702,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_plates.reset(monster)
 	_holes.reset(monster)
 	_pieces.reset(monster)
+	_pouch.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4502,6 +4515,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				aim = bumped - origin
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, bumped, bumped, data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, data))
+		MonsterData.BaseAttack.STOOP:
+			var pecked: Vector2 = _pouch.dive(i, data, origin, attack_range)
+			if pecked.is_finite():
+				fired = true
+				aim = pecked - origin
 		MonsterData.BaseAttack.STAB:
 			var pricked: Vector2 = _holes.stab(i, data, origin, attack_range)
 			if pricked.is_finite():
@@ -5306,6 +5324,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
+		_pouch.foresee(monster, moves[-1] if place > 0 else null, gauges)
 		var held_before: float = gauges.get(monster, _gauges.value(monster))
 		var worth: Vector3 = _gauges.forecast(monster, move, gauges, forecast)
 		if move.heal_per_missing > 0.0:
@@ -5335,7 +5354,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
-		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move)]:
+		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null)]:
 			if told != "":
 				forecast.note = _joined(forecast.note, told)
 		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
@@ -5522,6 +5541,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_plates.lend(monster, technique, burst_before)
 	_trophies.lend(monster, technique, burst_before)
 	_cocoons.lend(monster, technique, burst_before)
+	_pouch.lend(monster, technique, burst_before)
 	technique.is_lit = _light.is_lit(monster)
 	_inborn.colored(monster, technique.type)
 	if _queue_slots.is_empty():
@@ -5676,6 +5696,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
 	_prints.used(monster, technique)
+	_pouch.launched(monster, technique, a, b)
 	_shoal.launched(monster, a, b)
 	_light.launched(monster)
 	_riddles.launched(technique)
@@ -7889,6 +7910,31 @@ func on_ties_told(ropes: Array[Array]) -> void:
 	_props.ties = ropes
 
 
+## Da collegare ai segnali dell'orda sulla fregata.
+func on_pouch_told(monster: int, types: Array[TypeData]) -> void:
+	_pouch.told(monster, types)
+
+
+func on_stoop_aimed(monster: int, at: Vector2) -> void:
+	_pouch.aimed(monster, at)
+
+
+func on_ember_fell(monster: int, at: Vector2, element: TypeData) -> void:
+	_props.embers.append([monster, at, element])
+	if _props.embers.size() > PROPS_MOST:
+		_props.embers.pop_front()
+
+
+func on_blow_robbed(monster: int, at: Vector2) -> void:
+	_props.robbed.append([monster, at])
+	if _props.robbed.size() > PROPS_MOST:
+		_props.robbed.pop_front()
+
+
+## Le braci cadute e i colpi rubati che si ricordano, finché qualcuno non li disegna.
+const PROPS_MOST: int = 12
+
+
 ## Quello che si disegna del decimo gruppo.
 class Props:
 	## I fori della vespa: [dove, quanto è alto, quanto manca (1 = forato), di chi, quante mosse regge, è menato per il
@@ -7898,6 +7944,12 @@ class Props:
 	var pieces: Dictionary[int, Array] = {}
 	## I nemici legati da Joined at the Hip: [dove sono, quanto manca (1 = appena fatto), di chi].
 	var ties: Array[Array] = []
+	## La sacca della fregata: per mostro, gli elementi che ha in gola (Array[TypeData], dal più vecchio).
+	var pouches: Dictionary[int, Array] = {}
+	## Trabocca: le braci appena cadute: [di chi, dove, l'elemento]. Chi le disegna le toglie.
+	var embers: Array[Array] = []
+	## Daylight Robbery: i colpi appena rubati agli élite: [da chi, dove]. Chi li disegna li toglie.
+	var robbed: Array[Array] = []
 
 
 var _props: Props = Props.new()

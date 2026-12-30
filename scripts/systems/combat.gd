@@ -943,6 +943,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	# le aree a terra lo portano a ogni scatto, perché le loro copie lo
 	# ereditano (ma solo il colpo di lancio fa crescere la bruciatura).
 	technique.fill_states(attack, damage_scale)
+	for spat: TypeData in technique.spat:
+		attack.lend_state(spat, technique.affinity)
 	# Chomp: più danno su chi ha già lo stato del suo elemento.
 	attack.state_multiplier = technique.state_damage_multiplier
 	# Heartpiercer: doppio sugli élite.

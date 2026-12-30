@@ -59,7 +59,7 @@ static func _thieves_and_bells(technique: TechniqueData) -> PackedStringArray:
 	if technique.carries_loot:
 		parts.append("porta al domatore gli oggetti a terra che trova")
 	if technique.spits_states:
-		parts.append("lascia anche tutti gli stati che ha in gola: danno +%d%% per ognuno, poi la gola è vuota" % roundi(technique.gauge_damage_bonus * 100.0))
+		parts.append("lascia anche tutti gli stati che ha in gola, uno per uno")
 	if technique.effect == TechniqueData.Effect.BELL:
 		parts.append("la campana si sposta lì con chi ha dentro, e chiude chi ci sta: fermi e bagnati, il tempo ricomincia. Gli élite restano fuori, lenti")
 	if technique.seeks_bell:

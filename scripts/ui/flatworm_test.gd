@@ -42,13 +42,6 @@ func _well() -> void:
 	_health.on_squad_healed()
 
 
-func _stage(n: int) -> void:
-	_squad.set_stage(SELF, n)
-	await _calm()
-	_well()
-	await _frames(3)
-
-
 func _test_testata() -> void:
 	await _stage(0)
 	var near: int = _place(_at(SELF) + Vector2(2.0, 0.0))

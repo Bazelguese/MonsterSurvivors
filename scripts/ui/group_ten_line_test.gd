@@ -9,6 +9,7 @@ func _calm() -> void:
 	_squad._holes.reset()
 	_horde._ties.clear()
 	_squad._pieces.reset()
+	_horde._pouch.clear()
 	await super._calm()
 
 
@@ -51,3 +52,18 @@ func _wound(monster: int, share: float) -> void:
 func _life(monster: int) -> float:
 	return _health.life_of(monster) / _health.max_life_of(monster)
 
+
+## Il mostro in prova allo stadio n, sano e senza niente in giro.
+func _stage(n: int) -> void:
+	_squad.set_stage(SELF, n)
+	await _calm()
+	_health.on_squad_healed()
+	await _frames(3)
+
+
+## Il nemico i ha addosso lo stato di quell'elemento (per esempio "water").
+func _dose(i: int, element: String) -> void:
+	var type: TypeData = load("res://data/types/%s.tres" % element)
+	var blow: AttackInfo = AttackInfo.new(0.0, type, false)
+	blow.lend_state(type, 1.0)
+	_horde._apply_attack_states(i, blow)

@@ -1466,6 +1466,8 @@ var ally: int = ALLY_NONE
 var eye_at: Vector2 = Vector2.INF
 ## Lead by the Nose: dove va chi è menato per il naso in questo lancio (INF = resta dov'è).
 var lead_to: Vector2 = Vector2.INF
+## Cough It Up: gli stati che la fregata ha in gola in questo lancio.
+var spat: Array[TypeData] = []
 ## Se la luce di chi la usa è accesa adesso (lucciola): la mette la Squadra al lancio.
 var is_lit: bool = false
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.

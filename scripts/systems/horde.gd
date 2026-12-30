@@ -184,6 +184,12 @@ signal hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo
 signal hole_retraced(source: int)
 ## Joined at the Hip: i nemici legati insieme: [dove sono, quanto manca (1 = appena fatto), di chi].
 signal ties_told(ropes: Array[Array])
+## La fregata monster: cosa ha in gola, dal più vecchio; dove si butta; un élite a cui ha rubato il colpo; Trabocca: la
+## brace di quell'elemento è caduta in at.
+signal pouch_told(monster: int, types: Array[TypeData])
+signal stoop_aimed(monster: int, at: Vector2)
+signal blow_robbed(monster: int, at: Vector2)
+signal ember_fell(monster: int, at: Vector2, element: TypeData)
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -636,6 +642,7 @@ var _wires: HordeWires  # i fili della rana pescatrice
 var _scrapes: HordeScrapes  # le scaglie grattate dal chitone
 var _holes: HordeHoles  # i fori della vespa
 var _ties: HordeTies  # i nemici legati dalla planaria
+var _pouch: HordePouch  # gli stati in gola alla fregata
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
@@ -1129,6 +1136,7 @@ func _ready() -> void:
 	_scrapes = HordeScrapes.new(self, slots)
 	_holes = HordeHoles.new(self, slots)
 	_ties = HordeTies.new(self, slots)
+	_pouch = HordePouch.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1441,6 +1449,7 @@ func _process(delta: float) -> void:
 	_scrapes.advance(delta * _sim_speed)
 	_holes.advance(delta * _sim_speed)
 	_ties.advance(delta * _sim_speed)
+	_pouch.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1996,6 +2005,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var holed: bool = not _holes.needles.is_empty() and _holes.is_open(i)
 	if holed:
 		damage *= _holes.worth(i, attack)
+	var plunders: bool = attack.technique != null and attack.can_react and _pouch.pouches.has(attack.source)
+	if plunders:
+		_pouch.before(i, attack)
 	_at_weak = false
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	_breached = false
@@ -2067,6 +2079,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_scrapes.struck(i, attack)
 	if not _holes.needles.is_empty():
 		_holes.struck(i, attack, holed)
+	if plunders:
+		_pouch.struck(i, attack)
 	if attack.bubbles > 0 or _bubbles.total > 0:
 		_bubbles.struck(i, attack)
 	if attack.silk != null:
@@ -2496,6 +2510,28 @@ func on_needle_back(monster: int) -> void:
 
 func on_stab_wanted(monster: int, from: Vector2, reach: float) -> void:
 	_holes.aim(monster, from, reach)
+
+
+## Da collegare ai segnali della squadra sulla fregata: dov'è la sua gola, quando non c'è più o la svuota, uno stato che
+## ci mette lei, e chi cerca per la picchiata.
+func on_pouch_placed(monster: int, pouch: HordePouch.Pouch) -> void:
+	_pouch.placed(monster, pouch)
+
+
+func on_pouch_gone(monster: int) -> void:
+	_pouch.forget(monster)
+
+
+func on_pouch_emptied(monster: int) -> void:
+	_pouch.emptied(monster)
+
+
+func on_state_gulped(monster: int, element: TypeData) -> void:
+	_pouch.gulp(monster, element)
+
+
+func on_stoop_wanted(monster: int, from: Vector2, reach: float) -> void:
+	_pouch.stoop(monster, from, reach)
 
 
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
@@ -2954,6 +2990,8 @@ func _count_kill(i: int) -> void:
 		_holes.died(i)
 	if not _ties.knots.is_empty():
 		_ties.died(i)
+	if not _pouch.pouches.is_empty() and _status[i] != 0:
+		_pouch.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
