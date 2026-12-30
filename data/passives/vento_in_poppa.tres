@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Vento in poppa"
 description = "La mossa di un compagno lanciata da una scia arriva più lontano, e spinge nel verso del vento."
-duel_text = "la mossa di un compagno subito dopo la sua costa meno Focus."
+duel_text = "la mossa di un compagno subito dopo la sua costa 10 Focus in meno."
 effect = 124
 bonus = 0.33
 multiplier = 1.2

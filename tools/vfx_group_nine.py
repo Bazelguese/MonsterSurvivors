@@ -82,7 +82,7 @@ def kid(frame, x, y, r, turn=0.0, alpha=1.0, spines=1.0, squash=0.0, shut=0.0, h
 def tongue(frame, points, half, alpha=1.0, teeth=5.0, taper=0.35):
     """La lingua del chitone: rossa, col solco in mezzo e la fila di dentini di ferro che gratta."""
     many = max(len(points) - 1, 1)
-    for wide, step in ((1.0, 0), (0.8, 2), (0.36, 3)):
+    for wide, step in ((1.0, 0), (0.8, 2), (0.24, 3)):
         for k, (a, b) in enumerate(zip(points, points[1:])):
             r = half * (1.0 - taper * k / many)
             capsule(frame, *a, *b, max(r * wide, 0.5), step, WARM, alpha)
@@ -220,19 +220,19 @@ class TossedChild(Effect):
         go = clamp01(t / 0.07)
         u = t - 0.07
         gone = clamp01((t - 0.27) / 0.12)
-        x, y = -24 * (1.0 - go), -13 - 15 * (1.0 - go) ** 1.4
+        x, y = -20 * (1.0 - go), -10 - 12 * (1.0 - go) ** 1.4
         if go < 1.0:
-            for n, off in enumerate((-5, 0, 5)):
-                capsule(frame, x - 6 + off * 0.5, y - 5 - off * 0.8, x - 20 + off * 0.5, y - 16 - off * 0.8, 1.1 if n == 1 else 0.8, 5, MAIN, 1.0)
+            for off in (-3, 3):
+                capsule(frame, x - 5 + off * 0.5, y - 4 - off * 0.8, x - 14 + off * 0.5, y - 10 - off * 0.8, 0.8, 5, MAIN, 1.0)
         if u > 0.0:
             out = ease_out(clamp01(u / 0.05)) * (1.0 - clamp01((u - 0.12) / 0.14))
             for n in range(10):
                 a = math.tau * n / 10 + 0.16
-                far = 7 + 15 * out * (1.0 if n % 2 else 0.78)
-                needle(frame, x + math.cos(a) * far, y + math.sin(a) * far, a, 13 * out, 2.2, 1.0 - gone)
+                far = 5 + 9 * out * (1.0 if n % 2 else 0.76)
+                needle(frame, x + math.cos(a) * far, y + math.sin(a) * far, a, 9 * out, 1.7, 1.0 - gone)
         flat = 0.26 * math.sin(math.pi * clamp01(u / 0.12)) * (u > 0)
-        kid(frame, x, y + 1.5 * flat, 7.6, -1.2 * (1.0 - go), 1.0 - gone, 0.5, flat, 1.0 if u > 0 else 0.0)
-        pop(frame, x + 4, y, u, 13, 22.0, 0.08)
+        kid(frame, x, y + 1.5 * flat, 5.2, -1.2 * (1.0 - go), 1.0 - gone, 0.5, flat, 1.0 if u > 0 else 0.0)
+        pop(frame, x + 3, y, u, 9, 16.0, 0.08)
 
 
 class TossedChild3D:
@@ -270,12 +270,12 @@ class FamilyTies(Effect):
         if u > 0.0:
             k = clamp01(u / 0.26)
             frame.ring(0, 0, 9 + 14 * ease_out(k), 3.4 * (1.0 - k) + 0.6, 6, MAIN, 1.0 - k ** 2)
-        count = 8
+        count = 10
         for n in sorted(range(count), key=lambda j: math.sin(math.tau * j / count + 0.3)):
             a = math.tau * n / count + 0.3
             ca, sa = math.cos(a), math.sin(a)
-            far = reach * (0.96 - 0.44 * shut)
-            tall = (24 + 5 * (n % 2)) * up * (1.0 - 0.5 * gone)
+            far = reach * (0.96 - 0.6 * shut)
+            tall = (13 + 2 * (n % 2)) * up * (1.0 - 0.5 * gone)
             tug = 1.5 * math.sin(u * 70 + n) * (1.0 - clamp01(u / 0.2)) if u > 0 else 0.0
             bx, by = ca * far + tug, sa * far * GROUND
             # Un dito: sale dritto, poi si piega verso il mezzo.
@@ -284,14 +284,14 @@ class FamilyTies(Effect):
             for j in range(9):
                 v = j / 8
                 points.append((bx - ca * tall * lean * v * v, by - sa * tall * lean * v * v * GROUND - tall * math.sin(v * (1.45 - 0.25 * shut)) * (1.0 - 0.28 * shut)))
-            stroke(frame, points[:7], 4.6, ((1.0, 0), (0.72, 3), (0.3, 5)), 1.0 - gone, 0.35)
+            stroke(frame, points[:7], 2.9, ((1.0, 0), (0.66, 3), (0.26, 5)), 1.0 - gone, 0.35)
             px, py = points[3]
-            needle(frame, px - 6.5, py - 3, math.pi + 0.4, 6, 1.5, 1.0 - gone)
-            needle(frame, px + 6.5, py - 3, -0.4, 6, 1.5, 1.0 - gone)
+            needle(frame, px - 4.5, py - 2, math.pi + 0.4, 4, 1.0, 1.0 - gone)
+            needle(frame, px + 4.5, py - 2, -0.4, 4, 1.0, 1.0 - gone)
             (px, py), (qx, qy) = points[6], points[8]
             b = math.atan2(qy - py, qx - px)
-            needle(frame, px + math.cos(b) * 13 * up, py + math.sin(b) * 13 * up, b, 15 * up, 3.2, 1.0 - gone)
-        pop(frame, 0, -14, u, 20, 36.0, 0.1)
+            needle(frame, px + math.cos(b) * 8 * up, py + math.sin(b) * 8 * up, b, 9 * up, 2.0, 1.0 - gone)
+        pop(frame, 0, -9, u, 14, 26.0, 0.1)
 
 
 class FamilyTies3D:
@@ -326,23 +326,23 @@ class ChipOff(Effect):
         t = self.t
         u = t - self.BANG
         reach = self.RADIUS * PPU
-        y = -13
+        y = -10
         if u < 0.0:
             k = ease_out(clamp01(t / self.BANG))
-            kid(frame, 0.9 * math.sin(t * 150) * k, y - 3 * k, 6.5 + 7.5 * k, 0.0, 1.0, 0.45 + 0.5 * k, 0.08 * math.sin(t * 60), 1.0)
+            kid(frame, 0.9 * math.sin(t * 150) * k, y - 2 * k, 5.0 + 4.5 * k, 0.0, 1.0, 0.45 + 0.5 * k, 0.08 * math.sin(t * 60), 1.0)
             return
         k = clamp01(u / 0.24)
         frame.ring(0, 0, 8 + (reach - 8) * ease_out(k), 3.2 * (1.0 - k) + 0.7, 6, MAIN, 1.0 - k ** 2)
         fly = ease_out(clamp01(u / 0.2))
         out = 1.0 - clamp01((u - 0.16) / 0.12)
-        sunburst(frame, 0, y, 25 * (1.0 - 0.6 * clamp01(u / 0.12)), 13, 0.1, 1.0 - clamp01((u - 0.05) / 0.07), 0.4)
-        for n in range(16):
-            a = math.tau * (n + 0.5) / 16
-            far = 13 + 25 * fly
-            needle(frame, math.cos(a) * far, y + math.sin(a) * far * 0.9, math.atan2(math.sin(a) * 0.9, math.cos(a)), 20 * (0.7 + 0.3 * out), 2.9, out)
+        sunburst(frame, 0, y, 18 * (1.0 - 0.6 * clamp01(u / 0.12)), 13, 0.1, 1.0 - clamp01((u - 0.05) / 0.07), 0.4)
+        for n in range(14):
+            a = math.tau * (n + 0.5) / 14
+            far = 9 + 18 * fly
+            needle(frame, math.cos(a) * far, y + math.sin(a) * far * 0.8, math.atan2(math.sin(a) * 0.8, math.cos(a)), 13 * (0.7 + 0.3 * out), 2.1, out)
         gone = clamp01((u - 0.3) / 0.14)
-        kid(frame, 0, y + 4 * clamp01(u / 0.2) - 5 * math.sin(math.pi * clamp01(u / 0.2)), 14 - 7.5 * ease_out(clamp01(u / 0.1)), 0.0, 1.0 - gone, 0.0, 0.1 * math.sin(u * 50) * (1.0 - clamp01(u / 0.25)), 0.0)
-        frame.glow(0, y, 34, 0.55 * (1.0 - clamp01(u / 0.12)))
+        kid(frame, 0, y + 4 * clamp01(u / 0.2) - 5 * math.sin(math.pi * clamp01(u / 0.2)), 9.5 - 4.5 * ease_out(clamp01(u / 0.1)), 0.0, 1.0 - gone, 0.0, 0.1 * math.sin(u * 50) * (1.0 - clamp01(u / 0.25)), 0.0)
+        frame.glow(0, y, 26, 0.5 * (1.0 - clamp01(u / 0.12)))
 
 
 class ChipOff3D:
@@ -398,16 +398,16 @@ class WingCrossing(Effect):
         t = self.t
         go = clamp01(t / 0.1)
         shut = clamp01((t - 0.12) / 0.18)
-        gash(frame, -33, -4, 33, -21, 11 * (1.0 - 0.75 * shut), -5, clamp01(go * 1.1), 0.9 * shut ** 1.5, 1.0, ((1.0, 1), (0.74, 4), (0.4, 7)))
+        gash(frame, -20, -4, 20, -15, 8 * (1.0 - 0.75 * shut), -3, clamp01(go * 1.1), 0.9 * shut ** 1.5, 1.0, ((1.0, 1), (0.74, 4), (0.4, 7)))
         if t < 0.13:
-            x, y = -36 + 72 * go, -3 - 19 * go
+            x, y = -22 + 44 * go, -3 - 12 * go
             fade = 1.0 - clamp01((t - 0.09) / 0.04)
             # L'ala: una falce ritta, scura, col filo chiaro davanti.
-            for thick, step, ramp in ((9.0, 0, GREY), (3.4, 4, MAIN), (1.6, 7, MAIN)):
-                dist, a = frame.polar(x - 13, y)
+            for thick, step, ramp in ((6.4, 0, GREY), (2.8, 4, MAIN), (1.4, 7, MAIN)):
+                dist, a = frame.polar(x - 9, y)
                 lean = np.clip(np.cos(np.clip((a + 0.25) / 1.15, -1.0, 1.0) * math.pi * 0.5), 0.0, 1.0) ** 0.7
-                frame.fill((np.abs(a + 0.25) <= 1.15) & (dist <= 17) & (dist >= 17 - thick * lean), step, ramp, fade)
-        pop(frame, 0, -13, t - 0.05, 12, 22.0, 0.08)
+                frame.fill((np.abs(a + 0.25) <= 1.15) & (dist <= 12) & (dist >= 12 - thick * lean), step, ramp, fade)
+        pop(frame, 0, -10, t - 0.05, 9, 16.0, 0.08)
 
 
 class WingCrossing3D:
@@ -447,7 +447,7 @@ class FlyByNight(Effect):
         inside = (x >= -4) & (x <= head)
         open_ = np.clip((head - x) / 34.0, 0.0, 1.0) ** 0.6 * np.clip((x + 8) / 16.0, 0.2, 1.0)
         wave = lambda s: 1.6 * np.sin(x * 0.13 + s * 1.7 - t * 6) + 1.0 * np.sin(x * 0.31 + s)
-        up, low = 11.0 * open_ + wave(1.0) * open_, 11.0 * open_ + wave(-2.0) * open_
+        up, low = 7.5 * open_ + wave(1.0) * open_, 7.5 * open_ + wave(-2.0) * open_
         there = inside & (y <= low) & (y >= -up)
         frame.fill(inside & (y <= low + 1.2) & (y >= -up - 1.2), 4, MAIN, 1.0 - gone)
         frame.fill(there, 1, MAIN, 1.0 - gone)
@@ -458,9 +458,9 @@ class FlyByNight(Effect):
             v = clamp01((head - at) / 40)
             if v > 0.0:
                 side = -1 if n % 2 else 1
-                swirl(frame, at + 4 * v, side * (9 + 3 * v), 5.5 * ease_out(v), -side * (1.6 + 1.5 * v), side * 4.2, 1.9, 1.0 - gone, 1.0, ((1.0, 1), (0.42, 5)))
+                swirl(frame, at + 4 * v, side * (6.5 + 2 * v), 4.0 * ease_out(v), -side * (1.6 + 1.5 * v), side * 4.2, 1.5, 1.0 - gone, 1.0, ((1.0, 1), (0.42, 5)))
         if t < self.RUN + 0.08:
-            manta(frame, head + 2, 0, 18.0, 1.0 - clamp01((t - self.RUN) / 0.08), math.sin(t * 24))
+            manta(frame, head + 2, 0, 12.0, 1.0 - clamp01((t - self.RUN) / 0.08), math.sin(t * 24))
 
 
 class FlyByNight3D:
@@ -482,48 +482,46 @@ class FlyByNight3D:
 
 
 class PerfectStorm(Effect):
-    """Perfect Storm: la scia si alza da terra in una fila di creste di vento che si arricciano in avanti una dentro l'altra, come un'onda che rompe."""
+    """Perfect Storm: la scia si stacca da terra e corre via tutta intera, un'onda sola con la testa arricciata. Se ne alzano tante insieme: una per una
+    devono restare semplici."""
 
     RADIUS = 10.0
     WIDTH = 1.6
-    SIZE = (int(RADIUS * PPU) + 40, 76)
-    ORIGIN = (18, 56)
-    SECONDS = 0.72
+    SIZE = (int(RADIUS * PPU) + 40, 60)
+    ORIGIN = (18, 32)
+    SECONDS = 0.6
     FLAT = True
     PREVIEW = "air"
-    CRESTS = 5
+    LONG = 74.0      # quanto è lunga l'onda, in pixel
 
     def draw(self, frame):
         t = self.t
         length = self.RADIUS * PPU
-        gone = clamp01((t - 0.46) / 0.26)
-        # Il piede dell'onda: un nastro solo da cui salgono tutte le creste.
-        run = length * ease_out(clamp01(t / 0.14))
-        low = [(run * v, 1.6 * math.sin(v * 21 - t * 20)) for v in np.linspace(0.0, 1.0, 40)]
-        stroke(frame, low, 6.0 * (1.0 - 0.5 * gone), ((1.0, 1), (0.74, 3), (0.4, 5)), 1.0 - gone, 0.3)
-        for n in range(self.CRESTS):
-            late = 0.022 * n
-            u = t - late
-            up = ease_out(clamp01(u / 0.16))
-            if up <= 0.02:
-                continue
-            x = length * (n + 0.62) / self.CRESTS + 13 * ease_out(clamp01(u / 0.6)) - 6
-            tall = (33 + 4 * (n % 2)) * up * (1.0 - 0.45 * gone)
-            curl = 1.3 + 3.4 * ease_out(clamp01((u - 0.05) / 0.3))
-            r = 8.5 * up
-            points = [(x - 36 * (1.0 - v) ** 1.7 - 2, -(tall - r) * v ** 1.35) for v in np.linspace(0.0, 1.0, 8)]
-            cx, cy = points[-1][0] + r, points[-1][1]
+        head = (length - 6) * clamp01(t / 0.36) ** 1.25
+        gone = clamp01((t - 0.4) / 0.2)
+        # Per terra resta un filo, dove passava la scia.
+        low = [(head * v, 1.2 * math.sin(v * 17)) for v in np.linspace(0.0, 1.0, 36)]
+        stroke(frame, low, 1.6, ((1.0, 3),), 0.7 * (1.0 - clamp01(t / 0.46)), 1.0)
+        if head < 4:
+            return
+        rise = ease_out(clamp01(t / 0.12))
+        for off, share, thick in ((8.0, 0.74, 3.4), (0.0, 1.0, 6.6)):
+            back = max(head - self.LONG * share, 0.0) + (head - max(head - self.LONG * share, 0.0)) * 0.8 * gone
+            points = [(back + (head - back) * v, off - 5.0 * math.sin(v * math.pi) * rise) for v in np.linspace(0.0, 1.0, 16)]
+            r = (9.0 if off == 0.0 else 4.5) * rise
+            side = -1.0 if off == 0.0 else 1.0
+            hx, hy = points[-1]
             for j in range(1, 14):
-                b = math.pi + curl * j / 13
-                shrink = r * (1.0 - 0.62 * j / 13)
-                points.append((cx + math.cos(b) * shrink, cy + math.sin(b) * shrink))
-            stroke(frame, points, 6.2, ((1.0, 1), (0.78, 3), (0.5, 5), (0.22, 7)), 1.0 - gone, 0.72)
+                a = -side * math.pi / 2 + side * 4.5 * j / 13
+                shrink = r * (1.0 - 0.6 * j / 13)
+                points.append((hx + math.cos(a) * shrink, hy + side * r + math.sin(a) * shrink))
+            stroke(frame, points[::-1], thick, ((1.0, 1), (0.72, 4), (0.36, 7)), 1.0 - gone, 0.92)      # grossa in testa, a punta in coda
 
 
 def perfect_storm_bits():
     r = Rng(9121)
     out = Emitter()
-    for _ in range(36):
+    for _ in range(14):
         x = r.range(4, PerfectStorm.RADIUS * PPU)
         out.add(DUST, (x, r.range(4, 22), r.range(-10, 10)), (r.range(40, 120), r.range(30, 90), r.range(-14, 14)), r.range(0.3, 0.6), r.pick([1.5, 2, 2.5]), step=r.pick([5, 6, 7]), delay=r.range(0.0, 0.16))
     return out
@@ -581,23 +579,23 @@ class HookLine(Effect):
         come = ease_out(clamp01(t / self.BITE))
         u = t - self.BITE
         gone = clamp01((t - 0.54) / 0.18)
-        tug = 11 * ease_out(clamp01(u / 0.06)) * (1.0 - 0.45 * clamp01((u - 0.06) / 0.16)) if u > 0 else 0.0
-        x = 9 - 26 * (1.0 - come)
-        y = -28 - 34 * (1.0 - come) - tug
+        tug = 7 * ease_out(clamp01(u / 0.06)) * (1.0 - 0.45 * clamp01((u - 0.06) / 0.16)) if u > 0 else 0.0
+        x = 6 - 18 * (1.0 - come)
+        y = -18 - 20 * (1.0 - come) - tug
         # Il filo: molle mentre cala, teso quando tira.
-        slack = 9 * (1.0 - clamp01(u / 0.05)) if u > 0 else 9
-        top = (-34, -84)
+        slack = 6 * (1.0 - clamp01(u / 0.05)) if u > 0 else 6
+        top = (-20, -44)
         line = [(top[0] + (x - top[0]) * v - slack * math.sin(math.pi * v) * 0.6, top[1] + (y - top[1]) * v + slack * math.sin(math.pi * v)) for v in np.linspace(0.0, 1.0, 12)]
-        stroke(frame, line, 1.5, ((1.0, 0), (0.5, 5)), 1.0 - gone)
-        hook(frame, x, y, 23, 0.32 * (1.0 - come), 1.0 - gone, 1 if 0 < u < 0.1 else 0)
-        bulb(frame, x, y - 1, 4.6, 1.0 - gone, math.sin(t * 40))
+        stroke(frame, line, 1.3, ((1.0, 0), (0.5, 5)), 1.0 - gone)
+        hook(frame, x, y, 13.5, 0.32 * (1.0 - come), 1.0 - gone, 1 if 0 < u < 0.1 else 0)
+        bulb(frame, x, y - 1, 3.4, 1.0 - gone, math.sin(t * 40))
         if u > 0.0 and u < 0.34:
             v = clamp01(u / 0.2)
             end = (x + (top[0] - x) * v, y + (top[1] - y) * v)
-            current(frame, (x, y), end, t, 5, 4.0, max(int(8 * v), 2), 1.3, 1.0 - clamp01((u - 0.22) / 0.12), 1)
+            current(frame, (x, y), end, t, 5, 3.0, max(int(7 * v), 2), 1.1, 1.0 - clamp01((u - 0.22) / 0.12), 1)
             k = clamp01(u / 0.24)
-            oval(frame, 0, -13, 8 + 15 * ease_out(k), 6 + 11 * ease_out(k), 3.0 * (1.0 - k) + 0.5, 6, MAIN, 1.0 - k)
-        pop(frame, 1, -13, u, 19, 32.0, 0.1)
+            oval(frame, 0, -9, 6 + 10 * ease_out(k), 4 + 7 * ease_out(k), 2.4 * (1.0 - k) + 0.5, 6, MAIN, 1.0 - k)
+        pop(frame, 1, -9, u, 10, 18.0, 0.08)
 
 
 class HookLine3D:
@@ -632,23 +630,23 @@ class BiggerFish(Effect):
         shut = clamp01((t - 0.09) / (self.SNAP - 0.09)) ** 2
         u = t - self.SNAP
         gone = clamp01((t - 0.48) / 0.18)
-        y0 = -15
-        bounce = 3.5 * math.sin(math.pi * clamp01(u / 0.09)) * (u > 0)
-        gap = 21 - 15 * shut + bounce
+        y0 = -11
+        bounce = 2.0 * math.sin(math.pi * clamp01(u / 0.09)) * (u > 0)
+        gap = 11 - 7 * shut + bounce
         if u > 0.0:
-            sunburst(frame, 0, y0, 32 * (1.0 - 0.7 * clamp01(u / 0.16)), 10, 0.2, 1.0 - clamp01((u - 0.08) / 0.08), 0.55)
+            sunburst(frame, 0, y0, 16 * (1.0 - 0.7 * clamp01(u / 0.16)), 10, 0.2, 1.0 - clamp01((u - 0.08) / 0.08), 0.55)
         tips = []
         for n, a in enumerate(self.ARMS):
             side = 1 if (a > 0) == (abs(a) > math.pi / 2) else -1
             x, y = math.cos(a) * gap, y0 + math.sin(a) * gap * 0.86
             inward = math.atan2(y0 - y, -x) + side * 0.34 * (1.0 - shut)
             tips.append((x, y))
-            claw(frame, x, y, inward, 27 * out, 5.4, side, 1.0 - gone, 2 if 0 < u < 0.12 else 0)
+            claw(frame, x, y, inward, 11.5 * out, 2.9, side, 1.0 - gone, 2 if 0 < u < 0.12 else 0)
         if t < self.SNAP or u < 0.3:
             fade = 1.0 - clamp01((u - 0.18) / 0.12) if u > 0 else out
             for n, (p, q) in enumerate(((0, 1), (1, 3), (3, 2), (2, 0))):
-                current(frame, tips[p], tips[q], t, 11 + n, 3.4, 4, 1.0, fade, 0)
-        pop(frame, 0, y0, u, 24, 40.0, 0.12)
+                current(frame, tips[p], tips[q], t, 11 + n, 2.4, 3, 0.8, fade, 0)
+        pop(frame, 0, y0, u, 11, 20.0, 0.1)
 
 
 class BiggerFish3D:
@@ -844,7 +842,7 @@ class FamilyTiesHit(Hit):
     BITE = 0.12
     SECONDS = 1.15
     FADE = 0.24
-    SPOTS = ((-26, -30, 15, 0.0), (24, -52, 17, 0.09), (-20, -78, 16, 0.18), (12, -18, 14, 0.25))
+    SPOTS = ((-20, -30, 13, 0.0), (18, -50, 15, 0.09), (-14, -76, 14, 0.18), (8, -18, 12, 0.25))
     TUG = 0.42
 
     def draw(self, frame):
@@ -896,7 +894,7 @@ class ChipOffHit(Hit):
         for n, (dy, late) in enumerate(((0, 0.0), (-14, 0.015), (13, 0.02), (-27, 0.035), (25, 0.04))):
             go = clamp01((t - late) / (self.BITE - 0.01))
             if go > 0.0:
-                x = -118 + (110 + 5 * (n % 2)) * go ** 1.2
+                x = -118 + (126 + 5 * (n % 2)) * go ** 1.2
                 left = alpha * (1.0 - clamp01((u - 0.24) / 0.16))
                 if go < 1.0:
                     capsule(frame, x - 54, CHEST + dy, x - 38, CHEST + dy, 1.2, 5, MAIN, left)
@@ -930,48 +928,50 @@ class ChipOffHit(Hit):
 # ---------------------------------------------------------------------------
 
 class FlyByNightHit(Hit):
-    """Fly-by-Night: le ali gli passano davanti alla faccia e gli lasciano sugli occhi una pennellata d'inchiostro larga, che cola."""
+    """Fly-by-Night: passandogli davanti gli dà sugli occhi una pennellata d'inchiostro, che poi cola sul petto."""
 
     PREVIEW = "air"
-    SIZE = (260, 190)
-    ORIGIN = (130, 156)
+    SIZE = (200, 170)
+    ORIGIN = (100, 146)
     BITE = 0.13
     SECONDS = 1.25
     FADE = 0.3
-    EYES = -80.0
+    EYES = -84.0
+    DRIPS = ((-20, 26, 0.10, 2.6), (-9, 52, 0.04, 3.4), (3, 34, 0.14, 2.2), (12, 66, 0.07, 3.8), (24, 22, 0.17, 2.4))
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
-        go = clamp01(t / (self.BITE + 0.09))
-        head = -96 + 214 * go
+        head = -62 + 104 * ease_out(clamp01((t - 0.05) / 0.12))
         x, y = frame.px, frame.py
-        mid = self.EYES + 0.0016 * (x + 6) ** 2 - 4
-        dry = clamp01((u - 0.05) / 0.2)
-        left, right = -50.0, min(head, 58.0)
-        # La benda d'inchiostro: larga in mezzo, coi peli del pennello ai capi.
-        across = np.clip((x - left) / 108.0, 0.0, 1.0)
-        half = (17.0 * np.sin(np.pi * np.clip(across * 0.86 + 0.08, 0.0, 1.0)) ** 0.5) + 2.2 * np.sin(x * 0.42) + 1.6 * np.sin(x * 0.9 + 1.0)
-        there = (x >= left + 5 * np.sin(y * 1.1)) & (x <= right + 5 * np.sin(y * 0.9)) & (np.abs(y - mid) <= half)
-        rim = (x >= left - 2 + 5 * np.sin(y * 1.1)) & (x <= right + 2 + 5 * np.sin(y * 0.9)) & (np.abs(y - mid) <= half + 2.0)
-        if t > 0.05:
-            frame.fill(rim, 4, MAIN, alpha)
-            frame.fill(there, 0, GREY, alpha)
-            frame.fill(there & (y < mid - half * 0.45) & (np.sin(x * 0.2) > -0.2), 1, MAIN, alpha)
-            frame.fill(there & (np.abs(y - mid + half * 0.62) <= 1.2) & (np.abs(x - 6) <= 26), 5, MAIN, alpha * (1.0 - 0.4 * dry))
-        # Cola: gocce lunghe che scendono dalla benda.
-        for n, (dx, far, late) in enumerate(((-32, 34, 0.12), (-14, 56, 0.05), (6, 40, 0.18), (22, 64, 0.09), (40, 30, 0.2))):
-            v = ease_out(clamp01((u - late) / 0.5))
-            if v > 0.0:
-                top = self.EYES + 0.0016 * (dx + 6) ** 2 + 8
-                end = top + far * v
-                capsule(frame, dx, top, dx, end, 3.4, 4, MAIN, alpha)
-                frame.disc(dx, end, 5.6, 4, MAIN, alpha)
-                capsule(frame, dx, top, dx, end, 2.2, 0, GREY, alpha)
-                frame.disc(dx, end, 4.2, 0, GREY, alpha)
-                frame.disc(dx - 1.4, end - 1.4, 1.2, 6, MAIN, alpha)
-        if go < 1.0:
-            manta(frame, head, self.EYES - 8 + 14 * (go - 0.5) ** 2 * 4 * 0.5, 34, alpha, math.sin(t * 40))
-        pop(frame, 0, self.EYES, u, 20, 40.0, 0.09)
+        # Il colpo di pennello: sale un poco, è grosso dove comincia e finisce in tanti peli.
+        mid = self.EYES - 0.14 * x + 3.0 * np.sin(x * 0.05 + 0.4)
+        across = np.clip((x + 40.0) / 80.0, 0.0, 1.0)
+        half = 11.5 * np.clip(across / 0.12, 0.0, 1.0) ** 0.5 * (1.0 - 0.35 * across) + 1.2 * np.sin(x * 0.5)
+        hair = 6.0 * np.sin((y - mid) * 1.7) + 4.0 * np.sin((y - mid) * 0.9 + 1.0)
+        there = (x >= -40) & (x <= np.minimum(head, 36 + hair)) & (np.abs(y - mid) <= half)
+        rim = (x >= -42) & (x <= np.minimum(head + 2, 38 + hair)) & (np.abs(y - mid) <= half + 1.8)
+        frame.fill(rim, 4, MAIN, alpha)
+        for n, (dx, far, late, fat) in enumerate(self.DRIPS):
+            v = ease_out(clamp01((u - late) / 0.6))
+            if v <= 0.0:
+                continue
+            top = self.EYES - 0.14 * dx + 4
+            many = max(int(far * v), 2)
+            for grow, step, ramp in ((1.4, 4, MAIN), (0.0, 0, GREY)):
+                for k in range(many + 1):
+                    w = k / many
+                    # Larga in cima, sottile in mezzo, con la goccia in fondo.
+                    r = fat * (0.5 + 0.8 * (1.0 - w) ** 3 + 0.55 * clamp01((w - 0.8) / 0.2))
+                    frame.disc(dx + 0.8 * math.sin(w * 5 + n), top + far * v * w, r + grow, step, ramp, alpha)
+        frame.fill(there, 0, GREY, alpha)
+        frame.fill(there & (np.abs(y - mid + half * 0.55) <= 1.0) & (np.sin(x * 0.23) > -0.4), 5, MAIN, alpha)
+        if 0.0 <= u < 0.16:
+            # Gli schizzi, dalla parte in cui è andato.
+            for n in range(9):
+                a = -0.9 + 0.2 * n
+                far = 30 + (190 + 40 * (n % 3)) * u
+                frame.disc(10 + math.cos(a) * far, self.EYES + math.sin(a) * far, 3.4 - 14 * u + (n % 2), 0, GREY, alpha)
+        pop(frame, 0, self.EYES, u, 18, 34.0, 0.07)
 
     @staticmethod
     def particles():
@@ -989,7 +989,7 @@ class PerfectStormHit(Hit):
     SECONDS = 1.3
     FADE = 0.26
     BEATS = (0.13, 0.26, 0.39, 0.56)
-    WAYS = ((-104, -8, 92, -92, 16), (100, -30, -90, -104, -16), (-100, -96, 98, -22, -14), (104, -78, -96, -10, 14))
+    WAYS = ((-82, -8, 72, -90, 14), (80, -30, -72, -100, -14), (-80, -94, 78, -22, -12), (82, -78, -76, -10, 12))
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
@@ -1000,20 +1000,22 @@ class PerfectStormHit(Hit):
             if v <= 0.0:
                 continue
             head = clamp01(v / 0.18)
-            tail = 0.62 * clamp01((v - 0.2) / 0.3)
-            # Tre fili di vento affiancati, quello in mezzo più avanti, che in testa si arricciano.
+            tail = 0.98 * ease_out(clamp01((v - 0.13) / 0.17))      # passa oltre: quando arriva la prossima questa è già andata
+            # Una raffica grossa con un filo accanto, che in testa si arriccia.
             far = math.hypot(x1 - x0, y1 - y0)
             ux, uy = (x1 - x0) / far, (y1 - y0) / far
             side = 1 if x1 > x0 else -1
-            for k, (off, share, thick) in enumerate(((-13, 0.86, 3.6), (12, 0.8, 3.2), (0, 1.0, 5.4))):
-                ahead, behind = head * share, min(tail + 0.05 * (k < 2), head * share)
+            if tail > 0.94:
+                continue
+            for k, (off, share, thick) in enumerate(((-14, 0.84, 4.0), (0, 1.0, 8.0))):
+                ahead, behind = head * share, min(tail + 0.05 * (k < 1), head * share)
                 points = []
                 for w in np.linspace(behind, ahead, 14):
                     push = 4.0 * w * (1.0 - w) * bend + off
                     points.append((x0 + ux * far * w - uy * push, y0 + uy * far * w + ux * push))
                 hx, hy = points[-1]
                 a = math.atan2(points[-1][1] - points[-2][1], points[-1][0] - points[-2][0]) if ahead > behind else math.atan2(uy, ux)
-                r = (13 if k == 2 else 8) * head
+                r = (15 if k == 1 else 8) * head
                 cx, cy = hx + math.cos(a - side * math.pi / 2) * r, hy + math.sin(a - side * math.pi / 2) * r
                 for j in range(1, 13):
                     b = a + side * math.pi / 2 - side * 4.4 * j / 12
@@ -1140,7 +1142,7 @@ class BiggerFishHit(Hit):
     SECONDS = 1.4
     FADE = 0.26
     BEATS = (0.12, 0.24, 0.36, 0.62)
-    FROM = ((-138, -96), (138, -108), (-138, -24), (138, -36))
+    FROM = ((-112, -92), (112, -104), (-112, -20), (112, -30))
     ONTO = ((-12, -64), (16, -72), (-14, -40), (16, -36))
     ARMS = ((-1, -1), (1, -1), (-1, 1), (1, 1))
     SNAP = 0.62
@@ -1163,19 +1165,19 @@ class BiggerFishHit(Hit):
         w = u - self.SNAP
         bounce = 8 * math.sin(math.pi * clamp01(w / 0.1)) * (w > 0)
         if w > 0.0:
-            sunburst(frame, 0, CHEST, 86 * (1.0 - 0.75 * clamp01(w / 0.18)), 12, 0.2, alpha * (1.0 - clamp01((w - 0.1) / 0.1)), 0.5)
+            sunburst(frame, 0, CHEST, 64 * (1.0 - 0.75 * clamp01(w / 0.18)), 12, 0.2, alpha * (1.0 - clamp01((w - 0.1) / 0.1)), 0.5)
         tips = []
         for n, (sx, sy) in enumerate(self.ARMS):
-            gapx, gapy = 62 - 47 * shut + bounce, 44 - 32 * shut + bounce * 0.7
+            gapx, gapy = 48 - 35 * shut + bounce, 40 - 27 * shut + bounce * 0.7
             x, y = sx * gapx, CHEST + sy * gapy
             inward = math.atan2(-sy * 30, -sx * 34) - sx * sy * 0.35 * (1.0 - shut)
             tips.append((x, y))
-            claw(frame, x, y, inward, 66 * out, 13.0, -sx * sy, alpha, 2 if 0 < w < 0.14 else 0)
+            claw(frame, x, y, inward, 50 * out, 10.5, -sx * sy, alpha, 2 if 0 < w < 0.14 else 0)
         if w < 0.34:
             fade = alpha * (1.0 - clamp01((w - 0.2) / 0.14))
             for n, (p, q) in enumerate(((0, 1), (1, 3), (3, 2), (2, 0))):
                 current(frame, tips[p], tips[q], t, 81 + n, 7.0, 5, 1.9, fade, 0)
-        pop(frame, 0, CHEST, w, 44, 90.0, 0.13)
+        pop(frame, 0, CHEST, w, 34, 70.0, 0.1)
 
     @staticmethod
     def particles():
@@ -1191,8 +1193,8 @@ class ScratchTheSurfaceHit(Hit):
     """Scratch the Surface: una lingua grande quanto lui lo lecca dai piedi alla testa, e dove passa resta una striscia raschiata e lucida, con le scaglie che saltano."""
 
     PREVIEW = "metal"
-    SIZE = (250, 200)
-    ORIGIN = (142, 168)
+    SIZE = (150, 190)
+    ORIGIN = (74, 160)
     BITE = 0.12
     SECONDS = 1.2
     FADE = 0.26
@@ -1206,10 +1208,10 @@ class ScratchTheSurfaceHit(Hit):
         x, y = frame.px, frame.py
         # La striscia raschiata: righe parallele in piedi, chiare e scure.
         if u > 0.0:
-            mid = 6 + 5 * np.sin(y * 0.045 + 0.6)
+            mid = 2 + 4 * np.sin(y * 0.045 + 0.6)
             shine = -118 + 150 * clamp01((u - self.CLIMB) / 0.3)
-            for n, (off, low, high) in enumerate(((-19, -16, 0.82), (-11, -4, 0.94), (-3, -9, 1.0), (5, -2, 0.97), (13, -12, 0.9), (21, -22, 0.76))):
-                end = -112 * high
+            for n, (off, low, high) in enumerate(((-13, -14, 0.8), (-6, -5, 0.95), (1, -9, 1.0), (8, -3, 0.92), (15, -16, 0.78))):
+                end = -100 * high
                 there = (y >= max(top - 6, end)) & (y <= low)
                 half = 2.7 * np.clip((low - y) / 9.0, 0.0, 1.0) ** 0.6 * np.clip((y - end) / 16.0, 0.0, 1.0) ** 0.6
                 away = np.abs(x - mid - off - 0.7 * np.sin(y * 0.4 + n))
@@ -1218,25 +1220,23 @@ class ScratchTheSurfaceHit(Hit):
                 frame.fill(there & (away <= half * 0.5), 7, MAIN, alpha)
                 if u > self.CLIMB:
                     frame.fill(there & (away <= half + 1.3) & (np.abs(y + 0.5 * x - shine) <= 6.0), 7, MAIN, alpha)
-        # La lingua: esce da sinistra, si appoggia ai piedi e sale strisciando.
+        # La lingua: esce dalla bocca del chitone, che gli sta ai piedi, e sale strisciando fino in cima.
         out = ease_out(clamp01(t / (self.BITE - 0.01)))
-        back = ease_out(clamp01((u - self.CLIMB - 0.08) / 0.2))
-        if back < 0.97:
-            root = np.array([-150.0, -20.0])
-            tip = np.array([4.0, top + 6])
+        back = ease_out(clamp01((u - self.CLIMB - 0.1) / 0.16))
+        if back < 0.96 and out > 0.05:
+            root = np.array([-24.0, -14.0])
+            tip = np.array([4.0 + 3.0 * math.sin(top * 0.05), top + 4])
             points = []
-            for v in np.linspace(0.0, 1.0, 24):
-                # Una curva sola: bassa verso di lui, poi su per il corpo.
-                a, b, c = root, np.array([-20.0 + 10 * climb, 4.0 - 26 * climb]), tip
-                p = a * (1 - v) ** 2 + b * 2 * v * (1 - v) + c * v * v
+            for v in np.linspace(0.0, 1.0, 22):
+                p = root * (1 - v) ** 2 + np.array([8.0, -8.0 - 22 * climb]) * 2 * v * (1 - v) + tip * v * v
                 q = root + (p - root) * out * (1.0 - back)
-                points.append((float(q[0]), float(q[1])))
+                points.append((float(q[0]) + 2.4 * math.sin(v * 9 - t * 26) * v * climb, float(q[1])))
             px, py = points[-1]
-            curl = 17.0 * clamp01((u + 0.02) / 0.08) * (1.0 - back)
+            curl = 11.0 * clamp01((u + 0.02) / 0.08) * (1.0 - back)
             for j in range(1, 9):
-                b = math.pi * 0.5 - 0.42 * j - 0.4
-                points.append((px + curl * (math.cos(b) - math.cos(math.pi * 0.5 - 0.4)) + 0.4 * j, py - curl + curl * math.sin(b)))
-            tongue(frame, points, 15.0, alpha, 12.0, 0.18)
+                b = math.pi * 0.1 - 0.42 * j
+                points.append((px + curl * (math.cos(b) - math.cos(math.pi * 0.1)), py + curl * (math.sin(b) - math.sin(math.pi * 0.1))))
+            tongue(frame, points, 9.0, alpha, 8.0, 0.2)
         pop(frame, 4, -10, u, 22, 40.0, 0.09)
 
     @staticmethod
@@ -1245,7 +1245,7 @@ class ScratchTheSurfaceHit(Hit):
         out = Emitter()
         for n in range(34):
             v = n / 34
-            out.add(GRIT, (8 + r.range(-14, 16), 10 + 92 * v, 4), (r.range(20, 150), r.range(40, 140), r.range(10, 80)), r.range(0.4, 0.7), r.pick([2, 3, 3, 4]), step=r.pick([3, 5, 6, 7]), delay=ScratchTheSurfaceHit.BITE + ScratchTheSurfaceHit.CLIMB * v, shadow=True)
+            out.add(GRIT, (3 + r.range(-12, 14), 10 + 84 * v, 4), (r.range(20, 150), r.range(40, 140), r.range(10, 80)), r.range(0.4, 0.7), r.pick([2, 3, 3, 4]), step=r.pick([3, 5, 6, 7]), delay=ScratchTheSurfaceHit.BITE + ScratchTheSurfaceHit.CLIMB * v, shadow=True)
         return out
 
 
@@ -1259,14 +1259,14 @@ class BallRollingHit(Hit):
     SECONDS = 1.45
     FADE = 0.2
     BEATS = (0.17, 0.34, 0.51, 0.68, 0.85)
-    R = 31.0
+    R = 28.0
 
     def _place(self, u):
         """Dove sta la ruota: contro di lui a ogni colpo, e in mezzo un rimbalzo all'indietro."""
         base = lambda n: (-22.0 + 5.0 * n, -self.R - 9.0 * n)
         if u <= 0.0:
             go = clamp01(self.t / self.BITE) ** 1.3
-            return -150 + (base(0)[0] + 150) * go, base(0)[1], 0
+            return -96 + (base(0)[0] + 96) * go, base(0)[1], 0
         n = min(int(u / 0.17), 5)
         v = clamp01((u - 0.17 * n) / 0.17)
         x, y = base(n)
@@ -1316,7 +1316,7 @@ NINE_SHEETS = (_parts("tossed_child", TossedChild, False) | _parts("family_ties"
 NINE_VOLUMES = {
     "tossed_child3d": TossedChild3D, "family_ties3d": FamilyTies3D, "chip_off_the_old_block3d": ChipOff3D,
     "wing_crossing3d": WingCrossing3D, "fly_by_night3d": FlyByNight3D,
-    "perfect_storm3d": span_volume("PerfectStorm3D", "Perfect Storm: l'onda di creste in piedi lungo la scia.", "perfect_storm", PerfectStorm.RADIUS, 0.0, 9.0, perfect_storm_bits),
+    "perfect_storm3d": span_volume("PerfectStorm3D", "Perfect Storm: l'onda che corre via lungo la scia.", "perfect_storm", PerfectStorm.RADIUS, 0.0, 9.0, perfect_storm_bits),
     "wire_shock3d": span_volume("WireShock3D", "Scossa: la corrente all'altezza del petto, lungo il filo.", "wire_shock", WireShock.RADIUS, 11.0, 4.0, wire_shock_bits, (0.5, 2.0, 0.0, 0.2)),
     "hook_line_and_sinker3d": HookLine3D, "bigger_fish_to_fry3d": BiggerFish3D,
     "rasp_lick3d": span_volume("RaspLick3D", "Leccata: la lingua a mezz'aria, lunga quanto il colpo.", "rasp_lick", RaspLick.RADIUS, 11.0, 6.0, rasp_lick_bits),

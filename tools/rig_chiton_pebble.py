@@ -1,6 +1,6 @@
 """Chitone, stadio 1: un sasso affamato e fifone. Striscia piatto con le frange che ondeggiano e assaggia tutto con la lingua; se ha
 paura si incolla a terra e non c'e' piu' niente da mordere, ne' occhi ne' denti; se si arrabbia si appallottola e rotola.
-morde = palla che carica, sbatte e si riapre leccandosi; piomba = una ventosa che si stacca e fa SPLAT; soffia = si inarca, si abbatte, la lingua scatta;
+raschia = una leccata rasoterra, dal basso in alto, e una al ritorno; piomba = una ventosa che si stacca e fa SPLAT; soffia = si inarca, si abbatte, la lingua scatta;
 posa = scalpella con i dentoni; chiama = nacchere, dritto in piedi; incita = si fa cupola; schiva = si alza di taglio come un
 coperchio; balza = palla che rimbalza; cade = a pancia in su come una scodella; esulta = le placche saltano come coperchi.
 
@@ -129,9 +129,9 @@ def clips(b):
     # Galoppa: altro che galoppo: rotola.
     do("rotola", 0.3333, loop=True, ball=1.0, curl=1.0, spin=lambda p: 0.0, y=lambda p: 7.0 * np.maximum(np.sin(TAU * p), 0) ** 2 + 2.5 * np.maximum(np.sin(TAU * (p - 0.5)), 0), x=wave(2.0, 0.3, 1))
     made["rotola"]["tracks"]["ball.giro"] = np.linspace(0, 360, len(made["rotola"]["tracks"]["ball.giro"]))
-    # Morde: si acquatta, fa la gobba e si stringe, si chiude, un giro all'indietro di rincorsa, parte come una boccia, SBAM, rimbalza e si riapre leccandosi i denti.
-    do("raschia", rear=".05:4 .1:-6 .16:0 .62:0 .74:16 .9:6 1.05:0", hump=".1:-4 .2:36 .26:26 .31:0", open=".1:4 .2:-5 .3:-8 .33:0 .6:0", curl=".12:0 .21:.34 .3:.8 .33:1 .5:1 .61:.35 .7:-.08 .82:0", ball="^.315:1 .6:1 ^.61:0", spin=".315:0 .37:-110 .46:400 .52:450 .62:280 1.15:280", x=".1:8 .21:-12 .31:-26 .375:-34 .46:44 .52:30 .62:12 .8:4 1.0:0", y=".34:0 .36:3 .44:16 .47:10 .55:30 .64:0", flat=".03:0 .1:.5 .2:-.22 .3:-.1 .33:0 .66:0 .7:.4 .78:-.05 .88:0",
-       ball_largo=".34:0 .42:.12 .455:.1 .475:-.24 .52:.05 .6:0", lick=".72:0 .8:.95 .9:.8 .98:.9 1.08:0", aim=".7:118 .8:70 .9:150 .98:100 1.1:118", bend=".74:0 .8:-60 .9:70 .98:-50 1.08:0", gape=".68:0 .76:1 .82:.4 .98:.5 1.08:0", lid=".62:0")
+    # Raschia: si raccoglie, annusa, e parte rasoterra con la lingua fuori: una leccata dal basso in alto, poi una seconda piu' corta al ritorno, e le placche che gli battono addosso dalla contentezza.
+    do("raschia", parts=(clack(0.74, 8, 0.035),), rear=".08:4 .24:-9 .38:-10 .46:16 .54:24 .62:4 .7:16 .82:2 1.0:0", turn=".1:2 .3:6 .38:7 .46:-5 .56:-8 .72:0", x=".1:-6 .28:-22 .38:-25 .46:34 .56:28 .66:16 .84:2 1.0:0", hump=".1:4 .28:24 .38:27 .46:-6 .58:0", flat=".1:.06 .28:-.12 .38:-.14 .46:.3 .56:.08 .72:0", open=".2:-4 .38:-5 .46:7 .6:2 .8:0",
+       gape=".2:0 .3:.4 .38:.6 .45:1.7 .6:1.5 .72:1.3 .8:.3 .95:0", lick=".36:0 .455:1.9 .52:2.1 .58:1.1 .62:1.0 .67:1.6 .73:1.3 .82:0", aim=".36:118 .45:112 .55:56 .61:96 .69:52 .8:100 1.0:118", bend=".4:0 .455:36 .54:-46 .61:30 .69:-40 .8:0", lid=".12:0 .2:.6 .4:.6 .44:0 .52:.8 .74:.8 .82:0", wag=".1:1.6 .3:5 .44:7 .6:1.6 1.15:1.6")
     # Piomba: si carica schiacciandosi, si stacca di colpo con un rumore di ventosa, vola largo col piede in avanti... SPLAT, e rosicchia.
     do("piomba", flat=".1:.2 .26:.62 .31:-.32 .45:-.14 .66:0 .71:.85 .8:.1 .88:.36 .97:0", y=".28:0 .36:46 .46:72 .58:54 .68:0", x=".12:-6 .28:-16 .5:10 .68:26 1.05:14 1.3:0", turn=".28:0 .38:-34 .5:-30 .62:4 .68:8 .74:0", open=".3:0 .4:7 .6:9 .7:12 .8:0", hump=".3:0 .42:12 .6:-4 .7:0", wag=".3:1.6 .4:6 .64:6 .72:1.6 1.4:1.6",
        tf=".74:0 .8:-30 .85:16 .92:-30 .97:16 1.04:-30 1.09:16 1.16:0", tn=".72:0 .74:30 .79:-16 .86:30 .91:-16 .98:30 1.03:-16 1.12:0", gape=".3:0 .4:.9 .64:1 .72:0 .78:.8 1.08:.8 1.18:0", rear=".74:0 .8:16 .85:0 .92:14 .97:0 1.04:14 1.1:-2 1.24:0", lick=".32:0 .42:.8 .6:.9 .68:0", aim=92.0, bend=".32:0 .5:-60 .68:0", lid=".68:0 .71:1 .78:0")

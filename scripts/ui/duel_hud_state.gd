@@ -10,6 +10,9 @@ const ALARM_COLOR: Color = Color(1.0, 0.2, 0.28)
 ## Il segno di una voce, dal più importante.
 enum Sign { NONE, CLOSES, REACTION, ORDER, WEAK, RESIST, REST, FOCUS, IDLE, BLOCKED }
 
+## Come comincia quello che una passiva aggiunge a una voce, e quante lettere ce ne stanno su una striscia.
+const PASSIVE_WORD: String = "passiva: "
+const PASSIVE_ROOM: int = 17
 const ROLE_NAMES: PackedStringArray = ["prepara", "spinge", "chiude"]
 const CLOSES_PREFIX: String = "CHIUDE! "
 
@@ -813,8 +816,13 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 			return order_rows[row].reason if ordering else help_rows[row].reason
 		Sign.ORDER:
 			# Un cimelio può dire tre cose insieme: per intero solo sulla voce scelta.
-			if full or not (boosts[row].contains("cimelio") or boosts[row].contains(DuelFruits.WORD)):
+			if full:
 				return boosts[row]
+			if not (boosts[row].contains("cimelio") or boosts[row].contains(DuelFruits.WORD)):
+				# Lo stesso una passiva con una frase: sulla striscia coprirebbe costo e danno.
+				if boosts[row].length() <= PASSIVE_ROOM or not boosts[row].contains(PASSIVE_WORD):
+					return boosts[row]
+				return "passiva" if boosts[row].begins_with(PASSIVE_WORD) else "ordine e altro"
 			if boosts[row].contains(DuelFruits.WORD):
 				return "frutti e altro" if boosts[row].contains("cimelio") or not boosts[row].begins_with(DuelFruits.WORD) else "frutti"
 			return "ordine e cimelio" if boosts[row].contains("ordine") else "cimelio"
