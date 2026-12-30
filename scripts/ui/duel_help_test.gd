@@ -841,7 +841,9 @@ func _spread(files: PackedStringArray) -> PackedStringArray:
 	var a: int = 0
 	var h: int = 0
 	while out.size() < files.size():
-		if a < attack.size() and (out.size() % 4 == 3 or h == help.size()):
+		# Una su quattro è solo d'attacco; due quando sono di più dei gruppi che restano, mai quattro insieme.
+		var many: bool = out.size() % 4 == 2 and attack.size() - a > (files.size() - out.size()) / 4
+		if a < attack.size() and (out.size() % 4 == 3 or many or h == help.size()):
 			out.append(attack[a])
 			a += 1
 		else:

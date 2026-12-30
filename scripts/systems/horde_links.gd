@@ -978,7 +978,7 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				if not near.is_finite():
 					return []
 				return [[_one(_single_target(near, move.hit_radius)), near]]
-			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
+			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole * (CombatSystem.BIG_IN_RING if move.whirl_speed > 0.0 else 1.0) if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
 		TechniqueData.Effect.KNOCKBACK when move.hurl_range > 0.0:
 			# Hoist: solo chi viene lanciato.
 			return [[_one(_crowd.biggest(a, move.radius)), a]]

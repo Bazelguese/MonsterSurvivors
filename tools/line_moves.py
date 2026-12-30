@@ -153,28 +153,28 @@ MOVES = {
     "hot_pursuit": ("Hot Pursuit", "fire", "domino", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=60.0, radius=0.7, damage=4.0, cooldown=11.0, dash_speed=20.0, single_target=True,
         chase_least=2, chase_most=12, chase_first=0.42, chase_last=0.13, chase_reach=6.0,
-        gauge_spend=ALL, gauge_text="spende tutto il fiato: da 2 a 12 morsi", effect="CHASE")),
+        gauge_spend=ALL, gauge_text="spende tutto il fiato, da 2 a 12 morsi", effect="CHASE")),
     "burnout": ("Burnout", "lightning", "blaster", dict(
         shape=NO_AIM, radius=2.3, damage=11.0, cooldown=10.0, tired_least=0.5, tired_most=2.5, tired_area=0.6, refills_to=0.8,
-        gauge_text="meno fiato ha, più è forte", effect="DAMAGE")),
+        gauge_text="", effect="DAMAGE")),
     "deep_breath": ("Deep Breath", "water", "pivot", dict(
         shape=NO_AIM, damage=0.0, cooldown=45.0, duration=5.0, recharge_speed=2.0, boost_others_only=True, full_readies=True, leaves_mark=False,
-        gauge_text="non consuma la calma", gauge_per_unit=True, gauge_seconds_bonus=0.2, effect="SQUAD_BOOST")),
+        gauge_text="non spende i punti", gauge_per_unit=True, gauge_seconds_bonus=0.2, effect="SQUAD_BOOST")),
     "eye_of_the_storm": ("Eye of the Storm", "air", "snowball", dict(
         shape=NO_AIM, radius=4.2, damage=2.5, cooldown=20.0, duration=3.0, ring_hole=0.5, hit_radius=0.0, stings_every=0.5, whirl_speed=5.0,
         slow_fraction=0.5, slow_seconds=1.0, leaves_element_state=False,
-        gauge_text="non consuma la calma", gauge_per_unit=True, gauge_seconds_bonus=0.3334, gauge_area_bonus=0.06, effect="WARD")),
+        gauge_text="non spende i punti", gauge_per_unit=True, gauge_seconds_bonus=0.3334, gauge_area_bonus=0.06, effect="WARD")),
     "bone_to_pick": ("Bone to Pick", "corruption", "harvest", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=15.0, radius=0.7, damage=20.0, cooldown=9.0, dash_speed=24.0, leap_height=2.6, single_target=True, marks_trophy=True,
         corrupt_seconds=10.0, gauge_text="non spende i trofei", gauge_per_unit=True, gauge_damage_bonus=0.3, effect="LEAP_AND_BURN")),
     "bare_bones": ("Bare Bones", "earth", "helper", dict(
         shape=NO_AIM, damage=0.0, cooldown=30.0, duration=12.0, bones_tamer=2, leaves_mark=False, leaves_element_state=False,
-        gauge_needs=1, gauge_text="un osso per trofeo; poi tornano da lui", effect="BONES")),
+        gauge_needs=1, gauge_text="un osso per trofeo", effect="BONES")),
     "all_wrapped_up": ("All Wrapped Up", "nature", "helper", dict(
         shape=CIRCLE, attack_range=10.0, radius=2.6, damage=0.0, cooldown=12.0, wraps=True, effect="DAMAGE")),
     "cutting_edge": ("Cutting Edge", "metal", "blaster", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=60.0, hit_radius=0.7, damage=24.0, cooldown=18.0, picks=8, pick_count=1, butterfly_seconds=6.0, butterfly_share=0.2,
-        gauge_needs=1, gauge_text="vuole almeno un bozzolo", effect="SCATTER")),
+        gauge_needs=1, gauge_text="", effect="SCATTER")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -311,26 +311,26 @@ DUEL = {
                   (DEFLECTS, "Un lampo in faccia al boss: −25%. Con la luce accesa −55%.", [("CUT", dict(amount=0.25, bonus=dict(when="LINE", multiply=1.2)))])),
     "lights_out": (MEDIUM, CLOSE, "ASSAULT", "Tre artigliate al buio, sei se la luce è già spenta. Il boss resta corrotto.",
                    "lo corrompe", dict(damage=6.0, hits=3), [dict(when="LINE_MISSING", always=True, extra_hits=3, text_on="al buio: 6 colpi", text_off="luce accesa: 3 colpi", closes_from=0)], []),
-    "hot_pursuit": (MEDIUM, PREPARE, "ASSAULT", "Gli corre attorno e lo morde: un morso per ogni tacca di fiato, e le spende tutte. Il boss resta a bruciare.",
+    "hot_pursuit": (MEDIUM, PREPARE, "ASSAULT", "Un morso per ogni tacca di fiato, e le spende tutte. Il boss resta a bruciare.",
                     "lascia la bruciatura", dict(damage=5.5, notch_spend=ALL, notch_hits=True), [], [],
                     (DEFLECTS, "Gli sfreccia sotto il naso, e il boss guarda lui: −33%. Costa una tacca di fiato.",
                      [("CUT", dict(amount=0.33, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1))])),
     "burnout": (MEDIUM, CLOSE, "ASSAULT", "Una scossa. Preparata, una per ogni tacca di fiato che gli manca, e poi ne riprende 4. Il boss resta carico.",
                 "lascia una carica; +4 fiato", dict(damage=8.0, missing_hits=True), [], []),
-    "deep_breath": (MEDIUM, PREPARE, "SUPPORT", "Un compagno che riposa torna pronto subito. Con 5 tacche di calma, tutti. La calma resta.",
+    "deep_breath": (MEDIUM, PREPARE, "SUPPORT", "Un compagno che riposa torna pronto. Con 5 tacche, tutti. La calma resta.",
                     "chi riposa torna pronto", dict(rests=True), [], [("CLEAR_REST", dict(all_from=5))]),
-    "eye_of_the_storm": (HEAVY, CLOSE, "PLACE", "Una folata. Preparata, una per ogni tacca di calma, e la calma resta. Il boss rallenta.",
+    "eye_of_the_storm": (HEAVY, CLOSE, "PLACE", "Una folata; preparata, una per tacca di calma. Il boss rallenta.",
                          "rallentato", dict(damage=8.5, notch_spend=ALL, notch_keeps=True, notch_hits=True, leaves_state=False), [], [("STATE", dict(tick_state=SLOW))],
                          (DEFLECTS, "Il vento gira attorno al bersaglio e porta via il colpo: −50%. Se eri tu, la calma non si dimezza.", [("CUT", dict(amount=0.5))])),
     "bone_to_pick": (MEDIUM, CLOSE, "LEAP", "Un colpo di becco. Preparato, uno per ogni trofeo, e i trofei restano. Il boss resta corrotto.",
                      "lo corrompe", dict(damage=8.0, notch_spend=ALL, notch_keeps=True, notch_hits=True), [], []),
-    "bare_bones": (HEAVY, PREPARE, "SUPPORT", "Ogni trofeo diventa un osso: il primo a chi scegli, gli altri uno a testa. Ognuno dimezza un colpo, e poi torna.",
+    "bare_bones": (HEAVY, PREPARE, "SUPPORT", "Un osso per trofeo, uno a testa, il primo a chi scegli: ognuno dimezza un colpo, e poi torna.",
                    "un osso a testa: il prossimo colpo fa metà", dict(rests=True, notch_needs=1), [], [("BONES", dict(amount=0.5, one_attack=True))],
                    (DEFENDS, "Un osso si pianta davanti al bersaglio: −55%. Gli serve un trofeo, che poi torna.", [("CUT", dict(amount=0.55, only_if=True, bonus=dict(when="LINE")))])),
     "all_wrapped_up": (LIGHT, PREPARE, "SHOT", "La seta si avvolge alle zampe del boss, che inciampa e resta indebolito. +2 fili.",
                        "indebolito; +2 fili", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],
                        (DEFENDS, "Chiude il bersaglio in un bozzolo un attimo prima del colpo: −50%. +1 filo.", [("CUT", dict(amount=0.5))])),
-    "cutting_edge": (HEAVY, CLOSE, "ASSAULT", "Taglia i fili. Preparata, da ognuno esce una farfalla: ferisce adesso, e un'altra volta al giro dopo. Armatura rotta.",
+    "cutting_edge": (HEAVY, CLOSE, "ASSAULT", "Una farfalla; preparata, una per filo, e tornano al giro dopo. Armatura rotta.",
                      "gli rompe l'armatura", dict(damage=7.5, notch_spend=ALL, notch_hits=True), [], [("RETURN", dict(turns=1, damage=4.0, count=0, per_notch=1, note="{again} al giro dopo, una volta per filo"))]),
 }
 

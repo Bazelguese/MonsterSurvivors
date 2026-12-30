@@ -1350,7 +1350,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_duel.set("_life_lost", lost)
 	# Doomlight vuole dei presagi e Coil Shot un anello: si prestano quelli della falena.
 	if move != null and (move.fulfils_omens or move.duel != null and move.duel.notch_needs > 0):
-		_duel._lines.hold(_holder, [LION.duel_line if move.duel.plants_seeds else MOTH.duel_line, 3, 0, 0])
+		_duel._lines.hold(_holder, [LION.duel_line if move.duel.plants_seeds else MOTH.duel_line, 3, 0, 0, 0])
 		_duel._offer()
 	# Lion's Tooth morde coi denti di leone che ci sono.
 	if move != null and move.duel != null and move.duel.flower_hits:
