@@ -533,6 +533,7 @@ var _passives: DuelPassives
 var _wiles: DuelWiles
 var _quartet: DuelQuartet
 var _bouts: DuelBouts
+var _kin: DuelKin
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -656,6 +657,7 @@ func start(setup: DuelSetup) -> void:
 	_wiles = DuelWiles.new(self)
 	_quartet = DuelQuartet.new(self)
 	_bouts = DuelBouts.new(self)
+	_kin = DuelKin.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -673,6 +675,7 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(func(fighter: int) -> void: _passives.turn_face(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _passives.shard_taken(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _bouts.line_changed(fighter))
+	_lines.changed.connect(func(fighter: int) -> void: _kin.line_changed(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
 	_lines.keeps_calm = func(fighter: int) -> bool: return _quartet.keeps_calm(fighter)
@@ -1218,6 +1221,8 @@ func _base_attack(free: bool) -> void:
 	if dirty:
 		_passives.raise_stakes(_actor)
 	_fruits.struck(_actor, damage, free)
+	if not is_over():
+		_kin.struck(_actor, false, damage)
 	if is_over():
 		return
 	if not free and config.move_versions:
@@ -1427,6 +1432,7 @@ func rescue_fighter(fighter: int) -> void:
 func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_quartet.leaving(fighter, by_order)
 	_bouts.leaving(fighter)
+	_kin.leaving(fighter)
 	_acted_and_left = _acted_and_left or _acted[fighter] == 1
 	if _fighter_shield[fighter] == 1:
 		_fighter_shield[fighter] = 0
@@ -1451,6 +1457,7 @@ func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_passives.entered(fighter)
 	_quartet.entered(fighter)
 	_bouts.entered(fighter)
+	_kin.entered(fighter)
 	_entering = fighter if _passives.entrance(fighter) > 0 else -1
 
 
@@ -1498,6 +1505,7 @@ func _begin_player_turn() -> void:
 	_risen.fill(0)
 	_refill_actions()
 	_start_queue.clear()
+	_kin.turn_over(_round <= 1)
 	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
 	# Prima però arrivano gli scoppi in attesa, che lo prendono ancora a terra.
 	# Al primo giro no: se è già a terra (la tana della brughiera) ci resta.
@@ -1544,6 +1552,7 @@ func _next_at_start() -> void:
 	_wiles.begin_round()
 	_quartet.begin_round()
 	_bouts.begin_round()
+	_kin.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1791,6 +1800,7 @@ func _end_player_turn() -> void:
 	_wiles.end_turn()
 	_quartet.end_turn()
 	_bouts.end_turn()
+	_kin.end_turn()
 	_moves.clear_preparations()
 	_reactions.end_player_turn()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
@@ -2280,6 +2290,7 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_passives.attack_begins()
 	_fruits.attack_begins()
 	_bouts.attack_begins()
+	_kin.attack_begins()
 	_spared = false
 	_landed = false
 	if hidden:
@@ -2848,7 +2859,7 @@ func has_shield(target: int) -> bool:
 ## = mostro i), prima di scudi e barriere. share: la parte che passa dopo gli
 ## interventi.
 func hit_size(target: int, share: float) -> int:
-	share *= _blows.share() * _bouts.head_share()
+	share *= _blows.share() * _bouts.head_share() * _kin.cloud_share()
 	var damage: float = _boss_dealt_multiplier() * (1.0 + config.rushed_damage_bonus if _ring_rush < 1.0 else 1.0)
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
@@ -2861,7 +2872,7 @@ func hit_size(target: int, share: float) -> int:
 	if _passives.eats(i):
 		return 0
 	damage *= _fruits.lure_share(i)
-	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i) * _wiles.parents_share(i)
+	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i) * _wiles.parents_share(i) * _kin.sitter_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
@@ -3078,9 +3089,15 @@ func _hurt_tamer(hit: int, damage: int) -> void:
 func _hurt_target(hit: int, i: int, damage: int) -> void:
 	_landed = true
 	var stands: bool = _help.plan.holds and (i + 1 == _help.aimed or _blows.shields_all())
-	damage = _passives.shared_pain(i, damage, stands)
+	# Messa a terra: ne prende una parte uguale ognuno.
+	var others: PackedInt32Array = _kin.splits(i) if damage > 0 else PackedInt32Array()
+	var part: int = roundi(damage / float(others.size() + 1))
+	damage = _passives.shared_pain(i, part, stands)
 	hit_resolved.emit(hit, Defense.TAKEN, damage)
 	_drain(i, damage, stands)
+	for other: int in others:
+		if not is_over():
+			hurt_fighter(other, part)
 
 
 ## Un mostro perde vita fuori dal colpo mirato.
@@ -3163,6 +3180,7 @@ func _attack_leaves() -> void:
 	_passives.settled(tamer or not _passives.hurt_now().is_empty())
 	_quartet.attack_over()
 	_bouts.attack_over()
+	_kin.attack_over()
 
 
 ## Chi è in piedi (1 = sì).
@@ -3462,7 +3480,7 @@ func _boss_dealt_multiplier() -> float:
 		multiplier *= _states.weakened_share
 	if _states.has(TypeData.ElementState.CORRUPTED):
 		multiplier *= config.corrupted_dealt_multiplier
-	return multiplier * (1.0 - _moves.attack_cut) * _reactions.dealt_times()
+	return multiplier * (1.0 - _moves.attack_cut) * _reactions.dealt_times() * _kin.weight_share()
 
 
 # Chi può salvare (sé stesso o il domatore) adesso: un mostro in piedi
@@ -4054,4 +4072,4 @@ func _vulnerable_multiplier() -> float:
 func _matchup(element: TypeData) -> int:
 	var score: int = chart.matchup(element, boss.types, element != null and element == _setup.boss_bare_to)
 	# Testardo: a furia di battere non resiste più.
-	return maxi(score, 0) if _passives.stripped.has(element) else score
+	return maxi(score, 0) if _passives.stripped.has(element) or _kin.is_bare(element) else score

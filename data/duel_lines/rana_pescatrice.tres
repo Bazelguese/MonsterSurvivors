@@ -7,5 +7,8 @@
 script = ExtResource("1")
 display_name = "fili"
 one_name = "filo"
+starts_bare = true
+gain_after_mates = 1
+gain_linked_struck = 1
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()

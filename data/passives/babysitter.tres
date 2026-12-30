@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Baby-sitter"
 description = "Un figlio sta in spalla al compagno con meno vita: il primo colpo di un élite lo prende lui."
-duel_text = "una volta per turno, il colpo sul compagno con meno vita fa un quarto in meno. +1 figlio sul boss."
+duel_text = "una volta per turno, l'attacco sul compagno con meno vita fa il 25% in meno. +1 figlio sul boss."
 effect = 121
 interval = 20.0
 duel_amount = 0.25

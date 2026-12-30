@@ -18,4 +18,5 @@ notch_spend = -1
 notch_keeps = true
 notch_hits = true
 notch_adds = true
+leaves_state = false
 attack_only = true
