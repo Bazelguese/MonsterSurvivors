@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Beve con la pelle"
-description = "Beve il segno d'Acqua di chi ha vicino: il segno sparisce, e ricresce un morso."
-duel_text = "se a fine giro il boss ha il segno d'Acqua lo beve, e riprende 2 tacche."
+description = "Beve il segno d'Acqua di chi ha vicino, e ricresce un morso."
+duel_text = "se a fine giro il boss ha il segno d'Acqua, lo beve: +2 tacche."
 effect = 118
 radius = 3.0
 interval = 0.5

@@ -99,6 +99,23 @@ func converge(m: int, at: Vector2, attack: AttackInfo) -> void:
 		stone.lashed = true
 
 
+## No Stone Unturned lanciata adesso su at, coi nemici fermi dove sono: [chi, dopo quanti secondi, dove], in ordine di tempo.
+func path(m: int, at: Vector2) -> Array[Array]:
+	var out: Array[Array] = []
+	var own: Array = stones.filter(func(stone: Stone) -> bool: return stone.owner == m)
+	for k: int in own.size():
+		var from: Vector2 = own[k].at
+		var way: Vector2 = at + Vector2.from_angle(TAU * k / own.size()) * HEAP - from
+		var road: float = maxf(way.length(), 0.5)
+		way = way.normalized() if way.length_squared() > 0.0001 else Vector2.RIGHT
+		for i: int in _horde._mixed.around(from + way * road * 0.5, road * 0.5 + own[k].radius):
+			var along: float = clampf((_horde._pos[i] - from).dot(way), 0.0, road)
+			if not _horde._is_airborne(i) and _horde._pos[i].distance_to(from + way * along) <= own[k].radius + _horde._radius[i]:
+				out.append([i, maxf(along - own[k].radius - _horde._radius[i], 0.0) / (SPEED * LASHED), _horde._pos[i]])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	return out
+
+
 ## La mossa attack di un compagno, che spinge, ha preso anche i sassi fermi nella sua area: partono anche loro.
 func pushed(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float, attack: AttackInfo) -> void:
 	for stone: Stone in stones:
@@ -162,6 +179,7 @@ func _roll(stone: Stone, sim_delta: float) -> void:
 		stopped = true
 		next = stone.at
 	var struck: PackedInt32Array = _horde._mixed.around((stone.at + next) * 0.5, step * 0.5 + stone.radius)
+	var was: Vector2 = stone.at
 	stone.turned += step / maxf(stone.radius, 0.1)
 	stone.at = next
 	stone.road -= step
@@ -169,6 +187,9 @@ func _roll(stone: Stone, sim_delta: float) -> void:
 	for i: int in struck:
 		var uid: int = _horde._uid[i]
 		if stone.seen.has(uid) or _horde._is_airborne(i):
+			continue
+		# Il cerchio attorno al passo è più largo del sasso: conta solo chi il sasso tocca davvero, a qualunque fps.
+		if Geometry2D.get_closest_point_to_segment(_horde._pos[i], was, next).distance_to(_horde._pos[i]) > stone.radius + _horde._radius[i]:
 			continue
 		stone.seen[uid] = true
 		if _horde._elite_id[i] >= 0:

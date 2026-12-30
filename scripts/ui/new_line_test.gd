@@ -188,3 +188,13 @@ func _fresh_growth() -> EvolutionSystem:
 # Lascia sul nemico i il segno di un elemento, come farebbe un compagno.
 func _leave_mark(i: int, element: String) -> void:
 	_horde._mark_from(i, _horde._type_index[load("res://data/types/%s.tres" % element)], AttackInfo.new())
+
+
+# La riserva piena o vuota non cambia l'attacco base: per questa linea weight_damage dice quanto fa altro.
+func _weightless() -> void:
+	var before: float = _squad._gauges.value(SELF)
+	_squad._gauges._values[SELF] = 0.0
+	var empty: float = _squad._base_damage(SELF)
+	_squad._gauges._values[SELF] = _squad._gauges.usual(SELF)
+	_check(is_equal_approx(empty, _squad._base_damage(SELF)), "con la riserva piena l'attacco base resta quello", [empty, _squad._base_damage(SELF)])
+	_squad._gauges._values[SELF] = before
