@@ -853,7 +853,7 @@ LINES = {
         role="Si porta addosso un osso per ogni élite battuto, fino al boss",
         pitch="ogni osso lo rende più forte, e resta fino alla fine; da grande le ossa diventano scudi per la squadra.",
         zone="PERIMETER",
-        own=dict(radius=0.55, move_speed=9.0, base_attack_kind="BONE", base_damage=11.0, base_attack_interval=2.6, base_attack_range=12.0, base_attack_radius=1.0,
+        own=dict(radius=0.55, move_speed=9.0, base_attack_kind="BONE", base_damage=11.0, base_attack_interval=2.6, base_attack_range=12.0, base_attack_radius=1.0, base_attack_height=2.6,
                  base_attack_flight=0.45, side_check_interval=1.5,
                  power=4, attack_speed=2, cooldown=2, area=1, reach=4, movement=3, life=3, defense=3, magic_defense=2, growth_main_a=7, growth_main_b=0),
         gauge=dict(display_name="Trofei", unit="trofeo", fill="TROPHIES", maximums=(5, 5, 5), starts_with=1, guard_each=0.05, marked_worth=2),

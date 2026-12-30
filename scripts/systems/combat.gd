@@ -153,6 +153,10 @@ signal hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vector
 ## Strofina tutto: il mostro è passato sopra una cosa della squadra, e vale come count sfiorati.
 signal thing_rubbed(monster: int, count: int)
 ## Hot Air: il mostro source schizza via da from verso to, e rimbalza (HordeBalloon).
+## Eye of the Storm: l'anello attorno al domatore è girato per sim_delta secondi (HordeCalm).
+signal cyclone_turned(technique: TechniqueData, center: Vector2, inner: float, outer: float, sim_delta: float)
+## Hot Pursuit: l'orda porta il mostro monster addosso a chi sta in aimed (HordeChase).
+signal chase_wanted(technique: TechniqueData, attack: AttackInfo, monster: int, from: Vector2, aimed: Vector2)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
 ## Empty Nest: gli ingannati del mostro source volano via da a verso b, larghi angle gradi (HordeFlings).
 signal fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float)
@@ -814,6 +818,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_raise_ward(technique, attack, size)
 		TechniqueData.Effect.BALLOON:
 			balloon_wanted.emit(technique, attack, monster, a, b)
+		TechniqueData.Effect.CHASE:
+			chase_wanted.emit(technique, attack, monster, origin, a)
+		TechniqueData.Effect.BONES:
+			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.SCATTER:
@@ -956,6 +964,7 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.stretches_states = technique.stretches_states
 	attack.stretch_max = technique.stretch_max
 	attack.ignores_resistance = technique.ignores_resistance
+	attack.souvenirs = technique.souvenirs
 	attack.free_jumps = technique.free_jumps
 	if technique.burning_focus > 0.0 or technique.charged_focus > 0.0:
 		attack.focus_back = AttackInfo.FocusBack.new()
@@ -1141,6 +1150,27 @@ func on_picks_struck(points: PackedVector2Array, attack: AttackInfo) -> void:
 func on_balloon_bounced(at: Vector2, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, maxf(move.width, 0.9), move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare al segnale bones_shown della squadra: le ossa di Bare Bones addosso a chi le riceve.
+func on_bones_shown(spots: PackedVector2Array, technique: TechniqueData) -> void:
+	for at: Vector2 in spots:
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, BONE_SIZE, technique.type.color, technique.vfx, technique.vfx_sheet)
+
+
+## Da collegare al segnale table_bones_fell dell'orda: le ossa di Ultimo a tavola.
+func on_table_bones_fell(spots: PackedVector2Array, attack: AttackInfo) -> void:
+	for at: Vector2 in spots:
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, BONE_SIZE, attack.attack_type.color, attack.vfx, attack.vfx_sheet)
+
+
+const BONE_SIZE: float = 1.0
+
+
+## Da collegare al segnale chase_bitten dell'orda: ogni morso di Hot Pursuit.
+func on_chase_bitten(at: Vector2, attack: AttackInfo) -> void:
+	var move: TechniqueData = attack.technique
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, maxf(move.radius, 0.7), move.type.color, move.vfx, move.vfx_sheet)
 
 
 ## Da collegare al segnale ash_bloomed dell'orda (Full Bloom).
@@ -2117,12 +2147,19 @@ func _bramble_touches(bramble: Bramble, p: Vector2, q: Vector2, reach: float) ->
 
 
 ## Un cerchio attorno al domatore, che lo segue (Gatekeeper, Khamsin; Last Laugh, che punge: stings).
+## Eye of the Storm: fin dove il mezzo non ferisce chi ha il corpo che ci arriva.
+const BIG_IN_RING: float = 0.5
+
+
 class Ward:
 	var stings: TechniqueData
 	var attack: AttackInfo
 	var radius: float = 0.0
 	var left: float = 0.0
 	var tick: float = 0.0
+	## Eye of the Storm: la mossa che fa girare chi è nell'anello.
+	var whirl: TechniqueData
+	var hole: float = 0.0
 
 
 # --- Passo M20: Fuoco e morso (Forma, Finale e Scia) -------------------------
@@ -2964,7 +3001,18 @@ func _raise_ward(technique: TechniqueData, attack: AttackInfo, size: float) -> v
 	var ward: Ward = Ward.new()
 	ward.radius = size
 	ward.left = technique.duration
-	if technique.stings_every > 0.0:
+	if technique.whirl_speed > 0.0:
+		ward.whirl = technique.duplicate()
+		ward.hole = attack.inner_radius
+		# Chi è grosso sta nell'anello anche se il suo bordo arriva nel mezzo.
+		attack.inner_radius *= BIG_IN_RING
+		attack.slow_fraction = technique.slow_fraction
+		attack.slow_seconds = technique.slow_seconds
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
+		ward.attack = attack.with_damage(attack.damage)
+		ward.attack.can_react = false
+		ward.attack.inner_radius = attack.inner_radius
+	elif technique.stings_every > 0.0:
 		attack.single_target = true
 		ward.stings = technique
 		ward.attack = attack
@@ -2992,7 +3040,9 @@ func _update_wards(sim_delta: float) -> void:
 		var ward: Ward = _wards[k]
 		ward.left -= sim_delta
 		ward.tick += sim_delta
-		var every: float = ward.stings.stings_every if ward.stings != null else WARD_TICK
+		var every: float = ward.stings.stings_every if ward.stings != null else ward.whirl.stings_every if ward.whirl != null else WARD_TICK
+		if ward.whirl != null:
+			cyclone_turned.emit(ward.whirl, _tamer_pos, ward.hole, ward.radius, sim_delta)
 		while ward.tick >= every:
 			ward.tick -= every
 			if ward.stings != null:

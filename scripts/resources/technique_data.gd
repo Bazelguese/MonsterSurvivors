@@ -1394,6 +1394,8 @@ var is_lit: bool = false
 var prints: Array[PrintMark] = []
 ## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).
 var second_cast: TypeData
+## Souvenir: gli elementi delle ossa di chi la usa, in questo lancio (vuoto = solo il suo).
+var souvenirs: Array[TypeData] = []
 ## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
 var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
@@ -1507,7 +1509,7 @@ func sharpens() -> bool:
 ## Vero se quanto è grande lo decide la riserva (Fire Lily): il disegno lo manda il
 ## combattimento, con la misura di quel lancio.
 func grows_with_gauge() -> bool:
-	return gauge_area_bonus > 0.0 and (shape == Shape.NO_AIM or shape == Shape.CIRCLE) and effect == Effect.DAMAGE
+	return (gauge_area_bonus > 0.0 or tired_area > 0.0) and (shape == Shape.NO_AIM or shape == Shape.CIRCLE) and effect == Effect.DAMAGE
 
 
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
@@ -1684,7 +1686,7 @@ func summons_at_point() -> bool:
 ## CombatSystem.
 func landing_seconds(origin: Vector2, target: Vector2) -> float:
 	match effect:
-		Effect.LEAP_AND_BURN, Effect.BURROW:
+		Effect.LEAP_AND_BURN, Effect.BURROW, Effect.CHASE:
 			return origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0
 		Effect.DAMAGE:
 			if shape == Shape.CIRCLE or shape == Shape.NO_AIM:

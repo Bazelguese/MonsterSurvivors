@@ -193,6 +193,7 @@ base_damage = 11.0
 base_attack_interval = 2.6
 base_attack_range = 12.0
 base_attack_radius = 1.0
+base_attack_height = 2.6
 base_attack_flight = 0.45
 side_check_interval = 1.5
 power = 4

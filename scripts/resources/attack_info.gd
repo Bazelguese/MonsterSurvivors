@@ -215,6 +215,8 @@ var fallen_feed: FallenFeed
 var reap: Reap
 ## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
 var twist: Twist
+## Souvenir: fra questi elementi il colpo prende quello a cui il bersaglio è più debole.
+var souvenirs: Array[TypeData] = []
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere

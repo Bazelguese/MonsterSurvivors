@@ -1,12 +1,13 @@
 class_name SquadLobs
 extends RefCounted
-## Gli attacchi base che volano in alto e cadono: la palla di fango dell'elefante (BaseAttack.LOB) e la
-## favilla dell'upupa (EMBER). Colpiscono dove cadono, dopo base_attack_flight secondi. È un pezzo
+## Gli attacchi base che volano in alto e cadono: la palla di fango dell'elefante (BaseAttack.LOB), la
+## favilla dell'upupa (EMBER) e l'osso del gipeto (BONE). Colpiscono dove cadono, dopo base_attack_flight secondi. È un pezzo
 ## della Squadra: i segnali sono i suoi. In volo le disegna SignView.
 
 class Ball:
 	var owner: int = -1
 	var ember: bool = false
+	var bone: bool = false
 	var from: Vector2
 	var to: Vector2
 	## Da che altezza parte, e quanto in alto passa.
@@ -32,13 +33,15 @@ func drop(m: int) -> void:
 	balls = balls.filter(func(ball: Ball) -> bool: return ball.owner != m)
 
 
-## Il mostro m tira da origin al più vicino entro reach. Risponde dove (INF = nessuno).
+## Il mostro m tira da origin al più vicino entro reach (l'osso del gipeto sceglie da sé). Risponde dove (INF = nessuno).
 func throw(m: int, data: MonsterData, origin: Vector2, reach: float, area: float) -> Vector2:
-	var target: Vector2 = _squad._fruits.aim(m, data, origin, reach)
+	var drops: bool = data.base_attack_kind == MonsterData.BaseAttack.BONE
+	var target: Vector2 = _squad._trophies.target(m, data, origin, reach) if drops else _squad._fruits.aim(m, data, origin, reach)
 	if not target.is_finite():
 		return target
 	var ball: Ball = Ball.new()
 	ball.owner = m
+	ball.bone = drops
 	ball.ember = data.base_attack_kind == MonsterData.BaseAttack.EMBER
 	ball.from = origin
 	ball.to = target

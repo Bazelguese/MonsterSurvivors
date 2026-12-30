@@ -94,6 +94,12 @@ func with(i: int, effect: Effect) -> PassiveData:
 	return passive if passive != null and passive.effect == effect else null
 
 
+## Lo stesso, ma dovunque sia il mostro: in riserva o mentre esce.
+func has(i: int, effect: Effect) -> bool:
+	var passive: PassiveData = _grown(i) if i >= 0 and i < _squad._passives.size() else null
+	return passive != null and passive.effect == effect
+
+
 ## Le passive accese adesso, per mostro.
 func shining() -> Array[PassiveData]:
 	return _told
@@ -176,15 +182,19 @@ func renews(m: int, move: TechniqueData) -> void:
 	if move.heal_per_missing <= 0.0 or with(m, Effect.LIKE_NEW) == null:
 		return
 	for mate: int in _squad.monsters.size():
-		if mate == m or _squad._is_out(mate):
-			continue
-		var slowest: int = -1
-		for slot: int in _squad._techniques.size():
-			if _squad._technique_owner[slot] == mate and _squad._cooldown_left[slot] > 0.0 and (slowest < 0 or _squad._cooldown_left[slot] > _squad._cooldown_left[slowest]):
-				slowest = slot
-		if slowest >= 0:
-			_squad._cooldown_left[slowest] = 0.0
+		if mate != m and not _squad._is_out(mate):
+			readies_longest(mate)
 	_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
+
+
+## La mossa di mate che aspetta da più tempo è subito pronta. Chi chiama poi dice le ricariche.
+func readies_longest(mate: int) -> void:
+	var slowest: int = -1
+	for slot: int in _squad._techniques.size():
+		if _squad._technique_owner[slot] == mate and _squad._cooldown_left[slot] > 0.0 and (slowest < 0 or _squad._cooldown_left[slot] > _squad._cooldown_left[slowest]):
+			slowest = slot
+	if slowest >= 0:
+		_squad._cooldown_left[slowest] = 0.0
 
 
 ## Il tempo di gioco passa.

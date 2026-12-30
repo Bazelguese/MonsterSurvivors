@@ -19,6 +19,7 @@ radius = 0.7
 damage = 4.0
 cooldown = 11.0
 dash_speed = 20.0
+single_target = true
 chase_least = 2
 chase_most = 12
 chase_first = 0.42

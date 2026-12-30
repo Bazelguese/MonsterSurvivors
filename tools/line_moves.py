@@ -151,7 +151,7 @@ MOVES = {
     "lights_out": ("Lights Out", "corruption", "harvest", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=6.0, hit_radius=0.9, damage=12.0, cooldown=9.0, picks=7, pick_count=8, dark_picks=16, effect="SCATTER")),
     "hot_pursuit": ("Hot Pursuit", "fire", "domino", dict(
-        damage_class=PHYSICAL, shape=CIRCLE, attack_range=60.0, radius=0.7, damage=4.0, cooldown=11.0, dash_speed=20.0,
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=60.0, radius=0.7, damage=4.0, cooldown=11.0, dash_speed=20.0, single_target=True,
         chase_least=2, chase_most=12, chase_first=0.42, chase_last=0.13, chase_reach=6.0,
         gauge_spend=ALL, gauge_text="spende tutto il fiato: da 2 a 12 morsi", effect="CHASE")),
     "burnout": ("Burnout", "lightning", "blaster", dict(
