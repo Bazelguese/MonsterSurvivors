@@ -40,6 +40,8 @@ enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEE
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
+## La punta di luce che esce da un foro della vespa.
+const HOLE_EXIT: VfxSheet = preload("res://data/vfx/through_and_out.tres")
 
 ## Ogni quanto parte una folata di un cono che resta a terra.
 const GUST_SECONDS: float = 0.45
@@ -522,6 +524,11 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 		_spike_field(a, size, color, seconds)
 	else:
 		_circle(sheet, a, size, color, seconds)
+
+
+## Da collegare al segnale hole_crossed dell'orda: il colpo di un compagno esce dal foro, dalla parte opposta.
+func on_hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo) -> void:
+	play_sheet(HOLE_EXIT, TechniqueData.Shape.LINE, from, to, width, attack.attack_type.color if attack.attack_type != null else Color.WHITE)
 
 
 ## Da collegare al segnale latched dell'orda.
