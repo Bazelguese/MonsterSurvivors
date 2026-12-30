@@ -257,9 +257,12 @@ func _check_joined() -> void:
 		var told: int = _duel._help.rows(0)[0].outcome.boss_damage
 		var life: float = _life_now(case[0])
 		var boss: int = _duel._boss_hp
+		var shown: Array[TechniqueData] = []
+		_duel.move_struck.connect(func(move: TechniqueData) -> void: shown.append(move))
 		_duel.on_action_chosen(0)
 		_until_free()
 		var lost: float = life - _life_now(case[0])
+		_same(shown.map(func(move: TechniqueData) -> String: return move.display_name), ["Joined at the Hip"] if case[0] > 0 else [], "quando gli torna indietro si vede il disegno della mossa")
 		_same([boss - _duel._boss_hp, told], [roundi(lost * 0.33) if case[0] > 0 else 0, boss - _duel._boss_hp], "colpisce %d in %d volte e toglie %d: un terzo gli torna, se è un mostro, come dice la carta" % [case[0], case[1], lost])
 		_same(_duel._troupe.tied, 0.0, "a fine turno è sciolto")
 	_four("planaria", [JOINED])

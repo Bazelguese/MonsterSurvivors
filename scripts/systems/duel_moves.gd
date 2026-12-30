@@ -1682,7 +1682,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 		Kind.LEAD:
 			duel._troupe.lead()
 		Kind.TIE:
-			duel._troupe.tie(effect.amount, duel._setup.fighters[fighter])
+			duel._troupe.tie(effect.amount, duel._setup.fighters[fighter], duel._setup.fighters[fighter].moves[choice - 1])
 		Kind.REGAIN:
 			var lost: int = duel._troupe.last_lost()
 			if lost != 0:
