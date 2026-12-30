@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Acqua cheta"
+description = "Con la calma al massimo le reazioni non consumano il segno d'Acqua. Una volta per nemico a raffica."
+duel_text = "con 5 tacche, la prima reazione del giro col segno d'Acqua non lo consuma."
+effect = 101

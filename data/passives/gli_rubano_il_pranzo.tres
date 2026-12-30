@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Gli rubano il pranzo"
+description = "Se una preda di Hot Pursuit cade, il compagno più vicino si cura, e una sua mossa torna pronta."
+duel_text = "dopo Hot Pursuit la prossima mossa di un compagno, in quel giro, non costa Focus."
+effect = 99
+heal_fraction = 0.1

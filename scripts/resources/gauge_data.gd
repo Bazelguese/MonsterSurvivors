@@ -39,7 +39,16 @@ extends Resource
 ## seconds_each per nemico; un colpo base su un élite ne lascia uno ogni hold_seconds. Uno ne tiene
 ## al più per_enemy, un élite per_elite, e ognuno punge i vicini di weight_damage dell'attacco base (istrice).
 ## BLINK: la luce, accesa (1) o spenta (0). Cambia da sola ogni seconds_each (lucciola).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK }
+## BREATH: i secondi di fiato. Ne spende uno al secondo mentre corre dietro ai nemici; finito, sta fermo
+## ad ansimare per hold_seconds e poi l'ha di nuovo tutto. Senza nemici torna rest_speed volte più in
+## fretta (ghepardo).
+## CALM: un punto ogni seconds_each senza che il domatore venga ferito; ferito, si dimezza (rana).
+## TROPHIES: un osso per ogni élite che cade mentre è in campo, marked_worth se era corrotto da Bone to
+## Pick; ognuno toglie guard_each ai colpi degli élite su di lui. Non calano mai (gipeto).
+## COCOONS: quanti nemici ha chiusi nei bozzoli. Servono threads fili dell'attacco base, e se per
+## thread_seconds non ne arrivano altri si staccano; un bozzolo dura hold_seconds, e un élite non si chiude,
+## rallenta per elite_seconds. Spinto, va roll volte più lontano (bruco).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -99,6 +108,17 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 ## QUILLS: quanti aculei tiene un nemico, e quanti un élite.
 @export var per_enemy: int = 0
 @export var per_elite: int = 0
+## Quanta ce n'è all'inizio, se non è né vuota né piena (gipeto).
+@export var starts_with: int = 0
+## BREATH: quante volte più in fretta torna quando non c'è nessuno.
+@export var rest_speed: float = 1.0
+## TROPHIES: quanto tolgono l'uno ai colpi degli élite su di lui, e quanti ne vale uno corrotto da lui.
+@export var guard_each: float = 0.0
+@export var marked_worth: int = 1
+## COCOONS: quanti fili servono a ogni stadio, dopo quanto si staccano, e quante volte va lontano chi rotola.
+@export var threads: PackedInt32Array = PackedInt32Array()
+@export var thread_seconds: float = 0.0
+@export var roll: float = 1.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

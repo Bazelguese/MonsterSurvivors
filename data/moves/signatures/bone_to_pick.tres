@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/bone_to_pick.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/harvest.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 0
+display_name = "Bone to Pick"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 1
+attack_range = 15.0
+radius = 0.7
+damage = 20.0
+cooldown = 9.0
+dash_speed = 24.0
+leap_height = 2.6
+single_target = true
+marks_trophy = true
+corrupt_seconds = 10.0
+gauge_text = "non spende i trofei"
+gauge_per_unit = true
+gauge_damage_bonus = 0.3
+effect = 15
+duel = ExtResource("duel_version")
+character = ExtResource("character")

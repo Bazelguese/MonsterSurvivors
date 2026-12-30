@@ -1,0 +1,241 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/ghepardo_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/ghepardo_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/ghepardo_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/duel_lines/ghepardo.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/ghepardo.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="move_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="move_blaze_trail"]
+[ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="move_flare"]
+[ext_resource type="Resource" path="res://data/moves/fire/fan_the_flames.tres" id="move_fan_the_flames"]
+[ext_resource type="Resource" path="res://data/moves/fire/wildfire.tres" id="move_wildfire"]
+[ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="move_hit_and_run"]
+[ext_resource type="Resource" path="res://data/moves/lightning/flash_step.tres" id="move_flash_step"]
+[ext_resource type="Resource" path="res://data/moves/lightning/quick_charge.tres" id="move_quick_charge"]
+[ext_resource type="Resource" path="res://data/moves/lightning/jump_start.tres" id="move_jump_start"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="move_chomp"]
+[ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="move_feast"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="move_skybolt"]
+[ext_resource type="Resource" path="res://data/moves/lightning/live_wire.tres" id="move_live_wire"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/hot_pursuit.tres" id="move_hot_pursuit"]
+[ext_resource type="Resource" path="res://data/moves/signatures/burnout.tres" id="move_burnout"]
+[ext_resource type="Resource" path="res://data/passives/sgambetto.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/testimone.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/gli_rubano_il_pranzo.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tail_2"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="part_bite"]
+script = ExtResource("part")
+part = 1
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_whiplash")
+planned_name = "Whiplash"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_blaze_trail")
+planned_name = "Blaze Trail"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_flare")
+planned_name = "Flare"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_fan_the_flames")
+planned_name = "Fan the Flames"
+level = 4
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_wildfire")
+planned_name = "Wildfire"
+level = 5
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_hit_and_run")
+planned_name = "Hit and Run"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_flash_step")
+planned_name = "Flash Step"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_quick_charge")
+planned_name = "Quick Charge"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_jump_start")
+planned_name = "Jump Start"
+stage = 2
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_chomp")
+planned_name = "Chomp"
+stage = 3
+
+[sub_resource type="Resource" id="late_5"]
+script = ExtResource("row")
+move = ExtResource("move_feast")
+planned_name = "Feast"
+stage = 3
+
+[sub_resource type="Resource" id="late_6"]
+script = ExtResource("row")
+move = ExtResource("move_skybolt")
+planned_name = "Skybolt"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_live_wire")
+planned_name = "Live Wire"
+goal = 47
+goal_count = 100
+goal_text = "nemici presi con Burnout"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Fiato"
+unit = "fiato"
+fill = 19
+maximums = PackedInt32Array(8, 11, 14)
+starts_full = true
+seconds_each = 1.0
+hold_seconds = 4.0
+rest_speed = 2.0
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_hot_pursuit")
+planned_name = "Hot Pursuit"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Micciolo"
+face_rect = Rect2(8, 0, 136, 168)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+rig = "res://data/rig/ghepardo_1.tres"
+saddle_point = Vector2(0.54, 0.61)
+behavior = 15
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Scattardo"
+face_rect = Rect2(0, 136, 98, 78)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.2
+rig = "res://data/rig/ghepardo_2.tres"
+saddle_point = Vector2(0.5, 0.67)
+behavior = 15
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail")])
+evolution = 2
+evolution_feat = 34
+evolution_count = 12
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_burnout")
+planned_name = "Burnout"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Sciabolampo"
+face_rect = Rect2(0, 50, 126, 128)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/ghepardo_3.tres"
+saddle_point = Vector2(0.55, 0.49)
+behavior = 15
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail_2"), SubResource("part_bite")])
+evolution = 2
+evolution_feat = 35
+evolution_count = 40
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Micciolo"
+role = "Corre finché ha fiato, poi si ferma. E da sfinito esplode"
+pitch = "morde il nemico più vicino e corre già verso il prossimo; finito il fiato ansima, e per un po' non attacca."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+second_from_stage = 1
+zone = 1
+behavior = 15
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+radius = 0.5
+move_speed = 13.0
+base_attack_kind = 20
+base_damage = 2.6
+base_attack_interval = 0.5
+base_attack_range = 1.3
+base_attack_radius = 0.6
+power = 4
+attack_speed = 5
+cooldown = 2
+area = 1
+reach = 1
+movement = 5
+life = 3
+defense = 2
+magic_defense = 2
+growth_main_a = 1
+growth_main_b = 0
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4"), SubResource("late_5"), SubResource("late_6")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

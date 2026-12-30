@@ -101,6 +101,18 @@
 [ext_resource type="Texture2D" path="res://art/sprites/lucciola_1.png" id="s_lucciola_1"]
 [ext_resource type="Texture2D" path="res://art/sprites/lucciola_2.png" id="s_lucciola_2"]
 [ext_resource type="Texture2D" path="res://art/sprites/lucciola_3.png" id="s_lucciola_3"]
+[ext_resource type="Texture2D" path="res://art/sprites/ghepardo_1.png" id="s_ghepardo_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/ghepardo_2.png" id="s_ghepardo_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/ghepardo_3.png" id="s_ghepardo_3"]
+[ext_resource type="Texture2D" path="res://art/sprites/rana_1.png" id="s_rana_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/rana_2.png" id="s_rana_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/rana_3.png" id="s_rana_3"]
+[ext_resource type="Texture2D" path="res://art/sprites/gipeto_1.png" id="s_gipeto_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/gipeto_2.png" id="s_gipeto_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/gipeto_3.png" id="s_gipeto_3"]
+[ext_resource type="Texture2D" path="res://art/sprites/bruco_1.png" id="s_bruco_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/bruco_2.png" id="s_bruco_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/bruco_3.png" id="s_bruco_3"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
@@ -604,6 +616,66 @@ script = ExtResource("2")
 sprite = ExtResource("s_lucciola_3")
 eyes = PackedVector3Array(0.346, 0.356, 0.036, 0.595, 0.848, 0.06, 0.215, 0.352, 0.022)
 
+[sub_resource type="Resource" id="e_ghepardo_1"]
+script = ExtResource("2")
+sprite = ExtResource("s_ghepardo_1")
+eyes = PackedVector3Array(0.265, 0.51, 0.046, 0.098, 0.49, 0.028)
+
+[sub_resource type="Resource" id="e_ghepardo_2"]
+script = ExtResource("2")
+sprite = ExtResource("s_ghepardo_2")
+eyes = PackedVector3Array(0.135, 0.752, 0.028, 0.034, 0.74, 0.016)
+
+[sub_resource type="Resource" id="e_ghepardo_3"]
+script = ExtResource("2")
+sprite = ExtResource("s_ghepardo_3")
+eyes = PackedVector3Array(0.146, 0.436, 0.03, 0.036, 0.425, 0.018)
+
+[sub_resource type="Resource" id="e_rana_1"]
+script = ExtResource("2")
+sprite = ExtResource("s_rana_1")
+eyes = PackedVector3Array(0.345, 0.7, 0.07, 0.058, 0.67, 0.045)
+
+[sub_resource type="Resource" id="e_rana_2"]
+script = ExtResource("2")
+sprite = ExtResource("s_rana_2")
+eyes = PackedVector3Array(0.37, 0.325, 0.055, 0.152, 0.3, 0.034)
+
+[sub_resource type="Resource" id="e_rana_3"]
+script = ExtResource("2")
+sprite = ExtResource("s_rana_3")
+eyes = PackedVector3Array(0.545, 0.276, 0.03, 0.362, 0.246, 0.016)
+
+[sub_resource type="Resource" id="e_gipeto_1"]
+script = ExtResource("2")
+sprite = ExtResource("s_gipeto_1")
+eyes = PackedVector3Array(0.38, 0.24, 0.052)
+
+[sub_resource type="Resource" id="e_gipeto_2"]
+script = ExtResource("2")
+sprite = ExtResource("s_gipeto_2")
+eyes = PackedVector3Array(0.27, 0.142, 0.024)
+
+[sub_resource type="Resource" id="e_gipeto_3"]
+script = ExtResource("2")
+sprite = ExtResource("s_gipeto_3")
+eyes = PackedVector3Array(0.238, 0.287, 0.024)
+
+[sub_resource type="Resource" id="e_bruco_1"]
+script = ExtResource("2")
+sprite = ExtResource("s_bruco_1")
+eyes = PackedVector3Array(0.33, 0.575, 0.062, 0.06, 0.565, 0.034)
+
+[sub_resource type="Resource" id="e_bruco_2"]
+script = ExtResource("2")
+sprite = ExtResource("s_bruco_2")
+eyes = PackedVector3Array(0.395, 0.412, 0.046, 0.268, 0.462, 0.02)
+
+[sub_resource type="Resource" id="e_bruco_3"]
+script = ExtResource("2")
+sprite = ExtResource("s_bruco_3")
+eyes = PackedVector3Array(0.333, 0.547, 0.018, 0.272, 0.563, 0.016)
+
 [resource]
 script = ExtResource("1")
-sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e_falena_1"), SubResource("e_falena_2"), SubResource("e_falena_3"), SubResource("e_scarabeo_1"), SubResource("e_scarabeo_2"), SubResource("e_scarabeo_3"), SubResource("e_barracuda_1"), SubResource("e_barracuda_2"), SubResource("e_barracuda_3"), SubResource("e_sfinge_1"), SubResource("e_sfinge_2"), SubResource("e_sfinge_3"), SubResource("e_squalo_1"), SubResource("e_squalo_2"), SubResource("e_squalo_3"), SubResource("e_lombrico_1"), SubResource("e_lombrico_2"), SubResource("e_lombrico_3"), SubResource("e_coniglio_1"), SubResource("e_coniglio_2"), SubResource("e_coniglio_3"), SubResource("e_leone_1"), SubResource("e_leone_2"), SubResource("e_leone_3"), SubResource("e_agnello_1"), SubResource("e_agnello_2"), SubResource("e_agnello_3"), SubResource("e_scorpione_1"), SubResource("e_scorpione_2"), SubResource("e_scorpione_3"), SubResource("e_pipistrello_1"), SubResource("e_pipistrello_2"), SubResource("e_pipistrello_3"), SubResource("e_axolotl_1"), SubResource("e_axolotl_2"), SubResource("e_axolotl_3"), SubResource("e_cavalluccio_1"), SubResource("e_cavalluccio_2"), SubResource("e_cavalluccio_3"), SubResource("e_cervo_1"), SubResource("e_cervo_2"), SubResource("e_cervo_3"), SubResource("e_scoiattolo_1"), SubResource("e_scoiattolo_2"), SubResource("e_scoiattolo_3"), SubResource("e_clamidosauro_1"), SubResource("e_clamidosauro_2"), SubResource("e_clamidosauro_3"), SubResource("e_elefante_1"), SubResource("e_elefante_2"), SubResource("e_elefante_3"), SubResource("e_pescepalla_1"), SubResource("e_pescepalla_2"), SubResource("e_pescepalla_3"), SubResource("e_upupa_1"), SubResource("e_upupa_2"), SubResource("e_upupa_3"), SubResource("e_formica_1"), SubResource("e_formica_2"), SubResource("e_formica_3"), SubResource("e_cuculo_1"), SubResource("e_cuculo_2"), SubResource("e_cuculo_3"), SubResource("e_martin_1"), SubResource("e_martin_2"), SubResource("e_martin_3"), SubResource("e_istrice_1"), SubResource("e_istrice_2"), SubResource("e_istrice_3"), SubResource("e_lucciola_1"), SubResource("e_lucciola_2"), SubResource("e_lucciola_3")])
+sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e_falena_1"), SubResource("e_falena_2"), SubResource("e_falena_3"), SubResource("e_scarabeo_1"), SubResource("e_scarabeo_2"), SubResource("e_scarabeo_3"), SubResource("e_barracuda_1"), SubResource("e_barracuda_2"), SubResource("e_barracuda_3"), SubResource("e_sfinge_1"), SubResource("e_sfinge_2"), SubResource("e_sfinge_3"), SubResource("e_squalo_1"), SubResource("e_squalo_2"), SubResource("e_squalo_3"), SubResource("e_lombrico_1"), SubResource("e_lombrico_2"), SubResource("e_lombrico_3"), SubResource("e_coniglio_1"), SubResource("e_coniglio_2"), SubResource("e_coniglio_3"), SubResource("e_leone_1"), SubResource("e_leone_2"), SubResource("e_leone_3"), SubResource("e_agnello_1"), SubResource("e_agnello_2"), SubResource("e_agnello_3"), SubResource("e_scorpione_1"), SubResource("e_scorpione_2"), SubResource("e_scorpione_3"), SubResource("e_pipistrello_1"), SubResource("e_pipistrello_2"), SubResource("e_pipistrello_3"), SubResource("e_axolotl_1"), SubResource("e_axolotl_2"), SubResource("e_axolotl_3"), SubResource("e_cavalluccio_1"), SubResource("e_cavalluccio_2"), SubResource("e_cavalluccio_3"), SubResource("e_cervo_1"), SubResource("e_cervo_2"), SubResource("e_cervo_3"), SubResource("e_scoiattolo_1"), SubResource("e_scoiattolo_2"), SubResource("e_scoiattolo_3"), SubResource("e_clamidosauro_1"), SubResource("e_clamidosauro_2"), SubResource("e_clamidosauro_3"), SubResource("e_elefante_1"), SubResource("e_elefante_2"), SubResource("e_elefante_3"), SubResource("e_pescepalla_1"), SubResource("e_pescepalla_2"), SubResource("e_pescepalla_3"), SubResource("e_upupa_1"), SubResource("e_upupa_2"), SubResource("e_upupa_3"), SubResource("e_formica_1"), SubResource("e_formica_2"), SubResource("e_formica_3"), SubResource("e_cuculo_1"), SubResource("e_cuculo_2"), SubResource("e_cuculo_3"), SubResource("e_martin_1"), SubResource("e_martin_2"), SubResource("e_martin_3"), SubResource("e_istrice_1"), SubResource("e_istrice_2"), SubResource("e_istrice_3"), SubResource("e_lucciola_1"), SubResource("e_lucciola_2"), SubResource("e_lucciola_3"), SubResource("e_ghepardo_1"), SubResource("e_ghepardo_2"), SubResource("e_ghepardo_3"), SubResource("e_rana_1"), SubResource("e_rana_2"), SubResource("e_rana_3"), SubResource("e_gipeto_1"), SubResource("e_gipeto_2"), SubResource("e_gipeto_3"), SubResource("e_bruco_1"), SubResource("e_bruco_2"), SubResource("e_bruco_3")])

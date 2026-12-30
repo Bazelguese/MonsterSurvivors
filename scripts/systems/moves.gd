@@ -120,6 +120,10 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.SHOAL_CAUGHT,
 	MoveEntry.Goal.QUILLS_PLANTED,
 	MoveEntry.Goal.DAZZLED,
+	MoveEntry.Goal.BURNED_OUT,
+	MoveEntry.Goal.DEEP_CALM,
+	MoveEntry.Goal.TROPHIES_HELD,
+	MoveEntry.Goal.BUTTERFLIES,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -169,6 +173,10 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.SHOAL_CAUGHT: "Presi nel banco",
 	MoveEntry.Goal.QUILLS_PLANTED: "Aculei piantati",
 	MoveEntry.Goal.DAZZLED: "Abbagliati",
+	MoveEntry.Goal.BURNED_OUT: "Presi con Burnout",
+	MoveEntry.Goal.DEEP_CALM: "Respiri a calma piena",
+	MoveEntry.Goal.TROPHIES_HELD: "Trofei",
+	MoveEntry.Goal.BUTTERFLIES: "Farfalle",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -579,7 +587,9 @@ func on_riddle_solved(monster: int, _seals: int) -> void:
 ## nome è quello dell'obiettivo; se non è un obiettivo di nessuno non succede niente.
 func on_deed_done(deed: StringName, count: int, monster: int) -> void:
 	if MoveEntry.Goal.has(String(deed)):
-		_count_goal(monster, MoveEntry.Goal[String(deed)], count)
+		var goal: MoveEntry.Goal = MoveEntry.Goal[String(deed)]
+		# Quanti ne ha adesso, non quanti in più: conta la volta migliore.
+		_count_goal(monster, goal, count - goal_count(monster, goal) if goal == MoveEntry.Goal.TROPHIES_HELD else count)
 
 
 ## Da collegare al segnale enemies_terrified dell'orda.

@@ -117,7 +117,12 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
 ## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
 ## (Riparo, Incoraggia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY }
+## CHASE: chi la usa corre dietro al nemico mirato e lo morde, sempre più in fretta: da chase_least morsi
+## a riserva vuota a chase_most a riserva piena, a chase_first secondi l'uno dall'altro all'inizio e
+## chase_last alla fine. Se cade, passa al più grosso entro chase_reach e riparte piano (Hot Pursuit).
+## BONES: ogni trofeo di chi la usa diventa un osso che ferma un colpo intero, per duration secondi al
+## massimo: bones_tamer al domatore, poi uno a testa ai mostri più feriti (Bare Bones).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
@@ -128,7 +133,8 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## seconda volta prende metà (Memory Lane).
 ## QUILLED: chi ha almeno un aculeo, ovunque sia; per primo chi ne ha di più (Bolt from the Blue).
 ## DAZZLED: prima gli abbagliati, anche lontani, poi i più vicini a chi la usa entro radius (Lights Out).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED }
+## COCOONED: chi è chiuso in un bozzolo, ovunque sia (Cutting Edge).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED, COCOONED }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -1336,6 +1342,35 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var lit_area: float = 1.0
 ## Lights Out: quanti ne prende se la luce è spenta (accesa: pick_count).
 @export var dark_picks: int = 0
+## Hot Pursuit (CHASE).
+@export var chase_least: int = 0
+@export var chase_most: int = 0
+@export var chase_first: float = 0.0
+@export var chase_last: float = 0.0
+@export var chase_reach: float = 0.0
+## Burnout: quante volte vale il danno a riserva piena e a riserva vuota, quanto è più larga l'area a
+## riserva vuota (0.5 = +50%), e fin dove la riempie dopo (0.8 = quasi piena).
+@export var tired_least: float = 0.0
+@export var tired_most: float = 0.0
+@export var tired_area: float = 0.0
+@export var refills_to: float = 0.0
+## Deep Breath: vale per i compagni e non per le mosse di chi la usa; a riserva piena ognuno di loro ha
+## subito pronta la mossa che aspetta di più.
+@export var boost_others_only: bool = false
+@export var full_readies: bool = false
+## Eye of the Storm (un WARD con ring_hole): l'anello segue chi la usa, e trascina in tondo chi c'è dentro
+## a questa velocità. Un élite rallenta e basta.
+@export var whirl_speed: float = 0.0
+## Bone to Pick: un élite che cade ancora corrotto da questa mossa vale di più (GaugeData.marked_worth).
+@export var marks_trophy: bool = false
+## Bare Bones.
+@export var bones_tamer: int = 0
+## All Wrapped Up: chi è preso resta chiuso in un bozzolo (gli élite rallentano).
+@export var wraps: bool = false
+## Cutting Edge: apre i bozzoli, e da ogni nemico che cade esce una farfalla che per tanti secondi taglia
+## chi ha vicino, con questa parte del danno.
+@export var butterfly_seconds: float = 0.0
+@export var butterfly_share: float = 0.0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lascia correre"
+description = "Con la calma al massimo, il primo colpo che ti ferirebbe non fa niente. Poi la calma va a zero."
+duel_text = "con 5 tacche, il primo colpo su di te non fa niente, e vanno a zero. Lo speciale è dimezzato."
+effect = 102
+duel_amount = 0.5

@@ -412,6 +412,61 @@ def firefly():
     return pen
 
 
+# Ghepardo: quattro dita lunghe con le unghie che non rientrano mai, e dietro lo strappo della corsa.
+def cheetah(pen):
+    pen.oval(0, 2.6, 4.6, 3.8)
+    for x, y, turn in ((-6.2, -3.6, -22), (-2.3, -6.8, -7), (2.3, -6.8, 7), (6.2, -3.6, 22)):
+        pen.oval(x, y, 1.9, 2.9, turn)
+        a = math.radians(turn); pen.bar((x + math.sin(a) * 2.6, y - math.cos(a) * 2.6), (x + math.sin(a) * 5.8, y - math.cos(a) * 5.8), 1.5, 0.6)
+    pen.bar((0, 7.4), (0, 14.0), 3.2, 0.8)
+
+
+# Rana: una mano larga con quattro dita a pallina, e fra una e l'altra il cerchio di dove si è seduta.
+def frog():
+    pen = Pen()
+    for x, y, side in ((14, 14, -1), (50, 14, 1)):
+        pen.foot(x, y, side, 16, 0.9)
+        pen.oval(0, 3.0, 3.6, 3.2)
+        for turn in (-54, -18, 18, 54):
+            a = math.radians(turn); tip = (math.sin(a) * 9.4, 2.0 - math.cos(a) * 9.4)
+            pen.bar((0, 2.0), tip, 1.7, 1.3); pen.oval(tip[0], tip[1], 1.9, 1.9)
+    pen.foot(32, 44)
+    for turn in range(0, 360, 30):
+        a = math.radians(turn); b = math.radians(turn + 19)
+        pen.bar((math.cos(a) * 13, math.sin(a) * 9), (math.cos(b) * 13, math.sin(b) * 9), 2.4, 2.4)
+    pen.oval(0, 0, 3.4, 2.4)
+    return pen
+
+
+# Gipeto: tre dita con gli artigli e lo sperone, e ogni due passi un ossicino lasciato lì.
+def vulture():
+    pen = Pen()
+    for x, y, side in ((22, 46, -1), (42, 14, 1)):
+        pen.foot(x, y, side, 0, 0.95)
+        for turn in (-34, 0, 34):
+            a = math.radians(turn); tip = (math.sin(a) * 9.6, -math.cos(a) * 9.6)
+            pen.bar((0, 1.0), tip, 3.0, 2.0); pen.bar(tip, (tip[0] * 1.42, tip[1] * 1.42), 1.7, 0.5)
+        pen.bar((0, 0), (0, 7.6), 2.6, 0.9)
+    pen.foot(46, 42, 1, 34, 0.9); pen.bar((0, 6.0), (0, -6.0), 2.2, 2.2)
+    for y in (-6.6, 6.6):
+        for x in (-1.8, 1.8):
+            pen.oval(x, y, 2.1, 2.1)
+    return pen
+
+
+# Bruco: tante paia di piedini tondi vicini, e un filo di seta che corre in mezzo a onda.
+def grub():
+    pen = Pen()
+    for k in range(5):
+        for side in (-1, 1):
+            pen.foot(32 + side * 8.5, 7 + k * 12.6, side); pen.oval(0, 0, 3.0, 2.5); pen.oval(-0.5, -0.4, 1.2, 0.9, lit=True)
+    pen.foot(0, 0)
+    spots = [(32 + math.sin(math.tau * k / 16) * 3.4, k * 4.0) for k in range(17)]
+    for a, b in zip(spots, spots[1:]):
+        pen.bar(a, b, 1.3, 1.3)
+    return pen
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
          ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6)),
@@ -419,7 +474,8 @@ LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole,
          ("agnello", lambda: pair(ram, 10.5, 3)), ("scorpione", scorpion), ("pipistrello", lambda: pair(bat, 11.0, 6)), ("axolotl", axolotl),
          ("cavalluccio", seahorse), ("cervo", lambda: pair(deer, 9.0, 3)), ("scoiattolo", squirrel), ("clamidosauro", lambda: pair(frilled, 8.5, 2)),
          ("elefante", lambda: pair(elephant, 14.0, 2)), ("pescepalla", puffer), ("upupa", lambda: pair(hoopoe, 9.0, 8)), ("formica", ant),
-         ("cuculo", lambda: pair(cuckoo, 9.0, 6)), ("martin", lambda: pair(kingfisher, 7.5, 3)), ("istrice", porcupine), ("lucciola", firefly)]
+         ("cuculo", lambda: pair(cuckoo, 9.0, 6)), ("martin", lambda: pair(kingfisher, 7.5, 3)), ("istrice", porcupine), ("lucciola", firefly),
+         ("ghepardo", lambda: pair(cheetah, 6.0, 0)), ("rana", frog), ("gipeto", vulture), ("bruco", grub)]
 
 
 def main():
@@ -429,7 +485,7 @@ def main():
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235), (170, 118, 62), (70, 130, 225), (226, 72, 50), (90, 190, 90)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235), (170, 118, 62), (70, 130, 225), (226, 72, 50), (90, 190, 90), (225, 110, 170), (150, 215, 235), (150, 160, 170), (240, 210, 70), (226, 72, 50), (70, 130, 225), (225, 110, 170), (90, 190, 90)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

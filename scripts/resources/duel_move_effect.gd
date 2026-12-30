@@ -58,6 +58,7 @@ enum Kind {
 	CAST,  ## lascia lo stato dell'ultima mossa di un compagno con un elemento, in questo duello; se non ce n'è, tick_state (Clay Cast)
 	RALLY,  ## fino a fine giro i colpi dei compagni fanno amount in più, e ognuno dà count tacche in più a chi la lancia (Follow the Leader)
 	MIRRORS,  ## per turns giri (questo compreso) ogni mossa di un compagno che ferisce il boss lo colpisce ancora, con amount del danno (Hall of Mirrors)
+	BONES,  ## le tacche di chi la lancia diventano ossa: una a chi si sceglie, le altre una a testa. Ognuna toglie amount al prossimo colpo che chi la porta riceve, mai all'attacco speciale; le tacche restano (Bare Bones)
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -81,6 +82,8 @@ enum Kind {
 @export var tick_amount: int = 1
 ## Per ogni tacca spesa dalla mossa: tanti turni in più (STATE: tanto tick_amount in più).
 @export var per_notch: int = 0
+## CLEAR_REST: ne sveglia uno solo, quello che si è fermato per primo; da tante tacche in su, tutti (0 = tutti).
+@export var all_from: int = 0
 ## STATE: dura un giro in più (bruciatura e carico: uno strato o una carica in più).
 @export var longer: bool = false
 ## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.
@@ -143,4 +146,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] and not on_tamer or (kind == Kind.TAUNT and on_mate)
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES, Kind.BONES] and not on_tamer or (kind == Kind.TAUNT and on_mate)

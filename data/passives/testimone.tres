@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Testimone"
+description = "Uscendo passa a chi entra potenziamenti e scudo. E chi entra attacca più in fretta, quanto il fiato."
+duel_text = "chi entra tiene potenziamenti e scudo. Se aveva almeno 3 tacche, il cambio non costa un'azione."
+effect = 98
+multiplier = 1.5
+duel_count = 3

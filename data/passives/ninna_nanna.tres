@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ninna nanna"
+description = "Con la calma da 3 in su, chi è rallentato vicino a lei si addormenta. Una volta per nemico."
+duel_text = "se il boss è rallentato e lei ha 5 tacche, si appisola e perde un attacco. Costa 3 tacche."
+effect = 100
+count = 3
+radius = 4.0
+interval = 3.0
+seconds = 4.0
+duel_count = 3
