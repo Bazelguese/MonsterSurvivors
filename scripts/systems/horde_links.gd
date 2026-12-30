@@ -983,7 +983,7 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 			# Hoist: solo chi viene lanciato.
 			return [[_one(_crowd.biggest(a, move.radius)), a]]
 		TechniqueData.Effect.SCATTER:
-			var middle: Vector2 = from if move.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			var middle: Vector2 = from if move.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
 			return [[PackedInt32Array(HordePicks.of(move).chosen(self, middle).keys()), middle]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
