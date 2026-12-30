@@ -366,7 +366,7 @@ DUEL = {
                     (DEFLECTS, "Va incontro al colpo col suo: −35%. Al boss resta una bolla.",
                      [("CUT", dict(amount=0.35)), ("NOTCHES", dict(count=1))])),
     "burst_your_bubble": (HEAVY, CLOSE, "SKY", "Un colpo col colore di una bolla. Preparata, scoppiano tutte: un colpo l'una, ognuna col suo elemento.",
-                          "", dict(damage=9.0, notch_spend=ALL, notch_hits=True, notch_elements=True, leaves_state=False), [], []),
+                          "ogni bolla col suo elemento", dict(damage=9.0, notch_spend=ALL, notch_hits=True, notch_elements=True, leaves_state=False), [], []),
     "break_new_ground": (MEDIUM, PREPARE, "ASSAULT", "Ara la terra sotto il boss, che perde l'appoggio. +2 sassi.",
                          "sbilanciato; +2 sassi", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],
                          (DEFENDS, "Alza i sassi davanti al bersaglio: −45%. +1 sasso.", [("CUT", dict(amount=0.45)), ("NOTCHES", dict(count=1))])),

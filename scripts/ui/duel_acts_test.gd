@@ -158,7 +158,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 177", moves.size() == 177, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 185", moves.size() == 185, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -848,7 +848,7 @@ func _check_burst() -> void:
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
 const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
 const LION: MonsterData = preload("res://data/monsters/leone.tres")
-const NO_DAMAGE: Array[String] = ["signatures/deep_breath", "signatures/bare_bones", "signatures/all_wrapped_up", "signatures/big_mouth", "signatures/hall_of_mirrors", "signatures/spotlight", "signatures/clay_cast", "signatures/puff_up", "signatures/full_bloom", "signatures/follow_the_leader", "signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["signatures/ringside", "signatures/break_new_ground", "signatures/thorn_in_the_side", "signatures/deep_breath", "signatures/bare_bones", "signatures/all_wrapped_up", "signatures/big_mouth", "signatures/hall_of_mirrors", "signatures/spotlight", "signatures/clay_cast", "signatures/puff_up", "signatures/full_bloom", "signatures/follow_the_leader", "signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:

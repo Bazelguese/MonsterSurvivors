@@ -53,6 +53,10 @@ const LINES: Dictionary = {
 	"canocchia": [preload("res://data/monsters/canocchia.tres"), "canocchia"],
 	"casuario": [preload("res://data/monsters/casuario.tres"), "casuario"],
 	"diavolo": [preload("res://data/monsters/diavolo.tres"), "diavolo"],
+	"grillo": [preload("res://data/monsters/grillo.tres"), "grillo"],
+	"canocchia": [preload("res://data/monsters/canocchia.tres"), "canocchia"],
+	"casuario": [preload("res://data/monsters/casuario.tres"), "casuario"],
+	"diavolo": [preload("res://data/monsters/diavolo.tres"), "diavolo"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {

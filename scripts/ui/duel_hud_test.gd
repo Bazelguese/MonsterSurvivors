@@ -5,7 +5,7 @@ extends Node3D
 ## pezzi della schermata annotano ogni scritta che disegnano e dove. Poi che
 ## niente esca dallo schermo o copra gli occhi del boss, con 1, 2, 3 e 4 mostri.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_hud.tscn -- --quit-at-end
-## --only=bars|roster|fan|moves|targets|orders|relics|moments|alone: solo quel gruppo.
+## --only=bars|roster|fan|moves|targets|orders|bouts|relics|moments|alone: solo quel gruppo.
 ## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
 ## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
 ## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "riddles": _check_riddles, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "riddles": _check_riddles, "bouts": _check_bouts, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -525,6 +525,79 @@ func _check_riddles() -> void:
 			_check("%d mostri: sta nello schermo" % count, SCREEN.encloses(box), str(box))
 	_orders_on(false)
 	DuelGate.practice_boss = before
+
+
+# Una squadra dell'ottavo gruppo, first per primo; le passive sono quelle che si leggono.
+func _with_bouts(count: int, first: int) -> DuelSetup:
+	var setup: DuelSetup = _squad(count)
+	var lines: Array = [["canocchia", "due_colori", ["signatures/punch_drunk", "signatures/burst_your_bubble", "water/water_jet", "body/pinpoint"]],
+			["diavolo", "polline", ["signatures/thorn_in_the_side", "signatures/heads_or_tails", "water/ripple", "body/chomp"]],
+			["casuario", "assist", ["signatures/break_new_ground", "signatures/no_stone_unturned", "earth/tremor", "body/battering_ram"]],
+			["grillo", "cambio", ["signatures/ringside", "signatures/face_the_music", "fire/flare", "body/chomp"]]]
+	for i: int in count:
+		var line: Array = lines[(first + i) % lines.size()]
+		var fighter: DuelFighter = setup.fighters[i]
+		fighter.monster = load("res://data/monsters/%s.tres" % line[0])
+		fighter.stage = 3
+		fighter.moves.clear()
+		for file: String in line[2]:
+			fighter.moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+		fighter.passive = load("res://data/passives/%s.tres" % line[1])
+	return setup
+
+
+# L'ottavo gruppo: bolle coi colori, testa finta e cactus accanto al boss, la carta di ogni
+# mossa con le tacche vuote e piene, chi non è guardato sulla sua casella, le scritte.
+func _check_bouts() -> void:
+	_orders_on(true)
+	for count: int in [1, 2, 3, 4]:
+		for first: int in 4:
+			var who: String = "ottavo gruppo, primo %d, %d mostri" % [first + 1, count]
+			await _open(_with_bouts(count, first))
+			await _go_near()
+			await _check_rows(who)
+			var bouts: DuelBouts = _duel._bouts
+			for i: int in count:
+				_duel._lines.gain(i, 9)
+				_duel._lines.changed.emit(i)
+			var bubbles: int = (4 - first) % 4
+			if bubbles < count:
+				var kinds: Array = [_longest_type(), load("res://data/types/water.tres"), load("res://data/types/metal.tres"), load("res://data/types/fire.tres"), load("res://data/types/nature.tres")]
+				var set_: Array = []
+				for k: int in 5:
+					set_.append([kinds[k], kinds[(k + 1) % 5]])
+				bouts._bubbles[_duel._setup.fighters[bubbles]] = set_
+			for k: int in 2:
+				var cactus: DuelBouts.Cactus = DuelBouts.Cactus.new()
+				cactus.author = _duel._setup.fighters[0]
+				cactus.damage = 6
+				bouts.cacti.append(cactus)
+			_duel._states.apply(TypeData.ElementState.CONFUSED, 1)
+			_duel._emit_states()
+			_duel._moves.emit_waiting()
+			_duel._offer()
+			await _settle()
+			if bubbles < count:
+				_reads("%s: le bolle" % who, "bolle: ", "chips")
+				_reads("%s: più colori di quanti ce ne stanno" % who, " e altre", "chips")
+			if (5 - first) % 4 < count:
+				_reads("%s: la testa finta" % who, "testa finta: il primo attacco −50%", "chips")
+			_reads("%s: i cactus" % who, "cactus ×2: pungono a ogni attacco", "chips")
+			await _check_rows("%s, tacche piene" % who)
+			_all_inside(who)
+			_check_places(who)
+			_apart("chips", who)
+			bouts._hiding = _duel._setup.fighters[0]
+			_duel._passives.tell_tags()
+			await _settle()
+			_reads("%s: chi il boss non guarda" % who, "non la guarda", "squad")
+			_apart("squad", who)
+			for text: String in ["il prossimo attacco va su un altro", "come su una debolezza", "ritrova le sue vittorie", "il boss si rialza confuso"]:
+				_duel._passives._tell(0, text)
+				await _settle(8)
+				for box: Rect2 in _hud.popup_rects():
+					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
+	_orders_on(false)
 
 
 # Le 28 reazioni: il foglietto dice nome, cosa succede e prezzo, con uno e con due segni sul

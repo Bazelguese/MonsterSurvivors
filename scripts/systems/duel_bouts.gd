@@ -6,6 +6,8 @@ extends RefCounted
 
 const Effect := PassiveData.Effect
 const NOBODY: int = -1
+## Quante lettere coi colori delle bolle regge il foglietto: oltre, delle altre si dice quante sono.
+const COLORS_ROOM: int = 28
 
 ## Un cactus spuntato dalla testa finta: punge il boss a ogni attacco.
 class Cactus:
@@ -133,7 +135,10 @@ func is_tagged(fighter: int, data: DuelMoveData) -> bool:
 
 ## La sua mossa ha colpito. Vero se valeva per quello.
 func tag_used(fighter: int) -> bool:
-	return _tagged.erase(_who(fighter))
+	if not _tagged.erase(_who(fighter)):
+		return false
+	_passives._tell(fighter, "come su una debolezza")
+	return true
 
 
 ## Rissa: il boss si è rialzato.
@@ -236,7 +241,7 @@ func _mix(bubbles: Array, slot: int) -> void:
 		return
 	_mixed = true
 	if slot >= 0:
-		_passives._tell(slot, "due colori: %s" % reaction.display_name)
+		_passives._tell(slot, reaction.display_name)
 	duel._reactions.casting(slot, 0, null, true, false)
 	duel._react(reaction, duel._stats.pair(duel._stats.affinity(slot), slot), slot)
 	duel._reactions.blow_over()
@@ -308,7 +313,7 @@ func move_struck(fighter: int, element: TypeData, damage: int) -> void:
 		return
 	_assisting = null
 	duel._lines.take(from, _passives.of(from).duel_count)
-	_passives._tell(from, "assist")
+	_passives._tell(from, "tira un sasso")
 	var stone: int = stone_damage(from, element)
 	duel.hurt_boss(stone, from)
 	duel.boss_state_damage.emit(duel._lines.line(from).one_name, stone)
@@ -436,7 +441,7 @@ func attack_over() -> void:
 	for i: int in duel._setup.fighters.size():
 		if _has(i, Effect.BLOW_FOR_BLOW) and (_passives.was_struck(i) or duel._help.plan.fighter == i):
 			duel._lines.gain(i, _passives.of(i).duel_count)
-			_passives._tell(i, "colpo su colpo")
+			_passives._tell(i, "una bolla in più")
 	_prick()
 	if duel.is_over():
 		return
@@ -458,7 +463,15 @@ func _colors(bubbles: Array) -> String:
 	for bubble: Array in bubbles:
 		var title: String = " e ".join(bubble.map(func(element: TypeData) -> String: return element.display_name))
 		counts[title] = counts.get(title, 0) + 1
-	return ", ".join(counts.keys().map(func(title: String) -> String: return "%d %s" % [counts[title], title]))
+	var told: PackedStringArray = PackedStringArray()
+	var rest: int = bubbles.size()
+	for title: String in counts:
+		var one: String = "%d %s" % [counts[title], title]
+		if not told.is_empty() and ", ".join(told).length() + one.length() > COLORS_ROOM:
+			break
+		told.append(one)
+		rest -= counts[title]
+	return ", ".join(told) + (" e altre %d" % rest if rest > 1 else " e un'altra" if rest == 1 else "")
 
 
 ## Quello che cambiano alla voce ("" = niente).
