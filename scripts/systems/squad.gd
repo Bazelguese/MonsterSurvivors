@@ -222,6 +222,12 @@ signal bell_tended(monster: int, tender: HordeBell.Tender)
 signal bell_dropped(monster: int)
 signal net_wanted(monster: int, from: Vector2, reach: float, blow: AttackInfo, crowd: float)
 signal shelters_told(shelters: Array[Array])
+## La megattera monster: com'è adesso la sua marea, e quando non c'è più; l'anello di bolle di Swallow Whole che si chiude
+## su at; la marea che gira porta le cose della squadra entro radius di tanto (Relitti; outward = verso fuori).
+signal tide_tended(monster: int, tide: HordeTide.Tide)
+signal tide_dropped(monster: int)
+signal bubbles_blown(monster: int, at: Vector2, radius: float, seconds: float, technique: TechniqueData)
+signal things_washed(at: Vector2, radius: float, distance: float, outward: bool)
 ## Quello che la mossa che sta per partire porta per le passive dei compagni (HordeRiders).
 signal rider_lent(technique: TechniqueData, rider: HordeRiders.Rider)
 ## La rana monster è in at, con tanti punti di calma; burst = quale raffica è questa. E quando non serve più (HordeCalm).
@@ -811,6 +817,9 @@ var _holes: SquadHoles = SquadHoles.new(self)
 var _pieces: SquadPieces = SquadPieces.new(self)
 var _pouch: SquadPouch = SquadPouch.new(self)
 var _bell: SquadBell = SquadBell.new(self)
+var _tide: SquadTide = SquadTide.new(self)
+## Quello che c'è da vedere dell'undicesimo gruppo.
+var sights: SquadSights = SquadSights.new()
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1358,6 +1367,7 @@ func _setup() -> void:
 	_pieces.reset()
 	_pouch.reset()
 	_bell.reset()
+	_tide.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1420,6 +1430,7 @@ func _process(delta: float) -> void:
 	_pouch.advance(sim_delta)
 	_props.pouches = _pouch._types
 	_bell.advance(sim_delta)
+	_tide.advance(sim_delta)
 	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
@@ -3713,6 +3724,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_pieces.reset(monster)
 	_pouch.reset(monster)
 	_bell.reset(monster)
+	_tide.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4390,7 +4402,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				_calm.thumped(i)
 				fired = true
-		MonsterData.BaseAttack.CONE:
+		MonsterData.BaseAttack.CONE, MonsterData.BaseAttack.FIN:
 			var cone_target: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if cone_target.is_finite():
 				var blows: Vector2 = _crowd.way_of(i)
@@ -5101,6 +5113,8 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 		_cocoons.thread(i, attack)
 	if data.base_attack_push > 0.0:
 		attack.knockback = data.base_attack_push
+		# La pinnata tira invece di spingere, quando la marea scende.
+		attack.knockback_inward = _tide.gauge_of(i) != null and not _tide.is_rising(i)
 	return attack
 
 
@@ -5286,6 +5300,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	var prints: Dictionary = {}
 	# E la luce di chi si accende e si spegne.
 	var lights: Dictionary = {}
+	var tides: Dictionary = {}
 	# E chi ha già usato la prima mossa di Esce diverso.
 	var changed: Dictionary[int, bool] = {}
 	for place: int in slots.size():
@@ -5355,7 +5370,8 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 			forecast.note = butts[1] if forecast.note == "" else "%s  ·  %s" % [forecast.note, butts[1]]
 		move.is_lit = _light.foreseen(monster, lights)
 		var lit: Vector2 = SquadLight.worth(move, move.is_lit)
-		forecast.area *= lit.x * _bell.wider(monster, _techniques[slot])
+		var rising: bool = _tide.foreseen(monster, move, tides)
+		forecast.area *= lit.x * _bell.wider(monster, _techniques[slot]) * _tide.wider(monster, move, rising)
 		forecast.picks = int(lit.y) if lit.y > 0.0 else forecast.picks
 		if _light.gauge_of(monster) != null:
 			forecast.note = _joined(forecast.note, SquadLight.note_for(move, move.is_lit)) if SquadLight.note_for(move, move.is_lit) != "" else forecast.note
@@ -5369,7 +5385,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
-		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null), _bell.note_for(monster, move)]:
+		for told: String in [_tide.note_for(monster, move, rising), _streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null), _bell.note_for(monster, move)]:
 			if told != "":
 				forecast.note = _joined(forecast.note, told)
 		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
@@ -5591,7 +5607,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			burst_before["duration"] = technique.duration
 		technique.duration *= longer
 	var lit: Vector2 = SquadLight.worth(technique, technique.is_lit)
-	var wider: float = _gauges.radius_factor(monster, technique) * lit.x * _bell.wider(monster, technique)
+	_tide.lend(monster, technique, origin, a)
+	var wider: float = _gauges.radius_factor(monster, technique) * lit.x * _bell.wider(monster, technique) * _tide.wider(monster, technique, technique.tide_rises)
 	if wider != 1.0:
 		if not burst_before.has("radius"):
 			burst_before["radius"] = technique.radius
@@ -5777,7 +5794,9 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 			_begin_arc(monster, origin, _dash_target[monster])
 		TechniqueData.Effect.BURROW:
 			# Trivella: va sotto terra fino al centro del cerchio mirato.
-			_start_dash(monster, a, technique.dash_speed, true)
+			# Sale quando il colpo arriva: con Swallow Whole aspetta che l'anello si chiuda.
+			var under: float = technique.landing_seconds(origin, a)
+			_start_dash(monster, a, origin.distance_to(a) / under if technique.swallow_seconds > 0.0 and under > 0.0 else technique.dash_speed, true)
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
 			_start_dash(monster, a, technique.dash_speed, true)

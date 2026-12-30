@@ -649,6 +649,7 @@ var _holes: HordeHoles  # i fori della vespa
 var _ties: HordeTies  # i nemici legati dalla planaria
 var _pouch: HordePouch  # gli stati in gola alla fregata
 var _bell: HordeBell  # la campana del ragno palombaro
+var _tides: HordeTide  # la marea della megattera
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
@@ -1144,6 +1145,7 @@ func _ready() -> void:
 	_ties = HordeTies.new(self, slots)
 	_pouch = HordePouch.new(self)
 	_bell = HordeBell.new(self, slots)
+	_tides = HordeTide.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1458,6 +1460,7 @@ func _process(delta: float) -> void:
 	_ties.advance(delta * _sim_speed)
 	_pouch.advance(delta * _sim_speed)
 	_bell.advance(delta * _sim_speed)
+	_tides.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -2563,6 +2566,24 @@ func on_bell_wanted(monster: int, at: Vector2, radius: float) -> void:
 
 func on_bell_struck(monster: int) -> void:
 	_bell.tear(monster)
+
+
+## Da collegare ai segnali della squadra e del combattimento sulla megattera: com'è la sua marea, quando non c'è più,
+## l'onda di Turn the Tide, l'anello di Swallow Whole.
+func on_tide_tended(monster: int, tide: HordeTide.Tide) -> void:
+	_tides.tended(monster, tide)
+
+
+func on_tide_dropped(monster: int) -> void:
+	_tides.dropped(monster)
+
+
+func on_tide_wanted(monster: int, at: Vector2, radius: float, attack: AttackInfo) -> void:
+	_tides.wave(monster, at, radius, attack)
+
+
+func on_bubbles_blown(monster: int, at: Vector2, radius: float, seconds: float, technique: TechniqueData) -> void:
+	_tides.bubbles(monster, at, radius, seconds, technique)
 
 
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.

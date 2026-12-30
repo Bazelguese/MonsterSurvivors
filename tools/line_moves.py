@@ -246,7 +246,7 @@ MOVES = {
         seeks_bell=True, bell_wave=4.5, bell_push=3.0, bell_missing=0.6, gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.08,
         gauge_text="rompe la campana", effect="LEAP_AND_BURN")),
     "turn_the_tide": ("Turn the Tide", "water", "hook", dict(
-        shape=NO_AIM, radius=8.0, damage=3.0, cooldown=10.0, knockback_distance=5.0, tide_heap=1.6, slow_fraction=0.5, slow_seconds=2.5, effect="TIDE")),
+        shape=NO_AIM, radius=8.0, damage=3.0, cooldown=10.0, knockback_distance=5.0, slow_fraction=0.5, slow_seconds=2.5, effect="TIDE")),
     "swallow_whole": ("Swallow Whole", "water", "closer", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=12.0, radius=2.6, damage=15.0, cooldown=14.0, dash_speed=24.0, crowd_growth=0.08, crowd_growth_max=1.0,
         swallow_seconds=0.8, tide_wide=1.7, tide_heal=0.06, effect="BURROW")),

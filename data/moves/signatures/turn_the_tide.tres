@@ -17,7 +17,6 @@ radius = 8.0
 damage = 3.0
 cooldown = 10.0
 knockback_distance = 5.0
-tide_heap = 1.6
 slow_fraction = 0.5
 slow_seconds = 2.5
 effect = 38

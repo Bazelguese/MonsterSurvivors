@@ -1450,8 +1450,6 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var bell_wave: float = 0.0
 @export var bell_push: float = 0.0
 @export var bell_missing: float = 1.0
-## Turn the Tide: l'onda spinge via di knockback_distance, o raccoglie tutti a tanto da lei.
-@export var tide_heap: float = 0.0
 ## Swallow Whole: quanto è più largo l'anello con la marea che scende, e quanta vita ridà a domatore e mostri con
 ## quella che sale. Il morso cresce con chi raccoglie (crowd_growth); l'anello ci mette swallow_seconds a chiudersi.
 @export var tide_wide: float = 1.0
@@ -1496,6 +1494,8 @@ var lead_to: Vector2 = Vector2.INF
 var spat: Array[TypeData] = []
 ## Se la luce di chi la usa è accesa adesso (lucciola): la mette la Squadra al lancio.
 var is_lit: bool = false
+## Se la marea di chi la usa sta salendo (megattera): la mette la Squadra al lancio.
+var tide_rises: bool = false
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
 var prints: Array[PrintMark] = []
 ## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).
@@ -1800,7 +1800,7 @@ const STONES_SECONDS: float = 0.4  # quanto ci mettono i sassi di No Stone Untur
 func landing_seconds(origin: Vector2, target: Vector2) -> float:
 	match effect:
 		Effect.LEAP_AND_BURN, Effect.BURROW, Effect.CHASE:
-			return origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0
+			return maxf(origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0, swallow_seconds)
 		Effect.DAMAGE:
 			if shape == Shape.CIRCLE or shape == Shape.NO_AIM:
 				return maxf(fuse_seconds, 0.0)

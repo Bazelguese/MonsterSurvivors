@@ -165,6 +165,8 @@ signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
 ## Straight to the Point: il mostro rifà la strada fino a to (SquadHoles).
 ## In over Your Head: la campana di monster si posa in at, larga radius (HordeBell).
 signal bell_wanted(monster: int, at: Vector2, radius: float)
+## Turn the Tide di monster: l'onda larga radius attorno ad at (HordeTide).
+signal tide_wanted(monster: int, at: Vector2, radius: float, attack: AttackInfo)
 signal retrace_wanted(monster: int, to: Vector2, speed: float)
 signal roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
@@ -715,7 +717,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Il mostro va sotto terra fino al cerchio: il colpo quando riemerge,
 			# dopo il tempo che gli serve per arrivarci (come il balzo). Nessuna
 			# area a terra.
-			var dig: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+			var dig: float = technique.landing_seconds(origin, a)
+			attack.squad_heal = technique.tide_heal if technique.tide_rises else 0.0
 			_leaps.append([dig, a, size, attack, [], technique.type.color, _landing_vfx(technique)])
 			if dig <= 0.0:
 				_update_leaps(0.0)
@@ -846,6 +849,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.BELL:
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
 			bell_wanted.emit(monster, a, size)
+		TechniqueData.Effect.TIDE:
+			tide_wanted.emit(monster, a, size, attack)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -1636,6 +1641,8 @@ func _update_leaps(sim_delta: float) -> void:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], _move_sheet(leap[3]))
 		var landed: AttackInfo = leap[3]
+		if landed.squad_heal > 0.0:
+			_mixed.heal_all(landed.source, landed.squad_heal)
 		if landed.technique != null and landed.technique.reopens_cracks:
 			_reopen_cracks(landed.source)
 		if not (leap[4] as Array).is_empty():
@@ -1940,6 +1947,11 @@ func on_bells_told(marks: Array[Array]) -> void:
 
 
 var _belled: int = 0
+
+
+## Da collegare al segnale things_washed della squadra (Relitti).
+func on_things_washed(at: Vector2, radius: float, distance: float, outward: bool) -> void:
+	_mixed.wash(at, radius, distance, outward)
 
 
 func _tell_things() -> void:

@@ -29,6 +29,8 @@ var knockback_sideways: bool = false
 ## di Whiplash che tira verso il mostro, passo M20).
 ## Chi è preso viene tirato verso questo punto, fin quasi lì (Risucchio; INF = no).
 var tugs_to: Vector2 = Vector2.INF
+## Swallow Whole: quanta vita ridà a domatore e mostri quando arriva (parte del massimo).
+var squad_heal: float = 0.0
 var knockback_inward: bool = false
 ## Chi prende lo stato da questo colpo, se cade mentre ce l'ha, lo passa al
 ## nemico più vicino entro tante unità (Stuzzica; 0 = no).

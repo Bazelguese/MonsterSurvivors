@@ -67,6 +67,17 @@ static func _thieves_and_bells(technique: TechniqueData) -> PackedStringArray:
 	return parts
 
 
+
+# L'undicesimo gruppo: marea, castello, rimbalzi, perla.
+static func _tides_and_castles(technique: TechniqueData) -> PackedStringArray:
+	var parts: PackedStringArray = PackedStringArray()
+	if technique.effect == TechniqueData.Effect.TIDE:
+		parts.append("la marea si gira subito: se scendeva spinge via tutti, se saliva li raccoglie attorno a lei. Un élite rallenta per %s s" % _number(technique.slow_seconds))
+	if technique.swallow_seconds > 0.0:
+		parts.append("un anello di bolle si stringe e raccoglie chi c'è dentro, poi morde da sotto. Se la marea scende l'anello è %s volte più largo; se sale, dopo il morso cura il %d%% a te e ai mostri" % [_number(technique.tide_wide), roundi(technique.tide_heal * 100.0)])
+	return parts
+
+
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
 ## element: l'elemento della mossa in mano a chi la usa (element_in), per le
 ## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
@@ -266,6 +277,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.step_forward > 0.0:
 		parts.append("il mostro avanza")
 	parts.append_array(_thieves_and_bells(technique))
+	parts.append_array(_tides_and_castles(technique))
 	if technique.full_readies:
 		parts.append("a calma piena, una mossa pronta a testa")
 	if technique.watch_seconds > 0.0:

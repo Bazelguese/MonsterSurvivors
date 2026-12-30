@@ -136,6 +136,10 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.PIECES_LOST,
 	MoveEntry.Goal.FULL_POUCH,
 	MoveEntry.Goal.PLUNGED_AT_ONCE,
+	MoveEntry.Goal.BIG_TURNS,
+	MoveEntry.Goal.CASTLES_THROWN,
+	MoveEntry.Goal.LONG_ROWS,
+	MoveEntry.Goal.PEARL_PASSES,
 ]
 ## Di questi conta la volta migliore, non la somma.
 const BEST_TIME: Array[MoveEntry.Goal] = [MoveEntry.Goal.TROPHIES_HELD, MoveEntry.Goal.BUBBLES_AT_ONCE, MoveEntry.Goal.STONES_RESTING, MoveEntry.Goal.WHIRLS_AT_ONCE, MoveEntry.Goal.WIRE_AT_ONCE, MoveEntry.Goal.PLUNGED_AT_ONCE]
@@ -203,6 +207,10 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.PIECES_LOST: "Pezzi perduti",
 	MoveEntry.Goal.FULL_POUCH: "Gola piena",
 	MoveEntry.Goal.PLUNGED_AT_ONCE: "Presi con un tuffo",
+	MoveEntry.Goal.BIG_TURNS: "Maree girate su tanti",
+	MoveEntry.Goal.CASTLES_THROWN: "Castelli tirati",
+	MoveEntry.Goal.LONG_ROWS: "File da dodici rimbalzi",
+	MoveEntry.Goal.PEARL_PASSES: "Passaggi della perla",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.

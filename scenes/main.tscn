@@ -1912,3 +1912,8 @@ script = ExtResource("duel_announce")
 [connection signal="bell_burst" from="Horde" to="Squad" method="on_bell_burst"]
 [connection signal="shelters_told" from="Squad" to="EliteAttacks" method="on_shelters_told"]
 [connection signal="bell_struck" from="EliteAttacks" to="Horde" method="on_bell_struck"]
+[connection signal="tide_tended" from="Squad" to="Horde" method="on_tide_tended"]
+[connection signal="tide_dropped" from="Squad" to="Horde" method="on_tide_dropped"]
+[connection signal="bubbles_blown" from="Squad" to="Horde" method="on_bubbles_blown"]
+[connection signal="things_washed" from="Squad" to="CombatSystem" method="on_things_washed"]
+[connection signal="tide_wanted" from="CombatSystem" to="Horde" method="on_tide_wanted"]
