@@ -182,7 +182,7 @@ func _test_uovo() -> void:
 	await _frames(1)
 	_check(_at(SELF).distance_to(from) < 0.6, "rientrando esce dall'uovo", _at(SELF).distance_to(from))
 	await _frames(3)
-	_check(not _has_bait(HordeWiles.Bait.EGG) and _way(near) == HordeWiles.Way.FOOLED, "e chi lo covava lo imbocca", _way(near))
+	_check(not _has_bait(HordeWiles.Bait.EGG) and _fed_now() == 1, "e chi lo covava lo imbocca", _fed_now())
 	await _clear()
 	await _calm()
 	near = _place(_at(SELF) + Vector2(3.0, 0.0))
@@ -216,3 +216,8 @@ func _test_cresce() -> void:
 	_check(evolution._progress[SELF] == before + 1, "ogni ingannato conta per crescere", evolution._progress[SELF])
 	evolution.process_mode = Node.PROCESS_MODE_DISABLED
 	await _clear()
+
+
+# Quanti nemici vivi lo imboccano adesso. Non col numero di prima: se intanto ne sparisce uno, gli altri scalano.
+func _fed_now() -> int:
+	return range(_horde._count).filter(func(i: int) -> bool: return _horde._hp[i] > 0.0 and _way(i) == HordeWiles.Way.FOOLED).size()
