@@ -2,12 +2,15 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/moves/signatures/joined_at_the_hip.tres" id="move_1"]
 
 [resource]
 script = ExtResource("1")
 display_name = "pezzi"
 one_name = "pezzo"
+starts_bare = true
 gain_struck = 1
-moves = Array[ExtResource("2")]([ExtResource("move_1")])
-move_gains = PackedInt32Array(1)
+gain_paying = 1
+stands_from = 3
+stands_share = 0.25
+moves = Array[ExtResource("2")]([])
+move_gains = PackedInt32Array()
