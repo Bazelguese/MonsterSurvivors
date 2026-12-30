@@ -805,6 +805,10 @@ func on_trial_drawn(technique: TechniqueData, origin: Vector2, a: Vector2, b: Ve
 	for at: Vector2 in picks:
 		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, at, at, size, technique.type.color):
 			_circle(Sheet.HIT, at, size, technique.type.color)
+	if technique.effect == TechniqueData.Effect.BONES and technique.vfx_sheet != null:
+		# Le prime ossa di Bare Bones vanno al domatore.
+		play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, CombatSystem.BONE_SIZE * 0.6, technique.type.color)  # la telecamera è vicina
+		return
 	on_technique_launched(-1, technique, origin, a, b)
 
 
