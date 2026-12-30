@@ -8,11 +8,6 @@
 [ext_resource type="Resource" path="res://data/vfx/scratch_the_surface_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
-[sub_resource type="Resource" id="effect_1"]
-script = ExtResource("3")
-kind = 10
-tick_state = 7
-
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
 kind = 0
@@ -36,9 +31,8 @@ role = 0
 opening = ExtResource("opening")
 act = 1
 text = "Una leccata che non finisce più: armatura rotta, e gli toglie 2 scaglie."
-note = "armatura rotta; −2 scaglie"
+note = "armatura rotta; +2 scaglie tolte"
 damage = 5.0
-effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 0

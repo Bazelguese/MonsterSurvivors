@@ -38,6 +38,7 @@ act = 1
 text = "Gli passa davanti agli occhi e lo lascia al buio. +2 scie."
 note = "rallentato; +2 scie"
 damage = 6.0
+leaves_state = false
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")

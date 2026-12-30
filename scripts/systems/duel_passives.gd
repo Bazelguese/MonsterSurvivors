@@ -410,6 +410,7 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 	duel._wiles.action_done(fighter, choice)
 	duel._quartet.action_done(fighter, choice)
 	duel._bouts.action_done(fighter, choice)
+	duel._kin.action_done(fighter, choice)
 	_dye_all()
 	if _next != null and _next.author != who:
 		_next = null
@@ -1859,6 +1860,9 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var eighth: String = duel._bouts.text(fighter, data if is_move else null)
 	if not eighth.is_empty():
 		out.append(eighth)
+	var ninth: String = duel._kin.text(fighter, choice, data if is_move else null)
+	if not ninth.is_empty():
+		out.append(ninth)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1904,6 +1908,8 @@ func tell_tags() -> void:
 			out[i + 1] = "agisce due volte"
 		elif has(i, Effect.STUBBORN) and _of(i).hits > 0 and not _of(i).worn and duel._stats._player_turn:
 			out[i + 1] = "%d colpi su %d" % [_of(i).hits, of(i).duel_count]
+		elif duel._kin.tag(i) != "":
+			out[i + 1] = duel._kin.tag(i)
 	duel.passive_tags_changed.emit(out)
 
 

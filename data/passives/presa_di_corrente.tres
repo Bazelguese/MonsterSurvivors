@@ -6,6 +6,6 @@
 script = ExtResource("1")
 display_name = "Presa di corrente"
 description = "Chi è al filo da 5 secondi ha la prossima mossa elettrica: chi la prende resta carico."
-duel_text = "la mossa di un compagno subito dopo la sua lascia il boss carico."
+duel_text = "la prossima mossa di un compagno dopo la sua, se colpisce, lascia il boss carico."
 effect = 127
 seconds = 5.0
