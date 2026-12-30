@@ -7665,3 +7665,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Verificato**: 430 prove, poi rifatte quelle rosse dopo le correzioni. Restano rosse, uguali nel ramo principale: `test_zones_checks --only=rise`, `test_duel_boss_attacks` con `--only=wait --part=1/4` e con `--only=grab --boss=padrone`, `test_wardrobe_screen` senza scheda video, `test_card_scene --in=wood --class=2` con una squadra precisa; `test_monster_levels` passa ma non si chiude da sola, e `test_duel_help` va lanciata a gruppi.
 - Ogni tanto rosse, a seconda del caso, anche nel ramo principale: `test_fruit_body` (Susinferno e Macedonia insieme) e `test_link_focus` (con Perno, la mossa dopo può partire un decimo di secondo prima che la tirata sia finita, se il primo nemico preso è lontano). Col sesto gruppo `test_link_focus` ci cade anche coi due semi di sempre.
 - Da fare: la scheda dei frutti per i dodici mostri degli ultimi tre gruppi; il settimo e ultimo gruppo (ghepardo, rana, gipeto, bruco di ferro), che comincia da una pagina da approvare.
+
+## 2026-12-30 — Registro del domatore: wiki, bestiario e mosse in un'app sola
+
+- Chiesto da Davide: unire la wiki delle mosse, il bestiario delle linee e la tabella delle mosse nel Registro, tutto dentro l'apparecchio in pixel art, sullo stesso link (https://claude.ai/artifact/Hwch7rQggfccAJByvctih2).
+- Due schermate nuove. **Mosse**: le 169 mosse del gioco con ricerca e filtri, cosa fanno e i numeri veri, il duello, chi le impara, come si possono cambiare e i due filmati (partita e duello), rifatti tutti con `move_showcase`. **Wiki**: la copia di `docs/nuovo_sistema/`, 341 voci in 25 pagine, con ricerca; i nomi delle mosse nel testo aprono la loro scheda. Le mosse nelle schede dei mostri aprono la loro scheda; nei mostri del gioco c'è anche la scheda del bestiario.
+- Le 14 bozze ora usano il disegno in `art/sprites` e hanno le ossa. Animazioni dei mostri registrate di nuovo (le ginocchia di 30 scheletri erano cambiate).
+- Codice: `tools/dex_extra.py` (nuovo), `dex_mostri.py --moves <cartella>`, `dex_export.gd` (il file della mossa). La wiki si legge dalla copia nel repository: quello che la pagina online ha di più nuovo entra solo quando si ricopia in `docs/nuovo_sistema/`.
+- Le tre pagine vecchie (Wiki delle mosse, Bestiario delle linee, Tabella delle mosse) restano dove sono.
