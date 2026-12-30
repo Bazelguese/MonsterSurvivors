@@ -7,7 +7,7 @@ extends SubViewport
 
 const SKIN: Shader = preload("res://shaders/rig_field.gdshader")
 ## Quante volte il disegno è grande l'immagine, e quanto posto c'è sotto i piedi (in parti del disegno).
-const ROOM: float = 1.44
+const ROOM: float = 1.46
 const UNDER: float = 0.1
 ## Si disegna al doppio e poi si rimpicciolisce, così i bordi sono puliti.
 const FINE: float = 2.0
