@@ -7,6 +7,8 @@ extends GroupNineLineTest
 func _calm() -> void:
 	_horde._holes.clear()
 	_squad._holes.reset()
+	_horde._ties.clear()
+	_squad._pieces.reset()
 	await super._calm()
 
 
@@ -37,3 +39,15 @@ func _settle_aim(monster: int, name: String, at: Vector2) -> void:
 	await _frames(50)
 	await _point_at(at)
 	await _frames(4)
+
+
+## Un colpo di élite sul mostro monster, che toglie share della sua vita.
+func _wound(monster: int, share: float) -> void:
+	var hit: float = _health.max_life_of(monster) * share / (1.0 - _health._defense_cut[monster])
+	_health.on_monster_struck(monster, hit, null, true)
+	_squad.on_monster_struck(monster, hit, null, true)
+
+
+func _life(monster: int) -> float:
+	return _health.life_of(monster) / _health.max_life_of(monster)
+

@@ -311,6 +311,8 @@ func worth(m: int, move: TechniqueData, held: float, over: bool) -> float:
 	if move.wire_bonus > 0.0:
 		# Bigger Fish to Fry: il morso è più forte per ogni filo arrivato.
 		times *= 1.0 + move.wire_bonus * floorf(held + 0.001)
+	if move.life_paid > 0.0:
+		times *= _squad._pieces.worth(m, move)
 	var whole: float = floorf(held + 0.001)
 	if move.gauge_spend == 0 and gauge.fill == GaugeData.Fill.SCRAPS:
 		times *= 1.0 + gauge.weight_damage * whole

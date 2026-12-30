@@ -1006,6 +1006,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
 	attack.single_target = technique.single_target
+	if technique.ties > 0:
+		attack.picks = HordePicks.of(technique)
 	# Passo M20: colpo singolo forte che prende anche un secondo nemico; Chomp
 	# che morde chi ha lo stato più forte.
 	attack.second_target = technique.second_target

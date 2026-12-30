@@ -182,6 +182,8 @@ signal holes_counted(monster: int, count: int)
 signal holes_told(marks: Array[Array])
 signal hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo)
 signal hole_retraced(source: int)
+## Joined at the Hip: i nemici legati insieme: [dove sono, quanto manca (1 = appena fatto), di chi].
+signal ties_told(ropes: Array[Array])
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -633,6 +635,7 @@ var _wakes: HordeWakes  # le scie del calamaro volante
 var _wires: HordeWires  # i fili della rana pescatrice
 var _scrapes: HordeScrapes  # le scaglie grattate dal chitone
 var _holes: HordeHoles  # i fori della vespa
+var _ties: HordeTies  # i nemici legati dalla planaria
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
@@ -1125,6 +1128,7 @@ func _ready() -> void:
 	_wires = HordeWires.new(self)
 	_scrapes = HordeScrapes.new(self, slots)
 	_holes = HordeHoles.new(self, slots)
+	_ties = HordeTies.new(self, slots)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1436,6 +1440,7 @@ func _process(delta: float) -> void:
 	_wires.advance(delta * _sim_speed)
 	_scrapes.advance(delta * _sim_speed)
 	_holes.advance(delta * _sim_speed)
+	_ties.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1584,6 +1589,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_bubbles.born(i)
 		_scrapes.born(i)
 		_holes.born(i)
+		_ties.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -2692,6 +2698,8 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 			damage *= 1.0 + _downed_bonus
 	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
+	if not _ties.knots.is_empty():
+		_ties.hurt(i, damage)
 	if _elite_id[i] >= 0 and _hit_source >= 0:
 		elite_damaged_by.emit(_elite_id[i], _hit_source, damage)
 	if damage > _best_hit and _hit_source >= 0:
@@ -2944,6 +2952,8 @@ func _count_kill(i: int) -> void:
 	_heads.died(i)
 	if not _holes.needles.is_empty():
 		_holes.died(i)
+	if not _ties.knots.is_empty():
+		_ties.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -4134,7 +4144,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		picked = attack.picks.chosen(self, a)
 		if attack.picks.kind == TechniqueData.Picks.AROUND_PRINTS:
 			_notes.count(&"MEMORIES", attack.source, picked.size())
-	if not picked.is_empty() or attack.picks != null and attack.picks.from_things():
+		if attack.picks.ties > 0:
+			_ties.bind(PackedInt32Array(picked.keys()), attack.technique, attack.source)
+	if attack.picks != null and attack.picks.ties == 0 and (not picked.is_empty() or attack.picks.from_things()):
 		picks_struck.emit(attack.picks.spots(self, picked), attack)
 	var few: Dictionary[int, bool] = {}
 	if attack.most_struck > 0 and only == -1:
@@ -6387,6 +6399,7 @@ func _copy_enemy(i: int, last: int) -> void:
 	_bubbles.copied(i, last)
 	_scrapes.copied(i, last)
 	_holes.copied(i, last)
+	_ties.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

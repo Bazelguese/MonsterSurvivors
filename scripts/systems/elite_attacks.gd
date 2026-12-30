@@ -48,6 +48,8 @@ signal monster_targeted(monster: int, attack: int, active: bool)
 signal mate_hopped(carrier: int, mate: int, to: Vector2)
 ## La testa finta del diavolo spinoso monster ha preso il colpo dell'élite, al posto di chi aveva accanto.
 signal head_struck(monster: int, elite: int)
+## Il colpo di un élite ha preso il pezzo id di monster (planaria).
+signal piece_struck(monster: int, id: int, damage: float, attack_type: TypeData, physical: bool)
 
 ## Quanto prima dell'impatto, in secondi di gioco.
 const HOP_LEAD: float = 0.35
@@ -278,6 +280,9 @@ func _try_attack(id: int, state: Dictionary, kind: EnemyData) -> void:
 	var taunter: int = _taunter(state["pos"])
 	if taunter >= 0 and _start_attack(id, state, kind, _monster_pos[taunter], _lead_of(taunter), taunter):
 		return
+	var piece: Vector2 = _tempting(state["pos"])
+	if piece.is_finite() and _start_attack(id, state, kind, piece, Vector2.ZERO, -1):
+		return
 	if _shuns(id, -1):
 		# Luce amara: il domatore è nella luce. Cerca un mostro fuori, se no aspetta.
 		var outside: int = _nearest_outside(id, state["pos"])
@@ -339,6 +344,23 @@ func on_head_offered(monster: int, at: Vector2, radius: float, bites: int, _stin
 
 func on_head_gone(monster: int) -> void:
 	_heads.erase(monster)
+
+
+## Da collegare al segnale pieces_placed della Squadra: i pezzi della planaria: [di chi, numero, dove, se si mirano prima].
+func on_pieces_placed(places: Array[Array]) -> void:
+	_pieces = places
+
+
+var _pieces: Array[Array] = []
+
+
+# Il pezzo che l'élite in at mira prima di tutti (Quale sono io?; INF = nessuno).
+func _tempting(at: Vector2) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	for piece: Array in _pieces:
+		if piece[3] and (not best.is_finite() or at.distance_squared_to(piece[2]) < at.distance_squared_to(best)):
+			best = piece[2]
+	return best
 
 
 # Se una testa finta si prende il colpo che sta per arrivare in at a who (-1 = il domatore). saves ricorda chi l'ha già
@@ -583,6 +605,9 @@ func _land(id: int, state: Dictionary) -> void:
 			continue
 		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]) and not _head_takes(_monster_pos[m], m, saves):
 			monster_struck.emit(m, damage, technique.type, technique.is_physical())
+	for piece: Array in _pieces.duplicate():
+		if inside(state["shape"], state["a"], state["b"], state["size"], piece[2]) and not _head_takes(piece[2], piece[0], saves):
+			piece_struck.emit(piece[0], piece[1], damage, technique.type, technique.is_physical())
 	for monster: int in saves:
 		head_struck.emit(monster, id)
 

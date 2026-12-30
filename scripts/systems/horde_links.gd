@@ -989,6 +989,8 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
 			var center: Vector2 = _tamer_pos if move.follows_tamer and move.effect == TechniqueData.Effect.BOLT_RAIN else a
 			return [[_in_area(circle, center, center, size), center]]
+	if move.ties > 0:
+		return [[_ties.chosen(a, size, move.ties), a]]
 	var pieces: PackedVector2Array = PackedVector2Array([a, b])
 	if move.effect == TechniqueData.Effect.DAMAGE and shape == TechniqueData.Shape.LINE and move.tip_only:
 		pieces[0] = a.lerp(b, 1.0 - clampf(move.tip_fraction, 0.0, 1.0))

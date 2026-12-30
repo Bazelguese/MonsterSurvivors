@@ -201,6 +201,13 @@ signal needle_gone(monster: int)
 signal needle_out(monster: int, stays: bool)
 signal needle_back(monster: int)
 signal stab_wanted(monster: int, from: Vector2, reach: float)
+## La planaria monster: il pezzo id si è staccato, le è tornato addosso, o si è attaccato a mate; dove sono tutti ([di
+## chi, numero, dove, se gli élite mirano prima lui]); una mossa costa share della vita (of_now: di quella che ha).
+signal piece_split(monster: int, id: int)
+signal piece_joined(monster: int, id: int)
+signal piece_grafted(monster: int, id: int, mate: int)
+signal pieces_placed(places: Array[Array])
+signal life_paid(monster: int, share: float, of_now: bool)
 ## Quello che la mossa che sta per partire porta per le passive dei compagni (HordeRiders).
 signal rider_lent(technique: TechniqueData, rider: HordeRiders.Rider)
 ## La rana monster è in at, con tanti punti di calma; burst = quale raffica è questa. E quando non serve più (HordeCalm).
@@ -787,6 +794,7 @@ var _wakes: SquadWakes = SquadWakes.new(self)
 var _wires: SquadWires = SquadWires.new(self)
 var _plates: SquadPlates = SquadPlates.new(self)
 var _holes: SquadHoles = SquadHoles.new(self)
+var _pieces: SquadPieces = SquadPieces.new(self)
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1331,6 +1339,7 @@ func _setup() -> void:
 	_wires.reset()
 	_plates.reset()
 	_holes.reset()
+	_pieces.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1388,6 +1397,8 @@ func _process(delta: float) -> void:
 	_wires.advance(sim_delta)
 	_plates.advance(sim_delta)
 	_holes.advance(sim_delta)
+	_pieces.advance(sim_delta)
+	_props.pieces = _pieces._pieces
 	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
@@ -2927,6 +2938,7 @@ func on_monster_knocked_out(monster: int) -> void:
 	_plates.knocked_out(monster)
 	_prints.reset(monster)
 	_down[monster] = 1
+	_pieces.mate_fell(monster)
 	# Chi vola cade: a terra sta dove si cammina, così il domatore ci arriva.
 	_down_at[monster] = _free_place(_world_positions[monster], false)
 	_dashing[monster] = 0
@@ -3494,6 +3506,7 @@ func _leave_field(monster: int) -> Vector2:
 	_wakes.vanishes(monster, at)
 	_plates.leaves(monster, at)
 	_holes.leaves(monster)
+	_pieces.reset(monster)
 	_sprint.reset(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
@@ -3676,6 +3689,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_wires.reset(monster)
 	_plates.reset(monster)
 	_holes.reset(monster)
+	_pieces.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4482,6 +4496,12 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if shocked.is_finite():
 				fired = true
 				aim = shocked - origin
+		MonsterData.BaseAttack.NUDGE:
+			var bumped: Vector2 = _fruits.aim(i, data, origin, attack_range)
+			if bumped.is_finite():
+				fired = true
+				aim = bumped - origin
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, bumped, bumped, data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, data))
 		MonsterData.BaseAttack.STAB:
 			var pricked: Vector2 = _holes.stab(i, data, origin, attack_range)
 			if pricked.is_finite():
@@ -5315,7 +5335,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
-		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move)]:
+		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move)]:
 			if told != "":
 				forecast.note = _joined(forecast.note, told)
 		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
@@ -5633,6 +5653,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_scent.launched(monster, technique, a)
 	_prints.launched(monster, technique, a, b)
 	_gauges.shared(monster, technique)
+	_pieces.launched(monster, technique)
 	if _inborn.is_hungry(monster):
 		appetite_lent.emit(slot)
 	_mixed.launched(monster, slot, technique)
@@ -7695,6 +7716,7 @@ func on_monster_struck(monster: int, _damage: float, attack_type: TypeData, _phy
 	_bubbles.struck(monster, _eyes.place_of(_last_striker) if _last_striker >= 0 else Vector2.INF)
 	_wires.struck(monster, _eyes.place_of(_last_striker) if _last_striker >= 0 else Vector2.INF)
 	_wakes.vanishes(monster, _world_positions[monster])
+	_pieces.wounded(monster)
 
 
 ## L'élite che ha appena colpito (-1 = nessuno).
@@ -7845,11 +7867,37 @@ func on_retrace_wanted(monster: int, to: Vector2, speed: float) -> void:
 	_holes.retrace(monster, to, speed)
 
 
+## Da collegare ai segnali della vita dei mostri e dell'orda sulla planaria.
+func on_piece_lost(monster: int, id: int) -> void:
+	_pieces.lost(monster, id)
+
+
+func on_piece_took_over(monster: int, id: int) -> void:
+	_pieces.took_over(monster, id)
+
+
+func on_piece_life_changed(monster: int, id: int, share: float) -> void:
+	_pieces.living(monster, id, share)
+
+
+func on_picks_struck(points: PackedVector2Array, attack: AttackInfo) -> void:
+	if attack.technique != null and attack.technique.births_pieces:
+		_pieces.fell(attack.source, points)
+
+
+func on_ties_told(ropes: Array[Array]) -> void:
+	_props.ties = ropes
+
+
 ## Quello che si disegna del decimo gruppo.
 class Props:
 	## I fori della vespa: [dove, quanto è alto, quanto manca (1 = forato), di chi, quante mosse regge, è menato per il
 	## naso, è nella mira, fin dove esce il colpo].
 	var holes: Array[Array] = []
+	## I pezzi della planaria: per mostro, dove sono, verso dove guardano, quanta vita tengono (SquadPieces.Piece).
+	var pieces: Dictionary[int, Array] = {}
+	## I nemici legati da Joined at the Hip: [dove sono, quanto manca (1 = appena fatto), di chi].
+	var ties: Array[Array] = []
 
 
 var _props: Props = Props.new()
