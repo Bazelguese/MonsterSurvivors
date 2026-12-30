@@ -60,6 +60,8 @@ var _down: Dictionary = {}
 ## Quanto è piena la meccanica della linea di ogni mostro (ardore, battito,
 ## batteria, carica, fame), da 0 a 1: nel duello diventa tacche.
 var _line_shares: Dictionary = {}
+## Gli elementi delle ossa del gipeto, per mostro.
+var _trophies: Dictionary = {}
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
 ## (vuoto = tutti), nell'ordine dei posti, e chi in riserva: nel duello può entrare
@@ -184,6 +186,12 @@ func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive:
 		_monsters.append(null)
 	_monsters[monster] = data
 	_line_shares.erase(monster)
+	_trophies.erase(monster)
+
+
+## Da collegare al segnale trophies_told della squadra (gipeto).
+func on_trophies_told(monster: int, elements: Array[TypeData]) -> void:
+	_trophies[monster] = elements
 
 
 ## Da collegare ai segnali ardor_changed, battery_changed, heartbeat_changed,
@@ -406,6 +414,11 @@ func _fighter_of(i: int) -> DuelFighter:
 		if eaten.ripe:
 			fighter.ripe.append(eaten.fruit)
 	fighter.line_share = _line_shares.get(i, -1.0) as float
+	if _trophies.has(i):
+		# Anche le ossa che aveva prestato.
+		fighter.trophies.assign(_trophies[i])
+		if fighter.monster.duel_line != null:
+			fighter.line_share = clampf(float(fighter.trophies.size()) / fighter.monster.duel_line.maximum, 0.0, 1.0)
 	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
 	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
 	if _vitals.has(i):

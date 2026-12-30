@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi ventiquattro mostri sono nel gioco, gli altri 4 aspettano
+I ventotto mostri sono tutti nel gioco
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi ventiquattro ci sono già.
+28 mostri fatti entrare nel gioco, quattro alla volta. Dal 30 dicembre ci sono tutti.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le quarantotto dei primi sei gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi ventiquattro. Mancano alle ultime 4 |
-| Attacco base | Fatto per 24. Per gli ultimi 4 va ancora deciso |
-| Le tre passive | Fatte per i primi ventiquattro: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo, il quarto gruppo, il quinto gruppo e il sesto gruppo. Mancano agli ultimi 4 |
+| Le due firme a testa | Scritte e costruite tutte e 56. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Fatta per tutti e 28 |
+| Attacco base | Fatto per tutti e 28 |
+| Le tre passive | Fatte per tutti: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo, il quarto gruppo, il quinto gruppo, il sesto gruppo e il settimo gruppo |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti. Poi tocca al settimo, l’ultimo.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo.
 
 ### Le regole che valgono per tutti
 
@@ -1890,3 +1890,325 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 - Se il cerchio del banco si vede bene in mezzo alla folla, e se si sposta troppo.
 - Quanto pungono gli aculei con l’orda piena. Deve essere un fastidio, non il danno principale.
 - Se 4 secondi di luce e 4 di buio sono il ritmo giusto, o ti fanno aspettare.
+
+---
+
+## Il settimo gruppo
+
+È nel gioco dal 30 dicembre, nell’orda e nel duello
+
+Ghepardo, rana che medita, gipeto e bruco di ferro: cosa fanno, con che numeri, e le loro tre passive.
+
+È l’ultimo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Ghepardo, Rana che medita, Gipeto, Bruco di ferro. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Il secondo elemento arriva allo stadio 2 per ghepardo e bruco, allo stadio 3 per rana e gipeto.
+
+### In breve
+
+| | |
+| --- | --- |
+| Ghepardo | Corre finché ha fiato, poi si ferma. E da sfinito esplode |
+| Rana che medita | Più a lungo nessuno ti ferisce, più diventa forte e ricarica gli altri |
+| Gipeto | Si porta addosso un osso per ogni élite battuto, fino al boss |
+| Bruco di ferro | Chiude i nemici nei bozzoli, e poi ne fa uscire farfalle di metallo |
+
+Nel duello si aprono tutti a vicenda. Il ghepardo logora il boss per il gipeto e per il bruco. La rana e il gipeto lo distraggono per il ghepardo. Il bruco lo spiazza per la rana.
+
+### Ghepardo
+
+#### Attacco base: Falcata
+
+Non si ferma mai: morde il nemico più vicino passandogli accanto, e corre già verso il prossimo. Poco danno, velocissimo, uno alla volta. Lascia il segno di Fuoco.
+
+#### Il fiato, coi numeri
+
+| | |
+| --- | --- |
+| Quanto dura | 8 secondi di corsa allo stadio 1, 11 allo stadio 2, 14 allo stadio 3 |
+| Quando finisce | Si ferma dov’è ad ansimare per 4 secondi, e non attacca. Le mosse le può usare lo stesso |
+| Quando non c’è nessuno | Riprende fiato due volte più in fretta di quanto lo consuma |
+| Come lo vedi | Dalla criniera: alta quando ha fiato, bassa quando sta finendo. Quando ansima, fuma |
+| Con Hot Pursuit | Lo spende tutto. Da 2 morsi, se è quasi sfinito, a 12 col fiato pieno. Ogni morso arriva prima di quello di prima |
+| Con Burnout | Più gliene manca, più è forte: da metà danno fino a due volte e mezza. Poi riparte con quasi tutto il fiato |
+| Nel duello | 5 tacche, e comincia con tutte. Ne riprende 2 a ogni giro in cui non usa Hot Pursuit. Hot Pursuit dà un morso per tacca, Burnout una scossa per ogni tacca che manca, e gliene ridà 4 |
+
+#### Le passive
+
+##### Sgambetto
+
+Chi si rialza vicino a lui torna giù.
+
+| | |
+| --- | --- |
+| Nell’orda | Una volta per nemico, a tre passi da lui, e solo finché ha fiato |
+| Nel duello | Quando il boss si rialza, la sua barra ha già una tacca di Squilibrio. Al ghepardo costa una tacca di fiato |
+| Come si gioca | Sta bene col Cacciatore, che vive di nemici a terra. Se lo hai appena fatto correre, però, non ha fiato per farlo |
+
+##### Testimone
+
+Quando esce passa a chi entra tutto quello che ha addosso.
+
+| | |
+| --- | --- |
+| Nell’orda | Potenziamenti e scudo restano, per il tempo che mancava. E chi entra attacca più in fretta per tanti secondi quanto fiato gli restava |
+| Nel duello | Potenziamenti e scudo restano, per i giri che mancavano. Se aveva almeno 3 tacche di fiato, il cambio non costa un’azione |
+| Come si gioca | È una staffetta. Dai Incoraggia a lui, poi lo cambi: il potenziamento arriva fresco su chi colpisce più forte |
+
+##### Gli rubano il pranzo (nascosta)
+
+Lui cattura, e mangiano gli altri.
+
+| | |
+| --- | --- |
+| Nell’orda | Se una preda di Hot Pursuit cade, il compagno più vicino ci arriva di corsa: si cura un po’, e la mossa che aspetta da più tempo è di nuovo pronta. Una volta per inseguimento |
+| Nel duello | Dopo Hot Pursuit la prossima mossa di un compagno, in quel giro, non costa Focus |
+| Come si gioca | Cambia la preda da scegliere: non più l’élite, ma uno che cade in fretta, quando a un compagno serve la mossa grossa |
+
+Dalla realtà, due cose. Il ghepardo vero prende la preda facendole perdere l’equilibrio in corsa, perché non è abbastanza forte da buttarla giù. E leoni e iene gli rubano la preda: lui non riesce a difenderla.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Finisce il fiato 12 volte, o al livello 6 |
+| Stadio 3 | Fa cadere 40 prede con Hot Pursuit, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Rana che medita e Gipeto. Hot Pursuit logora il boss per Bone to Pick, e Deep Breath lo distrae per Burnout.
+
+### Rana che medita
+
+#### Attacco base: Tonfo
+
+Si solleva e si lascia cadere seduta. Un anello d’acqua si allarga e spinge via di un passo quelli che ha attorno. Poco danno, lentissimo. Più è calma, più cade dall’alto, e più l’anello è largo: da 2 passi e mezzo a 4. Lascia il segno di Acqua.
+
+#### La calma, coi numeri
+
+| | |
+| --- | --- |
+| Come cresce | Un punto ogni 8 secondi in cui nessuno ti ferisce, fino a 5 |
+| Quando ti feriscono | Si dimezza. Da 5 va a 2 |
+| Cosa non conta | I colpi fermati da uno scudo, e la vita che spendi tu per una mossa di Corruzione |
+| Come la vedi | La rana si alza da terra: più è calma, più sta in alto |
+| Con Deep Breath | Per 5 secondi, più uno per ogni punto di calma, le mosse dei compagni si ricaricano il doppio più in fretta. Con la calma a 5 ognuno ha anche subito pronta la mossa che aspetta da più tempo. Si ricarica in 45 secondi, più di tutte |
+| Con Eye of the Storm | Il ciclone gira attorno a te per 3 secondi, più uno per punto. E per ogni punto è un po’ più largo |
+| Nel duello | Fino a 5 tacche, e comincia con 2. Ne prende 2 a ogni turno del boss in cui il domatore non viene ferito. Se viene ferito, si dimezzano |
+
+#### Le passive
+
+##### Ninna nanna
+
+Chi è già lento, vicino a lei si addormenta.
+
+| | |
+| --- | --- |
+| Nell’orda | Con la calma almeno a 3, un nemico rallentato che le resta vicino 3 secondi si addormenta. Dorme 4 secondi, o finché qualcuno lo colpisce. Una volta per nemico |
+| Nel duello | Se il boss è rallentato e lei ha 5 tacche, si appisola e perde un attacco. Costa 3 tacche. Mai in due turni di fila, come sempre |
+| Come si gioca | Vuole un compagno che rallenta. Chi dorme lo lasci stare e pensi agli altri, oppure lo svegli tutto insieme con la mossa più grossa |
+
+##### Acqua cheta
+
+L’acqua cheta rovina i ponti.
+
+| | |
+| --- | --- |
+| Nell’orda | Con la calma al massimo, una reazione col segno d’Acqua non lo consuma: la mossa dopo ne può fare un’altra. Una volta per nemico a raffica |
+| Nel duello | Con 5 tacche, la prima reazione del giro col segno d’Acqua non lo consuma |
+| Come si gioca | Lei bagna tutti, poi due compagni di elementi diversi fanno due reazioni sullo stesso segno. Ma devi restare senza un graffio |
+
+##### Lascia correre (nascosta)
+
+Certe cose le passano attraverso. Anche a te.
+
+| | |
+| --- | --- |
+| Nell’orda | Con la calma al massimo, il primo colpo che ti ferirebbe non ti fa niente. Poi però la calma crolla a zero |
+| Nel duello | Uguale: con 5 tacche, il primo colpo sul domatore non fa niente, e le tacche vanno a zero. L’attacco speciale lo dimezza soltanto |
+| Come si gioca | È un salvataggio che scatta da solo, e ti costa le sue due firme al massimo. Se sai che il colpo sta arrivando, usale prima |
+
+Dalla realtà: una rana a riposo respira muovendo la gola. E una rana seduta che medita l’ha dipinta davvero un monaco giapponese, più di duecento anni fa.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Arriva alla calma massima 3 volte, o al livello 6 |
+| Stadio 3 | Resta alla calma massima per 60 secondi in tutto, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Bruco di ferro e Medusa. È anche quella che vince di più nel duello. La medusa ti protegge, e la calma resta alta. Nel duello All Wrapped Up spiazza il boss per Eye of the Storm. Nell’orda il ciclone fa rotolare i bozzoli.
+
+### Gipeto
+
+#### Attacco base: Osso in testa
+
+Lascia cadere un osso dall’alto, e prende anche chi è attaccato al bersaglio. Mira l’élite, se ce n’è uno a portata; se no il nemico più vicino a te. Danno alto, lento, da lontano. Lascia il segno di Corruzione.
+
+#### I trofei, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne tiene | 5. Il primo ce l’ha dall’inizio: è l’osso che ha già addosso nel disegno |
+| Come li prende | Uno per ogni élite che cade mentre lui è in campo. Due se l’élite era corrotto da Bone to Pick |
+| Quanto durano | Tutta la partita, duello col boss compreso |
+| Come li vedi | Ogni osso gli compare addosso |
+| Da soli | Ogni trofeo toglie il 5% ai colpi degli élite su di lui |
+| Con Bone to Pick | +30% di danno per ogni trofeo. L’élite resta corrotto per 10 secondi |
+| Con Bare Bones | Ogni osso ferma un colpo intero, per 12 secondi al massimo. Due vanno a te, gli altri uno a testa ai mostri più feriti. Finché li portano gli altri, lui è come se non ne avesse |
+| Nel duello | Le sue tacche sono i trofei con cui arrivi, più uno ogni volta che il boss va a terra. Bone to Pick dà un colpo per trofeo e non li spende. Con Bare Bones ogni osso dimezza un colpo: uno a testa, partendo da chi scegli tu |
+
+Nell’arena gli élite sono quattro: se li prende tutti arriva al boss con cinque ossa. Nella brughiera ci arriva prima.
+
+#### Le passive
+
+##### Panchinaro
+
+Se un compagno va a terra, lui arriva.
+
+| | |
+| --- | --- |
+| Nell’orda | Se è in riserva entra subito, gratis, al posto di chi è caduto. Una volta ogni minuto |
+| Nel duello | Entra senza spendere un’azione. Una volta per duello |
+| Come si gioca | Un avvoltoio gira in tondo finché non cade qualcuno. Però i trofei li prende solo in campo: decidi tu quando tenerlo fuori |
+
+##### Ultimo a tavola
+
+Quando gli altri hanno finito, comincia lui.
+
+| | |
+| --- | --- |
+| Nell’orda | Se la sua mossa è l’ultima della raffica, un osso cade anche su ogni nemico a terra, dovunque sia. Al massimo 12 |
+| Nel duello | Se è l’ultimo ad agire nel giro, Bone to Pick va bene con qualunque preparazione, non solo col boss logorato |
+| Come si gioca | Metti in coda prima chi stende i nemici, e lui per ultimo. Nel duello lo puoi mettere in ogni squadra |
+
+##### Souvenir (nascosta)
+
+Ogni osso ricorda di chi era.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni trofeo tiene l’elemento dell’élite. Bone to Pick usa da solo quello a cui il bersaglio è più debole |
+| Nel duello | Uguale: conta quali élite hai battuto durante la partita |
+| Come si gioca | Gli élite non sono più tutti uguali. Se la squadra non ha niente contro un elemento, vai a cercare l’osso giusto |
+
+Dalla realtà, due cose. Il gipeto vero porta in alto le ossa troppo grandi e le lascia cadere sulle rocce per romperle. E si tinge le piume facendo il bagno nel fango rosso: per questo allo stadio 3 le sue ossa diventano di Terra.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Arriva a 2 trofei, o al livello 6 |
+| Stadio 3 | Arriva a 4 trofei, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Ghepardo ed Elefante d’argilla. Hot Pursuit e Clay Cast logorano il boss per Bone to Pick. E il ghepardo butta giù gli élite in fretta, finché sono corrotti.
+
+### Bruco di ferro
+
+#### Attacco base: Filo di seta
+
+Sputa un filo appiccicoso sul nemico più vicino, da mezza distanza. Poco danno, ritmo buono. Il filo resta attaccato. Lascia il segno di Natura.
+
+#### I bozzoli, coi numeri
+
+| | |
+| --- | --- |
+| Quanti fili servono | 4 allo stadio 1, 3 dallo stadio 2. Se per 5 secondi non ne arrivano altri, si staccano |
+| Chi è nel bozzolo | Sta fermo 6 secondi, è indebolito e non attacca. I colpi lo feriscono come sempre, e il bozzolo resta chiuso |
+| Se lo spingete | Rotola, e va lontano il doppio |
+| Gli élite | Non si chiudono. Coi fili giusti rallentano per 3 secondi |
+| Con All Wrapped Up | Chiude subito tutti quelli nel cerchio, senza bisogno dei fili |
+| Quanti insieme | 24 al massimo |
+| Con Cutting Edge | Apre tutti i bozzoli in campo. Da ogni nemico che cade esce una farfalla, che taglia chi ha vicino per 6 secondi |
+| Nel duello | Fino a 5 fili attorno al boss: uno ogni volta che il bruco agisce o difende, due con All Wrapped Up. Cutting Edge li spende tutti: una farfalla per filo, che taglia adesso e un’altra volta nel giro dopo |
+
+#### Le passive
+
+##### Inciampo
+
+Chi va addosso a un bozzolo inciampa.
+
+| | |
+| --- | --- |
+| Nell’orda | I nemici che sbattono contro un bozzolo restano sbilanciati: la prossima mossa li stende. Vale anche se è il bozzolo che gli rotola addosso. Una volta per nemico |
+| Nel duello | Se il boss attacca con almeno 2 fili alle zampe, inciampa: una tacca di Squilibrio. Una volta per turno |
+| Come si gioca | I bozzoli diventano ostacoli. Li metti davanti a un gruppo che arriva, o ce li fai rotolare con Wing Buffet di un compagno |
+
+##### A doppio filo
+
+Quello che succede a uno, succede ai vicini.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un bozzolo prende uno stato, lo prendono anche i bozzoli accanto. Una volta per stato |
+| Nel duello | Quando un compagno mette uno stato sul boss, si consuma un filo e lo stato dura un giro in più |
+| Come si gioca | Li chiudi stretti, e a un compagno basta colpirne uno. Nel duello scegli: i fili per gli stati degli altri, o per le tue farfalle |
+
+##### Esce diverso (nascosta)
+
+Chi si chiude in un bozzolo non è più quello di prima.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi entra dalla riserva esce da un bozzolo: la sua prima mossa non sente le resistenze, e rompe l’armatura |
+| Nel duello | Uguale: chi entra ha la prima mossa senza resistenze, e lascia al boss l’armatura rotta |
+| Come si gioca | Il cambio diventa un modo di attaccare. Tieni in riserva quello a cui il boss resiste, e fallo entrare al momento giusto. Il bruco deve essere in campo |
+
+Dalla realtà: certi bruchi vivono tutti insieme e coprono di seta le strade che fanno in gruppo. E la crisalide di alcune farfalle sembra davvero di metallo, lucida come uno specchio.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2, la crisalide | Chiude 25 bozzoli con l’attacco base, o al livello 6 |
+| Stadio 3 | Chiude 150 nemici con All Wrapped Up, o al livello 12 |
+
+La crisalide si comporta come il bozzolo della falena: sta piantata, ogni tanto si ripianta in un altro punto, e non si cavalca.
+
+#### Una squadra per provarlo
+
+Con Ghepardo e Rana che medita. Hot Pursuit logora il boss per Cutting Edge. La rana ricarica All Wrapped Up, e il suo ciclone fa rotolare i bozzoli.
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve, o dopo.
+
+| | |
+| --- | --- |
+| Ghepardo | Dall’inizio: Whiplash, Blaze Trail, Flare. Fan the Flames al 4, Wildfire al 5. Quando evolve allo stadio 2: Flash Step, Quick Charge, Jump Start. Hit and Run all’8. Quando evolve allo stadio 3: Chomp, Feast, Skybolt. Da obiettivo, dallo stadio 3: Live Wire dopo 100 nemici presi con Burnout |
+| Rana che medita | Dall’inizio: Sea Spray, Ripple. Flash Flood al 4. Quando evolve allo stadio 2: Bubble Guard, Hot Spring. Flotsam all’8. Quando evolve allo stadio 3: Rogue Wave, Headwind, Dust Devil. Downpour al 13, Downdraft al 14, Crosswind al 15, Ebb Tide al 16. Da obiettivo, dallo stadio 3: Second Wind dopo 5 Deep Breath con la calma al massimo |
+| Gipeto | Dall’inizio: Miasma, Grave Burst, Wither, Blight. Bloodletting al 5. Quando evolve allo stadio 2: Wing Buffet. Quando evolve allo stadio 3: Pinpoint, Boulder Toss, Ground Pound. Da obiettivo, dallo stadio 3: Crystal Shower quando ha 5 trofei |
+| Bruco di ferro | Dall’inizio: Spore Burst, Honeypot. Nectar Theft al 4. Quando evolve allo stadio 2: Tripwire, Ironclad, Hedgehog. Quando evolve allo stadio 3: Rend, Hoist, Can Opener. Bayonet Charge al 13, Whetstone al 14, Shrapnel al 15. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 60 farfalle |
+
+### I nomi
+
+Anche a questi disegni mancava un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Ghepardo | Micciolo, Scattardo, Sciabolampo |
+| Rana che medita | Girinello, Ranasana, Levirana |
+| Gipeto | Ossicino, Collarosso, Avvoltosso |
+| Bruco di ferro | Brucotto, Corazzolo, Falceottero |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| Il primo trofeo | La scheda faceva partire il gipeto da zero. Così le sue firme all’inizio non farebbero quasi niente. Nel disegno ha già un osso addosso: conta quello |
+| La calma e gli scudi | La scheda diceva solo “quando il domatore viene ferito”. Ho aggiunto che un colpo fermato da uno scudo non la tocca: così chi protegge aiuta anche lei |
+| La vita che spendi tu | Non conta nemmeno quella, se no la rana litigherebbe con tutte le mosse di Corruzione |
+| Il gipeto ridisegnato | Allo stadio 3 il becco non è più una lama dritta, ma un lungo becco d’osso, appena curvo. Pinpoint gli sta bene lo stesso |
+| Passive comuni | Sgambetto, Testimone, Panchinaro e Inciampo vengono dal parco che avevi già letto. Non le aveva ancora nessuno. Le altre otto sono nuove |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se 4 secondi fermo ad ansimare ti fanno sentire un mostro in meno.
+- Se la rana ti sembra sempre scarica. L’ho misurato con la partita automatica, che si fa colpire più di te: con la Medusa che protegge sta a zero metà del tempo e al massimo un quarto; senza chi protegge al massimo non ci arriva quasi mai. Se succede anche a te, la calma può salire ogni 5 secondi invece di 8.
+- Se 24 bozzoli insieme rendono l’orda troppo facile, o coprono lo schermo.
+- Se il gipeto è troppo debole prima del secondo élite.

@@ -385,7 +385,7 @@ Un martin pescatore aspetta, poi si tuffa una volta sola.
 
 #### Bruco di ferro
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 60 farfalle solo dal disegno
 
 Le falci sono fatte per questo.
 
@@ -527,7 +527,7 @@ Carica all’indietro, con gli aculei avanti. Gli istrici veri fanno così.
 
 #### Bruco di ferro
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 Ha il corno davanti e le ali per spingere.
 

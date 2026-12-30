@@ -187,6 +187,11 @@ func _record_horde(path: String) -> void:
 	select.emit_signal("start_moves_chosen", starts)
 	select.emit_signal("squad_chosen", team)
 	_hide_ui(game)
+	# I campioni che ShaderWarmup tiene davanti alla telecamera, qui senza la scelta della squadra che li copre.
+	if game.has_node("ShaderWarmup"):
+		game.get_node("ShaderWarmup").call("hurry", 40)
+	while game.has_node("ShaderWarmup") and game.get_node("ShaderWarmup").is_processing():
+		await _frames_pass(1)
 	await _frames_pass(3)
 	var squad: Node = game.get_node("Squad")
 	var horde: Node = game.get_node("Horde")
@@ -263,6 +268,16 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 			pile.left = 20.0
 			horde._ash.piles.append(pile)
 			horde._ash._changed = true
+	if move.butterfly_seconds > 0.0:
+		# Cutting Edge apre i bozzoli del bruco: metà di quelli chiusi cade.
+		for i: int in mini(horde._count, 8):
+			var silk: AttackInfo = AttackInfo.new(0.0, null, false)
+			silk.source = 0
+			silk.leaves_mark = false
+			silk.silk = squad._cocoons.gauge_of(0)
+			silk.silk_needs = 1
+			horde._cocoons.silked(i, silk)
+			horde._hp[i] = 3.0 if i % 2 == 0 else horde._hp[i]
 	if move.picks == TechniqueData.Picks.QUILLED or move.flings_fooled or move.picks == TechniqueData.Picks.DAZZLED:
 		# Gli aculei dell'istrice, chi il cuculo ha già ingannato, chi la lucciola ha già abbagliato.
 		for i: int in horde._count:

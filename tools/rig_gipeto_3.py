@@ -23,7 +23,7 @@ SPUR = 8.0
 CRUMBS = 6
 CHAR, CHAR_DARK, SOOT = (71, 76, 86), (46, 48, 52), (23, 25, 28)
 PINK, WINE, THROAT, TONGUE, BONE, LID = (211, 110, 146), (92, 24, 48), (168, 66, 104), (152, 42, 62), (208, 160, 128), (176, 88, 124)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 NEAR_FEATHERS = [("wna", (216, 92), (251, 156)), ("wnb", (204, 88), (240, 203)), ("wnc", (190, 92), (221, 213)), ("wnd", (180, 118), (187, 153)), ("wne", (166, 122), (176, 161)), ("wnf", (150, 128), (160, 165))]
 FAR_FEATHERS = [("wfa", (52, 138), (43, 186)), ("wfb", (62, 142), (63, 204)), ("wfc", (72, 142), (73, 196))]
@@ -197,4 +197,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_vulture_knight.clips(Four(BONES, middle=(120, 178), shoulder=(110, 150)), BONES, LEGS, PICTURE)
+    return rig_moves.softly(rig_vulture_knight.clips(Four(BONES, middle=(120, 178), shoulder=(110, 150)), BONES, LEGS, PICTURE), BONES, pronto=0.55)

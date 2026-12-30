@@ -21,6 +21,7 @@ const LINES: Dictionary[String, Array] = {
 	"cavalluccio": ["run", "call", "cast"], "cervo": ["prowl", "cast", "call"], "scoiattolo": ["prowl", "cast", "leap"], "clamidosauro": ["go", "cast", "cast"],
 	"elefante": ["run", "cast", "place"], "pescepalla": ["run", "place", "cast"], "upupa": ["prowl", "cast", "cast"], "formica": ["prowl", "hit", "place"],
 	"cuculo": ["prowl", "cast", "cast"], "martin": ["prowl", "cast", "leap"], "istrice": ["prowl", "cast", "cast"], "lucciola": ["prowl", "cast", "cast"],
+	"ghepardo": ["prowl", "leap", "cast"], "rana": ["run", "cast", "cast"], "gipeto": ["prowl", "cast", "cast"], "bruco": ["run", "cast", "leap"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.
@@ -917,7 +918,7 @@ func _special_checks() -> void:
 	# La creatura rara: allo stadio 1, attraversa di corsa.
 	var past: Vector2 = Vector2(far.y, -far.x) * 3.5
 	moor.on_rare_wanted(kind, _tamer_at() - far * 9.0 + past, _tamer_at() + far * 60.0 + past, 1.0)
-	await _look_at_special("la creatura rara", _last_id(), ["gallop"], 50, 0)
+	await _look_at_special("la creatura rara", _last_id(), ["gallop", "run"], 50, 0)  # la corsa, se al galoppo andrebbe al rallentatore
 	moor.on_walker_dismissed()
 	await _wipe()
 	# Il Colosso: enorme, e pesta a terra.

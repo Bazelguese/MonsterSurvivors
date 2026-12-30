@@ -65,6 +65,17 @@ extends Resource
 @export var flips: bool = false
 ## Per una cosa che c'è o non c'è: come si legge quando c'è ("accesa").
 @export var full_text: String = ""
+## Con quante si entra nel duello di prova, se non sono né zero né tutte (rana, gipeto). Dalla partita
+## arrivano quelle vere.
+@export var starts_with: int = 0
+## All'inizio di ogni giro, dal secondo, se nel giro prima le sue mosse non ne hanno spese (ghepardo).
+@export var gain_unspent: int = 0
+## Dopo ogni turno del boss in cui il domatore non è stato ferito (rana). Se è stato ferito si dimezzano, a
+## ogni attacco che lo ferisce, con halves_tamer_struck.
+@export var gain_tamer_safe: int = 0
+@export var halves_tamer_struck: bool = false
+## Ogni volta che il boss va a terra (gipeto).
+@export var gain_boss_down: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che

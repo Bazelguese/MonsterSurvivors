@@ -276,7 +276,7 @@ Sfrega gli uncini uno contro l’altro.
 
 #### Bruco di ferro
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Le due falci sono la pietra e la lama.
 
@@ -698,7 +698,7 @@ Sì, livello 7 nuovo
 
 #### Gipeto
 
-Sì, livello 6 solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Vive ripulendo quello che gli altri lasciano.
 
@@ -855,7 +855,7 @@ Pianta due aculei, e fra i due passa la corrente.
 
 #### Ghepardo
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 100 nemici presi con Burnout solo dal disegno
 
 La saetta in punta alla coda tocca terra mentre corre.
 
@@ -988,7 +988,7 @@ La sua acqua fa onde larghe.
 
 #### Rana che medita
 
-Sì, livello 6 solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Muove lo stagno, e con lui le ninfee.
 
@@ -1127,7 +1127,7 @@ Un balzo dentro e uno fuori.
 
 #### Ghepardo
 
-Sì, livello 6 solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Uno scatto, e poi deve riposare: è proprio così anche quello vero.
 

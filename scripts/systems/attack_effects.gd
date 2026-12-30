@@ -246,7 +246,7 @@ func color_of(attack: AttackInfo) -> Color:
 ## tecnica ha la sua animazione.
 ## Quello che arriva dopo il lancio (atterraggio del balzo, Trivella che
 ## riemerge, cristalli, tagliole, aree a terra) lo manda il combattimento.
-func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	# Bayonet Charge: la scia arriva fin dove si è fermato (lo dice l'orda, prima di qui).
 	if _charge_stop.is_finite() and technique.skewer > 0.0:
 		b = _charge_stop
@@ -275,6 +275,10 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true, -config.shield_after_seconds)
 		return
 	if technique.grows_with_gauge() and not ghost:
+		return
+	# Hot Pursuit si vede a ogni morso, Bare Bones su chi riceve l'osso: li mostra il combattimento (slot -1 =
+	# la prova sul campo, che un combattimento non ce l'ha).
+	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES] and not ghost and slot >= 0:
 		return
 	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
 	# accendono i nemici scelti.
@@ -801,6 +805,10 @@ func on_trial_drawn(technique: TechniqueData, origin: Vector2, a: Vector2, b: Ve
 	for at: Vector2 in picks:
 		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, at, at, size, technique.type.color):
 			_circle(Sheet.HIT, at, size, technique.type.color)
+	if technique.effect == TechniqueData.Effect.BONES and technique.vfx_sheet != null:
+		# Le prime ossa di Bare Bones vanno al domatore.
+		play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, CombatSystem.BONE_SIZE * 0.6, technique.type.color)  # la telecamera è vicina
+		return
 	on_technique_launched(-1, technique, origin, a, b)
 
 

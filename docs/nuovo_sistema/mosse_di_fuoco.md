@@ -81,7 +81,7 @@ La cresta è una fiamma, e allo stadio 2 perde già delle scintille.
 
 #### Ghepardo
 
-Sì, livello da decidere solo dal disegno
+Sì, dall’inizio solo dal disegno
 
 La criniera brucia in tutti gli stadi. Lui corre, ma niente gli impedisce di colpire anche da lontano.
 
@@ -840,7 +840,7 @@ La pinna della coda è un ventaglio. È di Fuoco dallo stadio 2.
 
 #### Ghepardo
 
-Sì, livello da decidere aggiunta per pareggiare
+Sì, livello 4 aggiunta per pareggiare
 
 Passa così veloce che l’aria si muove da sola, e il fuoco si alza.
 
@@ -1136,7 +1136,7 @@ Dalla cresta cadono scintille, e il fuoco si allarga come un fiore che si apre.
 
 #### Ghepardo
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Corre in tondo: il fuoco che gli resta dietro chiude il cerchio.
 

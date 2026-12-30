@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Inciampo"
+description = "Chi sbatte contro un bozzolo, anche se rotola, resta sbilanciato. Una volta a testa."
+duel_text = "se il boss attacca con almeno 2 fili alle zampe prende una tacca di Squilibrio. Una volta per turno."
+effect = 106
+seconds = 6.0
+radius = 0.35
+duel_count = 2

@@ -177,4 +177,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_cheetah_cub.clips(Four(BONES, middle=(112, 176), whip=[0.35, 0.3, 0.2, 0.15]), BONES, PICTURE)
+    return rig_moves.softly(rig_cheetah_cub.clips(Four(BONES, middle=(112, 176), whip=[0.35, 0.3, 0.2, 0.15]), BONES, PICTURE), BONES, teme=0.55)

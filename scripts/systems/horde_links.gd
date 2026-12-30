@@ -972,18 +972,18 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				strikes.append([_one(_single_target(target, CombatSystem.TRAP_GRAB_RADIUS)), target])
 			return strikes
 		TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.WARD:
-			if move.stings_every > 0.0:
+			if move.stings_every > 0.0 and move.whirl_speed <= 0.0:
 				# Last Laugh: al lancio punge solo il più vicino.
 				var near: Vector2 = nearest_enemy_position(_tamer_pos, size)
 				if not near.is_finite():
 					return []
 				return [[_one(_single_target(near, move.hit_radius)), near]]
-			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
+			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole * (CombatSystem.BIG_IN_RING if move.whirl_speed > 0.0 else 1.0) if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
 		TechniqueData.Effect.KNOCKBACK when move.hurl_range > 0.0:
 			# Hoist: solo chi viene lanciato.
 			return [[_one(_crowd.biggest(a, move.radius)), a]]
 		TechniqueData.Effect.SCATTER:
-			var middle: Vector2 = from if move.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			var middle: Vector2 = from if move.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
 			return [[PackedInt32Array(HordePicks.of(move).chosen(self, middle).keys()), middle]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.

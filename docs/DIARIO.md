@@ -7673,3 +7673,15 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Le 14 bozze ora usano il disegno in `art/sprites` e hanno le ossa. Animazioni dei mostri registrate di nuovo (le ginocchia di 30 scheletri erano cambiate).
 - Codice: `tools/dex_extra.py` (nuovo), `dex_mostri.py --moves <cartella>`, `dex_export.gd` (il file della mossa). La wiki si legge dalla copia nel repository: quello che la pagina online ha di più nuovo entra solo quando si ricopia in `docs/nuovo_sistema/`.
 - Le tre pagine vecchie (Wiki delle mosse, Bestiario delle linee, Tabella delle mosse) restano dove sono.
+
+## 2026-12-30 — Il settimo e ultimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Ghepardo (Micciolo, Scattardo, Sciabolampo), rana che medita (Girinello, Ranasana, Levirana), gipeto (Ossicino, Collarosso, Avvoltosso) e bruco di ferro (Brucotto, Corazzolo, Falceottero): pagina approvata da Davide ("Sì"). Otto firme e dodici passive; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. **I 28 mostri ci sono tutti: ora sono 36, e le mosse 177.**
+- Pezzi nuovi: il fiato che finisce e l'inseguimento, la calma che cresce finché nessuno ferisce il domatore, i trofei che restano fino al boss e le ossa che si prestano, i bozzoli che rotolano e le farfalle.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelta di Claude: Eye of the Storm gira attorno al domatore, non alla rana, perché è lui che va protetto.
+- Corretto col giro di prove: il becco di Bone to Pick non si capiva (ora è una testa d'avvoltoio), la mira del ciclone prometteva meno nemici del vero, la coda del girino usciva dal riquadro nella prima schermata, frasi troppo lunghe nel bivacco e nella mossa da imparare.
+- Corretto un errore del sesto gruppo trovato adesso: in una raffica la mira di Lights Out contava i nemici attorno al domatore, il colpo parte dalla lucciola (16 promessi, a volte 5 presi).
+- La partita automatica scrive "RISERVE DELLE LINEE": quanti secondi ogni mostro passa a ogni livello della sua riserva. Calma ed equilibrio del duello misurati, in `docs/DESIGN.md`.
+- **Verificato**: 436 prove, poi rifatte quelle toccate dalle correzioni. Restano rosse le stesse del sesto gruppo, che lo erano già.
+- Da fare: la scheda dei frutti per i sedici mostri degli ultimi quattro gruppi; il giudizio di Davide giocando sui gruppi dal secondo al settimo.

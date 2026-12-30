@@ -101,6 +101,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("prima gli abbagliati, poi i più vicini: %d a luce spenta, %d a luce accesa" % [technique.dark_picks, technique.pick_count])
 		TechniqueData.Effect.BALLOON:
 			parts.append("rimbalza da un nemico all'altro, entro %s: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
+		TechniqueData.Effect.CHASE:
+			parts.append("insegue e morde sempre più in fretta; se la preda cade passa al più grosso vicino. Poi ansima")
+		TechniqueData.Effect.BONES:
+			parts.append("per %s s ogni osso ferma un colpo intero: %d al domatore, poi uno a testa ai mostri più feriti; intanto lui non ne ha" % [_number(technique.duration), technique.bones_tamer])
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.COCOONED:
+			parts.append("apre ogni bozzolo: da chi cade esce una farfalla che taglia i vicini per %s s (%d%% del danno)" % [_number(technique.butterfly_seconds), roundi(technique.butterfly_share * 100.0)])
 		TechniqueData.Effect.RALLY:
 			parts.append("scegli tu la preda: per %s s tutti le corrono addosso, attaccano il %d%% più in fretta e l'odore vale x%s" % [_number(technique.duration), roundi(technique.rally_haste * 100.0), _number(technique.rally_worth)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.NEAR_CASTER:
@@ -141,6 +147,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.WARD:
 			if technique.petrifies:
 				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
+			elif technique.whirl_speed > 0.0:
+				parts.append("per %s s un vento attorno al domatore trascina e ferisce ogni %s s (élite: solo lenti)" % [_number(technique.duration), _number(technique.stings_every)])
 			elif technique.graft_seconds > 0.0:
 				parts.append("per %s s un ciuffo morde chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
 				if technique.helps_ally():
@@ -194,7 +202,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if not is_equal_approx(technique.second_boost_multiplier, 1.0):
 				boosts.append("x%s %s" % [_number(technique.second_boost_multiplier), MonsterData.STAT_NAMES[technique.second_boost_stat].to_lower()])
 			if technique.recharge_speed > 1.0:
-				boosts.append("ricariche +%d%% (tranne la sua)" % roundi((technique.recharge_speed - 1.0) * 100.0))
+				boosts.append("ricariche +%d%% (tranne %s)" % [roundi((technique.recharge_speed - 1.0) * 100.0), "le sue" if technique.boost_others_only else "la sua"])
 			# Passo M26: Overclock non potenzia statistiche; Quick Charge con la
 			# sua Forma vale solo per chi la lancia.
 			if technique.overclock_count > 0:
@@ -217,6 +225,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("se batte un nemico, la durata riparte")
 	if technique.step_forward > 0.0:
 		parts.append("il mostro avanza")
+	if technique.full_readies:
+		parts.append("a calma piena, una mossa pronta a testa")
+	if technique.tired_most > 0.0:
+		parts.append("danno da x%s col fiato pieno a x%s da sfinito, e allora larga x%s; poi il fiato torna quasi tutto" % [_number(technique.tired_least), _number(technique.tired_most), _number(1.0 + technique.tired_area)])
+	if technique.marks_trophy:
+		parts.append("un élite che cade ancora corrotto vale due trofei")
+	if technique.wraps:
+		parts.append("chiude chi prende in un bozzolo per 6 s: fermo, e spinto rotola (élite: solo lenti)")
 	if technique.seeks_prey:
 		parts.append("si butta sulla preda, fino a %s" % _number(technique.attack_range))
 		if technique.prey_head_start > 0:
@@ -457,7 +473,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("ogni fungo che scoppia ne fa nascere uno")
 	if technique.finale_traps > 0:
 		parts.append("sparendo lascia %d vesce" % technique.finale_traps)
-	if technique.ring_hole > 0.0 and not technique.laps_tamer:
+	if technique.ring_hole > 0.0 and not technique.laps_tamer and technique.stings_every <= 0.0:
 		parts.append("anello vuoto al centro")
 	if technique.pull_burst > 0.0:
 		parts.append("alla fine scoppia al centro")

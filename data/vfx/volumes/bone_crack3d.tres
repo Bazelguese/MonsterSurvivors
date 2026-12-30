@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/bone_crack3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/bone_crack3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.0
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0, 0, 0.625, 0)
+velocities = PackedVector3Array(2.204, 0.2117, -6.953, -2.502, 3.987, -5.573, -1.463, 2.789, 0.2723, -2.188, 4.596, -2.04, -1.901, 3.572, 4.113, 3.976, 2.36, -0.6803, 5.709, 4.787, -0.07541, -0.484, 6.662, 3.721, -2.79, 3.97, -0.4876, -0.4838, 4.663, -5.846, 0.07634, 2.05, -2.735)
+lives = PackedFloat32Array(0.4372, 0.3133, 0.3017, 0.2571, 0.4702, 0.4602, 0.4447, 0.2552, 0.3487, 0.3757, 0.2516)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

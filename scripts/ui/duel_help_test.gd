@@ -589,7 +589,7 @@ func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
-	_check("ci sono tutte le mosse", files.size() == 169, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 177, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
 		for i: int in 3:
@@ -841,7 +841,9 @@ func _spread(files: PackedStringArray) -> PackedStringArray:
 	var a: int = 0
 	var h: int = 0
 	while out.size() < files.size():
-		if a < attack.size() and (out.size() % 4 == 3 or h == help.size()):
+		# Una su quattro è solo d'attacco; due quando sono di più dei gruppi che restano, mai quattro insieme.
+		var many: bool = out.size() % 4 == 2 and attack.size() - a > (files.size() - out.size()) / 4
+		if a < attack.size() and (out.size() % 4 == 3 or many or h == help.size()):
 			out.append(attack[a])
 			a += 1
 		else:

@@ -531,6 +531,7 @@ var _relics: DuelRelics
 ## Le passive dei mostri.
 var _passives: DuelPassives
 var _wiles: DuelWiles
+var _quartet: DuelQuartet
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -652,6 +653,7 @@ func start(setup: DuelSetup) -> void:
 	_relics.count_notches(setup)
 	_passives = DuelPassives.new(self)
 	_wiles = DuelWiles.new(self)
+	_quartet = DuelQuartet.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -670,6 +672,7 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(func(fighter: int) -> void: _passives.shard_taken(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
+	_lines.keeps_calm = func(fighter: int) -> bool: return _quartet.keeps_calm(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
 	_rest.clear()
 	_repeats = 0
@@ -769,7 +772,9 @@ func advance(delta: float) -> void:
 		_State.BOSS_GAP:
 			_gap_left -= delta
 			if _gap_left <= 0.0 and not _scene_busy:
-				if _attacks_left > 0:
+				if _stand_in():
+					pass
+				elif _attacks_left > 0:
 					_begin_attack()
 				else:
 					_end_boss_turn()
@@ -1416,7 +1421,8 @@ func rescue_fighter(fighter: int) -> void:
 
 
 ## Cambia: chi entra può agire subito, chi esce torna in riserva com'è.
-func swap_fighter(fighter: int) -> void:
+func swap_fighter(fighter: int, by_order: bool = false) -> void:
+	_quartet.leaving(fighter, by_order)
 	_acted_and_left = _acted_and_left or _acted[fighter] == 1
 	if _fighter_shield[fighter] == 1:
 		_fighter_shield[fighter] = 0
@@ -1439,7 +1445,30 @@ func swap_fighter(fighter: int) -> void:
 	bench_changed.emit(_bench.seats)
 	_class.entered(fighter)
 	_passives.entered(fighter)
+	_quartet.entered(fighter)
 	_entering = fighter if _passives.entrance(fighter) > 0 else -1
+
+
+# Panchinaro: chi è in riserva entra al posto di chi è appena andato a terra, e poi il turno del boss va
+# avanti. Falso = nessuno.
+func _stand_in() -> bool:
+	var who: PackedInt32Array = _quartet.take_substitute()
+	if who.is_empty():
+		return false
+	var slot: int = who[0]
+	_entrant = who[1]
+	var seat: DuelBench.Seat = _bench.seats[_entrant]
+	swap_incoming.emit(slot, seat.fighter, seat.stage)
+	swap_played.emit()
+	_wait_scene(func() -> void:
+		_state = _State.BOSS_GAP
+		_gap_left = config.attack_gap_seconds
+		var speaking: int = _actor
+		swap_fighter(slot)
+		_actor = speaking
+		_entering = -1
+		_passives._tell(slot, "entra al suo posto"))
+	return true
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.
@@ -1508,6 +1537,7 @@ func _next_at_start() -> void:
 		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck, _round)
 		_passives.gather_ash()
 	_wiles.begin_round()
+	_quartet.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1614,6 +1644,13 @@ func has_actions(count: int = 1) -> bool:
 func spend_action() -> void:
 	if config.counts_actions():
 		_actions_left = maxi(_actions_left - 1, 0)
+		actions_changed.emit(_actions_left, _actions_total)
+
+
+## Testimone: l'azione appena spesa torna.
+func gift_action() -> void:
+	if config.counts_actions():
+		_actions_left = mini(_actions_left + 1, _actions_total)
 		actions_changed.emit(_actions_left, _actions_total)
 
 
@@ -1744,6 +1781,7 @@ func _end_player_turn() -> void:
 	_class.end_turn()
 	_passives.end_turn()
 	_wiles.end_turn()
+	_quartet.end_turn()
 	_moves.clear_preparations()
 	_reactions.end_player_turn()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
@@ -1917,7 +1955,7 @@ func _launch_attacks() -> void:
 			_states.act(DuelStates.STUNNED)
 		_emit_states()
 	# L'attacco speciale non cade nel tranello.
-	if _attacks_left > int(_special_due()) and _wiles.loses_first():
+	if _attacks_left > int(_special_due()) and (_wiles.loses_first() or _quartet.loses_first()):
 		_attacks_left -= 1
 		boss_attack_skipped.emit()
 		_moves.emit_waiting()
@@ -2623,7 +2661,8 @@ func _fall_if_empty(i: int) -> void:
 	_riddles.drop(i)
 	fighter_knocked_out.emit(i)
 	_passives.mate_fell(i)
-	if not _fighter_down.has(0):
+	_quartet.mate_fell(i)
+	if not _fighter_down.has(0) and not _quartet.has_substitute():
 		_end(false)
 		return
 	_relics.monster_fell()
@@ -2954,6 +2993,14 @@ func _land_hit(hit: int, full: int) -> void:
 	damage = _help.absorb(target, damage)
 	if damage <= 0 and full > 0:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
+	elif target == 0 and damage > 0 and _quartet.passer() >= 0:
+		var passer: int = _quartet.passer()
+		damage = roundi(damage * _quartet.passes_share(passer))
+		_quartet.let_pass(passer)
+		if damage > 0:
+			_hurt_tamer(hit, damage)
+		else:
+			hit_resolved.emit(hit, Defense.BLOCKED, 0)
 	elif target == 0:
 		_hurt_tamer(hit, damage)
 	else:
@@ -3102,6 +3149,7 @@ func _attack_leaves() -> void:
 	_passives.attack_over()
 	_lines.attacked(standing(), _passives.hurt_now(), tamer, _blows.attacked())
 	_passives.settled(tamer or not _passives.hurt_now().is_empty())
+	_quartet.attack_over()
 
 
 ## Chi è in piedi (1 = sì).
@@ -3624,6 +3672,7 @@ func _add_stagger(amount: float = 1.0) -> void:
 	_stagger = _stagger_max
 	stagger_changed.emit(_stagger, _stagger_max)
 	_down = true
+	_lines.boss_fell()
 	_pit_bonus = _moves.pit_bonus()
 	# Caduto nel suo turno: perde gli attacchi che restano e si rialza quando
 	# tocca di nuovo a lui.
@@ -3675,6 +3724,10 @@ func _give_notches() -> void:
 	if more > 0:
 		boss_shaken.emit(more)
 	notches += more
+	var tripped: int = _quartet.trips(notches, _stagger_max)
+	if tripped > 0:
+		notches += tripped
+		boss_shaken.emit(tripped)
 	if notches > 0:
 		_stagger = notches
 		stagger_changed.emit(_stagger, _stagger_max)
@@ -3707,6 +3760,10 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 		return
 	# Conta la coppia: chi ha lasciato il segno e chi la fa scattare.
 	var power: float = _stats.pair(_mark_power, who) * _mark_worth
+	if _quartet.keeps_water(_mark):
+		_react(reaction, power, who)
+		refill_mark(true)
+		return
 	_mark_uses -= 1
 	if _mark_uses > 0:
 		# Bagnato a fondo: il segno resta per un'altra reazione, che vale metà.

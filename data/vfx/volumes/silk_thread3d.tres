@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/silk_thread3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(6, 6, 6, 6)
+starts = PackedVector3Array(0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0)
+velocities = PackedVector3Array(-0.1782, 0.8185, 1.011, -2.692, 0.1694, -0.1304, 0.309, 0.634, 0.6494, -1.429, 0.9434, 0.4451)
+lives = PackedFloat32Array(0.3427, 0.2313, 0.2656, 0.3459)
+sizes = PackedFloat32Array(1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7)
+delays = PackedFloat32Array(0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0)

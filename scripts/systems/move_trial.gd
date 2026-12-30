@@ -14,7 +14,7 @@ const ENEMY: float = 0.35
 ## Un nemico gli sta davanti se è più vicino alla telecamera, entro questa striscia.
 const BEFORE: Vector2 = Vector2(2.5, 0.9)
 const FASTEST_FIRE: float = 0.02
-const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER]
+const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.BONES]
 
 var _scene: CardScene
 var _config: MoveTrialConfig

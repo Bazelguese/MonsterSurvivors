@@ -99,6 +99,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_keeps: bool = false
 ## Un colpo per ogni tacca che spende (Buried Bolt).
 @export var notch_hits: bool = false
+## Un colpo per ogni tacca che manca a chi la usa: non ne spende (Burnout).
+@export var missing_hits: bool = false
 ## Danno in più per ogni tacca che spende (0.12 = +12%).
 @export var notch_damage: float = 0.0
 ## Focus che torna per ogni tacca che spende, mai più del costo (Grim Visage).

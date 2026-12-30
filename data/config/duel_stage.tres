@@ -234,6 +234,13 @@
 [ext_resource type="Resource" path="res://data/vfx/bolt_from_the_blue_hit.tres" id="bolt_from_the_blue_hit"]
 [ext_resource type="Resource" path="res://data/vfx/spotlight_hit.tres" id="spotlight_hit"]
 [ext_resource type="Resource" path="res://data/vfx/lights_out_hit.tres" id="lights_out_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hot_pursuit_hit.tres" id="hot_pursuit_hit"]
+[ext_resource type="Resource" path="res://data/vfx/burnout_hit.tres" id="burnout_hit"]
+[ext_resource type="Resource" path="res://data/vfx/eye_of_the_storm_hit.tres" id="eye_of_the_storm_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bone_to_pick_hit.tres" id="bone_to_pick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/all_wrapped_up_hit.tres" id="all_wrapped_up_hit"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_hit.tres" id="cutting_edge_hit"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_again.tres" id="cutting_edge_again"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -864,6 +871,7 @@ ExtResource("wind_answer"): 0.07,
 ExtResource("mud_answer"): 0.06,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
+ExtResource("cutting_edge_again"): 0.33,
 ExtResource("spare_gill_again"): 0.21,
 ExtResource("backlash_hit"): 0.23,
 ExtResource("riposte_again_hit"): 0.13,
@@ -871,6 +879,12 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("cutting_edge_hit"): 0.19,
+ExtResource("all_wrapped_up_hit"): 0.33,
+ExtResource("bone_to_pick_hit"): 0.17,
+ExtResource("eye_of_the_storm_hit"): 0.27,
+ExtResource("burnout_hit"): 0.19,
+ExtResource("hot_pursuit_hit"): 0.17,
 ExtResource("lights_out_hit"): 0.29,
 ExtResource("spotlight_hit"): 0.17,
 ExtResource("bolt_from_the_blue_hit"): 0.27,

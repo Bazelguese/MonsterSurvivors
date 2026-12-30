@@ -215,6 +215,7 @@ func start() -> void:
 		_land(i)
 		turn_face(i)
 		_dye(i)
+	duel._quartet.start()
 	tell_tags()
 
 
@@ -314,7 +315,7 @@ func _rest_outside() -> void:
 			var most: int = line.maximum - (1 if line.full_focus > 0.0 else 0)
 			if (seat.line[1] as int) < most:
 				next = seat.copy()
-				next.line = [line, mini((seat.line[1] as int) + passive.duel_count, most), seat.line[2], seat.line[3]]
+				next.line = [line, mini((seat.line[1] as int) + passive.duel_count, most)] + seat.line.slice(2)
 		if next != null:
 			var seats: Array[DuelBench.Seat] = bench.seats.duplicate()
 			seats[k] = next
@@ -407,6 +408,7 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 	if choice > 0 and choice <= who.moves.size():
 		_move_made(fighter, element)
 	duel._wiles.action_done(fighter, choice)
+	duel._quartet.action_done(fighter, choice)
 	_dye_all()
 	if _next != null and _next.author != who:
 		_next = null
@@ -469,7 +471,7 @@ func move_launched(fighter: int, free: bool) -> void:
 ## Vero se la mossa non costa Focus: è quella su cui si è fissato (Idea fissa), o mangia uno
 ## stato del boss (Goloso).
 func is_free(fighter: int, choice: int, data: DuelMoveData) -> bool:
-	return data != null and (_is_fixed(fighter, choice) or is_warm(fighter) or meal_of(fighter, data) != 0)
+	return data != null and (duel._quartet.is_free(fighter) or _is_fixed(fighter, choice) or is_warm(fighter) or meal_of(fighter, data) != 0)
 
 
 ## Sangue caldo: con l'All-Out carico non paga.
@@ -509,7 +511,9 @@ func meal_of(fighter: int, data: DuelMoveData) -> int:
 func move_chosen(fighter: int, choice: int, gifted: bool) -> void:
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
 	var about: Memory = _of(fighter)
-	if gifted and _is_fixed(fighter, choice):
+	if gifted and duel._quartet.is_free(fighter):
+		duel._quartet.ate_lunch(fighter)
+	elif gifted and _is_fixed(fighter, choice):
 		_tell(fighter, "gratis")
 	elif gifted and is_warm(fighter):
 		_tell(fighter, "gratis")
@@ -1089,6 +1093,7 @@ func mimic(fighter: int, choice: int) -> PackedInt32Array:
 
 ## Contagioso: il mostro ha lasciato questo stato al boss.
 func left_by(fighter: int, state: int) -> void:
+	duel._quartet.left_by(fighter, state)
 	if has(fighter, Effect.CONTAGIOUS) and duel._states.has(state):
 		_infected[state] = duel._setup.fighters[fighter]
 	else:
@@ -1817,7 +1822,7 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 		out.append("non costa un'azione")
 	if is_move and not pays(fighter) and _is_fixed(fighter, choice):
 		out.append("gratis")
-	elif is_move and data != null and cost <= 0.0 and not is_warm(fighter) and meal_of(fighter, data) != 0 and not pays(fighter):
+	elif is_move and data != null and cost <= 0.0 and not is_warm(fighter) and not duel._quartet.is_free(fighter) and meal_of(fighter, data) != 0 and not pays(fighter):
 		out.append("gratis, si mangia: %s" % DuelStates.NAMES[meal_of(fighter, data)])
 	if is_move and has(fighter, Effect.GRAFT) and who.moves[choice - 1].graft_seconds > 0.0:
 		out.append("un ciuffo anche a chi lo segue")
@@ -1844,6 +1849,9 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var wily: String = duel._wiles.text(fighter, data if is_move else null, hits)
 	if not wily.is_empty():
 		out.append(wily)
+	var four: String = duel._quartet.text(fighter, data if is_move else null, hits, cost)
+	if not four.is_empty():
+		out.append(four)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):

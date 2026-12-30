@@ -21,7 +21,7 @@ INK_REACH = 6.0
 SPUR = 8.0
 TIDY = True
 CRUMBS = 5
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 FUR, FUR_DARK, SPOT = (188, 54, 32), (90, 25, 24), (12, 20, 24)
 FIRE, FIRE_LIGHT, FIRE_DARK = (200, 62, 18), (230, 130, 22), (114, 40, 18)
@@ -151,4 +151,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_cheetah_calm.clips(Four(BONES, middle=(128, 160), whip=[0.2, 0.15, 0.14, 0.15, 0.18, 0.2], late=0.04), BONES, PICTURE)
+    return rig_moves.softly(rig_cheetah_calm.clips(Four(BONES, middle=(128, 160), whip=[0.2, 0.15, 0.14, 0.15, 0.18, 0.2], late=0.04), BONES, PICTURE), BONES, pronto=0.45)

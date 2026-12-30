@@ -256,7 +256,7 @@ static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2)
 	match move.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			return b
-		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW:
+		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.CHASE:
 			return a
 	if move.pounce_range > 0.0 or move.latches or move.seeks_prey:
 		return a
