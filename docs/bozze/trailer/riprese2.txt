@@ -1,4 +1,4 @@
-# Le riprese del trailer introduttivo: fotogrammi da disegnare (TRWIN, - = tutti), nome, scena, opzioni. Le v_* del montaggio sono quelle di riprese.txt.
+# Le riprese del trailer introduttivo, prima stesura (alcune restano nella seconda): fotogrammi da disegnare (TRWIN, - = tutti), nome, scena, opzioni. Le v_* del montaggio sono quelle di riprese.txt.
 - porta res://trailer/hub.tscn --take=porta
 - corte res://trailer/hub.tscn --take=corte
 - via res://trailer/hub.tscn --take=via
@@ -48,3 +48,45 @@ TRWIN=300-385,450-640 reactC res://trailer/moor.tscn --take=react --hour=1 --at=
 # v_ring = ring
 # v_run = run
 # v_walk = walk
+
+# Seconda stesura (2026-12-30). moA, moB, moC sono la galleria dei 36 (mostri.gd); le finestre dei duelli sono i fotogrammi da disegnare.
+- mv1 res://trailer/wood.tscn --hour=2 --place=1 --tilt=9 --team=elefante,squalo,falena,cervo --list=0:earth/upheaval:4:90:38:7.2,1:metal/railshot:5:90:-40:7,3:nature/thorn_volley:4:-90:40:7,2:corruption/shadow_brood:3:0:36:6.4 --take=moves --stage=2 --frames=84
+- mv3 res://trailer/wood.tscn --hour=1 --tilt=9 --team=lucciola,gipeto,lombrico,pipistrello --list=0:lightning/ball_lightning:4:90:38:6.6,1:corruption/grave_burst:4:0:-38:7,2:earth/crystal_shower:4:-90:38:7.5,3:metal/coup_de_grace:2.4:90:-42:6 --take=moves --stage=2 --frames=84
+- mv5 res://trailer/moor.tscn --hour=0 --place=3 --tilt=9 --team=scarabeo,medusa_ciclope,bruco,martin --list=1:body/eye_beam:6:90:38:7.5,3:air/needlestorm:4:-90:38:7,2:metal/hedgehog:0:0:-36:6.4,0:fire/lava_flow:4:90:-40:7 --take=moves --stage=2 --frames=84
+- mv4 res://trailer/wood.tscn --hour=0 --place=2 --tilt=9 --team=upupa,leone,coniglio,scorpione --list=1:air/downdraft:4:90:-38:7,3:earth/sinkhole:4:90:40:7,2:nature/sproutlings:3:-90:36:6.4,0:fire/wildfire:4:0:38:7 --take=moves --stage=2 --frames=84
+- reA res://trailer/moor.tscn --take=moves --stage=2 --tilt=11 --frames=100 --many=110 --hour=1 --place=2 --class=2 --team=upupa,lemure --list=0:fire/flare:4:90:-40:7.5:1.0:lightning
+- reB res://trailer/moor.tscn --take=moves --stage=2 --tilt=11 --frames=100 --many=110 --hour=0 --place=1 --class=2 --team=cavalluccio,tasso_occhi --list=0:water/downpour:4:90:40:7.5:1.0:fire
+- reC res://trailer/wood.tscn --take=moves --stage=2 --tilt=11 --frames=100 --many=110 --hour=0 --place=4 --class=2 --team=barracuda,lemure --list=0:lightning/static_pulse:0:90:40:7.5:1.0:nature
+- reD res://trailer/wood.tscn --take=moves --stage=2 --tilt=11 --frames=100 --many=110 --hour=2 --place=1 --class=2 --team=lemure,agnello --list=1:fire/flare:4:90:40:7.5:1.0:corruption
+- pasA res://trailer/wood.tscn --take=moves --stage=2 --hour=2 --place=3 --tilt=10 --team=furetto_mascherato,colibri_vortice --class=2 --passives=-,in_formazione --mates=1:-0.6:1.8 --list=0:signatures/fleche:6:90:42:7.5 --frames=150 --pre=58
+- pasB res://trailer/moor.tscn --take=moves --stage=2 --hour=1 --place=2 --tilt=13 --team=agnello,rana --class=2 --passives=una_tira_laltra,- --free=1 --list=0:signatures/hothead:5:90:42:12.5 --frames=150 --pre=58 --many=110
+- pasD res://trailer/wood.tscn --take=drag --stage=2 --hour=1 --place=4 --team=formica,sfinge --class=2 --passives=nessuno_resta_indietro,- --away=11 --secs=2.6
+TRWIN=340-500 bivac res://scenes/tests/test_camp_menu.tscn --tour
+TRWIN=128-612 evol res://scenes/tests/test_evolution_scene.tscn --tour --in=moor --hour=2 --line=leone --stage=2
+TRWIN=500-868 impara res://scenes/tests/test_move_trial.tscn --tour --in=wood --class=0 --squad=sfinge,lombrico,axolotl --stage=1 --learn=0:air/headwind
+- elite res://trailer/moor.tscn --take=elites --stage=1 --hour=2 --place=1 --lines=falena,leone,rana
+- deal3 res://trailer/moor.tscn --take=deal --hour=1 --at=12,-78 --line=axolotl
+- pasE res://trailer/wood.tscn --take=save --stage=2 --hour=0 --place=1 --team=pipistrello,coniglio --class=2 --passives=salta_su,-
+- allout res://trailer/wood.tscn --take=allout --stage=2 --hour=0 --place=3 --team=martin,scarabeo,rana,gipeto
+- luoM res://trailer/moor.tscn --take=places --stage=2 --hour=1 --team=leone,squalo,lucciola,agnello --list=0:0,3:0,4:90 --frames=66
+- playA res://trailer/moor.tscn --take=play --stage=2 --hour=0 --place=1 --many=30 --team=scarabeo,lucciola,martin,agnello --leg=1.0
+- playB res://trailer/wood.tscn --take=play --stage=1 --hour=2 --place=0 --many=30 --team=squalo,cuculo,istrice,clamidosauro --leg=1.0
+- focus3 res://trailer/wood.tscn --take=focus2 --hud=1 --stage=2 --hour=2 --place=2 --team=cervo,pescepalla,ghepardo,scarabeo --moves=signatures/shedding_bolt,signatures/hot_air,signatures/burnout --who=0,1,2 --aims=5:-1,-4:-2.5,1:-5 --after=6
+- firs res://trailer/moor.tscn --take=first --steps=36
+TRWIN=200-352,690-870 dallo res://scenes/tests/test_duel_flow.tscn --setup=prova_gruppo_tre --foe=coro --class=stratega --turns=9 --allout
+- luoW res://trailer/wood.tscn --take=places --stage=2 --hour=2 --team=gipeto,axolotl,elefante,upupa --list=2:0:26:4:14,3:0:36:7:4,1:54 --frames=66
+- playC res://trailer/moor.tscn --take=play --stage=2 --hour=1 --at=12,-78 --many=30 --team=scarabeo,lucciola,martin,agnello --leg=1.0
+TRWIN=446-600 ramo res://scenes/tests/test_zones_branch.tscn --tour
+TRWIN=25-62,390-470,535-625,715-1000,1430-1480,1640-1790,2130-2350,2740-2870,3080-3215 due1 res://scenes/tests/test_duel_flow.tscn --setup=prova_gruppo_sette --foe=padrone --class=stratega --turns=9 --plan=3:3,1:3,4:1
+TRWIN=60-150,265-460,560-800,945-1000,1040-1120,1195-1300,1430-1560,1790-2000,2540-2660 due2 res://scenes/tests/test_duel_flow.tscn --setup=prova_gruppo_sei --foe=coro --class=stratega --turns=9 --plan=1:3,2:3,4:1
+TRWIN=25-125,265-450,555-760,835-1050,1080-1380,1825-1905 due3 res://scenes/tests/test_duel_flow.tscn --setup=prova_gruppo_quattro --foe=rampasso --class=stratega --turns=9 --plan=1:2,2:3,3:3
+- moA res://trailer/mostri.tscn --list=ghepardo:3:signatures/hot_pursuit:fire,squalo:2:signatures/full_throttle:water,leone:3:signatures/lions_tooth:nature,lombrico:3:signatures/buried_bolt:lightning,gipeto:3:signatures/bone_to_pick:corruption,colibri_vortice:3:signatures/heartpiercer:air,tartaruga_cyborg:3:signatures/bear_trap:metal,talpa_geode:3:signatures/fault_line:earth,agnello:2:signatures/hothead:fire,pescepalla:1:signatures/puff_up:water,coniglio:2:signatures/last_laugh:nature,lemure:3:signatures/stormcatcher:lightning
+- moB res://trailer/mostri.tscn --list=falena:3:signatures/harbinger:corruption,clamidosauro:2:signatures/frill_fright:air,istrice:2:signatures/pins_and_needles:metal,sfinge:3:signatures/khamsin:earth,scarabeo:3:signatures/fire_lily:fire,rana:2:signatures/deep_breath:water,cervo:3:signatures/shedding_bolt:nature,scoiattolo:3:signatures/hair_trigger:lightning,pipistrello:3:signatures/grim_visage:corruption,martin:3:signatures/hall_of_mirrors:air,scorpione:3:signatures/lodestone:metal,formica:3:signatures/crunch_time:earth
+- moC res://trailer/mostri.tscn --list=upupa:3:signatures/full_bloom:fire,axolotl:3:signatures/gill_tide:water,bruco:3:signatures/cutting_edge:nature,lucciola:3:signatures/spotlight:lightning,tasso_occhi:3:signatures/ravage:corruption,cuculo:2:signatures/big_mouth:air,elefante:2:signatures/clay_cast:earth,furetto_mascherato:2:signatures/fleche:fire,barracuda:3:signatures/coil_shot:water,lumaca_felce:3:signatures/frond_fan:nature,cavalluccio:1:signatures/snout_shot:water,medusa_ciclope:3:signatures/maelstrom:water
+- mv2 res://trailer/moor.tscn --hour=1 --place=1 --tilt=9 --team=agnello,rana,istrice,clamidosauro --list=0:body/stampede:6:90:-42:7.5,1:water/rogue_wave:5:90:40:8:1.6,2:lightning/thunderhead:4:0:-38:7,3:air/dust_devil:4:-90:40:7 --take=moves --stage=2 --frames=84
+- pasC res://trailer/wood.tscn --take=moves --stage=2 --hour=0 --place=0 --tilt=12 --team=talpa_geode,rana --class=2 --passives=imboscata,- --free=1 --bush=5.5 --list=0:signatures/fault_line:9:90:42:8 --frames=150 --pre=58
+
+# Cosa e' cambiato nella copia per la seconda stesura (mai qui):
+# - duel_flow_test.gd: --setup=<file di data/duel>, --foe=<boss>, righe "D fotogramma segnale", --allout (All-Out pieno appena si puo' scegliere, boss a 5 di vita).
+# - habitat_stage.gd e habitat_guest.gd: scegliere posto e ospite da fuori, senza frustata (li usa mostri.gd). camp_menu_checks.gd: il secondo bivacco con altri sei mostri.
+# - questions_view.gd, evolution_view.gd, zones_entrance_view.gd: senza scritte. project.godot: windows.gd fra gli autoload.

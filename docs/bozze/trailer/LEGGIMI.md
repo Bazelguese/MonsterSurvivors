@@ -18,3 +18,12 @@ Per argomenti, a domande: la domanda su un'inquadratura da film, la risposta col
 - Per l'hub, solo nella copia, `follow` di `hub_camera.gd` prende posto, sguardo, lente e inclinazione da un `meta` di nome `led`, che gli dà `hub.gd`.
 - `musica2.py` è la musica, `tagli2.py` l'elenco dei tagli. Si monta con `TAGLI=tagli2 python3 montaggio.py ...`.
 - I colpi del gioco cadono sulla battuta: il fotogramma giusto è quello delle righe COLPO del log di ogni ripresa.
+
+### Seconda stesura (2026-12-30)
+
+Chiesta da Davide: più meccaniche, mosse, passive, mostri e varietà, un po' più svelto, e **niente che si ripete**. Dura 2 minuti e 59.
+
+- 150 battiti al minuto, una battuta = 1,6 secondi (`BPM` in `tagli2.py`; `montaggio.py` lo legge da lì).
+- `python3 tagli2.py` controlla che nessun tratto di ripresa compaia due volte e che non ci siano buchi. Il montaggio lo fa `montaggio.py`, come prima.
+- `mostri.gd` gira la galleria: ogni mostro nel posto del suo elemento, che fa la sua mossa. `trailer.gd` ha in più: squadra e passive a scelta (`--team`, `--passives`), `moves` (una mossa da vicino), `places` (i luoghi), `elites`, `drag` e `save` (due passive).
+- Più di quattro partite insieme non stanno nella memoria di una macchina da 16 GB: la quinta viene chiusa dal sistema.

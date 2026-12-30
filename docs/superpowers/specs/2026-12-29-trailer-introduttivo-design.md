@@ -32,3 +32,26 @@ In fondo immagini svelte senza spiegazione, il nero, il nome sui bagni.
 - L'hub invece c'è, perché l'ha chiesto Davide: nel gioco è ancora una prova da visitare (Modalità, H).
 - Solo riprese del gioco; i copioni girano in una copia usa e getta. Musica dagli strumenti del gioco.
 - I colpi forti sulla battuta; mai due lampi bianchi in mezzo secondo.
+
+## Seconda stesura (2026-12-30)
+
+**Chiesto da Davide:** "può essere ancora migliorato. Includi le meccaniche, il combattimento, il duello, le mosse, le passive, la varietà, fai vedere dei mostri, mostra roba"; stessa durata, un po' più velocemente; "alcune cose si ripetevano".
+
+**Scelte di Claude, da giudicare guardandolo:** restano domande, alternanza e posti dell'hub. Ogni ripresa compare una volta sola, e da una scena all'altra cambiano squadra e luogo. Le schermate delle tane e delle carte lasciano il posto a cose nuove:
+
+| Battute | Cosa si vede |
+|---|---|
+| 0-12 | Chi sei? Chi viene con te? (cabina, porta, cortile, sartoria, conca, fila) |
+| 12-24 | i 36 mostri, ognuno col suo nome e la sua mossa |
+| 24-33 | combattono da soli: due squadre, l'orda, gli élite, l'All-Out |
+| 33-42 | il tempo fermo, la raffica |
+| 42-50 | venti mosse, col nome |
+| 50-55,5 | quattro reazioni |
+| 55,5-63 | il bivacco e quattro passive, con nome e cosa fanno |
+| 63-74 | il patto, una mossa nuova, l'evoluzione |
+| 74-82 | la mappa, la sella, sei luoghi, i cimeli |
+| 82-87 | la tana |
+| 87-103 | il duello: tre squadre contro tre boss, la difesa, il cambio, l'All-Out |
+| 103-112 | tutto insieme, il nero, il nome |
+
+I numeri scritti (36 linee, 108 forme, 177 mosse, 28 reazioni, 108 passive, 15 cimeli, 14 eventi) sono contati dai file di `data/`.

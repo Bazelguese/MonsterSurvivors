@@ -1,4 +1,4 @@
-"""Monta il trailer: elenco dei tagli in battute (140 bpm), scritte, bande nere, suoni delle riprese sotto la musica.
+"""Monta il trailer: elenco dei tagli in battute (140 bpm, o BPM dell'elenco), scritte, bande nere, suoni delle riprese sotto la musica.
 Uso: python3 montaggio.py <cartella riprese .avi> <musica.wav> <uscita.mp4> [--foto cartella --ogni N] [--da battuta --a battuta]
 Le riprese sono a 60 fotogrammi al secondo, 1920x1080, registrate con trailer.gd e wilds.gd (vedi LEGGIMI.md)."""
 import argparse
@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS = 60
-BAR = 60.0 / 140.0 * 4
+BPM = 140.0
 W, H = 1920, 1080
 RATE = 48000
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +20,7 @@ MATTE = 138  # 2,39 : 1
 
 # Quale elenco di tagli: TAGLI=tagli2 per il trailer introduttivo.
 _list = importlib.import_module(os.environ.get("TAGLI", "tagli"))
+BAR = 60.0 / getattr(_list, "BPM", BPM) * 4
 CUTS, TEXTS, MATTES, FLASHES, SFX = _list.CUTS, _list.TEXTS, _list.MATTES, _list.FLASHES, _list.SFX
 
 
@@ -133,7 +134,7 @@ def text_layer(text):
     draw = ImageDraw.Draw(layer)
     gap = text.get("gap", 0)
     widths = [f.getlength(c) + gap for c in text["say"]]
-    x = (W - sum(widths) + gap) / 2 + text.get("dx", 0)
+    x = text["left"] if "left" in text else (W - sum(widths) + gap) / 2 + text.get("dx", 0)
     y = text["y"]
     shade = Image.new("L", (W, H), 0)
     sd = ImageDraw.Draw(shade)
@@ -163,9 +164,9 @@ def put_text(img, text, layer, bar):
     t = (bar - text["from"]) / (text["to"] - text["from"])
     z = 1.0 + text.get("grow", 0.035) * t
     lay = layer
-    if z > 1.0:
+    if z > 1.0 and text["size"] >= 60:
         w, h = W / z, H / z
-        x, y = (W - w) / 2, (H - h) * (text["y"] / H)
+        x, y = (W - w) / 2 if "left" not in text else 0, (H - h) * (text["y"] / H)
         lay = np.asarray(Image.fromarray(layer.astype(np.uint8)).resize((W, H), Image.BILINEAR, (x, y, x + w, y + h))).astype(np.float32)
     k = lay[..., 3:4] / 255.0 * a
     return (img * (1 - k) + lay[..., :3] * k).astype(np.uint8)
@@ -180,6 +181,9 @@ def frame(clips, layers, n):
     img = None
     for cut in CUTS:
         if fr(cut["from"]) <= n < fr(cut["to"]):
+            for name, clip in clips.items():  # una ripresa aperta alla volta: tutte insieme non stanno in memoria
+                if name != cut["clip"]:
+                    clip.close()
             img = picture(clips, cut, n - fr(cut["from"]))
     if img is None:
         img = np.zeros((H, W, 3), np.uint8)
@@ -193,9 +197,13 @@ def frame(clips, layers, n):
     if m > 0:
         img[:m] = 0
         img[H - m:] = 0
-    for text, layer in zip(TEXTS, layers):
+    for i, text in enumerate(TEXTS):
         if text["from"] <= bar <= text["to"]:
-            img = put_text(img, text, layer, bar)
+            if i not in layers:  # si disegna quando serve e si butta quando e' passata: tutte insieme non stanno in memoria
+                layers[i] = text_layer(text)
+            img = put_text(img, text, layers[i], bar)
+        else:
+            layers.pop(i, None)
     return img
 
 
@@ -258,7 +266,7 @@ def loudness(raw):
 
 def part(args, lo, hi, path):
     clips = {c["clip"]: Clip(os.path.join(args.riprese, c["clip"] + ".avi")) for c in CUTS if c["clip"]}
-    layers = [text_layer(t) for t in TEXTS]
+    layers = {}
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
                           "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
     for n in range(lo, hi):
@@ -285,7 +293,7 @@ def main():
     if args.foto:
         os.makedirs(args.foto, exist_ok=True)
         clips = {c["clip"]: Clip(os.path.join(args.riprese, c["clip"] + ".avi")) for c in CUTS if c["clip"]}
-        layers = [text_layer(t) for t in TEXTS]
+        layers = {}
         for n in range(fr(args.da), fr(args.a), args.ogni):
             Image.fromarray(frame(clips, layers, n)).resize((640, 360)).save("%s/%05d.jpg" % (args.foto, n), quality=85)
         return

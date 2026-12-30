@@ -1,4 +1,4 @@
-"""La musica del trailer introduttivo (il secondo): strumenti del gioco (tools/music_*.py), Re minore, 140 bpm, 104 battute.
+"""La musica del trailer introduttivo (il secondo): strumenti del gioco (tools/music_*.py), Re minore, 150 bpm, 112 battute (una battuta = 1,6 s = 96 fotogrammi).
 Uso: python3 musica2.py <file.wav> [battuta d'inizio battuta di fine]."""
 import os
 import sys
@@ -14,9 +14,9 @@ from music_bake import bass, flute, harp, strings, violin  # noqa: E402
 from music_run import choir, church_bell, gong, tom  # noqa: E402
 from sfx_bake import RATE  # noqa: E402
 
-BEAT = 60.0 / 140.0
+BEAT = 60.0 / 150.0
 BAR = BEAT * 4
-BARS = 104
+BARS = 112
 N = int((BARS * BAR + 3.0) * RATE)
 TRIAD = {"Dm": (62, 65, 69), "Bb": (62, 65, 70), "C": (64, 67, 72), "A": (61, 64, 69), "Gm": (62, 67, 70),
          "F": (60, 65, 69), "D": (62, 66, 69), "Eb": (63, 67, 70)}
@@ -174,261 +174,332 @@ def score():
             for m in TRIAD[name]:
                 b["stab"].add(brass(m - 12, BEAT * 0.35, bar), at(bar, pos), g)
 
-    # 0-9: la cabina di notte, la porta, il cortile. Gocce d'arpa, il cuore, un coro lontano.
-    low_drone(0, 9.2, 0.42)
-    for bar, beat, m in ((0, 2, 74), (1, 1, 69), (1, 3, 77), (2, 1.5, 76), (3, 0, 62), (3, 2, 74), (4, 0.5, 68), (4, 2.5, 65)):
+    def pluck(bar, name, g=1.0, storto=False):
+        """Il passo delle passive: pizzicati, rullante leggero, un accento fuori posto."""
+        r = BASS[name] if BASS[name] > 30 else BASS[name] + 12
+        tr = TRIAD[name]
+        for k, up in enumerate((0, None, 7, 12, None, 7, 0, None)):
+            if up is not None:
+                b["low"].add(string_stac(r + 12 + up, BEAT * 0.22, k), at(bar, k / 2), 0.32 * g)
+        for k in (1, 3, 4, 7):
+            b["harp"].add(harp_fast(tr[k % 3] + 12), at(bar, k / 2 + (0.25 if storto and k == 4 else 0)), 0.3 * g)
+        b["drum"].add(kick(), at(bar), 0.5 * g)
+        for pos in (1, 3):
+            b["drum"].add(snare(1), at(bar, pos), 0.2 * g)
+
+    def parade(bar, name, g=1.0):
+        """La sfilata dei mostri: un colpo a ogni taglio (mezza, un quarto, un quarto)."""
+        r = BASS[name] if BASS[name] > 30 else BASS[name] + 12
+        for pos, v in ((0.0, 1.0), (2.0, 0.75), (3.0, 0.75)):
+            b["drum"].add(taiko(0), at(bar, pos), 0.8 * v * g)
+            b["drum"].add(kick(), at(bar, pos), 0.6 * v * g)
+            for m in TRIAD[name]:
+                b["stab"].add(brass(m - 12, BEAT * 0.4, bar), at(bar, pos), 0.26 * v * g)
+            b["low"].add(string_stac(r, BEAT * 0.5, bar), at(bar, pos), 0.4 * v * g)
+        for pos in (1.0, 2.5, 3.5):
+            b["drum"].add(snare(1), at(bar, pos), 0.2 * g)
+        for k in range(16):
+            b["low"].add(string_stac(r + 12, BEAT * 0.2, k), at(bar, k / 4), (0.2 if k % 4 else 0.3) * g)
+
+    # 0-9: la cabina di notte, la porta, il cortile (4,5), i vestiti (7).
+    low_drone(0, 7.2, 0.42)
+    for bar, beat, m in ((0, 2, 74), (1, 1, 69), (1, 3, 77), (2, 1.5, 76), (3, 0, 62), (3, 2, 74), (4, 0.5, 68)):
         b["harp"].add(harp(m, bar), at(bar, beat), 0.42)
     tune("solo", violin, 1, [(74, 3), (69, 1), (74, 3), (None, 1)], 0.17)
-    boom(5, 0.8, 2.4)
-    b["bell"].add(church_bell(50), at(5), 0.4)
-    for bar in range(5, 9):
+    boom(4.5, 0.85, 2.4)
+    b["bell"].add(church_bell(50), at(4.5), 0.4)
+    for bar in (4.5, 5.5):
         heart(bar, 0, 0.6)
-        heart(bar, 2, 0.5)
-        for k in range(4):
-            b["harp"].add(harp_fast((74, 75, 69, 68)[k]), at(bar, k + 0.5 * (bar % 2)), 0.16)
-    chord("choir", "Dm", 5, BAR * 1.9, 0.12, choir, -12)
-    chord("choir", "Eb", 7, BAR * 1.9, 0.15, choir, -12, 9)
-    riser(7.5, 9, 0.5)
-    suck(9, 0.5, 0.6)
+        heart(bar, 2, 0.55)
+        for k in range(8):
+            b["harp"].add(harp_fast((74, 75, 69, 68)[k % 4]), at(bar, k / 2), 0.13)
+    chord("choir", "Dm", 4.5, BAR * 1.2, 0.13, choir, -12)
+    chord("choir", "Eb", 5.7, BAR * 1.3, 0.16, choir, -12, 9)
+    riser(6, 7, 0.6)
+    suck(7, 0.5, 0.7)
+    for bar, name in ((7, "Dm"), (8, "A")):
+        stalk(bar, name, 0.95)
+    boom(7, 0.7)
+    tune("solo", violin, 7, [(74, 0.5), (76, 0.5), (77, 1), (74, 1), (70, 0.5), (74, 0.5), (76, 1), (79, 1), (77, 0.5), (76, 0.5), (73, 1)], 0.28)
+    suck(9, 0.7, 0.7)
 
-    # 9-14: chi sei? Il vestirsi, con passo da ladro.
-    for bar, name in ((9, "Dm"), (10, "Dm"), (11, "Bb"), (12, "Gm"), (13, "A")):
-        stalk(bar, name, 0.9 if bar > 9 else 0.75)
-    boom(9, 0.7)
-    tune("solo", violin, 10, [(None, 1), (74, 0.5), (76, 0.5), (77, 1), (74, 1), (70, 1.5), (74, 0.5), (77, 1), (79, 1), (82, 1.5), (81, 0.5), (79, 1), (77, 1), (76, 2), (73, 2)], 0.26)
-    for k in range(8):
-        b["viol"].add(string_stac((81, 80, 81, 85)[k % 4], BEAT * 0.2, k), at(13, 2 + k / 4), 0.1 + 0.02 * k)
-    suck(14, 0.7, 0.7)
-
-    # 14-17: la conca di giorno. Tutto si apre.
-    for bar, name in ((14, "Bb"), (15, "F"), (16, "C")):
+    # 9-12: la conca di giorno, la fila al tramonto.
+    for bar, name in ((9, "Bb"), (10, "F"), (11, "C")):
         bright(bar, name, 1.05)
-    b["cym"].add(crash(), at(14), 0.16)
-    tune("solo", flute, 14, [(77, 1.5), (79, 0.5), (81, 1), (82, 1), (84, 2), (81, 1), (77, 1), (79, 1.5), (81, 0.5), (79, 1), (76, 1)], 0.32)
+    b["cym"].add(crash(), at(9), 0.16)
+    tune("solo", flute, 9, [(77, 1.5), (79, 0.5), (81, 1), (82, 1), (84, 2), (81, 1), (77, 1), (79, 1.5), (81, 0.5), (79, 1), (76, 1)], 0.32)
+    for k in range(16):
+        b["low"].add(string_stac(48, BEAT * 0.2, k), at(11, k / 4), 0.08 + 0.02 * k)
+    roll(11, 12, 0.7)
+    riser(11, 12, 0.7, 4)
 
-    # 17-21: la fila al tramonto, sempre piu' svelta.
-    for bar, name in ((17, "Dm"), (18, "Bb"), (19, "C"), (20, "A")):
-        chord("pad", name, bar, BAR, 0.2, strings, 0, bar)
-        tr = TRIAD[name]
-        n = 4 if bar == 17 else 8 if bar < 20 else 16
-        for k in range(n):
-            b["harp"].add(harp_fast((tr[0], tr[1], tr[2], tr[0] + 12)[k % 4] + (12 if bar == 20 and k > 7 else 0)), at(bar, k * 4.0 / n), 0.3)
-            b["low"].add(string_stac(BASS[name] + 12, BEAT * 0.2, k), at(bar, k * 4.0 / n), 0.16 + 0.03 * (bar - 17))
-        b["drum"].add(taiko(0), at(bar), 0.3 + 0.1 * (bar - 17))
-    roll(20, 21, 0.5)
+    # 12-24: i trentasei. Un colpo a ogni mostro; sopra, il tema che cresce.
+    for bar, name in zip(range(12, 24), ("Dm", "Dm", "Bb", "C", "Dm", "F", "Gm", "A", "Bb", "C", "Dm", "A")):
+        parade(bar, name, 0.8 + 0.02 * (bar - 12))
+        if bar > 15:
+            chord("choir", name, bar, BAR * 0.98, 0.1 + 0.015 * (bar - 16), choir, 0, bar)
+        if bar > 19:
+            for k in range(16):
+                b["viol"].add(string_stac(TRIAD[name][k % 3] + 12, BEAT * 0.2, k), at(bar, k / 4), 0.16)
+    slam(12, "Dm", 0.8, 0.6)
+    slam(16, "Dm", 0.6, 0.6)
+    slam(20, "Bb", 0.7, 0.6)
+    MARCH = [(62, 1), (65, 0.5), (69, 0.5), (74, 1.5), (72, 0.5), (69, 1), (65, 1), (67, 1), (69, 1), (70, 1.5), (69, 0.5), (65, 1), (62, 1), (64, 2), (67, 2)]
+    tune("horn", horn, 12, MARCH, 0.36, -12)
+    tune("horn", horn, 16, MARCH[:8] + [(69, 1), (70, 1), (74, 1.5), (72, 0.5), (70, 1), (67, 1), (69, 2), (73, 2)], 0.4, -12)
+    tune("horn", horn, 20, [(77, 2), (74, 1), (77, 1), (79, 2), (76, 1), (79, 1), (81, 2), (77, 1), (81, 1), (82, 1), (81, 1), (79, 1), (76, 1)], 0.42, -12)
+    tune("viol", violin, 20, [(77, 2), (74, 1), (77, 1), (79, 2), (76, 1), (79, 1), (81, 2), (77, 1), (81, 1), (82, 1), (81, 1), (79, 1), (76, 1)], 0.24, 0, 3)
+    roll(23, 24, 0.8)
+    suck(24, 0.5, 0.8)
 
-    # 21-25: le tane. Un valzer in quattro, leggero; poi il vuoto prima dell'orda.
-    for bar, name in ((21, "F"), (22, "Bb"), (23, "Gm"), (24, "A")):
-        bright(bar, name, 0.85)
-        for pos in (1, 2, 3):
-            b["viol"].add(string_stac(TRIAD[name][pos % 3] + 12, BEAT * 0.25, bar), at(bar, pos), 0.14)
-        b["drum"].add(taiko(1), at(bar), 0.24)
-    tune("solo", flute, 21, [(81, 1), (77, 1), (72, 1), (77, 1), (82, 1.5), (81, 0.5), (77, 2), (79, 1), (74, 1), (70, 1), (74, 1), (76, 2), (None, 2)], 0.28)
-    riser(24, 25, 0.8, 4)
-    roll(24.25, 25, 0.7)
-
-    # 25-29: l'orda. Combattono da soli.
-    for bar, name in ((25, "Dm"), (26, "Dm"), (27, "Bb"), (28, "C")):
+    # 24-33: il combattimento. L'orda, gli elite (29), l'All-Out (31).
+    for bar, name in ((24, "Dm"), (25, "Dm"), (26, "Bb"), (27, "C"), (28, "A")):
         gallop(bar, name, 1.0, True, 1.0)
         stabs(bar, name)
-    slam(25, "Dm", 0.95)
-    tune("horn", horn, 25, THEME + [(70, 2), (77, 2), (76, 1), (72, 1), (79, 2)], 0.42, -12)
-    tune("horn", horn, 25, THEME + [(70, 2), (77, 2), (76, 1), (72, 1), (79, 2)], 0.2, 0, 2)
-    suck(29, 0.6, 0.8)
+    slam(24, "Dm", 0.95)
+    tune("horn", horn, 24, THEME + [(70, 2), (77, 2), (76, 1), (72, 1), (79, 2), (76, 1), (73, 1), (69, 2)], 0.42, -12)
+    tune("horn", horn, 24, THEME + [(70, 2), (77, 2), (76, 1), (72, 1), (79, 2), (76, 1), (73, 1), (69, 2)], 0.2, 0, 2)
+    boom(29, 1.0, 2.0)
+    b["bell"].add(church_bell(50), at(29), 0.5)
+    low_drone(29, 2.0, 0.4, 5)
+    chord("choir", "Dm", 29, BAR * 0.98, 0.28, choir, -12, 14)
+    chord("choir", "Eb", 30, BAR * 0.98, 0.32, choir, -12, 15)
+    for q in range(4):
+        b["drum"].add(taiko(0), at(29, q * 2), 0.8)
+        b["timp"].add(timpani(50), at(29, q * 2), 0.6)
+    tune("horn", horn, 29, [(45, 1.5), (41, 0.5), (38, 2), (46, 1.5), (43, 0.5), (39, 2)], 0.44, 0, 9)
+    riser(30, 31, 0.8, 8)
+    roll(30.5, 31, 0.6)
+    slam(31, "Bb", 0.9, 0.8)
+    slam(32, "D", 1.1, 1.4)
+    chord("choir", "Bb", 31, BAR * 0.98, 0.26, choir, 0, 16)
+    chord("choir", "D", 32, BAR * 0.98, 0.32, choir, 0, 17)
+    for k in range(4, 16):
+        b["low"].add(string_stac(46, BEAT * 0.2, k), at(31, k / 4), 0.14 + 0.02 * k)
+    suck(33, 0.6, 0.8)
 
-    # 29-31: la luna rossa. Un respiro trattenuto.
-    boom(29, 1.0, 2.4)
-    low_drone(29, 2.0, 0.42, 5)
-    chord("choir", "Dm", 29, BAR * 1.9, 0.26, choir, -12, 14)
-    for beat in (0, 2, 4, 6):
-        heart(29, beat, 0.9)
-    riser(29.75, 31, 0.8, 6)
-
-    # 31-37: il tempo fermo. Ticchettio, basso lontano, e si ricarica.
-    boom(31, 1.15, 2.8)
+    # 33-39: la luna rossa, poi il tempo fermo (34,5).
+    boom(33, 1.0, 2.4)
+    low_drone(33, 1.5, 0.42, 5)
+    chord("choir", "Dm", 33, BAR * 1.4, 0.26, choir, -12, 18)
+    for beat in (0, 2, 4):
+        heart(33, beat, 0.9)
+    riser(33.5, 34.5, 0.8, 6)
+    boom(34.5, 1.15, 2.8)
     for m in (38, 50, 57):
-        b["drone"].add(strings(m, BAR * 5.8, m + 3), at(31.1), 0.17)
-    for bar in range(31, 37):
-        for k in range(8):
-            b["harp"].add(harp_fast((74, 69, 77, 69, 76, 69, 74, 69)[k]) * (1.0 if bar < 35 else 1.4), at(bar, k / 2), 0.1 + 0.02 * (bar - 31))
-        heart(bar, 0, 0.55)
-        if bar < 35:
-            heart(bar, 2, 0.4)
-    for bar in (35, 36):
-        for k in range(8 if bar == 35 else 16):
-            step = 4.0 / (8 if bar == 35 else 16)
-            b["low"].add(string_stac(45, BEAT * 0.2, k), at(bar, k * step), 0.16 + (0.2 if bar == 36 else 0.05) * k / 16)
-    chord("choir", "A", 35.5, BAR * 1.4, 0.16, choir, -12, 40)
-    roll(36, 37, 0.7)
-    riser(35, 37, 1.0, 5)
-    suck(37, 0.5, 0.9)
+        b["drone"].add(strings(m, BAR * 4.4, m + 3), at(34.6), 0.17)
+    for q in range(36):
+        b["harp"].add(harp_fast((74, 69, 77, 69, 76, 69, 74, 69)[q % 8]), at(34.5, q / 2), 0.1 + 0.004 * q)
+    for q in range(5):
+        heart(34.5, q * 4, 0.5)
+    for k in range(24):
+        b["low"].add(string_stac(45, BEAT * 0.2, k), at(37.5, k / 4), 0.12 + 0.012 * k)
+    chord("choir", "A", 38, BAR * 0.98, 0.16, choir, -12, 40)
+    roll(38, 39, 0.7)
+    riser(37, 39, 1.0, 5)
+    suck(39, 0.5, 0.9)
 
-    # 37-40: la raffica.
-    for bar, name in ((37, "Dm"), (38, "Bb"), (39, "A")):
-        slam(bar, name, 1.0 + 0.06 * (bar - 37), 0.7 if bar < 39 else 1.6)
-        if bar < 39:
+    # 39-42: la raffica.
+    for bar, name in ((39, "Dm"), (40, "Bb"), (41, "A")):
+        slam(bar, name, 1.0 + 0.06 * (bar - 39), 0.7 if bar < 41 else 1.4)
+        if bar < 41:
             for k in range(4, 15):
                 b["low"].add(string_stac(BASS[name] + 12, BEAT * 0.2, k), at(bar, k / 4), 0.12 + 0.02 * k)
             roll(bar + 0.6, bar + 1, 0.4)
             suck(bar + 1, 0.35, 0.6)
-    chord("choir", "A", 39, BAR * 0.9, 0.26, choir, 0, 50)
+    chord("choir", "A", 41, BAR * 0.9, 0.26, choir, 0, 50)
+    roll(41.4, 42, 0.8)
 
-    # 40-46: il temporale, poi una reazione a battuta (42,5 43,5 44,5).
-    low_drone(40, 2.4, 0.4, 7)
-    for bar in (40, 41):
-        for k in range(16):
-            b["low"].add(string_stac(38 if k % 4 else 45, BEAT * 0.2, k), at(bar, k / 4), 0.14 + 0.012 * k + 0.06 * (bar - 40))
-        heart(bar, 0, 0.7)
-    boom(41, 0.8)
-    b["cym"].add(crash(), at(41), 0.2)
-    riser(41, 42.5, 0.9, 12)
-    for q, name in ((42.5, "Dm"), (43.5, "F"), (44.5, "C")):
-        suck(q, 0.35, 0.7)
+    # 42-50: le mosse, una dietro l'altra. Tutto al galoppo, un colpo a ogni mezza battuta.
+    for bar, name in zip(range(42, 50), ("Dm", "Bb", "F", "C", "Dm", "Gm", "Bb", "A")):
+        gallop(bar, name, 1.0, True, 1.05)
+        stabs(bar, name, 0.28, (0.0, 1.0, 2.0, 3.0))
+        chord("choir", name, bar, BAR * 0.98, 0.2 + 0.015 * (bar - 42), choir, 0, 20 + bar)
+        for half in (0.0, 2.0):
+            b["drum"].add(taiko(0), at(bar, half), 0.8)
+            b["cym"].add(crash(), at(bar, half), 0.1)
+        for k in range(4):
+            b["drum"].add(tom(BASS[name] + 19 - 2 * k, k), at(bar, 3 + k / 4), 0.26 + 0.07 * k)
+    slam(42, "Dm", 0.9)
+    slam(46, "Dm", 0.85)
+    chase = [(81, 1), (77, 0.5), (74, 0.5), (77, 1), (81, 1), (82, 1.5), (81, 0.5), (77, 1), (74, 1), (84, 1), (81, 0.5), (77, 0.5), (81, 1), (84, 1), (86, 1.5), (84, 0.5), (82, 1), (79, 1),
+             (81, 1), (77, 0.5), (74, 0.5), (77, 1), (81, 1), (82, 1), (79, 1), (82, 1), (86, 1), (89, 1.5), (86, 0.5), (82, 1), (86, 1), (88, 2), (85, 2)]
+    tune("horn", horn, 42, chase, 0.42, -12)
+    tune("viol", violin, 42, chase, 0.28, 0, 3)
+    for k in range(16):
+        b["drum"].add(snare(k % 2), at(49, k / 4), 0.06 + 0.3 * k / 16)
+    suck(50, 0.6, 0.9)
+
+    # 50-55,5: il temporale, poi una reazione a battuta (51,5 52,5 53,5 54,5).
+    boom(50, 0.9)
+    low_drone(50, 1.5, 0.4, 7)
+    for k in range(24):
+        b["low"].add(string_stac(38 if k % 4 else 45, BEAT * 0.2, k), at(50, k / 4), 0.14 + 0.012 * k)
+    heart(50, 0, 0.7)
+    riser(50.5, 51.5, 0.9, 12)
+    for q, name in ((51.5, "Dm"), (52.5, "F"), (53.5, "C"), (54.5, "A")):
+        suck(q, 0.3, 0.6)
         slam(q, name, 0.95, 0.8)
         for k in range(2, 13):
             b["low"].add(string_stac((BASS[name] if BASS[name] > 30 else BASS[name] + 12) + 12, BEAT * 0.2, k), at(q, k / 4), 0.2)
             b["viol"].add(string_stac(TRIAD[name][k % 3] + 12, BEAT * 0.2, k), at(q, k / 4), 0.16)
-    chord("choir", "C", 44.5, BAR * 1.3, 0.24, choir, 0, 52)
+    chord("choir", "A", 54.5, BAR * 0.95, 0.24, choir, 0, 52)
 
-    # 46-52,5: la bestia, e il prezzo. Grave, poi un orologio.
-    boom(46, 1.0, 2.6)
-    b["bell"].add(church_bell(50), at(46), 0.5)
-    low_drone(46, 6.6, 0.4, 11)
-    chord("choir", "Dm", 46, BAR * 1.9, 0.24, choir, -12, 60)
-    for beat in (0, 2, 4, 6):
-        heart(46, beat, 0.85)
-    tune("horn", horn, 46, [(45, 1.5), (41, 0.5), (38, 2), (46, 1.5), (43, 0.5), (39, 2)], 0.4, 0, 9)
-    slam(48, "Dm", 0.8, 0.6)
+    # 55,5-63: il bivacco, poi le passive: un passo storto e curioso, un colpetto a ognuna.
+    chord("pad", "F", 55.5, BAR * 1.45, 0.24, strings, 0, 53)
+    b["low"].add(bass(41, BAR * 1.4), at(55.5), 0.3)
+    tune("solo", flute, 55.5, [(None, 0.5), (81, 1), (77, 0.5), (72, 1), (77, 1), (79, 1), (76, 1)], 0.3)
+    for bar, name in zip(range(6), ("Dm", "Gm", "Bb", "C", "Dm", "A")):
+        pluck(57 + bar, name, 1.0, bar % 2 == 1)
+        chord("pad", name, 57 + bar, BAR * 0.98, 0.12, strings, 0, 54 + bar)
+    for k in range(4):
+        b["bell"].add(church_bell(62 + (0, 3, 7, 10)[k]), at(57 + 1.5 * k), 0.16)
+        b["drum"].add(taiko(0), at(57 + 1.5 * k), 0.6)
+        b["cym"].add(crash(), at(57 + 1.5 * k), 0.1)
+        boom(57.75 + 1.5 * k, 0.5, 0.8)
+    tune("solo", violin, 57, [(74, 0.5), (76, 0.5), (77, 1), (74, 0.5), (70, 1), (74, 0.5), (79, 1), (77, 0.5), (74, 0.5), (70, 2), (77, 0.5), (79, 0.5), (82, 1), (77, 1), (74, 1),
+                              (79, 1), (76, 0.5), (72, 0.5), (79, 2), (81, 0.5), (79, 0.5), (77, 1), (74, 1), (69, 1), (73, 1), (76, 1), (81, 2)], 0.26)
+    suck(63, 0.6, 0.7)
+
+    # 63-68,5: la bestia, e il prezzo. Grave, poi un orologio; i colori tornano a 67,5.
+    boom(63, 1.0, 2.4)
+    b["bell"].add(church_bell(50), at(63), 0.5)
+    low_drone(63, 4.6, 0.4, 11)
+    chord("choir", "Dm", 63, BAR * 0.98, 0.26, choir, -12, 60)
+    for beat in (0, 2):
+        heart(63, beat, 0.85)
+    tune("horn", horn, 63, [(45, 1.5), (41, 0.5), (38, 2)], 0.42, 0, 9)
+    slam(64, "Dm", 0.85, 0.6)
     for k in range(3):
-        b["drum"].add(tom(50 - 4 * k, k), at(48.35 + 0.3 * k), 0.5)
-    for bar in (49, 50, 51, 52):
-        for k in range(8 if bar < 52 else 4):
+        b["drum"].add(tom(50 - 4 * k, k), at(64.35 + 0.3 * k), 0.5)
+    for bar in (65, 66, 67):
+        for k in range(8 if bar < 67 else 4):
             b["harp"].add(harp_fast((74, 69, 77, 69, 76, 69, 74, 68)[k]), at(bar, k / 2), 0.24)
-            b["low"].add(string_stac(38 if k % 2 == 0 else 50, BEAT * 0.2, k), at(bar, k / 2), 0.16 + 0.04 * (bar - 49))
+            b["low"].add(string_stac(38 if k % 2 == 0 else 50, BEAT * 0.2, k), at(bar, k / 2), 0.16 + 0.05 * (bar - 65))
         heart(bar, 0, 0.6)
-    suck(52.5, 0.7, 0.6)
+    suck(67.5, 0.6, 0.6)
+    tune("harp", lambda m, ln, s: harp(m, s), 67.5, [(77, 1), (74, 0.5), (77, 0.5), (81, 1), (84, 1)], 0.55)
+    chord("pad", "Bb", 67.5, BAR * 1.0, 0.24, strings, 0, 62)
+    chord("choir", "Bb", 67.5, BAR * 1.0, 0.14, choir, 0, 64)
+    b["low"].add(bass(46, BAR * 0.9), at(67.5), 0.34)
 
-    # 52,5-55: i colori tornano. Il tema da solo, poi gli archi.
-    tune("harp", lambda m, ln, s: harp(m, s), 52.5, [(77, 2), (74, 1), (77, 1), (81, 1.5), (79, 0.5), (77, 1), (72, 1), (79, 2)], 0.55)
-    chord("pad", "Bb", 52.5, BAR * 1.0, 0.2, strings, 0, 62)
-    chord("pad", "F", 53.5, BAR * 0.98, 0.24, strings, 0, 63)
-    chord("choir", "F", 53.5, BAR * 1.4, 0.12, choir, 0, 64)
-    b["low"].add(bass(46, BAR * 0.9), at(52.5), 0.3)
-    b["low"].add(bass(41, BAR * 0.9), at(53.5), 0.34)
-
-    # 55-62: crescere. Il passo riparte, poi tutto sale verso la luce, e si ferma prima.
-    for bar, name in ((55, "Bb"), (56, "F"), (57, "C")):
-        bright(bar, name, 0.9)
-        for pos in (0, 1.5, 2, 3):
-            b["drum"].add(taiko(int(pos) % 2), at(bar, pos), 0.34)
-        for k in range(8):
-            b["low"].add(string_stac((BASS[name] if BASS[name] > 30 else BASS[name] + 12) + 12, BEAT * 0.25, k), at(bar, k / 2), 0.24)
-    tune("viol", violin, 55, HOPE[:8], 0.26, 0, 3)
-    for bar, name in ((58, "Dm"), (59, "Bb"), (60, "F"), (61, "C")):
-        chord("pad", name, bar, BAR * 0.98, 0.18 + 0.05 * (bar - 58), strings, 0, bar)
-        chord("choir", name, bar, BAR * 0.98, 0.1 + 0.06 * (bar - 58), choir, 0, bar)
-        n = 8 if bar < 60 else 16
-        for k in range(n):
+    # 68,5-73,5: crescere. La mossa nuova, poi tutto sale verso la luce e si ferma prima.
+    for bar, name in ((68.5, "F"), (69.5, "C")):
+        if bar < 69 or True:
             tr = TRIAD[name]
-            b["harp"].add(harp_fast((tr[0], tr[1], tr[2], tr[0] + 12)[k % 4] + (12 if bar > 59 else 0)), at(bar, k * 4.0 / n), 0.18 + 0.04 * (bar - 58))
+            chord("pad", name, bar, BAR * (0.98 if bar < 69 else 0.5), 0.22, strings, 0, int(bar))
+            for k in range(8 if bar < 69 else 4):
+                b["harp"].add(harp_fast((tr[0], tr[1], tr[2], tr[0] + 12)[k % 4]), at(bar, k / 2), 0.28)
+                b["low"].add(string_stac((BASS[name] if BASS[name] > 30 else BASS[name] + 12) + 12, BEAT * 0.25, k), at(bar, k / 2), 0.24)
+            for pos in (0, 1.5) if bar > 69 else (0, 1.5, 2, 3):
+                b["drum"].add(taiko(int(pos) % 2), at(bar, pos), 0.36)
+    tune("viol", violin, 68.5, [(77, 1), (74, 0.5), (77, 0.5), (81, 1), (79, 1), (79, 1), (84, 1)], 0.26, 0, 3)
+    for k, name in enumerate(("Dm", "Bb", "F", "C")):
+        bar = 70 + k * 0.875
+        chord("pad", name, bar, BAR * 0.87, 0.18 + 0.05 * k, strings, 0, 70 + k)
+        chord("choir", name, bar, BAR * 0.87, 0.1 + 0.06 * k, choir, 0, 70 + k)
+        n = 7 if k < 2 else 14
+        for q in range(n):
+            tr = TRIAD[name]
+            b["harp"].add(harp_fast((tr[0], tr[1], tr[2], tr[0] + 12)[q % 4] + (12 if k > 1 else 0)), at(bar, q * 3.5 / n), 0.18 + 0.04 * k)
         heart(bar, 0, 0.5)
-    tune("horn", horn, 60, [(72, 2), (77, 2), (79, 1), (81, 1), (84, 2)], 0.36, -12)
-    riser(59, 62, 1.0, 21)
-    roll(61, 62, 0.8)
-    suck(62, 0.5, 0.8)
+    tune("horn", horn, 71.75, [(72, 1.75), (77, 1.75), (79, 1), (81, 1), (84, 1.5)], 0.36, -12)
+    riser(71.5, 73.5, 1.0, 21)
+    roll(72.7, 73.5, 0.8)
+    suck(73.5, 0.5, 0.8)
 
-    # 62-65: il libro. Meraviglia.
-    b["bell"].add(gong(4), at(62), 0.25)
-    for bar, name in ((62, "Bb"), (63, "Dm"), (64, "C")):
-        bright(bar, name, 0.9)
-    tune("solo", flute, 62, [(None, 1), (77, 1), (82, 1), (86, 1), (84, 1.5), (82, 0.5), (81, 2), (79, 1), (81, 1), (79, 1), (76, 1)], 0.3)
-    roll(64.25, 65, 0.7)
-    riser(64, 65, 0.6, 22)
-
-    # 65-73: la cavalcata. Il tema in maggiore, tutti insieme.
-    for bar, name in ((65, "Bb"), (66, "F"), (67, "C"), (68, "Dm"), (69, "Bb"), (70, "F"), (71, "C"), (72, "D")):
-        gallop(bar, name, 0.85, True, 0.85 if bar < 69 else 1.0)
+    # 73,5-82: il mondo. Il libro, poi la cavalcata col tema in maggiore.
+    b["bell"].add(gong(4), at(73.5), 0.25)
+    chord("pad", "Bb", 73.5, BAR * 0.75, 0.24, strings, 0, 74)
+    chord("pad", "C", 74.25, BAR * 0.75, 0.26, strings, 0, 75)
+    for k in range(12):
+        b["harp"].add(harp_fast((70, 74, 77, 82, 86, 82, 72, 76, 79, 84, 88, 84)[k]), at(73.5, k / 2), 0.32)
+    tune("solo", flute, 73.5, [(None, 0.5), (77, 0.5), (82, 1), (86, 1), (84, 1), (79, 1), (84, 1)], 0.3)
+    roll(74.4, 75, 0.7)
+    riser(74, 75, 0.6, 22)
+    for bar, name in zip(range(75, 82), ("Bb", "F", "C", "Dm", "Bb", "C", "D")):
+        gallop(bar, name, 0.85, True, 0.9 if bar < 78 else 1.0)
         chord("pad", name, bar, BAR * 0.98, 0.24, strings, 0, bar)
         chord("choir", name, bar, BAR * 0.98, 0.18, choir, 0, bar)
-        if bar > 68:
+        if bar > 77:
             stabs(bar, name, 0.2)
-    slam(65, "Bb", 0.75)
-    slam(69, "Bb", 0.7)
-    for start in (65, 69):
-        tune("horn", horn, start, HOPE, 0.42, -12)
-        tune("viol", violin, start, HOPE, 0.28, 0, 3)
-    suck(73, 0.8, 0.9)
+    slam(75, "Bb", 0.8)
+    slam(79, "Bb", 0.7)
+    ride = HOPE[:8] + [(79, 2), (84, 2), (81, 1), (82, 1), (84, 1), (86, 1), (89, 1.5), (86, 0.5), (82, 1), (86, 1), (88, 1.5), (84, 0.5), (79, 1), (84, 1), (86, 4)]
+    tune("horn", horn, 75, ride, 0.42, -12)
+    tune("viol", violin, 75, ride, 0.28, 0, 3)
+    suck(82, 0.8, 0.9)
 
-    # 73-80: la tana. Campana, coro grave; il cuore accelera.
-    for bar, name in ((73, "Dm"), (74, "Dm"), (75, "Eb"), (76, "Dm"), (77, "Gm"), (78, "Eb"), (79, "A")):
+    # 82-87: la tana. Campana, coro grave; il cuore accelera.
+    for bar, name in zip(range(82, 87), ("Dm", "Eb", "Dm", "Gm", "A")):
         b["bell"].add(church_bell(50 if name != "Eb" else 51), at(bar), 0.45)
-        chord("choir", name, bar, BAR * 0.98, 0.22 + 0.02 * (bar - 73), choir, -12, 70 + bar)
+        chord("choir", name, bar, BAR * 0.98, 0.24 + 0.03 * (bar - 82), choir, -12, 70 + bar)
         b["drone"].add(strings((BASS[name] if BASS[name] > 30 else BASS[name] + 12), BAR * 0.98, bar), at(bar), 0.42)
-        for beat in ((0, 2) if bar < 77 else (0, 1, 2, 3)):
+        for beat in ((0, 2) if bar < 85 else (0, 1, 2, 3)):
             heart(bar, beat, 0.75)
-    boom(73, 1.0, 2.4)
-    boom(76, 0.9, 2.0)
-    boom(78, 0.8)
-    tune("horn", horn, 74, [(45, 1.5), (41, 0.5), (38, 2), (46, 1.5), (43, 0.5), (39, 2), (50, 1), (45, 1), (38, 2), (43, 2), (46, 2), (51, 2), (46, 2), (49, 2), (52, 2)], 0.48, 0, 9)
-    roll(79, 80, 0.95)
-    riser(78, 80, 1.0, 11)
+    boom(82, 1.0, 2.4)
+    boom(84, 0.9, 2.0)
+    tune("horn", horn, 82, [(None, 1), (45, 1), (41, 0.5), (38, 1.5), (46, 1.5), (43, 0.5), (39, 2), (50, 1), (45, 1), (38, 2), (43, 2), (46, 2), (49, 2), (52, 2)], 0.48, 0, 9)
+    roll(86, 87, 0.95)
+    riser(85, 87, 1.0, 11)
 
-    # 80-88: il duello.
-    for bar, name in ((80, "Dm"), (81, "Dm"), (82, "Bb"), (83, "C"), (84, "Dm"), (85, "Gm"), (86, "Bb"), (87, "A")):
+    # 87-95: il duello.
+    for bar, name in zip(range(87, 95), ("Dm", "Dm", "Bb", "C", "Dm", "Gm", "Bb", "A")):
         gallop(bar, name, 0.95, True, 1.0)
         chord("choir", name, bar, BAR * 0.98, 0.22, choir, 0, 90 + bar)
         stabs(bar, name, 0.26, (0.0, 1.5, 3.0))
         for k in range(4):
             b["drum"].add(tom(BASS[name] + 19 - 2 * k, k), at(bar, 3 + k / 4), 0.3 + 0.08 * k)
-    slam(80, "Dm", 1.0)
-    slam(83, "C", 0.75, 0.8)
-    slam(85.5, "Gm", 0.95, 1.0)
+    slam(87, "Dm", 1.0)
+    slam(89, "Bb", 0.75, 0.8)
+    slam(91, "Dm", 0.9, 0.8)
+    slam(93, "Bb", 0.8, 0.8)
     lead = THEME + [(70, 2), (77, 2), (76, 1), (72, 1), (79, 2), (81, 2), (77, 1), (74, 1), (82, 1.5), (81, 0.5), (79, 1), (74, 1), (82, 2), (86, 2), (85, 1), (81, 1), (85, 2)]
-    tune("horn", horn, 80, lead, 0.42, -12)
-    tune("horn", horn, 80, lead, 0.2, 0, 2)
-    suck(88, 0.5, 0.9)
+    tune("horn", horn, 87, lead, 0.42, -12)
+    tune("horn", horn, 87, lead, 0.2, 0, 2)
+    suck(95, 0.5, 0.9)
 
-    # 88-90,5: chi lo ferma? Sirena bassa, cuore, archi stretti.
-    boom(88, 1.15, 2.6)
-    b["bell"].add(gong(4), at(88), 0.4)
+    # 95-98: chi lo ferma? Sirena bassa, cuore, archi stretti. A 98 lo ferma.
+    boom(95, 1.15, 2.6)
+    b["bell"].add(gong(4), at(95), 0.4)
     for m in (26, 38, 39):
-        b["drone"].add(strings(m, BAR * 2.5, m + 9), at(88), 0.36)
-    for q in range(10):
-        heart(88, q, 0.9)
-    for k in range(40):
-        b["viol"].add(string_stac((81, 82)[k // 2 % 2], BEAT * 0.2, k), at(88, k / 4), 0.07 + 0.006 * k)
-    chord("choir", "Eb", 88, BAR * 2.4, 0.22, choir, -12, 120)
-    roll(89.5, 90.5, 0.9)
-    riser(88.5, 90.5, 1.0, 31)
+        b["drone"].add(strings(m, BAR * 3.0, m + 9), at(95), 0.36)
+    for q in range(12):
+        heart(95, q, 0.9)
+    for k in range(48):
+        b["viol"].add(string_stac((81, 82)[k // 2 % 2], BEAT * 0.2, k), at(95, k / 4), 0.07 + 0.005 * k)
+    chord("choir", "Eb", 95, BAR * 2.9, 0.22, choir, -12, 120)
+    roll(97, 98, 0.9)
+    riser(96, 98, 1.0, 31)
+    slam(98, "D", 1.1, BAR * 0.8)
+    b["horn"].add(brass(66, BAR * 0.9, 4), at(98), 0.42)
+    b["viol"].add(violin(86, BAR * 0.9, 5), at(98), 0.3)
 
-    # 90,5-93: lo ferma. Poi 93-97: tutto insieme, sempre piu' stretto.
-    slam(90.5, "D", 1.1, BAR * 0.8)
-    b["horn"].add(brass(66, BAR * 0.9, 4), at(90.5), 0.42)
-    b["viol"].add(violin(86, BAR * 0.9, 5), at(90.5), 0.3)
-    gallop(91.5, "Gm", 0.95, True, 1.0)
-    chord("choir", "Gm", 91.5, BAR * 0.98, 0.26, choir, 0, 131)
-    gallop(92.5, "A", 0.8, True, 0.9, True)
-    for bar, name in ((93, "Dm"), (94, "Bb"), (95, "Gm"), (96, "A")):
-        gallop(bar, name, 1.05, True, 1.1)
-        chord("choir", name, bar, BAR * 0.98, 0.32, choir, 0, 140 + bar)
-        chord("choir", name, bar, BAR * 0.98, 0.2, choir, -12, 145 + bar)
-        stabs(bar, name, 0.28, (0.0, 1.0, 2.0, 3.0))
-        slam(bar, name, 0.7 + 0.1 * (bar - 93), 0.6)
-        b["bell"].add(church_bell(50), at(bar), 0.3)
-    lead = [(81, 2), (77, 1), (74, 1), (82, 1.5), (81, 0.5), (77, 1), (74, 1), (79, 2), (82, 1), (86, 1), (85, 1), (81, 1), (85, 1), (88, 1)]
-    tune("horn", horn, 93, lead, 0.45, -12)
-    tune("horn", horn, 93, lead, 0.25, 0, 2)
-    tune("viol", violin, 93, lead, 0.25, 0, 3)
+    # 99-103: di nuovo all'attacco. 103-107: tutto insieme, sempre piu' stretto.
+    for bar, name in zip(range(99, 107), ("Gm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A")):
+        late = bar > 102
+        gallop(bar, name, 1.05 if late else 0.95, True, 1.1 if late else 1.0)
+        chord("choir", name, bar, BAR * 0.98, 0.32 if late else 0.26, choir, 0, 131 + bar)
+        stabs(bar, name, 0.28, (0.0, 1.0, 2.0, 3.0) if late else (0.0, 1.5, 3.0))
+        if late:
+            chord("choir", name, bar, BAR * 0.98, 0.2, choir, -12, 145 + bar)
+            slam(bar, name, 0.7 + 0.1 * (bar - 103), 0.6)
+            b["bell"].add(church_bell(50), at(bar), 0.3)
+    slam(101, "C", 0.8, 0.8)
+    push = [(79, 1.5), (77, 0.5), (74, 1), (79, 1), (82, 1.5), (81, 0.5), (77, 1), (74, 1), (84, 2), (79, 1), (76, 1), (81, 2), (85, 2)]
+    last = [(81, 2), (77, 1), (74, 1), (82, 1.5), (81, 0.5), (77, 1), (74, 1), (79, 2), (82, 1), (86, 1), (85, 1), (81, 1), (85, 1), (88, 1)]
+    tune("horn", horn, 99, push + last, 0.44, -12)
+    tune("horn", horn, 99, push + last, 0.22, 0, 2)
+    tune("viol", violin, 103, last, 0.25, 0, 3)
     for k in range(32):
-        b["drum"].add(snare(k % 2), at(95, k / 4), 0.06 + 0.32 * k / 32)
-    suck(97, 0.6, 1.0)
+        b["drum"].add(snare(k % 2), at(105, k / 4), 0.06 + 0.32 * k / 32)
+    suck(107, 0.6, 1.0)
 
-    # 97: l'ultimo colpo, il nero, il cuore. 98,5: il nome.
-    slam(97, "Dm", 1.15, 0.35)
-    heart(97, 3, 0.9)
-    heart(98, 1, 1.0)
-    suck(98.5, 0.9, 1.0)
-    T = 98.5
+    # 107: l'ultimo colpo, il nero, il cuore. 108: il nome.
+    slam(107, "Dm", 1.15, 0.35)
+    heart(107, 2.4, 0.9)
+    suck(108, 0.55, 1.0)
+    T = 108
     boom(T, 1.15, 3.0)
     b["bell"].add(gong(500), at(T), 0.6)
     b["bell"].add(church_bell(50), at(T), 0.6)
@@ -467,14 +538,14 @@ def finish(args):
 
 def main():
     tracks = score()
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(int(os.environ.get("PROC", "4"))) as pool:
         done = dict(pool.map(finish, [(n, t.x, t.pan, t.low, t.high, t.wet) for n, t in tracks.items()]))
     for n, x in done.items():
         print("%-6s picco %.2f  rms %.3f" % (n, np.abs(x).max(), np.sqrt(np.mean(x ** 2))))
     x = sum(done.values())
-    # Il tempo fermo (battute 31-36): ovattato, come nel gioco; si riapre col colpo.
-    a, z = int(31.02 * BAR * RATE), int(36.0 * BAR * RATE)
-    e = int(37.0 * BAR * RATE)
+    # Il tempo fermo (battute 34,5-38): ovattato, come nel gioco; si riapre col colpo.
+    a, z = int(34.52 * BAR * RATE), int(38.2 * BAR * RATE)
+    e = int(39.0 * BAR * RATE)
     muffled = np.stack([filt(c, "low", 750.0) for c in x])
     m = np.zeros(N)
     m[a:z] = 1.0

@@ -7701,3 +7701,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La partita automatica scrive "RISERVE DELLE LINEE": quanti secondi ogni mostro passa a ogni livello della sua riserva. Calma ed equilibrio del duello misurati, in `docs/DESIGN.md`.
 - **Verificato**: 436 prove, poi rifatte quelle toccate dalle correzioni. Restano rosse le stesse del sesto gruppo, che lo erano già.
 - Da fare: la scheda dei frutti per i sedici mostri degli ultimi quattro gruppi; il giudizio di Davide giocando sui gruppi dal secondo al settimo.
+
+## 2026-12-30 — Il trailer introduttivo, seconda stesura
+
+- Chiesto da Davide: più meccaniche, mosse, passive, mostri e varietà, un po' più svelto, senza ripetizioni. 2 minuti e 59, 142 inquadrature (prima 83), tutte diverse.
+- Nuovi: la galleria dei 36 mostri coi nomi, venti mosse, quattro passive spiegate mentre succedono, sei luoghi, tre duelli con squadre diverse. Musica rifatta a 150 battiti.
+- Nessun file del gioco è cambiato: copioni, musica e tagli in `docs/bozze/trailer/`.
+- Da fare: il giudizio di Davide. Il nome Providence nel titolo di `docs/DESIGN.md` aspetta il suo sì.

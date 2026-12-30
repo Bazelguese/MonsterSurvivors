@@ -13,6 +13,7 @@ var _show_ui: bool = false
 var _what: String = ""
 var _hidden: Array[String] = ["EliteBars", "MonsterBars", "TargetMarks", "HitEffects"]
 var _alone: bool = false
+var _hud_on: bool = false
 var _solo: int = -1
 var _mark: Vector2 = Vector2.INF
 var _bnd: int = 900
@@ -99,7 +100,7 @@ func _opt(n: String, d: String) -> String:
 
 
 func _process(delta: float) -> void:
-	if not _show_ui and not _what in ["play", "gait", "deal", "first", "react", "focus2"]:
+	if not _show_ui and not _what in ["play", "gait", "deal", "first", "react", "focus2"] and not _hud_on:
 		for one: Node in _game.get_children():
 			if one is CanvasLayer and not KEEP.has(String(one.name)) and not (_what in ["focus", "focus2", "allout", "react"] and String(one.name) in FOCUS_UI):
 				(one as CanvasLayer).visible = false
@@ -121,8 +122,7 @@ func _process(delta: float) -> void:
 				_squad._views[k].visible = false
 	if _solo >= 0:
 		for k: int in _squad._views.size():
-			if k != _solo:
-				_squad._views[k].visible = false
+			_squad._views[k].visible = k == _solo or ("," + _opt("mates", "")).contains(",%d:" % k)
 	if _view_.is_valid():
 		var a: Array = _view_.call(_tt)
 		_rig.on_directed(a[0], a[1], a[2], a[3], a[4], a[5] if a.size() > 5 else 0.0)
@@ -159,11 +159,14 @@ func _run() -> void:
 		await take_first()
 		get_tree().quit()
 		return
-	var keys: Array[Key] = [KEY_X]
-	for c: String in _opt("squad", "1256"):
-		keys.append((KEY_0 + int(c)) as Key)
-	for code: Key in keys + ([KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]):
-		await _key(code)
+	if not _opt("team", "").is_empty():
+		_pick_team()
+	else:
+		var keys: Array[Key] = [KEY_X]
+		for c: String in _opt("squad", "1256"):
+			keys.append((KEY_0 + int(c)) as Key)
+		for code: Key in keys + ([KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]):
+			await _key(code)
 	await _frames(8)
 	_config = _war.config
 	_war.process_mode = Node.PROCESS_MODE_DISABLED
@@ -866,3 +869,302 @@ func take_storm() -> void:
 	_tt = 0.0
 	_storm._next = 0.1
 	await roll(5.0)
+
+
+# --- Il trailer rifatto (la seconda versione) -----------------------------------------------------
+
+# Una squadra qualunque, coi nomi dei file: --team=ghepardo,rana --passives=testimone,- --class=0|1|2
+func _pick_team() -> void:
+	var select: ZonesSquadSelect = $Main/SquadSelect as ZonesSquadSelect
+	var team: Array[MonsterData] = []
+	var passives: Array[PassiveData] = []
+	var moves: Array = []
+	var asked: PackedStringArray = _opt("passives", "").split(",")
+	var names: PackedStringArray = _opt("team", "").split(",")
+	for k: int in names.size():
+		var one: MonsterData = load("res://data/monsters/%s.tres" % names[k]) as MonsterData
+		team.append(one)
+		var path: String = "res://data/passives/%s.tres" % (asked[k] if k < asked.size() else "-")
+		passives.append(load(path) as PassiveData if ResourceLoader.exists(path) else null)
+		moves.append(one.first_start_moves(2))
+	select._picked_class = int(_opt("class", "1"))
+	select.on_squad_ready(team, passives, moves)
+	select.visible = false
+
+
+func _wipe() -> void:
+	for n: int in range(950, _bnd + 1):
+		_horde.on_band_ordered(n, false)
+	_horde._count = 0
+
+
+# Una mossa dietro l'altra, ognuna col suo mostro davanti e la telecamera bassa accanto a lui.
+# --list=chi:mossa:distanza:verso:lato:quanto lontano,...
+func take_moves() -> void:
+	var c: Vector2 = spot()
+	_disarm()
+	_hidden = ["EliteBars", "MonsterBars", "TargetMarks"]
+	if _opt("numbers", "0") == "0":
+		_hidden.append("HitEffects")
+	_landings()
+	var k: int = 0
+	for word: String in _opt("list", "").split(",", false):
+		var p: PackedStringArray = word.split(":")
+		var who: int = int(p[0])
+		var reach: float = float(p[2])
+		var way: Vector2 = Vector2.UP.rotated(deg_to_rad(float(p[3])))
+		var side: float = float(p[4])
+		var far: float = float(p[5])
+		var at: Vector2 = c
+		var up: float = float(p[6]) if p.size() > 6 else 1.0
+		_wipe()
+		await _put(at - way * 5.0 + way.orthogonal() * 3.0 * signf(side))
+		var slot: int = -1
+		teach(who, p[1])
+		await _frames(2)
+		for j: int in _squad._techniques.size():
+			if _squad._technique_owner[j] == who and _squad._techniques[j].source_file().resource_path.ends_with(p[1] + ".tres"):
+				slot = j
+		var live: TechniqueData = _squad._techniques[slot]
+		_solo = who if _opt("solo", "1") == "1" else -1
+		_place_them(who, at)
+		var mark: String = p[7] if p.size() > 7 else ""
+		var bush: Vector2 = Vector2.INF
+		if not _opt("bush", "").is_empty():
+			bush = at + way * float(_opt("bush", "5"))
+			($Main/CombatSystem as CombatSystem)._place_trap(bush, 1.0, load("res://data/moves/signatures/bear_trap.tres") as TechniqueData, AttackInfo.new(1.0, load("res://data/types/earth.tres") as TypeData, false))
+		band(at, sector(int(_opt("many", "60")), way, 150.0, 2.4, maxf(reach + 5.0, 8.5)), false, 0.35)
+		for i: int in _horde._count:
+			if i % 3 != 0:
+				_horde._hp[i] = 3.0
+			if _horde._pos[i].distance_to(at) < 1.9:
+				_horde._pos[i] = at + at.direction_to(_horde._pos[i]) * 2.1
+		if not mark.is_empty():
+			var type: TypeData = load("res://data/types/%s.tres" % mark) as TypeData
+			for i: int in _horde._count:
+				_horde._mark[i] = 0
+				_horde._set_mark(i, _horde._type_index[type], 1.0, 1.0, 1, true)
+				_horde._hp[i] = 60.0
+		_view_ = func(t: float) -> Array:
+			var turn: float = side + ease_(-7.0, 7.0, t, 1.6) * signf(side)
+			return [g(at + way * reach * 0.4, up), float(_opt("tilt", "12")), toward(way) + turn, ease_(far * 1.06, far * 0.94, t, 1.6), 38.0, float(_opt("roll", "0")) * signf(side)]
+		($Main/Moor as Node).call("on_grass_parted", at, -way.rotated(deg_to_rad(side * -1.0)), far, 1.0)
+		for n: int in 14:
+			_place_them(who, at)
+			await _frames(1)
+		_tt = 0.0
+		var from: int = Engine.get_process_frames()
+		_film_for.call_deferred(int(_opt("frames", "96")))
+		for n: int in int(_opt("pre", "10")):
+			await _frames(1)
+			_place_them(who, at)
+		_squad._held[who] = 0
+		_squad._cooldown_left[slot] = 0.0
+		_squad._launch_timer = 0.0
+		if not _squad._gauges == null and _squad.monsters[who].gauge != null:
+			_squad._gauges._put(who, _squad._gauges.maximum(who))
+		var a: Vector2 = at
+		var b: Vector2 = at
+		match live.shape:
+			TechniqueData.Shape.CIRCLE:
+				a = at + way * reach
+				b = a
+			TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
+				b = at + way * maxf(live.attack_range, 1.0)
+		for mate: String in _opt("mates", "").split(",", false):
+			_squad._held[int(mate.get_slice(":", 0))] = 0
+		_squad.on_technique_confirmed(slot, a, b)
+		print("MOSSA ", p[1], " ", live.display_name, " ", _squad.monsters[who].name_at(_squad._stages[who] if &"_stages" in _squad else 0), " ", Engine.get_process_frames(), " coda ", _squad._queue_slots.size())
+		while Engine.get_process_frames() < from + int(_opt("frames", "96")) + 3:
+			await get_tree().process_frame
+			if live.effect != TechniqueData.Effect.CHAIN and _squad._dashing[who] == 0 and _opt("mates", "").is_empty() and _opt("free", "0") == "0":
+				_squad._world_positions[who] = at
+				_squad._hold_position[who] = at
+				_squad._held[who] = 1
+		print("TAGLIO %02d_%s %d %d" % [k, p[1].get_file(), from + 2, from + int(_opt("frames", "96"))])
+		for n: int in 240:
+			if _squad._queue_slots.is_empty() and not _time._burst_lock:
+				break
+			await get_tree().process_frame
+		k += 1
+
+
+func _place_them(who: int, at: Vector2) -> void:
+	for j: int in _squad._world_positions.size():
+		var here: Vector2 = at if j == who else at + Vector2(-60.0, -60.0 + j * 3.0)
+		for mate: String in _opt("mates", "").split(",", false):
+			if int(mate.get_slice(":", 0)) == j:
+				here = at + Vector2(float(mate.get_slice(":", 1)), float(mate.get_slice(":", 2)))
+		_squad._world_positions[j] = here
+		_squad._hold_position[j] = here
+		_squad._held[j] = 1
+		_squad._attack_timer[j] = 99.0
+
+
+func _film_for(count: int) -> void:
+	if _pics.is_empty():
+		RenderingServer.render_loop_enabled = true
+		for n: int in count:
+			await get_tree().process_frame
+		RenderingServer.render_loop_enabled = false
+		return
+	for n: int in count:
+		if n % _step_ == _step_ / 2:
+			RenderingServer.render_loop_enabled = true
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/%s_%03d.jpg" % [_pics, _opt("as", _what), _nn], 0.85)
+			_nn += 1
+			RenderingServer.render_loop_enabled = false
+		await get_tree().process_frame
+
+
+# Gli élite, dal basso, che vengono avanti in fila: --lines=falena,leone,rana (i nomi dei file: <linea>_elite)
+func take_elites() -> void:
+	var c: Vector2 = spot()
+	var way: Vector2 = Vector2.UP.rotated(deg_to_rad(float(_opt("way", "0"))))
+	await _put(c + way * -float(_opt("near", "7")))
+	_disarm()
+	_solo = 99
+	($Main/EliteAttacks as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	var names: PackedStringArray = _opt("lines", "falena,leone,rana").split(",")
+	var ids: Array[int] = []
+	for k: int in names.size():
+		var kind: EnemyData = null
+		for one: EnemyData in _horde.enemy_types:
+			if one.elite and one.resource_path.get_file() == "%s_elite.tres" % names[k]:
+				kind = one
+		if kind == null:
+			print("MANCA ", names[k])
+			continue
+		_horde.on_elite_requested(kind)
+		_horde._pos[_horde._count - 1] = c + way * (3.0 + absf(k - 1) * 1.6) + way.orthogonal() * (k - (names.size() - 1) * 0.5) * float(_opt("gap", "3.4"))
+		ids.append(_horde._elite_id[_horde._count - 1])
+	band(c, sector(240, way, 130.0, 9.0, 24.0), true, 0.3)
+	_view_ = func(t: float) -> Array:
+		return [g(c + way * 1.5, 1.5), float(_opt("tilt", "5")), toward(way) + ease_(-9.0, 9.0, t, 4.0), ease_(9.5, 7.5, t, 4.0), 40.0, 2.0]
+	await _frames(int(_opt("wait", "50")))
+	_tt = 0.0
+	await roll(float(_opt("secs", "3")))
+
+
+# Nessuno resta indietro: la formica trascina dal domatore il compagno a terra.
+var _seen_at: Vector2 = Vector2.INF
+
+func take_drag() -> void:
+	var c: Vector2 = spot()
+	await _put(c)
+	_disarm()
+	var far: Vector2 = c + Vector2(float(_opt("away", "6.5")), 1.0)
+	($Main/Moor as Node).call("on_grass_parted", c, Vector2.DOWN, 9.0, 1.0)
+	band(c, sector(160, Vector2.UP, 190.0, 7.5, 16.0), false, 0.3)
+	for k: int in _squad._world_positions.size():
+		_squad._world_positions[k] = [c + Vector2(1.6, 0.6), far, c + Vector2(-1.8, 0.4)][k % 3]
+		_squad._hold_position[k] = _squad._world_positions[k]
+		_squad._attack_timer[k] = 99.0
+		_squad._held[k] = 1
+	_view_ = func(t: float) -> Array:
+		var mid: Vector2 = (_squad._down_at[1] if _squad._down_at[1] != Vector2.ZERO else far).lerp(c, 0.22)
+		_seen_at = mid if _seen_at == Vector2.INF else _seen_at.lerp(mid, 0.12)
+		return [g(_seen_at, 0.8), float(_opt("tilt", "9")), ease_(-22.0, 12.0, t, 3.0), ease_(6.6, 5.6, t, 3.0), 38.0]
+	await _frames(10)
+	_squad.on_monster_knocked_out(1)
+	await _frames(int(_opt("wait", "10")))
+	_tt = 0.0
+	await roll(float(_opt("secs", "4")))
+
+
+# Salta su!: un elite sta per schiacciare un compagno, il pipistrello lo afferra e lo porta via.
+func take_save() -> void:
+	var c: Vector2 = spot()
+	await _put(c + Vector2(-3.0, 7.0))
+	_disarm()
+	($Main/Moor as Node).call("on_grass_parted", c, Vector2.DOWN, 8.0, 1.0)
+	var attacks: EliteAttacks = $Main/EliteAttacks
+	var kind: EnemyData = null
+	for one: EnemyData in _horde.enemy_types:
+		if one.elite and one.resource_path.get_file() == "%s_elite.tres" % _opt("line", "elefante"):
+			kind = one
+	_horde.on_elite_requested(kind)
+	_horde._pos[_horde._count - 1] = c + Vector2(4.4, -0.8)
+	var id: int = _horde._elite_id[_horde._count - 1]
+	band(c, sector(150, Vector2.UP, 170.0, 9.0, 18.0), false, 0.3)
+	_place_at([c + Vector2(-2.6, 0.9), c])
+	_view_ = func(t: float) -> Array:
+		return [g(c + Vector2(1.0, 0.2), 1.0), float(_opt("tilt", "13")), ease_(-12.0, 4.0, t, 3.0), ease_(9.4, 8.2, t, 3.0), 38.0]
+	for n: int in 45:
+		_place_at([c + Vector2(-2.6, 0.9), c])
+		_horde._pos[_index(id)] = c + Vector2(4.4, -0.8)
+		await _frames(1)
+	attacks._elites[id]["cooldown"] = INF
+	_tt = 0.0
+	_roll_on()
+	for n: int in 20:
+		_horde._pos[_index(id)] = c + Vector2(4.4, -0.8)
+		await _frames(1)
+	var state: Dictionary = attacks._elites[id]
+	state["attack"] = 0
+	state["technique"] = load("res://data/moves/earth/ground_pound.tres")
+	state["dealt"] = 1.0
+	state["shape"] = TechniqueData.Shape.CIRCLE
+	state["a"] = PackedVector2Array([c])
+	state["b"] = PackedVector2Array([c])
+	state["size"] = 2.4
+	state["left"] = 1.0
+	print("COLPO ", Engine.get_process_frames() + 60)
+	attacks.attack_telegraphed.emit(0, id, state["technique"], state["shape"], state["a"], state["b"], state["size"], 1.0)
+	for n: int in 132:
+		_horde._pos[_index(id)] = c + Vector2(4.4, -0.8)
+		if state["left"] > float(_opt("until", "0.3")) and n < 58:
+			_place_at([c + Vector2(-2.6, 0.9), c])
+		elif n > 70:
+			for k: int in 2:
+				_squad._hold_position[k] = _squad._world_positions[k]
+				_squad._held[k] = 1
+		await _frames(1)
+	_roll_off()
+
+
+func _place_at(spots: Array) -> void:
+	for k: int in _squad._world_positions.size():
+		_squad._world_positions[k] = spots[k % spots.size()]
+		_squad._hold_position[k] = _squad._world_positions[k]
+		_squad._attack_timer[k] = 99.0
+		_squad._held[k] = 1
+
+
+# I luoghi, uno per volta: la costruzione in mezzo, la folla attorno, lui che ci arriva con la squadra. --list=luogo:da che parte:lontananza:altezza:inclinazione,...
+func take_places() -> void:
+	_disarm()
+	_hidden = ["EliteBars", "MonsterBars", "TargetMarks", "HitEffects"]
+	for word: String in _opt("list", "0,1,2,3,4").split(",", false):
+		var p: PackedStringArray = word.split(":")
+		var place: StrongholdData = _config.strongholds[int(p[0])]
+		var c: Vector2 = place.center
+		var way: Vector2 = Vector2.UP.rotated(deg_to_rad(float(p[1]) if p.size() > 1 else 0.0))
+		var far: float = float(p[2]) if p.size() > 2 else 24.0
+		var up: float = float(p[3]) if p.size() > 3 else 2.4
+		var tilt: float = float(p[4]) if p.size() > 4 else 9.0
+		_wipe()
+		await _put(c - way * far * 0.52)
+		_disarm()
+		band(c, sector(int(_opt("many", "260")), way, 300.0, 6.0, 26.0), false, 0.4)
+		_view_ = func(t: float) -> Array:
+			return [g(c, up), tilt, toward(way) + ease_(-7.0, 9.0, t, 1.6), ease_(far, far * 0.88, t, 1.6), 42.0]
+		go(way)
+		await _frames(46)
+		_tt = 0.0
+		print("TAGLIO %s %d %d %s" % [place.display_name, Engine.get_process_frames() + 2, Engine.get_process_frames() + int(_opt("frames", "66")), place.resource_path.get_file()])
+		if _pics.is_empty():
+			RenderingServer.render_loop_enabled = true
+			await _frames(int(_opt("frames", "66")))
+			RenderingServer.render_loop_enabled = false
+		else:
+			await _frames(30)
+			RenderingServer.render_loop_enabled = true
+			await _frames(2)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/%s_%03d.jpg" % [_pics, _what, _nn], 0.85)
+			_nn += 1
+			RenderingServer.render_loop_enabled = false
+		go(Vector2.ZERO)
