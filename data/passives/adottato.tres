@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Adottato"
+description = "Uscendo lascia un figlio a chi entra: a ogni suo attacco base tira una spina anche lui."
+duel_text = "finché il cactus è in riserva, a ogni azione di chi è entrato si attacca un figlio."
+effect = 123
+bonus = 0.4
+duel_count = 1

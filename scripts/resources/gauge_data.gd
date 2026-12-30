@@ -59,7 +59,18 @@ extends Resource
 ## DECOY: i morsi che la testa finta può ancora prendere al posto del domatore e di chi gli sta entro radius.
 ## Uno ricresce ogni seconds_each; un élite ne vale elite_worth; chi morde si fa weight_damage dell'attacco base e
 ## resta indebolito (diavolo spinoso).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY }
+## CHILDREN: i figli ancora sulla coda. L'attacco base ne lancia uno: resta hold_seconds addosso al nemico, lo
+## rallenta di weight_slow e punge chi gli sta entro radius (weight_damage dell'attacco base), poi torna rotolando
+## (cactus).
+## WAKES: le scie di vento in campo, larghe radius; durano hold_seconds e chi c'è dentro è spinto a roll unità al
+## secondo; i mostri della squadra lì attaccano haste_each più in fretta. Dove due si incrociano nasce un vortice di
+## raggio reach, per seconds_each secondi (calamaro volante).
+## WIRES: i fili fra lui e i mostri che hanno usato una mossa, larghi radius; oltre reach si spezzano (rana
+## pescatrice).
+## FILINGS: la limatura sulle piastre, una per nemico messo a nudo (elite_worth se è un élite): ognuna gli toglie
+## guard_each del danno, a terra la perde tutta. Nudo: dopo radii[stadio] leccate, per_elite per un élite; perde le
+## resistenze e prende crowd_damage in più (chitone).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""

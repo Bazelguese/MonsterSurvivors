@@ -65,6 +65,10 @@ VALUES = {
     "Canocchia": ("ATTACK_SPEED", [65, 70, 75, 45, 40, 15, 30, 55, 65, 40]),
     "Casuario": ("REACH", [70, 35, 45, 45, 45, 75, 60, 60, 45, 20]),
     "Diavolo spinoso": ("MAGIC_DEFENSE", [35, 60, 25, 50, 50, 25, 25, 85, 80, 65]),
+    "Cactus": ("COOLDOWN", [50, 65, 35, 45, 60, 70, 20, 75, 55, 25]),
+    "Calamaro volante": ("AREA", [60, 50, 60, 40, 65, 40, 95, 30, 20, 40]),
+    "Rana pescatrice": ("AFFINITY", [55, 80, 30, 55, 55, 70, 25, 50, 35, 45]),
+    "Chitone": ("ATTACK_SPEED", [60, 55, 65, 35, 35, 15, 35, 70, 95, 35]),
 }
 
 # I mostri che sono nel gioco: il loro file in data/monsters.
@@ -109,11 +113,16 @@ IN_GAME = {
     "Canocchia": "canocchia",
     "Casuario": "casuario",
     "Diavolo spinoso": "diavolo",
+    "Cactus": "cactus",
+    "Calamaro volante": "calamaro",
+    "Rana pescatrice": "rana_pescatrice",
+    "Chitone": "chitone",
 }
 
 # Che statistica allena ogni mossa, per nome.
 TRAINS = {
     "POWER": [
+        "Chip off the Old Block", "Bigger Fish to Fry", "Get the Ball Rolling",
         "Punch-Drunk", "No Stone Unturned", "Heads or Tails",
         "Chomp", "Pinpoint", "Head-On", "Assalto", "Powder Keg", "Boulder Toss", "Downdraft", "Skybolt",
         "Coup de Grâce", "Grave Burst", "Wither", "Flèche", "Unfurl", "Heartpiercer", "Clamp Down", "Ravage",
@@ -122,6 +131,7 @@ TRAINS = {
         "Cutting Edge", "Nectar Theft", "Shrapnel",
     ],
     "AFFINITY": [
+        "Hook, Line and Sinker", "Scratch the Surface",
         "Face the Music", "Burst Your Bubble", "Thorn in the Side",
         "Rend", "Stuzzica", "Hot Breath", "Fan the Flames", "Sea Spray", "Ripple", "Tremor", "Spore Burst",
         "Sirocco", "Ball Lightning", "Can Opener", "Miasma", "Contagion", "Third Eye", "Doomlight",
@@ -138,6 +148,7 @@ TRAINS = {
         "Deep Breath", "Pass the Torch",
     ],
     "AREA": [
+        "Family Ties", "Perfect Storm",
         "Tail Sweep", "Buca", "Lava Flow", "Wildfire", "Downpour", "Upheaval", "Bramble Patch", "Puffball",
         "Dust Devil", "Static Pulse", "Caltrops", "Blight", "Maelstrom", "Frond Fan", "Blow a Fuse",
         "Fire Lily", "Khamsin", "Glass Quake", "Lodestone", "Corona Dash", "Memory Lane", "Burnout",
@@ -149,6 +160,7 @@ TRAINS = {
         "Coil Shot", "Snout Shot",
     ],
     "MOVE_SPEED": [
+        "Fly-by-Night",
         "Ringside",
         "Wing Buffet", "Battering Ram", "Grapple", "Hoist", "Spallata", "Blaze Trail", "Rogue Wave",
         "Ground Pound", "Slipstream", "Flash Step", "Bayonet Charge", "Undermine", "Heatseeker",

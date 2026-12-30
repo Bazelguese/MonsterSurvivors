@@ -23,6 +23,7 @@ const LINES: Dictionary[String, Array] = {
 	"cuculo": ["prowl", "cast", "cast"], "martin": ["prowl", "cast", "leap"], "istrice": ["prowl", "cast", "cast"], "lucciola": ["prowl", "cast", "cast"],
 	"ghepardo": ["prowl", "leap", "cast"], "rana": ["run", "cast", "cast"], "gipeto": ["prowl", "cast", "cast"], "bruco": ["run", "cast", "leap"],
 	"grillo": ["prowl", "cast", "cast"], "canocchia": ["prowl", "cast", "cast"], "casuario": ["prowl", "cast", "cast"], "diavolo": ["prowl", "cast", "cast"],
+	"cactus": ["prowl", "cast", "cast"], "calamaro": ["prowl", "cast", "cast"], "rana_pescatrice": ["prowl", "cast", "cast"], "chitone": ["prowl", "cast", "cast"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Messa a terra"
+description = "Il colpo di un élite su chi è al filo si divide fra tutti quelli al filo."
+duel_text = "il primo colpo del turno su un mostro si divide fra tutti quelli in piedi."
+effect = 129

@@ -122,7 +122,7 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## chase_last alla fine. Se cade, passa al più grosso entro chase_reach e riparte piano (Hot Pursuit).
 ## BONES: ogni trofeo di chi la usa diventa un osso che ferma un colpo intero, per duration secondi al
 ## massimo: bones_tamer al domatore, poi uno a testa ai mostri più feriti (Bare Bones).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES }
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
@@ -135,7 +135,8 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## DAZZLED: prima gli abbagliati, anche lontani, poi i più vicini a chi la usa entro radius (Lights Out).
 ## COCOONED: chi è chiuso in un bozzolo, ovunque sia (Cutting Edge).
 ## BUBBLED: chi ha addosso almeno una bolla, ovunque sia (Burst Your Bubble).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED, COCOONED, BUBBLED }
+## BEARING: chi ha addosso un figlio del cactus, ovunque sia (Chip off the Old Block).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED, COCOONED, BUBBLED, BEARING }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -1393,6 +1394,21 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var thorn_reach: float = 0.0
 ## Heads or Tails: mentre brucia la miccia, i nemici entro tanto da chi la usa corrono da lui.
 @export var lure_radius: float = 0.0
+## Fly-by-Night: la scia che lascia è nera, larga tante volte e dura tanti secondi; chi c'è dentro non vede.
+@export var dark_wake_seconds: float = 0.0
+@export var dark_wake_width: float = 1.0
+## Hook, Line and Sinker: per tanti secondi un filo va anche al nemico preso, che guarda solo l'esca; quando cade
+## il filo salta al più grosso entro hook_reach.
+@export var hook_seconds: float = 0.0
+@export var hook_reach: float = 0.0
+## Bigger Fish to Fry: i fili frustano verso il bersaglio e gli portano vicino chi trovano; per ognuno il morso fa
+## tanto di più, e se il bersaglio cade ne morde uno più grosso, entro tanto, una volta sola.
+@export var wire_bonus: float = 0.0
+@export var next_bite_reach: float = 0.0
+## Scratch the Surface: quante scaglie gratta via a chi prende.
+@export var scrapes: int = 0
+## Get the Ball Rolling: ogni rimbalzo va al nemico nudo più vicino, entro tanto.
+@export var roll_reach: float = 0.0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 

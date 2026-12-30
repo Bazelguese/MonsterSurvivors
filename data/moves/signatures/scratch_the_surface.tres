@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/scratch_the_surface.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/opener.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 2
+trains = 9
+display_name = "Scratch the Surface"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 2
+attack_range = 5.0
+angle_degrees = 120.0
+damage = 4.0
+cooldown = 9.0
+armor_break_bonus = 0.25
+armor_break_seconds = 6.0
+scrapes = 2
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -17,7 +17,7 @@ MOVES = os.path.join(ROOT, "data", "moves")
 
 # Nello stesso ordine di TechniqueData.skeletons: ogni riga è un bit.
 SKELETONS = {
-    "Colpo": """face_the_music punch_drunk burst_your_bubble no_stone_unturned heads_or_tails hot_pursuit burnout eye_of_the_storm bone_to_pick cutting_edge empty_nest deep_dive pins_and_needles bolt_from_the_blue lights_out memory_lane hot_air rekindle crunch_time pinpoint snout_shot shedding_bolt hair_trigger spare_gill talon_drop ballast_drop assalto head_on hothead lions_tooth buried_bolt glass_quake backlash ball_lightning battering_ram bayonet_charge bloodletting
+    "Colpo": """chip_off_the_old_block perfect_storm hook_line_and_sinker bigger_fish_to_fry get_the_ball_rolling face_the_music punch_drunk burst_your_bubble no_stone_unturned heads_or_tails hot_pursuit burnout eye_of_the_storm bone_to_pick cutting_edge empty_nest deep_dive pins_and_needles bolt_from_the_blue lights_out memory_lane hot_air rekindle crunch_time pinpoint snout_shot shedding_bolt hair_trigger spare_gill talon_drop ballast_drop assalto head_on hothead lions_tooth buried_bolt glass_quake backlash ball_lightning battering_ram bayonet_charge bloodletting
         blow_a_fuse boulder_toss can_opener chomp clamp_down contagion coil_shot coup_de_grace
         crystal_shower downdraft eye_beam fault_line feast feather_dart flame_lance flare
         flash_flood flash_step fleche flotsam flurry fire_lily forked_lightning frond_fan grave_burst
@@ -26,14 +26,14 @@ SKELETONS = {
         ripple rogue_wave shrapnel sirocco skybolt slipstream spore_burst stampede
         static_pulse tail_sweep taproot thorn_volley tide_cannon tremor undermine unfurl upheaval
         water_jet whetstone whiplash wind_shear wither""",
-    "Disturbo": """ringside face_the_music punch_drunk break_new_ground thorn_in_the_side hot_pursuit burnout bone_to_pick all_wrapped_up big_mouth hall_of_mirrors pins_and_needles bolt_from_the_blue spotlight lights_out clay_cast memory_lane puff_up hot_air rekindle full_bloom snout_shot drifting_garden velvet_rub shedding_bolt hair_trigger updraft_glide frill_fright spare_gill gill_tide talon_drop grim_visage ballast_drop lodestone shriek hothead hardheaded make_a_wish lions_tooth peekaboo last_laugh buried_bolt glass_quake backdraft ball_lightning can_opener coil_shot contagion crosswind doomlight fire_lily evil_eye fan_the_flames
+    "Disturbo": """family_ties perfect_storm fly_by_night hook_line_and_sinker scratch_the_surface ringside face_the_music punch_drunk break_new_ground thorn_in_the_side hot_pursuit burnout bone_to_pick all_wrapped_up big_mouth hall_of_mirrors pins_and_needles bolt_from_the_blue spotlight lights_out clay_cast memory_lane puff_up hot_air rekindle full_bloom snout_shot drifting_garden velvet_rub shedding_bolt hair_trigger updraft_glide frill_fright spare_gill gill_tide talon_drop grim_visage ballast_drop lodestone shriek hothead hardheaded make_a_wish lions_tooth peekaboo last_laugh buried_bolt glass_quake backdraft ball_lightning can_opener coil_shot contagion crosswind doomlight fire_lily evil_eye fan_the_flames
         full_throttle pile_driver gatekeeper harbinger hot_breath khamsin latch_on miasma ravage scapegoat sea_spray sirocco spore_burst stuzzica
         tangle third_eye tide_cannon transfix tremor upheaval""",
     "Potenziamento": """deep_breath follow_the_leader bloodlust full_throttle incoraggia jump_start nectar_theft overclock pass_the_torch quick_charge
         second_wind stampede whetstone wing_frenzy""",
     "Cura": """full_bloom bloodletting ebb_tide feast hot_spring jump_start lecca_ferite mud_pack taproot""",
     "Difesa": """bare_bones hardheaded backlash bodyguard bubble_guard crosswind hedgehog ironclad mud_pack rampart riparo scapegoat""",
-    "Movimento": """heads_or_tails eye_of_the_storm empty_nest puff_up hoist updraft_glide frill_fright corona_dash lodestone backdraft battering_ram bayonet_charge flash_step fleche flotsam grapple
+    "Movimento": """fly_by_night get_the_ball_rolling heads_or_tails eye_of_the_storm empty_nest puff_up hoist updraft_glide frill_fright corona_dash lodestone backdraft battering_ram bayonet_charge flash_step fleche flotsam grapple
         ground_pound heatseeker hit_and_run maelstrom riposte rogue_wave slipstream spallata undermine
         unfurl wing_buffet""",
     "Campo": """break_new_ground cutting_edge hall_of_mirrors drifting_garden corona_dash last_laugh bear_trap blaze_trail blight bramble_patch buca caltrops downpour dust_devil

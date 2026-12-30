@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MonsterValues" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_values.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nature = 9
+power = 55
+affinity = 80
+attack_speed = 30
+cooldown = 55
+area = 55
+reach = 70
+movement = 25
+life = 50
+defense = 35
+magic_defense = 45
