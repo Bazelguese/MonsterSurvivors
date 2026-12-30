@@ -53,7 +53,8 @@ def clips(r, recipe):
         full = lambda v: np.clip(v, 0.0, 1.0)      # oltre l'aperto (sotto zero) resta com'e'
         late = lambda v: np.clip((v - 0.3) / 0.5, 0.0, 1.0)
         grown = {f"{n}_lungo": part(lambda v, k=k: k * full(v)) for n, (_, _, k) in BUD.items()}
-        grown.update({f"{n}_largo": part(lambda v: -0.2 * late(v)) for n in BUD})
+        # A meta' strada i petali si allargano: allungandosi diventano magri, e in mezzo si aprirebbe un varco che taglia il fiore in due.
+        grown.update({f"{n}_largo": part(lambda v, k=k: 0.4 * k * full(v) + 0.42 * np.sin(np.pi * full(v)) - (0.2 + 0.4 * k) * late(v)) for n, (_, _, k) in BUD.items()})
         grown.update({f"{n}_x": part(lambda v, k=k: k * full(v)) for n, (k, _, _) in BUD.items() if k})
         return {**petals(part(lambda v: min(v / 0.85, 1.02)), lag), **grown, "heart_lungo": part(lambda v: -0.985 * late(v)), "heart_largo": part(lambda v: -0.985 * EVEN * late(v)), "flower_y": part(lambda v: -7.0 * full(v))}
 

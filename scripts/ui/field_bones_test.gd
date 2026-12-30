@@ -507,6 +507,8 @@ func _alone() -> void:
 	_squad.config = _squad.config.duplicate() as SquadConfig
 	_held_behavior = _squad.monsters[WHO].stages[_stage].behavior
 	_squad.monsters[WHO].stages[_stage].behavior = MonsterData.Behavior.GUARD
+	# Un balzo cominciato col comportamento di prima non lo finirebbe più nessuno (il lemure): resterebbe in aria.
+	_squad._cancel_sit_leap(WHO)
 
 
 var _held_behavior: MonsterData.Behavior

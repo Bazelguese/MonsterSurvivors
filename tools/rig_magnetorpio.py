@@ -36,7 +36,7 @@ BONES = [
     ("mn1", "body", (156, 170), (180, 196)), ("mn2", "mn1", (180, 196), (173, 222)), ("mn3", "mn2", (173, 222), (192, 234)),
     ("hn1", "hips", (178, 160), (206, 180)), ("hn2", "hn1", (206, 180), (203, 206)), ("hn3", "hn2", (203, 206), (222, 218)),
 ]
-LEGS = [("fn1", "fn2", "fn3", 1), ("ff1", "ff2", "ff3", -1), ("mn1", "mn2", "mn3", 1), ("hn1", "hn2", "hn3", 1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", 1), ("mn1", "mn2", "mn3", -1), ("hn1", "hn2", "hn3", -1)]
 LOOSE = [("t2", 0.08, 140.0, 11.0), ("t3", 0.12, 120.0, 10.0), ("kn2", 0.1, 150.0, 11.0), ("kf2", 0.1, 150.0, 11.0)]
 
 # I pezzi veri, seguiti lungo il bordo di fuori della loro riga nera: il contorno resta tutto a chi e' davanti.

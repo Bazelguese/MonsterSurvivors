@@ -3,6 +3,7 @@ Attacca calando la coda dall'alto. Si sforna con python3 tools/rig_bake.py lampu
 
 import numpy as np
 
+import rig_knees
 import rig_lemur
 import rig_lemur_lamp
 from rig_core import Part, ellipse, poly_mask, smooth_shape, step
@@ -19,7 +20,7 @@ SPUR = 8.0
 CRUMBS = 6
 TIDY = True
 ROLES = rig_lemur.ROLES
-LEGS = [("hf1", "hf2", "hf3", -1), ("hn1", "hn2", "hn3", -1)]
+LEGS = [("hf1", "hf2", "hf3", 1), ("hn1", "hn2", "hn3", -1)]
 EYES = {"lid_near": (131, 121, 10.0, 12.0), "lid_far": (103, 121, 6.5, 11.5)}
 TAIL = ("t1", "t2", "t3", "t4", "t5", "t6")
 BONES = [
@@ -161,4 +162,4 @@ def clips():
     lying = rig_lemur_lamp.felled(body, [bone[1:] for bone in BONES if bone[0] in TAIL])
     made = rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), waddle(0.36, 50.0, 24.0, 16.0, 0.24, 18.0), lying, droop=-46.0)
     made.update(rig_lemur_lamp.own(body), si_rialza=rig_lemur_lamp.risen(body, lying))
-    return made
+    return rig_knees.lifted(made, BONES, LEGS, ("cade", "si_rialza"), 24.0)

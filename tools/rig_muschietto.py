@@ -1,6 +1,7 @@
 """Ricetta di Muschietto (cervo, stadio 1): il cerbiatto di muschio, tutto testa e gambe sottili, con le corna di muschio che
 gli pesano. Si sforna con python3 tools/rig_bake.py muschietto."""
 
+import rig_knees
 import rig_cut
 import rig_deer
 import rig_deer_fawn
@@ -35,7 +36,7 @@ BONES = [
     ("hn1", "hips", (184, 176), (199, 214)), ("hn2", "hn1", (199, 214), (196, 240)), ("hn3", "hn2", (196, 240), (182, 251)),
     ("hf1", "hips", (162, 188), (171, 213)), ("hf2", "hf1", (171, 213), (166, 227)), ("hf3", "hf2", (166, 227), (156, 235)),
 ]
-LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("ear_near", 0.35, 150.0, 9.0), ("ear_far", 0.3, 150.0, 9.0), ("tail1", 0.3, 170.0, 10.0)]
 
 HORN_FAR = [(39, 42), (39, 34), (47, 29), (44, 22), (49, 16), (60, 15), (65, 13), (67, 5), (76, 5), (84, 0), (93, 6), (93, 14), (91, 26), (85, 30), (90, 36), (88, 43), (80, 47), (76, 52), (77, 59), (70, 63), (64, 63), (62, 54), (56, 50), (46, 46)]
@@ -82,4 +83,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_deer_fawn.clips(Four(BONES, middle=(156, 170)))
+    return rig_knees.lifted(rig_deer_fawn.clips(Four(BONES, middle=(156, 170))), BONES, LEGS, ("cade", "si_rialza"), 4.0)
