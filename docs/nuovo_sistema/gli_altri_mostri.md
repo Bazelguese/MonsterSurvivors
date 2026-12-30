@@ -4,7 +4,7 @@
 
 ## Il piano in una pagina
 
-I ventotto mostri sono tutti nel gioco
+I ventotto mostri sono tutti nel gioco, e quattro degli altri diciotto
 
 28 mostri fatti entrare nel gioco, quattro alla volta. Dal 30 dicembre ci sono tutti.
 
@@ -41,7 +41,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
 - Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo dei 28.
-- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro sono in una pagina da leggere.
+- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro, Grillo lottatore, Canocchia, Casuario e Diavolo spinoso, sono nel gioco dal 30 dicembre: stanno in l’ottavo gruppo. Adesso costruisco i quattro del il nono gruppo. Dopo ne restano 10.
 
 ### Le regole che valgono per tutti
 
@@ -2218,11 +2218,11 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 ## L’ottavo gruppo
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco dal 30 dicembre, nell’orda e nel duello
 
 Grillo lottatore, canocchia, casuario e diavolo spinoso: chi sono, cosa fanno, le firme e le passive.
 
-Questi quattro sono fra i 18 mostri che hai disegnato e che nel gioco non ci sono ancora. A differenza dei 28 di prima non avevano nemmeno una scheda: qui è tutto nuovo, ed è tutto da decidere. I numeri sono un punto di partenza.
+Questi quattro sono i primi dei 18 mostri che hai disegnato dopo i 28 del piano. Non avevano una scheda: qui c’è tutto, com’è adesso nel gioco. I numeri sono un punto di partenza.
 
 Hanno un elemento solo, per tutta la vita, come avevi scelto disegnandoli. Sono il secondo mostro puro di Fuoco, Acqua, Terra e Natura.
 
@@ -2250,7 +2250,7 @@ Sceglie un rivale, il nemico più grosso che ha vicino, e attacca solo quello. Q
 | Quante vittorie tiene | 5. Fra un incontro e l’altro passano almeno 5 secondi |
 | Quando perde | Se il rivale è ancora in piedi dopo 12 secondi, la serie scende di 2. Se va a terra lui, si azzera |
 | Gli élite | L’incontro dura fino a 30 secondi, e vale 2 vittorie |
-| Cosa danno da sole | Ogni vittoria lo fa attaccare un po’ più in fretta |
+| Cosa danno da sole | Ogni vittoria lo fa attaccare il 6% più in fretta |
 | Come la vedi | Dalle fiamme sulle ginocchia: a ogni vittoria sono più alte |
 | Nel duello | 5 tacche, e comincia con una. Ne prende una quando il boss attacca lui e lui resta in piedi, e una quando il boss va a terra |
 
@@ -2277,8 +2277,8 @@ Dallo stadio 3. Colpo e Disturbo. Chiude: vuole il boss spiazzato. Apre le ali e
 
 | | |
 | --- | --- |
-| Nell’orda | Un’onda di fuoco esce dalle ali, larga, davanti a lui. Ferisce e fa bruciare. Ogni vittoria la rende più forte del 25%. Chi resta con poca vita scappa via. La serie non si consuma |
-| Nel duello | Un colpo, più uno per ogni vittoria. Il boss brucia. La serie resta |
+| Nell’orda | Un’onda di fuoco esce dalle ali, larga, davanti a lui. Ferisce e fa bruciare. Ogni vittoria la rende più forte del 25%. Chi resta sotto un terzo circa della vita scappa per 2 secondi e mezzo. La serie non si consuma |
+| Nel duello | Un’onda. Se un compagno ha preparato, una in più per ogni vittoria. Il boss brucia. La serie resta |
 | In difesa | Non si usa |
 | Con chi | Con Fan the Flames di un altro, che fa crescere tutto quel fuoco |
 
@@ -2324,7 +2324,7 @@ Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 75 | 40 | 55 | 40 | 50 | 20 | 75 | 60 | 50 | 35 |
 
-Indole: Velocità di movimento. Cresce sempre, qualunque mossa porti.
+Indole: Velocità di movimento (va addosso al rivale). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2348,7 +2348,7 @@ Il suo pugno è così svelto che l’acqua si apre in una bolla. La bolla resta 
 | Il colore | All’inizio la bolla è d’Acqua. Se quel nemico prende la mossa di un compagno, la bolla diventa del suo elemento, e scoppiando fa male con quello |
 | Chi sta accanto | Si ferisce anche lui, e prende il segno di quel colore |
 | Come lo vedi | Le bolle cambiano colore addosso ai nemici |
-| Nel duello | 5 tacche, e sono le bolle attaccate al boss. Ne mette una a ogni sua azione. A fine giro ne scoppia una da sola |
+| Nel duello | 5 tacche, e sono le bolle attaccate al boss. Ne mette una a ogni sua azione. Quando comincia il turno del boss ne scoppia una, la più vecchia |
 
 #### Attacco base: Gancio
 
@@ -2364,7 +2364,7 @@ Dall’inizio. Colpo e Disturbo. Prepara: boss logorato. Un pugno solo, in piena
 | --- | --- |
 | Nell’orda | Ferisce un nemico, lo rallenta e gli lascia 3 bolle. Per 4 secondi barcolla nella folla, e chi urta prende una bolla anche lui. Un élite rallenta e basta |
 | Nel duello | Un colpo. Il boss è rallentato e prende 2 bolle in più |
-| In difesa | Va incontro al colpo col suo: toglie danno, e lascia una bolla al boss |
+| In difesa | Va incontro al colpo col suo: toglie il 35% del danno, e lascia una bolla al boss |
 | Con chi | Subito dopo usa la mossa di un compagno su quel gruppo: le bolle prendono il suo colore |
 
 ##### Burst Your Bubble (Fine dell’illusione)
@@ -2373,8 +2373,8 @@ Dallo stadio 3. Colpo. Chiude: vuole il boss distratto. Apre il ventaglio, batte
 
 | | |
 | --- | --- |
-| Nell’orda | Scoppiano tutte quelle in campo, dovunque siano. Ognuna ferisce il suo nemico e chi ha accanto, col colore che ha in quel momento. Sullo stesso nemico, dalla seconda in poi vale metà |
-| Nel duello | Un colpo per bolla, ognuno col suo colore. Le bolle finiscono |
+| Nell’orda | Scoppiano tutte quelle in campo, dovunque siano. Se non ce ne sono, non si può lanciare. Ognuna ferisce il suo nemico e chi ha accanto, col colore che ha in quel momento. Sullo stesso nemico, dalla seconda in poi vale metà |
+| Nel duello | Un colpo col colore di una bolla. Se un compagno ha preparato scoppiano tutte, un colpo l’una, e finiscono |
 | In difesa | Non si usa |
 | Con chi | Prima due compagni di elementi diversi su due gruppi diversi: ogni gruppo scoppia con il suo |
 
@@ -2420,7 +2420,7 @@ Il pugno più svelto, e bolle che valgono. Il prezzo: corta e lenta di gambe.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 65 | 70 | 75 | 45 | 40 | 15 | 30 | 55 | 65 | 40 |
 
-Indole: Velocità d’attacco. Cresce sempre, qualunque mossa porti.
+Indole: Velocità d’attacco (un pugno dietro l’altro). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2460,7 +2460,7 @@ Dall’inizio. Campo e Disturbo. Prepara: boss spiazzato. Abbassa la testa e ara
 | --- | --- |
 | Nell’orda | Chi sta sul solco viene buttato di lato e resta sbilanciato: la prossima mossa lo stende. Dietro restano 3 sassi in fila |
 | Nel duello | Il boss perde l’appoggio. Il casuario prende 2 tacche |
-| In difesa | Alza i sassi davanti a chi sta per essere colpito: tolgono danno. Ne prende una sola |
+| In difesa | Alza i sassi davanti a chi sta per essere colpito: tolgono il 45% del danno. Prende una tacca sola |
 | Con chi | Mette sassi dove li vuoi tu. Poi basta un calcio, suo o di chi spinge |
 
 ##### No Stone Unturned (Non lasciare pietra su pietra)
@@ -2470,7 +2470,7 @@ Dallo stadio 3. Colpo. Chiude: vuole il boss logorato. Gira su se stesso, e la m
 | | |
 | --- | --- |
 | Nell’orda | Ogni sasso in campo parte verso il punto che scegli, da dovunque sia, e ferisce chi trova sulla strada. Lo stesso nemico dal secondo sasso in poi prende metà. Chi è sbilanciato va a terra. I sassi restano lì, in un mucchio |
-| Nel duello | Un colpo per tacca, e le spende tutte |
+| Nel duello | Un sasso. Se un compagno ha preparato, uno per tacca, e le spende tutte. Il boss resta sbilanciato |
 | In difesa | Non si usa |
 | Con chi | Conviene averli sparsi attorno al gruppo: arrivano da ogni lato |
 
@@ -2516,7 +2516,7 @@ Colpisce lontano e forte. Il prezzo: lascia poco, e teme gli elementi.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 70 | 35 | 45 | 45 | 45 | 75 | 60 | 60 | 45 | 20 |
 
-Indole: Portata. Cresce sempre, qualunque mossa porti.
+Indole: Portata (i sassi calciati lontano). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2555,9 +2555,9 @@ Dall’inizio. Disturbo. Prepara: boss logorato. Pianta una spina in un nemico. 
 
 | | |
 | --- | --- |
-| Nell’orda | Per 10 secondi quel nemico si ferisce a ogni attacco, e resta indebolito. Quando cade, la spina passa al più grosso vicino. Vale anche per gli élite |
+| Nell’orda | Per 10 secondi quel nemico si ferisce a ogni attacco, e ogni volta resta indebolito per 3 secondi. Quando cade, la spina passa al più grosso vicino. Vale anche per gli élite |
 | Nel duello | Per 2 giri, a ogni attacco il boss si ferisce, anche se colpisce la testa finta. Resta indebolito |
-| In difesa | La pianta mentre arriva il colpo: quello stesso attacco è più debole e fa già male a chi lo dà |
+| In difesa | La pianta mentre arriva il colpo: quello stesso attacco è più debole del 30%, e fa già male a chi lo dà |
 | Con chi | È fatta per chi si fa attaccare: Tartaruga, o il grillo con Ringside |
 
 ##### Heads or Tails (Testa o croce)
@@ -2567,7 +2567,7 @@ Dallo stadio 3. Movimento e Colpo. Chiude: vuole il boss distratto. Prima offre 
 | | |
 | --- | --- |
 | Nell’orda | Il fiore si apre: per 2 secondi i nemici attorno a te corrono tutti lì. Poi fa una capriola e la coda piena di spine gli cala addosso. Più morsi ha già preso la testa finta, più fa male: fino al doppio. Alla fine la testa torna intera |
-| Nel duello | Due colpi. Per ogni tacca che gli manca il secondo è più forte. Poi le riprende tutte |
+| Nel duello | Due colpi. Se un compagno ha preparato, il secondo è più forte del 20% per ogni tacca che manca. Il boss resta indebolito, e le tacche tornano tutte |
 | In difesa | Non si usa |
 | Con chi | Aspetta che la testa sia quasi finita. È quando ti protegge di meno, e quando colpisce di più |
 
@@ -2613,7 +2613,7 @@ Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
 
-Indole: Difesa magica. Cresce sempre, qualunque mossa porti.
+Indole: Difesa magica (la testa finta che regge tutto). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2642,6 +2642,19 @@ Quelle comuni le hanno come tutti. Le altre le ho scelte guardando i disegni e i
 | Casuario e Elefante d’argilla | Tutti e due lasciano cose a terra. Le impronte stanno ferme. I sassi viaggiano, e ogni calcio li sposta |
 | Diavolo e Tartaruga, Cuculo, Lucciola | Loro portano i nemici da un’altra parte. Lui li lascia venire, e prende i morsi al posto tuo |
 
+### Cosa è cambiato rispetto alla pagina che avevi letto
+
+| | |
+| --- | --- |
+| Le bolle di chi cade | Scoppiano lì dov’è caduto, e feriscono i vicini. La pagina non diceva cosa succedeva |
+| La canocchia in riserva | Le sue bolle restano addosso ai nemici, e scoppiano lo stesso |
+| I tre sassi di Break New Ground | Sono tre anche allo stadio 1, dove di solito ne tiene due. Se no il terzo sparirebbe mentre nasce |
+| Senza bolle, senza sassi | Burst Your Bubble e No Stone Unturned nell’orda non si lanciano: la carta è spenta |
+| Le quattro firme che chiudono | Nel duello, se nessun compagno ha preparato, valgono un colpo solo (Heads or Tails due, senza crescere). Bolle e tacche allora non si spendono |
+| Il pugno senza sasso del casuario | È un calcio corto, su un nemico solo |
+| La canocchia allo stadio 2 | Non si cavalca: sta dritta in piedi |
+| Livelli | Powder Keg, Upheaval e Flytrap arrivano al livello 8, ma solo dallo stadio 2 |
+
 ### I nomi
 
 Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi.
@@ -2653,13 +2666,463 @@ Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi
 | Casuario | Raspino, Calciosauro, Elmosauro |
 | Diavolo spinoso | Spinotto, Fiorfinto, Saguardo |
 
-#### I miei dubbi
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 - Se dodici nemici fermi a guardare il grillo rendono l’orda troppo facile.
 - Se le bolle di tanti colori si leggono in mezzo alla folla, o fanno confusione. Se la fanno, coloro solo la prima.
 - Se il diavolo spinoso protegge troppo: è il numero che temo di più. I morsi si cambiano in un attimo.
-- Flurry alla canocchia: la mossa parla di graffi, i suoi sono pugni. Per me va bene, ma va scritto diverso.
 
-### E poi?
+### Quelli che restano
 
-Se la pagina ti va bene scrivo le schede complete delle otto firme e li costruisco. Dopo ne restano 14, che hanno già disegni e movimenti: cactus, calamaro, rana pescatrice e chitone; vespa, planaria, fregata e ragno; megattera, granchio, ratto canguro e serpente; geco e stella canestro.
+I prossimi quattro sono nel il nono gruppo: cactus, calamaro volante, rana pescatrice e chitone. Poi altri 10, che hanno già disegni e movimenti: vespa, planaria, fregata e ragno; megattera, granchio, ratto canguro e serpente; geco e stella canestro.
+
+---
+
+## Il nono gruppo
+
+È una proposta, da decidere insieme. Non è nel gioco
+
+Cactus, calamaro volante, rana pescatrice e chitone: chi sono, cosa fanno, le firme e le passive.
+
+Sono altri quattro dei 18 mostri che hai disegnato dopo i 28. Anche loro non avevano una scheda: qui è tutto nuovo, e lo puoi cambiare. I numeri sono un punto di partenza.
+
+Hanno un elemento solo, per tutta la vita: Natura, Aria, Fulmine e Metallo.
+
+### In breve
+
+| | |
+| --- | --- |
+| Cactus (Natura) | Lancia i suoi figli addosso ai nemici. Poi li chiama, e loro tornano trascinandosi dietro chi hanno preso |
+| Calamaro volante (Aria) | Attraversa il campo da parte a parte, e lascia una scia di vento. Dove due scie si incrociano nasce un vortice |
+| Rana pescatrice (Fulmine) | Tende un filo elettrico fra sé e i tuoi mostri. Chi ci passa in mezzo prende la scossa |
+| Chitone (Metallo) | Gratta via le difese a leccate. Chi resta nudo non resiste più a niente |
+
+Nel duello si aprono a vicenda. Il cactus spiazza il boss per il calamaro e per la rana pescatrice. Loro due lo distraggono per il chitone. Il chitone lo logora per il cactus.
+
+### Cactus
+
+Zona: Perimetro. Da piccolo si gonfia e rotola. Da giovane ha un figlio in punta alla coda, e lo usa come una mazza. Da grande ne ha quattro, e li lancia.
+
+#### La meccanica: i figli
+
+Un figlio lanciato si aggrappa al nemico che trova e se lo tiene: lo rallenta, e punge chi gli passa vicino. Dopo un po’ lo lascia e torna dal genitore rotolando.
+
+| | |
+| --- | --- |
+| Quanti | 1 allo stadio 1, 2 allo stadio 2, 4 allo stadio 3 |
+| Quanto restano | 6 secondi. Se il loro nemico cade, tornano subito |
+| Quando tornano | Rotolano in linea retta verso di lui, e pungono chi trovano |
+| Quando sono tutti fuori | Il cactus mena con la coda, da vicino. Con la coda vuota fa meno male |
+| Gli élite | Pesano troppo per rallentarli. Il figlio resta addosso e punge anche loro |
+| Come lo vedi | Conta i figli sulla coda |
+| Nel duello | 5 tacche, e sono i figli addosso al boss. Se ne attacca uno a ogni azione del cactus. Ognuno toglie un po’ di forza ai suoi colpi. A fine giro uno si stanca e torna a casa |
+
+#### Attacco base: Va’ da papà
+
+Lancia un figlio sul nemico più grosso a portata che non ne ha ancora uno. Danno medio, lento, da lontano. Lascia il segno di Natura.
+
+#### Le firme
+
+##### Family Ties (Legami di famiglia)
+
+Dall’inizio. Disturbo. Prepara: boss spiazzato. Chiama i figli a casa. E loro non mollano la presa.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni figlio torna subito, trascinandosi dietro il suo nemico e chi trova per strada. Finiscono tutti in un mucchio davanti al cactus, indeboliti. Se sono ancora sulla coda, prima li lancia sul gruppo che scegli. Gli élite non si spostano, ma restano rallentati |
+| Nel duello | Il boss viene tirato di lato e perde l’appoggio. Si attacca un figlio in più, e nessuno torna a casa in questo giro |
+| In difesa | Un figlio salta sulla zampa che sta per colpire: il colpo è più debole, e il figlio resta lì |
+| Con chi | Fa il mucchio per chi colpisce ad area. Il mucchio nasce dal cactus: decidi tu dove sta |
+
+##### Chip off the Old Block (Tale padre, tale figlio)
+
+Dallo stadio 3. Colpo. Chiude: vuole il boss logorato. I figli fanno come il padre: si gonfiano, e sparano tutte le spine insieme.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni figlio, dovunque sia, si gonfia e scoppia di spine: ferisce chi lo porta addosso e chi ha vicino. Anche il cactus lo fa, dov’è. Lo stesso nemico dalla seconda volta in poi prende metà. I figli non muoiono: tornano a casa |
+| Nel duello | Un colpo per figlio, più il suo. Poi tornano tutti sulla coda |
+| In difesa | Non si usa |
+| Con chi | Prima lascia che si spargano: quattro scoppi in quattro posti valgono più di quattro nello stesso |
+
+#### Le passive
+
+##### Baby-sitter
+
+Il più bravo resta a casa a guardare chi sta male.
+
+| | |
+| --- | --- |
+| Nell’orda | Un figlio va dal compagno con meno vita e gli resta in spalla. Il primo colpo di un élite su di lui lo prende il figlio, e chi l’ha dato si punge. Torna disponibile dopo 20 secondi |
+| Nel duello | Una volta per turno, se il boss colpisce il compagno con meno vita, il colpo fa un quarto in meno e un figlio gli resta addosso |
+| Come si gioca | Hai un figlio in meno da lanciare. In cambio chi è messo male regge un colpo in più |
+
+##### Mette radici
+
+Dove casca, casca. E lì ricresce.
+
+| | |
+| --- | --- |
+| Nell’orda | Se il nemico che lo porta cade, il figlio non torna: mette radici lì, e per 12 secondi spara spine a chi passa. Poi torna. Family Ties lo sradica prima |
+| Nel duello | Quando il boss va a terra, i figli che ha addosso non si staccano a fine giro finché non si rialza |
+| Come si gioca | Scegli tu se tenerli piantati o richiamarli. Da piantati sono cose sul campo: servono a Thorn Volley e a Taproot |
+
+##### Adottato (nascosta)
+
+Uno dei figli ha deciso che la sua famiglia siete voi.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando il cactus esce, un figlio resta in spalla a chi entra. A ogni suo attacco base tira una spina anche lui, finché il cactus non rientra |
+| Nel duello | Uguale: a ogni azione di chi è entrato, un figlio si attacca al boss |
+| Come si gioca | Lo fai uscire presto, e continua a lavorare dalla riserva |
+
+Dalla realtà: i pezzi della cholla, un cactus del deserto, si staccano e si agganciano a chi passa. Dove cadono possono mettere radici, e nasce una pianta nuova.
+
+#### Valori
+
+Lavora da lontano, e regge. Il prezzo: quasi non si muove, e teme gli elementi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 65 | 35 | 45 | 60 | 70 | 20 | 75 | 55 | 25 |
+
+Indole: Ricarica (i figli che ricrescono). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Attacca 40 figli, o al livello 6 |
+| Stadio 3 | Trascina a casa 60 nemici, o al livello 12 |
+
+### Calamaro volante
+
+Zona: Campo. Da piccolo è una molla. Da giovane dà schiaffi con le ali. Da grande è una falce che passa radente.
+
+#### La meccanica: le scie
+
+Non resta mai da una parte. Si lancia, passa sopra di te, e atterra dall’altro lato. Dove è passato resta una scia di vento. Se una scia ne taglia un’altra, lì nasce un vortice.
+
+| | |
+| --- | --- |
+| Quante scie | 2, poi 3, poi 4. La più vecchia sparisce |
+| Quanto restano | 5 secondi |
+| Dentro una scia | I nemici sono spinti nel verso del vento. I tuoi mostri attaccano un po’ più in fretta |
+| Il vortice | Tira a sé chi ha vicino per 2 secondi e lo ferisce. Uno per incrocio |
+| Come si guida | Passa sempre sopra di te. Se ti muovi tu, cambia la strada, e le scie si incrociano |
+| Gli élite | Non si spostano, ma il vortice li ferisce |
+| Nel duello | 5 tacche, e sono le scie attorno al boss. Una quando agisce lui, una quando due compagni di elemento diverso agiscono uno dopo l’altro. A fine giro ne sparisce una |
+
+#### Attacco base: Traversata
+
+Vola dritto da un lato all’altro del campo, passando sopra di te, e taglia chi trova. Danno medio, colpisce una fila intera. Lascia il segno di Aria.
+
+#### Le firme
+
+##### Fly-by-Night (Vola di notte)
+
+Dall’inizio. Movimento e Disturbo. Prepara: boss distratto. Passa radente dove dici tu, e si lascia dietro una scia nera.
+
+| | |
+| --- | --- |
+| Nell’orda | Vola lungo la linea che scegli e lascia una scia più larga e scura, che dura 8 secondi. Chi ci sta dentro non vede più: non attacca e vaga a caso. Gli élite dentro la scia sono solo rallentati. Vale come una scia, quindi può incrociare le altre |
+| Nel duello | Il boss non ci vede: resta distratto e rallentato. Prende 2 tacche |
+| In difesa | Passa davanti agli occhi del boss mentre colpisce: il colpo è più debole. Ne prende una sola |
+| Con chi | Mettila di traverso alle altre: fai buio e fai anche i vortici |
+
+##### Perfect Storm (La tempesta perfetta)
+
+Dallo stadio 3. Colpo e Disturbo. Chiude: vuole il boss spiazzato. Una virata sola. E tutto il vento del campo si sveglia insieme.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni scia in campo si solleva e ferisce chi ha dentro. Ogni incrocio diventa un vortice grande, che raccoglie e ferisce più forte. Lo stesso nemico dalla seconda volta in poi prende metà. Poi le scie si spengono |
+| Nel duello | Un colpo per scia, e le spende tutte. Se in questo giro hanno già agito due elementi diversi, il primo colpo vale doppio |
+| In difesa | Non si usa |
+| Con chi | Corri a zig-zag prima di lanciarla: più incroci hai fatto, più vortici ti danno |
+
+#### Le passive
+
+##### Vento in poppa
+
+Chi lo segue fa meno fatica.
+
+| | |
+| --- | --- |
+| Nell’orda | La mossa di un compagno lanciata da dentro una scia arriva un terzo più lontano, e spinge chi colpisce nel verso del vento |
+| Nel duello | La mossa di un compagno subito dopo la sua costa meno Focus |
+| Come si gioca | Conta dove stanno i tuoi mostri quando la mossa parte, non solo dove miri |
+
+##### Sparisce nel nero
+
+Quando se ne va, non vedi da che parte.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando esce dal campo, o quando un élite lo colpisce, lascia una nuvola nera: chi c’è dentro per 3 secondi non vede. Una volta ogni 20 secondi |
+| Nel duello | Quando esce, il primo attacco del turno dopo fa un terzo in meno |
+| Come si gioca | Esci apposta in mezzo alla folla, e chi entra trova i nemici che si guardano attorno |
+
+##### In stormo (nascosta)
+
+I calamari non volano mai da soli.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un compagno usa una mossa che lo sposta, il calamaro parte con lui e lascia una scia accanto alla sua strada |
+| Nel duello | Dopo la mossa di un compagno che si sposta prende una tacca |
+| Come si gioca | Con chi salta e scatta sempre, come Furetto, Montone o Scoiattolo volante, il campo si riempie di scie |
+
+Dalla realtà: certi calamari dell’oceano si sparano fuori dall’acqua e planano con pinne e braccia aperte. Lo fanno in gruppo, per una trentina di metri.
+
+#### Valori
+
+Il più svelto dell’aria, taglia file intere. Il prezzo: cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 50 | 60 | 40 | 65 | 40 | 95 | 30 | 20 | 40 |
+
+Indole: Area (le scie che si allargano). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Fa 40 traversate, o al livello 6 |
+| Stadio 3 | Fa nascere 40 vortici, o al livello 12 |
+
+### Rana pescatrice
+
+Zona: Perimetro. Da piccola pesca, e non sa bene cosa. Da giovane ha due esche, con la scossa che passa dall’una all’altra. Da grande ne ha quattro, ed è una tagliola.
+
+#### La meccanica: il filo
+
+Ogni esca è un capo del filo. L’altro capo lo dà a uno dei tuoi mostri. Fra lei e lui passa la corrente, e chi sta in mezzo la prende.
+
+| | |
+| --- | --- |
+| A chi lo dà | All’ultimo mostro che ha usato una mossa. Se non c’è nessuno, a te: a te non fa niente |
+| Quanti fili | 1, poi 2, poi 4. Con quattro collega tutta la squadra |
+| Ogni quanto | La corrente passa a ogni suo attacco |
+| Più è lungo, più prende | Ma oltre 10 passi si spezza. Si riattacca quando tornate vicini |
+| Se la squadra gli sta tutta attorno | Il filo è corto, e prende pochi. Conviene stare larghi |
+| Come lo vedi | Una riga di luce fra loro. Tesa quando sta per rompersi |
+| Nel duello | 5 tacche. Ne prende una per ogni compagno che agisce dopo di lei nello stesso giro, e una quando il boss colpisce qualcuno che è collegato |
+
+#### Attacco base: Scossa
+
+La corrente corre lungo tutti i fili e ferisce chi li tocca. In più dà una scossa al nemico più vicino a lei. Danno basso per nemico, ma ne prende tanti. Lascia il segno di Fulmine.
+
+#### Le firme
+
+##### Hook, Line and Sinker (Abboccare in pieno)
+
+Dall’inizio. Disturbo e Colpo. Prepara: boss distratto. Lancia l’esca. E uno, come sempre, abbocca.
+
+| | |
+| --- | --- |
+| Nell’orda | Aggancia il nemico che scegli: per 6 secondi il filo va anche a lui, e la corrente passa pure di lì. Chi abbocca resta carico e guarda solo l’esca: non va da te. Vale anche per gli élite. Se cade, il filo salta al più grosso vicino |
+| Nel duello | Il boss resta carico e distratto. In questo giro ogni compagno collegato che lo colpisce fa scattare anche una piccola scossa |
+| In difesa | Tira il filo mentre il boss colpisce: il colpo va storto ed è più debole |
+| Con chi | Aggancia uno dall’altra parte dell’orda: il filo la taglia tutta in due |
+
+##### Bigger Fish to Fry (Pesci più grossi da friggere)
+
+Dallo stadio 3. Colpo. Chiude: vuole il boss spiazzato. Tira tutti i fili in un colpo. E chiude la bocca.
+
+| | |
+| --- | --- |
+| Nell’orda | Tutti i fili si staccano dai compagni e frustano verso il bersaglio: feriscono chi trovano per strada e glielo portano vicino. Poi lei morde il bersaglio. Il morso è più forte per ogni filo arrivato. Se cade, ne morde subito uno più grosso, una volta sola |
+| Nel duello | Un colpo per tacca, e le spende tutte. Se il boss era carico, l’ultimo è più forte |
+| In difesa | Non si usa |
+| Con chi | Prima sparpaglia la squadra: i fili arrivano da ogni lato e fanno loro il mucchio |
+
+#### Le passive
+
+##### Presa di corrente
+
+Attaccati, che ti ricarico.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi è collegato al filo da almeno 5 secondi ha la prossima mossa elettrica: chi la prende resta carico |
+| Nel duello | La prossima mossa di un compagno dopo la sua lascia il boss carico |
+| Come si gioca | Con un filo solo ne prepari uno alla volta. Con quattro, tutta la raffica |
+
+##### Corto circuito
+
+Se tocchi un capo, li tocchi tutti.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un élite colpisce un mostro collegato, la scossa gli torna indietro lungo il filo, e parte anche da tutti gli altri capi |
+| Nel duello | Quando il boss colpisce un compagno che in questo giro ha agito dopo di lei, prende una scossa |
+| Come si gioca | In difesa conviene avere tutti collegati, anche chi non attacca |
+
+##### Messa a terra (nascosta)
+
+Il dolore si divide in parti uguali.
+
+| | |
+| --- | --- |
+| Nell’orda | Il colpo di un élite su un mostro collegato si divide fra tutti quelli collegati |
+| Nel duello | Il primo colpo del turno su un mostro si divide fra tutti quelli in piedi |
+| Come si gioca | Protegge chi è fragile, ma se siete tutti feriti rischiate di cadere insieme |
+
+Dalla realtà: la luce della rana pescatrice degli abissi non è sua. La fanno dei batteri che vivono nell’esca: è una squadra, non una sola creatura. Il filo che lega tutti viene da lì. La corrente invece è nostra.
+
+#### Valori
+
+La sua scossa vale tanto, e arriva lontano. Il prezzo: lenta, e da sola prende pochi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 80 | 30 | 55 | 55 | 70 | 25 | 50 | 35 | 45 |
+
+Indole: Affinità (la corrente nel filo). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Il filo prende 150 nemici, o al livello 6 |
+| Stadio 3 | Aggancia 6 élite, o al livello 12 |
+
+### Chitone
+
+Zona: Attorno. Da piccolo si appallottola. Da giovane frusta con la lingua. Da grande è una ruota di spine.
+
+#### La meccanica: grattare
+
+La sua lingua è una lima. Ogni leccata gratta via una scaglia. Alla terza il nemico è nudo: non resiste più a nessun elemento.
+
+| | |
+| --- | --- |
+| Quante leccate | 3 per i nemici comuni, 10 per un élite. Gli bastano 2 allo stadio 3 |
+| Chi è nudo | Le mosse a cui resisteva gli fanno danno pieno, e il danno normale è un po’ più alto. Per sempre |
+| La limatura | Ogni nemico messo a nudo gli lascia un po’ di limatura sulle piastre. Ne tiene 8, come le sue piastre |
+| A cosa serve | Ogni piastra coperta gli toglie un po’ di danno. E serve alla seconda firma |
+| Se va a terra | Perde tutta la limatura |
+| Come lo vedi | I nemici nudi diventano più chiari e senza riflessi. Le sue piastre brillano |
+| Nel duello | 5 tacche, e sono le scaglie tolte al boss. Una a ogni sua azione. Ogni 2 il boss smette di resistere a un elemento della squadra. Queste non si perdono e non si spendono |
+
+#### Attacco base: Leccata
+
+Una linguata corta davanti a sé, che prende fino a tre nemici in fila vicino a te. Poco danno, svelta. Lascia il segno di Metallo e gratta via una scaglia.
+
+#### Le firme
+
+##### Scratch the Surface (Grattare la superficie)
+
+Dall’inizio. Disturbo. Prepara: boss logorato. Una leccata lunga, di quelle che non finiscono più.
+
+| | |
+| --- | --- |
+| Nell’orda | La lingua spazza davanti a lui: tutti quelli presi perdono 2 scaglie in un colpo e restano con l’armatura rotta. Quasi nessun danno |
+| Nel duello | Il boss ha l’armatura rotta e perde 2 scaglie |
+| In difesa | La lingua devia il colpo sulle piastre: è più debole. E il boss perde una scaglia |
+| Con chi | Lanciala prima di tutti gli altri: quello che viene dopo non trova più resistenze |
+
+##### Get the Ball Rolling (Dare il via)
+
+Dallo stadio 3. Movimento e Colpo. Chiude: vuole il boss distratto. Si chiude a ruota, e parte.
+
+| | |
+| --- | --- |
+| Nell’orda | Rotola verso il punto che scegli e ferisce chi trova. Quando arriva non si ferma: rimbalza verso il nemico nudo più vicino, e poi un altro. Un rimbalzo, più uno per ogni piastra coperta di limatura. Chi è nudo viene travolto e va a terra. Alla fine la limatura è caduta tutta |
+| Nel duello | Un colpo, più uno per ogni scaglia tolta al boss. Le scaglie restano tolte |
+| In difesa | Non si usa |
+| Con chi | Prima fai spogliare tanti nemici sparsi: la ruota va a cercarli da sola |
+
+#### Le passive
+
+##### Carta vetrata
+
+Accarezzarlo è una pessima idea.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi lo tocca, o tocca te mentre lui ti sta vicino, perde una scaglia. Una volta ogni 2 secondi a testa |
+| Nel duello | Quando il boss lo colpisce, o quando interviene, il boss perde una scaglia |
+| Come si gioca | Sta bene proprio in mezzo alla ressa: si spogliano da soli |
+
+##### Il suo posto
+
+Torna sempre nello stesso buco.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando esce scava una conca dov’era. Quando rientra ci torna rotolando, e travolge chi c’è in mezzo. Finché è via, chi si ferma nella conca prende metà danno |
+| Nel duello | Quando rientra il boss perde 2 scaglie |
+| Come si gioca | Decidi tu dove lasciare la conca: è un riparo per gli altri, e poi una pista per lui |
+
+##### Mano di lima (nascosta)
+
+Prima di te passa lui a pareggiare.
+
+| | |
+| --- | --- |
+| Nell’orda | Nella raffica, la mossa subito dopo la sua gratta via una scaglia a tutti quelli che prende |
+| Nel duello | La mossa di un compagno subito dopo la sua toglie una scaglia al boss |
+| Come si gioca | Mettilo prima di chi colpisce più nemici: in un colpo solo spogli il gruppo |
+
+Dalla realtà: i denti del chitone sono fra i materiali più duri che un animale sappia fare. E dopo ogni giro certi chitoni tornano sempre nel loro buco, scavato nella roccia.
+
+#### Valori
+
+Lecca svelto, e i colpi gli rimbalzano. Il prezzo: solo da vicino, e le magie lo feriscono.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 55 | 65 | 35 | 35 | 15 | 35 | 70 | 95 | 35 |
+
+Indole: Velocità d’attacco (la lingua che non sta ferma). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Mette a nudo 60 nemici, o al livello 6 |
+| Stadio 3 | Riempie tutte e 8 le piastre 3 volte, o al livello 12 |
+
+### Che mosse imparano
+
+Quelle comuni le hanno come tutti. Le altre le ho scelte guardando i disegni e i movimenti che hanno già. All’inizio scegli fra al massimo quattro delle loro.
+
+| | |
+| --- | --- |
+| Cactus | Dall’inizio: Thorn Volley, Bramble Patch, Honeypot. Taproot al 5. Quando evolve allo stadio 2 ha la coda: Tail Sweep, Whiplash. Sproutlings all’8. Quando evolve allo stadio 3 il fiore è aperto: Spore Burst, Nectar Theft. Da obiettivo, dallo stadio 3: Flytrap dopo 5 nemici trascinati a casa insieme, 10 volte |
+| Calamaro | Dall’inizio: Wind Shear, Tangle, Slipstream. Dust Devil al 5. Quando evolve allo stadio 2 ha le ali: Wing Buffet, Hit and Run, Headwind. Sirocco all’8. Quando evolve allo stadio 3: Downdraft, Crosswind. Da obiettivo, dallo stadio 3: Second Wind con 4 incroci insieme |
+| Rana pescatrice | Dall’inizio: Static Pulse, Live Wire, Quick Charge. Ball Lightning al 5. Quando evolve allo stadio 2: Forked Lightning, Jump Start. Overclock all’8. Quando evolve allo stadio 3 ha i denti: Chomp, Latch On. Da obiettivo, dallo stadio 3: Thunderhead con 20 nemici sui fili in una scossa sola |
+| Chitone | Dall’inizio: Can Opener, Hedgehog, Backlash. Whetstone al 5. Quando evolve allo stadio 2 ha le zanne: Chomp, Latch On. Shrapnel all’8. Quando evolve allo stadio 3: Head-On, Stampede, Caltrops. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 100 nemici messi a nudo |
+
+### A chi somigliano, e perché sono diversi
+
+| | |
+| --- | --- |
+| Cactus e Istrice, Leone | Gli aculei restano piantati, i semi volano via e fioriscono. I figli invece tornano, e portano a casa chi hanno preso |
+| Calamaro e Elefante d’argilla | Le impronte rifanno la mossa di un compagno. Le scie non ricordano niente: conta dove si incrociano, e lo decidi correndo |
+| Rana pescatrice e Tartaruga, Lucciola | Loro attirano o abbagliano. Lei usa la tua squadra come un recinto: cambia tutto secondo dove stanno i mostri |
+| Chitone e Scorpione | Lo scorpione raccoglie pezzi da chi è caduto. Il chitone li toglie a chi è in piedi, e serve a chi colpisce dopo |
+
+### I nomi
+
+Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Cactus | Pungotto, Baliospino, Spinarca |
+| Calamaro | Ventosino, Planamaro, Falcalamaro |
+| Rana pescatrice | Boccaluce, Doppiesca, Tagliolampo |
+| Chitone | Grattino, Raspalingua, Rullospina |
+
+#### I miei dubbi
+
+- Se tante scie e tanti fili insieme sporcano lo schermo. Li faccio sottili, e li guardo in mezzo all’orda prima di tutto il resto.
+- Se il calamaro, che passa sempre sopra di te, ti fa perdere di vista il domatore.
+- Se chi è nudo per sempre rende inutile scegliere gli elementi. Nel caso, dopo un po’ le scaglie ricrescono.
+- Tangle al calamaro da piccolo: i tentacoli ci sono, ma sono corti.

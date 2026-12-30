@@ -197,6 +197,14 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Bolt from the Blue | Istrice | Colpo e Disturbo | L’istrice piega in avanti la cresta e chiama il fulmine. Una saetta enorme cade sul nemico che ha più aculei addosso, poi salta su tutti gli altri che ne hanno almeno uno, ovunque siano. Chi viene preso resta carico. |
 | Spotlight | Lucciola | Disturbo | La lucciola punta la sua luce su un gruppo di nemici. Restano abbagliati: per qualche secondo non vedono più il domatore e vagano a caso, carichi. Se la lanci mentre è accesa, il cerchio di luce è molto più grande. Nessun danno. Si usa anche in difesa. |
 | Lights Out | Lucciola | Colpo e Disturbo | La lanterna si spegne di colpo, e per un attimo è buio. Nel buio la lucciola afferra uno dopo l’altro i nemici che avevano la luce addosso. Quando si riaccende, sono feriti e corrotti. Se la lanci mentre è già spenta, ne prende il doppio. |
+| Ringside | Grillo lottatore | Disturbo | Il grillo salta in mezzo a un gruppo e sfida il più grosso, che comincia a bruciare. Gli altri fanno il cerchio e restano a guardare: per qualche secondo non attaccano e non vengono addosso al domatore. Nessun danno diretto. Si usa anche in difesa. |
+| Face the Music | Grillo lottatore | Colpo e Disturbo | Il grillo apre le ali e canta. Un’onda di fuoco esce davanti a lui, larga: ferisce e fa bruciare. Ogni vittoria che ha in quel momento la rende più forte. Chi resta con poca vita scappa. |
+| Punch-Drunk | Canocchia | Colpo e Disturbo | Un pugno solo, in piena faccia. Il nemico resta suonato: rallenta, ha tre bolle addosso, e per qualche secondo barcolla in mezzo agli altri. Chi viene urtato si prende una bolla anche lui. Si usa anche in difesa. |
+| Burst Your Bubble | Canocchia | Colpo | La canocchia apre il ventaglio e batte una clava sola. Tutte le bolle in campo scoppiano insieme, dovunque siano, e ognuna ferisce col colore che ha in quel momento. |
+| Break New Ground | Casuario | Campo e Disturbo | Il casuario abbassa la testa e ara il campo in linea retta. Chi sta sul solco viene buttato di lato e perde l’equilibrio. Dietro di lui restano tre sassi in fila, pronti da calciare. Nessun danno. Si usa anche in difesa. |
+| No Stone Unturned | Casuario | Colpo | Il casuario gira su se stesso e la mazza sulla coda colpisce tutti i sassi in una volta. Ovunque siano, partono verso il punto che hai scelto e feriscono chi trovano sulla strada. |
+| Thorn in the Side | Diavolo spinoso | Disturbo | Il diavolo spinoso pianta una spina in un nemico. Da quel momento, ogni volta che attacca si fa male da solo, e resta indebolito. Se cade, la spina passa al più grosso vicino. Si usa anche in difesa. |
+| Heads or Tails | Diavolo spinoso | Colpo | Prima offre la testa: il fiore si apre, e per due secondi i nemici attorno corrono tutti lì. Poi arriva la coda, piena di spine, e gli cala addosso. Più morsi la testa finta ha già preso, più fa male. Alla fine torna intera. |
 | Hot Pursuit | Ghepardo | Colpo e Disturbo | Scegli un nemico, e il ghepardo gli corre dietro finché ha fiato. Lo morde di continuo, sempre più in fretta, e gli lascia addosso il fuoco. Se cade prima, passa subito al nemico più grosso lì vicino. Si usa anche in difesa. |
 | Burnout | Ghepardo | Colpo e Disturbo | Ha corso troppo, e tutta l’energia gli scoppia fuori insieme. Una scarica colpisce i nemici attorno e li lascia carichi. Meno fiato ha, più è forte. Poi il fiato gli torna quasi tutto. |
 | Deep Breath | Rana che medita | Potenziamento | La rana respira piano, e tutta la squadra respira con lei. Per qualche secondo le mosse di tutti si ricaricano molto più in fretta. Con la calma al massimo, una mossa per ogni mostro torna pronta subito. |
@@ -244,6 +252,10 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Martin pescatore | Deep Dive (stadio 1), Hall of Mirrors (stadio 3) |
 | Istrice | Pins and Needles (stadio 1), Bolt from the Blue (stadio 3) |
 | Lucciola | Spotlight (stadio 1), Lights Out (stadio 3) |
+| Grillo lottatore | Ringside (stadio 1), Face the Music (stadio 3) |
+| Canocchia | Punch-Drunk (stadio 1), Burst Your Bubble (stadio 3) |
+| Casuario | Break New Ground (stadio 1), No Stone Unturned (stadio 3) |
+| Diavolo spinoso | Thorn in the Side (stadio 1), Heads or Tails (stadio 3) |
 
 #### Scritte, ma non ancora nel gioco
 
@@ -276,7 +288,7 @@ Ogni elemento ha il suo catalogo, con i gesti che gli somigliano: il Fuoco lasci
 - L’elemento della mossa è fisso.
 - Di norma il danno è magico.
 
-Le linee disegnate sono 36: otto a un elemento solo, più una per ognuna delle 28 coppie. Quindi ogni elemento ha otto mostri: uno puro e sette misti. Nel gioco per ora ci sono solo gli otto puri: per questo le mosse non sembrano condivise.
+I mostri nel gioco sono 40: dodici a un elemento solo, più uno per ognuna delle 28 coppie. Quindi ogni elemento ha otto o nove mostri: sette misti, e uno o due puri.
 
 Alcuni mostri prendono il secondo elemento evolvendo: le sue mosse si aprono da quello stadio.
 
@@ -365,17 +377,17 @@ Un morso lo impara chi ha i denti, una frustata chi ha la coda. Si vede dal dise
 
 | | |
 | --- | --- |
-| Morso | Furetto, Tartaruga, Tasso, Barracuda, Squalo; allo stadio 3 Leone e Lombrico |
-| Artigli e zampe | Talpa, Tasso, Sfinge, Leone; dallo stadio 2 Coniglio |
-| Coda | Furetto, Lemure, Leone, Sfinge, Squalo, Barracuda, Scorpione, Axolotl, Cavalluccio, Scoiattolo volante, Clamidosauro, Ghepardo, Pesce palla; dallo stadio 2 Tartaruga; allo stadio 3 Coniglio; solo allo stadio 1 Rana che medita |
-| Ali | Colibrì; dallo stadio 2 Sfinge, Pipistrello, Scoiattolo volante, Cuculo, Martin pescatore, Gipeto, Lucciola; allo stadio 3 Falena, Scarabeo, Upupa, Bruco di ferro |
-| Occhi | Medusa, Tasso, Falena |
-| Corpo e guscio | Tartaruga, Talpa, Scarabeo, Squalo, Lombrico |
+| Morso | Furetto, Tartaruga, Tasso, Barracuda, Squalo; dallo stadio 2 Grillo lottatore; allo stadio 3 Leone e Lombrico |
+| Artigli e zampe | Talpa, Tasso, Sfinge, Leone, Casuario, Canocchia; dallo stadio 2 Coniglio |
+| Coda | Furetto, Lemure, Leone, Sfinge, Squalo, Barracuda, Scorpione, Axolotl, Cavalluccio, Scoiattolo volante, Clamidosauro, Ghepardo, Pesce palla; dallo stadio 2 Tartaruga, Casuario, Diavolo spinoso; allo stadio 3 Coniglio; solo allo stadio 1 Rana che medita |
+| Ali | Colibrì; dallo stadio 2 Sfinge, Pipistrello, Scoiattolo volante, Cuculo, Martin pescatore, Gipeto, Lucciola; allo stadio 3 Falena, Scarabeo, Upupa, Bruco di ferro, Grillo lottatore |
+| Occhi | Medusa, Tasso, Falena, Canocchia |
+| Corpo e guscio | Tartaruga, Talpa, Scarabeo, Squalo, Lombrico, Diavolo spinoso |
 | Tentacoli e antenne | Medusa, Lumaca |
 | Becco | Colibrì, Martin pescatore, Upupa, Cuculo, Gipeto |
-| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro |
+| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro, Casuario; dall’inizio Grillo lottatore |
 
-Ali, coda, becco e corna sono controllate su tutte e 36 le linee. Le altre parti elencano solo i primi 16 mostri: si completano quando arriviamo alle loro mosse. Becco e corna sono parti nuove: il perché è in le parti del corpo, disegno per disegno.
+Ali, coda, becco e corna sono controllate su tutte e 40 le linee. Le altre parti elencano solo i primi 16 mostri e gli ultimi quattro: si completano quando arriviamo alle loro mosse. Becco e corna sono parti nuove: il perché è in le parti del corpo, disegno per disegno.
 
 ### Avere la parte non basta
 
@@ -444,7 +456,7 @@ Proposta. Non è ancora nel gioco
 
 Quale elemento usano le mosse che prendono quello del mostro.
 
-Dei 36 mostri, 28 hanno due elementi. Otto li hanno dall’inizio, come la Falena. Agli altri venti il secondo arriva quando evolvono, allo stadio 2 o allo stadio 3.
+Dei 40 mostri, 28 hanno due elementi, e dodici ne hanno uno solo. Otto li hanno dall’inizio, come la Falena. Agli altri venti il secondo arriva quando evolvono, allo stadio 2 o allo stadio 3.
 
 ### Qual è il dubbio
 
@@ -516,6 +528,8 @@ Proposta. Non è ancora nel gioco
 
 Il gruppo di corpo controllato su tutte e 36 le linee.
 
+I quattro mostri dell’ottavo gruppo sono stati controllati dopo, il 30 dicembre: le loro parti sono nelle loro pagine.
+
 Ho guardato i 108 disegni e li ho confrontati con le schede. Le parti sono nate guardando 16 mostri; ora sono 36 e non bastavano più: ne ho aggiunte due.
 
 ### Due parti nuove
@@ -523,7 +537,7 @@ Ho guardato i 108 disegni e li ho confrontati con le schede. Le parti sono nate 
 | | |
 | --- | --- |
 | Becco | Colibrì, Martin pescatore, Upupa, Cuculo, Gipeto. Mosse: Pinpoint, Shriek |
-| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro. Mosse: Head-On, Hoist |
+| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro e Casuario; dall’inizio il Grillo lottatore, che ha la testa dura. Mosse: Head-On, Hoist |
 
 I rami sulla maschera del Coniglio somigliano a corna, ma non le conto: sono troppo sottili per usarle. Le zanne dell’elefante le ho messe con le corna: fanno gli stessi gesti, e da sole sarebbero di un mostro solo. Il becco della Tartaruga resta nel morso, perché morde. Per lo stesso motivo le mandibole della Formica corazzata contano come morso, e le lame del Bruco di ferro come artigli. Fra i tentacoli conto tutto ciò che si allunga e afferra: la proboscide dell’Elefante d’argilla, le chele dello Scorpione, le fronde del Cavalluccio.
 

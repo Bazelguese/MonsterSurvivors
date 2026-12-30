@@ -82,7 +82,7 @@ I numeri sono segnaposto, come sempre.
 
 Un colpo di fuoco, e la fiamma passa al compagno dopo: la sua prossima mossa brucia anche lei.
 
-In italiano: Passa la fiaccola. È una mossa di elemento: serve il Fuoco, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Passa la fiaccola. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 4. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -122,7 +122,7 @@ Il Falò è appeso al Furetto: solo lui sa accendere. Così invece lui accende l
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -171,6 +171,12 @@ Le fiamme stanno in cima agli aculei: pungono, non si passano.
 No nuovo
 
 Il collare si accende per spaventare, non per aiutare.
+
+#### Grillo lottatore
+
+No nuovo
+
+Il fuoco sulle ginocchia dice quante volte ha vinto: non lo presta.
 
 ### Effetto
 
@@ -221,7 +227,7 @@ Come può cambiare: Il fuoco passa a tutti e due i compagni dopo, ma brucia la m
 
 Una strisciata di metallo che fa scintille. Il compagno vicino si affila: per un po’ le resistenze non contano per lui.
 
-In italiano: Pietra per affilare. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Pietra per affilare. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -359,7 +365,7 @@ Come può cambiare: Affila sé stessa invece del compagno.
 
 Il mostro corre sopra i nemici e torna al suo posto. Se ne calpesta di stesi, tutta la squadra prende la rincorsa.
 
-In italiano: Carica della mandria. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Carica della mandria. È una mossa di corpo: serve la parte giusta, e la imparano 6 mostri. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -460,6 +466,12 @@ No nuovo
 
 Magro e storto: spaventa, non travolge.
 
+#### Casuario
+
+Sì, dallo stadio 2 nuovo
+
+Corre su due zampe come i dinosauri, e non gira attorno a nessuno.
+
 ### Effetto
 
 Nell’orda. Corre in avanti, dritto, e poi torna. Per ogni nemico steso che calpesta, squadra e domatore corrono e attaccano più in fretta: +3% l’uno, al massimo +30%, per 6 secondi. Per esempio Tremor li sbilancia, il colpo dopo li stende, la talpa ci passa sopra, e per sei secondi tutti vanno di corsa.
@@ -510,7 +522,7 @@ Come può cambiare: Aiuta solo i mostri, ma il doppio.
 
 Una radice sbuca sotto i nemici. Da chi sta sopra una cosa della squadra beve vita, e la dà a chi sta peggio.
 
-In italiano: Radice profonda. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
+In italiano: Radice profonda. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
 
 ### Quando usarla
 
@@ -550,7 +562,7 @@ La Lumaca riempie il campo, ma ha una sola mossa che colpisce e basta. In Terra 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -599,6 +611,12 @@ Fiorisce solo in testa, e vive in aria.
 No solo dal disegno
 
 Le piante le mangia.
+
+#### Diavolo spinoso
+
+Sì, livello 5 nuovo
+
+Beve coi piedi: è abituato a tirare su quello che c’è sotto.
 
 ### Effetto
 
@@ -649,7 +667,7 @@ Come può cambiare: Cura solo il domatore, ma una volta e mezza.
 
 Una zampata che tira fuori la corruzione dai nemici. Tornano normali, e quello che esce ridà vita al domatore.
 
-In italiano: Salasso. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
+In italiano: Salasso. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
 
 ### Quando usarla
 
@@ -787,7 +805,7 @@ Come può cambiare: Cura il mostro ferito peggio invece del domatore.
 
 Un fulmine dritto che resta acceso per terra. Chi attraversa il filo si carica.
 
-In italiano: Filo scoperto. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
+In italiano: Filo scoperto. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -926,7 +944,7 @@ Come può cambiare: Un cerchio attorno al mostro invece di una linea.
 
 Un’onda che ferisce chi incontra e si porta dietro le cose della squadra: rovi, fuoco e trappole finiscono dove finisce lei.
 
-In italiano: Relitti. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Relitti. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -966,7 +984,7 @@ Una trappola messa nel posto sbagliato oggi è persa. Tutte le mosse portano i n
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -1015,6 +1033,12 @@ Taglia l’acqua, non la spinge.
 No solo dal disegno
 
 Sta fermo e si gonfia: l’acqua la schizza.
+
+#### Canocchia
+
+No nuovo
+
+Le sue bolle stanno addosso ai nemici: non ha niente da trascinare.
 
 ### Effetto
 
@@ -1065,7 +1089,7 @@ Come può cambiare: L’onda torna indietro: porta le cose vicino al domatore.
 
 Un colpo veloce, e il mostro esce dal campo. Al suo posto entra subito un compagno dalla riserva.
 
-In italiano: Mordi e fuggi. È una mossa di corpo: serve la parte giusta, e la imparano 7 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Mordi e fuggi. È una mossa di corpo: serve la parte giusta, e la imparano 8 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -1172,6 +1196,12 @@ Combatte da lontano: non va addosso a nessuno.
 No nuovo
 
 Quando ha preso qualcuno non se ne va.
+
+#### Grillo lottatore
+
+Sì, livello 5 nuovo
+
+Un salto dentro e uno fuori. E con Cambio! chi entra trova già il rivale.
 
 ### Effetto
 
