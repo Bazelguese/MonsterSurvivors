@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/punch_drunk.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/punch_drunk.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 3
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Punch-Drunk"
 type = ExtResource("2")
 move_kind = 1

@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/burst_your_bubble.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/burst_your_bubble.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 1
 trains = 9
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Burst Your Bubble"
 type = ExtResource("2")
 move_kind = 1
