@@ -42,6 +42,11 @@ func total(m: int) -> int:
 	return floori(_squad._gauges.value(m) + 0.001) + int((_lent.get(m, Vector2.ZERO) as Vector2).x) if gauge_of(m) != null else 0
 
 
+## Quante ne ha addosso adesso, senza quelle in prestito.
+func own(m: int) -> int:
+	return floori(_squad._gauges.value(m) + 0.001) if gauge_of(m) != null else 0
+
+
 ## Gli elementi delle sue ossa: il primo è quello con cui nasce.
 func elements_of(m: int) -> Array[TypeData]:
 	var out: Array[TypeData] = []
@@ -166,6 +171,7 @@ func _lend_bones(m: int, move: TechniqueData) -> void:
 	var gone: int = mini(have, move.bones_tamer)
 	if gone > 0:
 		_squad.bones_given.emit(gone, move.duration)
+		_squad._yarns_shown().lend(-1, gone, move.duration)
 		spots.append(_squad._tamer_pos)
 	var mates: Array = range(_squad.monsters.size()).filter(func(k: int) -> bool: return k != m and _squad._stands(k))
 	mates.sort_custom(func(x: int, y: int) -> bool: return _life(x) < _life(y))
@@ -174,6 +180,7 @@ func _lend_bones(m: int, move: TechniqueData) -> void:
 			break
 		gone += 1
 		_squad.bone_lent.emit(mate, move.duration)
+		_squad._yarns_shown().lend(mate, 1, move.duration)
 		spots.append(_squad._world_positions[mate])
 	if gone > 0:
 		_lent[m] = Vector2(gone + (_lent.get(m, Vector2.ZERO) as Vector2).x, move.duration)

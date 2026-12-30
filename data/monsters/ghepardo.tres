@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://art/sprites/ghepardo_1.png" id="sprite_1"]
 [ext_resource type="Texture2D" path="res://art/sprites/ghepardo_2.png" id="sprite_2"]
 [ext_resource type="Texture2D" path="res://art/sprites/ghepardo_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/hot_heel.tres" id="attack_sheet"]
 [ext_resource type="Resource" path="res://data/duel_lines/ghepardo.tres" id="duel_line"]
 [ext_resource type="Resource" path="res://data/values/ghepardo.tres" id="values"]
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
@@ -156,6 +157,7 @@ sprite = ExtResource("sprite_1")
 sprite_size = 1.2
 rig = "res://data/rig/ghepardo_1.tres"
 saddle_point = Vector2(0.54, 0.61)
+ardor_glow_point = Vector2(0.35, 0.18)
 behavior = 15
 signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
 body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail")])
@@ -168,6 +170,7 @@ sprite = ExtResource("sprite_2")
 sprite_size = 2.2
 rig = "res://data/rig/ghepardo_2.tres"
 saddle_point = Vector2(0.5, 0.67)
+ardor_glow_point = Vector2(0.21, 0.63)
 behavior = 15
 signatures = Array[ExtResource("row")]([])
 body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail")])
@@ -189,6 +192,7 @@ sprite = ExtResource("sprite_3")
 sprite_size = 2.6
 rig = "res://data/rig/ghepardo_3.tres"
 saddle_point = Vector2(0.55, 0.49)
+ardor_glow_point = Vector2(0.42, 0.32)
 behavior = 15
 signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
 body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail_2"), SubResource("part_bite")])
@@ -217,6 +221,8 @@ base_damage = 2.6
 base_attack_interval = 0.5
 base_attack_range = 1.3
 base_attack_radius = 0.6
+ardor_glow_size = 0.62
+ardor_glow_strength = 0.85
 power = 4
 attack_speed = 5
 cooldown = 2
@@ -228,6 +234,7 @@ defense = 2
 magic_defense = 2
 growth_main_a = 1
 growth_main_b = 0
+base_attack_vfx_sheet = ExtResource("attack_sheet")
 gauge = SubResource("gauge")
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])

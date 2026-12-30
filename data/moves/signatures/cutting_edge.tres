@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/cutting_edge.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +15,7 @@ type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 3
+vfx_sheet = ExtResource("vfx_own")
 radius = 60.0
 hit_radius = 0.7
 damage = 24.0

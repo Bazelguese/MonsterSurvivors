@@ -115,6 +115,8 @@ func advance_more(prey: Array[Array], ash: PackedVector2Array, ash_left: PackedF
 		if not (petals_left[k] < LAST_SECONDS and fmod(petals_left[k], 0.3) < 0.1):
 			_put(facing, petals[k], PETAL_SIZE * 0.45, PETAL_SIZE * (1.0 + 0.05 * sin(_time * 3.0 + k)), 0.08 * sin(_time * 2.0 + k * 1.7), Kind.PETAL)
 	for ball: SquadLobs.Ball in balls:
+		if ball.bone:
+			continue
 		var at: Vector3 = SquadLobs.place_of(ball)
 		_put(facing, Vector2(at.x, at.z), at.y, EMBER_SIZE if ball.ember else MUD_SIZE, ball.time * (14.0 if ball.ember else 7.0), Kind.EMBER if ball.ember else Kind.MUD)
 	multimesh.visible_instance_count = _count

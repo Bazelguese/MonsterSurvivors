@@ -2,7 +2,7 @@ class_name SquadLobs
 extends RefCounted
 ## Gli attacchi base che volano in alto e cadono: la palla di fango dell'elefante (BaseAttack.LOB), la
 ## favilla dell'upupa (EMBER) e l'osso del gipeto (BONE). Colpiscono dove cadono, dopo base_attack_flight secondi. È un pezzo
-## della Squadra: i segnali sono i suoi. In volo le disegna SignView.
+## della Squadra: i segnali sono i suoi. In volo le disegna SignView (l'osso YarnView).
 
 class Ball:
 	var owner: int = -1

@@ -127,6 +127,8 @@ signal balloon_moved(source: int, at: Vector2, lift: float)
 signal balloon_bounced(at: Vector2, attack: AttackInfo)
 signal balloon_ended(source: int, at: Vector2)
 ## I bozzoli del bruco di ferro e le farfalle (HordeCocoons), e quanti ne ha chiusi monster.
+## Chi dorme per la Ninna nanna della rana: [dove, quanto è alto].
+signal sleepers_told(marks: Array[Array])
 signal cocoons_told(marks: Array[Array], wings: Array[HordeCocoons.Wing])
 signal cocoons_counted(monster: int, count: int)
 ## Un élite corrotto da Bone to Pick sta cadendo; e dove cadono le ossa di Ultimo a tavola (HordeTrophies).

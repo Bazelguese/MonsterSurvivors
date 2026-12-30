@@ -9,7 +9,7 @@ extends GroupSevenLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "filo", "bozzolo", "rotola", "rete", "farfalle", "inciampo", "doppio", "diverso", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 54
 const FIRST: String = "signatures/all_wrapped_up"
 const LAST: String = "signatures/cutting_edge"
 
@@ -70,6 +70,10 @@ func _test_filo() -> void:
 		_check(not _is_shut(near), "con %d fili non è ancora chiuso" % (need - 1), _horde._cocoons.threads[near])
 		await _base()
 		_check(_is_shut(near), "con %d sì" % need, _horde._cocoons.threads[near])
+		await _frames(2)
+		# Da bozzolo si pianta altrove quando vuole: i due nemici stanno sempre a quella distanza.
+		_horde._pos[near] = _at(SELF) + side * 2.0
+		_horde._pos[far] = _at(SELF) + side * 4.0
 		await _frames(2)
 		await _base()
 		_check(_horde._cocoons.threads[far] == 1, "e il filo dopo va su un altro", _horde._cocoons.threads[far])

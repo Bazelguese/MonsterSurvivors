@@ -186,7 +186,7 @@ func rows(order: DuelOrderData) -> Array[DuelOrders.Row]:
 		row.title = seats[k].title()
 		row.text = about(k)
 		row.effect = life_text(k)
-		row.asks = "" if of_move else "%s: al posto di chi?" % row.title
+		row.asks = "" if of_move else "%s: al posto di chi?%s" % [row.title, _free_text()]
 		row.lives = duel._orders.leavers()
 		if seats[k].down:
 			row.reason = "è a terra"
@@ -199,6 +199,14 @@ func rows(order: DuelOrderData) -> Array[DuelOrders.Row]:
 	back.text = "Torna alle mosse." if of_move else "Torna agli ordini."
 	out.append(back)
 	return out
+
+
+# Testimone: chi può uscire senza spendere un'azione.
+func _free_text() -> String:
+	for i: int in duel._setup.fighters.size():
+		if duel._quartet.would_swap_free(i):
+			return " (se esce %s non costa un'azione)" % duel.fighter_title(i)
+	return ""
 
 
 ## Elemento, mosse e meccanica di chi è fuori.

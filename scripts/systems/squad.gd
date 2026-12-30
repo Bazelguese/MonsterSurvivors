@@ -4249,6 +4249,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if silk_target.is_finite():
 				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, silk_target, silk_target, data.base_attack_radius * area)
 				silk_spun.emit(origin, silk_target)
+				_yarns_shown().spin(origin, silk_target, _sprite_size(i) * 0.4)
 				fired = true
 				aim = silk_target - origin
 		MonsterData.BaseAttack.JET:
@@ -4572,7 +4573,7 @@ func _apply_ardor_glow(i: int, texture: Texture2D) -> void:
 	var stage: StageData = _current_stage(i)
 	var point: Vector2 = stage.ardor_glow_point if stage != null else Vector2.ZERO
 	var glow: MeshInstance3D = _ardor_glows[i]
-	if (data.ardor_max <= 0.0 and _light.gauge_of(i) == null) or data.ardor_glow_size <= 0.0 or point == Vector2.ZERO:
+	if (data.ardor_max <= 0.0 and _light.gauge_of(i) == null and _sprint.gauge_of(i) == null) or data.ardor_glow_size <= 0.0 or point == Vector2.ZERO:
 		if glow != null:
 			glow.visible = false
 		return
@@ -4605,7 +4606,7 @@ func _update_ardor_glows() -> void:
 		if glow == null or not is_instance_valid(glow) or not glow.has_meta(&"point"):
 			continue
 		var data: MonsterData = monsters[i]
-		var share: float = clampf(_ardor[i] / data.ardor_max, 0.0, 1.0) if data.ardor_max > 0.0 else _light.glow_of(i)
+		var share: float = clampf(_ardor[i] / data.ardor_max, 0.0, 1.0) if data.ardor_max > 0.0 else _light.glow_of(i) if _light.gauge_of(i) != null else _sprint.glow_of(i)
 		glow.visible = share > 0.0 and _view_sprites[i].visible
 		if not glow.visible:
 			continue
@@ -7535,8 +7536,11 @@ func on_chase_felled(source: int, at: Vector2) -> void:
 
 ## Da collegare ai segnali dell'orda sui bozzoli: chi ha addosso fili o bozzolo ([dove, quanto è alto, quanti
 ## fili (-1 = chiuso), quanto ha rotolato]), le farfalle, e quanti ne ha chiusi il bruco monster.
-func on_cocoons_told(marks: Array[Array], _wings: Array[HordeCocoons.Wing]) -> void:
+func on_cocoons_told(marks: Array[Array], wings: Array[HordeCocoons.Wing]) -> void:
 	_cocoons.shown(marks)
+	if _yarn_view != null or not marks.is_empty() or not wings.is_empty():
+		_yarns_shown().cocoons = marks
+		_yarn_view.wings = wings
 
 
 func on_cocoons_counted(monster: int, count: int) -> void:
@@ -7761,10 +7765,63 @@ func on_mirror_flashed(at: Vector2, _from: Vector2, _element: TypeData) -> void:
 	_wiles_shown().flash(at)
 
 
+# I segni del settimo gruppo: anche questi nascono la prima volta che servono.
+var _yarn_view: YarnView
+
+
+func _yarns_shown() -> YarnView:
+	if _yarn_view == null:
+		_yarn_view = YarnView.new()
+		_yarn_view.terrain = terrain
+		add_child(_yarn_view)
+	return _yarn_view
+
+
+## Da collegare al segnale sleepers_told dell'orda: [dove, quanto è alto] di chi dorme.
+func on_sleepers_told(marks: Array[Array]) -> void:
+	if _yarn_view != null or not marks.is_empty():
+		_yarns_shown().sleepers = marks
+
+
+## Da collegare ai segnali bone_broken del domatore e della vita dei mostri: un osso in prestito si è rotto.
+func on_tamer_bone_broken() -> void:
+	if _yarn_view != null:
+		_yarn_view.snap(-1)
+
+
+func on_bone_broken(monster: int) -> void:
+	if _yarn_view != null:
+		_yarn_view.snap(monster)
+
+
+func _draw_yarns(sim_delta: float) -> void:
+	var trophies: Array[Array] = []
+	var pants: Array[Array] = []
+	for m: int in monsters.size():
+		if not _stands(m):
+			continue
+		if _trophies.gauge_of(m) != null:
+			var colors: PackedColorArray = PackedColorArray()
+			for element: TypeData in _trophies.elements_of(m):
+				colors.append(element.color)
+			colors.resize(mini(colors.size(), _trophies.own(m)))
+			trophies.append([_world_positions[m], _views[m].position.y + _sprite_size(m), colors])
+		elif _sprint.is_panting(m) and m != _ridden:
+			pants.append([_world_positions[m], _sprite_size(m), 1.0 if _view_sprites[m].flip_h != _faces_right(m) else -1.0])
+	if _yarn_view == null and trophies.is_empty() and pants.is_empty():
+		return
+	var bearers: Dictionary[int, Array] = {-1: [_tamer_pos, 1.6]}
+	for m: int in monsters.size():
+		if _stands(m) and m != _ridden:
+			bearers[m] = [_world_positions[m], _sprite_size(m)]
+	_yarns_shown().advance(sim_delta, not _scene_spots.is_empty(), trophies, pants, bearers, _lobs.balls, _current_tilt(), _camera_turn)
+
+
 # Il cerchietto del secondo occhio, le corna a terra, le punte accese e le scosse sul pelo.
 func _draw_signs(sim_delta: float) -> void:
 	if _wile_view != null:
 		_wile_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
+	_draw_yarns(sim_delta)
 	if _signs == null:
 		if not _gauges.wants_signs():
 			return

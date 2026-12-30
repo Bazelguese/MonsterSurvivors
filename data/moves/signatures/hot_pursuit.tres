@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/hot_pursuit.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/hot_pursuit.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +15,7 @@ type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 1
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 60.0
 radius = 0.7
 damage = 4.0

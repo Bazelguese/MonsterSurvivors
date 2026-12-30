@@ -1743,3 +1743,6 @@ script = ExtResource("duel_announce")
 [connection signal="cocoons_told" from="Horde" to="Squad" method="on_cocoons_told"]
 [connection signal="cocoons_counted" from="Horde" to="Squad" method="on_cocoons_counted"]
 [connection signal="trophies_told" from="Squad" to="DuelGate" method="on_trophies_told"]
+[connection signal="sleepers_told" from="Horde" to="Squad" method="on_sleepers_told"]
+[connection signal="bone_broken" from="Tamer" to="Squad" method="on_tamer_bone_broken"]
+[connection signal="bone_broken" from="MonsterHealth" to="Squad" method="on_bone_broken"]

@@ -94,7 +94,14 @@ func whirl(move: TechniqueData, center: Vector2, inner: float, outer: float, sim
 
 # --- Ninna nanna --------------------------------------------------------------
 
+var _seen: bool = false
+
+
 func advance(sim_delta: float) -> void:
+	if _any or _seen:
+		var marks: Array[Array] = sleepers()
+		_seen = not marks.is_empty()
+		_horde.sleepers_told.emit(marks)
 	if lullers.is_empty() and not _any or sim_delta <= 0.0:
 		return
 	if _any:

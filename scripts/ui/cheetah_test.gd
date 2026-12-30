@@ -9,7 +9,7 @@ extends GroupSevenLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "corsa", "fiato", "caccia", "cambio", "sfinito", "sgambetto", "testimone", "pranzo", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 59
 const FIRST: String = "signatures/hot_pursuit"
 const LAST: String = "signatures/burnout"
 
@@ -215,6 +215,7 @@ func _test_sgambetto() -> void:
 			_horde._down_left[far] = 0.1
 			await _frames(12)
 			_check(_horde._state[far] != Horde.STATE_DOWNED, "né a chi è lontano")
+			_squad._held[SELF] = 0
 		await _clear()
 	_give(SELF, "")
 
@@ -277,6 +278,9 @@ func _test_mira() -> void:
 	_hold(14.0)
 	await _open_focus()
 	await _aim_at(SELF, FIRST, _horde._pos[prey])
+	await _frames(50)
+	# La telecamera si è fermata: adesso quel pixel è davvero sopra di lui.
+	await _point_at(_horde._pos[prey])
 	await _frames(10)
 	_check(_aim._enemy_count == 1 and _says("12 morsi"), "la mira dice quanti morsi darà", _aim.card_lines())
 	await _photo("mira_caccia")

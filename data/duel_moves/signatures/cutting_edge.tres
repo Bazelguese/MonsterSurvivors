@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_again.tres" id="again"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -27,3 +29,7 @@ notch_spend = -1
 notch_hits = true
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.1, 0.5)
+again_sheet = ExtResource("again")

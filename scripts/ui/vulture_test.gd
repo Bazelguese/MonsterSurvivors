@@ -9,7 +9,7 @@ extends GroupSevenLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "osso", "trofei", "becco", "prestito", "panchina", "tavola", "souvenir", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 50
 const FIRST: String = "signatures/bone_to_pick"
 const LAST: String = "signatures/bare_bones"
 
@@ -126,7 +126,8 @@ func _test_becco() -> void:
 		var other: int = _place(_at(SELF) + Vector2(6.0, 1.6))
 		var at: Vector2 = _horde._pos[elite]
 		await _launch(SELF, FIRST, at, at)
-		await _frames(40)
+		await _until(func() -> bool: return _lost(elite) > 0.0, 200)
+		await _frames(4)
 		if count == 5:
 			await _photo("becco")
 		dealt.append(_lost(elite))
@@ -295,13 +296,18 @@ func _test_mira() -> void:
 
 
 func _test_cresce() -> void:
+	_trophies(1)  # i trofei di prima lo farebbero evolvere subito
 	var evolution: EvolutionSystem = _fresh_growth()
 	_squad.set_stage(SELF, 1)
 	await _calm()
 	_trophies(2)
+	# A questo stadio ne vuole quattro: tre non bastano per evolvere.
+	var was: int = evolution._stage[SELF]
+	evolution._stage[SELF] = 1
 	evolution._progress[SELF] = 0
 	await _elite_dies(_elite(_at(SELF) + Vector2(5.0, 0.0)))
 	_check(evolution._progress[SELF] == 3, "contano le ossa che ha, compresa la prima", evolution._progress[SELF])
+	evolution._stage[SELF] = was
 	evolution.process_mode = Node.PROCESS_MODE_DISABLED
 	_squad.set_stage(SELF, 0)
 	await _clear()

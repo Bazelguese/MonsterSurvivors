@@ -134,6 +134,7 @@ func _check_handover() -> void:
 		_duel._help.give_soak(1, 0.2)
 		var soak: float = _duel._help.soak[1]
 		var actions: int = _duel._actions_left
+		_same(_duel._bench.rows(SWAP)[0].asks.contains("non costa un'azione"), case[0] and case[1] >= 3, "e si legge quando si sceglie")
 		_change(0)
 		_same([_duel._moves.cheers[0] > 0.0, _duel._fighter_shield[0] == 1, _duel._help.soak[1] == soak and soak > 0.0], [case[0], case[0], case[0]], "chi entra %s potenziamenti e scudo" % ("tiene" if case[0] else "non ha"))
 		_same(actions - _duel._actions_left, 0 if case[0] and case[1] >= 3 else 1, "con %d tacche il cambio %s" % [case[1], "è gratis" if case[0] and case[1] >= 3 else "costa un'azione"])

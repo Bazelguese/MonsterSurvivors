@@ -9,7 +9,7 @@ extends GroupSevenLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "tonfo", "calma", "respiro", "ciclone", "centro", "sonno", "acqua", "correre", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 67
 const FIRST: String = "signatures/deep_breath"
 const LAST: String = "signatures/eye_of_the_storm"
 

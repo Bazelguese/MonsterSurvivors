@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/bare_bones.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/bare_bones.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +14,7 @@ display_name = "Bare Bones"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
+vfx_sheet = ExtResource("vfx_own")
 damage = 0.0
 cooldown = 30.0
 duration = 12.0
