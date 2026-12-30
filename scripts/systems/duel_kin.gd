@@ -334,6 +334,7 @@ func struck(fighter: int, is_move: bool, damage: int) -> void:
 	var shock: int = _snag_damage(fighter)
 	if shock > 0:
 		_snagged[_who(fighter)] = true
+		duel.move_struck.emit(_snag.move)
 		_shock(shock, _slot_of(_snag.author), _snag.move.display_name)
 
 

@@ -453,7 +453,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 Regole che valgono per tutti:
 
-- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 127 figure diverse (prima 31).
+- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 255 figure diverse (prima 31, poi 127).
 - **Due elementi.** L'attacco base è sempre del primo. In difesa si sommano tutti e due, con le stesse regole dei nemici. Nelle roccaforti il mostro porta il primo.
 - **Assalto e Stuzzica** prendono l'elemento di chi le usa: chi ne ha due sceglie quale, una volta, quando lo si prende in squadra (tasto J).
 - **Nella scelta del mostro** se ne vedono otto alla volta; con A e D la fila scorre. I primi otto hanno anche il tasto col numero.
