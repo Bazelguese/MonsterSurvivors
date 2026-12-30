@@ -154,6 +154,26 @@ signal bubbles_told(marks: Array[Array], burst: Array[Array])
 signal stones_counted(monster: int, count: int, resting: int)
 signal stones_told(marks: Array[Array])
 signal stone_bounced(at: Vector2)
+## Il cactus monster: quanti figli ha fuori, dove ne ha appena lanciato uno, dove sono tutti, e chi spara spine da terra.
+signal kids_counted(monster: int, out: int)
+signal kid_thrown(monster: int, at: Vector2)
+signal kids_told(kids: Array[HordeKids.Kid])
+signal kid_spiked(at: Vector2)
+## Le scie, i vortici e le nuvole nere del calamaro volante; quante scie ha monster; Perfect Storm le alza tutte.
+signal wakes_told(wakes: Array[HordeWakes.Wake], whirls: Array[HordeWakes.Whirl], clouds: Array[HordeWakes.Cloud])
+signal wakes_counted(monster: int, count: int)
+signal storm_shown(pieces: Array[PackedVector2Array], attack: AttackInfo)
+## La rana pescatrice monster: chi ha preso la scossa, chi ha abboccato (rana -> dove), un altro morso di Bigger Fish.
+signal wire_struck(monster: int, spots: PackedVector2Array)
+signal hooked_told(spots: Dictionary[int, Vector2])
+signal wire_bit_again(at: Vector2, attack: AttackInfo)
+## Il chitone source: dove rotola e dove si ferma; quanta limatura prende; chi ha perso scaglie ([dove, quanto è alto,
+## che parte ne ha persa]).
+signal roll_moved(source: int, at: Vector2)
+signal roll_bounced(at: Vector2)
+signal roll_ended(source: int, at: Vector2)
+signal filings_gained(monster: int, count: int)
+signal scrapes_told(marks: Array[Array])
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -600,6 +620,11 @@ var _rivals: HordeRivals  # gli incontri del grillo
 var _bubbles: HordeBubbles  # le bolle della canocchia
 var _stones: HordeStones  # i sassi del casuario
 var _heads: HordeHeads  # la testa finta del diavolo spinoso
+var _kids: HordeKids  # i figli del cactus
+var _wakes: HordeWakes  # le scie del calamaro volante
+var _wires: HordeWires  # i fili della rana pescatrice
+var _scrapes: HordeScrapes  # le scaglie grattate dal chitone
+var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
 var _flings: HordeFlings  # gli ingannati che Empty Nest butta fuori
@@ -1086,6 +1111,11 @@ func _ready() -> void:
 	_bubbles = HordeBubbles.new(self, slots)
 	_stones = HordeStones.new(self)
 	_heads = HordeHeads.new(self)
+	_kids = HordeKids.new(self)
+	_wakes = HordeWakes.new(self)
+	_wires = HordeWires.new(self)
+	_scrapes = HordeScrapes.new(self, slots)
+	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
 	_shoal = HordeShoal.new(self)
@@ -1391,6 +1421,10 @@ func _process(delta: float) -> void:
 	_rivals.advance()
 	_bubbles.advance(delta * _sim_speed)
 	_stones.advance(delta * _sim_speed)
+	_kids.advance(delta * _sim_speed)
+	_wakes.advance(delta * _sim_speed)
+	_wires.advance(delta * _sim_speed)
+	_scrapes.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1537,6 +1571,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_frogs.born(i)
 		_cocoons.born(i)
 		_bubbles.born(i)
+		_scrapes.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1966,6 +2001,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if _hp[i] <= 0.0:
 		if attack.trace != null:
 			_fruits.felled(i, attack)
+		if attack.technique != null and attack.technique.next_bite_reach > 0.0:
+			_wires.fell(_pos[i], attack)
 		return knocked
 	if attack.reopens_seconds > 0.0:
 		_reopen(i, attack.reopens_seconds)
@@ -1999,6 +2036,12 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			_heads.struck(i, attack)
 		if attack.technique.flees_below > 0.0:
 			_rivals.struck(i, attack)
+		if attack.technique.wire_seconds > 0.0:
+			_wires.struck(i, attack)
+		if not _riders.is_empty():
+			_riders.struck(i, attack)
+	if attack.scrapes > 0 or attack.technique != null and attack.technique.scrapes > 0:
+		_scrapes.struck(i, attack)
 	if attack.bubbles > 0 or _bubbles.total > 0:
 		_bubbles.struck(i, attack)
 	if attack.silk != null:
@@ -2324,6 +2367,93 @@ func on_stones_left(monster: int) -> void:
 ## Da collegare al segnale stones_wanted del combattimento (No Stone Unturned).
 func on_stones_wanted(monster: int, at: Vector2, attack: AttackInfo) -> void:
 	_stones.converge(monster, at, attack)
+
+
+## Da collegare ai segnali della squadra sul cactus: dov'è e quanti figli ha sulla coda, quando non c'è più, e il figlio
+## che vuole lanciare.
+func on_kids_placed(monster: int, home: HordeKids.Home) -> void:
+	_kids.placed(monster, home)
+
+
+func on_kids_left(monster: int) -> void:
+	_kids.forget(monster)
+
+
+func on_kid_wanted(monster: int, from: Vector2, reach: float, blow: AttackInfo) -> void:
+	_kids.throw(monster, from, reach, blow)
+
+
+## Da collegare al segnale home_called del combattimento (Family Ties).
+func on_home_called(monster: int, attack: AttackInfo, aimed: Vector2, size: float) -> void:
+	_kids.call_home(monster, attack, aimed, size)
+
+
+## Da collegare ai segnali della squadra sul calamaro volante: il pezzo di traversata, la scia nuova, la nuvola nera, e
+## quando non c'è più.
+func on_crossing_moved(monster: int, a: Vector2, b: Vector2, width: float, blow: AttackInfo, first: bool) -> void:
+	_wakes.crossed(monster, a, b, width, blow, first)
+
+
+func on_wake_dropped(wake: HordeWakes.Wake, most: int, gauge: GaugeData, blow: AttackInfo) -> void:
+	_wakes.drop(wake, most, gauge, blow)
+
+
+func on_ink_left(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	_wakes.darken(monster, at, radius, seconds)
+
+
+func on_wakes_left(monster: int) -> void:
+	_wakes.forget(monster)
+
+
+## Da collegare al segnale storm_wanted del combattimento (Perfect Storm).
+func on_storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo) -> void:
+	_wakes.storm(monster, technique, attack)
+
+
+## Da collegare ai segnali della squadra sulla rana pescatrice: la corrente, le frustate, e quando non c'è più.
+func on_wires_zapped(monster: int, pieces: Array[PackedVector2Array], radius: float, home: Vector2, reach: float, blow: AttackInfo) -> void:
+	_wires.zap(monster, pieces, radius, home, reach, blow)
+
+
+func on_wires_whipped(monster: int, ends: PackedVector2Array, prey: Vector2, radius: float, blow: AttackInfo) -> void:
+	_wires.whip(monster, ends, prey, radius, blow)
+
+
+func on_wires_cut(monster: int) -> void:
+	_wires.forget(monster)
+
+
+## Da collegare ai segnali della squadra sul chitone: quante scaglie bastano, dove sta, quando non c'è più, la rotolata
+## che finisce prima, e quella con cui torna nella sua conca.
+func on_scrape_taught(monster: int, needs: int, elite_needs: int, elite_worth: int, bonus: float) -> void:
+	_scrapes.taught(monster, needs, elite_needs, elite_worth, bonus)
+
+
+func on_plates_placed(monster: int, at: Vector2, by_tamer: bool) -> void:
+	_scrapes.placed(monster, at, by_tamer)
+
+
+func on_scrapes_left(monster: int) -> void:
+	_scrapes.forget(monster)
+
+
+func on_roll_stopped(monster: int) -> void:
+	_scrapes.stop(monster)
+
+
+func on_roll_home(monster: int, blow: AttackInfo, from: Vector2, to: Vector2, width: float, speed: float) -> void:
+	_scrapes.start(monster, blow, from, to, width, speed, 0, 0.0, 1.0)
+
+
+## Da collegare al segnale roll_wanted del combattimento (Get the Ball Rolling).
+func on_roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float) -> void:
+	_scrapes.start(monster, attack, from, to, width, technique.dash_speed, technique.bounces, technique.roll_reach, technique.again_share)
+
+
+## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
+func on_rider_lent(technique: TechniqueData, rider: HordeRiders.Rider) -> void:
+	_riders.lent(technique, rider)
 
 
 ## Da collegare ai segnali della squadra sul diavolo spinoso: quanti morsi può prendere la testa finta, quando non
@@ -2740,6 +2870,8 @@ func _report_knockdowns(count: int) -> void:
 # corrotto. Vale per i colpi e per il danno nel tempo.
 func _taken_multiplier(i: int) -> float:
 	var multiplier: float = 1.0
+	if _scrapes.on:
+		multiplier *= _scrapes.taken(i)
 	if _status[i] & STATUS_ARMOR_BROKEN != 0:
 		multiplier *= 1.0 + _armor_bonus[i]
 	if _status[i] & STATUS_CORRUPTED != 0:
@@ -3442,6 +3574,8 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_stones.feelers = _with(passives, PassiveData.Effect.IN_THE_BONES)
 	_heads.drinkers = _with(passives, PassiveData.Effect.DRINKS_SKIN)
 	_heads.pollen = _with(passives, PassiveData.Effect.POLLEN)
+	_kids.rooters = _with(passives, PassiveData.Effect.TAKES_ROOT)
+	_scrapes.sanders = _with(passives, PassiveData.Effect.SANDPAPER)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
 	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
@@ -3456,6 +3590,19 @@ static func _with(passives: Array[PassiveData], effect: PassiveData.Effect) -> D
 		if passives[i] != null and passives[i].effect == effect:
 			found[i] = passives[i]
 	return found
+
+
+# I primi most nemici nell'area, dal più vicino ad a (la leccata del chitone).
+func _nearest_few(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float, most: int) -> Dictionary[int, bool]:
+	var found: Array[Vector2] = []
+	for i: int in _count:
+		if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
+			found.append(Vector2(_pos[i].distance_squared_to(a), i))
+	found.sort()
+	var out: Dictionary[int, bool] = {}
+	for k: int in mini(found.size(), most):
+		out[int(found[k].y)] = true
+	return out
 
 
 ## Da collegare al segnale seeds_told della squadra: quanti semi ha il mostro source.
@@ -3854,6 +4001,15 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		attack.picks = null
 		_bubbles.burst(attack)
 		return
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.BEARING:
+		# Chip off the Old Block: scoppia ogni figlio, dov'è, e il cactus.
+		var bearing: HordePicks = attack.picks
+		attack.picks = null
+		var burst: PackedVector2Array = _kids.burst(attack, a)
+		attack.picks = bearing
+		picks_struck.emit(burst, attack)
+		attack.picks = null
+		return
 	_set_hitter(attack.source, attack.technique)
 	var discharges_before: int = _discharges.size()
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
@@ -3935,12 +4091,15 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			_notes.count(&"MEMORIES", attack.source, picked.size())
 	if not picked.is_empty() or attack.picks != null and attack.picks.from_things():
 		picks_struck.emit(attack.picks.spots(self, picked), attack)
+	var few: Dictionary[int, bool] = {}
+	if attack.most_struck > 0 and only == -1:
+		few = _nearest_few(shape, a, direction, length, size, half_angle, attack.most_struck)
 	# Doomlight: chi ha il presagio, dovunque sia.
 	var fulfils: bool = attack.omen != null and attack.omen.fulfils
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		if only != -1 and i != only and i != second:
+		if only != -1 and i != only and i != second or attack.most_struck > 0 and only == -1 and not few.has(i):
 			continue
 		var rel: Vector2 = _pos[i] - a
 		if fulfils and not _omens.has(i) or attack.picks != null and not picked.has(i):
@@ -6179,6 +6338,7 @@ func _copy_enemy(i: int, last: int) -> void:
 	_frogs.copied(i, last)
 	_cocoons.copied(i, last)
 	_bubbles.copied(i, last)
+	_scrapes.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

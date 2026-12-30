@@ -20,6 +20,7 @@ damage = 15.0
 cooldown = 13.0
 dash_speed = 18.0
 roll_reach = 9.0
+again_share = 0.5
 gauge_per_unit = true
 gauge_spend = -1
 gauge_text = "spende tutta la limatura"

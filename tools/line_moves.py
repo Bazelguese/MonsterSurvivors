@@ -209,19 +209,19 @@ MOVES = {
         shape=LINE, attack_range=13.0, width=1.6, damage=5.0, cooldown=11.0, dash_speed=26.0, dazzle_seconds=2.0,
         dark_wake_seconds=8.0, dark_wake_width=1.7, slow_fraction=0.3, slow_seconds=2.0, effect="DASH")),
     "perfect_storm": ("Perfect Storm", "air", "harvest", dict(
-        shape=NO_AIM, radius=60.0, hit_radius=2.4, damage=15.0, cooldown=14.0, again_share=0.5, pull_speed=7.0, duration=1.5,
-        gauge_needs=1, gauge_text="", effect="STORM")),
+        shape=NO_AIM, radius=60.0, hit_radius=3.0, damage=15.0, cooldown=14.0, again_share=0.5, pull_speed=7.0, duration=1.5,
+        gauge_needs=1, gauge_spend=ALL, gauge_text="spegne tutte le scie", effect="STORM")),
     "hook_line_and_sinker": ("Hook, Line and Sinker", "lightning", "anchor", dict(
         shape=CIRCLE, attack_range=12.0, radius=0.8, damage=6.0, cooldown=10.0, single_target=True, charge_seconds=6.0, wire_seconds=6.0, wire_reach=6.0,
         effect="DAMAGE")),
     "bigger_fish_to_fry": ("Bigger Fish to Fry", "lightning", "closer", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=12.0, radius=0.8, damage=26.0, cooldown=13.0, single_target=True, wire_bonus=0.35, next_bite_reach=8.0,
-        gauge_text="", effect="DAMAGE")),
+        gauge_spend=ALL, gauge_text="stacca tutti i fili", effect="DAMAGE")),
     "scratch_the_surface": ("Scratch the Surface", "metal", "opener", dict(
         damage_class=PHYSICAL, shape=CONE, attack_range=5.0, angle_degrees=120.0, damage=4.0, cooldown=9.0, armor_break_bonus=0.25, armor_break_seconds=6.0, scrapes=2,
         effect="DAMAGE")),
     "get_the_ball_rolling": ("Get the Ball Rolling", "metal", "snowball", dict(
-        damage_class=PHYSICAL, shape=LINE, attack_range=9.0, width=1.5, damage=15.0, cooldown=13.0, dash_speed=18.0, roll_reach=9.0, gauge_per_unit=True,
+        damage_class=PHYSICAL, shape=LINE, attack_range=9.0, width=1.5, damage=15.0, cooldown=13.0, dash_speed=18.0, roll_reach=9.0, again_share=0.5, gauge_per_unit=True,
         gauge_spend=ALL, gauge_text="spende tutta la limatura", effect="ROLL")),
 }
 

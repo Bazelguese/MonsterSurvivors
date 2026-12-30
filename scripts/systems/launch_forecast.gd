@@ -214,7 +214,7 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 	var long_shape: bool = move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE
 	var landing: Vector2 = a
 	match move.effect:
-		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.ROLL:
 			return PackedVector2Array([a, shape.nearest_free(b, floats) if move.passes_walls else shape.reached(at, b, floats)])
 		TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.DASH_TO_TAMER:
 			landing = shape.reached(at, a, floats) if move.charges else shape.nearest_free(a, floats)
@@ -254,7 +254,7 @@ static func behind_wall(tamer: Vector2, a: Vector2) -> Vector2:
 ## Dove arriva il mostro che ha lanciato la mossa da a a b (at se non lo sposta).
 static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2) -> Vector2:
 	match move.effect:
-		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.ROLL:
 			return b
 		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.CHASE:
 			return a

@@ -250,7 +250,26 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 		_bones.erase(monster)
 		bone_broken.emit(monster)
 		return
+	if _sitters.has(monster):
+		# Baby-sitter: il colpo lo prende il figlio che ha in spalla.
+		_sitters.remove_at(_sitters.find(monster))
+		sitter_took.emit(monster)
+		return
 	amount *= 1.0 - _guards.get(monster, 0.0)
+	if _sheltered.has(monster):
+		amount *= 1.0 - _shelter
+	var ground: PackedInt32Array = _grounded_with(monster)
+	if ground.size() > 1:
+		# Messa a terra: ognuno al filo ne prende la stessa parte; chi non reggerebbe la sua resta a 1.
+		amount /= ground.size()
+		for mate: int in ground:
+			if mate != monster:
+				var part: float = minf(amount, _life[mate] - 1.0)
+				if part > 0.0:
+					_since_hit[mate] = 0.0
+					_set_life(mate, _life[mate] - part)
+					_remember_loss(mate, part)
+					monster_damaged.emit(mate, part, 0)
 	if _baked.has(monster) and monster < _passives.size() and _passives[monster] != null:
 		# Terracotta: il colpo si ferma nella crosta.
 		amount *= _passives[monster].multiplier
@@ -480,6 +499,42 @@ func _absorbed(monster: int, amount: float) -> float:
 ## quanti secondi).
 var _guards: Dictionary[int, float] = {}
 var _bones: Dictionary[int, float] = {}
+
+
+## Baby-sitter: chi ha un figlio del cactus in spalla.
+signal sitter_took(monster: int)
+var _sitters: PackedInt32Array = PackedInt32Array()
+## Il suo posto: chi sta nella conca, e quanto danno in meno.
+var _sheltered: PackedInt32Array = PackedInt32Array()
+var _shelter: float = 0.0
+## Messa a terra: chi è allo stesso filo.
+var _grounds: Array[PackedInt32Array] = []
+
+
+## Da collegare ai segnali sitters_changed, shelter_changed e grounded_changed della squadra.
+func on_sitters_changed(monsters: PackedInt32Array) -> void:
+	_sitters = monsters.duplicate()
+
+
+func on_shelter_changed(_tamer: bool, monsters: PackedInt32Array, share: float) -> void:
+	_sheltered = monsters.duplicate()
+	_shelter = share
+
+
+func on_grounded_changed(groups: Array[PackedInt32Array]) -> void:
+	_grounds = groups.duplicate()
+
+
+# Chi divide il colpo con quel mostro, lui compreso.
+func _grounded_with(monster: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for group: PackedInt32Array in _grounds:
+		if group.has(monster):
+			for mate: int in group:
+				if mate < _life.size() and _down[mate] == 0:
+					out.append(mate)
+			return out
+	return out
 
 
 ## Da collegare ai segnali trophies_worn e bone_lent della squadra.

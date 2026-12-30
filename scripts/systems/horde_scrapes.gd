@@ -169,12 +169,10 @@ func start(source: int, attack: AttackInfo, from: Vector2, to: Vector2, width: f
 	roll.later.can_react = false
 	roll.later.single_target = true
 	roll.later.technique = attack.technique
-	roll.later.launch = attack.launch
 	roll.again = attack.with_damage(attack.damage * again)
 	roll.again.can_react = false
 	roll.again.single_target = true
 	roll.again.technique = attack.technique
-	roll.again.launch = attack.launch
 	roll.at = from
 	roll.goal = to
 	roll.speed = maxf(speed, 1.0)

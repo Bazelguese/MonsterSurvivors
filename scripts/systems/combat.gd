@@ -159,6 +159,10 @@ signal cyclone_turned(technique: TechniqueData, center: Vector2, inner: float, o
 signal chase_wanted(technique: TechniqueData, attack: AttackInfo, monster: int, from: Vector2, aimed: Vector2)
 ## No Stone Unturned: tutti i sassi di monster corrono in at (HordeStones).
 signal stones_wanted(monster: int, at: Vector2, attack: AttackInfo)
+## Family Ties, Perfect Storm e Get the Ball Rolling: li fa l'orda (HordeKids, HordeWakes, HordeScrapes).
+signal home_called(monster: int, attack: AttackInfo, aimed: Vector2, size: float)
+signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
+signal roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
 ## Empty Nest: gli ingannati del mostro source volano via da a verso b, larghi angle gradi (HordeFlings).
 signal fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float)
@@ -825,6 +829,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.STONES:
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 			stones_wanted.emit(monster, a, attack)
+		TechniqueData.Effect.CALL_HOME:
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
+			home_called.emit(monster, attack, a, size)
+		TechniqueData.Effect.STORM:
+			storm_wanted.emit(monster, technique, attack)
+		TechniqueData.Effect.ROLL:
+			roll_wanted.emit(monster, technique, attack, a, b, size)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -835,7 +846,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# Make a Wish, a criniera piena.
 				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
 				tamer_heal_requested.emit(technique.heal_fraction)
-			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
+			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED, TechniqueData.Picks.BEARING] else _tamer_pos
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, middle, middle, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
@@ -1181,6 +1192,25 @@ const BONE_SIZE: float = 1.0
 func on_chase_bitten(at: Vector2, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, maxf(move.radius, 0.7), move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare ai segnali dell'orda sul nono gruppo: le scie che si alzano, la scossa a chi sta sul filo, il secondo morso,
+## i figli che hanno messo radici (sono cose sul campo) e le loro spine, i rimbalzi della rotolata.
+func on_storm_shown(pieces: Array[PackedVector2Array], attack: AttackInfo) -> void:
+	var move: TechniqueData = attack.technique
+	for piece: PackedVector2Array in pieces:
+		hit_area_shown.emit(TechniqueData.Shape.LINE, piece[0], piece[1], maxf(move.width, 1.6), move.type.color, move.vfx, move.vfx_sheet)
+
+
+func on_wire_bit_again(at: Vector2, attack: AttackInfo) -> void:
+	on_chase_bitten(at, attack)
+
+
+func on_kids_told(kids: Array[HordeKids.Kid]) -> void:
+	_rooted_kids = kids.filter(func(kid: HordeKids.Kid) -> bool: return kid.state == HordeKids.State.ROOTED).size()
+
+
+var _rooted_kids: int = 0
 
 
 ## Da collegare al segnale ash_bloomed dell'orda (Full Bloom).
@@ -1878,7 +1908,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,

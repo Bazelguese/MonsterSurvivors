@@ -516,6 +516,7 @@ func take_damage(amount: float) -> void:
 		return
 	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
 	amount *= _vulnerability
+	amount *= 1.0 - _shelter
 	if _shielded:
 		# Lo scudo para tutto o una parte (Scambio delle protezioni); quello
 		# che para pochi colpi scoppia all'ultimo (passo M21).
@@ -564,6 +565,15 @@ func take_damage(amount: float) -> void:
 			# La partita finisce e il tempo del gioco si ferma: la caduta va col tempo vero, se no non si vede.
 			_model.on_sim_speed_changed(1.0)
 		died.emit()
+
+
+## Il suo posto: nella conca del chitone arriva solo una parte del danno.
+var _shelter: float = 0.0
+
+
+## Da collegare al segnale shelter_changed della squadra.
+func on_shelter_changed(tamer: bool, _monsters: PackedInt32Array, share: float) -> void:
+	_shelter = share if tamer else 0.0
 
 
 ## Le ossa di Bare Bones: ognuna ferma un colpo intero, finché dura.

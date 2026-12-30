@@ -103,6 +103,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("scoppiano tutte le bolle in campo, dovunque siano, ognuna col suo colore, su chi è entro %s; sullo stesso nemico dalla seconda in poi vale il %d%%" % [_number(technique.hit_radius), roundi(technique.again_share * 100.0)])
 		TechniqueData.Effect.STONES:
 			parts.append("tutti i suoi sassi corrono dove scegli e feriscono chi trovano; sullo stesso nemico dal secondo in poi vale il %d%%. Poi restano lì" % roundi(technique.again_share * 100.0))
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.BEARING:
+			parts.append("scoppiano di spine lui e ogni figlio, dovunque sia, su chi è entro %s; sullo stesso nemico dalla seconda in poi vale il %d%%. Poi i figli tornano" % [_number(technique.hit_radius), roundi(technique.again_share * 100.0)])
+		TechniqueData.Effect.CALL_HOME:
+			parts.append("i figli tornano a casa, ognuno col suo nemico e chi trova per strada: un mucchio davanti a lui. Quelli sulla coda partono prima sul gruppo che scegli. Gli élite non si spostano, ma vanno piano")
+		TechniqueData.Effect.STORM:
+			parts.append("ogni scia in campo ferisce chi ha dentro, e ogni incrocio diventa un vortice grande per %s s; sullo stesso nemico dalla seconda in poi vale il %d%%. Poi le scie si spengono" % [_number(technique.duration), roundi(technique.again_share * 100.0)])
+		TechniqueData.Effect.ROLL:
+			parts.append("rotola, poi rimbalza verso i nudi vicini: una volta, più una per piastra coperta (al più 9). Chi è nudo va a terra; sullo stesso nemico dalla seconda in poi vale il %d%%" % roundi(technique.again_share * 100.0))
 		TechniqueData.Effect.BALLOON:
 			parts.append("rimbalza da un nemico all'altro, entro %s: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
 		TechniqueData.Effect.CHASE:

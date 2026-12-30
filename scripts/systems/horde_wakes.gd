@@ -155,7 +155,6 @@ func storm(m: int, move: TechniqueData, attack: AttackInfo) -> void:
 	var again: AttackInfo = attack.with_damage(attack.damage * move.again_share)
 	again.can_react = false
 	again.technique = move
-	again.launch = attack.launch
 	var struck: Dictionary[int, bool] = {}
 	var shown: Array[PackedVector2Array] = []
 	for wake: Wake in own:

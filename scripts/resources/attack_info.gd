@@ -223,6 +223,9 @@ var silk_needs: int = 0
 ## Quante bolle lascia su chi prende (HordeBubbles), quanto è largo un sasso calciato (HordeStones).
 var bubbles: int = 0
 var stone_radius: float = 0.0
+## Le scaglie che gratta via a chi prende (chitone), e quanti ne prende al più, i più vicini (0 = tutti).
+var scrapes: int = 0
+var most_struck: int = 0
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
@@ -584,6 +587,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.tip_start = tip_start
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
+	copy.scrapes = scrapes
+	copy.most_struck = most_struck
 	copy.second_target = second_target
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps

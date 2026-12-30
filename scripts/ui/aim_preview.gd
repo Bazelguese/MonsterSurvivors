@@ -812,6 +812,21 @@ func _fire_coming() -> bool:
 	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
 
 
+## Da collegare ai segnali kids_told e wakes_told dell'orda: da dove tornano i figli del cactus, e quali scie si alzano.
+func on_kids_told(kids: Array[HordeKids.Kid]) -> void:
+	_kids = PackedVector2Array(kids.map(func(kid: HordeKids.Kid) -> Vector2: return kid.at))
+
+
+func on_wakes_told(wakes: Array[HordeWakes.Wake], _whirls: Array[HordeWakes.Whirl], _clouds: Array[HordeWakes.Cloud]) -> void:
+	_winds.clear()
+	for wake: HordeWakes.Wake in wakes:
+		_winds.append(PackedVector2Array([wake.a, wake.end()]))
+
+
+var _kids: PackedVector2Array = PackedVector2Array()
+var _winds: Array[PackedVector2Array] = []
+
+
 ## Da collegare ai segnali bubbles_told e stones_told dell'orda: Burst Your Bubble e No Stone Unturned mostrano
 ## da dove arrivano.
 func on_bubbles_told(marks: Array[Array], _burst: Array[Array]) -> void:
@@ -1009,6 +1024,12 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.BUBBLED:
 			for spot: Vector2 in _bubbled:
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.BEARING:
+			for spot: Vector2 in _kids + PackedVector2Array([monster]):
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.STORM:
+			for wind: PackedVector2Array in _winds:
+				_draw_path(_ground_point(camera, wind[0]), _ground_point(camera, wind[1]), tones)
 		elif technique.goes_to_eye():
 			if technique.eye_at.is_finite():
 				_draw_path(from, _ground_point(camera, technique.eye_at), tones)
@@ -1024,6 +1045,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		# Da dove arriva ogni sasso.
 		for spot: Vector2 in _pebbles.get(_owner_slots[_chosen], PackedVector2Array()):
 			_draw_path(_ground_point(camera, spot), target, tones)
+	if technique.effect == TechniqueData.Effect.CALL_HOME:
+		# Da dove torna ogni figlio.
+		for spot: Vector2 in _kids:
+			_draw_path(_ground_point(camera, spot), from, tones)
 	if technique.wall_in_person:
 		_draw_path(from, target, tones)
 		_draw_ring(camera, _fly, technique.radius, tones, grow)
@@ -1220,6 +1245,8 @@ func card_lines() -> Array:
 			lines.append(["Porta via il domatore", 26, NOTE_WEAK])
 		if technique.effect == TechniqueData.Effect.CHASE:
 			lines.append(["Adesso %d morsi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
+		if technique.effect == TechniqueData.Effect.ROLL:
+			lines.append(["Fino a %d rimbalzi sui nudi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if technique.effect == TechniqueData.Effect.BALLOON:
 			lines.append(["Adesso %d rimbalzi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if _reaction_count > 0:

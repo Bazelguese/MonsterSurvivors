@@ -131,7 +131,6 @@ func _bite_again() -> void:
 		bite.can_react = false
 		bite.single_target = true
 		bite.technique = attack.technique
-		bite.launch = attack.launch
 		var at: Vector2 = _horde._pos[next]
 		_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 0.05, bite)
 		_horde.wire_bit_again.emit(at, bite)
