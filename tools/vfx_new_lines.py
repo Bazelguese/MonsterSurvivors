@@ -410,3 +410,14 @@ NEW_EXTRA_LIBRARY += EIGHT_EXTRA_LIBRARY
 NEW_HITS |= EIGHT_HITS
 for _kind, _moves in EIGHT_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Cactus, calamaro volante, rana pescatrice e chitone.
+from vfx_group_nine import NINE_EXTRA_LIBRARY, NINE_HITS, NINE_LINKS, NINE_MOMENTS, NINE_SHEETS, NINE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= NINE_SHEETS
+NEW_VOLUMES |= NINE_VOLUMES
+NEW_LINKS |= NINE_LINKS
+NEW_EXTRA_LIBRARY += NINE_EXTRA_LIBRARY
+NEW_HITS |= NINE_HITS
+for _kind, _moves in NINE_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
