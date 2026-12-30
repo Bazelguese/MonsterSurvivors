@@ -537,11 +537,11 @@ class SoftHeadbutt3D:
 
 
 class JoinedAtTheHip(Effect):
-    """Joined at the Hip: una goccia di carne cade in mezzo, si apre in tre cordoni che afferrano, e di colpo li tira tutti in un corpo solo."""
+    """Joined at the Hip: una goccia di carne cade in mezzo, si apre in tre colli con la testa che mordono, e di colpo li tira tutti in un corpo solo."""
 
-    RADIUS = 2.6
-    SIZE = (124, 108)
-    ORIGIN = (62, 74)
+    RADIUS = 3.7
+    SIZE = (150, 130)
+    ORIGIN = (75, 80)
     SECONDS = 0.78
     PREVIEW = "corruption"
     GRAB = 0.17
@@ -557,7 +557,7 @@ class JoinedAtTheHip(Effect):
         u = t - self.SNAP
         drop = clamp01(t / 0.07)
         cx, cy = 0, -14 - 30 * (1.0 - drop)
-        far = reach * (0.86 * out - 0.52 * shut)
+        far = reach * (0.72 * out - 0.5 * shut)
         ends = []
         for a in (-2.3, -0.62, 1.5):
             ends.append((math.cos(a) * far, math.sin(a) * far * GROUND - 11 * out - 2))
@@ -567,21 +567,21 @@ class JoinedAtTheHip(Effect):
                 continue
             arch = 13 * out * (1.0 - 0.8 * shut)
             points = [(cx + (ex - cx) * w, cy + (ey - cy) * w - arch * math.sin(math.pi * w)) for w in np.linspace(0.0, 1.0, 12)]
-            flesh(frame, points, 5.2 + 1.6 * shut, 1.0 - gone, t, 0.35)
-            # La presa: una mano molle, tre dita tonde.
-            b = math.atan2(ey - cy, ex - cx)
-            spots = [(ex, ey, 5.0)] + [(ex + math.cos(b + turn) * 6.0 * out, ey + math.sin(b + turn) * 6.0 * out, 2.9) for turn in (-1.15, 0.0, 1.15)]
-            for grow, step in ((1.2, 0), (0.0, 4)):
-                for px, py, r in spots:
-                    frame.disc(px, py, r + grow, step, MAIN, 1.0 - gone)
-            frame.disc(ex - 1.6, ey - 1.8, 1.3, 6, MAIN, 1.0 - gone)
-        size = (7 + 3 * drop - 3.0 * out + 8.5 * shut) * (1.0 + 0.16 * math.sin(u * 32) * (1.0 - clamp01(u / 0.24)) if u > 0 else 1.0)
+            flesh(frame, points, 4.0 + 1.2 * shut, 1.0 - gone, t, 0.2)
+            for j in (3, 6, 9):
+                (px, py), (qx, qy) = points[j], points[j + 1]
+                long = math.hypot(qx - px, qy - py) or 1.0
+                nx, ny = -(qy - py) / long * 2.6, (qx - px) / long * 2.6
+                capsule(frame, px + nx, py + ny, px - nx * 0.4, py - ny * 0.4, 0.8, 0, MAIN, 1.0 - gone)
+            # In punta la sua testa, a bocca aperta, che afferra e poi si lascia tirare in mezzo.
+            worm(frame, ex, ey, 7.5 * out * (1.0 - 0.7 * shut), math.atan2(ey - cy, ex - cx), 0.8 * (1.0 - clamp01((t - self.GRAB) / 0.05)), 1.0 - gone, 0.0, 0.3)
+        size = (6 + 2 * drop - 3.0 * out + 5.0 * shut) * (1.0 + 0.16 * math.sin(u * 32) * (1.0 - clamp01(u / 0.24)) if u > 0 else 1.0)
         for grow, step in ((1.0, 0), (0.86, 3), (0.64, 4)):
             frame.disc(cx, cy, size * grow + (0.6 if step == 0 else 0), step, MAIN, 1.0 - gone)
         frame.disc(cx - size * 0.3, cy - size * 0.36, size * 0.26, 6, MAIN, 1.0 - gone)
         if u > 0.0:
             k = clamp01(u / 0.2)
-            oval(frame, cx, cy, 13 + 18 * ease_out(k), 11 + 14 * ease_out(k), 3.0 * (1.0 - k) + 0.6, 6, MAIN, 1.0 - k)
+            oval(frame, cx, cy, 10 + 15 * ease_out(k), 8 + 12 * ease_out(k), 3.0 * (1.0 - k) + 0.6, 6, MAIN, 1.0 - k)
         pop(frame, cx, cy, u, 17, 30.0, 0.09)
 
 
@@ -833,9 +833,9 @@ class CoughItUp3D:
     def fliers():
         r = Rng(10221)
         out = []
-        for wave, (count, angle, far) in enumerate(((3, 34.0, 1.0), (4, 58.0, 0.96), (5, 75.0, 0.9))):
+        for wave, (count, angle, far) in enumerate(((2, 26.0, 1.0), (3, 50.0, 0.96), (4, 72.0, 0.9))):
             late = 0.07 * wave
-            out += fan(r, CoughItUp.RADIUS * PPU * far, angle, count, 0.46, CoughItUp3D.FLIER_DRAG, (11, 16), delay=(late, late + 0.02), far=(0.94, 1.0), size=(0.62, 0.84))
+            out += fan(r, CoughItUp.RADIUS * PPU * far, angle, count, 0.46, CoughItUp3D.FLIER_DRAG, (11, 16), delay=(late, late + 0.02), far=(0.94, 1.0), size=(0.44, 0.6))
         return out
 
     @staticmethod
@@ -908,12 +908,12 @@ class SilkNet3D:
 
 
 class InOverYourHead(Effect):
-    """In over Your Head: la campana cala dall'alto larga e tonda, si schiaccia a terra con una corona di spruzzi tutto attorno, e si rialza tremando."""
+    """In over Your Head: la campana cala dall'alto larga e tonda, si schiaccia a terra e una corona di spruzzi le salta tutto attorno; poi resta la campana vera."""
 
     RADIUS = 2.2
     SIZE = (128, 128)
     ORIGIN = (64, 98)
-    SECONDS = 0.7
+    SECONDS = 0.52
     PREVIEW = "water"
     LAND = 0.16
 
@@ -922,7 +922,6 @@ class InOverYourHead(Effect):
         reach = self.RADIUS * PPU
         go = clamp01(t / self.LAND) ** 1.8
         u = t - self.LAND
-        gone = clamp01((t - 0.46) / 0.24)
         jolt = math.sin(u * 27) * math.exp(-u * 7) if u > 0 else 0.0
         flat = 0.3 * math.sin(math.pi * clamp01(u / 0.12)) if u > 0 else -0.12
         y = 5 - 62 * (1.0 - go)
@@ -932,7 +931,8 @@ class InOverYourHead(Effect):
             frame.ring(0, 0, reach * (0.95 + 0.35 * ease_out(k)), 3.6 * (1.0 - k) + 0.7, 6, MAIN, 1.0 - k ** 2)
             up = math.sin(math.pi * clamp01(u / 0.3))
             crown(frame, 0, 2, reach * (0.98 + 0.1 * k), 19 * up, 1.7, 9, 0.5, 1.0 - clamp01((u - 0.2) / 0.12))
-        dome(frame, 0, y, reach * (0.95 + 0.3 * flat), 43 * (1.0 - flat), 1.0 - gone, 0.25 * jolt, t, 0.42)
+        # Appena tocca terra resta la campana vera, che la disegna chi segue i suoi conti: questa se ne va.
+        dome(frame, 0, y, reach * (0.95 + 0.3 * flat), 43 * (1.0 - flat), 1.0 - clamp01((u - 0.03) / 0.09), 0.25 * jolt, t, 0.3)
         if go < 1.0:
             for x in (-24, 0, 24):
                 capsule(frame, x, y - 60 + abs(x) * 0.6, x, y - 48 + abs(x) * 0.6, 1.1, 6)
@@ -959,9 +959,9 @@ class InOverYourHead3D:
 class TakeThePlunge(Effect):
     """Take the Plunge: un tuffo a freccia dall'alto; dove entra si apre un buco nell'acqua e in mezzo sale una zampillo a ventaglio, che ricade."""
 
-    RADIUS = 2.2
-    SIZE = (132, 132)
-    ORIGIN = (66, 102)
+    RADIUS = 3.6
+    SIZE = (172, 142)
+    ORIGIN = (86, 102)
     SECONDS = 0.74
     PREVIEW = "water"
     LAND = 0.1
