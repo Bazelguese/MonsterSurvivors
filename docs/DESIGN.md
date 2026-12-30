@@ -653,6 +653,18 @@ Coi compagni giusti sono i numeri dei primi due gruppi. Con tasso e lemure lo sc
 
 Vincono quanto gli altri, in due o tre giri in più: tre di loro disturbano più di quanto colpiscano.
 
+*Misurato (2026-12-30, stesse regole; furetto, medusa e tartaruga nello stesso momento: 87 / 100%, 7,0 giri):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Formica, pesce palla, colibrì | 98 / 100% | 6,2 |
+| Pesce palla, formica, scarabeo | 97 / 100% | 7,4 |
+| Upupa, furetto, elefante | 100 / 100% | 7,6 |
+| Elefante, upupa, cavalluccio | 95 / 100% | 15,2 |
+| I quattro insieme (Stratega) | 100 / 100% | 6,0 |
+
+Vincono quanto gli altri. Due cose da guardare quando si bilancia: elefante, upupa e cavalluccio insieme non perdono quasi mai ma ci mettono il doppio dei giri, perché nessuno dei tre colpisce forte; e Crunch Time a odore pieno, con tutto preparato, una volta ha tolto quasi tutta la vita del boss (di solito fra un terzo e metà).
+
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
 
 - **Palla di fango**, l'attacco base: lontana e lenta, cade a parabola su un gruppo.

@@ -3675,11 +3675,18 @@ const CARRY_SHORT: float = 1.0
 
 # Slipstream passa sul domatore: lo prende quando gli arriva e lo porta fino in fondo.
 func _carry_tamer(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
-	var taken: Vector2 = Geometry2D.get_closest_point_to_segment(_tamer_pos, a, b)
+	var carry: Array = carry_of(technique, a, b, _tamer_pos)
+	tamer_carried.emit(carry[0], carry[1], carry[2])
+
+
+## Dove finisce il domatore che sta in tamer, fra quanti secondi parte e quanto ci mette: [dove, attesa, secondi].
+## Lo chiede anche la previsione dei colpi legati, perché le mosse dopo lo trovano là.
+static func carry_of(technique: TechniqueData, a: Vector2, b: Vector2, tamer: Vector2) -> Array:
+	var taken: Vector2 = Geometry2D.get_closest_point_to_segment(tamer, a, b)
 	var speed: float = maxf(technique.dash_speed, 1.0)
 	# Lo lascia un passo prima di dove si ferma il mostro.
 	var road: float = maxf(taken.distance_to(b) - CARRY_SHORT, 0.0)
-	tamer_carried.emit(taken + (b - a).normalized() * road, a.distance_to(taken) / speed, road / speed)
+	return [taken + (b - a).normalized() * road, a.distance_to(taken) / speed, road / speed]
 
 
 # Un gorgo (PULL) parte: l'orda tira verso il centro finché dura. Lo stesso

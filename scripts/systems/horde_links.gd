@@ -725,6 +725,11 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	# Hot Air: i rimbalzi che arrivano quando la mossa dopo è già partita, e di chi sono.
 	var later: Array[Array] = []
 	var late_from: LinkShot = null
+	# Slipstream porta via il domatore: le mosse dopo lo trovano dov'è arrivato.
+	var real_tamer: Vector2 = _tamer_pos
+	var carry: Array = []
+	var carry_from: Vector2 = _tamer_pos
+	var carry_age: float = 0.0
 	for place: int in moves.size():
 		var move: TechniqueData = moves[place]
 		var forecast: LaunchForecast = move.forecast if move.forecast != null else LaunchForecast.new()
@@ -777,6 +782,13 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		# un colpo lento può trovare i legati ancora in viaggio. Linfa e Chiusura non cambiano né i fili né i posti.
 		var wait: float = maxf(forecast.interval, shot.wait_seconds(links_config))
 		var left: float = maxf(wait - shot.landing - links_config.settle_seconds, 0.0) if shot.strikes else wait
+		if big.takes_tamer(_tamer_pos, points[0], points[1]):
+			carry = CombatSystem.carry_of(big, points[0], points[1], _tamer_pos)
+			carry_from = _tamer_pos
+			carry_age = 0.0
+		if not carry.is_empty():
+			carry_age += wait
+			_tamer_pos = carry_from.lerp(carry[0], clampf((carry_age - carry[1]) / maxf(carry[2], 0.01), 0.0, 1.0))
 		_rehearse_travel(wait - left)
 		if _went_wide(shot):
 			_rehearse_travel(left)
@@ -792,6 +804,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	_link = real_link
 	_link_order = real_order
 	_strike_now = real_strike
+	_tamer_pos = real_tamer
 	link_preview_changed.emit(reach, chain, scales, linked)
 
 

@@ -361,8 +361,12 @@ func _set_fire(i: int) -> Vector2:
 	return _horde._pos[i]
 
 
-# Crunch Time va da sola sulla preda della formica: qui la preda è il nemico i, per chiunque la usi.
-func _hunt(monster: int, i: int) -> Vector2:
+# Crunch Time va da sola sulla preda della formica: qui la preda è il nemico più vicino a chi la usa.
+func _hunt(monster: int) -> Vector2:
+	var i: int = 0
+	for k: int in _horde._count:
+		if _horde._pos[k].distance_to(_squad._world_positions[monster]) < _horde._pos[i].distance_to(_squad._world_positions[monster]):
+			i = k
 	_squad._scent._prey[monster] = _horde._pos[i]
 	await _frames(2)
 	return _horde._pos[i]
@@ -414,7 +418,7 @@ func _check_every_move() -> void:
 		if move.seeks_burning > 0.0:
 			target = await _set_fire(0)
 		if move.seeks_prey:
-			target = await _hunt(tried % 4, 0)
+			target = await _hunt(tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)
@@ -668,7 +672,7 @@ func _check_every_pull() -> void:
 		if move.seeks_burning > 0.0:
 			await _set_fire(0)
 		if move.seeks_prey:
-			await _hunt(1, 0)
+			await _hunt(1)
 		_plant(move, home)
 		await _line_up([[FLARE, home + Vector2(1.0, 0.0)], [move, home + Vector2(1.0, 0.0)], [BALL, home + Vector2(1.0, 0.0)]])
 		await _fire(3)
