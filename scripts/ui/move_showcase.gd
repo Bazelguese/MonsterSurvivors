@@ -325,6 +325,17 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 
 # Quello che trovano le firme del decimo gruppo: nemici già forati, la gola piena, la campana con dentro qualcuno.
 func _lay_tricks(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
+	# Dell'undicesimo: il castello già alto, e i rimbalzi già fatti.
+	if move.throws_castle:
+		squad._castle._tended[0] = true
+		squad._castle._raise(0, squad._castle.gauge_of(0), from + Vector2(-1.6, 1.4))
+		for n: int in 2:
+			squad._castle.grow(0)
+	if move.effect == TechniqueData.Effect.CIRCUIT:
+		# Tre giri bastano, per vederlo.
+		squad._gauges._put(0, 2.0)
+	if move.restarts_row or move.keeps_row:
+		squad._gauges._put(0, squad._gauges.usual(0))
 	if move.holed_damage != 1.0:
 		squad._holes.advance(0.0)
 		for i: int in range(0, horde._count, 2):
@@ -384,7 +395,7 @@ func _fill_line(squad: Node, monster: MonsterData) -> void:
 
 
 func _seconds_of(move: TechniqueData) -> float:
-	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds + move.return_seconds
+	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds + move.return_seconds + move.slam_seconds * 2.0
 	return clampf(1.7 + tail, 1.7, 4.0)
 
 
