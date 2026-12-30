@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Quale sono io?"
+description = "Gli élite mirano prima i pezzi, poi lei e chi le sta vicino."
+duel_text = "il primo attacco del turno su di lei va su un pezzo: le costa una tacca, non la vita."
+effect = 137
+duel_count = 1

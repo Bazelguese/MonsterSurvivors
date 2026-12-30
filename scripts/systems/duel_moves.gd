@@ -695,7 +695,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		elif not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
 	if data.notch_hits:
-		cast.hits = data.hits + launch.spent if data.notch_adds else maxi(launch.spent, 1)
+		cast.hits = data.hits + floori(float(launch.spent) / data.notch_every) if data.notch_adds else maxi(launch.spent, 1)
 	elif data.missing_hits:
 		# Burnout: una scossa per ogni tacca che gli manca; senza preparazione una sola.
 		cast.hits = clampi(lines.missing(fighter), 1, maxi(duel.config.hits_max, 1)) if launch.opened or not waits_companion(data) else 1

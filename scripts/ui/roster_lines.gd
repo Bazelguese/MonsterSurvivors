@@ -6,7 +6,7 @@ extends RefCounted
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
 ## Chi non mangia ancora i frutti dell'attacco base: gli manca la scheda in data/base_shots/. Quando
 ## arriva va tolto da qui (lo controlla test_fruit_eight, gruppo schede).
-const NO_FRUITS_YET: PackedStringArray = ["cavalluccio", "cervo", "scoiattolo", "clamidosauro", "elefante", "pescepalla", "upupa", "formica", "cuculo", "martin", "istrice", "lucciola", "ghepardo", "rana", "gipeto", "bruco", "grillo", "canocchia", "casuario", "diavolo", "cactus", "calamaro", "rana_pescatrice", "chitone"]
+const NO_FRUITS_YET: PackedStringArray = ["cavalluccio", "cervo", "scoiattolo", "clamidosauro", "elefante", "pescepalla", "upupa", "formica", "cuculo", "martin", "istrice", "lucciola", "ghepardo", "rana", "gipeto", "bruco", "grillo", "canocchia", "casuario", "diavolo", "cactus", "calamaro", "rana_pescatrice", "chitone", "vespa", "planaria", "fregata", "ragno"]
 
 
 static func files() -> PackedStringArray:

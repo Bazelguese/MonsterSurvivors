@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/take_the_plunge.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 33
+trains = 0
+display_name = "Take the Plunge"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 1
+attack_range = 11.0
+radius = 2.2
+damage = 13.0
+cooldown = 14.0
+dash_speed = 26.0
+leap_height = 3.0
+seeks_bell = true
+bell_wave = 4.5
+bell_push = 3.0
+bell_missing = 0.6
+gauge_spend = -1
+gauge_per_unit = true
+gauge_damage_bonus = 0.08
+gauge_text = "rompe la campana"
+effect = 15
+duel = ExtResource("duel_version")
+character = ExtResource("character")

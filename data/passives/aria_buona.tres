@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Aria buona"
+description = "La campana ripara te e i tuoi mostri: il primo colpo di un élite lo prende lei, e si rompe."
+duel_text = "con almeno 2 tacche, il primo attacco del turno sul domatore è più debole. Costa 2 tacche."
+effect = 142
+duel_amount = 0.33
+duel_count = 2

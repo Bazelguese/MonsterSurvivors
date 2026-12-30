@@ -70,7 +70,17 @@ extends Resource
 ## FILINGS: la limatura sulle piastre, una per nemico messo a nudo (elite_worth se è un élite): ognuna gli toglie
 ## guard_each del danno, a terra la perde tutta. Nudo: dopo radii[stadio] leccate, per_elite per un élite; perde le
 ## resistenze e prende crowd_damage in più (chitone).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS }
+## HOLES: i nemici forati adesso. Servono threads punture (elite_worth volte tante per un élite); la mossa di un
+## compagno che prende un forato ne esce dietro, lunga reach e larga radius per parte, con weight_damage del suo
+## danno. Il foro regge per_enemy mosse, quello di un élite per_elite (vespa).
+## PIECES: i pezzi staccati in giro. Uno quando un élite la ferisce o quando paga vita, al più ogni seconds_each;
+## stanno a radius dal domatore, attaccano con weight_damage del suo attacco base e dopo hold_seconds rientrano. La
+## vita è una sola, divisa in parti uguali (planaria).
+## POUCH: quanti stati diversi ha in gola, presi a chi cade entro radius da lei (fregata).
+## BELL: i nemici nella campana, larga radii da piena. Si strappa hold_seconds dopo il primo che entra, e chi esce è
+## rallentato di weight_slow per slow_seconds, come un élite che la tocca. Se il domatore è oltre reach la rifà.
+## Piena, il filo ferisce crowd_damage in più (ragno palombaro).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS, HOLES, PIECES, POUCH, BELL }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -144,6 +154,8 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 ## STREAK: quante vittorie perde un incontro finito male, e quanto più in fretta attacca per ognuna.
 @export var lost_each: int = 0
 @export var haste_each: float = 0.0
+## BELL: per quanto resta rallentato chi ne esce.
+@export var slow_seconds: float = 0.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

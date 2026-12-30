@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Le squadre del duello di prova con le mosse a due scheletri (tasto M): scrive
 data/duel/prova_miste_1.tres e prova_miste_2.tres; prova_falena.tres e
-prova_gruppo_uno.tres, prova_gruppo_due.tres, prova_gruppo_tre.tres, prova_gruppo_quattro.tres, prova_gruppo_cinque.tres, prova_gruppo_sei.tres, prova_gruppo_sette.tres, prova_gruppo_otto.tres e prova_gruppo_nove.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
+prova_gruppo_uno.tres, prova_gruppo_due.tres, prova_gruppo_tre.tres, prova_gruppo_quattro.tres, prova_gruppo_cinque.tres, prova_gruppo_sei.tres, prova_gruppo_sette.tres, prova_gruppo_otto.tres, prova_gruppo_nove.tres e prova_gruppo_dieci.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
 seconda serie c'è chi mette lo stato che lei cerca. Si cambiano qui."""
 from pathlib import Path
 
@@ -50,6 +50,10 @@ CACTUS = ("cactus", ["signatures/family_ties", "signatures/chip_off_the_old_bloc
 SQUID = ("calamaro", ["signatures/fly_by_night", "signatures/perfect_storm", "body/hit_and_run", "air/downdraft"])
 ANGLER = ("rana_pescatrice", ["signatures/hook_line_and_sinker", "signatures/bigger_fish_to_fry", "body/chomp", "lightning/quick_charge"])
 CHITON = ("chitone", ["signatures/scratch_the_surface", "signatures/get_the_ball_rolling", "body/backlash", "metal/coup_de_grace"])
+WASP = ("vespa", ["signatures/lead_by_the_nose", "signatures/straight_to_the_point", "body/pinpoint", "metal/tripwire"])
+FLATWORM = ("planaria", ["signatures/joined_at_the_hip", "signatures/off_with_her_head", "body/eye_beam", "corruption/bloodletting"])
+FRIGATE = ("fregata", ["signatures/daylight_robbery", "signatures/cough_it_up", "body/whiplash", "fire/fan_the_flames"])
+DIVER = ("ragno", ["signatures/in_over_your_head", "signatures/take_the_plunge", "body/grapple", "water/bubble_guard"])
 DEVIL = ("diavolo", ["signatures/thorn_in_the_side", "signatures/heads_or_tails", "body/bodyguard", "nature/taproot"])
 SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "prova_miste_2": ([SNAIL, MOLE, BIRD, BADGER], [FERRET, MEDUSA]),
           "prova_falena": ([MOTH, SCOUT, FERRET, LEMUR], [MEDUSA, TURTLE]),
@@ -61,7 +65,8 @@ SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "pr
           "prova_gruppo_sei": ([CUCKOO, PORCUPINE, FIREFLY, MARTIN], [MEDUSA, FERRET]),
           "prova_gruppo_sette": ([CHEETAH, FROG, VULTURE, GRUB], [MEDUSA, FERRET]),
           "prova_gruppo_otto": ([CRICKET, MANTIS, CASSOWARY, DEVIL], [MEDUSA, FERRET]),
-          "prova_gruppo_nove": ([CACTUS, SQUID, ANGLER, CHITON], [MEDUSA, FERRET])}
+          "prova_gruppo_nove": ([CACTUS, SQUID, ANGLER, CHITON], [MEDUSA, FERRET]),
+          "prova_gruppo_dieci": ([WASP, FLATWORM, FRIGATE, DIVER], [MEDUSA, FERRET])}
 
 
 def write(name, field, bench):

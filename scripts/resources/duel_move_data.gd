@@ -104,6 +104,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_hits: bool = false
 ## Quei colpi si aggiungono a quelli della mossa (Face the Music).
 @export var notch_adds: bool = false
+## Un colpo ogni tante tacche, invece che uno a tacca (Straight to the Point, Take the Plunge).
+@export_range(1, 5) var notch_every: int = 1
 ## Ogni colpo ha l'elemento della sua bolla (Burst Your Bubble).
 @export var notch_elements: bool = false
 ## Un colpo per ogni tacca che manca a chi la usa: non ne spende (Burnout).

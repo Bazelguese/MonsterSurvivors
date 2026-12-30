@@ -122,7 +122,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## chase_last alla fine. Se cade, passa al più grosso entro chase_reach e riparte piano (Hot Pursuit).
 ## BONES: ogni trofeo di chi la usa diventa un osso che ferma un colpo intero, per duration secondi al
 ## massimo: bones_tamer al domatore, poi uno a testa ai mostri più feriti (Bare Bones).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL }
+## BELL: la campana di chi la usa si sposta nel cerchio mirato con chi ha dentro, e chiude sotto di sé chi ci sta;
+## il tempo ricomincia, e un élite lì sotto resta rallentato (In over Your Head).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL, BELL }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
@@ -178,8 +180,8 @@ enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STR
 ## che non sono del corpo.
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
 ## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici. HORNS: corna e zanne.
-## VOICE: becco o voce.
-enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE, BEAK }
+## VOICE: becco o voce. STING: il pungiglione.
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE, BEAK, STING }
 ## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
@@ -1409,6 +1411,42 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var scrapes: int = 0
 ## Get the Ball Rolling: ogni rimbalzo va al nemico nudo più vicino, entro tanto.
 @export var roll_reach: float = 0.0
+## Lead by the Nose, Straight to the Point: chi è preso resta subito forato.
+@export var opens_holes: bool = false
+## Lead by the Nose: per tanti secondi cammina verso il secondo punto mirato, al più a tanto da lì; gli altri entro
+## lead_room si scostano. Un élite non cammina: resta fermo lead_elite secondi.
+@export var lead_seconds: float = 0.0
+@export var lead_range: float = 0.0
+@export var lead_room: float = 0.0
+@export var lead_elite: float = 0.0
+## Straight to the Point: tante volte il danno a chi era già forato, che va a terra; se era un élite, rifà la strada
+## all'indietro, una volta.
+@export var holed_damage: float = 1.0
+@export var holed_returns: bool = false
+## Joined at the Hip: quanti ne lega, per quanto, e che parte del danno di uno arriva agli altri.
+@export var ties: int = 0
+@export var tie_seconds: float = 0.0
+@export var tie_share: float = 0.0
+## Quanta vita costa: in parte di quella massima, o di quella che ha adesso; e quanto è più forte pagando una vita
+## intera.
+@export var life_price: float = 0.0
+@export var life_paid: float = 0.0
+@export var life_bonus: float = 0.0
+## Off with Her Head: dove cade ogni colpo nasce un pezzo, anche oltre il massimo.
+@export var births_pieces: bool = false
+## Daylight Robbery: copia in gola gli stati di chi tocca; ruba l'attacco a un élite che carica, al più ogni tanti
+## secondi; e porta al domatore gli oggetti che trova sulla strada.
+@export var steals_states: bool = false
+@export var robs_every: float = 0.0
+@export var carries_loot: bool = false
+## Cough It Up: chi è preso prende anche tutti gli stati che ha in gola.
+@export var spits_states: bool = false
+## Take the Plunge: va da sola sulla campana di chi la usa, che poi si rompe: chi è entro bell_wave è spinto via di
+## bell_push. Senza campana vale bell_missing.
+@export var seeks_bell: bool = false
+@export var bell_wave: float = 0.0
+@export var bell_push: float = 0.0
+@export var bell_missing: float = 1.0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 

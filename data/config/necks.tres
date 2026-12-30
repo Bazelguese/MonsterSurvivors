@@ -62,6 +62,9 @@ necks = Dictionary[String, Vector4]({
 "formica_1": Vector4(0.53, 0.66, 0.28, -70),
 "formica_2": Vector4(0.6, 0.66, 0.28, -80),
 "formica_3": Vector4(0.52, 0.6, 0.14, 10),
+"fregata_1": Vector4(0.58, 0.6, 0.3, 40),
+"fregata_2": Vector4(0.32, 0.58, 0.16, 70),
+"fregata_3": Vector4(0.44, 0.28, 0.09, 0),
 "furetto_mascherato_1": Vector4(0.33, 0.5, 0.27, -12),
 "furetto_mascherato_2": Vector4(0.26, 0.795, 0.16, -60),
 "furetto_mascherato_3": Vector4(0.28, 0.68, 0.22, -30),
@@ -104,6 +107,12 @@ necks = Dictionary[String, Vector4]({
 "pipistrello_1": Vector4(0.37, 0.6, 0.46, 0),
 "pipistrello_2": Vector4(0.37, 0.845, 0.24, 0),
 "pipistrello_3": Vector4(0.33, 0.9, 0.28, 0),
+"planaria_1": Vector4(0.36, 0.58, 0.32, -25),
+"planaria_2": Vector4(0.36, 0.53, 0.22, -10),
+"planaria_3": Vector4(0.455, 0.33, 0.12, 10),
+"ragno_1": Vector4(0.52, 0.66, 0.26, 80),
+"ragno_2": Vector4(0.44, 0.6, 0.16, 70),
+"ragno_3": Vector4(0.44, 0.64, 0.16, 70),
 "rana_1": Vector4(0.42, 0.72, 0.72, 0),
 "rana_2": Vector4(0.38, 0.55, 0.34, 4),
 "rana_3": Vector4(0.52, 0.4, 0.44, 10),
@@ -136,5 +145,8 @@ necks = Dictionary[String, Vector4]({
 "tasso_occhi_3": Vector4(0.47, 0.29, 0.3, -50),
 "upupa_1": Vector4(0.47, 0.54, 0.2, -10),
 "upupa_2": Vector4(0.48, 0.56, 0.15, -8),
-"upupa_3": Vector4(0.41, 0.53, 0.15, 0)
+"upupa_3": Vector4(0.41, 0.53, 0.15, 0),
+"vespa_1": Vector4(0.46, 0.5, 0.24, 80),
+"vespa_2": Vector4(0.365, 0.43, 0.15, 75),
+"vespa_3": Vector4(0.385, 0.44, 0.11, 75)
 })

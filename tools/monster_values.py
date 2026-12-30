@@ -69,6 +69,10 @@ VALUES = {
     "Calamaro volante": ("AREA", [60, 50, 60, 40, 65, 40, 95, 30, 20, 40]),
     "Rana pescatrice": ("AFFINITY", [55, 80, 30, 55, 55, 70, 25, 50, 35, 45]),
     "Chitone": ("ATTACK_SPEED", [60, 55, 65, 35, 35, 15, 35, 70, 95, 35]),
+    "Vespa": ("POWER", [80, 40, 70, 35, 15, 55, 85, 30, 60, 30]),
+    "Planaria": ("LIFE", [45, 60, 40, 50, 45, 25, 30, 95, 40, 70]),
+    "Fregata": ("REACH", [65, 75, 45, 50, 60, 60, 75, 30, 15, 25]),
+    "Ragno palombaro": ("AREA", [50, 70, 30, 45, 80, 65, 15, 60, 50, 35]),
 }
 
 # I mostri che sono nel gioco: il loro file in data/monsters.
@@ -117,11 +121,16 @@ IN_GAME = {
     "Calamaro volante": "calamaro",
     "Rana pescatrice": "rana_pescatrice",
     "Chitone": "chitone",
+    "Vespa": "vespa",
+    "Planaria": "planaria",
+    "Fregata": "fregata",
+    "Ragno palombaro": "ragno",
 }
 
 # Che statistica allena ogni mossa, per nome.
 TRAINS = {
     "POWER": [
+        "Straight to the Point", "Take the Plunge",
         "Chip off the Old Block", "Bigger Fish to Fry", "Get the Ball Rolling",
         "Punch-Drunk", "No Stone Unturned", "Heads or Tails",
         "Chomp", "Pinpoint", "Head-On", "Assalto", "Powder Keg", "Boulder Toss", "Downdraft", "Skybolt",
@@ -131,6 +140,7 @@ TRAINS = {
         "Cutting Edge", "Nectar Theft", "Shrapnel",
     ],
     "AFFINITY": [
+        "Cough It Up",
         "Hook, Line and Sinker", "Scratch the Surface",
         "Face the Music", "Burst Your Bubble", "Thorn in the Side",
         "Rend", "Stuzzica", "Hot Breath", "Fan the Flames", "Sea Spray", "Ripple", "Tremor", "Spore Burst",
@@ -148,6 +158,7 @@ TRAINS = {
         "Deep Breath", "Pass the Torch",
     ],
     "AREA": [
+        "In over Your Head",
         "Family Ties", "Perfect Storm",
         "Tail Sweep", "Buca", "Lava Flow", "Wildfire", "Downpour", "Upheaval", "Bramble Patch", "Puffball",
         "Dust Devil", "Static Pulse", "Caltrops", "Blight", "Maelstrom", "Frond Fan", "Blow a Fuse",
@@ -155,11 +166,13 @@ TRAINS = {
         "Eye of the Storm", "Live Wire",
     ],
     "REACH": [
+        "Lead by the Nose",
         "Break New Ground",
         "Feather Dart", "Eye Beam", "Flame Lance", "Water Jet", "Forked Lightning", "Railshot", "Fault Line",
         "Coil Shot", "Snout Shot",
     ],
     "MOVE_SPEED": [
+        "Daylight Robbery",
         "Fly-by-Night",
         "Ringside",
         "Wing Buffet", "Battering Ram", "Grapple", "Hoist", "Spallata", "Blaze Trail", "Rogue Wave",
@@ -167,6 +180,7 @@ TRAINS = {
         "Full Throttle", "Updraft Glide", "Hot Air", "Empty Nest", "Stampede", "Flotsam", "Hit and Run",
     ],
     "LIFE": [
+        "Joined at the Hip", "Off with Her Head",
         "Latch On", "Feast", "Tangle", "Lecca ferite", "Hot Spring", "Ebb Tide", "Honeypot", "Sproutlings",
         "Shadow Brood", "Make a Wish", "Gill Tide", "Full Bloom", "Taproot", "Bloodletting",
     ],

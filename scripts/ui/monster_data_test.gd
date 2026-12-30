@@ -10,9 +10,9 @@ extends Control
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 const STAT_NAMES: PackedStringArray = ["Potenza", "Vel. d'attacco", "Ricarica", "Area", "Portata", "Vel. di movimento"]
-const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati", "pezzi staccati", "cure al domatore", "colpi col secondo occhio", "nemici indeboliti nel giardino", "secondi a collare aperto", "impronte prese", "mucchietti di cenere", "prede cadute", "nemici ingannati", "ingannati con Big Mouth", "tuffi in un banco da 15", "aculei piantati", "nemici con cinque aculei", "abbagliati con la luce accesa", "nemici abbagliati", "volte che finisce il fiato", "prede cadute con una mossa", "secondi a riserva piena", "trofei addosso", "bozzoli chiusi coi fili", "nemici chiusi con una mossa", "incontri vinti", "bolle scoppiate", "bolle colorate dai compagni", "sassi calciati", "calci da sei nemici", "morsi alla testa finta", "colpi di élite alla testa finta", "figli attaccati", "nemici trascinati a casa", "traversate", "vortici nati da un incrocio", "nemici presi dal filo", "élite agganciati", "nemici messi a nudo"]
+const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso", "volte la riserva piena", "nemici caduti mentre bruciano vicino", "nemici presi da una mossa", "enigmi risolti", "guadagnati nella riserva", "volte spesa la riserva piena", "armature rotte", "nemici corrotti a sorriso largo", "semi piantati", "fiori spuntati", "pezzi staccati", "cure al domatore", "colpi col secondo occhio", "nemici indeboliti nel giardino", "secondi a collare aperto", "impronte prese", "mucchietti di cenere", "prede cadute", "nemici ingannati", "ingannati con Big Mouth", "tuffi in un banco da 15", "aculei piantati", "nemici con cinque aculei", "abbagliati con la luce accesa", "nemici abbagliati", "volte che finisce il fiato", "prede cadute con una mossa", "secondi a riserva piena", "trofei addosso", "bozzoli chiusi coi fili", "nemici chiusi con una mossa", "incontri vinti", "bolle scoppiate", "bolle colorate dai compagni", "sassi calciati", "calci da sei nemici", "morsi alla testa finta", "colpi di élite alla testa finta", "figli attaccati", "nemici trascinati a casa", "traversate", "vortici nati da un incrocio", "nemici presi dal filo", "élite agganciati", "nemici messi a nudo", "nemici forati", "nemici presi da una mossa uscita da un foro", "pezzi staccati", "nemici caduti da legati", "stati rubati", "soffi con tre stati su cinque nemici", "nemici messi nella campana", "campane riempite"]
 const GESTURE_NAMES: PackedStringArray = ["nessuno", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici", "corna e zanne", "voce", "becco"]
+const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici", "corna e zanne", "voce", "becco", "pungiglione"]
 const PORTRAIT: float = 72.0
 
 ## Le firme di ogni linea come in docs/MOSTRI.md: nome, stadio (0 = il primo)
@@ -62,6 +62,10 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"calamaro.tres": [["Fly-by-Night", 0, "signatures/fly_by_night"], ["Perfect Storm", 2, "signatures/perfect_storm"]],
 	"rana_pescatrice.tres": [["Hook, Line and Sinker", 0, "signatures/hook_line_and_sinker"], ["Bigger Fish to Fry", 2, "signatures/bigger_fish_to_fry"]],
 	"chitone.tres": [["Scratch the Surface", 0, "signatures/scratch_the_surface"], ["Get the Ball Rolling", 2, "signatures/get_the_ball_rolling"]],
+	"vespa.tres": [["Lead by the Nose", 0, "signatures/lead_by_the_nose"], ["Straight to the Point", 2, "signatures/straight_to_the_point"]],
+	"planaria.tres": [["Joined at the Hip", 0, "signatures/joined_at_the_hip"], ["Off with Her Head", 2, "signatures/off_with_her_head"]],
+	"fregata.tres": [["Daylight Robbery", 0, "signatures/daylight_robbery"], ["Cough It Up", 2, "signatures/cough_it_up"]],
+	"ragno.tres": [["In over Your Head", 0, "signatures/in_over_your_head"], ["Take the Plunge", 2, "signatures/take_the_plunge"]],
 }
 ## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
 ## elemento nella cartella col nome del suo file in data/types/ (fire/...),
@@ -77,9 +81,9 @@ const CATALOG_EXISTING: int = 98
 ## Mosse che dal passo N7 nessuna linea impara: aspettano i mostri che verranno (la carica con la baionetta è arrivata con lo squalo).
 const WAITING: Array[String] = []
 ## Morbidi dappertutto, almeno all'inizio: niente che morda, graffi o sbatta.
-const SOFT: PackedStringArray = ["rana.tres", "bruco.tres"]
-const SIGNATURE_TOTAL: int = 88
-const SIGNATURE_EXISTING: int = 88
+const SOFT: PackedStringArray = ["rana.tres", "bruco.tres", "planaria.tres"]
+const SIGNATURE_TOTAL: int = 96
+const SIGNATURE_EXISTING: int = 96
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []

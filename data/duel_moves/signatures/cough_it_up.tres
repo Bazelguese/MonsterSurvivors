@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 3
+text = "Un soffio. Preparata, uno per ogni stato in gola, e li spende tutti. Il boss riprende l'ultimo stato che aveva perso."
+note = "lascia la bruciatura"
+damage = 9.0
+notch_spend = -1
+notch_hits = true
+attack_only = true
