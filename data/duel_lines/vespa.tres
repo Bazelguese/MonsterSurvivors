@@ -8,5 +8,9 @@
 script = ExtResource("1")
 display_name = "profondità del foro"
 gain_acting = 1
+starts_bare = true
+lost_leaving = true
+hole_from = 3
+hole_cost = 2
 moves = Array[ExtResource("2")]([ExtResource("move_1")])
 move_gains = PackedInt32Array(1)

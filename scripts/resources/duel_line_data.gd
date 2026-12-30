@@ -96,6 +96,27 @@ extends Resource
 @export var gain_linked_struck: int = 0
 ## Ogni quante il boss smette per sempre di resistere a un elemento della squadra (0 = mai; chitone).
 @export var strips_every: int = 0
+## Il foro (vespa): da queste tacche in su la prossima mossa di un compagno che ferisce il boss ci entra: una
+## tacca di Squilibrio, e hole_cost in meno (0 = non c'è).
+@export var hole_from: int = 0
+@export var hole_cost: int = 0
+## La campana (ragno): piena, il boss perde un attacco nel suo turno e lei si svuota. Se non può perderlo resta.
+@export var full_loses_attack: bool = false
+## Quando un compagno lascia il segno di mark_element (ragno).
+@export var mark_element: TypeData
+@export var gain_mate_mark: int = 0
+## Uscendo dal campo si perdono tutte, se una passiva non le tiene (vespa, ragno).
+@export var lost_leaving: bool = false
+@export_group("Pezzi e stati")
+## Ogni volta che paga vita (planaria).
+@export var gain_paying: int = 0
+## Se sta per cadere con almeno queste le perde tutte, e resta in piedi con questa parte di vita (0 = no).
+@export var stands_from: int = 0
+@export var stands_share: float = 0.0
+## A ogni sua azione che non le spende, una per ogni stato del boss, al più tante (0 = no; fregata).
+@export var gain_states_most: int = 0
+## Ogni volta che uno stato del boss finisce (fregata).
+@export var gain_state_ended: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che

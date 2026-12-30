@@ -124,7 +124,17 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_focus: float = 0.0
 ## Dopo, le tacche di chi la usa tornano tutte (Gill Tide).
 @export var refills: bool = false
+## La sua azione dà una tacca per ogni stato del boss, senza il limite della linea (Daylight Robbery).
+@export var robs_states: bool = false
 
+@export_group("La vita di chi la usa")
+## Quanta ne paga quando parte: in parte di quella massima (Joined at the Hip), o di quella che ha adesso (Off with
+## Her Head). Non può cadere per questo. life_bonus = quanto fa in più pagando tutta la vita massima.
+@export var life_price: float = 0.0
+@export var life_paid: float = 0.0
+@export var life_bonus: float = 0.0
+
+@export_group("Fiori e cure")
 ## Con tutte le tacche cura il domatore di questa parte di vita (Make a Wish). Ogni tacca che spende
 ## pianta un seme, se plants_seeds. flower_hits: un colpo per ogni dente di leone a terra, che poi
 ## spariscono (Lion's Tooth); senza fiori non si può usare.
