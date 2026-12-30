@@ -964,7 +964,7 @@ func _check_again(moves: Dictionary) -> void:
 				continue
 			found += 1
 			await _check_strikes_again(title, move, effect)
-	_check("le mosse che si rivedono nei turni dopo sono 14", found == 14, "%d" % found)
+	_check("le mosse che si rivedono nei turni dopo sono 15", found == 15, "%d" % found)
 	# Una mossa che cresce si allarga ogni volta.
 	var wildfire: TechniqueData = moves["fire/wildfire"]
 	await _open(3, null)

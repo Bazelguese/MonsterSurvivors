@@ -246,7 +246,7 @@ L’onda è già il suo mestiere: questa volta l’acqua resta.
 
 #### Rana che medita
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Dove si siede lei, c’è sempre una pozza.
 
@@ -518,7 +518,7 @@ Le lumache assaggiano ogni fiore che incontrano.
 
 #### Bruco di ferro
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Mangia le foglie a tutti: è il suo lavoro.
 
@@ -670,7 +670,7 @@ La coda fa da ventaglio.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 15 solo dal disegno
 
 Un respiro lungo, e tutto le gira intorno.
 
@@ -940,7 +940,7 @@ Spacca con la coda. I pezzi li lascia lì, per dopo.
 
 #### Bruco di ferro
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 15 solo dal disegno
 
 Le falci tagliano, e qualcosa cade sempre.
 

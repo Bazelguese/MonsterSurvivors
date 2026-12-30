@@ -2338,7 +2338,7 @@ Becco lungo, sottile e curvo. L’upupa vera lo infila nel terreno per tirare fu
 
 Sì, dallo stadio 3 solo dal disegno
 
-Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lama dritta.
+Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lunga lama d’osso.
 
 #### Colibrì
 

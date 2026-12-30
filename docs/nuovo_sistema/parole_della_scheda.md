@@ -1164,6 +1164,38 @@ Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
 
+#### Ghepardo
+
+Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 100 | 35 | 20 | 15 | 100 | 50 | 35 | 40 |
+
+#### Rana che medita
+
+Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30 | 75 | 20 | 90 | 70 | 40 | 20 | 55 | 40 | 60 |
+
+#### Gipeto
+
+Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 50 | 30 | 30 | 20 | 75 | 65 | 60 | 55 | 35 |
+
+#### Bruco di ferro
+
+Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
+
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.
@@ -1295,6 +1327,38 @@ Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
 | Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
+
+#### Ghepardo
+
+Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 100 | 35 | 20 | 15 | 100 | 50 | 35 | 40 |
+
+#### Rana che medita
+
+Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30 | 75 | 20 | 90 | 70 | 40 | 20 | 55 | 40 | 60 |
+
+#### Gipeto
+
+Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 50 | 30 | 30 | 20 | 75 | 65 | 60 | 55 | 35 |
+
+#### Bruco di ferro
+
+Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
 
 ### Gli ultimi dodici
 

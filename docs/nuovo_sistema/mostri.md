@@ -2864,7 +2864,7 @@ Finché ha fiato corre e attacca velocissimo. Quando finisce si ferma ad ansimar
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino. Tutti i mostri a confronto.
 
@@ -2904,14 +2904,14 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Flare | Sì, livello da decidere | La criniera brucia in tutti gli stadi. Lui corre, ma niente gli impedisce di colpire anche da lontano. |
+| Flare | Sì, dall’inizio | La criniera brucia in tutti gli stadi. Lui corre, ma niente gli impedisce di colpire anche da lontano. |
 | Flame Lance | No | Il fuoco è sulla criniera e gli resta dietro mentre corre. Per lui c’è Blaze Trail. |
 | Hot Breath | No | Il fuoco è sulla criniera, non in bocca: lì allo stadio 3 gli crescono zanne di fulmine. |
 | Blaze Trail | Sì, dall’inizio | È nato per questo: corre, e il fuoco gli resta dietro. |
 | Lava Flow | No | Le sue fiamme sono leggere e gli vanno dietro. Per lui c’è Blaze Trail. |
-| Fan the Flames | Sì, livello da decidere | Passa così veloce che l’aria si muove da sola, e il fuoco si alza. |
+| Fan the Flames | Sì, livello 4 | Passa così veloce che l’aria si muove da sola, e il fuoco si alza. |
 | Powder Keg | No | Le sue fiamme corrono via con lui: non ne lascia una ad aspettare. |
-| Wildfire | Sì, livello da decidere | Corre in tondo: il fuoco che gli resta dietro chiude il cerchio. |
+| Wildfire | Sì, livello 5 | Corre in tondo: il fuoco che gli resta dietro chiude il cerchio. |
 | Ball Lightning | No | Il Fulmine ce l’ha nelle zanne e in punta alla coda: colpisce, non lancia palle. |
 | Static Pulse | No | Addosso ha il fuoco. Il Fulmine è solo nelle zanne e in punta alla coda. |
 | Skybolt | Sì, dallo stadio 3 | La coda finisce con una saetta: dove la punta, cade il fulmine. |
@@ -2925,8 +2925,8 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Live Wire | Sì, dallo stadio 3 | La saetta in punta alla coda tocca terra mentre corre. |
-| Hit and Run | Sì, livello 6 | Uno scatto, e poi deve riposare: è proprio così anche quello vero. |
+| Live Wire | Sì, dopo 100 nemici presi con Burnout | La saetta in punta alla coda tocca terra mentre corre. |
+| Hit and Run | Sì, livello 8 | Uno scatto, e poi deve riposare: è proprio così anche quello vero. |
 | Jump Start | Sì, dallo stadio 2 | Un colpetto con la coda, e l’altro è già in piedi che corre. |
 
 ---
@@ -2951,7 +2951,7 @@ Medita. La calma cresce da sola, e più è alta, più la rana si solleva da terr
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta. Tutti i mostri a confronto.
 
@@ -2991,26 +2991,26 @@ Deep Breath (stadio 1), Eye of the Storm (stadio 3). Solo sue.
 | Sea Spray | Sì, dall’inizio | Bocca larghissima: riempie le guance e spruzza. |
 | Rogue Wave | Sì, dallo stadio 3 | Allo stadio 3 è enorme: si lascia cadere di pancia, e l’acqua parte. |
 | Ripple | Sì, dall’inizio | Sta ferma e medita. Basta che si muova un attimo, e l’acqua si increspa. |
-| Downpour | Sì, dallo stadio 3 | Allo stadio 3 ha anche l’Aria: l’acqua che le gira attorno sale e diventa una nuvola. |
+| Downpour | Sì, livello 13 | Allo stadio 3 ha anche l’Aria: l’acqua che le gira attorno sale e diventa una nuvola. |
 | Bubble Guard | Sì, dallo stadio 2 | Gonfia la gola chiara come un palloncino, e la bolla si stacca. |
 | Hot Spring | Sì, dallo stadio 2 | Sta già seduta e ferma, come chi si gode un bagno. |
-| Ebb Tide | Sì, dallo stadio 3 | L’acqua le gira attorno in cerchio: parte e torna sempre da lei. |
+| Ebb Tide | Sì, livello 16 | L’acqua le gira attorno in cerchio: parte e torna sempre da lei. |
 | Headwind | Sì, dallo stadio 3 | Medita in mezzo al vento: le basta aprire una mano. |
 | Dust Devil | Sì, dallo stadio 3 | È seduta dentro un mulinello. |
 | Slipstream | No | Sta seduta a meditare: il vento gira attorno a lei, lei no. |
 | Sirocco | No | Ha la pelle bagnata: un vento caldo e secco è l’ultima cosa che farebbe. |
 | Wind Shear | No | Il suo vento gira in tondo: non ha niente di dritto né di affilato. |
-| Downdraft | Sì, dallo stadio 3 | Ha la mano alzata e il vento attorno: le basta abbassarla. |
+| Downdraft | Sì, livello 14 | Ha la mano alzata e il vento attorno: le basta abbassarla. |
 | Needlestorm | No | Morbida e tonda dappertutto. |
-| Second Wind | Sì, dallo stadio 3 | Medita: insegna a tutti a respirare. |
+| Second Wind | Sì, dopo 5 Deep Breath al massimo della calma | Medita: insegna a tutti a respirare. |
 
 #### A due scheletri
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Flotsam | Sì, livello 6 | Muove lo stagno, e con lui le ninfee. |
-| Flash Flood | Sì, livello da decidere | Dove si siede lei, c’è sempre una pozza. |
-| Crosswind | Sì, dallo stadio 3 | Un respiro lungo, e tutto le gira intorno. |
+| Flotsam | Sì, livello 8 | Muove lo stagno, e con lui le ninfee. |
+| Flash Flood | Sì, livello 4 | Dove si siede lei, c’è sempre una pozza. |
+| Crosswind | Sì, livello 15 | Un respiro lungo, e tutto le gira intorno. |
 
 ---
 
@@ -3034,7 +3034,7 @@ Ogni élite battuto gli lascia un osso, che si mette addosso: è un trofeo. Ne t
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi. Tutti i mostri a confronto.
 
@@ -3067,7 +3067,7 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 | Chomp | No | Hanno il becco, che ha già le sue mosse: Pinpoint e Shriek. |
 | Rend | No | Ha zampe magre, da uccello che cammina. La sua arma è il becco. |
 | Evil Eye | No | Hanno occhi grandi o colorati, ma normali: non sono la loro arma. |
-| Pinpoint | Sì, dallo stadio 3 | Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lama dritta. |
+| Pinpoint | Sì, dallo stadio 3 | Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lunga lama d’osso. |
 | Shriek | No | È quasi sempre muto: fischia solo quando corteggia. |
 
 #### Di elemento
@@ -3079,7 +3079,7 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 | Ground Pound | Sì, dallo stadio 3 | Sale in volo e piomba giù a peso morto. |
 | Tremor | No | Zampe sottili e ossa leggere: sta in cielo, e a terra non pesa niente. |
 | Sinkhole | No | Sta in cielo, e le sue zampe sono fatte per afferrare. |
-| Crystal Shower | Sì, dallo stadio 3 | Vola sopra i nemici e lascia cadere le schegge della sua corazza d’osso. |
+| Crystal Shower | Sì, quando ha 5 trofei | Vola sopra i nemici e lascia cadere le schegge della sua corazza d’osso. |
 | Rampart | No | A chi vola, un muro non serve. |
 | Miasma | Sì, dall’inizio | Ha il fiato di chi mangia quello che gli altri lasciano. |
 | Contagion | No | È uno spazzino: arriva quando gli altri hanno finito. |
@@ -3093,7 +3093,7 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Bloodletting | Sì, livello 6 | Vive ripulendo quello che gli altri lasciano. |
+| Bloodletting | Sì, livello 5 | Vive ripulendo quello che gli altri lasciano. |
 
 ---
 
@@ -3117,7 +3117,7 @@ I suoi colpi sono fili di seta. Dopo qualche colpo il nemico resta chiuso in un 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca. Tutti i mostri a confronto.
 
@@ -3168,8 +3168,8 @@ All Wrapped Up (stadio 1), Cutting Edge (stadio 3). Solo sue.
 | Sproutlings | No | I germogli sono la sua cena. |
 | Can Opener | Sì, dallo stadio 3 | Con le due falci taglia le giunture. |
 | Railshot | No | Prima è chiuso nel bozzolo, poi ha due falci: tagliano da vicino. |
-| Coup de Grâce | Sì, dallo stadio 3 | Le falci sono fatte per questo. |
-| Bayonet Charge | Sì, dallo stadio 3 | Ha il corno davanti e le ali per spingere. |
+| Coup de Grâce | Sì, dopo 60 farfalle | Le falci sono fatte per questo. |
+| Bayonet Charge | Sì, livello 13 | Ha il corno davanti e le ali per spingere. |
 | Caltrops | No | Le sue lame sono attaccate alle braccia. |
 | Tripwire | Sì, dallo stadio 2 | I bruchi fanno la seta. La sua è d’acciaio. |
 | Ironclad | Sì, dallo stadio 2 | Allo stadio 2 è chiuso in un bozzolo d’acciaio: sa cosa vuol dire. |
@@ -3179,9 +3179,9 @@ All Wrapped Up (stadio 1), Cutting Edge (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Whetstone | Sì, dallo stadio 3 | Le due falci sono la pietra e la lama. |
-| Nectar Theft | Sì, livello da decidere | Mangia le foglie a tutti: è il suo lavoro. |
-| Shrapnel | Sì, dallo stadio 3 | Le falci tagliano, e qualcosa cade sempre. |
+| Whetstone | Sì, livello 14 | Le due falci sono la pietra e la lama. |
+| Nectar Theft | Sì, livello 4 | Mangia le foglie a tutti: è il suo lavoro. |
+| Shrapnel | Sì, livello 15 | Le falci tagliano, e qualcosa cade sempre. |
 
 ---
 

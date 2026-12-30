@@ -685,7 +685,7 @@ Alza la proboscide e fa la doccia a chi vuole.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 Allo stadio 3 ha anche l’Aria: l’acqua che le gira attorno sale e diventa una nuvola.
 
@@ -1124,7 +1124,7 @@ Si dice “memoria da elefante”. E allo stadio 3 l’acqua gli gira attorno.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 16 solo dal disegno
 
 L’acqua le gira attorno in cerchio: parte e torna sempre da lei.
 

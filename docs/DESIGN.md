@@ -449,7 +449,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 ### Gli altri 28 mostri
 
-*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29), il quinto elefante d'argilla, pesce palla, upupa e formica corazzata ("Sì", 2026-12-29), il sesto cuculo, martin pescatore, istrice e lucciola ("Sì fai tutto", 2026-12-30). Le schede sono in `docs/nuovo_sistema/`.*
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29), il quinto elefante d'argilla, pesce palla, upupa e formica corazzata ("Sì", 2026-12-29), il sesto cuculo, martin pescatore, istrice e lucciola ("Sì fai tutto", 2026-12-30), il settimo e ultimo ghepardo, rana che medita, gipeto e bruco di ferro ("Sì", 2026-12-30): adesso ci sono tutti e 28, e i mostri sono 36. Le schede sono in `docs/nuovo_sistema/`.*
 
 Regole che valgono per tutti:
 
@@ -753,6 +753,44 @@ Più fragili del quinto gruppo. Lucciola e martin pescatore sono fra i tre mostr
 - **Evoluzione:** 60 nemici abbagliati con la luce accesa, o livello 6; poi 200 abbagliati, o livello 12.
 
 Nel duello sono fatti per aprirsi a vicenda: cuculo e istrice l'uno per l'altro, l'istrice per la lucciola, la lucciola per il martin.
+
+**Il ghepardo (Micciolo, Scattardo, Sciabolampo; Fuoco, e dallo stadio 2 anche Fulmine; nel gioco dal 2026-12-30).** Corre finché ha fiato, poi si ferma; e da sfinito esplode.
+
+- **Falcata**, l'attacco base: non si ferma mai, morde il nemico più vicino passandogli accanto e corre già verso il prossimo.
+- **Fiato**: 8, 11 e 14 secondi di corsa secondo lo stadio; finito, resta fermo ad ansimare 4 secondi senza attaccare (le mosse le può usare). Senza nemici lo riprende due volte più in fretta. La criniera è alta quando ne ha, bassa quando sta finendo. Nel duello 5 tacche: comincia piene, ne riprende 2 a ogni giro senza Hot Pursuit.
+- **Hot Pursuit** (firma, dallo stadio 1, Fuoco): insegue una preda e la morde da 2 a 12 volte, sempre più in fretta. Spende tutto il fiato. Nel duello prepara (logorato), un morso per tacca.
+- **Burnout** (firma, stadio 3, Fulmine): una scarica tutto attorno, più forte e più larga quanto più fiato manca (da metà danno a due volte e mezza); poi riparte con quasi tutto il fiato. Nel duello, preparata, una scossa per tacca che manca, e gliene ridà 4.
+- **Passive:** Sgambetto (chi si rialza a tre passi da lui torna giù, una volta, se ha fiato; nel duello, quando il boss si rialza, la barra ha già una tacca di Squilibrio, e a lui ne costa una), Testimone (uscendo passa a chi entra potenziamenti e scudo, e lo fa attaccare più in fretta; nel duello con almeno 3 tacche il cambio non costa un'azione), Gli rubano il pranzo (nascosta: se la preda cade, il compagno più vicino corre a curarsi e ha pronta la mossa che aspetta da più tempo; nel duello, dopo Hot Pursuit, la prossima mossa di un compagno è senza Focus).
+- **Evoluzione:** finisce il fiato 12 volte, o livello 6; poi 40 prede cadute con Hot Pursuit, o livello 12.
+
+**La rana che medita (Girinello, Ranasana, Levirana; Acqua, e allo stadio 3 anche Aria; nel gioco dal 2026-12-30).** Più a lungo nessuno ferisce il domatore, più diventa forte e ricarica gli altri.
+
+- **Tonfo**, l'attacco base: si solleva e si lascia cadere seduta; un anello d'acqua spinge via chi ha attorno. Più è calma, più è largo.
+- **Calma**, da 0 a 5: un punto ogni 8 secondi in cui nessuno ferisce il domatore. Una ferita la dimezza. I colpi fermati da uno scudo e la vita spesa per una mossa non contano. La rana si alza da terra quanto è calma. Nel duello comincia con 2 e ne prende 2 a ogni turno del boss in cui il domatore non viene ferito.
+- **Deep Breath** (firma, dallo stadio 1, Acqua): per 5 secondi, più uno per punto, le mosse dei compagni si ricaricano il doppio più in fretta; a 5 ognuno ha subito pronta quella che aspetta da più tempo. Nel duello prepara (distratto).
+- **Eye of the Storm** (firma, stadio 3, Aria): un anello di vento gira attorno al domatore per 3 secondi, più uno per punto, sempre più largo. Dentro è fermo, sul bordo ferisce e trascina.
+- **Passive:** Ninna nanna (con 3 di calma un nemico rallentato che le resta vicino 3 secondi si addormenta; nel duello, se il boss è rallentato e lei ha 5 tacche, perde un attacco, mai due turni di fila), Acqua cheta (con la calma al massimo una reazione col segno d'Acqua non lo consuma, una volta a testa), Lascia correre (nascosta: con la calma al massimo il primo colpo sul domatore non fa niente, e la calma va a zero; l'attacco speciale del boss lo dimezza soltanto).
+- **Evoluzione:** calma al massimo 3 volte, o livello 6; poi 60 secondi in tutto alla calma massima, o livello 12.
+
+**Il gipeto (Ossicino, Collarosso, Avvoltosso; Corruzione, e allo stadio 3 anche Terra; nel gioco dal 2026-12-30).** Si porta addosso un osso per ogni élite battuto, fino al boss.
+
+- **Osso in testa**, l'attacco base: lascia cadere un osso dall'alto, e prende anche chi è attaccato al bersaglio. Mira l'élite, se ce n'è uno a portata.
+- **Trofei**, fino a 5: il primo ce l'ha dall'inizio, poi uno per ogni élite che cade mentre è in campo (due se era corrotto da Bone to Pick). Durano tutta la partita e arrivano al duello, dove ne prende un altro ogni volta che il boss va a terra. Ognuno toglie il 5% ai colpi degli élite su di lui.
+- **Bone to Pick** (firma, dallo stadio 1, Corruzione): una beccata su uno solo, +30% per trofeo, che lo lascia corrotto 10 secondi. Nel duello, preparata, un colpo per trofeo, e non li spende.
+- **Bare Bones** (firma, stadio 3, Terra): presta le sue ossa; ognuna ferma un colpo intero, per 12 secondi. Due al domatore, le altre ai mostri più feriti; finché le hanno gli altri, lui è come se non ne avesse. Nel duello ogni osso dimezza un colpo.
+- **Passive:** Panchinaro (dalla riserva entra subito, gratis, al posto di chi cade; ogni minuto, nel duello una volta), Ultimo a tavola (se la sua mossa è l'ultima della raffica cade un osso anche su ogni nemico a terra, al massimo 12; nel duello, se agisce per ultimo, Bone to Pick va bene con qualunque preparazione), Souvenir (nascosta: ogni trofeo tiene l'elemento dell'élite, e Bone to Pick usa quello a cui il bersaglio è più debole).
+- **Evoluzione:** 2 trofei, o livello 6; poi 4 trofei, o livello 12.
+
+**Il bruco di ferro (Brucotto, Corazzolo, Falceottero; Natura, e dallo stadio 2 anche Metallo; nel gioco dal 2026-12-30).** Chiude i nemici nei bozzoli, e poi ne fa uscire farfalle di metallo.
+
+- **Filo di seta**, l'attacco base: un filo sul nemico più vicino, da mezza distanza, che gli resta attaccato 5 secondi.
+- **Bozzoli**: con 4 fili (3 dallo stadio 2) il nemico resta chiuso 6 secondi, fermo e indebolito, al massimo 24 insieme. Spinto, rotola il doppio. Gli élite non si chiudono: rallentano 3 secondi. Nel duello fino a 5 fili attorno al boss, uno ogni volta che il bruco agisce o difende.
+- **All Wrapped Up** (firma, dallo stadio 1, Natura): chiude subito tutti quelli nel cerchio. Nel duello prepara (spiazzato), due fili.
+- **Cutting Edge** (firma, stadio 3, Metallo): apre tutti i bozzoli in campo; da ogni nemico che cade esce una farfalla che taglia chi ha vicino per 6 secondi. Nel duello, preparata, una farfalla per filo, che torna una volta nel giro dopo.
+- **Passive:** Inciampo (chi sbatte contro un bozzolo resta sbilanciato; nel duello il boss che attacca con almeno 2 fili perde una tacca di Squilibrio, una volta per turno), A doppio filo (uno stato preso da un bozzolo passa ai bozzoli accanto; nel duello lo stato di un compagno costa un filo e dura un giro in più), Esce diverso (nascosta: chi entra dalla riserva ha la prima mossa senza resistenze, e rompe l'armatura).
+- **Evoluzione:** 25 bozzoli chiusi con l'attacco base, o livello 6; poi 150 nemici chiusi con All Wrapped Up, o livello 12. Da crisalide (stadio 2) sta piantato e non si cavalca.
+
+Nel duello il ghepardo logora il boss per il gipeto e per il bruco, la rana e il gipeto lo distraggono per il ghepardo, il bruco lo spiazza per la rana.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

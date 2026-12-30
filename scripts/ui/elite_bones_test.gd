@@ -918,7 +918,7 @@ func _special_checks() -> void:
 	# La creatura rara: allo stadio 1, attraversa di corsa.
 	var past: Vector2 = Vector2(far.y, -far.x) * 3.5
 	moor.on_rare_wanted(kind, _tamer_at() - far * 9.0 + past, _tamer_at() + far * 60.0 + past, 1.0)
-	await _look_at_special("la creatura rara", _last_id(), ["gallop"], 50, 0)
+	await _look_at_special("la creatura rara", _last_id(), ["gallop", "run"], 50, 0)  # la corsa, se al galoppo andrebbe al rallentatore
 	moor.on_walker_dismissed()
 	await _wipe()
 	# Il Colosso: enorme, e pesta a terra.

@@ -832,7 +832,7 @@ Alza il collare, poi lo abbassa di colpo.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Ha la mano alzata e il vento attorno: le basta abbassarla.
 
@@ -1126,7 +1126,7 @@ Apre le nuvole e tutti ci corrono sotto. A lui serve: più corre fra i nemici, p
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 5 Deep Breath al massimo della calma solo dal disegno
 
 Medita: insegna a tutti a respirare.
 

@@ -6772,7 +6772,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Hot Pursuit
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Scegli un nemico, e il ghepardo gli corre dietro finché ha fiato. Lo morde di continuo, sempre più in fretta, e gli lascia addosso il fuoco. Se cade prima, passa subito al nemico più grosso lì vicino. Si usa anche in difesa.
 
@@ -6878,7 +6878,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Burnout
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Ha corso troppo, e tutta l’energia gli scoppia fuori insieme. Una scarica colpisce i nemici attorno e li lascia carichi. Meno fiato ha, più è forte. Poi il fiato gli torna quasi tutto.
 
@@ -6980,7 +6980,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Deep Breath
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La rana respira piano, e tutta la squadra respira con lei. Per qualche secondo le mosse di tutti si ricaricano molto più in fretta. Con la calma al massimo, una mossa per ogni mostro torna pronta subito.
 
@@ -7086,7 +7086,7 @@ Quando il domatore viene ferito, la calma non crolla tutta: se ne perde la metà
 
 ## Eye of the Storm
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Attorno alla rana si alza un ciclone. I nemici che ci finiscono dentro vengono trascinati in tondo e si feriscono sbattendo fra loro. In mezzo, dove sta lei, l’aria è ferma: lì il domatore può respirare. Si usa anche in difesa.
 
@@ -7192,7 +7192,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bone to Pick
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il gipeto piomba su un nemico, anche lontano, e gli strappa un pezzo col becco. Il nemico si ferisce e resta corrotto. Più trofei ha il gipeto, più il colpo è forte. Se era un élite e cade poco dopo, lascia due trofei invece di uno.
 
@@ -7298,7 +7298,7 @@ I trofei restano fino a fine partita, e valgono anche nel duello col boss.
 
 ## Bare Bones
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il gipeto si toglie l’armatura e la divide con la squadra. Ogni trofeo diventa un pezzo d’osso addosso al domatore o a un mostro, e ferma un colpo intero. Dopo un po’ le ossa tornano da lui. Nessun danno. Si usa anche in difesa.
 
@@ -7404,7 +7404,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## All Wrapped Up
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il bruco sputa una rete di seta su un gruppo. Ogni nemico preso resta chiuso in un bozzolo: fermo, indebolito, e non attacca. Dopo un po’ la seta si strappa. Nessun danno. Si usa anche in difesa.
 
@@ -7510,7 +7510,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Cutting Edge
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il guerriero passa in un lampo da un bozzolo all’altro e li apre con le lame. Ogni bozzolo aperto ferisce chi c’era dentro, e se il nemico cade ne esce una farfalla di metallo. Le farfalle combattono per te qualche secondo.
 
