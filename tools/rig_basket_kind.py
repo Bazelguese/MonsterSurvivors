@@ -53,7 +53,7 @@ def clips(bones, arms, effects, lids):
     lift_b = b.line([(112, 176), (106, 130), (124, 92), (150, 90), (164, 110)], keep=11, curl=1.0)
     push_c = c.line([(149, 172), (192, 168), (232, 200), (270, 244), (300, 250)], keep=15, curl=0.6)
     pull_c = c.line([(149, 172), (172, 150), (206, 134), (226, 112)], keep=9, curl=0.9)
-    do("galoppa", 0.52, loop=True, stride=470, y=lambda p: 34 + 16 * np.sin(TAU * (p - 0.2)), dive=lambda p: 7 * np.sin(TAU * (p + 0.12)), squash=lambda p: -0.05 + 0.06 * np.sin(TAU * (p + 0.3)), head=lambda p: -6 * np.sin(TAU * (p + 0.2)), front=1, back=1,
+    do("galoppa", 0.52, loop=True, stride=470, y=lambda p: 50 + 13 * np.sin(TAU * (p - 0.2)), dive=lambda p: 7 * np.sin(TAU * (p + 0.12)), squash=lambda p: -0.05 + 0.06 * np.sin(TAU * (p + 0.3)), head=lambda p: -6 * np.sin(TAU * (p + 0.2)), front=1, back=1,
        fn_x=lambda p: -8 + 10 * np.sin(TAU * p), ff_x=lambda p: -8 + 10 * np.sin(TAU * (p + 0.15)), hn_x=lambda p: -12 + 10 * np.sin(TAU * (p + 0.4)), fn_g=26, ff_g=26, hn_g=30, tail=lambda p: 20 + 16 * np.sin(TAU * p),
        arms={"a": {"poses": [(0, reach_a), (0.23, drag_a), (0.4, lift_a)], "lag": 0.03}, "b": {"poses": [(0.0, reach_b), (0.24, drag_b), (0.4, lift_b)], "lag": 0.04}, "c": {"poses": [(0, pull_c), (0.26, push_c), (0.38, push_c)], "lag": 0.04}})
 

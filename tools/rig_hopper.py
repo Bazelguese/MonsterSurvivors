@@ -160,12 +160,26 @@ def flat_tail(tail, whole, base, floor=1.0):
     return out
 
 
+def unsnapped(whole, most=40.0, wide=4.0):
+    """Dove un osso steso a terra passa di colpo dall'altra parte (piu' di most gradi in un fotogramma) il giro se lo prende in piu' tempo."""
+    out = np.degrees(np.unwrap(np.radians(whole), axis=1))
+    out += whole[:, :1] - out[:, :1]
+    n = out.shape[1]
+    bell = np.exp(-0.5 * (np.arange(-12, 13) / wide) ** 2)
+    for row in out:
+        for k in np.flatnonzero(np.abs(np.diff(row)) > most):
+            soft = np.convolve(np.pad(row, 12, mode="edge"), bell / bell.sum(), "valid")
+            share = np.clip(1.5 - np.abs(np.arange(n) - k - 0.5) / 8.0, 0, 1) * np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 4.0, 0, 1)
+            row += (soft - row) * share
+    return out
+
+
 class Hopper:
     """Le misure di uno di loro. r = Four; tails = {nome: Tail}; feet = {"hn": Foot, "hf": Foot}; turns = le ossa che si specchiano quando si
     gira di spalle (tutte tranne quelle delle gambe)."""
 
-    def __init__(self, r, bones, tails, feet):
-        self.r, self.bones, self.tails, self.feet = r, bones, tails, feet
+    def __init__(self, r, bones, tails, feet, calm=None):
+        self.r, self.bones, self.tails, self.feet, self.calm = r, bones, tails, feet, calm or {}
         self.made, self.wants = {}, {}
 
     def do(self, title, s=None, loop=False, turned=None, hn=None, hf=None, sink=None, **how):
@@ -183,7 +197,9 @@ class Hopper:
                 want = tail.go(seconds, want)
             elif isinstance(want, tuple):
                 want = tail.go(seconds, want[0], **want[1])
-            whips[name] = want
+            # La coda non frusta da un estremo all'altro a ogni gesto: dove non lo regge da terra se ne tiene una parte sola.
+            much = self.calm.get(title, 1.0)
+            whips[name] = tail.rest[:, None] + much * (want - tail.rest[:, None])
         ahead = line(seconds, how.get("x", 0.0), loop)
         clip = act(self.r, seconds, beats, loop, **how)
         t = clip["tracks"]
@@ -211,12 +227,12 @@ class Hopper:
             if title not in self.wants:
                 continue
             whips, turned, ahead = self.wants[title]
-            self.lay_tails(clip, whips)
+            self.lay_tails(clip, whips, title)
             if turned:
                 self.mirror(clip, turned, ahead)
         return self.made
 
-    def lay_tails(self, clip, whips):
+    def lay_tails(self, clip, whips, title=""):
         t = clip["tracks"]
         for name, whole in whips.items():
             tail = self.tails[name]
@@ -227,6 +243,8 @@ class Hopper:
             host = tail.up[-1]
             root = at[host] + spun((pivot[first] - pivot[host]) * big[host], turn[host])
             whole = flat_tail(tail, whole, root[:, 1])
+            if title != "posa":      # li' batte la sabbia: i colpi sono secchi
+                whole = unsnapped(whole)
             off = whole - tail.rest[:, None]
             for k, bone in enumerate(tail.names):
                 t[f"{bone}.giro"] = off[k] - (off[k - 1] if k else up)

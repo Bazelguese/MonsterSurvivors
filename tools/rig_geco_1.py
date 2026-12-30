@@ -210,6 +210,6 @@ LIE = [((22, 140), "head"), ((12, 112), "head"), ((40, 74), "head"), ((100, 78),
 
 def clips():
     rig_core.CELL = 5
-    r = Gecko(BONES, TAIL, near=Arm("near", "arm", "fore", "hand", [(["nt"], -34.0), (["n1"], 0.0), (["n2"], 22.0), (["n3"], 30.0)], most=1.22, low=True),
-              far=Arm("far", "armf", None, "handf", [(["f1"], 20.0), (["f2"], 0.0), (["f3"], -30.0)], slide=True, most=1.9), lie=LIE, middle=(112, 176), hip=(134, 204), shoulder=(96, 160))
+    r = Gecko(BONES, TAIL, near=Arm("near", "arm", "fore", "hand", [(["nt"], -34.0), (["n1"], 0.0), (["n2"], 22.0), (["n3"], 30.0)], most=1.12, low=True, upright=55.0),
+              far=Arm("far", "armf", None, "handf", [(["f1"], 20.0), (["f2"], 0.0), (["f3"], -30.0)], slide=True, most=1.35, upright=55.0), lie=LIE, middle=(112, 176), hip=(134, 204), shoulder=(96, 160))
     return rig_gecko_sticky.clips(r, SIZES)

@@ -22,4 +22,5 @@ part = 3
 page = 3
 normal = SubResource("normal")
 ripe = SubResource("ripe")
+look = &"semelone"
 duel = 30
