@@ -254,7 +254,7 @@ MOVES = {
         shape=CIRCLE, attack_range=11.0, radius=4.5, damage=0.0, cooldown=11.0, duration=8.0, unbalance_seconds=4.0, slow_fraction=0.5, slow_seconds=3.0,
         effect="SAND_LINE")),
     "castles_in_the_air": ("Castles in the Air", "earth", "blaster", dict(
-        damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=1.8, damage=15.0, cooldown=13.0, unbalance_seconds=5.0, throws_castle=True, sand_missing=0.6,
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=1.8, damage=15.0, cooldown=13.0, unbalance_seconds=5.0, throws_castle=True, sand_missing=0.6, fuse_seconds=0.45,
         gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.45, gauge_area_bonus=0.25, gauge_text="lancia il castello", effect="DAMAGE")),
     "bite_the_dust": ("Bite the Dust", "earth", "opener", dict(
         shape=CONE, attack_range=6.5, angle_degrees=80.0, damage=3.0, cooldown=9.0, dazzle_seconds=3.0, dazzle_elite_seconds=1.0, dazzle_elite_every=15.0,

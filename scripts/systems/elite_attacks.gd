@@ -50,6 +50,8 @@ signal mate_hopped(carrier: int, mate: int, to: Vector2)
 signal head_struck(monster: int, elite: int)
 ## Aria buona: la campana di monster si è presa il colpo, e si rompe.
 signal bell_struck(monster: int)
+## Il colpo di un élite ha preso il castello del granchio monster.
+signal castle_struck(monster: int)
 ## Il colpo di un élite ha preso il pezzo id di monster (planaria).
 signal piece_struck(monster: int, id: int, damage: float, attack_type: TypeData, physical: bool)
 
@@ -364,6 +366,14 @@ func on_shelters_told(shelters: Array[Array]) -> void:
 var _shelters: Array[Array] = []
 
 
+## Da collegare al segnale castles_told della Squadra: i castelli del granchio: [di chi, dove, quanto larghi].
+func on_castles_told(castles: Array[Array]) -> void:
+	_castles = castles
+
+
+var _castles: Array[Array] = []
+
+
 # Se una campana si prende il colpo che arriva a chi sta in at. broken ricorda quali, per questo colpo.
 func _bell_takes(at: Vector2, broken: Dictionary[int, bool]) -> bool:
 	for bell: Array in _shelters:
@@ -628,6 +638,9 @@ func _land(id: int, state: Dictionary) -> void:
 	for piece: Array in _pieces.duplicate():
 		if inside(state["shape"], state["a"], state["b"], state["size"], piece[2]) and not _head_takes(piece[2], piece[0], saves) and not _bell_takes(piece[2], broken):
 			piece_struck.emit(piece[0], piece[1], damage, technique.type, technique.is_physical())
+	for castle: Array in _castles.duplicate():
+		if _touches(state, castle[1], castle[2]):
+			castle_struck.emit(castle[0])
 	for monster: int in saves:
 		head_struck.emit(monster, id)
 	for monster: int in broken:
@@ -642,6 +655,13 @@ func _cancel(id: int, state: Dictionary) -> void:
 	state["attack"] = -1
 	_end_target(state, attack)
 	attack_cancelled.emit(attack, id)
+
+
+# Se il colpo prende una cosa tonda in at, larga radius: il suo centro, o un punto del bordo.
+func _touches(state: Dictionary, at: Vector2, radius: float) -> bool:
+	if inside(state["shape"], state["a"], state["b"], state["size"], at):
+		return true
+	return range(8).any(func(k: int) -> bool: return inside(state["shape"], state["a"], state["b"], state["size"], at + Vector2.from_angle(TAU * k / 8.0) * radius))
 
 
 # L'attacco è partito o si è perso: il mostro mirato non lo è più.

@@ -349,6 +349,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
 	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
+	if technique.throws_castle and not ghost:
+		return  # in volo c'è il castello; dove cade lo mostra il combattimento
 	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
 		for point: Vector2 in technique.strike_points(origin, a, size):
 			if ghost:

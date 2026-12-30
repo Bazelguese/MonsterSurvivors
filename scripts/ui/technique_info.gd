@@ -75,6 +75,10 @@ static func _tides_and_castles(technique: TechniqueData) -> PackedStringArray:
 		parts.append("la marea si gira subito: se scendeva spinge via tutti, se saliva li raccoglie attorno a lei. Un élite rallenta per %s s" % _number(technique.slow_seconds))
 	if technique.swallow_seconds > 0.0:
 		parts.append("un anello di bolle si stringe e raccoglie chi c'è dentro, poi morde da sotto. Se la marea scende l'anello è %s volte più largo; se sale, dopo il morso cura il %d%% a te e ai mostri" % [_number(technique.tide_wide), roundi(technique.tide_heal * 100.0)])
+	if technique.effect == TechniqueData.Effect.SAND_LINE:
+		parts.append("una riga lunga %s per %s s: chi la passa perde l'equilibrio, chi ci viene spinto va a terra. Un élite che la passa rallenta" % [_number(technique.radius * 2.0), _number(technique.duration)])
+	if technique.throws_castle:
+		parts.append("chi è sotto perde l'equilibrio, e dove cade resta in piedi il primo piano. Senza castello vale il %d%%" % roundi(technique.sand_missing * 100.0))
 	return parts
 
 
@@ -407,7 +411,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("più forte con lo stadio (fino a x%s)" % _number(strongest))
 	# Fuoco e morso (passo M20): le mosse nuove e le alterazioni di Forma,
 	# Finale e Scia.
-	if technique.fuse_seconds > 0.0 and technique.lure_radius <= 0.0:
+	if technique.fuse_seconds > 0.0 and technique.lure_radius <= 0.0 and not technique.throws_castle:
 		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
 	# Solo per chi brucia: Stuzzica lascia lo stato di chi la usa.
 	var burns: TypeData = element if element != null else technique.type

@@ -313,6 +313,8 @@ func worth(m: int, move: TechniqueData, held: float, over: bool) -> float:
 		times *= 1.0 + move.wire_bonus * floorf(held + 0.001)
 	if move.seeks_bell and held < 1.0:
 		times *= move.bell_missing
+	if move.throws_castle and held < 1.0:
+		times *= move.sand_missing
 	if move.life_paid > 0.0:
 		times *= _squad._pieces.worth(m, move)
 	var whole: float = floorf(held + 0.001)

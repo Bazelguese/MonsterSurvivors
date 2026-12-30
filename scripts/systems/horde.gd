@@ -195,6 +195,12 @@ signal ember_fell(monster: int, at: Vector2, element: TypeData)
 signal net_thrown(monster: int, at: Vector2)
 signal bell_burst(monster: int, at: Vector2, radius: float)
 signal bells_told(marks: Array[Array])
+## Il castello del granchio scultore monster: tanti nemici ci hanno sbattuto, tanti sono caduti lì vicino, un élite si è
+## fermato a guardare la statua; qualcuno ha passato una riga nella sabbia (pushed = ce l'hanno spinto).
+signal castle_worn(monster: int)
+signal castle_fed(monster: int)
+signal statue_seen(monster: int, at: Vector2)
+signal line_crossed(at: Vector2, pushed: bool)
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -650,6 +656,7 @@ var _ties: HordeTies  # i nemici legati dalla planaria
 var _pouch: HordePouch  # gli stati in gola alla fregata
 var _bell: HordeBell  # la campana del ragno palombaro
 var _tides: HordeTide  # la marea della megattera
+var _castles: HordeCastle  # il castello del granchio, e le righe nella sabbia
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
@@ -1146,6 +1153,7 @@ func _ready() -> void:
 	_pouch = HordePouch.new(self)
 	_bell = HordeBell.new(self, slots)
 	_tides = HordeTide.new(self)
+	_castles = HordeCastle.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1461,6 +1469,7 @@ func _process(delta: float) -> void:
 	_pouch.advance(delta * _sim_speed)
 	_bell.advance(delta * _sim_speed)
 	_tides.advance(delta * _sim_speed)
+	_castles.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -2586,6 +2595,20 @@ func on_bubbles_blown(monster: int, at: Vector2, radius: float, seconds: float, 
 	_tides.bubbles(monster, at, radius, seconds, technique)
 
 
+## Da collegare ai segnali della squadra e del combattimento sul granchio scultore: com'è il suo castello, quando non c'è
+## più, le righe nella sabbia.
+func on_works_tended(monster: int, works: HordeCastle.Works) -> void:
+	_castles.tended(monster, works)
+
+
+func on_works_dropped(monster: int) -> void:
+	_castles.dropped(monster)
+
+
+func on_sand_lines_changed(lines: Array[SandLine]) -> void:
+	_castles.laid(lines)
+
+
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
 func on_rider_lent(technique: TechniqueData, rider: HordeRiders.Rider) -> void:
 	_riders.lent(technique, rider)
@@ -3038,6 +3061,7 @@ func _count_kill(i: int) -> void:
 	_rivals.died(i)
 	_bubbles.died(i)
 	_heads.died(i)
+	_castles.died(i)
 	if not _holes.needles.is_empty():
 		_holes.died(i)
 	if not _ties.knots.is_empty():

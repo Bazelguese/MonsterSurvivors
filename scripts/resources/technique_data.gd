@@ -1705,6 +1705,13 @@ func barrier_at(origin: Vector2, a: Vector2, radius: float) -> BarrierInfo:
 	return info
 
 
+## I due capi della riga di A Line in the Sand, mirata in a da origin: di traverso a chi la traccia.
+func line_at(origin: Vector2, a: Vector2, half: float) -> PackedVector2Array:
+	var aim: Vector2 = a - origin
+	var along: Vector2 = aim.normalized().orthogonal() if aim.length_squared() > 0.0001 else Vector2.RIGHT
+	return PackedVector2Array([a - along * half, a + along * half])
+
+
 func element_state() -> TypeData.ElementState:
 	if not leaves_element_state or type == null:
 		return TypeData.ElementState.NONE
@@ -1781,7 +1788,7 @@ func strikes_at_launch() -> bool:
 	# Hot Spring: se non scotta, cura e basta.
 	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES, Effect.SAND_LINE]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda

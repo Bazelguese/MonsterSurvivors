@@ -6,6 +6,10 @@ extends GroupTenLineTest
 
 func _calm() -> void:
 	_horde._tides.clear()
+	_horde._castles.clear()
+	_squad._castle.reset()
+	_combat._sand_lines.clear()
+	_combat.sand_lines_changed.emit([] as Array[SandLine])
 	await super._calm()
 
 

@@ -21,6 +21,7 @@ cooldown = 13.0
 unbalance_seconds = 5.0
 throws_castle = true
 sand_missing = 0.6
+fuse_seconds = 0.45
 gauge_spend = -1
 gauge_per_unit = true
 gauge_damage_bonus = 0.45

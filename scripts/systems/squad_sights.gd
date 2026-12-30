@@ -12,6 +12,17 @@ var tides: Dictionary[int, Array] = {}
 ## Gli anelli di bolle appena partiti: [dove, quanto larghi, in quanti secondi si chiudono].
 var bubbles: Array[Array] = []
 
+## I castelli: di chi → [dove, quanti piani, quanti al più, di cosa è (SquadCastle.Stuff), ha la statua, a che punto è il
+## piano dopo (0-1)]. Quelli in volo: di chi → [da dove, dove cade, a che punto è (0-1), quanti piani].
+var castles: Dictionary[int, Array] = {}
+var flying_castles: Dictionary[int, Array] = {}
+## I piani appena crollati: [dove, quanti ne restano]. Gli élite che si guardano nella statua: [di chi è, dove].
+var crumbles: Array[Array] = []
+var gazes: Array[Array] = []
+## Le righe nella sabbia, e chi ci è appena inciampato: [dove, ce l'hanno spinto].
+var sand_lines: Array[SandLine] = []
+var trips: Array[Array] = []
+
 
 ## Aggiunge a list una cosa appena successa.
 static func note(list: Array[Array], what: Array) -> void:
