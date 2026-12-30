@@ -1479,6 +1479,7 @@ script = ExtResource("duel_announce")
 [connection signal="flowers_told" from="Horde" to="CombatSystem" method="on_flowers_told"]
 [connection signal="flowers_told" from="Horde" to="Squad" method="on_flowers_told"]
 [connection signal="flowers_told" from="Horde" to="AimPreview" method="on_flowers_told"]
+[connection signal="quills_shown" from="Horde" to="AimPreview" method="on_quills_shown"]
 [connection signal="flower_blew" from="Horde" to="CombatSystem" method="on_flower_blew"]
 [connection signal="burns_drunk" from="Horde" to="Squad" method="on_burns_drunk"]
 [connection signal="burns_ended" from="Horde" to="Squad" method="on_burns_ended"]

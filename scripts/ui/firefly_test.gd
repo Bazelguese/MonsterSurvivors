@@ -8,7 +8,7 @@ extends GroupSixLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "lampo", "lampeggio", "faro", "buio", "interruttore", "amara", "falsa", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 45
 const FIRST: String = "signatures/spotlight"
 const LAST: String = "signatures/lights_out"
 
@@ -90,6 +90,7 @@ func _test_faro() -> void:
 		await _frames(3)
 		_check(_way(near) == HordeWiles.Way.DAZZLED and _way(elite) == HordeWiles.Way.DAZZLED and _has(near, Horde.STATUS_CHARGED) and _horde._hp[near] == LIFE, "abbaglia e carica, senza ferire", [_way(near), _way(elite), _horde._hp[near]])
 		_check((_way(wide) == HordeWiles.Way.DAZZLED) == on, "a luce accesa il cerchio è più largo" if on else "a luce spenta no", _way(wide))
+		_check(_signs() == (6 if on else 4), "due stelle girano sulla testa di ognuno", _signs())
 		_check((_done(&"DAZZLED_LIT") > 0) == on and _done(&"DAZZLED") == (3 if on else 2), "e si conta con che luce", _deeds)
 		if on:
 			await _photo("faro")

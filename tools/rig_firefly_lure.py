@@ -49,6 +49,8 @@ def clips(r):
     # Cammina: prima va la lampada. Si allunga avanti, si ferma, e lei la raggiunge scivolandole sopra: chi guarda la luce non vede chi la porta.
     do("cammina", 1.3, loop=True, x="0:7 .3:-3 .55:-8 .85:3 1.05:9 1.3:7", y=lambda p: 3.0 * np.sin(TAU * (2 * p + 0.2)), dive="0:8 .5:1 .95:11 1.3:8", abd="0:6 .4:-20 .6:-22 .95:6 1.3:6", lamp="0:18 .36:-34 .6:-40 .95:6 1.12:22 1.3:18", head="0:-5 .5:4 .95:-7 1.3:-5", iris_x="0:0 .3:-5 .8:-5 1.05:2 1.3:0", **arms("0:6 .5:-6 .95:8 1.3:6", "0:10 .55:-8 1.0:12 1.3:10"), **sails(1.3, 2, "0:1 .5:.7 .8:1.4 1.3:1", loop=True), **legs("0:14 .5:-4 1.0:20 1.3:14"), **horns("0:-6 .5:6 1.0:-10 1.3:-6"))
     # Corre: remate lunghe, il corpo inclinato, la lampada tenuta stretta sotto il ventre e l'occhio dritto davanti.
+    # Incede: da élite: la lampada dondola piano e s'accende e si smorza come un'esca; lei avanza bassa, le braccia aperte, pronte.
+    do("incede", 1.2, loop=True, x=wave(3.5, 0.1, 1, 2.0), y=lambda p: 4.0 * np.sin(TAU * (2 * p + 0.2)), dive=wave(3.0, 0.2, 1, 12.0), abd=wave(5.0, 0.3, 1, 30.0), lamp=wave(13.0, 0.45, 1, 58.0), head=wave(3.0, 0.0, 1, -8.0), iris_x="0:-6 .5:-6 .62:4 1.0:4 1.12:-6 1.2:-6", **arms(wave(6.0, 0.2, 1, -14.0), wave(8.0, 0.3, 1, 8.0)), **sails(1.2, 2, "0:1.2 1.2:1.2", loop=True), **legs(wave(6.0, 0.3, 1, 18.0)), **horns(wave(6.0, 0.3, 2, -14.0)))
     do("corre", 0.72, loop=True, x=wave(6.0, 0.15, 2), y=lambda p: 7.0 * np.sin(TAU * (2 * p + 0.35)), dive=lambda p: 17.0 + 5.0 * np.sin(TAU * (2 * p + 0.1)), abd=wave(6.0, 0.3, 2, -4.0), lamp=wave(12.0, 0.45, 2, 6.0), head=wave(4.0, 0.2, 2, -12.0), iris_x=-4.0, **arms(wave(6.0, 0.3, 2, 14.0), wave(9.0, 0.4, 2, 18.0)), **sails(0.72, 2, "0:1.7 .72:1.7", "0:.12 .72:.12", loop=True), **legs(wave(8.0, 0.3, 2, 30.0)), **horns(wave(7.0, 0.3, 2, -26.0)))
     # Galoppa: una lancia. Le due braccia tese davanti, il corpo disteso, e dietro la lampada che vola come la testa di una cometa al contrario.
     do("galoppa", 0.5, loop=True, x=wave(5.0, 0.1, 2), y=lambda p: 7.0 * np.sin(TAU * (2 * p + 0.3)), dive=lambda p: 36.0 + 6.0 * np.sin(TAU * (2 * p)), abd=wave(7.0, 0.25, 2, 12.0), lamp=wave(13.0, 0.4, 2, 34.0), head=wave(5.0, 0.2, 2, -28.0), iris_x=-5.0, **arms(wave(5.0, 0.2, 2, -62.0), wave(6.0, 0.3, 2, -14.0), wave(5.0, 0.2, 2, -26.0), wave(6.0, 0.3, 2, -4.0)), **sails(0.5, 2, "0:2.0 .5:2.0", "0:.3 .5:.3", loop=True), **legs(wave(7.0, 0.3, 2, 52.0)), **horns(wave(8.0, 0.3, 2, -44.0)))
@@ -110,16 +112,20 @@ def clips(r):
     # Sussulta: la lampada chiude l'occhio di colpo e le scappa sotto la pancia; lei allarga tutto per sembrare piu' grande, un attimo, e la cerca con lo sguardo.
     do("sussulta", y=".07:15 .16:12 .28:-2 .42:0", x=".07:-10 .2:-14 .4:-6 .58:0", rear=".07:16 .18:12 .3:2 .46:0", abd=".07:18 .18:8 .32:-3 .5:0", lamp=".06:44 .16:22 .26:32 .4:-6 .54:0", head=".07:-14 .17:-4 .24:24 .36:22 .5:0", eyelid=".04:1 .28:1 .34:.4 .42:.4 .5:0", iris_x=".28:0 .34:-6 .4:7 .5:0", **arms(".07:-40 .18:-34 .32:4 .5:0", ".07:26 .18:20 .32:-4 .5:0", ".07:-30 .18:-24 .32:4 .5:0", ".07:28 .18:20 .32:-4 .5:0"), **sails(0.6, 1, "0:1 .06:.2 .24:.4 .6:1", show="0:0 .06:1.4 .17:1.1 .3:.1 .46:0"), **legs(".07:28 .18:16 .3:-6 .46:0"), **horns(".07:30 .18:-14 .3:12 .48:0"))
     afloat(made, HOVER, lost=0.56, found=(0.6, 0.8))
-    for title, pixels in (("cammina", 62.0), ("corre", 180.0), ("galoppa", 285.0)):
+    for title, pixels in (("cammina", 62.0), ("incede", 177.0), ("corre", 180.0), ("galoppa", 285.0)):
         made[title]["stride"] = pixels
     lights = {
-        "fermo": "0:1 1.4:.9 2.2:.9 2.8:1.32 3.6:1.32 4.2:1 6.0:1", "cammina": "0:1 .3:1.2 .7:1.2 1.0:1 1.3:1", "corre": 1.0, "galoppa": 1.0,
+        "fermo": "0:1 1.4:.9 2.2:.9 2.8:1.32 3.6:1.32 4.2:1 6.0:1", "cammina": "0:1 .3:1.2 .7:1.2 1.0:1 1.3:1", "incede": "0:1.2 .3:1.45 .6:1.2 .9:1.45 1.2:1.2", "corre": 1.0, "galoppa": 1.0,
         "morde": "0:1 .08:.5 .14:.05 .72:.05 .82:.6 .94:1 1.15:1", "piomba": "0:1 .08:.3 .14:.05 .6:.05 .68:.6 .72:1.6 .95:1.5 1.12:1 1.4:1",
         "soffia": "0:1 .1:.6 .2:.1 .31:.1 .36:1.8 .74:1.8 .86:1 1.15:1", "posa": "0:1 .12:.6 .32:.6 .4:1.35 .62:1.35 .72:.7 .9:1 1.15:1", "chiama": "0:1 .12:.9 .26:1.45 .95:1.45 1.12:1 1.3:1",
         "incita": "0:1 .2:.7 .42:.6 .56:.85 .72:1.2 .9:1.6 1.08:1.6 1.28:1 1.5:1", "colpito": "0:1 .05:.5 .1:.2 .5:.2 .62:.5 .76:.7 .9:1 1.05:1", "schiva": "0:1 .06:1.4 .26:1.4 .34:.7 .46:1 .55:1", "balza": "0:1 .2:.7 .36:.4 .48:.4 .6:1 .7:1",
         "cade": "0:1 .08:.6 .18:.7 .28:.4 .38:.2 .48:.0 1.0:.0", "si_rialza": "0:0 .16:0 .26:.3 .56:.3 .62:.05 .72:.05 .84:.5 1.0:.8 1.12:1.35 1.3:1.3 1.46:1 1.7:1",
         "stanco": .4, "teme": "0:.3 .84:.3 .95:.0 1.1:.0 1.25:.3 1.8:.3", "pronto": .3, "esulta": "0:1 .12:1.4 .5:1.5 .62:1 .66:1", "trionfa": "0:1 .1:.4 .2:.05 .28:.05 .4:1.7 .6:1.6 .7:1.3 .86:1.6 1.0:1 1.12:1", "sussulta": "0:1 .03:.1 .28:.1 .38:.5 .5:1 .6:1"}
     lidded(made)
+    # La lampada è lontana dal corpo: arriva piano, e l'occhio con lei.
+    lamp = ["abd", "lamp", "iris", "eyelid"] + [f"glow_{level}{part}" for level in LEVELS for part in ("", "_iris", "_rim", "_lid")] + ["glow_lit"]
+    made["teme"]["slow"] = (0.45, lamp + ["ear_near", "ear_near2", "ear_far", "ear_far2"])
+    made["pronto"]["slow"] = (0.6, lamp)
     shine(made, lights, rays=RINGS, burst=0.26, reach=0.42, even=True, swell=0.05, more={"_iris": "iris", "_rim": "lamp", "_lid": "eyelid"})
     for clip in made.values():
         # Accesa com'e' nel disegno, ma via da sotto le zampe: si passa alla lampada dipinta, che non ne ha i resti.

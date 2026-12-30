@@ -8,7 +8,7 @@ extends GroupSixLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "boccata", "inganno", "bocca", "nido", "genitori", "uovo", "rapace", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 42
 const FIRST: String = "signatures/big_mouth"
 const LAST: String = "signatures/empty_nest"
 
@@ -55,6 +55,7 @@ func _test_inganno() -> void:
 	var fooled: int = near.filter(func(i: int) -> bool: return _way(i) == HordeWiles.Way.FOOLED).size()
 	_check(fooled == 3 and _way(far) == 0 and _way(elite) == 0, "allo stadio 1 ne inganna tre fra quelli vicini, mai un élite", [fooled, _way(far), _way(elite)])
 	_check(_held() == 3.0 and _done(&"FOOLED") == 3, "e li conta", [_held(), _deeds])
+	_check(_signs() == 3, "e su ognuno batte un cuore", _signs())
 	_check(_game.get_node("Hud").shown_gauge(SELF).begins_with("Ingannati 3") and _wheel.tab_line(SELF).contains("ingannati 3/3"), "si legge nella scheda e nella lista del Focus", [_game.get_node("Hud").shown_gauge(SELF), _wheel.tab_line(SELF)])
 	await _photo("inganno")
 	var fed: int = near.filter(func(i: int) -> bool: return _way(i) == HordeWiles.Way.FOOLED)[0]

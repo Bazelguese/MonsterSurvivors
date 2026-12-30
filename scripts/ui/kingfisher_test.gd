@@ -8,7 +8,7 @@ extends GroupSixLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "fiocinata", "banco", "tuffo", "specchi", "acqua", "ramo", "specchietto", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 46
 const FIRST: String = "signatures/deep_dive"
 const LAST: String = "signatures/hall_of_mirrors"
 
@@ -70,6 +70,7 @@ func _test_banco() -> void:
 	_place(middle + Vector2(0.3, 0.3))
 	await _frames(25)
 	_check(_held() == 6.0 and _squad._shoal.at_of(SELF).distance_to(middle) < 0.6, "sei sì, e il centro è in mezzo a loro", [_held(), _squad._shoal.at_of(SELF) - middle])
+	_check(_squad._wile_view != null and _squad._wile_view._banks.has(SELF) and _squad._wile_view._banks[SELF].at.is_finite(), "e lo segna un cerchio d'acqua")
 	_check(_game.get_node("Hud").shown_gauge(SELF).begins_with("Banco 6") and _wheel.tab_line(SELF).contains("banco 6"), "si legge nella scheda e nella lista del Focus", [_game.get_node("Hud").shown_gauge(SELF), _wheel.tab_line(SELF)])
 	await _photo("banco")
 	var other: Vector2 = _tamer_at() + Vector2(-6.0, 0.0)
@@ -126,7 +127,7 @@ func _test_tuffo() -> void:
 		else:
 			_check(_done(&"SHOALS_HIT") == 0 and _done(&"SHOAL_CAUGHT") == 5, "cinque no, ma si contano", _deeds)
 		await _frames(150)
-		_check(_at(SELF).distance_to(middle) > 3.0, "poi torna al suo posto", _at(SELF).distance_to(middle))
+		_check(absf(_at(SELF).distance_to(_tamer_at()) - 9.0) < 0.6, "poi torna al suo posto, sul giro del Perimetro", _at(SELF) - _tamer_at())
 		await _clear()
 	_check(absf(dealt[1] / dealt[0] - 1.75 / 1.25) < 0.03, "più nemici, più male: 5% a testa", dealt)
 
@@ -142,6 +143,7 @@ func _test_specchi() -> void:
 	await _launch(SELF, LAST, _at(SELF), _at(SELF))
 	await _frames(4)
 	_check(_horde._wiles.mirrors.size() == 1 and _horde._hp[bank[0]] == LIFE and _has(bank[0], 0) == false, "gli specchi si piantano sul banco, senza ferire", _horde._wiles.mirrors.size())
+	_check(_signs() >= 6, "e si vedono tutto attorno", _signs())
 	_check(bank.all(func(i: int) -> bool: return _horde._armor_left[i] > 0.0), "e lasciano l'armatura rotta")
 	await _photo("specchi")
 	var blow: Array[float] = []

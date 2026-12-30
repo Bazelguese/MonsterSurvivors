@@ -216,6 +216,9 @@ var _aim_age: float = 0.0
 var _fires: PackedVector2Array = PackedVector2Array()
 ## I denti di leone sul campo: si accendono quando si mira Lion's Tooth.
 var _flowers: PackedVector2Array = PackedVector2Array()
+var _quilled: PackedVector2Array = PackedVector2Array()
+## Quanti nemici al più unisce la linea della saetta: oltre è solo un groviglio.
+const CHAIN_DRAWN: int = 40
 var _heats: PackedFloat32Array = PackedFloat32Array()
 # Quanti nemici hanno il presagio della falena.
 var _omened: int = 0
@@ -806,6 +809,25 @@ func _fire_coming() -> bool:
 	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
 
 
+## Chi ha addosso aculei dell'istrice, in fila come li prenderebbe la saetta di Bolt from the Blue:
+## prima chi ne ha di più, poi sempre il più vicino. Da collegare al segnale quills_shown dell'orda.
+func on_quills_shown(marks: Array[Array]) -> void:
+	_quilled = PackedVector2Array()
+	var left: PackedVector2Array = PackedVector2Array()
+	for mark: Array in marks:
+		if mark[5]:
+			_quilled.append(mark[0])
+		else:
+			left.append(mark[0])
+	while not left.is_empty() and _quilled.size() < CHAIN_DRAWN:
+		var nearest: int = 0
+		for k: int in left.size():
+			if left[k].distance_squared_to(_quilled[-1]) < left[nearest].distance_squared_to(_quilled[-1]):
+				nearest = k
+		_quilled.append(left[nearest])
+		left.remove_at(nearest)
+
+
 ## Da collegare al segnale flowers_told dell'orda.
 func on_flowers_told(points: PackedVector2Array, _lasting: PackedFloat32Array, _seeds: SeedData) -> void:
 	_flowers = points
@@ -962,6 +984,11 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_PRINTS:
 			for mark: PrintMark in technique.prints:
 				_draw_print(camera, mark, Enamel.element(mark.element), grow)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.QUILLED:
+			for k: int in range(1, _quilled.size()):
+				_draw_path(_ground_point(camera, _quilled[k - 1]), _ground_point(camera, _quilled[k]), tones)
+			if not _quilled.is_empty():
+				_draw_ring(camera, _quilled[0], technique.hit_radius, tones, grow)
 		elif technique.goes_to_eye():
 			if technique.eye_at.is_finite():
 				_draw_path(from, _ground_point(camera, technique.eye_at), tones)

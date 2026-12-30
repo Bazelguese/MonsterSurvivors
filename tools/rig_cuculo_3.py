@@ -22,7 +22,7 @@ NAVY = (32, 42, 82)
 LILAC = (112, 92, 166)
 SKY = (74, 146, 236)
 CLAW = (58, 62, 78)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 FLOATS = True
 LEGS = []
 

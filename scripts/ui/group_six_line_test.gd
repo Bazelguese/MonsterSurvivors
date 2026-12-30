@@ -39,3 +39,8 @@ func _bench(out: bool) -> void:
 	var field: PackedInt32Array = PackedInt32Array([1, 2]) if out else PackedInt32Array([0, 1, 2])
 	var reserve: PackedInt32Array = PackedInt32Array([0]) if out else PackedInt32Array()
 	_squad.on_field_changed(field, reserve)
+
+
+# Quanti segni si vedono sul campo (WileView).
+func _signs() -> int:
+	return _squad._wile_view.shown() if _squad._wile_view != null else 0

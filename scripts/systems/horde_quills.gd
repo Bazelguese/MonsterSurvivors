@@ -162,13 +162,18 @@ func _tell() -> void:
 	for m: int in holders:
 		held[m] = 0
 	_any = false
+	var first: int = -1
 	for i: int in _horde._count:
 		if counts[i] <= 0 or _horde._hp[i] <= 0.0:
 			continue
 		_any = true
+		if first < 0 or counts[i] > counts[first] or counts[i] == counts[first] and _horde._hp[i] > _horde._hp[first]:
+			first = i
 		if held.has(_source[i]):
 			held[_source[i]] += counts[i]
-		shown.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, counts[i], _horde._elite_id[i] >= 0, _horde._state[i] == Horde.STATE_DOWNED])
+		shown.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, counts[i], _horde._elite_id[i] >= 0, _horde._state[i] == Horde.STATE_DOWNED, i])
+	for mark: Array in shown:
+		mark[5] = mark[5] == first
 	for m: int in held:
 		if _told.get(m, -1) != held[m]:
 			_told[m] = held[m]

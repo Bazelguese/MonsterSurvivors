@@ -8,7 +8,7 @@ extends GroupSixLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "spillo", "aculei", "punture", "pins", "saetta", "contropiede", "infilzati", "fulmini", "mira", "cresce"]
-const MY_COUNT: int = 0
+const MY_COUNT: int = 45
 const FIRST: String = "signatures/pins_and_needles"
 const LAST: String = "signatures/bolt_from_the_blue"
 
@@ -73,6 +73,7 @@ func _test_aculei() -> void:
 	_check(_quills_of(near) == 1, "uno ogni due secondi", _quills_of(near))
 	await _frames(70)
 	_check(_quills_of(near) == 2 and _held() == 2.0, "poi un altro, e li conta", [_quills_of(near), _held()])
+	_check(_signs() == 2, "e si vedono piantati", _signs())
 	_check(_game.get_node("Hud").shown_gauge(SELF) == "Aculei 2" and _wheel.tab_line(SELF).contains("aculei 2"), "si legge nella scheda e nella lista del Focus", [_game.get_node("Hud").shown_gauge(SELF), _wheel.tab_line(SELF)])
 	_plant(near, 9)
 	var elite: int = _elite(_at(SELF) + Vector2(5.0, 3.0))
@@ -224,6 +225,7 @@ func _test_mira() -> void:
 	await _aim_at(SELF, LAST, _at(SELF))
 	await _frames(10)
 	_check(_aim._enemy_count == 3 and _aim.why_not() == "", "la mira segna solo chi ha aculei", [_aim._enemy_count, _aim.why_not()])
+	_check(_aim._quilled.size() == 3 and _aim._quilled[0].distance_to(_tamer_at() + Vector2(6.0, 1.0)) < 1.5, "e una linea li unisce, a partire da chi ne ha di più", _aim._quilled)
 	await _photo("mira_saetta")
 	await _press(&"focus")
 	await _frames(240)
