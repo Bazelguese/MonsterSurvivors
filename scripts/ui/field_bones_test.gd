@@ -239,7 +239,9 @@ func _attack_checks() -> void:
 	await _frames(5)
 	_check("e arriva subito", bones.body.clip_time >= bones.body.data.clips[bones._clip("hit")]["beats"][1] - 0.01, "%.2f" % bones.body.clip_time)
 	await _shot("3_morde")
-	await _frames(40)
+	# Quanto manca alla fine del gesto (il più lungo è di 1,3 secondi), e un po' di margine.
+	var left: float = float(bones.body.data.clips[bones._clip("hit")]["seconds"]) - bones.body.clip_time
+	await _frames(maxi(40, ceili(left * 60.0) + 10))
 	_check("poi torna fermo", bones.body.clip == bones._clip("stand"), bones.body.clip)
 	var roles: Dictionary = {}
 	for slot: int in _squad._techniques.size():
