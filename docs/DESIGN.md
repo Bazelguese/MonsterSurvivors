@@ -679,6 +679,21 @@ Vincono quanto gli altri. Due cose da guardare quando si bilancia: elefante, upu
 
 Più fragili del quinto gruppo. Lucciola e martin pescatore sono fra i tre mostri con meno vita e difese di tutti: insieme, senza qualcuno che cura o protegge, cadono prima di finire il boss, anche se fanno tanto danno. Con la medusa vincono quasi sempre. I numeri restano quelli delle schede: si guarda quando si bilancia.
 
+*Misurato (2026-12-30, settimo gruppo; nello stesso momento furetto, medusa e tartaruga: 97 / 100%, 6,9 giri; colibrì, lemure e furetto: 45 / 67%, 6,0 giri):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Rana, bruco, medusa | 95 / 97% | 13,8 |
+| Ghepardo, tartaruga, medusa | 85 / 98% | 10,4 |
+| Bruco, ghepardo, rana | 73 / 83% | 13,3 |
+| Ghepardo, rana, gipeto | 48 / 63% | 7,9 |
+| Gipeto, ghepardo, elefante | 38 / 63% | 7,3 |
+| I quattro insieme (Stratega) | 68 / 98% | 7,2 |
+
+Con qualcuno che protegge o cura vincono quanto gli altri; le squadre tutte d'attacco cadono spesso, come colibrì, lemure e furetto. Rana e bruco insieme ci mettono il doppio dei giri: controllano molto e feriscono poco.
+
+*La calma della rana (partita automatica, che si fa colpire più di un giocatore): con la medusa che protegge sta a zero per metà del tempo e al massimo per un quarto; senza chi protegge non arriva quasi mai al massimo; con 300 nemici addosso non sale. Numeri lasciati com'erano approvati (un punto ogni 8 secondi): se giocando è sempre a terra, il primo da toccare è quello.*
+
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
 
 - **Palla di fango**, l'attacco base: lontana e lenta, cade a parabola su un gruppo.

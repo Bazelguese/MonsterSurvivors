@@ -2038,7 +2038,7 @@ Dalla realtà: una rana a riposo respira muovendo la gola. E una rana seduta che
 
 #### Una squadra per provarla
 
-Con Bruco di ferro e Medusa. La medusa ti protegge, e la calma resta alta. Nel duello All Wrapped Up spiazza il boss per Eye of the Storm. Nell’orda il ciclone fa rotolare i bozzoli.
+Con Bruco di ferro e Medusa. È anche quella che vince di più nel duello. La medusa ti protegge, e la calma resta alta. Nel duello All Wrapped Up spiazza il boss per Eye of the Storm. Nell’orda il ciclone fa rotolare i bozzoli.
 
 ### Gipeto
 
@@ -2209,6 +2209,6 @@ Anche a questi disegni mancava un nome. Questi sono i miei: cambiali come vuoi.
 Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 - Se 4 secondi fermo ad ansimare ti fanno sentire un mostro in meno.
-- Se la calma al massimo si raggiunge troppo di rado con l’orda piena. È il numero che temo di più.
+- Se la rana ti sembra sempre scarica. L’ho misurato con la partita automatica, che si fa colpire più di te: con la Medusa che protegge sta a zero metà del tempo e al massimo un quarto; senza chi protegge al massimo non ci arriva quasi mai. Se succede anche a te, la calma può salire ogni 5 secondi invece di 8.
 - Se 24 bozzoli insieme rendono l’orda troppo facile, o coprono lo schermo.
 - Se il gipeto è troppo debole prima del secondo élite.
