@@ -380,8 +380,13 @@ func _shoal(monster: int) -> Vector2:
 	return at
 
 
-# Lion's Tooth vuole un dente di leone: uno finto, dove sta chi la usa.
-func _plant(move: TechniqueData, at: Vector2) -> void:
+# Lion's Tooth vuole un dente di leone, No Stone Unturned dei sassi: finti, dove sta chi la usa.
+func _plant(move: TechniqueData, at: Vector2, monster: int = 1) -> void:
+	_horde._stones.stones.clear()
+	if move.effect == TechniqueData.Effect.STONES:
+		for k: int in 3:
+			_horde._stones.dig(monster, at + Vector2(1.5 * k - 1.5, 2.0), 3)
+		return
 	if move.picks != TechniqueData.Picks.AROUND_FLOWERS or move.effect != TechniqueData.Effect.SCATTER:
 		return
 	_horde._sowing.flowers.clear()
@@ -430,6 +435,8 @@ func _check_every_move() -> void:
 		_squad._shoal._at.clear()
 		if move.seeks_shoal:
 			target = await _shoal(tried % 4)
+		if move.effect == TechniqueData.Effect.STONES:
+			_plant(move, _horde._tamer_pos, tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)

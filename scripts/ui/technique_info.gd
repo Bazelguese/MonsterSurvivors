@@ -126,7 +126,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("%s chi l'ha dato%s" % [STATE_WORDS.get(technique.type.element_state, "colpisce"), " e i nemici vicini" if technique.answer_radius > 0.0 else ""])
 		TechniqueData.Effect.SHIELD when technique.helps_ally():
 			if technique.shield_share > 0.0:
-				parts.append("scudo a chi scegli: assorbe il %d%% della sua vita, per %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
+				parts.append("scudo a chi scegli: ferma il %d%% della sua vita, %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
 			else:
 				parts.append("%s chi scegli per %s s" % ["niente può ferire" if technique.guard_share >= 1.0 else "toglie il %d%% del danno a" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 			if technique.shield_hits > 0:
@@ -134,7 +134,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.break_push > 0.0:
 				parts.append("rotto, spinge via chi è vicino")
 			if technique.pays_back:
-				parts.append("poi restituisce quello che ha fermato a chi è entro %s: fino a %s danni" % [_number(technique.payback_radius), _number(technique.damage)])
+				parts.append("poi lo ridà a chi è entro %s, fino a %s danni" % [_number(technique.payback_radius), _number(technique.damage)])
 		TechniqueData.Effect.SHIELD:
 			parts.append("scudo per %s s" % _number(technique.duration))
 			if technique.guard_share < 1.0:
@@ -240,9 +240,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.digs_stones > 0:
 		parts.append("sul solco restano %d sassi in fila" % technique.digs_stones)
 	if technique.thorn_seconds > 0.0:
-		parts.append("per %s s, ogni volta che attacca si ferisce (%s) e resta indebolito; se cade la spina passa al più grosso vicino" % [_number(technique.thorn_seconds), _number(technique.thorn_damage)])
+		parts.append("per %s s a ogni attacco si ferisce (%s) e si indebolisce; se cade, la spina passa al più grosso vicino" % [_number(technique.thorn_seconds), _number(technique.thorn_damage)])
 	if technique.lure_radius > 0.0:
-		parts.append("per %s s chi è entro %s corre dal fiore, poi cala la coda; danno fino a x%s se la testa finta è finita, e poi torna intera" % [_number(technique.fuse_seconds), _number(technique.lure_radius), _number(technique.tired_most)])
+		parts.append("per %s s chi è entro %s va dal fiore, poi cala la coda: fino a x%s se la testa finta è finita. Poi torna intera" % [_number(technique.fuse_seconds), _number(technique.lure_radius), _number(technique.tired_most)])
 	elif technique.tired_most > 0.0:
 		parts.append("danno da x%s col fiato pieno a x%s da sfinito, e allora larga x%s; poi il fiato torna quasi tutto" % [_number(technique.tired_least), _number(technique.tired_most), _number(1.0 + technique.tired_area)])
 	if technique.marks_trophy:
@@ -410,7 +410,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.holds_fallen:
 		parts.append("chi è a terra lì dentro ci resta finché non si richiude")
 	if technique.longer_with_element > 0.0:
-		parts.append("+%s s per ogni altra mossa del suo elemento (fino a %s)" % [_number(technique.longer_with_element), _number(technique.longer_max)])
+		parts.append("+%s s per ogni mossa del suo elemento (fino a %s)" % [_number(technique.longer_with_element), _number(technique.longer_max)])
 	if technique.state_inside_only:
 		parts.append("solo finché ci sta dentro")
 	if technique.one_per_monster:
