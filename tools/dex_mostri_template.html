@@ -294,7 +294,7 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 16 linee già nel gioco (dalla 1 alla 16) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 17 alla 24 bozze, dalla 25 alla 40 c'è solo il disegno. In fondo le bozze (con la sigla, come 43A): disegni di riferimento non ancora nel nostro stile. Mosse: tutte le mosse del gioco coi numeri veri, chi le impara e i filmati nella partita e nel duello. Wiki: la copia della wiki delle mosse (docs/nuovo_sistema), una voce per titolo; i nomi delle mosse nel testo aprono la loro scheda. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 16 linee già nel gioco (dalla 1 alla 16) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 17 alla 24 bozze, dalla 25 alla 40 c'è solo il disegno. In fondo le bozze (con la sigla, come 43A): linee in più, disegnate nel nostro stile e con le ossa, ma ancora senza scheda. Mosse: tutte le mosse del gioco coi numeri veri, chi le impara e i filmati nella partita e nel duello. Wiki: la copia della wiki delle mosse (docs/nuovo_sistema), una voce per titolo; i nomi delle mosse nel testo aprono la loro scheda. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -340,7 +340,7 @@ function renderList(){
  S.sel=Math.max(0,Math.min(S.sel,F.length-1));
  $('count').textContent=`${F.length} su ${LINES.length}`;
  $('list').innerHTML=F.length?F.map((L,i)=>`<li><button class="entry${i===S.sel?' sel':''}" data-n="${L.n}" data-i="${i}">
-  <span class="no">${(L.no||String(L.n).padStart(2,'0'))}</span><img src="sprites/${esc(L.sprite)}_3.png" alt="" loading="lazy" width="64" height="64">
+  <span class="no">${(L.no||String(L.n).padStart(2,'0'))}</span><img ${spr(L,3)} alt="" loading="lazy" width="64" height="64">
   <span><b>${esc(L.name)}</b><span class="els">${L.els.map(tag).join('')}${L.zone?`<span class="tag dim">${esc(L.zone)}</span>`:''}</span></span></button></li>`).join('')
   :'<li class="empty">Nessun mostro con questi filtri.</li>';
  leds(F[S.sel]?F[S.sel].els:[]);
@@ -360,7 +360,7 @@ function moveBox(m,label){
  const how=[m.kind,m.gesture,m.shape,m.range>0?`gittata ${fmt(m.range)}`:'',m.radius>0?`raggio ${fmt(m.radius)}`:''].filter(Boolean).join(' · ');
  const more=[m.character,m.duel,m.help].filter(Boolean);
  return `<div class="mv"><h4>${label?`<span class="lv">${esc(label)}</span>`:''}${esc(m.name)}${m.element&&T.colors[m.element]?tag(m.element):''}</h4>
-  <p class="how">${esc(how)}</p><p class="num">${esc(m.text)}</p>${more.length?`<details><summary>Carattere e duello</summary>${more.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}${m.key&&MV[m.key]?`<button class="lnk" data-mv="${esc(m.key)}">Apri la mossa${MV[m.key].clips.length?' e i filmati':''} ▶</button>`:''}</div>`;
+  <p class="how">${esc(how)}</p><p class="num">${esc(m.text)}</p>${more.length?`<details><summary>Carattere e duello</summary>${more.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}${m.key&&MV[m.key]?`<button class="lnk" data-mv="${esc(m.key)}">Apri la mossa${MV[m.key].clips.horde?' e i filmati':''} ▶</button>`:''}</div>`;
 }
 function gameInfo(L){
  const g=L.game;let h='';
@@ -387,7 +387,11 @@ const ROOM=1.8;
 // Quanto è grande ogni stadio (lo stadio 2 è la misura di riferimento).
 const GROW={1:.71,2:.94,3:1.13};
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const idleSrc=(L,st)=>L.idle&&L.idle.includes(st)&&!still()?`idle/${L.sprite}_${st}.webp`:`sprites/${L.sprite}_${st}.png`;
+const isBoned=(L,st)=>L.idle&&L.idle.includes(st)&&!still();
+const idleSrc=(L,st)=>isBoned(L,st)?`idle/${L.sprite}_${st}.webp`:`sprites/${L.sprite}.png`;
+// Gli sprite di una linea stanno in un'immagine sola, coi tre stadi affiancati: si sceglie lo stadio col ritaglio.
+const cut=k=>`object-fit:cover;object-position:${(k-1)*50}% 50%`;
+const spr=(L,k)=>`src="sprites/${esc(L.sprite)}.png" style="${cut(k)}"`;
 // L'attacco: il filmato si scarica una volta e si fa ripartire da capo a ogni clic (un indirizzo nuovo
 // per ogni volta); finito, torna il movimento da fermo. Chi non ha le ossa fa uno scatto.
 const ATK=new Map();let atkTimer=0,atkUrl='';
@@ -398,8 +402,8 @@ async function attack(){
  if(!ATK.has(key))ATK.set(key,fetch(key).then(r=>r.ok?r.blob():null).catch(()=>null));
  const blob=await ATK.get(key);if(!blob||S.n!==L.n||S.stage!==st)return;
  clearTimeout(atkTimer);if(atkUrl)URL.revokeObjectURL(atkUrl);
- atkUrl=URL.createObjectURL(blob);const mon=$('mon');mon.classList.remove('flash');mon.src=atkUrl;
- atkTimer=setTimeout(()=>{const n=$('mon');if(n&&S.n===L.n&&S.stage===st)n.src=idleSrc(L,st);URL.revokeObjectURL(atkUrl);atkUrl=''},L.attack[st]);
+ atkUrl=URL.createObjectURL(blob);const mon=$('mon');mon.classList.remove('flash');mon.style.cssText='';mon.src=atkUrl;
+ atkTimer=setTimeout(()=>{const n=$('mon');if(n&&S.n===L.n&&S.stage===st){n.src=idleSrc(L,st);n.style.cssText=isBoned(L,st)?'':cut(st)}URL.revokeObjectURL(atkUrl);atkUrl=''},L.attack[st]);
 }
 
 function renderCard(){
@@ -410,7 +414,7 @@ function renderCard(){
  const boned=L.idle&&L.idle.includes(st)&&!still();
  const hit=L.attack&&L.attack[st]&&!still();
  const status=(L.idle?'<span class="badge bn">Si muove con le ossa</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.sketch?'<span class="badge dr">Bozza: solo disegno</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
- const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img src="sprites/${esc(L.sprite)}_${k}.png" alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
+ const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img ${spr(L,k)} alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
  let info=`<h3>In breve</h3><div class="meta">${L.els.map(tag).join('')}${L.zone?`<span class="badge">${esc(L.zone)}</span>`:''}${status}</div>`;
  if(L.stub)info+=`<p class="role">${esc(L.idea)}</p><p class="small">${L.sketch?'Bozza: ci sono il disegno di riferimento e l\'idea; non è ancora nel nostro stile né nel gioco.':'Il disegno è fatto; zona, mosse, passive e statistiche sono ancora da scrivere.'}</p>`;
  else info+=`<p class="role">${esc(L.game?L.game.role:L.role)}${L.mech?` · meccanica: <b>${esc(L.mech)}</b>`:''}</p>`;
@@ -428,7 +432,7 @@ function renderCard(){
  }
  $('v-card').innerHTML=`<div class="card"><div class="stagecol">
   <div class="chead"><span class="no">${(L.no||String(L.n).padStart(2,'0'))}</span><h2 title="${esc(L.name)}">${esc(L.name)}</h2><span class="step"><button data-step="-1" aria-label="Mostro precedente">▲</button><button data-step="1" aria-label="Mostro successivo">▼</button></span></div><p class="sname">${L.names[st-1]?esc(nm)+' · stadio '+st:'Stadio '+st}</p>
-  <button class="stage px" id="stage" data-attack="1" style="--r:${1/(L.room||ROOM)};--g:${GROW[st]}" aria-label="Fai attaccare ${esc(nm)}"><span class="shadow"></span><img class="mon ${boned?'anim':'still'}" id="mon" src="${idleSrc(L,st)}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"><span class="hint">▶ ${hit?'Clicca: attacco':'Clicca: scatto'}</span></button>
+  <button class="stage px" id="stage" data-attack="1" style="--r:${1/(L.room||ROOM)};--g:${GROW[st]}" aria-label="Fai attaccare ${esc(nm)}"><span class="shadow"></span><img class="mon ${boned?'anim':'still'}" id="mon" src="${idleSrc(L,st)}" style="${isBoned(L,st)?'':cut(st)}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"><span class="hint">▶ ${hit?'Clicca: attacco':'Clicca: scatto'}</span></button>
   <div class="stages" role="group" aria-label="Stadi">${stages}</div>
   </div><div class="info">${info}</div></div>`;
  leds(L.els);
@@ -478,21 +482,21 @@ function renderMoves(){
  const active=document.activeElement&&document.activeElement.id==='mq';
  $('v-moves').innerHTML=`<div class="bar"><input id="mq" type="search" placeholder="Cerca una mossa, cosa fa o chi la impara" aria-label="Cerca una mossa" autocomplete="off" value="${esc(S.mq)}"><span class="count">${F.length} su ${MOVES.length}</span></div>
   <div class="filters">${MGROUPS.map(g=>`<button class="chip" data-mg="${g}" aria-pressed="${S.mg===g}" style="${T.colors[g]?`--c:${T.colors[g]};--t:${ink(T.colors[g])}`:''}">${g}</button>`).join('')}</div>
-  <ol class="mlist" id="mlist">${F.length?F.map((m,i)=>`<li><button class="mentry${i===S.msel?' sel':''}" data-mopen="${esc(m.key)}" data-i="${i}" style="--c:${m.color||'var(--scr-line)'}"><b>${esc(m.name)}</b><span>${esc([m.group===m.element?m.element:m.group+(m.element?' · '+m.element:''),m.gesture].filter(Boolean).join(' · '))}${m.clips.length?' · ▶':''}</span></button></li>`).join(''):'<li class="empty">Nessuna mossa con questi filtri.</li>'}</ol>`;
+  <ol class="mlist" id="mlist">${F.length?F.map((m,i)=>`<li><button class="mentry${i===S.msel?' sel':''}" data-mopen="${esc(m.key)}" data-i="${i}" style="--c:${m.color||'var(--scr-line)'}"><b>${esc(m.name)}</b><span>${esc([m.group===m.element?m.element:m.group+(m.element?' · '+m.element:''),m.gesture].filter(Boolean).join(' · '))}${m.clips.horde||m.clips.duel?' · ▶':''}</span></button></li>`).join(''):'<li class="empty">Nessuna mossa con questi filtri.</li>'}</ol>`;
  if(active){const i=$('mq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
  leds(F[S.msel]&&F[S.msel].element?[F[S.msel].element]:[]);
 }
 const num=(v,u='')=>fmt(Math.round(v*100)/100)+u;
 function renderMove(){
- const m=MV[S.mv],clip=m.key.replace('/','_');
- const fig=mode=>m.clips.includes(mode)?`<figure><video src="clips/${esc(clip)}_${mode}.mp4" muted loop playsinline ${still()?'controls':'autoplay'} preload="metadata"></video><figcaption>${mode==='horde'?'Nella partita':'Nel duello col boss'}</figcaption></figure>`:'';
+ const m=MV[S.mv];
+ const fig=mode=>{const c=m.clips[mode];return c?`<figure><video class="seg" data-f="${esc(c[0])}" data-s="${c[1]}" data-e="${c[2]}" muted playsinline preload="auto"></video><figcaption>${mode==='horde'?'Nella partita':'Nel duello col boss'}${still()?' · A o un clic per vederlo':''}</figcaption></figure>`:''};
  const N=[[m.damage,'danno'],[m.dps,'danno al secondo'],[m.cooldown,'ricarica','s'],[m.range,'gittata'],[m.radius,'raggio'],[m.width,'larghezza'],[m.angle,'ampiezza','°'],[m.duration,'durata','s']]
   .filter(x=>x[0]>0).map(x=>`<div><b>${num(x[0],x[2]||'')}</b><span>${x[1]}</span></div>`).join('');
  const d=m.duel;
- const who=m.learners.map(x=>{const L=byN(x.n);return `<button ${L?`data-n="${x.n}" data-i="-1"`:'disabled'}>${L?`<img src="sprites/${esc(L.sprite)}_1.png" alt="" width="48" height="48">`:'<span></span>'}<span><b>${esc(x.monster)}</b><span>${esc(x.how+(x.when?' · '+x.when:''))}</span></span></button>`}).join('');
+ const who=m.learners.map(x=>{const L=byN(x.n);return `<button ${L?`data-n="${x.n}" data-i="-1"`:'disabled'}>${L?`<img ${spr(L,1)} alt="" width="48" height="48">`:'<span></span>'}<span><b>${esc(x.monster)}</b><span>${esc(x.how+(x.when?' · '+x.when:''))}</span></span></button>`}).join('');
  $('v-moves').innerHTML=`<div class="mhead"><button class="back" data-back="moves">◀ Mosse</button><h2>${esc(m.name)}</h2>${mvTag(m)}${m.group!==m.element?`<span class="badge">${esc(m.group)}</span>`:''}
   <span class="step"><button data-mstep="-1" aria-label="Mossa precedente">▲</button><button data-mstep="1" aria-label="Mossa successiva">▼</button></span></div>
-  ${m.clips.length?`<div class="clips">${fig('horde')}${fig('duel')}</div>`:'<p class="small">Questa mossa non ha ancora un filmato.</p>'}
+  ${m.clips.horde||m.clips.duel?`<div class="clips">${fig('horde')}${fig('duel')}</div>`:'<p class="small">Questa mossa non ha ancora un filmato.</p>'}
   <div class="info">
   ${m.lead&&m.lead.length?`<h3>In breve</h3>${m.lead.map(x=>`<p>${esc(x)}</p>`).join('')}${m.status?`<p class="small">${esc(m.status)}</p>`:''}`:''}
   <h3>Cosa fa nella partita, coi numeri</h3><p>${esc(m.facts)}</p>
@@ -505,6 +509,21 @@ function renderMove(){
   ${m.wiki&&WV[m.wiki]?`<h3>Nella wiki</h3><p class="small">Quando usarla, cosa cambia rispetto a prima, chi la impara e perché.</p><button class="lnk" data-w="${esc(m.wiki)}">Leggi la sua scheda ▶</button>`:''}
   </div>`;
  leds(m.element?[m.element]:[]);
+ for(const v of document.querySelectorAll('#v-moves video.seg'))segment(v,!still());
+}
+// Un filmato è un pezzo di un file con più mosse: parte da data-s e, arrivato a data-e, ricomincia.
+// Il file si scarica intero una volta (così si può saltare al pezzo giusto anche senza richieste parziali) e si riusa.
+const PACKS=new Map();
+async function segment(v,auto){
+ const s=+v.dataset.s,e=+v.dataset.e,f=v.dataset.f;
+ const back=()=>{v.currentTime=s};
+ v.addEventListener('loadedmetadata',()=>{back();if(auto)v.play().catch(()=>{})},{once:true});
+ if(!PACKS.has(f))PACKS.set(f,fetch(`clips/${f}.mp4`).then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null));
+ const url=await PACKS.get(f);if(!url||!v.isConnected)return;v.src=url;
+ const over=t=>t>=e-0.03||t<s-0.2;
+ if('requestVideoFrameCallback' in v){const f=(now,md)=>{if(!v.isConnected)return;if(over(md.mediaTime))back();v.requestVideoFrameCallback(f)};v.requestVideoFrameCallback(f)}
+ v.addEventListener('timeupdate',()=>{if(over(v.currentTime))back()});
+ v.addEventListener('click',()=>{if(v.paused){if(over(v.currentTime))back();v.play().catch(()=>{})}else v.pause()});
 }
 function openMove(key){if(!MV[key])return;S.mv=key;setView('moves');$('v-moves').scrollTop=0}
 function stepMove(dl){const F=mvFiltered().length?mvFiltered():MOVES;let i=F.findIndex(m=>m.key===S.mv);i=(i+dl+F.length)%F.length;S.mv=F[i].key;S.msel=i;renderMove();$('v-moves').scrollTop=0;history.replaceState(null,'','#m/'+S.mv);snap()}
@@ -538,7 +557,7 @@ async function renderVoce(){
  const v=WV[S.w],p=WI.pages.find(x=>x.id===v.page),i=p.voci.indexOf(v.id);
  const prev=p.voci[i-1],next=p.voci[i+1];
  const mv=MOVES.find(x=>x.wiki===v.id),ln=LINES.find(x=>x.wiki===v.id);
- const go=(mv?`<button class="lnk" data-mv="${esc(mv.key)}">Apri la mossa${mv.clips.length?' coi filmati':''} ▶</button>`:'')+(ln?`<button class="lnk" data-n="${ln.n}" data-i="-1">Apri la scheda di ${esc(ln.name)} ▶</button>`:'');
+ const go=(mv?`<button class="lnk" data-mv="${esc(mv.key)}">Apri la mossa${mv.clips.horde?' coi filmati':''} ▶</button>`:'')+(ln?`<button class="lnk" data-n="${ln.n}" data-i="-1">Apri la scheda di ${esc(ln.name)} ▶</button>`:'');
  $('v-wiki').innerHTML=`<div class="mhead"><button class="back" data-back="wiki">◀ Wiki</button>${go}</div><p class="crumb">${esc(p.title)}</p><h2 style="margin:0 0 10px;font:600 clamp(22px,3vw,30px)/1.2 'Pixelify Sans',sans-serif">${esc(v.title)}</h2><div class="prose" id="prose"><p class="small">Apro la voce…</p></div>
   <div class="wnav">${prev?`<button class="back" data-w="${prev}">◀ ${esc(WV[prev].title)}</button>`:''}${next?`<button class="back" data-w="${next}">${esc(WV[next].title)} ▶</button>`:''}</div>`;
  leds([]);
@@ -585,7 +604,7 @@ function press(k){
   if(S.mv){
    if(k==='up'||k==='left')stepMove(-1);else if(k==='down'||k==='right')stepMove(1);
    else if(k==='b'){S.mv='';setView('moves')}
-   else if(k==='a')for(const v of document.querySelectorAll('#v-moves video')){v.currentTime=0;v.play().catch(()=>{})}
+   else if(k==='a')for(const v of document.querySelectorAll('#v-moves video.seg')){v.currentTime=+v.dataset.s;v.play().catch(()=>{})}
    return;
   }
   const F=mvFiltered();if(!F.length&&k!=='b')return;

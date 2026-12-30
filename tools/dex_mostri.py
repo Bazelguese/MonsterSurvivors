@@ -155,7 +155,9 @@ for L in w.lines:
 for k, (no, el, name, pre, title) in enumerate(DRAFTS):
     body = section_of(title)
     lines.append({'n': len(w.lines) + 1 + k, 'no': no, 'name': name, 'els': [el], 'sprite': pre, 'stub': True,
-                  'draft': True, 'zone': zone_in(body), 'names': ['', '', ''], 'idea': idea_of(body), 'sketch': True})
+                  'draft': True, 'zone': zone_in(body), 'names': ['', '', ''], 'idea': idea_of(body),
+                  # Senza disegno nel nostro stile si ritaglia la bozza; con il disegno in art/sprites è come le altre.
+                  'sketch': not os.path.exists(f'{REPO}/art/sprites/{pre}_1.png')})
 
 # --- tipi: debolezze, resistenze e reazioni dal design ---
 design = open(f'{REPO}/docs/DESIGN.md', encoding='utf-8').read()
@@ -219,11 +221,13 @@ for L in lines:
 if os.listdir(f'{cut}/in'):
     subprocess.run([sys.executable, f'{REPO}/tools/sprite_pipeline.py', f'{cut}/in', f'{cut}/out'], check=True,
                    capture_output=True, text=True)
+# Un'immagine per linea coi tre stadi affiancati (l'artifact tiene al massimo 512 file).
 for L in lines:
+    sheet = Image.new('RGBA', (192 * 3, 192))
     for k in (1, 2, 3):
         folder = f'{cut}/out' if L.get('sketch') else f'{REPO}/art/sprites'
-        Image.open(f'{folder}/{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS).save(
-            f'{OUT}/sprites/{L["sprite"]}_{k}.png', optimize=True)
+        sheet.paste(Image.open(f'{folder}/{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS), (192 * (k - 1), 0))
+    sheet.save(f'{OUT}/sprites/{L["sprite"]}.png', optimize=True)
 # --- il movimento "fermo" dei mostri con lo scheletro ---
 frames_dir = IDLE_FRAMES
 if IDLE_PROJECT:

@@ -157,21 +157,35 @@ def lead(wk, vid):
     return status, paras[:3]
 
 
+FPS = 24
+PACK = 8  # mosse per file: l'artifact tiene al massimo 512 file, e i filmati sono 338
+
+
 def _video(job):
+    # Un filmato da solo, con un quarto di secondo fermo in fondo: se la pagina ricomincia un attimo tardi,
+    # si vede l'ultimo fotogramma e non l'inizio della mossa dopo.
     folder, target = job
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '24', '-pattern_type', 'glob', '-i', f'{folder}/*.jpg',
-                    '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
-                    '-an', '-threads', '1', target], check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-pattern_type', 'glob', '-i', f'{folder}/*.jpg',
+                    '-vf', 'tpad=stop_mode=clone:stop_duration=0.25', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27',
+                    '-pix_fmt', 'yuv420p', '-r', str(FPS), '-an', '-threads', '1', target], check=True)
+
+
+def _duration(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
 
 
 def moves(work, out):
-    # Legge <work>/moves.json e <work>/clips/<horde|duel>/<chiave con _>/*.jpg; scrive <out>/clips/*.mp4.
+    # Legge <work>/moves.json e <work>/clips/<horde|duel>/<chiave con _>/*.jpg; scrive <out>/clips/<modo>_<NN>.mp4,
+    # ognuno con PACK mosse di fila. Per ogni mossa: clips = {modo: [file, inizio, fine]} (secondi).
+    import tempfile, shutil
     data = json.load(open(f'{work}/moves.json', encoding='utf-8'))
     os.makedirs(f'{out}/clips', exist_ok=True)
-    jobs, rows = [], []
+    tmp = tempfile.mkdtemp(prefix='dex_clips_')
+    rows, jobs = [], []
     for m in data:
         key = m['key']
-        clip = key.replace('/', '_')
         group = key.split('/')[0]
         if group == 'test':
             continue
@@ -182,14 +196,29 @@ def moves(work, out):
                'width': m['width'], 'angle': m['angle'], 'duration': m['duration'], 'shape': m['shape'],
                'learners': m['learners'], 'alterations': m['alterations'], 'caster': m['clip_monster'],
                'duel': {'weight': WEIGHTS[d['weight']], 'role': ROLES[d['role']], 'text': d['text'], 'damage': d['damage'],
-                        'hits': d['hits'], 'focus': d['focus'], 'closes': d['closes']}, 'clips': []}
+                        'hits': d['hits'], 'focus': d['focus'], 'closes': d['closes']}, 'clips': {}}
         for mode in ('horde', 'duel'):
-            folder = f'{work}/clips/{mode}/{clip}'
-            if os.path.isdir(folder) and glob.glob(f'{folder}/*.jpg'):
-                target = f'{out}/clips/{clip}_{mode}.mp4'
-                jobs.append((folder, target))
-                row['clips'].append(mode)
+            folder = f'{work}/clips/{mode}/{key.replace("/", "_")}'
+            frames = sorted(glob.glob(f'{folder}/*.jpg'))
+            if frames:
+                row['clips'][mode] = [f'{tmp}/{mode}_{len(rows):03d}.mp4', len(frames) / FPS]
+                jobs.append((folder, row['clips'][mode][0]))
         rows.append(row)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(_video, jobs))
+    for mode in ('horde', 'duel'):
+        have = [r for r in rows if mode in r['clips']]
+        for n in range(0, len(have), PACK):
+            name = f'{mode}_{n // PACK + 1:02d}'
+            listing = f'{tmp}/{name}.txt'
+            t = 0.0
+            with open(listing, 'w') as f:
+                for r in have[n:n + PACK]:
+                    path, length = r['clips'][mode]
+                    f.write(f"file '{path}'\n")
+                    r['clips'][mode] = [name, round(t, 3), round(t + length, 3)]
+                    t += _duration(path)
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listing, '-c', 'copy',
+                            '-movflags', '+faststart', f'{out}/clips/{name}.mp4'], check=True)
+    shutil.rmtree(tmp, ignore_errors=True)
     return rows
