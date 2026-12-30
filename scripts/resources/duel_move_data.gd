@@ -70,6 +70,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## che senza le condizioni di prima farebbero quasi niente (0 = resta damage).
 @export var closing_damage: float = 0.0
 @export var hits: int = 1
+## I colpi dopo il primo fanno tanto in più per ogni tacca che manca alla linea (Heads or Tails).
+@export var later_missing: float = 0.0
 ## Salta da uno stato all'altro: un colpo per ogni stato diverso del boss,
 ## entro i limiti di duel.tres (hits non conta).
 @export var chain: bool = false

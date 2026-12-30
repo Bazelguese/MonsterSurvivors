@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Assist"
+description = "Un sasso fermo vicino a un compagno parte con la sua prossima mossa, e ne prende l'elemento."
+duel_text = "la prima mossa di un compagno dopo la sua tira anche un sasso, col suo elemento. Costa una tacca."
+effect = 115
+radius = 3.0
+duel_count = 1

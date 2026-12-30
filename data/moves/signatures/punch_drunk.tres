@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/punch_drunk.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+trains = 0
+display_name = "Punch-Drunk"
+type = ExtResource("2")
+move_kind = 1
+skeletons = 3
+damage_class = 1
+shape = 1
+attack_range = 8.0
+radius = 0.8
+damage = 12.0
+cooldown = 8.0
+dash_speed = 24.0
+leap_height = 0.3
+single_target = true
+slow_fraction = 0.4
+slow_seconds = 4.0
+plants_bubbles = 3
+reels_seconds = 4.0
+effect = 15
+duel = ExtResource("duel_version")
+character = ExtResource("character")

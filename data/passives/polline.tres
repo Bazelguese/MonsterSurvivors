@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Polline"
+description = "Dove cade chi ha morso la testa finta spunta un cactus, che punge e attira. Al più 6."
+duel_text = "ogni 3 attacchi presi dalla testa spunta un cactus, che punge il boss a ogni attacco. Al più 2."
+effect = 120
+count = 6
+seconds = 15.0
+radius = 3.0
+bonus = 0.8
+duel_count = 3
+duel_amount = 6.0

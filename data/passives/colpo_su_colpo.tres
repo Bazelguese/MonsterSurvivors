@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Colpo su colpo"
+description = "Se un élite la colpisce gli torna subito un pugno, con la sua bolla."
+duel_text = "quando il boss la colpisce, o quando interviene, gli resta una bolla addosso."
+effect = 112
+duel_count = 1

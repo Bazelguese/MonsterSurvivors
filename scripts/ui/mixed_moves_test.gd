@@ -9,9 +9,9 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const MIXED: Dictionary = {
-	"fire/pass_the_torch": ["agnello", "falena", "furetto_mascherato", "upupa"], "metal/whetstone": ["bruco", "martin", "pipistrello", "tartaruga_cyborg"], "body/stampede": ["agnello", "cervo", "elefante", "leone", "talpa_geode"],
-	"nature/taproot": ["cervo", "coniglio", "leone", "lumaca_felce"], "corruption/bloodletting": ["axolotl", "coniglio", "gipeto", "pipistrello", "tasso_occhi"], "lightning/live_wire": ["barracuda", "ghepardo", "istrice", "lemure", "scoiattolo"],
-	"water/flotsam": ["axolotl", "cavalluccio", "elefante", "medusa_ciclope", "rana"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "ghepardo", "lemure", "martin", "pipistrello", "scoiattolo"],
+	"fire/pass_the_torch": ["agnello", "falena", "furetto_mascherato", "upupa"], "metal/whetstone": ["bruco", "martin", "pipistrello", "tartaruga_cyborg"], "body/stampede": ["agnello", "casuario", "cervo", "elefante", "leone", "talpa_geode"],
+	"nature/taproot": ["cervo", "coniglio", "diavolo", "leone", "lumaca_felce"], "corruption/bloodletting": ["axolotl", "coniglio", "gipeto", "pipistrello", "tasso_occhi"], "lightning/live_wire": ["barracuda", "ghepardo", "istrice", "lemure", "scoiattolo"],
+	"water/flotsam": ["axolotl", "cavalluccio", "elefante", "medusa_ciclope", "rana"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "ghepardo", "grillo", "lemure", "martin", "pipistrello", "scoiattolo"],
 }
 const MIXED_GROUPS: PackedStringArray = ["dati", "fiaccola", "lama", "mandria", "radice", "salasso", "filo", "onda", "fuga"]
 const MIXED_EXPECTED: int = 69

@@ -1,0 +1,226 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/casuario_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/casuario_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/casuario_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/duel_lines/casuario.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/casuario.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="move_boulder_toss"]
+[ext_resource type="Resource" path="res://data/moves/earth/tremor.tres" id="move_tremor"]
+[ext_resource type="Resource" path="res://data/moves/earth/ground_pound.tres" id="move_ground_pound"]
+[ext_resource type="Resource" path="res://data/moves/earth/upheaval.tres" id="move_upheaval"]
+[ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="move_rend"]
+[ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="move_tail_sweep"]
+[ext_resource type="Resource" path="res://data/moves/body/stampede.tres" id="move_stampede"]
+[ext_resource type="Resource" path="res://data/moves/body/head_on.tres" id="move_head_on"]
+[ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="move_battering_ram"]
+[ext_resource type="Resource" path="res://data/moves/earth/crystal_shower.tres" id="move_crystal_shower"]
+[ext_resource type="Resource" path="res://data/moves/earth/rampart.tres" id="move_rampart"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/break_new_ground.tres" id="move_break_new_ground"]
+[ext_resource type="Resource" path="res://data/moves/signatures/no_stone_unturned.tres" id="move_no_stone_unturned"]
+[ext_resource type="Resource" path="res://data/passives/assist.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/di_sponda.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/lo_senti_nelle_ossa.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_horns"]
+script = ExtResource("part")
+part = 8
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_boulder_toss")
+planned_name = "Boulder Toss"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_tremor")
+planned_name = "Tremor"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_ground_pound")
+planned_name = "Ground Pound"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_upheaval")
+planned_name = "Upheaval"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_rend")
+planned_name = "Rend"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_tail_sweep")
+planned_name = "Tail Sweep"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_stampede")
+planned_name = "Stampede"
+stage = 2
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_head_on")
+planned_name = "Head-On"
+stage = 3
+
+[sub_resource type="Resource" id="late_5"]
+script = ExtResource("row")
+move = ExtResource("move_battering_ram")
+planned_name = "Battering Ram"
+stage = 3
+
+[sub_resource type="Resource" id="late_6"]
+script = ExtResource("row")
+move = ExtResource("move_crystal_shower")
+planned_name = "Crystal Shower"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_rampart")
+planned_name = "Rampart"
+goal = 53
+goal_count = 6
+goal_text = "sassi fermi in campo"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Sassi"
+unit = "sasso"
+fill = 25
+maximums = PackedInt32Array(2, 4, 6)
+seconds_each = 8.0
+reach = 6.0
+radius = 0.55
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_break_new_ground")
+planned_name = "Break New Ground"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Raspino"
+face_rect = Rect2(28, 0, 90, 92)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+rig = "res://data/rig/casuario_1.tres"
+saddle_point = Vector2(0.52, 0.34)
+behavior = 17
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Calciosauro"
+face_rect = Rect2(8, 0, 92, 100)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.0
+rig = "res://data/rig/casuario_2.tres"
+saddle_point = Vector2(0.46, 0.37)
+behavior = 17
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail")])
+evolution = 2
+evolution_feat = 43
+evolution_count = 40
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_no_stone_unturned")
+planned_name = "No Stone Unturned"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Elmosauro"
+face_rect = Rect2(0, 44, 142, 116)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/casuario_3.tres"
+saddle_point = Vector2(0.56, 0.45)
+behavior = 17
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_tail"), SubResource("part_horns"), SubResource("part_shell")])
+evolution = 2
+evolution_feat = 44
+evolution_count = 10
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Raspino"
+role = "Tira fuori i sassi da terra, e li prende a calci"
+pitch = "ogni sasso calciato attraversa i nemici, si ferma più in là e resta lì: lo può calciare di nuovo."
+primary_type = ExtResource("type_0")
+zone = 1
+behavior = 17
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+radius = 0.5
+move_speed = 12.0
+base_attack_kind = 25
+base_damage = 9.0
+base_attack_interval = 1.9
+base_attack_range = 9.0
+base_attack_radius = 0.8
+base_attack_push = 1.2
+walk_stop_distance = 3.5
+power = 4
+attack_speed = 2
+cooldown = 2
+area = 2
+reach = 4
+movement = 3
+life = 3
+defense = 2
+magic_defense = 1
+growth_main_a = 4
+growth_main_b = 0
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4"), SubResource("late_5"), SubResource("late_6")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

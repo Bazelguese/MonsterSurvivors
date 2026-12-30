@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/no_stone_unturned.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+trains = 0
+display_name = "No Stone Unturned"
+type = ExtResource("2")
+move_kind = 1
+skeletons = 1
+damage_class = 1
+shape = 1
+attack_range = 14.0
+radius = 1.4
+damage = 18.0
+cooldown = 12.0
+again_share = 0.5
+gauge_needs = 1
+gauge_text = ""
+effect = 33
+duel = ExtResource("duel_version")
+character = ExtResource("character")
