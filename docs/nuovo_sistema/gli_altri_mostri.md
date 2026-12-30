@@ -40,7 +40,8 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo dei 28.
+- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro sono in una pagina da leggere.
 
 ### Le regole che valgono per tutti
 
@@ -2212,3 +2213,453 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 - Se la rana ti sembra sempre scarica. L’ho misurato con la partita automatica, che si fa colpire più di te: con la Medusa che protegge sta a zero metà del tempo e al massimo un quarto; senza chi protegge al massimo non ci arriva quasi mai. Se succede anche a te, la calma può salire ogni 5 secondi invece di 8.
 - Se 24 bozzoli insieme rendono l’orda troppo facile, o coprono lo schermo.
 - Se il gipeto è troppo debole prima del secondo élite.
+
+---
+
+## L’ottavo gruppo
+
+È una proposta, da decidere insieme. Non è nel gioco
+
+Grillo lottatore, canocchia, casuario e diavolo spinoso: chi sono, cosa fanno, le firme e le passive.
+
+Questi quattro sono fra i 18 mostri che hai disegnato e che nel gioco non ci sono ancora. A differenza dei 28 di prima non avevano nemmeno una scheda: qui è tutto nuovo, ed è tutto da decidere. I numeri sono un punto di partenza.
+
+Hanno un elemento solo, per tutta la vita, come avevi scelto disegnandoli. Sono il secondo mostro puro di Fuoco, Acqua, Terra e Natura.
+
+### In breve
+
+| | |
+| --- | --- |
+| Grillo (Fuoco) | Sfida il più grosso, uno alla volta. Più incontri vince di fila, più il suo canto è forte |
+| Canocchia (Acqua) | Ogni suo pugno colpisce due volte. Il secondo colpo prende il colore dei compagni |
+| Casuario (Terra) | Dissotterra sassi e li prende a calci. Restano sul campo, e li può calciare di nuovo |
+| Diavolo spinoso (Natura) | Offre una testa finta. I morsi per te li prende lei |
+
+Nel duello si aprono tutti a vicenda. Il casuario spiazza il boss per il grillo. Il grillo lo distrae per la canocchia e per il diavolo. La canocchia e il diavolo lo logorano per il casuario.
+
+### Grillo lottatore
+
+Zona: Campo. Da piccolo è una molla che salta troppo lungo. Da giovane è un lottatore. Da grande è un maestro che colpisce una volta sola, e poi canta.
+
+#### La meccanica: la serie
+
+Sceglie un rivale, il nemico più grosso che ha vicino, e attacca solo quello. Quando il rivale cade, l’incontro è vinto. Anche se il colpo finale lo dà un compagno.
+
+| | |
+| --- | --- |
+| Quante vittorie tiene | 5. Fra un incontro e l’altro passano almeno 5 secondi |
+| Quando perde | Se il rivale è ancora in piedi dopo 12 secondi, la serie scende di 2. Se va a terra lui, si azzera |
+| Gli élite | L’incontro dura fino a 30 secondi, e vale 2 vittorie |
+| Cosa danno da sole | Ogni vittoria lo fa attaccare un po’ più in fretta |
+| Come la vedi | Dalle fiamme sulle ginocchia: a ogni vittoria sono più alte |
+| Nel duello | 5 tacche, e comincia con una. Ne prende una quando il boss attacca lui e lui resta in piedi, e una quando il boss va a terra |
+
+#### Attacco base: Zuccata
+
+Si spara addosso al rivale di testa e rimbalza indietro. Danno buono, uno alla volta, da mezza distanza. Lascia il segno di Fuoco.
+
+#### Le firme
+
+##### Ringside (In prima fila)
+
+Dall’inizio. Disturbo. Prepara: boss distratto. Salta in mezzo a un gruppo, e la folla fa il cerchio per guardare.
+
+| | |
+| --- | --- |
+| Nell’orda | Il più grosso del gruppo diventa il suo rivale e brucia. Gli altri si spostano in tondo e per 4 secondi restano a guardare: non attaccano e non ti vengono addosso. Fino a 12. Un colpo non li sveglia. Gli élite non guardano: o sono il rivale, o continuano |
+| Nel duello | Sfida il boss: brucia, e il primo attacco del turno dopo va sul grillo e gli fa metà danno. Così, se regge, prende una vittoria |
+| In difesa | Si mette lui al posto di chi sta per essere colpito, e prende metà danno. Se resta in piedi, è una vittoria |
+| Con chi | Il pubblico sta fermo in cerchio, tutto vicino: è il momento per la mossa ad area di un compagno |
+
+##### Face the Music (Affronta la musica)
+
+Dallo stadio 3. Colpo e Disturbo. Chiude: vuole il boss spiazzato. Apre le ali e canta. Chi ha vinto canta, chi ha perso scappa.
+
+| | |
+| --- | --- |
+| Nell’orda | Un’onda di fuoco esce dalle ali, larga, davanti a lui. Ferisce e fa bruciare. Ogni vittoria la rende più forte del 25%. Chi resta con poca vita scappa via. La serie non si consuma |
+| Nel duello | Un colpo, più uno per ogni vittoria. Il boss brucia. La serie resta |
+| In difesa | Non si usa |
+| Con chi | Con Fan the Flames di un altro, che fa crescere tutto quel fuoco |
+
+#### Le passive
+
+##### Cambio!
+
+Come nella lotta a coppie: tocca la mano al compagno, ed entra lui.
+
+| | |
+| --- | --- |
+| Nell’orda | Se il grillo esce mentre ha un rivale, chi entra gli piomba accanto. La sua prima mossa su quel rivale vale come se fosse debole |
+| Nel duello | Uguale: chi entra al posto del grillo ha la prima mossa che conta come debolezza |
+| Come si gioca | Il grillo sceglie il bersaglio, poi fai entrare chi picchia più forte. Non importa più che elemento ha |
+
+##### Rissa
+
+Quando l’incontro finisce, il pubblico si agita.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando cade il rivale, chi stava guardando resta confuso per 3 secondi: se la prendono fra loro |
+| Nel duello | Quando il boss si rialza da terra, resta confuso per un turno |
+| Come si gioca | Fai cerchio con Ringside, poi butta giù il rivale prima che il pubblico si stufi |
+
+##### Un volo e via (nascosta)
+
+Un grillo che ha perso torna a combattere se lo fai volare.
+
+| | |
+| --- | --- |
+| Nell’orda | La serie persa non sparisce. La ritrova intera quando rientra dalla riserva, o quando un compagno lo porta via, per esempio con Slipstream |
+| Nel duello | La serie persa torna quando rientra dalla riserva |
+| Come si gioca | Perdere non fa più paura: rischi gli incontri con gli élite, e se va male lo cambi |
+
+Dalla realtà: un grillo che perde smette di cantare e scappa. E un minuto di volo gli fa tornare la voglia di combattere: scuoterlo e basta non serve, deve proprio volare.
+
+#### Valori
+
+Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 75 | 40 | 55 | 40 | 50 | 20 | 75 | 60 | 50 | 35 |
+
+Indole: Velocità di movimento. Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Vince 8 incontri, o al livello 6 |
+| Stadio 3 | Arriva a 5 vittorie di fila 2 volte, o al livello 12 |
+
+### Canocchia
+
+Zona: Campo. Da piccola si spaventa del proprio pugno. Da giovane è un pugile che non sta mai fermo. Da grande non ha quasi bisogno di picchiare.
+
+#### La meccanica: le bolle
+
+Il suo pugno è così svelto che l’acqua si apre in una bolla. La bolla resta sul nemico, e un momento dopo scoppia: è il secondo colpo.
+
+| | |
+| --- | --- |
+| Quante | Fino a 3 per nemico, 5 per un élite, 40 in tutto |
+| Quando scoppiano | Da sole, dopo 5 secondi. Oppure tutte insieme, con la seconda firma |
+| Il colore | All’inizio la bolla è d’Acqua. Se quel nemico prende la mossa di un compagno, la bolla diventa del suo elemento, e scoppiando fa male con quello |
+| Chi sta accanto | Si ferisce anche lui, e prende il segno di quel colore |
+| Come lo vedi | Le bolle cambiano colore addosso ai nemici |
+| Nel duello | 5 tacche, e sono le bolle attaccate al boss. Ne mette una a ogni sua azione. A fine giro ne scoppia una da sola |
+
+#### Attacco base: Gancio
+
+Un pugno corto al nemico più vicino, quasi senza muovere il corpo. Velocissimo, uno alla volta, solo da vicino. Lascia il segno di Acqua e una bolla.
+
+#### Le firme
+
+##### Punch-Drunk (Suonato)
+
+Dall’inizio. Colpo e Disturbo. Prepara: boss logorato. Un pugno solo, in piena faccia. E quello comincia a barcollare in mezzo agli altri.
+
+| | |
+| --- | --- |
+| Nell’orda | Ferisce un nemico, lo rallenta e gli lascia 3 bolle. Per 4 secondi barcolla nella folla, e chi urta prende una bolla anche lui. Un élite rallenta e basta |
+| Nel duello | Un colpo. Il boss è rallentato e prende 2 bolle in più |
+| In difesa | Va incontro al colpo col suo: toglie danno, e lascia una bolla al boss |
+| Con chi | Subito dopo usa la mossa di un compagno su quel gruppo: le bolle prendono il suo colore |
+
+##### Burst Your Bubble (Fine dell’illusione)
+
+Dallo stadio 3. Colpo. Chiude: vuole il boss distratto. Apre il ventaglio, batte una clava sola. E tutte le bolle scoppiano insieme.
+
+| | |
+| --- | --- |
+| Nell’orda | Scoppiano tutte quelle in campo, dovunque siano. Ognuna ferisce il suo nemico e chi ha accanto, col colore che ha in quel momento. Sullo stesso nemico, dalla seconda in poi vale metà |
+| Nel duello | Un colpo per bolla, ognuno col suo colore. Le bolle finiscono |
+| In difesa | Non si usa |
+| Con chi | Prima due compagni di elementi diversi su due gruppi diversi: ogni gruppo scoppia con il suo |
+
+#### Le passive
+
+##### Colpo su colpo
+
+Chi la tocca prende il resto.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un élite la colpisce, gli torna subito un pugno, con la bolla |
+| Nel duello | Quando il boss colpisce lei, o quando interviene, sul boss resta una bolla |
+| Come si gioca | Va messa in mezzo: con Ringside del grillo il boss guarda lui, con una mossa così guarda lei |
+
+##### Bluff
+
+Quando sta per perdere, allarga le braccia e fa finta di niente.
+
+| | |
+| --- | --- |
+| Nell’orda | Sotto un terzo della vita apre il ventaglio: i nemici vicini si tirano indietro spaventati, e gli élite per 6 secondi non la mirano. Una volta al minuto |
+| Nel duello | La prima volta che scende sotto un terzo, l’attacco dopo del boss va su un altro |
+| Come si gioca | È il momento di curarla o di farla uscire. Chi le sta accanto, però, si prende il colpo |
+
+##### Due colori (nascosta)
+
+Vede colori che noi non vediamo.
+
+| | |
+| --- | --- |
+| Nell’orda | Una bolla tiene gli ultimi due elementi che l’hanno toccata. Scoppiando fa da sola la reazione fra quei due |
+| Nel duello | Uguale: una bolla con due colori fa la reazione. Al massimo una per giro |
+| Come si gioca | Conta l’ordine della raffica: decidi tu quali due compagni passano sulle bolle prima che scoppino |
+
+Dalla realtà: il pugno della canocchia colpisce davvero due volte, prima la clava e poi la bolla che scoppia. E quando ha appena cambiato guscio, ed è molle e indifesa, allarga le braccia e bluffa.
+
+#### Valori
+
+Il pugno più svelto, e bolle che valgono. Il prezzo: corta e lenta di gambe.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 70 | 75 | 45 | 40 | 15 | 30 | 55 | 65 | 40 |
+
+Indole: Velocità d’attacco. Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Fa scoppiare 60 bolle, o al livello 6 |
+| Stadio 3 | Fa scoppiare 40 bolle del colore di un compagno, o al livello 12 |
+
+### Casuario
+
+Zona: Campo. Da piccolo è un pulcino serissimo che perde l’equilibrio. Crescendo torna indietro nel tempo, e diventa un dinosauro col muso ad aratro e una mazza sulla coda.
+
+#### La meccanica: i sassi
+
+Raspa per terra e tira fuori un sasso. Poi lo prende a calci. Il sasso passa in mezzo ai nemici, si ferma più in là, e resta lì: lo può calciare di nuovo.
+
+| | |
+| --- | --- |
+| Quanti | 2 allo stadio 1, 4 allo stadio 2, 6 allo stadio 3. Se ne nasce uno in più, sparisce il più vecchio |
+| Ogni quanto | Ne tira fuori uno ogni 8 secondi |
+| Chi prende | Tutti quelli sulla strada. Si ferma dopo 6 passi, o contro un élite, un muro o una roccia |
+| Da fermi | Contano come cose della squadra sul campo, per esempio per Thorn Volley |
+| Gli altri | Anche una mossa di un compagno che spinge manda via i sassi |
+| Nel duello | 5 tacche. Ne prende una a fine giro, e una quando il boss va a terra |
+
+#### Attacco base: Pedata
+
+Va al sasso più vicino e lo calcia verso il gruppo più fitto. Se non ce ne sono, dà un calcio al nemico più vicino e lo fa indietreggiare. Danno buono, lento, arriva lontano. Lascia il segno di Terra.
+
+#### Le firme
+
+##### Break New Ground (Terreno nuovo)
+
+Dall’inizio. Campo e Disturbo. Prepara: boss spiazzato. Abbassa la testa e ara il campo in linea retta.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi sta sul solco viene buttato di lato e resta sbilanciato: la prossima mossa lo stende. Dietro restano 3 sassi in fila |
+| Nel duello | Il boss perde l’appoggio. Il casuario prende 2 tacche |
+| In difesa | Alza i sassi davanti a chi sta per essere colpito: tolgono danno. Ne prende una sola |
+| Con chi | Mette sassi dove li vuoi tu. Poi basta un calcio, suo o di chi spinge |
+
+##### No Stone Unturned (Non lasciare pietra su pietra)
+
+Dallo stadio 3. Colpo. Chiude: vuole il boss logorato. Gira su se stesso, e la mazza sulla coda colpisce tutti i sassi in una volta.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni sasso in campo parte verso il punto che scegli, da dovunque sia, e ferisce chi trova sulla strada. Lo stesso nemico dal secondo sasso in poi prende metà. Chi è sbilanciato va a terra. I sassi restano lì, in un mucchio |
+| Nel duello | Un colpo per tacca, e le spende tutte |
+| In difesa | Non si usa |
+| Con chi | Conviene averli sparsi attorno al gruppo: arrivano da ogni lato |
+
+#### Le passive
+
+##### Assist
+
+Il passaggio è di chi arriva.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un sasso è fermo vicino a un compagno, parte con la sua prossima mossa, verso lo stesso bersaglio, e prende il suo elemento |
+| Nel duello | La prima mossa di un compagno dopo la sua tira anche un sasso, con l’elemento del compagno. Costa una tacca |
+| Come si gioca | I sassi non sono più solo suoi. Li lasci dove stanno i compagni |
+
+##### Di sponda
+
+Come a biliardo.
+
+| | |
+| --- | --- |
+| Nell’orda | Un sasso che batte contro un élite, un muro o una roccia non si ferma: rimbalza sul nemico più vicino. Una volta per calcio |
+| Nel duello | Se in campo c’è una barriera della squadra, ogni suo sasso colpisce anche una seconda volta, a metà |
+| Come si gioca | Sta bene con chi alza muri: Rampart, Tartaruga, Istrice |
+
+##### Lo senti nelle ossa (nascosta)
+
+La sua voce è così bassa che non si sente. I sassi sì, la sentono.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un élite sta per attaccare, tutti i sassi saltano sul posto e sbilanciano chi hanno attorno, élite compreso |
+| Nel duello | Ogni volta che il boss si carica o prepara l’attacco speciale, la sua barra prende una tacca di Squilibrio. Una volta per turno |
+| Come si gioca | Lasci i sassi attorno all’élite apposta: ogni suo attacco lo avvicina a cadere |
+
+Dalla realtà: il casuario fa versi così bassi che noi li sentiamo appena. A cosa serva l’elmo non è sicuro: forse proprio a sentire quei suoni.
+
+#### Valori
+
+Colpisce lontano e forte. Il prezzo: lascia poco, e teme gli elementi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 45 | 45 | 45 | 75 | 60 | 60 | 45 | 20 |
+
+Indole: Portata. Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Calcia 40 sassi, o al livello 6 |
+| Stadio 3 | Con un calcio solo prende 6 nemici, 10 volte, o al livello 12 |
+
+### Diavolo spinoso
+
+Zona: Attorno. Da piccolo si gonfia e si crede enorme. Da giovane pesca, col fiore in punta alla coda. Da grande è un attore: il fiore recita, la testa vera sbircia da sotto.
+
+#### La meccanica: la testa finta
+
+Quella che si vede bene non è la sua testa. I nemici che stanno per mordere te mordono quella. E ci trovano le spine.
+
+| | |
+| --- | --- |
+| Quanti morsi prende | 6 allo stadio 1, 9 allo stadio 2, 12 allo stadio 3. Il colpo di un élite ne vale 3 |
+| Chi protegge | Te, e i compagni che gli stanno accanto |
+| Chi morde | Si punge, e resta indebolito |
+| Quando sono finiti | La testa finta si affloscia, e i morsi tornano su di te. Ne ricresce uno ogni 3 secondi |
+| L’acqua | Beve con la pelle. Quando un compagno usa una mossa d’Acqua, la testa torna intera |
+| Come lo vedi | Dal fiore: aperto quando ne ha tanti, chiuso quando è finita |
+| Nel duello | 5 tacche, e comincia con tutte. Il primo attacco di ogni turno, su chiunque vada, fa metà danno e costa 2 tacche. Ne riprende una a giro, tutte se un compagno usa una mossa d’Acqua |
+
+#### Attacco base: Spine
+
+Dà un colpo di schiena, e pochi aculei partono verso i nemici più vicini a te. Poco danno, lento, prende tre nemici. Lascia il segno di Natura.
+
+#### Le firme
+
+##### Thorn in the Side (Una spina nel fianco)
+
+Dall’inizio. Disturbo. Prepara: boss logorato. Pianta una spina in un nemico. Ogni volta che attacca, si fa male da solo.
+
+| | |
+| --- | --- |
+| Nell’orda | Per 10 secondi quel nemico si ferisce a ogni attacco, e resta indebolito. Quando cade, la spina passa al più grosso vicino. Vale anche per gli élite |
+| Nel duello | Per 2 giri, a ogni attacco il boss si ferisce, anche se colpisce la testa finta. Resta indebolito |
+| In difesa | La pianta mentre arriva il colpo: quello stesso attacco è più debole e fa già male a chi lo dà |
+| Con chi | È fatta per chi si fa attaccare: Tartaruga, o il grillo con Ringside |
+
+##### Heads or Tails (Testa o croce)
+
+Dallo stadio 3. Movimento e Colpo. Chiude: vuole il boss distratto. Prima offre la testa. Poi arriva la coda.
+
+| | |
+| --- | --- |
+| Nell’orda | Il fiore si apre: per 2 secondi i nemici attorno a te corrono tutti lì. Poi fa una capriola e la coda piena di spine gli cala addosso. Più morsi ha già preso la testa finta, più fa male: fino al doppio. Alla fine la testa torna intera |
+| Nel duello | Due colpi. Per ogni tacca che gli manca il secondo è più forte. Poi le riprende tutte |
+| In difesa | Non si usa |
+| Con chi | Aspetta che la testa sia quasi finita. È quando ti protegge di meno, e quando colpisce di più |
+
+#### Le passive
+
+##### Beve con la pelle
+
+Un goccio qui, un goccio là.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un nemico vicino ha il segno d’Acqua, se lo beve: il segno sparisce, e ricresce un morso |
+| Nel duello | Se a fine giro il boss ha il segno d’Acqua, se lo beve e riprende 2 tacche |
+| Come si gioca | Serve un compagno che bagna spesso. Però quel segno non farà più nessuna reazione: scegli |
+
+##### Te la lascio qui
+
+Se ne va, ma la testa resta.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando esce dal campo la testa finta resta dov’era, coi morsi che le mancano da prendere, finché non finisce |
+| Nel duello | Quando esce, il primo attacco del turno dopo fa ancora metà danno |
+| Come si gioca | Lo fai uscire quando il pericolo è già passato su di lei, e intanto entra uno che attacca |
+
+##### Polline (nascosta)
+
+Chi annusa il fiore se lo porta via.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando cade un nemico che ha morso la testa finta, lì spunta un piccolo cactus. Punge chi ci passa, e attira anche lui. Fino a 6, per 15 secondi |
+| Nel duello | Ogni 3 attacchi presi dalla testa finta spunta un cactus: a ogni attacco punge il boss. Al massimo 2 |
+| Come si gioca | Il muro di spine si allarga da solo dove combatti. E sono cose sul campo: servono anche a Taproot e a Thorn Volley |
+
+Dalla realtà, due cose. Se è minacciato nasconde la testa fra le zampe, e mostra una gobba che sembra un’altra testa. E ha dei solchi nella pelle che portano l’acqua fino alla bocca: beve anche solo coi piedi in una pozza.
+
+#### Valori
+
+Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
+
+Indole: Difesa magica. Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | La testa finta prende 60 morsi, o al livello 6 |
+| Stadio 3 | La testa finta prende 15 colpi di élite, o al livello 12 |
+
+### Che mosse imparano
+
+Quelle comuni le hanno come tutti. Le altre le ho scelte guardando i disegni e i movimenti che hanno già. All’inizio scegli fra al massimo quattro delle loro.
+
+| | |
+| --- | --- |
+| Grillo | Dall’inizio: Head-On, Flare, Wildfire. Hit and Run al 5. Quando evolve allo stadio 2 gli crescono le mandibole: Chomp, Latch On. Powder Keg all’8. Quando evolve allo stadio 3 ha le ali e canta: Wing Buffet, Shriek, Fan the Flames. Da obiettivo, dallo stadio 3: Backdraft dopo 10 élite battuti come rivali |
+| Canocchia | Dall’inizio: Water Jet, Ripple, Flurry. Evil Eye al 4, Bubble Guard al 5. Quando evolve allo stadio 2: Sea Spray, Backlash, Flash Flood. Quando evolve allo stadio 3: Rogue Wave. Da obiettivo, dallo stadio 3: Downpour dopo 30 bolle scoppiate insieme |
+| Casuario | Dall’inizio: Boulder Toss, Tremor. Ground Pound al 5. Quando evolve allo stadio 2 ha coda e artigli: Rend, Tail Sweep, Stampede. Upheaval all’8. Quando evolve allo stadio 3 ha l’elmo: Head-On, Battering Ram, Crystal Shower. Da obiettivo, dallo stadio 3: Rampart con 6 sassi fermi in campo |
+| Diavolo | Dall’inizio: Bodyguard, Backlash, Bramble Patch, Thorn Volley. Taproot al 5. Quando evolve allo stadio 2 ha il fiore sulla coda: Honeypot, Whiplash. Flytrap all’8. Quando evolve allo stadio 3: Tail Sweep, Spore Burst, Nectar Theft. Da obiettivo, dallo stadio 3: Sproutlings dopo 200 morsi presi |
+
+### A chi somigliano, e perché sono diversi
+
+| | |
+| --- | --- |
+| Grillo e Formica corazzata | Tutti e due scelgono un nemico. La formica lo indica alla squadra. Il grillo ci combatte lui, e quello che conta è vincerne tanti di fila |
+| Canocchia e Falena | Tutte e due segnano i nemici. Il presagio aspetta il fuoco della falena. La bolla scoppia comunque, e il colore lo decidono i compagni |
+| Casuario e Elefante d’argilla | Tutti e due lasciano cose a terra. Le impronte stanno ferme. I sassi viaggiano, e ogni calcio li sposta |
+| Diavolo e Tartaruga, Cuculo, Lucciola | Loro portano i nemici da un’altra parte. Lui li lascia venire, e prende i morsi al posto tuo |
+
+### I nomi
+
+Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Grillo | Zompino, Tenagrillo, Cantabrace |
+| Canocchia | Gancetto, Guantonda, Pavonda |
+| Casuario | Raspino, Calciosauro, Elmosauro |
+| Diavolo spinoso | Spinotto, Fiorfinto, Saguardo |
+
+#### I miei dubbi
+
+- Se dodici nemici fermi a guardare il grillo rendono l’orda troppo facile.
+- Se le bolle di tanti colori si leggono in mezzo alla folla, o fanno confusione. Se la fanno, coloro solo la prima.
+- Se il diavolo spinoso protegge troppo: è il numero che temo di più. I morsi si cambiano in un attimo.
+- Flurry alla canocchia: la mossa parla di graffi, i suoi sono pugni. Per me va bene, ma va scritto diverso.
+
+### E poi?
+
+Se la pagina ti va bene scrivo le schede complete delle otto firme e li costruisco. Dopo ne restano 14, che hanno già disegni e movimenti: cactus, calamaro, rana pescatrice e chitone; vespa, planaria, fregata e ragno; megattera, granchio, ratto canguro e serpente; geco e stella canestro.

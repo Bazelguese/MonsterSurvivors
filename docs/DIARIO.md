@@ -7685,3 +7685,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La partita automatica scrive "RISERVE DELLE LINEE": quanti secondi ogni mostro passa a ogni livello della sua riserva. Calma ed equilibrio del duello misurati, in `docs/DESIGN.md`.
 - **Verificato**: 436 prove, poi rifatte quelle toccate dalle correzioni. Restano rosse le stesse del sesto gruppo, che lo erano già.
 - Da fare: la scheda dei frutti per i sedici mostri degli ultimi quattro gruppi; il giudizio di Davide giocando sui gruppi dal secondo al settimo.
+
+## 2026-12-30 — L'ottavo gruppo: la proposta da leggere
+
+- I 28 mostri del piano sono finiti, ma nel progetto ce ne sono **altri 18 disegnati e con le ossa che nel gioco non ci sono** (grillo, canocchia, casuario, diavolo spinoso e le 14 linee dalla 41 in poi, `docs/PIANO_SCHELETRI.md`). Davide: "Sì fallo" alla pagina dei primi quattro.
+- Scritta la proposta (wiki, pagina "L'ottavo gruppo"; copia in `docs/nuovo_sistema/gli_altri_mostri.md`): meccanica, attacco base, due firme e tre passive a testa, valori, evoluzioni, mosse che imparano, nomi. **È tutto da decidere, niente è nel gioco.**
+- Aperto: il suo giudizio; poi le schede complete delle otto firme e la costruzione.
