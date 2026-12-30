@@ -522,17 +522,7 @@ func waiting() -> PackedStringArray:
 		elif bell.slot < 0 and bell.count > 0:
 			out.append("campana chiusa a %d" % bell.count)
 	if led() >= 0:
-		out.append("menato per il naso: il primo attacco su %s" % duel.fighter_title(led()))
+		out.append("per il naso: primo attacco su %s" % duel.fighter_title(led()))
 	if tied > 0.0:
-		out.append("legato: il %d%% di quello che toglie ai mostri torna a lui" % roundi(tied * 100.0))
-	if _throats() and last_lost() != 0:
-		out.append("ultimo stato perso: %s" % DuelStates.NAMES[last_lost()])
+		out.append("legato: gli torna il %d%% dei colpi ai mostri" % roundi(tied * 100.0))
 	return out
-
-
-# Vero se in campo c'è chi può ridargli lo stato che ha perso.
-func _throats() -> bool:
-	return duel._setup.fighters.any(func(fighter: DuelFighter) -> bool:
-		return fighter.moves.any(func(move: TechniqueData) -> bool:
-			var data: DuelMoveData = duel._moves.version_of(move)
-			return data != null and data.effect_of(DuelMoveEffect.Kind.REGAIN) != null))
