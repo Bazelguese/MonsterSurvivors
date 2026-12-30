@@ -6513,7 +6513,7 @@ func _passage_draw_checks() -> void:
 		able.append(who)
 	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == roster.monsters.size() + 2 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
 	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == roster.monsters.size() + 2 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
-	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3"]) , str(able[2]))
+	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3", "pipi2", "pipi3", "axol2", "axol3", "cava2", "cava3", "scoi2", "scoi3", "elef3", "pesc1", "pesc2", "pesc3", "upup3"]), str(able[2]))
 
 
 # Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.
