@@ -450,7 +450,7 @@ DUEL = {
                               "gli rompe l'armatura", dict(damage=15.0, notch_spend=ALL, notch_keeps=True, notch_hits=True, notch_adds=True, notch_every=2), [], []),
     "joined_at_the_hip": (MEDIUM, PREPARE, "SUPPORT", "Lo lega a sé fino alla fine del turno dopo: un terzo del danno che fa a un mostro torna a lui. Costa un po' di vita. +1 pezzo.",
                           "corrotto; un terzo di quello che toglie ai mostri gli torna", dict(life_price=0.08), [], [("STATE", dict(tick_state=CORRUPTED)), ("TIE", dict(amount=0.33))],
-                          (DEFENDS, "Si mette in mezzo: metà del colpo la prende lei, e altrettanto torna al boss.", [("CUT", dict(amount=0.5)), ("SPLIT", dict(amount=0.5)), ("REFLECT", dict(amount=0.5))])),
+                          (DEFENDS, "Si mette in mezzo: −50%, l'altra metà la prende lei, e altrettanto torna al boss.", [("CUT", dict(amount=0.5)), ("SPLIT", dict(amount=0.5)), ("REFLECT", dict(amount=0.5))])),
     "off_with_her_head": (HEAVY, CLOSE, "SHOT", "Paga un terzo della vita che ha, e tre teste mordono: più ne paga, più fanno male. Riprende tutte le tacche.",
                           "poi ha di nuovo 5 pezzi", dict(damage=12.0, hits=3, refills=True, life_paid=0.34, life_bonus=1.5, leaves_state=False), [], []),
     "daylight_robbery": (LIGHT, PREPARE, "ASSAULT", "Gli porta via qualcosa da sotto il naso: il primo attacco del turno dopo è più debole. Una tacca per ogni stato che ha.",

@@ -547,7 +547,8 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 		var gain: int = (outcome.heals.get(target, 0) as int) - (outcome.losses.get(target, 0) as int)
 		worth += (100.0 * gain + 50.0 * (outcome.shields.get(target, 0) as int)) / full
 	for target: int in outcome.falls:
-		worth -= 300.0 if target == 0 else 80.0
+		# Chi si rialza a fine turno (Innesto) perde poco.
+		worth -= 300.0 if target == 0 else 40.0 if target == outcome.regrows else 80.0
 	return worth - (60.0 if outcome.rescuer >= 0 else 0.0)
 
 

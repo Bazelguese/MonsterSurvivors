@@ -761,7 +761,7 @@ const TABLE: Dictionary = {
 	"signatures/break_new_ground": [M, PREP, 0], "signatures/no_stone_unturned": [P, CLOSE, 9], "signatures/thorn_in_the_side": [L, PREP, 0], "signatures/heads_or_tails": [P, CLOSE, 36],
 	"signatures/family_ties": [M, PREP, 0], "signatures/chip_off_the_old_block": [P, CLOSE, 9], "signatures/fly_by_night": [L, PREP, 6], "signatures/perfect_storm": [P, CLOSE, 10],
 	"signatures/hook_line_and_sinker": [L, PREP, 6], "signatures/bigger_fish_to_fry": [P, CLOSE, 10], "signatures/scratch_the_surface": [M, PREP, 5], "signatures/get_the_ball_rolling": [P, CLOSE, 9],
-	"signatures/lead_by_the_nose": [L, PREP, 6], "signatures/straight_to_the_point": [P, CLOSE, 15], "signatures/joined_at_the_hip": [M, PREP, 0], "signatures/off_with_her_head": [P, CLOSE, 12],
+	"signatures/lead_by_the_nose": [L, PREP, 6], "signatures/straight_to_the_point": [P, CLOSE, 15], "signatures/joined_at_the_hip": [M, PREP, 0], "signatures/off_with_her_head": [P, CLOSE, 54],
 	"signatures/daylight_robbery": [L, PREP, 5], "signatures/cough_it_up": [P, CLOSE, 9], "signatures/in_over_your_head": [M, PREP, 0], "signatures/take_the_plunge": [P, CLOSE, 15],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
