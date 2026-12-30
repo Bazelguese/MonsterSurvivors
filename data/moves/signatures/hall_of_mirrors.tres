@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 66
 trains = 2
 display_name = "Hall of Mirrors"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 66
 shape = 3
 attack_range = 60.0
 radius = 2.0

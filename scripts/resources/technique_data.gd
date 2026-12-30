@@ -1353,6 +1353,8 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 var ally: int = ALLY_NONE
 ## Dove guarda adesso il secondo occhio (INF = non c'è): lo tiene aggiornato la Squadra.
 var eye_at: Vector2 = Vector2.INF
+## Se la luce di chi la usa è accesa adesso (lucciola): la mette la Squadra al lancio.
+var is_lit: bool = false
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
 var prints: Array[PrintMark] = []
 ## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).
@@ -1377,6 +1379,16 @@ var launch_growth: float = 1.0
 var keeps_character: bool = false
 ## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
 var forecast: LaunchForecast
+
+
+## Se va da sola nel punto eye_at, che tiene aggiornato la Squadra: la preda, o il banco.
+func goes_to_eye() -> bool:
+	return seeks_prey or seeks_shoal
+
+
+## Se cambia quello che fanno i nemici: li inganna o li abbaglia (HordeWiles).
+func changes_minds() -> bool:
+	return fool_seconds > 0.0 or dazzle_seconds > 0.0
 
 
 ## Vero se lo scatto da a a b passa sul domatore e se lo porta via.

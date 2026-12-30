@@ -118,7 +118,14 @@ extends Resource
 
 ## "3 calore", "1 anello", "3 anelli".
 func counted(number: int) -> String:
+	if not full_text.is_empty():
+		return shown_name(number)
 	return "%d %s" % [number, one_name if number == 1 and not one_name.is_empty() else display_name]
+
+
+## Come si chiama sullo schermo con number tacche: "luce accesa" per una cosa che c'è o non c'è.
+func shown_name(number: int) -> String:
+	return "%s %s" % [display_name, full_text if number > 0 else none_text] if not full_text.is_empty() else display_name
 
 
 ## Quanto cambia le tacche questa mossa. Quelle dell'elenco hanno il loro numero.

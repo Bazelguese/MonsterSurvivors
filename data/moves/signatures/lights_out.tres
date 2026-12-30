@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 9
 display_name = "Lights Out"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 damage_class = 1
 shape = 3
 radius = 6.0

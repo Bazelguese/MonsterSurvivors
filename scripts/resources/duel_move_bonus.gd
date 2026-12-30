@@ -46,6 +46,9 @@ enum When {
 ## Per BOSS_LOW e LIFE_HIGH: la parte della vita.
 @export_range(0.0, 1.0, 0.01) var share: float = 0.0
 
+## Per una mossa che chiude: vale comunque, anche se nessun compagno l'ha preparata.
+@export var always: bool = false
+
 @export_group("Cosa dà")
 ## Danno in più in proporzione (0.5 = +50%).
 @export var multiply: float = 0.0

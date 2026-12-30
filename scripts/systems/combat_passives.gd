@@ -33,6 +33,7 @@ var _spare_left: Dictionary[int, float] = {}
 var _carried: Dictionary[int, Array] = {}
 var _frames: int = 0
 var _hideouts: PackedVector2Array = PackedVector2Array()
+var _branches: PackedVector2Array = PackedVector2Array()
 var _snags: PackedVector2Array = PackedVector2Array()
 
 
@@ -184,21 +185,29 @@ func feed_brambles(monster: int, technique: TechniqueData, shape: TechniqueData.
 
 # --- Dove sono le cose sul campo ---------------------------------------------
 
+func _spots_now() -> PackedVector2Array:
+	var spots: PackedVector2Array = PackedVector2Array()
+	for trap: Array in _combat._traps:
+		spots.append(trap[0])
+	for burn: Array in _combat._burns:
+		spots.append((burn[0] as Vector2).lerp(burn[1], 0.5))
+	for area: CombatSystem.LivingArea in _combat._living:
+		spots.append(area.a.lerp(area.b, 0.5) if area.shape == TechniqueData.Shape.LINE else area.a)
+	for barrier: CombatSystem.Barrier in _combat._barriers:
+		if barrier.small:
+			continue
+		spots.append(barrier.info.center)
+	for spring: CombatSystem.Spring in _combat._springs:
+		spots.append(spring.center)
+	return spots
+
+
 func _tell_spots() -> void:
-	var hideouts: PackedVector2Array = PackedVector2Array()
-	if _anyone(Effect.AMBUSH):
-		for trap: Array in _combat._traps:
-			hideouts.append(trap[0])
-		for burn: Array in _combat._burns:
-			hideouts.append((burn[0] as Vector2).lerp(burn[1], 0.5))
-		for area: CombatSystem.LivingArea in _combat._living:
-			hideouts.append(area.a.lerp(area.b, 0.5) if area.shape == TechniqueData.Shape.LINE else area.a)
-		for barrier: CombatSystem.Barrier in _combat._barriers:
-			if barrier.small:
-				continue
-			hideouts.append(barrier.info.center)
-		for spring: CombatSystem.Spring in _combat._springs:
-			hideouts.append(spring.center)
+	var branches: PackedVector2Array = _spots_now() if _anyone(Effect.AGAINST_BRANCH) else PackedVector2Array()
+	if branches != _branches:
+		_branches = branches
+		_combat.branches_told.emit(branches)
+	var hideouts: PackedVector2Array = _spots_now() if _anyone(Effect.AMBUSH) else PackedVector2Array()
 	if hideouts != _hideouts:
 		_hideouts = hideouts
 		_combat.hideouts_changed.emit(hideouts)

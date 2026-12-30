@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 2
 trains = 8
 display_name = "Big Mouth"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 2
 shape = 3
 radius = 5.0
 damage = 0.0

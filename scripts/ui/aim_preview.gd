@@ -312,11 +312,11 @@ func _process(delta: float) -> void:
 		TechniqueData.Shape.CONE:
 			_draw_area(technique, a, b, fill, border, 1.0)
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
-		_ when technique.seeks_prey and a.distance_squared_to(_aimed_from(_chosen)) > 0.0001:
+		_ when technique.goes_to_eye() and a.distance_squared_to(_aimed_from(_chosen)) > 0.0001:
 			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
 		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
-			var middle: Vector2 = a if technique.picks == TechniqueData.Picks.NEAR_CASTER and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
+			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
 			_set_area(true, TechniqueData.Shape.CIRCLE, middle, middle, technique.radius)
 		_:
 			_set_area(false, technique.shape, a, b, 0.0)
@@ -349,7 +349,7 @@ func _drawn_points(slot: int, a: Vector2, b: Vector2) -> PackedVector2Array:
 		# Ravage: il disegno sta dove salterà.
 		var leap: PackedVector2Array = LaunchForecast.pounced(move, a, a, end, _prey)
 		return _kept(slot, move, leap[0], leap[1])
-	if move.seeks_prey and move.eye_at.is_finite():
+	if move.goes_to_eye() and move.eye_at.is_finite():
 		return PackedVector2Array([move.eye_at, move.eye_at])
 	if move.charges and horde != null:
 		# Hothead: il disegno sta addosso al primo che incontra.
@@ -962,7 +962,7 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_PRINTS:
 			for mark: PrintMark in technique.prints:
 				_draw_print(camera, mark, Enamel.element(mark.element), grow)
-		elif technique.seeks_prey:
+		elif technique.goes_to_eye():
 			if technique.eye_at.is_finite():
 				_draw_path(from, _ground_point(camera, technique.eye_at), tones)
 				_draw_ring(camera, technique.eye_at, maxf(technique.radius, 0.9), tones, grow)

@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 2
 trains = 8
 display_name = "Spotlight"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 2
 shape = 1
 attack_range = 12.0
 radius = 2.4

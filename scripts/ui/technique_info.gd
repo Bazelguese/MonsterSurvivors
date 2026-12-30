@@ -95,6 +95,10 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("la cenere fiorisce per %s s: chi coglie un fiore si cura (domatore %d%%, mostro %d%%)" % [_number(technique.bloom_seconds), roundi(technique.bloom_tamer * 100.0), roundi(technique.bloom_monster * 100.0)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_ASH:
 			parts.append("la cenere divampa dovunque sia: un colpo a testa, entro %s" % _number(technique.hit_radius))
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.QUILLED:
+			parts.append("cade su tutti quelli con almeno un aculeo, ovunque: +%d%% per aculeo, x%s su chi ne ha di più; poi gli aculei spariscono" % [roundi(technique.quill_bonus * 100.0), _number(technique.quill_first)])
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.DAZZLED:
+			parts.append("prima gli abbagliati, poi i più vicini: %d a luce spenta, %d a luce accesa" % [technique.dark_picks, technique.pick_count])
 		TechniqueData.Effect.BALLOON:
 			parts.append("rimbalza da un nemico all'altro, entro %s: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
 		TechniqueData.Effect.RALLY:
@@ -217,6 +221,18 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("si butta sulla preda, fino a %s" % _number(technique.attack_range))
 		if technique.prey_head_start > 0:
 			parts.append("se cade, la prossima parte da %d" % technique.prey_head_start)
+	if technique.fool_seconds > 0.0:
+		parts.append("chi ha attorno si ferma a imboccarlo per %s s (gli élite %s s), anche oltre il massimo" % [_number(technique.fool_seconds), _number(technique.fool_elite_seconds)])
+	if technique.flings_fooled:
+		parts.append("ogni ingannato vola via dove scegli e ferisce chi incontra; un élite resta lì e prende danno x%s" % _number(technique.fling_elite))
+	if technique.seeks_shoal:
+		parts.append("va da sola sul banco%s" % (", grande quanto lui" if technique.radius > 0.0 else ""))
+	if technique.mirror_share > 0.0:
+		parts.append("%s s di specchi: ogni mossa dei compagni che ferisce lì dentro rimbalza una volta, al %d%%; i nemici si stringono ed escono piano" % [_number(technique.duration), roundi(technique.mirror_share * 100.0)])
+	if technique.plants_quills > 0:
+		parts.append("pianta %d acule%s a testa" % [technique.plants_quills, "o" if technique.plants_quills == 1 else "i"])
+	if technique.dazzle_seconds > 0.0:
+		parts.append("abbaglia per %s s (gli élite %s s): vagano a caso e non attaccano; a luce accesa il cerchio è più largo" % [_number(technique.dazzle_seconds), _number(technique.dazzle_elite_seconds)])
 	if technique.swell_seconds > 0.0:
 		parts.append("si gonfia al massimo per %s s; più era sgonfio, più spinge" % _number(technique.swell_seconds))
 	if technique.resisted_bonus > 0.0:

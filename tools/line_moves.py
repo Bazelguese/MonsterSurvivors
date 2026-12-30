@@ -145,7 +145,7 @@ MOVES = {
     "pins_and_needles": ("Pins and Needles", "metal", "opener", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=3.4, damage=5.0, cooldown=5.0, plants_quills=2, quills_small=1, effect="DAMAGE")),
     "bolt_from_the_blue": ("Bolt from the Blue", "lightning", "hook", dict(
-        shape=NO_AIM, radius=60.0, hit_radius=1.1, damage=13.0, cooldown=18.0, picks=6, pick_count=1, quill_bonus=0.2, quill_first=2.0, effect="SCATTER")),
+        shape=NO_AIM, radius=60.0, hit_radius=1.1, damage=13.0, cooldown=18.0, picks=6, pick_count=1, quill_bonus=0.2, quill_first=2.0, gauge_needs=1, effect="SCATTER")),
     "spotlight": ("Spotlight", "lightning", "opener", dict(
         shape=CIRCLE, attack_range=12.0, radius=2.4, damage=0.0, cooldown=8.0, dazzle_seconds=4.0, dazzle_elite_seconds=2.0, lit_area=1.5, effect="DAMAGE")),
     "lights_out": ("Lights Out", "corruption", "harvest", dict(
@@ -285,7 +285,7 @@ DUEL = {
                                         ("WEAKEN", dict(amount=0.25, turns=1, needs=dict(when="LINE", at_least=1, text_off="luce spenta: i colpi restano forti"), note="luce accesa: nel suo turno fa {weaken}% in meno"))],
                   (DEFLECTS, "Un lampo in faccia al boss: −25%. Con la luce accesa −55%.", [("CUT", dict(amount=0.25, bonus=dict(when="LINE", multiply=1.2)))])),
     "lights_out": (MEDIUM, CLOSE, "ASSAULT", "Tre artigliate al buio, sei se la luce è già spenta. Il boss resta corrotto.",
-                   "lo corrompe", dict(damage=6.0, hits=3), [dict(when="LINE_MISSING", extra_hits=3, text_on="al buio: 6 colpi", text_off="luce accesa: 3 colpi", closes_from=0)], []),
+                   "lo corrompe", dict(damage=6.0, hits=3), [dict(when="LINE_MISSING", always=True, extra_hits=3, text_on="al buio: 6 colpi", text_off="luce accesa: 3 colpi", closes_from=0)], []),
 }
 
 

@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 0
 display_name = "Bolt from the Blue"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 shape = 3
 radius = 60.0
 hit_radius = 1.1
@@ -21,6 +21,7 @@ picks = 6
 pick_count = 1
 quill_bonus = 0.2
 quill_first = 2.0
+gauge_needs = 1
 effect = 28
 duel = ExtResource("duel_version")
 character = ExtResource("character")

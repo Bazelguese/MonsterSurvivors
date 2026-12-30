@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
 when = 29
+always = true
 extra_hits = 3
 text_on = "al buio: 6 colpi"
 text_off = "luce accesa: 3 colpi"

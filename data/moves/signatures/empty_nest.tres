@@ -7,11 +7,11 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 33
 trains = 5
 display_name = "Empty Nest"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 33
 damage_class = 1
 shape = 2
 attack_range = 9.0

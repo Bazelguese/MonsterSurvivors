@@ -33,6 +33,8 @@ signal all_knocked_out
 signal armor_shed(monster: int)
 ## Terracotta: la crosta ha preso il colpo al suo posto, e si è rotta.
 signal crust_cracked(monster: int)
+## Genitori premurosi: il colpo che stava per prendere il mostro lo prendono i suoi ingannati.
+signal parents_took(monster: int, amount: float)
 signal monster_saved_itself(monster: int)
 ## Lo scudo del mostro (Riparo) assorbe ancora amount di danno (0 = non c'è più).
 signal monster_shield_changed(monster: int, amount: float)
@@ -244,6 +246,11 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 		crust_cracked.emit(monster)
 		if amount <= 0.0:
 			return
+	if _parents.has(monster):
+		# Genitori premurosi: si mettono in mezzo loro.
+		_parents.remove_at(_parents.find(monster))
+		parents_took.emit(monster, amount)
+		return
 	_since_hit[monster] = 0.0
 	amount = _absorbed(monster, amount)
 	if amount <= 0.0:
@@ -323,6 +330,14 @@ func on_baked_changed(monsters: PackedInt32Array) -> void:
 
 
 var _baked: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale parents_ready_changed della Squadra (Genitori premurosi).
+func on_parents_ready_changed(monsters: PackedInt32Array) -> void:
+	_parents = monsters.duplicate()
+
+
+var _parents: PackedInt32Array = PackedInt32Array()
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.

@@ -126,6 +126,24 @@ signal pack_bit(at: Vector2, radius: float)
 signal balloon_moved(source: int, at: Vector2, lift: float)
 signal balloon_bounced(at: Vector2, attack: AttackInfo)
 signal balloon_ended(source: int, at: Vector2)
+## Quanti ne sta ingannando il cuculo monster (HordeWiles).
+signal nest_told(monster: int, fooled: int)
+## Chi non fa quello che farebbe ([dove, quanto è alto, HordeWiles.Way]), i richiami e gli specchi in campo.
+signal wiles_told(marks: Array[Array], lures: Array[HordeWiles.Lure], mirrors: Array[HordeWiles.Mirrors])
+## Un colpo è rimbalzato negli specchi: su chi, da dove, e di che elemento.
+signal mirror_flashed(at: Vector2, from: Vector2, element: TypeData)
+## Il banco del martin monster: dov'è (INF = non ce n'è), quanti nemici, e quanti di loro sono bagnati (HordeShoal).
+signal shoal_told(monster: int, at: Vector2, count: int, wet: float)
+## Contro il ramo: qualcuno è stato sbattuto lì.
+signal branch_struck(at: Vector2)
+## Gli aculei dell'istrice monster in tutto il campo; chi ne ha addosso ([dove, quanto è alto, quanti,
+## è un élite, è a terra]); chi è stato punto adesso (HordeQuills).
+signal quills_told(monster: int, count: int)
+signal quills_shown(marks: Array[Array])
+signal quills_stung(spots: PackedVector2Array)
+## Infilzati: questi due sono attaccati. Attira fulmini: la saetta in più è caduta in at.
+signal skewered(a: Vector2, b: Vector2)
+signal rod_struck(at: Vector2, attack: AttackInfo)
 ## Feast ha preso nemici già a terra: torna share della vita massima al mostro
 ## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
 signal fallen_fed(source: int, share: float, both: bool)
@@ -541,6 +559,10 @@ var _crowd: HordeCrowd  # il quarto gruppo: sfiorati, stati portati dal vento, H
 var _ash: HordeAsh  # la cenere dell'upupa
 var _scent: HordeScent  # la preda della formica
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
+var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
+var _flings: HordeFlings  # gli ingannati che Empty Nest butta fuori
+var _shoal: HordeShoal  # il banco del martin pescatore
+var _quills: HordeQuills  # gli aculei dell'istrice
 # Breccia: il colpo che si sta dando vale come su una debolezza; e se l'ultimo l'ha trovata.
 var _breached: bool = false
 var _at_weak: bool = false
@@ -1014,6 +1036,10 @@ func _ready() -> void:
 	_ash = HordeAsh.new(self)
 	_scent = HordeScent.new(self, slots)
 	_balloon = HordeBalloon.new(self)
+	_wiles = HordeWiles.new(self, slots)
+	_flings = HordeFlings.new(self)
+	_shoal = HordeShoal.new(self)
+	_quills = HordeQuills.new(self, slots)
 	_sowing = HordeSeeds.new(self, slots)
 	_prey = HordePrey.new(self)
 	if interlocks_config != null:
@@ -1308,6 +1334,9 @@ func _process(delta: float) -> void:
 	_crowd.advance(delta * _sim_speed)
 	_balloon.advance(delta * _sim_speed)
 	_ash.advance(delta * _sim_speed)
+	_flings.advance(delta * _sim_speed)
+	_shoal.advance(delta * _sim_speed)
+	_quills.advance(delta * _sim_speed)
 	_heat.tell(delta)
 	_sowing.advance(delta * _sim_speed)
 	_notes.tell()
@@ -1443,6 +1472,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_omens.born(i)
 		_notes.born(i)
 		_scent.born(i)
+		_wiles.born(i)
+		_quills.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1839,11 +1870,15 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if _scent.breach[i] != 0 and _scent.opens(i, attack):
 		_breached = true
 		_scent.breach[i] = 0
+	if not _shoal.banks.is_empty() and attack.source >= 0 and deals_damage:
+		damage *= _shoal.worth(i, attack)
 	_at_weak = false
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	_breached = false
 	if not _scent.hunts.is_empty():
 		_scent.struck(i, attack, deals_damage, _at_weak)
+	if not _wiles.mirrors.is_empty() and deals_damage and _hp[i] > 0.0:
+		_wiles.mirrored(i, attack, damage, attack_bit)
 	if discharge:
 		_queue_discharge(i)
 	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
@@ -1888,6 +1923,12 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_omens.struck(i, attack)
 	if attack.technique != null:
 		_sowing.struck(i, attack)
+		if attack.technique.changes_minds():
+			_wiles.struck(i, attack)
+	if not _quills.holders.is_empty():
+		_quills.struck(i, attack)
+	if not _shoal.branchers.is_empty() and deals_damage and attack.damage > 0.0 and _shoal.branchers.has(attack.source):
+		_shoal.smashed(i, attack.source)
 	if attack.topples_held or not _notes.collectors.is_empty():
 		_notes.after(i, attack)
 	if attack.twist != null:
@@ -2075,6 +2116,8 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 	if attack.trace != null and attack.tugs_to.is_finite() and _knock[i].length_squared() > push.length_squared():
 		return  # il risucchio continuo non taglia la spinta di un compagno
 	_knock[i] = push
+	if not _quills.skewerers.is_empty():
+		_quills.pushed(i)
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
 
@@ -2144,6 +2187,65 @@ func on_balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int
 
 func on_balloon_stopped(source: int) -> void:
 	_balloon.stop(source)
+
+
+## Da collegare ai segnali della squadra sul nido del cuculo (HordeWiles). Risponde nest_told.
+func on_nest_told(monster: int, at: Vector2, radius: float, most: int, seconds: float, rest: float) -> void:
+	_wiles.nest(monster, at, radius, most, seconds, rest)
+
+
+func on_nest_gone(monster: int) -> void:
+	_wiles.nest_gone(monster)
+
+
+func on_nest_sacrificed(monster: int, damage: float) -> void:
+	_wiles.sacrifice(monster, damage)
+
+
+func on_egg_hatched(monster: int, at: Vector2, seconds: float) -> void:
+	_wiles.hatched(monster, at, seconds)
+
+
+## Da collegare ai segnali della squadra sui richiami: l'uovo, la falsa luce, la piuma.
+func on_bait_left(kind: HordeWiles.Bait, owner: int, at: Vector2, radius: float, seconds: float) -> void:
+	_wiles.bait(kind, owner, at, radius, seconds)
+
+
+func on_bait_gone(kind: HordeWiles.Bait, owner: int) -> void:
+	_wiles.bait_gone(kind, owner)
+
+
+## Da collegare al segnale fling_wanted del combattimento (Empty Nest).
+func on_fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float) -> void:
+	_flings.start(technique, attack, source, a, b, angle)
+
+
+## Da collegare al segnale mirrors_wanted del combattimento (Hall of Mirrors).
+func on_mirrors_wanted(at: Vector2, radius: float, seconds: float, share: float, source: int) -> void:
+	_wiles.raise_mirrors(at, radius, seconds, share, source)
+
+
+## Da collegare ai segnali della squadra sul banco del martin (HordeShoal). Risponde shoal_told.
+func on_shoal_sought(monster: int, near: Vector2, reach: float, radius: float, gauge: GaugeData) -> void:
+	_shoal.seek(monster, near, reach, radius, gauge)
+
+
+func on_shoal_lost(monster: int) -> void:
+	_shoal.forget(monster)
+
+
+## Da collegare al segnale branches_told del combattimento: le cose della squadra (Contro il ramo).
+func on_branches_told(spots: PackedVector2Array) -> void:
+	_shoal.things = spots
+
+
+## Da collegare ai segnali della squadra sugli aculei dell'istrice (HordeQuills). Risponde quills_told.
+func on_quills_held(monster: int, at: Vector2, gauge: GaugeData, sting: float) -> void:
+	_quills.hold(monster, at, gauge, sting)
+
+
+func on_quills_lost(monster: int) -> void:
+	_quills.forget(monster)
 
 
 ## Da collegare al segnale elite_dazed della squadra (Boccone indigesto): quell'élite resta stordito.
@@ -2893,6 +2995,16 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 
 
 # Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
+# Se il nemico i ha già avuto questo colpo, che vale una volta sola a testa; se no se lo segna.
+func _had_once(i: int, attack: AttackInfo) -> bool:
+	if attack.state_once == 0:
+		return false
+	if _state_once[i] == attack.state_once:
+		return true
+	_state_once[i] = attack.state_once
+	return false
+
+
 func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if not _notes.contagious.is_empty():
 		_notes.infects(attack, _hit_source)
@@ -3110,6 +3222,10 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_ash.blinders = _with(passives, PassiveData.Effect.ASH_IN_EYES)
 	_scent.breachers = _with(passives, PassiveData.Effect.BREACH)
 	_scent.turncoats = _with(passives, PassiveData.Effect.ONE_OF_US)
+	_wiles.raptors = _with(passives, PassiveData.Effect.FAKE_RAPTOR)
+	_shoal.branchers = _with(passives, PassiveData.Effect.AGAINST_BRANCH)
+	_quills.skewerers = _with(passives, PassiveData.Effect.SKEWERED)
+	_quills.rods = _with(passives, PassiveData.Effect.LIGHTNING_ROD)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
 	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
@@ -3571,7 +3687,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var inside: int = 0
 		for i: int in _count:
 			if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
-				inside += 1
+				inside += attack.crowd_elite if _elite_id[i] >= 0 else 1
+		if attack.technique != null and attack.technique.seeks_shoal:
+			_shoal.dived(attack, inside)
 		_crowd_now = 1.0 + minf(attack.crowd_growth * maxi(inside - 1, 0), attack.crowd_growth_max)
 	# Contagion: gli stati del primo com'erano prima del colpo.
 	var passed: AttackInfo = _copied_states(only, attack) if attack.passes_states > 0.0 and only != -1 else null
@@ -3730,6 +3848,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			reaped.emit(attack.source, attack.reap, gain)
 	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.AROUND_ASH and not attack.picks.bites():
 		_ash.harvested(attack.picks.piles, attack.picks.burned, attack)
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.QUILLED:
+		_quills.harvested(picked)
+	if not _quills.rods.is_empty():
+		_quills.attract(attack)
 	if attack.picks != null and attack.picks.bites():
 		_sowing.harvested()
 	elif not _sowing.breathers.is_empty():
@@ -4259,7 +4381,7 @@ func _report_elites() -> void:
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
 			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0) + _elite_lift(i))
-			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 or _m33a_holds(i) else 0)
+			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 or _m33a_holds(i) or _wiles.stops(i) else 0)
 			dealt.append(_dealt_multiplier(i))
 	_elites_shown = not ids.is_empty()
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
@@ -4602,6 +4724,7 @@ func _update_enemies(sim_delta: float) -> void:
 	if luring:
 		_mixed.age_baits(sim_delta)
 	_mixed.advance(sim_delta)
+	_wiles.advance(sim_delta)
 	_fruits.advance(sim_delta)
 	if _dead_pending > 0:
 		_remove_dead()
@@ -4636,6 +4759,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
 	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
 	var guided: bool = not _guided.is_empty()
+	var wily: bool = _wiles.on
+	var drags: bool = not _quills.skewerers.is_empty()
 	# La mappa: chi ferma al bordo, chi agli ostacoli; e se serve sapere da dove si parte.
 	var border: MapShape = _border()
 	var obstacles: MapShape = _obstacles()
@@ -4745,6 +4870,8 @@ func _update_enemies(sim_delta: float) -> void:
 		var goal: Vector2 = target
 		if guided and _guided[i] == 1:
 			goal = _guides[i]
+		if wily and _wiles.ways[i] != HordeWiles.Way.NONE:
+			goal = _wiles.goals[i]
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
 		# Esca nelle tagliole: va verso la tagliola (fin sopra, per calpestarla).
@@ -4818,6 +4945,10 @@ func _update_enemies(sim_delta: float) -> void:
 			_fade_second(i, sim_delta)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
+		if wily:
+			speed *= _wiles.paces[i]
+		if drags and pulled:
+			_quills.dragged[_uid[i]] = true
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
 		if _haste_left[i] > 0.0:
 			speed *= _haste_speed(i, sim_delta)
@@ -5197,7 +5328,7 @@ func _update_enemies(sim_delta: float) -> void:
 			# Passo M33a: innestato, cerca solo nemici (mai il domatore); albero,
 			# sospeso, innestato o nella nube di Vapore non colpisce il domatore.
 			var grafted: bool = m33a and _graft_left[i] > 0.0
-			var holds_fire: bool = m33a and _m33a_flags[i] & M33A_NO_ATTACK != 0
+			var holds_fire: bool = m33a and _m33a_flags[i] & M33A_NO_ATTACK != 0 or wily and _wiles.ways[i] != HordeWiles.Way.NONE
 			if confused or grafted:
 				_pick_confused_victim(i, p, INF if grafted else dist_sq)
 			if grafted and _confuse_victim[i] != -1:
@@ -5798,6 +5929,8 @@ func _copy_enemy(i: int, last: int) -> void:
 	_omens.copied(i, last)
 	_notes.copied(i, last)
 	_scent.copied(i, last)
+	_wiles.copied(i, last)
+	_quills.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]
@@ -6079,7 +6212,7 @@ func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool
 	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
 	if _bar_blocked[i] == -1:
 		_bar_blocked[i] = k
-		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]):
+		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]) and not _had_once(i, _bar_bumps[k]):
 			_set_hitter(_bar_bumps[k].source, _bar_bumps[k].technique)
 			_apply_attack_states(i, _bar_bumps[k])
 			_bumped[_bar_bumps[k].source] = _bumped.get(_bar_bumps[k].source, 0) + 1
