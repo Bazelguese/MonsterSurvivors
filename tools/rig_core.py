@@ -700,7 +700,21 @@ def plug(image):
     return filled
 
 
+def check_knees(recipe, most=6.0):
+    """Da fermo il gioco deve rimettere gomiti e ginocchia dove li ha il disegno: col segno sbagliato in LEGS la gamba piega dall'altra parte."""
+    at = {b[0]: np.array([b[2][0], 256.0 - b[2][1]]) for b in recipe.BONES}
+    for upper, lower, paw, way in getattr(recipe, "LEGS", []):
+        hip, knee, end = at[upper], at[lower], at[paw]
+        a, b, far = np.hypot(*(knee - hip)), np.hypot(*(end - knee)), np.hypot(*(end - hip))
+        bend = np.arccos(np.clip((a * a + far * far - b * b) / (2 * a * far), -1, 1))
+        turn = np.arctan2(end[1] - hip[1], end[0] - hip[0]) - bend * way
+        off = np.hypot(*(hip + a * np.array([np.cos(turn), np.sin(turn)]) - knee))
+        if off > most:
+            raise SystemExit(f"{recipe.NAME}: da fermo il ginocchio di {upper} finirebbe a {off:.0f} pixel dal disegno: in LEGS il suo segno va girato")
+
+
 def bake(recipe, preview=None):
+    check_knees(recipe)
     src = load_source(recipe.PICTURE)
     parts = recipe.build_parts(src)
     images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0), getattr(recipe, "TIDY", False))

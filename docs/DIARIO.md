@@ -7645,9 +7645,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 
 ## 2026-12-30 — Scheletri: i piccoli difetti rimasti
 
-- Chiesti da Davide ("Se riesci volentieri"). Granchio 3: le ginocchia non si rovesciano più verso terra. Serpente 2: via la riga in più sotto la gola quando corre. Stella canestro 3: bocche ridipinte, un dentino per casella. Cactus 3: il fiore non sembra più diviso in due mentre si chiude. Chitone 1: la palla nasce grande come lui e si stringe.
+- Chiesti da Davide ("Se riesci volentieri"). Granchio 3: le zampe piegano come nel disegno e in corsa appoggiano in fuori. Serpente 2: via la riga in più sotto la gola quando corre. Stella canestro 3: bocche ridipinte, un dentino per casella. Cactus 3: il fiore non sembra più diviso in due mentre si chiude. Chitone 1: la palla nasce grande come lui e si stringe.
 - Forellini: li chiude il forno (`plug` di `rig_core.py`), quindi sono spariti da tutti i 162 mostri, compresi cervo 3 e clamidosauro 2 che sono nel gioco. Sono state risfornate tutte le immagini: cambiano solo quei punti.
 - Canocchia 1 e calamaro 2: guardati accanto al loro disegno, da fermi sono uguali; non c'era niente da correggere.
+- **Trovato lavorando sul granchio, ed era più grande:** in 30 mostri qualche ginocchio piegava al contrario del disegno, anche da fermi; 22 sono già nel gioco (cervo 1-3, clamidosauro 1-3, coniglio 1-2, montone 2-3, furetto 2-3, formica 1-2, elefante 2, lemure 3, scorpione 2-3, scoiattolo 1-2, axolotl 1, leone 3), gli altri 8 solo nella vetrina (cuculo 2, diavolo 3, ghepardo 1 e 3, granchio 3, lucciola 1, martin pescatore 1-2). Corretti tutti; adesso il forno si ferma se succede di nuovo (`check_knees`). Cinque avevano le pose da stesi da ritoccare (`tools/rig_knees.py`).
 - Trovato con la vetrina: formica 1 stirava troppo una zampa nel galoppo (dal quinto gruppo); corretta.
 - Verificato: vetrina su tutti i 162; ossa in partita e duello di cervo, clamidosauro e formica 1; élite di cervo, clamidosauro, formica ed elefante. La prova degli élite può dare rosso se la macchina è carica: si rilancia da sola.
 - Aperto: il giudizio di Davide sul video.
