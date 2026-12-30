@@ -965,6 +965,10 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.stretch_max = technique.stretch_max
 	attack.ignores_resistance = technique.ignores_resistance
 	attack.souvenirs = technique.souvenirs
+	attack.silk = technique.silk
+	if technique.cracks.y > 0.0:
+		attack.armor_break_bonus = maxf(attack.armor_break_bonus, technique.cracks.x)
+		attack.armor_break_seconds = maxf(attack.armor_break_seconds, technique.cracks.y)
 	attack.free_jumps = technique.free_jumps
 	if technique.burning_focus > 0.0 or technique.charged_focus > 0.0:
 		attack.focus_back = AttackInfo.FocusBack.new()

@@ -1358,7 +1358,7 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## subito pronta la mossa che aspetta di più.
 @export var boost_others_only: bool = false
 @export var full_readies: bool = false
-## Eye of the Storm (un WARD con ring_hole): l'anello segue chi la usa, e trascina in tondo chi c'è dentro
+## Eye of the Storm (un WARD con ring_hole): l'anello segue il domatore, e trascina in tondo chi c'è dentro
 ## a questa velocità. Un élite rallenta e basta.
 @export var whirl_speed: float = 0.0
 ## Bone to Pick: un élite che cade ancora corrotto da questa mossa vale di più (GaugeData.marked_worth).
@@ -1396,6 +1396,9 @@ var prints: Array[PrintMark] = []
 var second_cast: TypeData
 ## Souvenir: gli elementi delle ossa di chi la usa, in questo lancio (vuoto = solo il suo).
 var souvenirs: Array[TypeData] = []
+## All Wrapped Up: la seta di chi la usa. Esce diverso: quanto rompe l'armatura in questo lancio, e per quanto.
+var silk: GaugeData
+var cracks: Vector2 = Vector2.ZERO
 ## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
 var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
@@ -1671,7 +1674,7 @@ func strikes_at_launch() -> bool:
 	# Hot Spring: se non scotta, cura e basta.
 	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda

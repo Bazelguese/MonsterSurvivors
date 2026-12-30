@@ -126,6 +126,9 @@ signal pack_bit(at: Vector2, radius: float)
 signal balloon_moved(source: int, at: Vector2, lift: float)
 signal balloon_bounced(at: Vector2, attack: AttackInfo)
 signal balloon_ended(source: int, at: Vector2)
+## I bozzoli del bruco di ferro e le farfalle (HordeCocoons), e quanti ne ha chiusi monster.
+signal cocoons_told(marks: Array[Array], wings: Array[HordeCocoons.Wing])
+signal cocoons_counted(monster: int, count: int)
 ## Un élite corrotto da Bone to Pick sta cadendo; e dove cadono le ossa di Ultimo a tavola (HordeTrophies).
 signal trophy_marked(id: int, source: int)
 signal table_bones_fell(spots: PackedVector2Array, attack: AttackInfo)
@@ -566,6 +569,7 @@ var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri n
 var _crowd: HordeCrowd  # il quarto gruppo: sfiorati, stati portati dal vento, Hoist
 var _ash: HordeAsh  # la cenere dell'upupa
 var _scent: HordeScent  # la preda della formica
+var _cocoons: HordeCocoons  # la seta del bruco di ferro
 var _trophies: HordeTrophies  # gli élite marcati e le ossa del gipeto
 var _frogs: HordeCalm  # il ciclone, il sonno e l'acqua cheta della rana
 var _chase: HordeChase  # l'inseguimento e lo sgambetto del ghepardo
@@ -1050,6 +1054,7 @@ func _ready() -> void:
 	_chase = HordeChase.new(self, slots)
 	_frogs = HordeCalm.new(self, slots)
 	_trophies = HordeTrophies.new(self)
+	_cocoons = HordeCocoons.new(self, slots)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
 	_shoal = HordeShoal.new(self)
@@ -1349,6 +1354,7 @@ func _process(delta: float) -> void:
 	_balloon.advance(delta * _sim_speed)
 	_chase.advance(delta * _sim_speed)
 	_frogs.advance(delta * _sim_speed)
+	_cocoons.advance(delta * _sim_speed)
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
 	_shoal.advance(delta * _sim_speed)
@@ -1492,6 +1498,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_quills.born(i)
 		_chase.born(i)
 		_frogs.born(i)
+		_cocoons.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1947,6 +1954,10 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_sowing.struck(i, attack)
 		if attack.technique.changes_minds():
 			_wiles.struck(i, attack)
+	if attack.silk != null:
+		_cocoons.silked(i, attack)
+	else:
+		_cocoons.struck(i, attack)
 	if not _quills.holders.is_empty():
 		_quills.struck(i, attack)
 	if not _shoal.branchers.is_empty() and deals_damage and attack.damage > 0.0 and _shoal.branchers.has(attack.source):
@@ -2134,7 +2145,7 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		return
 	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
 		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
-	var push: Vector2 = away * attack.knockback * _knock_taken(i)
+	var push: Vector2 = away * attack.knockback * _knock_taken(i) * _cocoons.rolls(i)
 	if attack.trace != null and attack.tugs_to.is_finite() and _knock[i].length_squared() > push.length_squared():
 		return  # il risucchio continuo non taglia la spinta di un compagno
 	_knock[i] = push
@@ -2625,6 +2636,7 @@ func _count_kill(i: int) -> void:
 	_ash.died(i)
 	_scent.died(i)
 	_trophies.died(i)
+	_cocoons.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -3290,6 +3302,8 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_chase.trippers = _with(passives, PassiveData.Effect.TRIP_UP)
 	_frogs.lullers = _with(passives, PassiveData.Effect.LULLABY)
 	_frogs.stills = _with(passives, PassiveData.Effect.STILL_WATER)
+	_cocoons.stumblers = _with(passives, PassiveData.Effect.STUMBLE)
+	_cocoons.doublers = _with(passives, PassiveData.Effect.DOUBLE_THREAD)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
 	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
@@ -3769,6 +3783,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var spreads: bool = can_react and _omens.spreaders.has(attack.source)
 	var spent: Dictionary[int, int] = {}
 	_full_damage = attack.ignores_resistance
+	_cocoons.cutting(attack)
 	var picked: Dictionary[int, bool] = {}
 	if attack.picks != null:
 		picked = attack.picks.chosen(self, a)
@@ -3887,6 +3902,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_stunned.emit(_stunned_now, attack.source)
 	if struck > 0 and (attack.counts_struck or (attack.technique != null and attack.can_react)):
 		enemies_struck.emit(struck, attack.source, attack.technique)
+		if attack.technique != null and attack.technique.tired_most > 0.0:
+			_notes.count(&"BURNED_OUT", attack.source, struck)
 	# Passo M26: il colpo di lancio ha fatto scattare dei carichi (Skybolt).
 	if attack.technique != null and attack.can_react and _discharges.size() > discharges_before:
 		charged_struck.emit(_discharges.size() - discharges_before, attack.source, attack.technique)
@@ -6001,6 +6018,7 @@ func _copy_enemy(i: int, last: int) -> void:
 	_quills.copied(i, last)
 	_chase.copied(i, last)
 	_frogs.copied(i, last)
+	_cocoons.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

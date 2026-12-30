@@ -159,11 +159,11 @@ MOVES = {
         gauge_text="meno fiato ha, più è forte", effect="DAMAGE")),
     "deep_breath": ("Deep Breath", "water", "pivot", dict(
         shape=NO_AIM, damage=0.0, cooldown=45.0, duration=5.0, recharge_speed=2.0, boost_others_only=True, full_readies=True, leaves_mark=False,
-        gauge_text="dura un secondo in più per punto, e non consuma la calma", gauge_per_unit=True, gauge_seconds_bonus=0.2, effect="SQUAD_BOOST")),
+        gauge_text="non consuma la calma", gauge_per_unit=True, gauge_seconds_bonus=0.2, effect="SQUAD_BOOST")),
     "eye_of_the_storm": ("Eye of the Storm", "air", "snowball", dict(
         shape=NO_AIM, radius=4.2, damage=2.5, cooldown=20.0, duration=3.0, ring_hole=0.5, hit_radius=0.0, stings_every=0.5, whirl_speed=5.0,
         slow_fraction=0.5, slow_seconds=1.0, leaves_element_state=False,
-        gauge_text="con la calma dura di più ed è più largo", gauge_per_unit=True, gauge_seconds_bonus=0.3334, gauge_area_bonus=0.06, effect="WARD")),
+        gauge_text="non consuma la calma", gauge_per_unit=True, gauge_seconds_bonus=0.3334, gauge_area_bonus=0.06, effect="WARD")),
     "bone_to_pick": ("Bone to Pick", "corruption", "harvest", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=15.0, radius=0.7, damage=20.0, cooldown=9.0, dash_speed=24.0, leap_height=2.6, single_target=True, marks_trophy=True,
         corrupt_seconds=10.0, gauge_text="non spende i trofei", gauge_per_unit=True, gauge_damage_bonus=0.3, effect="LEAP_AND_BURN")),

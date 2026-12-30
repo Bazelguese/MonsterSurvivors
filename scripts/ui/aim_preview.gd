@@ -1194,6 +1194,8 @@ func card_lines() -> Array:
 		lines.append_array(_elite_lines())
 		if _tamer_known and technique.takes_tamer(_tamer_pos, _aim_a, _aim_b):
 			lines.append(["Porta via il domatore", 26, NOTE_WEAK])
+		if technique.effect == TechniqueData.Effect.CHASE:
+			lines.append(["Adesso %d morsi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if technique.effect == TechniqueData.Effect.BALLOON:
 			lines.append(["Adesso %d rimbalzi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if _reaction_count > 0:

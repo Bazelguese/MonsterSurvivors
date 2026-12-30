@@ -1740,3 +1740,5 @@ script = ExtResource("duel_announce")
 [connection signal="trophy_marked" from="Horde" to="Squad" method="on_trophy_marked"]
 [connection signal="elite_defeated" from="Horde" to="Squad" method="on_elite_defeated"]
 [connection signal="stand_in_wanted" from="Squad" to="Reserve" method="on_stand_in_wanted"]
+[connection signal="cocoons_told" from="Horde" to="Squad" method="on_cocoons_told"]
+[connection signal="cocoons_counted" from="Horde" to="Squad" method="on_cocoons_counted"]

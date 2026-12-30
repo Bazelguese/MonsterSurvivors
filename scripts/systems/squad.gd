@@ -154,6 +154,8 @@ signal calm_told(monster: int, at: Vector2, points: int, full: bool, burst: int)
 signal calm_lost(monster: int)
 ## Lascia correre: il prossimo colpo che ferirebbe il domatore non gli fa niente.
 signal lets_pass_changed(on: bool)
+## Il filo del bruco parte da from e arriva in to (solo da vedere).
+signal silk_spun(from: Vector2, to: Vector2)
 ## Quanto le ossa che il gipeto monster porta addosso tolgono ai colpi degli élite (MonsterHealth), e di che
 ## elementi sono (DuelGate).
 signal trophies_worn(monster: int, guard: float)
@@ -721,6 +723,7 @@ var _light: SquadLight = SquadLight.new(self)
 var _sprint: SquadSprint = SquadSprint.new(self)
 var _calm: SquadCalm = SquadCalm.new(self)
 var _trophies: SquadTrophies = SquadTrophies.new(self)
+var _cocoons: SquadCocoons = SquadCocoons.new(self)
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1255,6 +1258,7 @@ func _setup() -> void:
 	_sprint.reset()
 	_calm.reset()
 	_trophies.reset()
+	_cocoons.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -3452,6 +3456,7 @@ func _enter_field(monster: int, at: Vector2) -> void:
 	monster_entered.emit(at, _sprite_size(monster) * 0.6, element.color if element != null else Color.WHITE)
 	_inborn.entered(monster, at)
 	_sprint.enters(monster)
+	_cocoons.entered(monster)
 
 
 # Toglie dalla coda le tecniche del mostro, ognuna col suo Focus.
@@ -3552,6 +3557,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_sprint.reset(monster)
 	_calm.reset(monster)
 	_trophies.reset(monster)
+	_cocoons.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4237,6 +4243,14 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				_fire_base_area(i, data, TechniqueData.Shape.CONE, origin, origin + blows * attack_range, _scaled_angle(data.base_attack_angle_degrees * _crowd.wider(i), area))
 				fired = true
 				aim = blows
+		MonsterData.BaseAttack.THREAD:
+			# Il filo di seta: sul più vicino che non è già in un bozzolo.
+			var silk_target: Vector2 = _cocoons.target(i, data, origin, attack_range)
+			if silk_target.is_finite():
+				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, silk_target, silk_target, data.base_attack_radius * area)
+				silk_spun.emit(origin, silk_target)
+				fired = true
+				aim = silk_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
 			var jet_target: Vector2 = _shoal.target_for(i, origin, attack_range)
@@ -4869,6 +4883,8 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	if _inborn.grafted(i) != null:
 		attack.lend_corruption(_inborn.grafted(i))
 	_crowd.blow(i, attack)
+	if data.base_attack_kind == MonsterData.BaseAttack.THREAD:
+		_cocoons.thread(i, attack)
 	if data.base_attack_push > 0.0:
 		attack.knockback = data.base_attack_push
 	return attack
@@ -5056,6 +5072,8 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	var prints: Dictionary = {}
 	# E la luce di chi si accende e si spegne.
 	var lights: Dictionary = {}
+	# E chi ha già usato la prima mossa di Esce diverso.
+	var changed: Dictionary[int, bool] = {}
 	for place: int in slots.size():
 		var slot: int = slots[place]
 		var monster: int = _technique_owner[slot]
@@ -5136,6 +5154,9 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
+		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
+		if out_of != "":
+			forecast.note = _joined(forecast.note, out_of)
 		_gauges.forecast_shared(monster, move, gauges)
 		_prints.foresee(monster, move, aims[place * 2], aims[place * 2 + 1], prints, gauges)
 		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
@@ -5315,6 +5336,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_fear.lend(monster, technique, burst_before)
 	_sprint.lend(monster, technique, burst_before)
 	_trophies.lend(monster, technique, burst_before)
+	_cocoons.lend(monster, technique, burst_before)
 	technique.is_lit = _light.is_lit(monster)
 	_inborn.colored(monster, technique.type)
 	if _queue_slots.is_empty():
@@ -7260,7 +7282,7 @@ func _overclock_launch(technique: TechniqueData) -> float:
 # attirano o tengono una cosa sola in campo durano di più, invece.
 static func _repeats(technique: TechniqueData) -> bool:
 	return not technique.one_per_monster and technique.mirror_share <= 0.0 and not technique.latches and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
-			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.WARD, TechniqueData.Effect.RALLY, TechniqueData.Effect.CHASE]
+			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.WARD, TechniqueData.Effect.RALLY, TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES]
 
 
 # La seconda volta arriva appena la prima è finita: dopo la corsa o il volo. Uno
@@ -7509,6 +7531,16 @@ func on_chase_ended(source: int, at: Vector2) -> void:
 
 func on_chase_felled(source: int, at: Vector2) -> void:
 	_sprint.felled(source, at)
+
+
+## Da collegare ai segnali dell'orda sui bozzoli: chi ha addosso fili o bozzolo ([dove, quanto è alto, quanti
+## fili (-1 = chiuso), quanto ha rotolato]), le farfalle, e quanti ne ha chiusi il bruco monster.
+func on_cocoons_told(marks: Array[Array], _wings: Array[HordeCocoons.Wing]) -> void:
+	_cocoons.shown(marks)
+
+
+func on_cocoons_counted(monster: int, count: int) -> void:
+	_cocoons.told(monster, count)
 
 
 ## Da collegare ai segnali dell'orda sugli élite caduti (i trofei del gipeto).

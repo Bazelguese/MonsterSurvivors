@@ -170,8 +170,13 @@ func _test_sfinito() -> void:
 		var from: Vector2 = _at(SELF)
 		var near: int = _place(from + Vector2(1.4, 0.0))
 		var edge: int = _place(from + Vector2(0.0, 3.6))
+		var counted: Array[int] = [0]
+		var count: Callable = func(deed: StringName, many: int, source: int) -> void: counted[0] += many if deed == &"BURNED_OUT" and source == SELF else 0
+		_horde.deed_done.connect(count)
 		await _launch(SELF, LAST, from, from)
 		await _frames(3)
+		_horde.deed_done.disconnect(count)
+		_check(counted[0] == (1 if held > 0.0 else 2), "ogni nemico preso conta per l'obiettivo", counted[0])
 		if held == 0.0:
 			await _photo("burnout")
 		dealt.append(_lost(near))

@@ -82,6 +82,8 @@ func whirl(move: TechniqueData, center: Vector2, inner: float, outer: float, sim
 		var ring: float = clampf(gap, minf(least, gap + OUT_SPEED * sim_delta), maxf(outer - EDGE, least))
 		way = way.rotated(move.whirl_speed * sim_delta / maxf(ring, 0.5))
 		_horde._knock[i] = Vector2.ZERO
+		if _horde._cocoons.is_wrapped(i):
+			_horde._cocoons.turned[i] += move.whirl_speed * sim_delta * 2.2
 		_horde._pos[i] = _horde._kept_free(center + way * ring, _horde._radius[i], _horde._floats(i))
 		_horde._vel[i] = way.orthogonal() * -move.whirl_speed
 		if _horde._locks != null:

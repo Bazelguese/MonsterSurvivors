@@ -217,6 +217,9 @@ var reap: Reap
 var twist: Twist
 ## Souvenir: fra questi elementi il colpo prende quello a cui il bersaglio è più debole.
 var souvenirs: Array[TypeData] = []
+## La seta del bruco che porta (null = niente), e quanti fili ci vogliono per un bozzolo.
+var silk: GaugeData
+var silk_needs: int = 0
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
