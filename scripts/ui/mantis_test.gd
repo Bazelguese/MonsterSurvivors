@@ -9,7 +9,7 @@ extends GroupEightLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "gancio", "bolle", "colori", "suonato", "tutte", "colpo", "bluff", "due", "mira", "cresce"]
-const MY_COUNT: int = 43
+const MY_COUNT: int = 44
 const FIRST: String = "signatures/punch_drunk"
 const LAST: String = "signatures/burst_your_bubble"
 const FLAME: String = "fire/flare"
@@ -52,6 +52,7 @@ func _test_gancio() -> void:
 	_check(_held() == 3.0, "e la riserva le conta", _held())
 	await _photo("gancio")
 	await _clear()
+	_weightless()
 
 
 func _test_bolle() -> void:

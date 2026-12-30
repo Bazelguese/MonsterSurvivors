@@ -236,3 +236,4 @@ questions = Array[ExtResource("q")]([SubResource("q0"), SubResource("q1"), SubRe
 monster_text = "Chi viene con te?"
 scarves = Array[ExtResource("s")]([SubResource("s_ochre"), SubResource("s_rust"), SubResource("s_rose"), SubResource("s_sun"), SubResource("s_moss"), SubResource("s_petrol"), SubResource("s_night"), SubResource("s_bone")])
 alone_scarf = SubResource("s_black")
+tie_mix = 799

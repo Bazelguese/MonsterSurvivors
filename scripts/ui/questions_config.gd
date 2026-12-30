@@ -52,15 +52,18 @@ const SUGGESTED: int = 3
 ## Sotto a che altezza si scrive chi sono i tre mostri.
 @export var monsters_y: float = 702.0
 
+## A pari punti: il numero che mescola i pareggi, trovato da tools/questions_ties.py perché ogni linea esca quanto le altre.
+@export var tie_mix: int = 0
 
-## Le tre linee con più punti; a pari punti quella della risposta più recente, poi un giro del roster deciso dalle risposte.
+
+## Le tre linee con più punti; a pari punti quella della risposta più recente, poi un ordine deciso dalle risposte.
 func suggest(given: Array[AnswerData], roster: Array[MonsterData]) -> Array[MonsterData]:
 	var points: Dictionary[MonsterData, int] = {}
 	for k: int in given.size():
 		for line: MonsterData in given[k].lines:
 			# Un punto vale più di qualunque pareggio; l'ultima risposta vale più di quelle prima.
 			points[line] = points.get(line, 0) - points.get(line, 0) % 100 + 100 + k + 1
-	# A parità di tutto si parte da un punto del roster deciso dalle risposte: se no chi è in fondo perderebbe sempre.
+	# A parità di tutto l'ordine cambia con le risposte: se no chi è in fondo al roster perderebbe sempre.
 	var turn: int = 0
 	for one: AnswerData in given:
 		for line: MonsterData in one.lines:
@@ -71,5 +74,10 @@ func suggest(given: Array[AnswerData], roster: Array[MonsterData]) -> Array[Mons
 		var second: int = points.get(b, 0)
 		if first != second:
 			return first > second
-		return posmod(roster.find(a) - turn, roster.size()) < posmod(roster.find(b) - turn, roster.size()))
+		return _tie(roster.find(a), turn) < _tie(roster.find(b), turn))
 	return order.slice(0, SUGGESTED)
+
+
+# Il posto di una linea fra quelle a pari punti (gli stessi conti di tools/questions_ties.py).
+func _tie(line: int, turn: int) -> int:
+	return posmod((line + 1) * (turn * 7 + tie_mix), 1009) * 1000 + line

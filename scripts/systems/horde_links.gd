@@ -754,7 +754,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		_strike_now.shot = shot
 		if shot.strikes:
 			var room: float = links_config.grace_seconds if shot.last else maxf(forecast.interval, shot.wait_seconds(links_config))
-			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_circle(big, room) if big.effect == TechniqueData.Effect.CIRCUIT else _would_strike(big, from, points[0], points[1])
+			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_roll(_stones.path(forecast.monster, points[0]), room) if big.effect == TechniqueData.Effect.STONES else _would_circle(big, room) if big.effect == TechniqueData.Effect.CIRCUIT else _would_strike(big, from, points[0], points[1])
 			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
 			_rehearse_late(later, late_from)
@@ -766,6 +766,9 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 				if not hops.is_empty():
 					# Il mostro si ferma dove finiscono i rimbalzi: da lì parte la sua prossima mossa.
 					homes[forecast.monster] = hops[-1][2]
+				late_from = shot
+			elif big.effect == TechniqueData.Effect.STONES:
+				later = _stones.path(forecast.monster, points[0]).slice(strikes.size())
 				late_from = shot
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
 			for i: int in _strike_now.struck:
@@ -930,6 +933,16 @@ func _would_circle(move: TechniqueData, seconds: float) -> Array[Array]:
 			found = true
 			end = maxf(minf(float(stretch[0]) + links_config.settle_seconds, seconds), stretch[0])
 		strikes.append([who, (stretch[1] as Vector2).lerp(stretch[2], LaunchForecast.AIMED_SHARE)])
+	return strikes
+
+
+# Chi travolgono i sassi di No Stone Unturned prima che la mossa si chiuda (rolls = HordeStones.path).
+func _would_roll(rolls: Array[Array], seconds: float) -> Array[Array]:
+	var strikes: Array[Array] = []
+	for hit: Array in rolls:
+		if hit[1] > maxf(seconds, rolls[0][1]):
+			break
+		strikes.append([_one(hit[0]), hit[2]])
 	return strikes
 
 

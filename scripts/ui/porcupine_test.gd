@@ -8,7 +8,7 @@ extends GroupSixLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "spillo", "aculei", "punture", "pins", "saetta", "contropiede", "infilzati", "fulmini", "mira", "cresce"]
-const MY_COUNT: int = 43
+const MY_COUNT: int = 44
 const FIRST: String = "signatures/pins_and_needles"
 const LAST: String = "signatures/bolt_from_the_blue"
 
@@ -61,6 +61,7 @@ func _test_spillo() -> void:
 	await _frames(40)
 	_check(_quills_of(elite) == 2, "poi un altro", _quills_of(elite))
 	await _clear()
+	_weightless()
 
 
 func _test_aculei() -> void:
