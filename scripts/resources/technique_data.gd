@@ -1398,9 +1398,9 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var dark_wake_seconds: float = 0.0
 @export var dark_wake_width: float = 1.0
 ## Hook, Line and Sinker: per tanti secondi un filo va anche al nemico preso, che guarda solo l'esca; quando cade
-## il filo salta al più grosso entro hook_reach.
-@export var hook_seconds: float = 0.0
-@export var hook_reach: float = 0.0
+## il filo salta al più grosso entro wire_reach.
+@export var wire_seconds: float = 0.0
+@export var wire_reach: float = 0.0
 ## Bigger Fish to Fry: i fili frustano verso il bersaglio e gli portano vicino chi trovano; per ognuno il morso fa
 ## tanto di più, e se il bersaglio cade ne morde uno più grosso, entro tanto, una volta sola.
 @export var wire_bonus: float = 0.0

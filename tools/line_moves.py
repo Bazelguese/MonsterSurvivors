@@ -212,7 +212,7 @@ MOVES = {
         shape=NO_AIM, radius=60.0, hit_radius=2.4, damage=15.0, cooldown=14.0, again_share=0.5, pull_speed=7.0, duration=1.5,
         gauge_needs=1, gauge_text="", effect="STORM")),
     "hook_line_and_sinker": ("Hook, Line and Sinker", "lightning", "anchor", dict(
-        shape=CIRCLE, attack_range=12.0, radius=0.8, damage=6.0, cooldown=10.0, single_target=True, charge_seconds=6.0, hook_seconds=6.0, hook_reach=6.0,
+        shape=CIRCLE, attack_range=12.0, radius=0.8, damage=6.0, cooldown=10.0, single_target=True, charge_seconds=6.0, wire_seconds=6.0, wire_reach=6.0,
         effect="DAMAGE")),
     "bigger_fish_to_fry": ("Bigger Fish to Fry", "lightning", "closer", dict(
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=12.0, radius=0.8, damage=26.0, cooldown=13.0, single_target=True, wire_bonus=0.35, next_bite_reach=8.0,
