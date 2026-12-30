@@ -189,4 +189,4 @@ def clips(r, strands, bones, picture, arcs):
         bring(t, bones, "sky", high.names[-1], (15, 143))
         place, _ = placer(t, bones, len(t["body.giro"]))
         t["sky.giro"] = 126.0 - np.degrees(place("body")[0])
-    return stride(made, cammina=66.0, corre=175.0, galoppa=300.0)
+    return stride(made, cammina=66.0, corre=175.0, galoppa=430.0)

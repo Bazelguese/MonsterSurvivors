@@ -20,7 +20,7 @@ TIDY = True
 LIGHT, MID, SHADE, UNDER, SHINE = (206, 208, 211), (131, 131, 132), (112, 116, 134), (92, 94, 104), (240, 240, 242)
 SKIN, SKIN_LIGHT, GUM = (35, 29, 34), (51, 52, 63), (92, 66, 82)
 TONGUE, TONGUE_DARK, TONGUE_LIGHT = (196, 62, 88), (112, 38, 62), (212, 108, 136)
-ROLES = {**rig_moves.ROLES, "hit": "raschia", "gallop": "carica"}
+ROLES = {**rig_moves.ROLES, "hit": "raschia", "gallop": "carica", "prowl": "incede"}
 
 BONES = [
     ("body", None, (150, 248), (150, 215)),

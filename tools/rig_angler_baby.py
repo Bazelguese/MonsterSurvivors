@@ -157,4 +157,4 @@ def clips(r, rod, bones, picture):
     for clip in made.values():
         clip["tracks"]["bolt.giro"] = np.full(len(clip["tracks"]["bolt.lungo"]), -90.0)      # disegnata coricata in cima al foglio: di suo esce dalla goccia
         bring(clip["tracks"], bones, "bolt", "rod9", (65, 60))
-    return stride(made, cammina=62.0, corre=165.0, galoppa=285.0)
+    return stride(made, cammina=62.0, corre=165.0, galoppa=560.0)

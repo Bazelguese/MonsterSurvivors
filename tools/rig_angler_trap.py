@@ -197,4 +197,4 @@ def clips(r, strands, bones, picture, wires, tips, links):
         spots = [at_point(strands[k].names[-1], tips[k]) for k in ("a", "c")]
         pin(t, place, tree, "bolt", at_point("head", (66, 204)) if root == "mouth" else sum(spots) / 2 + np.array([0.0, -14.0]))
         t["bolt.giro"] = aim - np.degrees(place("body")[0])
-    return stride(made, cammina=60.0, corre=165.0, galoppa=290.0)
+    return stride(made, cammina=60.0, corre=165.0, galoppa=330.0)
