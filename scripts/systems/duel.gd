@@ -3092,6 +3092,8 @@ func _hurt_target(hit: int, i: int, damage: int) -> void:
 	# Messa a terra: ne prende una parte uguale ognuno.
 	var others: PackedInt32Array = _kin.splits(i) if damage > 0 else PackedInt32Array()
 	var part: int = roundi(damage / float(others.size() + 1))
+	if not others.is_empty():
+		_kin.tell_split()
 	damage = _passives.shared_pain(i, part, stands)
 	hit_resolved.emit(hit, Defense.TAKEN, damage)
 	_drain(i, damage, stands)

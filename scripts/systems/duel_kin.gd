@@ -44,6 +44,7 @@ var _ward: DuelFighter
 var _sat: bool = false
 ## Messa a terra: questo attacco si divide fra i mostri in piedi.
 var _grounded: bool = false
+var _split_told: bool = false
 ## Gli elementi a cui il boss non resiste più, e quanti ne ha tolti ognuno.
 var bare: Array[TypeData] = []
 var _strips: Dictionary[DuelFighter, int] = {}
@@ -376,6 +377,13 @@ func splits(i: int) -> PackedInt32Array:
 	return out
 
 
+## Il colpo si è diviso: si dice una volta per attacco.
+func tell_split() -> void:
+	if not _split_told and _passives.find(Effect.EARTHED) >= 0:
+		_split_told = true
+		_passives._tell(_passives.find(Effect.EARTHED), "diviso fra tutti")
+
+
 # --- Le scaglie del chitone ---------------------------------------------------
 
 ## Il boss non resiste più a questo elemento.
@@ -429,6 +437,7 @@ func attack_begins() -> void:
 	_cloud_now = 0.0
 	_ward = null
 	_grounded = false
+	_split_told = false
 	if duel._special_now:
 		return
 	var needy: int = _neediest()

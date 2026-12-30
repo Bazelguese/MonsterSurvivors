@@ -434,6 +434,7 @@ func _check_ground() -> void:
 	_four("rana_pescatrice", [HOOK], Effect.EARTHED)
 	var flurry: Array = _toll(2, 0, 20, 3)
 	_check(flurry[0] == flurry[1] and flurry[0][1] == flurry[0][2], "una raffica intera si divide (%s)" % [flurry])
+	_same(_worked(Effect.EARTHED), 1, "e si dice una volta sola")
 	# Solo il primo attacco del turno.
 	_four("rana_pescatrice", [HOOK], Effect.EARTHED)
 	_one_attack(null, 1, 60)

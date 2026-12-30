@@ -657,7 +657,7 @@ func _check_kin() -> void:
 			await _settle()
 			_reads("%s: il figlio in spalla" % who, "figlio in spalla", "squad")
 			_apart("squad", who)
-			for text: String in ["mettono radici", "lascia una nuvola nera", "torna nel suo buco", "una scaglia in meno", "il boss resta carico", "corto circuito", "lo prende il figlio"]:
+			for text: String in ["mettono radici", "lascia una nuvola nera", "torna nel suo buco", "una scaglia in meno", "il boss resta carico", "corto circuito", "lo prende il figlio", "diviso fra tutti"]:
 				_duel._passives._tell(0, text)
 				await _settle(8)
 				for box: Rect2 in _hud.popup_rects():
