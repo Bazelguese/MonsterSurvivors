@@ -235,6 +235,16 @@ signal works_dropped(monster: int)
 signal castle_raised(monster: int, at: Vector2, radius: float)
 signal castle_razed(monster: int)
 signal castles_told(castles: Array[Array])
+## Il ratto canguro monster: com'è adesso, e quando non può più saltare; la fila che comincia da from (coi rimbalzi kept
+## che aveva già), che si allunga, che finisce subito perché lancia una mossa, o che aspetta il gran salto; chi per aria fa
+## andare a vuoto i colpi degli élite (Mai dove pensi).
+signal jumper_tended(monster: int, jumper: HordeHopper.Jumper)
+signal jumper_dropped(monster: int)
+signal row_wanted(monster: int, from: Vector2, reach: float, kept: int)
+signal row_stretched(monster: int, more: int)
+signal row_cut(monster: int, at: Vector2)
+signal row_lifted(monster: int)
+signal dodgers_told(monsters: PackedInt32Array)
 ## Quello che la mossa che sta per partire porta per le passive dei compagni (HordeRiders).
 signal rider_lent(technique: TechniqueData, rider: HordeRiders.Rider)
 ## La rana monster è in at, con tanti punti di calma; burst = quale raffica è questa. E quando non serve più (HordeCalm).
@@ -826,6 +836,7 @@ var _pouch: SquadPouch = SquadPouch.new(self)
 var _bell: SquadBell = SquadBell.new(self)
 var _tide: SquadTide = SquadTide.new(self)
 var _castle: SquadCastle = SquadCastle.new(self)
+var _hopper: SquadHopper = SquadHopper.new(self)
 ## Quello che c'è da vedere dell'undicesimo gruppo.
 var sights: SquadSights = SquadSights.new()
 var _signs: SignView
@@ -1377,6 +1388,7 @@ func _setup() -> void:
 	_bell.reset()
 	_tide.reset()
 	_castle.reset()
+	_hopper.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1441,6 +1453,7 @@ func _process(delta: float) -> void:
 	_bell.advance(sim_delta)
 	_tide.advance(sim_delta)
 	_castle.advance(sim_delta)
+	_hopper.advance(sim_delta)
 	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
@@ -1533,6 +1546,11 @@ func _process(delta: float) -> void:
 			_hold_position[i] = _fear.place_of(i)
 			_leap_lift[i] = _fear.lift_of(i)
 			_offsets[i] = _hold_position[i] - _tamer_pos
+		elif _hopper.is_up(i):
+			# Testa per testa: lo porta l'orda. Con una mossa in coda resta sospeso lì.
+			_hold_position[i] = _hopper.place_of(i)
+			_leap_lift[i] = _hopper.lift_of(i)
+			_offsets[i] = _hold_position[i] - _tamer_pos
 		elif _sprint.is_chasing(i):
 			# Hot Pursuit: lo porta l'orda, attorno alla sua preda.
 			_hold_position[i] = _sprint.place_of(i)
@@ -1583,6 +1601,7 @@ func _process(delta: float) -> void:
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
 					_inborn.landed(i)
+					_hopper.landed(i)
 					_charges.landed(i)
 			elif _surface_left[i] > 0.0:
 				# Fermo ancora un momento (Trivella, In formazione).
@@ -1797,7 +1816,7 @@ func _free_place(p: Vector2, floats: bool) -> Vector2:
 # Se il mostro i è in aria o sotto terra per una mossa (o torna dal domatore con
 # Riposte), o nel balzo di chi sta seduto: gli ostacoli li passa.
 func _is_carried(i: int) -> bool:
-	return _sit_leap[i] == 1 or _fear.is_flying(i) or _sprint.is_chasing(i) or _plates.is_rolling(i) or (_dashing[i] == 1 and _carried_dash[i] == 1)
+	return _sit_leap[i] == 1 or _hopper.is_up(i) or _fear.is_flying(i) or _sprint.is_chasing(i) or _plates.is_rolling(i) or (_dashing[i] == 1 and _carried_dash[i] == 1)
 
 
 # Dove si vede il mostro i in questo fotogramma: va verso il suo posto da dov'era,
@@ -3736,6 +3755,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_bell.reset(monster)
 	_tide.reset(monster)
 	_castle.reset(monster)
+	_hopper.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4385,6 +4405,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		return
 	# In formazione: la passiva torna pronta col tempo di gioco.
 	_passive_timer[i] = maxf(_passive_timer[i] - sim_delta, 0.0)
+	if _hopper.is_busy(i):
+		return
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		if _obstacle_leap[i] == 0:
 			_update_trail(i, data, origin)
@@ -4512,6 +4534,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if under.is_finite():
 				fired = true
 				aim = under - origin
+		MonsterData.BaseAttack.HOP:
+			var head: Vector2 = _hopper.leap(i, origin, attack_range)
+			if head.is_finite():
+				fired = true
+				aim = head - origin
 		MonsterData.BaseAttack.PELLET:
 			var kneaded: Vector2 = _castle.pellet(i, data, origin, attack_range, area)
 			if kneaded.is_finite():
@@ -5401,7 +5428,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
-		for told: String in [_tide.note_for(monster, move, rising), _castle.note_for(monster, move, held_before), _streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null), _bell.note_for(monster, move)]:
+		for told: String in [_tide.note_for(monster, move, rising), _castle.note_for(monster, move, held_before), _hopper.note_for(monster, move, held_before), _streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null), _bell.note_for(monster, move)]:
 			if told != "":
 				forecast.note = _joined(forecast.note, told)
 		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
@@ -5624,6 +5651,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		technique.duration *= longer
 	var lit: Vector2 = SquadLight.worth(technique, technique.is_lit)
 	_tide.lend(monster, technique, origin, a)
+	_hopper.lend(monster, technique, origin)
 	var wider: float = _gauges.radius_factor(monster, technique) * lit.x * _bell.wider(monster, technique) * _tide.wider(monster, technique, technique.tide_rises)
 	if wider != 1.0:
 		if not burst_before.has("radius"):
@@ -8027,6 +8055,23 @@ func on_line_crossed(at: Vector2, pushed: bool) -> void:
 	SquadSights.note(sights.trips, [at, pushed])
 
 
+## Da collegare ai segnali dell'orda sul ratto canguro.
+func on_row_started(monster: int, toward: Vector2) -> void:
+	_hopper.started(monster, toward)
+
+
+func on_row_moved(monster: int, at: Vector2, lift: float) -> void:
+	_hopper.moved(monster, at, lift)
+
+
+func on_row_hopped(monster: int, hops: int, at: Vector2, lift: float, mate: int) -> void:
+	_hopper.hopped(monster, hops, at, lift, mate)
+
+
+func on_row_ended(monster: int, at: Vector2, radius: float) -> void:
+	_hopper.ended(monster, at, radius)
+
+
 ## Da collegare al segnale sand_lines_changed del combattimento.
 func on_sand_lines_changed(lines: Array[SandLine]) -> void:
 	sights.sand_lines = lines
@@ -8301,8 +8346,9 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps
 
 
 ## Da collegare ai segnali degli attacchi degli élite (Un occhio di guardia).
-func on_elite_attack_telegraphed(attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
+func on_elite_attack_telegraphed(attack: int, elite: int, _technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, seconds: float) -> void:
 	_eyes.loading(attack, elite)
+	_hopper.elite_loads(shape, a, b, size, seconds)
 	if _eyes.place_of(elite).is_finite():
 		_fear.elite_loads(_eyes.place_of(elite))
 

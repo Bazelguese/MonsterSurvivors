@@ -79,6 +79,12 @@ static func _tides_and_castles(technique: TechniqueData) -> PackedStringArray:
 		parts.append("una riga lunga %s per %s s: chi la passa perde l'equilibrio, chi ci viene spinto va a terra. Un élite che la passa rallenta" % [_number(technique.radius * 2.0), _number(technique.duration)])
 	if technique.throws_castle:
 		parts.append("chi è sotto perde l'equilibrio, e dove cade resta in piedi il primo piano. Senza castello vale il %d%%" % roundi(technique.sand_missing * 100.0))
+	if technique.dazzle_elite_every > 0.0:
+		parts.append("un élite sbaglia il prossimo attacco, una volta ogni %s s" % _number(technique.dazzle_elite_every))
+	if technique.restarts_row:
+		parts.append("dove cade la fila di rimbalzi riparte, e quelli che aveva non si perdono")
+	elif technique.keeps_row:
+		parts.append("per aria non lo fa atterrare: la fila va avanti di altre %d teste" % technique.row_more)
 	return parts
 
 
@@ -317,7 +323,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.plants_quills > 0:
 		parts.append("pianta %d acule%s a testa" % [technique.plants_quills, "o" if technique.plants_quills == 1 else "i"])
 	if technique.dazzle_seconds > 0.0:
-		parts.append("abbaglia per %s s (gli élite %s s): vagano a caso e non attaccano; a luce accesa il cerchio è più largo" % [_number(technique.dazzle_seconds), _number(technique.dazzle_elite_seconds)])
+		parts.append("abbaglia per %s s (gli élite %s s): vagano a caso e non attaccano%s" % [_number(technique.dazzle_seconds), _number(technique.dazzle_elite_seconds), "; a luce accesa il cerchio è più largo" if technique.lit_area > 1.0 else ""])
 	if technique.swell_seconds > 0.0:
 		parts.append("si gonfia al massimo per %s s; più era sgonfio, più spinge" % _number(technique.swell_seconds))
 	if technique.resisted_bonus > 0.0:

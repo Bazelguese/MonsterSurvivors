@@ -1324,10 +1324,10 @@ LINES = {
         role="Salta sulle teste dei nemici: finché ne trova una, non tocca terra",
         pitch="ogni rimbalzo picchia più forte del primo, e quando atterra è una sventagliata di sabbia; più la folla è fitta, più va avanti.",
         zone="FIELD",
-        own=dict(radius=0.45, move_speed=15.0, base_attack_kind="HOP", base_damage=5.0, base_attack_interval=1.0, base_attack_range=7.0, base_attack_radius=0.5,
+        own=dict(radius=0.45, move_speed=15.0, base_attack_kind="HOP", base_damage=5.0, base_attack_interval=0.45, base_attack_range=7.0, base_attack_radius=0.5,
                  walk_stop_distance=4.0,
                  power=4, attack_speed=4, cooldown=2, area=2, reach=1, movement=5, life=2, defense=3, magic_defense=3, growth_main_a=1, growth_main_b=5),
-        gauge=dict(display_name="Rimbalzi", unit="rimbalzo", fill="HOPS", maximums=(6, 9, 12), reach=4.0, weight_damage=0.1, hold_seconds=2.0, radius=1.2, radius_each=0.16, long_row=12),
+        gauge=dict(display_name="Rimbalzi", unit="rimbalzo", fill="HOPS", maximums=(6, 9, 12), reach=4.0, weight_damage=0.1, hold_seconds=2.0, radius=1.2, radius_each=0.16, long_row=12, strays_most=18.0),
         attack_sheet="head_stomp",
         stages=[
             dict(name="Scattino", face=(0, 136, 102, 102), size=1.1, saddle=(0.50, 0.57), behavior="WALK_TO_HORDE",

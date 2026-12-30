@@ -249,7 +249,7 @@ func struck(i: int, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
 	if move.fool_seconds > 0.0:
 		_fool(i, attack.source, (move.fool_elite_seconds if _horde._elite_id[i] >= 0 else move.fool_seconds) * move.affinity_time, true)
-	if move.dazzle_seconds > 0.0:
+	if move.dazzle_seconds > 0.0 and (move.dazzle_elite_every <= 0.0 or _horde._elite_id[i] < 0 or _horde._hopper.blinds(i, move)):
 		_dazzle(i, attack.source, (move.dazzle_elite_seconds if _horde._elite_id[i] >= 0 else move.dazzle_seconds) * move.affinity_time, move.is_lit)
 
 

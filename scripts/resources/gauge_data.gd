@@ -180,6 +180,8 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 ## HOPS: quanto si allarga la sventagliata per ogni rimbalzo, e quanto è lunga una fila che conta per l'obiettivo.
 @export var radius_each: float = 0.0
 @export var long_row: int = 0
+## HOPS: più lontano di così dal domatore non sceglie teste, se non per tornare verso di lui (0 = dovunque).
+@export var strays_most: float = 0.0
 ## PEARL: quanti nemici solleva per ogni carica.
 @export var lift_each: int = 0
 

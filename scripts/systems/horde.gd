@@ -201,6 +201,13 @@ signal castle_worn(monster: int)
 signal castle_fed(monster: int)
 signal statue_seen(monster: int, at: Vector2)
 signal line_crossed(at: Vector2, pushed: bool)
+## La fila di rimbalzi del ratto canguro monster: comincia, dov'è, un'altra testa (mate = quella di un compagno, -1 no),
+## finisce con la sabbia larga radius. E l'élite con la sabbia negli occhi, che sbaglia il prossimo attacco.
+signal row_started(monster: int, toward: Vector2)
+signal row_moved(monster: int, at: Vector2, lift: float)
+signal row_hopped(monster: int, hops: int, at: Vector2, lift: float, mate: int)
+signal row_ended(monster: int, at: Vector2, radius: float)
+signal elite_blinded(elite: int)
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -656,6 +663,7 @@ var _ties: HordeTies  # i nemici legati dalla planaria
 var _pouch: HordePouch  # gli stati in gola alla fregata
 var _bell: HordeBell  # la campana del ragno palombaro
 var _tides: HordeTide  # la marea della megattera
+var _hopper: HordeHopper  # i rimbalzi del ratto canguro
 var _castles: HordeCastle  # il castello del granchio, e le righe nella sabbia
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
@@ -1154,6 +1162,7 @@ func _ready() -> void:
 	_bell = HordeBell.new(self, slots)
 	_tides = HordeTide.new(self)
 	_castles = HordeCastle.new(self)
+	_hopper = HordeHopper.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1470,6 +1479,7 @@ func _process(delta: float) -> void:
 	_bell.advance(delta * _sim_speed)
 	_tides.advance(delta * _sim_speed)
 	_castles.advance(delta * _sim_speed)
+	_hopper.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -2607,6 +2617,35 @@ func on_works_dropped(monster: int) -> void:
 
 func on_sand_lines_changed(lines: Array[SandLine]) -> void:
 	_castles.laid(lines)
+
+
+## Da collegare ai segnali della squadra e degli élite sul ratto canguro.
+func on_jumper_tended(monster: int, jumper: HordeHopper.Jumper) -> void:
+	_hopper.tended(monster, jumper)
+
+
+func on_jumper_dropped(monster: int) -> void:
+	_hopper.dropped(monster)
+
+
+func on_row_wanted(monster: int, from: Vector2, reach: float, kept: int) -> void:
+	_hopper.start(monster, from, reach, kept)
+
+
+func on_row_stretched(monster: int, more: int) -> void:
+	_hopper.stretched(monster, more)
+
+
+func on_row_cut(monster: int, at: Vector2) -> void:
+	_hopper.cut(monster, at)
+
+
+func on_row_lifted(monster: int) -> void:
+	_hopper.lifted(monster)
+
+
+func on_blow_dodged(monster: int, elite: int) -> void:
+	_hopper.dodged(monster, elite)
 
 
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.

@@ -23,6 +23,13 @@ var gazes: Array[Array] = []
 var sand_lines: Array[SandLine] = []
 var trips: Array[Array] = []
 
+## La fila di ogni ratto: chi → quanti rimbalzi ha fatto finora (il numero sopra di lui). Le teste su cui è appena
+## rimbalzato: [chi, dove, quanto in alto]; le sventagliate di sabbia: [dove, quanto larghe]; Tamburo: [chi, dove].
+var rows: Dictionary[int, int] = {}
+var hops: Array[Array] = []
+var sprays: Array[Array] = []
+var drums: Array[Array] = []
+
 
 ## Aggiunge a list una cosa appena successa.
 static func note(list: Array[Array], what: Array) -> void:
