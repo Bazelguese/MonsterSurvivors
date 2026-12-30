@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Esce diverso"
-description = "Chi entra dalla riserva ha la prima mossa che non sente le resistenze, e rompe l'armatura."
+description = "Chi entra dalla riserva ha la prima mossa senza resistenze, e rompe l'armatura."
 duel_text = "chi entra ha la prima mossa che non sente le resistenze, e rompe l'armatura del boss."
 effect = 108
 seconds = 5.0

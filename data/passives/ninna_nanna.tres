@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Ninna nanna"
-description = "Con la calma da 3 in su, chi è rallentato vicino a lei si addormenta. Una volta per nemico."
+description = "Con 3 di calma, chi è rallentato vicino a lei si addormenta. Una volta a testa."
 duel_text = "se il boss è rallentato e lei ha 5 tacche, si appisola e perde un attacco. Costa 3 tacche."
 effect = 100
 count = 3

@@ -106,7 +106,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.BONES:
 			parts.append("per %s s ogni osso ferma un colpo intero: %d al domatore, poi uno a testa ai mostri più feriti; intanto lui non ne ha" % [_number(technique.duration), technique.bones_tamer])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.COCOONED:
-			parts.append("apre tutti i bozzoli (almeno uno): da chi cade esce una farfalla che per %s s taglia chi è vicino (%d%% del danno)" % [_number(technique.butterfly_seconds), roundi(technique.butterfly_share * 100.0)])
+			parts.append("apre ogni bozzolo: da chi cade esce una farfalla che taglia i vicini per %s s (%d%% del danno)" % [_number(technique.butterfly_seconds), roundi(technique.butterfly_share * 100.0)])
 		TechniqueData.Effect.RALLY:
 			parts.append("scegli tu la preda: per %s s tutti le corrono addosso, attaccano il %d%% più in fretta e l'odore vale x%s" % [_number(technique.duration), roundi(technique.rally_haste * 100.0), _number(technique.rally_worth)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.NEAR_CASTER:
@@ -148,7 +148,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.petrifies:
 				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
 			elif technique.whirl_speed > 0.0:
-				parts.append("per %s s un vento attorno al domatore trascina e ferisce ogni %s s, e rallenta gli élite" % [_number(technique.duration), _number(technique.stings_every)])
+				parts.append("per %s s un vento attorno al domatore trascina e ferisce ogni %s s (élite: solo lenti)" % [_number(technique.duration), _number(technique.stings_every)])
 			elif technique.graft_seconds > 0.0:
 				parts.append("per %s s un ciuffo morde chi è più vicino al domatore, ogni %s s" % [_number(technique.duration), _number(technique.stings_every)])
 				if technique.helps_ally():
@@ -226,13 +226,13 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.step_forward > 0.0:
 		parts.append("il mostro avanza")
 	if technique.full_readies:
-		parts.append("a calma piena una mossa a testa è subito pronta")
+		parts.append("a calma piena, una mossa pronta a testa")
 	if technique.tired_most > 0.0:
-		parts.append("danno da x%s col fiato pieno a x%s da sfinito, e allora larga x%s; poi il fiato torna quasi tutto (%d%%)" % [_number(technique.tired_least), _number(technique.tired_most), _number(1.0 + technique.tired_area), roundi(technique.refills_to * 100.0)])
+		parts.append("danno da x%s col fiato pieno a x%s da sfinito, e allora larga x%s; poi il fiato torna quasi tutto" % [_number(technique.tired_least), _number(technique.tired_most), _number(1.0 + technique.tired_area)])
 	if technique.marks_trophy:
 		parts.append("un élite che cade ancora corrotto vale due trofei")
 	if technique.wraps:
-		parts.append("chiude chi prende in un bozzolo per 6 s: fermo, e spinto rotola. Gli élite rallentano e basta")
+		parts.append("chiude chi prende in un bozzolo per 6 s: fermo, e spinto rotola (élite: solo lenti)")
 	if technique.seeks_prey:
 		parts.append("si butta sulla preda, fino a %s" % _number(technique.attack_range))
 		if technique.prey_head_start > 0:

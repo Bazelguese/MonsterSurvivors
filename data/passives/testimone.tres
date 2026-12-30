@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Testimone"
-description = "Uscendo passa a chi entra potenziamenti e scudo. E chi entra attacca più in fretta, quanto il fiato."
+description = "Uscendo passa a chi entra potenziamenti e scudo, e lo fa attaccare più in fretta."
 duel_text = "chi entra tiene potenziamenti e scudo. Se aveva almeno 3 tacche, il cambio non costa un'azione."
 effect = 98
 multiplier = 1.5

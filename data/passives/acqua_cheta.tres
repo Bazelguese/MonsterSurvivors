@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Acqua cheta"
-description = "Con la calma al massimo le reazioni non consumano il segno d'Acqua. Una volta per nemico a raffica."
+description = "A calma piena le reazioni non consumano il segno d'Acqua. Una volta a testa per raffica."
 duel_text = "con 5 tacche, la prima reazione del giro col segno d'Acqua non lo consuma."
 effect = 101

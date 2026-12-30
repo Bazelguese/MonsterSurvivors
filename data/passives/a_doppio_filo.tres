@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "A doppio filo"
-description = "Se un bozzolo prende uno stato, lo prendono anche i bozzoli accanto. Una volta per stato."
+description = "Lo stato preso da un bozzolo passa a quelli accanto. Una volta per stato."
 duel_text = "uno stato messo da un compagno consuma un filo, e dura un giro in più."
 effect = 107
 radius = 2.2
