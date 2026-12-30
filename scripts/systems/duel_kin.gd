@@ -526,7 +526,7 @@ func waiting() -> PackedStringArray:
 	if _snag != null:
 		out.append("esca: chi lo colpisce fa scattare una scossa")
 	if _socket != null and _slot_of(_socket) >= 0:
-		out.append("presa di corrente: la prossima mossa lo lascia carico")
+		out.append("presa di corrente: la prossima mossa lo carica")
 	if _cloud > 0.0:
 		out.append("nuvola nera: il primo attacco −%d%%" % roundi(_cloud * 100.0))
 	return out
