@@ -873,9 +873,11 @@ def bell(name):
 DOME = 96
 
 
-def bell_dome(pose, full):
+def bell_dome(pose, full, low):
+    # Una campana larga e' bassa: alta in proporzione coprirebbe mezza battaglia.
+    tall, body = (32, 0.3 if full else 0.13) if low else (52, 0.42 if full else 0.2)
     f = Frame(DOME, DOME, (DOME // 2, 58))
-    dome(f, 0, 0, 44 + 1.5 * full, 52 + 2 * full, 1.0, 0.05 * math.sin(math.tau * pose / 3), math.tau * pose / 24, 0.42 if full else 0.2, 5, 0.7)
+    dome(f, 0, 0, 44 + 1.5 * full, tall + 2 * full, 1.0, 0.05 * math.sin(math.tau * pose / 3), math.tau * pose / 24, body, 7 if low else 5, 0.7)
     ramp = np.array([[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES["water"]])
     out = np.zeros((DOME, DOME, 4), np.uint8)
     out[..., :3] = ramp[np.minimum(f.step + (1 if full else 0), 7)]
@@ -886,7 +888,7 @@ def bell_dome(pose, full):
 RIG = Path(__file__).resolve().parent.parent / "art/rig"
 for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS]),
                     ("bouts", [bout(n) for n in BOUTS]), ("kin", [kin(n) for n in KIN]), ("bells", [bell(n) for n in BELLS]),
-                    ("bell_dome", [bell_dome(pose, full) for full in (False, True) for pose in range(3)])):
+                    ("bell_dome", [bell_dome(pose, full, low) for low in (False, True) for full in (False, True) for pose in range(3)])):
     sheet = np.concatenate(tiles, 1)
     Image.fromarray(sheet).save(RIG / f"{name}.png")
     print(f"scritto art/rig/{name}.png", sheet.shape)

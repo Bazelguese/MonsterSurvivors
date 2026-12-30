@@ -45,11 +45,14 @@ const WAVE_SECONDS: float = 0.5
 
 ## La campana: il disegno è largo 96 pixel e lei 88, alta 52, vista
 ## dall'alto come dalla partita; il centro del suo cerchio è a 58 dall'alto.
-const DOME_KINDS: int = 6
+const DOME_KINDS: int = 12
 const DOME_PIXELS: float = 96.0
 const DOME_HALF: float = 44.0
 const DOME_FOOT: float = 58.0
 const DOME_TALL: float = 52.0
+## Una campana più larga di così usa il disegno basso: alta in proporzione coprirebbe mezza battaglia.
+const DOME_WIDE: float = 2.3
+const DOME_LOW_TALL: float = 32.0
 ## Quanto sta avanti verso chi guarda, in raggi: se no l'orlo davanti finirebbe sotto terra.
 const DOME_NEAR: float = 0.85
 const DOMES_MOST: int = 12
@@ -470,8 +473,8 @@ func _draw_bells() -> void:
 				on = false
 			_put_flat(at + spot, spot.orthogonal().normalized(), Vector2(step * 0.92, 0.26 if on else 0.13), Kind.ARC, 0.0, Color.WHITE if on else Color(0.3, 0.42, 0.62))
 		var swell: float = 1.0 + (0.035 * sin(_time * 9.0) if full else 0.012 * sin(_time * 2.4))
-		_put_dome(at, radius * swell, full, 1.0 - 0.02 * sin(_time * 2.4))
-		var top: float = DOME_TALL / DOME_HALF * radius
+		_put_dome(at, radius * swell, full, radius > DOME_WIDE, 1.0 - 0.02 * sin(_time * 2.4))
+		var top: float = (DOME_LOW_TALL if radius > DOME_WIDE else DOME_TALL) / DOME_HALF * radius
 		for k: int in most:
 			var share: float = 0.0 if most == 1 else (k / float(most - 1) - 0.5)
 			var aside: float = share * minf(most * BEAD_SIZE * 1.02, radius * 1.9)
@@ -491,13 +494,13 @@ func _eye(where: Vector3) -> Vector3:
 	return camera.global_position if camera != null else where + _facing.z * 20.0
 
 
-func _put_dome(at: Vector2, radius: float, full: bool, tall: float) -> void:
+func _put_dome(at: Vector2, radius: float, full: bool, low: bool, tall: float) -> void:
 	var slot: int = _domes.visible_instance_count
 	if slot >= DOMES_MOST:
 		return
 	var side: float = radius * DOME_PIXELS / DOME_HALF
 	var middle: float = (DOME_FOOT / DOME_PIXELS - 0.5) * side * tall
-	var pose: int = posmod(floori(_time * 5.0), 3) + (3 if full else 0)
+	var pose: int = posmod(floori(_time * 5.0), 3) + (3 if full else 0) + (6 if low else 0)
 	# Si avvicina lungo lo sguardo e si stringe di altrettanto: sullo schermo resta sul suo cerchio.
 	var where: Vector3 = TerrainData.ground(terrain, at, 0.06) + _facing.y * middle
 	var eye: Vector3 = _eye(where)

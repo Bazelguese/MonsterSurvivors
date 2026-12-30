@@ -279,7 +279,7 @@ def sway_at(wob):
 # ---------------------------------------------------------------------------
 
 class WaspStab(Effect):
-    """Stoccata: l'ago entra da dietro in basso, gli passa attraverso ed esce dall'altra parte con un punto di luce; poi si sfila, e il punto resta un attimo."""
+    """Stoccata: l'addome ce lo mette lei; l'ago entra, gli passa attraverso ed esce dall'altra parte con un punto di luce; poi si sfila, e il punto resta un attimo."""
 
     RADIUS = 0.6
     SIZE = (84, 56)
@@ -298,7 +298,7 @@ class WaspStab(Effect):
             for off in (-4, 4):
                 capsule(frame, reach - 34, y - 8 + off, reach - 20, y - 5 + off, 0.7, 6)
         if back < 1.0:
-            sting(frame, reach, y, a, 46, 3.6, 1.0 - clamp01((back - 0.7) / 0.3), -0.2, 4, 1 if 0.06 < t < 0.1 else 0)
+            sting(frame, reach, y, a, 46, 3.6, 1.0 - clamp01((back - 0.7) / 0.3), -0.2, 0, 1 if 0.06 < t < 0.1 else 0)
         u = t - 0.07
         if u > 0.0:
             # Il foro: un anello scuro stretto con la luce dentro.
@@ -412,17 +412,17 @@ class StraightToThePoint(Effect):
         x = frame.px
         if head - tail > 4:
             span = np.clip((x - tail) / max(head - tail, 1.0), 0.0, 1.0)
-            half = 4.2 * np.sin(np.pi * np.clip(0.06 + 0.5 * span, 0.0, 1.0)) * (1.0 - 0.6 * gone)
+            half = 5.6 * np.sin(np.pi * np.clip(0.06 + 0.5 * span, 0.0, 1.0)) * (1.0 - 0.6 * gone)
             inside = (x >= tail) & (x <= head)
             away = np.abs(frame.py)
             for share, step in ((1.0, 1), (0.72, 5), (0.36, 7)):
                 frame.fill(inside & (away <= half * share + 0.4), step, MAIN, 1.0 - gone ** 2)
         if t < self.RUN + 0.07:
             lit = 1.0 - clamp01((t - self.RUN) / 0.07)
-            # Le ali chiuse contro il corpo, lunghe e dritte dietro la punta.
+            # La punta: la vespa le corre dietro, qui c'e' solo quello che ha davanti.
+            sting(frame, head + 12, 0, 0.0, 78, 5.0, lit, 0.0, 0, 1)
             for side in (-1, 1):
-                wings(frame, head - 25, 0, 0.0, 46, 9.0, side, lit)
-            sting(frame, head + 12, 0, 0.0, 74, 7.4, lit, 0.0, 0, 1)
+                capsule(frame, head - 2, side * 8, head - 26, side * 13, 1.1, 6, MAIN, lit)
         if t > self.RUN - 0.02:
             pop(frame, length + 6, 0, t - self.RUN + 0.02, 15, 24.0, 0.1)
 
@@ -487,37 +487,43 @@ def through_bits():
 # ---------------------------------------------------------------------------
 
 class SoftHeadbutt(Effect):
-    """Testata molle: la testa arriva in fondo al collo, si spiaccica addosso sorridendo, e rimbalza indietro come una molla."""
+    """Testata molle: la testa ce la mette lei; dove arriva, la carne si spiaccica in un cuscino solo che si gonfia, e tre onde molli escono dall'altra parte."""
 
-    RADIUS = 0.6
+    RADIUS = 0.75
     SIZE = (88, 68)
-    ORIGIN = (48, 52)
-    SECONDS = 0.44
+    ORIGIN = (34, 50)
+    SECONDS = 0.4
     PREVIEW = "corruption"
+    BITE = 0.05
 
     def draw(self, frame):
-        t = self.t
-        go = clamp01(t / 0.09) ** 1.6
-        u = t - 0.09
-        back = ease_out(clamp01((u - 0.1) / 0.2))
-        gone = clamp01((t - 0.32) / 0.12)
-        flat = 0.34 * math.sin(math.pi * clamp01(u / 0.13)) if u > 0 else -0.16 * go
-        bob = 0.14 * math.sin(u * 38) * (1.0 - clamp01((u - 0.12) / 0.16)) if u > 0.12 else 0.0
-        x = -34 + 30 * go - 20 * back + 4 * max(flat, 0.0)
-        y = -16 - 7 * math.sin(math.pi * go) - 5 * math.sin(math.pi * clamp01(back))
-        neck = [(x + (-44 - x) * w, y + (2 - y) * w + 5 * math.sin(math.pi * w)) for w in (0.2, 0.36, 0.52, 0.68, 0.84, 1.0)]
-        if u > 0.0:
-            k = clamp01(u / 0.16)
-            for n in range(7):
-                a = -1.3 + 2.6 * n / 6
-                far = 8 + 12 * ease_out(k)
-                frame.disc(3 + math.cos(a) * far, -16 + math.sin(a) * far, 2.6 * (1.0 - k) + 0.3, 6 if n % 2 else 5, MAIN, 1.0 - k ** 2)
-        worm(frame, x, y, 11.0, 0.0, 0.0, 1.0 - gone, flat + bob, 0.9 * (1.0 - go) - 0.9 * max(flat, 0.0) * 2.2, neck)
-        pop(frame, 6, -16, u, 11, 20.0, 0.07)
+        u = self.t - self.BITE
+        if u < 0.0:
+            return
+        gone = clamp01((u - 0.1) / 0.14)
+        # Il cuscino: prima schiacciato contro di lui, poi torna tondo e trema.
+        flat = math.cos(u * 34) * math.exp(-u * 11)
+        wide, tall = 9.0 * (1.0 - 0.45 * flat), 13.0 * (1.0 + 0.3 * flat)
+        away = np.sqrt(((frame.px - 1) / wide) ** 2 + ((frame.py + 15) / tall) ** 2)
+        for share, step in ((1.0, 0), (0.88, 3), (0.66, 4)):
+            frame.fill(away <= share, step, MAIN, 1.0 - gone)
+        frame.disc(-2, -21 - 2 * flat, 2.4, 7, MAIN, 1.0 - gone)
+        # Le onde molli: parentesi una dietro l'altra, sempre piu' grandi.
+        for n in range(3):
+            v = u - 0.035 * n
+            if v <= 0.0:
+                continue
+            k = clamp01(v / 0.22)
+            far, open_ = 9 + 7 * n + 8 * ease_out(k), 0.85 - 0.1 * n
+            points = [(math.cos(a) * far, -15 + math.sin(a) * far * 1.15) for a in np.linspace(-open_, open_, 11)]
+            for grow, step in ((1.0, 0), (0.0, 5 if n else 6)):
+                for m, (p, q) in enumerate(zip(points, points[1:])):
+                    capsule(frame, *p, *q, (2.6 - 0.5 * n) * (1.0 - 0.6 * k) * math.sin(math.pi * (m + 1) / 11) + grow, step, MAIN, 1.0 - k ** 3)
+        pop(frame, 4, -15, u, 13, 22.0, 0.07)
 
 
 class SoftHeadbutt3D:
-    """Testata molle: testa e collo in piedi, qualche goccia di muco."""
+    """Testata molle: il cuscino in piedi, qualche goccia di muco."""
 
     RADIUS = SoftHeadbutt.RADIUS
     GROUND = None
@@ -526,7 +532,7 @@ class SoftHeadbutt3D:
     @staticmethod
     def particles():
         out = Emitter()
-        burst(out, Rng(10101), GRIT, 7, 14, (30, 80), (0.2, 0.4), delay=0.09, step=5)
+        burst(out, Rng(10101), GRIT, 7, 14, (30, 80), (0.2, 0.4), delay=SoftHeadbutt.BITE, step=5)
         return out
 
 
@@ -644,9 +650,9 @@ class OffWithHerHead3D:
 # ---------------------------------------------------------------------------
 
 class FrigateDive(Effect):
-    """Picchiata: il becco a uncino cala dall'alto con le ali chiuse, aggancia, e lei risale dall'altra parte lasciando una virgola di brace."""
+    """Picchiata: l'uccello e' lei; il disegno e' la strada del becco, una virgola di brace sola che cala, aggancia e risale dall'altra parte."""
 
-    RADIUS = 0.9
+    RADIUS = 1.45
     SIZE = (112, 84)
     ORIGIN = (54, 68)
     SECONDS = 0.42
@@ -668,15 +674,11 @@ class FrigateDive(Effect):
         for wide, step in ((5.4, 2), (3.8, 4), (1.7, 6)):
             for k, (p, q) in enumerate(zip(points, points[1:])):
                 capsule(frame, *p, *q, max(wide * math.sin(math.pi * (0.1 + 0.8 * k / 15)) * (1.0 - 0.4 * gone), 0.45), step, MAIN, 1.0 - gone)
-        if go < 1.0:
-            x, y = self._spot(head)
-            px, py = self._spot(head - 0.03)
-            frigate(frame, x - 6, y - 3, 17, 0.55 + 0.45 * abs(2 * go - 1), 1.0 - clamp01((go - 0.86) / 0.14), math.atan2(y - py, x - px) * 0.85, 0.0, False)
         pop(frame, 0, -12, t - self.BITE, 14, 26.0, 0.08)
 
 
 class FrigateDive3D:
-    """Picchiata: l'uccello e la virgola in piedi, poche scintille."""
+    """Picchiata: la virgola in piedi, poche scintille."""
 
     RADIUS = FrigateDive.RADIUS
     GROUND = None
@@ -692,7 +694,7 @@ class FrigateDive3D:
 
 
 class DaylightRobbery(Effect):
-    """Daylight Robbery: passa bassa e nera, con la gola aperta davanti; dietro di lei le scintille rubate si staccano da terra e la rincorrono in fila fin dentro il becco."""
+    """Daylight Robbery: passa bassa e nera (l'uccello e' lei), con la gola accesa davanti; dietro di lei le scintille rubate si staccano da terra e la rincorrono in fila fin dentro il becco."""
 
     RADIUS = 13.0
     WIDTH = 1.8
@@ -735,7 +737,11 @@ class DaylightRobbery(Effect):
             star(frame, chase, y, 5)
             frame.disc(chase, y, 2.6, 7)
         if t < self.RUN + 0.1:
-            frigate(frame, head - 2, -3, 15, math.sin(t * 24), 1.0 - clamp01((t - self.RUN) / 0.1), 0.0, 0.3)
+            # La gola aperta: un bagliore che le sta davanti e si gonfia a ogni cosa che inghiotte.
+            lit = 1.0 - clamp01((t - self.RUN) / 0.1)
+            swell = 1.0 + 0.22 * math.sin(t * 40)
+            for size, step in ((7.0, 1), (5.4, 4), (3.2, 6), (1.4, 7)):
+                frame.disc(head, 1, size * swell, step, MAIN, lit)
 
 
 def robbery_bits():
@@ -1174,17 +1180,21 @@ class JoinedAtTheHipHit(Hit):
                         q = w * k
                         points.append((sx + (ex - sx) * q, sy + (ey - sy) * q + (9 - 7 * squeeze) * math.sin(q * 8 - t * 12 + n * 2) * (1.0 - q)))
                     flesh(frame, points, 7.6 + 1.4 * squeeze, alpha, t + n, 0.5)
+                    # Le fasce scure: e' il corpo della planaria, non una corda.
+                    for j in range(2, len(points) - 1, 4):
+                        (px, py), (qx, qy) = points[j], points[j + 1]
+                        lx, ly = (qx - px), (qy - py)
+                        long = math.hypot(lx, ly) or 1.0
+                        capsule(frame, px - ly / long * 5, py + lx / long * 5, px + ly / long * 1.5, py - lx / long * 1.5, 1.5, 0, MAIN, alpha)
+                    # In punta la sua testa, che arriva ridendo e poi sparisce dietro la schiena.
+                    if u < 0.1:
+                        (px, py), (qx, qy) = points[-3], points[-1]
+                        worm(frame, qx, qy, 14.0 * (1.0 - clamp01((u - 0.02) / 0.08)), math.atan2(qy - py, qx - px), 0.7 if u < 0.0 else 0.2, alpha, 0.0, 0.4)
         if u > 0.16:
-            # Il nodo: una bolla di carne con tre dita che lo tengono.
-            r = 15 * ease_out(clamp01((u - 0.16) / 0.12)) * (1.0 + 0.2 * squeeze)
-            x, y = -10, self.HIP + 7
-            for k, off in enumerate((-0.75, 0.0, 0.75)):
-                px, py = x + r * (1.9 - 0.3 * abs(off)), y + off * r
-                for grow, step in ((1.3, 0), (0.0, 4 if k != 1 else 5)):
-                    capsule(frame, x, y + off * r * 0.8, px, py, r * 0.3 + grow, step, MAIN, alpha)
-            for grow, step in ((1.0, 0), (0.86, 3), (0.62, 4)):
-                frame.disc(x, y, r * grow, step, MAIN, alpha)
-            frame.disc(x - r * 0.3, y - r * 0.35, r * 0.24, 7, MAIN, alpha)
+            # In mezzo rispunta una testa sola: si appoggia al suo petto e non si stacca piu'.
+            r = 17 * ease_out(clamp01((u - 0.16) / 0.12)) * (1.0 + 0.12 * squeeze)
+            x, y = -10, self.HIP + 3
+            worm(frame, x, y, r, 0.1 + 0.12 * math.sin(t * 6), 0.0, alpha, -0.12 * squeeze, 0.15 * math.sin(t * 9))
         pop(frame, -30, self.HIP, u, 24, 44.0, 0.1)
         for late in self.BEATS:
             v = u - late
