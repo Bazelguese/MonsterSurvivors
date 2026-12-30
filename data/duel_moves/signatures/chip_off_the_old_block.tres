@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/chip_off_the_old_block_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
 [resource]
@@ -19,3 +20,6 @@ notch_hits = true
 notch_adds = true
 leaves_state = false
 attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.2, 0.34, 0.48, 0.62, 0.76)

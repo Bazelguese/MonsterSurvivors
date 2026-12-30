@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/scratch_the_surface_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
 [sub_resource type="Resource" id="iv_part_1"]
@@ -33,3 +34,5 @@ text = "Una leccata che non finisce più: armatura rotta, e gli toglie 2 scaglie
 note = "armatura rotta; +2 scaglie tolte"
 damage = 5.0
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 0
