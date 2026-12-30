@@ -76,6 +76,10 @@ extends Resource
 @export var halves_tamer_struck: bool = false
 ## Ogni volta che il boss va a terra (gipeto).
 @export var gain_boss_down: int = 0
+## A ogni attacco del boss che va su di lui, se alla fine è ancora in piedi (grillo). Con lost_down, se va a
+## terra le perde tutte.
+@export var gain_attacked: int = 0
+@export var lost_down: bool = false
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
@@ -92,6 +96,13 @@ extends Resource
 @export var holds_help: bool = false
 ## Danno per tacca all'inizio di ogni turno del boss.
 @export var tick_damage: float = 0.0
+## Le tacche sono bolle attaccate al boss (canocchia): all'inizio di ogni suo turno la più vecchia scoppia e
+## fa questo danno, con l'elemento che ha. Restano anche se chi le ha messe esce o va a terra.
+@export var pop_damage: float = 0.0
+## La testa finta (diavolo spinoso): il primo attacco normale di ogni turno del boss, su chiunque vada, fa
+## head_cut in meno e costa head_cost tacche. Se ne ha meno non scatta.
+@export var head_cut: float = 0.0
+@export var head_cost: int = 0
 ## Da queste tacche in su, dopo una mossa fa un attacco base gratis (0 = mai).
 @export var free_attack_from: int = 0
 ## A tacche piene si svuota e dà questo Focus (0 = non si svuota).

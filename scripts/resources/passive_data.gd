@@ -161,6 +161,8 @@ enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOL
 ## quantità, e quanti (colpi, tacche).
 @export var duel_amount: float = 0.0
 @export var duel_count: int = 0
+## Quante cose al massimo possono restare in campo (Polline).
+@export var duel_most: int = 0
 ## Lo stato comune in cui lascia il boss (Battistrada, Puntiglio).
 @export var duel_opening: DuelOpeningData
 

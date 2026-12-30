@@ -88,7 +88,7 @@ func in_sight(coming: bool = false) -> PackedInt32Array:
 	if flown > 0:
 		out.remove_at(flown)
 	for i: int in duel._setup.fighters.size():
-		if duel._wiles.shuns(i) and out.has(i + 1) and out.size() > 1:
+		if (duel._wiles.shuns(i) or duel._bouts.shuns(i)) and out.has(i + 1) and out.size() > 1:
 			out.remove_at(out.find(i + 1))
 	if duel._reactions.hides_tamer(coming) and out.size() > 1:
 		out.remove_at(0)

@@ -532,6 +532,7 @@ var _relics: DuelRelics
 var _passives: DuelPassives
 var _wiles: DuelWiles
 var _quartet: DuelQuartet
+var _bouts: DuelBouts
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -654,6 +655,7 @@ func start(setup: DuelSetup) -> void:
 	_passives = DuelPassives.new(self)
 	_wiles = DuelWiles.new(self)
 	_quartet = DuelQuartet.new(self)
+	_bouts = DuelBouts.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -670,6 +672,7 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(_emit_line)
 	_lines.changed.connect(func(fighter: int) -> void: _passives.turn_face(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _passives.shard_taken(fighter))
+	_lines.changed.connect(func(fighter: int) -> void: _bouts.line_changed(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
 	_lines.keeps_calm = func(fighter: int) -> bool: return _quartet.keeps_calm(fighter)
@@ -1423,6 +1426,7 @@ func rescue_fighter(fighter: int) -> void:
 ## Cambia: chi entra può agire subito, chi esce torna in riserva com'è.
 func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_quartet.leaving(fighter, by_order)
+	_bouts.leaving(fighter)
 	_acted_and_left = _acted_and_left or _acted[fighter] == 1
 	if _fighter_shield[fighter] == 1:
 		_fighter_shield[fighter] = 0
@@ -1446,6 +1450,7 @@ func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_class.entered(fighter)
 	_passives.entered(fighter)
 	_quartet.entered(fighter)
+	_bouts.entered(fighter)
 	_entering = fighter if _passives.entrance(fighter) > 0 else -1
 
 
@@ -1538,6 +1543,7 @@ func _next_at_start() -> void:
 		_passives.gather_ash()
 	_wiles.begin_round()
 	_quartet.begin_round()
+	_bouts.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1730,6 +1736,8 @@ func _offer() -> void:
 		costs.append(_choice_cost(fighter, choice))
 		damages.append(0 if data != null and data.delayed else (cast.damage if cast != null else _choice_damage(fighter, choice)))
 		var matchup: int = _matchup(element) if hits_boss else 0
+		if cast != null and not cast.elements.is_empty():
+			matchup = _bouts.best_matchup(cast.elements)
 		if hits_boss and data != null and _passives.breaches(_actor, data):
 			matchup = 1
 		matchups.append(maxi(matchup, 0) if (data != null and _moves.pierces_now(_actor, data)) or (choice == 0 and _fruits.pierces(_actor)) else matchup)
@@ -1782,6 +1790,7 @@ func _end_player_turn() -> void:
 	_passives.end_turn()
 	_wiles.end_turn()
 	_quartet.end_turn()
+	_bouts.end_turn()
 	_moves.clear_preparations()
 	_reactions.end_player_turn()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
@@ -2270,6 +2279,7 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 		_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
 	_passives.attack_begins()
 	_fruits.attack_begins()
+	_bouts.attack_begins()
 	_spared = false
 	_landed = false
 	if hidden:
@@ -2662,6 +2672,7 @@ func _fall_if_empty(i: int) -> void:
 	fighter_knocked_out.emit(i)
 	_passives.mate_fell(i)
 	_quartet.mate_fell(i)
+	_bouts.fell(i)
 	if not _fighter_down.has(0) and not _quartet.has_substitute():
 		_end(false)
 		return
@@ -2837,7 +2848,7 @@ func has_shield(target: int) -> bool:
 ## = mostro i), prima di scudi e barriere. share: la parte che passa dopo gli
 ## interventi.
 func hit_size(target: int, share: float) -> int:
-	share *= _blows.share()
+	share *= _blows.share() * _bouts.head_share()
 	var damage: float = _boss_dealt_multiplier() * (1.0 + config.rushed_damage_bonus if _ring_rush < 1.0 else 1.0)
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
@@ -3107,6 +3118,7 @@ func _drain(i: int, damage: int, stands: bool) -> void:
 	if damage > 0:
 		_passives.was_hurt(i)
 		_fruits.was_hurt(i)
+		_bouts.was_hurt(i)
 	_fall_if_empty(i)
 
 
@@ -3150,6 +3162,7 @@ func _attack_leaves() -> void:
 	_lines.attacked(standing(), _passives.hurt_now(), tamer, _blows.attacked())
 	_passives.settled(tamer or not _passives.hurt_now().is_empty())
 	_quartet.attack_over()
+	_bouts.attack_over()
 
 
 ## Chi è in piedi (1 = sì).
@@ -3203,6 +3216,7 @@ func _warn_special() -> void:
 		return
 	_special_warned = true
 	special_warned.emit(boss.special, true)
+	_bouts.boss_charged()
 
 
 # È andato a terra: l'attacco speciale è perso, e il conto riparte da qui.
@@ -3280,12 +3294,12 @@ func _next_target(only_look: bool) -> int:
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
 			# Chi sta lontano il boss lo nota di meno.
-			if _targetable(i) and i != flown and not _wiles.shuns(i) and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
+			if _targetable(i) and i != flown and not _wiles.shuns(i) and not _bouts.shuns(i) and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
 		return _passives.steps_in(best, only_look)
 	for i: int in _life.size():
-		if _targetable(i) and i != flown and not _wiles.shuns(i) and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
+		if _targetable(i) and i != flown and not _wiles.shuns(i) and not _bouts.shuns(i) and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
 			best = i
 	return _passives.steps_in(best, only_look)
 

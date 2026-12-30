@@ -933,7 +933,7 @@ LINES = {
         levels=[("body/hit_and_run", 5), ("fire/powder_keg", 8, 2)],
         late=[("body/chomp", 2), ("body/latch_on", 2), ("body/wing_buffet", 3), ("body/shriek", 3), ("fire/fan_the_flames", 3)],
         goals=[("fire/backdraft", "ELITE_RIVALS", 10, "élite battuti come rivali", {"stage": 3})],
-        duel=dict(display_name="vittorie", one_name="vittoria", starts_with=1, gain_boss_down=1, moves=[]),
+        duel=dict(display_name="vittorie", one_name="vittoria", starts_with=1, gain_boss_down=1, gain_attacked=1, lost_down=True, moves=[]),
         enemies=("Grillo corrotto", ["fire/flare", "body/chomp"]),
         eyes=[[(0.400, 0.565, 0.075), (0.165, 0.552, 0.040)], [(0.285, 0.490, 0.044), (0.130, 0.482, 0.028)], [(0.264, 0.470, 0.036), (0.145, 0.470, 0.020)]],
     ),
@@ -962,7 +962,7 @@ LINES = {
         levels=[("body/evil_eye", 4), ("water/bubble_guard", 5)],
         late=[("water/sea_spray", 2), ("body/backlash", 2), ("water/flash_flood", 2), ("water/rogue_wave", 3)],
         goals=[("water/downpour", "BUBBLES_AT_ONCE", 30, "bolle scoppiate insieme", {"stage": 3})],
-        duel=dict(display_name="bolle", one_name="bolla", moves=[("signatures/punch_drunk", 2)]),
+        duel=dict(display_name="bolle", one_name="bolla", gain_acting=1, pop_damage=9.0, moves=[("signatures/punch_drunk", 2)]),
         enemies=("Canocchia corrotta", ["water/water_jet", "body/flurry"]),
         eyes=[[(0.115, 0.300, 0.042), (0.314, 0.308, 0.044)], [(0.350, 0.070, 0.036), (0.464, 0.048, 0.034)], [(0.243, 0.172, 0.038), (0.366, 0.172, 0.040)]],
     ),
@@ -1020,7 +1020,7 @@ LINES = {
         levels=[("nature/taproot", 5), ("nature/flytrap", 8, 2)],
         late=[("nature/honeypot", 2), ("body/whiplash", 2), ("body/tail_sweep", 3), ("nature/spore_burst", 3), ("nature/nectar_theft", 3)],
         goals=[("nature/sproutlings", "HEAD_BITES", 200, "morsi presi dalla testa finta", {"stage": 3})],
-        duel=dict(display_name="morsi", one_name="morso", starts_full=True, gain_per_round=1, moves=[("signatures/heads_or_tails", 5)]),
+        duel=dict(display_name="morsi", one_name="morso", starts_full=True, gain_per_round=1, squad_element="water", gain_element_moves=5, head_cut=0.5, head_cost=2, moves=[("signatures/heads_or_tails", 5)]),
         enemies=("Diavolo corrotto", ["nature/thorn_volley", "body/tail_sweep"]),
         eyes=[[(0.270, 0.685, 0.055), (0.090, 0.655, 0.044)], [(0.284, 0.853, 0.025)], [(0.262, 0.848, 0.028), (0.163, 0.845, 0.014)]],
     ),
@@ -1177,6 +1177,8 @@ def duel_file(file, line):
     if "outburst" in duel:
         refs.append(ext("Resource", f"data/moves/{duel['outburst']}.tres", "outburst"))
     if any(k.endswith("_element") for k in duel):
+        # Un elemento può non essere uno dei suoi (l'Acqua del diavolo).
+        line = {**line, "elements": list(dict.fromkeys([*line["elements"], *(v for k, v in duel.items() if k.endswith("_element"))]))}
         refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
     out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else 'ExtResource("outburst")' if k == 'outburst' else value(v)}" for k, v in duel.items()]
     out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",

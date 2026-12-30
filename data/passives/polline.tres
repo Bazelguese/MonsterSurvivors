@@ -13,4 +13,5 @@ seconds = 15.0
 radius = 3.0
 bonus = 0.8
 duel_count = 3
+duel_most = 2
 duel_amount = 6.0

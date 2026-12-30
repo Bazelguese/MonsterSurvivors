@@ -16,9 +16,12 @@ tick_amount = 1
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("3")
-kind = 3
+kind = 2
+damage = 8.0
 turns = 2
-damage = 7.0
+always = true
+one_each = true
+note = "{sting} a ogni suo attacco, 2 turni"
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
@@ -43,7 +46,7 @@ role = 0
 opening = ExtResource("opening")
 act = 3
 text = "Gli pianta una spina: per due turni, a ogni attacco si ferisce. Resta indebolito."
-note = "si ferisce a ogni attacco, per 2 turni"
+note = "indebolito, turni del boss: {lasts}"
 leaves_state = false
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
 intervention = SubResource("iv")

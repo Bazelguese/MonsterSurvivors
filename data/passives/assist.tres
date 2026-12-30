@@ -10,3 +10,4 @@ duel_text = "la prima mossa di un compagno dopo la sua tira anche un sasso, col 
 effect = 115
 radius = 3.0
 duel_count = 1
+duel_amount = 9.0

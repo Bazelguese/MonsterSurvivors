@@ -9,5 +9,7 @@ display_name = "vittorie"
 one_name = "vittoria"
 starts_with = 1
 gain_boss_down = 1
+gain_attacked = 1
+lost_down = true
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()

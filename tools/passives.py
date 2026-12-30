@@ -366,10 +366,10 @@ PASSIVES = {
         "una bolla con due colori fa la loro reazione. Una volta per giro.", {}),
     "assist": ("Assist", "ASSIST",
         "Un sasso fermo vicino a un compagno parte con la sua prossima mossa, e ne prende l'elemento.",
-        "la prima mossa di un compagno dopo la sua tira anche un sasso, col suo elemento. Costa una tacca.", {"radius": 3.0, "duel_count": 1}),
+        "la prima mossa di un compagno dopo la sua tira anche un sasso, col suo elemento. Costa una tacca.", {"radius": 3.0, "duel_count": 1, "duel_amount": 9.0}),
     "di_sponda": ("Di sponda", "BANK_SHOT",
         "Un sasso che batte su un élite, un muro o una roccia rimbalza sul più vicino. Una volta per calcio.",
-        "con una barriera della squadra in campo, ogni sasso colpisce una seconda volta a metà.", {"radius": 7.0, "duel_amount": 0.5}),
+        "con una barriera della squadra in campo, ogni sasso colpisce una seconda volta a metà.", {"radius": 7.0, "duel_amount": 0.5, "move": "signatures/no_stone_unturned"}),
     "lo_senti_nelle_ossa": ("Lo senti nelle ossa", "IN_THE_BONES",
         "Quando un élite sta per attaccare i sassi saltano, e sbilanciano chi hanno attorno.",
         "quando il boss si carica o prepara lo speciale prende una tacca di Squilibrio. Una volta per turno.", {"radius": 1.8, "seconds": 6.0}),
@@ -381,7 +381,7 @@ PASSIVES = {
         "quando esce, il primo attacco del turno dopo fa ancora metà danno.", {"radius": 5.0, "seconds": 30.0}),
     "polline": ("Polline", "POLLEN",
         "Dove cade chi ha morso la testa finta spunta un cactus, che punge e attira. Al più 6.",
-        "ogni 3 attacchi presi dalla testa spunta un cactus, che punge il boss a ogni attacco. Al più 2.", {"count": 6, "seconds": 15.0, "radius": 3.0, "bonus": 0.8, "duel_count": 3, "duel_amount": 6.0}),
+        "ogni 3 attacchi presi dalla testa spunta un cactus, che punge il boss a ogni attacco. Al più 2.", {"count": 6, "seconds": 15.0, "radius": 3.0, "bonus": 0.8, "duel_count": 3, "duel_most": 2, "duel_amount": 6.0}),
 }
 
 # mostro: normale, normale, nascosta

@@ -8,5 +8,7 @@
 script = ExtResource("1")
 display_name = "bolle"
 one_name = "bolla"
+gain_acting = 1
+pop_damage = 9.0
 moves = Array[ExtResource("2")]([ExtResource("move_1")])
 move_gains = PackedInt32Array(2)

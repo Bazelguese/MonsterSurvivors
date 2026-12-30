@@ -230,7 +230,8 @@ func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array(), 
 		if _lines[i] != null and i < up.size() and up[i] == 1:
 			var mates: bool = Array(hurt).any(func(who: int) -> bool: return who != i)
 			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0) + (_lines[i].gain_anyone_struck if tamer or not hurt.is_empty() else 0) \
-				+ (_lines[i].gain_others_attacked if Array(aimed).any(func(who: int) -> bool: return who != i) else 0))
+				+ (_lines[i].gain_others_attacked if Array(aimed).any(func(who: int) -> bool: return who != i) else 0) \
+				+ (_lines[i].gain_attacked if aimed.has(i) else 0))
 
 
 ## La mossa di who (o il suo attacco base) ha ferito il boss. up = chi è in piedi; doubled = per chi

@@ -70,7 +70,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## che senza le condizioni di prima farebbero quasi niente (0 = resta damage).
 @export var closing_damage: float = 0.0
 @export var hits: int = 1
-## I colpi dopo il primo fanno tanto in più per ogni tacca che manca alla linea (Heads or Tails).
+## I colpi dopo il primo fanno tanto in più per ogni tacca che manca a chi la usa (Heads or Tails); una mossa che
+## chiude, solo se è preparata.
 @export var later_missing: float = 0.0
 ## Salta da uno stato all'altro: un colpo per ogni stato diverso del boss,
 ## entro i limiti di duel.tres (hits non conta).
@@ -101,6 +102,10 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_keeps: bool = false
 ## Un colpo per ogni tacca che spende (Buried Bolt).
 @export var notch_hits: bool = false
+## Quei colpi si aggiungono a quelli della mossa (Face the Music).
+@export var notch_adds: bool = false
+## Ogni colpo ha l'elemento della sua bolla (Burst Your Bubble).
+@export var notch_elements: bool = false
 ## Un colpo per ogni tacca che manca a chi la usa: non ne spende (Burnout).
 @export var missing_hits: bool = false
 ## Danno in più per ogni tacca che spende (0.12 = +12%).

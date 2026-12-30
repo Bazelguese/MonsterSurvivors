@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="PassiveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/no_stone_unturned.tres" id="move"]
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +11,4 @@ duel_text = "con una barriera della squadra in campo, ogni sasso colpisce una se
 effect = 116
 radius = 7.0
 duel_amount = 0.5
+move = ExtResource("move")

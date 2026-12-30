@@ -409,6 +409,7 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 		_move_made(fighter, element)
 	duel._wiles.action_done(fighter, choice)
 	duel._quartet.action_done(fighter, choice)
+	duel._bouts.action_done(fighter, choice)
 	_dye_all()
 	if _next != null and _next.author != who:
 		_next = null
@@ -723,6 +724,7 @@ func _scavenge(fighter: int) -> void:
 func rose() -> void:
 	for fighter: DuelFighter in _memory:
 		_memory[fighter].fed = false
+	duel._bouts.rose()
 
 
 ## Il mostro ha spinto il boss: coi rovi cresciuti di un compagno resta impigliato.
@@ -1764,10 +1766,12 @@ func found_weak(fighter: int, matchup: int) -> void:
 
 ## La mossa del mostro varrebbe come su una debolezza?
 func breaches(fighter: int, data: DuelMoveData) -> bool:
-	return _breacher != null and data.strikes() and not data.delayed and _breacher != duel._setup.fighters[fighter]
+	return duel._bouts.is_tagged(fighter, data) or _breacher != null and data.strikes() and not data.delayed and _breacher != duel._setup.fighters[fighter]
 
 
-func breach_used() -> void:
+func breach_used(fighter: int) -> void:
+	if duel._bouts.tag_used(fighter):
+		return
 	_breacher = null
 	_breach_done = true
 
@@ -1852,6 +1856,9 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var four: String = duel._quartet.text(fighter, data if is_move else null, hits, cost)
 	if not four.is_empty():
 		out.append(four)
+	var eighth: String = duel._bouts.text(fighter, data if is_move else null)
+	if not eighth.is_empty():
+		out.append(eighth)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1885,6 +1892,8 @@ func tell_tags() -> void:
 			out[i + 1] = "cotto"
 		elif duel._wiles.tag(i) != "":
 			out[i + 1] = duel._wiles.tag(i)
+		elif duel._bouts.tag(i) != "":
+			out[i + 1] = duel._bouts.tag(i)
 		elif duel._lines.holds_help(i):
 			out[i + 1] = "collare aperto"
 		elif _of(i).encore and has(i, Effect.SECOND_HALF):
