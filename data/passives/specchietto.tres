@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Specchietto per le allodole"
-description = "Ogni sua mossa lascia dove colpisce una piuma lucida, per 5 s: i nemici vicini ci vanno."
-duel_text = "ogni sua mossa lascia il boss anche distratto, pure quelle che chiudono."
+description = "Ogni sua mossa lascia una piuma lucida, per 5 s: i nemici vicini ci vanno."
+duel_text = "ogni sua mossa lascia il boss anche distratto."
 effect = 90
 radius = 4.0
 seconds = 5.0

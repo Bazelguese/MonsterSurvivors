@@ -10,12 +10,12 @@
 script = ExtResource("1")
 skeletons = 33
 trains = 5
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Empty Nest"
 type = ExtResource("2")
 move_kind = 1
 damage_class = 1
 shape = 2
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 9.0
 angle_degrees = 70.0
 damage = 16.0

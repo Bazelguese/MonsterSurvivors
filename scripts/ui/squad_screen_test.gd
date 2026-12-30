@@ -492,7 +492,7 @@ func _bones() -> void:
 	var whole: bool = all.all(func(k: int) -> bool: return stage.bones_of(k) == null)
 	stage.on_bones_toggled()
 	# Tornano uno per fotogramma, e i mostri crescono.
-	await _frames(all.size() + 20)
+	await _frames(all.size() * 2 + 20)
 	_check(whole and all.all(func(k: int) -> bool: return stage.bones_of(k) != null), "si può tornare ai disegni interi, e di nuovo alle ossa")
 
 

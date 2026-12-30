@@ -5058,10 +5058,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		if butts[1] != "":
 			forecast.note = butts[1] if forecast.note == "" else "%s  ·  %s" % [forecast.note, butts[1]]
 		move.is_lit = _light.foreseen(monster, lights)
+		var lit: Vector2 = SquadLight.worth(move, move.is_lit)
+		forecast.area *= lit.x
+		forecast.picks = int(lit.y) if lit.y > 0.0 else forecast.picks
 		if _light.gauge_of(monster) != null:
-			var lit: Vector2 = SquadLight.worth(move, move.is_lit)
-			forecast.area *= lit.x
-			forecast.picks = int(lit.y) if lit.y > 0.0 else forecast.picks
 			forecast.note = _joined(forecast.note, SquadLight.note_for(move, move.is_lit)) if SquadLight.note_for(move, move.is_lit) != "" else forecast.note
 			_light.foresee(monster, lights)
 		var shoal: String = _shoal.note_for(monster, move)

@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
-[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 [ext_resource type="Resource" path="res://data/vfx/empty_nest_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
 [resource]
 script = ExtResource("1")
@@ -13,7 +13,7 @@ role = 2
 opening = ExtResource("opening")
 act = 3
 text = "Una raffica di vento. Preparata, una per ogni tacca d'inganno, e poi tornano a zero."
-note = ""
+note = "una raffica per tacca"
 damage = 8.5
 notch_spend = -1
 notch_hits = true

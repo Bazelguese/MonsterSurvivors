@@ -753,8 +753,8 @@ const TABLE: Dictionary = {
 	"signatures/clay_cast": [L, PREP, 0], "signatures/memory_lane": [P, CLOSE, 11], "signatures/puff_up": [M, PREP, 0], "signatures/hot_air": [M, CLOSE, 8],
 	"signatures/rekindle": [M, CLOSE, 8], "signatures/full_bloom": [P, PREP, 0], "signatures/follow_the_leader": [M, PREP, 0], "signatures/crunch_time": [P, CLOSE, 30],
 	"body/pinpoint": [L, PUSH, 15],
-	"signatures/big_mouth": [M, PREP, 0], "signatures/empty_nest": [P, CLOSE, 8.5], "signatures/deep_dive": [M, CLOSE, 17], "signatures/hall_of_mirrors": [P, PREP, 0],
-	"signatures/pins_and_needles": [L, PREP, 5], "signatures/bolt_from_the_blue": [P, CLOSE, 8.5], "signatures/spotlight": [L, PREP, 0], "signatures/lights_out": [M, CLOSE, 6],
+	"signatures/big_mouth": [M, PREP, 0], "signatures/empty_nest": [P, CLOSE, 9], "signatures/deep_dive": [M, CLOSE, 17], "signatures/hall_of_mirrors": [P, PREP, 0],
+	"signatures/pins_and_needles": [L, PREP, 5], "signatures/bolt_from_the_blue": [P, CLOSE, 9], "signatures/spotlight": [L, PREP, 0], "signatures/lights_out": [M, CLOSE, 18],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }

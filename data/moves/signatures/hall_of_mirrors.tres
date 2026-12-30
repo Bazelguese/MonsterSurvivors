@@ -10,11 +10,11 @@
 script = ExtResource("1")
 skeletons = 66
 trains = 2
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Hall of Mirrors"
 type = ExtResource("2")
 move_kind = 1
 shape = 3
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 60.0
 radius = 2.0
 damage = 0.0

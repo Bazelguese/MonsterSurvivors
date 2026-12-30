@@ -33,7 +33,7 @@ func takes() -> bool:
 ## Vero se a fine attacco colpisce il boss.
 func strikes() -> bool:
 	return parts.any(func(part: DuelInterventionPart) -> bool:
-		return part.kind == DuelInterventionPart.Kind.BOSS_LIFE or (part.kind == DuelInterventionPart.Kind.DAMAGE and part.span != DuelInterventionPart.Span.EACH_HIT))
+		return part.kind == DuelInterventionPart.Kind.BOSS_LIFE or part.kind == DuelInterventionPart.Kind.REFLECT or (part.kind == DuelInterventionPart.Kind.DAMAGE and part.span != DuelInterventionPart.Span.EACH_HIT))
 
 
 func style_name() -> String:

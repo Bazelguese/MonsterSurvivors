@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Acqua vera"
-description = "Se almeno metà del banco ha il segno d'Acqua, Deep Dive torna subito pronto. Una volta per raffica."
+description = "Se metà del banco ha il segno d'Acqua, Deep Dive torna pronto. Una volta per raffica."
 duel_text = "se il boss ha il segno d'Acqua, Deep Dive tiene metà delle tacche."
 effect = 88
 bonus = 0.5

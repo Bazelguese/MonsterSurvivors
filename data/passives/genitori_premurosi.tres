@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Genitori premurosi"
-description = "Se un élite sta per colpirlo e ha almeno 3 ingannati, il colpo lo prendono loro. Poi si svegliano."
-duel_text = "con 3 tacche il boss che colpisce lui fa metà danno, e il giro dopo parte spiazzato. Costa 3 tacche."
+description = "Con 3 ingannati, il colpo di un élite su di lui lo prendono loro. Poi si svegliano."
+duel_text = "per 3 tacche il boss che lo colpisce fa metà danno, e poi parte spiazzato."
 effect = 85
 count = 3
 duel_amount = 0.5

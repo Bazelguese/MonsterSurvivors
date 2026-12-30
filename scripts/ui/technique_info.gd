@@ -226,9 +226,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.flings_fooled:
 		parts.append("ogni ingannato vola via dove scegli e ferisce chi incontra; un élite resta lì e prende danno x%s" % _number(technique.fling_elite))
 	if technique.seeks_shoal:
-		parts.append("va da sola sul banco%s" % (", grande quanto lui" if technique.radius > 0.0 else ""))
+		parts.append("va sul banco")
 	if technique.mirror_share > 0.0:
-		parts.append("%s s di specchi: ogni mossa dei compagni che ferisce lì dentro rimbalza una volta, al %d%%; i nemici si stringono ed escono piano" % [_number(technique.duration), roundi(technique.mirror_share * 100.0)])
+		parts.append("per %s s le mosse dei compagni lì dentro rimbalzano al %d%%, e i nemici si stringono" % [_number(technique.duration), roundi(technique.mirror_share * 100.0)])
 	if technique.plants_quills > 0:
 		parts.append("pianta %d acule%s a testa" % [technique.plants_quills, "o" if technique.plants_quills == 1 else "i"])
 	if technique.dazzle_seconds > 0.0:
