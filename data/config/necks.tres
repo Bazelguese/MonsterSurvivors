@@ -42,7 +42,7 @@ necks = Dictionary[String, Vector4]({
 "cuculo_2": Vector4(0.27, 0.42, 0.24, -4),
 "cuculo_3": Vector4(0.41, 0.53, 0.2, 60),
 "diavolo_1": Vector4(0.4, 0.68, 0.46, 60),
-"diavolo_2": Vector4(0.36, 0.74, 0.4, 60),
+"diavolo_2": Vector4(0.43, 0.72, 0.4, 60),
 "diavolo_3": Vector4(0.38, 0.78, 0.34, 60),
 "elefante_1": Vector4(0.5, 0.49, 0.24, -5),
 "elefante_2": Vector4(0.45, 0.4, 0.4, -25),

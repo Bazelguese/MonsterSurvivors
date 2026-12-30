@@ -50,7 +50,7 @@ def clips(r, body, hull):
     made["corre"] = gait(r, 0.46, HOP, 0.36, 40.0, (9.0, 13.0), curl=(18.0, 22.0), lift=arc(12.0, 0.4, 0.94), y=[arc(15.0, 0.4, 0.94), wave(3.5, 0.95, 1, -3.0)], roll=wave(8.0, 0.36, 1), x=wave(3.0, 0.2, 1), hips=wave(6.0, 0.5, 1), head=wave(8.0, 0.72, 1),
                          **layers(near(wave(13.0, 0.7, 1, -12.0)), far(wave(13.0, 0.75, 1, -16.0))))
     # Galoppa: a balzi lunghi, tutto disteso in volo, con le zampe dietro dritte come una freccia.
-    made["galoppa"] = gait(r, 0.4, HOP, 0.2, 58.0, (12.0, 12.0), curl=(24.0, 34.0), lift=arc(26.0, 0.24, 0.98), y=[arc(30.0, 0.24, 0.98), wave(4.0, 0.95, 1, -3.0)], roll=wave(12.0, 0.3, 1), x=wave(4.0, 0.15, 1), hips=wave(8.0, 0.45, 1), head=wave(9.0, 0.62, 1),
+    made["galoppa"] = gait(r, 0.3333, HOP, 0.2, 62.0, (12.0, 12.0), curl=(24.0, 34.0), lift=arc(26.0, 0.24, 0.98), y=[arc(30.0, 0.24, 0.98), wave(4.0, 0.95, 1, -3.0)], roll=wave(12.0, 0.3, 1), x=wave(4.0, 0.15, 1), hips=wave(8.0, 0.45, 1), head=wave(9.0, 0.62, 1),
                            **layers(near(wave(16.0, 0.6, 1, -24.0)), far(wave(16.0, 0.65, 1, -30.0))))
     for title in ("cammina", "corre", "galoppa"):
         hold(title, {})

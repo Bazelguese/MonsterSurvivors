@@ -21,7 +21,7 @@ BLOCK = 2.0
 INK = (34, 27, 16)
 INK_MAX = 0.24
 INK_REACH = 3.0
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede", "tail": "coda"}      # da élite
 GREEN, SIDE, DARK = (154, 212, 74), (104, 132, 64), (72, 94, 46)
 CLAW, MOUTH = (150, 114, 74), (104, 40, 38)
 
@@ -256,4 +256,4 @@ def weigh(part, w):
 
 def clips():
     import sys
-    return rig_devil_actor.clips(Four(BONES, middle=(140, 192), shoulder=(112, 218), hip=(192, 212), whip=[0.2] * 5), sys.modules[__name__])
+    return rig_moves.softly(rig_devil_actor.clips(Four(BONES, middle=(140, 192), shoulder=(112, 218), hip=(192, 212), whip=[0.2] * 5), sys.modules[__name__]), BONES, teme=0.55)

@@ -554,7 +554,7 @@ def bout(name):
             f.disc(side * 6.4, 0, 5.3, 7, GREY)
             f.disc(side * 6.4 + 1.6, 1.4, 2.7, 0, GREY)
     elif kind == "thorn":
-        thorn(f, 11, 8, 0.62, 22, 12, 1.0, 0.36)
+        thorn(f, 13, 11, 0.7, 27, 6.6, 1.0, 0.2)
     elif kind == "flower":
         open_ = int(step) / 4.0
         droop = 0.0 if step != "0" else 2.0
