@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Te la lascio qui"
-description = "Uscendo lascia lì la testa finta, coi morsi che può ancora prendere."
-duel_text = "quando esce, il primo attacco del turno dopo fa ancora metà danno."
+description = "Uscendo lascia lì la testa finta, coi morsi che le restano."
+duel_text = "quando esce, il primo attacco del turno dopo fa metà danno."
 effect = 119
 radius = 5.0
 seconds = 30.0

@@ -188,6 +188,7 @@ func _reads_all() -> void:
 		var unsaid: PackedStringArray = PackedStringArray()
 		var wrong: PackedStringArray = PackedStringArray()
 		var least: float = 1.0
+		var tightest: String = ""
 		await _key(KEY_X)
 		_fill([0, 1, 2, 3])
 		for turn: int in 2:
@@ -203,14 +204,16 @@ func _reads_all() -> void:
 					_select._remembered_passives[index] = turn
 					_select._refresh()
 					_look(unsaid, wrong, _move_facts(index, choices[k], links))
-					least = minf(least, _page.share())
+					if _page.share() < least:
+						least = _page.share()
+						tightest = "%s, %s" % [_roster.monsters[index].display_name, choices[k].display_name]
 		for k: int in 3:
 			_select._pick_class(k)
 			_look(unsaid, wrong, _class_facts(k))
 		var how: String = "coi colpi legati" if links != null else "senza colpi legati"
 		_check(unsaid.is_empty(), "%s: di ogni mostro, mossa e classe si legge tutto" % how, " | ".join(unsaid.slice(0, 4)))
 		_check(wrong.is_empty(), "%s: ci sta sempre e niente si copre" % how, " | ".join(wrong.slice(0, 4)))
-		_check(least >= 0.8, "%s: la colonna si stringe poco" % how, "%.2f" % least)
+		_check(least >= 0.8, "%s: la colonna si stringe poco" % how, "%.2f, %s" % [least, tightest])
 	_select.links_config = LINKS
 	var bare: Array = _roster.monsters.filter(func(one: MonsterData) -> bool: return one.pitch == "" or one.role == "")
 	_check(bare.is_empty(), "ogni mostro ha ruolo e frase")
@@ -492,7 +495,7 @@ func _bones() -> void:
 	var whole: bool = all.all(func(k: int) -> bool: return stage.bones_of(k) == null)
 	stage.on_bones_toggled()
 	# Tornano uno per fotogramma, e i mostri crescono.
-	await _frames(all.size() * 2 + 20)
+	await _frames(_roster.monsters.size() * 2 + 20)
 	_check(whole and all.all(func(k: int) -> bool: return stage.bones_of(k) != null), "si può tornare ai disegni interi, e di nuovo alle ossa")
 
 
