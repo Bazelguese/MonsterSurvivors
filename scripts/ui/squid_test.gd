@@ -9,7 +9,7 @@ extends GroupNineLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "traversata", "scie", "vento", "vortice", "notte", "tempesta", "poppa", "nero", "stormo", "sella", "mira", "cresce"]
-const MY_COUNT: int = 50
+const MY_COUNT: int = 53
 const FIRST: String = "signatures/fly_by_night"
 const LAST: String = "signatures/perfect_storm"
 const FLAME: String = "fire/flare"
