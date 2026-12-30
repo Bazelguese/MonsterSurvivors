@@ -63,7 +63,7 @@ static func _thieves_and_bells(technique: TechniqueData) -> PackedStringArray:
 	if technique.effect == TechniqueData.Effect.BELL:
 		parts.append("la campana si sposta lì con chi ha dentro, e chiude chi ci sta: fermi e bagnati, il tempo ricomincia. Gli élite restano fuori, lenti")
 	if technique.seeks_bell:
-		parts.append("si tuffa nella campana: +%d%% per ogni nemico dentro, poi si rompe e spinge via chi le sta attorno. Senza campana vale il %d%%" % [roundi(technique.gauge_damage_bonus * 100.0), roundi(technique.bell_missing * 100.0)])
+		parts.append("si tuffa nella campana, che poi si rompe e spinge via chi le sta attorno. Senza campana vale il %d%%" % roundi(technique.bell_missing * 100.0))
 	return parts
 
 

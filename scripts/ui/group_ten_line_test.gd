@@ -10,6 +10,7 @@ func _calm() -> void:
 	_horde._ties.clear()
 	_squad._pieces.reset()
 	_horde._pouch.clear()
+	_horde._bell.clear()
 	await super._calm()
 
 

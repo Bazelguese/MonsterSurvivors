@@ -1503,7 +1503,7 @@ var forecast: LaunchForecast
 
 ## Se va da sola nel punto eye_at, che tiene aggiornato la Squadra: la preda, o il banco.
 func goes_to_eye() -> bool:
-	return seeks_prey or seeks_shoal
+	return seeks_prey or seeks_shoal or seeks_bell and eye_at.is_finite()
 
 
 ## Se cambia quello che fanno i nemici: li inganna o li abbaglia (HordeWiles).

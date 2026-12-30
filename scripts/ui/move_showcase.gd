@@ -227,6 +227,9 @@ func _record_horde(path: String) -> void:
 		# Un alleato: il compagno se la mossa vuole un mostro, se no il domatore.
 		a = from + MATE_AT if live.ally_target == TechniqueData.AllyTarget.MATE else center
 		b = a
+	if live.lead_range > 0.0:
+		# Si mira due volte: chi menare per il naso, e dove farlo andare.
+		b = a + Vector2(1.0, -4.5)
 	_crowd(horde, from + Vector2(clampf(reach * (1.0 if live.shape == TechniqueData.Shape.CIRCLE else 0.6), 1.6, 5.5), 0.0) if live.shape != TechniqueData.Shape.NO_AIM else from, center, live)
 	# Fermo al suo posto e senza attacco base: nel filmato si vede solo la mossa.
 	squad.set("_launch_timer", 0.0)
@@ -295,6 +298,7 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 		squad._gauges._put(0, 5.0)
 		for i: int in range(0, horde._count, 2):
 			horde._scrapes.scrape(i, 0, 20)
+	_lay_tricks(squad, horde, move, from)
 	if move.wire_bonus > 0.0:
 		for mate: int in range(1, squad.monsters.size()):
 			squad._wires.used(mate)
@@ -317,6 +321,27 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 				horde._quills.plant(i, 0, 2)
 			elif i % 2 == 0:
 				horde._wiles._dazzle(i, 0, 6.0, false)
+
+
+# Quello che trovano le firme del decimo gruppo: nemici già forati, la gola piena, la campana con dentro qualcuno.
+func _lay_tricks(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
+	if move.holed_damage != 1.0:
+		squad._holes.advance(0.0)
+		for i: int in range(0, horde._count, 2):
+			horde._holes._open(i, 0)
+	if move.spits_states or move.steals_states:
+		squad._pouch.advance(0.0)
+		var types: Array[TypeData] = [load("res://data/types/water.tres"), load("res://data/types/lightning.tres"), load("res://data/types/nature.tres")]
+		for k: int in types.size():
+			if move.spits_states:
+				horde._pouch.gulp(0, types[k])
+			for i: int in range(k, horde._count, 3) if move.steals_states else range(0):
+				var dose: AttackInfo = AttackInfo.new(0.0, types[k], false)
+				dose.lend_state(types[k], 1.0)
+				horde._apply_attack_states(i, dose)
+	if move.seeks_bell or move.effect == TechniqueData.Effect.BELL:
+		squad._bell.advance(0.0)
+		horde._bell.moved(0, from + (Vector2(4.5, 0.0) if move.seeks_bell else Vector2(1.5, 3.0)), 2.6)
 
 
 func _put(squad: Node, at: Vector2) -> void:

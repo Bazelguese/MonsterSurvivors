@@ -9,7 +9,7 @@ extends GroupTenLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "stoccata", "foro", "elite", "naso", "dritto", "sottopelle", "ago", "catena", "mira", "cresce", "sella"]
-const MY_COUNT: int = 46
+const MY_COUNT: int = 55
 const FIRST: String = "signatures/lead_by_the_nose"
 const LAST: String = "signatures/straight_to_the_point"
 const FLAME: String = "fire/flare"

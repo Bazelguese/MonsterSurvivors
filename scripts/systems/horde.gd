@@ -190,6 +190,11 @@ signal pouch_told(monster: int, types: Array[TypeData])
 signal stoop_aimed(monster: int, at: Vector2)
 signal blow_robbed(monster: int, at: Vector2)
 signal ember_fell(monster: int, at: Vector2, element: TypeData)
+## Il ragno palombaro monster: chi ha preso il retino; la campana si è rotta, e fin dove arriva l'onda; le campane: [di
+## chi, dove, quanto è larga, quanti dentro, quanti ne tiene, quanto manca (1 = appena chiusa)].
+signal net_thrown(monster: int, at: Vector2)
+signal bell_burst(monster: int, at: Vector2, radius: float)
+signal bells_told(marks: Array[Array])
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -643,6 +648,7 @@ var _scrapes: HordeScrapes  # le scaglie grattate dal chitone
 var _holes: HordeHoles  # i fori della vespa
 var _ties: HordeTies  # i nemici legati dalla planaria
 var _pouch: HordePouch  # gli stati in gola alla fregata
+var _bell: HordeBell  # la campana del ragno palombaro
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
@@ -1137,6 +1143,7 @@ func _ready() -> void:
 	_holes = HordeHoles.new(self, slots)
 	_ties = HordeTies.new(self, slots)
 	_pouch = HordePouch.new(self)
+	_bell = HordeBell.new(self, slots)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1450,6 +1457,7 @@ func _process(delta: float) -> void:
 	_holes.advance(delta * _sim_speed)
 	_ties.advance(delta * _sim_speed)
 	_pouch.advance(delta * _sim_speed)
+	_bell.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1599,6 +1607,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_scrapes.born(i)
 		_holes.born(i)
 		_ties.born(i)
+		_bell.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -2532,6 +2541,28 @@ func on_state_gulped(monster: int, element: TypeData) -> void:
 
 func on_stoop_wanted(monster: int, from: Vector2, reach: float) -> void:
 	_pouch.stoop(monster, from, reach)
+
+
+## Da collegare ai segnali della squadra, del combattimento e degli élite sul ragno palombaro: come tiene la campana,
+## quando la lascia, il retino, dove la posa In over Your Head, e quando un élite la rompe.
+func on_bell_tended(monster: int, tender: HordeBell.Tender) -> void:
+	_bell.tended(monster, tender)
+
+
+func on_bell_dropped(monster: int) -> void:
+	_bell.dropped(monster)
+
+
+func on_net_wanted(monster: int, from: Vector2, reach: float, blow: AttackInfo, crowd: float) -> void:
+	_bell.net(monster, from, reach, blow, crowd)
+
+
+func on_bell_wanted(monster: int, at: Vector2, radius: float) -> void:
+	_bell.moved(monster, at, radius)
+
+
+func on_bell_struck(monster: int) -> void:
+	_bell.tear(monster)
 
 
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
@@ -4317,6 +4348,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		_omens.spread(attack.source, spent)
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
+	if attack.technique != null and attack.technique.seeks_bell and attack.can_react:
+		_bell.plunged(attack, a)
 	if _burning_struck and attack.focus_back != null:
 		var back: float = attack.focus_back.take(_burning_killed)
 		if back > 0.0:
@@ -6438,6 +6471,7 @@ func _copy_enemy(i: int, last: int) -> void:
 	_scrapes.copied(i, last)
 	_holes.copied(i, last)
 	_ties.copied(i, last)
+	_bell.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

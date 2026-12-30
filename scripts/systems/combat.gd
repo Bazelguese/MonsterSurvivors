@@ -163,6 +163,8 @@ signal stones_wanted(monster: int, at: Vector2, attack: AttackInfo)
 signal home_called(monster: int, attack: AttackInfo, aimed: Vector2, size: float)
 signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
 ## Straight to the Point: il mostro rifà la strada fino a to (SquadHoles).
+## In over Your Head: la campana di monster si posa in at, larga radius (HordeBell).
+signal bell_wanted(monster: int, at: Vector2, radius: float)
 signal retrace_wanted(monster: int, to: Vector2, speed: float)
 signal roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
@@ -841,6 +843,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			storm_wanted.emit(monster, technique, attack)
 		TechniqueData.Effect.ROLL:
 			roll_wanted.emit(monster, technique, attack, a, b, size)
+		TechniqueData.Effect.BELL:
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
+			bell_wanted.emit(monster, a, size)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -1917,7 +1922,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -1927,6 +1932,14 @@ func on_scraps_told(count: int) -> void:
 
 
 var _scraps: int = 0
+
+
+## Da collegare al segnale bells_told dell'orda: una campana è una cosa sul campo se ha dentro qualcuno.
+func on_bells_told(marks: Array[Array]) -> void:
+	_belled = marks.filter(func(mark: Array) -> bool: return mark[3] > 0).size()
+
+
+var _belled: int = 0
 
 
 func _tell_things() -> void:

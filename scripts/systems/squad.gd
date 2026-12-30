@@ -216,6 +216,12 @@ signal pouch_emptied(monster: int)
 signal state_gulped(monster: int, element: TypeData)
 signal stoop_wanted(monster: int, from: Vector2, reach: float)
 signal loot_carried(from: Vector2, to: Vector2, width: float)
+## Il ragno palombaro monster: come tiene la campana, quando la lascia (si strappa), il retino che lancia (crowd = quanto
+## ferisce di più a campana piena); le campane che riparano (Aria buona): [di chi, dove, quanto è larga].
+signal bell_tended(monster: int, tender: HordeBell.Tender)
+signal bell_dropped(monster: int)
+signal net_wanted(monster: int, from: Vector2, reach: float, blow: AttackInfo, crowd: float)
+signal shelters_told(shelters: Array[Array])
 ## Quello che la mossa che sta per partire porta per le passive dei compagni (HordeRiders).
 signal rider_lent(technique: TechniqueData, rider: HordeRiders.Rider)
 ## La rana monster è in at, con tanti punti di calma; burst = quale raffica è questa. E quando non serve più (HordeCalm).
@@ -804,6 +810,7 @@ var _plates: SquadPlates = SquadPlates.new(self)
 var _holes: SquadHoles = SquadHoles.new(self)
 var _pieces: SquadPieces = SquadPieces.new(self)
 var _pouch: SquadPouch = SquadPouch.new(self)
+var _bell: SquadBell = SquadBell.new(self)
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1350,6 +1357,7 @@ func _setup() -> void:
 	_holes.reset()
 	_pieces.reset()
 	_pouch.reset()
+	_bell.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1411,6 +1419,7 @@ func _process(delta: float) -> void:
 	_props.pieces = _pieces._pieces
 	_pouch.advance(sim_delta)
 	_props.pouches = _pouch._types
+	_bell.advance(sim_delta)
 	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
@@ -3703,6 +3712,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_holes.reset(monster)
 	_pieces.reset(monster)
 	_pouch.reset(monster)
+	_bell.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4520,6 +4530,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if pecked.is_finite():
 				fired = true
 				aim = pecked - origin
+		MonsterData.BaseAttack.NET:
+			var netted: Vector2 = _bell.throw(i, data, origin, attack_range)
+			if netted.is_finite():
+				fired = true
+				aim = netted - origin
 		MonsterData.BaseAttack.STAB:
 			var pricked: Vector2 = _holes.stab(i, data, origin, attack_range)
 			if pricked.is_finite():
@@ -5340,7 +5355,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 			forecast.note = butts[1] if forecast.note == "" else "%s  ·  %s" % [forecast.note, butts[1]]
 		move.is_lit = _light.foreseen(monster, lights)
 		var lit: Vector2 = SquadLight.worth(move, move.is_lit)
-		forecast.area *= lit.x
+		forecast.area *= lit.x * _bell.wider(monster, _techniques[slot])
 		forecast.picks = int(lit.y) if lit.y > 0.0 else forecast.picks
 		if _light.gauge_of(monster) != null:
 			forecast.note = _joined(forecast.note, SquadLight.note_for(move, move.is_lit)) if SquadLight.note_for(move, move.is_lit) != "" else forecast.note
@@ -5354,7 +5369,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
-		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null)]:
+		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move), _pieces.note_for(monster, move), _pouch.note_for(monster, move, moves[-1] if place > 0 else null), _bell.note_for(monster, move)]:
 			if told != "":
 				forecast.note = _joined(forecast.note, told)
 		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
@@ -5512,6 +5527,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	var origin: Vector2 = _hold_position[monster]
 	if technique.seeks_shoal:
 		technique.eye_at = _shoal.at_of(monster)
+	if technique.seeks_bell:
+		technique.eye_at = _bell.at_of(monster)
 	# Colpi legati: di quanto cresce. Prima delle alterazioni, perché l'annuncio
 	# può far salire un livello, che ricalcola la tecnica.
 	var growth: float = _start_shot(slot, a, b) if links_config != null else 1.0
@@ -5574,7 +5591,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			burst_before["duration"] = technique.duration
 		technique.duration *= longer
 	var lit: Vector2 = SquadLight.worth(technique, technique.is_lit)
-	var wider: float = _gauges.radius_factor(monster, technique) * lit.x
+	var wider: float = _gauges.radius_factor(monster, technique) * lit.x * _bell.wider(monster, technique)
 	if wider != 1.0:
 		if not burst_before.has("radius"):
 			burst_before["radius"] = technique.radius
@@ -7931,6 +7948,25 @@ func on_blow_robbed(monster: int, at: Vector2) -> void:
 		_props.robbed.pop_front()
 
 
+## Da collegare ai segnali dell'orda sul ragno palombaro.
+func on_net_thrown(monster: int, at: Vector2) -> void:
+	_bell.thrown(monster, at)
+	_props.nets.append([monster, at])
+	if _props.nets.size() > PROPS_MOST:
+		_props.nets.pop_front()
+
+
+func on_bells_told(marks: Array[Array]) -> void:
+	_bell.told(marks)
+	_props.bells = marks
+
+
+func on_bell_burst(monster: int, at: Vector2, radius: float) -> void:
+	_props.waves.append([monster, at, radius])
+	if _props.waves.size() > PROPS_MOST:
+		_props.waves.pop_front()
+
+
 ## Le braci cadute e i colpi rubati che si ricordano, finché qualcuno non li disegna.
 const PROPS_MOST: int = 12
 
@@ -7950,6 +7986,12 @@ class Props:
 	var embers: Array[Array] = []
 	## Daylight Robbery: i colpi appena rubati agli élite: [da chi, dove]. Chi li disegna li toglie.
 	var robbed: Array[Array] = []
+	## Le campane del ragno: [di chi, dove, quanto è larga, quanti dentro, quanti ne tiene, quanto manca].
+	var bells: Array[Array] = []
+	## I fili appena lanciati: [di chi, su chi]. Le onde delle campane rotte: [di chi, dove, fin dove]. Chi li disegna li
+	## toglie.
+	var nets: Array[Array] = []
+	var waves: Array[Array] = []
 
 
 var _props: Props = Props.new()
