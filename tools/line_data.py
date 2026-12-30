@@ -1166,7 +1166,7 @@ LINES = {
         goals=[("metal/coup_de_grace", "HOLED_ELITES", 6, "élite battuti mentre erano forati", {"stage": 3})],
         duel=dict(display_name="profondità del foro", gain_acting=1, moves=[("signatures/lead_by_the_nose", 1)]),
         enemies=("Vespa corrotta", ["metal/railshot", "metal/bayonet_charge"]),
-        eyes=[[(0.297, 0.437, 0.095), (0.072, 0.420, 0.045)], [(0.275, 0.395, 0.045), (0.137, 0.422, 0.026)], [(0.344, 0.430, 0.022)]],
+        eyes=[[(0.297, 0.437, 0.095), (0.072, 0.420, 0.045)], [(0.275, 0.395, 0.045), (0.137, 0.422, 0.026)], [(0.344, 0.430, 0.022), (0.281, 0.437, 0.012)]],
     ),
     "planaria": dict(
         name="Planaria",

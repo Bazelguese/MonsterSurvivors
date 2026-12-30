@@ -25,7 +25,7 @@ CRUMBS = 5
 FLOATS = True
 COAL, SOOT, PLUME, BROWN = (28, 24, 29), (17, 15, 19), (52, 52, 66), (62, 44, 48)
 GLASS, GUM, HORN = (206, 28, 46), (92, 16, 26), (176, 122, 98)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 # La raggiera: (osso, radice, punta).
 SPINES = [("sp1", (106, 90), (92, 70)), ("sp2", (100, 99), (85, 88)), ("sp3", (95, 108), (78, 127)), ("sp4", (93, 134), (81, 144)), ("sp5", (102, 143), (94, 156)),
