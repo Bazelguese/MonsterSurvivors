@@ -1,7 +1,7 @@
 """I piccoli segni sopra ai mostri e ai nemici (SignView), in pixel art: il cerchietto del secondo occhio
 del cavalluccio, le corna cadute del cervo, una punta accesa, una scossa del pelo (due forme), l'impronta e la
 palla di fango dell'elefante, la preda della formica, cenere, fiore e favilla dell'upupa.
-Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png e kin.png, poi si importa)"""
+Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png, kin.png, bells.png e bell_dome.png, poi si importa)"""
 
 import math
 from pathlib import Path
@@ -10,8 +10,9 @@ import numpy as np
 from PIL import Image
 
 from vfx_core import GREY, MAIN, WARM, Frame
-from vfx_group_eight import blaze, boulder, bubble, burst_bubble, capsule, fang, flower, stroke, thorn
+from vfx_group_eight import blaze, boulder, bubble, burst_bubble, capsule, fang, flower, stroke, sunburst, thorn
 from vfx_group_nine import bulb, facet, kid, star
+from vfx_group_ten import dome
 
 SIDE = 32
 PICTURES = {
@@ -731,9 +732,161 @@ def kin(name):
     return out
 
 
+# I segni del decimo gruppo (BellView): fori, luce che esce e anello al naso della vespa; cordoni di carne e vita dei
+# pezzi della planaria; gola, gemme, braci e bottino della fregata; filo, cappio e cerchio della campana del ragno.
+BELLS = ["prick", "hole", "hole_lit", "ray", "chevron", "ring", "cord", "rope", "rope_tip", "lump", "sac", "gem", "gem_next", "ember", "ember_late", "loot", "loot_trail",
+         "silk", "lasso", "crest", "slot", "bead", "bead_full", "bar", "life", "shade", "arc", "left"]
+BELL_TONES = {"prick": "steel", "hole": "steel", "ray": "steel", "chevron": "steel", "ring": "steel", "cord": "steel", "rope": "flesh", "lump": "flesh", "bar": "flesh", "life": "flesh",
+              "loot": "fire", "silk": "water", "lasso": "water", "crest": "water", "slot": "water", "bead": "water", "arc": "water", "left": "steel"}
+BELL_DYED = ("sac", "gem", "gem_next", "ember", "ember_late")
+TONES |= {"flesh": ["1c0716", "4a1038", "821c60", "b02a82", "dc42a4", "f474c4", "ffb4e2", "fff0fa"],
+          "water": ["0a1a3a", "123a70", "1c5fa8", "2f8ad4", "56b2ec", "92d6f8", "d0f0fe", "ffffff"]}
+
+
+def bell(name):
+    """Un segno da 32 pixel, col centro in mezzo."""
+    f = Frame(SIDE, SIDE, (16, 16))
+    kind, _, step = name.partition("_")
+    if kind == "prick":
+        # Una puntura: la goccia scura con la luce sopra.
+        f.disc(0, 0, 11, 7), f.disc(0, 0, 8.6, 0), f.disc(-2, -2.4, 2.6, 5)
+    elif kind == "hole":
+        # Il foro: l'orlo d'acciaio strappato, il buio, e la luce che si vede dall'altra parte.
+        for n in range(8):
+            a = math.tau * n / 8 + 0.2
+            fang(f, math.cos(a) * 9, math.sin(a) * 9, a, 6.5, 3.6, 1.0, 6, 0.0)
+        f.disc(0, 0, 12.4, 0), f.disc(0, 0, 11, 5), f.disc(0, 0, 9.2, 0)
+        f.disc(1.2, 0.8, 6.4 if step else 5.2, 6), f.disc(1.2, 0.8, 5.2 if step else 3.6, 7)
+    elif kind == "ray":
+        # La luce che esce da dietro, vista da sopra: larga e piena accanto al foro, poi si apre e finisce.
+        for n in range(30):
+            u = n / 29
+            half = 3.2 + 6.4 * u
+            for share, step_ in ((1.0, 5), (0.62, 6), (0.26, 7)):
+                f.fill((np.abs(f.px + 15 - n) <= 0.5) & (np.abs(f.py) <= half * share), step_, MAIN, 1.0 - u ** 1.5)
+    elif kind == "chevron":
+        for x in (-7, 4):
+            for wide, step_ in ((3.6, 0), (2.2, 7)):
+                capsule(f, x - 5, -9, x + 5, 0, wide, step_), capsule(f, x - 5, 9, x + 5, 0, wide, step_)
+    elif kind == "ring":
+        for half, step_ in ((4.6, 0), (3.2, 4), (1.8, 7)):
+            f.fill(np.abs(np.hypot(f.px / 0.86, f.py) - 10.5) <= half, step_)
+        f.fill((np.abs(np.hypot(f.px / 0.86, f.py) - 10.5) <= 2.4) & (f.py > 3), 3)
+    elif kind in ("cord", "silk"):
+        for half, step_ in ((4.6, 0 if kind == "cord" else 1), (3.0, 4 if kind == "cord" else 5), (1.5, 7)):
+            f.fill(np.abs(f.py) <= half, step_)
+        if kind == "cord":
+            f.fill((np.abs(f.py) <= 3.0) & ((f.px + f.py + 32) % 8 < 2), 2)
+    elif kind == "rope":
+        # Un tratto di carne: la schiena lucida, la pancia scura, e una piega.
+        lump = 9.0 + 1.6 * np.sin((f.px + 16) * math.tau / 32)
+        if step:
+            lump = lump * np.sqrt(np.clip((15.5 - f.px) / 14.0, 0.0, 1.0))
+        f.fill(np.abs(f.py) <= lump + 2.0, 0)
+        for share, step_, up in ((1.0, 2, 0.0), (0.8, 4, -1.0), (0.42, 5, -2.6)):
+            f.fill(np.abs(f.py - up) <= lump * share, step_)
+        f.fill((np.abs(f.py + 4.6) <= 1.1) & (np.abs(f.px + 3) <= 7), 7)
+    elif kind == "lump":
+        for r, step_, dx in ((14.5, 0, 0), (12.6, 2, 0), (10.8, 4, -1), (6.4, 5, -2.4), (2.6, 7, -4)):
+            f.disc(dx, dx * 0.9, r, step_)
+    elif kind == "sac":
+        # La gola piena: tesa, lucida, con le pieghe che si aprono.
+        f.fill((f.px / 14.8) ** 2 + ((f.py + 0.6) / 14.8) ** 2 <= 1.0, 0)
+        for grow, step_, dx in ((0.88, 2, 0.0), (0.76, 3, -0.8), (0.52, 4, -2.0), (0.28, 5, -3.2)):
+            f.fill(((f.px - dx) / (14.8 * grow)) ** 2 + ((f.py + 0.6 - dx) / (14.8 * grow)) ** 2 <= 1.0, step_)
+        # Le pieghe solo in alto, dove si stringe sotto il becco; in basso la brace che ci gira dentro.
+        for x in (-7.5, -2.5, 2.5, 7.5):
+            stroke(f, [(x * 0.55, -13), (x, -6.5 + abs(x) * 0.3)], 1.2, ((1.0, 1),), 1.0, 0.8)
+        blaze(f, 3.5, 11, -1.9, 15, 4.4, 0.3, 1, 1.0)
+        f.disc(-5.6, -6.2, 2.4, 7)
+    elif kind == "gem":
+        cut = lambda k: [(0, -12 * k), (10 * k, -3 * k), (6.4 * k, 9 * k), (-6.4 * k, 9 * k), (-10 * k, -3 * k)]
+        grow = 1.3 if step else 1.16
+        facet(f, cut(grow), 7 if step else 0)
+        if step:
+            facet(f, cut(1.12), 0)
+        facet(f, cut(0.94), 3)
+        facet(f, [(0, -11.2), (-9.4, -2.8), (0, 1)], 6), facet(f, [(0, -11.2), (9.4, -2.8), (0, 1)], 4)
+        facet(f, [(-9.4, -2.8), (-6, 8.4), (0, 1)], 4), f.disc(-3.4, -4.6, 1.5, 7)
+    elif kind == "ember":
+        if not step:
+            fall = [(0, 14), (-9, 5), (-7, -3), (-3, -8), (0, -15), (4, -7), (8, -2), (9, 5)]
+            for grow, step_ in ((1.0, 0), (0.82, 3), (0.6, 5), (0.34, 7)):
+                points = [(x * grow, 4 + (y - 4) * grow) for x, y in fall]
+                for a, b in zip(points, points[1:] + points[:1]):
+                    f.tri(0, 4, *a, *b, step_)
+        else:
+            for n in range(7):
+                a = math.tau * n / 7
+                f.disc(math.cos(a) * 11, math.sin(a) * 7, 3.2, 0), f.disc(math.cos(a) * 11, math.sin(a) * 7, 2.2, 5)
+    elif kind == "loot":
+        # Il colpo rubato: una fiammata ritorta, viva, o la scia che si lascia dietro.
+        if step:
+            for n in range(28):
+                half = 7.5 * (n / 27) ** 1.3
+                capsule(f, -15 + n, 0, -15 + n, 0, half, 3)
+            for share, step_ in ((0.62, 5), (0.24, 7)):
+                for n in range(28):
+                    capsule(f, -15 + n, 0, -15 + n, 0, 7.5 * share * (n / 27) ** 1.3, step_)
+        else:
+            sunburst(f, 0, 0, 15.8, 6, 0.2, 1.0, 0.5, ((1.0, 0), (0.86, 3), (0.62, 5)))
+            f.disc(0, 0, 8.6, 5), f.disc(0, 0, 5.6, 7)
+    elif kind == "lasso":
+        for half, step_ in ((3.4, 1), (2.2, 5), (1.0, 7)):
+            f.fill(np.abs(np.hypot(f.px, f.py * 2.6) - 12) <= half * (1.0 + 0.5 * np.abs(f.py) / 5), step_)
+    elif kind == "crest":
+        # Un tratto dell'onda vista da sopra: davanti (in basso) la schiuma a smerli, dietro l'acqua che si dirada. Si
+        # chiude coi tratti vicini.
+        edge = 9 + 2.2 * np.abs(np.sin((f.px + 16) * math.tau / 32)) + 1.2 * np.sin((f.px + 16) * math.tau / 16)
+        deep = np.clip((edge - f.py) / 22, 0.0, 1.0)
+        wet = f.py <= edge
+        sieve = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[np.arange(SIDE)[:, None] % 4, np.arange(SIDE)[None, :] % 4] / 16.0
+        f.fill(wet & (sieve < 1.0 - 1.15 * deep), 3), f.fill(wet & (sieve < 0.9 - 1.5 * deep), 4)
+        f.fill(wet & (f.py >= edge - 6.0), 5), f.fill(wet & (f.py >= edge - 3.8), 7), f.fill((f.py > edge) & (f.py <= edge + 1.6), 1)
+        f.fill(np.abs(f.py - edge + 11 + 1.5 * np.sin(f.px * 0.6)) <= 0.9, 6)
+    elif kind == "slot":
+        f.disc(0, 0, 12, 0), f.disc(0, 0, 10, 3), f.disc(0, 0, 6.6, 1)
+    elif kind == "bead":
+        f.disc(0, 0, 13, 0), f.disc(0, 0, 11, 5 if not step else 6), f.disc(-1.5, -1.5, 7.5, 6 if not step else 7), f.disc(-3.5, -3.5, 2.8, 7)
+    elif kind == "bar":
+        f.fill((np.abs(f.px) <= 16) & (np.abs(f.py) <= 16), 0)
+    elif kind == "life":
+        f.fill(np.abs(f.py) <= 16, 4), f.fill(f.py < -5, 6), f.fill(f.py > 8, 3)
+    elif kind == "left":
+        f.fill(np.abs(f.py) <= 16, 7)
+    elif kind == "shade":
+        f.disc(0, 0, 13, 0, MAIN, 1.0, 0.62)
+    elif kind == "arc":
+        # Un tratto del cerchio a terra: quanto tempo resta alla campana.
+        f.fill((np.abs(f.py) <= 7.5) & (np.abs(f.px) <= 14.5), 1), f.fill((np.abs(f.py) <= 4.6) & (np.abs(f.px) <= 12.5), 6)
+    grey = [(g * 255,) * 3 for g in GREYS]
+    main = grey if name in BELL_DYED else [[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES[BELL_TONES.get(kind, "dusk")]]
+    rest = [[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES["dusk"]]
+    ramps = np.array([main, rest, main], dtype=float)
+    out = np.zeros((SIDE, SIDE, 4), np.uint8)
+    out[..., :3] = ramps[f.ramp, f.step]
+    out[..., 3] = np.where(f.cover > 0.5, 255, 0)
+    return out
+
+
+# La campana grande sta su un foglio suo: tre pose che ondeggiano, poi le stesse da piena (più chiara e tesa).
+DOME = 96
+
+
+def bell_dome(pose, full):
+    f = Frame(DOME, DOME, (DOME // 2, 58))
+    dome(f, 0, 0, 44 + 1.5 * full, 52 + 2 * full, 1.0, 0.05 * math.sin(math.tau * pose / 3), math.tau * pose / 24, 0.42 if full else 0.2, 5, 0.7)
+    ramp = np.array([[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES["water"]])
+    out = np.zeros((DOME, DOME, 4), np.uint8)
+    out[..., :3] = ramp[np.minimum(f.step + (1 if full else 0), 7)]
+    out[..., 3] = np.where(f.cover > 0.5, 255, 0)
+    return out
+
+
 RIG = Path(__file__).resolve().parent.parent / "art/rig"
 for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS]),
-                    ("bouts", [bout(n) for n in BOUTS]), ("kin", [kin(n) for n in KIN])):
+                    ("bouts", [bout(n) for n in BOUTS]), ("kin", [kin(n) for n in KIN]), ("bells", [bell(n) for n in BELLS]),
+                    ("bell_dome", [bell_dome(pose, full) for full in (False, True) for pose in range(3)])):
     sheet = np.concatenate(tiles, 1)
     Image.fromarray(sheet).save(RIG / f"{name}.png")
     print(f"scritto art/rig/{name}.png", sheet.shape)
