@@ -1239,7 +1239,7 @@ LINES = {
         gauge=dict(display_name="Campana", unit="nemico", fill="BELL", maximums=(6, 10, 16), hold_seconds=15.0, reach=13.0, radii=(1.6, 2.0, 2.5), weight_slow=0.4, slow_seconds=3.0, crowd_damage=0.8),
         attack_sheet="silk_net",
         stages=[
-            dict(name="Bollicino", face=(52, 112, 108, 82), size=1.1, saddle=(0.66, 0.12), behavior="PLANT",
+            dict(name="Tuffolino", face=(52, 112, 108, 82), size=1.1, saddle=(0.66, 0.12), behavior="PLANT",
                  parts=[("SHELL", 0)], signatures=[("signatures/in_over_your_head", "In over Your Head")]),
             dict(name="Pescafondo", face=(80, 144, 62, 50), size=2.0, saddle=(0.60, 0.37), behavior="PLANT",
                  parts=[("SHELL", 0), ("TENTACLES", 0)], signatures=[],

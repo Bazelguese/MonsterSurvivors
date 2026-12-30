@@ -120,7 +120,7 @@ planned_name = "In over Your Head"
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
-display_name = "Bollicino"
+display_name = "Tuffolino"
 face_rect = Rect2(52, 112, 108, 82)
 sprite = ExtResource("sprite_1")
 sprite_size = 1.1
@@ -170,7 +170,7 @@ fallback_level = 12
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
-display_name = "Bollicino"
+display_name = "Tuffolino"
 role = "Pesca i nemici uno a uno e li mette da parte in una campana d'acqua"
 pitch = "chi finisce nella campana resta fermo e bagnato: riempila, e decidi tu quando romperla."
 primary_type = ExtResource("type_0")
