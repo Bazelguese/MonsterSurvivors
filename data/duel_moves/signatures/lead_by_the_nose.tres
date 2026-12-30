@@ -14,12 +14,12 @@ kind = 55
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
 kind = 0
-amount = 0.35
+amount = 0.55
 
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 2
-text = "Punge la zampa che sta per colpire, e il colpo parte storto: −35%."
+text = "Punge la zampa che sta per colpire, e il colpo parte storto: −55%."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
@@ -30,6 +30,6 @@ opening = ExtResource("opening")
 act = 1
 text = "Una puntura nel punto giusto: il primo attacco del turno dopo va sul mostro che ha più vita. Foro più profondo di 2."
 note = "armatura rotta; foro +2; il primo attacco dopo va su chi ha più vita"
-damage = 6.0
+damage = 10.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

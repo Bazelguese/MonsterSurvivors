@@ -132,7 +132,7 @@ func _check_nose() -> void:
 	_four("vespa", [NOSE])
 	var less: Array = _toll(2, 1)
 	_same(less[0], less[1], "in difesa la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.65), "−35%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.45), "−55%% (%s su %d)" % [less, full])
 
 
 # Nessuno interviene, e si arriva al giro dopo.
@@ -424,11 +424,11 @@ func _check_robbery() -> void:
 	_use(0, 1)
 	var less: Array = _toll(2)
 	_same(less[0], less[1], "la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.65), "il primo attacco −35%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.5), "il primo attacco −50%% (%s su %d)" % [less, full])
 	_four("fregata", [ROBBERY])
 	var helped: Array = _toll(2, 1)
 	_same([helped[0], _held()], [helped[1], 1], "in difesa: come promesso, e una tacca")
-	_check(_near(helped[0][2] / float(full), 0.65), "−35%% (%s su %d)" % [helped, full])
+	_check(_near(helped[0][2] / float(full), 0.45), "−55%% (%s su %d)" % [helped, full])
 
 
 func _check_cough() -> void:
@@ -554,7 +554,7 @@ func _check_in_over() -> void:
 	_four("ragno", [BELL])
 	var less: Array = _toll(2, 1)
 	_same(less[0], less[1], "in difesa la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.55), "−45%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.55), "−55%% (%s su %d)" % [less, full])
 
 
 func _check_plunge() -> void:
