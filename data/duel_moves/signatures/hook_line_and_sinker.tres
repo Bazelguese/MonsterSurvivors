@@ -11,8 +11,8 @@
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
-kind = 10
-tick_state = 6
+kind = 54
+damage = 4.0
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
@@ -32,7 +32,7 @@ role = 0
 opening = ExtResource("opening")
 act = 3
 text = "Abbocca: resta carico. In questo giro ogni compagno che lo colpisce fa scattare una piccola scossa."
-note = "carico"
+note = "carico; ogni compagno che lo colpisce: una scossa da {a}, una a testa"
 damage = 6.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

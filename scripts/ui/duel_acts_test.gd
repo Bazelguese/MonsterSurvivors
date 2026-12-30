@@ -158,7 +158,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 185", moves.size() == 185, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 193", moves.size() == 193, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -894,7 +894,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 146", found == 146, "%d" % found)
+	_check("i colpi disegnati per il duello sono 154", found == 154, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])
@@ -1170,7 +1170,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono dieci", found == 10, "%d" % found)
+	_check("le trappole sono undici", found == 11, "%d" % found)
 
 
 # --- I colpi del boss volano ---

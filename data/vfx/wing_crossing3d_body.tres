@@ -6,11 +6,11 @@
 [resource]
 script = ExtResource("1")
 texture = ExtResource("2")
-frame_size = Vector2i(102, 64)
+frame_size = Vector2i(70, 50)
 columns = 10
 frame_count = 10
 fps = 30.0
-origin = Vector2(54, 46)
+origin = Vector2(37, 35)
 pixels_per_unit = 16.0
 intro_frames = 0
 loop_frames = 0

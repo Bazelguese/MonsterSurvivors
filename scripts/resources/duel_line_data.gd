@@ -80,6 +80,22 @@ extends Resource
 ## terra le perde tutte.
 @export var gain_attacked: int = 0
 @export var lost_down: bool = false
+@export_group("Quello che resta sul boss")
+## Le tacche sono cose addosso al boss, o attorno (i figli del cactus, le scie, le scaglie tolte): si comincia
+## sempre da zero, qualunque cosa arrivi dalla partita, e restano anche se chi le ha messe esce o va a terra.
+@export var starts_bare: bool = false
+## Quante se ne vanno a fine giro, dopo il turno del boss (cactus, calamaro).
+@export var leave_round: int = 0
+## Quanto ognuna toglie a tutti gli attacchi del boss (0.03 = −3%; cactus).
+@export var weigh_each: float = 0.0
+## Quando due compagni senza elementi in comune agiscono uno subito dopo l'altro (calamaro).
+@export var gain_two_elements: int = 0
+## A ogni compagno che agisce dopo di lei nello stesso giro: da lì è collegato (rana pescatrice).
+@export var gain_after_mates: int = 0
+## A ogni attacco del boss che ferisce un compagno collegato (rana pescatrice).
+@export var gain_linked_struck: int = 0
+## Ogni quante il boss smette per sempre di resistere a un elemento della squadra (0 = mai; chitone).
+@export var strips_every: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che

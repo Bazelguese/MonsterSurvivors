@@ -313,6 +313,9 @@ func _ardor_checks(bones: FieldBones) -> void:
 
 
 func _saddle_checks() -> void:
+	# Chi rotola, o non porta nessuno, non ha una sella da guardare.
+	if not _squad.monsters[WHO].stages[_stage].can_carry:
+		return
 	var bones: FieldBones = _bones()
 	var seats: PackedFloat32Array = PackedFloat32Array()
 	var heard: Callable = func(seat: Transform3D, _side: float) -> void: seats.append(seat.origin.y)

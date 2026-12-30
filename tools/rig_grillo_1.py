@@ -146,4 +146,4 @@ HULL = {"head": [(33, 136), (36, 160), (48, 174), (62, 183), (92, 186), (116, 18
 
 def clips():
     r = Four(BONES, down=26.0, middle=(140, 172), hip=(176, 196), shoulder=(116, 194))
-    return rig_moves.softly(rig_cricket_spring.clips(r, rig_cricket.Body(BONES, LEGS), HULL), BONES, teme=0.7)
+    return rig_moves.softly(rig_cricket_spring.clips(r, rig_cricket.Body(BONES, LEGS), HULL), BONES, teme=0.85)

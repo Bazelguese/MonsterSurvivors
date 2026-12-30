@@ -41,7 +41,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
 - Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo dei 28.
-- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro, Grillo lottatore, Canocchia, Casuario e Diavolo spinoso, sono nel gioco dal 30 dicembre: stanno in l’ottavo gruppo. Adesso costruisco i quattro del il nono gruppo. Dopo ne restano 10.
+- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro, Grillo lottatore, Canocchia, Casuario e Diavolo spinoso, sono nel gioco dal 30 dicembre: stanno in l’ottavo gruppo. Adesso costruisco i quattro del il nono gruppo. Poi quelli del il decimo gruppo. Dopo ne restano 6.
 
 ### Le regole che valgono per tutti
 
@@ -2676,7 +2676,7 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 ### Quelli che restano
 
-I prossimi quattro sono nel il nono gruppo: cactus, calamaro volante, rana pescatrice e chitone. Poi altri 10, che hanno già disegni e movimenti: vespa, planaria, fregata e ragno; megattera, granchio, ratto canguro e serpente; geco e stella canestro.
+I prossimi quattro sono nel il nono gruppo: cactus, calamaro volante, rana pescatrice e chitone. Quelli dopo sono nel il decimo gruppo: vespa, planaria, fregata e ragno palombaro. Poi gli ultimi 6, che hanno già disegni e movimenti: megattera, granchio, ratto canguro e serpente; geco e stella canestro.
 
 ---
 
@@ -3098,7 +3098,7 @@ Quelle comuni le hanno come tutti. Le altre le ho scelte guardando i disegni e i
 | Cactus | Dall’inizio: Thorn Volley, Bramble Patch, Honeypot. Taproot al 5. Quando evolve allo stadio 2 ha la coda: Tail Sweep, Whiplash. Sproutlings all’8. Quando evolve allo stadio 3 il fiore è aperto: Spore Burst, Nectar Theft. Da obiettivo, dallo stadio 3: Flytrap dopo 5 nemici trascinati a casa insieme, 10 volte |
 | Calamaro | Dall’inizio: Wind Shear, Tangle, Slipstream. Dust Devil al 5. Quando evolve allo stadio 2 ha le ali: Wing Buffet, Hit and Run, Headwind. Sirocco all’8. Quando evolve allo stadio 3: Downdraft, Crosswind. Da obiettivo, dallo stadio 3: Second Wind con 4 incroci insieme |
 | Rana pescatrice | Dall’inizio: Static Pulse, Live Wire, Quick Charge. Ball Lightning al 5. Quando evolve allo stadio 2: Forked Lightning, Jump Start. Overclock all’8. Quando evolve allo stadio 3 ha i denti: Chomp, Latch On. Da obiettivo, dallo stadio 3: Thunderhead con 20 nemici sui fili in una scossa sola |
-| Chitone | Dall’inizio: Can Opener, Hedgehog, Backlash. Whetstone al 5. Quando evolve allo stadio 2 ha le zanne: Chomp, Latch On. Shrapnel all’8. Quando evolve allo stadio 3: Head-On, Stampede, Caltrops. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 100 nemici messi a nudo |
+| Chitone | Dall’inizio: Can Opener, Hedgehog, Backlash. Whetstone al 5. Quando evolve allo stadio 2 ha le zanne: Chomp, Latch On. Shrapnel all’8. Quando evolve allo stadio 3: Head-On, Battering Ram, Caltrops. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 100 nemici messi a nudo |
 
 ### A chi somigliano, e perché sono diversi
 
@@ -3126,3 +3126,449 @@ Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi
 - Se il calamaro, che passa sempre sopra di te, ti fa perdere di vista il domatore.
 - Se chi è nudo per sempre rende inutile scegliere gli elementi. Nel caso, dopo un po’ le scaglie ricrescono.
 - Tangle al calamaro da piccolo: i tentacoli ci sono, ma sono corti.
+
+---
+
+## Il decimo gruppo
+
+È una proposta, da decidere insieme. Non è nel gioco
+
+Vespa, planaria, fregata e ragno palombaro: chi sono, cosa fanno, le firme e le passive.
+
+Altri quattro dei 18 mostri che hai disegnato dopo i 28. Non avevano una scheda: qui è tutto nuovo, e lo puoi cambiare. I numeri sono un punto di partenza.
+
+Hanno un elemento solo, per tutta la vita: Metallo, Corruzione, Fuoco e Acqua.
+
+### In breve
+
+| | |
+| --- | --- |
+| Vespa (Metallo) | Fora un nemico. Il colpo di un compagno ci entra, ed esce dall’altra parte |
+| Planaria (Corruzione) | Si divide in pezzi, e ogni pezzo combatte. Ma la vita è una sola, e se la dividono |
+| Fregata (Fuoco) | Ruba gli stati a chi cade e li tiene in gola. Poi li sputa tutti insieme |
+| Ragno palombaro (Acqua) | Pesca i nemici uno a uno e li mette da parte in una campana d’acqua |
+
+Nel duello si aprono a vicenda. Il ragno spiazza il boss per la vespa. La vespa e la fregata lo distraggono per la planaria e per il ragno. La planaria lo logora per la fregata.
+
+### Vespa
+
+Zona: Perimetro. Da piccola ronza e sbaglia mira. Da giovane tira di scherma con l’addome. Da grande è una regina con la lancia.
+
+#### La meccanica: il foro
+
+Punge sempre nello stesso punto. Alla terza puntura il nemico ha un foro che lo passa da parte a parte. La prossima mossa di un compagno che lo prende ci entra, ed esce dall’altra parte: colpisce anche chi gli sta dietro.
+
+| | |
+| --- | --- |
+| Quante punture | 3 per i nemici comuni, 6 per un élite. Allo stadio 3 ne bastano 2 e 4 |
+| Cosa esce | La stessa mossa, con più di metà della sua forza e con i suoi stati. Prende chi sta dietro, fino a 6 passi |
+| Quante volte | Una, poi il foro si chiude. Quello di un élite regge 3 mosse |
+| Dietro rispetto a chi | A chi ha lanciato la mossa. Spostando i mostri decidi tu da che parte esce |
+| Come lo vedi | Un punto di luce nel corpo del nemico, che ci passa attraverso |
+| Nel duello | 5 tacche, e sono quanto è profondo il foro nel boss. Una a ogni azione della vespa. Con almeno 3, la prossima mossa di un compagno entra: la barra del boss prende una tacca di Squilibrio in più, e il foro torna meno profondo di 2 |
+
+#### Attacco base: Stoccata
+
+Si lancia sul nemico più grosso a portata, punge e torna indietro. Finché quello è in piedi non cambia bersaglio. Danno buono, uno alla volta. Lascia il segno di Metallo e una puntura.
+
+#### Le firme
+
+##### Lead by the Nose (Menare per il naso)
+
+Dall’inizio. Disturbo. Prepara: boss distratto. Una puntura leggera, nel punto giusto. E quello va dove dice lei.
+
+| | |
+| --- | --- |
+| Nell’orda | Il nemico che scegli resta forato, e per 6 secondi cammina dove hai puntato, attraversando la folla. Non attacca, e gli altri nemici lo seguono con lo sguardo e gli fanno posto. Un élite non cammina: resta fermo 2 secondi, forato |
+| Nel duello | Il boss è distratto, e il primo attacco del turno dopo va sul mostro che ha più vita. Il foro è più profondo di 2 |
+| In difesa | Punge la zampa che sta per colpire: il colpo parte storto ed è più debole |
+| Con chi | Portalo in mezzo alla folla, e poi colpisci lui: la mossa esce in mezzo agli altri |
+
+##### Straight to the Point (Dritto al punto)
+
+Dallo stadio 3. Movimento e Colpo. Chiude: vuole il boss spiazzato. Chiude le ali. E diventa tutta punta.
+
+| | |
+| --- | --- |
+| Nell’orda | Attraversa il campo in linea retta e trapassa tutti. Chi non era forato adesso lo è. Chi lo era già prende il doppio e va a terra. Se fra questi c’è un élite, lei torna indietro e rifà la strada, una volta sola |
+| Nel duello | Un colpo, più uno ogni 2 di profondità. Il foro resta |
+| In difesa | Non si usa |
+| Con chi | Prima fora in fila: il volo di ritorno trova tutti già aperti |
+
+#### Le passive
+
+##### Sottopelle
+
+Quello che entra lì, non viene più via.
+
+| | |
+| --- | --- |
+| Nell’orda | Finché un nemico è forato, gli stati che ha addosso non finiscono |
+| Nel duello | Con almeno 3 di profondità gli stati del boss durano un giro in più |
+| Come si gioca | Foralo prima, e poi mettigli addosso tutto quello che avete |
+
+##### Ago lasciato
+
+Se ne va. L’ago resta.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando esce, il nemico che stava pungendo resta forato e il foro non si chiude più, finché lei non rientra |
+| Nel duello | Quando esce il foro resta com’è, e la prossima mossa che ci entra non lo consuma |
+| Come si gioca | Lasciala su un élite, falla uscire, e fai entrare chi ha le mosse più larghe |
+
+##### A catena (nascosta)
+
+Un buco tira l’altro.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi è colpito da una mossa uscita da un foro resta forato anche lui. Al massimo 6 per mossa |
+| Nel duello | Quando un compagno passa nel foro, la vespa punge subito dopo di lui: un colpo piccolo, senza segno. Una volta per giro |
+| Come si gioca | Una mossa ne apre sei, e la mossa dopo esce da sei posti |
+
+Dalla realtà, due cose. Certe vespe hanno la punta dell’ago rinforzata con lo zinco. E la vespa gioiello punge uno scarafaggio più grosso di lei, poi lo porta via tirandolo per un’antenna. Lui la segue.
+
+#### Valori
+
+Svelta e precisa, colpisce sempre dove serve. Il prezzo: uno alla volta, e cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 40 | 70 | 35 | 15 | 55 | 85 | 30 | 60 | 30 |
+
+Indole: Potenza (l’ago che si allunga). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Fora 40 nemici, o al livello 6 |
+| Stadio 3 | 80 nemici presi da una mossa uscita da un foro, o al livello 12 |
+
+### Planaria
+
+Zona: Attorno. Da piccola comanda la testa. Da giovane testa e occhio litigano. Da grande comanda l’occhio, e le tre teste sono le sue braccia.
+
+#### La meccanica: i pezzi
+
+Quando un élite la ferisce, o quando paga vita per una mossa, si stacca un pezzo. In un attimo è una planaria piccola, che attacca da sola accanto a te. Ma la vita è la sua: se la dividono in parti uguali.
+
+| | |
+| --- | --- |
+| Quanti | 1 allo stadio 1, 2 allo stadio 2, 3 allo stadio 3. Fra uno e l’altro passano almeno 5 secondi |
+| Cosa fanno | Lo stesso attacco base, a metà forza. Le mosse le usa solo lei |
+| Quanto restano | 12 secondi. Poi le tornano addosso, con la vita che hanno |
+| Il prezzo | Se un élite abbatte un pezzo, quella vita è persa finché qualcuno non la cura |
+| Se cade lei | Un pezzo prende il suo posto, con la vita che ha. Se non ce ne sono, va a terra come tutti |
+| Le cure | Curano anche i pezzi |
+| Nel duello | 5 tacche, e ognuna è un pezzo pronto. Ne prende una quando il boss la colpisce, e una quando paga vita. Se sta per cadere e ne ha almeno 3, le perde tutte e resta in piedi con un quarto della vita |
+
+#### Attacco base: Testata molle
+
+Allunga il collo e sbatte la testa sul nemico più vicino, sorridendo. Danno medio, da vicino. Lascia il segno di Corruzione.
+
+#### Le firme
+
+##### Joined at the Hip (Inseparabili)
+
+Dall’inizio. Disturbo. Prepara: boss logorato. Li tocca, e diventano un corpo solo.
+
+| | |
+| --- | --- |
+| Nell’orda | Lega tre nemici per 8 secondi. Metà del danno che prende uno arriva anche agli altri due, e gli stati passano a tutti e tre. Può legare anche un élite: allora per ferirlo basta colpire quelli piccoli. Costa un po’ di vita, quindi si stacca un pezzo |
+| Nel duello | Lega a sé il boss fino alla fine del turno dopo: ogni volta che ferisce un mostro, un terzo di quel danno torna a lui. Costa vita |
+| In difesa | Si mette fra il boss e chi sta per essere colpito: prende lei metà del danno, e il boss ne prende altrettanto |
+| Con chi | Lega l’élite a due nemici deboli, poi usa la mossa più forte su di loro |
+
+##### Off with Her Head (Tagliatele la testa)
+
+Dallo stadio 3. Colpo. Chiude: vuole il boss distratto. Le teste si staccano. Tutte, e tutte insieme.
+
+| | |
+| --- | --- |
+| Nell’orda | Paga un terzo della vita che ha, e lancia le teste sui nemici attorno a te: tre morsi grandi, più forti quanta più vita ha pagato. Dove cade ogni testa nasce un pezzo, subito e oltre il massimo |
+| Nel duello | Tre colpi, più forti quanta più vita ha pagato. Ha di nuovo tutte le tacche |
+| In difesa | Non si usa |
+| Con chi | Usala da piena di vita e con qualcuno che cura vicino, come Hot Spring |
+
+#### Le passive
+
+##### Si ricordano tutto
+
+Tagli la testa, e quella nuova sa già tutto.
+
+| | |
+| --- | --- |
+| Nell’orda | Scudi e potenziamenti dati a lei valgono anche per i suoi pezzi |
+| Nel duello | Uno scudo o un potenziamento dato a lei dura un turno in più, se ha almeno 2 tacche |
+| Come si gioca | Incoraggia o Ironclad su di lei valgono per quattro |
+
+##### Quale sono io?
+
+Sono tutte uguali. Appunto.
+
+| | |
+| --- | --- |
+| Nell’orda | Gli élite mirano prima i pezzi, poi lei e chi le sta vicino |
+| Nel duello | Il primo attacco del turno su di lei va su un pezzo: le costa una tacca invece della vita. Una volta per turno |
+| Come si gioca | I pezzi fanno da scudo, ma ogni pezzo caduto è vita sua. Decidi quando curarla |
+
+##### Innesto (nascosta)
+
+Un pezzo per te. Non chiedermelo indietro.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un compagno va a terra, un pezzo corre da lui e gli si attacca: si rialza con la vita di quel pezzo. Lei quella vita non la riprende. Una volta al minuto |
+| Nel duello | La prima volta che un compagno cade, si rialza a fine turno con un quarto della vita. Lei perde altrettanto |
+| Come si gioca | Tieni sempre un pezzo fuori quando arriva un élite |
+
+Dalla realtà: una planaria tagliata a pezzi ridiventa una planaria per ogni pezzo. In un esperimento, vermi a cui era ricresciuta la testa ricordavano ancora quello che avevano imparato prima, dopo un piccolo ripasso.
+
+#### Valori
+
+Ha tanta vita, e la sa dividere. Il prezzo: colpisce piano, e ogni pezzo perso è vita sua.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 60 | 40 | 50 | 45 | 25 | 30 | 95 | 40 | 70 |
+
+Indole: Vita (i pezzi che ricrescono). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Stacca 12 pezzi, o al livello 6 |
+| Stadio 3 | 60 nemici caduti mentre erano legati, o al livello 12 |
+
+### Fregata
+
+Zona: Campo. Da piccola è un pallone permaloso. Da giovane è un pirata che plana. Da grande è una regina che danza, col fuoco in gola.
+
+#### La meccanica: la sacca
+
+Non tocca mai terra. Quando un nemico cade con uno stato addosso, lei glielo porta via al volo e se lo mette in gola. Bruciato, lento, carico, corrotto: quello che c’è.
+
+| | |
+| --- | --- |
+| Quanti ne tiene | 2, poi 3, poi 4. Tutti diversi |
+| Da dove | Da chi cade entro 8 passi da lei |
+| Se la sacca è piena | Non prende più niente |
+| Il fuoco | È suo, ce l’ha sempre: la sacca serve per gli altri |
+| Come lo vedi | La sacca si gonfia, e ha i colori di quello che contiene |
+| Nel duello | 5 tacche. A ogni sua azione ne prende una per ogni stato che il boss ha addosso, al massimo 2. E una quando uno stato del boss finisce |
+
+#### Attacco base: Picchiata
+
+Gira in cerchio sopra di te, poi scende sul nemico che ha addosso più stati e lo colpisce passando. Danno buono, uno o due alla volta. Lascia il segno di Fuoco.
+
+#### Le firme
+
+##### Daylight Robbery (Furto alla luce del giorno)
+
+Dall’inizio. Movimento e Disturbo. Prepara: boss distratto. Passa bassa, davanti a tutti. E quando è passata manca qualcosa.
+
+| | |
+| --- | --- |
+| Nell’orda | Vola lungo la linea che scegli. A chi tocca copia gli stati, e se li mette in gola. A un élite che sta caricando un attacco ruba il colpo: va a vuoto, una volta ogni 20 secondi. E ti porta tutti gli oggetti a terra che trova sulla strada |
+| Nel duello | Il boss è distratto, e il primo attacco del turno dopo è più debole. Prende una tacca per ogni stato che lui ha |
+| In difesa | Gli ruba un po’ di forza mentre colpisce: il colpo è più debole, e lei prende una tacca |
+| Con chi | Passa su chi i compagni hanno appena riempito di stati: li copia, non li toglie |
+
+##### Cough It Up (Sputa il rospo)
+
+Dallo stadio 3. Colpo e Disturbo. Chiude: vuole il boss logorato. La gola si illumina dal basso. Poi apre il becco.
+
+| | |
+| --- | --- |
+| Nell’orda | Un soffio largo davanti a lei, che fa bruciare. Chi ci sta dentro prende anche tutti gli stati che aveva in gola, uno per uno. Ogni stato rende il soffio più forte. La sacca si svuota |
+| Nel duello | Un colpo per tacca, e le spende tutte. Il boss riprende l’ultimo stato che aveva perso |
+| In difesa | Non si usa |
+| Con chi | Riempila durante l’orda e tienila per l’élite: in un colpo solo ha addosso quattro stati |
+
+#### Le passive
+
+##### Dorme in volo
+
+Non si ferma nemmeno per dormire.
+
+| | |
+| --- | --- |
+| Nell’orda | Anche dalla riserva continua a girare in alto: gli stati di chi cade vicino a te finiscono nella sua sacca |
+| Nel duello | Ogni giro passato in riserva le dà una tacca |
+| Come si gioca | Falla uscire quando la sacca è vuota, e rientrare quando è piena |
+
+##### Trabocca
+
+Troppa roba, in gola non ci sta.
+
+| | |
+| --- | --- |
+| Nell’orda | Se la sacca è piena e arriva un altro stato, il più vecchio cade come una brace sul nemico più grosso lì sotto, e glielo mette addosso |
+| Nel duello | Se ha già 5 tacche, quelle in più fanno bruciare il boss |
+| Come si gioca | Non conviene più svuotarla subito: piena, lavora da sola |
+
+##### Passamano (nascosta)
+
+Chi ruba al ladro.
+
+| | |
+| --- | --- |
+| Nell’orda | Nella raffica, prende in gola anche lo stato della mossa subito prima della sua |
+| Nel duello | La mossa di un compagno subito prima della sua le dà una tacca, se lascia uno stato |
+| Come si gioca | L’ordine della raffica diventa la ricetta del soffio |
+
+Dalla realtà: le fregate inseguono gli altri uccelli finché non mollano quello che hanno mangiato, e lo prendono al volo. E dormono volando, pochi secondi alla volta. La sacca rossa serve a farsi belli: il fuoco dentro è nostro.
+
+#### Valori
+
+I suoi stati valgono tanto, e vola dappertutto. Il prezzo: è la più fragile di tutti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 75 | 45 | 50 | 60 | 60 | 75 | 30 | 15 | 25 |
+
+Indole: Portata (la gola che porta più lontano). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Ruba 40 stati, o al livello 6 |
+| Stadio 3 | Con un soffio solo lascia almeno 3 stati a 5 nemici, 6 volte, o al livello 12 |
+
+### Ragno palombaro
+
+Zona: Perimetro. Da piccolo butta avanti la bolla. Da giovane pesca con le braccia lunghe. Da grande tira su una vela d’acqua.
+
+#### La meccanica: la campana
+
+Ha una campana d’acqua piantata a terra. Pesca i nemici uno per uno e ce li mette dentro. Lì galleggiano, fermi e bagnati, finché non decidi cosa farne.
+
+| | |
+| --- | --- |
+| Quanti ne tiene | 6 allo stadio 1, 10 allo stadio 2, 16 allo stadio 3. Più ne ha, più è larga |
+| Chi è dentro | Non si muove, non attacca, e ha sempre il segno d’Acqua. Le mosse dei compagni lo feriscono come al solito |
+| Quanto dura | 15 secondi dal primo che entra. Poi si strappa, ed escono rallentati |
+| Gli élite | Non ci stanno. Chi la tocca rallenta |
+| Dov’è | La pianta lui, dalla parte dove ci sono più nemici. Se resti troppo lontano la disfa e la rifà |
+| Nel duello | 5 tacche, e sono quanto la campana è chiusa attorno al boss. Una a ogni azione del ragno, una quando un compagno gli lascia il segno d’Acqua. A 5 resta senz’aria: perde un attacco, e la campana si rompe |
+
+#### Attacco base: Retino
+
+Lancia un filo d’acqua al nemico più vicino a te, e lo tira nella campana. Poco danno, uno alla volta, da lontano. Lascia il segno di Acqua. Se la campana è piena, il filo ferisce di più e basta.
+
+#### Le firme
+
+##### In over Your Head (Nei guai fin sopra la testa)
+
+Dall’inizio. Disturbo. Prepara: boss spiazzato. Solleva la campana, e la lascia cadere dove vuoi tu.
+
+| | |
+| --- | --- |
+| Nell’orda | La campana si sposta sul punto che scegli, con chi ha già dentro, e chiude sotto di sé tutti quelli che ci stanno. Il tempo ricomincia da capo. Un élite sotto la campana resta rallentato |
+| Nel duello | La campana gli cade addosso: il boss perde l’appoggio, e si chiude di 2 |
+| In difesa | Chi sta per essere colpito finisce sotto la campana: il colpo la attraversa e arriva più debole |
+| Con chi | Riempila piano con l’attacco base, poi usala per prendere tutti gli altri |
+
+##### Take the Plunge (Buttarsi)
+
+Dallo stadio 3. Movimento e Colpo. Chiude: vuole il boss distratto. Sale, chiude le zampe. E si tuffa.
+
+| | |
+| --- | --- |
+| Nell’orda | Si tuffa nella campana dall’alto e ferisce tutti quelli che ha dentro: più sono, più il colpo è forte. Poi la campana si rompe e un’onda spinge via chi le sta attorno. Senza campana è un tuffo solo, più debole |
+| Nel duello | Un colpo, più uno ogni 2 tacche. La campana si rompe |
+| In difesa | Non si usa |
+| Con chi | Ultimo della raffica: prima lascia che gli altri colpiscano quelli che sono fermi lì dentro |
+
+#### Le passive
+
+##### Aria buona
+
+C’è posto anche per voi.
+
+| | |
+| --- | --- |
+| Nell’orda | Tu e i tuoi mostri potete entrare nella campana. Il primo colpo di un élite su chi è dentro lo prende lei, e si rompe |
+| Nel duello | Con almeno 2 tacche, il primo attacco del turno sul domatore è più debole. Costa 2 tacche |
+| Come si gioca | Diventa anche un riparo: ma se si rompe, i nemici escono |
+
+##### Buon conduttore
+
+Quando uno trema, tremano tutti.
+
+| | |
+| --- | --- |
+| Nell’orda | Uno stato messo su chi è nella campana passa a tutti gli altri che ci sono dentro |
+| Nel duello | Se il boss ha il segno d’Acqua, lo stato lasciato da un compagno dura un giro in più |
+| Come si gioca | Un colpo piccolo e preciso vale per sedici. Con Quick Charge o Forked Lightning è una festa |
+
+##### Casa sua (nascosta)
+
+Esce, ma le chiavi le tiene lui.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando esce dal campo la campana resta, e il tempo è fermo finché non rientra |
+| Nel duello | Quando esce la campana resta chiusa com’è, e non perde tacche |
+| Come si gioca | Riempila, fallo uscire, fai entrare chi picchia ad area |
+
+Dalla realtà: il ragno palombaro vive sott’acqua in una campana di seta piena d’aria, e gli basta riempirla circa una volta al giorno. Dal suo rifugio scatta fuori a prendere chi passa, e mangia dentro.
+
+#### Valori
+
+Tiene fermi in tanti, da lontano. Il prezzo: lento, e da solo ferisce poco.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 70 | 30 | 45 | 80 | 65 | 15 | 60 | 50 | 35 |
+
+Indole: Area (la campana che si allarga). Cresce sempre, qualunque mossa porti.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Mette 60 nemici nella campana, o al livello 6 |
+| Stadio 3 | Riempie la campana 10 volte, o al livello 12 |
+
+### Che mosse imparano
+
+Quelle comuni le hanno come tutti. Le altre le ho scelte guardando i disegni e i movimenti che hanno già. All’inizio scegli fra al massimo quattro delle loro.
+
+| | |
+| --- | --- |
+| Vespa | Dall’inizio: Can Opener, Bayonet Charge, Whetstone, Wing Buffet. Railshot al 5. Quando evolve allo stadio 2: Hit and Run, Tripwire. Caltrops all’8. Quando evolve allo stadio 3: Shrapnel, Pinpoint. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 6 élite battuti mentre erano forati |
+| Planaria | Dall’inizio: Blight, Contagion, Shadow Brood. Bloodlust al 5. Quando evolve allo stadio 2 l’occhio si apre: Evil Eye, Bloodletting. Wither all’8. Quando evolve allo stadio 3: Eye Beam, Miasma. Da obiettivo, dallo stadio 3: Scapegoat dopo 15 pezzi abbattuti dagli élite |
+| Fregata | Dall’inizio: Flare, Hot Breath, Wing Buffet. Pinpoint al 5. Quando evolve allo stadio 2: Pass the Torch, Hit and Run, Blaze Trail. Fan the Flames all’8. Quando evolve allo stadio 3 ha le code e la voce: Whiplash, Shriek, Flame Lance. Da obiettivo, dallo stadio 3: Backdraft con 4 stati diversi in gola, 10 volte |
+| Ragno palombaro | Dall’inizio: Water Jet, Ripple, Bubble Guard. Flotsam al 5. Quando evolve allo stadio 2 ha le braccia lunghe: Tangle, Grapple. Sea Spray all’8. Quando evolve allo stadio 3 ha la vela: Rogue Wave, Flash Flood. Da obiettivo, dallo stadio 3: Ebb Tide con un tuffo su 16 nemici |
+
+### A chi somigliano, e perché sono diversi
+
+| | |
+| --- | --- |
+| Vespa e chitone | Il chitone toglie le resistenze a chi colpisce dopo. La vespa cambia dove va a finire il colpo: conta chi c’è dietro |
+| Planaria e cactus | I figli del cactus stanno addosso ai nemici. I pezzi della planaria sono lei, e se cadono è lei che perde vita |
+| Fregata e Clamidosauro | Lui passa gli stati a chi sta dietro, subito. Lei li porta via e li tiene, finché non le servono |
+| Ragno e Bruco di ferro | Il bruco chiude ognuno nel suo bozzolo, e li fa rotolare. Il ragno li mette tutti nello stesso posto, e decidi tu quando aprirlo |
+
+### I nomi
+
+Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Vespa | Ronzago, Stoccalama, Lancialata |
+| Planaria | Lobina, Duepareri, Occhidra |
+| Fregata | Gonfiobecco, Corsarala, Goladifuoco |
+| Ragno palombaro | Bollicino, Pescafondo, Velabisso |
+
+#### I miei dubbi
+
+- Se il colpo che esce dal foro si capisce in mezzo alla folla. Lo disegno come una punta di luce che esce dalla schiena, e lo guardo prima di tutto il resto.
+- Se la planaria divisa in quattro è troppo fragile coi primi élite. Nel caso i pezzi hanno un po’ di vita in più, non tolta a lei.
+- Se la campana piena, con sedici nemici fermi, rende l’orda troppo facile. Il numero si cambia in un attimo.
+- Pinpoint alla vespa: la mossa parla di becco, lei ha l’ago. Per me va bene, ma va scritto diverso.

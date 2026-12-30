@@ -795,6 +795,11 @@ func predict(made: Plan) -> Outcome:
 			if who == 0 and stand and damage > 0.0 and damage >= left.get(0, _life_of(0)):
 				out.stands = true
 				stand = false
+			# Messa a terra: ne prende una parte uguale ognuno.
+			var others: PackedInt32Array = PackedInt32Array(Array(duel._kin.splits(who - 1)).filter(func(mate: int) -> bool: return left.get(mate + 1, _life_of(mate + 1)) > 0.0)) if damage > 0.0 else PackedInt32Array()
+			damage = roundf(roundf(damage) / (others.size() + 1)) if not others.is_empty() else damage
+			for mate: int in others:
+				_lose(out, left, mate + 1, damage, false)
 			_lose(out, left, who, damage, (who == 0 and out.stands) or (made.holds and (who == aimed or (who > 0 and duel._blows.shields_all()))))
 			if made.split > 0.0 and made.fighter + 1 != who and duel._blows.covers(who, taking):
 				_lose(out, left, made.fighter + 1, _split_size(made), false)
