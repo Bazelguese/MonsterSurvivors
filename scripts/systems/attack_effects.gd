@@ -359,6 +359,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				var fuse: Sheet = Sheet.FLAMES if technique.type.element_state == TypeData.ElementState.BURN else Sheet.VORTEX
 				_circle(fuse, point, size * config.fuse_flame_scale, color, technique.fuse_seconds)
 		return
+	# Heads or Tails: prima il richiamo del fiore; la coda la mostra il combattimento quando cala.
+	if technique.lure_radius > 0.0 and not ghost and slot >= 0:
+		_circle(Sheet.LURE, a, technique.radius, color, technique.fuse_seconds)
+		return
 	# Le Forme del passo M20: tre colpi a triangolo, tre linee a ventaglio
 	# (gli stessi punti del combattimento).
 	if technique.effect == TechniqueData.Effect.DAMAGE or technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:

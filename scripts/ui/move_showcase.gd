@@ -268,6 +268,18 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 			pile.left = 20.0
 			horde._ash.piles.append(pile)
 			horde._ash._changed = true
+	if move.effect == TechniqueData.Effect.STONES:
+		# I sassi del casuario, sparsi attorno al bersaglio.
+		for spot: Vector2 in [Vector2(1.2, 2.6), Vector2(1.4, -2.6), Vector2(7.4, 1.4), Vector2(7.2, -1.8)]:
+			horde._stones.dig(0, from + spot, 6)
+	if move.picks == TechniqueData.Picks.BUBBLED:
+		# Le bolle della canocchia, alcune già colorate dai compagni.
+		var colors: Array[TypeData] = [move.type, load("res://data/types/fire.tres"), load("res://data/types/lightning.tres")]
+		squad._bubbles.advance(0.0)
+		for i: int in mini(horde._count, 8):
+			horde._bubbles.plant(i, 0, 1 + i % 2)
+			for bubble: HordeBubbles.Bubble in horde._bubbles._sets[i]:
+				bubble.element = colors[i % 3]
 	if move.butterfly_seconds > 0.0:
 		# Cutting Edge apre i bozzoli del bruco: metà di quelli chiusi cade.
 		for i: int in mini(horde._count, 8):
