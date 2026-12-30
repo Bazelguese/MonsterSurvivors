@@ -24,6 +24,9 @@ LICK = ["u1", "u2", "u3", "u4"]
 SOLID = ROWS + FRINGE + ["mouth", "t1", "tf", "tn", "ef", "en"]
 
 
+LOOSE_BALL, SHRINK = 1.42, 0.1      # quanto e' grande la palla appena chiusa, e in quanti secondi si stringe
+
+
 def act(b, s, beats=None, loop=False, waves=2, parts=(), **how):
     how = layers(how, *parts)
     c = lambda name, base=0.0: curve(s, how.pop(name, base), loop)
@@ -89,7 +92,17 @@ def act(b, s, beats=None, loop=False, waves=2, parts=(), **how):
     for bone in SOLID + LICK + ["lid_near", "lid_far"]:
         old = how.pop(f"{bone}_via", 0.0)
         how[f"{bone}_via"] = np.maximum(curve(s, old, loop), rolled.astype(float))
-    how["show_ball_lungo"] = rolled.astype(float)
+    # Nel momento in cui si chiude la palla e' ancora grande come lui, poi si stringe; e prima di riaprirsi si gonfia: se no pare un altro.
+    swell = np.zeros(n)
+    if rolled.any() and not rolled.all():
+        frame, every = np.arange(n), s / max(n - 1, 1)
+        for k in np.nonzero(np.diff(rolled.astype(int)))[0]:
+            far = (frame - k - 1) if rolled[k + 1] else (k - frame)      # quanti fotogrammi da dentro la chiusura
+            near = np.clip(1.0 - far * every / SHRINK, 0, 1) * (far >= 0) * rolled
+            swell = np.maximum(swell, near * near * (3 - 2 * near))
+    grown = 1.0 + (LOOSE_BALL - 1.0) * swell
+    how["show_ball_lungo"] = rolled * (2.0 * grown - 1.0)
+    add("show_ball_largo", rolled * 1.4 * (grown - 1.0))
     how["show_ball"] = spin
     sole = np.where(rolled, 0.0, c("sole"))
     how["lid_sole"], how["lid_sole_largo"] = sole, -0.998 * (1.0 - np.clip(sole * 2.5, 0, 1))

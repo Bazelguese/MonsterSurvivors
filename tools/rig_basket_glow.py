@@ -166,6 +166,9 @@ ORLO, PEARL = (150, 120, 214), (214, 188, 250)      # il filo di luce lilla: qui
 FLESH, CORE = (124, 52, 112), (196, 52, 128)
 
 
+FINE = 4 / 3     # la grana delle bocche, quella del disegno: a caselle piu' grandi i denti si impastano
+
+
 def maw_size(q):
     """Quanto e' larga e alta la gola, dove sta, e quanto escono i lembi, con q da 0 (chiusa) a 1 (spalancata)."""
     return 3.4 + 4.0 * q, 4.0 + 4.8 * q, -7.0 - 1.0 * q, 0.6 + 2.8 * q
@@ -174,7 +177,7 @@ def maw_size(q):
 def maw(part, to, q):
     """La punta del braccio che si apre in una bocca (va verso sinistra, il perno e' la cerniera): il collo si svasa senza bordo dietro, davanti c'e' un
     labbro carnoso con tre lembi (su, giu', di la'), dentro il giro di dentini e la gola magenta. Chiusa resta una punta tonda coi denti che si intravedono."""
-    g = Glow(to, 2.0, 1.0, BLUE)
+    g = Glow(to, FINE, 1.0, BLUE)
     x, y = g.x, g.y
     rx, ry, cx, petal = maw_size(q)
     paint = lambda mask, tone: (g.rgb.__setitem__(mask, tone), g.on.__ior__(mask))
@@ -202,11 +205,22 @@ def maw(part, to, q):
     paint(gullet, (20, 8, 24))
     paint(far < hole - 2.6, MAROON)
     if q > 0.3:
-        paint(((x - cx - 0.2 * rx) / (0.55 * rx)) ** 2 + ((y - 0.18 * ry) / (0.56 * ry)) ** 2 < 1, CORE)
-    for k in np.radians(np.arange(0, 360, 360 / (7 + round(4 * q))) + 90):      # il giro di dentini, verso il centro
-        paint((np.abs(x - cx - (rx - 1.2) * np.cos(k)) < 1.01) & (np.abs(y + (ry - 1.6) * np.sin(k)) < 1.01 + 0.9 * q * abs(np.sin(k))), BONE)
+        paint(((x - cx) / (0.5 * rx)) ** 2 + ((y - 0.1 * ry) / (0.52 * ry)) ** 2 < 1, CORE)
+    # Il giro di dentini: uno per casella, alla stessa distanza lungo il bordo, uguali sopra e sotto.
+    turn = np.linspace(-np.pi, np.pi, 721)
+    ex, ey = (rx - 0.7) * np.cos(turn), (ry - 0.7) * np.sin(turn)
+    road = np.concatenate([[0], np.cumsum(np.hypot(np.diff(ex), np.diff(ey)))])
+    many = 6 + 2 * round(3 * q)
+    for go in (np.arange(many) + 0.5) / many * road[-1]:
+        tx, ty = np.interp(go, road, ex), np.interp(go, road, ey)
+        spot = np.unravel_index(np.hypot(x - cx - tx, y - ty).argmin(), x.shape)
+        tooth = np.zeros(x.shape, bool)
+        tooth[spot] = True
+        if q > 0.7 and abs(ty) > 0.55 * ry:      # quelli sopra e sotto sono piu' lunghi
+            tooth[spot[0] + (1 if ty < 0 else -1), spot[1]] = True
+        paint(tooth, BONE)
     solid = g.on.copy()
     g.done(part, (12, 8, 22))
-    back = np.repeat(np.repeat((x > 8) & ~solid & (np.abs(y) < 9.0), int(2 * RES), 0), int(2 * RES), 1)[:SIDE, :SIDE]
+    back = np.repeat(np.repeat((x > 8) & ~solid & (np.abs(y) < 9.0), int(round(FINE * RES)), 0), int(round(FINE * RES)), 1)[:SIDE, :SIDE]
     part.under[..., 3][:back.shape[0], :back.shape[1]][back] = 0.0         # dietro non c'e' contorno: continua nel braccio
     return part

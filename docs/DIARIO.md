@@ -7642,3 +7642,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Sistemate due prove rimaste indietro coi mostri nuovi: chi può salire sulla sporgenza (`--only=passages`, rossa dal terzo gruppo) e le tre tracce della partita da soli, dove il codice di prova dava due creature troppo lontane per vedersi insieme.
 - La previsione coi colpi legati resta una stima: nelle code con Hot Air o Slipstream ogni tanto sbaglia di un nemico, quando un colpo cade proprio mentre la mossa si chiude.
 - Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; il sesto gruppo, che comincia da una pagina da approvare.
+
+## 2026-12-30 — Scheletri: i piccoli difetti rimasti
+
+- Chiesti da Davide ("Se riesci volentieri"). Granchio 3: le ginocchia non si rovesciano più verso terra. Serpente 2: via la riga in più sotto la gola quando corre. Stella canestro 3: bocche ridipinte, un dentino per casella. Cactus 3: il fiore non sembra più diviso in due mentre si chiude. Chitone 1: la palla nasce grande come lui e si stringe.
+- Forellini: li chiude il forno (`plug` di `rig_core.py`), quindi sono spariti da tutti i 162 mostri, compresi cervo 3 e clamidosauro 2 che sono nel gioco. Sono state risfornate tutte le immagini: cambiano solo quei punti.
+- Canocchia 1 e calamaro 2: guardati accanto al loro disegno, da fermi sono uguali; non c'era niente da correggere.
+- Trovato con la vetrina: formica 1 stirava troppo una zampa nel galoppo (dal quinto gruppo); corretta.
+- Verificato: vetrina su tutti i 162; ossa in partita e duello di cervo, clamidosauro e formica 1; élite di cervo, clamidosauro, formica ed elefante. La prova degli élite può dare rosso se la macchina è carica: si rilancia da sola.
+- Aperto: il giudizio di Davide sul video.

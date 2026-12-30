@@ -283,22 +283,6 @@ class Mantle(Rope):
         part.under, part.img = out, None
         return part
 
-    def throat(self, part, start, end, inner, color, block=1.34, ink=(4, 3, 4), line=2.0):
-        """La gola senza la falda: un tratto pieno che sta dietro al collo e ne ripassa la riga, senza fessure in mezzo; inner = [(punto,
-        quanto in dentro)]."""
-        side = int(round(RES * block))
-        n = SIDE // side
-        gy, gx = np.mgrid[0:n, 0:n]
-        s, up = np.interp((gx + 0.5) * side / RES, self.go, self.at), self.y0 - (gy + 0.5) * side / RES
-        low = np.interp(s, *zip(*inner)) - self.half(s) - line
-        on = (s >= start) & (s <= end) & (up >= low) & (up <= 0)
-        rgb = np.where((up < low + line)[..., None], ink, color)
-        small = np.concatenate([np.clip(rgb, 0, 255) / 255.0, on[..., None]], -1).astype(np.float32)
-        out = np.zeros((SIDE, SIDE, 4), np.float32)
-        out[:n * side, :n * side] = np.repeat(np.repeat(small, side, 0), side, 1)
-        part.under, part.img = out, None
-        return part
-
 
 def swirl(at, up, size, color, side=1, wide=2.8):
     """Un ricciolo della corrente sulla fune, coi due capi che scorrono lungo il corpo; side = da che parte si arrotola."""
