@@ -1133,7 +1133,7 @@ LINES = {
         ],
         start=["metal/can_opener", "metal/hedgehog", "body/backlash"],
         levels=[("metal/whetstone", 5), ("metal/shrapnel", 8, 2)],
-        late=[("body/chomp", 2), ("body/latch_on", 2), ("body/head_on", 3), ("body/stampede", 3), ("metal/caltrops", 3)],
+        late=[("body/chomp", 2), ("body/latch_on", 2), ("body/head_on", 3), ("body/battering_ram", 3), ("metal/caltrops", 3)],
         goals=[("metal/coup_de_grace", "STRIPPED", 100, "nemici messi a nudo", {"stage": 3})],
         duel=dict(display_name="scaglie", one_name="scaglia", gain_acting=1, moves=[("signatures/scratch_the_surface", 1)]),
         enemies=("Chitone corrotto", ["metal/hedgehog", "body/chomp"]),

@@ -20,7 +20,7 @@
 [ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="move_chomp"]
 [ext_resource type="Resource" path="res://data/moves/body/latch_on.tres" id="move_latch_on"]
 [ext_resource type="Resource" path="res://data/moves/body/head_on.tres" id="move_head_on"]
-[ext_resource type="Resource" path="res://data/moves/body/stampede.tres" id="move_stampede"]
+[ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="move_battering_ram"]
 [ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="move_caltrops"]
 [ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="move_coup_de_grace"]
 [ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
@@ -93,8 +93,8 @@ stage = 3
 
 [sub_resource type="Resource" id="late_4"]
 script = ExtResource("row")
-move = ExtResource("move_stampede")
-planned_name = "Stampede"
+move = ExtResource("move_battering_ram")
+planned_name = "Battering Ram"
 stage = 3
 
 [sub_resource type="Resource" id="late_5"]
