@@ -19,6 +19,9 @@ const LINES: Dictionary[String, Array] = {
 	"coniglio": ["prowl", "cast", "cast"], "leone": ["prowl", "cast", "cast"], "lombrico": ["run", "cast", "place"], "squalo": ["prowl", "cast", "leap"],
 	"agnello": ["run", "cast", "leap"], "scorpione": ["run", "cast", "hit"], "pipistrello": ["prowl", "hit", "leap"], "axolotl": ["prowl", "cast", "place"],
 	"cavalluccio": ["run", "call", "cast"], "cervo": ["prowl", "cast", "call"], "scoiattolo": ["prowl", "cast", "leap"], "clamidosauro": ["go", "cast", "cast"],
+	"elefante": ["run", "cast", "place"], "pescepalla": ["run", "place", "cast"], "upupa": ["prowl", "cast", "cast"], "formica": ["prowl", "hit", "place"],
+	"cuculo": ["prowl", "cast", "cast"], "martin": ["prowl", "cast", "leap"], "istrice": ["prowl", "cast", "cast"], "lucciola": ["prowl", "cast", "cast"],
+	"ghepardo": ["prowl", "leap", "cast"], "rana": ["run", "cast", "cast"], "gipeto": ["prowl", "cast", "cast"], "bruco": ["run", "cast", "leap"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.
@@ -462,6 +465,8 @@ func _birth_checks() -> void:
 	while Time.get_ticks_msec() - since < 15000 and _figure(id) == null:
 		await get_tree().process_frame
 		frames += 1
+		# Con la macchina carica l'attesa è lunga: il domatore non deve cadere intanto, se no la partita si ferma.
+		_tamer.hp = _tamer.data.max_hp
 		always = always and _drawn(id) == 1
 	_check("il corpo arriva da solo, e intanto si vede il disegno", _figure(id) != null and always, "%d fotogrammi" % frames)
 	await _frames(3)
@@ -913,7 +918,7 @@ func _special_checks() -> void:
 	# La creatura rara: allo stadio 1, attraversa di corsa.
 	var past: Vector2 = Vector2(far.y, -far.x) * 3.5
 	moor.on_rare_wanted(kind, _tamer_at() - far * 9.0 + past, _tamer_at() + far * 60.0 + past, 1.0)
-	await _look_at_special("la creatura rara", _last_id(), ["gallop"], 50, 0)
+	await _look_at_special("la creatura rara", _last_id(), ["gallop", "run"], 50, 0)  # la corsa, se al galoppo andrebbe al rallentatore
 	moor.on_walker_dismissed()
 	await _wipe()
 	# Il Colosso: enorme, e pesta a terra.

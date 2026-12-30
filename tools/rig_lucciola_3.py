@@ -22,7 +22,7 @@ FLOATS = True
 BLACK, SLATE, PLUM = (15, 15, 21), (48, 45, 60), (28, 28, 39)
 BROWN, PEARL, FOG = (112, 70, 21), (222, 219, 228), (104, 108, 122)
 RED, ROSE, PINK = (253, 73, 84), (254, 104, 116), (253, 149, 161)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 LEGS = []
 
 LAMP_AT = ((166, 154), (174, 250))

@@ -192,7 +192,7 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Big Mouth | Cuculo | Disturbo | Il cuculo spalanca la bocca e grida che ha fame. Tutti i nemici attorno lo prendono per il loro pulcino: smettono di attaccare e corrono a imboccarlo. Restano lì qualche secondo, e intanto si corrompono. Nessun danno. Si usa anche in difesa. |
 | Empty Nest | Cuculo | Colpo e Movimento | Il cuculo apre le ali da rapace e butta fuori dal nido tutti quelli che ha ingannato. Volano via nella direzione che scegli, e feriscono chi incontrano. |
 | Deep Dive | Martin pescatore | Colpo | Il martin pescatore si tuffa di becco nel punto dove i nemici sono più fitti. Più sono stretti, più fa male. Poi riemerge e torna al suo posto. |
-| Hall of Mirrors | Martin pescatore | Campo e Disturbo | Il martin pescatore scuote il mantello e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa. |
+| Hall of Mirrors | Martin pescatore | Campo e Disturbo | Il martin pescatore scuote l’ala e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa. |
 | Pins and Needles | Istrice | Colpo e Disturbo | L’istrice si scuote forte, e gli aculei partono da ogni lato. Ne restano piantati due in ogni nemico vicino, e la sua armatura si rompe. Gli aculei non cadono più. Si usa anche in difesa. |
 | Bolt from the Blue | Istrice | Colpo e Disturbo | L’istrice piega in avanti la cresta e chiama il fulmine. Una saetta enorme cade sul nemico che ha più aculei addosso, poi salta su tutti gli altri che ne hanno almeno uno, ovunque siano. Chi viene preso resta carico. |
 | Spotlight | Lucciola | Disturbo | La lucciola punta la sua luce su un gruppo di nemici. Restano abbagliati: per qualche secondo non vedono più il domatore e vagano a caso, carichi. Se la lanci mentre è accesa, il cerchio di luce è molto più grande. Nessun danno. Si usa anche in difesa. |
@@ -228,11 +228,6 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Leone | Make a Wish (stadio 2), Lion’s Tooth (stadio 3) |
 | Lombrico | Buried Bolt (stadio 1), Glass Quake (stadio 3) |
 | Squalo | Pile Driver (stadio 1), Full Throttle (stadio 3) |
-
-#### Scritte, ma non ancora nel gioco
-
-| Mostro | Le sue firme |
-| --- | --- |
 | Montone | Hothead (stadio 1), Hardheaded (stadio 3) |
 | Scorpione | Ballast Drop (stadio 1), Lodestone (stadio 2) |
 | Pipistrello | Talon Drop (stadio 1), Grim Visage (stadio 3) |
@@ -249,6 +244,11 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Martin pescatore | Deep Dive (stadio 1), Hall of Mirrors (stadio 3) |
 | Istrice | Pins and Needles (stadio 1), Bolt from the Blue (stadio 3) |
 | Lucciola | Spotlight (stadio 1), Lights Out (stadio 3) |
+
+#### Scritte, ma non ancora nel gioco
+
+| Mostro | Le sue firme |
+| --- | --- |
 | Ghepardo | Hot Pursuit (stadio 1), Burnout (stadio 3) |
 | Rana che medita | Deep Breath (stadio 1), Eye of the Storm (stadio 3) |
 | Gipeto | Bone to Pick (stadio 1), Bare Bones (stadio 3) |

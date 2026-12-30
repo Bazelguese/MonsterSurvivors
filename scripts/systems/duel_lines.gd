@@ -13,6 +13,10 @@ var _lines: Array[DuelLineData] = []
 var _values: PackedInt32Array = PackedInt32Array()
 ## Dice se le tacche piene di un posto restano piene (Occhio della tempesta); vuoto = no.
 var stays_full: Callable = Callable()
+## Dice se la calma di un posto in questo attacco non si dimezza (Eye of the Storm in difesa); vuoto = no.
+var keeps_calm: Callable = Callable()
+## Dice se la luce di un posto in questo giro resta com'era (Interruttore, Falsa luce); vuoto = no.
+var keeps_light: Callable = Callable()
 ## 1 = in questo turno è stata alimentata (non cala).
 var _fed: PackedByteArray = PackedByteArray()
 ## 1 = nel turno del giocatore di prima è rimasto fermo.
@@ -23,6 +27,8 @@ var _over: Dictionary[int, Vector2i] = {}
 var _taken: PackedInt32Array = PackedInt32Array()
 ## 1 = l'azione in corso le ha spese.
 var _spent: PackedByteArray = PackedByteArray()
+## 1 = in questo giro le sue mosse ne hanno spese (ghepardo).
+var _used: PackedByteArray = PackedByteArray()
 var _number: int = 1
 
 
@@ -35,6 +41,7 @@ func start(fighters: Array[DuelFighter], enabled: bool) -> void:
 	_over.clear()
 	_taken.clear()
 	_spent.clear()
+	_used.clear()
 	_number = 1
 	for fighter: DuelFighter in fighters:
 		var held_line: Array = entry(fighter, enabled)
@@ -44,6 +51,7 @@ func start(fighters: Array[DuelFighter], enabled: bool) -> void:
 		_rested.append(0)
 		_taken.append(0)
 		_spent.append(0)
+		_used.append(0)
 
 
 ## Con che meccanica entra un mostro: [la linea o null, le tacche, alimentata, in che giro le ha prese].
@@ -55,17 +63,19 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 	if share < 0.0 and line != null:
 		share = 1.0 if line.starts_full else 0.0
 	var value: int = roundi(share * line.maximum) if line != null else 0
+	if line != null and fighter.line_share < 0.0 and line.starts_with > 0:
+		value = line.starts_with
 	# Chi si svuota da solo a tacche piene non può entrare già pieno.
 	if line != null and line.full_focus > 0.0 and not (fighter.passive != null and fighter.passive.effect == PassiveData.Effect.STORM_EYE):
 		value = mini(value, line.maximum - 1)
-	return [line, value, 0, 0]
+	return [line, value, 0, 0, 0]
 
 
 ## La meccanica del posto fighter, da mettere da parte (il cambio con la riserva), e da
 ## rimettere: come entry.
 func held(fighter: int) -> Array:
 	end_over(fighter)
-	return [_lines[fighter], _values[fighter], _fed[fighter], _taken[fighter]]
+	return [_lines[fighter], _values[fighter], _fed[fighter], _taken[fighter], _used[fighter]]
 
 
 func hold(fighter: int, line_held: Array) -> void:
@@ -73,6 +83,7 @@ func hold(fighter: int, line_held: Array) -> void:
 	_values[fighter] = line_held[1]
 	_fed[fighter] = line_held[2]
 	_taken[fighter] = line_held[3]
+	_used[fighter] = line_held[4]
 	_spent[fighter] = 0
 	_rested[fighter] = 0
 	_over.erase(fighter)
@@ -140,8 +151,21 @@ func spend(fighter: int, most: int = -1) -> int:
 	if taken > 0:
 		_values[fighter] = before - taken
 		_spent[fighter] = 1
+		_used[fighter] = 1
 		changed.emit(fighter)
 	return taken
+
+
+## Ne toglie amount senza che conti come una mossa che le ha spese (le passive).
+func take(fighter: int, amount: int) -> void:
+	gain(fighter, -mini(amount, value(fighter)))
+
+
+## Il boss è andato a terra.
+func boss_fell() -> void:
+	for i: int in _lines.size():
+		if _lines[i] != null and _lines[i].gain_boss_down > 0:
+			gain(i, _lines[i].gain_boss_down)
 
 
 func is_full(fighter: int) -> bool:
@@ -186,24 +210,48 @@ func begin_round(burning: bool = false, tamer_struck: bool = false, number: int 
 			_over[i].y -= 1
 			if _over[i].y <= 0:
 				end_over(i)
+		if _lines[i] != null and _lines[i].flips and not (keeps_light.is_valid() and keeps_light.call(i)):
+			_values[i] = _lines[i].maximum if _values[i] == 0 else 0
+			changed.emit(i)
 		if _lines[i] != null and (_values[i] > 0 or not _lines[i].gain_needs_one):
-			gain(i, (_lines[i].gain_per_round if (number - 1) % _lines[i].gain_every == 0 else 0) + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0) + (_lines[i].gain_tamer_struck if tamer_struck else 0))
+			gain(i, (_lines[i].gain_per_round if (number - 1) % _lines[i].gain_every == 0 else 0) + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0) + (_lines[i].gain_tamer_struck if tamer_struck else _lines[i].gain_tamer_safe) + (_lines[i].gain_unspent if _used[i] == 0 else 0))
 			_fed[i] = 0
+		_used[i] = 0
 
 
-## Il boss ha finito un attacco. up = chi è in piedi (1 = sì), hurt = i mostri che ha ferito.
-func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array()) -> void:
+## Il boss ha finito un attacco. up = chi è in piedi (1 = sì), hurt = i mostri che ha ferito,
+## tamer = anche il domatore.
+## aimed = chi ha attaccato (-1 = il domatore), feriti o no.
+func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array(), tamer: bool = false, aimed: PackedInt32Array = PackedInt32Array()) -> void:
 	for i: int in _lines.size():
+		if tamer and _lines[i] != null and _lines[i].halves_tamer_struck and _values[i] > 0 and not (keeps_calm.is_valid() and keeps_calm.call(i)):
+			# La calma si dimezza (5 diventa 2).
+			gain(i, -ceili(_values[i] * 0.5))
 		if _lines[i] != null and i < up.size() and up[i] == 1:
 			var mates: bool = Array(hurt).any(func(who: int) -> bool: return who != i)
-			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0))
+			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0) + (_lines[i].gain_anyone_struck if tamer or not hurt.is_empty() else 0) \
+				+ (_lines[i].gain_others_attacked if Array(aimed).any(func(who: int) -> bool: return who != i) else 0))
 
 
-## La mossa di who ha ferito il boss. up = chi è in piedi.
-func mate_hit(who: int, up: PackedByteArray) -> void:
+## La mossa di who (o il suo attacco base) ha ferito il boss. up = chi è in piedi; doubled = per chi
+## vale il doppio (Follow the Leader; -1 = nessuno).
+func mate_hit(who: int, up: PackedByteArray, doubled: int = -1, base: bool = false) -> void:
 	for i: int in _lines.size():
 		if i != who and _lines[i] != null and i < up.size() and up[i] == 1:
-			gain(i, _lines[i].gain_mate_hits)
+			gain(i, (_lines[i].gain_mate_bases if base else _lines[i].gain_mate_hits) * (2 if i == doubled else 1))
+
+
+## Il mostro who ha usato una mossa di element, che colpisca o no. baked = chi non ne prende (Terracotta).
+func moved(who: int, element: TypeData, up: PackedByteArray, baked: Callable) -> void:
+	if element == null or element.element_state == TypeData.ElementState.NONE:
+		return
+	for i: int in _lines.size():
+		if _lines[i] == null or i >= up.size() or up[i] == 0:
+			continue
+		if i != who and _lines[i].gain_mate_moves > 0 and not baked.call(i):
+			gain(i, _lines[i].gain_mate_moves)
+		if _lines[i].gain_element_moves > 0 and element == _lines[i].squad_element:
+			gain(i, _lines[i].gain_element_moves)
 
 
 ## Fine del turno del giocatore: cala chi non è stato alimentato. acted = chi ha agito.

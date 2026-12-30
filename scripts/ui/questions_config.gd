@@ -53,16 +53,23 @@ const SUGGESTED: int = 3
 @export var monsters_y: float = 702.0
 
 
-## Le tre linee con più punti; a pari punti quella della risposta più recente, poi l'ordine del roster.
+## Le tre linee con più punti; a pari punti quella della risposta più recente, poi un giro del roster deciso dalle risposte.
 func suggest(given: Array[AnswerData], roster: Array[MonsterData]) -> Array[MonsterData]:
 	var points: Dictionary[MonsterData, int] = {}
 	for k: int in given.size():
 		for line: MonsterData in given[k].lines:
 			# Un punto vale più di qualunque pareggio; l'ultima risposta vale più di quelle prima.
 			points[line] = points.get(line, 0) - points.get(line, 0) % 100 + 100 + k + 1
+	# A parità di tutto si parte da un punto del roster deciso dalle risposte: se no chi è in fondo perderebbe sempre.
+	var turn: int = 0
+	for one: AnswerData in given:
+		for line: MonsterData in one.lines:
+			turn += maxi(roster.find(line), 0)
 	var order: Array[MonsterData] = roster.duplicate()
 	order.sort_custom(func(a: MonsterData, b: MonsterData) -> bool:
 		var first: int = points.get(a, 0)
 		var second: int = points.get(b, 0)
-		return first > second if first != second else roster.find(a) < roster.find(b))
+		if first != second:
+			return first > second
+		return posmod(roster.find(a) - turn, roster.size()) < posmod(roster.find(b) - turn, roster.size()))
 	return order.slice(0, SUGGESTED)

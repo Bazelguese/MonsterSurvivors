@@ -41,6 +41,8 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
+## Lo stesso per il suo attacco base (formica).
+@export var gain_mate_bases: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
 @export var gain_defending: int = 0
 ## A ogni azione che fa nel suo giro, tranne quelle che le spendono (scoiattolo).
@@ -50,6 +52,30 @@ extends Resource
 ## Le perde tutte alla fine di questo suo giro dopo quello in cui le ha prese (0 = le tiene; il
 ## collare del clamidosauro).
 @export var shuts_after: int = 0
+## A ogni mossa di un compagno con un elemento, che colpisca o no (elefante).
+@export var gain_mate_moves: int = 0
+## A ogni attacco del boss che ferisce qualcuno, domatore compreso (pesce palla).
+@export var gain_anyone_struck: int = 0
+## A ogni mossa di squad_element della squadra, sua compresa (upupa).
+@export var squad_element: TypeData
+@export var gain_element_moves: int = 0
+## A ogni attacco del boss su qualcun altro (cuculo).
+@export var gain_others_attacked: int = 0
+## A ogni inizio di giro, dal secondo, passa da piena a vuota e al contrario (la luce della lucciola).
+@export var flips: bool = false
+## Per una cosa che c'è o non c'è: come si legge quando c'è ("accesa").
+@export var full_text: String = ""
+## Con quante si entra nel duello di prova, se non sono né zero né tutte (rana, gipeto). Dalla partita
+## arrivano quelle vere.
+@export var starts_with: int = 0
+## All'inizio di ogni giro, dal secondo, se nel giro prima le sue mosse non ne hanno spese (ghepardo).
+@export var gain_unspent: int = 0
+## Dopo ogni turno del boss in cui il domatore non è stato ferito (rana). Se è stato ferito si dimezzano, a
+## ogni attacco che lo ferisce, con halves_tamer_struck.
+@export var gain_tamer_safe: int = 0
+@export var halves_tamer_struck: bool = false
+## Ogni volta che il boss va a terra (gipeto).
+@export var gain_boss_down: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
@@ -103,7 +129,14 @@ extends Resource
 
 ## "3 calore", "1 anello", "3 anelli".
 func counted(number: int) -> String:
+	if not full_text.is_empty():
+		return shown_name(number)
 	return "%d %s" % [number, one_name if number == 1 and not one_name.is_empty() else display_name]
+
+
+## Come si chiama sullo schermo con number tacche: "luce accesa" per una cosa che c'è o non c'è.
+func shown_name(number: int) -> String:
+	return "%s %s" % [display_name, full_text if number > 0 else none_text] if not full_text.is_empty() else display_name
 
 
 ## Quanto cambia le tacche questa mossa. Quelle dell'elenco hanno il loro numero.

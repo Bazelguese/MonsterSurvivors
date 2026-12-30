@@ -59,7 +59,7 @@ BONES = [
 ]
 # Da elite: il passo pesante (prowl) e la spazzata di coda (tail).
 ROLES = {**rig_moves.ROLES, "prowl": "incede", "tail": "spazza"}
-LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("tail1", 0.2, 90.0, 9.0), ("tail2", 0.45, 70.0, 7.0), ("tail3", 0.7, 55.0, 6.0), ("tail4", 0.9, 45.0, 5.0),
          ("ear_near", 0.5, 170.0, 13.0), ("goatee", 0.9, 70.0, 7.0), ("flame", 0.25, 120.0, 11.0), ("flame2", 0.5, 80.0, 8.0), ("flame3", 0.8, 60.0, 6.5),
          ("mantle1", 0.12, 120.0, 11.0), ("mantle2", 0.4, 80.0, 8.0), ("mantle3", 0.65, 60.0, 7.0), ("mantle4", 0.9, 50.0, 6.0)]

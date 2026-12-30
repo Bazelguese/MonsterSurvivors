@@ -81,7 +81,7 @@ La cresta è una fiamma, e allo stadio 2 perde già delle scintille.
 
 #### Ghepardo
 
-Sì, livello da decidere solo dal disegno
+Sì, dall’inizio solo dal disegno
 
 La criniera brucia in tutti gli stadi. Lui corre, ma niente gli impedisce di colpire anche da lontano.
 
@@ -601,7 +601,7 @@ Terra viva (prepara), Il falò (prepara).
 
 Una colata che scorre piano in avanti e resta a terra. Finché un nemico ci sta sopra, la sua bruciatura non si spegne.
 
-In italiano: Colata lavica. È una mossa di elemento: serve il Fuoco, e degli otto mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Colata lavica. È una mossa di elemento: serve il Fuoco, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -681,9 +681,9 @@ Il suo fuoco sta in aria, attorno alla testa: non c’è niente che coli a terra
 
 #### Pesce palla
 
-No solo dal disegno
+Sì, livello 13 nuovo
 
-Le sue fiamme sono in cima agli aculei: si staccano, non colano.
+La lava ce l’ha nella pancia, si vede: apre la bocca e cola.
 
 #### Upupa
 
@@ -828,9 +828,9 @@ Da bruco e da bozzolo non ha niente per fare vento. Allo stadio 3 batte le ali.
 
 #### Upupa
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 8 solo dal disegno
 
-Allo stadio 3 apre le ali: larghe, a strisce, proprio come due ventagli.
+La cresta aperta è già un ventaglio. Allo stadio 3 apre anche le ali, larghe e a strisce.
 
 #### Pesce palla
 
@@ -840,7 +840,7 @@ La pinna della coda è un ventaglio. È di Fuoco dallo stadio 2.
 
 #### Ghepardo
 
-Sì, livello da decidere aggiunta per pareggiare
+Sì, livello 4 aggiunta per pareggiare
 
 Passa così veloce che l’aria si muove da sola, e il fuoco si alza.
 
@@ -1136,7 +1136,7 @@ Dalla cresta cadono scintille, e il fuoco si allarga come un fiore che si apre.
 
 #### Ghepardo
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Corre in tondo: il fuoco che gli resta dietro chiude il cerchio.
 

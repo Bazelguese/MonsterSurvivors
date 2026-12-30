@@ -111,6 +111,52 @@ signal crowd_felt(monster: int, brushed: int, around: int, ahead: int)
 signal enemy_hurled(from: Vector2, to: Vector2, seconds: float)
 ## Il mostro source, che ha Fischio d'inizio, ha fatto cadere qualcuno in at.
 signal felled_by(source: int, at: Vector2)
+## Dove sono i mucchietti di cenere e per quanto restano, quando cambia (HordeAsh); e quelli che una
+## mossa ha fatto fiorire.
+signal ash_told(positions: PackedVector2Array, lasting: PackedFloat32Array)
+signal ash_bloomed(positions: PackedVector2Array, technique: TechniqueData, source: int)
+## La preda del mostro (INF = non ne ha), quanto è alta, e se è un'altra da prima (HordeScent).
+signal scent_told(monster: int, at: Vector2, height: float, fresh: bool)
+## Il mostro source ha colpito la preda di monster; e la preda è caduta (source e technique di chi).
+signal prey_struck(monster: int, source: int)
+signal prey_fell(monster: int, source: int, technique: TechniqueData)
+## Uno di noi: chi sta attorno alla preda l'ha morsa.
+signal pack_bit(at: Vector2, radius: float)
+## Hot Air: dov'è adesso chi rimbalza e quanto è sollevato, ogni rimbalzo, e dove si ferma.
+signal balloon_moved(source: int, at: Vector2, lift: float)
+signal balloon_bounced(at: Vector2, attack: AttackInfo)
+signal balloon_ended(source: int, at: Vector2)
+## I bozzoli del bruco di ferro e le farfalle (HordeCocoons), e quanti ne ha chiusi monster.
+## Chi dorme per la Ninna nanna della rana: [dove, quanto è alto].
+signal sleepers_told(marks: Array[Array])
+signal cocoons_told(marks: Array[Array], wings: Array[HordeCocoons.Wing])
+signal cocoons_counted(monster: int, count: int)
+## Un élite corrotto da Bone to Pick sta cadendo; e dove cadono le ossa di Ultimo a tavola (HordeTrophies).
+signal trophy_marked(id: int, source: int)
+signal table_bones_fell(spots: PackedVector2Array, attack: AttackInfo)
+## Hot Pursuit: dov'è adesso chi insegue, ogni morso, dove è caduta una preda, e dove si ferma (HordeChase).
+signal chase_moved(source: int, at: Vector2)
+signal chase_bitten(at: Vector2, attack: AttackInfo)
+signal chase_felled(source: int, at: Vector2)
+signal chase_ended(source: int, at: Vector2)
+## Quanti ne sta ingannando il cuculo monster (HordeWiles).
+signal nest_told(monster: int, fooled: int)
+## Chi non fa quello che farebbe ([dove, quanto è alto, HordeWiles.Way]), i richiami e gli specchi in campo.
+signal wiles_told(marks: Array[Array], lures: Array[HordeWiles.Lure], mirrors: Array[HordeWiles.Mirrors])
+## Un colpo è rimbalzato negli specchi: su chi, da dove, e di che elemento.
+signal mirror_flashed(at: Vector2, from: Vector2, element: TypeData)
+## Il banco del martin monster: dov'è (INF = non ce n'è), quanti nemici, e quanti di loro sono bagnati (HordeShoal).
+signal shoal_told(monster: int, at: Vector2, count: int, wet: float)
+## Contro il ramo: qualcuno è stato sbattuto lì.
+signal branch_struck(at: Vector2)
+## Gli aculei dell'istrice monster in tutto il campo; chi ne ha addosso ([dove, quanto è alto, quanti,
+## è un élite, è a terra]); chi è stato punto adesso (HordeQuills).
+signal quills_told(monster: int, count: int)
+signal quills_shown(marks: Array[Array])
+signal quills_stung(spots: PackedVector2Array)
+## Infilzati: questi due sono attaccati. Attira fulmini: la saetta in più è caduta in at.
+signal skewered(a: Vector2, b: Vector2)
+signal rod_struck(at: Vector2, attack: AttackInfo)
 ## Feast ha preso nemici già a terra: torna share della vita massima al mostro
 ## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
 signal fallen_fed(source: int, share: float, both: bool)
@@ -523,6 +569,20 @@ var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
 var _sowing: HordeSeeds  # i semi e i fiori del leone
 var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri nuovi
 var _crowd: HordeCrowd  # il quarto gruppo: sfiorati, stati portati dal vento, Hoist
+var _ash: HordeAsh  # la cenere dell'upupa
+var _scent: HordeScent  # la preda della formica
+var _cocoons: HordeCocoons  # la seta del bruco di ferro
+var _trophies: HordeTrophies  # gli élite marcati e le ossa del gipeto
+var _frogs: HordeCalm  # il ciclone, il sonno e l'acqua cheta della rana
+var _chase: HordeChase  # l'inseguimento e lo sgambetto del ghepardo
+var _balloon: HordeBalloon  # i rimbalzi del pesce palla
+var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
+var _flings: HordeFlings  # gli ingannati che Empty Nest butta fuori
+var _shoal: HordeShoal  # il banco del martin pescatore
+var _quills: HordeQuills  # gli aculei dell'istrice
+# Breccia: il colpo che si sta dando vale come su una debolezza; e se l'ultimo l'ha trovata.
+var _breached: bool = false
+var _at_weak: bool = false
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -990,6 +1050,17 @@ func _ready() -> void:
 	_boned = HordeBones.new(self)
 	_notes = HordeNotes.new(self, slots)
 	_crowd = HordeCrowd.new(self)
+	_ash = HordeAsh.new(self)
+	_scent = HordeScent.new(self, slots)
+	_balloon = HordeBalloon.new(self)
+	_chase = HordeChase.new(self, slots)
+	_frogs = HordeCalm.new(self, slots)
+	_trophies = HordeTrophies.new(self)
+	_cocoons = HordeCocoons.new(self, slots)
+	_wiles = HordeWiles.new(self, slots)
+	_flings = HordeFlings.new(self)
+	_shoal = HordeShoal.new(self)
+	_quills = HordeQuills.new(self, slots)
 	_sowing = HordeSeeds.new(self, slots)
 	_prey = HordePrey.new(self)
 	if interlocks_config != null:
@@ -1282,6 +1353,14 @@ func _process(delta: float) -> void:
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
 	_crowd.advance(delta * _sim_speed)
+	_balloon.advance(delta * _sim_speed)
+	_chase.advance(delta * _sim_speed)
+	_frogs.advance(delta * _sim_speed)
+	_cocoons.advance(delta * _sim_speed)
+	_ash.advance(delta * _sim_speed)
+	_flings.advance(delta * _sim_speed)
+	_shoal.advance(delta * _sim_speed)
+	_quills.advance(delta * _sim_speed)
 	_heat.tell(delta)
 	_sowing.advance(delta * _sim_speed)
 	_notes.tell()
@@ -1416,6 +1495,12 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_fruits.born(i)
 		_omens.born(i)
 		_notes.born(i)
+		_scent.born(i)
+		_wiles.born(i)
+		_quills.born(i)
+		_chase.born(i)
+		_frogs.born(i)
+		_cocoons.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1746,6 +1831,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var damage: float = attack.damage
 	_struck_last = i
 	_struck_before = _status[i]
+	if _frogs.asleep[i] == 1 and deals_damage:
+		_frogs.struck(i, attack)
 	if attack.twist != null:
 		_mixed.before(i, attack)
 	if attack.topples_held or not _notes.stubborn.is_empty():
@@ -1806,7 +1893,21 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		attack.reap.spots.append(_pos[i])
 	if not _rebounders.is_empty() and deals_damage and attack.technique != null and _state[i] == STATE_DOWNED and _rebounders.has(attack.source):
 		downed_struck.emit(attack.source, attack.technique)
+	# Pinpoint alterata: più forte su chi resisterebbe.
+	if attack.technique != null and attack.technique.resisted_bonus > 0.0 and _kind_resist_bits[_type[i]] & attack_bit & ~_notes.stripped[i] != 0:
+		damage *= 1.0 + attack.technique.resisted_bonus
+	if _scent.breach[i] != 0 and _scent.opens(i, attack):
+		_breached = true
+		_scent.breach[i] = 0
+	if not _shoal.banks.is_empty() and attack.source >= 0 and deals_damage:
+		damage *= _shoal.worth(i, attack)
+	_at_weak = false
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
+	_breached = false
+	if not _scent.hunts.is_empty():
+		_scent.struck(i, attack, deals_damage, _at_weak)
+	if not _wiles.mirrors.is_empty() and deals_damage and _hp[i] > 0.0:
+		_wiles.mirrored(i, attack, damage, attack_bit)
 	if discharge:
 		_queue_discharge(i)
 	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
@@ -1850,7 +1951,19 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if attack.omen != null:
 		_omens.struck(i, attack)
 	if attack.technique != null:
+		if attack.technique.marks_trophy:
+			_trophies.struck(i, attack)
 		_sowing.struck(i, attack)
+		if attack.technique.changes_minds():
+			_wiles.struck(i, attack)
+	if attack.silk != null:
+		_cocoons.silked(i, attack)
+	else:
+		_cocoons.struck(i, attack)
+	if not _quills.holders.is_empty():
+		_quills.struck(i, attack)
+	if not _shoal.branchers.is_empty() and deals_damage and attack.damage > 0.0 and _shoal.branchers.has(attack.source):
+		_shoal.smashed(i, attack.source)
 	if attack.topples_held or not _notes.collectors.is_empty():
 		_notes.after(i, attack)
 	if attack.twist != null:
@@ -2034,10 +2147,12 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 		return
 	if not _attractors.is_empty() and attack.technique != null and attack.source >= 0:
 		away = _drawn_away(i, away, attack.knockback * _knock_taken(i))
-	var push: Vector2 = away * attack.knockback * _knock_taken(i)
+	var push: Vector2 = away * attack.knockback * _knock_taken(i) * _cocoons.rolls(i)
 	if attack.trace != null and attack.tugs_to.is_finite() and _knock[i].length_squared() > push.length_squared():
 		return  # il risucchio continuo non taglia la spinta di un compagno
 	_knock[i] = push
+	if not _quills.skewerers.is_empty():
+		_quills.pushed(i)
 	if _locks != null:
 		_locks.moved(i, attack.technique, _struck_before if _struck_last == i else _status[i])
 
@@ -2079,6 +2194,137 @@ func on_crowd_sensed(monster: int, at: Vector2, brush: float, again: float, wide
 ## Da collegare al segnale hurl_wanted del combattimento: Hoist prende il più grosso in a e lo lancia in to.
 func on_hurl_wanted(technique: TechniqueData, source: int, a: Vector2, to: Vector2) -> void:
 	_crowd.hurl(technique, source, a, to)
+
+
+## Da collegare al segnale ash_kept della squadra: quanta cenere tiene il mostro (0 = niente).
+func on_ash_kept(monster: int, most: int, seconds: float) -> void:
+	_ash.kept(monster, most, seconds)
+
+
+## Da collegare al segnale scent_followed della squadra (HordeScent). Risponde scent_told.
+func on_scent_followed(monster: int, at: Vector2, elite_reach: float, reach: float, far_seconds: float, smell: float, strength: float, sim_delta: float) -> void:
+	_scent.follow(monster, at, elite_reach, reach, far_seconds, smell, strength, sim_delta)
+
+
+func on_scent_lost(monster: int) -> void:
+	_scent.forget(monster)
+
+
+## Da collegare al segnale prey_pointed della squadra (Follow the Leader).
+func on_prey_pointed(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	_scent.point_at(monster, at, radius, seconds)
+
+
+## Da collegare al segnale balloon_wanted del combattimento (Hot Air).
+func on_balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2) -> void:
+	_balloon.start(technique, attack, source, from, to)
+
+
+func on_balloon_stopped(source: int) -> void:
+	_balloon.stop(source)
+
+
+## Da collegare al segnale chase_wanted del combattimento (Hot Pursuit).
+func on_chase_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, aimed: Vector2) -> void:
+	_chase.start(technique, attack, source, from, aimed)
+
+
+## Da collegare ai segnali della squadra sul ghepardo.
+func on_chase_stopped(source: int) -> void:
+	_chase.stop(source)
+
+
+func on_sprint_told(monster: int, at: Vector2, ready: bool) -> void:
+	_chase.told(monster, at, ready)
+
+
+func on_sprint_lost(monster: int) -> void:
+	_chase.forget(monster)
+
+
+## Da collegare al segnale table_cleared della squadra (Ultimo a tavola).
+func on_table_cleared(_source: int, attack: AttackInfo, most: int) -> void:
+	_trophies.clear_table(attack, most)
+
+
+## Da collegare ai segnali della squadra sulla rana, e a cyclone_turned del combattimento.
+func on_calm_told(monster: int, at: Vector2, points: int, full: bool, burst: int) -> void:
+	_frogs.told(monster, at, points, full, burst)
+
+
+func on_calm_lost(monster: int) -> void:
+	_frogs.forget(monster)
+
+
+func on_cyclone_turned(technique: TechniqueData, center: Vector2, inner: float, outer: float, sim_delta: float) -> void:
+	_frogs.whirl(technique, center, inner, outer, sim_delta)
+
+
+## Da collegare ai segnali della squadra sul nido del cuculo (HordeWiles). Risponde nest_told.
+func on_nest_told(monster: int, at: Vector2, radius: float, most: int, seconds: float, rest: float) -> void:
+	_wiles.nest(monster, at, radius, most, seconds, rest)
+
+
+func on_nest_gone(monster: int) -> void:
+	_wiles.nest_gone(monster)
+
+
+func on_nest_sacrificed(monster: int, damage: float) -> void:
+	_wiles.sacrifice(monster, damage)
+
+
+func on_egg_hatched(monster: int, at: Vector2, seconds: float) -> void:
+	_wiles.hatched(monster, at, seconds)
+
+
+## Da collegare ai segnali della squadra sui richiami: l'uovo, la falsa luce, la piuma.
+func on_bait_left(kind: HordeWiles.Bait, owner: int, at: Vector2, radius: float, seconds: float) -> void:
+	_wiles.bait(kind, owner, at, radius, seconds)
+
+
+func on_bait_gone(kind: HordeWiles.Bait, owner: int) -> void:
+	_wiles.bait_gone(kind, owner)
+
+
+## Da collegare al segnale fling_wanted del combattimento (Empty Nest).
+func on_fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float) -> void:
+	_flings.start(technique, attack, source, a, b, angle)
+
+
+## Da collegare al segnale mirrors_wanted del combattimento (Hall of Mirrors).
+func on_mirrors_wanted(at: Vector2, radius: float, seconds: float, share: float, source: int) -> void:
+	_wiles.raise_mirrors(at, radius, seconds, share, source)
+
+
+## Da collegare ai segnali della squadra sul banco del martin (HordeShoal). Risponde shoal_told.
+func on_shoal_sought(monster: int, near: Vector2, reach: float, radius: float, gauge: GaugeData) -> void:
+	_shoal.seek(monster, near, reach, radius, gauge)
+
+
+func on_shoal_lost(monster: int) -> void:
+	_shoal.forget(monster)
+
+
+## Da collegare al segnale branches_told del combattimento: le cose della squadra (Contro il ramo).
+func on_branches_told(spots: PackedVector2Array) -> void:
+	_shoal.things = spots
+
+
+## Da collegare ai segnali della squadra sugli aculei dell'istrice (HordeQuills). Risponde quills_told.
+func on_quills_held(monster: int, at: Vector2, gauge: GaugeData, sting: float) -> void:
+	_quills.hold(monster, at, gauge, sting)
+
+
+func on_quills_lost(monster: int) -> void:
+	_quills.forget(monster)
+
+
+## Da collegare al segnale elite_dazed della squadra (Boccone indigesto): quell'élite resta stordito.
+func on_elite_dazed(elite: int, seconds: float) -> void:
+	var i: int = _elite_id.find(elite)
+	if i >= 0 and i < _count and _hp[i] > 0.0:
+		_apply_statuses(i, 0.0, 0.0, seconds)
+		_write_look(i)
 
 
 ## Attrazione (scorpione): chi attira a sé i nemici che la squadra spinge, e da quanto lontano.
@@ -2131,6 +2377,8 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if _freeze_left[i] > 0.0:
 		return false
 	var weak: bool = _kind_weak_bits[_type[i]] & attack_bit != 0
+	_at_weak = weak
+	weak = weak or _breached
 	var already_down: bool = _state[i] == STATE_DOWNED
 	var resisted: bool = false
 	if weak:
@@ -2387,6 +2635,10 @@ func _count_kill(i: int) -> void:
 	_omens.died(i)
 	_notes.died(i)
 	_sowing.died(i)
+	_ash.died(i)
+	_scent.died(i)
+	_trophies.died(i)
+	_cocoons.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -2775,6 +3027,8 @@ func _eaten_states(i: int) -> AttackInfo:
 # resta per la prossima, che vale metà.
 func _spend_mark(i: int) -> void:
 	_spent_worth[i] = _mark_worth[i]
+	if not _frogs.stills.is_empty() and _frogs.keeps_mark(i):
+		return
 	_mark_uses[i] = maxi(_mark_uses[i], 1) - 1
 	if _mark_uses[i] <= 0:
 		_mark[i] = 0
@@ -2816,6 +3070,16 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 
 
 # Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
+# Se il nemico i ha già avuto questo colpo, che vale una volta sola a testa; se no se lo segna.
+func _had_once(i: int, attack: AttackInfo) -> bool:
+	if attack.state_once == 0:
+		return false
+	if _state_once[i] == attack.state_once:
+		return true
+	_state_once[i] = attack.state_once
+	return false
+
+
 func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if not _notes.contagious.is_empty():
 		_notes.infects(attack, _hit_source)
@@ -3029,6 +3293,19 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_notes.collectors = _with(passives, PassiveData.Effect.COLLECTOR)
 	_notes.contagious = _with(passives, PassiveData.Effect.CONTAGIOUS)
 	_notes.kickers = _with(passives, PassiveData.Effect.KICKOFF)
+	_ash.all_ash = _with(passives, PassiveData.Effect.ALL_ASH)
+	_ash.blinders = _with(passives, PassiveData.Effect.ASH_IN_EYES)
+	_scent.breachers = _with(passives, PassiveData.Effect.BREACH)
+	_scent.turncoats = _with(passives, PassiveData.Effect.ONE_OF_US)
+	_wiles.raptors = _with(passives, PassiveData.Effect.FAKE_RAPTOR)
+	_shoal.branchers = _with(passives, PassiveData.Effect.AGAINST_BRANCH)
+	_quills.skewerers = _with(passives, PassiveData.Effect.SKEWERED)
+	_quills.rods = _with(passives, PassiveData.Effect.LIGHTNING_ROD)
+	_chase.trippers = _with(passives, PassiveData.Effect.TRIP_UP)
+	_frogs.lullers = _with(passives, PassiveData.Effect.LULLABY)
+	_frogs.stills = _with(passives, PassiveData.Effect.STILL_WATER)
+	_cocoons.stumblers = _with(passives, PassiveData.Effect.STUMBLE)
+	_cocoons.doublers = _with(passives, PassiveData.Effect.DOUBLE_THREAD)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
 	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
@@ -3401,6 +3678,14 @@ func on_weak_asked(source: int, who: int, at: Vector2, power: float) -> void:
 
 
 ## Da collegare al segnale aim_full_damage_changed della mira: chi resiste non si segna.
+## Da collegare al segnale aim_owner_changed della mira.
+func on_aim_owner_changed(monster: int) -> void:
+	_aim_owner = monster
+
+
+var _aim_owner: int = -1
+
+
 func on_aim_full_damage_changed(full: bool) -> void:
 	_aim_full_damage = full
 
@@ -3412,6 +3697,8 @@ func on_aim_full_damage_changed(full: bool) -> void:
 ## CONE: a = punta, b = centro del bordo lontano, size = apertura in gradi.
 func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	_m34_origin = a  # Passo M34: da dove viene il colpo (Proiettile vivo)
+	if not attack.souvenirs.is_empty():
+		_trophies.choose(attack, a, size)
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var knocked_down: int = 0
 	var length: float = a.distance_to(b)
@@ -3482,7 +3769,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var inside: int = 0
 		for i: int in _count:
 			if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
-				inside += 1
+				inside += attack.crowd_elite if _elite_id[i] >= 0 else 1
+		if attack.technique != null and attack.technique.seeks_shoal:
+			_shoal.dived(attack, inside)
 		_crowd_now = 1.0 + minf(attack.crowd_growth * maxi(inside - 1, 0), attack.crowd_growth_max)
 	# Contagion: gli stati del primo com'erano prima del colpo.
 	var passed: AttackInfo = _copied_states(only, attack) if attack.passes_states > 0.0 and only != -1 else null
@@ -3496,10 +3785,13 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var spreads: bool = can_react and _omens.spreaders.has(attack.source)
 	var spent: Dictionary[int, int] = {}
 	_full_damage = attack.ignores_resistance
+	_cocoons.cutting(attack)
 	var picked: Dictionary[int, bool] = {}
 	if attack.picks != null:
 		picked = attack.picks.chosen(self, a)
-	if not picked.is_empty() or attack.picks != null and attack.picks.bites():
+		if attack.picks.kind == TechniqueData.Picks.AROUND_PRINTS:
+			_notes.count(&"MEMORIES", attack.source, picked.size())
+	if not picked.is_empty() or attack.picks != null and attack.picks.from_things():
 		picks_struck.emit(attack.picks.spots(self, picked), attack)
 	# Doomlight: chi ha il presagio, dovunque sia.
 	var fulfils: bool = attack.omen != null and attack.omen.fulfils
@@ -3612,6 +3904,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_stunned.emit(_stunned_now, attack.source)
 	if struck > 0 and (attack.counts_struck or (attack.technique != null and attack.can_react)):
 		enemies_struck.emit(struck, attack.source, attack.technique)
+		if attack.technique != null and attack.technique.tired_most > 0.0:
+			_notes.count(&"BURNED_OUT", attack.source, struck)
 	# Passo M26: il colpo di lancio ha fatto scattare dei carichi (Skybolt).
 	if attack.technique != null and attack.can_react and _discharges.size() > discharges_before:
 		charged_struck.emit(_discharges.size() - discharges_before, attack.source, attack.technique)
@@ -3637,6 +3931,12 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var gain: float = attack.reap.take(_reaped_now)
 		if gain > 0.0:
 			reaped.emit(attack.source, attack.reap, gain)
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.AROUND_ASH and not attack.picks.bites():
+		_ash.harvested(attack.picks.piles, attack.picks.burned, attack)
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.QUILLED:
+		_quills.harvested(picked)
+	if not _quills.rods.is_empty():
+		_quills.attract(attack)
 	if attack.picks != null and attack.picks.bites():
 		_sowing.harvested()
 	elif not _sowing.breathers.is_empty():
@@ -4166,7 +4466,7 @@ func _report_elites() -> void:
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
 			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0) + _elite_lift(i))
-			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 or _m33a_holds(i) else 0)
+			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 or _m33a_holds(i) or _wiles.stops(i) else 0)
 			dealt.append(_dealt_multiplier(i))
 	_elites_shown = not ids.is_empty()
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
@@ -4509,6 +4809,7 @@ func _update_enemies(sim_delta: float) -> void:
 	if luring:
 		_mixed.age_baits(sim_delta)
 	_mixed.advance(sim_delta)
+	_wiles.advance(sim_delta)
 	_fruits.advance(sim_delta)
 	if _dead_pending > 0:
 		_remove_dead()
@@ -4543,6 +4844,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
 	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
 	var guided: bool = not _guided.is_empty()
+	var wily: bool = _wiles.on
+	var drags: bool = not _quills.skewerers.is_empty()
 	# La mappa: chi ferma al bordo, chi agli ostacoli; e se serve sapere da dove si parte.
 	var border: MapShape = _border()
 	var obstacles: MapShape = _obstacles()
@@ -4652,6 +4955,8 @@ func _update_enemies(sim_delta: float) -> void:
 		var goal: Vector2 = target
 		if guided and _guided[i] == 1:
 			goal = _guides[i]
+		if wily and _wiles.ways[i] != HordeWiles.Way.NONE:
+			goal = _wiles.goals[i]
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
 		# Esca nelle tagliole: va verso la tagliola (fin sopra, per calpestarla).
@@ -4725,6 +5030,10 @@ func _update_enemies(sim_delta: float) -> void:
 			_fade_second(i, sim_delta)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
+		if wily:
+			speed *= _wiles.paces[i]
+		if drags and pulled:
+			_quills.dragged[_uid[i]] = true
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
 		if _haste_left[i] > 0.0:
 			speed *= _haste_speed(i, sim_delta)
@@ -4822,6 +5131,8 @@ func _update_enemies(sim_delta: float) -> void:
 				_fall_held[i] = 0
 				_rise_left[i] = _rise_seconds
 				_write_look(i)
+				if not _chase.trippers.is_empty():
+					_chase.rose(i)
 		# Se fra lui e il domatore c'è un ostacolo: da che parte girarci attorno. Solo chi va
 		# dal domatore: chi ha un'altra meta ci va dritto.
 		var around: Vector2 = _arounds[i] if field != null and goal == target else Vector2.ZERO
@@ -5044,6 +5355,7 @@ func _update_enemies(sim_delta: float) -> void:
 		_density_sum.fill(Vector2.ZERO)
 	var paint: bool = _aim_active or _aim_needs_repaint
 	if _aim_active and _aim_picks != null:
+		_aim_picks.toward = _aim_a + _aim_direction * _aim_length
 		_aim_picked = _aim_picks.chosen(self, _aim_a)
 	var defeated_lying: int = 0
 	var aimed: int = 0
@@ -5103,7 +5415,7 @@ func _update_enemies(sim_delta: float) -> void:
 			# Passo M33a: innestato, cerca solo nemici (mai il domatore); albero,
 			# sospeso, innestato o nella nube di Vapore non colpisce il domatore.
 			var grafted: bool = m33a and _graft_left[i] > 0.0
-			var holds_fire: bool = m33a and _m33a_flags[i] & M33A_NO_ATTACK != 0
+			var holds_fire: bool = m33a and _m33a_flags[i] & M33A_NO_ATTACK != 0 or wily and _wiles.ways[i] != HordeWiles.Way.NONE
 			if confused or grafted:
 				_pick_confused_victim(i, p, INF if grafted else dist_sq)
 			if grafted and _confuse_victim[i] != -1:
@@ -5316,7 +5628,7 @@ func _update_enemies(sim_delta: float) -> void:
 				if aim_row != 0 and (_mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1 or _any_second and _second_mark[i] != 0 and _reaction_of[_second_mark[i] * ELEMENT_SLOTS + aim_row] != -1):
 					aimed_react += 1
 				var highlight: float = AIM_HIGHLIGHT
-				var weak_up: bool = _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed
+				var weak_up: bool = (_kind_weak_bits[kind] & _aim_weak_bit != 0 or _scent.breach[i] != 0 and _aim_weak_bit != 0 and _aim_owner != _scent.breach[i] - 1) and not downed
 				if _elite_id[i] >= 0:
 					# Un élite non va a terra con un colpo: si mostra lo Squilibrio.
 					aim_elites.append(p)
@@ -5703,6 +6015,12 @@ func _copy_enemy(i: int, last: int) -> void:
 	_fruits.copied(i, last)
 	_omens.copied(i, last)
 	_notes.copied(i, last)
+	_scent.copied(i, last)
+	_wiles.copied(i, last)
+	_quills.copied(i, last)
+	_chase.copied(i, last)
+	_frogs.copied(i, last)
+	_cocoons.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]
@@ -5984,7 +6302,7 @@ func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool
 	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
 	if _bar_blocked[i] == -1:
 		_bar_blocked[i] = k
-		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]):
+		if _bar_bumps[k] != null and _notes.bumps(i, _bar_ids[k]) and not _had_once(i, _bar_bumps[k]):
 			_set_hitter(_bar_bumps[k].source, _bar_bumps[k].technique)
 			_apply_attack_states(i, _bar_bumps[k])
 			_bumped[_bar_bumps[k].source] = _bumped.get(_bar_bumps[k].source, 0) + 1

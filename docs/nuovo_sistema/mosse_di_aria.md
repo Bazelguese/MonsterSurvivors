@@ -101,7 +101,7 @@ Il suo pelo si carica passando in mezzo ai nemici: se non arrivano, non si caric
 
 No solo dal disegno
 
-Allo stadio 3 le ali diventano un mantello d’acciaio: perderebbe la mossa crescendo.
+Allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse: perderebbe la mossa crescendo.
 
 ### Effetto
 
@@ -529,7 +529,7 @@ Allo stadio 2 gli gira attorno un vento color sabbia; allo stadio 3 è proprio c
 
 #### Cuculo
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 È un impostore: far sbagliare gli altri è la sua specialità.
 
@@ -684,7 +684,7 @@ Apre il collare di scatto, e il bordo taglia l’aria.
 
 #### Cuculo
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Ali lunghe, con le punte affilate.
 
@@ -832,7 +832,7 @@ Alza il collare, poi lo abbassa di colpo.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Ha la mano alzata e il vento attorno: le basta abbassarla.
 
@@ -1126,7 +1126,7 @@ Apre le nuvole e tutti ci corrono sotto. A lui serve: più corre fra i nemici, p
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 5 Deep Breath al massimo della calma solo dal disegno
 
 Medita: insegna a tutti a respirare.
 

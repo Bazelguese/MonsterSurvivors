@@ -6,7 +6,7 @@ import numpy as np
 
 import rig_dots
 import rig_moves
-from rig_core import Part, aside_bones, curve, ellipse, over
+from rig_core import RES, Part, aside_bones, curve, ellipse, over
 from rig_serpent import Mantle, Rope, Tube, crumbs, dark_lines, heal, share
 from rig_serpent_wind import crescent, hood
 
@@ -107,8 +107,13 @@ def build_parts(src):
     neck = [(-1, SAND), (-0.1, SEA)]
     skin = [(-1, SEA), (-0.7, NAVY), (0.7, NIGHT)]
     front.under = TUBE.paint(0, m[4], [(0, neck)], block=BLOCK, line=2.4)
-    front.fill([(135, 90), (146, 90), (146, 114), (127, 113)], CREAM)
-    front.fill([(143, 90), (156, 90), (156, 112), (138, 116)], BLUE)
+    # Sotto il baffo il collo continua, colla sua riga fra la pancia e il blu.
+    patch = TUBE.paint(66, 100, [(66, [(-1.25, CREAM), (-0.22, (110, 74, 56)), (-0.12, BLUE)])], block=BLOCK, line=-99, wide=1.25)
+    at, side = TUBE.where(66, 100, 1.25)[:2]
+    low = np.nan_to_num(side - np.interp(np.nan_to_num(at), [66, 84, 100], [-1.08, -1.12, -1.0]), nan=-1.0)
+    patch[(low < 0.13) & (patch[..., 3] > 0.5), :3] = (0.12, 0.08, 0.07)
+    patch[..., 3] *= low > 0
+    front.under = over(front.under, patch)
     # Fra il corpo e il mantello non si apre niente: sotto il bordo c'e' ancora mantello.
     strip = TUBE.paint(m[2], m[19], [(m[2], [(-2, SHADE)])], block=BLOCK, line=-99, wide=1.5)
     side = TUBE.where(m[2], m[19], 1.5)[1]
@@ -147,12 +152,35 @@ def build_parts(src):
         (350, [(-1, SEA), (-0.3, (96, 148, 200)), (0.55, (70, 112, 164))]), (430, [(-1, NAVY), (-0.6, (58, 96, 148)), (0.5, (66, 82, 142))]), (505, [(-1, NIGHT), (-0.55, NAVY), (0.45, (66, 74, 134))]), (560, [(-1, NIGHT), (-0.5, (34, 62, 104)), (0.4, (62, 74, 138))])],
         [([(222, 0.36), (230, 0.1), (239, 0.2), (243, 0.62), (252, 0.66), (256, 0.24), (268, 0.1), (277, -0.2), (290, -0.1)], [1.4, 3, 5, 4, 5, 4, 5, 4, 1.4], FOAM), ([(306, 0.5), (314, 0.2), (326, 0.26), (334, 0.6), (346, 0.4), (354, 0.0), (376, 0.1)], [1.4, 4, 4.6, 4, 4.6, 4, 1.4], (214, 220, 244)),
          ([(400, 0.40), (412, 0.0), (430, 0.06), (440, 0.44), (456, 0.2), (474, -0.1)], [1.4, 3.6, 4, 4, 3.4, 1.4], (142, 146, 200)), ([(488, 0.26), (500, -0.1), (510, 0.16)], [2, 3.4, 2], (92, 104, 164))], block=BLOCK, ink=INK, ends=(0, 6.0),
-        belly=([(200, 0.04), (225, -0.08), (262, -0.36), (300, -0.68), (345, -0.92), (360, -1.1)], CREAM, SAND, (84, 58, 44)))
+        belly=([(200, 0.04), (225, -0.08), (262, -0.36), (300, -0.68), (345, -0.92), (360, -1.1)], (236, 210, 166), (213, 177, 131), (84, 58, 44)))
     parts.insert([p.name for p in parts].index("cape") + 1, rope)
     parts.insert(parts.index(rope), MANTLE.paint(new("show_mantle", MANTLE.names), [(0, SHADE), (0.2, (196, 198, 228)), (0.45, LILAC), (0.8, (228, 232, 248))], (42, FOAM), block=BLOCK, ink=INK))
-    parts.insert(parts.index(front), MANTLE.throat(new("show_throat", MANTLE.names), 36, 200, [(40, 1.0), (60, 1.6), (125, 1.6), (150, 0.4), (200, 0.0)], SAND, block=BLOCK, ink=INK))
+    parts.insert(parts.index(veil), throat(new("throat", names("front")), front))
     rig_dots.sweep(src, parts)
     return parts
+
+
+def throat(part, front):
+    """La riga nera della gola: segue il bordo vero della pancia e si muove con lui. Da fermo sta tutta dietro la falda; quando in corsa la falda
+    rientra e' il contorno del collo."""
+    start, end = 38.0, 158.0
+    at, down = np.arange(start, end, 1.0), np.arange(-0.6, -1.45, -0.02)
+    mid, top = TUBE.on(TUBE.mid, at), TUBE.on(TUBE.top, at)
+    inside = np.stack([front.real[tuple(((mid + (top - mid) * v)[:, ::-1] * RES).astype(int).T)][:, 3] > 0.5 for v in down])
+    edge = np.where(inside.any(0), down[len(down) - 1 - inside[::-1].argmax(0)], np.nan)
+    edge[(at > 66) & (at < 90)] = np.nan      # qui passa il baffo
+    good = ~np.isnan(edge)
+    edge = np.interp(at, at[good], edge[good])
+    bell = np.hanning(13)[1:-1]
+    edge = np.convolve(np.pad(edge, 5, "edge"), bell / bell.sum(), "valid")
+    s, v = TUBE.where(start, end, 1.5)
+    s, v = np.nan_to_num(s), np.nan_to_num(v, nan=9.0)
+    wide = np.interp(s, [start, start + 8, end - 12, end], [0.0, 2.0, 2.0, 0.0]) / np.interp(s, TUBE.s, TUBE.half)
+    part.under = np.zeros((*s.shape, 4), np.float32)
+    part.under[(v < -0.7) & (v > np.interp(s, at, edge) - wide)] = (0.03, 0.02, 0.03, 1.0)
+    part.img = None
+    part.outlined = False
+    return part
 
 
 def _rim(w, part, side, prefix, at):
@@ -170,8 +198,8 @@ def _rim(w, part, side, prefix, at):
 
 
 def weigh(part, w):
-    if part.name in CUT:
-        a, b = [MARK[k] for k in CUT[part.name]]
+    if part.name in CUT or part.name == "throat":
+        a, b = [MARK[k] for k in CUT.get(part.name, CUT["front"])]
         at = TUBE.follow(w.x, w.y, a, b, wide=1.6 if part.name == "back" else 1.25)
         if part.name == "tail":      # il ricciolo e' un pezzo solo: gira tutto con l'osso da cui parte
             stiff = np.clip((184 - w.y) / 12, 0, 1) * (w.x < 76)
@@ -187,7 +215,7 @@ def weigh(part, w):
             w.put(name, value)
     elif part.name == "show_rope":
         ROPE.weigh(w)
-    elif part.name in ("show_mantle", "show_throat"):
+    elif part.name == "show_mantle":
         MANTLE.weigh(w)
     elif part.name == "cape":
         _rim(w, part, 1, "cape", CAPE_AT)

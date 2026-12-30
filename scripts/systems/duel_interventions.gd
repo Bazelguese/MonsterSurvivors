@@ -503,6 +503,9 @@ func plan_of(fighter: int, choice: int) -> Plan:
 				made.thorns = amount
 			Kind.GIVE_BACK:
 				made.gives_back = moves.damage_now(amount * made.factor, moves.power_of(fighter, choice), made.element)
+			Kind.REFLECT:
+				# Un pezzo di quello che l'attacco farebbe al bersaglio, se nessuno lo fermasse.
+				made.damage += roundi(duel.hit_size(aimed, 1.0) * guarded_hits().size() * amount * made.factor)
 			Kind.SHIELD:
 				made.shell = amount * made.affinity * made.factor * _spread()
 			Kind.BOSS_LIFE:
@@ -523,6 +526,9 @@ func plan_of(fighter: int, choice: int) -> Plan:
 # aperto per il turno dopo, secondo l'etichetta.
 func _opening_of(made: Plan) -> DuelOpeningData:
 	var config: DuelConfig = duel.config
+	var foot: DuelOpeningData = duel._wiles.opening_after(made)
+	if foot != null:
+		return foot
 	if not config.preparations or not config.guard_on() or duel._acted[made.fighter] == 1 or made.data.style >= config.help_openings.size():
 		return null
 	return config.help_openings[made.data.style]
@@ -721,6 +727,8 @@ func predict(made: Plan) -> Outcome:
 	# L'ultima salvezza viene dopo la medusa.
 	var stand: bool = duel.can_stand() and (duel._rescuer() < 0 or duel._passives.guarded() != 0)
 	var guards: PackedFloat32Array = duel._fruits.cushions()
+	# Lascia correre: il primo colpo sul domatore.
+	var passer: int = duel._quartet.passer()
 	# Quanta parte dello scudo di chi interviene finisce usata.
 	var held: float = 0.0
 	for part: DuelInterventionPart in made.parts:
@@ -781,6 +789,9 @@ func predict(made: Plan) -> Outcome:
 			soaks[who] -= soaked
 			held += _shell_part(made, who, soaked)
 			damage -= soaked
+			if who == 0 and damage > 0.0 and passer >= 0:
+				damage = roundf(damage * duel._quartet.passes_share(passer))
+				passer = -1
 			if who == 0 and stand and damage > 0.0 and damage >= left.get(0, _life_of(0)):
 				out.stands = true
 				stand = false
@@ -950,6 +961,7 @@ func commit(made: Plan) -> void:
 	done.append(made.fighter)
 	if duel._lines.line(made.fighter) != null:
 		duel._lines.gain(made.fighter, duel._lines.line(made.fighter).gain_defending)
+	duel._quartet.helped(made.fighter, made.move, aimed == 0 or duel._blows.shields_all())
 	next_factor = 1.0
 	duel._interlocks.start(made.locks.filter(func(lock: InterlockData) -> bool: return lock.state != TypeData.ElementState.CONFUSED))
 	_lost_hits = _lost_of(made)
@@ -1183,7 +1195,11 @@ func _finish(part: DuelInterventionPart, made: Plan) -> void:
 		Kind.FOCUS:
 			duel._add_focus(part.amount)
 		Kind.NOTCHES:
-			moves.lines.gain(made.fighter, part.count)
+			if part.count < 0:
+				# Le spende come una mossa: chi si riprende fermandosi, in questo giro no.
+				moves.lines.spend(made.fighter, mini(-part.count, moves.lines.value(made.fighter)))
+			else:
+				moves.lines.gain(made.fighter, part.count)
 		Kind.NEXT_STRONGER:
 			next_factor = maxf(next_factor, part.amount)
 		Kind.AGAIN:

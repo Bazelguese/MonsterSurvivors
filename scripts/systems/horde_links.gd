@@ -722,6 +722,14 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	var scales: PackedFloat32Array = PackedFloat32Array()
 	var homes: Dictionary = {}  # dove sono arrivati i mostri che si spostano
 	_will_have_state.clear()
+	# Hot Air: i rimbalzi che arrivano quando la mossa dopo è già partita, e di chi sono.
+	var later: Array[Array] = []
+	var late_from: LinkShot = null
+	# Slipstream porta via il domatore: le mosse dopo lo trovano dov'è arrivato.
+	var real_tamer: Vector2 = _tamer_pos
+	var carry: Array = []
+	var carry_from: Vector2 = _tamer_pos
+	var carry_age: float = 0.0
 	for place: int in moves.size():
 		var move: TechniqueData = moves[place]
 		var forecast: LaunchForecast = move.forecast if move.forecast != null else LaunchForecast.new()
@@ -741,18 +749,32 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, a, aims[place * 2 + 1], self, _terrified)
 		aimed = LaunchForecast.kept(move, from, aimed[0], aimed[1], map_shape, forecast.floats)
 		shot.point = LaunchForecast.aimed_point(aimed)
-		shot.landing = move.landing_seconds(from, aimed[0])
+		shot.landing = LaunchForecast.landing(move, from, aimed, self)
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
 		if shot.strikes:
-			var strikes: Array[Array] = _would_flow(big, points[0], points[1], links_config.grace_seconds if shot.last else forecast.interval) if big.flow_speed > 0.0 else _would_strike(big, from, points[0], points[1])
+			var room: float = links_config.grace_seconds if shot.last else maxf(forecast.interval, shot.wait_seconds(links_config))
+			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_strike(big, from, points[0], points[1])
 			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
+			_rehearse_late(later, late_from)
+			later = []
+			if big.effect == TechniqueData.Effect.BALLOON:
+				# I rimbalzi dopo che la mossa si è chiusa: li prende lo stesso, ma legano soltanto.
+				var hops: Array[Array] = _balloon.path(big, points[0], points[1])
+				later = hops.slice(strikes.size())
+				if not hops.is_empty():
+					# Il mostro si ferma dove finiscono i rimbalzi: da lì parte la sua prossima mossa.
+					homes[forecast.monster] = hops[-1][2]
+				late_from = shot
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
 			for i: int in _strike_now.struck:
 				_will_have_state[i] = true
 		var broken: bool = not _went_wide(shot) and _settle_chain(shot)
-		reach.append(_strike_now.struck.size())
+		var many: Dictionary = _strike_now.struck.duplicate()
+		for hop: Array in later:
+			many[hop[0]] = Vector2i.ZERO
+		reach.append(many.size())
 		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
 		scales.append(scale)
 		# Perno tira da quando la mossa si chiude: chi non colpisce subito, le altre
@@ -760,6 +782,13 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		# un colpo lento può trovare i legati ancora in viaggio. Linfa e Chiusura non cambiano né i fili né i posti.
 		var wait: float = maxf(forecast.interval, shot.wait_seconds(links_config))
 		var left: float = maxf(wait - shot.landing - links_config.settle_seconds, 0.0) if shot.strikes else wait
+		if big.takes_tamer(_tamer_pos, points[0], points[1]):
+			carry = CombatSystem.carry_of(big, points[0], points[1], _tamer_pos)
+			carry_from = _tamer_pos
+			carry_age = 0.0
+		if not carry.is_empty():
+			carry_age += wait
+			_tamer_pos = carry_from.lerp(carry[0], clampf((carry_age - carry[1]) / maxf(carry[2], 0.01), 0.0, 1.0))
 		_rehearse_travel(wait - left)
 		if _went_wide(shot):
 			_rehearse_travel(left)
@@ -775,6 +804,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	_link = real_link
 	_link_order = real_order
 	_strike_now = real_strike
+	_tamer_pos = real_tamer
 	link_preview_changed.emit(reach, chain, scales, linked)
 
 
@@ -820,6 +850,18 @@ func _rehearse_shove(i: int, step: Vector2, obstacles: MapShape) -> bool:
 	return true
 
 
+# I rimbalzi in ritardo di una mossa già chiusa: legano soltanto, come in _after_strike.
+func _rehearse_late(hops: Array[Array], shot: LinkShot) -> void:
+	if hops.is_empty():
+		return
+	var now: LinkShot = _strike_now.shot
+	_strike_now.shot = shot
+	for hop: Array in hops:
+		var i: int = hop[0]
+		_bind({i: Vector2i(_mark[i], _link[i])} as Dictionary[int, Vector2i], hop[2], false)
+	_strike_now.shot = now
+
+
 # Un colpo dell'anteprima: i conti di _after_strike, senza toccare i nemici.
 func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 	if not shot.hit:
@@ -858,6 +900,21 @@ func _would_flow(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) ->
 			break
 		time += tick
 	return _flowed(move, lines, maxf(minf(time + links_config.settle_seconds, seconds), tick))
+
+
+# Hot Air rimbalza: la mossa si chiude settle_seconds dopo aver preso il primo, o quando parte la
+# prossima. Contano quelli presi per allora.
+func _would_bounce(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) -> Array[Array]:
+	var strikes: Array[Array] = []
+	var end: float = seconds
+	for hop: Array in _balloon.path(move, a, b):
+		if strikes.is_empty():
+			# Finché non arriva addosso a qualcuno la mossa resta aperta, anche se la prossima è partita.
+			end = maxf(minf((hop[1] as float) + links_config.settle_seconds, seconds), hop[1])
+		if hop[1] > end:
+			break
+		strikes.append([_one(hop[0]), hop[2]])
+	return strikes
 
 
 # Chi hanno sotto le colate dopo seconds secondi.
@@ -915,18 +972,18 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				strikes.append([_one(_single_target(target, CombatSystem.TRAP_GRAB_RADIUS)), target])
 			return strikes
 		TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.WARD:
-			if move.stings_every > 0.0:
+			if move.stings_every > 0.0 and move.whirl_speed <= 0.0:
 				# Last Laugh: al lancio punge solo il più vicino.
 				var near: Vector2 = nearest_enemy_position(_tamer_pos, size)
 				if not near.is_finite():
 					return []
 				return [[_one(_single_target(near, move.hit_radius)), near]]
-			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
+			return [[_in_area(circle, _tamer_pos, _tamer_pos, size, size * move.ring_hole * (CombatSystem.BIG_IN_RING if move.whirl_speed > 0.0 else 1.0) if move.effect == TechniqueData.Effect.WARD else 0.0), _tamer_pos]]
 		TechniqueData.Effect.KNOCKBACK when move.hurl_range > 0.0:
 			# Hoist: solo chi viene lanciato.
 			return [[_one(_crowd.biggest(a, move.radius)), a]]
 		TechniqueData.Effect.SCATTER:
-			var middle: Vector2 = from if move.picks == TechniqueData.Picks.NEAR_CASTER else _tamer_pos
+			var middle: Vector2 = from if move.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
 			return [[PackedInt32Array(HordePicks.of(move).chosen(self, middle).keys()), middle]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.

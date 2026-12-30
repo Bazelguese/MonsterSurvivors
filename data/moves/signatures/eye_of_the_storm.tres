@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/eye_of_the_storm.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/snowball.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/eye_of_the_storm.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 33
+trains = 3
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Eye of the Storm"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+radius = 4.2
+damage = 2.5
+cooldown = 20.0
+duration = 3.0
+ring_hole = 0.5
+hit_radius = 0.0
+stings_every = 0.5
+whirl_speed = 5.0
+slow_fraction = 0.5
+slow_seconds = 1.0
+leaves_element_state = false
+gauge_text = "non spende i punti"
+gauge_per_unit = true
+gauge_seconds_bonus = 0.3334
+gauge_area_bonus = 0.06
+effect = 27
+duel = ExtResource("duel_version")
+character = ExtResource("character")

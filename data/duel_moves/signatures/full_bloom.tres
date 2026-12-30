@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/full_bloom_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 12
+amount = 0.0
+amount_per_notch = 0.05
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 10
+tick_amount = 1
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.33
+
+[sub_resource type="Resource" id="iv_part_bonus_2"]
+script = ExtResource("2")
+when = 21
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 7
+amount = 0.08
+only_if = true
+bonus = SubResource("iv_part_bonus_2")
+
+[sub_resource type="Resource" id="iv_part_bonus_3"]
+script = ExtResource("2")
+when = 21
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 15
+count = -1
+only_if = true
+bonus = SubResource("iv_part_bonus_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Un fiore enorme si apre davanti al bersaglio: −33%. Con una tacca di cenere la spende, e lo cura dell'8%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 0
+opening = ExtResource("opening")
+act = 6
+text = "La cenere fiorisce: ogni tacca cura chi scegli. Il boss resta indebolito dal profumo."
+note = "cura {heal}% chi scegli; indebolito"
+notch_spend = -1
+notch_needs = 1
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3

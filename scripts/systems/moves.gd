@@ -111,6 +111,19 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.LONG_BOLT,
 	MoveEntry.Goal.GLIDED,
 	MoveEntry.Goal.RING_BURNED,
+	MoveEntry.Goal.MEMORIES,
+	MoveEntry.Goal.LONG_MEMORY,
+	MoveEntry.Goal.BLOOMS_PICKED,
+	MoveEntry.Goal.ELITE_HITS,
+	MoveEntry.Goal.RALLIES,
+	MoveEntry.Goal.FOOLED,
+	MoveEntry.Goal.SHOAL_CAUGHT,
+	MoveEntry.Goal.QUILLS_PLANTED,
+	MoveEntry.Goal.DAZZLED,
+	MoveEntry.Goal.BURNED_OUT,
+	MoveEntry.Goal.DEEP_CALM,
+	MoveEntry.Goal.TROPHIES_HELD,
+	MoveEntry.Goal.BUTTERFLIES,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -151,6 +164,19 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.LONG_BOLT: "Fulmini lunghi",
 	MoveEntry.Goal.GLIDED: "Sorvolati",
 	MoveEntry.Goal.RING_BURNED: "Accesi dall'anello",
+	MoveEntry.Goal.MEMORIES: "Presi con Memory Lane",
+	MoveEntry.Goal.LONG_MEMORY: "Memory Lane da 4 in su",
+	MoveEntry.Goal.BLOOMS_PICKED: "Fiori colti",
+	MoveEntry.Goal.ELITE_HITS: "Colpi dagli élite",
+	MoveEntry.Goal.RALLIES: "Follow the Leader",
+	MoveEntry.Goal.FOOLED: "Ingannati",
+	MoveEntry.Goal.SHOAL_CAUGHT: "Presi nel banco",
+	MoveEntry.Goal.QUILLS_PLANTED: "Aculei piantati",
+	MoveEntry.Goal.DAZZLED: "Abbagliati",
+	MoveEntry.Goal.BURNED_OUT: "Presi con Burnout",
+	MoveEntry.Goal.DEEP_CALM: "Respiri a calma piena",
+	MoveEntry.Goal.TROPHIES_HELD: "Trofei",
+	MoveEntry.Goal.BUTTERFLIES: "Farfalle",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -561,7 +587,9 @@ func on_riddle_solved(monster: int, _seals: int) -> void:
 ## nome è quello dell'obiettivo; se non è un obiettivo di nessuno non succede niente.
 func on_deed_done(deed: StringName, count: int, monster: int) -> void:
 	if MoveEntry.Goal.has(String(deed)):
-		_count_goal(monster, MoveEntry.Goal[String(deed)], count)
+		var goal: MoveEntry.Goal = MoveEntry.Goal[String(deed)]
+		# Quanti ne ha adesso, non quanti in più: conta la volta migliore.
+		_count_goal(monster, goal, count - goal_count(monster, goal) if goal == MoveEntry.Goal.TROPHIES_HELD else count)
 
 
 ## Da collegare al segnale enemies_terrified dell'orda.

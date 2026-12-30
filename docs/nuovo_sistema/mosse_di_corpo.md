@@ -76,7 +76,7 @@ Le ali più larghe di tutti.
 
 Sì, dallo stadio 2 solo dal disegno
 
-Da pulcino ha due moncherini. Dallo stadio 2 le ali sono più grandi del corpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest.
+Da pulcino ha due moncherini. Dallo stadio 2 ha due ali grandi: le tiene chiuse, e le apre di colpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest.
 
 #### Sfinge
 
@@ -112,7 +112,7 @@ Stesso motivo: il suo pelo si carica toccando i nemici. Se li spinge via non si 
 
 No solo dal disegno
 
-Allo stadio 2 potrebbe, ma allo stadio 3 le ali si chiudono in un mantello d’acciaio. Perderebbe la mossa proprio crescendo.
+Allo stadio 2 potrebbe, ma allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse. Perderebbe la mossa proprio crescendo.
 
 #### Lucciola, Bruco di ferro
 
@@ -493,7 +493,7 @@ Come può cambiare: La punta tira il nemico verso il mostro.
 
 La coda gira tutto attorno e torna indietro: colpisce due volte chi è vicino.
 
-In italiano: Spazzata di coda. È una mossa di corpo: serve la parte giusta, e ora la imparano 7 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Spazzata di coda. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -606,9 +606,9 @@ Code sottili: per loro c’è Whiplash.
 
 #### Pesce palla
 
-No solo dal disegno
+Sì, dallo stadio 3 nuovo
 
-Da piccolo la coda è grande quanto lui, ma gonfiandosi resta una pinna dietro una palla.
+Allo stadio 3 ha il corpo lungo e una coda da balena, larga e forte.
 
 #### Cavalluccio
 
@@ -2277,7 +2277,7 @@ Fonti sugli animali veri: come afferra la proboscide, le chele dello scorpione.
 
 ## Pinpoint
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Una beccata precisa su un nemico solo. Le resistenze non contano.
 
@@ -2338,7 +2338,7 @@ Becco lungo, sottile e curvo. L’upupa vera lo infila nel terreno per tirare fu
 
 Sì, dallo stadio 3 solo dal disegno
 
-Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lama dritta.
+Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lunga lama d’osso.
 
 #### Colibrì
 
@@ -2454,7 +2454,7 @@ Da pulcino è quasi solo bocca. È la prima mossa a cui si pensa guardandolo.
 
 #### Martin pescatore
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Il martin pescatore vero ha un fischio acuto. Lui è un cacciatore preciso: questa è l’altra maniera di giocarlo.
 
@@ -2993,7 +2993,7 @@ Uno squalo che si butta su chi è già a terra non ha bisogno di spiegazioni.
 
 #### Formica corazzata
 
-Sì, livello 6 solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Mandibole grandi già al primo stadio.
 

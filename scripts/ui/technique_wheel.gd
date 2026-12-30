@@ -114,6 +114,7 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _stages: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (per il ritratto)
 # Batteria (lemure) di ogni mostro: [carica, capienza]; capienza 0 = niente batteria.
 var _battery: Array[Vector2i] = []
+var _gauge_notes: Dictionary[int, String] = {}  # mostro -> quanto manca a che cambi (la luce)
 var _gauges: Dictionary = {}  # mostro -> (quanta riserva ha, massimo)
 var _riddles: Dictionary = {}  # mostro -> gli enigmi che fa adesso (Array[RiddleAsk])
 var _ardor: Array[Vector2] = []  # per mostro: (ardore, massimo); massimo 0 = non ce l'ha
@@ -502,6 +503,11 @@ func on_gauge_changed(monster: int, value: float, maximum: float) -> void:
 	_gauges[monster] = Vector2(value, maximum)
 
 
+## Da collegare al segnale gauge_note_changed della squadra (lucciola: quanto manca).
+func on_gauge_note_changed(monster: int, note: String) -> void:
+	_gauge_notes[monster] = note
+
+
 ## La riga sotto il nome nella scheda del mostro m: la batteria (lemure),
 ## l'ardore (furetto), il battito (colibrì), la carica sotto terra (talpa,
 ## dallo stadio 2), la fame (tasso), altrimenti se è pronto o in coda. Per le prove.
@@ -519,7 +525,8 @@ func tab_line(m: int) -> String:
 	if _gauges.has(m) and _gauges[m].y > 0.0:
 		for k: int in _owners.size():
 			if _owner_slots[k] == m and _owners[k].gauge != null:
-				return "%s %s" % [_owners[k].gauge.display_name.to_lower(), GaugeData.text(_gauges[m].x, _gauges[m].y)]
+				var line: String = "%s %s" % [_owners[k].gauge.display_name.to_lower(), _owners[k].gauge.told(_gauges[m].x, _gauges[m].y)]
+				return "%s, %s" % [line, _gauge_notes[m]] if _gauge_notes.get(m, "") != "" else line
 	return _monster_status(m)[0]
 
 
@@ -997,6 +1004,8 @@ func _cost_of(slot: int) -> float:
 	if _first_free and (place == 0 or _queue.is_empty()):
 		return 0.0
 	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
+	if place == -1 and _warm.has(monster):
+		return 0.0
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
 	if place != -1:
@@ -1390,6 +1399,14 @@ func _keys_shown() -> Array[Array]:
 # l'ha detto: vale quello del file).
 var _focus_cost: float = -1.0
 var _first_free: bool = false
+
+
+## Da collegare al segnale warm_changed della squadra (Sangue caldo): la prossima mossa di questi è gratis.
+func on_warm_changed(monsters: PackedInt32Array) -> void:
+	_warm = monsters
+
+
+var _warm: PackedInt32Array = PackedInt32Array()
 
 
 ## Da collegare al segnale first_free_changed dei cimeli (mappa delle zone).

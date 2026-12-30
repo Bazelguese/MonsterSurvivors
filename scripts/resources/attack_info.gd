@@ -215,6 +215,11 @@ var fallen_feed: FallenFeed
 var reap: Reap
 ## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
 var twist: Twist
+## Souvenir: fra questi elementi il colpo prende quello a cui il bersaglio è più debole.
+var souvenirs: Array[TypeData] = []
+## La seta del bruco che porta (null = niente), e quanti fili ci vogliono per un bozzolo.
+var silk: GaugeData
+var silk_needs: int = 0
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
@@ -249,6 +254,8 @@ var wind_slow: float = 0.0
 ## +crowd_growth di danno per ogni altro nemico preso insieme (Dust Devil).
 var crowd_growth: float = 0.0
 var crowd_growth_max: float = 0.0
+## Quanti nemici vale un élite, in quel conto (Deep Dive).
+var crowd_elite: int = 1
 ## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
 var twice_states: int = 0
 ## Che lancio è: tutti i pezzi di una mossa hanno lo stesso numero (0 = un attacco base).
@@ -591,6 +598,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.strong_spends = strong_spends
 	copy.crowd_growth = crowd_growth
 	copy.crowd_growth_max = crowd_growth_max
+	copy.crowd_elite = crowd_elite
 	copy.twice_states = twice_states
 	copy.mark_uses = mark_uses
 	copy.ignores_resistance = ignores_resistance

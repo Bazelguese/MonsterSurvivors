@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sgambetto"
+description = "Chi si rialza vicino a lui torna subito giù. Una volta per nemico, e solo finché ha fiato."
+duel_text = "quando il boss si rialza ha già una tacca di Squilibrio. A lui costa una tacca di fiato."
+effect = 97
+radius = 3.0
+duel_count = 1

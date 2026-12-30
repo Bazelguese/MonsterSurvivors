@@ -14,7 +14,7 @@ const ENEMY: float = 0.35
 ## Un nemico gli sta davanti se è più vicino alla telecamera, entro questa striscia.
 const BEFORE: Vector2 = Vector2(2.5, 0.9)
 const FASTEST_FIRE: float = 0.02
-const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER]
+const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.BONES]
 
 var _scene: CardScene
 var _config: MoveTrialConfig
@@ -390,9 +390,17 @@ func _lead() -> float:
 	return maxf(volume.light_delay / _config.effect_pace if volume != null else 0.0, _config.hit_wait)
 
 
-# SCATTER: chi prende un colpo a testa. I più vicini fra quelli presi.
+# SCATTER: chi prende un colpo a testa. I più vicini fra quelli presi. BALLOON: dove rimbalza, cioè chi sta
+# sulla strada. RALLY: la preda indicata.
 func _picks() -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
+	if _move.effect == TechniqueData.Effect.RALLY:
+		out.append(_a)
+	elif _move.effect == TechniqueData.Effect.BALLOON:
+		for number: int in _caught:
+			out.append(_near[_numbers.find(number)])
+		if out.is_empty():
+			out.append(_b)
 	if _move.effect != TechniqueData.Effect.SCATTER:
 		return out
 	var places: Array = Array(_near).filter(func(at: Vector2) -> bool: return at.distance_to(_home) < _config.longest)

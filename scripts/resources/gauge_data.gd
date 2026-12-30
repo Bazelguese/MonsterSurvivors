@@ -23,14 +23,39 @@ extends Resource
 ## seconds_each (scoiattolo).
 ## FRILL: è un collare, aperto (1) o chiuso (0). Si apre da solo con crowd nemici entro radius, per
 ## hold_seconds, poi per seconds_each non si riapre; le mosse lo aprono con opens_seconds (clamidosauro).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL }
+## PRINTS: una impronta per ogni mossa di un compagno, che dopo hold_seconds si secca (elefante).
+## FEAR: gradi di paura. Uno se colpiscono il domatore, al più ogni scare_each secondi; elite_scare se
+## un élite entro radius sta per attaccare. Dopo hold_seconds tranquilli ne perde uno ogni seconds_each
+## (pesce palla).
+## ASH: un mucchietto dove cade chi stava bruciando; dopo hold_seconds il vento lo porta via (upupa).
+## SCENT: un punto per ogni colpo di un compagno sulla preda, che è un élite entro radius da lui o chi
+## ha più vita entro reach. Se la preda resta lontana per hold_seconds ne sceglie un'altra (formica).
+## NEST: quanti nemici sta ingannando. Chi gli passa entro radius si ferma a imboccarlo per hold_seconds,
+## poi per seconds_each non ci ricasca; più di così solo con una mossa (cuculo).
+## SHOAL: il banco, cioè quanti nemici ci sono nel cerchio più fitto attorno al domatore, largo radii
+## (stadio per stadio) e lontano al più reach; ne servono crowd. I suoi colpi lì dentro fanno crowd_damage
+## in più a nemico, fino a crowd_damage_most (martin pescatore).
+## QUILLS: gli aculei piantati in tutto il campo: uno a chi lo tocca (entro radius), al più ogni
+## seconds_each per nemico; un colpo base su un élite ne lascia uno ogni hold_seconds. Uno ne tiene
+## al più per_enemy, un élite per_elite, e ognuno punge i vicini di weight_damage dell'attacco base (istrice).
+## BLINK: la luce, accesa (1) o spenta (0). Cambia da sola ogni seconds_each (lucciola).
+## BREATH: i secondi di fiato. Ne spende uno al secondo mentre corre dietro ai nemici; finito, sta fermo
+## ad ansimare per hold_seconds e poi l'ha di nuovo tutto. Senza nemici torna rest_speed volte più in
+## fretta (ghepardo).
+## CALM: un punto ogni seconds_each senza che il domatore venga ferito; ferito, si dimezza (rana).
+## TROPHIES: un osso per ogni élite che cade mentre è in campo, marked_worth se era corrotto da Bone to
+## Pick; ognuno toglie guard_each ai colpi degli élite su di lui. Non calano mai (gipeto).
+## COCOONS: quanti nemici ha chiusi nei bozzoli. Servono threads fili dell'attacco base, e se per
+## thread_seconds non ne arrivano altri si staccano; un bozzolo dura hold_seconds, e un élite non si chiude,
+## rallenta per elite_seconds. Spinto, va roll volte più lontano (bruco).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
 @export var unit: String = ""
 ## Come si vede sul mostro mentre si gioca (SignView): una luce per punta sopra la testa, o le
-## scosse che gli corrono addosso, tante quanto è pieno.
-enum Shown { NONE, TIPS, SPARKS }
+## scosse che gli corrono addosso, tante quanto è pieno. PRINTS: un pallino del suo colore per ogni impronta.
+enum Shown { NONE, TIPS, SPARKS, PRINTS }
 @export var shown_as: Shown = Shown.NONE
 @export var fill: Fill = Fill.NEAR_BURNING
 ## I semi: le mosse di un elemento ne lasciano sui nemici (leone).
@@ -60,6 +85,40 @@ enum Shown { NONE, TIPS, SPARKS }
 @export var fade_per_second: float = 0.0
 ## Quanto è più larga l'area dell'attacco base a riserva piena (1 = il doppio), in proporzione.
 @export var base_area_bonus: float = 0.0
+
+## FEAR: quanto cresce il corpo a riserva piena (0.6 = +60%), e i numeri degli spaventi.
+@export var swells: float = 0.0
+@export var scare_each: float = 1.0
+@export var elite_scare: float = 0.0
+## SCENT: fin dove può essere la preda, se non è un élite.
+@export var reach: float = 0.0
+
+## Come si legge una riserva che c'è o non c'è ("accesa", "spenta"; vuoto = "aperto", "chiuso").
+@export var on_text: String = ""
+@export var off_text: String = ""
+## Si legge solo quanti sono, senza il massimo ("34").
+@export var counts_only: bool = false
+## NEST: quanto dura l'inganno di un élite, che ci casca solo con Big Mouth.
+@export var elite_seconds: float = 0.0
+## SHOAL: quanto è largo il banco a ogni stadio, quanto vale un élite, e il danno in più.
+@export var radii: PackedFloat32Array = PackedFloat32Array()
+@export var elite_worth: int = 1
+@export var crowd_damage: float = 0.0
+@export var crowd_damage_most: float = 0.0
+## QUILLS: quanti aculei tiene un nemico, e quanti un élite.
+@export var per_enemy: int = 0
+@export var per_elite: int = 0
+## Quanta ce n'è all'inizio, se non è né vuota né piena (gipeto).
+@export var starts_with: int = 0
+## BREATH: quante volte più in fretta torna quando non c'è nessuno.
+@export var rest_speed: float = 1.0
+## TROPHIES: quanto tolgono l'uno ai colpi degli élite su di lui, e quanti ne vale uno corrotto da lui.
+@export var guard_each: float = 0.0
+@export var marked_worth: int = 1
+## COCOONS: quanti fili servono a ogni stadio, dopo quanto si staccano, e quante volte va lontano chi rotola.
+@export var threads: PackedInt32Array = PackedInt32Array()
+@export var thread_seconds: float = 0.0
+@export var roll: float = 1.0
 
 @export_group("Il collare")
 @export var crowd: int = 0
@@ -101,6 +160,19 @@ enum Shown { NONE, TIPS, SPARKS }
 
 func maximum_at(stage: int) -> int:
 	return maximums[clampi(stage, 0, maximums.size() - 1)] if not maximums.is_empty() else 0
+
+
+func radius_at(stage: int) -> float:
+	return radii[clampi(stage, 0, radii.size() - 1)] if not radii.is_empty() else radius
+
+
+## Come si legge questa riserva: "7/10", "34", "accesa".
+func told(value: float, maximum: float) -> String:
+	if on_text != "":
+		return on_text if value > 0.5 else off_text
+	if counts_only:
+		return "%d" % floori(value + 0.001)
+	return text(value, maximum)
 
 
 ## Quanto ce n'è, da leggere: "7/10".

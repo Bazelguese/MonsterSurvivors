@@ -5089,7 +5089,7 @@ Rimette in piedi un mostro caduto. Le regole sono in Rialzare un mostro a terra.
 
 ## Clay Cast
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’elefante lancia una manata d’argilla fresca su un gruppo. L’argilla ha ancora addosso l’ultima impronta: i nemici prendono lo stato della mossa che un compagno ha appena usato. Nessun danno. Si usa anche in difesa.
 
@@ -5195,7 +5195,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Memory Lane
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’acqua ricorda dove siete passati. In ogni punto dove un compagno ha appena colpito, l’acqua sgorga e colpisce di nuovo. Chi viene preso rallenta. Poi le impronte si cancellano.
 
@@ -5297,7 +5297,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Puff Up
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il pesce palla beve tutto d’un fiato e diventa enorme. Chi gli sta attorno viene spinto via e rallenta. Per qualche secondo resta gonfio, e chi lo tocca si punge. Si usa anche in difesa.
 
@@ -5406,7 +5406,7 @@ Si gonfia da solo quando il domatore è in pericolo: è il mostro che ti salva q
 
 ## Hot Air
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lascia andare tutta l’aria e schizza via come un palloncino slegato, con gli aculei in fiamme. Rimbalza da un nemico all’altro. Più era gonfio, più rimbalza. Chi viene preso si brucia.
 
@@ -5508,7 +5508,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Rekindle
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’upupa apre la cresta di scatto, e tutti i mucchietti di cenere a terra tornano a bruciare insieme. Chi è vicino si ferisce e prende fuoco. Poi la cenere sparisce.
 
@@ -5610,7 +5610,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 ## Full Bloom
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La cresta sboccia, e da ogni mucchietto di cenere spunta un fiore. Chi dei tuoi ci passa sopra lo coglie e recupera vita. I nemici vicini ai fiori si indeboliscono. Nessun danno. Si usa anche in difesa.
 
@@ -5716,7 +5716,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Follow the Leader
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La formica segna un nemico col suo odore: adesso è la preda. Per qualche secondo tutti i mostri lasciano il loro posto, gli corrono addosso e attaccano più in fretta. Nessun danno da parte sua.
 
@@ -5822,7 +5822,7 @@ Corrono tutti, anche chi di solito protegge il domatore: per qualche secondo lui
 
 ## Crunch Time
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le mandibole di pietra si chiudono sulla preda. Più l’hanno colpita i compagni, più la stretta è forte. Prende un nemico solo, ma gli fa malissimo. Si usa anche in difesa.
 
@@ -5928,7 +5928,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Big Mouth
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cuculo spalanca la bocca e grida che ha fame. Tutti i nemici attorno lo prendono per il loro pulcino: smettono di attaccare e corrono a imboccarlo. Restano lì qualche secondo, e intanto si corrompono. Nessun danno. Si usa anche in difesa.
 
@@ -6038,7 +6038,7 @@ Ci cascano anche gli élite, ma per meno tempo dei nemici normali.
 
 ## Empty Nest
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cuculo apre le ali da rapace e butta fuori dal nido tutti quelli che ha ingannato. Volano via nella direzione che scegli, e feriscono chi incontrano.
 
@@ -6140,7 +6140,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Deep Dive
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il martin pescatore si tuffa di becco nel punto dove i nemici sono più fitti. Più sono stretti, più fa male. Poi riemerge e torna al suo posto.
 
@@ -6246,9 +6246,9 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Hall of Mirrors
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
-Il martin pescatore scuote il mantello e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa.
+Il martin pescatore scuote l’ala e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa.
 
 In italiano: Stanza degli specchi. È una Mossa firma: ce l’ha solo il martin pescatore, dallo stadio 3. È un Campo e un Disturbo insieme, quindi è mista: lascia a terra qualcosa che poi lavora da solo e lascia uno stato che continua a lavorare.
 
@@ -6352,7 +6352,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Pins and Needles
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’istrice si scuote forte, e gli aculei partono da ogni lato. Ne restano piantati due in ogni nemico vicino, e la sua armatura si rompe. Gli aculei non cadono più. Si usa anche in difesa.
 
@@ -6458,7 +6458,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bolt from the Blue
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’istrice piega in avanti la cresta e chiama il fulmine. Una saetta enorme cade sul nemico che ha più aculei addosso, poi salta su tutti gli altri che ne hanno almeno uno, ovunque siano. Chi viene preso resta carico.
 
@@ -6560,7 +6560,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Spotlight
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La lucciola punta la sua luce su un gruppo di nemici. Restano abbagliati: per qualche secondo non vedono più il domatore e vagano a caso, carichi. Se la lanci mentre è accesa, il cerchio di luce è molto più grande. Nessun danno. Si usa anche in difesa.
 
@@ -6670,7 +6670,7 @@ Il momento conta: con la luce accesa la mossa è più forte. Se sbagli funziona 
 
 ## Lights Out
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La lanterna si spegne di colpo, e per un attimo è buio. Nel buio la lucciola afferra uno dopo l’altro i nemici che avevano la luce addosso. Quando si riaccende, sono feriti e corrotti. Se la lanci mentre è già spenta, ne prende il doppio.
 
@@ -6772,7 +6772,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Hot Pursuit
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Scegli un nemico, e il ghepardo gli corre dietro finché ha fiato. Lo morde di continuo, sempre più in fretta, e gli lascia addosso il fuoco. Se cade prima, passa subito al nemico più grosso lì vicino. Si usa anche in difesa.
 
@@ -6878,7 +6878,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Burnout
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Ha corso troppo, e tutta l’energia gli scoppia fuori insieme. Una scarica colpisce i nemici attorno e li lascia carichi. Meno fiato ha, più è forte. Poi il fiato gli torna quasi tutto.
 
@@ -6980,7 +6980,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Deep Breath
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La rana respira piano, e tutta la squadra respira con lei. Per qualche secondo le mosse di tutti si ricaricano molto più in fretta. Con la calma al massimo, una mossa per ogni mostro torna pronta subito.
 
@@ -7086,7 +7086,7 @@ Quando il domatore viene ferito, la calma non crolla tutta: se ne perde la metà
 
 ## Eye of the Storm
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Attorno alla rana si alza un ciclone. I nemici che ci finiscono dentro vengono trascinati in tondo e si feriscono sbattendo fra loro. In mezzo, dove sta lei, l’aria è ferma: lì il domatore può respirare. Si usa anche in difesa.
 
@@ -7192,7 +7192,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bone to Pick
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il gipeto piomba su un nemico, anche lontano, e gli strappa un pezzo col becco. Il nemico si ferisce e resta corrotto. Più trofei ha il gipeto, più il colpo è forte. Se era un élite e cade poco dopo, lascia due trofei invece di uno.
 
@@ -7298,7 +7298,7 @@ I trofei restano fino a fine partita, e valgono anche nel duello col boss.
 
 ## Bare Bones
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il gipeto si toglie l’armatura e la divide con la squadra. Ogni trofeo diventa un pezzo d’osso addosso al domatore o a un mostro, e ferma un colpo intero. Dopo un po’ le ossa tornano da lui. Nessun danno. Si usa anche in difesa.
 
@@ -7404,7 +7404,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## All Wrapped Up
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il bruco sputa una rete di seta su un gruppo. Ogni nemico preso resta chiuso in un bozzolo: fermo, indebolito, e non attacca. Dopo un po’ la seta si strappa. Nessun danno. Si usa anche in difesa.
 
@@ -7510,7 +7510,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Cutting Edge
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il guerriero passa in un lampo da un bozzolo all’altro e li apre con le lame. Ogni bozzolo aperto ferisce chi c’era dentro, e se il nemico cade ne esce una farfalla di metallo. Le farfalle combattono per te qualche secondo.
 

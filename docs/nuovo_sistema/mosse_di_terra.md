@@ -826,7 +826,7 @@ Ha le spine di pietra sul guscio: le lancia in aria e ricadono.
 
 #### Gipeto
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, quando ha 5 trofei solo dal disegno
 
 Vola sopra i nemici e lascia cadere le schegge della sua corazza d’osso.
 

@@ -462,3 +462,10 @@ def clips(down=30.0, nod=34.0, chin=15.0, rump=12.0):
     lying = fall(down, nod, chin, rump)
     return {**rig_moods.four_legs(), "fermo": idle(), "cammina": walk(), "corre": run(), "morde": bite(), "piomba": pounce(), "soffia": breathe(), "posa": stamp(),
             "chiama": howl(), "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), "galoppa": bound()}
+
+
+def softly(made, bones, **seconds):
+    """Gli umori che cambiano molto la posa ci arrivano piano, con tutto il corpo: teme=0.5 (vedi "slow" in RigBody)."""
+    for title, much in seconds.items():
+        made[title]["slow"] = (much, [bone[0] for bone in bones])
+    return made

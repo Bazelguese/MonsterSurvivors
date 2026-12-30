@@ -1100,6 +1100,102 @@ Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
 
+#### Elefante d’argilla
+
+Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 85 | 30 | 65 | 65 | 60 | 15 | 80 | 40 | 25 |
+
+#### Pesce palla
+
+Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 60 | 35 | 40 | 65 | 20 | 40 | 75 | 70 | 45 |
+
+#### Upupa
+
+Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 70 | 50 | 60 | 60 | 45 | 40 | 35 | 25 | 60 |
+
+#### Formica corazzata
+
+Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
+
+#### Cuculo
+
+Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 40 | 80 | 30 | 50 | 60 | 30 | 45 | 85 | 35 | 45 |
+
+#### Martin pescatore
+
+Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 35 | 40 | 35 | 45 | 85 | 85 | 35 | 30 | 30 |
+
+#### Istrice
+
+Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 45 | 60 | 40 | 40 | 65 | 25 | 50 | 80 | 30 |
+
+#### Lucciola
+
+Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
+
+#### Ghepardo
+
+Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 100 | 35 | 20 | 15 | 100 | 50 | 35 | 40 |
+
+#### Rana che medita
+
+Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30 | 75 | 20 | 90 | 70 | 40 | 20 | 55 | 40 | 60 |
+
+#### Gipeto
+
+Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 50 | 30 | 30 | 20 | 75 | 65 | 60 | 55 | 35 |
+
+#### Bruco di ferro
+
+Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
+
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.
@@ -1167,6 +1263,102 @@ Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
 | Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
+
+#### Elefante d’argilla
+
+Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 85 | 30 | 65 | 65 | 60 | 15 | 80 | 40 | 25 |
+
+#### Pesce palla
+
+Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 60 | 35 | 40 | 65 | 20 | 40 | 75 | 70 | 45 |
+
+#### Upupa
+
+Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 70 | 50 | 60 | 60 | 45 | 40 | 35 | 25 | 60 |
+
+#### Formica corazzata
+
+Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
+
+#### Cuculo
+
+Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 40 | 80 | 30 | 50 | 60 | 30 | 45 | 85 | 35 | 45 |
+
+#### Martin pescatore
+
+Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 35 | 40 | 35 | 45 | 85 | 85 | 35 | 30 | 30 |
+
+#### Istrice
+
+Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 45 | 60 | 40 | 40 | 65 | 25 | 50 | 80 | 30 |
+
+#### Lucciola
+
+Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
+
+#### Ghepardo
+
+Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 100 | 35 | 20 | 15 | 100 | 50 | 35 | 40 |
+
+#### Rana che medita
+
+Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30 | 75 | 20 | 90 | 70 | 40 | 20 | 55 | 40 | 60 |
+
+#### Gipeto
+
+Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 50 | 30 | 30 | 20 | 75 | 65 | 60 | 55 | 35 |
+
+#### Bruco di ferro
+
+Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
 
 ### Gli ultimi dodici
 
@@ -1467,7 +1659,7 @@ Con due mosse sulla stessa statistica la cresci al massimo. Dove non ha nessuna 
 | Scoiattolo volante | Potenza, Affinità, Velocità d’attacco, Area, Velocità di movimento | Ricarica |
 | Clamidosauro | Potenza, Affinità, Ricarica, Area, Velocità di movimento, Difesa magica | Velocità d’attacco, Portata |
 | Elefante d’argilla | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Velocità d’attacco, Ricarica |
-| Pesce palla | Potenza, Affinità, Velocità di movimento, Vita, Difesa | Velocità d’attacco |
+| Pesce palla | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa | Velocità d’attacco |
 | Upupa | Potenza, Affinità, Area, Velocità di movimento, Vita | tutte coperte |
 | Formica corazzata | Potenza, Affinità, Area, Vita, Difesa, Difesa magica | Ricarica, Portata |
 | Cuculo | Potenza, Affinità, Velocità di movimento, Difesa magica | Velocità d’attacco |

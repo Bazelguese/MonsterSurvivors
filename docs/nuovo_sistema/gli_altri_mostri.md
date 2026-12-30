@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi sedici mostri sono nel gioco, gli altri 12 aspettano
+I ventotto mostri sono tutti nel gioco
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi sedici ci sono già.
+28 mostri fatti entrare nel gioco, quattro alla volta. Dal 30 dicembre ci sono tutti.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le trentadue dei primi quattro gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi sedici. Alle ultime 12 mancano ancora |
-| Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi sedici: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo e il quarto gruppo. Mancano agli ultimi 12 |
+| Le due firme a testa | Scritte e costruite tutte e 56. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Fatta per tutti e 28 |
+| Attacco base | Fatto per tutti e 28 |
+| Le tre passive | Fatte per tutti: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo, il quarto gruppo, il quinto gruppo, il sesto gruppo e il settimo gruppo |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo e il quarto sono fatti. Poi tocca al quinto.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo.
 
 ### Le regole che valgono per tutti
 
@@ -51,7 +51,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
 | Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
 | Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
-| Mosse che mancano | Una di corpo: Pinpoint. La hanno solo mostri col becco, dal gruppo 5 in poi, e arriva con loro. Bodyguard, Head-On, Shriek e Hoist ci sono |
+| Mosse che mancano | Nessuna di corpo: Bodyguard, Head-On, Shriek, Hoist e Pinpoint ci sono |
 
 ---
 
@@ -1239,3 +1239,976 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 - Se 6 secondi per punta sono troppi: a 8 punte vuol dire quasi un minuto di attesa.
 - Quanto ci mette lo scoiattolo a riempirsi con l’orda vera.
 - Se il collare che si apre da solo aiuta, o ferma il clamidosauro nel momento sbagliato.
+
+---
+
+## Il quinto gruppo
+
+È nel gioco dal 29 dicembre, nell’orda e nel duello
+
+Elefante, pesce palla, upupa e formica: cosa fanno, con che numeri, e le loro tre passive.
+
+È il quinto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Elefante d’argilla, Pesce palla, Upupa, Formica corazzata. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Il secondo elemento arriva evolvendo: allo stadio 2 per il pesce palla e la formica, allo stadio 3 per l’elefante e l’upupa.
+
+### In breve
+
+| | |
+| --- | --- |
+| Elefante d’argilla | Si ricorda cosa hanno fatto i compagni, e lo rifà a modo suo |
+| Pesce palla | Più ha paura, più si gonfia. Poi lascia andare tutto e rimbalza |
+| Upupa | Chi muore bruciando lascia cenere. Con quella ferisce o cura, scegli tu |
+| Formica corazzata | Sceglie una preda, e tutta la squadra ci va addosso |
+
+Sono fatti anche per stare insieme: nel duello l’elefante apre per l’upupa, e il pesce palla e la formica si aprono a vicenda.
+
+### Elefante d’argilla
+
+#### Attacco base: Palla di fango
+
+La proboscide lancia in alto una palla di fango. Cade sul nemico più vicino e schizza anche chi gli sta attorno. Parte da lontano, ed è lenta. Poco danno. Lascia il segno di Terra.
+
+#### Le impronte, coi numeri
+
+| | |
+| --- | --- |
+| Come si prendono | Una per ogni mossa di un compagno. Le mosse senza elemento non ne lasciano |
+| Quante ne tiene | 2 allo stadio 1, 3 allo stadio 2, 5 allo stadio 3. Se arriva una in più, sparisce la più vecchia |
+| Quanto durano | 12 secondi, poi l’argilla si secca |
+| Dove le vedi | Un pallino colorato per ognuna, accanto alla sua barretta. L’ultima è più grande: è quella che usa Clay Cast |
+| Con Memory Lane | L’acqua sgorga in ogni punto ricordato, larga quanto la mossa di prima. Chi sta in due punti, la seconda volta prende metà |
+| Nel duello | Fino a 5 tacche: una per ogni mossa di un compagno, una quando difende. Memory Lane fa un getto per tacca |
+
+#### Le passive
+
+##### Non dimentica
+
+Se qualcuno lo colpisce, se lo ricorda.
+
+| | |
+| --- | --- |
+| Nell’orda | Anche l’attacco di un élite gli lascia un’impronta, dell’elemento dell’élite. Con Clay Cast gliela ributti addosso |
+| Nel duello | Uguale col boss: se lo colpisce, o se lui ferma un suo attacco, l’impronta è di quell’elemento |
+| Come si gioca | Ti presta un elemento che in squadra non hai, e quindi una reazione che non potevi fare |
+
+##### Terracotta
+
+Il Fuoco di un compagno lo cuoce.
+
+| | |
+| --- | --- |
+| Nell’orda | Dopo una mossa di Fuoco di un compagno la sua argilla si indurisce: il prossimo colpo di un élite su di lui non gli fa niente, e la crosta si rompe. Finché è cotto però non prende impronte nuove |
+| Nel duello | Uguale, ma il colpo fa metà. Vale anche se si mette in mezzo per un altro |
+| Come si gioca | Decidi tu quando cuocerlo: prima lo riempi di impronte, poi lo indurisci |
+
+##### Due manate (nascosta)
+
+Invece di un’impronta, ne usa due.
+
+| | |
+| --- | --- |
+| Nell’orda | Clay Cast lascia gli stati delle ultime due impronte insieme. In cambio le cancella |
+| Nel duello | Uguale: il boss prende tutti e due gli stati, e lui perde due tacche |
+| Come si gioca | Due stati in un colpo su tutto il gruppo. Ma ogni volta Memory Lane resta più vuota |
+
+Dalla realtà: gli elefanti ricordano davvero. In uno studio in Kenya, le famiglie guidate dalle femmine più anziane riconoscevano meglio chi era amico e chi no, dalla voce.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Prende 20 impronte, o al livello 6 |
+| Stadio 3 | Lascia uno stato a 200 nemici con Clay Cast, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Upupa e Cavalluccio. Nel duello si passano la palla in cerchio: l’elefante logora il boss per Rekindle, l’upupa lo distrae per Snout Shot, e il cavalluccio lo logora per Memory Lane.
+
+### Pesce palla
+
+#### Attacco base: Aculei
+
+Drizza gli aculei e punge tutti quelli che ha attorno, insieme. Lento, e molto corto: più è gonfio, più arriva lontano. Danno medio. Lascia il segno di Acqua.
+
+#### La paura, coi numeri
+
+| | |
+| --- | --- |
+| Quanto si gonfia | Da 0 a 5 gradi. Lo vedi da lui: cresce davvero |
+| Cosa lo spaventa | 1 grado quando il domatore viene colpito, al massimo uno al secondo. 2 gradi quando un élite vicino sta per attaccare |
+| Quando si calma | Dopo 4 secondi tranquilli perde un grado ogni 6 secondi |
+| Ogni grado | Aculei più larghi del 15%, ma lui più lento del 12% |
+| Con Puff Up | Va subito a 5, e per 6 secondi non cala |
+| Con Hot Air | 2 rimbalzi, più 4 per ogni grado: da 2 a 22. Poi torna a zero |
+| Nel duello | Fino a 5 tacche: una ogni volta che il boss ferisce qualcuno, due quando difende. Hot Air fa un colpo per tacca |
+
+#### Le passive
+
+##### Permaloso
+
+Non toccargli lo scudo.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi colpisce uno scudo dato da lui resta rallentato. Vale anche per gli scudi sul domatore |
+| Nel duello | Se una sua protezione prende un attacco, il boss resta rallentato |
+| Come si gioca | Bubble Guard sul domatore in mezzo alla folla: tutti quelli che gli saltano addosso si impantanano |
+
+##### Boccone indigesto
+
+Chi lo morde mentre è gonfio si strozza.
+
+| | |
+| --- | --- |
+| Nell’orda | Se è almeno a 3 gradi e un élite lo colpisce, l’élite resta stordito. Lui però si sgonfia del tutto |
+| Nel duello | Se ha almeno 3 tacche e il boss colpisce lui, il boss perde l’attacco dopo, e lui perde tutte le tacche. Mai in due turni di fila, come sempre |
+| Come si gioca | La stessa paura serve a due cose: tenerla per farlo strozzare, o spenderla in Hot Air |
+
+##### Fino a scoppiare (nascosta)
+
+Se è già pieno e si spaventa ancora, parte da solo.
+
+| | |
+| --- | --- |
+| Nell’orda | A 5 gradi, il prossimo spavento fa partire Hot Air gratis, verso chi l’ha spaventato. Serve lo stadio 2 |
+| Nel duello | A 5 tacche, se il boss ferisce ancora qualcuno, a fine attacco parte un Hot Air gratis. Una volta per turno |
+| Come si gioca | Focus risparmiato, ma il momento non lo scegli tu. Se vuoi mirare, usalo prima |
+
+Dalla realtà: un predatore che ingoia un pesce palla mentre si gonfia può morire soffocato.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Si gonfia al massimo 8 volte, o al livello 6 |
+| Stadio 3 | Fa 200 rimbalzi con Hot Air, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Formica corazzata e Scarabeo. Pesce palla e formica si spiazzano il boss a vicenda, per Hot Air e per Crunch Time. Nell’orda Hot Air incendia tutti, e lo scarabeo corre a scaldarsi lì in mezzo.
+
+### Upupa
+
+#### Attacco base: Favilla
+
+Apre la cresta di scatto e una favilla vola sul nemico più vicino, da mezza distanza. Scoppia piano, e prende anche chi gli è attaccato. Poco danno. Lascia il segno di Fuoco.
+
+#### La cenere, coi numeri
+
+| | |
+| --- | --- |
+| Come nasce | Un mucchietto dove cade un nemico che stava bruciando, chiunque l’abbia acceso |
+| Quanti | 5 allo stadio 1, 8 allo stadio 2, 12 allo stadio 3. Se ne nasce uno in più, sparisce il più vecchio |
+| Quanto durano | 15 secondi |
+| Con Rekindle | Ogni mucchietto fa una fiammata attorno a sé. Chi sta in due fiammate ne prende una sola. Chi bruciava già e cade lì lascia cenere nuova |
+| Con Full Bloom | Un fiore per mucchietto, per 10 secondi. Ogni fiore ridà il 2% della vita al domatore, o il 5% a un mostro |
+| Nel duello | Fino a 5 tacche: una a ogni giro se il boss sta bruciando, una per ogni mossa di Fuoco della squadra. Rekindle fa una fiammata per tacca; con Full Bloom ogni tacca cura il 5% |
+
+#### Le passive
+
+##### Cenere negli occhi
+
+La cenere dà fastidio anche da spenta.
+
+| | |
+| --- | --- |
+| Nell’orda | Il primo nemico che passa su un mucchietto resta confuso, e colpisce chi ha vicino. La cenere resta lì |
+| Nel duello | Se finisci il giro con almeno 3 tacche, il boss comincia il suo turno confuso, e se ne va una tacca |
+| Come si gioca | Un motivo per non usarla subito: la cenere ferma fa la guardia |
+
+##### Sangue caldo
+
+Se la squadra è pronta a esplodere, lei parte prima.
+
+| | |
+| --- | --- |
+| Nell’orda | Finché l’All-Out è carico, la sua prima mossa di ogni raffica è gratis |
+| Nel duello | Finché l’All-Out è carico, la sua mossa non costa Focus |
+| Come si gioca | Un dubbio vero: lanci l’All-Out subito, o lo tieni per far lavorare lei? |
+
+##### Tutto fa cenere (nascosta)
+
+Non serve che brucino: basta che stiano male.
+
+| | |
+| --- | --- |
+| Nell’orda | Lascia cenere chi cade con qualunque stato addosso. Il mucchietto ne prende il colore, e Rekindle rimette quello stato invece della bruciatura |
+| Nel duello | A ogni giro prende una tacca per ogni stato diverso che ha il boss, non solo per la bruciatura |
+| Come si gioca | Diventa l’upupa di qualunque squadra: ogni compagno le prepara la cenere a modo suo |
+
+Dalla realtà: l’upupa tiene la cresta abbassata, e la alza quando si agita.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Nascono 60 mucchietti di cenere, o al livello 6 |
+| Stadio 3 | Brucia 200 nemici con Rekindle, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Furetto ed Elefante d’argilla. Il furetto tiene tutti accesi, e chi cade lascia cenere. Nel duello l’elefante lascia il boss logorato, che è quello che serve a Rekindle.
+
+### Formica corazzata
+
+#### Attacco base: Pinzata
+
+Le mandibole si chiudono su un nemico solo, da vicino. Danno buono, ritmo medio. Lascia il segno di Natura.
+
+#### L’odore, coi numeri
+
+| | |
+| --- | --- |
+| Chi è la preda | Se c’è un élite vicino, lui. Se no il nemico con più vita fra quelli che ha a portata. Ha un segno sopra la testa |
+| Cosa fanno i compagni | Se ci arrivano dal loro posto, attaccano lei per prima |
+| Quanto cresce | Un punto per ogni colpo di un compagno sulla preda, fino a 10 |
+| Con Follow the Leader | Scegli tu la preda. Per 6 secondi corrono tutti lì, attaccano la metà più in fretta, e ogni colpo vale due punti |
+| Con Crunch Time | +15% di danno per ogni punto: a 10 fa due volte e mezza. Se la preda cade, la prossima parte già con 3 punti |
+| Se scappa | Dopo 5 secondi troppo lontana ne sceglie un’altra, e l’odore ricomincia |
+| Nel duello | Fino a 5 tacche: una per ogni compagno che ferisce il boss, due nel giro di Follow the Leader, una quando difende. Crunch Time le spende: +25% di danno per ognuna |
+
+#### Le passive
+
+##### Breccia
+
+Se trova il punto debole, lo apre per tutti.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando colpisce una debolezza, la prossima mossa di un compagno su quel nemico vale come su una debolezza, di qualunque elemento sia |
+| Nel duello | Uguale, fino alla fine del giro. Una volta per giro |
+| Come si gioca | Basta lei con l’elemento giusto, e un compagno che non c’entra niente picchia come se lo avesse |
+
+##### Nessuno resta indietro
+
+I feriti li riporta a casa.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno va a terra, corre da lui e lo trascina fino al domatore, che così lo rialza senza andarci. Ogni 30 secondi. Se le dai un ordine lo lascia lì |
+| Nel duello | Se resta ferma per tutto il giro, a fine turno rialza un compagno a terra con un quarto della vita. Una volta per duello |
+| Come si gioca | Il domatore non deve più buttarsi nella mischia. Ma mentre trascina non combatte |
+
+##### Uno di noi (nascosta)
+
+La preda ora sa di squadra, e i suoi non la riconoscono più.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando l’odore arriva a 5, i nemici vicini alla preda la prendono per un’intrusa e la mordono |
+| Nel duello | Con 5 tacche, il primo attacco del boss finisce su di lui: si morde da solo. Poi l’odore torna a zero |
+| Come si gioca | Più nemici ha attorno un élite, peggio è per lui. L’orda diventa la tua arma |
+
+Dalla realtà, due cose. Le formiche africane Megaponera riportano al nido le compagne ferite, che guariscono. E le formiche si riconoscono dall’odore: se metti addosso a una l’odore sbagliato, le sue compagne la attaccano.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Cadono 15 prede, o al livello 6 |
+| Stadio 3 | Porta l’odore al massimo 10 volte, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Pesce palla e Colibrì. Il colibrì dà tanti colpi piccoli, e l’odore sale in fretta. Nel duello la formica spiazza il boss per Heartpiercer e per Hot Air, e il pesce palla lo spiazza per lei.
+
+### Una mossa nuova: Pinpoint
+
+Arriva con l’upupa, già dall’inizio. Pinpoint è una beccata sul nemico che scegli, anche se è dietro agli altri. Le resistenze non contano: chi resiste prende danno normale. Contro chi non resiste fa meno di Assalto. In difesa non si usa. Era l’ultima mossa di corpo che mancava: dopo di lei ci sono tutte.
+
+### Il pesce palla adesso è una balena
+
+Il suo terzo disegno l’hai rifatto: muso da balena, corpo lungo, coda grande, e la lava che si vede nella pancia. La scheda parlava ancora di una palla piena di aculei. La meccanica regge: le balene hanno la gola a pieghe, che si allarga quando si riempie. Con quel corpo però sa fare altre quattro cose, dallo stadio 3:
+
+| | |
+| --- | --- |
+| Tail Sweep | Ora la coda è lunga e forte. Le balene vere la sbattono sull’acqua |
+| Lava Flow | La lava ce l’ha nella pancia: cola da lì |
+| Rogue Wave | Grande com’è, basta che si muova e fa un’onda |
+| Downpour | Soffia in alto come una balena, e l’acqua ricade |
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve, o dopo.
+
+| | |
+| --- | --- |
+| Elefante d’argilla | Dall’inizio: Ground Pound, Tremor, Rampart. Mud Pack al 5. Quando evolve allo stadio 2: Grapple, Head-On, Hoist. Boulder Toss al 7, Bodyguard all’8, Upheaval al 9, Stampede al 10. Quando evolve allo stadio 3: Water Jet, Downpour, Evil Eye. Sea Spray al 13, Bubble Guard al 14, Rogue Wave al 15, Ripple al 16, Hot Spring al 17, Flash Flood al 18. Da obiettivo, dallo stadio 3: Ebb Tide dopo 100 nemici presi con Memory Lane, Flotsam dopo 5 Memory Lane con almeno 4 impronte, Tangle dopo 150 nemici rallentati |
+| Pesce palla | Dall’inizio: Water Jet, Sea Spray, Ripple, Bubble Guard. Quando evolve allo stadio 2: Hot Breath, Fan the Flames. Powder Keg al 7, Hot Spring al 9. Quando evolve allo stadio 3: Flare, Tail Sweep. Lava Flow al 13, Rogue Wave al 14, Downpour al 15. Da obiettivo, dallo stadio 3: Backdraft dopo 5 Hot Air con la paura al massimo |
+| Upupa | Dall’inizio: Pinpoint, Flare, Flame Lance. Quando evolve allo stadio 2: Wildfire, Pass the Torch. Fan the Flames all’8. Quando evolve allo stadio 3: Wing Buffet, Honeypot, Nectar Theft. Thorn Volley al 13. Da obiettivo, dallo stadio 3: Spore Burst dopo 60 fiori colti |
+| Formica corazzata | Dall’inizio: Chomp, Fairy Ring, Flytrap, Honeypot. Puffball al 3, Feast al 5. Quando evolve allo stadio 2: Latch On, Bodyguard, Boulder Toss. Nectar Theft al 7, Rampart all’8, Upheaval al 9, Mud Pack al 10, Tremor all’11, Sinkhole al 13, Crystal Shower al 14. Da obiettivo: Backlash dopo 8 colpi presi dagli élite, dallo stadio 2; Sproutlings dopo 10 Follow the Leader |
+
+### I nomi
+
+Ai disegni di questo gruppo mancava un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Elefante d’argilla | Impastino, Mastargilla, Elefonte |
+| Pesce palla | Bollicino, Spinampa, Balardente |
+| Upupa | Upupilla, Upupira, Florupupa |
+| Formica corazzata | Mollica, Formaglia, Formidabile |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| La proboscide dell’elefante | La scheda diceva che allo stadio 3 è fatta d’acqua. Nel disegno è d’argilla: d’acqua sono le zanne, i vestiti e il seggio. Le mosse restano: la riempie e spruzza |
+| Elefante seduto | Allo stadio 3 non si alza mai. Lo porta in giro l’onda su cui siede, anche in Stampede |
+| Fan the Flames dell’upupa | Dallo stadio 2 invece che dal 3: la cresta aperta è già un ventaglio |
+| Feast della formica | Al livello 5 invece che al 6, perché al 6 evolve |
+| La prossima preda | La scheda diceva “parte già con un po’ di odore”. Sono 3 punti, e solo se la finisce Crunch Time |
+| Rialzare nel duello | Di norma lo fa solo una cura data a un mostro scelto. Nessuno resta indietro è un’eccezione, una volta per duello |
+| Passive comuni | Permaloso, Sangue caldo e Breccia vengono dal parco che avevi già letto. Le nove nuove sono Non dimentica, Terracotta, Due manate, Boccone indigesto, Fino a scoppiare, Cenere negli occhi, Tutto fa cenere, Nessuno resta indietro e Uno di noi |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se 12 secondi bastano perché l’elefante arrivi in fondo alla raffica con le impronte ancora fresche.
+- Se 22 rimbalzi sono divertenti da guardare, o troppo lunghi.
+- Quanta cenere nasce davvero con l’orda piena: se ce n’è sempre, scegliere fra ferire e curare non pesa più.
+- Quanto cura un fiore. Deve essere poco: possono essercene dodici.
+- Se la preda si riconosce al volo in mezzo alla folla.
+
+---
+
+## Il sesto gruppo
+
+È nel gioco dal 30 dicembre, nell’orda e nel duello
+
+Cuculo, martin pescatore, istrice e lucciola: cosa fanno, con che numeri, e le loro tre passive.
+
+È il sesto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Cuculo, Martin pescatore, Istrice, Lucciola. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Il secondo elemento arriva allo stadio 3, per tutti e quattro.
+
+### In breve
+
+| | |
+| --- | --- |
+| Cuculo | I nemici lo prendono per il loro pulcino e si fermano a imboccarlo. Poi lui li butta fuori dal nido |
+| Martin pescatore | Cerca il punto dove i nemici sono più fitti, e si tuffa lì |
+| Istrice | Pianta aculei nei nemici, e poi li usa per chiamare il fulmine |
+| Lucciola | Si accende e si spegne. Con la luce acceca, col buio caccia |
+
+Sono fatti anche per stare insieme. Nel duello il cuculo e l’istrice si aprono a vicenda, l’istrice apre per la lucciola, e la lucciola apre per il martin pescatore.
+
+### Cuculo
+
+#### Attacco base: Boccata
+
+Chiude il becco di scatto su quelli che ha davanti, da vicino. Poco danno. Prende anche chi lo sta imboccando: è un ingrato. Lascia il segno di Corruzione.
+
+#### L’inganno, coi numeri
+
+| | |
+| --- | --- |
+| Chi ci casca | Chi gli passa a due passi. Si ferma, non attacca più nessuno e lo imbocca |
+| Quanti alla volta | 3 allo stadio 1, 5 allo stadio 2, 8 allo stadio 3 |
+| Quanto dura | 4 secondi. Poi per 8 secondi quel nemico non ci ricasca |
+| Gli élite | Ci cascano solo con Big Mouth, e per un secondo e mezzo |
+| Come li riconosci | Un cuoricino sopra la testa |
+| Con Big Mouth | Tutti quelli attorno, anche oltre il massimo, e restano corrotti |
+| Con Empty Nest | Ogni ingannato vola via e colpisce chi incontra. Chi viene colpito può cadere |
+| Nel duello | Fino a 5 tacche: una ogni volta che il boss attacca qualcun altro, due con Big Mouth, una quando difende. Empty Nest dà un colpo per tacca |
+
+#### Le passive
+
+##### Genitori premurosi
+
+Se qualcuno minaccia il pulcino, ci pensano loro.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un élite sta per colpirlo, gli ingannati gli si mettono davanti e il colpo lo prendono loro. Servono almeno tre ingannati, e poi si svegliano |
+| Nel duello | Se ha almeno 3 tacche e il boss colpisce lui, si trattiene: fa metà danno, e comincia il giro dopo spiazzato. Costa 3 tacche |
+| Come si gioca | Con Stuzzica ti fai attaccare apposta. Il colpo del boss diventa la preparazione per Bolt from the Blue di un compagno |
+
+##### L’uovo nel nido
+
+Quando esce, lascia qualcosa al suo posto.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando va in riserva lascia un uovo dov’era. I nemici vicini si fermano a covarlo per 8 secondi. Se lui rientra prima, esce dal guscio proprio lì, e quelli attorno sono già ingannati |
+| Nel duello | Se esce, il prossimo attacco del boss va sull’uovo e si perde. Mai in due turni di fila, come sempre |
+| Come si gioca | Il cambio non è più una fuga: è una trappola. Lo togli quando sta per arrivare il colpo peggiore |
+
+##### Rapace per finta (nascosta)
+
+Quando capiscono chi è, è troppo tardi.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando un inganno finisce, il nemico vede il rapace e scappa terrorizzato per 3 secondi |
+| Nel duello | Se nel giro ha usato una delle sue firme, il boss comincia il turno impaurito: il primo attacco fa metà danno |
+| Come si gioca | Prima li raduna, poi li sparpaglia. Se ti servivano fermi, usa la mossa grossa prima che si sveglino |
+
+Dalla realtà, due cose. Il pulcino del cuculo inganna i genitori adottivi, che lo nutrono al posto dei loro. E da adulto somiglia a uno sparviero: i piccoli uccelli ne hanno paura.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Inganna 60 nemici, o al livello 6 |
+| Stadio 3 | Inganna 200 nemici con Big Mouth, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Istrice e Furetto. Gli ingannati stanno fermi in mezzo a Wildfire. Nel duello l’istrice logora il boss per Empty Nest, e il cuculo lo spiazza per Bolt from the Blue.
+
+### Martin pescatore
+
+#### Attacco base: Fiocinata
+
+Allunga il becco di colpo, e una punta d’aria arriva lontano e trapassa la fila. Mira il centro del banco, non il nemico più vicino. Lenta. Danno buono. Lascia il segno di Aria.
+
+#### Il banco, coi numeri
+
+| | |
+| --- | --- |
+| Dov’è | Nel punto più fitto attorno al domatore. Servono almeno 5 nemici vicini. Un élite conta come 5 |
+| Quanto è grande | Un cerchio largo 4 passi allo stadio 1, 5 allo stadio 2, 6 allo stadio 3 |
+| Come lo vedi | Un cerchio d’acqua a terra, con le onde. Più onde, più è fitto |
+| Non salta | Si sposta solo se un altro mucchio è più grosso di un terzo. Così fai in tempo a mirare |
+| I suoi colpi lì dentro | +3% di danno per ogni nemico nel banco, fino a +60% |
+| Con Deep Dive | +5% per ogni nemico, fino al doppio. Il danno è pieno per tutti |
+| Con Hall of Mirrors | Gli specchi restano 6 secondi. Il rimbalzo fa il 40% del colpo |
+| Nel duello | Fino a 5 tacche di pazienza: due per ogni giro in cui non agisce, una quando difende. Deep Dive le spende tutte: +25% di danno per ognuna |
+
+#### Le passive
+
+##### Acqua vera
+
+Per lui l’orda è acqua. Se è bagnata davvero, meglio.
+
+| | |
+| --- | --- |
+| Nell’orda | Se almeno metà del banco ha il segno d’Acqua, Deep Dive torna subito pronto. Una volta per raffica |
+| Nel duello | Se il boss ha il segno d’Acqua, Deep Dive tiene metà delle tacche invece di spenderle tutte |
+| Come si gioca | Vuole un compagno d’Acqua prima di lui. E siccome Deep Dive è d’Aria, sullo stesso segno scatta anche la reazione |
+
+##### Contro il ramo
+
+Il pesce lo sbatte, prima di mangiarlo.
+
+| | |
+| --- | --- |
+| Nell’orda | Se chi colpisce è vicino a un muro, a un masso o a una trappola della squadra, lo sbatte lì: va a terra. A un élite toglie una tacca di Squilibrio |
+| Nel duello | Se in campo c’è una cosa della squadra, il suo colpo dà una tacca di Squilibrio anche se il boss non è debole. Una volta per giro |
+| Come si gioca | Le cose lasciate a terra dai compagni diventano il suo ramo |
+
+##### Specchietto per le allodole (nascosta)
+
+Si voltano tutti a guardare.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni sua mossa lascia una piuma lucida dove ha colpito, per 5 secondi. I nemici vicini ci vanno a specchiarsi, e lì nasce un banco nuovo |
+| Nel duello | Ogni sua mossa lascia il boss anche distratto, pure quelle che chiudono |
+| Come si gioca | Il banco non lo cerchi più: lo fai tu. E chi viene dopo trova i nemici già stretti |
+
+Dalla realtà, due cose. Il martin pescatore sbatte il pesce sul ramo prima di mandarlo giù. E lo specchietto per le allodole non è solo un modo di dire: è un attrezzo dei cacciatori, che attira gli uccelli coi riflessi.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Colpisce 80 nemici con Deep Dive, o al livello 6 |
+| Stadio 3 | Fa 10 Deep Dive in un banco da almeno 15 nemici, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Medusa e Lucciola. Maelstrom stringe tutti in un mucchio, e li bagna. Nel duello la lucciola distrae il boss con Spotlight, e lui si tuffa.
+
+### Istrice
+
+#### Attacco base: Spillo
+
+Lancia un aculeo dritto sul nemico più vicino, da lontano. Danno buono, ritmo medio. Se prende un élite l’aculeo resta piantato, al massimo uno ogni 3 secondi. Lascia il segno di Metallo.
+
+#### Gli aculei, coi numeri
+
+| | |
+| --- | --- |
+| Come si piantano | Uno a chi lo tocca, al massimo uno ogni 2 secondi per nemico. Due a tutti quelli vicini con Pins and Needles; uno solo allo stadio 1, perché sono ancora morbidi |
+| Quanti ne tiene uno | 5. Un élite 10 |
+| Quanto durano | Finché il nemico è in piedi |
+| Cosa fanno | Una volta al secondo pungono i nemici attaccati a chi li porta. Più aculei, più male: ognuno fa un decimo del suo attacco base. Nessuno viene punto più di una volta al secondo |
+| Come li vedi | Gli spuntano davvero dalla schiena. Sopra gli élite c’è anche il numero |
+| Con Bolt from the Blue | +20% di danno per ogni aculeo che ha quel nemico. Il primo prende il doppio degli altri. Poi gli aculei spariscono |
+| Nel duello | Fino a 5 tacche: una se il boss lo colpisce, una quando difende, due con Pins and Needles. Bolt from the Blue fa una saetta per tacca |
+
+#### Le passive
+
+##### Contropiede
+
+Chi sbatte contro la sua difesa perde l’equilibrio.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi colpisce uno scudo dato da lui, o sbatte contro Hedgehog, resta sbilanciato: la prossima mossa lo stende. Una volta per nemico |
+| Nel duello | Se il suo intervento ferma un colpo, il boss comincia il giro dopo spiazzato, anche se lui aveva già agito |
+| Come si gioca | Difendere e preparare diventano la stessa cosa. Però Bolt from the Blue vuole che ad aprire sia un compagno: qui lui lavora per gli altri |
+
+##### Infilzati
+
+Due nemici, uno spiedo.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un nemico con gli aculei viene spinto o tirato addosso a un altro, restano attaccati: fermi tutti e due per 2 secondi |
+| Nel duello | Ogni mossa di un compagno che sposta il boss spinge gli aculei più a fondo: una tacca in più, una volta per giro |
+| Come si gioca | Con Wing Buffet o Empty Nest di un compagno blocchi un gruppo intero, senza una mossa che ferma |
+
+##### Attira fulmini (nascosta)
+
+Il metallo piantato dritto fa il suo dovere.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni mossa di Fulmine di un compagno colpisce anche, a metà forza, il nemico con più aculei, ovunque sia. Consuma un aculeo |
+| Nel duello | Ogni mossa di Fulmine di un compagno consuma una tacca e fa cadere una saetta in più |
+| Come si gioca | Funziona già dallo stadio 1, prima che lui abbia il Fulmine. Ma ogni saetta è una tacca in meno per il gran finale |
+
+Dalla realtà: gli aculei degli istrici americani hanno uncini minuscoli. Entrano facilmente, e per toglierli ci vuole quattro volte la forza.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Pianta 60 aculei, o al livello 6 |
+| Stadio 3 | Ne pianta 5 addosso a 20 nemici diversi, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Cuculo e Barracuda. Il cuculo tiene i nemici fermi e stretti, e si pungono fra loro. Il barracuda porta i fulmini per la passiva nascosta. Nel duello Big Mouth apre per Bolt from the Blue.
+
+### Lucciola
+
+#### Attacco base: Lampo
+
+Una scintilla di luce sul nemico più vicino, da mezza distanza. Quando è accesa prende anche chi gli sta attaccato. Poco danno, ritmo buono. Lascia il segno di Fulmine.
+
+#### Il lampeggio, coi numeri
+
+| | |
+| --- | --- |
+| Il ritmo | 4 secondi accesa, 4 secondi spenta, sempre uguale |
+| Come lo vedi | La sua lanterna si accende e si spegne davvero. Nel Focus c’è anche quanto manca |
+| Nel Focus | Rallenta come tutto il resto, non si ferma |
+| Spotlight accesa | Il cerchio è largo la metà in più. Abbaglia per 4 secondi, un élite per 2 |
+| Lights Out spenta | Ne prende 16. Accesa ne prende 8 |
+| Nel duello | Un giro accesa e uno spenta. Comincia accesa. Non ha tacche: conta solo quello |
+
+#### Le passive
+
+##### Interruttore
+
+Dopo ogni mossa, clic.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni sua mossa rovescia la luce: se era accesa si spegne, e al contrario. Il ritmo riparte da lì |
+| Nel duello | Uguale: se agisce, il giro dopo resta com’era |
+| Come si gioca | Nell’orda fai Spotlight con la luce e subito dopo Lights Out col buio, nella stessa raffica. Nel duello resti nella metà che ti serve finché agisci |
+
+##### Luce amara
+
+Chi l’ha assaggiata una volta non ci riprova.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un élite la colpisce mentre è accesa, per 10 secondi non mira più lei né chi le sta accanto |
+| Nel duello | Se il boss la colpisce in un giro in cui è accesa, per due turni non sceglie più lei. Gli attacchi su tutti la prendono lo stesso |
+| Come si gioca | È la più fragile di tutti: un colpo lo prende, e poi il boss guarda gli altri. Decidi tu quando farle prendere quel colpo |
+
+##### Falsa luce (nascosta)
+
+Si spegne lei. La luce resta dov’era.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni volta che si spegne lascia lì una luce finta, finché non si riaccende. I nemici vicini vanno verso quella |
+| Nel duello | In un giro in cui è spenta, il primo attacco del boss va sulla luce finta e si perde. In cambio il giro dopo non si riaccende |
+| Come si gioca | Un’esca che torna da sola: stringe i nemici per la mossa di un compagno. Nel duello però resti al buio più a lungo, e Spotlight vale meno |
+
+Dalla realtà: i pipistrelli che assaggiano una lucciola imparano a evitarle, e la luce li aiuta a riconoscerle. E alcune lucciole copiano i lampi di altre specie per attirarle e mangiarsele.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Abbaglia 60 nemici con la luce accesa, o al livello 6 |
+| Stadio 3 | Abbaglia 200 nemici in tutto, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Istrice e Martin pescatore. Nel duello è una catena: l’istrice logora il boss per Lights Out, la lucciola lo distrae per Deep Dive, e gli specchi del martin aprono per il suo Eye Beam.
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve, o dopo.
+
+| | |
+| --- | --- |
+| Cuculo | Dall’inizio: Shriek, Miasma, Wither, Bloodlust. Scapegoat al 4. Quando evolve allo stadio 2: Wing Buffet. Quando evolve allo stadio 3: Headwind, Slipstream, Feather Dart. Sirocco al 13, Wind Shear al 14. Da obiettivo: Contagion dopo 100 nemici ingannati |
+| Martin pescatore | Dall’inizio: Pinpoint, Wind Shear, Needlestorm. Shriek al 4. Quando evolve allo stadio 2: Feather Dart, Slipstream. Hit and Run all’8. Quando evolve allo stadio 3: Can Opener, Bayonet Charge. Caltrops al 13, Whetstone al 14. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 150 nemici presi nel banco |
+| Istrice | Dall’inizio: Hedgehog, Caltrops. Quando evolve allo stadio 2: Railshot, Bayonet Charge. Shrapnel all’8. Quando evolve allo stadio 3: Static Pulse, Skybolt, Forked Lightning. Thunderhead al 13, Overclock al 14. Da obiettivo, dallo stadio 3: Live Wire dopo 120 aculei piantati |
+| Lucciola | Dall’inizio: Ball Lightning, Quick Charge. Jump Start al 5. Quando evolve allo stadio 2: Flash Step. Overclock all’8. Quando evolve allo stadio 3: Flurry, Evil Eye, Eye Beam. Contagion al 13, Scapegoat al 14. Da obiettivo, dallo stadio 3: Shadow Brood dopo 120 nemici abbagliati |
+
+### I nomi
+
+Ai disegni di questo gruppo mancava un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Cuculo | Boccucù, Scroccucù, Falcucù |
+| Martin pescatore | Aghetto, Tuffardo, Specchiardo |
+| Istrice | Arruffino, Spillone, Saettistrice |
+| Lucciola | Lumicino, Lampetta, Malaluce |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| L’istrice da piccolo | La scheda gli dava le mosse di Metallo solo dallo stadio 2, quindi all’inizio non aveva niente fra cui scegliere. Hedgehog e Caltrops le impara subito. Gli istrici veri nascono con gli aculei morbidi, e si induriscono in poche ore |
+| L’attacco base dell’istrice | La scheda diceva che gli aculei restano solo a chi lo tocca. Un élite però va dal domatore, non da lui: così se ne pianterebbero pochissimi proprio dove servono |
+| Lights Out | La scheda diceva sia “il doppio da spenta” sia “la metà da accesa”. Ma o è accesa o è spenta: resta 16 o 8 |
+| Il cuculo ridisegnato | Allo stadio 2 adesso sta ritto con le ali chiuse. Le apre per Wing Buffet. Allo stadio 3 ha un collare di piume a fiore: le firme non cambiano |
+| Il martin ridisegnato | Allo stadio 3 non ha più un mantello di piastre, ma un’ala chiusa di piume d’acciaio lucide. Per gli specchi è ancora meglio. Le mosse che impara non cambiano |
+| Attira fulmini | Nella scheda avevamo detto di no, per ora: gli aculei non attirano i fulmini dei compagni. Resta così per tutti. Lo fa solo chi ha questa passiva nascosta |
+| Passive comuni | Contropiede viene dal parco che avevi già letto. Le undici nuove sono tutte le altre |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se 8 nemici ingannati alla volta rendono il domatore troppo al sicuro.
+- Se il cerchio del banco si vede bene in mezzo alla folla, e se si sposta troppo.
+- Quanto pungono gli aculei con l’orda piena. Deve essere un fastidio, non il danno principale.
+- Se 4 secondi di luce e 4 di buio sono il ritmo giusto, o ti fanno aspettare.
+
+---
+
+## Il settimo gruppo
+
+È nel gioco dal 30 dicembre, nell’orda e nel duello
+
+Ghepardo, rana che medita, gipeto e bruco di ferro: cosa fanno, con che numeri, e le loro tre passive.
+
+È l’ultimo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Ghepardo, Rana che medita, Gipeto, Bruco di ferro. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Il secondo elemento arriva allo stadio 2 per ghepardo e bruco, allo stadio 3 per rana e gipeto.
+
+### In breve
+
+| | |
+| --- | --- |
+| Ghepardo | Corre finché ha fiato, poi si ferma. E da sfinito esplode |
+| Rana che medita | Più a lungo nessuno ti ferisce, più diventa forte e ricarica gli altri |
+| Gipeto | Si porta addosso un osso per ogni élite battuto, fino al boss |
+| Bruco di ferro | Chiude i nemici nei bozzoli, e poi ne fa uscire farfalle di metallo |
+
+Nel duello si aprono tutti a vicenda. Il ghepardo logora il boss per il gipeto e per il bruco. La rana e il gipeto lo distraggono per il ghepardo. Il bruco lo spiazza per la rana.
+
+### Ghepardo
+
+#### Attacco base: Falcata
+
+Non si ferma mai: morde il nemico più vicino passandogli accanto, e corre già verso il prossimo. Poco danno, velocissimo, uno alla volta. Lascia il segno di Fuoco.
+
+#### Il fiato, coi numeri
+
+| | |
+| --- | --- |
+| Quanto dura | 8 secondi di corsa allo stadio 1, 11 allo stadio 2, 14 allo stadio 3 |
+| Quando finisce | Si ferma dov’è ad ansimare per 4 secondi, e non attacca. Le mosse le può usare lo stesso |
+| Quando non c’è nessuno | Riprende fiato due volte più in fretta di quanto lo consuma |
+| Come lo vedi | Dalla criniera: alta quando ha fiato, bassa quando sta finendo. Quando ansima, fuma |
+| Con Hot Pursuit | Lo spende tutto. Da 2 morsi, se è quasi sfinito, a 12 col fiato pieno. Ogni morso arriva prima di quello di prima |
+| Con Burnout | Più gliene manca, più è forte: da metà danno fino a due volte e mezza. Poi riparte con quasi tutto il fiato |
+| Nel duello | 5 tacche, e comincia con tutte. Ne riprende 2 a ogni giro in cui non usa Hot Pursuit. Hot Pursuit dà un morso per tacca, Burnout una scossa per ogni tacca che manca, e gliene ridà 4 |
+
+#### Le passive
+
+##### Sgambetto
+
+Chi si rialza vicino a lui torna giù.
+
+| | |
+| --- | --- |
+| Nell’orda | Una volta per nemico, a tre passi da lui, e solo finché ha fiato |
+| Nel duello | Quando il boss si rialza, la sua barra ha già una tacca di Squilibrio. Al ghepardo costa una tacca di fiato |
+| Come si gioca | Sta bene col Cacciatore, che vive di nemici a terra. Se lo hai appena fatto correre, però, non ha fiato per farlo |
+
+##### Testimone
+
+Quando esce passa a chi entra tutto quello che ha addosso.
+
+| | |
+| --- | --- |
+| Nell’orda | Potenziamenti e scudo restano, per il tempo che mancava. E chi entra attacca più in fretta per tanti secondi quanto fiato gli restava |
+| Nel duello | Potenziamenti e scudo restano, per i giri che mancavano. Se aveva almeno 3 tacche di fiato, il cambio non costa un’azione |
+| Come si gioca | È una staffetta. Dai Incoraggia a lui, poi lo cambi: il potenziamento arriva fresco su chi colpisce più forte |
+
+##### Gli rubano il pranzo (nascosta)
+
+Lui cattura, e mangiano gli altri.
+
+| | |
+| --- | --- |
+| Nell’orda | Se una preda di Hot Pursuit cade, il compagno più vicino ci arriva di corsa: si cura un po’, e la mossa che aspetta da più tempo è di nuovo pronta. Una volta per inseguimento |
+| Nel duello | Dopo Hot Pursuit la prossima mossa di un compagno, in quel giro, non costa Focus |
+| Come si gioca | Cambia la preda da scegliere: non più l’élite, ma uno che cade in fretta, quando a un compagno serve la mossa grossa |
+
+Dalla realtà, due cose. Il ghepardo vero prende la preda facendole perdere l’equilibrio in corsa, perché non è abbastanza forte da buttarla giù. E leoni e iene gli rubano la preda: lui non riesce a difenderla.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Finisce il fiato 12 volte, o al livello 6 |
+| Stadio 3 | Fa cadere 40 prede con Hot Pursuit, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Rana che medita e Gipeto. Hot Pursuit logora il boss per Bone to Pick, e Deep Breath lo distrae per Burnout.
+
+### Rana che medita
+
+#### Attacco base: Tonfo
+
+Si solleva e si lascia cadere seduta. Un anello d’acqua si allarga e spinge via di un passo quelli che ha attorno. Poco danno, lentissimo. Più è calma, più cade dall’alto, e più l’anello è largo: da 2 passi e mezzo a 4. Lascia il segno di Acqua.
+
+#### La calma, coi numeri
+
+| | |
+| --- | --- |
+| Come cresce | Un punto ogni 8 secondi in cui nessuno ti ferisce, fino a 5 |
+| Quando ti feriscono | Si dimezza. Da 5 va a 2 |
+| Cosa non conta | I colpi fermati da uno scudo, e la vita che spendi tu per una mossa di Corruzione |
+| Come la vedi | La rana si alza da terra: più è calma, più sta in alto |
+| Con Deep Breath | Per 5 secondi, più uno per ogni punto di calma, le mosse dei compagni si ricaricano il doppio più in fretta. Con la calma a 5 ognuno ha anche subito pronta la mossa che aspetta da più tempo. Si ricarica in 45 secondi, più di tutte |
+| Con Eye of the Storm | Il ciclone gira attorno a te per 3 secondi, più uno per punto. E per ogni punto è un po’ più largo |
+| Nel duello | Fino a 5 tacche, e comincia con 2. Ne prende 2 a ogni turno del boss in cui il domatore non viene ferito. Se viene ferito, si dimezzano |
+
+#### Le passive
+
+##### Ninna nanna
+
+Chi è già lento, vicino a lei si addormenta.
+
+| | |
+| --- | --- |
+| Nell’orda | Con la calma almeno a 3, un nemico rallentato che le resta vicino 3 secondi si addormenta. Dorme 4 secondi, o finché qualcuno lo colpisce. Una volta per nemico |
+| Nel duello | Se il boss è rallentato e lei ha 5 tacche, si appisola e perde un attacco. Costa 3 tacche. Mai in due turni di fila, come sempre |
+| Come si gioca | Vuole un compagno che rallenta. Chi dorme lo lasci stare e pensi agli altri, oppure lo svegli tutto insieme con la mossa più grossa |
+
+##### Acqua cheta
+
+L’acqua cheta rovina i ponti.
+
+| | |
+| --- | --- |
+| Nell’orda | Con la calma al massimo, una reazione col segno d’Acqua non lo consuma: la mossa dopo ne può fare un’altra. Una volta per nemico a raffica |
+| Nel duello | Con 5 tacche, la prima reazione del giro col segno d’Acqua non lo consuma |
+| Come si gioca | Lei bagna tutti, poi due compagni di elementi diversi fanno due reazioni sullo stesso segno. Ma devi restare senza un graffio |
+
+##### Lascia correre (nascosta)
+
+Certe cose le passano attraverso. Anche a te.
+
+| | |
+| --- | --- |
+| Nell’orda | Con la calma al massimo, il primo colpo che ti ferirebbe non ti fa niente. Poi però la calma crolla a zero |
+| Nel duello | Uguale: con 5 tacche, il primo colpo sul domatore non fa niente, e le tacche vanno a zero. L’attacco speciale lo dimezza soltanto |
+| Come si gioca | È un salvataggio che scatta da solo, e ti costa le sue due firme al massimo. Se sai che il colpo sta arrivando, usale prima |
+
+Dalla realtà: una rana a riposo respira muovendo la gola. E una rana seduta che medita l’ha dipinta davvero un monaco giapponese, più di duecento anni fa.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Arriva alla calma massima 3 volte, o al livello 6 |
+| Stadio 3 | Resta alla calma massima per 60 secondi in tutto, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Bruco di ferro e Medusa. È anche quella che vince di più nel duello. La medusa ti protegge, e la calma resta alta. Nel duello All Wrapped Up spiazza il boss per Eye of the Storm. Nell’orda il ciclone fa rotolare i bozzoli.
+
+### Gipeto
+
+#### Attacco base: Osso in testa
+
+Lascia cadere un osso dall’alto, e prende anche chi è attaccato al bersaglio. Mira l’élite, se ce n’è uno a portata; se no il nemico più vicino a te. Danno alto, lento, da lontano. Lascia il segno di Corruzione.
+
+#### I trofei, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne tiene | 5. Il primo ce l’ha dall’inizio: è l’osso che ha già addosso nel disegno |
+| Come li prende | Uno per ogni élite che cade mentre lui è in campo. Due se l’élite era corrotto da Bone to Pick |
+| Quanto durano | Tutta la partita, duello col boss compreso |
+| Come li vedi | Ogni osso gli compare addosso |
+| Da soli | Ogni trofeo toglie il 5% ai colpi degli élite su di lui |
+| Con Bone to Pick | +30% di danno per ogni trofeo. L’élite resta corrotto per 10 secondi |
+| Con Bare Bones | Ogni osso ferma un colpo intero, per 12 secondi al massimo. Due vanno a te, gli altri uno a testa ai mostri più feriti. Finché li portano gli altri, lui è come se non ne avesse |
+| Nel duello | Le sue tacche sono i trofei con cui arrivi, più uno ogni volta che il boss va a terra. Bone to Pick dà un colpo per trofeo e non li spende. Con Bare Bones ogni osso dimezza un colpo: uno a testa, partendo da chi scegli tu |
+
+Nell’arena gli élite sono quattro: se li prende tutti arriva al boss con cinque ossa. Nella brughiera ci arriva prima.
+
+#### Le passive
+
+##### Panchinaro
+
+Se un compagno va a terra, lui arriva.
+
+| | |
+| --- | --- |
+| Nell’orda | Se è in riserva entra subito, gratis, al posto di chi è caduto. Una volta ogni minuto |
+| Nel duello | Entra senza spendere un’azione. Una volta per duello |
+| Come si gioca | Un avvoltoio gira in tondo finché non cade qualcuno. Però i trofei li prende solo in campo: decidi tu quando tenerlo fuori |
+
+##### Ultimo a tavola
+
+Quando gli altri hanno finito, comincia lui.
+
+| | |
+| --- | --- |
+| Nell’orda | Se la sua mossa è l’ultima della raffica, un osso cade anche su ogni nemico a terra, dovunque sia. Al massimo 12 |
+| Nel duello | Se è l’ultimo ad agire nel giro, Bone to Pick va bene con qualunque preparazione, non solo col boss logorato |
+| Come si gioca | Metti in coda prima chi stende i nemici, e lui per ultimo. Nel duello lo puoi mettere in ogni squadra |
+
+##### Souvenir (nascosta)
+
+Ogni osso ricorda di chi era.
+
+| | |
+| --- | --- |
+| Nell’orda | Ogni trofeo tiene l’elemento dell’élite. Bone to Pick usa da solo quello a cui il bersaglio è più debole |
+| Nel duello | Uguale: conta quali élite hai battuto durante la partita |
+| Come si gioca | Gli élite non sono più tutti uguali. Se la squadra non ha niente contro un elemento, vai a cercare l’osso giusto |
+
+Dalla realtà, due cose. Il gipeto vero porta in alto le ossa troppo grandi e le lascia cadere sulle rocce per romperle. E si tinge le piume facendo il bagno nel fango rosso: per questo allo stadio 3 le sue ossa diventano di Terra.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Arriva a 2 trofei, o al livello 6 |
+| Stadio 3 | Arriva a 4 trofei, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Ghepardo ed Elefante d’argilla. Hot Pursuit e Clay Cast logorano il boss per Bone to Pick. E il ghepardo butta giù gli élite in fretta, finché sono corrotti.
+
+### Bruco di ferro
+
+#### Attacco base: Filo di seta
+
+Sputa un filo appiccicoso sul nemico più vicino, da mezza distanza. Poco danno, ritmo buono. Il filo resta attaccato. Lascia il segno di Natura.
+
+#### I bozzoli, coi numeri
+
+| | |
+| --- | --- |
+| Quanti fili servono | 4 allo stadio 1, 3 dallo stadio 2. Se per 5 secondi non ne arrivano altri, si staccano |
+| Chi è nel bozzolo | Sta fermo 6 secondi, è indebolito e non attacca. I colpi lo feriscono come sempre, e il bozzolo resta chiuso |
+| Se lo spingete | Rotola, e va lontano il doppio |
+| Gli élite | Non si chiudono. Coi fili giusti rallentano per 3 secondi |
+| Con All Wrapped Up | Chiude subito tutti quelli nel cerchio, senza bisogno dei fili |
+| Quanti insieme | 24 al massimo |
+| Con Cutting Edge | Apre tutti i bozzoli in campo. Da ogni nemico che cade esce una farfalla, che taglia chi ha vicino per 6 secondi |
+| Nel duello | Fino a 5 fili attorno al boss: uno ogni volta che il bruco agisce o difende, due con All Wrapped Up. Cutting Edge li spende tutti: una farfalla per filo, che taglia adesso e un’altra volta nel giro dopo |
+
+#### Le passive
+
+##### Inciampo
+
+Chi va addosso a un bozzolo inciampa.
+
+| | |
+| --- | --- |
+| Nell’orda | I nemici che sbattono contro un bozzolo restano sbilanciati: la prossima mossa li stende. Vale anche se è il bozzolo che gli rotola addosso. Una volta per nemico |
+| Nel duello | Se il boss attacca con almeno 2 fili alle zampe, inciampa: una tacca di Squilibrio. Una volta per turno |
+| Come si gioca | I bozzoli diventano ostacoli. Li metti davanti a un gruppo che arriva, o ce li fai rotolare con Wing Buffet di un compagno |
+
+##### A doppio filo
+
+Quello che succede a uno, succede ai vicini.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un bozzolo prende uno stato, lo prendono anche i bozzoli accanto. Una volta per stato |
+| Nel duello | Quando un compagno mette uno stato sul boss, si consuma un filo e lo stato dura un giro in più |
+| Come si gioca | Li chiudi stretti, e a un compagno basta colpirne uno. Nel duello scegli: i fili per gli stati degli altri, o per le tue farfalle |
+
+##### Esce diverso (nascosta)
+
+Chi si chiude in un bozzolo non è più quello di prima.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi entra dalla riserva esce da un bozzolo: la sua prima mossa non sente le resistenze, e rompe l’armatura |
+| Nel duello | Uguale: chi entra ha la prima mossa senza resistenze, e lascia al boss l’armatura rotta |
+| Come si gioca | Il cambio diventa un modo di attaccare. Tieni in riserva quello a cui il boss resiste, e fallo entrare al momento giusto. Il bruco deve essere in campo |
+
+Dalla realtà: certi bruchi vivono tutti insieme e coprono di seta le strade che fanno in gruppo. E la crisalide di alcune farfalle sembra davvero di metallo, lucida come uno specchio.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2, la crisalide | Chiude 25 bozzoli con l’attacco base, o al livello 6 |
+| Stadio 3 | Chiude 150 nemici con All Wrapped Up, o al livello 12 |
+
+La crisalide si comporta come il bozzolo della falena: sta piantata, ogni tanto si ripianta in un altro punto, e non si cavalca.
+
+#### Una squadra per provarlo
+
+Con Ghepardo e Rana che medita. Hot Pursuit logora il boss per Cutting Edge. La rana ricarica All Wrapped Up, e il suo ciclone fa rotolare i bozzoli.
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve, o dopo.
+
+| | |
+| --- | --- |
+| Ghepardo | Dall’inizio: Whiplash, Blaze Trail, Flare. Fan the Flames al 4, Wildfire al 5. Quando evolve allo stadio 2: Flash Step, Quick Charge, Jump Start. Hit and Run all’8. Quando evolve allo stadio 3: Chomp, Feast, Skybolt. Da obiettivo, dallo stadio 3: Live Wire dopo 100 nemici presi con Burnout |
+| Rana che medita | Dall’inizio: Sea Spray, Ripple. Flash Flood al 4. Quando evolve allo stadio 2: Bubble Guard, Hot Spring. Flotsam all’8. Quando evolve allo stadio 3: Rogue Wave, Headwind, Dust Devil. Downpour al 13, Downdraft al 14, Crosswind al 15, Ebb Tide al 16. Da obiettivo, dallo stadio 3: Second Wind dopo 5 Deep Breath con la calma al massimo |
+| Gipeto | Dall’inizio: Miasma, Grave Burst, Wither, Blight. Bloodletting al 5. Quando evolve allo stadio 2: Wing Buffet. Quando evolve allo stadio 3: Pinpoint, Boulder Toss, Ground Pound. Da obiettivo, dallo stadio 3: Crystal Shower quando ha 5 trofei |
+| Bruco di ferro | Dall’inizio: Spore Burst, Honeypot. Nectar Theft al 4. Quando evolve allo stadio 2: Tripwire, Ironclad, Hedgehog. Quando evolve allo stadio 3: Rend, Hoist, Can Opener. Bayonet Charge al 13, Whetstone al 14, Shrapnel al 15. Da obiettivo, dallo stadio 3: Coup de Grâce dopo 60 farfalle |
+
+### I nomi
+
+Anche a questi disegni mancava un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Ghepardo | Micciolo, Scattardo, Sciabolampo |
+| Rana che medita | Girinello, Ranasana, Levirana |
+| Gipeto | Ossicino, Collarosso, Avvoltosso |
+| Bruco di ferro | Brucotto, Corazzolo, Falceottero |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| Il primo trofeo | La scheda faceva partire il gipeto da zero. Così le sue firme all’inizio non farebbero quasi niente. Nel disegno ha già un osso addosso: conta quello |
+| La calma e gli scudi | La scheda diceva solo “quando il domatore viene ferito”. Ho aggiunto che un colpo fermato da uno scudo non la tocca: così chi protegge aiuta anche lei |
+| La vita che spendi tu | Non conta nemmeno quella, se no la rana litigherebbe con tutte le mosse di Corruzione |
+| Il gipeto ridisegnato | Allo stadio 3 il becco non è più una lama dritta, ma un lungo becco d’osso, appena curvo. Pinpoint gli sta bene lo stesso |
+| Passive comuni | Sgambetto, Testimone, Panchinaro e Inciampo vengono dal parco che avevi già letto. Non le aveva ancora nessuno. Le altre otto sono nuove |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se 4 secondi fermo ad ansimare ti fanno sentire un mostro in meno.
+- Se la rana ti sembra sempre scarica. L’ho misurato con la partita automatica, che si fa colpire più di te: con la Medusa che protegge sta a zero metà del tempo e al massimo un quarto; senza chi protegge al massimo non ci arriva quasi mai. Se succede anche a te, la calma può salire ogni 5 secondi invece di 8.
+- Se 24 bozzoli insieme rendono l’orda troppo facile, o coprono lo schermo.
+- Se il gipeto è troppo debole prima del secondo élite.

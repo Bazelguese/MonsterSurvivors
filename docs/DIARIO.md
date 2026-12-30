@@ -7644,3 +7644,60 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Davide: "quella con entrambi i polsi verso lo schermo continua a muoversi illogicamente". La causa non era il polso ma la strada del braccio: passava davanti al petto col palmo sempre verso lo schermo, quindi la mano girava di mezzo giro. Rifatti i gesti delle braccia di Geco 2 e 3: si aprono e si chiudono di lato, a colpire è la mano davanti. Calmata la frustata di coda del terzo quando esulta.
 - Regola in `docs/PIANO_SCHELETRI.md`, sezione 14. Controlli della vetrina passati (67 e 67).
 - Davide, 2026-12-29, visto il video: "Sì, unisci pure" (PR 249).
+
+## 2026-12-29 — Il quinto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Elefante d'argilla (Impastino, Mastargilla, Elefonte), pesce palla (Bollicino, Spinampa, Balardente), upupa (Upupilla, Upupira, Florupupa) e formica corazzata (Mollica, Formaglia, Formidabile): pagina approvata da Davide ("Sì"). Otto firme, dodici passive, e Pinpoint, l'ultima mossa di corpo che mancava; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 28, le mosse 161.
+- Pezzi nuovi: le impronte colorate dell'elefante (ogni mossa di un compagno ne lascia una), il pesce palla che si gonfia di paura e poi rimbalza da un nemico all'altro, la cenere di chi muore bruciando che si riaccende o fiorisce, la preda della formica che i compagni attaccano per prima.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Disegni, corse che tengono il passo e andature da élite fatti per tutti e quattro.
+- Corretto col giro di prove: con la formica in squadra le carte del level-up davano un errore; elefante e upupa facevano uno scatto quando si impaurivano; Boccone indigesto decide al momento del colpo, come promette la carta.
+- Corretto anche: coi colpi legati la mira contava solo i primi rimbalzi di Hot Air, e non sapeva che Slipstream porta via il domatore (questo c'era già da prima); nella prova delle mosse sul campo Hot Air e Follow the Leader non si vedevano; nelle domande, a parità di punti, perdeva sempre chi sta in fondo al roster, quindi i mostri nuovi non uscivano quasi mai; frasi troppo lunghe nel bivacco, nella prima schermata e nella mossa da imparare.
+- **Equilibrio del duello** in `docs/DESIGN.md`: vincono quanto gli altri. Da guardare: elefante, upupa e cavalluccio insieme durano 15 giri; Crunch Time con tutto preparato può togliere quasi tutta la vita del boss.
+- **Verificato**: 421 prove, poi rifatte quelle rosse dopo le correzioni. Restano rosse, uguali nel ramo principale da solo: lo stacco della scena di mezzanotte (`test_zones_checks --only=rise`), la Testata del boss (`--only=wait --part=1/4`), la presa chiesta al Padrone (`--only=grab --boss=padrone`), il guardaroba senza scheda video (`test_wardrobe_screen`) e una pietra davanti alla carta nel Bosco con una squadra precisa (`test_card_scene --in=wood --class=2`).
+- Sistemate due prove rimaste indietro coi mostri nuovi: chi può salire sulla sporgenza (`--only=passages`, rossa dal terzo gruppo) e le tre tracce della partita da soli, dove il codice di prova dava due creature troppo lontane per vedersi insieme.
+- La previsione coi colpi legati resta una stima: nelle code con Hot Air o Slipstream ogni tanto sbaglia di un nemico, quando un colpo cade proprio mentre la mossa si chiude.
+- Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; il sesto gruppo, che comincia da una pagina da approvare.
+
+## 2026-12-30 — Scheletri: i piccoli difetti rimasti
+
+- Chiesti da Davide ("Se riesci volentieri"). Granchio 3: le zampe piegano come nel disegno e in corsa appoggiano in fuori. Serpente 2: via la riga in più sotto la gola quando corre. Stella canestro 3: bocche ridipinte, un dentino per casella. Cactus 3: il fiore non sembra più diviso in due mentre si chiude. Chitone 1: la palla nasce grande come lui e si stringe.
+- Forellini: li chiude il forno (`plug` di `rig_core.py`), quindi sono spariti da tutti i 162 mostri, compresi cervo 3 e clamidosauro 2 che sono nel gioco. Sono state risfornate tutte le immagini: cambiano solo quei punti.
+- Canocchia 1 e calamaro 2: guardati accanto al loro disegno, da fermi sono uguali; non c'era niente da correggere.
+- **Trovato lavorando sul granchio, ed era più grande:** in 30 mostri qualche ginocchio piegava al contrario del disegno, anche da fermi; 22 sono già nel gioco (cervo 1-3, clamidosauro 1-3, coniglio 1-2, montone 2-3, furetto 2-3, formica 1-2, elefante 2, lemure 3, scorpione 2-3, scoiattolo 1-2, axolotl 1, leone 3), gli altri 8 solo nella vetrina (cuculo 2, diavolo 3, ghepardo 1 e 3, granchio 3, lucciola 1, martin pescatore 1-2). Corretti tutti; adesso il forno si ferma se succede di nuovo (`check_knees`). Cinque avevano le pose da stesi da ritoccare (`tools/rig_knees.py`).
+- Trovato con la vetrina: formica 1 stirava troppo una zampa nel galoppo (dal quinto gruppo); corretta.
+- Due prove davano rosso senza che il gioco c'entrasse. Élite con le ossa: ogni tanto (una volta su tre, a caso) il domatore veniva battuto mentre si aspettava la lettura dello scheletro, e tutto il resto restava fermo; adesso lì non può perdere. Ossa in partita, lemure 3: la prova gli cambiava comportamento a metà di un balzo e lui restava in aria; adesso il balzo si annulla, come fa il gioco quando un mostro evolve.
+- Verificato: vetrina su tutti i 162; ossa in partita (tre stadi) e nel duello delle 12 linee toccate; élite delle stesse 12.
+- Giudizio di Davide, visti immagine e video (2026-12-30): "Bellissimi".
+
+## 2026-12-30 — Il sesto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cuculo (Boccucù, Scroccucù, Falcucù), martin pescatore (Aghetto, Tuffardo, Specchiardo), istrice (Arruffino, Spillone, Saettistrice) e lucciola (Lumicino, Lampetta, Malaluce): pagina approvata da Davide ("Sì fai tutto"). Otto firme e dodici passive; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 32, le mosse 169.
+- Pezzi nuovi: chi imbocca il cuculo e poi vola via dal nido, il banco segnato da un cerchio d'acqua, gli aculei piantati nei nemici che chiamano il fulmine, la luce che si accende e si spegne ogni quattro secondi, gli specchi che rimandano i colpi dei compagni.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Disegni, corse che tengono il passo e andature da élite fatti per tutti e quattro. La mira della saetta unisce con una linea chi verrà preso.
+- Corretto col giro di prove: gli élite istrice e lucciola chiudevano l'occhio lontano; coi colpi legati Lights Out ne prometteva otto anche al buio; Hall of Mirrors in difesa dava il danno prima del colpo; umori con uno scatto; frasi troppo lunghe nel bivacco, nella prima schermata e nella mossa da imparare.
+- **Equilibrio del duello** in `docs/DESIGN.md`: vincono un po' meno degli altri. Lucciola e martin insieme, senza chi cura o protegge, perdono spesso.
+- **Verificato**: 430 prove, poi rifatte quelle rosse dopo le correzioni. Restano rosse, uguali nel ramo principale: `test_zones_checks --only=rise`, `test_duel_boss_attacks` con `--only=wait --part=1/4` e con `--only=grab --boss=padrone`, `test_wardrobe_screen` senza scheda video, `test_card_scene --in=wood --class=2` con una squadra precisa; `test_monster_levels` passa ma non si chiude da sola, e `test_duel_help` va lanciata a gruppi.
+- Ogni tanto rosse, a seconda del caso, anche nel ramo principale: `test_fruit_body` (Susinferno e Macedonia insieme) e `test_link_focus` (con Perno, la mossa dopo può partire un decimo di secondo prima che la tirata sia finita, se il primo nemico preso è lontano). Col sesto gruppo `test_link_focus` ci cade anche coi due semi di sempre.
+- Da fare: la scheda dei frutti per i dodici mostri degli ultimi tre gruppi; il settimo e ultimo gruppo (ghepardo, rana, gipeto, bruco di ferro), che comincia da una pagina da approvare.
+
+## 2026-12-30 — Registro del domatore: wiki, bestiario e mosse in un'app sola
+
+- Chiesto da Davide: unire la wiki delle mosse, il bestiario delle linee e la tabella delle mosse nel Registro, tutto dentro l'apparecchio in pixel art, sullo stesso link (https://claude.ai/artifact/Hwch7rQggfccAJByvctih2).
+- Due schermate nuove. **Mosse**: le 169 mosse del gioco con ricerca e filtri, cosa fanno e i numeri veri, il duello, chi le impara, come si possono cambiare e i due filmati (partita e duello), rifatti tutti con `move_showcase`. **Wiki**: la copia di `docs/nuovo_sistema/`, 341 voci in 25 pagine, con ricerca; i nomi delle mosse nel testo aprono la loro scheda. Le mosse nelle schede dei mostri aprono la loro scheda; nei mostri del gioco c'è anche la scheda del bestiario.
+- Le 14 bozze ora usano il disegno in `art/sprites` e hanno le ossa. Animazioni dei mostri registrate di nuovo (le ginocchia di 30 scheletri erano cambiate).
+- Codice: `tools/dex_extra.py` (nuovo), `dex_mostri.py --moves <cartella>`, `dex_export.gd` (il file della mossa). La wiki si legge dalla copia nel repository: quello che la pagina online ha di più nuovo entra solo quando si ricopia in `docs/nuovo_sistema/`.
+- Le tre pagine vecchie (Wiki delle mosse, Bestiario delle linee, Tabella delle mosse) restano dove sono.
+
+## 2026-12-30 — Il settimo e ultimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Ghepardo (Micciolo, Scattardo, Sciabolampo), rana che medita (Girinello, Ranasana, Levirana), gipeto (Ossicino, Collarosso, Avvoltosso) e bruco di ferro (Brucotto, Corazzolo, Falceottero): pagina approvata da Davide ("Sì"). Otto firme e dodici passive; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. **I 28 mostri ci sono tutti: ora sono 36, e le mosse 177.**
+- Pezzi nuovi: il fiato che finisce e l'inseguimento, la calma che cresce finché nessuno ferisce il domatore, i trofei che restano fino al boss e le ossa che si prestano, i bozzoli che rotolano e le farfalle.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelta di Claude: Eye of the Storm gira attorno al domatore, non alla rana, perché è lui che va protetto.
+- Corretto col giro di prove: il becco di Bone to Pick non si capiva (ora è una testa d'avvoltoio), la mira del ciclone prometteva meno nemici del vero, la coda del girino usciva dal riquadro nella prima schermata, frasi troppo lunghe nel bivacco e nella mossa da imparare.
+- Corretto un errore del sesto gruppo trovato adesso: in una raffica la mira di Lights Out contava i nemici attorno al domatore, il colpo parte dalla lucciola (16 promessi, a volte 5 presi).
+- La partita automatica scrive "RISERVE DELLE LINEE": quanti secondi ogni mostro passa a ogni livello della sua riserva. Calma ed equilibrio del duello misurati, in `docs/DESIGN.md`.
+- **Verificato**: 436 prove, poi rifatte quelle toccate dalle correzioni. Restano rosse le stesse del sesto gruppo, che lo erano già.
+- Da fare: la scheda dei frutti per i sedici mostri degli ultimi quattro gruppi; il giudizio di Davide giocando sui gruppi dal secondo al settimo.

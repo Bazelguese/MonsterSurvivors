@@ -23,7 +23,7 @@ INK_REACH = 5.0
 SPUR = 7.0
 TIDY = True
 CRUMBS = 6
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 SKIN, DEEP, HEAD_SKIN = (50, 30, 36), (41, 24, 28), (74, 52, 60)
 YELLOW, WHITE, OLIVE = (255, 249, 158), (255, 255, 255), (206, 190, 88)
 

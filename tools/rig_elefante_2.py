@@ -4,6 +4,7 @@ Si sforna con python3 tools/rig_bake.py elefante_2."""
 
 import numpy as np
 
+import rig_knees
 import rig_clay_mountain
 import rig_cut
 import rig_dots
@@ -35,7 +36,7 @@ BONES = [
     ("hn1", "body", (160, 182), (167, 212)), ("hn2", "hn1", (167, 212), (162, 236)), ("hn3", "hn2", (162, 236), (148, 250)),
     ("hf1", "body", (94, 180), (92, 206)), ("hf2", "hf1", (92, 206), (82, 226)), ("hf3", "hf2", (82, 226), (68, 237)),
 ]
-LEGS = [("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", 1)]
+LEGS = [("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("belly", 0.3, 120.0, 8.0), ("ear_near2", 0.35, 90.0, 9.0), ("cloth", 0.4, 90.0, 8.0), ("trunk4", 0.25, 120.0, 10.0)]
 
 EAR_FAR = [(50, 0), (106, 0), (103, 13), (98, 20), (90, 25), (82, 31), (74, 37), (68, 44), (62, 48.5), (52, 47), (48, 30)]
@@ -129,4 +130,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_clay_mountain.clips(Four(BONES, hip=(126, 200), shoulder=(140, 100), middle=(134, 150)), BONES, PICTURE)
+    return rig_knees.lifted(rig_clay_mountain.clips(Four(BONES, hip=(126, 200), shoulder=(140, 100), middle=(134, 150)), BONES, PICTURE), BONES, LEGS, ("stanco",), 14.0)

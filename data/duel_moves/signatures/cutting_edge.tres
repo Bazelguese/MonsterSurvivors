@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_again.tres" id="again"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 1
+turns = 1
+damage = 4.0
+count = 0
+per_notch = 1
+note = "{again} al giro dopo, una volta per filo"
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 1
+text = "Una farfalla; preparata, una per filo, e tornano al giro dopo. Armatura rotta."
+note = "gli rompe l'armatura"
+damage = 7.5
+notch_spend = -1
+notch_hits = true
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.1, 0.5)
+again_sheet = ExtResource("again")

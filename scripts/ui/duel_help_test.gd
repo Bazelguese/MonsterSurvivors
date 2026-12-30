@@ -470,8 +470,9 @@ func _read_all(values: PackedFloat32Array, how: String, laden: bool = false) -> 
 		for i: int in 2:
 			setup.fighters[i].moves = setup.fighters[i].moves.duplicate()
 		var some: Array[TechniqueData] = []
-		for k: int in mini(4, files.size() - start):
-			some.append(DuelHelpSamples.with_help(load(files[start + k])))
+		# L'ultimo gruppo può essere più corto: si completa con le prime, che qui non si rileggono.
+		for k: int in 4:
+			some.append(DuelHelpSamples.with_help(load(files[(start + k) % files.size()])))
 		setup.fighters[0].moves = some
 		setup.fighters[0].values = values
 		await _open(setup)
@@ -483,7 +484,7 @@ func _read_all(values: PackedFloat32Array, how: String, laden: bool = false) -> 
 		if not await _to_help() or _hud.state.fighter != 0:
 			_check("mosse da %d: si arriva a scegliere col primo mostro" % start, false)
 			continue
-		for row: int in range(1, _rows.size()):
+		for row: int in range(1, mini(_rows.size(), files.size() - start + 1)):
 			while _hud.state.cursor != row:
 				_press(&"move_down")
 			await _settle(9)
@@ -588,7 +589,7 @@ func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
-	_check("ci sono tutte le mosse", files.size() == 152, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 177, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
 		for i: int in 3:
@@ -840,7 +841,9 @@ func _spread(files: PackedStringArray) -> PackedStringArray:
 	var a: int = 0
 	var h: int = 0
 	while out.size() < files.size():
-		if a < attack.size() and (out.size() % 4 == 3 or h == help.size()):
+		# Una su quattro è solo d'attacco; due quando sono di più dei gruppi che restano, mai quattro insieme.
+		var many: bool = out.size() % 4 == 2 and attack.size() - a > (files.size() - out.size()) / 4
+		if a < attack.size() and (out.size() % 4 == 3 or many or h == help.size()):
 			out.append(attack[a])
 			a += 1
 		else:

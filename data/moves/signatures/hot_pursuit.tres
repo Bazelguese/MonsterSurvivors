@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/hot_pursuit.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/hot_pursuit.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 1
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Hot Pursuit"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 1
+attack_range = 60.0
+radius = 0.7
+damage = 4.0
+cooldown = 11.0
+dash_speed = 20.0
+single_target = true
+chase_least = 2
+chase_most = 12
+chase_first = 0.42
+chase_last = 0.13
+chase_reach = 6.0
+gauge_spend = -1
+gauge_text = "spende tutto il fiato, da 2 a 12 morsi"
+effect = 31
+duel = ExtResource("duel_version")
+character = ExtResource("character")

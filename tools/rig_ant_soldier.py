@@ -32,6 +32,8 @@ def clips(r, shell, hull, blades):
     # Cammina: un passo pesante, e a ogni passo il testone va giu' tardi, come un pendolo.
     made["cammina"] = gait(r, 0.8, SIX, 0.62, 28.0, (12.0, 11.0), curl=(8.0, 8.0), y=lambda p: 1.8 * np.sin(2 * TAU * (p - 0.12)), roll=wave(1.4, 0.0, 2), x=wave(1.5, 0.2, 2),
                            **layers({"neck": wave(4.5, 0.34, 2, 1.0), "head": wave(3.0, 0.42, 2, -1.0)}, wag(wave(4.0, 0.3, 2)), jaws(wave(0.25, 0.45, 2)), near(wave(7.0, 0.5, 2)), far(wave(7.0, 0.5, 2))))
+    # Incede: da élite: marcia col testone alto che spazza di qua e di la', le mandibole che si aprono e si chiudono piano a ogni passo.
+    made["incede"] = gait(r, 0.62, SIX, 0.55, 50.0, (17.0, 15.0), curl=(12.0, 12.0), kneel=-2.0, y=lambda p: 1.5 + 2.6 * np.sin(2 * TAU * (p - 0.12)), roll=wave(1.6, 0.0, 2), **layers({"neck": wave(8.0, 0.2, 1, -7.0), "head": wave(-5.0, 0.3, 1, 5.0)}, wag(wave(5.0, 0.3, 2, -3.0)), jaws(wave(0.42, 0.4, 1, 0.34)), near(wave(12.0, 0.45, 1, 8.0)), far(wave(12.0, 0.6, 1, 8.0))))
     # Corre: cala la testa davanti a se' come un ariete e le corre dietro.
     made["corre"] = gait(r, 0.4, SIX, 0.48, 42.0, (15.0, 14.0), curl=(14.0, 14.0), kneel=3.0, y=lambda p: -3.0 + 3.0 * np.sin(2 * TAU * (p - 0.12)), **layers({"neck": wave(4.0, 0.34, 2, 22.0), "head": wave(2.5, 0.42, 2, -8.0)}, wag(wave(5.0, 0.35, 2, 8.0)), jaws(0.7), near(wave(6.0, 0.4, 2, -18.0)), far(wave(6.0, 0.45, 2, -20.0))))
     # Galoppa: ormai non puo' piu' fermarsi: la testa ha preso velocita', la pancia vola, le mandibole sbattono.
@@ -97,7 +99,7 @@ def clips(r, shell, hull, blades):
     do("sussulta", x=".05:3 .11:-13 .24:-14 .4:-6 .57:0", y=".04:-4 .1:7 .18:-3 .3:0", roll=".04:3 .11:-8 .2:-4 .34:0", front=".04:0 .08:.8 .14:.8 .19:0", lid=".05:0 .08:1 .14:0 .34:0 .38:1 .43:0", fn_x=".06:0 .12:-4 .24:-4 .36:0", *many({"neck": ".04:4 .11:-19 .26:-15 .42:7 .57:0", "head": ".04:2 .11:-16 .28:-18 .42:2 .57:0"}, jaws(".03:-.6 .07:1.5 .2:1.3 .32:-.5 .5:0"),
        bum(".04:3 .11:-12 .2:7 .34:0"), near(".05:-6 .12:36 .22:24 .32:34 .46:-6 .58:0"), far(".05:6 .12:-46 .22:-34 .32:-44 .46:6 .58:0")))
     roots = {foot: tuple(r.joints[foot]) for foot in r.feet}
-    leash({title: clip for title, clip in made.items() if title not in ("cammina", "corre", "galoppa", "cade", "si_rialza", "fermo")}, roots, 15.0, pivot=tuple(r.pivot))
+    leash({title: clip for title, clip in made.items() if title not in ("cammina", "incede", "corre", "galoppa", "cade", "si_rialza", "fermo")}, roots, 15.0, pivot=tuple(r.pivot))
     for title, clip in made.items():
         floor = 3.0 if title in ("cade", "si_rialza") else 1.0      # la calotta che rotola ha il bordo piu' largo dei punti contati
         reach(shell, droop(shell, clear(shell, touch(shell, clip, hull, floor=floor), blades), FEELERS, room=3.0 + floor), r.legs)

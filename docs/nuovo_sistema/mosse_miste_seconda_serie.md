@@ -246,7 +246,7 @@ L’onda è già il suo mestiere: questa volta l’acqua resta.
 
 #### Rana che medita
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Dove si siede lei, c’è sempre una pozza.
 
@@ -380,7 +380,7 @@ Fango ne ha sempre sotto le unghie.
 
 #### Elefante d’argilla
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 È fatto di argilla, e gli elefanti si spalmano il fango da soli.
 
@@ -518,7 +518,7 @@ Le lumache assaggiano ogni fiore che incontrano.
 
 #### Bruco di ferro
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Mangia le foglie a tutti: è il suo lavoro.
 
@@ -530,7 +530,7 @@ Ha un becco lungo fatto apposta, e un fiore in testa.
 
 #### Formica corazzata
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 7 solo dal disegno
 
 Porta a casa quello che trova e lo divide.
 
@@ -670,7 +670,7 @@ La coda fa da ventaglio.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 15 solo dal disegno
 
 Un respiro lungo, e tutto le gira intorno.
 
@@ -802,7 +802,7 @@ Sta accanto al domatore: arriva dove serve.
 
 #### Lucciola
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Una luce che si riaccende, e tu con lei.
 
@@ -940,13 +940,13 @@ Spacca con la coda. I pezzi li lascia lì, per dopo.
 
 #### Bruco di ferro
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 15 solo dal disegno
 
 Le falci tagliano, e qualcosa cade sempre.
 
 #### Istrice
 
-Sì, dallo stadio 2 solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Pezzi appuntiti dappertutto: si sente a casa.
 
@@ -1068,7 +1068,7 @@ Indica l’altro, sorridendo.
 
 #### Cuculo
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Far prendere la colpa a un altro è la sua vita.
 
@@ -1080,7 +1080,7 @@ La polvere delle ali segna chi deve cadere.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Accende la luce sulla persona sbagliata.
 

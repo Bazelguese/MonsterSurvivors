@@ -87,6 +87,7 @@ func _move(m: TechniqueData, owner: MonsterData, stage: int) -> Dictionary:
 	# Le mosse del corpo hanno l'elemento della parte del corpo di chi le usa.
 	var element: TypeData = m.element_in(owner, stage)
 	return {
+		"key": m.source_file().resource_path.trim_prefix("res://data/moves/").trim_suffix(".tres"),
 		"name": m.display_name, "element": element.display_name if element != null else "",
 		"kind": KINDS[m.move_kind], "gesture": GESTURES[m.gesture] if m.gesture < GESTURES.size() else "",
 		"shape": SHAPES[m.shape], "cooldown": m.cooldown, "range": m.attack_range, "radius": m.radius,

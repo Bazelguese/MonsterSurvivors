@@ -70,6 +70,17 @@ class Memory:
 	var encore: bool = false
 	## Gli stati che il suo vento ha già fatto ricominciare (Porta in giro).
 	var renewed: Array[int] = []
+	## Terracotta: è cotto.
+	var baked: bool = false
+	## In questo attacco un colpo del boss è arrivato su di lui.
+	var struck: bool = false
+	## Fino a scoppiare: aveva già tutte le tacche, e in questo turno è già partito.
+	var was_full: bool = false
+	var burst: bool = false
+	## Boccone indigesto: quando il boss l'ha colpito aveva abbastanza tacche.
+	var is_sour: bool = false
+	## Permaloso: una sua protezione ha preso il colpo.
+	var bristled: bool = false
 
 
 ## Le corna cadute (Corna in regalo): chi le ha lasciate, quanti fulmini, e la loro forza.
@@ -125,6 +136,16 @@ var _infected: Dictionary[int, DuelFighter] = {}
 var _antlers: Antlers
 ## Chi deve ancora dare il suo attacco base al boss appena caduto (Fischio d'inizio).
 var _called: Array[DuelFighter] = []
+## Le mosse con un elemento fatte finora, le ultime: chi (null = il boss) e di che elemento (l'elefante).
+var _prints: Array[Array] = []
+const PRINTS_KEPT: int = 8
+## Breccia: chi l'ha aperta in questo giro (null = nessuno), e se qualcuno l'ha già usata.
+var _breacher: DuelFighter
+var _breach_done: bool = false
+## Chi ha dato lo scudo che ha ognuno (bersaglio -> mostro).
+var _covers: Dictionary[int, DuelFighter] = {}
+## Nessuno resta indietro: l'ha già fatto.
+var _brought_home: bool = false
 ## Il domatore è stato colpito in questo attacco.
 var _tamer_struck: bool = false
 ## Il domatore è stato colpito nell'ultimo turno del boss (il sorriso del coniglio).
@@ -194,6 +215,7 @@ func start() -> void:
 		_land(i)
 		turn_face(i)
 		_dye(i)
+	duel._quartet.start()
 	tell_tags()
 
 
@@ -224,6 +246,8 @@ func begin_turn() -> void:
 	_acted.clear()
 	_elements.clear()
 	_movers.clear()
+	_breacher = null
+	_breach_done = false
 	_dye_all()
 	_keeping = _keeping and duel._round > 1
 	# Chi era sceso con la talpa torna su.
@@ -241,6 +265,10 @@ func begin_turn() -> void:
 ## Il turno del giocatore finisce: chi è rimasto fermo custodisce, o si nasconde.
 func end_turn() -> void:
 	tamer_was_struck = false
+	_breacher = null
+	for about: Memory in _memory.values():
+		about.burst = false
+	_blow_ash()
 	_next = null
 	_antlers = null
 	_called.clear()
@@ -261,6 +289,8 @@ func end_turn() -> void:
 				duel._under[i] = 1
 				duel.fighter_dug.emit(i, true)
 			_tell(i, "si nasconde")
+		elif has(i, Effect.NO_ONE_LEFT) and not _brought_home:
+			_bring_home(i)
 	tell_tags()
 
 
@@ -285,7 +315,7 @@ func _rest_outside() -> void:
 			var most: int = line.maximum - (1 if line.full_focus > 0.0 else 0)
 			if (seat.line[1] as int) < most:
 				next = seat.copy()
-				next.line = [line, mini((seat.line[1] as int) + passive.duel_count, most), seat.line[2], seat.line[3]]
+				next.line = [line, mini((seat.line[1] as int) + passive.duel_count, most)] + seat.line.slice(2)
 		if next != null:
 			var seats: Array[DuelBench.Seat] = bench.seats.duplicate()
 			seats[k] = next
@@ -297,6 +327,7 @@ func _rest_outside() -> void:
 
 ## Il mostro è appena entrato dalla riserva: è sveglio, e se atterra pesante si sente.
 func entered(fighter: int) -> void:
+	_covers.erase(fighter + 1)
 	_memory.erase(duel._setup.fighters[fighter])
 	_land(fighter)
 	turn_face(fighter)
@@ -313,6 +344,7 @@ func rescued(fighter: int) -> void:
 
 ## Il mostro sta uscendo: se era lui il protetto, si torna al domatore.
 func leaving(fighter: int) -> void:
+	duel._wiles.leaving(fighter)
 	if _guarded == duel._setup.fighters[fighter]:
 		_guarded = null
 
@@ -373,6 +405,10 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 	about.hidden = false
 	_acted.append(who)
 	_elements.append(element)
+	if choice > 0 and choice <= who.moves.size():
+		_move_made(fighter, element)
+	duel._wiles.action_done(fighter, choice)
+	duel._quartet.action_done(fighter, choice)
 	_dye_all()
 	if _next != null and _next.author != who:
 		_next = null
@@ -435,7 +471,12 @@ func move_launched(fighter: int, free: bool) -> void:
 ## Vero se la mossa non costa Focus: è quella su cui si è fissato (Idea fissa), o mangia uno
 ## stato del boss (Goloso).
 func is_free(fighter: int, choice: int, data: DuelMoveData) -> bool:
-	return data != null and (_is_fixed(fighter, choice) or meal_of(fighter, data) != 0)
+	return data != null and (duel._quartet.is_free(fighter) or _is_fixed(fighter, choice) or is_warm(fighter) or meal_of(fighter, data) != 0)
+
+
+## Sangue caldo: con l'All-Out carico non paga.
+func is_warm(fighter: int) -> bool:
+	return has(fighter, Effect.WARM_BLOOD) and duel.is_all_out_full()
 
 
 func _is_fixed(fighter: int, choice: int) -> bool:
@@ -470,7 +511,11 @@ func meal_of(fighter: int, data: DuelMoveData) -> int:
 func move_chosen(fighter: int, choice: int, gifted: bool) -> void:
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
 	var about: Memory = _of(fighter)
-	if gifted and _is_fixed(fighter, choice):
+	if gifted and duel._quartet.is_free(fighter):
+		duel._quartet.ate_lunch(fighter)
+	elif gifted and _is_fixed(fighter, choice):
+		_tell(fighter, "gratis")
+	elif gifted and is_warm(fighter):
 		_tell(fighter, "gratis")
 	elif gifted:
 		about.meal = meal_of(fighter, duel._moves.version_of(move))
@@ -682,6 +727,7 @@ func rose() -> void:
 
 ## Il mostro ha spinto il boss: coi rovi cresciuti di un compagno resta impigliato.
 func pushed(fighter: int) -> void:
+	duel._wiles.pushed(fighter)
 	for i: int in duel._setup.fighters.size():
 		if i == fighter or not has(i, Effect.DEEP_ROOTS) or duel._lines.value(i) < of(i).duel_count or duel._moves.next_cut >= of(i).duel_amount:
 			continue
@@ -694,6 +740,16 @@ func pushed(fighter: int) -> void:
 				or _openings.any(func(opening: Opening) -> bool: return opening.author == duel._setup.fighters[i] and opening.data == of(i).duel_opening):
 			continue
 		_open(i)
+
+
+## La passiva di fighter lo tiene già aperto in questo giro.
+func leaves_open(fighter: int) -> bool:
+	return _openings.any(func(opening: Opening) -> bool: return opening.author == duel._setup.fighters[fighter] and opening.data == of(fighter).duel_opening)
+
+
+## In questo attacco un colpo del boss è arrivato sul mostro.
+func was_struck(fighter: int) -> bool:
+	return _of(fighter).struck
 
 
 # Il boss resta nello stato comune della passiva di fighter fino a fine giro.
@@ -1037,6 +1093,7 @@ func mimic(fighter: int, choice: int) -> PackedInt32Array:
 
 ## Contagioso: il mostro ha lasciato questo stato al boss.
 func left_by(fighter: int, state: int) -> void:
+	duel._quartet.left_by(fighter, state)
 	if has(fighter, Effect.CONTAGIOUS) and duel._states.has(state):
 		_infected[state] = duel._setup.fighters[fighter]
 	else:
@@ -1137,9 +1194,15 @@ func mate_fell(who: int) -> void:
 
 
 func attack_begins() -> void:
+	duel._wiles.attack_begins()
 	_hurt = PackedInt32Array()
 	_eaten = false
 	_tamer_struck = false
+	for i: int in duel._setup.fighters.size():
+		var about: Memory = _of(i)
+		about.struck = false
+		about.bristled = false
+		about.was_full = duel._lines.is_full(i)
 
 
 ## Ci penso io: chi si prende l'attacco diretto a target (il compagno stesso, se nessuno).
@@ -1159,6 +1222,8 @@ func steps_in(target: int, only_look: bool) -> int:
 
 ## Un colpo del boss è arrivato su target (0 = domatore, i+1 = mostro i).
 func was_touched(target: int) -> void:
+	if target > 0:
+		_of(target - 1).struck = true
 	if has(target - 1, Effect.HOT_ARMOR) and duel._lines.value(target - 1) >= of(target - 1).duel_count:
 		_of(target - 1).touched = true
 
@@ -1183,6 +1248,7 @@ func attack_over() -> void:
 			about.answered = true
 			_answer(i)
 	_tamer_struck = false
+	_group_five_after()
 
 
 # Braccio destro: una scheggia, che lascia il segno se il boss non ne ha.
@@ -1512,6 +1578,230 @@ func _group_four_text(fighter: int, choice: int, data: DuelMoveData, hits: bool)
 	return ", ".join(out)
 
 
+# --- L'elefante d'argilla ---
+
+# Il mostro fighter ha usato una mossa di element.
+func _move_made(fighter: int, element: TypeData) -> void:
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and has(i, Effect.BAKED) and not _of(i).baked and element != null and element.element_state == TypeData.ElementState.BURN:
+			_of(i).baked = true
+			_tell(i, "si indurisce")
+	duel._lines.moved(fighter, element, duel.standing(), is_baked)
+	_print(duel._setup.fighters[fighter], element)
+
+
+func _print(who: DuelFighter, element: TypeData) -> void:
+	if element == null or element.element_state == TypeData.ElementState.NONE:
+		return
+	_prints.append([who, element])
+	while _prints.size() > PRINTS_KEPT:
+		_prints.pop_front()
+
+
+## Terracotta: finché è cotto non prende impronte, e il prossimo attacco gli fa meno.
+func is_baked(fighter: int) -> bool:
+	return has(fighter, Effect.BAKED) and _of(fighter).baked
+
+
+func crust_share(fighter: int) -> float:
+	return of(fighter).duel_amount if is_baked(fighter) else 1.0
+
+
+## Gli stati che lascerebbe adesso la sua Clay Cast: quello dell'ultima mossa di un compagno (o
+## dell'attacco che il boss gli ha dato), delle ultime due con Due manate.
+func casts(fighter: int, effect: DuelMoveEffect) -> Array[int]:
+	var out: Array[int] = []
+	var most: int = 2 if has(fighter, Effect.TWO_HANDFULS) else 1
+	for k: int in range(_prints.size() - 1, -1, -1):
+		if _prints[k][0] == duel._setup.fighters[fighter] or _prints[k][0] == null and not has(fighter, Effect.REMEMBERS):
+			continue
+		var state: int = (_prints[k][1] as TypeData).element_state
+		if not out.has(state):
+			out.append(state)
+		if out.size() >= most:
+			break
+	if out.is_empty():
+		out.append(effect.tick_state)
+	return out
+
+
+## Clay Cast è partita: con Due manate costa due tacche.
+func casted(fighter: int) -> void:
+	if has(fighter, Effect.TWO_HANDFULS):
+		duel._lines.spend(fighter, 2)
+
+
+# --- Il pesce palla ---
+
+## Il mostro fighter ha dato uno scudo a target.
+func gave_cover(fighter: int, target: int) -> void:
+	_covers[target] = duel._setup.fighters[fighter]
+
+
+## Un colpo del boss arriva su target: Permaloso guarda se lo prende una sua protezione.
+func cover_touched(target: int) -> void:
+	for i: int in duel._setup.fighters.size():
+		if has(i, Effect.TOUCHY) and not _of(i).bristled and _covers_now(i, target):
+			_of(i).bristled = true
+
+
+func _covers_now(fighter: int, target: int) -> bool:
+	var who: DuelFighter = duel._setup.fighters[fighter]
+	if _covers.get(target) == who and (duel.has_shield(target) or duel._help.soak[target] > 0.0):
+		return true
+	var plan: DuelInterventions.Plan = duel._help.plan
+	if plan.fighter == fighter and plan.parts.any(func(part: DuelInterventionPart) -> bool: return part.kind in [DuelInterventionPart.Kind.CUT, DuelInterventionPart.Kind.TAKE, DuelInterventionPart.Kind.SHIELD]):
+		return true
+	if duel._taunt_now != null and duel._taunter == fighter and target == fighter + 1:
+		return true
+	if duel._moves.stepped != null and duel._moves.stepped.owner == fighter:
+		return true
+	return duel._moves.placed.any(func(item: DuelMoves.Placed) -> bool:
+		return item.owner == fighter and (item.kind == DuelMoveEffect.Kind.BARRIER or item.kind == DuelMoveEffect.Kind.GUARD and item.count == target - 1))
+
+
+## Il domatore è stato colpito in questo attacco.
+func is_tamer_struck() -> bool:
+	return _tamer_struck
+
+
+# L'attacco è finito: quello che le passive dei quattro lasciano al boss.
+func _group_five_after() -> void:
+	duel._wiles.attack_over()
+	for i: int in duel._setup.fighters.size():
+		var about: Memory = _of(i)
+		if duel.is_over():
+			return
+		about.is_sour = has(i, Effect.INDIGESTIBLE) and _hurt.has(i) and duel._lines.value(i) >= of(i).duel_count
+		if about.bristled and has(i, Effect.TOUCHY):
+			duel._states.apply(of(i).element.element_state, 1, false, 0, 0.0, duel._stats.affinity(i))
+			duel._emit_states()
+			_tell(i, "il boss rallenta")
+		about.bristled = false
+		if has(i, Effect.REMEMBERS) and duel._attack != null and (about.struck or duel._help.plan.fighter == i):
+			_print(null, duel._attack.type)
+			# Difendendo la prende già: non due volte.
+			if duel._help.plan.fighter != i:
+				duel._lines.gain(i, 1)
+			_tell(i, "ricorda: %s" % duel._attack.type.display_name)
+		if about.struck and is_baked(i):
+			about.baked = false
+			_tell(i, "la crosta si rompe")
+
+
+## Le tacche dell'attacco sono arrivate. hurt = il boss ha ferito qualcuno.
+func settled(hurt: bool) -> void:
+	for i: int in duel._setup.fighters.size():
+		if duel.is_over():
+			return
+		if _of(i).is_sour and not duel._states.is_waiting(DuelStates.STUNNED) and _loses_one():
+			duel._lines.spend(i)
+			_tell(i, "indigesto: il boss perde un attacco")
+		if has(i, Effect.BURSTING) and hurt and _of(i).was_full and not _of(i).burst and duel._targetable(i):
+			_of(i).burst = true
+			_burst(i)
+	tell_tags()
+
+
+# Il boss perde l'attacco dopo: in questo turno se ne ha ancora, se no nel prossimo. Falso = è in guardia.
+func _loses_one() -> bool:
+	if not duel.lose_attack():
+		return false
+	if duel._attacks_left > 0:
+		duel._attacks_left -= 1
+		duel.boss_attack_skipped.emit()
+	else:
+		duel._lost_now = false
+		duel._states.apply(DuelStates.STUNNED, 1)
+		duel._emit_states()
+	return true
+
+
+# Fino a scoppiare: un Hot Air gratis, con tutte le tacche.
+func _burst(fighter: int) -> void:
+	var move: TechniqueData = of(fighter).move
+	var data: DuelMoveData = duel._moves.version_of(move)
+	var hits: int = maxi(duel._lines.value(fighter), 1)
+	var who: DuelFighter = duel._setup.fighters[fighter]
+	var each: int = duel._moves.damage_now(data.damage, who.power_multiplier * duel._lines.move_multiplier(fighter), move.type, false, false, 0.0, true, duel._stats.reach(fighter))
+	duel._lines.spend(fighter)
+	_tell(fighter, "scoppia!")
+	duel.move_struck.emit(move)
+	duel.hurt_boss(each * hits, fighter)
+	duel.boss_state_damage.emit("%s ×%d" % [move.display_name, hits], each * hits)
+	duel._states.apply(move.type.element_state, hits, false, 0, 0.0, duel._stats.affinity(fighter))
+	duel._emit_states()
+	duel.emit_boss_hp()
+
+
+# --- L'upupa ---
+
+## Tutto fa cenere: a inizio giro una tacca per ogni stato diverso; quella della bruciatura c'è già.
+func gather_ash() -> void:
+	for i: int in duel._setup.fighters.size():
+		if has(i, Effect.ALL_ASH):
+			duel._lines.gain(i, duel._states.distinct() - int(duel._states.has(TypeData.ElementState.BURN)))
+
+
+# Cenere negli occhi: il giro finisce con abbastanza cenere, e il boss comincia confuso.
+func _blow_ash() -> void:
+	for i: int in duel._setup.fighters.size():
+		if has(i, Effect.ASH_IN_EYES) and duel._lines.value(i) >= of(i).duel_count and not duel._down and not duel._states.has(TypeData.ElementState.CONFUSED):
+			duel._states.apply(TypeData.ElementState.CONFUSED, 1, false, 0, 0.0, duel._stats.affinity(i))
+			duel._emit_states()
+			duel._lines.spend(i, 1)
+			_tell(i, "cenere negli occhi")
+
+
+# --- La formica corazzata ---
+
+## Il mostro fighter ha colpito il boss: se era una debolezza, chi ha Breccia la apre per gli altri.
+func found_weak(fighter: int, matchup: int) -> void:
+	if matchup > 0 and has(fighter, Effect.BREACH) and not _breach_done and _breacher == null and not duel._help.is_boss_turn():
+		_breacher = duel._setup.fighters[fighter]
+		_tell(fighter, "breccia per chi viene dopo")
+
+
+## La mossa del mostro varrebbe come su una debolezza?
+func breaches(fighter: int, data: DuelMoveData) -> bool:
+	return _breacher != null and data.strikes() and not data.delayed and _breacher != duel._setup.fighters[fighter]
+
+
+func breach_used() -> void:
+	_breacher = null
+	_breach_done = true
+
+
+# Nessuno resta indietro: è rimasta ferma, e rialza il primo che trova a terra.
+func _bring_home(fighter: int) -> void:
+	for mate: int in duel._setup.fighters.size():
+		if mate != fighter and duel.is_fighter_down(mate):
+			_brought_home = true
+			_tell(fighter, "riporta %s" % _name(mate))
+			duel.heal_target(mate + 1, of(fighter).duel_amount, true, fighter)
+			return
+
+
+## Uno di noi: a tacche piene il boss si morde da solo, se può perdere un attacco.
+func turns_on_itself() -> bool:
+	for i: int in duel._setup.fighters.size():
+		if has(i, Effect.ONE_OF_US) and duel._lines.value(i) >= of(i).duel_count and duel.lose_attack():
+			duel._lines.spend(i)
+			_tell(i, "il boss si morde da solo")
+			return true
+	return false
+
+
+# Quello che le passive dei quattro cambiano alla voce ("" = niente).
+func _group_five_text(fighter: int, choice: int, data: DuelMoveData) -> String:
+	var out: PackedStringArray = PackedStringArray()
+	if choice > 0 and data != null and is_warm(fighter) and not pays(fighter) and not _is_fixed(fighter, choice):
+		out.append("gratis")
+	if data != null and data.effect_of(DuelMoveEffect.Kind.CAST) != null and has(fighter, Effect.TWO_HANDFULS):
+		out.append("perde due tacche")
+	return ", ".join(out)
+
+
 # --- Parole ---
 
 func _name(fighter: int) -> String:
@@ -1532,7 +1822,7 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 		out.append("non costa un'azione")
 	if is_move and not pays(fighter) and _is_fixed(fighter, choice):
 		out.append("gratis")
-	elif is_move and data != null and cost <= 0.0 and meal_of(fighter, data) != 0 and not pays(fighter):
+	elif is_move and data != null and cost <= 0.0 and not is_warm(fighter) and not duel._quartet.is_free(fighter) and meal_of(fighter, data) != 0 and not pays(fighter):
 		out.append("gratis, si mangia: %s" % DuelStates.NAMES[meal_of(fighter, data)])
 	if is_move and has(fighter, Effect.GRAFT) and who.moves[choice - 1].graft_seconds > 0.0:
 		out.append("un ciuffo anche a chi lo segue")
@@ -1553,6 +1843,15 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var extra: String = _group_four_text(fighter, choice, data, hits)
 	if not extra.is_empty():
 		out.append(extra)
+	var more: String = _group_five_text(fighter, choice, data if is_move else null)
+	if not more.is_empty():
+		out.append(more)
+	var wily: String = duel._wiles.text(fighter, data if is_move else null, hits)
+	if not wily.is_empty():
+		out.append(wily)
+	var four: String = duel._quartet.text(fighter, data if is_move else null, hits, cost)
+	if not four.is_empty():
+		out.append(four)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1582,6 +1881,10 @@ func tell_tags() -> void:
 			out[i + 1] = "dorme"
 		elif has(i, Effect.AMBUSH) and _of(i).hidden:
 			out[i + 1] = "in agguato"
+		elif is_baked(i):
+			out[i + 1] = "cotto"
+		elif duel._wiles.tag(i) != "":
+			out[i + 1] = duel._wiles.tag(i)
 		elif duel._lines.holds_help(i):
 			out[i + 1] = "collare aperto"
 		elif _of(i).encore and has(i, Effect.SECOND_HALF):

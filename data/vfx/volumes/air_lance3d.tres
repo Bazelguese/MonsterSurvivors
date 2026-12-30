@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/air_lance3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 11.0
+flier_starts = PackedVector3Array(0, 0.75, 0)
+flier_velocities = PackedVector3Array(0, 0, 0)
+flier_lives = PackedFloat32Array(0)
+flier_delays = PackedFloat32Array(0)
+flier_sizes = PackedFloat32Array(1)
+flier_phases = PackedFloat32Array(0)
+flier_spans = true
+flier_drag = 0.0
+flier_shadow = 4.0
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(8.33, 0.7849, -0.1315, 4.106, 0.6567, -0.1806, 1.927, 0.6219, 0.007886, 7.206, 0.5903, 0.00644, 8.692, 0.7387, -0.01655, 2.184, 0.6787, 0.03511, 3.115, 0.5648, -0.1082, 3.336, 0.7105, 0.183, 4.817, 0.7576, 0.07881, 2.517, 0.767, -0.1007, 5.446, 0.6809, 0.00627, 2.463, 0.6861, -0.1713, 7.599, 0.6239, 0.07406, 4.329, 0.6054, -0.1423, 1.505, 0.645, -0.06875, 3.177, 0.6559, -0.1854, 8.93, 0.5826, -0.1523, 2.877, 0.709, 0.1446)
+velocities = PackedVector3Array(2.861, 0.9756, -1.529, 7.271, 0.8004, -1.993, 3.526, 2.104, -3.478, 2.98, 1.445, -2.548, 6.879, 1.28, 1.794, 2.537, 2.302, 1.504, 6.079, 0.786, -2.782, 2.66, 1.332, -3.244, 5.86, 0.1891, -3.026, 3.966, 0.7888, 1.814, 4.591, 0.3344, 1.31, 5.492, 1.667, -2.622, 3.985, 1.149, -1.542, 4.109, 1.754, -2.275, 5.936, 1.465, 1.849, 2.802, 0.8763, 3.057, 5.978, 1.054, -3.657, 3.989, 0.1139, -3.517)
+lives = PackedFloat32Array(0.1625, 0.1755, 0.1417, 0.2171, 0.1624, 0.1327, 0.1752, 0.1917, 0.2679, 0.2349, 0.2564, 0.2689, 0.2662, 0.1318, 0.213, 0.1981, 0.2201, 0.2453)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(6, 7, 5, 5, 7, 6, 5, 6, 7, 5, 7, 7, 5, 7, 7, 5, 5, 7)
+delays = PackedFloat32Array(0.09087, 0.04479, 0.02102, 0.07861, 0.09482, 0.02382, 0.03398, 0.03639, 0.05255, 0.02746, 0.05941, 0.02687, 0.0829, 0.04723, 0.01642, 0.03466, 0.09742, 0.03138)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
