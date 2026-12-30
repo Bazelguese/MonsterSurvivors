@@ -25,6 +25,7 @@ FINE = 4        # le parti nuove si disegnano piu' grandi e si riducono
 PAD = 12        # spazio fra un pezzo e l'altro nell'atlante, in pixel dell'atlante
 ATLAS_WIDE = 2048
 CELL = 5        # lato dei quadretti della maglia, in pixel dello sprite
+PIN = 12        # un buco chiuso piu' piccolo di cosi' (pixel dei pezzi, circa uno dello sprite) e' un forellino
 
 
 def load_source(picture):
@@ -670,7 +671,50 @@ class Weights:
         return self.w / total
 
 
+def plug(image):
+    """Chiude i forellini di un pezzo: dove il disegno vero incontra la parte rifatta sotto resta ogni tanto qualche
+    pixel vuoto, che in movimento lampeggia. Solo i buchi chiusi e minuscoli: gli spazi fra due rami restano."""
+    empty = image[..., 3] < 0.4
+    wide = ~spread(~empty, 2.0)
+    wide[[0, -1]], wide[:, [0, -1]] = empty[[0, -1]], empty[:, [0, -1]]
+    seen, filled = set(), 0
+    for spot in zip(*np.nonzero(empty & ~creep(wide, empty, 6))):
+        if spot in seen:
+            continue
+        hole, more = {spot}, [spot]
+        while more and len(hole) <= PIN:
+            y, x = more.pop()
+            for near in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if empty[near] and near not in hole:
+                    hole.add(near)
+                    more.append(near)
+        seen |= hole
+        if len(hole) > PIN:
+            continue
+        for y, x in hole:
+            ys, xs = np.nonzero(image[y - 6:y + 7, x - 6:x + 7, 3] > 0.9)
+            if len(ys):
+                best = int(np.argmin((ys - 6) ** 2 + (xs - 6) ** 2))
+                image[y, x] = [*image[y - 6 + ys[best], x - 6 + xs[best], :3], 1.0]
+                filled += 1
+    return filled
+
+
+def check_knees(recipe, most=6.0):
+    """Da fermo il gioco deve rimettere gomiti e ginocchia dove li ha il disegno: col segno sbagliato in LEGS la gamba piega dall'altra parte."""
+    at = {b[0]: np.array([b[2][0], 256.0 - b[2][1]]) for b in recipe.BONES}
+    for upper, lower, paw, way in getattr(recipe, "LEGS", []):
+        hip, knee, end = at[upper], at[lower], at[paw]
+        a, b, far = np.hypot(*(knee - hip)), np.hypot(*(end - knee)), np.hypot(*(end - hip))
+        bend = np.arccos(np.clip((a * a + far * far - b * b) / (2 * a * far), -1, 1))
+        turn = np.arctan2(end[1] - hip[1], end[0] - hip[0]) - bend * way
+        off = np.hypot(*(hip + a * np.array([np.cos(turn), np.sin(turn)]) - knee))
+        if off > most:
+            raise SystemExit(f"{recipe.NAME}: da fermo il ginocchio di {upper} finirebbe a {off:.0f} pixel dal disegno: in LEGS il suo segno va girato")
+
+
 def bake(recipe, preview=None):
+    check_knees(recipe)
     src = load_source(recipe.PICTURE)
     parts = recipe.build_parts(src)
     images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0), getattr(recipe, "TIDY", False))
@@ -681,6 +725,7 @@ def bake(recipe, preview=None):
                 if patch.sum() >= recipe.CRUMBS * RES * RES:
                     kept |= patch
             image[..., 3] *= near_to(kept, 1.5)
+    plugged = sum(plug(image) for image in images)
     images = [bleed(i) for i in images]
     boxes = [box_of(i) for i in images]
     # I pezzi in fila nell'atlante, dal piu' alto.
@@ -735,7 +780,7 @@ def bake(recipe, preview=None):
     write(recipe, verts, uvs, bone_ids, bone_ws, tris)
     diff = compare(src, parts, images, preview, recipe.NAME)
     print(f"{recipe.NAME}: {len(parts)} pezzi, {len(recipe.BONES)} ossa, {len(verts) // 3} punti, {len(tris) // 3} triangoli, "
-          f"atlante {ATLAS_WIDE}x{high}; da fermo cambia lo {diff * 100:.2f}% della figura (pixel senza pezzo: {alone})")
+          f"atlante {ATLAS_WIDE}x{high}; da fermo cambia lo {diff * 100:.2f}% della figura (pixel senza pezzo: {alone}, forellini chiusi: {plugged})")
 
 
 def hidden(name):

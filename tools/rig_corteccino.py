@@ -39,7 +39,7 @@ BONES = [
     ("hn1", "hips", (168, 168), (184, 200)), ("hn2", "hn1", (184, 200), (176, 228)), ("hn3", "hn2", (176, 228), (128, 244)),
     ("hf1", "body", (62, 186), (50, 204)), ("hf2", "hf1", (50, 204), (46, 222)), ("hf3", "hf2", (46, 222), (24, 236)),
 ]
-LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("ear_near", 0.15, 150.0, 11.0), ("ear_mid", 0.25, 120.0, 9.0), ("ear_tip", 0.4, 100.0, 8.0), ("ear_far", 0.3, 130.0, 9.0), ("bud", 0.35, 110.0, 8.0), ("tail1", 0.35, 140.0, 10.0)]
 
 # I due germogli stanno sulla testa, non sull'orecchio: quando lui passa davanti loro restano li'.

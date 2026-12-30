@@ -7643,6 +7643,17 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La previsione coi colpi legati resta una stima: nelle code con Hot Air o Slipstream ogni tanto sbaglia di un nemico, quando un colpo cade proprio mentre la mossa si chiude.
 - Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; il sesto gruppo, che comincia da una pagina da approvare.
 
+## 2026-12-30 — Scheletri: i piccoli difetti rimasti
+
+- Chiesti da Davide ("Se riesci volentieri"). Granchio 3: le zampe piegano come nel disegno e in corsa appoggiano in fuori. Serpente 2: via la riga in più sotto la gola quando corre. Stella canestro 3: bocche ridipinte, un dentino per casella. Cactus 3: il fiore non sembra più diviso in due mentre si chiude. Chitone 1: la palla nasce grande come lui e si stringe.
+- Forellini: li chiude il forno (`plug` di `rig_core.py`), quindi sono spariti da tutti i 162 mostri, compresi cervo 3 e clamidosauro 2 che sono nel gioco. Sono state risfornate tutte le immagini: cambiano solo quei punti.
+- Canocchia 1 e calamaro 2: guardati accanto al loro disegno, da fermi sono uguali; non c'era niente da correggere.
+- **Trovato lavorando sul granchio, ed era più grande:** in 30 mostri qualche ginocchio piegava al contrario del disegno, anche da fermi; 22 sono già nel gioco (cervo 1-3, clamidosauro 1-3, coniglio 1-2, montone 2-3, furetto 2-3, formica 1-2, elefante 2, lemure 3, scorpione 2-3, scoiattolo 1-2, axolotl 1, leone 3), gli altri 8 solo nella vetrina (cuculo 2, diavolo 3, ghepardo 1 e 3, granchio 3, lucciola 1, martin pescatore 1-2). Corretti tutti; adesso il forno si ferma se succede di nuovo (`check_knees`). Cinque avevano le pose da stesi da ritoccare (`tools/rig_knees.py`).
+- Trovato con la vetrina: formica 1 stirava troppo una zampa nel galoppo (dal quinto gruppo); corretta.
+- Due prove davano rosso senza che il gioco c'entrasse. Élite con le ossa: ogni tanto (una volta su tre, a caso) il domatore veniva battuto mentre si aspettava la lettura dello scheletro, e tutto il resto restava fermo; adesso lì non può perdere. Ossa in partita, lemure 3: la prova gli cambiava comportamento a metà di un balzo e lui restava in aria; adesso il balzo si annulla, come fa il gioco quando un mostro evolve.
+- Verificato: vetrina su tutti i 162; ossa in partita (tre stadi) e nel duello delle 12 linee toccate; élite delle stesse 12.
+- Giudizio di Davide, visti immagine e video (2026-12-30): "Bellissimi".
+
 ## 2026-12-30 — Il sesto gruppo di mostri è nel gioco (da giudicare giocando)
 
 - Cuculo (Boccucù, Scroccucù, Falcucù), martin pescatore (Aghetto, Tuffardo, Specchiardo), istrice (Arruffino, Spillone, Saettistrice) e lucciola (Lumicino, Lampetta, Malaluce): pagina approvata da Davide ("Sì fai tutto"). Otto firme e dodici passive; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 32, le mosse 169.
