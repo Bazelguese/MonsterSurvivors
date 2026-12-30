@@ -124,7 +124,10 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massimo: bones_tamer al domatore, poi uno a testa ai mostri più feriti (Bare Bones).
 ## BELL: la campana di chi la usa si sposta nel cerchio mirato con chi ha dentro, e chiude sotto di sé chi ci sta;
 ## il tempo ricomincia, e un élite lì sotto resta rallentato (In over Your Head).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL, BELL }
+## TIDE: gira la marea di chi la usa, larga quanto lei (Turn the Tide). SAND_LINE: una riga a terra che resta
+## duration secondi (A Line in the Sand). CIRCUIT: la perla fa il giro dei mostri (Come Full Circle). PEARL_TOSS: la
+## perla cade nel cerchio e tiene per aria chi c'è (Pearls Before Swine).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL, BELL, TIDE, SAND_LINE, CIRCUIT, PEARL_TOSS }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
@@ -1447,6 +1450,29 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var bell_wave: float = 0.0
 @export var bell_push: float = 0.0
 @export var bell_missing: float = 1.0
+## Turn the Tide: l'onda spinge via di knockback_distance, o raccoglie tutti a tanto da lei.
+@export var tide_heap: float = 0.0
+## Swallow Whole: quanto è più largo l'anello con la marea che scende, e quanta vita ridà a domatore e mostri con
+## quella che sale. Il morso cresce con chi raccoglie (crowd_growth); l'anello ci mette swallow_seconds a chiudersi.
+@export var tide_wide: float = 1.0
+@export var tide_heal: float = 0.0
+@export var swallow_seconds: float = 0.0
+## Castles in the Air: lancia il castello: dove cade ne resta in piedi il primo piano. Senza vale sand_missing.
+@export var throws_castle: bool = false
+@export var sand_missing: float = 1.0
+## Bite the Dust: per aria non fa atterrare chi la usa, e la fila può andare avanti di tante teste. Un élite resta
+## abbagliato dazzle_elite_seconds al più ogni dazzle_elite_every.
+@export var keeps_row: bool = false
+@export var row_more: int = 0
+@export var dazzle_elite_every: float = 0.0
+## By Leaps and Bounds: da dove cade la fila riparte, coi rimbalzi che aveva.
+@export var restarts_row: bool = false
+## Pearls Before Swine: quanti ne tiene per aria, e ogni quanti presi la perla si carica di uno.
+@export var hangs: int = 0
+@export var hangs_each: int = 0
+## Come Full Circle: quanto resta per aria chi è dentro la figura, e quante volte vale il suo danno la caduta.
+@export var slam_seconds: float = 0.0
+@export var slam_share: float = 1.0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 

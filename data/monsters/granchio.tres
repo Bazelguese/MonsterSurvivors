@@ -1,0 +1,218 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/granchio_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/granchio_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/granchio_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/duel_lines/granchio.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/granchio.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="move_boulder_toss"]
+[ext_resource type="Resource" path="res://data/moves/earth/mud_pack.tres" id="move_mud_pack"]
+[ext_resource type="Resource" path="res://data/moves/body/flurry.tres" id="move_flurry"]
+[ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="move_backlash"]
+[ext_resource type="Resource" path="res://data/moves/earth/rampart.tres" id="move_rampart"]
+[ext_resource type="Resource" path="res://data/moves/earth/ground_pound.tres" id="move_ground_pound"]
+[ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="move_rend"]
+[ext_resource type="Resource" path="res://data/moves/body/bodyguard.tres" id="move_bodyguard"]
+[ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="move_battering_ram"]
+[ext_resource type="Resource" path="res://data/moves/earth/crystal_shower.tres" id="move_crystal_shower"]
+[ext_resource type="Resource" path="res://data/moves/earth/upheaval.tres" id="move_upheaval"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/a_line_in_the_sand.tres" id="move_a_line_in_the_sand"]
+[ext_resource type="Resource" path="res://data/moves/signatures/castles_in_the_air.tres" id="move_castles_in_the_air"]
+[ext_resource type="Resource" path="res://data/passives/buon_materiale.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/materiale_di_recupero.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/il_ritratto.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_boulder_toss")
+planned_name = "Boulder Toss"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_mud_pack")
+planned_name = "Mud Pack"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_flurry")
+planned_name = "Flurry"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("row")
+move = ExtResource("move_backlash")
+planned_name = "Backlash"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_rampart")
+planned_name = "Rampart"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_ground_pound")
+planned_name = "Ground Pound"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_rend")
+planned_name = "Rend"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_bodyguard")
+planned_name = "Bodyguard"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_battering_ram")
+planned_name = "Battering Ram"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_crystal_shower")
+planned_name = "Crystal Shower"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_upheaval")
+planned_name = "Upheaval"
+goal = 64
+goal_count = 20
+goal_text = "castelli tirati"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Castello"
+unit = "piano"
+fill = 36
+maximums = PackedInt32Array(1, 2, 3)
+seconds_each = 6.0
+reach = 8.0
+radius = 1.2
+bumps_each = 12.0
+shot_seconds = 2.0
+weight_damage = 0.5
+wait_seconds = 6.0
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_a_line_in_the_sand")
+planned_name = "A Line in the Sand"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Sassotto"
+face_rect = Rect2(36, 66, 104, 110)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/granchio_1.tres"
+saddle_point = Vector2(0.64, 0.37)
+behavior = 0
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_shell")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Carapietra"
+face_rect = Rect2(50, 54, 90, 100)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.9
+rig = "res://data/rig/granchio_2.tres"
+saddle_point = Vector2(0.56, 0.31)
+behavior = 0
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_shell")])
+evolution = 2
+evolution_feat = 64
+evolution_count = 15
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_castles_in_the_air")
+planned_name = "Castles in the Air"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Falcimonte"
+face_rect = Rect2(46, 118, 90, 84)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.7
+rig = "res://data/rig/granchio_3.tres"
+saddle_point = Vector2(0.46, 0.28)
+behavior = 0
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_shell")])
+evolution = 2
+evolution_feat = 65
+evolution_count = 10
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Sassotto"
+role = "Costruisce un castello di sabbia dove ti fermi, e i nemici ci sbattono contro"
+pitch = "se resti nello stesso posto viene su un piano alla volta, e da ogni piano partono palline; se te ne vai, crolla."
+primary_type = ExtResource("type_0")
+zone = 0
+behavior = 0
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.55
+move_speed = 6.0
+base_attack_kind = 36
+base_damage = 8.0
+base_attack_interval = 1.6
+base_attack_range = 8.0
+base_attack_radius = 0.9
+base_attack_flight = 0.45
+guard_distance = 1.7
+power = 2
+attack_speed = 2
+cooldown = 3
+area = 3
+reach = 2
+movement = 1
+life = 4
+defense = 5
+magic_defense = 3
+growth_main_a = 7
+growth_main_b = 6
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

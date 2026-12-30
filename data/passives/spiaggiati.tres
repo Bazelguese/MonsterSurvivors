@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Spiaggiati"
+description = "Quando la marea finisce di scendere, chi è accanto a lei va a terra. Un élite perde una tacca."
+duel_text = "ogni volta che torna la bassa, il boss resta sbilanciato."
+effect = 146

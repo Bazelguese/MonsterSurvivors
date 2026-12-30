@@ -11,7 +11,7 @@ extends MixedMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const SECOND: Dictionary = {
-	"fire/backdraft": ["agnello", "clamidosauro", "falena", "fregata", "furetto_mascherato", "grillo", "pescepalla"], "water/flash_flood": ["axolotl", "canocchia", "elefante", "medusa_ciclope", "ragno", "rana", "squalo"], "earth/mud_pack": ["elefante", "formica", "lombrico", "talpa_geode"],
+	"fire/backdraft": ["agnello", "clamidosauro", "falena", "fregata", "furetto_mascherato", "grillo", "pescepalla"], "water/flash_flood": ["axolotl", "canocchia", "elefante", "medusa_ciclope", "ragno", "rana", "squalo"], "earth/mud_pack": ["elefante", "formica", "granchio", "lombrico", "talpa_geode"],
 	"nature/nectar_theft": ["bruco", "cactus", "cavalluccio", "diavolo", "formica", "lumaca_felce", "upupa"], "air/crosswind": ["calamaro", "colibri_vortice", "leone", "rana", "scoiattolo", "sfinge"], "lightning/jump_start": ["barracuda", "ghepardo", "lemure", "lombrico", "lucciola", "rana_pescatrice"],
 	"metal/shrapnel": ["bruco", "chitone", "istrice", "scorpione", "squalo", "tartaruga_cyborg", "vespa"], "corruption/scapegoat": ["coniglio", "cuculo", "falena", "lucciola", "planaria", "tasso_occhi"],
 }

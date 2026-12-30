@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/castles_in_the_air.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 1
+trains = 0
+display_name = "Castles in the Air"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 1
+attack_range = 14.0
+radius = 1.8
+damage = 15.0
+cooldown = 13.0
+unbalance_seconds = 5.0
+throws_castle = true
+sand_missing = 0.6
+gauge_spend = -1
+gauge_per_unit = true
+gauge_damage_bonus = 0.45
+gauge_area_bonus = 0.25
+gauge_text = "lancia il castello"
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

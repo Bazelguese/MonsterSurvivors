@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso), il nono (cactus, calamaro volante, rana pescatrice, chitone), il decimo (vespa, planaria, fregata, ragno palombaro). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso), il nono (cactus, calamaro volante, rana pescatrice, chitone), il decimo (vespa, planaria, fregata, ragno palombaro), l'undicesimo (megattera, granchio scultore, ratto canguro, serpente delle correnti). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -245,6 +245,29 @@ MOVES = {
         damage_class=PHYSICAL, shape=CIRCLE, attack_range=11.0, radius=2.2, damage=13.0, cooldown=14.0, dash_speed=26.0, leap_height=3.0,
         seeks_bell=True, bell_wave=4.5, bell_push=3.0, bell_missing=0.6, gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.08,
         gauge_text="rompe la campana", effect="LEAP_AND_BURN")),
+    "turn_the_tide": ("Turn the Tide", "water", "hook", dict(
+        shape=NO_AIM, radius=8.0, damage=3.0, cooldown=10.0, knockback_distance=5.0, tide_heap=1.6, slow_fraction=0.5, slow_seconds=2.5, effect="TIDE")),
+    "swallow_whole": ("Swallow Whole", "water", "closer", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=12.0, radius=2.6, damage=15.0, cooldown=14.0, dash_speed=24.0, crowd_growth=0.08, crowd_growth_max=1.0,
+        swallow_seconds=0.8, tide_wide=1.7, tide_heal=0.06, effect="BURROW")),
+    "a_line_in_the_sand": ("A Line in the Sand", "earth", "helper", dict(
+        shape=CIRCLE, attack_range=11.0, radius=4.5, damage=0.0, cooldown=11.0, duration=8.0, unbalance_seconds=4.0, slow_fraction=0.5, slow_seconds=3.0,
+        effect="SAND_LINE")),
+    "castles_in_the_air": ("Castles in the Air", "earth", "blaster", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=1.8, damage=15.0, cooldown=13.0, unbalance_seconds=5.0, throws_castle=True, sand_missing=0.6,
+        gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.45, gauge_area_bonus=0.25, gauge_text="lancia il castello", effect="DAMAGE")),
+    "bite_the_dust": ("Bite the Dust", "earth", "opener", dict(
+        shape=CONE, attack_range=6.5, angle_degrees=80.0, damage=3.0, cooldown=9.0, dazzle_seconds=3.0, dazzle_elite_seconds=1.0, dazzle_elite_every=15.0,
+        keeps_row=True, row_more=3, leaves_element_state=False, effect="DAMAGE")),
+    "by_leaps_and_bounds": ("By Leaps and Bounds", "earth", "snowball", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=15.0, radius=2.2, damage=12.0, cooldown=12.0, dash_speed=26.0, leap_height=5.0, keeps_row=True, restarts_row=True,
+        gauge_damage_bonus=2.0, gauge_text="non perde i rimbalzi", leaves_element_state=False, effect="LEAP_AND_BURN")),
+    "pearls_before_swine": ("Pearls Before Swine", "air", "pivot", dict(
+        shape=CIRCLE, attack_range=12.0, radius=3.0, damage=2.0, cooldown=12.0, duration=3.0, hangs=10, hangs_each=5, slow_fraction=0.5, slow_seconds=3.0,
+        leaves_element_state=False, effect="PEARL_TOSS")),
+    "come_full_circle": ("Come Full Circle", "air", "closer", dict(
+        shape=NO_AIM, radius=60.0, width=1.4, damage=7.0, cooldown=15.0, dash_speed=34.0, slam_seconds=1.0, slam_share=2.0,
+        gauge_spend=ALL, gauge_text="un giro per carica", leaves_element_state=False, effect="CIRCUIT")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -463,6 +486,26 @@ DUEL = {
                           (DEFENDS, "Mette il bersaglio sotto la campana: il colpo la attraversa piano, −45%.", [("CUT", dict(amount=0.45))])),
     "take_the_plunge": (HEAVY, CLOSE, "LEAP", "Si tuffa. Preparata, un colpo in più ogni 2 tacche. Poi la campana si rompe.",
                         "rallentato; la campana si rompe", dict(damage=15.0, notch_spend=ALL, notch_hits=True, notch_adds=True, notch_every=2), [], []),
+    "turn_the_tide": (MEDIUM, PREPARE, "PLACE", "La marea si gira di colpo, e il boss perde l'appoggio: spiazzato, e rallentato.",
+                      "la marea si gira; rallentato", dict(), [], [("STATE", dict(tick_state=SLOW)), ("SHOVE", dict())],
+                      (DEFENDS, "Alza l'acqua davanti a chi sta per essere colpito: −45%.", [("CUT", dict(amount=0.45))])),
+    "swallow_whole": (HEAVY, CLOSE, "LEAP", "Le bolle si chiudono, poi la bocca: due colpi. Con la bassa marea sono tre, con l'alta cura un po' la squadra.",
+                      "rallentato; bassa: tre colpi, alta: cura", dict(damage=11.0, hits=2), [], []),
+    "a_line_in_the_sand": (LIGHT, PREPARE, "PLACE", "Una riga davanti alla squadra: al primo attacco del turno dopo il boss la passa, si ferisce e perde una tacca di Squilibrio.",
+                           "{sting} al suo primo attacco, e una tacca", dict(), [], [("TRAP", dict(damage=10.0, turns=1, note="{sting} al suo primo attacco"))],
+                           (DEFENDS, "La traccia all'ultimo momento: il colpo si ferma a metà strada, −45%.", [("CUT", dict(amount=0.45))])),
+    "castles_in_the_air": (HEAVY, CLOSE, "SHOT", "Un mucchio di sabbia. Preparata, un colpo per ogni piano del castello, e li spende tutti. Il boss resta sbilanciato.",
+                           "sbilanciato; un colpo per piano", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
+    "bite_the_dust": (LIGHT, PREPARE, "ASSAULT", "Sabbia negli occhi: il boss è distratto, e il primo attacco del turno dopo è più debole. +1 rimbalzo.",
+                      "il prossimo attacco −{weaken}%; +1 rimbalzo", dict(damage=4.0), [], [("WEAKEN", dict(amount=0.35))],
+                      (DEFLECTS, "Gli scalcia la sabbia negli occhi mentre colpisce: −40%.", [("CUT", dict(amount=0.4))])),
+    "by_leaps_and_bounds": (HEAVY, CLOSE, "LEAP", "Un colpo solo, dal cielo. Preparata, ogni rimbalzo lo rende più forte. Poi torna a terra: li spende tutti.",
+                            "+{notch}% a rimbalzo", dict(damage=19.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "pearls_before_swine": (LIGHT, PREPARE, "SHOT", "Il boss guarda la perla: è distratto. +1 carica per ogni mostro che ha già agito.",
+                            "confuso; +1 carica a mostro", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],
+                            (DEFLECTS, "La perla passa davanti al boss mentre colpisce: il colpo va storto, −40%.", [("CUT", dict(amount=0.4))])),
+    "come_full_circle": (HEAVY, CLOSE, "SKY", "Un giro della perla. Preparata, uno per ogni carica, e le spende tutte.",
+                         "un colpo per carica; confuso", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
 }
 
 

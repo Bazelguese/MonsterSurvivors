@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/come_full_circle.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 9
+display_name = "Come Full Circle"
+type = ExtResource("2")
+move_kind = 1
+shape = 3
+radius = 60.0
+width = 1.4
+damage = 7.0
+cooldown = 15.0
+dash_speed = 34.0
+slam_seconds = 1.0
+slam_share = 2.0
+gauge_spend = -1
+gauge_text = "un giro per carica"
+leaves_element_state = false
+effect = 40
+duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sa di te"
+description = "La mossa di chi ha la perla lascia anche il segno di chi l'aveva prima."
+duel_text = "la prima mossa di ogni giro dopo un compagno lascia anche il suo segno, se il boss non ne ha."
+effect = 154

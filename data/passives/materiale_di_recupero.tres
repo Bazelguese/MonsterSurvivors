@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Materiale di recupero"
+description = "Ogni 8 nemici che cadono vicino al castello viene su un piano, senza aspettare."
+duel_text = "quando il boss va a terra, due piani in più."
+effect = 149
+count = 8
+radius = 6.0
+duel_count = 2

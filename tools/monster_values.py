@@ -73,6 +73,10 @@ VALUES = {
     "Planaria": ("LIFE", [45, 60, 40, 50, 45, 25, 30, 95, 40, 70]),
     "Fregata": ("REACH", [65, 75, 45, 50, 60, 60, 75, 30, 15, 25]),
     "Ragno palombaro": ("AREA", [50, 70, 30, 45, 80, 65, 15, 60, 50, 35]),
+    "Megattera": ("AREA", [55, 60, 25, 40, 90, 45, 20, 90, 35, 40]),
+    "Granchio scultore": ("DEFENSE", [50, 45, 30, 55, 50, 30, 15, 70, 100, 55]),
+    "Ratto canguro": ("ATTACK_SPEED", [70, 35, 80, 40, 35, 25, 90, 35, 45, 45]),
+    "Serpente delle correnti": ("COOLDOWN", [40, 70, 50, 75, 60, 50, 60, 40, 15, 40]),
 }
 
 # I mostri che sono nel gioco: il loro file in data/monsters.
@@ -125,11 +129,16 @@ IN_GAME = {
     "Planaria": "planaria",
     "Fregata": "fregata",
     "Ragno palombaro": "ragno",
+    "Megattera": "megattera",
+    "Granchio scultore": "granchio",
+    "Ratto canguro": "ratto_canguro",
+    "Serpente delle correnti": "serpente",
 }
 
 # Che statistica allena ogni mossa, per nome.
 TRAINS = {
     "POWER": [
+        "Swallow Whole", "Castles in the Air",
         "Straight to the Point", "Take the Plunge",
         "Chip off the Old Block", "Bigger Fish to Fry", "Get the Ball Rolling",
         "Punch-Drunk", "No Stone Unturned", "Heads or Tails",
@@ -140,6 +149,7 @@ TRAINS = {
         "Cutting Edge", "Nectar Theft", "Shrapnel",
     ],
     "AFFINITY": [
+        "Come Full Circle",
         "Cough It Up",
         "Hook, Line and Sinker", "Scratch the Surface",
         "Face the Music", "Burst Your Bubble", "Thorn in the Side",
@@ -149,15 +159,18 @@ TRAINS = {
         "Drifting Garden", "Clay Cast", "Lights Out", "All Wrapped Up",
     ],
     "ATTACK_SPEED": [
+        "Bite the Dust",
         "Flurry", "Crystal Shower", "Thorn Volley", "Needlestorm", "Second Wind", "Thunderhead",
         "Wing Frenzy", "Stormcatcher", "Last Laugh", "Buried Bolt", "Hair Trigger", "Spare Gill",
         "Pins and Needles", "Hot Pursuit",
     ],
     "COOLDOWN": [
+        "Pearls Before Swine",
         "Whiplash", "Flare", "Wind Shear", "Quick Charge", "Overclock", "Velvet Rub", "Hall of Mirrors",
         "Deep Breath", "Pass the Torch",
     ],
     "AREA": [
+        "Turn the Tide",
         "In over Your Head",
         "Family Ties", "Perfect Storm",
         "Tail Sweep", "Buca", "Lava Flow", "Wildfire", "Downpour", "Upheaval", "Bramble Patch", "Puffball",
@@ -172,6 +185,7 @@ TRAINS = {
         "Coil Shot", "Snout Shot",
     ],
     "MOVE_SPEED": [
+        "By Leaps and Bounds",
         "Daylight Robbery",
         "Fly-by-Night",
         "Ringside",
@@ -185,6 +199,7 @@ TRAINS = {
         "Shadow Brood", "Make a Wish", "Gill Tide", "Full Bloom", "Taproot", "Bloodletting",
     ],
     "DEFENSE": [
+        "A Line in the Sand",
         "Bodyguard", "Riparo", "Bubble Guard", "Sinkhole", "Rampart", "Flytrap", "Tripwire", "Ironclad",
         "Hedgehog", "Riposte", "Bear Trap", "Backlash", "Gatekeeper", "Hardheaded", "Puff Up", "Bare Bones",
     ],

@@ -95,7 +95,12 @@ const STAT_EFFECTS: PackedStringArray = [
 ## BONE: un osso cade dall'alto dopo base_attack_flight secondi, su un élite a portata o sul nemico più
 ## vicino al domatore, e prende chi sta entro base_attack_radius (gipeto, Osso in testa).
 ## THREAD: un filo di seta sul nemico più vicino, e resta attaccato (bruco, Filo di seta).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD, HEADER, JAB, KICK, SPINES, CHILD, CROSSING, WIRE, LICK, STAB, NUDGE, STOOP, NET }
+## FIN: un cono largo e corto che spinge i nemici o li tira, secondo la marea (megattera, Pinnata).
+## PELLET: una pallina di sabbia sul nemico più vicino al castello, o al domatore; prende chi sta entro
+## base_attack_radius (granchio, Pallina).
+## HOP: di testa in testa: il salto sul nemico più vicino, e da lì sul prossimo (ratto canguro).
+## COIL: un giro stretto attorno al domatore, largo base_attack_range, che prende tutti (serpente, Spira).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD, HEADER, JAB, KICK, SPINES, CHILD, CROSSING, WIRE, LICK, STAB, NUDGE, STOOP, NET, FIN, PELLET, HOP, COIL }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
