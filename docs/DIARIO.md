@@ -7681,6 +7681,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
 - Scelta di Claude: Eye of the Storm gira attorno al domatore, non alla rana, perché è lui che va protetto.
 - Corretto col giro di prove: il becco di Bone to Pick non si capiva (ora è una testa d'avvoltoio), la mira del ciclone prometteva meno nemici del vero, la coda del girino usciva dal riquadro nella prima schermata, frasi troppo lunghe nel bivacco e nella mossa da imparare.
+- Corretto un errore del sesto gruppo trovato adesso: in una raffica la mira di Lights Out contava i nemici attorno al domatore, il colpo parte dalla lucciola (16 promessi, a volte 5 presi).
 - La partita automatica scrive "RISERVE DELLE LINEE": quanti secondi ogni mostro passa a ogni livello della sua riserva. Calma ed equilibrio del duello misurati, in `docs/DESIGN.md`.
 - **Verificato**: 436 prove, poi rifatte quelle toccate dalle correzioni. Restano rosse le stesse del sesto gruppo, che lo erano già.
 - Da fare: la scheda dei frutti per i sedici mostri degli ultimi quattro gruppi; il giudizio di Davide giocando sui gruppi dal secondo al settimo.
