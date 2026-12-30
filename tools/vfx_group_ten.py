@@ -910,9 +910,9 @@ class SilkNet3D:
 class InOverYourHead(Effect):
     """In over Your Head: la campana cala dall'alto larga e tonda, si schiaccia a terra e una corona di spruzzi le salta tutto attorno; poi resta la campana vera."""
 
-    RADIUS = 2.2
-    SIZE = (128, 128)
-    ORIGIN = (64, 98)
+    RADIUS = 3.2
+    SIZE = (164, 150)
+    ORIGIN = (82, 104)
     SECONDS = 0.52
     PREVIEW = "water"
     LAND = 0.16
@@ -930,9 +930,9 @@ class InOverYourHead(Effect):
             k = clamp01(u / 0.26)
             frame.ring(0, 0, reach * (0.95 + 0.35 * ease_out(k)), 3.6 * (1.0 - k) + 0.7, 6, MAIN, 1.0 - k ** 2)
             up = math.sin(math.pi * clamp01(u / 0.3))
-            crown(frame, 0, 2, reach * (0.98 + 0.1 * k), 19 * up, 1.7, 9, 0.5, 1.0 - clamp01((u - 0.2) / 0.12))
+            crown(frame, 0, 2, reach * (0.98 + 0.1 * k), 14 * up, 1.4, 12, 0.5, 1.0 - clamp01((u - 0.2) / 0.12))
         # Appena tocca terra resta la campana vera, che la disegna chi segue i suoi conti: questa se ne va.
-        dome(frame, 0, y, reach * (0.95 + 0.3 * flat), 43 * (1.0 - flat), 1.0 - clamp01((u - 0.03) / 0.09), 0.25 * jolt, t, 0.3)
+        dome(frame, 0, y, reach * (0.95 + 0.3 * flat), 40 * (1.0 - flat), 1.0 - clamp01((u - 0.02) / 0.07), 0.25 * jolt, t, 0.3)
         if go < 1.0:
             for x in (-24, 0, 24):
                 capsule(frame, x, y - 60 + abs(x) * 0.6, x, y - 48 + abs(x) * 0.6, 1.1, 6)
