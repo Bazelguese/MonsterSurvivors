@@ -21,6 +21,7 @@ cooldown = 13.0
 dash_speed = 18.0
 roll_reach = 9.0
 gauge_per_unit = true
+gauge_spend = -1
 gauge_text = "spende tutta la limatura"
 effect = 36
 duel = ExtResource("duel_version")

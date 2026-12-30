@@ -222,7 +222,7 @@ MOVES = {
         effect="DAMAGE")),
     "get_the_ball_rolling": ("Get the Ball Rolling", "metal", "snowball", dict(
         damage_class=PHYSICAL, shape=LINE, attack_range=9.0, width=1.5, damage=15.0, cooldown=13.0, dash_speed=18.0, roll_reach=9.0, gauge_per_unit=True,
-        gauge_text="spende tutta la limatura", effect="ROLL")),
+        gauge_spend=ALL, gauge_text="spende tutta la limatura", effect="ROLL")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
