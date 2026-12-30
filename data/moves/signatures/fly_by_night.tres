@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/fly_by_night.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/opener.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/fly_by_night.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 34
 trains = 5
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Fly-by-Night"
 type = ExtResource("2")
 move_kind = 1

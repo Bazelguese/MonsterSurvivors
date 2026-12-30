@@ -1,7 +1,7 @@
 """I piccoli segni sopra ai mostri e ai nemici (SignView), in pixel art: il cerchietto del secondo occhio
 del cavalluccio, le corna cadute del cervo, una punta accesa, una scossa del pelo (due forme), l'impronta e la
 palla di fango dell'elefante, la preda della formica, cenere, fiore e favilla dell'upupa.
-Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png e bouts.png, poi si importa)"""
+Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png e kin.png, poi si importa)"""
 
 import math
 from pathlib import Path
@@ -9,8 +9,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from vfx_core import GREY, MAIN, Frame
+from vfx_core import GREY, MAIN, WARM, Frame
 from vfx_group_eight import blaze, boulder, bubble, burst_bubble, capsule, fang, flower, stroke, thorn
+from vfx_group_nine import bulb, facet, kid, star
 
 SIDE = 32
 PICTURES = {
@@ -592,9 +593,147 @@ def bout(name):
     return out
 
 
+# I segni del nono gruppo (KinView): figli del cactus, scie e vortici del calamaro volante, fili della rana
+# pescatrice, piastre e conca del chitone.
+KIN = ["kid", "kid_shut", "rooted", "shade", "streak", "ink", "ink_tip", "whirl_0", "whirl_1", "whirl_2", "cloud_0", "cloud_1", "wire", "bead", "bulb",
+       "spark", "spark_late", "plate", "plate_turned", "bare", "hollow", "dust"]
+KIN_TONES = {"kid": "nature", "rooted": "nature", "streak": "wind", "ink": "wind", "whirl": "wind", "cloud": "wind", "wire": "volt", "bead": "volt", "bulb": "volt", "spark": "volt",
+             "plate": "steel", "bare": "steel", "hollow": "soil", "dust": "soil"}
+TONES |= {"wind": ["10233c", "1b3a5e", "2f6190", "4c8fc0", "78bbe0", "a8dcf2", "d8f4fc", "ffffff"],
+          "volt": ["3a2606", "6b4a0c", "a87a14", "dba520", "f6cb3a", "ffe372", "fff4b4", "ffffff"],
+          "steel": ["14171f", "2a3040", "464f64", "68748c", "8f9bb2", "b6c1d2", "dde4ee", "ffffff"],
+          "soil": ["1c1712", "332a20", "4e4232", "6c5d46", "8d7d60", "b0a07e", "d0c4a2", "ece4cc"],
+          "dusk": ["12121c", "1c1c2a", "2a2a3c", "3d3d54", "565672", "7c7c98", "a8a8c0", "d8d8e8"]}
+
+
+def kin(name):
+    """Un segno da 32 pixel, col centro in mezzo (la conca e le scie sono viste da sopra)."""
+    f = Frame(SIDE, SIDE, (16, 16))
+    kind, _, step = name.partition("_")
+    if kind == "kid":
+        kid(f, 0, 0, 9.4, 0.12, 1.0, 0.56, 0.0, 1.0 if step else 0.0)
+    elif kind == "rooted":
+        # Piantato: si è allungato, ha fatto due braccia e un fiore in testa.
+        for grow, step_ in ((1.0, 0), (0.78, 3), (0.4, 5)):
+            capsule(f, -10.5, 0, -10.5, -4, 3.4 * grow, step_)
+            capsule(f, -10.5, 2, -4, 4, 3.0 * grow, step_)
+            capsule(f, 10.5, 3, 10.5, -1, 3.4 * grow, step_)
+            capsule(f, 10.5, 4, 4, 6, 3.0 * grow, step_)
+            capsule(f, 0, 9, 0, -3, 7.4 * grow, step_)
+        for x in (-3.4, 3.4):
+            capsule(f, x, 13, x, -8, 0.5, 1)
+        for x, y, a in ((-8, 9, 2.7), (8, 9, 0.4), (-7.6, -6, 3.6), (7.6, -7, -0.5), (-14, -5, 3.5), (14, -2, -0.4)):
+            fang(f, x + math.cos(a) * 4, y + math.sin(a) * 4, a, 6, 1.7, 1.0, 1, 0.0)
+        for side in (-1, 1):
+            f.disc(side * 2.9, 1.5, 2.1, 0)
+            f.disc(side * 2.9, 1.5, 1.3, 5, WARM)
+        flower(f, 0, -11, 4.6, 1.0)
+    elif kind == "shade":
+        f.disc(0, 0, 13, 0, MAIN, 1.0, 0.62)
+    elif kind == "streak":
+        # Una riga di vento vista da sopra: la testa tonda e chiara davanti, la coda che finisce in niente.
+        for n in range(27):
+            x = -15 + n
+            half = 3.6 * (n / 26) ** 1.1
+            capsule(f, x, 0, x, 0, half + 0.9, 2)
+        for wide, step_ in ((1.0, 5), (0.5, 7)):
+            for n in range(27):
+                capsule(f, -15 + n, 0, -15 + n, 0, 3.6 * wide * (n / 26) ** 1.1, step_)
+    elif kind == "ink":
+        # Un tratto della striscia: nero pieno, coi bordi che ondeggiano e si chiudono coi tratti vicini.
+        edge = 11.5 + 1.6 * np.sin((f.px + 16) * math.tau / 16)
+        f.fill(np.abs(f.py) <= edge + 1.4, 2)
+        f.fill(np.abs(f.py) <= edge, 0, GREY)
+        f.fill(np.abs(f.py + 4.5 - np.sin((f.px + 16) * math.tau / 32) * 2) <= 0.8, 1, GREY)
+        if step:
+            f.cover[f.px > 12 - 0.16 * f.py ** 2] = 0.0
+    elif kind == "whirl":
+        # Un giro del vortice visto un po' da sopra: l'arco davanti è chiaro, quello dietro scuro.
+        turn = math.tau * int(step) / 3
+        for front in (False, True):
+            for n in range(60):
+                a = turn + 4.9 * n / 59
+                if (math.sin(a) >= 0) != front:
+                    continue
+                fat = 0.6 + 2.0 * n / 59
+                capsule(f, math.cos(a) * 13, math.sin(a) * 5.2, math.cos(a) * 13, math.sin(a) * 5.2, fat + 0.9, 1)
+            for n in range(60):
+                a = turn + 4.9 * n / 59
+                if (math.sin(a) >= 0) != front:
+                    continue
+                fat = 0.6 + 2.0 * n / 59
+                capsule(f, math.cos(a) * 13, math.sin(a) * 5.2, math.cos(a) * 13, math.sin(a) * 5.2, fat, 5 if front else 3)
+                if front:
+                    capsule(f, math.cos(a) * 13, math.sin(a) * 5.2 - 0.5, math.cos(a) * 13, math.sin(a) * 5.2 - 0.5, fat * 0.4, 7)
+    elif kind == "cloud":
+        lumps = ((-8, 3, 6.5), (0, -1, 8.5), (8, 3, 6.5), (3, 4, 7)) if step == "0" else ((-7, 1, 7.5), (2, -2, 8), (9, 4, 5.5), (-1, 5, 6))
+        for grow, step_, lift in ((1.6, 0, 0), (0.0, 1, 0), (-1.8, 3, -1.6), (-4.4, 4, -3.0)):
+            for x, y, r in lumps:
+                if r + grow > 1.5:
+                    f.disc(x, y + lift, r + grow, step_, GREY)
+        f.cover[f.py > 9.5] = 0.0
+    elif kind == "wire":
+        # Un tratto di filo: il contorno scuro e l'anima chiara; in altezza ne riempie un quarto.
+        for half, step_ in ((4.2, 1), (2.6, 4), (1.2, 7)):
+            f.fill(np.abs(f.py) <= half, step_)
+    elif kind == "bead":
+        f.disc(0, 0, 9, 3), f.disc(0, 0, 6.5, 5), f.disc(0, 0, 4, 7)
+        for a in range(4):
+            capsule(f, 0, 0, math.cos(a * 1.571) * 14, math.sin(a * 1.571) * 14, 0.8, 7)
+    elif kind == "bulb":
+        # L'esca: la goccia di luce appesa al suo gambo.
+        capsule(f, 0, -16, 0, -8, 2.6, 0, GREY)
+        capsule(f, 0, -16, 0, -8, 1.4, 3, GREY)
+        f.disc(0, 3, 12.0, 1), f.disc(0, 3, 10.8, 4), f.disc(-0.6, 2.4, 8.6, 5), f.disc(-1.4, 1.4, 5.4, 7)
+    elif kind == "spark":
+        reach = (15, 9) if not step else (12, 3)
+        for wide, step_ in ((1.9, 3), (1.1, 7)) if not step else ((1.4, 3), (0.7, 5)):
+            for n in range(8):
+                a = math.tau * n / 8 + 0.2
+                near = 0 if not step else 7
+                bend = 0.35 if n % 2 else -0.35
+                far = reach[0] if n % 2 else reach[0] * 0.72
+                mid = (math.cos(a + bend) * (near + far) * 0.5, math.sin(a + bend) * (near + far) * 0.5)
+                capsule(f, math.cos(a) * near, math.sin(a) * near, *mid, wide, step_)
+                capsule(f, *mid, math.cos(a) * far, math.sin(a) * far, wide * 0.8, step_)
+        if not step:
+            f.disc(0, 0, 4.5, 7)
+    elif kind == "plate":
+        # Una piastra: curva di sopra, a punta di sotto.
+        body = [(-11, -6), (-5, -11), (5, -11), (11, -6), (9, 4), (0, 13), (-9, 4)] if not step else [(-13, -2), (-4, -7), (8, -6), (13, 1), (3, 6), (-8, 6)]
+        facet(f, [(x * 1.16, y * 1.16) for x, y in body], 0)
+        facet(f, body, 4)
+        half = [body[0], body[1], body[2], (0, 0)] if not step else [body[0], body[1], body[2], (0, -1)]
+        facet(f, half, 6)
+        capsule(f, *body[1], *body[2], 0.6, 7)
+    elif kind == "bare":
+        # Dov'era la corazza: quattro righe raschiate a vivo.
+        for n, x in enumerate((-9, -3, 3, 9)):
+            tall = 11 if n in (1, 2) else 8
+            points = [(x + 3.0 - 6.0 * u + 0.8 * math.sin(u * 9), -tall + 2 * tall * u) for u in np.linspace(0.0, 1.0, 9)]
+            stroke(f, points, 2.4, ((1.0, 0),), 1.0, 0.3)
+            stroke(f, points, 1.4, ((1.0, 7),), 1.0, 0.3)
+    elif kind == "hollow":
+        # La conca: l'orlo di terra rialzato, chiaro verso chi guarda, e il fondo scuro con le righe della lima.
+        d = np.hypot(f.px / 15.5, f.py / 11.5)
+        f.fill(d <= 1.0, 4), f.fill((d <= 1.0) & (f.py > 2), 6), f.fill(d <= 0.84, 0), f.fill((d <= 0.78) & (f.py > -2), 1), f.fill((d <= 0.62) & (f.py > 1), 2)
+        for x in (-6, -2, 2, 6):
+            capsule(f, x, -4, x + 1, 5, 0.5, 3)
+    elif kind == "dust":
+        for x, y, r in ((-6, 3, 6), (3, 0, 8), (9, 5, 4.5)):
+            f.disc(x, y, r + 1, 3)
+        for x, y, r in ((-6, 3, 6), (3, 0, 8), (9, 5, 4.5)):
+            f.disc(x, y, r - 0.6, 5), f.disc(x - 1.5, y - 1.5, r * 0.5, 6)
+    ramps = np.array([[[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES[ramp]] for ramp in (KIN_TONES.get(kind, "nature"), "pale" if kind in ("kid", "rooted") else "dusk", "fire")])
+    out = np.zeros((SIDE, SIDE, 4), np.uint8)
+    out[..., :3] = ramps[f.ramp, f.step]
+    out[..., 3] = np.where(f.cover > 0.5, 255, 0)
+    return out
+
+
 RIG = Path(__file__).resolve().parent.parent / "art/rig"
 for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS]),
-                    ("bouts", [bout(n) for n in BOUTS])):
+                    ("bouts", [bout(n) for n in BOUTS]), ("kin", [kin(n) for n in KIN])):
     sheet = np.concatenate(tiles, 1)
     Image.fromarray(sheet).save(RIG / f"{name}.png")
     print(f"scritto art/rig/{name}.png", sheet.shape)

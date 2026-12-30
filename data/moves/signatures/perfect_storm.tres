@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/perfect_storm.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/harvest.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/perfect_storm.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 3
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Perfect Storm"
 type = ExtResource("2")
 move_kind = 1
