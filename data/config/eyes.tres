@@ -857,7 +857,7 @@ eyes = PackedVector3Array(0.275, 0.395, 0.045, 0.137, 0.422, 0.026)
 [sub_resource type="Resource" id="e_vespa_3"]
 script = ExtResource("2")
 sprite = ExtResource("s_vespa_3")
-eyes = PackedVector3Array(0.344, 0.43, 0.022)
+eyes = PackedVector3Array(0.344, 0.43, 0.022, 0.281, 0.437, 0.012)
 
 [sub_resource type="Resource" id="e_planaria_1"]
 script = ExtResource("2")

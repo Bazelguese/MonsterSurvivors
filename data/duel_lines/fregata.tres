@@ -7,5 +7,7 @@
 script = ExtResource("1")
 display_name = "stati in gola"
 one_name = "stato in gola"
+gain_states_most = 2
+gain_state_ended = 1
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()

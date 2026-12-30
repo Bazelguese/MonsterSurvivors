@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/lead_by_the_nose3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.8
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 1.125, 0, 0, 1.125, 0, 0, 1.125, 0, 0, 1.125, 0, 0, 1.125, 0, 0, 1.125, 0, 0, 1.125, 0)
+velocities = PackedVector3Array(-3.472, 1.683, -1.281, 2.044, 3.873, 0.02883, 2.123, 0.8527, 0.7069, 1.293, 2.326, 0.7957, 1.471, 1.238, -4.441, -2.09, 2.673, 0.5902, -2.143, 0.2397, 4.15)
+lives = PackedFloat32Array(0.2668, 0.2162, 0.2672, 0.2694, 0.244, 0.2785, 0.1916)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)

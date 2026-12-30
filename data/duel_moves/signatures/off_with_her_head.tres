@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/off_with_her_head_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [resource]
@@ -12,8 +13,14 @@ role = 2
 opening = ExtResource("opening")
 act = 3
 text = "Paga un terzo della vita che ha, e tre teste mordono: più ne paga, più fanno male. Riprende tutte le tacche."
-note = "costa vita; tutte le tacche"
-damage = 12.0
+note = "poi ha di nuovo 5 pezzi"
+damage = 16.0
 hits = 3
 refills = true
+life_paid = 0.34
+life_bonus = 1.5
+leaves_state = false
 attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.2, 0.4)

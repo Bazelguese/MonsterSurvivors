@@ -517,6 +517,11 @@ func outcome_parts(row: int) -> Array[Array]:
 		out.append(["nessun danno", GAIN_COLOR])
 	if end.rescuer >= 0:
 		out.append(["%s torna piccola: niente KO" % fighter_name(end.rescuer), SOAK_COLOR])
+	for who: int in end.shed:
+		if not end.falls.has(who):
+			out.append(["%s resta in piedi" % target_name(who), SOAK_COLOR])
+	if end.regrows >= 0:
+		out.append(["%s si rialza a fine turno" % fighter_name(end.regrows), SOAK_COLOR])
 	if end.stands:
 		out.append(["ultima salvezza: resta con 1", SOAK_COLOR])
 	if end.shields.size() > 1:

@@ -20,7 +20,7 @@ FLOATS = True
 TEAL, DEEP, SHINE, NIGHT = (47, 100, 135), (33, 78, 106), (150, 200, 238), (28, 26, 40)
 WING, RIM, ROOT = (217, 199, 247), (80, 95, 165), (72, 78, 140)
 PLUM, MAUVE = (66, 62, 96), (124, 128, 186)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 LEGS = []
 
 EYE = [(79.6, 117), (79.6, 113), (84, 108.4), (90, 103.4), (96.6, 103), (96.6, 110), (93, 115), (87, 117.6)]

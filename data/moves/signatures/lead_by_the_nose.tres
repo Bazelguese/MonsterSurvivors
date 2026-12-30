@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/lead_by_the_nose.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/lead_by_the_nose.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 2
 trains = 4
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Lead by the Nose"
 type = ExtResource("2")
 move_kind = 1

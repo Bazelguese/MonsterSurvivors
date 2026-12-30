@@ -128,7 +128,7 @@ func _test_elite() -> void:
 		await _launch(SELF, FIRST, from, from + Vector2(13.0, 0.0))
 		await _frames(2)
 		if n == 0:
-			_check(_has(elite, Horde.STATUS_STUN) and _squad._props.robbed.size() == 1, "a un élite che carica ruba il colpo", _horde._status[elite])
+			_check(_has(elite, Horde.STATUS_STUN) and _squad._bell_view != null and _squad._bell_view.loot_shown() == 1, "a un élite che carica ruba il colpo", _horde._status[elite])
 		else:
 			_check(not _has(elite, Horde.STATUS_STUN), "una volta ogni venti secondi", _horde._pouch._rob_rest)
 		await _clear()

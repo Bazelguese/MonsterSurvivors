@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/cough_it_up.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/cough_it_up.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 3
 trains = 9
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Cough It Up"
 type = ExtResource("2")
 move_kind = 1

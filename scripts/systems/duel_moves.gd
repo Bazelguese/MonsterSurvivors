@@ -112,6 +112,9 @@ class Launch:
 	## Quanto fanno in più il primo colpo (hanno già agito due elementi) e l'ultimo (il boss aveva lo stato).
 	var first_more: float = 0.0
 	var last_more: float = 0.0
+	## La vita che paga chi la lancia, e quanto fa in più per quella.
+	var price: int = 0
+	var life_more: float = 0.0
 	## La breccia di un compagno: il colpo vale come su una debolezza.
 	var breach: bool = false
 	## Gli effetti che ci sono: quelli con una condizione solo se era vera al lancio.
@@ -323,6 +326,8 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.wet = duel._wiles.is_wet()
 	launch.first_more = duel._kin.first_more(data, launch.opened or not waits_companion(data))
 	launch.last_more = duel._kin.last_more(data, launch.opened or not waits_companion(data))
+	launch.price = duel._troupe.price_of(fighter, data) if not duel._stats.is_second_time() else 0
+	launch.life_more = duel._troupe.price_worth(fighter, data)
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
 	launch.big_game = launch.spent > 0 and duel._passives.is_big_game(fighter, data)
@@ -363,7 +368,9 @@ func notches_spent(fighter: int, data: DuelMoveData, opened: bool) -> int:
 		return ceili(lines.value(fighter) * (1.0 if lines.is_over(fighter) else lines.line(fighter).spending_share)) if _spends_by_element(fighter, data) else 0
 	if duel._passives.is_big_game(fighter, data):
 		return maxi(duel._passives.of(fighter).duel_count, lines.value(fighter))
-	return lines.value(fighter) if data.notch_spend < 0 else mini(data.notch_spend, lines.value(fighter))
+	# Compresa quella che un compagno gli sta per passare.
+	var held: int = lines.value(fighter) + (duel._troupe.handed(fighter) if duel._actor == fighter else 0)
+	return held if data.notch_spend < 0 else mini(data.notch_spend, held)
 
 
 # Una mossa qualunque dell'elemento che spende le tacche di chi la usa (squalo: il Metallo).
@@ -715,6 +722,9 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		cast.hits = maxi(flowers, 1) if launch.opened else 1
 		parts.append("%s %s" % ["mordono in" if launch.opened and flowers > 1 else "morde", str(flowers) if launch.opened and flowers > 1 else "uno solo"])
 	multiplier *= (1.0 + _notch_worth(fighter, data) * launch.spent) * launch.swing
+	multiplier *= 1.0 + launch.life_more
+	if launch.price > 0:
+		parts.append("paga %d vita%s" % [launch.price, ": %s" % ClassData.percent(launch.life_more) if launch.life_more > 0.0 else ""])
 	var banks: float = duel._bouts.bank_times(fighter, _move_at(fighter, choice))
 	if banks > 1.0:
 		multiplier *= banks
@@ -786,6 +796,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		parts.append_array(duel._wiles.extras(fighter, element))
 		parts.append_array(duel._bouts.extras(fighter, element))
 		parts.append_array(duel._kin.extras(fighter))
+		parts.append_array(duel._troupe.extras(fighter))
 	if launch.honed:
 		parts.append("affilato: la resistenza non conta")
 	if launch.torch != null:
@@ -852,12 +863,15 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 		"corrupt": roundi((duel.config.corrupted_taken_multiplier - 1.0) * affinity * 100.0),
 		"times": DuelStats.lasting(data.state_amount, affinity, longest),
 		"burning": _state_amount(data, 0),
+		"robbed": states.distinct(),
 	}
 	var spent: int = notches_spent(fighter, data, is_opened(fighter, data))
 	for effect: DuelMoveEffect in data.effects:
 		if not _reaches_stage(effect, fighter):
 			continue
 		match effect.kind:
+			Kind.REGAIN:
+				out["regain"] = DuelStates.NAMES.get(duel._troupe.last_lost(), "niente")
 			Kind.HEAL:
 				out["heal"] = roundi(minf(heal_share(effect, fighter, spent) * affinity * heal, 1.0) * 100.0)
 			Kind.RALLY:
@@ -1182,6 +1196,8 @@ func run(fighter: int, choice: int, target: int) -> void:
 		_tell_preparations()
 	var launch: Launch = launch_now(fighter, data)
 	duel._interlocks.start(launch.locks)
+	if launch.price > 0:
+		duel.pay_fighter_life(fighter, launch.price)
 	var before: Array[Placed] = placed.duplicate()
 	if launch.cheer > 0.0:
 		_spend_cheer(fighter)
@@ -1380,6 +1396,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 			duel._bouts.move_struck(fighter, element, cast.damage)
 		if not duel.is_over():
 			duel._kin.struck(fighter, true, cast.damage)
+		if not duel.is_over():
+			duel._troupe.struck(fighter, cast.damage)
 	if duel.is_over():
 		return
 	if cast.push > 0 and matchup >= 0:
@@ -1584,7 +1602,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 		Kind.CHEER:
 			if target > 0:
 				set_cheer(target - 1, effect.amount * power)
-				_more_cheers[target - 1] = _more_moves(launch)
+				_more_cheers[target - 1] = _more_moves(launch) + duel._troupe.remembers(target)
 		Kind.SHOVE:
 			_shove(fighter, maxi(effect.count, 1))
 		Kind.KEEP_NOTCHES:
@@ -1601,7 +1619,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			# Senza un compagno in piedi il colpo parte lo stesso, e nessuno si affila.
 			if target > 0:
 				set_honed(target - 1, true)
-				honed[target - 1] = 1 + _more_moves(launch)
+				honed[target - 1] = 1 + _more_moves(launch) + duel._troupe.remembers(target)
 		Kind.GIVE_ACTION:
 			if _was_down and not action_given and duel.config.counts_actions():
 				action_given = true
@@ -1661,6 +1679,18 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			duel.heal_target(target, minf(heal_share(effect, fighter, launch.spent) * power * launch.heal, 1.0), effect.revives, fighter)
 		Kind.SNAG:
 			duel._kin.set_snag(_place(effect, fighter, choice))
+		Kind.LEAD:
+			duel._troupe.lead()
+		Kind.TIE:
+			duel._troupe.tie(effect.amount, duel._setup.fighters[fighter], duel._setup.fighters[fighter].moves[choice - 1])
+		Kind.REGAIN:
+			var lost: int = duel._troupe.last_lost()
+			if lost != 0:
+				states.apply(lost, 1, false, 0, 0.0, power)
+				if _deep(launch, lost):
+					states.deepen(lost)
+				duel._passives.left_by(fighter, lost)
+				duel._emit_states()
 		Kind.CAST:
 			for left: int in duel._passives.casts(fighter, effect):
 				states.apply(left, effect.tick_amount, false, 0, 0.0, power)
@@ -1677,6 +1707,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			var guard: Placed = _place(effect, fighter, choice)
 			guard.turns += effect.per_notch * launch.spent
 			guard.count = -1 if effect.on_tamer else target - 1
+			if not effect.one_attack:
+				guard.turns += duel._troupe.remembers(guard.count + 1)
 			placed.append(guard)
 		Kind.REWIND:
 			duel.rewind_life(launch.heal)
@@ -2592,6 +2624,7 @@ func waiting() -> PackedStringArray:
 	out.append_array(duel._wiles.waiting())
 	out.append_array(duel._bouts.waiting())
 	out.append_array(duel._kin.waiting())
+	out.append_array(duel._troupe.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

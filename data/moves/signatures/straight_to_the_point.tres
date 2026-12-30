@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/straight_to_the_point.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/blaster.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/straight_to_the_point.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 33
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Straight to the Point"
 type = ExtResource("2")
 move_kind = 1

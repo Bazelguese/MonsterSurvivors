@@ -5,17 +5,18 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/daylight_robbery_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 33
-amount = 0.35
+amount = 0.5
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
 kind = 0
-amount = 0.35
+amount = 0.55
 
 [sub_resource type="Resource" id="iv_part_2"]
 script = ExtResource("iv_p")
@@ -25,7 +26,7 @@ count = 1
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 2
-text = "Gli ruba un po' di forza mentre colpisce: −35%. +1 tacca."
+text = "Gli ruba un po' di forza mentre colpisce: −55%. +1 tacca."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
@@ -35,7 +36,11 @@ role = 0
 opening = ExtResource("opening")
 act = 1
 text = "Gli porta via qualcosa da sotto il naso: il primo attacco del turno dopo è più debole. Una tacca per ogni stato che ha."
-note = "il prossimo attacco −{weaken}%"
-damage = 5.0
+note = "il prossimo attacco −{weaken}%; stati rubati: {robbed}"
+damage = 10.0
+robs_states = true
+leaves_state = false
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3
