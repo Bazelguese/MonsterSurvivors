@@ -4,7 +4,7 @@
 
 ## Il piano in una pagina
 
-I ventotto mostri sono tutti nel gioco
+I ventotto mostri sono tutti nel gioco, e quattro degli altri diciotto
 
 28 mostri fatti entrare nel gioco, quattro alla volta. Dal 30 dicembre ci sono tutti.
 
@@ -41,7 +41,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
 - Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto, il quinto e il sesto sono fatti, e dal 30 dicembre anche il settimo, l’ultimo dei 28.
-- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro sono in una pagina da leggere.
+- Poi ce ne sono altri 18, che hai disegnato dopo questo piano. I primi quattro, Grillo lottatore, Canocchia, Casuario e Diavolo spinoso, sono nel gioco dal 30 dicembre: stanno in l’ottavo gruppo. Ne restano 14.
 
 ### Le regole che valgono per tutti
 
@@ -2218,11 +2218,11 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 ## L’ottavo gruppo
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco dal 30 dicembre, nell’orda e nel duello
 
 Grillo lottatore, canocchia, casuario e diavolo spinoso: chi sono, cosa fanno, le firme e le passive.
 
-Questi quattro sono fra i 18 mostri che hai disegnato e che nel gioco non ci sono ancora. A differenza dei 28 di prima non avevano nemmeno una scheda: qui è tutto nuovo, ed è tutto da decidere. I numeri sono un punto di partenza.
+Questi quattro sono i primi dei 18 mostri che hai disegnato dopo i 28 del piano. Non avevano una scheda: qui c’è tutto, com’è adesso nel gioco. I numeri sono un punto di partenza.
 
 Hanno un elemento solo, per tutta la vita, come avevi scelto disegnandoli. Sono il secondo mostro puro di Fuoco, Acqua, Terra e Natura.
 
@@ -2250,7 +2250,7 @@ Sceglie un rivale, il nemico più grosso che ha vicino, e attacca solo quello. Q
 | Quante vittorie tiene | 5. Fra un incontro e l’altro passano almeno 5 secondi |
 | Quando perde | Se il rivale è ancora in piedi dopo 12 secondi, la serie scende di 2. Se va a terra lui, si azzera |
 | Gli élite | L’incontro dura fino a 30 secondi, e vale 2 vittorie |
-| Cosa danno da sole | Ogni vittoria lo fa attaccare un po’ più in fretta |
+| Cosa danno da sole | Ogni vittoria lo fa attaccare il 6% più in fretta |
 | Come la vedi | Dalle fiamme sulle ginocchia: a ogni vittoria sono più alte |
 | Nel duello | 5 tacche, e comincia con una. Ne prende una quando il boss attacca lui e lui resta in piedi, e una quando il boss va a terra |
 
@@ -2277,8 +2277,8 @@ Dallo stadio 3. Colpo e Disturbo. Chiude: vuole il boss spiazzato. Apre le ali e
 
 | | |
 | --- | --- |
-| Nell’orda | Un’onda di fuoco esce dalle ali, larga, davanti a lui. Ferisce e fa bruciare. Ogni vittoria la rende più forte del 25%. Chi resta con poca vita scappa via. La serie non si consuma |
-| Nel duello | Un colpo, più uno per ogni vittoria. Il boss brucia. La serie resta |
+| Nell’orda | Un’onda di fuoco esce dalle ali, larga, davanti a lui. Ferisce e fa bruciare. Ogni vittoria la rende più forte del 25%. Chi resta sotto un terzo circa della vita scappa per 2 secondi e mezzo. La serie non si consuma |
+| Nel duello | Un’onda. Se un compagno ha preparato, una in più per ogni vittoria. Il boss brucia. La serie resta |
 | In difesa | Non si usa |
 | Con chi | Con Fan the Flames di un altro, che fa crescere tutto quel fuoco |
 
@@ -2324,7 +2324,7 @@ Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 75 | 40 | 55 | 40 | 50 | 20 | 75 | 60 | 50 | 35 |
 
-Indole: Velocità di movimento. Cresce sempre, qualunque mossa porti.
+Indole: Velocità di movimento (va addosso al rivale). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2348,7 +2348,7 @@ Il suo pugno è così svelto che l’acqua si apre in una bolla. La bolla resta 
 | Il colore | All’inizio la bolla è d’Acqua. Se quel nemico prende la mossa di un compagno, la bolla diventa del suo elemento, e scoppiando fa male con quello |
 | Chi sta accanto | Si ferisce anche lui, e prende il segno di quel colore |
 | Come lo vedi | Le bolle cambiano colore addosso ai nemici |
-| Nel duello | 5 tacche, e sono le bolle attaccate al boss. Ne mette una a ogni sua azione. A fine giro ne scoppia una da sola |
+| Nel duello | 5 tacche, e sono le bolle attaccate al boss. Ne mette una a ogni sua azione. Quando comincia il turno del boss ne scoppia una, la più vecchia |
 
 #### Attacco base: Gancio
 
@@ -2364,7 +2364,7 @@ Dall’inizio. Colpo e Disturbo. Prepara: boss logorato. Un pugno solo, in piena
 | --- | --- |
 | Nell’orda | Ferisce un nemico, lo rallenta e gli lascia 3 bolle. Per 4 secondi barcolla nella folla, e chi urta prende una bolla anche lui. Un élite rallenta e basta |
 | Nel duello | Un colpo. Il boss è rallentato e prende 2 bolle in più |
-| In difesa | Va incontro al colpo col suo: toglie danno, e lascia una bolla al boss |
+| In difesa | Va incontro al colpo col suo: toglie il 35% del danno, e lascia una bolla al boss |
 | Con chi | Subito dopo usa la mossa di un compagno su quel gruppo: le bolle prendono il suo colore |
 
 ##### Burst Your Bubble (Fine dell’illusione)
@@ -2373,8 +2373,8 @@ Dallo stadio 3. Colpo. Chiude: vuole il boss distratto. Apre il ventaglio, batte
 
 | | |
 | --- | --- |
-| Nell’orda | Scoppiano tutte quelle in campo, dovunque siano. Ognuna ferisce il suo nemico e chi ha accanto, col colore che ha in quel momento. Sullo stesso nemico, dalla seconda in poi vale metà |
-| Nel duello | Un colpo per bolla, ognuno col suo colore. Le bolle finiscono |
+| Nell’orda | Scoppiano tutte quelle in campo, dovunque siano. Se non ce ne sono, non si può lanciare. Ognuna ferisce il suo nemico e chi ha accanto, col colore che ha in quel momento. Sullo stesso nemico, dalla seconda in poi vale metà |
+| Nel duello | Un colpo col colore di una bolla. Se un compagno ha preparato scoppiano tutte, un colpo l’una, e finiscono |
 | In difesa | Non si usa |
 | Con chi | Prima due compagni di elementi diversi su due gruppi diversi: ogni gruppo scoppia con il suo |
 
@@ -2420,7 +2420,7 @@ Il pugno più svelto, e bolle che valgono. Il prezzo: corta e lenta di gambe.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 65 | 70 | 75 | 45 | 40 | 15 | 30 | 55 | 65 | 40 |
 
-Indole: Velocità d’attacco. Cresce sempre, qualunque mossa porti.
+Indole: Velocità d’attacco (un pugno dietro l’altro). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2460,7 +2460,7 @@ Dall’inizio. Campo e Disturbo. Prepara: boss spiazzato. Abbassa la testa e ara
 | --- | --- |
 | Nell’orda | Chi sta sul solco viene buttato di lato e resta sbilanciato: la prossima mossa lo stende. Dietro restano 3 sassi in fila |
 | Nel duello | Il boss perde l’appoggio. Il casuario prende 2 tacche |
-| In difesa | Alza i sassi davanti a chi sta per essere colpito: tolgono danno. Ne prende una sola |
+| In difesa | Alza i sassi davanti a chi sta per essere colpito: tolgono il 45% del danno. Prende una tacca sola |
 | Con chi | Mette sassi dove li vuoi tu. Poi basta un calcio, suo o di chi spinge |
 
 ##### No Stone Unturned (Non lasciare pietra su pietra)
@@ -2470,7 +2470,7 @@ Dallo stadio 3. Colpo. Chiude: vuole il boss logorato. Gira su se stesso, e la m
 | | |
 | --- | --- |
 | Nell’orda | Ogni sasso in campo parte verso il punto che scegli, da dovunque sia, e ferisce chi trova sulla strada. Lo stesso nemico dal secondo sasso in poi prende metà. Chi è sbilanciato va a terra. I sassi restano lì, in un mucchio |
-| Nel duello | Un colpo per tacca, e le spende tutte |
+| Nel duello | Un sasso. Se un compagno ha preparato, uno per tacca, e le spende tutte. Il boss resta sbilanciato |
 | In difesa | Non si usa |
 | Con chi | Conviene averli sparsi attorno al gruppo: arrivano da ogni lato |
 
@@ -2516,7 +2516,7 @@ Colpisce lontano e forte. Il prezzo: lascia poco, e teme gli elementi.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 70 | 35 | 45 | 45 | 45 | 75 | 60 | 60 | 45 | 20 |
 
-Indole: Portata. Cresce sempre, qualunque mossa porti.
+Indole: Portata (i sassi calciati lontano). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2555,9 +2555,9 @@ Dall’inizio. Disturbo. Prepara: boss logorato. Pianta una spina in un nemico. 
 
 | | |
 | --- | --- |
-| Nell’orda | Per 10 secondi quel nemico si ferisce a ogni attacco, e resta indebolito. Quando cade, la spina passa al più grosso vicino. Vale anche per gli élite |
+| Nell’orda | Per 10 secondi quel nemico si ferisce a ogni attacco, e ogni volta resta indebolito per 3 secondi. Quando cade, la spina passa al più grosso vicino. Vale anche per gli élite |
 | Nel duello | Per 2 giri, a ogni attacco il boss si ferisce, anche se colpisce la testa finta. Resta indebolito |
-| In difesa | La pianta mentre arriva il colpo: quello stesso attacco è più debole e fa già male a chi lo dà |
+| In difesa | La pianta mentre arriva il colpo: quello stesso attacco è più debole del 30%, e fa già male a chi lo dà |
 | Con chi | È fatta per chi si fa attaccare: Tartaruga, o il grillo con Ringside |
 
 ##### Heads or Tails (Testa o croce)
@@ -2567,7 +2567,7 @@ Dallo stadio 3. Movimento e Colpo. Chiude: vuole il boss distratto. Prima offre 
 | | |
 | --- | --- |
 | Nell’orda | Il fiore si apre: per 2 secondi i nemici attorno a te corrono tutti lì. Poi fa una capriola e la coda piena di spine gli cala addosso. Più morsi ha già preso la testa finta, più fa male: fino al doppio. Alla fine la testa torna intera |
-| Nel duello | Due colpi. Per ogni tacca che gli manca il secondo è più forte. Poi le riprende tutte |
+| Nel duello | Due colpi. Se un compagno ha preparato, il secondo è più forte del 20% per ogni tacca che manca. Il boss resta indebolito, e le tacche tornano tutte |
 | In difesa | Non si usa |
 | Con chi | Aspetta che la testa sia quasi finita. È quando ti protegge di meno, e quando colpisce di più |
 
@@ -2613,7 +2613,7 @@ Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
 
-Indole: Difesa magica. Cresce sempre, qualunque mossa porti.
+Indole: Difesa magica (la testa finta che regge tutto). Cresce sempre, qualunque mossa porti.
 
 #### Quando evolve
 
@@ -2642,6 +2642,19 @@ Quelle comuni le hanno come tutti. Le altre le ho scelte guardando i disegni e i
 | Casuario e Elefante d’argilla | Tutti e due lasciano cose a terra. Le impronte stanno ferme. I sassi viaggiano, e ogni calcio li sposta |
 | Diavolo e Tartaruga, Cuculo, Lucciola | Loro portano i nemici da un’altra parte. Lui li lascia venire, e prende i morsi al posto tuo |
 
+### Cosa è cambiato rispetto alla pagina che avevi letto
+
+| | |
+| --- | --- |
+| Le bolle di chi cade | Scoppiano lì dov’è caduto, e feriscono i vicini. La pagina non diceva cosa succedeva |
+| La canocchia in riserva | Le sue bolle restano addosso ai nemici, e scoppiano lo stesso |
+| I tre sassi di Break New Ground | Sono tre anche allo stadio 1, dove di solito ne tiene due. Se no il terzo sparirebbe mentre nasce |
+| Senza bolle, senza sassi | Burst Your Bubble e No Stone Unturned nell’orda non si lanciano: la carta è spenta |
+| Le quattro firme che chiudono | Nel duello, se nessun compagno ha preparato, valgono un colpo solo (Heads or Tails due, senza crescere). Bolle e tacche allora non si spendono |
+| Il pugno senza sasso del casuario | È un calcio corto, su un nemico solo |
+| La canocchia allo stadio 2 | Non si cavalca: sta dritta in piedi |
+| Livelli | Powder Keg, Upheaval e Flytrap arrivano al livello 8, ma solo dallo stadio 2 |
+
 ### I nomi
 
 Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi.
@@ -2653,13 +2666,14 @@ Anche questi disegni non avevano un nome. Questi sono i miei: cambiali come vuoi
 | Casuario | Raspino, Calciosauro, Elmosauro |
 | Diavolo spinoso | Spinotto, Fiorfinto, Saguardo |
 
-#### I miei dubbi
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 
 - Se dodici nemici fermi a guardare il grillo rendono l’orda troppo facile.
 - Se le bolle di tanti colori si leggono in mezzo alla folla, o fanno confusione. Se la fanno, coloro solo la prima.
 - Se il diavolo spinoso protegge troppo: è il numero che temo di più. I morsi si cambiano in un attimo.
-- Flurry alla canocchia: la mossa parla di graffi, i suoi sono pugni. Per me va bene, ma va scritto diverso.
 
-### E poi?
+### Quelli che restano
 
-Se la pagina ti va bene scrivo le schede complete delle otto firme e li costruisco. Dopo ne restano 14, che hanno già disegni e movimenti: cactus, calamaro, rana pescatrice e chitone; vespa, planaria, fregata e ragno; megattera, granchio, ratto canguro e serpente; geco e stella canestro.
+Altri 14 hanno già disegni e movimenti: cactus, calamaro volante, rana pescatrice e chitone; vespa, planaria, fregata e ragno; megattera, granchio, ratto canguro e serpente; geco e stella canestro.

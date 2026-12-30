@@ -8,7 +8,7 @@
 
 Una sfera elettrica che scoppia dove punti. Ferisce pochissimo, ma lascia tutti carichi: i prossimi colpi che prendono fanno scattare una scarica.
 
-In italiano: Fulmine globulare. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Fulmine globulare. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -158,7 +158,7 @@ Il miscuglio (prepara), Mille colpi (prepara).
 
 Un anello di scariche attorno al mostro. Poi per un paio di secondi lui resta elettrico, e chi lo tocca prende la scossa. Si usa anche in difesa.
 
-In italiano: Impulso statico. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Impulso statico. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -311,7 +311,7 @@ Mille colpi (incassa), Il muro che morde (incassa).
 
 Un fulmine cade dove punti, e la mossa torna pronta quasi subito. Se fa scattare una scarica, ridà un po’ di Focus.
 
-In italiano: Saetta. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Saetta. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -463,7 +463,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 Una nuvola di temporale sopra il mostro. Per qualche secondo i fulmini cadono a caso tutto attorno.
 
-In italiano: Cumulonembo. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Cumulonembo. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -607,7 +607,7 @@ Come può cambiare: I fulmini cadono sui nemici carichi invece che a caso. Oggi 
 
 Un fulmine che salta da un nemico all’altro. Chi ha già uno stato addosso non gli costa un salto: ci passa attraverso e va avanti.
 
-In italiano: Fulmine ramificato. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Fulmine ramificato. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -756,7 +756,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 Il mostro diventa un lampo e riappare in fondo alla linea. Ferisce tutti quelli in mezzo, molto di più se è la prima mossa.
 
-In italiano: Passo di lampo. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Passo di lampo. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -900,7 +900,7 @@ Come può cambiare: Dove riappare scarica un piccolo anello attorno a sé. Oggi 
 
 Per qualche secondo le mosse di tutta la squadra tornano pronte più in fretta. Si usa anche in difesa.
 
-In italiano: Ricarica rapida. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Ricarica rapida. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -1047,7 +1047,7 @@ Come può cambiare: Vale per un mostro solo, ma il doppio. Oggi nel gioco è cos
 
 La prossima mossa di un compagno parte due volte, e la seconda è gratis.
 
-In italiano: Sovraccarico. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Sovraccarico. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
