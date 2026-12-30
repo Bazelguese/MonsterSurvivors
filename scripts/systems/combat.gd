@@ -1165,6 +1165,13 @@ func on_wiles_told(_marks: Array[Array], lures: Array[HordeWiles.Lure], mirrors:
 
 
 var _wile_things: int = 0
+const ROD_SHEET: VfxSheet = preload("res://data/vfx/bolt_from_the_blue.tres")
+const ROD_SIZE: float = 1.1
+
+
+## Da collegare al segnale rod_struck dell'orda (Attira fulmini): la saetta in più si vede cadere.
+func on_rod_struck(at: Vector2, attack: AttackInfo) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, ROD_SIZE, attack.attack_type.color, TechniqueData.Vfx.AUTO, ROD_SHEET)
 
 
 ## Da collegare al segnale flowers_told dell'orda: i denti di leone sono cose che restano sul

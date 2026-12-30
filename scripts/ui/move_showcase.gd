@@ -247,7 +247,7 @@ func _record_horde(path: String) -> void:
 	await _frames_pass(3)
 
 
-## Le firme che colpiscono dove c'è qualcosa: le impronte dell'elefante, la cenere dell'upupa.
+## Le firme che colpiscono dove c'è qualcosa: le impronte dell'elefante, la cenere dell'upupa, chi è già segnato.
 func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
 	for spot: Vector2 in [Vector2(2.6, 0.2), Vector2(4.4, -1.2), Vector2(4.2, 1.6), Vector2(-0.4, 2.4), Vector2(1.4, -2.4)]:
 		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
@@ -263,6 +263,15 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 			pile.left = 20.0
 			horde._ash.piles.append(pile)
 			horde._ash._changed = true
+	if move.picks == TechniqueData.Picks.QUILLED or move.flings_fooled or move.picks == TechniqueData.Picks.DAZZLED:
+		# Gli aculei dell'istrice, chi il cuculo ha già ingannato, chi la lucciola ha già abbagliato.
+		for i: int in horde._count:
+			if move.flings_fooled:
+				horde._wiles._fool(i, 0, 6.0, false)
+			elif i % 2 == 0 and move.picks == TechniqueData.Picks.QUILLED:
+				horde._quills.plant(i, 0, 2)
+			elif i % 2 == 0:
+				horde._wiles._dazzle(i, 0, 6.0, false)
 
 
 func _put(squad: Node, at: Vector2) -> void:

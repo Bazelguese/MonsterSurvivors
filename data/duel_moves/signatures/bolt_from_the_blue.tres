@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
+[ext_resource type="Resource" path="res://data/vfx/bolt_from_the_blue_hit.tres" id="hit"]
 
 [resource]
 script = ExtResource("1")
@@ -17,3 +18,5 @@ damage = 8.5
 notch_spend = -1
 notch_hits = true
 attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 6

@@ -226,6 +226,14 @@
 [ext_resource type="Resource" path="res://data/vfx/follow_the_leader_hit.tres" id="follow_the_leader_hit"]
 [ext_resource type="Resource" path="res://data/vfx/crunch_time_hit.tres" id="crunch_time_hit"]
 [ext_resource type="Resource" path="res://data/vfx/pinpoint_hit.tres" id="pinpoint_hit"]
+[ext_resource type="Resource" path="res://data/vfx/big_mouth_hit.tres" id="big_mouth_hit"]
+[ext_resource type="Resource" path="res://data/vfx/empty_nest_hit.tres" id="empty_nest_hit"]
+[ext_resource type="Resource" path="res://data/vfx/deep_dive_hit.tres" id="deep_dive_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hall_of_mirrors_hit.tres" id="hall_of_mirrors_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pins_and_needles_hit.tres" id="pins_and_needles_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bolt_from_the_blue_hit.tres" id="bolt_from_the_blue_hit"]
+[ext_resource type="Resource" path="res://data/vfx/spotlight_hit.tres" id="spotlight_hit"]
+[ext_resource type="Resource" path="res://data/vfx/lights_out_hit.tres" id="lights_out_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -863,6 +871,14 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("lights_out_hit"): 0.29,
+ExtResource("spotlight_hit"): 0.17,
+ExtResource("bolt_from_the_blue_hit"): 0.27,
+ExtResource("pins_and_needles_hit"): 0.17,
+ExtResource("hall_of_mirrors_hit"): 0.25,
+ExtResource("deep_dive_hit"): 0.19,
+ExtResource("empty_nest_hit"): 0.23,
+ExtResource("big_mouth_hit"): 0.23,
 ExtResource("pinpoint_hit"): 0.19,
 ExtResource("crunch_time_hit"): 0.23,
 ExtResource("follow_the_leader_hit"): 0.33,

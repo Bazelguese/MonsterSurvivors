@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+[ext_resource type="Resource" path="res://data/vfx/pins_and_needles_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -33,3 +34,5 @@ note = "armatura rotta"
 damage = 5.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 0

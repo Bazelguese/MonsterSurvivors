@@ -1698,6 +1698,7 @@ script = ExtResource("duel_announce")
 [connection signal="mirrors_wanted" from="CombatSystem" to="Horde" method="on_mirrors_wanted"]
 [connection signal="branches_told" from="CombatSystem" to="Horde" method="on_branches_told"]
 [connection signal="wiles_told" from="Horde" to="CombatSystem" method="on_wiles_told"]
+[connection signal="rod_struck" from="Horde" to="CombatSystem" method="on_rod_struck"]
 [connection signal="elite_embittered" from="Squad" to="EliteAttacks" method="on_elite_embittered"]
 [connection signal="gauge_note_changed" from="Squad" to="TechniqueWheel" method="on_gauge_note_changed"]
 [connection signal="wiles_told" from="Horde" to="Squad" method="on_wiles_told"]
