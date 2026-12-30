@@ -189,6 +189,61 @@ button,input{font:inherit;color:inherit}
 .rlist b{display:block;font-weight:600}
 .rlist .pair{display:flex;gap:4px;margin-top:4px}
 
+/* mosse */
+.mlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.mentry{display:block;width:100%;height:68px;overflow:hidden;text-align:left;border:0;cursor:pointer;padding:7px 10px;background:var(--scr2);
+ box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c;border-left:6px solid var(--c,var(--scr-line))}
+.mentry:hover{background:#18302f}
+.mentry.sel{background:#1d3b39;box-shadow:inset 0 0 0 3px var(--gold)}
+.mentry b{display:block;font-weight:600;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mentry span{display:block;font-size:12px;color:var(--scr-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mhead h2{margin:0;font:600 clamp(22px,3vw,30px)/1.2 "Pixelify Sans",sans-serif}
+.mhead .step{margin-left:auto;display:flex;gap:6px}
+.back,.mhead .step button,.lnk{border:0;cursor:pointer;min-height:38px;padding:4px 12px;background:var(--scr2);color:var(--scr-dim);font-size:13px;
+ box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.mhead .step button{width:38px;padding:0}
+.back:hover,.mhead .step button:hover,.lnk:hover{color:var(--gold)}
+.lnk{color:var(--gold);margin-top:6px}
+.mhead .lnk{margin-top:0}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:6px}
+.clips figure{margin:0;background:#050b0c;box-shadow:inset 0 0 0 3px #0b0820}
+.clips video{display:block;width:100%;aspect-ratio:16/9;background:#050b0c}
+.clips figcaption{font:700 12px/1 Silkscreen,monospace;color:var(--gold);padding:8px 10px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.nums div{background:var(--scr2);padding:6px 10px;box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.nums b{display:block;font-size:17px;font-weight:600}.nums span{font-size:12px;color:var(--scr-dim)}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.who button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:left;border:0;cursor:pointer;padding:6px 8px;
+ background:var(--scr2);box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.who button:hover{background:#18302f}
+.who img{width:48px;height:48px;image-rendering:pixelated}
+.who b{display:block;font-weight:600;font-size:14px;line-height:1.2}.who span{font-size:12px;color:var(--scr-dim)}
+.alts li{margin-bottom:6px;font-size:14px}
+/* wiki */
+.wpages{display:grid;gap:10px}
+.wpage h4{margin:0 0 8px;font:700 13px/1.2 Silkscreen,monospace;color:var(--gold)}
+.wvoci{display:flex;gap:6px;flex-wrap:wrap}
+.wv{border:0;cursor:pointer;min-height:34px;padding:4px 10px;font-size:14px;text-align:left;background:#0e1c1f;color:var(--scr-ink);
+ box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.wv:hover{background:#18302f}.wv.sel{box-shadow:inset 0 0 0 3px var(--gold);background:#1d3b39}
+.wres{display:grid;gap:6px}
+.wres .wv{display:block;width:100%}.wres .wv span{display:block;font-size:12px;color:var(--scr-dim)}
+.crumb{font:700 12px/1.2 Silkscreen,monospace;color:var(--scr-dim);margin:0 0 4px}
+.prose{max-width:78ch;font-size:15px}
+.prose h2{font:700 14px/1.3 Silkscreen,monospace;color:var(--gold);margin:22px 0 8px}
+.prose h3{font-size:16px;font-weight:600;margin:16px 0 6px}
+.prose h4{font-size:15px;font-weight:600;margin:12px 0 4px;color:var(--scr-dim)}
+.prose p{margin:0 0 10px}
+.prose ul,.prose ol{margin:0 0 10px;padding-left:1.3em}.prose li{margin-bottom:4px}
+.prose a{color:#ffd98a;text-underline-offset:3px}
+.prose code{font-size:13px;background:#08100f;padding:0 4px}
+.prose table{border-collapse:collapse;margin:6px 0 14px;font-size:14px;display:block;overflow-x:auto;max-width:100%}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:6px 10px;border:2px solid var(--scr-line)}
+.prose th{color:var(--scr-dim);font-weight:600;background:#0e1c1f}
+.prose thead tr:has(th:empty:first-child:last-child),.prose thead:not(:has(th:not(:empty))){display:none}
+.wnav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+
 @media(max-width:640px){
  .controls{grid-template-columns:auto auto;grid-template-areas:"tabs tabs" "dpad ab";justify-content:space-between}
  .dpad{grid-area:dpad}.ab{grid-area:ab}.tabs{grid-area:tabs}
@@ -202,7 +257,7 @@ button,input{font:inherit;color:inherit}
 <main class="wrap">
  <div class="device px" role="application" aria-label="Registro del domatore">
   <div class="top">
-   <div class="brand">Registro del domatore<small>40 linee e 14 bozze · tutti gli elementi</small></div>
+   <div class="brand">Registro del domatore<small id="sub">mostri, mosse e wiki</small></div>
    <div class="leds" id="leds" aria-label="Elementi del mostro scelto"></div>
   </div>
   <div class="bezel px">
@@ -214,6 +269,8 @@ button,input{font:inherit;color:inherit}
      <ol class="list" id="list"></ol>
     </section>
     <section class="view" id="v-card" aria-label="Scheda del mostro"></section>
+    <section class="view" id="v-moves" aria-label="Le mosse"></section>
+    <section class="view" id="v-wiki" aria-label="La wiki"></section>
     <section class="view" id="v-types" aria-label="Tabella dei tipi"></section>
    </div>
   </div>
@@ -226,6 +283,8 @@ button,input{font:inherit;color:inherit}
    <div class="tabs" role="group" aria-label="Schermate">
     <button class="px" data-view="list" aria-pressed="true">Elenco</button>
     <button class="px" data-view="card" aria-pressed="false">Scheda</button>
+    <button class="px" data-view="moves" aria-pressed="false">Mosse</button>
+    <button class="px" data-view="wiki" aria-pressed="false">Wiki</button>
     <button class="px" data-view="types" aria-pressed="false">Tipi</button>
    </div>
    <div class="ab">
@@ -235,7 +294,7 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 16 linee già nel gioco (dalla 1 alla 16) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 17 alla 24 bozze, dalla 25 alla 40 c'è solo il disegno. In fondo le bozze (con la sigla, come 43A): disegni di riferimento non ancora nel nostro stile. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 16 linee già nel gioco (dalla 1 alla 16) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 17 alla 24 bozze, dalla 25 alla 40 c'è solo il disegno. In fondo le bozze (con la sigla, come 43A): disegni di riferimento non ancora nel nostro stile. Mosse: tutte le mosse del gioco coi numeri veri, chi le impara e i filmati nella partita e nel duello. Wiki: la copia della wiki delle mosse (docs/nuovo_sistema), una voce per titolo; i nomi delle mosse nel testo aprono la loro scheda. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -243,8 +302,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATS=['Potenza',"Velocità d'attacco",'Ricarica','Area','Portata','Velocità di movimento'];
 const ZONES=['Attorno','Campo','Perimetro'];
-let LINES=[],T=null;
-let S={view:'list',n:1,stage:1,q:'',els:[],zone:'',sel:0,cell:[0,1]};
+let LINES=[],T=null,MOVES=[],MV={},WI=null,WV={};const WP={};let WS=null;
+let S={view:'list',n:1,stage:1,q:'',els:[],zone:'',sel:0,cell:[0,1],mq:'',mg:'',msel:0,mv:'',wq:'',wsel:0,w:''};
+const MGROUPS=['Fuoco','Acqua','Terra','Natura','Aria','Fulmine','Metallo','Corruzione','Corpo','Comuni','Firme'];
 
 const lum=h=>{const n=parseInt(h.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return .299*r+.587*g+.114*b};
 const ink=h=>lum(h)>150?'#141414':'#ffffff';
@@ -300,7 +360,7 @@ function moveBox(m,label){
  const how=[m.kind,m.gesture,m.shape,m.range>0?`gittata ${fmt(m.range)}`:'',m.radius>0?`raggio ${fmt(m.radius)}`:''].filter(Boolean).join(' · ');
  const more=[m.character,m.duel,m.help].filter(Boolean);
  return `<div class="mv"><h4>${label?`<span class="lv">${esc(label)}</span>`:''}${esc(m.name)}${m.element&&T.colors[m.element]?tag(m.element):''}</h4>
-  <p class="how">${esc(how)}</p><p class="num">${esc(m.text)}</p>${more.length?`<details><summary>Carattere e duello</summary>${more.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}</div>`;
+  <p class="how">${esc(how)}</p><p class="num">${esc(m.text)}</p>${more.length?`<details><summary>Carattere e duello</summary>${more.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}${m.key&&MV[m.key]?`<button class="lnk" data-mv="${esc(m.key)}">Apri la mossa${MV[m.key].clips.length?' e i filmati':''} ▶</button>`:''}</div>`;
 }
 function gameInfo(L){
  const g=L.game;let h='';
@@ -319,6 +379,7 @@ function gameInfo(L){
  if(parts.length)h+=`<h3>Parti del corpo</h3><p>${parts.map(p=>esc(p.part)+(p.element?' ('+esc(p.element)+')':'')).join(' · ')}</p><p class="small">Dicono quali mosse del corpo può imparare.</p>`;
  if(g.duel_line.name)h+=`<h3>Nel duello col boss</h3><p>Contatore della linea: <b>${esc(g.duel_line.name)}</b>, fino a ${g.duel_line.max} tacche.</p>`;
  if(L.aspect)h+=`<h3>Aspetto</h3><p>${esc(L.aspect)}</p>`;
+ if(L.facts&&L.facts.length)h+=`<h3>Dalla scheda del bestiario</h3><p class="small">Com'era stato pensato in docs/MOSTRI.md; dove dice altro, valgono i dati del gioco qui sopra.</p><dl class="facts">${L.facts.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd>`).join('')}</dl>`;
  return h;
 }
 
@@ -355,6 +416,7 @@ function renderCard(){
  else info+=`<p class="role">${esc(L.game?L.game.role:L.role)}${L.mech?` · meccanica: <b>${esc(L.mech)}</b>`:''}</p>`;
  info+=`<h3>Se lo incontri corrotto nell'orda</h3><dl class="wr"><dt>Debole a</dt><dd>${weak.map(tag).join('')||'<span class="small">niente</span>'}</dd><dt>Resiste a</dt><dd>${res.map(tag).join('')||'<span class="small">niente</span>'}</dd></dl>
   <p class="small">I mostri della squadra non hanno vita: debolezze e resistenze contano solo sui nemici.</p>`;
+ if(L.wiki&&WV[L.wiki])info+=`<button class="lnk" data-w="${esc(L.wiki)}">Leggi la sua voce nella wiki ▶</button>`;
  if(L.game)info+=gameInfo(L);
  else if(!L.stub){
   info+=`<h3>Statistiche</h3><p class="small">Scala 1-5, 3 è la media. In oro le due che crescono di più.</p><div class="bars">${STATS.map((s,i)=>`<div class="statb${L.growth.includes(s)?' up':''}"><span>${esc(s)}</span><span class="tr">${[1,2,3,4,5].map(k=>`<i${k<=L.stats[i]?' class="f"':''}></i>`).join('')}</span><span>${L.stats[i]}</span></div>`).join('')}</div>`;
@@ -403,12 +465,95 @@ function renderTypes(){
  leds(att===def?[att]:[att,def]);
 }
 
+// --- le mosse ---
+function mvFiltered(){
+ const q=S.mq.trim().toLowerCase();
+ return MOVES.filter(m=>(!S.mg||m.group===S.mg)&&(!q||m.name.toLowerCase().includes(q)||m.facts.toLowerCase().includes(q)||m.learners.some(x=>x.monster.toLowerCase().includes(q))));
+}
+const mvTag=m=>m.element&&T.colors[m.element]?tag(m.element):'';
+function renderMoves(){
+ if(S.mv&&MV[S.mv])return renderMove();
+ const F=mvFiltered();
+ S.msel=Math.max(0,Math.min(S.msel,F.length-1));
+ const active=document.activeElement&&document.activeElement.id==='mq';
+ $('v-moves').innerHTML=`<div class="bar"><input id="mq" type="search" placeholder="Cerca una mossa, cosa fa o chi la impara" aria-label="Cerca una mossa" autocomplete="off" value="${esc(S.mq)}"><span class="count">${F.length} su ${MOVES.length}</span></div>
+  <div class="filters">${MGROUPS.map(g=>`<button class="chip" data-mg="${g}" aria-pressed="${S.mg===g}" style="${T.colors[g]?`--c:${T.colors[g]};--t:${ink(T.colors[g])}`:''}">${g}</button>`).join('')}</div>
+  <ol class="mlist" id="mlist">${F.length?F.map((m,i)=>`<li><button class="mentry${i===S.msel?' sel':''}" data-mopen="${esc(m.key)}" data-i="${i}" style="--c:${m.color||'var(--scr-line)'}"><b>${esc(m.name)}</b><span>${esc([m.group===m.element?m.element:m.group+(m.element?' · '+m.element:''),m.gesture].filter(Boolean).join(' · '))}${m.clips.length?' · ▶':''}</span></button></li>`).join(''):'<li class="empty">Nessuna mossa con questi filtri.</li>'}</ol>`;
+ if(active){const i=$('mq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+ leds(F[S.msel]&&F[S.msel].element?[F[S.msel].element]:[]);
+}
+const num=(v,u='')=>fmt(Math.round(v*100)/100)+u;
+function renderMove(){
+ const m=MV[S.mv],clip=m.key.replace('/','_');
+ const fig=mode=>m.clips.includes(mode)?`<figure><video src="clips/${esc(clip)}_${mode}.mp4" muted loop playsinline ${still()?'controls':'autoplay'} preload="metadata"></video><figcaption>${mode==='horde'?'Nella partita':'Nel duello col boss'}</figcaption></figure>`:'';
+ const N=[[m.damage,'danno'],[m.dps,'danno al secondo'],[m.cooldown,'ricarica','s'],[m.range,'gittata'],[m.radius,'raggio'],[m.width,'larghezza'],[m.angle,'ampiezza','°'],[m.duration,'durata','s']]
+  .filter(x=>x[0]>0).map(x=>`<div><b>${num(x[0],x[2]||'')}</b><span>${x[1]}</span></div>`).join('');
+ const d=m.duel;
+ const who=m.learners.map(x=>{const L=byN(x.n);return `<button ${L?`data-n="${x.n}" data-i="-1"`:'disabled'}>${L?`<img src="sprites/${esc(L.sprite)}_1.png" alt="" width="48" height="48">`:'<span></span>'}<span><b>${esc(x.monster)}</b><span>${esc(x.how+(x.when?' · '+x.when:''))}</span></span></button>`}).join('');
+ $('v-moves').innerHTML=`<div class="mhead"><button class="back" data-back="moves">◀ Mosse</button><h2>${esc(m.name)}</h2>${mvTag(m)}${m.group!==m.element?`<span class="badge">${esc(m.group)}</span>`:''}
+  <span class="step"><button data-mstep="-1" aria-label="Mossa precedente">▲</button><button data-mstep="1" aria-label="Mossa successiva">▼</button></span></div>
+  ${m.clips.length?`<div class="clips">${fig('horde')}${fig('duel')}</div>`:'<p class="small">Questa mossa non ha ancora un filmato.</p>'}
+  <div class="info">
+  ${m.lead&&m.lead.length?`<h3>In breve</h3>${m.lead.map(x=>`<p>${esc(x)}</p>`).join('')}${m.status?`<p class="small">${esc(m.status)}</p>`:''}`:''}
+  <h3>Cosa fa nella partita, coi numeri</h3><p>${esc(m.facts)}</p>
+  <p class="small">${esc([m.gesture,m.part?'parte del corpo: '+m.part:'',m.caster?'nei filmati la lancia '+m.caster:''].filter(Boolean).join(' · '))}</p>
+  ${N?`<h3>I numeri</h3><div class="nums">${N}</div>`:''}
+  <h3>Nel duello col boss</h3><div class="nums"><div><b>${esc(d.weight)}</b><span>peso</span></div><div><b>${esc(d.role)}</b><span>ruolo</span></div><div><b>${d.focus}</b><span>Focus</span></div>${d.damage>0?`<div><b>${num(d.damage)}${d.hits>1?' ×'+d.hits:''}</b><span>danno</span></div>`:''}</div>
+  ${d.text?`<p style="margin-top:8px">${esc(d.text)}</p>`:''}
+  ${who?`<h3>Chi la impara</h3><div class="who">${who}</div>`:''}
+  ${m.alterations.length?`<h3>Come si può cambiare</h3><ul class="alts">${m.alterations.map(a=>`<li><b>${esc(a.name)}</b>: ${esc(a.text)}</li>`).join('')}</ul>`:''}
+  ${m.wiki&&WV[m.wiki]?`<h3>Nella wiki</h3><p class="small">Quando usarla, cosa cambia rispetto a prima, chi la impara e perché.</p><button class="lnk" data-w="${esc(m.wiki)}">Leggi la sua scheda ▶</button>`:''}
+  </div>`;
+ leds(m.element?[m.element]:[]);
+}
+function openMove(key){if(!MV[key])return;S.mv=key;setView('moves');$('v-moves').scrollTop=0}
+function stepMove(dl){const F=mvFiltered().length?mvFiltered():MOVES;let i=F.findIndex(m=>m.key===S.mv);i=(i+dl+F.length)%F.length;S.mv=F[i].key;S.msel=i;renderMove();$('v-moves').scrollTop=0;history.replaceState(null,'','#m/'+S.mv);snap()}
+
+// --- la wiki ---
+async function wikiPage(pid){if(!WP[pid])WP[pid]=getJSON(`wiki/${pid}.json`,()=>{});return WP[pid]}
+function wikiHits(){
+ const q=S.wq.trim().toLowerCase();if(!q)return null;
+ const rank=v=>{const t=v.title.toLowerCase();return t===q?0:t.startsWith(q)?1:new RegExp('(^|[^a-zà-ù])'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t)?2:3};
+ const t=WI.voci.filter(v=>v.title.toLowerCase().includes(q)).sort((a,b)=>rank(a)-rank(b));
+ const rest=WS?WI.voci.filter(v=>!t.includes(v)&&WS[v.id]&&WS[v.id].includes(q)):[];
+ return [...t,...rest].slice(0,80);
+}
+function snippet(v,q){const s=WS&&WS[v.id];if(!s||!q)return '';const i=s.indexOf(q);if(i<0)return '';return '…'+s.slice(Math.max(0,i-50),i+70)+'…'}
+function wikiFlat(){const h=wikiHits();return h?h.map(v=>v.id):WI.voci.map(v=>v.id)}
+async function renderWiki(){
+ if(S.w&&WV[S.w])return renderVoce();
+ const hits=wikiHits(),flat=wikiFlat(),q=S.wq.trim().toLowerCase();
+ S.wsel=Math.max(0,Math.min(S.wsel,flat.length-1));
+ const active=document.activeElement&&document.activeElement.id==='wq';
+ const pg=id=>WI.pages.find(p=>p.id===id);
+ let body;
+ if(hits)body=hits.length?`<div class="wres">${hits.map(v=>`<button class="wv${flat[S.wsel]===v.id?' sel':''}" data-w="${v.id}">${esc(v.title)}<span>${esc(pg(v.page).title)}${WS?' · '+esc(snippet(v,q)):''}</span></button>`).join('')}</div>${WS?'':'<p class="small">Cerco anche nel testo…</p>'}`:`<p class="empty">${WS?'Nessuna voce con questa parola.':'Cerco anche nel testo…'}</p>`;
+ else body=`<div class="wpages">${WI.pages.map(p=>`<div class="box wpage"><h4>${esc(p.title)}</h4><div class="wvoci">${p.voci.map(id=>`<button class="wv${flat[S.wsel]===id?' sel':''}" data-w="${id}">${esc(WV[id].title)}</button>`).join('')}</div></div>`).join('')}</div>`;
+ $('v-wiki').innerHTML=`<div class="bar"><input id="wq" type="search" placeholder="Cerca nella wiki, per esempio: segno" aria-label="Cerca nella wiki" autocomplete="off" value="${esc(S.wq)}"><span class="count">${WI.voci.length} voci in ${WI.pages.length} pagine</span></div>${body}`;
+ if(active){const i=$('wq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+ leds([]);
+ if(hits&&!WS){WS=await getJSON('wiki/search.json',()=>{});if(S.view==='wiki'&&!S.w)renderWiki()}
+}
+async function renderVoce(){
+ const v=WV[S.w],p=WI.pages.find(x=>x.id===v.page),i=p.voci.indexOf(v.id);
+ const prev=p.voci[i-1],next=p.voci[i+1];
+ const mv=MOVES.find(x=>x.wiki===v.id),ln=LINES.find(x=>x.wiki===v.id);
+ const go=(mv?`<button class="lnk" data-mv="${esc(mv.key)}">Apri la mossa${mv.clips.length?' coi filmati':''} ▶</button>`:'')+(ln?`<button class="lnk" data-n="${ln.n}" data-i="-1">Apri la scheda di ${esc(ln.name)} ▶</button>`:'');
+ $('v-wiki').innerHTML=`<div class="mhead"><button class="back" data-back="wiki">◀ Wiki</button>${go}</div><p class="crumb">${esc(p.title)}</p><h2 style="margin:0 0 10px;font:600 clamp(22px,3vw,30px)/1.2 'Pixelify Sans',sans-serif">${esc(v.title)}</h2><div class="prose" id="prose"><p class="small">Apro la voce…</p></div>
+  <div class="wnav">${prev?`<button class="back" data-w="${prev}">◀ ${esc(WV[prev].title)}</button>`:''}${next?`<button class="back" data-w="${next}">${esc(WV[next].title)} ▶</button>`:''}</div>`;
+ leds([]);
+ const html=(await wikiPage(v.page))[v.id];
+ if(S.view==='wiki'&&S.w===v.id)$('prose').innerHTML=html||'<p class="small">Voce vuota.</p>';
+}
+function openVoce(id){if(!WV[id])return;S.w=id;const f=wikiFlat();const k=f.indexOf(id);if(k>=0)S.wsel=k;setView('wiki');$('v-wiki').scrollTop=0}
+function stepVoce(dl){const v=WV[S.w],p=WI.pages.find(x=>x.id===v.page),i=p.voci.indexOf(v.id)+dl;if(i>=0&&i<p.voci.length)openVoce(p.voci[i])}
+
 function setView(v,push=true){
  S.view=v;
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.view===v);
- for(const id of ['list','card','types'])$('v-'+id).classList.toggle('on',id===v);
- if(v==='list')renderList();else if(v==='card')renderCard();else renderTypes();
- const h=v==='list'?'#elenco':v==='types'?'#tipi':'#linea-'+S.n;
+ for(const id of ['list','card','moves','wiki','types'])$('v-'+id).classList.toggle('on',id===v);
+ if(v==='list')renderList();else if(v==='card')renderCard();else if(v==='moves')renderMoves();else if(v==='wiki')renderWiki();else renderTypes();
+ const h=v==='list'?'#elenco':v==='types'?'#tipi':v==='moves'?(S.mv?'#m/'+S.mv:'#mosse'):v==='wiki'?(S.w?'#w/'+S.w:'#wiki'):'#linea-'+S.n;
  if(push&&location.hash!==h)history.replaceState(null,'',h);
  snap();
 }
@@ -436,6 +581,31 @@ function press(k){
   if(k==='left')setStage(S.stage-1);else if(k==='right')setStage(S.stage+1);
   else if(k==='up')stepLine(-1);else if(k==='down')stepLine(1);
   else if(k==='b')setView('list');else if(k==='a')attack();
+ }else if(S.view==='moves'){
+  if(S.mv){
+   if(k==='up'||k==='left')stepMove(-1);else if(k==='down'||k==='right')stepMove(1);
+   else if(k==='b'){S.mv='';setView('moves')}
+   else if(k==='a')for(const v of document.querySelectorAll('#v-moves video')){v.currentTime=0;v.play().catch(()=>{})}
+   return;
+  }
+  const F=mvFiltered();if(!F.length&&k!=='b')return;
+  const g=getComputedStyle($('mlist')).gridTemplateColumns,c=Math.max(1,g.split(' ').filter(Boolean).length);
+  if(k==='up')S.msel-=c;else if(k==='down')S.msel+=c;else if(k==='left')S.msel--;else if(k==='right')S.msel++;
+  else if(k==='a'){openMove(F[S.msel].key);return}else if(k==='b'){S.mq='';S.mg=''}
+  S.msel=Math.max(0,Math.min(F.length-1,S.msel));renderMoves();
+  const el=document.querySelector('.mentry.sel');if(el)el.scrollIntoView({block:'nearest'});snap();
+ }else if(S.view==='wiki'){
+  if(S.w){
+   if(k==='left')stepVoce(-1);else if(k==='right')stepVoce(1);
+   else if(k==='up')$('v-wiki').scrollTop-=140;else if(k==='down')$('v-wiki').scrollTop+=140;
+   else if(k==='b'){S.w='';setView('wiki')}
+   return;
+  }
+  const f=wikiFlat();if(!f.length&&k!=='b')return;
+  if(k==='up'||k==='left')S.wsel--;else if(k==='down'||k==='right')S.wsel++;
+  else if(k==='a'){openVoce(f[S.wsel]);return}else if(k==='b'){S.wq=''}
+  S.wsel=Math.max(0,Math.min(f.length-1,S.wsel));renderWiki();
+  const el=document.querySelector('.wv.sel');if(el)el.scrollIntoView({block:'nearest'});snap();
  }else{
   let [a,d]=S.cell;
   if(k==='left')a--;else if(k==='right')a++;else if(k==='up')d--;else if(k==='down')d++;else if(k==='b'){setView('list');return}
@@ -445,10 +615,18 @@ function press(k){
 
 function bind(){
  document.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-mv],a[data-w]');
+  if(a){e.preventDefault();if(a.dataset.mv)openMove(a.dataset.mv);else openVoce(a.dataset.w);return}
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.mv){openMove(t.dataset.mv);return}
+  if(t.dataset.w){openVoce(t.dataset.w);return}
+  if(t.dataset.mopen){S.msel=+t.dataset.i;openMove(t.dataset.mopen);return}
+  if(t.dataset.mg){S.mg=S.mg===t.dataset.mg?'':t.dataset.mg;S.msel=0;renderMoves();snap();return}
+  if(t.dataset.back){if(t.dataset.back==='moves')S.mv='';else S.w='';setView(t.dataset.back);return}
+  if(t.dataset.mstep){stepMove(+t.dataset.mstep);return}
   if(t.dataset.k)press(t.dataset.k);
   else if(t.dataset.view)setView(t.dataset.view);
-  else if(t.dataset.n){S.sel=+t.dataset.i;openLine(+t.dataset.n)}
+  else if(t.dataset.n){if(+t.dataset.i>=0)S.sel=+t.dataset.i;openLine(+t.dataset.n)}
   else if(t.dataset.el){const e2=t.dataset.el;S.els=S.els.includes(e2)?S.els.filter(x=>x!==e2):[...S.els,e2];S.sel=0;renderFilters();renderList();snap()}
   else if(t.dataset.zone){S.zone=S.zone===t.dataset.zone?'':t.dataset.zone;S.sel=0;renderFilters();renderList();snap()}
   else if(t.dataset.stage)setStage(+t.dataset.stage);
@@ -458,9 +636,13 @@ function bind(){
   else if(t.dataset.rx){const [a,b]=t.dataset.rx.split('|');S.cell=[T.order.indexOf(a),T.order.indexOf(b)];renderTypes();$('v-types').scrollTop=0;snap()}
  });
  $('q').addEventListener('input',e=>{S.q=e.target.value;S.sel=0;renderList();snap()});
+ document.addEventListener('input',e=>{
+  if(e.target.id==='mq'){S.mq=e.target.value;S.msel=0;renderMoves();snap()}
+  else if(e.target.id==='wq'){S.wq=e.target.value;S.wsel=0;renderWiki();snap()}
+ });
  document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
-  const typing=e.target===$('q');
+  const typing=['q','mq','wq'].includes(e.target.id);
   const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',Escape:'b'};
   let k=map[e.key];if(!k)return;
   if(typing&&(k==='left'||k==='right'))return;
@@ -470,8 +652,12 @@ function bind(){
  addEventListener('hashchange',route);
 }
 function route(){
- const h=location.hash.slice(1);const m=h.match(/^linea-(\d+)$/);
- if(m&&byN(+m[1])){if(S.view!=='card'||S.n!==+m[1]){S.n=+m[1];S.stage=1;setView('card',false)}}
+ const h=decodeURIComponent(location.hash.slice(1));const m=h.match(/^linea-(\d+)$/);
+ if(h.startsWith('m/')&&MV[h.slice(2)]){if(S.view!=='moves'||S.mv!==h.slice(2)){S.mv=h.slice(2);setView('moves',false)}}
+ else if(h.startsWith('w/')&&WV[h.slice(2)]){if(S.view!=='wiki'||S.w!==h.slice(2)){S.w=h.slice(2);setView('wiki',false)}}
+ else if(h==='mosse'&&(S.view!=='moves'||S.mv)){S.mv='';setView('moves',false)}
+ else if(h==='wiki'&&(S.view!=='wiki'||S.w)){S.w='';setView('wiki',false)}
+ else if(m&&byN(+m[1])){if(S.view!=='card'||S.n!==+m[1]){S.n=+m[1];S.stage=1;setView('card',false)}}
  else if(h==='tipi'&&S.view!=='types')setView('types',false);
  else if(h==='elenco'&&S.view!=='list')setView('list',false);
 }
@@ -480,8 +666,11 @@ function snap(){window.claude?.hot?.snapshot?.(()=>({...S}))}
 async function start(saved){
  try{
   const lb=$('loading');
-  const [lines,types]=await Promise.all([getJSON('lines.json',b=>{lb.textContent=`Accensione… ${Math.round(b/1024)} kB`}),getJSON('types.json',()=>{})]);
-  LINES=lines;T=types;lb.remove();
+  const [lines,types,moves,wi]=await Promise.all([getJSON('lines.json',b=>{lb.textContent=`Accensione… ${Math.round(b/1024)} kB`}),getJSON('types.json',()=>{}),
+   getJSON('moves.json',()=>{}).catch(()=>[]),getJSON('wiki/index.json',()=>{}).catch(()=>({pages:[],voci:[]}))]);
+  LINES=lines;T=types;MOVES=moves;WI=wi;lb.remove();
+  for(const m of MOVES)MV[m.key]=m;for(const v of WI.voci)WV[v.id]=v;
+  $('sub').textContent=`${LINES.length} mostri · ${MOVES.length} mosse · ${WI.voci.length} voci della wiki`;
  }catch(err){$('loading').textContent='Non riesco a leggere i dati del registro.';return}
  if(saved&&typeof saved==='object'&&saved.view)S={...S,...saved};
  $('q').value=S.q||'';
@@ -489,7 +678,9 @@ async function start(saved){
  const h=location.hash.slice(1);
  if(/^linea-\d+$/.test(h)||h==='tipi'||h==='elenco'){S.view=h==='tipi'?'types':h==='elenco'?'list':'card';const m=h.match(/\d+/);if(m&&byN(+m[0]))S.n=+m[0]}
  if(!byN(S.n))S.n=1;
+ if(S.mv&&!MV[S.mv])S.mv='';if(S.w&&!WV[S.w])S.w='';
  setView(S.view,false);
+ if(/^(m|w)\/|^(mosse|wiki)$/.test(decodeURIComponent(h)))route();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
