@@ -440,6 +440,10 @@ func _check_every_move() -> void:
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)
+		if move.effect == TechniqueData.Effect.STONES:
+			# Come i rimbalzi di Hot Air: i sassi che arrivano a fili già spenti travolgono lo stesso.
+			for uid: int in _horde._stones.stones[0].shared:
+				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
 		wrong.append_array(_differences([move], said))
 		tried += 1
 		if move == FROND_FAN:

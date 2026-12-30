@@ -9,7 +9,7 @@ extends GroupEightLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "testa", "elite", "acqua", "spine", "spina", "fiore", "beve", "lascia", "polline", "mira", "cresce"]
-const MY_COUNT: int = 49
+const MY_COUNT: int = 50
 const FIRST: String = "signatures/thorn_in_the_side"
 const LAST: String = "signatures/heads_or_tails"
 const JET: String = "water/water_jet"
@@ -82,6 +82,7 @@ func _test_testa() -> void:
 	await _frames(12)
 	_check(_hurt() > before, "da lontano non protegge", _hurt() - before)
 	await _clear()
+	_weightless()
 
 
 func _test_elite() -> void:
