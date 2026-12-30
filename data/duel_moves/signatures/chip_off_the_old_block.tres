@@ -18,6 +18,7 @@ damage = 9.0
 notch_spend = -1
 notch_hits = true
 notch_adds = true
+leaves_state = false
 attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 6

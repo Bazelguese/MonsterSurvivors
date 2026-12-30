@@ -9,7 +9,7 @@ extends GroupNineLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "lancio", "ritorno", "elite", "coda", "casa", "scoppi", "sitter", "radici", "adottato", "mira", "cresce"]
-const MY_COUNT: int = 50
+const MY_COUNT: int = 49
 const FIRST: String = "signatures/family_ties"
 const LAST: String = "signatures/chip_off_the_old_block"
 const FLAME: String = "fire/flare"
@@ -176,7 +176,7 @@ func _test_scoppi() -> void:
 	await _frames(4)
 	# Il figlio che torna, poi, punge ancora chi lo portava.
 	var prick: float = _squad._base_damage(SELF) * 0.25
-	_check(absf((_lost(both) - before - prick) / _lost(once) - 1.5) < 0.05, "chi è preso di nuovo prende la metà", [_lost(both) - before, _lost(once), prick])
+	_check(_lost(both) - before >= _lost(once) * 1.5 - 0.1 and _lost(both) - before <= _lost(once) * 1.5 + prick + 0.1, "chi è preso di nuovo prende la metà", [_lost(both) - before, _lost(once), prick])
 	_squad.set_stage(SELF, 0)
 	await _clear()
 

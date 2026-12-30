@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfy76v3cyibi1"
-path="res://.godot/imported/thorn_in_the_side_answer.png-2321c3c6b80910f06e390c273f6ce770.ctex"
+uid="uid://duxvl7itkx2oh"
+path="res://.godot/imported/thorn_in_the_side_twist.png-45b23eef58fed8130d818894af6c289e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/vfx/thorn_in_the_side_answer.png"
-dest_files=["res://.godot/imported/thorn_in_the_side_answer.png-2321c3c6b80910f06e390c273f6ce770.ctex"]
+source_file="res://art/vfx/thorn_in_the_side_twist.png"
+dest_files=["res://.godot/imported/thorn_in_the_side_twist.png-45b23eef58fed8130d818894af6c289e.ctex"]
 
 [params]
 

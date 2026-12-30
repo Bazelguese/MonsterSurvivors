@@ -7691,3 +7691,21 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - I 28 mostri del piano sono finiti, ma nel progetto ce ne sono **altri 18 disegnati e con le ossa che nel gioco non ci sono** (grillo, canocchia, casuario, diavolo spinoso e le 14 linee dalla 41 in poi, `docs/PIANO_SCHELETRI.md`). Davide: "Sì fallo" alla pagina dei primi quattro.
 - Scritta la proposta (wiki, pagina "L'ottavo gruppo"; copia in `docs/nuovo_sistema/gli_altri_mostri.md`): meccanica, attacco base, due firme e tre passive a testa, valori, evoluzioni, mosse che imparano, nomi. **È tutto da decidere, niente è nel gioco.**
 - Aperto: il suo giudizio; poi le schede complete delle otto firme e la costruzione.
+
+## 2026-12-30 — L'ottavo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Grillo lottatore (Zompino, Tenagrillo, Cantabrace), canocchia (Gancetto, Guantonda, Pavonda), casuario (Raspino, Calciosauro, Elmosauro) e diavolo spinoso (Spinotto, Fiorfinto, Saguardo). Davide: "Sì poi fai i prossimi, se ti serve usa dei sub agenti": da qui i gruppi si fanno di fila, ognuno con la sua pagina nella wiki. **I mostri sono 40, le mosse 185.**
+- Pezzi nuovi: il rivale e la folla che resta a guardare, le bolle che prendono il colore dei compagni, i sassi che restano sul campo e si calciano di nuovo, la testa finta che prende i morsi al posto del domatore. Ognuno col suo segno a schermo (`BoutView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude nel duello: Bluff una volta per duello; con Te la lascio qui servono almeno 2 morsi; Assist vale per la prima mossa di un compagno dopo la sua, in quel giro; Lo senti nelle ossa una volta per giro; la testa finta non vale contro l'attacco speciale; Burst Your Bubble non preparata è un colpo solo e non spende bolle.
+- Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
+- Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
+
+## 2026-12-30 — Il nono gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cactus (Pungotto, Baliospino, Spinarca), calamaro volante (Ventosino, Planamaro, Falcalamaro), rana pescatrice (Boccaluce, Doppiesca, Tagliolampo) e chitone (Grattino, Raspalingua, Rullospina). **I mostri sono 44, le mosse 193.** Pagina nella wiki, "Il nono gruppo".
+- Pezzi nuovi: i figli che si attaccano e tornano a casa trascinando i nemici, le scie di vento che incrociandosi fanno vortici, i fili elettrici fra i mostri della squadra, le scaglie grattate via che lasciano nudi. Ognuno col suo segno a schermo (`KinView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: Battering Ram al chitone al posto di Stampede (non ha zampe); nel duello figli, scie e scaglie restano sul boss anche se il mostro esce; Messa a terra vale solo per il primo attacco del turno, se va su un mostro solo; Hook, Line and Sinker fa una scossa a testa.
+- Equilibrio misurato, in `docs/DESIGN.md`: vincono quanto gli altri, in circa due giri più dell'ottavo gruppo.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.

@@ -109,6 +109,9 @@ class Launch:
 	var rally: float = 1.0
 	## Il segno d'Acqua c'era già (Acqua vera).
 	var wet: bool = false
+	## Quanto fanno in più il primo colpo (hanno già agito due elementi) e l'ultimo (il boss aveva lo stato).
+	var first_more: float = 0.0
+	var last_more: float = 0.0
 	## La breccia di un compagno: il colpo vale come su una debolezza.
 	var breach: bool = false
 	## Gli effetti che ci sono: quelli con una condizione solo se era vera al lancio.
@@ -318,6 +321,8 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.rally = rally_bonus(fighter) if takes_boosts(data) else 1.0
 	launch.breach = duel._passives.breaches(fighter, data)
 	launch.wet = duel._wiles.is_wet()
+	launch.first_more = duel._kin.first_more(data, launch.opened or not waits_companion(data))
+	launch.last_more = duel._kin.last_more(data, launch.opened or not waits_companion(data))
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
 	launch.big_game = launch.spent > 0 and duel._passives.is_big_game(fighter, data)
@@ -478,7 +483,7 @@ func _discount_after(fighter: int, data: DuelMoveData) -> float:
 				lasting = effect.amount
 			elif effect.kind == Kind.NEXT_DISCOUNT:
 				next = effect.amount
-	return lasting + next + duel._reactions.discount()
+	return lasting + next + duel._reactions.discount() + duel._kin.leaves_wind(fighter)
 
 
 # "apre Flèche", "apre Flèche e Railshot", "apre Flèche e altre 2" ("" = niente).
@@ -751,6 +756,15 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			cast.damage = cast.each + blow.call(element, 1.0 + later) as int * (cast.hits - 1)
 			if later > 0.0:
 				parts.append("il secondo %s" % ClassData.percent(later))
+		elif launch.first_more + launch.last_more > 0.0:
+			if cast.hits == 1:
+				cast.damage = blow.call(element, 1.0 + launch.first_more + launch.last_more)
+			else:
+				cast.damage = blow.call(element, 1.0 + launch.first_more) as int + cast.each * (cast.hits - 2) + blow.call(element, 1.0 + launch.last_more) as int
+			if launch.first_more > 0.0:
+				parts.append("due elementi hanno già agito: il primo %s" % ClassData.percent(launch.first_more))
+			if launch.last_more > 0.0:
+				parts.append("il boss è %s: l'ultimo %s" % [DuelStates.NAMES[data.last_state], ClassData.percent(launch.last_more)])
 		cast.each = roundi(float(cast.damage) / cast.hits)
 	else:
 		cast.hits = 0
@@ -771,6 +785,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 	if cast.strikes and not data.delayed:
 		parts.append_array(duel._wiles.extras(fighter, element))
 		parts.append_array(duel._bouts.extras(fighter, element))
+		parts.append_array(duel._kin.extras(fighter))
 	if launch.honed:
 		parts.append("affilato: la resistenza non conta")
 	if launch.torch != null:
@@ -1060,7 +1075,7 @@ func _sets_trap(data: DuelMoveData) -> bool:
 
 ## Quanto si pagano di meno le mosse adesso.
 func discount_now() -> float:
-	return (discount if discount_until >= states.round else 0.0) + next_discount + duel._reactions.discount()
+	return (discount if discount_until >= states.round else 0.0) + next_discount + duel._reactions.discount() + duel._kin.tailwind(duel._actor)
 
 
 ## Perché la mossa sarebbe sprecata adesso (vuoto = non lo è).
@@ -1363,6 +1378,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		duel._wiles.move_struck(fighter, element, cast.damage)
 		if not duel.is_over():
 			duel._bouts.move_struck(fighter, element, cast.damage)
+		if not duel.is_over():
+			duel._kin.struck(fighter, true, cast.damage)
 	if duel.is_over():
 		return
 	if cast.push > 0 and matchup >= 0:
@@ -1642,6 +1659,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			duel.give_shield(target, maxf(power - 1.0, 0.0) * duel.config.affinity_shield)
 		Kind.HEAL:
 			duel.heal_target(target, minf(heal_share(effect, fighter, launch.spent) * power * launch.heal, 1.0), effect.revives, fighter)
+		Kind.SNAG:
+			duel._kin.set_snag(_place(effect, fighter, choice))
 		Kind.CAST:
 			for left: int in duel._passives.casts(fighter, effect):
 				states.apply(left, effect.tick_amount, false, 0, 0.0, power)
@@ -2572,6 +2591,7 @@ func waiting() -> PackedStringArray:
 	out.append_array(duel._fruits.waiting())
 	out.append_array(duel._wiles.waiting())
 	out.append_array(duel._bouts.waiting())
+	out.append_array(duel._kin.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

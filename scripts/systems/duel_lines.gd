@@ -59,7 +59,7 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 	var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
 	if line != null and fighter.stage < line.from_stage:
 		line = null
-	var share: float = fighter.line_share
+	var share: float = fighter.line_share if line == null or not line.starts_bare else 0.0
 	if share < 0.0 and line != null:
 		share = 1.0 if line.starts_full else 0.0
 	var value: int = roundi(share * line.maximum) if line != null else 0

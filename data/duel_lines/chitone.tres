@@ -9,5 +9,7 @@ script = ExtResource("1")
 display_name = "scaglie"
 one_name = "scaglia"
 gain_acting = 1
+starts_bare = true
+strips_every = 2
 moves = Array[ExtResource("2")]([ExtResource("move_1")])
 move_gains = PackedInt32Array(1)

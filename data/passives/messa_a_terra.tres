@@ -6,5 +6,5 @@
 script = ExtResource("1")
 display_name = "Messa a terra"
 description = "Il colpo di un élite su chi è al filo si divide fra tutti quelli al filo."
-duel_text = "il primo colpo del turno su un mostro si divide fra tutti quelli in piedi."
+duel_text = "il primo attacco del turno, se va su un mostro solo, si divide fra tutti quelli in piedi."
 effect = 129

@@ -185,7 +185,6 @@ signal wakes_left(monster: int)
 signal wires_zapped(monster: int, pieces: Array[PackedVector2Array], radius: float, home: Vector2, reach: float, blow: AttackInfo)
 signal wires_whipped(monster: int, ends: PackedVector2Array, prey: Vector2, radius: float, blow: AttackInfo)
 signal wires_cut(monster: int)
-signal wires_shown(marks: Array[Array])
 signal grounded_changed(groups: Array[PackedInt32Array])
 ## Il chitone monster: quante scaglie bastano, dove sta, quando non c'è più, la rotolata che finisce prima e quella verso
 ## la sua conca (HordeScrapes); chi è al riparo nella conca.
@@ -7811,6 +7810,11 @@ func on_sitter_took(monster: int) -> void:
 	_kids.took(monster, _eyes.place_of(_last_striker) if _last_striker >= 0 else Vector2.INF)
 
 
+## A che altezza arriva il filo della rana pescatrice sul domatore e su un nemico.
+const TAMER_WIRE: float = 0.9
+const PREY_WIRE: float = 0.7
+
+
 ## Quello che si disegna del nono gruppo, come lo dice l'orda; fili, conche e figli in spalla li sa la Squadra.
 class Kin:
 	var kids: Array[HordeKids.Kid] = []
@@ -7820,8 +7824,51 @@ class Kin:
 	var zapped: PackedVector2Array = PackedVector2Array()
 	var scraped: Array[Array] = []
 
+	func is_empty() -> bool:
+		return kids.is_empty() and wakes.is_empty() and whirls.is_empty() and clouds.is_empty() and zapped.is_empty() and scraped.is_empty()
+
 
 var _kin: Kin = Kin.new()
+var _kin_view: KinView
+
+
+# Da che altezza parte un filo, o dove sta seduto un figlio: a metà del disegno di quel mostro, o in cima.
+func _view_height(m: int, part: float) -> float:
+	return _views[m].position.y + _sprite_size(m) * (part - 0.5)
+
+
+func _draw_kin(sim_delta: float) -> void:
+	var perched: Array[Array] = []
+	for from: Dictionary[int, int] in [_kids.sitting, _kids.adopted] as Array[Dictionary]:
+		for m: int in from:
+			if _stands(m):
+				perched.append([_world_positions[m], _view_height(m, 0.85), from[m]])
+	var wires: Array[Array] = []
+	for one: Array in _wires.shown:
+		var far: float = [0.0, TAMER_WIRE, PREY_WIRE][one[4]] if one[4] > 0 else _view_height(one[5], 0.5)
+		wires.append([one[1], _view_height(one[0], 0.7), one[2], far, 1.0 - 0.6 * float(one[3]), one[4]])
+	if _kin_view == null:
+		if perched.is_empty() and wires.is_empty() and _plates.hollows.is_empty() and _kin.is_empty():
+			return
+		_kin_view = KinView.new()
+		_kin_view.terrain = terrain
+		add_child(_kin_view)
+	_kin_view.kids.assign(_kin.kids.map(func(kid: HordeKids.Kid) -> Array: return [kid.at, kid.lift, kid.turned, kid.state]))
+	_kin_view.perched = perched
+	_kin_view.wakes.assign(_kin.wakes.map(func(wake: HordeWakes.Wake) -> Array: return [wake.a, wake.a.move_toward(wake.b, wake.tip), wake.width, wake.left / wake.total, wake.dark]))
+	_kin_view.whirls.assign(_kin.whirls.filter(func(whirl: HordeWakes.Whirl) -> bool: return whirl.wait <= 0.0).map(func(whirl: HordeWakes.Whirl) -> Array: return [whirl.at, whirl.radius, whirl.left / whirl.total, whirl.big]))
+	_kin_view.clouds.assign(_kin.clouds.map(func(cloud: HordeWakes.Cloud) -> Array: return [cloud.at, cloud.radius, cloud.left / cloud.total]))
+	_kin_view.wires = wires
+	_kin_view.nudes.assign(_kin.scraped.map(func(mark: Array) -> Array: return mark.slice(0, 3)))
+	_kin_view.hollows.assign(_plates.hollows.map(func(hollow: SquadPlates.Hollow) -> Array: return [hollow.at, 1.0, hollow.at.angle()]))
+	for at: Vector2 in _kin.zapped:
+		_kin_view.zap(at)
+	_kin.zapped = PackedVector2Array()
+	for mark: Array in _kin.scraped:
+		if mark[3]:
+			_kin_view.scrape(mark[0], _tamer_pos.direction_to(mark[0]))
+			mark[3] = false
+	_kin_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
 
 
 ## Sulla testa finta del diavolo spinoso: morsa, bevuta, colpita da un élite; le spine e le cose a terra.
@@ -8167,6 +8214,7 @@ func _draw_signs(sim_delta: float) -> void:
 		_wile_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
 	_draw_yarns(sim_delta)
 	_draw_bouts(sim_delta)
+	_draw_kin(sim_delta)
 	if _signs == null:
 		if not _gauges.wants_signs():
 			return

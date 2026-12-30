@@ -17,7 +17,8 @@ var _since: Dictionary[Array, float] = {}
 ## Chi ha abboccato: rana -> dove.
 var _hooked: Dictionary[int, Vector2] = {}
 var _grounded: Array[PackedInt32Array] = []
-var _seen: bool = false
+## I fili da disegnare: [di chi, da, a, quanto è teso, verso chi (0 un compagno, 1 il domatore, 2 un nemico), quale compagno].
+var shown: Array[Array] = []
 
 
 func _init(squad: Squad) -> void:
@@ -91,7 +92,7 @@ func _pieces(m: int) -> Array[Array]:
 	var from: Vector2 = _squad._world_positions[m]
 	var reach: float = _reach(m)
 	for mate: int in linked(m):
-		out.append([from, _squad._world_positions[mate], from.distance_to(_squad._world_positions[mate]) / reach, 0])
+		out.append([from, _squad._world_positions[mate], from.distance_to(_squad._world_positions[mate]) / reach, 0, mate])
 	if out.is_empty() and m != _squad._ridden and from.distance_to(_squad._tamer_pos) <= reach:
 		out.append([from, _squad._tamer_pos, from.distance_to(_squad._tamer_pos) / reach, 1])
 	if _hooked.has(m):
@@ -119,7 +120,7 @@ func advance(sim_delta: float) -> void:
 			var pieces: Array[Array] = _pieces(m)
 			_squad._gauges._put(m, mates.size())
 			for piece: Array in pieces:
-				marks.append(piece)
+				marks.append([m] + piece)
 			if _squad._inborn.with(m, Effect.EARTHED) != null and not mates.is_empty():
 				var all: PackedInt32Array = mates.duplicate()
 				all.append(m)
@@ -127,9 +128,7 @@ func advance(sim_delta: float) -> void:
 	if grounded != _grounded:
 		_grounded = grounded
 		_squad.grounded_changed.emit(grounded)
-	if _seen or not marks.is_empty():
-		_squad.wires_shown.emit(marks)
-	_seen = not marks.is_empty()
+	shown = marks
 
 
 ## Scossa: la corrente corre in tutti i fili, e prende anche il più vicino a lei. Verso chi (INF = nessuno).

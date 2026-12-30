@@ -461,7 +461,11 @@ func _play(way: int) -> bool:
 			DuelSystem._State.CHOOSING:
 				_choose()
 			DuelSystem._State.ORDERING:
-				_order()
+				# Hit and Run chiede chi entra: chi ha più vita.
+				if _duel._swap_choice >= 0:
+					_duel.on_action_chosen(_healthiest())
+				else:
+					_order()
 			DuelSystem._State.INTERVENING:
 				_intervene(way)
 			DuelSystem._State.COVERING:
@@ -739,6 +743,13 @@ func _swap(slot: int) -> bool:
 			_orders_of[rows[k].title] = (_orders_of.get(rows[k].title, 0) as int) + 1
 			return true
 	return false
+
+
+# Chi ha più vita fra chi può entrare dalla riserva.
+func _healthiest() -> int:
+	var ready: Array = Array(_duel._bench.ready())
+	ready.sort_custom(func(a: int, b: int) -> bool: return _duel._bench.seats[a].life / _duel._bench.seats[a].max_life > _duel._bench.seats[b].life / _duel._bench.seats[b].max_life)
+	return ready[0]
 
 
 func _swap_fallen() -> bool:

@@ -59,6 +59,7 @@ enum Kind {
 	RALLY,  ## fino a fine giro i colpi dei compagni fanno amount in più, e ognuno dà count tacche in più a chi la lancia (Follow the Leader)
 	MIRRORS,  ## per turns giri (questo compreso) ogni mossa di un compagno che ferisce il boss lo colpisce ancora, con amount del danno (Hall of Mirrors)
 	BONES,  ## le tacche di chi la lancia diventano ossa: una a chi si sceglie, le altre una a testa. Ognuna toglie amount al prossimo colpo che chi la porta riceve, mai all'attacco speciale; le tacche restano (Bare Bones)
+	SNAG,  ## fino a fine giro la prima volta che ogni compagno ferisce il boss, lui prende anche una scossa di damage (Hook, Line and Sinker)
 }
 
 @export var kind: Kind = Kind.LINGER
