@@ -807,6 +807,46 @@ Nel duello sono fatti per aprirsi a vicenda: cuculo e istrice l'uno per l'altro,
 
 Nel duello il ghepardo logora il boss per il gipeto e per il bruco, la rana e il gipeto lo distraggono per il ghepardo, il bruco lo spiazza per la rana.
 
+**Dopo i 28 ce ne sono altri 18** (disegnati dopo quel piano; Davide, 2026-12-30: "Sì poi fai i prossimi"): entrano anche loro quattro alla volta, le firme e le regole le propone Claude e lui le giudica giocando. L'ottavo gruppo è grillo lottatore, canocchia, casuario e diavolo spinoso: hanno **un elemento solo** per tutta la vita, e sono il secondo mostro puro di Fuoco, Acqua, Terra e Natura. Con loro i mostri sono 40.
+
+**Il grillo lottatore (Zompino, Tenagrillo, Cantabrace; Fuoco; nel gioco dal 2026-12-30).** Sfida il più grosso, uno alla volta; più incontri vince di fila, più il suo canto è forte.
+
+- **Zuccata**, l'attacco base: si spara addosso al rivale di testa e rimbalza indietro. Attacca solo lui.
+- **La serie**, fino a 5 vittorie: il rivale è il nemico più grosso vicino; quando cade, chiunque lo finisca, l'incontro è vinto. Fra un incontro e l'altro passano almeno 5 secondi. Dopo 12 secondi (30 un élite, che vale 2 vittorie) l'incontro è perso e la serie scende di 2; se il grillo va a terra si azzera. Ogni vittoria lo fa attaccare più in fretta. Le fiamme sulle ginocchia crescono con lei. Nel duello 5 tacche: comincia con una, ne prende una quando il boss attacca lui e resta in piedi, e una quando il boss va a terra.
+- **Ringside** (firma, dallo stadio 1): salta in un gruppo; il più grosso diventa il rivale e brucia, gli altri si mettono in cerchio e per 4 secondi guardano, al massimo 12: non attaccano e non avanzano. Gli élite non guardano. Nel duello prepara (distratto) e il primo attacco del turno dopo va su di lui, a metà danno.
+- **Face the Music** (firma, stadio 3): un'onda di fuoco larga, +25% per vittoria; chi resta con poca vita scappa. La serie non si spende. Nel duello, preparata, un'onda in più per vittoria.
+- **Passive:** Cambio! (chi entra al suo posto piomba sul rivale, e la prima mossa su di lui vale come una debolezza), Rissa (caduto il rivale, chi guardava resta confuso), Un volo e via (nascosta: la serie persa torna rientrando dalla riserva, o se un compagno lo porta via).
+- **Evoluzione:** 8 incontri vinti, o livello 6; poi 2 volte a 5 vittorie di fila, o livello 12.
+
+**La canocchia (Gancetto, Guantonda, Pavonda; Acqua; nel gioco dal 2026-12-30).** Ogni suo pugno colpisce due volte, e il secondo colpo prende il colore dei compagni.
+
+- **Gancio**, l'attacco base: un pugno corto e velocissimo, che lascia una bolla.
+- **Bolle**: fino a 3 per nemico, 5 per un élite, 40 in tutto. Scoppiano da sole dopo 5 secondi, o insieme al loro nemico quando cade. Nascono d'Acqua e prendono l'elemento dell'ultima mossa di un compagno che le tocca: scoppiando feriscono e segnano con quello, anche chi è accanto. Se lei va in riserva le bolle restano. Nel duello 5 tacche, che sono le bolle sul boss: una a ogni sua azione, una scoppia a fine giro.
+- **Punch-Drunk** (firma, dallo stadio 1): un pugno su uno solo, che rallenta, prende 3 bolle e barcolla 4 secondi nella folla; chi urta prende una bolla. Nel duello prepara (logorato), 2 bolle.
+- **Burst Your Bubble** (firma, stadio 3): scoppiano tutte quelle in campo; sullo stesso nemico, dalla seconda in poi, a metà. Nel duello, preparata, un colpo per bolla, ognuno col suo elemento.
+- **Passive:** Colpo su colpo (se un élite la colpisce gli torna un pugno con la bolla), Bluff (sotto un terzo della vita spaventa chi ha vicino e gli élite non la mirano; una volta al minuto), Due colori (nascosta: una bolla con due elementi scoppiando fa la loro reazione).
+- **Evoluzione:** 60 bolle scoppiate, o livello 6; poi 40 del colore di un compagno, o livello 12.
+
+**Il casuario (Raspino, Calciosauro, Elmosauro; Terra; nel gioco dal 2026-12-30).** Dissotterra sassi e li prende a calci; restano sul campo, e li può calciare di nuovo.
+
+- **Pedata**, l'attacco base: calcia il sasso più vicino verso il gruppo più fitto; senza sassi, un calcio a chi ha davanti.
+- **Sassi**: 2, 4 e 6 secondo lo stadio, uno nuovo ogni 8 secondi; se ne nasce uno in più sparisce il più vecchio. Viaggiano 6 passi, o fino a un élite, un muro o una roccia. Fermi contano come cose della squadra sul campo. Anche la spinta di un compagno li manda via. Nel duello 5 tacche: una a fine giro, una quando il boss va a terra.
+- **Break New Ground** (firma, dallo stadio 1): ara una linea; chi c'è sopra finisce di lato e resta sbilanciato, dietro restano 3 sassi. Nel duello prepara (spiazzato), 2 tacche.
+- **No Stone Unturned** (firma, stadio 3): tutti i sassi in campo partono verso un punto; dal secondo in poi, sullo stesso nemico, a metà; chi è sbilanciato va a terra. Nel duello, preparata, un sasso per tacca.
+- **Passive:** Assist (un sasso fermo vicino a un compagno parte con la sua prossima mossa e ne prende l'elemento), Di sponda (rimbalza su élite, muri e rocce), Lo senti nelle ossa (nascosta: quando un élite sta per attaccare i sassi saltano e sbilanciano).
+- **Evoluzione:** 40 sassi calciati, o livello 6; poi 10 calci che prendono 6 nemici con un sasso solo, o livello 12.
+
+**Il diavolo spinoso (Spinotto, Fiorfinto, Saguardo; Natura; nel gioco dal 2026-12-30).** Offre una testa finta: i morsi per il domatore li prende lei.
+
+- **Spine**, l'attacco base: pochi aculei verso i nemici più vicini al domatore, al massimo tre.
+- **La testa finta**: prende al posto del domatore, e dei mostri che ha accanto, 6, 9 e 12 morsi secondo lo stadio; il colpo di un élite ne vale 3. Chi morde si punge e resta indebolito. Finiti, ne ricresce uno ogni 3 secondi; una mossa d'Acqua di un compagno la fa tornare intera. Il fiore è aperto quando ne ha tanti. Nel duello 5 tacche, comincia piena: il primo attacco di ogni turno fa metà danno e costa 2 tacche, una torna a ogni giro.
+- **Thorn in the Side** (firma, dallo stadio 1): una spina in un nemico: per 10 secondi si ferisce a ogni suo attacco; quando cade passa al più grosso vicino. Vale anche per gli élite. Nel duello prepara (logorato), 2 turni del boss.
+- **Heads or Tails** (firma, stadio 3): il fiore attira i nemici per 2 secondi, poi cala la coda; più morsi mancano, più ferisce, fino al doppio; poi la testa torna intera. Nel duello due colpi.
+- **Passive:** Beve con la pelle (beve il segno d'Acqua di chi ha vicino: un morso torna, il segno sparisce), Te la lascio qui (uscendo, la testa finta resta lì), Polline (nascosta: dove cade chi l'ha morsa spunta un cactus che punge e attira, al massimo 6).
+- **Evoluzione:** 60 morsi, o livello 6; poi 15 colpi di élite, o livello 12.
+
+Nel duello il casuario spiazza il boss per il grillo, il grillo lo distrae per la canocchia e per il diavolo, la canocchia e il diavolo lo logorano per il casuario.
+
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 
 ### Il roster di prima (tolto dal gioco il 2026-12-03)
