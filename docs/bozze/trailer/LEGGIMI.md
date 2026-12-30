@@ -9,3 +9,12 @@ Tutto si gira in una **copia usa e getta** del progetto, mai qui:
 - `musica.py`: la musica, fatta con gli strumenti del gioco, 140 bpm, una battuta = 1,714 secondi.
 - `tagli.py`: quale ripresa va in quale battuta, le frasi, le bande nere. Per cambiare ritmo o ordine si cambia qui.
 - `montaggio.py`: mette insieme tutto (`--foto` per guardarlo a fotogrammi).
+
+## Il secondo: il trailer introduttivo (2026-12-29/30)
+
+Per argomenti, a domande: la domanda su un'inquadratura da film, la risposta col gioco vero e la sua interfaccia. 2 minuti e 55. Scaletta: `docs/superpowers/specs/2026-12-29-trailer-introduttivo-design.md`.
+
+- `riprese2.txt`: i lanci nuovi; alcune riprese vengono dal primo. In più servono `hub.gd` (conca, porta, cortile, via, bagni) e `hab.gd` (le tane di "Chi ti segue?"), ognuno in una scena sua nella copia. L'hub è lento da registrare: due o tre secondi a fotogramma.
+- Per l'hub, solo nella copia, `follow` di `hub_camera.gd` prende posto, sguardo, lente e inclinazione da un `meta` di nome `led`, che gli dà `hub.gd`.
+- `musica2.py` è la musica, `tagli2.py` l'elenco dei tagli. Si monta con `TAGLI=tagli2 python3 montaggio.py ...`.
+- I colpi del gioco cadono sulla battuta: il fotogramma giusto è quello delle righe COLPO del log di ogni ripresa.

@@ -13,6 +13,7 @@ var _show_ui: bool = false
 var _what: String = ""
 var _hidden: Array[String] = ["EliteBars", "MonsterBars", "TargetMarks", "HitEffects"]
 var _alone: bool = false
+var _solo: int = -1
 var _mark: Vector2 = Vector2.INF
 var _bnd: int = 900
 var _seen_tilt: float = 0.0
@@ -98,9 +99,9 @@ func _opt(n: String, d: String) -> String:
 
 
 func _process(delta: float) -> void:
-	if not _show_ui:
+	if not _show_ui and not _what in ["play", "gait", "deal", "first", "react", "focus2"]:
 		for one: Node in _game.get_children():
-			if one is CanvasLayer and not KEEP.has(String(one.name)) and not (_what in ["focus", "allout"] and String(one.name) in FOCUS_UI):
+			if one is CanvasLayer and not KEEP.has(String(one.name)) and not (_what in ["focus", "focus2", "allout", "react"] and String(one.name) in FOCUS_UI):
 				(one as CanvasLayer).visible = false
 	for name_: String in _hidden:
 		var node: Node = _game.get_node_or_null(NodePath(name_))
@@ -117,6 +118,10 @@ func _process(delta: float) -> void:
 	if _alone:
 		for k: int in _squad._views.size():
 			if k != 1 or _squad._views[1].global_position.distance_to(g(_mark)) > 2.5:
+				_squad._views[k].visible = false
+	if _solo >= 0:
+		for k: int in _squad._views.size():
+			if k != _solo:
 				_squad._views[k].visible = false
 	if _view_.is_valid():
 		var a: Array = _view_.call(_tt)
@@ -141,7 +146,7 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = _opt("code", "PROVA2")
 	_draw.with_events = false
-	_draw.with_storm = false
+	_draw.with_storm = _what == "storm"
 	_draw.with_obstacles = false
 	_draw.with_errands = false
 	_draw.with_quarter = false
@@ -150,6 +155,10 @@ func _run() -> void:
 	($Main/EvolutionScene as EvolutionScene).plays = _what.begins_with("evo")
 	_entrance.plays = false
 	await _frames(5)
+	if _what == "first":
+		await take_first()
+		get_tree().quit()
+		return
 	var keys: Array[Key] = [KEY_X]
 	for c: String in _opt("squad", "1256"):
 		keys.append((KEY_0 + int(c)) as Key)
@@ -163,6 +172,11 @@ func _run() -> void:
 	var hour: int = int(_opt("hour", "0"))
 	if hour > 0:
 		_day._ahead = _config.hours[mini(hour, _config.hours.size() - 1)].from + _config.hour_seconds
+	var stage: int = int(_opt("stage", "0"))
+	if stage > 0:
+		for i: int in _squad.monsters.size():
+			_squad.set_stage(i, stage)
+	await _frames(4)
 	await call("take_" + _what)
 	print("TRAILER fine, errori ", _errors.count, " ", _errors.told_all())
 	get_tree().quit()
@@ -451,6 +465,10 @@ func aim(monster: int, move: TechniqueData, offset: Vector2, seconds: float) -> 
 
 var _aim_from: Vector2 = Vector2.ZERO
 
+func take_focus2() -> void:
+	await take_focus()
+
+
 func take_focus() -> void:
 	var c: Vector2 = spot()
 	_aim_from = c
@@ -462,10 +480,10 @@ func take_focus() -> void:
 	for k: int in list.size():
 		learned.append(teach(int(who[k]), list[k]))
 	await _frames(5)
-	for name_: String in ["Hud", "Minimap", "ReserveStrip", "ZonesHud", "CameraHint", "DebugOverlay"]:
-		var node: CanvasLayer = _game.get_node_or_null(name_) as CanvasLayer
-		if node != null:
-			node.offset = Vector2(0.0, 5000.0)
+	if _opt("hud", "0") == "0":
+		_away(["Hud", "Minimap", "ReserveStrip", "ZonesHud", "CameraHint", "DebugOverlay"])
+	else:
+		_clean_hud()
 	_show_ui = true
 	_hidden = ["EliteBars", "MonsterBars", "TargetMarks"]
 	band(c, sector(600, Vector2.UP, 360.0, 9.0, 26.0), true, 0.25)
@@ -614,3 +632,237 @@ func _make_pact(id: int, slot: int) -> void:
 		var moves: Array[TechniqueData] = []
 		moves.assign(line.start_move_choices().slice(0, _pact.move_pick_count(_horde.enemy_types[_horde._type[_index(id)]])))
 		_pact.on_moves_picked(moves)
+
+
+# --- Il secondo trailer: riprese con l'interfaccia vera -----------------------------------------
+
+func _away(names: PackedStringArray) -> void:
+	for name_: String in names:
+		var node: CanvasLayer = _game.get_node_or_null(name_) as CanvasLayer
+		if node != null:
+			node.offset = Vector2(0.0, 5000.0)
+
+
+func _clean_hud() -> void:
+	_away(["CameraHint", "DebugOverlay"])
+	for one: Node in _game.get_node("Hud").find_children("*", "HudPrompt", true, false):
+		(one as CanvasItem).self_modulate.a = 0.0
+		(one as CanvasItem).position.y += 4000.0
+
+
+func _fire_line(ways: Array, seconds: float) -> void:
+	for way: Vector2 in ways:
+		go(way)
+		await tick(seconds)
+	go(Vector2.ZERO)
+
+
+# La fila al tramonto: i mostri passano, sempre piu' svelti.
+func take_first() -> void:
+	RenderingServer.render_loop_enabled = false
+	await _frames(40)
+	_roll_on()
+	await _frames(50)
+	for k: int in int(_opt("steps", "20")):
+		await _key(KEY_D)
+		await _frames(maxi(44 - k * 4, 5))
+	await _frames(60)
+	_roll_off()
+
+
+# Una partita com'e': lui corre, loro combattono.
+func take_play() -> void:
+	var c: Vector2 = spot()
+	await _put(c)
+	_show_ui = true
+	_hidden = []
+	_clean_hud()
+	for n: int in 9:
+		var out: Vector2 = Vector2.from_angle(n * TAU / 9.0 + 0.3)
+		band(c + out * (13.0 + 4.0 * (n % 3)), disc(int(_opt("many", "42")), 1.7), true)
+	await _frames(int(_opt("wait", "80")))
+	_roll_on()
+	await _fire_line([Vector2(1, -0.4), Vector2(0.4, -1), Vector2(-1, -0.5), Vector2(-0.7, 0.8)], float(_opt("leg", "1.6")))
+	_roll_off()
+
+
+# Una reazione: i nemici hanno gia' il segno di un elemento, la mossa e' di un altro.
+func take_react() -> void:
+	var c: Vector2 = spot()
+	_aim_from = c
+	await _put(c)
+	var move: TechniqueData = teach(int(_opt("who", "0")), _opt("move", "fire/flare"))
+	await _frames(5)
+	_away(["Minimap", "ReserveStrip", "ZonesHud", "CameraHint", "DebugOverlay"])
+	_clean_hud()
+	_show_ui = true
+	_hidden = ["EliteBars", "MonsterBars", "TargetMarks"]
+	band(c, sector(420, Vector2.UP, 360.0, 6.0, 20.0), true, 0.25)
+	await _frames(int(_opt("wait", "70")))
+	_disarm()
+	_squad._world_positions[int(_opt("who", "0"))] = c + Vector2(-1.6, 0.8)
+	var type: TypeData = load("res://data/types/%s.tres" % _opt("mark", "nature")) as TypeData
+	for i: int in _horde._count:
+		_horde._mark[i] = 0
+		_horde._set_mark(i, _horde._type_index[type], 1.0, 1.0, 1, true)
+	_landings()
+	_roll_on()
+	await tick(0.3)
+	await press(&"focus")
+	await tick(1.1)
+	var a: String = _opt("aims", "3:-2.5")
+	await aim(int(_opt("who", "0")), move, Vector2(float(a.get_slice(":", 0)), float(a.get_slice(":", 1))), 0.7)
+	await press(&"focus")
+	print("RAFFICA ", Engine.get_process_frames())
+	await tick(float(_opt("after", "3.6")))
+	_roll_off()
+
+
+# Il patto intero: la bestia corrotta, cade, il prezzo, i colori.
+func take_deal() -> void:
+	var c: Vector2 = spot()
+	_mark = c
+	_alone = true
+	await _put(c + Vector2(float(_opt("tx", "-2.6")), float(_opt("tz", "-1.3"))))
+	_disarm()
+	($Main/CombatSystem as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	var kind: EnemyData = null
+	for one: EnemyData in _horde.enemy_types:
+		if one.elite and one.resource_path.get_file() == "%s_elite.tres" % _opt("line", "earth"):
+			kind = one
+	_horde.on_elite_requested(kind)
+	var id: int = _horde._elite_id[_horde._count - 1]
+	_horde._pos[_horde._count - 1] = c
+	var there: Array[Vector2] = [c]
+	var closer: Array[float] = [0.0]
+	_view_ = func(t: float) -> Array:
+		closer[0] += (1.0 if _horde._count > 0 and there[0] != c else 0.0) / 60.0
+		var k: float = smoothstep(0.0, 1.0, clampf(closer[0] / 1.2, 0.0, 1.0))
+		return [g(there[0], lerpf(1.5, 0.6, k)), lerpf(5.0, 7.0, k), ease_(-8.0, 8.0, t, 9.0), lerpf(float(_opt("wide", "9.0")), float(_opt("far", "4.6")), k), 34.0]
+	($Main/Moor as ZonesMoor).on_grass_parted(c, Vector2.DOWN, 5.5, 1.0)
+	_show_ui = true
+	_hidden = ["EliteBars", "MonsterBars", "TargetMarks", "HitEffects"]
+	_away(["Hud", "Minimap", "ReserveStrip", "ZonesHud", "CameraHint", "DebugOverlay"])
+	await _frames(20)
+	_horde._pos[_index(id)] = c
+	_tt = 0.0
+	_roll_on()
+	await tick(1.4)
+	print("CADE ", Engine.get_process_frames())
+	_horde._pos[_index(id)] = c
+	_horde._set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	_horde._apply_damage(_index(id), _horde._hp[_index(id)] * 40.0, 0, false, 1.0, false)
+	_horde._set_hitter(AttackInfo.SOURCE_NONE, null)
+	for n: int in 400:
+		if _index(id) < 0 or _horde._return[_index(id)] == Horde.Return.DONE:
+			break
+		await get_tree().process_frame
+	there[0] = ($Main/EliteReturn as EliteReturn).figure_of(id).place()
+	_mark = there[0]
+	print("PICCOLO ", Engine.get_process_frames())
+	await tick(1.5)
+	print("PATTO ", Engine.get_process_frames())
+	_pact.on_room_changed(int(_opt("room", "1")), _squad.monsters.size())
+	_pact._open(id)
+	await tick(1.5)
+	for k: int in [1, 2, 0]:
+		_pact_screen.look_at_choice(k)
+		await tick(0.75)
+	for k: int in _pact._offers.size():
+		if _pact._offers[k].effect != PactOfferData.Effect.RECRUIT_LEVEL:
+			_pact.on_offer_picked(k)
+			break
+	print("PREZZO ", Engine.get_process_frames())
+	await tick(float(_opt("moves", "1.3")))
+	if _pact._step == PactSystem.Step.REPLACEMENT:
+		_pact.on_slot_picked(1)
+		await _frames(3)
+	if _pact._step == PactSystem.Step.MOVES:
+		var line: MonsterData = _horde.enemy_types[_horde._type[_index(id)]].monster
+		var moves: Array[TechniqueData] = []
+		moves.assign(line.start_move_choices().slice(0, _pact.move_pick_count(_horde.enemy_types[_horde._type[_index(id)]])))
+		_pact.on_moves_picked(moves)
+	print("STRETTO ", Engine.get_process_frames())
+	_tt = 4.0
+	await tick(3.0)
+	_roll_off()
+
+
+# L'armatura si monta, lui ci si tuffa dentro, si parte. Da vicino.
+func take_mount() -> void:
+	var c: Vector2 = spot()
+	await _put(c)
+	var k: int = int(_opt("who", "0"))
+	_disarm()
+	($Main/Moor as ZonesMoor).on_grass_parted(c, Vector2.DOWN, 5.5, 1.0)
+	_solo = k
+	_squad._offsets[k] = Vector2(-3.4, 1.0)
+	_squad._world_positions[k] = c + Vector2(-3.4, 1.0)
+	_view_ = func(t: float) -> Array:
+		return [g(_at(), 1.0), 6.0, 180.0 + float(_opt("side", "150")) + ease_(0.0, 26.0, t, 4.0), ease_(6.2, 5.2, t, 3.0), 36.0]
+	go(Vector2.RIGHT)
+	await _frames(16)
+	go(Vector2.ZERO)
+	await _frames(20)
+	_tt = 0.0
+	_roll_on()
+	await tick(0.25)
+	await _key((KEY_1 + k) as Key)
+	await tick(1.5)
+	go(Vector2.RIGHT)
+	await tick(1.6)
+	_roll_off()
+	go(Vector2.ZERO)
+
+
+# Al galoppo dentro l'orda con l'interfaccia, ogni elemento a modo suo.
+func take_gait() -> void:
+	var c: Vector2 = spot()
+	await _put(c)
+	_show_ui = true
+	_hidden = []
+	_clean_hud()
+	var way: Vector2 = Vector2.UP.rotated(deg_to_rad(float(_opt("way", "90"))))
+	await _mount((KEY_1 + int(_opt("who", "0"))) as Key)
+	go(way)
+	await _frames(110)
+	for n: int in 5:
+		band(_at() + way * (15.0 + n * 11.0), disc(60, 1.2), true)
+	await _frames(10)
+	_roll_on()
+	await tick(float(_opt("secs", "3.4")))
+	_roll_off()
+	go(Vector2.ZERO)
+
+
+# La luna rossa: lui di spalle, piccolo, e gli occhi tutto attorno.
+func take_moon() -> void:
+	var c: Vector2 = spot()
+	var way: Vector2 = Vector2.UP.rotated(deg_to_rad(float(_opt("way", "0"))))
+	await _put(c)
+	_disarm()
+	_day.on_moon_changed(true)
+	_event_view.on_moon_changed(true)
+	band(c, sector(520, way, 190.0, 9.0, 34.0), false, 0.6)
+	_view_ = func(t: float) -> Array:
+		return [g(_at(), 1.3), ease_(16.0, 9.0, t, 5.0), toward(way) + ease_(16.0, -8.0, t, 5.0), ease_(13.0, 8.0, t, 5.0), 42.0]
+	await _frames(150)
+	_tt = 0.0
+	await roll(5.0)
+
+
+# Sotto il temporale: pioggia e fulmini sull'orda.
+func take_storm() -> void:
+	var c: Vector2 = spot()
+	var way: Vector2 = Vector2.UP.rotated(deg_to_rad(float(_opt("way", "0"))))
+	await _put(c)
+	_disarm()
+	_moor.on_storm_moved(c, 70.0, 1.0)
+	band(c, sector(420, way, 220.0, 8.0, 30.0), true, 0.3)
+	_view_ = func(t: float) -> Array:
+		return [g(_at(), 1.3), 14.0, toward(way) + ease_(-14.0, 10.0, t, 5.0), ease_(12.0, 9.0, t, 5.0), 42.0]
+	_storm.debug_place(c)
+	await _frames(100)
+	_tt = 0.0
+	_storm._next = 0.1
+	await roll(5.0)

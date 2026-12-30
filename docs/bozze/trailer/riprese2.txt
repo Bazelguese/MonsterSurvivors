@@ -1,0 +1,50 @@
+# Le riprese del trailer introduttivo: fotogrammi da disegnare (TRWIN, - = tutti), nome, scena, opzioni. Le v_* del montaggio sono quelle di riprese.txt.
+- porta res://trailer/hub.tscn --take=porta
+- corte res://trailer/hub.tscn --take=corte
+- via res://trailer/hub.tscn --take=via
+- bagni res://trailer/hub.tscn --take=bagni
+- conca res://trailer/hub.tscn --take=conca
+- notte res://trailer/hub.tscn --take=notte
+- creature res://trailer/hub.tscn --take=creature
+TRWIN=136-900 ward res://scenes/tests/test_wardrobe_screen.tscn --tour=1
+TRWIN=40-520 hab1 res://trailer/hab.tscn --tour=1 --clean
+TRWIN=40-520 hab2 res://trailer/hab.tscn --tour=2 --clean
+TRWIN=170-560 habui res://scenes/tests/test_moor_choices.tscn --tour=1
+- first res://trailer/moor.tscn --take=first
+- play res://trailer/moor.tscn --take=play --stage=2 --hour=0 --at=12,-78 --many=26
+- deal res://trailer/moor.tscn --take=deal --hour=2 --at=12,-78 --line=earth
+TRWIN=470-770 card res://scenes/tests/test_card_scene.tscn --tour --in=moor
+- mount3 res://trailer/moor.tscn --take=mount --hour=1 --at=12,-78 --who=3
+- mount0 res://trailer/moor.tscn --take=mount --hour=2 --at=12,-78 --who=0
+- gait0 res://trailer/moor.tscn --take=gait --hour=0 --stage=1 --who=0
+- gait3 res://trailer/moor.tscn --take=gait --hour=2 --stage=1 --who=3 --place=1
+TRWIN=122-430 map res://scenes/tests/test_zones_map.tscn --tour
+- storm res://trailer/moor.tscn --take=storm --hour=1 --at=12,-78
+- moon res://trailer/wood.tscn --take=moon --hour=2
+TRWIN=300-480,630-780,1080-1390 thr res://scenes/tests/test_lair_threshold.tscn --tour --in=moor
+TRWIN=40-160,265-515,725-965,1380-1870 duel res://scenes/tests/test_duel_flow.tscn --class=stratega --turns=1 --plan=2:3,4:2,1:3 --quit-at-end
+- focus2 res://trailer/moor.tscn --take=focus2 --hud=1 --hour=2 --at=12,-78 --moves=lightning/forked_lightning,water/rogue_wave,signatures/fleche --who=3,1,0 --aims=4:-3,-4:-2.5,1:-5 --after=6
+TRWIN=110-520 evo2 res://scenes/tests/test_evolution_scene.tscn --tour --in=moor --hour=2 --line=medusa --stage=1
+TRWIN=285-350,425-590 reactA res://trailer/moor.tscn --take=react --hour=0 --at=12,-78 --mark=nature --move=fire/flare
+TRWIN=300-385,450-640 reactB res://trailer/moor.tscn --take=react --hour=2 --at=12,-78 --mark=water --move=lightning/skybolt --who=3
+TRWIN=300-385,450-640 reactC res://trailer/moor.tscn --take=react --hour=1 --at=12,-78 --mark=earth --move=air/dust_devil --who=2
+
+# Riprese del primo trailer riusate:
+# v_allout = allout
+# v_back = back
+# v_coro = coro
+# v_dcoro = dcoro
+# v_dom = dom
+# v_dpad = dpad
+# v_dpresa = dpresa
+# v_evo = evo
+# v_eyes = eyes
+# v_friend = friend
+# v_luna = luna
+# v_pact = pact
+# v_pad = pad
+# v_padb = padb
+# v_ride = ride
+# v_ring = ring
+# v_run = run
+# v_walk = walk

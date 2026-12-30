@@ -7505,3 +7505,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Fuori dal trailer: la metà vita dei boss e la maschera che si apre.
 - **Provato:** `test_title` 36 su 36 con lo schermo, `test_start_scene` 40 su 40.
 - **Aperto:** il giudizio di Davide su ritmo, ordine, frasi e musica (Claude non può ascoltarla). Su Steam c'è già un altro "Providence", non ancora uscito: per gli amici non conta, per una pagina Steam sì.
+
+## 2026-12-30 — Il secondo trailer: introduttivo, a domande
+
+- Chiesto da Davide dopo il primo ("Bello sì ma..."): i punti di forza e le meccaniche, per argomenti, alternando momenti da film e dimostrazioni, coi posti dell'hub e "il cupo cortile". Ogni argomento è una domanda ("Chi sei?", "Chi viene con te?", "E se il tempo si fermasse?", ...) e la risposta è il gioco vero con la sua interfaccia. 2 minuti e 55, musica nuova.
+- 28 riprese nuove, più alcune del primo. Copioni, musica e tagli in `docs/bozze/trailer/` (`LEGGIMI.md`), scaletta in `docs/superpowers/specs/2026-12-29-trailer-introduttivo-design.md`. Il video non sta nel repository. Nessun file del gioco è cambiato.
+- Fuori: metà vita dei boss, maschera dell'Ultimo domatore che si apre, frutti. L'hub invece c'è, anche se nel gioco è ancora una prova.
+- "24 linee, 72 forme" conta i mostri del ramo principale di oggi; nella fila al tramonto se ne vedono 20, perché le riprese sono di prima del quarto gruppo.
+- **Aperto:** il giudizio di Davide su domande, ordine, ritmo e musica (Claude non può ascoltarla).

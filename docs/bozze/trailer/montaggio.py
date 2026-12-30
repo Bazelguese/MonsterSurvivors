@@ -2,6 +2,7 @@
 Uso: python3 montaggio.py <cartella riprese .avi> <musica.wav> <uscita.mp4> [--foto cartella --ogni N] [--da battuta --a battuta]
 Le riprese sono a 60 fotogrammi al secondo, 1920x1080, registrate con trailer.gd e wilds.gd (vedi LEGGIMI.md)."""
 import argparse
+import importlib
 import os
 import subprocess
 import sys
@@ -17,7 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(os.environ.get("GIOCO", os.path.join(HERE, "../../..")), "art/fonts")
 MATTE = 138  # 2,39 : 1
 
-from tagli import CUTS, TEXTS, MATTES, FLASHES, SFX  # noqa: E402
+# Quale elenco di tagli: TAGLI=tagli2 per il trailer introduttivo.
+_list = importlib.import_module(os.environ.get("TAGLI", "tagli"))
+CUTS, TEXTS, MATTES, FLASHES, SFX = _list.CUTS, _list.TEXTS, _list.MATTES, _list.FLASHES, _list.SFX
 
 
 def fr(bar):
@@ -243,6 +246,16 @@ def sound(folder, music, total):
     return out
 
 
+LOUD = -15.0  # LUFS di tutto il trailer
+
+
+def loudness(raw):
+    """Quanto e' forte il tutto. Poi si alza o si abbassa in blocco: loudnorm da solo tirerebbe su anche i momenti piano."""
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", raw, "-af", "ebur128", "-f", "null", "-"],
+                         stderr=subprocess.PIPE, check=True).stderr.decode()
+    return float(log.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
+
+
 def part(args, lo, hi, path):
     clips = {c["clip"]: Clip(os.path.join(args.riprese, c["clip"] + ".avi")) for c in CUTS if c["clip"]}
     layers = [text_layer(t) for t in TEXTS]
@@ -290,7 +303,7 @@ def main():
     raw = base + "_audio.f32"
     a.astype("<f4").tofile(raw)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", base + "_elenco.txt", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", raw,
-                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=14", "-ar", str(RATE), "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", args.uscita], check=True)
+                    "-af", "volume=%.2fdB,alimiter=limit=0.84:level=false" % (LOUD - loudness(raw)), "-ar", str(RATE), "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", args.uscita], check=True)
 
 
 if __name__ == "__main__":
