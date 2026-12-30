@@ -78,6 +78,8 @@
 [ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
 [ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
+[ext_resource type="Script" path="res://scripts/systems/elite_bones.gd" id="elite_bones"]
+[ext_resource type="Resource" path="res://data/config/elite_bones.tres" id="elite_bones_config"]
 [ext_resource type="Script" path="res://scripts/systems/elite_return.gd" id="elite_return"]
 [ext_resource type="Resource" path="res://data/config/elite_return.tres" id="return_config"]
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption_look"]
@@ -156,6 +158,18 @@
 [ext_resource type="PackedScene" path="res://scenes/fruit_shots.tscn" id="fruit_shots"]
 [ext_resource type="Resource" path="res://data/config/fruits.tres" id="fruits"]
 [ext_resource type="PackedScene" path="res://scenes/fruit_panel.tscn" id="fruit_panel"]
+[ext_resource type="Resource" path="res://data/enemies/cavalluccio.tres" id="enemy_cavalluccio"]
+[ext_resource type="Resource" path="res://data/enemies/cavalluccio_2.tres" id="enemy_cavalluccio_2"]
+[ext_resource type="Resource" path="res://data/enemies/cavalluccio_elite.tres" id="enemy_cavalluccio_elite"]
+[ext_resource type="Resource" path="res://data/enemies/cervo.tres" id="enemy_cervo"]
+[ext_resource type="Resource" path="res://data/enemies/cervo_2.tres" id="enemy_cervo_2"]
+[ext_resource type="Resource" path="res://data/enemies/cervo_elite.tres" id="enemy_cervo_elite"]
+[ext_resource type="Resource" path="res://data/enemies/scoiattolo.tres" id="enemy_scoiattolo"]
+[ext_resource type="Resource" path="res://data/enemies/scoiattolo_2.tres" id="enemy_scoiattolo_2"]
+[ext_resource type="Resource" path="res://data/enemies/scoiattolo_elite.tres" id="enemy_scoiattolo_elite"]
+[ext_resource type="Resource" path="res://data/enemies/clamidosauro.tres" id="enemy_clamidosauro"]
+[ext_resource type="Resource" path="res://data/enemies/clamidosauro_2.tres" id="enemy_clamidosauro_2"]
+[ext_resource type="Resource" path="res://data/enemies/clamidosauro_elite.tres" id="enemy_clamidosauro_elite"]
 
 [node name="Main" type="Node3D"]
 
@@ -201,7 +215,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite"), ExtResource("enemy_squalo"), ExtResource("enemy_squalo_2"), ExtResource("enemy_squalo_elite"), ExtResource("enemy_lombrico"), ExtResource("enemy_lombrico_2"), ExtResource("enemy_lombrico_elite"), ExtResource("enemy_coniglio"), ExtResource("enemy_coniglio_2"), ExtResource("enemy_coniglio_elite"), ExtResource("enemy_leone"), ExtResource("enemy_leone_2"), ExtResource("enemy_leone_elite"), ExtResource("enemy_agnello"), ExtResource("enemy_agnello_2"), ExtResource("enemy_agnello_elite"), ExtResource("enemy_scorpione"), ExtResource("enemy_scorpione_2"), ExtResource("enemy_scorpione_elite"), ExtResource("enemy_pipistrello"), ExtResource("enemy_pipistrello_2"), ExtResource("enemy_pipistrello_elite"), ExtResource("enemy_axolotl"), ExtResource("enemy_axolotl_2"), ExtResource("enemy_axolotl_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite"), ExtResource("enemy_squalo"), ExtResource("enemy_squalo_2"), ExtResource("enemy_squalo_elite"), ExtResource("enemy_lombrico"), ExtResource("enemy_lombrico_2"), ExtResource("enemy_lombrico_elite"), ExtResource("enemy_coniglio"), ExtResource("enemy_coniglio_2"), ExtResource("enemy_coniglio_elite"), ExtResource("enemy_leone"), ExtResource("enemy_leone_2"), ExtResource("enemy_leone_elite"), ExtResource("enemy_agnello"), ExtResource("enemy_agnello_2"), ExtResource("enemy_agnello_elite"), ExtResource("enemy_scorpione"), ExtResource("enemy_scorpione_2"), ExtResource("enemy_scorpione_elite"), ExtResource("enemy_pipistrello"), ExtResource("enemy_pipistrello_2"), ExtResource("enemy_pipistrello_elite"), ExtResource("enemy_axolotl"), ExtResource("enemy_axolotl_2"), ExtResource("enemy_axolotl_elite"), ExtResource("enemy_cavalluccio"), ExtResource("enemy_cavalluccio_2"), ExtResource("enemy_cavalluccio_elite"), ExtResource("enemy_cervo"), ExtResource("enemy_cervo_2"), ExtResource("enemy_cervo_elite"), ExtResource("enemy_scoiattolo"), ExtResource("enemy_scoiattolo_2"), ExtResource("enemy_scoiattolo_elite"), ExtResource("enemy_clamidosauro"), ExtResource("enemy_clamidosauro_2"), ExtResource("enemy_clamidosauro_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -306,6 +320,13 @@ terrain = ExtResource("hills")
 [node name="EliteReturn" type="Node3D" parent="."]
 script = ExtResource("elite_return")
 config = ExtResource("return_config")
+corruption = ExtResource("corruption_look")
+shade_config = ExtResource("evo_shade")
+terrain = ExtResource("hills")
+
+[node name="EliteBones" type="Node3D" parent="."]
+script = ExtResource("elite_bones")
+config = ExtResource("elite_bones_config")
 corruption = ExtResource("corruption_look")
 shade_config = ExtResource("evo_shade")
 terrain = ExtResource("hills")
@@ -1556,6 +1577,19 @@ script = ExtResource("duel_announce")
 [connection signal="fruits_changed" from="Squad" to="FruitPanel" method="on_fruits_changed"]
 [connection signal="fruits_drawn" from="Squad" to="FruitPanel" method="on_fruits_drawn"]
 [connection signal="choosing_changed" from="TimeSystem" to="FruitPanel" method="on_choosing_changed"]
+[connection signal="elite_spawned" from="Horde" to="EliteBones" method="on_elite_spawned"]
+[connection signal="elite_poses_told" from="Horde" to="EliteBones" method="on_elite_poses_told"]
+[connection signal="elite_body_left" from="Horde" to="EliteBones" method="on_elite_body_left"]
+[connection signal="elite_removed" from="Horde" to="EliteBones" method="on_elite_removed"]
+[connection signal="look_changed" from="Horde" to="EliteBones" method="on_look_changed"]
+[connection signal="attack_telegraphed" from="EliteAttacks" to="EliteBones" method="on_attack_telegraphed"]
+[connection signal="attack_landed" from="EliteAttacks" to="EliteBones" method="on_attack_landed"]
+[connection signal="attack_cancelled" from="EliteAttacks" to="EliteBones" method="on_attack_cancelled"]
+[connection signal="tilt_changed" from="CameraRig" to="EliteBones" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="EliteBones" method="on_turn_changed"]
+[connection signal="bones_toggled" from="BonesKey" to="EliteBones" method="on_bones_toggled"]
+[connection signal="bodies_changed" from="EliteBones" to="Horde" method="on_bodies_changed"]
+[connection signal="body_passed" from="EliteBones" to="EliteReturn" method="on_body_passed"]
 [connection signal="move_watched" from="LearnMoveScreen" to="CardScene" method="on_move_watched"]
 [connection signal="evolution_changed" from="EvolutionSystem" to="CardScene" method="on_other_changed"]
 [connection signal="pact_changed" from="PactSystem" to="CardScene" method="on_other_changed"]
@@ -1580,3 +1614,19 @@ script = ExtResource("duel_announce")
 [connection signal="crowd_flashed" from="CardScene" to="Horde" method="on_crowd_flashed"]
 [connection signal="trial_framed" from="CardScene" to="Horde" method="on_trial_framed"]
 [connection signal="trial_framed" from="CardScene" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="crowd_sensed" from="Squad" to="Horde" method="on_crowd_sensed"]
+[connection signal="crowd_felt" from="Horde" to="Squad" method="on_crowd_felt"]
+[connection signal="felled_by" from="Horde" to="Squad" method="on_felled_by"]
+[connection signal="elites_changed" from="Horde" to="Squad" method="on_elites_changed"]
+[connection signal="attack_telegraphed" from="EliteAttacks" to="Squad" method="on_elite_attack_telegraphed"]
+[connection signal="attack_landed" from="EliteAttacks" to="Squad" method="on_elite_attack_landed"]
+[connection signal="attack_cancelled" from="EliteAttacks" to="Squad" method="on_elite_attack_cancelled"]
+[connection signal="attack_delayed" from="Squad" to="EliteAttacks" method="on_attack_delayed"]
+[connection signal="attack_postponed" from="EliteAttacks" to="EliteTelegraphs" method="on_attack_postponed"]
+[connection signal="eye_aimed" from="AimPreview" to="Squad" method="on_eye_aimed"]
+[connection signal="aim_eye_changed" from="AimPreview" to="Horde" method="on_aim_eye_changed"]
+[connection signal="all_out_hit" from="AllOutSystem" to="Squad" method="on_all_out_hit"]
+[connection signal="active_passives_changed" from="Squad" to="AllOutSystem" method="on_passives_changed"]
+[connection signal="thing_rubbed" from="CombatSystem" to="Squad" method="on_thing_rubbed"]
+[connection signal="summons_moved" from="Summons" to="CombatSystem" method="on_summons_moved"]
+[connection signal="hurl_wanted" from="CombatSystem" to="Horde" method="on_hurl_wanted"]

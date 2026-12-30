@@ -671,6 +671,13 @@ func _down_checks() -> void:
 	_check("il primo è a terra", _squad._is_down(0))
 	_offer([_monster_card(0), _monster_card(0), _monster_card(0)])
 	await _frames(SETTLED)
+	# Le lezioni prese nei giri prima possono avere ancora una mossa da proporre, che passa davanti alle carte: prima si risponde a quella.
+	var learn: LearnMoveScreen = _main.get_node(^"LearnMoveScreen") as LearnMoveScreen
+	for turn: int in 20:
+		if learn.shown_page() == "":
+			break
+		await _key(KEY_3)
+		await _frames(SETTLED)
 	_look_over("a terra", _scene.shown_cast())
 	_check("si vede steso", _squad._views[0].visible and (_squad._bones_of(0) == null or _squad._bones[0].is_down()))
 	await _take()

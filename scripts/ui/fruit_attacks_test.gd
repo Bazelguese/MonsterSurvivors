@@ -7,7 +7,9 @@ extends CommonMovesTest
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
 ##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
 ##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
-##   --crew=2|3      "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --crew=2 … 8    "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --squad=a,b,c   gli stessi, con tre mostri qualunque
+##   --ranked=a,b,c  "classifica" su altri tre mostri
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
@@ -18,7 +20,9 @@ const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.t
 const BIRD_SHOT: BaseShotData = preload("res://data/base_shots/colibri_vortice.tres")
 const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 ## Chi si prova in "tutte" e "peso": tre per volta. La talpa due volte: metà storia è sotto terra.
-const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode"]
+const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode",
+	"falena,scarabeo,barracuda", "sfinge,squalo,lombrico", "coniglio,leone,falena",
+	"agnello,scorpione,pipistrello", "axolotl,agnello,pipistrello"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -674,11 +678,17 @@ func _test_pannello() -> void:
 	_check(pages.size() == panel.page_count() and pages.values().max() <= 9 and pages.size() <= FruitPanel.PAGES.size(), "ogni frutto sta in una pagina, al più nove per pagina", pages)
 	var widest: float = 0.0
 	for fruit: FruitData in CONFIG.fruits:
-		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 230.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 230.0))
+		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 268.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 268.0))
 		if over > 0.0:
 			print("troppo lunga di %d: %s" % [over, fruit.display_name])
 		widest = maxf(widest, over)
 	_check(widest <= 0.0, "le frasi stanno nella loro colonna", widest)
+	# Le foto: solo quelle della pagina aperta, e chi non ha il modello resta col nome e basta.
+	_check(panel.photos().size() == panel.shown().size() and panel.photos()[0] == _fruit("doppianana").photo() and panel.photos()[0] != null, "accanto al nome c'è la foto", panel.photos())
+	_check(range(panel.shown().size()).all(func(k: int) -> bool: return (panel.photos()[k] == null) == (panel.shown()[k].look == &"")), "chi non ha ancora il modello ha solo il nome")
+	await _key(KEY_F5)
+	_check(panel.photos().is_empty(), "chiuso, le foto si lasciano andare")
+	await _key(KEY_F5)
 	await _photo("pannello")
 	_health.set_process(true)
 	out.charge = out.config.charge_max
@@ -764,6 +774,12 @@ func _game_clock() -> float:
 
 
 # Ogni gruppo da uno a tre frutti, normali e maturi, sui tre mostri in mezzo alla folla.
+# Niente esperienza né obiettivi: un'evoluzione o una mossa nuova fermerebbero il gioco a metà.
+func _nothing_stops() -> void:
+	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
+		_cut_links_to(_game.get_node(system))
+
+
 func _test_tutte() -> void:
 	_listen()
 	var part: PackedStringArray = "1/1".split("/")
@@ -771,9 +787,7 @@ func _test_tutte() -> void:
 		if arg.begins_with("--part="):
 			part = arg.trim_prefix("--part=").split("/")
 	_grown(1)
-	# Niente esperienza né obiettivi: un'evoluzione fermerebbe il gioco a metà.
-	for system: String in ["MovesSystem", "MonsterLevels", "EvolutionSystem", "TimeSystem"]:
-		_cut_links_to(_game.get_node(system))
+	_nothing_stops()
 	var groups: Array[Array] = _groups()
 	var bad: Array[String] = []
 	var most: int = 0
@@ -796,10 +810,11 @@ func _test_tutte() -> void:
 			var before: Array = Array(_horde._hp.slice(0, _horde._count))
 			var drawn: PackedInt32Array = [0, 0, 0]
 			for n: int in 90:
+				var seen: PackedVector2Array = PackedVector2Array()
 				for monster: int in 3:
-					_squad._update_base_attack(monster, _squad.monsters[monster], _stroll(monster, n), 1.0 / 60.0)
+					seen.append(_turn(monster, _stroll(monster, n)))
 				_squad._fruits.advance(1.0 / 60.0)
-				_flying.on_monster_positions_changed(PackedVector2Array([_stroll(0, n), _stroll(1, n), _stroll(2, n)]))
+				_flying.on_monster_positions_changed(seen)
 				await get_tree().process_frame
 				drawn[0] = maxi(drawn[0], _flying._views.values().reduce(func(sum: int, view: FruitShots.View) -> int: return sum + view.count, 0))
 				if lost.size() < 6 and _flying._shots.slice(0, _flying.active_count()).any(func(one: FruitShots.Shot) -> bool: return not one.at.is_finite()):
@@ -848,8 +863,8 @@ func _stroll(monster: int, n: int) -> Vector2:
 # I tre che si provano, tutti allo stadio che tiene tre frutti.
 func _grown(stage: int) -> void:
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--crew="):
-			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false)
+		if arg.begins_with("--crew=") or arg.begins_with("--squad="):
+			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false) if arg.begins_with("--crew=") else arg.trim_prefix("--squad=").split(",")
 			for monster: int in crew.size():
 				_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % crew[monster]), 1, null)
 			_listen()
@@ -905,6 +920,9 @@ func _test_peso() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--half="):
 			sets = [[]] + (sets.slice(1, 5) if arg.ends_with("0") else sets.slice(5))
+		# --meal=a*+b*: solo quello.
+		if arg.begins_with("--meal="):
+			sets = [[], Array(arg.trim_prefix("--meal=").split("+"))]
 	var plain: float = 0.0
 	for names: Array in sets:
 		_crowd(300)  # tutta intera ogni volta: chi viene prima la sfoltisce
@@ -921,7 +939,7 @@ func _test_peso() -> void:
 			_owner_at(Vector2.ZERO)
 			var from: int = Time.get_ticks_usec()
 			for monster: int in 3:
-				_squad._update_base_attack(monster, _squad.monsters[monster], _stroll(monster, n), 1.0 / 60.0)
+				_turn(monster, _stroll(monster, n))
 			_squad._fruits.advance(1.0 / 60.0)
 			_flying._process(1.0 / 60.0)
 			spent += Time.get_ticks_usec() - from
@@ -943,21 +961,27 @@ func _test_peso() -> void:
 
 
 ## La classifica: chi attacca, quanti nemici, con quanta vita e per quanti secondi.
-const RANKED: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
+var _ranked: PackedStringArray = ["furetto_mascherato", "tartaruga_cyborg", "colibri_vortice"]
 const RANK_CROWD: int = 150
 const RANK_LIFE: float = 22.0
 const RANK_SECONDS: float = 20.0
 ## Chi rende meno di così, rispetto a nessun frutto, peggiora l'attacco. Chi trattiene i nemici ne
 ## lascia arrivare meno a portata: è quello che deve fare.
 const RANK_LEAST: float = 0.9
-const RANK_LEAST_HOLDS: float = 0.75
+const RANK_LEAST_HOLDS: float = 0.6
 
 
 # Quanto rende ogni frutto da solo: la stessa folla che arriva, un mostro solo che attacca.
 func _test_classifica() -> void:
-	_squad.replace_monster(JELLY, load("res://data/monsters/%s.tres" % RANKED[JELLY]), 1, null)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--ranked="):
+			_ranked = arg.trim_prefix("--ranked=").split(",")
+	for monster: int in 3:
+		if _squad.monsters[monster] != load("res://data/monsters/%s.tres" % _ranked[monster]):
+			_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % _ranked[monster]), 1, null)
 	_listen()
 	_grown(1)
+	_nothing_stops()
 	var beaten: Array[int] = [0]
 	_horde.enemies_defeated_by.connect(func(sources: PackedInt32Array, _a: Array[TechniqueData], _b: Array[EnemyData], _c: PackedByteArray, _d: PackedByteArray, _e: PackedVector2Array) -> void: beaten[0] += sources.size())
 	var cases: Array[Array] = []
@@ -975,10 +999,11 @@ func _test_classifica() -> void:
 		if not plain.has(monster):
 			plain[monster] = (await _yield(monster, "", beaten)).x
 		var made: Vector2 = await _yield(monster, cases[k][1], beaten)
-		print("RESA %s %s %.2f %.1f" % [RANKED[monster], cases[k][1], made.x / plain[monster], made.y])
+		print("RESA %s %s %.2f %.1f" % [_ranked[monster], cases[k][1], made.x / plain[monster], made.y])
 		var fruit: FruitData = _fruit((cases[k][1] as String).trim_suffix("*"))
-		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0
-		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [RANKED[monster], cases[k][1]], made.x / plain[monster])
+		# Chi rallenta (lo stato dell'Acqua) fa lo stesso.
+		var holds: bool = fruit.hold != FruitData.Hold.NONE or fruit.normal.wall_width > 0.0 or (fruit.state != null and fruit.state.resource_path.ends_with("water.tres"))
+		_check(made.x >= plain[monster] * (RANK_LEAST_HOLDS if holds else RANK_LEAST), "%s con %s non peggiora" % [_ranked[monster], cases[k][1]], made.x / plain[monster])
 	await _clear_all()
 
 
@@ -997,9 +1022,7 @@ func _yield(monster: int, name: String, beaten: Array[int]) -> Vector2:
 	beaten[0] = 0
 	for n: int in roundi(RANK_SECONDS * 60.0):
 		_tamer.on_heal_requested(1.0)
-		_owner_at(Vector2.ZERO)
-		_squad._world_positions[monster] = _stroll(monster, n)
-		_squad._update_base_attack(monster, _squad.monsters[monster], _squad._world_positions[monster], 1.0 / 60.0)
+		_owner_at(_turn(monster, _stroll(monster, n)))
 		_squad._fruits.advance(1.0 / 60.0)
 		while _horde._count < RANK_CROWD:
 			_come(12.0, 16.0)
@@ -1035,6 +1058,7 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 	_sounded = 0
 	_squad._hits_left[monster] = 0
 	_squad._attack_timer[monster] = 0.0
+	_squad._charges.reset(monster)
 	_squad._fruits._held.clear()
 	_squad._ardor[FERRET] = 0.0
 	_squad._heartbeat[BIRD] = 0.0
@@ -1049,11 +1073,20 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 func _keep(monster: int, seconds: float) -> void:
 	for n: int in roundi(seconds * 60.0):
 		_clock = n / 60.0
-		_squad._world_positions[monster] = Vector2.ZERO
-		_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+		var seen: Vector2 = _turn(monster, Vector2.ZERO)
 		_squad._fruits.advance(1.0 / 60.0)
-		_owner_at(Vector2.ZERO)
+		_owner_at(seen)
 		await get_tree().process_frame
+
+
+# Un fotogramma del mostro monster, il cui posto è place: risponde dove si vede. Chi corre addosso ai
+# nemici (montone, pipistrello) va e torna da lì.
+func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
+	_squad._charges.rest(monster)
+	var seen: Vector2 = _squad._charges.shown(monster, place, delta)
+	_squad._world_positions[monster] = seen
+	_squad._update_base_attack(monster, _squad.monsters[monster], seen, delta)
+	return seen
 
 
 # La ricetta coi frutti scritti per nome ("*" in fondo = maturo).

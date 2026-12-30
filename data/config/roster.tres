@@ -26,9 +26,13 @@
 [ext_resource type="Resource" path="res://data/monsters/scorpione.tres" id="scorpione"]
 [ext_resource type="Resource" path="res://data/monsters/pipistrello.tres" id="pipistrello"]
 [ext_resource type="Resource" path="res://data/monsters/axolotl.tres" id="axolotl"]
+[ext_resource type="Resource" path="res://data/monsters/cavalluccio.tres" id="cavalluccio"]
+[ext_resource type="Resource" path="res://data/monsters/cervo.tres" id="cervo"]
+[ext_resource type="Resource" path="res://data/monsters/scoiattolo.tres" id="scoiattolo"]
+[ext_resource type="Resource" path="res://data/monsters/clamidosauro.tres" id="clamidosauro"]
 
 [resource]
 script = ExtResource("1")
-monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl")])
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl"), ExtResource("cavalluccio"), ExtResource("cervo"), ExtResource("scoiattolo"), ExtResource("clamidosauro")])
 squad_size = 3
 classes = Array[ExtResource("20")]([ExtResource("21"), ExtResource("22"), ExtResource("23")])

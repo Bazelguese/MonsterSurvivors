@@ -302,6 +302,8 @@ func _test_tre() -> void:
 		_ignite(i)
 		_horde._status[i] |= Horde.STATUS_SLOW
 		_horde._slow_left[i] = 6.0
+		# Il furetto a volte gli finisce proprio sopra, e una linea lunga zero non colpisce.
+		_horde._pos[i] = _at(FERRET_HERE) + Vector2(2.0, 0.0)
 		_horde._write_look(i)
 		await _launch(FERRET_HERE, SPORES, _at(FERRET_HERE), _horde._pos[i])
 		await _frames(4)

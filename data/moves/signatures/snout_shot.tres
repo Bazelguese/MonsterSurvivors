@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/snout_shot.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/snout_shot.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 4
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Snout Shot"
+type = ExtResource("2")
+move_kind = 1
+shape = 0
+attack_range = 13.0
+width = 0.75
+damage = 8.0
+cooldown = 4.0
+second_eye = true
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

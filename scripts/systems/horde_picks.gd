@@ -11,14 +11,17 @@ var reach: float = 0.0
 var bite: float = 0.0
 ## AROUND_FLOWERS: quanti morsi prende ognuno.
 var _bites: Dictionary[int, int] = {}
+## Hoist: prende uno solo, il più grosso.
+var hurls: bool = false
 var _blows: Dictionary[int, AttackInfo] = {}
 
 
 static func of(move: TechniqueData) -> HordePicks:
-	if move == null or move.effect != TechniqueData.Effect.SCATTER:
+	if move == null or move.effect != TechniqueData.Effect.SCATTER and move.hurl_range <= 0.0:
 		return null
 	var picks: HordePicks = HordePicks.new()
 	picks.kind = move.picks
+	picks.hurls = move.hurl_range > 0.0
 	picks.count = move.pick_count
 	picks.reach = move.radius
 	picks.bite = move.hit_radius
@@ -33,6 +36,11 @@ func bites() -> bool:
 ## Chi prende adesso, col domatore in center.
 func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 	var out: Dictionary[int, bool] = {}
+	if hurls:
+		var one: int = horde._crowd.biggest(center, reach)
+		if one >= 0:
+			out[one] = true
+		return out
 	if bites():
 		_bites.clear()
 		_blows.clear()

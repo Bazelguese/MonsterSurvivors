@@ -25,4 +25,5 @@ page = 2
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 road = 7
+look = &"avvocado"
 duel = 22

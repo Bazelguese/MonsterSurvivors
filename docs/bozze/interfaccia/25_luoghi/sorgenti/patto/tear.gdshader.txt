@@ -1,0 +1,53 @@
+shader_type canvas_item;
+render_mode unshaded;
+// Bozza: lo strappo divide lo schermo. Di qua il mondo corrotto, di là la luce dell'elemento.
+uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec2 torn[6];
+uniform float tip = 0.0;      // fin dove è già strappato, dall'alto (0-1)
+uniform float force = 1.0;    // quanto pesano le due tinte
+uniform vec3 light : source_color = vec3(1.0, 0.8, 0.2);
+uniform vec3 deep : source_color = vec3(0.4, 0.2, 0.0);
+uniform vec2 body = vec2(860.0, 420.0);
+uniform float body_size = 260.0;
+uniform vec2 heart = vec2(860.0, 420.0);
+uniform vec3 paper : source_color = vec3(1.0, 0.98, 0.93);
+uniform float clock = 0.0;
+const float DOTS[16] = { 0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0 };
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+float rip_at(float y) {
+	for (int k = 0; k < 5; k++) {
+		if (y <= torn[k + 1].y) { return mix(torn[k].x, torn[k + 1].x, clamp((y - torn[k].y) / (torn[k + 1].y - torn[k].y), 0.0, 1.0)); }
+	}
+	return torn[5].x;
+}
+void fragment() {
+	vec2 full = SCREEN_UV * vec2(1920.0, 1080.0);
+	vec2 px = floor(full / 3.0) * 3.0 + 1.5;
+	float rip = rip_at(px.y);
+	float down = tip * 1200.0 - px.y;
+	float open = step(0.0, down);
+	float is_free = open * step(rip, px.x);
+	float off = (is_free > 0.5 ? -7.0 : 7.0) * open * force;
+	vec3 c = texture(screen, SCREEN_UV + vec2(off / 1920.0, 0.0)).rgb;
+	vec2 way = px - heart;
+	float ray = fract(atan(way.y, way.x) / 6.28318 * 9.0 + clock * 0.012);
+	float far = length(way);
+	ivec2 d = ivec2(full / 3.0) % 4;
+	float dot_ = (DOTS[d.y * 4 + d.x] + 0.5) / 16.0;
+	if (is_free > 0.5) {
+		vec3 lit = c * mix(1.7, 1.12, smoothstep(0.1, 0.6, luma(c)));
+		c = mix(c, lit, force);
+	} else {
+		float l = luma(c);
+		vec3 duo = mix(vec3(0.035, 0.012, 0.075), vec3(0.42, 0.22, 0.72), clamp(l * 1.5, 0.0, 1.0));
+		float band = step(ray, 0.5) * smoothstep(200.0, 500.0, far);
+		duo += vec3(0.10, 0.045, 0.19) * step(dot_, band * 0.75);
+		float red = smoothstep(0.25, 0.5, c.r - max(c.g, c.b));
+		c = mix(c, mix(duo, c, red), 0.82 * force * open);
+	}
+	float wide = 9.0 * clamp(down / 160.0, 0.0, 1.0);
+	float from = abs(px.x - rip);
+	if (open > 0.5 && from < wide + 5.0) { c = vec3(0.02, 0.015, 0.03); }
+	if (open > 0.5 && from < wide) { c = paper; }
+	COLOR = vec4(c, 1.0);
+}

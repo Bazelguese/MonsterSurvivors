@@ -18,7 +18,8 @@ INK = (3, 5, 5)
 INK_MAX = 0.12
 SPUR = 6.0
 TIDY = True
-ROLES = rig_moves.ROLES
+# Da elite: il passo pesante (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 
 # Dove si snoda la coda: a meta' di ogni collo fra due vertebre, cosi' le vertebre restano intere.
 NECKS = [(170, 155), (179, 144), (188, 135), (196, 124), (203, 111), (213, 98), (222, 85.5), (227, 72), (229, 57), (228, 41), (222, 28), (214, 18), (205.5, 12), (195.5, 10), (184, 11), (176, 18)]

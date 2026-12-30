@@ -26,6 +26,10 @@ extends Resource
 @export_group("Come attacca")
 ## Sul posto è un cerchio sul nemico (spuntone, graffio), non attorno al mostro.
 @export var at_target: bool = false
+## Sul posto prende un nemico solo, finché un frutto non lo fa più grande.
+@export var one_only: bool = false
+## Parte dal domatore, torna da lui e gli gira attorno, dovunque sia il mostro (sfinge, coniglio).
+@export var from_tamer: bool = false
 ## Quanti altri nemici raggiunge saltando dopo il primo (lemure), e da quanto lontano.
 @export var jumps: int = 0
 @export var jump_range: float = 0.0
@@ -49,6 +53,9 @@ extends Resource
 @export var beam_chains: bool = false
 ## Il suo disegno sta in piedi a terra, un pezzo per tratto (la cresta della talpa).
 @export var beam_stands: bool = false
+## Un frutto che rimpicciolisce il colpo dato sul posto non scende sotto questa parte di com'è: chi ce
+## l'ha già piccolo prenderebbe un nemico solo.
+@export var least_size: float = 0.0
 @export_group("Nel duello")
 ## Il colpo addosso al boss (tools/vfx_duel_base.py) e il raggio di Susinferno.
 @export var duel_sheet: VfxSheet

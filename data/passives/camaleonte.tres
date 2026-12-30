@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Camaleonte"
+description = "Nella raffica la sua mossa prende l'elemento di quella subito prima."
+duel_text = "la sua mossa prende l'elemento di chi ha agito subito prima."
+effect = 72

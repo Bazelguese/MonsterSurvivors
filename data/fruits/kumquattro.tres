@@ -25,4 +25,5 @@ page = 0
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 layout = 2
+look = &"kumquattro"
 duel = 10

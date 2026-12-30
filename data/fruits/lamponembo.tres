@@ -28,4 +28,5 @@ page = 3
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 tint = ExtResource("5")
+look = &"lamponembo"
 duel = 28

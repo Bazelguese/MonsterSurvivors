@@ -204,13 +204,7 @@ func _claw_of(held: Held, k: int) -> Vector2:
 func draw() -> int:
 	var extra: int = 0
 	for held: Held in _held:
-		var lift: float = 0.0
-		if held.flying:
-			var done: float = clampf(held.time / THROW_SECONDS, 0.0, 1.0)
-			lift = sin(PI * done) * THROW_HEIGHT + (1.0 - done) * 0.35
-		else:
-			var wide: float = _sizes[held.owner] if held.owner < _sizes.size() else 1.0
-			lift = 0.0 if wide < SMALL else 0.16 * wide
+		var lift: float = _lift(held)
 		if held.elite >= 0:
 			var big: int = _index_of(held.elite)
 			if big >= 0:
@@ -233,6 +227,22 @@ func draw() -> int:
 			_horde._buffer[to + k] = _horde._buffer[b + k]
 		extra += 1
 	return extra
+
+
+## A che altezza è un élite che il pipistrello si porta via (-1 = non lo porta nessuno).
+func lift_of(elite: int) -> float:
+	for held: Held in _held:
+		if held.elite == elite:
+			return _lift(held)
+	return -1.0
+
+
+func _lift(held: Held) -> float:
+	if held.flying:
+		var done: float = clampf(held.time / THROW_SECONDS, 0.0, 1.0)
+		return sin(PI * done) * THROW_HEIGHT + (1.0 - done) * 0.35
+	var wide: float = _sizes[held.owner] if held.owner < _sizes.size() else 1.0
+	return 0.0 if wide < SMALL else 0.16 * wide
 
 
 ## Dove pendono le prede e quanto sono in alto, per le prove.

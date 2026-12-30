@@ -21,7 +21,8 @@ OLIVE, LEAF, SHADE, BELLY, DOWN = (118, 138, 86), (92, 114, 66), (66, 84, 50), (
 TUFT, DOWN_DARK = (146, 160, 214), (112, 126, 190)
 SPUR = 6.0
 TIDY = True
-ROLES = rig_moves.ROLES
+# Da elite: il passo pesante (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 
 BONES = [
     ("body", None, (136, 186), (112, 172)),

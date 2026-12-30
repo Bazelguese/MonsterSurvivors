@@ -82,6 +82,12 @@ func on_elite_body_left(id: int) -> void:
 		_figures[id].change()
 
 
+## Da EliteBones: l'élite aveva un corpo con le ossa, ed è in at. Si riprende da quello.
+func on_body_passed(id: int, body: RigBody, at: Vector2) -> void:
+	if _figures.has(id):
+		_figures[id].lie(body, at)
+
+
 func on_elite_returned(id: int, _position: Vector2, _height: float) -> void:
 	if _figures.has(id):
 		_figures[id].wake()
@@ -157,8 +163,7 @@ func _look_once(monster: MonsterData) -> void:
 	var done: Array = _looks[monster]
 	if done.size() >= monster.stages.size():
 		return
-	var sprite: Texture2D = monster.stages[done.size()].sprite
-	done.append([ImageTexture.create_from_image(Horde.sprite_image(sprite)), ImageTexture.create_from_image(corruption.eye_mask(sprite))])
+	done.append(corruption.look_of(monster.stages[done.size()].sprite))
 
 
 func _face_all() -> void:

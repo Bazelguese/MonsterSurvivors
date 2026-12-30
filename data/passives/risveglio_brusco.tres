@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Risveglio brusco"
+description = "Finita la paura o lo stordimento, il nemico resta sbilanciato: la prossima mossa lo stende."
+duel_text = "se il boss ha saltato un attacco, comincia il giro dopo sbilanciato."
+effect = 71
+seconds = 4.0

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/updraft_glide_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 10
+tick_amount = 1
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 32
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+opening = ExtResource("opening")
+act = 2
+text = "Plana sopra il boss e lo confonde: metà dei colpi del suo prossimo attacco li prende lui. Il pelo prende due tacche."
+note = "confuso; +2 pelo"
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 3

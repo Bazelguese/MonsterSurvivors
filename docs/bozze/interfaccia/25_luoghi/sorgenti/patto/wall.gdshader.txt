@@ -1,0 +1,30 @@
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+// Bozza: dietro le figure, dalla parte libera, il luogo prende i colori dell'elemento a raggi.
+uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec2 torn[6];
+uniform float tip = 0.0;
+uniform float force = 1.0;
+uniform vec3 deep : source_color; uniform vec3 mid : source_color; uniform vec3 light : source_color;
+uniform vec2 heart = vec2(860.0, 420.0);
+uniform float clock = 0.0;
+varying float high;
+const float DOTS[16] = { 0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0 };
+void vertex() { high = VERTEX.y; }
+void fragment() {
+	vec2 full = SCREEN_UV * vec2(1920.0, 1080.0);
+	float rip = torn[5].x;
+	for (int k = 4; k >= 0; k--) { if (full.y <= torn[k + 1].y) { rip = mix(torn[k].x, torn[k + 1].x, clamp((full.y - torn[k].y) / (torn[k + 1].y - torn[k].y), 0.0, 1.0)); } }
+	ivec2 d = ivec2(full / 3.0) % 4;
+	float dot_ = (DOTS[d.y * 4 + d.x] + 0.5) / 16.0;
+	if (full.y > tip * 1200.0 || full.x < rip || smoothstep(0.02, 0.55, high) < dot_) { discard; }
+	vec3 c = texture(screen, SCREEN_UV).rgb;
+	float l = clamp(dot(c, vec3(0.299, 0.587, 0.114)) * 3.2, 0.0, 1.0);
+	vec2 way = floor(full / 3.0) * 3.0 - heart;
+	float ray = fract(atan(way.y, way.x) / 6.28318 * 11.0 + clock * 0.02);
+	float band = smoothstep(0.42, 0.5, ray) * (1.0 - smoothstep(0.92, 1.0, ray));
+	vec3 duo = mix(deep * 0.75, mid, l);
+	duo = mix(duo, mix(mid, light, l), step(dot_, band * 0.62));
+	ALBEDO = mix(c, duo, 0.86);
+	ALPHA = force;
+}

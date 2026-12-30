@@ -10,7 +10,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const BAT_GROUPS: PackedStringArray = ["dati", "graffio", "preda", "regole", "lancio", "faccia", "grido", "merce", "salta", "grossa", "mira", "elementi", "cresce"]
-const BAT_EXPECTED: int = 71
+const BAT_EXPECTED: int = 72
 const TALON: String = "signatures/talon_drop"
 const VISAGE: String = "signatures/grim_visage"
 const SCREAM: String = "body/shriek"
@@ -340,6 +340,9 @@ func _test_grossa() -> void:
 	await _frames(20)
 	await _photo("grossa")
 	_check(_held() == 3.0 and _horde._count == 1, "Preda grossa: a terra sì, e vale tre", _held())
+	var bones: EliteBones = _game.get_node(^"EliteBones")
+	var body: EliteBody = bones.body_of(_horde._elite_id[up])
+	_check(body != null and body.visible and body.doing() == EliteBody.Doing.LIE and body.body.clip == StringName(body.body.data.roles["fall"]) and Vector2(body.global_position.x, body.global_position.z).distance_to(_horde._pos[up]) < 0.05, "anche il suo corpo di ossa, svenuto", body)
 	_check(_horde._pos[up].distance_to(_at(SELF)) < 1.0 and _horde._state[up] == Horde.STATE_DOWNED, "va via con lui, steso", _horde._pos[up].distance_to(_at(SELF)))
 	await _ready_again(SELF)
 	var at: Vector2 = _at(SELF) + Vector2(5.0, 0.0)

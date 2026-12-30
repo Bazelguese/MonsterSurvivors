@@ -34,6 +34,7 @@ OUT = "relics"        # la cartella dentro art/
 ATLAS = 384
 DENSITY = 100.0
 MAX_TRIANGLES = 800
+MORE_CHECKS = []      # altri controlli di chi usa questo forno: fanno (va bene?, cosa dire) da un modello
 REACH = 0.54          # girando sta tutto in un cerchio così: il riquadro del poster è poco più largo
 PHOTO = 256
 
@@ -69,6 +70,8 @@ def checks(name, m):
     say(m.uv.min() >= 0 and m.uv.max() <= 1, "tessuto dentro il foglio (usate %d righe su %d)" % (m.used, m.atlas))
     q = (m.pos - m.shift) * m.fit
     say(np.hypot(q[:, 0], q[:, 2]).max() < REACH and np.abs(q[:, 1]).max() < REACH, "girando sta nel riquadro (largo %.2f, alto %.2f)" % (np.hypot(q[:, 0], q[:, 2]).max(), np.abs(q[:, 1]).max()))
+    for more in MORE_CHECKS:
+        say(*more(m))
     return bad
 
 

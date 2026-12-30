@@ -172,6 +172,15 @@ var sown: bool = false
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Finiti i nemici la catena torna indietro: dalla seconda volta fa tanta parte del danno (0 = si ferma).
+var chain_return_share: float = 0.0
+## Anche chi prende la catena può reagire (Grilletto facile), e se una reazione c'è stata.
+var chain_reacts: bool = false
+var reacted: bool = false
+## Rincaro: chi ha già uno stato prende anche questi.
+var raises: AttackInfo
+## Porta in giro: gli stati di chi è spinto passano a chi sta dietro, per tanta parte del tempo.
+var carries_states: float = 0.0
 ## Anche se non fa reagire, conta fra i nemici colpiti dalla tecnica (segnale
 ## enemies_struck dell'orda): i fulmini di Stormcatcher dopo il primo, perché
 ## ognuno carica la batteria. Anche un attacco base (senza tecnica) può
@@ -480,6 +489,13 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 	var copy: AttackInfo = with_damage(new_damage)
 	if elite_multiplier >= 1.0:
 		copy.elite_multiplier *= elite_share
+	# I presagi, e il colpire uno solo, sono dell'attacco vero.
+	copy.omen = null
+	copy.single_target = false
+	if tugs_to.is_finite():
+		# E così il risucchio.
+		copy.knockback = 0.0
+		copy.tugs_to = Vector2.INF
 	return copy
 
 
@@ -528,6 +544,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.knockback = knockback
 	copy.knockback_sideways = knockback_sideways
 	copy.knockback_inward = knockback_inward
+	copy.tugs_to = tugs_to
 	copy.pass_radius = pass_radius
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
@@ -560,6 +577,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.second_target = second_target
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
+	copy.chain_return_share = chain_return_share
 	copy.chain_range = chain_range
 	copy.pin_seconds = pin_seconds
 	copy.hook_seconds = hook_seconds

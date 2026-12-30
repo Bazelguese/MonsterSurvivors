@@ -209,6 +209,9 @@ def ancient(w):
     # Va: striscia nell'aria come un serpente, un'onda sola lunga quanto lui, e le otto zampe camminano sul niente, una dopo l'altra.
     do("cammina", 1.6, loop=True, x=2.0, y="0:3 .4:0 .8:-3 1.2:0", turn=lambda p: 2 + 7 * np.sin(TAU * (p + 0.1)), waves=1, rows=2, wave=2.3, row=1.5, gill="0:-.2 .8:.2", head=lambda p: -2 - 8 * np.sin(TAU * (p + 0.02)), reach=2.0)
     # Corre: a molla. Si raccoglie sulla coda e si stende tutto. Al galoppo e' una freccia: la coda dritta dietro, le zampe sparite.
+    # Da elite: una spira. Si raccoglie tenendo la testa bassa e ferma sulla preda, e la coda, srotolandosi, lo spinge avanti; le zampe
+    # restano chiuse sotto, tranne l'ultima spinta.
+    do("incede", 1.35, loop=True, x="0:-5 .4:-3 .72:7 1.05:3", y="0:-4 .35:-7 .75:4 1.1:1", turn="0:-3 .4:-7 .72:9 1.05:4", bend="0:5 .4:9 .72:-6 1.05:-2", waves=1, wave=1.5, row=0.5, fold="0:34 .4:20 .72:48 1.05:44", gill="0:.1 .4:.45 .75:-.8 1.1:-.3", head="0:-2 .4:6 .72:-9 1.05:-5", reach="0:-2 .4:-5 .72:6 1.05:3", whip="0:.5 .4:1.0 .74:-1.2 1.05:-.5")
     do("corre", 1.0, loop=True, x="0:-6 .25:-2 .5:8 .75:4", y="0:-3 .3:-5 .55:6 .8:2", turn="0:-14 .25:-12 .5:12 .75:6", bend="0:10 .25:8 .5:-8 .75:-2", waves=1, wave=0.7, row=0.2, fold="0:4 .25:10 .5:64 .75:48", gill="0:.3 .25:.4 .5:-1.1 .75:-.8", head="0:8 .25:6 .5:-10 .75:-6", reach="0:-4 .5:7 .75:5", whip="0:1.0 .25:1.1 .5:-1.3 .75:-.8", lid=0.15)
     do("galoppa", 0.6, loop=True, x=8.0, y="0:0 .15:2 .45:-2", turn="0:6 .15:8 .45:4", waves=1, wave=1.5, row=0.0, fold=74.0, gill=-1.2, head="0:-7 .15:-9 .45:-5", reach=8.0, lid=0.25, tail1_giro=-6.0, tail2_giro=-40.0, tail3_giro=-40.0, tail4_giro=-34.0, tail5_giro=20.0, tail6_giro=60.0)
     # Morde: la frusta. Si tira indietro con la coda tutta srotolata, immobile; poi la coda gli passa sopra la testa e SCHIOCCA davanti.
@@ -255,6 +258,7 @@ def ancient(w):
     # Sussulta: un nodo che si stringe e si scioglie.
     do("sussulta", x=".08:-16 .3:-11 .56:0", y=".08:-10 .24:3 .5:0", turn=".08:16 .22:6 .5:0", bend=".08:14 .28:8 .54:0", whip=".09:1.5 .28:.8 .56:0", lag=0.008, fold=".08:30 .28:16 .5:0", gill=".07:-1.2 .3:-.7 .52:0", head=".07:-12 .2:4 .48:0", wave=0.0, row=0.1, lid=".05:.9 .13:.9 .2:.2 .44:0")
     made["cammina"]["stride"], made["corre"]["stride"], made["galoppa"]["stride"] = 70.0, 220.0, 420.0
+    made["incede"]["stride"] = 198.0
     return made
 
 

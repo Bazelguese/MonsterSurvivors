@@ -7318,6 +7318,20 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prove**: `test_bard_ride` 82 per metà della squadra, `vestiti` e `vista` nuove, `lanterna` 24; Bosco 29; sella, andature, carica, tana, viaggio, evoluzione in sella, fluidità.
 - **Aperto**: gli fps sul PC di Davide; il Patto della mente; LA3, la lanterna fuori dalla brughiera, solo se la chiede.
 
+## 2026-12-29 — Gli élite con le ossa: proposta da approvare
+- **Fatto**: progetto in `docs/superpowers/specs/2026-12-29-elite-con-le-ossa-design.md`, dopo una prova usa e getta fuori dal progetto (video mandato a Davide). Nel gioco non è cambiato niente.
+- **Misurato**: 0,08-0,23 millesimi di secondo a élite nei conti; il disegno no.
+- **Aperto**: se si fa, e quanto un élite reagisce ai colpi.
+
+## 2026-12-29 — Gli élite con le ossa, passo EL1: il furetto
+- **Approvato da Davide**: "Approvo, fai EL1".
+- **Fatto**: l'élite del furetto (Fioretto corrotto) si muove con le sue ossa dalla nascita alla fine: passo pesante nuovo, carica per tutto il segno rosso e colpisce nell'istante in cui scatta, spazzata di coda nuova per Tail Sweep, trasale solo se perde una tacca, crolla, si rialza in tempo, battuto si strizza partendo da dov'è svenuto. F6 rimette il disegno di prima.
+- **Regole non toccate**: le impronte dell'orda sono uguali a quelle del ramo principale, e gli altri nemici sono disegnati identici pixel per pixel.
+- **Corretto per strada**: gli occhi rossi di chi torna piccolo si spegnevano a pezzi (palpebre e contorni scuri): ora restano interi.
+- **Prova nuova**: `scenes/tests/test_elite_bones.tscn` (72 controlli). Aperta senza opzioni si gioca: nell'arena torna sempre un furetto élite.
+- **Rossa anche sul ramo principale, uguale**: `test_lair_threshold`, "in sella: si scende", da sistemare a parte.
+- **Aperto**: il giudizio di Davide sul video; gli fps sul suo PC (F1, F6); in una folla fitta un élite a terra si vede meno di prima; EL2 (le altre linee) ed EL3 (scene e casi speciali) solo col suo sì.
+
 ## Il terzo gruppo dei mostri nuovi: la proposta (2026-12-29)
 
 - Davide: "Prepara il terzo gruppo". Nella wiki c'è la pagina "Il terzo gruppo" (copia in `docs/nuovo_sistema/gli_altri_mostri.md`): montone, scorpione, pipistrello, axolotl, con attacco base, meccanica coi numeri nell'orda e nel duello, tre passive a testa, evoluzioni, livelli delle mosse e due mosse di corpo nuove (Head-On, Shriek). Solo proposta: nel gioco non c'è niente.
@@ -7419,6 +7433,33 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Giudizio di Davide, 2026-12-29:** "Va bene" (scena, nome e l'effetto nuovo della vena degli occhi, che gli erano stati chiesti insieme).
 - **Unito il ramo principale** (frutti, otto mostri nuovi, Bardatura). Le cose che gli attacchi base coi frutti lasciano sul campo finivano in primo piano nella scena della zampa e coprivano bocca e domatore: ora lì si nascondono, e si rivedono durante il giro (`--fruits` nelle foto di `test_duel_captive`).
 - **Rosso già prima, col Padrone, e non toccato:** `test_duel_alarm --only=time` (torna a passi, quindi un turno dura circa un decimo in più che senza allarme) e cinque controlli "chiama da vicino" di `test_duel_moments --only=orders` (è alto, la camera sta più larga). Verificati uguali sulla versione precedente.
+## 2026-12-29 — Élite con le ossa, passo EL2: tutte e 16 le linee ("Procedi")
+
+- **Fatto**: ogni élite cammina, carica le sue due mosse, colpisce, cade e si rialza col suo corpo. Dieci passi nuovi, lenti e pesanti (coniglio, leone, sfinge, falena, scarabeo, squalo, barracuda, colibrì, medusa, tasso); le altre linee usano la corsa che avevano.
+- **Corretto un errore di EL1**: le zampe andavano circa il 40% più in fretta del terreno, e il controllo non lo vedeva perché rifaceva lo stesso conto. Ora misura i piedi veri. Corretto anche chi, dopo uno scatto, restava al galoppo al rallentatore.
+- **Recuperate due ricette degli scheletri** (terzo tasso e primo girino), rotte senza effetti nel gioco: rifatte tutte e 120, escono i file che il gioco già usa.
+- **Per provarlo**: `scenes/tests/test_elite_bones.tscn` con F6 (gli élite passano uno alla volta), o una partita qualunque; F6 dentro il gioco spegne e riaccende le ossa.
+- **Aperto**: il giudizio di Davide; gli fps sul suo PC (F1); EL3 solo col suo sì.
+
+## 2026-12-29 — Collare del clamidosauro, attacchi della rana, e i 42 disegni che mancavano
+
+- **Giudizio di Davide su EL2:** "Mi convince". Insieme, tre appunti sui mostri con le ossa.
+- **Clamidosauro 3**: il collare di fuoco non gira più. Resta chiuso mentre si carica e si spalanca al massimo nel colpo, con una seconda fiammata che esce da dietro il corpo.
+- **Rana 3**: colpo, soffio e tonfo rifatti. Prima il corpo stava quasi fermo e i nastri volavano sparsi; ora si butta avanti a palmo teso, risucchia il vento e soffia tre onde, piomba e ne manda due rasoterra.
+- **Mancavano 14 linee** (40-50, i disegni caricati per ultimi in `art/concept/bozze/`): importati tutti e 42 gli sprite. Gli scheletri arrivano a gruppi di quattro.
+- **Aperto**: i gruppi 9-12; poi EL3 degli élite.
+
+## 2026-12-29 — Gruppo 9 degli scheletri: cactus, calamaro, rana pescatrice, chitone
+
+- **Fatto**: 12 mostri nuovi con le ossa e i 21 movimenti nella vetrina (`scenes/tests/test_rig.tscn`, Tab cambia mostro; sono in fondo), più la vespa del gruppo 10. Ogni linea rimandata a correggere almeno una volta dopo averla guardata a fotogrammi (lingua che usciva dietro la mandibola, zampe squadrate, fulmini tagliati dritti, palpebre a toppa). Controlli della vetrina tutti passati.
+- **Aperto**: il giudizio di Davide sul video; poi planaria, fregata, ragno; gruppi 11 e 12; EL3 degli élite.
+
+## 2026-12-29 — Gruppo 10 degli scheletri: vespa, planaria, fregata, ragno; e la megattera
+
+- **Fatto**: 15 mostri con le ossa e i 21 movimenti nella vetrina, coi controlli tutti passati. Rifatti dopo averli guardati: la vela e il colpo del ragno 3 (era un rettangolo tirato), la fiammata della fregata 3, le teste della planaria 3 che coprivano l'occhio, gli effetti d'acqua della megattera (quadretti troppo grossi).
+- **Forno**: opzione `ASIDE` in `tools/rig_core.py` per gli effetti dipinti grandi. Le ricette che non la usano escono identiche (riprovato con chitone 1).
+- **Aperto**: il giudizio di Davide sui due video (gruppi 9 e 10); poi granchio, ratto canguro, serpente, geco, stella canestro; EL3 degli élite.
+
 
 ## 2026-12-29 — Il Padrone: la tavola di "Al guinzaglio"
 
@@ -7513,3 +7554,93 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Fuori: metà vita dei boss, maschera dell'Ultimo domatore che si apre, frutti. L'hub invece c'è, anche se nel gioco è ancora una prova.
 - "24 linee, 72 forme" conta i mostri del ramo principale di oggi; nella fila al tramonto se ne vedono 20, perché le riprese sono di prima del quarto gruppo.
 - **Aperto:** il giudizio di Davide su domande, ordine, ritmo e musica (Claude non può ascoltarla).
+
+## 2026-12-29 — La pagina del quarto gruppo di mostri (da approvare)
+
+- **Fatto**, su richiesta di Davide: nella wiki delle mosse la pagina "Il quarto gruppo", con cavalluccio, cervo, scoiattolo volante e clamidosauro. Per ognuno: attacco base, meccanica coi numeri (orda e duello), tre passive, quando evolve, una squadra per provarlo. In fondo i livelli delle mosse e Hoist, che arriva col cervo. Copia in `docs/nuovo_sistema/gli_altri_mostri.md`. **Nel gioco non c'è ancora niente.**
+- **Scelte di Claude da giudicare:** cinque passive nuove (Un occhio di guardia, Occhi ubbidienti, Corna in regalo, Strofina tutto, Porta in giro) e sette prese dal parco già letto; tre attacchi base con un nome nuovo, perché quelli della bozza c'erano già o si confondevano; nel duello il collare del clamidosauro si apre anche da solo se il boss lo ferisce.
+- **Aperto**: l'approvazione di Davide. Poi si costruisce. Restano da giudicare giocando il secondo e il terzo gruppo.
+
+## 2026-12-29 — Frutti: F3 giudicato, il piano per gli otto mostri nuovi
+
+- **Giudizio di Davide** su F3 (tutti e 45 i frutti): "Tutti ok, ora i mostri nuovi".
+- **Fatto**: il piano per far mangiare i frutti a falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone (`docs/superpowers/plans/2026-12-29-frutti-gli-otto-mostri-nuovi.md`). Solo carta: nel gioco non è cambiato niente.
+- Aperto: il suo sì al piano, e se i colpi di sfinge e coniglio possono partire dal domatore. Albiscossa resta com'è.
+
+## 2026-12-29 — Frutti: anche gli otto mostri nuovi ("Approvo, costruisci")
+
+- **Fatto**: falena, scarabeo, barracuda, sfinge, squalo, lombrico, coniglio e leone mangiano tutti e 45 i frutti, nell'orda e nel duello. Ognuno col suo colpo che vola, il suo raggio, e i suoi due disegni addosso al boss. I colpi di sfinge e coniglio partono dal domatore. Adesso i frutti li mangiano tutti e sedici i mostri del gioco.
+- **Resta di ognuno il suo carattere**: la falena segna chi ha meno presagi (uno per attacco, non per ogni occhio in più), lo scarabeo caldo colpisce più largo, la sfinge risponde ancora a chi tocca il domatore.
+- **Per provarli**: F5 in partita o nel duello di prova, 1-9 un frutto, Q pagina, E il mostro dopo, X svuota.
+- **Corretto dalla revisione indipendente**: lo scarabeo pieno di calore con Mangostanco o Fragolosa colpiva mezzo schermo; quattro piccolezze (elenco nelle scelte). Misurando: coi raggi lunghi in otto copie una parte non si disegnava; Dattilografo maturo al lombrico toglieva invece di dare.
+- **Verificato**: tutte le coppie e un sesto delle terne su tre squadre nuove, tutte le coppie nel duello, quello che resta sul campo coi due boss, tre partite intere nell'arena e una nella brughiera, senza errori; senza frutti orda e duello danno gli stessi numeri di prima; `test_fruit_eight` nuova.
+- **Trovato, non dei frutti**: `test_lion` ("il terzo stato lo manda a terra") ogni tanto fallisce anche sul ramo principale: non toccato.
+- Aperto: il giudizio di Davide sugli otto mostri (e su Albiscossa). Poi, col suo sì, F4 (i modelli).
+
+## 2026-12-29 — Frutti: gli otto mostri nuovi giudicati ("Mi piace")
+
+- **Giudizio di Davide** sugli otto mostri coi frutti: "Mi piace".
+- **Unito il ramo principale** (canyon K4b, terzo gruppo di mostri). I frutti seguono già la regola nuova: chi tira proiettili sceglie un nemico che le rocce non coprono. Rifatte le prove dei frutti e quelle dei quattro mostri appena arrivati: verdi.
+- **Montone, scorpione, pipistrello e axolotl non mangiano ancora**: serve la scheda del loro colpo, coi disegni. Il pannello F5 lo dice; le prove li hanno in un elenco a parte.
+- Aperto, solo col suo sì: i frutti ai quattro nuovi, F4 (i modelli). Albiscossa resta com'è.
+
+## 2026-12-29 — Bozza del patto dove si è combattuto (da giudicare)
+
+- Davide: "Unisci e fai il patto" (mossa da imparare unita, PR 242). **Nel gioco il patto è ancora quello di prima:** questa è una bozza filmata nella partita vera, con un copione usa e getta (`docs/bozze/interfaccia/25_luoghi/sorgenti/patto/`, foto 27-30).
+- Una ripresa sola. **Il prezzo:** il domatore si china e tende la mano alla creatura, ancora viola e con gli occhi rossi; la luce ai suoi piedi prende il colore di quello che cede (sangue rosso, mente blu, furia gialla). **Chi lasci:** si guarda con gli occhi della creatura, i mostri sono in fila dietro di lui e quello guardato fa un passo avanti in luce; scelto, si volta e se ne va nel buio. **È libera:** il viola si stacca a brandelli, tornano i colori, compare il nome in smalto. **Le mosse d'inizio** le prova lei, come nella mossa da imparare.
+- In basso lo stesso strappo nero della mossa da imparare, coi testi di oggi.
+- Da fare costruendola: passiva della creatura rara; due-sei mostri in fila, riserva compresa; se c'è posto si salta "chi lasci"; mosse che nella bozza non si disegnano (fulmini a catena); tornare indietro (il viola deve tornare); sella; Bosco, arena e canyon; chi arriva già cresciuto; suoni.
+
+## 2026-12-29 — Bozza del patto, seconda versione: lo strappo dentro la scena (da giudicare)
+
+- Davide, vista la prima bozza: "Mi piaceva la divisione che c'era prima", e fra le strade proposte ha scelto "Strappo nella scena nuova". Nel gioco il patto è ancora quello di prima.
+- **Il prezzo:** lo strappo bianco passa dentro la creatura vera, appena oltre l'occhio più grande, e la segue. Di qua lei è viola con gli occhi rossi, e solo di qua si vede la folla nemica; di là ha i suoi colori, il luogo dietro diventa un fondale a raggi del suo elemento e c'è il domatore che tende la mano. Tornate anche le righe della schermata di prima (indole, firma).
+- Scelto il prezzo lo strappo corre via, il viola si stacca, compare il nome. **Solo dopo** viene "chi lasci", come nel gioco di adesso (nella prima bozza veniva prima).
+- Come è fatto (sorgenti accanto, foto 31-32): un foglio sullo schermo per tinte e strappo, un muro invisibile appena dietro le figure per i raggi, e gli stessi sei punti dello strappo dati a creatura e orda.
+- Da fare costruendola: quello scritto nella voce della prima bozza, più creature più larghe o alte, occhi dalla parte opposta, e la palpebra viola che si vede sugli occhi rossi quando ringhia.
+
+## 2026-12-29 — Frutti: due piani da approvare ("Fai entrambi")
+
+- **Scritti**, non costruito niente: i frutti per montone, scorpione, pipistrello e axolotl (`docs/superpowers/plans/2026-12-29-frutti-gli-ultimi-quattro-mostri.md`) e i 45 modelli in 3D, prima otto da giudicare e poi gli altri 37 (`docs/superpowers/plans/2026-12-29-frutti-f4-i-modelli.md`).
+- Aperto: l'ok di Davide su tutti e due.
+
+## 2026-12-29 — Frutti: gli ultimi quattro mostri e i primi otto modelli ("Sì")
+
+- **Montone, scorpione, pipistrello e axolotl mangiano i frutti**, nell'orda e nel duello: ora li mangiano tutti e venti i mostri. Montone e pipistrello corrono addosso anche coi frutti; il boccone dell'axolotl tira ancora verso di lui.
+- **I primi otto frutti in 3D**, con la vetrina (`scenes/tests/test_attack_fruits.tscn`) e la foto nel pannello F5.
+- Una revisione indipendente ha trovato due difetti veri (montone e pipistrello correvano troppo lontano con Trapera e Camamelonte; con Dattilografo il pipistrello non rapiva più) e qualche piccolezza: corretti, ognuno con la sua prova.
+- Senza frutti la partita è identica a prima (impronte dell'orda e duello uguali al ramo principale).
+- Giudizio di Davide, 2026-12-29, sui quattro mostri e sullo stile dei modelli: "Mi piace". Aperto: gli altri 37 modelli (ora si possono fare); gli alberi (F5) e il bilanciamento (F6) vogliono un suo sì.
+
+## 2026-12-29 — Il quarto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cavalluccio (Galoppino, Frondimare, Algiardino), cervo (Muschietto, Cervolto, Ramofolgore), scoiattolo volante (Scossetto, Planello, Cumulone) e clamidosauro (Collarino, Sventolo, Solecorsa): pagina approvata da Davide ("Va bene"). Otto firme, dodici passive, una mossa di corpo nuova (Hoist); nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 24, le mosse 152.
+- Pezzi nuovi: il secondo occhio che si sceglie da sé il bersaglio, le corna che crescono da sole, il pelo che si carica sfiorando la folla, il collare che si apre quando sono in tanti. I segni sopra le teste dicono dove guarda l'occhio, quante punte ci sono, quanto è carico il pelo.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude da confermare: Corona Dash col collare aperto prende sia il 40% del collare sia la sua volta e mezza; Secondo tempo ridà l'azione solo a chi aveva già agito prima dell'All-Out; Occhi ubbidienti può coprire anche il domatore; Fischio d'inizio vale anche se il cervo manda a terra il boss difendendo; il piccolo Scossetto, che galoppa rotolando, non si cavalca.
+- Corretto per strada: `tools/line_data.py` riscrivendo un mostro gli toglieva la scheda dei frutti (adesso la tiene).
+- Unito il ramo principale: i quattro hanno le ossa anche da élite, e tre di loro un passo lento fatto apposta (`incede`).
+- Corretto anche: la mira prometteva più nemici di quelli presi con Hoist (ne lancia uno: si accende solo lui) e con Corona Dash (contava chi sta nel buco dell'anello).
+- **Verificato**: 397 prove, poi rifatte quelle toccate sul gioco unito. Restano rosse, uguali nel ramo principale da solo: uno stacco della telecamera nella scena di mezzanotte (`test_zones_checks --only=rise`), la Testata del boss (`test_duel_boss_attacks --only=wait --part=1/4`), la presa chiesta al Padrone, che non ce l'ha (`--only=grab --boss=padrone`). Con un altro seme (`--seed=77`) l'anteprima di Khamsin in fondo a una coda di quattro dice due nemici in meno: non guardato.
+- Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; i nomi delle linee; il quinto gruppo, che comincia da una pagina da approvare.
+
+## 2026-12-29 — Frutti: tutti e 45 hanno il modello in 3D
+
+- La PR 246 (i quattro mostri e i primi otto modelli) è nel ramo principale; unendola è entrato anche il quarto gruppo di mostri, che i frutti non li mangia ancora.
+- **Fatti gli altri 37 modelli**, come diceva il piano dopo il suo "Mi piace": colore vero e un dettaglio che racconta il nome. Si vedono nella vetrina (`scenes/tests/test_attack_fruits.tscn`, una fila per pagina) e nel pannello F5.
+- Fatti riconoscere alla cieca, senza i nomi: rifatti i più deboli (Ribrezzo sembrava pieno di occhi, Mangostanco e Tamarapido non si capivano, Succhiamora era tutta buchi).
+- Verificato: 141 controlli della vetrina (anche che in piccolo non si somiglino), pannello, dati.
+- Davide, 2026-12-29, visti i 37: "Unisci" (PR 250).
+- Aperto: la scheda dei frutti per cavalluccio, cervo, scoiattolo e clamidosauro; gli alberi (F5) e il bilanciamento (F6), col suo sì.
+
+## 2026-12-29 — Animazioni meno esagerate: il geco e gli altri
+
+- Davide: "il geco è troppo esagerato, le mani non hanno senso che ruotino così". La mano era girata seguendo il petto invece dell'avambraccio: ora segue il braccio e il polso si piega poco. Gesti e coda dei tre gechi più raccolti.
+- Misurati tutti i 162 mostri con lo stesso metro (attrezzo nuovo, `tools/rig_snap.gd`) e corretti Megattera 2, Calamaro 2, Vespa 2, i tre ratti canguro, Serpente 3 e Stella canestro 2. Regole in `docs/PIANO_SCHELETRI.md`, sezione 14.
+- Aperto: il giudizio di Davide sul video. Nessuno di questi mostri è ancora nel gioco: si guardano nella vetrina.
+
+## 2026-12-29 — Il geco, secondo giro: le mani restano dalla loro parte
+
+- Davide: "quella con entrambi i polsi verso lo schermo continua a muoversi illogicamente". La causa non era il polso ma la strada del braccio: passava davanti al petto col palmo sempre verso lo schermo, quindi la mano girava di mezzo giro. Rifatti i gesti delle braccia di Geco 2 e 3: si aprono e si chiudono di lato, a colpire è la mano davanti. Calmata la frustata di coda del terzo quando esulta.
+- Regola in `docs/PIANO_SCHELETRI.md`, sezione 14. Controlli della vetrina passati (67 e 67).
+- Davide, 2026-12-29, visto il video: "Sì, unisci pure" (PR 249).

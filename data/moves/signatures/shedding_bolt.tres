@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/shedding_bolt.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/shedding_bolt.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 0
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Shedding Bolt"
+type = ExtResource("2")
+move_kind = 1
+shape = 1
+attack_range = 13.0
+radius = 1.2
+damage = 13.0
+cooldown = 9.0
+chain_range = 4.5
+gauge_jumps = true
+chain_returns = true
+gauge_spend = -1
+gauge_needs = 1
+gauge_text = "spende tutte le punte: un salto l'una"
+effect = 13
+duel = ExtResource("duel_version")
+character = ExtResource("character")

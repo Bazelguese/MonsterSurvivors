@@ -58,7 +58,8 @@ BONES = [
     ("hf2", "hf1", (124, 176), (128, 204)),
     ("hf3", "hf2", (128, 204), (108, 216)),
 ] + [(name, spec[0], spec[1], spec[2]) for name, spec in PUFFS.items()]
-ROLES = rig_moves.ROLES
+# Da elite: il passo pesante (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("cloth", 0.25, 180.0, 13.0), ("scarf", 0.2, 160.0, 12.0), ("wn2", 0.2, 130.0, 10.0), ("wn3", 0.4, 100.0, 8.0), ("wf2", 0.2, 130.0, 10.0), ("wf3", 0.4, 100.0, 8.0), ("tail1", 0.4, 110.0, 10.0), ("tail2", 0.7, 80.0, 8.0)]
 

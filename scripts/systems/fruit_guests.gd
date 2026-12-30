@@ -127,6 +127,24 @@ func turn_face(i: int) -> void:
 		_faces.erase(i)
 
 
+## Fa quello che gli si chiede senza che i compagni ci mettano il loro e senza passare il turno della
+## forma: è una risposta, non l'attacco di i.
+func unmoved(i: int, attack: Callable) -> bool:
+	var face: int = face_of(i)
+	var last: int = _last_face.get(i, -1)
+	var call_left: float = _call_left.get(i, 0.0)
+	_call_left[i] = INF
+	var fired: bool = attack.call()
+	_call_left[i] = call_left
+	for one: Array in [[_faces, face], [_last_face, last]]:
+		var kept: Dictionary = one[0]
+		if one[1] < 0:
+			kept.erase(i)
+		else:
+			kept[i] = one[1]
+	return fired
+
+
 ## Il mostro i attacca da from: ci mettono il loro anche i compagni, coi loro frutti e nella forma
 ## che vola. every: ogni quanto, al più, li chiama.
 func call_mates(i: int, made: FruitRecipe, from: Vector2, every: float) -> void:
@@ -147,10 +165,11 @@ func call_mates(i: int, made: FruitRecipe, from: Vector2, every: float) -> void:
 		if recipe == null:
 			recipe = FruitRecipe.make([], data.base_shot)
 		recipe.fired += 1
-		var target: Vector2 = _squad._densest_group if recipe.sky else _squad.horde.nearest_enemy_position(from, data.base_shot.reach * _squad._stat_multiplier(j, MonsterData.Stat.REACH))
+		var start: Vector2 = _squad._fruits.start_of(i, data.base_shot, from)
+		var target: Vector2 = _squad._densest_group if recipe.sky else _squad.horde.nearest_enemy_position(start, data.base_shot.reach * _squad._stat_multiplier(j, MonsterData.Stat.REACH))
 		if not target.is_finite():
 			continue
-		var volley: FruitShots.Volley = as_copy(_squad._fruits._volley(j, recipe, attack, from, target), recipe, FruitRecipe.Maker.MATE)
+		var volley: FruitShots.Volley = as_copy(_squad._fruits._volley(j, recipe, attack, start, target), recipe, FruitRecipe.Maker.MATE)
 		# Se ha una strada che torna, torna da chi l'ha chiamato.
 		volley.owner = i
 		_squad.volley_fired.emit(volley)

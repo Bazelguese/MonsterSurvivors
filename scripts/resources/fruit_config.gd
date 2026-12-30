@@ -12,6 +12,8 @@ extends Resource
 ## una copia non parte: i colpi veri sì.
 @export var crowd: int = 70
 @export var crowd_step: float = 1.7
+## Pezzi di nastro che un raggio disegna al massimo: oltre, i pezzi si allungano.
+@export var ribbon_most: int = 500
 @export var copies_most: int = 140
 ## Quanti colpi al secondo può fare un mostro, copie comprese: oltre, attacca più di rado.
 @export var strikes_most: float = 24.0
@@ -47,6 +49,8 @@ extends Resource
 @export var seek_ahead: float = 3.0
 @export var seek_aside: float = 1.5
 @export var seek_sight: float = 4.0
+## Con tanti colpi in volo (crowd) chi insegue guarda dove andare solo ogni tante unità.
+@export var seek_every: float = 1.0
 ## Chi rimbalza e non trova nessun altro torna indietro storto di tanto (radianti).
 @export var bounce_slant: float = 0.6
 ## In guardia: a chi si avvicina tanto al domatore scattano addosso, uno ogni guard_gap secondi.
@@ -139,7 +143,7 @@ extends Resource
 ## Tutti i fogli dei colpi in volo.
 @export var sheets: Array[VfxSheet] = []
 ## Quanti disegni di uno stesso foglio si vedono insieme (un raggio ne vuole uno a tratto).
-@export var drawn_max: int = 768
+@export var drawn_max: int = 1024
 @export var ramps: VfxRamps
 @export var brightness: float = 1.0
 ## Altezza da terra dei colpi in piedi.

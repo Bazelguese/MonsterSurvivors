@@ -54,6 +54,8 @@ var returns: float = 0.0
 var heals: float = 0.0
 ## SCATTER: quanti colpi darà (0 = quelli della mossa).
 var picks: int = 0
+## CHAIN: quanti salti farà (0 = quelli della mossa).
+var jumps: int = 0
 ## Secondi di gioco fra un lancio della coda e il successivo.
 var interval: float = 0.0
 
@@ -61,11 +63,13 @@ var interval: float = 0.0
 ## La mossa coi numeri del suo lancio, cresciuta di scale: una copia, o lei
 ## stessa se non cambia niente (copiare costa).
 func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueData:
-	if scale <= 1.0 and area == 1.0 and picks == 0:
+	if scale <= 1.0 and area == 1.0 and picks == 0 and jumps == 0:
 		return move
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
+	copy.eye_at = move.eye_at
 	copy.launch_growth = scale
+	copy.chain_jumps = jumps if jumps > 0 else copy.chain_jumps
 	copy.pick_count = more_seeds(move, picks, scale) if picks > 0 else copy.pick_count
 	if scale > 1.0:
 		LinkRules.grow(copy, outside, scale, config)
@@ -124,7 +128,7 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 			a = tamer + side * move.dash_land_distance
 			b = a
 		TechniqueData.Effect.CHAIN:
-			if horde != null:
+			if horde != null and move.shape == TechniqueData.Shape.NO_AIM:
 				var first: Vector2 = horde.nearest_enemy_position(at, move.attack_range)
 				if first.is_finite():
 					a = first
@@ -206,6 +210,8 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 			# Latch On: dove salta il mostro lo decide on_latched; il morso resta dov'è il nemico.
 			if move.effect == TechniqueData.Effect.TRAP or move.effect == TechniqueData.Effect.DECOY or move.summons_at_point():
 				landing = shape.nearest_free(a, false)
+	if move.hurl_range > 0.0:
+		return PackedVector2Array([a, a if b == a else shape.nearest_free(b, false)])
 	return PackedVector2Array([landing, landing if b == a else b])
 
 
