@@ -228,11 +228,6 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Leone | Make a Wish (stadio 2), Lion’s Tooth (stadio 3) |
 | Lombrico | Buried Bolt (stadio 1), Glass Quake (stadio 3) |
 | Squalo | Pile Driver (stadio 1), Full Throttle (stadio 3) |
-
-#### Scritte, ma non ancora nel gioco
-
-| Mostro | Le sue firme |
-| --- | --- |
 | Montone | Hothead (stadio 1), Hardheaded (stadio 3) |
 | Scorpione | Ballast Drop (stadio 1), Lodestone (stadio 2) |
 | Pipistrello | Talon Drop (stadio 1), Grim Visage (stadio 3) |
@@ -245,6 +240,11 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Pesce palla | Puff Up (stadio 1), Hot Air (stadio 2) |
 | Upupa | Rekindle (stadio 1), Full Bloom (stadio 3) |
 | Formica corazzata | Follow the Leader (stadio 1), Crunch Time (stadio 3) |
+
+#### Scritte, ma non ancora nel gioco
+
+| Mostro | Le sue firme |
+| --- | --- |
 | Cuculo | Big Mouth (stadio 1), Empty Nest (stadio 3) |
 | Martin pescatore | Deep Dive (stadio 1), Hall of Mirrors (stadio 3) |
 | Istrice | Pins and Needles (stadio 1), Bolt from the Blue (stadio 3) |

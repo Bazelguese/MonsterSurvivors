@@ -5089,7 +5089,7 @@ Rimette in piedi un mostro caduto. Le regole sono in Rialzare un mostro a terra.
 
 ## Clay Cast
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’elefante lancia una manata d’argilla fresca su un gruppo. L’argilla ha ancora addosso l’ultima impronta: i nemici prendono lo stato della mossa che un compagno ha appena usato. Nessun danno. Si usa anche in difesa.
 
@@ -5195,7 +5195,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Memory Lane
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’acqua ricorda dove siete passati. In ogni punto dove un compagno ha appena colpito, l’acqua sgorga e colpisce di nuovo. Chi viene preso rallenta. Poi le impronte si cancellano.
 
@@ -5297,7 +5297,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Puff Up
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il pesce palla beve tutto d’un fiato e diventa enorme. Chi gli sta attorno viene spinto via e rallenta. Per qualche secondo resta gonfio, e chi lo tocca si punge. Si usa anche in difesa.
 
@@ -5406,7 +5406,7 @@ Si gonfia da solo quando il domatore è in pericolo: è il mostro che ti salva q
 
 ## Hot Air
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lascia andare tutta l’aria e schizza via come un palloncino slegato, con gli aculei in fiamme. Rimbalza da un nemico all’altro. Più era gonfio, più rimbalza. Chi viene preso si brucia.
 
@@ -5508,7 +5508,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Rekindle
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’upupa apre la cresta di scatto, e tutti i mucchietti di cenere a terra tornano a bruciare insieme. Chi è vicino si ferisce e prende fuoco. Poi la cenere sparisce.
 
@@ -5610,7 +5610,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 ## Full Bloom
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La cresta sboccia, e da ogni mucchietto di cenere spunta un fiore. Chi dei tuoi ci passa sopra lo coglie e recupera vita. I nemici vicini ai fiori si indeboliscono. Nessun danno. Si usa anche in difesa.
 
@@ -5716,7 +5716,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Follow the Leader
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La formica segna un nemico col suo odore: adesso è la preda. Per qualche secondo tutti i mostri lasciano il loro posto, gli corrono addosso e attaccano più in fretta. Nessun danno da parte sua.
 
@@ -5822,7 +5822,7 @@ Corrono tutti, anche chi di solito protegge il domatore: per qualche secondo lui
 
 ## Crunch Time
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le mandibole di pietra si chiudono sulla preda. Più l’hanno colpita i compagni, più la stretta è forte. Prende un nemico solo, ma gli fa malissimo. Si usa anche in difesa.
 

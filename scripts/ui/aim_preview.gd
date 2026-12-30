@@ -36,6 +36,8 @@ extends Node3D
 signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
 ## La mossa mirata non sente la resistenza dei nemici (Eye Beam).
 signal aim_full_damage_changed(full: bool)
+## Di chi è la mossa mirata (-1 = nessuna): Breccia non vale per chi l'ha aperta.
+signal aim_owner_changed(monster: int)
 ## La mossa mirata dà un colpo a testa (null = no): a chi, lo sceglie l'orda.
 signal aim_picks_changed(technique: TechniqueData)
 ## La tecnica che si sta mirando e dove colpirebbe (null = nessuna), per il
@@ -310,6 +312,8 @@ func _process(delta: float) -> void:
 		TechniqueData.Shape.CONE:
 			_draw_area(technique, a, b, fill, border, 1.0)
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
+		_ when technique.seeks_prey and a.distance_squared_to(_aimed_from(_chosen)) > 0.0001:
+			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
 		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
 			var middle: Vector2 = a if technique.picks == TechniqueData.Picks.NEAR_CASTER and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
@@ -345,6 +349,8 @@ func _drawn_points(slot: int, a: Vector2, b: Vector2) -> PackedVector2Array:
 		# Ravage: il disegno sta dove salterà.
 		var leap: PackedVector2Array = LaunchForecast.pounced(move, a, a, end, _prey)
 		return _kept(slot, move, leap[0], leap[1])
+	if move.seeks_prey and move.eye_at.is_finite():
+		return PackedVector2Array([move.eye_at, move.eye_at])
 	if move.charges and horde != null:
 		# Hothead: il disegno sta addosso al primo che incontra.
 		a = LaunchForecast.first_on_way(horde, _launch_place(slot), a)
@@ -756,7 +762,8 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	if hits_nobody:
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
-	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect == TechniqueData.Effect.SCATTER or _techniques[_chosen].hurl_range > 0.0) else null
+	aim_owner_changed.emit(_owner_slots[_chosen] if _chosen != -1 else -1)
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON] or _techniques[_chosen].hurl_range > 0.0) else null
 	if scattered != _scattered:
 		_scattered = scattered
 		aim_picks_changed.emit(scattered)
@@ -902,6 +909,26 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 	return out
 
 
+# Dove ha colpito un compagno, col colore del suo elemento.
+func _draw_print(camera: Camera3D, mark: PrintMark, tones: EnamelTones, grow: float) -> void:
+	if mark.shape == TechniqueData.Shape.CIRCLE:
+		Enamel.trail(_overlay, ElectricUi.ground_arc(camera, mark.a, mark.size, 0.0, grow, terrain), tones, 4.0)
+		return
+	var outline: PackedVector2Array = GroundShapes.strip_points(mark.a, mark.b, mark.size) if mark.shape == TechniqueData.Shape.LINE else GroundShapes.sector_points(mark.a, mark.b - mark.a, mark.a.distance_to(mark.b), mark.size)
+	var drawn: PackedVector2Array = _project(camera, GroundShapes.denser(outline, terrain))
+	if drawn.size() > 1:
+		drawn.append(drawn[0])
+		Enamel.trail(_overlay, drawn, tones, 4.0)
+
+
+## Da collegare al segnale ash_told dell'orda: dove sono i mucchietti di cenere.
+func on_ash_told(points: PackedVector2Array, _lasting: PackedFloat32Array) -> void:
+	_ash = points
+
+
+var _ash: PackedVector2Array = PackedVector2Array()
+
+
 # La mira: la gittata a quadretti; per i cerchi il contorno che vola dal mostro al
 # punto mirato, con le gemme che ci girano attorno e la strada a rombi; per linee e
 # coni il contorno e le frecce che corrono nel verso del colpo.
@@ -929,6 +956,16 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		if technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
 			for spot: Vector2 in _flowers:
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_ASH:
+			for spot: Vector2 in _ash:
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_PRINTS:
+			for mark: PrintMark in technique.prints:
+				_draw_print(camera, mark, Enamel.element(mark.element), grow)
+		elif technique.seeks_prey:
+			if technique.eye_at.is_finite():
+				_draw_path(from, _ground_point(camera, technique.eye_at), tones)
+				_draw_ring(camera, technique.eye_at, maxf(technique.radius, 0.9), tones, grow)
 		elif technique.radius > 0.0:
 			_draw_ring(camera, _tamer_pos if technique.from_tamer else monster, technique.radius, tones, grow)
 		if technique.strips_brambles:
@@ -1130,6 +1167,8 @@ func card_lines() -> Array:
 		lines.append_array(_elite_lines())
 		if _tamer_known and technique.takes_tamer(_tamer_pos, _aim_a, _aim_b):
 			lines.append(["Porta via il domatore", 26, NOTE_WEAK])
+		if technique.effect == TechniqueData.Effect.BALLOON:
+			lines.append(["Adesso %d rimbalzi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if _reaction_count > 0:
 			lines.append([_reaction_text(), 28, NOTE_REACT])
 		if _resist_count > 0:

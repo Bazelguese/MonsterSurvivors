@@ -278,7 +278,8 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 		return
 	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
 	# accendono i nemici scelti.
-	if technique.effect == TechniqueData.Effect.SCATTER:
+	# Hot Air si vede a ogni rimbalzo, Follow the Leader sulla preda.
+	if technique.effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON, TechniqueData.Effect.RALLY]:
 		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
@@ -792,9 +793,14 @@ func on_trial_drawn(technique: TechniqueData, origin: Vector2, a: Vector2, b: Ve
 	clear()
 	if technique == null:
 		return
+	var size: float = technique.hit_radius
+	if technique.effect == TechniqueData.Effect.RALLY:
+		size = technique.radius
+	elif technique.effect == TechniqueData.Effect.BALLOON:
+		size = technique.width
 	for at: Vector2 in picks:
-		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, at, at, technique.hit_radius, technique.type.color):
-			_circle(Sheet.HIT, at, technique.hit_radius, technique.type.color)
+		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, at, at, size, technique.type.color):
+			_circle(Sheet.HIT, at, size, technique.type.color)
 	on_technique_launched(-1, technique, origin, a, b)
 
 

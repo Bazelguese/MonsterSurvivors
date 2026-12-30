@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Breccia"
+description = "Se colpisce una debolezza, lì anche la prossima mossa di un compagno vale come debole."
+duel_text = "se colpisce una debolezza, anche la mossa dopo vale come debole. Una volta a giro."
+effect = 82

@@ -45,6 +45,11 @@ func saw_elites(ids: PackedInt32Array, positions: PackedVector2Array, hps: Packe
 			_heights[ids[k]] = heights[k]
 
 
+## Dov'è quell'élite (INF = non c'è più).
+func place_of(elite: int) -> Vector2:
+	return _elites.get(elite, Vector2.INF)
+
+
 func loading(attack: int, elite: int) -> void:
 	_loading[attack] = elite
 

@@ -7628,3 +7628,17 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Davide: "quella con entrambi i polsi verso lo schermo continua a muoversi illogicamente". La causa non era il polso ma la strada del braccio: passava davanti al petto col palmo sempre verso lo schermo, quindi la mano girava di mezzo giro. Rifatti i gesti delle braccia di Geco 2 e 3: si aprono e si chiudono di lato, a colpire è la mano davanti. Calmata la frustata di coda del terzo quando esulta.
 - Regola in `docs/PIANO_SCHELETRI.md`, sezione 14. Controlli della vetrina passati (67 e 67).
 - Davide, 2026-12-29, visto il video: "Sì, unisci pure" (PR 249).
+
+## 2026-12-29 — Il quinto gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Elefante d'argilla (Impastino, Mastargilla, Elefonte), pesce palla (Bollicino, Spinampa, Balardente), upupa (Upupilla, Upupira, Florupupa) e formica corazzata (Mollica, Formaglia, Formidabile): pagina approvata da Davide ("Sì"). Otto firme, dodici passive, e Pinpoint, l'ultima mossa di corpo che mancava; nell'orda, nel duello, fra élite e guardiani, nella folla, nelle tracce e nelle domande. I mostri sono 28, le mosse 161.
+- Pezzi nuovi: le impronte colorate dell'elefante (ogni mossa di un compagno ne lascia una), il pesce palla che si gonfia di paura e poi rimbalza da un nemico all'altro, la cenere di chi muore bruciando che si riaccende o fiorisce, la preda della formica che i compagni attaccano per prima.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Disegni, corse che tengono il passo e andature da élite fatti per tutti e quattro.
+- Corretto col giro di prove: con la formica in squadra le carte del level-up davano un errore; elefante e upupa facevano uno scatto quando si impaurivano; Boccone indigesto decide al momento del colpo, come promette la carta.
+- Corretto anche: coi colpi legati la mira contava solo i primi rimbalzi di Hot Air, e non sapeva che Slipstream porta via il domatore (questo c'era già da prima); nella prova delle mosse sul campo Hot Air e Follow the Leader non si vedevano; nelle domande, a parità di punti, perdeva sempre chi sta in fondo al roster, quindi i mostri nuovi non uscivano quasi mai; frasi troppo lunghe nel bivacco, nella prima schermata e nella mossa da imparare.
+- **Equilibrio del duello** in `docs/DESIGN.md`: vincono quanto gli altri. Da guardare: elefante, upupa e cavalluccio insieme durano 15 giri; Crunch Time con tutto preparato può togliere quasi tutta la vita del boss.
+- **Verificato**: 421 prove, poi rifatte quelle rosse dopo le correzioni. Restano rosse, uguali nel ramo principale da solo: lo stacco della scena di mezzanotte (`test_zones_checks --only=rise`), la Testata del boss (`--only=wait --part=1/4`), la presa chiesta al Padrone (`--only=grab --boss=padrone`), il guardaroba senza scheda video (`test_wardrobe_screen`) e una pietra davanti alla carta nel Bosco con una squadra precisa (`test_card_scene --in=wood --class=2`).
+- Sistemate due prove rimaste indietro coi mostri nuovi: chi può salire sulla sporgenza (`--only=passages`, rossa dal terzo gruppo) e le tre tracce della partita da soli, dove il codice di prova dava due creature troppo lontane per vedersi insieme.
+- La previsione coi colpi legati resta una stima: nelle code con Hot Air o Slipstream ogni tanto sbaglia di un nemico, quando un colpo cade proprio mentre la mossa si chiude.
+- Da fare: la scheda dei frutti per gli otto mostri degli ultimi due gruppi; il sesto gruppo, che comincia da una pagina da approvare.

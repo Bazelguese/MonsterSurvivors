@@ -116,6 +116,20 @@ signal attractors_changed(positions: PackedVector2Array, reach: float)
 signal crowd_sensed(monster: int, at: Vector2, brush: float, again: float, wide: float, way: Vector2)
 ## Un occhio di guardia ha preso in faccia l'élite: quell'attacco parte più tardi.
 signal attack_delayed(attack: int, seconds: float)
+## Terracotta: chi è cotto (il prossimo colpo di un élite su di lui è a vuoto).
+signal baked_changed(monsters: PackedInt32Array)
+## Boccone indigesto: quell'élite resta stordito per tanti secondi.
+signal elite_dazed(elite: int, seconds: float)
+## Hot Air finisce prima: chi rimbalza è a terra, o uscito.
+signal balloon_stopped(monster: int)
+## Quanta cenere tiene il mostro al più, e per quanti secondi (0 = niente).
+signal ash_kept(monster: int, most: int, seconds: float)
+## La formica monster, che è in at, segue la sua preda (HordeScent); l'orda risponde con scent_told.
+signal scent_followed(monster: int, at: Vector2, elite_reach: float, reach: float, far_seconds: float, smell: float, strength: float, sim_delta: float)
+signal scent_lost(monster: int)
+signal prey_pointed(monster: int, at: Vector2, radius: float, seconds: float)
+## Sangue caldo: di chi la prossima mossa di questa raffica è gratis.
+signal warm_changed(monsters: PackedInt32Array)
 signal burst_out(monster: int)
 ## Chi faceva da muro in persona è altrove: il muro finisce prima del tempo.
 signal wall_left(monster: int)
@@ -651,6 +665,10 @@ var _hunt: SquadHunt = SquadHunt.new(self)
 var _eyes: SquadEyes = SquadEyes.new(self)
 var _antlers: SquadAntlers = SquadAntlers.new(self)
 var _crowd: SquadCrowd = SquadCrowd.new(self)
+var _prints: SquadPrints = SquadPrints.new(self)
+var _lobs: SquadLobs = SquadLobs.new(self)
+var _fear: SquadFear = SquadFear.new(self)
+var _scent: SquadScent = SquadScent.new(self)
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1174,6 +1192,10 @@ func _setup() -> void:
 	_crowd.reset()
 	_antlers.clear()
 	_eyes.clear()
+	_prints.reset()
+	_lobs.clear()
+	_fear.reset()
+	_scent.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1211,6 +1233,11 @@ func _process(delta: float) -> void:
 	_scraps.advance(sim_delta)
 	_hunt.advance(sim_delta)
 	_crowd.advance(sim_delta)
+	_lobs.advance(sim_delta)
+	_fear.advance(sim_delta)
+	_prints.advance(sim_delta)
+	_scent.advance(sim_delta)
+	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
 	_inborn.tell_weights()
@@ -1297,7 +1324,12 @@ func _process(delta: float) -> void:
 		var offset_before: Vector2 = _offsets[i]
 		# Anche nel fotogramma in cui atterra è ancora la mossa a portarlo.
 		var carried: bool = _is_carried(i)
-		if _held[i] == 1:
+		if _fear.is_flying(i):
+			# Hot Air: lo porta l'orda, di rimbalzo in rimbalzo.
+			_hold_position[i] = _fear.place_of(i)
+			_leap_lift[i] = _fear.lift_of(i)
+			_offsets[i] = _hold_position[i] - _tamer_pos
+		elif _held[i] == 1:
 			if _dashing[i] == 1:
 				# Scatto: percorre la linea fino in fondo, poi torna libero.
 				_hold_position[i] = _hold_position[i].move_toward(_dash_target[i], _dash_speed[i] * sim_delta)
@@ -1359,6 +1391,8 @@ func _process(delta: float) -> void:
 			_offsets[i] = _charges.wall_offset(i, sim_delta)
 		elif _crowd.holds(i):
 			_offsets[i] = _crowd.offset_of(i, sim_delta)
+		elif _scent.holds(i):
+			_offsets[i] = _scent.offset_of(i, data, sim_delta)
 		elif _rush_to.is_finite():
 			_update_rush(i, sim_delta)
 		elif _hunting[i] == 1 and _hunt_target[i].is_finite():
@@ -1392,6 +1426,9 @@ func _process(delta: float) -> void:
 					_walk_to(i, data, hearth if hearth.is_finite() else _densest_group, sim_delta)
 				MonsterData.Behavior.CANNON:
 					_update_cannon(i, data, sim_delta)
+				MonsterData.Behavior.STALK:
+					var quarry: Vector2 = _scent.prey_of(i)
+					_walk_to(i, data, quarry if quarry.is_finite() else _densest_group, sim_delta)
 				MonsterData.Behavior.LURE_LIGHT:
 					_update_lure_light(i, data, sim_delta)
 				MonsterData.Behavior.HOP_BESIDE:
@@ -1408,6 +1445,8 @@ func _process(delta: float) -> void:
 		if absf(step_x) > FACING_MIN_STEP:
 			_view_sprites[i].flip_h = (step_x > 0.0) != _faces_right(i)
 		_animate(i, data, world - seen_at, sim_delta)
+		if anim_config != null:
+			_view_sprites[i].scale *= _fear.swell(i)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	_settle_inside()
@@ -1535,7 +1574,7 @@ func _free_place(p: Vector2, floats: bool) -> Vector2:
 # Se il mostro i è in aria o sotto terra per una mossa (o torna dal domatore con
 # Riposte), o nel balzo di chi sta seduto: gli ostacoli li passa.
 func _is_carried(i: int) -> bool:
-	return _sit_leap[i] == 1 or (_dashing[i] == 1 and _carried_dash[i] == 1)
+	return _sit_leap[i] == 1 or _fear.is_flying(i) or (_dashing[i] == 1 and _carried_dash[i] == 1)
 
 
 # Dove si vede il mostro i in questo fotogramma: va verso il suo posto da dov'era,
@@ -2455,6 +2494,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 		if ally == TechniqueData.ALLY_NONE:
 			return
 		_techniques[slot].ally = ally
+	var warm: bool = _is_warm(monster)
 	_queue_from.append(_inborn.start_for(slot, a, b))
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -2465,7 +2505,9 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 		_cancel_sit_leap(monster)
 	if links_config != null:
 		var place: int = gems.size() - 1
-		technique_priced.emit(LinkRules.gem_cost(gems, place), LinkRules.is_loan(gems, place), LinkRules.is_gifted(gems, place), LinkRules.waives_repeat(gems, place))
+		technique_priced.emit(LinkRules.gem_cost(gems, place), LinkRules.is_loan(gems, place) or warm, LinkRules.is_gifted(gems, place), LinkRules.waives_repeat(gems, place))
+	elif warm:
+		technique_priced.emit(0.0, true, false, false)
 	var debt: PassiveData = _inborn.with(monster, PassiveData.Effect.BLOOD_DEBT)
 	if debt != null:
 		debt_opened.emit(debt.heal_fraction)
@@ -2485,6 +2527,7 @@ func _quick_place(entering: int) -> int:
 
 # La coda è cambiata: lo sanno tutti, e la mira sa da dove partono le mosse.
 func _tell_queue() -> void:
+	_tell_warm()
 	technique_queue_changed.emit(_queue_slots)
 	_inborn.tell_starts()
 	_inborn.tell_only()
@@ -2707,6 +2750,8 @@ func on_monster_knocked_out(monster: int) -> void:
 	if not _is_set_up or monster < 0 or monster >= monsters.size():
 		return
 	_grow_down(monster + 1)
+	_fear.reset(monster)
+	_prints.reset(monster)
 	_down[monster] = 1
 	# Chi vola cade: a terra sta dove si cammina, così il domatore ci arriva.
 	_down_at[monster] = _free_place(_world_positions[monster], false)
@@ -2817,6 +2862,7 @@ func on_terrified_changed(positions: PackedVector2Array) -> void:
 ## Da collegare al segnale damaged del domatore (ha perso HP): Riposte lo vendica.
 func on_tamer_damaged(_amount: int) -> void:
 	_since_tamer_hit = 0.0
+	_fear.tamer_hit(Vector2.INF)
 	_riddles.tamer_hurt()
 	_inborn.tamer_struck()
 
@@ -3405,6 +3451,10 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
 	_crowd.reset(monster)
 	_antlers.reset(monster)
+	_prints.reset(monster)
+	_lobs.drop(monster)
+	_fear.reset(monster)
+	_scent.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4063,7 +4113,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if horde != null and _fruits.hold_beam(i, data, origin, sim_delta * _haste):
 		return
 	_update_hit_series(i, data, origin, sim_delta)
-	_attack_timer[i] -= sim_delta * _haste
+	_attack_timer[i] -= sim_delta * _haste * _scent.hurry()
 	# Un attacco a più colpi finisce prima che parta il successivo.
 	if _attack_timer[i] > 0.0 or horde == null or _hits_left[i] > 0:
 		return
@@ -4150,6 +4200,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if lit.is_finite():
 				fired = true
 				aim = lit - origin
+		MonsterData.BaseAttack.LOB, MonsterData.BaseAttack.EMBER:
+			var under: Vector2 = _lobs.throw(i, data, origin, attack_range, area)
+			if under.is_finite():
+				fired = true
+				aim = under - origin
 		MonsterData.BaseAttack.BUTT, MonsterData.BaseAttack.SWOOP:
 			var foe: Vector2 = _charges.butt(i, data, origin)
 			if foe.is_finite():
@@ -4877,12 +4932,16 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	var fresh: Dictionary = {}
 	var drunk: bool = false
 	var last_type: TypeData = null
+	# Le impronte di chi se le ricorda, come saranno quando tocca a ogni mossa.
+	var prints: Dictionary = {}
 	for place: int in slots.size():
 		var slot: int = slots[place]
 		var monster: int = _technique_owner[slot]
 		var move: TechniqueData = _techniques[slot].duplicate()
 		move.origin = _techniques[slot].origin
 		move.eye_at = _techniques[slot].eye_at
+		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
+			move.prints = _prints.foreseen(monster, prints)
 		var forecast: LaunchForecast = LaunchForecast.new()
 		forecast.outside = _burst_alterations(slot, move, slots, place == 0, place == slots.size() - 1)
 		forecast.slot = slot
@@ -4894,6 +4953,9 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		if taken != null:
 			move.type = taken
 			forecast.note = _joined(forecast.note, "prende l'elemento di prima: %s" % taken.display_name)
+		if move.casts_print:
+			move.second_cast = _prints.cast(monster, move, _prints.foreseen(monster, prints))
+			forecast.note = _joined(forecast.note, _prints.note_for(monster, move, prints))
 		last_type = move.type
 		var bolts: int = _antlers.gift_at(monster, forecast.from)
 		if bolts > 0:
@@ -4937,6 +4999,12 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		if butts[1] != "":
 			forecast.note = butts[1] if forecast.note == "" else "%s  ·  %s" % [forecast.note, butts[1]]
 		_gauges.forecast_shared(monster, move, gauges)
+		_prints.foresee(monster, move, aims[place * 2], aims[place * 2 + 1], prints, gauges)
+		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
+			prints[monster] = [] as Array[PrintMark]
+		elif move.second_cast != null:
+			(prints[monster] as Array[PrintMark]).resize(maxi((prints[monster] as Array[PrintMark]).size() - 2, 0))
+			gauges[monster] = float((prints[monster] as Array[PrintMark]).size())
 		forecast.power *= worth.x
 		forecast.area *= worth.y
 		move.duration *= worth.z
@@ -5039,7 +5107,7 @@ func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
 	shot.last = _queue_slots.is_empty()
 	shot.strikes = technique.strikes_at_launch()
 	shot.point = LaunchForecast.aimed_point(points)
-	shot.landing = technique.landing_seconds(_hold_position[monster], points[0])
+	shot.landing = LaunchForecast.landing(technique, _hold_position[monster], points, horde)
 	link_shot_started.emit(shot)
 	_landing_wait = shot.wait_seconds(links_config)
 	if _landing_wait > 0.0:
@@ -5103,6 +5171,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if borrowed != null:
 		burst_before["type"] = technique.type
 		technique.type = borrowed
+	_prints.lend(monster, technique, burst_before)
+	_fear.lend(monster, technique, burst_before)
 	_inborn.colored(monster, technique.type)
 	if _queue_slots.is_empty():
 		_burst_slots = PackedInt32Array()
@@ -5215,6 +5285,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_eyes.launched(monster, technique, origin, a)
 	_gauges.spent(monster, slot, technique)
 	_crowd.launched(monster, technique, b - a)
+	_fear.launched(monster, technique)
+	_scent.launched(monster, technique, a)
+	_prints.launched(monster, technique, a, b)
 	_gauges.shared(monster, technique)
 	if _inborn.is_hungry(monster):
 		appetite_lent.emit(slot)
@@ -5236,6 +5309,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_shot_glow_left[monster] = focus_glow.launch_seconds
 	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
+	_prints.used(monster, technique)
 	_riddles.launched(technique)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)
@@ -5252,6 +5326,13 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 # La mossa sposta il suo mostro (scatti, balzi, scavi): parte da origin.
 func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	match technique.effect:
+		TechniqueData.Effect.BALLOON:
+			_cancel_sit_leap(monster)
+			_cancel_obstacle_leap(monster)
+			_fear.take_off(monster, origin)
+		TechniqueData.Effect.DAMAGE when technique.seeks_prey:
+			# Crunch Time: addosso alla preda.
+			_start_dash(monster, a + (origin - a).limit_length(0.8), technique.dash_speed)
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			_start_dash(monster, b, technique.dash_speed, technique.passes_walls)
 			if technique.glide_height > 0.0:
@@ -5328,7 +5409,7 @@ func _points_from(monster: int, technique: TechniqueData, at: Vector2, a: Vector
 
 # Se la tecnica sposta il mostro (scatti e balzi).
 static func _moves_monster(technique: TechniqueData) -> bool:
-	return technique.effect in [TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW]
+	return technique.seeks_prey or technique.effect in [TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.BALLOON]
 
 
 # Scatto: il mostro resta "tenuto" ancora un attimo, il tempo di arrivare a
@@ -5821,7 +5902,7 @@ func _base_damage(i: int) -> float:
 # La velocità con cui il mostro i si sposta nella sua zona (col battito del
 # colibrì, che non cambia gli scatti delle tecniche).
 func _move_speed(i: int) -> float:
-	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED) * _heartbeat_speed(i, MonsterData.Stat.MOVE_SPEED) * _scraps.pace(i)
+	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED) * _heartbeat_speed(i, MonsterData.Stat.MOVE_SPEED) * _scraps.pace(i) * _fear.pace(i)
 
 
 # L'apertura di un cono allargata dall'Area: al massimo un giro intero.
@@ -7019,7 +7100,7 @@ func _overclock_launch(technique: TechniqueData) -> float:
 # attirano o tengono una cosa sola in campo durano di più, invece.
 static func _repeats(technique: TechniqueData) -> bool:
 	return not technique.one_per_monster and not technique.latches and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
-			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.WARD]
+			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.WARD, TechniqueData.Effect.RALLY]
 
 
 # La seconda volta arriva appena la prima è finita: dopo la corsa o il volo. Uno
@@ -7105,6 +7186,10 @@ func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: floa
 # Per gli attacchi base che tirano proiettili conta anche se una roccia sta in
 # mezzo; gli altri (cono, getto, radice, artigli) le rocce non li fermano.
 func _base_target(data: MonsterData, origin: Vector2, max_distance: float) -> Vector2:
+	# La preda della formica viene prima di tutti, se ci arriva.
+	var quarry: Vector2 = _scent.target_for(data, origin, max_distance)
+	if quarry.is_finite():
+		return quarry
 	var element: TypeData = data.primary_type
 	var shot_from: Vector2 = origin if data.base_attack_kind in SHOT_KINDS else Vector2.INF
 	if element != null and element.element_state == TypeData.ElementState.CORRUPTED:
@@ -7224,6 +7309,141 @@ func on_armor_shed(monster: int) -> void:
 	_scraps.shed(monster, SHED_SECONDS)
 
 
+## Da collegare al segnale monster_struck degli attacchi degli élite: un loro colpo ha preso il mostro
+## (Non dimentica, Boccone indigesto, l'obiettivo di Backlash). Chi è stato lo dice on_elite_attack_landed, subito prima.
+func on_monster_struck(monster: int, _damage: float, attack_type: TypeData, _physical: bool) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size() or _is_out(monster) or _is_down(monster):
+		return
+	deed_done.emit(&"ELITE_HITS", 1, monster)
+	_prints.struck(monster, attack_type, _world_positions[monster])
+	_fear.struck(monster, _last_striker)
+
+
+## L'élite che ha appena colpito (-1 = nessuno).
+var _last_striker: int = -1
+
+
+## Da collegare al segnale crust_cracked di MonsterHealth (Terracotta).
+func on_crust_cracked(monster: int) -> void:
+	_prints.cracked(monster)
+
+
+## Da collegare ai segnali dell'orda sui rimbalzi di Hot Air.
+func on_balloon_moved(source: int, at: Vector2, lift: float) -> void:
+	_fear.moved(source, at, lift)
+
+
+func on_balloon_ended(source: int, at: Vector2) -> void:
+	_fear.ended(source, at)
+
+
+## Da collegare al segnale ash_told dell'orda: i mucchietti di cenere sono la riserva di chi li tiene.
+func on_ash_told(positions: PackedVector2Array, lasting: PackedFloat32Array) -> void:
+	_ash = positions
+	_ash_left = lasting
+	for m: int in monsters.size():
+		if _keeps_ash(m):
+			_gauges._put(m, positions.size())
+
+
+var _ash: PackedVector2Array = PackedVector2Array()
+var _ash_left: PackedFloat32Array = PackedFloat32Array()
+## Quanto ne ha già detto all'orda, per mostro.
+var _ash_said: Dictionary[int, int] = {}
+
+
+func _keeps_ash(m: int) -> bool:
+	return _gauges.of(m) != null and _gauges.of(m).fill == GaugeData.Fill.ASH
+
+
+func _keep_ash() -> void:
+	for m: int in monsters.size():
+		var most: int = int(_gauges.usual(m)) if _keeps_ash(m) and not _is_out(m) and not _is_down(m) and _arriving[m] == 0 else 0
+		if _ash_said.get(m, 0) != most:
+			_ash_said[m] = most
+			ash_kept.emit(m, most, _gauges.of(m).hold_seconds if most > 0 else 0.0)
+			if most == 0 and _keeps_ash(m):
+				_gauges._put(m, 0.0)
+
+
+## Da collegare al segnale blooms_told del combattimento: i fiori di Full Bloom.
+func on_blooms_told(positions: PackedVector2Array, lasting: PackedFloat32Array) -> void:
+	_scent.petals = positions
+	_petals_left = lasting
+
+
+var _petals_left: PackedFloat32Array = PackedFloat32Array()
+
+
+func on_bloom_picked(source: int, _at: Vector2) -> void:
+	deed_done.emit(&"BLOOMS_PICKED", 1, source)
+
+
+## Da collegare ai segnali dell'orda sulla preda (HordeScent).
+func on_scent_told(monster: int, at: Vector2, height: float, fresh: bool) -> void:
+	_scent.told(monster, at, height, fresh)
+
+
+func on_prey_struck(monster: int, source: int) -> void:
+	_scent.struck(monster, source)
+
+
+func on_prey_fell(monster: int, source: int, technique: TechniqueData) -> void:
+	_scent.fell(monster, source, technique)
+
+
+## Da collegare al segnale charge_changed dell'All-Out (Sangue caldo).
+func on_all_out_charge_changed(charge: float, maximum: float, _next_multiplier: float) -> void:
+	var full: bool = maximum > 0.0 and charge >= maximum
+	if full != _all_out_full:
+		_all_out_full = full
+		_tell_warm()
+
+
+var _all_out_full: bool = false
+var _warm_told: PackedInt32Array = PackedInt32Array()
+
+
+# Sangue caldo: con l'All-Out carico la sua prima mossa di ogni raffica è gratis.
+func _is_warm(m: int) -> bool:
+	return _all_out_full and _inborn.with(m, PassiveData.Effect.WARM_BLOOD) != null and _queued_count(m) == 0 and not _inborn.has_shot(m)
+
+
+func _tell_warm() -> void:
+	var warm: PackedInt32Array = PackedInt32Array()
+	if _all_out_full:
+		for m: int in monsters.size():
+			if _is_warm(m):
+				warm.append(m)
+	if warm != _warm_told:
+		_warm_told = warm
+		warm_changed.emit(warm)
+
+
+## Una passiva fa partire da sola la mossa di quel genere del mostro m, gratis, da a verso b: fuori
+## dalla raffica, senza ricarica (Fino a scoppiare). Falso = non ce l'ha.
+func launch_gift(m: int, effect: TechniqueData.Effect, a: Vector2, b: Vector2) -> bool:
+	var slot: int = -1
+	for k: int in _techniques.size():
+		if _technique_owner[k] == m and _techniques[k].effect == effect:
+			slot = k
+	if slot < 0:
+		return false
+	var move: TechniqueData = _techniques[slot]
+	var before: Dictionary = {}
+	_fear.lend(m, move, before)
+	_hold_position[m] = a
+	var way: Vector2 = a.direction_to(b)
+	var points: PackedVector2Array = _launch_points(m, move, a, a + way * move.attack_range)
+	_start_moving(m, move, a, points[0], points[1])
+	technique_repeated.emit(slot, move, a, points[0], points[1], 1.0)
+	for property: String in before:
+		move.set(property, before[property])
+	_gauges._put(m, 0.0)
+	deed_done.emit(&"GAUGE_SPENT_FULL", 1, m)
+	return true
+
+
 ## Da collegare al segnale crowd_felt dell'orda, in risposta a crowd_sensed.
 func on_crowd_felt(_monster: int, brushed: int, around: int, ahead: int) -> void:
 	_crowd.felt(brushed, around, ahead)
@@ -7242,9 +7462,12 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps
 ## Da collegare ai segnali degli attacchi degli élite (Un occhio di guardia).
 func on_elite_attack_telegraphed(attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
 	_eyes.loading(attack, elite)
+	if _eyes.place_of(elite).is_finite():
+		_fear.elite_loads(_eyes.place_of(elite))
 
 
-func on_elite_attack_landed(attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+func on_elite_attack_landed(attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+	_last_striker = elite
 	_eyes.over(attack)
 
 
@@ -7280,9 +7503,12 @@ func _draw_signs(sim_delta: float) -> void:
 		add_child(_signs)
 	# Dietro le carte (figure in posa) niente cerchietto: non c'è nessuno da guardare.
 	var looks: Array[Array] = []
+	var prey: Array[Array] = []
 	if _scene_spots.is_empty():
 		looks = _eyes.marks()
+		prey = _scent.marks()
 	_signs.advance(sim_delta, looks, _antlers.fallen, _gauges.lights(), _current_tilt(), _camera_turn)
+	_signs.advance_more(prey, _ash, _ash_left, _scent.petals, _petals_left, _lobs.balls, _current_tilt(), _camera_turn)
 
 
 ## Da collegare al segnale barrier_bumped dell'orda: hanno sbattuto contro chi fa da muro.

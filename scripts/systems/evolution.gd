@@ -81,6 +81,9 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.TWIN_HITS: "Due schizzi su due nemici",
 	StageData.Feat.GARDEN_WEAKENED: "Indeboliti coi ciuffi",
 	StageData.Feat.FRILL_SECONDS: "Secondi a collare aperto",
+	StageData.Feat.PRINTS_TAKEN: "Impronte prese",
+	StageData.Feat.ASH_LEFT: "Mucchietti di cenere",
+	StageData.Feat.PREY_FELLED: "Prede cadute",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di

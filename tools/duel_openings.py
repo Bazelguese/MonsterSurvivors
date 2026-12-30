@@ -22,21 +22,21 @@ LEAVES = {
     # spinto, tirato, senza più la terra sotto i piedi
     "spiazzato": """slipstream wing_buffet lava_flow ball_lightning lodestone tangle grapple flytrap maelstrom
         sea_spray khamsin tremor upheaval bear_trap tripwire bloodlust spallata buca mud_pack full_throttle buried_bolt
-        hoist updraft_glide""",
+        hoist updraft_glide puff_up follow_the_leader""",
     # guarda altrove: creature, esche, aiuti alla squadra, cose nei piedi
     "distratto": """sirocco dust_devil wing_frenzy wildfire riposte quick_charge overclock puffball
         honeypot sproutlings transfix bubble_guard sinkhole rampart caltrops ironclad third_eye
         shadow_brood incoraggia lecca_ferite riparo crosswind scapegoat harbinger gatekeeper bodyguard peekaboo make_a_wish hardheaded shriek grim_visage gill_tide
-        velvet_rub frill_fright""",
+        velvet_rub frill_fright full_bloom""",
     # consumato poco a poco: fuoco, veleni, ruggine, stanchezza
     "logorato": """second_wind blaze_trail hot_breath fan_the_flames static_pulse stormcatcher
         bramble_patch spore_burst fairy_ring frond_fan evil_eye hot_spring crystal_shower hedgehog
-        can_opener live_wire miasma blight stuzzica latch_on backdraft coil_shot last_laugh spare_gill drifting_garden corona_dash""",
+        can_opener live_wire miasma blight stuzzica latch_on backdraft coil_shot last_laugh spare_gill drifting_garden corona_dash clay_cast""",
 }
 WANTS = {
-    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon glass_quake hothead shedding_bolt",
+    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon glass_quake hothead shedding_bolt hot_air crunch_time",
     "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight fire_lily talon_drop snout_shot hair_trigger",
-    "logorato": "ballast_drop pile_driver chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker lions_tooth",
+    "logorato": "ballast_drop pile_driver chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker lions_tooth memory_lane rekindle",
 }
 # Chiude, ma tiene la sua condizione: toglie una parte fissa di vita.
 ON_THEIR_OWN = {"wither"}
@@ -110,14 +110,15 @@ def report(leaves, wants):
 
     for stage in range(3):
         words = []
-        for size in (2, 3, 4):
+        # Più sono i mostri, più sono le squadre: meno lanci per ognuna, se no non finisce più.
+        for size, rolls in ((2, 120), (3, 24), (4, 4)):
             good = total = 0
             worst = (2.0, "")
             for names in itertools.combinations(monsters, size):
-                hits = sum(works([drawn(n, stage) for n in names]) for _ in range(120))
+                hits = sum(works([drawn(n, stage) for n in names]) for _ in range(rolls))
                 good += hits
-                total += 120
-                worst = min(worst, (hits / 120, " + ".join(n.split("_")[0] for n in names)))
+                total += rolls
+                worst = min(worst, (hits / rolls, " + ".join(n.split("_")[0] for n in names)))
             words.append("%d mostri %d%% (la peggiore %d%%: %s)" % (size, 100 * good / total, 100 * worst[0], worst[1]))
         print("stadio %d, squadre con almeno una coppia che si apre: %s" % (stage + 1, "; ".join(words)))
     for name, (signs, rest) in monsters.items():

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tutto fa cenere"
+description = "Lascia cenere chi cade con qualunque stato, e Rekindle rimette quello stato."
+duel_text = "a ogni giro prende una tacca per ogni stato diverso che ha il boss."
+effect = 81

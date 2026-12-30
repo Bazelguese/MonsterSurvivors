@@ -21,7 +21,7 @@ SPUR = 8.0
 TIDY = True
 CRUMBS = 6
 SKIN, RUST, RUST_DARK, CLAW, LEAF, LEAF_DARK, LEAF_LINE = (216, 120, 76), (146, 70, 70), (112, 50, 50), (44, 20, 20), (150, 142, 4), (106, 94, 26), (57, 45, 18)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 
 def toward(tip, far):

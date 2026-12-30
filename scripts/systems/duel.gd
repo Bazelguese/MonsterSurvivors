@@ -1185,6 +1185,9 @@ func _base_attack(free: bool) -> void:
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
 	_passives.struck(_actor, hits)
+	if damage > 0:
+		_lines.mate_hit(_actor, standing(), _moves.rally_leader(), true)
+	_passives.found_weak(_actor, _matchup(element))
 	_fruits.companion_struck(_actor)
 	_moves.discharge(hits)
 	_reactions.flayed(hits)
@@ -1499,6 +1502,7 @@ func _next_at_start() -> void:
 	_moves.renew_states()
 	if _round > 1:
 		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck, _round)
+		_passives.gather_ash()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1684,6 +1688,8 @@ func _offer() -> void:
 		costs.append(_choice_cost(fighter, choice))
 		damages.append(0 if data != null and data.delayed else (cast.damage if cast != null else _choice_damage(fighter, choice)))
 		var matchup: int = _matchup(element) if hits_boss else 0
+		if hits_boss and data != null and _passives.breaches(_actor, data):
+			matchup = 1
 		matchups.append(maxi(matchup, 0) if (data != null and _moves.pierces_now(_actor, data)) or (choice == 0 and _fruits.pierces(_actor)) else matchup)
 		affordable.append(1 if usable else 0)
 		var reacts: bool = choice > 0 or _passives.triggers(_actor)
@@ -2227,9 +2233,11 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	# Confuso (V10): metà dei colpi di questo attacco, arrotondata per eccesso
 	# (il primo, il terzo...), colpisce lui: anche un attacco da un colpo solo.
 	var confused: bool = not _special_now and _states.act(TypeData.ElementState.CONFUSED)
+	# Uno di noi: il primo attacco del turno se lo dà tutto da solo.
+	var bitten: bool = not _special_now and _attack_index == 0 and _passives.turns_on_itself()
 	_self_hits.clear()
 	for k: int in delays.size():
-		_self_hits.append(1 if confused and k % 2 == 0 else 0)
+		_self_hits.append(1 if bitten or confused and k % 2 == 0 else 0)
 	if confused:
 		_emit_states()
 	_attack_time = 0.0
@@ -2792,7 +2800,7 @@ func hit_size(target: int, share: float) -> int:
 	if _passives.eats(i):
 		return 0
 	damage *= _fruits.lure_share(i)
-	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i)
+	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
@@ -2840,6 +2848,7 @@ func _sweep() -> bool:
 			_passives.ate(other - 1)
 			continue
 		_passives.was_touched(other)
+		_passives.cover_touched(other)
 		if has_shield(other):
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
@@ -2890,6 +2899,7 @@ func _sweep_all(hit: int) -> bool:
 
 # Chi ha una protezione che toglie una parte del danno (Ironclad): anche lei ferma il colpo.
 func _told_guard(target: int, full: int) -> void:
+	_passives.cover_touched(target)
 	if full <= 0:
 		return
 	_passives.was_touched(target)
@@ -3077,8 +3087,10 @@ func turn_back(target: int, amount: float) -> void:
 func _attack_leaves() -> void:
 	_moves.attack_over()
 	_bait_over()
+	var tamer: bool = _passives.is_tamer_struck()
 	_passives.attack_over()
-	_lines.attacked(standing(), _passives.hurt_now())
+	_lines.attacked(standing(), _passives.hurt_now(), tamer)
+	_passives.settled(tamer or not _passives.hurt_now().is_empty())
 
 
 ## Chi è in piedi (1 = sì).
@@ -3900,7 +3912,7 @@ func base_hits_of(i: int) -> int:
 func base_strike(i: int, luck: float = 0.0) -> int:
 	var fighter: DuelFighter = _setup.fighters[i]
 	var power: float = fighter.power_multiplier * _lines.base_multiplier(i) * _help.turn_multiplier(i)
-	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), _fruits.strike_element(i), _stats.reach(i), _fruits.pierces(i))
+	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _moves.rally_bonus(i) * _class.downed_multiplier() * _fruits.times(i), _fruits.strike_element(i), _stats.reach(i), _fruits.pierces(i))
 
 
 # Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).

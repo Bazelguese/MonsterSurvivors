@@ -449,7 +449,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 ### Gli altri 28 mostri
 
-*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29). Le schede sono in `docs/nuovo_sistema/`.*
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"), il terzo montone, scorpione, pipistrello e axolotl ("Va bene", 2026-12-29), il quarto cavalluccio, cervo, scoiattolo volante e clamidosauro ("Va bene", 2026-12-29), il quinto elefante d'argilla, pesce palla, upupa e formica corazzata ("Sì", 2026-12-29). Le schede sono in `docs/nuovo_sistema/`.*
 
 Regole che valgono per tutti:
 
@@ -652,6 +652,55 @@ Coi compagni giusti sono i numeri dei primi due gruppi. Con tasso e lemure lo sc
 | I quattro insieme (Stratega) | 98 / 98% | 8,5 |
 
 Vincono quanto gli altri, in due o tre giri in più: tre di loro disturbano più di quanto colpiscano.
+
+*Misurato (2026-12-30, stesse regole; furetto, medusa e tartaruga nello stesso momento: 87 / 100%, 7,0 giri):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Formica, pesce palla, colibrì | 98 / 100% | 6,2 |
+| Pesce palla, formica, scarabeo | 97 / 100% | 7,4 |
+| Upupa, furetto, elefante | 100 / 100% | 7,6 |
+| Elefante, upupa, cavalluccio | 95 / 100% | 15,2 |
+| I quattro insieme (Stratega) | 100 / 100% | 6,0 |
+
+Vincono quanto gli altri. Due cose da guardare quando si bilancia: elefante, upupa e cavalluccio insieme non perdono quasi mai ma ci mettono il doppio dei giri, perché nessuno dei tre colpisce forte; e Crunch Time a odore pieno, con tutto preparato, una volta ha tolto quasi tutta la vita del boss (di solito fra un terzo e metà).
+
+**L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
+
+- **Palla di fango**, l'attacco base: lontana e lenta, cade a parabola su un gruppo.
+- **Impronte**, 2, 3 e 5 secondo lo stadio, colorate sopra la testa: una per ogni mossa di un compagno, del suo elemento, nel punto dove ha colpito. Durano 12 secondi. Nel duello fino a 5 tacche: una per mossa di un compagno, una quando difende.
+- **Clay Cast** (firma, dallo stadio 1, Terra): una lastra d'argilla passa a tutto un gruppo lo stato dell'ultima impronta (senza impronte sbilancia). Nessun danno, e l'impronta resta.
+- **Memory Lane** (firma, stadio 3, Acqua): da ogni impronta sale un getto, nel punto dove si era colpito e grande uguale. Le spende tutte. Nel duello, preparata, un getto per tacca.
+- **Passive:** Non dimentica (anche l'attacco di un élite che lo colpisce, o del boss, gli lascia un'impronta), Terracotta (una mossa di Fuoco di un compagno lo cuoce: niente impronte, ma il prossimo colpo d'élite è a vuoto; nel duello fa metà), Due manate (nascosta: Clay Cast lascia insieme gli stati delle ultime due impronte, e poi le cancella; nel duello due tacche in meno).
+- **Evoluzione:** 20 impronte prese, o livello 6; poi 200 nemici presi da Clay Cast, o livello 12.
+
+**Il pesce palla (Bollicino, Spinampa, Balardente; Acqua, e dallo stadio 2 anche Fuoco; nel gioco dal 2026-12-29).** Più ha paura più si gonfia, poi lascia andare tutto e rimbalza.
+
+- **Aculei**, l'attacco base: tutto attorno a lui, più largo quanto più è gonfio.
+- **Paura**, da 0 a 5: sale quando il domatore o un mostro viene ferito e, più piano, con un élite vicino. Gonfio occupa più posto e va più piano. Nel duello una tacca ogni volta che il boss ferisce qualcuno, due quando difende.
+- **Puff Up** (firma, dallo stadio 1, Acqua): va subito al massimo, spinge via chi ha attorno e per 6 secondi resta grosso.
+- **Hot Air** (firma, dallo stadio 2, Fuoco): si sgonfia e rimbalza da un nemico all'altro, 2 volte più 4 per grado (al massimo 22). Nel duello, preparata, un colpo per tacca, e la bruciatura cresce a ogni colpo.
+- **Passive:** Permaloso (chi colpisce uno scudo dato da lui resta rallentato, anche se lo scudo è sul domatore), Boccone indigesto (se un élite lo colpisce da 3 gradi in su resta stordito e lui si sgonfia; nel duello il boss perde l'attacco dopo, mai due turni di fila), Fino a scoppiare (nascosta, dallo stadio 2: se è già al massimo e si spaventa ancora parte da solo un Hot Air gratis; nel duello una volta per turno del boss).
+- **Evoluzione:** paura piena 8 volte, o livello 6; poi 200 rimbalzi, o livello 12.
+
+**L'upupa (Upupilla, Upupira, Florupupa; Fuoco, e allo stadio 3 anche Natura; nel gioco dal 2026-12-29).** Chi muore bruciando lascia cenere: con quella ferisce o cura, si sceglie.
+
+- **Favilla**, l'attacco base: una scintilla da mezza distanza che scoppia piano e prende anche chi è attaccato al bersaglio.
+- **Cenere**: chi cade mentre brucia lascia un mucchietto a terra per 15 secondi, 5, 8 e 12 al massimo. Vale come una cosa sola fra quelle della squadra. Nel duello fino a 5 tacche: una per ogni mossa di Fuoco della squadra, e una a giro se il boss brucia.
+- **Rekindle** (firma, dallo stadio 1, Fuoco): ogni mucchietto si riaccende e scoppia, dovunque sia. Nel duello, preparata, una fiammata per tacca.
+- **Full Bloom** (firma, stadio 3, Natura): ogni mucchietto diventa un fiore che per 10 secondi cura chi ci passa (2% il domatore, 5% un mostro) e indebolisce chi ha attorno. Nel duello ogni tacca cura del 5% chi si sceglie, e il boss resta indebolito.
+- **Pinpoint** (mossa di corpo, col becco): una beccata su un nemico solo che non sente le resistenze.
+- **Passive:** Cenere negli occhi (il primo nemico che passa su un mucchietto resta confuso; nel duello, se si finisce il giro con 3 tacche, il boss comincia confuso e se ne va una), Sangue caldo (con l'All-Out carico la sua prima mossa di ogni raffica è gratis; nel duello sempre), Tutto fa cenere (nascosta: lascia cenere chi cade con qualunque stato, e Rekindle rimette quello stato; nel duello a ogni giro una tacca per stato diverso).
+- **Evoluzione:** 60 mucchietti di cenere, o livello 6; poi 200 nemici presi da Rekindle, o livello 12.
+
+**La formica corazzata (Mollica, Formaglia, Formidabile; Natura, e dallo stadio 2 anche Terra; nel gioco dal 2026-12-29).** Sceglie una preda e tutta la squadra ci va addosso.
+
+- **Pinzata**, l'attacco base: un morso secco su un nemico solo, la preda.
+- **Odore**, fino a 10: la preda è il nemico più grosso vicino a lei, con un segno sopra. I compagni la attaccano per prima; ogni loro colpo vale un punto. Se si cambia preda si ricomincia. Nel duello fino a 5 tacche: una per ogni colpo di un compagno, una quando difende.
+- **Follow the Leader** (firma, dallo stadio 1, Natura): la preda la si sceglie noi, e per 6 secondi i compagni la attaccano una volta e mezza più svelti e l'odore vale doppio. Nel duello i compagni fanno il 25% in più fino a fine giro.
+- **Crunch Time** (firma, stadio 3, Terra): va sulla preda e la stringe, +15% a punto (nel duello +25% a tacca). Spende tutto l'odore; se la preda cade, la prossima comincia da 3.
+- **Passive:** Breccia (se colpisce una debolezza, la prossima mossa di un compagno su quel nemico vale come debole; nel duello una volta per giro), Nessuno resta indietro (trascina dal domatore il compagno a terra, ogni 30 secondi; nel duello, se resta ferma tutto il giro, rialza un compagno con un quarto della vita, una volta), Uno di noi (nascosta: con 5 di odore i nemici vicini alla preda la mordono; nel duello con 5 tacche il primo attacco del boss finisce su di lui, e poi si riparte da zero).
+- **Evoluzione:** 15 prede abbattute, o livello 6; poi odore pieno 10 volte, o livello 12.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

@@ -18,7 +18,7 @@ const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const MOVES_DIR: String = "res://data/moves"
 const GROUPS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "common", "signatures"]
 const GESTURE_NAMES: PackedStringArray = ["", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce"]
+const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce", "becco"]
 const FRAME_SIZE: Vector2i = Vector2i(480, 270)
 ## Dov'è chi lancia rispetto al domatore, e quanto lontano mira al massimo.
 const CASTER_AT: Vector2 = Vector2(2.4, 0.9)
@@ -230,6 +230,7 @@ func _record_horde(path: String) -> void:
 	if monster.gauge != null and (live.gauge_needs != 0 or live.gauge_spend != 0):
 		# La riserva della linea piena: la firma che la spende si vede al meglio.
 		squad._gauges._put(0, squad._gauges.maximum(0))
+	_lay_things(squad, horde, live, from)
 	await _frames_pass(3)
 	_put(squad, from)
 	await _grab(LEAD_SECONDS)
@@ -244,6 +245,24 @@ func _record_horde(path: String) -> void:
 	_still = null
 	game.queue_free()
 	await _frames_pass(3)
+
+
+## Le firme che colpiscono dove c'è qualcosa: le impronte dell'elefante, la cenere dell'upupa.
+func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
+	for spot: Vector2 in [Vector2(2.6, 0.2), Vector2(4.4, -1.2), Vector2(4.2, 1.6), Vector2(-0.4, 2.4), Vector2(1.4, -2.4)]:
+		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
+			var mark: PrintMark = PrintMark.new()
+			mark.element = move.type
+			mark.a = from + spot
+			mark.b = mark.a
+			mark.size = 1.2
+			squad._prints._take(0, mark)
+		elif move.picks == TechniqueData.Picks.AROUND_ASH:
+			var pile: HordeAsh.Pile = HordeAsh.Pile.new()
+			pile.at = from + spot
+			pile.left = 20.0
+			horde._ash.piles.append(pile)
+			horde._ash._changed = true
 
 
 func _put(squad: Node, at: Vector2) -> void:

@@ -395,6 +395,11 @@ func borrows_now(m: int) -> TypeData:
 	return borrowed(m, _last_owner, _last_element)
 
 
+## Il mostro m ha già lanciato in questa raffica?
+func has_shot(m: int) -> bool:
+	return _launchers.has(m) and not _is_over
+
+
 ## La mossa di m, di questo elemento, è partita.
 func colored(m: int, element: TypeData) -> void:
 	_last_owner = m

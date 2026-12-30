@@ -23,14 +23,21 @@ extends Resource
 ## seconds_each (scoiattolo).
 ## FRILL: è un collare, aperto (1) o chiuso (0). Si apre da solo con crowd nemici entro radius, per
 ## hold_seconds, poi per seconds_each non si riapre; le mosse lo aprono con opens_seconds (clamidosauro).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL }
+## PRINTS: una impronta per ogni mossa di un compagno, che dopo hold_seconds si secca (elefante).
+## FEAR: gradi di paura. Uno se colpiscono il domatore, al più ogni scare_each secondi; elite_scare se
+## un élite entro radius sta per attaccare. Dopo hold_seconds tranquilli ne perde uno ogni seconds_each
+## (pesce palla).
+## ASH: un mucchietto dove cade chi stava bruciando; dopo hold_seconds il vento lo porta via (upupa).
+## SCENT: un punto per ogni colpo di un compagno sulla preda, che è un élite entro radius da lui o chi
+## ha più vita entro reach. Se la preda resta lontana per hold_seconds ne sceglie un'altra (formica).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
 @export var unit: String = ""
 ## Come si vede sul mostro mentre si gioca (SignView): una luce per punta sopra la testa, o le
-## scosse che gli corrono addosso, tante quanto è pieno.
-enum Shown { NONE, TIPS, SPARKS }
+## scosse che gli corrono addosso, tante quanto è pieno. PRINTS: un pallino del suo colore per ogni impronta.
+enum Shown { NONE, TIPS, SPARKS, PRINTS }
 @export var shown_as: Shown = Shown.NONE
 @export var fill: Fill = Fill.NEAR_BURNING
 ## I semi: le mosse di un elemento ne lasciano sui nemici (leone).
@@ -60,6 +67,13 @@ enum Shown { NONE, TIPS, SPARKS }
 @export var fade_per_second: float = 0.0
 ## Quanto è più larga l'area dell'attacco base a riserva piena (1 = il doppio), in proporzione.
 @export var base_area_bonus: float = 0.0
+
+## FEAR: quanto cresce il corpo a riserva piena (0.6 = +60%), e i numeri degli spaventi.
+@export var swells: float = 0.0
+@export var scare_each: float = 1.0
+@export var elite_scare: float = 0.0
+## SCENT: fin dove può essere la preda, se non è un élite.
+@export var reach: float = 0.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

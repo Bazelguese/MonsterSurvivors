@@ -328,12 +328,54 @@ def frilled(pen):
     pen.bar((1.4, 8.4), (6.6, 6.8), 2.4, 0.9)
 
 
+# Elefante d'argilla: un tondo pesante e largo, col bordo schiacciato in fuori, e quattro unghie davanti.
+def elephant(pen):
+    pen.oval(0, 0, 11.6, 12.6); pen.oval(0, 1.2, 7.4, 8.2, lit=True)
+    for x, y in ((-7.6, -9.6), (-2.7, -12.8), (2.7, -12.8), (7.6, -9.6)):
+        pen.oval(x, y, 2.5, 2.2)
+
+
+# Pesce palla: non tocca terra: gocce cadute in tondo, come attorno a una palla bagnata, e in mezzo il graffio delle punte.
+def puffer():
+    pen = Pen()
+    for x, y, wide in ((24, 46, 1.0), (41, 15, 0.86)):
+        pen.foot(x, y, 1, 0, wide)
+        for k in range(9):
+            turn = math.tau * k / 9 + 0.3
+            far = 9.4 + 1.6 * (k % 2)
+            pen.bar((math.sin(turn) * far * 0.72, -math.cos(turn) * far * 0.72), (math.sin(turn) * far, -math.cos(turn) * far), 2.6, 1.0)
+        pen.oval(0, 0, 3.4, 2.6); pen.oval(-0.8, -0.6, 1.4, 1.0, lit=True)
+    return pen
+
+
+# Upupa: la zampa dell'uccello che cammina: tre dita davanti, sottili, e uno lungo dietro.
+def hoopoe(pen):
+    for x, y, wide in ((-7.6, -7.0, 2.3), (0, -11.6, 2.5), (7.2, -7.4, 2.3), (0.8, 9.4, 2.0)):
+        pen.bar((0, 0), (x, y), wide, 1.0)
+    pen.oval(0, 0, 2.6, 2.6)
+
+
+# Formica: sei zampette in fila, tre per lato, due unghie l'una, e in mezzo le gocce dell'odore che lascia.
+def ant():
+    pen = Pen()
+    for start in (0, 32):
+        for side in (-1, 1):
+            for y, out, turn in ((5, 13.0, -24), (15, 17.5, 8), (25, 14.5, 34)):
+                pen.foot(32 + side * out, start + y + (3 if side > 0 else 0), side, turn, 0.9)
+                pen.bar((0, 3.6), (0, -1.6), 2.6, 2.0)
+                for x in (-2.6, 2.6):
+                    pen.bar((0, -1.2), (x, -5.2), 1.8, 0.8)
+        pen.foot(32, start + 10); pen.oval(0, 0, 2.6, 2.6); pen.oval(-0.6, -0.6, 1.1, 1.1, lit=True)
+    return pen
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
          ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6)),
          ("squalo", shark), ("lombrico", worm), ("coniglio", rabbit), ("leone", lambda: pair(lion, 12.0, 4)),
          ("agnello", lambda: pair(ram, 10.5, 3)), ("scorpione", scorpion), ("pipistrello", lambda: pair(bat, 11.0, 6)), ("axolotl", axolotl),
-         ("cavalluccio", seahorse), ("cervo", lambda: pair(deer, 9.0, 3)), ("scoiattolo", squirrel), ("clamidosauro", lambda: pair(frilled, 8.5, 2))]
+         ("cavalluccio", seahorse), ("cervo", lambda: pair(deer, 9.0, 3)), ("scoiattolo", squirrel), ("clamidosauro", lambda: pair(frilled, 8.5, 2)),
+         ("elefante", lambda: pair(elephant, 14.0, 2)), ("pescepalla", puffer), ("upupa", lambda: pair(hoopoe, 9.0, 8)), ("formica", ant)]
 
 
 def main():
@@ -343,7 +385,7 @@ def main():
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235), (170, 118, 62), (70, 130, 225), (226, 72, 50), (90, 190, 90)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

@@ -238,6 +238,42 @@ PASSIVES = {
     "camaleonte": ("Camaleonte", "CHAMELEON",
         "Nella raffica la sua mossa prende l'elemento di quella subito prima.",
         "la sua mossa prende l'elemento di chi ha agito subito prima.", {}),
+    "non_dimentica": ("Non dimentica", "REMEMBERS",
+        "Anche l'attacco di un élite che lo colpisce gli lascia un'impronta, dell'elemento dell'élite.",
+        "se il boss lo colpisce, o lui lo ferma, prende un'impronta di quell'elemento.", {}),
+    "terracotta": ("Terracotta", "BAKED",
+        "Una mossa di Fuoco di un compagno lo cuoce: niente impronte, e un colpo d'élite a vuoto.",
+        "una mossa di Fuoco di un compagno lo cuoce: niente impronte, e un attacco su di lui fa metà.", {"multiplier": 0.0, "duel_amount": 0.5}),
+    "due_manate": ("Due manate", "TWO_HANDFULS",
+        "Clay Cast lascia insieme gli stati delle ultime due impronte, e poi le cancella.",
+        "Clay Cast lascia al boss gli stati delle ultime due mosse dei compagni, e lui perde due tacche.", {}),
+    "permaloso": ("Permaloso", "TOUCHY",
+        "Chi colpisce uno scudo dato da lui resta rallentato, anche se lo scudo è sul domatore.",
+        "se una sua protezione prende un attacco, il boss resta rallentato.", {"radius": 1.6, "element": "water"}),
+    "boccone_indigesto": ("Boccone indigesto", "INDIGESTIBLE",
+        "Se un élite lo colpisce da 3 gradi in su resta stordito, e lui si sgonfia.",
+        "da 3 tacche, se il boss lo colpisce perde l'attacco dopo, e lui le tacche. Mai due turni di fila.", {"count": 3, "seconds": 2.5, "duel_count": 3}),
+    "fino_a_scoppiare": ("Fino a scoppiare", "BURSTING",
+        "Dallo stadio 2: se è già al massimo e si spaventa, parte da solo un Hot Air gratis.",
+        "a 5 tacche, se il boss ferisce qualcuno parte un Hot Air gratis. Una volta per turno.", {"works_from_stage": 2, "move": "signatures/hot_air"}),
+    "cenere_negli_occhi": ("Cenere negli occhi", "ASH_IN_EYES",
+        "Il primo nemico che passa su un mucchietto di cenere resta confuso. La cenere resta.",
+        "se finite il giro con 3 tacche, il boss comincia confuso e se ne va una.", {"radius": 0.55, "seconds": 3.0, "duel_count": 3}),
+    "sangue_caldo": ("Sangue caldo", "WARM_BLOOD",
+        "Finché l'All-Out è carico, la sua prima mossa di ogni raffica è gratis.",
+        "finché l'All-Out è carico, la sua mossa non costa Focus.", {}),
+    "tutto_fa_cenere": ("Tutto fa cenere", "ALL_ASH",
+        "Lascia cenere chi cade con qualunque stato, e Rekindle rimette quello stato.",
+        "a ogni giro prende una tacca per ogni stato diverso che ha il boss.", {}),
+    "breccia": ("Breccia", "BREACH",
+        "Se colpisce una debolezza, lì anche la prossima mossa di un compagno vale come debole.",
+        "se colpisce una debolezza, anche la mossa dopo vale come debole. Una volta a giro.", {}),
+    "nessuno_resta_indietro": ("Nessuno resta indietro", "NO_ONE_LEFT",
+        "Trascina dal domatore il compagno a terra. Ogni 30 s; un ordine la ferma.",
+        "se resta ferma un giro rialza un compagno a un quarto di vita. Una volta.", {"interval": 30.0, "speed": 7.0, "duel_amount": 0.25}),
+    "uno_di_noi": ("Uno di noi", "ONE_OF_US",
+        "Quando l'odore arriva a 5, i nemici vicini alla preda la mordono.",
+        "con 5 tacche il primo attacco del boss finisce su di lui, e le tacche tornano a zero.", {"count": 5, "radius": 2.2, "interval": 0.8, "bonus": 2.0, "duel_count": 5}),
 }
 
 # mostro: normale, normale, nascosta
@@ -266,6 +302,10 @@ WHO = {
     "cervo": ("corna_in_regalo", "capobanda", "fischio_d_inizio"),
     "scoiattolo": ("strofina_tutto", "grilletto_facile", "secondo_tempo"),
     "clamidosauro": ("porta_in_giro", "risveglio_brusco", "camaleonte"),
+    "elefante": ("non_dimentica", "terracotta", "due_manate"),
+    "pescepalla": ("permaloso", "boccone_indigesto", "fino_a_scoppiare"),
+    "upupa": ("cenere_negli_occhi", "sangue_caldo", "tutto_fa_cenere"),
+    "formica": ("breccia", "nessuno_resta_indietro", "uno_di_noi"),
 }
 
 
@@ -285,9 +325,11 @@ def file_of(name: str, numbers: dict) -> str:
         head.append(f'[ext_resource type="Resource" path="res://data/duel_openings/{values["opening"]}.tres" id="2"]')
     if "move" in values:
         head.append(f'[ext_resource type="Resource" path="res://data/moves/{values["move"]}.tres" id="move"]')
+    if "element" in values:
+        head.append(f'[ext_resource type="Resource" path="res://data/types/{values["element"]}.tres" id="element"]')
     body.append(f"effect = {numbers[effect]}")
     for key, value in values.items():
-        body.append('duel_opening = ExtResource("2")' if key == "opening" else 'move = ExtResource("move")' if key == "move" else f"{key} = {value}")
+        body.append('duel_opening = ExtResource("2")' if key == "opening" else f'{key} = ExtResource("{key}")' if key in ("move", "element") else f"{key} = {value}")
     return "\n".join(head + body) + "\n"
 
 

@@ -118,6 +118,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var leaves_state: bool = true
 ## Quanti strati, cariche, turni o usi ne mette.
 @export var state_amount: int = 1
+## Uno strato per ogni colpo che dà, non per la mossa intera (Hot Air).
+@export var state_per_hit: bool = false
 ## Raddoppia gli strati che ci sono (almeno state_amount in più).
 @export var state_doubles: bool = false
 ## Un giro in più (bruciatura e carico: uno strato o una carica in più).

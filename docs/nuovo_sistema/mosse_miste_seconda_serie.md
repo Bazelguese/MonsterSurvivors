@@ -380,7 +380,7 @@ Fango ne ha sempre sotto le unghie.
 
 #### Elefante d’argilla
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 È fatto di argilla, e gli elefanti si spalmano il fango da soli.
 
@@ -530,7 +530,7 @@ Ha un becco lungo fatto apposta, e un fiore in testa.
 
 #### Formica corazzata
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 7 solo dal disegno
 
 Porta a casa quello che trova e lo divide.
 

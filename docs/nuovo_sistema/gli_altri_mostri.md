@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi sedici mostri sono nel gioco, gli altri 12 aspettano
+I primi venti mostri sono nel gioco, gli altri 8 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi sedici ci sono già.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi venti ci sono già.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84. Nove li hai rifatti il 28 dicembre: prima di ogni gruppo ricontrollo le parti del corpo |
 | Ossa, cioè come si muovono | Ci sono per tutti e 28, dal 29 dicembre |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le trentadue dei primi quattro gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi sedici. Alle ultime 12 mancano ancora |
-| Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi sedici: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo e il quarto gruppo. Mancano agli ultimi 12 |
+| Le due firme a testa | Scritte tutte e 56, costruite le quaranta dei primi cinque gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi venti. Mancano alle ultime 8 |
+| Attacco base | Fatto per 20. Per gli ultimi 8 va ancora deciso |
+| Le tre passive | Fatte per i primi venti: le trovi in il primo gruppo, il secondo gruppo, il terzo gruppo, il quarto gruppo e il quinto gruppo. Mancano agli ultimi 8 |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo e il quarto sono fatti. Poi tocca al quinto.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo, il terzo, il quarto e il quinto sono fatti. Poi tocca al sesto.
 
 ### Le regole che valgono per tutti
 
@@ -51,7 +51,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
 | Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
 | Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
-| Mosse che mancano | Una di corpo: Pinpoint. La hanno solo mostri col becco, dal gruppo 5 in poi, e arriva con loro. Bodyguard, Head-On, Shriek e Hoist ci sono |
+| Mosse che mancano | Nessuna di corpo: Bodyguard, Head-On, Shriek, Hoist e Pinpoint ci sono |
 
 ---
 
@@ -1239,3 +1239,335 @@ Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
 - Se 6 secondi per punta sono troppi: a 8 punte vuol dire quasi un minuto di attesa.
 - Quanto ci mette lo scoiattolo a riempirsi con l’orda vera.
 - Se il collare che si apre da solo aiuta, o ferma il clamidosauro nel momento sbagliato.
+
+---
+
+## Il quinto gruppo
+
+È nel gioco dal 29 dicembre, nell’orda e nel duello
+
+Elefante, pesce palla, upupa e formica: cosa fanno, con che numeri, e le loro tre passive.
+
+È il quinto dei sette gruppi del piano. Quello che era già deciso è nelle schede: Elefante d’argilla, Pesce palla, Upupa, Formica corazzata. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
+
+Il secondo elemento arriva evolvendo: allo stadio 2 per il pesce palla e la formica, allo stadio 3 per l’elefante e l’upupa.
+
+### In breve
+
+| | |
+| --- | --- |
+| Elefante d’argilla | Si ricorda cosa hanno fatto i compagni, e lo rifà a modo suo |
+| Pesce palla | Più ha paura, più si gonfia. Poi lascia andare tutto e rimbalza |
+| Upupa | Chi muore bruciando lascia cenere. Con quella ferisce o cura, scegli tu |
+| Formica corazzata | Sceglie una preda, e tutta la squadra ci va addosso |
+
+Sono fatti anche per stare insieme: nel duello l’elefante apre per l’upupa, e il pesce palla e la formica si aprono a vicenda.
+
+### Elefante d’argilla
+
+#### Attacco base: Palla di fango
+
+La proboscide lancia in alto una palla di fango. Cade sul nemico più vicino e schizza anche chi gli sta attorno. Parte da lontano, ed è lenta. Poco danno. Lascia il segno di Terra.
+
+#### Le impronte, coi numeri
+
+| | |
+| --- | --- |
+| Come si prendono | Una per ogni mossa di un compagno. Le mosse senza elemento non ne lasciano |
+| Quante ne tiene | 2 allo stadio 1, 3 allo stadio 2, 5 allo stadio 3. Se arriva una in più, sparisce la più vecchia |
+| Quanto durano | 12 secondi, poi l’argilla si secca |
+| Dove le vedi | Un pallino colorato per ognuna, accanto alla sua barretta. L’ultima è più grande: è quella che usa Clay Cast |
+| Con Memory Lane | L’acqua sgorga in ogni punto ricordato, larga quanto la mossa di prima. Chi sta in due punti, la seconda volta prende metà |
+| Nel duello | Fino a 5 tacche: una per ogni mossa di un compagno, una quando difende. Memory Lane fa un getto per tacca |
+
+#### Le passive
+
+##### Non dimentica
+
+Se qualcuno lo colpisce, se lo ricorda.
+
+| | |
+| --- | --- |
+| Nell’orda | Anche l’attacco di un élite gli lascia un’impronta, dell’elemento dell’élite. Con Clay Cast gliela ributti addosso |
+| Nel duello | Uguale col boss: se lo colpisce, o se lui ferma un suo attacco, l’impronta è di quell’elemento |
+| Come si gioca | Ti presta un elemento che in squadra non hai, e quindi una reazione che non potevi fare |
+
+##### Terracotta
+
+Il Fuoco di un compagno lo cuoce.
+
+| | |
+| --- | --- |
+| Nell’orda | Dopo una mossa di Fuoco di un compagno la sua argilla si indurisce: il prossimo colpo di un élite su di lui non gli fa niente, e la crosta si rompe. Finché è cotto però non prende impronte nuove |
+| Nel duello | Uguale, ma il colpo fa metà. Vale anche se si mette in mezzo per un altro |
+| Come si gioca | Decidi tu quando cuocerlo: prima lo riempi di impronte, poi lo indurisci |
+
+##### Due manate (nascosta)
+
+Invece di un’impronta, ne usa due.
+
+| | |
+| --- | --- |
+| Nell’orda | Clay Cast lascia gli stati delle ultime due impronte insieme. In cambio le cancella |
+| Nel duello | Uguale: il boss prende tutti e due gli stati, e lui perde due tacche |
+| Come si gioca | Due stati in un colpo su tutto il gruppo. Ma ogni volta Memory Lane resta più vuota |
+
+Dalla realtà: gli elefanti ricordano davvero. In uno studio in Kenya, le famiglie guidate dalle femmine più anziane riconoscevano meglio chi era amico e chi no, dalla voce.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Prende 20 impronte, o al livello 6 |
+| Stadio 3 | Lascia uno stato a 200 nemici con Clay Cast, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Upupa e Cavalluccio. Nel duello si passano la palla in cerchio: l’elefante logora il boss per Rekindle, l’upupa lo distrae per Snout Shot, e il cavalluccio lo logora per Memory Lane.
+
+### Pesce palla
+
+#### Attacco base: Aculei
+
+Drizza gli aculei e punge tutti quelli che ha attorno, insieme. Lento, e molto corto: più è gonfio, più arriva lontano. Danno medio. Lascia il segno di Acqua.
+
+#### La paura, coi numeri
+
+| | |
+| --- | --- |
+| Quanto si gonfia | Da 0 a 5 gradi. Lo vedi da lui: cresce davvero |
+| Cosa lo spaventa | 1 grado quando il domatore viene colpito, al massimo uno al secondo. 2 gradi quando un élite vicino sta per attaccare |
+| Quando si calma | Dopo 4 secondi tranquilli perde un grado ogni 6 secondi |
+| Ogni grado | Aculei più larghi del 15%, ma lui più lento del 12% |
+| Con Puff Up | Va subito a 5, e per 6 secondi non cala |
+| Con Hot Air | 2 rimbalzi, più 4 per ogni grado: da 2 a 22. Poi torna a zero |
+| Nel duello | Fino a 5 tacche: una ogni volta che il boss ferisce qualcuno, due quando difende. Hot Air fa un colpo per tacca |
+
+#### Le passive
+
+##### Permaloso
+
+Non toccargli lo scudo.
+
+| | |
+| --- | --- |
+| Nell’orda | Chi colpisce uno scudo dato da lui resta rallentato. Vale anche per gli scudi sul domatore |
+| Nel duello | Se una sua protezione prende un attacco, il boss resta rallentato |
+| Come si gioca | Bubble Guard sul domatore in mezzo alla folla: tutti quelli che gli saltano addosso si impantanano |
+
+##### Boccone indigesto
+
+Chi lo morde mentre è gonfio si strozza.
+
+| | |
+| --- | --- |
+| Nell’orda | Se è almeno a 3 gradi e un élite lo colpisce, l’élite resta stordito. Lui però si sgonfia del tutto |
+| Nel duello | Se ha almeno 3 tacche e il boss colpisce lui, il boss perde l’attacco dopo, e lui perde tutte le tacche. Mai in due turni di fila, come sempre |
+| Come si gioca | La stessa paura serve a due cose: tenerla per farlo strozzare, o spenderla in Hot Air |
+
+##### Fino a scoppiare (nascosta)
+
+Se è già pieno e si spaventa ancora, parte da solo.
+
+| | |
+| --- | --- |
+| Nell’orda | A 5 gradi, il prossimo spavento fa partire Hot Air gratis, verso chi l’ha spaventato. Serve lo stadio 2 |
+| Nel duello | A 5 tacche, se il boss ferisce ancora qualcuno, a fine attacco parte un Hot Air gratis. Una volta per turno |
+| Come si gioca | Focus risparmiato, ma il momento non lo scegli tu. Se vuoi mirare, usalo prima |
+
+Dalla realtà: un predatore che ingoia un pesce palla mentre si gonfia può morire soffocato.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Si gonfia al massimo 8 volte, o al livello 6 |
+| Stadio 3 | Fa 200 rimbalzi con Hot Air, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Formica corazzata e Scarabeo. Pesce palla e formica si spiazzano il boss a vicenda, per Hot Air e per Crunch Time. Nell’orda Hot Air incendia tutti, e lo scarabeo corre a scaldarsi lì in mezzo.
+
+### Upupa
+
+#### Attacco base: Favilla
+
+Apre la cresta di scatto e una favilla vola sul nemico più vicino, da mezza distanza. Scoppia piano, e prende anche chi gli è attaccato. Poco danno. Lascia il segno di Fuoco.
+
+#### La cenere, coi numeri
+
+| | |
+| --- | --- |
+| Come nasce | Un mucchietto dove cade un nemico che stava bruciando, chiunque l’abbia acceso |
+| Quanti | 5 allo stadio 1, 8 allo stadio 2, 12 allo stadio 3. Se ne nasce uno in più, sparisce il più vecchio |
+| Quanto durano | 15 secondi |
+| Con Rekindle | Ogni mucchietto fa una fiammata attorno a sé. Chi sta in due fiammate ne prende una sola. Chi bruciava già e cade lì lascia cenere nuova |
+| Con Full Bloom | Un fiore per mucchietto, per 10 secondi. Ogni fiore ridà il 2% della vita al domatore, o il 5% a un mostro |
+| Nel duello | Fino a 5 tacche: una a ogni giro se il boss sta bruciando, una per ogni mossa di Fuoco della squadra. Rekindle fa una fiammata per tacca; con Full Bloom ogni tacca cura il 5% |
+
+#### Le passive
+
+##### Cenere negli occhi
+
+La cenere dà fastidio anche da spenta.
+
+| | |
+| --- | --- |
+| Nell’orda | Il primo nemico che passa su un mucchietto resta confuso, e colpisce chi ha vicino. La cenere resta lì |
+| Nel duello | Se finisci il giro con almeno 3 tacche, il boss comincia il suo turno confuso, e se ne va una tacca |
+| Come si gioca | Un motivo per non usarla subito: la cenere ferma fa la guardia |
+
+##### Sangue caldo
+
+Se la squadra è pronta a esplodere, lei parte prima.
+
+| | |
+| --- | --- |
+| Nell’orda | Finché l’All-Out è carico, la sua prima mossa di ogni raffica è gratis |
+| Nel duello | Finché l’All-Out è carico, la sua mossa non costa Focus |
+| Come si gioca | Un dubbio vero: lanci l’All-Out subito, o lo tieni per far lavorare lei? |
+
+##### Tutto fa cenere (nascosta)
+
+Non serve che brucino: basta che stiano male.
+
+| | |
+| --- | --- |
+| Nell’orda | Lascia cenere chi cade con qualunque stato addosso. Il mucchietto ne prende il colore, e Rekindle rimette quello stato invece della bruciatura |
+| Nel duello | A ogni giro prende una tacca per ogni stato diverso che ha il boss, non solo per la bruciatura |
+| Come si gioca | Diventa l’upupa di qualunque squadra: ogni compagno le prepara la cenere a modo suo |
+
+Dalla realtà: l’upupa tiene la cresta abbassata, e la alza quando si agita.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Nascono 60 mucchietti di cenere, o al livello 6 |
+| Stadio 3 | Brucia 200 nemici con Rekindle, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Furetto ed Elefante d’argilla. Il furetto tiene tutti accesi, e chi cade lascia cenere. Nel duello l’elefante lascia il boss logorato, che è quello che serve a Rekindle.
+
+### Formica corazzata
+
+#### Attacco base: Pinzata
+
+Le mandibole si chiudono su un nemico solo, da vicino. Danno buono, ritmo medio. Lascia il segno di Natura.
+
+#### L’odore, coi numeri
+
+| | |
+| --- | --- |
+| Chi è la preda | Se c’è un élite vicino, lui. Se no il nemico con più vita fra quelli che ha a portata. Ha un segno sopra la testa |
+| Cosa fanno i compagni | Se ci arrivano dal loro posto, attaccano lei per prima |
+| Quanto cresce | Un punto per ogni colpo di un compagno sulla preda, fino a 10 |
+| Con Follow the Leader | Scegli tu la preda. Per 6 secondi corrono tutti lì, attaccano la metà più in fretta, e ogni colpo vale due punti |
+| Con Crunch Time | +15% di danno per ogni punto: a 10 fa due volte e mezza. Se la preda cade, la prossima parte già con 3 punti |
+| Se scappa | Dopo 5 secondi troppo lontana ne sceglie un’altra, e l’odore ricomincia |
+| Nel duello | Fino a 5 tacche: una per ogni compagno che ferisce il boss, due nel giro di Follow the Leader, una quando difende. Crunch Time le spende: +25% di danno per ognuna |
+
+#### Le passive
+
+##### Breccia
+
+Se trova il punto debole, lo apre per tutti.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando colpisce una debolezza, la prossima mossa di un compagno su quel nemico vale come su una debolezza, di qualunque elemento sia |
+| Nel duello | Uguale, fino alla fine del giro. Una volta per giro |
+| Come si gioca | Basta lei con l’elemento giusto, e un compagno che non c’entra niente picchia come se lo avesse |
+
+##### Nessuno resta indietro
+
+I feriti li riporta a casa.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno va a terra, corre da lui e lo trascina fino al domatore, che così lo rialza senza andarci. Ogni 30 secondi. Se le dai un ordine lo lascia lì |
+| Nel duello | Se resta ferma per tutto il giro, a fine turno rialza un compagno a terra con un quarto della vita. Una volta per duello |
+| Come si gioca | Il domatore non deve più buttarsi nella mischia. Ma mentre trascina non combatte |
+
+##### Uno di noi (nascosta)
+
+La preda ora sa di squadra, e i suoi non la riconoscono più.
+
+| | |
+| --- | --- |
+| Nell’orda | Quando l’odore arriva a 5, i nemici vicini alla preda la prendono per un’intrusa e la mordono |
+| Nel duello | Con 5 tacche, il primo attacco del boss finisce su di lui: si morde da solo. Poi l’odore torna a zero |
+| Come si gioca | Più nemici ha attorno un élite, peggio è per lui. L’orda diventa la tua arma |
+
+Dalla realtà, due cose. Le formiche africane Megaponera riportano al nido le compagne ferite, che guariscono. E le formiche si riconoscono dall’odore: se metti addosso a una l’odore sbagliato, le sue compagne la attaccano.
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Cadono 15 prede, o al livello 6 |
+| Stadio 3 | Porta l’odore al massimo 10 volte, o al livello 12 |
+
+#### Una squadra per provarla
+
+Con Pesce palla e Colibrì. Il colibrì dà tanti colpi piccoli, e l’odore sale in fretta. Nel duello la formica spiazza il boss per Heartpiercer e per Hot Air, e il pesce palla lo spiazza per lei.
+
+### Una mossa nuova: Pinpoint
+
+Arriva con l’upupa, già dall’inizio. Pinpoint è una beccata sul nemico che scegli, anche se è dietro agli altri. Le resistenze non contano: chi resiste prende danno normale. Contro chi non resiste fa meno di Assalto. In difesa non si usa. Era l’ultima mossa di corpo che mancava: dopo di lei ci sono tutte.
+
+### Il pesce palla adesso è una balena
+
+Il suo terzo disegno l’hai rifatto: muso da balena, corpo lungo, coda grande, e la lava che si vede nella pancia. La scheda parlava ancora di una palla piena di aculei. La meccanica regge: le balene hanno la gola a pieghe, che si allarga quando si riempie. Con quel corpo però sa fare altre quattro cose, dallo stadio 3:
+
+| | |
+| --- | --- |
+| Tail Sweep | Ora la coda è lunga e forte. Le balene vere la sbattono sull’acqua |
+| Lava Flow | La lava ce l’ha nella pancia: cola da lì |
+| Rogue Wave | Grande com’è, basta che si muova e fa un’onda |
+| Downpour | Soffia in alto come una balena, e l’acqua ricade |
+
+### I livelli che mancavano
+
+Come per gli altri gruppi: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio. Quelle che aspettano uno stadio arrivano quando evolve, o dopo.
+
+| | |
+| --- | --- |
+| Elefante d’argilla | Dall’inizio: Ground Pound, Tremor, Rampart. Mud Pack al 5. Quando evolve allo stadio 2: Grapple, Head-On, Hoist. Boulder Toss al 7, Bodyguard all’8, Upheaval al 9, Stampede al 10. Quando evolve allo stadio 3: Water Jet, Downpour, Evil Eye. Sea Spray al 13, Bubble Guard al 14, Rogue Wave al 15, Ripple al 16, Hot Spring al 17, Flash Flood al 18. Da obiettivo, dallo stadio 3: Ebb Tide dopo 100 nemici presi con Memory Lane, Flotsam dopo 5 Memory Lane con almeno 4 impronte, Tangle dopo 150 nemici rallentati |
+| Pesce palla | Dall’inizio: Water Jet, Sea Spray, Ripple, Bubble Guard. Quando evolve allo stadio 2: Hot Breath, Fan the Flames. Powder Keg al 7, Hot Spring al 9. Quando evolve allo stadio 3: Flare, Tail Sweep. Lava Flow al 13, Rogue Wave al 14, Downpour al 15. Da obiettivo, dallo stadio 3: Backdraft dopo 5 Hot Air con la paura al massimo |
+| Upupa | Dall’inizio: Pinpoint, Flare, Flame Lance. Quando evolve allo stadio 2: Wildfire, Pass the Torch. Fan the Flames all’8. Quando evolve allo stadio 3: Wing Buffet, Honeypot, Nectar Theft. Thorn Volley al 13. Da obiettivo, dallo stadio 3: Spore Burst dopo 60 fiori colti |
+| Formica corazzata | Dall’inizio: Chomp, Fairy Ring, Flytrap, Honeypot. Puffball al 3, Feast al 5. Quando evolve allo stadio 2: Latch On, Bodyguard, Boulder Toss. Nectar Theft al 7, Rampart all’8, Upheaval al 9, Mud Pack al 10, Tremor all’11, Sinkhole al 13, Crystal Shower al 14. Da obiettivo: Backlash dopo 8 colpi presi dagli élite, dallo stadio 2; Sproutlings dopo 10 Follow the Leader |
+
+### I nomi
+
+Ai disegni di questo gruppo mancava un nome. Questi sono i miei: cambiali come vuoi.
+
+| | |
+| --- | --- |
+| Elefante d’argilla | Impastino, Mastargilla, Elefonte |
+| Pesce palla | Bollicino, Spinampa, Balardente |
+| Upupa | Upupilla, Upupira, Florupupa |
+| Formica corazzata | Mollica, Formaglia, Formidabile |
+
+### Cosa è cambiato rispetto alle schede
+
+| | |
+| --- | --- |
+| La proboscide dell’elefante | La scheda diceva che allo stadio 3 è fatta d’acqua. Nel disegno è d’argilla: d’acqua sono le zanne, i vestiti e il seggio. Le mosse restano: la riempie e spruzza |
+| Elefante seduto | Allo stadio 3 non si alza mai. Lo porta in giro l’onda su cui siede, anche in Stampede |
+| Fan the Flames dell’upupa | Dallo stadio 2 invece che dal 3: la cresta aperta è già un ventaglio |
+| Feast della formica | Al livello 5 invece che al 6, perché al 6 evolve |
+| La prossima preda | La scheda diceva “parte già con un po’ di odore”. Sono 3 punti, e solo se la finisce Crunch Time |
+| Rialzare nel duello | Di norma lo fa solo una cura data a un mostro scelto. Nessuno resta indietro è un’eccezione, una volta per duello |
+| Passive comuni | Permaloso, Sangue caldo e Breccia vengono dal parco che avevi già letto. Le nove nuove sono Non dimentica, Terracotta, Due manate, Boccone indigesto, Fino a scoppiare, Cenere negli occhi, Tutto fa cenere, Nessuno resta indietro e Uno di noi |
+
+#### Da provare giocando
+
+Nel duello di prova, col tasto M, l’ultima squadra è fatta di loro quattro.
+
+- Se 12 secondi bastano perché l’elefante arrivi in fondo alla raffica con le impronte ancora fresche.
+- Se 22 rimbalzi sono divertenti da guardare, o troppo lunghi.
+- Quanta cenere nasce davvero con l’orda piena: se ce n’è sempre, scegliere fra ferire e curare non pesa più.
+- Quanto cura un fiore. Deve essere poco: possono essercene dodici.
+- Se la preda si riconosce al volo in mezzo alla folla.

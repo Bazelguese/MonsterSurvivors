@@ -325,6 +325,8 @@ func _fed_by(m: int, move: TechniqueData) -> float:
 func refusal(m: int, move: TechniqueData, held: float) -> String:
 	if move.effect == TechniqueData.Effect.SCATTER and move.picks == TechniqueData.Picks.AROUND_FLOWERS and flowers.is_empty():
 		return "Nessun dente di leone sul campo"
+	if move.seeks_prey and not (move.eye_at.is_finite() and move.eye_at.distance_to(_squad._world_positions[m]) <= move.attack_range):
+		return "La preda è troppo lontana" if move.eye_at.is_finite() else "Nessuna preda"
 	if move.gauge_needs <= 0:
 		return ""
 	var gauge: GaugeData = of(m)
@@ -432,6 +434,9 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	var paid: float = price(m, move, now, over)
 	into.picks = picks_of(m, move, now)
 	into.jumps = floori(now + 0.001) if move.gauge_jumps else 0
+	into.bounces = SquadFear.bounces(move, now) if move.effect == TechniqueData.Effect.BALLOON else 0
+	if move.swell_seconds > 0.0:
+		move.knockback_distance *= _squad._fear.push_share(m, move, now)
 	into.is_full = now >= usual(m) - 0.001
 	into.swings = times != 1.0
 	into.returns = move.prey_focus * roundf(now)
@@ -439,6 +444,9 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 		held[[m]] = false
 	if move.gauge_over_seconds > 0.0:
 		held[[m]] = true
+	if move.swell_seconds > 0.0:
+		held[m] = usual(m)
+		return Vector3(times, 1.0, 1.0)
 	held[m] = clampf(now - paid + _fed_by(m, move), 0.0, usual(m) + (move.gauge_over if move.gauge_over_seconds > 0.0 else 0.0 if not held.get([m], false) else maximum(m) - usual(m)))
 	return Vector3(times, 1.0 + move.gauge_area_bonus * full, 1.0 + move.gauge_seconds_bonus * full)
 
@@ -446,7 +454,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 ## Se in squadra c'è chi ha dei segni da vedere addosso (SignView).
 func wants_signs() -> bool:
 	for m: int in _squad.monsters.size():
-		if _squad._eyes.has_two(m) or of(m) != null and of(m).shown_as != GaugeData.Shown.NONE:
+		if _squad._eyes.has_two(m) or of(m) != null and (of(m).shown_as != GaugeData.Shown.NONE or of(m).fill in [GaugeData.Fill.ASH, GaugeData.Fill.SCENT]):
 			return true
 	return false
 
@@ -458,7 +466,7 @@ func lights() -> Array[Array]:
 		var gauge: GaugeData = of(m)
 		if gauge == null or gauge.shown_as == GaugeData.Shown.NONE or _squad._is_out(m) or _squad._is_down(m) or not _squad._scene_spots.is_empty() or not _squad._views[m].visible:
 			continue
-		out.append([_squad._world_positions[m], _squad.monsters[m].stages[_squad._stage[m]].sprite_size, floori(value(m) + 0.001), share(m), gauge.shown_as, _squad._leap_lift[m]])
+		out.append([_squad._world_positions[m], _squad.monsters[m].stages[_squad._stage[m]].sprite_size, floori(value(m) + 0.001), share(m), gauge.shown_as, _squad._leap_lift[m], _squad._prints.colors(m)])
 	return out
 
 

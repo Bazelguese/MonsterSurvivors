@@ -41,6 +41,8 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
+## Lo stesso per il suo attacco base (formica).
+@export var gain_mate_bases: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
 @export var gain_defending: int = 0
 ## A ogni azione che fa nel suo giro, tranne quelle che le spendono (scoiattolo).
@@ -50,6 +52,13 @@ extends Resource
 ## Le perde tutte alla fine di questo suo giro dopo quello in cui le ha prese (0 = le tiene; il
 ## collare del clamidosauro).
 @export var shuts_after: int = 0
+## A ogni mossa di un compagno con un elemento, che colpisca o no (elefante).
+@export var gain_mate_moves: int = 0
+## A ogni attacco del boss che ferisce qualcuno, domatore compreso (pesce palla).
+@export var gain_anyone_struck: int = 0
+## A ogni mossa di squad_element della squadra, sua compresa (upupa).
+@export var squad_element: TypeData
+@export var gain_element_moves: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che

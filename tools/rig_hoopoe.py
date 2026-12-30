@@ -17,7 +17,7 @@ def add(clip, track, values):
 
 def folded(clip, bone, grown):
     """Un pezzo che da fermo non c'e': grown = quanto e' grande (0 = sparito, 1 = intero), delle stesse proporzioni."""
-    less = np.clip(grown, 0.015, None) - 1.0
+    less = np.clip(grown, 0.0005, None) - 1.0
     clip["tracks"][f"{bone}.lungo"], clip["tracks"][f"{bone}.largo"] = less, 1.4 * less
 
 
