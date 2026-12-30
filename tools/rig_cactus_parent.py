@@ -5,6 +5,7 @@ import numpy as np
 
 import rig_cactus
 from rig_devil import Bloom, Rows
+from rig_float import quicken
 from rig_four import TAU, act, book, curve, gait, layers, rise
 from rig_moves import wave
 from rig_quills import snapped
@@ -125,6 +126,8 @@ def clips(r, recipe):
         aimed(made[title], recipe, *hows)
     rig_cactus.grounded(made, recipe, recipe.EDGES, 0.0, {"cade": "0:0 .3:0 .55:1 1.9:1", "si_rialza": "0:1 .4:1 .6:0 1.6:0"}, 1.0)
     thrown(made, recipe)
+    quicken(made, "cade", 1.25)      # chi lo guarda da nemico lo vede a terra poco piu' di un secondo: deve arrivarci
+    made["teme"]["slow"] = (0.5, ["tail1", "tail2", "tail3", "kid"])      # la coda e' lunga: si chiude sul muso piano, senza scatti
     return snapped(made, half=False)
 
 

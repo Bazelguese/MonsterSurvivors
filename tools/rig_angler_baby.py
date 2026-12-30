@@ -157,4 +157,6 @@ def clips(r, rod, bones, picture):
     for clip in made.values():
         clip["tracks"]["bolt.giro"] = np.full(len(clip["tracks"]["bolt.lungo"]), -90.0)      # disegnata coricata in cima al foglio: di suo esce dalla goccia
         bring(clip["tracks"], bones, "bolt", "rod9", (65, 60))
+    rod_bones = [n for n in [b[0] for b in bones] if n.startswith("rod")] + ["glint", "bolt"]
+    made["teme"]["slow"], made["pronto"]["slow"] = (0.6, rod_bones), (0.7, rod_bones)      # la canna e' lunga: si piega piano, senza scatti
     return stride(made, cammina=62.0, corre=165.0, galoppa=560.0)

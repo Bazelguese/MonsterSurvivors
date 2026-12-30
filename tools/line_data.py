@@ -1036,7 +1036,7 @@ LINES = {
         gauge=dict(display_name="Figli", unit="figlio", fill="CHILDREN", maximums=(1, 2, 4), starts_full=True, counts_only=True, hold_seconds=6.0, radius=1.3, weight_damage=0.25, weight_slow=0.4),
         attack_sheet="tossed_child",
         stages=[
-            dict(name="Pungotto", face=(6, 84, 130, 116), size=1.2, saddle=(0.52, 0.24), behavior="PLANT",
+            dict(name="Pungotto", face=(6, 84, 130, 116), size=1.2, saddle=(0.52, 0.24), behavior="PLANT", carries=False,
                  parts=[("SHELL", 0)], signatures=[("signatures/family_ties", "Family Ties")]),
             dict(name="Baliospino", face=(4, 124, 98, 104), size=2.0, saddle=(0.46, 0.55), behavior="PLANT",
                  parts=[("SHELL", 0), ("TAIL", 0)], signatures=[],
