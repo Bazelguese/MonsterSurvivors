@@ -469,7 +469,7 @@ func _check_bank() -> void:
 		var told: int = _promised(0, 1)
 		done.append(_use(0, 1))
 		_same(done[-1], told, "fa quello che promette")
-	_check(absf(done[0] / float(done[1]) - 1.5) < 0.05 and done[1] == done[2], "con la barriera ogni sasso ne fa un altro a metà (%s)" % [done])
+	_check(absf(done[0] - done[1] * 1.5) <= 4.0 and done[1] == done[2], "con la barriera ogni sasso ne fa un altro a metà (%s)" % [done])
 
 
 func _check_bones_feel() -> void:

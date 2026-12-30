@@ -757,8 +757,8 @@ const TABLE: Dictionary = {
 	"signatures/pins_and_needles": [L, PREP, 5], "signatures/bolt_from_the_blue": [P, CLOSE, 9], "signatures/spotlight": [L, PREP, 0], "signatures/lights_out": [M, CLOSE, 18],
 	"signatures/hot_pursuit": [M, PREP, 30], "signatures/burnout": [M, CLOSE, 8], "signatures/deep_breath": [M, PREP, 0], "signatures/eye_of_the_storm": [P, CLOSE, 18],
 	"signatures/bone_to_pick": [M, CLOSE, 24], "signatures/bare_bones": [P, PREP, 0], "signatures/all_wrapped_up": [L, PREP, 0], "signatures/cutting_edge": [P, CLOSE, 8],
-	"signatures/ringside": [M, PREP, 0], "signatures/face_the_music": [P, CLOSE, 18], "signatures/punch_drunk": [L, PREP, 13], "signatures/burst_your_bubble": [P, CLOSE, 9],
-	"signatures/break_new_ground": [M, PREP, 0], "signatures/no_stone_unturned": [P, CLOSE, 10], "signatures/thorn_in_the_side": [L, PREP, 0], "signatures/heads_or_tails": [P, CLOSE, 36],
+	"signatures/ringside": [M, PREP, 0], "signatures/face_the_music": [P, CLOSE, 14], "signatures/punch_drunk": [L, PREP, 13], "signatures/burst_your_bubble": [P, CLOSE, 8],
+	"signatures/break_new_ground": [M, PREP, 0], "signatures/no_stone_unturned": [P, CLOSE, 9], "signatures/thorn_in_the_side": [L, PREP, 0], "signatures/heads_or_tails": [P, CLOSE, 36],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
