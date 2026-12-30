@@ -7652,4 +7652,4 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato con la vetrina: formica 1 stirava troppo una zampa nel galoppo (dal quinto gruppo); corretta.
 - Due prove davano rosso senza che il gioco c'entrasse. Élite con le ossa: ogni tanto (una volta su tre, a caso) il domatore veniva battuto mentre si aspettava la lettura dello scheletro, e tutto il resto restava fermo; adesso lì non può perdere. Ossa in partita, lemure 3: la prova gli cambiava comportamento a metà di un balzo e lui restava in aria; adesso il balzo si annulla, come fa il gioco quando un mostro evolve.
 - Verificato: vetrina su tutti i 162; ossa in partita (tre stadi) e nel duello delle 12 linee toccate; élite delle stesse 12.
-- Aperto: il giudizio di Davide sul video.
+- Giudizio di Davide, visti immagine e video (2026-12-30): "Bellissimi".
