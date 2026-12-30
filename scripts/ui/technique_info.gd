@@ -39,6 +39,34 @@ static func without_foreign(text: String, monster: MonsterData) -> String:
 	return text
 
 
+# Il decimo gruppo: fori, legami, pezzi, stati rubati, campana.
+static func _thieves_and_bells(technique: TechniqueData) -> PackedStringArray:
+	var parts: PackedStringArray = PackedStringArray()
+	if technique.lead_seconds > 0.0:
+		parts.append("lo fora, e per %s s va dove scegli (fino a %s) senza attaccare, mentre gli altri gli fanno posto; un élite resta fermo %s s" % [_number(technique.lead_seconds), _number(technique.lead_range), _number(technique.lead_elite)])
+	elif technique.opens_holes:
+		parts.append("fora tutti; chi era già forato prende x%s e va a terra%s" % [_number(technique.holed_damage), ". Se fra loro c'è un élite rifà la strada, una volta" if technique.holed_returns else ""])
+	if technique.ties > 0:
+		parts.append("lega %d nemici per %s s: il %d%% del danno di uno arriva anche agli altri, e gli stati passano a tutti (élite: la metà del tempo)" % [technique.ties, _number(technique.tie_seconds), roundi(technique.tie_share * 100.0)])
+	if technique.life_price > 0.0:
+		parts.append("costa il %d%% della sua vita, e si stacca un pezzo" % roundi(technique.life_price * 100.0))
+	if technique.life_paid > 0.0:
+		parts.append("paga il %d%% della vita che ha: da sana, danno x%s. Dove cade ogni testa nasce un pezzo" % [roundi(technique.life_paid * 100.0), _number(1.0 + technique.life_bonus * technique.life_paid)])
+	if technique.steals_states:
+		parts.append("copia gli stati di chi tocca e se li mette in gola")
+	if technique.robs_every > 0.0:
+		parts.append("a un élite che sta caricando ruba il colpo (una volta ogni %s s)" % _number(technique.robs_every))
+	if technique.carries_loot:
+		parts.append("porta al domatore gli oggetti a terra che trova")
+	if technique.spits_states:
+		parts.append("lascia anche tutti gli stati che ha in gola: danno +%d%% per ognuno, poi la gola è vuota" % roundi(technique.gauge_damage_bonus * 100.0))
+	if technique.effect == TechniqueData.Effect.BELL:
+		parts.append("la campana si sposta lì con chi ha dentro, e chiude chi ci sta: fermi e bagnati, il tempo ricomincia. Gli élite restano fuori, lenti")
+	if technique.seeks_bell:
+		parts.append("si tuffa nella campana: +%d%% per ogni nemico dentro, poi si rompe e spinge via chi le sta attorno. Senza campana vale il %d%%" % [roundi(technique.gauge_damage_bonus * 100.0), roundi(technique.bell_missing * 100.0)])
+	return parts
+
+
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
 ## element: l'elemento della mossa in mano a chi la usa (element_in), per le
 ## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
@@ -237,6 +265,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("se batte un nemico, la durata riparte")
 	if technique.step_forward > 0.0:
 		parts.append("il mostro avanza")
+	parts.append_array(_thieves_and_bells(technique))
 	if technique.full_readies:
 		parts.append("a calma piena, una mossa pronta a testa")
 	if technique.watch_seconds > 0.0:

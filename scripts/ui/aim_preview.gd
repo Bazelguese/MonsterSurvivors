@@ -503,7 +503,12 @@ var _obedient: Dictionary[int, bool] = {}
 
 
 func _wants_two(slot: int) -> bool:
-	return _techniques[slot].hurl_range > 0.0 or _techniques[slot].second_eye and _obedient.has(_owner_slots[slot])
+	return _second_reach(_techniques[slot]) > 0.0 or _techniques[slot].second_eye and _obedient.has(_owner_slots[slot])
+
+
+# Fin dove può essere il secondo punto dal primo: chi si lancia (Hoist), o dove va chi è menato per il naso.
+static func _second_reach(technique: TechniqueData) -> float:
+	return maxf(technique.hurl_range, technique.lead_range)
 
 
 ## Si sta scegliendo il secondo punto.
@@ -523,12 +528,12 @@ func _eye_piece(technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVecto
 
 
 func _second_for(slot: int, technique: TechniqueData, cursor: Vector2) -> Array:
-	if technique.hurl_range > 0.0:
+	if _second_reach(technique) > 0.0:
 		var from: Vector2 = _first[0]
 		var way: Vector2 = cursor - from
 		if way.length() < 0.6:
 			way = way.normalized() * 0.6 if way.length_squared() > 0.0001 else Vector2.DOWN
-		return Array(_kept(slot, technique, from, from + way.limit_length(technique.hurl_range)))
+		return Array(_kept(slot, technique, from, from + way.limit_length(_second_reach(technique))))
 	eye_aimed.emit(slot, cursor)
 	return _first
 
@@ -823,6 +828,19 @@ func on_wakes_told(wakes: Array[HordeWakes.Wake], _whirls: Array[HordeWakes.Whir
 		_winds.append(PackedVector2Array([wake.a, wake.end()]))
 
 
+## Da collegare al segnale holes_told dell'orda: i fori della vespa.
+func on_holes_told(marks: Array[Array]) -> void:
+	_holes = marks
+
+
+var _holes: Array[Array] = []
+
+
+# I fori in cui la mossa mirata entrerebbe: quelli nella mira, se non è la vespa a lanciarla.
+func _through() -> Array[Array]:
+	return _holes.filter(func(mark: Array) -> bool: return mark[6] and mark[4] > 0 and mark[3] != _owner_slots[_chosen])
+
+
 var _kids: PackedVector2Array = PackedVector2Array()
 var _winds: Array[PackedVector2Array] = []
 
@@ -1005,6 +1023,9 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		# Non parte da dove sta: il punto, e la strada per arrivarci.
 		_draw_path(_ground_point(camera, _monster_positions[_owner_slots[_chosen]]), from, tones)
 		_draw_ring(camera, monster, ALLY_RING, tones, grow)
+	for hole: Array in _through():
+		# Da che parte esce ogni colpo.
+		_draw_path(_ground_point(camera, hole[0]), _ground_point(camera, (hole[0] as Vector2) + monster.direction_to(hole[0]) * float(hole[7])), tones)
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): il cerchio lì.
 		if technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
@@ -1067,8 +1088,8 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 			if other.size() > 1:
 				other.append(other[0])
 				Enamel.trail(_overlay, other, tones, OUTLINE_WIDTH)
-	if technique.hurl_range > 0.0 and is_on_second():
-		# Hoist, secondo clic: da chi si lancia a dove cade.
+	if _second_reach(technique) > 0.0 and is_on_second():
+		# Hoist e Lead by the Nose, secondo clic: da chi si è scelto a dove va.
 		_draw_ring(camera, _aim_a, technique.radius, tones, 1.0)
 		_draw_path(_ground_point(camera, _aim_a), target, tones)
 		_draw_ring(camera, _fly, ALLY_RING, tones, grow)
@@ -1206,6 +1227,8 @@ func card_lines() -> Array:
 		var step: String = "Primo clic: chi lanciare" if technique.hurl_range > 0.0 else "Primo clic: il primo occhio"
 		if is_on_second():
 			step = "Secondo clic: dove lanciarlo" if technique.hurl_range > 0.0 else "Secondo clic: l'altro occhio"
+		if technique.lead_range > 0.0:
+			step = "Secondo clic: dove farlo andare" if is_on_second() else "Primo clic: chi menare per il naso"
 		lines.append([step, 28, NOTE_WEAK])
 	if technique.helps_ally():
 		lines.append(["Nessuno da aiutare", 30, NOTE_RESIST] if _ally == TechniqueData.ALLY_NONE else ["Per %s" % _ally_name(), 36, NOTE_WEAK])
@@ -1249,6 +1272,9 @@ func card_lines() -> Array:
 			lines.append(["Fino a %d rimbalzi sui nudi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if technique.effect == TechniqueData.Effect.BALLOON:
 			lines.append(["Adesso %d rimbalzi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
+		var holed: int = _through().size()
+		if holed > 0:
+			lines.append(["%d forat%s: esce dall'altra parte" % [holed, "o" if holed == 1 else "i"], 28, NOTE_WEAK])
 		if _reaction_count > 0:
 			lines.append([_reaction_text(), 28, NOTE_REACT])
 		if _resist_count > 0:

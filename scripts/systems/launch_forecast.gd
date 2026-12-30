@@ -228,7 +228,7 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 			# Latch On: dove salta il mostro lo decide on_latched; il morso resta dov'è il nemico.
 			if move.effect == TechniqueData.Effect.TRAP or move.effect == TechniqueData.Effect.DECOY or move.summons_at_point():
 				landing = shape.nearest_free(a, false)
-	if move.hurl_range > 0.0:
+	if move.hurl_range > 0.0 or move.lead_range > 0.0:
 		return PackedVector2Array([a, a if b == a else shape.nearest_free(b, false)])
 	return PackedVector2Array([landing, landing if b == a else b])
 

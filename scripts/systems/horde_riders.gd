@@ -14,11 +14,14 @@ class Rider:
 	var affinity: float = 1.0
 	## Vento in poppa: dove soffia, e di quanto spinge.
 	var wind: Vector2 = Vector2.ZERO
+	## La vespa: da dove parte (INF = non serve), e quanti fori apre quello che esce.
+	var from: Vector2 = Vector2.INF
+	var openings: AttackInfo.Openings
 	## Chi l'ha già preso, in questo lancio.
 	var seen: Dictionary[int, bool] = {}
 
 	func is_empty() -> bool:
-		return scraper < 0 and charger < 0 and wind == Vector2.ZERO
+		return scraper < 0 and charger < 0 and wind == Vector2.ZERO and not from.is_finite()
 
 var _horde: Horde
 var _riders: Dictionary[TechniqueData, Rider] = {}
@@ -38,6 +41,23 @@ func lent(move: TechniqueData, rider: Rider) -> void:
 		_riders.erase(move)
 	else:
 		_riders[move] = rider
+
+
+## Da dove è partita la mossa (INF = non si sa).
+func from_of(move: TechniqueData) -> Vector2:
+	return _riders[move].from if _riders.has(move) else Vector2.INF
+
+
+## I fori che può aprire questo lancio della mossa, al più most: gli stessi per tutto quello che esce.
+func openings(move: TechniqueData, most: int) -> AttackInfo.Openings:
+	var rider: Rider = _riders.get(move)
+	if rider != null and rider.openings != null:
+		return rider.openings
+	var fresh: AttackInfo.Openings = AttackInfo.Openings.new()
+	fresh.left = most
+	if rider != null:
+		rider.openings = fresh
+	return fresh
 
 
 func struck(i: int, attack: AttackInfo) -> void:

@@ -162,6 +162,8 @@ signal stones_wanted(monster: int, at: Vector2, attack: AttackInfo)
 ## Family Ties, Perfect Storm e Get the Ball Rolling: li fa l'orda (HordeKids, HordeWakes, HordeScrapes).
 signal home_called(monster: int, attack: AttackInfo, aimed: Vector2, size: float)
 signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
+## Straight to the Point: il mostro rifà la strada fino a to (SquadHoles).
+signal retrace_wanted(monster: int, to: Vector2, speed: float)
 signal roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
 ## Empty Nest: gli ingannati del mostro source volano via da a verso b, larghi angle gradi (HordeFlings).
@@ -581,9 +583,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				start = a.lerp(b, 1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
 			if technique.effect == TechniqueData.Effect.DASH:
 				_charge_stop = Horde.NO_ENEMY
+				_retraced = false
 				area_damage_requested.emit(shape, start, b, size, attack)
 				if _charge_stop.is_finite():
 					b = _charge_stop
+				if _retraced:
+					_retrace(technique, a, b, size, attack, monster)
 				if technique.takes_tamer(_tamer_pos, a, b):
 					_carry_tamer(technique, a, b)
 			else:
@@ -3305,6 +3310,26 @@ func _plan_return(technique: TechniqueData, shape: TechniqueData.Shape, a: Vecto
 		# La piuma resta piantata in fondo: si vede da dove tornerà.
 		if shape == TechniqueData.Shape.LINE:
 			ground_area_started.emit(TechniqueData.Shape.CIRCLE, pieces[p + 1], pieces[p + 1], PLANTED_SIZE, technique.return_seconds, technique.type.color, TechniqueData.Vfx.SPIKES, null)
+
+
+## Da collegare al segnale hole_retraced dell'orda: lo scatto che sta colpendo ha preso un élite già forato.
+func on_hole_retraced(_source: int) -> void:
+	_retraced = true
+
+
+var _retraced: bool = false
+
+
+# Straight to the Point: arrivata in fondo rifà la strada, una volta sola.
+func _retrace(technique: TechniqueData, a: Vector2, b: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	_retraced = false
+	_returns.append([a.distance_to(b) / maxf(technique.dash_speed, 1.0), TechniqueData.Shape.LINE, b, a, size, attack.with_damage(attack.damage), technique, -1])
+	retrace_wanted.emit(monster, a, technique.dash_speed)
+
+
+## Da collegare al segnale hole_crossed dell'orda: il colpo che esce da un foro si vede.
+func on_hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.LINE, from, to, width, attack.attack_type.color if attack.attack_type != null else Color.WHITE, TechniqueData.Vfx.BEAM, null)
 
 
 # Fault Line: la crepa resta a terra; se il suo mostro riemerge si riapre.

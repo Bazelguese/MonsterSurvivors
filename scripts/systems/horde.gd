@@ -174,6 +174,14 @@ signal roll_bounced(at: Vector2)
 signal roll_ended(source: int, at: Vector2)
 signal filings_gained(monster: int, count: int)
 signal scrapes_told(marks: Array[Array])
+## La vespa monster: dove punge adesso, quanti nemici ha forati; un colpo è uscito da un foro; la mossa di source ha
+## preso un élite già forato, e torna indietro. I fori: [dove, quanto è alto, quanto manca (1 = forato), di chi, quante
+## mosse regge, è menato per il naso, è nella mira].
+signal stab_aimed(monster: int, at: Vector2)
+signal holes_counted(monster: int, count: int)
+signal holes_told(marks: Array[Array])
+signal hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo)
+signal hole_retraced(source: int)
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -624,6 +632,7 @@ var _kids: HordeKids  # i figli del cactus
 var _wakes: HordeWakes  # le scie del calamaro volante
 var _wires: HordeWires  # i fili della rana pescatrice
 var _scrapes: HordeScrapes  # le scaglie grattate dal chitone
+var _holes: HordeHoles  # i fori della vespa
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
@@ -1115,6 +1124,7 @@ func _ready() -> void:
 	_wakes = HordeWakes.new(self)
 	_wires = HordeWires.new(self)
 	_scrapes = HordeScrapes.new(self, slots)
+	_holes = HordeHoles.new(self, slots)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1425,6 +1435,7 @@ func _process(delta: float) -> void:
 	_wakes.advance(delta * _sim_speed)
 	_wires.advance(delta * _sim_speed)
 	_scrapes.advance(delta * _sim_speed)
+	_holes.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1572,6 +1583,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_cocoons.born(i)
 		_bubbles.born(i)
 		_scrapes.born(i)
+		_holes.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1975,9 +1987,14 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_rivals.opened(attack)
 	if not _shoal.banks.is_empty() and attack.source >= 0 and deals_damage:
 		damage *= _shoal.worth(i, attack)
+	var holed: bool = not _holes.needles.is_empty() and _holes.is_open(i)
+	if holed:
+		damage *= _holes.worth(i, attack)
 	_at_weak = false
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	_breached = false
+	if not _holes.needles.is_empty() and deals_damage:
+		_holes.pierced(i, attack)
 	if not _scent.hunts.is_empty():
 		_scent.struck(i, attack, deals_damage, _at_weak)
 	if not _wiles.mirrors.is_empty() and deals_damage and _hp[i] > 0.0:
@@ -2042,6 +2059,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			_riders.struck(i, attack)
 	if attack.scrapes > 0 or attack.technique != null and attack.technique.scrapes > 0:
 		_scrapes.struck(i, attack)
+	if not _holes.needles.is_empty():
+		_holes.struck(i, attack, holed)
 	if attack.bubbles > 0 or _bubbles.total > 0:
 		_bubbles.struck(i, attack)
 	if attack.silk != null:
@@ -2449,6 +2468,28 @@ func on_roll_home(monster: int, blow: AttackInfo, from: Vector2, to: Vector2, wi
 ## Da collegare al segnale roll_wanted del combattimento (Get the Ball Rolling).
 func on_roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float) -> void:
 	_scrapes.start(monster, attack, from, to, width, technique.dash_speed, technique.bounces, technique.roll_reach, technique.again_share)
+
+
+## Da collegare ai segnali della squadra sulla vespa: come punge, quando non c'è più, quando esce e rientra, e chi
+## vuole pungere.
+func on_needle_taught(monster: int, needle: HordeHoles.Needle) -> void:
+	_holes.taught(monster, needle)
+
+
+func on_needle_gone(monster: int) -> void:
+	_holes.forget(monster)
+
+
+func on_needle_out(monster: int, stays: bool) -> void:
+	_holes.went_out(monster, stays)
+
+
+func on_needle_back(monster: int) -> void:
+	_holes.came_back(monster)
+
+
+func on_stab_wanted(monster: int, from: Vector2, reach: float) -> void:
+	_holes.aim(monster, from, reach)
 
 
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
@@ -2901,6 +2942,8 @@ func _count_kill(i: int) -> void:
 	_rivals.died(i)
 	_bubbles.died(i)
 	_heads.died(i)
+	if not _holes.needles.is_empty():
+		_holes.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -3575,6 +3618,8 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_heads.drinkers = _with(passives, PassiveData.Effect.DRINKS_SKIN)
 	_heads.pollen = _with(passives, PassiveData.Effect.POLLEN)
 	_kids.rooters = _with(passives, PassiveData.Effect.TAKES_ROOT)
+	_holes.sealers = _with(passives, PassiveData.Effect.UNDER_THE_SKIN)
+	_holes.chainers = _with(passives, PassiveData.Effect.HOLE_LEADS_ON)
 	_scrapes.sanders = _with(passives, PassiveData.Effect.SANDPAPER)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
@@ -4103,6 +4148,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			continue
 		var rel: Vector2 = _pos[i] - a
 		if fulfils and not _omens.has(i) or attack.picks != null and not picked.has(i):
+			continue
+		if attack.skips != 0 and _uid[i] == attack.skips:
 			continue
 		if only == -1 and not fulfils and attack.picks == null and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
@@ -6339,6 +6386,7 @@ func _copy_enemy(i: int, last: int) -> void:
 	_cocoons.copied(i, last)
 	_bubbles.copied(i, last)
 	_scrapes.copied(i, last)
+	_holes.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

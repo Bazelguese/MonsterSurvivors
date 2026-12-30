@@ -194,6 +194,13 @@ signal scrapes_left(monster: int)
 signal roll_stopped(monster: int)
 signal roll_home(monster: int, blow: AttackInfo, from: Vector2, to: Vector2, width: float, speed: float)
 signal shelter_changed(tamer: bool, monsters: PackedInt32Array, share: float)
+## La vespa monster: come punge, quando non c'è più, quando esce (con Ago lasciato il foro resta) e quando rientra; chi
+## vuole pungere (HordeHoles).
+signal needle_taught(monster: int, needle: HordeHoles.Needle)
+signal needle_gone(monster: int)
+signal needle_out(monster: int, stays: bool)
+signal needle_back(monster: int)
+signal stab_wanted(monster: int, from: Vector2, reach: float)
 ## Quello che la mossa che sta per partire porta per le passive dei compagni (HordeRiders).
 signal rider_lent(technique: TechniqueData, rider: HordeRiders.Rider)
 ## La rana monster è in at, con tanti punti di calma; burst = quale raffica è questa. E quando non serve più (HordeCalm).
@@ -779,6 +786,7 @@ var _kids: SquadKids = SquadKids.new(self)
 var _wakes: SquadWakes = SquadWakes.new(self)
 var _wires: SquadWires = SquadWires.new(self)
 var _plates: SquadPlates = SquadPlates.new(self)
+var _holes: SquadHoles = SquadHoles.new(self)
 var _signs: SignView
 ## Compagnone sta passando un potenziamento: non si passa due volte.
 var _sharing: bool = false
@@ -1322,6 +1330,7 @@ func _setup() -> void:
 	_wakes.reset()
 	_wires.reset()
 	_plates.reset()
+	_holes.reset()
 	_gauges.reset()
 	_riddles.reset()
 	_inborn.refresh()
@@ -1378,6 +1387,7 @@ func _process(delta: float) -> void:
 	_wakes.advance(sim_delta)
 	_wires.advance(sim_delta)
 	_plates.advance(sim_delta)
+	_holes.advance(sim_delta)
 	_keep_ash()
 	_eyes.advance()
 	_antlers.advance(sim_delta)
@@ -3483,6 +3493,7 @@ func _leave_field(monster: int) -> Vector2:
 	_kids.leaves(monster)
 	_wakes.vanishes(monster, at)
 	_plates.leaves(monster, at)
+	_holes.leaves(monster)
 	_sprint.reset(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
@@ -3554,6 +3565,7 @@ func _enter_field(monster: int, at: Vector2) -> void:
 	_streak.entered(monster)
 	_kids.entered(monster)
 	_plates.entered(monster, at)
+	_holes.entered(monster)
 
 
 # Toglie dalla coda le tecniche del mostro, ognuna col suo Focus.
@@ -3663,6 +3675,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_wakes.reset(monster)
 	_wires.reset(monster)
 	_plates.reset(monster)
+	_holes.reset(monster)
 	_gauges.reset(monster)
 	_charges.reset(monster)
 	_riddles.reset(monster)
@@ -4469,6 +4482,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if shocked.is_finite():
 				fired = true
 				aim = shocked - origin
+		MonsterData.BaseAttack.STAB:
+			var pricked: Vector2 = _holes.stab(i, data, origin, attack_range)
+			if pricked.is_finite():
+				fired = true
+				aim = pricked - origin
 		MonsterData.BaseAttack.LICK:
 			var licked: Vector2 = _plates.lick(i, data, origin, attack_range, area)
 			if licked.is_finite():
@@ -5079,7 +5097,7 @@ func _update_queue(sim_delta: float) -> void:
 	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or _launch_held or sim_delta <= 0.0:
 		return
 	var slot: int = _queue_slots[0]
-	if _sprint.is_chasing(_technique_owner[slot]) or _plates.is_rolling(_technique_owner[slot]):
+	if _sprint.is_chasing(_technique_owner[slot]) or _plates.is_rolling(_technique_owner[slot]) or _holes.is_retracing(_technique_owner[slot]):
 		return  # sta ancora inseguendo, o rotolando: la sua prossima mossa aspetta
 	if _gauges.fizzles(_technique_owner[slot], _techniques[slot]):
 		# Non può partire (nessuno brucia, nessun anello acceso): non spende niente, e chi la teneva è libero.
@@ -5297,7 +5315,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var bones: String = _trophies.note_for(monster, move, place == slots.size() - 1, slots.size() == 1)
 		if bones != "":
 			forecast.note = _joined(forecast.note, bones)
-		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1)]:
+		for told: String in [_streak.note_for(monster, move), _bubbles.note_for(monster, move), _stones.note_for(monster, move, forecast.from), _decoy.note_for(monster, move), _kids.note_for(monster, move), _wakes.note_for(monster, move), _wires.note_for(monster, move, held_before), _plates.note_for(monster, move, _technique_owner[slots[place - 1]] if place > 0 else -1), _holes.note_for(monster, move)]:
 			if told != "":
 				forecast.note = _joined(forecast.note, told)
 		var out_of: String = _cocoons.foresee(monster, move, forecast, changed)
@@ -5494,6 +5512,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
 	a = points[0]
 	b = points[1]
+	if technique.lead_range > 0.0:
+		technique.lead_to = b
+		b = a
 	# Con altre tecniche in coda resta fermo (la prossima parte da qui).
 	_held[monster] = 1 if _queued_count(monster) > 0 else 0
 	# Overclock: quanto vale la seconda volta di questa mossa (0 = parte una volta sola).
@@ -5630,7 +5651,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Nella raffica chi lancia si accende del suo contorno per un attimo.
 	if focus_glow != null and monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = focus_glow.launch_seconds
-	_lend_rider(monster, technique)
+	_lend_rider(monster, technique, origin)
 	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
 	_prints.used(monster, technique)
@@ -5650,12 +5671,13 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 
 
 # Quello che la mossa porta con sé per le passive dei compagni: la lima, la scossa, il vento.
-func _lend_rider(monster: int, technique: TechniqueData) -> void:
+func _lend_rider(monster: int, technique: TechniqueData, origin: Vector2) -> void:
 	var rider: HordeRiders.Rider = HordeRiders.Rider.new()
 	_plates.rides(monster, rider, _burst_launched <= 1)
 	if technique.hurts():
 		_wires.rides(monster, rider)
 		_wakes.rides(monster, rider)
+		_holes.rides(monster, rider, origin)
 	rider_lent.emit(technique, rider)
 
 
@@ -7803,6 +7825,34 @@ func on_filings_gained(monster: int, count: int) -> void:
 
 func on_scrapes_told(marks: Array[Array]) -> void:
 	_kin.scraped = marks
+
+
+## Da collegare ai segnali dell'orda e del combattimento sulla vespa.
+func on_stab_aimed(monster: int, at: Vector2) -> void:
+	_holes.aimed(monster, at)
+
+
+func on_holes_counted(monster: int, count: int) -> void:
+	_gauges._put(monster, count)
+
+
+func on_holes_told(marks: Array[Array]) -> void:
+	_holes.marks = marks
+	_props.holes = marks
+
+
+func on_retrace_wanted(monster: int, to: Vector2, speed: float) -> void:
+	_holes.retrace(monster, to, speed)
+
+
+## Quello che si disegna del decimo gruppo.
+class Props:
+	## I fori della vespa: [dove, quanto è alto, quanto manca (1 = forato), di chi, quante mosse regge, è menato per il
+	## naso, è nella mira, fin dove esce il colpo].
+	var holes: Array[Array] = []
+
+
+var _props: Props = Props.new()
 
 
 ## Da collegare al segnale sitter_took della vita dei mostri (Baby-sitter).

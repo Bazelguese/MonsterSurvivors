@@ -1,0 +1,39 @@
+class_name GroupTenLineTest
+extends GroupNineLineTest
+## Quello che hanno in comune le quattro prove del decimo gruppo (vespa, planaria, fregata, ragno palombaro):
+## rimettere tutto fermo fra una parte e l'altra.
+
+
+func _calm() -> void:
+	_horde._holes.clear()
+	_squad._holes.reset()
+	await super._calm()
+
+
+## Un colpo della mossa name di un compagno sul nemico i, che parte da from.
+func _mate_hits(i: int, source: int, name: String, from: Vector2, radius: float = 0.2) -> void:
+	var move: TechniqueData = _file(name)
+	var rider: HordeRiders.Rider = HordeRiders.Rider.new()
+	rider.from = from
+	_horde._riders.lent(move, rider)
+	var blow: AttackInfo = AttackInfo.new(10.0, move.type, false)
+	blow.source = source
+	blow.technique = move
+	blow.can_react = true
+	blow.lend_state(move.type, 1.0)
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[i], _horde._pos[i], radius, blow)
+
+
+## In sella a monster (-1 = a piedi).
+func _ride(monster: int) -> void:
+	_squad.on_mounted_changed(monster)
+	_squad.on_rider_fights_changed(monster >= 0)
+	await _frames(6)
+
+
+## Mira la mossa name del mostro monster in at, e aspetta che la telecamera sia arrivata.
+func _settle_aim(monster: int, name: String, at: Vector2) -> void:
+	await _aim_at(monster, name, at)
+	await _frames(50)
+	await _point_at(at)
+	await _frames(4)

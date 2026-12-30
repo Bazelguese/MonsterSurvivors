@@ -1464,6 +1464,8 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 var ally: int = ALLY_NONE
 ## Dove guarda adesso il secondo occhio (INF = non c'è): lo tiene aggiornato la Squadra.
 var eye_at: Vector2 = Vector2.INF
+## Lead by the Nose: dove va chi è menato per il naso in questo lancio (INF = resta dov'è).
+var lead_to: Vector2 = Vector2.INF
 ## Se la luce di chi la usa è accesa adesso (lucciola): la mette la Squadra al lancio.
 var is_lit: bool = false
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
