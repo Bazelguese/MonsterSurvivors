@@ -1,0 +1,217 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/istrice_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/istrice_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/istrice_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/duel_lines/istrice.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/istrice.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/metal/hedgehog.tres" id="move_hedgehog"]
+[ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="move_caltrops"]
+[ext_resource type="Resource" path="res://data/moves/metal/shrapnel.tres" id="move_shrapnel"]
+[ext_resource type="Resource" path="res://data/moves/lightning/thunderhead.tres" id="move_thunderhead"]
+[ext_resource type="Resource" path="res://data/moves/lightning/overclock.tres" id="move_overclock"]
+[ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="move_railshot"]
+[ext_resource type="Resource" path="res://data/moves/metal/bayonet_charge.tres" id="move_bayonet_charge"]
+[ext_resource type="Resource" path="res://data/moves/lightning/static_pulse.tres" id="move_static_pulse"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="move_skybolt"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="move_forked_lightning"]
+[ext_resource type="Resource" path="res://data/moves/lightning/live_wire.tres" id="move_live_wire"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/pins_and_needles.tres" id="move_pins_and_needles"]
+[ext_resource type="Resource" path="res://data/moves/signatures/bolt_from_the_blue.tres" id="move_bolt_from_the_blue"]
+[ext_resource type="Resource" path="res://data/passives/contropiede.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/infilzati.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/attira_fulmini.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_hedgehog")
+planned_name = "Hedgehog"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_caltrops")
+planned_name = "Caltrops"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_shrapnel")
+planned_name = "Shrapnel"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_thunderhead")
+planned_name = "Thunderhead"
+level = 13
+stage = 3
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_overclock")
+planned_name = "Overclock"
+level = 14
+stage = 3
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_railshot")
+planned_name = "Railshot"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_bayonet_charge")
+planned_name = "Bayonet Charge"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_static_pulse")
+planned_name = "Static Pulse"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_skybolt")
+planned_name = "Skybolt"
+stage = 3
+
+[sub_resource type="Resource" id="late_5"]
+script = ExtResource("row")
+move = ExtResource("move_forked_lightning")
+planned_name = "Forked Lightning"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_live_wire")
+planned_name = "Live Wire"
+goal = 45
+goal_count = 120
+goal_text = "aculei piantati"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Aculei"
+unit = "aculeo"
+fill = 17
+maximums = PackedInt32Array(30, 30, 30)
+counts_only = true
+radius = 1.0
+seconds_each = 2.0
+hold_seconds = 3.0
+weight_damage = 0.1
+per_enemy = 5
+per_elite = 10
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_pins_and_needles")
+planned_name = "Pins and Needles"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Arruffino"
+face_rect = Rect2(0, 74, 152, 118)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.3
+rig = "res://data/rig/istrice_1.tres"
+saddle_point = Vector2(0.52, 0.38)
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Spillone"
+face_rect = Rect2(28, 92, 124, 100)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.9
+rig = "res://data/rig/istrice_2.tres"
+saddle_point = Vector2(0.46, 0.46)
+behavior = 2
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+evolution = 2
+evolution_feat = 30
+evolution_count = 60
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_bolt_from_the_blue")
+planned_name = "Bolt from the Blue"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Saettistrice"
+face_rect = Rect2(22, 104, 128, 98)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/istrice_3.tres"
+saddle_point = Vector2(0.5, 0.48)
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+evolution = 2
+evolution_feat = 31
+evolution_count = 20
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Arruffino"
+role = "Pianta aculei nei nemici, e poi li usa per chiamare il fulmine"
+pitch = "chi ha un aculeo addosso punge quelli che gli stanno attaccati; da grande una saetta cade su tutti quelli che ne hanno."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+second_from_stage = 2
+zone = 2
+behavior = 2
+sprite = ExtResource("sprite_1")
+sprite_size = 1.3
+radius = 0.55
+move_speed = 6.0
+base_attack_kind = 0
+base_damage = 5.0
+base_attack_interval = 1.35
+side_check_interval = 1.5
+power = 3
+attack_speed = 3
+cooldown = 2
+area = 2
+reach = 3
+movement = 1
+life = 3
+defense = 4
+magic_defense = 1
+growth_main_a = 7
+growth_main_b = 0
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4"), SubResource("late_5")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

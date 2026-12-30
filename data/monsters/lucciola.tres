@@ -1,0 +1,242 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/lucciola_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/lucciola_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/lucciola_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/duel_lines/lucciola.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/lucciola.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/lightning/ball_lightning.tres" id="move_ball_lightning"]
+[ext_resource type="Resource" path="res://data/moves/lightning/quick_charge.tres" id="move_quick_charge"]
+[ext_resource type="Resource" path="res://data/moves/lightning/jump_start.tres" id="move_jump_start"]
+[ext_resource type="Resource" path="res://data/moves/lightning/overclock.tres" id="move_overclock"]
+[ext_resource type="Resource" path="res://data/moves/corruption/contagion.tres" id="move_contagion"]
+[ext_resource type="Resource" path="res://data/moves/corruption/scapegoat.tres" id="move_scapegoat"]
+[ext_resource type="Resource" path="res://data/moves/lightning/flash_step.tres" id="move_flash_step"]
+[ext_resource type="Resource" path="res://data/moves/body/flurry.tres" id="move_flurry"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="move_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="move_eye_beam"]
+[ext_resource type="Resource" path="res://data/moves/corruption/shadow_brood.tres" id="move_shadow_brood"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/spotlight.tres" id="move_spotlight"]
+[ext_resource type="Resource" path="res://data/moves/signatures/lights_out.tres" id="move_lights_out"]
+[ext_resource type="Resource" path="res://data/passives/interruttore.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/luce_amara.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/falsa_luce.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("part")
+part = 5
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_wings"]
+script = ExtResource("part")
+part = 4
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_eyes_2"]
+script = ExtResource("part")
+part = 5
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_ball_lightning")
+planned_name = "Ball Lightning"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_quick_charge")
+planned_name = "Quick Charge"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_jump_start")
+planned_name = "Jump Start"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_overclock")
+planned_name = "Overclock"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_contagion")
+planned_name = "Contagion"
+level = 13
+stage = 3
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("row")
+move = ExtResource("move_scapegoat")
+planned_name = "Scapegoat"
+level = 14
+stage = 3
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_flash_step")
+planned_name = "Flash Step"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_flurry")
+planned_name = "Flurry"
+stage = 3
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_evil_eye")
+planned_name = "Evil Eye"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_eye_beam")
+planned_name = "Eye Beam"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_shadow_brood")
+planned_name = "Shadow Brood"
+goal = 46
+goal_count = 120
+goal_text = "nemici abbagliati"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Luce"
+unit = "luce"
+fill = 18
+maximums = PackedInt32Array(1, 1, 1)
+seconds_each = 4.0
+starts_full = true
+on_text = "accesa"
+off_text = "spenta"
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_spotlight")
+planned_name = "Spotlight"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Lumicino"
+face_rect = Rect2(0, 88, 126, 118)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/lucciola_1.tres"
+saddle_point = Vector2(0.58, 0.34)
+ardor_glow_point = Vector2(0.8, 0.64)
+behavior = 8
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Lampetta"
+face_rect = Rect2(6, 92, 112, 116)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.7
+rig = "res://data/rig/lucciola_2.tres"
+saddle_point = Vector2(0.4, 0.52)
+ardor_glow_point = Vector2(0.8, 0.68)
+floats = true
+behavior = 3
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes"), SubResource("part_wings")])
+evolution = 2
+evolution_feat = 32
+evolution_count = 60
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_lights_out")
+planned_name = "Lights Out"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Malaluce"
+face_rect = Rect2(36, 4, 112, 122)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/lucciola_3.tres"
+saddle_point = Vector2(0.52, 0.38)
+ardor_glow_point = Vector2(0.67, 0.8)
+floats = true
+behavior = 3
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes_2"), SubResource("part_wings"), SubResource("part_claws")])
+evolution = 2
+evolution_feat = 33
+evolution_count = 200
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Lumicino"
+role = "Si accende e si spegne. Con la luce acceca, col buio caccia"
+pitch = "la luce cambia ogni 4 secondi: Spotlight va meglio accesa, Lights Out va meglio spenta."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+second_from_stage = 2
+zone = 0
+behavior = 8
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.45
+move_speed = 8.0
+base_attack_kind = 19
+base_damage = 3.5
+base_attack_interval = 1.0
+base_attack_range = 6.0
+base_attack_radius = 1.1
+guard_distance = 2.2
+orbit_radius = 2.4
+hop_seconds = 0.28
+hop_pause = 0.35
+hop_slack = 1.0
+ardor_glow_size = 0.85
+ardor_glow_strength = 0.9
+power = 2
+attack_speed = 3
+cooldown = 4
+area = 3
+reach = 3
+movement = 2
+life = 1
+defense = 1
+magic_defense = 3
+growth_main_a = 2
+growth_main_b = 1
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

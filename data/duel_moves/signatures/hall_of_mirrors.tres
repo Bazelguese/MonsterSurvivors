@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 10
+tick_state = 7
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 52
+turns = 2
+amount = 0.3
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.25
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 25
+amount = 0.25
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Una piuma d'acciaio si pianta davanti al bersaglio: un quarto del danno torna al boss."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 0
+opening = ExtResource("opening")
+act = 5
+text = "Specchi attorno al boss: armatura rotta, e per due giri le mosse dei compagni lo colpiscono due volte, la seconda piano."
+note = "armatura rotta; 2 giri: le mosse dei compagni rimbalzano (+{mirror}%)"
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+intervention = SubResource("iv")

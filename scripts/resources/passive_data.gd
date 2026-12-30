@@ -98,7 +98,21 @@ extends Resource
 ## BREACH: Breccia (formica).
 ## NO_ONE_LEFT: Nessuno resta indietro (formica; interval, speed; duello: duel_amount = la vita che ridà).
 ## ONE_OF_US: Uno di noi (formica; count = da quanto odore, radius, interval, bonus = il danno di un morso).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON, REMEMBERS, BAKED, TWO_HANDFULS, TOUCHY, INDIGESTIBLE, BURSTING, ASH_IN_EYES, WARM_BLOOD, ALL_ASH, BREACH, NO_ONE_LEFT, ONE_OF_US }
+## DOTING_PARENTS: Genitori premurosi (cuculo; count = quanti ingannati servono; duello: duel_count
+## tacche, duel_amount = quanto fa in meno quell'attacco, duel_opening).
+## EGG_IN_NEST: L'uovo nel nido (cuculo; radius, seconds).
+## FAKE_RAPTOR: Rapace per finta (cuculo; seconds di terrore; duello: duel_amount).
+## REAL_WATER: Acqua vera (martin; bonus = quanta parte del banco dev'essere bagnata; duello:
+## duel_amount = quante tacche tiene).
+## AGAINST_BRANCH: Contro il ramo (martin; radius = quanto vicino dev'essere la cosa).
+## LARK_MIRROR: Specchietto per le allodole (martin; radius, seconds; duello: duel_opening).
+## COUNTERFOOT: Contropiede (istrice; seconds di sbilanciato; duello: duel_opening).
+## SKEWERED: Infilzati (istrice; seconds, radius = quanto vicino si sbatte).
+## LIGHTNING_ROD: Attira fulmini (istrice; multiplier = la forza della saetta; duello: duel_amount).
+## SWITCH: Interruttore (lucciola).
+## BITTER_LIGHT: Luce amara (lucciola; seconds, radius; duello: duel_count = per quanti turni).
+## FALSE_LIGHT: Falsa luce (lucciola; radius).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON, REMEMBERS, BAKED, TWO_HANDFULS, TOUCHY, INDIGESTIBLE, BURSTING, ASH_IN_EYES, WARM_BLOOD, ALL_ASH, BREACH, NO_ONE_LEFT, ONE_OF_US, DOTING_PARENTS, EGG_IN_NEST, FAKE_RAPTOR, REAL_WATER, AGAINST_BRANCH, LARK_MIRROR, COUNTERFOOT, SKEWERED, LIGHTNING_ROD, SWITCH, BITTER_LIGHT, FALSE_LIGHT }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Contro il ramo"
+description = "Chi colpisce accanto a un muro o a una cosa della squadra va a terra. Un élite perde una tacca."
+duel_text = "con una cosa della squadra in campo, il suo colpo dà un passo di Squilibrio. Una volta per giro."
+effect = 89
+radius = 1.2

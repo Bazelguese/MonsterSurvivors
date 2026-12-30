@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 29
+extra_hits = 3
+text_on = "al buio: 6 colpi"
+text_off = "luce accesa: 3 colpi"
+closes_from = 0
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 2
+opening = ExtResource("opening")
+act = 1
+text = "Tre artigliate al buio, sei se la luce è già spenta. Il boss resta corrotto."
+note = "lo corrompe"
+damage = 6.0
+hits = 3
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+attack_only = true

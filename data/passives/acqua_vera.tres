@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Acqua vera"
+description = "Se almeno metà del banco ha il segno d'Acqua, Deep Dive torna subito pronto. Una volta per raffica."
+duel_text = "se il boss ha il segno d'Acqua, Deep Dive tiene metà delle tacche."
+effect = 88
+bonus = 0.5
+duel_amount = 0.5

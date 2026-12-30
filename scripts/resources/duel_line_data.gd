@@ -59,6 +59,12 @@ extends Resource
 ## A ogni mossa di squad_element della squadra, sua compresa (upupa).
 @export var squad_element: TypeData
 @export var gain_element_moves: int = 0
+## A ogni attacco del boss su qualcun altro (cuculo).
+@export var gain_others_attacked: int = 0
+## A ogni inizio di giro, dal secondo, passa da piena a vuota e al contrario (la luce della lucciola).
+@export var flips: bool = false
+## Per una cosa che c'è o non c'è: come si legge quando c'è ("accesa").
+@export var full_text: String = ""
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che

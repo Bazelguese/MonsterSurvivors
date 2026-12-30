@@ -126,7 +126,9 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## AROUND_ASH: chi è entro hit_radius da un mucchietto di cenere, una volta sola (Rekindle, Full Bloom).
 ## AROUND_PRINTS: chi sta dove hanno colpito le mosse ricordate (prints); chi sta in due punti la
 ## seconda volta prende metà (Memory Lane).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS }
+## QUILLED: chi ha almeno un aculeo, ovunque sia; per primo chi ne ha di più (Bolt from the Blue).
+## DAZZLED: prima gli abbagliati, anche lontani, poi i più vicini a chi la usa entro radius (Lights Out).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -1307,6 +1309,33 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## Crunch Time: va da sola sulla preda di chi la usa; se la finisce, la prossima parte con tanto odore.
 @export var seeks_prey: bool = false
 @export var prey_head_start: int = 0
+## Big Mouth: chi è preso resta a imboccare chi la usa per tanti secondi; un élite di meno.
+@export var fool_seconds: float = 0.0
+@export var fool_elite_seconds: float = 0.0
+## Empty Nest: gli ingannati di chi la usa volano a ventaglio per la gittata, e feriscono chi incontrano.
+## Un élite non vola: prende fling_elite volte il danno.
+@export var flings_fooled: bool = false
+@export var fling_elite: float = 1.0
+## Deep Dive, Hall of Mirrors: va da sola sul banco di chi la usa, ed è grande quanto lui.
+@export var seeks_shoal: bool = false
+## crowd_growth: quanti nemici vale un élite.
+@export var crowd_elite: int = 1
+## Hall of Mirrors: per duration secondi le mosse dei compagni che feriscono lì dentro colpiscono una
+## seconda volta, con questa parte del danno; chi c'è dentro si stringe verso il centro.
+@export var mirror_share: float = 0.0
+## Pins and Needles: quanti aculei pianta a testa (allo stadio 1 quills_small).
+@export var plants_quills: int = 0
+@export var quills_small: int = 0
+## Bolt from the Blue: quanto più male per ogni aculeo, e quante volte tanto su chi ne ha di più.
+@export var quill_bonus: float = 0.0
+@export var quill_first: float = 1.0
+## Spotlight: chi è preso vaga a caso, piano, e non attacca. lit_area = quante volte è più largo il
+## cerchio se la luce di chi la usa è accesa.
+@export var dazzle_seconds: float = 0.0
+@export var dazzle_elite_seconds: float = 0.0
+@export var lit_area: float = 1.0
+## Lights Out: quanti ne prende se la luce è spenta (accesa: pick_count).
+@export var dark_picks: int = 0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 
@@ -1388,9 +1417,10 @@ func stage_factor(stage: int) -> float:
 ## "Catalogo del corpo"), per le altre type. Senza mostro, type.
 func element_in(monster: MonsterData, stage: int) -> TypeData:
 	if move_kind == MoveKind.BODY and monster != null:
-		var part_type: TypeData = monster.body_part_type(stage, body_part)
-		if part_type == null and other_body_part != BodyPart.NONE:
-			part_type = monster.body_part_type(stage, other_body_part)
+		var held: BodyPart = body_part
+		if other_body_part != BodyPart.NONE and not monster.has_body_part(stage, body_part) and monster.has_body_part(stage, other_body_part):
+			held = other_body_part
+		var part_type: TypeData = monster.body_part_type(stage, held)
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
