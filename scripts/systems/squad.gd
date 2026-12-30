@@ -5107,7 +5107,7 @@ func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
 	shot.last = _queue_slots.is_empty()
 	shot.strikes = technique.strikes_at_launch()
 	shot.point = LaunchForecast.aimed_point(points)
-	shot.landing = technique.landing_seconds(_hold_position[monster], points[0])
+	shot.landing = LaunchForecast.landing(technique, _hold_position[monster], points, horde)
 	link_shot_started.emit(shot)
 	_landing_wait = shot.wait_seconds(links_config)
 	if _landing_wait > 0.0:

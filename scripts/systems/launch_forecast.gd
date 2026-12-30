@@ -145,6 +145,14 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 	return PackedVector2Array([a, b])
 
 
+## Dopo quanti secondi il colpo arriva. Hot Air (BALLOON): quando prende il primo sulla sua strada; gli altri
+## rimbalzi vengono dopo, e la mossa seguente non li aspetta.
+static func landing(move: TechniqueData, from: Vector2, points: PackedVector2Array, horde: Horde) -> float:
+	if move.effect == TechniqueData.Effect.BALLOON and horde != null and move.dash_speed > 0.0:
+		return points[0].distance_to(first_on_way(horde, points[0], points[1])) / move.dash_speed
+	return move.landing_seconds(from, points[0])
+
+
 ## Il punto in cui una corsa dritta da from a to incontra il primo nemico (to = nessuno).
 static func first_on_way(horde: Horde, from: Vector2, to: Vector2) -> Vector2:
 	var length: float = from.distance_to(to)

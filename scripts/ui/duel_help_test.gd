@@ -470,8 +470,9 @@ func _read_all(values: PackedFloat32Array, how: String, laden: bool = false) -> 
 		for i: int in 2:
 			setup.fighters[i].moves = setup.fighters[i].moves.duplicate()
 		var some: Array[TechniqueData] = []
-		for k: int in mini(4, files.size() - start):
-			some.append(DuelHelpSamples.with_help(load(files[start + k])))
+		# L'ultimo gruppo può essere più corto: si completa con le prime, che qui non si rileggono.
+		for k: int in 4:
+			some.append(DuelHelpSamples.with_help(load(files[(start + k) % files.size()])))
 		setup.fighters[0].moves = some
 		setup.fighters[0].values = values
 		await _open(setup)
@@ -483,7 +484,7 @@ func _read_all(values: PackedFloat32Array, how: String, laden: bool = false) -> 
 		if not await _to_help() or _hud.state.fighter != 0:
 			_check("mosse da %d: si arriva a scegliere col primo mostro" % start, false)
 			continue
-		for row: int in range(1, _rows.size()):
+		for row: int in range(1, mini(_rows.size(), files.size() - start + 1)):
 			while _hud.state.cursor != row:
 				_press(&"move_down")
 			await _settle(9)

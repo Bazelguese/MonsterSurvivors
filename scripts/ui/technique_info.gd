@@ -90,15 +90,15 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.full_heal > 0.0:
 				parts.append("a criniera piena cura il domatore: %d%%" % roundi(technique.full_heal * 100.0))
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_PRINTS:
-			parts.append("un getto in ogni impronta, dov'aveva colpito il compagno: chi sta in due prende la metà in più")
+			parts.append("un getto su ogni impronta, dove colpì il compagno: chi sta in due prende la metà in più")
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_ASH and technique.bloom_seconds > 0.0:
-			parts.append("ogni mucchietto di cenere diventa un fiore per %s s: chi della squadra lo coglie recupera vita (domatore %d%%, mostro %d%%)" % [_number(technique.bloom_seconds), roundi(technique.bloom_tamer * 100.0), roundi(technique.bloom_monster * 100.0)])
+			parts.append("la cenere fiorisce per %s s: chi coglie un fiore si cura (domatore %d%%, mostro %d%%)" % [_number(technique.bloom_seconds), roundi(technique.bloom_tamer * 100.0), roundi(technique.bloom_monster * 100.0)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_ASH:
-			parts.append("divampa ogni mucchietto di cenere, dovunque sia: un colpo solo a testa, a chi è entro %s" % _number(technique.hit_radius))
+			parts.append("la cenere divampa dovunque sia: un colpo a testa, entro %s" % _number(technique.hit_radius))
 		TechniqueData.Effect.BALLOON:
-			parts.append("schizza via e rimbalza da un nemico all'altro, fino a %s di distanza: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
+			parts.append("rimbalza da un nemico all'altro, entro %s: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
 		TechniqueData.Effect.RALLY:
-			parts.append("la preda diventa il più grosso che scegli: per %s s tutta la squadra le corre addosso e attacca il %d%% più in fretta, e l'odore vale x%s" % [_number(technique.duration), roundi(technique.rally_haste * 100.0), _number(technique.rally_worth)])
+			parts.append("scegli tu la preda: per %s s tutti le corrono addosso, attaccano il %d%% più in fretta e l'odore vale x%s" % [_number(technique.duration), roundi(technique.rally_haste * 100.0), _number(technique.rally_worth)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.NEAR_CASTER:
 			parts.append("un colpo a testa sui nemici più vicini a lui, entro %s" % _number(technique.radius))
 		TechniqueData.Effect.SCATTER:
@@ -216,7 +216,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.seeks_prey:
 		parts.append("si butta sulla preda, fino a %s" % _number(technique.attack_range))
 		if technique.prey_head_start > 0:
-			parts.append("se la finisce, la prossima parte da %d di odore" % technique.prey_head_start)
+			parts.append("se cade, la prossima parte da %d" % technique.prey_head_start)
 	if technique.swell_seconds > 0.0:
 		parts.append("si gonfia al massimo per %s s; più era sgonfio, più spinge" % _number(technique.swell_seconds))
 	if technique.resisted_bonus > 0.0:

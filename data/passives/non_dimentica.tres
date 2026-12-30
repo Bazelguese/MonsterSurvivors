@@ -6,5 +6,5 @@
 script = ExtResource("1")
 display_name = "Non dimentica"
 description = "Anche l'attacco di un élite che lo colpisce gli lascia un'impronta, dell'elemento dell'élite."
-duel_text = "se il boss lo colpisce, o lui ne ferma un attacco, prende un'impronta di quell'elemento."
+duel_text = "se il boss lo colpisce, o lui lo ferma, prende un'impronta di quell'elemento."
 effect = 73

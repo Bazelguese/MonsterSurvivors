@@ -390,9 +390,17 @@ func _lead() -> float:
 	return maxf(volume.light_delay / _config.effect_pace if volume != null else 0.0, _config.hit_wait)
 
 
-# SCATTER: chi prende un colpo a testa. I più vicini fra quelli presi.
+# SCATTER: chi prende un colpo a testa. I più vicini fra quelli presi. BALLOON: dove rimbalza, cioè chi sta
+# sulla strada. RALLY: la preda indicata.
 func _picks() -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
+	if _move.effect == TechniqueData.Effect.RALLY:
+		out.append(_a)
+	elif _move.effect == TechniqueData.Effect.BALLOON:
+		for number: int in _caught:
+			out.append(_near[_numbers.find(number)])
+		if out.is_empty():
+			out.append(_b)
 	if _move.effect != TechniqueData.Effect.SCATTER:
 		return out
 	var places: Array = Array(_near).filter(func(at: Vector2) -> bool: return at.distance_to(_home) < _config.longest)

@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Terracotta"
-description = "Una mossa di Fuoco di un compagno lo cuoce: niente impronte, ma il prossimo colpo d'élite è a vuoto."
-duel_text = "una mossa di Fuoco di un compagno lo cuoce: niente impronte, il prossimo attacco su di lui fa metà."
+description = "Una mossa di Fuoco di un compagno lo cuoce: niente impronte, e un colpo d'élite a vuoto."
+duel_text = "una mossa di Fuoco di un compagno lo cuoce: niente impronte, e un attacco su di lui fa metà."
 effect = 74
 multiplier = 0.0
 duel_amount = 0.5

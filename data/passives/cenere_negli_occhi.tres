@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Cenere negli occhi"
 description = "Il primo nemico che passa su un mucchietto di cenere resta confuso. La cenere resta."
-duel_text = "se finite il giro con almeno 3 tacche, il boss comincia il suo turno confuso, e se ne va una tacca."
+duel_text = "se finite il giro con 3 tacche, il boss comincia confuso e se ne va una."
 effect = 79
 radius = 0.55
 seconds = 3.0

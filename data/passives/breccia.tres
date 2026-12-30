@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Breccia"
-description = "Se colpisce una debolezza, la prossima mossa di un compagno su quel nemico vale come debole."
-duel_text = "se colpisce una debolezza, in quel giro la mossa dopo di un compagno vale come debole. Una volta."
+description = "Se colpisce una debolezza, lì anche la prossima mossa di un compagno vale come debole."
+duel_text = "se colpisce una debolezza, anche la mossa dopo vale come debole. Una volta a giro."
 effect = 82

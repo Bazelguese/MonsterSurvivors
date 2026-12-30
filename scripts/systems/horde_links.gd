@@ -722,6 +722,9 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	var scales: PackedFloat32Array = PackedFloat32Array()
 	var homes: Dictionary = {}  # dove sono arrivati i mostri che si spostano
 	_will_have_state.clear()
+	# Hot Air: i rimbalzi che arrivano quando la mossa dopo è già partita, e di chi sono.
+	var later: Array[Array] = []
+	var late_from: LinkShot = null
 	for place: int in moves.size():
 		var move: TechniqueData = moves[place]
 		var forecast: LaunchForecast = move.forecast if move.forecast != null else LaunchForecast.new()
@@ -741,19 +744,32 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, a, aims[place * 2 + 1], self, _terrified)
 		aimed = LaunchForecast.kept(move, from, aimed[0], aimed[1], map_shape, forecast.floats)
 		shot.point = LaunchForecast.aimed_point(aimed)
-		shot.landing = move.landing_seconds(from, aimed[0])
+		shot.landing = LaunchForecast.landing(move, from, aimed, self)
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
 		if shot.strikes:
-			var room: float = links_config.grace_seconds if shot.last else forecast.interval
+			var room: float = links_config.grace_seconds if shot.last else maxf(forecast.interval, shot.wait_seconds(links_config))
 			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_strike(big, from, points[0], points[1])
 			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
+			_rehearse_late(later, late_from)
+			later = []
+			if big.effect == TechniqueData.Effect.BALLOON:
+				# I rimbalzi dopo che la mossa si è chiusa: li prende lo stesso, ma legano soltanto.
+				var hops: Array[Array] = _balloon.path(big, points[0], points[1])
+				later = hops.slice(strikes.size())
+				if not hops.is_empty():
+					# Il mostro si ferma dove finiscono i rimbalzi: da lì parte la sua prossima mossa.
+					homes[forecast.monster] = hops[-1][2]
+				late_from = shot
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
 			for i: int in _strike_now.struck:
 				_will_have_state[i] = true
 		var broken: bool = not _went_wide(shot) and _settle_chain(shot)
-		reach.append(_strike_now.struck.size())
+		var many: Dictionary = _strike_now.struck.duplicate()
+		for hop: Array in later:
+			many[hop[0]] = Vector2i.ZERO
+		reach.append(many.size())
 		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
 		scales.append(scale)
 		# Perno tira da quando la mossa si chiude: chi non colpisce subito, le altre
@@ -821,6 +837,18 @@ func _rehearse_shove(i: int, step: Vector2, obstacles: MapShape) -> bool:
 	return true
 
 
+# I rimbalzi in ritardo di una mossa già chiusa: legano soltanto, come in _after_strike.
+func _rehearse_late(hops: Array[Array], shot: LinkShot) -> void:
+	if hops.is_empty():
+		return
+	var now: LinkShot = _strike_now.shot
+	_strike_now.shot = shot
+	for hop: Array in hops:
+		var i: int = hop[0]
+		_bind({i: Vector2i(_mark[i], _link[i])} as Dictionary[int, Vector2i], hop[2], false)
+	_strike_now.shot = now
+
+
 # Un colpo dell'anteprima: i conti di _after_strike, senza toccare i nemici.
 func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 	if not shot.hit:
@@ -868,7 +896,8 @@ func _would_bounce(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) 
 	var end: float = seconds
 	for hop: Array in _balloon.path(move, a, b):
 		if strikes.is_empty():
-			end = minf((hop[1] as float) + links_config.settle_seconds, seconds)
+			# Finché non arriva addosso a qualcuno la mossa resta aperta, anche se la prossima è partita.
+			end = maxf(minf((hop[1] as float) + links_config.settle_seconds, seconds), hop[1])
 		if hop[1] > end:
 			break
 		strikes.append([_one(hop[0]), hop[2]])

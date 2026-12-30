@@ -131,7 +131,7 @@ MOVES = {
         leaves_mark=False, leaves_element_state=False, effect="RALLY")),
     "crunch_time": ("Crunch Time", "earth", "closer", dict(
         damage_class=PHYSICAL, shape=NO_AIM, attack_range=9.0, radius=0.6, damage=24.0, cooldown=9.0, dash_speed=26.0, seeks_prey=True, prey_head_start=3,
-        leaves_element_state=False, gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.15, gauge_text="spende tutto l'odore", effect="DAMAGE")),
+        leaves_element_state=False, gauge_spend=ALL, gauge_per_unit=True, gauge_damage_bonus=0.15, gauge_text="spende i punti d'odore", effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -243,7 +243,7 @@ DUEL = {
                     [("CUT", dict(amount=0.33)), ("HEAL", dict(amount=0.08, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1, only_if=True, bonus=dict(when="LINE")))])),
     "follow_the_leader": (MEDIUM, PREPARE, "PLACE", "Tutti addosso: fino a fine giro i colpi dei compagni fanno il 25% in più, e l'odore cresce il doppio.",
                           "i compagni +{rally}% in questo giro; odore doppio", dict(), [], [("RALLY", dict(amount=0.25, count=1)), ("SHOVE", dict())]),
-    "crunch_time": (HEAVY, CLOSE, "ASSAULT", "Le mandibole di pietra si chiudono sul boss. Preparata, spende tutto l'odore: ogni tacca, più danno.",
+    "crunch_time": (HEAVY, CLOSE, "ASSAULT", "Le mandibole si chiudono sul boss. Preparata, spende l'odore: più danno a tacca.",
                     "", dict(damage=30.0, notch_spend=ALL, notch_damage=0.25, leaves_state=False), [], [],
                     (DEFLECTS, "Le mandibole afferrano la zampa al volo: −55%. +1 odore.", [("CUT", dict(amount=0.55))])),
 }

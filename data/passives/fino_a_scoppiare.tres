@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Fino a scoppiare"
-description = "Dallo stadio 2: se è già gonfio al massimo e si spaventa ancora, parte da solo un Hot Air gratis."
-duel_text = "a 5 tacche, se il boss ferisce ancora qualcuno parte da solo un Hot Air gratis. Una volta per turno."
+description = "Dallo stadio 2: se è già al massimo e si spaventa, parte da solo un Hot Air gratis."
+duel_text = "a 5 tacche, se il boss ferisce qualcuno parte un Hot Air gratis. Una volta per turno."
 effect = 78
 works_from_stage = 2
 move = ExtResource("move")
