@@ -266,7 +266,7 @@ MOVES = {
         shape=CIRCLE, attack_range=12.0, radius=3.0, damage=2.0, cooldown=12.0, duration=3.0, hangs=10, hangs_each=5, slow_fraction=0.5, slow_seconds=3.0,
         leaves_element_state=False, effect="PEARL_TOSS")),
     "come_full_circle": ("Come Full Circle", "air", "closer", dict(
-        shape=NO_AIM, radius=60.0, width=1.4, damage=7.0, cooldown=15.0, dash_speed=34.0, slam_seconds=1.0, slam_share=2.0,
+        shape=NO_AIM, radius=8.0, width=1.4, damage=7.0, cooldown=15.0, dash_speed=34.0, slam_seconds=1.0, slam_share=2.0,
         gauge_spend=ALL, gauge_text="un giro per carica", leaves_element_state=False, effect="CIRCUIT")),
 }
 

@@ -278,7 +278,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Hot Pursuit si vede a ogni morso, Bare Bones su chi riceve l'osso: li mostra il combattimento (slot -1 =
 	# la prova sul campo, che un combattimento non ce l'ha).
-	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES, TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM] and not ghost and slot >= 0:
+	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES, TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM, TechniqueData.Effect.CIRCUIT] and not ghost and slot >= 0:
 		return
 	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
 	# accendono i nemici scelti.

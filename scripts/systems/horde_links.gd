@@ -754,7 +754,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		_strike_now.shot = shot
 		if shot.strikes:
 			var room: float = links_config.grace_seconds if shot.last else maxf(forecast.interval, shot.wait_seconds(links_config))
-			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_strike(big, from, points[0], points[1])
+			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_circle(big, room) if big.effect == TechniqueData.Effect.CIRCUIT else _would_strike(big, from, points[0], points[1])
 			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
 			_rehearse_late(later, late_from)
@@ -914,6 +914,22 @@ func _would_bounce(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) 
 		if hop[1] > end:
 			break
 		strikes.append([_one(hop[0]), hop[2]])
+	return strikes
+
+
+# Come Full Circle: i tratti che la perla ha fatto quando la mossa si chiude, come sopra.
+func _would_circle(move: TechniqueData, seconds: float) -> Array[Array]:
+	var strikes: Array[Array] = []
+	var end: float = seconds
+	var found: bool = false
+	for stretch: Array in HordePearl.legs(move.circuit, move.dash_speed):
+		if stretch[0] > end:
+			break
+		var who: PackedInt32Array = _in_area(TechniqueData.Shape.LINE, stretch[1], stretch[2], move.width)
+		if not who.is_empty() and not found:
+			found = true
+			end = maxf(minf(float(stretch[0]) + links_config.settle_seconds, seconds), stretch[0])
+		strikes.append([who, (stretch[1] as Vector2).lerp(stretch[2], LaunchForecast.AIMED_SHARE)])
 	return strikes
 
 

@@ -31,6 +31,19 @@ var sprays: Array[Array] = []
 var drums: Array[Array] = []
 
 
+## Le perle: di chi → [chi ce l'ha (-1 = è a terra), da dove vola, dove va, a che punto del volo è (0-1), quanto è carica,
+## quanto al più]; manca finché è in mezzo ai nemici. Mentre fa il giro (Come Full Circle): di chi → dov'è. Per quanti
+## secondi piove ancora, di chi.
+var pearls: Dictionary[int, Array] = {}
+var pearl_runs: Dictionary[int, Vector2] = {}
+var rains: Dictionary[int, float] = {}
+## Appena successo: la perla in mezzo ai nemici [dove, quanto larga, per quanto]; la figura che si chiude [i suoi punti, per
+## quanto restano su]; la folata di chi l'ha presa al volo [dove, quanto larga].
+var pearl_tosses: Array[Array] = []
+var pearl_rings: Array[Array] = []
+var gusts: Array[Array] = []
+
+
 ## Aggiunge a list una cosa appena successa.
 static func note(list: Array[Array], what: Array) -> void:
 	list.append(what)

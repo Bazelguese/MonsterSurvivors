@@ -166,6 +166,9 @@ signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
 ## In over Your Head: la campana di monster si posa in at, larga radius (HordeBell).
 signal bell_wanted(monster: int, at: Vector2, radius: float)
 ## Turn the Tide di monster: l'onda larga radius attorno ad at (HordeTide).
+## Pearls Before Swine e Come Full Circle: la perla di monster cade in at, o fa il giro.
+signal pearl_tossed(monster: int, at: Vector2, radius: float, attack: AttackInfo)
+signal circuit_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
 signal tide_wanted(monster: int, at: Vector2, radius: float, attack: AttackInfo)
 ## Le righe di A Line in the Sand in campo adesso.
 signal sand_lines_changed(lines: Array[SandLine])
@@ -854,6 +857,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			bell_wanted.emit(monster, a, size)
 		TechniqueData.Effect.TIDE:
 			tide_wanted.emit(monster, a, size, attack)
+		TechniqueData.Effect.PEARL_TOSS:
+			pearl_tossed.emit(monster, a, size, attack)
+		TechniqueData.Effect.CIRCUIT:
+			circuit_wanted.emit(monster, technique, attack)
 		TechniqueData.Effect.SAND_LINE:
 			_draw_line(technique, origin, a, size, attack)
 		TechniqueData.Effect.BONES:

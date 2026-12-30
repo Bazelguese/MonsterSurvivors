@@ -85,6 +85,10 @@ static func _tides_and_castles(technique: TechniqueData) -> PackedStringArray:
 		parts.append("dove cade la fila di rimbalzi riparte, e quelli che aveva non si perdono")
 	elif technique.keeps_row:
 		parts.append("per aria non lo fa atterrare: la fila va avanti di altre %d teste" % technique.row_more)
+	if technique.hangs > 0:
+		parts.append("fino a %d nemici restano per aria %s s, in tondo; ogni %d presi la perla si carica" % [technique.hangs, _number(technique.duration), technique.hangs_each])
+	if technique.effect == TechniqueData.Effect.CIRCUIT:
+		parts.append("la perla passa da ogni mostro e torna: un giro, più uno per carica; poi chi sta dentro la figura va su e sbatte giù (danno x%s)" % _number(technique.slam_share))
 	return parts
 
 

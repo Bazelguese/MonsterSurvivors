@@ -208,6 +208,11 @@ signal row_moved(monster: int, at: Vector2, lift: float)
 signal row_hopped(monster: int, hops: int, at: Vector2, lift: float, mate: int)
 signal row_ended(monster: int, at: Vector2, radius: float)
 signal elite_blinded(elite: int)
+## La perla del serpente monster: ne ha presi count in mezzo ai nemici, dove, quanto largo e per quanto; dov'è mentre fa
+## il giro (INF = ha finito); la figura che si chiude, e chi c'è dentro resta su per seconds.
+signal pearl_caught(monster: int, count: int, at: Vector2, radius: float, seconds: float)
+signal pearl_moved(monster: int, at: Vector2)
+signal pearl_closed(monster: int, ring: PackedVector2Array, seconds: float)
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -663,6 +668,7 @@ var _ties: HordeTies  # i nemici legati dalla planaria
 var _pouch: HordePouch  # gli stati in gola alla fregata
 var _bell: HordeBell  # la campana del ragno palombaro
 var _tides: HordeTide  # la marea della megattera
+var _pearls: HordePearl  # la perla del serpente delle correnti
 var _hopper: HordeHopper  # i rimbalzi del ratto canguro
 var _castles: HordeCastle  # il castello del granchio, e le righe nella sabbia
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
@@ -1163,6 +1169,7 @@ func _ready() -> void:
 	_tides = HordeTide.new(self)
 	_castles = HordeCastle.new(self)
 	_hopper = HordeHopper.new(self)
+	_pearls = HordePearl.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1480,6 +1487,7 @@ func _process(delta: float) -> void:
 	_tides.advance(delta * _sim_speed)
 	_castles.advance(delta * _sim_speed)
 	_hopper.advance(delta * _sim_speed)
+	_pearls.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1962,6 +1970,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	_struck_before = _status[i]
 	if _frogs.asleep[i] == 1 and deals_damage:
 		_frogs.struck(i, attack)
+	if attack.can_react and not _riders.is_empty():
+		_riders.before(i, attack)
 	if attack.twist != null:
 		_mixed.before(i, attack)
 	if attack.topples_held or not _notes.stubborn.is_empty():
@@ -2646,6 +2656,23 @@ func on_row_lifted(monster: int) -> void:
 
 func on_blow_dodged(monster: int, elite: int) -> void:
 	_hopper.dodged(monster, elite)
+
+
+## Da collegare ai segnali del combattimento e della squadra sulla perla del serpente.
+func on_pearl_tossed(monster: int, at: Vector2, radius: float, attack: AttackInfo) -> void:
+	_pearls.toss(monster, at, radius, attack)
+
+
+func on_circuit_wanted(monster: int, technique: TechniqueData, attack: AttackInfo) -> void:
+	_pearls.circuit(monster, technique, attack)
+
+
+func on_gust_wanted(monster: int, at: Vector2, radius: float, push: float) -> void:
+	_pearls.gust(monster, at, radius, push)
+
+
+func on_rain_wanted(monster: int, element: TypeData, seconds: float) -> void:
+	_pearls.rain(monster, element, seconds)
 
 
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.

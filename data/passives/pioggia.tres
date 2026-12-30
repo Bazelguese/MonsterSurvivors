@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="PassiveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="element"]
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +11,4 @@ duel_text = "con 5 tacche, a fine giro il boss è bagnato."
 effect = 156
 seconds = 6.0
 duel_count = 5
+element = ExtResource("element")

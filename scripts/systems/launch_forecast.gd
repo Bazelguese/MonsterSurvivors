@@ -72,6 +72,8 @@ func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueD
 	copy.eye_at = move.eye_at
 	copy.prints = move.prints
 	copy.is_lit = move.is_lit
+	copy.circuit = move.circuit
+	copy.laps = move.laps
 	copy.second_cast = move.second_cast
 	copy.bounces = bounces if bounces > 0 else copy.bounces
 	copy.launch_growth = scale

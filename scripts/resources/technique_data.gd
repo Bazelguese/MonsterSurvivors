@@ -1496,6 +1496,9 @@ var spat: Array[TypeData] = []
 var is_lit: bool = false
 ## Se la marea di chi la usa sta salendo (megattera): la mette la Squadra al lancio.
 var tide_rises: bool = false
+## Come Full Circle: i punti del giro della perla, da chi la lancia (li tiene aggiornati la Squadra), e quanti giri fa.
+var circuit: PackedVector2Array = PackedVector2Array()
+var laps: int = 1
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
 var prints: Array[PrintMark] = []
 ## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).

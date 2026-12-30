@@ -25,6 +25,10 @@ var toward: Vector2 = Vector2.ZERO
 ## AROUND_ASH: i mucchietti di questo colpo, e quale ha preso ognuno.
 var piles: Array[HordeAsh.Pile] = []
 var burned: Dictionary[int, HordeAsh.Pile] = {}
+## Come Full Circle: il giro della perla, e quanto è largo. given = proprio questi nemici (i loro numeri).
+var ring: PackedVector2Array = PackedVector2Array()
+var ring_width: float = 0.0
+var given: Dictionary[int, bool] = {}
 ## AROUND_PRINTS: dove colpiscono i getti.
 var prints: Array[PrintMark] = []
 ## Chi sta in due getti prende questa parte in più per ognuno dopo il primo.
@@ -37,7 +41,7 @@ var _fullest: int = -1
 
 
 static func of(move: TechniqueData) -> HordePicks:
-	if move == null or move.effect != TechniqueData.Effect.SCATTER and move.effect != TechniqueData.Effect.BALLOON and move.hurl_range <= 0.0 and move.ties == 0:
+	if move == null or move.effect != TechniqueData.Effect.SCATTER and move.effect != TechniqueData.Effect.BALLOON and move.effect != TechniqueData.Effect.CIRCUIT and move.hurl_range <= 0.0 and move.ties == 0:
 		return null
 	var picks: HordePicks = HordePicks.new()
 	picks.kind = move.picks
@@ -51,6 +55,9 @@ static func of(move: TechniqueData) -> HordePicks:
 	picks.quill_bonus = move.quill_bonus
 	picks.quill_first = move.quill_first
 	picks.balloon = move if move.effect == TechniqueData.Effect.BALLOON else null
+	if move.effect == TechniqueData.Effect.CIRCUIT:
+		picks.ring = move.circuit
+		picks.ring_width = move.width
 	return picks
 
 
@@ -76,6 +83,13 @@ func widths() -> PackedFloat32Array:
 ## Chi prende adesso, col domatore in center.
 func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 	var out: Dictionary[int, bool] = {}
+	if not ring.is_empty():
+		return horde._pearls.caught(ring, ring_width)
+	if not given.is_empty():
+		for i: int in horde._count:
+			if horde._hp[i] > 0.0 and given.has(horde._uid[i]):
+				out[i] = true
+		return out
 	if ties > 0:
 		for i: int in horde._ties.chosen(center, reach, ties):
 			out[i] = true

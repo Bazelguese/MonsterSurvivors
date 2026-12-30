@@ -320,6 +320,8 @@ func _process(delta: float) -> void:
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
 		_ when technique.goes_to_eye() and a.distance_squared_to(_aimed_from(_chosen)) > 0.0001:
 			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
+		_ when technique.effect == TechniqueData.Effect.CIRCUIT:
+			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
 		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
 			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
@@ -774,7 +776,7 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
 	aim_owner_changed.emit(_owner_slots[_chosen] if _chosen != -1 else -1)
-	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON] or _techniques[_chosen].hurl_range > 0.0 or _techniques[_chosen].ties > 0) else null
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON, TechniqueData.Effect.CIRCUIT] or _techniques[_chosen].hurl_range > 0.0 or _techniques[_chosen].ties > 0) else null
 	if scattered != _scattered:
 		_scattered = scattered
 		aim_picks_changed.emit(scattered)
@@ -1048,6 +1050,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.BEARING:
 			for spot: Vector2 in _kids + PackedVector2Array([monster]):
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.CIRCUIT:
+			# La figura che la perla disegna.
+			for k: int in technique.circuit.size():
+				_draw_path(_ground_point(camera, technique.circuit[k]), _ground_point(camera, technique.circuit[(k + 1) % technique.circuit.size()]), tones)
 		elif technique.effect == TechniqueData.Effect.STORM:
 			for wind: PackedVector2Array in _winds:
 				_draw_path(_ground_point(camera, wind[0]), _ground_point(camera, wind[1]), tones)

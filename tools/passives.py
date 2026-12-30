@@ -489,7 +489,7 @@ PASSIVES = {
         "se cambi un mostro prende una tacca, invece di perderla.", {"radius": 4.0, "bonus": 3.0, "duel_count": 1}),
     "pioggia": ("Pioggia", "DOWNFALL",
         "A carica piena piove per 6 secondi: ogni nemico che vedi ha il segno d'Acqua. Poi riparte da zero.",
-        "con 5 tacche, a fine giro il boss è bagnato.", {"seconds": 6.0, "duel_count": 5}),
+        "con 5 tacche, a fine giro il boss è bagnato.", {"seconds": 6.0, "duel_count": 5, "element": "water"}),
 }
 
 # mostro: normale, normale, nascosta
