@@ -270,13 +270,23 @@ func _unhurried(shot: DuelShot, seconds: float) -> float:
 
 
 # Chi parte di corsa verso un'altra parte ci mette un po' di più, al massimo most secondi: se no nella
-# svolta correrebbe troppo.
+# svolta correrebbe troppo. Chi arriva già di corsa, col viaggio più lungo può anche correre di più: se nessuna
+# durata basta si tiene la più calma.
 func _calm_down(most: float) -> void:
-	if _knots.size() != 2 or _elapsed > 0.0:
+	if _knots.size() != 2 or _elapsed > 0.0 or _seconds <= 0.0:
 		return
-	while _seconds > 0.0 and _seconds * CALMER <= most and _peak(_knots) > _flow.fastest * DRIFTS:
-		_knots[1]["at"] *= CALMER
-		_seconds = _knots[1]["at"]
+	var calmest: float = _seconds
+	var least: float = _peak(_knots)
+	var long: float = _seconds
+	while least > _flow.fastest * DRIFTS and long * CALMER <= most:
+		long *= CALMER
+		_knots[1]["at"] = long
+		var peak: float = _peak(_knots)
+		if peak < least:
+			least = peak
+			calmest = long
+	_knots[1]["at"] = calmest
+	_seconds = calmest
 
 
 # Quanto correrà l'occhio nel punto in cui corre di più.
