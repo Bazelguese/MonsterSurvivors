@@ -129,7 +129,7 @@ planned_name = "A Line in the Sand"
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Sassotto"
-face_rect = Rect2(36, 66, 104, 110)
+face_rect = Rect2(42, 48, 108, 100)
 sprite = ExtResource("sprite_1")
 sprite_size = 1.1
 rig = "res://data/rig/granchio_1.tres"
@@ -141,7 +141,7 @@ body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource(
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
 display_name = "Carapietra"
-face_rect = Rect2(50, 54, 90, 100)
+face_rect = Rect2(42, 32, 98, 94)
 sprite = ExtResource("sprite_2")
 sprite_size = 1.9
 rig = "res://data/rig/granchio_2.tres"
@@ -162,7 +162,7 @@ planned_name = "Castles in the Air"
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Falcimonte"
-face_rect = Rect2(46, 118, 90, 84)
+face_rect = Rect2(42, 92, 88, 84)
 sprite = ExtResource("sprite_3")
 sprite_size = 2.7
 rig = "res://data/rig/granchio_3.tres"

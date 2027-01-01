@@ -1181,7 +1181,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono undici", found == 11, "%d" % found)
+	_check("le trappole sono dodici", found == 12, "%d" % found)
 
 
 # --- I colpi del boss volano ---

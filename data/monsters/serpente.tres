@@ -164,7 +164,7 @@ planned_name = "Come Full Circle"
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Ciclodrago"
-face_rect = Rect2(84, 0, 104, 88)
+face_rect = Rect2(74, 14, 100, 88)
 sprite = ExtResource("sprite_3")
 sprite_size = 2.8
 rig = "res://data/rig/serpente_3.tres"

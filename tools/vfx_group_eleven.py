@@ -1142,19 +1142,19 @@ class LineSnap(Hit):
     PREVIEW = "earth"
     SIZE = (270, 170)
     ORIGIN = (135, 142)
-    BITE = 0.16
-    SECONDS = 1.05
+    BITE = 0.26
+    SECONDS = 1.15
     FADE = 0.26
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
-        furrow(frame, -112, 112, 10, 13.0, alpha, 0.0, clamp01(t / 0.1))
-        if t > 0.1:
+        furrow(frame, -112, 112, 10, 13.0, alpha, 0.0, clamp01(t / 0.18))
+        if t > 0.2:
             order = sorted(range(9), key=lambda n: -abs(n - 4))
             for n in order:
                 off = (n - 4) / 4.0
                 late = 0.02 * abs(n - 4)
-                up = ease_out(clamp01((t - 0.1 - late) / 0.1)) * (1.0 - smooth((u - 0.5) / 0.3))
+                up = ease_out(clamp01((t - 0.2 - late) / 0.1)) * (1.0 - smooth((u - 0.5) / 0.3))
                 tall = (86 - 50 * abs(off) ** 1.3) * up * (1.0 + 0.06 * math.sin(t * 22 + n))
                 x = off * 96
                 bend = -off * tall * 0.34
@@ -1179,7 +1179,7 @@ class LineSnap(Hit):
         out = Emitter()
         for _ in range(40):
             x = r.range(-104, 104)
-            out.add(GRIT, (x, 6, r.range(-4, 6)), (r.range(-50, 50), r.range(90, 230), r.range(-50, 50)), r.range(0.4, 0.8), r.pick([2, 2, 3]), step=r.pick([4, 5, 6, 7]), delay=0.11 + 0.0006 * abs(x))
+            out.add(GRIT, (x, 6, r.range(-4, 6)), (r.range(-50, 50), r.range(90, 230), r.range(-50, 50)), r.range(0.4, 0.8), r.pick([2, 2, 3]), step=r.pick([4, 5, 6, 7]), delay=0.21 + 0.0006 * abs(x))
         return out
 
 
