@@ -150,6 +150,6 @@ def clips(r, bones, spots):
     # La panciata: lo schizzo parte da dove batte la pancia, e resta li' mentre lei rimbalza indietro.
     water.show(made["morde"], "splash", 0.45, 0.8, "0:-2 1.1:-2", "0:247 1.1:247", ".45:.5 .5:.8 .6:.96 .8:1.0", tall=".45:-.1 .54:.08 .64:0 .8:-.5")
     water.rest(made)
-    for title, pixels in (("cammina", 60.0), ("corre", 150.0), ("galoppa", 330.0)):
+    for title, pixels in (("cammina", 60.0), ("corre", 210.0), ("galoppa", 600.0)):
         made[title]["stride"] = pixels
     return made

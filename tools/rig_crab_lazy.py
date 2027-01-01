@@ -35,7 +35,7 @@ def clips(r, shell, hull, legs, bones):
     made["corre"] = gait(r, 0.42, (0.0, 0.5, 0.56, 0.06), 0.44, 34.0, (24.0, 13.0), curl=(-26.0, 20.0), y=lambda p: 1.0 + 5.0 * np.sin(2 * TAU * (p - 0.02)), x=wave(3.0, 0.2, 2, 3.0), roll=wave(4.6, 0.05, 1, 3.0),
                          **layers(c.eyes(wave(9.0, 0.3, 2, -14.0), wave(9.0, 0.5, 2, -16.0)), {"head": wave(2.0, 0.4, 2), "nip_near": wave(8.0, 0.7, 1, -6.0), "nip_far": wave(8.0, 0.2, 1, 6.0), "jaw_y": wave(1.5, 0.3, 2, -2.0)}))
     # Galoppa: a bracciate: butta avanti tutti e due i guantoni, si tira, e il corpo ci vola sopra di pancia; le zampette scalciano dietro.
-    made["galoppa"] = gait(r, 0.33, (0.06, 0.0, 0.6, 0.66), 0.24, 50.0, (26.0, 14.0), curl=(-34.0, 28.0), y="0:0 0.055:-3 0.132:8 0.198:14 0.264:6 0.33:0", x="0:-5 0.066:-2 0.154:8 0.242:3 0.33:-5", roll="0:7 0.066:4 0.143:-9 0.22:-4 0.286:6 0.33:7",
+    made["galoppa"] = gait(r, 0.33, (0.06, 0.0, 0.6, 0.66), 0.17, 54.0, (28.0, 16.0), curl=(-34.0, 28.0), y="0:0 0.055:-3 0.132:12 0.198:19 0.264:9 0.33:0", x="0:-5 0.066:-2 0.154:8 0.242:3 0.33:-5", roll="0:7 0.066:4 0.143:-9 0.22:-4 0.286:6 0.33:7",
                            **layers(c.eyes("0:-8 0.055:12 0.132:-26 0.22:-20 0.33:-8", "0:-6 0.066:12 0.143:-28 0.231:-22 0.33:-6"), {"head": "0:2 0.088:-3 0.22:2 0.33:2", "nip_near": "0:-3 0.11:-14 0.22:-10 0.33:-3", "nip_far": "0:3 0.11:14 0.22:10 0.33:3", "jaw_y": "0:-2 0.11:-5 0.22:-2 0.33:-2"}))
     # Colpisce: IL MARTELLO: si siede, alza i due pugni chiusi sopra la testa, gli occhi gia' in basso sul bersaglio... e li cala insieme, con dietro
     # tutto il guscio. TUM. I pugni restano li' un attimo, gli occhi rimbalzano, poi se li trascina indietro.
