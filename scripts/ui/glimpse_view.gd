@@ -26,7 +26,7 @@ const VIOLET: Color = Color(0.68, 0.4, 0.98)
 const PINK: Color = Color(0.96, 0.42, 0.74)
 
 ## Il segno: quanto è grande sopra un nemico alto uno.
-const SIGN_SIZE: float = 0.62
+const SIGN_SIZE: float = 0.76
 ## Fin dove si disegna il filo fra un segno e quello che lo tira, quando ci va da solo.
 const PULL_REACH: float = 3.2
 const CHEVRON_GAP: float = 0.8
@@ -44,6 +44,8 @@ const ARM_PIECES: int = 9
 const ARM_THICK: float = 0.3
 ## Le bocche che non tengono nessuno si vedono solo da qui in su.
 const HUNGRY_FROM: float = 0.5
+## Nel suo quadretto la bocca è più piccola, per far posto alla criniera.
+const MAW_ROOM: float = 1.28
 const NET_ARMS: int = 6
 const NET_RINGS: PackedFloat32Array = [0.4, 0.7, 1.0]
 ## La rete si stende in questa parte del suo tempo.
@@ -246,7 +248,7 @@ func _draw_tails() -> void:
 func _draw_hands() -> void:
 	for m: int in sights.hands:
 		if bodies.has(m):
-			_put(bodies[m][0], 0.0, (bodies[m][2] as float) + 0.16 + 0.03 * sin(_time * 2.6), 0.46 * Vector2.ONE, 0.07 * sin(_time * 2.0), Kind.HAND_PLUS if sights.hands[m] > 0 else Kind.HAND_MINUS, Color.WHITE, false, 0.3)
+			_put(bodies[m][0], 0.0, (bodies[m][2] as float) + 0.16 + 0.03 * sin(_time * 2.6), 0.56 * Vector2.ONE, 0.07 * sin(_time * 2.0), Kind.HAND_PLUS if sights.hands[m] > 0 else Kind.HAND_MINUS, Color.WHITE, false, 0.3)
 	for m: int in sights.fives:
 		if not bodies.has(m):
 			continue
@@ -337,7 +339,8 @@ func _put_arm(from: Vector3, to: Vector3, thick: float, bow: float, tip_from: fl
 
 
 # Una bocca rivolta da quella parte dello schermo, sempre con la luce in alto.
-func _put_maw(where: Vector3, way: Vector2, size: float, kind: int) -> void:
+func _put_maw(where: Vector3, way: Vector2, big: float, kind: int) -> void:
+	var size: float = big * MAW_ROOM
 	var angle: float = way.angle()
 	var flip: float = 1.0
 	if way.x < 0.0:
@@ -374,7 +377,7 @@ func _draw_mouths() -> void:
 				if kind == Kind.MAW:
 					kind = Kind.MAW_LICK
 			_put_maw(base + _facing.y * 0.1 * ask, way, 0.34 + 0.24 * ask, kind)
-		if sights.fourth_ready.get(m, false):
+		if sights.fourth_ready.get(m, false) and not sights.nets.any(func(net: Array) -> bool: return net[0] == m):
 			_put(bodies[m][0], 0.0, tall + 0.62 + 0.04 * sin(_time * 2.0), Vector2(0.5, 0.42), 0.0, Kind.TEETH, Color.WHITE, false, 0.28)
 
 
@@ -407,19 +410,21 @@ func _draw_nets() -> void:
 			for k: int in pieces:
 				var part: float = (k + 1.0) / pieces
 				var spot: Vector2 = from + way.rotated(angle + 0.05 * sin(_time * 3.0 + n * 1.7 + part * 5.0)) * reach * part
-				var thick: float = 0.44 * (1.1 - 0.55 * part)
+				var thick: float = 0.35 * (1.1 - 0.5 * part)
 				_put_flat((last + spot) * 0.5, last.direction_to(spot), Vector2(last.distance_to(spot) * 1.1, thick), Kind.ARM if part < 0.66 else Kind.ARM_THIN, 0.03 + 0.002 * n)
 				last = spot
 			_put_flat(last, way.rotated(angle), 0.62 * Vector2.ONE, Kind.CURL, 0.05)
 		for ring: float in NET_RINGS:
 			var radius: float = reach * ring
-			var parts: int = maxi(ceili(half * 2.0 * radius / 0.7), 4)
+			var parts: int = maxi(ceili(half * 2.0 * radius / 0.5), 10)
+			var last: Vector2 = from + way.rotated(-half) * radius
 			for k: int in parts:
-				var angle: float = lerpf(-half, half, (k + 0.5) / parts)
+				var share: float = (k + 1.0) / parts
 				# Fra un braccio e l'altro il filo rientra, teso come in una ragnatela.
-				var bay: float = absf(sin(PI * (k + 0.5) / parts * (NET_ARMS - 1.0)))
-				var spot: Vector2 = from + way.rotated(angle) * radius * (1.0 - 0.06 * bay)
-				_put_flat(spot, way.rotated(angle + PI * 0.5), Vector2(half * 2.0 * radius / parts * 1.06, (0.17 if ring >= 1.0 else 0.1) * beat), Kind.THREAD, 0.01, PINK * _dim(left), true)
+				var bay: float = absf(sin(PI * share * (NET_ARMS - 1.0)))
+				var spot: Vector2 = from + way.rotated(lerpf(-half, half, share)) * radius * (1.0 - 0.07 * bay)
+				_put_flat((last + spot) * 0.5, last.direction_to(spot), Vector2(last.distance_to(spot) * 1.12, (0.19 if ring >= 1.0 else 0.11) * beat), Kind.THREAD, 0.01, PINK * _dim(left), true)
+				last = spot
 		_put_count(net[0], net[1], net[6], net[7])
 
 
@@ -453,9 +458,9 @@ func _draw_bites() -> void:
 		var back: float = smoothstep(0.45, 1.0, gone)
 		var where: Vector3 = TerrainData.ground(terrain, big[2], 0.0) + _facing.y * (0.75 + 0.9 * back) + _facing.x * side * (0.28 * size + 1.1 * back) + _facing.z * 0.5
 		if bodies.has(big[0]):
-			_put_arm(_chest(big[0]), where + _facing.x * side * size * 0.34 + _facing.y * size * 0.06, ARM_THICK * 1.2, 1.1, 0.7)
+			_put_arm(_chest(big[0]), where + _facing.x * side * size * 0.3 + _facing.y * size * 0.1, ARM_THICK * 1.2, 1.1, 0.7)
 		_put_maw(where, Vector2(-side, -0.25 - 0.3 * (1.0 - back)), size * clampf((1.0 - gone) / 0.25, 0.0, 1.0), Kind.MAW_OPEN if gone < 0.12 else Kind.MAW)
-		_put_bite(big[2], 0.7, 0.7 * size, gone * 1.3)
+		_put_ring(big[2], size * (0.5 + 0.6 * gone), 0.12 * (1.0 - gone), PINK)
 
 
 func _put_bite(at: Vector2, up: float, size: float, gone: float) -> void:

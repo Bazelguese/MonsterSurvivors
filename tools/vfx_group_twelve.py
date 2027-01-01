@@ -172,9 +172,10 @@ def maw(frame, x, y, r, a, gape, alpha=1.0, horns=True):
         # Chiusa: un ghigno, due file di denti che s'incastrano.
         mouth = (u > -0.3) & (d <= 0.99)
         saw = 0.1 * (np.abs(((u * 3.4) % 1.0) * 2.0 - 1.0) * 2.0 - 1.0)
-        frame.fill(mouth & (np.abs(v) <= 0.27), 0, MAIN, alpha)
-        frame.fill(mouth & (np.abs(v) <= 0.19) & (u > -0.24), 7, GREY, alpha)
-        frame.fill(mouth & (np.abs(v - saw) <= max(0.035, 0.55 / r)), 0, MAIN, alpha)
+        thin = np.sqrt(np.clip((u + 0.3) / 0.7, 0.0, 1.0))
+        frame.fill(mouth & (np.abs(v) <= 0.27 * thin), 0, MAIN, alpha)
+        frame.fill(mouth & (np.abs(v) <= 0.2 * thin - 0.03), 7, GREY, alpha)
+        frame.fill(mouth & (np.abs(v - saw * thin) <= max(0.035, 0.55 / r)), 0, MAIN, alpha)
         return
     for lip in (-1, 1):
         edge = lip * 0.95 * gape
@@ -222,23 +223,23 @@ class StaticSlap(Effect):
         t = self.t
         u = t - self.BITE
         gone = clamp01((u - 0.16) / 0.16)
-        x, y, a = 1, -15, -1.15
+        x, y, a = 1, -12, -1.15
         # L'aria della manata: una virgola larga che arriva di lato.
         air = clamp01(t / 0.07)
         if u < 0.1:
-            gash(frame, -36, -34, 2, -12, 11, -7, air, clamp01((t - 0.05) / 0.09) * 0.96, 1.0, ((1.0, 3), (0.64, 5), (0.3, 7)))
+            gash(frame, -27, -27, 2, -10, 8, -5, air, clamp01((t - 0.05) / 0.09) * 0.96, 1.0, ((1.0, 3), (0.64, 5), (0.3, 7)))
         if u < 0.0:
             return
         jolt = math.exp(-u * 16)
-        size = 17.0 * (1.0 + 0.32 * jolt)
+        size = 10.5 * (1.0 + 0.36 * jolt)
         palm(frame, x, y, size, a, 1.0 + 0.4 * jolt, 1, 1.0 - gone, 2 if u < 0.05 else 0)
         # La scossa: due archi che saltano da un cuscinetto all'altro.
         beat = int(t * 30) // 2
         if 0.03 < u < 0.28:
             for n, (b, c) in enumerate(((-1.9, -0.9), (-0.5, 0.35))):
                 r = size * 1.22
-                lightning(frame, 31 + beat * 7 + n, x + math.cos(b) * r, y + math.sin(b) * r, x + math.cos(c) * r, y + math.sin(c) * r, 4.0, 4, 1.5, 1.0 - gone)
-        pop(frame, x, y, u, 17, 26.0, 0.07)
+                lightning(frame, 31 + beat * 7 + n, x + math.cos(b) * r, y + math.sin(b) * r, x + math.cos(c) * r, y + math.sin(c) * r, 2.6, 3, 1.2, 1.0 - gone)
+        pop(frame, x, y, u, 12, 18.0, 0.07)
 
 
 class StaticSlap3D:
@@ -269,33 +270,33 @@ class HighFive(Effect):
     def draw(self, frame):
         t = self.t
         u = t - self.CLAP
-        y = -44
+        y = -33
         go = clamp01(t / self.CLAP) ** 1.8
         gone = clamp01((u - 0.26) / 0.2)
-        back = 9 * ease_out(clamp01((u - 0.05) / 0.2)) if u > 0 else 0.0
+        back = 6 * ease_out(clamp01((u - 0.05) / 0.2)) if u > 0 else 0.0
         jolt = math.exp(-u * 14) if u > 0 else 0.0
-        far = 34 * (1.0 - go) + 9.5 + back - 2.5 * jolt
+        far = 26 * (1.0 - go) + 6.5 + back - 1.6 * jolt
         # La stella sta dietro alle mani.
         if u > 0.0:
             k = clamp01(u / 0.2)
-            sunburst(frame, 0, y - 3, 34 * (0.6 + 0.4 * ease_out(k)) * (1.0 - 0.4 * k), 12, 0.26, 1.0 - clamp01((k - 0.5) / 0.5), 0.5, ((1.0, 3), (0.78, 6), (0.5, 7)))
+            sunburst(frame, 0, y - 2, 25 * (0.6 + 0.4 * ease_out(k)) * (1.0 - 0.4 * k), 12, 0.26, 1.0 - clamp01((k - 0.5) / 0.5), 0.5, ((1.0, 3), (0.78, 6), (0.5, 7)))
         for side in (-1, 1):
             tilt = 0.34 + 0.36 * (1.0 - go)
-            palm(frame, side * far, y, 19.0 * (1.0 + 0.12 * jolt), -math.pi / 2 - side * (tilt - 0.62), 0.55 + 0.45 * min(1.0, go + jolt), -side, 1.0 - gone, 2 if 0 < u < 0.06 else 0, side)
+            palm(frame, side * far, y, 12.5 * (1.0 + 0.16 * jolt), -math.pi / 2 - side * (tilt - 0.62), 0.55 + 0.45 * min(1.0, go + jolt), -side, 1.0 - gone, 2 if 0 < u < 0.06 else 0, side)
             if u < 0.0:
-                for off in (-9, 3):
-                    capsule(frame, side * (far + 20), y + off + 6, side * (far + 31), y + off + 11, 1.1, 6)
+                for off in (-6, 2):
+                    capsule(frame, side * (far + 14), y + off + 5, side * (far + 22), y + off + 8, 0.9, 6)
         if u > 0.02:
             # La scossa che scende fino ai piedi, da una parte e dall'altra.
             drop = clamp01((u - 0.02) / 0.1)
             beat = int(t * 30) // 2
             fade = 1.0 - clamp01((u - 0.2) / 0.16)
             for side in (-1, 1):
-                lightning(frame, 71 + beat * 3 + side, side * 5, y + 15, side * 15, y + 15 + 27 * drop, 5.5, 5, 1.8, fade)
+                lightning(frame, 71 + beat * 3 + side, side * 4, y + 9, side * 11, y + 9 + 23 * drop, 4.0, 5, 1.4, fade)
             if drop >= 1.0:
                 r = clamp01((u - 0.12) / 0.2)
-                frame.ring(0, 0, 10 + 15 * ease_out(r), 3.0 * (1.0 - r) + 0.6, 6, MAIN, 1.0 - r ** 2)
-        pop(frame, 0, y - 3, u, 26, 46.0, 0.09)
+                frame.ring(0, 0, 9 + 11 * ease_out(r), 2.4 * (1.0 - r) + 0.6, 6, MAIN, 1.0 - r ** 2)
+        pop(frame, 0, y - 2, u, 19, 34.0, 0.09)
 
 
 class HighFive3D:
@@ -309,7 +310,7 @@ class HighFive3D:
     @staticmethod
     def particles():
         out = Emitter()
-        burst(out, Rng(12011), SPARK, 20, 46, (70, 190), (0.2, 0.42), delay=HighFive.CLAP, step=7)
+        burst(out, Rng(12011), SPARK, 16, 34, (70, 190), (0.2, 0.42), delay=HighFive.CLAP, step=7)
         return out
 
 
@@ -325,18 +326,18 @@ class OppositesAttract(Effect):
 
     def draw(self, frame):
         t = self.t
-        y = -16
+        y = -11
         for late in (0.0, 0.07, 0.14):
             k = clamp01((t - late) / 0.18)
             if 0.0 < k < 1.0:
-                drawn_in(frame, 0, y, 31 - 22 * k ** 1.5, 17 - 9 * k, 2.3 - 0.7 * (1.0 - k), 0.5 + 0.5 * min(k * 3, 1.0))
+                drawn_in(frame, 0, y, 19 - 12 * k ** 1.5, 11 - 5 * k, 1.7 - 0.5 * (1.0 - k), 0.5 + 0.5 * min(k * 3, 1.0))
         u = t - self.PULL
         if u > 0.0:
-            k = clamp01(u / 0.16)
-            # La luce che si stacca da terra con lui.
-            for n, high in ((-1, 9), (0, 15), (1, 9)):
-                capsule(frame, n * 7, -3 - 12 * k, n * 7, -3 - 12 * k - high * (1.0 - k), 1.8 * (1.0 - k) + 0.4, 7, MAIN, 1.0 - k ** 2)
-        pop(frame, 0, y, u, 15, 24.0, 0.08)
+            # Uno strappo solo, di lato: qualcosa l'ha preso.
+            k = clamp01(u / 0.14)
+            for side in (-1, 1):
+                capsule(frame, side * (3 + 12 * k), y, side * (8 + 10 * k), y, 1.3 * (1.0 - k) + 0.3, 7, MAIN, 1.0 - k ** 2)
+        pop(frame, 0, y, u, 8, 14.0, 0.06)
 
 
 class OppositesAttract3D:
@@ -467,14 +468,14 @@ class WithOpenArms3D:
     GROUND = None
     BODY = "with_open_arms3d_body"
     BEHIND = True
-    SPOTS = [(0.0, 0.0, 0.7, 0.0, 0.0)]
+    SPOTS = [(0.0, 0.0, 0.5, 0.0, 0.0)]
     FLIER = "with_open_arms3d_one"
     FLIER_DRAG = 4.2
     FLIER_SHADOW = 7.0
 
     @staticmethod
     def fliers():
-        return fan(Rng(12111), WithOpenArms.RADIUS * PPU, 108.0, 5, 0.34, WithOpenArms3D.FLIER_DRAG, (11, 14), far=(0.92, 0.96), size=(0.8, 0.9))
+        return fan(Rng(12111), WithOpenArms.RADIUS * PPU, 108.0, 5, 0.34, WithOpenArms3D.FLIER_DRAG, (11, 14), far=(0.92, 0.96), size=(0.26, 0.32))
 
     @staticmethod
     def particles():
@@ -505,16 +506,16 @@ class BiteOff(Effect):
         leave = ease_out(clamp01((u - 0.2) / 0.16))
         gone = clamp01((u - 0.28) / 0.14)
         shake = 2.2 * math.sin(u * 75) * (1.0 - clamp01(u / 0.18)) if u > 0 else 0.0
-        x = -50 + 41 * go - 30 * leave + shake
-        y = -58 + 40 * go - 26 * leave
-        line = [(-72 + (x + 72) * w, -40 - 26 * math.sin(math.pi * w * 0.9) * (1.0 - 0.4 * go) + (y + 40) * w) for w in np.linspace(0.0, 1.0, 16)]
-        arm(frame, line, 6.0, 1.0 - gone, 4, 0.3, 0)
-        maw(frame, x, y, 16.0, 0.62 - 0.34 * shut, max(1.0 - shut, 0.3 * math.sin(math.pi * leave)), 1.0 - gone)
+        x = -28 + 26 * go - 17 * leave + shake
+        y = -34 + 24 * go - 15 * leave
+        line = [(-42 + (x + 42) * w, -25 - 14 * math.sin(math.pi * w * 0.9) * (1.0 - 0.4 * go) + (y + 25) * w) for w in np.linspace(0.0, 1.0, 16)]
+        arm(frame, line, 3.2, 1.0 - gone, 4, 0.3, 0)
+        maw(frame, x, y, 7.6, 0.62 - 0.34 * shut, max(1.0 - shut, 0.3 * math.sin(math.pi * leave)), 1.0 - gone)
         if u > 0.0:
-            nip(frame, 4, -15, 15 - 3 * clamp01(u / 0.1), u, 1.0 - clamp01((u - 0.2) / 0.14))
+            nip(frame, 4, -10, 8.5 - 2.0 * clamp01(u / 0.1), u, 1.0 - clamp01((u - 0.2) / 0.14))
             k = clamp01(u / 0.2)
-            oval(frame, 4, -15, 12 + 15 * ease_out(k), 10 + 12 * ease_out(k), 3.2 * (1.0 - k) + 0.5, 6, MAIN, 1.0 - k)
-        pop(frame, 4, -15, u, 20, 34.0, 0.09)
+            oval(frame, 4, -10, 7 + 8 * ease_out(k), 6 + 6 * ease_out(k), 1.8 * (1.0 - k) + 0.5, 6, MAIN, 1.0 - k)
+        pop(frame, 4, -10, u, 11, 18.0, 0.08)
 
 
 class BiteOff3D:
@@ -539,63 +540,63 @@ class HighFiveHit(Hit):
     """High Five: due palmi grandi quanto il suo petto gli battono davanti alla faccia, uno col più e uno col meno; lo schiocco lo fa voltare e la scossa gli corre giù."""
 
     PREVIEW = "lightning"
-    SIZE = (290, 200)
-    ORIGIN = (145, 168)
+    SIZE = (220, 150)
+    ORIGIN = (110, 126)
     BITE = 0.16
     SECONDS = 1.05
     FADE = 0.24
-    SPOT = (0.0, -74.0)
+    SPOT = (0.0, -50.0)
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
         x, y = self.SPOT
         go = clamp01(t / self.BITE) ** 1.9
         jolt = math.exp(-u * 12) if u > 0 else 0.0
-        back = 26 * ease_out(clamp01((u - 0.08) / 0.24)) if u > 0 else 0.0
-        far = 96 * (1.0 - go) + 23 + back - 6 * jolt
+        back = 19 * ease_out(clamp01((u - 0.08) / 0.24)) if u > 0 else 0.0
+        far = 70 * (1.0 - go) + 16 + back - 4 * jolt
         if u > 0.0:
             k = clamp01(u / 0.26)
-            sunburst(frame, x, y - 6, 92 * (0.55 + 0.45 * ease_out(k)) * (1.0 - 0.45 * k), 14, 0.2, alpha * (1.0 - clamp01((k - 0.45) / 0.55)), 0.5, ((1.0, 2), (0.84, 4), (0.62, 6), (0.38, 7)))
+            sunburst(frame, x, y - 4, 64 * (0.55 + 0.45 * ease_out(k)) * (1.0 - 0.45 * k), 14, 0.2, alpha * (1.0 - clamp01((k - 0.45) / 0.55)), 0.5, ((1.0, 2), (0.84, 4), (0.62, 6), (0.38, 7)))
             for late in (0.0, 0.09):
                 k = clamp01((u - late) / 0.3)
                 if 0.0 < k < 1.0:
-                    oval(frame, x, y - 6, 26 + 62 * ease_out(k), 24 + 52 * ease_out(k), 6.0 * (1.0 - k) + 0.8, 6, MAIN, alpha * (1.0 - k))
+                    oval(frame, x, y - 4, 18 + 44 * ease_out(k), 17 + 36 * ease_out(k), 4.4 * (1.0 - k) + 0.8, 6, MAIN, alpha * (1.0 - k))
         beat = int(t * 30) // 2
         if u > 0.05:
             drop = clamp01((u - 0.05) / 0.14)
             for n, side in enumerate((-1, 1)):
-                lightning(frame, 211 + beat * 5 + n, x + side * 12, y + 30, x + side * 30, y + 30 + 40 * drop, 12.0, 6, 3.4, alpha * (1.0 - clamp01((u - 0.42) / 0.2)))
+                lightning(frame, 211 + beat * 5 + n, x + side * 8, y + 20, x + side * 21, y + 20 + 28 * drop, 8.0, 5, 2.5, alpha * (1.0 - clamp01((u - 0.42) / 0.2)))
         for side in (-1, 1):
             tilt = 0.3 + 0.45 * (1.0 - go)
-            palm(frame, x + side * far, y, 45.0 * (1.0 + 0.1 * jolt), -math.pi / 2 - side * (tilt - 0.58), 0.5 + 0.5 * min(1.0, go + jolt), -side, alpha, 2 if 0 < u < 0.07 else 0, side)
+            palm(frame, x + side * far, y, 31.0 * (1.0 + 0.1 * jolt), -math.pi / 2 - side * (tilt - 0.58), 0.5 + 0.5 * min(1.0, go + jolt), -side, alpha, 2 if 0 < u < 0.07 else 0, side)
             if u < 0.0:
-                for off in (-24, 0, 24):
-                    capsule(frame, x + side * (far + 50), y + off + 12, x + side * (far + 82), y + off + 22, 2.4, 6)
+                for off in (-16, 0, 16):
+                    capsule(frame, x + side * (far + 34), y + off + 8, x + side * (far + 56), y + off + 15, 1.8, 6)
         if 0.16 < u < 0.7:
             # Fra i due palmi resta l'arco.
             for n in range(2):
-                lightning(frame, 251 + beat * 3 + n * 17, x - far + 24, y - 6 + 14 * n, x + far - 24, y - 6 + 14 * n, 13.0, 7, 2.8, alpha * (1.0 - clamp01((u - 0.5) / 0.2)))
-        pop(frame, x, y - 6, u, 44, 84.0, 0.11)
+                lightning(frame, 251 + beat * 3 + n * 17, x - far + 15, y - 5 + 10 * n, x + far - 15, y - 5 + 10 * n, 8.0, 6, 2.2, alpha * (1.0 - clamp01((u - 0.5) / 0.2)))
+        pop(frame, x, y - 4, u, 31, 60.0, 0.11)
 
     @staticmethod
     def particles():
-        return join(spray(12201, 30, 0, 78, (70, 210), (20, 160), HighFiveHit.BITE, life=(0.25, 0.5), size=(1, 2)),
-                    spray(12202, 12, 0, 40, (30, 90), (10, 80), HighFiveHit.BITE + 0.16, life=(0.2, 0.4)))
+        return join(spray(12201, 26, 0, 54, (70, 210), (20, 160), HighFiveHit.BITE, life=(0.25, 0.5), size=(1, 2)),
+                    spray(12202, 12, 0, 28, (30, 90), (10, 80), HighFiveHit.BITE + 0.16, life=(0.2, 0.4)))
 
 
 class OppositesAttractHit(Hit):
     """Opposites Attract: i più da una parte e i meno dall'altra gli volano addosso e gli restano attaccati; fra l'uno e l'altro salta l'arco, e l'ultimo paio, grande quanto il suo petto, si chiude come due palmi."""
 
     PREVIEW = "lightning"
-    SIZE = (300, 200)
-    ORIGIN = (150, 168)
+    SIZE = (230, 160)
+    ORIGIN = (115, 134)
     BITE = 0.14
     SECONDS = 1.4
     FADE = 0.26
     BEATS = (0.15, 0.3, 0.45, 0.66)
     # Dove si attaccano, che segno è, quanto è grande.
-    SPOTS = ((-20, -92, 1, 17.0), (22, -72, -1, 17.0), (-24, -44, 1, 18.0), (20, -28, -1, 18.0))
-    LAST = (0.0, -60.0)
+    SPOTS = ((-17, -66, 1, 12.5), (18, -52, -1, 12.5), (-19, -34, 1, 13.0), (16, -20, -1, 13.0))
+    LAST = (0.0, -44.0)
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
@@ -608,19 +609,19 @@ class OppositesAttractHit(Hit):
             if v < -self.BITE or burnt >= 1.0:
                 continue
             go = clamp01((v + self.BITE) / self.BITE) ** 1.7
-            px = x - sign * 130 * (1.0 - go)
-            py = y - 20 * math.sin(math.pi * go) - 10 * (1.0 - go)
+            px = x - sign * 94 * (1.0 - go)
+            py = y - 14 * math.sin(math.pi * go) - 7 * (1.0 - go)
             if v < 0.0:
                 for off in (-0.5, 0.5):
-                    capsule(frame, px - sign * r * 1.5, py + off * r, px - sign * r * 3.3, py + off * r * 1.3, 2.3, 6 if sign > 0 else 5, MAIN if sign > 0 else GREY)
+                    capsule(frame, px - sign * r * 1.5, py + off * r, px - sign * r * 3.3, py + off * r * 1.3, 1.7, 6 if sign > 0 else 5, MAIN if sign > 0 else GREY)
             shake = 2.0 * math.sin(v * 70) * (1.0 - clamp01(v / 0.2)) if v > 0 else 0.0
             charge(frame, px + shake, py, r * (1.0 + 0.22 * math.exp(-v * 16) if v > 0 else 1.0), sign, 0.5 * (1.0 - go), alpha * (1.0 - burnt))
             if v > 0.0:
                 landed.append((x, y, sign))
-                pop(frame, x, y, v, 27, 48.0, 0.1)
+                pop(frame, x, y, v, 20, 36.0, 0.1)
         for n, (one, two) in enumerate(zip(landed, landed[1:])):
             if burnt < 1.0:
-                lightning(frame, 311 + beat * 7 + n * 3, one[0], one[1], two[0], two[1], 11.0, 6, 3.0, alpha * (1.0 - burnt))
+                lightning(frame, 311 + beat * 7 + n * 3, one[0], one[1], two[0], two[1], 8.0, 5, 2.3, alpha * (1.0 - burnt))
         # L'ultimo paio: grandi, da fuori, tutti e due insieme.
         if end > -self.BITE - 0.04:
             x, y = self.LAST
@@ -628,23 +629,23 @@ class OppositesAttractHit(Hit):
             shut = clamp01((end - 0.1) / 0.14)
             if end > 0.0:
                 k = clamp01(end / 0.3)
-                sunburst(frame, x, y, 104 * (0.5 + 0.5 * ease_out(k)) * (1.0 - 0.35 * k), 13, 0.1, alpha * (1.0 - clamp01((k - 0.5) / 0.5)), 0.52, ((1.0, 2), (0.84, 4), (0.62, 6), (0.38, 7)))
+                sunburst(frame, x, y, 72 * (0.5 + 0.5 * ease_out(k)) * (1.0 - 0.35 * k), 13, 0.1, alpha * (1.0 - clamp01((k - 0.5) / 0.5)), 0.52, ((1.0, 2), (0.84, 4), (0.62, 6), (0.38, 7)))
             if shut < 1.0:
                 # Fra i due poli, da quando si vedono: le linee che li tirano uno contro l'altro.
-                field(frame, x, y, 128 * (1.0 - go) + 31, 30 + 34 * go, alpha * (1.0 - shut), 2.6)
+                field(frame, x, y, 92 * (1.0 - go) + 23, 21 + 25 * go, alpha * (1.0 - shut), 2.0)
             for sign in (1, -1):
-                far = 128 * (1.0 - go) + 31 * (1.0 - 0.35 * shut)
-                charge(frame, x - sign * far, y, 33.0 * (1.0 - 0.9 * shut), sign, 0.0, alpha * (1.0 - clamp01((shut - 0.5) / 0.5)))
+                far = 92 * (1.0 - go) + 23 * (1.0 - 0.35 * shut)
+                charge(frame, x - sign * far, y, 24.0 * (1.0 - 0.9 * shut), sign, 0.0, alpha * (1.0 - clamp01((shut - 0.5) / 0.5)))
                 if end < 0.0:
-                    for off in (-20, 0, 20):
-                        capsule(frame, x - sign * (far + 42), y + off, x - sign * (far + 78), y + off * 1.2, 2.8, 6 if sign > 0 else 5, MAIN if sign > 0 else GREY)
-            pop(frame, x, y, end, 50, 92.0, 0.12)
+                    for off in (-14, 0, 14):
+                        capsule(frame, x - sign * (far + 30), y + off, x - sign * (far + 54), y + off * 1.2, 2.0, 6 if sign > 0 else 5, MAIN if sign > 0 else GREY)
+            pop(frame, x, y, end, 36, 68.0, 0.12)
 
     @staticmethod
     def particles():
         beats = (0.0,) + OppositesAttractHit.BEATS
         return join(*[spray(12211 + n, 12, x, -y, (40, 130), (10, 110), OppositesAttractHit.BITE + beats[n], life=(0.2, 0.42), size=(1, 2)) for n, (x, y, _sign, _r) in enumerate(OppositesAttractHit.SPOTS)],
-                    spray(12219, 34, 0, 60, (80, 230), (20, 170), OppositesAttractHit.BITE + beats[4], life=(0.25, 0.55), size=(1, 2)))
+                    spray(12219, 30, 0, 44, (80, 230), (20, 170), OppositesAttractHit.BITE + beats[4], life=(0.25, 0.55), size=(1, 2)))
 
 
 # ---------------------------------------------------------------------------
@@ -655,14 +656,14 @@ class WithOpenArmsHit(Hit):
     """With Open Arms: sei braccia lunghe gli si aprono attorno come petali, si chiudono davanti al petto una sopra l'altra e stringono due volte; le punte gli si arricciano addosso."""
 
     PREVIEW = "corruption"
-    SIZE = (290, 210)
-    ORIGIN = (145, 176)
+    SIZE = (220, 160)
+    ORIGIN = (110, 136)
     BITE = 0.24
     SECONDS = 1.5
     FADE = 0.3
     BEATS = (0.3, 0.62)
     # Da che parte, da dove spuntano da terra, a che altezza stringono: le ultime stanno davanti.
-    ARMS = ((-1, 104, -92), (1, 108, -84), (-1, 84, -64), (1, 88, -56), (-1, 62, -38), (1, 66, -30))
+    ARMS = ((-1, 68, -58), (1, 71, -52), (-1, 55, -41), (1, 58, -35), (-1, 41, -25), (1, 44, -19))
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
@@ -676,9 +677,9 @@ class WithOpenArmsHit(Hit):
         for n, (side, far, ty) in enumerate(self.ARMS):
             # Spuntano da terra ai suoi lati. Aperte: larghe e alte; chiuse: gli passano davanti, curve come costole, e la punta si arriccia dall'altra parte.
             root = (side * far, 6)
-            wave = 3.0 * math.sin(t * 7 + n)
-            bend = (side * (far + 16 + 26 * shut - 6 * squeeze), (ty * 1.1 - 10) * (1.0 - 0.25 * (1.0 - shut)) - 22 * shut + wave)
-            tip = (side * ((far * 0.45 + 76) * (1.0 - shut) - (20 - 5 * squeeze) * shut), (ty - 62) * (1.0 - shut) + (ty + 12 + 3 * squeeze) * shut)
+            wave = 2.0 * math.sin(t * 7 + n)
+            bend = (side * (far + 10 + 16 * shut - 5 * squeeze), (ty * 1.1 - 7) * (1.0 - 0.25 * (1.0 - shut)) - 14 * shut + wave)
+            tip = (side * ((far * 0.45 + 50) * (1.0 - shut) - (15 - 4 * squeeze) * shut), (ty - 42) * (1.0 - shut) + (ty + 8 + 2 * squeeze) * shut)
             points = []
             for w in np.linspace(0.0, 1.0, 24):
                 q = w * (0.3 + 0.7 * out)
@@ -687,31 +688,31 @@ class WithOpenArmsHit(Hit):
             a = math.atan2(qy - py, qx - px)
             # Il ricciolo in fondo: stretto quando arriva, poi si apre e si richiude stringendo; da fuori gira in fuori, da chiuso in su.
             roll = side * (9.0 - 3.0 * out + 1.5 * shut + 1.2 * squeeze)
-            arm(frame, points + spiral(qx, qy, a, 54, roll, 24, 1.3)[1:], 11.0 + 1.8 * squeeze, alpha, 7, 0.34, 5, side)
-        pop(frame, 0, -60, u, 40, 74.0, 0.11)
+            arm(frame, points + spiral(qx, qy, a, 36, roll, 24, 1.3)[1:], 7.4 + 1.3 * squeeze, alpha, 7, 0.34, 5, side)
+        pop(frame, 0, -40, u, 29, 54.0, 0.11)
         for late in self.BEATS:
             v = u - late
             if 0.0 < v < 0.28:
                 k = v / 0.28
-                oval(frame, 0, -58, 50 + 42 * ease_out(k), 44 + 36 * ease_out(k), 6.0 * (1.0 - k) + 0.8, 6, MAIN, alpha * (1.0 - k))
+                oval(frame, 0, -40, 34 + 28 * ease_out(k), 30 + 24 * ease_out(k), 4.2 * (1.0 - k) + 0.8, 6, MAIN, alpha * (1.0 - k))
 
     @staticmethod
     def particles():
-        return join(*[spray(12221 + n, 16, 0, 60, (50, 150), (10, 120), WithOpenArmsHit.BITE + late, kind=GRIT, steps=(4, 5, 7), life=(0.3, 0.6), size=(2, 2, 3)) for n, late in enumerate((0.0,) + WithOpenArmsHit.BEATS)])
+        return join(*[spray(12221 + n, 16, 0, 42, (50, 150), (10, 120), WithOpenArmsHit.BITE + late, kind=GRIT, steps=(4, 5, 7), life=(0.3, 0.6), size=(2, 2, 3)) for n, late in enumerate((0.0,) + WithOpenArmsHit.BEATS)])
 
 
 class BiteOffHit(Hit):
     """Bite Off More Than You Can Chew: tre bocche in fondo alle loro braccia lo mordono una dopo l'altra, spalla, fianco e poi da sopra, con l'ultima larga quanto lui che gli si chiude addosso."""
 
     PREVIEW = "corruption"
-    SIZE = (290, 240)
-    ORIGIN = (145, 200)
+    SIZE = (220, 190)
+    ORIGIN = (110, 160)
     BITE = 0.16
     SECONDS = 1.4
     FADE = 0.26
     BEATS = (0.26, 0.56)
     # Dove morde, da dove arriva, quanto è grande, da che parte guarda.
-    MAWS = ((-20, -92, (-150, -150), 25.0, 0.5), (24, -46, (150, -70), 33.0, math.pi - 0.1), (2, -84, (-30, -215), 54.0, 1.38))
+    MAWS = ((-13, -58, (-112, -96), 15.0, 0.5), (15, -30, (112, -48), 20.0, math.pi - 0.1), (2, -50, (-26, -160), 30.0, 1.38))
 
     def draw(self, frame):
         t, u, alpha = self.t, self.after(), self.shown()
@@ -721,21 +722,23 @@ class BiteOffHit(Hit):
                 continue
             go = clamp01((v + self.BITE) / (self.BITE - 0.02)) ** 1.5
             shut = clamp01((v + 0.05) / 0.055) ** 2
-            tug = 7 * math.sin(math.pi * clamp01((v - 0.12) / 0.16)) if v > 0 else 0.0
+            tug = (5 * math.sin(math.pi * clamp01((v - 0.12) / 0.16)) if n < 2 else 26 * ease_out(clamp01((v - 0.24) / 0.2))) if v > 0 else 0.0
             shake = (2.0 + n) * math.sin(v * 66) * (1.0 - clamp01(v / 0.2)) if v > 0 else 0.0
             ca, sa = math.cos(look), math.sin(look)
             # La testa sta fuori, i denti dentro.
             hx, hy = mx - ca * r * 0.62, my - sa * r * 0.62
             x = root[0] * 0.72 + (hx - root[0] * 0.72) * go - ca * tug + shake
             y = root[1] * 0.86 + (hy - root[1] * 0.86) * go - sa * tug
-            sag = 26 if n < 2 else 12
+            sag = 18 if n < 2 else 9
             line = [(root[0] + (x - root[0]) * w, root[1] + (y - root[1]) * w - sag * math.sin(math.pi * w) + 3 * math.sin(t * 9 + w * 5)) for w in np.linspace(0.0, 1.0, 20)]
-            arm(frame, line, r * 0.4, alpha, 5, 0.26, 0)
-            maw(frame, x, y, r, look, max(1.0 - shut, 0.22 * math.sin(math.pi * clamp01((v - 0.12) / 0.14)) if n < 2 else 0.0), alpha)
+            # Le prime due se ne vanno prima che l'ultima abbia finito: si deve vedere lui.
+            seen = alpha * (1.0 - clamp01((v - 0.4) / 0.14)) if n < 2 else alpha
+            arm(frame, line, r * 0.4, seen, 5, 0.26, 0)
+            maw(frame, x, y, r, look, max(1.0 - shut, 0.22 * math.sin(math.pi * clamp01((v - 0.12) / 0.14)) if n < 2 else 0.0), seen)
             if v > 0.0:
                 k = clamp01(v / 0.24)
                 oval(frame, mx, my, r * (0.7 + 1.1 * ease_out(k)), r * (0.62 + 0.95 * ease_out(k)), 5.4 * (1.0 - k) + 0.7, 6, MAIN, alpha * (1.0 - k))
-            pop(frame, mx, my, v, 26 + 9 * n, 50.0 + 16 * n, 0.11)
+            pop(frame, mx, my, v, 18 + 7 * n, 36.0 + 12 * n, 0.11)
 
     @staticmethod
     def particles():

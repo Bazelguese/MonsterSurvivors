@@ -158,7 +158,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 201", moves.size() == 201, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 213", moves.size() == 213, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		# Una mossa che dice da sé la sua coreografia vince sul gesto; una firma senza gesto deve dirla.
@@ -898,7 +898,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 170", found == 170, "%d" % found)
+	_check("i colpi disegnati per il duello sono 182", found == 182, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])

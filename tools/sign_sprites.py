@@ -976,14 +976,14 @@ def glimpse(name):
             f.disc(x, y, 3.2, 1), f.disc(x, y, 1.5, 5)
     elif kind == "maw":
         if step in ("", "open"):
-            maw(f, -0.5, 1.0, 10.4, 0.0, 1.0 if step else 0.0)
+            maw(f, 4.0, 1.0, 8.3, 0.0, 1.0 if step else 0.0)
         else:
-            maw(f, -0.5, 1.0, 10.4, 0.0, 0.0)
+            maw(f, 4.0, 1.0, 8.3, 0.0, 0.0)
         if step == "full":
             # Bocca piena: la guancia gonfia e lucida, e si vede che mastica contenta.
-            f.disc(-2.0, 6.0, 7.6, 0), f.disc(-2.0, 6.0, 6.0, 4), f.disc(-3.6, 4.2, 2.6, 6)
+            f.disc(3.0, 5.4, 6.2, 0), f.disc(3.0, 5.4, 4.8, 4), f.disc(1.6, 4.0, 2.0, 6)
         elif step == "lick":
-            f.disc(9.5, 6.0, 5.6, 0), f.disc(9.5, 6.0, 4.2, 5, MAIN), f.fill((np.abs(f.px - 9.5) <= 0.8) & (np.abs(f.py - 6.4) <= 2.8), 3)
+            f.disc(11.0, 5.4, 4.8, 0), f.disc(11.0, 5.4, 3.5, 5, MAIN), f.fill((np.abs(f.px - 11.0) <= 0.8) & (np.abs(f.py - 5.8) <= 2.2), 3)
     elif kind == "teeth":
         # Una mascella sola, coi denti in giù: due, una contro l'altra, fanno il morso.
         arch = -3.0 - 8.0 * np.sqrt(np.clip(1.0 - (f.px / 15.9) ** 2, 0.0, 1.0))
