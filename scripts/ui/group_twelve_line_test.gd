@@ -7,4 +7,6 @@ extends GroupElevenLineTest
 func _calm() -> void:
 	_horde._poles.clear()
 	_squad._poles.reset()
+	_horde._mouths.clear()
+	_squad._mouths.reset()
 	await super._calm()

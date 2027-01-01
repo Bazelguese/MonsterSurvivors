@@ -21,3 +21,20 @@ var tamer_room: float = 0.0
 var clashes: Array[Array] = []
 var claps: Array[Array] = []
 var tail_drops: Array[Array] = []
+
+## Le braccia che tengono qualcuno: [di che stella, quale bocca (0-2), dove sta chi tengono, quanto è alto, quanto manca
+## (0-1), se è nella rete]. Le bocche di ogni stella: chi → una voce per bocca [fame (0-1, a 1 morde un compagno), quanto è
+## ancora piena (0-1), se ha qualcuno, quanto manca al regalo di un élite (0-1, a 1 arriva)].
+var arms: Array[Array] = []
+var mouths: Dictionary[int, Array] = {}
+## La rete aperta: [di che stella, da dove, verso dove, metà dell'angolo, quanto è lunga, quanto manca (0-1), quanti ne
+## tiene, quanti al massimo]. Se la quarta bocca è pronta: chi → vero o falso (solo chi può averla pronta è vero).
+var nets: Array[Array] = []
+var fourth_ready: Dictionary[int, bool] = {}
+## Appena successo: un morso [stella, bocca, dove, se è a un élite o del boccone troppo grosso]; un regalo che vola [stella,
+## quale (0 vita, 1 Focus, 2 ricarica), da dove, a chi (TechniqueData.ALLY_TAMER = il domatore), quante volte vale]; il
+## morso a un compagno [stella, bocca, a chi]; la quarta bocca [stella, dove, chi scappa entro].
+var bites: Array[Array] = []
+var gifts: Array[Array] = []
+var nibbles: Array[Array] = []
+var fourth_bites: Array[Array] = []

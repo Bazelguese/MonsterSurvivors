@@ -221,6 +221,16 @@ signal slap_landed(monster: int, at: Vector2, attack: AttackInfo)
 signal five_ended(monster: int, missing: int)
 signal poles_clashed(monster: int, at: Vector2, radius: float, strong: bool)
 signal poles_told(rows: Array[Array], pairs: Array[Array], tails: Array[Array])
+## Le bocche della stella canestro (HordeMouths): un morso della bocca mouth in at, a un élite; chi teneva è caduto in at (con
+## uno stato addosso o no, e quante volte vale il regalo); il boccone troppo grosso è finito, e se è caduto; la quarta bocca.
+## E a ogni fotogramma chi è nella presa [di chi, quale bocca, dove, quanto è alto, quanto manca, se è nella rete] e le reti
+## aperte [di chi, dove, verso dove, metà dell'angolo, quanto è lunga, quanto manca, quanti ne tiene, quanti al massimo].
+signal mouth_bit(monster: int, mouth: int, at: Vector2, big: bool)
+signal mouth_bit_elite(monster: int, mouth: int, at: Vector2)
+signal mouth_fed(monster: int, mouth: int, at: Vector2, spiced: bool, times: float)
+signal mouthful_over(monster: int, fell: bool)
+signal fourth_mouth_bit(monster: int, at: Vector2, radius: float)
+signal mouths_told(rows: Array[Array], nets: Array[Array])
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -678,6 +688,7 @@ var _bell: HordeBell  # la campana del ragno palombaro
 var _tides: HordeTide  # la marea della megattera
 var _pearls: HordePearl  # la perla del serpente delle correnti
 var _hopper: HordeHopper  # i rimbalzi del ratto canguro
+var _mouths: HordeMouths  # le bocche della stella canestro
 var _poles: HordePoles  # i più e i meno del geco
 var _castles: HordeCastle  # il castello del granchio, e le righe nella sabbia
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
@@ -1180,6 +1191,7 @@ func _ready() -> void:
 	_hopper = HordeHopper.new(self)
 	_pearls = HordePearl.new(self)
 	_poles = HordePoles.new(self)
+	_mouths = HordeMouths.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1499,6 +1511,7 @@ func _process(delta: float) -> void:
 	_hopper.advance(delta * _sim_speed)
 	_pearls.advance(delta * _sim_speed)
 	_poles.advance(delta * _sim_speed)
+	_mouths.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -2688,6 +2701,28 @@ func on_rain_wanted(monster: int, element: TypeData, seconds: float) -> void:
 	_pearls.rain(monster, element, seconds)
 
 
+## Da collegare ai segnali della squadra e del combattimento sulla stella canestro: com'è adesso, quando lascia tutti, le
+## bocche che si muovono, la rete di With Open Arms e i morsi di Bite Off More Than You Can Chew.
+func on_eater_tended(monster: int, eater: HordeMouths.Eater) -> void:
+	_mouths.tended(monster, eater)
+
+
+func on_eater_dropped(monster: int) -> void:
+	_mouths.dropped(monster)
+
+
+func on_hug_wanted(monster: int, from: Vector2, attack: AttackInfo, open: PackedByteArray) -> void:
+	_mouths.hug(monster, from, attack, open)
+
+
+func on_embrace_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, way: Vector2) -> void:
+	_mouths.open_net(monster, technique, attack, at, way)
+
+
+func on_mouthful_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, radius: float) -> void:
+	_mouths.mouthful(monster, technique, attack, at, radius)
+
+
 ## Da collegare ai segnali della squadra sul geco: com'è adesso, quando non c'è più, la sua manata da from, la coda che
 ## lascia in at.
 func on_gecko_tended(monster: int, gecko: HordePoles.Gecko) -> void:
@@ -3145,6 +3180,8 @@ func _taken_multiplier(i: int) -> float:
 func _count_kill(i: int) -> void:
 	_dead_pending += 1
 	_defeated_total += 1
+	if not _mouths.grips.is_empty() or not _mouths.chews.is_empty():
+		_mouths.fell(i)
 	_kill_sources.append(_hit_source)
 	_kill_techniques.append(_hit_technique)
 	_kill_kinds.append(enemy_types[_type[i]])
