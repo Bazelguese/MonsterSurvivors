@@ -562,7 +562,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	if technique.second_cast != null:
 		# Due manate: anche lo stato della penultima impronta.
 		attack.lend_state(technique.second_cast, technique.affinity)
-	if technique.grows_with_gauge():
+	# Il castello lanciato si vede quando cade, non quando parte.
+	if technique.grows_with_gauge() and not technique.throws_castle:
 		hit_area_shown.emit(shape, a, b, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 	_mixed.prepare(slot, technique, attack, origin)
 	_mixed.teach_pools(technique, shape, a, b, size)

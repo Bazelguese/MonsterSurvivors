@@ -25,7 +25,7 @@ const LINES: Dictionary[String, Array] = {
 	"grillo": ["prowl", "cast", "hit"], "canocchia": ["prowl", "cast", "hit"], "casuario": ["run", "cast", "tail"], "diavolo": ["prowl", "cast", "tail"],
 	"cactus": ["run", "cast", "call"], "calamaro": ["prowl", "cast", "cast"], "rana_pescatrice": ["run", "place", "hit"], "chitone": ["prowl", "place", "hit"],
 	"vespa": ["prowl", "cast", "leap"], "planaria": ["prowl", "call", "cast"], "fregata": ["prowl", "cast", "cast"], "ragno": ["prowl", "cast", "place"],
-	"megattera": ["prowl", "cast", "cast"], "granchio": ["prowl", "cast", "cast"], "ratto_canguro": ["prowl", "cast", "cast"], "serpente": ["prowl", "cast", "cast"],
+	"megattera": ["prowl", "place", "cast"], "granchio": ["run", "cast", "leap"], "ratto_canguro": ["prowl", "place", "leap"], "serpente": ["prowl", "cast", "cast"],
 	"geco": ["prowl", "place", "cast"], "stella_canestro": ["prowl", "call", "cast"],
 }
 
@@ -467,7 +467,7 @@ func _birth_checks() -> void:
 	var frames: int = 0
 	# Lo scheletro si legge in sottofondo, a tempo vero; qui i fotogrammi volano.
 	var since: int = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - since < 15000 and _figure(id) == null:
+	while Time.get_ticks_msec() - since < 60000 and _figure(id) == null:
 		await get_tree().process_frame
 		frames += 1
 		# Con la macchina carica l'attesa è lunga: il domatore non deve cadere intanto, se no la partita si ferma.

@@ -1,7 +1,7 @@
 """I piccoli segni sopra ai mostri e ai nemici (SignView), in pixel art: il cerchietto del secondo occhio
 del cavalluccio, le corna cadute del cervo, una punta accesa, una scossa del pelo (due forme), l'impronta e la
 palla di fango dell'elefante, la preda della formica, cenere, fiore e favilla dell'upupa.
-Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png, kin.png, bells.png e bell_dome.png, poi si importa)"""
+Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png, kin.png, bells.png, bell_dome.png, sights.png e castle.png, poi si importa)"""
 
 import math
 from pathlib import Path
@@ -885,10 +885,232 @@ def bell_dome(pose, full, low):
     return out
 
 
+# I segni dell'undicesimo gruppo (SightView): la riva e le bolle della megattera; palline, riga, mattoni e ritratto del
+# granchio; la molla, lo schizzo e il tamburo del ratto canguro; la perla del serpente, le sue cariche, l'aria e la pioggia.
+SIGHTS = ["foam", "swell", "drip", "bubble", "brick", "brick_wet", "brick_glass", "puff", "portrait", "pellet", "furrow", "furrow_end", "splash", "splash_late",
+          "stumble", "spring", "spring_late", "drum", "pearl", "pearl_full", "mote", "mote_out", "breeze", "ripple", "rain", "rain_hit", "halo"]
+SIGHT_TONES = {"foam": "water", "swell": "water", "drip": "water", "bubble": "water", "rain": "water", "pearl": "wind", "mote": "wind", "breeze": "wind", "ripple": "wind", "halo": "wind"}
+TONES |= {"sand": ["1e140c", "3c2815", "6b4a26", "96703a", "bf9350", "ddb876", "f2dcaa", "fffaea"],
+          "damp": ["120d10", "261c1c", "44332a", "644b36", "836546", "a4845c", "cbb48c", "f0e8d6"],
+          "glass": ["0e2a2c", "1a4a4c", "2b7674", "48a8a0", "80d4c8", "b4eee2", "dcfcf4", "ffffff"]}
+STUFFS = ("sand", "damp", "glass")
+
+
+def inked(f, ramps):
+    """I colori di un disegno finito, coi pixel vuoti trasparenti."""
+    table = np.array([[[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES[name]] for name in ramps], dtype=float)
+    out = np.zeros(f.step.shape + (4,), np.uint8)
+    out[..., :3] = table[f.ramp, f.step]
+    out[..., 3] = np.where(f.cover > 0.5, 255, 0)
+    return out
+
+
+def sight(name):
+    """Un segno da 32 pixel, col centro in mezzo."""
+    f = Frame(SIDE, SIDE, (16, 16))
+    kind, _, step = name.partition("_")
+    tone = SIGHT_TONES.get(kind, "sand")
+    if kind in ("foam", "swell"):
+        # Un tratto di riva visto da sopra: davanti (in basso) la schiuma a smerli, dietro l'acqua che si dirada. Si chiude coi vicini.
+        edge = 8 + 2.0 * np.abs(np.sin((f.px + 16) * math.tau / 32)) + 1.0 * np.sin((f.px + 16) * math.tau / 16)
+        deep = np.clip((edge - f.py) / (15 if kind == "foam" else 23), 0.0, 1.0)
+        wet = f.py <= edge
+        sieve = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[np.arange(SIDE)[:, None] % 4, np.arange(SIDE)[None, :] % 4] / 16.0
+        f.fill(wet & (sieve < 0.9 - 1.2 * deep), 4)
+        if kind == "swell":
+            f.fill(wet & (f.py >= edge - 10.0), 4), f.fill(np.abs(f.py - edge + 12 + 1.5 * np.sin(f.px * 0.6)) <= 0.9, 6)
+        f.fill(wet & (f.py >= edge - 5.5), 5), f.fill(wet & (f.py >= edge - 3.4), 7), f.fill((f.py > edge) & (f.py <= edge + 1.4), 1)
+    elif kind == "drip":
+        # Il limite della marea: due gocce schiacciate.
+        for x, r in ((-7, 3.6), (7, 2.8)):
+            capsule(f, x - 2, 0, x + 2, 0, r + 1.2, 2), capsule(f, x - 2, 0, x + 2, 0, r, 6)
+    elif kind == "bubble":
+        bubble(f, 0, 0, 13.5)
+    elif kind == "brick":
+        tone = {"wet": "damp", "glass": "glass"}.get(step, "sand")
+        if step == "glass":
+            # Una scheggia.
+            facet(f, [(-10, 9), (-3, -14), (3, -12), (11, 5), (2, 12)], 0), facet(f, [(-7, 7), (-2, -11), (1, 9)], 6), facet(f, [(-2, -11), (2, -10), (8, 5), (1, 9)], 4)
+        else:
+            facet(f, [(-12, -9), (10, -11), (12, 8), (-10, 11)], 0), facet(f, [(-10, -7), (8, -9), (10, 6), (-8, 9)], 4)
+            facet(f, [(-10, -7), (8, -9), (7, -4), (-9, -2)], 6), facet(f, [(4, -3), (8, -4), (10, 6), (4, 7)], 3)
+    elif kind == "puff":
+        for x, y, r in ((-6, 3, 8), (6, 4, 7.4), (0, -4, 9)):
+            f.disc(x, y, r + 1.2, 1)
+        for x, y, r in ((-6, 3, 8), (6, 4, 7.4), (0, -4, 9)):
+            f.disc(x, y, r, 4), f.disc(x - 1.6, y - 2, r * 0.68, 5)
+        f.disc(-2, -7, 3.4, 6)
+    elif kind == "portrait":
+        # Un ritratto in cornice: la faccia di chi si guarda.
+        f.fill((np.abs(f.px) <= 13.5) & (np.abs(f.py) <= 15.5), 0), f.fill((np.abs(f.px) <= 12) & (np.abs(f.py) <= 14), 5), f.fill((np.abs(f.px) <= 12) & (f.py < -12), 7)
+        f.fill((np.abs(f.px) <= 9) & (np.abs(f.py) <= 11), 1)
+        facet(f, [(-7, -1), (-8, -9), (-2, -5)], 4), facet(f, [(7, -1), (8, -9), (2, -5)], 4)
+        f.disc(0, 1, 7.2, 4), f.disc(-1.5, -0.5, 4.6, 5)
+        for x in (-3, 3):
+            f.disc(x, 0, 2.2, 7), f.disc(x + 0.5, 0.5, 1.1, 0)
+        capsule(f, -2.4, 5, 2.4, 5, 0.7, 1)
+    elif kind == "pellet":
+        f.disc(0, 0, 13, 0), f.disc(0, 0, 11.4, 3), f.disc(-1.6, -1.8, 9, 4), f.disc(-3, -3.4, 6, 5), f.disc(-4.4, -5, 2.6, 7)
+        for x, y in ((4, 3), (1, 7), (7, -2), (-4, 5)):
+            f.disc(x, y, 1.1, 2)
+    elif kind == "furrow":
+        # La riga nella sabbia: il solco scuro fra due argini chiari; si attacca ai tratti vicini.
+        if step:
+            for share, step_ in ((1.0, 0), (0.86, 4), (0.5, 1)):
+                f.fill((f.px <= 6) & (np.abs(f.py) <= 11.5 * share * np.sqrt(np.clip(1.0 - np.clip(f.px + 6, 0, None) / 12.5, 0, 1))), step_)
+            f.fill((f.py < -5) & (f.py > -9) & (f.px < 0), 6)
+        else:
+            wave = 0.9 * np.sin((f.px + 16) * math.tau / 32) + 0.7 * np.sin((f.px + 16) * math.tau / 16)
+            f.fill(np.abs(f.py - wave * 0.4) <= 11.5, 0), f.fill(np.abs(f.py - wave * 0.4) <= 10, 4)
+            f.fill((f.py - wave * 0.4 > -10) & (f.py - wave * 0.4 <= -6.6), 6), f.fill((f.py - wave * 0.4 >= 5.6) & (f.py - wave * 0.4 <= 8), 5)
+            f.fill(np.abs(f.py - wave) <= 5, 1), f.fill((f.py - wave >= -5) & (f.py - wave <= -2.8), 0)
+    elif kind == "splash":
+        # Lo schizzo di sabbia, in piedi: due ciuffi che si aprono.
+        tall, wide = (25, 11) if not step else (17, 14)
+        for way in (-1, 1):
+            line = [(way * (1.5 + wide * (n / 11) ** 0.9), 13 - tall * math.sin(n / 11 * 2.3)) for n in range(12)]
+            stroke(f, line, 4.6 if not step else 3.0, ((1.0, 0), (0.74, 4), (0.36, 6)), 1.0, 0.6)
+        f.disc(0, 12, 4.5, 0), f.disc(0, 12, 3.2, 4)
+    elif kind == "stumble":
+        sunburst(f, 0, 0, 15.8, 5, -math.pi / 2, 1.0, 0.45, ((1.0, 0), (0.8, 5), (0.46, 7)))
+    elif kind == "spring":
+        # La molla sotto i piedi: archi schiacciati, poi distesi.
+        for n in range(3):
+            y = (9 - 5.4 * n) if not step else (12 - 10 * n)
+            wide = 13 - 2.2 * n
+            line = [(wide * v, y + (3.4 if not step else 1.4) * v * v) for v in np.linspace(-1, 1, 11)]
+            for half, step_ in ((2.6, 0), (1.5, 6 if n else 7)):
+                for p, q in zip(line, line[1:]):
+                    capsule(f, *p, *q, half * (0.8 if step else 1.0), step_)
+    elif kind == "drum":
+        # Un tratto d'onda nel terreno, battuta dai piedi.
+        f.fill(np.abs(f.py) <= 6.5, 0), f.fill(np.abs(f.py) <= 5, 4), f.fill((f.py > 0.5) & (f.py <= 4), 7)
+    elif kind == "pearl":
+        # La perla: lattea, con l'ombra a mezzaluna e l'iride; carica è accesa.
+        lit = 1 if step else 0
+        if lit:
+            sunburst(f, 0, 0, 15.8, 8, 0.2, 1.0, 0.76, ((1.0, 4), (0.84, 6)))
+        r = 11.4 if lit else 12.6
+        f.disc(0, 0, r + 1.4, 0), f.disc(0, 0, r, 3 + lit), f.disc(-r * 0.1, -r * 0.13, r * 0.87, 5 + lit), f.disc(-r * 0.16, -r * 0.2, r * 0.68, 6)
+        d, a = f.polar(0, 0)
+        f.fill((np.abs(d - r * 0.62) <= 0.8) & (np.cos(a - 0.9) > 0.3), 4), f.fill((np.abs(d - r * 0.36) <= 0.7) & (np.cos(a + 1.4) > 0.5), 4)
+        f.disc(-r * 0.36, -r * 0.4, r * 0.24, 7)
+    elif kind == "mote":
+        # Una carica: una goccia d'aria piena, o il suo posto vuoto.
+        f.disc(0, 0, 13, 0)
+        if step:
+            f.disc(0, 0, 10.6, 2), f.disc(0, 0, 6.8, 1)
+        else:
+            f.disc(0, 0, 11, 5), f.disc(-1.4, -1.6, 7.6, 6), f.disc(-3.4, -3.6, 3, 7)
+    elif kind == "breeze":
+        # Un tratto di nastro d'aria.
+        for half, step_ in ((13, 2), (9.6, 4), (5.4, 6), (2.2, 7)):
+            f.fill(np.abs(f.py) <= half, step_)
+    elif kind == "ripple":
+        # Un tratto di cerchio d'aria a terra.
+        f.fill((np.abs(f.py) <= 7.5) & (np.abs(f.px) <= 14.5), 2), f.fill((np.abs(f.py) <= 4.8) & (np.abs(f.px) <= 12.5), 6)
+    elif kind == "rain":
+        if step:
+            # La goccia che batte a terra: una coroncina.
+            for half, step_ in ((3.0, 1), (1.7, 6)):
+                f.fill(np.abs(np.hypot(f.px, (f.py - 6) * 2.4) - 10) <= half, step_)
+            for x in (-7, 0, 7):
+                capsule(f, x, 1, x * 1.35, -7 if x else -11, 1.8, 7)
+        else:
+            capsule(f, 0, -14, 0, 9, 2.6, 2), capsule(f, 0, -6, 0, 9.5, 2.4, 5), capsule(f, 0, 4, 0, 10, 2.0, 7)
+    elif kind == "halo":
+        # Il cerchio sotto la perla posata.
+        f.fill(np.abs(np.hypot(f.px, f.py) - 12.5) <= 2.8, 2), f.fill(np.abs(np.hypot(f.px, f.py) - 12.5) <= 1.5, 7)
+    return inked(f, (tone, "pale", "fire"))
+
+
+# Il castello di sabbia sta su un foglio suo, un piano per disegno: per ogni materia (sabbia, bagnata, vetro) base, piano di
+# mezzo e cima; poi le tre statue. Visto un po' dall'alto, come dalla partita: il piede è al centro del suo cerchio.
+CASTLE = 96
+CASTLE_FOOT = 62
+CASTLE_FLOORS = ((44.0, 23.0, 7), (32.0, 21.0, 5), (21.0, 20.0, 4))
+CASTLE_SQUASH = 0.36
+
+
+def castle_floor(stuff, floor):
+    wide, tall, teeth = CASTLE_FLOORS[floor]
+    f = Frame(CASTLE, CASTLE, (CASTLE // 2, CASTLE_FOOT))
+    flat, top = CASTLE_SQUASH, wide * 0.9
+    hot = 1 if stuff == 2 else 0
+    x, y = f.px, f.py
+    side = np.clip((y + tall) / tall, 0.0, 1.0)
+    reach = top + (wide - top) * side
+    bow = np.sqrt(np.clip(1.0 - (x / np.maximum(reach, 1.0)) ** 2, 0.0, 1.0)) * reach * flat
+    wall = (np.abs(x) <= reach) & (y <= bow) & (y >= -tall + bow * 0.96)
+
+    def merlon(a):
+        cx, cy = math.cos(a) * top * 0.95, -tall + math.sin(a) * top * 0.95 * flat
+        half = max(top * 1.5 / teeth * abs(math.sin(a)) * 0.5, 1.6) + 1.4
+        high = 6.5
+        f.fill((np.abs(x - cx) <= half + 1.3) & (y <= cy + 2) & (y >= cy - high - 1.3), 0)
+        f.fill((np.abs(x - cx) <= half) & (y <= cy + 2) & (y >= cy - high), 3 if cx > top * 0.35 else 4)
+        f.fill((np.abs(x - cx) <= half) & (y <= cy - high + 1.8) & (y >= cy - high), 6)
+        if cx < top * 0.3:
+            f.fill((x - cx >= -half) & (x - cx <= -half + 1.4) & (y <= cy + 1) & (y >= cy - high), 6)
+
+    back = [-math.pi * (k + 0.5) / teeth for k in range(teeth)]
+    for a in back:
+        merlon(a)
+    # Il piano di sopra, poi il muro: in luce a sinistra, in ombra a destra.
+    plate = np.hypot(x, (y + tall) / flat)
+    f.fill(plate <= top + 1.5, 0), f.fill(plate <= top, 3 + hot), f.fill((plate <= top) & (x < 0) & (y + tall < 0), 2 + hot)
+    f.fill((np.abs(x) <= reach + 1.6) & (y <= bow + 1.6) & (y >= -tall + bow * 0.96), 0)
+    f.fill(wall, 4), f.fill(wall & (x > reach * 0.36), 3), f.fill(wall & (x > reach * 0.78), 2), f.fill(wall & (x < -reach * 0.5), 5), f.fill(wall & (x < -reach * 0.9), 4)
+    f.fill(wall & (y >= bow - 3.2), 2), f.fill(wall & (np.abs(y - bow - (-tall * 0.5)) <= 0.8), 2 if stuff != 2 else 6)
+    if stuff == 0:
+        # I granelli.
+        r = np.random.RandomState(floor + 3)
+        f.fill(wall & (r.uniform(size=x.shape) > 0.955), 6), f.fill(wall & (r.uniform(size=x.shape) > 0.96), 2)
+    elif stuff == 1:
+        # Bagnata: cola, e luccica.
+        for k in range(7):
+            cx = -reach.max() * 0.8 + k * reach.max() * 0.27
+            long = tall * (0.35 + 0.35 * abs(math.sin(k * 2.3 + floor)))
+            f.fill(wall & (np.abs(x - cx) <= 1.3) & (y - bow + tall <= long), 6), f.fill(wall & (np.hypot(x - cx, y - bow + tall - long) <= 2.0), 7)
+    else:
+        # Vetro: le facce lucide, che riflettono di sbieco.
+        for off, step_ in ((-0.62, 7), (-0.3, 5), (0.24, 6), (0.62, 5)):
+            f.fill(wall & (np.abs(x - reach * off + (y - bow) * 0.45) <= reach * (0.06 if step_ == 7 else 0.1)), step_)
+    # La porta, o la finestra.
+    door = 5.4 if floor == 0 else 3.4
+    foot, head = (wide * flat - 1.5, -2.0) if floor == 0 else (-tall * 0.3 + wide * flat, -tall * 0.62 + wide * flat)
+    for grow, step_ in ((1.6, 2), (0.0, 0)):
+        f.fill((np.abs(x) <= door + grow) & (y <= foot) & (y >= head), step_), f.fill(np.hypot(x, y - head) <= door + grow, step_)
+    for a in back:
+        merlon(-a)
+    return inked(f, (STUFFS[stuff],) * 3)
+
+
+def castle_statue(stuff):
+    """La statua in cima: il busto dell'élite, con le corna, gli occhi vuoti e il piedistallo."""
+    f = Frame(CASTLE, CASTLE, (CASTLE // 2, CASTLE_FOOT))
+    for grow, dark in ((1.6, True), (0.0, False)):
+        tone = lambda step: 0 if dark else step
+        f.fill((np.abs(f.px) <= 12 + grow) & (f.py <= 3 + grow) & (f.py >= -3 - grow), tone(3))
+        for way in (-1, 1):
+            line = [(way * (6 + 9 * math.sin(v * 1.5)), -27 - 13 * v) for v in np.linspace(0, 1, 8)]
+            for k, (p, q) in enumerate(zip(line, line[1:])):
+                capsule(f, *p, *q, 3.4 * (1.0 - 0.1 * k) + grow, tone(5 if way < 0 else 3))
+        capsule(f, 0, -4, 0, -12, 9 + grow, tone(4)), capsule(f, 0, -18, 0, -24, 10 + grow, tone(4))
+    f.fill((np.hypot(f.px - 5, f.py + 20) <= 8) & (f.px > 3), 3), f.disc(-4, -25, 4.2, 6)
+    for way in (-1, 1):
+        f.disc(way * 4.4, -21, 2.6, 0)
+    capsule(f, -4, -13.4, 4, -13.4, 1.0, 1)
+    f.fill((np.abs(f.px) <= 11) & (f.py <= -1) & (f.py >= -3), 6)
+    return inked(f, (STUFFS[stuff],) * 3)
+
+
 RIG = Path(__file__).resolve().parent.parent / "art/rig"
 for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS]),
                     ("bouts", [bout(n) for n in BOUTS]), ("kin", [kin(n) for n in KIN]), ("bells", [bell(n) for n in BELLS]),
-                    ("bell_dome", [bell_dome(pose, full, low) for low in (False, True) for full in (False, True) for pose in range(3)])):
+                    ("bell_dome", [bell_dome(pose, full, low) for low in (False, True) for full in (False, True) for pose in range(3)]),
+                    ("sights", [sight(n) for n in SIGHTS] + [digit(k) for k in range(10)]),
+                    ("castle", [castle_floor(stuff, floor) for stuff in range(3) for floor in range(3)] + [castle_statue(stuff) for stuff in range(3)])):
     sheet = np.concatenate(tiles, 1)
     Image.fromarray(sheet).save(RIG / f"{name}.png")
     print(f"scritto art/rig/{name}.png", sheet.shape)

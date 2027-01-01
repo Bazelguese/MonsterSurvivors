@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/head_stomp3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.5
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0)
+velocities = PackedVector3Array(-0.3843, 2.644, 3.043, -0.3226, 4.074, -2.602, 3.312, 4.919, -0.7479, 0.7978, 2.556, -1.035, 1.434, 3.241, -0.6767, 4.147, 0.9494, -2.785, 2.864, 2.223, -4.371, 0.01324, 3.37, 2.267)
+lives = PackedFloat32Array(0.2106, 0.2237, 0.2235, 0.2501, 0.2259, 0.2808, 0.2301, 0.25)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(5, 5, 5, 5, 5, 5, 5, 5)
+delays = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)

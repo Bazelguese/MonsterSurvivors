@@ -146,8 +146,10 @@ func _put(m: int, amount: float) -> void:
 func _tell(m: int) -> void:
 	_told[m] = value(m)
 	_squad.gauge_changed.emit(m, value(m), maximum(m))
-	if of(m).seeds != null:
-		_squad.seeds_told.emit(m, floori(value(m) + 0.001), of(m).seeds, _squad._stat_multiplier(m, MonsterData.Stat.POWER), _squad._stat_multiplier(m, MonsterData.Stat.AFFINITY))
+	# Il posto può essere passato a un mostro senza riserva.
+	var gauge: GaugeData = of(m)
+	if gauge != null and gauge.seeds != null:
+		_squad.seeds_told.emit(m, floori(value(m) + 0.001), gauge.seeds, _squad._stat_multiplier(m, MonsterData.Stat.POWER), _squad._stat_multiplier(m, MonsterData.Stat.AFFINITY))
 
 
 # --- Come si riempiono --------------------------------------------------------

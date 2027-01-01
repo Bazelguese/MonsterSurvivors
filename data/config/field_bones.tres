@@ -22,7 +22,11 @@ effect_roles = Dictionary[int, String]({
 34: "call",
 35: "call",
 36: "leap",
-37: "call"
+37: "call",
+38: "call",
+39: "place",
+40: "call",
+41: "cast"
 })
 tired_life = 0.33
 mood_seconds = 0.25

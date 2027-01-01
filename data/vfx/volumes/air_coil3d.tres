@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/air_coil3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 2.6
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(-1.728, 0.6014, 1.728, -2.361, 0.6471, 0.6326, -2.361, 0.754, -0.6326, -1.728, 0.8043, -1.728, -0.6326, 0.478, -2.361, 0.6326, 0.5816, -2.361, 1.728, 0.4058, -1.728, 2.361, 0.8326, -0.6326, 2.361, 0.566, 0.6326, 1.728, 0.4206, 1.728, 0.6326, 0.5815, 2.361, -0.6326, 0.5164, 2.361)
+velocities = PackedVector3Array(-6.629, 1.418, -3.094, -4.194, 0.1205, -5.994, -0.6354, 1.231, -7.288, 3.094, 1.829, -6.629, 5.994, 0.4594, -4.194, 7.288, 1.004, -0.6354, 6.629, 1.467, 3.094, 4.194, 1.644, 5.994, 0.6354, 0.1573, 7.288, -3.094, 0.5143, 6.629, -5.994, 0.7814, 4.194, -7.288, 0.5167, 0.6354)
+lives = PackedFloat32Array(0.1428, 0.1618, 0.2276, 0.1483, 0.2019, 0.231, 0.1651, 0.1868, 0.2476, 0.1487, 0.1919, 0.1927)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 6, 7, 6, 6, 7, 6, 6, 6)
+delays = PackedFloat32Array(0, 0.02333, 0.04667, 0.07, 0.09333, 0.1167, 0.14, 0.1633, 0.1867, 0.21, 0.2333, 0.2567)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

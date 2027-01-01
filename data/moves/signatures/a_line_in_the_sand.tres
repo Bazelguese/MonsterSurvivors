@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/a_line_in_the_sand.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 66
 trains = 7
+vfx_sheet = ExtResource("vfx_own")
 display_name = "A Line in the Sand"
 type = ExtResource("2")
 move_kind = 1

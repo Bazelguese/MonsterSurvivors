@@ -268,6 +268,15 @@
 [ext_resource type="Resource" path="res://data/vfx/in_over_your_head_hit.tres" id="in_over_your_head_hit"]
 [ext_resource type="Resource" path="res://data/vfx/take_the_plunge_hit.tres" id="take_the_plunge_hit"]
 [ext_resource type="Resource" path="res://data/vfx/joined_at_the_hip_answer.tres" id="joined_at_the_hip_answer"]
+[ext_resource type="Resource" path="res://data/vfx/turn_the_tide_hit.tres" id="turn_the_tide_hit"]
+[ext_resource type="Resource" path="res://data/vfx/swallow_whole_hit.tres" id="swallow_whole_hit"]
+[ext_resource type="Resource" path="res://data/vfx/castles_in_the_air_hit.tres" id="castles_in_the_air_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bite_the_dust_hit.tres" id="bite_the_dust_hit"]
+[ext_resource type="Resource" path="res://data/vfx/by_leaps_and_bounds_hit.tres" id="by_leaps_and_bounds_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pearls_before_swine_hit.tres" id="pearls_before_swine_hit"]
+[ext_resource type="Resource" path="res://data/vfx/come_full_circle_hit.tres" id="come_full_circle_hit"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_lay.tres" id="a_line_in_the_sand_lay"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_snap.tres" id="a_line_in_the_sand_snap"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -885,6 +894,7 @@ ExtResource("base_jet_hit"): 0.11,
 ExtResource("base_splash_hit"): 0.15,
 ExtResource("base_ray_hit"): 0.11,
 ExtResource("base_stab_hit"): 0.13,
+ExtResource("a_line_in_the_sand_snap"): 0.29,
 ExtResource("thorn_in_the_side_twist"): 0.29,
 ExtResource("corona_dash_ring"): 0.25,
 ExtResource("last_laugh_sting"): 0.23,
@@ -900,6 +910,7 @@ ExtResource("charge_answer"): 0.06,
 ExtResource("wind_answer"): 0.07,
 ExtResource("mud_answer"): 0.06,
 ExtResource("caltrops_prick_hit"): 0.06,
+ExtResource("a_line_in_the_sand_lay"): 0.17,
 ExtResource("keg_lay_hit"): 0.37,
 ExtResource("cutting_edge_again"): 0.33,
 ExtResource("spare_gill_again"): 0.21,
@@ -909,6 +920,13 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("come_full_circle_hit"): 0.19,
+ExtResource("pearls_before_swine_hit"): 0.21,
+ExtResource("by_leaps_and_bounds_hit"): 0.2,
+ExtResource("bite_the_dust_hit"): 0.19,
+ExtResource("castles_in_the_air_hit"): 0.21,
+ExtResource("swallow_whole_hit"): 0.27,
+ExtResource("turn_the_tide_hit"): 0.55,
 ExtResource("take_the_plunge_hit"): 0.16,
 ExtResource("in_over_your_head_hit"): 0.2,
 ExtResource("cough_it_up_hit"): 0.17,

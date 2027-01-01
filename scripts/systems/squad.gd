@@ -8362,6 +8362,32 @@ func _draw_bells(sim_delta: float) -> void:
 	_bell_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
 
 
+var _sight_view: SightView
+
+
+# Quello che si vede di megattera, granchio, ratto canguro e serpente; le cose appena successe le prende la vista.
+func _draw_sights(sim_delta: float) -> void:
+	var pellets: Array[Array] = []
+	for ball: SquadLobs.Ball in _lobs.balls:
+		if ball.sand:
+			pellets.append([SquadLobs.place_of(ball), ball.size])
+	if _sight_view == null:
+		if pellets.is_empty() and not SightView.is_needed(sights):
+			return
+		_sight_view = SightView.new()
+		_sight_view.terrain = terrain
+		add_child(_sight_view)
+	var bodies: Dictionary[int, Array] = {}
+	for m: int in monsters.size():
+		if _stands(m):
+			bodies[m] = [_world_positions[m], _view_height(m, 0.5) + _leap_lift[m], _sprite_size(m)]
+	_sight_view.bodies = bodies
+	_sight_view.tamer = _tamer_pos
+	_sight_view.pellets = pellets
+	_sight_view.take(sights)
+	_sight_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
+
+
 ## Sulla testa finta del diavolo spinoso: morsa, bevuta, colpita da un élite; le spine e le cose a terra.
 func on_head_bitten(monster: int, count: int) -> void:
 	_decoy.bitten(monster, count)
@@ -8708,6 +8734,7 @@ func _draw_signs(sim_delta: float) -> void:
 	_draw_bouts(sim_delta)
 	_draw_kin(sim_delta)
 	_draw_bells(sim_delta)
+	_draw_sights(sim_delta)
 	if _signs == null:
 		if not _gauges.wants_signs():
 			return

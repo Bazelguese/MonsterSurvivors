@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://art/sprites/granchio_1.png" id="sprite_1"]
 [ext_resource type="Texture2D" path="res://art/sprites/granchio_2.png" id="sprite_2"]
 [ext_resource type="Texture2D" path="res://art/sprites/granchio_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/sand_pellet.tres" id="attack_sheet"]
 [ext_resource type="Resource" path="res://data/duel_lines/granchio.tres" id="duel_line"]
 [ext_resource type="Resource" path="res://data/values/granchio.tres" id="values"]
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
@@ -128,7 +129,7 @@ planned_name = "A Line in the Sand"
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Sassotto"
-face_rect = Rect2(36, 66, 104, 110)
+face_rect = Rect2(42, 48, 108, 100)
 sprite = ExtResource("sprite_1")
 sprite_size = 1.1
 rig = "res://data/rig/granchio_1.tres"
@@ -140,7 +141,7 @@ body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource(
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
 display_name = "Carapietra"
-face_rect = Rect2(50, 54, 90, 100)
+face_rect = Rect2(42, 32, 98, 94)
 sprite = ExtResource("sprite_2")
 sprite_size = 1.9
 rig = "res://data/rig/granchio_2.tres"
@@ -161,7 +162,7 @@ planned_name = "Castles in the Air"
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Falcimonte"
-face_rect = Rect2(46, 118, 90, 84)
+face_rect = Rect2(42, 92, 88, 84)
 sprite = ExtResource("sprite_3")
 sprite_size = 2.7
 rig = "res://data/rig/granchio_3.tres"
@@ -205,6 +206,7 @@ defense = 5
 magic_defense = 3
 growth_main_a = 7
 growth_main_b = 6
+base_attack_vfx_sheet = ExtResource("attack_sheet")
 gauge = SubResource("gauge")
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
