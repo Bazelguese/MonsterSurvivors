@@ -46,8 +46,7 @@ func _run() -> void:
 	_time = _game.get_node("TimeSystem")
 	_squad.technique_launched.connect(func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: _launched.append([slot, technique, origin, a, b]))
 	await _frames(5)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(10)
 	_check(_squad.monsters.size() == 3 and _squad.monsters[MOTH] == _moth, "la falena è in squadra", _squad.monsters.map(func(data: MonsterData) -> String: return data.display_name))
 	_game.get_node("RunSystem").process_mode = Node.PROCESS_MODE_DISABLED

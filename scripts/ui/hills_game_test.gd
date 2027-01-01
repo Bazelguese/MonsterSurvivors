@@ -57,8 +57,7 @@ func _run() -> void:
 	_map_checks()
 	_flat_checks()
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(30)
 	_watching = true
 	_check("si parte in pianura", is_zero_approx(_tamer.global_position.y))

@@ -69,8 +69,7 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = tours
 	await _frames(5)
 	var first: int = KEY_1 + _half * 4
-	for code: int in [KEY_X, first, first + 1, first + 2, first + 3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code as Key)
+	await SquadKeys.play(self, [KEY_X, first, first + 1, first + 2, first + 3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(20)
 	# Un livello aprirebbe la scelta delle carte, che ferma il gioco: nelle prove nessuno combatte, nel giro
 	# filmato non arriva l'esperienza.
