@@ -159,6 +159,8 @@ def clips(tube, bones, puffs, curl, rope, slim):
 
     k.clip("sussulta", 0.6, [(0, R), (0.09, R.bent((0, 6, -20), (5, 14, 12)).longer(0, 13, 0.10).moved(-8, 6)), (0.26, fold.moved(8, 0)), (0.6, R)], lag=0.05, ground=False, lift="0:0 .09:16 .28:6 .6:0", follow=0.0, trail=0.05, head=".08:-16 .26:4 .5:0", jaw=".08:26 .3:4 .45:0", lid=".12:0 .22:0 .28:1 .34:0", lidf=".12:0 .22:0 .28:1 .34:0",
            ear=".08:30 .3:10 .52:0", crest1=".08:10 .3:4 .5:0", crest2=".08:20 .3:8 .52:0", puff=".05:1 .1:1.42 .24:1.2 .5:1", **beard("0:0 .08:-40 .26:-14 .44:8 .6:0"), **mane("0:0 .08:46 .26:18 .46:-6 .6:0"))
+    for title in ("teme", "pronto"):          # si avvolge e si srotola tutto: ci arriva piano, criniera e baffi compresi
+        k.made[title]["slow"] = (0.75, [row[0] for row in bones])
     return k.made
 
 
