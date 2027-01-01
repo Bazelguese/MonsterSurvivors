@@ -9,7 +9,7 @@ extends GroupTwelveLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const MY_GROUPS: PackedStringArray = ["dati", "presa", "regali", "fame", "elite", "rete", "boccone", "buongustaia", "morsetto", "quarta", "mira", "cresce", "sella"]
-const MY_COUNT: int = 78
+const MY_COUNT: int = 74
 const FIRST: String = "signatures/with_open_arms"
 const LAST: String = "signatures/bite_off_more_than_you_can_chew"
 

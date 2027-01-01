@@ -8,4 +8,4 @@ id = 8
 when = 5
 display_name = "Chiusura"
 when_text = "se è l'ultima"
-text = "i fili restano 8 secondi, e un attacco base su un legato arriva a tutti"
+text = "i fili restano 8 s, e un attacco base su un legato arriva a tutti"

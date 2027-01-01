@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Buon materiale"
-description = "Vicino al castello una mossa d'Acqua lo fa reggere il doppio, una di Fuoco lo fa di vetro tagliente."
-duel_text = "se il boss ha il segno d'Acqua, un piano in più a fine giro. Se brucia, buttarne giù uno lo ferisce."
+description = "Vicino al castello, l'Acqua lo fa reggere il doppio, il Fuoco lo fa di vetro."
+duel_text = "segno d'Acqua: un piano in più a fine giro. Se brucia, buttar giù un piano lo ferisce."
 effect = 148
 radius = 4.0
 bonus = 0.6

@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Materiale di recupero"
-description = "Ogni 8 nemici che cadono vicino al castello viene su un piano, senza aspettare."
-duel_text = "quando il boss va a terra, due piani in più."
+description = "Ogni 8 nemici caduti lì vicino, un piano in più."
+duel_text = "col boss a terra, due piani in più."
 effect = 149
 count = 8
 radius = 6.0
