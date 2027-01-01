@@ -803,6 +803,10 @@ var _shot_moves: Array[TechniqueData] = []
 var _shot_gems: Array[MoveGemData] = []
 var _linked: int = 0
 var _landing_wait: float = 0.0
+## Inseguimenti e rotolate colpiscono ancora dopo il primo colpo: la mossa dopo aspetta finché vanno avanti, al più
+## per questi secondi di gioco dopo l'arrivo, così la telecamera li fa vedere.
+const SHOW_MOST: float = 1.5
+var _show_left: float = 0.0
 
 # La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
 var _queue_slots: PackedInt32Array = PackedInt32Array()
@@ -5250,6 +5254,7 @@ func _update_queue(sim_delta: float) -> void:
 	# anche il combattimento l'ha contata tutta e il colpo lento è arrivato.
 	var landing: bool = _landing_wait > 0.0
 	_landing_wait = maxf(_landing_wait - sim_delta, 0.0)
+	_show_left = maxf(_show_left - sim_delta, 0.0)
 	# A gioco fermo (cut-in, level-up, evoluzione) la coda aspetta.
 	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or _launch_held or sim_delta <= 0.0:
 		return
@@ -5827,6 +5832,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_shot_glow_left[monster] = focus_glow.launch_seconds
 	_lend_rider(monster, technique, origin)
 	_harvested.erase(technique)
+	_show_left = technique.landing_seconds(origin, a) + SHOW_MOST
 	technique_launched.emit(slot, technique, origin, a, b)
 	_prints.used(monster, technique)
 	_castle.used(monster, technique, origin, a, b)
@@ -7903,6 +7909,7 @@ func on_balloon_ended(source: int, at: Vector2) -> void:
 ## Da collegare ai segnali dell'orda su Hot Pursuit (HordeChase).
 func on_chase_moved(source: int, at: Vector2) -> void:
 	_sprint.moved(source, at)
+	_keep_watching()
 
 
 func on_chase_ended(source: int, at: Vector2) -> void:
@@ -7998,6 +8005,15 @@ func on_wire_struck(_monster: int, spots: PackedVector2Array) -> void:
 
 func on_roll_moved(source: int, at: Vector2) -> void:
 	_plates.moved(source, at)
+	_keep_watching()
+
+
+# La mossa è ancora in corso: quella dopo aspetta un altro po'.
+func _keep_watching() -> void:
+	if _queue_slots.is_empty() or _show_left <= 0.0:
+		return
+	_landing_wait = maxf(_landing_wait, 0.1)
+	landing_awaited.emit(_landing_wait)
 
 
 func on_roll_ended(source: int, at: Vector2) -> void:
