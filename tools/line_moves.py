@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso), il nono (cactus, calamaro volante, rana pescatrice, chitone), il decimo (vespa, planaria, fregata, ragno palombaro), l'undicesimo (megattera, granchio scultore, ratto canguro, serpente delle correnti). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso), il nono (cactus, calamaro volante, rana pescatrice, chitone), il decimo (vespa, planaria, fregata, ragno palombaro), l'undicesimo (megattera, granchio scultore, ratto canguro, serpente delle correnti), il dodicesimo (geco, stella canestro). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -268,6 +268,17 @@ MOVES = {
     "come_full_circle": ("Come Full Circle", "air", "closer", dict(
         shape=NO_AIM, radius=8.0, width=1.4, damage=7.0, cooldown=15.0, dash_speed=34.0, slam_seconds=1.0, slam_share=2.0,
         gauge_spend=ALL, gauge_text="un giro per carica", leaves_element_state=False, effect="CIRCUIT")),
+    "high_five": ("High Five", "lightning", "helper", dict(
+        shape=NO_AIM, damage=0.0, cooldown=9.0, ally_target=1, duration=12.0, five_uses=1, leaves_mark=False, leaves_element_state=False, effect="HIGH_FIVE")),
+    "opposites_attract": ("Opposites Attract", "lightning", "domino", dict(
+        shape=NO_AIM, radius=60.0, hit_radius=1.1, damage=4.0, cooldown=14.0, picks=11, pick_count=1, clash_share=3.5, knockback_distance=4.0, gauge_needs=1, gauge_text="",
+        effect="SCATTER")),
+    "with_open_arms": ("With Open Arms", "corruption", "hook", dict(
+        shape=CONE, attack_range=6.5, angle_degrees=110.0, damage=4.0, cooldown=12.0, duration=5.0, net_holds=8, slow_fraction=0.5, slow_seconds=1.0,
+        effect="EMBRACE")),
+    "bite_off_more_than_you_can_chew": ("Bite Off More Than You Can Chew", "corruption", "closer", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.2, single_target=True, damage=11.0, cooldown=13.0, bite_growth=0.5, gift_times=2.0,
+        full_seconds=6.0, effect="MOUTHFUL")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -466,17 +477,17 @@ DUEL = {
                             (DEFENDS, "Devia il colpo sulle piastre: −45%. Il boss perde una scaglia.", [("CUT", dict(amount=0.45)), ("NOTCHES", dict(count=1))])),
     "get_the_ball_rolling": (HEAVY, CLOSE, "ASSAULT", "Una rotolata. Preparata, una in più per ogni scaglia tolta. Le scaglie restano tolte.",
                              "un colpo per scaglia, più il primo", dict(damage=9.0, notch_spend=ALL, notch_keeps=True, notch_hits=True, notch_adds=True, leaves_state=False), [], []),
-    "lead_by_the_nose": (LIGHT, PREPARE, "ASSAULT", "Una puntura nel punto giusto: il primo attacco del turno dopo va sul mostro che ha più vita. Foro più profondo di 2.",
+    "lead_by_the_nose": (LIGHT, PREPARE, "ASSAULT", "Il primo attacco del turno dopo va sul mostro che ha più vita. Foro più profondo di 2.",
                          "armatura rotta; foro +2; il primo attacco dopo va su chi ha più vita", dict(damage=10.0), [], [("LEAD", dict())],
                          (DEFLECTS, "Punge la zampa che sta per colpire, e il colpo parte storto: −55%.", [("CUT", dict(amount=0.55))])),
     "straight_to_the_point": (HEAVY, CLOSE, "ASSAULT", "Lo trapassa in volo. Preparata, un colpo in più ogni 2 di profondità. Il foro resta.",
                               "gli rompe l'armatura", dict(damage=20.0, notch_spend=ALL, notch_keeps=True, notch_hits=True, notch_adds=True, notch_every=2), [], []),
-    "joined_at_the_hip": (LIGHT, PREPARE, "SUPPORT", "Lo lega a sé fino alla fine del turno dopo: un terzo del danno che fa a un mostro torna a lui. Costa un po' di vita. +1 pezzo.",
+    "joined_at_the_hip": (LIGHT, PREPARE, "SUPPORT", "Fino alla fine del turno dopo un terzo del danno che fa a un mostro torna a lui. Costa un po' di vita. +1 pezzo.",
                           "corrotto; un terzo di quello che toglie ai mostri gli torna", dict(life_price=0.08), [], [("STATE", dict(tick_state=CORRUPTED)), ("TIE", dict(amount=0.33))],
                           (DEFENDS, "Si mette in mezzo: −50%, l'altra metà la prende lei, e altrettanto torna al boss.", [("CUT", dict(amount=0.5)), ("SPLIT", dict(amount=0.5)), ("REFLECT", dict(amount=0.5))])),
     "off_with_her_head": (HEAVY, CLOSE, "SHOT", "Paga un terzo della vita che ha, e tre teste mordono: più ne paga, più fanno male. Riprende tutte le tacche.",
                           "poi ha di nuovo 5 pezzi", dict(damage=16.0, hits=3, refills=True, life_paid=0.34, life_bonus=1.5, leaves_state=False), [], []),
-    "daylight_robbery": (LIGHT, PREPARE, "ASSAULT", "Gli porta via qualcosa da sotto il naso: il primo attacco del turno dopo è più debole. Una tacca per ogni stato che ha.",
+    "daylight_robbery": (LIGHT, PREPARE, "ASSAULT", "Gli ruba qualcosa: il primo attacco del turno dopo è più debole. Una tacca per ogni stato che ha.",
                          "il prossimo attacco −{weaken}%; stati rubati: {robbed}", dict(damage=10.0, robs_states=True, leaves_state=False), [], [("WEAKEN", dict(amount=0.5))],
                          (DEFLECTS, "Gli ruba un po' di forza mentre colpisce: −55%. +1 tacca.", [("CUT", dict(amount=0.55)), ("NOTCHES", dict(count=1))])),
     "cough_it_up": (HEAVY, CLOSE, "SHOT", "Un soffio. Preparata, uno per ogni stato in gola, e li spende tutti. Il boss riprende l'ultimo stato che aveva perso.",
@@ -492,7 +503,7 @@ DUEL = {
     "swallow_whole": (HEAVY, CLOSE, "LEAP", "Le bolle si chiudono, poi la bocca: due colpi. Con la bassa marea sono tre, con l'alta cura un po' la squadra.",
                       "lo rallenta", dict(damage=12.0, hits=2), [dict(when="LINE_MISSING", always=True, extra_hits=1, closes_from=0, text_on="bassa marea: un colpo in più")],
                       [("HEAL_ALL", dict(amount=0.1, needs=dict(when="LINE"), note="alta marea: cura tutti del {heal}%"))]),
-    "a_line_in_the_sand": (LIGHT, PREPARE, "PLACE", "Una riga davanti alla squadra: al primo attacco del turno dopo il boss la passa, si ferisce e perde una tacca di Squilibrio.",
+    "a_line_in_the_sand": (LIGHT, PREPARE, "PLACE", "Una riga nella sabbia: al primo attacco del turno dopo il boss la passa, si ferisce e perde una tacca di Squilibrio.",
                            "", dict(), [], [("TRAP", dict(damage=10.0, staggers=1, note="al suo primo attacco {sting} danni e +1 Squilibrio"))],
                            (DEFENDS, "La traccia all'ultimo momento: il colpo si ferma a metà strada, −45%.", [("CUT", dict(amount=0.45))])),
     "castles_in_the_air": (HEAVY, CLOSE, "SHOT", "Un mucchio di sabbia. Preparata, un colpo per ogni piano del castello, e li spende tutti. Il boss resta sbilanciato.",
@@ -507,6 +518,16 @@ DUEL = {
                             (DEFLECTS, "La perla passa davanti al boss mentre colpisce: il colpo va storto, −40%.", [("CUT", dict(amount=0.4))])),
     "come_full_circle": (HEAVY, CLOSE, "SKY", "Un giro della perla. Preparata, uno per ogni carica, e le spende tutte.",
                          "un colpo per carica; confuso", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
+    "high_five": (LIGHT, PREPARE, "SUPPORT", "Batte il cinque a un compagno, e il boss si gira. Il prossimo compagno che lo colpisce lo lascia carico.",
+                  "la prossima mossa: carico", dict(), [], [("PASS_STATE", dict(count=1, tick_state=CHARGED))],
+                  (DEFENDS, "Batte il cinque a chi sta per essere colpito: −35%, e il boss prende la scossa.", [("CUT", dict(amount=0.35)), ("STATE", dict(state=CHARGED))])),
+    "opposites_attract": (HEAVY, CLOSE, "SKY", "Batte i palmi, e tutto gli vola addosso. Preparata, un colpo per ogni tacca di carica, e le spende tutte.",
+                          "un colpo per tacca; carico", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
+    "with_open_arms": (MEDIUM, PREPARE, "PLACE", "Abbraccia il boss con tutte le braccia: resta corrotto e logorato. +1 boccone.",
+                       "corrotto; +1 boccone", dict(), [], [("STATE", dict(tick_state=CORRUPTED))],
+                       (DEFENDS, "Apre le braccia davanti a chi sta per essere colpito: il colpo ci si impiglia, −45%.", [("CUT", dict(amount=0.45))])),
+    "bite_off_more_than_you_can_chew": (HEAVY, CLOSE, "ASSAULT", "Tre morsi. Preparata, ogni boccone li rende più forti. Poi li spende tutti.",
+                                        "+{notch}% a boccone", dict(damage=6.5, hits=3, notch_spend=ALL, notch_damage=0.2), [], []),
 }
 
 

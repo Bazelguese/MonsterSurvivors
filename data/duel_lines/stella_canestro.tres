@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/with_open_arms.tres" id="move_1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "bocconi"
+one_name = "boccone"
+gain_acting = 1
+gain_mate_struck = 1
+gain_struck = 1
+meal_heal = 0.06
+meal_focus = 8.0
+meal_shield = 0.06
+meal_bite = 0.04
+moves = Array[ExtResource("2")]([ExtResource("move_1")])
+move_gains = PackedInt32Array(1)

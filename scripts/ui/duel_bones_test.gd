@@ -65,6 +65,8 @@ const LINES: Dictionary = {
 	"granchio": [preload("res://data/monsters/granchio.tres"), "granchio"],
 	"ratto_canguro": [preload("res://data/monsters/ratto_canguro.tres"), "ratto_canguro"],
 	"serpente": [preload("res://data/monsters/serpente.tres"), "serpente"],
+	"geco": [preload("res://data/monsters/geco.tres"), "geco"],
+	"stella_canestro": [preload("res://data/monsters/stella_canestro.tres"), "stella_canestro"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {

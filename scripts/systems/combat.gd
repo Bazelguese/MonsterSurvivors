@@ -55,6 +55,11 @@ signal tamer_heal_requested(fraction: float)
 signal monster_heal_requested(monster: int, share: float)
 ## Lecca ferite su un mostro: lo cura di share della sua vita massima, o lo rialza.
 signal monster_mend_requested(monster: int, share: float)
+## La stella canestro monster apre la rete da at verso way (attack: il morso di quando si chiude), o si butta su uno in at; e
+## il suo regalo che cura è andato a who (TechniqueData.ALLY_TAMER = il domatore).
+signal embrace_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, way: Vector2)
+signal mouthful_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, radius: float)
+signal gift_landed(monster: int, at: Vector2, who: int, times: float)
 ## Riparo su un mostro: uno scudo che assorbe share della sua vita massima.
 signal monster_shield_requested(monster: int, share: float, seconds: float, part: float, hits: int)
 ## Imboscata: i punti da cui può spuntare (trappole, aree, muri e pozze della squadra).
@@ -863,6 +868,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			circuit_wanted.emit(monster, technique, attack)
 		TechniqueData.Effect.SAND_LINE:
 			_draw_line(technique, origin, a, size, attack)
+		TechniqueData.Effect.EMBRACE:
+			# Al lancio prende chi c'è; il danno è il morso di quando si chiude.
+			var bite: AttackInfo = attack.with_damage(attack.damage)
+			attack.damage = 0.0
+			area_damage_requested.emit(shape, a, b, size, attack)
+			embrace_wanted.emit(monster, technique, bite, a, b - a)
+		TechniqueData.Effect.MOUTHFUL:
+			mouthful_wanted.emit(monster, technique, attack, a, size)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -1941,7 +1954,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + _sand_lines.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _inborn.carried_count()
+	return _traps.size() + _sand_lines.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _tails + _nets + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -1959,6 +1972,42 @@ func on_bells_told(marks: Array[Array]) -> void:
 
 
 var _belled: int = 0
+
+
+## Da collegare al segnale poles_told dell'orda: ogni coda a terra è una cosa sul campo. L'onda di Flotsam non la porta:
+## si muove da sola, e dura poco.
+func on_poles_told(_rows: Array[Array], _pairs: Array[Array], tails: Array[Array]) -> void:
+	_tails = tails.size()
+
+
+var _tails: int = 0
+
+
+## Da collegare al segnale mouths_told dell'orda: la rete aperta della stella canestro è una cosa sul campo. L'onda di
+## Flotsam non la porta: sono le sue braccia.
+func on_mouths_told(_rows: Array[Array], nets: Array[Array]) -> void:
+	_nets = nets.size()
+
+
+var _nets: int = 0
+
+
+## Da collegare al segnale gift_heal_wanted della squadra: il regalo della stella canestro cura chi ha meno vita, domatore
+## compreso.
+func on_gift_heal_wanted(monster: int, share: float, at: Vector2, times: float) -> void:
+	var who: int = TechniqueData.ALLY_TAMER
+	var lowest: float = _tamer_life
+	for m: int in _monster_positions.size():
+		var life: float = _life_shares.get(m, 1.0)
+		if life > 0.0 and life < lowest and not ReserveSystem.is_out(_field, m):
+			lowest = life
+			who = m
+	_inborn.healed(monster, who, share)
+	if who >= 0:
+		monster_mend_requested.emit(who, share)
+	else:
+		tamer_heal_requested.emit(share)
+	gift_landed.emit(monster, at, who, times)
 
 
 ## Da collegare al segnale things_washed della squadra (Relitti).

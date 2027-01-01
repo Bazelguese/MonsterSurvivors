@@ -652,6 +652,34 @@ def sky_snake():
     return pen
 
 
+# Geco elettrostatico: quattro palme larghe a dita tonde, e fra l'una e l'altra un più e un meno.
+def gecko():
+    pen = Pen()
+    for x, y, s in ((16, 14, -1), (48, 30, 1), (16, 46, -1), (48, 62, 1)):
+        pen.foot(x, y, s, 12); pen.oval(0, 2, 5.0, 4.4)
+        for turn in (-70, -35, 0, 35, 70):
+            a = math.radians(turn); dx, dy = math.sin(a), -math.cos(a)
+            pen.bar((dx * 3.0, 2 + dy * 3.0), (dx * 8.6, 2 + dy * 8.6), 2.0, 1.6); pen.oval(dx * 9.4, 2 + dy * 9.4, 2.4, 2.4)
+        pen.oval(0, 2, 2.4, 2.0, lit=True)
+    pen.foot(32, 22); pen.bar((-4, 0), (4, 0), 2.2, 2.2); pen.bar((0, -4), (0, 4), 2.2, 2.2)
+    pen.foot(32, 54); pen.bar((-4, 0), (4, 0), 2.2, 2.2)
+    return pen
+
+
+# Stella canestro: rotola: il tondo del corpo, e attorno i riccioli delle braccia che si srotolano.
+def basket_star():
+    pen = Pen()
+    pen.foot(32, 32); pen.oval(0, 0, 7.0, 7.0); pen.oval(0, 0, 3.0, 3.0, lit=True)
+    for k in range(5):
+        a = math.tau * k / 5.0 - math.pi / 2
+        for n in range(9):
+            r = 9.0 + n * 2.0; b = a + 0.10 * n
+            pen.oval(math.cos(b) * r, math.sin(b) * r, 2.8 - n * 0.14, 2.8 - n * 0.14)
+        b = a + 1.15
+        pen.oval(math.cos(b) * 23.0, math.sin(b) * 23.0, 2.0, 2.0); pen.oval(math.cos(b - 0.14) * 20.5, math.sin(b - 0.14) * 20.5, 1.6, 1.6)
+    return pen
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
          ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6)),
@@ -664,7 +692,8 @@ LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole,
          ("grillo", cricket), ("canocchia", mantis), ("casuario", lambda: pair(cassowary, 10.0, 4)), ("diavolo", devil),
          ("cactus", cactus), ("calamaro", squid), ("rana_pescatrice", angler), ("chitone", chiton),
          ("vespa", wasp), ("planaria", flatworm), ("fregata", frigate), ("ragno", diver),
-         ("megattera", whale), ("granchio", sand_crab), ("ratto_canguro", jumper), ("serpente", sky_snake)]
+         ("megattera", whale), ("granchio", sand_crab), ("ratto_canguro", jumper), ("serpente", sky_snake),
+         ("geco", gecko), ("stella_canestro", basket_star)]
 
 
 def main():
@@ -674,7 +703,7 @@ def main():
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235), (170, 118, 62), (70, 130, 225), (226, 72, 50), (90, 190, 90), (225, 110, 170), (150, 215, 235), (150, 160, 170), (240, 210, 70), (226, 72, 50), (70, 130, 225), (225, 110, 170), (90, 190, 90), (226, 72, 50), (70, 130, 225), (170, 118, 62), (90, 190, 90), (90, 190, 90), (150, 215, 235), (240, 210, 70), (150, 160, 170), (150, 160, 170), (225, 110, 170), (226, 72, 50), (70, 130, 225), (70, 130, 225), (170, 118, 62), (170, 118, 62), (150, 215, 235)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235), (226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (70, 130, 225), (90, 190, 90), (240, 210, 70), (150, 215, 235), (170, 118, 62), (70, 130, 225), (226, 72, 50), (90, 190, 90), (225, 110, 170), (150, 215, 235), (150, 160, 170), (240, 210, 70), (226, 72, 50), (70, 130, 225), (225, 110, 170), (90, 190, 90), (226, 72, 50), (70, 130, 225), (170, 118, 62), (90, 190, 90), (90, 190, 90), (150, 215, 235), (240, 210, 70), (150, 160, 170), (150, 160, 170), (225, 110, 170), (226, 72, 50), (70, 130, 225), (70, 130, 225), (170, 118, 62), (170, 118, 62), (150, 215, 235), (240, 210, 70), (225, 110, 170)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

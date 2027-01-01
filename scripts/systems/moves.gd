@@ -140,9 +140,11 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.CASTLES_THROWN,
 	MoveEntry.Goal.LONG_ROWS,
 	MoveEntry.Goal.PEARL_PASSES,
+	MoveEntry.Goal.PAIRS_AT_ONCE,
+	MoveEntry.Goal.EATEN,
 ]
 ## Di questi conta la volta migliore, non la somma.
-const BEST_TIME: Array[MoveEntry.Goal] = [MoveEntry.Goal.TROPHIES_HELD, MoveEntry.Goal.BUBBLES_AT_ONCE, MoveEntry.Goal.STONES_RESTING, MoveEntry.Goal.WHIRLS_AT_ONCE, MoveEntry.Goal.WIRE_AT_ONCE, MoveEntry.Goal.PLUNGED_AT_ONCE]
+const BEST_TIME: Array[MoveEntry.Goal] = [MoveEntry.Goal.TROPHIES_HELD, MoveEntry.Goal.BUBBLES_AT_ONCE, MoveEntry.Goal.STONES_RESTING, MoveEntry.Goal.WHIRLS_AT_ONCE, MoveEntry.Goal.WIRE_AT_ONCE, MoveEntry.Goal.PLUNGED_AT_ONCE, MoveEntry.Goal.PAIRS_AT_ONCE]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.ENEMIES_SLOWED: "Rallenta",
@@ -211,6 +213,8 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.CASTLES_THROWN: "Castelli tirati",
 	MoveEntry.Goal.LONG_ROWS: "File da dodici rimbalzi",
 	MoveEntry.Goal.PEARL_PASSES: "Passaggi della perla",
+	MoveEntry.Goal.PAIRS_AT_ONCE: "Coppie scontrate insieme",
+	MoveEntry.Goal.EATEN: "Nemici mangiati",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.

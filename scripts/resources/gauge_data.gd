@@ -91,7 +91,13 @@ extends Resource
 ## rimbalzo, e riprende fiato per hold_seconds (ratto canguro).
 ## PEARL: la carica della perla. Uno ogni volta che passa a un mostro diverso; la mossa di chi ce l'ha solleva
 ## lift_each nemici per carica, per hold_seconds. Il domatore la raccoglie entro radius (serpente delle correnti).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS, HOLES, PIECES, POUCH, BELL, TIDE, CASTLE, HOPS, PEARL }
+## POLES: i nemici col segno più o meno (geco). Ne tiene al più maximums, per hold_seconds; due opposti entro reach si
+## tirano a pull_speed e si scontrano: weight_damage dell'attacco base a tutti e due e a chi è entro radius; due uguali
+## entro radius si respingono a push_speed. big_crowd coppie entro together secondi contano come uno scontro grosso.
+## MOUTHS: chi è nella presa delle bocche, una per maximums (stella canestro). Chi è preso sta fermo per hold_seconds;
+## dopo seconds_each senza mangiare una bocca morde il mostro più vicino; un élite si morde e basta, e ogni bumps_each
+## morsi dà il regalo.
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS, HOLES, PIECES, POUCH, BELL, TIDE, CASTLE, HOPS, PEARL, POLES, MOUTHS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -184,6 +190,14 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 @export var strays_most: float = 0.0
 ## PEARL: quanti nemici solleva per ogni carica.
 @export var lift_each: int = 0
+## POLES: entro quanti secondi le coppie valgono come insieme (big_crowd).
+@export var together: float = 0.0
+## MOUTHS: i regali delle tre bocche (parte della vita massima, Focus, secondi di ricarica), quanta vita costa un
+## morso a un compagno, e quanto corre il corpo del compagno morso.
+@export var gift_heal: float = 0.0
+@export var gift_focus: float = 0.0
+@export var gift_ready: float = 0.0
+@export var hunger_bite: float = 0.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

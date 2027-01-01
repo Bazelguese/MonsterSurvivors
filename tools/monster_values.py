@@ -77,6 +77,8 @@ VALUES = {
     "Granchio scultore": ("DEFENSE", [50, 45, 30, 55, 50, 30, 15, 70, 100, 55]),
     "Ratto canguro": ("ATTACK_SPEED", [70, 35, 80, 40, 35, 25, 90, 35, 45, 45]),
     "Serpente delle correnti": ("COOLDOWN", [40, 70, 50, 75, 60, 50, 60, 40, 15, 40]),
+    "Geco elettrostatico": ("AFFINITY", [60, 75, 70, 45, 35, 30, 60, 50, 35, 40]),
+    "Stella canestro": ("POWER", [65, 65, 45, 30, 55, 80, 10, 65, 45, 40]),
 }
 
 # I mostri che sono nel gioco: il loro file in data/monsters.
@@ -133,12 +135,14 @@ IN_GAME = {
     "Granchio scultore": "granchio",
     "Ratto canguro": "ratto_canguro",
     "Serpente delle correnti": "serpente",
+    "Geco elettrostatico": "geco",
+    "Stella canestro": "stella_canestro",
 }
 
 # Che statistica allena ogni mossa, per nome.
 TRAINS = {
     "POWER": [
-        "Swallow Whole", "Castles in the Air",
+        "Swallow Whole", "Castles in the Air", "Bite Off More Than You Can Chew",
         "Straight to the Point", "Take the Plunge",
         "Chip off the Old Block", "Bigger Fish to Fry", "Get the Ball Rolling",
         "Punch-Drunk", "No Stone Unturned", "Heads or Tails",
@@ -149,7 +153,7 @@ TRAINS = {
         "Cutting Edge", "Nectar Theft", "Shrapnel",
     ],
     "AFFINITY": [
-        "Come Full Circle",
+        "Come Full Circle", "High Five", "Opposites Attract",
         "Cough It Up",
         "Hook, Line and Sinker", "Scratch the Surface",
         "Face the Music", "Burst Your Bubble", "Thorn in the Side",
@@ -199,7 +203,7 @@ TRAINS = {
         "Shadow Brood", "Make a Wish", "Gill Tide", "Full Bloom", "Taproot", "Bloodletting",
     ],
     "DEFENSE": [
-        "A Line in the Sand",
+        "A Line in the Sand", "With Open Arms",
         "Bodyguard", "Riparo", "Bubble Guard", "Sinkhole", "Rampart", "Flytrap", "Tripwire", "Ironclad",
         "Hedgehog", "Riposte", "Bear Trap", "Backlash", "Gatekeeper", "Hardheaded", "Puff Up", "Bare Bones",
     ],
