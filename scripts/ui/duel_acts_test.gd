@@ -161,7 +161,10 @@ func _check_data() -> void:
 	_check("le mosse con una versione da duello sono 201", moves.size() == 201, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
-		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
+		# Una mossa che dice da sé la sua coreografia vince sul gesto; una firma senza gesto deve dirla.
+		var told: Act = move.duel.act
+		var expected: Act = OWN[title] if OWN.has(title) else told if told != Act.BY_GESTURE else TABLE.get(move.gesture, Act.BY_GESTURE)
+		_check("%s: una coreografia c'è" % title, expected != Act.BY_GESTURE)
 		_check("%s: la sua coreografia" % title, CONFIG.act_of(move) == expected, "%s invece di %s" % [Act.find_key(CONFIG.act_of(move)), Act.find_key(expected)])
 		if move.gesture == Gesture.NONE:
 			_check("%s: senza gesto, la dicono i dati" % title, move.duel.act != Act.BY_GESTURE)
