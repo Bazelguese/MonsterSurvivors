@@ -325,6 +325,12 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 
 # Quello che trovano le firme del decimo gruppo: nemici già forati, la gola piena, la campana con dentro qualcuno.
 func _lay_tricks(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
+	# Del dodicesimo: metà più e metà meno, sparsi.
+	if move.picks == TechniqueData.Picks.POLED:
+		squad._poles.advance(0.0)
+		squad._gauges._put(0, 1.0)
+		for i: int in mini(horde._count, 9):
+			horde._poles.mark(i, 0, 1 if i % 2 == 0 else -1)
 	# Dell'undicesimo: il castello già alto, e i rimbalzi già fatti.
 	if move.throws_castle:
 		squad._castle._tended[0] = true

@@ -35,6 +35,8 @@ signal armor_shed(monster: int)
 signal crust_cracked(monster: int)
 ## Genitori premurosi: il colpo che stava per prendere il mostro lo prendono i suoi ingannati.
 signal parents_took(monster: int, amount: float)
+## Il colpo avrebbe buttato a terra monster: ha preso la sua coda (Lascia la coda).
+signal tail_dropped(monster: int)
 signal monster_saved_itself(monster: int)
 ## Lo scudo del mostro (Riparo) assorbe ancora amount di danno (0 = non c'è più).
 signal monster_shield_changed(monster: int, amount: float)
@@ -306,6 +308,11 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 		_remember_loss(sharer, half)
 		pain_shared.emit(monster, sharer)
 		monster_damaged.emit(sharer, half, 0)
+	if amount >= _own(monster) and _tails.has(monster) and not _pieces.has(monster):
+		# Lascia la coda: il colpo prende quella.
+		_tails.remove_at(_tails.find(monster))
+		tail_dropped.emit(monster)
+		return
 	amount = minf(amount, _own(monster))
 	_set_life(monster, _life[monster] - amount)
 	_remember_loss(monster, amount)
@@ -383,6 +390,14 @@ func on_parents_ready_changed(monsters: PackedInt32Array) -> void:
 
 
 var _parents: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale tails_ready_changed della Squadra: chi ha una coda da perdere.
+func on_tails_ready_changed(monsters: PackedInt32Array) -> void:
+	_tails = monsters.duplicate()
+
+
+var _tails: PackedInt32Array = PackedInt32Array()
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.

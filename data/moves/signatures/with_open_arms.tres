@@ -21,6 +21,6 @@ duration = 5.0
 net_holds = 8
 slow_fraction = 0.5
 slow_seconds = 1.0
-effect = 44
+effect = 43
 duel = ExtResource("duel_version")
 character = ExtResource("character")

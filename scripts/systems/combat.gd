@@ -1941,7 +1941,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + _sand_lines.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _inborn.carried_count()
+	return _traps.size() + _sand_lines.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _tails + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -1959,6 +1959,15 @@ func on_bells_told(marks: Array[Array]) -> void:
 
 
 var _belled: int = 0
+
+
+## Da collegare al segnale poles_told dell'orda: ogni coda a terra è una cosa sul campo. L'onda di Flotsam non la porta:
+## si muove da sola, e dura poco.
+func on_poles_told(_rows: Array[Array], _pairs: Array[Array], tails: Array[Array]) -> void:
+	_tails = tails.size()
+
+
+var _tails: int = 0
 
 
 ## Da collegare al segnale things_washed della squadra (Relitti).

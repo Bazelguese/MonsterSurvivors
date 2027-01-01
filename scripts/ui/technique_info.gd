@@ -174,6 +174,10 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("apre ogni bozzolo: da chi cade esce una farfalla che taglia i vicini per %s s (%d%% del danno)" % [_number(technique.butterfly_seconds), roundi(technique.butterfly_share * 100.0)])
 		TechniqueData.Effect.RALLY:
 			parts.append("scegli tu la preda: per %s s tutti le corrono addosso, attaccano il %d%% più in fretta e l'odore vale x%s" % [_number(technique.duration), roundi(technique.rally_haste * 100.0), _number(technique.rally_worth)])
+		TechniqueData.Effect.HIGH_FIVE:
+			parts.append("la sua prossima mossa lascia metà più e metà meno, e poi si scontrano a due a due. Il geco cambia mano")
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.POLED:
+			parts.append("ogni nemico segnato, ovunque, vola sul più vicino di segno opposto: lo scontro fa %s. Chi resta solo è respinto di %s. Un élite segnato li prende tutti" % [_number(technique.damage * technique.clash_share), _number(technique.knockback_distance)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.NEAR_CASTER:
 			parts.append("un colpo a testa sui nemici più vicini a lui, entro %s" % _number(technique.radius))
 		TechniqueData.Effect.SCATTER:

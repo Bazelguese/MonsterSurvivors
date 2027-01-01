@@ -152,6 +152,10 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 		for i: int in horde._bubbles.covered():
 			out[i] = true
 		return out
+	if kind == TechniqueData.Picks.POLED:
+		for i: int in horde._poles.marked():
+			out[i] = true
+		return out
 	if kind == TechniqueData.Picks.BEARING:
 		for spot: Vector2 in horde._kids.spots_of(-1, center):
 			for i: int in horde._mixed.around(spot, bite):

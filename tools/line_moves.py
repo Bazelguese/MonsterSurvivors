@@ -269,9 +269,10 @@ MOVES = {
         shape=NO_AIM, radius=8.0, width=1.4, damage=7.0, cooldown=15.0, dash_speed=34.0, slam_seconds=1.0, slam_share=2.0,
         gauge_spend=ALL, gauge_text="un giro per carica", leaves_element_state=False, effect="CIRCUIT")),
     "high_five": ("High Five", "lightning", "helper", dict(
-        shape=NO_AIM, damage=0.0, cooldown=9.0, ally_target=1, five_uses=1, leaves_mark=False, leaves_element_state=False, effect="HIGH_FIVE")),
+        shape=NO_AIM, damage=0.0, cooldown=9.0, ally_target=1, duration=12.0, five_uses=1, leaves_mark=False, leaves_element_state=False, effect="HIGH_FIVE")),
     "opposites_attract": ("Opposites Attract", "lightning", "domino", dict(
-        shape=NO_AIM, radius=60.0, damage=12.0, cooldown=14.0, knockback_distance=4.0, effect="ATTRACT")),
+        shape=NO_AIM, radius=60.0, hit_radius=1.1, damage=4.0, cooldown=14.0, picks=11, pick_count=1, clash_share=3.5, knockback_distance=4.0, gauge_needs=1, gauge_text="",
+        effect="SCATTER")),
     "with_open_arms": ("With Open Arms", "corruption", "hook", dict(
         shape=CONE, attack_range=6.5, angle_degrees=110.0, damage=4.0, cooldown=12.0, duration=5.0, net_holds=8, slow_fraction=0.5, slow_seconds=1.0,
         effect="EMBRACE")),

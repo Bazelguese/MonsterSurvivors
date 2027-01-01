@@ -213,6 +213,14 @@ signal elite_blinded(elite: int)
 signal pearl_caught(monster: int, count: int, at: Vector2, radius: float, seconds: float)
 signal pearl_moved(monster: int, at: Vector2)
 signal pearl_closed(monster: int, ring: PackedVector2Array, seconds: float)
+## I più e i meno del geco (HordePoles): la manata di monster che arriva su chi sta in at; High Five è finito, e missing è
+## il segno che manca (0 = nessuno); due che si scontrano in at. E quello che si vede, a ogni fotogramma: i segnati [dove,
+## quanto è alto, segno, quanto gli resta (0-1), di chi è, dove va (INF = da nessuna parte), se ci vola, è un élite], chi è
+## attaccato [dove, dove, quanto resta], le code a terra [dove, quanto resta, di chi].
+signal slap_landed(monster: int, at: Vector2, attack: AttackInfo)
+signal five_ended(monster: int, missing: int)
+signal poles_clashed(monster: int, at: Vector2, radius: float, strong: bool)
+signal poles_told(rows: Array[Array], pairs: Array[Array], tails: Array[Array])
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -670,6 +678,7 @@ var _bell: HordeBell  # la campana del ragno palombaro
 var _tides: HordeTide  # la marea della megattera
 var _pearls: HordePearl  # la perla del serpente delle correnti
 var _hopper: HordeHopper  # i rimbalzi del ratto canguro
+var _poles: HordePoles  # i più e i meno del geco
 var _castles: HordeCastle  # il castello del granchio, e le righe nella sabbia
 var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
@@ -1170,6 +1179,7 @@ func _ready() -> void:
 	_castles = HordeCastle.new(self)
 	_hopper = HordeHopper.new(self)
 	_pearls = HordePearl.new(self)
+	_poles = HordePoles.new(self)
 	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
@@ -1488,6 +1498,7 @@ func _process(delta: float) -> void:
 	_castles.advance(delta * _sim_speed)
 	_hopper.advance(delta * _sim_speed)
 	_pearls.advance(delta * _sim_speed)
+	_poles.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -2116,6 +2127,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			_wires.struck(i, attack)
 		if not _riders.is_empty():
 			_riders.struck(i, attack)
+	if attack.pole != 0:
+		_poles.mark(i, attack.source, attack.pole)
 	if attack.scrapes > 0 or attack.technique != null and attack.technique.scrapes > 0:
 		_scrapes.struck(i, attack)
 	if not _holes.needles.is_empty():
@@ -2675,6 +2688,26 @@ func on_rain_wanted(monster: int, element: TypeData, seconds: float) -> void:
 	_pearls.rain(monster, element, seconds)
 
 
+## Da collegare ai segnali della squadra sul geco: com'è adesso, quando non c'è più, la sua manata da from, la coda che
+## lascia in at.
+func on_gecko_tended(monster: int, gecko: HordePoles.Gecko) -> void:
+	_poles.tended(monster, gecko)
+
+
+func on_gecko_dropped(monster: int) -> void:
+	_poles.dropped(monster)
+
+
+func on_slap_wanted(monster: int, from: Vector2, reach: float, attack: AttackInfo) -> void:
+	var i: int = _poles.slap_target(from, reach)
+	if i >= 0:
+		slap_landed.emit(monster, _pos[i], attack)
+
+
+func on_tail_left(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	_poles.drop_tail(monster, at, radius, seconds)
+
+
 ## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
 func on_rider_lent(technique: TechniqueData, rider: HordeRiders.Rider) -> void:
 	_riders.lent(technique, rider)
@@ -2877,6 +2910,8 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	_hp[i] -= damage
 	if not _ties.knots.is_empty():
 		_ties.hurt(i, damage)
+	if not _poles.stuck.is_empty():
+		_poles.hurt(i, damage)
 	if _elite_id[i] >= 0 and _hit_source >= 0:
 		elite_damaged_by.emit(_elite_id[i], _hit_source, damage)
 	if damage > _best_hit and _hit_source >= 0:
@@ -4477,6 +4512,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		_ash.harvested(attack.picks.piles, attack.picks.burned, attack)
 	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.QUILLED:
 		_quills.harvested(picked)
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.POLED:
+		_poles.attract(attack)
 	if not _quills.rods.is_empty():
 		_quills.attract(attack)
 	if attack.technique != null and attack.technique.watch_seconds > 0.0:

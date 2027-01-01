@@ -227,6 +227,8 @@ var bubbles: int = 0
 var stone_radius: float = 0.0
 ## Le scaglie che gratta via a chi prende (chitone), e quanti ne prende al più, i più vicini (0 = tutti).
 var scrapes: int = 0
+## Il segno che lascia la manata del geco: 1 più, -1 meno (0 = niente).
+var pole: int = 0
 var most_struck: int = 0
 ## La puntura della vespa: quante ne lascia. Quello che esce da un foro (null = non viene da un foro), e il nemico che
 ## non prende, perché ci è passato in mezzo (il suo numero, 0 = nessuno).
@@ -606,6 +608,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
 	copy.scrapes = scrapes
+	copy.pole = pole
 	copy.most_struck = most_struck
 	copy.pricks = pricks
 	copy.through = through
