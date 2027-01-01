@@ -7709,3 +7709,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte di Claude: Battering Ram al chitone al posto di Stampede (non ha zampe); nel duello figli, scie e scaglie restano sul boss anche se il mostro esce; Messa a terra vale solo per il primo attacco del turno, se va su un mostro solo; Hook, Line and Sinker fa una scossa a testa.
 - Equilibrio misurato, in `docs/DESIGN.md`: vincono quanto gli altri, in circa due giri più dell'ottavo gruppo.
 - Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2026-12-30 — Il decimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Vespa (Ronzago, Stoccalama, Lancialata), planaria (Lobina, Duepareri, Occhidra), fregata (Gonfiobecco, Corsarala, Goladifuoco) e ragno palombaro (Tuffolino, Pescafondo, Velabisso). **I mostri sono 48, le mosse 201.** Pagina nella wiki, "Il decimo gruppo". Il ragno piccolo doveva chiamarsi Bollicino, ma quel nome ce l'ha già il pesce palla.
+- Pezzi nuovi: il foro da cui esce il colpo di un compagno, i pezzi della planaria che si dividono la vita, gli stati rubati e tenuti in gola, la campana d'acqua piena di nemici. Ognuno col suo segno a schermo (`BellView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- **Un difetto vecchio corretto:** l'attacco base di istrice, canocchia e diavolo spinoso diventava molto più forte con la riserva piena (la canocchia fino a 41 volte). Ora no: quei tre picchiano meno di prima.
+- Scelte di Claude: nel duello il foro si chiude se la vespa esce, salvo Ago lasciato; Innesto vale una volta per duello; la planaria non paga mai l'ultimo punto di vita.
+- Da guardare: la campana di In over Your Head copre molto campo; nel mezzo di Cough It Up il fuoco copre per un attimo chi viene colpito.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
