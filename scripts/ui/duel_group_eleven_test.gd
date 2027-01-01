@@ -644,18 +644,23 @@ func _check_cards() -> void:
 	for case: Array in [["megattera", [TIDE, WHOLE], [Effect.FLOTSAM_TIDE, Effect.STRANDED, Effect.NEW_SONG]], ["granchio", [LINE, CASTLES], [Effect.GOOD_STUFF, Effect.SALVAGE, Effect.PORTRAIT]],
 			["ratto_canguro", [DUST, LEAPS], [Effect.DRUMMING, Effect.ON_YOURS_TOO, Effect.NEVER_THERE]], ["serpente", [PEARLS, CIRCLE], [Effect.KNOWS_YOU, Effect.ON_THE_FLY, Effect.DOWNFALL]]]:
 		for effect: Effect in case[2]:
-			_check(_passive_of(effect) != null and not _passive_of(effect).duel_text.is_empty() and _passive_of(effect).duel_text.length() <= 100, "%s ha la sua frase" % _passive_of(effect).display_name)
-			_play([_with(case[0], effect, (case[1] as Array).map(_file)), _plain(FURETTO, [_bolt(FIRE)]), _plain("medusa_ciclope", [_bolt(WATER)])], "stratega", [_plain(GEO, [_bolt(METAL)])], _simple)
-			var played: int = 0
-			for round_: int in 8:
-				if round_ in [3, 5] and _duel._state == State.CHOOSING:
-					_swap(0)
-				for who: int in 3:
-					if _duel._state == State.CHOOSING and _duel._can_act(who):
-						for choice: int in [1 + round_ % 2, 0]:
-							if choice < _duel._choice_count(who) and _duel._usable(_duel._setup.fighters[who], choice):
-								_use(who, choice)
-								played += 1
-								break
-				_pass_round()
-			_check(played > 12 and not _duel.is_over(), "%s, %s: otto giri senza intoppi (%d azioni)" % [case[0], _passive_of(effect).display_name, played])
+			_play_through(case[0], effect, case[1])
+
+
+# Otto giri interi col mostro, le sue firme e una passiva.
+func _play_through(title: String, effect: Effect, moves: Array) -> void:
+	_check(_passive_of(effect) != null and not _passive_of(effect).duel_text.is_empty() and _passive_of(effect).duel_text.length() <= 100, "%s ha la sua frase" % _passive_of(effect).display_name)
+	_play([_with(title, effect, moves.map(_file)), _plain(FURETTO, [_bolt(FIRE)]), _plain("medusa_ciclope", [_bolt(WATER)])], "stratega", [_plain(GEO, [_bolt(METAL)])], _simple)
+	var played: int = 0
+	for round_: int in 8:
+		if round_ in [3, 5] and _duel._state == State.CHOOSING:
+			_swap(0)
+		for who: int in 3:
+			if _duel._state == State.CHOOSING and _duel._can_act(who):
+				for choice: int in [1 + round_ % 2, 0]:
+					if choice < _duel._choice_count(who) and _duel._usable(_duel._setup.fighters[who], choice):
+						_use(who, choice)
+						played += 1
+						break
+		_pass_round()
+	_check(played > 12 and not _duel.is_over(), "%s, %s: otto giri senza intoppi (%d azioni)" % [title, _passive_of(effect).display_name, played])

@@ -41,7 +41,7 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
-## gain_mate_hits vale solo se il boss ha già questo stato (geco: carico).
+## gain_mate_hits e gain_mate_bases valgono solo se il boss ha già questo stato (geco: carico).
 @export var mate_hits_state: TypeData.ElementState = TypeData.ElementState.NONE
 ## Lo stesso per il suo attacco base (formica).
 @export var gain_mate_bases: int = 0
@@ -58,6 +58,8 @@ extends Resource
 @export var gain_mate_moves: int = 0
 ## A ogni attacco del boss che ferisce qualcuno, domatore compreso (pesce palla).
 @export var gain_anyone_struck: int = 0
+## A ogni attacco del boss che ferisce almeno un mostro, lei compresa (stella canestro).
+@export var gain_monster_struck: int = 0
 ## A ogni mossa di squad_element della squadra, sua compresa (upupa).
 @export var squad_element: TypeData
 @export var gain_element_moves: int = 0
@@ -164,8 +166,9 @@ extends Resource
 @export var full_focus: float = 0.0
 ## A tacche piene il domatore prende questa parte di danno in più.
 @export var full_tamer_taken: float = 0.0
-## A fine giro spende una tacca e lascia un regalo, a turno: vita, Focus, uno scudo; se non ne ha, perde meal_bite di
-## vita un compagno (stella canestro). Parti della vita massima, e Focus.
+## A fine giro, dopo il turno del boss, spende una tacca e lascia un regalo, a turno: vita e scudo a chi sta peggio
+## (parti della vita massima), Focus in mezzo. Se non ne ha, un compagno perde meal_bite di vita, mai l'ultimo punto
+## (stella canestro).
 @export var meal_heal: float = 0.0
 @export var meal_focus: float = 0.0
 @export var meal_shield: float = 0.0

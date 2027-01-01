@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "carica"
 gain_acting = 1
 gain_mate_hits = 1
+gain_mate_bases = 1
 mate_hits_state = 6
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()
