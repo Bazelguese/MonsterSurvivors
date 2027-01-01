@@ -323,6 +323,8 @@ extends Resource
 @export var event_patience: float = 90.0
 ## Quanto lontano dal domatore è il raduno, se si può.
 @export var rally_near: Vector2 = Vector2(45.0, 120.0)
+## Dormono: quante volte tanto fa la prima mossa che li prende.
+@export var rally_surprise: float = 2.0
 ## La caccia: da quanto lontano arriva, quanto corre (vicino, lontano) e fra quali distanze.
 @export var hunt_from: float = 34.0
 @export var hunt_speed: Vector2 = Vector2(3.2, 11.0)
@@ -358,6 +360,8 @@ extends Resource
 @export var charge_army: int = 150
 ## Il viandante: da quanto vicino gli si parla.
 @export var trader_reach: float = 3.5
+## Scappati i ladri, fra quanti secondi si rifà vivo lui col cimelio rubato.
+@export var trader_returns: float = 120.0
 ## Il filone: quanti livelli a tutta la squadra ci sono dentro quando si apre, e da quanto
 ## vicino si apre.
 @export var gusher_levels: float = 3.0
@@ -373,6 +377,8 @@ extends Resource
 @export var thief_from: float = 38.0
 @export var thief_speed: Vector2 = Vector2(13.0, 7.0)
 @export var thief_reach: float = 2.2
+## Quante volte il cimelio deve cadere di bocca perché torni.
+@export var loot_passes: int = 3
 ## L'assalto: quanta parte dell'esercito esce, quanta gliene resta al massimo se si scappa,
 ## da quanto lontano arrivano, quanto larghi (gradi), quanti e ogni quanti secondi, e oltre
 ## quale distanza rinunciano.
@@ -383,6 +389,9 @@ extends Resource
 @export var assault_wave: int = 36
 @export var assault_wave_seconds: float = 3.0
 @export var assault_leave: float = 70.0
+## Quanti dei primi hanno lo scudo, e quanto danno passa da davanti.
+@export var assault_shields: int = 20
+@export_range(0.0, 1.0) var shield_keeps: float = 0.25
 ## La creatura rara: quanto corre (il galoppo è un po' di più), quanta vita ha rispetto a un
 ## élite, a che distanza dal domatore passa, quanto è lunga la sua strada (da, a) e fin dove
 ## arriva dal centro della mappa.
@@ -391,6 +400,11 @@ extends Resource
 @export var rare_near: Vector2 = Vector2(35.0, 65.0)
 @export var rare_road: Vector2 = Vector2(360.0, 460.0)
 @export var rare_edge: float = 226.0
+## Le sue impronte: ogni quanto, da quanto vicino la si vede (e il segno sta su di lei), da quanto
+## vicino alla fila basta seguirla.
+@export var rare_step: float = 2.2
+@export var rare_seen: float = 34.0
+@export var rare_trail: float = 9.0
 ## Il rettangolo in cui stanno le loro strade; vuoto = il quadrato di rare_edge attorno al centro.
 @export var roam: Rect2 = Rect2()
 ## Il Colosso: quanto cammina, quanta vita ha rispetto a un élite, quanto è alto e quanto è largo,

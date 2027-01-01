@@ -157,7 +157,7 @@ static func _errand(s: ZonesMapState, k: int) -> ZonesMapThing:
 
 static func _event(s: ZonesMapState) -> ZonesMapThing:
 	var show: ZonesEvents.Show = s.event
-	var thing: ZonesMapThing = ZonesMapThing.of(ZonesMapThing.Group.ABROAD, ZonesMapThing.Look.EVENT, show.at, show.event.display_name, "Ancora %d secondi" % ceili(show.left))
+	var thing: ZonesMapThing = ZonesMapThing.of(ZonesMapThing.Group.ABROAD, ZonesMapThing.Look.EVENT, show.spot(), show.event.display_name, "Ancora %d secondi" % ceili(show.left))
 	thing.lead_color = show.event.color.lightened(0.25)
 	for text: String in s.event_lines:
 		thing.say(text)

@@ -24,7 +24,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_altars.gd", "s_altars"), ("Script", "res://scripts/zones_spike/zones_altar_view.gd", "s_altar_view"), ("PackedScene", "res://art/relics/altar.glb", "altar"), ("Texture2D", "res://art/relics/altar_cloth.png", "altar_cloth"),
     ("Shader", "res://shaders/tamer_light.gdshader", "glow_shader"), ("Resource", "res://data/sounds/altar_rise.tres", "altar_rise"), ("Resource", "res://data/sounds/relic_shown.tres", "relic_shown"),
     ("Script", "res://scripts/zones_spike/zones_pack.gd", "s_pack"), ("Material", "res://data/zones_spike/moor_errand.tres", "errand"), ("Resource", "res://data/sounds/elite_impact.tres", "break"),
-    ("Script", "res://scripts/zones_spike/zones_events.gd", "s_events"), ("Script", "res://scripts/zones_spike/zones_event_hud.gd", "s_event_hud"), ("Script", "res://scripts/zones_spike/zones_event_view.gd", "s_event_view"), ("Script", "res://scripts/zones_spike/zones_war_signs.gd", "s_war_signs"),
+    ("Script", "res://scripts/zones_spike/zones_events.gd", "s_events"), ("Script", "res://scripts/zones_spike/zones_event_hud.gd", "s_event_hud"), ("Script", "res://scripts/zones_spike/zones_event_view.gd", "s_event_view"), ("Script", "res://scripts/zones_spike/zones_war_signs.gd", "s_war_signs"), ("Script", "res://scripts/zones_spike/zones_loot_view.gd", "s_loot_view"), ("Script", "res://scripts/zones_spike/zones_shield_view.gd", "s_shield_view"), ("Shader", "res://shaders/moor_shield.gdshader", "shield_shader"), ("Script", "res://scripts/zones_spike/zones_trail_view.gd", "s_trail_view"), ("Resource", "res://data/config/zones_solo.tres", "print_numbers"), ("Material", "res://data/zones_spike/moor_prints.tres", "prints"), ("Script", "res://scripts/zones_spike/zones_event_scene.gd", "s_event_scene"), ("Resource", "res://data/config/zones_event_scenes.tres", "event_scenes"),
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
@@ -560,6 +560,34 @@ host_moved ZonesWar ZonesEvents on_host_moved
 host_reached ZonesWar ZonesEvents on_host_reached
 host_escaped ZonesWar ZonesEvents on_host_escaped
 theft_wanted ZonesEvents ZonesRelics on_theft_wanted
+loot_carried ZonesEvents Horde on_loot_carried
+loot_carried ZonesEvents ZonesLootView on_loot_carried
+bearer_moved Horde ZonesEvents on_bearer_moved
+bearer_moved Horde ZonesLootView on_bearer_moved
+loot_passed Horde ZonesEvents on_loot_passed
+secret_wanted ZonesEvents ZonesReveal on_secret_wanted
+secret_wanted ZonesRelics ZonesReveal on_secret_wanted
+secret_offered ZonesRelics ZonesRelicScreen on_secret_offered
+secret_picked ZonesRelicScreen ZonesRelics on_secret_picked
+sight_changed ZonesReveal ZonesRelics on_sight_changed
+relic_brought ZonesEvents ZonesRelics on_relic_brought
+band_rested ZonesWar Horde on_band_rested
+band_roused ZonesWar Horde on_band_roused
+host_woken Horde ZonesWar on_host_woken
+host_woken Horde ZonesEvents on_host_woken
+host_joined ZonesWar ZonesEvents on_host_joined
+mounted_changed ZonesRide ZonesWar on_mounted_changed
+band_shielded ZonesWar Horde on_band_shielded
+monster_positions_changed Squad Horde on_monster_positions_changed
+shields_told Horde ZonesShieldView on_shields_told
+shield_broken Horde ZonesShieldView on_shield_broken
+sound_wanted ZonesShieldView Sounds play
+event_shown ZonesEvents ZonesTrailView on_event_shown
+light_changed ZonesDay ZonesShieldView on_light_changed
+light_changed ZonesDay ZonesTrailView on_light_changed
+sim_speed_changed TimeSystem ZonesLootView on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesShieldView on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesTrailView on_sim_speed_changed
 relic_stolen ZonesRelics ZonesEvents on_relic_stolen
 loot_won ZonesEvents ZonesRelics on_loot_won
 stronghold_freed ZonesWar ZonesRelics on_stronghold_freed
@@ -969,6 +997,9 @@ staged_changed CardScene ZonesErrandView on_staged_changed
 staged_changed CardScene ZonesPassageView on_staged_changed
 staged_changed CardScene ZonesAltarView on_staged_changed
 staged_changed CardScene ZonesEventView on_staged_changed
+staged_changed CardScene ZonesLootView on_staged_changed
+staged_changed CardScene ZonesShieldView on_staged_changed
+staged_changed CardScene ZonesTrailView on_staged_changed
 staged_changed CardScene ZonesObstacleView on_staged_changed
 position_changed Tamer ZonesEntrance on_tamer_position_changed
 ended ZonesEntrance ZonesGiant on_entrance_ended
@@ -985,6 +1016,9 @@ staged_changed ZonesEntrance FruitShots on_staged_changed
 staged_changed ZonesEntrance HitEffects on_staged_changed
 staged_changed ZonesEntrance Pickups on_staged_changed
 staged_changed ZonesEntrance BrambleView on_staged_changed
+staged_changed ZonesEntrance ZonesLootView on_staged_changed
+staged_changed ZonesEntrance ZonesShieldView on_staged_changed
+staged_changed ZonesEntrance ZonesTrailView on_staged_changed
 staged_changed ZonesEntrance BarrierView on_staged_changed
 staged_changed ZonesEntrance Summons on_staged_changed
 staged_changed ZonesEntrance LinkView on_staged_changed
@@ -1066,6 +1100,9 @@ staged_changed ZonesThreshold Projectiles on_staged_changed
 staged_changed ZonesThreshold HitEffects on_staged_changed
 staged_changed ZonesThreshold Pickups on_staged_changed
 staged_changed ZonesThreshold BrambleView on_staged_changed
+staged_changed ZonesThreshold ZonesLootView on_staged_changed
+staged_changed ZonesThreshold ZonesShieldView on_staged_changed
+staged_changed ZonesThreshold ZonesTrailView on_staged_changed
 staged_changed ZonesThreshold BarrierView on_staged_changed
 staged_changed ZonesThreshold Summons on_staged_changed
 staged_changed ZonesThreshold LinkView on_staged_changed
@@ -1085,6 +1122,49 @@ sound_wanted ZonesThreshold Sounds play
 shot_started ZonesThreshold ZonesEntranceView on_shot_started
 dimmed ZonesThreshold ZonesEntranceView on_dimmed
 closed ZonesThreshold ZonesEntranceView on_threshold_closed
+staged_changed ZonesEventScene ZonesBard on_staged_changed
+staged_changed ZonesEventScene TimeSystem on_staged_changed
+staged_changed ZonesEventScene CameraLook on_staged_changed
+staged_changed ZonesEventScene Tamer on_staged_changed
+staged_changed ZonesEventScene HudCurtain on_menu_shown_changed
+staged_changed ZonesEventScene MonsterBars on_staged_changed
+staged_changed ZonesEventScene TargetMarks on_staged_changed
+staged_changed ZonesEventScene AttackEffects on_staged_changed
+staged_changed ZonesEventScene VolumeEffects on_staged_changed
+staged_changed ZonesEventScene Projectiles on_staged_changed
+staged_changed ZonesEventScene FruitShots on_staged_changed
+staged_changed ZonesEventScene HitEffects on_staged_changed
+staged_changed ZonesEventScene Pickups on_staged_changed
+staged_changed ZonesEventScene BrambleView on_staged_changed
+staged_changed ZonesEventScene ZonesLootView on_staged_changed
+staged_changed ZonesEventScene ZonesShieldView on_staged_changed
+staged_changed ZonesEventScene ZonesTrailView on_staged_changed
+staged_changed ZonesEventScene BarrierView on_staged_changed
+staged_changed ZonesEventScene Summons on_staged_changed
+staged_changed ZonesEventScene LinkView on_staged_changed
+staged_changed ZonesEventScene EliteReturn on_staged_changed
+staged_changed ZonesEventScene EliteBones on_staged_changed
+pace_wanted ZonesEventScene Horde on_sim_speed_changed
+pace_wanted ZonesEventScene ZonesWar on_sim_speed_changed
+framed ZonesEventScene CameraRig on_directed
+released ZonesEventScene CameraRig on_released
+grass_parted ZonesEventScene Moor on_grass_parted
+sound_wanted ZonesEventScene Sounds play
+shot_started ZonesEventScene ZonesEntranceView on_shot_started
+shot_moved ZonesEventScene ZonesEntranceView on_shot_moved
+title_shown ZonesEventScene ZonesEntranceView on_title_shown
+dimmed ZonesEventScene ZonesEntranceView on_dimmed
+closed ZonesEventScene ZonesEntranceView on_scene_closed
+run_drawn ZonesDraw ZonesEventScene on_run_drawn
+event_shown ZonesEvents ZonesEventScene on_event_shown
+position_changed Tamer ZonesEventScene on_tamer_position_changed
+solids_built Moor ZonesEventScene on_solids_built
+radar_changed Horde ZonesEventScene on_radar_changed
+focus_changed TimeSystem ZonesEventScene on_focus_changed
+scene_changed TimeSystem ZonesEventScene on_scene_changed
+choosing_changed TimeSystem ZonesEventScene on_choosing_changed
+event_scenes_changed Settings ZonesEventScene on_scenes_allowed
+sim_speed_changed TimeSystem ZonesEventScene on_sim_speed_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -1115,11 +1195,15 @@ out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtR
 out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nfall_config = ExtResource("fall")\nrise_config = ExtResource("rise")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesThreshold" type="Node" parent="."]\nscript = ExtResource("s_threshold")\nconfig = ExtResource("threshold")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesEventScene" type="Node" parent="."]\nscript = ExtResource("s_event_scene")\nconfig = ExtResource("event_scenes")\nzones = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = ExtResource("s_entrance_view")\nconfig = ExtResource("zones")\nscene_config = ExtResource("entrance")\nterrain = ExtResource("moor")\n'
            'light_shader = ExtResource("scene_shader")\nscarf_shader = ExtResource("scarf_shader")\nname_font = ExtResource("name_font")\n')
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'
            'light_material = ExtResource("prize")\nstone_shape = ExtResource("rock1")\n')
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
+out.append('[node name="ZonesLootView" type="Node3D" parent="."]\nscript = ExtResource("s_loot_view")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesShieldView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_shield_view")\nterrain = ExtResource("moor")\nshield_shader = ExtResource("shield_shader")\nbreak_sound = ExtResource("break")\n')
+out.append('[node name="ZonesTrailView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_trail_view")\nconfig = ExtResource("zones")\nprints = ExtResource("print_numbers")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prints")\n')
 out.append('[node name="ZonesObstacleView" type="Node3D" parent="."]\nscript = ExtResource("s_obstacle_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("obstacle")\nmist_shader = ExtResource("mist_shader")\neye_shader = ExtResource("eye_shader")\n'
            'light_material = ExtResource("prize")\nrock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])\nshard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])\n')
 out.append('[node name="ZonesPassageView" type="Node3D" parent="."]\nscript = ExtResource("s_passage_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nrock_material = ExtResource("rocks")\nlight_material = ExtResource("prize")\n'
