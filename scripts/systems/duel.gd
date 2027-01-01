@@ -536,6 +536,8 @@ var _bouts: DuelBouts
 var _kin: DuelKin
 ## Il decimo gruppo di mostri nuovi: foro, pezzi, gola, campana.
 var _troupe: DuelTroupe
+## Marea, castello, rimbalzi e perla.
+var _shore: DuelShore
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -661,6 +663,7 @@ func start(setup: DuelSetup) -> void:
 	_bouts = DuelBouts.new(self)
 	_kin = DuelKin.new(self)
 	_troupe = DuelTroupe.new(self)
+	_shore = DuelShore.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -680,6 +683,7 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(func(fighter: int) -> void: _bouts.line_changed(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _kin.line_changed(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _troupe.line_changed(fighter))
+	_lines.changed.connect(func(fighter: int) -> void: _shore.line_changed(fighter))
 	_lines.spilled.connect(func(fighter: int, amount: int) -> void: _troupe.spilled(fighter, amount))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
@@ -970,6 +974,7 @@ func _launch(choice: int, target: int) -> void:
 	_choice_target = target
 	_lines.act_begins(_actor)
 	_troupe.act_begins(_actor, choice)
+	_shore.act_begins(_actor, choice)
 	if leaves_after(data) and _follower < 0:
 		_follower = _bench.ready()[0]
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
@@ -1135,6 +1140,7 @@ func _next_in_action() -> void:
 		var fighter: DuelFighter = _setup.fighters[_actor]
 		_orders.action_done(_choice_element(fighter, _choice), _version(fighter, _choice))
 		_troupe.action_done(_actor, _choice, spent)
+		_shore.action_done(_actor, _choice, spent)
 		_passives.action_done(_actor, _choice, _choice_element(fighter, _choice))
 	if _follower >= 0:
 		_slip_out()
@@ -1442,6 +1448,7 @@ func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_bouts.leaving(fighter)
 	_kin.leaving(fighter)
 	_troupe.leaving(fighter)
+	_shore.leaving(fighter)
 	_acted_and_left = _acted_and_left or _acted[fighter] == 1
 	if _fighter_shield[fighter] == 1:
 		_fighter_shield[fighter] = 0
@@ -1468,6 +1475,7 @@ func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_bouts.entered(fighter)
 	_kin.entered(fighter)
 	_troupe.entered(fighter)
+	_shore.entered(fighter)
 	_entering = fighter if _passives.entrance(fighter) > 0 else -1
 
 
@@ -1517,6 +1525,7 @@ func _begin_player_turn() -> void:
 	_start_queue.clear()
 	_kin.turn_over(_round <= 1)
 	_troupe.turn_over()
+	_shore.turn_over()
 	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
 	# Prima però arrivano gli scoppi in attesa, che lo prendono ancora a terra.
 	# Al primo giro no: se è già a terra (la tana della brughiera) ci resta.
@@ -1564,6 +1573,7 @@ func _next_at_start() -> void:
 	_quartet.begin_round()
 	_bouts.begin_round()
 	_kin.begin_round()
+	_shore.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1810,6 +1820,8 @@ func _end_player_turn() -> void:
 	_passives.end_turn()
 	_wiles.end_turn()
 	_quartet.end_turn()
+	# Prima della pelle che beve: può cominciare a piovere.
+	_shore.end_turn()
 	_bouts.end_turn()
 	_kin.end_turn()
 	_troupe.end_turn()
@@ -1986,7 +1998,7 @@ func _launch_attacks() -> void:
 			_states.act(DuelStates.STUNNED)
 		_emit_states()
 	# L'attacco speciale non cade nel tranello.
-	if _attacks_left > int(_special_due()) and (_wiles.loses_first() or _quartet.loses_first() or _troupe.loses_first()):
+	if _attacks_left > int(_special_due()) and (_wiles.loses_first() or _quartet.loses_first() or _troupe.loses_first() or _shore.loses_first()):
 		_attacks_left -= 1
 		boss_attack_skipped.emit()
 		_moves.emit_waiting()
@@ -2020,6 +2032,7 @@ func _end_boss_turn() -> void:
 	_reactions.end_boss_turn(_attacks_done > 0)
 	_count_life_lost()
 	_troupe.end_boss_turn(_attacks_done > 0)
+	_shore.end_boss_turn()
 	_lost_last_turn = _lost_now
 	_lost_now = false
 	_states.expire()
@@ -2305,6 +2318,7 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_bouts.attack_begins()
 	_kin.attack_begins()
 	_troupe.attack_begins()
+	_shore.attack_begins()
 	_spared = false
 	_landed = false
 	if hidden:
@@ -2874,7 +2888,7 @@ func has_shield(target: int) -> bool:
 ## = mostro i), prima di scudi e barriere. share: la parte che passa dopo gli
 ## interventi.
 func hit_size(target: int, share: float) -> int:
-	share *= _blows.share() * _bouts.head_share() * _kin.cloud_share()
+	share *= _blows.share() * _bouts.head_share() * _kin.cloud_share() * _shore.tide_share()
 	var damage: float = _boss_dealt_multiplier() * (1.0 + config.rushed_damage_bonus if _ring_rush < 1.0 else 1.0)
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
@@ -2882,12 +2896,12 @@ func hit_size(target: int, share: float) -> int:
 			# L'attacco speciale non passa mai la sua parte, neanche potenziato. Con gli occhi
 			# spezzati è più debole.
 			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share / maxf(_setup.special_ease, 1.0))
-		return roundi(_attack.damage_per_hit * damage * share * _troupe.air_share())
+		return roundi(_attack.damage_per_hit * damage * share * _troupe.air_share() * _shore.castle_share())
 	var i: int = target - 1
-	if _passives.eats(i) or _troupe.swaps(i):
+	if _misses_flesh(i):
 		return 0
 	damage *= _fruits.lure_share(i)
-	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i) * _wiles.parents_share(i) * _kin.sitter_share(i)
+	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i) * _wiles.parents_share(i) * _kin.sitter_share(i) * _shore.drum_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
@@ -2926,14 +2940,15 @@ func _take_with_help(hit: int) -> void:
 	_land_hit(hit, full)
 
 
-# Il colpo sul mostro i non gli toglie niente: è della sua resistenza (Mangia tutto), o va su un pezzo di lui.
+# Il colpo sul mostro i non gli toglie niente: è della sua resistenza (Mangia tutto), va su un pezzo di lui, o a vuoto.
 func _misses_flesh(i: int) -> bool:
-	return _passives.eats(i) or _troupe.swaps(i)
+	return _passives.eats(i) or _troupe.swaps(i) or _shore.dodges(i)
 
 
 func _swallow(i: int) -> void:
 	_passives.ate(i)
 	_troupe.swapped(i)
+	_shore.dodged(i)
 
 
 # L'attacco che prende tutti: lo stesso colpo, più piccolo, su chi non è il bersaglio.
@@ -3024,6 +3039,7 @@ func _land_hit(hit: int, full: int) -> void:
 	_told_guard(target, full)
 	if target == 0 and full > 0:
 		_troupe.air_used()
+		_shore.castle_hit()
 	if target == 0 and full > 0 and not shielded:
 		full = roundi(full * _relics.cushion())
 		_relics.cushion_used()
@@ -3064,6 +3080,7 @@ func _land_hit(hit: int, full: int) -> void:
 		hurt_fighter(_help.plan.fighter, part)
 	elif _help.plan.split > 0.0 and _target != _help.plan.fighter:
 		_troupe.swapped(_help.plan.fighter)
+		_shore.dodged(_help.plan.fighter)
 	if damage > 0 and not is_over():
 		_moves.tamer_was_hit()
 	_after_hit()
@@ -3223,6 +3240,8 @@ func _attack_leaves() -> void:
 	_kin.attack_over()
 	if not is_over():
 		_troupe.attack_over()
+	if not is_over():
+		_shore.attack_over()
 
 
 ## Chi è in piedi (1 = sì).
@@ -3765,6 +3784,7 @@ func _add_stagger(amount: float = 1.0) -> void:
 	_lose_special()
 	_add_focus(config.focus_per_knockdown)
 	_moves.boss_fell()
+	_shore.boss_fell()
 	_reactions.boss_fell()
 	_passives.felled(_feller())
 
@@ -4041,7 +4061,7 @@ func full_cost(data: DuelMoveData) -> float:
 
 ## Quanto costa la mossa data al mostro who con questo sconto, se non la paga nessuno.
 func cost_with(who: int, data: DuelMoveData, discount: float) -> float:
-	return maxf(full_cost(data) - _help.cheaper[who] - discount, 0.0)
+	return maxf(full_cost(data) - _help.cheaper[who] - _shore.gift_of(who) - discount, 0.0)
 
 
 func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:

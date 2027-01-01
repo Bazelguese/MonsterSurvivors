@@ -9,10 +9,14 @@
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
+kind = 58
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
 kind = 10
 tick_state = 2
 
-[sub_resource type="Resource" id="effect_2"]
+[sub_resource type="Resource" id="effect_3"]
 script = ExtResource("3")
 kind = 32
 
@@ -29,12 +33,12 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
-weight = 1
+weight = 0
 role = 0
 opening = ExtResource("opening")
 act = 5
 text = "La marea si gira di colpo, e il boss perde l'appoggio: spiazzato, e rallentato."
 note = "la marea si gira; rallentato"
 leaves_state = false
-effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
 intervention = SubResource("iv")

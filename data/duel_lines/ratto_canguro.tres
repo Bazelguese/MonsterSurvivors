@@ -9,5 +9,7 @@ script = ExtResource("1")
 display_name = "rimbalzi"
 one_name = "rimbalzo"
 gain_acting = 1
+gain_after_mate = 1
+lost_struck = true
 moves = Array[ExtResource("2")]([ExtResource("move_1")])
 move_gains = PackedInt32Array(1)

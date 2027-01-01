@@ -12,10 +12,6 @@ script = ExtResource("3")
 kind = 10
 tick_amount = 1
 
-[sub_resource type="Resource" id="effect_2"]
-script = ExtResource("3")
-kind = 32
-
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
 kind = 0
@@ -34,7 +30,8 @@ role = 0
 opening = ExtResource("opening")
 act = 3
 text = "Il boss guarda la perla: è distratto. +1 carica per ogni mostro che ha già agito."
-note = "confuso; +1 carica a mostro"
+note = "confuso; mostri che hanno già agito: +{acted} cariche"
+gain_acted = true
 leaves_state = false
-effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
