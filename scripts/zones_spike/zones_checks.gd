@@ -4310,7 +4310,7 @@ func _events_storm_checks() -> void:
 	var place: int = _events._target
 	var near: float = _config.strongholds.map(func(one: StrongholdData) -> float: return one.center.distance_to(_at())).min()
 	_check("indica la roccaforte più vicina", is_equal_approx(_config.strongholds[place].center.distance_to(_at()), near) and _heard.has("Il temporale ti segue"), _events.current().home.display_name)
-	_check("e dice di portarle lì", _event_hud.lines()[0] == "Ti seguono: portale %s" % _config.strongholds[place].after("su"), _event_hud.lines()[0])
+	_check("e dice di portarle lì", _event_hud.lines()[0] == "Porta le nuvole %s" % _config.strongholds[place].after("su"), _event_hud.lines()[0])
 	var far: float = _storm.center().distance_to(_at())
 	await _frames(120)
 	_check("le nuvole corrono dal domatore", _storm.center().distance_to(_at()) < far - 1.0, "%.0f da %.0f" % [_storm.center().distance_to(_at()), far])

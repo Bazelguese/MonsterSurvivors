@@ -207,7 +207,7 @@ func _task() -> String:
 			return "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal] if _show.count < _show.goal else "Fatto! Esperienza ancora doppia"
 		ZonesEventData.Kind.STORM:
 			if calling and _show.home != null:
-				return ("Resta qui: si fermano %s" if _show.close else "Ti seguono: portale %s") % _show.home.after("su")
+				return ("Resta qui: si fermano %s" if _show.close else "Porta le nuvole %s") % _show.home.after("su")
 			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 or _show.home == null else "Entra %s" % _show.home.after("a")
 		ZonesEventData.Kind.FOG:
 			if calling:
