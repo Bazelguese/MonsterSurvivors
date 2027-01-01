@@ -7700,3 +7700,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte di Claude nel duello: Bluff una volta per duello; con Te la lascio qui servono almeno 2 morsi; Assist vale per la prima mossa di un compagno dopo la sua, in quel giro; Lo senti nelle ossa una volta per giro; la testa finta non vale contro l'attacco speciale; Burst Your Bubble non preparata è un colpo solo e non spende bolle.
 - Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
 - Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
+
+## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
+
+- Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
+- Aperto: il suo sì; se il boss può farsi vedere prima della seconda roccaforte; se i ritocchi valgono anche nel Bosco. La pagina web degli eventi si rifà alla fine (V6).
