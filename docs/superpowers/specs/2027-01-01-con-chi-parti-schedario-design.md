@@ -1,6 +1,6 @@
 # "Con chi parti?": lo schedario
 
-**Stato:** bozza filmata, aspetta l'ok di Davide. Niente è ancora nel gioco.
+**Stato:** costruito nel gioco il 2027-01-01 ("Sì, costruiscila"); aspetta il giudizio di Davide giocando.
 
 ## Cosa ha chiesto
 "Credo servirebbe un menù diverso rispetto alla scelta nell'habitat, qualcosa di più tecnico" (Davide). Fra tre
@@ -21,7 +21,8 @@ Lì si sceglie la classe, e con G si apre il guardaroba, che è già in quel pos
 - al centro il mostro dentro al disegno delle sue dieci statistiche, che si deforma passando da uno all'altro;
   le tre più alte sono in giallo;
 - a destra chi è: elemento, ruolo, come combatte, cosa batte e cosa teme, indole, dove sta, cosa rompe sulla mappa;
-- in basso le passive e la tabella delle mosse d'inizio; di quella guardata si legge anche cosa fa.
+- in basso le passive e la tabella delle mosse, firma compresa; di quella guardata (Spazio le passa una per una, o il
+  mouse) si legge a destra cosa fa.
 
 **Tab: "Chi ha più…"** Gira fra le statistiche: sui rombi compare il numero, gli otto più alti restano accesi e gli
 altri si spengono. Nel bozzetto c'era "in fila per danno, vita…": riordinare 40 facce a ogni tasto fa perdere il posto
@@ -32,7 +33,7 @@ carica, All-Out); il domatore cambia vestito davanti a te, col mostro scelto acc
 
 ## Tasti
 W A S D guarda; Q E R F T Y le mosse; **1 e 2 la passiva** (oggi 1-8 sono i primi otto mostri, che su 40 non serve
-più); J l'elemento di Assalto e Stuzzica per chi ne ha due; Tab chi ha più; Invio prende e poi parte; Esc indietro;
+più); J l'elemento di Assalto e Stuzzica per chi ne ha due; Tab chi ha più; Spazio legge le mosse; Invio prende e poi parte (due Invio in tutto); Esc indietro;
 Z X C la classe; G i vestiti; P le prove. Il mouse guarda, il clic prende.
 
 ## Cosa non cambia
@@ -40,7 +41,7 @@ Regole, memoria dell'ultima scelta e segnali di `SquadSelect` e `ZonesSquadSelec
 dal fondo della via, le altre parte già alla bottega; un tasto la fa arrivare subito.
 
 ## Casi da reggere
-- **Arena e canyon**, squadra intera: i presi hanno il loro numero sul rombo, e una fila piccola sotto lo schedario.
+- **Arena e canyon**, squadra intera: i presi hanno il loro numero sul rombo, e in alto si legge quanti sono ("3 di 4").
 - **La prova da soli**: chi non si ha è una sagoma nera, e di lui si legge solo l'elemento.
 - Nomi, ruoli e mosse più lunghi fra tutti i 40; chi ha quattro mosse e chi sei; oggi un elemento ne ha al più
   sei; da sette in su i rombi si stringono da soli (arriveranno le 14 linee già disegnate).
