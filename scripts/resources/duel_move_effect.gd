@@ -63,6 +63,8 @@ enum Kind {
 	LEAD,  ## il primo attacco normale del suo prossimo turno va sul mostro in piedi che ha più vita (Lead by the Nose)
 	TIE,  ## fino alla fine del suo prossimo turno amount di quello che toglie ai mostri torna a lui (Joined at the Hip)
 	REGAIN,  ## il boss riprende l'ultimo stato che ha perso, se non l'ha già (Cough It Up)
+	TURN_TIDE,  ## la marea di chi la lancia si gira (Turn the Tide)
+	HEAL_ALL,  ## cura subito domatore e mostri in piedi: amount (Swallow Whole)
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -138,6 +140,8 @@ enum Kind {
 @export var terror: bool = false
 ## L'attacco in cui scatta fa questa parte di danno in meno.
 @export var weakens: float = 0.0
+## Quante tacche di Squilibrio perde il boss scattandola, a fine attacco (A Line in the Sand).
+@export var staggers: int = 0
 ## Ogni mostro ne tiene armata una: la nuova toglie la vecchia.
 @export var one_each: bool = false
 ## Una spinta (SHOVE) la fa scattare subito: un colpo di Squilibrio al posto del resto.

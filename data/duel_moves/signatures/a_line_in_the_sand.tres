@@ -11,8 +11,8 @@
 script = ExtResource("3")
 kind = 2
 damage = 10.0
-turns = 1
-note = "{sting} al suo primo attacco"
+staggers = 1
+note = "al suo primo attacco {sting} danni e +1 Squilibrio"
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
@@ -32,7 +32,7 @@ role = 0
 opening = ExtResource("opening")
 act = 5
 text = "Una riga davanti alla squadra: al primo attacco del turno dopo il boss la passa, si ferisce e perde una tacca di Squilibrio."
-note = "{sting} al suo primo attacco, e una tacca"
+note = ""
 leaves_state = false
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

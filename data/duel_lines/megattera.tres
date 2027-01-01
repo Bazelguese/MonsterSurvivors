@@ -11,5 +11,7 @@ starts_full = true
 flips = true
 full_text = "alta"
 none_text = "bassa"
+full_cut = 0.25
+empty_topples = 1
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()

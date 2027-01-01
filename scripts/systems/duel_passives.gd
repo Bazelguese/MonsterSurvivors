@@ -1868,6 +1868,9 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var tenth: String = duel._troupe.text(fighter, choice, data if is_move else null)
 	if not tenth.is_empty():
 		out.append(tenth)
+	var eleventh: String = duel._shore.text(fighter, choice, data if is_move else null)
+	if not eleventh.is_empty():
+		out.append(eleventh)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1917,6 +1920,8 @@ func tell_tags() -> void:
 			out[i + 1] = duel._kin.tag(i)
 		elif duel._troupe.tag(i) != "":
 			out[i + 1] = duel._troupe.tag(i)
+		elif duel._shore.tag(i) != "":
+			out[i + 1] = duel._shore.tag(i)
 	duel.passive_tags_changed.emit(out)
 
 

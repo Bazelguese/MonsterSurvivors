@@ -32,5 +32,6 @@ act = 1
 text = "Sabbia negli occhi: il boss è distratto, e il primo attacco del turno dopo è più debole. +1 rimbalzo."
 note = "il prossimo attacco −{weaken}%; +1 rimbalzo"
 damage = 4.0
+leaves_state = false
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

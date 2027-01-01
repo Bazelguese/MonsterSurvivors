@@ -117,6 +117,22 @@ extends Resource
 @export var gain_states_most: int = 0
 ## Ogni volta che uno stato del boss finisce (fregata).
 @export var gain_state_ended: int = 0
+@export_group("Marea, castello, rimbalzi, perla")
+## Con flips. Piena: il primo attacco normale di ogni turno del boss fa tanto in meno. Vuota: la prima mossa
+## pesante del giro che ferisce il boss gli toglie tante tacche di Squilibrio in più (megattera).
+@export var full_cut: float = 0.0
+@export var empty_topples: int = 0
+## Finché ne ha, ogni attacco normale sul domatore fa tanto in meno, e gliene costa una (granchio).
+@export var tamer_cut: float = 0.0
+## Quando agisce subito dopo un compagno, tranne se le ha spese (ratto canguro).
+@export var gain_after_mate: int = 0
+## Se il boss lo ferisce le perde tutte.
+@export var lost_struck: bool = false
+## Quando agisce un mostro diverso da quello prima, anche da un giro all'altro; lui compreso, tranne se le ha
+## spese (serpente).
+@export var gain_new_actor: int = 0
+## Se il boss ferisce chi ha agito per ultimo, o se quello esce.
+@export var lost_last: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che

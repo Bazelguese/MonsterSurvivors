@@ -9,5 +9,6 @@ display_name = "piani"
 one_name = "piano"
 gain_acting = 1
 gain_resting = 1
+tamer_cut = 0.2
 moves = Array[ExtResource("2")]([])
 move_gains = PackedInt32Array()
