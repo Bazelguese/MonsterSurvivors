@@ -241,7 +241,7 @@ func _part_of(moves: Array[TechniqueData]) -> Array[TechniqueData]:
 
 func _check_data() -> void:
 	var moves: Array[TechniqueData] = _all_moves()
-	_same(moves.size(), 209, "mosse con la versione da duello")
+	_same(moves.size(), 213, "mosse con la versione da duello")
 	var bad: PackedStringArray = []
 	var words: Dictionary = {}
 	var attacking: PackedStringArray = []

@@ -2636,7 +2636,7 @@ func waiting() -> PackedStringArray:
 		out.append("denti di leone ×%d" % flowers)
 	out.append_array(duel._reactions.notes())
 	if torch != null:
-		out.append("%s: la prossima mossa di un compagno lascia %s" % [torch.move.display_name, DuelStates.NAMES[torch.effect.tick_state]])
+		out.append("%s: il prossimo compagno lascia %s" % [torch.move.display_name, DuelStates.NAMES[torch.effect.tick_state]])
 	if graft != null:
 		out.append("Ciuffo: la prossima mossa di un compagno lascia %s" % DuelStates.NAMES[graft.effect.tick_state])
 	if nectar != null:

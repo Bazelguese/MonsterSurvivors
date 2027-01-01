@@ -79,7 +79,7 @@ func _check_five() -> void:
 	var boss: int = _duel._boss_hp
 	_use(0, 1)
 	_same([_duel._boss_hp, _held(), _boss_states().has(S.CHARGED), _open_to("distratto")], [boss, 1, false, true], "batte il cinque: niente danno, una tacca, distratto")
-	_check(_waiting().contains("High Five: la prossima mossa di un compagno lascia carico"), "si legge (%s)" % _waiting())
+	_check(_waiting().contains("High Five: il prossimo compagno lascia carico"), "si legge (%s)" % _waiting())
 	_check(_said_note(1, 1).contains("High Five: anche carico") and not _said_note(0, 1).contains("anche carico"), "e sulla carta del compagno (%s)" % _said_note(1, 1))
 	_use(1, 1)
 	_same([_boss_states().has(S.CHARGED), _held(), _waiting().contains("High Five")], [true, 1, false], "il compagno lo lascia carico, e la mano si scarica")

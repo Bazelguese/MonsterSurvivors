@@ -527,7 +527,7 @@ DUEL = {
                        "corrotto; +1 boccone in più", dict(), [], [("STATE", dict(tick_state=CORRUPTED))],
                        (DEFENDS, "Apre le braccia davanti a chi sta per essere colpito: il colpo ci si impiglia, −45%.", [("CUT", dict(amount=0.45))])),
     "bite_off_more_than_you_can_chew": (HEAVY, CLOSE, "ASSAULT", "Tre morsi, e il boss resta corrotto. Preparata, ogni boccone li rende più forti. Poi li spende tutti.",
-                                        "ogni boccone +20%; corrotto", dict(damage=6.5, hits=3, notch_spend=ALL, notch_damage=0.2), [], []),
+                                        "ogni boccone +20%; corrotto", dict(damage=7.0, hits=3, notch_spend=ALL, notch_damage=0.2), [], []),
 }
 
 
