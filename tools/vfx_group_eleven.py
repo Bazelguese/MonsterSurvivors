@@ -351,9 +351,11 @@ class TailFinSlap3D:
 class TurnTheTide(Effect):
     """Turn the Tide: un colpo di coda, e tre correnti larghe girano da una parte; si fermano di schianto, e girano tutte dall'altra."""
 
-    RADIUS = 8.0
-    SIZE = (288, 250)
-    ORIGIN = (144, 130)
+    # La marea di lei è larghissima: qui c'è solo l'acqua che le gira attorno, l'onda che corre fino in fondo è la riva (SightView).
+    RADIUS = 12.0
+    REACH = 3.9
+    SIZE = (140, 124)
+    ORIGIN = (70, 68)
     SECONDS = 0.95
     FPS = 24
     PREVIEW = "water"
@@ -361,7 +363,7 @@ class TurnTheTide(Effect):
 
     def draw(self, frame):
         t = self.t
-        reach = self.RADIUS * PPU
+        reach = self.REACH * PPU
         out = ease_out(clamp01(t / 0.3))
         gone = clamp01((t - 0.72) / 0.22)
         # Prima da una parte; poi il verso si rovescia di colpo.
@@ -370,15 +372,13 @@ class TurnTheTide(Effect):
         spin = 0.95 * ease_out(clamp01(t / self.FLIP)) - 2.0 * ease_out(clamp01((t - self.FLIP - 0.03) / 0.5))
         with laid(frame) as gy:
             dist, a = frame.polar(0, 0, GROUND)
-            edge = reach * 0.985 + 1.4 * np.sin(a * 22.0)
-            frame.fill(np.abs(dist - edge) <= 1.7, 5, MAIN, clamp01(t / 0.1) * (1.0 - gone))
             for n in range(3):
                 points = []
                 for v in np.linspace(0.0, 1.0, 26):
                     b = spin + math.tau * n / 3 + bend * 1.35 * v ** 1.15
-                    far = reach * (0.2 + 0.7 * out * v)
+                    far = reach * (0.3 + 0.66 * out * v)
                     points.append((math.cos(b) * far, gy(math.sin(b) * far)))
-                for wide, step in ((13.5, 2), (10.8, 3), (7.2, 4), (3.6, 5)):
+                for wide, step in ((7.6, 2), (6.0, 3), (4.0, 4), (2.0, 5)):
                     for k, (p, q) in enumerate(zip(points, points[1:])):
                         w = math.sin(math.pi * min((k + 1) / 27, 1.0) ** 0.75) ** 0.8
                         capsule(frame, *p, *q, max(wide * w * (1.0 - 0.5 * gone), 0.5), step, MAIN, 1.0 - gone ** 2)
@@ -387,20 +387,20 @@ class TurnTheTide(Effect):
                 for k in range(3, 25):
                     (px, py), (qx, qy) = points[k - 1], points[k + 1]
                     long = math.hypot(qx - px, qy - py) or 1.0
-                    w = 10.5 * math.sin(math.pi * (k + 1) / 27) ** 0.8 * (1.0 - 0.5 * gone)
+                    w = 5.8 * math.sin(math.pi * (k + 1) / 27) ** 0.8 * (1.0 - 0.5 * gone)
                     way = -1.0 if turned < 0.5 else 1.0
                     crest.append((points[k][0] + way * (qy - py) / long * w * -1.0, points[k][1] - way * (qx - px) / long * w * -1.0))
-                foam(frame, crest, 2.6, 1.0 - gone ** 2, n + t * 8, 1)
+                foam(frame, crest, 1.7, 1.0 - gone ** 2, n + t * 8, 1)
             # Lo schianto del verso che cambia: un anello di schiuma che salta fuori.
             u = t - self.FLIP
             if 0.0 < u < 0.22:
                 k = u / 0.22
-                frame.fill(np.abs(dist - reach * (0.25 + 0.62 * ease_out(k))) <= 3.6 * (1.0 - k) + 0.6, 7, MAIN, 1.0 - k)
+                frame.fill(np.abs(dist - reach * (0.25 + 0.62 * ease_out(k))) <= 2.2 * (1.0 - k) + 0.6, 7, MAIN, 1.0 - k)
         # Il colpo di coda: l'acqua salta attorno a lei, due volte, una per verso.
         for start, size in ((0.0, 1.0), (self.FLIP, 1.25)):
             k = clamp01((t - start) / 0.34)
             if 0.0 < k < 1.0:
-                crown(frame, 0, 2, (17 + 13 * ease_out(k)) * size, 24 * size * math.sin(math.pi * k ** 0.7), 1.4 + start * 9, 9, 0.55, 1.0 - clamp01((k - 0.68) / 0.32))
+                crown(frame, 0, 2, (13 + 6 * ease_out(k)) * size, 10 * size * math.sin(math.pi * k ** 0.7), 1.4 + start * 9, 9, 0.55, 1.0 - clamp01((k - 0.68) / 0.32))
 
 
 class TurnTheTide3D:
@@ -415,9 +415,9 @@ class TurnTheTide3D:
         r = Rng(11011)
         out = Emitter()
         burst(out, r, GRIT, 14, 6, (60, 150), (0.3, 0.55), lift=(0.7, 1.3), step=6, size=2)
-        for n in range(30):
-            a = math.tau * n / 30
-            far = r.range(30, 112)
+        for n in range(22):
+            a = math.tau * n / 22
+            far = r.range(20, 62)
             out.add(GRIT, (math.cos(a) * far, 3, math.sin(a) * far), (-math.sin(a) * 70, r.range(50, 110), math.cos(a) * 70), r.range(0.3, 0.5), r.pick([1, 2, 2]), step=r.pick([5, 6, 7]), delay=TurnTheTide.FLIP + r.range(0, 0.06))
         return out
 
@@ -454,11 +454,12 @@ def maw(frame, x, y, tall, open_, alpha=1.0, wide=1.0):
 
 
 class SwallowWhole(Effect):
-    """Swallow Whole: un cerchio di bolle si stringe, e da sotto sale una bocca d'acqua coi fanoni bianchi: si chiude di colpo e torna giù."""
+    """Swallow Whole: l'anello di schiuma si chiude di colpo, e da sotto sale una bocca d'acqua coi fanoni bianchi: si serra e torna giù. L'anello di bolle prima del morso lo disegna il segno a terra."""
 
-    RADIUS = 2.6
-    SIZE = (124, 118)
-    ORIGIN = (62, 90)
+    # L'area di lei è larga: la bocca no, resta in proporzione.
+    RADIUS = 5.5
+    SIZE = (196, 166)
+    ORIGIN = (98, 92)
     SECONDS = 0.78
     PREVIEW = "water"
     BITE = 0.2
@@ -469,33 +470,26 @@ class SwallowWhole(Effect):
         u = t - self.BITE
         gone = clamp01((t - 0.6) / 0.18)
         with laid(frame):
-            dist, _a = frame.polar(0, 0, GROUND)
-            pool = reach * 0.66 * ease_out(clamp01(t / 0.14)) * (1.0 - 0.3 * gone)
+            dist, a = frame.polar(0, 0, GROUND)
+            pool = 25 * ease_out(clamp01(t / 0.14)) * (1.0 - 0.3 * gone)
             frame.fill(dist <= pool, 1, MAIN, 0.9 * (1.0 - gone))
-            frame.fill(np.abs(dist - pool) <= 1.8, 6, MAIN, 1.0 - gone)
-            if u > 0.0:
+            frame.fill(np.abs(dist - pool) <= 1.4, 6, MAIN, 1.0 - gone)
+            if t < self.BITE:
+                # L'anello che si chiude: un filo di schiuma.
+                k = clamp01(t / self.BITE)
+                rim = reach * 0.56 * (1.0 - 0.62 * k * k) + 1.6 * np.sin(a * 14.0)
+                frame.fill(np.abs(dist - rim) <= 1.9, 7, MAIN)
+                frame.fill((dist > rim + 1.9) & (dist <= rim + 5.5), 4, MAIN, 0.7)
+            else:
                 k = clamp01(u / 0.34)
-                frame.fill(np.abs(dist - reach * (0.5 + 0.5 * ease_out(k))) <= 3.2 * (1.0 - k) + 0.6, 7, MAIN, 1.0 - k)
-        near = clamp01(t / 0.16)
-        bubbles = []
-        if u < 0.02:
-            for n in range(9):
-                a = math.tau * n / 9 + t * 5
-                far = reach * (1.0 - 0.5 * near)
-                bubbles.append((math.cos(a) * far, math.sin(a) * far * GROUND - 3 - 5 * abs(math.sin(n * 1.9)), 4.6 + 1.4 * math.sin(n * 2.7)))
-        for x, y, r in bubbles:
-            if y < -2:
-                bubble(frame, x, y, r)
+                frame.fill(np.abs(dist - (26 + (reach - 28) * ease_out(k))) <= 2.0 * (1.0 - k) + 0.6, 7, MAIN, 1.0 - k)
         up = ease_out(clamp01((t - 0.05) / 0.11)) * (1.0 - smooth((t - 0.42) / 0.2))
         shut = clamp01((t - 0.14) / 0.06) ** 2
         chew = 0.16 * math.sin(math.pi * clamp01((u - 0.08) / 0.14)) if u > 0.08 else 0.0
-        maw(frame, 0, 4, 76 * up, max(1.0 - shut, chew), 1.0 - gone)
-        for x, y, r in bubbles:
-            if y >= -2:
-                bubble(frame, x, y, r)
+        maw(frame, 0, 4, 66 * up, max(1.0 - shut, chew), 1.0 - gone)
         if u > 0.0:
-            crown(frame, 0, 4, 22 + 10 * clamp01(u / 0.3), 15 * math.sin(math.pi * clamp01(u / 0.34) ** 0.7), 1.7, 9, 0.5, 1.0 - clamp01((u - 0.24) / 0.12))
-        pop(frame, 0, -62, u, 16, 28.0, 0.09)
+            crown(frame, 0, 4, 20 + 9 * clamp01(u / 0.3), 13 * math.sin(math.pi * clamp01(u / 0.34) ** 0.7), 1.7, 9, 0.5, 1.0 - clamp01((u - 0.24) / 0.12))
+        pop(frame, 0, -54, u, 14, 24.0, 0.09)
 
 
 class SwallowWhole3D:
@@ -563,7 +557,7 @@ class SandPellet3D:
 class ALineInTheSand(Effect):
     """A Line in the Sand: la punta della chela si pianta, e la sabbia salta ai due lati come l'acqua davanti a una barca. La riga che resta la disegna il segno a terra."""
 
-    RADIUS = 4.5
+    RADIUS = 5.6
     SIZE = (100, 84)
     ORIGIN = (50, 66)
     SECONDS = 0.5
@@ -602,9 +596,9 @@ class ALineInTheSand3D:
 class CastlesInTheAir(Effect):
     """Castles in the Air: il castello cade di punta e si sfascia: i muri volano in fuori a pezzi quadrati e la sabbia si alza tutta attorno."""
 
-    RADIUS = 1.8
-    SIZE = (124, 104)
-    ORIGIN = (62, 74)
+    RADIUS = 3.6
+    SIZE = (148, 126)
+    ORIGIN = (74, 78)
     SECONDS = 0.74
     PREVIEW = "earth"
     FALL = 0.05
@@ -618,15 +612,16 @@ class CastlesInTheAir(Effect):
             dist, a = frame.polar(0, 0, GROUND)
             if u > 0.0:
                 rim = reach * (0.5 + 0.5 * ease_out(clamp01(u / 0.14))) * (1.0 + 0.06 * np.sin(a * 11.0))
-                frame.fill(dist <= rim, 1, MAIN, 0.85 * (1.0 - gone))
-                frame.fill((dist <= rim) & (dist >= rim - 3.6), 5, MAIN, 1.0 - gone)
+                # La conca in mezzo; fin dove arriva lo dice un filo.
+                frame.fill(dist <= 24, 1, MAIN, 0.85 * (1.0 - gone))
+                frame.fill((dist <= rim) & (dist >= rim - 1.8), 5, MAIN, 1.0 - gone)
         if u <= 0.0:
-            for n, (size, y) in enumerate(((20, -12), (15, -32), (10, -47))):
+            for n, (size, y) in enumerate(((17, -10), (12, -26), (8, -38))):
                 bucket(frame, 0, y - 20 * (1.0 - t / self.FALL), size, 0.0)
             return
         k = clamp01(u / 0.48)
-        crown(frame, 0, 2, 17 + 14 * ease_out(k), 30 * math.sin(math.pi * clamp01(k * 1.15) ** 0.65), 2.9, 8, 0.6, 1.0 - clamp01((k - 0.62) / 0.24))
-        rubble(frame, 0, -16, 31, k, 3.0, 1.0 - gone, 9, 6.0, 20.0)
+        crown(frame, 0, 2, 17 + 16 * ease_out(k), 21 * math.sin(math.pi * clamp01(k * 1.15) ** 0.65), 2.9, 8, 0.6, 1.0 - clamp01((k - 0.62) / 0.24))
+        rubble(frame, 0, -13, 34, k, 3.0, 1.0 - gone, 11, 5.2, 18.0)
         pop(frame, 0, -14, u, 20, 34.0, 0.09)
 
 
@@ -734,9 +729,8 @@ class BiteTheDustOne(Effect):
         for k in range(5):
             a = math.tau * k / 5 + n * 0.5
             balls.append((6 + 7 * math.cos(a), 6 * math.sin(a), 8.5 + 1.4 * math.sin(k * 2.0 + n)))
-        for k, off in enumerate((-9, 0, 9)):
-            for v in np.linspace(0.0, 1.0, 9):
-                balls.append((-30 * v, off * (1.0 - 0.1 * v) + 2.2 * math.sin(v * 6 + n * 1.57 + k * 2), 7.0 * (1.0 - 0.7 * v)))
+        for v in np.linspace(0.0, 1.0, 12):
+            balls.append((-32 * v, 3.2 * math.sin(v * 7 + n * 1.57), 12.5 * (1.0 - 0.72 * v) * (1.0 + 0.16 * math.sin(v * 15 - n * 1.57))))
         grains(frame, cloud(frame, balls), 1.0 + n)
 
 
@@ -753,8 +747,8 @@ class DustKick(Effect):
         t = self.t
         k = clamp01(t / 0.32)
         gone = clamp01((t - 0.2) / 0.2)
-        crown(frame, 2, 2, 11 + 9 * ease_out(k), 23 * math.sin(math.pi * clamp01(k * 1.1) ** 0.65), 1.1, 7, 0.7, 1.0 - gone)
-        pop(frame, 4, -8, t, 14, 26.0, 0.08)
+        crown(frame, 2, 2, 6 + 5 * ease_out(k), 13 * math.sin(math.pi * clamp01(k * 1.1) ** 0.65), 1.1, 7, 0.7, 1.0 - gone)
+        pop(frame, 4, -6, t, 9, 16.0, 0.08)
 
 
 class BiteTheDust3D:
@@ -775,7 +769,7 @@ class BiteTheDust3D:
         out = []
         for wave, (count, angle, far) in enumerate(((2, 30.0, 1.0), (3, 54.0, 0.97), (4, 78.0, 0.9), (3, 60.0, 0.6))):
             late = 0.05 * wave
-            out += fan(r, BiteTheDust.RADIUS * PPU * far, angle, count, 0.52, BiteTheDust3D.FLIER_DRAG, (10, 16), delay=(late, late + 0.02), far=(0.92, 1.0), size=(0.62, 0.84))
+            out += fan(r, BiteTheDust.RADIUS * PPU * far, angle, count, 0.52, BiteTheDust3D.FLIER_DRAG, (7, 12), delay=(late, late + 0.02), far=(0.92, 1.0), size=(0.34, 0.46))
         return out
 
     @staticmethod
@@ -898,12 +892,12 @@ class AirCoil3D:
 
 
 class PearlsBeforeSwine(Effect):
-    """Pearls Before Swine: la perla cade in mezzo, rimbalza una volta e resta lì a brillare; l'aria comincia a girarle attorno in tre nastri."""
+    """Pearls Before Swine: la perla cade in mezzo a loro, e dal punto partono due cerchi d'aria. Lei che resta sospesa, e l'aria che li fa girare, li disegna SightView."""
 
     RADIUS = 3.0
     SIZE = (132, 124)
     ORIGIN = (66, 80)
-    SECONDS = 0.85
+    SECONDS = 0.55
     PREVIEW = "air"
     LAND = 0.12
 
@@ -911,7 +905,7 @@ class PearlsBeforeSwine(Effect):
         t = self.t
         reach = self.RADIUS * PPU
         u = t - self.LAND
-        gone = clamp01((t - 0.62) / 0.23)
+        gone = clamp01((u - 0.02) / 0.1)
         if u > 0.0:
             with laid(frame):
                 dist, _a = frame.polar(0, 0, GROUND)
@@ -919,21 +913,18 @@ class PearlsBeforeSwine(Effect):
                     k = clamp01((u - late) / 0.34)
                     if 0.0 < k < 1.0:
                         frame.fill(np.abs(dist - reach * (0.12 + 0.86 * ease_out(k))) <= 2.4 * (1.0 - k) + 0.7, 7 if late == 0.0 else 5, MAIN, 1.0 - k)
-        hop = abs(math.sin(math.pi * clamp01(u / 0.26))) * 14 if u > 0 else 0.0
-        y = -9 - hop if u > 0 else -9 - 64 * (1.0 - clamp01(t / self.LAND) ** 1.5)
-        for front in (False, True):
-            if u > 0.06:
-                open_ = ease_out(clamp01((u - 0.06) / 0.2))
-                for n in range(3):
-                    start = math.tau * n / 3 + 8.5 * u
-                    line = [(x, q - 8 - 5 * n) for x, q in hoop(reach * (0.5 + 0.2 * n) * open_, 0.62, start, 2.1, 7.0, 0.16, 20)]
-                    mid = math.sin(start + 1.05)
-                    if (mid > 0.0) == front:
-                        breeze(frame, line, 4.4 * open_, 1.0 - gone)
-            if not front:
-                if u <= 0.0:
-                    capsule(frame, 0, y - 30, 0, y - 6, 2.0, 5), capsule(frame, 0, y - 20, 0, y - 6, 1.0, 7)
-                pearl(frame, 0, y, 6.6, 1.0 - gone ** 3, 1.0, t)
+        # Cade, batte e risale dove resterà.
+        y = -9 - 110 * max(u, 0.0) if u > 0 else -9 - 64 * (1.0 - clamp01(t / self.LAND) ** 1.5)
+        if u <= 0.0:
+            capsule(frame, 0, y - 30, 0, y - 6, 2.0, 5), capsule(frame, 0, y - 20, 0, y - 6, 1.0, 7)
+        pearl(frame, 0, y, 6.6, 1.0 - gone, 1.0, t)
+        # Due ciuffi d'aria che si alzano a spirale dal punto.
+        k = clamp01(u / 0.34)
+        if 0.0 < k < 1.0:
+            for n in range(3):
+                start = math.tau * n / 3 + 5.0 * u
+                line = [(x, q - 6 - 16 * k) for x, q in hoop(reach * (0.2 + 0.5 * ease_out(k)), 0.62, start, 1.7, 7.0, 0.16, 16)]
+                breeze(frame, line, 3.6 * (1.0 - 0.5 * k), 1.0 - k ** 2)
         pop(frame, 0, -6, u, 16, 30.0, 0.09)
 
 
