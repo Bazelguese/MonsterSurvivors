@@ -49,6 +49,9 @@ signal hunter_left(index: int)
 signal walker_moved(at: Vector2, share: float)
 signal walker_left
 signal walker_fell(id: int)
+## Il pestone del Colosso ha preso tanti dei suoi; un luogo ha colpito il guardiano che insegue.
+signal crushed(count: int)
+signal hunter_struck
 ## Per la telecamera: vicino al Colosso si allontana di tante volte.
 signal camera_widened(multiplier: float)
 
@@ -168,6 +171,8 @@ var _duel_time: float = 0.0
 var _panic_left: float = -INF
 # Le bande che si fanno la guerra: i mostri della squadra non le mirano da soli.
 var _at_war: Dictionary[int, bool] = {}
+# La parte che il domatore aiuta nella guerra fra corrotti (-1 = nessuna).
+var _helped: int = -1
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
 # Chi ci è già entrato una volta; quanto manca al prossimo passo.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
@@ -334,6 +339,11 @@ func on_band_merged(from: int, to: int) -> void:
 ## farsi vedere lo decide il giocatore, avvicinandosi o con una mossa.
 func on_band_warring(band: int) -> void:
 	_at_war[band] = true
+
+
+## Da ZonesWar: questa banda combatte col domatore, e la squadra non le fa più male (-1 = nessuna).
+func on_band_helped(band: int) -> void:
+	_helped = band
 
 
 ## Da ZonesWar: questa banda smette di correre e basta, e combatte di nuovo come le altre.
@@ -866,6 +876,8 @@ func on_flames_burnt(fire: ZonesFire) -> void:
 
 
 func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
+	if _helped >= 0 and _band[i] == _helped:
+		return false
 	if _striking != null and _striking.element_state == TypeData.ElementState.CHARGED and _in_quarter(ZonesQuarterData.Kind.FLOOD, _pos[i]):
 		_soaked.append(i)
 	return super(i, damage, attack_bit, can_knock_down, downed_multiplier, staggers)
@@ -1260,6 +1272,26 @@ func _watch_colossus() -> void:
 		camera_widened.emit(zones.colossus_camera if near else 1.0)
 
 
+## Il pestone del Colosso non guarda chi ha sotto: schiaccia anche i nemici comuni. È l'unico élite che
+## lo fa.
+func on_elite_attack_landed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color, hit_tamer: bool) -> void:
+	super(attack, elite, technique, shape, a, b, size, color, hit_tamer)
+	if elite != _colossus or technique != zones.colossus_stomp:
+		return
+	var count: int = 0
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _lift_left[i] > 0.0 or not EliteAttacks.inside(shape, a, b, size, _pos[i]):
+			continue
+		count += 1
+		_apply_damage(i, zones.colossus_crush, 0, false, 1.0, false)
+		if _hp[i] > 0.0:
+			_hurl(i, a[0].direction_to(_pos[i]), zones.colossus_crush_lift, AttackInfo.SOURCE_SQUAD)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if count > 0:
+		crushed.emit(count)
+
+
 func _send_walker(i: int, goal: Vector2, speed: float, heavy: bool) -> void:
 	_walker_heavy = heavy
 	_walker = _elite_id[i]
@@ -1633,6 +1665,9 @@ func _strike_one(i: int, closest: Vector2, damage: float, way: Vector2, lift: fl
 		_struck[elite] = pass_id
 	elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
 		return false
+	if elite >= 0 and _hunting.get(_guardians.get(elite, -1), true) == false:
+		damage *= zones.hunt_place_harm
+		hunter_struck.emit()
 	_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
 	if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
 		_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)

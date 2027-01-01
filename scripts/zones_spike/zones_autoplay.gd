@@ -60,6 +60,8 @@ const MOUNT_FROM: float = 20.0
 const FOG_WAIT: float = 44.0
 ## Quanto lontano aspetta la fine della guerra fra corrotti.
 const WAR_WAIT: float = 27.0
+## La guerra: quanto dietro alla prima schiera si mette.
+const WAR_BEHIND: float = 15.0
 const MOUNT_EVERY: float = 1.0
 ## Con --riders, dopo tanti secondi in sella passa a un altro.
 const RIDER_SECONDS: float = 6.0
@@ -627,9 +629,11 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
 				return _tamer_pos
 		ZonesEventData.Kind.WAR:
-			# Aspetta lì vicino, senza farsi vedere; poi ci gira in mezzo.
-			var from: Vector2 = show.at.direction_to(_tamer_pos)
+			# Aiuta la seconda: va alle spalle della prima. Poi ci gira in mezzo.
+			var from: Vector2 = show.at.direction_to(_config_of(show).center)
 			if show.phase == ZonesEvents.Phase.CALLING or show.fighting:
+				if show.fighting:
+					return show.at + from.rotated(0.5 * sin(show.left)) * (WAR_BEHIND if show.picked < 0 else 9.0)
 				if _tamer_pos.distance_to(show.at) < WAR_WAIT:
 					return show.at + from * WAR_WAIT
 			elif _tamer_pos.distance_to(show.at) < 14.0:
@@ -658,6 +662,11 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM, ZonesEventData.Kind.COLOSSUS] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
+
+
+# La prima delle due che si fanno la guerra.
+func _config_of(show: ZonesEvents.Show) -> StrongholdData:
+	return _events.config.strongholds[show.rivals.x]
 
 
 # La creatura rara: aspetta in sella dove passa, girandoci attorno per tenere lo slancio, e quando
