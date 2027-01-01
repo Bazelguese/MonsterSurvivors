@@ -7739,3 +7739,16 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: il collo, passando da una posa all'altra, poteva piegarsi a spigolo o finire girato di un giro intero; rialzandosi le gambe attraversavano il petto; il cappotto passava dentro le cosce.
 - Resta: gli fps, e da dove si guardano i colpi nel duello (R3).
 - Aperto: il giudizio di Davide sui movimenti. R3 (il duello di prova) non parte prima.
+
+## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
+
+- Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
+- Aperto: il suo sì; se il boss può farsi vedere prima della seconda roccaforte; se i ritocchi valgono anche nel Bosco. La pagina web degli eventi si rifà alla fine (V6).
+
+## 2027-01-01 — Eventi della brughiera, passo V1: orari e sei ritocchi (da giudicare giocando)
+
+- Davide: "Approvo, comincia dai ritocchi". Fatti: ogni atto comincia fino a un minuto prima o dopo; il temporale segue il domatore e si ferma sulla roccaforte a cui lui è vicino; il filone risale ogni dieci caduti insieme; i colpi dei luoghi fanno il triplo al guardiano che insegue; i pestoni del Colosso schiacciano anche i suoi; la luna rossa ha tre premi (200, 500, 900 battuti) e dopo il secondo manda élite; nella guerra fra corrotti si sceglie chi perde.
+- Visto nelle foto e corretto: le due parti della guerra erano tutte viola uguali, ora sopra ognuna c'è scritto "con te" o "da battere", anche nel Focus (`ZonesWarSigns`).
+- Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
+- I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
+- Da fare: il giudizio di Davide, poi V2.
