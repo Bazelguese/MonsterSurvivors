@@ -25,7 +25,7 @@ const LINES: Dictionary[String, Array] = {
 	"grillo": ["prowl", "cast", "hit"], "canocchia": ["prowl", "cast", "hit"], "casuario": ["run", "cast", "tail"], "diavolo": ["prowl", "cast", "tail"],
 	"cactus": ["run", "cast", "call"], "calamaro": ["prowl", "cast", "cast"], "rana_pescatrice": ["run", "place", "hit"], "chitone": ["prowl", "place", "hit"],
 	"vespa": ["prowl", "cast", "leap"], "planaria": ["prowl", "call", "cast"], "fregata": ["prowl", "cast", "cast"], "ragno": ["prowl", "cast", "place"],
-	"megattera": ["prowl", "cast", "cast"], "granchio": ["prowl", "cast", "cast"], "ratto_canguro": ["prowl", "cast", "cast"], "serpente": ["prowl", "cast", "cast"],
+	"megattera": ["prowl", "place", "hit"], "granchio": ["run", "place", "cast"], "ratto_canguro": ["prowl", "hit", "leap"], "serpente": ["prowl", "cast", "call"],
 }
 
 ## Chi di suo ha le zampe a terra ma da élite scivola sospeso.
