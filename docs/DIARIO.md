@@ -7730,3 +7730,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato: l'importatore di Godot sfoltisce i movimenti e faceva scivolare di 3 centesimi la mano poggiata a terra. Per questo modello è spento (`optimizer/enabled` in `seeker.glb.import`).
 - Resta: dove il collo piega di più, il lato interno di qualche collare affonda un po' nella pelle (al più 0,045, non si vede). Gli fps nel duello si misurano in R3.
 - Aperto: il giudizio di Davide sul corpo vero. R2 (i movimenti) non parte prima.
+
+## 2027-01-01 — Il Cercatore, R2: i movimenti
+
+- Davide, sul corpo: "Corpo ok, fai R2".
+- Fatto: 36 movimenti nella vetrina (aspetta, guarda, cammina, colpito, a terra, i cinque colpi con il loro agguato, prima e dopo metà vita; metà vita; torna a cercare; la fine), l'acqua nera, gli occhi che si spengono uno a uno, e il giro filmato. Il gioco non cambia.
+- Provato: i 309 controlli del forno su ogni movimento (incastri, piedi che scivolano, scatti, pelle tirata) e i 116 della vetrina, tutti giusti.
+- Trovato e corretto: il collo, passando da una posa all'altra, poteva piegarsi a spigolo o finire girato di un giro intero; rialzandosi le gambe attraversavano il petto; il cappotto passava dentro le cosce.
+- Resta: gli fps, e da dove si guardano i colpi nel duello (R3).
+- Aperto: il giudizio di Davide sui movimenti. R3 (il duello di prova) non parte prima.

@@ -1,6 +1,6 @@
 # Il Cercatore, boss in 3D: progetto
 
-**Stato: approvato da Davide ("Sì procedi"). Fatto R1 (2027-01-01), aspetta il suo giudizio; R2 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
+**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), e R2, i movimenti (2027-01-01), che aspettano il suo giudizio; R3 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
 
 ![](../../bozze/cercatore/corpo.jpg)
 
@@ -101,3 +101,18 @@ Scelte di Claude, rispetto alla tavola approvata:
 - **Le dita sono una per una**, così nei colpi la mano può stringere davvero.
 - **Le medagliette pendono sempre verso terra**, anche dove il collo gira.
 - **Per ora respira soltanto**, spingendo il collo: i movimenti veri sono R2.
+
+## R2, com'è venuto
+![](../../bozze/cercatore/movimenti_r2.jpg)
+
+36 movimenti, tutti quelli della tabella dei momenti e dei colpi, prima e dopo metà vita. Nella vetrina ogni tasto ne fa uno.
+
+Scelte di Claude, che nel progetto non c'erano:
+- **Ogni colpo ha anche il suo agguato**: la posa in cui aspetta mentre scegli chi interviene. Serve al duello (R3).
+- **Ciò che colpisce si accende di rosso** poco prima, come negli altri boss: la mano, o la pancia.
+- **L'acqua nera luccica.** Del tutto nera, di notte non si vedeva. Dentro ci sono vecchi collari.
+- **A terra è in ginocchio**, seduto sui talloni. Dopo metà vita la testa sta posata per terra, di lato, e la destra cerca il collare. Si rialza solo quando l'ha ripreso coi denti.
+- **Nella fine la testa si vede di profilo**, perché si capisca che guarda la medaglietta.
+- **Il collo non si allunga e non si piega a spigolo**: per arrivare vicino fa una curva più larga.
+
+Da decidere più avanti, nel duello: quanto dura ogni colpo (qui vanno da 2,8 a 5,8 secondi; "Dentro" e "Sei tu?" sono i più lunghi) e da dove si guardano.
