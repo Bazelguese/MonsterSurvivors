@@ -14,6 +14,7 @@ const ENEMY: float = 0.35
 ## Un nemico gli sta davanti se è più vicino alla telecamera, entro questa striscia.
 const BEFORE: Vector2 = Vector2(2.5, 0.9)
 const FASTEST_FIRE: float = 0.02
+const LONGEST_DASH: float = 11.5
 const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.BONES]
 
 var _scene: CardScene
@@ -91,6 +92,12 @@ func watch(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> 
 	_data = data
 	_stage = stage
 	_move = move.fitted_to(data, stage)
+	if _move.attack_range > LONGEST_DASH and LaunchForecast.home_after(_move, Vector2.ZERO, Vector2.ZERO, Vector2.ONE) != Vector2.ZERO:
+		# Uno scatto lunghissimo qui si ferma prima: lui deve restare vicino a chi guarda.
+		var shorter: TechniqueData = _move.duplicate()
+		shorter.origin = _move.source_file()
+		shorter.attack_range = LONGEST_DASH
+		_move = shorter
 	var element: TypeData = move.element_in(data, stage)
 	_tones = Enamel.element(element) if element != null else Enamel.CONFIG.off
 	_side = 1.0 if is_new else -_side
