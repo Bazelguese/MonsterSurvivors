@@ -874,7 +874,7 @@ func _check_duet() -> void:
 					_duel._duet._given[_duel._setup.fighters[star]] = gift
 					_duel._moves.emit_waiting()
 					await _settle()
-					_reads("%s: il regalo" % who, "a fine giro un regalo: %s" % ["cura del ", "+8 Focus", "scudo del "][gift], "chips")
+					_reads("%s: il regalo" % who, "a fine giro un regalo: %s" % ["cura 8%", "+8 Focus", "scudo 8%"][gift], "chips")
 				_reads("%s: la quarta bocca" % who, "quarta bocca: morderà prima dello speciale", "chips")
 			if gecko < count:
 				_reads("%s: lo stesso segno" % who, "stesso segno: primo attacco al domatore −30%", "chips")
@@ -909,7 +909,7 @@ func _check_duet() -> void:
 				await _settle(8)
 				for box: Rect2 in _hud.popup_rects():
 					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
-			for text: String in ["regalo scelto: scudo del 9%", "regalo: cura del 6%", "regalo: +8 Focus", "ha fame: morde %s" % _duel.fighter_title(count - 1)]:
+			for text: String in ["regalo scelto: scudo 12%", "regalo: cura 8%", "regalo: +8 Focus", "ha fame: morde %s" % _duel.fighter_title(count - 1)]:
 				_duel.trap_told.emit(text)
 				await _settle(8)
 				for box: Rect2 in _hud.popup_rects():

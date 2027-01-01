@@ -1431,7 +1431,7 @@ LINES = {
         levels=[("corruption/bloodlust", 5), ("corruption/wither", 8, 2)],
         late=[("body/whiplash", 2), ("corruption/contagion", 2), ("body/chomp", 3), ("body/feast", 3), ("corruption/miasma", 3)],
         goals=[("corruption/grave_burst", "EATEN", 150, "nemici mangiati", {"stage": 3})],
-        duel=dict(display_name="bocconi", one_name="boccone", gain_acting=1, gain_monster_struck=1, meal_heal=0.06, meal_focus=8.0, meal_shield=0.06, meal_bite=0.04,
+        duel=dict(display_name="bocconi", one_name="boccone", gain_acting=1, gain_monster_struck=1, meal_heal=0.08, meal_focus=8.0, meal_shield=0.08, meal_bite=0.04,
                   moves=[("signatures/with_open_arms", 1)]),
         enemies=("Stella canestro corrotta", ["corruption/blight", "corruption/miasma"]),
         eyes=[[(0.225, 0.668, 0.045), (0.459, 0.703, 0.050)], [(0.225, 0.711, 0.025), (0.411, 0.714, 0.035)], [(0.327, 0.800, 0.018), (0.440, 0.803, 0.020)]],

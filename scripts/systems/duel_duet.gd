@@ -190,10 +190,10 @@ func _leave_gift(i: int) -> void:
 func _gift_text(i: int) -> String:
 	match _next_gift(i):
 		Gift.LIFE:
-			return "cura del %d%%" % roundi(_gift_size(i) * 100.0)
+			return "cura %d%%" % roundi(_gift_size(i) * 100.0)
 		Gift.FOCUS:
 			return "+%d Focus" % roundi(_gift_size(i))
-	return "scudo del %d%%" % roundi(_gift_size(i) * 100.0)
+	return "scudo %d%%" % roundi(_gift_size(i) * 100.0)
 
 
 # Chi morde la stella i quando ha fame: il compagno in piedi che sta meglio; da sola, sé stessa.

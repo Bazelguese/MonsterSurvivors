@@ -223,21 +223,21 @@ func _check_gifts() -> void:
 	_four("stella_canestro", [ARMS])
 	_put(5)
 	_duel._life[2] = 500.0
-	_check(_waiting().contains("a fine giro un regalo: cura del 6%"), "si legge (%s)" % _waiting())
+	_check(_waiting().contains("a fine giro un regalo: cura 8%"), "si legge (%s)" % _waiting())
 	_boss_hits(0, null, 1)
-	_same([_duel._life[2], _held()], [560.0, 4], "prima la vita, a chi ne ha meno")
+	_same([_duel._life[2], _held()], [580.0, 4], "prima la vita, a chi ne ha meno")
 	_check(_waiting().contains("a fine giro un regalo: +8 Focus"), "poi il Focus (%s)" % _waiting())
 	_duel._focus = 10.0
 	_boss_hits(0, null, 1)
 	var quiet: float = _duel._focus
 	_same(_held(), 3, "un boccone a giro")
-	_check(_waiting().contains("a fine giro un regalo: scudo del 6%"), "poi lo scudo (%s)" % _waiting())
+	_check(_waiting().contains("a fine giro un regalo: scudo 8%"), "poi lo scudo (%s)" % _waiting())
 	_duel._focus = 10.0
 	_boss_hits(0, null, 1)
 	_same(quiet - _duel._focus, 8.0, "gli 8 Focus c'erano")
-	_same([roundi(_duel._help.soak[3]), _duel._life[2]], [60, 560.0], "lo scudo va a chi sta peggio")
+	_same([roundi(_duel._help.soak[3]), _duel._life[2]], [80, 580.0], "lo scudo va a chi sta peggio")
 	var bare: int = _bare_toll(0.0)
-	_same(bare - _bare_toll(0.06), 60, "e ferma 60, come dice la carta")
+	_same(bare - _bare_toll(0.08), 80, "e ferma 80, come dice la carta")
 	_four("stella_canestro", [ARMS])
 	_put(5)
 	_duel._duet._given[_duel._setup.fighters[0]] = 2
@@ -327,10 +327,10 @@ func _check_gourmet() -> void:
 		_put(5)
 		_duel._moves.emit_waiting()
 		var works: bool = case[0] and case[1]
-		_check(_waiting().contains("cura del %d%%" % (9 if works else 6)), "passiva %s, brucia %s: si legge (%s)" % [case[0], case[1], _waiting()])
+		_check(_waiting().contains("cura %d%%" % (12 if works else 8)), "passiva %s, brucia %s: si legge (%s)" % [case[0], case[1], _waiting()])
 		_duel._life[2] = 500.0
 		_boss_hits(0, null, 1)
-		_same(_duel._life[2], 590.0 if works else 560.0, "e la cura")
+		_same(_duel._life[2], 620.0 if works else 580.0, "e la cura")
 		_duel._states.apply(S.BURN, 3) if case[1] else null
 		_duel._focus = 10.0
 		_boss_hits(0, null, 1)
