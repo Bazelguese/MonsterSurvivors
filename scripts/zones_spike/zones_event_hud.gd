@@ -241,7 +241,7 @@ func _reward() -> String:
 		var text: String = ZonesEvents.levels_text(left)
 		return "%s a tutta la squadra" % (text.left(1).to_lower() + text.substr(1))
 	if _show.event.kind == ZonesEventData.Kind.WAR and _show.picked >= 0:
-		return "Resta con un quarto dell'esercito, e il guardiano ferito"
+		return "Resta con un quarto dell'esercito"
 	if _show.event.kind == ZonesEventData.Kind.WAR and _show.phase == ZonesEvents.Phase.RUNNING and not _show.fighting:
 		return "Hanno %d e %d nemici, guardiani feriti" % [_armies[_show.rivals.x], _armies[_show.rivals.y]]
 	return _show.reward

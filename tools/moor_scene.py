@@ -24,7 +24,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_altars.gd", "s_altars"), ("Script", "res://scripts/zones_spike/zones_altar_view.gd", "s_altar_view"), ("PackedScene", "res://art/relics/altar.glb", "altar"), ("Texture2D", "res://art/relics/altar_cloth.png", "altar_cloth"),
     ("Shader", "res://shaders/tamer_light.gdshader", "glow_shader"), ("Resource", "res://data/sounds/altar_rise.tres", "altar_rise"), ("Resource", "res://data/sounds/relic_shown.tres", "relic_shown"),
     ("Script", "res://scripts/zones_spike/zones_pack.gd", "s_pack"), ("Material", "res://data/zones_spike/moor_errand.tres", "errand"), ("Resource", "res://data/sounds/elite_impact.tres", "break"),
-    ("Script", "res://scripts/zones_spike/zones_events.gd", "s_events"), ("Script", "res://scripts/zones_spike/zones_event_hud.gd", "s_event_hud"), ("Script", "res://scripts/zones_spike/zones_event_view.gd", "s_event_view"),
+    ("Script", "res://scripts/zones_spike/zones_events.gd", "s_events"), ("Script", "res://scripts/zones_spike/zones_event_hud.gd", "s_event_hud"), ("Script", "res://scripts/zones_spike/zones_event_view.gd", "s_event_view"), ("Script", "res://scripts/zones_spike/zones_war_signs.gd", "s_war_signs"),
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
@@ -336,6 +336,7 @@ landmarks_changed ZonesHud Minimap on_landmarks_changed
 message_told ZonesHud Hud on_message_told
 boards_changed Hud ZonesHud on_boards_changed
 boards_changed Hud ZonesErrandHud on_boards_changed
+boards_changed Hud ZonesWarSigns on_boards_changed
 boards_changed Hud ZonesObstacleHud on_boards_changed
 message_told ZonesErrandHud Hud on_message_told
 message_told ZonesEventHud Hud on_message_told
@@ -486,6 +487,7 @@ stronghold_freed ZonesWar DuelGate on_stronghold_freed
 pack_changed Summons DuelGate on_pack_changed
 run_drawn ZonesDraw ZonesEvents on_run_drawn
 run_drawn ZonesDraw ZonesEventHud on_run_drawn
+run_drawn ZonesDraw ZonesWarSigns on_run_drawn
 run_drawn ZonesDraw ZonesEventView on_run_drawn
 squad_chosen SquadSelect ZonesEvents on_squad_chosen
 run_clock_changed RunSystem ZonesEvents on_run_clock_changed
@@ -511,6 +513,7 @@ pact_accepted PactSystem ZonesEvents on_pact_accepted
 told ZonesEvents ZonesHud on_told
 event_shown ZonesEvents ZonesHud on_event_shown
 event_shown ZonesEvents ZonesEventHud on_event_shown
+event_shown ZonesEvents ZonesWarSigns on_event_shown
 event_shown ZonesEvents ZonesEventView on_event_shown
 event_changed ZonesEvents ZonesErrands on_event_changed
 host_called ZonesEvents ZonesWar on_host_called
@@ -581,6 +584,7 @@ armies_changed ZonesWar ZonesEventHud on_armies_changed
 position_changed Tamer ZonesEventHud on_tamer_position_changed
 choosing_changed TimeSystem ZonesEventHud on_choosing_changed
 focus_changed TimeSystem ZonesEventHud on_focus_changed
+focus_changed TimeSystem ZonesWarSigns on_focus_changed
 code_drawn ZonesDraw ZonesOffers on_code_drawn
 first_chosen SquadSelect ZonesOffers on_first_chosen
 level_wanted ZonesOfferScreen Sounds hold
@@ -1137,13 +1141,13 @@ out.append('[node name="StoryKeeper" parent="."]\ntells_elites = false\nkeeps_fi
 out.append('[node name="PauseMenu" parent="."]\nhas_map = true\nhas_relics = true\n')
 out.append('[node name="ZonesBranch" parent="." instance=ExtResource("branch")]\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud"), ("ZonesMark", "CanvasLayer", "s_mark"), ("ZonesMap", "CanvasLayer", "s_map")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesWarSigns", "CanvasLayer", "s_war_signs"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud"), ("ZonesMark", "CanvasLayer", "s_mark"), ("ZonesMap", "CanvasLayer", "s_map")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'
                + ('config = ExtResource("zones")\n' if script not in ("s_offers", "s_offer_screen") else "")
                + ('roster = ExtResource("roster")\n' if script == "s_offers" else "")
                + ('squad_config = ExtResource("squad_numbers")\nlinks_config = ExtResource("links")\n' if script == "s_offer_screen" else "")
                + ('reserve_config = ExtResource("reserve_numbers")\n' if script == "s_draw" else "")
-               + ('terrain = ExtResource("moor")\n' if script in ("s_hud", "s_mark") else "")
+               + ('terrain = ExtResource("moor")\n' if script in ("s_hud", "s_mark", "s_war_signs") else "")
                + ('arena = ExtResource("arena")\n' if script == "s_giant" else "")
                + ('tamer_scene = ExtResource("tamer_model")\n' if script == "s_map" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")

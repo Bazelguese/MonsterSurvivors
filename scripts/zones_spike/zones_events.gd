@@ -797,7 +797,7 @@ func _run_war() -> void:
 		_show.picked = 0 if fallen.x > fallen.y else 1
 		_worn_at = gone
 		war_picked.emit(_show.picked)
-		told.emit("Aiuti %s" % _name_of(_show.rivals[1 - _show.picked]), "Combattono con te contro %s" % _name_of(_show.rivals[_show.picked]), _show.event.color)
+		told.emit("Aiuti %s" % config.strongholds[_show.rivals[1 - _show.picked]].after(""), "Combattete insieme contro %s" % config.strongholds[_show.rivals[_show.picked]].after(""), _show.event.color)
 		sound_wanted.emit(call_sound)
 
 

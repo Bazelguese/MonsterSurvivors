@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 26, "events_hunt": 25, "events_charge": 25, "events_trader": 14, "events_gusher": 11, "events_thieves": 17, "events_assault": 14, "events_moon": 19, "events_storm": 17, "events_fog": 20, "events_rare": 24, "events_colossus": 28, "events_muster": 26, "events_war": 38, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 26, "events_hunt": 25, "events_charge": 25, "events_trader": 14, "events_gusher": 11, "events_thieves": 17, "events_assault": 14, "events_moon": 19, "events_storm": 17, "events_fog": 20, "events_rare": 24, "events_colossus": 28, "events_muster": 26, "events_war": 39, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -4970,7 +4970,8 @@ func _events_war_checks() -> void:
 	await _frames(int(show.left * 60.0) + 8 + 300)
 	var late: float = show.left
 	await _fell_of(out[1].band, 8)
-	_check("battuti otto di una parte sola, si sta con l'altra", show.fighting and show.picked == 1 and _heard.has("Aiuti %s" % _config.strongholds[one].display_name) and _event_hud.lines()[0].begins_with("Battili! %s" % _config.strongholds[other].display_name), _event_hud.lines()[0])
+	_check("battuti otto di una parte sola, si sta con l'altra", show.fighting and show.picked == 1 and _heard.has("Aiuti %s" % _config.strongholds[one].after("")) and _event_hud.lines()[0].begins_with("Battili! %s" % _config.strongholds[other].display_name), _event_hud.lines()[0])
+	_check("sopra ogni schiera si legge da che parte sta", $Main/ZonesWarSigns.texts() == PackedStringArray(["%s: con te" % _config.strongholds[one].display_name, "%s: da battere" % _config.strongholds[other].display_name]), str($Main/ZonesWarSigns.texts()))
 	near = _horde.nearest_enemy_position(show.at, 25.0)
 	var theirs: int = -1
 	for i: int in _horde._count:
@@ -5270,6 +5271,10 @@ func _war_shots() -> void:
 		_look(_war._rivals[1].front)
 		await _frames(90)
 		await _still("guerra_4_aiuti")
+		await _put(show.at + beside * 14.0)
+		_look(-beside)
+		await _frames(60)
+		await _still("guerra_4_da_lato")
 		await _frames(1500)
 		await _still("guerra_5_dopo")
 		return

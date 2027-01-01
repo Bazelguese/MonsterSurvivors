@@ -65,6 +65,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_events.gd" id="s_events"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_hud.gd" id="s_event_hud"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_view.gd" id="s_event_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_war_signs.gd" id="s_war_signs"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_squad_select.gd" id="s_squad_select"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_offers.gd" id="s_offers"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_offer_screen.gd" id="s_offer_screen"]
@@ -565,6 +566,11 @@ script = ExtResource("s_event_hud")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 
+[node name="ZonesWarSigns" type="CanvasLayer" parent="."]
+script = ExtResource("s_war_signs")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+
 [node name="ZonesOffers" type="Node" parent="."]
 script = ExtResource("s_offers")
 roster = ExtResource("roster")
@@ -889,6 +895,7 @@ chart = ExtResource("chart")
 [connection signal="message_told" from="ZonesHud" to="Hud" method="on_message_told"]
 [connection signal="boards_changed" from="Hud" to="ZonesHud" method="on_boards_changed"]
 [connection signal="boards_changed" from="Hud" to="ZonesErrandHud" method="on_boards_changed"]
+[connection signal="boards_changed" from="Hud" to="ZonesWarSigns" method="on_boards_changed"]
 [connection signal="boards_changed" from="Hud" to="ZonesObstacleHud" method="on_boards_changed"]
 [connection signal="message_told" from="ZonesErrandHud" to="Hud" method="on_message_told"]
 [connection signal="message_told" from="ZonesEventHud" to="Hud" method="on_message_told"]
@@ -1039,6 +1046,7 @@ chart = ExtResource("chart")
 [connection signal="pack_changed" from="Summons" to="DuelGate" method="on_pack_changed"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesEvents" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesEventHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesWarSigns" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesEventView" method="on_run_drawn"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesEvents" method="on_squad_chosen"]
 [connection signal="run_clock_changed" from="RunSystem" to="ZonesEvents" method="on_run_clock_changed"]
@@ -1064,6 +1072,7 @@ chart = ExtResource("chart")
 [connection signal="told" from="ZonesEvents" to="ZonesHud" method="on_told"]
 [connection signal="event_shown" from="ZonesEvents" to="ZonesHud" method="on_event_shown"]
 [connection signal="event_shown" from="ZonesEvents" to="ZonesEventHud" method="on_event_shown"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesWarSigns" method="on_event_shown"]
 [connection signal="event_shown" from="ZonesEvents" to="ZonesEventView" method="on_event_shown"]
 [connection signal="event_changed" from="ZonesEvents" to="ZonesErrands" method="on_event_changed"]
 [connection signal="host_called" from="ZonesEvents" to="ZonesWar" method="on_host_called"]
@@ -1134,6 +1143,7 @@ chart = ExtResource("chart")
 [connection signal="position_changed" from="Tamer" to="ZonesEventHud" method="on_tamer_position_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesEventHud" method="on_choosing_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesEventHud" method="on_focus_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesWarSigns" method="on_focus_changed"]
 [connection signal="code_drawn" from="ZonesDraw" to="ZonesOffers" method="on_code_drawn"]
 [connection signal="first_chosen" from="SquadSelect" to="ZonesOffers" method="on_first_chosen"]
 [connection signal="level_wanted" from="ZonesOfferScreen" to="Sounds" method="hold"]
