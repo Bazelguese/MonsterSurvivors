@@ -23,6 +23,9 @@ extends Resource
 ## luce esulta (chi scorre in fretta non fa esultare tutti).
 @export var breath_apart: float = 0.0
 @export var greet_after: float = 0.0
+## Gli scheletri si leggono pochi alla volta (bones_reading): prima chi si vede, poi bones_ahead per parte fuori dalla fila.
+@export var bones_reading: int = 2
+@export var bones_ahead: int = 2
 
 ## Chi non si ha ancora: il nero e il filo di luce attorno.
 @export var hidden_color: Color = Color.BLACK

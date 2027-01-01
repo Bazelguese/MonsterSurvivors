@@ -48,6 +48,8 @@ var _views: Array[TamerView] = []
 var _has_bones: bool = not OS.get_cmdline_user_args().has("--no-bones")
 ## Chiusa, o coperta dal guardaroba: niente si disegna finché non si mostra di nuovo qualcosa.
 var _resting: bool = false
+## Di chi si è già chiesto lo scheletro.
+var _asked: Dictionary[int, bool] = {}
 ## Chi è in luce, da quanto, e se ha già esultato.
 var _lit_one: int = -1
 var _lit_time: float = 0.0
@@ -83,7 +85,6 @@ func show_state(state: FirstState, at_once: bool = false) -> void:
 	if _monsters.is_empty():
 		for data: MonsterData in state.monsters:
 			_monsters.append(_actor(data.sprite_at(0)))
-			data.prepare_rig(0)
 	for k: int in _monsters.size():
 		_monsters[k].material.set_shader_parameter(&"hidden", 1.0 if state.is_missing(k) else 0.0)
 	if state.step == FirstState.Step.CLASS:
@@ -190,11 +191,38 @@ func _actor(texture: Texture2D) -> Actor:
 
 # --- Le ossa -------------------------------------------------------------------------------
 
+# Fa leggere gli scheletri di chi si vede, dal più vicino a chi è in luce, e poi dei primi fuori: pochi alla volta. Tutti
+# insieme farebbero una coda lunga, e il primo élite della partita aspetterebbe il suo corpo.
+func _ask_bones() -> void:
+	var reading: int = 0
+	var next: int = -1
+	var nearest: int = Vector2i.MAX.x
+	for k: int in _monsters.size():
+		if _monsters[k].bones != null:
+			continue
+		if _asked.has(k):
+			reading += 0 if _state.monsters[k].is_rig_ready(0) else 1
+			continue
+		var away: int = absi(posmod(k - _state.looked + _monsters.size() / 2, _monsters.size()) - _monsters.size() / 2)
+		if away < nearest and (_monsters[k].to_shown > 0.0 or away <= _shown_away() + config.bones_ahead):
+			nearest = away
+			next = k
+	if next >= 0 and reading < config.bones_reading:
+		_asked[next] = true
+		_state.monsters[next].prepare_rig(0)
+
+
+# Quanto è lontano da chi è in luce l'ultimo che si vede.
+func _shown_away() -> int:
+	return monsters_shown() / 2
+
+
 # Uno per fotogramma, appena il suo scheletro è letto.
 func _give_bones() -> void:
 	if not _has_bones or _resting:
 		return
-	for k: int in _monsters.size():
+	_ask_bones()
+	for k: int in _asked:
 		if _monsters[k].bones == null and _state.monsters[k].is_rig_ready(0):
 			var view: BonesView = BonesView.new()
 			add_child(view)
