@@ -260,7 +260,7 @@ MOVES = {
         shape=CONE, attack_range=6.5, angle_degrees=80.0, damage=3.0, cooldown=9.0, dazzle_seconds=3.0, dazzle_elite_seconds=1.0, dazzle_elite_every=15.0,
         keeps_row=True, row_more=3, leaves_element_state=False, effect="DAMAGE")),
     "by_leaps_and_bounds": ("By Leaps and Bounds", "earth", "snowball", dict(
-        damage_class=PHYSICAL, shape=CIRCLE, attack_range=15.0, radius=2.2, damage=12.0, cooldown=12.0, dash_speed=26.0, leap_height=5.0, keeps_row=True, restarts_row=True,
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=15.0, radius=2.2, damage=12.0, cooldown=12.0, dash_speed=22.0, leap_height=5.0, keeps_row=True, restarts_row=True,
         gauge_damage_bonus=2.0, gauge_text="non perde i rimbalzi", leaves_element_state=False, effect="LEAP_AND_BURN")),
     "pearls_before_swine": ("Pearls Before Swine", "air", "pivot", dict(
         shape=CIRCLE, attack_range=12.0, radius=3.0, damage=2.0, cooldown=12.0, duration=3.0, hangs=10, hangs_each=5, slow_fraction=0.5, slow_seconds=3.0,
