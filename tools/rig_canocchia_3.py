@@ -24,7 +24,7 @@ BLUE, SKY, TEAL, DEEP, NAVY, NIGHT = (42, 110, 150), (64, 160, 204), (40, 160, 1
 CORAL, RED, MAROON, PLUM = (255, 108, 103), (176, 65, 67), (140, 38, 44), (90, 24, 34)
 CREAM, SAND, STONE = (251, 246, 209), (179, 169, 141), (68, 80, 86)
 GREEN = (62, 140, 60)
-ROLES = rig_bug.ROLES
+ROLES = {**rig_bug.ROLES, "prowl": "incede"}      # da élite
 
 HUB = (160, 106)      # il centro del ventaglio
 # I raggi, da davanti a dietro: la penna rossa (punta, dove passa, quanto e' larga, il suo occhio) e quella azzurra che le sta sopra (punta, dove passa, larga, colore).

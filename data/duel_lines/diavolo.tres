@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/heads_or_tails.tres" id="move_1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="type_1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "morsi"
+one_name = "morso"
+starts_full = true
+gain_per_round = 1
+squad_element = ExtResource("type_1")
+gain_element_moves = 5
+head_cut = 0.5
+head_cost = 2
+moves = Array[ExtResource("2")]([ExtResource("move_1")])
+move_gains = PackedInt32Array(5)

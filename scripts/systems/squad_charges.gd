@@ -116,14 +116,15 @@ func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 	var dives: bool = data.base_attack_kind == MonsterData.BaseAttack.SWOOP
 	var made: FruitRecipe = _squad._fruits.recipe(m)
 	if _squad._held[m] == 1 or m == _squad._ridden or _walls.has(m):
-		var close: Vector2 = _squad._fruits.aim(m, data, origin, CLOSE_REACH)
+		var close: Vector2 = _squad._streak.target(m, data, origin, CLOSE_REACH) if data.base_attack_kind == MonsterData.BaseAttack.HEADER else _squad._fruits.aim(m, data, origin, CLOSE_REACH)
 		if close.is_finite():
 			_strike(m, close, origin)
 		return close
 	if _butts.has(m) or _squad._obstacle_leap[m] == 1:
 		return Vector2.INF
 	var from: Vector2 = origin if dives else _squad._tamer_pos
-	var target: Vector2 = _squad._fruits.aim(m, data, from, reach)
+	var duels: bool = data.base_attack_kind == MonsterData.BaseAttack.HEADER
+	var target: Vector2 = _squad._streak.target(m, data, origin, reach) if duels else _squad._fruits.aim(m, data, from, reach)
 	if not target.is_finite():
 		return Vector2.INF
 	if made != null and _stays(made):
@@ -158,6 +159,9 @@ func _strike(m: int, at: Vector2, from: Vector2) -> void:
 		return  # l'ha mangiato mentre correva: adesso c'è il raggio
 	var radius: float = data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
 	# Quello che era lì può essersi spostato: colpisce chi c'è adesso.
+	var duels: bool = data.base_attack_kind == MonsterData.BaseAttack.HEADER
+	if duels and _squad._streak.rival_of(m).is_finite() and _squad._streak.rival_of(m).distance_to(at) <= radius + SHORT_OF * 2.0:
+		at = _squad._streak.rival_of(m)
 	var near: Vector2 = _squad.horde.nearest_enemy_position(at, radius + SHORT_OF)
 	var misses: bool = not near.is_finite()
 	if misses:
@@ -167,7 +171,9 @@ func _strike(m: int, at: Vector2, from: Vector2) -> void:
 	if made != null:
 		_squad._world_positions[m] = from  # il fantasma resta qui, non al suo posto di riposo
 	if not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, from, near, radius):
-		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, radius, _squad._base_attack(m, data))
+		var blow: AttackInfo = _squad._base_attack(m, data)
+		blow.single_target = duels
+		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, radius, blow)
 	if not misses:
 		counted(m)
 

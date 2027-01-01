@@ -21,8 +21,8 @@ const MONSTERS: Array[String] = [
 ]
 ## Quante mosse hanno ogni carattere (progetto dei colpi legati, parte 2).
 const COUNTS: Dictionary = {
-	"Apripista": 17, "Ancora": 9, "Spalla": 34, "Perno": 15, "Valanga": 16, "Linfa": 13,
-	"Miccia": 5, "Chiusura": 12, "Detonatore": 13, "Raccolto": 14, "Gancio": 16, "Domino": 13,
+	"Apripista": 19, "Ancora": 9, "Spalla": 34, "Perno": 15, "Valanga": 17, "Linfa": 13,
+	"Miccia": 5, "Chiusura": 13, "Detonatore": 15, "Raccolto": 15, "Gancio": 16, "Domino": 14,
 }
 ## Quando vale ogni carattere.
 const WHENS: Dictionary = {
@@ -103,7 +103,7 @@ func _check_config() -> void:
 
 
 func _check_moves() -> void:
-	_check(_moves.size() == 177, "le mosse sono 177 (%d)" % _moves.size())
+	_check(_moves.size() == 185, "le mosse sono 185 (%d)" % _moves.size())
 	var known: Array[MoveCharacterData] = (load(CONFIG_PATH) as LinksConfig).characters
 	var counts: Dictionary = {}
 	var without: PackedStringArray = []

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/burst_your_bubble_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 4
+text = "Un colpo col colore di una bolla. Preparata, scoppiano tutte: un colpo l'una, ognuna col suo elemento."
+note = "ogni bolla col suo elemento"
+damage = 8.0
+notch_spend = -1
+notch_hits = true
+notch_elements = true
+leaves_state = false
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.13, 0.26, 0.39, 0.55)

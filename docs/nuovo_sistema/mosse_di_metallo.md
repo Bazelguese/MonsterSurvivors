@@ -8,7 +8,7 @@
 
 Strappa la corazza a un nemico solo. Lo ferisce poco, ma da lì in poi tutta la squadra gli fa molto più male.
 
-In italiano: Apriscatole. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Apriscatole. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -157,7 +157,7 @@ Un colpo solo (prepara), Il miscuglio (prepara).
 
 Una punta d’acciaio sparata lontanissimo, che trapassa tutta la fila. A chi ha l’armatura rotta fa molto più male.
 
-In italiano: Colpo di rotaia. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Colpo di rotaia. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -306,7 +306,7 @@ Un colpo solo (incassa).
 
 Un colpo fortissimo su un nemico solo. Se gli resta poca vita, lo finisce.
 
-In italiano: Colpo di grazia. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Colpo di grazia. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -454,7 +454,7 @@ La ricarica resta normale, anche se finisce il nemico.
 
 Il mostro carica con la punta davanti. Passa attraverso i piccoli e si pianta nel primo grosso, che prende il colpo peggiore. Si usa anche in difesa.
 
-In italiano: Carica alla baionetta. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Carica alla baionetta. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -602,7 +602,7 @@ Come può cambiare: Dove si ferma, rompe l’armatura a tutti quelli attorno. Og
 
 Una manciata di punte d’acciaio sparse a terra. Finché un nemico ci cammina sopra, si punge e ha l’armatura rotta.
 
-In italiano: Triboli. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Triboli. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -752,7 +752,7 @@ Terra viva (prepara), Il muro che morde (incassa).
 
 Un filo d’acciaio teso a terra, quasi invisibile. Il primo che lo tocca lo tira: un attimo dopo escono lame lungo tutto il filo.
 
-In italiano: Filo d’inciampo. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Filo d’inciampo. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -905,7 +905,7 @@ Il filo aspetta un attimo prima di far uscire le lame.
 
 Riveste d’acciaio chi vuoi tu, domatore o mostro. Per parecchi secondi prende metà danno. Si usa anche in difesa.
 
-In italiano: Corazzato. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 3. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Corazzato. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 3. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -1057,7 +1057,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 Un anello di spuntoni d’acciaio attorno al mostro. I nemici non passano, e chi lo tocca si ferisce. Si usa anche in difesa.
 
-In italiano: Riccio. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo e una Difesa insieme, quindi è mista: toglie vita ai nemici e ferma un colpo prima che faccia male.
+In italiano: Riccio. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo e una Difesa insieme, quindi è mista: toglie vita ai nemici e ferma un colpo prima che faccia male.
 
 ### Quando usarla
 

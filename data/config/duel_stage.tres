@@ -241,6 +241,15 @@
 [ext_resource type="Resource" path="res://data/vfx/all_wrapped_up_hit.tres" id="all_wrapped_up_hit"]
 [ext_resource type="Resource" path="res://data/vfx/cutting_edge_hit.tres" id="cutting_edge_hit"]
 [ext_resource type="Resource" path="res://data/vfx/cutting_edge_again.tres" id="cutting_edge_again"]
+[ext_resource type="Resource" path="res://data/vfx/ringside_hit.tres" id="ringside_hit"]
+[ext_resource type="Resource" path="res://data/vfx/face_the_music_hit.tres" id="face_the_music_hit"]
+[ext_resource type="Resource" path="res://data/vfx/punch_drunk_hit.tres" id="punch_drunk_hit"]
+[ext_resource type="Resource" path="res://data/vfx/burst_your_bubble_hit.tres" id="burst_your_bubble_hit"]
+[ext_resource type="Resource" path="res://data/vfx/break_new_ground_hit.tres" id="break_new_ground_hit"]
+[ext_resource type="Resource" path="res://data/vfx/no_stone_unturned_hit.tres" id="no_stone_unturned_hit"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_hit.tres" id="thorn_in_the_side_hit"]
+[ext_resource type="Resource" path="res://data/vfx/heads_or_tails_hit.tres" id="heads_or_tails_hit"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_twist.tres" id="thorn_in_the_side_twist"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -858,6 +867,7 @@ ExtResource("base_jet_hit"): 0.11,
 ExtResource("base_splash_hit"): 0.15,
 ExtResource("base_ray_hit"): 0.11,
 ExtResource("base_stab_hit"): 0.13,
+ExtResource("thorn_in_the_side_twist"): 0.29,
 ExtResource("corona_dash_ring"): 0.25,
 ExtResource("last_laugh_sting"): 0.23,
 ExtResource("stone_snap"): 0.27,
@@ -879,6 +889,14 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("heads_or_tails_hit"): 0.33,
+ExtResource("thorn_in_the_side_hit"): 0.17,
+ExtResource("no_stone_unturned_hit"): 0.19,
+ExtResource("break_new_ground_hit"): 0.23,
+ExtResource("burst_your_bubble_hit"): 0.33,
+ExtResource("punch_drunk_hit"): 0.15,
+ExtResource("face_the_music_hit"): 0.23,
+ExtResource("ringside_hit"): 0.33,
 ExtResource("cutting_edge_hit"): 0.19,
 ExtResource("all_wrapped_up_hit"): 0.33,
 ExtResource("bone_to_pick_hit"): 0.17,

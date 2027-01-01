@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Un volo e via"
+description = "La serie persa non sparisce: la ritrova rientrando dalla riserva, o se un compagno lo porta via."
+duel_text = "rientrando dalla riserva ritrova le tacche che aveva perso."
+effect = 111
+radius = 1.6

@@ -1,12 +1,16 @@
 """I piccoli segni sopra ai mostri e ai nemici (SignView), in pixel art: il cerchietto del secondo occhio
 del cavalluccio, le corna cadute del cervo, una punta accesa, una scossa del pelo (due forme), l'impronta e la
 palla di fango dell'elefante, la preda della formica, cenere, fiore e favilla dell'upupa.
-Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png e yarns.png, poi si importa)"""
+Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png e bouts.png, poi si importa)"""
 
+import math
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+from vfx_core import GREY, MAIN, Frame
+from vfx_group_eight import blaze, boulder, bubble, burst_bubble, capsule, fang, flower, stroke, thorn
 
 SIDE = 32
 PICTURES = {
@@ -503,8 +507,94 @@ def digit(k):
     return out.repeat(SIDE // 16, 0).repeat(SIDE // 16, 1)
 
 
+# I segni dell'ottavo gruppo (BoutView), disegnati con gli attrezzi del forno degli effetti: la bolla e due
+# momenti in cui scoppia, il sasso in due versi, la sua ombra e la scia, la sfida del grillo in due momenti,
+# gli occhi di chi guarda, la spina nel fianco, il fiore della testa finta da chiuso ad aperto (cinque
+# gradini), la testa finta lasciata a terra, il cactus.
+BOUTS = ["bubble", "pop", "pop_late", "stone", "stone_turned", "shade", "trail", "rival", "rival_high", "watcher", "thorn",
+         "flower_0", "flower_1", "flower_2", "flower_3", "flower_4", "decoy", "cactus"]
+# In grigio: il colore glielo dà il gioco.
+DYED = ("bubble", "pop", "pop_late", "stone", "stone_turned", "trail")
+GREYS = (0.09, 0.2, 0.34, 0.48, 0.6, 0.74, 0.9, 1.0)
+# Le scale degli altri: quella dell'elemento, la neutra e quella calda.
+TONES = {"nature": ["0e1c10", "18381a", "265826", "3a7c30", "58a23a", "86c84a", "bce674", "ecffba"],
+         "pale": ["1c2420", "33403a", "54645a", "6c7c70", "c4ccb8", "e2e6d2", "f6f6ea", "ffffff"],
+         "fire": ["2a0d12", "5c1414", "9c2318", "d8451a", "f77a22", "ffb23c", "ffe584", "fffbe0"]}
+
+
+def bout(name):
+    """Un segno da 32 pixel, col centro in mezzo."""
+    f = Frame(SIDE, SIDE, (16, 16))
+    kind, _, step = name.partition("_")
+    if kind == "bubble":
+        bubble(f, 0, 0, 13.5)
+    elif name == "pop":
+        burst_bubble(f, 0, 0, 9.5, 0.3, 1.0, 1.0, 8)
+    elif name == "pop_late":
+        burst_bubble(f, 0, 0, 9.0, 0.58, 1.0, 1.0, 8)
+    elif kind == "stone":
+        boulder(f, 0, 0, 12.5, 151 if not step else 158)
+    elif kind == "shade":
+        f.disc(0, 0, 13, 0, MAIN, 1.0, 0.62)
+    elif kind == "trail":
+        for y, long, wide in ((-7, 9, 1.1), (0, 13, 1.7), (7, 10, 1.1)):
+            capsule(f, -long, y, long, y, wide, 5)
+            capsule(f, 0, y, long, y, wide * 0.6, 7)
+    elif kind == "rival":
+        # Due antenne incrociate, e la fiamma dove si toccano.
+        tall = 15 if step else 12
+        blaze(f, 0, 14, -1.571, tall + 7, 6.6, 0.35 if step else 0.8, 1)
+        for side in (-1, 1):
+            points = [(side * (11.5 - 23 * u) * (1.0 - 0.25 * u), 11 - 25 * u ** 0.8) for u in np.linspace(0.0, 1.0, 9)]
+            points.append((points[-1][0] - side * 3.4, points[-1][1] + 1.6))
+            stroke(f, points, 2.3, ((1.0, 0), (0.5, 7)), 1.0, 0.35)
+    elif kind == "watcher":
+        for side in (-1, 1):
+            f.disc(side * 6.4, 0, 6.6, 0, GREY)
+            f.disc(side * 6.4, 0, 5.3, 7, GREY)
+            f.disc(side * 6.4 + 1.6, 1.4, 2.7, 0, GREY)
+    elif kind == "thorn":
+        thorn(f, 13, 11, 0.7, 27, 6.6, 1.0, 0.2)
+    elif kind == "flower":
+        open_ = int(step) / 4.0
+        droop = 0.0 if step != "0" else 2.0
+        flower(f, 0, 9 - 7.5 * open_ + droop, 11.5 + 2.8 * open_, open_, 1.0, 0.9 if step == "0" else 0.0)
+    elif kind == "decoy":
+        # La gobba spinosa: sembra una testa. Il fiore ci va sopra, a parte.
+        for n in range(9):
+            a = -math.pi + math.pi * (n + 0.5) / 9
+            fang(f, math.cos(a) * 15.4, 11 + math.sin(a) * 21, a, 9, 2.2, 1.0, 1, 0.0)
+        for grow, step_ in ((1.0, 0), (0.9, 3), (0.68, 4)):
+            f.fill(((f.px + (1.6 if step_ == 4 else 0)) / (12.6 * grow)) ** 2 + ((f.py - 12) / (17.5 * grow)) ** 2 <= 1.0, step_)
+        f.fill(f.py > 12, 0, MAIN, 0.0)
+        for x, y in ((-4, 1), (4, 3), (-7, 8), (0, 8), (7, 9)):
+            fang(f, x, y - 4, -1.571, 6.5, 1.9, 1.0, 1, 0.0)
+        for side in (-1, 1):
+            f.disc(side * 9.5, 12.5, 3.4, 0)
+            f.disc(side * 9.5, 12.5, 2.4, 3)
+    elif kind == "cactus":
+        for grow, step_ in ((1.0, 0), (0.74, 3), (0.34, 5)):
+            capsule(f, 0, 12, 0, -7, 6.2 * grow, step_)
+            capsule(f, -10, 3, -10, -2, 3.4 * grow, step_)
+            capsule(f, -10, 4, -3, 5, 3.2 * grow, step_)
+            capsule(f, 10, 0, 10, -5, 3.4 * grow, step_)
+            capsule(f, 10, 0, 3, 2, 3.2 * grow, step_)
+        for x, y in ((-3, -6), (3, -2), (-2, 2), (3, 6), (-3, 10), (-11, -1), (11, -4)):
+            f.put(x, y, 7), f.put(x + 1, y - 1, 7)
+        flower(f, 0, -11, 5.0, 1.0)
+    if name in DYED:
+        ramps = np.array([[(g * 255,) * 3 for g in GREYS]] * 3)
+    else:
+        ramps = np.array([[[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES[ramp]] for ramp in ("fire" if kind == "rival" else "nature", "pale", "fire")])
+    out = np.zeros((SIDE, SIDE, 4), np.uint8)
+    out[..., :3] = ramps[f.ramp, f.step]
+    out[..., 3] = np.where(f.cover > 0.5, 255, 0)
+    return out
+
+
 RIG = Path(__file__).resolve().parent.parent / "art/rig"
-for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS])):
+for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS]),
+                    ("bouts", [bout(n) for n in BOUTS])):
     sheet = np.concatenate(tiles, 1)
     Image.fromarray(sheet).save(RIG / f"{name}.png")
     print(f"scritto art/rig/{name}.png", sheet.shape)

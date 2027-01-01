@@ -6,12 +6,17 @@ extends RefCounted
 ## pescatore, dove le mosse dei compagni rimbalzano. È un pezzo dell'orda: i segnali sono i suoi.
 
 const Effect := PassiveData.Effect
-## Cosa gli succede: niente, imbocca il cuculo, è abbagliato, va a un richiamo.
-enum Way { NONE, FOOLED, DAZZLED, BAITED }
-## I richiami, nell'ordine in cui li disegna SignView.
-enum Bait { EGG, LIGHT, FEATHER }
+## Cosa gli succede: niente, imbocca il cuculo, è abbagliato, va a un richiamo, guarda un incontro del grillo
+## (Ringside), barcolla (Punch-Drunk).
+enum Way { NONE, FOOLED, DAZZLED, BAITED, WATCHING, REELING }
+## I richiami, nell'ordine in cui li disegna WileView. PLANT: la testa finta, il fiore e i cactus del diavolo
+## spinoso, che si disegnano altrove.
+enum Bait { EGG, LIGHT, FEATHER, PLANT }
 ## Quanto va piano chi è abbagliato, e chi si guarda negli specchi.
 const DAZZLED_PACE: float = 0.35
+## E chi barcolla; chi va a prendersi il posto per guardare invece si sbriga.
+const REELING_PACE: float = 0.7
+const WATCHING_PACE: float = 1.6
 const MIRROR_PACE: float = 0.4
 ## Quanto si stringono al secondo verso il centro degli specchi, e quanto vicino si fermano.
 const MIRROR_PULL: float = 1.1
@@ -56,6 +61,9 @@ var paces: PackedFloat32Array = PackedFloat32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
 var _owner: PackedInt32Array = PackedInt32Array()
 var _rest_until: PackedFloat32Array = PackedFloat32Array()
+## WATCHING: il numero di chi si batte, e quanto è largo il cerchio.
+var _star: PackedInt32Array = PackedInt32Array()
+var _ring: PackedFloat32Array = PackedFloat32Array()
 var nests: Dictionary[int, Nest] = {}
 var lures: Array[Lure] = []
 var mirrors: Array[Mirrors] = []
@@ -75,6 +83,8 @@ func _init(horde: Horde, capacity: int) -> void:
 	_left.resize(capacity)
 	_owner.resize(capacity)
 	_rest_until.resize(capacity)
+	_star.resize(capacity)
+	_ring.resize(capacity)
 
 
 func born(i: int) -> void:
@@ -90,6 +100,8 @@ func copied(i: int, last: int) -> void:
 	_left[i] = _left[last]
 	_owner[i] = _owner[last]
 	_rest_until[i] = _rest_until[last]
+	_star[i] = _star[last]
+	_ring[i] = _ring[last]
 
 
 ## Fermo per un inganno o abbagliato: un élite così non lancia i suoi colpi.
@@ -128,6 +140,48 @@ func bait(kind: Bait, owner: int, at: Vector2, radius: float, seconds: float) ->
 
 func bait_gone(kind: Bait, owner: int) -> void:
 	lures = lures.filter(func(lure: Lure) -> bool: return lure.kind != kind or lure.owner != owner)
+
+
+## Il richiamo di quel genere che stava proprio in at non c'è più.
+func bait_gone_at(kind: Bait, at: Vector2) -> void:
+	lures = lures.filter(func(lure: Lure) -> bool: return lure.kind != kind or lure.at.distance_to(at) > 0.01)
+
+
+## Il nemico i fa il cerchio attorno a chi ha quel numero, largo ring, e per seconds guarda e basta.
+func watch(i: int, star: int, seconds: float, ring: float) -> void:
+	ways[i] = Way.WATCHING
+	_star[i] = star
+	_ring[i] = ring
+	_left[i] = seconds
+	paces[i] = WATCHING_PACE
+	goals[i] = _seat(i, _horde._pos[i])
+	_any = true
+
+
+func stop_watching(i: int) -> void:
+	if ways[i] == Way.WATCHING:
+		ways[i] = Way.NONE
+		paces[i] = 1.0
+
+
+## Il nemico i barcolla in mezzo agli altri per seconds.
+func reel(i: int, m: int, seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	ways[i] = Way.REELING
+	_owner[i] = m
+	_left[i] = seconds
+	paces[i] = REELING_PACE
+	_any = true
+
+
+# Il posto nel cerchio di chi guarda: dalla parte in cui si trova.
+func _seat(i: int, fallback: Vector2) -> Vector2:
+	var star: int = _horde._uid.find(_star[i])
+	if star < 0 or star >= _horde._count or _horde._hp[star] <= 0.0:
+		return fallback
+	var out: Vector2 = _horde._pos[i] - _horde._pos[star]
+	return _horde._pos[star] + (out.normalized() if out.length_squared() > 0.0001 else Vector2.from_angle(_horde._uid[i] * 0.7)) * _ring[i]
 
 
 ## Il cuculo m esce dal guscio in at: chi covava l'uovo lo sta già imboccando.
@@ -302,7 +356,14 @@ func advance(sim_delta: float) -> void:
 		if _horde._hp[i] <= 0.0:
 			ways[i] = Way.NONE
 			continue
-		if ways[i] == Way.FOOLED or ways[i] == Way.DAZZLED:
+		if ways[i] == Way.WATCHING or ways[i] == Way.REELING:
+			_left[i] -= sim_delta
+			if _left[i] <= 0.0:
+				ways[i] = Way.NONE
+				paces[i] = 1.0
+			else:
+				goals[i] = _wander(i) if ways[i] == Way.REELING else _seat(i, _horde._pos[i])
+		elif ways[i] == Way.FOOLED or ways[i] == Way.DAZZLED:
 			_left[i] -= sim_delta
 			if ways[i] == Way.FOOLED:
 				if _left[i] <= 0.0 or not nests.has(_owner[i]):
@@ -329,6 +390,11 @@ func advance(sim_delta: float) -> void:
 		if ways[i] == Way.FOOLED or ways[i] == Way.DAZZLED:
 			_any = true
 			marks.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, ways[i]])
+		elif ways[i] == Way.REELING:
+			_any = true
+			marks.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, Way.DAZZLED])
+		elif ways[i] == Way.WATCHING:
+			_any = true
 	_tell_woken()
 	for m: int in nests:
 		_horde.nest_told.emit(m, nests[m].count)
@@ -381,7 +447,7 @@ func _look_in_mirrors(i: int, sim_delta: float) -> void:
 
 ## Quante cose sono, per chi conta le cose della squadra sul campo.
 func things() -> int:
-	return lures.size() + mirrors.size()
+	return lures.filter(func(lure: Lure) -> bool: return lure.kind != Bait.PLANT).size() + mirrors.size()
 
 
 func clear() -> void:

@@ -11,8 +11,8 @@ extends MixedMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const SECOND: Dictionary = {
-	"fire/backdraft": ["agnello", "clamidosauro", "falena", "furetto_mascherato", "pescepalla"], "water/flash_flood": ["axolotl", "elefante", "medusa_ciclope", "rana", "squalo"], "earth/mud_pack": ["elefante", "formica", "lombrico", "talpa_geode"],
-	"nature/nectar_theft": ["bruco", "cavalluccio", "formica", "lumaca_felce", "upupa"], "air/crosswind": ["colibri_vortice", "leone", "rana", "scoiattolo", "sfinge"], "lightning/jump_start": ["barracuda", "ghepardo", "lemure", "lombrico", "lucciola"],
+	"fire/backdraft": ["agnello", "clamidosauro", "falena", "furetto_mascherato", "grillo", "pescepalla"], "water/flash_flood": ["axolotl", "canocchia", "elefante", "medusa_ciclope", "rana", "squalo"], "earth/mud_pack": ["elefante", "formica", "lombrico", "talpa_geode"],
+	"nature/nectar_theft": ["bruco", "cavalluccio", "diavolo", "formica", "lumaca_felce", "upupa"], "air/crosswind": ["colibri_vortice", "leone", "rana", "scoiattolo", "sfinge"], "lightning/jump_start": ["barracuda", "ghepardo", "lemure", "lombrico", "lucciola"],
 	"metal/shrapnel": ["bruco", "istrice", "scorpione", "squalo", "tartaruga_cyborg"], "corruption/scapegoat": ["coniglio", "cuculo", "falena", "lucciola", "tasso_occhi"],
 }
 const SECOND_GROUPS: PackedStringArray = ["dati", "fiamma", "pozza", "fango", "nettare", "vento", "scossa", "schegge", "capro", "morso", "masso", "grazia", "ariete", "raggio"]

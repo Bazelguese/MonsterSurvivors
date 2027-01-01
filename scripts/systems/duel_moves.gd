@@ -141,6 +141,8 @@ class Cast:
 	var note: String = ""
 	## Il colpo, o quello che lascia, cresce coi bonus della classe.
 	var gains: bool = false
+	## L'elemento di ogni colpo, se non è quello della mossa (le bolle).
+	var elements: Array[TypeData] = []
 	## Non ferisce, ma quello che fa cresce con l'Affinità.
 	var lifts: bool = false
 
@@ -693,7 +695,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		elif not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
 	if data.notch_hits:
-		cast.hits = maxi(launch.spent, 1)
+		cast.hits = data.hits + launch.spent if data.notch_adds else maxi(launch.spent, 1)
 	elif data.missing_hits:
 		# Burnout: una scossa per ogni tacca che gli manca; senza preparazione una sola.
 		cast.hits = clampi(lines.missing(fighter), 1, maxi(duel.config.hits_max, 1)) if launch.opened or not waits_companion(data) else 1
@@ -708,6 +710,10 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		cast.hits = maxi(flowers, 1) if launch.opened else 1
 		parts.append("%s %s" % ["mordono in" if launch.opened and flowers > 1 else "morde", str(flowers) if launch.opened and flowers > 1 else "uno solo"])
 	multiplier *= (1.0 + _notch_worth(fighter, data) * launch.spent) * launch.swing
+	var banks: float = duel._bouts.bank_times(fighter, _move_at(fighter, choice))
+	if banks > 1.0:
+		multiplier *= banks
+		parts.append("di sponda: ogni sasso colpisce ancora, al %d%%" % roundi((banks - 1.0) * 100.0))
 	var notches_text: String = _notches_text(fighter, data, launch)
 	if not notches_text.is_empty():
 		parts.append(notches_text)
@@ -728,10 +734,28 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share() * launch.times * duel._reactions.passes())
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * (1.0 + launch.fruit) * launch.rally * _breach_worth(launch, element, data.pierces or launch.honed or _strips(fighter, element)) * launch.times, element, data.pierces or launch.honed or _strips(fighter, element), _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
+		var pierces: bool = data.pierces or launch.honed or _strips(fighter, element)
+		var power: float = power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * (1.0 + launch.fruit) * launch.rally * launch.times
+		var ordered: float = duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data)
+		var blow: Callable = func(kind: TypeData, times: float) -> int:
+			return damage_now(base * multiplier * times * duel._relics.share(), power * _breach_worth(launch, kind, pierces), kind, pierces, _uses_exposed(fighter, data), ordered, true, launch.reach)
+		cast.each = blow.call(element, 1.0)
+		cast.damage = cast.each * cast.hits
+		cast.elements = duel._bouts.hit_elements(fighter, data, launch)
+		if not cast.elements.is_empty():
+			cast.damage = 0
+			for kind: TypeData in cast.elements:
+				cast.damage += blow.call(kind, 1.0) as int
+		elif data.later_missing > 0.0 and (launch.opened or not waits_companion(data)):
+			var later: float = data.later_missing * lines.missing(fighter)
+			cast.damage = cast.each + blow.call(element, 1.0 + later) as int * (cast.hits - 1)
+			if later > 0.0:
+				parts.append("il secondo %s" % ClassData.percent(later))
+		cast.each = roundi(float(cast.damage) / cast.hits)
 	else:
 		cast.hits = 0
-	cast.damage = cast.each * cast.hits
+	if data.boss_life_share > 0.0 or not cast.strikes:
+		cast.damage = cast.each * cast.hits
 	cast.gains = cast.strikes and data.boss_life_share <= 0.0 or data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.damage > 0.0 and _reaches_stage(effect, fighter))
 	cast.lifts = not cast.gains and (data.boss_life_share > 0.0 or data.effects.any(func(effect: DuelMoveEffect) -> bool: return LIFTED.has(effect.kind) and _reaches_stage(effect, fighter)))
 	if cast.strikes and duel._reactions.passes() <= 0.0:
@@ -746,6 +770,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		parts.append("breccia: come su una debolezza")
 	if cast.strikes and not data.delayed:
 		parts.append_array(duel._wiles.extras(fighter, element))
+		parts.append_array(duel._bouts.extras(fighter, element))
 	if launch.honed:
 		parts.append("affilato: la resistenza non conta")
 	if launch.torch != null:
@@ -993,7 +1018,7 @@ func things_on_boss() -> int:
 	for item: Placed in placed:
 		if item.kind == Kind.LINGER or item.kind == Kind.TRAP or item.kind == Kind.HIT_TOLL or item.kind == Kind.CREATURES or item.kind == Kind.FLOOD or item.kind == Kind.MIRRORS:
 			total += 1
-	return total + int(flowers > 0) + _line_ticks().size() + duel._reactions.things.size()
+	return total + int(flowers > 0) + duel._bouts.cacti.size() + _line_ticks().size() + duel._reactions.things.size()
 
 
 ## Quante cose diverse ha la squadra in campo: due uguali valgono una.
@@ -1002,7 +1027,7 @@ func distinct_things() -> int:
 	for item: Placed in placed:
 		if item.kind in [Kind.LINGER, Kind.TRAP, Kind.HIT_TOLL, Kind.CREATURES, Kind.BARRIER, Kind.FLOOD, Kind.MIRRORS]:
 			seen[item.move.display_name] = true
-	return seen.size() + int(flowers > 0) + _line_ticks().size() + duel._reactions.things.size()
+	return seen.size() + int(flowers > 0) + int(not duel._bouts.cacti.is_empty()) + _line_ticks().size() + duel._reactions.things.size()
 
 
 ## Quanta vita ridà adesso Taproot.
@@ -1286,12 +1311,12 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 	if not move.souvenirs.is_empty() and not duel._orders.changes_element(data):
 		# Souvenir cambia l'elemento del colpo, non quello che lascia.
 		state = move.type.element_state
-	var matchup: int = duel._matchup(element)
+	var matchup: int = duel._matchup(element) if cast.elements.is_empty() else duel._bouts.best_matchup(cast.elements)
 	if data.pierces or launch.honed or duel._quartet.is_fresh(fighter):
 		matchup = maxi(matchup, 0)
 	if launch.breach:
 		matchup = 1
-		duel._passives.breach_used()
+		duel._passives.breach_used(fighter)
 	else:
 		duel._passives.found_weak(fighter, matchup)
 	# Rend: le ferite aperte pagano subito, prima dello stato della mossa.
@@ -1336,6 +1361,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		duel._wiles.smash(fighter, matchup)
 	if not returned:
 		duel._wiles.move_struck(fighter, element, cast.damage)
+		if not duel.is_over():
+			duel._bouts.move_struck(fighter, element, cast.damage)
 	if duel.is_over():
 		return
 	if cast.push > 0 and matchup >= 0:
@@ -1359,6 +1386,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		states.apply(launch.graft.effect.tick_state, 1, false, 0, 0.0, launch.graft.affinity)
 	duel._reactions.move_over(launch.affinity)
 	duel._emit_states()
+	duel._bouts.popped(fighter, data, launch)
 
 
 # La Corruzione non riempie lo Squilibrio e non usa lo sbilanciato.
@@ -2001,7 +2029,7 @@ func renew_states() -> void:
 func has_lone_effects() -> bool:
 	if not _of_kind(Kind.CREATURES).is_empty() or not _of_kind(Kind.LINGER).is_empty() or not _outbursts.is_empty():
 		return true
-	return not _line_ticks().is_empty()
+	return not _line_ticks().is_empty() or duel._bouts.will_pop()
 
 
 ## Le cose in campo che colpiranno all'inizio del turno del boss: creature e
@@ -2118,6 +2146,7 @@ func tick_lingers() -> void:
 		if duel.is_over():
 			return
 		duel._passives.roots_stung(tick[3])
+	duel._bouts.pop_oldest()
 
 
 # Le tacche che pungono il boss da sole (i rovi): sono addosso a lui, quindi restano anche
@@ -2542,6 +2571,7 @@ func waiting() -> PackedStringArray:
 		out.append("all'amo")
 	out.append_array(duel._fruits.waiting())
 	out.append_array(duel._wiles.waiting())
+	out.append_array(duel._bouts.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

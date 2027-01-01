@@ -157,6 +157,8 @@ signal thing_rubbed(monster: int, count: int)
 signal cyclone_turned(technique: TechniqueData, center: Vector2, inner: float, outer: float, sim_delta: float)
 ## Hot Pursuit: l'orda porta il mostro monster addosso a chi sta in aimed (HordeChase).
 signal chase_wanted(technique: TechniqueData, attack: AttackInfo, monster: int, from: Vector2, aimed: Vector2)
+## No Stone Unturned: tutti i sassi di monster corrono in at (HordeStones).
+signal stones_wanted(monster: int, at: Vector2, attack: AttackInfo)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
 ## Empty Nest: gli ingannati del mostro source volano via da a verso b, larghi angle gradi (HordeFlings).
 signal fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float)
@@ -820,6 +822,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			balloon_wanted.emit(technique, attack, monster, a, b)
 		TechniqueData.Effect.CHASE:
 			chase_wanted.emit(technique, attack, monster, origin, a)
+		TechniqueData.Effect.STONES:
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
+			stones_wanted.emit(monster, a, attack)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -952,6 +957,7 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.lodge_damage = technique.lodge_damage * damage_scale
 	attack.lodge_max = technique.lodge_max
 	attack.lodge_seconds = technique.lodge_seconds
+	attack.bubbles = technique.plants_bubbles
 	# Passo N7: un Campo al lancio fa solo il primo scatto della sua area.
 	if technique.no_launch_hit:
 		attack.damage = 0.0 if technique.hurts_walkers or technique.wind_slow > 0.0 else technique.damage_per_second * BURN_TICK * damage_scale
@@ -1195,10 +1201,29 @@ var _ashes: int = 0
 
 ## Da collegare al segnale wiles_told dell'orda: richiami e specchi sono cose che restano sul campo.
 func on_wiles_told(_marks: Array[Array], lures: Array[HordeWiles.Lure], mirrors: Array[HordeWiles.Mirrors]) -> void:
-	_wile_things = lures.size() + mirrors.size()
+	_wile_things = lures.filter(func(lure: HordeWiles.Lure) -> bool: return lure.kind != HordeWiles.Bait.PLANT).size() + mirrors.size()
 
 
 var _wile_things: int = 0
+
+
+## Da collegare ai segnali dell'orda sui sassi fermi del casuario, e su cactus e testa lasciata dal diavolo spinoso.
+func on_stones_told(marks: Array[Array]) -> void:
+	_still_stones = marks.reduce(func(sum: int, mark: Array) -> int: return sum + int(not mark[4]), 0)
+
+
+func on_heads_told(_stuck: Array[Array], standing: Array[Array]) -> void:
+	_planted = standing.size()
+
+
+## Dove qualcuno si è appena punto.
+func on_pricked(at: Vector2, radius: float) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, maxf(radius, 0.5), Color.WHITE, TechniqueData.Vfx.AUTO, PRICK_SHEET)
+
+
+var _still_stones: int = 0
+var _planted: int = 0
+const PRICK_SHEET: VfxSheet = preload("res://data/vfx/cactus_prick.tres")
 const ROD_SHEET: VfxSheet = preload("res://data/vfx/bolt_from_the_blue.tres")
 const ROD_SIZE: float = 1.1
 
@@ -1853,7 +1878,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lo senti nelle ossa"
+description = "Quando un élite sta per attaccare i sassi saltano, e sbilanciano chi hanno attorno."
+duel_text = "quando il boss si carica o prepara lo speciale prende una tacca di Squilibrio. Una volta per turno."
+effect = 117
+radius = 1.8
+seconds = 6.0

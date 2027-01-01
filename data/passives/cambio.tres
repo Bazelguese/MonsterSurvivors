@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cambio!"
+description = "Se esce, chi entra piomba sul suo rivale, e la prima mossa su di lui vale come una debolezza."
+duel_text = "chi entra al suo posto ha la prima mossa che vale come una debolezza."
+effect = 109

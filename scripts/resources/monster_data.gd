@@ -38,7 +38,7 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## STALK: come WALK_TO_HORDE, ma va addosso alla sua preda (formica).
 ## SPRINT: non si ferma mai: passa accanto al nemico più vicino e corre già verso il prossimo, finché ha
 ## fiato (ghepardo).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT, FOLLOW_FIRE, CANNON, STALK, SPRINT }
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT, FOLLOW_FIRE, CANNON, STALK, SPRINT, DUEL, KICKABOUT }
 ## Le 10 statistiche (DESIGN.md, "I mostri"). Le aggiunte (vita dei mostri,
 ## 2026-12-19; Affinità, 2026-12-26) sono in fondo, così i numeri delle altre
 ## nei file non cambiano.
@@ -95,7 +95,7 @@ const STAT_EFFECTS: PackedStringArray = [
 ## BONE: un osso cade dall'alto dopo base_attack_flight secondi, su un élite a portata o sul nemico più
 ## vicino al domatore, e prende chi sta entro base_attack_radius (gipeto, Osso in testa).
 ## THREAD: un filo di seta sul nemico più vicino, e resta attaccato (bruco, Filo di seta).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD }
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD, HEADER, JAB, KICK, SPINES }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
