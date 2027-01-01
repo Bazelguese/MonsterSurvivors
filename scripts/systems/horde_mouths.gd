@@ -281,6 +281,8 @@ func _chew(m: int, uid: int, bites: int, growth: float, bite: AttackInfo, every:
 ## morso è il colpo di lancio, blow.
 func mouthful(m: int, move: TechniqueData, blow: AttackInfo, at: Vector2, radius: float) -> void:
 	if not eaters.has(m):
+		# Senza bocche è un morso solo.
+		_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, radius, blow)
 		return
 	let_go(m)
 	var prey: int = -1

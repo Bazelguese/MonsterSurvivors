@@ -81,16 +81,16 @@ func advance(sim_delta: float) -> void:
 		_squad.sights.rains[s] -= sim_delta
 		if _squad.sights.rains[s] <= 0.0:
 			_squad.sights.rains.erase(s)
+	for slot: int in _squad._techniques.size():
+		if _squad._techniques[slot].effect == Move.CIRCUIT:
+			_squad._techniques[slot].circuit = ring_of(_squad._technique_owner[slot])
+			_squad._techniques[slot].laps = 1 + (charge(_squad._technique_owner[slot]) if gauge_of(_squad._technique_owner[slot]) != null else 0)
 	if not any:
 		return
 	_stood.clear()
 	for m: int in _squad.monsters.size():
 		if _squad._stands(m):
 			_stood[m] = true
-	for slot: int in _squad._techniques.size():
-		if _squad._techniques[slot].effect == Move.CIRCUIT:
-			_squad._techniques[slot].circuit = ring_of(_squad._technique_owner[slot])
-			_squad._techniques[slot].laps = 1 + charge(_squad._technique_owner[slot])
 
 
 func _see(s: int, pearl: Pearl) -> void:

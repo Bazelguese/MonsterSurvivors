@@ -5403,6 +5403,8 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var move: TechniqueData = _techniques[slot].duplicate()
 		move.origin = _techniques[slot].origin
 		move.eye_at = _techniques[slot].eye_at
+		move.circuit = _techniques[slot].circuit
+		move.laps = _techniques[slot].laps
 		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
 			move.prints = _prints.foreseen(monster, prints)
 		var forecast: LaunchForecast = LaunchForecast.new()
