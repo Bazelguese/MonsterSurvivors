@@ -60,6 +60,8 @@ var _broke: Dictionary = {}
 var _pauses: Dictionary = {}
 ## A quale mostro la prova ha dato ogni mossa.
 var _given: Dictionary = {}
+## L'ultima rotolata di Get the Ball Rolling.
+var _roll: HordeScrapes.Roll
 ## Chi hanno trascinato i figli dell'ultima Family Ties.
 var _haul: HordeKids.Haul
 ## Con --moves=<file>,... solo queste mosse, e solo la prova una per una.
@@ -167,6 +169,7 @@ func _run() -> void:
 		for i: int in _horde._count:
 			if _horde._pos[i].distance_to(at) < 0.01:
 				seen[i] = true)
+	_combat.roll_wanted.connect(func(_monster: int, _move: TechniqueData, _attack: AttackInfo, _from: Vector2, _to: Vector2, _wide: float) -> void: _roll = _horde._scrapes._rolls[-1])
 	_combat.home_called.connect(func(_monster: int, _attack: AttackInfo, _at: Vector2, _size: float) -> void:
 		_haul = _horde._kids.kids[0].haul if not _horde._kids.kids.is_empty() else HordeKids.Haul.new())
 	_horde.connect("shot_broke", func(shot: LinkShot) -> void: _broke[_squad._technique_sources[_squad._techniques.find(shot.technique)]] = true)
@@ -472,12 +475,24 @@ func _check_every_move() -> void:
 		_plant_kin(move, tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
+		var whole: PackedFloat32Array = _horde._hp.duplicate()
 		await _fire(1)
 		if move.effect == TechniqueData.Effect.CALL_HOME:
 			# Chi arriva al mucchio a fili già spenti è preso lo stesso.
 			await _game_seconds(1.0)
 			for uid: int in _haul.taken:
 				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
+		if move.effect == TechniqueData.Effect.ROLL:
+			# Lo stesso chi è travolto dopo un rimbalzo.
+			await _game_seconds(1.0)
+			for uid: int in _roll.struck:
+				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
+		if move.effect == TechniqueData.Effect.CIRCUIT:
+			# E chi la figura solleva e sbatte giù.
+			await _game_seconds(move.slam_seconds + 2.0)
+			for i: int in _horde._count:
+				if _horde._hp[i] < whole[i]:
+					_struck.get_or_add(move, {})[i] = true
 		if move.effect in [TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM] or move.picks == TechniqueData.Picks.BEARING:
 			if said.reach[0] < 3:
 				few.append("%s %d" % [move.display_name, said.reach[0]])

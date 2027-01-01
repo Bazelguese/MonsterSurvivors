@@ -1806,7 +1806,7 @@ func strikes_at_launch() -> bool:
 	# Hot Spring: se non scotta, cura e basta.
 	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES, Effect.SAND_LINE]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES, Effect.SAND_LINE, Effect.HIGH_FIVE]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda

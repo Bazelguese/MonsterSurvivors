@@ -773,6 +773,11 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 				late_from = shot
 				if big.effect == TechniqueData.Effect.ROLL:
 					homes[forecast.monster] = _scrapes.path_end
+			elif big.effect == TechniqueData.Effect.CIRCUIT:
+				# Il resto del giro, e chi sta dentro la figura: presi lo stesso, ma a fili già spenti.
+				for i: int in _pearls.caught(big.circuit, big.width):
+					later.append([i, 0.0, _pos[i]])
+				late_from = shot
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
 			for i: int in _strike_now.struck:
 				_will_have_state[i] = true
