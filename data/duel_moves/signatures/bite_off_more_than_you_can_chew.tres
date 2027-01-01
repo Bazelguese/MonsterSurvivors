@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/bite_off_more_than_you_can_chew_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [resource]
@@ -18,3 +19,6 @@ hits = 3
 notch_spend = -1
 notch_damage = 0.2
 attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.26, 0.56)
