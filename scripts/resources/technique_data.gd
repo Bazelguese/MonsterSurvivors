@@ -127,7 +127,10 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## TIDE: gira la marea di chi la usa, larga quanto lei (Turn the Tide). SAND_LINE: una riga a terra che resta
 ## duration secondi (A Line in the Sand). CIRCUIT: la perla fa il giro dei mostri (Come Full Circle). PEARL_TOSS: la
 ## perla cade nel cerchio e tiene per aria chi c'è (Pearls Before Swine).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL, BELL, TIDE, SAND_LINE, CIRCUIT, PEARL_TOSS }
+## HIGH_FIVE: la prossima mossa del compagno scelto segna chi colpisce, metà più e metà meno (High Five). ATTRACT: ogni
+## segnato vola verso l'opposto più vicino, dovunque sia (Opposites Attract). EMBRACE: un cono che resta aperto e tiene
+## chi ci entra (With Open Arms). MOUTHFUL: tutte le bocche su un nemico solo (Bite Off More Than You Can Chew).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL, BELL, TIDE, SAND_LINE, CIRCUIT, PEARL_TOSS, HIGH_FIVE, ATTRACT, EMBRACE, MOUTHFUL }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
@@ -1471,6 +1474,15 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## Come Full Circle: quanto resta per aria chi è dentro la figura, e quante volte vale il suo danno la caduta.
 @export var slam_seconds: float = 0.0
 @export var slam_share: float = 1.0
+## High Five: quante mosse del compagno portano più e meno.
+@export var five_uses: int = 0
+## With Open Arms: quanti ne tiene la rete.
+@export var net_holds: int = 0
+## Bite Off More Than You Can Chew: quanto cresce ogni morso dopo il primo, quante volte valgono i regali se chi è
+## morso cade, e per quanto le bocche restano piene se no.
+@export var bite_growth: float = 0.0
+@export var gift_times: float = 1.0
+@export var full_seconds: float = 0.0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 

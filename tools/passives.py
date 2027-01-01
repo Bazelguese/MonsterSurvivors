@@ -490,6 +490,24 @@ PASSIVES = {
     "pioggia": ("Pioggia", "DOWNFALL",
         "A carica piena piove per 6 secondi: ogni nemico che vedi ha il segno d'Acqua. Poi riparte da zero.",
         "con 5 tacche, a fine giro il boss è bagnato.", {"seconds": 6.0, "duel_count": 5, "element": "water"}),
+    "appiccicoso": ("Appiccicoso", "STUCK_TOGETHER",
+        "Due che si scontrano restano attaccati 3 secondi: fermi, e uno prende metà del danno dell'altro.",
+        "se il boss è carico, lo stato lasciato da un compagno dura un giro in più.", {"seconds": 3.0, "bonus": 0.5}),
+    "lascia_la_coda": ("Lascia la coda", "DROPS_TAIL",
+        "Se un élite lo butterebbe a terra perde la coda, ed è salvo. I nemici la inseguono. Ogni 90 secondi.",
+        "una volta per duello il colpo che lo manderebbe a terra colpisce la coda.", {"interval": 90.0, "seconds": 4.0, "radius": 7.0}),
+    "stesso_segno": ("Stesso segno", "SAME_SIGN",
+        "Hai il segno della sua ultima mano: i nemici col tuo stesso segno non riescono ad avvicinarsi.",
+        "se il boss è carico, il suo primo attacco del turno sul domatore è più debole.", {"radius": 3.0, "duel_amount": 0.3}),
+    "buongustaia": ("Buongustaia", "GOURMET",
+        "Se chi cade nella presa ha addosso uno stato, il regalo è doppio.",
+        "se a fine giro il boss ha uno stato, il regalo è più grande della metà.", {"multiplier": 2.0, "duel_amount": 0.5}),
+    "solo_un_morsetto": ("Solo un morsetto", "JUST_A_NIBBLE",
+        "Il compagno morso si arrabbia: per 6 secondi fa più danno.",
+        "il compagno morso ha la prossima mossa più forte.", {"bonus": 0.3, "seconds": 6.0, "duel_amount": 0.3}),
+    "la_quarta_bocca": ("La quarta bocca", "FOURTH_MOUTH",
+        "Se un élite le arriva addosso dà un morso enorme, e chi è attorno scappa. Una volta al minuto.",
+        "la prima volta che il boss prepara lo speciale morde lei: colpo forte, e speciale più debole.", {"interval": 60.0, "multiplier": 12.0, "radius": 5.0, "seconds": 3.0, "duel_amount": 20.0, "bonus": 0.3}),
 }
 
 # mostro: normale, normale, nascosta
@@ -546,6 +564,8 @@ WHO = {
     "granchio": ("buon_materiale", "materiale_di_recupero", "il_ritratto"),
     "ratto_canguro": ("tamburo", "anche_sulle_vostre", "mai_dove_pensi"),
     "serpente": ("sa_di_te", "al_volo", "pioggia"),
+    "geco": ("appiccicoso", "lascia_la_coda", "stesso_segno"),
+    "stella_canestro": ("buongustaia", "solo_un_morsetto", "la_quarta_bocca"),
 }
 
 

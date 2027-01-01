@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso), il nono (cactus, calamaro volante, rana pescatrice, chitone), il decimo (vespa, planaria, fregata, ragno palombaro), l'undicesimo (megattera, granchio scultore, ratto canguro, serpente delle correnti). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso), il nono (cactus, calamaro volante, rana pescatrice, chitone), il decimo (vespa, planaria, fregata, ragno palombaro), l'undicesimo (megattera, granchio scultore, ratto canguro, serpente delle correnti), il dodicesimo (geco, stella canestro). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -268,6 +268,16 @@ MOVES = {
     "come_full_circle": ("Come Full Circle", "air", "closer", dict(
         shape=NO_AIM, radius=8.0, width=1.4, damage=7.0, cooldown=15.0, dash_speed=34.0, slam_seconds=1.0, slam_share=2.0,
         gauge_spend=ALL, gauge_text="un giro per carica", leaves_element_state=False, effect="CIRCUIT")),
+    "high_five": ("High Five", "lightning", "helper", dict(
+        shape=NO_AIM, damage=0.0, cooldown=9.0, ally_target=1, five_uses=1, leaves_mark=False, leaves_element_state=False, effect="HIGH_FIVE")),
+    "opposites_attract": ("Opposites Attract", "lightning", "domino", dict(
+        shape=NO_AIM, radius=60.0, damage=12.0, cooldown=14.0, knockback_distance=4.0, effect="ATTRACT")),
+    "with_open_arms": ("With Open Arms", "corruption", "hook", dict(
+        shape=CONE, attack_range=6.5, angle_degrees=110.0, damage=4.0, cooldown=12.0, duration=5.0, net_holds=8, slow_fraction=0.5, slow_seconds=1.0,
+        effect="EMBRACE")),
+    "bite_off_more_than_you_can_chew": ("Bite Off More Than You Can Chew", "corruption", "closer", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.2, single_target=True, damage=11.0, cooldown=13.0, bite_growth=0.5, gift_times=2.0,
+        full_seconds=6.0, effect="MOUTHFUL")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -506,6 +516,16 @@ DUEL = {
                             (DEFLECTS, "La perla passa davanti al boss mentre colpisce: il colpo va storto, −40%.", [("CUT", dict(amount=0.4))])),
     "come_full_circle": (HEAVY, CLOSE, "SKY", "Un giro della perla. Preparata, uno per ogni carica, e le spende tutte.",
                          "un colpo per carica; confuso", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
+    "high_five": (LIGHT, PREPARE, "SUPPORT", "Batte il cinque a un compagno: il boss si gira a guardare, distratto. La prossima mossa di un compagno che colpisce lo lascia carico.",
+                  "la prossima mossa: carico", dict(), [], [("PASS_STATE", dict(count=1, tick_state=CHARGED))],
+                  (DEFENDS, "Batte il cinque a chi sta per essere colpito: −35%, e il boss prende la scossa.", [("CUT", dict(amount=0.35)), ("STATE", dict(state=CHARGED))])),
+    "opposites_attract": (HEAVY, CLOSE, "SKY", "Batte i palmi, e tutto gli vola addosso. Preparata, un colpo per ogni tacca di carica, e le spende tutte.",
+                          "un colpo per tacca; carico", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
+    "with_open_arms": (MEDIUM, PREPARE, "PLACE", "Abbraccia il boss con tutte le braccia: resta corrotto e logorato. +1 boccone.",
+                       "corrotto; +1 boccone", dict(), [], [("STATE", dict(tick_state=CORRUPTED))],
+                       (DEFENDS, "Apre le braccia davanti a chi sta per essere colpito: il colpo ci si impiglia, −45%.", [("CUT", dict(amount=0.45))])),
+    "bite_off_more_than_you_can_chew": (HEAVY, CLOSE, "ASSAULT", "Tre morsi. Preparata, ogni boccone li rende più forti. Poi li spende tutti.",
+                                        "+{notch}% a boccone", dict(damage=6.5, hits=3, notch_spend=ALL, notch_damage=0.2), [], []),
 }
 
 

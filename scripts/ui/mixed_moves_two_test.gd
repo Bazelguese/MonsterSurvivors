@@ -12,7 +12,7 @@ extends MixedMovesTest
 
 const SECOND: Dictionary = {
 	"fire/backdraft": ["agnello", "clamidosauro", "falena", "fregata", "furetto_mascherato", "grillo", "pescepalla"], "water/flash_flood": ["axolotl", "canocchia", "elefante", "medusa_ciclope", "ragno", "rana", "squalo"], "earth/mud_pack": ["elefante", "formica", "granchio", "lombrico", "talpa_geode"],
-	"nature/nectar_theft": ["bruco", "cactus", "cavalluccio", "diavolo", "formica", "lumaca_felce", "upupa"], "air/crosswind": ["calamaro", "colibri_vortice", "leone", "rana", "scoiattolo", "sfinge"], "lightning/jump_start": ["barracuda", "ghepardo", "lemure", "lombrico", "lucciola", "rana_pescatrice"],
+	"nature/nectar_theft": ["bruco", "cactus", "cavalluccio", "diavolo", "formica", "lumaca_felce", "upupa"], "air/crosswind": ["calamaro", "colibri_vortice", "leone", "rana", "scoiattolo", "sfinge"], "lightning/jump_start": ["barracuda", "geco", "ghepardo", "lemure", "lombrico", "lucciola", "rana_pescatrice"],
 	"metal/shrapnel": ["bruco", "chitone", "istrice", "scorpione", "squalo", "tartaruga_cyborg", "vespa"], "corruption/scapegoat": ["coniglio", "cuculo", "falena", "lucciola", "planaria", "tasso_occhi"],
 }
 const SECOND_GROUPS: PackedStringArray = ["dati", "fiamma", "pozza", "fango", "nettare", "vento", "scossa", "schegge", "capro", "morso", "masso", "grazia", "ariete", "raggio"]

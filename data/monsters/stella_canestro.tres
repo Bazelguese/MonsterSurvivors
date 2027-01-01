@@ -1,0 +1,224 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/stella_canestro_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/stella_canestro_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/stella_canestro_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/duel_lines/stella_canestro.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/stella_canestro.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="move_tangle"]
+[ext_resource type="Resource" path="res://data/moves/corruption/blight.tres" id="move_blight"]
+[ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="move_grapple"]
+[ext_resource type="Resource" path="res://data/moves/corruption/bloodlust.tres" id="move_bloodlust"]
+[ext_resource type="Resource" path="res://data/moves/corruption/wither.tres" id="move_wither"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="move_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/corruption/contagion.tres" id="move_contagion"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="move_chomp"]
+[ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="move_feast"]
+[ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="move_miasma"]
+[ext_resource type="Resource" path="res://data/moves/corruption/grave_burst.tres" id="move_grave_burst"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/with_open_arms.tres" id="move_with_open_arms"]
+[ext_resource type="Resource" path="res://data/moves/signatures/bite_off_more_than_you_can_chew.tres" id="move_bite_off_more_than_you_can_chew"]
+[ext_resource type="Resource" path="res://data/passives/buongustaia.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/solo_un_morsetto.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/la_quarta_bocca.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_tentacles"]
+script = ExtResource("part")
+part = 7
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_bite"]
+script = ExtResource("part")
+part = 1
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_tangle")
+planned_name = "Tangle"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_blight")
+planned_name = "Blight"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_grapple")
+planned_name = "Grapple"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_bloodlust")
+planned_name = "Bloodlust"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_wither")
+planned_name = "Wither"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_whiplash")
+planned_name = "Whiplash"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_contagion")
+planned_name = "Contagion"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_chomp")
+planned_name = "Chomp"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_feast")
+planned_name = "Feast"
+stage = 3
+
+[sub_resource type="Resource" id="late_5"]
+script = ExtResource("row")
+move = ExtResource("move_miasma")
+planned_name = "Miasma"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_grave_burst")
+planned_name = "Grave Burst"
+goal = 68
+goal_count = 150
+goal_text = "nemici mangiati"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Bocche"
+unit = "preso"
+counts_only = true
+fill = 40
+maximums = PackedInt32Array(1, 2, 3)
+hold_seconds = 6.0
+seconds_each = 8.0
+bumps_each = 5.0
+radius = 9.0
+gift_heal = 0.04
+gift_focus = 4.0
+gift_ready = 1.0
+hunger_bite = 0.03
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_with_open_arms")
+planned_name = "With Open Arms"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Sorrisella"
+face_rect = Rect2(44, 100, 108, 108)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/stella_canestro_1.tres"
+saddle_point = Vector2(0.42, 0.41)
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_tentacles")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Trericcioli"
+face_rect = Rect2(48, 138, 92, 96)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.0
+rig = "res://data/rig/stella_canestro_2.tres"
+saddle_point = Vector2(0.53, 0.6)
+behavior = 4
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_tentacles"), SubResource("part_tail")])
+evolution = 2
+evolution_feat = 72
+evolution_count = 50
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_bite_off_more_than_you_can_chew")
+planned_name = "Bite Off More Than You Can Chew"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Boccanestro"
+face_rect = Rect2(64, 160, 82, 80)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.7
+rig = "res://data/rig/stella_canestro_3.tres"
+saddle_point = Vector2(0.56, 0.6)
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_tentacles"), SubResource("part_tail"), SubResource("part_bite")])
+evolution = 2
+evolution_feat = 73
+evolution_count = 80
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Sorrisella"
+role = "Le sue bocche afferrano i nemici, e chi mangiano ti lascia un regalo"
+pitch = "ogni braccio si tiene un nemico e lo mangia un po' alla volta; quando cade cura, dà Focus o accorcia un'attesa. Se hanno fame mordono voi."
+primary_type = ExtResource("type_0")
+zone = 2
+behavior = 4
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.55
+move_speed = 5.0
+base_attack_kind = 40
+base_damage = 5.0
+base_attack_interval = 0.8
+base_attack_range = 8.0
+base_attack_radius = 0.5
+power = 3
+attack_speed = 3
+cooldown = 2
+area = 3
+reach = 5
+movement = 1
+life = 4
+defense = 3
+magic_defense = 2
+growth_main_a = 4
+growth_main_b = 0
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4"), SubResource("late_5")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

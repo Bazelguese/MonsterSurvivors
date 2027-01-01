@@ -41,6 +41,8 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
+## gain_mate_hits vale solo se il boss ha già questo stato (geco: carico).
+@export var mate_hits_state: TypeData.ElementState = TypeData.ElementState.NONE
 ## Lo stesso per il suo attacco base (formica).
 @export var gain_mate_bases: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
@@ -146,6 +148,12 @@ extends Resource
 @export var full_focus: float = 0.0
 ## A tacche piene il domatore prende questa parte di danno in più.
 @export var full_tamer_taken: float = 0.0
+## A fine giro spende una tacca e lascia un regalo, a turno: vita, Focus, uno scudo; se non ne ha, perde meal_bite di
+## vita un compagno (stella canestro). Parti della vita massima, e Focus.
+@export var meal_heal: float = 0.0
+@export var meal_focus: float = 0.0
+@export var meal_shield: float = 0.0
+@export var meal_bite: float = 0.0
 
 @export_group("Con le mosse di un elemento")
 ## Come GaugeData: una mossa di feeding_element ne dà; una di spending_element che ferisce ne

@@ -100,7 +100,9 @@ const STAT_EFFECTS: PackedStringArray = [
 ## base_attack_radius (granchio, Pallina).
 ## HOP: di testa in testa: il salto sul nemico più vicino, e da lì sul prossimo (ratto canguro).
 ## COIL: un giro stretto attorno al domatore, largo base_attack_range, che prende tutti (serpente, Spira).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD, HEADER, JAB, KICK, SPINES, CHILD, CROSSING, WIRE, LICK, STAB, NUDGE, STOOP, NET, FIN, PELLET, HOP, COIL }
+## SLAP: una manata al nemico più vicino, una mano per volta: quella più e quella meno (geco, Schiaffo).
+## HUG: ogni bocca libera afferra il nemico più vicino, chi è già nella presa prende un morso (stella canestro).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD, HEADER, JAB, KICK, SPINES, CHILD, CROSSING, WIRE, LICK, STAB, NUDGE, STOOP, NET, FIN, PELLET, HOP, COIL, SLAP, HUG }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
