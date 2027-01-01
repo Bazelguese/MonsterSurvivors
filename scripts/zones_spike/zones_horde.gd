@@ -421,7 +421,7 @@ func on_loot_carried(relic: RelicData) -> void:
 	_bearer_at = _tamer_pos
 
 
-# Chi ha il cimelio: caduto lui lo prende il più vicino dei suoi.
+# Chi ha il cimelio: caduto lui lo lancia a uno dei suoi, un po' più in là.
 func _carry_loot() -> void:
 	if not _has_loot:
 		return
@@ -435,7 +435,10 @@ func _carry_loot() -> void:
 	_bearer = -1
 	var best_far: float = INF
 	for i: int in _count:
-		var far: float = _pos[i].distance_squared_to(_bearer_at)
+		var far: float = _pos[i].distance_to(_bearer_at)
+		# Non a chi gli sta accanto: cadrebbe con lo stesso colpo.
+		if far < zones.loot_throw:
+			far += 1000.0
 		if _band[i] == _host and _host >= 0 and _hp[i] > 0.0 and _state[i] != STATE_DOWNED and far < best_far:
 			best_far = far
 			_bearer = i

@@ -379,6 +379,8 @@ extends Resource
 @export var thief_reach: float = 2.2
 ## Quante volte il cimelio deve cadere di bocca perché torni.
 @export var loot_passes: int = 3
+## Caduto chi ce l'ha, il cimelio vola al più vicino fra quelli lontani almeno tanto (se ce n'è).
+@export var loot_throw: float = 6.0
 ## L'assalto: quanta parte dell'esercito esce, quanta gliene resta al massimo se si scappa,
 ## da quanto lontano arrivano, quanto larghi (gradi), quanti e ogni quanti secondi, e oltre
 ## quale distanza rinunciano.

@@ -6,7 +6,7 @@ extends Node3D
 const SCALE: float = 0.85
 const ABOVE: float = 0.55
 ## In quanto raggiunge chi lo porta, e quanto si alza volando.
-const FLY_SECONDS: float = 0.3
+const FLY_SECONDS: float = 0.5
 const FLY_UP: float = 1.6
 
 @export var terrain: TerrainData
