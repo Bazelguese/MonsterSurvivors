@@ -60,6 +60,8 @@ var _broke: Dictionary = {}
 var _pauses: Dictionary = {}
 ## A quale mostro la prova ha dato ogni mossa.
 var _given: Dictionary = {}
+## L'ultima rotolata di Get the Ball Rolling.
+var _roll: HordeScrapes.Roll
 ## Chi hanno trascinato i figli dell'ultima Family Ties.
 var _haul: HordeKids.Haul
 ## Con --moves=<file>,... solo queste mosse, e solo la prova una per una.
@@ -167,6 +169,7 @@ func _run() -> void:
 		for i: int in _horde._count:
 			if _horde._pos[i].distance_to(at) < 0.01:
 				seen[i] = true)
+	_combat.roll_wanted.connect(func(_monster: int, _move: TechniqueData, _attack: AttackInfo, _from: Vector2, _to: Vector2, _wide: float) -> void: _roll = _horde._scrapes._rolls[-1])
 	_combat.home_called.connect(func(_monster: int, _attack: AttackInfo, _at: Vector2, _size: float) -> void:
 		_haul = _horde._kids.kids[0].haul if not _horde._kids.kids.is_empty() else HordeKids.Haul.new())
 	_horde.connect("shot_broke", func(shot: LinkShot) -> void: _broke[_squad._technique_sources[_squad._techniques.find(shot.technique)]] = true)
@@ -289,6 +292,9 @@ func _open(roaming: bool = false) -> void:
 	if not roaming:
 		for monster: int in _squad._offsets.size():
 			_squad._offsets[monster] = Vector2.from_angle(TAU * monster / 4.0) * 1.3
+			# Anche chi una mossa di prima ha lasciato lontano, e ancora non è tornato.
+			_squad._world_positions[monster] = _horde._tamer_pos + _squad._offsets[monster]
+			_squad._hold_position[monster] = _squad._world_positions[monster]
 	if not _time.focus_active:
 		_time._set_focus_active(true)
 	await _frames(2)
@@ -477,6 +483,11 @@ func _check_every_move() -> void:
 			# Chi arriva al mucchio a fili già spenti è preso lo stesso.
 			await _game_seconds(1.0)
 			for uid: int in _haul.taken:
+				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
+		if move.effect == TechniqueData.Effect.ROLL:
+			# Lo stesso chi è travolto dopo un rimbalzo.
+			await _game_seconds(1.0)
+			for uid: int in _roll.struck:
 				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
 		if move.effect in [TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM] or move.picks == TechniqueData.Picks.BEARING:
 			if said.reach[0] < 3:
