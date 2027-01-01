@@ -188,6 +188,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	drawn.boss = only_boss if only_boss != null else _boss(called, monsters, guardians.slice(0, places.size()))
 	drawn.errands = _errands(drawn, guardians, monsters) if with_errands else ([] as Array[ZonesErrandData])
 	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
+	drawn.event_times = _event_times(drawn.code)
 	drawn.storm_path = _storm(drawn) if with_storm else Vector4.ZERO
 	drawn.quarter = _quarter(drawn, monsters) if with_quarter else null
 	if drawn.quarter != null:
@@ -337,6 +338,16 @@ func _obstacles(called: String, count: int, monsters: Array[MonsterData]) -> Arr
 				found[k] = kept
 				break
 	return found
+
+
+# Quando comincia ogni atto: un po' prima o un po' dopo, con un caso suo.
+func _event_times(code: String) -> PackedFloat32Array:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (code + " orari").hash()
+	var times: PackedFloat32Array = PackedFloat32Array()
+	for time: float in config.event_times:
+		times.append(time + rng.randf_range(-config.event_sway, config.event_sway))
+	return times
 
 
 # Gli eventi, atto per atto, ogni mazzo mescolato con un caso suo: uscirà il primo che ha

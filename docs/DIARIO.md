@@ -7713,3 +7713,16 @@ Nel gioco non è cambiato niente. Aperto: quale sceglie; dove va la classe; il p
 "Sì, costruiscila" (Davide). La prima schermata è lo schedario, in brughiera, Bosco, arena, canyon e prova da soli: tutto di un mostro in una pagina sola, poi la classe nella sartoria, e il guardaroba continua la stessa ripresa. Due Invio invece di tre. Scelte di Claude: 1 e 2 sono la passiva e i numeri non scelgono più i mostri; Tab "chi ha più…"; Spazio legge le mosse. Le prove che scelgono la squadra passano da `SquadKeys`.
 Verificato: schermata 85 controlli più 9 sulla telecamera; rilanciate le prove che passano da qui (circa settanta lanci) e cinque partite automatiche corte. Trovato e **non** corretto, c'era già prima: `test_zones_checks -- --only=giant --class=2` sbaglia "feriti anche i mostri nell'area" (con la classe di sempre passa).
 Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera si muove nella via.
+
+## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
+
+- Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
+- Aperto: il suo sì; se il boss può farsi vedere prima della seconda roccaforte; se i ritocchi valgono anche nel Bosco. La pagina web degli eventi si rifà alla fine (V6).
+
+## 2027-01-01 — Eventi della brughiera, passo V1: orari e sei ritocchi (da giudicare giocando)
+
+- Davide: "Approvo, comincia dai ritocchi". Fatti: ogni atto comincia fino a un minuto prima o dopo; il temporale segue il domatore e si ferma sulla roccaforte a cui lui è vicino; il filone risale ogni dieci caduti insieme; i colpi dei luoghi fanno il triplo al guardiano che insegue; i pestoni del Colosso schiacciano anche i suoi; la luna rossa ha tre premi (200, 500, 900 battuti) e dopo il secondo manda élite; nella guerra fra corrotti si sceglie chi perde.
+- Visto nelle foto e corretto: le due parti della guerra erano tutte viola uguali, ora sopra ognuna c'è scritto "con te" o "da battere", anche nel Focus (`ZonesWarSigns`).
+- Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
+- I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
+- Da fare: il giudizio di Davide, poi V2.
