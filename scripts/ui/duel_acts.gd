@@ -165,7 +165,7 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	elif move != null and _lay_of(move) != null:
 		# Quello che posa adesso: scoppierà, o scatterà, più avanti.
 		lead = config.lead_of_sheet(_lay_of(move))
-		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(_lay_of(move), color))
+		stage.later(maxf(_numbers.impact() - lead, 0.0), (stage.show_hit if DuelMoveData.strikes_later(move) else stage.show_laid).bind(_lay_of(move), color))
 	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())

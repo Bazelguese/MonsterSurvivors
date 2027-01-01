@@ -1103,7 +1103,7 @@ class LineLay(Hit):
 
     PREVIEW = "earth"
     SIZE = (260, 120)
-    ORIGIN = (130, 88)
+    ORIGIN = (130, 116)      # quasi niente sotto terra: se no il gioco lo porta davanti a chi la traccia
     BITE = 0.14
     SECONDS = 1.0
     FADE = 0.24
@@ -1113,18 +1113,18 @@ class LineLay(Hit):
         t, alpha = self.t, self.shown()
         k = smooth((t - self.BITE) / self.DRAW)
         tip = -104 + 208 * k
-        furrow(frame, -108, tip, 8, 13.0, alpha, 0.0, 1.0 - clamp01((t - 0.5) / 0.3))
+        furrow(frame, -108, tip, -6, 13.0, alpha, 0.0, 1.0 - clamp01((t - 0.5) / 0.3))
         down = clamp01(t / self.BITE) ** 1.5
         up = clamp01((t - self.BITE - self.DRAW) / 0.16)
         if up < 1.0:
-            x, y = tip, 9 - 70 * (1.0 - down) - 60 * up ** 1.5
+            x, y = tip, -5 - 70 * (1.0 - down) - 60 * up ** 1.5
             # La sabbia che si apre davanti alla punta.
             if 0.0 < k < 1.0:
                 throb = 1.0 + 0.1 * math.sin(t * 60)
-                sheaf(frame, x, 12, -1.45, -0.3, 44 * throb, 0.0, t * 20, alpha, 4)
-                sheaf(frame, x, 12, math.pi + 0.5, math.pi + 1.45, 26 * throb, 0.0, t * 23, alpha, 3)
+                sheaf(frame, x, -2, -1.45, -0.3, 44 * throb, 0.0, t * 20, alpha, 4)
+                sheaf(frame, x, -2, math.pi + 0.5, math.pi + 1.45, 26 * throb, 0.0, t * 23, alpha, 3)
             claw(frame, x, y + 2, 46, -math.pi + 0.95, alpha * (1.0 - up), 0.3)
-        pop(frame, -104, 8, t - self.BITE, 20, 36.0, 0.09)
+        pop(frame, -104, -6, t - self.BITE, 20, 36.0, 0.09)
 
     @staticmethod
     def particles():

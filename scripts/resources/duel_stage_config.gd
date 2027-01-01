@@ -275,6 +275,8 @@ const FRAME_SIDE: float = 1.35
 ## e i colpi dopo il primo.
 @export var hit_size_share: float = 0.333
 @export var hit_ahead: float = 1.2
+## Lo stesso per una trappola appena posata: poco, così chi la posa le sta davanti.
+@export var laid_ahead: float = 0.3
 @export var hit_quake: float = 0.14
 @export var hit_good_strength: float = 1.35
 @export var hit_beat_strength: float = 0.7
