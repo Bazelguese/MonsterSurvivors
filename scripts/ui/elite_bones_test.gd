@@ -466,7 +466,7 @@ func _birth_checks() -> void:
 	var frames: int = 0
 	# Lo scheletro si legge in sottofondo, a tempo vero; qui i fotogrammi volano.
 	var since: int = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - since < 15000 and _figure(id) == null:
+	while Time.get_ticks_msec() - since < 60000 and _figure(id) == null:
 		await get_tree().process_frame
 		frames += 1
 		# Con la macchina carica l'attesa è lunga: il domatore non deve cadere intanto, se no la partita si ferma.

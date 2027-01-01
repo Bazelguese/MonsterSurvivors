@@ -68,7 +68,7 @@ def clips(h, bones, edge, sizes):
     do("fermo", 3.4, loop=True, y=wave(2.2, 0.0, 2, -3.0), x=wave(3.0, 0.0, 1), rear=wave(1.6, 0.2, 2), chest_giro=wave(1.6, 0.35, 2), head="0:0 .5:2 1.1:-4 1.7:-2 1.85:5 2.6:3 3.4:0", ears="0:0 1.1:0 1.18:-16 1.3:5 1.5:0 3.4:0", lid="0:0 .7:0 .76:1 .81:1 .88:0 2.5:0 2.56:1 2.61:1 2.68:0 3.4:0", whisk_up=wave(2.5, 0.3, 2), whisk_low=wave(4.0, 0.5, 2),
        arn1="0:0 1.8:0 2.0:-30 2.5:-26 2.8:0 3.4:0", arn2="0:0 1.8:0 1.95:-40 2.05:20 2.15:-40 2.25:20 2.35:-30 2.7:0 3.4:0", arf1=wave(5.0, 0.2, 2), arf2=wave(6.0, 0.4, 2), **loops(h, 3.4, "disegno", "disegno", "disegno", (3.0, 7.0), 1, (0.0, 0.2, 0.55)))
     # Cammina: passo da caccia, lungo e molleggiato, la testa ferma e bassa, le spalle che ruotano.
-    s, ground, reach = 0.92, 0.6, 62.0
+    s, ground, reach = 1.14, 0.6, 62.0
     do("cammina", s, loop=True, y=wave(4.0, 0.05, 2, -6.0), dive=6.0, chest_giro=wave(5.0, 0.1), hips_giro=wave(5.0, 0.6), head=wave(3.0, 0.6, 1, -6.0), arn1=wave(26.0, 0.0, 1, -34.0), arn2=wave(14.0, 0.15, 1, -20.0), arf1=wave(22.0, 0.5, 1, 6.0), arf2=wave(12.0, 0.65),
        hn=tread(s, 0.0, ground, reach, 22.0, 40.0, 0.0, 30.0), hf=tread(s, 0.5, ground, reach, 22.0, 40.0, 0.0, 30.0), fan_near_lungo=wave(0.06, 0.2), fan_far_lungo=wave(0.06, 0.7), **loops(h, s, "disegno", "disegno", "disegno", (6.0, 11.0), 1, (0.0, 0.2, 0.7)))["stride"] = reach / ground
     # Da élite: passi lunghi da lottatore. Ogni piede si pianta e il corpo ci affonda sopra, poi la molla lo rialza; mani basse e pronte, testa ferma.
