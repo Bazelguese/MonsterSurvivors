@@ -427,7 +427,7 @@ func _check_dust() -> void:
 	_use(0, 1)
 	var less: Array = _toll(2)
 	_same(less[0], less[1], "la carta promette quello che succede")
-	_check(_near(less[0][2] / float(full), 0.65), "il primo attacco −35%% (%s su %d)" % [less, full])
+	_check(_near(less[0][2] / float(full), 0.8), "il primo attacco −20%% (%s su %d)" % [less, full])
 	_four("ratto_canguro", [DUST])
 	var helped: Array = _toll(2, 1)
 	_same(helped[0], helped[1], "in difesa: come promesso")

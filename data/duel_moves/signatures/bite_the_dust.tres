@@ -10,7 +10,7 @@
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 33
-amount = 0.35
+amount = 0.2
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")

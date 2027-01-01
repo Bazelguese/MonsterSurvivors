@@ -71,7 +71,7 @@ SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "pr
           "prova_gruppo_otto": ([CRICKET, MANTIS, CASSOWARY, DEVIL], [MEDUSA, FERRET]),
           "prova_gruppo_nove": ([CACTUS, SQUID, ANGLER, CHITON], [MEDUSA, FERRET]),
           "prova_gruppo_dieci": ([WASP, FLATWORM, FRIGATE, DIVER], [MEDUSA, FERRET]),
-          "prova_gruppo_undici": ([WHALE, CRAB, JUMPER, SNAKE], [MEDUSA, FERRET])}
+          "prova_gruppo_undici": ([CRAB, JUMPER, WHALE, SNAKE], [MEDUSA, FERRET])}
 
 
 def write(name, field, bench):

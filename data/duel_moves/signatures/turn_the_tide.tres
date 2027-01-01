@@ -33,7 +33,7 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
-weight = 1
+weight = 0
 role = 0
 opening = ExtResource("opening")
 act = 5

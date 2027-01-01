@@ -763,7 +763,7 @@ const TABLE: Dictionary = {
 	"signatures/hook_line_and_sinker": [L, PREP, 6], "signatures/bigger_fish_to_fry": [P, CLOSE, 10], "signatures/scratch_the_surface": [M, PREP, 5], "signatures/get_the_ball_rolling": [P, CLOSE, 9],
 	"signatures/lead_by_the_nose": [L, PREP, 10], "signatures/straight_to_the_point": [P, CLOSE, 20], "signatures/joined_at_the_hip": [L, PREP, 0], "signatures/off_with_her_head": [P, CLOSE, 72],
 	"signatures/daylight_robbery": [L, PREP, 10], "signatures/cough_it_up": [P, CLOSE, 10], "signatures/in_over_your_head": [M, PREP, 0], "signatures/take_the_plunge": [P, CLOSE, 15],
-	"signatures/turn_the_tide": [M, PREP, 0], "signatures/swallow_whole": [P, CLOSE, 22], "signatures/a_line_in_the_sand": [L, PREP, 0], "signatures/castles_in_the_air": [P, CLOSE, 9],
+	"signatures/turn_the_tide": [L, PREP, 0], "signatures/swallow_whole": [P, CLOSE, 24], "signatures/a_line_in_the_sand": [L, PREP, 0], "signatures/castles_in_the_air": [P, CLOSE, 9],
 	"signatures/bite_the_dust": [L, PREP, 4], "signatures/by_leaps_and_bounds": [P, CLOSE, 19], "signatures/pearls_before_swine": [L, PREP, 0], "signatures/come_full_circle": [P, CLOSE, 9],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
