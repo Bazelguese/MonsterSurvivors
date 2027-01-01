@@ -763,6 +763,8 @@ const TABLE: Dictionary = {
 	"signatures/hook_line_and_sinker": [L, PREP, 6], "signatures/bigger_fish_to_fry": [P, CLOSE, 10], "signatures/scratch_the_surface": [M, PREP, 5], "signatures/get_the_ball_rolling": [P, CLOSE, 9],
 	"signatures/lead_by_the_nose": [L, PREP, 10], "signatures/straight_to_the_point": [P, CLOSE, 20], "signatures/joined_at_the_hip": [L, PREP, 0], "signatures/off_with_her_head": [P, CLOSE, 72],
 	"signatures/daylight_robbery": [L, PREP, 10], "signatures/cough_it_up": [P, CLOSE, 10], "signatures/in_over_your_head": [M, PREP, 0], "signatures/take_the_plunge": [P, CLOSE, 15],
+	"signatures/turn_the_tide": [M, PREP, 0], "signatures/swallow_whole": [P, CLOSE, 22], "signatures/a_line_in_the_sand": [L, PREP, 0], "signatures/castles_in_the_air": [P, CLOSE, 9],
+	"signatures/bite_the_dust": [L, PREP, 4], "signatures/by_leaps_and_bounds": [P, CLOSE, 19], "signatures/pearls_before_swine": [L, PREP, 0], "signatures/come_full_circle": [P, CLOSE, 9],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -792,7 +794,9 @@ const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix
 	"family_ties": "cactus", "chip_off_the_old_block": "cactus", "fly_by_night": "calamaro", "perfect_storm": "calamaro",
 	"hook_line_and_sinker": "rana_pescatrice", "bigger_fish_to_fry": "rana_pescatrice", "scratch_the_surface": "chitone", "get_the_ball_rolling": "chitone",
 	"lead_by_the_nose": "vespa", "straight_to_the_point": "vespa", "joined_at_the_hip": "planaria", "off_with_her_head": "planaria",
-	"daylight_robbery": "fregata", "cough_it_up": "fregata", "in_over_your_head": "ragno", "take_the_plunge": "ragno"}
+	"daylight_robbery": "fregata", "cough_it_up": "fregata", "in_over_your_head": "ragno", "take_the_plunge": "ragno",
+	"turn_the_tide": "megattera", "swallow_whole": "megattera", "a_line_in_the_sand": "granchio", "castles_in_the_air": "granchio",
+	"bite_the_dust": "ratto_canguro", "by_leaps_and_bounds": "ratto_canguro", "pearls_before_swine": "serpente", "come_full_circle": "serpente"}
 
 
 func _user_of(path: String) -> String:
@@ -813,13 +817,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 201, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 209, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 201, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 209, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
