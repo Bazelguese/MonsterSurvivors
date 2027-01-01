@@ -1,0 +1,283 @@
+extends SceneTree
+# Bozza usa e getta: tre modi "tecnici" di scegliere con chi si parte. Dati veri, niente è collegato al gioco.
+const D := "/tmp/claude-0/s/199750628405/scratchpad/tec/"
+const BONE := Color(0.98, 0.95, 0.88)
+const DIM := Color(0.70, 0.68, 0.66)
+const GOLD := Color(1.0, 0.82, 0.0)
+const INK := Color(0.030, 0.026, 0.036)
+const CHART = preload("res://data/types/chart.tres")
+const WORDS := ["Colpo", "Disturbo", "Potenzia", "Cura", "Difesa", "Scatto", "Campo"]
+var roster; var all: Array = []
+var layers: Array = []
+
+class Inkwell extends Control:
+	var todo: Array[Callable] = []
+	func _init(): mouse_filter = MOUSE_FILTER_IGNORE; set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	func _draw():
+		for c in todo: c.call(self)
+
+var box: Control
+var s: EnamelSheet
+var w: Inkwell
+func fresh():
+	if box: box.queue_free()
+	box = Control.new(); box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.add_child(box)
+func level():
+	if s: s.commit()
+	s = EnamelSheet.new(); box.add_child(s); s.begin(); w = Inkwell.new(); box.add_child(w)
+func say(at: Vector2, t: String, size := 26, c := BONE, align := 0.0, turn := 0.0): w.todo.append(func(k): Enamel.write(k, at, t, size, c, align, turn))
+func para(at: Vector2, t: String, size: int, c: Color, room: float, step := 1.18) -> float:
+	for row in Enamel.wrapped(t, size, room): say(at, row, size, c); at.y += size * step
+	return at.y
+# parole di colori diversi sulla stessa riga
+func line(at: Vector2, bits: Array, size := 26):
+	for b in bits: say(at, b[0], size, b[1]); at.x += Enamel.wide(b[0], size) + size * 0.3
+func photo(name: String, dark: Color):
+	var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(D + name + ".png")); t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); t.modulate = dark; box.add_child(t)
+func tone(m): return Enamel.element(m.elements(0)[0])
+func face(m, c: Vector2, wide: float, clip := PackedVector2Array(), tint := Color.WHITE):
+	w.todo.append(func(k): Enamel.face(k, m.sprite_at(0), m.face_of(m.sprite_at(0)), c, wide, clip, 0.0, tint, false))
+func rhomb(m, c: Vector2, r: float, on: bool, off := false):
+	var t = tone(m); if off: t = Enamel.dimmed(t)
+	s.flat(Enamel.diamond(c + Vector2(4, 6), r + 3), INK)
+	if on: s.flat(Enamel.diamond(c, r + 7), BONE)
+	s.rays(Enamel.diamond(c, r), t, c, 0.3, r * 1.1, 0.0)
+	var both = m.elements(0)
+	if both.size() > 1: s.flat(PackedVector2Array([c + Vector2(0, r), c + Vector2(r, 0), c + Vector2(r * 0.62, 0), c + Vector2(0, r * 0.62)]), (Enamel.element(both[1]) if not off else Enamel.dimmed(Enamel.element(both[1]))).tones[2])
+	var pic = m.sprite_at(0); var fr = m.face_of(pic); var wd = HudStrip.face_wide(pic, fr, r * 1.34)
+	w.todo.append(func(k): HudStrip.portrait(k, pic, fr, c, r, wd, r * 0.62, 2.0, 3.0, Color.WHITE))
+var tamer: TamerView
+func bones(m, stage: int, feet: Vector2, tall: float, flip := false, shade := true):
+	var v := BonesView.new(); box.add_child(v); v.setup(m.rig_at(stage), 1.7); v.fit(tall); v.hold(true); v.advance(0.01)
+	var t := TextureRect.new(); t.texture = v.get_texture(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.flip_h = flip
+	var side = tall * BonesView.ROOM
+	t.size = Vector2(side, side); t.position = feet - Vector2(side * 0.5, side - BonesView.UNDER * tall)
+	if shade:
+		var k := Inkwell.new(); box.add_child(k)
+		k.todo.append(func(c): c.draw_set_transform(feet + Vector2(0, -4), 0, Vector2(1, 0.17)); c.draw_circle(Vector2.ZERO, tall * 0.42, Color(0, 0, 0, 0.55)); c.draw_set_transform(Vector2.ZERO))
+	box.add_child(t)
+func val(m, k): return m.values.value(k)
+func strong(m, beats: bool) -> Array:
+	var out = []
+	for o in CHART.elements():
+		if (CHART.beats(m.elements(0), o) if beats else CHART.hits_weakness(o, m.elements(0))): out.append(o)
+	return out
+func gems(at: Vector2, label: String, list: Array, size := 26) -> void:
+	say(at, label, size, DIM); var x = at.x + Enamel.wide(label, size) + 22
+	for o in list:
+		s.gem(Vector2(x, at.y - 9), 10, Enamel.element(o), 1.0, 4); say(Vector2(x + 20, at.y), o.display_name, size); x += 20 + Enamel.wide(o.display_name, size) + 34
+func keys(at: Vector2, list: Array, size := 26):
+	for p in list:
+		say(at, p[0], size, GOLD); at.x += Enamel.wide(p[0], size) + 12; say(at, p[1], size, DIM); at.x += Enamel.wide(p[1], size) + 42
+func kinds(x) -> String:
+	var a = []; for k in 7: if x.skeletons & (1 << k): a.append(WORDS[k])
+	return " e ".join(a)
+func does(x, m) -> String:
+	var t = ChoiceFacts.without_numbers(TechniqueInfo.describe(x, x.element_in(m, 0))).replace(" · ", ", ").trim_suffix("."); return t if t != "" else "Solo danno"
+func hurt(x) -> Array:
+	var n = MoveChoice.numbers(x); var a = "–"; var r = "–"
+	for row in n:
+		if row[0] == "RICARICA": r = row[1]
+		elif row[0] == "DANNO": a = row[1]
+		else: a = row[1] + " al s"
+	return [a, r]
+
+# ---- A: lo schedario. Venti rombi incastrati; il mostro sta in mezzo al suo grafico.
+func page_a(who := "medusa_ciclope"):
+	fresh(); photo("v/../r/z2", Color(0.62, 0.58, 0.60)); level()
+	var m = all.filter(func(x): return who in x.resource_path)[0]; var t = tone(m)
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(846, 0), Vector2(716, 700), Vector2(752, 712), Vector2(690, 1080), Vector2(0, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(832, 0), Vector2(702, 704), Vector2(737, 717), Vector2(676, 1080), Vector2(0, 1080)]), INK)
+	s.flat(PackedVector2Array([Vector2(716, 742), Vector2(1920, 712), Vector2(1920, 1080), Vector2(655, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(711, 754), Vector2(1920, 724), Vector2(1920, 1080), Vector2(655, 1080)]), INK)
+	level(); say(Vector2(64, 112), "Con chi parti?", 82)
+	var r = 74.0; var px = 2 * r + 12; var py = r + 6; var at = Vector2(122, 226); var mine = Vector2.ZERO
+	for k in all.size():
+		var row = k / 4; var c = at + Vector2((k % 4) * px + (px * 0.5 if row % 2 else 0.0), row * py)
+		if all[k] == m: mine = c
+		else: rhomb(all[k], c, r, false)
+	level(); rhomb(m, mine, r + 20, true); s.gem(mine + Vector2(0, -r - 22), 11, Enamel.element(load("res://data/types/chart.tres").elements()[5]), 1.0, 5)
+	# sotto i rombi: la passiva
+	level()
+	line(Vector2(64, 682), [["In fila per", DIM], ["elemento", GOLD], ["danno", DIM], ["vita", DIM], ["portata", DIM]], 27)
+	say(Vector2(64, 752), "La sua passiva", 32, GOLD)
+	var y = 796.0
+	for k in 2:
+		var p = m.passives[k]
+		if k == 0: s.plate(Enamel.blade(Vector2(50, y - 32), Vector2(590, 44), -0.012, 20), t, 5, Vector2(50, y - 10), Vector2(640, y - 10), 44)
+		say(Vector2(72, y), p.display_name, 31, BONE if k == 0 else DIM); y += 40
+		y = para(Vector2(72, y), p.description, 25, BONE if k == 0 else DIM, 540) + 14
+	# al centro il mostro nel suo grafico
+	var c := Vector2(1130, 372); var R := 212.0; var order = MonsterData.STAT_ORDER
+	var ring = func(f: float) -> PackedVector2Array:
+		var a := PackedVector2Array()
+		for i in 10: a.append(c + Vector2.UP.rotated(TAU * i / 10.0) * R * f)
+		return a
+	var mine_p := PackedVector2Array(); for i in 10: mine_p.append(c + Vector2.UP.rotated(TAU * i / 10.0) * R * val(m, order[i]) / 100.0)
+	var big: Array = Array(order); big.sort_custom(func(a, b): return val(m, a) > val(m, b)); var top = big.slice(0, 3)
+	s.flat(ring.call(1.06), BONE); s.flat(ring.call(1.03), INK)
+	w.todo.append(func(k):
+		for f in [0.25, 0.5, 0.75]:
+			var q = ring.call(f); q.append(q[0]); k.draw_polyline(q, Color(1, 1, 1, 0.5 if f == 0.5 else 0.2), 2.0)
+		for i in 10: k.draw_line(c, c + Vector2.UP.rotated(TAU * i / 10.0) * R, Color(1, 1, 1, 0.12), 2.0))
+	level()
+	w.todo.append(func(k):
+		k.draw_colored_polygon(mine_p, t.tones[1]); var q = mine_p.duplicate(); q.append(q[0]); k.draw_polyline(q, t.tones[2], 16.0); k.draw_polyline(q, BONE, 5.0))
+	bones(m, 0, c + Vector2(0, 84), 168, false, false); level()
+	w.todo.append(func(k):
+		for i in 10: Enamel.pip(k, mine_p[i], 10 if order[i] in top else 6, t))
+	for i in 10:
+		var dir = Vector2.UP.rotated(TAU * i / 10.0); var p = c + dir * (R + (30 if absf(dir.y) < 0.5 or absf(dir.x) < 0.1 else 52)); var al = 0.5 if absf(dir.x) < 0.1 else (0.0 if dir.x > 0 else 1.0)
+		if absf(dir.x) < 0.1: p.y += -6.0 if dir.y < 0 else 26.0
+		else: p.y += 4 if absf(dir.y) < 0.5 or dir.y > 0 else -4
+		var hot = order[i] in top; var name = MonsterData.STAT_SHORT[order[i]]; var v = str(int(val(m, order[i])))
+		if al == 0.5: line(p - Vector2(Enamel.wide(name + "  " + v, 28) * 0.5, 0), [[name, BONE if hot else DIM], [v, GOLD if hot else BONE]], 28)
+		else:
+			say(p, name, 26, BONE if hot else DIM, al); say(p + Vector2(0, 34), v, 38 if hot else 32, GOLD if hot else BONE, al)
+	# a destra chi è
+	s.plate(Enamel.blade(Vector2(1478, 44), Vector2(500, 92), -0.02, 0, 26), t, 8, Vector2(1478, 90), Vector2(1960, 90), 92)
+	say(Vector2(1516, 112), m.name_at(0), 70)
+	line(Vector2(1512, 186), [[m.element_words(0) + ".", t.tones[3]], [m.role + ".", BONE]], 27)
+	level()
+	s.flat(Enamel.turned(PackedVector2Array([Vector2(1500, 206), Vector2(1920, 206), Vector2(1920, 536), Vector2(1470, 536)]), Vector2(1700, 400), 0.0), INK)
+	y = para(Vector2(1516, 246), m.pitch.left(1).to_upper() + m.pitch.substr(1), 27, BONE, 380) + 20
+	gems(Vector2(1516, y), "Batte", strong(m, true)); gems(Vector2(1516, y + 42), "Teme", strong(m, false)); y += 92
+	line(Vector2(1516, y), [["Indole", DIM], [MonsterData.STAT_NAMES[m.values.nature], BONE]], 27)
+	line(Vector2(1516, y + 38), [["Sta", DIM], [["attorno a te", "in mezzo ai nemici", "sul perimetro"][m.zone], BONE]], 27)
+	# sotto le mosse in tabella
+	var mv = m.start_move_choices(); var x0 = 752.0; y = 796.0
+	line(Vector2(x0, y), [["Le sue mosse", GOLD], ["2 di 2", BONE]], 32)
+	for h in [[1180, "tipo"], [1400, "danno"], [1530, "ricarica"], [1660, "allena"]]: say(Vector2(h[0], y), h[1], 25, DIM)
+	y += 42
+	for k in mv.size():
+		var x = mv[k]; var on = k < 2; var n = hurt(x)
+		if on: s.plate(Enamel.blade(Vector2(x0 - 14, y - 29), Vector2(1200, 38), 0.0, 0, 10), t, 5, Vector2(x0, y - 8), Vector2(1930, y - 8), 38, 1.5, 0, null, null, false)
+		var col = BONE if on else DIM
+		say(Vector2(x0, y), MoveChoice.start_key_name(k), 27, GOLD); say(Vector2(x0 + 38, y), x.display_name, 30, col)
+		say(Vector2(1180, y), kinds(x), 27, col); say(Vector2(1400, y), n[0], 29, col); say(Vector2(1530, y), n[1], 29, col); say(Vector2(1660, y), MonsterData.STAT_SHORT[x.trains], 27, col); y += 41
+	keys(Vector2(64, 1052), [["W A S D", "guarda"], ["Invio", "scegli"], ["Tab", "confronta"]]) ; s.commit()
+
+# ---- B: fianco a fianco
+func side_b(m, left: bool):
+	var t = tone(m); var x = 56.0 if left else 1864.0; var al = 0.0 if left else 1.0
+	var a := PackedVector2Array([Vector2(0, 156), Vector2(560, 138), Vector2(530, 250), Vector2(0, 262)])
+	if not left: for i in 4: a[i].x = 1920 - a[i].x
+	var b = a if left else PackedVector2Array([a[1], a[0], a[3], a[2]])
+	s.plate(b, t, 8, Vector2(0, 200), Vector2(1920, 200), 110)
+	say(Vector2(x, 232), m.name_at(0), 78, BONE, al)
+	say(Vector2(x, 304), m.element_words(0) + ". " + m.role + ".", 29, BONE, al)
+func page_b(one := "lemure", two := "colibri"):
+	fresh(); photo("r/g2", Color(0.60, 0.62, 0.60)); level()
+	var a = all.filter(func(x): return one in x.resource_path)[0]; var b = all.filter(func(x): return two in x.resource_path)[0]
+	s.flat(PackedVector2Array([Vector2(622, 0), Vector2(1326, 0), Vector2(1298, 818), Vector2(594, 818)]), BONE)
+	s.flat(PackedVector2Array([Vector2(634, 0), Vector2(1314, 0), Vector2(1286, 818), Vector2(606, 818)]), INK)
+	s.flat(PackedVector2Array([Vector2(0, 812), Vector2(1920, 792), Vector2(1920, 1080), Vector2(0, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(0, 824), Vector2(1920, 804), Vector2(1920, 1080), Vector2(0, 1080)]), INK)
+	level(); bones(a, 0, Vector2(322, 640), 330, true); bones(b, 0, Vector2(1598, 640), 330, false); level()
+	side_b(a, true); side_b(b, false); say(Vector2(960, 92), "Con chi parti?", 76, BONE, 0.5)
+	var y = 168.0; var cx = 952.0
+	for k in MonsterData.STAT_ORDER:
+		var va = val(a, k); var vb = val(b, k); var shift = -(y - 400) * 0.034; var c = cx + shift
+		say(Vector2(c, y), MonsterData.STAT_NAMES[k], 27, BONE if abs(va - vb) >= 20 else DIM, 0.5)
+		var long = 2.15
+		for e in [[va, -1, a, va > vb], [vb, 1, b, vb > va]]:
+			var l = e[0] * long; var t = tone(e[2]) if e[3] else Enamel.dimmed(tone(e[2]))
+			var p0 = c + e[1] * 8
+			s.flat(PackedVector2Array([Vector2(min(p0, p0 + e[1] * 100 * long), y + 12), Vector2(max(p0, p0 + e[1] * 100 * long), y + 12), Vector2(max(p0, p0 + e[1] * 100 * long), y + 28), Vector2(min(p0, p0 + e[1] * 100 * long), y + 28)]), Color(0.16, 0.15, 0.17))
+			var far = p0 + e[1] * l
+			var q := PackedVector2Array([Vector2(p0, y + 8), Vector2(far, y + 8), Vector2(far - e[1] * 12, y + 32), Vector2(p0, y + 32)])
+			if e[1] < 0: q.reverse()
+			s.flat(q, t.tones[2]); s.flat(PackedVector2Array([Vector2(min(p0, far), y + 8), Vector2(max(p0, far), y + 8), Vector2(max(p0, far), y + 13), Vector2(min(p0, far), y + 13)]), t.tones[4])
+			say(Vector2(c + e[1] * 292, y + 32), str(int(e[0])), 38 if e[3] else 30, GOLD if e[3] else DIM, 0.5)
+		y += 64
+	# sotto i mostri cosa cambia
+	for e in [[a, 0], [b, 1]]:
+		var m = e[0]; var x = 56.0 if e[1] == 0 else 1330.0
+		s.flat(PackedVector2Array([Vector2(x - 56 if e[1] == 0 else x - 16, 668), Vector2(x + 530 if e[1] == 0 else 1920, 668), Vector2(x + 530 if e[1] == 0 else 1920, 788), Vector2(x - 56 if e[1] == 0 else x - 16, 794)]), INK)
+		gems(Vector2(x, 702), "Batte", strong(m, true)); gems(Vector2(x, 738), "Teme", strong(m, false))
+		var f = m.signature_moves_at(0)[0]; var n = hurt(f); line(Vector2(x, 774), [["Firma", DIM], [f.display_name, BONE]] + ([["danno", DIM], [n[0], BONE]] if n[0] != "–" else []) + [["ogni", DIM], [n[1], BONE]], 26)
+	# in basso tutti
+	level(); var r = 45.0
+	for k in all.size():
+		var c = Vector2(70 + k * 93.7, 922 - k * 0.9)
+		if all[k] != a and all[k] != b: rhomb(all[k], c, r, false)
+	level()
+	for k in all.size():
+		var c = Vector2(70 + k * 93.7, 918 - k * 0.9)
+		if all[k] == a or all[k] == b: rhomb(all[k], c, r + 16, true)
+	keys(Vector2(56, 1050), [["A D", "con chi confronti"], ["Spazio", "scambia di posto"], ["Tab", "mosse e passive"], ["Invio", "parti con Voltino"]]); s.commit()
+
+# ---- C: la strada. Cosa diventa e quando.
+func page_c(who := "furetto"):
+	fresh(); photo("r/w1", Color(0.66, 0.60, 0.62)); level()
+	var m = all.filter(func(x): return who in x.resource_path)[0]; var t = tone(m)
+	s.flat(PackedVector2Array([Vector2(0, 596), Vector2(1920, 560), Vector2(1920, 1080), Vector2(0, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(0, 608), Vector2(1920, 572), Vector2(1920, 1080), Vector2(0, 1080)]), INK)
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(596, 0), Vector2(500, 604), Vector2(0, 612)]), BONE)
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(582, 0), Vector2(486, 620), Vector2(0, 620)]), INK)
+	# i tre stadi in scala vera, su un pavimento solo, con le righe del metro
+	var unit = 172.0; var floor_y = 546.0; var xs = [858.0, 1160.0, 1590.0]
+	w.todo.append(func(k):
+		pass)
+	var tv := TamerView.new(); box.add_child(tv); tv.stand(TamerLook.new(), roster.classes[1]); tv.hold(true); tamer = tv; tv.aim(-25.0)
+	var tt := TextureRect.new(); tt.texture = tv.get_texture(); tt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; var ts = TamerView.FULL_TALL * unit
+	tt.size = Vector2(ts, ts); tt.position = Vector2(654 - ts * 0.5, floor_y - ts * TamerView.FEET); box.add_child(tt)
+	for i in 3: bones(m, i, Vector2(xs[i], floor_y), m.stages[i].sprite_size * unit)
+	level()
+	say(Vector2(54, 104), "Con chi parti?", 72)
+	s.plate(Enamel.blade(Vector2(-10, 138), Vector2(540, 92), -0.02, 30), t, 8, Vector2(0, 180), Vector2(530, 180), 92); say(Vector2(54, 204), m.name_at(0), 70)
+	line(Vector2(54, 276), [[m.element_words(0) + ".", t.tones[3]], [m.role + ".", BONE]], 29)
+	var y = para(Vector2(54, 320), m.pitch.left(1).to_upper() + m.pitch.substr(1), 27, BONE, 430) + 14
+	gems(Vector2(54, y), "Batte", strong(m, true), 25); gems(Vector2(54, y + 38), "Teme", strong(m, false), 25)
+	var order: Array = Array(MonsterData.STAT_ORDER); order.sort_custom(func(a, b): return val(m, a) > val(m, b)); y += 92
+	for k in 3:
+		say(Vector2(54, y), MonsterData.STAT_NAMES[order[k]], 26, DIM); say(Vector2(380, y), str(int(val(m, order[k]))), 30, GOLD); y += 36
+	# la rotaia dei livelli
+	var x_of = func(l: float): return 116.0 + (l - 1) * 152.0
+	var ry = 812.0
+	s.thread(Vector2(x_of.call(1), ry - 7), Vector2(x_of.call(12.5) - x_of.call(1), 14), t, 1.0)
+	for l in range(1, 13):
+		if not l in [1, 5, 12]: say(Vector2(x_of.call(l), ry + 46), str(l), 30, DIM, 0.5)
+		if not l in [1, 5, 12]: s.gem(Vector2(x_of.call(l), ry), 12, t if m.level_moves.any(func(e): return e.level == l) else Enamel.CONFIG.off, 1.0, 5)
+	level()
+	var when = ["Parte così", "Livello 5", "Livello 12"]; var n = 0
+	for l in [1, 5, 12]:
+		var c = Vector2(x_of.call(l), ry); s.flat(Enamel.diamond(c, 50), BONE); s.rays(Enamel.diamond(c, 43), t, c, 0.3, 48, 0)
+		say(c + Vector2(34, 46), str(l), 34, GOLD)
+		var pic = m.sprite_at(n); w.todo.append(func(k): Enamel.face(k, pic, m.face_of(pic), c + Vector2(0, -4), 54, Enamel.diamond(c + Vector2(0, -8), 46), 0, Color.WHITE, false)); n += 1
+	for k in all.size():
+		var c = Vector2(648 + k * 64.0, 52); rhomb(all[k], c, 29 if all[k] != m else 40, all[k] == m)
+	# etichette degli stadi, sotto il pavimento
+	for i in 3:
+		var nm = m.name_at(i); var tx = [858.0, 1160.0, 1590.0][i]; say(Vector2(tx, 636 - i * 7), nm, 44, BONE, 0.5)
+		say(Vector2(tx, 674 - i * 7), ["Riposte dall'inizio", "al livello 5", "battendo un élite, o al livello 12"][i], 26, DIM, 0.5)
+	# mosse: sopra la rotaia i livelli pari, sotto i dispari, sfalsate perché si leggano
+	for e in m.level_moves:
+		if e.move == null: continue
+		var c = Vector2(x_of.call(e.level), ry); var up = e.level in [3, 6, 8, 11]
+		if up: s.flat(PackedVector2Array([c + Vector2(-2, -58), c + Vector2(2, -58), c + Vector2(2, -20), c + Vector2(-2, -20)]), t.tones[2]); say(c + Vector2(0, -70), e.move.display_name, 29, BONE, 0.5)
+		else: s.flat(PackedVector2Array([c + Vector2(-2, 56), c + Vector2(2, 56), c + Vector2(2, 74), c + Vector2(-2, 74)]), t.tones[2]); say(c + Vector2(0, 102), e.move.display_name, 29, BONE, 0.5)
+	# in fondo: da dove si comincia, e gli obiettivi
+	say(Vector2(54, 966), "Comincia con due fra", 27, GOLD)
+	var bits = []; for x in m.start_move_choices(): bits.append(x.display_name)
+	say(Vector2(54 + Enamel.wide("Comincia con due fra", 27) + 14, 966), ", ".join(bits), 27, BONE)
+	say(Vector2(54, 1004), "Da guadagnare", 27, GOLD); var gx = 54 + Enamel.wide("Da guadagnare", 27) + 14
+	var gs = []; for e in m.goal_moves: gs.append("%s: %d %s" % [e.move.display_name if e.move else e.planned_name, e.goal_count, e.goal_text])
+	say(Vector2(gx, 1004), ".  ".join(gs) + ".", 27, BONE)
+	keys(Vector2(54, 1052), [["A D", "un altro mostro"], ["W S", "cosa fa una mossa"], ["Invio", "parti con Scintillo"]]); s.commit()
+
+func shoot(name: String):
+	for i in 50: await process_frame
+	RenderingServer.render_loop_enabled = true
+	for i in 3: await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(D + "o/" + name + ".png"); RenderingServer.render_loop_enabled = false; print("fatto ", name)
+func _initialize(): go.call_deferred()
+func go():
+	root.size = Vector2i(1920, 1080); RenderingServer.render_loop_enabled = false
+	roster = load("res://data/config/roster.tres"); all = Array(roster.monsters)
+	var el = CHART.elements(); all.sort_custom(func(a, b): return el.find(a.elements(0)[0]) * 100 + roster.monsters.find(a) < el.find(b.elements(0)[0]) * 100 + roster.monsters.find(b))
+	var only = OS.get_cmdline_user_args(); 
+	if only.is_empty() or "a" in only: page_a(); await shoot("A")
+	if only.is_empty() or "b" in only: page_b(); await shoot("B")
+	if only.is_empty() or "c" in only: page_c(); await shoot("C")
+	quit()
