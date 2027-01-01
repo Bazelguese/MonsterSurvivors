@@ -82,7 +82,7 @@ func _check_fill() -> void:
 	await get_tree().create_timer(4.0).timeout
 	_check("in riserva non attacca (in campo sì)", not _fired.is_empty() and not _fired.has(3) and not _fired.has(4), str(_fired))
 	var attacks: EliteAttacks = $Main/EliteAttacks
-	_check("un élite non lo sceglie come bersaglio", attacks._strongest_attacker({"dealt_by": {3: 100.0, 1: 5.0}}) == 1)
+	_check("un élite non lo sceglie come bersaglio", attacks._strongest_attacker(0, {"dealt_by": {3: 100.0, 1: 5.0}}) == 1)
 
 
 # --- Il cambio -----------------------------------------------------------------------

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Panchinaro"
+description = "Se un compagno va a terra e lui è in riserva, entra subito al suo posto. Una volta al minuto."
+duel_text = "se un compagno va a terra entra al suo posto, senza spendere un'azione. Una volta per duello."
+effect = 103
+interval = 60.0

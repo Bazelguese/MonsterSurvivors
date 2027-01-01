@@ -20,7 +20,7 @@ BLUE, SKY, WHITE = (131, 154, 212), (120, 190, 252), (232, 232, 232)
 DARK, STEEL, LIGHT = (0, 72, 116), (70, 116, 142), (30, 150, 232)
 FAR_DARK, FAR_STEEL, FAR_LIGHT, FAR_GLOW = (2, 56, 92), (40, 88, 118), (150, 198, 230), (126, 166, 204)
 LEG, LEG_DARK = (84, 124, 158), (52, 84, 112)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 ROOT = (155, 131)       # dove nascono le piume lunghe
 FAR_ROOT = (128, 128)   # l'altra ala: dietro la base del collo. Le sue piume da ferme stanno una sull'altra, a testa in giu', dentro il petto

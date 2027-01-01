@@ -25,4 +25,5 @@ normal = SubResource("normal")
 ripe = SubResource("ripe")
 hold = 3
 tint = ExtResource("5")
+look = &"inchiodurian"
 duel = 25

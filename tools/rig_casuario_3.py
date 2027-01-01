@@ -19,7 +19,7 @@ SPUR = 7.0
 CRUMBS = 6
 FUR, DARK, PALE, RED = (53, 45, 39), (26, 24, 22), (124, 98, 82), (110, 36, 26)
 DEEP, LIDS = (66, 20, 16), (46, 39, 34)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "tail": "coda"}      # da élite
 
 BONES = [
     ("body", None, (140, 186), (140, 150)),

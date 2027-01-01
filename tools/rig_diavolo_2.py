@@ -169,4 +169,4 @@ def weigh(part, w):
 
 def clips():
     import sys
-    return rig_devil_angler.clips(Four(BONES, middle=(128, 180), shoulder=(92, 212), hip=(196, 212), whip=[0.25, 0.25, 0.25, 0.25]), sys.modules[__name__])
+    return rig_moves.softly(rig_devil_angler.clips(Four(BONES, middle=(128, 180), shoulder=(92, 212), hip=(196, 212), whip=[0.25, 0.25, 0.25, 0.25]), sys.modules[__name__]), BONES, teme=0.55)

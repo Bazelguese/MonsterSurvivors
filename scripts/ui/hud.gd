@@ -996,6 +996,14 @@ func on_gauge_changed(monster: int, value: float, maximum: float) -> void:
 		_refresh_gauges()
 
 
+# Come si legge la riserva del mostro: "7/10", "34", "accesa".
+func _gauge_words(monster: int, value: float, maximum: float) -> String:
+	for k: int in _owners.size():
+		if _owner_slots[k] == monster and _owners[k].gauge != null:
+			return _owners[k].gauge.told(value, maximum)
+	return GaugeData.text(value, maximum)
+
+
 func _gauge_name(monster: int) -> String:
 	for k: int in _owners.size():
 		if _owner_slots[k] == monster and _owners[k].gauge != null:
@@ -1519,7 +1527,7 @@ func _refresh_gauges() -> void:
 		var gauge: Array = _gauges.get(monster, ["", 0.0, 0.0])
 		(_gauge_bars[monster] as ProgressBar).max_value = maxf(gauge[2], 0.001)
 		(_gauge_bars[monster] as ProgressBar).value = gauge[1]
-		(_gauge_labels[monster] as Label).text = "%s %s" % [_gauge_name(monster), GaugeData.text(gauge[1], gauge[2])]
+		(_gauge_labels[monster] as Label).text = "%s %s" % [_gauge_name(monster), _gauge_words(monster, gauge[1], gauge[2])]
 
 
 # Il battito di ogni mostro che ce l'ha: "Battito 7/10" e la barretta.

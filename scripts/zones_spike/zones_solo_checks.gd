@@ -31,7 +31,9 @@ var _radar: PackedVector2Array = PackedVector2Array()
 var _shots: String = ""
 var _only: String = ""
 var _hour: int = 0
-var _code: String = "PROVA2"
+## Una partita in cui due delle tre creature nascono abbastanza vicine da vedersi tutte e due stando
+## in mezzo. Cambia se il roster si allunga: lo dice il primo controllo della scelta.
+var _code: String = "PROVA1"
 var _checks: int = 0
 var _failures: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -247,7 +249,7 @@ func _choice_checks() -> void:
 	await _until(func() -> bool: return _creature(pair.x) >= 0 and _creature(pair.y) >= 0)
 	await _seconds(3.0)
 	var life: Callable = func(k: int) -> float: return _horde._hp[_creature(k)] / _draw.solo.creature_life
-	_check("in mezzo a due sono in campo tutte e due, e non si è ancora scelto", _creature(pair.x) >= 0 and _creature(pair.y) >= 0 and _first.chosen() == -1)
+	_check("in mezzo a due sono in campo tutte e due, e non si è ancora scelto", _creature(pair.x) >= 0 and _creature(pair.y) >= 0 and _first.chosen() == -1, "distanti %.0f: oltre 85 serve un altro codice" % a.at.distance_to(b.at))
 	_check("ognuna al suo posto, intera", _horde._pos[_creature(pair.x)].distance_to(_config.first_spots[pair.x]) < 1.5 and _horde._pos[_creature(pair.y)].distance_to(_config.first_spots[pair.y]) < 1.5 and life.call(pair.x) > 0.99 and life.call(pair.y) > 0.99)
 	# Colpite nello stesso momento: la più vicina.
 	await _put((a.at + b.at) * 0.5 + (b.at - a.at).normalized() * 6.0)
@@ -300,6 +302,10 @@ func _choice_checks() -> void:
 	await _put(_mine().at + (_config.start - _mine().at).normalized() * (_draw.solo.creature_near - 2.0))
 	await _frames(3)
 	_check("arrivando vicino è scelta, prima no", still and _alone(), str(_first.chosen()))
+	var bones: EliteBones = _horde.get_parent().get_node(^"EliteBones") as EliteBones
+	var her: int = _horde._elite_id[_creature()]
+	await _until(func() -> bool: return bones.body_of(her) != null and bones.body_of(her).visible)
+	_check("ha il suo corpo di ossa, piccolo com'è lei", bones.body_of(her) != null and bones.body_of(her).visible and absf(bones.body_of(her).body.scale.y - _draw.solo.creature_size) < 0.05)
 	# Orda piena.
 	await _again()
 	var room: int = _horde.config.capacity
@@ -634,7 +640,8 @@ func _leave_checks() -> void:
 	_wound(5.0)
 	await _frames(3)
 	_check("colpita da lontano non fa scendere di sella", _ride.mounted() == 0)
-	await _seconds(8.0)
+	# Ogni tanto si ferma ad attaccare: le si dà il tempo.
+	await _until(func() -> bool: return _ride.mounted() < 0)
 	_check("si scende quando arriva", _ride.mounted() < 0, "a %.0f" % _horde._pos[_creature()].distance_to(_at()))
 	_wound(1000.0)
 	await _frames(5)

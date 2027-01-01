@@ -24,6 +24,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Solo i segni: l'ombra la fa il corpo con le ossa.
+	if (tint.a < 0.99 && tint.g < 0.0) {
+		discard;
+	}
 	if (tint.a < 0.99) {
 		// La sagoma dello sprite, specchiata come lui.
 		float layer = floor(tint.a * POSE_LAYERS_SCALE + 0.5) - 1.0;

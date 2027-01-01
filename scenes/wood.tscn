@@ -157,6 +157,10 @@ terrain = ExtResource("wood_terrain")
 terrain = ExtResource("wood_terrain")
 map_shape = ExtResource("shape")
 
+[node name="EliteBones" parent="."]
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("wood_terrain")
 

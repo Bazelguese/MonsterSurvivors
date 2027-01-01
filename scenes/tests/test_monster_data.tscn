@@ -22,6 +22,26 @@
 [ext_resource type="Resource" path="res://data/monsters/scorpione.tres" id="scorpione"]
 [ext_resource type="Resource" path="res://data/monsters/pipistrello.tres" id="pipistrello"]
 [ext_resource type="Resource" path="res://data/monsters/axolotl.tres" id="axolotl"]
+[ext_resource type="Resource" path="res://data/monsters/cavalluccio.tres" id="cavalluccio"]
+[ext_resource type="Resource" path="res://data/monsters/cervo.tres" id="cervo"]
+[ext_resource type="Resource" path="res://data/monsters/scoiattolo.tres" id="scoiattolo"]
+[ext_resource type="Resource" path="res://data/monsters/clamidosauro.tres" id="clamidosauro"]
+[ext_resource type="Resource" path="res://data/monsters/elefante.tres" id="elefante"]
+[ext_resource type="Resource" path="res://data/monsters/pescepalla.tres" id="pescepalla"]
+[ext_resource type="Resource" path="res://data/monsters/upupa.tres" id="upupa"]
+[ext_resource type="Resource" path="res://data/monsters/formica.tres" id="formica"]
+[ext_resource type="Resource" path="res://data/monsters/cuculo.tres" id="cuculo"]
+[ext_resource type="Resource" path="res://data/monsters/martin.tres" id="martin"]
+[ext_resource type="Resource" path="res://data/monsters/istrice.tres" id="istrice"]
+[ext_resource type="Resource" path="res://data/monsters/lucciola.tres" id="lucciola"]
+[ext_resource type="Resource" path="res://data/monsters/ghepardo.tres" id="ghepardo"]
+[ext_resource type="Resource" path="res://data/monsters/rana.tres" id="rana"]
+[ext_resource type="Resource" path="res://data/monsters/gipeto.tres" id="gipeto"]
+[ext_resource type="Resource" path="res://data/monsters/bruco.tres" id="bruco"]
+[ext_resource type="Resource" path="res://data/monsters/grillo.tres" id="grillo"]
+[ext_resource type="Resource" path="res://data/monsters/canocchia.tres" id="canocchia"]
+[ext_resource type="Resource" path="res://data/monsters/casuario.tres" id="casuario"]
+[ext_resource type="Resource" path="res://data/monsters/diavolo.tres" id="diavolo"]
 
 [node name="TestMonsterData" type="Control"]
 layout_mode = 3
@@ -31,7 +51,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
-monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl")])
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl"), ExtResource("cavalluccio"), ExtResource("cervo"), ExtResource("scoiattolo"), ExtResource("clamidosauro"), ExtResource("elefante"), ExtResource("pescepalla"), ExtResource("upupa"), ExtResource("formica"), ExtResource("cuculo"), ExtResource("martin"), ExtResource("istrice"), ExtResource("lucciola"), ExtResource("ghepardo"), ExtResource("rana"), ExtResource("gipeto"), ExtResource("bruco"), ExtResource("grillo"), ExtResource("canocchia"), ExtResource("casuario"), ExtResource("diavolo")])
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1

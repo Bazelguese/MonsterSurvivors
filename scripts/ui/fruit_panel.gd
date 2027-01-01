@@ -10,12 +10,14 @@ signal empty_wanted(monster: int)
 
 ## Nella partita sta in basso a destra, su due colonne, per non coprire chi attacca; nel duello in
 ## alto, su una (le sue frasi sono più lunghe). Dove, quanto è larga una colonna, quante righe.
-const PLAY_AT: Vector2 = Vector2(610.0, 784.0)
-const PLAY_COLUMN: float = 645.0
+const PLAY_AT: Vector2 = Vector2(536.0, 732.0)
+const PLAY_COLUMN: float = 685.0
 const PLAY_ROWS: int = 5
 const DUEL_AT: Vector2 = Vector2(510.0, 112.0)
-const DUEL_COLUMN: float = 830.0
+const DUEL_COLUMN: float = 870.0
 const ROW: float = 33.0
+## La riga di un frutto, alta quanto la sua foto.
+const TALL: float = 42.0
 const TEXT: int = 24
 const NOT_YET: String = "arriva col prossimo passo"
 const FULL: String = "è pieno: X lo svuota"
@@ -37,6 +39,8 @@ var _page: int = 0
 var _open: bool = false
 var _busy: bool = false
 var _said: String = ""
+## Le foto della pagina aperta (null = non ce l'ha ancora). Si leggono lì, e chiuso si lasciano andare.
+var _photos: Array[Texture2D] = []
 @onready var _board: Control = $Board
 
 
@@ -44,6 +48,7 @@ func _ready() -> void:
 	add_to_group(HudCurtain.IN_FOCUS)
 	add_to_group(HudCurtain.IN_BURST)
 	_board.visible = false
+	_board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # foto da 256 disegnate a 42
 	_board.draw.connect(_draw_board)
 
 
@@ -57,6 +62,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_fruits"):
 		_open = not _open
 		_said = ""
+		_look_up()
 		_tell()
 		get_viewport().set_input_as_handled()
 		return
@@ -79,10 +85,23 @@ func _input(event: InputEvent) -> void:
 			# E intanto non parte l'All-Out.
 			_page = (_page + 1) % page_count()
 			_said = ""
+			_look_up()
 		_:
 			if digit < shown().size():
 				_give(shown()[digit])
 	_tell()
+
+
+## Le foto dei frutti di questa pagina, nello stesso ordine.
+func photos() -> Array[Texture2D]:
+	return _photos
+
+
+func _look_up() -> void:
+	_photos.clear()
+	if _open:
+		for fruit: FruitData in shown():
+			_photos.append(fruit.photo())
 
 
 ## Quante pagine ci sono, e i frutti di quella aperta.
@@ -196,7 +215,7 @@ func _draw_board() -> void:
 	var data: MonsterData = _monsters[_who]
 	var tint: Color = ElectricUi.vivid(data.primary_type.color).lightened(0.25)
 	var yellow: Color = Color(1.0, 0.82, 0.2)
-	var frame: Rect2 = Rect2(at, Vector2(wide * (1.0 if in_duel else 2.0), ROW * (rows + 3) + 16.0))
+	var frame: Rect2 = Rect2(at, Vector2(wide * (1.0 if in_duel else 2.0), ROW * 3.0 + TALL * rows + 16.0))
 	_board.draw_rect(frame, Color(0.05, 0.05, 0.09, 0.94))
 	_board.draw_rect(frame, Color.WHITE, false, 2.0)
 	at += Vector2(20.0, 32.0)
@@ -213,11 +232,13 @@ func _draw_board() -> void:
 	for k: int in fruits.size():
 		var fruit: FruitData = fruits[k]
 		var x: float = at.x + wide * (k / rows)
-		var y: float = at.y + ROW * (k % rows + 1)
+		var y: float = at.y + ROW + TALL * (k % rows)
 		_say(x, y, str(k + 1), yellow)
-		_say(x + 28.0, y, fruit.display_name, Color.WHITE)
-		_say(x + 200.0, y, fruit.duel_text if in_duel else fruit.horde_text, Color(0.78, 0.82, 0.9))
-	var last: float = at.y + ROW * (rows + 1)
+		if _photos[k] != null:
+			_board.draw_texture_rect(_photos[k], Rect2(x + 18.0, y - 8.0 - TALL * 0.5, TALL, TALL), false)
+		_say(x + 66.0, y, fruit.display_name, Color.WHITE)
+		_say(x + 238.0, y, fruit.duel_text if in_duel else fruit.horde_text, Color(0.78, 0.82, 0.9))
+	var last: float = at.y + ROW + TALL * rows
 	_say(at.x, last, "E un altro   Q volta   X svuota   F5 chiude", yellow)
 	_say(at.x + 500.0, last, _said, tint)
 

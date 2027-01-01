@@ -86,7 +86,7 @@ func _run() -> void:
 # --- I dati ---
 
 func _test_dati() -> void:
-	_check(ROSTER.monsters.has(_line) and _line.elements().size() == 2, "è nel roster, con due elementi", _line.elements().size())
+	_check(ROSTER.monsters.has(_line) and _line.elements().size() == _element_count(), "è nel roster, con %d element%s" % [_element_count(), "o" if _element_count() == 1 else "i"], _line.elements().size())
 	var kinds: Array = _horde.enemy_types.filter(func(kind: EnemyData) -> bool: return kind.monster == _line)
 	_check(kinds.size() == 3 and kinds.filter(func(kind: EnemyData) -> bool: return kind.elite).size() == 1, "sta nella folla nei primi due stadi, e il terzo è un élite", kinds.size())
 	for stage: StageData in _line.stages:
@@ -95,10 +95,20 @@ func _test_dati() -> void:
 			_check(move.duel != null and move.character != null and move.trains >= 0 and move.skeletons != 0 and move.vfx_sheet != null and move.duel.hit_sheet != null or move.duel != null and not move.duel.strikes() and move.vfx_sheet != null, "%s: duello, carattere, statistica e disegni" % move.display_name, [move.duel, move.character, move.trains, move.skeletons, move.vfx_sheet, move.duel.hit_sheet])
 			print("      %s" % TechniqueInfo.describe(move))
 	_check((_line.base_attack_vfx_sheet != null or _line.base_attack_kind == MonsterData.BaseAttack.PROJECTILE) and _line.stages.all(func(stage: StageData) -> bool: return stage.rig != ""), "l'attacco base ha il suo disegno e i tre corpi hanno le ossa")
-	_check(_line.passives.size() == 2 and _line.hidden_passive != null and _line.gauge != null, "due passive, quella nascosta, e la sua riserva")
+	_check(_line.passives.size() == 2 and _line.hidden_passive != null and (_line.gauge != null or not _has_gauge()), "due passive, quella nascosta, e la sua riserva")
 
 
 # --- Aiuti ---
+
+## Quasi tutte le linee nuove hanno una riserva; chi non ce l'ha lo dice qui.
+func _has_gauge() -> bool:
+	return true
+
+
+## Quanti elementi ha: quasi tutte le linee nuove ne hanno due.
+func _element_count() -> int:
+	return 2
+
 
 ## Un attacco base della linea in prova, da sé.
 func _base() -> void:
@@ -173,3 +183,18 @@ func _fresh_growth() -> EvolutionSystem:
 	evolution._progress.fill(0)
 	evolution.process_mode = Node.PROCESS_MODE_INHERIT
 	return evolution
+
+
+# Lascia sul nemico i il segno di un elemento, come farebbe un compagno.
+func _leave_mark(i: int, element: String) -> void:
+	_horde._mark_from(i, _horde._type_index[load("res://data/types/%s.tres" % element)], AttackInfo.new())
+
+
+# La riserva piena o vuota non cambia l'attacco base: per questa linea weight_damage dice quanto fa altro.
+func _weightless() -> void:
+	var before: float = _squad._gauges.value(SELF)
+	_squad._gauges._values[SELF] = 0.0
+	var empty: float = _squad._base_damage(SELF)
+	_squad._gauges._values[SELF] = _squad._gauges.usual(SELF)
+	_check(is_equal_approx(empty, _squad._base_damage(SELF)), "con la riserva piena l'attacco base resta quello", [empty, _squad._base_damage(SELF)])
+	_squad._gauges._values[SELF] = before

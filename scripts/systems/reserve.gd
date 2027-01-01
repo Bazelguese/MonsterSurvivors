@@ -196,6 +196,13 @@ func on_slipped_out(leaving: int, entering: int, recharge_times: float) -> void:
 	swap_made.emit(leaving, entering)
 
 
+## Da collegare al segnale stand_in_wanted della Squadra (Panchinaro): chi è in riserva entra al posto di chi
+## è andato a terra. Non costa niente, e il cambio del giocatore non ne sa nulla.
+func on_stand_in_wanted(leaving: int, entering: int) -> void:
+	if swap(leaving, entering):
+		swap_made.emit(leaving, entering)
+
+
 ## Quanti secondi di gioco mancano al prossimo cambio (per le prove).
 func swap_left() -> float:
 	return _swap_left

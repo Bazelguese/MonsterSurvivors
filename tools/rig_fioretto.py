@@ -5,7 +5,7 @@ import numpy as np
 
 import rig_moves
 from rig_ferret import back_up
-from rig_moves import cycle, keys, wave
+from rig_moves import cycle, keys, paw, wave
 from rig_core import Part, curve, step, wipe
 
 NAME = "furetto_3"
@@ -57,8 +57,9 @@ BONES = [
     ("hf2", "hf1", (151, 221), (140, 234)),
     ("hf3", "hf2", (140, 234), (128, 240)),
 ]
-ROLES = rig_moves.ROLES
-LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
+# Da elite: il passo pesante (prowl) e la spazzata di coda (tail).
+ROLES = {**rig_moves.ROLES, "prowl": "incede", "tail": "spazza"}
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("tail1", 0.2, 90.0, 9.0), ("tail2", 0.45, 70.0, 7.0), ("tail3", 0.7, 55.0, 6.0), ("tail4", 0.9, 45.0, 5.0),
          ("ear_near", 0.5, 170.0, 13.0), ("goatee", 0.9, 70.0, 7.0), ("flame", 0.25, 120.0, 11.0), ("flame2", 0.5, 80.0, 8.0), ("flame3", 0.8, 60.0, 6.5),
          ("mantle1", 0.12, 120.0, 11.0), ("mantle2", 0.4, 80.0, 8.0), ("mantle3", 0.65, 60.0, 7.0), ("mantle4", 0.9, 50.0, 6.0)]
@@ -186,7 +187,7 @@ GAINS = {"neck.giro": 0.75, "body.y": 0.8, "body.giro": 0.8, "piomba:fn.y": 0.6,
 
 
 # Il mantello di fuoco nei movimenti che girano in tondo: quanto sventola in punta, e quanto sta piu' alto o piu' basso del solito.
-FLAPS = {"fermo": (9.0, 1.0), "cammina": (9.0, 2.0), "corre": (13.0, -3.0), "galoppa": (11.0, -4.0), "stanco": (5.0, -5.0), "teme": (4.0, -4.0), "pronto": (8.0, 5.0)}
+FLAPS = {"fermo": (9.0, 1.0), "cammina": (9.0, 2.0), "incede": (12.0, 3.0), "corre": (13.0, -3.0), "galoppa": (11.0, -4.0), "stanco": (5.0, -5.0), "teme": (4.0, -4.0), "pronto": (8.0, 5.0)}
 
 
 def cape(clips):
@@ -360,8 +361,60 @@ def last_word(lying):
     return rise
 
 
+def stalk():
+    """Il passo da elite, lento e pesante: basso sulle zampe, le spalle che salgono una alla volta, il muso fermo sulla preda. Copre
+    1,6 unita' al secondo quando e' grande 2,8 (la velocita' degli elite)."""
+    s = 0.56
+    c = lambda f: cycle(s, f)
+    tracks = {
+        # Si abbassa a ogni zampa davanti che si posa, e ci resta un attimo.
+        "body.y": c(lambda p: -5.0 - 3.2 * np.exp(-((p * 2 - 0.62) % 1.0) * 3.0)), "body.giro": c(wave(1.6, 0.1, 2, 1.5)), "body.x": c(wave(1.6, 0.3, 2)),
+        "chest.y": c(wave(3.4, 0.05, 2, -2.0)), "chest.giro": c(wave(2.6, 0.15)), "hips.y": c(wave(3.0, 0.3, 2, 1.0)), "hips.giro": c(wave(4.0, 0.1)),
+        "neck.giro": c(wave(2.6, 0.2, 2, 15.0)), "neck.lungo": c(wave(0.03, 0.3, 2, 0.08)),
+        "head.giro": c(wave(2.4, 0.7, 2, -11.0)), "head.y": c(wave(0.8, 0.35, 2)), "jaw.giro": c(wave(3.0, 0.2, 1, 7.0)),
+        "lid_near.lungo": c(lambda p: 0.28), "lid_far.lungo": c(lambda p: 0.24),
+        "flame.giro": c(wave(8, 0.3, 2, -6.0)), "flame.lungo": c(wave(0.08, 0.1, 2, 0.12)), "ear_near.giro": c(wave(4, 0.4, 2, -16.0)),
+        "tail1.giro": c(wave(7, 0.0, 1, 10)), "tail2.giro": c(wave(9, 0.15, 1, 5)), "tail3.giro": c(wave(12, 0.3)), "tail4.giro": c(wave(15, 0.45)),
+    }
+    for name, start in (("hn", 0.0), ("fn", 0.25), ("hf", 0.5), ("ff", 0.75)):
+        for what, values in paw(s, start, 0.5, 62.0, 15.0, 44.0, 0.75).items():
+            tracks[f"{name}.{what}"] = values
+    return {"seconds": s, "loop": True, "stride": 62.0 / 0.5, "tracks": tracks}
+
+
+def tail_whip():
+    """La spazzata di coda: si abbassa davanti e si torce alzando la coda di fuoco sopra la schiena, poi i fianchi scattano di lato e la
+    coda frusta giu' fino a terra e torna, lunga il doppio. Momenti come nel morso: carico, colpisce, finisce, e' tornato."""
+    s = 1.1
+    k = lambda *p: keys(s, p)
+    t = {
+        "body.y": k((0, 0), (0.28, -11), (0.34, -12), (0.44, 6), (0.56, 0), (0.72, -3), (0.96, 0), (s, 0)), "body.x": k((0, 0), (0.3, 12), (0.44, -16), (0.6, -13), (0.96, 0), (s, 0)),
+        "body.giro": k((0, 0), (0.3, 13), (0.35, 14), (0.44, 9), (0.6, 7), (0.78, -3), (0.96, 0), (s, 0)),
+        "hips.y": k((0, 0), (0.3, 6), (0.44, 9), (0.56, 5), (0.76, -3), (0.95, 0), (s, 0)), "hips.x": k((0, 0), (0.3, 13), (0.44, -16), (0.62, -11), (0.92, 0), (s, 0)), "hips.giro": k((0, 0), (0.3, 14), (0.44, -6), (0.62, -3), (0.9, 0), (s, 0)),
+        "chest.x": k((0, 0), (0.3, -6), (0.44, 9), (0.7, 6), (0.95, 0), (s, 0)), "chest.y": k((0, 0), (0.3, -6), (0.44, -5), (0.7, -3), (0.95, 0), (s, 0)),
+        "neck.giro": k((0, 0), (0.3, 18), (0.44, -4), (0.6, -4), (0.9, 0), (s, 0)), "neck.lungo": k((0, 0), (0.3, -0.12), (0.45, 0.14), (0.7, 0.06), (0.95, 0), (s, 0)),
+        "head.giro": k((0, 0), (0.3, 6), (0.44, -14), (0.62, -8), (0.92, 2), (s, 0)), "jaw.giro": k((0, 0), (0.34, 6), (0.42, 40), (0.6, 34), (0.76, 0), (s, 0)),
+        "lid_near.lungo": k((0, 0), (0.2, 0.4), (0.4, 0.3), (0.7, 0.3), (0.95, 0), (s, 0)), "lid_far.lungo": k((0, 0), (0.2, 0.36), (0.4, 0.25), (0.7, 0.25), (0.95, 0), (s, 0)),
+        "ear_near.giro": k((0, 0), (0.28, -18), (0.46, 10), (0.7, -12), (s, 0)),
+        "flame.giro": k((0, 0), (0.3, -10), (0.46, 20), (0.64, -6), (0.84, 4), (s, 0)), "flame.lungo": k((0, 0), (0.3, 0.05), (0.46, 0.36), (0.8, 0.06), (s, 0)),
+        # La coda: su, arrotolata sulla schiena; poi si srotola di frusta e passa rasoterra, dritta e lunga, una vertebra dopo l'altra.
+        "tail1.giro": k((0, 0), (0.28, 52), (0.35, 56), (0.43, -8), (0.54, -4), (0.7, 22), (0.88, -4), (s, 0)), "tail2.giro": k((0, 0), (0.28, 40), (0.36, 46), (0.45, 2), (0.56, 4), (0.73, 22), (0.91, -5), (s, 0)),
+        "tail3.giro": k((0, 0), (0.29, 34), (0.38, 48), (0.46, -74), (0.59, -52), (0.76, 16), (0.94, -6), (s, 0)), "tail4.giro": k((0, 0), (0.3, 30), (0.4, 54), (0.48, -64), (0.61, -36), (0.79, 22), (0.96, -6), (s, 0)),
+        # (I primi ossi della coda sono disegnati stesi: per allungarli si allargano.)
+        "tail1.largo": k((0, 0), (0.35, 0), (0.45, 0.35), (0.6, 0.25), (0.8, 0), (s, 0)), "tail2.largo": k((0, 0), (0.35, 0), (0.46, 0.6), (0.6, 0.4), (0.82, 0), (s, 0)),
+        "tail3.largo": k((0, 0), (0.35, 0), (0.47, 0.5), (0.6, 0.35), (0.84, 0), (s, 0)), "tail3.lungo": k((0, 0), (0.35, 0), (0.47, 0.4), (0.6, 0.3), (0.84, 0), (s, 0)), "tail4.lungo": k((0, 0), (0.35, 0), (0.48, 0.9), (0.62, 0.6), (0.86, 0), (s, 0)),
+        # Le zampe davanti fanno da perno; quelle dietro si staccano e atterrano di traverso.
+        "fn.x": k((0, 0), (0.06, 0), (0.2, 12), (0.8, 12), (0.96, 0), (s, 0)), "fn.y": k((0, 0), (0.06, 0), (0.13, 8), (0.2, 0), (0.8, 0), (0.88, 7), (0.96, 0), (s, 0)),
+        "hn.x": k((0, 0), (0.34, 0), (0.46, -14), (0.8, -14), (0.95, 0), (s, 0)), "hn.y": k((0, 0), (0.34, 0), (0.41, 20), (0.48, 0), (0.8, 0), (0.88, 8), (0.95, 0), (s, 0)), "hn.giro": k((0, 0), (0.34, 0), (0.4, 34), (0.48, 0), (s, 0)),
+        "hf.x": k((0, 0), (0.36, 0), (0.48, 12), (0.84, 12), (0.99, 0), (s, 0)), "hf.y": k((0, 0), (0.36, 0), (0.43, 16), (0.5, 0), (0.84, 0), (0.92, 8), (0.99, 0), (s, 0)), "hf.giro": k((0, 0), (0.36, 0), (0.42, 30), (0.5, 0), (s, 0)),
+        **unfurl(s, (0.28, -14), (0.45, 30), (0.6, 14), (0.76, 4)),
+    }
+    return {"seconds": s, "loop": False, "beats": (0.35, 0.46, 0.62, 0.96), "tracks": t}
+
+
 def clips():
     out = rig_moves.clips(down=22.0, nod=40.0, chin=12.0, rump=2.0)
     down = last_bow()
-    out.update({"cade": down, "si_rialza": last_word(down), "soffia": cape_snap(), "esulta": stamp_joy(), "trionfa": stand_tall(), "schiva": veronica(), "balza": grand_jump()})
+    out.update({"cade": down, "si_rialza": last_word(down), "soffia": cape_snap(), "esulta": stamp_joy(), "trionfa": stand_tall(), "schiva": veronica(), "balza": grand_jump(),
+                "incede": stalk(), "spazza": tail_whip()})
     return cape(rig_moves.tuned(out, GAINS, STANCE, 0.8))

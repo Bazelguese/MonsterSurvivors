@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Occhi ubbidienti"
+description = "Delle sue firme scegli tu anche il secondo bersaglio, con un secondo clic."
+duel_text = "scegli il secondo occhio delle firme: sul boss lo ferisce, su un compagno lo protegge."
+effect = 63
+bonus = 7.0
+duel_amount = 0.33

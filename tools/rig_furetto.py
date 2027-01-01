@@ -56,7 +56,8 @@ BONES = [
     ("hf3", "hf2", (124, 217), (110, 224)),
 ]
 # Le zampe: coscia, gamba, piede, e da che parte piega il ginocchio (+1 = in avanti).
-ROLES = rig_moves.ROLES
+# Da selvatico (la prima creatura che si incontra): il trotto (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 # Le ossa morbide: vanno dietro al movimento da sole (quanto, molla, freno).
 LOOSE = [("tail1", 0.25, 90.0, 9.0), ("tail2", 0.5, 70.0, 7.0), ("tail3", 0.75, 55.0, 6.0), ("tail4", 1.0, 45.0, 5.0),
@@ -325,9 +326,28 @@ def scramble(lying):
     })
 
 
+def trot():
+    """Il trotto del cucciolo che ti viene incontro: due zampe per volta in diagonale, un rimbalzino a ogni appoggio, il muso
+    alto e la coda dritta che fa da bandiera."""
+    s = 0.34
+    c = lambda f: rig_moves.cycle(s, f)
+    wave = rig_moves.wave
+    tracks = {
+        "body.y": c(wave(3.4, 0.42, 2, 2.0)), "body.giro": c(wave(2.0, 0.1, 1, 1.0)),
+        "chest.y": c(wave(1.6, 0.5, 2)), "chest.giro": c(wave(2.5, 0.05, 1, 2.0)), "hips.y": c(wave(1.8, 0.35, 2)), "hips.giro": c(wave(3.5, 0.3)),
+        "neck.giro": c(wave(2.5, 0.5, 2, -5.0)), "head.giro": c(wave(3.0, 0.55, 2, 3.0)), "head.y": c(wave(1.2, 0.55, 2)),
+        "ear_near.giro": c(wave(9.0, 0.6, 2, -4.0)), "ear_far.giro": c(wave(7.0, 0.66, 2, -3.0)), "flame.giro": c(wave(8.0, 0.6, 2, -4.0)),
+        "tail1.giro": c(wave(4.0, 0.4, 2, 20.0)), "tail2.giro": c(wave(6.0, 0.5, 2, 12.0)), "tail3.giro": c(wave(9.0, 0.62, 2)), "tail4.giro": c(wave(13.0, 0.74, 2, 6.0)),
+    }
+    for name, start in (("fn", 0.0), ("hf", 0.03), ("ff", 0.5), ("hn", 0.53)):
+        for what, values in rig_moves.paw(s, start, 0.46, 40.0, 17.0 if name[0] == "f" else 13.0, 50.0 if name[0] == "f" else 38.0, 0.9).items():
+            tracks[f"{name}.{what}"] = values
+    return {"seconds": s, "loop": True, "stride": 40.0 / 0.46, "tracks": tracks}
+
+
 def clips():
     """La corsa e il resto sono quelli comuni; schivata, balzo e salto addosso sono da cucciolo: molle, rimbalzi e tanta coda."""
     out = rig_moves.clips()
     down = flop()
-    out.update({"cade": down, "si_rialza": scramble(down), "schiva": startle(), "balza": buck(), "piomba": pounce()})
+    out.update({"cade": down, "si_rialza": scramble(down), "schiva": startle(), "balza": buck(), "piomba": pounce(), "incede": trot()})
     return rig_moves.tuned(out, GAINS, {})

@@ -61,6 +61,10 @@ VALUES = {
     "Rana che medita": ("MAGIC_DEFENSE", [30, 75, 20, 90, 70, 40, 20, 55, 40, 60]),
     "Gipeto": ("DEFENSE", [80, 50, 30, 30, 20, 75, 65, 60, 55, 35]),
     "Bruco di ferro": ("AFFINITY", [60, 70, 65, 50, 45, 35, 35, 40, 65, 35]),
+    "Grillo lottatore": ("MOVE_SPEED", [75, 40, 55, 40, 50, 20, 75, 60, 50, 35]),
+    "Canocchia": ("ATTACK_SPEED", [65, 70, 75, 45, 40, 15, 30, 55, 65, 40]),
+    "Casuario": ("REACH", [70, 35, 45, 45, 45, 75, 60, 60, 45, 20]),
+    "Diavolo spinoso": ("MAGIC_DEFENSE", [35, 60, 25, 50, 50, 25, 25, 85, 80, 65]),
 }
 
 # I mostri che sono nel gioco: il loro file in data/monsters.
@@ -85,11 +89,32 @@ IN_GAME = {
     "Scorpione": "scorpione",
     "Pipistrello": "pipistrello",
     "Axolotl": "axolotl",
+    "Cavalluccio": "cavalluccio",
+    "Cervo": "cervo",
+    "Scoiattolo volante": "scoiattolo",
+    "Clamidosauro": "clamidosauro",
+    "Elefante d’argilla": "elefante",
+    "Pesce palla": "pescepalla",
+    "Upupa": "upupa",
+    "Formica corazzata": "formica",
+    "Cuculo": "cuculo",
+    "Martin pescatore": "martin",
+    "Istrice": "istrice",
+    "Lucciola": "lucciola",
+    "Ghepardo": "ghepardo",
+    "Rana che medita": "rana",
+    "Gipeto": "gipeto",
+    "Bruco di ferro": "bruco",
+    "Grillo lottatore": "grillo",
+    "Canocchia": "canocchia",
+    "Casuario": "casuario",
+    "Diavolo spinoso": "diavolo",
 }
 
 # Che statistica allena ogni mossa, per nome.
 TRAINS = {
     "POWER": [
+        "Punch-Drunk", "No Stone Unturned", "Heads or Tails",
         "Chomp", "Pinpoint", "Head-On", "Assalto", "Powder Keg", "Boulder Toss", "Downdraft", "Skybolt",
         "Coup de Grâce", "Grave Burst", "Wither", "Flèche", "Unfurl", "Heartpiercer", "Clamp Down", "Ravage",
         "Tide Cannon", "Lion’s Tooth", "Pile Driver", "Ballast Drop", "Talon Drop", "Shedding Bolt",
@@ -97,6 +122,7 @@ TRAINS = {
         "Cutting Edge", "Nectar Theft", "Shrapnel",
     ],
     "AFFINITY": [
+        "Face the Music", "Burst Your Bubble", "Thorn in the Side",
         "Rend", "Stuzzica", "Hot Breath", "Fan the Flames", "Sea Spray", "Ripple", "Tremor", "Spore Burst",
         "Sirocco", "Ball Lightning", "Can Opener", "Miasma", "Contagion", "Third Eye", "Doomlight",
         "Backdraft", "Flash Flood", "Mud Pack", "Crosswind", "Jump Start", "Scapegoat",
@@ -118,10 +144,12 @@ TRAINS = {
         "Eye of the Storm", "Live Wire",
     ],
     "REACH": [
+        "Break New Ground",
         "Feather Dart", "Eye Beam", "Flame Lance", "Water Jet", "Forked Lightning", "Railshot", "Fault Line",
         "Coil Shot", "Snout Shot",
     ],
     "MOVE_SPEED": [
+        "Ringside",
         "Wing Buffet", "Battering Ram", "Grapple", "Hoist", "Spallata", "Blaze Trail", "Rogue Wave",
         "Ground Pound", "Slipstream", "Flash Step", "Bayonet Charge", "Undermine", "Heatseeker",
         "Full Throttle", "Updraft Glide", "Hot Air", "Empty Nest", "Stampede", "Flotsam", "Hit and Run",

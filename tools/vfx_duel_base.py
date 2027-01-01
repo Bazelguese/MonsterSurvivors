@@ -14,6 +14,7 @@ import numpy as np
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_duel import CHEST, clamp01, gash, jaws, join, lightning, pop, spray
 from vfx_duel_base_eight import EIGHT_HITS
+from vfx_duel_base_four import FOUR_HITS
 from vfx_duel_base_parts import Base, BaseBeam
 from vfx_duel_far import HOT, local, mix, stream
 from vfx_lines import arc, capsule, crag, star
@@ -394,6 +395,7 @@ BASE_HITS = {
     "tartaruga_cyborg": (("base_bite_hit", BiteHit, "PULL"), ("base_chew_hit", ChewHit)),
     "tasso_occhi": (("base_claws_hit", ClawsHit, "TWIST"), ("base_frenzy_hit", FrenzyHit)),
     **EIGHT_HITS,
+    **FOUR_HITS,
 }
 
 

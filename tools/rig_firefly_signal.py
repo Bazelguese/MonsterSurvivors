@@ -116,4 +116,5 @@ def clips(r):
         "cade": "0:1 .06:.4 .12:.4 .2:.9 .28:.5 .36:.2 .5:.2 .56:.0 1.0:.0", "si_rialza": "0:0 .16:0 .24:.4 .34:.4 .42:.0 .52:.0 .62:.3 .84:.3 .96:.7 1.1:1.6 1.28:1.3 1.42:1 1.6:1",
         "stanco": "0:.4 1.4:.35 2.0:.2 2.2:.3 2.4:.6 2.7:.6 2.9:.4 3.4:.4", "teme": "0:.0 .72:.0 .82:.5 .92:.5 1.0:.0 1.6:.0", "pronto": "0:1 .14:1.5 .26:1.4 .4:1 .6:1 .74:1.5 .86:1.4 1.0:1 1.2:1",
         "esulta": "0:1 .1:.7 .2:1.5 .5:1.6 .6:1 .66:1", "trionfa": "0:1 .1:.5 .16:.3 .22:1.6 .32:1.5 .4:.5 .47:.3 .54:1.8 .9:1.8 1.02:1 1.12:1", "sussulta": "0:1 .03:.1 .3:.1 .42:.6 .52:1 .6:1"}
+    made["teme"]["slow"] = (0.5, ["ear_near", "ear_near2", "ear_far", "ear_far2", "abd", "lamp", "glow_dark", "glow_low", "glow_dim", "glow_flash", "spark1", "spark2", "spark3", "spark4", "spark5"])     # sono lunghe: arrivano piano, senza scatto
     return shine(made, lights, rays=SPARKS, reach=0.9, swell=0.06)

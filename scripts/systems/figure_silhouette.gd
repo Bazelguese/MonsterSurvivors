@@ -10,6 +10,7 @@ extends RefCounted
 
 const SHADER: Shader = preload("res://shaders/figure_silhouette.gdshader")
 const HORDE_SHADER: String = "res://shaders/enemy_silhouette.gdshader"
+const ELITE_SHADER: String = "res://shaders/elite_silhouette.gdshader"
 ## Prima di tutte le altre cose trasparenti: luce ai piedi del domatore (-2), acqua e ombre (-1),
 ## effetti e aloni (da 0 in su), se stanno davanti alla pietra, si disegnano dopo e restano sopra.
 ## Le cose opache davanti coprono il segno della mappa.
@@ -33,6 +34,13 @@ static func make_horde(shape: MapShape, look: MapLook) -> ShaderMaterial:
 	if not _has_tables(shape, look):
 		return null
 	return _made(load(HORDE_SHADER) as Shader, HORDE_PRIORITY, look.silhouette_enemy, shape, look)
+
+
+## La sagoma di un élite col suo corpo di ossa: viola come quella dell'orda, una per corpo. Null come make.
+static func make_elite(shape: MapShape, look: MapLook) -> ShaderMaterial:
+	if not _has_tables(shape, look):
+		return null
+	return _made(load(ELITE_SHADER) as Shader, HORDE_PRIORITY, look.silhouette_enemy, shape, look)
 
 
 static func _has_tables(shape: MapShape, look: MapLook) -> bool:

@@ -19,7 +19,8 @@ TIDY = True
 FLOATS = True
 BLUE, BLUE_DARK = (52, 128, 200), (36, 78, 140)
 THROAT = (74, 30, 16)
-ROLES = rig_moves.ROLES
+# Da elite: il passo pesante (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 LEGS = []
 
 BONES = [

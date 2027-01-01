@@ -180,4 +180,4 @@ def clips():
             continue
         wide = np.max([np.roll(np.pad(need, 3, mode="edge"), k)[3:-3] for k in (-2, -1, 0, 1, 2)], 0)
         t["air.y"] = t.get("air.y", 0.0) + np.convolve(np.pad(wide, 2, mode="edge"), np.ones(5) / 5, "valid")
-    return made
+    return rig_moves.softly(made, BONES, pronto=0.5)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/cactus_prick3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0)
+velocities = PackedVector3Array(-3.156, 0.4751, 0.2249, -2.369, 2.528, -0.8903, 3.663, 1.48, -0.6837, 1.311, 0.6889, -1.097)
+lives = PackedFloat32Array(0.271, 0.319, 0.281, 0.2776)
+sizes = PackedFloat32Array(1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0)
+steps = PackedInt32Array(6, 6, 6, 6)
+delays = PackedFloat32Array(0.03, 0.03, 0.03, 0.03)
+flags = PackedInt32Array(0, 0, 0, 0)

@@ -359,3 +359,54 @@ NEW_EXTRA_LIBRARY += THREE_EXTRA_LIBRARY
 NEW_HITS |= THREE_HITS
 for _kind, _moves in THREE_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Cavalluccio, cervo, scoiattolo volante e clamidosauro anche, con Hoist.
+from vfx_group_four import FOUR_EXTRA_LIBRARY, FOUR_HITS, FOUR_LINKS, FOUR_MOMENTS, FOUR_SHEETS, FOUR_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= FOUR_SHEETS
+NEW_VOLUMES |= FOUR_VOLUMES
+NEW_LINKS |= FOUR_LINKS
+NEW_EXTRA_LIBRARY += FOUR_EXTRA_LIBRARY
+NEW_HITS |= FOUR_HITS
+for _kind, _moves in FOUR_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Elefante d'argilla, pesce palla, upupa e formica corazzata anche, con Pinpoint.
+from vfx_group_five import FIVE_EXTRA_LIBRARY, FIVE_HITS, FIVE_LINKS, FIVE_SHEETS, FIVE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= FIVE_SHEETS
+NEW_VOLUMES |= FIVE_VOLUMES
+NEW_LINKS |= FIVE_LINKS
+NEW_EXTRA_LIBRARY += FIVE_EXTRA_LIBRARY
+NEW_HITS |= FIVE_HITS
+
+# Cuculo, martin pescatore, istrice e lucciola.
+from vfx_group_six import SIX_EXTRA_LIBRARY, SIX_HITS, SIX_LINKS, SIX_SHEETS, SIX_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= SIX_SHEETS
+NEW_VOLUMES |= SIX_VOLUMES
+NEW_LINKS |= SIX_LINKS
+NEW_EXTRA_LIBRARY += SIX_EXTRA_LIBRARY
+NEW_HITS |= SIX_HITS
+
+# Ghepardo, rana che medita, gipeto e bruco di ferro.
+from vfx_group_seven import SEVEN_EXTRA_LIBRARY, SEVEN_HITS, SEVEN_LINKS, SEVEN_MOMENTS, SEVEN_SHEETS, SEVEN_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= SEVEN_SHEETS
+NEW_VOLUMES |= SEVEN_VOLUMES
+NEW_LINKS |= SEVEN_LINKS
+NEW_EXTRA_LIBRARY += SEVEN_EXTRA_LIBRARY
+NEW_HITS |= SEVEN_HITS
+for _kind, _moves in SEVEN_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Grillo lottatore, canocchia, casuario e diavolo spinoso.
+from vfx_group_eight import EIGHT_EXTRA_LIBRARY, EIGHT_HITS, EIGHT_LINKS, EIGHT_MOMENTS, EIGHT_SHEETS, EIGHT_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= EIGHT_SHEETS
+NEW_VOLUMES |= EIGHT_VOLUMES
+NEW_LINKS |= EIGHT_LINKS
+NEW_EXTRA_LIBRARY += EIGHT_EXTRA_LIBRARY
+NEW_HITS |= EIGHT_HITS
+for _kind, _moves in EIGHT_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)

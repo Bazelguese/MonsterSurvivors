@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/deep_breath3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/deep_breath3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 2.2
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0.4687, 0.125, 0.3623, 0.4039, 0.125, 0.7817, 0.5215, 0.125, 0.5912, 0.6528, 0.125, -0.2361, -0.4808, 0.125, 0.6941, 0.6676, 0.125, -0.7407, 0.3762, 0.125, -0.3491, -0.1225, 0.125, -0.7735, -0.2124, 0.125, 0.8702, -1.364, 0.125, -0.4694, 0.3758, 0.125, 0.7236, -1.158, 0.125, -1.12, -0.3367, 0.125, 0.3291, 0.3164, 0.125, -0.8587)
+velocities = PackedVector3Array(0.3918, 1.608, 0.3883, -0.3964, 2.501, 0.3536, 0.1659, 1.777, -0.03065, 0.3286, 2.568, 0.4089, -0.1218, 3.216, 0.01201, -0.3719, 1.725, -0.0742, 0.008722, 1.966, -0.05549, -0.1558, 2.715, -0.1605, 0.02872, 2.923, -0.1686, 0.4594, 2.286, -0.03156, 0.2178, 1.7, -0.1255, -0.4317, 2.589, 0.173, -0.1461, 2.3, 0.3765, 0.2943, 3.121, -0.164)
+lives = PackedFloat32Array(0.5184, 0.6647, 0.6846, 0.706, 0.6866, 0.8427, 0.585, 0.8108, 0.7537, 0.7104, 0.8361, 0.5105, 0.5813, 0.7606)
+sizes = PackedFloat32Array(1, 2, 1, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 2)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(5, 7, 5, 5, 6, 7, 5, 6, 6, 5, 7, 6, 6, 5)
+delays = PackedFloat32Array(0.5627, 0.5811, 0.7351, 0.548, 0.555, 0.4678, 0.669, 0.5329, 0.6734, 0.5717, 0.7465, 0.4516, 0.5471, 0.4558)
+flags = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4)

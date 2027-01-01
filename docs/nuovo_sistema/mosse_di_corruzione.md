@@ -8,7 +8,7 @@
 
 Una nuvola marcia soffiata davanti a sé. Ferisce pochissimo, ma corrompe tutti: prendono più danno da voi, e ne fanno di più al domatore. Si usa anche in difesa.
 
-In italiano: Miasma. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Miasma. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -161,7 +161,7 @@ Un colpo solo (prepara), Il miscuglio (prepara), Patto di sangue (prepara).
 
 Colpisce un nemico e passa ai vicini tutto quello che ha addosso: se brucia, bruciano anche loro.
 
-In italiano: Contagio. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Contagio. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -234,13 +234,13 @@ Sì, dall’inizio come nella bozza
 
 #### Cuculo
 
-Sì, dall’inizio solo dal disegno
+Sì, dopo 100 nemici ingannati solo dal disegno
 
 È un copione: vive facendosi passare per un altro.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 Le lucciole si rispondono: una lampeggia, e le altre la imitano.
 
@@ -314,7 +314,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 Il terreno si apre e scoppia dove punti. Chi è corrotto prende un colpo molto più forte, e dopo non è più corrotto.
 
-In italiano: Scoppio dalla fossa. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Scoppio dalla fossa. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -463,7 +463,7 @@ Patto di sangue (incassa).
 
 Fa appassire un nemico solo: gli toglie una fetta della sua vita. Più vita ha, più ne perde.
 
-In italiano: Avvizzimento. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Avvizzimento. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -612,7 +612,7 @@ Patto di sangue (incassa).
 
 Una macchia di terra marcia che fa tantissimo danno a chi ci sta dentro. Però i nemici, lì sopra, corrono più in fretta.
 
-In italiano: Piaga. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Piaga. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -762,7 +762,7 @@ Terra viva (prepara), Patto di sangue (prepara).
 
 Una covata di piccole ombre affamate che sbranano i nemici da sole. Finché mangiano, restano. Costa un po’ di vita al domatore. Si usa anche in difesa.
 
-In italiano: Covata. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Covata. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -836,7 +836,7 @@ Un pipistrello solo non esiste: c’è sempre lo sciame.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 120 nemici abbagliati solo dal disegno
 
 Accende tante piccole luci attorno a sé. Nessuna è una lucciola.
 
@@ -920,7 +920,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 Per qualche secondo tutta la squadra fa molto più male. Intanto però il domatore prende più danno. Si usa anche in difesa.
 
-In italiano: Sete di sangue. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 4. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Sete di sangue. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 4. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 

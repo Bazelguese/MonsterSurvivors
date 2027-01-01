@@ -54,6 +54,10 @@ var returns: float = 0.0
 var heals: float = 0.0
 ## SCATTER: quanti colpi darà (0 = quelli della mossa).
 var picks: int = 0
+## CHAIN: quanti salti farà (0 = quelli della mossa).
+var jumps: int = 0
+## BALLOON: quanti rimbalzi farà (0 = quelli della mossa).
+var bounces: int = 0
 ## Secondi di gioco fra un lancio della coda e il successivo.
 var interval: float = 0.0
 
@@ -61,11 +65,17 @@ var interval: float = 0.0
 ## La mossa coi numeri del suo lancio, cresciuta di scale: una copia, o lei
 ## stessa se non cambia niente (copiare costa).
 func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueData:
-	if scale <= 1.0 and area == 1.0 and picks == 0:
+	if scale <= 1.0 and area == 1.0 and picks == 0 and jumps == 0 and bounces == 0:
 		return move
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
+	copy.eye_at = move.eye_at
+	copy.prints = move.prints
+	copy.is_lit = move.is_lit
+	copy.second_cast = move.second_cast
+	copy.bounces = bounces if bounces > 0 else copy.bounces
 	copy.launch_growth = scale
+	copy.chain_jumps = jumps if jumps > 0 else copy.chain_jumps
 	copy.pick_count = more_seeds(move, picks, scale) if picks > 0 else copy.pick_count
 	if scale > 1.0:
 		LinkRules.grow(copy, outside, scale, config)
@@ -106,6 +116,10 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
 		a = tamer if move.from_tamer else at
 		b = a
+	if move.goes_to_eye():
+		# Crunch Time: sulla preda, dovunque sia. Deep Dive e Hall of Mirrors: sul banco.
+		a = move.eye_at if move.eye_at.is_finite() else at
+		return PackedVector2Array([a, a])
 	if move.pounce_range > 0.0 and move.shape == TechniqueData.Shape.LINE:
 		return pounced(move, at, a, b, prey)
 	if move.wall_in_person:
@@ -124,12 +138,20 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: V
 			a = tamer + side * move.dash_land_distance
 			b = a
 		TechniqueData.Effect.CHAIN:
-			if horde != null:
+			if horde != null and move.shape == TechniqueData.Shape.NO_AIM:
 				var first: Vector2 = horde.nearest_enemy_position(at, move.attack_range)
 				if first.is_finite():
 					a = first
 					b = first
 	return PackedVector2Array([a, b])
+
+
+## Dopo quanti secondi il colpo arriva. Hot Air (BALLOON): quando prende il primo sulla sua strada; gli altri
+## rimbalzi vengono dopo, e la mossa seguente non li aspetta.
+static func landing(move: TechniqueData, from: Vector2, points: PackedVector2Array, horde: Horde) -> float:
+	if move.effect == TechniqueData.Effect.BALLOON and horde != null and move.dash_speed > 0.0:
+		return points[0].distance_to(first_on_way(horde, points[0], points[1])) / move.dash_speed
+	return move.landing_seconds(from, points[0])
 
 
 ## Il punto in cui una corsa dritta da from a to incontra il primo nemico (to = nessuno).
@@ -206,6 +228,8 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 			# Latch On: dove salta il mostro lo decide on_latched; il morso resta dov'è il nemico.
 			if move.effect == TechniqueData.Effect.TRAP or move.effect == TechniqueData.Effect.DECOY or move.summons_at_point():
 				landing = shape.nearest_free(a, false)
+	if move.hurl_range > 0.0:
+		return PackedVector2Array([a, a if b == a else shape.nearest_free(b, false)])
 	return PackedVector2Array([landing, landing if b == a else b])
 
 
@@ -232,10 +256,13 @@ static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2)
 	match move.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			return b
-		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW:
+		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.CHASE:
 			return a
-	if move.pounce_range > 0.0 or move.latches:
+	if move.pounce_range > 0.0 or move.latches or move.seeks_prey:
 		return a
+	if move.effect == TechniqueData.Effect.BALLOON:
+		# Dove finiscono i rimbalzi non si sa: la strada che si mira.
+		return b
 	if move.wall_in_person:
 		return a
 	if move.step_forward > 0.0:

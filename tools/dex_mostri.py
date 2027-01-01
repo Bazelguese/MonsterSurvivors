@@ -12,9 +12,12 @@
 # fotogrammi già registrati (<cartella>/stand/<scheletro>/ e <cartella>/hit/<scheletro>/).
 # Lo sfondo è la radura del duello: la fotografa Godot (scenes/tests/test_duel_scenery.tscn, con
 # xvfb-run); --backdrop <png> usa una foto già fatta.
-# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game] [--idle-project <checkout> | --idle-frames <cartella>] [--backdrop <png>]
-# Scrive <cartella>/index.html (da tools/dex_mostri_template.html), lines.json, types.json, sprites/,
-# idle/, attack/ e lo sfondo (backdrop.jpg, stage.jpg).
+# Ci sono anche la schermata Mosse e la Wiki (tools/dex_extra.py): la wiki è la copia di docs/nuovo_sistema/; le mosse
+# vengono dai dati e dai filmati di scenes/tests/move_showcase.tscn, fatti prima in una cartella di lavoro e passati con
+# --moves <cartella> (i comandi sono in cima a tools/wiki_mosse.py: moves.json e clips/horde, clips/duel).
+# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game] [--idle-project <checkout> | --idle-frames <cartella>] [--backdrop <png>] [--moves <cartella>]
+# Scrive <cartella>/index.html (da tools/dex_mostri_template.html), lines.json, types.json, moves.json, sprites/,
+# idle/, attack/, clips/, wiki/ e lo sfondo (backdrop.jpg, stage.jpg).
 # La pagina è l'artifact https://claude.ai/artifact/Hwch7rQggfccAJByvctih2 (si ripubblicano tutti i file della cartella).
 import json, os, re, shutil, subprocess, sys, tempfile
 from PIL import Image
@@ -36,6 +39,7 @@ def arg_after(flag):
 IDLE_PROJECT = arg_after('--idle-project')
 IDLE_FRAMES = arg_after('--idle-frames')
 BACKDROP = arg_after('--backdrop')
+MOVES_WORK = arg_after('--moves')
 IDLE_PIXELS = 250
 REPO = w.REPO
 ORDER = ['Fuoco', 'Acqua', 'Terra', 'Natura', 'Aria', 'Fulmine', 'Metallo', 'Corruzione']
@@ -151,7 +155,9 @@ for L in w.lines:
 for k, (no, el, name, pre, title) in enumerate(DRAFTS):
     body = section_of(title)
     lines.append({'n': len(w.lines) + 1 + k, 'no': no, 'name': name, 'els': [el], 'sprite': pre, 'stub': True,
-                  'draft': True, 'zone': zone_in(body), 'names': ['', '', ''], 'idea': idea_of(body), 'sketch': True})
+                  'draft': True, 'zone': zone_in(body), 'names': ['', '', ''], 'idea': idea_of(body),
+                  # Senza disegno nel nostro stile si ritaglia la bozza; con il disegno in art/sprites è come le altre.
+                  'sketch': not os.path.exists(f'{REPO}/art/sprites/{pre}_1.png')})
 
 # --- tipi: debolezze, resistenze e reazioni dal design ---
 design = open(f'{REPO}/docs/DESIGN.md', encoding='utf-8').read()
@@ -215,11 +221,13 @@ for L in lines:
 if os.listdir(f'{cut}/in'):
     subprocess.run([sys.executable, f'{REPO}/tools/sprite_pipeline.py', f'{cut}/in', f'{cut}/out'], check=True,
                    capture_output=True, text=True)
+# Un'immagine per linea coi tre stadi affiancati (l'artifact tiene al massimo 512 file).
 for L in lines:
+    sheet = Image.new('RGBA', (192 * 3, 192))
     for k in (1, 2, 3):
         folder = f'{cut}/out' if L.get('sketch') else f'{REPO}/art/sprites'
-        Image.open(f'{folder}/{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS).save(
-            f'{OUT}/sprites/{L["sprite"]}_{k}.png', optimize=True)
+        sheet.paste(Image.open(f'{folder}/{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS), (192 * (k - 1), 0))
+    sheet.save(f'{OUT}/sprites/{L["sprite"]}.png', optimize=True)
 # --- il movimento "fermo" dei mostri con lo scheletro ---
 frames_dir = IDLE_FRAMES
 if IDLE_PROJECT:
@@ -286,12 +294,39 @@ if shot and os.path.exists(shot):
 else:
     print('Sfondo non fatto: il registro resta col fondo scuro.')
 
+# --- le mosse (coi filmati) e la wiki ---
+import dex_extra
+move_rows = dex_extra.moves(MOVES_WORK, OUT) if MOVES_WORK else []
+by_file = {L['sprite']: L['n'] for L in lines}
+for m in move_rows:
+    for row in m['learners']:
+        row['n'] = by_file.get(row['file'], 0)
+wk = dex_extra.wiki({m['name']: m['key'] for m in move_rows})
+for key, vid in dex_extra.move_voci(wk, move_rows).items():
+    m = next(m for m in move_rows if m['key'] == key)
+    m['wiki'] = vid
+    m['status'], m['lead'] = dex_extra.lead(wk, vid)
+for n, vid in dex_extra.monster_voci(wk, lines).items():
+    next(L for L in lines if L['n'] == n)['wiki'] = vid
+with open(f'{OUT}/moves.json', 'w', encoding='utf-8') as f:
+    json.dump(move_rows, f, ensure_ascii=False, separators=(',', ':'))
+os.makedirs(f'{OUT}/wiki', exist_ok=True)
+for page in wk['pages']:
+    with open(f'{OUT}/wiki/{page["id"]}.json', 'w', encoding='utf-8') as f:
+        json.dump({v['id']: re.sub(r'>\s+<', '><', v['html']) for v in wk['voci'] if v['page'] == page['id']}, f, ensure_ascii=False, separators=(',', ':'))
+with open(f'{OUT}/wiki/index.json', 'w', encoding='utf-8') as f:
+    json.dump({'pages': wk['pages'], 'voci': [{'id': v['id'], 'page': v['page'], 'title': v['title']} for v in wk['voci']]},
+              f, ensure_ascii=False, separators=(',', ':'))
+with open(f'{OUT}/wiki/search.json', 'w', encoding='utf-8') as f:
+    json.dump({v['id']: v['text'].lower() for v in wk['voci']}, f, ensure_ascii=False, separators=(',', ':'))
+
 with open(f'{OUT}/lines.json', 'w', encoding='utf-8') as f:
     f.write('[\n' + ',\n'.join(json.dumps(L, ensure_ascii=False) for L in lines) + '\n]\n')
 with open(f'{OUT}/types.json', 'w', encoding='utf-8') as f:
     json.dump(types, f, ensure_ascii=False, indent=1)
 page = open(f'{os.path.dirname(os.path.abspath(__file__))}/dex_mostri_template.html', encoding='utf-8').read()
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
-print('linee', len(lines), 'animati', sum(len(L.get('idle', [])) for L in lines), 'attacchi', sum(len(L.get('attack', {})) for L in lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
+print('mosse', len(move_rows), 'filmati', sum(len(m['clips']) for m in move_rows), 'voci della wiki', len(wk['voci']),
+      'linee', len(lines), 'animati', sum(len(L.get('idle', [])) for L in lines), 'attacchi', sum(len(L.get('attack', {})) for L in lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
       'tabella del gioco uguale al design' if types.get('game', {}).get('same') else 'tabella del gioco DIVERSA (o non letta)',
       'kB dati', os.path.getsize(f'{OUT}/lines.json') // 1024)

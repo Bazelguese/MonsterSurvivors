@@ -174,4 +174,4 @@ HULL = {
 
 
 def clips():
-    return rig_grub_glutton.clips(Shell(BONES), HULL)
+    return rig_moves.softly(rig_grub_glutton.clips(Shell(BONES), HULL), BONES, teme=0.6)

@@ -16,7 +16,7 @@ extends Control
 ## --veins=shell:nature,rage,sleep,eyes,heart (le vene spezzate della brughiera),
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --setup=<file.tres> (una squadra vera, salvata da test_zones_autoplay con --save-setup;
-## --life=X le dà un boss con X volte la vita),
+## --life=X le dà un boss con X volte la vita; una di data/duel/ prende la classe da --squad, scritta dopo),
 ## --level=N (mostri veri di quel livello, con le loro dieci statistiche, al posto di --power),
 ## --no-stats (gli stessi mostri, ma contano solo Potenza, vita e difese: quanto pesano le altre),
 ## --team=furetto_mascherato:riposte+hot_breath;talpa_geode (questi mostri con queste mosse, coi
@@ -278,6 +278,11 @@ func _ready() -> void:
 					_special_share = pair.get_slice(":", 1).to_float()
 				else:
 					CONFIG.set(pair.get_slice(":", 0), str_to_var(pair.get_slice(":", 1)))
+	# Una squadra di prova (senza classe): la classe la dice --squad, come nel duello di prova.
+	if _saved != null and _saved.tamer_class == null:
+		_saved = _saved.for_class(CLASSES[clampi(_count, 2, 4) - 2]).grown(CONFIG.wide_stats)
+		_saved.focus = 60.0
+		_saved.all_out_charge = 40.0
 	print("Equilibrio: boss %d di vita, Potenza %.2f, %d mostri, %d duelli per riga" % [roundi(_boss_hp), _power, _count, _duels])
 	for way: int in 3:
 		if _way < 0 or _way == way:

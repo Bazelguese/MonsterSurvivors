@@ -1,6 +1,7 @@
 """Ricetta della formica corazzata, stadio 2: l'operaia. Piu' lunga, un elmo e una corazza di pietra a spunzoni, due mandibole verdi
 lunghe come seghe, sei zampe. La pietra e' rigida: si piegano solo il collo, la vita e le antenne. Si sforna con python3 tools/rig_bake.py formica_2."""
 
+import rig_knees
 import rig_ant
 import rig_ant_worker
 import rig_bug
@@ -38,7 +39,7 @@ BONES = [
     ("hn1", "rump", (208, 206), (225, 221)), ("hn2", "hn1", (225, 221), (226, 236)), ("hn3", "hn2", (226, 236), (240, 241)),
     ("hf1", "rump", (196, 206), (199, 219)), ("hf2", "hf1", (199, 219), (198, 230)), ("hf3", "hf2", (198, 230), (207, 233)),
 ]
-LEGS = [("fn1", "fn2", "fn3", 1), ("ff1", "ff2", "ff3", 1), ("mn1", "mn2", "mn3", -1), ("mf1", "mf2", "mf3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", -1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", 1), ("mn1", "mn2", "mn3", -1), ("mf1", "mf2", "mf3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("ear_near", 0.16, 170.0, 11.0), ("ear_near2", 0.32, 130.0, 10.0), ("ear_far", 0.16, 170.0, 11.0), ("ear_far2", 0.32, 130.0, 10.0)]
 
 EAR_FAR = [(34, 82), (60, 82), (84, 97), (90, 115), (94.4, 120), (94.4, 124), (94.4, 129.6), (89.6, 129.6), (87, 127.6), (82, 127.6), (76, 118), (60, 104), (34, 97)]
@@ -102,4 +103,4 @@ SHELL = [(183, 120), (216, 126), (240, 152), (252, 200), (244, 220), (200, 222),
 
 def clips():
     hull = {"head": [(145, 117), (110, 116), (80, 128), (75, 170), (90, 190), (130, 196), (112, 211)], "jaw_near": [(34, 230), (50, 236), (70, 235), (90, 229)], "jaw_far": [(4, 230), (14, 228), (30, 217), (4, 206)], "chest": [(120, 200), (150, 221), (176, 221), (158, 146)], "hips": SHELL}
-    return rig_ant_worker.clips(Four(BONES, down=30.0, splay=(16.0, 12.0, -14.0, -10.0), middle=(160, 180)), rig_ant.Shell(BONES), hull)
+    return rig_knees.lifted(rig_ant_worker.clips(Four(BONES, down=30.0, splay=(16.0, 12.0, -14.0, -10.0), middle=(160, 180)), rig_ant.Shell(BONES), hull), BONES, LEGS, ("cade", "si_rialza"), 6.0)

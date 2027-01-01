@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/hot_pursuit_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="iv_part_bonus_1"]
+script = ExtResource("2")
+when = 21
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.33
+only_if = true
+bonus = SubResource("iv_part_bonus_1")
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 15
+count = -1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Gli sfreccia sotto il naso, e il boss guarda lui: −33%. Costa una tacca di fiato."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+opening = ExtResource("opening")
+act = 1
+text = "Un morso per ogni tacca di fiato, e le spende tutte. Il boss resta a bruciare."
+note = "lascia la bruciatura"
+damage = 5.5
+notch_spend = -1
+notch_hits = true
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.24, 0.45, 0.63)

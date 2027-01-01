@@ -18,7 +18,7 @@ from common_moves import ROOT, SHEETS, enum_of, kept, kinds_of, value
 LINE, CIRCLE, CONE, NO_AIM = 0, 1, 2, 3
 MULTIPLY, SET = 0, 3
 SHAPE, STRONGER, FINALE, TRAIL, TRADE = 0, 1, 2, 3, 4
-CLAWS, WINGS, SHELL_PART, HORNS, VOICE = 2, 4, 6, 8, 9
+CLAWS, WINGS, SHELL_PART, HORNS, VOICE, BEAK = 2, 4, 6, 8, 9, 10
 PHYSICAL = 1
 # Gesti: servono per l'elenco dei gesti di ogni elemento e per la famiglia nel duello.
 POINT, DASH, LONG_LINE, CONE_GESTURE, RING, SINGLE = 1, 3, 4, 5, 6, 7
@@ -82,6 +82,14 @@ MOVES = {
         body_part=VOICE, shape=NO_AIM, radius=4.8, damage=0.0, cooldown=10.0, stun_seconds=1.5, leaves_mark=False, effect="STUN"),
         ("scare", TRADE, "scappano invece di fermarsi", "I nemici scappano terrorizzati invece di fermarsi.",
          [("stun_seconds", SET, 0.0), ("terror_seconds", SET, 2.5)])),
+    "body/hoist": ("Hoist", "no_element", SINGLE, "pivot", dict(
+        body_part=HORNS, shape=CIRCLE, attack_range=5.0, radius=2.0, damage=0.0, cooldown=13.0, hurl_range=9.0, hurl_falls=2, leaves_mark=False, effect="KNOCKBACK"),
+        ("onto", TRADE, "stordisce chi sta sotto", "Lo lancia sugli altri nemici, e chi sta sotto resta stordito.",
+         [("hurl_stun", SET, 2.0), ("hurl_radius", SET, 1.8)])),
+    "body/pinpoint": ("Pinpoint", "no_element", SINGLE, "hook", dict(
+        body_part=BEAK, damage_class=PHYSICAL, shape=CIRCLE, attack_range=8.0, radius=1.2, damage=16.0, cooldown=4.5, single_target=True, ignores_resistance=True, effect="DAMAGE"),
+        ("chink", TRADE, "più forte su chi resiste", "Fa il 60% di danno in più a chi resiste, e il 25% in meno a tutti gli altri.",
+         [("resisted_bonus", SET, 0.6), ("damage", MULTIPLY, 0.75)])),
 }
 # A chi va una mossa per la squadra: chiunque sia in piedi, domatore compreso.
 STANDING = 3
@@ -162,6 +170,10 @@ DUEL = {
                      (ASSISTS, "Danno 12, −25%: gli va incontro.", [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=12.0))])),
     "body/shriek": (MEDIUM, PREPARE, "SUPPORT", "Niente danno: il boss salta il prossimo attacco. Mai due turni di fila.",
                     "salta il prossimo attacco", dict(guard_note="in guardia: lo rallenta e basta"), [("STUN", dict())]),
+    "body/hoist": (2, PREPARE, "ASSAULT", "Gli infila le corna sotto e gli alza le zampe da terra: due passi verso la caduta, una volta per giro.",
+                   "due passi verso la caduta", dict(), [("SHOVE", dict(count=2))]),
+    "body/pinpoint": (LIGHT, PUSH, "ASSAULT", "Una beccata precisa: se il boss resiste al suo elemento, il danno resta normale.",
+                      "la resistenza non conta", dict(damage=15.0, pierces=True), []),
 }
 # La seconda serie: in fondo, per chi si usa anche in difesa, (etichetta, frase, pezzi).
 DUEL |= {

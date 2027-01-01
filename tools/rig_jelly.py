@@ -114,6 +114,20 @@ def swim(order):
     return {"seconds": s, "loop": True, "stride": 62.0, "tracks": t}
 
 
+def hunt(order):
+    """Da elite, che va a 1,6 unita' al secondo grande 2,8 (146 pixel del disegno): una spinta sola, enorme, e poi scivola con la campana
+    spalancata e l'occhio che non ti lascia; i tentacoli davanti si allungano a cercare, quelli dietro arrivano dopo."""
+    s = 1.35
+    t = {
+        "body.y": beat(s, 15, 0.12, 1, 2.0), "body.x": beat(s, 9, 0.1), "body.giro": beat(s, 6, 0.06, 1, 6.0),
+        "bell.lungo": beat(s, 0.15, 0.0), "bell.largo": beat(s, -0.13, 0.0),
+        "rim1.giro": beat(s, 26, 0.05), "rim4.giro": beat(s, -26, 0.05), "rim2.giro": beat(s, 21, 0.09), "rim3.giro": beat(s, -21, 0.09),
+        "eye.x": cycle(s, lambda p: -9.0), "eye.y": beat(s, -4.0, 0.12, 1, -3.0), "lid.lungo": cycle(s, lambda p: 0.2),
+    }
+    t.update(arms(order, lambda i, u: beat(s, 16 - 22 * u, 0.14, 1, -6 + 12 * u), lambda i, u: beat(s, 22 - 24 * u, 0.25, 1, -9 + 16 * u), lambda i, u: beat(s, 28 - 24 * u, 0.37, 1, -12 + 17 * u)))
+    return {"seconds": s, "loop": True, "stride": 197.5, "tracks": t}
+
+
 def flutter(order):
     """Il nuoto di chi ha appena imparato: una spinta forte e subito una piccola, e la stella che dondola."""
     s = 1.0
@@ -362,13 +376,15 @@ def rise(lying):
     return {"seconds": s, "loop": False, "beats": (), "tracks": t}
 
 
-def clips(order, down, splay=36.0, hover=HOVER, young=False, ground=None, bones=None):
+def clips(order, down, splay=36.0, hover=HOVER, young=False, ground=None, bones=None, hunts=False):
     """ground = dove si stendono i tentacoli quando cade (spread_out). young = la stella piccola: nuota e colpisce a modo suo, con le punte invece che coi tentacoli."""
     lying = fall(order, down, splay)
     if ground:
         spread_out(lying, bones, ground)
     made = {"fermo": idle(order), "nuota": flutter(order) if young else swim(order), "guizza": dart(order), "frusta": slap(order) if young else lash(order), "colpito": hurt(order), "avvolge": engulf(order), "sguardo": gaze(order), "posa": lay(order),
             "chiama": call(order), "sboccia": bloom(order), "schiva": dodge(order), "balza": hop(order), "cade": lying, "si_rialza": rise(lying), **rig_moods.jellies(act, order)}
+    if hunts:
+        made["incede"] = hunt(order)
     for clip in made.values():
         t = clip["tracks"]
         # La palpebra si stringe e si allarga con la campana, se no sporge.

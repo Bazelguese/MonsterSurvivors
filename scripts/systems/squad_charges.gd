@@ -14,12 +14,20 @@ const SHORT_OF: float = 0.7
 const SWOOP_SHORT: float = 0.3
 ## Fermo dov'è (in coda, in sella, a fare a botte) colpisce chi è entro tanto.
 const CLOSE_REACH: float = 1.9
+## Che parte dell'attesa fra due attacchi può durare una zuccata svelta.
+const HURRY_ROOM: float = 0.9
+## Le strade dei frutti con cui non corre.
+const STAYING: Array[FruitData.Road] = [FruitData.Road.ORBIT, FruitData.Road.GUARD, FruitData.Road.HIDE]
 
 # Una zuccata: verso dove, da quanto, se ha già colpito.
 class Butt:
 	var target: Vector2
 	var time: float = 0.0
 	var landed: bool = false
+	## Chi vuole colpire, se il colpo arriva più in là del corpo (coi frutti).
+	var foe: Vector2 = Vector2.INF
+	## Quanto è più svelta: chi attacca di continuo non fa in tempo a tornare con calma.
+	var hurry: float = 1.0
 	## Va a prendere una preda, non a colpire (pipistrello).
 	var grabs: bool = false
 	var short_of: float = SHORT_OF
@@ -71,20 +79,20 @@ func shown(m: int, place: Vector2, sim_delta: float) -> Vector2:
 	if _squad._held[m] == 1:
 		_butts.erase(m)
 		return place
-	butt.time += sim_delta
+	butt.time += sim_delta * butt.hurry
+	var reach: Vector2 = butt.target - place
+	var tip: Vector2 = _squad._run_end(m, place, place + reach.normalized() * maxf(reach.length() - butt.short_of, 0.0))
 	if butt.time >= OUT_SECONDS and not butt.landed:
 		butt.landed = true
 		if butt.grabs:
 			_squad._hunt.pounced(m, butt.target)
 		else:
-			_strike(m, butt.target)
+			_strike(m, butt.target if not butt.foe.is_finite() else butt.foe, tip)
 	var out: float = butt.time / OUT_SECONDS if butt.time < OUT_SECONDS else 1.0 - (butt.time - OUT_SECONDS) / BACK_SECONDS
 	if out <= 0.0:
 		_butts.erase(m)
 		return place
 	_places[m] = place
-	var reach: Vector2 = butt.target - place
-	var tip: Vector2 = _squad._run_end(m, place, place + reach.normalized() * maxf(reach.length() - butt.short_of, 0.0))
 	return place.lerp(tip, 1.0 - (1.0 - out) * (1.0 - out))
 
 
@@ -102,38 +110,80 @@ func swoop(m: int, at: Vector2) -> void:
 
 
 ## L'attacco base BUTT o SWOOP del mostro m che sta in origin: verso dove va (INF = non c'è nessuno).
+## Coi frutti corre lo stesso, e il colpo parte quando arriva.
 func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 	var reach: float = data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH)
 	var dives: bool = data.base_attack_kind == MonsterData.BaseAttack.SWOOP
+	var made: FruitRecipe = _squad._fruits.recipe(m)
 	if _squad._held[m] == 1 or m == _squad._ridden or _walls.has(m):
-		var close: Vector2 = _squad.horde.nearest_enemy_position(origin, CLOSE_REACH)
+		var close: Vector2 = _squad._streak.target(m, data, origin, CLOSE_REACH) if data.base_attack_kind == MonsterData.BaseAttack.HEADER else _squad._fruits.aim(m, data, origin, CLOSE_REACH)
 		if close.is_finite():
-			_strike(m, close)
+			_strike(m, close, origin)
 		return close
 	if _butts.has(m) or _squad._obstacle_leap[m] == 1:
 		return Vector2.INF
-	var target: Vector2 = _squad.horde.nearest_enemy_position(origin if dives else _squad._tamer_pos, reach)
+	var from: Vector2 = origin if dives else _squad._tamer_pos
+	var duels: bool = data.base_attack_kind == MonsterData.BaseAttack.HEADER
+	var target: Vector2 = _squad._streak.target(m, data, origin, reach) if duels else _squad._fruits.aim(m, data, from, reach)
 	if not target.is_finite():
 		return Vector2.INF
+	if made != null and _stays(made):
+		_strike(m, target, origin)
+		return target
+	if made != null and _squad._hunt.is_waiting(m):
+		return Vector2.INF  # prima la preda: attaccando di continuo non ci andrebbe mai
 	var fresh: Butt = Butt.new()
 	fresh.target = target
+	if made != null:
+		fresh.foe = target
+		# Il corpo non va più in là di oggi: il resto lo fa il colpo.
+		fresh.target = from + (target - from).limit_length(reach)
+		fresh.hurry = maxf((OUT_SECONDS + BACK_SECONDS) / (_squad._fruits.between(m) * HURRY_ROOM), 1.0)
 	if dives:
 		fresh.short_of = SWOOP_SHORT
 	_butts[m] = fresh
 	return target
 
 
-func _strike(m: int, at: Vector2) -> void:
+# Coi colpi che cadono dal cielo, o che gli girano attorno, o che partono da un altro posto, correre
+# non serve.
+func _stays(made: FruitRecipe) -> bool:
+	return made.sky or made.roads.any(func(step: ShotRoad.Step) -> bool: return step.kind in STAYING)
+
+
+# Colpisce attorno ad at; from è dove si trova lui, da dove partono i colpi dei frutti.
+func _strike(m: int, at: Vector2, from: Vector2) -> void:
 	var data: MonsterData = _squad.monsters[m]
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made != null and made.beam:
+		return  # l'ha mangiato mentre correva: adesso c'è il raggio
 	var radius: float = data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
 	# Quello che era lì può essersi spostato: colpisce chi c'è adesso.
+	var duels: bool = data.base_attack_kind == MonsterData.BaseAttack.HEADER
+	if duels and _squad._streak.rival_of(m).is_finite() and _squad._streak.rival_of(m).distance_to(at) <= radius + SHORT_OF * 2.0:
+		at = _squad._streak.rival_of(m)
 	var near: Vector2 = _squad.horde.nearest_enemy_position(at, radius + SHORT_OF)
-	if not near.is_finite():
-		return
-	_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, radius, _squad._base_attack(m, data))
-	var gauge: GaugeData = data.gauge
+	var misses: bool = not near.is_finite()
+	if misses:
+		if made == null or not _squad._fruits.flies(m, made):
+			return
+		near = at  # un colpo che vola parte lo stesso, nel verso in cui correva
+	if made != null:
+		_squad._world_positions[m] = from  # il fantasma resta qui, non al suo posto di riposo
+	if not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, from, near, radius):
+		var blow: AttackInfo = _squad._base_attack(m, data)
+		blow.single_target = duels
+		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, radius, blow)
+	if not misses:
+		counted(m)
+
+
+## Il mostro m ha dato una zuccata: la rabbia sale. Coi frutti che lo fanno attaccare di continuo
+## ognuna vale meno, così non si arrabbia più in fretta.
+func counted(m: int) -> void:
+	var gauge: GaugeData = _squad.monsters[m].gauge
 	if gauge != null and gauge.fill == GaugeData.Fill.BUTTS and gauge.hits_each > 0.0:
-		_squad._gauges.rise(m, 1.0 / gauge.hits_each)
+		_squad._gauges.rise(m, minf(_squad._fruits.wait(m), 1.0) / gauge.hits_each)
 
 
 # --- Il muro in persona --------------------------------------------------------

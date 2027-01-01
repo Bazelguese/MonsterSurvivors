@@ -8,7 +8,7 @@
 
 Un vento che continua a soffiare davanti al mostro. Chi prova a venire avanti quasi non si muove, e si fa un po’ male.
 
-In italiano: Vento contrario. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Vento contrario. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -101,7 +101,7 @@ Il suo pelo si carica passando in mezzo ai nemici: se non arrivano, non si caric
 
 No solo dal disegno
 
-Allo stadio 3 le ali diventano un mantello d’acciaio: perderebbe la mossa crescendo.
+Allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse: perderebbe la mossa crescendo.
 
 ### Effetto
 
@@ -157,7 +157,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un mulinello che tira dentro i nemici e li fa sbattere fra loro. Più ne prende, più si fanno male.
 
-In italiano: Mulinello. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Mulinello. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -305,7 +305,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Il mostro sfreccia in linea retta e ferisce chi attraversa. Se passa sul domatore, lo porta via con sé. Si usa anche in difesa.
 
-In italiano: Scia di vento. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Scia di vento. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -463,7 +463,7 @@ Se la linea passa sul domatore, il mostro lo porta via fino in fondo.
 
 Un vento caldo e soffocante. Ferisce pochissimo, ma chi lo respira resta confuso e se la prende con chi ha vicino.
 
-In italiano: Scirocco. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Scirocco. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -529,7 +529,7 @@ Allo stadio 2 gli gira attorno un vento color sabbia; allo stadio 3 è proprio c
 
 #### Cuculo
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 13 solo dal disegno
 
 È un impostore: far sbagliare gli altri è la sua specialità.
 
@@ -611,7 +611,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Una lama d’aria sottile che attraversa tutta la fila. Taglia due volte chi ha già addosso due stati diversi.
 
-In italiano: Lama di vento. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Lama di vento. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -684,7 +684,7 @@ Apre il collare di scatto, e il bordo taglia l’aria.
 
 #### Cuculo
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Ali lunghe, con le punte affilate.
 
@@ -759,7 +759,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 Una colonna d’aria piomba su un nemico solo e lo schiaccia. Se è confuso fa molto più male, ma la confusione finisce lì.
 
-In italiano: Raffica discendente. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Raffica discendente. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -832,7 +832,7 @@ Alza il collare, poi lo abbassa di colpo.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Ha la mano alzata e il vento attorno: le basta abbassarla.
 
@@ -907,7 +907,7 @@ Un colpo solo (incassa).
 
 Per qualche secondo, tanti aghi d’aria, uno dietro l’altro, sullo stesso nemico. Se cade, gli aghi passano al prossimo.
 
-In italiano: Tempesta di aghi. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Tempesta di aghi. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -1054,7 +1054,7 @@ Mille colpi (incassa).
 
 Una brezza che dà la carica a tutti: per qualche secondo la squadra corre e attacca più in fretta, domatore compreso. Si usa anche in difesa.
 
-In italiano: Secondo fiato. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Secondo fiato. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -1126,7 +1126,7 @@ Apre le nuvole e tutti ci corrono sotto. A lui serve: più corre fra i nemici, p
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, dopo 5 Deep Breath al massimo della calma solo dal disegno
 
 Medita: insegna a tutti a respirare.
 

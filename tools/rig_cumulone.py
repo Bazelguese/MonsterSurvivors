@@ -20,7 +20,7 @@ TIDY = True
 FLOATS = True
 CRUMBS = 6
 SKIN, SKIN_DARK = (92, 78, 80), (62, 52, 54)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 BONES = [
     ("body", None, (112, 192), (92, 164)),

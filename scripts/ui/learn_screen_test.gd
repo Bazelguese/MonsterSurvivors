@@ -503,4 +503,12 @@ func _check_longest_notes() -> void:
 					wrong.append("%s + %s (%s)" % [move.display_name, gem.display_name if gem != null else "-", "slim" if probe.slim else ("compact" if probe.compact else "normale")])
 	for probe: ChoiceRibbon in probes:
 		probe.free()
-	_check(moves >= 90 and wrong.is_empty(), "carattere, gemma e duello di %d mosse in %d fasce: tutto nel bordo, il carattere intero%s" % [moves, count, "" if wrong.is_empty() else " NO: " + ", ".join(wrong.slice(0, 6))])
+	_check(moves >= 90 and wrong.is_empty(), "carattere, gemma e duello di %d mosse in %d fasce: tutto nel bordo, il carattere intero%s" % [moves, count, "" if wrong.is_empty() else " NO: " + ", ".join(_once(wrong))])
+
+
+# Ogni mossa una volta sola, con la prima fascia in cui non ci sta.
+func _once(wrong: PackedStringArray) -> PackedStringArray:
+	var seen: Dictionary[String, String] = {}
+	for line: String in wrong:
+		seen.get_or_add(line.get_slice(" + ", 0), line)
+	return PackedStringArray(seen.values())

@@ -754,7 +754,12 @@ const FILM_EIGHT: Array[Array] = [
 	["squalo", "", ""], ["squalo", "doppianana*", ""], ["lombrico", "", ""], ["lombrico", "susinferno", ""],
 	["coniglio", "", ""], ["coniglio", "carambolata", ""], ["leone", "", ""], ["leone", "boomerancia", "next"],
 ]
-const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C, "otto": FILM_EIGHT}
+## I quattro del terzo gruppo (--set=quattro).
+const FILM_FOUR: Array[Array] = [
+	["agnello", "", ""], ["agnello", "doppianana*", ""], ["scorpione", "", ""], ["scorpione", "susinferno", ""],
+	["pipistrello", "", ""], ["pipistrello", "carambolata", ""], ["axolotl", "", ""], ["axolotl", "cocomerone", ""],
+]
+const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B, "f3c": FILM_F3C, "otto": FILM_EIGHT, "quattro": FILM_FOUR}
 
 
 func _film_tour() -> void:

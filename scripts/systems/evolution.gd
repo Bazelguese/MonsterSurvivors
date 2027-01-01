@@ -78,6 +78,32 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.CORRUPTED_HIGH: "Corrotti col sorriso largo",
 	StageData.Feat.SEEDS_SOWN: "Seminati",
 	StageData.Feat.FLOWERS_GROWN: "Denti di leone",
+	StageData.Feat.TWIN_HITS: "Due schizzi su due nemici",
+	StageData.Feat.GARDEN_WEAKENED: "Indeboliti coi ciuffi",
+	StageData.Feat.FRILL_SECONDS: "Secondi a collare aperto",
+	StageData.Feat.PRINTS_TAKEN: "Impronte prese",
+	StageData.Feat.ASH_LEFT: "Mucchietti di cenere",
+	StageData.Feat.PREY_FELLED: "Prede cadute",
+	StageData.Feat.FOOLED: "Nemici ingannati",
+	StageData.Feat.FOOLED_LOUD: "Ingannati con Big Mouth",
+	StageData.Feat.SHOALS_HIT: "Tuffi in un banco da 15",
+	StageData.Feat.QUILLS_PLANTED: "Aculei piantati",
+	StageData.Feat.PINCUSHIONS: "Nemici con 5 aculei",
+	StageData.Feat.DAZZLED_LIT: "Abbagliati con la luce accesa",
+	StageData.Feat.DAZZLED: "Nemici abbagliati",
+	StageData.Feat.BREATHLESS: "Volte senza fiato",
+	StageData.Feat.CHASE_KILLS: "Prede raggiunte",
+	StageData.Feat.GAUGE_FULL_SECONDS: "Secondi di calma piena",
+	StageData.Feat.TROPHIES_HELD: "Trofei",
+	StageData.Feat.COCOONS_SPUN: "Bozzoli coi fili",
+	StageData.Feat.WRAPPED: "Chiusi con All Wrapped Up",
+	StageData.Feat.RIVALS_BEATEN: "Incontri vinti",
+	StageData.Feat.BUBBLES_POPPED: "Bolle scoppiate",
+	StageData.Feat.BUBBLES_COLORED: "Bolle dei compagni scoppiate",
+	StageData.Feat.STONES_KICKED: "Sassi calciati",
+	StageData.Feat.LONG_KICK: "Calci da 6 nemici",
+	StageData.Feat.HEAD_BITES: "Morsi alla testa finta",
+	StageData.Feat.HEAD_ELITE_BITES: "Élite ingannati",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
@@ -266,7 +292,10 @@ func on_burned_nearby(count: int, monster: int) -> void:
 ## nome è quello dell'impresa.
 func on_deed_done(deed: StringName, count: int, monster: int) -> void:
 	if StageData.Feat.has(String(deed)):
-		_count_feat(monster, StageData.Feat[String(deed)], count)
+		var feat: StageData.Feat = StageData.Feat[String(deed)]
+		if feat == StageData.Feat.TROPHIES_HELD and monster >= 0 and monster < _progress.size():
+			count -= _progress[monster]  # quanti ne ha adesso, non quanti in più
+		_count_feat(monster, feat, count)
 
 
 ## Da collegare al segnale riddle_solved della squadra (sfinge).

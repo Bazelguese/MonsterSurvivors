@@ -30,6 +30,26 @@ const MONSTERS: Array[String] = [
 	"res://data/monsters/scorpione.tres",
 	"res://data/monsters/pipistrello.tres",
 	"res://data/monsters/axolotl.tres",
+	"res://data/monsters/cavalluccio.tres",
+	"res://data/monsters/cervo.tres",
+	"res://data/monsters/scoiattolo.tres",
+	"res://data/monsters/clamidosauro.tres",
+	"res://data/monsters/elefante.tres",
+	"res://data/monsters/pescepalla.tres",
+	"res://data/monsters/upupa.tres",
+	"res://data/monsters/formica.tres",
+	"res://data/monsters/cuculo.tres",
+	"res://data/monsters/martin.tres",
+	"res://data/monsters/istrice.tres",
+	"res://data/monsters/lucciola.tres",
+	"res://data/monsters/ghepardo.tres",
+	"res://data/monsters/rana.tres",
+	"res://data/monsters/gipeto.tres",
+	"res://data/monsters/bruco.tres",
+	"res://data/monsters/grillo.tres",
+	"res://data/monsters/canocchia.tres",
+	"res://data/monsters/casuario.tres",
+	"res://data/monsters/diavolo.tres",
 ]
 ## Vita, Difesa e Difesa magica delle schede di docs/MOSTRI.md, nello stesso ordine.
 const SHEET: Array[Vector3i] = [
@@ -38,6 +58,11 @@ const SHEET: Array[Vector3i] = [
 	Vector3i(3, 1, 3), Vector3i(3, 4, 2), Vector3i(3, 2, 2), Vector3i(3, 3, 3),
 	Vector3i(4, 4, 1), Vector3i(4, 2, 3), Vector3i(2, 2, 3), Vector3i(3, 2, 3),
 	Vector3i(4, 3, 2), Vector3i(4, 5, 1), Vector3i(2, 2, 2), Vector3i(5, 1, 3),
+	Vector3i(2, 3, 3), Vector3i(3, 2, 2), Vector3i(2, 1, 3), Vector3i(2, 2, 1),
+	Vector3i(5, 3, 2), Vector3i(4, 4, 3), Vector3i(2, 1, 4), Vector3i(4, 5, 3),
+	Vector3i(5, 2, 2), Vector3i(2, 1, 1), Vector3i(3, 4, 1), Vector3i(1, 1, 3),
+	Vector3i(3, 2, 2), Vector3i(3, 2, 3), Vector3i(3, 3, 2), Vector3i(2, 3, 2),
+	Vector3i(3, 3, 2), Vector3i(3, 3, 2), Vector3i(3, 2, 1), Vector3i(5, 4, 3),
 ]
 ## Le 16 mosse degli élite e se sono fisiche (DESIGN.md, "Vita dei mostri").
 const ELITE_MOVES: Dictionary = {

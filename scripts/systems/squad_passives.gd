@@ -71,6 +71,9 @@ var _late_told: PackedInt32Array = PackedInt32Array()
 var _mimicked: Dictionary[int, bool] = {}
 ## Una faccia sola: chi ha le mosse dell'elemento che comanda.
 var _faced: Dictionary[int, bool] = {}
+## Camaleonte: l'elemento della mossa appena lanciata in questa raffica, e di chi era.
+var _last_element: TypeData
+var _last_owner: int = -1
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
@@ -89,6 +92,12 @@ func _init(squad: Squad) -> void:
 func with(i: int, effect: Effect) -> PassiveData:
 	var passive: PassiveData = _live(i)
 	return passive if passive != null and passive.effect == effect else null
+
+
+## Lo stesso, ma dovunque sia il mostro: in riserva o mentre esce.
+func has(i: int, effect: Effect) -> bool:
+	var passive: PassiveData = _grown(i) if i >= 0 and i < _squad._passives.size() else null
+	return passive != null and passive.effect == effect
 
 
 ## Le passive accese adesso, per mostro.
@@ -173,15 +182,19 @@ func renews(m: int, move: TechniqueData) -> void:
 	if move.heal_per_missing <= 0.0 or with(m, Effect.LIKE_NEW) == null:
 		return
 	for mate: int in _squad.monsters.size():
-		if mate == m or _squad._is_out(mate):
-			continue
-		var slowest: int = -1
-		for slot: int in _squad._techniques.size():
-			if _squad._technique_owner[slot] == mate and _squad._cooldown_left[slot] > 0.0 and (slowest < 0 or _squad._cooldown_left[slot] > _squad._cooldown_left[slowest]):
-				slowest = slot
-		if slowest >= 0:
-			_squad._cooldown_left[slowest] = 0.0
+		if mate != m and not _squad._is_out(mate):
+			readies_longest(mate)
 	_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
+
+
+## La mossa di mate che aspetta da più tempo è subito pronta. Chi chiama poi dice le ricariche.
+func readies_longest(mate: int) -> void:
+	var slowest: int = -1
+	for slot: int in _squad._techniques.size():
+		if _squad._technique_owner[slot] == mate and _squad._cooldown_left[slot] > 0.0 and (slowest < 0 or _squad._cooldown_left[slot] > _squad._cooldown_left[slowest]):
+			slowest = slot
+	if slowest >= 0:
+		_squad._cooldown_left[slowest] = 0.0
 
 
 ## Il tempo di gioco passa.
@@ -379,6 +392,28 @@ func mimic(m: int, move: TechniqueData, a: Vector2, b: Vector2) -> void:
 		_mimicked[i] = true
 		_squad._techniques[slot].ally = move.ally
 		_squad._repeat_later(slot, _squad._techniques[slot], i, _squad._world_positions[i] if move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE else a, b)
+
+
+# --- Camaleonte ---------------------------------------------------------------
+
+## L'elemento che prende la mossa del mostro m se prima di lei before ne ha lanciata una (null = il suo).
+func borrowed(m: int, before: int, element: TypeData) -> TypeData:
+	return element if before >= 0 and before != m and with(m, Effect.CHAMELEON) != null else null
+
+
+func borrows_now(m: int) -> TypeData:
+	return borrowed(m, _last_owner, _last_element)
+
+
+## Il mostro m ha già lanciato in questa raffica?
+func has_shot(m: int) -> bool:
+	return _launchers.has(m) and not _is_over
+
+
+## La mossa di m, di questo elemento, è partita.
+func colored(m: int, element: TypeData) -> void:
+	_last_owner = m
+	_last_element = element
 
 
 # --- La terra che trema: Sente tremare ----------------------------------------
@@ -695,6 +730,9 @@ func open_burst() -> void:
 	_rebounded.clear()
 	_felt.clear()
 	_mimicked.clear()
+	_last_element = null
+	_last_owner = -1
+	_squad._antlers.open_burst()
 	_shots = 0
 	_seen.clear()
 	_is_over = false

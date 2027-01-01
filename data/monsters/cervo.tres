@@ -1,0 +1,242 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/cervo_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/cervo_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/cervo_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/moss_tuft.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/cervo.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/cervo.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/nature/thorn_volley.tres" id="move_thorn_volley"]
+[ext_resource type="Resource" path="res://data/moves/nature/fairy_ring.tres" id="move_fairy_ring"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="move_bramble_patch"]
+[ext_resource type="Resource" path="res://data/moves/body/stampede.tres" id="move_stampede"]
+[ext_resource type="Resource" path="res://data/moves/nature/taproot.tres" id="move_taproot"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="move_skybolt"]
+[ext_resource type="Resource" path="res://data/moves/lightning/static_pulse.tres" id="move_static_pulse"]
+[ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="move_puffball"]
+[ext_resource type="Resource" path="res://data/moves/lightning/thunderhead.tres" id="move_thunderhead"]
+[ext_resource type="Resource" path="res://data/moves/body/head_on.tres" id="move_head_on"]
+[ext_resource type="Resource" path="res://data/moves/body/hoist.tres" id="move_hoist"]
+[ext_resource type="Resource" path="res://data/moves/lightning/flash_step.tres" id="move_flash_step"]
+[ext_resource type="Resource" path="res://data/moves/lightning/ball_lightning.tres" id="move_ball_lightning"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="move_sproutlings"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/velvet_rub.tres" id="move_velvet_rub"]
+[ext_resource type="Resource" path="res://data/moves/signatures/shedding_bolt.tres" id="move_shedding_bolt"]
+[ext_resource type="Resource" path="res://data/passives/corna_in_regalo.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/capobanda.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/fischio_d_inizio.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_horns"]
+script = ExtResource("part")
+part = 8
+type = ExtResource("type_1")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_thorn_volley")
+planned_name = "Thorn Volley"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_fairy_ring")
+planned_name = "Fairy Ring"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_bramble_patch")
+planned_name = "Bramble Patch"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_stampede")
+planned_name = "Stampede"
+level = 5
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_taproot")
+planned_name = "Taproot"
+level = 7
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("row")
+move = ExtResource("move_skybolt")
+planned_name = "Skybolt"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("row")
+move = ExtResource("move_static_pulse")
+planned_name = "Static Pulse"
+level = 9
+stage = 2
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("row")
+move = ExtResource("move_puffball")
+planned_name = "Puffball"
+level = 10
+
+[sub_resource type="Resource" id="level_7"]
+script = ExtResource("row")
+move = ExtResource("move_thunderhead")
+planned_name = "Thunderhead"
+level = 12
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_head_on")
+planned_name = "Head-On"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_hoist")
+planned_name = "Hoist"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_flash_step")
+planned_name = "Flash Step"
+stage = 2
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_ball_lightning")
+planned_name = "Ball Lightning"
+goal = 35
+goal_count = 10
+goal_text = "Shedding Bolt con almeno 5 punte"
+stage = 2
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("row")
+move = ExtResource("move_sproutlings")
+planned_name = "Sproutlings"
+goal = 27
+goal_count = 150
+goal_text = "nemici indeboliti"
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Corna"
+unit = "punta"
+shown_as = 1
+fill = 3
+maximums = PackedInt32Array(3, 5, 8)
+seconds_each = 6.0
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_velvet_rub")
+planned_name = "Velvet Rub"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Muschietto"
+face_rect = Rect2(28, 24, 128, 124)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/cervo_1.tres"
+saddle_point = Vector2(0.62, 0.55)
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws")])
+
+[sub_resource type="Resource" id="signature_2_1"]
+script = ExtResource("row")
+move = ExtResource("move_shedding_bolt")
+planned_name = "Shedding Bolt"
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Cervolto"
+face_rect = Rect2(20, 10, 118, 124)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.3
+rig = "res://data/rig/cervo_2.tres"
+saddle_point = Vector2(0.6, 0.48)
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_2_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_horns")])
+evolution = 2
+evolution_feat = 9
+evolution_count = 5
+fallback_level = 6
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Ramofolgore"
+face_rect = Rect2(20, 8, 126, 130)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.8
+rig = "res://data/rig/cervo_3.tres"
+saddle_point = Vector2(0.62, 0.5)
+behavior = 2
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_horns")])
+evolution = 2
+evolution_feat = 11
+evolution_count = 300
+feat_technique = ExtResource("move_shedding_bolt")
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Muschietto"
+role = "Le sue corna crescono da sole. Più aspetti, più il fulmine salta"
+pitch = "mette punte sulle corna col tempo; poi le fa cadere, e diventano un fulmine che attraversa l'orda."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+second_from_stage = 1
+zone = 2
+behavior = 2
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.5
+move_speed = 9.0
+base_attack_kind = 0
+base_damage = 5.0
+base_attack_interval = 1.3
+power = 4
+attack_speed = 3
+cooldown = 2
+area = 4
+reach = 3
+movement = 4
+life = 3
+defense = 2
+magic_defense = 2
+growth_main_a = 0
+growth_main_b = 3
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("level_7")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1"), SubResource("goal_2")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

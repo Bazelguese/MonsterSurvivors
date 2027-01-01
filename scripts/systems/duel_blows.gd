@@ -87,6 +87,9 @@ func in_sight(coming: bool = false) -> PackedInt32Array:
 	var flown: int = out.find(duel._passives.in_flight() + 1)
 	if flown > 0:
 		out.remove_at(flown)
+	for i: int in duel._setup.fighters.size():
+		if (duel._wiles.shuns(i) or duel._bouts.shuns(i)) and out.has(i + 1) and out.size() > 1:
+			out.remove_at(out.find(i + 1))
 	if duel._reactions.hides_tamer(coming) and out.size() > 1:
 		out.remove_at(0)
 	return out
@@ -104,6 +107,16 @@ func share() -> float:
 ## Vero se l'intervento protegge anche chi non è il bersaglio.
 func shields_all() -> bool:
 	return spread == Spread.ALL
+
+
+## Chi il boss ha attaccato (-1 = il domatore), che i colpi siano arrivati o no.
+func attacked() -> PackedInt32Array:
+	if spread in [Spread.ONE, Spread.HIDDEN]:
+		return PackedInt32Array([duel._target])
+	var out: PackedInt32Array = PackedInt32Array()
+	for who: int in standing() if spread == Spread.ALL else drawn:
+		out.append(who - 1)
+	return out
 
 
 ## Vero se la riduzione dell'intervento vale per il colpo su who. taker = chi li prende al posto del

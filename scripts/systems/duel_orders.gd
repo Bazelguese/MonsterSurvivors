@@ -328,7 +328,9 @@ func give(order: DuelOrderData, target: int) -> void:
 		Kind.RESCUE:
 			duel.rescue_fighter(target - 1)
 		Kind.SWAP:
-			duel.swap_fighter(target - 1)
+			duel.swap_fighter(target - 1, true)
+			if duel._quartet.swaps_free():
+				duel.gift_action()
 		_:
 			active_element = last_element if order.kind == Kind.SAME_ELEMENT else null
 			_set_active(order)
@@ -368,7 +370,9 @@ func changes_element(data: DuelMoveData) -> bool:
 
 ## L'elemento con cui la mossa colpisce adesso.
 func element_of(move: TechniqueData, data: DuelMoveData) -> TypeData:
-	return active_element if changes_element(data) else move.type
+	if changes_element(data):
+		return active_element
+	return move.type if move.souvenirs.is_empty() else duel._quartet.souvenir(move)
 
 
 ## Vero se la mossa la paga l'ordine: niente Focus.

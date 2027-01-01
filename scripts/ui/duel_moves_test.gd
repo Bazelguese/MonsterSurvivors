@@ -747,6 +747,18 @@ const TABLE: Dictionary = {
 	"signatures/ballast_drop": [M, CLOSE, 22], "signatures/lodestone": [M, PREP, 0],
 	"signatures/talon_drop": [M, CLOSE, 24], "signatures/grim_visage": [P, PREP, 0],
 	"signatures/spare_gill": [L, PREP, 9], "signatures/gill_tide": [P, PREP, 0],
+	"signatures/snout_shot": [L, CLOSE, 12], "signatures/drifting_garden": [M, PREP, 0], "signatures/velvet_rub": [L, PREP, 0], "signatures/shedding_bolt": [P, CLOSE, 24],
+	"signatures/hair_trigger": [L, CLOSE, 12], "signatures/updraft_glide": [M, PREP, 0], "signatures/frill_fright": [M, PREP, 0], "signatures/corona_dash": [P, PREP, 0],
+	"body/hoist": [P, PREP, 0],
+	"signatures/clay_cast": [L, PREP, 0], "signatures/memory_lane": [P, CLOSE, 11], "signatures/puff_up": [M, PREP, 0], "signatures/hot_air": [M, CLOSE, 8],
+	"signatures/rekindle": [M, CLOSE, 8], "signatures/full_bloom": [P, PREP, 0], "signatures/follow_the_leader": [M, PREP, 0], "signatures/crunch_time": [P, CLOSE, 30],
+	"body/pinpoint": [L, PUSH, 15],
+	"signatures/big_mouth": [M, PREP, 0], "signatures/empty_nest": [P, CLOSE, 9], "signatures/deep_dive": [M, CLOSE, 17], "signatures/hall_of_mirrors": [P, PREP, 0],
+	"signatures/pins_and_needles": [L, PREP, 5], "signatures/bolt_from_the_blue": [P, CLOSE, 9], "signatures/spotlight": [L, PREP, 0], "signatures/lights_out": [M, CLOSE, 18],
+	"signatures/hot_pursuit": [M, PREP, 30], "signatures/burnout": [M, CLOSE, 8], "signatures/deep_breath": [M, PREP, 0], "signatures/eye_of_the_storm": [P, CLOSE, 18],
+	"signatures/bone_to_pick": [M, CLOSE, 24], "signatures/bare_bones": [P, PREP, 0], "signatures/all_wrapped_up": [L, PREP, 0], "signatures/cutting_edge": [P, CLOSE, 8],
+	"signatures/ringside": [M, PREP, 0], "signatures/face_the_music": [P, CLOSE, 14], "signatures/punch_drunk": [L, PREP, 13], "signatures/burst_your_bubble": [P, CLOSE, 8],
+	"signatures/break_new_ground": [M, PREP, 0], "signatures/no_stone_unturned": [P, CLOSE, 9], "signatures/thorn_in_the_side": [L, PREP, 0], "signatures/heads_or_tails": [P, CLOSE, 36],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -762,7 +774,17 @@ const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix
 	"peekaboo": "coniglio", "last_laugh": "coniglio", "make_a_wish": "leone", "lions_tooth": "leone",
 	"hothead": "agnello", "hardheaded": "agnello", "head_on": "agnello",
 	"ballast_drop": "scorpione", "lodestone": "scorpione",
-	"talon_drop": "pipistrello", "grim_visage": "pipistrello", "spare_gill": "axolotl", "gill_tide": "axolotl"}
+	"talon_drop": "pipistrello", "grim_visage": "pipistrello", "spare_gill": "axolotl", "gill_tide": "axolotl",
+	"snout_shot": "cavalluccio", "drifting_garden": "cavalluccio", "velvet_rub": "cervo", "shedding_bolt": "cervo",
+	"hair_trigger": "scoiattolo", "updraft_glide": "scoiattolo", "frill_fright": "clamidosauro", "corona_dash": "clamidosauro",
+	"clay_cast": "elefante", "memory_lane": "elefante", "puff_up": "pescepalla", "hot_air": "pescepalla",
+	"rekindle": "upupa", "full_bloom": "upupa", "follow_the_leader": "formica", "crunch_time": "formica",
+	"big_mouth": "cuculo", "empty_nest": "cuculo", "deep_dive": "martin", "hall_of_mirrors": "martin",
+	"pins_and_needles": "istrice", "bolt_from_the_blue": "istrice", "spotlight": "lucciola", "lights_out": "lucciola",
+	"hot_pursuit": "ghepardo", "burnout": "ghepardo", "deep_breath": "rana", "eye_of_the_storm": "rana",
+	"bone_to_pick": "gipeto", "bare_bones": "gipeto", "all_wrapped_up": "bruco", "cutting_edge": "bruco",
+	"ringside": "grillo", "face_the_music": "grillo", "punch_drunk": "canocchia", "burst_your_bubble": "canocchia",
+	"break_new_ground": "casuario", "no_stone_unturned": "casuario", "thorn_in_the_side": "diavolo", "heads_or_tails": "diavolo"}
 
 
 func _user_of(path: String) -> String:
@@ -783,13 +805,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 143, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 185, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 143, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 185, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -804,7 +826,7 @@ func _check_table() -> void:
 			_states().apply(S.BURN)
 		elif path == "signatures/doomlight":
 			_duel._moves.lines.gain(0, 2)
-		elif path in ["signatures/coil_shot", "signatures/buried_bolt", "signatures/make_a_wish"]:
+		elif path in ["signatures/full_bloom", "signatures/coil_shot", "signatures/buried_bolt", "signatures/make_a_wish"]:
 			_duel._moves.lines.gain(0, 1)
 		elif path == "signatures/lions_tooth":
 			_duel._moves._set_flowers(1)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "trofei"
+one_name = "trofeo"
+starts_with = 3
+gain_boss_down = 1
+moves = Array[ExtResource("2")]([])
+move_gains = PackedInt32Array()

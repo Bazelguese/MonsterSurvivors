@@ -8,6 +8,8 @@ extends Resource
 @export var display_name: String = ""
 ## Lo stesso per una tacca sola, se cambia ("anello" per "anelli").
 @export var one_name: String = ""
+## Quello che si legge su una mossa che le spende, quando non ce n'è nessuna (vuoto = "senza ...").
+@export var none_text: String = ""
 @export var maximum: int = 5
 ## Dallo stadio in cui la linea ce l'ha.
 @export_range(1, 3) var from_stage: int = 1
@@ -39,8 +41,45 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
+## Lo stesso per il suo attacco base (formica).
+@export var gain_mate_bases: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
 @export var gain_defending: int = 0
+## A ogni azione che fa nel suo giro, tranne quelle che le spendono (scoiattolo).
+@export var gain_acting: int = 0
+## Quando il boss lo ferisce (clamidosauro).
+@export var gain_struck: int = 0
+## Le perde tutte alla fine di questo suo giro dopo quello in cui le ha prese (0 = le tiene; il
+## collare del clamidosauro).
+@export var shuts_after: int = 0
+## A ogni mossa di un compagno con un elemento, che colpisca o no (elefante).
+@export var gain_mate_moves: int = 0
+## A ogni attacco del boss che ferisce qualcuno, domatore compreso (pesce palla).
+@export var gain_anyone_struck: int = 0
+## A ogni mossa di squad_element della squadra, sua compresa (upupa).
+@export var squad_element: TypeData
+@export var gain_element_moves: int = 0
+## A ogni attacco del boss su qualcun altro (cuculo).
+@export var gain_others_attacked: int = 0
+## A ogni inizio di giro, dal secondo, passa da piena a vuota e al contrario (la luce della lucciola).
+@export var flips: bool = false
+## Per una cosa che c'è o non c'è: come si legge quando c'è ("accesa").
+@export var full_text: String = ""
+## Con quante si entra nel duello di prova, se non sono né zero né tutte (rana, gipeto). Dalla partita
+## arrivano quelle vere.
+@export var starts_with: int = 0
+## All'inizio di ogni giro, dal secondo, se nel giro prima le sue mosse non ne hanno spese (ghepardo).
+@export var gain_unspent: int = 0
+## Dopo ogni turno del boss in cui il domatore non è stato ferito (rana). Se è stato ferito si dimezzano, a
+## ogni attacco che lo ferisce, con halves_tamer_struck.
+@export var gain_tamer_safe: int = 0
+@export var halves_tamer_struck: bool = false
+## Ogni volta che il boss va a terra (gipeto).
+@export var gain_boss_down: int = 0
+## A ogni attacco del boss che va su di lui, se alla fine è ancora in piedi (grillo). Con lost_down, se va a
+## terra le perde tutte.
+@export var gain_attacked: int = 0
+@export var lost_down: bool = false
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
@@ -53,8 +92,17 @@ extends Resource
 ## Danno in più dell'attacco base per tacca: le spende tutte, a meno di base_keeps.
 @export var base_damage_per_notch: float = 0.0
 @export var base_keeps: bool = false
+## Finché ne ha, non interviene in difesa (clamidosauro).
+@export var holds_help: bool = false
 ## Danno per tacca all'inizio di ogni turno del boss.
 @export var tick_damage: float = 0.0
+## Le tacche sono bolle attaccate al boss (canocchia): all'inizio di ogni suo turno la più vecchia scoppia e
+## fa questo danno, con l'elemento che ha. Restano anche se chi le ha messe esce o va a terra.
+@export var pop_damage: float = 0.0
+## La testa finta (diavolo spinoso): il primo attacco normale di ogni turno del boss, su chiunque vada, fa
+## head_cut in meno e costa head_cost tacche. Se ne ha meno non scatta.
+@export var head_cut: float = 0.0
+@export var head_cost: int = 0
 ## Da queste tacche in su, dopo una mossa fa un attacco base gratis (0 = mai).
 @export var free_attack_from: int = 0
 ## A tacche piene si svuota e dà questo Focus (0 = non si svuota).
@@ -92,7 +140,14 @@ extends Resource
 
 ## "3 calore", "1 anello", "3 anelli".
 func counted(number: int) -> String:
+	if not full_text.is_empty():
+		return shown_name(number)
 	return "%d %s" % [number, one_name if number == 1 and not one_name.is_empty() else display_name]
+
+
+## Come si chiama sullo schermo con number tacche: "luce accesa" per una cosa che c'è o non c'è.
+func shown_name(number: int) -> String:
+	return "%s %s" % [display_name, full_text if number > 0 else none_text] if not full_text.is_empty() else display_name
 
 
 ## Quanto cambia le tacche questa mossa. Quelle dell'elenco hanno il loro numero.

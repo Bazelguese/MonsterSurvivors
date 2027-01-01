@@ -35,7 +35,7 @@ BONES = [
     ("lid_faint", "head", (102, 71), (102, 93)),      # l'occhio da svenuto: si vede solo quando e' a terra
     ("lid_sole", "body", (142, 216), (142, 246)),      # la pancia del sasso: da seduto non si vede
 ]
-ROLES = {**rig_moves.ROLES, "hit": "schianta"}
+ROLES = {**rig_moves.ROLES, "hit": "schianta", "prowl": "incede"}      # incede: da selvatico, la prima creatura che si incontra
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1)]
 LOOSE = [("quill_top", 0.22, 230.0, 15.0), ("quill_back", 0.3, 180.0, 13.0), ("fringe", 0.35, 200.0, 13.0)]
 
@@ -166,7 +166,7 @@ def clips():
     # Seduto: il perno e' il sedere, e quando rotola gira attorno al mezzo della palla.
     r = Four(BONES, down=6.0, middle=(142.0, 138.0), hip=(172.0, 236.0), shoulder=(100.0, 242.0))
     made = rig_mole_stone.clips(r)
-    made.update(fermo=idle(), cammina=crutches(0.95, 34.0, 9.0), corre=crutches(0.5, 40.0, 15.0), schianta=slam(), galoppa=crutches(0.3, 50.0, 26.0, 0.18))
+    made.update(fermo=idle(), cammina=crutches(0.95, 34.0, 9.0), corre=crutches(0.5, 40.0, 15.0), schianta=slam(), incede=crutches(0.36, 48.0, 21.0, 0.54), galoppa=crutches(0.3, 50.0, 26.0, 0.18))
     for clip in made.values():
         turn = np.asarray(clip["tracks"]["body.giro"], float)
         lifted, upside = np.clip((-turn - 3.0) / 10.0, 0, 1), np.clip((np.abs((turn + 180.0) % 360.0 - 180.0) - 16.0) / 24.0, 0, 1)

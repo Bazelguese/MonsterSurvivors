@@ -70,6 +70,17 @@ def stride(made, **how):
     return made
 
 
+def quicken(made, title, seconds):
+    """Lo stesso movimento, ma in meno tempo: per un passo che deve reggere la corsa del domatore."""
+    clip, many = made[title], int(round(seconds * RATE)) + 1
+    for name, values in clip["tracks"].items():
+        v = np.asarray(values, float)
+        if v.ndim and len(v) > 1:
+            clip["tracks"][name] = np.interp(np.linspace(0, len(v) - 1, many), np.arange(len(v)), v)
+    clip["seconds"] = seconds
+    return made
+
+
 def lay_down(made, gap, falls=(0.6, 0.86), rises=(0.03, 0.2)):
     """Chi, svenuto, resta sospeso di gap pixel si posa: scende mentre cade e risale rialzandosi, senza cambiare posa. Quanto
     manca lo dice il controllo "alla fine poggia a terra" della vetrina. falls e rises = fra quali parti del movimento."""

@@ -96,4 +96,4 @@ def clips(r, coat):
     # Sussulta: non si muove quasi, ma gli aculei scattano fuori tutti in un colpo, e un occhio si stringe.
     do("sussulta", x=".06:-6 .2:-3 .45:0", y=".06:-4 .2:0", roll=".06:7 .18:-2 .34:0", puff=".04:-.05 .09:.1 .3:.06 .5:0", **coat.raised(".03:0 .07:1.3 .3:.9 .5:0"), **coat.grown(".03:0 .07:.42 .16:.25 .32:.2 .5:0"), tail=".07:-18 .2:8 .4:0", up=".07:12 .22:0", low=".07:-12 .22:0", fin=".07:-28 .3:-14 .5:0", finfar=".07:22 .3:10 .5:0", brow=".06:12 .34:10 .55:0", lid=".05:.7 .1:.7 .18:.3 .36:.3 .46:0", **both("mouth", ".06:-.2 .36:-.16 .52:0"), **smoke(".07:.8 .2:.3 .5:0", ".07:12 .2:-8 .4:0"))
     afloat(made, 15.0, spine=[("tail1", 2.5, 0.12), ("tail2", 3.5, 0.24)], waves={"fermo": (2, 0.6), "stanco": (1, 0.5), "teme": (1, 0.0), "": (1, 0.0)}, bob=0.0)
-    return stride(made, cammina=60.0, corre=160.0, galoppa=280.0)
+    return stride(made, cammina=60.0, corre=160.0, galoppa=335.0)

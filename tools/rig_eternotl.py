@@ -6,10 +6,12 @@ from PIL import Image, ImageChops, ImageDraw
 
 import rig_swim
 from rig_core import FINE, Part, dust, ellipse, smooth_shape, step, wipe
-from rig_moves import ROLES
+import rig_moves
 from rig_float import off_ground
 from rig_swim import Swimmer
 
+# Da elite: come avanza (prowl).
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 NAME = "axolotl_3"
 PICTURE = "axolotl_3"
 BLOCK = 2.0

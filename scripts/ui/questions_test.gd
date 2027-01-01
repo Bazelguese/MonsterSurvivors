@@ -146,12 +146,12 @@ func _loving_round() -> void:
 			_check("l'ultima domanda parla di chi ama", _state.text.contains("chi ami"), _state.text)
 			await _seconds(3.0)
 			_check("accanto a lui, solo nel riflesso, c'è chi ama", _is_in_mirror(_questions.view().stage()._lost) and _questions.view().stage()._tamer.painted(&"red_eyes") == 0.0)
-		# Metto in mezzo, senza nessuno, da qualcuno: Gocciolo tre volte.
+		# Metto in mezzo, senza nessuno, da qualcuno: Gocciolo e Lombrillo tre volte.
 		await _answer([0, 0, 1, 2][k])
 		await _until_asking()
 	_check("le altre domande ci stanno e niente si copre", fits)
 	_check("ogni domanda ha la sua musica, una sola alla volta", beds == [1, 1, 1, 1] and _count_heard(_own.lost) == 1, str(beds))
-	_check("escono tre mostri, e il primo è quello con più punti", _state.kind == QuestionsState.Kind.MONSTERS and _state.count() == 3 and _state.monsters[0].name_at(0) == "Gocciolo", str(_state.monsters.map(func(one: MonsterData) -> String: return one.name_at(0))))
+	_check("escono tre mostri, e il primo è quello con più punti", _state.kind == QuestionsState.Kind.MONSTERS and _state.count() == 3 and _state.monsters[0].name_at(0) in ["Gocciolo", "Lombrillo"], str(_state.monsters.map(func(one: MonsterData) -> String: return one.name_at(0))))
 	_check_fits("i mostri")
 	_check_take("chi ama")
 	await _check_monsters()

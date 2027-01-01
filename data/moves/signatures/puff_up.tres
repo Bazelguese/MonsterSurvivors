@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/puff_up.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/opener.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/puff_up.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 34
+trains = 7
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Puff Up"
+type = ExtResource("2")
+move_kind = 1
+damage_class = 1
+shape = 3
+radius = 3.0
+damage = 3.0
+cooldown = 10.0
+knockback_distance = 3.0
+swell_seconds = 6.0
+effect = 5
+duel = ExtResource("duel_version")
+character = ExtResource("character")

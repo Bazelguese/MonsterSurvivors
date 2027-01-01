@@ -3837,7 +3837,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 ## Snout Shot
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un getto stretto e veloce trapassa tutta la fila dove punti tu. Nello stesso momento ne parte un altro verso il bersaglio del secondo occhio. Chi viene preso rallenta.
 
@@ -3939,7 +3939,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Drifting Garden
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Fa crescere due ciuffi di alghe: uno dove punti tu, uno dove guarda l’altro occhio. I nemici che ci passano fanno meno male. Nessun danno. Si usa anche in difesa.
 
@@ -4047,7 +4047,7 @@ Le alghe non nascondono nessuno: indeboliscono chi ci passa, e basta.
 
 ## Velvet Rub
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cervo si sfrega le corna, e una nuvola di spore di muschio esce tutto attorno. Chi la respira fa meno male. E alle corna spuntano subito due punte. Nessun danno. Si usa anche in difesa.
 
@@ -4152,7 +4152,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Shedding Bolt
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le corna cadono e diventano un fulmine, che salta da un nemico all’altro: un salto per ogni punta. Chi viene preso resta carico. Poi le corna ricominciano da zero.
 
@@ -4254,7 +4254,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 ## Hair Trigger
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo scoiattolo ha il pelo pieno di scosse. Basta un tocco, e si scarica tutto in una volta sui nemici attorno. Più era carico, più ne prende. Chi viene preso resta carico. Si usa anche in difesa.
 
@@ -4359,7 +4359,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Updraft Glide
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Apre la membrana di nuvola e plana lungo una linea, basso sopra i nemici. Chi sta sotto resta confuso. E il pelo si carica a ogni nemico che sorvola. Nessun danno.
 
@@ -4460,7 +4460,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Frill Fright
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Apre il collare di colpo, e sembra il triplo più grande. Chi è davanti viene spinto indietro e scappa terrorizzato. Il collare resta aperto per un po’. Nessun danno. Si usa anche in difesa.
 
@@ -4565,7 +4565,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Corona Dash
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Corre in cerchio attorno al domatore col collare in fiamme, e lascia un anello di fuoco. I nemici che lo attraversano si bruciano. L’anello segue il domatore.
 
@@ -5089,7 +5089,7 @@ Rimette in piedi un mostro caduto. Le regole sono in Rialzare un mostro a terra.
 
 ## Clay Cast
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’elefante lancia una manata d’argilla fresca su un gruppo. L’argilla ha ancora addosso l’ultima impronta: i nemici prendono lo stato della mossa che un compagno ha appena usato. Nessun danno. Si usa anche in difesa.
 
@@ -5129,7 +5129,7 @@ Cosa non fa: non copia la mossa: ne passa solo lo stato.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quale stato lascia | quello dell’elemento dell’ultima mossa di un compagno: se ha usato il Fuoco, i nemici bruciano; se ha usato l’Acqua, rallentano | Lo stesso mostro serve a squadre diverse: dipende da chi gli metti accanto. |
 | Prima di lanciarla | si vede il colore dell’impronta, e lo stato che lascerebbe | Se no dovresti ricordartelo tu. |
@@ -5195,7 +5195,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Memory Lane
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’acqua ricorda dove siete passati. In ogni punto dove un compagno ha appena colpito, l’acqua sgorga e colpisce di nuovo. Chi viene preso rallenta. Poi le impronte si cancellano.
 
@@ -5235,7 +5235,7 @@ Cosa non fa: non rifà le mosse: è sempre acqua, qualunque cosa ci fosse prima.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Dove colpisce | in ogni punto dove un compagno ha colpito, finché l’impronta è fresca | Premia chi mette l’elefante per ultimo nella raffica. |
 | Quanto è grande | come la mossa che ha lasciato l’impronta, ma più debole | Una mossa enorme lascia un ricordo enorme. |
@@ -5297,7 +5297,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Puff Up
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il pesce palla beve tutto d’un fiato e diventa enorme. Chi gli sta attorno viene spinto via e rallenta. Per qualche secondo resta gonfio, e chi lo tocca si punge. Si usa anche in difesa.
 
@@ -5337,7 +5337,7 @@ Cosa non fa: non ferisce quasi: fa spazio.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quanto si gonfia | fino al massimo, da qualunque punto parta | Così il pesce serve anche quando la partita va bene e non ha paura di niente. |
 | La spinta | più era sgonfio, più è forte: conta quanto cresce | Se è già gonfio non spinge quasi niente. Quindi usala da piccolo. |
@@ -5406,7 +5406,7 @@ Si gonfia da solo quando il domatore è in pericolo: è il mostro che ti salva q
 
 ## Hot Air
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lascia andare tutta l’aria e schizza via come un palloncino slegato, con gli aculei in fiamme. Rimbalza da un nemico all’altro. Più era gonfio, più rimbalza. Chi viene preso si brucia.
 
@@ -5446,7 +5446,7 @@ Cosa non fa: non puoi guidarlo dopo che è partito.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Dove va | tu scegli da che parte parte; poi rimbalza sul nemico più vicino che non ha ancora preso | È un palloncino: la direzione la dai tu, il resto no. Ma non si perde mai nel vuoto. |
 | Quanti rimbalzi | pochi se è sgonfio, tantissimi se è una palla | Come le altre firme che spendono la meccanica. |
@@ -5508,7 +5508,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Rekindle
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’upupa apre la cresta di scatto, e tutti i mucchietti di cenere a terra tornano a bruciare insieme. Chi è vicino si ferisce e prende fuoco. Poi la cenere sparisce.
 
@@ -5548,7 +5548,7 @@ Cosa non fa: non accende niente dove non c’è cenere.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Dove colpisce | ovunque ci sia cenere, anche lontanissimo da lei | La cenere resta dove sono caduti i nemici: di solito, proprio dove ne arrivano altri. |
 | Quanta cenere può esserci | un massimo che cresce con lo stadio; dopo qualche secondo il vento se la porta via | Se no a fine partita sarebbe dappertutto. |
@@ -5610,7 +5610,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 ## Full Bloom
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La cresta sboccia, e da ogni mucchietto di cenere spunta un fiore. Chi dei tuoi ci passa sopra lo coglie e recupera vita. I nemici vicini ai fiori si indeboliscono. Nessun danno. Si usa anche in difesa.
 
@@ -5650,7 +5650,7 @@ Cosa non fa: non cura da lontano: i fiori vanno raccolti.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Come cura | devi passarci sopra: ogni fiore si coglie una volta sola | Ti fa muovere per il campo, invece di aspettare fermo. |
 | Chi può cogliere | il domatore e i mostri feriti; i mostri ci vanno da soli se sono vicini | I mostri li feriscono gli élite: dopo uno scontro serve anche a loro. |
@@ -5716,7 +5716,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Follow the Leader
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La formica segna un nemico col suo odore: adesso è la preda. Per qualche secondo tutti i mostri lasciano il loro posto, gli corrono addosso e attaccano più in fretta. Nessun danno da parte sua.
 
@@ -5756,7 +5756,7 @@ Cosa non fa: non fa lanciare mosse: velocizza solo gli attacchi base.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Chi è la preda | il nemico che indichi: anche un élite | Serve soprattutto per quelli grossi. |
 | Il loro posto | i mostri lo lasciano, tutti insieme, e poi tornano | È il prezzo: per qualche secondo il domatore è da solo. |
@@ -5822,7 +5822,7 @@ Corrono tutti, anche chi di solito protegge il domatore: per qualche secondo lui
 
 ## Crunch Time
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le mandibole di pietra si chiudono sulla preda. Più l’hanno colpita i compagni, più la stretta è forte. Prende un nemico solo, ma gli fa malissimo. Si usa anche in difesa.
 
@@ -5862,7 +5862,7 @@ Cosa non fa: non lascia stati e non prende nessun altro.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quanto è forte | cresce con i colpi dei compagni sulla preda, fino a un massimo | Il merito è della squadra: lei dà solo l’ultimo morso. |
 | Se la preda cade | la formica sceglie subito un’altra preda lì vicino, che parte già con un po’ di odore | Il gioco non si ferma. |
@@ -5928,7 +5928,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Big Mouth
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cuculo spalanca la bocca e grida che ha fame. Tutti i nemici attorno lo prendono per il loro pulcino: smettono di attaccare e corrono a imboccarlo. Restano lì qualche secondo, e intanto si corrompono. Nessun danno. Si usa anche in difesa.
 
@@ -5968,7 +5968,7 @@ Cosa non fa: non attira chi è lontano: ci casca solo chi è già vicino.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Cosa fanno gli ingannati | stanno fermi attorno a lui, girati verso la sua bocca | Per qualche secondo il domatore non esiste più. |
 | Se li colpisci | continuano a imboccarlo: non se ne accorgono | Sono in fila, fermi: il momento giusto per una mossa ad area. |
@@ -6038,7 +6038,7 @@ Ci cascano anche gli élite, ma per meno tempo dei nemici normali.
 
 ## Empty Nest
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il cuculo apre le ali da rapace e butta fuori dal nido tutti quelli che ha ingannato. Volano via nella direzione che scegli, e feriscono chi incontrano.
 
@@ -6078,7 +6078,7 @@ Cosa non fa: non fa niente a chi non è stato ingannato e non è sulla strada.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Chi vola | solo gli ingannati: gli altri restano dove sono | Il lavoro lo fa l’inganno, prima. Questa è la fine dello scherzo. |
 | Dove | a ventaglio, dalla parte che indichi | Puoi buttarli addosso a un altro gruppo. |
@@ -6140,7 +6140,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Deep Dive
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il martin pescatore si tuffa di becco nel punto dove i nemici sono più fitti. Più sono stretti, più fa male. Poi riemerge e torna al suo posto.
 
@@ -6180,7 +6180,7 @@ Cosa non fa: non scegli tu il punto: va dove sono di più.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Dove si tuffa | nel banco: lo trova da solo, anche lontano | È l’occhio del pescatore. Tu guardi il cerchio e scegli quando. |
 | Quanto è forte | cresce con quanti nemici ci sono nel banco, e il danno è pieno per tutti | Premia chi li raduna prima, invece di sparpagliarli. |
@@ -6246,9 +6246,9 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Hall of Mirrors
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
-Il martin pescatore scuote il mantello e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa.
+Il martin pescatore scuote l’ala e pianta le sue piume a specchio attorno al banco. Finché restano in piedi, ogni mossa che colpisce lì dentro rimbalza e colpisce una seconda volta, più debole. Ai nemici presi in mezzo si rompe l’armatura. Si usa anche in difesa.
 
 In italiano: Stanza degli specchi. È una Mossa firma: ce l’ha solo il martin pescatore, dallo stadio 3. È un Campo e un Disturbo insieme, quindi è mista: lascia a terra qualcosa che poi lavora da solo e lascia uno stato che continua a lavorare.
 
@@ -6286,7 +6286,7 @@ Cosa non fa: non ferma e non ferisce nessuno, se i compagni non colpiscono lì.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Cosa rimbalza | ogni mossa dei compagni che colpisce dentro il cerchio; gli attacchi base no | Se no nel cerchio non si capirebbe più niente. |
 | Quante volte | una sola, e più debole | Due colpi al posto di uno sono già tanti. |
@@ -6352,7 +6352,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Pins and Needles
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’istrice si scuote forte, e gli aculei partono da ogni lato. Ne restano piantati due in ogni nemico vicino, e la sua armatura si rompe. Gli aculei non cadono più. Si usa anche in difesa.
 
@@ -6392,7 +6392,7 @@ Cosa non fa: non spinge via e non ferma nessuno.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quanti aculei può avere un nemico | fino a cinque; un élite fino a dieci | Un élite resta in campo a lungo: diventa un puntaspilli. |
 | Cosa fanno gli aculei | chi ne ha addosso punge i nemici che gli stanno attaccati | Nell’orda sono sempre stretti: si fanno male da soli. |
@@ -6458,7 +6458,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bolt from the Blue
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’istrice piega in avanti la cresta e chiama il fulmine. Una saetta enorme cade sul nemico che ha più aculei addosso, poi salta su tutti gli altri che ne hanno almeno uno, ovunque siano. Chi viene preso resta carico.
 
@@ -6498,7 +6498,7 @@ Cosa non fa: non tocca chi non ha aculei, nemmeno se è lì accanto.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Dove cade | sul nemico con più aculei: di solito è un élite | Non sbaglia mai, e non devi mirare. |
 | Quanto è forte | il danno cresce con gli aculei che ha ciascuno | Premia chi aspetta di averne piantati tanti. |
@@ -6560,7 +6560,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Spotlight
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La lucciola punta la sua luce su un gruppo di nemici. Restano abbagliati: per qualche secondo non vedono più il domatore e vagano a caso, carichi. Se la lanci mentre è accesa, il cerchio di luce è molto più grande. Nessun danno. Si usa anche in difesa.
 
@@ -6600,7 +6600,7 @@ Cosa non fa: non li ferma: camminano, ma non sanno dove.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Se è accesa | il cerchio è molto più grande | Premia chi la guarda prima di premere. |
 | Se è spenta | funziona lo stesso, col cerchio piccolo | Sbagliare il momento non deve rovinare la mossa. |
@@ -6670,7 +6670,7 @@ Il momento conta: con la luce accesa la mossa è più forte. Se sbagli funziona 
 
 ## Lights Out
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La lanterna si spegne di colpo, e per un attimo è buio. Nel buio la lucciola afferra uno dopo l’altro i nemici che avevano la luce addosso. Quando si riaccende, sono feriti e corrotti. Se la lanci mentre è già spenta, ne prende il doppio.
 
@@ -6710,7 +6710,7 @@ Cosa non fa: non fa buio davvero sullo schermo: si scurisce solo attorno a lei.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Chi colpisce | prima gli abbagliati, anche lontani; poi, se avanza tempo, quelli vicini | Così le due firme si usano in coppia. |
 | Se è spenta | ne prende il doppio | Il buio dura di più, e ha più tempo per cacciare. |
@@ -6770,9 +6770,821 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ---
 
+## Ringside
+
+È nel gioco così, nell’orda e nel duello
+
+Il grillo salta in mezzo a un gruppo e sfida il più grosso, che comincia a bruciare. Gli altri fanno il cerchio e restano a guardare: per qualche secondo non attaccano e non vengono addosso al domatore. Nessun danno diretto. Si usa anche in difesa.
+
+In italiano: In prima fila. È una Mossa firma: ce l’ha solo il grillo lottatore, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno ha una mossa ad area pronta: li trova tutti in cerchio
+- il domatore ha addosso un gruppo intero
+- nel duello un compagno sta per cadere: il boss guarda il grillo
+
+#### Non conviene se
+
+- i nemici sono sparsi: non c’è nessuno da far sedere
+- nel duello il grillo ha poca vita, e il colpo lo butta giù. Allora perde anche la serie
+
+Cosa non fa: non ferisce chi guarda, e non li tiene fermi per sempre: finito il tempo ripartono.
+
+#### Ringside
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Grillo lottatore |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | No, ma il rivale brucia |
+| Elemento | Fuoco |
+| Natura | Nessuna: non fa danno |
+| Su chi | Il più grosso del gruppo, e fino a 12 che guardano |
+| Durata | 4 secondi |
+| Peso | Media |
+| Cresce con | Affinità |
+| Allena | Velocità di movimento |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi sfida | il più grosso fra quelli dentro il cerchio | È quello che conviene battere, e si riconosce subito. |
+| Cosa fanno gli altri | si mettono in tondo attorno ai due e guardano, per 4 secondi. Al massimo 12 | Un incontro vuole il pubblico. E tutti in cerchio sono un bersaglio perfetto. |
+| Se li colpisci | continuano a guardare | Se bastasse un graffio a svegliarli, la mossa non servirebbe alla squadra. |
+| Gli élite | non guardano: o diventano il rivale, o continuano come prima | Fermarne uno per 4 secondi sarebbe troppo. |
+| Nel duello | il boss brucia, e il primo attacco del turno dopo va sul grillo, a metà danno | È una sfida: il boss risponde a lui. |
+| In difesa | prende lui il colpo, a metà | Se resta in piedi, è una vittoria. |
+
+### Perché è solo sua
+
+I grilli maschi combattono davvero uno contro uno, con la gente attorno. Lui porta il pubblico con sé.
+
+### Come usa la sua Meccanica
+
+Gli dà subito un rivale, senza aspettare che ne trovi uno. Se lo batte, la serie sale. Funziona allo stesso modo con zero vittorie o con cinque.
+
+### Effetto
+
+Nell’orda. Salta dove sono di più. Per esempio dieci nemici circondano il domatore: il grillo ci cade in mezzo, sfida il più grosso, e gli altri nove si siedono in cerchio. La Talpa intanto li prende tutti con Ground Pound.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 11 passi |
+| Area | media, 3 passi attorno |
+| Ricarica | media, 12 secondi |
+| Carattere | Apripista: se è la prima della raffica è molto più grande |
+
+Nel duello. Lo sfida. Il boss resta a bruciare, e il primo attacco del turno dopo va sul grillo, che prende metà del danno. Se resta in piedi è una vittoria.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | medio, 25 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+Si mette lui al posto di chi sta per essere colpito, e prende metà del danno. Se resta in piedi è una vittoria. Se il grillo ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Face the Music: con le vittorie prese qui, il canto è più forte.
+- Downpour, Ground Pound e le altre mosse ad area: il pubblico sta fermo.
+- Burst Your Bubble e Heads or Tails: nel duello vogliono il boss distratto.
+
+### Da non confondere
+
+- Bodyguard prende i colpi per un compagno. Qui il grillo sfida qualcuno, e il resto della folla si ferma.
+- Big Mouth fa andare i nemici da un’altra parte. Qui restano lì, a guardare.
+
+### Come cresce
+
+Le carte possono dare: area più larga, guardano più a lungo, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+#### Da provare giocando
+
+- Se dodici nemici fermi per 4 secondi rendono l’orda troppo facile.
+
+---
+
+## Face the Music
+
+È nel gioco così, nell’orda e nel duello
+
+Il grillo apre le ali e canta. Un’onda di fuoco esce davanti a lui, larga: ferisce e fa bruciare. Ogni vittoria che ha in quel momento la rende più forte. Chi resta con poca vita scappa.
+
+In italiano: Affronta la musica. È una Mossa firma: ce l’ha solo il grillo lottatore, dallo stadio 3. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- la serie è alta, e hai davanti un gruppo largo
+- un compagno ha mosse che crescono sulla bruciatura
+- nel duello il boss è spiazzato
+
+#### Non conviene se
+
+- la serie è appena tornata a zero: aspetta un incontro
+- ti servono i nemici vicini: qualcuno scappa
+
+Cosa non fa: non spende le vittorie, e non colpisce chi sta dietro.
+
+#### Face the Music
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Grillo lottatore |
+| Tipo | Mista |
+| Scheletro | Colpo e Disturbo |
+| Danno | Sì, medio; con 5 vittorie più del doppio |
+| Elemento | Fuoco |
+| Natura | Magica |
+| Su chi | Tutti quelli davanti a lui |
+| Durata | Un attimo; i nemici bruciano per 4 secondi |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Affinità |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanto cresce | un quarto in più per ogni vittoria, fino a 5 | Al massimo è due volte e un quarto. Si vede dalle fiamme sulle ginocchia. |
+| La serie resta | non si consuma | Ci vuole tempo a farla: perderla a ogni canto farebbe passare la voglia. |
+| Chi scappa | chi resta sotto un terzo circa della vita, per 2 secondi e mezzo | Chi ha perso scappa. E chi scappa non morde. |
+| Nel duello | un’onda sola. Se un compagno ha preparato, una in più per ogni vittoria | La stessa idea dell’orda. |
+| In difesa | non si usa | In difesa c’è Ringside. |
+
+### Perché è solo sua
+
+Le ali gli crescono solo allo stadio 3. E fra i grilli veri canta solo chi ha vinto.
+
+### Come usa la sua Meccanica
+
+Conta le vittorie di fila, ma non le spende. Quindi più tieni viva la serie, più ogni canto vale. Con zero vittorie funziona lo stesso, a forza normale.
+
+### Effetto
+
+Nell’orda. Prima vinci, poi canta. Per esempio il grillo ha battuto quattro rivali di fila: apri il Focus, lo giri verso il gruppo più fitto, e l’onda fa il doppio del danno. Metà gruppo scappa bruciando.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | media, 8 passi |
+| Area | larga, un quarto di giro davanti a lui |
+| Ricarica | media, 11 secondi |
+| Carattere | Valanga: se non è la prima della raffica, più legati ci sono, più è grande |
+
+Nel duello. Un’onda di fuoco. Se il boss è spiazzato, ne arriva una in più per ogni vittoria. Il boss resta a bruciare, e le vittorie restano.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss spiazzato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole al Fuoco |
+
+### Si combina con
+
+- Ringside: gli trova il rivale, e tiene fermo il pubblico.
+- Fan the Flames di un altro: fa crescere tutto quel fuoco.
+- Break New Ground e Big Mouth: nel duello lasciano il boss spiazzato.
+
+### Da non confondere
+
+- Hot Breath fa bruciare e basta. Questa ferisce, e cresce con le vittorie.
+- Shriek spaventa tutti. Qui scappa solo chi è messo male.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Punch-Drunk
+
+È nel gioco così, nell’orda e nel duello
+
+Un pugno solo, in piena faccia. Il nemico resta suonato: rallenta, ha tre bolle addosso, e per qualche secondo barcolla in mezzo agli altri. Chi viene urtato si prende una bolla anche lui. Si usa anche in difesa.
+
+In italiano: Suonato. È una Mossa firma: ce l’ha solo la canocchia, dall’inizio. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno sta per colpire tutto quel gruppo
+- c’è un nemico in mezzo a tanti: ne contagia di più
+- nel duello servono bolle in fretta
+
+#### Non conviene se
+
+- il nemico è da solo: non urta nessuno
+- le bolle ci sono già su tutti: ne tiene 3 a testa
+
+Cosa non fa: non lo butta a terra, e non ferma quelli che urta.
+
+#### Punch-Drunk
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Canocchia |
+| Tipo | Mista |
+| Scheletro | Colpo e Disturbo |
+| Danno | Sì, medio su uno solo |
+| Elemento | Acqua |
+| Natura | Fisica |
+| Su chi | Un nemico, e le bolle a chi urta |
+| Durata | 4 secondi |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Potenza |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quante bolle | 3 su chi prende il pugno, una a ognuno che viene urtato | Parte da uno solo e riempie il gruppo. |
+| Il colore | quello del prossimo compagno che colpisce | Ogni bolla d’Acqua può diventare di Fuoco, di Natura, di quello che hai in squadra. |
+| Un élite | rallenta e basta: non barcolla. Le bolle le prende | Vedere un élite che va a caso per 4 secondi sarebbe troppo. |
+| Nel duello | un colpo; il boss rallenta e ha 2 bolle in più | La stessa idea dell’orda. |
+| In difesa | un pugno contro il colpo che arriva: un terzo in meno, e una bolla resta sul boss | Una mossa sola, nei due turni. |
+
+### Perché è solo sua
+
+Il pugno della canocchia è uno dei gesti più svelti che un animale sappia fare. L’acqua non fa in tempo a chiudersi, e resta una bolla.
+
+### Come usa la sua Meccanica
+
+Mette tre bolle in un colpo solo, e poi le fa girare: chi barcolla le attacca agli altri. Ognuna scoppia da sola dopo 5 secondi, oppure tutte insieme con Burst Your Bubble.
+
+### Effetto
+
+Nell’orda. Scegli uno in mezzo alla folla. Per esempio lo colpisci, lui barcolla e tocca sei compagni; poi il Furetto passa col fuoco. Le bolle diventano rosse, e scoppiando bruciano tutti.
+
+| | |
+| --- | --- |
+| Mira | un nemico, vicino al cursore |
+| Gittata | media, 8 passi |
+| Area | un nemico solo |
+| Ricarica | breve, 8 secondi |
+| Carattere | Domino: se uno va a terra, vanno a terra tutti i legati |
+
+Nel duello. Un pugno solo. Il boss rallenta, e gli restano due bolle in più, oltre a quella che la canocchia lascia sempre quando agisce.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia logorato |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole all’Acqua |
+
+### Come Intervento
+
+Va incontro al colpo col suo: il colpo perde un terzo della forza, e sul boss resta una bolla. Se la canocchia ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Burst Your Bubble: le fa scoppiare tutte insieme.
+- le mosse ad area dei compagni: danno il colore alle bolle.
+- No Stone Unturned e Bone to Pick: nel duello vogliono il boss logorato.
+
+### Da non confondere
+
+- Transfix ferma i nemici sul posto. Qui uno solo va in giro, e fa danni agli altri.
+- Contagion passa gli stati. Questa passa bolle.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+#### Da provare giocando
+
+- Se le bolle di tanti colori si leggono in mezzo alla folla.
+
+---
+
+## Burst Your Bubble
+
+È nel gioco così, nell’orda e nel duello
+
+La canocchia apre il ventaglio e batte una clava sola. Tutte le bolle in campo scoppiano insieme, dovunque siano, e ognuna ferisce col colore che ha in quel momento.
+
+In italiano: Fine dell’illusione. È una Mossa firma: ce l’ha solo la canocchia, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- le bolle sono tante, e sparse
+- i colori sono quelli a cui i nemici sono deboli
+- nel duello il boss ha 4 o 5 bolle ed è distratto
+
+#### Non conviene se
+
+- nel duello nessuno ha preparato: è un colpo solo
+- le hai appena messe, e nessuno le ha ancora colorate
+- sono tutte sullo stesso nemico
+
+Cosa non fa: non mette bolle nuove, e non cambia il loro colore.
+
+#### Burst Your Bubble
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Canocchia |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, medio per ogni bolla |
+| Elemento | Acqua, ma ogni bolla fa male col suo |
+| Natura | Magica |
+| Su chi | Chi ha almeno una bolla, e chi gli sta accanto |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Affinità |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Dove arriva | a tutte le bolle in campo, senza mirare | L’hai già scelto prima, decidendo chi colpire. |
+| Più bolle sullo stesso | dalla seconda in poi valgono metà | Conviene averle su tanti, non su uno solo. |
+| Se non ci sono bolle | non si può lanciare | La carta è spenta: non butti via il Focus. |
+| Nel duello | un colpo solo. Se un compagno ha preparato, un colpo per bolla, ognuno col suo colore | Puoi colpire la debolezza del boss anche con un elemento non tuo. |
+| In difesa | non si usa | In difesa c’è Punch-Drunk. |
+
+### Perché è solo sua
+
+Allo stadio 3 non picchia quasi più. Basta un colpo nell’aria, e il lavoro lo fanno le bolle.
+
+### Come usa la sua Meccanica
+
+Le spende tutte. È il momento in cui i colori contano: se due compagni hanno colpito due gruppi, ogni gruppo scoppia con il suo elemento.
+
+### Effetto
+
+Nell’orda. Prima i colori, poi lo scoppio. Per esempio il Furetto ha acceso il gruppo a nord e la Lumaca quello a sud: batti la clava, e a nord scoppia fuoco, a sud natura.
+
+| | |
+| --- | --- |
+| Mira | nessuna: va dove sono le bolle |
+| Gittata | tutto il campo |
+| Area | piccola attorno a ogni bolla |
+| Ricarica | lunga, 14 secondi |
+| Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
+
+Nel duello. Un colpo col colore di una bolla. Se il boss è distratto scoppiano tutte: un colpo l’una, ognuna col suo elemento, e finiscono. Se non lo è, le bolle restano.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, per ogni bolla a cui il boss è debole |
+
+### Si combina con
+
+- Punch-Drunk: ne mette tante in fretta.
+- le mosse ad area dei compagni: danno il colore.
+- Ringside e Spotlight: nel duello lasciano il boss distratto.
+
+### Da non confondere
+
+- Doomlight accende i presagi, sempre con la Corruzione. Qui il colore lo decidono i compagni.
+- Shrapnel lascia pezzi a terra. Queste stanno addosso.
+
+### Come cresce
+
+Le carte possono dare: più danno, area più larga attorno a ogni bolla, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Break New Ground
+
+È nel gioco così, nell’orda e nel duello
+
+Il casuario abbassa la testa e ara il campo in linea retta. Chi sta sul solco viene buttato di lato e perde l’equilibrio. Dietro di lui restano tre sassi in fila, pronti da calciare. Nessun danno. Si usa anche in difesa.
+
+In italiano: Terreno nuovo. È una Mossa firma: ce l’ha solo il casuario, dall’inizio. È un Campo e un Disturbo insieme, quindi è mista: lascia a terra qualcosa che poi lavora da solo e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- vuoi i sassi da un’altra parte, dietro al gruppo
+- un compagno ha una mossa che stende chi è sbilanciato
+- nel duello il boss non è ancora spiazzato
+
+#### Non conviene se
+
+- hai già 6 sassi: spariscono i più vecchi
+- dove finisce il solco il casuario resta circondato
+
+Cosa non fa: non ferisce nessuno, e non blocca il passaggio.
+
+#### Break New Ground
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Casuario |
+| Tipo | Mista |
+| Scheletro | Campo e Disturbo |
+| Danno | No |
+| Elemento | Terra |
+| Natura | Nessuna: non fa danno |
+| Su chi | Tutti quelli sul solco |
+| Durata | Sbilanciati per 6 secondi; i sassi restano |
+| Peso | Media |
+| Cresce con | Affinità |
+| Allena | Portata |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Cosa fa ai nemici | li butta di lato e li sbilancia | La prossima mossa pesante li stende. |
+| Quanti sassi | tre, lungo il solco, a tutti gli stadi | Da piccolo ne terrebbe 2: qui ne può avere 3, se no il terzo sparirebbe mentre nasce. |
+| Dove finisce lui | in fondo al solco | Si sposta anche: serve per attraversare la folla. |
+| Nel duello | il boss perde l’appoggio, e il casuario prende 2 tacche | La stessa idea dell’orda. |
+| In difesa | alza i sassi davanti a chi viene colpito: quasi metà del danno in meno, e una tacca | Un muretto all’ultimo momento. |
+
+### Perché è solo sua
+
+Da adulto il muso è un aratro. Da piccolo lo fa lo stesso, e ogni tanto inciampa.
+
+### Come usa la sua Meccanica
+
+Mette tre sassi in un colpo solo, e dove vuoi tu. Senza questa mossa ne tira fuori uno ogni 8 secondi, accanto a sé.
+
+### Effetto
+
+Nell’orda. Traccia la linea in mezzo a loro. Per esempio il gruppo ti viene incontro: il casuario lo taglia in due, li lascia sbilanciati, e dall’altra parte ha tre sassi da calciare indietro.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | media, 9 passi |
+| Area | una striscia larga quasi 2 passi |
+| Ricarica | media, 10 secondi |
+| Carattere | Apripista: se è la prima della raffica è molto più grande |
+
+Nel duello. Ara la terra sotto il boss, che perde l’appoggio e resta sbilanciato. Il casuario prende due tacche.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia spiazzato |
+| Costo | medio, 25 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | un passo, una volta per giro |
+
+### Come Intervento
+
+Alza i sassi davanti a chi sta per essere colpito: il colpo perde quasi metà della forza, e lui prende una tacca. Se il casuario ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- No Stone Unturned: usa i sassi che restano.
+- Wing Buffet e Spallata di un compagno: spingono via anche i sassi.
+- Thorn Volley e Taproot: contano le cose in campo.
+- Face the Music e Eye of the Storm: nel duello vogliono il boss spiazzato.
+
+### Da non confondere
+
+- Undermine passa sotto terra e poi crolla tutto. Questa lascia munizioni.
+- Battering Ram ferisce e sposta. Questa sposta soltanto.
+
+### Come cresce
+
+Le carte possono dare: solco più lungo, solco più largo, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## No Stone Unturned
+
+È nel gioco così, nell’orda e nel duello
+
+Il casuario gira su se stesso e la mazza sulla coda colpisce tutti i sassi in una volta. Ovunque siano, partono verso il punto che hai scelto e feriscono chi trovano sulla strada.
+
+In italiano: Non lasciare pietra su pietra. È una Mossa firma: ce l’ha solo il casuario, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- i sassi sono sparsi attorno al gruppo
+- i nemici sono già sbilanciati
+- nel duello il boss è logorato, e le tacche sono 4 o 5
+
+#### Non conviene se
+
+- i sassi sono già tutti in un mucchio, lì vicino: fanno poca strada
+- ne hai uno solo
+
+Cosa non fa: non tira fuori sassi nuovi, e nell’orda non li consuma.
+
+#### No Stone Unturned
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Casuario |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, forte per ogni sasso |
+| Elemento | Terra |
+| Natura | Fisica |
+| Su chi | Chi sta fra i sassi e il punto scelto |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Da dove arrivano | da dove sono | Se li hai sparsi attorno al gruppo, arrivano da ogni lato. |
+| Più sassi sullo stesso | dal secondo in poi vale metà | Fino a sei sullo stesso nemico, senza esagerare. |
+| Chi è sbilanciato | va a terra | È la fine naturale di Break New Ground. |
+| Se non ci sono sassi | non si può lanciare | La carta è spenta. |
+| Nel duello | un sasso. Se un compagno ha preparato, uno per tacca, e le spende tutte | La stessa idea dell’orda. |
+| In difesa | non si usa | In difesa c’è Break New Ground. |
+
+### Perché è solo sua
+
+La mazza di cristallo gli cresce allo stadio 3. Con un giro solo ne prende sei.
+
+### Come usa la sua Meccanica
+
+Usa tutti i sassi in campo, ma non li perde: restano in un mucchio nel punto d’arrivo. Dopo li può calciare di nuovo, uno alla volta.
+
+### Effetto
+
+Nell’orda. Scegli il centro del gruppo. Per esempio hai due sassi a nord e tre a sud: partono tutti insieme, e in mezzo i nemici li prendono da due parti.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 14 passi |
+| Area | la strada di ogni sasso |
+| Ricarica | media, 12 secondi |
+| Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
+
+Nel duello. Un sasso. Se il boss è logorato, uno per ogni tacca, e le spende tutte. Il boss resta sbilanciato.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss logorato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Terra |
+
+### Si combina con
+
+- Break New Ground: mette i sassi dove servono.
+- Thorn in the Side e Punch-Drunk: nel duello lasciano il boss logorato.
+- Rampart: con la passiva Di sponda i sassi rimbalzano.
+
+### Da non confondere
+
+- Crystal Shower pianta schegge addosso ai nemici. Qui i sassi vengono da fuori.
+- Boulder Toss lancia un masso solo, da dove sta lui.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Thorn in the Side
+
+È nel gioco così, nell’orda e nel duello
+
+Il diavolo spinoso pianta una spina in un nemico. Da quel momento, ogni volta che attacca si fa male da solo, e resta indebolito. Se cade, la spina passa al più grosso vicino. Si usa anche in difesa.
+
+In italiano: Una spina nel fianco. È una Mossa firma: ce l’ha solo il diavolo spinoso, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- un élite sta attaccando la squadra
+- qualcuno vuole farsi colpire: la Tartaruga, o il Grillo lottatore con Ringside
+- nel duello il boss fa tanti attacchi per turno
+
+#### Non conviene se
+
+- il nemico sta fermo, è a terra o guarda da un’altra parte: non attacca, quindi non succede niente
+- sta per cadere, e attorno non c’è nessuno
+
+Cosa non fa: non lo ferma: gli lascia la scelta, e tutte e due gli costano.
+
+#### Thorn in the Side
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Diavolo spinoso |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | No, ma chi ha la spina si ferisce da solo |
+| Elemento | Natura |
+| Natura | Magica, a ogni attacco del nemico |
+| Su chi | Un nemico, anche un élite |
+| Durata | 10 secondi |
+| Peso | Leggera |
+| Cresce con | Affinità |
+| Allena | Affinità |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quando fa male | a ogni attacco che fa, contro chiunque | Più uno è aggressivo, più soffre. |
+| Quando cade | la spina passa al più grosso lì vicino, col tempo che le resta | Una mossa sola può farne cadere tanti. |
+| Un élite | si ferisce come tutti | Gli élite attaccano forte: è il bersaglio migliore. |
+| Nel duello | per 2 turni il boss si ferisce a ogni attacco, e resta indebolito | Anche se colpisce la testa finta. |
+| In difesa | la pianta mentre arriva il colpo: quasi un terzo in meno, e il boss si fa male | Una mossa sola, nei due turni. |
+
+### Perché è solo sua
+
+È coperto di spine, e una in più o in meno non cambia.
+
+### Come usa la sua Meccanica
+
+Va d’accordo con la testa finta: i nemici attaccano quella, si pungono lì, e in più si feriscono con la spina.
+
+### Effetto
+
+Nell’orda. Piantala su chi picchia di più. Per esempio un élite continua a caricare il Grillo lottatore: a ogni colpo perde vita e colpisce più piano. Quando cade, la spina passa a quello grosso accanto.
+
+| | |
+| --- | --- |
+| Mira | un nemico, vicino al cursore |
+| Gittata | lunga, 12 passi |
+| Area | un nemico solo |
+| Ricarica | media, 9 secondi |
+| Carattere | Raccolto: se è l’ultima della raffica, ogni nemico che muore ridà Focus |
+
+Nel duello. Gli pianta una spina. Per due turni il boss si ferisce a ogni suo attacco. Intanto resta indebolito.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia logorato |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+La pianta mentre arriva il colpo: quell’attacco perde quasi un terzo della forza, e il boss si ferisce. Se il diavolo spinoso ha già agito nel giro, tutto vale la metà.
+
+### Si combina con
+
+- Ringside e Bodyguard: chi si fa attaccare fa lavorare la spina.
+- No Stone Unturned e Bone to Pick: nel duello vogliono il boss logorato.
+
+### Da non confondere
+
+- Caltrops punge chi ci cammina sopra. Questa punge chi attacca.
+- Backlash ridà il colpo a chi ti ha colpito. Qui il nemico si punge anche se colpisce un altro.
+
+### Come cresce
+
+Le carte possono dare: più danno a ogni attacco, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Heads or Tails
+
+È nel gioco così, nell’orda e nel duello
+
+Prima offre la testa: il fiore si apre, e per due secondi i nemici attorno corrono tutti lì. Poi arriva la coda, piena di spine, e gli cala addosso. Più morsi la testa finta ha già preso, più fa male. Alla fine torna intera.
+
+In italiano: Testa o croce. È una Mossa firma: ce l’ha solo il diavolo spinoso, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- la testa finta è quasi finita
+- i nemici sono sparsi attorno, e li vuoi vicini
+- nel duello ha 1 o 2 tacche, e il boss è distratto
+
+#### Non conviene se
+
+- la testa è appena tornata intera
+- un compagno ti serve libero lì accanto: arriva la folla
+
+Cosa non fa: finché il fiore è aperto non ferisce nessuno: il colpo arriva alla fine.
+
+#### Heads or Tails
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Diavolo spinoso |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, forte; fino al doppio |
+| Elemento | Natura |
+| Natura | Fisica |
+| Su chi | Tutti quelli attorno a lui |
+| Durata | 2 secondi col fiore aperto, poi il colpo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Il fiore | attira chi è entro 7 passi e mezzo, per 2 secondi | Li raduna prima di colpire. |
+| La coda | cade entro 3 passi da lui | Prende chi è arrivato al fiore. |
+| Quanto cresce | coi morsi che mancano: a testa finita è il doppio | Aspettare è un rischio, e il rischio paga. |
+| Dopo | la testa finta ha di nuovo tutti i morsi | Riparte la protezione. |
+| Nel duello | due colpi. Se un compagno ha preparato, il secondo cresce per ogni tacca che manca | La stessa idea dell’orda. |
+| In difesa | non si usa | In difesa c’è Thorn in the Side. |
+
+### Perché è solo sua
+
+Allo stadio 3 la testa finta è un fiore enorme, e la coda è una mazza di spine. Una attira, l’altra picchia.
+
+### Come usa la sua Meccanica
+
+Conta i morsi che mancano alla testa finta. È l’unica mossa che va meglio quando lui ti protegge di meno, e subito dopo rimette tutto a posto.
+
+### Effetto
+
+Nell’orda. Aspetta l’ultimo morso. Per esempio la testa è finita e venti nemici ti stanno addosso: il fiore si apre, corrono tutti lì, e la coda li prende in pieno. Subito dopo la testa è di nuovo intera.
+
+| | |
+| --- | --- |
+| Mira | nessuna: attorno a lui |
+| Gittata | nessuna; il fiore chiama da 7 passi e mezzo |
+| Area | media, 3 passi attorno |
+| Ricarica | lunga, 15 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili restano 8 secondi |
+
+Nel duello. Offre la testa, poi arriva la coda: due colpi. Se il boss è distratto, il secondo è più forte per ogni tacca che manca, fino al doppio. Il boss resta indebolito, e le tacche tornano tutte.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Natura |
+
+### Si combina con
+
+- le mosse ad area dei compagni: per 2 secondi sono tutti lì.
+- Ringside e Spotlight: nel duello lasciano il boss distratto.
+- le mosse d’Acqua dei compagni rimettono intera la testa. Se la vuoi vuota, aspetta a usarle.
+
+### Da non confondere
+
+- Honeypot attira e basta, e dura di più. Qui dopo arriva il colpo.
+- Whiplash e Tail Sweep usano la coda, ma non chiamano nessuno.
+
+### Come cresce
+
+Le carte possono dare: più danno, area più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
 ## Hot Pursuit
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Scegli un nemico, e il ghepardo gli corre dietro finché ha fiato. Lo morde di continuo, sempre più in fretta, e gli lascia addosso il fuoco. Se cade prima, passa subito al nemico più grosso lì vicino. Si usa anche in difesa.
 
@@ -6812,7 +7624,7 @@ Cosa non fa: non ferisce chi incontra per strada: guarda solo la preda.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quanto dura | quanto fiato gli resta | La stessa mossa vale molto o poco: conta quando la usi. |
 | Più insiste, più è veloce | ogni morso arriva prima di quello di prima; se cambia preda, ricomincia piano | Rende di più su un nemico grosso. |
@@ -6878,7 +7690,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Burnout
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Ha corso troppo, e tutta l’energia gli scoppia fuori insieme. Una scarica colpisce i nemici attorno e li lascia carichi. Meno fiato ha, più è forte. Poi il fiato gli torna quasi tutto.
 
@@ -6918,7 +7730,7 @@ Cosa non fa: non lo riporta indietro: scoppia dov’è.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quanto è forte | più il fiato è basso, più la scarica è grande | Da riposato fa solo una scintilla. |
 | Dove scoppia | attorno a lui, dovunque si sia fermato | Dopo Hot Pursuit di solito è in mezzo ai nemici. |
@@ -6980,7 +7792,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Deep Breath
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La rana respira piano, e tutta la squadra respira con lei. Per qualche secondo le mosse di tutti si ricaricano molto più in fretta. Con la calma al massimo, una mossa per ogni mostro torna pronta subito.
 
@@ -7020,7 +7832,7 @@ Cosa non fa: non ridà Focus e non cura.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Con la calma al massimo | ogni compagno ha subito pronta una mossa: quella a cui manca di più | Di solito è la più forte. |
 | Con poca calma | si ricaricano più in fretta, e basta | Funziona sempre, anche quando le cose vanno male. |
@@ -7086,7 +7898,7 @@ Quando il domatore viene ferito, la calma non crolla tutta: se ne perde la metà
 
 ## Eye of the Storm
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Attorno alla rana si alza un ciclone. I nemici che ci finiscono dentro vengono trascinati in tondo e si feriscono sbattendo fra loro. In mezzo, dove sta lei, l’aria è ferma: lì il domatore può respirare. Si usa anche in difesa.
 
@@ -7126,7 +7938,7 @@ Cosa non fa: non è un muro: chi è pesante passa.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Il centro | è calmo, e segue la rana, che sta vicino al domatore | Puoi muoverti piano, e il riparo viene con te. |
 | Gli élite | non vengono trascinati, solo rallentati | Se no saresti intoccabile. Contro di loro devi ancora stare attento. |
@@ -7192,7 +8004,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bone to Pick
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il gipeto piomba su un nemico, anche lontano, e gli strappa un pezzo col becco. Il nemico si ferisce e resta corrotto. Più trofei ha il gipeto, più il colpo è forte. Se era un élite e cade poco dopo, lascia due trofei invece di uno.
 
@@ -7232,7 +8044,7 @@ Cosa non fa: non colpisce chi sta attorno.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Quanto è forte | un po’ di più per ogni trofeo che porta addosso | All’inizio della partita è debole, alla fine è temibile. |
 | I due trofei | l’élite deve cadere mentre è ancora corrotto da questa mossa | Ti dà un motivo per finirlo in fretta. |
@@ -7298,7 +8110,7 @@ I trofei restano fino a fine partita, e valgono anche nel duello col boss.
 
 ## Bare Bones
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il gipeto si toglie l’armatura e la divide con la squadra. Ogni trofeo diventa un pezzo d’osso addosso al domatore o a un mostro, e ferma un colpo intero. Dopo un po’ le ossa tornano da lui. Nessun danno. Si usa anche in difesa.
 
@@ -7338,7 +8150,7 @@ Cosa non fa: non cura le ferite che avevate già.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Chi li riceve | due al domatore, poi uno a testa ai mostri più feriti | Prima chi rischia di più. |
 | Cosa ferma un pezzo | un colpo intero, piccolo o grande che sia | Contro gli élite vale tantissimo; coi nemici piccoli si consuma in fretta. |
@@ -7404,7 +8216,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## All Wrapped Up
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il bruco sputa una rete di seta su un gruppo. Ogni nemico preso resta chiuso in un bozzolo: fermo, indebolito, e non attacca. Dopo un po’ la seta si strappa. Nessun danno. Si usa anche in difesa.
 
@@ -7444,7 +8256,7 @@ Cosa non fa: non li ferisce e non li sposta.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Cosa puoi fare coi bozzoli | colpirli: prendono danno come sempre, ma non scappano | Sono fermi e in gruppo: bersagli perfetti. |
 | Gli élite | la seta li rallenta e basta | Sono troppo forti per restare chiusi. |
@@ -7510,7 +8322,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Cutting Edge
 
-È nuova: questo mostro non aveva ancora firme. Non è nel gioco, è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il guerriero passa in un lampo da un bozzolo all’altro e li apre con le lame. Ogni bozzolo aperto ferisce chi c’era dentro, e se il nemico cade ne esce una farfalla di metallo. Le farfalle combattono per te qualche secondo.
 
@@ -7550,7 +8362,7 @@ Cosa non fa: non tocca i nemici fuori dai bozzoli: a quelli pensano le farfalle.
 
 ### Come funziona
 
-| Cosa | Proposta | Perché |
+| Cosa | Com’è | Perché |
 | --- | --- | --- |
 | Chi colpisce | solo i bozzoli, dovunque siano | Prima si impacchetta, poi si taglia. |
 | Da dove vengono le farfalle | da un nemico che cade dentro il bozzolo: non torna corrotto, cambia | La corruzione resta nel guscio vuoto. |

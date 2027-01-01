@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Contropiede"
+description = "Chi colpisce uno scudo dato da lui, o sbatte su Hedgehog, resta sbilanciato. Una volta per nemico."
+duel_text = "se il suo intervento ferma un colpo, il boss parte spiazzato il giro dopo. Anche se ha già agito."
+effect = 91
+radius = 1.6
+seconds = 6.0
+duel_opening = ExtResource("2")

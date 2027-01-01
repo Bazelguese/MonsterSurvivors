@@ -50,7 +50,7 @@ def clips(r, body, hull):
     made["corre"] = gait(r, 0.46, HOP, 0.36, 40.0, (9.0, 13.0), curl=(18.0, 22.0), lift=arc(12.0, 0.4, 0.94), y=[arc(15.0, 0.4, 0.94), wave(3.5, 0.95, 1, -3.0)], roll=wave(8.0, 0.36, 1), x=wave(3.0, 0.2, 1), hips=wave(6.0, 0.5, 1), head=wave(8.0, 0.72, 1),
                          **layers(near(wave(13.0, 0.7, 1, -12.0)), far(wave(13.0, 0.75, 1, -16.0))))
     # Galoppa: a balzi lunghi, tutto disteso in volo, con le zampe dietro dritte come una freccia.
-    made["galoppa"] = gait(r, 0.4, HOP, 0.2, 58.0, (12.0, 12.0), curl=(24.0, 34.0), lift=arc(26.0, 0.24, 0.98), y=[arc(30.0, 0.24, 0.98), wave(4.0, 0.95, 1, -3.0)], roll=wave(12.0, 0.3, 1), x=wave(4.0, 0.15, 1), hips=wave(8.0, 0.45, 1), head=wave(9.0, 0.62, 1),
+    made["galoppa"] = gait(r, 0.3333, HOP, 0.2, 62.0, (12.0, 12.0), curl=(24.0, 34.0), lift=arc(26.0, 0.24, 0.98), y=[arc(30.0, 0.24, 0.98), wave(4.0, 0.95, 1, -3.0)], roll=wave(12.0, 0.3, 1), x=wave(4.0, 0.15, 1), hips=wave(8.0, 0.45, 1), head=wave(9.0, 0.62, 1),
                            **layers(near(wave(16.0, 0.6, 1, -24.0)), far(wave(16.0, 0.65, 1, -30.0))))
     for title in ("cammina", "corre", "galoppa"):
         hold(title, {})
@@ -102,8 +102,8 @@ def clips(r, body, hull):
        x=[4.0, wave(1.5, 0.1, 4)], y=["0:-17 1.7:-22 2.2:-23 2.36:-8 2.52:-19 2.7:-15 3.4:-17", wave(1.6, 0.0, 4)], roll="0:5 1.7:8 2.2:8 2.36:1 2.52:7 3.4:5", head=["0:14 1.7:21 2.2:23 2.36:4 2.52:18 3.4:14", wave(1.6, 0.2, 4)], nod="0:4 2.2:7 2.4:1 3.4:4", hips=wave(2.0, 0.2, 4, 3.0), squash="0:.03 2.25:.05 2.36:-.04 2.52:.06 2.8:.03 3.4:.03", lid="0:.5 1.6:.8 2.1:.95 2.3:.2 2.5:.4 3.4:.5", fire="0:.42 1.8:.32 2.3:.3 2.42:.75 2.7:.5 3.4:.42")
     # Impaurito: schiacciato a terra, le antenne tirate giu' davanti agli occhi; trema, e ogni tanto si volta perche' ha sentito... la sua fiamma.
     shake = lambda v, late=0.0: lambda p: v * np.sin(TAU * 18 * np.asarray(p) + late)
-    do("teme", 1.6, near(["0:128 .8:128 .92:40 1.2:34 1.36:134 1.6:128", shake(2.5)]), far(["0:112 .8:112 .92:24 1.2:20 1.36:116 1.6:112", shake(2.5, 2.0)]), {"fn_x": -4.0, "ff_x": -6.0, "hn_x": 9.0, "hf_x": 9.0}, loop=True, x=[-9.0, shake(0.9, 1.0)], y=[-19.0, shake(0.7)], head=["0:15 .8:15 .92:-9 1.2:-10 1.34:16 1.6:15", shake(1.0, 1.5)], reach="0:-3 .92:-6 1.2:-6 1.34:-3 1.6:-3",
-       nod="0:5 .8:5 .92:0 1.2:0 1.34:5 1.6:5", hips=[6.0, shake(1.4, 2.0)], squash=0.05, lid="0:.75 .82:.75 .92:0 1.2:0 1.3:.8 1.6:.75", fire=lambda p: 0.55 + 0.05 * np.sin(TAU * 2 * p))
+    do("teme", 1.6, near(["0:128 .8:128 .92:40 1.2:34 1.36:134 1.6:128", shake(2.5)]), far(["0:112 .8:112 .92:24 1.2:20 1.36:116 1.6:112", shake(2.5, 2.0)]), {"fn_x": -4.0, "ff_x": -6.0, "hn_x": 6.0, "hf_x": 6.0}, loop=True, x=[-9.0, shake(0.9, 1.0)], y=[-15.0, shake(0.7)], head=["0:15 .8:15 .92:-9 1.2:-10 1.34:16 1.6:15", shake(1.0, 1.5)], reach="0:-3 .92:-6 1.2:-6 1.34:-3 1.6:-3",
+       nod="0:5 .8:5 .92:0 1.2:0 1.34:5 1.6:5", hips=[4.0, shake(1.2, 2.0)], squash=0.05, lid="0:.75 .82:.75 .92:0 1.2:0 1.3:.8 1.6:.75", fire=lambda p: 0.55 + 0.05 * np.sin(TAU * 2 * p))
     # Pronto: la molla carica. Rasoterra, il sedere che si dimena, piccoli molleggi svelti e le antenne puntate avanti.
     do("pronto", 1.2, near([26.0, wave(7.0, 0.2, 3)]), far([12.0, wave(7.0, 0.35, 3)]), loop=True, x=[-6.0, wave(2.0, 0.3, 3)], y=[-12.0, wave(3.4, 0.0, 3)], roll=wave(2.0, 0.2, 3, 2.0), hips=wave(6.0, 0.1, 3, -4.0), head=wave(3.0, 0.4, 3, -5.0), squash=wave(0.02, 0.5, 3, 0.03), fire=lambda p: 0.95 + 0.25 * np.sin(3 * TAU * (p - 0.2)))
     # Contento: un salto troppo forte, tutto storto, con le zampe che pedalano; atterra di traverso e ondeggia.

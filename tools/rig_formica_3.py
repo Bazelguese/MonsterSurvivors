@@ -20,7 +20,7 @@ STONE, SHADE = (126, 88, 75), (80, 58, 50)
 GREEN, OLIVE = (108, 158, 63), (50, 74, 30)
 TEAL, GREY, MOSS = (0, 70, 54), (75, 89, 69), (73, 82, 59)
 NIGHT, FAR = (10, 34, 24), (0, 56, 43)          # la pancia, e le zampe dell'altro lato
-ROLES = rig_bug.ROLES
+ROLES = {**rig_bug.ROLES, "prowl": "incede"}      # da élite
 
 BONES = [
     ("body", None, (166, 204), (166, 168)),

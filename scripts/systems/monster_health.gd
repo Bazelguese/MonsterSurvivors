@@ -31,6 +31,10 @@ signal all_knocked_out
 ## stesso: torna polipo con la vita piena (lo fa la Squadra).
 ## Duro a cadere: la zavorra gli ha salvato la pelle, e gli cade di dosso.
 signal armor_shed(monster: int)
+## Terracotta: la crosta ha preso il colpo al suo posto, e si è rotta.
+signal crust_cracked(monster: int)
+## Genitori premurosi: il colpo che stava per prendere il mostro lo prendono i suoi ingannati.
+signal parents_took(monster: int, amount: float)
 signal monster_saved_itself(monster: int)
 ## Lo scudo del mostro (Riparo) assorbe ancora amount di danno (0 = non c'è più).
 signal monster_shield_changed(monster: int, amount: float)
@@ -39,6 +43,8 @@ signal monster_shield_broken(monster: int)
 ## Lo scudo del mostro ha fermato un colpo: share = quanta parte della sua vita massima
 ## ha salvato.
 signal monster_shield_absorbed(monster: int, share: float)
+## Un osso di Bare Bones ha fermato il colpo su monster.
+signal bone_broken(monster: int)
 ## Angelo custode: monster stava andando a terra e guardian l'ha salvato.
 signal monster_rescued(monster: int, guardian: int)
 ## Ne vado ghiotto: il mostro ha mangiato l'attacco di un élite, senza perdere vita.
@@ -119,6 +125,10 @@ func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0 or config == null:
 		return
 	_clock += sim_delta
+	for i: int in _bones.keys():
+		_bones[i] -= sim_delta
+		if _bones[i] <= 0.0:
+			_bones.erase(i)
 	for i: int in _drained.keys():
 		_drained[i] = maxf(_drained[i] - _drain_most.get(i, 0.0) * sim_delta, 0.0)
 	for i: int in _share_wait:
@@ -235,6 +245,24 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	if matchup < 0 and monster < _passives.size() and _passives[monster] != null and _passives[monster].effect == PassiveData.Effect.GLUTTON:
 		attack_swallowed.emit(monster)
 		return
+	if _bones.has(monster):
+		# Bare Bones: l'osso ferma il colpo intero.
+		_bones.erase(monster)
+		bone_broken.emit(monster)
+		return
+	amount *= 1.0 - _guards.get(monster, 0.0)
+	if _baked.has(monster) and monster < _passives.size() and _passives[monster] != null:
+		# Terracotta: il colpo si ferma nella crosta.
+		amount *= _passives[monster].multiplier
+		_baked.remove_at(_baked.find(monster))
+		crust_cracked.emit(monster)
+		if amount <= 0.0:
+			return
+	if _parents.has(monster):
+		# Genitori premurosi: si mettono in mezzo loro.
+		_parents.remove_at(_parents.find(monster))
+		parents_took.emit(monster, amount)
+		return
 	_since_hit[monster] = 0.0
 	amount = _absorbed(monster, amount)
 	if amount <= 0.0:
@@ -306,6 +334,22 @@ func on_guard_changed(guardian: int, guarded: int, share: float) -> void:
 ## Da collegare al segnale armored_changed della Squadra (Duro a cadere).
 func on_armored_changed(monsters: PackedInt32Array) -> void:
 	_armored = monsters.duplicate()
+
+
+## Da collegare al segnale baked_changed della Squadra (Terracotta).
+func on_baked_changed(monsters: PackedInt32Array) -> void:
+	_baked = monsters.duplicate()
+
+
+var _baked: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale parents_ready_changed della Squadra (Genitori premurosi).
+func on_parents_ready_changed(monsters: PackedInt32Array) -> void:
+	_parents = monsters.duplicate()
+
+
+var _parents: PackedInt32Array = PackedInt32Array()
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.
@@ -432,8 +476,44 @@ func _absorbed(monster: int, amount: float) -> float:
 	return amount - kept
 
 
+## Quanto tolgono ai colpi degli élite le ossa che il gipeto porta addosso, e chi ne ha una in prestito (per
+## quanti secondi).
+var _guards: Dictionary[int, float] = {}
+var _bones: Dictionary[int, float] = {}
+
+
+## Da collegare ai segnali trophies_worn e bone_lent della squadra.
+func on_trophies_worn(monster: int, guard: float) -> void:
+	_guards[monster] = guard
+
+
+func on_bone_lent(monster: int, seconds: float) -> void:
+	_bones[monster] = seconds
+
+
+## Lo scudo perso da chi è uscito proprio adesso: [chi, quanto, parte, colpi, secondi, quando].
+var _left_behind: Array = []
+
+
+## Da collegare al segnale shield_handed della squadra (Testimone): lo scudo di chi esce resta a chi entra,
+## per il tempo che mancava. L'uscita può essere già arrivata qui, o arrivare dopo.
+func on_shield_handed(from: int, to: int) -> void:
+	if from < 0 or to < 0 or maxi(from, to) >= _shield.size():
+		return
+	var kept: Array = [from, _shield[from], _shield_part[from], _shield_hits[from], _shield_left[from], _clock] if _shield[from] > 0.0 else _left_behind
+	if kept.is_empty() or kept[0] != from or kept[5] != _clock or _down[to] == 1 or _shield[to] >= kept[1]:
+		return
+	_shield[to] = kept[1]
+	_shield_part[to] = kept[2]
+	_shield_hits[to] = kept[3]
+	_shield_left[to] = kept[4]
+	_left_behind = []
+	monster_shield_changed.emit(to, _shield[to])
+
+
 func _drop_shield(monster: int) -> void:
 	if _shield[monster] > 0.0:
+		_left_behind = [monster, _shield[monster], _shield_part[monster], _shield_hits[monster], _shield_left[monster], _clock]
 		_shield[monster] = 0.0
 		monster_shield_changed.emit(monster, 0.0)
 

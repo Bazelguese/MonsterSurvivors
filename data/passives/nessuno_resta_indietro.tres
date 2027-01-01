@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Nessuno resta indietro"
+description = "Trascina dal domatore il compagno a terra. Ogni 30 s; un ordine la ferma."
+duel_text = "se resta ferma un giro rialza un compagno a un quarto di vita. Una volta."
+effect = 83
+interval = 30.0
+speed = 7.0
+duel_amount = 0.25

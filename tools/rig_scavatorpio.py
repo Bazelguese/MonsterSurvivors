@@ -16,7 +16,8 @@ INK = (2, 2, 2)
 INK_MAX = 0.055
 SPUR = 9.0
 TIDY = True
-ROLES = rig_bug.ROLES
+# Con la coda colpisce calando la palla (il gesto di "hit").
+ROLES = {**rig_bug.ROLES, "tail": rig_bug.ROLES["hit"]}
 
 BONES = [
     ("body", None, (130, 204), (130, 150)),
@@ -32,7 +33,7 @@ BONES = [
     ("mn1", "body", (146, 182), (165, 208)), ("mn2", "mn1", (165, 208), (163, 226)), ("mn3", "mn2", (163, 226), (178, 236)),
     ("hn1", "hips", (170, 178), (190, 193)), ("hn2", "hn1", (190, 193), (188, 214)), ("hn3", "hn2", (188, 214), (204, 226)),
 ]
-LEGS = [("fn1", "fn2", "fn3", 1), ("ff1", "ff2", "ff3", -1), ("mn1", "mn2", "mn3", 1), ("hn1", "hn2", "hn3", 1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", 1), ("mn1", "mn2", "mn3", -1), ("hn1", "hn2", "hn3", -1)]
 LOOSE = [("t2", 0.06, 150.0, 12.0), ("t3", 0.08, 130.0, 11.0), ("ball", 0.12, 110.0, 9.0)]
 
 # I pezzi veri, seguiti lungo il bordo di fuori della loro riga nera: il contorno resta tutto a chi e' davanti.

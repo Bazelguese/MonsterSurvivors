@@ -117,12 +117,25 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
 ## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
 ## (Riparo, Incoraggia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER }
+## CHASE: chi la usa corre dietro al nemico mirato e lo morde, sempre più in fretta: da chase_least morsi
+## a riserva vuota a chase_most a riserva piena, a chase_first secondi l'uno dall'altro all'inizio e
+## chase_last alla fine. Se cade, passa al più grosso entro chase_reach e riparte piano (Hot Pursuit).
+## BONES: ogni trofeo di chi la usa diventa un osso che ferma un colpo intero, per duration secondi al
+## massimo: bones_tamer al domatore, poi uno a testa ai mostri più feriti (Bare Bones).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
 ## fiore, al più pick_count a testa; poi i fiori spariscono (Lion's Tooth).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS }
+## NEAR_CASTER: i più vicini a chi la usa (Hair Trigger).
+## AROUND_ASH: chi è entro hit_radius da un mucchietto di cenere, una volta sola (Rekindle, Full Bloom).
+## AROUND_PRINTS: chi sta dove hanno colpito le mosse ricordate (prints); chi sta in due punti la
+## seconda volta prende metà (Memory Lane).
+## QUILLED: chi ha almeno un aculeo, ovunque sia; per primo chi ne ha di più (Bolt from the Blue).
+## DAZZLED: prima gli abbagliati, anche lontani, poi i più vicini a chi la usa entro radius (Lights Out).
+## COCOONED: chi è chiuso in un bozzolo, ovunque sia (Cutting Edge).
+## BUBBLED: chi ha addosso almeno una bolla, ovunque sia (Burst Your Bubble).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED, COCOONED, BUBBLED }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -165,7 +178,7 @@ enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STR
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
 ## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici. HORNS: corna e zanne.
 ## VOICE: becco o voce.
-enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE }
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE, BEAK }
 ## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
@@ -714,6 +727,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var stretch_max: float = 0.0
 ## Eye Beam: la resistenza dei nemici non conta.
 @export var ignores_resistance: bool = false
+## Tanto danno in più a chi resisterebbe (Pinpoint alterata).
+@export var resisted_bonus: float = 0.0
 ## Riposte: danno in più (1.5 = x2.5) se il domatore è stato colpito negli ultimi
 ## avenge_seconds secondi di gioco. 0 = no.
 @export var avenge_bonus: float = 0.0
@@ -1253,6 +1268,133 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var heal_per_missing: float = 0.0
 ## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
 @export var burn_head_start: int = 0
+## SCATTER: a riserva piena ne prende tanti; con meno, in proporzione fra pick_count e questi (Hair
+## Trigger; 0 = sempre pick_count).
+@export var pick_full: int = 0
+## Shedding Bolt: un salto della catena per ogni unità di riserva che spende. chain_returns: se
+## finiscono i nemici torna indietro e ripassa; dalla seconda volta fa chain_return_share del danno.
+@export var gauge_jumps: bool = false
+@export var chain_returns: bool = false
+@export var chain_return_share: float = 0.5
+## Il collare di chi la usa resta aperto tanti secondi, verso dove ha mirato (Frill Fright).
+@export var opens_seconds: float = 0.0
+## Mentre parte, chi la usa fa un giro di corsa attorno al domatore (Corona Dash).
+@export var laps_tamer: bool = false
+## Lo scatto è una planata: sopra i nemici e gli ostacoli, a questa altezza (Updraft Glide).
+@export var glide_height: float = 0.0
+## Il secondo occhio del cavalluccio: la mossa parte anche verso eye_at (una linea in più, o un
+## cerchio in più).
+@export var second_eye: bool = false
+## Hoist: si mira due volte, prima il nemico e poi dove lanciarlo, al massimo a hurl_range da lui.
+## Un élite vola la metà, e fa hurl_falls passi verso la caduta.
+@export var hurl_range: float = 0.0
+@export var hurl_falls: int = 0
+## Chi sta sotto, entro hurl_radius da dove cade, resta stordito tanti secondi (alterazione).
+@export var hurl_stun: float = 0.0
+@export var hurl_radius: float = 0.0
+## Clay Cast: lascia lo stato dell'elemento dell'ultima impronta di chi la usa, e per le reazioni è una
+## mossa di quell'elemento. Senza impronte resta la sua.
+@export var casts_print: bool = false
+## Puff Up: la riserva di chi la usa va al massimo e per tanti secondi non cala; la spinta è piena se
+## era a zero, e swell_least di quella se era già piena.
+@export var swell_seconds: float = 0.0
+@export var swell_least: float = 0.2
+## BALLOON (Hot Air): bounces rimbalzi, più bounces_each per ogni unità di riserva, ognuno sul nemico
+## più vicino che non ha ancora preso, entro bounce_reach; finiti quelli può riprenderli.
+@export var bounces: int = 0
+@export var bounces_each: int = 0
+@export var bounce_reach: float = 0.0
+## Full Bloom: i mucchietti diventano fiori per tanti secondi. Chi ci passa ne coglie uno: tanta parte
+## della vita al domatore, o a un mostro.
+@export var bloom_seconds: float = 0.0
+@export var bloom_tamer: float = 0.0
+@export var bloom_monster: float = 0.0
+## RALLY (Follow the Leader): i mostri corrono sulla preda, attaccano più in fretta di tanto (0.5 = +50%) e
+## ogni colpo vale rally_worth punti di odore.
+@export var rally_haste: float = 0.0
+@export var rally_worth: float = 1.0
+## Crunch Time: va da sola sulla preda di chi la usa; se la finisce, la prossima parte con tanto odore.
+@export var seeks_prey: bool = false
+@export var prey_head_start: int = 0
+## Big Mouth: chi è preso resta a imboccare chi la usa per tanti secondi; un élite di meno.
+@export var fool_seconds: float = 0.0
+@export var fool_elite_seconds: float = 0.0
+## Empty Nest: gli ingannati di chi la usa volano a ventaglio per la gittata, e feriscono chi incontrano.
+## Un élite non vola: prende fling_elite volte il danno.
+@export var flings_fooled: bool = false
+@export var fling_elite: float = 1.0
+## Deep Dive, Hall of Mirrors: va da sola sul banco di chi la usa, ed è grande quanto lui.
+@export var seeks_shoal: bool = false
+## crowd_growth: quanti nemici vale un élite.
+@export var crowd_elite: int = 1
+## Hall of Mirrors: per duration secondi le mosse dei compagni che feriscono lì dentro colpiscono una
+## seconda volta, con questa parte del danno; chi c'è dentro si stringe verso il centro.
+@export var mirror_share: float = 0.0
+## Pins and Needles: quanti aculei pianta a testa (allo stadio 1 quills_small).
+@export var plants_quills: int = 0
+@export var quills_small: int = 0
+## Bolt from the Blue: quanto più male per ogni aculeo, e quante volte tanto su chi ne ha di più.
+@export var quill_bonus: float = 0.0
+@export var quill_first: float = 1.0
+## Spotlight: chi è preso vaga a caso, piano, e non attacca. lit_area = quante volte è più largo il
+## cerchio se la luce di chi la usa è accesa.
+@export var dazzle_seconds: float = 0.0
+@export var dazzle_elite_seconds: float = 0.0
+@export var lit_area: float = 1.0
+## Lights Out: quanti ne prende se la luce è spenta (accesa: pick_count).
+@export var dark_picks: int = 0
+## Hot Pursuit (CHASE).
+@export var chase_least: int = 0
+@export var chase_most: int = 0
+@export var chase_first: float = 0.0
+@export var chase_last: float = 0.0
+@export var chase_reach: float = 0.0
+## Burnout: quante volte vale il danno a riserva piena e a riserva vuota, quanto è più larga l'area a
+## riserva vuota (0.5 = +50%), e fin dove la riempie dopo (0.8 = quasi piena).
+@export var tired_least: float = 0.0
+@export var tired_most: float = 0.0
+@export var tired_area: float = 0.0
+@export var refills_to: float = 0.0
+## Deep Breath: vale per i compagni e non per le mosse di chi la usa; a riserva piena ognuno di loro ha
+## subito pronta la mossa che aspetta di più.
+@export var boost_others_only: bool = false
+@export var full_readies: bool = false
+## Eye of the Storm (un WARD con ring_hole): l'anello segue il domatore, e trascina in tondo chi c'è dentro
+## a questa velocità. Un élite rallenta e basta.
+@export var whirl_speed: float = 0.0
+## Bone to Pick: un élite che cade ancora corrotto da questa mossa vale di più (GaugeData.marked_worth).
+@export var marks_trophy: bool = false
+## Bare Bones.
+@export var bones_tamer: int = 0
+## All Wrapped Up: chi è preso resta chiuso in un bozzolo (gli élite rallentano).
+@export var wraps: bool = false
+## Cutting Edge: apre i bozzoli, e da ogni nemico che cade esce una farfalla che per tanti secondi taglia
+## chi ha vicino, con questa parte del danno.
+@export var butterfly_seconds: float = 0.0
+@export var butterfly_share: float = 0.0
+## Ringside: il più grosso fra chi prende diventa il rivale di chi la usa, e brucia; gli altri, al più tanti,
+## fanno il cerchio e restano a guardare per tanti secondi. Un colpo non li sveglia, gli élite non guardano.
+@export var watch_seconds: float = 0.0
+@export var watch_most: int = 0
+## Face the Music: chi resta con meno di questa parte della vita scappa per terror_seconds.
+@export var flees_below: float = 0.0
+## Punch-Drunk: quante bolle lascia, e per quanti secondi chi le ha barcolla e ne passa una a chi urta (un
+## élite no).
+@export var plants_bubbles: int = 0
+@export var reels_seconds: float = 0.0
+## Break New Ground: sul solco lascia tanti sassi in fila.
+@export var digs_stones: int = 0
+## Il secondo sasso, o la seconda bolla, sullo stesso nemico fa questa parte (No Stone Unturned, Burst Your Bubble).
+@export var again_share: float = 1.0
+## Thorn in the Side: per tanti secondi, ogni volta che quel nemico attacca si fa tanto danno e resta indebolito.
+## Quando cade la spina passa al più grosso entro thorn_reach.
+@export var thorn_seconds: float = 0.0
+@export var thorn_damage: float = 0.0
+@export var thorn_reach: float = 0.0
+## Heads or Tails: mentre brucia la miccia, i nemici entro tanto da chi la usa corrono da lui.
+@export var lure_radius: float = 0.0
+## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
+@export var tally: StringName = &""
 
 @export_group("Presagio")
 ## Il presagio della falena (HordeOmens). omens: quanti ne lascia su ognuno che prende.
@@ -1266,6 +1408,19 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
+## Dove guarda adesso il secondo occhio (INF = non c'è): lo tiene aggiornato la Squadra.
+var eye_at: Vector2 = Vector2.INF
+## Se la luce di chi la usa è accesa adesso (lucciola): la mette la Squadra al lancio.
+var is_lit: bool = false
+## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
+var prints: Array[PrintMark] = []
+## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).
+var second_cast: TypeData
+## Souvenir: gli elementi delle ossa di chi la usa, in questo lancio (vuoto = solo il suo).
+var souvenirs: Array[TypeData] = []
+## All Wrapped Up: la seta di chi la usa. Esce diverso: quanto rompe l'armatura in questo lancio, e per quanto.
+var silk: GaugeData
+var cracks: Vector2 = Vector2.ZERO
 ## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
 var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
@@ -1286,6 +1441,16 @@ var launch_growth: float = 1.0
 var keeps_character: bool = false
 ## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
 var forecast: LaunchForecast
+
+
+## Se va da sola nel punto eye_at, che tiene aggiornato la Squadra: la preda, o il banco.
+func goes_to_eye() -> bool:
+	return seeks_prey or seeks_shoal
+
+
+## Se cambia quello che fanno i nemici: li inganna o li abbaglia (HordeWiles).
+func changes_minds() -> bool:
+	return fool_seconds > 0.0 or dazzle_seconds > 0.0
 
 
 ## Vero se lo scatto da a a b passa sul domatore e se lo porta via.
@@ -1326,9 +1491,10 @@ func stage_factor(stage: int) -> float:
 ## "Catalogo del corpo"), per le altre type. Senza mostro, type.
 func element_in(monster: MonsterData, stage: int) -> TypeData:
 	if move_kind == MoveKind.BODY and monster != null:
-		var part_type: TypeData = monster.body_part_type(stage, body_part)
-		if part_type == null and other_body_part != BodyPart.NONE:
-			part_type = monster.body_part_type(stage, other_body_part)
+		var held: BodyPart = body_part
+		if other_body_part != BodyPart.NONE and not monster.has_body_part(stage, body_part) and monster.has_body_part(stage, other_body_part):
+			held = other_body_part
+		var part_type: TypeData = monster.body_part_type(stage, held)
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
@@ -1368,7 +1534,7 @@ func sharpens() -> bool:
 ## Vero se quanto è grande lo decide la riserva (Fire Lily): il disegno lo manda il
 ## combattimento, con la misura di quel lancio.
 func grows_with_gauge() -> bool:
-	return gauge_area_bonus > 0.0 and (shape == Shape.NO_AIM or shape == Shape.CIRCLE) and effect == Effect.DAMAGE
+	return (gauge_area_bonus > 0.0 or tired_area > 0.0) and (shape == Shape.NO_AIM or shape == Shape.CIRCLE) and effect == Effect.DAMAGE
 
 
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
@@ -1511,7 +1677,8 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = f
 			attack.armor_break_seconds = (armor_break_seconds if armor_break_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
-	attack.terror_seconds = terror_seconds
+	# Face the Music: scappa solo chi resta con poca vita (HordeRivals).
+	attack.terror_seconds = terror_seconds if flees_below <= 0.0 else 0.0
 	attack.burn_hold_seconds = burn_hold_seconds * affinity_time
 
 
@@ -1530,7 +1697,7 @@ func strikes_at_launch() -> bool:
 	# Hot Spring: se non scotta, cura e basta.
 	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda
@@ -1539,17 +1706,22 @@ func summons_at_point() -> bool:
 	return summon_count > 0 and barrier_life <= 0.0
 
 
+const STONES_SECONDS: float = 0.4  # quanto ci mettono i sassi di No Stone Unturned, più o meno
+
+
 ## Fra quanti secondi di gioco arriva il colpo di lancio, partendo da origin
 ## verso target: i salti e gli scavi quando il mostro arriva, gli scoppi a
 ## tempo quando finisce la miccia, gli altri subito (0). Sono i tempi che usa
 ## CombatSystem.
 func landing_seconds(origin: Vector2, target: Vector2) -> float:
 	match effect:
-		Effect.LEAP_AND_BURN, Effect.BURROW:
+		Effect.LEAP_AND_BURN, Effect.BURROW, Effect.CHASE:
 			return origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0
 		Effect.DAMAGE:
 			if shape == Shape.CIRCLE or shape == Shape.NO_AIM:
 				return maxf(fuse_seconds, 0.0)
+		Effect.STONES:
+			return STONES_SECONDS
 	return 0.0
 
 
@@ -1559,6 +1731,9 @@ func landing_seconds(origin: Vector2, target: Vector2) -> float:
 ## raggio (il primo dalla parte opposta al mostro). Lo usano il combattimento
 ## e AttackEffects, così colpi e disegno stanno negli stessi punti.
 func strike_points(origin: Vector2, a: Vector2, radius: float) -> PackedVector2Array:
+	if second_eye and eye_at.is_finite():
+		# Il secondo occhio: un altro colpo dove guarda lui, fin dove la mossa arriva.
+		return PackedVector2Array([a, origin + (eye_at - origin).limit_length(attack_range)])
 	if split_strikes < 2:
 		return PackedVector2Array([a])
 	var away: Vector2 = a - origin
@@ -1579,6 +1754,9 @@ func line_pieces(a: Vector2, b: Vector2, width: float) -> PackedVector2Array:
 	var reach: Vector2 = b - a
 	var length: float = reach.length()
 	if fan_lines < 2 or length <= 0.0001:
+		if second_eye and eye_at.is_finite() and a.distance_squared_to(eye_at) > 0.0001:
+			# Il secondo getto parte insieme, verso dove guarda l'altro occhio.
+			return PackedVector2Array([a, b, a, a + (eye_at - a).normalized() * length])
 		return PackedVector2Array([a, b])
 	var spread: float = deg_to_rad(fan_degrees)
 	var pieces: PackedVector2Array = PackedVector2Array()

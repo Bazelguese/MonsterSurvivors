@@ -204,6 +204,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _horde: HordeLinks = $Main/Horde
 @onready var _elite_attacks: EliteAttacks = $Main/EliteAttacks
+var _gauge_seconds: Dictionary[int, Dictionary] = {}
 @onready var _squad: Squad = $Main/Squad
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
 @onready var _progression: ProgressionSystem = $Main/ProgressionSystem
@@ -284,6 +285,7 @@ var _items: PackedVector2Array = PackedVector2Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _held: Dictionary = {}  # tasto -> premuto
 var _menus: MenuRounds  # il giro dei menu (--menus)
+var _elite_watch: EliteWatch  # gli élite con le ossa (passo EL3)
 var _busy: bool = false  # dentro il Focus o una schermata
 # Il primo Focus arriva poco dopo l'inizio.
 var _since_focus: float = FOCUS_EVERY - 3.0
@@ -369,6 +371,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_read_args()
+	_elite_watch = EliteWatch.new()
+	add_child(_elite_watch)
+	_elite_watch.setup($Main)
 	# I sistemi della scena di gioco sono già pronti e hanno già mandato i
 	# primi segnali: i valori di partenza si leggono una volta qui.
 	_sim_speed = _time.sim_speed
@@ -565,6 +570,7 @@ func _process(delta: float) -> void:
 		return
 	var running: bool = _sim_speed > 0.0 and not _focus_active
 	if running:
+		_watch_gauges(delta)
 		_fruits.watch(delta, _enemy_count)
 		_since_focus += delta
 		if _fast_levels > 0.0:
@@ -1698,6 +1704,7 @@ func _report() -> void:
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
 	if _menus != null:
 		_log(_menus.report())
+	_log(_elite_watch.told())
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
 	_log("mosse proposte: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode])
@@ -1713,6 +1720,7 @@ func _report() -> void:
 	_log(_fruits.report())
 	for line: String in _links.report():
 		_log(line)
+	_log("RISERVE DELLE LINEE (secondi a ogni livello, da vuota a piena): %s" % _gauges_told())
 	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))
 	var hits: PackedStringArray = PackedStringArray()
 	for monster: int in _monster_count():
@@ -1752,6 +1760,28 @@ func _report() -> void:
 	var playtest: PlaytestLog = get_node_or_null("Main/PlaytestLog") as PlaytestLog
 	if playtest != null and not _run_over:
 		print("[autoplay] REGISTRO DI PLAYTEST (fin qui):\n" + playtest.report_so_far())
+
+
+# Quanto tempo la riserva di ogni mostro in piedi (calma, fiato, trofei...) passa a ogni livello.
+func _watch_gauges(delta: float) -> void:
+	for m: int in _squad.monsters.size():
+		var gauge: GaugeData = _squad._gauges.of(m)
+		if gauge == null or not _squad._stands(m):
+			continue
+		var step: float = maxf(_squad._gauges.maximum(m) / 5.0, 1.0)
+		var spent: Dictionary = _gauge_seconds.get_or_add(m, {})
+		var level: int = floori(_squad._gauges.value(m) / step + 0.001)
+		spent[level] = (spent.get(level, 0.0) as float) + delta
+
+
+func _gauges_told() -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for m: int in _gauge_seconds:
+		var parts: PackedStringArray = PackedStringArray()
+		for level: int in 6:
+			parts.append("%.0f" % ((_gauge_seconds[m] as Dictionary).get(level, 0.0) as float))
+		lines.append("%s %s" % [_name_of(m), " ".join(parts)])
+	return "; ".join(lines) if not lines.is_empty() else "nessuna"
 
 
 func _log(text: String) -> void:

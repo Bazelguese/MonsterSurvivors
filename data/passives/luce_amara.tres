@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Luce amara"
+description = "Un élite che la colpisce mentre è accesa per 10 s non mira più lei, né chi le sta accanto."
+duel_text = "se il boss la colpisce in un giro in cui è accesa, per due turni non sceglie più lei."
+effect = 95
+seconds = 10.0
+radius = 2.5
+duel_count = 2

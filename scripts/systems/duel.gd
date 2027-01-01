@@ -530,6 +530,9 @@ var _orders: DuelOrders
 var _relics: DuelRelics
 ## Le passive dei mostri.
 var _passives: DuelPassives
+var _wiles: DuelWiles
+var _quartet: DuelQuartet
+var _bouts: DuelBouts
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -650,6 +653,9 @@ func start(setup: DuelSetup) -> void:
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_passives = DuelPassives.new(self)
+	_wiles = DuelWiles.new(self)
+	_quartet = DuelQuartet.new(self)
+	_bouts = DuelBouts.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -666,7 +672,10 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(_emit_line)
 	_lines.changed.connect(func(fighter: int) -> void: _passives.turn_face(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _passives.shard_taken(fighter))
+	_lines.changed.connect(func(fighter: int) -> void: _bouts.line_changed(fighter))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
+	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
+	_lines.keeps_calm = func(fighter: int) -> bool: return _quartet.keeps_calm(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
 	_rest.clear()
 	_repeats = 0
@@ -766,7 +775,9 @@ func advance(delta: float) -> void:
 		_State.BOSS_GAP:
 			_gap_left -= delta
 			if _gap_left <= 0.0 and not _scene_busy:
-				if _attacks_left > 0:
+				if _stand_in():
+					pass
+				elif _attacks_left > 0:
 					_begin_attack()
 				else:
 					_end_boss_turn()
@@ -893,6 +904,7 @@ func on_action_chosen(choice: int) -> void:
 	var asks: bool = data.needs_target() if data != null else _passives.can_carry(_actor) if _is_dig(fighter, choice) else _choice_family(fighter, choice) == DuelConfig.Family.DEFENSE
 	if asks and data != null and data.strikes():
 		asks = _moves.has_target(data)
+	asks = asks or _passives.picks_eye(_actor, choice)
 	if _asks_entrant(data):
 		_swap_choice = choice
 		_entrants = _bench.rows(null)
@@ -948,6 +960,7 @@ func _launch(choice: int, target: int) -> void:
 		_rest[Vector2i(_actor, choice)] = _round + _stats.rest_rounds(_actor)
 	_choice = choice
 	_choice_target = target
+	_lines.act_begins(_actor)
 	if leaves_after(data) and _follower < 0:
 		_follower = _bench.ready()[0]
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
@@ -968,7 +981,8 @@ func _launch(choice: int, target: int) -> void:
 	if _under[_actor] == 1:
 		_under[_actor] = 0
 		fighter_dug.emit(_actor, false)
-	_confirm(choice, _perform.bind(choice, target), target)
+	# Il secondo occhio non è una mossa di sostegno: la scena guarda il colpo.
+	_confirm(choice, _perform.bind(choice, target), -1 if _passives.picks_eye(_actor, choice) else target)
 
 
 # Il mostro si carica (se c'è una scena che lo mostra), poi il colpo parte.
@@ -1031,7 +1045,7 @@ func _next_in_action() -> void:
 		_stats.begin_time(_doubled_share)
 		_doubled_share = 1.0
 		_relics.repeat_starts(_repeats == 0)
-		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
+		_confirm(_choice, _perform.bind(_choice, _choice_target), -1 if _passives.picks_eye(_actor, _choice) else _choice_target)
 		return
 	_stats.begin_time(1.0)
 	_relics.move_ended()
@@ -1059,6 +1073,9 @@ func _next_in_action() -> void:
 	_fruits.moved(_actor)
 	# Calamita: chi ha già agito gli tira un attacco base, uno dopo l'altro.
 	var pulled: int = _reactions.next_pulled()
+	if pulled < 0:
+		# Fischio d'inizio: chi ha mandato a terra il boss ha chiamato i compagni.
+		pulled = _passives.next_called()
 	if pulled >= 0:
 		if _puller < 0:
 			_puller = _actor
@@ -1097,6 +1114,7 @@ func _next_in_action() -> void:
 		return
 	if _actor < _acted.size():
 		_class.action_done(_actor)
+		_lines.acted(_actor, _passives.rubs(_actor))
 		_acted[_actor] = 1
 		_fruits.acted(_actor)
 		if _action_back:
@@ -1178,17 +1196,27 @@ func _base_attack(free: bool) -> void:
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
 	_passives.struck(_actor, hits)
+	if damage > 0:
+		_lines.mate_hit(_actor, standing(), _moves.rally_leader(), true)
+	_passives.found_weak(_actor, _matchup(element))
+	_wiles.smash(_actor, _matchup(element))
 	_fruits.companion_struck(_actor)
 	_moves.discharge(hits)
 	_reactions.flayed(hits)
 	_emit_states()
-	_mark_or_react(_fruits.mark_element(_actor), false)
+	var dirty: bool = _states.distinct() > 0
+	var triggers: bool = _passives.triggers(_actor)
+	if triggers:
+		_reactions.casting(_actor, 0, null, false, false)
+	_mark_or_react(_fruits.mark_element(_actor), triggers)
 	_reactions.blow_over()
 	emit_boss_hp()
 	if is_over():
 		return
 	if burns:
 		_passives.leave_burn(_actor, _stats.affinity(_actor))
+	if dirty:
+		_passives.raise_stakes(_actor)
 	_fruits.struck(_actor, damage, free)
 	if is_over():
 		return
@@ -1284,6 +1312,9 @@ func all_out_damage() -> int:
 	var multiplier: float = _reactions.passes() * all_out.damage_multiplier * (1.0 + _moves.open_bonus(false, true, false) if config.move_versions else _vulnerable_multiplier() * _boost_multiplier())
 	if _down:
 		multiplier *= all_out.downed_multiplier
+	# Capobanda: è una mossa di un elemento.
+	if _passives.leads() != null:
+		multiplier *= _moves.type_multiplier(_passives.leads())
 	return roundi(sum * multiplier)
 
 
@@ -1295,6 +1326,9 @@ func _land_all_out(damage: int) -> void:
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
 		_end(true)
+		return
+	_passives.all_out_landed()
+	if is_over():
 		return
 	if config.counts_actions():
 		return
@@ -1390,7 +1424,9 @@ func rescue_fighter(fighter: int) -> void:
 
 
 ## Cambia: chi entra può agire subito, chi esce torna in riserva com'è.
-func swap_fighter(fighter: int) -> void:
+func swap_fighter(fighter: int, by_order: bool = false) -> void:
+	_quartet.leaving(fighter, by_order)
+	_bouts.leaving(fighter)
 	_acted_and_left = _acted_and_left or _acted[fighter] == 1
 	if _fighter_shield[fighter] == 1:
 		_fighter_shield[fighter] = 0
@@ -1413,7 +1449,31 @@ func swap_fighter(fighter: int) -> void:
 	bench_changed.emit(_bench.seats)
 	_class.entered(fighter)
 	_passives.entered(fighter)
+	_quartet.entered(fighter)
+	_bouts.entered(fighter)
 	_entering = fighter if _passives.entrance(fighter) > 0 else -1
+
+
+# Panchinaro: chi è in riserva entra al posto di chi è appena andato a terra, e poi il turno del boss va
+# avanti. Falso = nessuno.
+func _stand_in() -> bool:
+	var who: PackedInt32Array = _quartet.take_substitute()
+	if who.is_empty():
+		return false
+	var slot: int = who[0]
+	_entrant = who[1]
+	var seat: DuelBench.Seat = _bench.seats[_entrant]
+	swap_incoming.emit(slot, seat.fighter, seat.stage)
+	swap_played.emit()
+	_wait_scene(func() -> void:
+		_state = _State.BOSS_GAP
+		_gap_left = config.attack_gap_seconds
+		var speaking: int = _actor
+		swap_fighter(slot)
+		_actor = speaking
+		_entering = -1
+		_passives._tell(slot, "entra al suo posto"))
+	return true
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.
@@ -1480,6 +1540,10 @@ func _next_at_start() -> void:
 	_moves.renew_states()
 	if _round > 1:
 		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck, _round)
+		_passives.gather_ash()
+	_wiles.begin_round()
+	_quartet.begin_round()
+	_bouts.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1589,6 +1653,13 @@ func spend_action() -> void:
 		actions_changed.emit(_actions_left, _actions_total)
 
 
+## Testimone: l'azione appena spesa torna.
+func gift_action() -> void:
+	if config.counts_actions():
+		_actions_left = mini(_actions_left + 1, _actions_total)
+		actions_changed.emit(_actions_left, _actions_total)
+
+
 ## Stampede: l'azione di chi sta agendo non si spende.
 func return_action() -> void:
 	_action_back = true
@@ -1665,10 +1736,15 @@ func _offer() -> void:
 		costs.append(_choice_cost(fighter, choice))
 		damages.append(0 if data != null and data.delayed else (cast.damage if cast != null else _choice_damage(fighter, choice)))
 		var matchup: int = _matchup(element) if hits_boss else 0
+		if cast != null and not cast.elements.is_empty():
+			matchup = _bouts.best_matchup(cast.elements)
+		if hits_boss and data != null and _passives.breaches(_actor, data):
+			matchup = 1
 		matchups.append(maxi(matchup, 0) if (data != null and _moves.pierces_now(_actor, data)) or (choice == 0 and _fruits.pierces(_actor)) else matchup)
 		affordable.append(1 if usable else 0)
-		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
-		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
+		var reacts: bool = choice > 0 or _passives.triggers(_actor)
+		var reaction: ReactionData = _reaction_with_mark(element) if reacts and hits_boss and not _orders.changes_element(data) else null
+		var other: ReactionData = _reaction_with(_second_mark, element) if reacts and hits_boss and not _orders.changes_element(data) else null
 		reactions.append(" e ".join([reaction, other].filter(func(one: ReactionData) -> bool: return one != null).map(func(one: ReactionData) -> String: return one.display_name)))
 		cards.append(reaction_cards(element, _actor) if reaction != null or other != null else PackedStringArray())
 		notes.append(_row_note(fighter, choice, cast))
@@ -1712,6 +1788,9 @@ func _end_player_turn() -> void:
 	_orders.end_turn()
 	_class.end_turn()
 	_passives.end_turn()
+	_wiles.end_turn()
+	_quartet.end_turn()
+	_bouts.end_turn()
 	_moves.clear_preparations()
 	_reactions.end_player_turn()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
@@ -1884,6 +1963,11 @@ func _launch_attacks() -> void:
 		if loses or not on_guard() or _states.power_of(DuelStates.STUNNED) <= 1.0:
 			_states.act(DuelStates.STUNNED)
 		_emit_states()
+	# L'attacco speciale non cade nel tranello.
+	if _attacks_left > int(_special_due()) and (_wiles.loses_first() or _quartet.loses_first()):
+		_attacks_left -= 1
+		boss_attack_skipped.emit()
+		_moves.emit_waiting()
 	_attacks_left = _reactions.trim_attacks(_attacks_left)
 	if _attacks_left <= 0 or boss.attack_list().is_empty():
 		_end_boss_turn()
@@ -2105,7 +2189,9 @@ func is_tired(fighter: int) -> bool:
 func _emit_line(fighter: int) -> void:
 	var line: DuelLineData = _lines.line(fighter)
 	if line != null:
-		fighter_line_changed.emit(fighter, line.display_name, _lines.value(fighter), _lines.maximum(fighter))
+		fighter_line_changed.emit(fighter, line.shown_name(_lines.value(fighter)), _lines.value(fighter), _lines.maximum(fighter))
+		if line.holds_help:
+			_passives.tell_tags()
 
 
 func _end(won: bool) -> void:
@@ -2123,7 +2209,7 @@ func _end(won: bool) -> void:
 # --- Attacchi del boss ---
 
 func _begin_attack() -> void:
-	_moves.attack_cut = 1.0 - (1.0 - _moves.next_cut) * (1.0 - _moves.latch_cut())
+	_moves.attack_cut = 1.0 - (1.0 - _moves.next_cut) * (1.0 - _moves.latch_cut()) * (1.0 - _wiles.turn_cut)
 	if _moves.next_cut > 0.0:
 		_moves.next_cut = 0.0
 		_moves.emit_waiting()
@@ -2193,6 +2279,7 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 		_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
 	_passives.attack_begins()
 	_fruits.attack_begins()
+	_bouts.attack_begins()
 	_spared = false
 	_landed = false
 	if hidden:
@@ -2205,9 +2292,11 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	# Confuso (V10): metà dei colpi di questo attacco, arrotondata per eccesso
 	# (il primo, il terzo...), colpisce lui: anche un attacco da un colpo solo.
 	var confused: bool = not _special_now and _states.act(TypeData.ElementState.CONFUSED)
+	# Uno di noi: il primo attacco del turno se lo dà tutto da solo.
+	var bitten: bool = not _special_now and _attack_index == 0 and _passives.turns_on_itself()
 	_self_hits.clear()
 	for k: int in delays.size():
-		_self_hits.append(1 if confused and k % 2 == 0 else 0)
+		_self_hits.append(1 if bitten or confused and k % 2 == 0 else 0)
 	if confused:
 		_emit_states()
 	_attack_time = 0.0
@@ -2582,7 +2671,9 @@ func _fall_if_empty(i: int) -> void:
 	_riddles.drop(i)
 	fighter_knocked_out.emit(i)
 	_passives.mate_fell(i)
-	if not _fighter_down.has(0):
+	_quartet.mate_fell(i)
+	_bouts.fell(i)
+	if not _fighter_down.has(0) and not _quartet.has_substitute():
 		_end(false)
 		return
 	_relics.monster_fell()
@@ -2613,7 +2704,7 @@ func _offer_help() -> void:
 
 ## Quanto vale l'intervento del mostro: di meno se nel round ha già agito.
 func help_factor(fighter: int) -> float:
-	return _fruits.help_share(fighter, _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 else 1.0)
+	return _fruits.help_share(fighter, _stats.help_share(fighter) if config.guard_on() and _acted[fighter] == 1 and not _passives.guards_whole(fighter) else 1.0)
 
 
 func _emit_interveners() -> void:
@@ -2757,7 +2848,7 @@ func has_shield(target: int) -> bool:
 ## = mostro i), prima di scudi e barriere. share: la parte che passa dopo gli
 ## interventi.
 func hit_size(target: int, share: float) -> int:
-	share *= _blows.share()
+	share *= _blows.share() * _bouts.head_share()
 	var damage: float = _boss_dealt_multiplier() * (1.0 + config.rushed_damage_bonus if _ring_rush < 1.0 else 1.0)
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
@@ -2770,7 +2861,7 @@ func hit_size(target: int, share: float) -> int:
 	if _passives.eats(i):
 		return 0
 	damage *= _fruits.lure_share(i)
-	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i)
+	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i) * _passives.crust_share(i) * _wiles.parents_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
@@ -2818,6 +2909,7 @@ func _sweep() -> bool:
 			_passives.ate(other - 1)
 			continue
 		_passives.was_touched(other)
+		_passives.cover_touched(other)
 		if has_shield(other):
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
@@ -2868,6 +2960,7 @@ func _sweep_all(hit: int) -> bool:
 
 # Chi ha una protezione che toglie una parte del danno (Ironclad): anche lei ferma il colpo.
 func _told_guard(target: int, full: int) -> void:
+	_passives.cover_touched(target)
 	if full <= 0:
 		return
 	_passives.was_touched(target)
@@ -2911,6 +3004,14 @@ func _land_hit(hit: int, full: int) -> void:
 	damage = _help.absorb(target, damage)
 	if damage <= 0 and full > 0:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
+	elif target == 0 and damage > 0 and _quartet.passer() >= 0:
+		var passer: int = _quartet.passer()
+		damage = roundi(damage * _quartet.passes_share(passer))
+		_quartet.let_pass(passer)
+		if damage > 0:
+			_hurt_tamer(hit, damage)
+		else:
+			hit_resolved.emit(hit, Defense.BLOCKED, 0)
 	elif target == 0:
 		_hurt_tamer(hit, damage)
 	else:
@@ -3017,6 +3118,7 @@ func _drain(i: int, damage: int, stands: bool) -> void:
 	if damage > 0:
 		_passives.was_hurt(i)
 		_fruits.was_hurt(i)
+		_bouts.was_hurt(i)
 	_fall_if_empty(i)
 
 
@@ -3055,8 +3157,12 @@ func turn_back(target: int, amount: float) -> void:
 func _attack_leaves() -> void:
 	_moves.attack_over()
 	_bait_over()
+	var tamer: bool = _passives.is_tamer_struck()
 	_passives.attack_over()
-	_lines.attacked(standing(), _passives.hurt_now())
+	_lines.attacked(standing(), _passives.hurt_now(), tamer, _blows.attacked())
+	_passives.settled(tamer or not _passives.hurt_now().is_empty())
+	_quartet.attack_over()
+	_bouts.attack_over()
 
 
 ## Chi è in piedi (1 = sì).
@@ -3110,6 +3216,7 @@ func _warn_special() -> void:
 		return
 	_special_warned = true
 	special_warned.emit(boss.special, true)
+	_bouts.boss_charged()
 
 
 # È andato a terra: l'attacco speciale è perso, e il conto riparte da qui.
@@ -3187,12 +3294,12 @@ func _next_target(only_look: bool) -> int:
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
 			# Chi sta lontano il boss lo nota di meno.
-			if _targetable(i) and i != flown and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
+			if _targetable(i) and i != flown and not _wiles.shuns(i) and not _bouts.shuns(i) and _dealt_by[i] * _stats.notice(i) * _fruits.notice(i) > (_dealt_by[best] * _stats.notice(best) * _fruits.notice(best) if best >= 0 else 0.0):
 				best = i
 	if best >= 0:
 		return _passives.steps_in(best, only_look)
 	for i: int in _life.size():
-		if _targetable(i) and i != flown and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
+		if _targetable(i) and i != flown and not _wiles.shuns(i) and not _bouts.shuns(i) and (best < 0 or _life[i] / _max_life[i] < _life[best] / _max_life[best]):
 			best = i
 	return _passives.steps_in(best, only_look)
 
@@ -3259,21 +3366,24 @@ func _offer_targets(fighter: DuelFighter, choice: int) -> void:
 	var usable: PackedByteArray = PackedByteArray()
 	for target: int in _setup.fighters.size() + 1:
 		usable.append(1 if _target_usable(fighter, choice, target) else 0)
-	_emit_targets(_actor, choice, usable)
+	_emit_targets(_actor, choice, usable, _passives.picks_eye(_actor, choice))
 
 
 # "Su chi?": il domatore, i mostri, indietro. who = chi sta scegliendo.
-func _emit_targets(who: int, choice: int, usable: PackedByteArray) -> void:
+# eye = il secondo occhio: il posto di chi sceglie è il boss.
+func _emit_targets(who: int, choice: int, usable: PackedByteArray, eye: bool = false) -> void:
 	var names: PackedStringArray = PackedStringArray(["Domatore"])
 	for i: int in _setup.fighters.size():
 		var other: DuelFighter = _setup.fighters[i]
 		var label: String = other.monster.name_at(_stage_now[i] - 1)
 		if is_fighter_down(i):
 			label += " (KO)"
-		names.append(label)
+		names.append("Il boss" if eye and i == who else label)
 	names.append("Indietro")
 	usable.append(1)
 	var aims: PackedInt32Array = PackedInt32Array(range(_setup.fighters.size() + 1))
+	if eye:
+		aims[who + 1] = AIM_BOSS
 	aims.append(AIM_BOSS)
 	choice_aims_offered.emit(aims)
 	support_targets_offered.emit(who, choice, names, usable)
@@ -3286,6 +3396,8 @@ func _target_usable(fighter: DuelFighter, choice: int, target: int) -> bool:
 	if _is_dig(fighter, choice):
 		# Da sola, o con chi deve ancora agire.
 		return target == _actor + 1 or (target > 0 and _passives.is_carriable(target - 1))
+	if _passives.picks_eye(_actor, choice):
+		return target == 0 or not is_fighter_down(target - 1)
 	var data: DuelMoveData = _version(fighter, choice)
 	if data != null:
 		return _moves.target_usable(data, target)
@@ -3574,6 +3686,7 @@ func _add_stagger(amount: float = 1.0) -> void:
 	_stagger = _stagger_max
 	stagger_changed.emit(_stagger, _stagger_max)
 	_down = true
+	_lines.boss_fell()
 	_pit_bonus = _moves.pit_bonus()
 	# Caduto nel suo turno: perde gli attacchi che restano e si rialza quando
 	# tocca di nuovo a lui.
@@ -3587,6 +3700,14 @@ func _add_stagger(amount: float = 1.0) -> void:
 	_add_focus(config.focus_per_knockdown)
 	_moves.boss_fell()
 	_reactions.boss_fell()
+	_passives.felled(_feller())
+
+
+# Chi l'ha appena mandato a terra: chi sta agendo, o chi è intervenuto (-1 = nessuno di loro).
+func _feller() -> int:
+	if _help.settler >= 0:
+		return _help.settler
+	return _actor if _state == _State.ACTING and not _ordering else -1
 
 
 func _set_stagger_part(part: float) -> void:
@@ -3617,6 +3738,10 @@ func _give_notches() -> void:
 	if more > 0:
 		boss_shaken.emit(more)
 	notches += more
+	var tripped: int = _quartet.trips(notches, _stagger_max)
+	if tripped > 0:
+		notches += tripped
+		boss_shaken.emit(tripped)
 	if notches > 0:
 		_stagger = notches
 		stagger_changed.emit(_stagger, _stagger_max)
@@ -3649,6 +3774,10 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 		return
 	# Conta la coppia: chi ha lasciato il segno e chi la fa scattare.
 	var power: float = _stats.pair(_mark_power, who) * _mark_worth
+	if _quartet.keeps_water(_mark):
+		_react(reaction, power, who)
+		refill_mark(true)
+		return
 	_mark_uses -= 1
 	if _mark_uses > 0:
 		# Bagnato a fondo: il segno resta per un'altra reazione, che vale metà.
@@ -3865,7 +3994,7 @@ func base_hits_of(i: int) -> int:
 func base_strike(i: int, luck: float = 0.0) -> int:
 	var fighter: DuelFighter = _setup.fighters[i]
 	var power: float = fighter.power_multiplier * _lines.base_multiplier(i) * _help.turn_multiplier(i)
-	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _class.downed_multiplier() * _fruits.times(i), _fruits.strike_element(i), _stats.reach(i), _fruits.pierces(i))
+	return _damage(config.base_attack_damage * _stats.base_damage(i) + _fruits.bonus(i, luck), power * (1.0 + _class.return_bonus(i)) * _stats.times(i, 0) * _moves.rally_bonus(i) * _class.downed_multiplier() * _fruits.times(i), _fruits.strike_element(i), _stats.reach(i), _fruits.pierces(i))
 
 
 # Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).

@@ -27,7 +27,17 @@ enum Evolution { NONE, LEVEL, FEAT, ITEMS, ALL_OUT_AFTER_LEVEL }
 ## GAUGE_GAINED: unità di riserva guadagnate (lombrico). GAUGE_SPENT_FULL: volte che la firma
 ## l'ha spesa tutta da piena (squalo). ARMOR_BROKEN: armature rotte (squalo). CORRUPTED_HIGH:
 ## corrotti con la riserva alta (coniglio). SEEDS_SOWN, FLOWERS_GROWN: semi e fiori (leone).
-enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS, GAUGE_FILLED, BURNED_NEARBY, TECHNIQUE_STRIKES, RIDDLES_SOLVED, GAUGE_GAINED, GAUGE_SPENT_FULL, ARMOR_BROKEN, CORRUPTED_HIGH, SEEDS_SOWN, FLOWERS_GROWN, GAUGE_SPENT, TAMER_HEALED }
+## TWIN_HITS: volte che Due schizzi prende due nemici diversi, GARDEN_WEAKENED: indeboliti dai due
+## ciuffi di Drifting Garden (cavalluccio). FRILL_SECONDS: secondi a collare aperto davanti a un
+## gruppo (clamidosauro).
+## BREATHLESS: volte che ha finito il fiato (ghepardo). CHASE_KILLS: prede cadute con Hot Pursuit.
+## GAUGE_FULL_SECONDS: secondi in tutto a riserva piena (rana). TROPHIES_HELD: quanti trofei ha adesso, non
+## quanti ne ha presi (gipeto). COCOONS_SPUN: bozzoli chiusi coi fili dell'attacco base; WRAPPED: nemici
+## chiusi con All Wrapped Up (bruco).
+## RIVALS_BEATEN: incontri vinti (grillo). BUBBLES_POPPED: bolle scoppiate. BUBBLES_COLORED: bolle scoppiate col
+## colore di un compagno (canocchia). STONES_KICKED: sassi calciati. LONG_KICK: calci che ne prendono almeno sei
+## (casuario). HEAD_BITES: morsi presi dalla testa finta. HEAD_ELITE_BITES: colpi di élite presi lì (diavolo).
+enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS, GAUGE_FILLED, BURNED_NEARBY, TECHNIQUE_STRIKES, RIDDLES_SOLVED, GAUGE_GAINED, GAUGE_SPENT_FULL, ARMOR_BROKEN, CORRUPTED_HIGH, SEEDS_SOWN, FLOWERS_GROWN, GAUGE_SPENT, TAMER_HEALED, TWIN_HITS, GARDEN_WEAKENED, FRILL_SECONDS, PRINTS_TAKEN, ASH_LEFT, PREY_FELLED, FOOLED, FOOLED_LOUD, SHOALS_HIT, QUILLS_PLANTED, PINCUSHIONS, DAZZLED_LIT, DAZZLED, BREATHLESS, CHASE_KILLS, GAUGE_FULL_SECONDS, TROPHIES_HELD, COCOONS_SPUN, WRAPPED, RIVALS_BEATEN, BUBBLES_POPPED, BUBBLES_COLORED, STONES_KICKED, LONG_KICK, HEAD_BITES, HEAD_ELITE_BITES }
 
 ## Il nome del mostro a questo stadio.
 @export var display_name: String = ""

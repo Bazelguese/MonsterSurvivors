@@ -121,4 +121,4 @@ def clips(r, lava, skins):
     # Sussulta: le creste scattano dritte tutte insieme e la testa si ritrae sul collo; il resto del corpo la segue in ritardo.
     do("sussulta", x=".06:-10 .2:-6 .45:0", y=".06:5 .2:1 .42:0", roll=".06:-6 .2:2 .4:0", head=".05:-14 .1:-17 .24:4 .42:0", mid=".08:16 .2:-5 .38:0", tail1=".1:-20 .24:8 .42:0", tail2=".12:-26 .26:10 .45:0", up=".12:12 .28:0", low=".12:-12 .28:0", **crest(".03:0 .08:36 .28:20 .5:0", 0.003), **run((0.03, 0.1, 0.02, False)), jaw=".04:0 .08:16 .22:4 .36:0", fin=".08:-34 .28:-10 .48:0", finfar=".08:-26 .28:-8 .48:0", lid=".04:.8 .09:.8 .16:.2 .34:.2 .44:0", **smoke(".08:.6 .24:.1 .5:0", ".08:14 .2:-8 .4:0"))
     afloat(made, 12.0, spine=[("tail1", 2.0, 0.1), ("tail2", 3.0, 0.2)], waves={"": (1, 0.0)}, bob=0.0)
-    return stride(made, cammina=70.0, corre=170.0, galoppa=300.0)
+    return stride(made, cammina=70.0, corre=158.0, galoppa=300.0)

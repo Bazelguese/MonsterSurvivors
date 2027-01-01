@@ -172,6 +172,15 @@ var sown: bool = false
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Finiti i nemici la catena torna indietro: dalla seconda volta fa tanta parte del danno (0 = si ferma).
+var chain_return_share: float = 0.0
+## Anche chi prende la catena può reagire (Grilletto facile), e se una reazione c'è stata.
+var chain_reacts: bool = false
+var reacted: bool = false
+## Rincaro: chi ha già uno stato prende anche questi.
+var raises: AttackInfo
+## Porta in giro: gli stati di chi è spinto passano a chi sta dietro, per tanta parte del tempo.
+var carries_states: float = 0.0
 ## Anche se non fa reagire, conta fra i nemici colpiti dalla tecnica (segnale
 ## enemies_struck dell'orda): i fulmini di Stormcatcher dopo il primo, perché
 ## ognuno carica la batteria. Anche un attacco base (senza tecnica) può
@@ -206,6 +215,14 @@ var fallen_feed: FallenFeed
 var reap: Reap
 ## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
 var twist: Twist
+## Souvenir: fra questi elementi il colpo prende quello a cui il bersaglio è più debole.
+var souvenirs: Array[TypeData] = []
+## La seta del bruco che porta (null = niente), e quanti fili ci vogliono per un bozzolo.
+var silk: GaugeData
+var silk_needs: int = 0
+## Quante bolle lascia su chi prende (HordeBubbles), quanto è largo un sasso calciato (HordeStones).
+var bubbles: int = 0
+var stone_radius: float = 0.0
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
@@ -240,6 +257,8 @@ var wind_slow: float = 0.0
 ## +crowd_growth di danno per ogni altro nemico preso insieme (Dust Devil).
 var crowd_growth: float = 0.0
 var crowd_growth_max: float = 0.0
+## Quanti nemici vale un élite, in quel conto (Deep Dive).
+var crowd_elite: int = 1
 ## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
 var twice_states: int = 0
 ## Che lancio è: tutti i pezzi di una mossa hanno lo stesso numero (0 = un attacco base).
@@ -483,6 +502,10 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 	# I presagi, e il colpire uno solo, sono dell'attacco vero.
 	copy.omen = null
 	copy.single_target = false
+	if tugs_to.is_finite():
+		# E così il risucchio.
+		copy.knockback = 0.0
+		copy.tugs_to = Vector2.INF
 	return copy
 
 
@@ -531,6 +554,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.knockback = knockback
 	copy.knockback_sideways = knockback_sideways
 	copy.knockback_inward = knockback_inward
+	copy.tugs_to = tugs_to
 	copy.pass_radius = pass_radius
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
@@ -563,6 +587,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.second_target = second_target
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
+	copy.chain_return_share = chain_return_share
 	copy.chain_range = chain_range
 	copy.pin_seconds = pin_seconds
 	copy.hook_seconds = hook_seconds
@@ -576,6 +601,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.strong_spends = strong_spends
 	copy.crowd_growth = crowd_growth
 	copy.crowd_growth_max = crowd_growth_max
+	copy.crowd_elite = crowd_elite
 	copy.twice_states = twice_states
 	copy.mark_uses = mark_uses
 	copy.ignores_resistance = ignores_resistance

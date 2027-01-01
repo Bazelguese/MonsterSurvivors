@@ -31,6 +31,7 @@ signal attack_landed(attack: int, elite: int, technique: TechniqueData, shape: T
 ## L'attacco non parte più: l'élite è andato a terra, è stato stordito o
 ## terrorizzato, o è morto mentre caricava.
 signal attack_cancelled(attack: int, elite: int)
+signal attack_postponed(attack: int, seconds: float)
 ## Il colpo ha preso il domatore: da collegare a take_damage del domatore,
 ## come il tamer_hit dell'orda.
 signal tamer_hit(damage: float)
@@ -45,6 +46,8 @@ signal monster_struck(monster: int, damage: float, attack_type: TypeData, physic
 signal monster_targeted(monster: int, attack: int, active: bool)
 ## Salta su! (pipistrello): carrier porta via mate dall'attacco che sta per abbattersi, in to.
 signal mate_hopped(carrier: int, mate: int, to: Vector2)
+## La testa finta del diavolo spinoso monster ha preso il colpo dell'élite, al posto di chi aveva accanto.
+signal head_struck(monster: int, elite: int)
 
 ## Quanto prima dell'impatto, in secondi di gioco.
 const HOP_LEAD: float = 0.35
@@ -76,6 +79,12 @@ var _positions_sim_delta: float = 0.0
 var _attack_serial: int = 0
 ## Provocatore: mostro -> per quanti secondi di gioco ancora lo mirano tutti.
 var _taunts: Dictionary[int, float] = {}
+## Luce amara: élite -> [il mostro che non vuole più mirare, per quanto, fin dove sta chi gli è accanto].
+var _bitter: Dictionary[int, Array] = {}
+## Bluff: mostro -> per quanti secondi di gioco nessuno lo mira.
+var _bluffs: Dictionary[int, float] = {}
+## La testa finta del diavolo spinoso: mostro -> [dov'è, fin dove protegge, quanti morsi può prendere].
+var _heads: Dictionary[int, Array] = {}
 ## Chi si mette in mezzo, e fin dove; e gli elementi di ogni mostro.
 ## Salta su!: chi può farlo: [ogni quanto, quanto manca].
 var _hops: Dictionary[int, Vector2] = {}
@@ -98,6 +107,14 @@ func _process(delta: float) -> void:
 		_taunts[monster] -= sim_delta
 		if _taunts[monster] <= 0.0:
 			_taunts.erase(monster)
+	for monster: int in _bluffs.keys():
+		_bluffs[monster] -= sim_delta
+		if _bluffs[monster] <= 0.0:
+			_bluffs.erase(monster)
+	for id: int in _bitter.keys():
+		_bitter[id][1] -= sim_delta
+		if _bitter[id][1] <= 0.0 or not _elites.has(id):
+			_bitter.erase(id)
 	for carrier: int in _hops:
 		_hops[carrier].y -= sim_delta
 	for id: int in _elites.keys():
@@ -261,9 +278,15 @@ func _try_attack(id: int, state: Dictionary, kind: EnemyData) -> void:
 	var taunter: int = _taunter(state["pos"])
 	if taunter >= 0 and _start_attack(id, state, kind, _monster_pos[taunter], _lead_of(taunter), taunter):
 		return
+	if _shuns(id, -1):
+		# Luce amara: il domatore è nella luce. Cerca un mostro fuori, se no aspetta.
+		var outside: int = _nearest_outside(id, state["pos"])
+		if outside >= 0:
+			_start_attack(id, state, kind, _monster_pos[outside], _lead_of(outside), outside)
+		return
 	var every: int = config.monster_target_every if config != null else 0
 	if every > 0 and (state["count"] as int) % every == every - 1:
-		var monster: int = _strongest_attacker(state)
+		var monster: int = _strongest_attacker(id, state)
 		if monster >= 0:
 			if _start_attack(id, state, kind, _monster_pos[monster], _lead_of(monster), monster):
 				return
@@ -276,6 +299,57 @@ func _try_attack(id: int, state: Dictionary, kind: EnemyData) -> void:
 
 func _lead_of(monster: int) -> Vector2:
 	return _monster_velocity[monster] if monster < _monster_velocity.size() else Vector2.ZERO
+
+
+## Da collegare al segnale elite_embittered della Squadra (Luce amara).
+func on_elite_embittered(elite: int, monster: int, seconds: float, radius: float) -> void:
+	_bitter[elite] = [monster, seconds, radius]
+
+
+# Se l'élite id non mira il mostro who (-1 = il domatore): è chi l'ha abbagliato, o gli sta accanto.
+func _shuns(id: int, who: int) -> bool:
+	if not _bitter.has(id):
+		return false
+	var light: int = _bitter[id][0]
+	if light == who:
+		return true
+	if not _can_target(light):
+		return false
+	return (_tamer_pos if who < 0 else _monster_pos[who]).distance_to(_monster_pos[light]) <= _bitter[id][2]
+
+
+# Il mostro più vicino ad at che l'élite id può ancora mirare (-1 = nessuno).
+func _nearest_outside(id: int, at: Vector2) -> int:
+	var best: int = -1
+	for monster: int in _monster_pos.size():
+		if _can_target(monster) and not _shuns(id, monster) and (best == -1 or at.distance_squared_to(_monster_pos[monster]) < at.distance_squared_to(_monster_pos[best])):
+			best = monster
+	return best
+
+
+## Da collegare al segnale bluffed della Squadra (Bluff).
+func on_bluffed(monster: int, seconds: float) -> void:
+	_bluffs[monster] = seconds
+
+
+## Da collegare ai segnali head_offered e head_gone della Squadra.
+func on_head_offered(monster: int, at: Vector2, radius: float, bites: int, _sting: float, _affinity: float) -> void:
+	_heads[monster] = [at, radius, bites]
+
+
+func on_head_gone(monster: int) -> void:
+	_heads.erase(monster)
+
+
+# Se una testa finta si prende il colpo che sta per arrivare in at a who (-1 = il domatore). saves ricorda chi l'ha già
+# preso: lo stesso colpo si paga una volta sola.
+func _head_takes(at: Vector2, who: int, saves: Dictionary[int, bool]) -> bool:
+	for monster: int in _heads:
+		var head: Array = _heads[monster]
+		if monster != who and (saves.has(monster) or head[2] > 0) and at.distance_to(head[0]) <= head[1]:
+			saves[monster] = true
+			return true
+	return false
 
 
 ## Da collegare al segnale taunted della Squadra (Provocatore).
@@ -293,6 +367,13 @@ func _taunter(at: Vector2) -> int:
 
 
 ## Da collegare al segnale active_passives_changed della Squadra.
+func on_attack_delayed(attack: int, seconds: float) -> void:
+	for state: Dictionary in _elites.values():
+		if state["attack"] == attack:
+			state["left"] = (state["left"] as float) + seconds
+			attack_postponed.emit(attack, seconds)
+
+
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_covers.clear()
 	for carrier: int in _hops.keys():
@@ -352,6 +433,8 @@ func _way_out(state: Dictionary, from: Vector2) -> Vector2:
 
 # Un mostro si può mirare se è in campo, in piedi e non sotto terra.
 func _can_target(monster: int) -> bool:
+	if _bluffs.has(monster):
+		return false
 	return monster < _monster_pos.size() and not _knocked_out.has(monster) and not _underground.has(monster) and not ReserveSystem.is_out(_field, monster)
 
 
@@ -391,12 +474,12 @@ func _start_attack(id: int, state: Dictionary, kind: EnemyData, target: Vector2,
 
 # Il mostro che ha fatto più danno a questo élite, fra quelli che si possono
 # mirare (non a terra, non sotto terra). -1 se nessuno gliene ha fatto.
-func _strongest_attacker(state: Dictionary) -> int:
+func _strongest_attacker(id: int, state: Dictionary) -> int:
 	var best: int = -1
 	var best_damage: float = 0.0
 	var dealt_by: Dictionary = state["dealt_by"]
 	for monster: int in dealt_by:
-		if not _can_target(monster):
+		if not _can_target(monster) or _shuns(id, monster):
 			continue
 		var amount: float = dealt_by[monster]
 		if amount > best_damage:
@@ -480,7 +563,8 @@ func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vecto
 # Il colpo parte: danno al domatore solo se è ancora dentro.
 func _land(id: int, state: Dictionary) -> void:
 	var kind: EnemyData = state["kind"]
-	var hit: bool = inside(state["shape"], state["a"], state["b"], state["size"], _tamer_pos)
+	var saves: Dictionary[int, bool] = {}
+	var hit: bool = inside(state["shape"], state["a"], state["b"], state["size"], _tamer_pos) and not _head_takes(_tamer_pos, -1, saves)
 	var attack: int = state["attack"]
 	state["attack"] = -1
 	state["cooldown"] = kind.elite_attack_interval
@@ -497,8 +581,10 @@ func _land(id: int, state: Dictionary) -> void:
 			continue
 		if _underground.has(m):
 			continue
-		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]):
+		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]) and not _head_takes(_monster_pos[m], m, saves):
 			monster_struck.emit(m, damage, technique.type, technique.is_physical())
+	for monster: int in saves:
+		head_struck.emit(monster, id)
 
 
 func _cancel(id: int, state: Dictionary) -> void:

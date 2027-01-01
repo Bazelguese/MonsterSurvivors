@@ -24,4 +24,5 @@ page = 4
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 state = ExtResource("3")
+look = &"languria"
 duel = 6
