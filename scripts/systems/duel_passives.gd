@@ -1099,6 +1099,7 @@ func mimic(fighter: int, choice: int) -> PackedInt32Array:
 func left_by(fighter: int, state: int) -> void:
 	duel._quartet.left_by(fighter, state)
 	duel._troupe.left_by(fighter, state)
+	duel._duet.left_by(fighter, state)
 	if has(fighter, Effect.CONTAGIOUS) and duel._states.has(state):
 		_infected[state] = duel._setup.fighters[fighter]
 	else:
@@ -1871,6 +1872,9 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var eleventh: String = duel._shore.text(fighter, choice, data if is_move else null)
 	if not eleventh.is_empty():
 		out.append(eleventh)
+	var twelfth: String = duel._duet.text(fighter, choice, data if is_move else null)
+	if not twelfth.is_empty():
+		out.append(twelfth)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1922,6 +1926,8 @@ func tell_tags() -> void:
 			out[i + 1] = duel._troupe.tag(i)
 		elif duel._shore.tag(i) != "":
 			out[i + 1] = duel._shore.tag(i)
+		elif duel._duet.tag(i) != "":
+			out[i + 1] = duel._duet.tag(i)
 	duel.passive_tags_changed.emit(out)
 
 

@@ -2649,6 +2649,7 @@ func waiting() -> PackedStringArray:
 	out.append_array(duel._kin.waiting())
 	out.append_array(duel._troupe.waiting())
 	out.append_array(duel._shore.waiting())
+	out.append_array(duel._duet.waiting())
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if latch_cut() > 0.0:

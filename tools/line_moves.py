@@ -519,15 +519,15 @@ DUEL = {
     "come_full_circle": (HEAVY, CLOSE, "SKY", "Un giro della perla. Preparata, uno per ogni carica, e le spende tutte.",
                          "un colpo per carica; confuso", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
     "high_five": (LIGHT, PREPARE, "SUPPORT", "Batte il cinque a un compagno, e il boss si gira. Il prossimo compagno che lo colpisce lo lascia carico.",
-                  "la prossima mossa: carico", dict(), [], [("PASS_STATE", dict(count=1, tick_state=CHARGED))],
+                  "il prossimo compagno lo lascia carico", dict(), [], [("PASS_STATE", dict(count=1, tick_state=CHARGED))],
                   (DEFENDS, "Batte il cinque a chi sta per essere colpito: −35%, e il boss prende la scossa.", [("CUT", dict(amount=0.35)), ("STATE", dict(state=CHARGED))])),
     "opposites_attract": (HEAVY, CLOSE, "SKY", "Batte i palmi, e tutto gli vola addosso. Preparata, un colpo per ogni tacca di carica, e le spende tutte.",
                           "un colpo per tacca; carico", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
-    "with_open_arms": (MEDIUM, PREPARE, "PLACE", "Abbraccia il boss con tutte le braccia: resta corrotto e logorato. +1 boccone.",
-                       "corrotto; +1 boccone", dict(), [], [("STATE", dict(tick_state=CORRUPTED))],
+    "with_open_arms": (MEDIUM, PREPARE, "PLACE", "Abbraccia il boss con tutte le braccia: resta corrotto e logorato. Le bocche prendono un boccone in più.",
+                       "corrotto; +1 boccone in più", dict(), [], [("STATE", dict(tick_state=CORRUPTED))],
                        (DEFENDS, "Apre le braccia davanti a chi sta per essere colpito: il colpo ci si impiglia, −45%.", [("CUT", dict(amount=0.45))])),
-    "bite_off_more_than_you_can_chew": (HEAVY, CLOSE, "ASSAULT", "Tre morsi. Preparata, ogni boccone li rende più forti. Poi li spende tutti.",
-                                        "+{notch}% a boccone", dict(damage=6.5, hits=3, notch_spend=ALL, notch_damage=0.2), [], []),
+    "bite_off_more_than_you_can_chew": (HEAVY, CLOSE, "ASSAULT", "Tre morsi, e il boss resta corrotto. Preparata, ogni boccone li rende più forti. Poi li spende tutti.",
+                                        "ogni boccone +20%; corrotto", dict(damage=6.5, hits=3, notch_spend=ALL, notch_damage=0.2), [], []),
 }
 
 

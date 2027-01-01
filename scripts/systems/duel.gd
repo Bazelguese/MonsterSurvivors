@@ -538,6 +538,8 @@ var _kin: DuelKin
 var _troupe: DuelTroupe
 ## Marea, castello, rimbalzi e perla.
 var _shore: DuelShore
+## La carica fra i palmi, le bocche e i regali.
+var _duet: DuelDuet
 var _fruits: DuelFruits
 var _interlocks: DuelInterlocks
 var _riddles: DuelRiddles
@@ -664,6 +666,7 @@ func start(setup: DuelSetup) -> void:
 	_kin = DuelKin.new(self)
 	_troupe = DuelTroupe.new(self)
 	_shore = DuelShore.new(self)
+	_duet = DuelDuet.new(self)
 	_fruits = DuelFruits.new(self)
 	_interlocks = DuelInterlocks.new(self)
 	_riddles = DuelRiddles.new(self)
@@ -684,8 +687,10 @@ func start(setup: DuelSetup) -> void:
 	_lines.changed.connect(func(fighter: int) -> void: _kin.line_changed(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _troupe.line_changed(fighter))
 	_lines.changed.connect(func(fighter: int) -> void: _shore.line_changed(fighter))
+	_lines.changed.connect(func(fighter: int) -> void: _duet.line_changed(fighter))
 	_lines.spilled.connect(func(fighter: int, amount: int) -> void: _troupe.spilled(fighter, amount))
 	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
+	_lines.boss_has = func(state: int) -> bool: return _states.has(state)
 	_lines.keeps_light = func(fighter: int) -> bool: return _wiles.keeps_light(fighter)
 	_lines.keeps_calm = func(fighter: int) -> bool: return _quartet.keeps_calm(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
@@ -975,6 +980,7 @@ func _launch(choice: int, target: int) -> void:
 	_lines.act_begins(_actor)
 	_troupe.act_begins(_actor, choice)
 	_shore.act_begins(_actor, choice)
+	_duet.act_begins()
 	if leaves_after(data) and _follower < 0:
 		_follower = _bench.ready()[0]
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
@@ -1141,6 +1147,7 @@ func _next_in_action() -> void:
 		_orders.action_done(_choice_element(fighter, _choice), _version(fighter, _choice))
 		_troupe.action_done(_actor, _choice, spent)
 		_shore.action_done(_actor, _choice, spent)
+		_duet.action_done()
 		_passives.action_done(_actor, _choice, _choice_element(fighter, _choice))
 	if _follower >= 0:
 		_slip_out()
@@ -1476,6 +1483,7 @@ func swap_fighter(fighter: int, by_order: bool = false) -> void:
 	_kin.entered(fighter)
 	_troupe.entered(fighter)
 	_shore.entered(fighter)
+	_duet.entered()
 	_entering = fighter if _passives.entrance(fighter) > 0 else -1
 
 
@@ -1526,6 +1534,7 @@ func _begin_player_turn() -> void:
 	_kin.turn_over(_round <= 1)
 	_troupe.turn_over()
 	_shore.turn_over()
+	_duet.turn_over()
 	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
 	# Prima però arrivano gli scoppi in attesa, che lo prendono ancora a terra.
 	# Al primo giro no: se è già a terra (la tana della brughiera) ci resta.
@@ -1584,7 +1593,7 @@ func _next_at_start() -> void:
 # Il boss si carica per l'attacco speciale: si sceglie quando la scena è finita.
 func _play_warning() -> bool:
 	_warn_special()
-	if not _special_warned:
+	if not _special_warned or is_over():
 		return false
 	_wait_scene(func() -> void: _state = _State.STARTING)
 	return true
@@ -2033,6 +2042,7 @@ func _end_boss_turn() -> void:
 	_count_life_lost()
 	_troupe.end_boss_turn(_attacks_done > 0)
 	_shore.end_boss_turn()
+	_duet.end_boss_turn()
 	_lost_last_turn = _lost_now
 	_lost_now = false
 	_states.expire()
@@ -2319,6 +2329,7 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_kin.attack_begins()
 	_troupe.attack_begins()
 	_shore.attack_begins()
+	_duet.attack_begins()
 	_spared = false
 	_landed = false
 	if hidden:
@@ -2888,7 +2899,7 @@ func has_shield(target: int) -> bool:
 ## = mostro i), prima di scudi e barriere. share: la parte che passa dopo gli
 ## interventi.
 func hit_size(target: int, share: float) -> int:
-	share *= _blows.share() * _bouts.head_share() * _kin.cloud_share() * _shore.tide_share()
+	share *= _blows.share() * _bouts.head_share() * _kin.cloud_share() * _shore.tide_share() * _duet.muzzle_share()
 	var damage: float = _boss_dealt_multiplier() * (1.0 + config.rushed_damage_bonus if _ring_rush < 1.0 else 1.0)
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
@@ -2896,7 +2907,7 @@ func hit_size(target: int, share: float) -> int:
 			# L'attacco speciale non passa mai la sua parte, neanche potenziato. Con gli occhi
 			# spezzati è più debole.
 			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share / maxf(_setup.special_ease, 1.0))
-		return roundi(_attack.damage_per_hit * damage * share * _troupe.air_share() * _shore.castle_share())
+		return roundi(_attack.damage_per_hit * damage * share * _troupe.air_share() * _shore.castle_share() * _duet.sign_share())
 	var i: int = target - 1
 	if _misses_flesh(i):
 		return 0
@@ -3040,6 +3051,7 @@ func _land_hit(hit: int, full: int) -> void:
 	if target == 0 and full > 0:
 		_troupe.air_used()
 		_shore.castle_hit()
+		_duet.sign_hit()
 	if target == 0 and full > 0 and not shielded:
 		full = roundi(full * _relics.cushion())
 		_relics.cushion_used()
@@ -3185,6 +3197,11 @@ func _drain(i: int, damage: int, stands: bool) -> void:
 		# La planaria: i pezzi pronti prendono il suo posto.
 		left = _troupe.piece_life(i)
 		_troupe.use_pieces(i)
+	elif left <= 0.0 and _life[i] > 0.0 and _duet.drops_tail(i):
+		# Il geco: il colpo prende la coda, e lui non si fa niente.
+		left = before
+		damage = 0
+		_duet.tail_dropped(i)
 	_life[i] = maxf(left, 0.0)
 	_troupe.wounded(before - _life[i])
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
@@ -3242,6 +3259,7 @@ func _attack_leaves() -> void:
 		_troupe.attack_over()
 	if not is_over():
 		_shore.attack_over()
+		_duet.attack_over()
 
 
 ## Chi è in piedi (1 = sì).
@@ -3296,6 +3314,7 @@ func _warn_special() -> void:
 	_special_warned = true
 	special_warned.emit(boss.special, true)
 	_bouts.boss_charged()
+	_duet.boss_charged()
 
 
 # È andato a terra: l'attacco speciale è perso, e il conto riparte da qui.
