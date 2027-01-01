@@ -21,7 +21,7 @@ BLOCK = 2.0
 INK = (34, 27, 16)
 INK_MAX = 0.24
 INK_REACH = 3.0
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede", "tail": "coda"}      # da élite
 GREEN, SIDE, DARK = (154, 212, 74), (104, 132, 64), (72, 94, 46)
 CLAW, MOUTH = (150, 114, 74), (104, 40, 38)
 
@@ -145,7 +145,7 @@ BONES = [
     ("hn1", "hips", (190, 195), (194, 213)), ("hn2", "hn1", (194, 213), (216, 226)), ("hn3", "hn2", (216, 226), (230, 230)),
     ("hf1", "hips", (182, 192), (186, 210)), ("hf2", "hf1", (186, 210), (207, 223)), ("hf3", "hf2", (207, 223), (220, 227)),
 ] + [t.bone() for t in THORNS if t.own]
-LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
+LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("tail2", 0.05, 110.0, 9.0), ("tail3", 0.07, 100.0, 8.0), ("tail4", 0.1, 90.0, 8.0), ("tail5", 0.12, 90.0, 8.0), ("flower", 0.16, 90.0, 8.0)] + [(t.name, 0.12, 260.0, 10.0) for t in THORNS if t.own and t.name.startswith(("back", "side", "crown"))]
 
 CROWN = [(100, 133), (116, 136), (124, 144), (132, 156), (134, 173), (118, 181), (114, 187), (111, 189.6), (108, 194), (103, 199), (99, 204.6), (82, 204.6), (74, 206), (34, 206), (24, 190), (22, 150), (40, 132), (86, 132)]
@@ -256,4 +256,4 @@ def weigh(part, w):
 
 def clips():
     import sys
-    return rig_devil_actor.clips(Four(BONES, middle=(140, 192), shoulder=(112, 218), hip=(192, 212), whip=[0.2] * 5), sys.modules[__name__])
+    return rig_moves.softly(rig_devil_actor.clips(Four(BONES, middle=(140, 192), shoulder=(112, 218), hip=(192, 212), whip=[0.2] * 5), sys.modules[__name__]), BONES, teme=0.55)

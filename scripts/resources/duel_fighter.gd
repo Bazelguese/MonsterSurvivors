@@ -17,6 +17,8 @@ extends Resource
 ## La meccanica della sua linea a fine partita, da 0 (vuota) a 1 (piena): nel
 ## duello diventa tacche in proporzione.
 @export_range(-1.0, 1.0, 0.01) var line_share: float = -1.0
+## Gli elementi delle ossa che porta addosso, uno per élite battuto (gipeto: con Souvenir).
+@export var trophies: Array[TypeData] = []
 ## La sua passiva, una per tutta la partita (DuelPassives).
 @export var passive: PassiveData
 ## I frutti dell'attacco base, nell'ordine in cui li ha mangiati, e quali di questi due volte (DuelFruits).

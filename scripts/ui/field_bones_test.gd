@@ -10,6 +10,9 @@ const LINES: Dictionary[String, String] = {
 	"medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lumaca": "lumaca_felce", "lemure": "lemure",
 	"falena": "falena", "scarabeo": "scarabeo", "barracuda": "barracuda", "sfinge": "sfinge", "squalo": "squalo", "lombrico": "lombrico", "coniglio": "coniglio", "leone": "leone", "agnello": "agnello", "scorpione": "scorpione", "pipistrello": "pipistrello", "axolotl": "axolotl",
 	"cavalluccio": "cavalluccio", "cervo": "cervo", "scoiattolo": "scoiattolo", "clamidosauro": "clamidosauro",
+	"elefante": "elefante", "pescepalla": "pescepalla", "upupa": "upupa", "formica": "formica",
+	"cuculo": "cuculo", "martin": "martin", "istrice": "istrice", "lucciola": "lucciola", "ghepardo": "ghepardo", "rana": "rana", "gipeto": "gipeto", "bruco": "bruco",
+	"grillo": "grillo", "canocchia": "canocchia", "casuario": "casuario", "diavolo": "diavolo",
 }
 ## Chi non ha piedi che posano a terra: striscia, vola, galleggia, rimbalza sulla coda.
 const NO_FEET: Array[String] = ["colibri", "lumaca"]
@@ -280,6 +283,15 @@ func _attack_checks() -> void:
 func _make_possible(move: TechniqueData, at: Vector2) -> void:
 	if move.gauge_needs > 0:
 		_squad._gauges._put(WHO, float(move.gauge_needs))
+	if move.seeks_shoal:
+		# Il martin pescatore si tuffa dove i nemici sono fitti.
+		_horde._spawn_many(6, 0, null, 0.0, 1.0, 0.0)
+		for k: int in 6:
+			var one: int = _horde._count - 1 - k
+			_horde._pos[one] = at + Vector2.from_angle(TAU * k / 6.0) * 0.7
+			_horde._hp[one] = 1.0e6
+			_horde._speed[one] = 0.0
+		await _frames(30)
 	if move.seeks_burning > 0.0:
 		_horde._spawn_many(1, 0, null, 0.0, 1.0, 0.0)
 		var i: int = _horde._count - 1
@@ -506,6 +518,8 @@ func _alone() -> void:
 	_squad.config = _squad.config.duplicate() as SquadConfig
 	_held_behavior = _squad.monsters[WHO].stages[_stage].behavior
 	_squad.monsters[WHO].stages[_stage].behavior = MonsterData.Behavior.GUARD
+	# Un balzo cominciato col comportamento di prima non lo finirebbe più nessuno (il lemure): resterebbe in aria.
+	_squad._cancel_sit_leap(WHO)
 
 
 var _held_behavior: MonsterData.Behavior

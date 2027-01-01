@@ -25,4 +25,5 @@ normal = SubResource("normal")
 ripe = SubResource("ripe")
 road = 4
 duel_opening = ExtResource("4")
+look = &"trottoliva"
 duel = 19

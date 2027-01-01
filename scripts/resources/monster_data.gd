@@ -35,7 +35,10 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## nessuno, verso il gruppo più fitto (scarabeo).
 ## CANNON: come PATROL_EDGE, ma finché ha qualcosa nella riserva (gauge) sta fermo nel
 ## mondo; finita, va sul lato dove i nemici sono di più e più in fila (barracuda).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT, FOLLOW_FIRE, CANNON }
+## STALK: come WALK_TO_HORDE, ma va addosso alla sua preda (formica).
+## SPRINT: non si ferma mai: passa accanto al nemico più vicino e corre già verso il prossimo, finché ha
+## fiato (ghepardo).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT, FOLLOW_FIRE, CANNON, STALK, SPRINT, DUEL, KICKABOUT }
 ## Le 10 statistiche (DESIGN.md, "I mostri"). Le aggiunte (vita dei mostri,
 ## 2026-12-19; Affinità, 2026-12-26) sono in fondo, così i numeri delle altre
 ## nei file non cambiano.
@@ -84,7 +87,15 @@ const STAT_EFFECTS: PackedStringArray = [
 ## TWIN: due colpi insieme, uno sul nemico più vicino al mostro e uno su chi guarda il secondo
 ## occhio (cavalluccio, Due schizzi). SPARK: un nemico solo; a riserva piena salta su altri
 ## base_attack_bounces (scoiattolo, Scintilla).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK }
+## LOB: una palla lanciata in alto, che cade sul nemico più vicino dopo base_attack_flight secondi e
+## prende chi gli sta attorno (elefante). EMBER: una favilla che vola e scoppia sul più vicino (upupa).
+## FLASH: una scintilla sul nemico più vicino; a riserva piena (la luce accesa) prende anche chi gli sta
+## attaccato, entro base_attack_radius (lucciola, Lampo).
+## PASSING: un morso a chi ha a portata mentre gli passa accanto, uno solo (ghepardo, Falcata).
+## BONE: un osso cade dall'alto dopo base_attack_flight secondi, su un élite a portata o sul nemico più
+## vicino al domatore, e prende chi sta entro base_attack_radius (gipeto, Osso in testa).
+## THREAD: un filo di seta sul nemico più vicino, e resta attaccato (bruco, Filo di seta).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY, BUTT, SWOOP, GULP, TWIN, SPARK, LOB, EMBER, FLASH, PASSING, BONE, THREAD, HEADER, JAB, KICK, SPINES }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -143,6 +154,11 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## GULP: di quanto tira a sé chi colpisce.
 @export var base_attack_pull: float = 0.0
 @export var base_attack_radius: float = 0.0
+## LOB ed EMBER: quanti secondi di gioco vola prima di arrivare, e quanto in alto passa.
+@export var base_attack_flight: float = 0.0
+## GROUND_SLAM: di quanto spinge via chi prende (rana).
+@export var base_attack_push: float = 0.0
+@export var base_attack_height: float = 0.0
 ## Quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
 ## secondi di gioco (ROOT, GROUND_SLAM e gli altri attacchi ad area; 0 = non
 ## rallenta).
@@ -651,6 +667,11 @@ func body_parts_at(stage: int) -> Array[BodyPartData]:
 	if not stages.is_empty():
 		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].body_parts)
 	return list
+
+
+## Se allo stadio stage ha quella parte del corpo.
+func has_body_part(stage: int, part: TechniqueData.BodyPart) -> bool:
+	return body_parts_at(stage).any(func(item: BodyPartData) -> bool: return item.part == part)
 
 
 ## L'elemento della parte del corpo part allo stadio stage (0 = il primo):

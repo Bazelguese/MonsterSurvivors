@@ -209,6 +209,47 @@
 [ext_resource type="Resource" path="res://data/vfx/frill_fright_hit.tres" id="frill_fright_hit"]
 [ext_resource type="Resource" path="res://data/vfx/hoist_hit.tres" id="hoist_hit"]
 [ext_resource type="Resource" path="res://data/vfx/corona_dash_ring.tres" id="corona_dash_ring"]
+[ext_resource type="Resource" path="res://data/vfx/base_brow_hit.tres" id="base_brow_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_curls_hit.tres" id="base_curls_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_stinger_hit.tres" id="base_stinger_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_tail_hit.tres" id="base_tail_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_scythes_hit.tres" id="base_scythes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_slashes_hit.tres" id="base_slashes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_maw_hit.tres" id="base_maw_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_siphon_hit.tres" id="base_siphon_hit"]
+[ext_resource type="Resource" path="res://data/vfx/clay_cast_hit.tres" id="clay_cast_hit"]
+[ext_resource type="Resource" path="res://data/vfx/memory_lane_hit.tres" id="memory_lane_hit"]
+[ext_resource type="Resource" path="res://data/vfx/puff_up_hit.tres" id="puff_up_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hot_air_hit.tres" id="hot_air_hit"]
+[ext_resource type="Resource" path="res://data/vfx/rekindle_hit.tres" id="rekindle_hit"]
+[ext_resource type="Resource" path="res://data/vfx/full_bloom_hit.tres" id="full_bloom_hit"]
+[ext_resource type="Resource" path="res://data/vfx/follow_the_leader_hit.tres" id="follow_the_leader_hit"]
+[ext_resource type="Resource" path="res://data/vfx/crunch_time_hit.tres" id="crunch_time_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pinpoint_hit.tres" id="pinpoint_hit"]
+[ext_resource type="Resource" path="res://data/vfx/big_mouth_hit.tres" id="big_mouth_hit"]
+[ext_resource type="Resource" path="res://data/vfx/empty_nest_hit.tres" id="empty_nest_hit"]
+[ext_resource type="Resource" path="res://data/vfx/deep_dive_hit.tres" id="deep_dive_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hall_of_mirrors_hit.tres" id="hall_of_mirrors_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pins_and_needles_hit.tres" id="pins_and_needles_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bolt_from_the_blue_hit.tres" id="bolt_from_the_blue_hit"]
+[ext_resource type="Resource" path="res://data/vfx/spotlight_hit.tres" id="spotlight_hit"]
+[ext_resource type="Resource" path="res://data/vfx/lights_out_hit.tres" id="lights_out_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hot_pursuit_hit.tres" id="hot_pursuit_hit"]
+[ext_resource type="Resource" path="res://data/vfx/burnout_hit.tres" id="burnout_hit"]
+[ext_resource type="Resource" path="res://data/vfx/eye_of_the_storm_hit.tres" id="eye_of_the_storm_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bone_to_pick_hit.tres" id="bone_to_pick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/all_wrapped_up_hit.tres" id="all_wrapped_up_hit"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_hit.tres" id="cutting_edge_hit"]
+[ext_resource type="Resource" path="res://data/vfx/cutting_edge_again.tres" id="cutting_edge_again"]
+[ext_resource type="Resource" path="res://data/vfx/ringside_hit.tres" id="ringside_hit"]
+[ext_resource type="Resource" path="res://data/vfx/face_the_music_hit.tres" id="face_the_music_hit"]
+[ext_resource type="Resource" path="res://data/vfx/punch_drunk_hit.tres" id="punch_drunk_hit"]
+[ext_resource type="Resource" path="res://data/vfx/burst_your_bubble_hit.tres" id="burst_your_bubble_hit"]
+[ext_resource type="Resource" path="res://data/vfx/break_new_ground_hit.tres" id="break_new_ground_hit"]
+[ext_resource type="Resource" path="res://data/vfx/no_stone_unturned_hit.tres" id="no_stone_unturned_hit"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_hit.tres" id="thorn_in_the_side_hit"]
+[ext_resource type="Resource" path="res://data/vfx/heads_or_tails_hit.tres" id="heads_or_tails_hit"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_twist.tres" id="thorn_in_the_side_twist"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -786,6 +827,14 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("base_siphon_hit"): 0.11,
+ExtResource("base_maw_hit"): 0.17,
+ExtResource("base_slashes_hit"): 0.11,
+ExtResource("base_scythes_hit"): 0.11,
+ExtResource("base_tail_hit"): 0.11,
+ExtResource("base_stinger_hit"): 0.15,
+ExtResource("base_curls_hit"): 0.11,
+ExtResource("base_brow_hit"): 0.13,
 ExtResource("base_gust_hit"): 0.11,
 ExtResource("base_puff_hit"): 0.13,
 ExtResource("base_briar_hit"): 0.11,
@@ -818,6 +867,7 @@ ExtResource("base_jet_hit"): 0.11,
 ExtResource("base_splash_hit"): 0.15,
 ExtResource("base_ray_hit"): 0.11,
 ExtResource("base_stab_hit"): 0.13,
+ExtResource("thorn_in_the_side_twist"): 0.29,
 ExtResource("corona_dash_ring"): 0.25,
 ExtResource("last_laugh_sting"): 0.23,
 ExtResource("stone_snap"): 0.27,
@@ -831,6 +881,7 @@ ExtResource("wind_answer"): 0.07,
 ExtResource("mud_answer"): 0.06,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
+ExtResource("cutting_edge_again"): 0.33,
 ExtResource("spare_gill_again"): 0.21,
 ExtResource("backlash_hit"): 0.23,
 ExtResource("riposte_again_hit"): 0.13,
@@ -838,6 +889,37 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("heads_or_tails_hit"): 0.33,
+ExtResource("thorn_in_the_side_hit"): 0.17,
+ExtResource("no_stone_unturned_hit"): 0.19,
+ExtResource("break_new_ground_hit"): 0.23,
+ExtResource("burst_your_bubble_hit"): 0.33,
+ExtResource("punch_drunk_hit"): 0.15,
+ExtResource("face_the_music_hit"): 0.23,
+ExtResource("ringside_hit"): 0.33,
+ExtResource("cutting_edge_hit"): 0.19,
+ExtResource("all_wrapped_up_hit"): 0.33,
+ExtResource("bone_to_pick_hit"): 0.17,
+ExtResource("eye_of_the_storm_hit"): 0.27,
+ExtResource("burnout_hit"): 0.19,
+ExtResource("hot_pursuit_hit"): 0.17,
+ExtResource("lights_out_hit"): 0.29,
+ExtResource("spotlight_hit"): 0.17,
+ExtResource("bolt_from_the_blue_hit"): 0.27,
+ExtResource("pins_and_needles_hit"): 0.17,
+ExtResource("hall_of_mirrors_hit"): 0.25,
+ExtResource("deep_dive_hit"): 0.19,
+ExtResource("empty_nest_hit"): 0.23,
+ExtResource("big_mouth_hit"): 0.23,
+ExtResource("pinpoint_hit"): 0.19,
+ExtResource("crunch_time_hit"): 0.23,
+ExtResource("follow_the_leader_hit"): 0.33,
+ExtResource("full_bloom_hit"): 0.33,
+ExtResource("rekindle_hit"): 0.23,
+ExtResource("hot_air_hit"): 0.17,
+ExtResource("puff_up_hit"): 0.25,
+ExtResource("memory_lane_hit"): 0.27,
+ExtResource("clay_cast_hit"): 0.23,
 ExtResource("hoist_hit"): 0.21,
 ExtResource("frill_fright_hit"): 0.23,
 ExtResource("updraft_glide_hit"): 0.33,

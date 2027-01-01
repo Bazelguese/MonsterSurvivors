@@ -7,6 +7,7 @@ import numpy as np
 
 import rig_mantis as m
 from rig_ant import droop, many, say, touch
+from rig_float import quicken
 from rig_four import TAU, book, follow, gait, layers
 from rig_moves import wave
 
@@ -40,7 +41,7 @@ def clips(r, shell, hull, hangs):
     made["corre"] = gait(r, 0.36, (0.0, 0.5, 0.3, 0.45, 0.15), 0.46, 34.0, 13.0, curl=20.0, y=lambda p: 2.0 + 3.0 * np.sin(TAU * (p - 0.1)), roll=wave(2.0, 0.0, 1), **layers(ripple(10.5), {"head": wave(7.0, 0.3, 1, -3.0)}, near(wave(7.0, 0.1, 1, -13.0)), far(wave(7.0, 0.6, 1, -11.0)), ears(wave(9.0, 0.3, 1, 10.0)),
                                                                                                                                arm("near", wave(8.0, 0.2, 1, 6.0), wave(12.0, 0.35, 1, 14.0)), arm("far", wave(8.0, 0.7, 1, 6.0), wave(12.0, 0.85, 1, 14.0))))
     # Galoppa: una molla: si chiude a gobba con le zampe tutte insieme e si distende in volo, lungo lungo.
-    made["galoppa"] = gait(r, 0.3, (0.56, 0.52, 0.04, 0.0, 0.8), 0.22, 40.0, 20.0, curl=30.0, y="0:1 .05:-2 .12:10 .17:15 .22:5 .26:3 .3:1", roll="0:6 .06:-6 .13:-10 .2:7 .26:10 .3:6",
+    made["galoppa"] = gait(r, 0.3, (0.56, 0.52, 0.04, 0.0, 0.8), 0.2, 44.0, 20.0, curl=30.0, y="0:1 .05:-2 .12:10 .17:15 .22:5 .26:3 .3:1", roll="0:6 .06:-6 .13:-10 .2:7 .26:10 .3:6",
                            **layers(curl("0:7 .04:11 .12:-9 .16:-10 .22:2 .27:8 .3:7", 0.0), {"head": "0:-8 .12:9 .2:-2 .3:-8"}, near("0:-14 .1:-26 .2:0 .3:-14"), far("0:-12 .1:-24 .2:2 .3:-12"), ears("0:8 .12:26 .22:2 .3:8"), arm("near", "0:6 .12:40 .2:26 .3:6", "0:14 .12:-58 .2:-36 .3:14"), arm("far", "0:6 .13:40 .21:26 .3:6", "0:14 .13:-58 .21:-36 .3:14")))
     # Morde: si acquatta e tira indietro la clava piegata, che trema come una molla bloccata; un occhio gia' guarda dove andra'. TAC, un fotogramma, e la bolla, TOC. Il rinculo lo trascina via, e la clava gli resta davanti agli occhi, che la guardano.
     do("morde", x=".2:-9 .4:-13 .46:14 .52:9 .58:-4 .7:-19 .84:-15 1.05:-3 1.15:0", y=".2:-6 .42:-9 .46:0 .6:2 .72:-3 .9:0", kneel=".2:-3 .42:-6 .46:7 .53:3 .58:-8 .7:-4 .9:0", squash=".3:.02 .42:.04 .47:-.03 .6:0", lid=".3:0 .42:.45 .45:.45 .48:1 .56:1 .62:0 .86:0 .92:1 .98:0",
@@ -143,4 +144,5 @@ def clips(r, shell, hull, hangs):
         m.settle_feet(clip, hangs)
         m.tie(shell, clip, r.legs, 1.36 if clip.get("stride") or title == "fermo" else 1.22, 1.42 if title == "cammina" else 1.34)
         m.round_lids(clip, ("lid_near", "lid_far"))
+    quicken(made, "galoppa", 0.2667)
     return made

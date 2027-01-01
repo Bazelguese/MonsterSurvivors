@@ -1138,7 +1138,7 @@ Gatekeeper (stadio 1), Khamsin (stadio 3). Solo sue.
 
 ## Coniglio
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 L’amico immaginario. Di elemento Natura e Corruzione.
 
@@ -1227,7 +1227,7 @@ Peekaboo (stadio 1), Last Laugh (stadio 3). Solo sue.
 
 ## Leone
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il seminatore. Di elemento Aria e Natura.
 
@@ -1315,7 +1315,7 @@ Make a Wish (stadio 2), Lion’s Tooth (stadio 3). Solo sue.
 
 ## Lombrico
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il verme dei passi. Di elemento Fulmine e Terra.
 
@@ -1400,7 +1400,7 @@ Buried Bolt (stadio 1), Glass Quake (stadio 3). Solo sue.
 
 ## Squalo
 
-Ha disegni e scheda, ma non è ancora nel gioco
+C’è già nel gioco
 
 Il maglio. Di elemento Metallo e Acqua.
 
@@ -1488,7 +1488,7 @@ Pile Driver (stadio 1), Full Throttle (stadio 3). Solo sue.
 
 ## Montone
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Da giovane una testa calda, crescendo una testa dura. Nasce di Fuoco e prende Terra allo stadio 3.
 
@@ -1572,7 +1572,7 @@ Hothead (stadio 1), Hardheaded (stadio 3). Solo sue.
 
 ## Scorpione
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 La zavorra. Nasce di Terra e prende Metallo allo stadio 2.
 
@@ -1657,7 +1657,7 @@ Ballast Drop (stadio 1), Lodestone (stadio 2). Solo sue.
 
 ## Pipistrello
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Il ghermitore. Nasce di Metallo e prende Corruzione allo stadio 3.
 
@@ -1746,7 +1746,7 @@ Talon Drop (stadio 1), Grim Visage (stadio 3). Solo sue.
 
 ## Axolotl
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Un sorriso carino che crescendo diventa un ghigno. Nasce di Corruzione e prende Acqua allo stadio 2.
 
@@ -1834,7 +1834,7 @@ Spare Gill (stadio 1), Gill Tide (stadio 2). Solo sue.
 
 ## Cavalluccio
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 La sentinella dai due occhi. Nasce di Acqua e prende Natura allo stadio 2.
 
@@ -1920,7 +1920,7 @@ Snout Shot (stadio 1), Drifting Garden (stadio 2). Solo sue.
 
 ## Cervo
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Il re del bosco. Nasce di Natura e prende Fulmine allo stadio 2.
 
@@ -2003,7 +2003,7 @@ Velvet Rub (stadio 1), Shedding Bolt (stadio 2). Solo sue.
 
 ## Scoiattolo volante
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Il batuffolo carico. Nasce di Fulmine e prende Aria allo stadio 2.
 
@@ -2088,7 +2088,7 @@ Hair Trigger (stadio 1), Updraft Glide (stadio 2). Solo sue.
 
 ## Clamidosauro
 
-Ha i disegni e una bozza di scheda. Non è ancora nel gioco
+C’è già nel gioco
 
 Lo spauracchio del bordo. Nasce di Aria e prende Fuoco allo stadio 3.
 
@@ -2174,7 +2174,7 @@ Frill Fright (stadio 1), Corona Dash (stadio 3). Solo sue.
 
 ## Elefante d’argilla
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua allo stadio 3.
 
@@ -2182,6 +2182,7 @@ Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua al
 
 | | |
 | --- | --- |
+| Stadi | Impastino, Mastargilla, Elefonte |
 | Elementi | Terra e Acqua |
 | Zona | Perimetro |
 | Parti del corpo | Corpo; proboscide (afferra come un tentacolo) e zanne dallo stadio 2; terzo occhio allo stadio 3 |
@@ -2192,7 +2193,7 @@ Nato dall’argilla, è l’acqua a sostenerlo. Nasce di Terra e prende Acqua al
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male. Tutti i mostri a confronto.
 
@@ -2256,13 +2257,13 @@ Clay Cast (stadio 1), Memory Lane (stadio 3). Solo sue.
 | Stampede | Sì, dallo stadio 2 | Pesante e largo. Allo stadio 3 sta seduto, ma si alza quando serve. |
 | Flotsam | Sì, dallo stadio 3 | Allo stadio 3 siede già in mezzo alle onde. |
 | Flash Flood | Sì, dallo stadio 3 | Una proboscide piena, tutta in una volta. |
-| Mud Pack | Sì, livello da decidere | È fatto di argilla, e gli elefanti si spalmano il fango da soli. |
+| Mud Pack | Sì, livello 5 | È fatto di argilla, e gli elefanti si spalmano il fango da soli. |
 
 ---
 
 ## Pesce palla
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Più si gonfia, più i suoi aculei bruciano. Nasce di Acqua e prende Fuoco allo stadio 2.
 
@@ -2270,9 +2271,10 @@ Più si gonfia, più i suoi aculei bruciano. Nasce di Acqua e prende Fuoco allo 
 
 | | |
 | --- | --- |
+| Stadi | Bollicino, Spinampa, Balardente |
 | Elementi | Acqua e Fuoco |
 | Zona | Campo |
-| Parti del corpo | Aculei, pinna di coda |
+| Parti del corpo | Aculei; allo stadio 3 è una balena, con la coda grande |
 
 ### La sua Meccanica: Paura
 
@@ -2280,7 +2282,7 @@ Si gonfia quando ha paura: se il domatore viene ferito, o se un élite sta per a
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé. Tutti i mostri a confronto.
 
@@ -2309,7 +2311,7 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Whiplash | No | Code larghe o rigide: schiaffeggiano, non frustano. |
-| Tail Sweep | No | Da piccolo la coda è grande quanto lui, ma gonfiandosi resta una pinna dietro una palla. |
+| Tail Sweep | Sì, dallo stadio 3 | Allo stadio 3 ha il corpo lungo e una coda da balena, larga e forte. |
 | Chomp | No | La bocca c’è, ma nei disegni non ha denti. |
 
 #### Di elemento
@@ -2320,15 +2322,15 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 | Flame Lance | No | Le fiamme sono sulle punte di tutti gli aculei, e guardano da ogni parte. |
 | Hot Breath | Sì, dallo stadio 2 | Si gonfia e butta fuori tutto dalla bocca tonda. Dallo stadio 2 quello che esce è rovente. |
 | Blaze Trail | No | È una palla con le pinne piccole: galleggia, non scatta. |
-| Lava Flow | No | Le sue fiamme sono in cima agli aculei: si staccano, non colano. |
+| Lava Flow | Sì, livello 13 | La lava ce l’ha nella pancia, si vede: apre la bocca e cola. |
 | Fan the Flames | Sì, dallo stadio 2 | La pinna della coda è un ventaglio. È di Fuoco dallo stadio 2. |
 | Powder Keg | Sì, dallo stadio 2 | È lui stesso una bomba: tondo, gonfio, e dallo stadio 2 fuma. |
 | Wildfire | No | Ha tante fiammelle separate, una per aculeo: non fanno un incendio. |
 | Water Jet | Sì, dall’inizio | Si gonfia d’acqua e la spruzza dalla bocca tonda. |
 | Sea Spray | Sì, dall’inizio | Ha una coda a ventaglio quasi grande quanto lui: con un colpo spruzza tutti. |
-| Rogue Wave | No | Galleggia, e ha le pinne piccole: spruzza, ma non sposta tanta acqua. |
+| Rogue Wave | Sì, livello 14 | Allo stadio 3 è una balena: basta che si muova e fa un’onda. |
 | Ripple | Sì, dall’inizio | Quando si gonfia, spinge l’acqua da tutte le parti. |
-| Downpour | No | Dallo stadio 2 dalla testa gli sale fumo, non una nuvola di pioggia. |
+| Downpour | Sì, livello 15 | Soffia in alto come una balena, e l’acqua ricade. |
 | Bubble Guard | Sì, dall’inizio | Bocca tonda e guance piene d’aria: è nato per soffiare bolle. |
 | Hot Spring | Sì, dallo stadio 2 | Acqua e Fuoco insieme: la pozza la scalda davvero. |
 | Ebb Tide | No | Dallo stadio 2 brucia, e quello che brucia non torna com’era. |
@@ -2343,7 +2345,7 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 
 ## Upupa
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 La fiamma che sboccia in un fiore. Nasce di Fuoco e prende Natura allo stadio 3.
 
@@ -2351,6 +2353,7 @@ La fiamma che sboccia in un fiore. Nasce di Fuoco e prende Natura allo stadio 3.
 
 | | |
 | --- | --- |
+| Stadi | Upupilla, Upupira, Florupupa |
 | Elementi | Fuoco e Natura |
 | Zona | Attorno |
 | Parti del corpo | Becco, cresta; ali aperte allo stadio 3 |
@@ -2361,7 +2364,7 @@ Ogni nemico che cade mentre brucia lascia un mucchietto di cenere. L’upupa pu�
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto. Tutti i mostri a confronto.
 
@@ -2403,7 +2406,7 @@ Rekindle (stadio 1), Full Bloom (stadio 3). Solo sue.
 | Hot Breath | No | Da un becco così sottile esce un getto stretto, non un soffio largo. Per lei c’è Flame Lance. |
 | Blaze Trail | No | Ha le ali anche lei, ma sono di piume: di fuoco ha solo la cresta. Volando non lascia niente a terra. |
 | Lava Flow | No | La cresta fa scintille leggere, che volano via. |
-| Fan the Flames | Sì, dallo stadio 3 | Allo stadio 3 apre le ali: larghe, a strisce, proprio come due ventagli. |
+| Fan the Flames | Sì, livello 8 | La cresta aperta è già un ventaglio. Allo stadio 3 apre anche le ali, larghe e a strisce. |
 | Powder Keg | No | Le scintille della cresta sono piccole e leggere: bruciano, non esplodono. |
 | Wildfire | Sì, dallo stadio 2 | Dalla cresta cadono scintille, e il fuoco si allarga come un fiore che si apre. |
 | Spore Burst | Sì, dallo stadio 3 | L’upupa vera difende il nido con un odore terribile. Il suo fiore fa lo stesso. |
@@ -2426,7 +2429,7 @@ Rekindle (stadio 1), Full Bloom (stadio 3). Solo sue.
 
 ## Formica corazzata
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Il guscio verde che crescendo diventa pietra. Nasce di Natura e prende Terra allo stadio 2.
 
@@ -2434,6 +2437,7 @@ Il guscio verde che crescendo diventa pietra. Nasce di Natura e prende Terra all
 
 | | |
 | --- | --- |
+| Stadi | Mollica, Formaglia, Formidabile |
 | Elementi | Natura e Terra |
 | Zona | Campo |
 | Parti del corpo | Morso (le mandibole), corpo e guscio |
@@ -2444,7 +2448,7 @@ Il nemico che morde prende il suo odore: è la preda, e i compagni lo attaccano 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve. Tutti i mostri a confronto.
 
@@ -2478,7 +2482,7 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 | Bodyguard | Sì, dallo stadio 2 | Il guscio si fa pietra allo stadio 2. Allo stadio 3 la corazza della testa è uno scudo. |
 | Tangle | No | Le antenne sentono, non afferrano. |
 | Backlash | Sì, dallo stadio 2 | Il guscio diventa di pietra allo stadio 2. È nata per reggere i colpi. |
-| Feast | Sì, livello 6 | Mandibole grandi già al primo stadio. |
+| Feast | Sì, livello 5 | Mandibole grandi già al primo stadio. |
 
 #### Di elemento
 
@@ -2505,13 +2509,13 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Mud Pack | Sì, dallo stadio 2 | Ripara i compagni come ripara il formicaio. |
-| Nectar Theft | Sì, livello da decidere | Porta a casa quello che trova e lo divide. |
+| Nectar Theft | Sì, livello 7 | Porta a casa quello che trova e lo divide. |
 
 ---
 
 ## Cuculo
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Il pulcino impostore che si traveste da rapace. Nasce di Corruzione e prende Aria allo stadio 3.
 
@@ -2529,7 +2533,7 @@ I nemici che gli passano vicino lo prendono per il loro pulcino: si fermano, sme
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno. Tutti i mostri a confronto.
 
@@ -2557,7 +2561,7 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Wing Buffet | Sì, dallo stadio 2 | Da pulcino ha due moncherini. Dallo stadio 2 le ali sono più grandi del corpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest. |
+| Wing Buffet | Sì, dallo stadio 2 | Da pulcino ha due moncherini. Dallo stadio 2 ha due ali grandi: le tiene chiuse, e le apre di colpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest. |
 | Feather Dart | Sì, dallo stadio 3 | Le piume diventano lunghe, azzurre e a punta, come quelle del rapace che imita. |
 | Chomp | No | Hanno il becco, che ha già le sue mosse: Pinpoint e Shriek. |
 | Evil Eye | No | Hanno occhi grandi o colorati, ma normali: non sono la loro arma. |
@@ -2571,13 +2575,13 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 | Headwind | Sì, dallo stadio 3 | Allo stadio 3 arriva l’Aria, e le ali sono grandi quanto lui. |
 | Dust Devil | No | Allo stadio 3 è lungo e sottile: vola dritto, non gira. |
 | Slipstream | Sì, dallo stadio 3 | Allo stadio 3 vola come un falco: lungo, stretto e veloce. |
-| Sirocco | Sì, dallo stadio 3 | È un impostore: far sbagliare gli altri è la sua specialità. |
-| Wind Shear | Sì, dallo stadio 3 | Ali lunghe, con le punte affilate. |
+| Sirocco | Sì, livello 13 | È un impostore: far sbagliare gli altri è la sua specialità. |
+| Wind Shear | Sì, livello 14 | Ali lunghe, con le punte affilate. |
 | Downdraft | No | È leggero e sottile: di aria ne sposta poca. |
 | Needlestorm | No | Le sue piume sono grandi e larghe: per lui c’è Feather Dart. |
 | Second Wind | No | È cresciuto rubando il nido agli altri: aiutare non è da lui. |
 | Miasma | Sì, dall’inizio | È quasi tutto bocca. |
-| Contagion | Sì, dall’inizio | È un copione: vive facendosi passare per un altro. |
+| Contagion | Sì, dopo 100 nemici ingannati | È un copione: vive facendosi passare per un altro. |
 | Grave Burst | No | Sta nei nidi degli altri, in alto. |
 | Wither | Sì, dall’inizio | Il pulcino del cuculo mangia per tutti, e chi lo nutre si consuma. |
 | Blight | No | Il posto degli altri lo ruba, non lo rovina. |
@@ -2588,13 +2592,13 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Scapegoat | Sì, livello da decidere | Far prendere la colpa a un altro è la sua vita. |
+| Scapegoat | Sì, livello 4 | Far prendere la colpa a un altro è la sua vita. |
 
 ---
 
 ## Martin pescatore
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Le piume che diventano acciaio a specchio. Nasce di Aria e prende Metallo allo stadio 3.
 
@@ -2612,7 +2616,7 @@ Per lui l’orda è acqua. Un cerchio a terra gli mostra dove i nemici sono più
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto. Tutti i mostri a confronto.
 
@@ -2640,16 +2644,16 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Wing Buffet | No | Allo stadio 2 potrebbe, ma allo stadio 3 le ali si chiudono in un mantello d’acciaio. Perderebbe la mossa proprio crescendo. |
+| Wing Buffet | No | Allo stadio 2 potrebbe, ma allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse. Perderebbe la mossa proprio crescendo. |
 | Feather Dart | Sì, dallo stadio 2 | Piume dure e appuntite, che allo stadio 3 diventano d’acciaio. È il più adatto di tutti. |
 | Pinpoint | Sì, dall’inizio | Il becco più lungo e dritto di tutti, già da pulcino. |
-| Shriek | Sì, livello da decidere | Il martin pescatore vero ha un fischio acuto. Lui è un cacciatore preciso: questa è l’altra maniera di giocarlo. |
+| Shriek | Sì, livello 4 | Il martin pescatore vero ha un fischio acuto. Lui è un cacciatore preciso: questa è l’altra maniera di giocarlo. |
 
 #### Di elemento
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Headwind | No | Allo stadio 3 le ali diventano un mantello d’acciaio: perderebbe la mossa crescendo. |
+| Headwind | No | Allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse: perderebbe la mossa crescendo. |
 | Dust Devil | No | Fatto come una freccia: va dritto anche lui. |
 | Slipstream | Sì, dallo stadio 2 | I martin pescatori si tuffano come una freccia. |
 | Sirocco | No | Piume d’acciaio e pesci di fiume: di caldo non ha niente. |
@@ -2659,9 +2663,9 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 | Second Wind | No | I martin pescatori cacciano da soli. |
 | Can Opener | Sì, dallo stadio 3 | Infila il becco nella fessura e gira. |
 | Railshot | No | Il becco è una lancia, ma resta attaccato: è lui che ci va, col becco davanti. |
-| Coup de Grâce | Sì, dallo stadio 3 | Un martin pescatore aspetta, poi si tuffa una volta sola. |
+| Coup de Grâce | Sì, dopo 150 nemici presi nel banco | Un martin pescatore aspetta, poi si tuffa una volta sola. |
 | Bayonet Charge | Sì, dallo stadio 3 | La baionetta ce l’ha in faccia. |
-| Caltrops | Sì, dallo stadio 3 | Scuote le ali, e le piume d’acciaio restano piantate a terra. |
+| Caltrops | Sì, livello 13 | Scuote le ali, e le piume d’acciaio restano piantate a terra. |
 | Tripwire | No | I martin pescatori non intrecciano nidi: scavano buchi. Coi fili non ci sa fare. |
 | Ironclad | No | Le sue piume d’acciaio sono sottili: tagliano, non coprono. |
 | Hedgehog | No | Sta ritto e aspetta di tuffarsi: chiudersi non è da lui. |
@@ -2670,14 +2674,14 @@ Deep Dive (stadio 1), Hall of Mirrors (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Whetstone | Sì, dallo stadio 3 | Le piume diventano lame, e il becco le ripassa. |
-| Hit and Run | Sì, dallo stadio 2 | Si tuffa, prende e se ne va. |
+| Whetstone | Sì, livello 14 | Le piume diventano lame, e il becco le ripassa. |
+| Hit and Run | Sì, livello 8 | Si tuffa, prende e se ne va. |
 
 ---
 
 ## Istrice
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 Gli aculei d’acciaio che diventano saette. Nasce di Metallo e prende Fulmine allo stadio 3.
 
@@ -2695,7 +2699,7 @@ Chi gli viene addosso si porta via un aculeo, che resta piantato finché il nemi
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta. Tutti i mostri a confronto.
 
@@ -2733,32 +2737,32 @@ Pins and Needles (stadio 1), Bolt from the Blue (stadio 3). Solo sue.
 | Ball Lightning | No | I suoi fulmini sono dritti e appuntiti, come gli aculei: niente di tondo. |
 | Static Pulse | Sì, dallo stadio 3 | Toccarlo faceva già male prima. Adesso dà anche la scossa. |
 | Skybolt | Sì, dallo stadio 3 | Ogni aculeo è una saetta. |
-| Thunderhead | Sì, dallo stadio 3 | Con venti punte di metallo dritte sulla schiena, i fulmini cadono tutti lì. |
+| Thunderhead | Sì, livello 13 | Con venti punte di metallo dritte sulla schiena, i fulmini cadono tutti lì. |
 | Forked Lightning | Sì, dallo stadio 3 | Ha venti aculei a saetta: il fulmine passa da uno all’altro. |
 | Flash Step | No | Zampe corte e una schiena carica di aculei: cammina. |
 | Quick Charge | No | I suoi aculei tengono lontani tutti, anche gli amici. |
-| Overclock | Sì, dallo stadio 3 | Punge un compagno con un aculeo a saetta: la scossa lo fa ripartire due volte. |
+| Overclock | Sì, livello 14 | Punge un compagno con un aculeo a saetta: la scossa lo fa ripartire due volte. |
 | Can Opener | No | Gli aculei pungono: per aprire serve qualcosa che faccia leva. |
 | Railshot | Sì, dallo stadio 2 | Ha la schiena piena di frecce d’acciaio. |
 | Coup de Grâce | No | Gli aculei servono a difendersi: non insegue chi scappa. |
 | Bayonet Charge | Sì, dallo stadio 2 | Carica all’indietro, con gli aculei avanti. Gli istrici veri fanno così. |
-| Caltrops | Sì, dallo stadio 2 | Gli istrici veri perdono gli aculei dove passano. I suoi sono d’acciaio. |
+| Caltrops | Sì, dall’inizio | Gli istrici veri perdono gli aculei dove passano. I suoi sono d’acciaio. |
 | Tripwire | No | Resterebbe impigliato da solo. |
 | Ironclad | No | Ha le punte, non una corazza: per proteggere fa Hedgehog. |
-| Hedgehog | Sì, dallo stadio 2 | Si chiude e drizza tutto. È lui, in grande. |
+| Hedgehog | Sì, dall’inizio | Si chiude e drizza tutto. È lui, in grande. |
 
 #### A due scheletri
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Live Wire | Sì, dallo stadio 3 | Pianta due aculei, e fra i due passa la corrente. |
-| Shrapnel | Sì, dallo stadio 2 | Pezzi appuntiti dappertutto: si sente a casa. |
+| Live Wire | Sì, dopo 120 aculei piantati | Pianta due aculei, e fra i due passa la corrente. |
+| Shrapnel | Sì, livello 8 | Pezzi appuntiti dappertutto: si sente a casa. |
 
 ---
 
 ## Lucciola
 
-Meccanica e firme sono una proposta nuova. Non è ancora nel gioco
+C’è già nel gioco
 
 La luce che impara a mentire. Nasce di Fulmine e prende Corruzione allo stadio 3.
 
@@ -2776,7 +2780,7 @@ La sua luce si accende e si spegne da sola, sempre con lo stesso ritmo. Da acces
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti. Tutti i mostri a confronto.
 
@@ -2822,21 +2826,21 @@ Spotlight (stadio 1), Lights Out (stadio 3). Solo sue.
 | Forked Lightning | No | La sua luce resta chiusa nella lanterna: non corre. |
 | Flash Step | Sì, dallo stadio 2 | Si spegne qui e si riaccende là. |
 | Quick Charge | Sì, dall’inizio | Si accende, e accende tutti. |
-| Overclock | Sì, livello da decidere | Le lucciole lampeggiano: una volta, e poi un’altra. |
+| Overclock | Sì, livello 8 | Le lucciole lampeggiano: una volta, e poi un’altra. |
 | Miasma | No | La sua corruzione è una luce: non ha niente da soffiare. |
-| Contagion | Sì, dallo stadio 3 | Le lucciole si rispondono: una lampeggia, e le altre la imitano. |
+| Contagion | Sì, livello 13 | Le lucciole si rispondono: una lampeggia, e le altre la imitano. |
 | Grave Burst | No | Resta sospesa in aria con la sua lanterna. |
 | Wither | No | La sua luce inganna e attira: non consuma. |
 | Blight | No | Resta sospesa in aria con la sua lanterna. |
-| Shadow Brood | Sì, dallo stadio 3 | Accende tante piccole luci attorno a sé. Nessuna è una lucciola. |
+| Shadow Brood | Sì, dopo 120 nemici abbagliati | Accende tante piccole luci attorno a sé. Nessuna è una lucciola. |
 | Bloodlust | No | Fa perdere la strada, non la testa. |
 
 #### A due scheletri
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Jump Start | Sì, livello da decidere | Una luce che si riaccende, e tu con lei. |
-| Scapegoat | Sì, dallo stadio 3 | Accende la luce sulla persona sbagliata. |
+| Jump Start | Sì, livello 5 | Una luce che si riaccende, e tu con lei. |
+| Scapegoat | Sì, livello 14 | Accende la luce sulla persona sbagliata. |
 
 ---
 
@@ -2860,7 +2864,7 @@ Finché ha fiato corre e attacca velocissimo. Quando finisce si ferma ad ansimar
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino. Tutti i mostri a confronto.
 
@@ -2900,14 +2904,14 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Flare | Sì, livello da decidere | La criniera brucia in tutti gli stadi. Lui corre, ma niente gli impedisce di colpire anche da lontano. |
+| Flare | Sì, dall’inizio | La criniera brucia in tutti gli stadi. Lui corre, ma niente gli impedisce di colpire anche da lontano. |
 | Flame Lance | No | Il fuoco è sulla criniera e gli resta dietro mentre corre. Per lui c’è Blaze Trail. |
 | Hot Breath | No | Il fuoco è sulla criniera, non in bocca: lì allo stadio 3 gli crescono zanne di fulmine. |
 | Blaze Trail | Sì, dall’inizio | È nato per questo: corre, e il fuoco gli resta dietro. |
 | Lava Flow | No | Le sue fiamme sono leggere e gli vanno dietro. Per lui c’è Blaze Trail. |
-| Fan the Flames | Sì, livello da decidere | Passa così veloce che l’aria si muove da sola, e il fuoco si alza. |
+| Fan the Flames | Sì, livello 4 | Passa così veloce che l’aria si muove da sola, e il fuoco si alza. |
 | Powder Keg | No | Le sue fiamme corrono via con lui: non ne lascia una ad aspettare. |
-| Wildfire | Sì, livello da decidere | Corre in tondo: il fuoco che gli resta dietro chiude il cerchio. |
+| Wildfire | Sì, livello 5 | Corre in tondo: il fuoco che gli resta dietro chiude il cerchio. |
 | Ball Lightning | No | Il Fulmine ce l’ha nelle zanne e in punta alla coda: colpisce, non lancia palle. |
 | Static Pulse | No | Addosso ha il fuoco. Il Fulmine è solo nelle zanne e in punta alla coda. |
 | Skybolt | Sì, dallo stadio 3 | La coda finisce con una saetta: dove la punta, cade il fulmine. |
@@ -2921,8 +2925,8 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Live Wire | Sì, dallo stadio 3 | La saetta in punta alla coda tocca terra mentre corre. |
-| Hit and Run | Sì, livello 6 | Uno scatto, e poi deve riposare: è proprio così anche quello vero. |
+| Live Wire | Sì, dopo 100 nemici presi con Burnout | La saetta in punta alla coda tocca terra mentre corre. |
+| Hit and Run | Sì, livello 8 | Uno scatto, e poi deve riposare: è proprio così anche quello vero. |
 | Jump Start | Sì, dallo stadio 2 | Un colpetto con la coda, e l’altro è già in piedi che corre. |
 
 ---
@@ -2947,7 +2951,7 @@ Medita. La calma cresce da sola, e più è alta, più la rana si solleva da terr
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta. Tutti i mostri a confronto.
 
@@ -2987,26 +2991,26 @@ Deep Breath (stadio 1), Eye of the Storm (stadio 3). Solo sue.
 | Sea Spray | Sì, dall’inizio | Bocca larghissima: riempie le guance e spruzza. |
 | Rogue Wave | Sì, dallo stadio 3 | Allo stadio 3 è enorme: si lascia cadere di pancia, e l’acqua parte. |
 | Ripple | Sì, dall’inizio | Sta ferma e medita. Basta che si muova un attimo, e l’acqua si increspa. |
-| Downpour | Sì, dallo stadio 3 | Allo stadio 3 ha anche l’Aria: l’acqua che le gira attorno sale e diventa una nuvola. |
+| Downpour | Sì, livello 13 | Allo stadio 3 ha anche l’Aria: l’acqua che le gira attorno sale e diventa una nuvola. |
 | Bubble Guard | Sì, dallo stadio 2 | Gonfia la gola chiara come un palloncino, e la bolla si stacca. |
 | Hot Spring | Sì, dallo stadio 2 | Sta già seduta e ferma, come chi si gode un bagno. |
-| Ebb Tide | Sì, dallo stadio 3 | L’acqua le gira attorno in cerchio: parte e torna sempre da lei. |
+| Ebb Tide | Sì, livello 16 | L’acqua le gira attorno in cerchio: parte e torna sempre da lei. |
 | Headwind | Sì, dallo stadio 3 | Medita in mezzo al vento: le basta aprire una mano. |
 | Dust Devil | Sì, dallo stadio 3 | È seduta dentro un mulinello. |
 | Slipstream | No | Sta seduta a meditare: il vento gira attorno a lei, lei no. |
 | Sirocco | No | Ha la pelle bagnata: un vento caldo e secco è l’ultima cosa che farebbe. |
 | Wind Shear | No | Il suo vento gira in tondo: non ha niente di dritto né di affilato. |
-| Downdraft | Sì, dallo stadio 3 | Ha la mano alzata e il vento attorno: le basta abbassarla. |
+| Downdraft | Sì, livello 14 | Ha la mano alzata e il vento attorno: le basta abbassarla. |
 | Needlestorm | No | Morbida e tonda dappertutto. |
-| Second Wind | Sì, dallo stadio 3 | Medita: insegna a tutti a respirare. |
+| Second Wind | Sì, dopo 5 Deep Breath al massimo della calma | Medita: insegna a tutti a respirare. |
 
 #### A due scheletri
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Flotsam | Sì, livello 6 | Muove lo stagno, e con lui le ninfee. |
-| Flash Flood | Sì, livello da decidere | Dove si siede lei, c’è sempre una pozza. |
-| Crosswind | Sì, dallo stadio 3 | Un respiro lungo, e tutto le gira intorno. |
+| Flotsam | Sì, livello 8 | Muove lo stagno, e con lui le ninfee. |
+| Flash Flood | Sì, livello 4 | Dove si siede lei, c’è sempre una pozza. |
+| Crosswind | Sì, livello 15 | Un respiro lungo, e tutto le gira intorno. |
 
 ---
 
@@ -3030,7 +3034,7 @@ Ogni élite battuto gli lascia un osso, che si mette addosso: è un trofeo. Ne t
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi. Tutti i mostri a confronto.
 
@@ -3063,7 +3067,7 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 | Chomp | No | Hanno il becco, che ha già le sue mosse: Pinpoint e Shriek. |
 | Rend | No | Ha zampe magre, da uccello che cammina. La sua arma è il becco. |
 | Evil Eye | No | Hanno occhi grandi o colorati, ma normali: non sono la loro arma. |
-| Pinpoint | Sì, dallo stadio 3 | Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lama dritta. |
+| Pinpoint | Sì, dallo stadio 3 | Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lunga lama d’osso. |
 | Shriek | No | È quasi sempre muto: fischia solo quando corteggia. |
 
 #### Di elemento
@@ -3075,7 +3079,7 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 | Ground Pound | Sì, dallo stadio 3 | Sale in volo e piomba giù a peso morto. |
 | Tremor | No | Zampe sottili e ossa leggere: sta in cielo, e a terra non pesa niente. |
 | Sinkhole | No | Sta in cielo, e le sue zampe sono fatte per afferrare. |
-| Crystal Shower | Sì, dallo stadio 3 | Vola sopra i nemici e lascia cadere le schegge della sua corazza d’osso. |
+| Crystal Shower | Sì, quando ha 5 trofei | Vola sopra i nemici e lascia cadere le schegge della sua corazza d’osso. |
 | Rampart | No | A chi vola, un muro non serve. |
 | Miasma | Sì, dall’inizio | Ha il fiato di chi mangia quello che gli altri lasciano. |
 | Contagion | No | È uno spazzino: arriva quando gli altri hanno finito. |
@@ -3089,7 +3093,7 @@ Bone to Pick (stadio 1), Bare Bones (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Bloodletting | Sì, livello 6 | Vive ripulendo quello che gli altri lasciano. |
+| Bloodletting | Sì, livello 5 | Vive ripulendo quello che gli altri lasciano. |
 
 ---
 
@@ -3113,7 +3117,7 @@ I suoi colpi sono fili di seta. Dopo qualche colpo il nemico resta chiuso in un 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca. Tutti i mostri a confronto.
 
@@ -3164,8 +3168,8 @@ All Wrapped Up (stadio 1), Cutting Edge (stadio 3). Solo sue.
 | Sproutlings | No | I germogli sono la sua cena. |
 | Can Opener | Sì, dallo stadio 3 | Con le due falci taglia le giunture. |
 | Railshot | No | Prima è chiuso nel bozzolo, poi ha due falci: tagliano da vicino. |
-| Coup de Grâce | Sì, dallo stadio 3 | Le falci sono fatte per questo. |
-| Bayonet Charge | Sì, dallo stadio 3 | Ha il corno davanti e le ali per spingere. |
+| Coup de Grâce | Sì, dopo 60 farfalle | Le falci sono fatte per questo. |
+| Bayonet Charge | Sì, livello 13 | Ha il corno davanti e le ali per spingere. |
 | Caltrops | No | Le sue lame sono attaccate alle braccia. |
 | Tripwire | Sì, dallo stadio 2 | I bruchi fanno la seta. La sua è d’acciaio. |
 | Ironclad | Sì, dallo stadio 2 | Allo stadio 2 è chiuso in un bozzolo d’acciaio: sa cosa vuol dire. |
@@ -3175,9 +3179,325 @@ All Wrapped Up (stadio 1), Cutting Edge (stadio 3). Solo sue.
 
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
-| Whetstone | Sì, dallo stadio 3 | Le due falci sono la pietra e la lama. |
-| Nectar Theft | Sì, livello da decidere | Mangia le foglie a tutti: è il suo lavoro. |
-| Shrapnel | Sì, dallo stadio 3 | Le falci tagliano, e qualcosa cade sempre. |
+| Whetstone | Sì, livello 14 | Le due falci sono la pietra e la lama. |
+| Nectar Theft | Sì, livello 4 | Mangia le foglie a tutti: è il suo lavoro. |
+| Shrapnel | Sì, livello 15 | Le falci tagliano, e qualcosa cade sempre. |
+
+---
+
+## Grillo lottatore
+
+C’è già nel gioco
+
+Il lottatore che sfida il più grosso. Di elemento Fuoco.
+
+### In breve
+
+| | |
+| --- | --- |
+| Stadi | Zompino, Tenagrillo, Cantabrace |
+| Elemento | Fuoco |
+| Zona | Campo |
+| Parti del corpo | Testa dura (conta come corna), artigli; morso dallo stadio 2; ali e voce allo stadio 3 |
+
+### La sua Meccanica: Serie
+
+Sceglie un rivale, il nemico più grosso che ha vicino, e attacca solo quello. Ogni rivale caduto è una vittoria, anche se il colpo finale è di un compagno. Ne tiene fino a cinque di fila, e ogni vittoria lo fa attaccare più in fretta. Se il rivale resta in piedi troppo a lungo ne perde due; se cade lui, si riparte da zero.
+
+### Statistiche di partenza
+
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
+
+Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino. Tutti i mostri a confronto.
+
+Indole: Velocità di movimento (va addosso al rivale). Cresce sempre, qualunque mossa porti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 75 | 40 | 55 | 40 | 50 | 20 | 75 | 60 | 50 | 35 |
+
+### Le mosse che può imparare
+
+#### Firme
+
+Ringside (stadio 1), Face the Music (stadio 3). Solo sue.
+
+#### Comuni
+
+| | |
+| --- | --- |
+| Dall’inizio | Assalto, Stuzzica |
+| Livello 3 | Incoraggia, Riparo, Spallata |
+| Livello 6 | Lecca ferite, Buca |
+
+#### Di corpo
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Wing Buffet | Sì, dallo stadio 3 | Le ali gli crescono lì, grandi e tese. Le batte per cantare, e l’aria spinge via chi ha davanti. |
+| Feather Dart | No | Ha le ali ma non le piume: non ha niente da lanciare. |
+| Chomp | Sì, dallo stadio 2 | Le mandibole gli crescono allo stadio 2, curve e accese. |
+| Latch On | Sì, dallo stadio 2 | Un lottatore che fa presa. E se tiene il suo rivale, quello non scappa. |
+| Flurry | No | Colpiscono poche volte e forte: uno di testa, l’altro coi calci. |
+| Rend | No | Le zampe del grillo servono a saltare, e quelle della canocchia finiscono in due guantoni. |
+| Shriek | Sì, dallo stadio 3 | È un grillo: allo stadio 3 ha le ali, e canta. |
+| Head-On | Sì, dall’inizio | È già il suo modo di attaccare: ci va di testa. |
+| Hoist | No | Per sollevare serve qualcosa che infila da sotto. La testa del grillo è tonda, e l’elmo del casuario punta all’indietro. |
+| Feast | No | Le mandibole gli servono a combattere, non a mangiare. |
+
+#### Di elemento
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flare | Sì, dall’inizio | Le fiamme sulle ginocchia ci sono dal primo stadio: una scintilla parte da lì. |
+| Flame Lance | No | Combatte da vicino, uno alla volta: non tira da lontano. |
+| Hot Breath | No | Il fuoco ce l’ha sulle zampe, non in bocca. |
+| Blaze Trail | No | Si muove a salti: a terra non lascia una scia. |
+| Lava Flow | No | È leggero e veloce. La lava è di chi pesa. |
+| Fan the Flames | Sì, dallo stadio 3 | Le ali nuove soffiano sul fuoco. E Face the Music ne lascia tanto. |
+| Powder Keg | Sì, livello 8, dallo stadio 2 | Lascia lì il fuoco e salta via. È l’unico che arriva sempre lontano in tempo. |
+| Wildfire | Sì, dall’inizio | Salta in giro con le ginocchia accese: qualcosa prende fuoco per forza. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Hit and Run | Sì, livello 5 | Un salto dentro e uno fuori. E con Cambio! chi entra trova già il rivale. |
+| Backdraft | Sì, dopo 10 élite battuti come rivali | Le ali battono all’indietro, e il fuoco tira tutti a sé. |
+
+---
+
+## Canocchia
+
+C’è già nel gioco
+
+Il pugile che colpisce due volte. Di elemento Acqua.
+
+### In breve
+
+| | |
+| --- | --- |
+| Stadi | Gancetto, Guantonda, Pavonda |
+| Elemento | Acqua |
+| Zona | Campo |
+| Parti del corpo | Artigli (i guantoni), occhi; guscio dallo stadio 2 |
+
+### La sua Meccanica: Bolle
+
+Ogni suo pugno lascia una bolla sul nemico, e dopo cinque secondi la bolla scoppia: è il secondo colpo. La bolla prende l’elemento del compagno che colpisce dopo, e scoppiando ferisce anche chi sta accanto.
+
+### Statistiche di partenza
+
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
+
+Il pugno più svelto, e bolle che valgono. Il prezzo: corta e lenta di gambe. Tutti i mostri a confronto.
+
+Indole: Velocità d’attacco (un pugno dietro l’altro). Cresce sempre, qualunque mossa porti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 70 | 75 | 45 | 40 | 15 | 30 | 55 | 65 | 40 |
+
+### Le mosse che può imparare
+
+#### Firme
+
+Punch-Drunk (stadio 1), Burst Your Bubble (stadio 3). Solo sue.
+
+#### Comuni
+
+| | |
+| --- | --- |
+| Dall’inizio | Assalto, Stuzzica |
+| Livello 3 | Incoraggia, Riparo, Spallata |
+| Livello 6 | Lecca ferite, Buca |
+
+#### Di corpo
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flurry | Sì, dall’inizio | Il pugno più svelto di tutti. La mossa parla di graffi: i suoi sono pugni, uno dietro l’altro. |
+| Rend | No | Le zampe del grillo servono a saltare, e quelle della canocchia finiscono in due guantoni. |
+| Evil Eye | Sì, livello 4 | Occhi sui peduncoli, che guardano ognuno per conto suo. Vede colori che noi non vediamo. |
+| Eye Beam | No | I suoi occhi guardano, non lanciano luce. |
+| Battering Ram | No | La canocchia si muove poco e di lato. Il diavolo spinoso è lento, e aspetta che vengano loro. |
+| Bodyguard | No | La canocchia, quando rischia, bluffa. Il casuario sta sempre dietro a un sasso da calciare. |
+| Backlash | Sì, dallo stadio 2 | Dallo stadio 2 il guscio è duro, e ogni colpo che riceve sa ridarlo. |
+
+#### Di elemento
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Water Jet | Sì, dall’inizio | Un pugno nell’acqua, e l’acqua parte dritta. |
+| Sea Spray | Sì, dallo stadio 2 | Col guantone grande solleva uno spruzzo intero. |
+| Rogue Wave | Sì, dallo stadio 3 | Apre il ventaglio, e la spinta è di tutto il corpo. |
+| Ripple | Sì, dall’inizio | Il pugno apre un cerchio che si allarga. Ed è la mossa giusta per chi vuole segni di tanti colori. |
+| Downpour | Sì, dopo 30 bolle scoppiate insieme | Trenta bolle che scoppiano fanno piovere. |
+| Bubble Guard | Sì, livello 5 | Le bolle le fa lei. Questa la tiene per un amico. |
+| Hot Spring | No | Le bolle le fa coi pugni. Curare non è il suo gesto. |
+| Ebb Tide | No | Le sue bolle scoppiano: non riportano indietro niente. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flash Flood | Sì, dallo stadio 2 | Un pugno solo, e dove colpisce resta la pozza. |
+
+---
+
+## Casuario
+
+C’è già nel gioco
+
+L’uccello che torna dinosauro. Di elemento Terra.
+
+### In breve
+
+| | |
+| --- | --- |
+| Stadi | Raspino, Calciosauro, Elmosauro |
+| Elemento | Terra |
+| Zona | Campo |
+| Parti del corpo | Artigli; coda dallo stadio 2; elmo (conta come corna e come corpo) allo stadio 3 |
+
+### La sua Meccanica: Sassi
+
+Ogni otto secondi tira fuori un sasso da terra, e poi lo prende a calci. Il sasso attraversa i nemici, si ferma più in là e resta lì: lo può calciare di nuovo. Ne tiene due, quattro o sei secondo lo stadio.
+
+### Statistiche di partenza
+
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
+
+Colpisce lontano e forte. Il prezzo: lascia poco, e teme gli elementi. Tutti i mostri a confronto.
+
+Indole: Portata (i sassi calciati lontano). Cresce sempre, qualunque mossa porti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 45 | 45 | 45 | 75 | 60 | 60 | 45 | 20 |
+
+### Le mosse che può imparare
+
+#### Firme
+
+Break New Ground (stadio 1), No Stone Unturned (stadio 3). Solo sue.
+
+#### Comuni
+
+| | |
+| --- | --- |
+| Dall’inizio | Assalto, Stuzzica |
+| Livello 3 | Incoraggia, Riparo, Spallata |
+| Livello 6 | Lecca ferite, Buca |
+
+#### Di corpo
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Whiplash | No | La sua coda è dritta e pesante: spazza, non frusta. |
+| Tail Sweep | Sì, dallo stadio 2 | La coda gli arriva allo stadio 2. Allo stadio 3 in fondo ha una mazza di cristallo. |
+| Flurry | No | Colpiscono poche volte e forte: uno di testa, l’altro coi calci. |
+| Rend | Sì, dallo stadio 2 | I piedi hanno tre artigli lunghi. Il casuario vero si difende proprio così. |
+| Battering Ram | Sì, dallo stadio 3 | L’elmo diventa un cuneo di pietra lungo quanto la testa: è un ariete. |
+| Bodyguard | No | La canocchia, quando rischia, bluffa. Il casuario sta sempre dietro a un sasso da calciare. |
+| Head-On | Sì, dallo stadio 3 | Con quell’elmo sarebbe strano il contrario. |
+| Hoist | No | Per sollevare serve qualcosa che infila da sotto. La testa del grillo è tonda, e l’elmo del casuario punta all’indietro. |
+| Backlash | No | Di duro ha solo l’elmo: il corpo è di piume. |
+
+#### Di elemento
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Boulder Toss | Sì, dall’inizio | Un sasso più grosso degli altri. Il gesto è lo stesso. |
+| Upheaval | Sì, livello 8, dallo stadio 2 | Raspa così forte che la terra si alza. |
+| Ground Pound | Sì, livello 5 | Salta e ricade su due zampe grosse e dure. |
+| Tremor | Sì, dall’inizio | Pesta il piede, e la terra lo sente. |
+| Sinkhole | No | Lui i sassi li tira fuori: non apre buche. |
+| Crystal Shower | Sì, dallo stadio 3 | Elmo e coda sono di cristallo d’ambra: qualche scheggia parte. |
+| Rampart | Sì, con 6 sassi fermi in campo | Sei sassi in fila sono quasi un muro. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Stampede | Sì, dallo stadio 2 | Corre su due zampe come i dinosauri, e non gira attorno a nessuno. |
+
+---
+
+## Diavolo spinoso
+
+C’è già nel gioco
+
+L’attore con la testa finta. Di elemento Natura.
+
+### In breve
+
+| | |
+| --- | --- |
+| Stadi | Spinotto, Fiorfinto, Saguardo |
+| Elemento | Natura |
+| Zona | Attorno |
+| Parti del corpo | Corpo di spine; coda dallo stadio 2 |
+
+### La sua Meccanica: Testa finta
+
+I nemici che stanno per mordere il domatore mordono una testa finta, e si pungono. Ne prende sei, nove o dodici secondo lo stadio, poi si affloscia. Ne ricresce uno ogni tre secondi; se un compagno usa una mossa d’Acqua torna intera subito.
+
+### Statistiche di partenza
+
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
+
+Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco. Tutti i mostri a confronto.
+
+Indole: Difesa magica (la testa finta che regge tutto). Cresce sempre, qualunque mossa porti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
+
+### Le mosse che può imparare
+
+#### Firme
+
+Thorn in the Side (stadio 1), Heads or Tails (stadio 3). Solo sue.
+
+#### Comuni
+
+| | |
+| --- | --- |
+| Dall’inizio | Assalto, Stuzzica |
+| Livello 3 | Incoraggia, Riparo, Spallata |
+| Livello 6 | Lecca ferite, Buca |
+
+#### Di corpo
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Whiplash | Sì, dallo stadio 2 | La coda si allunga, sottile, col fiore in punta: arriva lontano come una lenza. |
+| Tail Sweep | Sì, dallo stadio 3 | Da grande la coda è coperta di spine dall’inizio alla fine: è fatta per girare. |
+| Battering Ram | No | La canocchia si muove poco e di lato. Il diavolo spinoso è lento, e aspetta che vengano loro. |
+| Bodyguard | Sì, dall’inizio | È quello che fa tutto il giorno: si mette in mezzo, e i morsi li prende lui. |
+| Backlash | Sì, dall’inizio | Chi lo tocca si punge. |
+
+#### Di elemento
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Spore Burst | Sì, dallo stadio 3 | Il fiore grande si apre di colpo, e il polline copre tutti. |
+| Thorn Volley | Sì, dall’inizio | Di spine ne ha da vendere. E ogni cactus in campo la rende più forte. |
+| Bramble Patch | Sì, dall’inizio | Pianta spine attorno a sé. Se le lascia dove passa, meglio. |
+| Fairy Ring | No | Cresce nel deserto: i funghi vogliono l’umido. |
+| Flytrap | Sì, livello 8, dallo stadio 2 | Col fiore pesca già: qui il fiore si chiude. |
+| Puffball | No | Lo stesso motivo: niente funghi, solo spine e un fiore. |
+| Honeypot | Sì, dallo stadio 2 | Il fiore sulla coda profuma. Vanno tutti lì. |
+| Sproutlings | Sì, dopo 200 morsi presi dalla testa finta | Chi morde si porta via il polline. A furia di morsi, qualcosa nasce. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Taproot | Sì, livello 5 | Beve coi piedi: è abituato a tirare su quello che c’è sotto. |
+| Nectar Theft | Sì, dallo stadio 3 | Attira col suo fiore, e intanto prende dal loro. |
 
 ---
 
@@ -3213,6 +3533,7 @@ Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto l
 | Barracuda | 13 | 2 | 2 |
 | Falena | 13 | 3 | 3 |
 | Lombrico | 13 | 4 | 5 |
+| Pesce palla | 13 | 4 | 2 |
 | Tasso | 13 | 3 | 3 |
 | Axolotl | 12 | 3 | 4 |
 | Cervo | 12 | 1 | 2 |
@@ -3228,15 +3549,18 @@ Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto l
 | Scorpione | 11 | 1 | 2 |
 | Talpa | 11 | 1 | 3 |
 | Bruco di ferro | 10 | 3 | 5 |
+| Casuario | 10 | 1 | 3 |
 | Colibrì | 10 | 2 | 3 |
+| Diavolo spinoso | 10 | 2 | 4 |
 | Furetto | 10 | 1 | 1 |
 | Ghepardo | 10 | 2 | 2 |
 | Martin pescatore | 10 | 1 | 2 |
 | Sfinge | 10 | 3 | 4 |
+| Canocchia | 9 | 3 | 3 |
 | Cavalluccio | 9 | 5 | 5 |
 | Gipeto | 9 | 1 | 2 |
+| Grillo lottatore | 9 | 4 | 2 |
 | Istrice | 9 | 1 | 3 |
 | Lemure | 9 | 2 | 2 |
 | Lucciola | 9 | 3 | 2 |
-| Pesce palla | 9 | 4 | 2 |
 | Upupa | 9 | 3 | 3 |

@@ -1,0 +1,217 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/canocchia_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/canocchia_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/canocchia_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/snap_jab.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/canocchia.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/canocchia.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/water/water_jet.tres" id="move_water_jet"]
+[ext_resource type="Resource" path="res://data/moves/water/ripple.tres" id="move_ripple"]
+[ext_resource type="Resource" path="res://data/moves/body/flurry.tres" id="move_flurry"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="move_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/water/bubble_guard.tres" id="move_bubble_guard"]
+[ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="move_sea_spray"]
+[ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="move_backlash"]
+[ext_resource type="Resource" path="res://data/moves/water/flash_flood.tres" id="move_flash_flood"]
+[ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="move_rogue_wave"]
+[ext_resource type="Resource" path="res://data/moves/water/downpour.tres" id="move_downpour"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/punch_drunk.tres" id="move_punch_drunk"]
+[ext_resource type="Resource" path="res://data/moves/signatures/burst_your_bubble.tres" id="move_burst_your_bubble"]
+[ext_resource type="Resource" path="res://data/passives/colpo_su_colpo.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/bluff.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/due_colori.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_claws"]
+script = ExtResource("part")
+part = 2
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("part")
+part = 5
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_water_jet")
+planned_name = "Water Jet"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_ripple")
+planned_name = "Ripple"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_flurry")
+planned_name = "Flurry"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_evil_eye")
+planned_name = "Evil Eye"
+level = 4
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_bubble_guard")
+planned_name = "Bubble Guard"
+level = 5
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_sea_spray")
+planned_name = "Sea Spray"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_backlash")
+planned_name = "Backlash"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_flash_flood")
+planned_name = "Flash Flood"
+stage = 2
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_rogue_wave")
+planned_name = "Rogue Wave"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_downpour")
+planned_name = "Downpour"
+goal = 52
+goal_count = 30
+goal_text = "bolle scoppiate insieme"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Bolle"
+unit = "bolla"
+fill = 24
+maximums = PackedInt32Array(40, 40, 40)
+counts_only = true
+per_enemy = 3
+per_elite = 5
+hold_seconds = 5.0
+radius = 1.1
+weight_damage = 1.0
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_punch_drunk")
+planned_name = "Punch-Drunk"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Gancetto"
+face_rect = Rect2(8, 60, 112, 110)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+rig = "res://data/rig/canocchia_1.tres"
+saddle_point = Vector2(0.55, 0.56)
+behavior = 7
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_eyes")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Guantonda"
+face_rect = Rect2(66, 0, 92, 92)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.0
+rig = "res://data/rig/canocchia_2.tres"
+saddle_point = Vector2(0.58, 0.26)
+can_carry = false
+behavior = 7
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_eyes"), SubResource("part_shell")])
+evolution = 2
+evolution_feat = 41
+evolution_count = 60
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_burst_your_bubble")
+planned_name = "Burst Your Bubble"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Pavonda"
+face_rect = Rect2(46, 26, 70, 90)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.7
+rig = "res://data/rig/canocchia_3.tres"
+saddle_point = Vector2(0.44, 0.42)
+behavior = 7
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_claws"), SubResource("part_eyes"), SubResource("part_shell")])
+evolution = 2
+evolution_feat = 42
+evolution_count = 40
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Gancetto"
+role = "Ogni pugno lascia una bolla, e la bolla scoppia col colore dei compagni"
+pitch = "pugni velocissimi, uno alla volta; ogni bolla prende l'elemento di chi colpisce dopo, e scoppiando ferisce anche i vicini."
+primary_type = ExtResource("type_0")
+zone = 1
+behavior = 7
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+radius = 0.5
+move_speed = 8.0
+base_attack_kind = 24
+base_damage = 2.6
+base_attack_interval = 0.45
+base_attack_range = 2.1
+base_attack_radius = 0.5
+walk_stop_distance = 1.2
+power = 3
+attack_speed = 5
+cooldown = 2
+area = 2
+reach = 1
+movement = 2
+life = 3
+defense = 3
+magic_defense = 2
+growth_main_a = 9
+growth_main_b = 1
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/steel_quill3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0, 0, 0.5625, 0)
+velocities = PackedVector3Array(-6.671, 0.7759, -0.1897, 1.194, 3.128, -1.073, -3.08, 4.363, 1.849, -3.017, 0.1219, 6.552, 4.198, 5.897, 0.6867, 0.4186, 2.168, 3.367)
+lives = PackedFloat32Array(0.1726, 0.131, 0.1615, 0.228, 0.2665, 0.2274)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.04, 0.04, 0.04, 0.04, 0.04, 0.04)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0)

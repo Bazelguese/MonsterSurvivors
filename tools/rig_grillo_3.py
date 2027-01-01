@@ -6,6 +6,7 @@ import rig_bug
 import rig_cricket
 import rig_cricket_singer
 import rig_cut
+import rig_moves
 from rig_core import Part, ellipse, smooth_shape, step
 from rig_four import Four
 
@@ -22,7 +23,7 @@ CREAM, SAND = (228, 226, 163), (204, 150, 118)
 BARK, LEG, SHADE = (97, 56, 54), (68, 34, 32), (50, 20, 22)
 VEIN, DARK, PANEL, WARM = (99, 27, 29), (66, 18, 22), (225, 3, 17), (240, 78, 18)
 FLAME, GLOW, EMBER = (252, 169, 27), (250, 110, 30), (248, 78, 32)
-ROLES = rig_bug.ROLES
+ROLES = {**rig_bug.ROLES, "prowl": "incede"}      # da élite
 
 BONES = [
     ("body", None, (138, 206), (138, 166)),
@@ -177,4 +178,4 @@ HULL = {"head": [(34, 118), (40, 140), (56, 154), (72, 142), (88, 118), (60, 99)
 
 def clips():
     r = Four(BONES, down=36.0, middle=(138, 182), hip=(162, 176), shoulder=(108, 184))
-    return rig_cricket_singer.clips(r, rig_cricket.Body(BONES, LEGS), HULL)
+    return rig_moves.softly(rig_cricket_singer.clips(r, rig_cricket.Body(BONES, LEGS), HULL), BONES, teme=0.55)

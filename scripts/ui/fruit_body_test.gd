@@ -391,7 +391,8 @@ func _test_caso() -> void:
 	# La rincorsa e gli altri conti non ricominciano ogni volta.
 	await _attacks(FERRET, ["macedonia", "pompelmotore"], 4.0, Vector2(1.6, 0.0))
 	_check(fruits._paces[FERRET].rush > 3, "non azzera la rincorsa di Pompelmotore", fruits._paces[FERRET].rush)
-	# Un raggio resta acceso.
+	# Un raggio resta acceso. (Il caso è fissato: ogni tanto, finito, usciva di nuovo Susinferno.)
+	seed(7)
 	await _attacks(FERRET, ["macedonia"], 0.0, Vector2(1.6, 0.0))
 	_force(FERRET, "susinferno")
 	var lit: int = 0

@@ -78,7 +78,7 @@ Come può cambiare: Se finisce il nemico, si ricarica a metà.
 
 ### Chi la impara
 
-Tutti i 36 mostri, dall’inizio.
+Tutti i 40 mostri, dall’inizio.
 
 ### Il segno che lascia
 
@@ -180,7 +180,7 @@ Come può cambiare: Chi ha lo stato, cadendo, lo passa a un vicino.
 
 ### Chi la impara
 
-Tutti i 36 mostri, dall’inizio.
+Tutti i 40 mostri, dall’inizio.
 
 ### Lo stato che mette
 
@@ -278,7 +278,7 @@ Come può cambiare: Se il compagno finisce un nemico, la durata riparte.
 
 ### Chi la impara
 
-Tutti i 36 mostri, dal livello 3.
+Tutti i 40 mostri, dal livello 3.
 
 ### In quali archetipi serve
 
@@ -364,7 +364,7 @@ Come può cambiare: Chi viene curato si muove più in fretta per qualche secondo
 
 ### Chi la impara
 
-Tutti i 36 mostri, dal livello 6.
+Tutti i 40 mostri, dal livello 6.
 
 ### In quali archetipi serve
 
@@ -454,7 +454,7 @@ Come può cambiare: Quando si rompe, spinge via chi è vicino.
 
 ### Chi la impara
 
-Tutti i 36 mostri, dal livello 3.
+Tutti i 40 mostri, dal livello 3.
 
 ### In quali archetipi serve
 
@@ -543,7 +543,7 @@ Come può cambiare: Tira verso di sé invece di spingere.
 
 ### Chi la impara
 
-Tutti i 36 mostri, dal livello 3.
+Tutti i 40 mostri, dal livello 3.
 
 ### In quali archetipi serve
 
@@ -629,7 +629,7 @@ Come può cambiare: Scatta due volte prima di sparire.
 
 ### Chi la impara
 
-Tutti i 36 mostri, dal livello 6.
+Tutti i 40 mostri, dal livello 6.
 
 ### In quali archetipi serve
 

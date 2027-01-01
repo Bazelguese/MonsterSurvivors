@@ -24,6 +24,9 @@ LICK = ["u1", "u2", "u3", "u4"]
 SOLID = ROWS + FRINGE + ["mouth", "t1", "tf", "tn", "ef", "en"]
 
 
+LOOSE_BALL, SHRINK = 1.42, 0.1      # quanto e' grande la palla appena chiusa, e in quanti secondi si stringe
+
+
 def act(b, s, beats=None, loop=False, waves=2, parts=(), **how):
     how = layers(how, *parts)
     c = lambda name, base=0.0: curve(s, how.pop(name, base), loop)
@@ -89,8 +92,19 @@ def act(b, s, beats=None, loop=False, waves=2, parts=(), **how):
     for bone in SOLID + LICK + ["lid_near", "lid_far"]:
         old = how.pop(f"{bone}_via", 0.0)
         how[f"{bone}_via"] = np.maximum(curve(s, old, loop), rolled.astype(float))
-    how["show_ball_lungo"] = rolled.astype(float)
-    how["show_ball"] = spin
+    # Nel momento in cui si chiude la palla e' ancora grande come lui, poi si stringe; e prima di riaprirsi si gonfia: se no pare un altro.
+    swell = np.zeros(n)
+    if rolled.any() and not rolled.all():
+        frame, every = np.arange(n), s / max(n - 1, 1)
+        for k in np.nonzero(np.diff(rolled.astype(int)))[0]:
+            far = (frame - k - 1) if rolled[k + 1] else (k - frame)      # quanti fotogrammi da dentro la chiusura
+            near = np.clip(1.0 - far * every / SHRINK, 0, 1) * (far >= 0) * rolled
+            swell = np.maximum(swell, near * near * (3 - 2 * near))
+    grown = 1.0 + (LOOSE_BALL - 1.0) * swell
+    how["ball_lungo"], how["ball_via"] = grown - 1.0, (~rolled).astype(float)
+    add("ball_largo", 1.4 * (grown - 1.0))
+    how["ball_y"] = 73.0 * (grown - 1.0)      # resta appoggiata: cresce dal suo mezzo
+    how["ball"] = spin
     sole = np.where(rolled, 0.0, c("sole"))
     how["lid_sole"], how["lid_sole_largo"] = sole, -0.998 * (1.0 - np.clip(sole * 2.5, 0, 1))
     return rig_chiton.act(b, s, beats, loop, **how)
@@ -114,10 +128,10 @@ def clips(b):
     do("corre", 0.5, loop=True, waves=2, wag=4.5, parts=(ripple(10.0, 0.13),), rear=wave(7.0, 0.35, 1, 5.0), open=wave(5.0, 0.1, 1, 1.0), hump=wave(6.0, 0.6, 1, 6.0), gape=wave(0.3, 0.2, 1, 0.5), lick=0.8, aim=wave(14.0, 0.4, 1, 104.0), bend=wave(50.0, 0.6, 1, -14.0))
     # Galoppa: altro che galoppo: rotola.
     do("rotola", 0.3333, loop=True, ball=1.0, curl=1.0, spin=lambda p: 0.0, y=lambda p: 7.0 * np.maximum(np.sin(TAU * p), 0) ** 2 + 2.5 * np.maximum(np.sin(TAU * (p - 0.5)), 0), x=wave(2.0, 0.3, 1))
-    made["rotola"]["tracks"]["show_ball.giro"] = np.linspace(0, 360, len(made["rotola"]["tracks"]["show_ball.giro"]))
+    made["rotola"]["tracks"]["ball.giro"] = np.linspace(0, 360, len(made["rotola"]["tracks"]["ball.giro"]))
     # Morde: si acquatta, fa la gobba e si stringe, si chiude, un giro all'indietro di rincorsa, parte come una boccia, SBAM, rimbalza e si riapre leccandosi i denti.
     do("raschia", rear=".05:4 .1:-6 .16:0 .62:0 .74:16 .9:6 1.05:0", hump=".1:-4 .2:36 .26:26 .31:0", open=".1:4 .2:-5 .3:-8 .33:0 .6:0", curl=".12:0 .21:.34 .3:.8 .33:1 .5:1 .61:.35 .7:-.08 .82:0", ball="^.315:1 .6:1 ^.61:0", spin=".315:0 .37:-110 .46:400 .52:450 .62:280 1.15:280", x=".1:8 .21:-12 .31:-26 .375:-34 .46:44 .52:30 .62:12 .8:4 1.0:0", y=".34:0 .36:3 .44:16 .47:10 .55:30 .64:0", flat=".03:0 .1:.5 .2:-.22 .3:-.1 .33:0 .66:0 .7:.4 .78:-.05 .88:0",
-       show_ball_largo=".34:0 .42:.12 .455:.1 .475:-.24 .52:.05 .6:0", lick=".72:0 .8:.95 .9:.8 .98:.9 1.08:0", aim=".7:118 .8:70 .9:150 .98:100 1.1:118", bend=".74:0 .8:-60 .9:70 .98:-50 1.08:0", gape=".68:0 .76:1 .82:.4 .98:.5 1.08:0", lid=".62:0")
+       ball_largo=".34:0 .42:.12 .455:.1 .475:-.24 .52:.05 .6:0", lick=".72:0 .8:.95 .9:.8 .98:.9 1.08:0", aim=".7:118 .8:70 .9:150 .98:100 1.1:118", bend=".74:0 .8:-60 .9:70 .98:-50 1.08:0", gape=".68:0 .76:1 .82:.4 .98:.5 1.08:0", lid=".62:0")
     # Piomba: si carica schiacciandosi, si stacca di colpo con un rumore di ventosa, vola largo col piede in avanti... SPLAT, e rosicchia.
     do("piomba", flat=".1:.2 .26:.62 .31:-.32 .45:-.14 .66:0 .71:.85 .8:.1 .88:.36 .97:0", y=".28:0 .36:46 .46:72 .58:54 .68:0", x=".12:-6 .28:-16 .5:10 .68:26 1.05:14 1.3:0", turn=".28:0 .38:-34 .5:-30 .62:4 .68:8 .74:0", open=".3:0 .4:7 .6:9 .7:12 .8:0", hump=".3:0 .42:12 .6:-4 .7:0", wag=".3:1.6 .4:6 .64:6 .72:1.6 1.4:1.6",
        tf=".74:0 .8:-30 .85:16 .92:-30 .97:16 1.04:-30 1.09:16 1.16:0", tn=".72:0 .74:30 .79:-16 .86:30 .91:-16 .98:30 1.03:-16 1.12:0", gape=".3:0 .4:.9 .64:1 .72:0 .78:.8 1.08:.8 1.18:0", rear=".74:0 .8:16 .85:0 .92:14 .97:0 1.04:14 1.1:-2 1.24:0", lick=".32:0 .42:.8 .6:.9 .68:0", aim=92.0, bend=".32:0 .5:-60 .68:0", lid=".68:0 .71:1 .78:0")
@@ -138,7 +152,7 @@ def clips(b):
     # Schiva: si alza di taglio come il coperchio di una pentola, resta in bilico sulla coda, e ricade: plop.
     do("schiva", turn=".04:4 .13:-62 .24:-68 .33:-52 .41:5 .47:-3 .52:0", x=".13:-8 .3:-6 .42:0", rear=".05:0 .13:-12 .3:-10 .4:6 .5:0", wag=".05:1.6 .13:6 .34:6 .42:1.6 .55:1.6", tuck=".04:0 .1:.5 .32:.5 .4:0", flat=".39:0 .43:.45 .5:0", open=".05:0 .14:5 .34:5 .42:0", lick=".4:0 .44:.5 .52:0")
     # Balza: torna indietro rimbalzando chiuso a palla; atterra gia' aperto, un po' stordito.
-    do("balza", curl="0:0 .06:0 .12:.8 .14:1 .3:1 .39:.35 .46:-.1 .56:0", ball="^.135:1 .37:1 ^.39:0", spin="0:0 .135:0 .38:-370 .7:-370", y="0:0 .08:0 .14:40 .22:34 .3:2 .33:16 .38:12 .43:0", flat="0:0 .06:.55 .12:-.15 .135:0 .4:0 .45:.5 .53:-.08 .62:0", open=".4:0 .47:8 .6:0", lid=".42:0 .47:1 .56:0", rear=".44:0 .54:10 .66:0", show_ball_largo=".26:0 .3:.12 .34:0")
+    do("balza", curl="0:0 .06:0 .12:.8 .14:1 .3:1 .39:.35 .46:-.1 .56:0", ball="^.135:1 .37:1 ^.39:0", spin="0:0 .135:0 .38:-370 .7:-370", y="0:0 .08:0 .14:40 .22:34 .3:2 .33:16 .38:12 .43:0", flat="0:0 .06:.55 .12:-.15 .135:0 .4:0 .45:.5 .53:-.08 .62:0", open=".4:0 .47:8 .6:0", lid=".42:0 .47:1 .56:0", rear=".44:0 .54:10 .66:0", ball_largo=".26:0 .3:.12 .34:0")
     # Cade: perde la presa: si drizza, si ribalta sulla schiena, dondola come una scodella; il piede si affloscia e la lingua penzola.
     do("cade", roll=".08:4 .2:-22 .3:-60 .42:-190 .52:-212 .62:-166 .72:-190 .82:-176 .9:-181 1.0:-180", stick=".08:0 .2:1 1.0:1", above=".3:0 .38:14 .46:0 1.0:0", rear=".08:-8 .22:34 .36:20 .5:0 1.0:0", x=".08:-4 .3:-14 .5:-6 1.0:-4", sole=".36:0 .46:1 1.0:1", gape=".06:.8 .2:.2 .3:.9 .5:.7 1.0:.6", lid=".1:0 .14:.8 .2:0 .4:.3 .52:1 1.0:1", lick=".4:0 .54:.8 .66:.95 1.0:.9", aim=".4:60 .52:20 .64:-34 .74:-4 .84:-26 1.0:-18", bend=".4:0 .56:40 .68:-60 .8:-30 1.0:-46",
        wag=".2:3 .4:5 .7:1.5 .86:0 1.0:0", flat=".4:0 .5:.18 .7:.1 1.0:.12", open=".4:0 .5:8 1.0:4")

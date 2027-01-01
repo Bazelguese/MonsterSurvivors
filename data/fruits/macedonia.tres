@@ -23,4 +23,5 @@ page = 6
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 body = 4
+look = &"macedonia"
 duel = 37

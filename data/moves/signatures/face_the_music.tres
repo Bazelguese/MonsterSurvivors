@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/face_the_music.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/snowball.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/face_the_music.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 9
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Face the Music"
+type = ExtResource("2")
+move_kind = 1
+shape = 2
+attack_range = 8.0
+angle_degrees = 90.0
+damage = 16.0
+cooldown = 11.0
+burn_damage_per_second = 4.0
+burn_seconds = 4.0
+flees_below = 0.35
+terror_seconds = 2.5
+gauge_text = "tutte le vittorie, senza spenderle"
+gauge_per_unit = true
+gauge_damage_bonus = 0.25
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

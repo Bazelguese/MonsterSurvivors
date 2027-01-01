@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/pinpoint3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/pinpoint3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.2
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0)
+velocities = PackedVector3Array(-6.14, 4.482, -0.6451, 3.678, 7.044, 0.5682, 5.567, 7.182, -0.0755, 0.6499, 3.713, -7.049, 1.371, 3.995, -4.585, -4.284, 3.674, 0.521, 1.242, 6.794, -3.832)
+lives = PackedFloat32Array(0.2786, 0.2485, 0.1742, 0.2321, 0.1585, 0.1378, 0.1602)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)

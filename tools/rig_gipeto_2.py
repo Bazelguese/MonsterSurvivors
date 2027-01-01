@@ -152,4 +152,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_vulture_king.clips(Four(BONES, middle=(132, 168), shoulder=(120, 150)), BONES, LEGS, PICTURE)
+    return rig_moves.softly(rig_vulture_king.clips(Four(BONES, middle=(132, 168), shoulder=(120, 150)), BONES, LEGS, PICTURE), BONES, pronto=0.45)

@@ -36,6 +36,8 @@ extends Node3D
 signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
 ## La mossa mirata non sente la resistenza dei nemici (Eye Beam).
 signal aim_full_damage_changed(full: bool)
+## Di chi è la mossa mirata (-1 = nessuna): Breccia non vale per chi l'ha aperta.
+signal aim_owner_changed(monster: int)
 ## La mossa mirata dà un colpo a testa (null = no): a chi, lo sceglie l'orda.
 signal aim_picks_changed(technique: TechniqueData)
 ## La tecnica che si sta mirando e dove colpirebbe (null = nessuna), per il
@@ -214,6 +216,12 @@ var _aim_age: float = 0.0
 var _fires: PackedVector2Array = PackedVector2Array()
 ## I denti di leone sul campo: si accendono quando si mira Lion's Tooth.
 var _flowers: PackedVector2Array = PackedVector2Array()
+var _quilled: PackedVector2Array = PackedVector2Array()
+## Chi ha una bolla, e i sassi di ogni casuario.
+var _bubbled: PackedVector2Array = PackedVector2Array()
+var _pebbles: Dictionary[int, PackedVector2Array] = {}
+## Quanti nemici al più unisce la linea della saetta: oltre è solo un groviglio.
+const CHAIN_DRAWN: int = 40
 var _heats: PackedFloat32Array = PackedFloat32Array()
 # Quanti nemici hanno il presagio della falena.
 var _omened: int = 0
@@ -310,9 +318,11 @@ func _process(delta: float) -> void:
 		TechniqueData.Shape.CONE:
 			_draw_area(technique, a, b, fill, border, 1.0)
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
+		_ when technique.goes_to_eye() and a.distance_squared_to(_aimed_from(_chosen)) > 0.0001:
+			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
 		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
-			var middle: Vector2 = a if technique.picks == TechniqueData.Picks.NEAR_CASTER and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
+			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] and technique.effect == TechniqueData.Effect.SCATTER else _tamer_pos
 			_set_area(true, TechniqueData.Shape.CIRCLE, middle, middle, technique.radius)
 		_:
 			_set_area(false, technique.shape, a, b, 0.0)
@@ -345,6 +355,8 @@ func _drawn_points(slot: int, a: Vector2, b: Vector2) -> PackedVector2Array:
 		# Ravage: il disegno sta dove salterà.
 		var leap: PackedVector2Array = LaunchForecast.pounced(move, a, a, end, _prey)
 		return _kept(slot, move, leap[0], leap[1])
+	if move.goes_to_eye() and move.eye_at.is_finite():
+		return PackedVector2Array([move.eye_at, move.eye_at])
 	if move.charges and horde != null:
 		# Hothead: il disegno sta addosso al primo che incontra.
 		a = LaunchForecast.first_on_way(horde, _launch_place(slot), a)
@@ -756,7 +768,8 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	if hits_nobody:
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
-	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect == TechniqueData.Effect.SCATTER or _techniques[_chosen].hurl_range > 0.0) else null
+	aim_owner_changed.emit(_owner_slots[_chosen] if _chosen != -1 else -1)
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON] or _techniques[_chosen].hurl_range > 0.0) else null
 	if scattered != _scattered:
 		_scattered = scattered
 		aim_picks_changed.emit(scattered)
@@ -797,6 +810,39 @@ func _finds_fire() -> bool:
 
 func _fire_coming() -> bool:
 	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
+
+
+## Da collegare ai segnali bubbles_told e stones_told dell'orda: Burst Your Bubble e No Stone Unturned mostrano
+## da dove arrivano.
+func on_bubbles_told(marks: Array[Array], _burst: Array[Array]) -> void:
+	_bubbled = PackedVector2Array(marks.map(func(mark: Array) -> Vector2: return mark[0]))
+
+
+func on_stones_told(marks: Array[Array]) -> void:
+	_pebbles.clear()
+	for mark: Array in marks:
+		if not _pebbles.has(mark[5]):
+			_pebbles[mark[5]] = PackedVector2Array()
+		_pebbles[mark[5]].append(mark[0])
+
+
+## Chi ha addosso aculei dell'istrice, in fila come li prenderebbe la saetta di Bolt from the Blue:
+## prima chi ne ha di più, poi sempre il più vicino. Da collegare al segnale quills_shown dell'orda.
+func on_quills_shown(marks: Array[Array]) -> void:
+	_quilled = PackedVector2Array()
+	var left: PackedVector2Array = PackedVector2Array()
+	for mark: Array in marks:
+		if mark[5]:
+			_quilled.append(mark[0])
+		else:
+			left.append(mark[0])
+	while not left.is_empty() and _quilled.size() < CHAIN_DRAWN:
+		var nearest: int = 0
+		for k: int in left.size():
+			if left[k].distance_squared_to(_quilled[-1]) < left[nearest].distance_squared_to(_quilled[-1]):
+				nearest = k
+		_quilled.append(left[nearest])
+		left.remove_at(nearest)
 
 
 ## Da collegare al segnale flowers_told dell'orda.
@@ -902,6 +948,26 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 	return out
 
 
+# Dove ha colpito un compagno, col colore del suo elemento.
+func _draw_print(camera: Camera3D, mark: PrintMark, tones: EnamelTones, grow: float) -> void:
+	if mark.shape == TechniqueData.Shape.CIRCLE:
+		Enamel.trail(_overlay, ElectricUi.ground_arc(camera, mark.a, mark.size, 0.0, grow, terrain), tones, 4.0)
+		return
+	var outline: PackedVector2Array = GroundShapes.strip_points(mark.a, mark.b, mark.size) if mark.shape == TechniqueData.Shape.LINE else GroundShapes.sector_points(mark.a, mark.b - mark.a, mark.a.distance_to(mark.b), mark.size)
+	var drawn: PackedVector2Array = _project(camera, GroundShapes.denser(outline, terrain))
+	if drawn.size() > 1:
+		drawn.append(drawn[0])
+		Enamel.trail(_overlay, drawn, tones, 4.0)
+
+
+## Da collegare al segnale ash_told dell'orda: dove sono i mucchietti di cenere.
+func on_ash_told(points: PackedVector2Array, _lasting: PackedFloat32Array) -> void:
+	_ash = points
+
+
+var _ash: PackedVector2Array = PackedVector2Array()
+
+
 # La mira: la gittata a quadretti; per i cerchi il contorno che vola dal mostro al
 # punto mirato, con le gemme che ci girano attorno e la strada a rombi; per linee e
 # coni il contorno e le frecce che corrono nel verso del colpo.
@@ -929,6 +995,24 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		if technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
 			for spot: Vector2 in _flowers:
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_ASH:
+			for spot: Vector2 in _ash:
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_PRINTS:
+			for mark: PrintMark in technique.prints:
+				_draw_print(camera, mark, Enamel.element(mark.element), grow)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.QUILLED:
+			for k: int in range(1, _quilled.size()):
+				_draw_path(_ground_point(camera, _quilled[k - 1]), _ground_point(camera, _quilled[k]), tones)
+			if not _quilled.is_empty():
+				_draw_ring(camera, _quilled[0], technique.hit_radius, tones, grow)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.BUBBLED:
+			for spot: Vector2 in _bubbled:
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.goes_to_eye():
+			if technique.eye_at.is_finite():
+				_draw_path(from, _ground_point(camera, technique.eye_at), tones)
+				_draw_ring(camera, technique.eye_at, maxf(technique.radius, 0.9), tones, grow)
 		elif technique.radius > 0.0:
 			_draw_ring(camera, _tamer_pos if technique.from_tamer else monster, technique.radius, tones, grow)
 		if technique.strips_brambles:
@@ -936,6 +1020,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 			for spot: Vector2 in _strip_spots:
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, STRIP_RING, 0.0, grow, terrain), tones, 4.0)
 		return
+	if technique.effect == TechniqueData.Effect.STONES:
+		# Da dove arriva ogni sasso.
+		for spot: Vector2 in _pebbles.get(_owner_slots[_chosen], PackedVector2Array()):
+			_draw_path(_ground_point(camera, spot), target, tones)
 	if technique.wall_in_person:
 		_draw_path(from, target, tones)
 		_draw_ring(camera, _fly, technique.radius, tones, grow)
@@ -1130,6 +1218,10 @@ func card_lines() -> Array:
 		lines.append_array(_elite_lines())
 		if _tamer_known and technique.takes_tamer(_tamer_pos, _aim_a, _aim_b):
 			lines.append(["Porta via il domatore", 26, NOTE_WEAK])
+		if technique.effect == TechniqueData.Effect.CHASE:
+			lines.append(["Adesso %d morsi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
+		if technique.effect == TechniqueData.Effect.BALLOON:
+			lines.append(["Adesso %d rimbalzi" % drawn_move(_chosen).bounces, 28, NOTE_WEAK])
 		if _reaction_count > 0:
 			lines.append([_reaction_text(), 28, NOTE_REACT])
 		if _resist_count > 0:

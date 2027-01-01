@@ -38,7 +38,7 @@ enum Kind {
 	SOAK,  ## uno scudo su chi si sceglie: assorbe amount della sua vita massima, fino a fine turno del boss; con damage poi quello che ha fermato torna al boss: damage a scudo finito, in proporzione se ne resta
 	CHEER,  ## la prossima mossa che colpisce del compagno scelto fa amount in più (0.4 = +40%)
 	SHOVE,  ## un colpo di Squilibrio anche senza debolezza, una volta per giro; fa cadere nelle trappole con falls_on_shove
-	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%)
+	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%); con turns, tutti quelli del suo prossimo turno
 	KEEP_NOTCHES,  ## la prossima mossa di chi la lancia usa le tacche senza spenderle
 	LATCH,  ## chi la lancia resta attaccato al boss nel suo turno: tutti i suoi attacchi fanno amount in meno, e lui non interviene
 	FEED,  ## se il boss era a terra al lancio, amount di vita a chi sta peggio fra chi la lancia e il domatore
@@ -55,6 +55,10 @@ enum Kind {
 	KINDLE,  ## le tacche di chi la lancia diventano fuoco: preparata le spende tutte, ognuna uno strato di bruciatura; se no uno strato solo, e le tacche restano. Senza tacche la mossa non serve
 	OVERFILL,  ## chi la lancia prende count tacche, e per turns giri (questo compreso) ne tiene fino a maximum oltre il massimo; la prossima mossa che le spende le spende tutte
 	STEP_IN,  ## chi la lancia si mette davanti al domatore: il primo attacco diretto a lui lo prende questo mostro, con amount in meno
+	CAST,  ## lascia lo stato dell'ultima mossa di un compagno con un elemento, in questo duello; se non ce n'è, tick_state (Clay Cast)
+	RALLY,  ## fino a fine giro i colpi dei compagni fanno amount in più, e ognuno dà count tacche in più a chi la lancia (Follow the Leader)
+	MIRRORS,  ## per turns giri (questo compreso) ogni mossa di un compagno che ferisce il boss lo colpisce ancora, con amount del danno (Hall of Mirrors)
+	BONES,  ## le tacche di chi la lancia diventano ossa: una a chi si sceglie, le altre una a testa. Ognuna toglie amount al prossimo colpo che chi la porta riceve, mai all'attacco speciale; le tacche restano (Bare Bones)
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -78,6 +82,8 @@ enum Kind {
 @export var tick_amount: int = 1
 ## Per ogni tacca spesa dalla mossa: tanti turni in più (STATE: tanto tick_amount in più).
 @export var per_notch: int = 0
+## CLEAR_REST: ne sveglia uno solo, quello che si è fermato per primo; da tante tacche in su, tutti (0 = tutti).
+@export var all_from: int = 0
 ## STATE: dura un giro in più (bruciatura e carico: uno strato o una carica in più).
 @export var longer: bool = false
 ## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.
@@ -107,6 +113,8 @@ enum Kind {
 @export var on_mate: bool = false
 ## HEAL: di quanto cresce amount per ogni tacca che manca a chi la usa.
 @export var per_missing: float = 0.0
+## HEAL: quanto cresce amount per ogni tacca spesa dalla mossa (Full Bloom).
+@export var amount_per_notch: float = 0.0
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
 @export var revives: bool = false
 @export_group("Trappole")
@@ -138,4 +146,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] and not on_tamer or (kind == Kind.TAUNT and on_mate)
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES, Kind.BONES] and not on_tamer or (kind == Kind.TAUNT and on_mate)

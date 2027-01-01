@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Le squadre del duello di prova con le mosse a due scheletri (tasto M): scrive
 data/duel/prova_miste_1.tres e prova_miste_2.tres; prova_falena.tres e
-prova_gruppo_uno.tres, prova_gruppo_due.tres, prova_gruppo_tre.tres e prova_gruppo_quattro.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
+prova_gruppo_uno.tres, prova_gruppo_due.tres, prova_gruppo_tre.tres, prova_gruppo_quattro.tres, prova_gruppo_cinque.tres, prova_gruppo_sei.tres, prova_gruppo_sette.tres e prova_gruppo_otto.tres sono le squadre coi mostri nuovi (tools/line_data.py). Accanto a ogni mossa della
 seconda serie c'è chi mette lo stato che lei cerca. Si cambiano qui."""
 from pathlib import Path
 
@@ -31,12 +31,32 @@ SEAHORSE = ("cavalluccio", ["signatures/snout_shot", "signatures/drifting_garden
 DEER = ("cervo", ["signatures/velvet_rub", "signatures/shedding_bolt", "body/hoist", "lightning/static_pulse"])
 SQUIRREL = ("scoiattolo", ["signatures/hair_trigger", "signatures/updraft_glide", "lightning/live_wire", "air/dust_devil"])
 FRILL = ("clamidosauro", ["signatures/frill_fright", "signatures/corona_dash", "air/headwind", "fire/flare"])
+ELEPHANT = ("elefante", ["signatures/clay_cast", "signatures/memory_lane", "earth/tremor", "body/bodyguard"])
+PUFFER = ("pescepalla", ["signatures/puff_up", "signatures/hot_air", "water/bubble_guard", "fire/hot_breath"])
+HOOPOE = ("upupa", ["signatures/rekindle", "signatures/full_bloom", "body/pinpoint", "fire/flare"])
+ANT = ("formica", ["signatures/follow_the_leader", "signatures/crunch_time", "body/chomp", "earth/rampart"])
+CUCKOO = ("cuculo", ["signatures/big_mouth", "signatures/empty_nest", "body/wing_buffet", "corruption/miasma"])
+MARTIN = ("martin", ["signatures/deep_dive", "signatures/hall_of_mirrors", "body/pinpoint", "metal/caltrops"])
+PORCUPINE = ("istrice", ["signatures/pins_and_needles", "signatures/bolt_from_the_blue", "metal/hedgehog", "lightning/live_wire"])
+FIREFLY = ("lucciola", ["signatures/spotlight", "signatures/lights_out", "body/eye_beam", "lightning/quick_charge"])
+CHEETAH = ("ghepardo", ["signatures/hot_pursuit", "signatures/burnout", "body/chomp", "fire/fan_the_flames"])
+FROG = ("rana", ["signatures/deep_breath", "signatures/eye_of_the_storm", "water/bubble_guard", "water/ripple"])
+VULTURE = ("gipeto", ["signatures/bone_to_pick", "signatures/bare_bones", "body/pinpoint", "corruption/miasma"])
+GRUB = ("bruco", ["signatures/all_wrapped_up", "signatures/cutting_edge", "metal/ironclad", "metal/can_opener"])
+CRICKET = ("grillo", ["signatures/ringside", "signatures/face_the_music", "body/head_on", "fire/fan_the_flames"])
+MANTIS = ("canocchia", ["signatures/punch_drunk", "signatures/burst_your_bubble", "body/flurry", "water/bubble_guard"])
+CASSOWARY = ("casuario", ["signatures/break_new_ground", "signatures/no_stone_unturned", "body/rend", "earth/ground_pound"])
+DEVIL = ("diavolo", ["signatures/thorn_in_the_side", "signatures/heads_or_tails", "body/bodyguard", "nature/taproot"])
 SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "prova_miste_2": ([SNAIL, MOLE, BIRD, BADGER], [FERRET, MEDUSA]),
           "prova_falena": ([MOTH, SCOUT, FERRET, LEMUR], [MEDUSA, TURTLE]),
           "prova_gruppo_uno": ([SPHINX, SCARAB, PIKE, FERRET], [MOTH, TURTLE]),
           "prova_gruppo_due": ([LION, RABBIT, SHARK, WORM], [BIRD, TURTLE]),
           "prova_gruppo_tre": ([RAM, SCORPION, BAT, AXOLOTL], [LION, LEMUR]),
-          "prova_gruppo_quattro": ([FRILL, DEER, SQUIRREL, SEAHORSE], [WORM, SHARK])}
+          "prova_gruppo_quattro": ([FRILL, DEER, SQUIRREL, SEAHORSE], [WORM, SHARK]),
+          "prova_gruppo_cinque": ([ELEPHANT, HOOPOE, PUFFER, ANT], [SEAHORSE, FERRET]),
+          "prova_gruppo_sei": ([CUCKOO, PORCUPINE, FIREFLY, MARTIN], [MEDUSA, FERRET]),
+          "prova_gruppo_sette": ([CHEETAH, FROG, VULTURE, GRUB], [MEDUSA, FERRET]),
+          "prova_gruppo_otto": ([CRICKET, MANTIS, CASSOWARY, DEVIL], [MEDUSA, FERRET])}
 
 
 def write(name, field, bench):

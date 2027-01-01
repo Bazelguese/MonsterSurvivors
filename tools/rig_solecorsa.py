@@ -5,6 +5,7 @@ python3 tools/rig_bake.py solecorsa."""
 
 import numpy as np
 
+import rig_knees
 import rig_cut
 import rig_lizard_sun
 import rig_moves
@@ -36,7 +37,7 @@ BONES = [
     ("hn1", "body", (158, 178), (152, 214)), ("hn2", "hn1", (152, 214), (174, 228)), ("hn3", "hn2", (174, 228), (168, 240)),
     ("hf1", "body", (88, 184), (76, 212)), ("hf2", "hf1", (76, 212), (90, 234)), ("hf3", "hf2", (90, 234), (64, 246)),
 ]
-LEGS = [("hf1", "hf2", "hf3", -1), ("hn1", "hn2", "hn3", -1)]
+LEGS = [("hf1", "hf2", "hf3", 1), ("hn1", "hn2", "hn3", 1)]
 LOOSE = [("tail3", 0.12, 110.0, 9.0), ("tail4", 0.2, 100.0, 8.0)]
 
 PALE, SHADE, GRAY = (207, 215, 235), (155, 166, 205), (92, 104, 120)
@@ -163,4 +164,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_lizard_sun.clips(Four(BONES, middle=(118, 170), shoulder=(100, 156), whip=[0.25, 0.25, 0.25, 0.25]), BONES, PICTURE)
+    return rig_knees.lifted(rig_lizard_sun.clips(Four(BONES, middle=(118, 170), shoulder=(100, 156), whip=[0.25, 0.25, 0.25, 0.25]), BONES, PICTURE), BONES, LEGS, ("schiva", "cade", "si_rialza"), 16.0)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Souvenir"
+description = "Ogni osso ha l'elemento del suo élite. Bone to Pick usa quello che fa più male al bersaglio."
+duel_text = "Bone to Pick usa, fra gli elementi degli élite battuti, quello che fa più male al boss."
+effect = 105

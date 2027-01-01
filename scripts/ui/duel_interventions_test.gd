@@ -232,7 +232,7 @@ func _helping_moves() -> Array[TechniqueData]:
 
 func _check_data() -> void:
 	var moves: Array[TechniqueData] = _all_moves()
-	_same(moves.size(), 152, "mosse con la versione da duello")
+	_same(moves.size(), 185, "mosse con la versione da duello")
 	var bad: PackedStringArray = []
 	var words: Dictionary = {}
 	var attacking: PackedStringArray = []

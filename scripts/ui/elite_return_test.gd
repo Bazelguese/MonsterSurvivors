@@ -104,6 +104,10 @@ func _open() -> void:
 	for told: String in ["enemies_defeated", "enemies_defeated_by"]:
 		for link: Dictionary in _horde.get_signal_connection_list(told):
 			_horde.disconnect(told, link["callable"])
+	# Il domatore non deve perdere: mentre si aspetta che uno scheletro sia letto (a tempo vero, coi fotogrammi che volano) chi gli sta
+	# addosso lo batterebbe, la partita finirebbe e tutto il resto starebbe fermo.
+	for link: Dictionary in _horde.tamer_hit.get_connections():
+		_horde.tamer_hit.disconnect(link["callable"])
 	_horde._count = 0
 	await _frames(30)
 

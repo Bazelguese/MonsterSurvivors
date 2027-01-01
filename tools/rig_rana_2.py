@@ -156,4 +156,4 @@ def clips():
     snug(made, "lid_near", "eye_near", 16.4, 24.5, 17.2)
     snug(made, "lid_mid", "eye_mid", 8.4, 13.0, 8.8)
     made = above_ground(swell(made, ["head", "chest"], 0.8), BONES, EDGE, floor=3.0, lying=2.0)
-    return lifted(made, colpito=[(0.1, 0), (0.2, 7), (0.32, 7), (0.45, 0)], cade=[(0.62, 0), (0.7, 3), (0.92, 3), (1.0, 1)], si_rialza=[(0, 1), (0.36, 3), (0.46, 6), (0.6, 4), (0.9, 4), (1.1, 0)])
+    return rig_moves.softly(lifted(made, colpito=[(0.1, 0), (0.2, 7), (0.32, 7), (0.45, 0)], cade=[(0.62, 0), (0.7, 3), (0.92, 3), (1.0, 1)], si_rialza=[(0, 1), (0.36, 3), (0.46, 6), (0.6, 4), (0.9, 4), (1.1, 0)]), BONES, teme=0.45, pronto=0.5)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Specchietto per le allodole"
+description = "Ogni sua mossa lascia una piuma lucida, per 5 s: i nemici vicini ci vanno."
+duel_text = "ogni sua mossa lascia il boss anche distratto."
+effect = 90
+radius = 4.0
+seconds = 5.0
+duel_opening = ExtResource("2")

@@ -59,7 +59,7 @@ Se una non ti torna, si cambia.
 
 Risucchia l’aria, e con lei i nemici attorno. Chi arriva prende fuoco, chi bruciava già accende gli altri per strada.
 
-In italiano: Ritorno di fiamma. È una mossa di elemento: serve il Fuoco, e degli otto mostri che ce l’hanno la imparano 5. È un Movimento e un Disturbo insieme, quindi è mista: sposta qualcuno e lascia uno stato che continua a lavorare.
+In italiano: Ritorno di fiamma. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 6. È un Movimento e un Disturbo insieme, quindi è mista: sposta qualcuno e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -98,7 +98,7 @@ Al Furetto mancava qualcosa per radunare i nemici e una difesa in più: oggi in 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -147,6 +147,12 @@ No solo dal disegno
 No nuovo
 
 È basso e pesante: scalda, non risucchia.
+
+#### Grillo lottatore
+
+Sì, dopo 10 élite battuti come rivali nuovo
+
+Le ali battono all’indietro, e il fuoco tira tutti a sé.
 
 ### Effetto
 
@@ -197,7 +203,7 @@ Come può cambiare: Invece di tirarli a sé, li tira verso il punto che scegli.
 
 Un’onda che colpisce e lascia il terreno allagato. Chi ci sta sopra è sempre bagnato: ogni mossa di un altro elemento fa reazione.
 
-In italiano: Piena improvvisa. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
+In italiano: Piena improvvisa. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -236,7 +242,7 @@ Le reazioni sono la parte più ricca del gioco e nell’orda si vedono poco. Il 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -246,7 +252,7 @@ L’onda è già il suo mestiere: questa volta l’acqua resta.
 
 #### Rana che medita
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Dove si siede lei, c’è sempre una pozza.
 
@@ -285,6 +291,12 @@ Soffia bolle e aghi. L’acqua la tiene dentro.
 No nuovo
 
 Ha il muso a tubo: ne esce un filo.
+
+#### Canocchia
+
+Sì, dallo stadio 2 nuovo
+
+Un pugno solo, e dove colpisce resta la pozza.
 
 ### Effetto
 
@@ -331,7 +343,7 @@ Come può cambiare: La pozza prende il segno dell’ultimo elemento che la tocca
 
 Fango fresco su un compagno. Lo cura un po’, poi si secca: il prossimo colpo si rompe sulla crosta, e chi l’ha dato perde l’equilibrio.
 
-In italiano: Impacco di fango. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 4. È una Cura e una Difesa insieme, quindi è mista: ridà la vita persa e ferma un colpo prima che faccia male.
+In italiano: Impacco di fango. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 4. È una Cura e una Difesa insieme, quindi è mista: ridà la vita persa e ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -370,7 +382,7 @@ La Terra non aveva nessuna mossa che cura. E la Talpa vive di nemici sbilanciati
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -380,7 +392,7 @@ Fango ne ha sempre sotto le unghie.
 
 #### Elefante d’argilla
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 È fatto di argilla, e gli elefanti si spalmano il fango da soli.
 
@@ -419,6 +431,12 @@ Butta giù i muri: curare non è il suo gesto.
 No solo dal disegno
 
 Sta in cielo. Il fango è un’altra cosa.
+
+#### Casuario
+
+No nuovo
+
+La terra la prende a calci. Spalmarla con cura è un’altra cosa.
 
 ### Effetto
 
@@ -469,7 +487,7 @@ Come può cambiare: La crosta regge due colpi, ma non cura.
 
 Una puntura che beve. La forza che manca ai nemici indeboliti finisce al compagno dopo.
 
-In italiano: Furto di nettare. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Furto di nettare. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -508,7 +526,7 @@ Oggi nessuna mossa del gioco guarda se un nemico è indebolito. Lo metti, il dom
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -518,7 +536,7 @@ Le lumache assaggiano ogni fiore che incontrano.
 
 #### Bruco di ferro
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Mangia le foglie a tutti: è il suo lavoro.
 
@@ -530,7 +548,7 @@ Ha un becco lungo fatto apposta, e un fiore in testa.
 
 #### Formica corazzata
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 7 solo dal disegno
 
 Porta a casa quello che trova e lo divide.
 
@@ -557,6 +575,12 @@ Lui semina. Raccogliere tocca ad altri.
 No nuovo
 
 Bruca con calma: non punge nessuno.
+
+#### Diavolo spinoso
+
+Sì, dallo stadio 3 nuovo
+
+Attira col suo fiore, e intanto prende dal loro.
 
 ### Effetto
 
@@ -603,7 +627,7 @@ Come può cambiare: La forza va al domatore: per qualche secondo il Focus torna 
 
 Un vento che gira attorno a un alleato. I colpi vanno di lato, e chi li ha dati non sa più chi sta colpendo.
 
-In italiano: Vento di traverso. È una mossa di elemento: serve l’Aria, e degli otto mostri che ce l’hanno la imparano 5. È una Difesa e un Disturbo insieme, quindi è mista: ferma un colpo prima che faccia male e lascia uno stato che continua a lavorare.
+In italiano: Vento di traverso. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È una Difesa e un Disturbo insieme, quindi è mista: ferma un colpo prima che faccia male e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -670,7 +694,7 @@ La coda fa da ventaglio.
 
 #### Rana che medita
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 15 solo dal disegno
 
 Un respiro lungo, e tutto le gira intorno.
 
@@ -741,7 +765,7 @@ Come può cambiare: Protegge tutti i mostri invece di uno, ma ferma un colpo sol
 
 Una scossa che rimette in piedi l’umore. Cura un compagno, e se attorno c’è della carica la prende tutta per lui.
 
-In italiano: Avviamento. È una mossa di elemento: serve il Fulmine, e degli otto mostri che ce l’hanno la imparano 5. È una Cura e un Potenziamento insieme, quindi è mista: ridà la vita persa e rende più forte un alleato per un po’.
+In italiano: Avviamento. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È una Cura e un Potenziamento insieme, quindi è mista: ridà la vita persa e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -802,7 +826,7 @@ Sta accanto al domatore: arriva dove serve.
 
 #### Lucciola
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Una luce che si riaccende, e tu con lei.
 
@@ -879,7 +903,7 @@ Come può cambiare: Prende la carica anche dai compagni che ce l’hanno, come l
 
 Un colpo secco. Se l’armatura era già rotta, i pezzi saltano via e restano a terra come punte.
 
-In italiano: Schegge. È una mossa di elemento: serve il Metallo, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
+In italiano: Schegge. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -940,13 +964,13 @@ Spacca con la coda. I pezzi li lascia lì, per dopo.
 
 #### Bruco di ferro
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 15 solo dal disegno
 
 Le falci tagliano, e qualcosa cade sempre.
 
 #### Istrice
 
-Sì, dallo stadio 2 solo dal disegno
+Sì, livello 8 solo dal disegno
 
 Pezzi appuntiti dappertutto: si sente a casa.
 
@@ -1013,7 +1037,7 @@ Come può cambiare: Le schegge volano subito sui vicini, invece di restare a ter
 
 Segna un nemico col suo odore. Per un po’ gli altri se la prendono con lui, invece che col domatore.
 
-In italiano: Capro espiatorio. È una mossa di elemento: serve la Corruzione, e degli otto mostri che ce l’hanno la imparano 5. È un Disturbo e una Difesa insieme, quindi è mista: peggiora i nemici senza ferirli e ferma un colpo prima che faccia male.
+In italiano: Capro espiatorio. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 5. È un Disturbo e una Difesa insieme, quindi è mista: peggiora i nemici senza ferirli e ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -1068,7 +1092,7 @@ Indica l’altro, sorridendo.
 
 #### Cuculo
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Far prendere la colpa a un altro è la sua vita.
 
@@ -1080,7 +1104,7 @@ La polvere delle ali segna chi deve cadere.
 
 #### Lucciola
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, livello 14 solo dal disegno
 
 Accende la luce sulla persona sbagliata.
 

@@ -8,7 +8,7 @@
 
 Un macigno lanciato dove punti. Chi lo prende in pieno si fa malissimo, chi gli sta attorno molto meno.
 
-In italiano: Lancio di macigno. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Lancio di macigno. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 7. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non sbilancia. E se nel mezzo non c’è uno sbilanciato, il macign
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -102,6 +102,12 @@ Ha quattro zampe da leone: non ha niente per afferrare un masso e lanciarlo.
 No come nella scheda
 
 È un verme: niente braccia, niente coda da catapulta.
+
+#### Casuario
+
+Sì, dall’inizio nuovo
+
+Un sasso più grosso degli altri. Il gesto è lo stesso.
 
 ### Effetto
 
@@ -156,7 +162,7 @@ Un colpo solo (incassa), Fermi tutti (incassa).
 
 Un pilastro di roccia esce sotto i nemici. Fa molto male, e per un bel po’ non riescono più a stare in piedi.
 
-In italiano: Sollevamento. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Sollevamento. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -201,7 +207,7 @@ Cosa non fa: non fa cadere da sola: li fa cadere il colpo dopo.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -250,6 +256,12 @@ La sua forza è nelle corna: colpisce davanti, non da sotto.
 No solo dal disegno
 
 Lui sta in cielo: fa cadere le cose, non le fa uscire da terra.
+
+#### Casuario
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Raspa così forte che la terra si alza.
 
 ### Effetto
 
@@ -304,7 +316,7 @@ Tutti giù (prepara).
 
 Il mostro salta e piomba addosso ai nemici con tutto il peso. Più lontano salta, più forte atterra.
 
-In italiano: Schianto. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Schianto. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -349,7 +361,7 @@ Cosa non fa: non sbilancia e non sposta i nemici: si sposta solo il mostro.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -398,6 +410,12 @@ Più zavorra ha, più è lento e pesante: non si stacca da terra.
 No solo dal disegno
 
 Ha sei zampe ben piantate: spinge e solleva, non salta.
+
+#### Casuario
+
+Sì, livello 5 nuovo
+
+Salta e ricade su due zampe grosse e dure.
 
 ### Effetto
 
@@ -451,7 +469,7 @@ Tutti giù (incassa).
 
 Il mostro batte a terra e il terreno trema. Ferisce un po’ tutti quelli attorno e gli fa perdere l’equilibrio: il prossimo colpo li fa cadere. Si usa anche in difesa.
 
-In italiano: Scossa. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Scossa. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -496,7 +514,7 @@ Cosa non fa: non fa cadere da sola: li fa cadere il colpo dopo.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -545,6 +563,12 @@ La sua firma, Glass Quake, fa la stessa cosa: fa tremare il terreno e sbilancia 
 No solo dal disegno
 
 Zampe sottili e ossa leggere: sta in cielo, e a terra non pesa niente.
+
+#### Casuario
+
+Sì, dall’inizio nuovo
+
+Pesta il piede, e la terra lo sente.
 
 ### Effetto
 
@@ -607,7 +631,7 @@ Ferisce anche un po’, oltre a sbilanciare. Quindi è una mossa mista.
 
 Il terreno cede dove punti. Chi ci passa sopra si ferisce un po’, e chi cade lì dentro non si rialza finché il buco non si richiude.
 
-In italiano: Voragine. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Voragine. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -652,7 +676,7 @@ Cosa non fa: non fa cadere da sola, e non tira dentro nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -701,6 +725,12 @@ Le corna sfondano quello che ha davanti, non quello che ha sotto.
 No solo dal disegno
 
 Sta in cielo, e le sue zampe sono fatte per afferrare.
+
+#### Casuario
+
+No nuovo
+
+Lui i sassi li tira fuori: non apre buche.
 
 ### Effetto
 
@@ -760,7 +790,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Una pioggia di cristalli che restano conficcati nei nemici. Quando uno cade a terra, i suoi cristalli scoppiano.
 
-In italiano: Pioggia di cristalli. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 4. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Pioggia di cristalli. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -804,7 +834,7 @@ Cosa non fa: non fa cadere nessuno da sola.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -826,7 +856,7 @@ Ha le spine di pietra sul guscio: le lancia in aria e ricadono.
 
 #### Gipeto
 
-Sì, dallo stadio 3 solo dal disegno
+Sì, quando ha 5 trofei solo dal disegno
 
 Vola sopra i nemici e lascia cadere le schegge della sua corazza d’osso.
 
@@ -853,6 +883,12 @@ No solo dal disegno
 No come nella bozza
 
 La sua roccia è lava raffreddata, tutta attaccata alle corna: non si stacca a pezzi.
+
+#### Casuario
+
+Sì, dallo stadio 3 nuovo
+
+Elmo e coda sono di cristallo d’ambra: qualche scheggia parte.
 
 ### Effetto
 
@@ -907,7 +943,7 @@ Tutti giù (incassa), Mille colpi (incassa).
 
 Un muro di roccia esce dal terreno. I nemici non passano finché non lo rompono, la squadra sì. Si usa anche in difesa.
 
-In italiano: Bastione. È una mossa di elemento: serve la Terra, e degli otto mostri che ce l’hanno la imparano 5. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Bastione. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 6. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -951,7 +987,7 @@ Cosa non fa: non ferisce i nemici e non ferma i loro colpi da lontano.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -1000,6 +1036,12 @@ I muri li sfonda, non li costruisce.
 No solo dal disegno
 
 A chi vola, un muro non serve.
+
+#### Casuario
+
+Sì, con 6 sassi fermi in campo nuovo
+
+Sei sassi in fila sono quasi un muro.
 
 ### Effetto
 

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Due manate"
+description = "Clay Cast lascia insieme gli stati delle ultime due impronte, e poi le cancella."
+duel_text = "Clay Cast lascia al boss gli stati delle ultime due mosse dei compagni, e lui perde due tacche."
+effect = 75

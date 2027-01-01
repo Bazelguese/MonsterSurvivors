@@ -8,7 +8,7 @@
 
 Un battito d’ali che spinge via un gruppo di nemici. Nessun danno.
 
-In italiano: Colpo d’ali. È una mossa di corpo: serve la parte giusta, e ora la imparano 7 mostri. È un Movimento: sposta qualcuno.
+In italiano: Colpo d’ali. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Movimento: sposta qualcuno.
 
 ### Quando usarla
 
@@ -76,7 +76,7 @@ Le ali più larghe di tutti.
 
 Sì, dallo stadio 2 solo dal disegno
 
-Da pulcino ha due moncherini. Dallo stadio 2 le ali sono più grandi del corpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest.
+Da pulcino ha due moncherini. Dallo stadio 2 ha due ali grandi: le tiene chiuse, e le apre di colpo. E il pulcino del cuculo butta fuori dal nido chi è di troppo: è la versione piccola di Empty Nest.
 
 #### Sfinge
 
@@ -112,7 +112,7 @@ Stesso motivo: il suo pelo si carica toccando i nemici. Se li spinge via non si 
 
 No solo dal disegno
 
-Allo stadio 2 potrebbe, ma allo stadio 3 le ali si chiudono in un mantello d’acciaio. Perderebbe la mossa proprio crescendo.
+Allo stadio 2 potrebbe, ma allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse. Perderebbe la mossa proprio crescendo.
 
 #### Lucciola, Bruco di ferro
 
@@ -125,6 +125,12 @@ Le ali che battono sono sottili e trasparenti, quelle grandi sono coperchi. Serv
 No la bozza dice sì
 
 Il collare non è un’ala: si apre, non batte. E quando è aperto il suo attacco base spinge già da solo.
+
+#### Grillo lottatore
+
+Sì, dallo stadio 3 nuovo
+
+Le ali gli crescono lì, grandi e tese. Le batte per cantare, e l’aria spinge via chi ha davanti.
 
 ### Effetto
 
@@ -269,6 +275,12 @@ No
 
 Hanno le ali ma non le piume: sono di pelle, fuoco, metallo, nuvola o velo.
 
+#### Grillo lottatore
+
+No nuovo
+
+Ha le ali ma non le piume: non ha niente da lanciare.
+
 ### Effetto
 
 Nell’orda. La piuma vola dritta e trapassa tutti. Dopo qualche secondo torna per la stessa strada e colpisce ancora.
@@ -321,7 +333,7 @@ Fermi tutti (incassa).
 
 Una frustata dritta davanti a sé. Con la punta fa molto più male.
 
-In italiano: Colpo di frusta. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Colpo di frusta. È una mossa di corpo: serve la parte giusta, e ora la imparano 9 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -445,6 +457,18 @@ No
 
 La coda è troppo corta.
 
+#### Diavolo spinoso
+
+Sì, dallo stadio 2 nuovo
+
+La coda si allunga, sottile, col fiore in punta: arriva lontano come una lenza.
+
+#### Casuario
+
+No nuovo
+
+La sua coda è dritta e pesante: spazza, non frusta.
+
 ### Effetto
 
 Nell’orda. La coda schiocca in linea. Chi è vicino prende un colpo normale, chi è in fondo prende la punta.
@@ -493,7 +517,7 @@ Come può cambiare: La punta tira il nemico verso il mostro.
 
 La coda gira tutto attorno e torna indietro: colpisce due volte chi è vicino.
 
-In italiano: Spazzata di coda. È una mossa di corpo: serve la parte giusta, e ora la imparano 7 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Spazzata di coda. È una mossa di corpo: serve la parte giusta, e ora la imparano 10 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -606,9 +630,9 @@ Code sottili: per loro c’è Whiplash.
 
 #### Pesce palla
 
-No solo dal disegno
+Sì, dallo stadio 3 nuovo
 
-Da piccolo la coda è grande quanto lui, ma gonfiandosi resta una pinna dietro una palla.
+Allo stadio 3 ha il corpo lungo e una coda da balena, larga e forte.
 
 #### Cavalluccio
 
@@ -621,6 +645,18 @@ La coda lo tiene ancorato al bordo.
 No ricontrollato
 
 Ora la coda si piega, ma lui si carica restando fermo e puntato verso la fila: girare su sé stesso lavora contro la sua Meccanica. Per lui c’è Whiplash.
+
+#### Casuario
+
+Sì, dallo stadio 2 nuovo
+
+La coda gli arriva allo stadio 2. Allo stadio 3 in fondo ha una mazza di cristallo.
+
+#### Diavolo spinoso
+
+Sì, dallo stadio 3 nuovo
+
+Da grande la coda è coperta di spine dall’inizio alla fine: è fatta per girare.
 
 ### Effetto
 
@@ -666,7 +702,7 @@ Come può cambiare: Il secondo colpo è molto più largo del primo.
 
 Un morso solo, forte. Se il nemico ha già addosso lo stato dello stesso elemento, fa molto più male.
 
-In italiano: Morso. È una mossa di corpo: serve la parte giusta, e ora la imparano 10 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Morso. È una mossa di corpo: serve la parte giusta, e ora la imparano 11 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -803,6 +839,12 @@ No solo dal disegno
 
 Hanno il becco, che ha già le sue mosse: Pinpoint e Shriek.
 
+#### Grillo lottatore
+
+Sì, dallo stadio 2 nuovo
+
+Le mandibole gli crescono allo stadio 2, curve e accese.
+
 ### Effetto
 
 Nell’orda. Morde il nemico più vicino davanti a sé. Se per esempio un morso di Fuoco prende uno che brucia, fa molto più male. E glielo mangia: il nemico torna pulito, e per 6 secondi quello stato lo lasciano gli attacchi base di chi ha morso.
@@ -857,7 +899,7 @@ Fonti sugli animali veri: il morso del barracuda.
 
 Il mostro azzanna un nemico e non lo molla: restano fermi tutti e due. Nessun danno.
 
-In italiano: Non mollare la presa. È una mossa di corpo: serve la parte giusta, e la imparano 2 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Non mollare la presa. È una mossa di corpo: serve la parte giusta, e la imparano 3 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -953,6 +995,12 @@ No nuovo controllo
 
 I denti ci sono, ma piccoli: mordono, non tengono fermo uno grosso.
 
+#### Grillo lottatore
+
+Sì, dallo stadio 2 nuovo
+
+Un lottatore che fa presa. E se tiene il suo rivale, quello non scappa.
+
 ### Effetto
 
 Nell’orda. Il nemico non si muove e non attacca. Intanto non attacca nemmeno il tuo mostro: ne togli uno a loro e uno a te. Per questo conviene su uno grosso.
@@ -1011,7 +1059,7 @@ Fonti sugli animali veri: le mandibole delle formiche soldato.
 
 Tanti graffi piccoli e velocissimi sullo stesso nemico.
 
-In italiano: Raffica di graffi. È una mossa di corpo: serve la parte giusta, e ora la imparano 4 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Raffica di graffi. È una mossa di corpo: serve la parte giusta, e ora la imparano 5 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -1117,6 +1165,18 @@ No la bozza dice sì
 
 Ha gli zoccoli: non graffiano.
 
+#### Canocchia
+
+Sì, dall’inizio nuovo
+
+Il pugno più svelto di tutti. La mossa parla di graffi: i suoi sono pugni, uno dietro l’altro.
+
+#### Grillo lottatore, Casuario
+
+No nuovo
+
+Colpiscono poche volte e forte: uno di testa, l’altro coi calci.
+
 ### Effetto
 
 Nell’orda. Graffia il nemico più vicino davanti a sé, più volte in meno di un secondo.
@@ -1171,7 +1231,7 @@ Fonti sugli animali veri: le unghie del ghepardo.
 
 Una zampata larga che riapre le ferite: chi sta già perdendo vita ne perde subito altra.
 
-In italiano: Squarcio. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Squarcio. È una mossa di corpo: serve la parte giusta, e ora la imparano 9 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -1302,6 +1362,18 @@ No
 
 Hanno zampe o dita, ma nei disegni gli artigli non si vedono.
 
+#### Casuario
+
+Sì, dallo stadio 2 nuovo
+
+I piedi hanno tre artigli lunghi. Il casuario vero si difende proprio così.
+
+#### Grillo lottatore, Canocchia
+
+No nuovo
+
+Le zampe del grillo servono a saltare, e quelle della canocchia finiscono in due guantoni.
+
 ### Effetto
 
 Nell’orda. Colpisce chi è davanti. Chi ha Bruciatura, o è dentro una mossa che resta a terra e fa danno, prende subito una dose in più di quel danno. La ferita non si accorcia.
@@ -1350,7 +1422,7 @@ Terra viva (incassa), Il falò (incassa).
 
 Fissa un nemico solo, anche da lontano: gli lascia il suo stato, e tutti gli stati che ha durano il doppio. Nessun danno.
 
-In italiano: Malocchio. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Malocchio. È una mossa di corpo: serve la parte giusta, e ora la imparano 9 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -1467,6 +1539,12 @@ Allo stadio 1 ha gli occhi chiusi. Allo stadio 3 li apre, ma lei trova i nemici 
 No nuovo controllo
 
 Hanno occhi grandi o colorati, ma normali: non sono la loro arma.
+
+#### Canocchia
+
+Sì, livello 4 nuovo
+
+Occhi sui peduncoli, che guardano ognuno per conto suo. Vede colori che noi non vediamo.
 
 ### Effetto
 
@@ -1615,6 +1693,12 @@ No nuovo controllo
 
 Il suo sguardo inquieta, non colpisce. Per lui c’è Evil Eye.
 
+#### Canocchia
+
+No nuovo
+
+I suoi occhi guardano, non lanciano luce.
+
 ### Effetto
 
 Nell’orda. Parte dal mostro e attraversa tutta la fila. Chi resiste, che di solito prende metà danno, lo prende intero. Il raggio porta gli stati del primo nemico all’ultimo della fila.
@@ -1663,7 +1747,7 @@ Come può cambiare: Non trapassa più, ma fa molto più danno al primo nemico. O
 
 Il mostro carica dritto: ferisce chi incontra e lo sposta di lato, aprendo una strada in mezzo all’orda.
 
-In italiano: Ariete. È una mossa di corpo: serve la parte giusta, e ora la imparano 5 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Ariete. È una mossa di corpo: serve la parte giusta, e ora la imparano 6 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -1777,6 +1861,18 @@ No solo dal disegno
 
 Allo stadio 2 è un bozzolo fermo. Allo stadio 3 ha già il corno: per lui c’è Hoist.
 
+#### Casuario
+
+Sì, dallo stadio 3 nuovo
+
+L’elmo diventa un cuneo di pietra lungo quanto la testa: è un ariete.
+
+#### Canocchia, Diavolo spinoso
+
+No nuovo
+
+La canocchia si muove poco e di lato. Il diavolo spinoso è lento, e aspetta che vengano loro.
+
 ### Effetto
 
 Nell’orda. Carica lungo una linea. Chi incontra prende il colpo e finisce a destra o a sinistra: per un attimo il passaggio resta libero. Chi è rallentato non fa in tempo a scansarsi: lo porta con sé fino in fondo alla corsa.
@@ -1833,7 +1929,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Il mostro corre dal domatore e gli fa da scudo col corpo. Si usa anche in difesa.
 
-In italiano: Guardia del corpo. È una mossa di corpo: serve la parte giusta, e la imparano 4 mostri. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Guardia del corpo. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -1939,6 +2035,18 @@ Ha le placche solo sulla testa: il corpo è scoperto.
 No solo dal disegno
 
 È grande ma morbida, e medita: non corre da nessuna parte.
+
+#### Diavolo spinoso
+
+Sì, dall’inizio nuovo
+
+È quello che fa tutto il giorno: si mette in mezzo, e i morsi li prende lui.
+
+#### Canocchia, Casuario
+
+No nuovo
+
+La canocchia, quando rischia, bluffa. Il casuario sta sempre dietro a un sasso da calciare.
 
 ### Effetto
 
@@ -2277,7 +2385,7 @@ Fonti sugli animali veri: come afferra la proboscide, le chele dello scorpione.
 
 ## Pinpoint
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Una beccata precisa su un nemico solo. Le resistenze non contano.
 
@@ -2338,7 +2446,7 @@ Becco lungo, sottile e curvo. L’upupa vera lo infila nel terreno per tirare fu
 
 Sì, dallo stadio 3 solo dal disegno
 
-Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lama dritta.
+Prima il becco è a uncino e strappa. Allo stadio 3 diventa una lunga lama d’osso.
 
 #### Colibrì
 
@@ -2404,7 +2512,7 @@ Fonti sugli animali veri: scheda dell’upupa.
 
 Un grido acuto: per un attimo tutti quelli vicini si fermano. Nessun danno.
 
-In italiano: Strillo. È una mossa di corpo: serve la parte giusta, e la imparano 3 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Strillo. È una mossa di corpo: serve la parte giusta, e la imparano 4 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -2454,7 +2562,7 @@ Da pulcino è quasi solo bocca. È la prima mossa a cui si pensa guardandolo.
 
 #### Martin pescatore
 
-Sì, livello da decidere solo dal disegno
+Sì, livello 4 solo dal disegno
 
 Il martin pescatore vero ha un fischio acuto. Lui è un cacciatore preciso: questa è l’altra maniera di giocarlo.
 
@@ -2481,6 +2589,12 @@ No solo dal disegno
 No come oggi
 
 Il suo becco è un ago: nei disegni non si apre mai.
+
+#### Grillo lottatore
+
+Sì, dallo stadio 3 nuovo
+
+È un grillo: allo stadio 3 ha le ali, e canta.
 
 ### Effetto
 
@@ -2532,7 +2646,7 @@ Fonti sugli animali veri: studio sul verso del cuculo, fischio del martin pescat
 
 Il mostro corre contro un nemico e gli dà una testata. Se quello sta per attaccare, fa molto più male.
 
-In italiano: Testa contro testa. È una mossa di corpo: serve la parte giusta, e la imparano 3 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Testa contro testa. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -2602,6 +2716,18 @@ Il suo corno è lungo e curvo verso l’alto: serve a sollevare, non a urtare. P
 No nuovo controllo
 
 Dallo stadio 2 ha dei rami sulla maschera. Sono sottili: in uno scontro si spezzano.
+
+#### Grillo lottatore
+
+Sì, dall’inizio nuovo
+
+È già il suo modo di attaccare: ci va di testa.
+
+#### Casuario
+
+Sì, dallo stadio 3 nuovo
+
+Con quell’elmo sarebbe strano il contrario.
 
 ### Effetto
 
@@ -2733,6 +2859,12 @@ No nuovo controllo
 
 I rami sulla maschera sono troppo sottili per sollevare qualcuno.
 
+#### Grillo lottatore, Casuario
+
+No nuovo
+
+Per sollevare serve qualcosa che infila da sotto. La testa del grillo è tonda, e l’elmo del casuario punta all’indietro.
+
 ### Effetto
 
 Nell’orda. Solleva il nemico più forte e lo lancia dove vuoi. Un élite fa anche due passi verso la caduta.
@@ -2787,7 +2919,7 @@ Fonti sugli animali veri: come lottano gli scarabei col corno, lotta fra cervi.
 
 Uno scudo che si ricorda ogni colpo. Quando si rompe o finisce, restituisce tutto in una volta. Si usa anche in difesa.
 
-In italiano: Contraccolpo. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È una Difesa e un Colpo insieme, quindi è mista: ferma un colpo prima che faccia male e toglie vita ai nemici.
+In italiano: Contraccolpo. È una mossa di corpo: serve la parte giusta, e la imparano 7 mostri. È una Difesa e un Colpo insieme, quindi è mista: ferma un colpo prima che faccia male e toglie vita ai nemici.
 
 ### Quando usarla
 
@@ -2870,6 +3002,24 @@ La pressione gli serve per colpire, non per coprire. Con Battering Ram ha già i
 No solo dal disegno
 
 Ha le punte, non una corazza. Per lui c’è Hedgehog.
+
+#### Diavolo spinoso
+
+Sì, dall’inizio nuovo
+
+Chi lo tocca si punge.
+
+#### Canocchia
+
+Sì, dallo stadio 2 nuovo
+
+Dallo stadio 2 il guscio è duro, e ogni colpo che riceve sa ridarlo.
+
+#### Casuario
+
+No nuovo
+
+Di duro ha solo l’elmo: il corpo è di piume.
 
 ### Effetto
 
@@ -2993,7 +3143,7 @@ Uno squalo che si butta su chi è già a terra non ha bisogno di spiegazioni.
 
 #### Formica corazzata
 
-Sì, livello 6 solo dal disegno
+Sì, livello 5 solo dal disegno
 
 Mandibole grandi già al primo stadio.
 
@@ -3026,6 +3176,12 @@ Ha dentini piccoli, in una bocca rotonda: morde uno alla volta. Per lui c’è C
 No nuovo
 
 Afferra i nemici e li porta in alto: se mangia a terra, non vola. Per lui c’è Chomp.
+
+#### Grillo lottatore
+
+No nuovo
+
+Le mandibole gli servono a combattere, non a mangiare.
 
 ### Effetto
 

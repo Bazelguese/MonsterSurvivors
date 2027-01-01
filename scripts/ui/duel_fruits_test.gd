@@ -196,15 +196,18 @@ func _check_pool() -> void:
 
 # Gli altri mostri: i frutti valgono anche per loro, e la carta dice il vero.
 func _check_five() -> void:
-	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO, "falena", "scarabeo", "barracuda", "sfinge", "squalo", "lombrico", "coniglio", "leone"]:
+	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO, "falena", "scarabeo", "barracuda", "sfinge", "squalo", "lombrico", "coniglio", "leone", "agnello", "scorpione", "pipistrello", "axolotl"]:
 		_check((load("res://data/monsters/%s.tres" % title) as MonsterData).base_shot != null, "%s può mangiare" % title)
 		var usual: int = 0
+		var strong: float = 1.0
 		var gained: Array[int] = []
 		for names: Array in [[], ["doppianana"], ["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino"]]:
 			_play([_full(title, names), _plain(FURETTO)])
 			var said: int = _card(0, 0)
 			if names.is_empty():
 				usual = said
+				# La riserva piena (le branchie) moltiplica anche quello che danno i frutti.
+				strong = _duel._lines.base_multiplier(0)
 			gained.append(said - usual)
 			var notches: int = _duel._lines._values[0] if _duel._lines.line(0) != null else 0
 			_act(0, 0)
@@ -214,7 +217,7 @@ func _check_five() -> void:
 				_same(_duel._lines._values[0] - notches, _gain, "le tacche salgono come senza frutti")
 			elif _duel._lines.line(0) != null:
 				_gain = _duel._lines._values[0] - notches
-		_check(gained[1] == 5 and gained[2] == 10 and gained[3] == 0, "%s: +5 e +10, una volta sola %s" % [title, gained])
+		_check(absf(gained[1] - 5 * strong) <= 0.5 and absf(gained[2] - 10 * strong) <= 0.5 and gained[3] == 0, "%s: +5 e +10, una volta sola %s" % [title, gained])
 	# Il tasso graffia più volte in un attacco: la bruciatura si tira una volta sola.
 	var fighter: DuelFighter = _full(TASSO, ["pomodorosso"])
 	fighter.values = PackedFloat32Array()

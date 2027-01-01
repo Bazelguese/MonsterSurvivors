@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "A doppio filo"
+description = "Lo stato preso da un bozzolo passa a quelli accanto. Una volta per stato."
+duel_text = "uno stato messo da un compagno consuma un filo, e dura un giro in più."
+effect = 107
+radius = 2.2

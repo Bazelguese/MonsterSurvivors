@@ -163,4 +163,4 @@ def clips():
     drape(made, "lid_near", "eye_near", 47.0, 23.5)
     drape(made, "lid_far", "eye_far", 37.0, 18.5)
     made = above_ground(swell(made, ["head"]), BONES, EDGE, floor=3.0, lying=1.0)
-    return lifted(made, morde=[(0.42, 0), (0.46, 4), (0.52, 3), (0.62, 0)])
+    return rig_moves.softly(lifted(made, morde=[(0.42, 0), (0.46, 4), (0.52, 3), (0.62, 0)]), BONES, teme=0.45, pronto=0.45)

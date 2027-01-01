@@ -204,6 +204,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _horde: HordeLinks = $Main/Horde
 @onready var _elite_attacks: EliteAttacks = $Main/EliteAttacks
+var _gauge_seconds: Dictionary[int, Dictionary] = {}
 @onready var _squad: Squad = $Main/Squad
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
 @onready var _progression: ProgressionSystem = $Main/ProgressionSystem
@@ -569,6 +570,7 @@ func _process(delta: float) -> void:
 		return
 	var running: bool = _sim_speed > 0.0 and not _focus_active
 	if running:
+		_watch_gauges(delta)
 		_fruits.watch(delta, _enemy_count)
 		_since_focus += delta
 		if _fast_levels > 0.0:
@@ -1718,6 +1720,7 @@ func _report() -> void:
 	_log(_fruits.report())
 	for line: String in _links.report():
 		_log(line)
+	_log("RISERVE DELLE LINEE (secondi a ogni livello, da vuota a piena): %s" % _gauges_told())
 	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))
 	var hits: PackedStringArray = PackedStringArray()
 	for monster: int in _monster_count():
@@ -1757,6 +1760,28 @@ func _report() -> void:
 	var playtest: PlaytestLog = get_node_or_null("Main/PlaytestLog") as PlaytestLog
 	if playtest != null and not _run_over:
 		print("[autoplay] REGISTRO DI PLAYTEST (fin qui):\n" + playtest.report_so_far())
+
+
+# Quanto tempo la riserva di ogni mostro in piedi (calma, fiato, trofei...) passa a ogni livello.
+func _watch_gauges(delta: float) -> void:
+	for m: int in _squad.monsters.size():
+		var gauge: GaugeData = _squad._gauges.of(m)
+		if gauge == null or not _squad._stands(m):
+			continue
+		var step: float = maxf(_squad._gauges.maximum(m) / 5.0, 1.0)
+		var spent: Dictionary = _gauge_seconds.get_or_add(m, {})
+		var level: int = floori(_squad._gauges.value(m) / step + 0.001)
+		spent[level] = (spent.get(level, 0.0) as float) + delta
+
+
+func _gauges_told() -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for m: int in _gauge_seconds:
+		var parts: PackedStringArray = PackedStringArray()
+		for level: int in 6:
+			parts.append("%.0f" % ((_gauge_seconds[m] as Dictionary).get(level, 0.0) as float))
+		lines.append("%s %s" % [_name_of(m), " ".join(parts)])
+	return "; ".join(lines) if not lines.is_empty() else "nessuna"
 
 
 func _log(text: String) -> void:

@@ -18,7 +18,7 @@ const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const MOVES_DIR: String = "res://data/moves"
 const GROUPS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "common", "signatures"]
 const GESTURE_NAMES: PackedStringArray = ["", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce"]
+const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce", "becco"]
 const FRAME_SIZE: Vector2i = Vector2i(480, 270)
 ## Dov'è chi lancia rispetto al domatore, e quanto lontano mira al massimo.
 const CASTER_AT: Vector2 = Vector2(2.4, 0.9)
@@ -187,6 +187,11 @@ func _record_horde(path: String) -> void:
 	select.emit_signal("start_moves_chosen", starts)
 	select.emit_signal("squad_chosen", team)
 	_hide_ui(game)
+	# I campioni che ShaderWarmup tiene davanti alla telecamera, qui senza la scelta della squadra che li copre.
+	if game.has_node("ShaderWarmup"):
+		game.get_node("ShaderWarmup").call("hurry", 40)
+	while game.has_node("ShaderWarmup") and game.get_node("ShaderWarmup").is_processing():
+		await _frames_pass(1)
 	await _frames_pass(3)
 	var squad: Node = game.get_node("Squad")
 	var horde: Node = game.get_node("Horde")
@@ -230,6 +235,7 @@ func _record_horde(path: String) -> void:
 	if monster.gauge != null and (live.gauge_needs != 0 or live.gauge_spend != 0):
 		# La riserva della linea piena: la firma che la spende si vede al meglio.
 		squad._gauges._put(0, squad._gauges.maximum(0))
+	_lay_things(squad, horde, live, from)
 	await _frames_pass(3)
 	_put(squad, from)
 	await _grab(LEAD_SECONDS)
@@ -244,6 +250,55 @@ func _record_horde(path: String) -> void:
 	_still = null
 	game.queue_free()
 	await _frames_pass(3)
+
+
+## Le firme che colpiscono dove c'è qualcosa: le impronte dell'elefante, la cenere dell'upupa, chi è già segnato.
+func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
+	for spot: Vector2 in [Vector2(2.6, 0.2), Vector2(4.4, -1.2), Vector2(4.2, 1.6), Vector2(-0.4, 2.4), Vector2(1.4, -2.4)]:
+		if move.picks == TechniqueData.Picks.AROUND_PRINTS:
+			var mark: PrintMark = PrintMark.new()
+			mark.element = move.type
+			mark.a = from + spot
+			mark.b = mark.a
+			mark.size = 1.2
+			squad._prints._take(0, mark)
+		elif move.picks == TechniqueData.Picks.AROUND_ASH:
+			var pile: HordeAsh.Pile = HordeAsh.Pile.new()
+			pile.at = from + spot
+			pile.left = 20.0
+			horde._ash.piles.append(pile)
+			horde._ash._changed = true
+	if move.effect == TechniqueData.Effect.STONES:
+		# I sassi del casuario, sparsi attorno al bersaglio.
+		for spot: Vector2 in [Vector2(1.2, 2.6), Vector2(1.4, -2.6), Vector2(7.4, 1.4), Vector2(7.2, -1.8)]:
+			horde._stones.dig(0, from + spot, 6)
+	if move.picks == TechniqueData.Picks.BUBBLED:
+		# Le bolle della canocchia, alcune già colorate dai compagni.
+		var colors: Array[TypeData] = [move.type, load("res://data/types/fire.tres"), load("res://data/types/lightning.tres")]
+		squad._bubbles.advance(0.0)
+		for i: int in mini(horde._count, 8):
+			horde._bubbles.plant(i, 0, 1 + i % 2)
+			for bubble: HordeBubbles.Bubble in horde._bubbles._sets[i]:
+				bubble.element = colors[i % 3]
+	if move.butterfly_seconds > 0.0:
+		# Cutting Edge apre i bozzoli del bruco: metà di quelli chiusi cade.
+		for i: int in mini(horde._count, 8):
+			var silk: AttackInfo = AttackInfo.new(0.0, null, false)
+			silk.source = 0
+			silk.leaves_mark = false
+			silk.silk = squad._cocoons.gauge_of(0)
+			silk.silk_needs = 1
+			horde._cocoons.silked(i, silk)
+			horde._hp[i] = 3.0 if i % 2 == 0 else horde._hp[i]
+	if move.picks == TechniqueData.Picks.QUILLED or move.flings_fooled or move.picks == TechniqueData.Picks.DAZZLED:
+		# Gli aculei dell'istrice, chi il cuculo ha già ingannato, chi la lucciola ha già abbagliato.
+		for i: int in horde._count:
+			if move.flings_fooled:
+				horde._wiles._fool(i, 0, 6.0, false)
+			elif i % 2 == 0 and move.picks == TechniqueData.Picks.QUILLED:
+				horde._quills.plant(i, 0, 2)
+			elif i % 2 == 0:
+				horde._wiles._dazzle(i, 0, 6.0, false)
 
 
 func _put(squad: Node, at: Vector2) -> void:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ultimo a tavola"
+description = "Se la sua mossa è l'ultima della raffica, un osso cade anche su chi è a terra, ovunque. Al più 12."
+duel_text = "se è l'ultimo ad agire nel giro, a Bone to Pick va bene qualunque preparazione."
+effect = 104
+count = 12

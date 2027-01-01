@@ -94,6 +94,7 @@ func begin_turn() -> void:
 			_tell(Event.FULL, "CARICO!", duel.boss.types[0])
 		else:
 			_tell(Event.CHARGED, "carica %d su %d" % [charge, data.count], duel.boss.types[0])
+		duel._bouts.boss_charged()
 	elif _is(Kind.RIDDLE):
 		riddle = _pick_riddle()
 		if riddle != null:

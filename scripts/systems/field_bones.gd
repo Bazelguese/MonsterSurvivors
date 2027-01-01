@@ -47,6 +47,7 @@ var _acting: bool = false
 var _busy_left: float = 0.0
 var _down: bool = false
 var _tired: float = 0.0
+var _panting: bool = false
 var _poised: float = 0.0
 var _mood_time: float = 0.0
 var _hurt_rest: float = 0.0
@@ -231,6 +232,11 @@ func hurt() -> void:
 	body.play(_clip("hurt"), 0.05)
 
 
+## Ansima (il ghepardo senza fiato): sta curvo come chi ha poca vita.
+func set_panting(panting: bool) -> void:
+	_panting = panting
+
+
 func set_life(share: float) -> void:
 	_tired = 1.0 if share > 0.0 and share <= config.tired_life else 0.0
 
@@ -276,8 +282,9 @@ func _feel(delta: float) -> void:
 	var idle: bool = body.clip == _clip("stand") and not _down
 	var moods: Array[Array] = []
 	if idle:
-		if _tired > 0.0 and body.data.roles.has("tired"):
-			moods.append([_clip("tired"), _tired * (1.0 - _poised), _mood_time])
+		var worn: float = 1.0 if _panting else _tired
+		if worn > 0.0 and body.data.roles.has("tired"):
+			moods.append([_clip("tired"), worn * (1.0 - _poised), _mood_time])
 		if _poised > 0.0 and body.data.roles.has("ready"):
 			moods.append([_clip("ready"), _poised, _mood_time])
 	body.moods = moods

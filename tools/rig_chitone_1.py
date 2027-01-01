@@ -39,7 +39,7 @@ BONES = [
     ("ef", "head", (34, 185), (34, 177)), ("en", "head", (103.5, 207), (103.5, 199)),
     ("lid_far", "head", (34, 176), (34, 194)), ("lid_near", "head", (103.5, 197), (103.5, 217)),
     ("lid_sole", "body", (128, 253), (128, 214)),
-    ("show_ball", "body", (128, 180), (128, 108)),
+    ("ball", "body", (128, 180), (128, 108)),      # non si chiama show_: deve potersi stringere
 ]
 LEGS = []
 LOOSE = []
@@ -173,7 +173,7 @@ def build_parts(src):
         lid.under = eyelid(src, cx, cy, rx, ry)
         lids.append(lid)
     under = sole(new("lid_sole", ["lid_sole"]))
-    rolled = new("show_ball", ["show_ball"])
+    rolled = new("show_ball", ["ball"])
     rolled.under = rig_chiton.blocky(ball)
     parts = [foot, r5, r4, r3, r2, mouth, pink, head, eyes["ef"], eyes["en"]] + lids + [under, lick, teeth["tf"], teeth["tn"], rolled]
     rig_dots.sweep(src, parts)

@@ -11,6 +11,10 @@ signal hand_moved(hand: Vector3, body: Vector3, facing: float, step: float)
 signal died
 ## Il domatore ha perso HP (non scatta se lo scudo ha fermato il colpo).
 signal damaged(amount: int)
+## Lascia correre: il colpo che lo avrebbe ferito gli è passato attraverso.
+signal hit_passed
+## Un osso di Bare Bones ha fermato il colpo.
+signal bone_broken
 ## Un colpo l'avrebbe ucciso, ma il mostro rescuer della squadra l'ha salvato
 ## (la medusa immortale, passo M18): è ancora vivo. La Squadra fa tornare
 ## polipo quel mostro.
@@ -219,6 +223,7 @@ func _process(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
 	_haste_left = maxf(_haste_left - delta * _sim_speed, 0.0)
 	_clock += delta * _sim_speed
+	_wear_bones(delta * _sim_speed)
 	if _flash_left > 0.0 or _tinted:
 		_update_tint()
 	var before: Vector3 = global_position
@@ -532,6 +537,14 @@ func take_damage(amount: float) -> void:
 				shield_broken.emit()
 		if amount <= 0.0:
 			return
+	if _bones > 0 and amount > 0.0:
+		_bones -= 1
+		bone_broken.emit()
+		return
+	if _lets_pass and amount > 0.0:
+		_lets_pass = false
+		hit_passed.emit()
+		return
 	_pending_damage += amount
 	var whole: int = int(_pending_damage)
 	if whole <= 0:
@@ -551,6 +564,33 @@ func take_damage(amount: float) -> void:
 			# La partita finisce e il tempo del gioco si ferma: la caduta va col tempo vero, se no non si vede.
 			_model.on_sim_speed_changed(1.0)
 		died.emit()
+
+
+## Le ossa di Bare Bones: ognuna ferma un colpo intero, finché dura.
+var _bones: int = 0
+var _bones_left: float = 0.0
+
+
+## Da collegare al segnale bones_given della squadra.
+func on_bones_given(count: int, seconds: float) -> void:
+	_bones = count
+	_bones_left = seconds
+
+
+func _wear_bones(sim_delta: float) -> void:
+	if _bones > 0:
+		_bones_left -= sim_delta
+		if _bones_left <= 0.0:
+			_bones = 0
+
+
+## Il prossimo colpo non gli farà niente (la passiva Lascia correre della rana).
+var _lets_pass: bool = false
+
+
+## Da collegare al segnale lets_pass_changed della squadra.
+func on_lets_pass_changed(on: bool) -> void:
+	_lets_pass = on
 
 
 # Si vede che ha preso un colpo: il lampo, e il modello in 3D si piega.

@@ -39,7 +39,7 @@ def clips(r, body, hull):
     made["corre"] = gait(r, 0.5, PROWL, 0.44, 40.0, (11.0, 16.0), curl=(16.0, 14.0), y=wave(3.5, 0.15, 2, -9.0), x=wave(2.0, 0.1, 2, 3.0), roll=wave(2.4, 0.25, 2, 6.0), hips=wave(4.0, 0.5, 2, -3.0), head=wave(2.6, 0.45, 2, 3.0),
                          **layers(near(wave(7.0, 0.3, 2, -14.0)), far(wave(7.0, 0.4, 2, -20.0)), jaws(wave(4.0, 0.2, 2, 8.0))))
     # Galoppa: la carica. Una spinta lunga di tutte e due le zampe da salto, rasoterra, e gli artigli davanti che agguantano il terreno.
-    made["galoppa"] = gait(r, 0.42, (0.44, 0.52, 0.0, 0.06, 0.4, 0.58), 0.3, 58.0, (15.0, 14.0), curl=(24.0, 26.0), y=wave(7.0, 0.52, 1, -4.0), x=wave(6.0, 0.4, 1, 2.0), roll=wave(6.5, 0.02, 1, 3.0), hips=wave(9.0, 0.3, 1), head=wave(6.0, 0.3, 1, 1.0),
+    made["galoppa"] = gait(r, 0.3667, (0.44, 0.52, 0.0, 0.06, 0.4, 0.58), 0.29, 61.0, (15.0, 14.0), curl=(24.0, 26.0), y=wave(7.0, 0.52, 1, -4.0), x=wave(6.0, 0.4, 1, 2.0), roll=wave(6.5, 0.02, 1, 3.0), hips=wave(9.0, 0.3, 1), head=wave(6.0, 0.3, 1, 1.0),
                            **layers(near(wave(12.0, 0.2, 1, -26.0)), far(wave(12.0, 0.28, 1, -34.0)), jaws(wave(12.0, 0.7, 1, 12.0))))
     for title in ("cammina", "corre", "galoppa"):
         hold(title, {})

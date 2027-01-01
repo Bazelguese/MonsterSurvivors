@@ -1,0 +1,240 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="type_0"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="type_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/rana_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/rana_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/rana_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/calm_ring.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/rana.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/rana.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="move_sea_spray"]
+[ext_resource type="Resource" path="res://data/moves/water/ripple.tres" id="move_ripple"]
+[ext_resource type="Resource" path="res://data/moves/water/flash_flood.tres" id="move_flash_flood"]
+[ext_resource type="Resource" path="res://data/moves/water/flotsam.tres" id="move_flotsam"]
+[ext_resource type="Resource" path="res://data/moves/water/downpour.tres" id="move_downpour"]
+[ext_resource type="Resource" path="res://data/moves/air/downdraft.tres" id="move_downdraft"]
+[ext_resource type="Resource" path="res://data/moves/air/crosswind.tres" id="move_crosswind"]
+[ext_resource type="Resource" path="res://data/moves/water/ebb_tide.tres" id="move_ebb_tide"]
+[ext_resource type="Resource" path="res://data/moves/water/bubble_guard.tres" id="move_bubble_guard"]
+[ext_resource type="Resource" path="res://data/moves/water/hot_spring.tres" id="move_hot_spring"]
+[ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="move_rogue_wave"]
+[ext_resource type="Resource" path="res://data/moves/air/headwind.tres" id="move_headwind"]
+[ext_resource type="Resource" path="res://data/moves/air/dust_devil.tres" id="move_dust_devil"]
+[ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="move_second_wind"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/deep_breath.tres" id="move_deep_breath"]
+[ext_resource type="Resource" path="res://data/moves/signatures/eye_of_the_storm.tres" id="move_eye_of_the_storm"]
+[ext_resource type="Resource" path="res://data/passives/ninna_nanna.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/acqua_cheta.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/lascia_correre.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_sea_spray")
+planned_name = "Sea Spray"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_ripple")
+planned_name = "Ripple"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_flash_flood")
+planned_name = "Flash Flood"
+level = 4
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_flotsam")
+planned_name = "Flotsam"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("row")
+move = ExtResource("move_downpour")
+planned_name = "Downpour"
+level = 13
+stage = 3
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("row")
+move = ExtResource("move_downdraft")
+planned_name = "Downdraft"
+level = 14
+stage = 3
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("row")
+move = ExtResource("move_crosswind")
+planned_name = "Crosswind"
+level = 15
+stage = 3
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("row")
+move = ExtResource("move_ebb_tide")
+planned_name = "Ebb Tide"
+level = 16
+stage = 3
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_bubble_guard")
+planned_name = "Bubble Guard"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_hot_spring")
+planned_name = "Hot Spring"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_rogue_wave")
+planned_name = "Rogue Wave"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_headwind")
+planned_name = "Headwind"
+stage = 3
+
+[sub_resource type="Resource" id="late_5"]
+script = ExtResource("row")
+move = ExtResource("move_dust_devil")
+planned_name = "Dust Devil"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_second_wind")
+planned_name = "Second Wind"
+goal = 48
+goal_count = 5
+goal_text = "Deep Breath con la calma al massimo"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Calma"
+unit = "calma"
+fill = 20
+maximums = PackedInt32Array(5, 5, 5)
+seconds_each = 8.0
+base_area_bonus = 0.6
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_deep_breath")
+planned_name = "Deep Breath"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Girinello"
+face_rect = Rect2(0, 102, 190, 142)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+rig = "res://data/rig/rana_1.tres"
+saddle_point = Vector2(0.5, 0.47)
+behavior = 8
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Ranasana"
+face_rect = Rect2(24, 22, 124, 116)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.8
+rig = "res://data/rig/rana_2.tres"
+saddle_point = Vector2(0.58, 0.44)
+behavior = 10
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([])
+evolution = 2
+evolution_feat = 9
+evolution_count = 3
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_eye_of_the_storm")
+planned_name = "Eye of the Storm"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Levirana"
+face_rect = Rect2(70, 34, 116, 88)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.7
+rig = "res://data/rig/rana_3.tres"
+saddle_point = Vector2(0.67, 0.28)
+floats = true
+behavior = 10
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([])
+evolution = 2
+evolution_feat = 36
+evolution_count = 60
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Girinello"
+role = "Più a lungo nessuno ti ferisce, più diventa forte e ricarica gli altri"
+pitch = "la calma cresce da sola e si dimezza quando ti feriscono; al massimo, le mosse degli altri tornano subito pronte."
+primary_type = ExtResource("type_0")
+secondary_type = ExtResource("type_1")
+second_from_stage = 2
+zone = 0
+behavior = 8
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+radius = 0.55
+move_speed = 8.0
+base_attack_kind = 1
+base_damage = 4.5
+base_attack_interval = 3.0
+base_attack_range = 2.5
+base_attack_push = 1.0
+guard_distance = 1.9
+hop_seconds = 0.3
+hop_pause = 0.5
+hop_slack = 1.8
+leap_speed = 10.0
+leap_height = 1.1
+power = 2
+attack_speed = 1
+cooldown = 5
+area = 4
+reach = 2
+movement = 1
+life = 3
+defense = 2
+magic_defense = 3
+growth_main_a = 8
+growth_main_b = 2
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4"), SubResource("late_5")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")
