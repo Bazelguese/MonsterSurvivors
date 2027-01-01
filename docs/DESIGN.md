@@ -732,6 +732,16 @@ Con tre mostri all'inizio si fermavano all'80% circa, perché vespa e fregata ca
 
 Il 45% con due mostri è alto, ma non viene da loro: tartaruga e furetto, nelle stesse condizioni, vincono il 67% delle volte. È il duello a due a essere più tenero per chi ha una buona riserva.
 
+*Misurato (2027-01-01, dodicesimo gruppo, 60 duelli per casella; geco e stella, poi furetto e lemure per arrivare a tre e a quattro):*
+
+| Squadra col geco e la stella | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 2% | 100% | 100% | 10,6 |
+| 3 (Specialista) | 0% | 97% | 100% | 6,3 |
+| 4 (Stratega) | 0% | 62% | 100% | 6,9 |
+
+Col lemure al posto del furetto, in tre, si vince solo il 68-83% delle volte anche scegliendo bene: nessuno dei tre regge i colpi. Lasciato com'è. Opposites Attract rende molto meno di Bite Off More Than You Can Chew (colpo più grosso 352 contro 915): è il primo numero da guardare se giocando delude.
+
 *La calma della rana (partita automatica, che si fa colpire più di un giocatore): con la medusa che protegge sta a zero per metà del tempo e al massimo per un quarto; senza chi protegge non arriva quasi mai al massimo; con 300 nemici addosso non sale. Numeri lasciati com'erano approvati (un punto ogni 8 secondi): se giocando è sempre a terra, il primo da toccare è quello.*
 
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
@@ -1006,6 +1016,28 @@ L'undicesimo gruppo è megattera, granchio scultore, ratto canguro e serpente de
 - **Evoluzione:** 60 passaggi, o livello 6; poi 15 volte a carica piena, o livello 12.
 
 Nel duello la megattera spiazza il boss per il granchio e per il serpente, il ratto e il serpente lo distraggono per la megattera, il granchio lo logora per il ratto.
+
+Il dodicesimo gruppo, l'ultimo, è geco elettrostatico e stella canestro, con **un elemento solo** (Fulmine e Corruzione). Con loro i mostri sono 54: tutti quelli disegnati.
+
+**Il geco elettrostatico (Manina, Palmotuono, Crestavolt; Fulmine; nel gioco dal 2027-01-01).** Una mano è più, l'altra è meno, e le usa una volta ciascuna. Chi ha il segno opposto si attira e si scontra.
+
+- **Schiaffo**, l'attacco base: una manata al nemico più vicino, svelta, una mano per volta.
+- **Più e meno**: chi prende uno schiaffo resta segnato per 8 secondi, al massimo 30 nemici alla volta. Due opposti entro 5 passi volano l'uno sull'altro e lo scontro ferisce loro e chi è accanto; due uguali vicini si respingono. Un élite non si sposta: sono gli altri che gli volano addosso. Nel duello 5 tacche, la carica: una a ogni azione, una quando un compagno colpisce il boss carico.
+- **High Five** (firma, dallo stadio 1): batte il cinque a un compagno: la sua prossima mossa, entro 12 secondi, segna chi colpisce, metà più e metà meno, e si scontrano a due a due. Nel duello prepara (distratto), e il prossimo compagno che colpisce il boss lo lascia carico; in difesa un terzo di danno in meno, e il boss resta carico.
+- **Opposites Attract** (firma, stadio 3): ogni nemico segnato, ovunque, vola sul più vicino di segno opposto, e lo scontro è più forte; chi resta solo è respinto. Con un élite segnato, tutti gli opposti vanno su di lui. Nel duello, preparata, un colpo per tacca.
+- **Passive:** Appiccicoso (chi si scontra resta attaccato 3 secondi, e uno prende metà del danno dell'altro), Lascia la coda (il colpo di un élite che lo butterebbe a terra si prende la coda, e i nemici la inseguono; ogni 90 secondi, una volta per duello), Stesso segno (nascosta: il domatore ha il segno della sua ultima mano, e i nemici col suo stesso segno non riescono ad avvicinarsi).
+- **Evoluzione:** 50 coppie, o livello 6; poi 10 volte 5 coppie insieme, o livello 12.
+
+**La stella canestro (Sorrisella, Trericcioli, Boccanestro; Corruzione; nel gioco dal 2027-01-01).** Le sue bocche mangiano ognuna per conto suo e lasciano regali. Se non trovano nessuno, mordono la squadra.
+
+- **Abbraccio**, l'attacco base: un braccio verso il nemico più vicino al bordo; danno basso ma continuo.
+- **Bocche**: 1, 2 e 3 secondo lo stadio. Chi è preso sta fermo, corrotto, finché cade o per 6 secondi. Se cade nella presa, la prima bocca cura chi ha meno vita (4%), la seconda ridà 4 Focus, la terza toglie un secondo alla ricarica di un compagno. Dopo 8 secondi a digiuno una bocca morde il mostro più vicino, anche lei stessa: il 3% della vita, mai fino a terra. Gli élite li morde soltanto, e ogni 5 morsi dà il regalo. Nel duello 5 tacche, i bocconi: uno a ogni azione, uno quando il boss ferisce un mostro; a fine giro ne spende uno e lascia vita, poi Focus, poi uno scudo; senza bocconi morde un compagno (4%).
+- **With Open Arms** (firma, dallo stadio 1): per 5 secondi una rete larga: chi ci entra resta preso, fino a 8; quando si chiude, un morso da ogni bocca. Nel duello prepara (logorato), boss corrotto e un boccone in più; in difesa quasi metà del danno in meno.
+- **Bite Off More Than You Can Chew** (firma, stadio 3): tutte le bocche su un nemico solo, ogni morso più forte del 50%. Se cade, tutti i regali doppi; se no per 6 secondi restano piene e la fame corre. Nel duello tre morsi, +20% per boccone.
+- **Passive:** Buongustaia (regalo doppio se chi cade nella presa aveva uno stato), Solo un morsetto (il compagno morso fa più danno per 6 secondi), La quarta bocca (nascosta: un élite che le arriva addosso prende un morso enorme e chi è attorno scappa, una volta al minuto; nel duello morde prima dell'attacco speciale, che è più debole).
+- **Evoluzione:** 50 nemici mangiati, o livello 6; poi 80 regali, o livello 12.
+
+Nel duello si aprono a vicenda: il geco distrae il boss per la stella, la stella lo logora per il geco.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

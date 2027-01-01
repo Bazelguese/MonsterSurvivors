@@ -7728,3 +7728,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte di Claude: la perla caduta la riprende il domatore; nel duello marea e castello non toccano l'attacco speciale; un salto del ratto dura mezzo secondo scarso; non va a cercare teste oltre 18 passi dal domatore.
 - Equilibrio misurato, in `docs/DESIGN.md`.
 - Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Il dodicesimo gruppo, l'ultimo: geco e stella canestro (da giudicare giocando)
+
+- Geco elettrostatico (Manina, Palmotuono, Crestavolt) e stella canestro (Sorrisella, Trericcioli, Boccanestro). **I mostri sono 54, tutti quelli disegnati; le mosse 213.** Pagina nella wiki, "Il dodicesimo gruppo".
+- Pezzi nuovi: i nemici segnati più e meno che si scontrano fra loro, le bocche che mangiano, lasciano regali e per fame mordono la squadra.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva fino alla squadra col geco e la stella.
+- Scelte di Claude: nel duello i regali vanno sempre in ordine, vita, Focus, scudo; il colpo preso dalla coda non conta come ferita; il morso della quarta bocca indebolisce solo l'attacco speciale.
+- Equilibrio misurato, in `docs/DESIGN.md`. Opposites Attract nel duello rende meno della firma della stella: da guardare.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
