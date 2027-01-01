@@ -7721,3 +7721,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Davide, sul corpo con cappotto, collari e guinzaglio: "Molto meglio, mi piace!".
 - Scritto il progetto (`docs/superpowers/specs/2026-12-29-boss-cercatore-design.md`): momenti, cinque colpi al posto di quelli dello Squalo, metà vita, fine, tana, suoni, passi R1-R6. Numeri e regola restano quelli dello Squalo.
 - Aperto: il suo sì al progetto. R1 (il modello vero con le ossa) non parte prima.
+
+## 2027-01-01 — Il Cercatore, R1: il corpo con le ossa
+
+- Davide, sul progetto: "Sì procedi".
+- Fatto: il modello vero (7.994 triangoli, un corpo solo per prima e dopo metà vita, la testa davvero nella pancia), il suo forno, la vetrina `scenes/tests/test_seeker_model.tscn`. Nel gioco non è cambiato niente.
+- Provato: la vetrina con lo schermo finto (15 controlli) e senza (12), tutti giusti; due sfornate danno lo stesso file.
+- Trovato: l'importatore di Godot sfoltisce i movimenti e faceva scivolare di 3 centesimi la mano poggiata a terra. Per questo modello è spento (`optimizer/enabled` in `seeker.glb.import`).
+- Resta: dove il collo piega di più, il lato interno di qualche collare affonda un po' nella pelle (al più 0,045, non si vede). Gli fps nel duello si misurano in R3.
+- Aperto: il giudizio di Davide sul corpo vero. R2 (i movimenti) non parte prima.

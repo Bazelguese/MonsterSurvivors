@@ -1,6 +1,6 @@
 # Il Cercatore, boss in 3D: progetto
 
-**Stato: proposta, aspetta il sì di Davide.** Il corpo è approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Tutto il resto è una proposta di Claude, tranne dove è scritto che l'ha deciso lui.
+**Stato: approvato da Davide ("Sì procedi"). Fatto R1 (2027-01-01), aspetta il suo giudizio; R2 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
 
 ![](../../bozze/cercatore/corpo.jpg)
 
@@ -89,3 +89,15 @@ Uno alla volta. Dopo ognuno guardi e decidi tu.
 - **R4, attacca.** I colpi veri, "Dentro", lo speciale, la regola che si vede. Equilibrio rimisurato.
 - **R5, nella tana.**
 - **R6, i suoni e la prova generale**, poi, col tuo sì, nel sorteggio.
+
+## R1, com'è venuto
+![](../../bozze/cercatore/modello_r1.jpg)
+
+7.994 triangoli, sotto gli 8.000 promessi. È un corpo solo: la testa, prima di metà vita, è davvero in fondo alla pancia, e il collo ci sparisce nel buio.
+
+Scelte di Claude, rispetto alla tavola approvata:
+- **Le braccia sono un po' più lunghe**, se no la mano non arrivava al collo né a terra.
+- **Due paia di costole stanno ripiegate dentro** finché la pancia è chiusa: se ne vedono meno prima, tutte dopo.
+- **Le dita sono una per una**, così nei colpi la mano può stringere davvero.
+- **Le medagliette pendono sempre verso terra**, anche dove il collo gira.
+- **Per ora respira soltanto**, spingendo il collo: i movimenti veri sono R2.
