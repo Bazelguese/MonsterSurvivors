@@ -772,6 +772,9 @@ func _check_every_pull() -> void:
 			hits += 1
 			if _launches[2].moving > 0:
 				late.append([move.display_name, _launches[2].moving])
+		# Inseguimenti e rotolate che durano più della tirata rinnovano l'attesa, un decimo alla volta.
+		while _waits.size() > 1 and _near(_waits[-1], 0.1) and move.effect in [TechniqueData.Effect.ROLL, TechniqueData.Effect.CHASE]:
+			_waits.remove_at(_waits.size() - 1)
 		if _waits.size() != 1 or not _near(_waits[0], minf(full, CONFIG.landing_wait_max)):
 			late.append([move.display_name, "attesa", _waits.duplicate()])
 	_check(hits > 40 and late.is_empty(), "Perno su ogni mossa: la prossima parte a tirata finita (%d mosse; oltre il massimo: %s)" % [hits, ", ".join(capped)], late)

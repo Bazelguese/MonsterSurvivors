@@ -8010,9 +8010,9 @@ func on_roll_moved(source: int, at: Vector2) -> void:
 
 # La mossa è ancora in corso: quella dopo aspetta un altro po'.
 func _keep_watching() -> void:
-	if _queue_slots.is_empty() or _show_left <= 0.0:
+	if _queue_slots.is_empty() or _show_left <= 0.0 or _landing_wait >= 0.1:
 		return
-	_landing_wait = maxf(_landing_wait, 0.1)
+	_landing_wait = 0.1
 	landing_awaited.emit(_landing_wait)
 
 
