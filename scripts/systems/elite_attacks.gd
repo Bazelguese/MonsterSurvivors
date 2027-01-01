@@ -11,7 +11,7 @@ extends Node
 ## parte e fa danno al domatore solo se è ancora dentro. I colpi degli élite
 ## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
 ## all'orda. A terra, stordito, terrorizzato o morto, l'élite non attacca, e il
-## colpo che stava caricando si perde.
+## colpo che stava caricando si perde. Unica eccezione: il pestone del Colosso della brughiera (ZonesHorde).
 ## Vita dei mostri (passo V3): il colpo ferisce anche i mostri della squadra
 ## che sono dentro l'area quando parte (non la talpa sotto terra); il danno lo
 ## toglie MonsterHealth (segnale monster_struck).

@@ -18,6 +18,8 @@ const LAYER: int = 52
 const SIGNS: int = 49
 const SIGN_HEIGHT: float = 4.6
 const SIGN_SIZE: float = 42.0
+## I tre premi della luna rossa.
+const MOON_PRIZES: PackedStringArray = ["Domatore e mostri tornano sani", "Il duello comincia con l'All-Out pieno", "Un livello a tutta la squadra"]
 
 class Sheet:
 	extends Control
@@ -204,9 +206,9 @@ func _task() -> String:
 				return "Preparati: ne andranno battuti %d" % _show.goal
 			return "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal] if _show.count < _show.goal else "Fatto! Esperienza ancora doppia"
 		ZonesEventData.Kind.STORM:
-			if calling:
-				return "Le nuvole corrono %s" % _show.home.after("su")
-			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 else "Entra %s" % _show.home.after("a")
+			if calling and _show.home != null:
+				return ("Resta qui: si fermano %s" if _show.close else "Porta le nuvole %s") % _show.home.after("su")
+			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 or _show.home == null else "Entra %s" % _show.home.after("a")
 		ZonesEventData.Kind.FOG:
 			if calling:
 				return "Avvicinati %s" % _show.home.after("a")
@@ -222,17 +224,24 @@ func _task() -> String:
 		ZonesEventData.Kind.WAR:
 			if not calling and not _show.fighting:
 				return "Colpisci chi resta: %d su %d" % [_show.count, _show.goal]
-			if _show.close:
-				return "Allontanati, o ti vedono"
-			return "Avvicinati %s, senza farti vedere" % _show.side if calling else "Aspetta: ne restano %d contro %d" % [_show.fielded.x, _show.fielded.y]
+			if calling:
+				return "Si scontrano %s: avvicinati" % _show.side
+			if _show.picked >= 0:
+				var foe: int = _show.rivals[_show.picked]
+				return "Battili! %s: ne restano %d" % [config.strongholds[foe].display_name, _armies[foe]]
+			return "Aiuta una parte, o aspetta: %d contro %d" % [_show.fielded.x, _show.fielded.y]
 	return "Raggiungi il campo %s" % _show.side
 
 
 func _reward() -> String:
+	if _show.event.kind == ZonesEventData.Kind.MOON:
+		return MOON_PRIZES[mini(_show.step, MOON_PRIZES.size() - 1)]
 	if _show.event.kind == ZonesEventData.Kind.GUSHER:
 		var left: float = config.gusher_levels * (_show.left / _show.total if _show.phase == ZonesEvents.Phase.RUNNING else 1.0)
 		var text: String = ZonesEvents.levels_text(left)
 		return "%s a tutta la squadra" % (text.left(1).to_lower() + text.substr(1))
+	if _show.event.kind == ZonesEventData.Kind.WAR and _show.picked >= 0:
+		return "Resta con un quarto dell'esercito"
 	if _show.event.kind == ZonesEventData.Kind.WAR and _show.phase == ZonesEvents.Phase.RUNNING and not _show.fighting:
 		return "Hanno %d e %d nemici, guardiani feriti" % [_armies[_show.rivals.x], _armies[_show.rivals.y]]
 	return _show.reward
@@ -265,6 +274,8 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	var leads: bool = _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0
 	leads = leads or (_show.event.kind == ZonesEventData.Kind.MUSTER and not _show.fighting)
 	if not (_show.event.has_place() or leads) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
+		return
+	if _show.event.kind == ZonesEventData.Kind.STORM and _show.home == null:
 		return
 	if _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, _show.at, _show.event.color)

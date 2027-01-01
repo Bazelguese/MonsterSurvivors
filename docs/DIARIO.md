@@ -7743,3 +7743,16 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Fatte le 605 prove. Corretti: quanti nemici dice la mira per le mosse del nono gruppo che ne prendono uno dopo l'altro; un viaggio troppo svelto della telecamera del duello; nomi e frasi troppo lunghi in raffica e bivacco; gli scatti lunghissimi nella mossa provata sul campo.
 - **Raffica:** la mossa dopo aspetta finché inseguimento (ghepardo) e rotolata (chitone) stanno ancora colpendo. Prima la telecamera se ne andava. Il difetto dell'inseguimento c'era già.
 - Sbagliate già da prima, da sistemare a parte: il secondo colpo di Skybolt resta inquadrato troppo poco, due controlli del duello col Padrone, `test_zones_checks --only=rise`.
+
+## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
+
+- Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
+- Aperto: il suo sì; se il boss può farsi vedere prima della seconda roccaforte; se i ritocchi valgono anche nel Bosco. La pagina web degli eventi si rifà alla fine (V6).
+
+## 2027-01-01 — Eventi della brughiera, passo V1: orari e sei ritocchi (da giudicare giocando)
+
+- Davide: "Approvo, comincia dai ritocchi". Fatti: ogni atto comincia fino a un minuto prima o dopo; il temporale segue il domatore e si ferma sulla roccaforte a cui lui è vicino; il filone risale ogni dieci caduti insieme; i colpi dei luoghi fanno il triplo al guardiano che insegue; i pestoni del Colosso schiacciano anche i suoi; la luna rossa ha tre premi (200, 500, 900 battuti) e dopo il secondo manda élite; nella guerra fra corrotti si sceglie chi perde.
+- Visto nelle foto e corretto: le due parti della guerra erano tutte viola uguali, ora sopra ognuna c'è scritto "con te" o "da battere", anche nel Focus (`ZonesWarSigns`).
+- Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
+- I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
+- Da fare: il giudizio di Davide, poi V2.
