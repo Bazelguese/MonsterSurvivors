@@ -71,6 +71,11 @@ def clips(h, bones, edge, sizes):
     s, ground, reach = 0.92, 0.6, 62.0
     do("cammina", s, loop=True, y=wave(4.0, 0.05, 2, -6.0), dive=6.0, chest_giro=wave(5.0, 0.1), hips_giro=wave(5.0, 0.6), head=wave(3.0, 0.6, 1, -6.0), arn1=wave(26.0, 0.0, 1, -34.0), arn2=wave(14.0, 0.15, 1, -20.0), arf1=wave(22.0, 0.5, 1, 6.0), arf2=wave(12.0, 0.65),
        hn=tread(s, 0.0, ground, reach, 22.0, 40.0, 0.0, 30.0), hf=tread(s, 0.5, ground, reach, 22.0, 40.0, 0.0, 30.0), fan_near_lungo=wave(0.06, 0.2), fan_far_lungo=wave(0.06, 0.7), **loops(h, s, "disegno", "disegno", "disegno", (6.0, 11.0), 1, (0.0, 0.2, 0.7)))["stride"] = reach / ground
+    # Da élite: passi lunghi da lottatore. Ogni piede si pianta e il corpo ci affonda sopra, poi la molla lo rialza; mani basse e pronte, testa ferma.
+    s, ground, reach = 0.98, 0.56, 88.0
+    do("incede", s, loop=True, y=wave(7.0, 0.05, 2, -9.0), x=wave(3.0, 0.3, 2), dive=10.0, squash=wave(0.05, 0.55, 2), chest_giro=wave(7.0, 0.1), hips_giro=wave(7.0, 0.6), head=wave(3.0, 0.3, 2, -10.0), ears=-8.0, arn1=wave(20.0, 0.0, 1, -24.0), arn2=wave(10.0, 0.15, 1, -44.0), arf1=wave(18.0, 0.5, 1, 14.0), arf2=wave(10.0, 0.65, 1, -24.0),
+       hn=tread(s, 0.0, ground, reach, 32.0, 50.0, -4.0, 44.0), hf=tread(s, 0.5, ground, reach, 32.0, 50.0, -4.0, 44.0), fan_near_lungo=wave(0.12, 0.05, 1, 0.05), fan_near_largo=wave(0.14, 0.05, 1, 0.05), fan_far_lungo=wave(0.12, 0.55, 1, 0.05), fan_far_largo=wave(0.14, 0.55, 1, 0.05),
+       **loops(h, s, "disegno", "disegno", "disegno", (8.0, 14.0), 1, (0.0, 0.2, 0.7)))["stride"] = reach / ground
     # Corre: balzi alternati, potenti, una gamba per volta; i ventagli si aprono a ogni spinta.
     s, ground, reach = 0.6, 0.27, 112.0
     do("corre", s, loop=True, y=wave(12.0, 0.02, 2, 4.0), dive=wave(3.0, 0.3, 2, 14.0), chest_giro=wave(9.0, 0.1), hips_giro=wave(8.0, 0.6), head=wave(4.0, 0.4, 2, -14.0), ears=-18.0, squash=wave(0.05, 0.5, 2), arn1=wave(56.0, 0.0, 1, -60.0), arn2=wave(20.0, 0.1, 1, -50.0), arf1=wave(56.0, 0.5, 1, 20.0), arf2=wave(20.0, 0.6, 1, -20.0), hipf_x=-36.0,

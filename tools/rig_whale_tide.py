@@ -100,6 +100,10 @@ def clips(r, bones, spots):
     do("corre", 1.5, loop=True, x=wave(5.0, 0.1), y=wave(9.0, 0.2), roll=wave(8.0, 0.0, 1, 20.0), neck=wave(4.0, 0.5, 1, -4.0), head=wave(4.0, 0.62, 1, -9.0), lid=0.15,
        more=[cloaks(wave(22.0, 0.2, 1, 34.0), wave(22.0, 0.34, 1, 40.0), wave(20.0, 0.6, 1, 22.0), wave(20.0, 0.74, 1, 26.0), 0.1), curls(wave(0.18, 0.5, 1, 0.34), wave(0.18, 0.62, 1, 0.34), wave(0.16, 0.8, 1, 0.3), wave(0.16, 0.9, 1, 0.3), 0.06),
              gulp(wave(0.06, 0.4, 1, 0.02)), tail(wave(38.0, 0.25, 1, 0.0), 0.12), fan(wave(12.0, 0.5, 1, -14.0)), crest(wave(8.0, 0.4, 1, 4.0), 0.1)])
+    # Da élite: avanza come la marea. Due bracciate larghe, prima un fianco poi l'altro, la gola che si gonfia a ogni spinta; la testa non si muove.
+    do("incede", 2.1, loop=True, x=wave(6.0, 0.05, 2), y=wave(7.0, 0.2, 2), roll=wave(4.0, 0.1, 1, 9.0), neck=wave(3.0, 0.35, 1, -3.0), head=wave(3.0, 0.6, 1, -6.0),
+       more=[cloaks(wave(26.0, 0.0, 1, 14.0), wave(24.0, 0.12, 1, 16.0), wave(24.0, 0.5, 1, 8.0), wave(22.0, 0.62, 1, 10.0), 0.14), curls(wave(0.26, 0.8, 1, 0.18), wave(0.26, 0.92, 1, 0.18), wave(0.22, 0.3, 1, 0.14), wave(0.22, 0.42, 1, 0.14), 0.08),
+             gulp(wave(0.08, 0.2, 2, 0.02), wave(0.08, 0.34, 2, 0.02)), tail(wave(28.0, 0.3), 0.16), fan(wave(12.0, 0.55, 1, -5.0)), crest(wave(8.0, 0.5), 0.16)])
     # Galoppa: tutta distesa, una nave che plana sull'acqua: la schiena va su e giu' e la coda batte larga.
     do("galoppa", 0.84, loop=True, x=wave(5.0, 0.05), y=wave(15.0, 0.2), roll=wave(14.0, 0.0, 1, 40.0), neck=wave(5.0, 0.55, 1, -9.0), head=wave(5.0, 0.68, 1, -18.0), lid=0.3,
        more=[cloaks(wave(9.0, 0.35, 1, 42.0), wave(9.0, 0.45, 1, 40.0), wave(10.0, 0.6, 1, 24.0), wave(10.0, 0.7, 1, 30.0), 0.05), curls(wave(0.12, 0.5, 1, 0.5), wave(0.12, 0.6, 1, 0.5), wave(0.1, 0.8, 1, 0.42), wave(0.1, 0.9, 1, 0.42), 0.03),
@@ -181,6 +185,6 @@ def clips(r, bones, spots):
     water.show(made["soffia"], "wave", 0.37, 0.95, ".37:8 .5:-24 .7:-74 .95:-140", "0:248 1.15:248", ".37:.4 .5:.8 .66:.94 .95:1.0", tall=".37:-.22 .5:.03 .66:.07 .8:.02 .95:-.25")
     water.show(made["chiama"], "tide", 0.3, 1.1, "0:128 1.3:128", "0:246 1.3:246", ".3:.66 .6:.88 .86:.97 1.1:1.0", tall=".3:-.55 .6:-.1 .86:.07 .96:0 1.1:-.8")
     water.rest(made)
-    for title, pixels in (("cammina", 60.0), ("corre", 170.0), ("galoppa", 330.0)):
+    for title, pixels in (("cammina", 60.0), ("incede", 320.0), ("corre", 170.0), ("galoppa", 330.0)):
         made[title]["stride"] = pixels
     return made

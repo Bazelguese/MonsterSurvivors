@@ -54,6 +54,8 @@ def clips(tube, bones, puffs, curl, rope, slim):
                ear=wave(5.0, 0.2, 1, how.pop("ears", 0.0)), crest1=wave(2.0, 0.1, 1, how.pop("crest", 0.0)), crest2=wave(4.0, 0.2, 1, how.pop("fold", 0.0)), far1=wave(6.0, 0.0, 1, how.pop("whisk", 0.0)), far2=wave(8.0, 0.15, 1), far3=wave(10.0, 0.3, 1),
                near1=wave(5.0, 0.1, 1, how.pop("near", 0.0)), near2=wave(7.0, 0.25, 1), near3=wave(10.0, 0.4, 1), **hair(up, 0.0, 1), **how)
     flow("cammina", 1.4, stroll, 130.0, 16.0, 10.0, 1.3, 30.0, head=wave(3.0, 0.3, 1, 2.0))
+    # Da élite: il collo resta alto e fermo, e sotto tutto il corpo serpeggia largo.
+    flow("incede", 1.15, stroll, 190.0, 20.0, 15.0, 1.3, 44.0, head=wave(4.0, 0.3, 1, 4.0), whisk=-16.0, near=10.0, crest=8.0, fold=8.0)
     flow("corre", 0.8, swim, 230.0, 22.0, 16.0, 1.5, 62.0, head=wave(4.0, 0.3, 1, 0.0), whisk=-40.0, near=26.0, crest=-8.0, fold=-10.0)
     flow("galoppa", 0.56, dash, 330.0, 40.0, 15.0, 1.7, 84.0, head=wave(4.0, 0.3, 1, -4.0), whisk=-74.0, near=44.0, crest=-16.0, fold=-20.0, ears=-10.0, lid=0.2, lidf=0.2, puff=0.9)
 
