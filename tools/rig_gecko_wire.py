@@ -6,7 +6,7 @@ import numpy as np
 
 from rig_core import ellipse, patches
 from rig_float import stride
-from rig_four import TAU
+from rig_four import TAU, gently
 from rig_gecko import between, even, flicker, lightning, pulse, zigzag
 from rig_moves import wave
 from rig_spines import spun, stood
@@ -221,7 +221,7 @@ def clips(r, sizes, run):
     stride(r.made, cammina=r.made["cammina"]["stride"])
     made = r.finish()
     after(made, r.bones, sizes, run)
-    return made
+    return gently(made, stanco=0.9)
 
 
 def after(made, bones, sizes, run):

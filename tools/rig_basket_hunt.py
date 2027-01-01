@@ -8,7 +8,7 @@ import numpy as np
 
 import rig_basket as bk
 from rig_basket import Wave
-from rig_four import TAU, WHEN, Four, gait, rise
+from rig_four import TAU, WHEN, Four, gait, gently, hurried, rise
 
 
 def clips(bones, arms, effects, lids, jaws):
@@ -190,4 +190,6 @@ def clips(bones, arms, effects, lids, jaws):
     # Sussulta: le teste scattano a guardare tutte dalla stessa parte, a denti stretti; lei sbatte gli occhi.
     alert = {"l": ll((66, 138), (40, 122), (12, 118), (-26, 128)), "m": ml((128, 132), (124, 96), (92, 80), (48, 90)), "r": rl((166, 130), (170, 84), (134, 50), (92, 46))}
     do("sussulta", roll=".07:-5 .14:3 .22:-2.5 .32:2 .45:-1 .6:0", x=".07:-5 .15:1 .26:-4 .4:-1 .6:0", y=".06:3 .13:-3 .3:-2 .6:0", squash=".06:-.05 .14:.07 .3:.05 .6:0", top_giro=".07:-9 .2:-6 .6:0", lid=".12:0 .17:1 .22:1 .3:0", **{k: {"poses": [(0, rest[k]), (0.09, alert[k].plus(-8)), (0.14, alert[k]), (0.36, alert[k].plus(3)), (0.6, rest[k])], "lag": 0.02, "hunts": [(0.045, 0.49)], "open": ".045:.5 .1:.7 .15:0"} for k in "mlr"})
-    return bk.tidy(st.finish())
+    made = bk.tidy(st.finish())
+    hurried(made, "cade", 1.15)      # da élite deve essere gia' giu' quando lo si va a prendere
+    return gently(made, teme=1.1, pronto=0.65)
