@@ -47,7 +47,7 @@ func _stage(n: int) -> void:
 
 
 func _gift(kind: int) -> Array:
-	return _squad.glimpses.gifts.filter(func(gift: Array) -> bool: return gift[1] == kind)
+	return _told(&"gifts").filter(func(gift: Array) -> bool: return gift[1] == kind)
 
 
 func _held_uids() -> Array:
@@ -113,7 +113,7 @@ func _test_regali() -> void:
 	await _frames(2)
 	var before: float = _life(JELLY_HERE)
 	await _meal(0)
-	_check(_near(_life(JELLY_HERE) - before, 0.04, 0.005) and _gift(0).size() == 1 and _gift(0)[0][3] == JELLY_HERE, "la prima bocca cura chi ha meno vita", [_life(JELLY_HERE) - before, _squad.glimpses.gifts])
+	_check(_near(_life(JELLY_HERE) - before, 0.04, 0.005) and _gift(0).size() == 1 and _gift(0)[0][3] == JELLY_HERE, "la prima bocca cura chi ha meno vita", [_life(JELLY_HERE) - before, _told(&"gifts")])
 	_check(_done(&"EATEN") == 1 and _done(&"GIFTS_LEFT") == 1, "conta chi ha mangiato, e il regalo", _deeds)
 	await _meal(1)
 	_check(_focus == [4.0], "la seconda dà Focus", _focus)
@@ -123,7 +123,7 @@ func _test_regali() -> void:
 	_squad._cooldown_left[slot] = 9.0
 	var wait: float = _squad._cooldown_left[slot]
 	await _meal(2)
-	_check(_squad._cooldown_left[slot] < wait - 0.95 and _squad._cooldown_left[slot] > wait - 1.3 and _gift(2)[0][3] == FERRET_HERE, "la terza toglie un secondo alla mossa di un compagno", [_squad._cooldown_left[slot], _squad.glimpses.gifts])
+	_check(_squad._cooldown_left[slot] < wait - 0.95 and _squad._cooldown_left[slot] > wait - 1.3 and _gift(2)[0][3] == FERRET_HERE, "la terza toglie un secondo alla mossa di un compagno", [_squad._cooldown_left[slot], _told(&"gifts")])
 	_squad._cooldown_left[slot] = 0.0
 	await _stage(0)
 
@@ -137,7 +137,7 @@ func _test_fame() -> void:
 	await _frames(190)
 	var nearest: int = FERRET_HERE if _at(FERRET_HERE).distance_to(where) < _at(JELLY_HERE).distance_to(where) else JELLY_HERE
 	_check(_paid == [nearest], "a otto secondi morde il compagno più vicino", [_paid, nearest])
-	_check(_life(nearest) > 0.9 and _life(nearest) < 1.0 and _squad.glimpses.nibbles.any(func(bite: Array) -> bool: return bite[2] == nearest), "è un graffio", _life(nearest))
+	_check(_life(nearest) > 0.9 and _life(nearest) < 1.0 and _told(&"nibbles").any(func(bite: Array) -> bool: return bite[2] == nearest), "è un graffio", _life(nearest))
 	_squad._mouths.of(SELF)[0].hunger = 7.9
 	_wound(nearest, _life(nearest) - 0.01)
 	await _frames(12)
@@ -201,7 +201,7 @@ func _test_rete() -> void:
 	await _frames(60)
 	_check(_squad.glimpses.nets.is_empty() and _held_uids().is_empty(), "poi si chiude e li lascia", _held_uids())
 	var bite: float = _lost(_index(inside[0]))
-	_check(bite > 0.0 and _lost(_index(behind)) == 0.0 and _squad.glimpses.bites.filter(func(one: Array) -> bool: return one[2].distance_to(_horde._pos[_index(inside[0])]) < 0.1).size() == 2, "due bocche, due morsi a testa", [bite, _squad.glimpses.bites.size()])
+	_check(bite > 0.0 and _lost(_index(behind)) == 0.0 and _told(&"bites").filter(func(one: Array) -> bool: return one[2].distance_to(_horde._pos[_index(inside[0])]) < 0.1).size() == 2, "due bocche, due morsi a testa", [bite, _told(&"bites").size()])
 	await _clear()
 	await _ready_again(SELF)
 	_place(at + Vector2(4.0, 0.0), 1.0)
@@ -248,7 +248,7 @@ func _test_boccone() -> void:
 	var before: float = _life(JELLY_HERE)
 	_focus.clear()
 	_deeds.clear()
-	_squad.glimpses.gifts.clear()
+	_forget(&"gifts")
 	await _launch(SELF, LAST, at + Vector2(5.0, 0.0), at + Vector2(5.0, 0.0))
 	await _frames(40)
 	_check(_done(&"GIFTS_LEFT") == 3 and _done(&"EATEN") == 1, "se cade arrivano tutti e tre i regali", _deeds)
@@ -303,7 +303,7 @@ func _test_quarta() -> void:
 		_check(_has(near, Horde.STATUS_TERROR) == on, "e i nemici attorno scappano" if on else "e nessuno scappa")
 		if on:
 			await _photo("quarta")
-			_check(not _squad.glimpses.fourth_bites.is_empty() and not _squad.glimpses.fourth_ready[SELF], "una volta al minuto", _squad._mouths._rest)
+			_check(not _told(&"fourth_bites").is_empty() and not _squad.glimpses.fourth_ready[SELF], "una volta al minuto", _squad._mouths._rest)
 			var before: float = _lost(big)
 			await _frames(20)
 			_check(_lost(big) == before, "la seconda no", _lost(big))
@@ -365,3 +365,15 @@ func _test_sella() -> void:
 	await _all_in()
 	await _stage(0)
 	await _clear()
+
+
+# Quello che è appena successo: chi lo disegna lo toglie dall'elenco, ma ricorda cosa ha mostrato.
+func _told(what: StringName) -> Array:
+	var shown: Array = _squad._glimpse_view.seen_of(what) if _squad._glimpse_view != null else []
+	return shown + (_squad.glimpses.get(what) as Array)
+
+
+func _forget(what: StringName) -> void:
+	(_squad.glimpses.get(what) as Array).clear()
+	if _squad._glimpse_view != null:
+		_squad._glimpse_view.seen.erase(what)

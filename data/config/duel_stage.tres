@@ -277,6 +277,10 @@
 [ext_resource type="Resource" path="res://data/vfx/come_full_circle_hit.tres" id="come_full_circle_hit"]
 [ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_lay.tres" id="a_line_in_the_sand_lay"]
 [ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_snap.tres" id="a_line_in_the_sand_snap"]
+[ext_resource type="Resource" path="res://data/vfx/high_five_hit.tres" id="high_five_hit"]
+[ext_resource type="Resource" path="res://data/vfx/opposites_attract_hit.tres" id="opposites_attract_hit"]
+[ext_resource type="Resource" path="res://data/vfx/with_open_arms_hit.tres" id="with_open_arms_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bite_off_more_than_you_can_chew_hit.tres" id="bite_off_more_than_you_can_chew_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -920,6 +924,10 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("bite_off_more_than_you_can_chew_hit"): 0.19,
+ExtResource("with_open_arms_hit"): 0.27,
+ExtResource("opposites_attract_hit"): 0.17,
+ExtResource("high_five_hit"): 0.19,
 ExtResource("come_full_circle_hit"): 0.19,
 ExtResource("pearls_before_swine_hit"): 0.21,
 ExtResource("by_leaps_and_bounds_hit"): 0.2,

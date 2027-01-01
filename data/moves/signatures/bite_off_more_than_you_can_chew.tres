@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/bite_off_more_than_you_can_chew.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/bite_off_more_than_you_can_chew.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 1
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Bite Off More Than You Can Chew"
 type = ExtResource("2")
 move_kind = 1
