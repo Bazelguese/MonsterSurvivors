@@ -292,6 +292,9 @@ func _open(roaming: bool = false) -> void:
 	if not roaming:
 		for monster: int in _squad._offsets.size():
 			_squad._offsets[monster] = Vector2.from_angle(TAU * monster / 4.0) * 1.3
+			# Anche chi una mossa di prima ha lasciato lontano, e ancora non è tornato.
+			_squad._world_positions[monster] = _horde._tamer_pos + _squad._offsets[monster]
+			_squad._hold_position[monster] = _squad._world_positions[monster]
 	if not _time.focus_active:
 		_time._set_focus_active(true)
 	await _frames(2)
