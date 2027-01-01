@@ -431,3 +431,13 @@ NEW_EXTRA_LIBRARY += TEN_EXTRA_LIBRARY
 NEW_HITS |= TEN_HITS
 for _kind, _moves in TEN_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+# Megattera, granchio scultore, ratto canguro e serpente delle correnti.
+from vfx_group_eleven import ELEVEN_EXTRA_LIBRARY, ELEVEN_HITS, ELEVEN_LINKS, ELEVEN_MOMENTS, ELEVEN_SHEETS, ELEVEN_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= ELEVEN_SHEETS
+NEW_VOLUMES |= ELEVEN_VOLUMES
+NEW_LINKS |= ELEVEN_LINKS
+NEW_EXTRA_LIBRARY += ELEVEN_EXTRA_LIBRARY
+NEW_HITS |= ELEVEN_HITS
+for _kind, _moves in ELEVEN_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
