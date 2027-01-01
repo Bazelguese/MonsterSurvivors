@@ -102,7 +102,7 @@ func _test_scontro() -> void:
 	_check(_lost_of(one) > 0.0 and _near(_lost_of(one), _lost_of(two), 0.01), "ferisce tutti e due", [_lost_of(one), _lost_of(two)])
 	_check(_lost_of(beside) > 0.0 and _lost_of(away) == 0.0, "e chi è lì accanto", [_lost_of(beside), _lost_of(away)])
 	_check(_marked_by(_index(beside), "lightning"), "con il segno di Fulmine")
-	_check(not _squad.glimpses.clashes.is_empty() and _done(&"PAIRS_CLASHED") == 1, "si vede, e conta una coppia", _squad.glimpses.clashes)
+	_check(not _told(&"clashes").is_empty() and _done(&"PAIRS_CLASHED") == 1, "si vede, e conta una coppia", _told(&"clashes"))
 	await _clear()
 	one = _signed(mid + Vector2(-3.0, 0.0), 1)
 	two = _signed(mid + Vector2(3.0, 0.0), -1)
@@ -165,7 +165,7 @@ func _test_cinque() -> void:
 	var at: Vector2 = _at(FERRET_HERE) + Vector2(8.0, 0.0)
 	await _launch(SELF, FIRST, _at(FERRET_HERE), _at(FERRET_HERE))
 	await _frames(2)
-	_check(_squad._poles.fives.has(FERRET_HERE) and _squad.glimpses.fives.has(FERRET_HERE) and not _squad.glimpses.claps.is_empty(), "batte il cinque al compagno scelto", _squad.glimpses.fives)
+	_check(_squad._poles.fives.has(FERRET_HERE) and _squad.glimpses.fives.has(FERRET_HERE) and not _told(&"claps").is_empty(), "batte il cinque al compagno scelto", _squad.glimpses.fives)
 	_check(_squad._poles.hand(SELF) == -1, "e intanto cambia mano", _squad._poles.hand(SELF))
 	var ones: PackedInt32Array = PackedInt32Array()
 	for n: int in 5:
@@ -396,3 +396,9 @@ func _test_sella() -> void:
 	_check(_horde._poles.poles.is_empty(), "se lascia la squadra se ne vanno", _horde._poles.poles.size())
 	await _stage(0)
 	await _clear()
+
+
+# Quello che è appena successo: chi lo disegna lo toglie dall'elenco, ma ricorda cosa ha mostrato.
+func _told(what: StringName) -> Array:
+	var shown: Array = _squad._glimpse_view.seen_of(what) if _squad._glimpse_view != null else []
+	return shown + (_squad.glimpses.get(what) as Array)

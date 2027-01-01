@@ -8362,6 +8362,27 @@ func _draw_bells(sim_delta: float) -> void:
 	_bell_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
 
 
+var _glimpse_view: GlimpseView
+
+
+# Quello che si vede di geco e stella canestro; le cose di un attimo le toglie chi le disegna.
+func _draw_glimpses(sim_delta: float) -> void:
+	if _glimpse_view == null:
+		if not GlimpseView.has_any(glimpses):
+			return
+		_glimpse_view = GlimpseView.new()
+		_glimpse_view.terrain = terrain
+		_glimpse_view.sights = glimpses
+		add_child(_glimpse_view)
+	var bodies: Dictionary[int, Array] = {}
+	for m: int in monsters.size():
+		if _stands(m):
+			bodies[m] = [_world_positions[m], _view_height(m, 0.5), _sprite_size(m)]
+	_glimpse_view.bodies = bodies
+	_glimpse_view.tamer = _tamer_pos
+	_glimpse_view.advance(sim_delta, not _scene_spots.is_empty(), _current_tilt(), _camera_turn)
+
+
 ## Sulla testa finta del diavolo spinoso: morsa, bevuta, colpita da un élite; le spine e le cose a terra.
 func on_head_bitten(monster: int, count: int) -> void:
 	_decoy.bitten(monster, count)
@@ -8708,6 +8729,7 @@ func _draw_signs(sim_delta: float) -> void:
 	_draw_bouts(sim_delta)
 	_draw_kin(sim_delta)
 	_draw_bells(sim_delta)
+	_draw_glimpses(sim_delta)
 	if _signs == null:
 		if not _gauges.wants_signs():
 			return

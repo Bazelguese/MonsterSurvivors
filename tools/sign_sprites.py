@@ -1,7 +1,7 @@
 """I piccoli segni sopra ai mostri e ai nemici (SignView), in pixel art: il cerchietto del secondo occhio
 del cavalluccio, le corna cadute del cervo, una punta accesa, una scossa del pelo (due forme), l'impronta e la
 palla di fango dell'elefante, la preda della formica, cenere, fiore e favilla dell'upupa.
-Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png, kin.png, bells.png e bell_dome.png, poi si importa)"""
+Uso: python3 tools/sign_sprites.py  (scrive art/rig/signs.png, wiles.png, yarns.png, bouts.png, kin.png, bells.png, bell_dome.png e glimpses.png, poi si importa)"""
 
 import math
 from pathlib import Path
@@ -13,6 +13,7 @@ from vfx_core import GREY, MAIN, WARM, Frame
 from vfx_group_eight import blaze, boulder, bubble, burst_bubble, capsule, fang, flower, stroke, sunburst, thorn
 from vfx_group_nine import bulb, facet, kid, star
 from vfx_group_ten import dome
+from vfx_group_twelve import maw, palm
 
 SIDE = 32
 PICTURES = {
@@ -885,10 +886,162 @@ def bell_dome(pose, full, low):
     return out
 
 
+# I segni del dodicesimo gruppo (GlimpseView): i più e i meno del geco (due forme, non solo due colori), gli archi che attirano, la coda persa, la mano che toccherà;
+# le braccia e le bocche della stella canestro, la rete, i regali che volano, il cerotto di chi è stato assaggiato.
+GLIMPSES = ["plus", "minus", "chevron", "zap", "zap_late", "burst", "tail", "tail_bent", "tail_back", "hand_plus", "hand_minus", "hand_five", "dash",
+            "arm", "arm_thin", "curl", "coil", "maw", "maw_open", "maw_full", "maw_lick", "teeth", "heart", "drop", "clock", "trail", "thread", "bead", "bead_full", "slot", "plaster", "shade"]
+GLIMPSE_TONES = {"plus": "azure", "minus": "violet", "chevron": "volt", "zap": "volt", "burst": "volt", "tail": "volt", "heart": "rose", "drop": "water", "clock": "nature", "bead": "flesh",
+                 "slot": "flesh", "plaster": "skin", "shade": "dusk"}
+GLIMPSE_DYED = ("dash", "trail", "thread")
+TONES |= {"azure": ["06182e", "0c3a66", "1470b0", "22a4e4", "4cd0ff", "9ceaff", "dcfaff", "ffffff"],
+          "violet": ["160626", "341058", "5c1e98", "8636d4", "ae62f6", "d09cff", "eed8ff", "ffffff"],
+          "rose": ["2c0614", "5e0c26", "a01838", "de3450", "ff6474", "ffa0a2", "ffd8d4", "ffffff"],
+          "skin": ["2a1710", "5c3826", "9a6a48", "cc9a6c", "ecc294", "f8dcb6", "fff0d8", "ffffff"]}
+
+
+def glimpse(name):
+    """Un segno da 32 pixel, col centro in mezzo; bocche, braccia e code sono rivolte a destra."""
+    f = Frame(SIDE, SIDE, (16, 16))
+    kind, _, step = name.partition("_")
+    if kind == "plus":
+        # Una croce grossa: quattro punte, alta quanto larga.
+        for long, half, step_ in ((15, 6.6, 0), (13, 4.6, 7), (11.4, 3.2, 4)):
+            f.fill((np.abs(f.px) <= long) & (np.abs(f.py) <= half), step_), f.fill((np.abs(f.py) <= long) & (np.abs(f.px) <= half), step_)
+        f.fill((np.abs(f.px + 1) <= 1.2) & (np.abs(f.py) <= 10), 5), f.fill((np.abs(f.py + 1) <= 1.2) & (np.abs(f.px) <= 10), 5)
+    elif kind == "minus":
+        # Una lastra sdraiata, piena, a punte: mai scambiabile per la croce, nemmeno di sfuggita.
+        for grow, step_ in ((1.0, 0), (0.86, 7), (0.72, 4)):
+            f.fill(np.maximum(np.abs(f.py) / (8.4 * grow), (np.abs(f.px) + np.abs(f.py) * 0.62) / (16.0 * grow + 0.4)) <= 1.0, step_)
+        f.fill((np.abs(f.py) <= 1.9) & (np.abs(f.px) <= 8.5), 7), f.fill((np.abs(f.py - 3.6) <= 1.0) & (np.abs(f.px) <= 7), 3)
+    elif kind == "chevron":
+        for wide, step_ in ((4.0, 0), (2.5, 6)):
+            capsule(f, -5, -9, 6, 0, wide, step_), capsule(f, -5, 9, 6, 0, wide, step_)
+    elif kind == "zap":
+        # Un tratto di scossa da un capo all'altro: due pose che si alternano.
+        ys = (0, -7, 5, -6, 0) if not step else (0, 6, -6, 7, 0)
+        for wide, step_ in ((3.9, 2), (2.5, 5), (1.3, 7)):
+            for k in range(4):
+                capsule(f, -16 + 8 * k, ys[k], -8 + 8 * k, ys[k + 1], wide, step_)
+    elif kind == "burst":
+        sunburst(f, 0, 0, 15.5, 9, 0.2, 1.0, 0.45, ((1.0, 0), (0.86, 4), (0.64, 6), (0.4, 7)))
+    elif kind == "tail":
+        # La coda staccata, ritta sul moncone: gialla a righe nere, il ricciolo in cima che sferza.
+        lean = {"": 0.0, "bent": 1.0, "back": -1.0}[step]
+        points, x, y, a = [], -5.0 + 1.5 * lean, 14.0, -math.pi / 2 - 0.3 * lean
+        for k in range(26):
+            points.append((x, y))
+            a += 0.03 + 0.42 * max(k - 8, 0) / 17 * (1.0 + 0.25 * lean) + 0.035 * lean
+            x, y = x + math.cos(a) * 1.4, y + math.sin(a) * 1.4
+        for grow, step_ in ((1.6, 0), (0.0, 4)):
+            for k, (p, q) in enumerate(zip(points, points[1:])):
+                capsule(f, *p, *q, 4.2 - 0.1 * k + grow, step_)
+        for k, (p, q) in enumerate(zip(points, points[1:])):
+            f.disc(p[0] - 1.2, p[1], 1.5 - 0.03 * k, 6)
+        for k in (3, 8, 13, 18, 23):
+            (px, py), (qx, qy) = points[k], points[k + 1]
+            nx, ny, r = (py - qy) / 1.4, (qx - px) / 1.4, 4.0 - 0.1 * k
+            capsule(f, px - nx * r, py - ny * r, px + nx * r, py + ny * r, 1.1, 0)
+        f.disc(points[0][0], 14.6, 3.4, 0), f.disc(points[0][0], 14.2, 2.2, 7)
+    elif kind == "hand":
+        palm(f, 0, 4, 13.0, -math.pi / 2, 1.0, 1, 1.0, 0, {"plus": 1, "minus": -1, "five": 0}[step], (0, 4, 6, 7))
+        if step == "five":
+            f.disc(0, 4, 3.6, 0), f.disc(0, 4, 2.4, 7)
+    elif kind == "dash":
+        f.fill((np.abs(f.py) <= 9) & (np.abs(f.px) <= 14.5), 1), f.fill((np.abs(f.py) <= 5) & (np.abs(f.px) <= 12), 5)
+    elif kind == "arm":
+        # Un tratto di braccio: rosa, la schiena lucida, un anello scuro; quello sottile è viola, con l'uncino.
+        r = 10.5 if not step else 8.0
+        f.fill(np.abs(f.py) <= r + 2.4, 0), f.fill(np.abs(f.py) <= r, 4 if not step else 2)
+        f.fill(np.abs(f.py + r * 0.42) <= r * 0.36, 5 if not step else 3)
+        if step:
+            f.tri(-3, r, 6, r, 5, 15.5, 0), f.tri(-1, r, 4, r, 4, 13.0, 6)
+        else:
+            f.disc(0, 0.5, 6.4, 1), f.disc(0, 0.5, 3.2, 5)
+    elif kind == "curl":
+        points, x, y, a = [], -14.0, 9.5, -0.25
+        for k in range(38):
+            points.append((x, y))
+            a -= 0.03 + 0.34 * (k / 37) ** 1.5
+            x, y = x + math.cos(a) * 1.5, y + math.sin(a) * 1.5
+        for grow, step_, up in ((1.7, 0, 0.0), (0.0, 2, 0.0), (-2.2, 4, -1.0)):
+            for k, (p, q) in enumerate(zip(points, points[1:])):
+                capsule(f, p[0], p[1] + up, q[0], q[1] + up, max(5.0 - 0.075 * k + grow, 0.5), step_)
+    elif kind == "coil":
+        # Il giro davanti a chi è stretto: una fascia che scende in mezzo e sparisce dietro ai lati.
+        bow = 5.5 * np.sqrt(np.clip(1.0 - (f.px / 15.8) ** 2, 0.0, 1.0))
+        inside = np.abs(f.px) <= 15.6
+        f.fill(inside & (np.abs(f.py - bow + 2) <= 7.4), 0), f.fill(inside & (np.abs(f.py - bow + 2) <= 5.4), 4), f.fill(inside & (np.abs(f.py - bow + 4) <= 1.9), 6)
+        for x in (-9, 0, 9):
+            y = 5.5 * math.sqrt(1.0 - (x / 15.8) ** 2) - 1.4
+            f.disc(x, y, 3.2, 1), f.disc(x, y, 1.5, 5)
+    elif kind == "maw":
+        if step in ("", "open"):
+            maw(f, -0.5, 1.0, 10.4, 0.0, 1.0 if step else 0.0)
+        else:
+            maw(f, -0.5, 1.0, 10.4, 0.0, 0.0)
+        if step == "full":
+            # Bocca piena: la guancia gonfia e lucida, e si vede che mastica contenta.
+            f.disc(-2.0, 6.0, 7.6, 0), f.disc(-2.0, 6.0, 6.0, 4), f.disc(-3.6, 4.2, 2.6, 6)
+        elif step == "lick":
+            f.disc(9.5, 6.0, 5.6, 0), f.disc(9.5, 6.0, 4.2, 5, MAIN), f.fill((np.abs(f.px - 9.5) <= 0.8) & (np.abs(f.py - 6.4) <= 2.8), 3)
+    elif kind == "teeth":
+        # Una mascella sola, coi denti in giù: due, una contro l'altra, fanno il morso.
+        arch = -3.0 - 8.0 * np.sqrt(np.clip(1.0 - (f.px / 15.9) ** 2, 0.0, 1.0))
+        f.fill((np.abs(f.px) <= 15.8) & (f.py >= arch - 1.5) & (f.py <= arch + 7.0), 0), f.fill((np.abs(f.px) <= 14.4) & (f.py >= arch + 0.4) & (f.py <= arch + 5.2), 3)
+        for x in (-12, -6.5, 0, 6.5, 12):
+            top = -3.0 - 8.0 * math.sqrt(1.0 - (x / 15.9) ** 2) + 4.2
+            tall = 11.5 - abs(x) * 0.34
+            f.tri(x - 4.2, top, x + 4.2, top, x, top + tall + 2.0, 0), f.tri(x - 2.9, top + 0.4, x + 2.9, top + 0.4, x, top + tall - 0.6, 7, GREY)
+    elif kind == "heart":
+        for r, step_ in ((0.0, 0), (1.9, 3), (3.4, 4)):
+            for x in (-6, 6):
+                f.disc(x, -4.5, 8.2 - r, step_)
+            f.tri(-13.2 + r * 1.2, -0.6, 13.2 - r * 1.2, -0.6, 0, 14.6 - r * 1.35, step_)
+        f.disc(-6.5, -6.5, 2.4, 7)
+    elif kind == "drop":
+        for grow, step_ in ((1.0, 0), (0.82, 3), (0.64, 5)):
+            f.disc(0, 4.4, 10.2 * grow, step_), f.tri(-9.4 * grow, 1.5, 9.4 * grow, 1.5, 0, 4.4 - 19.0 * grow, step_)
+        f.disc(-3.2, 3.0, 2.6, 7)
+    elif kind == "clock":
+        # Il tempo che torna: un quadrante con la freccia che gira indietro.
+        f.disc(0, 0, 14.6, 0), f.disc(0, 0, 12.6, 5), f.disc(0, 0, 9.4, 1)
+        capsule(f, 0, 0, 0, -6.4, 1.5, 7), capsule(f, 0, 0, -4.4, 2.2, 1.5, 7)
+        f.tri(-15.5, -8.5, -3.0, -12.5, -6.5, -1.5, 0), f.tri(-13.2, -8.4, -5.0, -10.9, -7.4, -4.0, 7)
+    elif kind == "trail":
+        half = 7.5 * (f.px + 16) / 32
+        f.fill((np.abs(f.py) <= half), 2), f.fill(np.abs(f.py) <= half * 0.6, 4), f.fill(np.abs(f.py) <= half * 0.25, 6)
+    elif kind == "thread":
+        f.fill(np.abs(f.py) <= 9.0, 1), f.fill(np.abs(f.py) <= 5.0, 5)
+    elif kind == "bead":
+        f.disc(0, 0, 13, 0), f.disc(0, 0, 11, 4 if not step else 6), f.disc(-1.5, -1.5, 7.0, 5 if not step else 7), f.disc(-3.5, -3.5, 2.6, 7)
+    elif kind == "slot":
+        f.disc(0, 0, 12, 0), f.disc(0, 0, 10, 3), f.disc(0, 0, 6.6, 0)
+    elif kind == "plaster":
+        # Un cerotto di traverso.
+        u, v = (f.px + f.py) / 1.414, (f.py - f.px) / 1.414
+        for grow, step_ in ((1.6, 0), (0.0, 4)):
+            f.fill((np.abs(v) <= 5.0 + grow) & (np.hypot(np.maximum(np.abs(u) - 9.0, 0.0), v) <= 5.0 + grow), step_)
+        f.fill((np.abs(u) <= 4.2) & (np.abs(v) <= 4.2), 6)
+        for a in (-7.6, 7.6, 10.6, -10.6):
+            f.fill((np.abs(u - a) <= 0.8) & (np.abs(np.abs(v) - 2.0) <= 0.8), 2)
+    elif kind == "shade":
+        f.disc(0, 0, 13, 0, MAIN, 1.0, 0.62)
+    grey = [(g * 255,) * 3 for g in GREYS]
+    tone = {"hand_plus": "azure", "hand_minus": "violet", "hand_five": "volt"}.get(name) or GLIMPSE_TONES.get(kind, "flesh")
+    main = grey if kind in GLIMPSE_DYED else [[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES[tone]]
+    rest = [[int(h[k:k + 2], 16) for k in (0, 2, 4)] for h in TONES["pale"]]
+    ramps = np.array([main, rest, main], dtype=float)
+    out = np.zeros((SIDE, SIDE, 4), np.uint8)
+    out[..., :3] = ramps[f.ramp, f.step]
+    out[..., 3] = np.where(f.cover > 0.5, 255, 0)
+    return out
+
+
 RIG = Path(__file__).resolve().parent.parent / "art/rig"
 for name, tiles in (("signs", [drawn(n) for n in PICTURES]), ("wiles", [drawn(n) for n in WILES] + [digit(k) for k in range(10)]), ("yarns", [drawn(n) for n in YARNS]),
                     ("bouts", [bout(n) for n in BOUTS]), ("kin", [kin(n) for n in KIN]), ("bells", [bell(n) for n in BELLS]),
-                    ("bell_dome", [bell_dome(pose, full, low) for low in (False, True) for full in (False, True) for pose in range(3)])):
+                    ("bell_dome", [bell_dome(pose, full, low) for low in (False, True) for full in (False, True) for pose in range(3)]),
+                    ("glimpses", [glimpse(n) for n in GLIMPSES])):
     sheet = np.concatenate(tiles, 1)
     Image.fromarray(sheet).save(RIG / f"{name}.png")
     print(f"scritto art/rig/{name}.png", sheet.shape)
