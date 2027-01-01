@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Il suo posto"
+description = "Uscendo scava una conca che dimezza il danno. Rientrando ci torna rotolando, e travolge tutti."
+duel_text = "quando rientra il boss perde 2 scaglie."
+effect = 131
+radius = 1.6
+bonus = 1.5
+duel_count = 2

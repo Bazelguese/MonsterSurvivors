@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Carta vetrata"
+description = "Chi lo tocca, o tocca te mentre lui è vicino, perde una scaglia."
+duel_text = "quando il boss lo colpisce, o quando interviene, il boss perde una scaglia."
+effect = 130
+interval = 2.0
+radius = 2.5
+count = 1
+duel_count = 1

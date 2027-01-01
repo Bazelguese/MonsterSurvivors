@@ -14,7 +14,7 @@ PICTURE = "planaria_3"
 BLOCK = 1.0
 INK = (4, 0, 4)
 SKIN, LIGHT, DARK = (255, 128, 174), (255, 176, 208), (142, 42, 122)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 BONES = [
     ("body", None, (146, 242), (150, 205)),

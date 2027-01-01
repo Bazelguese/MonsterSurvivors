@@ -56,6 +56,13 @@ signal tamer_fed(share: float)
 ## Mal comune: sharer ha preso metà del colpo al posto di monster.
 signal pain_shared(monster: int, sharer: int)
 
+## La planaria: il pezzo id di monster ha adesso share della vita massima di lei; un élite l'ha ferito, o abbattuto; è
+## caduta lei e il pezzo id ha preso il suo posto.
+signal piece_life_changed(monster: int, id: int, share: float)
+signal piece_hurt(monster: int, id: int, amount: float)
+signal piece_lost(monster: int, id: int)
+signal piece_took_over(monster: int, id: int)
+
 @export var config: MonsterHealthConfig
 ## Chi ha un mostro solo in tutto (campo, riserva e chi è via) non perde se va a terra: si
 ## rialza (la prova "partire da soli"). Dal secondo in poi vale la regola di sempre.
@@ -84,6 +91,7 @@ var _clock: float = 0.0
 ## Quanti secondi di gioco ci si ricorda dei colpi.
 const LOSS_MEMORY: float = 12.0
 var _all_down_sent: bool = false
+var _pieces: LifePieces = LifePieces.new(self)
 ## Gli élite vivi in campo (id -> true): con loro la vita non torna.
 var _elites: Dictionary = {}
 ## Chi può salvare il domatore adesso (-1 = nessuno): può salvare anche sé stesso.
@@ -131,6 +139,7 @@ func advance(sim_delta: float) -> void:
 			_bones.erase(i)
 	for i: int in _drained.keys():
 		_drained[i] = maxf(_drained[i] - _drain_most.get(i, 0.0) * sim_delta, 0.0)
+	_pieces.advance(sim_delta)
 	for i: int in _share_wait:
 		_share_wait[i] -= sim_delta
 	for i: int in _life.size():
@@ -223,7 +232,7 @@ func on_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_
 func on_clashed(monster: int, share: float) -> void:
 	if monster < 0 or monster >= _life.size() or _down[monster] == 1 or share <= 0.0:
 		return
-	var amount: float = minf(_max_life[monster] * share, _life[monster] - 1.0)
+	var amount: float = minf(_max_life[monster] * share, _own(monster) - 1.0)
 	if amount <= 0.0:
 		return
 	_set_life(monster, _life[monster] - amount)
@@ -250,7 +259,26 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 		_bones.erase(monster)
 		bone_broken.emit(monster)
 		return
+	if _sitters.has(monster):
+		# Baby-sitter: il colpo lo prende il figlio che ha in spalla.
+		_sitters.remove_at(_sitters.find(monster))
+		sitter_took.emit(monster)
+		return
 	amount *= 1.0 - _guards.get(monster, 0.0)
+	if _sheltered.has(monster):
+		amount *= 1.0 - _shelter
+	var ground: PackedInt32Array = _grounded_with(monster)
+	if ground.size() > 1:
+		# Messa a terra: ognuno al filo ne prende la stessa parte; chi non reggerebbe la sua resta a 1.
+		amount /= ground.size()
+		for mate: int in ground:
+			if mate != monster:
+				var part: float = minf(amount, _own(mate) - 1.0)
+				if part > 0.0:
+					_since_hit[mate] = 0.0
+					_set_life(mate, _life[mate] - part)
+					_remember_loss(mate, part)
+					monster_damaged.emit(mate, part, 0)
 	if _baked.has(monster) and monster < _passives.size() and _passives[monster] != null:
 		# Terracotta: il colpo si ferma nella crosta.
 		amount *= _passives[monster].multiplier
@@ -272,18 +300,23 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 		var half: float = amount * _passives[sharer].bonus
 		amount -= half
 		_share_wait[sharer] = _passives[sharer].interval
-		half = minf(half, _life[sharer] - 1.0)
+		half = minf(half, _own(sharer) - 1.0)
 		_since_hit[sharer] = 0.0
 		_set_life(sharer, _life[sharer] - half)
 		_remember_loss(sharer, half)
 		pain_shared.emit(monster, sharer)
 		monster_damaged.emit(sharer, half, 0)
-	amount = minf(amount, _life[monster])
+	amount = minf(amount, _own(monster))
 	_set_life(monster, _life[monster] - amount)
 	_remember_loss(monster, amount)
 	monster_damaged.emit(monster, amount, matchup)
-	if _life[monster] <= 0.0:
-		if monster == _guarded and _guardian >= 0 and not is_down(_guardian):
+	if _own(monster) <= 0.0:
+		if _pieces.has(monster):
+			# La planaria: un pezzo prende il suo posto, con la vita che ha.
+			var next: int = _pieces.strongest(monster)
+			_pieces.take(monster, next)
+			piece_took_over.emit(monster, next)
+		elif monster == _guarded and _guardian >= 0 and not is_down(_guardian):
 			var guardian: int = _guardian
 			_guarded = -1
 			_set_life(monster, maxf(_max_life[monster] * _guard_share, 1.0))
@@ -307,13 +340,13 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 # Mal comune: chi si prende metà del colpo che manderebbe a terra il mostro (-1 = nessuno). Solo
 # se così resta in piedi, e solo chi non rischia di cadere lui.
 func _sharer_for(monster: int, amount: float) -> int:
-	if amount < _life[monster]:
+	if amount < _own(monster):
 		return -1
 	for i: int in mini(_passives.size(), _life.size()):
 		var passive: PassiveData = _passives[i]
-		if i == monster or passive == null or passive.effect != PassiveData.Effect.SHARED_PAIN or _down[i] == 1 or _life[i] <= 1.0 or _share_wait.get(i, 0.0) > 0.0:
+		if i == monster or passive == null or passive.effect != PassiveData.Effect.SHARED_PAIN or _down[i] == 1 or _own(i) <= 1.0 or _share_wait.get(i, 0.0) > 0.0:
 			continue
-		if amount * (1.0 - passive.bonus) < _life[monster] and i < _positions.size() and monster < _positions.size() and _positions[i].distance_to(_positions[monster]) <= passive.radius:
+		if amount * (1.0 - passive.bonus) < _own(monster) and i < _positions.size() and monster < _positions.size() and _positions[i].distance_to(_positions[monster]) <= passive.radius:
 			return i
 	return -1
 
@@ -450,6 +483,8 @@ func on_monster_shielded(monster: int, share: float, seconds: float, part: float
 	_shield_hits[monster] = hits
 	_shield[monster] = amount
 	_shield_left[monster] = seconds
+	if monster < _passives.size() and _passives[monster] != null and _passives[monster].effect == PassiveData.Effect.PIECES_REMEMBER:
+		_pieces.shielded(monster, amount, _shield_part[monster], hits, seconds)
 	monster_shield_changed.emit(monster, amount)
 
 
@@ -480,6 +515,42 @@ func _absorbed(monster: int, amount: float) -> float:
 ## quanti secondi).
 var _guards: Dictionary[int, float] = {}
 var _bones: Dictionary[int, float] = {}
+
+
+## Baby-sitter: chi ha un figlio del cactus in spalla.
+signal sitter_took(monster: int)
+var _sitters: PackedInt32Array = PackedInt32Array()
+## Il suo posto: chi sta nella conca, e quanto danno in meno.
+var _sheltered: PackedInt32Array = PackedInt32Array()
+var _shelter: float = 0.0
+## Messa a terra: chi è allo stesso filo.
+var _grounds: Array[PackedInt32Array] = []
+
+
+## Da collegare ai segnali sitters_changed, shelter_changed e grounded_changed della squadra.
+func on_sitters_changed(monsters: PackedInt32Array) -> void:
+	_sitters = monsters.duplicate()
+
+
+func on_shelter_changed(_tamer: bool, monsters: PackedInt32Array, share: float) -> void:
+	_sheltered = monsters.duplicate()
+	_shelter = share
+
+
+func on_grounded_changed(groups: Array[PackedInt32Array]) -> void:
+	_grounds = groups.duplicate()
+
+
+# Chi divide il colpo con quel mostro, lui compreso.
+func _grounded_with(monster: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for group: PackedInt32Array in _grounds:
+		if group.has(monster):
+			for mate: int in group:
+				if mate < _life.size() and _down[mate] == 0:
+					out.append(mate)
+			return out
+	return out
 
 
 ## Da collegare ai segnali trophies_worn e bone_lent della squadra.
@@ -585,6 +656,7 @@ func _advance_down(i: int, sim_delta: float) -> void:
 
 func _knock_out(i: int) -> void:
 	_drop_shield(i)
+	_pieces.forget(i)
 	_down[i] = 1
 	_down_left[i] = config.knockout_seconds
 	_tamer_near[i] = 0.0
@@ -628,8 +700,69 @@ func _fill(monster: int) -> void:
 func _set_life(i: int, value: float, always: bool = false) -> void:
 	if not always and is_equal_approx(value, _life[i]):
 		return
+	var gained: float = value - _life[i]
 	_life[i] = value
+	if gained > 0.0 and _pieces.has(i):
+		_pieces.healed(i, gained)
 	life_changed.emit(i, value, _max_life[i])
+
+
+# La vita che tiene il corpo del mostro: tutta, se non ha pezzi in giro.
+func _own(i: int) -> float:
+	return _life[i] - _pieces.life(i) if _pieces.has(i) else _life[i]
+
+
+## Da collegare ai segnali della squadra sulla planaria: un pezzo si stacca, torna, o si attacca a mate.
+func on_piece_split(monster: int, id: int) -> void:
+	if monster >= 0 and monster < _life.size() and _down[monster] == 0:
+		_pieces.split(monster, id)
+
+
+func on_piece_joined(monster: int, id: int) -> void:
+	_pieces.take(monster, id)
+
+
+## Innesto: mate si rialza con la vita di quel pezzo, e lei quella vita non la riprende.
+func on_piece_grafted(monster: int, id: int, mate: int) -> void:
+	var given: float = _pieces.take(monster, id)
+	if given <= 0.0 or not is_down(mate):
+		return
+	_set_life(monster, _life[monster] - given)
+	_revive(mate, false, given / maxf(_max_life[mate], 1.0))
+
+
+## Da collegare al segnale piece_struck degli élite.
+func on_piece_struck(monster: int, id: int, damage: float, attack_type: TypeData, physical: bool) -> void:
+	var piece: LifePieces.Piece = _pieces.find(monster, id)
+	if piece == null or damage <= 0.0:
+		return
+	var types: Array[TypeData] = []
+	types.assign(_elements[monster])
+	var amount: float = MonsterStatsConfig.damage_to_monster(damage, attack_type, types, _defense_cut[monster] if physical else _magic_cut[monster], config.type_chart)
+	amount = minf(_pieces.absorbed(piece, amount), piece.life)
+	if amount <= 0.0:
+		return
+	_since_hit[monster] = 0.0
+	piece.life -= amount
+	_set_life(monster, _life[monster] - amount)
+	_remember_loss(monster, amount)
+	piece_hurt.emit(monster, id, amount)
+	if piece.life <= 0.001:
+		_pieces.take(monster, id)
+		piece_lost.emit(monster, id)
+	else:
+		piece_life_changed.emit(monster, id, piece.life / maxf(_max_life[monster], 1.0))
+
+
+## Da collegare al segnale life_paid della squadra: una mossa costa share della vita massima del mostro, o (of_now) di
+## quella che ha. Non lo manda mai a terra.
+func on_life_paid(monster: int, share: float, of_now: bool) -> void:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1:
+		return
+	var before: float = _life[monster]
+	var after: float = maxf(before - (before if of_now else _max_life[monster]) * share, minf(before, 1.0))
+	_set_life(monster, after)
+	_pieces.paid(monster, before)
 
 
 func _is_lone() -> bool:

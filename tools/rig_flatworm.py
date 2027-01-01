@@ -161,7 +161,7 @@ def paws(r, clip, starts, ground, stride_, high, curl=10.0, late=0.8, ahead=0.0)
     return clip
 
 
-def planted(r, made, firm=("fermo", "cammina", "corre", "galoppa")):
+def planted(r, made, firm=("fermo", "cammina", "incede", "corre", "galoppa")):
     """Le suole seguono il corpo per quanto dice carry; e quando lui si allarga o si stringe, si allargano anche da piantate."""
     for title, clip in made.items():
         t = clip["tracks"]

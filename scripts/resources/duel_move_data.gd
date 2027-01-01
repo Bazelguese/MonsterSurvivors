@@ -73,6 +73,12 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## I colpi dopo il primo fanno tanto in più per ogni tacca che manca a chi la usa (Heads or Tails); una mossa che
 ## chiude, solo se è preparata.
 @export var later_missing: float = 0.0
+## Il primo colpo fa tanto in più se in questo giro hanno già agito mostri di due elementi diversi (Perfect
+## Storm; 1 = il doppio). Una mossa che chiude, solo se è preparata: vale anche per last_bonus.
+@export var first_elements: float = 0.0
+## L'ultimo colpo fa last_bonus in più se il boss aveva questo stato quando la mossa è partita (Bigger Fish).
+@export var last_state: TypeData.ElementState = TypeData.ElementState.NONE
+@export var last_bonus: float = 0.0
 ## Salta da uno stato all'altro: un colpo per ogni stato diverso del boss,
 ## entro i limiti di duel.tres (hits non conta).
 @export var chain: bool = false
@@ -104,8 +110,12 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_hits: bool = false
 ## Quei colpi si aggiungono a quelli della mossa (Face the Music).
 @export var notch_adds: bool = false
+## Un colpo ogni tante tacche, invece che uno a tacca (Straight to the Point, Take the Plunge).
+@export_range(1, 5) var notch_every: int = 1
 ## Ogni colpo ha l'elemento della sua bolla (Burst Your Bubble).
 @export var notch_elements: bool = false
+## In questo giro le tacche di chi la usa non se ne vanno (leave_round della linea; Family Ties).
+@export var notch_stay: bool = false
 ## Un colpo per ogni tacca che manca a chi la usa: non ne spende (Burnout).
 @export var missing_hits: bool = false
 ## Danno in più per ogni tacca che spende (0.12 = +12%).
@@ -114,7 +124,17 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var notch_focus: float = 0.0
 ## Dopo, le tacche di chi la usa tornano tutte (Gill Tide).
 @export var refills: bool = false
+## La sua azione dà una tacca per ogni stato del boss, senza il limite della linea (Daylight Robbery).
+@export var robs_states: bool = false
 
+@export_group("La vita di chi la usa")
+## Quanta ne paga quando parte: in parte di quella massima (Joined at the Hip), o di quella che ha adesso (Off with
+## Her Head). Non può cadere per questo. life_bonus = quanto fa in più pagando tutta la vita massima.
+@export var life_price: float = 0.0
+@export var life_paid: float = 0.0
+@export var life_bonus: float = 0.0
+
+@export_group("Fiori e cure")
 ## Con tutte le tacche cura il domatore di questa parte di vita (Make a Wish). Ogni tacca che spende
 ## pianta un seme, se plants_seeds. flower_hits: un colpo per ogni dente di leone a terra, che poi
 ## spariscono (Lion's Tooth); senza fiori non si può usare.

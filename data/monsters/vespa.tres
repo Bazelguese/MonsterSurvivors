@@ -1,0 +1,223 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/vespa_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/vespa_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/vespa_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/wasp_stab.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/vespa.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/vespa.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="move_can_opener"]
+[ext_resource type="Resource" path="res://data/moves/metal/bayonet_charge.tres" id="move_bayonet_charge"]
+[ext_resource type="Resource" path="res://data/moves/metal/whetstone.tres" id="move_whetstone"]
+[ext_resource type="Resource" path="res://data/moves/body/wing_buffet.tres" id="move_wing_buffet"]
+[ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="move_railshot"]
+[ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="move_caltrops"]
+[ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="move_hit_and_run"]
+[ext_resource type="Resource" path="res://data/moves/metal/tripwire.tres" id="move_tripwire"]
+[ext_resource type="Resource" path="res://data/moves/metal/shrapnel.tres" id="move_shrapnel"]
+[ext_resource type="Resource" path="res://data/moves/body/pinpoint.tres" id="move_pinpoint"]
+[ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="move_coup_de_grace"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/lead_by_the_nose.tres" id="move_lead_by_the_nose"]
+[ext_resource type="Resource" path="res://data/moves/signatures/straight_to_the_point.tres" id="move_straight_to_the_point"]
+[ext_resource type="Resource" path="res://data/passives/sottopelle.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/ago_lasciato.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/a_catena.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_wings"]
+script = ExtResource("part")
+part = 4
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_sting"]
+script = ExtResource("part")
+part = 11
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_can_opener")
+planned_name = "Can Opener"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_bayonet_charge")
+planned_name = "Bayonet Charge"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_whetstone")
+planned_name = "Whetstone"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("row")
+move = ExtResource("move_wing_buffet")
+planned_name = "Wing Buffet"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_railshot")
+planned_name = "Railshot"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_caltrops")
+planned_name = "Caltrops"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_hit_and_run")
+planned_name = "Hit and Run"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_tripwire")
+planned_name = "Tripwire"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_shrapnel")
+planned_name = "Shrapnel"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_pinpoint")
+planned_name = "Pinpoint"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_coup_de_grace")
+planned_name = "Coup de Grâce"
+goal = 59
+goal_count = 6
+goal_text = "élite battuti mentre erano forati"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Fori"
+unit = "foro"
+fill = 31
+maximums = PackedInt32Array(9, 9, 9)
+counts_only = true
+threads = PackedInt32Array(3, 3, 2)
+elite_worth = 2
+per_enemy = 1
+per_elite = 3
+reach = 6.0
+radius = 0.9
+weight_damage = 0.55
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_lead_by_the_nose")
+planned_name = "Lead by the Nose"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Ronzago"
+face_rect = Rect2(2, 50, 122, 118)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/vespa_1.tres"
+saddle_point = Vector2(0.53, 0.36)
+floats = true
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_wings"), SubResource("part_sting")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Stoccalama"
+face_rect = Rect2(26, 66, 76, 78)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.9
+rig = "res://data/rig/vespa_2.tres"
+saddle_point = Vector2(0.42, 0.37)
+floats = true
+behavior = 2
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_wings"), SubResource("part_sting")])
+evolution = 2
+evolution_feat = 54
+evolution_count = 40
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_straight_to_the_point")
+planned_name = "Straight to the Point"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Lancialata"
+face_rect = Rect2(60, 84, 60, 54)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/vespa_3.tres"
+saddle_point = Vector2(0.45, 0.35)
+floats = true
+behavior = 2
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_wings"), SubResource("part_sting")])
+evolution = 2
+evolution_feat = 55
+evolution_count = 80
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Ronzago"
+role = "Fora un nemico, e il colpo di un compagno gli esce dalla schiena"
+pitch = "punge sempre lo stesso nemico; quando è forato, la mossa di un compagno ci entra ed esce su chi gli sta dietro."
+primary_type = ExtResource("type_0")
+zone = 2
+behavior = 2
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.45
+move_speed = 16.0
+base_attack_kind = 31
+base_damage = 9.0
+base_attack_interval = 1.2
+base_attack_range = 7.5
+base_attack_radius = 0.6
+side_check_interval = 1.5
+power = 4
+attack_speed = 4
+cooldown = 2
+area = 1
+reach = 3
+movement = 5
+life = 1
+defense = 3
+magic_defense = 1
+growth_main_a = 0
+growth_main_b = 5
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

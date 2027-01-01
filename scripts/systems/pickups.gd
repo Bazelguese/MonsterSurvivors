@@ -105,6 +105,21 @@ func on_item_drop_requested(position: Vector2, monster: int, color: Color) -> vo
 	_emit_items()
 
 
+## Da collegare al segnale loot_carried della squadra (Daylight Robbery): quello che c'è a terra lungo la strada, largo
+## width, arriva al domatore.
+func on_loot_carried(from: Vector2, to: Vector2, width: float) -> void:
+	for k: int in _positions.size():
+		if _on_the_way(_positions[k], from, to, width):
+			_positions[k] = _tamer_pos
+	for flower: Array in _flowers:
+		if _on_the_way(flower[1], from, to, width):
+			flower[1] = _tamer_pos
+
+
+func _on_the_way(at: Vector2, from: Vector2, to: Vector2, width: float) -> bool:
+	return Geometry2D.get_closest_point_to_segment(at, from, to).distance_to(at) <= width * 0.5 + config.pickup_radius
+
+
 ## Da collegare al segnale items_cleared dell'evoluzione: gli oggetti del
 ## mostro monster non servono più e spariscono.
 func on_items_cleared(monster: int) -> void:

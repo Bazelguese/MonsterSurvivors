@@ -461,7 +461,11 @@ func _play(way: int) -> bool:
 			DuelSystem._State.CHOOSING:
 				_choose()
 			DuelSystem._State.ORDERING:
-				_order()
+				# Hit and Run chiede chi entra: chi ha più vita.
+				if _duel._swap_choice >= 0:
+					_duel.on_action_chosen(_healthiest())
+				else:
+					_order()
 			DuelSystem._State.INTERVENING:
 				_intervene(way)
 			DuelSystem._State.COVERING:
@@ -543,7 +547,8 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 		var gain: int = (outcome.heals.get(target, 0) as int) - (outcome.losses.get(target, 0) as int)
 		worth += (100.0 * gain + 50.0 * (outcome.shields.get(target, 0) as int)) / full
 	for target: int in outcome.falls:
-		worth -= 300.0 if target == 0 else 80.0
+		# Chi si rialza a fine turno (Innesto) perde poco.
+		worth -= 300.0 if target == 0 else 40.0 if target == outcome.regrows else 80.0
 	return worth - (60.0 if outcome.rescuer >= 0 else 0.0)
 
 
@@ -741,6 +746,13 @@ func _swap(slot: int) -> bool:
 	return false
 
 
+# Chi ha più vita fra chi può entrare dalla riserva.
+func _healthiest() -> int:
+	var ready: Array = Array(_duel._bench.ready())
+	ready.sort_custom(func(a: int, b: int) -> bool: return _duel._bench.seats[a].life / _duel._bench.seats[a].max_life > _duel._bench.seats[b].life / _duel._bench.seats[b].max_life)
+	return ready[0]
+
+
 func _swap_fallen() -> bool:
 	for i: int in _count:
 		if _duel.is_fighter_down(i):
@@ -887,6 +899,7 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				elif _roles[choice] == DuelMoveData.Role.CLOSE:
 					# Prima si guarda se un compagno può ancora aprirla.
 					score -= 45.0 if _can_be_opened(choice) else 15.0
+				score -= _worth_of_life(_fighter, choice)
 				# L'enigma della Sfinge: la carta giusta lo dice.
 				if not _duel._rule.boost_text(_elements[choice]).is_empty():
 					score += 40.0
@@ -900,6 +913,14 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				_best_matchup = _matchups[choice]
 		_next_monster()
 	return out
+
+
+# Quanto pesa la vita che la mossa si fa pagare (planaria): di più quando ne resta poca.
+func _worth_of_life(fighter: int, choice: int) -> float:
+	var price: float = _duel._troupe.price_of(fighter, _duel._version(_duel._setup.fighters[fighter], choice))
+	if price <= 0.0:
+		return 0.0
+	return 250.0 * price / _duel.fighter_max_life(fighter) + (120.0 if _life_share(fighter) < 0.5 else 0.0)
 
 
 # Con --road=2: vero se in questo round si va di attacchi base, perché il Focus

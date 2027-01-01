@@ -159,6 +159,14 @@ signal cyclone_turned(technique: TechniqueData, center: Vector2, inner: float, o
 signal chase_wanted(technique: TechniqueData, attack: AttackInfo, monster: int, from: Vector2, aimed: Vector2)
 ## No Stone Unturned: tutti i sassi di monster corrono in at (HordeStones).
 signal stones_wanted(monster: int, at: Vector2, attack: AttackInfo)
+## Family Ties, Perfect Storm e Get the Ball Rolling: li fa l'orda (HordeKids, HordeWakes, HordeScrapes).
+signal home_called(monster: int, attack: AttackInfo, aimed: Vector2, size: float)
+signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
+## Straight to the Point: il mostro rifà la strada fino a to (SquadHoles).
+## In over Your Head: la campana di monster si posa in at, larga radius (HordeBell).
+signal bell_wanted(monster: int, at: Vector2, radius: float)
+signal retrace_wanted(monster: int, to: Vector2, speed: float)
+signal roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
 ## Empty Nest: gli ingannati del mostro source volano via da a verso b, larghi angle gradi (HordeFlings).
 signal fling_wanted(technique: TechniqueData, attack: AttackInfo, source: int, a: Vector2, b: Vector2, angle: float)
@@ -577,9 +585,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				start = a.lerp(b, 1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
 			if technique.effect == TechniqueData.Effect.DASH:
 				_charge_stop = Horde.NO_ENEMY
+				_retraced = false
 				area_damage_requested.emit(shape, start, b, size, attack)
 				if _charge_stop.is_finite():
 					b = _charge_stop
+				if _retraced:
+					_retrace(technique, a, b, size, attack, monster)
 				if technique.takes_tamer(_tamer_pos, a, b):
 					_carry_tamer(technique, a, b)
 			else:
@@ -825,6 +836,16 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.STONES:
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 			stones_wanted.emit(monster, a, attack)
+		TechniqueData.Effect.CALL_HOME:
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
+			home_called.emit(monster, attack, a, size)
+		TechniqueData.Effect.STORM:
+			storm_wanted.emit(monster, technique, attack)
+		TechniqueData.Effect.ROLL:
+			roll_wanted.emit(monster, technique, attack, a, b, size)
+		TechniqueData.Effect.BELL:
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
+			bell_wanted.emit(monster, a, size)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -835,7 +856,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# Make a Wish, a criniera piena.
 				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
 				tamer_heal_requested.emit(technique.heal_fraction)
-			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
+			var middle: Vector2 = a if technique.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED, TechniqueData.Picks.BEARING] else _tamer_pos
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, middle, middle, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
@@ -927,6 +948,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	# le aree a terra lo portano a ogni scatto, perché le loro copie lo
 	# ereditano (ma solo il colpo di lancio fa crescere la bruciatura).
 	technique.fill_states(attack, damage_scale)
+	for spat: TypeData in technique.spat:
+		attack.lend_state(spat, technique.affinity)
 	# Chomp: più danno su chi ha già lo stato del suo elemento.
 	attack.state_multiplier = technique.state_damage_multiplier
 	# Heartpiercer: doppio sugli élite.
@@ -990,6 +1013,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
 	attack.single_target = technique.single_target
+	if technique.ties > 0:
+		attack.picks = HordePicks.of(technique)
 	# Passo M20: colpo singolo forte che prende anche un secondo nemico; Chomp
 	# che morde chi ha lo stato più forte.
 	attack.second_target = technique.second_target
@@ -1181,6 +1206,25 @@ const BONE_SIZE: float = 1.0
 func on_chase_bitten(at: Vector2, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, maxf(move.radius, 0.7), move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare ai segnali dell'orda sul nono gruppo: le scie che si alzano, la scossa a chi sta sul filo, il secondo morso,
+## i figli che hanno messo radici (sono cose sul campo) e le loro spine, i rimbalzi della rotolata.
+func on_storm_shown(pieces: Array[PackedVector2Array], attack: AttackInfo) -> void:
+	var move: TechniqueData = attack.technique
+	for piece: PackedVector2Array in pieces:
+		hit_area_shown.emit(TechniqueData.Shape.LINE, piece[0], piece[1], maxf(move.width, 1.6), move.type.color, move.vfx, move.vfx_sheet)
+
+
+func on_wire_bit_again(at: Vector2, attack: AttackInfo) -> void:
+	on_chase_bitten(at, attack)
+
+
+func on_kids_told(kids: Array[HordeKids.Kid]) -> void:
+	_rooted_kids = kids.filter(func(kid: HordeKids.Kid) -> bool: return kid.state == HordeKids.State.ROOTED).size()
+
+
+var _rooted_kids: int = 0
 
 
 ## Da collegare al segnale ash_bloomed dell'orda (Full Bloom).
@@ -1878,7 +1922,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + int(not _blooms.blooms.is_empty()) + _inborn.carried_count()
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -1888,6 +1932,14 @@ func on_scraps_told(count: int) -> void:
 
 
 var _scraps: int = 0
+
+
+## Da collegare al segnale bells_told dell'orda: una campana è una cosa sul campo se ha dentro qualcuno.
+func on_bells_told(marks: Array[Array]) -> void:
+	_belled = marks.filter(func(mark: Array) -> bool: return mark[3] > 0).size()
+
+
+var _belled: int = 0
 
 
 func _tell_things() -> void:
@@ -3275,6 +3327,26 @@ func _plan_return(technique: TechniqueData, shape: TechniqueData.Shape, a: Vecto
 		# La piuma resta piantata in fondo: si vede da dove tornerà.
 		if shape == TechniqueData.Shape.LINE:
 			ground_area_started.emit(TechniqueData.Shape.CIRCLE, pieces[p + 1], pieces[p + 1], PLANTED_SIZE, technique.return_seconds, technique.type.color, TechniqueData.Vfx.SPIKES, null)
+
+
+## Da collegare al segnale hole_retraced dell'orda: lo scatto che sta colpendo ha preso un élite già forato.
+func on_hole_retraced(_source: int) -> void:
+	_retraced = true
+
+
+var _retraced: bool = false
+
+
+# Straight to the Point: arrivata in fondo rifà la strada, una volta sola.
+func _retrace(technique: TechniqueData, a: Vector2, b: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	_retraced = false
+	_returns.append([a.distance_to(b) / maxf(technique.dash_speed, 1.0), TechniqueData.Shape.LINE, b, a, size, attack.with_damage(attack.damage), technique, -1])
+	retrace_wanted.emit(monster, a, technique.dash_speed)
+
+
+## Da collegare al segnale hole_crossed dell'orda: il colpo che esce da un foro si vede.
+func on_hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.LINE, from, to, width, attack.attack_type.color if attack.attack_type != null else Color.WHITE, TechniqueData.Vfx.BEAM, null)
 
 
 # Fault Line: la crepa resta a terra; se il suo mostro riemerge si riapre.
