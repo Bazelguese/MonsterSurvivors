@@ -353,9 +353,9 @@ class TurnTheTide(Effect):
 
     # La marea di lei è larghissima: qui c'è solo l'acqua che le gira attorno, l'onda che corre fino in fondo è la riva (SightView).
     RADIUS = 12.0
-    REACH = 3.9
-    SIZE = (140, 124)
-    ORIGIN = (70, 68)
+    REACH = 3.3
+    SIZE = (122, 108)
+    ORIGIN = (61, 59)
     SECONDS = 0.95
     FPS = 24
     PREVIEW = "water"
@@ -400,7 +400,7 @@ class TurnTheTide(Effect):
         for start, size in ((0.0, 1.0), (self.FLIP, 1.25)):
             k = clamp01((t - start) / 0.34)
             if 0.0 < k < 1.0:
-                crown(frame, 0, 2, (13 + 6 * ease_out(k)) * size, 10 * size * math.sin(math.pi * k ** 0.7), 1.4 + start * 9, 9, 0.55, 1.0 - clamp01((k - 0.68) / 0.32))
+                crown(frame, 0, 2, (11 + 5 * ease_out(k)) * size, 9 * size * math.sin(math.pi * k ** 0.7), 1.4 + start * 9, 9, 0.55, 1.0 - clamp01((k - 0.68) / 0.32))
 
 
 class TurnTheTide3D:
@@ -965,17 +965,17 @@ class ComeFullCircle(Effect):
             xs = np.linspace(tail, head, 30)
             lines = []
             for way in (-1, 1):
-                lines.append([(x, way * 6.4 * (1.0 + 0.5 * gone) * math.sin(x / length * math.tau * 1.5 + 0.4) * clamp01((x - tail) / 14 + 0.2)) for x in xs])
+                lines.append([(x, way * 4.2 * (1.0 + 0.5 * gone) * math.sin(x / length * math.tau * 1.5 + 0.4) * clamp01((x - tail) / 14 + 0.2)) for x in xs])
             for n in range(29):
                 order = (0, 1) if math.cos(xs[n] / length * math.tau * 1.5) > 0 else (1, 0)
                 for m in order:
                     p, q = lines[m][n], lines[m][n + 1]
-                    w = 3.4 * (0.3 + 0.7 * n / 29) * (1.0 - 0.6 * gone)
+                    w = 2.5 * (0.3 + 0.7 * n / 29) * (1.0 - 0.6 * gone)
                     for share, step in ((1.0, 2), (0.66, 5 if m else 6), (0.28, 7)):
                         capsule(frame, *p, *q, max(w * share, 0.4), step, MAIN, 1.0 - gone ** 2)
         if t < self.RUN + 0.06:
             lit = 1.0 - clamp01((t - self.RUN) / 0.06)
-            petal(frame, head - 34, 0, head + 9, 0, 11, ((1.0, 2), (0.7, 5), (0.4, 7)), lit, MAIN, 0.8)
+            petal(frame, head - 34, 0, head + 7, 0, 7.5, ((1.0, 2), (0.7, 5), (0.4, 7)), lit, MAIN, 0.8)
 
 
 def circle_bits():
