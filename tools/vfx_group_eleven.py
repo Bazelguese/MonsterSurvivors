@@ -1316,8 +1316,8 @@ class ByLeapsAndBoundsHit(Hit):
         # Le due piante lunghissime: cadono, gli si stampano addosso, restano un attimo e svaniscono.
         gone = clamp01((u - 0.2) / 0.16)
         if gone < 1.0:
-            y = -236 + (self.HEAD + 20 + 236) * go + 12 * push
-            long = 116 * (1.0 + 0.1 * math.sin(math.pi * clamp01(u / 0.12)))
+            y = -236 + (self.HEAD + 46 + 236) * go + 12 * push
+            long = 92 * (1.0 + 0.1 * math.sin(math.pi * clamp01(u / 0.12)))
             if u < 0.0:
                 for x in (-46, -22, 22, 46):
                     capsule(frame, x, y - 110, x, y - 52, 2.6, 5, MAIN, alpha)
@@ -1393,7 +1393,7 @@ class ComeFullCircleHit(Hit):
         beats = (0.0,) + self.BEATS
         last = u - beats[-1]
         tight = ease_out(clamp01(last / 0.12)) if last > 0 else 0.0
-        lift = 30 * ease_out(clamp01((last - 0.06) / 0.3)) if last > 0 else 0.0
+        lift = 15 * ease_out(clamp01((last - 0.06) / 0.3)) if last > 0 else 0.0
 
         def ring(n, go, thick, hot):
             # Davanti a lui il nastro è pieno; passando dietro si assottiglia e sparisce.
