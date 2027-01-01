@@ -190,7 +190,7 @@ func _test_porci() -> void:
 	_check(_up(uids) == 10, "ne tiene per aria dieci", _up(uids))
 	_check(_has(elite, Horde.STATUS_SLOW) and not _is_up(elite), "un élite la guarda, e rallenta")
 	_check(_held() == 2.0, "ogni cinque presi la perla si carica di uno", _held())
-	_check(not _squad.sights.pearls.has(SELF) and not _squad.sights.pearl_tosses.is_empty(), "la perla è in mezzo a loro", _squad.sights.pearls)
+	_check(not _squad.sights.pearls.has(SELF) and _squad._sight_view.tosses_shown() > 0, "la perla è in mezzo a loro", _squad.sights.pearls)
 	var one: int = -1
 	for uid: int in uids:
 		if _is_up(_index(uid)):

@@ -4,11 +4,13 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/turn_the_tide.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/turn_the_tide.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
 skeletons = 2
 trains = 3
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Turn the Tide"
 type = ExtResource("2")
 move_kind = 1

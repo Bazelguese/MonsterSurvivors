@@ -250,7 +250,7 @@ func _test_materiale() -> void:
 		await _frames(3)
 		var i: int = _walker(at + Vector2(2.4, 0.0))
 		await _frames(60)
-		await _photo("vetro")
+		await _photo("vetro" if on else "vetro_no")
 		_check((_lost(i) > 0.0) == on, "col fuoco diventa vetro, e chi ci sbatte si ferisce" if on else "e la sabbia resta sabbia", _lost(i))
 		if on:
 			_squad._castle.used(SELF, _file(WATER_MOVE), at, at, at)
@@ -288,7 +288,7 @@ func _test_ritratto() -> void:
 		_check(not _has(elite, Horde.STATUS_STUN), "finché non è finito, niente statua")
 		_squad._castle.grow(SELF)
 		await _frames(3)
-		await _photo("statua")
+		await _photo("statua" if on else "statua_no")
 		_check(_has(elite, Horde.STATUS_STUN) == on and (not on or _near(_horde._stun_left[elite], 3.0, 0.15)), "finito, l'élite che lo vede si ferma tre secondi" if on else "senza la passiva no", _horde._stun_left[elite])
 		if on:
 			_horde._stun_left[elite] = 0.02
@@ -312,6 +312,11 @@ func _test_mira() -> void:
 	await _settle_aim(SELF, LAST, at)
 	_check(_says("castello: 3 piani") and _aim._enemy_count == 1, "la scheda lo scrive, e conta chi ci sta", [_aim.card_lines(), _aim._enemy_count])
 	await _photo("mira")
+	await _press(&"focus")
+	await _frames(120)
+	await _open_focus()
+	await _settle_aim(SELF, FIRST, at)
+	await _photo("mira_riga")
 	await _press(&"focus")
 	await _frames(120)
 	await _clear()
