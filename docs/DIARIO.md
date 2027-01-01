@@ -7719,3 +7719,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte di Claude: nel duello il foro si chiude se la vespa esce, salvo Ago lasciato; Innesto vale una volta per duello; la planaria non paga mai l'ultimo punto di vita.
 - Da guardare: la campana di In over Your Head copre molto campo; nel mezzo di Cough It Up il fuoco copre per un attimo chi viene colpito.
 - Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Nono e decimo gruppo: giro completo delle prove
+
+- Fatte le 605 prove. Corretti: quanti nemici dice la mira per le mosse del nono gruppo che ne prendono uno dopo l'altro; un viaggio troppo svelto della telecamera del duello; nomi e frasi troppo lunghi in raffica e bivacco; gli scatti lunghissimi nella mossa provata sul campo.
+- **Raffica:** la mossa dopo aspetta finché inseguimento (ghepardo) e rotolata (chitone) stanno ancora colpendo. Prima la telecamera se ne andava. Il difetto dell'inseguimento c'era già.
+- Sbagliate già da prima, da sistemare a parte: il secondo colpo di Skybolt resta inquadrato troppo poco, due controlli del duello col Padrone, `test_zones_checks --only=rise`.
