@@ -702,7 +702,7 @@ func _check_troupe() -> void:
 			_duel._set_mark(load("res://data/types/water.tres"))
 			_duel._emit_states()
 			troupe.lead()
-			troupe.tie(0.33, _duel._setup.fighters[0])
+			troupe.tie(0.33, _duel._setup.fighters[0], load("res://data/moves/signatures/joined_at_the_hip.tres"))
 			# Chi parla agisce subito dopo una mossa che ha lasciato uno stato, e un ragno conduce.
 			if count > 1:
 				troupe._handed_by = _duel._setup.fighters[1]
