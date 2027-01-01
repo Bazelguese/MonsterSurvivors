@@ -345,6 +345,10 @@ map_shape = ExtResource("shape")
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
 
+[node name="ZonesWarSigns" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
 [node name="ZonesObstacles" parent="."]
 config = ExtResource("wood_zones")
 

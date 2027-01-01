@@ -79,6 +79,7 @@ var _away: PackedInt32Array = PackedInt32Array()
 # La guerra fra corrotti: dove si batte ognuno dei due, se si vede, se si combatte davvero; e quanta
 # vita resta a chi ci è stato.
 var _duels: Dictionary[int, Vector2] = {}
+var _rivals: Vector2i = Vector2i(-1, -1)
 var _shown: Dictionary[int, bool] = {}
 var _war: bool = false
 var _wounds: Dictionary[int, float] = {}
@@ -338,16 +339,18 @@ func on_hunter_left(k: int) -> void:
 ## Da ZonesEvents: questi due vanno a battersi qui, coi loro eserciti.
 func on_war_called(rivals: Vector2i, at: Vector2, _seconds: float) -> void:
 	_war = false
+	_rivals = rivals
 	for k: int in [rivals.x, rivals.y]:
 		_states[k] = State.WARRING
 		_duels[k] = at + at.direction_to(config.strongholds[k].center) * DUEL_APART
 	_tell_holding()
 
 
-## Si combatte da tanto (0-1): perdono vita tutti e due.
-func on_war_worn(share: float) -> void:
+## Si combatte da tanto (0-1 per parte; chi il domatore ha scelto di battere può andare oltre): perdono vita.
+func on_war_worn(shares: Vector2) -> void:
 	_war = true
 	for k: int in _duels:
+		var share: float = minf(shares.x if k == _rivals.x else shares.y, 1.0)
 		_wounds[k] = minf(_wounds.get(k, 1.0), lerpf(1.0, config.war_life, share))
 		_wear(k)
 
@@ -362,7 +365,7 @@ func on_war_broken() -> void:
 			_go_home(k)
 
 
-## Il domatore li ha lasciati stare: chi ha vinto (-1 = nessuno) si è ripreso.
+## Chi ha vinto da solo, o con l'aiuto del domatore (-1 = nessuno), si è ripreso.
 func on_war_ended(_won: bool, winner: int, _loser: int) -> void:
 	_wounds.erase(winner)
 

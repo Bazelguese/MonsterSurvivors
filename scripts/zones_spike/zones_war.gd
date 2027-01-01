@@ -66,7 +66,9 @@ signal band_settled(band: int)
 signal bands_clashed(bands: Vector2i, at: Vector2, way: Vector2, falls: Vector2i)
 signal clash_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
 signal warriors_changed(left: Vector2i)
-signal warriors_beaten(total: int)
+signal warriors_beaten(fallen: Vector2i)
+## Per l'orda: la squadra non fa più male a questa banda, combatte con lei (-1 = nessuna).
+signal band_helped(band: int)
 
 @export var config: ZonesConfig
 
@@ -188,10 +190,10 @@ var _ranks_fight: bool = false
 var _rivals: Array[March] = []
 var _war_at: Vector2 = Vector2.ZERO
 var _war: bool = false
-var _war_share: float = 0.0
+var _war_shares: Vector2 = Vector2.ZERO
+var _fallen: Vector2i = Vector2i.ZERO
 var _war_time: float = 0.0
 var _beat_left: float = 0.0
-var _beaten: int = 0
 
 
 func _ready() -> void:
@@ -355,8 +357,8 @@ func on_band_lost(band: int, amount: int) -> void:
 		if march.kind == Kind.GUARD:
 			guards_changed.emit(march.place, maxi(march.size, 0))
 		if march.kind == Kind.WARRIORS:
-			_beaten += amount
-			warriors_beaten.emit(_beaten)
+			_fallen[_rivals.find(march)] += amount
+			warriors_beaten.emit(_fallen)
 			_tell_warriors()
 		if not march.kind in [Kind.PATROL, Kind.RANKS, Kind.LEAVERS, Kind.WARRIORS]:
 			return
@@ -1350,9 +1352,9 @@ func on_war_called(rivals: Vector2i, at: Vector2, seconds: float) -> void:
 	_rivals = []
 	_war_at = at
 	_war = false
-	_war_share = 0.0
+	_war_shares = Vector2.ZERO
 	_war_time = 0.0
-	_beaten = 0
+	_fallen = Vector2i.ZERO
 	for k: int in [rivals.x, rivals.y]:
 		var home: Vector2 = config.strongholds[k].center
 		var march: March = _new_march(Kind.WARRIORS, k, home)
@@ -1369,13 +1371,21 @@ func on_war_called(rivals: Vector2i, at: Vector2, seconds: float) -> void:
 	_tell_warriors()
 
 
-## Si combattono da tanto (0-1): i numeri scendono insieme, un colpo alla volta.
-func on_war_worn(share: float) -> void:
+## Si combattono da tanto (0-1, per parte): i numeri scendono un colpo alla volta.
+func on_war_worn(shares: Vector2) -> void:
 	if not _war:
 		_war = true
 		_war_time = 0.0
 		_beat_left = 0.0
-	_war_share = share
+	_war_shares = shares
+
+
+## Il domatore ha scelto chi perde (0 o 1): quelli si difendono da chi gli va vicino e i mostri li
+## mirano, gli altri combattono con lui.
+func on_war_picked(side: int) -> void:
+	band_settled.emit(_rivals[side].band)
+	band_ordered.emit(_rivals[side].band, false)
+	band_helped.emit(_rivals[1 - side].band)
 
 
 ## Hanno visto il domatore, o sono allo stremo: smettono, e chi resta se la prende con lui.
@@ -1383,6 +1393,7 @@ func on_war_broken() -> void:
 	if not _war:
 		return
 	_war = false
+	band_helped.emit(-1)
 	_wear_war()
 	for march: March in _rivals:
 		if _marches.has(march) and march.kind == Kind.WARRIORS:
@@ -1428,8 +1439,9 @@ func _run_war(sim_delta: float) -> void:
 
 
 func _wear_war() -> void:
-	for march: March in _rivals:
-		var lost: int = floori(march.whole * (1.0 - config.war_keeps) * _war_share)
+	for n: int in _rivals.size():
+		var march: March = _rivals[n]
+		var lost: int = floori(march.whole * (1.0 - config.war_keeps) * _war_shares[n])
 		var more: int = clampi(lost - march.lost, 0, march.size)
 		march.lost = lost
 		march.size -= more
@@ -1440,7 +1452,8 @@ func _wear_war() -> void:
 
 # Quanti se ne vedono in campo, più si combatte e meno sono.
 func _seen_warriors(march: March) -> int:
-	return mini(march.size, roundi(config.war_field * lerpf(1.0, config.war_thin, _war_share)))
+	var share: float = minf(_war_shares[maxi(_rivals.find(march), 0)], 1.0)
+	return mini(march.size, roundi(config.war_field * lerpf(1.0, config.war_thin, share)))
 
 
 # Vanno al posto, poi si tirano indietro e tornano addosso; dopo, combattono il domatore.

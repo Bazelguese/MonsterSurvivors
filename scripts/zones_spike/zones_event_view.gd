@@ -123,6 +123,8 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	var is_place: bool = show != null and show.event.has_place()
 	if is_place and show.event.kind == ZonesEventData.Kind.WAR and show.phase == ZonesEvents.Phase.RUNNING:
 		is_place = false  # ci sono i due eserciti
+	if is_place and show.event.kind == ZonesEventData.Kind.STORM and show.home == null:
+		is_place = false  # le nuvole sono sul domatore
 	var charging: bool = is_place and show.event.kind == ZonesEventData.Kind.CHARGE
 	var holding: bool = running and show.event.kind == ZonesEventData.Kind.ASSAULT
 	var stealing: bool = is_place and show.event.kind == ZonesEventData.Kind.THIEVES
@@ -131,7 +133,7 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	_pillar_on = is_place and not (charging and running) and not (stealing and not running) and not marching
 	_ring_on = charging or holding
 	_trader_on = is_place and show.event.kind == ZonesEventData.Kind.TRADER
-	_share = show.left / show.total if running and show.event.kind == ZonesEventData.Kind.GUSHER else 1.0
+	_share = minf(show.left / show.total, 1.2) if running and show.event.kind == ZonesEventData.Kind.GUSHER else 1.0
 	if not (is_place or holding) or show.at == _at:
 		return
 	_at = show.at
