@@ -317,6 +317,8 @@ extends Resource
 ## Tutti quelli che possono uscire, e quando comincia ogni atto (secondi di gioco).
 @export var event_kinds: Array[ZonesEventData] = []
 @export var event_times: PackedFloat32Array = PackedFloat32Array([300.0, 600.0, 900.0])
+## Di quanto ogni orario cambia da una partita all'altra, prima o dopo (lo sorteggia ZonesDraw).
+@export var event_sway: float = 60.0
 ## Se si è dentro una roccaforte l'evento aspetta, ma non più di così.
 @export var event_patience: float = 90.0
 ## Quanto lontano dal domatore è il raduno, se si può.
@@ -327,6 +329,8 @@ extends Resource
 @export var hunt_range: Vector2 = Vector2(9.0, 32.0)
 ## Battuto lui: quanta parte dell'esercito resta, e per quanto la roccaforte è senza guardiano.
 @export_range(0.0, 1.0) var hunt_keeps: float = 0.5
+## Quante volte tanto gli fanno, mentre insegue, i colpi dei luoghi e i fulmini.
+@export var hunt_place_harm: float = 3.0
 @export var empty_seconds: float = 60.0
 ## La grande carica: i campi aperti fra cui si sceglie, quanto sono larghi, quanto dentro
 ## il bordo si parte.
@@ -358,6 +362,12 @@ extends Resource
 ## vicino si apre.
 @export var gusher_levels: float = 3.0
 @export var gusher_opens: float = 18.0
+## Quanti ne devono cadere insieme (entro tanti secondi) perché risalga, di quanti livelli, e fin
+## dove può arrivare.
+@export var gusher_together: int = 10
+@export var gusher_together_seconds: float = 1.5
+@export var gusher_rise: float = 0.3
+@export var gusher_most: float = 3.5
 ## I ladri: quanto lontano compaiono, quanto corrono (quando arrivano, quando scappano), e a
 ## quanto dal domatore prendono il cimelio.
 @export var thief_from: float = 38.0
@@ -395,11 +405,20 @@ extends Resource
 @export var colossus_rest: float = 6.0
 @export var colossus_stomp: TechniqueData
 @export var colossus_army: int = 300
+## Quanto fanno i suoi pestoni ai nemici comuni che ha attorno, e quanto volano.
+@export var colossus_crush: float = 40.0
+@export var colossus_crush_lift: float = 1.2
 ## Da quanto vicino la camera si allontana per vederlo intero, e di quante volte.
 @export var colossus_near: float = 24.0
 @export var colossus_camera: float = 1.5
 ## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
 @export var moon_gain: float = 2.0
+## Quanti batterne per ogni premio (cura, All-Out pieno, livelli), quanti secondi si guadagnano ai
+## primi due, quanti livelli dà l'ultimo; e dopo il secondo ogni quanto arriva un élite.
+@export var moon_goals: PackedInt32Array = PackedInt32Array([100, 200, 300])
+@export var moon_more: float = 20.0
+@export var moon_levels: float = 1.0
+@export var moon_elite_every: float = 10.0
 ## La nebbia: da quanto vicino un nemico vede il domatore, a quanto lo perde, a quanto dal
 ## centro esce il guardiano, e quanta parte dell'esercito non si perde se cade lui.
 @export var fog_sight: float = 4.5
@@ -425,11 +444,14 @@ extends Resource
 @export_range(0.0, 1.0) var war_keeps: float = 0.5
 @export_range(0.0, 1.0) var war_life: float = 0.5
 @export var war_least: int = 200
-## Quanti secondi ci sono, dopo, per colpire chi resta; da quanto vicino vedono il domatore, e
-## quanti ne può battere la squadra da lontano prima che se ne accorgano.
+## Quanti secondi ci sono, dopo, per colpire chi resta; da quanto vicino, allora, vedono il
+## domatore. Mentre si combattono: quanti batterne di una parte per scegliere chi perde (di tutte e
+## due, e se la prendono con lui).
 @export var war_after: float = 45.0
 @export var war_notice: float = 17.0
 @export var war_anger: int = 8
+## Aiutata una parte: quanto resta dell'esercito dell'altra.
+@export_range(0.0, 1.0) var war_ruin: float = 0.25
 ## Da quanto vicino la camera si allontana per far vedere la battaglia, e di quante volte.
 @export var war_watch: float = 40.0
 @export var war_camera: float = 2.0
@@ -456,6 +478,9 @@ extends Resource
 ## Ogni quanti secondi cade un fulmine (da, a); ferme su una roccaforte, in quanta parte di quel tempo.
 @export var bolt_every: Vector2 = Vector2(4.0, 8.0)
 @export_range(0.1, 1.0) var bolt_hurry: float = 0.6
+## L'evento: da quanto fuori dal bordo una roccaforte ferma le nuvole, e in quanti secondi ci vanno.
+@export var storm_grab: float = 30.0
+@export var storm_settle: float = 2.0
 ## Quanti cadono proprio sul domatore; gli altri a questa distanza da lui (da, a).
 @export_range(0.0, 1.0) var bolt_on_tamer: float = 0.33
 @export var bolt_near: Vector2 = Vector2(5.0, 14.0)

@@ -571,6 +571,7 @@ gain_scaled ZonesStorm MonsterLevels on_xp_scaled
 gain_scaled ZonesStorm ProgressionSystem on_xp_scaled
 gain_scaled ZonesEvents AllOutSystem on_charge_scaled
 all_out_gifted ZonesEvents DuelGate on_all_out_gifted
+elite_wanted ZonesEvents Horde on_elite_requested
 tilt_changed CameraRig ZonesEventView on_tilt_changed
 turn_changed CameraRig ZonesEventView on_turn_changed
 sound_wanted ZonesEvents Sounds play
@@ -714,6 +715,8 @@ walker_dismissed ZonesEvents Horde on_walker_dismissed
 walker_moved Horde ZonesEvents on_walker_moved
 walker_left Horde ZonesEvents on_walker_left
 walker_fell Horde ZonesEvents on_walker_fell
+crushed Horde ZonesEvents on_crushed
+hunter_struck Horde ZonesEvents on_hunter_struck
 choice_granted ZonesEvents PactSystem on_choice_granted
 colossus_wanted ZonesEvents Horde on_colossus_wanted
 host_led ZonesEvents ZonesWar on_host_led
@@ -740,6 +743,8 @@ war_called ZonesEvents ZonesWar on_war_called
 war_called ZonesEvents ZonesGuard on_war_called
 war_worn ZonesEvents ZonesWar on_war_worn
 war_worn ZonesEvents ZonesGuard on_war_worn
+war_picked ZonesEvents ZonesWar on_war_picked
+band_helped ZonesWar Horde on_band_helped
 war_broken ZonesEvents ZonesWar on_war_broken
 war_broken ZonesEvents ZonesGuard on_war_broken
 war_ended ZonesEvents ZonesWar on_war_ended

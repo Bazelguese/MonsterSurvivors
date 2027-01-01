@@ -1,6 +1,6 @@
 # Gli eventi della brughiera: sei nuovi, undici ritoccati
 
-2027-01-01. **Stato: da approvare.** Nel gioco non c'è ancora niente. Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
+2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passo V1 in corso.** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
 
 **[D]** = detto da Davide. **[P]** = proposta di Claude, da correggere o confermare approvando. Tutti i numeri sono segnaposto.
 
@@ -106,7 +106,7 @@ Ogni boss a modo suo. A schermo non c'è mai il suo nome finché non si riesce.
 | **Assalto** | Due gruppi | Davanti avanzano 20 **con gli scudi**: da davanti fanno passare un quarto del danno. Si aggirano, o si rompono spingendoli o buttandoli giù |
 | **Il Colosso** | Pesta e fa male a te e ai mostri | I suoi pestoni schiacciano anche i suoi 100. È l'unico élite che ferisce i nemici |
 | **Luna rossa** | 200 battuti | Tre premi: 100 = squadra curata, 200 = duello con l'All-Out pieno (come oggi), 300 = un livello a tutti. Dura 60 secondi; a 100 e a 200 battuti ne guadagna altri 20. Dopo i 200 arriva un élite ogni 10 secondi, fino alla fine |
-| **Guerra fra corrotti** | Aspetti 60 secondi, poi ne batti 80; se ti avvicini ti attaccano tutti e due | Avvicinarsi non li disturba più, e i tuoi mostri non attaccano da soli. **Usando le mosse su una parte sola** (8 battuti) scegli chi perde: resta con un quarto dell'esercito e il guardiano a metà vita, l'altra parte non perde niente e ti lascia stare. Se ne batti 8 di tutte e due, ti attaccano tutti. Aspettare funziona ancora: dopo il minuto ne batti 80 e si dimezzano tutti e due. Lasciata stare, chi vince prende i superstiti, come oggi |
+| **Guerra fra corrotti** | Aspetti 60 secondi, poi ne batti 80; se ti avvicini ti attaccano tutti e due | Avvicinarsi non li disturba più, e i tuoi mostri non attaccano da soli. **Usando le mosse su una parte sola** (8 battuti) scegli chi perde: resta con un quarto dell'esercito e il guardiano a metà vita. L'altra da lì in poi non perde più niente, combatte con te e i tuoi colpi non le fanno male. Se ne batti 8 di tutte e due, ti attaccano tutti. Aspettare funziona ancora: dopo il minuto ne batti 80 e si dimezzano tutti e due. Lasciata stare, chi vince prende i superstiti, come oggi |
 
 Nebbia, L'ultimo schieramento e La grande carica tengono le loro regole.
 
