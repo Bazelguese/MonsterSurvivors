@@ -565,6 +565,8 @@ func _finish() -> void:
 	_cheer_left = -1.0
 	_dark = 0.0
 	if not _aimed:
+		# Anche se non c'era niente da inquadrare (chi impara è in riserva) la squadra era già in posa.
+		cast_released.emit()
 		filming_changed.emit(false)
 		return
 	_aimed = false

@@ -7723,3 +7723,4 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - L'orda senza questi eventi fa gli stessi conti di prima (8 impronte su 8 uguali al ramo principale).
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
+- Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
