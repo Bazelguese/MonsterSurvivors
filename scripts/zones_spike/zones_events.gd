@@ -769,7 +769,7 @@ func _run(sim_delta: float) -> void:
 		_finish(false)
 	elif _show.left <= 0.0:
 		# La luna: conta il premio per il duello, gli altri sono già arrivati.
-		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and _show.count >= (_show.event.goal if _show.event.kind == ZonesEventData.Kind.MOON else _show.goal))
+		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and (_show.step >= 2 if _show.event.kind == ZonesEventData.Kind.MOON else _show.count >= _show.goal))
 
 
 # La guerra: o si sceglie chi perde battendone un po' di una parte sola, o si aspetta che si
@@ -1036,7 +1036,7 @@ func _end_war(won: bool) -> void:
 		_widen(false)
 		war_broken.emit()
 		war_ended.emit(true, helped, -1)
-		told.emit("%s: un esercito a pezzi" % _name_of(ruined), "Ne restano %d, e il guardiano è ferito. %s non ha perso altro" % [_armies[ruined], _name_of(helped)], WON_COLOR)
+		told.emit("%s: un esercito a pezzi" % _name_of(ruined), "Ne restano %d. Con te ha vinto %s" % [_armies[ruined], config.strongholds[helped].after("")], WON_COLOR)
 		return
 	if won:
 		war_ended.emit(true, -1, -1)

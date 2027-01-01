@@ -14,6 +14,7 @@ const HEIGHT: float = 3.2
 ## Quanto dietro alla linea dello scontro sta la scritta.
 const BEHIND: float = 6.5
 const SIZE: int = 28
+const EDGE: float = 24.0
 const FRIEND: Color = Color(0.55, 1.0, 0.6)
 const FOE: Color = Color(1.0, 0.5, 0.36)
 
@@ -84,8 +85,11 @@ func _draw_signs() -> void:
 			continue
 		var spot: Vector2 = camera.unproject_position(at)
 		var wide: float = Enamel.wide(_texts[side], SIZE)
-		if not _sheet.get_rect().grow(wide * 0.5).has_point(spot):
+		# Da vicino la schiera è mezza fuori dallo schermo: la scritta resta sul bordo, dalla sua parte.
+		var room: Rect2 = _sheet.get_rect()
+		if not room.grow(room.size.y * 0.6).has_point(spot):
 			continue
+		spot = spot.clamp(Vector2(wide * 0.5 + EDGE, SIZE + EDGE), room.end - Vector2(wide * 0.5 + EDGE, SIZE + EDGE))
 		spot = HudPiece.below(taken, spot, wide + 30.0, SIZE, SIZE * 0.5)
 		taken.append(Rect2(spot.x - wide * 0.5 - 15.0, spot.y - SIZE, wide + 30.0, SIZE * 1.5))
 		var color: Color = Color.WHITE if _show.picked < 0 else (FOE if side == _show.picked else FRIEND)

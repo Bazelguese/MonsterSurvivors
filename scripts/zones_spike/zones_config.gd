@@ -415,7 +415,7 @@ extends Resource
 @export var moon_gain: float = 2.0
 ## Quanti batterne per ogni premio (cura, All-Out pieno, livelli), quanti secondi si guadagnano ai
 ## primi due, quanti livelli dà l'ultimo; e dopo il secondo ogni quanto arriva un élite.
-@export var moon_goals: PackedInt32Array = PackedInt32Array([100, 200, 300])
+@export var moon_goals: PackedInt32Array = PackedInt32Array([200, 500, 900])
 @export var moon_more: float = 20.0
 @export var moon_levels: float = 1.0
 @export var moon_elite_every: float = 10.0
