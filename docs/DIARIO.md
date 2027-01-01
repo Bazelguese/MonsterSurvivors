@@ -7719,3 +7719,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Scelte di Claude: nel duello il foro si chiude se la vespa esce, salvo Ago lasciato; Innesto vale una volta per duello; la planaria non paga mai l'ultimo punto di vita.
 - Da guardare: la campana di In over Your Head copre molto campo; nel mezzo di Cough It Up il fuoco copre per un attimo chi viene colpito.
 - Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — L'undicesimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Megattera (Ricciolona, Ondanza, Maremadre), granchio scultore (Sassotto, Carapietra, Falcimonte), ratto canguro (Scattino, Mollacoscia, Saltaduna) e serpente delle correnti (Perlino, Mantobra, Ciclodrago). **I mostri sono 52, le mosse 209.** Pagina nella wiki, "L'undicesimo gruppo".
+- Pezzi nuovi: la marea che sale e scende da sola, il castello di sabbia che fa da muro, i rimbalzi di testa in testa, la perla che passa a chi usa una mossa.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: la perla caduta la riprende il domatore; nel duello marea e castello non toccano l'attacco speciale; un salto del ratto dura mezzo secondo scarso; non va a cercare teste oltre 18 passi dal domatore.
+- Equilibrio misurato, in `docs/DESIGN.md`.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
