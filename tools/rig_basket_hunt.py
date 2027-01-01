@@ -51,6 +51,15 @@ def clips(bones, arms, effects, lids, jaws):
     st.keep("cammina", walk, {**side(1.4), "l": {"poses": [(0, sniff)], "waves": [Wave("sway", 34, 1, 0.0, 0.5)], "hunt": 1, "open": ".0:.1 .3:.1 .42:.6 .5:0 .7:.1 1.0:.1"},
                               "m": {"waves": [Wave("sway", 20, 1, 0.2, 0.35), Wave("curl", 0.12, 1, 0.4, 0.3)], "munch": ".5:1 .65:.4 .8:1 1.0:1"}, "r": {"waves": [Wave("sway", -24, 1, 0.6, 0.35), Wave("curl", 0.14, 1, 0.7, 0.3)], "munch": ".1:1 .25:.4 .4:1 1.0:1"}})
 
+    # Da élite: lei avanza composta e sorride; una testa sta dritta sopra come un cobra e guarda chi ha davanti, le altre due gli vanno incontro basse, una per parte, e schioccano a turno.
+    cobra = ml((126, 132), (118, 88), (82, 62), (40, 74))
+    low = ll((56, 156), (16, 170), (-18, 168), (-52, 176))
+    wide = rl((156, 128), (150, 82), (104, 52), (54, 44))
+    stalk = gait(r, 0.62, (0.0, 0.5, 0.34, 0.8), 0.5, 52, 15, curl=16, y=lambda p: 2.5 * np.cos(TAU * 2 * p), roll=lambda p: 2.0 * np.sin(TAU * p), squash=lambda p: 0.02 * np.cos(TAU * 2 * p), top_giro=lambda p: 2 + 2.6 * np.sin(TAU * p + 0.6))
+    st.keep("incede", stalk, {**side(1.3), "m": {"poses": [(0, cobra)], "waves": [Wave("sway", 12, 1, 0.1, 0.5)], "hunt": 1, "open": ".0:.1 .62:.1"},
+                              "l": {"poses": [(0, low)], "waves": [Wave("sway", 24, 1, 0.0, 0.5)], "hunt": 1, "open": ".0:.1 .1:.1 .22:.8 .3:0 .62:.1"},
+                              "r": {"poses": [(0, wide)], "waves": [Wave("sway", -20, 1, 0.5, 0.5)], "hunt": 1, "open": ".0:.1 .4:.1 .52:.8 .6:0 .62:.1"}})
+
     # Corre: le tre teste tirano tutte avanti, tese, e mordono l'aria a turno.
     chase = {"m": ml((104, 138), (66, 104), (18, 90), (-34, 96)), "l": ll((56, 160), (14, 152), (-30, 156), (-74, 170)), "r": rl((140, 132), (104, 92), (52, 62), (0, 56))}
     run = gait(r, 0.5, (0.0, 0.46, 0.3, 0.75), 0.42, 60, 20, curl=22, y=lambda p: 5 + 5 * np.sin(TAU * (2 * p - 0.12)), dive=lambda p: 5 + 2 * np.sin(TAU * p), squash=lambda p: -0.02 + 0.03 * np.sin(TAU * (2 * p + 0.4)), top_giro=lambda p: 5 + 3 * np.sin(TAU * p))
