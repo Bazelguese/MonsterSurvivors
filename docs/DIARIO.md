@@ -7701,6 +7701,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
 - Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
 
+## 2027-01-01 — "Con chi parti?": scelto lo schedario, bozza filmata
+Davide ha scelto il bozzetto **A**. Rifatto sui 40 mostri di adesso (erano 20): una fila per elemento; Tab accende chi ha più di una statistica invece di rimescolare la fila; la mossa guardata dice cosa fa; la classe ("Come combatti?") è in fondo alla stessa via, nella sartoria, così da lì si apre il guardaroba senza stacchi. Progetto in `docs/superpowers/specs/2027-01-01-con-chi-parti-schedario-design.md`, foto `A2_*` e sorgenti in `docs/bozze/interfaccia/26_scelta_tecnica/`.
+Nel gioco non è cambiato niente. Aperto: il suo ok per costruirla; B (confronto) e C (strada) restano fuori finché non li chiede; il patto con lo strappo aspetta ancora il suo sì.
+
 ## 2026-12-29 — Tre bozzetti per "Con chi parti?", più tecnici (da scegliere)
 Davide, vista la prima schermata com'è oggi: "servirebbe un menù diverso rispetto alla scelta nell'habitat, qualcosa di più tecnico". Tre modi, coi dati veri del gioco e dietro i posti dell'hub, in `docs/bozze/interfaccia/26_scelta_tecnica/`: **A, lo schedario** (bottega con la zampa: i venti mostri insieme, il mostro in mezzo al grafico delle sue dieci statistiche, mosse in tabella); **B, fianco a fianco** (i bagni: due mostri e chi vince in ogni statistica); **C, la strada** (i tre stadi in scala col domatore, e a che livello impara cosa). Consiglio di Claude: A come schermata, B e C aperti da lì.
 Nel gioco non è cambiato niente. Aperto: quale sceglie; dove va la classe; il patto con lo strappo aspetta ancora il suo sì.
