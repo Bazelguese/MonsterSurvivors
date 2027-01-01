@@ -132,7 +132,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.STONES:
 			parts.append("tutti i suoi sassi corrono dove scegli e feriscono chi trovano; sullo stesso nemico dal secondo in poi vale il %d%%. Poi restano lì" % roundi(technique.again_share * 100.0))
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.BEARING:
-			parts.append("scoppiano lui e i figli, ovunque: spine entro %s, chi è ripreso prende il %d%%. Poi tornano" % [_number(technique.hit_radius), roundi(technique.again_share * 100.0)])
+			parts.append("scoppiano lui e i figli: spine entro %s (ripresi: %d%%)" % [_number(technique.hit_radius), roundi(technique.again_share * 100.0)])
 		TechniqueData.Effect.CALL_HOME:
 			parts.append("i figli tornano, ognuno col suo nemico, in un mucchio davanti a lui. Dalla coda prima li lancia. Un élite rallenta")
 		TechniqueData.Effect.STORM:
