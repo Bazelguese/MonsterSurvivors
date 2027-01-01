@@ -18,18 +18,18 @@ from PIL import Image
 import model_core as mc
 import seeker_body as body
 import seeker_bones as bones
+import seeker_checks as checks
 import seeker_parts as parts
-import seeker_rig as rig
 from padrone_shape import corners, fill, geometry, richer, sheet_side
 from sculpt_core import V, bake, islands, light, many, mesh, unwrap
 from seeker_paint import paint
+from seeker_rig import FPS
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "seeker")
 SCULPTURE = ("sculpt_core.py", "padrone_shape.py", "seeker_body.py", "seeker_model.py")
 LOW, HIGH = (-3.3, -.2, -1.7), (3.3, 4.95, 4.3)
 STEP = .0125
 MOST = 8000
-DARK = -.16          # a che profondità nella pancia non si vede più niente: lo stesso di gut_dark in data/config/seeker_model.tres
 # Quanti triangoli chiede ogni scultura, prima di togliere quelli che nessuno vede.
 BUDGET = dict(skin=4650, cloth=1300)
 PX = 140.           # pixel di tessuto per unità
@@ -103,6 +103,26 @@ def sculpted():
         os.replace(kept + ".new", kept)
     with open(kept, "rb") as f:
         return body.sculpt(), pickle.load(f)
+
+
+MADE = ("sculpt_core.py", "padrone_shape.py", "padrone_bones.py", "seeker_body.py", "seeker_parts.py", "seeker_bones.py", "seeker_paint.py", "seeker_model.py")
+
+
+def built(quick=False):
+    """Il modello già fatto, se le sue ricette non sono cambiate: provando un movimento dopo l'altro si aspettano solo quelli."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    recipe = hashlib.sha256(b"".join(open(os.path.join(here, f), "rb").read() for f in MADE) + bytes([quick])).hexdigest()[:16]
+    kept = os.path.join(tempfile.gettempdir(), "seeker_made_%s.pkl" % recipe)
+    if not os.path.exists(kept):
+        m, sheet, _c = build(quick)
+        with open(kept + ".new", "wb") as f:
+            pickle.dump((m, sheet), f)
+        os.replace(kept + ".new", kept)
+    with open(kept, "rb") as f:
+        m, sheet = pickle.load(f)
+    c = body.sculpt()
+    parts.pieces(c)
+    return m, sheet, c
 
 
 def build(quick=False):
@@ -200,69 +220,20 @@ def open_sky(c, p, n):
     return np.clip(1 - out / tot, 0, 1)
 
 
-def check(m, made):
-    """made: {movimento: (pose, quanto manca, quanto si stira)}."""
-    said, bad = [], []
-    tell = lambda ok, text: (said if ok else bad).append(text)
+def check(m):
+    """Il modello fermo; i movimenti li prova seeker_checks.py."""
     by = {}
     for k in m.owner:
         kind = m.kinds[-1 - k] if k < 0 else m.kinds[2 + k]
         by[kind] = by.get(kind, 0) + 1
-    tell(len(m.tris) <= MOST, "%d triangoli (al più %d): %s" % (len(m.tris), MOST, ", ".join("%s %d" % i for i in by.items())))
-    edge = np.concatenate([m.tris[:, [0, 1]], m.tris[:, [1, 2]], m.tris[:, [2, 0]]])
-    was = np.linalg.norm(m.pos[edge[:, 0]] - m.pos[edge[:, 1]], axis=1)
-    foot = (m.amounts * np.isin(m.joints, [m.index(n + q) for n in ("foot", "toes", "toeTips", "toeThumb") for q in "LR"])).sum(1) > .99
-    for name, (poses, missed, stretched) in made.items():
-        tell(missed < .01, "%s: mani e piedi arrivano dove devono (manca %.3f), avambracci al più x%.2f" % (name, missed, stretched))
-        low, under, pulled, worst, slide, first, step, last = 9., set(), 0, "", 0., None, 0., None
-        for pose in poses[::4] + poses[-1:]:
-            p = m.posed(pose)
-            shown = ~dark(m, p, pose)
-            low = min(low, p[shown, 1].min())
-            under |= {m.names[j] for j in m.joints[shown & (p[:, 1] < -.03), 0]}
-            now = np.linalg.norm(p[edge[:, 0]] - p[edge[:, 1]], axis=1)
-            far = (now > was * 3.) & (now - was > .15) & shown[edge].all(1)
-            if far.sum() > pulled:
-                pulled, worst = far.sum(), m.names[m.joints[edge[far][np.argmax((now - was)[far]), 0], 0]]
-            first = p if first is None else first
-            slide = max(slide, np.linalg.norm(p[foot] - first[foot], axis=1).max())
-            last = p
-        for a, b in zip(poses[:-1], poses[1:]):
-            step = max(step, np.linalg.norm(m.posed(a) - m.posed(b), axis=1).max())
-        tell(low > -.03, "%s: il punto più basso è a %.3f dal terreno %s" % (name, low, " ".join(sorted(under))))
-        tell(not pulled, "%s: %d spigoli tirati troppo %s" % (name, pulled, worst))
-        if name == "calm":
-            head = np.isin(m.joints[:, 0], [m.index(n) for n in ("head", "jaw", "hers")]) & (m.amounts[:, 0] > .6)
-            k = m.index("gut")
-            rs, os_ = m.globals_of(pose)
-            near = (((p[head] - os_[k]) @ rs[k]) @ body.GUT_TURN)[:, 2].max()
-            tell(near < DARK, "%s: la testa è tutta nel buio (%.2f, sotto %.2f)" % (name, near, DARK))
-        worst = -9.
-        for bone in [n for n in m.names if n.startswith("tag")]:
-            its = m.joints[:, 0] == m.index(bone)
-            worst = max(worst, p[its][:, 1].mean() - m.globals_of(pose)[1][m.index(bone)][1])
-        tell(worst < -.03, "%s: le medagliette pendono verso terra" % name)
-        tell(slide < .005, "%s: i piedi restano fermi (al più %.3f)" % (name, slide))
-        tell(step < .25, "%s: niente scatti (in un fotogramma al più %.3f)" % (name, step))
-        if rig.CLIPS[name][2]:
-            gap = np.linalg.norm(last - first, axis=1).max()
-            tell(gap < .005, "%s: il giro si chiude (%.3f)" % (name, gap))
-    return said, bad
-
-
-def dark(m, p, pose):
-    """Quali punti di collo, testa e guinzaglio sono già spariti nel buio della pancia (lo stesso conto dello shader)."""
-    rs, os_ = m.globals_of(pose)
-    k = m.index("waist")
-    q = ((p - os_[k]) @ rs[k] + m.rest[k] + CENTER - body.GUT) @ body.GUT_TURN
-    return (m.scrap > .5) & (q[:, 2] < DARK) & (np.hypot(q[:, 0] / body.GUT_SIZE[0], q[:, 1] / body.GUT_SIZE[1]) < 1.9)
+    return [(len(m.tris) <= MOST, "%d triangoli (al più %d): %s" % (len(m.tris), MOST, ", ".join("%s %d" % i for i in by.items())))]
 
 
 def preview(m, sheet, made, folder):
     os.makedirs(folder, exist_ok=True)
-    for name, (poses, _missed, _stretched) in made.items():
-        pose = poses[0]
-        hidden = dark(m, m.posed(pose), pose)
+    for name in ("calm", "out"):
+        pose = made[name][0]
+        hidden = checks.dark(m, m.posed(pose), pose)
         keep = m.tris
         m.tris = keep[~hidden[keep].any(1)]
         views = [(-25, 4, 5.4, 2.4), (25, 4, 5.4, 2.4), (-82, 4, 5.4, 2.4), (160, 10, 5.4, 2.4), (-12, 0, 2.2, 1.9), (0, 0, 1.8, 3.9 if name == "out" else 2.9)]
@@ -276,16 +247,17 @@ def main():
     args.add_argument("--preview")
     args.add_argument("--quick", action="store_true", help="foglio piccolo, solo per provare")
     args.add_argument("--check", action="store_true")
+    args.add_argument("--force", action="store_true", help="scrive anche se un controllo non passa, per guardarlo nel motore")
     args = args.parse_args()
-    m, sheet, c = build(args.quick)
-    solver = rig.Rig(m, c, CENTER)
-    made = {name: rig.make(solver, name) for name in rig.CLIPS}
+    m, sheet, c = built(args.quick)
+    made, said = checks.run(m, c, CENTER, ["calm", "out"] if args.preview else None)
     if args.preview:
         preview(m, sheet, made, args.preview)
         return
-    said, bad = check(m, made)
-    print("\n".join(said + ["  [NO] " + b for b in bad]))
-    if bad:
+    said = check(m) + sorted(said, key=lambda one: one[1])
+    print("\n".join(("" if ok else "  [NO] ") + text for ok, text in said))
+    print("%d controlli, %d sbagliati" % (len(said), sum(not ok for ok, _t in said)))
+    if not all(ok for ok, _t in said) and not args.force:
         sys.exit("Un controllo non passa: non scrivo niente.")
     if not args.check:
         write(m, sheet, made)
@@ -298,7 +270,7 @@ def write(m, sheet, made):
     with open(os.path.join(OUT, "seeker.png"), "wb") as f:
         f.write(data.getvalue())
     path = os.path.join(OUT, "seeker.glb")
-    mc.write_glb(path, m, data.getvalue(), {n: (poses, rig.CLIPS[n][2]) for n, (poses, _m, _s) in made.items()}, rig.FPS, name="Seeker", every=True)
+    mc.write_glb(path, m, data.getvalue(), {n: (poses, checks.CLIPS[n][2]) for n, poses in made.items()}, FPS, name="Seeker", every=True)
     print("scritto %s, impronta %s" % (os.path.relpath(path), hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
 
 

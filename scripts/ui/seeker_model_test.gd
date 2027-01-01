@@ -1,11 +1,13 @@
 extends Node
-## Vetrina del Cercatore (passo R1, docs/superpowers/specs/2026-12-29-boss-cercatore-design.md): il corpo vero con le
-## ossa, prima e dopo metà vita, nella radura del duello con la squadra davanti per la misura.
-## Si guarda e basta: il gioco non lo usa ancora.
+## Vetrina del Cercatore (passi R1 e R2, docs/superpowers/specs/2026-12-29-boss-cercatore-design.md): il corpo vero e tutti i
+## suoi movimenti, prima e dopo metà vita, nella radura del duello con la squadra davanti. Il gioco non lo usa ancora.
+## 1 Tastoni, 2 Acqua nera, 3 Rovista, 4 Dentro, 5 Sei tu? (con Maiusc: l'agguato, prima del colpo); 6 colpito; 7 cade e si
+## rialza; 8 cammina; 9 metà vita; 0 la fine; V (dopo metà vita) torna a cercare e riesce; G chi guarda; R da capo.
 ## C prima o dopo metà vita; Q/E gli giri attorno; W/S più vicino o più lontano; Z/X più in alto o più in basso;
 ## F da vicino (la pancia, o la testa); T tempo lento; H le scritte.
-## Prove: -- --check --quit-at-end (con xvfb-run, per lo shader); -- --shots=<cartella> (--only=prima,dopo);
-## -- --tour il giro automatico (--tour=1/2 un pezzo), da registrare con --write-movie.
+## Prove: -- --check --quit-at-end (con xvfb-run, per lo shader); -- --shots=<cartella> (--only=prima,dopo); -- --strip=<cartella>
+## --only=split,die (--view=distanza,inclinazione,giro,altezza --span=da,a --count=N) un movimento a fotogrammi;
+## -- --tour il giro automatico (--tour=1/8 un pezzo), da registrare con --write-movie.
 
 const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/seeker_model.tscn")
@@ -34,6 +36,14 @@ const SHOTS: Array[Array] = [
 	["dopo_testa", 1, Vector4(6.0, 0.0, -12.0, 9.0), 0.4, "jaw"], ["dopo_profilo", 1, Vector4(8.0, 0.0, -80.0, 9.4), 0.4, "jaw"], ["dopo_pancia", 1, Vector4(7.5, 0.0, -10.0, 4.8), 0.4, "gut"], ["dopo_mano", 1, Vector4(6.5, 8.0, 20.0, 1.0), 0.4, "handL"],
 ]
 
+## I colpi, nell'ordine dei tasti, e come si chiamano.
+const BLOWS: Array[StringName] = [&"grope", &"spew", &"rummage", &"swallow", &"clasp"]
+const BLOW_NAMES: Array[String] = ["Tastoni", "Acqua nera", "Rovista", "Dentro", "Sei tu?"]
+## Dove sta chi prende il colpo, in unità del modello (TARGET e UNDER di tools/seeker_moves.py), e chi è: un mostro o il domatore.
+const TARGETS: Array[Vector3] = [Vector3(0.45, 0.0, 2.9), Vector3(0.0, 0.0, 3.6), Vector3(0.3, 0.0, 2.9), Vector3(0.45, 0.0, 2.9), Vector3(0.0, 0.0, 2.4)]
+const WHO: Array[int] = [0, 1, 1, 0, -1]
+const STRIP: int = 12
+
 var _stage: DuelStage
 var _boss: SeekerModel
 var _view: Vector4 = WIDE[0]
@@ -42,6 +52,11 @@ var _close: bool = false
 var _aside: Vector3 = Vector3.ZERO
 ## Il giro della telecamera per cui lo si vede in faccia.
 var _front: float = 0.0
+## Chi guarda: -1 nessuno, poi i mostri e il domatore.
+var _looking: int = -1
+## Chi sta davanti a lui per prendersi un colpo.
+var _victim: DuelFigure
+var _blow: int = -1
 var _automatic: bool = false
 var _slow: bool = false
 var _help: Label
@@ -72,6 +87,9 @@ func _ready() -> void:
 	_boss.paint(&"moon_direction", _stage.config.moon_direction)
 	_boss.shade(&"shadow_reach", _stage.config.shadow_reach)
 	_boss.shade(&"shadow_color", _stage.config.shadow_color)
+	_boss.landed.connect(_on_landed)
+	_boss.started.connect(_on_started)
+	_boss.turned_out.connect(func(_outside: bool) -> void: _reframe() if not _automatic else null)
 	_clear_ring()
 	# Sopra il filtro dell'atmosfera, se no le scritte escono sfocate.
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -89,6 +107,8 @@ func _ready() -> void:
 			_check_all.call_deferred()
 		elif option.begins_with("--shots="):
 			_take_shots.call_deferred(option.get_slice("=", 1))
+		elif option.begins_with("--strip="):
+			_take_strips.call_deferred(option.get_slice("=", 1))
 		elif option == "--tour" or option.begins_with("--tour="):
 			_tour.call_deferred(option.get_slice("=", 1) if "=" in option else "")
 
@@ -111,6 +131,7 @@ func _process(delta: float) -> void:
 		_view.x = clampf(_view.x * (1.0 + (_held(KEY_S) - _held(KEY_W)) * delta), NEAR, FAR)
 		_view.y = clampf(_view.y + (_held(KEY_Z) - _held(KEY_X)) * 40.0 * delta, -8.0, 70.0)
 		_tell()
+	_carry()
 	_look()
 
 
@@ -132,7 +153,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or _automatic:
 		return
+	var number: int = key.physical_keycode - KEY_1
+	if number >= 0 and number < BLOWS.size():
+		_attack(number, key.shift_pressed)
+		return
 	match key.physical_keycode:
+		KEY_6:
+			_boss.hit()
+		KEY_7:
+			if _boss.is_down():
+				_boss.rise()
+			else:
+				_boss.fall()
+		KEY_8:
+			_boss.walk(0.0 if _boss.current_movement().ends_with("walk") else _boss.walk_speed())
+		KEY_9:
+			if _boss.form == SeekerModel.Form.FOUND:
+				_boss.reset()
+			_boss.split()
+			_reframe()
+		KEY_0:
+			_boss.die()
+			_reframe()
+		KEY_V:
+			if _boss.is_inside():
+				_boss.emerge()
+			else:
+				_boss.seek()
+		KEY_G:
+			_looking = wrapi(_looking + 1, -1, _stage.fighter_count() + 1)
+			_watch(_looking)
+		KEY_R:
+			_boss.reset()
+			_reframe()
 		KEY_C:
 			_boss.set_form(SeekerModel.Form.SEARCHING if _boss.form == SeekerModel.Form.FOUND else SeekerModel.Form.FOUND)
 			_reframe()
@@ -159,7 +212,64 @@ func _over(bone: String) -> Vector3:
 
 
 func _tell() -> void:
-	_help.text = "IL CERCATORE, %s   %d fps   %d triangoli\nC prima / dopo metà vita    F da vicino\nQ / E gli giri attorno    W / S più vicino o lontano    Z / X più in alto o in basso    T tempo lento    H scritte" % [NAMES[_boss.form], Engine.get_frames_per_second(), _triangles()]
+	_help.text = "IL CERCATORE, %s   %s   %d fps   %d triangoli\n1 Tastoni   2 Acqua nera   3 Rovista   4 Dentro   5 Sei tu?   (con Maiusc: l'agguato)\n6 colpito   7 cade / si rialza   8 cammina   9 metà vita   0 la fine   V torna a cercare / riesce   G chi guarda%s   R da capo\nC prima / dopo metà vita    F da vicino    Q / E gli giri attorno    W / S più vicino o lontano    Z / X più in alto o in basso    T tempo lento    H scritte" % [NAMES[_boss.form], _boss.current_movement(), Engine.get_frames_per_second(), _triangles(), "" if _looking < 0 else ": " + str(_looking + 1)]
+
+
+# --- Chi prende i colpi -------------------------------------------------------------------------
+# Comincia un colpo: chi lo prende va a mettersi lì davanti.
+func _attack(which: int, waits: bool = false) -> void:
+	_free_victim()
+	_blow = which
+	_victim = _stage.figure_of(WHO[which])
+	_victim.rush = _boss.to_global(TARGETS[which]) - _victim.home
+	_boss.watch(_victim.home + _victim.rush + Vector3.UP * 1.2, _stage.figure_of(2).home)
+	if waits:
+		_boss.poise(BLOWS[which])
+	else:
+		_boss.strike(BLOWS[which])
+
+
+func _free_victim() -> void:
+	if _victim == null:
+		return
+	_victim.rush = Vector3.ZERO
+	_victim.held_share = 0.0
+	_victim.squeezed = Vector2.ONE
+	_victim.shown = 1.0
+	_victim = null
+	_blow = -1
+
+
+func _on_started(movement: StringName) -> void:
+	if _victim != null and not movement.contains(BLOWS[_blow]):
+		_free_victim()
+		_watch(_looking)
+
+
+func _on_landed(_movement: StringName, _which: int) -> void:
+	if _victim != null and BLOWS[_blow] != &"swallow":
+		_victim.recoil((_victim.home + _victim.rush - _boss.global_position).normalized() * 0.5)
+
+
+func _watch(who: int) -> void:
+	if who < 0:
+		_boss.watch(Vector3.INF)
+		return
+	var figure: DuelFigure = _stage.figure_of(who if who < _stage.fighter_count() else -1)
+	_boss.watch(figure.middle(), _stage.figure_of((who + 1) % _stage.fighter_count()).middle())
+
+
+# Mentre fa Dentro, chi ha preso va dove va la mano, e nella pancia sparisce nel buio.
+func _carry() -> void:
+	if _victim == null or BLOWS[_blow] != &"swallow":
+		return
+	var at: Transform3D = _boss.prey()
+	var high: float = (at.origin.y - _boss.global_position.y) / _boss.config.size
+	var gone: float = _boss.swallowed(at.origin)
+	_victim.held_share = clampf(high / 0.25, 0.0, 1.0)
+	_victim.held = Transform3D(Basis(Vector3.BACK, sin(high * 2.0) * 0.5), at.origin + Vector3.UP * 0.9 * (1.0 - clampf(high / 0.5, 0.0, 1.0)))
+	_victim.squeezed = Vector2.ONE.lerp(Vector2(0.72, 0.72), clampf(high, 0.0, 1.0)) * (1.0 - 0.35 * gone)
+	_victim.shown = 1.0 - gone
 
 
 func _triangles() -> int:
@@ -187,6 +297,52 @@ func _take_shots(folder: String) -> void:
 		await get_tree().process_frame
 		await _draw_once()
 		get_viewport().get_texture().get_image().save_png(folder.path_join(shot[0] + ".png"))
+	get_tree().quit()
+
+
+# Un movimento a fotogrammi: una fila da davanti e una di fianco.
+func _take_strips(folder: String) -> void:
+	_automatic = true
+	_boss.set_process(false)
+	_help.visible = false
+	DirAccess.make_dir_recursive_absolute(folder)
+	var view: PackedFloat64Array = _option("--view=").split_floats(",", false)
+	var span: PackedFloat64Array = _option("--span=").split_floats(",", false)
+	var count: int = int(_option("--count=")) if _option("--count=") != "" else STRIP
+	await get_tree().create_timer(0.5).timeout
+	RenderingServer.render_loop_enabled = false
+	for movement: String in _option("--only=").split(",", false):
+		var after: bool = movement.contains("out") or movement in ["die", "back"]
+		_boss.set_form(SeekerModel.Form.FOUND if after else SeekerModel.Form.SEARCHING)
+		_free_victim()
+		for k: int in BLOWS.size():
+			if movement.ends_with(BLOWS[k]):
+				_attack(k)
+		var base: Vector4 = Vector4(view[0], view[1], view[2], view[3]) if view.size() == 4 else WIDE[int(after)]
+		var rows: int = 1 if view.size() == 4 else 2
+		var sheet: Image = Image.create_empty(ceili(count / (2.0 / rows)) * 480, 540, false, Image.FORMAT_RGB8)
+		var from: float = span[0] if span.size() == 2 else 0.0
+		var to: float = span[1] if span.size() == 2 else _boss.length_of(movement)
+		for k: int in count:
+			_boss.play(movement, lerpf(from, to, k / maxf(count - 1.0, 1.0)))
+			if movement.ends_with("spew"):
+				_boss._water.clear()
+				_boss.play(movement, 0.0)
+				for step: int in roundi(lerpf(from, to, k / maxf(count - 1.0, 1.0)) * 60.0):
+					_boss.advance(1.0 / 60.0)
+			_carry()
+			for row: int in rows:
+				_view = base + Vector4(1.0 if view.is_empty() else 0.0, 0.0, 74.0 * row, 0.0)
+				_look()
+				await get_tree().process_frame
+				_look()
+				await _draw_once()
+				var shot: Image = get_viewport().get_texture().get_image()
+				shot.resize(480, 270, Image.INTERPOLATE_LANCZOS)
+				shot.convert(Image.FORMAT_RGB8)
+				var cell: Vector2i = Vector2i(k, row) if rows == 2 else Vector2i(k % ceili(count / 2.0), k / ceili(count / 2.0))
+				sheet.blit_rect(shot, Rect2i(0, 0, 480, 270), Vector2i(cell.x * 480, cell.y * 270))
+		sheet.save_jpg(folder.path_join(movement + ".jpg"), 0.9)
 	get_tree().quit()
 
 

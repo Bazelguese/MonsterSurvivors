@@ -217,14 +217,18 @@ def mouth(c):
     Z = M @ A.T @ rot(0, np.degrees(np.arctan2(A[0, 2], A[2, 2])), 0) @ rot(0, 6, 0)
     k, r, n = q((0, -.176, .235)), .215 * size, 14
     ring = np.array([k + Z @ V(np.sin(a) * r, -r + np.cos(a) * r, .03 - .03 * np.cos(a)) for a in np.linspace(0, 2 * np.pi, n + 1)[:-1]])
-    o = np.repeat(ring, 4, 0)
-    v, f, _ = cord(ring, [.030 * size] * n, 4, flat=(Z @ V(0, 0, 1), 1.), closed=True)
+    # due metà che si aprono dove lo tiene fra i denti, incernierate in basso, dove sta la medaglietta
+    open_ = np.vstack([ring, ring[:1]])
+    o = np.repeat(open_, 4, 0)
+    v, f, _ = cord(open_, [.030 * size] * (n + 1), 4, flat=(Z @ V(0, 0, 1), 1.))
+    half = np.repeat(np.clip(np.arange(n + 1) - n / 2 + .5, 0, 1), 4)
     way = o - (k + Z @ V(0, -r, .015))
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     face = Z @ V(0, 0, 1)
     v = o + face * ((v - o) @ face)[:, None] + way * np.clip(((v - o) * way).sum(1), -.014, .014)[:, None]
-    out.append(Piece("hers", v, f, "hers", 1))
+    out.append(Piece("hers", v, f, [("hersL", 1 - half), ("hersR", half)], 1))
     c.hers = k, Z, r
+    c.hinge = ring[n // 2]
     low = ring[n // 2]
     v, f, _ = cord([low + Z @ V(np.sin(a) * .046, -.038 + np.cos(a) * .046, 0) for a in np.linspace(0, 2 * np.pi, 7)[:-1]], [.019] * 6, 3, closed=True)
     out.append(Piece("brass", v, f, "hers", 1))
@@ -234,7 +238,7 @@ def mouth(c):
     x, y, z = V(.012, .036, .050) * size
     v = np.array([b + turned @ V(x * a, y * e, z * g) for a in (-1, 1) for e, g in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     f = np.array([t for i in range(4) for m in [(i + 1) % 4] for t in ((i, m, 4 + m), (i, 4 + m, 4 + i))] + [(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7)])
-    out.append(Piece("brass", v, outward(v, f), "hers", 1))
+    out.append(Piece("brass", v, outward(v, f), "hersL", 1))
     return out
 
 

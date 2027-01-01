@@ -152,6 +152,9 @@ def coat(b, k):
     b.set(k & (mud > .30 + .65 * b.dot), "earth", .40 + .2 * b.cv - .3 * (1 - b.ao))
 
 
+EYE_STEP = 5        # nel tessuto l'alfa di un occhio dice il suo turno
+
+
 def paint(c, baked, kinds, pieces, which):
     """kinds: la materia di ogni pixel; pieces e which: i pezzi fatti a mano, e di quale è ogni pixel (-1 = della scultura)."""
     b = Brush(baked)
@@ -161,6 +164,7 @@ def paint(c, baked, kinds, pieces, which):
     b.set(kinds == "rag", "rag", v - .04 + .16 * fbs(p, 14., 1.5, 14., 2.))
     coat(b, kinds == "coat")
     light = .22 * np.clip(b.n[:, 1], -1, 1)
+    order = 0           # gli occhi si spengono in quest'ordine: prima quelli dentro, i suoi per ultimi (EYE_STEP, nello shader)
     for i, one in enumerate(pieces):
         k = which == i
         if not k.any():
@@ -188,5 +192,6 @@ def paint(c, baked, kinds, pieces, which):
         elif one.kind == "eye":
             at, r = one.tag
             b.out[k, :3] = np.where((np.linalg.norm(q - at, axis=1) / r > .92)[:, None], (190, 22, 14), (255, 58, 30))
-            b.out[k, 3] = 0
+            b.out[k, 3] = order * EYE_STEP
+            order += 1
     return b.out

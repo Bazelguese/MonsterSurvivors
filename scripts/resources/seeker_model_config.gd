@@ -29,3 +29,44 @@ extends Resource
 @export_group("Movimenti")
 ## In quanto passa da un movimento all'altro.
 @export var blend_seconds: float = 0.2
+## Passaggi che vogliono un tempo loro.
+@export var blends: Dictionary[StringName, float] = {}
+## Per quanto, dopo un colpo, non sobbalza di nuovo.
+@export var hit_rest_seconds: float = 0.35
+## Quanta strada fa un giro del passo, in unità del modello (WALK_WAY di tools/seeker_moves.py).
+@export var walk_way: float = 1.0
+## Quando tocca terra cadendo, prima e dopo metà vita (FALL_AT e OUT_FALL_AT del forno).
+@export var fall_at: Vector2 = Vector2.ONE
+## Quando arriva ogni colpo (BLOWS del forno), e quando la pancia rigetta.
+@export var strike_at: Dictionary[StringName, PackedFloat32Array] = {}
+@export var water_at: Dictionary[StringName, PackedFloat32Array] = {}
+
+@export_group("Chi guarda")
+## Durante quali movimenti si volta verso chi guarda (gli agguati sempre).
+@export var watches: Array[StringName] = []
+## In quanto si volta, e al più di quanti gradi: gli occhi dentro, e la testa.
+@export var watch_seconds: float = 0.5
+@export var watch_beasts: float = 30.0
+@export var watch_head: float = 40.0
+
+@export_group("Luci")
+## La parte che sta per colpire si accende: da quando a quando, in ogni colpo; quanto, e quanto è larga.
+@export var menace: Dictionary[StringName, Vector2] = {}
+@export var menace_most: float = 1.0
+@export var menace_reach: float = 2.0
+## A metà vita: quando ti vede, e quanto divampano gli occhi.
+@export var sees_at: float = 5.75
+@export var sees_glow: float = 1.5
+## Quanti occhi ha in tutto, e nella fine quando si spengono: da, a quelli dentro; poi i suoi.
+@export var eyes: int = 22
+@export var eyes_off: Vector3 = Vector3(7.2, 9.0, 9.6)
+
+@export_group("L'acqua nera")
+@export var water_color: Color = Color(0.05, 0.06, 0.10)
+@export var ring_colors: Array[Color] = []
+## Quante gocce e quanti collari per getto, quanto volano, fin dove (se non guarda nessuno), e in quanto si asciuga la chiazza.
+@export var water_drops: int = 46
+@export var water_rings: int = 4
+@export var water_seconds: float = 0.5
+@export var water_far: float = 3.2
+@export var water_dries: float = 2.6

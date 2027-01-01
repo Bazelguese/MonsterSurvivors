@@ -19,6 +19,8 @@ uniform float rim_from = 0.35;
 // Quanto brillano gli occhi (alfa 0 nel tessuto), e quante volte di più adesso.
 uniform vec3 eye_boost = vec3(1.0);
 uniform float eye_glow = 1.0;
+// Quanti occhi sono già spenti: nel tessuto l'alfa di ognuno è il suo turno, a passi di 5 (EYE_STEP di tools/seeker_paint.py).
+uniform float eyes_out = 0.0;
 // La parte che minaccia (mano o muso, nel mondo) e quella che si sta caricando in gola: w = quanto si accendono.
 uniform vec4 menace_a = vec4(0.0);
 uniform vec4 menace_b = vec4(0.0);
@@ -73,6 +75,7 @@ void fragment() {
 	vec3 rim = rim_color * rim_strength * clamp(dot(n, moon) * 1.4, 0.0, 1.0) * edge * (0.06 + paint.rgb * 1.2);
 	// Accendendosi cresce solo il rosso: tutti e tre i colori insieme li farebbero diventare gialli.
 	vec3 eye = paint.rgb * eye_boost * vec3(eye_glow, 0.55, 0.55);
+	eye = floor(paint.a * 255.0 / 5.0 + 0.5) < eyes_out ? paint.rgb * vec3(0.10, 0.12, 0.16) : eye;
 	float menace = max(menaced(menace_a, VIEW_MATRIX, VERTEX), menaced(menace_b, VIEW_MATRIX, VERTEX));
 	rim += menace_color * menace * (0.10 + paint.rgb * 2.6) * (0.35 + 0.65 * smoothstep(0.2, 0.85, lit) + 0.7 * edge);
 	vec3 burst = glow * (0.25 + paint.rgb * 2.0) * (0.3 + 0.7 * edge);

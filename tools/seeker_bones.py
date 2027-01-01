@@ -35,6 +35,9 @@ def skeleton(c):
     bone("head", "neck%d" % body.JOINTS, body.NECK_FROM + body.NECK_WAY * body.NECK_LONG)
     bone("jaw", "head", c.jaw[0])
     bone("hers", "head", c.hers[0])
+    for side in "LR":                       # le due metà del collare, che si aprono
+        bone("hers" + side, "hers", c.hinge)
+    bone("prey", "root", (0, 0, 0))         # senza pelle: dove sta chi ha preso
     for p, _r, _M, side in [(*c.sight[0], "L"), (*c.sight[1], "R")]:
         bone("eye" + side, "head", p)       # non muove pelle: dice dove sono i suoi occhi
     bone("gut", "waist", body.GUT)          # nemmeno questo: dice dov'è la pancia, per il buio
@@ -120,6 +123,11 @@ def skin(form, c, at, bones):
         chain[:, bones.index("neck%d" % (k + 1))] = np.clip(1 - np.abs(here - k), 0, 1)
     share = step(l, .0, .30) * (off < .32) * (l < body.NECK_LONG + .05)
     s.w = s.w * (1 - share)[:, None] + chain * share[:, None]
+    # dove esce dalle spalle la pelle passa piano dall'uno alle altre: se no, alzandosi, si tira in un foglio
+    before = s.w.copy()
+    s.smooth(4)
+    root = step(-np.abs(l - .12), -.62, -.34) * step(-off, -.66, -.42)
+    s.w = before * (1 - root)[:, None] + s.w * root[:, None]
     for q, _s in SIDES:
         knees(s, at, q)
         palm_skin(s, c, at, q)
@@ -189,6 +197,7 @@ def cloth(form, c, at, bones):
     s.near(seg, 5.)
     sleeve = np.min([away(p, at["arm" + q], at["fore" + q]) for q in "LR"], 0)
     hang = step(-p[:, 1], -CAPE_TOP - .25, -CAPE_TOP + .15) * step(sleeve, .24, .34)
+    hang *= 1 - np.maximum(step(-p[:, 1], -1.35, -1.15) * step(p[:, 2], -.75, -.50) * step(-np.abs(p[:, 0]), -.50, -.34), step(-p[:, 1], -.90, -.75) * step(p[:, 2], -.98, -.86) * step(-np.abs(p[:, 0]), -.56, -.48))       # il cavallo dei calzoni non è cappotto
     a = np.arctan2(p[:, 0], -(p[:, 2] + .72))
     to = np.stack([np.clip(1 - np.abs(np.clip(a, -np.pi / 2, np.pi / 2) - cape_at(k)) / (np.pi / (CAPES - 1)), 0, 1) for k in range(CAPES)], 1)
     to /= to.sum(1, keepdims=True)
