@@ -65,7 +65,7 @@ extends Resource
 @export var water_color: Color = Color(0.05, 0.06, 0.10)
 @export var ring_colors: Array[Color] = []
 ## Quante gocce e quanti collari per getto, quanto volano, fin dove (se non guarda nessuno), e in quanto si asciuga la chiazza.
-@export var water_drops: int = 46
+@export var water_drops: int = 68
 @export var water_rings: int = 4
 @export var water_seconds: float = 0.5
 @export var water_far: float = 3.2

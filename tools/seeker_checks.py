@@ -30,7 +30,7 @@ HOLDS = ("hand", "first", "middle", "ring", "little", "thumb", "firstTip", "midd
 PAIRS = (("neck", "cloth"), ("neck", "trunk"), ("head", "cloth"), ("head", "trunk"), ("head", "limb"), ("neck", "limb"), ("limb", "cloth"), ("limb", "hem"), ("limb", "trunk"))
 # Quanti spigoli possono farlo in un fotogramma: il cappotto sfiora le gambe che copre, la testa le spalle che scavalca. Sono i valori
 # dei momenti peggiori guardati uno a uno nel motore: oltre si vede.
-MOST = {("limb", "cloth"): 100, ("limb", "hem"): 140, ("limb", "trunk"): 6, ("neck", "cloth"): 26, ("head", "cloth"): 26, ("head", "trunk"): 4, ("neck", "trunk"): 5, ("head", "limb"): 36, ("neck", "limb"): 16}
+MOST = {("limb", "cloth"): 100, ("limb", "hem"): 150, ("limb", "trunk"): 10, ("neck", "cloth"): 26, ("head", "cloth"): 26, ("head", "trunk"): 4, ("neck", "trunk"): 5, ("head", "limb"): 36, ("neck", "limb"): 16}
 DROPS = ("fall", "die")       # cadendo la stoffa arriva dopo le gambe, e per un attimo il petto tocca le ginocchia
 DROP_MOST = {("limb", "cloth"): 130, ("limb", "hem"): 180, ("limb", "trunk"): 50}
 

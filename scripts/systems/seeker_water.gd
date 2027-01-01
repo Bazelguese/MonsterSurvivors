@@ -4,8 +4,10 @@ extends Node3D
 ## mezzo, e dove cadono una chiazza che si allarga e si asciuga. Pezzi low-poly, mai disegni. La muove
 ## SeekerModel, col suo tempo; misure del modello. Numeri: data/config/seeker_model.tres, "L'acqua nera".
 
-const SHADER: Shader = preload("res://shaders/duel_rubble.gdshader")
-const DROPS: int = 110
+const SHADER: Shader = preload("res://shaders/seeker_water.gdshader")
+## I collari che escono con l'acqua sono di cuoio, non bagnati: le schegge del duello.
+const RING_SHADER: Shader = preload("res://shaders/duel_rubble.gdshader")
+const DROPS: int = 140
 const RINGS: int = 10
 const SPOTS: int = 40
 const GRAVITY: float = 7.0
@@ -66,7 +68,7 @@ func _make(mesh: Mesh, count: int) -> Array[Bit]:
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.custom_aabb = AABB(Vector3(-8.0, -1.0, -8.0), Vector3(16.0, 10.0, 16.0))
 	var paint: ShaderMaterial = ShaderMaterial.new()
-	paint.shader = SHADER
+	paint.shader = RING_SHADER if mesh is TorusMesh else SHADER
 	view.material_override = paint
 	add_child(view)
 	_meshes.append(many)
@@ -79,7 +81,7 @@ func _make(mesh: Mesh, count: int) -> Array[Bit]:
 
 ## Un getto da from a goal (a terra).
 func burst(from: Vector3, goal: Vector3) -> void:
-	_throw(_drops, config.water_drops, from, goal, Vector2(0.07, 0.20), 0.34)
+	_throw(_drops, config.water_drops, from, goal, Vector2(0.09, 0.26), 0.34)
 	_throw(_rings, config.water_rings, from, goal, Vector2(0.55, 0.8), 0.22)
 	visible = true
 

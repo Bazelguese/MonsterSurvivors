@@ -7,7 +7,7 @@ extends Node
 ## F da vicino (la pancia, o la testa); T tempo lento; H le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per lo shader); -- --shots=<cartella> (--only=prima,dopo); -- --strip=<cartella>
 ## --only=split,die (--view=distanza,inclinazione,giro,altezza --span=da,a --count=N) un movimento a fotogrammi;
-## -- --tour il giro automatico (--tour=1/8 un pezzo), da registrare con --write-movie.
+## -- --tour il giro automatico (--tour=1/9 un pezzo), da registrare con --write-movie.
 
 const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/seeker_model.tscn")
@@ -43,6 +43,11 @@ const BLOW_NAMES: Array[String] = ["Tastoni", "Acqua nera", "Rovista", "Dentro",
 const TARGETS: Array[Vector3] = [Vector3(0.45, 0.0, 2.9), Vector3(0.0, 0.0, 3.6), Vector3(0.3, 0.0, 2.9), Vector3(0.45, 0.0, 2.9), Vector3(0.0, 0.0, 2.4)]
 const WHO: Array[int] = [0, 1, 1, 0, -1]
 const STRIP: int = 12
+## Le ossa che si seguono cercando uno scatto.
+const PLACES: Array[String] = ["handL", "handR", "footL", "footR", "head", "neck7", "chest", "shinL", "shinR", "foreL", "foreR", "hem3"]
+## Da dove si guardano i colpi: di tre quarti, con chi li prende nello schermo.
+const SIDE: Vector4 = Vector4(25.0, 8.0, -44.0, 4.0)
+const SIDE_FOUND: Vector4 = Vector4(29.0, 7.0, -42.0, 5.8)
 
 var _stage: DuelStage
 var _boss: SeekerModel
@@ -360,46 +365,162 @@ func _option(start: String) -> String:
 	return ""
 
 
-# Il giro da filmare: prima di metà vita, e dopo.
+# Il giro da filmare, a pezzi: ogni momento con la sua scritta.
 func _tour(part: String) -> void:
 	_automatic = true
-	_help.add_theme_font_size_override(&"font_size", 38)
-	if part in ["", "1/2"]:
-		_begin(SeekerModel.Form.SEARCHING, Vector4(22.0, 1.0, -60.0, 4.6), "PRIMA DI METÀ VITA")
-		await _fly(Vector4(20.0, 1.0, -14.0, 4.6), 4.0)
-		await _fly(Vector4(8.0, 0.0, -18.0, 5.3), 3.0, "gut")
-		await _fly(Vector4(7.0, 0.0, 18.0, 5.3), 3.0, "gut")
-		await _fly(Vector4(9.0, -3.0, 26.0, 7.6), 3.0, "neck5")
-		await _fly(Vector4(20.0, 4.0, 170.0, 4.8), 4.5)
-	if part in ["", "2/2"]:
-		_begin(SeekerModel.Form.FOUND, Vector4(24.0, 1.0, 52.0, 5.8), "DOPO METÀ VITA")
-		await _fly(Vector4(22.0, 1.0, -14.0, 5.8), 4.0)
-		await _fly(Vector4(7.0, 0.0, -16.0, 9.0), 3.0, "jaw")
-		await _fly(Vector4(6.5, 0.0, -44.0, 9.0), 3.0, "jaw")
-		await _fly(Vector4(8.0, 0.0, -10.0, 5.0), 3.0, "gut")
-		await _fly(Vector4(23.0, 4.0, 176.0, 5.8), 4.5)
+	_help.add_theme_font_size_override(&"font_size", 36)
+	_help.add_theme_constant_override(&"line_spacing", -2)
+	var acts: Array[Callable] = [_tour_waits, _tour_gropes, _tour_digs, _tour_clasps, _tour_split, _tour_found, _tour_found_blows, _tour_falls, _tour_ends]
+	for k: int in acts.size():
+		if part == "" or int(part.get_slice("/", 0)) == k + 1:
+			await acts[k].call()
 	get_tree().quit()
 
 
-func _begin(form: SeekerModel.Form, view: Vector4, what: String) -> void:
+func _tour_waits() -> void:
+	_begin(SeekerModel.Form.SEARCHING, Vector4(24.0, 2.0, -46.0, 4.6))
+	_say("ASPETTA", "Cerca qualcosa nella sua pancia. Ogni tanto si ferma e ascolta.")
+	await _fly(Vector4(20.0, 1.0, -14.0, 4.6), 3.2)
+	await _fly(Vector4(9.0, 0.0, -16.0, 5.3), 3.0, "gut")
+	await _fly(Vector4(7.6, 0.0, 6.0, 5.4), 3.4, "gut")
+	_say("GUARDA", "Gli occhi dentro si voltano verso di te. Il corpo no.")
+	_watch(0)
+	await _fly(Vector4(6.4, 0.0, 2.0, 5.3), 1.6, "gut")
+	_watch(2)
+	await _fly(Vector4(6.4, 0.0, -2.0, 5.3), 1.6, "gut")
+	_watch(-1)
+	_say("CAMMINA", "")
+	_boss.walk(_boss.walk_speed())
+	await _fly(Vector4(20.0, 3.0, -50.0, 4.4), 1.6)
+	await _fly(Vector4(20.0, 3.0, -40.0, 4.4), 3.8)
+
+
+func _tour_gropes() -> void:
+	_begin(SeekerModel.Form.SEARCHING, SIDE)
+	await _blow_shown(0, "Non ti vede: tasta per terra, ti trova, schiaccia.", SIDE)
+	await _blow_shown(1, "Si apre la pancia con le mani, e quello che ha dentro esce.", Vector4(21.0, 6.0, -34.0, 3.8))
+
+
+func _tour_digs() -> void:
+	_begin(SeekerModel.Form.SEARCHING, SIDE)
+	await _blow_shown(2, "Il braccio passa su tutta la squadra, rasoterra.", Vector4(25.0, 9.0, -14.0, 3.6))
+	await _blow_shown(3, "Ti afferra e ti mette nella pancia. Poi ti sputa: non sei lei.", SIDE)
+
+
+func _tour_clasps() -> void:
+	_begin(SeekerModel.Form.SEARCHING, SIDE)
+	await _blow_shown(4, "L'attacco speciale: le costole si aprono e si chiudono su di te.", Vector4(24.0, 7.0, -62.0, 3.8))
+	_say("COLPITO", "Le mani corrono a chiudere la pancia.")
+	_boss.hit()
+	await _until_still(Vector4(20.0, 3.0, -20.0, 4.4))
+
+
+func _tour_split() -> void:
+	_begin(SeekerModel.Form.SEARCHING, Vector4(20.0, 1.0, -14.0, 4.6))
+	_say("METÀ VITA", "L'ha trovato.")
+	await _fly(Vector4(17.0, 0.0, -16.0, 4.8), 1.0)
+	_boss.split()
+	await _fly(Vector4(13.0, -2.0, -22.0, 5.4), 2.6)
+	await _fly(Vector4(20.0, -2.0, -30.0, 7.0), 1.7)
+	await _fly(Vector4(20.0, 0.0, -16.0, 7.4), 1.0)
+	await _fly(Vector4(9.0, 0.0, -12.0, 9.2), 1.4, "jaw")
+	await _fly(Vector4(6.6, 0.0, -6.0, 9.2), 1.8, "jaw")
+
+
+func _tour_found() -> void:
+	_begin(SeekerModel.Form.FOUND, Vector4(8.0, 0.0, -20.0, 9.2))
+	_aside = _over("jaw")
+	_say("DOPO METÀ VITA", "Adesso ci vede. Tra i denti tiene il collare di lei.")
+	_watch(0)
+	await _fly(Vector4(7.0, 0.0, -2.0, 9.2), 3.0, "jaw")
+	_watch(2)
+	await _fly(Vector4(24.0, 1.0, -14.0, 6.2), 3.0)
+	_watch(-1)
+	_say("CAMMINA", "")
+	_boss.walk(_boss.walk_speed())
+	await _fly(Vector4(23.0, 3.0, -48.0, 5.6), 3.8)
+	await _blow_shown(0, "Niente più tentativi: dritto su di te.", SIDE_FOUND)
+	await _blow_shown(1, "Tiene su la testa, e si svuota.", Vector4(30.0, 5.0, -36.0, 6.4))
+
+
+func _tour_found_blows() -> void:
+	_begin(SeekerModel.Form.FOUND, SIDE_FOUND)
+	await _blow_shown(2, "La testa va dietro alla mano.", Vector4(27.0, 9.0, -14.0, 4.4))
+	await _blow_shown(3, "Prima scende a guardarti da vicino.", SIDE_FOUND)
+	await _blow_shown(4, "Ti guarda. Poi si chiude.", Vector4(28.0, 7.0, -58.0, 4.8))
+
+
+func _tour_falls() -> void:
+	_begin(SeekerModel.Form.SEARCHING, Vector4(20.0, 4.0, -40.0, 3.8))
+	_say("A TERRA", "")
+	_boss.fall()
+	await _fly(Vector4(18.0, 4.0, -24.0, 3.4), 2.8)
+	_boss.rise()
+	await _until_still(Vector4(20.0, 3.0, -20.0, 4.2))
+	_begin(SeekerModel.Form.FOUND, Vector4(23.0, 5.0, -36.0, 4.6))
+	_say("A TERRA, dopo metà vita", "Il collare gli cade. Una mano lo cerca.")
+	_boss.fall()
+	await _fly(Vector4(19.0, 10.0, -18.0, 2.6), 2.0)
+	await _fly(Vector4(13.0, 15.0, -6.0, 1.2), 4.0, "hers")
+	_say("SI RIALZA", "Solo dopo averlo ritrovato.")
+	_boss.rise()
+	await _until_still(Vector4(23.0, 2.0, -14.0, 5.6))
+	_say("TORNA A CERCARE", "Ogni tanto rimette la testa nella pancia, e per un giro non ci vede.")
+	_boss.seek()
+	await _until_still(Vector4(21.0, 2.0, -24.0, 5.2))
+	await _fly(Vector4(20.0, 2.0, -20.0, 5.0), 1.0)
+	_boss.emerge()
+	await _until_still(Vector4(23.0, 2.0, -14.0, 5.8))
+
+
+func _tour_ends() -> void:
+	_begin(SeekerModel.Form.FOUND, Vector4(24.0, 2.0, -22.0, 5.6))
+	_say("LA FINE", "")
+	await _fly(Vector4(23.0, 2.0, -20.0, 5.4), 0.6)
+	_boss.die()
+	await _fly(Vector4(15.0, 1.0, -16.0, 6.4), 3.2)
+	await _fly(Vector4(11.5, 0.0, -14.0, 8.2), 1.6, "head")
+	await _fly(Vector4(12.0, 0.0, -18.0, 8.0), 1.0, "head")
+	await _fly(Vector4(15.5, 0.0, -12.0, 6.6), 2.0)
+	await _fly(Vector4(22.0, 3.0, -16.0, 5.4), 5.6)
+
+
+# Dice un colpo, lo fa e aspetta che sia tornato fermo.
+func _blow_shown(which: int, what: String, view: Vector4) -> void:
+	_say(BLOW_NAMES[which].to_upper(), what)
+	_attack(which)
+	await _until_still(view)
+
+
+# Porta la telecamera lì e aspetta che il movimento sia finito.
+func _until_still(view: Vector4) -> void:
+	await _fly(view, 0.9)
+	while not SeekerModel.loops(_boss.current_movement()):
+		await get_tree().process_frame
+	await _fly(view, 0.5)
+
+
+func _say(title: String, what: String) -> void:
+	_help.text = title + "\n" + what
+
+
+func _begin(form: SeekerModel.Form, view: Vector4) -> void:
 	_boss.set_form(form)
 	_aside = Vector3.ZERO
 	_view = view
-	_help.text = what
 	_look()
 
 
 func _fly(goal: Vector4, seconds: float, over: String = "") -> void:
 	var from: Vector4 = _view
 	var side: Vector3 = _aside
-	var to: Vector3 = _over(over)
 	var gone: float = 0.0
 	while gone < seconds:
 		await get_tree().process_frame
 		gone += get_process_delta_time()
 		var share: float = smoothstep(0.0, 1.0, gone / seconds)
 		_view = from.lerp(goal, share)
-		_aside = side.lerp(to, share)
+		_aside = side.lerp(_over(over), share)
 
 
 # --- Controlli ----------------------------------------------------------------------------------
@@ -418,6 +539,11 @@ func _check_all() -> void:
 		_boss.set_form(form)
 		_check_idle(NAMES[form])
 	_check_dark()
+	_check_movements()
+	_check_halves()
+	_check_falls()
+	_check_watch()
+	_check_end()
 	if DisplayServer.get_name() != "headless":
 		await _check_eyes()
 	OS.remove_logger(_errors)
@@ -473,6 +599,189 @@ func _check_dark() -> void:
 			_expect(deepest < _boss.config.gut_dark.y, "prima di metà vita la testa è tutta nel buio (%.2f)" % deepest)
 		else:
 			_expect(nearest > _boss.config.gut_dark.x, "dopo, la testa è tutta fuori (%.2f)" % nearest)
+
+
+# Ogni colpo, prima e dopo: arriva quando deve e dove deve, non fa scatti, torna fermo.
+func _check_movements() -> void:
+	for form: SeekerModel.Form in [SeekerModel.Form.SEARCHING, SeekerModel.Form.FOUND]:
+		for k: int in BLOWS.size():
+			_boss.set_form(form)
+			var who: String = "%s, %s" % [BLOW_NAMES[k], NAMES[form]]
+			var seen: Array[float] = []
+			var clock: Array[float] = [0.0]
+			var near: Array[float] = [INF]
+			var target: Vector3 = _boss.to_global(TARGETS[k])
+			var note: Callable = func(_movement: StringName, _which: int) -> void:
+				seen.append(clock[0])
+				for bone: String in ["handL", "middleL", "gut", "prey"]:
+					near[0] = minf(near[0], (_boss.bone_place(bone) * Vector3(1.0, 0.0, 1.0)).distance_to(target * Vector3(1.0, 0.0, 1.0)) / _boss.config.size)
+			_boss.landed.connect(note)
+			_attack(k)
+			var movement: StringName = _boss.current_movement()
+			var jump: float = 0.0
+			var when: String = ""
+			var lit: float = 0.0
+			var water: int = 0
+			var inside: float = 0.0
+			var last: Array[Vector3] = _places()
+			while _boss.current_movement() == movement:
+				clock[0] += 1.0 / 60.0
+				_boss.advance(1.0 / 60.0)
+				_carry()
+				var now: Array[Vector3] = _places()
+				for b: int in now.size():
+					if now[b].distance_to(last[b]) / _boss.config.size > jump:
+						jump = now[b].distance_to(last[b]) / _boss.config.size
+						when = "%s, secondo %.2f di %s" % [PLACES[b], clock[0], _boss.current_movement()]
+				last = now
+				lit = maxf(lit, (_boss._paint.get_shader_parameter(&"menace_a") as Vector4).w)
+				water = maxi(water, _boss._water.flying())
+				inside = maxf(inside, _boss.swallowed(_boss.prey().origin))
+			_boss.landed.disconnect(note)
+			var due: PackedFloat32Array = _boss.config.strike_at[movement]
+			var on_time: bool = seen.size() == due.size()
+			for n: int in mini(seen.size(), due.size()):
+				on_time = on_time and absf(seen[n] - due[n]) < 0.03
+			_expect(on_time, "%s: il colpo arriva quando deve (%s, doveva %s)" % [who, seen, due])
+			# L'acqua ci arriva volando, e la spazzata passa oltre.
+			_expect(BLOWS[k] in [&"spew", &"rummage"] or near[0] < 0.75 or BLOWS[k] == &"swallow" and inside > 0.9, "%s: arriva su chi deve (%.2f)" % [who, near[0]])
+			_expect(jump < 0.9, "%s: niente scatti, nemmeno tornando fermo (%.2f a fotogramma: %s)" % [who, jump, when])
+			_expect(lit > 0.3, "%s: prima del colpo la minaccia si accende" % who)
+			_expect(_boss.current_movement() == _boss.idle(), "%s: finito, torna fermo" % who)
+			if BLOWS[k] == &"spew":
+				_expect(water > 40, "%s: esce l'acqua (%d gocce)" % [who, water])
+			if BLOWS[k] == &"swallow":
+				_expect(inside > 0.9, "%s: chi ha preso sparisce nella pancia (%.2f)" % [who, inside])
+			_boss.poise(BLOWS[k])
+			_expect(SeekerModel.loops(_boss.current_movement()) and _boss.movements().has(_boss.current_movement()), "%s: ha il suo agguato" % who)
+			_boss.advance(6.0)
+			_expect(_boss.current_movement().begins_with("ready_"), "%s: nell'agguato ci resta" % who)
+			_free_victim()
+		_boss.set_form(form)
+		_boss.walk(_boss.walk_speed())
+		_check_steps(NAMES[form])
+		_boss.walk(0.0)
+		_expect(_boss.current_movement() == _boss.idle(), "%s: si ferma" % NAMES[form])
+
+
+func _places() -> Array[Vector3]:
+	var all: Array[Vector3] = []
+	for bone: String in PLACES:
+		all.append(_boss.bone_place(bone))
+	return all
+
+
+# Camminando, il piede a terra resta fermo sul terreno mentre il corpo va avanti.
+func _check_steps(who: String) -> void:
+	_boss.advance(0.5)
+	var slides: float = 0.0
+	var steps: int = 0
+	for foot: String in ["footL", "footR"]:
+		var low: float = INF
+		for k: int in 108:
+			_boss.advance(1.0 / 60.0)
+			low = minf(low, _boss.bone_place(foot).y)
+		var was: Vector3 = Vector3.INF
+		for k: int in 216:
+			_boss.advance(1.0 / 60.0)
+			var at: Vector3 = _boss.bone_place(foot) + _boss.global_basis.z.normalized() * _boss.walk_speed() * k / 60.0
+			if _boss.bone_place(foot).y > low + 0.02:
+				steps += int(was != Vector3.INF)
+				was = Vector3.INF
+				continue
+			if was != Vector3.INF:
+				slides = maxf(slides, was.distance_to(at))
+			was = at
+	_expect(slides < 0.05, "%s: camminando i piedi non pattinano (%.3f a fotogramma)" % [who, slides])
+	_expect(steps >= 3, "%s: cammina davvero (%d passi)" % [who, steps])
+
+
+# Metà vita, e il giro in cui rimette la testa nella pancia.
+func _check_halves() -> void:
+	var told: Array[bool] = []
+	var note: Callable = func(outside: bool) -> void: told.append(outside)
+	_boss.turned_out.connect(note)
+	_boss.reset()
+	_boss.split()
+	_expect(_boss.is_inside() and told.is_empty(), "metà vita comincia con la testa ancora dentro")
+	_boss.advance(_boss.length_of(&"split") + 0.1)
+	_expect(not _boss.is_inside() and told == [true] and _boss.current_movement() == SeekerModel.OUT, "metà vita: la testa esce, e lo dice")
+	_boss.split()
+	_expect(_boss.current_movement() == SeekerModel.OUT, "metà vita viene una volta sola")
+	_boss.seek()
+	_boss.advance(_boss.length_of(&"back") + 0.1)
+	_expect(_boss.is_inside() and told == [true, false] and _boss.current_movement() == SeekerModel.CALM, "torna a cercare: la testa è di nuovo dentro")
+	_boss.strike(&"grope")
+	_expect(_boss.current_movement() == &"grope", "con la testa dentro colpisce alla cieca")
+	_boss.advance(_boss.length_of(&"grope") + 0.1)
+	_boss.emerge()
+	_boss.advance(_boss.length_of(&"emerge") + 0.1)
+	_expect(not _boss.is_inside() and told == [true, false, true], "e poi riesce")
+	_boss.turned_out.disconnect(note)
+
+
+func _check_falls() -> void:
+	var down: Array[int] = [0]
+	var note: Callable = func() -> void: down[0] += 1
+	_boss.touched_down.connect(note)
+	for form: SeekerModel.Form in [SeekerModel.Form.SEARCHING, SeekerModel.Form.FOUND]:
+		_boss.set_form(form)
+		_boss.hit()
+		_expect(_boss.current_movement().ends_with("hit"), "%s: colpito, reagisce" % NAMES[form])
+		_boss.advance(0.1)
+		_boss.hit()
+		_expect(_boss.moment() > 0.05, "%s: due colpi vicini fanno un sobbalzo solo" % NAMES[form])
+		down[0] = 0
+		_boss.fall()
+		_boss.advance(0.3)
+		_boss.hit()
+		_boss.advance(8.0)
+		_expect(down[0] == 1 and _boss.is_down() and _boss.current_movement().ends_with("downed"), "%s: cade, tocca terra una volta e ci resta" % NAMES[form])
+		_expect(_boss.bone_place("shinL").y < 1.2 * _boss.config.size * 0.5, "%s: a terra è in ginocchio (%.2f)" % [NAMES[form], _boss.bone_place("shinL").y / _boss.config.size])
+		_boss.rise()
+		_boss.advance(_boss.length_of(_boss.current_movement()) + 0.1)
+		_expect(_boss.current_movement() == _boss.idle(), "%s: si rialza" % NAMES[form])
+	_boss.touched_down.disconnect(note)
+
+
+# Chi guarda: prima si voltano solo gli occhi dentro, dopo anche la testa.
+func _check_watch() -> void:
+	for form: SeekerModel.Form in [SeekerModel.Form.SEARCHING, SeekerModel.Form.FOUND]:
+		var turned: Array[float] = []
+		var eyes: Array[float] = []
+		for side: float in [-1.0, 1.0]:
+			_boss.set_form(form)
+			_boss.watch(_boss.to_global(Vector3(side * 3.0, 2.0, 4.0)))
+			_boss.advance(1.0)
+			var head: Transform3D = _boss.bones().get_bone_global_pose(_boss.bones().find_bone("head"))
+			turned.append((head.basis * SeekerModel.FACE).x)
+			eyes.append((_boss.bones().get_bone_global_pose(_boss.bones().find_bone("beast3")).basis * Vector3.BACK).x)
+		_boss.watch(Vector3.INF)
+		_expect(eyes[1] - eyes[0] > 0.3, "%s: gli occhi nella pancia seguono chi guarda (%.2f)" % [NAMES[form], eyes[1] - eyes[0]])
+		if form == SeekerModel.Form.FOUND:
+			_expect(turned[1] - turned[0] > 0.3, "dopo metà vita si volta anche la testa (%.2f)" % (turned[1] - turned[0]))
+		else:
+			_expect(absf(turned[1] - turned[0]) < 0.01, "prima di metà vita la testa non si volta")
+
+
+# La fine: gli occhi si spengono uno a uno, i suoi per ultimi, e resta lì.
+func _check_end() -> void:
+	_boss.set_form(SeekerModel.Form.FOUND)
+	_boss.die()
+	var last: float = 0.0
+	var steps: int = 0
+	var worst: float = 0.0
+	for k: int in roundi(_boss.length_of(&"die") * 60.0) + 120:
+		_boss.advance(1.0 / 60.0)
+		var out: float = _boss._paint.get_shader_parameter(&"eyes_out")
+		steps += int(out > last)
+		worst = maxf(worst, out - last)
+		last = out
+	_expect(last == _boss.config.eyes, "nella fine si spengono tutti gli occhi (%d)" % last)
+	_expect(steps >= _boss.config.eyes / 2 and worst <= 2.0, "si spengono uno alla volta (%d volte)" % steps)
+	_expect(_boss.current_movement() == SeekerModel.DIE, "e resta lì")
+	_boss.reset()
+	_expect((_boss._paint.get_shader_parameter(&"eyes_out") as float) == 0.0, "da capo, gli occhi sono di nuovo accesi")
 
 
 # Nel motore: gli occhi nella pancia si vedono davvero, prima e dopo, e dopo si accendono anche i suoi.

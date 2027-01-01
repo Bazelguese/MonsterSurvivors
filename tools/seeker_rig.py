@@ -16,12 +16,59 @@ SIDES = bones.SIDES
 SHARED = .5         # quanto del giro della mano lo fa già il gomito
 CAPE_BACK = (14, 14, 0, 14, 14)     # i teli di lato stanno un po' indietro, se no le cosce li bucano
 STRETCH = 1.15      # quanto può allungarsi un avambraccio, se serve
+TIGHT = .36         # il raggio della curva più stretta che il collo sa fare
 OUTSIDE, SHOULDERS = .95, .56       # da quanto lontano dalla pancia la testa è fuori; quanto sono grosse le spalle col cappotto
 JOINT_TURN, CLOTH_TURN = 11., 13.        # di quanti gradi al più gira in un fotogramma un ginocchio, o un telo
 CAPE_LONG, HEM_LONG, LEG_FAT = .95, .85, .36       # quanto sono lunghi i teli, e a quanto stanno dal mezzo di una gamba
 RAG_LONG = .64      # quanto sono lunghi i brandelli ai fianchi
 SPIKE = .29         # quanto deve stare alto un gomito o un ginocchio: lì ha una spina
 REST_BENDS = (8, 26)
+
+
+def between_roads(a, b, k):
+    """Un collo a metà fra due strade: ogni tratto gira da un verso all'altro. Mescolando i punti passerebbe piegato in due su se stesso."""
+    if k <= 0 or k >= 1:
+        return b if k >= 1 else a
+    da, db = np.diff(a, axis=0), np.diff(b, axis=0)
+    la, lb = np.linalg.norm(da, axis=1), np.linalg.norm(db, axis=1)
+    ua, ub = da / la[:, None], db / lb[:, None]
+    wide = np.arccos(np.clip((ua * ub).sum(1), -.985, 1))
+    s = np.maximum(np.sin(wide), 1e-4)
+    way = (ua * np.sin((1 - k) * wide)[:, None] + ub * np.sin(k * wide)[:, None]) / s[:, None]
+    way = np.where(wide[:, None] < .02, ua * (1 - k) + ub * k, way)
+    way /= np.maximum(np.linalg.norm(way, axis=1), 1e-6)[:, None]
+    out = np.vstack([np.zeros(3), np.cumsum(way * (la * (1 - k) + lb * k)[:, None], 0)]) + a[0] * (1 - k) + b[0] * k
+    share = np.linspace(0, 1, len(out))[:, None]
+    return out + (a[-1] * (1 - k) + b[-1] * k - out[-1]) * share * share * (3 - 2 * share)
+
+
+def supple(fine, was=0.):
+    """Un collo non si piega a spigolo: dove la curva è più stretta di TIGHT i due tratti si allontanano finché ci passa, senza
+    allungarsi. I due capi restano dove sono."""
+    p, n = fine + was, len(fine)
+    h = np.linalg.norm(np.diff(fine, axis=0), axis=1).sum() / (n - 1)
+    free = np.ones(n)
+    free[:4] = free[-3:] = 0
+    for _ in range(40):
+        for m in (12, 8, 4):
+            least = 2 * TIGHT * np.sin(min(m * h / (2 * TIGHT), np.pi / 2))
+            push(p, m, least, free, True, .5)
+        for _ in range(2):
+            push(p, 1, h, free, False, .5)
+    return p
+
+
+def push(p, m, goal, free, only_near, share):
+    """Ogni punto e quello m più avanti si mettono a distanza goal (o almeno a quella)."""
+    gap = p[m:] - p[:-m]
+    far = np.maximum(np.linalg.norm(gap, axis=1), 1e-6)
+    want = goal - far
+    if only_near:
+        want = np.maximum(want, 0)
+    fa, fb = free[:-m], free[m:]
+    move = gap / far[:, None] * (want / np.maximum(fa + fb, 1))[:, None] * share
+    p[:-m] -= move * fa[:, None]
+    p[m:] += move * fb[:, None]
 
 
 class Mix:
@@ -151,7 +198,7 @@ class Rig:
         """I punti del collo, nel mondo."""
         if isinstance(neck, Mix):
             a, b = self.road(neck.a, turns, places), self.road(neck.b, turns, places)
-            return a * (1 - neck.k) + b * neck.k
+            return between_roads(a, b, neck.k)
         base = places["upper"] + turns["upper"] @ (self.rest["neck1"] - self.rest["upper"])
         pts = neck.points if neck.ride is None else [self.carried(p, w, neck.ref, turns, places)[0] for p, w in zip(neck.points, neck.ride)]
         fine = curve(np.vstack([base[None], np.array(pts, float)]), 240)
@@ -230,7 +277,11 @@ class Rig:
         n, t0 = body.JOINTS, body.NECK_WAY
         up0 = self.c.neck[3]
         act.neck = settled(act.neck, act)
-        fine = self.road(act.neck, turns, places)
+        way = self.road(act.neck, turns, places)
+        # si apre a partire da com'era un attimo fa: una curva stretta può aprirsi in due modi, e non deve saltare dall'uno all'altro
+        fine = supple(way, 0. if self.flow is None else self.flow.get("neck", 0.))
+        if self.flow is not None:
+            self.flow["neck"] = (fine - way) * .8
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
         at = np.stack([np.interp(np.linspace(0, s[-1], n + 1), s, fine[:, k]) for k in range(3)], 1)
         self.neck_long = s[-1]
@@ -245,6 +296,9 @@ class Rig:
         face = self.faced(act.neck, end @ M, turns, places)
         face = face if act.turned is None else act.turned @ face
         roll = act.roll + twist(end.T @ face @ M.T, t0)     # la testa girata si porta dietro il collo, un po' per osso
+        if self.flow is not None:       # mezzo giro da una parte o dall'altra è lo stesso per la testa, ma non per il collo: resta da dov'era
+            roll += 360 * np.round((self.flow.get("roll", roll) - roll) / 360)
+            self.flow["roll"] = roll
         up, before = turns["upper"] @ up0, turns["upper"] @ t0
         for k in range(n):
             t = unit(at[k + 1] - at[k])
@@ -449,8 +503,10 @@ class Rig:
             was = unit(was - u * (was @ u))
         angle = np.degrees(np.arccos(np.clip(was @ way, -1, 1)))
         if angle > 1e-3:
-            step = min(1., most / angle, max(.5, 2. / angle))
-            way = unit(was * (1 - step) + way * step + (.02 * np.cross(way, u if u is not None else V(1, 0, 0)) if angle > 170 else 0))
+            axis = np.cross(was, way)
+            if np.linalg.norm(axis) < .02:      # dalla parte opposta: una strada vale l'altra
+                axis = u if u is not None else np.cross(was, V(1, 0, 0))
+            way = spin_about(unit(axis), min(angle, most)) @ was
         self.flow[name] = way
         return way
 

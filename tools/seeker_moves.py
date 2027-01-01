@@ -72,7 +72,10 @@ def through(t, keys, late=None):
         f, g = a.feet[q], b.feet[q]
         at_ = lambda one: FEET[q] if one.at is None else V(*one.at)
         pole = lambda one: REST_KNEE[q] if one.knee is None else V(*one.knee)
-        out.feet[q] = Foot(at_(f) * (1 - k) + at_(g) * k, lerp(f.yaw, g.yaw, k), lerp(f.pitch, g.pitch, k), lerp(f.grip, g.grip, k), None if f.knee is None and g.knee is None else pole(f) * (1 - k) + pole(g) * k + V((1 if q == "L" else -1) * 2.4, 2.2, 0) * np.sin(np.pi * k) * (f.knee is not g.knee))
+        # fra in ginocchio e in piedi la gamba passa di fuori, col ginocchio in alto
+        swing = np.sin(np.pi * k) * (f.knee is not g.knee)
+        s = 1 if q == "L" else -1
+        out.feet[q] = Foot(at_(f) * (1 - k) + at_(g) * k + V(s * .85, 0, 0) * swing, lerp(f.yaw, g.yaw, k), lerp(f.pitch, g.pitch, k), lerp(f.grip, g.grip, k), None if f.knee is None and g.knee is None else pole(f) * (1 - k) + pole(g) * k + V(s * 3.4, 3.0, 0) * swing)
     return out
 
 
@@ -228,7 +231,7 @@ def hit(t):
 
 
 # --- a terra -----------------------------------------------------------------------------------
-KNEEL = {q: Foot(FEET[q] * V(.52, 0, 0) + V(0, .13, -1.15), 0, 172, 0, (s * .25, .55, 1)) for q, s in (("L", 1), ("R", -1))}
+KNEEL = {q: Foot(FEET[q] * V(.52, 0, 0) + V(0, .13, -1.15), 0, 172, 0, (s * .55, .0, 1)) for q, s in (("L", 1), ("R", -1))}
 
 
 def kneeling(slump=1., breath=0.):
@@ -275,7 +278,7 @@ def rise(t):
     shove = change(leaning(copy.copy(REST), 0, 5, 6, 6, move=(0, -.05, 0)), neck=swallowed(3.), L=grip(3.))
     turning = change(kneeling(1.1), L=floor(1.25, .70, 35, .42), R=floor(-1.22, .55, -35, .42, s=-1))      # le mani si rigirano, e per farlo si alzano
     a = through(t, [(0, kneeling(), ""), (.20, turning, "soft"), (.42, push, "soft"), (.95, half, "soft"), (1.40, up, "soft"), (1.58, change(up, L=outside()), "soft"), (1.74, change(REST, neck=swallowed(-1.), L=grip(-1.)), "soft"), (1.86, shove, "fall"), (RISE_SECONDS, REST, "soft")])
-    for q, t0, t1, lift in (("L", .50, .90, .35), ("R", 1.0, 1.42, .35)):
+    for q, t0, t1, lift in (("L", .50, .90, .05), ("R", 1.0, 1.42, .05)):
         if t0 < t < t1:
             a.feet[q].at = a.feet[q].at + V(0, lift * np.sin(np.pi * (t - t0) / (t1 - t0)), 0)
     return a

@@ -423,7 +423,7 @@ func prey() -> Transform3D:
 ## Quanto è già dentro la pancia un punto del mondo (0 fuori, 1 nel buio).
 func swallowed(place: Vector3) -> float:
 	var at: Vector3 = _gut_frame().affine_inverse() * _bones.to_local(place)
-	return (1.0 - smoothstep(-0.35, 0.35, at.z)) * (1.0 - smoothstep(0.9, 1.6, Vector2(at.x, at.y).length()))
+	return (1.0 - smoothstep(-0.1, 0.35, at.z)) * (1.0 - smoothstep(0.9, 1.6, Vector2(at.x, at.y).length()))
 
 
 ## Un numero dello shader.
