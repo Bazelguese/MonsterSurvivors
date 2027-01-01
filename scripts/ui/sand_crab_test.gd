@@ -314,6 +314,11 @@ func _test_mira() -> void:
 	await _photo("mira")
 	await _press(&"focus")
 	await _frames(120)
+	await _open_focus()
+	await _settle_aim(SELF, FIRST, at)
+	await _photo("mira_riga")
+	await _press(&"focus")
+	await _frames(120)
 	await _clear()
 	await _stage(0)
 
