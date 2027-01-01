@@ -39,6 +39,7 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(_shots)
 		RenderingServer.render_loop_enabled = false
 	_relics.relic_picked.connect(func(k: int) -> void: _got.append(["preso", k]))
+	_relics.secret_picked.connect(func() -> void: _got.append(["segreto", 0]))
 	_relics.relic_given.connect(func(k: int) -> void: _got.append(["dato", k]))
 	_prizes.monster_picked.connect(func(k: int) -> void: _got.append(["mostro", k]))
 	_prizes.move_picked.connect(func(k: int, move: TechniqueData) -> void: _got.append(["mossa", k, move]))
@@ -96,6 +97,7 @@ func _check_relics() -> void:
 			var owned: Array[RelicData] = []
 			for j: int in n:
 				owned.append(all[(k + j) % all.size()])
+			_relics.on_secret_offered("la sua regola e i suoi attacchi" if k % 2 == 0 else "chi c'è nella tana")
 			_relics.on_trade_offered(owned)
 			wrong.append_array(_wrong(_relics, _relics.board().texts))
 		_check(wrong.is_empty(), "dal viandante con %d cimeli" % n, wrong)
@@ -121,6 +123,18 @@ func _check_relics() -> void:
 	await _settle()
 	await _click(_relics.shown_keys()[0].get_global_rect().get_center())
 	_check(_got == [["dato", -1]], "\"Ci ripenso\": niente scambio", [str(_got)])
+	_got.clear()
+	_relics.on_trade_offered(all.slice(3, 5))
+	await _settle()
+	await _key(KEY_F)
+	_check(_got == [["segreto", 0]] and not _relics.is_open(), "F: un segreto al posto dello scambio", [str(_got)])
+	_got.clear()
+	_relics.on_secret_offered("")
+	_relics.on_trade_offered(all.slice(3, 5))
+	await _settle()
+	await _key(KEY_F)
+	_check(_got.is_empty() and _relics.is_open() and _relics.shown_keys().size() == 1, "se si sa già tutto il tasto non c'è")
+	await _key(KEY_ESCAPE)
 	_got.clear()
 
 
@@ -481,6 +495,7 @@ func _check_lair() -> void:
 			wrong.append("il ritratto ha la testa tagliata")
 		for freed: int in 6:
 			_reveal._most = freed
+			_reveal._known = mini(freed, ZonesReveal.FOR_ATTACKS)
 			_reveal._open = true
 			_reveal.config = config
 			_reveal._portrait = config.boss.body.portrait
@@ -506,6 +521,7 @@ func _check_lair() -> void:
 		_check(wrong.is_empty(), "%s: quello che se ne sa si legge, da zero a cinque roccaforti" % file, wrong)
 	config.boss = load("res://data/bosses/rampasso.tres") as BossData
 	_reveal._most = 1
+	_reveal._known = mini(1, ZonesReveal.FOR_ATTACKS)
 	_reveal._open = false
 	_reveal._portrait = config.boss.body.portrait
 	_lair._veins = PackedStringArray()
@@ -516,6 +532,7 @@ func _check_lair() -> void:
 	_check(hidden.is_empty() and _missing(_lair.board(), ["???"]).is_empty(), "chi è ancora un mistero resta \"???\"", hidden)
 	await _photo("tana_mistero")
 	_reveal._most = 4
+	_reveal._known = mini(4, ZonesReveal.FOR_ATTACKS)
 	_reveal._open = true
 	_lair._veins = PackedStringArray(["occhi", "cuore"])
 	_lair.on_sight_changed(_reveal.sight())
