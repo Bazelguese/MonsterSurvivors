@@ -185,6 +185,6 @@ def clips(r, bones, spots):
     water.show(made["soffia"], "wave", 0.37, 0.95, ".37:8 .5:-24 .7:-74 .95:-140", "0:248 1.15:248", ".37:.4 .5:.8 .66:.94 .95:1.0", tall=".37:-.22 .5:.03 .66:.07 .8:.02 .95:-.25")
     water.show(made["chiama"], "tide", 0.3, 1.1, "0:128 1.3:128", "0:246 1.3:246", ".3:.66 .6:.88 .86:.97 1.1:1.0", tall=".3:-.55 .6:-.1 .86:.07 .96:0 1.1:-.8")
     water.rest(made)
-    for title, pixels in (("cammina", 60.0), ("incede", 320.0), ("corre", 170.0), ("galoppa", 330.0)):
+    for title, pixels in (("cammina", 150.0), ("incede", 320.0), ("corre", 170.0), ("galoppa", 330.0)):
         made[title]["stride"] = pixels
     return made
