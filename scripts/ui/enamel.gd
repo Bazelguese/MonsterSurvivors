@@ -143,6 +143,17 @@ static func fit(text: String, size: int, room: float) -> int:
 	return size if long <= room else maxi(int(size * room / long), CONFIG.smallest)
 
 
+## Un nome che non ci sta nemmeno nella misura più piccola perde le ultime parole e finisce coi puntini. Solo dove lo stesso
+## nome si legge intero altrove (lista e coda del Focus).
+static func shortened(text: String, room: float) -> String:
+	if wide(text, CONFIG.smallest) <= room:
+		return text
+	var words: PackedStringArray = text.split(" ")
+	while words.size() > 1 and wide(" ".join(words) + "…", CONFIG.smallest) > room:
+		words.remove_at(words.size() - 1)
+	return " ".join(words) + "…"
+
+
 ## Una scritta mandata a capo in una larghezza.
 static func wrapped(text: String, size: int, room: float) -> PackedStringArray:
 	var rows: PackedStringArray = PackedStringArray()

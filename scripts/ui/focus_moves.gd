@@ -152,8 +152,9 @@ func texts(k: int) -> Array[Array]:
 	var note_wide: float = Enamel.wide(note, note_size)
 	var left: float = rect.position.x + (NAME_AT_WIDE if is_wide else NAME_AT)
 	var room: float = right - left - (note_wide + 18.0 if note != "" else 0.0)
-	var name_size: int = Enamel.fit(row.name, NAME_WIDE if is_wide else NAME_SIZE, room)
-	var out: Array[Array] = [[row.name, name_size, left, rect.position.y + rect.size.y * 0.5 + name_size * 0.3]]
+	var called: String = row.name if is_wide else Enamel.shortened(row.name, room)
+	var name_size: int = Enamel.fit(called, NAME_WIDE if is_wide else NAME_SIZE, room)
+	var out: Array[Array] = [[called, name_size, left, rect.position.y + rect.size.y * 0.5 + name_size * 0.3]]
 	if note != "":
 		out.append([note, note_size, right - note_wide, rect.position.y + rect.size.y * 0.5 + note_size * 0.3])
 	return out
