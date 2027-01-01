@@ -466,11 +466,11 @@ func text(fighter: int, _choice: int, data: DuelMoveData) -> String:
 	var out: PackedStringArray = PackedStringArray()
 	var before: DuelKin.Act = duel._kin._before(fighter)
 	if data != null and _floater() >= 0 and data.effects.any(func(effect: DuelMoveEffect) -> bool: return ends_alone(effect)):
-		out.append("alta marea: dura un giro in più")
+		out.append("resta +1 giro")
 	if before != null and _has(fighter, Effect.ON_YOURS_TOO):
-		out.append("la prossima mossa di %s costa %d in meno" % [_title_of(before.who), roundi(_passives.of(fighter).duel_amount)])
+		out.append("%s: prossima mossa −%d Focus" % [_title_of(before.who), roundi(_passives.of(fighter).duel_amount)])
 	if before != null and data != null and not _recalled and _passives.find(Effect.KNOWS_YOU) >= 0:
-		out.append("se resta senza segno, lascia quello di %s" % _title_of(before.who))
+		out.append("segno di %s, se manca" % _title_of(before.who))
 	return ", ".join(out)
 
 

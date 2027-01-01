@@ -188,7 +188,7 @@ func _check_flotsam() -> void:
 		_four("megattera", [TIDE], Effect.FLOTSAM_TIDE if case[0] else Effect.NONE, 3, [lasting], [wall])
 		_put(int(case[1]))
 		var works: bool = case[0] and case[1]
-		_same([_said(1, 1).contains("alta marea: dura un giro in più"), _said(2, 1).contains("alta marea: dura un giro in più")], [works, works], "passiva %s, alta %s: la carta" % case)
+		_same([_said(1, 1).contains("resta +1 giro"), _said(2, 1).contains("resta +1 giro")], [works, works], "passiva %s, alta %s: la carta" % case)
 		_use(1, 1)
 		_use(2, 1)
 		_same(_duel._moves._of_kind(DuelMoveEffect.Kind.LINGER)[0].turns, 2 + int(works), "una cosa che resta")
@@ -482,7 +482,7 @@ func _check_yours_too() -> void:
 		_freely()
 		var full: float = _costs(1)[1]
 		_use(1, 0)
-		_check(_said(0, 0).contains("la prossima mossa di ") == on, "la carta lo dice (%s)" % _said(0, 0))
+		_check(_said(0, 0).contains(": prossima mossa −5 Focus") == on, "la carta lo dice (%s)" % _said(0, 0))
 		_use(0, 0)
 		_same(_tag_of(2), "mossa −5 Focus" if on else "", "si legge sulla casella del compagno")
 		_same([full - _costs(1)[1], full - _costs(2)[1]], [5.0 if on else 0.0, 0.0], "costa meno solo a lui")
@@ -580,7 +580,7 @@ func _check_knows() -> void:
 		_freely()
 		_use(1, 0)
 		_duel._drop_mark()
-		_same(_said(2, 2).contains("se resta senza segno, lascia quello di "), on, "la carta lo dice (%s)" % _said(2, 2))
+		_same(_said(2, 2).contains(", se manca"), on, "la carta lo dice (%s)" % _said(2, 2))
 		_use(2, 0)
 		_duel._drop_mark()
 		_duel._acted[1] = 0
