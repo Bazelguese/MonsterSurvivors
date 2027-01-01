@@ -441,6 +441,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	if _mode != Mode.BURST:
 		return
+	# Un inseguimento partito da molto lontano non è ancora arrivato: l'ultimo si aspetta.
+	var coming: float = _landing
 	_landing = 0.0
 	var finale: bool = _queue_left == 0
 	_punch = config.finale_punch if finale else config.punch
@@ -448,7 +450,7 @@ func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a:
 	_shake = config.finale_shake if finale else config.shake
 	_shake_left = config.shake_seconds * (2.0 if finale else 1.0)
 	if finale:
-		_finale_left = config.finale_hold_seconds
+		_finale_left = config.finale_hold_seconds + coming
 
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: nella raffica più
