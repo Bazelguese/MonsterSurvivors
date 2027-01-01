@@ -191,6 +191,16 @@ func _inside(wake: Wake) -> PackedInt32Array:
 	return out
 
 
+## Chi prenderebbe adesso Perfect Storm di m: chi sta dentro le sue scie.
+func reached(m: int) -> PackedInt32Array:
+	var out: Dictionary[int, bool] = {}
+	for wake: Wake in wakes:
+		if wake.owner == m:
+			for uid: int in _inside(wake):
+				out[_horde._uid.find(uid)] = true
+	return PackedInt32Array(out.keys())
+
+
 # --- Il tempo -----------------------------------------------------------------
 
 func advance(sim_delta: float) -> void:

@@ -86,9 +86,11 @@ func out_of(m: int) -> int:
 
 # --- A chi va -----------------------------------------------------------------
 
-# Il più grosso entro reach da at che non ha ancora un figlio addosso (-1 = nessuno).
-func _biggest_free(at: Vector2, reach: float) -> int:
+# Il più grosso entro reach da at che non ha ancora un figlio addosso (-1 = nessuno). taken: chi è già di un altro figlio.
+func _biggest_free(at: Vector2, reach: float, taken: Array[int] = []) -> int:
 	var busy: Dictionary[int, bool] = {}
+	for i: int in taken:
+		busy[_horde._uid[i]] = true
 	for kid: Kid in kids:
 		busy[kid.prey] = true
 	var best: int = -1
@@ -171,6 +173,48 @@ func call_home(m: int, attack: AttackInfo, aimed: Vector2, size: float) -> void:
 			kid.at = _horde._pos[i]
 			kid.dragged.append(kid.prey)
 		haul.kids += 1
+
+
+## Chi prenderebbe Family Ties di m, e quando: [chi, fra quanto, dove], dal primo. Un élite subito, gli altri quando il
+## figlio che li porta arriva al mucchio.
+func path(m: int, aimed: Vector2, size: float) -> Array[Array]:
+	var out: Array[Array] = []
+	if not homes.has(m):
+		return out
+	var home: Home = homes[m]
+	var preys: Array[int] = []
+	var starts: PackedVector2Array = PackedVector2Array()
+	for kid: Kid in kids:
+		if kid.owner == m and kid.state in [State.HOLDING, State.FLYING, State.DRAGGING] and _index_of(kid.prey) >= 0:
+			preys.append(_index_of(kid.prey))
+			starts.append(_horde._pos[preys[-1]])
+	for k: int in home.tail:
+		var i: int = _biggest_free(aimed, size, preys)
+		if i < 0:
+			break
+		preys.append(i)
+		starts.append(_horde._pos[i])
+	var heap: Vector2 = _horde._kept_free(home.at + (home.at.direction_to(aimed) if home.at.distance_to(aimed) > 0.1 else Vector2.DOWN) * HEAP_AT, BODY, false)
+	var taken: Dictionary[int, bool] = {}
+	for k: int in preys.size():
+		var i: int = preys[k]
+		if _horde._elite_id[i] >= 0:
+			if not taken.has(i):
+				taken[i] = true
+				out.append([i, 0.0, _horde._pos[i]])
+			continue
+		var road: float = starts[k].distance_to(heap)
+		for other: int in PackedInt32Array([i]) + _horde._mixed.around((starts[k] + heap) * 0.5, road * 0.5 + HAUL_REACH):
+			if taken.has(other):
+				continue
+			if other != i:
+				var near: Vector2 = Geometry2D.get_closest_point_to_segment(_horde._pos[other], starts[k], heap)
+				if _horde._elite_id[other] >= 0 or _horde._pin_left[other] > 0.0 or _horde._is_airborne(other) or near.distance_to(_horde._pos[other]) > HAUL_REACH + _horde._radius[other]:
+					continue
+			taken[other] = true
+			out.append([other, road / DRAG_SPEED, heap])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	return out
 
 
 static func _single(attack: AttackInfo) -> AttackInfo:

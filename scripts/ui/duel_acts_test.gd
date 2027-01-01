@@ -365,7 +365,7 @@ func _check_moves() -> void:
 
 # La camera sempre in movimento, con ogni mossa come si gioca davvero (da vicino, poi
 # la conferma): da ogni posto, con 1, 2, 3 e 4 mostri, nei tre modi di riprenderla.
-# --part=k/n una fetta dell'elenco; --tell scrive i numeri di ognuna.
+# --part=k/n una fetta dell'elenco; --case=<cartella/file> una mossa sola; --tell scrive i numeri di ognuna.
 func _check_ways() -> void:
 	var moves: Dictionary = all_moves()
 	var titles: Array = moves.keys()
@@ -386,6 +386,8 @@ func _check_ways() -> void:
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--part="):
 			part = option.trim_prefix("--part=").split("/")
+		if option.begins_with("--case="):
+			cases = cases.filter(func(one: Array) -> bool: return one[0] == option.trim_prefix("--case="))
 	for n: int in cases.size():
 		if n % part[1].to_int() != part[0].to_int() - 1:
 			continue

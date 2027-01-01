@@ -38,7 +38,7 @@ const SHOT_LIMIT: float = 60.0
 const RANDOM_QUEUES: int = 20
 const RANDOM_ALTERATIONS: int = 40
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 74
+const EXPECTED: int = 75
 
 var _wheel: TechniqueWheel
 var _aim: AimPreview
@@ -60,6 +60,8 @@ var _broke: Dictionary = {}
 var _pauses: Dictionary = {}
 ## A quale mostro la prova ha dato ogni mossa.
 var _given: Dictionary = {}
+## Chi hanno trascinato i figli dell'ultima Family Ties.
+var _haul: HordeKids.Haul
 ## Con --moves=<file>,... solo queste mosse, e solo la prova una per una.
 var _only: PackedStringArray = PackedStringArray()
 ## Le schermate non riuscite.
@@ -165,6 +167,8 @@ func _run() -> void:
 		for i: int in _horde._count:
 			if _horde._pos[i].distance_to(at) < 0.01:
 				seen[i] = true)
+	_combat.home_called.connect(func(_monster: int, _attack: AttackInfo, _at: Vector2, _size: float) -> void:
+		_haul = _horde._kids.kids[0].haul if not _horde._kids.kids.is_empty() else HordeKids.Haul.new())
 	_horde.connect("shot_broke", func(shot: LinkShot) -> void: _broke[_squad._technique_sources[_squad._techniques.find(shot.technique)]] = true)
 	_squad.link_shot_started.connect(func(_shot: LinkShot) -> void: _only_launches())
 	_aim.aim_area_changed.connect(func(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, _type: TypeData) -> void:
@@ -178,7 +182,7 @@ func _run() -> void:
 	if not _only.is_empty():
 		if OS.get_cmdline_user_args().has("--queues"):
 			await _check_random_queues()
-		_finish("Colpi legati, mosse scelte", 4 if OS.get_cmdline_user_args().has("--queues") else 2)
+		_finish("Colpi legati, mosse scelte", 5 if OS.get_cmdline_user_args().has("--queues") else 3)
 		return
 	await _check_random_queues()
 	_check_fast_leaves()
@@ -397,6 +401,33 @@ func _plant(move: TechniqueData, at: Vector2, monster: int = 1) -> void:
 	_squad._gauges.flowers = PackedVector2Array([at])
 
 
+# Figli del cactus (due sulla coda, due già addosso a qualcuno) e scie del calamaro: finti, di chi usa la mossa.
+func _plant_kin(move: TechniqueData, monster: int) -> void:
+	_horde._kids.clear()
+	_horde._wakes.wakes.clear()
+	if move.effect == TechniqueData.Effect.CALL_HOME or move.picks == TechniqueData.Picks.BEARING and move.effect == TechniqueData.Effect.SCATTER:
+		var home: HordeKids.Home = HordeKids.Home.new()
+		home.at = _squad._world_positions[monster]
+		home.tail = 4
+		home.gauge = (load("res://data/monsters/cactus.tres") as MonsterData).gauge
+		home.element = move.type
+		_horde._kids.placed(monster, home)
+		for i: int in [0, 1]:
+			_horde._kids._new_kid(monster, home.at, i, null).state = HordeKids.State.HOLDING
+			_horde._kids.kids[-1].at = _horde._pos[i]
+			_horde._kids.kids[-1].left = 1000.0
+	if move.effect == TechniqueData.Effect.STORM:
+		for k: int in 2:
+			var wake: HordeWakes.Wake = HordeWakes.Wake.new()
+			wake.owner = monster
+			wake.a = _horde._tamer_pos + Vector2(-5.0, 2.0 * k - 1.0)
+			wake.b = _horde._tamer_pos + Vector2(5.0, 1.0 - 2.0 * k)
+			wake.way = wake.a.direction_to(wake.b)
+			wake.tip = 100.0
+			wake.left = 1000.0
+			_horde._wakes.wakes.append(wake)
+
+
 # Un punto a cui mirare: vicino a un nemico a caso.
 func _some_target() -> Vector2:
 	return _horde._pos[_rng.randi_range(0, _horde._count - 1)] + Vector2(_rng.randf_range(-0.6, 0.6), _rng.randf_range(-0.6, 0.6))
@@ -419,6 +450,7 @@ func _differences(moves: Array, said: Dictionary) -> Array:
 # Ogni mossa da sola: prende quelli che dice.
 func _check_every_move() -> void:
 	var wrong: Array = []
+	var few: PackedStringArray = PackedStringArray()
 	var tried: int = 0
 	for move: TechniqueData in _catalog():
 		# Prima di mirare, non solo prima del colpo: Thorn Volley ha una spina in più per
@@ -437,9 +469,20 @@ func _check_every_move() -> void:
 			target = await _shoal(tried % 4)
 		if move.effect == TechniqueData.Effect.STONES:
 			_plant(move, _horde._tamer_pos, tried % 4)
+		_plant_kin(move, tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)
+		if move.effect == TechniqueData.Effect.CALL_HOME:
+			# Chi arriva al mucchio a fili già spenti è preso lo stesso.
+			await _game_seconds(1.0)
+			for uid: int in _haul.taken:
+				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
+		if move.effect in [TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM] or move.picks == TechniqueData.Picks.BEARING:
+			if said.reach[0] < 3:
+				few.append("%s %d" % [move.display_name, said.reach[0]])
+			_horde._kids.forget(tried % 4)
+			_horde._wakes.wakes.clear()
 		if move.effect == TechniqueData.Effect.STONES:
 			# Come i rimbalzi di Hot Air: i sassi che arrivano a fili già spenti travolgono lo stesso.
 			for uid: int in _horde._stones.stones[0].shared:
@@ -450,6 +493,7 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
+	_check(few.is_empty(), "coi figli o le scie in campo le loro mosse ne prendono più di due", few)
 	_check((tried == 188 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 

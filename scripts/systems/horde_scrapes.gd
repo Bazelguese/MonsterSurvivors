@@ -195,7 +195,7 @@ func _advance_roll(roll: Roll, sim_delta: float) -> void:
 	roll.at = roll.at.move_toward(roll.goal, roll.speed * sim_delta)
 	for i: int in _horde._mixed.around((from + roll.at) * 0.5, from.distance_to(roll.at) * 0.5 + roll.width):
 		var uid: int = _horde._uid[i]
-		if roll.leg.has(uid) or _horde._is_airborne(i):
+		if roll.leg.has(uid) or _horde._is_airborne(i) or Geometry2D.get_closest_point_to_segment(_horde._pos[i], from, roll.at).distance_to(_horde._pos[i]) > roll.width + _horde._radius[i]:
 			continue
 		roll.leg[uid] = true
 		var bare: bool = naked[i] == 1
@@ -221,6 +221,41 @@ func _advance_roll(roll: Roll, sim_delta: float) -> void:
 	roll.visited[_horde._uid[next]] = true
 	roll.goal = _horde._pos[next]
 	_horde.roll_bounced.emit(roll.at)
+
+
+## Dove finirebbe la rotolata dell'ultimo path.
+var path_end: Vector2
+
+
+## Chi travolgerebbe Get the Ball Rolling da from a to, e quando: [chi, fra quanto, dove], dal primo. Dopo la corsa
+## rimbalza dai nudi, come _advance_roll; chi si spoglia per strada non si sa ancora.
+func path(from: Vector2, to: Vector2, width: float, speed: float, bounces: int, reach: float) -> Array[Array]:
+	var out: Array[Array] = []
+	var roll: Roll = Roll.new()
+	roll.at = from
+	roll.goal = to
+	roll.width = width * 0.5
+	roll.reach = reach
+	var seen: Dictionary[int, bool] = {}
+	var time: float = 0.0
+	for leg: int in bounces + 1:
+		var road: float = roll.at.distance_to(roll.goal)
+		var way: Vector2 = roll.at.direction_to(roll.goal)
+		for i: int in _horde._mixed.around((roll.at + roll.goal) * 0.5, road * 0.5 + roll.width):
+			var along: float = clampf((_horde._pos[i] - roll.at).dot(way), 0.0, road)
+			if not seen.has(i) and not _horde._is_airborne(i) and _horde._pos[i].distance_to(roll.at + way * along) <= roll.width + _horde._radius[i]:
+				seen[i] = true
+				out.append([i, time + along / maxf(speed, 1.0), _horde._pos[i]])
+		time += road / maxf(speed, 1.0)
+		roll.at = roll.goal
+		var next: int = _next_naked(roll) if leg < bounces else -1
+		if next < 0:
+			break
+		roll.visited[_horde._uid[next]] = true
+		roll.goal = _horde._pos[next]
+	path_end = roll.at
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	return out
 
 
 func _index_of(uid: int) -> int:
