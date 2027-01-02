@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 15
+act = 0
+display_name = "Fuochi fatui"
+color = Color(0.5, 0.86, 1, 1)
+hint = "Seguili al galoppo. A coppie sono occhi: non andarci"
+reward = "Una creatura sana viene con te, senza prezzo"
+cost = "Si spengono"
+call_seconds = 30.0
+seconds = 50.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 1

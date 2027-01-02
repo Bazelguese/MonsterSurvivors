@@ -125,6 +125,14 @@ func _refresh_squad() -> void:
 	_last_launch.fill(-INF)
 
 
+## Da collegare al segnale barred_changed della sfida (brughiera): mentre combatte uno solo non si lancia.
+func on_barred_changed(active: bool) -> void:
+	_barred = active
+
+
+var _barred: bool = false
+
+
 ## Da collegare al segnale charge_granted dei cimeli (mappa delle zone).
 func on_charge_granted(amount: float) -> void:
 	_add_charge(amount)
@@ -267,7 +275,7 @@ func _add_charge(amount: float) -> void:
 
 
 func _launch() -> void:
-	if charge < config.charge_max or _gather_left > 0.0 or _focus_active or _run_over or _sim_speed <= 0.0:
+	if _barred or charge < config.charge_max or _gather_left > 0.0 or _focus_active or _run_over or _sim_speed <= 0.0:
 		return
 	_gather_left = config.gather_seconds
 	gather_requested.emit(config.gather_seconds)

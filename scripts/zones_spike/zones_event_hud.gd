@@ -163,12 +163,12 @@ func _center_message() -> HudMessage:
 		message.value = "%d%%" % ceili(_show.life * 100.0)
 		message.label = "vita"
 		message.share = _show.life
-		message.line = texts[0].trim_suffix(alive)
+		message.line = texts[0].trim_suffix(alive).trim_suffix(".")
 	else:
 		message.value = "%d s" % ceili(_show.left)
 		return message
 	if _show.event.kind != ZonesEventData.Kind.VISIT:
-		message.line += " · %d secondi" % ceili(_show.left)
+		message.line += " · un secondo" if _show.left <= 1.0 else " · %d secondi" % ceili(_show.left)
 	return message
 
 
@@ -243,6 +243,18 @@ func _task() -> String:
 			if calling:
 				return _show.event.visit.call_line
 			return _show.event.visit.task + (": %d su %d" % [_show.count, _show.goal] if _show.goal > 1 else "")
+		ZonesEventData.Kind.WISPS:
+			if calling:
+				return "Sali in sella e vai alla prima luce"
+			if _show.resting:
+				return "Scegli chi viene con te: premi E"
+			return "Ti sei perso: torna alle luci azzurre" if _show.close else "Segui le luci azzurre. A coppie sono occhi"
+		ZonesEventData.Kind.STAR:
+			if calling:
+				return "Cadrà %s: portaci più corrotti che puoi" % _show.side
+			return "Portali nell'ombra, poi esci: %d su %d" % [_show.count, _show.goal]
+		ZonesEventData.Kind.CHALLENGE:
+			return "Entra nel cerchio %s" % _show.side if calling else "Combatte solo %s. Vita %d%%" % [_show.who, ceili(_show.life * 100.0)]
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -290,12 +302,14 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	leads = leads or (_show.event.kind == ZonesEventData.Kind.MUSTER and not _show.fighting)
 	if not (_show.event.has_place() or leads) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
+	if _show.event.kind == ZonesEventData.Kind.WISPS and _show.phase == ZonesEvents.Phase.RUNNING and not _show.close:
+		return  # le luci si vedono
 	if (_show.event.kind == ZonesEventData.Kind.STORM and _show.home == null) or _show.guided or (_show.event.kind == ZonesEventData.Kind.VISIT and _show.phase == ZonesEvents.Phase.CALLING):
 		return
 	var there: Vector2 = _show.spot()
 	if _tamer.distance_to(there) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, there, _show.event.color)
-	if _show.event.kind == ZonesEventData.Kind.VISIT or (_show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near):
+	if _show.event.kind in [ZonesEventData.Kind.VISIT, ZonesEventData.Kind.WISPS] or (_show.phase == ZonesEvents.Phase.RUNNING and _show.event.kind in [ZonesEventData.Kind.STAR, ZonesEventData.Kind.CHALLENGE]) or (_show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near):
 		return  # gli coprirebbe la faccia
 	var at: Vector3 = TerrainData.ground(terrain, there, SIGN_HEIGHT)
 	if camera.is_position_behind(at) or _tamer.distance_to(there) > ZonesHud.SIGN_FAR:

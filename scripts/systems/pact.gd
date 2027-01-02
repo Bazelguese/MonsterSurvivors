@@ -45,6 +45,8 @@ signal pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 ## Il giocatore ha rifiutato: l'élite resta a terra il tempo che gli resta.
 signal pact_declined(elite_id: int)
 
+const NO_GIFT: int = -1
+
 enum Step { CLOSED, OFFERS, REPLACEMENT, MOVES, PASSIVE }
 
 @export var config: PactConfig
@@ -72,6 +74,8 @@ var _next_monster: int = -1
 # Gli élite di cui si sceglie la passiva, e quella scelta.
 var _choices: Dictionary[int, bool] = {}
 var _passive: PassiveData
+# Chi viene senza prezzo (NO_GIFT = nessuno).
+var _gift: int = NO_GIFT
 
 
 func _process(_delta: float) -> void:
@@ -138,6 +142,20 @@ func on_choice_granted(id: int) -> void:
 	_choices[id] = true
 
 
+## Dalla brughiera (i fuochi fatui): una creatura sana viene col domatore senza prezzo. Non ci sono offerte:
+## si scelgono le mosse (e chi lasciare, se intanto non c'è più posto). Tornando indietro non si fa niente.
+func on_gift_offered(id: int, kind: EnemyData, offer: PactOfferData) -> void:
+	if _step != Step.CLOSED:
+		return
+	_kinds[id] = kind
+	_gift = id
+	_open_id = id
+	_offer = offer
+	_set_prompt(-1)
+	pact_changed.emit(true)
+	_ask_slot()
+
+
 ## Da collegare al segnale room_changed della riserva: con un posto libero il
 ## mostro nuovo va lì e non si lascia nessuno.
 func on_room_changed(free: int, next_monster: int) -> void:
@@ -199,6 +217,9 @@ func on_back_requested() -> void:
 	if not _step in [Step.REPLACEMENT, Step.MOVES, Step.PASSIVE]:
 		return
 	_slot = -1
+	if _gift == _open_id:
+		_close()
+		return
 	if _step != Step.PASSIVE and _choices.has(_open_id):
 		_ask_passive()
 		return
@@ -309,6 +330,9 @@ func _open(id: int) -> void:
 
 
 func _close() -> void:
+	if _gift != NO_GIFT:
+		_kinds.erase(_gift)
+		_gift = NO_GIFT
 	_step = Step.CLOSED
 	_open_id = -1
 	_offers = []

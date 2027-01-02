@@ -2,7 +2,7 @@
 
 *2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **Approvato da Davide il 2026-12-22** ("Sì, approvo gli eventi"): i 14 eventi, le vene e i quarti. I numeri sono segnaposto. **Fatta la 2a il 2026-12-24 (C6): Raduno, La caccia, La grande carica**, più le vene del cuore e degli occhi (C4). **Fatti lo stesso giorno gli altri cinque eventi (C9) e le altre tre vene (C10).** Il resto non è costruito e aspetta il sì di Davide.*
 
-*Dal 2027-01-01 alcuni eventi sono cambiati e ne arrivano sei nuovi (approvato da Davide): dove `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md` dice altro, vale quello. Fatto il passo V1: orari che cambiano, Temporale, Filone, Caccia, Colosso, Luna rossa, Guerra. Fatto il passo V2: Raduno, Viandante, Ladri, Assalto, Creatura rara, e le scene corte. Fatto il passo V3: il boss si fa vivo, una volta a partita, prima della tana.*
+*Dal 2027-01-01 alcuni eventi sono cambiati e ne arrivano sei nuovi (approvato da Davide): dove `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md` dice altro, vale quello. Fatto il passo V1: orari che cambiano, Temporale, Filone, Caccia, Colosso, Luna rossa, Guerra. Fatto il passo V2: Raduno, Viandante, Ladri, Assalto, Creatura rara, e le scene corte. Fatto il passo V3: il boss si fa vivo, una volta a partita, prima della tana. Fatto il passo V4: Fuochi fatui, Cade una stella e La sfida, nel primo atto.*
 
 ## 1. Cosa insegna la ricerca
 
