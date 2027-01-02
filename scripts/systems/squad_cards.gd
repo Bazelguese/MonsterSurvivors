@@ -38,8 +38,9 @@ var _lifts: PackedFloat32Array
 var _hops: PackedFloat32Array
 var _sits: PackedByteArray
 var _leaps: PackedByteArray
-# Nel patto sono in fila, o non si vedono.
+# Nel patto sono in fila, o non si vedono; per un premio, attorno alla sua luce.
 var _row: SquadRow
+var _circle: SquadCircle
 
 
 func _init(squad: Squad) -> void:
@@ -56,6 +57,7 @@ func start(card: CardData, turn: float, config: CardSceneConfig) -> CardCast:
 	if _cast == null:
 		_remember()
 	_row = null
+	_circle = null
 	_let_try(-1)
 	_cast = _cast_of(card)
 	_turn = turn
@@ -70,6 +72,7 @@ func line_up(who: PackedInt32Array, film: PactFilmConfig) -> void:
 	if _cast == null:
 		_remember()
 	_let_try(_squad._ridden)
+	_circle = null
 	_cast = CardCast.new()
 	_row = SquadRow.new(_squad, who, film)
 
@@ -78,12 +81,45 @@ func row() -> SquadRow:
 	return _row
 
 
+## Un premio (PrizeFilm): tutti attorno alla sua luce. Anche qui chi è nella bestia ne esce.
+func gather(film: PrizeFilmConfig) -> void:
+	if _cast == null:
+		_remember()
+	_let_try(_squad._ridden)
+	_row = null
+	_cast = CardCast.new()
+	_circle = SquadCircle.new(_squad, film)
+
+
+func circle() -> SquadCircle:
+	return _circle
+
+
+## Alla luce di un premio: il mostro i prova le mosse, da solo (-1 = ha finito).
+func try_by_light(i: int) -> void:
+	_let_try(i if i >= 0 else _squad._ridden)
+	_posed = Vector2.INF
+	_circle.let_try(i >= 0)
+
+
+## Il mostro i adesso è davvero qui: finita la scena si riparte da lì.
+func put(i: int, at: Vector2) -> void:
+	_squad._world_positions[i] = at
+	_squad._offsets[i] = at - _squad._tamer_pos
+	_squad._trail_anchor[i] = Vector2(INF, INF)
+	_squad._dirt_anchor[i] = Vector2(INF, INF)
+	if i < _places.size():
+		_places[i] = at
+	_squad._place_view(i, at)
+
+
 ## La mossa da imparare (MoveTrial): il mostro i la proverà qui. Se è quello cavalcato esce dalla bestia.
 func start_trial(i: int, config: CardSceneConfig) -> CardCast:
 	_config = config
 	if _cast == null:
 		_remember()
 	_row = null
+	_circle = null
 	_let_try(i)
 	_cheering = -1.0
 	_posed = Vector2.INF
@@ -157,6 +193,7 @@ func release() -> void:
 		return
 	_cast = null
 	_row = null
+	_circle = null
 	_show_ground(true)
 	var count: int = mini(_squad.monsters.size(), _seen.size())
 	for i: int in count:
@@ -326,6 +363,9 @@ func _beside() -> Vector2:
 func advance(delta: float) -> void:
 	if _row != null:
 		_row.advance(delta)
+		return
+	if _circle != null:
+		_circle.advance(delta)
 		return
 	if _cheering >= 0.0:
 		_cheering += delta

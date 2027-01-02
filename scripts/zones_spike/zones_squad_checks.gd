@@ -27,6 +27,11 @@ var _class: int = 0
 var _starts: int = 0
 
 
+func _enter_tree() -> void:
+	# I premi girati accanto alla loro luce hanno la loro prova (test_prize_film.tscn).
+	($Main/CardScene as CardScene).prize_config = null
+
+
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--class="):
