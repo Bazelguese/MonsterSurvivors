@@ -7865,3 +7865,9 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Visto provando e nelle foto: i suoi mostri, messi davanti, lo coprivano e la telecamera ci passava dentro (ora gli stanno ai lati); chi scappava restava in giro se l'evento ricominciava subito.
 - Misure del bot: la notte scorsa si vince in 18-50 secondi con una squadra di livello alto per il momento; la brughiera sveglia in 15-30 secondi nei luoghi buoni, mentre in uno sbagliato si arriva a 142 su 150 allo scadere. Se sembra troppo facile si alza il 150.
 - Da fare: il giudizio di Davide ("Una partita persa vale qualcosa?"), poi V6, la prova generale e la pagina degli eventi rifatta.
+
+## 2027-01-02 — La scelta del cimelio davanti all'altare: bozza filmata (da giudicare)
+
+- Davide: "Unisci e fai il cimelio". Unita la PR 267 (i premi), dopo avere unito il ramo principale e riprovato le parti in comune. Poi una bozza girata nella brughiera vera: i tre cimeli escono dalla pietra e le girano attorno, quello guardato passa davanti e la sua luce colora domatore e altare; dal viandante la stessa cosa, con lui in ombra.
+- Progetto in `docs/superpowers/specs/2027-01-02-cimelio-dove-si-gioca-design.md`, foto 39-44 in `docs/bozze/interfaccia/25_luoghi/`. Nel gioco non è cambiato niente.
+- Resta aperto: il giudizio di Davide, e se il viandante va rifatto (oggi è un disegno provvisorio: da vicino regge solo in ombra).
