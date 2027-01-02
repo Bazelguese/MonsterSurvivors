@@ -2212,7 +2212,9 @@ func _settle_inside() -> void:
 	var was: int = _in_steed
 	_in_steed = now
 	if was >= 0 and was != now and not _is_out(was) and not _is_down(was) and was != _actor:
-		if was != _ridden or not _steed:
+		if _seized.has(was):
+			_melt[was] = 1.0  # ce l'ha in mano il boss: niente balzo (resterebbe a metà), torna intero lì
+		elif was != _ridden or not _steed:
 			_spring_out(was)
 		else:
 			_melt[was] = 1.0

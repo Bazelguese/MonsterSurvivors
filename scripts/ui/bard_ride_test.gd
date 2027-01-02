@@ -3,11 +3,11 @@ extends Node
 ## ogni caso in cui la bestia deve comparire, sparire, svuotarsi o cambiare segno. Alla fine di ogni caso il mostro
 ## dev'essere al suo posto, visibile, uno solo.
 ## Dopo --: --half=0|1 la squadra (otto linee in due metà, da lanciare insieme), --only=sale,verso,cambia,fretta,focus,
-## tuttinsieme,ferita,evolve,terra,carica,riserva,tasto,ferro solo quei casi (a parte vestiti, col guardaroba: --sets=0-3, e vista), --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
+## tuttinsieme,ferita,preso,evolve,terra,carica,riserva,tasto,ferro solo quei casi (a parte vestiti, col guardaroba: --sets=0-3, e vista), --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
 ## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione, --hour=0|1|2 l'ora), --tour il giro da filmare,
 ## e --tour --change la trasformazione da vicino.
 
-const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "ferro", "lanterna", "terra"]
+const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "preso", "evolve", "carica", "riserva", "tasto", "ferro", "lanterna", "terra"]
 ## I vestiti (il caso "vestiti", a parte: --sets=da-a, da lanciare a pezzi insieme).
 const WARDROBE: GearWardrobeData = preload("res://data/tamer/gear_wardrobe.tres")
 ## Le tre classi coi loro abiti, i set interi e uno mescolato (LookSamples): [come, classe].
@@ -248,6 +248,26 @@ func _case_ferita() -> void:
 	await _frames(3)
 	_check("in corsa trema e continua", _place.bard().motion()._shiver > 0.5 and _place.bard().motion().state() == BardMotion.RUN)
 	_go(Vector2.ZERO)
+
+
+# Il boss si fa vivo e lo prende mentre è in sella: esce dalla bestia, e quel balzo non resta a metà finché lo tiene.
+func _case_preso() -> void:
+	for late: bool in [false, true]:
+		await _climb(0)
+		await _frames(20)
+		if late:
+			# Preso mentre sta già balzando giù.
+			_ride.dismount()
+			await _frames(4)
+		var held: Vector2 = _at() + Vector2(4.0, 0.0)
+		# Con lo stesso segnale di ZonesVisit, così valgono ordine e collegamenti della partita.
+		($Main/ZonesVisit as ZonesVisit).monster_seized.emit(0, held, 1.5)
+		await _frames(50)
+		var when: String = "mentre balza giù" if late else "mentre è in sella"
+		_check("preso %s: il domatore è a piedi, lui si vede ed è intero, nella mano" % when, _ride.mounted() == -1 and not _place.is_here() and _hidden() == [] and _squad._springing.is_empty() and not _squad._melt.has(0) and _squad._world_positions[0].distance_to(held) < 0.3, "%s, balzi %s, luce %s" % [_state(), _squad._springing, _squad._melt])
+		($Main/ZonesVisit as ZonesVisit).monster_seized.emit(0, Vector2.INF, 0.0)
+		await _frames(90)
+		_check("lasciato, torna con gli altri", _squad._world_positions[0].distance_to(_at()) < 9.0 and _squad._leap_lift[0] < 0.01, "a %.1f" % _squad._world_positions[0].distance_to(_at()))
 
 
 func _case_evolve() -> void:

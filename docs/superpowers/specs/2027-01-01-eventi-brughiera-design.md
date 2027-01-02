@@ -27,7 +27,7 @@
 
 - **Tre eventi a partita, uno per atto**, come oggi.
 - **L'orario cambia:** ogni atto comincia fra un minuto prima e un minuto dopo (4-6, 9-11, 14-16), sorteggiato dal codice della partita.
-- **Il boss si fa vivo** una volta, in più rispetto ai tre, fra 7:30 e 13:00: nel primo momento libero ad almeno un minuto da un altro evento. Chi entra nella tana prima non lo vede.
+- **Il boss si fa vivo** una volta, in più rispetto ai tre, fra 7:30 e 13:00: nel primo momento libero ad almeno un minuto da un altro evento. *(Dal V6 fino a 15:00, sempre a un minuto dal terzo evento: in una delle tre partite di prova, passando da una roccaforte all'altra senza pause, non si era visto.)* Chi entra nella tana prima non lo vede.
 - **Scene corte.** Colosso, Guerra, Schieramento, Carica, Luna rossa, La notte scorsa e il boss si aprono con un'inquadratura di 2-3 secondi su quello che arriva. Il gioco intanto è fermo; un tasto la salta; non parte mai durante Focus, raffica o altre scene. Si spegne dalle Opzioni ("Scene degli eventi").
 
 | Atto | Oggi | Con i nuovi |

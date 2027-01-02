@@ -320,7 +320,9 @@ extends Resource
 ## Di quanto ogni orario cambia da una partita all'altra, prima o dopo (lo sorteggia ZonesDraw).
 @export var event_sway: float = 60.0
 ## Il boss si fa vivo, in più rispetto ai tre: fra che secondi, e quanto deve stare lontano da un altro evento.
-@export var visit_window: Vector2 = Vector2(450.0, 780.0)
+## La fine è larga apposta (con 780 chi passava da una roccaforte all'altra senza pause non lo vedeva mai): dell'ultimo evento
+## si tiene alla larga da sé.
+@export var visit_window: Vector2 = Vector2(450.0, 900.0)
 @export var visit_apart: float = 60.0
 ## Quanti colpi di Squilibrio ha già preso nel duello se si riesce, e quanti se si sapeva già chi è.
 @export var visit_notches: Vector2i = Vector2i(2, 3)

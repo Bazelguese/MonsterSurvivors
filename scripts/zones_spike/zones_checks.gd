@@ -4710,9 +4710,17 @@ func _events_visit_checks() -> void:
 		_events._clock = second
 		var close: bool = second > _config.event_times[1] - _config.visit_apart
 		var due: bool = _events._is_time(event)
-		early = early or (due and (second < 450 or second > 780 or close))
-		inside = inside and (due or second < 450 or second > 780 or close)
-	_check("fra 7:30 e 13:00, e non a ridosso del prossimo evento", inside and not early, "%s" % [_config.event_times])
+		early = early or (due and (second < 450 or second > 900 or close))
+		inside = inside and (due or second < 450 or second > 900 or close)
+	_check("fra 7:30 e 15:00, e non a ridosso del prossimo evento", inside and not early, "%s" % [_config.event_times])
+	# Chi è rimasto sempre dentro una roccaforte lo vede ancora dopo il secondo evento, fino a un minuto dal terzo.
+	_events._acted = {0: true, 1: true}
+	var last: float = minf(_config.visit_window.y, _config.event_times[2] - _config.visit_apart)
+	_events._clock = last - 1.0
+	var late: bool = _events._is_time(event)
+	_events._clock = _config.event_times[2] - _config.visit_apart + 1.0
+	_check("c'è tempo fino a un minuto dal terzo evento, non oltre", late and not _events._is_time(event), str(last))
+	_events._acted = {0: true}
 	_events._clock = 500.0
 	_events._ended_at = 470.0
 	_check("né subito dopo un altro", not _events._is_time(event), "")
@@ -4754,7 +4762,7 @@ func _events_visit_checks() -> void:
 			await _masks_checks(visit, view, data)
 		BossVisitData.Form.HANDS:
 			await _hands_checks(visit, view, data)
-	_visit_wanted = 15 + _checks - before
+	_visit_wanted = 16 + _checks - before
 	# Lasciato perdere: non se ne sa di più. Riuscito: il nome, e due colpi; se lo si sapeva già, tre.
 	_check("perso, di lui non si sa niente di più", reveal.sight().is_shadow and _gate._boss_notches == 0, "%s, %d" % [reveal.sight().display_name, _gate._boss_notches])
 	await _win_visit(visit, data)

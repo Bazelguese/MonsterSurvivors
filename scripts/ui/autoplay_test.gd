@@ -1143,13 +1143,21 @@ func _focus_round() -> void:
 		await _wait(STEP_SECONDS)
 		await _click(aim)
 		await _wait(STEP_SECONDS)
+		var preview: AimPreview = $Main/AimPreview
+		if _queue.size() == before and preview.is_on_second():
+			# Una mossa che vuole due punti (Hoist, chi è menato per il naso, il secondo occhio): il secondo poco più in là.
+			aim += Vector2(150.0, 0.0) * (1.0 if aim.x < get_viewport().get_visible_rect().size.x * 0.5 else -1.0)
+			await _move_mouse(aim)
+			await _wait(STEP_SECONDS)
+			await _click(aim)
+			await _wait(STEP_SECONDS)
 		if _queue.size() > before:
 			_queued_count += 1
 			_last_queued[_move_key(monster, technique)] = _elapsed
 			queued.append("%s: %s%s" % [_name_of(monster), technique.display_name, " (%s)" % _aim_note if _aim_note != "" else ""])
 		elif _wheel.shown()["level"] == "aiming":
 			# Il clic non è arrivato alla mira: si torna indietro.
-			queued.append("%s: mira non confermata in %s" % [_name_of(monster), aim])
+			queued.append("%s: %s, mira non confermata in %s%s" % [_name_of(monster), technique.display_name, aim, " (rifiutata: niente da prendere, o manca la riserva)" if preview._aims_at_nobody() else ""])
 			var cover: PackedStringArray = ClickCover.over($Main, aim)
 			if not cover.is_empty():
 				_covered_clicks += 1
