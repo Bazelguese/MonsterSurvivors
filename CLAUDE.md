@@ -1,8 +1,10 @@
-# Monster Survivors — istruzioni per Claude Code
+# Providence — istruzioni per Claude Code
 
 Questo file viene letto all'inizio di ogni sessione. Contiene le regole del progetto: seguile sempre.
 
 ## Il progetto
+
+**Il gioco si chiama Providence** (deciso da Davide il 2026-12-29; prima Monster Survivors, nome che resta al repository). Opzioni, collezione e registri stanno ancora nella cartella col nome vecchio (`custom_user_dir_name` in `project.godot`): **non cambiarla**, se no a Davide sembrano spariti. I due trailer per gli amici (quello d'atmosfera e quello introduttivo, a domande) si rifanno coi copioni di `docs/bozze/trailer/` (`LEGGIMI.md`); i video non stanno nel repository.
 
 Un monster taming in stile Vampire Survivors, sviluppato in **Godot 4** (ultima versione stabile 4.x) con **GDScript**.
 Il giocatore è un domatore con 3 mostri che combattono da soli contro un'orda; premendo un tasto (Focus) il tempo rallenta e il giocatore mira e mette in coda le tecniche dei mostri.

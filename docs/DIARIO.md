@@ -7539,6 +7539,22 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale una seconda volta, a lavoro finito** (554852fe: otto mostri nuovi, frutti, carte dove si gioca). Adattato: in `nearest_enemy_position` il punto da cui parte il colpo va dopo il parametro nuovo della falena; le mosse contate sono 133; le sagome viola si controllano anche sulle otto linee nuove, e chi tira anche sul barracuda (canyon 372 controlli su 372).
 - **Dopo l'unione:** senza mappa le impronte sono ancora sette uguali su otto; il giro dell'orda costa dal 4 al 9% in meno del ramo principale (300 e 2000 nemici al guado). Aperto: coi frutti, i colpi che saltano, inseguono, riappaiono, scattano dalla guardia o vengono da un compagno scelgono chi colpire senza guardare le rocce.
 
+## 2026-12-29 — Il gioco si chiama Providence, e il trailer per gli amici
+
+- **Nome** (deciso da Davide): Providence nel titolo e nel nome del progetto. Opzioni, collezione e registri restano nella cartella di prima. `docs/DESIGN.md` ha ancora il nome vecchio nel titolo: va chiesto prima di toccarlo.
+- **Trailer, prima versione:** 79 secondi, 1920x1080 a 60 fotogrammi, tre frasi ("Erano come i tuoi.", "Ferma il tempo.", "Riportali indietro.") e il titolo. Tutto girato dentro il gioco, in una copia usa e getta; musica nuova fatta con gli strumenti del forno, i tagli cadono sulle battute. Copioni in `docs/bozze/trailer/`, il video non sta nel repository.
+- Fuori dal trailer: la metà vita dei boss e la maschera che si apre.
+- **Provato:** `test_title` 36 su 36 con lo schermo, `test_start_scene` 40 su 40.
+- **Aperto:** il giudizio di Davide su ritmo, ordine, frasi e musica (Claude non può ascoltarla). Su Steam c'è già un altro "Providence", non ancora uscito: per gli amici non conta, per una pagina Steam sì.
+
+## 2026-12-30 — Il secondo trailer: introduttivo, a domande
+
+- Chiesto da Davide dopo il primo ("Bello sì ma..."): i punti di forza e le meccaniche, per argomenti, alternando momenti da film e dimostrazioni, coi posti dell'hub e "il cupo cortile". Ogni argomento è una domanda ("Chi sei?", "Chi viene con te?", "E se il tempo si fermasse?", ...) e la risposta è il gioco vero con la sua interfaccia. 2 minuti e 55, musica nuova.
+- 28 riprese nuove, più alcune del primo. Copioni, musica e tagli in `docs/bozze/trailer/` (`LEGGIMI.md`), scaletta in `docs/superpowers/specs/2026-12-29-trailer-introduttivo-design.md`. Il video non sta nel repository. Nessun file del gioco è cambiato.
+- Fuori: metà vita dei boss, maschera dell'Ultimo domatore che si apre, frutti. L'hub invece c'è, anche se nel gioco è ancora una prova.
+- "24 linee, 72 forme" conta i mostri del ramo principale di oggi; nella fila al tramonto se ne vedono 20, perché le riprese sono di prima del quarto gruppo.
+- **Aperto:** il giudizio di Davide su domande, ordine, ritmo e musica (Claude non può ascoltarla).
+
 ## 2026-12-29 — La pagina del quarto gruppo di mostri (da approvare)
 
 - **Fatto**, su richiesta di Davide: nella wiki delle mosse la pagina "Il quarto gruppo", con cavalluccio, cervo, scoiattolo volante e clamidosauro. Per ognuno: attacco base, meccanica coi numeri (orda e duello), tre passive, quando evolve, una squadra per provarlo. In fondo i livelli delle mosse e Hoist, che arriva col cervo. Copia in `docs/nuovo_sistema/gli_altri_mostri.md`. **Nel gioco non c'è ancora niente.**
@@ -7786,12 +7802,32 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
 
+## 2026-12-30 — Il trailer introduttivo, seconda stesura
+
+- Chiesto da Davide: più meccaniche, mosse, passive, mostri e varietà, un po' più svelto, senza ripetizioni. 2 minuti e 59, 142 inquadrature (prima 83), tutte diverse.
+- Nuovi: la galleria dei 36 mostri coi nomi, venti mosse, quattro passive spiegate mentre succedono, sei luoghi, tre duelli con squadre diverse. Musica rifatta a 150 battiti.
+- Nessun file del gioco è cambiato: copioni, musica e tagli in `docs/bozze/trailer/`.
+- Da fare: il giudizio di Davide. Il nome Providence nel titolo di `docs/DESIGN.md` aspetta il suo sì.
+
+## 2027-01-02 — Il trailer introduttivo, terza stesura
+
+- Chiesto da Davide: lo schedario nuovo e parti delle domande iniziali. Ora si apre sul lago, con le domande del gioco; lo schedario prende il posto della fila al tramonto. 3 minuti e 10.
+- Aggiunti alla galleria i quattro mostri dell'ottavo gruppo; numeri aggiornati (40 linee, 120 forme, 185 mosse, 120 passive). Musica allungata di sette battute.
+- Da fare: il giudizio di Davide.
+
 ## 2027-01-02 — Undicesimo e dodicesimo gruppo uniti allo schedario di "Con chi parti?"
 
 - Unita la PR 257 (nono e decimo gruppo). Gli ultimi sei mostri sono stati riprovati con la prima schermata nuova: coi 54 mostri le file si stringono da sole e niente si copre.
 - Corretto: la coda di Scattino e il filo di Boccaluce uscivano dal riquadro dell'immagine quando esultano (`ROOM` di `BonesView`).
 - Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
 - Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.
+
+## 2027-01-02 — Il trailer introduttivo, quarta stesura: a onde
+
+- Davide, vista la terza: "gli spezzoni devono essere distribuiti, fai un po' di ricerca su come si fa un trailer e poi rifallo". Letti gli articoli di chi li fa di mestiere e misurati sei trailer veri: tutto in `docs/bozze/trailer/COME_SI_FA_UN_TRAILER.md`.
+- Rifatto: niente più blocchi, mostri, mosse, orda, luoghi e boss tornano in ogni onda; le domande del lago aprono un'onda ciascuna; silenzio prima del finale; una domanda dopo il titolo. Da 3:10 a 2:18, musica nuova.
+- Aggiornato ai 54 mostri (162 forme, 162 passive).
+- Da fare: il giudizio di Davide.
 
 ## 2027-01-02 — Eventi della brughiera, passo V3: il boss si fa vivo (da giudicare giocando)
 
