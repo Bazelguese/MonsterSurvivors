@@ -127,7 +127,8 @@ func _test_burrow(there: Vector2) -> void:
 	var least: Vector2 = _at(WHO)
 	var walked: float = 0.0
 	for n: int in 8:
-		_place(_at(WHO) + Vector2(2.0, 0.0))
+		# I nemici stanno su un altro lato del suo giro: se no resta dov'è, com'è giusto.
+		_place(_at(WHO).rotated(PI * 0.5))
 		await _steps(30)
 		walked += least.distance_to(_at(WHO))
 		least = _at(WHO)
