@@ -7827,3 +7827,9 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Il suo posto si sceglie lontano dai nemici vicini (`MoveTrial.toward`), così dopo i colpi non gli passano addosso.
 - Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
 - Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.
+
+## 2027-01-02 — I premi accanto alla loro luce: bozza filmata (da giudicare)
+
+- Davide: "Unisci e fai i premi". Unita la PR 264. Prima di costruire, una bozza girata nella brughiera vera: il domatore tende la mano verso la luce, e dentro la luce si vede cosa darebbe il premio (il mostro già evoluto, le mosse che non ha, il posto vuoto).
+- Progetto in `docs/superpowers/specs/2027-01-02-premi-dove-si-gioca-design.md`, foto 33-38 in `docs/bozze/interfaccia/25_luoghi/`. Nel gioco non è cambiato niente.
+- Resta aperto: il giudizio di Davide, e se Cura, Due livelli e Focus +40 (niente da scegliere) restano immediati.
