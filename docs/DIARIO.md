@@ -7833,3 +7833,10 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Davide: "Unisci e fai i premi". Unita la PR 264. Prima di costruire, una bozza girata nella brughiera vera: il domatore tende la mano verso la luce, e dentro la luce si vede cosa darebbe il premio (il mostro già evoluto, le mosse che non ha, il posto vuoto).
 - Progetto in `docs/superpowers/specs/2027-01-02-premi-dove-si-gioca-design.md`, foto 33-38 in `docs/bozze/interfaccia/25_luoghi/`. Nel gioco non è cambiato niente.
 - Resta aperto: il giudizio di Davide, e se Cura, Due livelli e Focus +40 (niente da scegliere) restano immediati.
+
+## 2027-01-02 — I premi accanto alla loro luce: nel gioco
+
+- Davide: "Sì, costruiscili". Evoluzione, Mosse scordate e Un posto in più si girano accanto alla colonna di luce, in brughiera e Bosco (`PrizeFilm`, `SquadCircle`, `PrizeLight`; prova `test_prize_film`). Il premio cambia solo quando la luce arriva al mostro; l'evoluzione comincia da lì senza stacchi.
+- Tolta la schermata a figurine (`ZonesPrizeBoard`): le scritte sono quelle del patto. Cura, Due livelli e Focus +40 restano immediati.
+- Corretti guardando le foto, anche per il patto: l'ombra della cavalcatura restava a terra quando lei spariva, e perle, fili e segni di certi mostri restavano a mezz'aria. Un nome lungo con sei mostri usciva dal bordo.
+- Resta aperto: il giudizio di Davide, gli fps sul suo PC.
