@@ -313,10 +313,10 @@ func _see_prizes() -> void:
 # Chi tiene fermo il gioco, se una scelta non si apre.
 func _who_waits() -> String:
 	var prizes: ZonesPrizes = $Main/ZonesPrizes
-	return "suggerito %d, scelta %s, scena %s, patto %s, in corso %s; evoluzione \"%s\", mossa \"%s\", carte %s, fermo %s" % [prizes._prompt, prizes._choosing, prizes._scene, prizes._pact_near, prizes._teaching, ($Main/EvolutionScreen as EvolutionScreen).shown_page(), _learn.shown_page(), ($Main/LevelUpScreen as CanvasLayer).visible if has_node("Main/LevelUpScreen") else "?", ($Main/TimeSystem as TimeSystem).sim_speed]
+	return "suggerito %d, scelta %s, scena %s, patto %s, in corso %s; evoluzione \"%s\", mossa \"%s\", carte %d, fermo %s" % [prizes._prompt, prizes._choosing, prizes._scene, prizes._pact_near, prizes._teaching, ($Main/EvolutionScreen as EvolutionScreen).shown_page(), _learn.shown_page(), _cards.shown_cards().size(), ($Main/TimeSystem as TimeSystem).sim_speed]
 
 
-# Le schermate dovute a chi è salito di livello (evoluzione, mossa da imparare) si aprono da sole: si finiscono,
+# Le schermate dovute a chi è salito di livello (evoluzione, mossa da imparare, carte) si aprono da sole: si finiscono,
 # se no il tasto E aspetta loro.
 func _through_due() -> void:
 	var evolution: EvolutionScreen = $Main/EvolutionScreen
@@ -329,6 +329,9 @@ func _through_due() -> void:
 		elif _learn.shown_page() != "":
 			await _wait(0.5)
 			await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
+		elif not _cards.shown_cards().is_empty():
+			await _wait(0.5)
+			await _key(KEY_ENTER)
 		else:
 			await _wait(0.1)
 			if step > 12:
