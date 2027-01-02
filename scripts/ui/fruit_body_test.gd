@@ -382,7 +382,9 @@ func _test_caso() -> void:
 	var panel: FruitPanel = _game.get_node("FruitPanel")
 	_same(panel.drawn_text(), " e ".join(fruits.drawn(FERRET).map(func(fruit: FruitData) -> String: return fruit.display_name)), "il pannello di prova dice cosa è uscito")
 	# Vale per un attacco e basta: la raffica del colibrì è uno solo.
+	# (Il caso è fissato: una volta su 44 uscirebbe di nuovo lo stesso frutto.)
 	await _attacks(BIRD, ["macedonia"], 0.0)
+	_squad._fruits._dice.seed = 7
 	_force(BIRD, "ventananas")
 	_volleys.clear()
 	await _keep(BIRD, 0.35)
@@ -391,9 +393,9 @@ func _test_caso() -> void:
 	# La rincorsa e gli altri conti non ricominciano ogni volta.
 	await _attacks(FERRET, ["macedonia", "pompelmotore"], 4.0, Vector2(1.6, 0.0))
 	_check(fruits._paces[FERRET].rush > 3, "non azzera la rincorsa di Pompelmotore", fruits._paces[FERRET].rush)
-	# Un raggio resta acceso. (Il caso è fissato: ogni tanto, finito, usciva di nuovo Susinferno.)
-	seed(7)
+	# Un raggio resta acceso. (Anche qui il caso è fissato: ogni tanto, finito, usciva di nuovo Susinferno.)
 	await _attacks(FERRET, ["macedonia"], 0.0, Vector2(1.6, 0.0))
+	_squad._fruits._dice.seed = 7
 	_force(FERRET, "susinferno")
 	var lit: int = 0
 	for n: int in 60:
