@@ -4483,7 +4483,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Il filo di seta: sul più vicino che non è già in un bozzolo.
 			var silk_target: Vector2 = _cocoons.target(i, data, origin, attack_range)
 			if silk_target.is_finite():
-				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, silk_target, silk_target, data.base_attack_radius * area)
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, silk_target, data.base_attack_radius * area):
+					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, silk_target, silk_target, data.base_attack_radius * area, _base_attack(i, data))
 				silk_spun.emit(origin, silk_target)
 				_yarns_shown().spin(origin, silk_target, _sprite_size(i) * 0.4)
 				fired = true
@@ -4544,7 +4545,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# La scintilla della lucciola: a luce accesa prende anche chi sta attaccato.
 			var spark: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if spark.is_finite():
-				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, spark, data.base_attack_radius):
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, spark, data.base_attack_radius * (area if _light.is_lit(i) else 1.0)):
 					var flash: AttackInfo = _base_attack(i, data)
 					flash.single_target = not _light.is_lit(i)
 					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, spark, spark, data.base_attack_radius * (area if _light.is_lit(i) else 1.0), flash)

@@ -190,6 +190,23 @@ SHOTS = {
         "beam_length": 5, "beam_width": 0.8, "beam_spin": 240},
     "formica": {"radius": 0.5, "drawn_radius": 0.6, "speed": 9, "reach": 6, "orbit_radius": 1.8, "copy_gap": 1.0, "at_target": True,
         "one_only": True, "beam_length": 3.5, "beam_width": 0.8, "beam_spin": 220},
+    # --- Giro B
+    "cuculo": {"radius": 0.6, "drawn_radius": 0.7, "speed": 9, "reach": 6, "orbit_radius": 1.8, "copy_gap": 1.1,
+        "beam_length": 3.5, "beam_width": 0.9, "beam_spin": 240},
+    "martin": {"radius": 0.4, "drawn_radius": 0.5, "speed": 20, "reach": 11, "orbit_radius": 2.6, "copy_gap": 0.8,
+        "beam_length": 8, "beam_width": 0.6, "beam_spin": 70},
+    "istrice": {"radius": 0.25, "drawn_radius": 0.4, "speed": 15, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.6,
+        "beam_length": 6, "beam_width": 0.5, "beam_spin": 150},
+    "lucciola": {"radius": 0.5, "drawn_radius": 0.7, "speed": 7, "reach": 8, "orbit_radius": 2.2, "copy_gap": 1.3, "at_target": True,
+        "one_only": True, "broad_full": True, "beam_length": 5, "beam_width": 0.6, "beam_spin": 160},
+    "ghepardo": {"radius": 0.4, "drawn_radius": 0.5, "speed": 16, "reach": 6, "orbit_radius": 1.6, "copy_gap": 0.8, "at_target": True,
+        "one_only": True, "beam_length": 3.5, "beam_width": 0.6, "beam_spin": 400},
+    "rana": {"radius": 1.0, "drawn_radius": 1.0, "speed": 4.5, "reach": 7, "orbit_radius": 2.8, "copy_gap": 2.0,
+        "beam_length": 4.5, "beam_width": 1.3, "beam_spin": 90},
+    "gipeto": {"radius": 0.7, "drawn_radius": 0.75, "speed": 11, "reach": 12, "orbit_radius": 2.4, "copy_gap": 1.5, "at_target": True,
+        "beam_length": 6, "beam_width": 0.9, "beam_spin": 120},
+    "bruco": {"radius": 0.35, "drawn_radius": 0.5, "speed": 10, "reach": 8, "orbit_radius": 1.8, "copy_gap": 0.9, "at_target": True,
+        "one_only": True, "beam_length": 6.5, "beam_width": 0.4, "beam_spin": 180},
 }
 # mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py, vfx_fruits_eight.py, vfx_fruits_four.py e vfx_fruits_giro_*.py)
 SHEETS = {
@@ -211,6 +228,10 @@ SHEETS = {
     "scoiattolo": ("fruit_fuzz", "fruit_ray_fuzz"), "clamidosauro": ("fruit_frill", "fruit_ray_frills"),
     "elefante": ("fruit_mud", "fruit_ray_mud"), "pescepalla": ("fruit_urchin", "fruit_ray_urchins"),
     "upupa": ("fruit_hoopoe", "fruit_ray_plumes"), "formica": ("fruit_pincers", "fruit_ray_pincers"),
+    "cuculo": ("fruit_gape", "fruit_ray_gapes"), "martin": ("fruit_lance", "fruit_ray_lances"),
+    "istrice": ("fruit_quills", "fruit_ray_quills"), "lucciola": ("fruit_lamp", "fruit_ray_lamps"),
+    "ghepardo": ("fruit_paw", "fruit_ray_paws"), "rana": ("fruit_lily", "fruit_ray_ripples"),
+    "gipeto": ("fruit_bone", "fruit_ray_bones"), "bruco": ("fruit_spool", "fruit_ray_silk"),
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.

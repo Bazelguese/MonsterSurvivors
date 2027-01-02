@@ -127,6 +127,9 @@ func elite_fell(id: int, kind: EnemyData) -> void:
 
 ## Chi mira l'attacco base: un élite a portata, se no il più vicino al domatore (INF = nessuno).
 func target(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
+	# Coi frutti il colpo può arrivare più lontano.
+	var usual: float = reach
+	reach = _squad._fruits.sight(m, usual)
 	var best: Vector2 = Vector2.INF
 	for id: int in _squad._eyes._elites:
 		var at: Vector2 = _squad._eyes._elites[id]
@@ -135,7 +138,7 @@ func target(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2
 	if best.is_finite() or _squad.horde == null:
 		return best
 	var near: Vector2 = _squad.horde.nearest_enemy_position(_squad._tamer_pos, reach)
-	return near if near.is_finite() and near.distance_to(origin) <= reach else _squad._fruits.aim(m, data, origin, reach)
+	return near if near.is_finite() and near.distance_to(origin) <= reach else _squad._fruits.aim(m, data, origin, usual)
 
 
 # --- Le mosse -----------------------------------------------------------------

@@ -62,7 +62,7 @@ var _paces: Array[Pace] = []
 ## Per mostro, i frutti usciti a caso per il prossimo attacco.
 var _drawn: Array[Array] = []
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
-## Le schede di chi salta solo a riserva piena, per quando non lo è.
+## Le schede di chi cambia colpo a riserva piena: l'altra (chi salta solo allora, chi allora prende tutti).
 var _calm_shots: Dictionary[BaseShotData, BaseShotData] = {}
 ## Sta partendo il secondo colpo di uno stesso attacco (l'altro occhio del cavalluccio).
 var _second: bool = false
@@ -459,7 +459,7 @@ func _strike_spot(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape,
 		if k > 0:
 			hit.damage = volley.whole_damage()
 		volley.mark(hit, volley.heading + copy.turn).tint = made.tint(k)
-		hit.single_target = made.shot.one_only and made.size <= 1.0 and not made.drills
+		hit.single_target = volley.shot.one_only and made.size <= 1.0 and not made.drills
 		var side: Vector2 = FruitShots.sideways(volley, copy)
 		var reach: Vector2 = (b - a).rotated(copy.turn)
 		if shape == TechniqueData.Shape.LINE:
@@ -636,6 +636,7 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 		attack.counts_struck = false
 		attack.omen = null
 		attack.raises = null
+		attack.silk = null
 		attack.can_react = false
 		attack.chain_reacts = false
 	# Chi risucchia lo fa piano, a ogni scatto: in tutto quanto un boccone.
@@ -708,9 +709,16 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	return volley
 
 
-# La scheda con cui parte adesso: chi salta solo a riserva piena, se no colpisce e basta.
+# La scheda con cui parte adesso: a riserva piena c'è chi salta, e chi prende tutti quelli dentro.
 func _shot_now(i: int, shot: BaseShotData) -> BaseShotData:
-	if not shot.jumps_full or (shot == _squad.monsters[i].base_shot and _squad._gauges.is_full(i)):
+	var full: bool = shot == _squad.monsters[i].base_shot and _squad._gauges.is_full(i)
+	if shot.broad_full and full:
+		if not _calm_shots.has(shot):
+			var broad: BaseShotData = shot.duplicate()
+			broad.one_only = false
+			_calm_shots[shot] = broad
+		return _calm_shots[shot]
+	if not shot.jumps_full or full:
 		return shot
 	if not _calm_shots.has(shot):
 		var calm: BaseShotData = shot.duplicate()

@@ -28,6 +28,8 @@ extends Resource
 @export var at_target: bool = false
 ## Sul posto prende un nemico solo, finché un frutto non lo fa più grande.
 @export var one_only: bool = false
+## Quando la sua riserva è piena (la luce della lucciola) prende comunque tutti quelli dentro.
+@export var broad_full: bool = false
 ## Parte dal domatore, torna da lui e gli gira attorno, dovunque sia il mostro (sfinge, coniglio).
 @export var from_tamer: bool = false
 ## Quanti altri nemici raggiunge saltando dopo il primo (lemure), e da quanto lontano.

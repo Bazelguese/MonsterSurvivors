@@ -297,6 +297,22 @@
 [ext_resource type="Resource" path="res://data/vfx/base_plumes_hit.tres" id="base_plumes_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_pincers_hit.tres" id="base_pincers_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_scissors_hit.tres" id="base_scissors_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_gape_hit.tres" id="base_gape_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_gapes_hit.tres" id="base_gapes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lance_hit.tres" id="base_lance_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lances_hit.tres" id="base_lances_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_quills_hit.tres" id="base_quills_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_needle_rain_hit.tres" id="base_needle_rain_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lamp_hit.tres" id="base_lamp_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lanterns_hit.tres" id="base_lanterns_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_paws_hit.tres" id="base_paws_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_stampede_paws_hit.tres" id="base_stampede_paws_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lily_hit.tres" id="base_lily_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_ripples_hit.tres" id="base_ripples_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_bone_hit.tres" id="base_bone_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_bones_hit.tres" id="base_bones_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_silk_hit.tres" id="base_silk_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_braid_silk_hit.tres" id="base_braid_silk_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -874,6 +890,22 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("base_braid_silk_hit"): 0.11,
+ExtResource("base_silk_hit"): 0.19,
+ExtResource("base_bones_hit"): 0.11,
+ExtResource("base_bone_hit"): 0.14,
+ExtResource("base_ripples_hit"): 0.11,
+ExtResource("base_lily_hit"): 0.13,
+ExtResource("base_stampede_paws_hit"): 0.11,
+ExtResource("base_paws_hit"): 0.08,
+ExtResource("base_lanterns_hit"): 0.11,
+ExtResource("base_lamp_hit"): 0.15,
+ExtResource("base_needle_rain_hit"): 0.11,
+ExtResource("base_quills_hit"): 0.09,
+ExtResource("base_lances_hit"): 0.11,
+ExtResource("base_lance_hit"): 0.1,
+ExtResource("base_gapes_hit"): 0.11,
+ExtResource("base_gape_hit"): 0.15,
 ExtResource("base_scissors_hit"): 0.11,
 ExtResource("base_pincers_hit"): 0.14,
 ExtResource("base_plumes_hit"): 0.11,
