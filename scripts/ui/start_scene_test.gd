@@ -27,6 +27,7 @@ var _failures: int = 0
 
 func _ready() -> void:
 	CollectionSandbox.enter()
+	LastNightSandbox.enter()
 	_move_to_root.call_deferred()
 
 
@@ -220,5 +221,6 @@ func _check(what: String, right: bool, detail: String = "") -> void:
 
 func _finish() -> void:
 	CollectionSandbox.leave()
+	LastNightSandbox.leave()
 	print("PARTENZA E RITORNI: %d controlli, %d sbagliati" % [_checks, _failures])
 	get_tree().quit(0 if _failures == 0 else 1)

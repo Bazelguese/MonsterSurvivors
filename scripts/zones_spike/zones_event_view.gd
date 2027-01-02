@@ -130,7 +130,7 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 		is_place = false  # ci sono le impronte; i ladri arrivano da soli
 	if show != null and show.event.kind == ZonesEventData.Kind.VISIT:
 		is_place = false  # è lui che si vede
-	if show != null and (show.event.kind == ZonesEventData.Kind.WISPS or (running and show.event.kind in [ZonesEventData.Kind.STAR, ZonesEventData.Kind.CHALLENGE])):
+	if show != null and (show.event.kind == ZonesEventData.Kind.WISPS or (running and show.event.kind in [ZonesEventData.Kind.STAR, ZonesEventData.Kind.CHALLENGE, ZonesEventData.Kind.LAST_NIGHT])):
 		is_place = false  # si vedono le luci, l'ombra, il cerchio
 	var charging: bool = is_place and show.event.kind == ZonesEventData.Kind.CHARGE
 	var holding: bool = running and show.event.kind == ZonesEventData.Kind.ASSAULT

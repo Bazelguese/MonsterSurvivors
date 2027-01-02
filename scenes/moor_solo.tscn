@@ -36,6 +36,10 @@ back_scene = "res://scenes/moor_solo.tscn"
 
 [node name="ZonesDraw" parent="."]
 solo = ExtResource("solo")
+with_night = false
+
+[node name="StoryKeeper" parent="."]
+comes_back = false
 
 [node name="Horde" parent="."]
 solo = ExtResource("solo")

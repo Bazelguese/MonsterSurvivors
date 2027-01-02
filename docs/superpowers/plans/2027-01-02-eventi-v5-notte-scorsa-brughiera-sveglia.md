@@ -1,0 +1,10 @@
+# Eventi della brughiera, passo V5: La notte scorsa, La brughiera si sveglia
+
+Piano del passo V5 di `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md` (sezione 4). "Unisci la PR 265 e fai il V5", Davide, 2027-01-02. Domanda: una partita persa vale qualcosa?
+
+1. **Cosa resta di una partita persa.** `LastNight` (`user://notte_scorsa.json`, scritto come la collezione): mostri in campo con lo stadio, abiti, sciarpa, classe, dove si è caduti. Lo scrive chi sa com'è finita: `StoryKeeper` (la partita) e la scena del duello (il boss). Vinta, o battuto l'evento, si cancella. Solo la brughiera vera: le scene di prova che contengono il gioco non leggono né scrivono, se non con una copia loro.
+2. **La notte scorsa** (`Kind.LAST_NIGHT`, atto 2). Se c'è qualcuno che aspetta è sempre il primo del mazzo dell'atto 2; se no non c'è. `ZonesHaunt`: le regole. `ZonesHauntView`: lui, col modello del domatore e la corruzione del lago. L'orda: i suoi mostri, specie a parte fatte dai dati salvati, a terra finché non sono a terra tutti; poi tornano piccoli insieme, e il patto è con uno solo.
+3. **La brughiera si sveglia** (`Kind.AWAKENING`, atto 3). `ZonesTricks`: il doppio più spesso, solo contro i corrotti, e un fulmine dove non c'è un colpo; vinta, i luoghi restano così fino alla fine. L'orda conta chi cade per mano dei luoghi; `ZonesWar` toglie 10 nemici ogni 10 secondi agli eserciti in piedi, mai sotto un quarto.
+4. Regista, scritte, scena corta (La notte scorsa), mappa, prove (`events_night`, `events_awake`, `test_last_night`), foto, partita automatica, documenti. Fuori dal Bosco.
+
+Casi da guardare: un mostro o un vestito salvato che non c'è più; un file rovinato; due mostri della stessa linea; un solo mostro in campo; linee che si hanno già tutte in squadra; si esce lontano e si torna; il tempo finisce con qualcuno già a terra; si scende nella tana; pausa, Focus e raffica durante la scena; partita lasciata a metà (non conta come persa); nessuna roccaforte in piedi quando si sveglia.

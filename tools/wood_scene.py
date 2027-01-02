@@ -24,6 +24,7 @@ MORE = {  # che altro cambia nei nodi della brughiera
     "Arena": "draws_ground = false\n",
     "ZonesStory": 'art = ExtResource("map_art")\noutside = "nel Bosco vecchio"\n',
     "ZonesEvents": 'map_shape = ExtResource("shape")\n',
+    "StoryKeeper": "comes_back = false\n",
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": 'map_shape = ExtResource("shape")\nmiddle = Vector2(-300, 60)\n',
     "ZonesThreshold": "middle = Vector2(-300, 60)\n",

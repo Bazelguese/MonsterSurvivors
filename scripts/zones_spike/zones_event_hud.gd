@@ -255,6 +255,12 @@ func _task() -> String:
 			return "Portali nell'ombra, poi esci: %d su %d" % [_show.count, _show.goal]
 		ZonesEventData.Kind.CHALLENGE:
 			return "Entra nel cerchio %s" % _show.side if calling else "Combatte solo %s. Vita %d%%" % [_show.who, ceili(_show.life * 100.0)]
+		ZonesEventData.Kind.LAST_NIGHT:
+			return "Qualcuno ti aspetta %s" % _show.side if calling else "Metti a terra i suoi mostri: %d su %d" % [_show.count, _show.goal]
+		ZonesEventData.Kind.AWAKENING:
+			if calling:
+				return "Vai %s: lì sono tanti" % _show.home.after("a") if _show.home != null else "Vai dove i corrotti sono tanti"
+			return "Falli colpire dai luoghi: %d su %d" % [_show.count, _show.goal]
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -300,6 +306,7 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	var stealing: bool = _show.event.kind == ZonesEventData.Kind.THIEVES
 	var leads: bool = _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0
 	leads = leads or (_show.event.kind == ZonesEventData.Kind.MUSTER and not _show.fighting)
+	leads = leads or (_show.event.kind == ZonesEventData.Kind.AWAKENING and _show.home != null and _show.home.depth(_tamer) > 0.0)
 	if not (_show.event.has_place() or leads) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
 	if _show.event.kind == ZonesEventData.Kind.WISPS and _show.phase == ZonesEvents.Phase.RUNNING and not _show.close:
@@ -309,7 +316,7 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	var there: Vector2 = _show.spot()
 	if _tamer.distance_to(there) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, there, _show.event.color)
-	if _show.event.kind in [ZonesEventData.Kind.VISIT, ZonesEventData.Kind.WISPS] or (_show.phase == ZonesEvents.Phase.RUNNING and _show.event.kind in [ZonesEventData.Kind.STAR, ZonesEventData.Kind.CHALLENGE]) or (_show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near):
+	if _show.event.kind in [ZonesEventData.Kind.VISIT, ZonesEventData.Kind.WISPS] or (_show.phase == ZonesEvents.Phase.RUNNING and _show.event.kind in [ZonesEventData.Kind.STAR, ZonesEventData.Kind.CHALLENGE, ZonesEventData.Kind.LAST_NIGHT]) or (_show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near):
 		return  # gli coprirebbe la faccia
 	var at: Vector3 = TerrainData.ground(terrain, there, SIGN_HEIGHT)
 	if camera.is_position_behind(at) or _tamer.distance_to(there) > ZonesHud.SIGN_FAR:

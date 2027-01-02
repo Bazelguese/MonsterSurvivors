@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 19
+act = 2
+display_name = "La brughiera si sveglia"
+color = Color(0.55, 0.95, 0.6, 1)
+hint = "Porta i corrotti nei luoghi: li colpiscono loro"
+reward = "I luoghi restano con te, e gli eserciti calano"
+cost = "Si riaddormenta"
+call_seconds = 20.0
+seconds = 90.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 150

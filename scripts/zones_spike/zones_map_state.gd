@@ -31,6 +31,9 @@ var fits: PackedByteArray = PackedByteArray()
 var event: ZonesEvents.Show
 ## Cosa fare, cosa dà, cosa costa lasciarlo: le scrive ZonesEventHud.
 var event_lines: PackedStringArray = PackedStringArray()
+## La brughiera è sveglia, o è rimasta dalla parte del domatore.
+var moor_awake: bool = false
+var moor_tamed: bool = false
 
 var marcher_centers: PackedVector2Array = PackedVector2Array()
 var marcher_sizes: PackedInt32Array = PackedInt32Array()

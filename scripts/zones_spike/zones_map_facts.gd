@@ -104,6 +104,8 @@ static func _place(s: ZonesMapState, k: int) -> ZonesMapThing:
 		if ZonesAltars.is_unused(altar) and place.depth(altar.at) <= 0.0:
 			thing.say("Qui un altare ti aspetta: scegli un cimelio")
 	thing.say(place.trick.hint, T.FAINT)
+	if s.moor_awake or s.moor_tamed:
+		thing.say("È sveglio: colpisce solo i corrotti" if s.moor_awake else "È dalla tua parte: non ti colpisce più")
 	return thing
 
 
