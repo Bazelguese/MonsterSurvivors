@@ -277,7 +277,9 @@ func _faces_everywhere() -> void:
 			var wrong: String = ""
 			for ripe: String in ["", "*"]:
 				await _attacks(FERRET, ["camamelonte" + ripe], 1.15, Vector2(1.6, 0.0))
-				if _lost(0) <= 0.0 or not _shots_of(_volleys).has(_squad.monsters[JELLY].base_shot):
+				# Si guarda il disegno: chi salta solo a riserva piena (lo scoiattolo) ha due versioni della sua scheda.
+				var worn: bool = _shots_of(_volleys).any(func(shot: BaseShotData) -> bool: return shot.sheet == _squad.monsters[JELLY].base_shot.sheet)
+				if _lost(0) <= 0.0 or not worn:
 					wrong += " %s%s: %s, %d lanci" % [lender, ripe, _lost(0), _volleys.size()]
 			if wrong != "":
 				_check(false, "%s nella forma di" % name, wrong)
