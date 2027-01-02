@@ -52,6 +52,14 @@
 [ext_resource type="Resource" path="res://data/enemies/canocchia_elite.tres" id="elite_canocchia"]
 [ext_resource type="Resource" path="res://data/enemies/casuario_elite.tres" id="elite_casuario"]
 [ext_resource type="Resource" path="res://data/enemies/diavolo_elite.tres" id="elite_diavolo"]
+[ext_resource type="Resource" path="res://data/enemies/cactus_elite.tres" id="elite_cactus"]
+[ext_resource type="Resource" path="res://data/enemies/calamaro_elite.tres" id="elite_calamaro"]
+[ext_resource type="Resource" path="res://data/enemies/rana_pescatrice_elite.tres" id="elite_rana_pescatrice"]
+[ext_resource type="Resource" path="res://data/enemies/chitone_elite.tres" id="elite_chitone"]
+[ext_resource type="Resource" path="res://data/enemies/vespa_elite.tres" id="elite_vespa"]
+[ext_resource type="Resource" path="res://data/enemies/planaria_elite.tres" id="elite_planaria"]
+[ext_resource type="Resource" path="res://data/enemies/fregata_elite.tres" id="elite_fregata"]
+[ext_resource type="Resource" path="res://data/enemies/ragno_elite.tres" id="elite_ragno"]
 
 [sub_resource type="Resource" id="seg_0"]
 script = ExtResource("2")
@@ -140,5 +148,5 @@ segments = Array[ExtResource("2")]([SubResource("seg_0"), SubResource("seg_1"), 
 elements = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17")])
 announce_seconds = 5.0
 elite_seconds = PackedFloat32Array(180, 300, 420, 540)
-elites = Array[ExtResource("4")]([ExtResource("elite_fire"), ExtResource("elite_water"), ExtResource("elite_earth"), ExtResource("elite_nature"), ExtResource("elite_air"), ExtResource("elite_lightning"), ExtResource("elite_metal"), ExtResource("elite_corruption"), ExtResource("elite_falena"), ExtResource("elite_scarabeo"), ExtResource("elite_barracuda"), ExtResource("elite_sfinge"), ExtResource("elite_squalo"), ExtResource("elite_lombrico"), ExtResource("elite_coniglio"), ExtResource("elite_leone"), ExtResource("elite_agnello"), ExtResource("elite_scorpione"), ExtResource("elite_pipistrello"), ExtResource("elite_axolotl"), ExtResource("elite_cavalluccio"), ExtResource("elite_cervo"), ExtResource("elite_scoiattolo"), ExtResource("elite_clamidosauro"), ExtResource("elite_elefante"), ExtResource("elite_pescepalla"), ExtResource("elite_upupa"), ExtResource("elite_formica"), ExtResource("elite_cuculo"), ExtResource("elite_martin"), ExtResource("elite_istrice"), ExtResource("elite_lucciola"), ExtResource("elite_ghepardo"), ExtResource("elite_rana"), ExtResource("elite_gipeto"), ExtResource("elite_bruco"), ExtResource("elite_grillo"), ExtResource("elite_canocchia"), ExtResource("elite_casuario"), ExtResource("elite_diavolo")])
+elites = Array[ExtResource("4")]([ExtResource("elite_fire"), ExtResource("elite_water"), ExtResource("elite_earth"), ExtResource("elite_nature"), ExtResource("elite_air"), ExtResource("elite_lightning"), ExtResource("elite_metal"), ExtResource("elite_corruption"), ExtResource("elite_falena"), ExtResource("elite_scarabeo"), ExtResource("elite_barracuda"), ExtResource("elite_sfinge"), ExtResource("elite_squalo"), ExtResource("elite_lombrico"), ExtResource("elite_coniglio"), ExtResource("elite_leone"), ExtResource("elite_agnello"), ExtResource("elite_scorpione"), ExtResource("elite_pipistrello"), ExtResource("elite_axolotl"), ExtResource("elite_cavalluccio"), ExtResource("elite_cervo"), ExtResource("elite_scoiattolo"), ExtResource("elite_clamidosauro"), ExtResource("elite_elefante"), ExtResource("elite_pescepalla"), ExtResource("elite_upupa"), ExtResource("elite_formica"), ExtResource("elite_cuculo"), ExtResource("elite_martin"), ExtResource("elite_istrice"), ExtResource("elite_lucciola"), ExtResource("elite_ghepardo"), ExtResource("elite_rana"), ExtResource("elite_gipeto"), ExtResource("elite_bruco"), ExtResource("elite_grillo"), ExtResource("elite_canocchia"), ExtResource("elite_casuario"), ExtResource("elite_diavolo"), ExtResource("elite_cactus"), ExtResource("elite_calamaro"), ExtResource("elite_rana_pescatrice"), ExtResource("elite_chitone"), ExtResource("elite_vespa"), ExtResource("elite_planaria"), ExtResource("elite_fregata"), ExtResource("elite_ragno")])
 elite_announce_seconds = 5.0

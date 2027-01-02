@@ -158,7 +158,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 185", moves.size() == 185, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 201", moves.size() == 201, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		# Una mossa che dice da sé la sua coreografia vince sul gesto; una firma senza gesto deve dirla.
@@ -365,7 +365,7 @@ func _check_moves() -> void:
 
 # La camera sempre in movimento, con ogni mossa come si gioca davvero (da vicino, poi
 # la conferma): da ogni posto, con 1, 2, 3 e 4 mostri, nei tre modi di riprenderla.
-# --part=k/n una fetta dell'elenco; --tell scrive i numeri di ognuna.
+# --part=k/n una fetta dell'elenco; --case=<cartella/file> una mossa sola; --tell scrive i numeri di ognuna.
 func _check_ways() -> void:
 	var moves: Dictionary = all_moves()
 	var titles: Array = moves.keys()
@@ -386,6 +386,8 @@ func _check_ways() -> void:
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--part="):
 			part = option.trim_prefix("--part=").split("/")
+		if option.begins_with("--case="):
+			cases = cases.filter(func(one: Array) -> bool: return one[0] == option.trim_prefix("--case="))
 	for n: int in cases.size():
 		if n % part[1].to_int() != part[0].to_int() - 1:
 			continue
@@ -851,7 +853,8 @@ func _check_burst() -> void:
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
 const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
 const LION: MonsterData = preload("res://data/monsters/leone.tres")
-const NO_DAMAGE: Array[String] = ["signatures/ringside", "signatures/break_new_ground", "signatures/thorn_in_the_side", "signatures/deep_breath", "signatures/bare_bones", "signatures/all_wrapped_up", "signatures/big_mouth", "signatures/hall_of_mirrors", "signatures/spotlight", "signatures/clay_cast", "signatures/puff_up", "signatures/full_bloom", "signatures/follow_the_leader", "signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const ANSWERS_ELSEWHERE: Array[String] = ["signatures/joined_at_the_hip"]
+const NO_DAMAGE: Array[String] = ["signatures/family_ties", "signatures/ringside", "signatures/break_new_ground", "signatures/thorn_in_the_side", "signatures/deep_breath", "signatures/bare_bones", "signatures/all_wrapped_up", "signatures/big_mouth", "signatures/hall_of_mirrors", "signatures/spotlight", "signatures/clay_cast", "signatures/puff_up", "signatures/full_bloom", "signatures/follow_the_leader", "signatures/drifting_garden", "signatures/velvet_rub", "signatures/frill_fright", "signatures/updraft_glide", "body/hoist", "signatures/gill_tide", "signatures/full_throttle", "signatures/make_a_wish", "signatures/grim_visage", "body/shriek", "signatures/lodestone", "signatures/hardheaded", "signatures/peekaboo", "signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops", "signatures/joined_at_the_hip", "signatures/in_over_your_head"]
 
 
 func _check_hits() -> void:
@@ -897,7 +900,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 154", found == 154, "%d" % found)
+	_check("i colpi disegnati per il duello sono 170", found == 170, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])
@@ -1039,6 +1042,15 @@ func _check_answers(moves: Dictionary) -> void:
 		if move.duel.answer_sheet == null:
 			continue
 		found += 1
+		# Joined at the Hip risponde quando il boss ferisce un mostro legato: lo prova la
+		# scena delle regole di quel gruppo.
+		if title in ANSWERS_ELSEWHERE:
+			_check("%s: il disegno batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
+			continue
+		# Abbocca non risponde al boss: la sua scossa scatta quando un compagno lo colpisce.
+		if move.duel.effect_of(DuelMoveEffect.Kind.SNAG) != null:
+			_check("%s: la scossa batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
+			continue
 		var toll: DuelMoveEffect = move.duel.effect_of(DuelMoveEffect.Kind.HIT_TOLL)
 		if toll == null and move.duel.effect_of(DuelMoveEffect.Kind.TAMER_RIPOSTE) == null:
 			await _check_soft_answer(title, move)
@@ -1054,7 +1066,7 @@ func _check_answers(moves: Dictionary) -> void:
 		await _wait_for("boss_attack_finished")
 		if toll != null:
 			_check("%s: una puntura per colpo tirato" % title, _count("move_struck") == _count("hit_resolved"), "%d su %d" % [_count("move_struck"), _count("hit_resolved")])
-	_check("le mosse che rispondono sono 6", found == 6, "%d" % found)
+	_check("le mosse che rispondono sono 8", found == 8, "%d" % found)
 
 
 # Chi risponde lasciando uno stato, senza danno: Mud Pack, Crosswind e Scapegoat quando

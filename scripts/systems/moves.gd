@@ -128,9 +128,17 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.BUBBLES_AT_ONCE,
 	MoveEntry.Goal.STONES_RESTING,
 	MoveEntry.Goal.HEAD_BITES,
+	MoveEntry.Goal.BIG_HAUL,
+	MoveEntry.Goal.WHIRLS_AT_ONCE,
+	MoveEntry.Goal.WIRE_AT_ONCE,
+	MoveEntry.Goal.STRIPPED,
+	MoveEntry.Goal.HOLED_ELITES,
+	MoveEntry.Goal.PIECES_LOST,
+	MoveEntry.Goal.FULL_POUCH,
+	MoveEntry.Goal.PLUNGED_AT_ONCE,
 ]
 ## Di questi conta la volta migliore, non la somma.
-const BEST_TIME: Array[MoveEntry.Goal] = [MoveEntry.Goal.TROPHIES_HELD, MoveEntry.Goal.BUBBLES_AT_ONCE, MoveEntry.Goal.STONES_RESTING]
+const BEST_TIME: Array[MoveEntry.Goal] = [MoveEntry.Goal.TROPHIES_HELD, MoveEntry.Goal.BUBBLES_AT_ONCE, MoveEntry.Goal.STONES_RESTING, MoveEntry.Goal.WHIRLS_AT_ONCE, MoveEntry.Goal.WIRE_AT_ONCE, MoveEntry.Goal.PLUNGED_AT_ONCE]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.ENEMIES_SLOWED: "Rallenta",
@@ -187,6 +195,14 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.BUBBLES_AT_ONCE: "Bolle scoppiate insieme",
 	MoveEntry.Goal.STONES_RESTING: "Sassi fermi in campo",
 	MoveEntry.Goal.HEAD_BITES: "Morsi alla testa finta",
+	MoveEntry.Goal.BIG_HAUL: "Mucchi trascinati a casa",
+	MoveEntry.Goal.WHIRLS_AT_ONCE: "Vortici insieme",
+	MoveEntry.Goal.WIRE_AT_ONCE: "Presi da una scossa",
+	MoveEntry.Goal.STRIPPED: "Messi a nudo",
+	MoveEntry.Goal.HOLED_ELITES: "Élite battuti da forati",
+	MoveEntry.Goal.PIECES_LOST: "Pezzi perduti",
+	MoveEntry.Goal.FULL_POUCH: "Gola piena",
+	MoveEntry.Goal.PLUNGED_AT_ONCE: "Presi con un tuffo",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.

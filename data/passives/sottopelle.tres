@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sottopelle"
+description = "Finché un nemico è forato, gli stati che ha addosso non finiscono."
+duel_text = "con almeno 3 di profondità gli stati del boss durano un giro in più."
+effect = 133
+duel_count = 3

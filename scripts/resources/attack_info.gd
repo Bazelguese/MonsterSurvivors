@@ -223,6 +223,14 @@ var silk_needs: int = 0
 ## Quante bolle lascia su chi prende (HordeBubbles), quanto è largo un sasso calciato (HordeStones).
 var bubbles: int = 0
 var stone_radius: float = 0.0
+## Le scaglie che gratta via a chi prende (chitone), e quanti ne prende al più, i più vicini (0 = tutti).
+var scrapes: int = 0
+var most_struck: int = 0
+## La puntura della vespa: quante ne lascia. Quello che esce da un foro (null = non viene da un foro), e il nemico che
+## non prende, perché ci è passato in mezzo (il suo numero, 0 = nessuno).
+var pricks: int = 0
+var through: Through
+var skips: int = 0
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
@@ -414,6 +422,17 @@ class Reap:
 		return due
 
 
+## Il colpo che esce da un foro (HordeHoles): di chi è il foro, e quanti ne può aprire (A catena; null = nessuno).
+class Through:
+	var owner: int = -1
+	var opens: Openings
+
+
+## Quanti fori può ancora aprire quello che esce da un foro: uno solo per tutto il lancio.
+class Openings:
+	var left: int = 0
+
+
 ## Il presagio della falena (HordeOmens): quanti ne lascia su chi prende, fino a quanti (di
 ## più su un élite), o se fa avverare quelli che ci sono.
 class Omen:
@@ -584,6 +603,11 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.tip_start = tip_start
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
+	copy.scrapes = scrapes
+	copy.most_struck = most_struck
+	copy.pricks = pricks
+	copy.through = through
+	copy.skips = skips
 	copy.second_target = second_target
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps

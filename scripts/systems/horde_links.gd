@@ -754,7 +754,8 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		_strike_now.shot = shot
 		if shot.strikes:
 			var room: float = links_config.grace_seconds if shot.last else maxf(forecast.interval, shot.wait_seconds(links_config))
-			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_roll(_stones.path(forecast.monster, points[0]), room) if big.effect == TechniqueData.Effect.STONES else _would_strike(big, from, points[0], points[1])
+			var rolls: Array[Array] = _rolls_of(big, forecast.monster, points[0], points[1])
+			var strikes: Array[Array] = _would_flow(big, points[0], points[1], room) if big.flow_speed > 0.0 else _would_bounce(big, points[0], points[1], room) if big.effect == TechniqueData.Effect.BALLOON else _would_roll(rolls, room) if _travels(big) else _would_strike(big, from, points[0], points[1], forecast.monster)
 			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
 			_rehearse_late(later, late_from)
@@ -767,9 +768,11 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 					# Il mostro si ferma dove finiscono i rimbalzi: da lì parte la sua prossima mossa.
 					homes[forecast.monster] = hops[-1][2]
 				late_from = shot
-			elif big.effect == TechniqueData.Effect.STONES:
-				later = _stones.path(forecast.monster, points[0]).slice(strikes.size())
+			elif _travels(big):
+				later = rolls.slice(strikes.size())
 				late_from = shot
+				if big.effect == TechniqueData.Effect.ROLL:
+					homes[forecast.monster] = _scrapes.path_end
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
 			for i: int in _strike_now.struck:
 				_will_have_state[i] = true
@@ -920,7 +923,23 @@ func _would_bounce(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) 
 	return strikes
 
 
-# Chi travolgono i sassi di No Stone Unturned prima che la mossa si chiuda (rolls = HordeStones.path).
+# Le mosse che prendono uno dopo l'altro chi trovano per strada: sassi, figli che tornano, la rotolata del chitone.
+static func _travels(move: TechniqueData) -> bool:
+	return move.effect in [TechniqueData.Effect.STONES, TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.ROLL]
+
+
+func _rolls_of(move: TechniqueData, monster: int, a: Vector2, b: Vector2) -> Array[Array]:
+	match move.effect:
+		TechniqueData.Effect.STONES:
+			return _stones.path(monster, a)
+		TechniqueData.Effect.CALL_HOME:
+			return _kids.path(monster, a, move.radius)
+		TechniqueData.Effect.ROLL:
+			return _scrapes.path(a, b, move.width, move.dash_speed, move.bounces, move.roll_reach)
+	return []
+
+
+# Chi prendono quelle mosse prima di chiudersi (rolls = quello che dice _rolls_of).
 func _would_roll(rolls: Array[Array], seconds: float) -> Array[Array]:
 	var strikes: Array[Array] = []
 	for hit: Array in rolls:
@@ -941,7 +960,7 @@ func _flowed(move: TechniqueData, lines: PackedVector2Array, seconds: float) -> 
 
 # I colpi di lancio della mossa (già cresciuta) da a a b, col mostro in from:
 # [chi prende, centro] per ognuno, con le scelte di CombatSystem.
-func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -> Array[Array]:
+func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2, monster: int = -1) -> Array[Array]:
 	var strikes: Array[Array] = []
 	var shape: TechniqueData.Shape = move.shape
 	var size: float = move.radius
@@ -973,6 +992,8 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 							strikes.append([_one(i), enemy])
 							break)
 			return strikes
+		TechniqueData.Effect.STORM:
+			return [[_wakes.reached(monster), from]]
 		TechniqueData.Effect.CHAIN:
 			return [[_chain_from(_single_target(a, size), move), a]]
 		TechniqueData.Effect.PULL when move.grab_count > 0:
@@ -996,12 +1017,14 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 			# Hoist: solo chi viene lanciato.
 			return [[_one(_crowd.biggest(a, move.radius)), a]]
 		TechniqueData.Effect.SCATTER:
-			var middle: Vector2 = from if move.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED] else _tamer_pos
+			var middle: Vector2 = from if move.picks in [TechniqueData.Picks.NEAR_CASTER, TechniqueData.Picks.DAZZLED, TechniqueData.Picks.BEARING] else _tamer_pos
 			return [[PackedInt32Array(HordePicks.of(move).chosen(self, middle).keys()), middle]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
 			var center: Vector2 = _tamer_pos if move.follows_tamer and move.effect == TechniqueData.Effect.BOLT_RAIN else a
 			return [[_in_area(circle, center, center, size), center]]
+	if move.ties > 0:
+		return [[_ties.chosen(a, size, move.ties), a]]
 	var pieces: PackedVector2Array = PackedVector2Array([a, b])
 	if move.effect == TechniqueData.Effect.DAMAGE and shape == TechniqueData.Shape.LINE and move.tip_only:
 		pieces[0] = a.lerp(b, 1.0 - clampf(move.tip_fraction, 0.0, 1.0))

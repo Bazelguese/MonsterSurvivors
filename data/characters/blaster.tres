@@ -8,4 +8,4 @@ id = 9
 when = 5
 display_name = "Detonatore"
 when_text = "se è l'ultima"
-text = "ogni legato scoppia e ferisce chi ha attorno, poi i fili finiscono"
+text = "ogni legato scoppia e ferisce chi ha attorno"

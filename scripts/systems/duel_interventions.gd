@@ -74,7 +74,7 @@ class Outcome:
 	var heals: Dictionary[int, int] = {}
 	## Chi cade (0 = il domatore).
 	var falls: PackedInt32Array = PackedInt32Array()
-	## Chi resterebbe in piedi perdendo la corazza (Duro a cadere).
+	## Chi resterebbe in piedi perdendo la corazza (Duro a cadere) o i pezzi pronti (la planaria).
 	var shed: Array[int] = []
 	var boss_damage: int = 0
 	## La medusa che si salva, o salva il domatore, tornando piccola (-1 = no).
@@ -85,6 +85,10 @@ class Outcome:
 	var topples: bool = false
 	## Chi divide il colpo con un compagno che cadrebbe (Mal comune; -1 = nessuno).
 	var sharer: int = -1
+	## Chi cadrebbe, ma si rialza a fine turno (Innesto; -1 = nessuno).
+	var regrows: int = -1
+	## Vita tolta ai mostri dai colpi del boss (Joined at the Hip gliene rende una parte).
+	var wounds: float = 0.0
 	## Il colpo arriva sul boss, quindi lascia il segno o fa reazione.
 	var touches: bool = false
 	## Quanti colpi arrivano davvero.
@@ -160,6 +164,8 @@ var pushed: bool = false
 var soak: PackedFloat32Array = PackedFloat32Array()
 # Scudi che finiscono col turno del boss: bersaglio -> quanto ne aveva prima.
 var _brief: Dictionary[int, float] = {}
+## Quelli che durano un turno in più (Si ricordano tutto).
+var _longer: Dictionary[int, bool] = {}
 ## Per il turno del giocatore dopo, per mostro: sconto e danno in più.
 var cheaper: PackedFloat32Array = PackedFloat32Array()
 var stronger: PackedFloat32Array = PackedFloat32Array()
@@ -742,6 +748,8 @@ func predict(made: Plan) -> Outcome:
 			_lose(out, left, made.fighter + 1, part.amount, true)
 		elif part.kind == Kind.TAMER_COST:
 			_lose(out, left, 0, roundi(duel._tamer_max_hp * part.amount), true)
+	# Il prezzo di chi interviene non è un colpo del boss.
+	out.wounds = 0.0
 	for hit: int in real_hits():
 		if lost_hits.has(hit):
 			continue
@@ -795,6 +803,11 @@ func predict(made: Plan) -> Outcome:
 			if who == 0 and stand and damage > 0.0 and damage >= left.get(0, _life_of(0)):
 				out.stands = true
 				stand = false
+			# Messa a terra: ne prende una parte uguale ognuno.
+			var others: PackedInt32Array = PackedInt32Array(Array(duel._kin.splits(who - 1)).filter(func(mate: int) -> bool: return left.get(mate + 1, _life_of(mate + 1)) > 0.0)) if damage > 0.0 else PackedInt32Array()
+			damage = roundf(roundf(damage) / (others.size() + 1)) if not others.is_empty() else damage
+			for mate: int in others:
+				_lose(out, left, mate + 1, damage, false)
 			_lose(out, left, who, damage, (who == 0 and out.stands) or (made.holds and (who == aimed or (who > 0 and duel._blows.shields_all()))))
 			if made.split > 0.0 and made.fighter + 1 != who and duel._blows.covers(who, taking):
 				_lose(out, left, made.fighter + 1, _split_size(made), false)
@@ -849,6 +862,8 @@ func predict(made: Plan) -> Outcome:
 				out.falls.remove_at(out.falls.find(saved))
 				out.rescuer = rescuer
 				break
+	out.regrows = duel._troupe.would_graft(out.falls)
+	out.boss_damage += duel._troupe.tied_back(out.wounds)
 	out.topples = (lifts or _pushes(made, back)) and not pushed and not duel._down and duel._stagger_max > 0 and duel._stagger + duel._stagger_part + 1.001 >= duel._stagger_max
 	if out.topples:
 		out.boss_damage += duel._reactions.crack()
@@ -884,8 +899,13 @@ func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, 
 	if after <= 0.0 and who > 0 and duel._passives.is_tough(who - 1) and not out.shed.has(who):
 		out.shed.append(who)
 		after = minf(duel._passives.scrap_life(who - 1), before)
+	elif after <= 0.0 and who > 0 and duel._troupe.stands_up(who - 1) and not out.shed.has(who):
+		out.shed.append(who)
+		after = duel._troupe.piece_life(who - 1)
 	left[who] = after
 	out.losses[who] = (out.losses.get(who, 0) as int) + roundi(before - after)
+	if who > 0:
+		out.wounds += maxf(before - after, 0.0)
 	if after <= 0.0 and not out.falls.has(who):
 		out.falls.append(who)
 
@@ -996,6 +1016,8 @@ func give_soak(target: int, share: float) -> void:
 func give_brief_soak(target: int, share: float) -> void:
 	if not _brief.has(target):
 		_brief[target] = soak[target]
+	if duel._troupe.remembers(target) > 0:
+		_longer[target] = true
 	give_soak(target, share)
 
 
@@ -1005,11 +1027,19 @@ func takes_soak(target: int, share: float) -> bool:
 
 
 func end_brief_soaks() -> void:
+	var longer: Dictionary[int, float] = {}
+	for target: int in _brief.keys():
+		# Si ricordano tutto: a lei dura un turno in più, una volta sola.
+		if _longer.has(target):
+			longer[target] = _brief[target]
+			_brief.erase(target)
 	for target: int in _brief:
 		if soak[target] > _brief[target]:
 			soak[target] = _brief[target]
 			duel.soak_changed.emit(target, roundi(soak[target]))
 	_brief.clear()
+	_brief.assign(longer)
+	_longer.clear()
 
 
 ## Lo scudo assorbe il colpo; dice quanto ne passa.

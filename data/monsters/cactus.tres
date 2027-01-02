@@ -1,0 +1,218 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/cactus_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/cactus_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/cactus_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/tossed_child.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/cactus.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/cactus.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/nature/thorn_volley.tres" id="move_thorn_volley"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="move_bramble_patch"]
+[ext_resource type="Resource" path="res://data/moves/nature/honeypot.tres" id="move_honeypot"]
+[ext_resource type="Resource" path="res://data/moves/nature/taproot.tres" id="move_taproot"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="move_sproutlings"]
+[ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="move_tail_sweep"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="move_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="move_spore_burst"]
+[ext_resource type="Resource" path="res://data/moves/nature/nectar_theft.tres" id="move_nectar_theft"]
+[ext_resource type="Resource" path="res://data/moves/nature/flytrap.tres" id="move_flytrap"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/family_ties.tres" id="move_family_ties"]
+[ext_resource type="Resource" path="res://data/moves/signatures/chip_off_the_old_block.tres" id="move_chip_off_the_old_block"]
+[ext_resource type="Resource" path="res://data/passives/babysitter.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/mette_radici.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/adottato.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("part")
+part = 3
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_horns"]
+script = ExtResource("part")
+part = 8
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_thorn_volley")
+planned_name = "Thorn Volley"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_bramble_patch")
+planned_name = "Bramble Patch"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_honeypot")
+planned_name = "Honeypot"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_taproot")
+planned_name = "Taproot"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_sproutlings")
+planned_name = "Sproutlings"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_tail_sweep")
+planned_name = "Tail Sweep"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_whiplash")
+planned_name = "Whiplash"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_spore_burst")
+planned_name = "Spore Burst"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_nectar_theft")
+planned_name = "Nectar Theft"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_flytrap")
+planned_name = "Flytrap"
+goal = 55
+goal_count = 10
+goal_text = "volte cinque nemici trascinati a casa insieme"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Figli"
+unit = "figlio"
+fill = 27
+maximums = PackedInt32Array(1, 2, 4)
+starts_full = true
+counts_only = true
+hold_seconds = 6.0
+radius = 1.3
+weight_damage = 0.25
+weight_slow = 0.4
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_family_ties")
+planned_name = "Family Ties"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Pungotto"
+face_rect = Rect2(6, 84, 130, 116)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+rig = "res://data/rig/cactus_1.tres"
+saddle_point = Vector2(0.52, 0.24)
+can_carry = false
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Baliospino"
+face_rect = Rect2(4, 124, 98, 104)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.0
+rig = "res://data/rig/cactus_2.tres"
+saddle_point = Vector2(0.46, 0.55)
+behavior = 4
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell"), SubResource("part_tail")])
+evolution = 2
+evolution_feat = 47
+evolution_count = 40
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_chip_off_the_old_block")
+planned_name = "Chip off the Old Block"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Spinarca"
+face_rect = Rect2(2, 38, 96, 120)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.7
+rig = "res://data/rig/cactus_3.tres"
+saddle_point = Vector2(0.5, 0.61)
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell"), SubResource("part_tail"), SubResource("part_horns")])
+evolution = 2
+evolution_feat = 48
+evolution_count = 60
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Pungotto"
+role = "Lancia i figli, e loro tornano trascinandosi dietro i nemici"
+pitch = "ogni figlio si aggrappa a un nemico e lo rallenta; quando lo chiama torna a casa, e se lo porta dietro."
+primary_type = ExtResource("type_0")
+zone = 2
+behavior = 4
+sprite = ExtResource("sprite_1")
+sprite_size = 1.2
+radius = 0.6
+move_speed = 5.0
+base_attack_kind = 27
+base_damage = 7.0
+base_attack_interval = 1.8
+base_attack_range = 11.0
+base_attack_radius = 0.6
+replant_interval = 7.0
+power = 2
+attack_speed = 2
+cooldown = 3
+area = 3
+reach = 4
+movement = 1
+life = 4
+defense = 3
+magic_defense = 1
+growth_main_a = 2
+growth_main_b = 3
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

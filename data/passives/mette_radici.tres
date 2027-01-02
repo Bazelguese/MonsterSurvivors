@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mette radici"
+description = "Se il nemico che lo porta cade, il figlio mette radici lì e spara spine a chi passa."
+duel_text = "finché il boss è a terra i figli non si staccano a fine giro."
+effect = 122
+seconds = 12.0
+radius = 3.2
+interval = 1.0
+bonus = 0.5

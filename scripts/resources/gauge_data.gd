@@ -59,7 +59,28 @@ extends Resource
 ## DECOY: i morsi che la testa finta può ancora prendere al posto del domatore e di chi gli sta entro radius.
 ## Uno ricresce ogni seconds_each; un élite ne vale elite_worth; chi morde si fa weight_damage dell'attacco base e
 ## resta indebolito (diavolo spinoso).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY }
+## CHILDREN: i figli ancora sulla coda. L'attacco base ne lancia uno: resta hold_seconds addosso al nemico, lo
+## rallenta di weight_slow e punge chi gli sta entro radius (weight_damage dell'attacco base), poi torna rotolando
+## (cactus).
+## WAKES: le scie di vento in campo, larghe radius; durano hold_seconds e chi c'è dentro è spinto a roll unità al
+## secondo; i mostri della squadra lì attaccano haste_each più in fretta. Dove due si incrociano nasce un vortice di
+## raggio reach, per seconds_each secondi (calamaro volante).
+## WIRES: i fili fra lui e i mostri che hanno usato una mossa, larghi radius; oltre reach si spezzano (rana
+## pescatrice).
+## FILINGS: la limatura sulle piastre, una per nemico messo a nudo (elite_worth se è un élite): ognuna gli toglie
+## guard_each del danno, a terra la perde tutta. Nudo: dopo radii[stadio] leccate, per_elite per un élite; perde le
+## resistenze e prende crowd_damage in più (chitone).
+## HOLES: i nemici forati adesso. Servono threads punture (elite_worth volte tante per un élite); la mossa di un
+## compagno che prende un forato ne esce dietro, lunga reach e larga radius per parte, con weight_damage del suo
+## danno. Il foro regge per_enemy mosse, quello di un élite per_elite (vespa).
+## PIECES: i pezzi staccati in giro. Uno quando un élite la ferisce o quando paga vita, al più ogni seconds_each;
+## stanno a radius dal domatore, attaccano con weight_damage del suo attacco base e dopo hold_seconds rientrano. La
+## vita è una sola, divisa in parti uguali (planaria).
+## POUCH: quanti stati diversi ha in gola, presi a chi cade entro radius da lei (fregata).
+## BELL: i nemici nella campana, larga radii da piena. Si strappa hold_seconds dopo il primo che entra, e chi esce è
+## rallentato di weight_slow per slow_seconds, come un élite che la tocca. Se il domatore è oltre reach la rifà.
+## Piena, il filo ferisce crowd_damage in più (ragno palombaro).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS, HOLES, PIECES, POUCH, BELL }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -133,6 +154,8 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 ## STREAK: quante vittorie perde un incontro finito male, e quanto più in fretta attacca per ognuna.
 @export var lost_each: int = 0
 @export var haste_each: float = 0.0
+## BELL: per quanto resta rallentato chi ne esce.
+@export var slow_seconds: float = 0.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

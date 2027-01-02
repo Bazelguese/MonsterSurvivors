@@ -1,0 +1,206 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/planaria_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/planaria_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/planaria_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/soft_headbutt.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/planaria.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/planaria.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/corruption/blight.tres" id="move_blight"]
+[ext_resource type="Resource" path="res://data/moves/corruption/contagion.tres" id="move_contagion"]
+[ext_resource type="Resource" path="res://data/moves/corruption/shadow_brood.tres" id="move_shadow_brood"]
+[ext_resource type="Resource" path="res://data/moves/corruption/bloodlust.tres" id="move_bloodlust"]
+[ext_resource type="Resource" path="res://data/moves/corruption/wither.tres" id="move_wither"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="move_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/corruption/bloodletting.tres" id="move_bloodletting"]
+[ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="move_eye_beam"]
+[ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="move_miasma"]
+[ext_resource type="Resource" path="res://data/moves/corruption/scapegoat.tres" id="move_scapegoat"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/joined_at_the_hip.tres" id="move_joined_at_the_hip"]
+[ext_resource type="Resource" path="res://data/moves/signatures/off_with_her_head.tres" id="move_off_with_her_head"]
+[ext_resource type="Resource" path="res://data/passives/si_ricordano_tutto.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/quale_sono_io.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/innesto.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("part")
+part = 5
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_blight")
+planned_name = "Blight"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_contagion")
+planned_name = "Contagion"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_shadow_brood")
+planned_name = "Shadow Brood"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_bloodlust")
+planned_name = "Bloodlust"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_wither")
+planned_name = "Wither"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_evil_eye")
+planned_name = "Evil Eye"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_bloodletting")
+planned_name = "Bloodletting"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_eye_beam")
+planned_name = "Eye Beam"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_miasma")
+planned_name = "Miasma"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_scapegoat")
+planned_name = "Scapegoat"
+goal = 60
+goal_count = 15
+goal_text = "pezzi abbattuti dagli élite"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Pezzi"
+unit = "pezzo"
+fill = 32
+maximums = PackedInt32Array(1, 2, 3)
+counts_only = true
+hold_seconds = 12.0
+seconds_each = 5.0
+radius = 2.3
+weight_damage = 0.5
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_joined_at_the_hip")
+planned_name = "Joined at the Hip"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Lobina"
+face_rect = Rect2(14, 72, 110, 100)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/planaria_1.tres"
+saddle_point = Vector2(0.58, 0.66)
+behavior = 0
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Duepareri"
+face_rect = Rect2(30, 74, 92, 76)
+sprite = ExtResource("sprite_2")
+sprite_size = 1.9
+rig = "res://data/rig/planaria_2.tres"
+saddle_point = Vector2(0.52, 0.66)
+behavior = 0
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes")])
+evolution = 2
+evolution_feat = 56
+evolution_count = 12
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_off_with_her_head")
+planned_name = "Off with Her Head"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Occhidra"
+face_rect = Rect2(112, 150, 82, 76)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/planaria_3.tres"
+saddle_point = Vector2(0.66, 0.62)
+behavior = 0
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_eyes")])
+evolution = 2
+evolution_feat = 57
+evolution_count = 60
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Lobina"
+role = "Si divide in pezzi, e ognuno combatte; la vita però è una sola"
+pitch = "quando un élite la ferisce si stacca un pezzo che attacca da solo: più pezzi, più colpi, ma se la dividono."
+primary_type = ExtResource("type_0")
+zone = 0
+behavior = 0
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.5
+move_speed = 8.0
+base_attack_kind = 32
+base_damage = 6.5
+base_attack_interval = 1.3
+base_attack_range = 3.4
+base_attack_radius = 0.6
+guard_distance = 1.7
+power = 2
+attack_speed = 2
+cooldown = 3
+area = 2
+reach = 1
+movement = 2
+life = 5
+defense = 2
+magic_defense = 4
+growth_main_a = 6
+growth_main_b = 9
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/wing_crossing3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.8
+kinds = PackedInt32Array(6, 6, 6, 6, 6, 6, 6)
+starts = PackedVector3Array(-0.4656, 0.3969, -0.135, 0.3095, 0.7883, -0.1843, -0.0808, 0.3867, 0.0136, 0.2146, 0.6605, 0.01851, 0.04263, 0.9369, -0.09278, 0.3561, 0.8504, -7.907e-05, -0.5764, 0.8217, 0.02869)
+velocities = PackedVector3Array(5.617, 1.292, 0.9761, 3.531, 0.3629, 0.6249, 3.758, 1.484, -0.2543, 4.626, 1.208, 0.393, 5.656, 0.5595, 0.5667, 2.529, 1.824, -0.7462, 3.324, 0.9443, -1.047)
+lives = PackedFloat32Array(0.1819, 0.2671, 0.2637, 0.1819, 0.1693, 0.1774, 0.169)
+sizes = PackedFloat32Array(2, 1.5, 1.5, 1.5, 2, 1.5, 2)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(5, 5, 7, 7, 5, 5, 7)
+delays = PackedFloat32Array(0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)

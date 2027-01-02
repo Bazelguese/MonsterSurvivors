@@ -22,7 +22,7 @@ CRUMBS = 6
 FLOATS = True
 LIGHT, SHADE, CREAM = (177, 205, 246), (98, 117, 160), (255, 241, 214)
 WING, WING_LIGHT = (22, 25, 39), (41, 52, 84)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}
 
 BONES = [
     ("body", None, (70, 205), (70, 225)),
@@ -32,7 +32,7 @@ BONES = [
     ("far1", "head", (34, 172), (32, 140)), ("far2", "far1", (32, 140), (33, 110)), ("far3", "far2", (33, 110), (35, 82)),
     ("lid_near", "head", (57.6, 205), (57.6, 217)), ("lid_low_near", "head", (57.6, 223.2), (57.6, 215)),
     ("lid_far", "head", (20.8, 199), (20.8, 209)), ("lid_low_far", "head", (20.8, 213), (20.8, 207)),
-    ("mouth", "head", (34, 219), (34, 212)), ("lid_gape", "head", (34, 218), (33, 230)),
+    ("mouth", "head", (34, 219), (34, 212)), ("show_gape", "head", (34, 218), (33, 230)),
     ("puff", "body", (100, 128), (50, 128)), ("slash", "body", (100, 128), (50, 128)),
     ("arm0", "body", (22, 222), (20, 242)), ("arm1", "body", (38, 230), (42, 247)),
     ("arm2", "body", (59, 224), (59, 240)), ("arm2b", "arm2", (59, 240), (69, 247)),
@@ -84,7 +84,7 @@ def build_parts(src):
     low = new("lid_low_near", ["lid_low_near"]).fill([(47.4, 214.6), (69, 214.6), (67.6, 219), (63.4, 222.4), (57, 223.6), (51, 221)], SHADE)
     lid_far = new("lid_far", ["lid_far"]).fill([(14.6, 198.4), (19, 199), (23, 204), (27, 207), (26, 209.6), (15.6, 209.6)], SHADE).stroke([(16, 209), (21, 210), (26, 209)], 3.6)
     low_far = new("lid_low_far", ["lid_low_far"]).fill([(15.6, 207.6), (26, 207.6), (25, 211.6), (21, 213), (17.6, 211.6)], SHADE)
-    gape = new("lid_gape", ["lid_gape"]).fill([(25.6, 216), (32, 217.4), (42.4, 222), (41, 228.6), (34, 230), (27.4, 225)], (84, 26, 44), line=3.4)
+    gape = new("show_gape", ["show_gape"]).fill([(25.6, 216), (32, 217.4), (42.4, 222), (41, 228.6), (34, 230), (27.4, 225)], (84, 26, 44), line=3.4)
     puff = rig_squid.crescent(new("show_puff", ["puff"]), 150, 128, 112, 32, 84)
     slash = rig_squid.crescent(new("show_slash", ["slash"]), 140, 128, 96, 24, 88)
     rims = [rig_squid.rim("show_rim_2", ["arm2", "arm2b", "body"], arm2, src, INK), rig_squid.rim("show_rim_3", ["arm3", "arm3b", "body"], arm3, src, INK)]
