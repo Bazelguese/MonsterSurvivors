@@ -2525,6 +2525,34 @@ func on_trial_leapt(seconds: float) -> void:
 	_cards.leap(seconds)
 
 
+## Il patto (PactFilm): questi mostri in fila, o nessuno (allora non si vede nessuno). Falso in row_told = non si può:
+## il domatore è in sella a un mostro disegnato, e non può stare in piedi.
+signal row_told(can: bool, sides: PackedFloat32Array, tallest: float)
+
+
+func on_row_wanted(who: PackedInt32Array, film: PactFilmConfig) -> void:
+	var can: bool = _is_set_up and _actor < 0 and _scene_spots.is_empty() and (_ridden < 0 or _steed)
+	if can:
+		_cards.line_up(who, film)
+	var row: SquadRow = _cards.row()
+	row_told.emit(can, row.sides if can else PackedFloat32Array(), row.tallest if can else 1.0)
+
+
+func on_row_placed(spots: PackedVector2Array, toward: Vector2, turn: float) -> void:
+	if _cards.row() != null:
+		_cards.row().place(spots, toward, turn)
+
+
+func on_row_lit(index: int) -> void:
+	if _cards.row() != null:
+		_cards.row().light(index)
+
+
+func on_row_left(index: int) -> void:
+	if _cards.row() != null:
+		_cards.row().send_off(index)
+
+
 func on_lane_told(from: Vector2, to: Vector2) -> void:
 	_cards.clear_lane(from, to)
 

@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|lair|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 109
+const EXPECTED: int = 110
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -534,7 +534,7 @@ func _pact_checks() -> void:
 	await _key(KEY_E)
 	await _frames(25)
 	_check("E apre il patto", _pact.is_open() and _time.sim_speed == 0.0, _pact_screen.shown_page())
-	_check("e dice che entra in campo", _pact_screen.board().shown_info().contains("entra in campo") and _pact_screen.board().shown_info().contains(PactScreen.FIELD_TEXT), _pact_screen.board().shown_info())
+	_check("e dice che entra in campo", _pact_screen.shown_texts().contains("entra in campo") and _pact_screen.shown_texts().contains(PactScreen.FIELD_TEXT), _pact_screen.shown_texts())
 	_pact_screen._pick(0)
 	await _frames(3)
 	_check("con un posto libero non si lascia nessuno", _pact._step in [PactSystem.Step.MOVES, PactSystem.Step.CLOSED], _pact_screen.shown_page())

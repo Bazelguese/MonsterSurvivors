@@ -2,6 +2,9 @@
 // raffica, la trasparenza a puntini di chi copre la scena. In comune fra l'orda (enemy_disc) e i corpi con le
 // ossa degli élite (elite_body): gli stessi numeri devono arrivare a tutti e due.
 
+// Nel patto la folla si vede solo dalla parte ancora corrotta (torn_free).
+#include "res://shaders/torn.gdshaderinc"
+
 // La luce degli effetti a volume: per ognuna dove sta sul terreno (x, z) e fin
 // dove arriva, e il suo colore già moltiplicato per la forza del momento.
 const int LIGHTS = 8;

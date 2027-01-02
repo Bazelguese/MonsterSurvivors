@@ -137,14 +137,37 @@ func _look_at_trial(named: String, i: int) -> void:
 	_check("%s: niente di solido davanti a lui" % named, covered < 0.35, "%.2f" % covered)
 
 
-# Pagina 2: quella guardata la prova, ogni volta dall'altro lato.
+func _man() -> Vector2:
+	return Vector2(_tamer._model.global_position.x, _tamer._model.global_position.z)
+
+
+# Il domatore: quanto si è spostato da place, se copre il mostro o il colpo, se è addosso alla telecamera. Vuoto = bene.
+func _wrong_man(place: Vector2) -> String:
+	var points: PackedVector2Array = _trial().aim()
+	var wrong: PackedStringArray = PackedStringArray()
+	if _man().distance_to(place) > 0.01:
+		wrong.append("si è spostato di %.2f" % _man().distance_to(place))
+	var eye: Vector2 = Vector2(_camera.global_position.x, _camera.global_position.z)
+	var away: float = eye.distance_to(_man())
+	var head: Vector3 = TerrainData.ground(_camera.terrain, _man(), 0.9)
+	if not _camera.is_position_behind(head) and away < eye.distance_to(points[0]) - 0.2:
+		var him: Vector2 = _camera.unproject_position(head)
+		if him.x > 0.0 and him.x < 1920.0:
+			if away < 1.8:
+				wrong.append("è addosso alla telecamera (%.1f)" % away)
+			if absf(him.x - _camera.unproject_position(TerrainData.ground(_camera.terrain, points[0], 0.5)).x) < 540.0 / away * 0.5:
+				wrong.append("copre il mostro")
+	return ", ".join(wrong)
+
+
+# Pagina 2: quella guardata la prova. Il domatore resta dov'è: a girare è la telecamera.
 func _swap_checks() -> void:
 	await _fill(0)
 	var fresh: TechniqueData = _fresh(0)[0]
 	_teach(0, fresh)
 	await _frames(40)
 	_check("la prova parte dalla mossa nuova", _trial().shown_move() == fresh)
-	var side: float = _trial().side()
+	var place: Vector2 = _man()
 	await _key(KEY_2)
 	var wrong: PackedStringArray = PackedStringArray()
 	var fastest: Vector2 = Vector2.ZERO
@@ -153,14 +176,13 @@ func _swap_checks() -> void:
 			await _key(KEY_D)
 		if _trial().shown_move() != _learn._moves[_learn.look()]:
 			wrong.append("%s, ma si guarda %s" % [_trial().shown_move().display_name, _learn._moves[_learn.look()].display_name])
-		if _trial().side() == side:
-			wrong.append("%s dallo stesso lato" % _learn._moves[k].display_name)
-		side = _trial().side()
 		fastest = fastest.max(await _watch(110))
+		if _wrong_man(place) != "":
+			wrong.append("%s: il domatore %s" % [_learn._moves[k].display_name, _wrong_man(place)])
 		if _trial().tries() != 1 or _drawn == 0:
 			wrong.append("%s: %d volte, %d disegni" % [_learn._moves[k].display_name, _trial().tries(), _drawn])
-	_check("le mosse che ha, una per una: quella guardata la prova, dal lato opposto alla precedente", wrong.is_empty(), str(wrong))
-	_check("e la telecamera passa dall'altra parte senza stacchi", fastest.x < FASTEST and fastest.y < FASTEST_TURN, "%.0f al secondo, %.0f gradi" % [fastest.x, fastest.y])
+	_check("le mosse che ha, una per una: quella guardata la prova, e il domatore non cambia posto", wrong.is_empty(), str(wrong))
+	_check("e la telecamera passa dall'una all'altra senza stacchi", fastest.x < FASTEST and fastest.y < FASTEST_TURN, "%.0f al secondo, %.0f gradi" % [fastest.x, fastest.y])
 	await _key(KEY_ESCAPE)
 	await _frames(3)
 	_check("Esc torna alla mossa nuova, e la prova", _learn.shown_page() == "proposta" and _trial().shown_move() == fresh)
@@ -233,7 +255,7 @@ func _back_checks() -> void:
 	_check("telecamera e interfaccia sono tornate, la schermata non c'è più", not _camera._directed and (_main.get_node(^"Hud") as CanvasLayer).visible and not _learn.board().visible and _tamer._model.position == Vector3.ZERO)
 
 
-# C'è qualcuno che la mossa prenderebbe, girando dalla parte giusta?
+# C'è qualcuno che la mossa prenderebbe, girando dalla parte giusta? Chi sta dietro una pietra no.
 func _someone_in_reach() -> bool:
 	var trial: MoveTrial = _trial()
 	var near: float = 0.0
@@ -244,7 +266,11 @@ func _someone_in_reach() -> bool:
 			reach = minf(maxf(trial._move.attack_range, trial._config.reaches[0]), trial._config.reaches[-1])
 			near = trial._config.reaches[0] - trial._move.radius * 0.8
 		far = reach + trial._move.radius * 0.8
+	var middle: Vector3 = TerrainData.ground(_camera.terrain, trial._home, 0.55)
+	var boxes: Array[Transform3D] = _scene.boxes_near(middle, 14.0)
 	for at: Vector2 in trial._near:
+		if SightLine.boxed(middle, PackedVector3Array([TerrainData.ground(_camera.terrain, at, 0.4)]), boxes) > 0.0:
+			continue
 		var gap: float = at.distance_to(trial._home)
 		if gap >= near and gap <= far:
 			return true
@@ -264,12 +290,16 @@ func _all_moves_checks() -> void:
 	var count: int = 0
 	var missed: PackedStringArray = PackedStringArray()
 	var could: int = 0
+	var place: Vector2 = _man()
+	var moved: PackedStringArray = PackedStringArray()
 	for k: int in range(int(part[0]) - 1, all.size(), int(part[1])):
 		var began: int = Time.get_ticks_usec()
 		_scene.on_move_watched(who, _squad.monsters[who], _squad._stage[who], all[k])
 		slow = maxf(slow, (Time.get_ticks_usec() - began) / 1000.0)
 		count += 1
 		await _watch(100)
+		if _wrong_man(place) != "":
+			moved.append("%s %s" % [all[k].display_name, _wrong_man(place)])
 		if _drawn == 0:
 			empty.append(all[k].display_name)
 		if all[k].hurts() and _someone_in_reach():
@@ -283,6 +313,7 @@ func _all_moves_checks() -> void:
 			off.append("%s va in %s" % [all[k].display_name, points[3]])
 	_check("%d mosse del gioco, provate: di ognuna si vede il disegno" % count, empty.is_empty(), str(empty))
 	_check("e chi è preso lampeggia", off.is_empty(), str(off.slice(0, 8)))
+	_check("il domatore resta al suo posto, e non copre chi la prova", moved.is_empty(), str(moved))
 	_check("quasi mai a vuoto, se attorno c'è qualcuno", missed.size() <= could / 8, "%d su %d %s" % [missed.size(), could, missed])
 	_check("scegliere da che parte lanciarla costa meno di 60 millesimi", slow < 60.0, "%.0f" % slow)
 	await _key(KEY_3)
@@ -309,6 +340,17 @@ func _case_checks() -> void:
 	_teach(1, _fresh(1)[0])
 	await _watch(WATCH)
 	_check("chi è a terra resta steso, ma la mossa si vede", _learn.is_filmed() and _drawn > 0 and _squad._is_down(1) and _trial().aim()[3] == _trial().aim()[0])
+	await _key(KEY_3)
+	await _until_plays()
+	await _frames(30)
+	# Un colpo a testa, e attorno nessuno: si vede lo stesso dove batte.
+	_teach(0, _fresh(0)[0])
+	var far: float = _scene.trial_config.longest
+	_scene.trial_config.longest = 0.01
+	_scene.on_move_watched(0, _squad.monsters[0], _squad._stage[0], load("res://data/moves/signatures/hair_trigger.tres") as TechniqueData)
+	await _watch(100)
+	_scene.trial_config.longest = far
+	_check("un colpo a testa si vede anche se attorno non c'è nessuno", _trial().caught().is_empty() and _drawn > 0, str(_drawn))
 	await _key(KEY_3)
 	await _until_plays()
 	await _frames(30)

@@ -121,6 +121,12 @@ func _make_masks() -> void:
 	choir.free()
 
 
+## Da collegare a staged_changed di chi gira una scena: lì starebbe davanti alla telecamera, e intanto il gioco è fermo.
+## Mai a quello di ZonesEventScene: la scena corta che apre la visita è fatta per guardarlo.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
+
+
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 

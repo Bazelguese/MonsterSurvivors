@@ -15,6 +15,7 @@ uniform float anim_time = 0.0;
 #define CORRUPTION_SIDE float(textureSize(whole, 0).x)
 #include "res://shaders/corruption.gdshaderinc"
 #include "res://shaders/rig_front.gdshaderinc"
+#include "res://shaders/torn.gdshaderinc"
 
 uniform float mirror = 1.0;
 uniform vec2 anchor = vec2(0.0);
@@ -63,6 +64,10 @@ void fragment() {
 		float line = clean * 1.12 - patch_;
 		vec3 peeled = mix(color, mix(rim_color, texel.rgb, smoothstep(0.03, 0.1, line)), step(0.0, line));
 		color = mix(peeled, mix(color, texel.rgb, smoothstep(0.82, 1.0, clean)), smoothstep(0.35, 0.5, eye));
+	}
+	// Nel patto: oltre lo strappo ha già i suoi colori.
+	if (torn_free(SCREEN_UV)) {
+		color = texel.rgb;
 	}
 	ALBEDO = color;
 	ALPHA = texel.a;

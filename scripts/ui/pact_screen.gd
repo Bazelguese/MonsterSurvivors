@@ -20,12 +20,12 @@ extends CanvasLayer
 ## mandano i segnali. La squadra la sa dai segnali della squadra e dei
 ## livelli dei mostri, senza leggere i loro dati. Finché è aperta ferma tutti
 ## i tasti del gioco. Gira a tempo reale.
-## Nella veste smalto dal passo S5 (2026-12-28). Al prezzo la creatura è strappata a metà fra corrotta e
-## libera (PactBoard) e i prezzi sono tre lastre in riga (ChoiceBlock); chi lasci è una fila di riquadri
-## (PactRow); passive e mosse stanno sotto la creatura ormai libera. Sulle offerte il prezzo è anche un numero
-## ("vita massima 100 › 80"), contato come lo applicano i sistemi, quando la schermata ha ricevuto quel numero
-## dai segnali. Si guarda col mouse, con A/D, W/S o le frecce; Invio prende (nella pagina delle mosse stringe
-## il patto).
+## Dal 2027-01-02 sotto si vede il campo (docs/superpowers/specs/2027-01-02-patto-dove-si-gioca-design.md): la schermata
+## dice al regista cosa si guarda (watched), e quando la scena è pronta mostra le scritte (PactBoard). Chi le preme
+## prima le fa solo comparire. Senza la scena le scritte ci sono subito, e dietro restano i raggi.
+## Sulle offerte il prezzo è anche un numero ("vita massima 100 › 80"), contato come lo applicano i sistemi, quando la
+## schermata ha ricevuto quel numero dai segnali. Si guarda col mouse, con A/D, W/S o le frecce; Invio prende (nella
+## pagina delle mosse stringe il patto).
 
 ## Il giocatore ha scelto l'offerta in questa posizione.
 signal offer_picked(index: int)
@@ -41,6 +41,9 @@ signal passive_picked(index: int)
 signal back_requested
 ## Il giocatore rifiuta il patto.
 signal declined
+## Al regista: cosa si guarda adesso; e non si vuole aspettare la scena.
+signal watched(look: PactLook)
+signal hurried
 
 enum Page { NONE, OFFERS, REPLACEMENT, MOVES, PASSIVES }
 
@@ -53,27 +56,15 @@ const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
 const FIELD_TEXT: String = "C'è posto in campo: non lasci nessuno."
 const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
 const KEEP_TEXT: String = "La tiene per tutta la partita."
-const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
+const DECLINE_TEXT: String = "La lasci lì, ancora corrotta"
 const MOVES_TEXT: String = "Le altre mosse le potrà imparare salendo di livello o con le carte."
-## I tre prezzi e le tre passive, in riga.
-const BLOCKS_AT: Vector2 = Vector2(48.0, 690.0)
-const PASSIVES_AT: Vector2 = Vector2(48.0, 500.0)
-const BLOCK_WIDE: float = 584.0
-const BLOCK_GAP: float = 36.0
-const BLOCK_TURNS: PackedFloat32Array = [-0.012, 0.008, -0.008]
-## Le mosse d'inizio, in due colonne.
-const MOVES_AT: Vector2 = Vector2(58.0, 492.0)
-const MOVE_WIDE: float = 884.0
-const MOVE_TALL: float = 98.0
-const MOVE_TURNS: PackedFloat32Array = [-0.006, 0.005]
-## I comandi: a destra, in fondo; "Indietro" in alto dove in fondo c'è la creatura che entra.
-const RIGHT: float = 1880.0
-const KEY_LOW: float = 966.0
-const CONFIRM_LOW: float = 868.0
-const KEY_GAP: float = 26.0
-const BACK_HIGH: float = 34.0
-## Ritardo fra l'entrata di una lastra e la successiva (secondi).
-const CARD_STAGGER: float = 0.06
+const COUNTED: PackedStringArray = ["nessuna", "una", "due", "tre", "quattro", "cinque", "sei"]
+## I comandi: indietro nella banda in alto, "Stringi il patto" in fondo a destra.
+const RIGHT: float = 1890.0
+const KEY_HIGH: float = 6.0
+const CONFIRM_LOW: float = 1000.0
+const KEY_GAP: float = 14.0
+const KEYS_SECONDS: float = 0.2
 
 ## I posti delle mosse e quante se ne scelgono dal gruppo d'inizio (move_slots,
 ## start_move_count di squad.tres).
@@ -84,7 +75,9 @@ const CARD_STAGGER: float = 0.06
 
 var _page: Page = Page.NONE
 var _open_seconds: float = 0.0
-var _count: int = 0
+# La scelta guardata, e l'élite battuto.
+var _looked: int = 0
+var _elite: int = -1
 # La squadra, dai segnali (uno per slot).
 var _names: PackedStringArray = PackedStringArray()
 var _stages: PackedInt32Array = PackedInt32Array()
@@ -130,18 +123,20 @@ var _moves_head_text: String = ""
 var _moves_status_text: String = ""
 
 var _screen: Control
-var _veil: ChoiceVeil
 var _board: PactBoard
-var _row: PactRow
-var _list: ChoiceList
 var _leave_key: ChoiceKey
 var _confirm_key: ChoiceKey
 # Chi ha due elementi: quale usa per Assalto e Stuzzica (J).
 var _element_key: ChoiceKey
+var _items: Array[PactBoard.Item] = []
+var _title: String = ""
+# La scena si gira; le scritte si possono leggere; cosa aprire quando si potrà.
+var _filmed: bool = false
+var _ready_to_read: bool = true
+var _opening: Callable = Callable()
+var _declined: bool = false
 # La riga "offerta · dove va" della pagina delle mosse: la leggono le prove.
 var _moves_offer: String = ""
-# Dove va la creatura che arriva ("in riserva"): lo ridice il poster.
-var _moves_goes: String = ""
 
 
 func _ready() -> void:
@@ -151,14 +146,32 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _page != Page.NONE:
-		_open_seconds += delta
+	if _page == Page.NONE:
+		return
+	_open_seconds += delta
+	for key: ChoiceKey in [_leave_key, _confirm_key, _element_key]:
+		key.modulate.a = move_toward(key.modulate.a, 1.0 if _ready_to_read else 0.0, delta / KEYS_SECONDS)
 
 
 func _input(event: InputEvent) -> void:
-	if _page == Page.NONE or not event is InputEventKey:
+	if _page == Page.NONE or not (event is InputEventKey or event is InputEventMouseButton):
 		return
-	if _open_seconds >= ACCEPT_DELAY and _page == Page.MOVES:
+	if not _ready_to_read:
+		# La scena non ha ancora finito: il primo tasto la fa solo finire.
+		if event.is_pressed() and not event.is_echo() and _open_seconds >= ACCEPT_DELAY:
+			hurried.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey:
+		return
+	if _open_seconds >= ACCEPT_DELAY:
+		_read_key(event)
+	# Mentre si sceglie, nessun tasto arriva al gioco.
+	get_viewport().set_input_as_handled()
+
+
+func _read_key(event: InputEvent) -> void:
+	if _page == Page.MOVES:
 		var key: int = MoveChoice.start_key(event, _move_choices.size())
 		if key != -1:
 			_toggle_move(key)
@@ -169,101 +182,126 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed(&"pick_4") or event.is_action_pressed(&"pact_back"):
 			_leave()
 		elif key == -1 and not event.is_action_pressed(&"focus_accept"):
-			_list.press(event)
-	elif _open_seconds >= ACCEPT_DELAY:
-		var done: bool = false
-		for k: int in _count:
-			if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
-				_pick(k)
-				done = true
-				break
-		if not done and (event.is_action_pressed(&"pick_4") or event.is_action_pressed(&"pact_back")):
-			_leave()
-		elif not done and _page == Page.REPLACEMENT:
-			_row.press(event)
-		elif not done:
-			_list.press(event)
-	# Mentre si sceglie, nessun tasto arriva al gioco.
-	get_viewport().set_input_as_handled()
+			_board.press(event)
+		return
+	for k: int in _items.size():
+		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
+			_pick(k)
+			return
+	if event.is_action_pressed(&"pick_4") or event.is_action_pressed(&"pact_back"):
+		_leave()
+	else:
+		_board.press(event)
 
 
 ## Da collegare al segnale trial_changed di CardScene: sopra c'è una mossa da imparare provata sul campo, e si deve
-## vedere il campo.
+## vedere il campo. Nella pagina delle mosse invece è la creatura che prova le sue.
 func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
-	_screen.modulate.a = 0.0 if active else 1.0
+	_screen.modulate.a = 0.0 if active and _page != Page.MOVES else 1.0
+
+
+## Da collegare al segnale pact_filmed_changed di CardScene: la scena si gira, o non si gira più.
+func on_filmed_changed(active: bool) -> void:
+	_filmed = active
+	if _page == Page.NONE:
+		return  # se ne sta già andando
+	_board.is_filmed = active
+	if not active:
+		on_ready_changed(true)
+
+
+## Da collegare al segnale pact_ready_changed di CardScene: adesso si può leggere, o si sta ancora guardando.
+func on_ready_changed(active: bool) -> void:
+	_ready_to_read = active
+	if active and _opening.is_valid():
+		var opens: Callable = _opening
+		_opening = Callable()
+		opens.call()
+
+
+## Da collegare al segnale pact_named di CardScene: il nome di chi è libera ("" = via).
+func on_named(text: String, tones: EnamelTones) -> void:
+	_board.say(text, tones)
 
 
 ## Da collegare al segnale pact_changed del sistema Patto.
 func on_pact_changed(active: bool) -> void:
 	if active:
 		_open_seconds = 0.0
-	else:
+		_screen.modulate.a = 1.0
+		_opening = Callable()
+		_declined = false
+		_ready_to_read = true
+	elif _page != Page.NONE:
 		_page = Page.NONE
-		_screen.visible = false
+		_opening = Callable()
+		_board.say("", Enamel.CONFIG.off)
+		if _filmed:
+			_board.leave(_light(), not _declined)
+		else:
+			_screen.visible = false
+		for key: ChoiceKey in [_leave_key, _confirm_key, _element_key]:
+			key.visible = false
 
 
 ## Da collegare al segnale offers_shown del sistema Patto: la prima pagina.
-func on_offers_shown(_elite_id: int, kind: EnemyData, offers: Array[PactOfferData]) -> void:
+func on_offers_shown(elite_id: int, kind: EnemyData, offers: Array[PactOfferData]) -> void:
 	var restart: bool = _page == Page.NONE
 	_kind = kind
+	_elite = elite_id
 	var line: MonsterData = kind.monster if kind != null else null
 	_creature_text = "%s · %s" % [line.name_at(0) if line != null else kind.display_name, _element_text(line)]
-	_card_texts = PackedStringArray()
 	_offer_titles = PackedStringArray()
-	var all: Array[ChoiceSlab] = []
+	_begin_page(Page.OFFERS, "Strappa %s alla corruzione" % _creature_name())
 	for k: int in offers.size():
 		_offer_titles.append(offers[k].display_name)
-		all.append(_block(k, _offer_facts(offers[k]), ""))
+		var facts: ChoiceFacts = _offer_facts(offers[k])
+		var item: PactBoard.Item = _item(str(k + 1), facts.title, Enamel.tinted(offers[k].light), shown_creature_sprite())
+		item.lines.append([facts.sentence, Enamel.CONFIG.paper])
+		item.lines.append_array(_creature_rows(line))
+		item.numbers = _small_rows(facts.rows)
 		_card_texts.append("[%d] | %s | %s" % [k + 1, offers[k].display_name, offers[k].cost_text])
-	_count = offers.size()
-	_show_page(Page.OFFERS)
-	_fill_row(all, BLOCKS_AT)
 	_leave_key.setup("4 / Esc", DECLINE_TEXT)
-	_place_keys()
-	_board.show_offers("Il patto", "Strappa %s alla corruzione:\nscegli il prezzo" % _creature_name(), shown_creature_sprite(), _tones(line), _creature_name(), _creature_rows(line), restart)
+	_show_page(restart)
 
 
 ## Da collegare al segnale replacement_asked del sistema Patto: la seconda pagina.
 func on_replacement_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData) -> void:
 	_kind = kind
 	var line: MonsterData = kind.monster if kind != null else null
-	_card_texts = PackedStringArray()
 	_card_monsters = _field + _reserve
 	if _card_monsters.is_empty():
 		_card_monsters = PackedInt32Array(range(_names.size()))
-	_count = _card_monsters.size()
-	var all: Array[PactRow.Entry] = []
-	for k: int in _count:
-		all.append(_monster_entry(k, line))
-	_show_page(Page.REPLACEMENT)
+	_begin_page(Page.REPLACEMENT, "Chi lasci per %s?" % _creature_name())
+	for k: int in _card_monsters.size():
+		_add_monster(k, line, offer)
 	# Con 4 mostri il tasto 4 sceglie il quarto: indietro si torna con Esc.
 	_leave_key.setup(back_key(), "Indietro")
-	_place_keys()
-	_row.fill("Chi lasci per %s?" % _creature_name(), "%s · %s prende il suo posto e il suo livello" % [offer.display_name if offer != null else "", _creature_name()], all, shown_creature_sprite(), _tones(line), "%s entra" % _creature_name())
+	_show_page()
 
 
 ## Da collegare al segnale passives_asked del sistema Patto (solo per una creatura rara): tutte le
-## passive della sua linea, una fascia bassa per una.
+## passive della sua linea.
 func on_passives_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, passives: Array[PassiveData]) -> void:
 	_kind = kind
 	_passive_choices = passives
-	_card_texts = PackedStringArray()
-	_show_page(Page.PASSIVES)
-	_count = passives.size()
-	var all: Array[ChoiceSlab] = []
-	for k: int in _count:
-		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.tag = "Nascosta" if passives[k] == kind.monster.hidden_passive else "Passiva"
-		facts.who = passives[k].late_text()
-		facts.title = passives[k].display_name
-		facts.sentence = "\n".join(PackedStringArray([passives[k].description, "Nel duello: %s" % passives[k].duel_text if passives[k].duel_text != "" else ""])).strip_edges()
-		all.append(_block(k, facts, facts.tag if facts.who == "" else "%s · %s" % [facts.tag, facts.who.left(1).to_lower() + facts.who.substr(1)]))
-		_card_texts.append(" | ".join(PackedStringArray(["[%d]" % (k + 1), facts.title, facts.tag, passives[k].description, facts.who])))
-	_fill_row(all, PASSIVES_AT)
+	_begin_page(Page.PASSIVES, "Quale passiva per %s?" % _creature_name())
+	for k: int in passives.size():
+		var is_hidden: bool = passives[k] == kind.monster.hidden_passive
+		var tag: String = "Nascosta: la porta solo una creatura rara" if is_hidden else "Passiva"
+		var item: PactBoard.Item = _item(str(k + 1), passives[k].display_name, _tones(kind.monster), shown_creature_sprite())
+		item.lines.append([passives[k].description, Enamel.CONFIG.paper])
+		if passives[k].duel_text != "":
+			item.lines.append(["Nel duello: %s" % passives[k].duel_text, Enamel.CONFIG.bright])
+		item.aside.append([tag, Enamel.CONFIG.bright if is_hidden else ChoiceSlab.DIM])
+		if passives[k].late_text() != "":
+			item.aside.append([passives[k].late_text(), Enamel.CONFIG.paper])
+		item.aside.append([KEEP_TEXT, Enamel.CONFIG.paper])
+		if offer != null:
+			item.aside.append([offer.display_name, ChoiceSlab.DIM])
+		_card_texts.append(" | ".join(PackedStringArray(["[%d]" % (k + 1), passives[k].display_name, tag, passives[k].description, passives[k].late_text()])))
 	_leave_key.setup(back_key(), "Indietro")
-	_place_keys()
-	var white: Color = Enamel.CONFIG.paper
-	_board.show_after("Quale passiva?", "%s · è una creatura rara: una la porta solo lei" % (offer.display_name if offer != null else ""), shown_creature_sprite(), _tones(kind.monster), _creature_name(), [["%s: scegli quella che avrà." % _creature_name(), white], [KEEP_TEXT, Enamel.CONFIG.bright]])
+	_show_page()
 
 
 ## Da collegare al segnale room_changed della riserva.
@@ -310,33 +348,12 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 	for k: int in _move_count:
 		_picked.append(k)
 	_refusals = 0
-	var all: Array[ChoiceSlab] = []
+	_begin_page(Page.MOVES, "%s ti segue. Con quali %s mosse?" % [_creature_name(), COUNTED[clampi(_move_count, 0, COUNTED.size() - 1)]] if _move_count > 1 else "%s ti segue. Con quale mossa?" % _creature_name())
 	for k: int in _move_choices.size():
-		var move: TechniqueData = _move_choices[k]
-		var element: TypeData = move.element_in(line, 0)
-		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.title = move.display_name
-		for row: PackedStringArray in MoveChoice.numbers(move):
-			facts.add_row(row[0], "", row[1])
-		var slab: ChoiceSlab = ChoiceSlab.new()
-		slab.key_text = MoveChoice.start_key_name(k)
-		slab.tones = Enamel.element(element) if element != null else Enamel.CONFIG.iron
-		slab.facts = facts
-		slab.is_plain = true
-		slab.wide = MOVE_WIDE
-		slab.short_tall = MOVE_TALL
-		all.append(slab)
-	_count = _move_choices.size()
-	_moves_goes = goes
-	_show_page(Page.MOVES)
-	_refresh_moves(all)
-	_list.columns = 2
-	_list.gap = 40.0
-	_list.turns = MOVE_TURNS
-	_list.fill(all, MOVES_AT, 0, CARD_STAGGER)
+		_item(MoveChoice.start_key_name(k), _move_choices[k].display_name, Enamel.CONFIG.iron, shown_creature_sprite())
+	_refresh_moves()
 	_leave_key.setup("4 / Esc", "Indietro")
-	_place_keys()
-	_look_at_move(0)
+	_show_page()
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
@@ -438,56 +455,60 @@ func shown_card_texts() -> PackedStringArray:
 	return _card_texts
 
 
-## Per le prove e la partita automatica: le lastre della pagina aperta (nella pagina "mostri" non ce ne sono: row).
-func slabs() -> Array[ChoiceSlab]:
-	return _list.slabs() if _page != Page.REPLACEMENT else [] as Array[ChoiceSlab]
+## Le scritte ci sono, e un tasto sceglie.
+func is_ready_to_pick() -> bool:
+	return _page != Page.NONE and _ready_to_read and _open_seconds >= ACCEPT_DELAY
+
+
+## Per le prove: le scelte della pagina aperta.
+func items() -> Array[PactBoard.Item]:
+	return _items
 
 
 ## Per le prove: quante scelte ci sono, quale si guarda, e guardarne un'altra.
 func choice_count() -> int:
-	return _count
+	return _items.size()
 
 
 func look() -> int:
-	return _row.cursor() if _page == Page.REPLACEMENT else _list.cursor()
+	return _looked
 
 
 func look_at_choice(k: int) -> void:
-	if _page == Page.REPLACEMENT:
-		_row.point(k)
-	else:
-		_list.point(k)
+	_board.point(k)
 
 
 ## Per le prove: tutte le scritte della pagina aperta, una per riga.
 func shown_texts() -> String:
 	if _page == Page.NONE:
 		return ""
-	var lines: PackedStringArray = PackedStringArray()
-	if _page == Page.REPLACEMENT:
-		lines.append_array(PackedStringArray([_row.shown_title(), _row.shown_hint()]))
-		for row: Array in _row.entries()[_row.cursor()].details:
+	var lines: PackedStringArray = PackedStringArray([_title, _creature_name()])
+	for item: PactBoard.Item in _items:
+		for row: Array in item.lines + item.aside:
 			lines.append(row[0])
-	else:
-		lines.append_array(PackedStringArray([_board.shown_title(), _board.shown_hint(), _board.shown_name(), _board.shown_info()]))
 	lines.append(_leave_key.shown())
 	lines.append_array(_card_texts)
 	return "\n".join(lines)
 
 
-## Per le prove: lo sfondo, e la fila di chi si può lasciare.
+## Per le prove: le scritte.
 func board() -> PactBoard:
 	return _board
 
 
-func row() -> PactRow:
-	return _row
+func title() -> String:
+	return _title
+
+
+## Per le prove: i comandi che si vedono.
+func keys() -> Array:
+	return [_leave_key, _element_key, _confirm_key].filter(func(key: ChoiceKey) -> bool: return key.visible)
 
 
 ## Per le prove: il tasto scritto su "Indietro" nella pagina dei mostri ("4 /
 ## Esc", o solo "Esc" quando il 4 sceglie il quarto mostro).
 func back_key() -> String:
-	return "4 / Esc" if _count < 4 else "Esc"
+	return "4 / Esc" if _items.size() < 4 else "Esc"
 
 
 ## Per le prove e la partita automatica: le mosse scelte adesso nella pagina
@@ -545,9 +566,7 @@ func click_point(k: int) -> Vector2:
 		return _confirm_key.get_global_rect().get_center()
 	if k < 0:
 		return _leave_key.get_global_rect().get_center()
-	if _page == Page.REPLACEMENT:
-		return _row.rect_of(k, true).get_center()
-	return _list.place_of(k) + _list.slabs()[k].size * 0.5
+	return _board.rect_of(k, true).get_center()
 
 
 func _pick(index: int) -> void:
@@ -565,6 +584,7 @@ func _leave() -> void:
 	if _open_seconds < ACCEPT_DELAY:
 		return
 	if _page == Page.OFFERS:
+		_declined = true
 		declined.emit()
 	elif _page in [Page.REPLACEMENT, Page.MOVES, Page.PASSIVES]:
 		back_requested.emit()
@@ -583,29 +603,15 @@ func _toggle_move(choice: int) -> void:
 	else:
 		_picked.append(choice)
 		_picked.sort()
-	_list.point(choice)
-	_refresh_moves(_list.slabs())
-	_look_at_move(choice)
-
-
-# La mossa guardata: cosa fa, carattere e duello, sotto la domanda.
-func _look_at_move(choice: int) -> void:
-	if _page != Page.MOVES or choice < 0 or choice >= _move_choices.size():
-		return
-	var line: MonsterData = _kind.monster
-	var move: TechniqueData = _move_choices[choice]
-	var element: TypeData = move.element_in(line, 0)
-	var tones: EnamelTones = _tones(line)
-	var info: Array[Array] = MoveSlab.told(move, element, links_config, tones)
-	_board.show_after(_moves_title_text, "%s · scegli %d mosse d'inizio" % [_moves_offer, _move_count], shown_creature_sprite(), tones, _creature_name(), info, PackedStringArray([_moves_signatures_text.replace("◆ ", ""), MOVES_TEXT]))
+	_board.point(choice)
+	_refresh_moves()
 
 
 func _turn_element() -> void:
 	if _page != Page.MOVES or _kind == null or not _kind.monster.has_two_elements(0):
 		return
 	_kind.monster.turn_own_element(0)
-	_refresh_moves(_list.slabs())
-	_look_at_move(_list.cursor())
+	_refresh_moves()
 
 
 # Invio, o clic su "Stringi il patto": con tutte le mosse scelte il patto è
@@ -615,27 +621,33 @@ func _confirm_moves() -> void:
 		return
 	if _picked.size() < _move_count:
 		_refusals += 1
-		_refresh_moves(_list.slabs())
+		_refresh_moves()
 		return
 	moves_picked.emit(picked_moves())
 
 
-# Le lastre delle mosse (accese quelle prese) e lo stato sul comando, senza rifare le lastre (una può essere
-# quella appena cliccata).
-func _refresh_moves(all: Array[ChoiceSlab]) -> void:
+# Le lame delle mosse (con la gemma quelle prese), cosa fanno, e lo stato sul comando.
+func _refresh_moves() -> void:
 	var line: MonsterData = _kind.monster if _kind != null else null
 	_card_texts = PackedStringArray()
-	for k: int in all.size():
-		var slab: ChoiceSlab = all[k]
+	for k: int in _items.size():
+		var item: PactBoard.Item = _items[k]
 		var move: TechniqueData = _move_choices[k]
 		var element: TypeData = move.element_in(line, 0)
 		var chosen: bool = _picked.has(k)
-		slab.picked = 1 if chosen else 0
-		slab.tones = Enamel.element(element) if element != null else Enamel.CONFIG.iron
-		slab.brief = MoveSlab.brief_of(move, chosen, links_config)
-		if slab.is_inside_tree():
-			slab.settle(_list.place_of(k), slab.short_tall, slab.lit)
-		_card_texts.append(" | ".join(PackedStringArray(["[%s]" % slab.key_text, move.display_name, element.display_name if element != null else "", TechniqueInfo.describe(move, element), MoveChoice.notes(move, links_config), "✓ Scelta" if chosen else " "])))
+		var notes: PackedStringArray = ChoiceSlab.split_notes(MoveChoice.notes(move, links_config))
+		item.picked = 1 if chosen else 0
+		item.tones = Enamel.element(element) if element != null else Enamel.CONFIG.iron
+		item.lines = [[("%s · " % element.display_name if element != null else "") + TechniqueInfo.describe(move, element), Enamel.CONFIG.paper]]
+		for n: int in 2:
+			if notes[n] != "":
+				item.lines.append([notes[n].replace("\n", " · "), [item.tones.tones[4], Enamel.CONFIG.bright][n]])
+		item.spare = MOVES_TEXT
+		item.numbers.clear()
+		for row: PackedStringArray in MoveChoice.numbers(move):
+			item.numbers.append(PackedStringArray([row[0].to_lower(), "", row[1]]))
+		item.aside = [[_moves_signatures_text.replace("◆ ", ""), Enamel.CONFIG.paper], [_moves_offer, ChoiceSlab.DIM]]
+		_card_texts.append(" | ".join(PackedStringArray(["[%s]" % item.key, move.display_name, element.display_name if element != null else "", TechniqueInfo.describe(move, element), MoveChoice.notes(move, links_config), "✓ Scelta" if chosen else " "])))
 	var missing: int = _move_count - _picked.size()
 	if missing > 0:
 		_moves_status_text = "Ne manca 1: scegline ancora una." if missing == 1 else "Ne mancano %d: scegline ancora %d." % [missing, missing]
@@ -649,50 +661,88 @@ func _refresh_moves(all: Array[ChoiceSlab]) -> void:
 		_element_key.setup("J", FirstPage.own_words(line))
 	_confirm_key.setup("Invio", "Stringi il patto" if missing <= 0 else _moves_status_text.trim_suffix("."), missing <= 0)
 	_place_keys()
+	_board.refresh(_items)
 
 
-func _show_page(page: Page) -> void:
+# --- Le pagine ------------------------------------------------------------------
+
+func _begin_page(page: Page, title_text: String) -> void:
 	_page = page
-	_board.visible = page != Page.REPLACEMENT
-	_row.visible = page == Page.REPLACEMENT
-	_list.visible = page != Page.REPLACEMENT
-	if page == Page.REPLACEMENT:
-		_list.clear()
-	_confirm_key.visible = page == Page.MOVES
-	_element_key.visible = page == Page.MOVES and _kind != null and _kind.monster != null and _kind.monster.has_two_elements(0)
+	_title = title_text
+	_card_texts = PackedStringArray()
+	_items = []
+	_looked = 0
+
+
+# Una scelta in più, in fondo.
+func _item(key: String, named: String, tones: EnamelTones, picture: Texture2D) -> PactBoard.Item:
+	var item: PactBoard.Item = PactBoard.Item.new()
+	item.key = key
+	item.name = named
+	item.tones = tones
+	item.picture = picture
+	_items.append(item)
+	return item
+
+
+# Chiede la scena al regista; quando si può leggere (subito, se non c'è) arrivano le scritte.
+func _show_page(restart: bool = false) -> void:
+	_leave_key.visible = true
+	_confirm_key.visible = _page == Page.MOVES
+	_element_key.visible = _page == Page.MOVES and _kind.monster.has_two_elements(0)
 	_screen.visible = true
+	_place_keys()
+	var items_now: Array[PactBoard.Item] = _items
+	var title_now: String = _title
+	var is_torn: bool = _page == Page.OFFERS
+	_opening = func() -> void: _board.open(title_now, items_now, 0, restart or _filmed, is_torn)
+	_tell_look()
+	_board.is_filmed = _filmed
+	if _ready_to_read:
+		on_ready_changed(true)
+	else:
+		_board.leave(_light(), not restart)
+
+
+# Cosa si guarda: lo sente il regista.
+func _tell_look() -> void:
+	var look_now: PactLook = PactLook.new()
+	look_now.page = {Page.OFFERS: PactLook.Page.PRICE, Page.PASSIVES: PactLook.Page.PASSIVE, Page.REPLACEMENT: PactLook.Page.LEAVE, Page.MOVES: PactLook.Page.MOVES}[_page]
+	look_now.elite = _elite
+	look_now.line = _kind.monster if _kind != null else null
+	look_now.tones = _tones(look_now.line)
+	look_now.name = _creature_name()
+	look_now.index = _looked
+	look_now.count = _items.size()
+	look_now.light = _light()
+	look_now.monsters = _card_monsters
+	look_now.move = _move_choices[_looked] if _page == Page.MOVES and _looked < _move_choices.size() else null
+	watched.emit(look_now)
+
+
+func _light() -> Color:
+	return _items[_looked].tones.tones[3] if _looked < _items.size() else Color.WHITE
+
+
+func _on_pointed(k: int) -> void:
+	if k == _looked or _page == Page.NONE:
+		return
+	_looked = k
+	_tell_look()
 
 
 func _place_keys() -> void:
-	var is_high: bool = _page == Page.REPLACEMENT
-	_leave_key.position = Vector2(RIGHT - _leave_key.size.x, BACK_HIGH if is_high else KEY_LOW)
+	_leave_key.position = Vector2(RIGHT - _leave_key.size.x, KEY_HIGH)
+	_element_key.position = Vector2(_leave_key.position.x - KEY_GAP - _element_key.size.x, KEY_HIGH)
 	_confirm_key.position = Vector2(RIGHT - _confirm_key.size.x, CONFIRM_LOW)
-	_element_key.position = Vector2(_leave_key.position.x - KEY_GAP - _element_key.size.x, KEY_LOW)
+	_board.title_room = (_element_key if _element_key.visible else _leave_key).position.x - FieldBoard.TITLE_AT.x - KEY_GAP * 2.0
 
 
-# Tre lastre in riga, alte uguale: quanto serve alla più lunga.
-func _fill_row(all: Array[ChoiceSlab], from: Vector2) -> void:
-	var tall: float = 0.0
-	for slab: ChoiceSlab in all:
-		tall = maxf(tall, (slab as ChoiceBlock).needed_tall())
-	for slab: ChoiceSlab in all:
-		slab.short_tall = tall
-	_list.columns = 0
-	_list.gap = BLOCK_GAP
-	_list.turns = BLOCK_TURNS
-	_list.fill(all, from, 0, CARD_STAGGER)
-
-
-func _block(k: int, facts: ChoiceFacts, brief: String) -> ChoiceBlock:
-	var block: ChoiceBlock = ChoiceBlock.new()
-	block.key_text = str(k + 1)
-	block.tones = _tones(_kind.monster if _kind != null else null)
-	block.facts = facts
-	block.brief = brief
-	block.wide = BLOCK_WIDE
-	block.line = 28 if _page != Page.PASSIVES else 30
-	block.line_step = 34.0 if _page != Page.PASSIVES else 37.0
-	return block
+static func _small_rows(rows: Array[PackedStringArray]) -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	for row: PackedStringArray in rows:
+		out.append(PackedStringArray([row[0].left(1).to_lower() + row[0].substr(1), row[1], row[2]]))
+	return out
 
 
 # I fatti di un'offerta: il nome, la frase del costo e, se la schermata sa il
@@ -802,8 +852,7 @@ func _creature_rows(line: MonsterData) -> Array[Array]:
 	var white: Color = Enamel.CONFIG.paper
 	var out: Array[Array] = []
 	var element: String = _element_text(line)
-	out.append(["stadio 1" if element == "" else "%s · stadio 1" % element, _tones(line).tones[4]])
-	out.append([_goes_text(-1), white])
+	out.append(["%sstadio 1 · %s" % [element + " · " if element != "" else "", _goes_text(-1)], _tones(line).tones[4]])
 	out.append([(FIELD_TEXT if _field_has_room() else ROOM_TEXT) if _free > 0 else FULL_TEXT, Enamel.CONFIG.bright])
 	if line == null:
 		return out
@@ -819,7 +868,7 @@ func _creature_rows(line: MonsterData) -> Array[Array]:
 
 
 # Un mostro nella pagina "chi lasci": dove sta, nome, livello, e tutto quello che si perde lasciandolo.
-func _monster_entry(index: int, line: MonsterData) -> PactRow.Entry:
+func _add_monster(index: int, line: MonsterData, offer: PactOfferData) -> void:
 	var slot: int = _card_monsters[index]
 	var monster: MonsterData = _monsters[slot] if slot < _monsters.size() else null
 	var where: String = "In riserva" if _reserve.has(slot) else "In campo"
@@ -828,12 +877,7 @@ func _monster_entry(index: int, line: MonsterData) -> PactRow.Entry:
 	var passive: PassiveData = _passives[slot] if slot < _passives.size() else null
 	var gems: PackedStringArray = _gems_of(slot)
 	var colors: EnamelConfig = Enamel.CONFIG
-	var entry: PactRow.Entry = PactRow.Entry.new()
-	entry.key = str(index + 1)
-	entry.name = _names[slot] if slot < _names.size() else "?"
-	entry.picture = _sprites[slot] if slot < _sprites.size() else null
-	entry.tones = _tones(monster)
-	entry.place = "Livello %d" % _level_of(slot)
+	var item: PactBoard.Item = _item(str(index + 1), _names[slot] if slot < _names.size() else "?", _tones(monster), _sprites[slot] if slot < _sprites.size() else null)
 	var about: PackedStringArray = PackedStringArray()
 	if _element_text(monster, stage - 1) != "":
 		about.append(_element_text(monster, stage - 1))
@@ -843,12 +887,16 @@ func _monster_entry(index: int, line: MonsterData) -> PactRow.Entry:
 		about.append("1 carta sulle mosse" if cards == 1 else "%d carte sulle mosse" % cards)
 	if same:
 		about.append("la stessa linea di chi entra")
-	entry.details.append([" · ".join(about), entry.tones.tones[4]])
-	entry.details.append(["%s: %s" % [passive.display_name, passive.full_text()] if passive != null else "Passiva: nessuna", colors.paper])
+	item.lines.append([" · ".join(about), item.tones.tones[4]])
+	item.lines.append(["%s: %s" % [passive.display_name, passive.full_text()] if passive != null else "Passiva: nessuna", colors.paper])
 	if not gems.is_empty():
-		entry.details.append(["Gemme che perdi: %s" % ", ".join(gems), colors.bright])
-	entry.details.append([WARNING_TEXT, colors.danger])
-	var pieces: PackedStringArray = PackedStringArray(["[%d]" % (index + 1), where, entry.name])
+		item.lines.append(["Gemme che perdi: %s" % ", ".join(gems), colors.bright])
+	item.lines.append([WARNING_TEXT, colors.danger])
+	item.numbers = [PackedStringArray(["livello", "", str(_level_of(slot))])]
+	item.aside.append(["%s prende il suo posto e il suo livello" % _creature_name(), colors.paper])
+	if offer != null:
+		item.aside.append([offer.display_name, ChoiceSlab.DIM])
+	var pieces: PackedStringArray = PackedStringArray(["[%d]" % (index + 1), where, item.name])
 	if same:
 		pieces.append("◆ Stessa linea della creatura che torna")
 	pieces.append("Stadio %d · Liv. %d" % [stage, _level_of(slot)])
@@ -856,7 +904,6 @@ func _monster_entry(index: int, line: MonsterData) -> PactRow.Entry:
 	if not gems.is_empty():
 		pieces.append(", ".join(gems))
 	_card_texts.append(" | ".join(pieces))
-	return entry
 
 
 func _tones(line: MonsterData) -> EnamelTones:
@@ -878,20 +925,15 @@ func _build() -> void:
 	_screen = Control.new()
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_screen)
-	_veil = ChoiceVeil.new()
 	_board = PactBoard.new()
-	_row = PactRow.new()
-	_row.picked.connect(_pick)
-	_list = ChoiceList.new()
-	_list.across = true
-	_list.row_gap = 26.0
-	_list.picked.connect(func(index: int) -> void: _toggle_move(index) if _page == Page.MOVES else _pick(index))
-	_list.pointed.connect(_look_at_move)
+	_board.picked.connect(func(index: int) -> void: _toggle_move(index) if _page == Page.MOVES else _pick(index))
+	_board.pointed.connect(_on_pointed)
 	_leave_key = ChoiceKey.new()
 	_leave_key.pressed.connect(_leave)
 	_confirm_key = ChoiceKey.new()
+	_confirm_key.plate = Enamel.CONFIG.charge
 	_confirm_key.pressed.connect(_confirm_moves)
 	_element_key = ChoiceKey.new()
 	_element_key.pressed.connect(_turn_element)
-	for part: Control in [_veil, _board, _row, _list, _leave_key, _confirm_key, _element_key]:
+	for part: Control in [_board, _leave_key, _confirm_key, _element_key]:
 		_screen.add_child(part)

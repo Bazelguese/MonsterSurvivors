@@ -12,6 +12,8 @@ const TALL: float = 74.0
 const PAD: float = 34.0
 
 var enabled: bool = true
+## Il comando che chiude la scelta sta su una lama di smalto di questi colori; null = la scheggia nera.
+var plate: EnamelTones
 var _key: String = ""
 var _text: String = ""
 var _hot: bool = false
@@ -49,6 +51,11 @@ func _signature() -> String:
 
 
 func _carve() -> void:
+	if plate != null:
+		if _hot and enabled:
+			_sheet.flat(Enamel.blade(Vector2(-8.0, -6.0), size + Vector2(16.0, 12.0), 0.0, 32.0, 16.0), Enamel.CONFIG.paper)
+		_sheet.plate(Enamel.blade(Vector2.ZERO, size, 0.0, 26.0, 12.0), plate if enabled else Enamel.dimmed(plate), 9.0, Vector2.ZERO, Vector2(size.x, 0.0), size.y - 6.0, EnamelSheet.FULL, 0.0, null, null, enabled)
+		return
 	if _hot and enabled:
 		_sheet.flat(_shard(8.0), Enamel.CONFIG.paper)
 	_sheet.flat(_shard(0.0), Enamel.CONFIG.ink)
@@ -60,5 +67,5 @@ func _shard(by: float) -> PackedVector2Array:
 
 func _write() -> void:
 	var alpha: float = 1.0 if enabled else 0.45
-	Enamel.write(_ink, Vector2(PAD, TALL * 0.5 + KEY * 0.32), _key, KEY, Color(Enamel.CONFIG.bright, alpha))
+	Enamel.write(_ink, Vector2(PAD, TALL * 0.5 + KEY * 0.32), _key, KEY, Color(Enamel.CONFIG.bright if plate == null else Enamel.CONFIG.paper, alpha))
 	Enamel.write(_ink, Vector2(PAD + Enamel.wide(_key, KEY) + 16.0, TALL * 0.5 + TEXT * 0.34), _text, TEXT, Color(Enamel.CONFIG.paper, alpha))

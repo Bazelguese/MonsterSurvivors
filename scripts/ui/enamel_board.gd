@@ -117,6 +117,11 @@ func _process(delta: float) -> void:
 		_paint()
 
 
+## Per le prove: tutto è già al suo posto.
+func settle() -> void:
+	_process(10.0)
+
+
 ## Quanto la scelta k è quella guardata (1), adesso o a movimento finito.
 func share_of(k: int, at_rest: bool) -> float:
 	return (1.0 if k == _cursor else 0.0) if at_rest else _shares[k]

@@ -38,6 +38,8 @@ var _lifts: PackedFloat32Array
 var _hops: PackedFloat32Array
 var _sits: PackedByteArray
 var _leaps: PackedByteArray
+# Nel patto sono in fila, o non si vedono.
+var _row: SquadRow
 
 
 func _init(squad: Squad) -> void:
@@ -53,6 +55,7 @@ func start(card: CardData, turn: float, config: CardSceneConfig) -> CardCast:
 	_config = config
 	if _cast == null:
 		_remember()
+	_row = null
 	_let_try(-1)
 	_cast = _cast_of(card)
 	_turn = turn
@@ -61,11 +64,26 @@ func start(card: CardData, turn: float, config: CardSceneConfig) -> CardCast:
 	return _cast
 
 
+## Il patto (PactFilm): questi in fila, da soli (nessuno = via tutti). Chi è nella bestia ne esce, così il domatore si
+## vede in piedi.
+func line_up(who: PackedInt32Array, film: PactFilmConfig) -> void:
+	if _cast == null:
+		_remember()
+	_let_try(_squad._ridden)
+	_cast = CardCast.new()
+	_row = SquadRow.new(_squad, who, film)
+
+
+func row() -> SquadRow:
+	return _row
+
+
 ## La mossa da imparare (MoveTrial): il mostro i la proverà qui. Se è quello cavalcato esce dalla bestia.
 func start_trial(i: int, config: CardSceneConfig) -> CardCast:
 	_config = config
 	if _cast == null:
 		_remember()
+	_row = null
 	_let_try(i)
 	_cheering = -1.0
 	_posed = Vector2.INF
@@ -138,6 +156,7 @@ func release() -> void:
 	if _cast == null:
 		return
 	_cast = null
+	_row = null
 	_show_ground(true)
 	var count: int = mini(_squad.monsters.size(), _seen.size())
 	for i: int in count:
@@ -305,6 +324,9 @@ func _beside() -> Vector2:
 
 ## Un fotogramma, a tempo vero: respirano, e chi serve si vede.
 func advance(delta: float) -> void:
+	if _row != null:
+		_row.advance(delta)
+		return
 	if _cheering >= 0.0:
 		_cheering += delta
 	var toward: Vector2 = CameraConfig.turn_ground(Vector2.DOWN, _turn)

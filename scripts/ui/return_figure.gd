@@ -16,12 +16,15 @@ const HEART: float = 0.42
 const HOP: Vector2 = Vector2(0.18, 0.75)
 ## Chi è svenuto con le sue ossa finisce di scivolare dov'è il corpo in tanti secondi.
 const SETTLE_SECONDS: float = 0.24
+## Un occhio più in mezzo di così (parte del disegno) non dice da che parte voltarsi.
+const EYE_ASIDE: float = 0.03
 
 var config: EliteReturnConfig
 var shade_config: SpriteShadeConfig
 var terrain: TerrainData
 var map_shape: MapShape
 var corruption: CorruptionConfig
+var bones_config: FieldBonesConfig
 ## Per ogni stadio: il disegno intero e i suoi occhi (li prepara EliteReturn).
 var looks: Array[Array] = []
 
@@ -37,6 +40,7 @@ var _sides: PackedFloat32Array = PackedFloat32Array()
 var _talls: PackedFloat32Array = PackedFloat32Array()
 var _turner: Node3D
 var _shreds: ShaderMaterial
+var _shred_view: MultiMeshInstance3D
 var _smoke: ShaderMaterial
 var _clouds: MultiMesh
 # Quando batte (secondi), quanti colpi ha già dato e quanti ne ha già suonati.
@@ -59,6 +63,16 @@ var _freeing: float = -1.0
 var _tilt: float = 45.0
 var _turn: float = 0.0
 var _floats: bool = false
+# Nel patto (PactFilm): la si guarda a gioco fermo. Dov'era, cosa guarda, da che parte sta meglio; il gesto che fa.
+var _led: bool = false
+var _stood: Vector2 = Vector2.ZERO
+var _gaze: Vector2 = Vector2.INF
+var _by_eye: bool = false
+var _posed: bool = false
+var _lift: float = 0.0
+var _eye: Vector3 = Vector3.ZERO
+var _eye_bone: int = -1
+var _pact_done: bool = false
 
 
 func begin(kind: EnemyData, to_stage: int, feet: Vector2, center: Vector2, side: float, looks_right: bool) -> void:
@@ -94,9 +108,14 @@ func step(delta: float, tamer: Vector2) -> void:
 		skin.set_shader_parameter(&"anim_time", _clock)
 	if _shreds != null:
 		_shreds.set_shader_parameter(&"clock", (_shreds.get_shader_parameter(&"clock") as float) + delta)
+	if _led:
+		_turn_to_gaze()
 	match _step:
 		Step.CHANGE:
 			_change()
+		Step.WAIT when _led:
+			if _body().clip != _clip("flinch"):
+				_rest("ready")
 		Step.WAIT:
 			_look_at(tamer)
 			if _body().clip != _clip("flinch"):
@@ -174,6 +193,16 @@ func wake() -> void:
 
 ## Il patto è fatto: il viola si stacca, tornano i suoi colori, ed esulta.
 func greet() -> void:
+	_pact_done = true
+	if is_free():
+		# Si è già liberata, sotto gli occhi di chi ha stretto il patto: esulta soltanto.
+		_step = Step.GREET
+		_time = 0.0
+		return
+	_loosen()
+
+
+func _loosen() -> void:
 	_step = Step.GREET
 	_time = 0.0
 	_freeing = 0.0
@@ -214,6 +243,136 @@ func face(tilt: float, turn: float) -> void:
 		if shade != null:
 			SpriteShadeConfig.set_tilt(shade, tilt)
 			SpriteShadeConfig.set_turn(shade, turn)
+
+
+# --- Nel patto ---
+
+## Comincia o finisce la scena. Finita senza patto è ancora corrotta, dov'era.
+func lead(on: bool) -> void:
+	_led = on
+	if on:
+		_stood = _at
+		_pact_done = false
+		_find_eye()
+		return
+	_gaze = Vector2.INF
+	_by_eye = false
+	_posed = false
+	_lift = 0.0
+	_at = _stood
+	visible = true
+	tear(PackedVector2Array(), 0.0)
+	if not _pact_done and _freeing >= 0.0:
+		corrupt()
+	_place()
+
+
+## Per il regista: dove sta, quanto è grande, se vola, a che stadio è.
+func cast() -> CardCast:
+	var told: CardCast = CardCast.new()
+	told.kind = CardCast.Kind.MONSTER
+	told.at = _at
+	told.size = EvolutionCast.figure_size(_monster.rig_at(_stages[_swaps]), absf(_body().scale.y))
+	told.floats = _floats
+	told.stage = _stages[_swaps]
+	return told
+
+
+## Guarda là. by_eye: o dall'altra parte, se così il suo occhio più grande sta a sinistra.
+func look_from_now(at: Vector2, by_eye: bool) -> void:
+	_gaze = at
+	_by_eye = by_eye
+
+
+func is_free() -> bool:
+	return _freeing >= 0.0
+
+
+## Il viola si stacca e tornano i suoi colori; at_once = è già successo.
+func set_free(at_once: bool) -> void:
+	if not is_free():
+		_loosen()
+	if at_once:
+		_freeing = config.clean_seconds
+		_skins[_swaps].set_shader_parameter(&"clean", 1.0)
+		_body().keep_open(PackedVector3Array())
+		_drop_shreds()
+
+
+## Torna corrotta, e aspetta.
+func corrupt() -> void:
+	_step = Step.WAIT
+	_time = 0.0
+	_freeing = -1.0
+	_skins[_swaps].set_shader_parameter(&"clean", 0.0)
+	_body().keep_open(looks[_stages[_swaps]][2])
+	_drop_shreds()
+	_body().pace = 1.0
+	_body().play(_clip("ready"), 0.15)
+
+
+## Oltre questi punti ha già i suoi colori.
+func tear(points: PackedVector2Array, tip: float) -> void:
+	var skin: ShaderMaterial = _skins[_swaps]
+	if not points.is_empty():
+		skin.set_shader_parameter(&"torn", points)
+	skin.set_shader_parameter(&"torn_tip", tip)
+
+
+## Il suo occhio più grande adesso, e il suo bordo.
+func biggest_eye() -> PackedVector3Array:
+	var body: RigBody = _body()
+	var at: Vector3 = body.global_transform * body.carried_point(_eye_bone, Vector2(_eye.x, _eye.y))
+	return PackedVector3Array([at, at + global_basis.x.normalized() * _eye.z * absf(body.scale.y)])
+
+
+## Fa il gesto della mossa.
+func act(move: TechniqueData, _seconds: Vector3) -> void:
+	_body().pace = 1.0
+	_body().play(_clip(bones_config.role_of(move) if bones_config != null else "joy"), 0.1)
+
+
+func pose(at: Vector2, lift: float, looks_right: bool) -> void:
+	_posed = true
+	_at = at
+	_lift = lift
+	_face_side(looks_right)
+	_place()
+
+
+func stop_acting() -> void:
+	if _posed:
+		_posed = false
+		_at = _stood
+		_lift = 0.0
+		_rest("stand")
+
+
+func _find_eye() -> void:
+	_eye = Vector3(0.5, 0.4, 0.06)
+	for eye: Vector3 in looks[_stages[_swaps]][2] as PackedVector3Array:
+		if eye.z > _eye.z or _eye_bone == -1:
+			_eye = eye
+			_eye_bone = 0
+	if _body().data.flipped:
+		_eye.x = 1.0 - _eye.x
+	_eye_bone = _body().bone_near(Vector2(_eye.x, _eye.y))
+
+
+func _turn_to_gaze() -> void:
+	if _posed or not _gaze.is_finite():
+		return
+	if _by_eye and absf(_eye.x - 0.5) > EYE_ASIDE:
+		_face_side(_eye.x > 0.5)
+	else:
+		_look_at(_gaze)
+
+
+func _drop_shreds() -> void:
+	if _shred_view != null:
+		_shred_view.queue_free()
+		_shred_view = null
+		_shreds = null
 
 
 # --- Per le prove ---
@@ -364,8 +523,13 @@ func _rest(role: String) -> void:
 
 func _look_at(where: Vector2) -> void:
 	var side: float = (where - _at).dot(_across())
-	if absf(side) > 0.15 and (side > 0.0) != _right:
-		_right = side > 0.0
+	if absf(side) > 0.15:
+		_face_side(side > 0.0)
+
+
+func _face_side(right: bool) -> void:
+	if right != _right:
+		_right = right
 		_body().scale.x = -_body().scale.x
 		_skins[_swaps].set_shader_parameter(&"mirror", _mirror(_swaps))
 
@@ -424,7 +588,7 @@ func _place() -> void:
 				lift = 4.0 * share * (1.0 - share) * config.jump * _talls[_swaps]
 		_turner.rotation.z = 0.0
 		_turner.position.y = 0.0
-		_body().position.y = lift
+		_body().position.y = lift + _lift
 
 
 # Da che parte guarda il disegno nel file, rispetto allo schermo (per la luce della corruzione).
@@ -468,6 +632,7 @@ func _add_shreds() -> void:
 	_shreds.set_shader_parameter(&"color", config.shred_color)
 	_shreds.set_shader_parameter(&"edge", config.shred_edge)
 	var many: MultiMesh = _many(config.shred_count, _shreds)
+	_shred_view = get_child(get_child_count() - 1) as MultiMeshInstance3D
 	for k: int in config.shred_count:
 		var point: Vector3 = rig.points[_dice.randi() % rig.points.size()] / rig.picture_size
 		var from: Vector3 = Vector3((point.x - 0.5) * (-1.0 if _right else 1.0), 1.0 - point.y, 0.0) * side + Vector3(0.0, 0.0, 0.05)

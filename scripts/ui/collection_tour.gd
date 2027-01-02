@@ -85,9 +85,12 @@ func _run() -> void:
 	await _beat(20)
 	await _press(KEY_E, 60)
 	_check("il patto è aperto", pact.is_open())
-	# Le fasce entrano di lato: finché non sono arrivate i tasti non contano.
+	# Finché la scena non ha finito un tasto la fa solo finire.
+	var deal: PactScreen = _part("PactScreen")
+	await _until(deal.is_ready_to_pick)
 	await _frames(50)
 	await _press(KEY_1, 60)
+	await _until(deal.is_ready_to_pick)
 	await _frames(50)
 	if pact._step == PactSystem.Step.MOVES:
 		await _press(KEY_ENTER, 10)
