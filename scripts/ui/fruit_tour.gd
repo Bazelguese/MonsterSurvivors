@@ -83,6 +83,12 @@ func _open() -> void:
 	for told: String in ["enemies_defeated", "enemies_defeated_by"]:
 		for link: Dictionary in _horde.get_signal_connection_list(told):
 			_horde.disconnect(told, link["callable"])
+	# E nemmeno un'impresa compiuta deve far evolvere qualcuno.
+	var growth: Node = _main.get_node(^"EvolutionSystem")
+	for teller: Node in [_squad, _horde]:
+		for link: Dictionary in teller.get_signal_connection_list("deed_done"):
+			if (link["callable"] as Callable).get_object() == growth:
+				teller.disconnect("deed_done", link["callable"])
 	_horde._count = 0
 	if _options.has("--hour"):
 		var day: ZonesDay = _main.get_node(^"ZonesDay") as ZonesDay

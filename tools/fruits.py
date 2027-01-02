@@ -226,6 +226,25 @@ SHOTS = {
         "beam_length": 4.2, "beam_width": 0.9, "beam_spin": 200},
     "vespa": {"radius": 0.4, "drawn_radius": 0.55, "speed": 16, "reach": 8, "orbit_radius": 1.9, "copy_gap": 0.9, "at_target": True,
         "one_only": True, "beam_length": 5, "beam_width": 0.6, "beam_spin": 220},
+    # --- Giro D
+    "planaria": {"radius": 0.6, "drawn_radius": 0.7, "speed": 9, "reach": 6, "orbit_radius": 1.7, "copy_gap": 1.1, "at_target": True,
+        "beam_length": 3.4, "beam_width": 0.8, "beam_spin": 220},
+    "fregata": {"radius": 0.7, "drawn_radius": 0.8, "speed": 13, "reach": 9, "orbit_radius": 2.5, "copy_gap": 1.4, "at_target": True,
+        "beam_length": 5.5, "beam_width": 0.9, "beam_spin": 130},
+    "ragno": {"radius": 0.6, "drawn_radius": 0.7, "speed": 10, "reach": 13, "orbit_radius": 2.4, "copy_gap": 1.2, "at_target": True,
+        "one_only": True, "beam_length": 7, "beam_width": 0.7, "beam_spin": 120},
+    "megattera": {"radius": 1.0, "drawn_radius": 1.1, "speed": 7, "reach": 7, "orbit_radius": 2.8, "copy_gap": 2.0,
+        "beam_length": 4.6, "beam_width": 1.3, "beam_spin": 90},
+    "granchio": {"radius": 0.7, "drawn_radius": 0.75, "speed": 9, "reach": 8, "orbit_radius": 2.2, "copy_gap": 1.4, "at_target": True,
+        "beam_length": 5, "beam_width": 0.9, "beam_spin": 150},
+    "ratto_canguro": {"radius": 0.45, "drawn_radius": 0.55, "speed": 14, "reach": 7, "orbit_radius": 1.7, "copy_gap": 0.8, "at_target": True,
+        "one_only": True, "beam_length": 4, "beam_width": 0.7, "beam_spin": 360},
+    "serpente": {"from_tamer": True, "radius": 0.7, "drawn_radius": 0.8, "speed": 9, "reach": 6, "orbit_radius": 1.9, "copy_gap": 1.3,
+        "beam_length": 3.5, "beam_width": 1.0, "beam_spin": 200},
+    "geco": {"radius": 0.5, "drawn_radius": 0.6, "speed": 12, "reach": 6, "orbit_radius": 1.6, "copy_gap": 0.9, "at_target": True,
+        "one_only": True, "beam_length": 3, "beam_width": 0.7, "beam_spin": 360},
+    "stella_canestro": {"radius": 0.45, "drawn_radius": 0.6, "speed": 10, "reach": 8, "orbit_radius": 2.0, "copy_gap": 1.0, "at_target": True,
+        "one_only": True, "beam_length": 5.5, "beam_width": 0.7, "beam_spin": 170},
 }
 # mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py, vfx_fruits_eight.py, vfx_fruits_four.py e vfx_fruits_giro_*.py)
 SHEETS = {
@@ -256,6 +275,11 @@ SHEETS = {
     "cactus": ("fruit_kid", "fruit_ray_kids"), "calamaro": ("fruit_manta", "fruit_ray_wings"),
     "rana_pescatrice": ("fruit_spark", "fruit_ray_sparks"), "chitone": ("fruit_tongue", "fruit_ray_tongue"),
     "vespa": ("fruit_sting", "fruit_ray_stings"),
+    "planaria": ("fruit_worm", "fruit_ray_worms"), "fregata": ("fruit_frigate", "fruit_ray_flock"),
+    "ragno": ("fruit_net", "fruit_ray_web"), "megattera": ("fruit_wave", "fruit_ray_breakers"),
+    "granchio": ("fruit_pellet", "fruit_ray_castles"), "ratto_canguro": ("fruit_sole", "fruit_ray_soles"),
+    "serpente": ("fruit_pearl", "fruit_ray_pearls"), "geco": ("fruit_palm", "fruit_ray_palms"),
+    "stella_canestro": ("fruit_arm", "fruit_ray_maws"),
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.
