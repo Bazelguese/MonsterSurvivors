@@ -1065,6 +1065,7 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 	_volleys.clear()
 	_sounded = 0
 	_squad._hits_left[monster] = 0
+	_squad._arriving[monster] = 0  # appena cambiato è ancora in arrivo, e chi salta starebbe fermo
 	_squad._attack_timer[monster] = 0.0
 	_squad._lobs.clear()
 	_squad._charges.reset(monster)
