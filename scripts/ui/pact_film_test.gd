@@ -387,13 +387,21 @@ func _row_look(count: int) -> void:
 func _moves_look(place: Vector2) -> void:
 	var figure: ReturnFigure = _returns.figure_of(_id)
 	var seen: Dictionary[TechniqueData, bool] = {}
+	var man: Vector2 = _scene.film().man()
+	var moved: PackedStringArray = PackedStringArray()
 	for k: int in _deal.choice_count():
-		await _frames(70)
+		for n: int in 70:
+			await get_tree().process_frame
+			var off: float = Vector2(_tamer._model.global_position.x, _tamer._model.global_position.z).distance_to(man)
+			if n > 20 and off > 0.01:
+				moved.append("%s: di %.2f" % [_scene.trial().shown_move().display_name, off])
+				break
 		seen[_scene.trial().shown_move()] = true
 		if k == 0:
 			_check("la mossa la fa lei, dov'è", _scene.trial().is_on() and figure.visible and figure.is_free() and _scene.trial().aim()[0].distance_to(place) < 0.01)
 		if k < _deal.choice_count() - 1:
 			await _key(KEY_D)
+	_check("il domatore resta dov'era, da una mossa all'altra", moved.is_empty(), str(moved))
 	_check("si provano tutte le mosse d'inizio", seen.size() == _deal.choice_count() and seen.keys() == _deal.move_choices(), str(seen.size()))
 	var ghost: AttackEffects = _main.get_node(^"AimGhost") as AttackEffects
 	_check("il disegno della mossa si vede", ghost.visible)

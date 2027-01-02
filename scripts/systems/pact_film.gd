@@ -255,7 +255,7 @@ func _enter(is_new: bool) -> void:
 			_scene.row_lit.emit(_look.index)
 			_scene.go_to(_row_view(_turn, _sides[_look.index]), _config.near_speed)
 		PactLook.Page.MOVES:
-			_scene.trial().watch_creature(_cast, _look.line, _cast.stage, _look.move)
+			_scene.trial().watch_creature(_cast, _look.line, _cast.stage, _look.move, _man)
 	_say_ready(true)
 
 

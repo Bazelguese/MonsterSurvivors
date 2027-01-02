@@ -7819,3 +7819,9 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - **L'ultimo domatore, pugno dall'agguato:** il braccio accelerava e si fermava di colpo un attimo prima di colpire. Ora arriva in posizione con lo stesso passo e da lì parte (`_aim_in` di `boss_model.gd`). I tempi dei colpi non cambiano.
 - **Falsi allarmi delle prove, corretti lì:** la presa chiesta al Padrone, che non ce l'ha; la scena delle 20:00 (la terra che trema scambiata per un salto della telecamera); Grapple, che trascina e veniva contato un colpo per fotogramma; il gigante con lo Stratega (la prova contava tre mostri).
 - **Forno del canyon:** `--check` era rosso dal settimo gruppo di mostri (Hot Pursuit va dovunque, gittata 60). Il contorno approvato si prova coi colpi di allora (`CONTOUR_SHOT`, 25), quelli più lunghi con la prova della camera di oggi, che passa. Rilievo e pareti non cambiano.
+
+## 2027-01-02 — Il domatore sta fermo mentre si guardano le mosse
+
+- Davide, sul patto: "Bello ma il domatore mica si deve spostare durante la dimostrazione di una mossa o l'altra". Era rimesso accanto al mostro a ogni mossa, secondo il lato della telecamera. Ora il suo posto si decide una volta sola e non cambia, sia nel patto sia nella mossa da imparare (`MoveTrial`, `_post`).
+- A cambiare sono la telecamera e la direzione del colpo, scelte perché lui non copra il mostro né la strada del colpo (pesi `*_man_weight` di `move_trial_config.gd`). E la telecamera non passa più ogni volta dal lato opposto: gira solo se serve.
+- Resta aperto: il giudizio di Davide; gli fps.

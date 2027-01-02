@@ -41,9 +41,9 @@ extends Resource
 ## terreno, le cose solide davanti, quelle fra lui e il bersaglio, ogni nemico davanti a lui.
 @export var caught_weight: float = 0.42
 ## Prenderne almeno uno vale di più: una mossa provata a vuoto non dice niente.
-@export var first_caught: float = 1.6
+@export var first_caught: float = 2.6
 @export var most_caught: int = 8
-@export var turn_weight: float = 0.005
+@export var turn_weight: float = 0.007
 @export var hidden_weight: float = 1.5
 ## Chi si sposta con la mossa e finirebbe fuori dall'inquadratura.
 @export var away_weight: float = 4.0
@@ -52,6 +52,21 @@ extends Resource
 @export var crowd_weight: float = 0.35
 ## Il domatore coperto, quando la mossa è per lui.
 @export var tamer_weight: float = 0.8
+## Il domatore non cambia posto da una mossa all'altra. Se è per lui, di quanto si prova a girare attorno a dove li si
+## vede bene tutti e due, e quante volte.
+@export var tamer_ways: int = 7
+@export var tamer_step: float = 9.0
+## Nelle altre quanto pesano: passare dall'altro lato rispetto a quella di prima, lui davanti al mostro o al colpo, lui
+## sulla strada del colpo, lui addosso alla telecamera (da quanto vicino, e in quanta strada smette di pesare), lui
+## tagliato dal bordo dello schermo.
+@export var side_weight: float = 0.3
+@export var before_man_weight: float = 2.4
+@export var lane_man_weight: float = 1.0
+@export var near_man_weight: float = 2.5
+@export var near_man: Vector2 = Vector2(1.9, 1.5)
+@export var cut_man_weight: float = 0.5
+## Scegliendo il suo posto: quanto pesa averlo dalla parte dei nemici.
+@export var crowd_side_weight: float = 1.5
 
 @export_group("La prova")
 ## Quanto si aspetta la prima volta, e quando si guarda un'altra mossa; ogni quanto la rifà.
@@ -87,7 +102,8 @@ extends Resource
 @export var hit_glow_seconds: float = 0.9
 ## Quanto si vede attorno al mostro e al bersaglio prima del buio (unità).
 @export var pad: float = 2.2
-## Dove sta il domatore: accanto e dietro al mostro, o davanti se la mossa è per lui (di lato, verso il fondo).
+## Dove si mette il domatore con la prima mossa (poi non si sposta): accanto e dietro al mostro, o davanti se la mossa
+## è per lui (di lato, verso il fondo).
 ## Dei posti accanto e dietro prende il primo dove non ha pietre addosso o davanti.
 @export var tamer_behind: PackedVector2Array = PackedVector2Array([Vector2(-1.7, -0.4), Vector2(-1.6, -1.2), Vector2(-2.3, -0.9), Vector2(-1.3, 0.7), Vector2(-0.9, -1.6), Vector2(-2.6, 0.2), Vector2(0.5, -1.9)])
 @export var tamer_ahead: Vector2 = Vector2(2.2, -0.3)
