@@ -7805,4 +7805,5 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 
 - Davide: "Sì, comincia dai frutti". Fatti gli altri 34, in quattro giri, ognuno col suo filmato.
 - Ogni mostro ha la scheda del suo attacco e quattro disegni suoi (colpo in volo, raggio, e i due nel duello). Quello che ognuno fa di suo con l'attacco continua a funzionare, e lo porta solo il colpo vero. Le scelte sono in `docs/superpowers/plans/2027-01-02-frutti-gli-altri-trentaquattro-mostri.md`.
+- Corretti strada facendo: il disegno dei ventagli molto aperti si allargava senza limite (la pinnata della megattera era un muro d'acqua anche senza frutti; `_spread` di `attack_effects.gd`), e i colpi dei frutti molto grandi venivano tagliati dal terreno (`_clear_of_ground` di `fruit_shots.gd`). Un disegno di un colpo va fatto grande quanto il colpo (`drawn_radius` della scheda): con Cocomerone la differenza si vede il triplo.
 - Aperto: il giudizio di Davide; gli alberi (F5) e il bilanciamento (F6), dove va guardato anche che le imprese contate a colpi si compiono più in fretta.
