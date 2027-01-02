@@ -7898,3 +7898,12 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Collo rifatto nel forno: rientra nel bavero quando non serve, parte dalla base, la testa pesa. Rifatti colpito, caduta, si rialza, testata, Acqua nera, spazzata e l'attesa. Nuovo `NeckFlow` per il passaggio da un movimento all'altro; nuova prova `test_seeker_neck` (90).
 - Giudizio di Davide, 2027-01-02, visto il video nuovo: "Meglio meglio". R4 aspetta ancora un suo sì chiaro.
 - Unito il ramo principale. Trovata una dimenticanza del Coro: i suoi shader non si preparavano prima della partita (possibile scatto quando compare nella brughiera). Ora sono nell'elenco; quelli del Cercatore ci andranno con R6.
+
+## 2027-01-02 — Il Cercatore, R4: attacchi e regola (da giudicare)
+
+- Giudizio di Davide sul collo: "Collo ok, fai R4".
+- Fatto: "Dentro" e "Sei tu?" mettono davvero chi è preso nella pancia, prima e dopo metà vita, con una telecamera loro; la spazzata di testa ripresa da sopra la spalla del domatore; "Torna a cercare" che si vede (la testa rientra per un giro); l'acqua nera che segue chi la devia o la ferma.
+- Trovato e corretto per strada: nel sollevarlo, chi era in mano spariva per mezzo secondo (nel forno la mano sinistra è specchiata).
+- Equilibrio rimisurato contro lo Squalo: difficile uguale, numeri non toccati (tabella nel progetto).
+- Nuova prova `test_seeker_attacks`.
+- Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R5, la tana, solo col suo sì.

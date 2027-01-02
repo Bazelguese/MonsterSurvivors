@@ -1,6 +1,6 @@
 # Il Cercatore, boss in 3D: progetto
 
-**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), R2, i movimenti ("Colpi ok, fai R3", 2027-01-02), e R3, il duello di prova (2027-01-02), col collo rifatto lo stesso giorno ("Meglio meglio"); R4 parte solo con un suo sì.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
+**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), R2, i movimenti ("Colpi ok, fai R3", 2027-01-02), e R3, il duello di prova (2027-01-02), col collo rifatto lo stesso giorno ("Meglio meglio", poi "Collo ok, fai R4"). Fatto R4, gli attacchi e la regola (2027-01-02), da giudicare; R5, la tana, non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
 
 ![](../../bozze/cercatore/corpo.jpg)
 
@@ -155,3 +155,27 @@ Davide, 2027-01-02, visto il video: "Il collo si muove in modo strano", "che sen
 - **Non si muove più tutto insieme come un tubo.** Parte dalle spalle e la testa, che pesa, arriva dopo: da colpito il collo si apre, la testa ricade e dondola; rialzandosi resta indietro.
 - **I colpi sono quelli di un airone**: raccolto a S, fermo un istante, poi si srotola fino a terra. Nell'Acqua nera rientra nelle spalle, si tende dietro al boccone e lo butta fuori; alla fine la testa resta appesa.
 - **Fra un movimento e l'altro la testa non vola più**, e il collare resta in mano o fra i denti.
+
+## R4, com'è venuto
+Stessa strada: dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore. Scelte di Claude, da confermare:
+
+- **"Dentro" ti mette davvero nella pancia.** Ti afferra, ti solleva, ti ci infila; le costole si chiudono, silenzio, poi ti ributta a terra e lì arriva il danno. Dopo metà vita risali lungo il collo, che si gonfia, e ti sputa dalla bocca.
+- **"Sei tu?" prende il domatore con la pancia**: si piega sopra di lui e gliela chiude addosso. Dopo metà vita lo inghiotte con la bocca, il boccone scende e lo si ritrova fra le costole con gli occhi attorno.
+- **Chi è nella pancia è rimpicciolito quanto basta a starci.** Nel collo non si vede.
+- **La telecamera ha un viaggio suo per ognuno dei quattro momenti**: il bersaglio che viene preso, poi la pancia da vicino, poi la caduta.
+- **La spazzata di testa** si guarda da sopra la spalla del domatore: la testa si carica lontana, poi passa in faccia alla telecamera. Solo dopo metà vita.
+- **Chi interviene contro una presa agisce alla fine**: il salvataggio si vede mentre il bersaglio ricade. All'inizio era scritto "le costole si chiudono a vuoto": così invece la scena si vede sempre, e l'aiuto la cambia nel finale.
+- **"Torna a cercare" si vede addosso a lui.** Finito "Sei tu?", dopo metà vita rimette la testa nella pancia e il duello lo aspetta (circa tre secondi). Per quel giro non guarda nessuno e colpisce con la mano; poi la tira fuori di nuovo. Prima di metà vita la testa è già dentro: cerca solo più in fretta. La scritta è "TORNA A CERCARE!".
+- **L'acqua nera segue chi interviene**: se la deviano si sposta per strada, se la fermano ci sbatte contro e ricade lì davanti.
+
+**Equilibrio** (`test_duel_balance`, mostri al livello 12, chi gioca interviene a caso; numeri dello Squalo, non cambiati):
+
+| Mostri | Il Cercatore | Lo Squalo |
+|---|---|---|
+| 1 | 20% vinti | 24% |
+| 2 | 77% | 69% |
+| 3 | 78% | 71% |
+| 4 | 80% | 80% |
+| 3, scegliendo bene | 95% | 88% |
+
+Sono da 50 a 120 duelli per riga, quindi qualche punto di differenza può essere il caso.
