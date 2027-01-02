@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|lair|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 109
+const EXPECTED: int = 110
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer

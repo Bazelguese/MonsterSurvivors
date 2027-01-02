@@ -42,7 +42,8 @@ func _process(_delta: float) -> void:
 
 ## A fine fotogramma, finché si gioca la scena.
 func look(tells: bool = false) -> void:
-	var here: Vector3 = _rig.global_position
+	# Senza la scossa: la terra può tremare proprio dopo uno stacco, e non è un salto.
+	var here: Vector3 = _rig.global_position - _rig._scene_shaken
 	if cuts > 1 and _entrance.shot_index() == _shot and _since == 0:
 		jumped = maxf(jumped, here.distance_to(_eye))
 	_eye = here

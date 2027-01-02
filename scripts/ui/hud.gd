@@ -495,6 +495,16 @@ func on_class_status_changed(text: String) -> void:
 	_refresh()
 
 
+# Chi il boss tiene fermo nella brughiera.
+var _seized: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale seized_changed della squadra.
+func on_seized_changed(monsters: PackedInt32Array) -> void:
+	_seized = monsters
+	_strip_dirty = true
+
+
 # Classe: chi rientra, e quanto vale la sua prossima mossa.
 var _returning: PackedInt32Array = PackedInt32Array()
 var _return_bonus: float = 0.0
@@ -789,6 +799,8 @@ func _refresh_strip() -> void:
 			card.tag = "1 trappola" if _carried[monster] == 1 else "%d trappole" % _carried[monster]
 		if _fuming.has(monster):
 			card.tag = _fuming[monster]
+		if _seized.has(monster):
+			card.tag = "preso"
 		var gauge: Array = _gauge_of(monster)
 		if gauge[0] != "":
 			card.gauge = clampf(gauge[1] / maxf(gauge[2], 0.001), 0.0, 1.0)

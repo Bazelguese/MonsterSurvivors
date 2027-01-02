@@ -908,6 +908,7 @@ script = ExtResource("duel_announce")
 [connection signal="base_area_attack_fired" from="Squad" to="Sounds" method="on_base_area_attack_fired"]
 [connection signal="technique_launched" from="Squad" to="Sounds" method="on_technique_launched"]
 [connection signal="technique_repeated" from="Squad" to="Sounds" method="on_technique_launched" unbinds=1]
+[connection signal="technique_repeated" from="Squad" to="CameraRig" method="on_technique_repeated" unbinds=1]
 [connection signal="enemies_hit" from="Horde" to="Sounds" method="on_enemies_hit"]
 [connection signal="reactions_triggered" from="Horde" to="Sounds" method="on_reactions_triggered"]
 [connection signal="choice_changed" from="SquadSelect" to="Sounds" method="on_squad_choice_changed"]

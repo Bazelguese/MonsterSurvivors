@@ -14,10 +14,10 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 27, "events_hunt": 25, "events_charge": 25, "events_trader": 17, "events_gusher": 11, "events_thieves": 22, "events_assault": 17, "events_moon": 20, "events_storm": 17, "events_fog": 20, "events_rare": 27, "events_colossus": 28, "events_muster": 26, "events_war": 39, "events_scenes": 15, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 27, "events_hunt": 25, "events_charge": 25, "events_trader": 17, "events_gusher": 11, "events_thieves": 22, "events_assault": 17, "events_moon": 20, "events_storm": 17, "events_fog": 20, "events_rare": 27, "events_colossus": 28, "events_muster": 26, "events_war": 39, "events_scenes": 15, "events_visit": 0, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "events_scenes", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "events_scenes", "events_visit", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -84,6 +84,8 @@ const MAX_STEP: float = 1.5
 @onready var _entrance: ZonesEntrance = $Main/ZonesEntrance
 @onready var _entrance_view: ZonesEntranceView = $Main/ZonesEntranceView
 @onready var _config: ZonesConfig = _war.config
+# Quante ne vuole il boss che si fa vivo: dipende da quale.
+var _visit_wanted: int = 0
 
 var _only: String = ""
 var _shots: String = ""
@@ -136,6 +138,7 @@ func _run() -> void:
 	if _only == "shots" and _part >= 112:
 		_draw.only_places = PackedInt32Array([0, 1, 2, 4, 5])
 	_draw.with_events = _only == "altars" or _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84 or _part >= 118))
+	_draw.with_visit = _only == "events_visit" or (_only == "shots" and _part >= 128)
 	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
 	_draw.with_obstacles = _only in ["altars", "obstacles"] or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84 and _part < 90))
 	if _only == "shots" and _draw.with_obstacles:
@@ -152,7 +155,7 @@ func _run() -> void:
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
 	_entrance.plays = _only in ["entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "rise", "film"] and not OS.get_cmdline_user_args().has("--no-entrance")
-	($Main/ZonesEventScene as ZonesEventScene).plays = _only == "events_scenes" or (_only == "shots" and _part >= 118 and _part < 124)
+	($Main/ZonesEventScene as ZonesEventScene).plays = _only == "events_scenes" or (_only == "shots" and _part >= 118 and _part < 124 or _part == 128)
 	# La soglia ha la sua prova (test_lair_threshold): qui la conferma si apre sul gioco.
 	($Main/ZonesThreshold as ZonesThreshold).plays = false
 	# La scena di luce dell'evoluzione la guarda test_evolution_scene.
@@ -175,6 +178,7 @@ func _run() -> void:
 		if _only == group or (_only.is_empty() and not group in APART):
 			wanted += EXPECTED[group]
 			await call("_%s_checks" % group)
+			wanted += _visit_wanted
 	if _checks != wanted:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, wanted])
 	# Uno in più in ogni lancio, oltre a quelli del gruppo.
@@ -1072,7 +1076,7 @@ func _giant_checks() -> void:
 	_giant._slam()
 	_giant.set_process(true)
 	_check("chi resta dentro la prende, senza apertura", hurt.size() == 1 and is_equal_approx(hurt[0], harm * _config.boss_damage.x) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
-	_check("feriti anche i mostri nell'area", struck == PackedInt32Array([0, 1, 2]), "%s" % [struck])
+	_check("feriti anche i mostri nell'area", struck == PackedInt32Array(range(_giant._monsters.size())), "%s" % [struck])
 	# L'ultima tacca.
 	_check("mentre lo si affronta l'orologio è fermo", is_equal_approx(_run_system._elapsed, clock))
 	_giant._begin(ZonesGiant.Phase.STUCK, 3.0)
@@ -4663,11 +4667,272 @@ func _events_scenes_checks() -> void:
 	_check("spente dalle Opzioni, l'evento comincia e basta", scene.played == 6 and _events.phase() == ZonesEvents.Phase.RUNNING, "")
 
 
+# Il boss si fa vivo, con quello di --boss= (di norma L'ultimo domatore: le mani).
+func _events_visit_checks() -> void:
+	_disarm()
+	_listen()
+	var visit: ZonesVisit = $Main/ZonesVisit
+	visit.told.connect(func(what: String, _more: String, _color: Color) -> void: _heard.append(what))
+	var view: ZonesVisitView = $Main/ZonesVisitView
+	var reveal: ZonesReveal = $Main/ZonesReveal
+	var body: BossBodyData = _config.boss.body
+	var data: BossVisitData = body.visit
+	var squad: Array[MonsterData] = _squad.monsters
+	# Il sorteggio.
+	var wrong: int = 0
+	for n: int in 60:
+		var drawn: ZonesConfig = _draw.draw("V%d" % n, squad)
+		_draw.with_visit = false
+		var without: ZonesConfig = _draw.draw("V%d" % n, squad)
+		_draw.with_visit = true
+		var names: Array = drawn.events.map(func(event: ZonesEventData) -> String: return event.display_name)
+		var first: ZonesEventData = drawn.events[0]
+		if first.kind != ZonesEventData.Kind.VISIT or first.visit != data or names.slice(1) != without.events.map(func(event: ZonesEventData) -> String: return event.display_name) or drawn.event_times != without.event_times:
+			wrong += 1
+	_check("si fa vivo a modo suo, e gli altri eventi restano quelli di prima", wrong == 0, str(wrong))
+	var event: ZonesEventData = _config.events[0]
+	var words: String = " ".join([data.display_name, data.call_line, data.start_line, data.task, data.price, data.won_line, data.lost_line, event.reward])
+	_check("nelle sue frasi il nome non c'è mai", not words.containsn(_config.boss.title()) and not words.containsn(_config.boss.title_inside()) and not words.is_empty(), words)
+	# Quando.
+	var was: Array = [_events._clock, _events._ended_at, _events._acted.duplicate()]
+	var early: bool = false
+	var inside: bool = true
+	_events._acted = {0: true}
+	_events._ended_at = -INF
+	for second: int in range(0, 1200, 5):
+		_events._clock = second
+		var close: bool = second > _config.event_times[1] - _config.visit_apart
+		var due: bool = _events._is_time(event)
+		early = early or (due and (second < 450 or second > 780 or close))
+		inside = inside and (due or second < 450 or second > 780 or close)
+	_check("fra 7:30 e 13:00, e non a ridosso del prossimo evento", inside and not early, "%s" % [_config.event_times])
+	_events._clock = 500.0
+	_events._ended_at = 470.0
+	_check("né subito dopo un altro", not _events._is_time(event), "")
+	_events._ended_at = 430.0
+	_check("passato un minuto sì", _events._is_time(event), "")
+	# Un atto da cui non può uscire niente non la tiene ferma.
+	var all: Array[ZonesEventData] = _config.events
+	_events._acted = {}
+	_events._ended_at = -INF
+	_events._clock = _config.event_times[0] + 130.0
+	var waits: bool = not _events._is_time(event)
+	_config.events = [event]
+	_check("se tocca a un altro lo aspetta, ma non se non può uscire", waits and _events._is_time(event), "")
+	_config.events = all
+	_events._clock = was[0]
+	_events._ended_at = was[1]
+	_events._acted.assign(was[2])
+	_events._team_size = 1
+	_check("con un mostro solo non viene, e F10 dice perché", not _events.why_not(event).is_empty(), _events.why_not(event))
+	_events._team_size = 3
+	# Comincia.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.VISIT)
+	_check("prima un avviso, e ancora nessuno", _heard.has(data.display_name) and visit.guests().is_empty(), str(_heard))
+	await _end_calling()
+	_check("poi c'è", visit.is_running() and visit.guests().size() == [1, data.count, data.hands][data.form], str(visit.guests().size()))
+	# In una scena girata (carte, mossa, patto, tana) starebbe davanti alla telecamera; quella che lo presenta lo mostra.
+	# (Si guarda il collegamento: mandare il segnale senza la scena metterebbe in posa anche tutti gli altri.)
+	var told: Array = [$Main/CardScene, $Main/ZonesThreshold, $Main/ZonesEntrance].map(func(scene: Node) -> bool: return scene.is_connected(&"staged_changed", view.on_staged_changed))
+	view.on_staged_changed(true)
+	var hidden: bool = not view.visible
+	view.on_staged_changed(false)
+	_check("nelle scene girate si nasconde, tranne in quella che lo presenta", told.min() and hidden and view.visible and not $Main/ZonesEventScene.is_connected(&"staged_changed", view.on_staged_changed), "%s %s" % [told, hidden])
+	var before: int = _checks
+	match data.form:
+		BossVisitData.Form.STALKER:
+			await _stalker_checks(visit, view, data)
+		BossVisitData.Form.MASKS:
+			await _masks_checks(visit, view, data)
+		BossVisitData.Form.HANDS:
+			await _hands_checks(visit, view, data)
+	_visit_wanted = 15 + _checks - before
+	# Lasciato perdere: non se ne sa di più. Riuscito: il nome, e due colpi; se lo si sapeva già, tre.
+	_check("perso, di lui non si sa niente di più", reveal.sight().is_shadow and _gate._boss_notches == 0, "%s, %d" % [reveal.sight().display_name, _gate._boss_notches])
+	await _win_visit(visit, data)
+	var sight: ZonesReveal.Sight = reveal.sight()
+	_check("riuscito: si sa chi è, e il duello comincia con due colpi", sight.display_name == _config.boss.title() and sight.notches == 2 and _gate._boss_notches == 2 and _heard.has(data.won_line), "%s, %d, %s" % [sight.display_name, sight.notches, _heard.slice(-3)])
+	await _until(func() -> bool: return visit.guests().is_empty())
+	await _frames(60)
+	_check("sparisce tutto, e la luna c'è", view.masks_shown() == 0 and (view.figure() == null or not view.figure().visible) and view.hands().all(func(hand: BossHand) -> bool: return not hand.visible) and visit._blink == INF, "")
+	await _win_visit(visit, data)
+	_check("se si sapeva già chi è, tre", _gate._boss_notches == 3, str(_gate._boss_notches))
+	await _until(func() -> bool: return visit.guests().is_empty() and visit.kept().is_empty())
+	# Scesi nella tana a metà.
+	await _start_event(ZonesEventData.Kind.VISIT)
+	await _end_calling()
+	visit._seize(0, _at() + Vector2(2.0, 0.0), 0.0, 30.0)
+	await _frames(20)
+	_events.on_arena_entered(0)
+	await _frames(3)
+	_check("scesi nella tana sparisce subito e lascia tutti", visit.guests().is_empty() and visit.kept().is_empty() and _squad._seized.is_empty() and _rig._widen == 1.0, "")
+
+
+# Finché ci si riesce, come farebbe chi gioca.
+func _win_visit(visit: ZonesVisit, data: BossVisitData) -> void:
+	_heard.clear()
+	await _start_event(ZonesEventData.Kind.VISIT)
+	await _end_calling()
+	var move: TechniqueData = _hitter(false)
+	for n: int in 2400:
+		if not visit.is_running():
+			break
+		var target: ZonesVisit.Guest = visit.best_target()
+		if target != null and n % 20 == 0:
+			_time.shot_landed.emit(0, move, target.at, target.at, target.at)
+		await _frames(1)
+	await _frames(3)
+
+
+# Il Padrone: la figura che a ogni buio è più vicina.
+func _stalker_checks(visit: ZonesVisit, view: ZonesVisitView, data: BossVisitData) -> void:
+	var him: ZonesVisit.Guest = visit.guests()[0]
+	_check("sta lontano, in piedi, e si vede", is_equal_approx(him.at.distance_to(_at()), data.steps[0]) and view.figure().visible, "%.1f" % him.at.distance_to(_at()))
+	# Il tempo passa in fretta, ma ogni fotogramma si guarda.
+	var far: PackedFloat32Array = [him.at.distance_to(_at())]
+	var seen_moving: int = 0
+	var at: Vector2 = him.at
+	var dark: Array[float] = [0.0]
+	visit.darkened.connect(func(amount: float) -> void: dark[0] = amount)
+	visit._clock = data.every - 0.5
+	# Col Focus aperto aspetta.
+	visit.on_scene_changed(true)
+	await _frames(90)
+	_check("mentre si mira non si muove", him.at == at and dark[0] == 0.0 and visit._clock > data.every, "%.1f" % visit._clock)
+	visit.on_scene_changed(false)
+	for n: int in 2400:
+		await _frames(1)
+		if him.at != at:
+			seen_moving += int(dark[0] < 0.99)
+			at = him.at
+			far.append(at.distance_to(_at()))
+			if visit._step < data.steps.size():
+				visit._clock = data.every * (visit._step + 1) - 0.6
+		if visit._touching >= 0.0:
+			break
+	_check("cambia posto solo a luna spenta", seen_moving == 0 and far.size() == data.steps.size() + 1, "%d, %s" % [seen_moving, far])
+	var nearer: bool = true
+	for k: int in range(1, data.steps.size()):
+		nearer = nearer and far[k] < far[k - 1]
+	_check("e ogni volta è più vicino", nearer, str(far))
+	var who: int = him.holds
+	await _frames(30)
+	var tips: float = Vector2(view.figure().palm("FR").x, view.figure().palm("FR").z).distance_to(_squad._world_positions[maxi(who, 0)])
+	_check("arrivato posa la mano su un mostro, che resta lì", who >= 0 and visit.kept().has(who) and _squad._seized.has(who) and tips < 1.2, "%d, mano a %.2f" % [who, tips])
+	var spot: Vector2 = _squad._world_positions[who]
+	await _until(func() -> bool: return not visit.is_running())
+	_check("poi se ne va, e l'evento è perso", _heard.has(data.lost_line), str(_heard))
+	await _until(func() -> bool: return visit.guests().is_empty())
+	await _seized_checks(visit, who, spot)
+
+
+func _hud_main() -> Hud:
+	return $Main/Hud
+
+
+# Chi è tenuto fermo: vale per il Padrone e per le mani.
+func _seized_checks(visit: ZonesVisit, who: int, spot: Vector2) -> void:
+	await _put(_at() + Vector2(14.0, 0.0))
+	await _frames(60)
+	_check("il domatore se ne va, lui resta", _squad._world_positions[who].distance_to(spot) < 0.1 and visit.kept().has(who), "%.2f" % _squad._world_positions[who].distance_to(spot))
+	var wheel: TechniqueWheel = $Main/TechniqueWheel
+	_check("nella squadra e nella lista del Focus è preso, e non si cavalca", _hud_main()._seized.has(who) and wheel._seized.has(who) and not _ride._can_carry(who), "")
+	visit._kept[who] = 0.05
+	await _frames(240)
+	_check("lasciato, torna dal domatore", not _squad._seized.has(who) and not wheel._seized.has(who) and _ride._can_carry(who) and _squad._world_positions[who].distance_to(_at()) < 11.0, "%.1f" % _squad._world_positions[who].distance_to(_at()))
+	var slot: int = _squad._technique_owner.find(who)
+	_squad.on_technique_confirmed(slot, _at() + Vector2(3.0, 0.0), _at() + Vector2(3.0, 0.0))
+	var queued: bool = _squad._queue_slots.has(slot)
+	visit._seize(who, _squad._world_positions[who], 0.0, 30.0)
+	_squad.on_technique_confirmed(slot, _at() + Vector2(3.0, 0.0), _at() + Vector2(3.0, 0.0))
+	_check("preso, la sua mossa in coda si toglie, e non ne mette altre", queued and not _squad._queue_slots.has(slot), "%s" % [_squad._queue_slots])
+	_health.monster_knocked_out.emit(who)
+	await _frames(2)
+	_check("se va a terra è libero", visit.kept().is_empty() and not _squad._seized.has(who), "")
+	_health.monster_revived.emit(who, true)
+	await _frames(30)
+
+
+# Le maschere: una si gira in ritardo.
+func _masks_checks(visit: ZonesVisit, view: ZonesVisitView, data: BossVisitData) -> void:
+	await _until(func() -> bool: return visit._is_open())
+	var masks: Array[ZonesVisit.Guest] = visit.guests()
+	_check("sette maschere in cerchio, una sola è quella giusta", view.masks_shown() == 7 and masks.filter(func(mask: ZonesVisit.Guest) -> bool: return mask.is_late).size() == 1 and masks.all(func(mask: ZonesVisit.Guest) -> bool: return absf(mask.at.distance_to(_at()) - data.ring) < 0.1), "")
+	await _frames(80)
+	var at: Vector2 = _at() + Vector2(0.0, 5.0)
+	await _put(at)
+	var turned: Dictionary[int, int] = {}
+	for n: int in 90:
+		await _frames(1)
+		for k: int in masks.size():
+			if not turned.has(k) and absf(masks[k].way.angle_to(masks[k].at.direction_to(at))) < 0.01:
+				turned[k] = n
+	var late: int = masks.find_custom(func(mask: ZonesVisit.Guest) -> bool: return mask.is_late)
+	var others: Array = range(7).filter(func(k: int) -> bool: return k != late).map(func(k: int) -> int: return turned.get(k, 999))
+	_check("ci si sposta e si girano tutte insieme", others.max() - others.min() <= 8 and others.max() < 20, str(turned))
+	_check("e quella dopo", turned.get(late, 999) - others.max() >= 25 and turned.has(late), "%d contro %d" % [turned.get(late, 999), others.max()])
+	# Una sbagliata.
+	var other: ZonesVisit.Guest = masks[(late + 1) % 7]
+	var alive: int = _living()
+	_time.shot_landed.emit(0, _hitter(false), other.at, other.at, other.at)
+	await _frames(20)
+	_check("sbagliata: urlano e arrivano in venti", visit.is_running() and _living() - alive == data.crowd and _heard.has("Urlano!"), "%d" % (_living() - alive))
+	await _until(func() -> bool: return visit.guests() != masks and visit._is_open())
+	_check("poi rispuntano attorno a dove sei", visit.guests().size() == 7 and visit.guests().all(func(mask: ZonesVisit.Guest) -> bool: return absf(mask.at.distance_to(_at()) - data.ring) < 0.5), "")
+	# Due insieme: vale la più vicina al centro del colpo.
+	var wide: TechniqueData = _hitter(false).duplicate()
+	wide.radius = 30.0
+	late = visit.guests().find_custom(func(mask: ZonesVisit.Guest) -> bool: return mask.is_late)
+	_check("un colpo che ne prende di più vale per quella in mezzo", visit._touched(wide, _at(), visit.guests()[late].at, visit.guests()[late].at).is_late, "")
+	visit._clock = data.seconds
+	await _frames(3)
+	_check("passato il tempo spariscono, e l'evento è perso", not visit.is_running() and _heard.has(data.lost_line), str(_heard))
+	await _until(func() -> bool: return visit.guests().is_empty())
+
+
+# Le mani: tre, una dopo l'altra.
+func _hands_checks(visit: ZonesVisit, view: ZonesVisitView, data: BossVisitData) -> void:
+	var hands: Array[ZonesVisit.Guest] = visit.guests()
+	await _until(func() -> bool: return hands[0].state == ZonesVisit.State.WARNING)
+	var marked: int = 0
+	while hands[0].state == ZonesVisit.State.WARNING:
+		marked += int(not _tricks._guests.is_empty())
+		await _frames(1)
+	_check("il cerchio si vede due secondi e mezzo prima", marked >= 145 and data.warning >= 2.0, "%.2f s" % (marked / 60.0))
+	await _frames(20)
+	_check("esce dove stava il domatore", hands[0].state == ZonesVisit.State.OUT and hands[0].at.distance_to(_at()) < data.radius + data.shove + 1.0 and view.hands()[0].visible, "")
+	# Chi c'è sopra è preso.
+	await _until(func() -> bool: return hands[1].state == ZonesVisit.State.OUT)
+	await _frames(20)
+	var held: PackedInt32Array = PackedInt32Array(visit.kept().keys())
+	_check("chi c'era sopra è preso, e sta in alto", not held.is_empty() and absf(_squad._leap_lift[held[0]] - data.lift) < 0.05 and _squad._world_positions[held[0]].distance_to(visit._guests.filter(func(hand: ZonesVisit.Guest) -> bool: return hand.holds == held[0])[0].at) < 0.1, "%s" % [held])
+	await _until(func() -> bool: return hands[2].state == ZonesVisit.State.OUT)
+	_check("ne resta sempre libero almeno uno", visit.kept().size() <= 2, str(visit.kept().size()))
+	# Una spezzata: due mosse.
+	var broken: ZonesVisit.Guest = hands[2]
+	var move: TechniqueData = _hitter(false)
+	_time.shot_landed.emit(0, move, broken.at, broken.at, broken.at)
+	var first: bool = broken.state == ZonesVisit.State.OUT and _events.current().count == 0
+	_time.shot_landed.emit(0, move, broken.at, broken.at, broken.at)
+	await _frames(2)
+	_check("due mosse la spezzano, molla chi teneva, e il Focus torna", first and _time.focus >= minf(data.focus_back * 2.0, _time.config.focus_max) and broken.broken and broken.holds < 0 and _events.current().count == 1, "")
+	await _until(func() -> bool: return not visit.is_running())
+	await _frames(3)
+	_check("una sola non basta: tornano sotto, e l'evento è perso", _heard.has(data.lost_line) and visit.kept().is_empty(), str(_heard))
+	await _until(func() -> bool: return visit.guests().is_empty())
+	visit._seize(1, _squad._world_positions[1], 0.0, 30.0)
+	await _seized_checks(visit, 1, _squad._world_positions[1])
+
+
 # 118-123: le scene corte, tre foto l'una. 124-127: il raduno che dorme, il cimelio in bocca, gli scudi, le impronte.
 func _scene_shots() -> void:
 	_disarm()
 	var scene: ZonesEventScene = $Main/ZonesEventScene
 	await _put(_config.start)
+	if _part >= 128:
+		await _visit_shots()
+		return
 	match _part:
 		118, 119:
 			await _start_event(ZonesEventData.Kind.MOON if _part == 118 else ZonesEventData.Kind.CHARGE)
@@ -4747,6 +5012,74 @@ func _scene_shots() -> void:
 		var when: float = scene.shot().seconds * (0.12 + 0.36 * k)
 		await _until(func() -> bool: return scene._clock >= when or not scene.is_playing())
 		await _still("scena_%d_%d" % [_part, k])
+
+
+# 128: la scena corta del boss che si fa vivo. 129: cosa fa. 130: da 20 e da 70 gradi. Con --boss=.
+func _visit_shots() -> void:
+	var visit: ZonesVisit = $Main/ZonesVisit
+	var boss: String = _draw.only_boss.resource_path.get_file().get_basename()
+	await _start_event(ZonesEventData.Kind.VISIT)
+	await _end_calling()
+	if _part == 128:
+		var scene: ZonesEventScene = $Main/ZonesEventScene
+		await _until(func() -> bool: return scene.step == ZonesEventScene.Step.SEEN)
+		for k: int in 3:
+			var when: float = scene.shot().seconds * (0.12 + 0.36 * k)
+			await _until(func() -> bool: return scene._clock >= when or not scene.is_playing())
+			await _still("visita_%s_scena_%d" % [boss, k])
+		return
+	var data: BossVisitData = visit._visit
+	match data.form:
+		BossVisitData.Form.STALKER:
+			await _frames(150)
+			for k: int in data.steps.size():
+				await _until(func() -> bool: return visit._step == k and visit._blink == INF)
+				await _frames(40)
+				if _part == 129:
+					await _still("visita_%s_129_%d" % [boss, k])
+				visit._clock = data.every * (k + 1)
+			await _until(func() -> bool: return visit._touching >= 0.0 and visit._blink == INF)
+			await _frames(40)
+			_close_up(visit.guests()[0].at, 12.0)
+			await _still("visita_%s_%d_mano" % [boss, _part])
+		BossVisitData.Form.MASKS:
+			_rig.on_widened_changed(0.6 if _part == 130 else data.camera)
+			await _frames(110)
+			await _still("visita_%s_%d_cerchio" % [boss, _part])
+			await _put(_at() + Vector2(4.0, 1.0))
+			await _frames(18)
+			await _still("visita_%s_%d_girate" % [boss, _part])
+			await _frames(80)
+			var wrong: ZonesVisit.Guest = visit.guests()[0] if not visit.guests()[0].is_late else visit.guests()[1]
+			_time.shot_landed.emit(0, _hitter(false), wrong.at, wrong.at, wrong.at)
+			await _frames(6)
+			await _still("visita_%s_%d_urlo" % [boss, _part])
+		BossVisitData.Form.HANDS:
+			await _frames(100)
+			if _part == 129:
+				await _still("visita_%s_%d_avviso" % [boss, _part])
+			await _put(_at() + Vector2(1.0, 3.5))
+			await _until(func() -> bool: return visit.guests()[0].state == ZonesVisit.State.OUT)
+			await _frames(30)
+			_close_up(visit.guests()[0].at, 13.0)
+			await _still("visita_%s_%d_prima" % [boss, _part])
+			_rig._directed = false
+			await _put(_at() + Vector2(-6.0, 1.0))
+			await _until(func() -> bool: return visit.guests()[1].state == ZonesVisit.State.OUT)
+			await _put(visit.guests()[1].at + Vector2(1.5, 3.5))
+			await _frames(60)
+			_close_up(visit.guests()[1].at, 13.0)
+			await _still("visita_%s_%d_presa" % [boss, _part])
+			visit.guests()[1].hits = 1
+			_time.shot_landed.emit(0, _hitter(false), visit.guests()[1].at, visit.guests()[1].at, visit.guests()[1].at)
+			await _frames(4)
+			await _still("visita_%s_%d_spezzata" % [boss, _part])
+
+
+# Nella foto 130: da vicino.
+func _close_up(at: Vector2, far: float) -> void:
+	if _part == 130:
+		_rig.on_directed(TerrainData.ground(_tamer.terrain, at, 2.2), 20.0, _rig._turn, far, 34.0)
 
 
 # Quanto si guarda in giù adesso.
@@ -6958,7 +7291,7 @@ func _passage_draw_checks() -> void:
 		able.append(who)
 	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == roster.monsters.size() + 2 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
 	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == roster.monsters.size() + 2 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
-	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3", "pipi2", "pipi3", "axol2", "axol3", "cava2", "cava3", "scoi2", "scoi3", "elef3", "pesc1", "pesc2", "pesc3", "upup3"]), str(able[2]))
+	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3", "pipi2", "pipi3", "axol2", "axol3", "cava2", "cava3", "scoi2", "scoi3", "elef3", "pesc1", "pesc2", "pesc3", "upup3", "cucu2", "cucu3", "mart2", "mart3", "lucc2", "lucc3", "rana3", "gipe2", "gipe3", "bruc3", "gril3", "cala2", "cala3", "vesp1", "vesp2", "vesp3", "freg1", "freg2", "freg3", "mega1", "mega2", "mega3", "serp3"]), str(able[2]))
 
 
 # Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.

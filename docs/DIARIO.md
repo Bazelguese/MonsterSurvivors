@@ -7801,3 +7801,21 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Verificato: la prova nuova (`test_pact_film`) passa nelle quattro mappe, con ogni linea che può essere un élite e in tanti posti diversi; adeguate e passate le prove del patto che c'erano già.
 - Corretto, visto nel filmato: provando una mossa su per un pendio chi scattava usciva dall'inquadratura (anche nella mossa da imparare).
 - Aperto: il giudizio di Davide, e gli fps sul suo PC. Il controllo "quasi mai a vuoto" di `test_move_trial -- --only=mosse` cambia da un lancio all'altro anche sul ramo principale (da 0 a 6 mosse): dipende da dove sta la folla. `test_elite_bones -- --only=battuto,aspetto` sbaglia un controllo ("e il suo corpo se n'è andato") anche sul ramo principale, senza questo lavoro: non corretto qui.
+- Unito il ramo principale (il boss che si fa vivo). Nelle scene girate (carte, mossa da imparare, patto, tana) adesso il boss che si fa vivo si nasconde (`on_staged_changed` di `ZonesVisitView`), se no poteva stare davanti alla telecamera; resta visibile nella scena corta che lo presenta. Prove del patto rese più pazienti: una lasciava acceso "terra nemica", un'altra veniva spinta via da un luogo mentre premeva E.
+
+## 2027-01-02 — Eventi della brughiera, passo V3: il boss si fa vivo (da giudicare giocando)
+
+- Davide: "Unisci la PR 260 e fai il V3". Una volta a partita, fra 7:30 e 13:00, il boss che c'è nella tana si fa vedere a modo suo. Il Padrone è una figura ferma lontano, e ogni volta che si fa buio è più vicino; se arriva posa la mano su un mostro, che resta lì mezzo minuto. Il Coro sono sette maschere che ti fissano: si girano tutte insieme, una in ritardo, ed è quella da colpire. L'ultimo domatore sono tre mani enormi che escono da terra e afferrano i mostri.
+- Chi ci riesce sa chi è e comincia il duello con due colpi di Squilibrio già dati (tre se lo sapeva già). Chi non ci riesce non perde niente di definitivo. Il nome a schermo non c'è mai, prima.
+- Scelte di Claude, da confermare: ogni mossa a segno ridà 25 di Focus (provato in partita automatica: lontano dalle battaglie il Focus si ricarica piano, e spezzare due mani era quasi impossibile); la telecamera si abbassa da sola perché lo si veda, e il mouse la riprende; il Padrone ricompare sempre dove stai guardando; se sei nel Focus lui aspetta; con un mostro solo l'evento non esce; nel Bosco non c'è.
+- Visto provando: la mano usciva girata di dorso e con le dita che si chiudevano al contrario; le maschere non si vedevano perché il motore le credeva fuori dallo schermo; se uno dei tre eventi normali non poteva uscire, il boss lo avrebbe aspettato per sempre.
+- Prove: `--only=events_visit` con tutti e cinque i boss; partite automatiche coi tre modi (riuscito 8 volte su 9 da un bot che sa già quale maschera colpire).
+- Da fare: il giudizio di Davide ("Ti fa paura?"), poi V4.
+
+## 2027-01-02 — Difetti vecchi trovati dalle prove: sistemati
+
+- Davide: "Sì, comincia dai difetti vecchi".
+- **Overclock nella raffica (era "il secondo colpo di Skybolt"):** la mossa che parte due volte si vedeva bene solo la prima; la telecamera se ne andava appena partiva la seconda. Ora resta a guardarla, sia in mezzo alla raffica sia alla fine (`SECOND_SEEN_SECONDS` di `squad.gd`, `on_technique_repeated` di `camera_rig.gd`).
+- **L'ultimo domatore, pugno dall'agguato:** il braccio accelerava e si fermava di colpo un attimo prima di colpire. Ora arriva in posizione con lo stesso passo e da lì parte (`_aim_in` di `boss_model.gd`). I tempi dei colpi non cambiano.
+- **Falsi allarmi delle prove, corretti lì:** la presa chiesta al Padrone, che non ce l'ha; la scena delle 20:00 (la terra che trema scambiata per un salto della telecamera); Grapple, che trascina e veniva contato un colpo per fotogramma; il gigante con lo Stratega (la prova contava tre mostri).
+- **Forno del canyon:** `--check` era rosso dal settimo gruppo di mostri (Hot Pursuit va dovunque, gittata 60). Il contorno approvato si prova coi colpi di allora (`CONTOUR_SHOT`, 25), quelli più lunghi con la prova della camera di oggi, che passa. Rilievo e pareti non cambiano.

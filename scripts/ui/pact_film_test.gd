@@ -70,16 +70,17 @@ func _beat(element: String) -> bool:
 	var place: Vector2 = _returns.figure_of(_id).place()
 	if place.distance_to(_here()) > 1.5:
 		_tamer.on_start_drawn(place + place.direction_to(_here()) * 1.4)
-	# Un nemico può averlo spinto via: ci si riavvicina.
-	for n: int in 60:
+	# Un nemico, o un luogo che spinge, può averlo mandato via: ci si riavvicina finché non ci resta.
+	var steady: int = 0
+	for n: int in 120:
 		await get_tree().process_frame
-		if _pact.prompt_id() == _id:
+		steady = steady + 1 if _pact.prompt_id() == _id else 0
+		if steady > 3:
 			break
 		if _time.sim_speed == 0.0:
 			await _through()
 		if n % 20 == 19 and _returns.figure_of(_id) != null:
 			_tamer.on_start_drawn(_returns.figure_of(_id).place() + Vector2(0.9, 0.4))
-	await _frames(3)
 	return _pact.prompt_id() == _id
 
 
@@ -466,6 +467,7 @@ func _reserve_checks() -> void:
 				while ride._wanted >= 0:
 					ride._hostile = true
 					await get_tree().process_frame
+				ride._hostile = false
 				await _frames(int(_option("falling", "8")))
 			(_main.get_node(^"MovesSystem") as MovesSystem)._pending.clear()
 			await _key(KEY_E)
@@ -492,10 +494,12 @@ func _passive_checks() -> void:
 		return
 	_pact.on_choice_granted(_id)
 	_set_room(true)
+	# Chi sale di livello proprio ora proporrebbe prima la sua mossa (quel caso lo guarda "casi").
+	(_main.get_node(^"MovesSystem") as MovesSystem)._pending.clear()
 	await _key(KEY_E)
 	await _until_ready()
 	await _key(KEY_1)
-	_check("dopo il prezzo la passiva", _deal.shown_page() == "passive")
+	_check("dopo il prezzo la passiva", _deal.shown_page() == "passive", "pagina \"%s\", pronta %s" % [_deal.shown_page(), _deal.is_ready_to_pick()])
 	await _until_ready()
 	for k: int in 3:
 		await _frames(50)
