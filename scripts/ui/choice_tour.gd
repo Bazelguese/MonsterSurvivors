@@ -53,9 +53,7 @@ func _run() -> void:
 		await _see_offers()
 		_finish()
 		return
-	for key: Key in START_KEYS:
-		await _key(key)
-		await _wait(0.1)
+	await SquadKeys.play(self, START_KEYS)
 	await _wait(2.5)
 	if _only in ["", "cards"]:
 		await _see_cards()
@@ -235,9 +233,7 @@ func _see_pact() -> void:
 # La squadra offerta: il primo mostro, poi tre volte "chi ti segue" con le sue mosse.
 func _see_offers() -> void:
 	var screen: ZonesOfferScreen = $Main/ZonesOfferScreen
-	for key: Key in [KEY_X, KEY_1, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(key)
-		await _wait(0.1)
+	await SquadKeys.play(self, [KEY_X, KEY_1, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	for turn: int in 3:
 		if not await _until(func() -> bool: return screen.page() == ZonesOfferScreen.Page.OFFERS and screen.is_ready_to_pick()):
 			break

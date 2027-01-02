@@ -35,6 +35,7 @@ enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
 ## La luna sta dietro a questo punto, visto dalla telecamera all'inizio, ed è grande tanto (0 = solo il chiarore).
 @export var moon_behind: Vector3 = Vector3(0.0, 5.0, 8.0)
 @export var moon_size: float = 0.2
+@export var moon_color: Color = Color(0.93, 0.89, 0.78)
 ## Da dove comincia la nebbia, quanto è fitta, quanta ce n'è a terra, quanto resta chiaro il resto.
 @export var mist: Vector4 = Vector4(8.0, 0.05, 0.8, 0.5)
 ## Quanto è buio (0-1: restano i rossi e le luci qui sotto), e fra che secondi cambia (zero = subito).

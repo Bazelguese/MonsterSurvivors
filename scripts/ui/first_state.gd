@@ -1,9 +1,9 @@
 class_name FirstState
 extends RefCounted
 ## Quello che la prima schermata mostra in questo momento: lo riempie SquadSelect, lo disegnano
-## FirstPage (le scritte) e SunsetStage (la scena).
+## FirstPage (le scritte) e ShopStage (la scena).
 
-enum Step { WHO, MOVES, CLASS }
+enum Step { WHO, CLASS }
 
 var step: Step = Step.WHO
 ## Si sceglie un mostro solo (brughiera): quello in luce è quello che parte.
@@ -30,8 +30,12 @@ var passive: int = 0
 var moves: Array[TechniqueData] = []
 var picked: PackedInt32Array = PackedInt32Array()
 var move_count: int = 0
-## La mossa di cui si legge tutto.
-var told: int = 0
+## Le firme, che ci sono già.
+var signatures: Array[TechniqueData] = []
+## La mossa di cui si legge tutto, fra reads() (-1 = nessuna: si legge chi è).
+var told: int = -1
+## "Chi ha più…": la statistica che si cerca in tutti (-1 = nessuna).
+var heat: int = -1
 ## Coi colpi legati si legge anche il carattere.
 var has_characters: bool = false
 
@@ -44,6 +48,7 @@ var worn: String = ""
 
 ## Cosa fa Invio, e cosa manca per partire ("" = niente).
 var go: String = ""
+var can_go: bool = true
 var missing: String = ""
 ## Le prove: [azione, tasto, cosa apre].
 var trials: Array[PackedStringArray] = []
@@ -58,6 +63,13 @@ func is_missing(index: int) -> bool:
 
 func monster() -> MonsterData:
 	return monsters[looked]
+
+
+## Le mosse che si possono leggere: prima le firme, poi quelle fra cui si sceglie.
+func reads() -> Array[TechniqueData]:
+	var all: Array[TechniqueData] = signatures.duplicate()
+	all.append_array(moves)
+	return all
 
 
 func tamer_class() -> ClassData:

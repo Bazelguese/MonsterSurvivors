@@ -7740,6 +7740,19 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Resta: gli fps, e da dove si guardano i colpi nel duello (R3).
 - Aperto: il giudizio di Davide sui movimenti. R3 (il duello di prova) non parte prima.
 
+## 2027-01-01 — "Con chi parti?": scelto lo schedario, bozza filmata
+Davide ha scelto il bozzetto **A**. Rifatto sui 40 mostri di adesso (erano 20): una fila per elemento; Tab accende chi ha più di una statistica invece di rimescolare la fila; la mossa guardata dice cosa fa; la classe ("Come combatti?") è in fondo alla stessa via, nella sartoria, così da lì si apre il guardaroba senza stacchi. Progetto in `docs/superpowers/specs/2027-01-01-con-chi-parti-schedario-design.md`, foto `A2_*` e sorgenti in `docs/bozze/interfaccia/26_scelta_tecnica/`.
+Nel gioco non è cambiato niente. Aperto: il suo ok per costruirla; B (confronto) e C (strada) restano fuori finché non li chiede; il patto con lo strappo aspetta ancora il suo sì.
+
+## 2026-12-29 — Tre bozzetti per "Con chi parti?", più tecnici (da scegliere)
+Davide, vista la prima schermata com'è oggi: "servirebbe un menù diverso rispetto alla scelta nell'habitat, qualcosa di più tecnico". Tre modi, coi dati veri del gioco e dietro i posti dell'hub, in `docs/bozze/interfaccia/26_scelta_tecnica/`: **A, lo schedario** (bottega con la zampa: i venti mostri insieme, il mostro in mezzo al grafico delle sue dieci statistiche, mosse in tabella); **B, fianco a fianco** (i bagni: due mostri e chi vince in ogni statistica); **C, la strada** (i tre stadi in scala col domatore, e a che livello impara cosa). Consiglio di Claude: A come schermata, B e C aperti da lì.
+Nel gioco non è cambiato niente. Aperto: quale sceglie; dove va la classe; il patto con lo strappo aspetta ancora il suo sì.
+
+## 2027-01-01 — "Con chi parti?": lo schedario è nel gioco
+"Sì, costruiscila" (Davide). La prima schermata è lo schedario, in brughiera, Bosco, arena, canyon e prova da soli: tutto di un mostro in una pagina sola, poi la classe nella sartoria, e il guardaroba continua la stessa ripresa. Due Invio invece di tre. Scelte di Claude: 1 e 2 sono la passiva e i numeri non scelgono più i mostri; Tab "chi ha più…"; Spazio legge le mosse. Le prove che scelgono la squadra passano da `SquadKeys`.
+Verificato: schermata 85 controlli più 9 sulla telecamera; rilanciate le prove che passano da qui (circa settanta lanci) e cinque partite automatiche corte. Trovato e **non** corretto, c'era già prima: `test_zones_checks -- --only=giant --class=2` sbaglia "feriti anche i mostri nell'area" (con la classe di sempre passa).
+Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera si muove nella via.
+
 ## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
 
 - Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
@@ -7758,3 +7771,19 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Il collare di lei se lo toglie dai denti con la mano prima di usare la bocca, e se lo rimette subito dopo.
 - Trovato e corretto: a 60 fps la testa saltava per mezzo fotogramma quando il collo si toglieva un giro di troppo.
 - Forno 309 controlli, vetrina 126 con lo schermo finto e 123 senza. Il gioco non cambia. Aperto: il giudizio di Davide; poi R3, il duello di prova, dove la telecamera deve fare posto al collo teso.
+
+## 2027-01-02 — "Con chi parti?": i puntini dietro ai mostri
+
+- Giudizio di Davide sullo schedario: "Mi piace, i puntini devono stare dietro i mostri e non avanti". Fatto: i puntini agli angoli del disegno delle statistiche stanno col disegno, sotto al mostro (`first_figure.gd`).
+- Aperto: gli fps dello schedario sul suo PC.
+
+## 2027-01-01 — Eventi della brughiera, passo V2: cinque ritocchi e le scene corte (da giudicare giocando)
+
+- Davide: "Unisci la PR 259 e fai il V2". Fatti: il raduno dorme (a piedi lo sorprendi, in sella lo svegli); il viandante può dire un segreto sulla tana invece di scambiare, e riporta un cimelio rubato; un ladro ha il cimelio in bocca e si vede; i primi venti dell'assalto hanno lo scudo; la creatura rara lascia le impronte.
+- Scene corte (due o tre secondi, Invio salta) per Colosso, guerra, schieramento, carica e luna rossa; si spengono da Opzioni, "Scene degli eventi".
+- Scelte di Claude: senza cimeli il viandante cura e dice anche il segreto; un colpo dato proprio sopra uno scudo passa intero; il viandante che riporta il cimelio non conta come evento dell'atto.
+- Visto nelle foto e corretto: guerra e schieramento partivano a campo ancora vuoto (ora la scena aspetta la folla), il nome copriva il domatore, gli scudi erano dello stesso viola dei nemici e coprivano gli occhi, il cimelio in bocca non si notava (ora ha una luce sopra).
+- L'orda senza questi eventi fa gli stessi conti di prima (8 impronte su 8 uguali al ramo principale).
+- `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
+- Da fare: il giudizio di Davide su V1 e V2, poi V3.
+- Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.

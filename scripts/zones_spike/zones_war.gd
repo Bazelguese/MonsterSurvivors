@@ -49,6 +49,12 @@ signal guards_alerted(errand: int, active: bool)
 signal host_set(band: int)
 ## Il gruppo di un Raduno è tutto di una linea: quale (null = no). Arriva subito dopo host_set.
 signal host_line_set(line: MonsterData)
+## Il raduno: questa banda dorme; la sella l'ha svegliata. Lasciato andare, è arrivato in questa
+## roccaforte. L'assalto: i più vicini di questa banda hanno lo scudo.
+signal band_rested(band: int)
+signal band_roused(band: int)
+signal host_joined(index: int)
+signal band_shielded(band: int, many: int)
 signal field_cleared(but: int)
 ## I ladri e la luna rossa: chi è di questa banda corre così e non fa male; il gruppo si
 ## muove, ha raggiunto il domatore, è arrivato alla tana.
@@ -139,6 +145,8 @@ class March:
 	## La guerra: dove si combatte (detour), da che parte sta il nemico, quanti ne ha già persi.
 	var front: Vector2 = Vector2.ZERO
 	var lost: int = 0
+	## Una colonna nata da un raduno lasciato andare.
+	var from_rally: bool = false
 
 
 var _started: bool = false
@@ -170,6 +178,9 @@ var _charging: bool = false
 # I ladri scappano col cimelio; l'assalto è partito, e quanti erano nell'esercito prima.
 var _robbed: bool = false
 var _sent: bool = false
+# Il raduno dorme ancora; il domatore è in sella.
+var _resting: bool = false
+var _mounted: bool = false
 var _whole: int = 0
 var _wave_left: float = 0.0
 var _axis: float = 0.0  # da che parte arriva il primo lato
@@ -505,8 +516,11 @@ func on_host_called(event: ZonesEventData, at: Vector2, size: int) -> void:
 	_host.size = size
 	_robbed = false
 	_sent = false
+	_resting = event.kind == ZonesEventData.Kind.RALLY
 	host_set.emit(_host.band)
 	host_line_set.emit(event.line.monster if event.kind == ZonesEventData.Kind.RALLY else null)
+	if _resting:
+		band_rested.emit(_host.band)
 	if event.kind == ZonesEventData.Kind.THIEVES:
 		band_hurried.emit(_host.band, config.thief_speed.x)
 	elif event.kind == ZonesEventData.Kind.ASSAULT:
@@ -522,7 +536,22 @@ func on_host_sent() -> void:
 	_wave_left = 0.0
 
 
+## Dall'orda: il raduno si è svegliato, e ce l'ha col domatore.
+func on_host_woken() -> void:
+	_resting = false
+	if _host != null and _event.kind == ZonesEventData.Kind.RALLY and _host.field > 0:
+		_host.attacks = true
+		band_ordered.emit(_host.band, true)
+
+
+func on_mounted_changed(monster: int) -> void:
+	_mounted = monster >= 0
+
+
 func on_host_left(marches_on: bool) -> void:
+	if _resting and _host != null:
+		band_roused.emit(_host.band)
+	_resting = false
 	var march: March = _host
 	_host = null
 	host_set.emit(-1)
@@ -540,6 +569,9 @@ func on_host_left(marches_on: bool) -> void:
 		_scatter(march)
 		return
 	march.kind = Kind.COLUMN
+	march.from_rally = _event.kind == ZonesEventData.Kind.RALLY
+	march.attacks = false
+	band_ordered.emit(march.band, false)
 	column_departed.emit(march.place, march.size)
 
 
@@ -998,6 +1030,10 @@ func _keep_host(march: March, far: float, sim_delta: float) -> void:
 	if _event.kind == ZonesEventData.Kind.ASSAULT:
 		_run_assault(march, sim_delta)
 		return
+	if _resting and march.field > 0:
+		if _mounted and not _masked and far < config.band_notice + _event.spread * 0.5:
+			band_roused.emit(march.band)
+		return
 	if march.field <= 0:
 		if far < config.band_wake + HOST_WAKE:
 			_fill_host(roundi(march.size * config.charge_first) if _event.kind == ZonesEventData.Kind.CHARGE else mini(march.size, _event.field))
@@ -1034,11 +1070,14 @@ func _run_assault(march: March, sim_delta: float) -> void:
 	if _wave_left > 0.0:
 		return
 	_wave_left = config.assault_wave_seconds
-	if not march.attacks:
+	var opens: bool = not march.attacks
+	if opens:
 		march.attacks = true
 		_axis = (config.strongholds[march.place].center - _tamer).angle()
 		band_ordered.emit(march.band, true)
 	_fill_host(mini(config.assault_wave, mini(march.size, _event.field) - march.field))
+	if opens:
+		band_shielded.emit(march.band, config.assault_shields)
 
 
 # Le imboscate della nebbia: solo in campo aperto, da una parte a caso, già all'attacco.
@@ -1163,6 +1202,8 @@ func _move_column(march: March, sim_delta: float) -> void:
 	_settle_in(march)
 	armies_changed.emit(_armies.duplicate())
 	column_arrived.emit(march.place, march.size)
+	if march.from_rally:
+		host_joined.emit(march.place)
 
 
 # Arrivati: chi si vede entra a far parte dell'orda di casa. Se l'esercito è alla tana ci va anche lui.

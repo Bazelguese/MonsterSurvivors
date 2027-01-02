@@ -28,8 +28,7 @@ func _run() -> void:
 	await _frames(3)
 	_health.set_process(false)
 	await _key(KEY_X if _option("--class=") == "stratega" else KEY_Z)
-	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(5)
 	var places: int = (load("res://data/classes/%s.tres" % ("stratega" if _option("--class=") == "stratega" else "specialista")) as ClassData).reserve_monsters
 	_check("a riserva vuota ci sono i posti vuoti", _strip.shown()["head"] == "riserva vuota" and _strip.shown()["rows"].is_empty() and _strip.shown()["places"] == places and is_zero_approx(_strip.shown()["swap_share"]), "%s, %d posti" % [_strip.shown()["head"], _strip.shown()["places"]])

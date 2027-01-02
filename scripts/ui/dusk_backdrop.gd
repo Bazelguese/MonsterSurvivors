@@ -1,6 +1,6 @@
 class_name DuskBackdrop
 extends Control
-## Il tramonto della prima schermata senza i mostri: il sole basso e le sagome a terra. Fa da sfondo al
+## Il tramonto: il sole basso e le sagome a terra. Fa da sfondo al
 ## titolo e al caricamento, che così passano l'uno nell'altro senza stacco. Le sagome possono scorrere.
 
 const SKY: Shader = preload("res://shaders/dusk_sky.gdshader")
@@ -11,7 +11,7 @@ const RIM: Vector2 = Vector2(0.016, 0.022)
 const AROUND: float = 2300.0
 const OUT: float = 340.0
 
-@export var config: FirstScreenConfig
+@export var config: DuskConfig
 ## Dov'è il sole.
 @export var sun: Vector2 = Vector2(1231.0, 500.0)
 
