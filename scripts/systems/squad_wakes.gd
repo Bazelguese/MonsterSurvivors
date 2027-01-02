@@ -19,12 +19,16 @@ class Flight:
 	var at: Vector2
 	var blow: AttackInfo
 	var fresh: bool = true
+	## Coi frutti il taglio è il loro: arriva tutto insieme, quando passa a metà strada.
+	var lands: Array[Callable] = []
 
 var _squad: Squad
 var _flights: Dictionary[int, Flight] = {}
 var _perch: Dictionary[int, Vector2] = {}
 var _way: Dictionary[int, Vector2] = {}
 var _rest: Dictionary[int, float] = {}
+## Col raggio acceso: fra quanto attraversa di nuovo.
+var _lit_rest: Dictionary[int, float] = {}
 ## Le scie in campo, come le dice l'orda.
 var wakes: Array[HordeWakes.Wake] = []
 ## Chi sta dentro una scia di chi ha Vento in poppa: mostro -> [verso, passiva].
@@ -42,7 +46,7 @@ func gauge_of(m: int) -> GaugeData:
 
 
 func reset(m: int = -1) -> void:
-	for memory: Dictionary in [_flights, _perch, _way, _rest, _blown]:
+	for memory: Dictionary in [_flights, _perch, _way, _rest, _lit_rest, _blown]:
 		for k: int in memory.keys():
 			if m == -1 or k == m:
 				memory.erase(k)
@@ -61,7 +65,7 @@ func _reach(m: int) -> float:
 
 
 ## CROSS_OVER: vola, o aspetta dove si è posato. Lo scostamento dal domatore.
-func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
+func fly(m: int, data: MonsterData, sim_delta: float) -> Vector2:
 	var tamer: Vector2 = _squad._tamer_pos
 	var at: Vector2 = tamer + _squad._offsets[m]
 	var flight: Flight = _flights.get(m)
@@ -73,7 +77,12 @@ func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
 	if flight != null:
 		var before: Vector2 = flight.at
 		flight.at = before.move_toward(flight.to, _squad._move_speed(m) * sim_delta)
-		_squad.crossing_moved.emit(m, before, flight.at, _width(m), flight.blow, flight.fresh)
+		if flight.blow != null:
+			_squad.crossing_moved.emit(m, before, flight.at, _width(m), flight.blow, flight.fresh)
+		elif flight.at.distance_to(flight.to) <= flight.from.distance_to(flight.to) * 0.5:
+			for land: Callable in flight.lands:
+				land.call()
+			flight.lands.clear()
 		flight.fresh = false
 		if flight.at.distance_to(flight.to) < 0.05:
 			_flights.erase(m)
@@ -82,14 +91,38 @@ func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
 	var perch: Vector2 = _perch.get(m, at)
 	if perch.distance_to(at) > 1.5:
 		perch = at
+	if _crosses_lit(m, data, at, sim_delta):
+		return at - tamer
 	var tied: Vector2 = tamer + (perch - tamer).limit_length(_reach(m) * LEASH)
 	perch = perch.move_toward(tied, DRIFT * sim_delta) if perch.distance_to(tied) < 6.0 else tied
 	_perch[m] = perch
 	return perch - tamer
 
 
+# Col raggio di Susinferno non ci sono più attacchi che lo fanno partire: attraversa da sé col passo di
+# sempre, e il raggio resta acceso e viene con lui.
+func _crosses_lit(m: int, data: MonsterData, at: Vector2, sim_delta: float) -> bool:
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made == null or not made.beam:
+		_lit_rest.erase(m)
+		return false
+	_lit_rest[m] = _lit_rest.get(m, 0.0) - sim_delta
+	if _lit_rest[m] > 0.0 or not cross(m, data, at, _reach(m)).is_finite():
+		return false
+	_lit_rest[m] = _squad._fruits.between(m)
+	return true
+
+
 func _width(m: int) -> float:
 	return _squad.monsters[m].base_attack_width * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
+
+
+# Il colpo dei frutti aspetta che il mostro passi; un fantasma, che ripete dopo, colpisce subito.
+func _carry(_from: Vector2, _spots: PackedVector2Array, _size: float, land: Callable, m: int, flight: Flight) -> void:
+	if _flights.get(m) == flight and flight.at == flight.from:
+		flight.lands.append(land)
+	else:
+		land.call()
 
 
 ## Traversata: parte verso l'altro lato, sopra al domatore. Dove arriva (INF = non è il momento).
@@ -102,7 +135,8 @@ func cross(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	if m == _squad._ridden:
 		# In sella non attraversa: taglia davanti a sé.
 		var end: Vector2 = origin + _squad._direction_to(origin, foe) * reach
-		_squad.crossing_moved.emit(m, origin, end, _width(m), _squad._base_attack(m, data), true)
+		if not _squad._fruits.fire_area(m, TechniqueData.Shape.LINE, origin, end, _width(m)):
+			_squad.crossing_moved.emit(m, origin, end, _width(m), _squad._base_attack(m, data), true)
 		_leave_wake(m, origin, end, 26.0)
 		return end
 	var way: Vector2 = _squad._tamer_pos - origin
@@ -120,8 +154,11 @@ func cross(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	flight.from = origin
 	flight.at = origin
 	flight.to = to
-	flight.blow = _squad._base_attack(m, data)
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	flight.blow = _squad._base_attack(m, data) if made == null else null
 	_flights[m] = flight
+	if made != null and not made.beam:
+		_squad._fruits.fire_area(m, TechniqueData.Shape.LINE, origin, foe if _squad._fruits.flies(m, made) else to, _width(m), 1.0, 1.0, _carry.bind(m, flight))
 	_leave_wake(m, origin, to, _squad._move_speed(m))
 	_squad.deed_done.emit(&"CROSSINGS", 1, m)
 	return to

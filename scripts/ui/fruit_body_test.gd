@@ -101,7 +101,9 @@ func _everyone_falls() -> void:
 			var far: Array[int] = await _set_out(FERRET, ["melontano" + ripe])
 			var after: float = await _until_hit(FERRET, far)
 			await _landed()
-			_check(after < 0.7 and far.filter(func(i: int) -> bool: return _lost(i) > 0.0).size() >= 3, "%s: cade sul gruppo%s" % [_squad.monsters[FERRET].display_name, " (maturo)" if ripe != "" else ""], [after, far.map(_lost)])
+			# Il ratto canguro prima deve saltare in testa a qualcuno.
+			var least: float = 1.0 if _squad.monsters[FERRET].base_attack_kind == MonsterData.BaseAttack.HOP else 0.7
+			_check(after < least and far.filter(func(i: int) -> bool: return _lost(i) > 0.0).size() >= 3, "%s: cade sul gruppo%s" % [_squad.monsters[FERRET].display_name, " (maturo)" if ripe != "" else ""], [after, far.map(_lost)])
 	_squad.replace_monster(FERRET, load("res://data/monsters/furetto_mascherato.tres"), 1, null)
 	_listen()
 
@@ -258,6 +260,7 @@ func _alone() -> void:
 
 # Sono tante coppie: --part=k/n ne fa una parte.
 func _faces_everywhere() -> void:
+	_nothing_stops()  # una mossa da imparare fermerebbe tutto a metà
 	var part: PackedStringArray = ["1", "1"]
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--part="):
@@ -274,7 +277,9 @@ func _faces_everywhere() -> void:
 			var wrong: String = ""
 			for ripe: String in ["", "*"]:
 				await _attacks(FERRET, ["camamelonte" + ripe], 1.15, Vector2(1.6, 0.0))
-				if _lost(0) <= 0.0 or not _shots_of(_volleys).has(_squad.monsters[JELLY].base_shot):
+				# Si guarda il disegno: chi salta solo a riserva piena (lo scoiattolo) ha due versioni della sua scheda.
+				var worn: bool = _shots_of(_volleys).any(func(shot: BaseShotData) -> bool: return shot.sheet == _squad.monsters[JELLY].base_shot.sheet)
+				if _lost(0) <= 0.0 or not worn:
 					wrong += " %s%s: %s, %d lanci" % [lender, ripe, _lost(0), _volleys.size()]
 			if wrong != "":
 				_check(false, "%s nella forma di" % name, wrong)

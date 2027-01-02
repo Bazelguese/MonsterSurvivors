@@ -7820,6 +7820,14 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - **Falsi allarmi delle prove, corretti lì:** la presa chiesta al Padrone, che non ce l'ha; la scena delle 20:00 (la terra che trema scambiata per un salto della telecamera); Grapple, che trascina e veniva contato un colpo per fotogramma; il gigante con lo Stratega (la prova contava tre mostri).
 - **Forno del canyon:** `--check` era rosso dal settimo gruppo di mostri (Hot Pursuit va dovunque, gittata 60). Il contorno approvato si prova coi colpi di allora (`CONTOUR_SHOT`, 25), quelli più lunghi con la prova della camera di oggi, che passa. Rilievo e pareti non cambiano.
 
+## 2027-01-02 — I frutti dell'attacco base li mangiano tutti e 54 i mostri
+
+- Davide: "Sì, comincia dai frutti". Fatti gli altri 34, in quattro giri, ognuno col suo filmato.
+- Ogni mostro ha la scheda del suo attacco e quattro disegni suoi (colpo in volo, raggio, e i due nel duello). Quello che ognuno fa di suo con l'attacco continua a funzionare, e lo porta solo il colpo vero. Le scelte sono in `docs/superpowers/plans/2027-01-02-frutti-gli-altri-trentaquattro-mostri.md`.
+- Corretti strada facendo: il disegno dei ventagli molto aperti si allargava senza limite (la pinnata della megattera era un muro d'acqua anche senza frutti; `_spread` di `attack_effects.gd`), e i colpi dei frutti molto grandi venivano tagliati dal terreno (`_clear_of_ground` di `fruit_shots.gd`). Un disegno di un colpo va fatto grande quanto il colpo (`drawn_radius` della scheda): con Cocomerone la differenza si vede il triplo.
+- Trovati dalla prova generale: un raggio a spirale (Susinferno e Trottoliva) di furetto e colibrì non prendeva mai chi era solo e vicino; il calamaro col raggio perdeva quasi tutto il suo danno. Corretti. Tutte le combinazioni provate (240 pezzi, dodici squadre). Quanto rende ogni strada, mostro per mostro, è nella tabella del documento delle scelte.
+- Aperto: il giudizio di Davide; gli alberi (F5) e il bilanciamento (F6), dove va guardato anche che le imprese contate a colpi si compiono più in fretta.
+
 ## 2027-01-02 — Eventi della brughiera, passo V4: fuochi fatui, la stella, la sfida (da giudicare giocando)
 
 - Davide: "Comincia il V4". Tre eventi nuovi, tutti nel primo atto. **Fuochi fatui:** una scia di fiammelle da seguire in sella; tre volte si divide, e una strada è falsa (luci a coppie: da vicino sono occhi, e arrivano in venti). In fondo dormono tre creature sane: con E una viene via, senza prezzo. **Cade una stella:** un'ombra a terra, ci si portano sotto i corrotti e si esce; cadono tutti insieme, con esperienza doppia, e da 80 in su il Focus si riempie. Il cratere resta per tutta la partita. **La sfida:** i corrotti fanno cerchio e un élite vuole un mostro solo, quello di livello più basso; gli altri guardano. Chi vince prende tre livelli, se si perde attaccano tutti.

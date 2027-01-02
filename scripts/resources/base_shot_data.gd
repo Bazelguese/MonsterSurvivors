@@ -28,17 +28,24 @@ extends Resource
 @export var at_target: bool = false
 ## Sul posto prende un nemico solo, finché un frutto non lo fa più grande.
 @export var one_only: bool = false
+## Quando la sua riserva è piena (la luce della lucciola) prende comunque tutti quelli dentro.
+@export var broad_full: bool = false
 ## Parte dal domatore, torna da lui e gli gira attorno, dovunque sia il mostro (sfinge, coniglio).
 @export var from_tamer: bool = false
 ## Quanti altri nemici raggiunge saltando dopo il primo (lemure), e da quanto lontano.
 @export var jumps: int = 0
 @export var jump_range: float = 0.0
+## Salta solo quando la sua riserva è piena (il pelo dello scoiattolo): se no colpisce e basta.
+@export var jumps_full: bool = false
 ## L'attacco di sempre resta (la scia della lumaca): i colpi che volano sono in più.
 @export var keeps_trail: bool = false
 ## Secondi fra un colpo e l'altro; 0 = quelli dell'attacco di sempre.
 @export var every: float = 0.0
 ## Quanto fa un colpo rispetto all'attacco di sempre.
 @export var power: float = 1.0
+## Quanti colpi partono insieme in un attacco, ognuno sul suo bersaglio (i due occhi del cavalluccio, le
+## tre spine del diavolo): il raggio, che è uno solo, li vale tutti.
+@export var together: int = 1
 @export_group("Disegno")
 ## Non è un disegno che si sposta: a ogni passo ne nasce uno, in piedi a terra, e questi sono quelli
 ## che si vedono ancora dietro, sempre più giù (la fila di spuntoni). 0 = un disegno che vola.

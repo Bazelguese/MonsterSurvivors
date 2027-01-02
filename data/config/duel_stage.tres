@@ -281,6 +281,74 @@
 [ext_resource type="Resource" path="res://data/vfx/opposites_attract_hit.tres" id="opposites_attract_hit"]
 [ext_resource type="Resource" path="res://data/vfx/with_open_arms_hit.tres" id="with_open_arms_hit"]
 [ext_resource type="Resource" path="res://data/vfx/bite_off_more_than_you_can_chew_hit.tres" id="bite_off_more_than_you_can_chew_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_squirts_hit.tres" id="base_squirts_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_braid_hit.tres" id="base_braid_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_moss_hit.tres" id="base_moss_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_garland_hit.tres" id="base_garland_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_static_hit.tres" id="base_static_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_sparks_hit.tres" id="base_sparks_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_frill_hit.tres" id="base_frill_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_umbrellas_hit.tres" id="base_umbrellas_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_mud_hit.tres" id="base_mud_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_mud_jet_hit.tres" id="base_mud_jet_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_urchin_hit.tres" id="base_urchin_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_urchins_hit.tres" id="base_urchins_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_hoopoe_hit.tres" id="base_hoopoe_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_plumes_hit.tres" id="base_plumes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_pincers_hit.tres" id="base_pincers_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_scissors_hit.tres" id="base_scissors_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_gape_hit.tres" id="base_gape_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_gapes_hit.tres" id="base_gapes_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lance_hit.tres" id="base_lance_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lances_hit.tres" id="base_lances_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_quills_hit.tres" id="base_quills_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_needle_rain_hit.tres" id="base_needle_rain_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lamp_hit.tres" id="base_lamp_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lanterns_hit.tres" id="base_lanterns_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_paws_hit.tres" id="base_paws_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_stampede_paws_hit.tres" id="base_stampede_paws_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lily_hit.tres" id="base_lily_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_ripples_hit.tres" id="base_ripples_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_bone_hit.tres" id="base_bone_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_bones_hit.tres" id="base_bones_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_silk_hit.tres" id="base_silk_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_braid_silk_hit.tres" id="base_braid_silk_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_header_hit.tres" id="base_header_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_headers_hit.tres" id="base_headers_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_punch_hit.tres" id="base_punch_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_fists_hit.tres" id="base_fists_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_kick_hit.tres" id="base_kick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_landslide_hit.tres" id="base_landslide_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_spines_hit.tres" id="base_spines_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_spine_row_hit.tres" id="base_spine_row_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_kid_hit.tres" id="base_kid_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_procession_hit.tres" id="base_procession_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_wing_hit.tres" id="base_wing_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_flock_hit.tres" id="base_flock_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_wire_hit.tres" id="base_wire_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_high_line_hit.tres" id="base_high_line_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lick_hit.tres" id="base_lick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_saw_tongue_hit.tres" id="base_saw_tongue_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_prick_hit.tres" id="base_prick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_swarm_hit.tres" id="base_swarm_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_nudge_hit.tres" id="base_nudge_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_heads_hit.tres" id="base_heads_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_swoop_hit.tres" id="base_swoop_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_squadron_hit.tres" id="base_squadron_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_net_hit.tres" id="base_net_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_tube_web_hit.tres" id="base_tube_web_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_fin_hit.tres" id="base_fin_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_tides_hit.tres" id="base_tides_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_pellet_hit.tres" id="base_pellet_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_castle_train_hit.tres" id="base_castle_train_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_stomp_hit.tres" id="base_stomp_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_kicks_hit.tres" id="base_kicks_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_coil_hit.tres" id="base_coil_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_rosary_hit.tres" id="base_rosary_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_slap_hit.tres" id="base_slap_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_high_fives_hit.tres" id="base_high_fives_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_hug_hit.tres" id="base_hug_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_mouths_hit.tres" id="base_mouths_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -858,6 +926,74 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("base_mouths_hit"): 0.11,
+ExtResource("base_hug_hit"): 0.13,
+ExtResource("base_high_fives_hit"): 0.11,
+ExtResource("base_slap_hit"): 0.09,
+ExtResource("base_rosary_hit"): 0.11,
+ExtResource("base_coil_hit"): 0.2,
+ExtResource("base_kicks_hit"): 0.11,
+ExtResource("base_stomp_hit"): 0.08,
+ExtResource("base_castle_train_hit"): 0.11,
+ExtResource("base_pellet_hit"): 0.16,
+ExtResource("base_tides_hit"): 0.11,
+ExtResource("base_fin_hit"): 0.17,
+ExtResource("base_tube_web_hit"): 0.11,
+ExtResource("base_net_hit"): 0.16,
+ExtResource("base_squadron_hit"): 0.11,
+ExtResource("base_swoop_hit"): 0.13,
+ExtResource("base_heads_hit"): 0.11,
+ExtResource("base_nudge_hit"): 0.11,
+ExtResource("base_swarm_hit"): 0.11,
+ExtResource("base_prick_hit"): 0.09,
+ExtResource("base_saw_tongue_hit"): 0.11,
+ExtResource("base_lick_hit"): 0.13,
+ExtResource("base_high_line_hit"): 0.11,
+ExtResource("base_wire_hit"): 0.16,
+ExtResource("base_flock_hit"): 0.11,
+ExtResource("base_wing_hit"): 0.1,
+ExtResource("base_procession_hit"): 0.11,
+ExtResource("base_kid_hit"): 0.12,
+ExtResource("base_spine_row_hit"): 0.11,
+ExtResource("base_spines_hit"): 0.09,
+ExtResource("base_landslide_hit"): 0.11,
+ExtResource("base_kick_hit"): 0.1,
+ExtResource("base_fists_hit"): 0.11,
+ExtResource("base_punch_hit"): 0.08,
+ExtResource("base_headers_hit"): 0.11,
+ExtResource("base_header_hit"): 0.11,
+ExtResource("base_braid_silk_hit"): 0.11,
+ExtResource("base_silk_hit"): 0.19,
+ExtResource("base_bones_hit"): 0.11,
+ExtResource("base_bone_hit"): 0.14,
+ExtResource("base_ripples_hit"): 0.11,
+ExtResource("base_lily_hit"): 0.13,
+ExtResource("base_stampede_paws_hit"): 0.11,
+ExtResource("base_paws_hit"): 0.08,
+ExtResource("base_lanterns_hit"): 0.11,
+ExtResource("base_lamp_hit"): 0.15,
+ExtResource("base_needle_rain_hit"): 0.11,
+ExtResource("base_quills_hit"): 0.09,
+ExtResource("base_lances_hit"): 0.11,
+ExtResource("base_lance_hit"): 0.1,
+ExtResource("base_gapes_hit"): 0.11,
+ExtResource("base_gape_hit"): 0.15,
+ExtResource("base_scissors_hit"): 0.11,
+ExtResource("base_pincers_hit"): 0.14,
+ExtResource("base_plumes_hit"): 0.11,
+ExtResource("base_hoopoe_hit"): 0.11,
+ExtResource("base_urchins_hit"): 0.11,
+ExtResource("base_urchin_hit"): 0.13,
+ExtResource("base_mud_jet_hit"): 0.11,
+ExtResource("base_mud_hit"): 0.14,
+ExtResource("base_umbrellas_hit"): 0.11,
+ExtResource("base_frill_hit"): 0.13,
+ExtResource("base_sparks_hit"): 0.11,
+ExtResource("base_static_hit"): 0.09,
+ExtResource("base_garland_hit"): 0.11,
+ExtResource("base_moss_hit"): 0.12,
+ExtResource("base_braid_hit"): 0.11,
+ExtResource("base_squirts_hit"): 0.11,
 ExtResource("base_siphon_hit"): 0.11,
 ExtResource("base_maw_hit"): 0.17,
 ExtResource("base_slashes_hit"): 0.11,

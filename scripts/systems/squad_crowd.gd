@@ -30,6 +30,8 @@ var _frills: Dictionary[int, Frill] = {}
 var _felt: Vector3i = Vector3i.ZERO
 ## Grilletto facile: quanto manca perché l'attacco base possa far reagire ancora.
 var _trigger: Dictionary[int, float] = {}
+## L'ultima scintilla coi frutti che può ancora fare reazione.
+var _sparks: Dictionary[int, AttackInfo] = {}
 
 
 func _init(squad: Squad) -> void:
@@ -41,10 +43,12 @@ func reset(m: int = -1) -> void:
 	if m == -1:
 		_frills.clear()
 		_trigger.clear()
+		_sparks.clear()
 		_felt = Vector3i.ZERO
 		return
 	_frills.erase(m)
 	_trigger.erase(m)
+	_sparks.erase(m)
 
 
 func felt(brushed: int, around: int, ahead: int) -> void:
@@ -112,6 +116,11 @@ func advance(sim_delta: float) -> void:
 		return
 	for m: int in _trigger.keys():
 		_trigger[m] -= sim_delta
+	for m: int in _sparks.keys():
+		# Coi frutti la scintilla può arrivare dopo: la ricarica di Grilletto facile parte da lì.
+		if _sparks[m].reacted:
+			_trigger[m] = _squad._inborn.with(m, Effect.EASY_TRIGGER).interval if _squad._inborn.with(m, Effect.EASY_TRIGGER) != null else 0.0
+			_sparks.erase(m)
 	for m: int in _squad.monsters.size():
 		var gauge: GaugeData = _squad._gauges.of(m)
 		if gauge == null or gauge.fill != GaugeData.Fill.BRUSH and gauge.fill != GaugeData.Fill.FRILL:
@@ -174,8 +183,8 @@ func way_of(m: int) -> Vector2:
 
 ## Parte da origin sul nemico più vicino, e col pelo pieno salta sugli altri. Risponde dove (INF = nessuno).
 func spark(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
-	var near: Vector2 = _squad.horde.nearest_enemy_position(origin, reach)
-	if not near.is_finite():
+	var near: Vector2 = _squad._fruits.aim(m, data, origin, reach) if _squad._fruits.recipe(m) != null else _squad.horde.nearest_enemy_position(origin, reach)
+	if not near.is_finite() or _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, near, data.base_attack_radius):
 		return near
 	var attack: AttackInfo = _squad._base_attack(m, data)
 	attack.single_target = true
@@ -190,3 +199,15 @@ func spark(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	if attack.reacted:
 		_trigger[m] = easy.interval
 	return near
+
+
+## La scintilla coi frutti: quella vera salta a pelo pieno (se vola ci pensa la sua scheda) e con
+## Grilletto facile può fare reazione.
+func charge(m: int, attack: AttackInfo, flies: bool) -> void:
+	if _squad._gauges.is_full(m) and not flies:
+		attack.chain_jumps = _squad.monsters[m].base_attack_bounces
+		attack.chain_range = _squad.monsters[m].base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH)
+	if _squad._inborn.with(m, Effect.EASY_TRIGGER) != null and _trigger.get(m, 0.0) <= 0.0:
+		attack.can_react = true
+		attack.chain_reacts = true
+		_sparks[m] = attack

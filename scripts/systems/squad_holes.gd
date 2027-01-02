@@ -79,8 +79,14 @@ func _teach(m: int, gauge: GaugeData) -> void:
 
 ## Stoccata: si lancia su chi sta pungendo, e torna. Verso dove (INF = nessuno).
 func stab(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
-	var at: Vector2 = _ask(m, origin, SquadCharges.CLOSE_REACH if _squad._charges.stays_put(m) else reach)
-	if not at.is_finite() or not _squad._charges.lunge(m, at, _sting.bind(m, data, reach)):
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	var at: Vector2 = _ask(m, origin, _squad._fruits.sight(m, SquadCharges.CLOSE_REACH if _squad._charges.stays_put(m) else reach))
+	if made != null and _squad._charges.stays_home(made):
+		at = at if at.is_finite() else _squad._fruits.aim(m, data, origin, reach)
+		if at.is_finite():
+			_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, at, data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA))
+		return at
+	if not at.is_finite() or not _squad._charges.lunge(m, at, _sting.bind(m, data, reach, at)):
 		return Vector2.INF
 	return at
 
@@ -96,9 +102,16 @@ func aimed(_m: int, at: Vector2) -> void:
 
 
 # È arrivata: punge chi c'è adesso.
-func _sting(m: int, data: MonsterData, reach: float) -> void:
-	var at: Vector2 = _ask(m, _squad._world_positions[m], reach + CATCH_MORE)
+func _sting(m: int, data: MonsterData, reach: float, aimed_at: Vector2) -> void:
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made != null and made.beam:
+		return  # l'ha mangiato mentre volava: adesso c'è il raggio
+	var at: Vector2 = _ask(m, _squad._world_positions[m], _squad._fruits.sight(m, reach) + CATCH_MORE)
+	if not at.is_finite() and made != null and _squad._fruits.flies(m, made):
+		at = aimed_at  # un colpo che vola parte lo stesso
 	if not at.is_finite():
+		return
+	if _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, _squad._world_positions[m], at, data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA)):
 		return
 	var blow: AttackInfo = _squad._base_attack(m, data)
 	blow.single_target = true

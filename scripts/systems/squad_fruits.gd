@@ -62,6 +62,10 @@ var _paces: Array[Pace] = []
 ## Per mostro, i frutti usciti a caso per il prossimo attacco.
 var _drawn: Array[Array] = []
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
+## Le schede di chi cambia colpo a riserva piena: l'altra (chi salta solo allora, chi allora prende tutti).
+var _calm_shots: Dictionary[BaseShotData, BaseShotData] = {}
+## Sta partendo il secondo colpo di uno stesso attacco (l'altro occhio del cavalluccio).
+var _second: bool = false
 
 
 func _init(squad: Squad) -> void:
@@ -251,7 +255,48 @@ func _own_attack(i: int) -> AttackInfo:
 		# Il risucchio. Con un frutto che spinge via li sputa invece.
 		attack.knockback = data.base_attack_pull
 		attack.tugs_to = _squad._world_positions[i]
+	_add_own(i, data, attack)
 	return attack
+
+
+# Quello che ognuno mette di suo nell'attacco: lo porta solo il colpo vero (AttackInfo.drop_own).
+func _add_own(i: int, data: MonsterData, attack: AttackInfo) -> void:
+	match data.base_attack_kind:
+		MonsterData.BaseAttack.TWIN:
+			_squad._eyes.raise(i, attack)
+		MonsterData.BaseAttack.SPARK:
+			_squad._crowd.charge(i, attack, recipe(i).in_flight() or recipe(i).beam)
+		MonsterData.BaseAttack.JAB:
+			attack.bubbles = 1
+		MonsterData.BaseAttack.LICK:
+			attack.scrapes = 1
+			attack.most_struck = data.base_attack_hits
+		MonsterData.BaseAttack.STOOP:
+			attack.most_struck = data.base_attack_hits
+		MonsterData.BaseAttack.STAB:
+			attack.pricks = 1
+		MonsterData.BaseAttack.SLAP:
+			attack.pole = _squad._poles.hand(i)
+
+
+## Un colpo che non fa niente, per chi con l'attacco fa anche altro (il figlio che si attacca, il retino
+## che pesca, le braccia che tengono): coi frutti il danno lo fa il loro colpo.
+func quiet(i: int) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(0.0, _squad.monsters[i].primary_type, false)
+	attack.source = i
+	attack.leaves_mark = false
+	return attack
+
+
+# In quante volte è diviso un attacco, una dopo l'altra: per il chitone e la fregata base_attack_hits è
+# quanti ne prende, per il diavolo quante spine partono insieme (together).
+func _times(data: MonsterData) -> int:
+	return 1 if data.base_attack_kind in [MonsterData.BaseAttack.LICK, MonsterData.BaseAttack.STOOP, MonsterData.BaseAttack.SPINES] else maxi(data.base_attack_hits, 1)
+
+
+# Quanti colpi partono insieme: le braccia libere per la stella canestro, per gli altri lo dice la scheda.
+func _together(i: int) -> int:
+	return _squad._mouths.arms(i) if _squad.monsters[i].base_attack_kind == MonsterData.BaseAttack.HUG else _squad.monsters[i].base_shot.together
 
 
 ## Quanto dura di più l'attesa fra un attacco e l'altro.
@@ -272,7 +317,7 @@ func _slowed(i: int, made: FruitRecipe) -> float:
 	if made.beam:
 		return 1.0
 	var data: MonsterData = _squad.monsters[i]
-	var least: float = minf(made.count() * maxi(data.base_attack_hits, 1) / (_squad.fruit_config.strikes_most * _usual(i, data, made)), 1.0)
+	var least: float = minf(made.count() * maxi(_times(data), _together(i)) / (_squad.fruit_config.strikes_most * _usual(i, data, made)), 1.0)
 	return maxf(least / _asked_wait(i, made), 1.0)
 
 
@@ -311,12 +356,22 @@ func touched(attack: AttackInfo, count: int) -> void:
 
 ## L'attacco che colpisce sul posto: falso = niente frutti, lo fa la Squadra come sempre. a = da dove
 ## parte, b = fin dove arriva (il nemico, per chi colpisce lì). boost e wider: quanto è più forte e
-## più largo solo il colpo vero (la carica della talpa).
-func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0) -> bool:
+## più largo solo il colpo vero (la carica della talpa). carry: chi porta il colpo fin lì (il fango che
+## vola in alto), se non si stacca già per un frutto: riceve da dove parte, dove cadono i colpi, quanto
+## sono larghi e cosa fare quando arrivano. flung: si stacca comunque (il sasso calciato dal casuario).
+func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0, carry: Callable = Callable(), flung: bool = false) -> bool:
 	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
-	if _wear_face(i, made, a, boost, wider):
+	if not _second and made.mimics and carry.is_valid() and _squad.monsters[i].base_attack_kind == MonsterData.BaseAttack.CROSSING:
+		# Chi attraversa parte dal bordo: la forma di un altro la lancia passando in mezzo. Se neanche da
+		# lì arriva a qualcuno, è il suo attacco.
+		carry.call(a, PackedVector2Array(), 0.0, func() -> void:
+			if not _wear_face(i, made, _squad._world_positions[i], boost, wider) and not made.own_too:
+				fire_area(i, shape, a, b, size, boost, wider))
+		if not made.own_too:
+			return true
+	elif not _second and _wear_face(i, made, a, boost, wider):
 		return true
 	# La Squadra ha contato il calore senza la carica e i bocconi di questo attacco.
 	size *= heat(i, made) / heat(i)
@@ -326,19 +381,54 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 	var volley: FruitShots.Volley = _volley(i, made, attack, a, target)
 	volley.boost = boost
 	volley.wider = wider
-	_squad.fruit_attack_fired.emit(attack)
-	_guests.call_mates(i, made, a, _between(i, _squad.monsters[i], made) * 0.8)
-	if made.in_flight():
+	if made.sky and _squad.monsters[i].base_attack_kind == MonsterData.BaseAttack.TWIN:
+		volley.drop_at = b  # due occhi, due posti
+	if not _second:
+		_squad.fruit_attack_fired.emit(attack)
+		_guests.call_mates(i, made, a, _between(i, _squad.monsters[i], made) * 0.8)
+	if made.in_flight() or flung:
+		if made.in_flight():
+			attack.damage *= made.shot.power
 		_launch(i, volley)
 		return true
 	volley.whole = attack.damage
 	attack.damage *= boost
 	if made.ghosts > 0:
 		var ghost: FruitShots.Volley = _guests.ghostly(volley)
-		_guests.echo(i, made, func(_n: int) -> void: _strike_spot(i, ghost, shape, a, b, size, 1.0, true))
-	_strike_spot(i, volley, shape, a, b, size, wider, false)
-	attack.trace.volley = null  # l'attacco e il suo colpo si terrebbero a vicenda, in memoria
+		_guests.echo(i, made, func(_n: int) -> void: _deliver(i, ghost, shape, a, b, size, 1.0, true, carry))
+	_deliver(i, volley, shape, a, b, size, wider, false, carry)
 	return true
+
+
+## Il secondo colpo dello stesso attacco: con la carica e i bocconi del primo, e non conta da solo.
+func fire_second(i: int, a: Vector2, b: Vector2, size: float) -> void:
+	var left: int = _squad._hits_left[i]
+	_squad._hits_left[i] = maxi(left, 1)
+	_second = true
+	fire_area(i, TechniqueData.Shape.CIRCLE, a, b, size)
+	_second = false
+	_squad._hits_left[i] = left
+
+
+## Il mostro i adesso colpisce con la forma dell'attacco di un compagno, e solo con quella.
+func is_masked(i: int) -> bool:
+	var made: FruitRecipe = recipe(i)
+	return made != null and made.mimics and not made.own_too and _guests.face_of(i) >= 0
+
+
+# I colpi sul posto: subito, o quando arrivano se qualcuno li porta fin lì.
+func _deliver(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, wider: float, ghost: bool, carry: Callable) -> void:
+	var land: Callable = func() -> void:
+		_strike_spot(i, volley, shape, a, b, size, wider, ghost)
+		if volley.attack.trace != null:
+			volley.attack.trace.volley = null  # l'attacco e il suo colpo si terrebbero a vicenda, in memoria
+	if not carry.is_valid():
+		land.call()
+		return
+	var spots: PackedVector2Array = PackedVector2Array()
+	for copy: FruitRecipe.Copy in volley.copies:
+		spots.append(a + (b - a).rotated(copy.turn) + FruitShots.sideways(volley, copy))
+	carry.call(a, spots, size * maxf(volley.recipe.size, volley.shot.least_size), land)
 
 
 ## Un attacco in più, che risponde a qualcosa (Braccio destro): coi frutti com'è, ma non conta per
@@ -369,7 +459,9 @@ func _wear_face(i: int, made: FruitRecipe, from: Vector2, boost: float = 1.0, wi
 	var target: Vector2 = _squad._densest_group if form.sky else _squad.horde.nearest_enemy_position(start, _sight(i, form, 0.0))
 	if not target.is_finite():
 		return false
-	var volley: FruitShots.Volley = _volley(i, form, _faced(i, face), start, target)
+	var attack: AttackInfo = _faced(i, face)
+	attack.damage *= _together(i)
+	var volley: FruitShots.Volley = _volley(i, form, attack, start, target)
 	_guests.turn_face(i)
 	if made.own_too:
 		# Quello vero resta il suo.
@@ -416,7 +508,7 @@ func _strike_spot(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape,
 		if k > 0:
 			hit.damage = volley.whole_damage()
 		volley.mark(hit, volley.heading + copy.turn).tint = made.tint(k)
-		hit.single_target = made.shot.one_only and made.size <= 1.0 and not made.drills
+		hit.single_target = volley.shot.one_only and made.size <= 1.0 and not made.drills
 		var side: Vector2 = FruitShots.sideways(volley, copy)
 		var reach: Vector2 = (b - a).rotated(copy.turn)
 		if shape == TechniqueData.Shape.LINE:
@@ -565,13 +657,14 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	if held.count_left <= 0.0 or held.made == null:
 		held.made = _attack_now(i)
 	made = held.made
-	var every: float = _between(i, data, made) / maxi(data.base_attack_hits, 1)
+	var every: float = _between(i, data, made) / _times(data)
 	var attack: AttackInfo = _own_attack(i)
 	attack.damage *= made.shot.power
 	var face: int = _face_of_beam(i, held, made)
 	if face >= 0 and not made.own_too:
 		attack = _faced(i, face)
 	var worn: FruitRecipe = made if face < 0 or made.own_too else made.as_form(_squad.monsters[face].base_shot)
+	attack.damage *= _together(i)
 	var volley: FruitShots.Volley = _volley(i, worn, attack, start_of(i, worn.shot, origin), target)
 	volley.whole = attack.damage
 	volley.per_second = attack.damage * made.beam_share / every * _squad._haste
@@ -591,7 +684,7 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 		_squad._charges.counted(i)
 	else:
 		attack.counts_struck = false
-		attack.omen = null
+		attack.drop_own()
 	# Chi risucchia lo fa piano, a ogni scatto: in tutto quanto un boccone.
 	if attack.tugs_to.is_finite():
 		attack.knockback *= minf(_squad.fruit_config.beam_tick / every, 1.0)
@@ -647,10 +740,11 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	made.dress(attack, _squad.stats_config.time_factor(attack.affinity) if _squad._is_wide() else 1.0)
 	var volley: FruitShots.Volley = FruitShots.Volley.new()
 	volley.recipe = made
-	volley.shot = made.shot
+	volley.shot = _shot_now(i, made.shot)
 	volley.attack = attack
 	volley.from = from
 	volley.heading = (to - from).angle() if to.is_finite() else 0.0
+	volley.distance = from.distance_to(to) if to.is_finite() else 0.0
 	volley.owner = i
 	if made.sky:
 		volley.drop_at = _squad._densest_group if _squad._densest_group.is_finite() else to
@@ -660,6 +754,25 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.heat = heat(i, made)
 	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA) * volley.heat
 	return volley
+
+
+# La scheda con cui parte adesso: a riserva piena c'è chi salta, e chi prende tutti quelli dentro.
+func _shot_now(i: int, shot: BaseShotData) -> BaseShotData:
+	var full: bool = shot == _squad.monsters[i].base_shot and _squad._gauges.is_full(i)
+	if shot.broad_full and full:
+		if not _calm_shots.has(shot):
+			var broad: BaseShotData = shot.duplicate()
+			broad.one_only = false
+			_calm_shots[shot] = broad
+		return _calm_shots[shot]
+	if not shot.jumps_full or full:
+		return shot
+	if not _calm_shots.has(shot):
+		var calm: BaseShotData = shot.duplicate()
+		calm.jumps = 0
+		calm.beam_chains = false
+		_calm_shots[shot] = calm
+	return _calm_shots[shot]
 
 
 func _wave(i: int, order: float, shape: TechniqueData.Shape, start: Vector2, far: Vector2, size: float, attack: AttackInfo) -> Late:

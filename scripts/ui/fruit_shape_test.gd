@@ -572,6 +572,8 @@ func _road_beams() -> void:
 	await _beam(["trottoliva"], [Vector2(0.0, 2.4)])
 	var line: PackedVector2Array = _flying.beams().lines(FERRET)[0]
 	_check(_near(line[-1].length(), tip, tip * 0.5) and line.size() > 20, "Trottoliva: una spirale accesa", [line[-1], line.size()])
+	await _beam(["trottoliva"], [Vector2(1.5, 0.0)])
+	_check(_lost(0) > 0.0, "e prende anche chi è solo e vicino", _lost(0))
 	await _beam(["carambolata"], [Vector2(3, 0), Vector2(3, 3)])
 	_check(_lost(0) > 0.0 and _lost(1) > 0.0, "Carambolata: si spezza e rimbalza", [_lost(0), _lost(1)])
 	await _beam(["ananascosto"], [Vector2(3, 0), Vector2(3.0 + tip - 0.5, 0)])

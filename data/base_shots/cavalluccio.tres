@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_squirt.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray_squirts.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/base_squirts_hit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/base_braid_hit.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.35
+drawn_radius = 0.5
+speed = 12.0
+reach = 10.0
+orbit_radius = 2.0
+copy_gap = 0.9
+at_target = true
+one_only = true
+together = 2
+beam_length = 6.5
+beam_width = 0.6
+beam_spin = 180.0
+duel_sheet = ExtResource("4")
+duel_beam = ExtResource("5")
+duel_reaction = 3
+duel_beats = PackedFloat32Array(0.1)
+duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)

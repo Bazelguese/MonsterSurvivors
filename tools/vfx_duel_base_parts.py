@@ -40,3 +40,34 @@ class BaseBeam(Base):
     @classmethod
     def particles(cls):
         return join(*[spray(2120 + n, 7, cls.TO, 52, (40, 120), (-40, 110), cls.BITE + late, side=-20) for n, late in enumerate((0.0,) + cls.BEATS)])
+
+
+class Parade(BaseBeam):
+    """Un raggio fatto di cose in fila che gli corrono addosso e crescono arrivando: COUNT quante,
+    SPEED quanto corrono, TALL quanto e' grande una arrivata. Ogni raggio dice com'e' una (one)."""
+
+    COUNT = 6
+    SPEED = 200.0
+    TALL = 14.0
+
+    def draw(self, frame):
+        inside, left = self.lit(frame)
+        self.road(frame, inside, left)
+        span = self.TO - self.FROM
+        if self.t > self.BITE:
+            spots = [(self.FROM + (k * span / self.COUNT + self.t * self.SPEED) % span, k) for k in range(self.COUNT)]
+            for x, k in sorted(spots):
+                size = self.TALL * clamp01((x - self.FROM) / 46.0) * left
+                if size > self.TALL * 0.14:
+                    self.one(frame, x, size, k)
+        self.tip(frame)
+
+    def road(self, frame, inside, left):
+        """Quello che sta sotto a tutte: di norma un filo scuro."""
+        high = np.abs(frame.py - CHEST)
+        wide = self.tail(frame) * left
+        frame.fill(inside & (high <= 2.6 * wide), 1)
+        frame.fill(inside & (high <= 1.2 * wide), 3)
+
+    def one(self, frame, x, size, k):
+        raise NotImplementedError

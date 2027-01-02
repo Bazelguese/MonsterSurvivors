@@ -529,7 +529,34 @@ func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
 		# E così il risucchio.
 		copy.knockback = 0.0
 		copy.tugs_to = Vector2.INF
+	copy.drop_own()
 	return copy
+
+
+## Toglie quello che un mostro mette di suo nell'attacco base: il presagio, il filo, la bolla, la
+## raschiata, la puntura, il polo… Lo porta solo il colpo vero, una volta per attacco.
+func drop_own() -> void:
+	omen = null
+	raises = null
+	silk = null
+	can_react = false
+	chain_reacts = false
+	bubbles = 0
+	scrapes = 0
+	pricks = 0
+	pole = 0
+
+
+## Riprende dal colpo waiting, che non ha ancora toccato nessuno, quello che avrebbe lasciato.
+func take_own(waiting: AttackInfo) -> void:
+	omen = waiting.omen if omen == null else omen
+	raises = waiting.raises if raises == null else raises
+	silk = waiting.silk if silk == null else silk
+	can_react = can_react or waiting.can_react
+	bubbles = maxi(bubbles, waiting.bubbles)
+	scrapes = maxi(scrapes, waiting.scrapes)
+	pricks = maxi(pricks, waiting.pricks)
+	pole = waiting.pole if pole == 0 else pole
 
 
 ## Trapianto: il colpo lascia anche il corrotto di element.

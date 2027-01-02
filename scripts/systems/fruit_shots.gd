@@ -52,6 +52,8 @@ class Volley:
 	var from: Vector2 = Vector2.ZERO
 	## Radianti sul terreno.
 	var heading: float = 0.0
+	## Quanto è lontano chi si è mirato.
+	var distance: float = 0.0
 	## Il numero del mostro.
 	var owner: int = -1
 	## Le sue statistiche: Portata e Area.
@@ -1095,7 +1097,7 @@ func _draw_all() -> void:
 		if sheet.flat:
 			_draw_flat(sheet, at, one.direction, grow, frame, one.row)
 		else:
-			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + high, at.y), Vector3(one.direction.x, one.climb, one.direction.y), grow, frame, one.row)
+			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + high, at.y), Vector3(one.direction.x, one.climb, one.direction.y), grow, frame, one.row, high)
 	_draw_stems()
 	_nails.draw()
 	_touch.draw()
@@ -1161,10 +1163,20 @@ func _draw_wake(sheet: VfxSheet, one: Shot, ahead: float) -> void:
 
 
 # In piedi davanti alla camera, a mezz'aria, girato verso dove vola: sale e scende col pendio.
-func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, frame: float, row: int) -> void:
+func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, frame: float, row: int, high: float = 0.0) -> void:
 	var seen: Vector2 = Vector2(toward.dot(_right), toward.dot(_up))
 	seen = seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT
+	var b: int = _views[sheet].count * STRIDE
 	_write(sheet, at, _right * seen.x + _up * seen.y, _right * -seen.y + _up * seen.x, _right.cross(_up), grow, frame, row)
+	if b < _views[sheet].buffer.size():
+		# Quanto scende sotto il suo punto, girato com'è: un colpo grande finirebbe tagliato dal terreno.
+		var low: float = maxf(sheet.origin.x * seen.y, (sheet.origin.x - sheet.frame_size.x) * seen.y) + maxf(sheet.origin.y * -seen.x, (sheet.frame_size.y - sheet.origin.y) * seen.x)
+		_views[sheet].buffer[b + 15] = _clear_of_ground(Vector2(at.x, at.z), low * grow / sheet.pixels_per_unit, high)
+
+
+# Di quanto portare verso la telecamera un disegno in piedi, alto high dal terreno, che scende di low.
+func _clear_of_ground(at: Vector2, low: float, high: float) -> float:
+	return TerrainData.nearer(terrain, at, low - high / maxf(_up.y, 0.1), Basis(_right, _up, _right.cross(_up)))
 
 
 ## Un colpo che viene giù, in at: la scia sopra di lui e il suo disegno a testa in giù (upside: quello
@@ -1205,6 +1217,7 @@ func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: i
 	var frame: float = fposmod(floorf(_anim_time * sheet.fps), sheet.frame_count)
 	# Il pezzo disegnato è lungo un'unità: attorno il foglio è vuoto.
 	var whole: float = sheet.frame_size.x / sheet.pixels_per_unit
+	var near: float = _clear_of_ground(line[0], tall * 0.5, config.flight_height)
 	var before: Vector3 = TerrainData.ground(terrain, line[0], config.flight_height)
 	for k: int in range(1, line.size()):
 		var next: Vector3 = TerrainData.ground(terrain, line[k], config.flight_height)
@@ -1215,6 +1228,7 @@ func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: i
 		if along.length_squared() > 0.000001:
 			view.count += 1
 			_put(view.buffer, b, along * whole, toward.cross(along).normalized() * tall, toward, (before + next) * 0.5, frame, row)
+			view.buffer[b + 15] = near
 		before = next
 
 
