@@ -109,6 +109,9 @@ var _fence: Vector2 = Vector2.ZERO
 var _fence_radius: float = INF
 # Lo porta una scena: non cammina da sé e niente lo ferisce.
 var _staged: bool = false
+# Il colore della luce ai piedi, e quanto, fuori dalle scene.
+var _flame: Color = Color.WHITE
+var _flame_share: float = 0.0
 var _stage_pace: float = 1.0
 # La capsula in sella è più piccola, così non copre chi la porta.
 const SEATED_SIZE: float = 0.62
@@ -353,6 +356,8 @@ func on_staged_changed(active: bool) -> void:
 const SLIP_FROM: float = 0.6
 const SLIP_FADE: float = 14.0
 const SLIP_SECONDS: float = 0.16
+## Tende la mano: fin dove arriva nel movimento in cui si china, e in quanto.
+const OFFERED: Vector2 = Vector2(0.4, 1.1)
 var _slip: Tween
 var _watching: bool = false
 
@@ -454,8 +459,27 @@ func on_ridden(seat: Transform3D, beat: float, size: float) -> void:
 
 ## Da collegare al segnale light_tinted della Bardatura: la luce ai piedi prende il colore della fiamma.
 func on_light_tinted(color: Color, share: float) -> void:
+	_flame = color
+	_flame_share = share
 	if _model != null:
 		_model.tint_light(color, share)
+
+
+## Da collegare al segnale tamer_lit di CardScene (il patto): finché share non è zero la luce è di questo colore, poi
+## torna com'era.
+func on_scene_lit(color: Color, share: float) -> void:
+	if _model != null:
+		_model.tint_light(color if share > 0.0 else _flame, share if share > 0.0 else _flame_share)
+
+
+## Da collegare al segnale hand_offered di CardScene (il patto): si china e tende la mano, e resta lì.
+func on_hand_offered(active: bool) -> void:
+	if _model == null or hp <= 0 or _model.is_seated() or not _watching:
+		return
+	if active:
+		_model.act_until(TamerModel.STOOP, OFFERED.x, OFFERED.y)
+	else:
+		_model.act(TamerModel.GUARD, 0.0)
 
 
 ## Da collegare al segnale alighted della Bardatura: non è più lei a portarlo.

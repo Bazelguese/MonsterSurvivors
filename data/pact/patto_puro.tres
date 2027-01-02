@@ -8,3 +8,4 @@ display_name = "Patto puro"
 cost_text = "Gratis, ma il reclutato entra al livello 1."
 effect = 2
 amount = 1.0
+light = Color(0.5, 0.62, 0.78, 1)

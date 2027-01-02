@@ -8,3 +8,4 @@ display_name = "Patto del sangue"
 cost_text = "Cedi il 20% degli HP massimi per il resto della run."
 effect = 0
 amount = 0.2
+light = Color(0.86, 0.08, 0.1, 1)

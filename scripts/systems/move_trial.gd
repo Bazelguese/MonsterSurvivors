@@ -86,6 +86,18 @@ func watch(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> 
 	_scene.trial_wanted.emit(monster, _scene.config)
 	if _cast == null or _cast.kind != CardCast.Kind.MONSTER:
 		return false
+	_take(monster, data, stage, move)
+	return true
+
+
+## Nel patto: la mossa la prova la creatura, che non è ancora della squadra.
+func watch_creature(cast: CardCast, data: MonsterData, stage: int, move: TechniqueData) -> void:
+	_clear()
+	_cast = cast
+	_take(-1, data, stage, move)
+
+
+func _take(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> void:
 	var is_new: bool = not _on or monster != _monster
 	_monster = monster
 	_data = data
@@ -103,7 +115,6 @@ func watch(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> 
 	_scene.steed_paced.emit(1.0)
 	_clock = -(_config.first_wait if is_new else _config.next_wait)
 	_aim()
-	return true
 
 
 func on_cast_told(cast: CardCast) -> void:

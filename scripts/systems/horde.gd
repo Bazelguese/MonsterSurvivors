@@ -3656,6 +3656,23 @@ func on_trial_framed(points: PackedVector2Array, pad: float) -> void:
 		_dye(&"clear_radius", TRIAL_CLEAR)
 
 
+## Da collegare al segnale front_cleared di CardScene (il patto), subito dopo trial_framed: quanto sta largo chi è
+## davanti a chi si guarda, e da quanto dietro conta come davanti.
+func on_front_cleared(clear: float, front_gap: float) -> void:
+	if _material != null:
+		_dye(&"clear_radius", clear)
+		_dye(&"front_gap", front_gap)
+
+
+## Da collegare al segnale torn di CardScene: oltre lo strappo la folla non si vede.
+func on_torn(points: PackedVector2Array, tip: float, _force: float, _tones: EnamelTones, _clock_now: float) -> void:
+	if _material == null:
+		return
+	if not points.is_empty():
+		_dye(&"torn", points)
+	_dye(&"torn_tip", tip)
+
+
 # Trasparenza e segni della raffica si accendono e si spengono piano (tempo vero).
 func _update_burst_view(delta: float) -> void:
 	if _burst_amount == _burst_target or _material == null:

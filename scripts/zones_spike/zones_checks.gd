@@ -4862,16 +4862,20 @@ func _events_rare_checks() -> void:
 	await _frames(25)
 	_pact_screen._pick(0)
 	await _frames(3)
-	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.slabs().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.board().shown_info().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.choice_count() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.shown_texts().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	# Finché la scena non ha finito un tasto la fa solo finire.
+	await _until(_pact_screen.is_ready_to_pick)
 	await _key(KEY_ESCAPE)
 	var back: bool = _pact_screen.shown_page() == "offerte"
 	_pact_screen._pick(0)
-	await _frames(2)
+	await _until(_pact_screen.is_ready_to_pick)
 	var hidden: PassiveData = line.hidden_passive
 	await _key(KEY_3)
 	_check("Esc torna al prezzo, il 3 sceglie la nascosta", back and hidden != null and _pact._passive == hidden and _pact_screen.shown_page() in ["mostri", "mosse"], _pact_screen.shown_page())
+	await _until(_pact_screen.is_ready_to_pick)
 	await _key(KEY_ESCAPE)
 	var again: bool = _pact_screen.shown_page() == "passive"
+	await _until(_pact_screen.is_ready_to_pick)
 	await _key(KEY_3)
 	_check("e da lì si torna alla passiva", again and _pact._passive == hidden, "")
 	if _pact._step == PactSystem.Step.REPLACEMENT:
