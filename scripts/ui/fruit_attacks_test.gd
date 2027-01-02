@@ -10,6 +10,7 @@ extends CommonMovesTest
 ##   --crew=2 … 20   "tutte" e "peso" con altri tre mostri (vedi CREWS)
 ##   --squad=a,b,c   gli stessi, con tre mostri qualunque
 ##   --ranked=a,b,c  "classifica" su altri tre mostri
+##   --of=a,b        "classifica" solo con questi frutti
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
@@ -993,8 +994,14 @@ func _test_classifica() -> void:
 	var beaten: Array[int] = [0]
 	_horde.enemies_defeated_by.connect(func(sources: PackedInt32Array, _a: Array[TechniqueData], _b: Array[EnemyData], _c: PackedByteArray, _d: PackedByteArray, _e: PackedVector2Array) -> void: beaten[0] += sources.size())
 	var cases: Array[Array] = []
+	var wanted: PackedStringArray = []
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--of="):
+			wanted = arg.trim_prefix("--of=").split(",")
 	for monster: int in 3:
 		for fruit: FruitData in CONFIG.fruits:
+			if not wanted.is_empty() and not wanted.has(fruit.resource_path.get_file().get_basename()):
+				continue
 			for ripe: String in ["", "*"]:
 				cases.append([monster, fruit.resource_path.get_file().get_basename() + ripe])
 	var part: PackedStringArray = ["1", "1"]
