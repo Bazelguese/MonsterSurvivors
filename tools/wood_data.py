@@ -220,7 +220,7 @@ def main():
     # La grande carica vuole un campo aperto, e nel bosco non c'è: esce dal mazzo degli eventi. Il boss che si fa
     # vivo è solo della brughiera (Davide, 2027-01-01: "Attinenti a solo la brughiera").
     put("plains", "PackedVector2Array()")
-    for left_out in ("charge", "visit"):
+    for left_out in ("charge", "visit", "wisps", "star", "dare"):
         line = re.search(r'\[ext_resource [^\n]*event_%s.tres" id="(\w+)"\]\n' % left_out, text)
         text = text.replace(line[0], "")
         kinds = re.search(r"^event_kinds = .*$", text, re.M)[0]

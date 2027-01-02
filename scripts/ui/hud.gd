@@ -497,6 +497,12 @@ func on_class_status_changed(text: String) -> void:
 
 # Chi il boss tiene fermo nella brughiera.
 var _seized: PackedInt32Array = PackedInt32Array()
+var _seized_word: String = "preso"
+
+
+## Da collegare al segnale barred_changed della sfida: chi sta fermo non è preso, guarda.
+func on_barred_changed(active: bool) -> void:
+	_seized_word = "guarda" if active else "preso"
 
 
 ## Da collegare al segnale seized_changed della squadra.
@@ -800,7 +806,7 @@ func _refresh_strip() -> void:
 		if _fuming.has(monster):
 			card.tag = _fuming[monster]
 		if _seized.has(monster):
-			card.tag = "preso"
+			card.tag = _seized_word
 		var gauge: Array = _gauge_of(monster)
 		if gauge[0] != "":
 			card.gauge = clampf(gauge[1] / maxf(gauge[2], 0.001), 0.0, 1.0)

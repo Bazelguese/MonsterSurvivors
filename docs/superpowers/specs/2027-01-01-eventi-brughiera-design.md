@@ -1,6 +1,6 @@
 # Gli eventi della brughiera: sei nuovi, undici ritoccati
 
-2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passi V1, V2 e V3 fatti (V1 e V2 uniti, V3 aspetta il suo giudizio).** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
+2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passi V1, V2, V3 e V4 fatti (i primi tre uniti, V4 aspetta il suo giudizio).** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
 
 **[D]** = detto da Davide. **[P]** = proposta di Claude, da correggere o confermare approvando. Tutti i numeri sono segnaposto.
 
@@ -46,12 +46,14 @@ Le luci che nelle brughiere portano fuori strada.
 - **Premio:** in fondo dormono tre creature coi loro colori, non corrotte. Con E ne scegli una: viene con te senza prezzo, allo stadio 1 e col livello medio della squadra. Le altre si svegliano e scappano.
 - **Lasciato stare:** le luci si spengono.
 - **Non esce** se non c'è un posto libero, in campo o in riserva.
+- *Com'è venuto (V4): 50 secondi; le luci false da lontano sembrano azzurre come le altre, si distinguono perché sono a coppie, e diventano occhi rossi solo da vicino. Non esce nemmeno se nessuno può portare il domatore.*
 
 ### Cade una stella (atto 1)
 - **Cosa succede:** a 40-80 unità un'ombra si allarga a terra per 30 secondi; attorno ci sono 60 corrotti. Tu ne porti dentro quanti riesci (più quelli di passaggio), poi esci.
 - **L'impatto** (cerchio largo 12 di raggio): i nemici comuni cadono tutti, gli élite perdono metà vita, i mostri della squadra niente. Il domatore perde un terzo della vita, ma non può morirne.
 - **Premio:** ogni nemico preso dà esperienza doppia. Sopra 80, anche Focus pieno.
 - **Lasciato stare:** cade lo stesso e non dà niente. Il cratere resta a terra tutta la partita, solo da vedere.
+- *Com'è venuto (V4): 20 secondi, e i corrotti attorno sono 150 e si rimpiazzano. Con 60 la squadra li batteva tutti prima della stella.*
 
 ### La sfida (atto 1)
 - **Cosa succede:** sessanta corrotti fanno cerchio e non attaccano nessuno. In mezzo un élite chiama **un solo** tuo mostro: quello in campo, in piedi, di livello più basso, così chi è indietro può recuperare. Si accetta entrando nel cerchio.
@@ -59,6 +61,7 @@ Le luci che nelle brughiere portano fuori strada.
 - **Premio:** tre livelli a quel mostro.
 - **Persa** (mostro a terra o tempo finito): il cerchio si rompe e i sessanta attaccano.
 - **Lasciata stare:** se ne vanno.
+- *Com'è venuta (V4): la vita dell'élite conta il livello di chi combatte e quanto picchia il suo attacco base (la medusa fa 2 di danno, il geco 11). Battuto, con lui si può fare il patto come con ogni élite. Servono almeno due mostri in campo.*
 
 ### La notte scorsa (atto 2)
 Solo se l'ultima partita nella brughiera è stata **persa**, anche nel duello col boss. In quel caso è **sempre** lei l'evento del secondo atto: così perdere conta ogni volta.

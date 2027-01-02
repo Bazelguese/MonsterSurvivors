@@ -3131,7 +3131,7 @@ func on_monster_seized(monster: int, at: Vector2, lift: float) -> void:
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster)
 		_seized[monster] = Vector3(at.x, lift, at.y)
-		if _bones_of(monster) != null:
+		if _bones_of(monster) != null and not _calm_seat:
 			_bones[monster].hurt()
 	elif _seized.has(monster):
 		_seized.erase(monster)
@@ -3140,6 +3140,17 @@ func on_monster_seized(monster: int, at: Vector2, lift: float) -> void:
 	else:
 		return
 	seized_changed.emit(PackedInt32Array(_seized.keys()))
+
+
+## Da collegare al segnale monster_benched della sfida (brughiera): resta qui a guardare chi combatte, e non fa
+## niente (INF = di nuovo libero).
+func on_monster_benched(monster: int, at: Vector2) -> void:
+	_calm_seat = true
+	on_monster_seized(monster, at, 0.0)
+	_calm_seat = false
+
+
+var _calm_seat: bool = false
 
 
 # Nella mano, o sotto: ci arriva in un attimo e lì resta.

@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR, VISIT }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR, VISIT, WISPS, STAR, CHALLENGE }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig). 3: in più rispetto agli altri (visit_window).
@@ -57,7 +57,8 @@ func walks() -> bool:
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
 ## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
 ## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe, tre stendardi in
-## fila, due lame incrociate, due occhi stretti.
+## fila, due lame incrociate, due occhi stretti, una fiammella con le sue faville, un masso che cade, due
+## corni uno contro l'altro in un cerchio.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -132,6 +133,20 @@ func _parts() -> Array[PackedVector2Array]:
 		Kind.VISIT:
 			for side: float in [-1.0, 1.0]:
 				parts.append(PackedVector2Array([Vector2(side * 0.1, 0.1), Vector2(side * 0.24, -0.12), Vector2(side * 0.58, -0.26), Vector2(side * 0.5, 0.06), Vector2(side * 0.26, 0.2)]))
+		Kind.WISPS:
+			parts.append(PackedVector2Array([Vector2(0.02, -0.56), Vector2(0.2, -0.16), Vector2(0.28, 0.14), Vector2(0.18, 0.38), Vector2(0.0, 0.46), Vector2(-0.18, 0.38), Vector2(-0.28, 0.14), Vector2(-0.14, -0.1)]))
+			for spark: Vector3 in [Vector3(-0.42, 0.34, 0.09), Vector3(0.44, 0.2, 0.07), Vector3(-0.36, -0.22, 0.06)]:
+				parts.append(_disc(Vector2(spark.x, spark.y), Vector2(spark.z, spark.z * 1.5)))
+		Kind.STAR:
+			parts.append(_disc(Vector2(-0.18, 0.2), Vector2(0.28, 0.28)))
+			for tail: Vector3 in [Vector3(-0.02, -0.08, 0.66), Vector3(0.1, 0.1, 0.5), Vector3(-0.2, -0.16, 0.44)]:
+				var end: Vector2 = Vector2(tail.x, tail.y) + Vector2(0.62, -0.62).normalized() * tail.z
+				parts.append(PackedVector2Array([Vector2(tail.x - 0.05, tail.y - 0.05), Vector2(tail.x + 0.05, tail.y + 0.05), end]))
+		Kind.CHALLENGE:
+			for n: int in 10:
+				parts.append(_disc(Vector2.from_angle(TAU * n / 10.0) * 0.5, Vector2(0.065, 0.065)))
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.04, 0.0), Vector2(side * 0.3, -0.2), Vector2(side * 0.22, 0.0), Vector2(side * 0.3, 0.2)]))
 	return parts
 
 

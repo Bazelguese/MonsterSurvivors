@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 17
+act = 0
+display_name = "La sfida"
+color = Color(1, 0.66, 0.4, 1)
+hint = "Entra nel cerchio: combatte uno solo dei tuoi"
+reward = "Tre livelli a chi combatte"
+cost = "Se ne vanno"
+call_seconds = 60.0
+seconds = 45.0
+size = 60
+field = 60
+spread = 9.0
+stage_two = 0.2
+goal = 1

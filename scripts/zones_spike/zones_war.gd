@@ -75,6 +75,8 @@ signal warriors_changed(left: Vector2i)
 signal warriors_beaten(fallen: Vector2i)
 ## Per l'orda: la squadra non fa più male a questa banda, combatte con lei (-1 = nessuna).
 signal band_helped(band: int)
+## La sfida: questa banda fa cerchio e guarda (-1 = il cerchio è rotto).
+signal band_ringed(band: int)
 
 @export var config: ZonesConfig
 
@@ -521,6 +523,8 @@ func on_host_called(event: ZonesEventData, at: Vector2, size: int) -> void:
 	host_line_set.emit(event.line.monster if event.kind == ZonesEventData.Kind.RALLY else null)
 	if _resting:
 		band_rested.emit(_host.band)
+	if event.kind == ZonesEventData.Kind.CHALLENGE:
+		band_ringed.emit(_host.band)
 	if event.kind == ZonesEventData.Kind.THIEVES:
 		band_hurried.emit(_host.band, config.thief_speed.x)
 	elif event.kind == ZonesEventData.Kind.ASSAULT:
@@ -552,6 +556,8 @@ func on_host_left(marches_on: bool) -> void:
 	if _resting and _host != null:
 		band_roused.emit(_host.band)
 	_resting = false
+	if _host != null and _event.kind == ZonesEventData.Kind.CHALLENGE:
+		band_ringed.emit(-1)
 	var march: March = _host
 	_host = null
 	host_set.emit(-1)
@@ -573,6 +579,19 @@ func on_host_left(marches_on: bool) -> void:
 	march.attacks = false
 	band_ordered.emit(march.band, false)
 	column_departed.emit(march.place, march.size)
+
+
+## Da ZonesEvents: la sfida è persa. Il cerchio si rompe e attaccano tutti.
+func on_ring_broken() -> void:
+	var march: March = _host
+	if march == null:
+		return
+	band_ringed.emit(-1)
+	_host = null
+	host_set.emit(-1)
+	march.kind = Kind.AMBUSH
+	march.attacks = true
+	band_ordered.emit(march.band, true)
 
 
 ## Da ZonesEvents: la scorta sta attorno al Colosso.
@@ -1030,6 +1049,11 @@ func _keep_host(march: March, far: float, sim_delta: float) -> void:
 	if _event.kind == ZonesEventData.Kind.ASSAULT:
 		_run_assault(march, sim_delta)
 		return
+	if _event.kind == ZonesEventData.Kind.CHALLENGE and march.field > 0:
+		return
+	if _event.kind == ZonesEventData.Kind.STAR and march.attacks and march.field > 0:
+		# Ne arrivano altri finché non cade: se no la squadra li batte prima lei.
+		_fill_host(mini(march.size, _event.field) - march.field)
 	if _resting and march.field > 0:
 		if _mounted and not _masked and far < config.band_notice + _event.spread * 0.5:
 			band_roused.emit(march.band)
@@ -1138,6 +1162,13 @@ func _fill_host(wanted: int) -> void:
 		elif _event.kind == ZonesEventData.Kind.ASSAULT:
 			var turn: float = _axis + PI * (n % 2) + deg_to_rad(config.assault_wide) * _rng.randf_range(-0.5, 0.5)
 			posts.append(Vector2.from_angle(turn) * (config.assault_from + _rng.randf() * _event.spread))
+		elif _event.kind == ZonesEventData.Kind.STAR:
+			# I rincalzi arrivano da fuori dallo schermo.
+			var from: Vector2 = config.star_more if _host.attacks else config.star_crowd
+			posts.append(Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(from.x, from.y))
+		elif _event.kind == ZonesEventData.Kind.CHALLENGE:
+			# Due file, sfalsate.
+			posts.append(Vector2.from_angle(TAU * (n + _rng.randf_range(-0.25, 0.25)) / amount) * (config.dare_radius + 0.3 + 1.5 * (n % 2)))
 		else:
 			posts.append(Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf_range(0.02, 1.0)) * _event.spread)
 	var element: TypeData = null

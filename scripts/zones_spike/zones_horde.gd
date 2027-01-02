@@ -59,6 +59,14 @@ signal bearer_moved(at: Vector2, tall: float)
 signal loot_passed(times: int)
 signal shields_told(spots: PackedVector2Array, ways: PackedVector2Array)
 signal shield_broken(at: Vector2, way: Vector2)
+## La stella che cade: quanti ce ne sono sotto. La sfida: dov'è lo sfidante e quanta vita gli resta; è
+## sparito perché lontano; è a terra.
+signal star_filled(count: int)
+signal champion_moved(at: Vector2, share: float)
+signal champion_left
+signal champion_fell
+## Per gli attacchi degli élite: questo adesso sta fermo a guardare (o scappa).
+signal elite_quieted(id: int, active: bool)
 ## Per la telecamera: vicino al Colosso si allontana di tante volte.
 signal camera_widened(multiplier: float)
 
@@ -93,6 +101,8 @@ const RARE_SECONDS: float = 20.0
 const RARE_SIZE: float = 2.2
 ## Quanto vicino a casa sparisce il guardiano che torna.
 const HOME_NEAR: float = 5.0
+## Finita la sfida, per quanti secondi lo sfidante corre via prima di sparire.
+const CHAMPION_LEAVES: float = 4.0
 ## La guerra: fino a quanto dal mezzo si è in prima fila, quanti per parte volano a ogni colpo; i due
 ## guardiani si vanno addosso tante volte al secondo (in radianti), da tanto lontano, a questo passo.
 const CLASH_DEEP: float = 3.2
@@ -187,6 +197,17 @@ var _helped: int = -1
 var _resting: int = -1
 var _roused: bool = false
 var _snoring: bool = false
+# La banda che fa cerchio e guarda la sfida (-1 = nessuna); lo sfidante (il numero, -1 = nessuno), dove va,
+# se combatte già, e per quanto ancora scappa (-INF = non scappa).
+var _ring: int = -1
+var _champion: int = -1
+var _champion_goal: Vector2 = Vector2.ZERO
+var _champion_fights: bool = false
+var _champion_flees: float = -INF
+# La stella che cade: dove, quanto larga (0 = non c'è), e quanti ne ha detti sotto.
+var _star_at: Vector2 = Vector2.ZERO
+var _star_radius: float = 0.0
+var _star_count: int = 0
 # Chi ha il cimelio in bocca (-1 = nessuno), dov'era, se ce n'è uno da portare e quante volte è caduto.
 var _bearer: int = -1
 var _bearer_at: Vector2 = Vector2.ZERO
@@ -320,7 +341,7 @@ func on_band_wanted(band: int, center: Vector2, posts: PackedVector2Array, eleme
 			_scare(i)
 		elif _charging and band == _host:
 			_attack_damage[i] *= zones.charge_hurt
-		elif band == _resting:
+		elif band == _resting or band == _ring:
 			_attack_damage[i] = 0.0
 	_spawning = -1
 	_spots = PackedVector2Array()
@@ -379,6 +400,18 @@ func on_band_helped(band: int) -> void:
 ## il primo colpo, o chi arriva in sella.
 func on_band_rested(band: int) -> void:
 	_resting = band
+
+
+## Da ZonesWar: questa banda fa cerchio attorno al suo centro e guarda. Non fa male a nessuno, i mostri non la
+## mirano e non la feriscono (-1 = il cerchio è rotto: tornano nemici come gli altri).
+func on_band_ringed(band: int) -> void:
+	var before: int = _ring
+	_ring = band
+	if band >= 0 or before < 0:
+		return
+	for i: int in _everyone():
+		if _band[i] == before:
+			_calm(i)
 
 
 func on_band_roused(band: int) -> void:
@@ -747,6 +780,9 @@ func _count_kill(i: int) -> void:
 		var track: int = _first_ones[_elite_id[i]].track
 		_first_ones.erase(_elite_id[i])
 		first_fell.emit(track, _elite_id[i], _pos[i])
+	if _champion >= 0 and _elite_id[i] == _champion:
+		_champion = -1
+		champion_fell.emit()
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
@@ -772,6 +808,7 @@ func _update_enemies(sim_delta: float) -> void:
 	_snore()
 	_carry_loot()
 	_tell_shields()
+	_count_under_star()
 	if not _lost.is_empty():
 		var lost: Dictionary[int, int] = _lost
 		_lost = {}
@@ -844,7 +881,7 @@ func _guide_bands(sim_delta: float) -> void:
 			else:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
-		_spared[i] = 1 if _at_war.has(band) or (band >= 0 and band == _resting) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
+		_spared[i] = 1 if _at_war.has(band) or (band >= 0 and (band == _resting or band == _ring)) or (_champion >= 0 and not _champion_fights and _elite_id[i] == _champion) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
 		if band < 0 and _panic_left > -INF:
 			_flee_elite(i)
 		elif band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
@@ -861,6 +898,8 @@ func _guide_bands(sim_delta: float) -> void:
 			_guide_roamer(i, _elite_id[i])
 		elif band < 0 and _walker >= 0 and _elite_id[i] == _walker:
 			_guide_walker(i)
+		elif band < 0 and _champion >= 0 and _elite_id[i] == _champion:
+			_guide_champion(i, sim_delta)
 		elif band < 0 and _first_ones.has(_elite_id[i]):
 			_guide_first(i, _first_ones[_elite_id[i]], sim_delta)
 		if band < 0 or _hp[i] <= 0.0:
@@ -874,6 +913,11 @@ func _guide_bands(sim_delta: float) -> void:
 			_hp[i] = 0.0
 			_dead_pending += 1
 			returned[band] = int(returned.get(band, 0)) + 1
+			continue
+		if band == _ring:
+			_guided[i] = 1
+			_guides[i] = _centers[band] + _post[i]
+			_facing_right[i] = 1 if (_centers[band] - _pos[i]).dot(_facing_side) > 0.0 else 0
 			continue
 		if band == _resting:
 			_guided[i] = 1
@@ -1043,6 +1087,10 @@ func on_flames_burnt(fire: ZonesFire) -> void:
 
 func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
 	if _helped >= 0 and _band[i] == _helped:
+		return false
+	if _ring >= 0 and _band[i] == _ring:
+		return false
+	if _champion >= 0 and _elite_id[i] == _champion and not _champion_fights:
 		return false
 	if _resting >= 0 and _band[i] == _resting:
 		# La prima mossa li prende nel sonno.
@@ -1286,6 +1334,8 @@ func _flee_elite(i: int) -> void:
 	if _walker == _elite_id[i]:
 		_walker = -1
 	_first_ones.erase(_elite_id[i])
+	if _champion == _elite_id[i]:
+		_champion = -1
 
 
 ## La grande carica: i suoi cadono al primo travolgimento e fanno meno male.
@@ -1505,6 +1555,108 @@ func _drop_walker(i: int) -> void:
 	_removed_ids.append(_walker)
 	_removed_positions.append(_pos[i])
 	_walker = -1
+
+
+# --- La sfida e la stella --------------------------------------------------------------------
+
+## Da ZonesChallenge: lo sfidante aspetta in mezzo al cerchio. Attacca più spesso di un élite e fa meno male.
+func on_champion_wanted(kind: EnemyData, at: Vector2, life: float, share: float) -> void:
+	if _champion >= 0:
+		return
+	var one: EnemyData = _captives[kind]
+	one.elite_attack_interval = zones.dare_every
+	one.move_speed = zones.dare_speed
+	one.elite_attack_damage = kind.elite_attack_damage * zones.dare_harm
+	var i: int = _elite_at(one, at, 1.0)
+	if i < 0:
+		champion_left.emit()  # orda piena: si riprova
+		return
+	_champion = _elite_id[i]
+	_champion_goal = at
+	_champion_fights = false
+	_champion_flees = -INF
+	elite_quieted.emit(_champion, true)
+	on_champion_measured(life)
+	_hp[i] *= share
+
+
+func on_champion_measured(life: float) -> void:
+	var i: int = _elite_index(_champion) if _champion >= 0 else -1
+	if i >= 0:
+		_kind_max_hp[_type[i]] = life
+		_hp[i] = life
+
+
+func on_champion_led(goal: Vector2, fights: bool) -> void:
+	_champion_goal = goal
+	if fights != _champion_fights and _champion >= 0:
+		elite_quieted.emit(_champion, not fights)
+	_champion_fights = fights
+
+
+## La sfida è finita e lui è ancora in piedi: corre via.
+func on_champion_dismissed() -> void:
+	var i: int = _elite_index(_champion) if _champion >= 0 else -1
+	if i >= 0 and _hp[i] > 0.0:
+		_scare(i)
+		elite_quieted.emit(_champion, true)
+		_champion_fights = false
+		_champion_flees = CHAMPION_LEAVES
+
+
+# Sta addosso a chi ha sfidato. Lontano dal domatore, o scappato abbastanza, non c'è più.
+func _guide_champion(i: int, sim_delta: float) -> void:
+	if _hp[i] <= 0.0:
+		return
+	_guided[i] = 1
+	_guides[i] = _champion_goal
+	var flees: bool = _champion_flees > -INF
+	if flees:
+		_champion_flees -= sim_delta
+		_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY
+		_elite_holds[_champion] = HEAVY_SECONDS
+	else:
+		champion_moved.emit(_pos[i], _hp[i] / _kind_max_hp[_type[i]])
+	if _pos[i].distance_to(_tamer_pos) < zones.elite_leave and not (flees and _champion_flees <= 0.0):
+		return
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_champion)
+	_removed_positions.append(_pos[i])
+	_champion = -1
+	if not flees:
+		champion_left.emit()
+
+
+## Da ZonesStar: conta chi sta sotto (raggio 0 = basta).
+func on_star_aimed(at: Vector2, radius: float) -> void:
+	_star_at = at
+	_star_radius = radius
+	_star_count = 0
+	star_filled.emit(0)
+
+
+func _count_under_star() -> void:
+	if _star_radius <= 0.0:
+		return
+	var count: int = 0
+	for i: int in _count:
+		if _hp[i] > 0.0 and _pos[i].distance_squared_to(_star_at) < _star_radius * _star_radius:
+			count += 1
+	if count != _star_count:
+		_star_count = count
+		star_filled.emit(count)
+
+
+## Da ZonesStar: è caduta. I nemici comuni muoiono tutti, gli élite perdono questa parte della loro vita.
+func on_star_struck(at: Vector2, radius: float, elite_share: float) -> void:
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _pos[i].distance_squared_to(at) >= radius * radius:
+			continue
+		var life: float = _kind_max_hp[_type[i]] * elite_share if _elite_id[i] >= 0 else _hp[i] * 4.0
+		_apply_damage(i, life, 0, false, 1.0, false)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
 
 
 ## Da ZonesGuard: questo guardiano nasce per dare la caccia; o torna a casa.
