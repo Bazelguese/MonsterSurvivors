@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/bite_off_more_than_you_can_chew3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 1.2
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0)
+velocities = PackedVector3Array(-2.496, 4.771, -5.698, -3.297, 2.279, 6.356, -2.272, 1.643, 0.9049, -2.144, 3.184, 1.452, 3.08, 3.047, 3.368, 0.3767, 1.704, 2.026, 1.504, 4.065, 1.787, -0.08824, 1.125, 4.386, 2.712, 0.2038, 4.219, 0.6752, 5.267, -5.624, 0.05845, 3.502, 5.601, -1.379, 2.682, -0.3075, 1.372, 2.42, 7.077, -4.586, 1.726, 3.787)
+lives = PackedFloat32Array(0.2747, 0.3396, 0.3618, 0.3502, 0.4215, 0.2753, 0.2905, 0.3659, 0.416, 0.451, 0.4696, 0.4804, 0.3073, 0.4185)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5)
+delays = PackedFloat32Array(0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

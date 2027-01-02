@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Relitti"
+description = "La marea porta con sé anche le cose che la squadra lascia a terra: rovi, pozze, trappole."
+duel_text = "una cosa messa in campo con l'alta marea dura un giro in più."
+effect = 145
+radius = 3.0

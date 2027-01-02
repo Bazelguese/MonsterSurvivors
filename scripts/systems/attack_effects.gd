@@ -40,6 +40,8 @@ enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEE
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
+## La punta di luce che esce da un foro della vespa.
+const HOLE_EXIT: VfxSheet = preload("res://data/vfx/through_and_out.tres")
 
 ## Ogni quanto parte una folata di un cono che resta a terra.
 const GUST_SECONDS: float = 0.45
@@ -278,7 +280,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Hot Pursuit si vede a ogni morso, Bare Bones su chi riceve l'osso: li mostra il combattimento (slot -1 =
 	# la prova sul campo, che un combattimento non ce l'ha).
-	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES] and not ghost and slot >= 0:
+	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES, TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM, TechniqueData.Effect.CIRCUIT] and not ghost and slot >= 0:
 		return
 	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
 	# accendono i nemici scelti.
@@ -349,6 +351,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
 	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
+	if technique.throws_castle and not ghost:
+		return  # in volo c'è il castello; dove cade lo mostra il combattimento
 	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
 		for point: Vector2 in technique.strike_points(origin, a, size):
 			if ghost:
@@ -522,6 +526,11 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 		_spike_field(a, size, color, seconds)
 	else:
 		_circle(sheet, a, size, color, seconds)
+
+
+## Da collegare al segnale hole_crossed dell'orda: il colpo di un compagno esce dal foro, dalla parte opposta.
+func on_hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo) -> void:
+	play_sheet(HOLE_EXIT, TechniqueData.Shape.LINE, from, to, width, attack.attack_type.color if attack.attack_type != null else Color.WHITE)
 
 
 ## Da collegare al segnale latched dell'orda.

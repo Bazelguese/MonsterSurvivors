@@ -9,9 +9,9 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const MIXED: Dictionary = {
-	"fire/pass_the_torch": ["agnello", "falena", "furetto_mascherato", "upupa"], "metal/whetstone": ["bruco", "martin", "pipistrello", "tartaruga_cyborg"], "body/stampede": ["agnello", "casuario", "cervo", "elefante", "leone", "talpa_geode"],
-	"nature/taproot": ["cervo", "coniglio", "diavolo", "leone", "lumaca_felce"], "corruption/bloodletting": ["axolotl", "coniglio", "gipeto", "pipistrello", "tasso_occhi"], "lightning/live_wire": ["barracuda", "ghepardo", "istrice", "lemure", "scoiattolo"],
-	"water/flotsam": ["axolotl", "cavalluccio", "elefante", "medusa_ciclope", "rana"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "ghepardo", "grillo", "lemure", "martin", "pipistrello", "scoiattolo"],
+	"fire/pass_the_torch": ["agnello", "falena", "fregata", "furetto_mascherato", "upupa"], "metal/whetstone": ["bruco", "chitone", "martin", "pipistrello", "tartaruga_cyborg", "vespa"], "body/stampede": ["agnello", "casuario", "cervo", "elefante", "leone", "ratto_canguro", "talpa_geode"],
+	"nature/taproot": ["cactus", "cervo", "coniglio", "diavolo", "leone", "lumaca_felce"], "corruption/bloodletting": ["axolotl", "coniglio", "gipeto", "pipistrello", "planaria", "tasso_occhi"], "lightning/live_wire": ["barracuda", "geco", "ghepardo", "istrice", "lemure", "rana_pescatrice", "scoiattolo"],
+	"water/flotsam": ["axolotl", "cavalluccio", "elefante", "medusa_ciclope", "megattera", "ragno", "rana"], "body/hit_and_run": ["calamaro", "colibri_vortice", "fregata", "furetto_mascherato", "geco", "ghepardo", "grillo", "lemure", "martin", "pipistrello", "ratto_canguro", "scoiattolo", "vespa"],
 }
 const MIXED_GROUPS: PackedStringArray = ["dati", "fiaccola", "lama", "mandria", "radice", "salasso", "filo", "onda", "fuga"]
 const MIXED_EXPECTED: int = 69
@@ -96,7 +96,7 @@ func _test_dati() -> void:
 	for name: String in _moves():
 		var move: TechniqueData = _file(name)
 		var options: Array[MoveAlterationData] = UPGRADES.alteration_options_for(move, {})
-		var learners: Array = ROSTER.monsters.filter(func(monster: MonsterData) -> bool: return (monster.level_moves + monster.stage_moves + monster.goal_moves).any(func(entry: MoveEntry) -> bool: return entry.move == move)).map(func(monster: MonsterData) -> String: return monster.resource_path.get_file().get_basename())
+		var learners: Array = ROSTER.monsters.filter(func(monster: MonsterData) -> bool: return (monster.start_moves + monster.level_moves + monster.stage_moves + monster.goal_moves).any(func(entry: MoveEntry) -> bool: return entry.move == move)).map(func(monster: MonsterData) -> String: return monster.resource_path.get_file().get_basename())
 		learners.sort()
 		_check(move.duel != null and move.duel.attack_only == (move.duel.intervention == null) and move.character != null and move.trains >= 0 and move.vfx_sheet != null and options.size() == 1 and learners == _moves()[name], "%s: duello, carattere, statistica, disegno, la sua alterazione e chi la impara" % move.display_name, [move.duel, move.character, move.trains, move.vfx_sheet, options.size(), learners])
 		print("      %s" % TechniqueInfo.describe(move))

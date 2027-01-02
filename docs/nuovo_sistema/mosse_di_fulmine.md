@@ -8,7 +8,7 @@
 
 Una sfera elettrica che scoppia dove punti. Ferisce pochissimo, ma lascia tutti carichi: i prossimi colpi che prendono fanno scattare una scarica.
 
-In italiano: Fulmine globulare. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Fulmine globulare. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -54,7 +54,7 @@ Cosa non fa: non fa scattare niente da sola: serve il colpo di qualcun altro.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -103,6 +103,18 @@ I suoi fulmini sono dritti e appuntiti, come gli aculei: niente di tondo.
 No solo dal disegno
 
 Il Fulmine ce l’ha nelle zanne e in punta alla coda: colpisce, non lancia palle.
+
+#### Rana pescatrice
+
+Sì, livello 5 nuovo
+
+L’esca è già una sfera di luce. Questa la lancia.
+
+#### Geco elettrostatico
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Tiene i palmi vicini, e in mezzo si forma una palla.
 
 ### Effetto
 
@@ -158,7 +170,7 @@ Il miscuglio (prepara), Mille colpi (prepara).
 
 Un anello di scariche attorno al mostro. Poi per un paio di secondi lui resta elettrico, e chi lo tocca prende la scossa. Si usa anche in difesa.
 
-In italiano: Impulso statico. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Impulso statico. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -203,7 +215,7 @@ Cosa non fa: non spinge via i nemici e non li ferma.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -252,6 +264,18 @@ Ha una corazza liscia: la sua elettricità è tutta nella luce.
 No solo dal disegno
 
 Addosso ha il fuoco. Il Fulmine è solo nelle zanne e in punta alla coda.
+
+#### Rana pescatrice
+
+Sì, dall’inizio nuovo
+
+La corrente che manda nel filo, per una volta esce tutto attorno.
+
+#### Geco elettrostatico
+
+Sì, dall’inizio nuovo
+
+Strofina le manine per terra, e poi le apre.
 
 ### Effetto
 
@@ -311,7 +335,7 @@ Mille colpi (incassa), Il muro che morde (incassa).
 
 Un fulmine cade dove punti, e la mossa torna pronta quasi subito. Se fa scattare una scarica, ridà un po’ di Focus.
 
-In italiano: Saetta. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Saetta. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -356,7 +380,7 @@ Cosa non fa: non carica nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -405,6 +429,18 @@ I suoi fulmini escono da sotto terra, non dal cielo.
 No solo dal disegno
 
 Fa luce: non tuona.
+
+#### Rana pescatrice
+
+No nuovo
+
+La sua corrente corre lungo un filo: non cade dall’alto.
+
+#### Geco elettrostatico
+
+No nuovo
+
+La sua elettricità viene dalle mani, non dal cielo.
 
 ### Effetto
 
@@ -463,7 +499,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 Una nuvola di temporale sopra il mostro. Per qualche secondo i fulmini cadono a caso tutto attorno.
 
-In italiano: Cumulonembo. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Cumulonembo. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 6. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -508,7 +544,7 @@ Cosa non fa: non segue i nemici: si muove solo col mostro.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Barracuda
 
@@ -557,6 +593,18 @@ Una lucciola fa luce nelle notti serene.
 No solo dal disegno
 
 È uno scatto, non un temporale: finisce tutto in un attimo.
+
+#### Rana pescatrice
+
+Sì, con 20 nemici presi da una scossa sola nuovo
+
+Quando venti nemici tremano insieme, anche il cielo si carica.
+
+#### Geco elettrostatico
+
+No nuovo
+
+Sta a terra, e ci sta bassissimo: con le nuvole non ha niente a che fare.
 
 ### Effetto
 
@@ -607,7 +655,7 @@ Come può cambiare: I fulmini cadono sui nemici carichi invece che a caso. Oggi 
 
 Un fulmine che salta da un nemico all’altro. Chi ha già uno stato addosso non gli costa un salto: ci passa attraverso e va avanti.
 
-In italiano: Fulmine ramificato. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Fulmine ramificato. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 7. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -652,7 +700,7 @@ Cosa non fa: non toglie gli stati a chi attraversa.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -701,6 +749,18 @@ La sua luce resta chiusa nella lanterna: non corre.
 No solo dal disegno
 
 Da un nemico all’altro ci salta lui.
+
+#### Rana pescatrice
+
+Sì, dallo stadio 2 nuovo
+
+La scossa passa da un’esca all’altra tutto il giorno. Qui passa fra i nemici.
+
+#### Geco elettrostatico
+
+Sì, dallo stadio 3 nuovo
+
+Da grande ha una cresta che scarica da ogni punta.
 
 ### Effetto
 
@@ -756,7 +816,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 Il mostro diventa un lampo e riappare in fondo alla linea. Ferisce tutti quelli in mezzo, molto di più se è la prima mossa.
 
-In italiano: Passo di lampo. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Passo di lampo. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -801,7 +861,7 @@ Cosa non fa: non porta con sé il domatore.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -850,6 +910,18 @@ No come nella scheda
 No solo dal disegno
 
 Zampe corte e una schiena carica di aculei: cammina.
+
+#### Rana pescatrice
+
+No nuovo
+
+È lenta, e aspetta. Sono gli altri che vengono da lei.
+
+#### Geco elettrostatico
+
+No nuovo
+
+È svelto, ma i piedi si attaccano a ogni passo.
 
 ### Effetto
 
@@ -900,7 +972,7 @@ Come può cambiare: Dove riappare scarica un piccolo anello attorno a sé. Oggi 
 
 Per qualche secondo le mosse di tutta la squadra tornano pronte più in fretta. Si usa anche in difesa.
 
-In italiano: Ricarica rapida. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Ricarica rapida. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 7. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -944,7 +1016,7 @@ Cosa non fa: non fa attaccare più in fretta, e non fa più male.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -993,6 +1065,18 @@ La carica che raccoglie se la tiene tutta nel pelo.
 No solo dal disegno
 
 I suoi aculei tengono lontani tutti, anche gli amici.
+
+#### Rana pescatrice
+
+Sì, dall’inizio nuovo
+
+È già collegata ai compagni. Qui gli manda la carica.
+
+#### Geco elettrostatico
+
+Sì, dall’inizio nuovo
+
+Una stretta di mano, e il compagno è carico.
 
 ### Effetto
 
@@ -1047,7 +1131,7 @@ Come può cambiare: Vale per un mostro solo, ma il doppio. Oggi nel gioco è cos
 
 La prossima mossa di un compagno parte due volte, e la seconda è gratis.
 
-In italiano: Sovraccarico. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Sovraccarico. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 7. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -1090,7 +1174,7 @@ Cosa non fa: non raddoppia sé stessa, e non dura oltre una mossa.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -1139,6 +1223,18 @@ La carica che raccoglie se la tiene tutta nel pelo.
 No solo dal disegno
 
 Dà tutto in uno scatto solo, poi deve riprendere fiato.
+
+#### Rana pescatrice
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Con due esche la scossa va e torna: il compagno parte due volte.
+
+#### Geco elettrostatico
+
+Sì, dopo 8 coppie scontrate in un colpo solo nuovo
+
+Otto coppie in un colpo. Dopo una scossa così, tutto va più veloce.
 
 ### Effetto
 

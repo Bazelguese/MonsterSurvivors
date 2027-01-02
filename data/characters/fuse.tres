@@ -8,4 +8,4 @@ id = 7
 when = 4
 display_name = "Miccia"
 when_text = "se non è la prima"
-text = "se fa reagire un nemico, reagiscono tutti i legati"
+text = "se uno reagisce, reagiscono tutti i legati"

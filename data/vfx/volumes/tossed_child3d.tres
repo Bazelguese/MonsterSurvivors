@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/tossed_child3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0)
+velocities = PackedVector3Array(2.421, 4.718, 1.584, 2.247, 0.6222, -3.145, 3.574, 2.613, -1.951, -2.562, 0.05145, 1.855, -0.9933, 2.46, 0.7346, 5.192, 1.396, -0.6833, -0.6944, 3.142, -3.898, -3.188, 4.639, 0.5017)
+lives = PackedFloat32Array(0.3306, 0.369, 0.3772, 0.2968, 0.4056, 0.356, 0.2341, 0.4074)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(5, 5, 5, 5, 5, 5, 5, 5)
+delays = PackedFloat32Array(0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)

@@ -8,7 +8,7 @@
 
 Un vento che continua a soffiare davanti al mostro. Chi prova a venire avanti quasi non si muove, e si fa un po’ male.
 
-In italiano: Vento contrario. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Vento contrario. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 7. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non è un muro: chi ha tanta forza passa, solo molto piano.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -102,6 +102,18 @@ Il suo pelo si carica passando in mezzo ai nemici: se non arrivano, non si caric
 No solo dal disegno
 
 Allo stadio 3 le piume diventano d’acciaio, e le ali restano chiuse: perderebbe la mossa crescendo.
+
+#### Calamaro volante
+
+Sì, dallo stadio 2 nuovo
+
+Sbatte le ali da fermo, e davanti a lui non si passa.
+
+#### Serpente delle correnti
+
+Sì, livello 5 nuovo
+
+Si srotola tutto insieme, e chi gli viene contro fa fatica.
 
 ### Effetto
 
@@ -157,7 +169,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un mulinello che tira dentro i nemici e li fa sbattere fra loro. Più ne prende, più si fanno male.
 
-In italiano: Mulinello. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Mulinello. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 6. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -201,7 +213,7 @@ Cosa non fa: non si sposta da dove lo metti.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -250,6 +262,18 @@ Allo stadio 3 è lungo e sottile: vola dritto, non gira.
 No solo dal disegno
 
 Fatto come una freccia: va dritto anche lui.
+
+#### Calamaro volante
+
+Sì, livello 5 nuovo
+
+I suoi vortici nascono dagli incroci. Questo lo mette dove vuole.
+
+#### Serpente delle correnti
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Danza in tondo col mantello aperto, e l’aria gli va dietro.
 
 ### Effetto
 
@@ -305,7 +329,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Il mostro sfreccia in linea retta e ferisce chi attraversa. Se passa sul domatore, lo porta via con sé. Si usa anche in difesa.
 
-In italiano: Scia di vento. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Scia di vento. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 7. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -351,7 +375,7 @@ Cosa non fa: non spinge i nemici: gli passa in mezzo.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -400,6 +424,18 @@ A correre così perderebbe tutti i semi dalla criniera.
 No solo dal disegno
 
 Sta seduta a meditare: il vento gira attorno a lei, lei no.
+
+#### Calamaro volante
+
+Sì, dall’inizio nuovo
+
+Attraversa il campo tutto il tempo, passando sopra di te. Qui ti porta con sé.
+
+#### Serpente delle correnti
+
+Sì, dall’inizio nuovo
+
+Passa così stretto fra l’uno e l’altro che tira avanti anche chi ha accanto.
 
 ### Effetto
 
@@ -463,7 +499,7 @@ Se la linea passa sul domatore, il mostro lo porta via fino in fondo.
 
 Un vento caldo e soffocante. Ferisce pochissimo, ma chi lo respira resta confuso e se la prende con chi ha vicino.
 
-In italiano: Scirocco. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Scirocco. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 5. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -507,7 +543,7 @@ Cosa non fa: non li ferma: continuano a camminare.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -556,6 +592,18 @@ Piume d’acciaio e pesci di fiume: di caldo non ha niente.
 No solo dal disegno
 
 Ha la pelle bagnata: un vento caldo e secco è l’ultima cosa che farebbe.
+
+#### Calamaro volante
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Con le ali grandi muove tanta aria, e ci mischia un po’ d’inchiostro.
+
+#### Serpente delle correnti
+
+No nuovo
+
+Il suo vento viene dalle nuvole. È fresco.
 
 ### Effetto
 
@@ -611,7 +659,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Una lama d’aria sottile che attraversa tutta la fila. Taglia due volte chi ha già addosso due stati diversi.
 
-In italiano: Lama di vento. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Lama di vento. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -656,7 +704,7 @@ Cosa non fa: non toglie gli stati: li trova e li lascia lì.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -705,6 +753,18 @@ Le sue ali sono nuvole: morbide, non tagliano.
 No solo dal disegno
 
 Il suo vento gira in tondo: non ha niente di dritto né di affilato.
+
+#### Calamaro volante
+
+Sì, dall’inizio nuovo
+
+Passa radente e taglia. Questa è la stessa cosa, senza di lui.
+
+#### Serpente delle correnti
+
+Sì, dall’inizio nuovo
+
+Taglia già quando gira. Questa è la stessa lama, lanciata.
 
 ### Effetto
 
@@ -759,7 +819,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 Una colonna d’aria piomba su un nemico solo e lo schiaccia. Se è confuso fa molto più male, ma la confusione finisce lì.
 
-In italiano: Raffica discendente. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Raffica discendente. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 7. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -804,7 +864,7 @@ Cosa non fa: non ferisce chi sta attorno, e non manda a terra nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -853,6 +913,18 @@ No solo dal disegno
 No solo dal disegno
 
 In picchiata ci va lui, col becco. Per lui c’è Slipstream.
+
+#### Calamaro volante
+
+Sì, dallo stadio 3 nuovo
+
+Le ali a falce spingono tutta l’aria in giù, in un colpo.
+
+#### Serpente delle correnti
+
+Sì, dallo stadio 3 nuovo
+
+Da grande nuota in alto. Quando scende, scende anche l’aria.
 
 ### Effetto
 
@@ -907,7 +979,7 @@ Un colpo solo (incassa).
 
 Per qualche secondo, tanti aghi d’aria, uno dietro l’altro, sullo stesso nemico. Se cade, gli aghi passano al prossimo.
 
-In italiano: Tempesta di aghi. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Tempesta di aghi. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -951,7 +1023,7 @@ Cosa non fa: non trapassa: ogni ago si ferma sul suo bersaglio.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -1000,6 +1072,18 @@ Le sue piume sono grandi e larghe: per lui c’è Feather Dart.
 No solo dal disegno
 
 Morbida e tonda dappertutto.
+
+#### Calamaro volante
+
+No nuovo
+
+Un colpo solo e via. Fermarsi a bersagliarne uno non è da lui.
+
+#### Serpente delle correnti
+
+No nuovo
+
+Ha le squame lisce: di aghi non ne ha.
 
 ### Effetto
 
@@ -1054,7 +1138,7 @@ Mille colpi (incassa).
 
 Una brezza che dà la carica a tutti: per qualche secondo la squadra corre e attacca più in fretta, domatore compreso. Si usa anche in difesa.
 
-In italiano: Secondo fiato. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Secondo fiato. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 7. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -1098,7 +1182,7 @@ Cosa non fa: non fa più male ogni singolo colpo: ne fa fare di più. E non fa t
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -1147,6 +1231,18 @@ No solo dal disegno
 No solo dal disegno
 
 I martin pescatori cacciano da soli.
+
+#### Calamaro volante
+
+Sì, con 4 vortici insieme nuovo
+
+Dentro le sue scie i compagni sono già più svelti. Così lo sono dovunque.
+
+#### Serpente delle correnti
+
+Sì, dopo 100 passaggi della perla nuovo
+
+Ha passato la perla così tante volte che ha imparato a passare anche il fiato.
 
 ### Effetto
 

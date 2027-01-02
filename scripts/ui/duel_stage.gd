@@ -1643,6 +1643,13 @@ func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float 
 		hits_raised.emit(0.0)
 
 
+## Quello che si posa ai piedi del boss e scatterà più avanti: resta dietro a chi lo posa.
+func show_laid(sheet: VfxSheet, color: Color) -> void:
+	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
+	var at: Vector2 = _flat(_alarm.place() + toward * _numbers.laid_ahead)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _boss.side * _numbers.hit_size_share, color, TechniqueData.Vfx.AUTO, sheet)
+
+
 ## Un disegno in piedi in un punto del campo, grande size, un passo verso la camera.
 func show_sheet(sheet: VfxSheet, spot: Vector3, size: float, color: Color) -> void:
 	var at: Vector2 = _flat(spot + Vector3(_basis.z.x, 0.0, _basis.z.z).normalized() * size * 0.4)

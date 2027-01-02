@@ -4,15 +4,15 @@
 
 ## Le passive
 
-Le 24 degli otto mostri sono nel gioco. Anche quelle del “Primo gruppo”. Le altre sono una proposta
+Le 24 dei primi otto mostri sono nel gioco. Quelle degli altri stanno nelle pagine dei gruppi
 
 65 idee divise per meccanica: ognuna cambia una regola, non un numero.
 
 Come le abilità dei Pokémon: un mostro ne ha una sola, sempre accesa. Le comuni (50) le possono avere in tanti. Le peculiari (15) sono di una linea sola e lavorano sulla sua Meccanica, che resta sempre: la lumaca lascia i rovi con qualunque passiva.
 
-Quelle nel gioco: chi ha quale passiva, le tre di ognuno degli otto. Le altre qui sotto aspettano i mostri che verranno.
+Nel gioco ogni mostro ne ha tre possibili, e sono 54 mostri. Quelle dei primi otto sono in chi ha quale passiva. Le altre stanno nelle pagine dei gruppi: primo, secondo, terzo, quarto, quinto, sesto, settimo, ottavo, nono, decimo, undicesimo e dodicesimo.
 
-Questo è il parco da cui scegliere, non la lista finale. Ho ripassato le passive una per una dopo la tua critica e le ho confrontate con quelle di cinque giochi. Leggi un gruppo alla volta e premi Tieni o Via. Alla fine copi le scelte e me le mandi.
+Qui sotto c’è il parco di idee da cui sono partito per i primi otto. Non è la lista finale. Ho ripassato le passive una per una dopo la tua critica e le ho confrontate con quelle di cinque giochi. Leggi un gruppo alla volta e premi Tieni o Via. Alla fine copi le scelte e me le mandi.
 
 65 da leggere
 
@@ -30,7 +30,7 @@ Questo è il parco da cui scegliere, non la lista finale. Ho ripassato le passiv
 | Difesa (5) | Il turno del boss diventa parte dell’attacco. |
 | Domatore e compagni (6) | Come si aiutano fra loro, e come aiutano te. |
 | Focus e All-Out (3) | L’attacco di tutti non è più solo il gran finale. |
-| Peculiari (15) | Due idee per ognuno degli otto mostri. |
+| Peculiari (15) | Due idee per ognuno dei primi otto mostri. |
 
 ### Tutte in fila
 
@@ -362,9 +362,11 @@ In quelle che ho letto, chi cade può fare una cosa sola in quell’istante, com
 
 È nel gioco così, nell’orda e nel duello
 
-Le tre passive di ognuno degli otto mostri.
+Le tre passive dei primi otto mostri, e dove trovare quelle degli altri.
 
 Sono nel gioco dal 27 dicembre, nell’orda e nel duello, al posto delle 48 di prima. I numeri sono segnaposto.
+
+Questi sono i primi otto mostri. Anche gli altri quarantasei ne hanno tre a testa, tutte nel gioco. Le trovi nelle pagine dei gruppi: primo, secondo, terzo, quarto, quinto, sesto, settimo, ottavo, nono, decimo, undicesimo e dodicesimo.
 
 Di ogni mostro ne esce una: di norma una delle prime due. La terza è nascosta, e arriva solo con la creatura rara. Le ho scelte perché diano tre modi diversi di giocare lo stesso mostro, con le mosse che impara davvero.
 
@@ -379,7 +381,7 @@ Di ogni mostro ne esce una: di norma una delle prime due. La terza è nascosta, 
 | Tartaruga | Pesca a strascico | Provocatore | Ne vado ghiotto |
 | Tasso | Mangia tutto | Rimbalzo | Debito di sangue |
 
-9 sono peculiari, 15 comuni. Le comuni le potranno avere anche altri mostri, quando arrivano gli altri 28.
+9 sono peculiari, 15 comuni. Gli altri mostri hanno passive loro, pensate per la loro Meccanica.
 
 ### Furetto
 
@@ -639,7 +641,7 @@ Se il Focus non basta, il resto lo paghi tu in vita.
 
 ### Le altre
 
-Le 41 rimaste fuori non si buttano: sono per i mostri che verranno. Se ne vuoi una qui, dimmi quale e a chi. Il parco intero.
+Le 41 rimaste fuori non si buttano: restano qui come idee. Se ne vuoi una qui, dimmi quale e a chi. Il parco intero.
 
 ---
 
@@ -1666,7 +1668,7 @@ Tutti i gruppi
 
 ## Le 48 di prima
 
-Com’era nel gioco prima. I giudizi sono di Claude
+Com’era nel gioco prima. I giudizi sono miei
 
 Una per una: quali cambiano il gioco e quali no.
 

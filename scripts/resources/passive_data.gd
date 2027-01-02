@@ -123,7 +123,31 @@ extends Resource
 ## al massimo quanti). SOUVENIR: Souvenir (gipeto).
 ## STUMBLE: Inciampo (bruco; seconds di sbilanciato, radius; duello: duel_count fili). DOUBLE_THREAD: A doppio
 ## filo (bruco; radius). CAME_OUT_DIFFERENT: Esce diverso (bruco; seconds, bonus dell'armatura rotta).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON, REMEMBERS, BAKED, TWO_HANDFULS, TOUCHY, INDIGESTIBLE, BURSTING, ASH_IN_EYES, WARM_BLOOD, ALL_ASH, BREACH, NO_ONE_LEFT, ONE_OF_US, DOTING_PARENTS, EGG_IN_NEST, FAKE_RAPTOR, REAL_WATER, AGAINST_BRANCH, LARK_MIRROR, COUNTERFOOT, SKEWERED, LIGHTNING_ROD, SWITCH, BITTER_LIGHT, FALSE_LIGHT, TRIP_UP, HANDOVER, STOLEN_LUNCH, LULLABY, STILL_WATER, LET_IT_PASS, SUBSTITUTE, LAST_AT_TABLE, SOUVENIR, STUMBLE, DOUBLE_THREAD, CAME_OUT_DIFFERENT, TAG_TEAM, BRAWL, SHAKEN_OFF, BLOW_FOR_BLOW, BLUFF, TWO_COLORS, ASSIST, BANK_SHOT, IN_THE_BONES, DRINKS_SKIN, LEFT_BEHIND, POLLEN }
+## UNDER_THE_SKIN: Sottopelle (vespa; duello: duel_count = da quanta profondità). NEEDLE_LEFT: Ago lasciato (vespa).
+## HOLE_LEADS_ON: A catena (vespa; count = al più quanti per mossa).
+## PIECES_REMEMBER: Si ricordano tutto (planaria; duello: duel_count = da quante tacche). WHICH_ONE: Quale sono io?
+## (planaria). PIECE_FOR_YOU: Innesto (planaria; interval = ogni quanto; duello: duel_amount di vita).
+## SLEEPS_ON_WING: Dorme in volo (fregata). OVERFLOWS: Trabocca (fregata). PASS_ALONG: Passamano (fregata).
+## GOOD_AIR: Aria buona (ragno; duello: duel_amount in meno, costa duel_count). CONDUCTOR: Buon conduttore (ragno).
+## HIS_HOUSE: Casa sua (ragno).
+## FLOTSAM_TIDE: Relitti (megattera; radius = quanto viaggiano le cose a ogni giro della marea). STRANDED: Spiaggiati
+## (megattera). NEW_SONG: La canzone nuova (megattera).
+## GOOD_STUFF: Buon materiale (granchio; radius = quanto vicino deve colpire il compagno, bonus = quanta parte
+## dell'attacco base prende chi sbatte sul vetro, multiplier = quanto regge bagnata). SALVAGE: Materiale di recupero
+## (granchio; count = quanti caduti per un piano, radius). PORTRAIT: Il ritratto (granchio; radius = da quanto lontano
+## la vede, seconds; duello: duel_count tacche).
+## DRUMMING: Tamburo (ratto canguro; interval; duello: duel_amount). ON_YOURS_TOO: Anche sulle vostre (ratto canguro;
+## bonus di Velocità d'attacco, seconds; duello: duel_amount di Focus). NEVER_THERE: Mai dove pensi (ratto canguro;
+## duello: costa duel_count tacche).
+## KNOWS_YOU: Sa di te (serpente). ON_THE_FLY: Al volo (serpente; radius e bonus = quanto lontano spinge la folata).
+## DOWNFALL: Pioggia (serpente; seconds).
+## STUCK_TOGETHER: Appiccicoso (geco; seconds, bonus = quanta parte del danno passa all'altro). DROPS_TAIL: Lascia la
+## coda (geco; interval, seconds = quanto dura la coda, radius = da quanto lontano la inseguono). SAME_SIGN: Stesso
+## segno (geco; radius = quanto restano lontani; duello: duel_amount).
+## GOURMET: Buongustaia (stella canestro; multiplier; duello: duel_amount). JUST_A_NIBBLE: Solo un morsetto (stella
+## canestro; bonus, seconds; duello: duel_amount). FOURTH_MOUTH: La quarta bocca (stella canestro; interval, multiplier =
+## quante volte l'attacco base vale il morso, radius = chi scappa, seconds; duello: duel_amount, bonus).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR, SEES_STARS, ENOUGH, ONE_AFTER_ANOTHER, STICKY, TOUGH, ATTRACTION, SPOILED, HOP_ON, BIG_GAME, GRAFT, GOOD_MATE, LIKE_NEW, GUARD_EYE, RAISE_STAKES, OBEDIENT_EYES, GIFT_ANTLERS, RINGLEADER, KICKOFF, RUBS_ALL, EASY_TRIGGER, SECOND_HALF, CARRIES_AROUND, RUDE_AWAKENING, CHAMELEON, REMEMBERS, BAKED, TWO_HANDFULS, TOUCHY, INDIGESTIBLE, BURSTING, ASH_IN_EYES, WARM_BLOOD, ALL_ASH, BREACH, NO_ONE_LEFT, ONE_OF_US, DOTING_PARENTS, EGG_IN_NEST, FAKE_RAPTOR, REAL_WATER, AGAINST_BRANCH, LARK_MIRROR, COUNTERFOOT, SKEWERED, LIGHTNING_ROD, SWITCH, BITTER_LIGHT, FALSE_LIGHT, TRIP_UP, HANDOVER, STOLEN_LUNCH, LULLABY, STILL_WATER, LET_IT_PASS, SUBSTITUTE, LAST_AT_TABLE, SOUVENIR, STUMBLE, DOUBLE_THREAD, CAME_OUT_DIFFERENT, TAG_TEAM, BRAWL, SHAKEN_OFF, BLOW_FOR_BLOW, BLUFF, TWO_COLORS, ASSIST, BANK_SHOT, IN_THE_BONES, DRINKS_SKIN, LEFT_BEHIND, POLLEN, BABYSITTER, TAKES_ROOT, ADOPTED, TAILWIND, INTO_THE_BLACK, IN_FLOCK, POWER_SOCKET, SHORT_CIRCUIT, EARTHED, SANDPAPER, OWN_HOLLOW, FILE_HAND, UNDER_THE_SKIN, NEEDLE_LEFT, HOLE_LEADS_ON, PIECES_REMEMBER, WHICH_ONE, PIECE_FOR_YOU, SLEEPS_ON_WING, OVERFLOWS, PASS_ALONG, GOOD_AIR, CONDUCTOR, HIS_HOUSE, FLOTSAM_TIDE, STRANDED, NEW_SONG, GOOD_STUFF, SALVAGE, PORTRAIT, DRUMMING, ON_YOURS_TOO, NEVER_THERE, KNOWS_YOU, ON_THE_FLY, DOWNFALL, STUCK_TOGETHER, DROPS_TAIL, SAME_SIGN, GOURMET, JUST_A_NIBBLE, FOURTH_MOUTH }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

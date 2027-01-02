@@ -372,7 +372,7 @@ Come ci siamo arrivati: Le statistiche viste da quattro mosse.
 
 ### Quanti punti ha un mostro
 
-Somma tutti i valori di un mostro, e hai il suo totale. Oggi, con nove statistiche, gli otto mostri del gioco stanno fra 26 e 29: quasi pari, ma senza una regola.
+Somma tutti i valori di un mostro, e hai il suo totale. Prima, con nove statistiche, i primi otto mostri stavano fra 26 e 29: quasi pari, ma senza una regola.
 
 | Mostro | Totale | Il più alto | Il più basso |
 | --- | --- | --- | --- |
@@ -385,7 +385,7 @@ Somma tutti i valori di un mostro, e hai il suo totale. Oggi, con nove statistic
 | Tartaruga | 27 | Potenza, Vita, Difesa: 5 | Portata, Velocità di movimento: 1 |
 | Tasso | 28 | Velocità d’attacco: 5 | Portata: 1 |
 
-Deciso: lo stesso totale per tutti e 36, diviso in modo diverso. Chi è altissimo in una cosa è basso in un’altra. Quanti punti, e come divisi: I valori dei mostri.
+Deciso: lo stesso totale per tutti, diviso in modo diverso. Chi è altissimo in una cosa è basso in un’altra. Quanti punti, e come divisi: I valori dei mostri.
 
 ---
 
@@ -556,7 +556,7 @@ Decisa: è la decima. La Potenza dice quanto fa male il colpo; l’Affinità dic
 | Difesa | i colpi fisici fanno meno male | lo stesso | uguale |
 | Difesa magica | i colpi magici fanno meno male | lo stesso | uguale |
 
-I valori dei 36 mostri sono in I valori dei mostri.
+I valori dei 54 mostri sono in I valori dei mostri.
 
 ---
 
@@ -691,7 +691,7 @@ Con un valore medio riposa un giro. In difesa non cambia niente: una mossa che r
 
 ### Cosa ci guadagni
 
-- Serve a tutti: ognuno dei 40 mostri può imparare almeno una mossa pesante.
+- Serve a tutti: ognuno dei 54 mostri può imparare almeno una mossa pesante.
 - Il mostro con tanta Ricarica ti ripete la mossa pesante che ti serve. Quello con poca la usa una volta e deve contare: conviene tenerla per il momento giusto.
 
 ### Il rovescio
@@ -855,7 +855,7 @@ Velocità alta: si sposta all’ultimo: il colpo lo sfiora.
 
 ## I valori dei mostri
 
-Gli otto mostri del gioco li hanno già. Gli altri 28 non ancora
+Tutti i 54 mostri li hanno già nel gioco
 
 Quanti punti ha un mostro, e come sono divisi.
 
@@ -868,7 +868,7 @@ Con cinque gradini tanti mostri sono uguali. Oggi Furetto, Colibrì e Lemure han
 | Scala | Gradini | Quanto cambia un gradino |
 | --- | --- | --- |
 | Da 1 a 5, come oggi | 5 | il 15 o 20% in un colpo solo |
-| Da 1 a 10 | 10 | circa il 10%: meglio, ma con 40 mostri tanti restano uguali |
+| Da 1 a 10 | 10 | circa il 10%: meglio, ma con 54 mostri tanti restano uguali |
 | Da 10 a 100, quella scelta | 91 | l’1% |
 
 ### Cosa vuol dire un punto
@@ -891,16 +891,16 @@ Oggi il numero da 1 a 5 non cambia mai: la crescita è una percentuale a parte. 
 | --- | --- | --- |
 | Potenza | Squalo 85, Tartaruga 85, Barracuda 80 | Rana che medita 30, Medusa 30, Lumaca 30 |
 | Affinità | Elefante d’argilla 85, Cuculo 80, Medusa 80 | Tasso 30, Talpa 30, Squalo 35 |
-| Velocità d’attacco | Ghepardo 100, Scoiattolo volante 90, Tasso 90 | Rana che medita 20, Tartaruga 25, Diavolo spinoso 25 |
-| Ricarica | Rana che medita 90, Lucciola 80, Lemure 75 | Gipeto 30, Martin pescatore 35, Ghepardo 35 |
-| Area | Lumaca 95, Clamidosauro 85, Leone 80 | Formica corazzata 15, Gipeto 20, Ghepardo 20 |
+| Velocità d’attacco | Ghepardo 100, Scoiattolo volante 90, Tasso 90 | Rana che medita 20, Tartaruga 25, Megattera 25 |
+| Ricarica | Rana che medita 90, Lucciola 80, Lemure 75 | Stella canestro 30, Gipeto 30, Vespa 35 |
+| Area | Lumaca 95, Megattera 90, Clamidosauro 85 | Vespa 15, Formica corazzata 15, Gipeto 20 |
 | Portata | Colibrì 95, Falena 95, Barracuda 90 | Tasso 15, Scarabeo 15, Lombrico 15 |
-| Velocità di movimento | Ghepardo 100, Furetto 95, Pipistrello 90 | Tartaruga 10, Elefante d’argilla 15, Cavalluccio 15 |
-| Vita | Tartaruga 95, Cuculo 85, Diavolo spinoso 85 | Lucciola 30, Colibrì 30, Upupa 35 |
-| Difesa | Tartaruga 95, Scorpione 90, Formica corazzata 85 | Colibrì 15, Lucciola 20, Falena 20 |
-| Difesa magica | Diavolo spinoso 65, Coniglio 60, Medusa 60 | Casuario 20, Tasso 25, Squalo 25 |
+| Velocità di movimento | Ghepardo 100, Calamaro volante 95, Furetto 95 | Tartaruga 10, Stella canestro 10, Ragno palombaro 15 |
+| Vita | Planaria 95, Tartaruga 95, Megattera 90 | Vespa 30, Lucciola 30, Fregata 30 |
+| Difesa | Granchio scultore 100, Chitone 95, Tartaruga 95 | Serpente delle correnti 15, Fregata 15, Colibrì 15 |
+| Difesa magica | Planaria 70, Diavolo spinoso 65, Coniglio 60 | Casuario 20, Tasso 25, Squalo 25 |
 
-### Gli otto già nel gioco
+### I primi otto
 
 Ho tenuto il carattere che hanno oggi e l’ho reso più fine. Per ora vado a passi di 5.
 
@@ -1036,198 +1036,6 @@ Piomba addosso e spacca tutto. Il prezzo: attacca piano, e la magia gli fa male.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 85 | 35 | 30 | 45 | 50 | 25 | 70 | 65 | 70 | 25 |
 
-#### Montone
-
-Colpisce forte e regge i colpi. Il prezzo: arriva solo vicino.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 50 | 40 | 50 | 60 | 25 | 50 | 75 | 50 | 30 |
-
-#### Scorpione
-
-Il più duro dopo la tartaruga, e picchia forte. Il prezzo: è lentissimo, e attacca piano.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 75 | 50 | 30 | 45 | 55 | 30 | 20 | 70 | 90 | 35 |
-
-#### Pipistrello
-
-Vola dappertutto e colpisce bene. Il prezzo: prende pochi nemici alla volta.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 60 | 40 | 55 | 45 | 30 | 50 | 90 | 45 | 45 | 40 |
-
-#### Axolotl
-
-Cura, e ha tanta vita. Il prezzo: lento, e i colpi fisici gli fanno male.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 50 | 65 | 45 | 70 | 45 | 35 | 30 | 80 | 30 | 50 |
-
-#### Cavalluccio
-
-Da lontano, spesso, e quello che lascia si sente. Il prezzo: sta fermo, e il colpo in sé è debole.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 35 | 75 | 70 | 50 | 50 | 75 | 15 | 35 | 45 | 50 |
-
-#### Cervo
-
-Tuona su tanti nemici, e si sposta svelto. Il prezzo: i colpi gli fanno male.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 65 | 45 | 50 | 40 | 65 | 55 | 60 | 55 | 30 | 35 |
-
-#### Scoiattolo volante
-
-Attacca di continuo e non sta mai fermo. Il prezzo: un colpo fisico lo stende.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 45 | 40 | 90 | 50 | 30 | 30 | 90 | 40 | 25 | 60 |
-
-#### Clamidosauro
-
-Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
-
-#### Elefante d’argilla
-
-Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 35 | 85 | 30 | 65 | 65 | 60 | 15 | 80 | 40 | 25 |
-
-#### Pesce palla
-
-Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 50 | 60 | 35 | 40 | 65 | 20 | 40 | 75 | 70 | 45 |
-
-#### Upupa
-
-Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 55 | 70 | 50 | 60 | 60 | 45 | 40 | 35 | 25 | 60 |
-
-#### Formica corazzata
-
-Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
-
-#### Cuculo
-
-Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 40 | 80 | 30 | 50 | 60 | 30 | 45 | 85 | 35 | 45 |
-
-#### Martin pescatore
-
-Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 80 | 35 | 40 | 35 | 45 | 85 | 85 | 35 | 30 | 30 |
-
-#### Istrice
-
-Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 65 | 45 | 60 | 40 | 40 | 65 | 25 | 50 | 80 | 30 |
-
-#### Lucciola
-
-Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
-
-#### Ghepardo
-
-Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 35 | 100 | 35 | 20 | 15 | 100 | 50 | 35 | 40 |
-
-#### Rana che medita
-
-Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 30 | 75 | 20 | 90 | 70 | 40 | 20 | 55 | 40 | 60 |
-
-#### Gipeto
-
-Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 80 | 50 | 30 | 30 | 20 | 75 | 65 | 60 | 55 | 35 |
-
-#### Bruco di ferro
-
-Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
-
-#### Grillo lottatore
-
-Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 75 | 40 | 55 | 40 | 50 | 20 | 75 | 60 | 50 | 35 |
-
-#### Canocchia
-
-Il pugno più svelto, e bolle che valgono. Il prezzo: corta e lenta di gambe.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 65 | 70 | 75 | 45 | 40 | 15 | 30 | 55 | 65 | 40 |
-
-#### Casuario
-
-Colpisce lontano e forte. Il prezzo: lascia poco, e teme gli elementi.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 35 | 45 | 45 | 45 | 75 | 60 | 60 | 45 | 20 |
-
-#### Diavolo spinoso
-
-Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
-
 ### I terzi otto
 
 Anche questi partono dai valori delle loro schede.
@@ -1296,135 +1104,7 @@ Il suo collare prende mezzo campo, e corre. Il prezzo: quasi non ha difese.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 50 | 50 | 45 | 55 | 85 | 40 | 80 | 35 | 35 | 25 |
 
-#### Elefante d’argilla
-
-Quello che lascia è il più forte di tutti, e ha tanta vita. Il prezzo: lentissimo, e fa poco male.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 35 | 85 | 30 | 65 | 65 | 60 | 15 | 80 | 40 | 25 |
-
-#### Pesce palla
-
-Tiene i nemici lontani e regge tutto. Il prezzo: lento, e colpisce solo attorno a sé.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 50 | 60 | 35 | 40 | 65 | 20 | 40 | 75 | 70 | 45 |
-
-#### Upupa
-
-Un po’ ferisce e un po’ cura, su zone larghe. Il prezzo: cade presto.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 55 | 70 | 50 | 60 | 60 | 45 | 40 | 35 | 25 | 60 |
-
-#### Formica corazzata
-
-Una preda sola, ma le fa malissimo. Il prezzo: contro tanti nemici insieme non serve.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 55 | 45 | 40 | 15 | 20 | 60 | 60 | 85 | 50 |
-
-#### Cuculo
-
-Li attira tutti e ha la vita per resistere. Il prezzo: da solo non fa quasi danno.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 40 | 80 | 30 | 50 | 60 | 30 | 45 | 85 | 35 | 45 |
-
-#### Martin pescatore
-
-Un tuffo solo, fortissimo, da lontano. Il prezzo: le mosse tornano tardi, e cade presto.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 80 | 35 | 40 | 35 | 45 | 85 | 85 | 35 | 30 | 30 |
-
-#### Istrice
-
-Punge da lontano, e chi lo colpisce si pente. Il prezzo: quasi non si sposta.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 65 | 45 | 60 | 40 | 40 | 65 | 25 | 50 | 80 | 30 |
-
-#### Lucciola
-
-Le sue mosse tornano prestissimo. Il prezzo: la più fragile di tutti.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 45 | 65 | 60 | 80 | 55 | 50 | 45 | 30 | 20 | 50 |
-
-#### Ghepardo
-
-Il più veloce in tutto. Il prezzo: un nemico alla volta, e solo da vicino.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 35 | 100 | 35 | 20 | 15 | 100 | 50 | 35 | 40 |
-
-#### Rana che medita
-
-Le sue mosse tornano prima di tutte, e aiuta la squadra. Il prezzo: attacca pianissimo, ed è lenta.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 30 | 75 | 20 | 90 | 70 | 40 | 20 | 55 | 40 | 60 |
-
-#### Gipeto
-
-Piomba sul nemico grosso, da lontano. Il prezzo: un bersaglio alla volta, e le mosse tornano tardi.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 80 | 50 | 30 | 30 | 20 | 75 | 65 | 60 | 55 | 35 |
-
-#### Bruco di ferro
-
-Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
-
-#### Grillo lottatore
-
-Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 75 | 40 | 55 | 40 | 50 | 20 | 75 | 60 | 50 | 35 |
-
-#### Canocchia
-
-Il pugno più svelto, e bolle che valgono. Il prezzo: corta e lenta di gambe.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 65 | 70 | 75 | 45 | 40 | 15 | 30 | 55 | 65 | 40 |
-
-#### Casuario
-
-Colpisce lontano e forte. Il prezzo: lascia poco, e teme gli elementi.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 70 | 35 | 45 | 45 | 45 | 75 | 60 | 60 | 45 | 20 |
-
-#### Diavolo spinoso
-
-Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco.
-
-| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
-
-### Gli ultimi dodici
+### Gli altri dodici
 
 Non avevano nessun valore: li propongo io, guardando la zona, la meccanica e le due firme.
 
@@ -1524,6 +1204,10 @@ Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 60 | 70 | 65 | 50 | 45 | 35 | 35 | 40 | 65 | 35 |
 
+### I diciotto arrivati dopo
+
+Nemmeno loro avevano un valore. Li ho scelti nello stesso modo, gruppo per gruppo, e sono già nel gioco.
+
 #### Grillo lottatore
 
 Si muove tanto e picchia forte. Il prezzo: un nemico solo, e da vicino.
@@ -1555,6 +1239,118 @@ Regge tutto, colpi e magie. Il prezzo: lento, e da solo ferisce poco.
 | Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 35 | 60 | 25 | 50 | 50 | 25 | 25 | 85 | 80 | 65 |
+
+#### Cactus
+
+Lavora da lontano, e regge. Il prezzo: quasi non si muove, e teme gli elementi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 65 | 35 | 45 | 60 | 70 | 20 | 75 | 55 | 25 |
+
+#### Calamaro volante
+
+Il più svelto dell’aria, taglia file intere. Il prezzo: cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 50 | 60 | 40 | 65 | 40 | 95 | 30 | 20 | 40 |
+
+#### Rana pescatrice
+
+La sua scossa vale tanto, e arriva lontano. Il prezzo: lenta, e da sola prende pochi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 80 | 30 | 55 | 55 | 70 | 25 | 50 | 35 | 45 |
+
+#### Chitone
+
+Lecca svelto, e i colpi gli rimbalzano. Il prezzo: solo da vicino, e le magie lo feriscono.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 55 | 65 | 35 | 35 | 15 | 35 | 70 | 95 | 35 |
+
+#### Vespa
+
+Svelta e precisa, colpisce sempre dove serve. Il prezzo: uno alla volta, e cade presto.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 80 | 40 | 70 | 35 | 15 | 55 | 85 | 30 | 60 | 30 |
+
+#### Planaria
+
+Ha tanta vita, e la sa dividere. Il prezzo: colpisce piano, e ogni pezzo perso è vita sua.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 45 | 60 | 40 | 50 | 45 | 25 | 30 | 95 | 40 | 70 |
+
+#### Fregata
+
+I suoi stati valgono tanto, e vola dappertutto. Il prezzo: è la più fragile di tutti.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 75 | 45 | 50 | 60 | 60 | 75 | 30 | 15 | 25 |
+
+#### Ragno palombaro
+
+Tiene fermi in tanti, da lontano. Il prezzo: lento, e da solo ferisce poco.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 70 | 30 | 45 | 80 | 65 | 15 | 60 | 50 | 35 |
+
+#### Megattera
+
+La sua acqua prende tutti, e regge. Il prezzo: lentissima, e colpisce di rado.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 60 | 25 | 40 | 90 | 45 | 20 | 90 | 35 | 40 |
+
+#### Granchio scultore
+
+Non lo butti giù. Il prezzo: non si muove, e da lontano non arriva.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 45 | 30 | 55 | 50 | 30 | 15 | 70 | 100 | 55 |
+
+#### Ratto canguro
+
+Svelto in tutto, e picchia forte. Il prezzo: ha poca vita, e da solo contro uno rende poco.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 70 | 35 | 80 | 40 | 35 | 25 | 90 | 35 | 45 | 45 |
+
+#### Serpente delle correnti
+
+Le sue mosse tornano presto, e servono agli altri. Il prezzo: colpisce piano, e un colpo vero lo piega.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 40 | 70 | 50 | 75 | 60 | 50 | 60 | 40 | 15 | 40 |
+
+#### Geco elettrostatico
+
+Le sue scariche valgono tanto. Il prezzo: deve arrivare a toccarli.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 75 | 70 | 45 | 35 | 30 | 60 | 50 | 35 | 40 |
+
+#### Stella canestro
+
+Arriva lontano, e morde forte. Il prezzo: sta quasi ferma, e le mosse tornano tardi.
+
+| Potenza | Affinità | Velocità d’attacco | Ricarica | Area | Portata | Velocità di movimento | Vita | Difesa | Difesa magica |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 65 | 65 | 45 | 30 | 55 | 80 | 10 | 65 | 45 | 40 |
 
 ### Il rovescio
 
@@ -1686,39 +1482,39 @@ La regola è una: una mossa allena quello che fa di più.
 
 #### Potenza
 
-I colpi forti: Chomp, Pinpoint, Head-On, Assalto, Powder Keg, Boulder Toss, Downdraft, Skybolt, Coup de Grâce, Grave Burst, Wither, Flèche, Unfurl, Heartpiercer, Clamp Down, Ravage, Tide Cannon, Lion’s Tooth, Pile Driver, Ballast Drop, Talon Drop, Shedding Bolt, Hothead, Rekindle, Crunch Time, Deep Dive, Bolt from the Blue, Bone to Pick, Cutting Edge, Punch-Drunk, No Stone Unturned, Heads or Tails.
+I colpi forti: Chomp, Pinpoint, Head-On, Assalto, Powder Keg, Boulder Toss, Downdraft, Skybolt, Coup de Grâce, Grave Burst, Wither, Flèche, Unfurl, Heartpiercer, Clamp Down, Ravage, Tide Cannon, Lion’s Tooth, Pile Driver, Ballast Drop, Talon Drop, Shedding Bolt, Hothead, Rekindle, Crunch Time, Deep Dive, Bolt from the Blue, Bone to Pick, Cutting Edge, Punch-Drunk, No Stone Unturned, Heads or Tails, Chip off the Old Block, Bigger Fish to Fry, Get the Ball Rolling, Straight to the Point, Take the Plunge, Swallow Whole, Castles in the Air, Bite Off More Than You Can Chew.
 
 #### Affinità
 
-Chi lascia uno stato o lo sfrutta: Rend, Stuzzica, Hot Breath, Fan the Flames, Sea Spray, Ripple, Tremor, Spore Burst, Sirocco, Ball Lightning, Can Opener, Miasma, Contagion, Third Eye, Doomlight, Drifting Garden, Clay Cast, Lights Out, All Wrapped Up, Face the Music, Burst Your Bubble, Thorn in the Side.
+Chi lascia uno stato o lo sfrutta: Rend, Stuzzica, Hot Breath, Fan the Flames, Sea Spray, Ripple, Tremor, Spore Burst, Sirocco, Ball Lightning, Can Opener, Miasma, Contagion, Third Eye, Doomlight, Drifting Garden, Clay Cast, Lights Out, All Wrapped Up, Face the Music, Burst Your Bubble, Thorn in the Side, Hook, Line and Sinker, Scratch the Surface, Cough It Up, Come Full Circle, High Five, Opposites Attract.
 
 #### Velocità d’attacco
 
-I tanti colpi piccoli: Flurry, Crystal Shower, Thorn Volley, Needlestorm, Second Wind, Thunderhead, Wing Frenzy, Stormcatcher, Last Laugh, Buried Bolt, Hair Trigger, Spare Gill, Pins and Needles, Hot Pursuit.
+I tanti colpi piccoli: Flurry, Crystal Shower, Thorn Volley, Needlestorm, Second Wind, Thunderhead, Wing Frenzy, Stormcatcher, Last Laugh, Buried Bolt, Hair Trigger, Spare Gill, Pins and Needles, Hot Pursuit, Bite the Dust.
 
 #### Ricarica
 
-Le mosse leggere e svelte, o che ricaricano: Whiplash, Flare, Wind Shear, Quick Charge, Overclock, Velvet Rub, Hall of Mirrors, Deep Breath.
+Le mosse leggere e svelte, o che ricaricano: Whiplash, Flare, Wind Shear, Quick Charge, Overclock, Velvet Rub, Hall of Mirrors, Deep Breath, Pearls Before Swine.
 
 #### Area
 
-Le zone larghe: Tail Sweep, Buca, Lava Flow, Wildfire, Downpour, Upheaval, Bramble Patch, Puffball, Dust Devil, Static Pulse, Caltrops, Blight, Maelstrom, Frond Fan, Blow a Fuse, Fire Lily, Khamsin, Glass Quake, Lodestone, Corona Dash, Memory Lane, Burnout, Eye of the Storm.
+Le zone larghe: Tail Sweep, Buca, Lava Flow, Wildfire, Downpour, Upheaval, Bramble Patch, Puffball, Dust Devil, Static Pulse, Caltrops, Blight, Maelstrom, Frond Fan, Blow a Fuse, Fire Lily, Khamsin, Glass Quake, Lodestone, Corona Dash, Memory Lane, Burnout, Eye of the Storm, Family Ties, Perfect Storm, In over Your Head, Turn the Tide.
 
 #### Portata
 
-I colpi da lontano e le file lunghe: Feather Dart, Eye Beam, Flame Lance, Water Jet, Forked Lightning, Railshot, Fault Line, Coil Shot, Snout Shot, Break New Ground.
+I colpi da lontano e le file lunghe: Feather Dart, Eye Beam, Flame Lance, Water Jet, Forked Lightning, Railshot, Fault Line, Coil Shot, Snout Shot, Break New Ground, Lead by the Nose.
 
 #### Velocità di movimento
 
-Gli scatti, i salti e le spinte: Wing Buffet, Battering Ram, Grapple, Hoist, Spallata, Blaze Trail, Rogue Wave, Ground Pound, Slipstream, Flash Step, Bayonet Charge, Undermine, Heatseeker, Full Throttle, Updraft Glide, Hot Air, Empty Nest, Ringside.
+Gli scatti, i salti e le spinte: Wing Buffet, Battering Ram, Grapple, Hoist, Spallata, Blaze Trail, Rogue Wave, Ground Pound, Slipstream, Flash Step, Bayonet Charge, Undermine, Heatseeker, Full Throttle, Updraft Glide, Hot Air, Empty Nest, Ringside, Fly-by-Night, Daylight Robbery, By Leaps and Bounds.
 
 #### Vita
 
-Le cure, le creature e le prese: Feast, Latch On, Tangle, Lecca ferite, Hot Spring, Ebb Tide, Honeypot, Sproutlings, Shadow Brood, Make a Wish, Gill Tide, Full Bloom.
+Le cure, le creature e le prese: Feast, Latch On, Tangle, Lecca ferite, Hot Spring, Ebb Tide, Honeypot, Sproutlings, Shadow Brood, Make a Wish, Gill Tide, Full Bloom, Joined at the Hip, Off with Her Head.
 
 #### Difesa
 
-I muri, gli scudi e le trappole: Backlash, Bodyguard, Riparo, Bubble Guard, Sinkhole, Rampart, Flytrap, Tripwire, Ironclad, Hedgehog, Riposte, Bear Trap, Gatekeeper, Hardheaded, Puff Up, Bare Bones.
+I muri, gli scudi e le trappole: Backlash, Bodyguard, Riparo, Bubble Guard, Sinkhole, Rampart, Flytrap, Tripwire, Ironclad, Hedgehog, Riposte, Bear Trap, Gatekeeper, Hardheaded, Puff Up, Bare Bones, A Line in the Sand, With Open Arms.
 
 #### Difesa magica
 
@@ -1770,6 +1566,20 @@ Con due mosse sulla stessa statistica la cresci al massimo. Dove non ha nessuna 
 | Canocchia | Potenza, Affinità, Area, Velocità di movimento, Difesa, Difesa magica | Ricarica |
 | Casuario | Potenza, Affinità, Area, Velocità di movimento, Difesa | Ricarica |
 | Diavolo spinoso | Potenza, Affinità, Area, Vita, Difesa | Portata |
+| Cactus | Potenza, Affinità, Area, Vita, Difesa | Portata |
+| Calamaro volante | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa magica | Portata |
+| Rana pescatrice | Potenza, Affinità, Ricarica, Area, Vita | tutte coperte |
+| Chitone | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa | Velocità d’attacco, Ricarica, Portata |
+| Vespa | Potenza, Affinità, Area, Portata, Velocità di movimento, Difesa | Velocità d’attacco, Ricarica |
+| Planaria | Potenza, Affinità, Area, Vita, Difesa magica | Velocità d’attacco, Ricarica |
+| Fregata | Potenza, Affinità, Ricarica, Velocità di movimento, Difesa magica | Velocità d’attacco |
+| Ragno palombaro | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa | Velocità d’attacco, Ricarica |
+| Megattera | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Velocità d’attacco, Ricarica, Portata |
+| Granchio scultore | Potenza, Affinità, Velocità d’attacco, Area, Velocità di movimento, Difesa | Ricarica, Portata |
+| Ratto canguro | Affinità, Velocità d’attacco, Area, Velocità di movimento | Portata |
+| Serpente delle correnti | Potenza, Affinità, Ricarica, Area, Velocità di movimento, Vita, Difesa magica | Portata |
+| Geco elettrostatico | Potenza, Affinità, Ricarica, Area | tutte coperte |
+| Stella canestro | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Velocità d’attacco, Portata |
 
 ### Il rovescio
 
@@ -1796,15 +1606,15 @@ L’ho scelta guardando la Meccanica di ognuno: è la cosa che lo rende lui.
 
 | Indole | Mostri, e perché |
 | --- | --- |
-| Potenza | Talpa: scava per caricare un colpo solo Squalo: accumula pressione e la scarica Montone: più si arrabbia, più picchia Formica corazzata: le mandibole sulla preda Martin pescatore: tutto in un tuffo |
-| Affinità | Medusa: blocca e cura Falena: il presagio che si avvera Elefante d’argilla: ridà quello che gli altri lasciano Bruco di ferro: la seta che chiude |
-| Velocità d’attacco | Tasso: la fame che non si ferma Scoiattolo volante: si strofina e scarica di continuo Ghepardo: la corsa finché ha fiato Canocchia: un pugno dietro l’altro |
-| Ricarica | Lemure: l’energia che torna Lombrico: si ricarica coi passi del domatore Lucciola: la luce che si riaccende |
-| Area | Lumaca: i rovi che coprono il campo Scarabeo: più è caldo, più il colpo è grande Leone: i semi che si spargono Cervo: le corna che si allargano |
-| Portata | Colibrì: il cecchino Barracuda: il cannone sul bordo Cavalluccio: guarda lontano da due parti Casuario: i sassi calciati lontano |
+| Potenza | Talpa: scava per caricare un colpo solo Squalo: accumula pressione e la scarica Montone: più si arrabbia, più picchia Formica corazzata: le mandibole sulla preda Martin pescatore: tutto in un tuffo Vespa: l’ago che si allunga Stella canestro: i denti |
+| Affinità | Medusa: blocca e cura Falena: il presagio che si avvera Elefante d’argilla: ridà quello che gli altri lasciano Bruco di ferro: la seta che chiude Rana pescatrice: la corrente nel filo Geco elettrostatico: la carica nei palmi |
+| Velocità d’attacco | Tasso: la fame che non si ferma Scoiattolo volante: si strofina e scarica di continuo Ghepardo: la corsa finché ha fiato Canocchia: un pugno dietro l’altro Chitone: la lingua che non sta ferma Ratto canguro: le cosce che si caricano |
+| Ricarica | Lemure: l’energia che torna Lombrico: si ricarica coi passi del domatore Lucciola: la luce che si riaccende Cactus: i figli che ricrescono Serpente delle correnti: la perla che torna prima |
+| Area | Lumaca: i rovi che coprono il campo Scarabeo: più è caldo, più il colpo è grande Leone: i semi che si spargono Cervo: le corna che si allargano Calamaro volante: le scie che si allargano Ragno palombaro: la campana che si allarga Megattera: la marea che arriva più lontano |
+| Portata | Colibrì: il cecchino Barracuda: il cannone sul bordo Cavalluccio: guarda lontano da due parti Casuario: i sassi calciati lontano Fregata: la gola che porta più lontano |
 | Velocità di movimento | Furetto: non sta mai fermo Pipistrello: afferra e porta via Clamidosauro: corre lungo il bordo Grillo lottatore: va addosso al rivale |
-| Vita | Tartaruga: fa da esca, e deve reggere Axolotl: ricresce Upupa: la cenere che diventa fiore Cuculo: li tiene tutti attorno a sé |
-| Difesa | Scorpione: i pezzi di metallo addosso Pesce palla: si gonfia per difendersi Istrice: chi lo tocca si punge Gipeto: l’armatura di ossa |
+| Vita | Tartaruga: fa da esca, e deve reggere Axolotl: ricresce Upupa: la cenere che diventa fiore Cuculo: li tiene tutti attorno a sé Planaria: i pezzi che ricrescono |
+| Difesa | Scorpione: i pezzi di metallo addosso Pesce palla: si gonfia per difendersi Istrice: chi lo tocca si punge Gipeto: l’armatura di ossa Granchio scultore: il guscio a strati |
 | Difesa magica | Sfinge: l’enigma Coniglio: la maschera che spaventa Rana che medita: la calma Diavolo spinoso: la testa finta che regge tutto |
 
 ### Seguirla, o andarle contro
@@ -1818,7 +1628,7 @@ Lo squalo che segue la sua arriva a 285 in Potenza al livello 14. Oggi il mostro
 
 ### Il rovescio
 
-- Chi ha l’indole in Potenza è comodo da crescere: qualunque cosa fai, picchia. Per questo sono solo cinque, e tutti e cinque attaccano piano: hanno 45 o meno in Velocità d’attacco.
+- Chi ha l’indole in Potenza è comodo da crescere: qualunque cosa fai, picchia. Per questo sono solo sette, e sei di loro attaccano piano: hanno 45 o meno in Velocità d’attacco. Fa eccezione la vespa, che cade presto.
 
 ---
 

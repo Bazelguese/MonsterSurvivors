@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/cough_it_up.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/cough_it_up.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 3
+trains = 9
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Cough It Up"
+type = ExtResource("2")
+move_kind = 1
+shape = 2
+attack_range = 7.0
+angle_degrees = 75.0
+damage = 14.0
+cooldown = 14.0
+spits_states = true
+gauge_spend = -1
+gauge_per_unit = true
+gauge_damage_bonus = 0.3
+gauge_text = "svuota la gola"
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

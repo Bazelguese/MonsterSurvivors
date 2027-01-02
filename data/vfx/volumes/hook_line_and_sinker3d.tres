@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/hook_line_and_sinker3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.8
+light_strength = 0.7
+light_reach = 1.6
+light_delay = 0.12
+light_seconds = 0.4
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0)
+velocities = PackedVector3Array(-4.207, 6.158, -2.265, -4.166, 2.531, -1.069, 3.231, 0.1673, -2.319, -1.477, 2.537, -3.203, -4.019, 3.219, 4.041, -0.7972, 4.321, -3.818, 3.507, 3.186, -5.288, 3.043, 2.545, -6.468, 4.703, 0.5454, 1.082, 1.76, 1.471, 4.947, -1.281, 3.759, -1.553, -4.228, 0.6533, -5.469, -3.019, 6.29, -1.447, 3.105, 6.019, -0.4238)
+lives = PackedFloat32Array(0.2057, 0.2397, 0.204, 0.2157, 0.1978, 0.1997, 0.3322, 0.1938, 0.2538, 0.3188, 0.1899, 0.1605, 0.1721, 0.1602)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

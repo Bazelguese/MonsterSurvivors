@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Innesto"
+description = "Se un compagno va a terra, un pezzo lo rialza con la sua vita. Lei non la riprende. Una al minuto."
+duel_text = "il primo compagno che cade si rialza a fine turno con un quarto della vita. Lei perde altrettanto."
+effect = 138
+interval = 60.0
+duel_amount = 0.25

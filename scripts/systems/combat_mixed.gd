@@ -9,6 +9,8 @@ const Shape := TechniqueData.Shape
 ## L'onda porta le cose a tante unità al secondo, e al più per tanti secondi.
 const CARRY_SPEED: float = 16.0
 const CARRY_LEAST: float = 0.2
+## Relitti: quanto in fretta le porta la marea che gira.
+const WASH_SPEED: float = 4.0
 ## In fondo all'onda: lo spazio fra una cosa e l'altra, e quante volte la larghezza
 ## dell'onda può essere larga la fila.
 const CARRY_GAP: float = 0.2
@@ -315,6 +317,27 @@ func carry(a: Vector2, b: Vector2, width: float, home: bool) -> void:
 		drift.seconds = maxf(drift.way.length() / CARRY_SPEED, CARRY_LEAST)
 		drift.left = drift.seconds
 		_drifts.append(drift)
+
+
+## Relitti: la marea che gira porta le cose entro radius da at, di distance: verso fuori, o verso di lei senza passarla.
+func wash(at: Vector2, radius: float, distance: float, outward: bool) -> void:
+	for item: Array in _touched(at, at, radius, Vector2.RIGHT):
+		var from: Vector2 = item[1]
+		var way: Vector2 = from - at if from.distance_squared_to(at) > 0.01 else Vector2.RIGHT * 0.1
+		var spot: Vector2 = _combat._free_spot(from + way.normalized() * distance if outward else from.move_toward(at, distance))
+		var drift: Drift = item[0]
+		drift.way = spot - from
+		drift.seconds = maxf(drift.way.length() / WASH_SPEED, CARRY_LEAST)
+		drift.left = drift.seconds
+		_drifts.append(drift)
+
+
+## Cura il domatore e tutti i mostri in campo, senza rialzarli.
+func heal_all(source: int, share: float) -> void:
+	mend(source, TechniqueData.ALLY_TAMER, share)
+	for m: int in _combat._monster_positions.size():
+		if _combat._monster_positions[m].is_finite():
+			mend(source, m, share)
 
 
 # Le cose toccate: [viaggio, centro, quanto è larga di lato].

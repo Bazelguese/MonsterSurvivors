@@ -54,6 +54,8 @@ def clips(tube, bones, puffs, curl, rope, slim):
                ear=wave(5.0, 0.2, 1, how.pop("ears", 0.0)), crest1=wave(2.0, 0.1, 1, how.pop("crest", 0.0)), crest2=wave(4.0, 0.2, 1, how.pop("fold", 0.0)), far1=wave(6.0, 0.0, 1, how.pop("whisk", 0.0)), far2=wave(8.0, 0.15, 1), far3=wave(10.0, 0.3, 1),
                near1=wave(5.0, 0.1, 1, how.pop("near", 0.0)), near2=wave(7.0, 0.25, 1), near3=wave(10.0, 0.4, 1), **hair(up, 0.0, 1), **how)
     flow("cammina", 1.4, stroll, 130.0, 16.0, 10.0, 1.3, 30.0, head=wave(3.0, 0.3, 1, 2.0))
+    # Da élite: il collo resta alto e fermo, e sotto tutto il corpo serpeggia largo.
+    flow("incede", 1.15, stroll, 190.0, 20.0, 15.0, 1.3, 44.0, head=wave(4.0, 0.3, 1, 4.0), whisk=-16.0, near=10.0, crest=8.0, fold=8.0)
     flow("corre", 0.8, swim, 230.0, 22.0, 16.0, 1.5, 62.0, head=wave(4.0, 0.3, 1, 0.0), whisk=-40.0, near=26.0, crest=-8.0, fold=-10.0)
     flow("galoppa", 0.56, dash, 330.0, 40.0, 15.0, 1.7, 84.0, head=wave(4.0, 0.3, 1, -4.0), whisk=-74.0, near=44.0, crest=-16.0, fold=-20.0, ears=-10.0, lid=0.2, lidf=0.2, puff=0.9)
 
@@ -157,6 +159,8 @@ def clips(tube, bones, puffs, curl, rope, slim):
 
     k.clip("sussulta", 0.6, [(0, R), (0.09, R.bent((0, 6, -20), (5, 14, 12)).longer(0, 13, 0.10).moved(-8, 6)), (0.26, fold.moved(8, 0)), (0.6, R)], lag=0.05, ground=False, lift="0:0 .09:16 .28:6 .6:0", follow=0.0, trail=0.05, head=".08:-16 .26:4 .5:0", jaw=".08:26 .3:4 .45:0", lid=".12:0 .22:0 .28:1 .34:0", lidf=".12:0 .22:0 .28:1 .34:0",
            ear=".08:30 .3:10 .52:0", crest1=".08:10 .3:4 .5:0", crest2=".08:20 .3:8 .52:0", puff=".05:1 .1:1.42 .24:1.2 .5:1", **beard("0:0 .08:-40 .26:-14 .44:8 .6:0"), **mane("0:0 .08:46 .26:18 .46:-6 .6:0"))
+    for title in ("teme", "pronto"):          # si avvolge e si srotola tutto: ci arriva piano, criniera e baffi compresi
+        k.made[title]["slow"] = (0.75, [row[0] for row in bones])
     return k.made
 
 

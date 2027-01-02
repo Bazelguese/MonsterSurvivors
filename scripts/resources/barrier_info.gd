@@ -26,6 +26,8 @@ var thorns: AttackInfo
 var bumps: AttackInfo
 ## È un mostro in persona: non si disegna e non si rompe.
 var in_person: bool = false
+## È il castello del granchio: non lo rompono i colpi, e lo disegna qualcun altro.
+var castle: bool = false
 ## Il colore dell'elemento (per il disegno).
 var color: Color = Color.WHITE
 ## Chi l'ha alzata (lo slot del mostro).

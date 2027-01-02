@@ -7701,6 +7701,49 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
 - Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
 
+## 2026-12-30 — Il nono gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cactus (Pungotto, Baliospino, Spinarca), calamaro volante (Ventosino, Planamaro, Falcalamaro), rana pescatrice (Boccaluce, Doppiesca, Tagliolampo) e chitone (Grattino, Raspalingua, Rullospina). **I mostri sono 44, le mosse 193.** Pagina nella wiki, "Il nono gruppo".
+- Pezzi nuovi: i figli che si attaccano e tornano a casa trascinando i nemici, le scie di vento che incrociandosi fanno vortici, i fili elettrici fra i mostri della squadra, le scaglie grattate via che lasciano nudi. Ognuno col suo segno a schermo (`KinView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: Battering Ram al chitone al posto di Stampede (non ha zampe); nel duello figli, scie e scaglie restano sul boss anche se il mostro esce; Messa a terra vale solo per il primo attacco del turno, se va su un mostro solo; Hook, Line and Sinker fa una scossa a testa.
+- Equilibrio misurato, in `docs/DESIGN.md`: vincono quanto gli altri, in circa due giri più dell'ottavo gruppo.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2026-12-30 — Il decimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Vespa (Ronzago, Stoccalama, Lancialata), planaria (Lobina, Duepareri, Occhidra), fregata (Gonfiobecco, Corsarala, Goladifuoco) e ragno palombaro (Tuffolino, Pescafondo, Velabisso). **I mostri sono 48, le mosse 201.** Pagina nella wiki, "Il decimo gruppo". Il ragno piccolo doveva chiamarsi Bollicino, ma quel nome ce l'ha già il pesce palla.
+- Pezzi nuovi: il foro da cui esce il colpo di un compagno, i pezzi della planaria che si dividono la vita, gli stati rubati e tenuti in gola, la campana d'acqua piena di nemici. Ognuno col suo segno a schermo (`BellView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- **Un difetto vecchio corretto:** l'attacco base di istrice, canocchia e diavolo spinoso diventava molto più forte con la riserva piena (la canocchia fino a 41 volte). Ora no: quei tre picchiano meno di prima.
+- Scelte di Claude: nel duello il foro si chiude se la vespa esce, salvo Ago lasciato; Innesto vale una volta per duello; la planaria non paga mai l'ultimo punto di vita.
+- Da guardare: la campana di In over Your Head copre molto campo; nel mezzo di Cough It Up il fuoco copre per un attimo chi viene colpito.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — L'undicesimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Megattera (Ricciolona, Ondanza, Maremadre), granchio scultore (Sassotto, Carapietra, Falcimonte), ratto canguro (Scattino, Mollacoscia, Saltaduna) e serpente delle correnti (Perlino, Mantobra, Ciclodrago). **I mostri sono 52, le mosse 209.** Pagina nella wiki, "L'undicesimo gruppo".
+- Pezzi nuovi: la marea che sale e scende da sola, il castello di sabbia che fa da muro, i rimbalzi di testa in testa, la perla che passa a chi usa una mossa.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: la perla caduta la riprende il domatore; nel duello marea e castello non toccano l'attacco speciale; un salto del ratto dura mezzo secondo scarso; non va a cercare teste oltre 18 passi dal domatore.
+- Equilibrio misurato, in `docs/DESIGN.md`.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Il dodicesimo gruppo, l'ultimo: geco e stella canestro (da giudicare giocando)
+
+- Geco elettrostatico (Manina, Palmotuono, Crestavolt) e stella canestro (Sorrisella, Trericcioli, Boccanestro). **I mostri sono 54, tutti quelli disegnati; le mosse 213.** Pagina nella wiki, "Il dodicesimo gruppo".
+- Pezzi nuovi: i nemici segnati più e meno che si scontrano fra loro, le bocche che mangiano, lasciano regali e per fame mordono la squadra.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva fino alla squadra col geco e la stella.
+- Scelte di Claude: nel duello i regali vanno sempre in ordine, vita, Focus, scudo; il colpo preso dalla coda non conta come ferita; il morso della quarta bocca indebolisce solo l'attacco speciale.
+- Equilibrio misurato, in `docs/DESIGN.md`. Opposites Attract nel duello rende meno della firma della stella: da guardare.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Nono e decimo gruppo: giro completo delle prove
+
+- Fatte le 605 prove. Corretti: quanti nemici dice la mira per le mosse del nono gruppo che ne prendono uno dopo l'altro; un viaggio troppo svelto della telecamera del duello; nomi e frasi troppo lunghi in raffica e bivacco; gli scatti lunghissimi nella mossa provata sul campo.
+- **Raffica:** la mossa dopo aspetta finché inseguimento (ghepardo) e rotolata (chitone) stanno ancora colpendo. Prima la telecamera se ne andava. Il difetto dell'inseguimento c'era già.
+- Sbagliate già da prima, da sistemare a parte: il secondo colpo di Skybolt resta inquadrato troppo poco, due controlli del duello col Padrone, `test_zones_checks --only=rise`.
+
 ## 2026-12-29 — Il Cercatore: tre bozze del corpo
 
 - Davide: "Sì unisci e poi direi di passare al prossimo boss che dici?" (la PR 192 del Coro è unita) e "Ok sì e migliora il modello" alla proposta di Claude: Il Cercatore, tre bozze ferme prima del modello, pensandolo al posto dello Squalo.
@@ -7739,6 +7782,7 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: il collo, passando da una posa all'altra, poteva piegarsi a spigolo o finire girato di un giro intero; rialzandosi le gambe attraversavano il petto; il cappotto passava dentro le cosce.
 - Resta: gli fps, e da dove si guardano i colpi nel duello (R3).
 - Aperto: il giudizio di Davide sui movimenti. R3 (il duello di prova) non parte prima.
+
 
 ## 2027-01-01 — "Con chi parti?": scelto lo schedario, bozza filmata
 Davide ha scelto il bozzetto **A**. Rifatto sui 40 mostri di adesso (erano 20): una fila per elemento; Tab accende chi ha più di una statistica invece di rimescolare la fila; la mossa guardata dice cosa fa; la classe ("Come combatti?") è in fondo alla stessa via, nella sartoria, così da lì si apre il guardaroba senza stacchi. Progetto in `docs/superpowers/specs/2027-01-01-con-chi-parti-schedario-design.md`, foto `A2_*` e sorgenti in `docs/bozze/interfaccia/26_scelta_tecnica/`.
@@ -7788,6 +7832,13 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
 
+## 2027-01-02 — Undicesimo e dodicesimo gruppo uniti allo schedario di "Con chi parti?"
+
+- Unita la PR 257 (nono e decimo gruppo). Gli ultimi sei mostri sono stati riprovati con la prima schermata nuova: coi 54 mostri le file si stringono da sole e niente si copre.
+- Corretto: la coda di Scattino e il filo di Boccaluce uscivano dal riquadro dell'immagine quando esultano (`ROOM` di `BonesView`).
+- Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
+- Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.
+
 ## 2027-01-02 — Il Cercatore, R3: nel duello di prova (da giudicare)
 
 - Davide: "Colpi ok, fai R3". Il Cercatore si affronta nel duello di prova: dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore.
@@ -7796,3 +7847,4 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Scelte mie: "Dentro" e "Sei tu?" per ora si vedono come Tastoni; attacchi e regola hanno i numeri dello Squalo. Dettagli nella spec, "R3, com'è venuto".
 - Resta: in tre momenti corti ("Cambia", "Tutti insieme" e uno scoppio in ritardo, con 4 mostri) qualcuno passa per un terzo di secondo davanti agli occhi nella pancia, che sono bassi.
 - Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R4, col suo sì: chi è preso finisce davvero nella pancia, la regola si vede addosso a lui, equilibrio.
+

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_lay.tres" id="lay"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_snap.tres" id="trigger"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 2
+damage = 10.0
+staggers = 1
+note = "al suo primo attacco {sting} danni e +1 Squilibrio"
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.45
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "La traccia all'ultimo momento: il colpo si ferma a metà strada, −45%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+opening = ExtResource("opening")
+act = 5
+text = "Una riga nella sabbia: al primo attacco del turno dopo il boss la passa, si ferisce e perde una tacca di Squilibrio."
+note = ""
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+lay_sheet = ExtResource("lay")
+trigger_sheet = ExtResource("trigger")

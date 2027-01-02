@@ -211,6 +211,12 @@ func _view_checks() -> void:
 			var cast: CardCast = _scene.shown_cast()
 			var named: String = "\"%s\"" % hand[k].log_name()
 			_check("%s: la telecamera ci va senza stacchi" % named, fastest < FASTEST and turning < FASTEST_TURN, "%.0f al secondo, %.0f gradi" % [fastest, turning])
+			# Se il giro era lungo sta ancora finendo di fermarsi.
+			for n: int in 40:
+				await get_tree().process_frame
+				if _camera.global_position.distance_to(before.origin) < 0.002:
+					break
+				before = _camera.global_transform
 			_check("%s: si guarda chi la riceve" % named, _is_right(hand[k], cast), "%d %s" % [cast.kind, cast.who])
 			_look_over(named, cast)
 		await _take()

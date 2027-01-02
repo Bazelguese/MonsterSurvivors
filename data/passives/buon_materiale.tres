@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Buon materiale"
+description = "Vicino al castello, l'Acqua lo fa reggere il doppio, il Fuoco lo fa di vetro."
+duel_text = "segno d'Acqua: un piano in più a fine giro. Se brucia, buttar giù un piano lo ferisce."
+effect = 148
+radius = 4.0
+bonus = 0.6
+multiplier = 2.0
+duel_amount = 6.0

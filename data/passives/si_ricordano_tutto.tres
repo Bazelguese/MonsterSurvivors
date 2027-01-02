@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Si ricordano tutto"
+description = "Scudi e potenziamenti dati a lei valgono anche per i suoi pezzi."
+duel_text = "con almeno 2 tacche, uno scudo o un potenziamento su di lei dura un turno in più."
+effect = 136
+duel_count = 2

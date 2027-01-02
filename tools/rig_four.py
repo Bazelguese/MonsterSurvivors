@@ -248,3 +248,20 @@ def one_by_one(made, names, late, first="lid_near.lungo", skip=()):
             if not clip["loop"]:
                 clip["tracks"][f"{name}.lungo"][-1] = lead[-1]
     return made
+
+
+def gently(made, firm=("body", "hips", "top", "fn", "ff", "hn", "hf"), **seconds):
+    """Gli umori di chi ha code, braccia o dita lunghe: ci arriva piano, tutto tranne il tronco e le zampe. seconds = in quanto, per movimento."""
+    loose = sorted({name.split(".")[0] for clip in made.values() for name in clip["tracks"]} - set(firm))
+    loose = [name for name in loose if not name.rstrip("0123456789") in firm]
+    for title, late in seconds.items():
+        made[title]["slow"] = (late, loose)
+    return made
+
+
+def hurried(made, title, seconds):
+    """Lo stesso movimento, in meno tempo: le pose sono a passo fisso, si accorciano tutte insieme."""
+    clip = made[title]
+    clip["beats"] = tuple(beat * seconds / clip["seconds"] for beat in clip["beats"])
+    clip["seconds"] = seconds
+    return made

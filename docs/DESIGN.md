@@ -453,7 +453,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 Regole che valgono per tutti:
 
-- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 127 figure diverse (prima 31).
+- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 255 figure diverse (prima 31, poi 127).
 - **Due elementi.** L'attacco base è sempre del primo. In difesa si sommano tutti e due, con le stesse regole dei nemici. Nelle roccaforti il mostro porta il primo.
 - **Assalto e Stuzzica** prendono l'elemento di chi le usa: chi ne ha due sceglie quale, una volta, quando lo si prende in squadra (tasto J).
 - **Nella scelta del mostro** se ne vedono otto alla volta; con A e D la fila scorre. I primi otto hanno anche il tasto col numero.
@@ -702,6 +702,46 @@ Con qualcuno che protegge o cura vincono quanto gli altri; le squadre tutte d'at
 
 L'ultimo numero è alto per la testa finta del diavolo spinoso, che dimezza da sola il primo attacco di ogni turno: senza di lei scende al 3%, e negli altri gruppi sta fra 0 e 10%. I numeri restano quelli della proposta; se in quattro il duello è troppo facile, il primo da toccare è quello.
 
+*Misurato (2026-12-30, nono gruppo, 60 duelli per casella, due mostri in riserva; fra parentesi l'ottavo gruppo nello stesso momento):*
+
+| Mostri del nono gruppo | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 10% (3) | 98% (92) | 100% (95) | 9,9 (11,4) |
+| 3 (Specialista) | 0% (32) | 97% (100) | 98% (100) | 8,4 (6,2) |
+| 4 (Stratega) | 0% (45) | 92% (100) | 98% (100) | 7,5 (5,9) |
+
+Vincono quanto gli altri, e chi non interviene mai perde. Ci mettono circa due giri più dell'ottavo gruppo, che è quello più forte.
+
+*Misurato (2026-12-30, decimo gruppo, 60 duelli per casella; fra parentesi il nono gruppo nello stesso momento):*
+
+| Mostri del decimo gruppo | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 2% (10) | 97% (100) | 100% (100) | 9,8 (10,0) |
+| 3 (Specialista) | 0% (0) | 93% (97) | 98% (97) | 7,3 (8,3) |
+| 4 (Stratega) | 0% (0) | 97% (97) | 100% (98) | 8,1 (7,5) |
+
+Con tre mostri all'inizio si fermavano all'80% circa, perché vespa e fregata cadono presto: hanno avuto firme un po' più forti nel duello, e difese migliori.
+
+*Misurato (2027-01-01, undicesimo gruppo, 40 duelli per casella; fra parentesi il decimo gruppo nello stesso momento):*
+
+| Mostri dell'undicesimo gruppo | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 45% (0) | 100% (98) | 100% (100) | 7,1 (9,8) |
+| 3 (Specialista) | 13% (0) | 100% (95) | 100% (98) | 8,3 (7,4) |
+| 4 (Stratega) | 0% (0) | 100% (98) | 100% (100) | 7,2 (8,1) |
+
+Il 45% con due mostri è alto, ma non viene da loro: tartaruga e furetto, nelle stesse condizioni, vincono il 67% delle volte. È il duello a due a essere più tenero per chi ha una buona riserva.
+
+*Misurato (2027-01-01, dodicesimo gruppo, 60 duelli per casella; geco e stella, poi furetto e lemure per arrivare a tre e a quattro):*
+
+| Squadra col geco e la stella | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 2% | 100% | 100% | 10,6 |
+| 3 (Specialista) | 0% | 97% | 100% | 6,3 |
+| 4 (Stratega) | 0% | 62% | 100% | 6,9 |
+
+Col lemure al posto del furetto, in tre, si vince solo il 68-83% delle volte anche scegliendo bene: nessuno dei tre regge i colpi. Lasciato com'è. Opposites Attract rende molto meno di Bite Off More Than You Can Chew (colpo più grosso 352 contro 915): è il primo numero da guardare se giocando delude.
+
 *La calma della rana (partita automatica, che si fa colpire più di un giocatore): con la medusa che protegge sta a zero per metà del tempo e al massimo per un quarto; senza chi protegge non arriva quasi mai al massimo; con 300 nemici addosso non sale. Numeri lasciati com'erano approvati (un punto ogni 8 secondi): se giocando è sempre a terra, il primo da toccare è quello.*
 
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
@@ -856,6 +896,148 @@ Nel duello il ghepardo logora il boss per il gipeto e per il bruco, la rana e il
 - **Evoluzione:** 60 morsi, o livello 6; poi 15 colpi di élite, o livello 12.
 
 Nel duello il casuario spiazza il boss per il grillo, il grillo lo distrae per la canocchia e per il diavolo, la canocchia e il diavolo lo logorano per il casuario.
+
+Il nono gruppo è cactus, calamaro volante, rana pescatrice e chitone, anche loro con **un elemento solo** (Natura, Aria, Fulmine, Metallo). Con loro i mostri sono 44.
+
+**Il cactus (Pungotto, Baliospino, Spinarca; Natura; nel gioco dal 2026-12-30).** Lancia i figli addosso ai nemici; poi li chiama, e loro tornano trascinandosi dietro chi hanno preso.
+
+- **Va' da papà**, l'attacco base: un figlio sul nemico più grosso a portata che non ne ha ancora. Con la coda vuota mena con quella, da vicino.
+- **Figli**: 1, 2 e 4 secondo lo stadio. Attaccati 6 secondi: rallentano (gli élite no) e pungono chi passa; poi tornano rotolando, e pungono chi trovano. Nel duello 5 tacche, i figli addosso al boss: ognuno toglie il 3% a tutti i suoi attacchi, uno torna a casa a ogni giro, anche se il cactus è fuori.
+- **Family Ties** (firma, dallo stadio 1): tutti tornano subito, ognuno col suo nemico e chi trova per strada: un mucchio di indeboliti davanti al cactus. Quelli ancora sulla coda partono prima. Gli élite rallentano. Nel duello prepara (spiazzato), 2 figli, e per quel giro nessuno torna.
+- **Chip off the Old Block** (firma, stadio 3): ogni figlio, dov'è, scoppia di spine, e anche il cactus; sullo stesso nemico dalla seconda in poi a metà. Nel duello, preparata, un colpo per figlio più il suo.
+- **Passive:** Baby-sitter (un figlio in spalla al compagno con meno vita prende per lui il primo colpo di un élite, ogni 20 secondi), Mette radici (se chi lo porta cade, per 12 secondi spara spine da lì; conta come cosa in campo), Adottato (nascosta: uscendo lascia un figlio a chi entra, che tira una spina a ogni attacco base).
+- **Evoluzione:** 40 figli attaccati, o livello 6; poi 60 nemici trascinati a casa, o livello 12.
+
+**Il calamaro volante (Ventosino, Planamaro, Falcalamaro; Aria; nel gioco dal 2026-12-30).** Attraversa il campo da parte a parte e lascia scie di vento; dove due si incrociano nasce un vortice.
+
+- **Traversata**, l'attacco base: vola da un lato all'altro del domatore e taglia chi trova; poi aspetta lì il prossimo volo. In sella taglia davanti a sé.
+- **Scie**: 2, 3 e 4 secondo lo stadio, per 5 secondi. Spingono i nemici nel verso del vento (gli élite no) e i mostri della squadra lì dentro attaccano il 15% più in fretta. Il vortice tira e ferisce per 2 secondi. Nel duello 5 tacche: una quando agisce, una quando due compagni di elementi diversi agiscono di fila; una se ne va a ogni giro.
+- **Fly-by-Night** (firma, dallo stadio 1): vola dove dici tu e lascia una scia nera, più larga, per 8 secondi: chi c'è dentro non vede; gli élite rallentano. Nel duello prepara (distratto), 2 tacche.
+- **Perfect Storm** (firma, stadio 3): ogni scia ferisce chi ha dentro e ogni incrocio diventa un vortice grande; poi si spengono. Nel duello, preparata, un colpo per scia, e il primo vale doppio se hanno già agito due elementi.
+- **Passive:** Vento in poppa (la mossa di un compagno lanciata da una scia arriva un terzo più lontano e spinge; nel duello 10 Focus in meno alla mossa subito dopo la sua), Sparisce nel nero (uscendo, o colpito da un élite, una nuvola che non fa vedere, ogni 20 secondi), In stormo (nascosta: parte con chi si sposta e lascia una scia accanto).
+- **Evoluzione:** 40 traversate, o livello 6; poi 40 vortici nati da un incrocio, o livello 12.
+
+**La rana pescatrice (Boccaluce, Doppiesca, Tagliolampo; Fulmine; nel gioco dal 2026-12-30).** Tende un filo elettrico fra sé e i compagni: chi sta in mezzo prende la scossa.
+
+- **Scossa**, l'attacco base: la corrente corre in tutti i fili e prende anche il nemico più vicino a lei.
+- **Fili**: 1, 2 e 4 secondo lo stadio, verso gli ultimi che hanno usato una mossa; se non c'è nessuno, verso il domatore. Oltre 10 passi si spezzano. Più la squadra sta larga, più prendono. Nel duello 5 tacche: una per ogni compagno che agisce dopo di lei nel giro, una quando il boss colpisce uno di loro.
+- **Hook, Line and Sinker** (firma, dallo stadio 1): per 6 secondi il filo va anche al nemico scelto, che resta carico e guarda solo l'esca; se cade salta al più grosso vicino. Vale anche per gli élite, per metà del tempo. Nel duello prepara (distratto) e ogni compagno che poi lo colpisce fa scattare una scossa piccola, una a testa.
+- **Bigger Fish to Fry** (firma, stadio 3): i fili si staccano, frustano verso il bersaglio e gli portano vicino chi trovano; poi il morso, +35% per filo. Se cade ne morde un altro, una volta. Nel duello, preparata, un colpo per filo; l'ultimo è più forte se il boss era carico.
+- **Passive:** Presa di corrente (chi è al filo da 5 secondi ha la prossima mossa che lascia carico), Corto circuito (se un élite colpisce chi è al filo la scossa gli torna e parte da tutti i capi), Messa a terra (nascosta: il colpo di un élite si divide fra tutti quelli al filo; nel duello il primo attacco del turno, se va su un mostro solo, fra tutti quelli in piedi).
+- **Evoluzione:** 150 nemici presi dal filo, o livello 6; poi 6 élite agganciati, o livello 12.
+
+**Il chitone (Grattino, Raspalingua, Rullospina; Metallo; nel gioco dal 2026-12-30).** Gratta via le difese; chi resta nudo non resiste più a niente.
+
+- **Leccata**, l'attacco base: corta, prende fino a tre nemici in fila.
+- **Nudo**: dopo 3 leccate (2 allo stadio 3, 10 per un élite) il nemico perde per sempre le resistenze e prende il 15% in più. **Limatura**: una piastra coperta per ogni nemico messo a nudo (3 per un élite), al massimo 8; ognuna gli toglie il 3% dei colpi. A terra la perde tutta. Nel duello 5 tacche, le scaglie tolte al boss: ogni 2 smette di resistere a un elemento della squadra; non si perdono e non si spendono.
+- **Scratch the Surface** (firma, dallo stadio 1): una leccata larga davanti a sé: 2 scaglie a tutti e armatura rotta. Nel duello prepara (logorato), 2 scaglie.
+- **Get the Ball Rolling** (firma, stadio 3): rotola, poi rimbalza verso i nudi vicini, una volta più una per piastra coperta; i nudi vanno a terra; spende la limatura. Nel duello, preparata, un colpo in più per scaglia tolta, e restano tolte.
+- **Passive:** Carta vetrata (chi lo tocca, o tocca il domatore vicino a lui, perde una scaglia ogni 2 secondi), Il suo posto (uscendo scava una conca che dimezza il danno a chi ci si ferma; rientrando ci torna rotolando), Mano di lima (nascosta: la mossa subito dopo la sua gratta una scaglia a tutti).
+- **Evoluzione:** 60 nemici messi a nudo, o livello 6; poi piastre piene 3 volte, o livello 12.
+
+Nel duello il cactus spiazza il boss per il calamaro e per la rana pescatrice, loro due lo distraggono per il chitone, il chitone lo logora per il cactus. Quello che hanno lasciato sul boss (figli, scie, scaglie) resta anche se escono.
+
+Il decimo gruppo è vespa, planaria, fregata e ragno palombaro, anche loro con **un elemento solo** (Metallo, Corruzione, Fuoco, Acqua). Con loro i mostri sono 48.
+
+**La vespa (Ronzago, Stoccalama, Lancialata; Metallo; nel gioco dal 2026-12-30).** Fora un nemico; il colpo di un compagno entra nel foro ed esce dall'altra parte.
+
+- **Stoccata**, l'attacco base: punge il nemico più grosso a portata e non cambia bersaglio finché è in piedi.
+- **Foro**: dopo 3 punture (6 per un élite; dallo stadio 3 ne bastano 2 e 4). La prossima mossa di un compagno che lo prende esce dietro, fino a 6 passi, con il 55% della forza e i suoi stati; "dietro" è rispetto a chi l'ha lanciata. Il foro si chiude dopo una mossa, quello di un élite dopo 3. Nel duello 5 tacche, la profondità: una a ogni azione; con almeno 3, la mossa di un compagno che ferisce toglie una tacca di Squilibrio in più e il foro cala di 2.
+- **Lead by the Nose** (firma, dallo stadio 1): il nemico scelto resta forato e per 6 secondi cammina dove si è puntato, senza attaccare; un élite sta fermo 2 secondi. Nel duello prepara (distratto), 2 di profondità, e il primo attacco del turno dopo va sul mostro con più vita.
+- **Straight to the Point** (firma, stadio 3): attraversa il campo e fora tutti; chi era già forato prende il doppio e va a terra; se fra questi c'è un élite rifà la strada, una volta. Nel duello, preparata, un colpo più uno ogni 2 di profondità; il foro resta.
+- **Passive:** Sottopelle (gli stati di chi è forato non finiscono; nel duello con 3 di profondità durano un giro in più), Ago lasciato (uscendo, il foro che stava facendo non si chiude finché non rientra), A catena (nascosta: chi è colpito da una mossa uscita da un foro resta forato, al massimo 6).
+- **Evoluzione:** 40 nemici forati, o livello 6; poi 80 nemici presi da una mossa uscita da un foro, o livello 12.
+
+**La planaria (Lobina, Duepareri, Occhidra; Corruzione; nel gioco dal 2026-12-30).** Si divide in pezzi che combattono; ma la vita è una sola, e se la dividono.
+
+- **Testata molle**, l'attacco base: da vicino, sul nemico più vicino.
+- **Pezzi**: al massimo 1, 2 e 3 secondo lo stadio; se ne stacca uno quando un élite la ferisce o quando paga vita, non più di uno ogni 5 secondi. Attaccano a metà forza per 12 secondi, poi le tornano addosso con la vita che hanno. Se un élite ne abbatte uno, quella vita è persa finché qualcuno non la cura. Se cade lei, un pezzo prende il suo posto. Nel duello 5 tacche: una quando il boss la colpisce, una quando paga vita; se sta per cadere e ne ha almeno 3, le perde tutte e resta in piedi con un quarto della vita.
+- **Joined at the Hip** (firma, dallo stadio 1): lega tre nemici per 8 secondi: metà del danno di uno va agli altri due, e gli stati passano a tutti. Costa vita. Nel duello prepara (logorato), e fino a fine turno un terzo di quello che il boss toglie ai mostri gli torna indietro.
+- **Off with Her Head** (firma, stadio 3): paga un terzo della vita che ha e lancia tre teste, più forti quanta più vita ha pagato; da ognuna nasce un pezzo, oltre il massimo. Nel duello, preparata, tre colpi, e ha di nuovo tutte le tacche.
+- **Passive:** Si ricordano tutto (scudi e potenziamenti dati a lei valgono anche per i pezzi), Quale sono io? (gli élite mirano prima i pezzi; nel duello il primo attacco del turno su di lei costa una tacca invece della vita), Innesto (nascosta: un compagno a terra si rialza con la vita di un pezzo, una volta al minuto; nel duello una volta sola, a fine turno, e lei perde altrettanto).
+- **Evoluzione:** 12 pezzi staccati, o livello 6; poi 60 nemici caduti mentre erano legati, o livello 12.
+
+**La fregata (Gonfiobecco, Corsarala, Goladifuoco; Fuoco; nel gioco dal 2026-12-30).** Ruba gli stati a chi cade, li tiene in gola e poi li sputa tutti insieme.
+
+- **Picchiata**, l'attacco base: scende sul nemico che ha addosso più stati.
+- **Sacca**: 2, 3 e 4 stati diversi secondo lo stadio, presi da chi cade entro 8 passi; piena, non prende più niente. Il fuoco è suo e non occupa posto. Nel duello 5 tacche: a ogni azione una per ogni stato del boss, al massimo 2, e una quando uno stato del boss finisce.
+- **Daylight Robbery** (firma, dallo stadio 1): vola lungo la linea, copia gli stati di chi tocca, porta al domatore gli oggetti che trova e fa andare a vuoto il colpo di un élite che sta caricando, una volta ogni 20 secondi. Nel duello prepara (distratto), e il primo attacco del turno dopo fa la metà.
+- **Cough It Up** (firma, stadio 3): un soffio che brucia e mette addosso tutti gli stati che aveva in gola, più forte per ognuno; la sacca si svuota. Nel duello, preparata, un colpo per tacca, e il boss riprende l'ultimo stato perso.
+- **Passive:** Dorme in volo (ruba anche dalla riserva; nel duello una tacca per ogni giro in riserva), Trabocca (a sacca piena lo stato più vecchio cade come una brace sul nemico più grosso lì sotto), Passamano (nascosta: nella raffica prende anche lo stato della mossa prima della sua).
+- **Evoluzione:** 40 stati rubati, o livello 6; poi 6 soffi che lasciano almeno 3 stati a 5 nemici, o livello 12.
+
+**Il ragno palombaro (Tuffolino, Pescafondo, Velabisso; Acqua; nel gioco dal 2026-12-30).** Pesca i nemici uno a uno e li mette da parte in una campana d'acqua.
+
+- **Retino**, l'attacco base: un filo sul nemico più vicino al domatore, che finisce nella campana.
+- **Campana**: tiene 6, 10 e 16 nemici secondo lo stadio, fermi e col segno d'Acqua, per 15 secondi dal primo che entra; poi si strappa ed escono rallentati. Gli élite non ci stanno: chi la tocca rallenta. La pianta lui dove ci sono più nemici. Nel duello 5 tacche, quanto è chiusa: una a ogni sua azione, una quando un compagno lascia il segno d'Acqua; a 5 il boss perde un attacco (mai due turni di fila) e la campana si rompe.
+- **In over Your Head** (firma, dallo stadio 1): sposta la campana dove si vuole con chi ha dentro e chiude anche chi sta lì; il tempo ricomincia. Nel duello prepara (spiazzato), 2 tacche.
+- **Take the Plunge** (firma, stadio 3): si tuffa nella campana: più ne ha dentro, più è forte; poi si rompe e un'onda spinge via chi è attorno. Nel duello, preparata, un colpo più uno ogni 2 tacche.
+- **Passive:** Aria buona (domatore e mostri ci possono stare dentro: il primo colpo di un élite lo prende lei), Buon conduttore (uno stato messo su uno dentro passa a tutti), Casa sua (nascosta: uscendo la campana resta, e il tempo è fermo finché non rientra).
+- **Evoluzione:** 60 nemici nella campana, o livello 6; poi 10 campane riempite, o livello 12.
+
+Nel duello il ragno spiazza il boss per la vespa, la vespa e la fregata lo distraggono per la planaria e per il ragno, la planaria lo logora per la fregata.
+
+L'undicesimo gruppo è megattera, granchio scultore, ratto canguro e serpente delle correnti, anche loro con **un elemento solo** (Acqua, Terra, Terra, Aria). Con loro i mostri sono 52.
+
+**La megattera (Ricciolona, Ondanza, Maremadre; Acqua; nel gioco dal 2027-01-01).** Porta la marea: quando sale allontana i nemici, quando scende li ammucchia.
+
+- **Pinnata**, l'attacco base: larga, davanti a sé. Se la marea sale spinge, se scende tira.
+- **Marea**: 8 secondi salendo, 8 scendendo, da sola, entro 6, 8 e 10 passi da lei secondo lo stadio. Salendo spinge piano e lascia il segno d'Acqua; scendendo tira verso di lei. Gli élite si bagnano ma non si spostano. Nel duello non ha tacche ma due stati, uno per giro: con l'alta il primo attacco del boss fa un quarto in meno, con la bassa la prima mossa pesante che lo colpisce toglie una tacca di Squilibrio in più.
+- **Turn the Tide** (firma, dallo stadio 1): gira subito la marea con un'onda forte: se scendeva spinge via tutti, se saliva li ammucchia; gli élite rallentano. Nel duello prepara (spiazzato) e gira la marea.
+- **Swallow Whole** (firma, stadio 3): un anello di bolle raccoglie chi c'è dentro, poi lei morde da sotto, più forte quanti più ne ha presi. Con la marea che scende l'anello è 1,7 volte più largo, con quella che sale cura il 6%. Nel duello due colpi; con la bassa tre, con l'alta cura tutti del 10%.
+- **Passive:** Relitti (la marea sposta anche le cose lasciate a terra dalla squadra), Spiaggiati (finito di scendere, chi le è accanto va a terra), La canzone nuova (nascosta: uscendo, la marea continua attorno a chi è entrato).
+- **Evoluzione:** la marea gira 25 volte con almeno 5 nemici, o livello 6; poi 250 nemici ammucchiati, o livello 12.
+
+**Il granchio scultore (Sassotto, Carapietra, Falcimonte; Terra; nel gioco dal 2027-01-01).** Costruisce un castello di sabbia dove ci si ferma. Se ci si allontana, crolla.
+
+- **Pallina**, l'attacco base: di sabbia, sul nemico più vicino al castello, o al domatore se non c'è.
+- **Castello**: 1, 2 e 3 piani secondo lo stadio, uno ogni 6 secondi. È un muro: i nemici ci girano attorno. Ogni piano tira una pallina ogni 2 secondi; ogni 12 nemici che ci sbattono ne cade uno, e il colpo di un élite ne butta giù uno subito. Oltre 8 passi si sbriciola. Nel duello 5 tacche, i piani: uno a ogni azione, uno se in quel giro è rimasto fermo; ogni attacco sul domatore fa un quinto in meno e butta giù un piano.
+- **A Line in the Sand** (firma, dallo stadio 1): una riga a terra per 8 secondi: chi la passa resta sbilanciato, chi ci viene spinto oltre va a terra; un élite rallenta. Nel duello prepara (logorato), e al primo attacco del turno dopo il boss si ferisce e perde una tacca di Squilibrio.
+- **Castles in the Air** (firma, stadio 3): lancia il castello: più piani ha, più è largo e forte; resta in piedi il primo piano. Nel duello, preparata, un colpo per piano.
+- **Passive:** Buon materiale (una mossa d'Acqua vicino: ogni piano regge il doppio; una di Fuoco: diventa vetro, e chi ci sbatte si ferisce), Materiale di recupero (un piano ogni 8 nemici caduti lì vicino), Il ritratto (nascosta: in cima al castello finito la statua dell'élite, che si ferma 3 secondi a guardarsi; nel duello con 5 piani il boss perde un attacco, una volta).
+- **Evoluzione:** 15 piani, o livello 6; poi 10 castelli finiti, o livello 12.
+
+**Il ratto canguro (Scattino, Mollacoscia, Saltaduna; Terra; nel gioco dal 2027-01-01).** Salta di testa in testa: finché ne trova una vicina non tocca terra, e picchia sempre più forte.
+
+- **Testa per testa**, l'attacco base: il salto sulla testa più vicina.
+- **Rimbalzi**: al massimo 6, 9 e 12 di fila secondo lo stadio, su teste entro 4 passi; ognuno fa il 10% in più. Atterrando, una sventagliata di sabbia larga quanto la fila è stata lunga; poi 2 secondi di fiato. Sugli élite può tornare, mai due volte di seguito. Nel duello 5 tacche: una a ogni azione, una se agisce subito dopo un compagno; se il boss lo ferisce le perde tutte.
+- **Bite the Dust** (firma, dallo stadio 1): sabbia negli occhi: chi la prende non vede e non attacca per 3 secondi; un élite per 1, una volta ogni 15. In aria la fila continua, con 3 teste in più. Nel duello prepara (distratto), e il primo attacco del turno dopo fa il 20% in meno.
+- **By Leaps and Bounds** (firma, stadio 3): un salto altissimo dove si vuole, fino a tre volte più forte a fila piena; i rimbalzi non si perdono. Nel duello, preparata, un colpo solo, +25% per tacca.
+- **Passive:** Tamburo (quando un élite prepara un attacco i mostri nell'area saltano fuori, ogni 10 secondi), Anche sulle vostre (rimbalza anche sui compagni, che attaccano più in fretta per 4 secondi), Mai dove pensi (nascosta: in aria il colpo di un élite lo manca).
+- **Evoluzione:** 150 teste, o livello 6; poi 12 file piene, o livello 12.
+
+**Il serpente delle correnti (Perlino, Mantobra, Ciclodrago; Aria; nel gioco dal 2027-01-01).** La sua perla vola a chi usa una mossa, e la mossa dopo di quel mostro solleva in aria chi colpisce.
+
+- **Spira**, l'attacco base: un giro stretto attorno al domatore.
+- **Perla**: ogni passaggio a un mostro diverso la carica di uno, al massimo 3, 4 e 5 secondo lo stadio; più è carica, più nemici solleva (3 per carica, per un secondo). Gli élite restano un attimo fermi. Se un élite colpisce chi ce l'ha cade a terra e perde metà della carica: la raccoglie il domatore. Nel duello 5 tacche: una ogni volta che agisce un mostro diverso da quello prima; una in meno se il boss colpisce l'ultimo che ha agito.
+- **Pearls Before Swine** (firma, dallo stadio 1): la perla tiene sospesi fino a 10 nemici per 3 secondi e si carica di uno ogni 5. Nel duello prepara (distratto), una tacca per ogni mostro che ha già agito.
+- **Come Full Circle** (firma, stadio 3): la perla fa il giro di tutti i mostri, uno più uno per carica, ferendo chi trova; alla fine chi sta dentro la figura che disegnano viene sollevato e sbattuto giù. Nel duello, preparata, un colpo per carica.
+- **Passive:** Sa di te (la mossa di chi ha la perla lascia anche il segno di chi l'aveva prima), Al volo (se chi ce l'ha esce o cade, va a chi entra, con tutta la carica), Pioggia (nascosta: a carica piena piove per 6 secondi, segno d'Acqua a tutti; poi riparte da zero).
+- **Evoluzione:** 60 passaggi, o livello 6; poi 15 volte a carica piena, o livello 12.
+
+Nel duello la megattera spiazza il boss per il granchio e per il serpente, il ratto e il serpente lo distraggono per la megattera, il granchio lo logora per il ratto.
+
+Il dodicesimo gruppo, l'ultimo, è geco elettrostatico e stella canestro, con **un elemento solo** (Fulmine e Corruzione). Con loro i mostri sono 54: tutti quelli disegnati.
+
+**Il geco elettrostatico (Manina, Palmotuono, Crestavolt; Fulmine; nel gioco dal 2027-01-01).** Una mano è più, l'altra è meno, e le usa una volta ciascuna. Chi ha il segno opposto si attira e si scontra.
+
+- **Schiaffo**, l'attacco base: una manata al nemico più vicino, svelta, una mano per volta.
+- **Più e meno**: chi prende uno schiaffo resta segnato per 8 secondi, al massimo 30 nemici alla volta. Due opposti entro 5 passi volano l'uno sull'altro e lo scontro ferisce loro e chi è accanto; due uguali vicini si respingono. Un élite non si sposta: sono gli altri che gli volano addosso. Nel duello 5 tacche, la carica: una a ogni azione, una quando un compagno colpisce il boss carico.
+- **High Five** (firma, dallo stadio 1): batte il cinque a un compagno: la sua prossima mossa, entro 12 secondi, segna chi colpisce, metà più e metà meno, e si scontrano a due a due. Nel duello prepara (distratto), e il prossimo compagno che colpisce il boss lo lascia carico; in difesa il 35% di danno in meno, e il boss resta carico.
+- **Opposites Attract** (firma, stadio 3): ogni nemico segnato, ovunque, vola sul più vicino di segno opposto, e lo scontro è più forte; chi resta solo è respinto. Con un élite segnato, tutti gli opposti vanno su di lui. Nel duello, preparata, un colpo per tacca.
+- **Passive:** Appiccicoso (chi si scontra resta attaccato 3 secondi, e uno prende metà del danno dell'altro), Lascia la coda (il colpo di un élite che lo butterebbe a terra si prende la coda, e i nemici la inseguono; ogni 90 secondi, una volta per duello), Stesso segno (nascosta: il domatore ha il segno della sua ultima mano, e i nemici col suo stesso segno non riescono ad avvicinarsi).
+- **Evoluzione:** 50 coppie, o livello 6; poi 10 volte 5 coppie insieme, o livello 12.
+
+**La stella canestro (Sorrisella, Trericcioli, Boccanestro; Corruzione; nel gioco dal 2027-01-01).** Le sue bocche mangiano ognuna per conto suo e lasciano regali. Se non trovano nessuno, mordono la squadra.
+
+- **Abbraccio**, l'attacco base: un braccio verso il nemico più vicino al bordo; danno basso ma continuo.
+- **Bocche**: 1, 2 e 3 secondo lo stadio. Chi è preso sta fermo, corrotto, finché cade o per 6 secondi. Se cade nella presa, la prima bocca cura chi ha meno vita (4%), la seconda ridà 4 Focus, la terza toglie un secondo alla ricarica di un compagno. Dopo 8 secondi a digiuno una bocca morde il mostro più vicino, anche lei stessa: il 3% della vita, mai fino a terra. Gli élite li morde soltanto, e ogni 5 morsi dà il regalo. Nel duello 5 tacche, i bocconi: uno a ogni azione, uno quando il boss ferisce un mostro; a fine giro ne spende uno e lascia vita, poi Focus, poi uno scudo; senza bocconi morde un compagno (4%).
+- **With Open Arms** (firma, dallo stadio 1): per 5 secondi una rete larga: chi ci entra resta preso, fino a 8; quando si chiude, un morso da ogni bocca. Nel duello prepara (logorato), boss corrotto e un boccone in più; in difesa quasi metà del danno in meno.
+- **Bite Off More Than You Can Chew** (firma, stadio 3): tutte le bocche su un nemico solo, ogni morso più forte del 50%. Se cade, tutti i regali doppi; se no per 6 secondi restano piene e la fame corre. Nel duello tre morsi, +20% per boccone.
+- **Passive:** Buongustaia (regalo doppio se chi cade nella presa aveva uno stato), Solo un morsetto (il compagno morso fa più danno per 6 secondi), La quarta bocca (nascosta: un élite che le arriva addosso prende un morso enorme e chi è attorno scappa, una volta al minuto; nel duello morde prima dell'attacco speciale, che è più debole).
+- **Evoluzione:** 50 nemici mangiati, o livello 6; poi 80 regali, o livello 12.
+
+Nel duello si aprono a vicenda: il geco distrae il boss per la stella, la stella lo logora per il geco.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

@@ -8,6 +8,9 @@ class Ball:
 	var owner: int = -1
 	var ember: bool = false
 	var bone: bool = false
+	## La pallina del granchio, e quanto vale rispetto al suo attacco base.
+	var sand: bool = false
+	var worth: float = 1.0
 	var from: Vector2
 	var to: Vector2
 	## Da che altezza parte, e quanto in alto passa.
@@ -54,6 +57,21 @@ func throw(m: int, data: MonsterData, origin: Vector2, reach: float, area: float
 	return target
 
 
+## Il mostro m tira una pallina da from fino a to, forte worth volte il suo attacco base.
+func toss(m: int, from: Vector2, to: Vector2, data: MonsterData, area: float, worth: float) -> void:
+	var ball: Ball = Ball.new()
+	ball.owner = m
+	ball.sand = true
+	ball.worth = worth
+	ball.from = from
+	ball.to = to
+	ball.up = 0.6
+	ball.height = data.base_attack_height
+	ball.total = maxf(data.base_attack_flight, 0.02)
+	ball.size = data.base_attack_radius * area
+	balls.append(ball)
+
+
 func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0:
 		return
@@ -64,7 +82,9 @@ func advance(sim_delta: float) -> void:
 			continue
 		balls.remove_at(k)
 		if ball.owner < _squad.monsters.size():
-			_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, ball.to, ball.to, ball.size, _squad._base_attack(ball.owner, _squad.monsters[ball.owner]))
+			var blow: AttackInfo = _squad._base_attack(ball.owner, _squad.monsters[ball.owner])
+			blow.damage *= ball.worth
+			_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, ball.to, ball.to, ball.size, blow)
 
 
 ## Dov'è adesso una palla: il punto a terra e quanto è alta.

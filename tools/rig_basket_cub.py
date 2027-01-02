@@ -8,7 +8,7 @@ import numpy as np
 
 import rig_basket as bk
 from rig_basket import Wave
-from rig_four import TAU, WHEN, Four, gait, rise
+from rig_four import TAU, WHEN, Four, gait, gently, rise
 
 PETALS = "pqrt"
 
@@ -181,4 +181,4 @@ def clips(bones, arms, effects, lids, solid, heart):
         for eye in ("near", "far"):
             if f"lid_{eye}.lungo" in t:
                 t[f"eye_{eye}.via"] = np.where(t[f"lid_{eye}.lungo"] > 0.96, 1.0, 0.0)
-    return bk.tidy(made)
+    return gently(bk.tidy(made), pronto=0.8)

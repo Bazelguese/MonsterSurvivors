@@ -133,7 +133,7 @@ def clips(r, bones):
     # Sussulta: salta su come una molla, zampe dritte, antenne dritte, pungiglione dritto.
     do("sussulta", y=".06:30 .14:24 .26:-9 .36:3 .48:0", x=".06:-8 .16:-10 .36:0", rear=".06:10 .14:6 .28:0", head=".06:-16 .14:-10 .27:14 .38:0", **rump(".06:-30 .13:30 .24:-12 .36:6 .5:0", 0.006), **even("sting", ".05:.45 .16:.4 .26:-.1 .36:0"), **swell(".06:-.12 .16:-.08 .27:.1 .38:0"), squash=".06:-.17 .15:-.08 .27:.12 .38:0", ff=".06:46 .16:38 .28:-14 .42:0", fn=".06:0 .28:-16 .42:0", hn=".06:-34 .16:-28 .28:10 .42:0", **horns(".06:-26 .14:-34 .28:26 .42:-6 .54:0"), **hum(0.6, "0:1 .05:.1 .16:.1 .22:2 .45:1.3 .6:1", ".06:50 .15:44 .28:-14 .42:0"), lid=".05:0 .22:0 .28:1 .34:0 .4:1 .47:0")
     afloat(made, HOVER, lost=0.2, found=(0.74, 0.95))
-    return stride(made, cammina=60.0, corre=150.0, galoppa=240.0)
+    return stride(made, cammina=60.0, corre=150.0, galoppa=400.0)
 
 
 def after(made, bones, sizes):

@@ -13,6 +13,10 @@ const LINES: Dictionary[String, String] = {
 	"elefante": "elefante", "pescepalla": "pescepalla", "upupa": "upupa", "formica": "formica",
 	"cuculo": "cuculo", "martin": "martin", "istrice": "istrice", "lucciola": "lucciola", "ghepardo": "ghepardo", "rana": "rana", "gipeto": "gipeto", "bruco": "bruco",
 	"grillo": "grillo", "canocchia": "canocchia", "casuario": "casuario", "diavolo": "diavolo",
+	"cactus": "cactus", "calamaro": "calamaro", "rana_pescatrice": "rana_pescatrice", "chitone": "chitone",
+	"vespa": "vespa", "planaria": "planaria", "fregata": "fregata", "ragno": "ragno",
+	"megattera": "megattera", "granchio": "granchio", "ratto_canguro": "ratto_canguro", "serpente": "serpente",
+	"geco": "geco", "stella_canestro": "stella_canestro",
 }
 ## Chi non ha piedi che posano a terra: striscia, vola, galleggia, rimbalza sulla coda.
 const NO_FEET: Array[String] = ["colibri", "lumaca"]
@@ -310,6 +314,9 @@ func _ardor_checks(bones: FieldBones) -> void:
 
 
 func _saddle_checks() -> void:
+	# Chi rotola, o non porta nessuno, non ha una sella da guardare.
+	if not _squad.monsters[WHO].stages[_stage].can_carry:
+		return
 	var bones: FieldBones = _bones()
 	var seats: PackedFloat32Array = PackedFloat32Array()
 	var heard: Callable = func(seat: Transform3D, _side: float) -> void: seats.append(seat.origin.y)

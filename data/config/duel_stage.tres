@@ -249,7 +249,38 @@
 [ext_resource type="Resource" path="res://data/vfx/no_stone_unturned_hit.tres" id="no_stone_unturned_hit"]
 [ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_hit.tres" id="thorn_in_the_side_hit"]
 [ext_resource type="Resource" path="res://data/vfx/heads_or_tails_hit.tres" id="heads_or_tails_hit"]
+[ext_resource type="Resource" path="res://data/vfx/family_ties_hit.tres" id="family_ties_hit"]
+[ext_resource type="Resource" path="res://data/vfx/chip_off_the_old_block_hit.tres" id="chip_off_the_old_block_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fly_by_night_hit.tres" id="fly_by_night_hit"]
+[ext_resource type="Resource" path="res://data/vfx/perfect_storm_hit.tres" id="perfect_storm_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hook_line_and_sinker_hit.tres" id="hook_line_and_sinker_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bigger_fish_to_fry_hit.tres" id="bigger_fish_to_fry_hit"]
+[ext_resource type="Resource" path="res://data/vfx/scratch_the_surface_hit.tres" id="scratch_the_surface_hit"]
+[ext_resource type="Resource" path="res://data/vfx/get_the_ball_rolling_hit.tres" id="get_the_ball_rolling_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hook_line_and_sinker_answer.tres" id="hook_line_and_sinker_answer"]
 [ext_resource type="Resource" path="res://data/vfx/thorn_in_the_side_twist.tres" id="thorn_in_the_side_twist"]
+[ext_resource type="Resource" path="res://data/vfx/lead_by_the_nose_hit.tres" id="lead_by_the_nose_hit"]
+[ext_resource type="Resource" path="res://data/vfx/straight_to_the_point_hit.tres" id="straight_to_the_point_hit"]
+[ext_resource type="Resource" path="res://data/vfx/joined_at_the_hip_hit.tres" id="joined_at_the_hip_hit"]
+[ext_resource type="Resource" path="res://data/vfx/off_with_her_head_hit.tres" id="off_with_her_head_hit"]
+[ext_resource type="Resource" path="res://data/vfx/daylight_robbery_hit.tres" id="daylight_robbery_hit"]
+[ext_resource type="Resource" path="res://data/vfx/cough_it_up_hit.tres" id="cough_it_up_hit"]
+[ext_resource type="Resource" path="res://data/vfx/in_over_your_head_hit.tres" id="in_over_your_head_hit"]
+[ext_resource type="Resource" path="res://data/vfx/take_the_plunge_hit.tres" id="take_the_plunge_hit"]
+[ext_resource type="Resource" path="res://data/vfx/joined_at_the_hip_answer.tres" id="joined_at_the_hip_answer"]
+[ext_resource type="Resource" path="res://data/vfx/turn_the_tide_hit.tres" id="turn_the_tide_hit"]
+[ext_resource type="Resource" path="res://data/vfx/swallow_whole_hit.tres" id="swallow_whole_hit"]
+[ext_resource type="Resource" path="res://data/vfx/castles_in_the_air_hit.tres" id="castles_in_the_air_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bite_the_dust_hit.tres" id="bite_the_dust_hit"]
+[ext_resource type="Resource" path="res://data/vfx/by_leaps_and_bounds_hit.tres" id="by_leaps_and_bounds_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pearls_before_swine_hit.tres" id="pearls_before_swine_hit"]
+[ext_resource type="Resource" path="res://data/vfx/come_full_circle_hit.tres" id="come_full_circle_hit"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_lay.tres" id="a_line_in_the_sand_lay"]
+[ext_resource type="Resource" path="res://data/vfx/a_line_in_the_sand_snap.tres" id="a_line_in_the_sand_snap"]
+[ext_resource type="Resource" path="res://data/vfx/high_five_hit.tres" id="high_five_hit"]
+[ext_resource type="Resource" path="res://data/vfx/opposites_attract_hit.tres" id="opposites_attract_hit"]
+[ext_resource type="Resource" path="res://data/vfx/with_open_arms_hit.tres" id="with_open_arms_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bite_off_more_than_you_can_chew_hit.tres" id="bite_off_more_than_you_can_chew_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -867,6 +898,7 @@ ExtResource("base_jet_hit"): 0.11,
 ExtResource("base_splash_hit"): 0.15,
 ExtResource("base_ray_hit"): 0.11,
 ExtResource("base_stab_hit"): 0.13,
+ExtResource("a_line_in_the_sand_snap"): 0.29,
 ExtResource("thorn_in_the_side_twist"): 0.29,
 ExtResource("corona_dash_ring"): 0.25,
 ExtResource("last_laugh_sting"): 0.23,
@@ -875,11 +907,14 @@ ExtResource("boulder_snap"): 0.43,
 ExtResource("splinter_snap"): 0.43,
 ExtResource("live_wire_snap"): 0.43,
 ExtResource("pit_snap"): 0.43,
+ExtResource("joined_at_the_hip_answer"): 0.1,
+ExtResource("hook_line_and_sinker_answer"): 0.09,
 ExtResource("goat_answer"): 0.08,
 ExtResource("charge_answer"): 0.06,
 ExtResource("wind_answer"): 0.07,
 ExtResource("mud_answer"): 0.06,
 ExtResource("caltrops_prick_hit"): 0.06,
+ExtResource("a_line_in_the_sand_lay"): 0.17,
 ExtResource("keg_lay_hit"): 0.37,
 ExtResource("cutting_edge_again"): 0.33,
 ExtResource("spare_gill_again"): 0.21,
@@ -889,6 +924,33 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("bite_off_more_than_you_can_chew_hit"): 0.19,
+ExtResource("with_open_arms_hit"): 0.27,
+ExtResource("opposites_attract_hit"): 0.17,
+ExtResource("high_five_hit"): 0.19,
+ExtResource("come_full_circle_hit"): 0.19,
+ExtResource("pearls_before_swine_hit"): 0.21,
+ExtResource("by_leaps_and_bounds_hit"): 0.2,
+ExtResource("bite_the_dust_hit"): 0.19,
+ExtResource("castles_in_the_air_hit"): 0.21,
+ExtResource("swallow_whole_hit"): 0.27,
+ExtResource("turn_the_tide_hit"): 0.55,
+ExtResource("take_the_plunge_hit"): 0.16,
+ExtResource("in_over_your_head_hit"): 0.2,
+ExtResource("cough_it_up_hit"): 0.17,
+ExtResource("daylight_robbery_hit"): 0.19,
+ExtResource("off_with_her_head_hit"): 0.18,
+ExtResource("joined_at_the_hip_hit"): 0.19,
+ExtResource("straight_to_the_point_hit"): 0.15,
+ExtResource("lead_by_the_nose_hit"): 0.17,
+ExtResource("get_the_ball_rolling_hit"): 0.18,
+ExtResource("scratch_the_surface_hit"): 0.15,
+ExtResource("bigger_fish_to_fry_hit"): 0.15,
+ExtResource("hook_line_and_sinker_hit"): 0.19,
+ExtResource("perfect_storm_hit"): 0.17,
+ExtResource("fly_by_night_hit"): 0.16,
+ExtResource("chip_off_the_old_block_hit"): 0.17,
+ExtResource("family_ties_hit"): 0.15,
 ExtResource("heads_or_tails_hit"): 0.33,
 ExtResource("thorn_in_the_side_hit"): 0.17,
 ExtResource("no_stone_unturned_hit"): 0.19,

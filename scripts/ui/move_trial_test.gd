@@ -52,8 +52,9 @@ func _teach(i: int, move: TechniqueData) -> void:
 func _fresh(i: int, count: int = 1) -> Array[TechniqueData]:
 	var out: Array[TechniqueData] = []
 	var pool: Array[TechniqueData] = _squad.monsters[i].start_move_choices()
-	for entry: MoveEntry in _squad.monsters[i].level_moves:
+	for entry: MoveEntry in _squad.monsters[i].level_moves + _squad.monsters[i].stage_moves:
 		pool.append(entry.move)
+	pool.append_array(_squad.monsters[i].later_common_moves(99))
 	for move: TechniqueData in pool:
 		if not (_moves._moves[i] as Array).has(move) and not out.has(move) and out.size() < count and move.hurts():
 			out.append(move)

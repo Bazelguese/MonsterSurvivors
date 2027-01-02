@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tamburo"
+description = "Quando un élite prepara un attacco, i mostri lì sotto fanno un salto fuori. Ogni 10 secondi."
+duel_text = "il primo attacco del turno su un mostro che in quel giro non ha agito è più debole di un quarto."
+effect = 151
+interval = 10.0
+duel_amount = 0.25
