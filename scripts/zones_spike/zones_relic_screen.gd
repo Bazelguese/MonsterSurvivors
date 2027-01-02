@@ -9,10 +9,13 @@ extends CanvasLayer
 signal relic_picked(index: int)
 ## Quello che si dà al viandante (-1 = nessuno).
 signal relic_given(index: int)
+## Al posto dello scambio, un segreto della tana.
+signal secret_picked
 signal choice_changed(added: bool)
 
 const ACCEPT_DELAY: float = 0.4
 const BACK_AT: Vector2 = Vector2(1866.0, 980.0)
+const ASK_GAP: float = 34.0
 
 @export var config: ZonesConfig
 
@@ -20,6 +23,8 @@ var _screen: Control
 var _board: ZonesRelicBoard
 var _view: RelicView
 var _back: ChoiceKey
+var _ask: ChoiceKey
+var _secret: String = ""
 var _facts: Array[ChoiceFacts] = []
 var _offers: Array[RelicData] = []
 var _open_seconds: float = -1.0
@@ -41,6 +46,9 @@ func _ready() -> void:
 	_back = ChoiceKey.new()
 	_back.pressed.connect(_leave)
 	_screen.add_child(_back)
+	_ask = ChoiceKey.new()
+	_ask.pressed.connect(_ask_secret)
+	_screen.add_child(_ask)
 	_screen.visible = false
 
 
@@ -56,6 +64,9 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _giving and event.is_action_pressed(&"ui_cancel"):
 		_leave()
+		return
+	if _ask.visible and event.is_action_pressed(&"ask_secret"):
+		_ask_secret()
 		return
 	if _board.press(event):
 		return
@@ -95,6 +106,8 @@ func shown_keys() -> Array[ChoiceKey]:
 	var out: Array[ChoiceKey] = []
 	if _back.visible:
 		out.append(_back)
+	if _ask.visible:
+		out.append(_ask)
 	return out
 
 
@@ -102,6 +115,11 @@ func shown_keys() -> Array[ChoiceKey]:
 func on_relics_offered(offers: Array[RelicData], from: String) -> void:
 	_giving = false
 	_show(offers, "Un cimelio", from, "")
+
+
+## Da ZonesRelics: cosa può dire il viandante invece di scambiare ("" = niente).
+func on_secret_offered(what: String) -> void:
+	_secret = what
 
 
 ## Da ZonesRelics: quale si dà al viandante.
@@ -129,6 +147,10 @@ func _show(offers: Array[RelicData], title: String, line: String, who: String) -
 	_back.setup("Esc", "Ci ripenso")
 	_back.position = BACK_AT - Vector2(_back.size.x, 0.0)
 	_back.visible = _giving
+	_ask.visible = _giving and not _secret.is_empty()
+	if _ask.visible:
+		_ask.setup("F", "Un segreto, invece: %s" % _secret)
+		_ask.position = Vector2(_back.position.x - _ask.size.x - ASK_GAP, _back.position.y)
 	_open_seconds = 0.0
 	_screen.visible = true
 	_board.fill(_offers, title, line, who, _view)
@@ -150,6 +172,16 @@ func _pick(index: int) -> void:
 		relic_given.emit(index)
 	else:
 		relic_picked.emit(index)
+
+
+func _ask_secret() -> void:
+	if not _ask.visible or not is_open() or _open_seconds < ACCEPT_DELAY:
+		return
+	_open_seconds = -1.0
+	_screen.visible = false
+	_view.stop()
+	choice_changed.emit(true)
+	secret_picked.emit()
 
 
 # Ci si ripensa: niente scambio, il viandante resta lì.

@@ -210,7 +210,7 @@ func _set_options() -> void:
 	for k: int in 4:
 		await _key(KEY_S)
 	await _key(KEY_ENTER)
-	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira", "Avvisi"]), "le sette opzioni", _words())
+	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira", "Avvisi", "Scene degli eventi"]), "le otto opzioni", _words())
 	await _frames(40)
 	await _photo("6_opzioni")
 	for n: int in 3:

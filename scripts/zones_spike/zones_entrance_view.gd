@@ -44,6 +44,8 @@ var _eyes_lit: float = 1.0
 # Quanto è nero lo schermo: per l'inquadratura, e perché lo chiede la soglia (ZonesThreshold).
 var _shut: float = 0.0
 var _dim: float = 0.0
+# Se la sciarpa della tana c'era, prima di una scena corta.
+var _scarf_was: bool = false
 
 
 func _ready() -> void:
@@ -127,6 +129,7 @@ func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2, way: Vector2
 		_bars = 1.0
 		_named = -1.0
 		_eyes_lit = 1.0
+		_scarf_was = _scarf.visible
 		_sheet.visible = true
 		_light.visible = true
 		_name.text = config.boss.title()
@@ -136,6 +139,7 @@ func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2, way: Vector2
 		_scarf.visible = shot.has_scarf
 	_paint.set_shader_parameter(&"moon", moon)
 	_paint.set_shader_parameter(&"disc", shot.moon_size)
+	_paint.set_shader_parameter(&"disc_color", shot.moon_color)
 	_paint.set_shader_parameter(&"mist", shot.mist)
 	_paint.set_shader_parameter(&"rim", shot.rim)
 	var key: Vector2 = -way.orthogonal() * shot.key_way.x + way * shot.key_way.z
@@ -175,6 +179,18 @@ func on_lantern_moved(at: Vector3) -> void:
 
 func on_name_shown() -> void:
 	_named = 0.0
+
+
+## Da ZonesEventScene: il nome dell'evento; e la fine, con la sciarpa della tana com'era.
+func on_title_shown(text: String) -> void:
+	_name.text = text
+	_named = 0.0
+
+
+func on_scene_closed() -> void:
+	var was: bool = _scarf_was
+	on_closed(true)
+	_scarf.visible = was
 
 
 func on_closed(at_once: bool) -> void:
