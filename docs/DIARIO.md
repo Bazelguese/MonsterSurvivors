@@ -7865,3 +7865,18 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Visto provando e nelle foto: i suoi mostri, messi davanti, lo coprivano e la telecamera ci passava dentro (ora gli stanno ai lati); chi scappava restava in giro se l'evento ricominciava subito.
 - Misure del bot: la notte scorsa si vince in 18-50 secondi con una squadra di livello alto per il momento; la brughiera sveglia in 15-30 secondi nei luoghi buoni, mentre in uno sbagliato si arriva a 142 su 150 allo scadere. Se sembra troppo facile si alza il 150.
 - Da fare: il giudizio di Davide ("Una partita persa vale qualcosa?"), poi V6, la prova generale e la pagina degli eventi rifatta.
+
+## 2027-01-02 — Eventi della brughiera, passo V6: prova generale (il piano V1-V6 è finito)
+
+- Davide: "Unisci la PR 269 e fai il V6". Partite automatiche intere, dalla squadra al duello, con classi e boss diversi.
+- **Guasto serio trovato e corretto:** dopo il primo patto nessuna mossa da mirare si confermava più col mouse, fino a fine partita. La schermata del patto girata sul campo lasciava un foglio invisibile a tutto schermo che si prendeva i clic. Era nel ramo principale dal giorno prima. Adesso lo controllano la prova del patto, il giro di tutte le scelte e la partita automatica (riga "MIRA").
+- **Il boss che si fa vivo** poteva saltare: la sua finestra finiva a 13:00 e chi passava da una roccaforte all'altra senza pause la consumava tutta. Ora può arrivare fino a 15:00, sempre a un minuto dal terzo evento.
+- **Chi il boss prende mentre è in sella** restava mezzo fatto di luce finché la mano non lo lasciava: corretto, col suo caso nella prova della sella.
+- L'annuncio di un evento passa davanti agli altri avvisi in fila: la stella cade in venti secondi, e il suo finiva quarto.
+- **La pagina web degli eventi** è rifatta: 19 eventi più il boss nelle sue tre forme, quattro momenti disegnati per ognuno, foto nuove anche di luoghi e quarti, sorteggio di una partita con gli orari.
+
+| Partita | Boss | Eventi usciti | Com'è finita |
+| --- | --- | --- | --- |
+| Specialista, 20:00 | Il Padrone | Filone, boss (sapeva chi era), La notte scorsa, Grande carica: tutti riusciti | vinta in 12 giri |
+| Cacciatore, tana a 13:55 | Il Coro | Filone e Ladri, riusciti | vinta in 9 giri |
+| Stratega, 20:00 | L'ultimo domatore | Stella (14 sotto: mancata), Caccia, boss, Grande carica: riusciti | vinta in 10 giri |
