@@ -39,6 +39,9 @@ signal gates_changed(index: int, gates: PackedVector2Array)
 signal told(what: String, more: String, color: Color)
 
 @export var config: ZonesConfig
+## Il fulmine della brughiera sveglia si vede e si sente come quello della Quercia.
+@export var bolt_sheet: VfxSheet
+@export var bolt_sound: SoundData
 
 enum Shape { CIRCLE, STRIP, SECTOR, SHADOW }
 
@@ -57,6 +60,12 @@ const SHADOW_ASIDE: float = 7.0
 ## tecnica non riparte un'altra volta.
 const STONE_RADIUS: float = 0.8
 const ECHO_AGAIN: float = 0.7
+## Il fulmine della brughiera sveglia: quanto si segna prima, quanto è grande, fra quanti nemici si sceglie dove
+## ce n'è di più.
+const BOLT_WARNING: float = 2.0
+const BOLT_SHEET: float = 4.2
+const BOLT_TRIES: int = 10
+const BOLT_COLOR: Color = Color(0.98, 0.85, 0.2)
 
 
 ## Un segno a terra. CIRCLE: centro a, raggio size. STRIP: da a a b, mezza larghezza size.
@@ -98,6 +107,9 @@ class Site:
 	var kills: PackedInt32Array = PackedInt32Array()
 	var dry: PackedByteArray = PackedByteArray()
 	var entered: bool = false
+	## La brughiera sveglia, dove non c'è un colpo: fra quanto cade il fulmine, e dove (INF = non si sa ancora).
+	var bolt_left: float = 0.0
+	var bolt_at: Vector2 = Vector2.INF
 
 	func spot(k: int) -> Vector2:
 		return place.center + trick.spots[k]
@@ -126,6 +138,10 @@ var _guests: Array = []
 # I fulmini del temporale, anche.
 var _bolts: Array = []
 var _echoed: Dictionary[TechniqueData, float] = {}
+# La brughiera è sveglia; è dalla parte del domatore per sempre; i nemici attorno a lui (i puntini del radar).
+var _awake: bool = false
+var _tamed: bool = false
+var _crowd: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
@@ -157,6 +173,8 @@ func _process(delta: float) -> void:
 			ZonesTrickData.Kind.MUD:
 				if site.is_near != was_near:
 					_tell_mud(site)
+		if _awake and not _has_blow(site.trick.kind):
+			_step_bolt(site, sim_delta, marks)
 	_check_bell()
 	_check_mud()
 	if _aim != null:
@@ -285,6 +303,24 @@ func on_giant_surfaced(_center: Vector2) -> void:
 	mud_changed.emit(PackedVector3Array(), 1.0)
 
 
+## Da ZonesEvents: la brughiera si sveglia, o si riaddormenta; e se è dalla parte del domatore fino alla fine.
+func on_moor_awake_changed(active: bool) -> void:
+	_awake = active
+	for site: Site in _sites:
+		site.bolt_left = _rng.randf_range(BOLT_WARNING, config.awake_bolt.x)
+		site.bolt_at = Vector2.INF
+		if active and _has_blow(site.trick.kind):
+			site.left = minf(site.left, site.trick.every / config.awake_often)
+
+
+func on_moor_tamed() -> void:
+	_tamed = true
+
+
+func on_radar_changed(_center: Vector2, positions: PackedVector2Array) -> void:
+	_crowd = positions
+
+
 ## Da ZonesStorm.
 func on_storm_marks_changed(marks: Array) -> void:
 	_bolts = marks
@@ -326,7 +362,7 @@ func _mark(site: Site, shape: Shape, a: Vector2, b: Vector2, size: float, share:
 	mark.b = b
 	mark.size = size
 	mark.share = share
-	mark.harms = not site.freed
+	mark.harms = not _is_mild(site)
 	return mark
 
 
@@ -335,13 +371,76 @@ func _sound(site: Site, sound: SoundData) -> void:
 		sound_wanted.emit(sound)
 
 
+# Non tocca il domatore: il luogo è libero, o la brughiera è con lui.
+func _is_mild(site: Site) -> bool:
+	return site.freed or _awake or _tamed
+
+
+# Quanto fa ai nemici: sveglia, di più.
+func _harm(trick: ZonesTrickData) -> float:
+	return trick.enemy_damage * (config.awake_harm if _awake else 1.0)
+
+
+func _every(trick: ZonesTrickData) -> float:
+	return trick.every / (config.awake_often if _awake and not _is_quick(trick) else 1.0)
+
+
+# La Fonte è già svelta: sveglia, fa eruttare due pozze insieme, così l'avviso resta lungo uguale.
+func _is_quick(trick: ZonesTrickData) -> bool:
+	return trick.every / config.awake_often < trick.warning + 1.0
+
+
+static func _has_blow(kind: ZonesTrickData.Kind) -> bool:
+	return kind in [ZonesTrickData.Kind.STRIKE, ZonesTrickData.Kind.SWOOP, ZonesTrickData.Kind.BLADE]
+
+
+# Sveglia, dove il luogo non ha un colpo suo: un fulmine ogni pochi secondi dove i nemici sono di più.
+func _step_bolt(site: Site, sim_delta: float, marks: Array[Mark]) -> void:
+	if not site.is_near:
+		return
+	site.bolt_left -= sim_delta
+	if site.bolt_at == Vector2.INF:
+		if site.bolt_left > BOLT_WARNING:
+			return
+		site.bolt_at = _thickest(site)
+		if site.bolt_at == Vector2.INF:
+			site.bolt_left = BOLT_WARNING + 0.5  # nessuno: si riprova fra poco
+			return
+	marks.append(_mark(site, Shape.CIRCLE, site.bolt_at, site.bolt_at, config.awake_bolt.y, clampf(1.0 - site.bolt_left / BOLT_WARNING, 0.0, 1.0)))
+	if site.bolt_left > 0.0:
+		return
+	_pass += 1
+	area_struck.emit(site.bolt_at, site.bolt_at, config.awake_bolt.y, config.awake_bolt.z, Vector2.ZERO, 0.0, _pass)
+	strike_shown.emit(TechniqueData.Shape.CIRCLE, site.bolt_at, site.bolt_at, BOLT_SHEET, BOLT_COLOR, TechniqueData.Vfx.AUTO, bolt_sheet)
+	_sound(site, bolt_sound)
+	site.bolt_at = Vector2.INF
+	site.bolt_left = config.awake_bolt.x
+
+
+# Fra alcuni nemici a caso dentro il luogo, quello con più vicini (INF = non ce n'è).
+func _thickest(site: Site) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	var most: int = 0
+	for n: int in BOLT_TRIES if not _crowd.is_empty() else 0:
+		var at: Vector2 = _crowd[_rng.randi() % _crowd.size()]
+		if site.place.depth(at) > 0.0:
+			continue
+		var around: int = 0
+		for other: Vector2 in _crowd:
+			around += 1 if other.distance_squared_to(at) < config.awake_bolt.y * config.awake_bolt.y else 0
+		if around > most:
+			most = around
+			best = at
+	return best
+
+
 # Colpisce i nemici e, se il luogo non è ancora tuo, il domatore. Vero se l'ha preso.
 func _strike(site: Site, from: Vector2, to: Vector2, radius: float, way: Vector2) -> bool:
 	var trick: ZonesTrickData = site.trick
 	if site.is_near:
-		area_struck.emit(from, to, radius, trick.enemy_damage, way, trick.lift, _pass)
+		area_struck.emit(from, to, radius, _harm(trick), way, trick.lift, _pass)
 	var closest: Vector2 = Geometry2D.get_closest_point_to_segment(_tamer, from, to)
-	if site.freed or closest.distance_to(_tamer) > radius + TAMER_RADIUS:
+	if _is_mild(site) or closest.distance_to(_tamer) > radius + TAMER_RADIUS:
 		return false
 	tamer_struck.emit(trick.tamer_damage)
 	if trick.shove > 0.0:
@@ -361,9 +460,11 @@ func _step_strike(site: Site, sim_delta: float, marks: Array[Mark]) -> void:
 		marks.append(_mark(site, Shape.CIRCLE, at, at, trick.size_of(site.turn), share))
 		charge_changed.emit(site.place, share)
 		pool_changed.emit(at, -share)
+	if _awake and _is_quick(trick) and trick.spots.size() > 1:
+		_step_second(site, share, marks)
 	if site.left > 0.0:
 		return
-	site.left += trick.every
+	site.left += _every(trick)
 	_pass += 1
 	_strike(site, at, at, trick.size_of(site.turn), Vector2.ZERO)
 	if site.is_near:
@@ -374,6 +475,23 @@ func _step_strike(site: Site, sim_delta: float, marks: Array[Mark]) -> void:
 	if not site.hostile():
 		place_passed.emit(site.place, trick.toll)
 	site.turn = (site.turn + 1) % trick.spots.size()
+
+
+# La Fonte sveglia: insieme a quella di turno erutta anche la prossima.
+func _step_second(site: Site, share: float, marks: Array[Mark]) -> void:
+	var trick: ZonesTrickData = site.trick
+	var k: int = (site.turn + 1) % trick.spots.size()
+	var at: Vector2 = site.spot(k)
+	if not site.is_near:
+		return
+	if site.left < trick.warning:
+		marks.append(_mark(site, Shape.CIRCLE, at, at, trick.size_of(k), share))
+		pool_changed.emit(at, -share)
+	if site.left <= 0.0:
+		_pass += 1
+		_strike(site, at, at, trick.size_of(k), Vector2.ZERO)
+		pool_changed.emit(at, 0.0)
+		strike_shown.emit(TechniqueData.Shape.CIRCLE, at, at, trick.sheet_size, trick.color, TechniqueData.Vfx.AUTO, trick.sheet)
 
 
 # L'ombra della madre: prima la striscia dove passerà, poi passa.
@@ -405,11 +523,11 @@ func _step_shadow(site: Site, sim_delta: float, marks: Array[Mark]) -> void:
 	if not site.hit:
 		site.hit = _strike(site, before, now, half, way)
 	elif site.is_near:
-		area_struck.emit(before, now, half, trick.enemy_damage, way, trick.lift, _pass)
+		area_struck.emit(before, now, half, _harm(trick), way, trick.lift, _pass)
 	if site.flown >= site.from.distance_to(site.to):
 		site.flown = -1.0
 		site.from = Vector2.INF
-		site.left = trick.every
+		site.left = _every(trick)
 
 
 # Da una parte a caso all'altra; se il domatore è dentro, gli passa vicino.
@@ -425,7 +543,8 @@ func _choose_flight(site: Site) -> void:
 func _step_blade(site: Site, sim_delta: float, marks: Array[Mark]) -> void:
 	var trick: ZonesTrickData = site.trick
 	var before: float = site.angle
-	site.angle = fposmod(site.angle + deg_to_rad(trick.speed) * sim_delta, TAU)
+	var speed: float = trick.speed * (config.awake_often if _awake else 1.0)
+	site.angle = fposmod(site.angle + deg_to_rad(speed) * sim_delta, TAU)
 	site.again = maxf(site.again - sim_delta, 0.0)
 	if site.angle < before:
 		_pass += 1
@@ -437,11 +556,11 @@ func _step_blade(site: Site, sim_delta: float, marks: Array[Mark]) -> void:
 	var pivot: Vector2 = site.spot(0)
 	var out: Vector2 = Vector2.from_angle(site.angle)
 	var way: Vector2 = Vector2.from_angle(site.angle + PI * 0.5)
-	var ahead: float = trick.speed * trick.warning
+	var ahead: float = speed * trick.warning
 	var length: float = trick.sizes[1]
 	marks.append(_mark(site, Shape.SECTOR, pivot, pivot + Vector2.from_angle(site.angle + deg_to_rad(ahead * 0.5)) * length, ahead, 1.0))
 	if site.again > 0.0:
-		area_struck.emit(pivot + out * BLADE_FROM, pivot + out * length, trick.sizes[0], trick.enemy_damage, way, trick.lift, _pass)
+		area_struck.emit(pivot + out * BLADE_FROM, pivot + out * length, trick.sizes[0], _harm(trick), way, trick.lift, _pass)
 	elif _strike(site, pivot + out * BLADE_FROM, pivot + out * length, trick.sizes[0], way):
 		site.again = BLADE_AGAIN
 

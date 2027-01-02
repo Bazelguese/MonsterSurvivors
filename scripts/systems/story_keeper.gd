@@ -20,6 +20,8 @@ static var pending: RunStory
 @export var tells_elites: bool = true
 ## Se ripartendo si tiene solo il primo mostro (la squadra della brughiera è offerta).
 @export var keeps_first_only: bool = false
+## Se chi perde qui torna nella partita dopo, corrotto (la brughiera: LastNight).
+@export var comes_back: bool = false
 
 var _story: RunStory = RunStory.new()
 var _clock: float = 0.0
@@ -42,6 +44,15 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_story.add(RunStory.Step.of(RunStory.Genre.START, 0.0, "Parti con %s" % RunStory.listed(names), monsters[0].sprite_at(0)))
 	if keeps_first_only:
 		_story.again_text = "Riparti con %s" % names[0]
+
+
+## Da collegare ai segnali della scelta con lo stesso nome.
+func on_class_chosen(data: ClassData) -> void:
+	_story.tamer_class = data
+
+
+func on_look_chosen(look: TamerLook) -> void:
+	_story.look = look
 
 
 ## Da collegare al segnale run_clock_changed della partita.
@@ -162,6 +173,8 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 	pending = null
 	_close(elapsed)
 	_story.won = survived
+	if _story.comes_back:
+		LastNight.settle(_story)
 	var wait: float = 0.0 if survived else squad_down_seconds if _story.squad_down else fall_seconds
 	if wait > 0.0:
 		await get_tree().create_timer(wait).timeout
@@ -177,6 +190,8 @@ func _close(elapsed: float) -> void:
 	_over = true
 	_story.seconds = elapsed
 	_story.squad.clear()
+	_story.fielded = 0
+	_story.comes_back = comes_back and LastNight.counts(self)
 	var team: PackedInt32Array = _field + _reserve
 	for monster: int in team if not team.is_empty() else PackedInt32Array(range(_monsters.size())):
 		if monster < 0 or monster >= _monsters.size() or _monsters[monster] == null:
@@ -186,6 +201,7 @@ func _close(elapsed: float) -> void:
 		member.stage = _stage_of(monster)
 		member.level = _levels[monster] if monster < _levels.size() else 1
 		_story.squad.append(member)
+		_story.fielded += 1 if _field.is_empty() or _field.has(monster) else 0
 
 
 func _stage_of(monster: int) -> int:

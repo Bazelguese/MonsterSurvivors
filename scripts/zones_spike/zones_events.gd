@@ -145,6 +145,13 @@ signal challenge_over
 signal challenge_time_over
 ## La sfida è persa: il cerchio si rompe, per ZonesWar.
 signal ring_broken
+## La notte scorsa (ZonesHaunt): aspetta qui; comincia; finita. La brughiera: si sveglia, si riaddormenta; è
+## dalla parte del domatore fino alla fine.
+signal haunt_called(at: Vector2)
+signal haunt_began
+signal haunt_over
+signal moor_awake_changed(active: bool)
+signal moor_tamed
 signal camera_widened(multiplier: float)
 ## La creatura rara e il Colosso: sono vicini, l'orda li metta in campo; se ne sono andati. La
 ## scorta del Colosso gli sta attorno; è arrivato, e si riprende questa roccaforte.
@@ -161,6 +168,7 @@ signal shaken(amount: float)
 @export var map_shape: MapShape
 @export var call_sound: SoundData
 @export var charge_sound: SoundData
+@export var bell_sound: SoundData
 
 const WON_COLOR: Color = Color(0.45, 0.92, 0.55)
 const LOST_COLOR: Color = Color(1.0, 0.62, 0.3)
@@ -408,6 +416,27 @@ func on_challenge_ended(won: bool, why: String) -> void:
 	if _plays(ZonesEventData.Kind.CHALLENGE):
 		_show.who = why
 		_finish(won)
+
+
+## Da ZonesHaunt: quanti dei suoi mostri sono a terra; com'è finita, e con quanti si può fare il patto.
+func on_haunt_progressed(fallen: int, total: int) -> void:
+	if _phase != Phase.IDLE and _show.event.kind == ZonesEventData.Kind.LAST_NIGHT:
+		_show.count = fallen
+		_show.goal = total
+
+
+func on_haunt_ended(won: bool, waiting: int) -> void:
+	if _plays(ZonesEventData.Kind.LAST_NIGHT):
+		_show.size = waiting
+		_finish(won)
+
+
+## Dall'orda: quanti ne hanno battuti i luoghi da quando la brughiera è sveglia.
+func on_moor_beaten(total: int) -> void:
+	if _plays(ZonesEventData.Kind.AWAKENING):
+		_show.count = total
+		if total >= _show.goal:
+			_finish(true)
 
 
 func on_choosing_changed(active: bool) -> void:
@@ -741,6 +770,10 @@ func why_not(event: ZonesEventData) -> String:
 			if _room <= 0:
 				return "Non hai un posto libero in squadra"
 			return "" if _has_steed else "Nessuno in campo può portarti"
+		ZonesEventData.Kind.LAST_NIGHT:
+			return "" if event.is_haunted else "L'ultima partita non l'hai persa: non ti aspetta nessuno"
+		ZonesEventData.Kind.AWAKENING:
+			return "" if _standing() > 0 else "Non ci sono più eserciti"
 	return ""
 
 
@@ -854,6 +887,15 @@ func _call(event: ZonesEventData) -> void:
 			told.emit("Una sfida %s" % ZonesErrands.side_of(_tamer, _show.at), "Fanno cerchio, e non attaccano: ne vogliono uno solo", event.color)
 			host_called.emit(event, _show.at, _show.size)
 			challenge_called.emit(_show.at)
+		ZonesEventData.Kind.LAST_NIGHT:
+			_show.at = _open_spot(config.night_near)
+			_show.goal = 0
+			told.emit(event.display_name, "Qualcuno ti aspetta %s" % ZonesErrands.side_of(_tamer, _show.at), event.color)
+			haunt_called.emit(_show.at)
+		ZonesEventData.Kind.AWAKENING:
+			_aim_awake()
+			told.emit("La campana suona da sola", "Fra %d secondi la brughiera si sveglia: vai dove i corrotti sono tanti" % roundi(event.call_seconds), event.color)
+			sound_wanted.emit(bell_sound)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -981,6 +1023,23 @@ func _run_call() -> void:
 				sound_wanted.emit(charge_sound)
 			elif _show.left <= 0.0:
 				_finish(false)
+		ZonesEventData.Kind.LAST_NIGHT:
+			if _tamer.distance_to(_show.at) < config.night_enter:
+				_begin()
+				_show.seen = true
+				haunt_began.emit()
+				told.emit(_show.event.display_name, "Ti presero %s" % _show.event.where if not _show.event.where.is_empty() else "Metti a terra i suoi mostri", _show.event.color)
+				sound_wanted.emit(charge_sound)
+			elif _show.left <= 0.0:
+				_finish(false)
+		ZonesEventData.Kind.AWAKENING:
+			_aim_awake()
+			if _show.left <= 0.0:
+				_begin()
+				moor_awake_changed.emit(true)
+				told.emit("La brughiera è sveglia", "I luoghi colpiscono solo i corrotti: portaceli dentro", _show.event.color)
+				sound_wanted.emit(bell_sound)
+				shaken.emit(config.giant_shake.x)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -1011,6 +1070,8 @@ func _run(sim_delta: float) -> void:
 	if _show.event.kind == ZonesEventData.Kind.WAR:
 		_run_war()
 		return
+	if _show.event.kind == ZonesEventData.Kind.AWAKENING:
+		_aim_awake()
 	if _show.event.kind == ZonesEventData.Kind.STORM and _target >= 0 and _inside == _target:
 		_show.count = 1
 	if _show.event.kind == ZonesEventData.Kind.MOON:
@@ -1205,6 +1266,15 @@ func _call_elites(sim_delta: float) -> void:
 		elite_wanted.emit(_show.event.line)
 
 
+# --- La brughiera sveglia --------------------------------------------------------------------
+
+# Il luogo con un esercito ancora in piedi più vicino: lì dentro ce ne sono tanti.
+func _aim_awake() -> void:
+	_target = _inside if _inside >= 0 and not _freed.has(_inside) else _closest_standing()
+	_show.home = config.strongholds[_target] if _target >= 0 else null
+	_show.at = _show.home.center if _show.home != null else _tamer
+
+
 # --- Il temporale ---------------------------------------------------------------------------
 
 # Dove si fermerebbero le nuvole adesso: la roccaforte più vicina, se è abbastanza vicina.
@@ -1345,6 +1415,21 @@ func _finish(won: bool, tells: bool = true) -> void:
 			else:
 				host_left.emit(false)
 				told.emit("Il cerchio si scioglie", "Nessuno ha accettato la sfida", LOST_COLOR)
+		ZonesEventData.Kind.LAST_NIGHT:
+			haunt_over.emit()
+			if won:
+				_show.event.is_haunted = false  # battuto: non torna più
+				told.emit("Sono liberi", "Uno di loro può venire con te: stringi il patto" if _show.size > 0 else "Quelle creature le hai già: %s a tutta la squadra" % ZonesMapFacts.low(levels_text(config.night_levels)), WON_COLOR)
+			else:
+				told.emit("Se ne va", "Tornerà, finché non lo batti o non vinci" if ran else "Non gli sei andato incontro", LOST_COLOR)
+		ZonesEventData.Kind.AWAKENING:
+			if ran:
+				moor_awake_changed.emit(false)
+			if won:
+				moor_tamed.emit()
+				told.emit("La brughiera è con te", "I luoghi non ti colpiscono più, e gli eserciti calano da soli", WON_COLOR)
+			else:
+				told.emit("La brughiera si riaddormenta", "Ne ha battuti %d su %d" % [_show.count, _show.goal], LOST_COLOR)
 		ZonesEventData.Kind.RARE:
 			if won:
 				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
@@ -1459,6 +1544,10 @@ func _halt() -> void:
 			star_over.emit()
 		if _show.event.kind == ZonesEventData.Kind.CHALLENGE:
 			challenge_over.emit()
+		if _show.event.kind == ZonesEventData.Kind.LAST_NIGHT:
+			haunt_over.emit()
+		if _show.event.kind == ZonesEventData.Kind.AWAKENING:
+			moor_awake_changed.emit(false)
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		if _show.event.kind == ZonesEventData.Kind.THIEVES:

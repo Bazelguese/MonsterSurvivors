@@ -92,6 +92,12 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_star.gd" id="s_star"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_star_view.gd" id="s_star_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_challenge.gd" id="s_challenge"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_haunt.gd" id="s_haunt"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_haunt_view.gd" id="s_haunt_view"]
+[ext_resource type="Shader" path="res://shaders/moor_lost.gdshader" id="lost_shader"]
+[ext_resource type="Shader" path="res://shaders/moor_haze.gdshader" id="haze_shader"]
+[ext_resource type="Resource" path="res://data/sounds/lake_lost.tres" id="lost_sound"]
+[ext_resource type="Resource" path="res://data/sounds/bell_toll.tres" id="bell_toll"]
 [ext_resource type="Shader" path="res://shaders/moor_wisp.gdshader" id="wisp_shader"]
 [ext_resource type="Shader" path="res://shaders/moor_wisp_halo.gdshader" id="halo_shader"]
 [ext_resource type="Shader" path="res://shaders/moor_star.gdshader" id="star_shader"]
@@ -463,6 +469,19 @@ script = ExtResource("s_challenge")
 config = ExtResource("zones")
 chart = ExtResource("chart")
 
+[node name="ZonesHauntView" type="Node3D" parent="."]
+script = ExtResource("s_haunt_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+model_scene = ExtResource("tamer_model")
+body_shader = ExtResource("lost_shader")
+haze_shader = ExtResource("haze_shader")
+
+[node name="ZonesHaunt" type="Node" parent="."]
+script = ExtResource("s_haunt")
+config = ExtResource("zones")
+appear_sound = ExtResource("lost_sound")
+
 [node name="ZonesLootView" type="Node3D" parent="."]
 script = ExtResource("s_loot_view")
 terrain = ExtResource("moor")
@@ -567,6 +586,7 @@ script = ExtResource("s_story")
 [node name="StoryKeeper" parent="."]
 tells_elites = false
 keeps_first_only = true
+comes_back = true
 
 [node name="PauseMenu" parent="."]
 has_map = true
@@ -594,6 +614,8 @@ config = ExtResource("zones")
 [node name="ZonesTricks" type="Node" parent="."]
 script = ExtResource("s_tricks")
 config = ExtResource("zones")
+bolt_sheet = ExtResource("bolt_sheet")
+bolt_sound = ExtResource("bolt_strike")
 
 [node name="ZonesGuard" type="Node" parent="."]
 script = ExtResource("s_guard")
@@ -669,6 +691,7 @@ script = ExtResource("s_events")
 config = ExtResource("zones")
 call_sound = ExtResource("warning")
 charge_sound = ExtResource("roar")
+bell_sound = ExtResource("bell_toll")
 
 [node name="ZonesEventHud" type="CanvasLayer" parent="."]
 script = ExtResource("s_event_hud")
@@ -2010,5 +2033,48 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesThreshold" to="ZonesStarView" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEventScene" to="ZonesWispsView" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEventScene" to="ZonesStarView" method="on_staged_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesHaunt" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesHauntView" method="on_run_drawn"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesHaunt" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesHauntView" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesHaunt" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesHauntView" method="on_tamer_position_changed"]
+[connection signal="techniques_ready" from="Squad" to="ZonesHaunt" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ZonesHaunt" method="on_techniques_ready"]
+[connection signal="field_changed" from="Reserve" to="ZonesHaunt" method="on_field_changed"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesHaunt" method="on_stronghold_freed"]
+[connection signal="stronghold_retaken" from="ZonesWar" to="ZonesHaunt" method="on_stronghold_retaken"]
+[connection signal="haunt_called" from="ZonesEvents" to="ZonesHaunt" method="on_haunt_called"]
+[connection signal="haunt_began" from="ZonesEvents" to="ZonesHaunt" method="on_haunt_began"]
+[connection signal="haunt_over" from="ZonesEvents" to="ZonesHaunt" method="on_haunt_over"]
+[connection signal="ghost_wanted" from="ZonesHaunt" to="Horde" method="on_ghost_wanted"]
+[connection signal="ghosts_led" from="ZonesHaunt" to="Horde" method="on_ghosts_led"]
+[connection signal="ghosts_released" from="ZonesHaunt" to="Horde" method="on_ghosts_released"]
+[connection signal="ghost_born" from="Horde" to="ZonesHaunt" method="on_ghost_born"]
+[connection signal="ghost_moved" from="Horde" to="ZonesHaunt" method="on_ghost_moved"]
+[connection signal="ghost_left" from="Horde" to="ZonesHaunt" method="on_ghost_left"]
+[connection signal="ghost_fell" from="Horde" to="ZonesHaunt" method="on_ghost_fell"]
+[connection signal="pact_accepted" from="PactSystem" to="ZonesHaunt" method="on_pact_accepted"]
+[connection signal="attack_telegraphed" from="EliteAttacks" to="ZonesHaunt" method="on_attack_telegraphed"]
+[connection signal="progressed" from="ZonesHaunt" to="ZonesEvents" method="on_haunt_progressed"]
+[connection signal="haunt_ended" from="ZonesHaunt" to="ZonesEvents" method="on_haunt_ended"]
+[connection signal="levels_shared" from="ZonesHaunt" to="MonsterLevels" method="on_levels_shared"]
+[connection signal="sound_wanted" from="ZonesHaunt" to="Sounds" method="play"]
+[connection signal="man_told" from="ZonesHaunt" to="ZonesHauntView" method="on_man_told"]
+[connection signal="ordered" from="ZonesHaunt" to="ZonesHauntView" method="on_ordered"]
+[connection signal="light_changed" from="ZonesDay" to="ZonesHauntView" method="on_light_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="ZonesHauntView" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesThreshold" to="ZonesHauntView" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesEventScene" to="ZonesHauntView" method="on_scene_staged"]
+[connection signal="class_chosen" from="SquadSelect" to="StoryKeeper" method="on_class_chosen"]
+[connection signal="look_chosen" from="SquadSelect" to="StoryKeeper" method="on_look_chosen"]
+[connection signal="moor_awake_changed" from="ZonesEvents" to="ZonesTricks" method="on_moor_awake_changed"]
+[connection signal="moor_awake_changed" from="ZonesEvents" to="Horde" method="on_moor_awake_changed"]
+[connection signal="moor_tamed" from="ZonesEvents" to="ZonesTricks" method="on_moor_tamed"]
+[connection signal="moor_tamed" from="ZonesEvents" to="ZonesWar" method="on_moor_tamed"]
+[connection signal="moor_awake_changed" from="ZonesEvents" to="ZonesMap" method="on_moor_awake_changed"]
+[connection signal="moor_tamed" from="ZonesEvents" to="ZonesMap" method="on_moor_tamed"]
+[connection signal="moor_beaten" from="Horde" to="ZonesEvents" method="on_moor_beaten"]
+[connection signal="radar_changed" from="Horde" to="ZonesTricks" method="on_radar_changed"]
 
 [editable path="Arena"]

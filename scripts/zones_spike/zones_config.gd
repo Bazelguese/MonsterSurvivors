@@ -546,6 +546,35 @@ extends Resource
 @export var dare_close: float = 1.2
 @export var dare_levels: int = 3
 
+@export_group("La notte scorsa e la brughiera sveglia")
+## Chi perse l'ultima partita: a che distanza aspetta, da quanto vicino comincia, quanto più avanti di lui stanno
+## i suoi mostri, quanto di lato i primi due, e quanto più in fuori gli altri.
+@export var night_near: Vector2 = Vector2(36.0, 64.0)
+@export var night_enter: float = 15.0
+@export var night_ahead: float = 1.2
+@export var night_beside: float = 3.0
+@export var night_apart: float = 3.4
+## La vita di ognuno (parte di quella che avrebbe un guardiano adesso), quanto fa il suo colpo rispetto a un
+## élite, ogni quanti secondi attacca secondo quanti sono (uno, due, tre, quattro), quanto è grande per stadio.
+@export var night_life: float = 0.5
+@export_range(0.0, 2.0) var night_harm: float = 0.7
+@export var night_every: PackedFloat32Array = PackedFloat32Array([3.0, 4.0, 5.0, 6.0])
+@export var night_sizes: PackedFloat32Array = PackedFloat32Array([2.2, 2.5, 2.8])
+## Battuti tutti: per quanti secondi aspettano il patto, e i livelli a tutti se quelle linee si hanno già.
+@export var night_waits: float = 20.0
+@export var night_levels: float = 2.0
+## In quanti secondi lui si forma dalla foschia, e si disfa.
+@export var night_forms: Vector2 = Vector2(2.6, 3.0)
+## La brughiera sveglia: quante volte più spesso colpiscono i luoghi, quanto fanno più male ai corrotti, e per
+## quelli senza un colpo ogni quanto cade un fulmine, quanto è largo e quanto fa.
+@export var awake_often: float = 2.0
+@export var awake_harm: float = 3.0
+@export var awake_bolt: Vector3 = Vector3(5.0, 5.0, 30.0)
+## Vinta: quanti nemici perde ogni esercito in piedi e ogni quanti secondi, e sotto che parte non scende.
+@export var awake_toll: int = 10
+@export var awake_every: float = 10.0
+@export_range(0.0, 1.0) var awake_keeps: float = 0.25
+
 @export_group("Temporale")
 ## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.
 @export var storm_path: Vector4 = Vector4.ZERO

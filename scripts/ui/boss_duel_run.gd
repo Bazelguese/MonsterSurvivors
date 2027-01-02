@@ -54,6 +54,9 @@ func _on_turn_changed(_side: int, round_number: int) -> void:
 func _on_duel_ending(won: bool) -> void:
 	_over = true
 	PlaytestLog.save_duel_result(won, _round)
+	if _story != null and _story.comes_back:
+		_story.won = won
+		LastNight.settle(_story)
 
 
 func _back_to_game() -> void:

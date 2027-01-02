@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR, VISIT, WISPS, STAR, CHALLENGE }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR, VISIT, WISPS, STAR, CHALLENGE, LAST_NIGHT, AWAKENING }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig). 3: in più rispetto agli altri (visit_window).
@@ -30,6 +30,9 @@ enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, 
 @export var line: EnemyData
 ## Il boss si fa vivo: come lo fa quello uscito.
 @export var visit: BossVisitData
+## La notte scorsa: dove si era caduti ("alla Fonte calda"), e se c'è davvero qualcuno che aspetta.
+@export var where: String = ""
+@export var is_haunted: bool = false
 
 
 ## Il boss si fa vivo a modo suo: nome, frasi e durata li mette lui.
@@ -46,7 +49,7 @@ func dressed(how: BossVisitData) -> ZonesEventData:
 
 ## Se c'è un posto dove andare (gli altri vengono dal domatore, o sono dappertutto).
 func has_place() -> bool:
-	return not kind in [Kind.HUNT, Kind.ASSAULT, Kind.MOON, Kind.FOG, Kind.MUSTER]
+	return not kind in [Kind.HUNT, Kind.ASSAULT, Kind.MOON, Kind.FOG, Kind.MUSTER, Kind.AWAKENING]
 
 
 ## Se è uno solo che va per la sua strada.
@@ -58,7 +61,7 @@ func walks() -> bool:
 ## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
 ## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe, tre stendardi in
 ## fila, due lame incrociate, due occhi stretti, una fiammella con le sue faville, un masso che cade, due
-## corni uno contro l'altro in un cerchio.
+## corni uno contro l'altro in un cerchio, un viso nel cappuccio con gli occhi vuoti, una campana che suona.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -147,6 +150,16 @@ func _parts() -> Array[PackedVector2Array]:
 				parts.append(_disc(Vector2.from_angle(TAU * n / 10.0) * 0.5, Vector2(0.065, 0.065)))
 			for side: float in [-1.0, 1.0]:
 				parts.append(PackedVector2Array([Vector2(side * 0.04, 0.0), Vector2(side * 0.3, -0.2), Vector2(side * 0.22, 0.0), Vector2(side * 0.3, 0.2)]))
+		Kind.LAST_NIGHT:
+			# Il cappuccio a metà, così gli occhi restano vuoti.
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(0.0, -0.56), Vector2(side * 0.34, -0.3), Vector2(side * 0.46, 0.1), Vector2(side * 0.56, 0.54), Vector2(side * 0.3, 0.54), Vector2(side * 0.3, 0.02), Vector2(side * 0.22, -0.22), Vector2(0.0, -0.36)]))
+				parts.append(PackedVector2Array([Vector2(side * 0.05, 0.1), Vector2(side * 0.22, -0.04), Vector2(side * 0.2, 0.12)]))
+		Kind.AWAKENING:
+			parts.append(PackedVector2Array([Vector2(-0.08, -0.5), Vector2(0.08, -0.5), Vector2(0.22, -0.34), Vector2(0.26, 0.06), Vector2(0.4, 0.26), Vector2(-0.4, 0.26), Vector2(-0.26, 0.06), Vector2(-0.22, -0.34)]))
+			parts.append(_disc(Vector2(0.0, 0.4), Vector2(0.1, 0.1)))
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.42, -0.34), Vector2(side * 0.5, -0.38), Vector2(side * 0.58, -0.06), Vector2(side * 0.5, 0.1), Vector2(side * 0.44, 0.06), Vector2(side * 0.5, -0.08)]))
 	return parts
 
 

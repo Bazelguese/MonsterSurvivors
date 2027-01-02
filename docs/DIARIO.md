@@ -7856,4 +7856,12 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Tolta la schermata a figurine (`ZonesPrizeBoard`): le scritte sono quelle del patto. Cura, Due livelli e Focus +40 restano immediati.
 - Corretti guardando le foto, anche per il patto: l'ombra della cavalcatura restava a terra quando lei spariva, e perle, fili e segni di certi mostri restavano a mezz'aria. Un nome lungo con sei mostri usciva dal bordo.
 - Corretto nella prova delle mosse (anche patto e mossa da imparare): accanto alla Quercia il tronco riempiva lo schermo, perché si controllava solo che non coprisse il mostro e la strada del colpo. Ora conta anche quanto schermo riempie.
-- Resta aperto: il giudizio di Davide, gli fps sul suo PC.
+- Giudizio di Davide, 2027-01-02: "Unisci e fai il cimelio". Restano gli fps sul suo PC.
+
+## 2027-01-02 — Eventi della brughiera, passo V5: la notte scorsa, la brughiera si sveglia (da giudicare giocando)
+
+- Davide: "Unisci la PR 265 e fai il V5". **La notte scorsa:** se l'ultima partita nella brughiera l'hai persa (anche nel duello), nel secondo atto qualcuno ti aspetta. È il domatore di quella partita, corrotto, con gli stessi vestiti e la stessa sciarpa, e accanto ha i mostri che avevi in campo. Lui non combatte: ti guarda e dà gli ordini. Messi a terra tutti i suoi entro un minuto e mezzo, tende la mano e si disfa, e con uno di loro puoi fare il patto. **La brughiera si sveglia:** nel terzo atto la campana suona da sola, e per un minuto e mezzo tutti i luoghi colpiscono solo i corrotti. Se ne battono 150 i luoghi restano dalla tua parte fino alla fine, e gli eserciti calano da soli.
+- Scelte di Claude, da confermare: si comincia arrivandogli davanti; chi dei suoi va a terra ci resta finché non lo sono tutti; le creature che hai già non aspettano (se le hai tutte, due livelli alla squadra); una partita lasciata a metà non conta come persa; Bosco, canyon, arena e prova da soli non ricordano niente; nei luoghi svegli i colpi fanno il triplo, e dove non c'è un colpo cade un fulmine dove i corrotti sono di più.
+- Visto provando e nelle foto: i suoi mostri, messi davanti, lo coprivano e la telecamera ci passava dentro (ora gli stanno ai lati); chi scappava restava in giro se l'evento ricominciava subito.
+- Misure del bot: la notte scorsa si vince in 18-50 secondi con una squadra di livello alto per il momento; la brughiera sveglia in 15-30 secondi nei luoghi buoni, mentre in uno sbagliato si arriva a 142 su 150 allo scadere. Se sembra troppo facile si alza il 150.
+- Da fare: il giudizio di Davide ("Una partita persa vale qualcosa?"), poi V6, la prova generale e la pagina degli eventi rifatta.

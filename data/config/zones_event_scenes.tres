@@ -105,8 +105,26 @@ moon_color = Color(0.86, 0.16, 0.13, 1)
 mist = Vector4(12, 0.03, 0.7, 0.6)
 rim = 0.7
 
+[sub_resource type="Resource" id="night"]
+resource_name = "La notte scorsa: lui, coi suoi davanti"
+script = ExtResource("2")
+seconds = 3.0
+look_from = Vector3(0, 1.0, 1.6)
+look_to = Vector3(0, 1.35, 0.2)
+tilt = Vector2(10, 4)
+heading = Vector2(196, 184)
+distance = Vector2(13.0, 8.0)
+lens = 40.0
+eased = 1.0
+moon_behind = Vector3(-2.5, 9, -44)
+moon_size = 0.26
+mist = Vector4(10, 0.04, 0.72, 0.62)
+rim = 0.7
+sound = ExtResource("3")
+
 [resource]
 script = ExtResource("1")
+night = SubResource("night")
 colossus = SubResource("colossus")
 war = SubResource("war")
 leavers = SubResource("leavers")

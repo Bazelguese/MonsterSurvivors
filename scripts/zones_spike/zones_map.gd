@@ -427,6 +427,14 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	_state.event = show
 
 
+func on_moor_awake_changed(active: bool) -> void:
+	_state.moor_awake = active
+
+
+func on_moor_tamed() -> void:
+	_state.moor_tamed = true
+
+
 func on_event_told(lines: PackedStringArray) -> void:
 	_state.event_lines = lines
 

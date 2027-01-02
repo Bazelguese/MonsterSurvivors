@@ -275,6 +275,13 @@ config = ExtResource("wood_zones")
 [node name="ZonesChallenge" parent="."]
 config = ExtResource("wood_zones")
 
+[node name="ZonesHauntView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesHaunt" parent="."]
+config = ExtResource("wood_zones")
+
 [node name="ZonesLootView" parent="."]
 terrain = ExtResource("wood_terrain")
 
@@ -329,6 +336,9 @@ back_scene = "res://scenes/wood.tscn"
 [node name="ZonesStory" parent="."]
 art = ExtResource("map_art")
 outside = "nel Bosco vecchio"
+
+[node name="StoryKeeper" parent="."]
+comes_back = false
 
 [node name="ZonesDraw" parent="."]
 config = ExtResource("wood_zones")

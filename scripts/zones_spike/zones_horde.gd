@@ -65,6 +65,14 @@ signal star_filled(count: int)
 signal champion_moved(at: Vector2, share: float)
 signal champion_left
 signal champion_fell
+## La notte scorsa, per numero di mostro: è in campo (il numero dell'élite); quanta vita gli resta; è sparito
+## perché lontano; è a terra, e ci resta finché non ci sono tutti. La brughiera sveglia: quanti ne hanno
+## battuti i luoghi.
+signal ghost_born(n: int, id: int)
+signal ghost_moved(n: int, at: Vector2, share: float)
+signal ghost_left(n: int)
+signal ghost_fell(n: int, at: Vector2)
+signal moor_beaten(total: int)
 ## Per gli attacchi degli élite: questo adesso sta fermo a guardare (o scappa).
 signal elite_quieted(id: int, active: bool)
 ## Per la telecamera: vicino al Colosso si allontana di tante volte.
@@ -204,6 +212,20 @@ var _champion: int = -1
 var _champion_goal: Vector2 = Vector2.ZERO
 var _champion_fights: bool = false
 var _champion_flees: float = -INF
+# I mostri di chi perse l'ultima partita: le loro specie, chi è in campo (per numero di élite), i loro posti, se
+# combattono, chi a terra aspetta gli altri, per quanto ancora scappano (-INF = non scappano).
+var _ghost_kinds: Array[EnemyData] = []
+var _ghosts: Dictionary[int, int] = {}
+var _ghost_posts: PackedVector2Array = PackedVector2Array()
+var _ghosts_fight: bool = false
+var _ghosts_lie: Dictionary[int, bool] = {}
+# Chi è tornato piccolo e aspetta il patto; chi se ne va, e per quanto corre ancora.
+var _ghosts_wait: Dictionary[int, bool] = {}
+var _ghosts_gone: Dictionary[int, float] = {}
+# La brughiera è sveglia; sta colpendo adesso; quanti ne ha battuti.
+var _awake: bool = false
+var _by_moor: bool = false
+var _moor_count: int = 0
 # La stella che cade: dove, quanto larga (0 = non c'è), e quanti ne ha detti sotto.
 var _star_at: Vector2 = Vector2.ZERO
 var _star_radius: float = 0.0
@@ -266,6 +288,8 @@ func _ready() -> void:
 		if solo != null:
 			_firsts[kind] = _new_first(kind)
 			kinds.append(_firsts[kind])
+	_make_ghosts()
+	kinds.append_array(_ghost_kinds)
 	enemy_types = kinds
 	super()
 	_counted.resize(config.capacity + HordePrey.MOST)
@@ -295,6 +319,26 @@ func _new_first(kind: EnemyData) -> EnemyData:
 	one.move_speed = solo.creature_speed
 	one.defeated_seconds = solo.creature_waits
 	return one
+
+
+# Chi c'era in campo nell'ultima partita persa: la stessa linea, allo stadio a cui era arrivato. Se poi
+# l'evento non esce restano specie mai usate.
+func _make_ghosts() -> void:
+	if not zones.event_kinds.any(func(event: ZonesEventData) -> bool: return event.kind == ZonesEventData.Kind.LAST_NIGHT):
+		return
+	var night: LastNight.Night = LastNight.read()
+	var kinds: Array[EnemyData] = LastNight.kinds_of(night, zones.guardians)
+	for n: int in kinds.size():
+		var one: EnemyData = kinds[n].duplicate()
+		var stage: int = night.members[n].stage
+		one.display_name = one.monster.name_at(stage)
+		one.stage = stage + 1
+		one.sprite_size = zones.night_sizes[stage]
+		one.radius = one.radius * zones.night_sizes[stage] / zones.night_sizes[-1]
+		one.elite_attack_damage *= zones.night_harm
+		one.elite_attack_interval = zones.night_every[mini(kinds.size(), zones.night_every.size()) - 1]
+		one.defeated_seconds = zones.night_waits
+		_ghost_kinds.append(one)
 
 
 # Il Colosso di una linea: enorme, pesta a terra attorno a sé, e a terra resta come chi aspetta il patto.
@@ -783,6 +827,11 @@ func _count_kill(i: int) -> void:
 	if _champion >= 0 and _elite_id[i] == _champion:
 		_champion = -1
 		champion_fell.emit()
+	if _ghosts.has(_elite_id[i]):
+		_ghosts_lie[_elite_id[i]] = true
+		ghost_fell.emit(_ghosts[_elite_id[i]], _pos[i])
+	if _by_moor and _elite_id[i] < 0:
+		_moor_count += 1
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
@@ -881,7 +930,7 @@ func _guide_bands(sim_delta: float) -> void:
 			else:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
-		_spared[i] = 1 if _at_war.has(band) or (band >= 0 and (band == _resting or band == _ring)) or (_champion >= 0 and not _champion_fights and _elite_id[i] == _champion) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
+		_spared[i] = 1 if _at_war.has(band) or (band >= 0 and (band == _resting or band == _ring)) or (_champion >= 0 and not _champion_fights and _elite_id[i] == _champion) or _is_quiet_ghost(_elite_id[i]) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
 		if band < 0 and _panic_left > -INF:
 			_flee_elite(i)
 		elif band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
@@ -900,6 +949,10 @@ func _guide_bands(sim_delta: float) -> void:
 			_guide_walker(i)
 		elif band < 0 and _champion >= 0 and _elite_id[i] == _champion:
 			_guide_champion(i, sim_delta)
+		elif band < 0 and _ghosts.has(_elite_id[i]):
+			_guide_ghost(i)
+		elif band < 0 and _ghosts_gone.has(_elite_id[i]):
+			_guide_gone(i, sim_delta)
 		elif band < 0 and _first_ones.has(_elite_id[i]):
 			_guide_first(i, _first_ones[_elite_id[i]], sim_delta)
 		if band < 0 or _hp[i] <= 0.0:
@@ -1091,6 +1144,8 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if _ring >= 0 and _band[i] == _ring:
 		return false
 	if _champion >= 0 and _elite_id[i] == _champion and not _champion_fights:
+		return false
+	if _is_quiet_ghost(_elite_id[i]):
 		return false
 	if _resting >= 0 and _band[i] == _resting:
 		# La prima mossa li prende nel sonno.
@@ -1336,6 +1391,9 @@ func _flee_elite(i: int) -> void:
 	_first_ones.erase(_elite_id[i])
 	if _champion == _elite_id[i]:
 		_champion = -1
+	_ghosts.erase(_elite_id[i])
+	_ghosts_wait.erase(_elite_id[i])
+	_ghosts_gone.erase(_elite_id[i])
 
 
 ## La grande carica: i suoi cadono al primo travolgimento e fanno meno male.
@@ -1626,6 +1684,114 @@ func _guide_champion(i: int, sim_delta: float) -> void:
 	_champion = -1
 	if not flees:
 		champion_left.emit()
+
+
+# --- La notte scorsa ----------------------------------------------------------------------------
+
+## Da ZonesHaunt: il mostro numero n sta qui, con tanta vita e questa parte ancora da togliere. Finché non si
+## comincia sta fermo, e non lo si può colpire.
+func on_ghost_wanted(n: int, at: Vector2, life: float, share: float) -> void:
+	if n >= _ghost_kinds.size():
+		return
+	var i: int = _elite_at(_ghost_kinds[n], at, life)
+	if i < 0:
+		ghost_left.emit(n)  # orda piena: si riprova
+		return
+	_hp[i] *= share
+	_ghosts[_elite_id[i]] = n
+	elite_quieted.emit(_elite_id[i], not _ghosts_fight)
+	ghost_born.emit(n, _elite_id[i])
+
+
+func on_ghosts_led(posts: PackedVector2Array, fights: bool) -> void:
+	_ghost_posts = posts
+	if fights != _ghosts_fight:
+		_ghosts_fight = fights
+		for id: int in _ghosts:
+			elite_quieted.emit(id, not fights)
+
+
+## Sono a terra tutti: questi (i numeri degli élite) tornano piccoli e aspettano il patto, gli altri spariscono.
+## Vuoto = è finita: chi è in piedi corre via, chi è a terra non c'è più.
+func on_ghosts_released(keep: PackedInt32Array) -> void:
+	for i: int in _count:
+		var id: int = _elite_id[i]
+		if not (_ghosts.has(id) or _ghosts_wait.has(id)):
+			continue
+		_ghosts.erase(id)
+		_ghosts_wait.erase(id)
+		if keep.has(id):
+			_ghosts_wait[id] = true
+		elif _hp[i] > 0.0:
+			_scare(i)
+			elite_quieted.emit(id, true)
+			_ghosts_gone[id] = CHAMPION_LEAVES
+		elif _defeat_left[i] > 0.0 and _purifying[i] == 0:
+			_defeat_left[i] = 0.001
+			if _return[i] != Return.DONE:
+				# Non sta ad aspettare di essere tornato piccolo.
+				_return[i] = Return.NONE
+				_return_spots.erase(id)
+	_ghosts_lie.clear()
+
+
+func _stays_down(i: int) -> bool:
+	return _ghosts_lie.has(_elite_id[i])
+
+
+func _end_defeat(i: int) -> void:
+	super(i)
+	_ghosts.erase(_elite_id[i])
+	_ghosts_wait.erase(_elite_id[i])
+
+
+# Aspetta che si cominci, o se ne sta andando: non si mira e non si ferisce.
+func _is_quiet_ghost(id: int) -> bool:
+	return (not _ghosts_fight and _ghosts.has(id)) or _ghosts_gone.has(id)
+
+
+# Fermo al suo posto finché non si comincia; poi fa quello che fa ogni élite. Lontano dal domatore non c'è più.
+func _guide_ghost(i: int) -> void:
+	if _hp[i] <= 0.0:
+		return
+	var n: int = _ghosts[_elite_id[i]]
+	_guided[i] = 0 if _ghosts_fight else 1
+	if not _ghosts_fight and n < _ghost_posts.size():
+		_guides[i] = _ghost_posts[n]
+		_facing_right[i] = 1 if (_tamer_pos - _pos[i]).dot(_facing_side) > 0.0 else 0
+	ghost_moved.emit(n, _pos[i], _hp[i] / _kind_max_hp[_type[i]])
+	if _pos[i].distance_to(_tamer_pos) >= zones.elite_leave:
+		_ghosts.erase(_elite_id[i])
+		_vanish(i)
+		ghost_left.emit(n)
+
+
+# Corre via dal domatore, per pochi secondi.
+func _guide_gone(i: int, sim_delta: float) -> void:
+	if _hp[i] <= 0.0:
+		return
+	var id: int = _elite_id[i]
+	_guided[i] = 1
+	_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY
+	_elite_holds[id] = HEAVY_SECONDS
+	_ghosts_gone[id] -= sim_delta
+	if _ghosts_gone[id] <= 0.0 or _pos[i].distance_to(_tamer_pos) >= zones.elite_leave:
+		_ghosts_gone.erase(id)
+		_vanish(i)
+
+
+# Un élite che non c'è più, senza cadere.
+func _vanish(i: int) -> void:
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_elite_id[i])
+	_removed_positions.append(_pos[i])
+
+
+## Da ZonesEvents: la brughiera è sveglia: si conta chi cade per mano dei luoghi.
+func on_moor_awake_changed(active: bool) -> void:
+	_awake = active
+	_moor_count = 0
 
 
 ## Da ZonesStar: conta chi sta sotto (raggio 0 = basta).
@@ -1956,6 +2122,8 @@ func _hurl(i: int, away: Vector2, lift: float, source: int) -> void:
 ## per ogni pass_id, e non vola.
 func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, way: Vector2, lift: float, pass_id: int) -> void:
 	var count: int = 0
+	var felled: int = _moor_count
+	_by_moor = _awake
 	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	for i: int in _count:
 		if _hp[i] <= 0.0:
@@ -1965,6 +2133,9 @@ func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, wa
 		if _pos[i].distance_squared_to(closest) <= reach * reach and _strike_one(i, closest, damage, way, lift, pass_id):
 			count += 1
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	_by_moor = false
+	if _moor_count != felled:
+		moor_beaten.emit(_moor_count)
 	if count > 0:
 		place_hit.emit(count)
 
