@@ -923,6 +923,8 @@ func _element_text(line: MonsterData, stage: int = 0) -> String:
 
 func _build() -> void:
 	_screen = Control.new()
+	# Solo la cornice: i clic li prende la tavola, finché c'è. Se no, a patto stretto, resterebbe a mangiarseli.
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_screen)
 	_board = PactBoard.new()
