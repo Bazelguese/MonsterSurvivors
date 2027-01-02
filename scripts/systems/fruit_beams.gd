@@ -291,8 +291,10 @@ func _trace(monster: int, beam: Beam) -> void:
 	if chained:
 		# Rimbalza a spigoli; chi insegue curva.
 		var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
+		# Tanti insieme: un punto ogni tanto basta (come in _shape).
+		var step: float = maxf(_width(volley), _shots.config.smallest_step) * (_shots.config.crowd_step if volley.copies.size() > 3 else 1.0)
 		for k: int in volley.copies.size():
-			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, maxf(_width(volley), _shots.config.smallest_step), bends), recipe))
+			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, step, bends), recipe))
 		return
 	# La forma si conta una volta a ogni scatto; in mezzo si sposta e si gira tutta insieme.
 	if beam.shapes.is_empty():
