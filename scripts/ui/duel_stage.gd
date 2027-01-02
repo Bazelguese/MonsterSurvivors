@@ -1207,13 +1207,14 @@ func look(shot: DuelShot, seconds: float, star: int = EVERYONE, partner: int = E
 	_emit_anchors()
 
 
-## Un movimento solo che passa da queste inquadrature (DuelCamera.travel).
-func travel(shots: Array[DuelShot], times: PackedFloat32Array, star: int = EVERYONE, partner: int = EVERYONE) -> void:
+## Un movimento solo che passa da queste inquadrature (DuelCamera.travel). as_is = sono già pensate per l'altezza del boss.
+func travel(shots: Array[DuelShot], times: PackedFloat32Array, star: int = EVERYONE, partner: int = EVERYONE, as_is: bool = false) -> void:
 	_view_of = []
-	var with_room: Array[DuelShot] = []
-	for shot: DuelShot in shots:
-		with_room.append(roomy(shot))
-	shots = with_room
+	if not as_is:
+		var with_room: Array[DuelShot] = []
+		for shot: DuelShot in shots:
+			with_room.append(roomy(shot))
+		shots = with_room
 	var aside: Array[int] = []
 	for shot: DuelShot in shots:
 		for who: int in _in_the_way(shot, star, partner):

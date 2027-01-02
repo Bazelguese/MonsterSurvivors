@@ -317,7 +317,7 @@ func enraged(attacks: int, calm: bool = false) -> void:
 			# Se arriva da lontano, alla prima ci mette quanto serve per non correre.
 			if stage.quiet_views().on():
 				times[0] = maxf(times[0], _flow().seconds_for(stage.camera().place(), body.rage_road[0]))
-			stage.travel(body.rage_road, times)
+			stage.travel(body.rage_road, times, DuelStage.EVERYONE, DuelStage.EVERYONE, body.roads_as_they_are)
 		_in(strong, func() -> void:
 			stage.flash_screen(config.threat_color)
 			roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds))
@@ -422,8 +422,11 @@ func won() -> void:
 		stage.light_eyes(config.roar_eyes, 0.1)
 		stage.boss_roared.emit()
 		stage.redden(0.0, ends)
+		var before: float = -minf(boss.model().death_start(), 0.0)
 		boss.perish()
-		stage.quake(config.down_shake))
+		stage.quake(config.down_shake)
+		if not boss.body().end_road.is_empty():
+			_follow_end(boss.body(), before, maxf(boss.body().end_seconds - ends + before, 0.0)))
 	_crumble(slow, boss.ending_beats())
 	stage.later(slow + ends, func() -> void:
 		stage.look(config.win_shot, config.win_look_seconds, DuelStage.TAMER)
@@ -450,8 +453,26 @@ func _crumble(from: float, beats: PackedFloat32Array) -> void:
 			stage.quake(config.down_shake * (1.0 if last else 0.45))
 			for side: int in [-1, 0, 1] if last else [-1 if k % 2 == 0 else 1]:
 				stage.kick_ground(config.boss_at + across * side * 2.4 - config.line() * absf(side) * 0.8))
-	stage.later(from + beats[-1] + config.remains_after, func() -> void:
-		stage.look(config.remains_shot, config.remains_look_seconds))
+	if stage.boss_figure().body().end_road.is_empty():
+		stage.later(from + beats[-1] + config.remains_after, func() -> void:
+			stage.look(config.remains_shot, config.remains_look_seconds))
+
+
+# Il viaggio della camera nella fine di chi ce n'ha uno suo. late = quanto aspetta prima di cominciare a finire,
+# skipped = quanto ne ha già saltato, se era a terra.
+func _follow_end(body: BossBodyData, late: float, skipped: float) -> void:
+	var road: Array[DuelShot] = []
+	var times: PackedFloat32Array = PackedFloat32Array()
+	for k: int in body.end_road.size():
+		var at: float = body.end_times[k] + late - skipped
+		if at > 0.8 or k == body.end_road.size() - 1:
+			road.append(body.end_road[k])
+			times.append(at)
+	if stage.quiet_views().on():
+		times[0] = maxf(times[0], _flow().seconds_for(stage.camera().place(), road[0]))
+		for k: int in range(1, times.size()):
+			times[k] = maxf(times[k], times[k - 1] + 0.3)
+	stage.travel(road, times, DuelStage.EVERYONE, DuelStage.EVERYONE, body.roads_as_they_are)
 
 
 ## Perso: il domatore cade, la camera scende su di lui, il cielo si fa rosso.

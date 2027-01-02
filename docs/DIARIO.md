@@ -7787,3 +7787,11 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
+## 2027-01-02 — Il Cercatore, R3: nel duello di prova (da giudicare)
+
+- Davide: "Colpi ok, fai R3". Il Cercatore si affronta nel duello di prova: dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore.
+- Fatto: attesa, agguati, colpito, a terra, metà vita, fine, ritratto; cammina fino al bersaglio senza far scivolare i piedi; Tastoni, Rovista e Acqua nera coi loro movimenti, prima e dopo metà vita. La telecamera gli fa posto, e a metà vita e alla fine fa un viaggio suo.
+- Rifatte tre pose d'agguato: la mano o la testa che minaccia restava dietro al mostro o al menu.
+- Scelte mie: "Dentro" e "Sei tu?" per ora si vedono come Tastoni; attacchi e regola hanno i numeri dello Squalo. Dettagli nella spec, "R3, com'è venuto".
+- Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R4, col suo sì: chi è preso finisce davvero nella pancia, la regola si vede addosso a lui, equilibrio.

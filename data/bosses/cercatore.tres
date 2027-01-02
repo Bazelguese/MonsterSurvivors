@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/cercatore_tastoni.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/cercatore_acqua.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/cercatore_rovista.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/cercatore_dentro.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/cercatore_sei_tu.tres" id="s"]
+[ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m"]
+[ext_resource type="Resource" path="res://data/bosses/rules/cercatore.tres" id="r"]
+[ext_resource type="Resource" path="res://data/bosses/bodies/cercatore.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Il Cercatore"
+body = ExtResource("body")
+types = Array[ExtResource("3")]([ExtResource("t0"), ExtResource("t1")])
+max_hp = 2000.0
+stagger_hits = 5
+stagger_growth = 1
+attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
+line_move = ExtResource("m")
+special = ExtResource("s")
+rule = ExtResource("r")

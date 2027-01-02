@@ -414,7 +414,7 @@ def out_grope(t):
 
 # --- Acqua nera: sale dalla pancia lungo il collo
 def ready_out_spew(t):
-    a = freed(seeing(0, 0, -7, -4, (.02, -.18, .02), nine_of(change(OUT, neck=neck(moved(SWAN, (.05 * wave(t), .18, -.30)), head(-12, -4, -8)))).neck), swell=.7 + .3 * wave(t, 0, 2), open=.25, jaw=6 + 4 * wave(t, .1, 2))
+    a = freed(seeing(0, 0, -7, -4, (.02, -.18, .02), nine_of(change(OUT, neck=neck(moved(SWAN, (-.22 + .05 * wave(t), .52, -.30)), head(-12, -4, -8)))).neck), swell=.7 + .3 * wave(t, 0, 2), open=.25, jaw=6 + 4 * wave(t, .1, 2))
     a.gulps = [(.24 + .05 * wave(t, 0, 2), .75 + .15 * wave(t, .2, 2))]
     return glances(a, t, 20)
 
@@ -445,7 +445,7 @@ HID = lambda: Hand((-1.25, 1.30, .05), (-.25, -.45, .85), (-.75, .60, .1), (-.9,
 
 
 def ready_out_rummage(t):
-    a = swung(-66 + 2.5 * wave(t), 2.95, 1.45 + .04 * wave(t, .2), -26, 0, 12 + 4 * wave(t, 0, 2), 14)
+    a = swung(-52 + 2.5 * wave(t), 2.5, 2.55 + .05 * wave(t, .2), -19, 0, 12 + 4 * wave(t, 0, 2), 14)
     return glances(a, t, 16)
 
 

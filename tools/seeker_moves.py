@@ -350,8 +350,9 @@ def raised(ref=REST, high=3.55, **more):
 
 
 def ready_grope(t):
-    """Tasta l'aria davanti a sé, prima di toccare terra."""
-    a = change(reach(.95, 1.75, .55, 5, 8, 7, 5, .38), L=Hand((.95 + .10 * wave(t, 0, 1), .85 + .05 * wave(t, .2, 2), 1.95), (.05 + .10 * wave(t, .1), -.45, .9), (0, .9, .45), (.9, .3, -.3), [(-6 + 8 * wave(t, .25 * k, 2), 14 + 6 * wave(t, .25 * k + .1, 2)) for k in range(4)], 1.5, (.95, .1, .42)))
+    """La sinistra alzata davanti a sé, che tasta l'aria come chi non vede: dal duello la si deve vedere sopra al menu."""
+    a = leaning(copy.copy(REST), 4, 5, 3, 0, -3, 6, (.05, -.04, .22))
+    a = change(a, L=Hand((1.05 + .12 * wave(t), 2.42 + .08 * wave(t, .2, 2), 1.60 + .06 * wave(t, .35)), (.05 + .14 * wave(t, .1), .25, .95), (.10, .90, -.35), (1, .2, -.3), [(-6 + 9 * wave(t, .22 * k, 2), 12 + 8 * wave(t, .22 * k + .1, 2)) for k in range(4)], 1.6, (.95, .1, .42)))
     a.feet["L"] = Foot(LUNGE[0][3])
     return glances(a, t, 8)
 
@@ -408,8 +409,14 @@ def laid(angle, far=2.35, up=0., twist=0., ref=REST, neck=None):
     return change(a, L=Hand((.30 + far * x, .17 + up, .60 + far * z), (x, -.02, z), (-.10 * z, 1, .10 * x), (.55 * z + .1, -1, -.6 * x) if up < .1 else (.9, .5, -.5), (-8, 8), 1.6, (.95, .1, .42)))
 
 
+def flung(x=2.0, high=2.20, z=1.05, twist=20):
+    """Il braccio sinistro levato di lato, prima di buttarlo a terra."""
+    a = leaning(copy.copy(REST), 6, 8, 4, 0, -9, twist, (.10, -.06, .18))
+    return change(a, L=Hand((x, high, z), (.55, .55, .62), (.35, .60, -.72), (.6, -.3, -.7), (-10, 12), 1.7, (.95, .1, .42)))
+
+
 def ready_rummage(t):
-    a = laid(84 + 2 * wave(t), 2.25, .0, 30)
+    a = flung(2.0 + .05 * wave(t), 2.20 + .07 * wave(t, .2), 1.05, 20 + 2 * wave(t))
     a.feet["L"] = Foot((1.15, .20, .30))
     return glances(a, t, 10)
 
@@ -417,7 +424,7 @@ def ready_rummage(t):
 def rummage(t):
     """Rovista: il braccio steso a terra da un capo all'altro, come chi cerca sotto un letto."""
     at = BLOWS["rummage"][0]
-    keys = [(0, REST, ""), (.45, laid(74, 1.9, .9, 22), "soft"), (.80, laid(86, 2.3, 0, 32), "fall"), (1.05, laid(90, 2.3, 0, 35), "soft"),
+    keys = [(0, REST, ""), (.45, flung(), "soft"), (.80, laid(86, 2.3, 0, 32), "fall"), (1.05, laid(90, 2.3, 0, 35), "soft"),
             (at, laid(8, 2.3, 0, -2), "fall"), (1.85, laid(-62, 2.15, 0, -40), "stop"), (2.25, laid(-68, 2.10, 0, -44), "soft"), (2.62, laid(-5, 1.5, 1.0, -10), "soft"), (2.92, change(leaning(copy.copy(REST), 9, 10, 7, 3, 0, -3, (.03, -.09, .12)), L=outside()), "soft"), (3.3, REST, "soft")]
     a = through(t, keys, dict(L=0., neck=.08))
     return glances(a, t, 12)

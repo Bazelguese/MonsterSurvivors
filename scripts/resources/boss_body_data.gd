@@ -71,6 +71,8 @@ extends Resource
 ## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
 @export var rage_road: Array[DuelShot] = []
 @export var rage_times: PackedFloat32Array = PackedFloat32Array()
+## Questo viaggio e quello della sua fine (end_road) sono già pensati per la sua altezza: la camera non gli fa altro posto.
+@export var roads_as_they_are: bool = false
 ## A quale osso gli restano attaccati gli acini di Uvalanga, e quanto più in alto.
 @export var pips_bone: String = "cage"
 @export var pips_up: float = 0.0
@@ -191,8 +193,13 @@ extends Resource
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
 @export var end_seconds: float = 5.9
+## E quanto può durare in più, per chi prima deve finire di cambiare corpo.
+@export var end_more: float = 0.0
 ## Quando ogni braccio cede e batte a terra.
 @export var end_beats: PackedFloat32Array = PackedFloat32Array()
+## Il viaggio della camera mentre finisce: le inquadrature, e a che secondo della sua fine è su ognuna (vuoto = come per tutti).
+@export var end_road: Array[DuelShot] = []
+@export var end_times: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Arriva col buio, non dalla terra.

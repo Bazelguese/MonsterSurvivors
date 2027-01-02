@@ -200,7 +200,8 @@ func _time_one(file: String, count: int, on: int) -> void:
 		var swaps: bool = true
 		for k: int in range(1, many):
 			swaps = swaps and seen.moves[k] != seen.moves[k - 1]
-		_check("%s: le mani si danno il cambio" % called, swaps, str(seen.moves))
+		# Chi colpisce con la testa ne ha una sola.
+		_check("%s: le mani si danno il cambio" % called, swaps or _model().bites(), str(seen.moves))
 		# O tocca il bersaglio, o batte sulla strada.
 		var place: Vector3 = _stage.place_of(on)
 		var boss: Vector3 = _stage.boss_place()
@@ -218,7 +219,7 @@ func _time_one(file: String, count: int, on: int) -> void:
 func _flight(attack: BossAttackData) -> float:
 	if attack.gesture != Gesture.CAST:
 		return 0.0
-	return _body().body().voice_seconds if _calls(attack) else attack.ring_seconds * 0.5
+	return _body().body().voice_seconds if _calls(attack) else attack.ring_seconds * _body().body().cast_share
 
 
 # Questo boss gli attacchi da lontano li fa con la voce.

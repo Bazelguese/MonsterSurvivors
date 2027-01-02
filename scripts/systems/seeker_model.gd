@@ -71,6 +71,8 @@ var _inside: bool = true
 var _watched: Vector3 = Vector3.INF
 var _watched_inside: Vector3 = Vector3.INF
 var _watching: float = 0.0
+## Quante volte la loro luce di sempre brillano gli occhi: lo dice il duello.
+var eye_light: float = 1.0
 
 
 func _ready() -> void:
@@ -156,6 +158,24 @@ func advance(seconds: float) -> void:
 	_look_around()
 	_light_up()
 	_follow_gut()
+
+
+## Lo muove un altro (SeekerFighter), che ha il suo orologio e sceglie lui i movimenti: è al secondo at di movement, e ne
+## sono passati seconds. Qui si aggiunge quello che il movimento non sa: lo sguardo, le luci, il buio della pancia, l'acqua.
+func follow(movement: StringName, at: float, seconds: float) -> void:
+	_movement = movement
+	_since = at
+	_water.advance(seconds)
+	_watching = move_toward(_watching, 1.0 if _can_watch() else 0.0, seconds / config.watch_seconds)
+	_look_around()
+	_light_up()
+	_follow_gut()
+
+
+## La testa sta dentro o fuori, per chi lo muove da fuori.
+func head_out(outside: bool) -> void:
+	form = Form.FOUND if outside else Form.SEARCHING
+	_inside = not outside
 
 
 # Quello che succede mentre un movimento passa da un istante all'altro.
@@ -411,7 +431,7 @@ func _light_up() -> void:
 	_paint.set_shader_parameter(&"menace_a", Vector4(spot.x, spot.y, spot.z, lit * config.menace_most))
 	_paint.set_shader_parameter(&"menace_reach", config.menace_reach)
 	var seen: float = exp(-maxf(_since - config.sees_at, 0.0) * 1.6) * float(_since >= config.sees_at) if _movement == SPLIT else 0.0
-	_paint.set_shader_parameter(&"eye_glow", 1.0 + config.sees_glow * seen)
+	_paint.set_shader_parameter(&"eye_glow", eye_light * (1.0 + config.sees_glow * seen))
 	if _movement == DIE:
 		_paint.set_shader_parameter(&"eyes_out", _eyes_out(_since))
 
@@ -433,15 +453,33 @@ func _gut_frame() -> Transform3D:
 	return place
 
 
-# Un getto d'acqua nera, dalla pancia (o dalla bocca, se la testa è fuori) verso chi guarda o dritto avanti.
+## Quanta parte degli occhi è già spenta, a quel secondo della fine (0-1).
+func eyes_shut(at: float) -> float:
+	return _eyes_out(at) / config.eyes
+
+
+# Un getto d'acqua nera verso chi guarda, o dritto avanti.
 func _spit() -> void:
-	var from: Transform3D = _gut_frame()
-	var mouth: Vector3 = from.origin + from.basis.z.normalized() * 0.1
-	if not _inside:
-		var jaw: Transform3D = _bones.get_bone_global_pose(_bones.find_bone("jaw"))
-		mouth = jaw.origin + (_bones.get_bone_global_pose(_bones.find_bone("head")).basis * FACE) * 0.3
-	var goal: Vector3 = to_local(_watched) if _watched != Vector3.INF else Vector3(0.0, 0.0, config.water_far)
-	_water.burst(mouth, goal * Vector3(1.0, 0.0, 1.0))
+	spit(_watched if _watched != Vector3.INF else to_global(Vector3(0.0, 0.0, config.water_far)), config.water_seconds)
+
+
+## Un getto d'acqua nera che arriva in goal (nel mondo) fra tanti secondi.
+func spit(goal: Vector3, seconds: float) -> void:
+	_water.burst(_water.to_local(mouth()), _water.to_local(goal) * Vector3(1.0, 0.0, 1.0), seconds)
+
+
+## Da dove rigetta, nel mondo: la pancia, o la bocca se la testa è fuori.
+func mouth() -> Vector3:
+	if _inside:
+		var from: Transform3D = _gut_frame()
+		return _bones.global_transform * (from.origin + from.basis.z.normalized() * 0.1)
+	return bone_place("jaw") + face(0.3) - face(0.0)
+
+
+## Un punto davanti alla faccia, nel mondo: tanto più avanti dell'osso della testa.
+func face(ahead: float) -> Vector3:
+	var head: Transform3D = _bones.get_bone_global_pose(_bones.find_bone("head"))
+	return _bones.global_transform * (head.origin + head.basis * FACE * ahead)
 
 
 ## Dove sta chi ha preso, in Dentro e in Sei tu?: la posa dell'osso nel mondo. È piccolo quanto lui si vede: nel collo
@@ -463,6 +501,18 @@ func paint(what: StringName, value: Variant) -> void:
 
 func shade(what: StringName, value: Variant) -> void:
 	_shadow.set_shader_parameter(what, value)
+
+
+func player() -> AnimationPlayer:
+	return _player
+
+
+func mesh_view() -> MeshInstance3D:
+	return _mesh
+
+
+func water() -> SeekerWater:
+	return _water
 
 
 func bones() -> Skeleton3D:

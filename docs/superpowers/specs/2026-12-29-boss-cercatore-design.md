@@ -1,6 +1,6 @@
 # Il Cercatore, boss in 3D: progetto
 
-**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), e R2, i movimenti (2027-01-01); i colpi di dopo metà vita sono stati rifatti il 2027-01-02, su sua richiesta, perché passino tutti dalla testa. Aspettano il suo giudizio; R3 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
+**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), R2, i movimenti ("Colpi ok, fai R3", 2027-01-02), e R3, il duello di prova (2027-01-02), che aspetta il suo giudizio; R4 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
 
 ![](../../bozze/cercatore/corpo.jpg)
 
@@ -133,3 +133,15 @@ Davide, 2027-01-02, visti i movimenti: "nella seconda fase, quando lui ha la tes
 - **Il collare di lei** se lo toglie dai denti con la destra prima di usare la bocca, e se lo rimette appena finito. Nella spazzata lo tiene dietro, al riparo.
 - **Il danno di "Sei tu?"** arriva quando cadi dalla pancia, non quando ti inghiotte.
 - **Per il duello (R3-R4):** col collo teso arriva a circa 5,6 (fermo è a 4,6): la telecamera deve fargli posto, come col Coro. La spazzata va ripresa bassa, da dietro la squadra: è da lì che la testa passa vicino.
+
+## R3, com'è venuto
+Dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore (dopo Il Coro). Scelte di Claude, da confermare:
+
+- **Gli attacchi hanno i numeri dello Squalo.** Tastoni, Rovista e Acqua nera si giocano già coi loro movimenti. **"Dentro" e "Sei tu?" per ora si vedono come Tastoni**: chi è preso finisce davvero nella pancia in R4.
+- **È alto 1,8 volte il modello della vetrina**, e la telecamera gli fa posto: nessuna inquadratura gli taglia la testa.
+- **Va addosso a passi e colpisce da fermo.** Ogni piede a terra resta dov'è finché non fa un passo.
+- **In agguato la mano si alza.** In due pose quello che minaccia restava dietro al mostro o al menu: adesso con la sinistra tasta l'aria davanti a sé, per la spazzata leva il braccio di lato, e con la testa fuori la tiene più alta. È cambiato anche l'inizio di Rovista (il braccio si alza prima di buttarsi a terra).
+- **Più testate di fila**: fra l'una e l'altra la testa risale solo un po', invece di tornare fin lassù.
+- **Metà vita e la fine hanno una telecamera loro**, che gira attorno a lui e segue la testa: dalla pancia al volto, e alla fine fino al collare. La fine dura circa 10 secondi; se si vince con la testa ancora dentro, prima la tira fuori.
+- **Prima di metà vita ti guardano gli occhi nella pancia**; dopo, lui.
+- **La regola è quella dello Squalo**, col nome "Torna a cercare": si vedrà addosso a lui in R4.

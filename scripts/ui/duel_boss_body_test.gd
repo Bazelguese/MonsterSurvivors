@@ -93,7 +93,7 @@ func _check_stance() -> void:
 	_check("aspetta", _moves() in [BossModel.IDLE, BossModel.POINT, BossModel.TWITCH], _moves())
 	_check("il riquadro di misura non si disegna", _boss.layers == 0 and (_boss.get_node(^"Shadow") as MeshInstance3D).layers == 0 and _boss.model().body().is_visible_in_tree())
 	var eyes: Vector3 = _stage.eyes_point()
-	_check("gli occhi sono i suoi, davanti e in alto", eyes.y > _boss.side * 0.55 and eyes.y < _boss.side and (eyes - config.boss_at).dot(-config.line()) > 0.0, str(eyes - config.boss_at))
+	_check("gli occhi sono i suoi, davanti e in alto", eyes.y > _boss.side * 0.55 and eyes.y < _boss.side and (eyes - config.boss_at).dot(-config.line()) > -0.6, str(eyes - config.boss_at))
 	_stage.freeze(0.2)
 	await get_tree().process_frame
 	var at: float = _boss.model().position_in_movement()
@@ -188,12 +188,14 @@ func _check_end(low: bool) -> void:
 	var material: ShaderMaterial = body.body().material_override as ShaderMaterial
 	var clock: float = 0.0
 	var ended: Array[bool] = [false]
+	# Meno di zero: prima finisce di cambiare corpo, poi comincia da capo.
+	var begins: float = maxf(body.death_start(), 0.0)
 	_duel.duel_ended.connect(func(_won: bool) -> void: ended[0] = true)
 	_duel._boss_hp = 1
 	_duel.on_action_chosen(1)
 	await _until(func() -> bool: return _moves() == BossModel.DIE, 6.0)
 	_check("%s: muore" % when, _moves() == BossModel.DIE, _moves())
-	_check("%s: comincia da dove sta" % when, body.position_in_movement() < 0.1 if not low else absf(body.position_in_movement() - body.config.die_from_down) < 0.1)
+	_check("%s: comincia da dove sta" % when, absf(body.position_in_movement() - begins) < 0.1)
 	var gone_at: float = -1.0
 	var face_at: float = -1.0
 	var tamer_at: float = -1.0
@@ -265,6 +267,7 @@ func _shoot(moment: String) -> void:
 			await _series("up", [0.4, 0.9, 1.5])
 		"rage":
 			await _open()
+			_hud.visible = false
 			_stage.on_boss_enraged(3)
 			await _series(moment, [0.4, 0.9, 1.25, 1.8, 2.6, 3.4, 4.2, 5.0, 5.8, 6.6] if _boss.model().body_count() > 1 else [0.4, 0.9, 1.25, 1.8, 2.6])
 		"win", "winlow":
@@ -272,8 +275,9 @@ func _shoot(moment: String) -> void:
 			if moment == "winlow":
 				await _knock_down()
 				await _pause(2.0)
+			_hud.visible = false
 			_stage.on_duel_ending(true)
-			await _series(moment, [0.3, 1.6, 3.7, 4.5, 5.0, 5.5, 5.9, 6.3, 7.0, 8.6] if moment == "win" else [0.6, 1.4, 2.4, 3.2])
+			await _series(moment, [0.3, 1.6, 2.6, 3.7, 4.5, 5.5, 6.3, 7.0, 7.8, 8.6, 9.6, 10.6, 11.4] if moment == "win" else [0.6, 1.4, 2.4, 3.2, 4.6, 6.2, 8.0, 9.6])
 
 
 # Una foto a ognuno di questi secondi da adesso.

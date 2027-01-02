@@ -154,7 +154,7 @@ func body() -> BossBodyData:
 
 ## Quanto dura al massimo la fine di chi ha questo corpo.
 static func longest(body: BossBodyData) -> float:
-	return body.end_seconds + 0.1
+	return body.end_seconds + body.end_more + 0.1
 
 
 ## Dove guarda, in piano.

@@ -79,14 +79,14 @@ func _make(mesh: Mesh, count: int) -> Array[Bit]:
 	return bits
 
 
-## Un getto da from a goal (a terra).
-func burst(from: Vector3, goal: Vector3) -> void:
-	_throw(_drops, config.water_drops, from, goal, Vector2(0.09, 0.26), 0.34)
-	_throw(_rings, config.water_rings, from, goal, Vector2(0.55, 0.8), 0.22)
+## Un getto da from a goal (a terra): le prime gocce ci arrivano fra tanti secondi.
+func burst(from: Vector3, goal: Vector3, seconds: float) -> void:
+	_throw(_drops, config.water_drops, from, goal, seconds, Vector2(0.09, 0.26), 0.34)
+	_throw(_rings, config.water_rings, from, goal, seconds, Vector2(0.55, 0.8), 0.22)
 	visible = true
 
 
-func _throw(bits: Array[Bit], count: int, from: Vector3, goal: Vector3, sizes: Vector2, span: float) -> void:
+func _throw(bits: Array[Bit], count: int, from: Vector3, goal: Vector3, seconds: float, sizes: Vector2, span: float) -> void:
 	for one: Bit in bits:
 		if count <= 0:
 			return
@@ -95,7 +95,7 @@ func _throw(bits: Array[Bit], count: int, from: Vector3, goal: Vector3, sizes: V
 		count -= 1
 		one.wait = _dice.randf() * span
 		var spread: Vector3 = Vector3(_dice.randfn(0.0, 0.20), 0.0, _dice.randfn(0.0, 0.26))
-		var flight: float = config.water_seconds * _dice.randf_range(0.92, 1.12)
+		var flight: float = seconds * _dice.randf_range(0.92, 1.12)
 		one.at = from + Vector3(_dice.randfn(0.0, 0.10), _dice.randfn(0.0, 0.12), 0.0)
 		one.way = (goal + spread - one.at) / flight + Vector3.UP * GRAVITY * flight * 0.5
 		one.life = flight + one.wait + 0.05
