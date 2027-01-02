@@ -780,6 +780,8 @@ var _overclock_share: float = 0.5
 # Le seconde volte in arrivo: [secondi, tecnica, i suoi dati, a, b, quanto vale, mostro].
 var _seconds_due: Array[Array] = []
 const SECOND_TIME_SECONDS: float = 0.35
+## E per quanto si guarda la seconda volta, da quando arriva, prima della mossa dopo.
+const SECOND_SEEN_SECONDS: float = 0.45
 # I posti delle mosse (MOSSE.md, sezione 5): ogni mostro tiene al massimo
 # config.move_slots mosse dell'elenco qui sopra. Le firme hanno il loro posto e
 # non si tolgono; le altre sono di catalogo. Le mosse d'inizio scelte prima
@@ -7677,9 +7679,9 @@ func _plan_second(slot: int, technique: TechniqueData, origin: Vector2, a: Vecto
 	var dashes: bool = technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN
 	var wait: float = travel + SECOND_TIME_SECONDS
 	_seconds_due.append([wait, slot, technique, b if dashes else a, a if dashes else b, share, monster])
-	# La mossa dopo aspetta anche lei.
+	# La mossa dopo aspetta anche lei, e che si sia vista.
 	if not _queue_slots.is_empty():
-		_landing_wait = maxf(_landing_wait, wait)
+		_landing_wait = maxf(_landing_wait, wait + travel + SECOND_SEEN_SECONDS)
 		landing_awaited.emit(_landing_wait)
 
 
@@ -7687,7 +7689,7 @@ func _plan_second(slot: int, technique: TechniqueData, origin: Vector2, a: Vecto
 func _repeat_later(slot: int, technique: TechniqueData, monster: int, a: Vector2, b: Vector2, full: bool = false) -> void:
 	_seconds_due.append([SECOND_TIME_SECONDS, slot, technique, a, b, 1.0, monster, full])
 	if not _queue_slots.is_empty():
-		_landing_wait = maxf(_landing_wait, SECOND_TIME_SECONDS)
+		_landing_wait = maxf(_landing_wait, SECOND_TIME_SECONDS + technique.landing_seconds(a, a) + SECOND_SEEN_SECONDS)
 		landing_awaited.emit(_landing_wait)
 
 
