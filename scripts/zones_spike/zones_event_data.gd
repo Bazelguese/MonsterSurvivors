@@ -3,10 +3,10 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR, VISIT }
 
 @export var kind: Kind = Kind.RALLY
-## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
+## 0, 1 o 2: quando arriva (event_times di ZonesConfig). 3: in più rispetto agli altri (visit_window).
 @export var act: int = 0
 @export var display_name: String = ""
 @export var color: Color = Color.WHITE
@@ -28,6 +28,20 @@ enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, 
 @export_group("Dal sorteggio")
 ## Il raduno, la creatura rara e il Colosso: di che linea sono.
 @export var line: EnemyData
+## Il boss si fa vivo: come lo fa quello uscito.
+@export var visit: BossVisitData
+
+
+## Il boss si fa vivo a modo suo: nome, frasi e durata li mette lui.
+func dressed(how: BossVisitData) -> ZonesEventData:
+	var event: ZonesEventData = duplicate()
+	event.visit = how
+	event.display_name = how.display_name
+	event.hint = how.task
+	event.cost = how.price
+	event.seconds = how.seconds
+	event.goal = how.needs
+	return event
 
 
 ## Se c'è un posto dove andare (gli altri vengono dal domatore, o sono dappertutto).
@@ -43,7 +57,7 @@ func walks() -> bool:
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
 ## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
 ## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe, tre stendardi in
-## fila, due lame incrociate.
+## fila, due lame incrociate, due occhi stretti.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -115,6 +129,9 @@ func _parts() -> Array[PackedVector2Array]:
 				parts.append(PackedVector2Array([foot - wide, blade * 0.62 - wide, blade * 0.82, blade * 0.62 + wide, foot + wide]))
 				parts.append(PackedVector2Array([foot - wide * 3.2, foot + blade * 0.12 - wide * 3.2, foot + blade * 0.12 + wide * 3.2, foot + wide * 3.2]))
 				parts.append(PackedVector2Array([-blade * 0.72 - wide * 0.8, foot - wide * 0.8, foot + wide * 0.8, -blade * 0.72 + wide * 0.8]))
+		Kind.VISIT:
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.1, 0.1), Vector2(side * 0.24, -0.12), Vector2(side * 0.58, -0.26), Vector2(side * 0.5, 0.06), Vector2(side * 0.26, 0.2)]))
 	return parts
 
 

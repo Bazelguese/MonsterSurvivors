@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://data/sounds/choir_scythe.tres" id="s_scythe"]
 [ext_resource type="Resource" path="res://data/sounds/choir_gust_out.tres" id="s_gust_out"]
 [ext_resource type="Resource" path="res://data/sounds/choir_hurt.tres" id="s_hurt"]
+[ext_resource type="Resource" path="res://data/bosses/visits/coro.tres" id="visit"]
 
 [sub_resource type="Resource" id="crushed"]
 script = ExtResource("4")
@@ -150,3 +151,4 @@ growl_sound = ExtResource("s_glance")
 stomp_sound = ExtResource("s_poise")
 lair_slams = Array[ExtResource("sound")]([ExtResource("s_slam"), ExtResource("s_scythe"), ExtResource("s_gust_out")])
 lair_hit = ExtResource("s_hurt")
+visit = ExtResource("visit")

@@ -57,6 +57,8 @@ var _most: int = 0
 # Quanto se ne sa (0-3): una cosa per roccaforte, o per segreto detto dal viandante.
 var _known: int = 0
 var _open: bool = false
+# I colpi di Squilibrio guadagnati quando si è fatto vivo.
+var _seen_notches: int = 0
 
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
@@ -77,7 +79,7 @@ func on_stronghold_freed(_index: int) -> void:
 	notches_changed.emit(now.notches)
 	if learns:
 		revealed.emit(_line(now))
-	elif now.notches > notches_for(_most - 1):
+	elif notches_for(_most) > notches_for(_most - 1):
 		revealed.emit("%s avrà %s" % [now.display_name, _shaken_text(now.notches)])
 
 
@@ -92,6 +94,18 @@ func on_secret_wanted() -> void:
 	_known = FOR_NAME if _known < FOR_NAME else FOR_ATTACKS
 	sight_changed.emit(sight())
 	revealed.emit(_line(sight()))
+
+
+## Si è fatto vivo nella brughiera e si è riusciti a guardarlo: si sa chi è, e il duello comincia già scosso.
+## Se lo si sapeva già, di più.
+func on_visit_won() -> void:
+	var known: bool = _known >= FOR_NAME
+	_seen_notches = config.visit_notches.y if known else config.visit_notches.x
+	_known = maxi(_known, FOR_NAME)
+	var now: Sight = sight()
+	sight_changed.emit(now)
+	notches_changed.emit(now.notches)
+	revealed.emit("%s avrà %s" % [now.display_name, _shaken_text(now.notches)] if known else _line(now))
 
 
 ## Davanti alla tana aperta si vede chi è, anche se ci si è arrivati per provare.
@@ -123,12 +137,12 @@ func sight() -> Sight:
 		if boss.rule != null:
 			found.rule = boss.rule.display_name
 			found.rule_text = boss.rule.text
-	found.notches = notches_for(_most)
+	found.notches = notches_for(_most) + _seen_notches
 	if _most < config.strongholds.size():
 		if known < NEXT.size():
 			found.next = NEXT[known]
-		elif notches_for(_most + 1) > found.notches:
-			found.next = _shaken_text(notches_for(_most + 1))
+		elif notches_for(_most + 1) > notches_for(_most):
+			found.next = _shaken_text(notches_for(_most + 1) + _seen_notches)
 	return found
 
 

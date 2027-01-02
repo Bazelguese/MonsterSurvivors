@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="BossVisitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_visit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_shot.gd" id="2"]
+[ext_resource type="Resource" path="res://data/sounds/hit_weak.tres" id="hit_weak"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_breath.tres" id="padrone_breath"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_creak.tres" id="padrone_creak"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_dark.tres" id="padrone_dark"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_drone.tres" id="padrone_drone"]
+
+[sub_resource type="Resource" id="shot"]
+script = ExtResource("2")
+seconds = 3.0
+look_from = Vector3(0, 3.4, 0)
+look_to = Vector3(0, 4.2, 0)
+tilt = Vector2(-2, -7)
+heading = Vector2(186, 180)
+distance = Vector2(24, 15)
+lens = 34.0
+eased = 1.0
+moon_behind = Vector3(-3, 9, -60)
+moon_size = 0.24
+mist = Vector4(18, 0.03, 0.7, 0.6)
+rim = 0.7
+sound = ExtResource("padrone_drone")
+
+[resource]
+script = ExtResource("1")
+form = 0
+display_name = "Non sei solo"
+call_line = "Qualcuno ti guarda da lontano"
+start_line = "Ogni volta che si fa buio è più vicino: fermalo con le mosse"
+task = "Colpiscilo prima che arrivi"
+price = "Un tuo mostro resta fermo mezzo minuto"
+won_line = "Non c'è più"
+lost_line = "Ti ha raggiunto"
+lost_more = "Un mostro resta dov'è mezzo minuto"
+seconds = 75.0
+needs = 3
+width = 1.5
+tall = 5.4
+camera = 1.3
+tilt = 24.0
+steps = PackedFloat32Array(30.0, 24.0, 18.0, 12.5, 7.5)
+every = 12.0
+sides = PackedFloat32Array(24.0, -27.0, 31.0, -38.0, 50.0)
+blink = Vector3(0.1, 0.4, 0.3)
+poses = PackedStringArray("idle", "idle", "loom", "ready_snapR", "ready_slamR")
+touch_seconds = 2.4
+keeps_seconds = 30.0
+shot = SubResource("shot")
+appear_sound = ExtResource("padrone_creak")
+act_sound = ExtResource("padrone_dark")
+hit_sound = ExtResource("hit_weak")
+leave_sound = ExtResource("padrone_breath")

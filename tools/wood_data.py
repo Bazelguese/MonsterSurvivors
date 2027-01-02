@@ -217,12 +217,14 @@ def main():
     put("fresh_places", "1")
     spots = errand_spots()
     put("errand_spots", pack(spots))
-    # La grande carica vuole un campo aperto, e nel bosco non c'è: esce dal mazzo degli eventi.
+    # La grande carica vuole un campo aperto, e nel bosco non c'è: esce dal mazzo degli eventi. Il boss che si fa
+    # vivo è solo della brughiera (Davide, 2027-01-01: "Attinenti a solo la brughiera").
     put("plains", "PackedVector2Array()")
-    charge = re.search(r'\[ext_resource [^\n]*event_charge.tres" id="(\w+)"\]\n', text)
-    text = text.replace(charge[0], "")
-    kinds = re.search(r"^event_kinds = .*$", text, re.M)[0]
-    text = text.replace(kinds, re.sub(r'(, )?ExtResource\("%s"\)' % charge[1], "", kinds))
+    for left_out in ("charge", "visit"):
+        line = re.search(r'\[ext_resource [^\n]*event_%s.tres" id="(\w+)"\]\n' % left_out, text)
+        text = text.replace(line[0], "")
+        kinds = re.search(r"^event_kinds = .*$", text, re.M)[0]
+        text = text.replace(kinds, re.sub(r'(, )?ExtResource\("%s"\)' % line[1], "", kinds))
     # Dove passano creatura rara e Colosso, e quanto lontano comincia il temporale: il Bosco è più largo della brughiera.
     put("roam", "Rect2(-590, -285, 550, 685)")
     put("storm_ends", "380.0")
