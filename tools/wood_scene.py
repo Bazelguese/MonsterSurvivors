@@ -30,6 +30,9 @@ MORE = {  # che altro cambia nei nodi della brughiera
     "ShaderWarmup": "place_shaders = Array[Shader]([" + ", ".join(f'ExtResource("sh_{s}")' for s in SHADERS) + "])\n",
     "ZonesErrandView": "fog_span = Vector2(90, 420)\n",
     "ZonesObstacleView": "fog_span = Vector2(90, 420)\n",
+    "ZonesShieldView": "fog_span = Vector2(90, 420)\n",
+    "ZonesTrailView": "fog_span = Vector2(90, 420)\n",
+    "ZonesEventScene": 'map_shape = ExtResource("shape")\n',
 }
 LISTS = {"Moor": 'node_paths=PackedStringArray("land", "growth", "glimmer", "camera")'}
 WILD = '''[node name="Land" type="Node3D" parent="." index="0"]

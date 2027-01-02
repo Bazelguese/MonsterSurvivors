@@ -11,6 +11,7 @@ const FULLSCREEN: StringName = &"fullscreen"
 const LOOK_SPEED: StringName = &"look_speed"
 const LOOK_HOLD: StringName = &"look_hold"
 const NOTICES: StringName = &"notices"
+const EVENT_SCENES: StringName = &"event_scenes"
 const SECTION: String = "opzioni"
 const MUTE_DB: float = -80.0
 
@@ -24,6 +25,8 @@ signal look_speed_changed(factor: float)
 signal look_hold_changed(hold: bool)
 ## Gli avvisi nuovi si aprono da soli (se no arrivano chiusi in una linguetta).
 signal notices_open_changed(opens: bool)
+## Gli eventi grossi della brughiera cominciano con un'inquadratura (o subito).
+signal event_scenes_changed(plays: bool)
 ## Tutti i valori, per chi li scrive a schermo.
 signal settings_changed(values: Dictionary[StringName, int])
 
@@ -109,6 +112,8 @@ func _tell(id: StringName) -> void:
 			look_hold_changed.emit(_values[LOOK_HOLD] == 1)
 		NOTICES:
 			notices_open_changed.emit(_values[NOTICES] == 1)
+		EVENT_SCENES:
+			event_scenes_changed.emit(_values[EVENT_SCENES] == 1)
 		FULLSCREEN:
 			_apply_fullscreen(_values[FULLSCREEN] == 1)
 

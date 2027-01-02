@@ -7738,3 +7738,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
 - I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
 - Da fare: il giudizio di Davide, poi V2.
+
+## 2027-01-01 — Eventi della brughiera, passo V2: cinque ritocchi e le scene corte (da giudicare giocando)
+
+- Davide: "Unisci la PR 259 e fai il V2". Fatti: il raduno dorme (a piedi lo sorprendi, in sella lo svegli); il viandante può dire un segreto sulla tana invece di scambiare, e riporta un cimelio rubato; un ladro ha il cimelio in bocca e si vede; i primi venti dell'assalto hanno lo scudo; la creatura rara lascia le impronte.
+- Scene corte (due o tre secondi, Invio salta) per Colosso, guerra, schieramento, carica e luna rossa; si spengono da Opzioni, "Scene degli eventi".
+- Scelte di Claude: senza cimeli il viandante cura e dice anche il segreto; un colpo dato proprio sopra uno scudo passa intero; il viandante che riporta il cimelio non conta come evento dell'atto.
+- Visto nelle foto e corretto: guerra e schieramento partivano a campo ancora vuoto (ora la scena aspetta la folla), il nome copriva il domatore, gli scudi erano dello stesso viola dei nemici e coprivano gli occhi, il cimelio in bocca non si notava (ora ha una luce sopra).
+- L'orda senza questi eventi fa gli stessi conti di prima (8 impronte su 8 uguali al ramo principale).
+- `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
+- Da fare: il giudizio di Davide su V1 e V2, poi V3.
+- Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.

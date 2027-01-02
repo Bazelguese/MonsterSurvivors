@@ -129,7 +129,7 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	if show == null or show.event.display_name != _mark.title:
 		_drop()
 	else:
-		_follow(show.at)
+		_follow(show.spot())
 
 
 func on_marchers_changed(centers: PackedVector2Array, _sizes: PackedInt32Array, kinds: PackedByteArray) -> void:
