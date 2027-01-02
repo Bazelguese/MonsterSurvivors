@@ -7726,3 +7726,8 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
 - I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
 - Da fare: il giudizio di Davide, poi V2.
+
+## 2027-01-02 — "Con chi parti?": i puntini dietro ai mostri
+
+- Giudizio di Davide sullo schedario: "Mi piace, i puntini devono stare dietro i mostri e non avanti". Fatto: i puntini agli angoli del disegno delle statistiche stanno col disegno, sotto al mostro (`first_figure.gd`).
+- Aperto: gli fps dello schedario sul suo PC.

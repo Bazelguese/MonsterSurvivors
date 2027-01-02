@@ -96,9 +96,10 @@ func _carve() -> void:
 		shape.append(corner(k, count, REACH * value / 100.0))
 	_mid_calls.append(_draw_shape.bind(shape, tones))
 	var best: Array = best_of(state.monster())
-	_ink_calls.append(func() -> void:
+	# I puntini stanno col disegno, dietro al mostro (Davide, 2027-01-02).
+	_mid_calls.append(func() -> void:
 		for k: int in count:
-			Enamel.pip(_ink, shape[k], 10.0 if best.has(MonsterData.STAT_ORDER[k]) else 6.0, tones))
+			Enamel.pip(_mid, shape[k], 10.0 if best.has(MonsterData.STAT_ORDER[k]) else 6.0, tones))
 	for k: int in count:
 		_label(k, roundi(state.monster().values.value(MonsterData.STAT_ORDER[k])), best.has(MonsterData.STAT_ORDER[k]))
 

@@ -1,6 +1,6 @@
 # "Con chi parti?": lo schedario
 
-**Stato:** costruito nel gioco il 2027-01-01 ("Sì, costruiscila"); aspetta il giudizio di Davide giocando.
+**Stato:** costruito nel gioco il 2027-01-01 ("Sì, costruiscila"); giudizio di Davide, 2027-01-02: "Mi piace, i puntini devono stare dietro i mostri e non avanti" (corretto lo stesso giorno).
 
 ## Cosa ha chiesto
 "Credo servirebbe un menù diverso rispetto alla scelta nell'habitat, qualcosa di più tecnico" (Davide). Fra tre
