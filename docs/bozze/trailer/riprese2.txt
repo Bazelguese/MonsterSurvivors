@@ -98,3 +98,11 @@ TRWIN=25-125,265-450,555-760,835-1050,1080-1380,1825-1905 due3 res://scenes/test
 TRWIN=200-660,925-1175 lago1 res://scenes/tests/test_questions.tscn --tour
 TRWIN=1360-1660,2550-2750 lago2 res://scenes/tests/test_questions.tscn --tour
 TRWIN=3735-3905,4420-4500 lago3 res://scenes/tests/test_questions.tscn --tour
+
+# Quarta stesura (2027-01-02), coi 54 mostri. sched2 prende il posto di schedario.
+- moE res://trailer/mostri.tscn --list=cactus:3:signatures/chip_off_the_old_block:nature,calamaro:3:signatures/perfect_storm:air,rana_pescatrice:3:signatures/hook_line_and_sinker:lightning,chitone:3:signatures/get_the_ball_rolling:metal,vespa:2:signatures/straight_to_the_point:earth,planaria:3:signatures/off_with_her_head:corruption,fregata:3:signatures/cough_it_up:fire
+- moF res://trailer/mostri.tscn --list=ragno:3:signatures/take_the_plunge:water,megattera:3:signatures/turn_the_tide:air,granchio:3:signatures/castles_in_the_air:earth,ratto_canguro:2:signatures/by_leaps_and_bounds:nature,serpente:3:signatures/come_full_circle:metal,geco:3:signatures/high_five:lightning,stella_canestro:3:signatures/with_open_arms:corruption
+- sched2 res://scenes/tests/test_squad_screen.tscn --tour --fast
+- playD res://trailer/wood.tscn --take=play --stage=2 --hour=1 --place=2 --many=30 --team=megattera,granchio,fregata,geco --leg=1.0
+- mv6 res://trailer/moor.tscn --hour=2 --place=2 --tilt=9 --team=megattera,calamaro,serpente,vespa --list=0:signatures/swallow_whole:3:90:-42:8,1:signatures/perfect_storm:4:-90:38:7.5,2:signatures/come_full_circle:3:0:-38:7,3:signatures/straight_to_the_point:5:90:40:7 --take=moves --stage=2 --frames=84
+TRWIN=4250-4515 lago4 res://scenes/tests/test_questions.tscn --tour

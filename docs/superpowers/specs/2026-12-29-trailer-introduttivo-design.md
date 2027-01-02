@@ -56,8 +56,10 @@ In fondo immagini svelte senza spiegazione, il nero, il nome sui bagni.
 
 I numeri scritti (36 linee, 108 forme, 177 mosse, 28 reazioni, 108 passive, 15 cimeli, 14 eventi) sono contati dai file di `data/`.
 
-## Terza stesura (2027-01-02)
+## Terza stesura (2027-01-02), scartata
 
-**Chiesto da Davide:** "usa la nuova schermata corretta di scelta e usa anche parti della sequenza iniziale di domande".
+Le domande sul lago in testa e lo schedario, su sua richiesta. Era ancora a blocchi: "gli spezzoni devono essere distribuiti, fai un po' di ricerca su come si fa un trailer e poi rifallo".
 
-Si apre sul lago: "Ami qualcuno in questo mondo?", le sciarpe, la luna rossa, "Se chi ami diventasse un mostro, sapresti ancora chi è?". Poi la porta, il cortile, i vestiti, la conca, e lo schedario "Con chi parti?" al posto della fila al tramonto, che nel gioco non c'è più. Le domande per ora stanno solo nella prova da soli (Modalità, O): nel trailer ci sono perché le ha chieste lui. La cabina di notte resta fuori per far posto al lago (scelta di Claude).
+## Quarta stesura (2027-01-02)
+
+Montata a onde. Ricerca, regole, misure dei trailer veri e scaletta: `docs/bozze/trailer/COME_SI_FA_UN_TRAILER.md`. Le domande del lago non stanno più tutte in testa: una apre ogni onda. Da 3:10 a 2:18.

@@ -890,6 +890,7 @@ func _pick_team() -> void:
 	select._picked_class = int(_opt("class", "1"))
 	select.on_squad_ready(team, passives, moves)
 	select.visible = false
+	select.stage().close()  # lo schedario spegne il mondo dietro di se': qui la schermata non si chiude da sola
 
 
 func _wipe() -> void:

@@ -7821,3 +7821,10 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Corretto: la coda di Scattino e il filo di Boccaluce uscivano dal riquadro dell'immagine quando esultano (`ROOM` di `BonesView`).
 - Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
 - Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.
+
+## 2027-01-02 — Il trailer introduttivo, quarta stesura: a onde
+
+- Davide, vista la terza: "gli spezzoni devono essere distribuiti, fai un po' di ricerca su come si fa un trailer e poi rifallo". Letti gli articoli di chi li fa di mestiere e misurati sei trailer veri: tutto in `docs/bozze/trailer/COME_SI_FA_UN_TRAILER.md`.
+- Rifatto: niente più blocchi, mostri, mosse, orda, luoghi e boss tornano in ogni onda; le domande del lago aprono un'onda ciascuna; silenzio prima del finale; una domanda dopo il titolo. Da 3:10 a 2:18, musica nuova.
+- Aggiornato ai 54 mostri (162 forme, 162 passive).
+- Da fare: il giudizio di Davide.

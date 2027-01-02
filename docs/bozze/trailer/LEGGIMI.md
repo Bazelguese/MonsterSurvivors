@@ -16,21 +16,22 @@ Per argomenti, a domande: la domanda su un'inquadratura da film, la risposta col
 
 - `riprese2.txt`: i lanci nuovi; alcune riprese vengono dal primo. In più servono `hub.gd` (conca, porta, cortile, via, bagni) e `hab.gd` (le tane di "Chi ti segue?"), ognuno in una scena sua nella copia. L'hub è lento da registrare: due o tre secondi a fotogramma.
 - Per l'hub, solo nella copia, `follow` di `hub_camera.gd` prende posto, sguardo, lente e inclinazione da un `meta` di nome `led`, che gli dà `hub.gd`.
-- `musica2.py` è la musica, `tagli2.py` l'elenco dei tagli. Si monta con `TAGLI=tagli2 python3 montaggio.py ...`.
+- `musica3.py` è la musica, `tagli3.py` l'elenco dei tagli. Si monta con `TAGLI=tagli3 python3 montaggio.py ...`.
 - I colpi del gioco cadono sulla battuta: il fotogramma giusto è quello delle righe COLPO del log di ogni ripresa.
 
 ### Seconda stesura (2026-12-30)
 
 Chiesta da Davide: più meccaniche, mosse, passive, mostri e varietà, un po' più svelto, e **niente che si ripete**. Dura 2 minuti e 59.
 
-- 150 battiti al minuto, una battuta = 1,6 secondi (`BPM` in `tagli2.py`; `montaggio.py` lo legge da lì).
-- `python3 tagli2.py` controlla che nessun tratto di ripresa compaia due volte e che non ci siano buchi. Il montaggio lo fa `montaggio.py`, come prima.
+- 150 battiti al minuto, una battuta = 1,6 secondi (`BPM` in `tagli3.py`; `montaggio.py` lo legge da lì).
+- `python3 tagli3.py` controlla che nessun tratto di ripresa compaia due volte e che non ci siano buchi. Il montaggio lo fa `montaggio.py`, come prima.
 - `mostri.gd` gira la galleria: ogni mostro nel posto del suo elemento, che fa la sua mossa. `trailer.gd` ha in più: squadra e passive a scelta (`--team`, `--passives`), `moves` (una mossa da vicino), `places` (i luoghi), `elites`, `drag` e `save` (due passive).
 - Più di quattro partite insieme non stanno nella memoria di una macchina da 16 GB: la quinta viene chiusa dal sistema.
 
-### Terza stesura (2027-01-02)
+### Quarta stesura (2027-01-02): quella buona
 
-Chiesta da Davide: la schermata di scelta nuova (lo schedario "Con chi parti?") e parti delle domande iniziali. Dura 3 minuti e 10.
+Chiesta da Davide dopo la terza: "gli spezzoni devono essere distribuiti". **Prima di toccarla si legge `COME_SI_FA_UN_TRAILER.md`.** Dura 2 minuti e 18.
 
-- Le prime 19 battute sono nuove (`START` in `tagli2.py`): le domande sul lago con le loro scritte, la porta, il cortile, i vestiti, la conca, lo schedario. Il resto è la seconda stesura spostata di 7 battute, sia nei tagli (`LATER`) sia nella musica (`moved`).
-- La galleria ha anche i quattro mostri dell'ottavo gruppo (ripresa `moD`), e i numeri sono quelli di oggi: 40 linee, 120 forme, 185 mosse, 120 passive.
+- `tagli3.py` e `musica3.py` (`TAGLI=tagli3`), 86 battute a 150 al minuto. Seconda e terza stesura, montate a blocchi, sono nella storia del repository (`tagli2.py`, `musica2.py`).
+- Ogni taglio dice il suo argomento (`what`): `python3 tagli3.py` controlla ripetizioni e blocchi.
+- Riprese nuove in fondo a `riprese2.txt`: i quattordici mostri dei gruppi 9-12, lo schedario coi 54, il lago.

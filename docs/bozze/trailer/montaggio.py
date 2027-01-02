@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(os.environ.get("GIOCO", os.path.join(HERE, "../../..")), "art/fonts")
 MATTE = 138  # 2,39 : 1
 
-# Quale elenco di tagli: TAGLI=tagli2 per il trailer introduttivo.
+# Quale elenco di tagli: TAGLI=tagli3 per il trailer introduttivo.
 _list = importlib.import_module(os.environ.get("TAGLI", "tagli"))
 BAR = 60.0 / getattr(_list, "BPM", BPM) * 4
 CUTS, TEXTS, MATTES, FLASHES, SFX = _list.CUTS, _list.TEXTS, _list.MATTES, _list.FLASHES, _list.SFX
