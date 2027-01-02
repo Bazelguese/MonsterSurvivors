@@ -9,7 +9,7 @@ import seeker_moves as sm
 from padrone_rig import key, turn
 from seeker_moves import BREATH, FEET, IN_HAND, KNEEL, LUNGE, REST, SIDES, TARGET, UNDER, change, clutch, floor, glances, home, leaning, pulse, shiver, steps, strides, through, wave, wide
 from seeker_parts import HEAD_AFTER
-from seeker_rig import Act, Cord, Foot, Hand, Neck, Prey, Ring
+from seeker_rig import Act, Cord, Foot, Hand, Neck, Prey, Ring, Wave
 from sculpt_core import V, unit
 
 SWAN = [(.12, 3.62, .30), (.26, 4.12, .46), (.32, 4.54, .80), (.18, 4.52, 1.24), (-.02, 4.04, 1.42), (-.08, 3.62, 1.32)]
@@ -64,15 +64,21 @@ def moved(points, by, from_=0):
 
 
 def out(t=0.):
-    """La testa ondeggia in cima al collo. Il collare trema fra i denti. Ogni tanto la inclina di scatto, come chi ha sentito qualcosa."""
-    w = lambda p, n=1: wave(t, p, n, OUT_SECONDS)
+    """La testa ondeggia in cima al collo: l'onda parte dalle spalle e la testa, che pesa, arriva dopo. Il collare trema fra i denti.
+    Ogni tanto la inclina di scatto, come chi ha sentito qualcosa."""
     a = stood(wave(t), 0.)
-    tic = key(t, 3.9, 0, 4.02, 1, 5.1, 1, 5.7, 0)
-    a.neck = neck(moved(SWAN, (.20 * w(0), .05 * w(.1, 2) - .06 * tic, .08 * w(.3) + .10 * tic)), head(12 + 3 * w(.2, 2) + 3 * tic, -6 + 8 * w(-.06) - 4 * tic, -15 - 6 * w(-.10) + 34 * tic))
+
+    def there(t):
+        w = lambda p, n=1: wave(t, p, n, OUT_SECONDS)
+        tic = key(t % OUT_SECONDS, 3.9, 0, 4.06, 1, 5.1, 1, 5.8, 0)
+        return neck(moved(SWAN, (.24 * w(0), .07 * w(.1, 2) - .06 * tic, .10 * w(.3) + .10 * tic)), head(12 + 3 * w(.2, 2) + 3 * tic, -6 + 8 * w(-.06) - 4 * tic, -15 - 6 * w(-.10) + 34 * tic))
+
+    a.neck = Wave([(s, there(t + .34 * (1 - s))) for s in sm.NODES])
     a.jaw = .7 * shiver(t) * key(t, 3.9, 1, 4.0, .2, 5.1, .2, 5.5, 1)
     if t in (0., OUT_SECONDS):
         a.jaw = 0.
-    a.waist, a.chest = V(*a.waist) + V(0, 1.5 * w(.05), 1.2 * w(.02)), V(*a.chest) + V(0, 1.5 * w(0), 0)
+    w = lambda p, n=1: wave(t, p, n, OUT_SECONDS)
+    a.waist, a.chest = V(*a.waist) + V(0, 1.5 * w(.15), 1.2 * w(.12)), V(*a.chest) + V(0, 1.5 * w(.1), 0)
     return glances(a, t, 16, OUT_SECONDS)
 
 
@@ -132,7 +138,7 @@ def split(t):
             (2.95, leaving(GROWS[1], .90, -8, .9, 6, (.02, -.03, -.02)), "soft"), (3.62, leaving(GROWS[2], 1.05, -12, .9, 2, (.03, -.08, 0), False), "even"),
             (3.95, leaving(GROWS[3], 1.1, -14, .6, -2, (.03, -.12, .02), False, nape(40), leash=hers), "soft"), (4.35, high, "stop"), (4.60, still, "soft"), (5.05, still, "even"),
             (5.40, half, "soft"), (SEES_AT, sees, "stop"), (5.98, sees, "even"), (6.14, lunge, "fall"), (6.34, lunge, "even"), (SPLIT_SECONDS, last, "soft")]
-    a = through(t, keys, dict(gut=.02, L=.04, R=.0, neck=.03))
+    a = through(t, keys, dict(gut=.02, L=.04, R=.0, neck=.03, lead=.08))
     glances(a, t, 18)
     if t < 1.0:
         a.beasts = {k: (0, 0) for k in a.beasts}
@@ -163,18 +169,21 @@ def emerge(t):
     keys = [(0, REST, ""), (.14, leaving(sm.ROAD, .3, 4, .1, 2, L=sm.BEHIND()), "soft"), (.28, leaving(sm.ROAD, .5, 8, .2, 4), "stop"), (.48, leaving(GROWS[0], .8, -8, .8, 8), "fall"), (.72, leaving(GROWS[1], .95, -8, .8, 5), "even"), (.95, leaving(GROWS[2], 1.1, -10, .7, 2, (.03, -.10, 0), False), "even"),
             (1.15, leaving(GROWS[3], 1.1, -12, .4, 0, (.03, -.14, 0), False, nape, leash=hers, R=holds()), "even"), (1.38, leaving(sway9(SWAN), 1., -10, 0, 0, (.04, -.20, .05), False, head(14, 100, -10), leash=hers, R=holds(), L=PROP()), "soft"),
             (1.75, change(OUT, neck=Neck(sway9(moved(SWAN, (0, -.05, .22))), None, None, head(8, -4, -10), True)), "stop"), (EMERGE_SECONDS, change(OUT, neck=swan()), "soft")]
-    return glances(through(t, keys, dict(neck=0., R=0.)), t, 16)
+    return glances(through(t, keys, dict(neck=0., R=0., lead=.06)), t, 16)
 
 
 # --- colpito, a terra --------------------------------------------------------------------------
-OUT_HIT_SECONDS = 1.1
+OUT_HIT_SECONDS = 1.3
 
 
 def out_hit(t):
-    """La testa va indietro, e stringe i denti sul collare."""
-    hurt = change(leaning(copy.copy(OUT), -3, -6, -14, -8, 5, -12, (-.05, -.16, -.16)), neck=neck(moved(SWAN, (-.38, .10, -.36)), head(-14, -38, 22)), jaw=-5., open=.72, L=FLUNG)
-    keys = [(0, OUT, ""), (.16, hurt, "stop"), (.34, change(hurt, neck=neck(moved(SWAN, (.18, -.12, -.10)), head(24, 14, -30))), "soft"), (.55, change(OUT, neck=neck(moved(SWAN, (-.05, -.10, .12)), head(20, -8, -8)), jaw=-5., open=.8), "soft"), (OUT_HIT_SECONDS, OUT, "soft")]
-    a = through(t, keys, dict(neck=.02))
+    """Il busto va indietro e si porta via il collo; la testa, che pesa, parte dopo, ricade in avanti e dondola. Stringe i denti sul
+    collare."""
+    hurt = change(leaning(copy.copy(OUT), -3, -6, -14, -8, 5, -12, (-.05, -.16, -.16)), neck=neck([(.10, 3.60, .36), (.12, 4.10, .40), (.04, 4.56, .46), (-.14, 4.86, .66), (-.30, 4.76, .98), (-.34, 4.50, 1.12)], head(-30, -30, 20)), jaw=-5., open=.72, L=FLUNG)
+    falls = change(leaning(copy.copy(OUT), 1, 2, -6, -4, 0, 0, (.02, -.20, .0)), neck=neck(moved(SWAN, (.26, -.62, .26)), head(42, 10, -32)), jaw=-5., open=.85, L=FLUNG)
+    swings = change(OUT, neck=neck(moved(SWAN, (-.08, .02, -.06)), head(6, -12, -8)), jaw=-2.)
+    keys = [(0, OUT, ""), (.22, hurt, "soft"), (.56, falls, "soft"), (.94, swings, "soft"), (OUT_HIT_SECONDS, OUT, "soft")]
+    a = through(t, keys, dict(neck=.05, lead=.12))
     a.jaw = a.jaw + 1.5 * shiver(t) * key(t, .1, 0, .2, 1, .7, 0)
     return glances(a, t, 20)
 
@@ -194,7 +203,7 @@ PATS = [(0., -1.25, 1.45, 0.), (.55, -1.30, 2.10, .22), (.75, -1.26, 2.22, 0.), 
 def sunk(breath=0.):
     """A terra: in ginocchio, la testa caduta di lato, la bocca aperta e vuota."""
     a = sm.kneeling(1., breath)
-    a.neck = toward(WILT, LYING, 2.9)
+    a.neck = toward(WILT, LYING)
     a.jaw, a.open, a.claws, a.hers = 16., .55, {}, GROUND
     a.hands["L"], a.hands["R"] = floor(1.15, 1.75, 14), floor(*PATS[0][1:3], -12, s=-1)
     a.leash = Cord([(.02, -.05, .25), ], "R", end="hers", slack=1.2)
@@ -210,9 +219,9 @@ def out_fall(t):
     sags = change(leaning(copy.copy(OUT), 6, 8, 2, 2, -3, 4, (.02, -.12, .0)), neck=neck(moved(SWAN, (.15, -.10, .22)), head(36, 10, -34)))
     knees = change(sm.kneeling(.5), neck=toward((.50, 1.16, 1.85), head(46, -4, -50)), open=.8, claws={}, leash=OUT.leash, L=floor(1.45, 1.55, 15), R=floor(-1.25, 1.35, -12, .5, s=-1), jaw=2.)
     down = sunk()
-    bounce = change(down, neck=toward(WILT + V(.03, .12, .02), head(4, -14, -74), 2.9))
-    keys = [(0, OUT, ""), (.17, hurt, "stop"), (.48, sags, "soft"), (OUT_FALL_AT, knees, "fall"), (1.16, down, "fall"), (1.30, bounce, "stop"), (1.46, down, "fall"), (OUT_FALL_SECONDS, down, "soft")]
-    a = through(t, keys, dict(neck=.02, L=.03, gut=.1))
+    bounce = change(down, neck=toward(WILT + V(.03, .12, .02), head(4, -14, -74)))
+    keys = [(0, OUT, ""), (.20, hurt, "soft"), (.50, sags, "soft"), (OUT_FALL_AT, knees, "fall"), (1.16, down, "fall"), (1.30, bounce, "stop"), (1.46, down, "fall"), (OUT_FALL_SECONDS, down, "soft")]
+    a = through(t, keys, dict(neck=.02, L=.03, gut=.1, lead=.08))
     # il collare gli scappa di bocca quando la testa batte
     leave, land = 1.18, 1.46
     if t < leave:
@@ -236,7 +245,7 @@ def out_downed(t):
     x, z, up = (key(t, *[v for p in PATS for v in (p[0], p[k])]) for k in (1, 2, 3))
     a.hands["R"] = floor(x, z, 14 * (x + .6), up, s=-1)
     a.jaw = 16 + 2.5 * np.sin(2 * np.pi * t / OUT_DOWNED_SECONDS * 2)
-    a.neck = toward(WILT, head(8, -18 + 5 * np.sin(2 * np.pi * t / OUT_DOWNED_SECONDS), -82), 2.9)
+    a.neck = toward(WILT, head(8, -18 + 5 * np.sin(2 * np.pi * t / OUT_DOWNED_SECONDS), -82))
     for k in range(1, len(body.BEASTS) + 1):       # dentro, lo guardano tutti
         a.beasts[k] = 14, -16
     return a
@@ -257,7 +266,7 @@ def out_rise(t):
     half = change(leaning(copy.copy(OUT), 10, 12, 2, 0, 0, 0, (.06, -.28, .06)), neck=neck(moved(SWAN, (.1, -.35, .25)), head(26, -6, -18)), L=floor(1.6, .95, 20))
     half.feet = {"L": Foot(None), "R": KNEEL["R"]}
     keys = [(0, sunk(), ""), (.35, finds, "soft"), (.62, finds, "even"), (.85, takes, "stop"), (1.25, eats, "soft"), (1.38, bites, "fall"), (2.05, half, "soft"), (2.55, change(OUT, neck=neck(moved(SWAN, (-.05, .06, -.05)), head(8, -6, -12))), "soft"), (OUT_RISE_SECONDS, OUT, "soft")]
-    a = through(t, keys, dict(neck=.0, L=0.))
+    a = through(t, keys, dict(neck=.0, L=0., lead=.16))
     for q, t0, t1, lift in (("L", 1.45, 1.90, .05), ("R", 2.02, 2.48, .05)):
         if t0 < t < t1:
             a.feet[q].at = a.feet[q].at + V(0, lift * np.sin(np.pi * (t - t0) / (t1 - t0)), 0)
@@ -292,18 +301,23 @@ def collar_of(a):
     return at + T @ (TREE["neck"] - was), T @ body.NECK_WAY
 
 
-def toward(end, face, long=3.30, arrive=(0, -.85, .45)):
-    """Il collo esce dal colletto e porta la testa a quel punto, girata così, senza allungarsi né accorciarsi: fa più o meno curva."""
+LEAST, MOST = 2.15, 3.55        # quanto collo sta fuori dal bavero: quello che non serve rientra
+
+
+def toward(end, face, long=None, arrive=(0, -.85, .45), bow=1.28):
+    """Il collo esce dal colletto e porta la testa a quel punto, girata così. Ne esce quanto ne serve: un po' più della strada dritta
+    (bow), o long. Mai una lunghezza fissa: vicino alle spalle farebbe un cappio."""
     def made(a):
         base, out_ = collar_of(a)
         t1, e = face @ unit(V(*arrive)), V(*end)
         x = np.linspace(0, 1, 41)[:, None]
         road = lambda k: (2 * x ** 3 - 3 * x ** 2 + 1) * base + (x ** 3 - 2 * x ** 2 + x) * k * out_ + (-2 * x ** 3 + 3 * x ** 2) * e + (x ** 3 - x ** 2) * k * t1
         size = lambda k: np.linalg.norm(np.diff(road(k), axis=0), axis=1).sum()
+        goal = long or np.clip(np.linalg.norm(e - base) * bow, LEAST, MOST)
         low, high = .4, 14.
         for _ in range(24):
             mid = (low + high) / 2
-            low, high = (mid, high) if size(mid) < long else (low, mid)
+            low, high = (mid, high) if size(mid) < goal else (low, mid)
         return Neck(list(road(low)[[4, 8, 13, 18, 23, 28, 33, 37, 40]]), None, None, face, True)
     return made
 
@@ -372,7 +386,7 @@ def gulp(t, *moments):
 
 def craned(pitch, y=4.30, z=.45, x=-.04, roll=-6):
     """La testa in alto sopra le spalle, che guarda su."""
-    return toward((x, y, z), head(pitch, -4, roll), 3.25)
+    return toward((x, y, z), head(pitch, -4, roll), None)
 
 
 HOSE = (0, -.30, .95)       # il collo teso dietro alla bocca, come un tubo
@@ -384,14 +398,17 @@ def reins(at=(-1.05, 1.05, 1.72)):
     return Hand(at, (.62, .10, .75), (-.35, .30, .85), (-.9, .2, -.4), (30, 62), 1.0, (.6, -.7, .4), 30)
 
 
-# --- Testata: il collo si ritrae ad arco, resta fermo un istante, e la testa cala a martello
-def coiled(t=0., high=4.5, far=.62):
-    """Il collo ritratto come un serpente, la testa alta che lo fissa."""
+# --- Testata: il collo si raccoglie a S come quello di un airone, resta fermo un istante, e la testa parte
+NAPE = (0, -.42, .90)       # il collo arriva alla testa da dietro, non da sopra
+
+
+def coiled(t=0., high=4.16, far=.80, long=2.60, lean=0., roll=-6.):
+    """Il collo raccolto a S, la testa alta e vicina alle spalle, che lo fissa."""
     x, _y, z = TARGET
-    end = V(.05 + .05 * wave(t, .1), high + .04 * wave(t), far)
+    end = V(.05 + .05 * wave(t, .1), high + .04 * wave(t), far + .02 * wave(t, .3))
     way = unit(V(x, .3, z) - end)
-    look = toward(end, head(np.degrees(np.arcsin(-way[1])) - 6, np.degrees(np.arctan2(way[0], way[2])), -6 + 5 * wave(t, .2)), 3.30, (0, -.85, .35))
-    return seeing(-4, -6, -10, -4, (.02, -.14, -.14), look, L=FLUNG)
+    look = toward(end, head(np.degrees(np.arcsin(-way[1])) - 14, np.degrees(np.arctan2(way[0], way[2])), roll + 5 * wave(t, .2)), long + .05 * wave(t, .15), NAPE)
+    return seeing(-4 - lean, -6 - lean, -10 - lean, -4, (.02, -.14, -.14 - .02 * lean), look, L=FLUNG)
 
 
 def ready_out_grope(t):
@@ -403,30 +420,37 @@ def ready_out_grope(t):
 def out_grope(t):
     x, _y, z = TARGET
     hit = BLOWS["out_grope"][0]
-    down = lambda up=0.: toward((x - .10, .58 + up, z - .10), head(58, 6, -8), 3.30, BITE)
-    struck = lambda up=0.: seeing(18, 22, 14, 6, (.06, -.16, .55), down(up), L=floor(1.55, 1.45, 14), R=reins())
-    keys = [(0, HOME, ""), (.34, coiled(0., 4.2, .8), "soft"), (.72, coiled(), "stop"), (hit - .37, coiled(0., 4.60, .58), "soft"), (hit, struck(), "whip"),
-            (hit + .10, struck(.16), "stop"), (hit + .22, struck(.03), "fall"), (hit + .55, struck(.05), "even"), (hit + .95, seeing(7, 9, 2, -2, (.05, -.16, .30), toward((.10, 2.25, 2.45), head(34, 4, 16)), L=floor(1.7, 1.2, 14), R=reins((-1.02, 1.45, 1.65))), "soft"), (2.85, HOME, "soft")]
-    a = through(t, keys, dict(L=0., neck=.0))
+    down = lambda up=0., back=0.: toward((x - .10, .58 + up, z - .10 - back), head(58, 6, -8), None, BITE, 1.10)
+    struck = lambda up=0., back=0.: seeing(8, 11, 6, 2, (.06, -.16, .34), down(up, back), L=floor(1.60, 1.40, 14), R=reins())
+    flung = seeing(5, 7, 3, 1, (.05, -.15, .24), toward((x - .06, 3.05, 2.72), head(38, 6, -8), None, (0, -.55, .83), 1.14), L=floor(1.60, 1.40, 14), R=reins())
+    drags = seeing(5, 7, 1, -2, (.06, -.17, .22), toward((.30, .78, 2.30), head(50, 2, 12), None, BITE, 1.16), L=floor(1.65, 1.25, 14), R=reins((-1.03, 1.35, 1.66)))
+    lifts = seeing(1, 2, -4, -5, (.05, -.17, .12), toward((.22, 2.55, 2.05), head(36, 2, 14), None, (0, -.75, .6), 1.30), L=floor(1.72, 1.10, 14), R=reins((-1.02, 1.70, 1.58)))
+    keys = [(0, HOME, ""), (.40, coiled(0., 4.20, 1.05, 2.7), "soft"), (.74, coiled(), "soft"), (hit - .34, coiled(0., 4.24, .56, 2.55, 2.), "soft"), (hit - .09, flung, "fall"), (hit, struck(), "even"),
+            (hit + .09, struck(.20, .06), "stop"), (hit + .21, struck(.03, .05), "fall"), (hit + .42, struck(.02, .08), "even"), (hit + .80, drags, "soft"), (hit + 1.20, lifts, "soft"), (2.95, HOME, "soft")]
+    a = through(t, keys, dict(L=0., neck=.0, lead=.07))
     a.move = a.move + V(0, -.06 * pulse(t, hit + .03, .10), 0)
     return glances(a, t, 20)
 
 
 # --- Acqua nera: sale dalla pancia lungo il collo
 def ready_out_spew(t):
-    a = freed(seeing(0, 0, -7, -4, (.02, -.18, .02), nine_of(change(OUT, neck=neck(moved(SWAN, (-.22 + .05 * wave(t), .52, -.30)), head(-12, -4, -8)))).neck), swell=.7 + .3 * wave(t, 0, 2), open=.25, jaw=6 + 4 * wave(t, .1, 2))
-    a.gulps = [(.24 + .05 * wave(t, 0, 2), .75 + .15 * wave(t, .2, 2))]
+    a = freed(seeing(0, 0, -7, -4, (.02, -.18, .02), toward((.05 * wave(t), 4.22 + .05 * wave(t, .1), 1.08), head(8 + 3 * wave(t, .2), -4, -8), 2.34 + .08 * wave(t, 0, 2), NAPE)), swell=.7 + .3 * wave(t, 0, 2), open=.25, jaw=6 + 4 * wave(t, .1, 2))
+    a.gulps = [(.36 + .05 * wave(t, 0, 2), .75 + .15 * wave(t, .2, 2))]
     return glances(a, t, 20)
 
 
 def out_spew(t):
+    """La pancia si strizza e il collo rientra nelle spalle; poi il boccone sale, il collo si tende dietro di lui, e la testa lo butta fuori
+    di slancio. Due volte. Alla fine la testa resta appesa."""
     one, two = BLOWS["out_spew"]
-    squeeze = freed(seeing(5, 12, 6, 0, (.02, -.20, .0), craned(28, 3.35, 1.55)), open=-.08, swell=-.2, jaw=4.)
-    rear = freed(seeing(-3, -6, -12, -6, (.02, -.12, -.12), craned(-52, 5.45, .40), L=FLUNG), open=.1, swell=.6, jaw=8.)
-    burst = freed(seeing(4, 7, 4, 2, (.02, -.20, .16), toward((.0, 4.45, 2.20), head(34, 2, -4), 3.20, HOSE)), open=-.05, swell=-.2, jaw=44.)
-    keys = [(0, HOME, "")] + fetched(.34, .62)[:2] + [(.62, freed(seeing(0, 0, -4, -2, (.02, -.16, .0), craned(6, 3.75, 1.25)), jaw=4., open=.9, swell=.9), "soft"), (.84, squeeze, "fall"), (1.12, rear, "soft"), (one, burst, "fall"), (one + .16, burst, "even"),
-            (one + .36, change(rear, swell=.2), "soft"), (two, burst, "fall"), (two + .18, burst, "even"), (two + .55, freed(seeing(4, 8, 2, 0, (.02, -.20, .08), craned(34, 3.3, 1.5)), jaw=14., open=.5), "soft"), (two + .95, TOOK, "soft"), (two + .951, TAKES, "even"), (3.5, HOME, "soft")]
-    a = through(t, keys, dict(neck=.0, R=0., gut=0.))
+    heave = freed(seeing(1, 2, -3, -2, (.02, -.16, .0), toward((.02, 3.70, 1.55), head(26, -4, -8), 2.3)), jaw=4., open=.9, swell=.9)
+    squeeze = freed(seeing(5, 11, 5, -1, (.02, -.22, .02), toward((.0, 2.86, 2.06), head(50, 0, -4), None, (0, -.7, .7), 1.2)), open=-.08, swell=-.2, jaw=2.)
+    rear = lambda high=5.02, far=.86, swell=.6: freed(seeing(-3, -6, -12, -6, (.02, -.12, -.12), toward((.0, high, far), head(-24, -2, 2), None, HOSE, 1.22), L=FLUNG), open=.1, swell=swell, jaw=8.)
+    burst = lambda high=3.90, far=2.86, side=0., jaw=44.: freed(seeing(3, 5, 2, 0, (.02, -.20, .12), toward((side, high, far), head(32, 6 * side, -4), None, HOSE, 1.16)), open=-.05, swell=-.2, jaw=jaw)
+    hangs = freed(seeing(3, 5, 0, -3, (.02, -.22, .08), toward((.12, 2.05, 2.15), head(60, 2, 12), None, (0, -.85, .5), 1.3)), jaw=18., open=.5)
+    keys = [(0, HOME, "")] + fetched(.34, .62)[:2] + [(.60, heave, "soft"), (.86, squeeze, "fall"), (1.16, rear(), "soft"), (one - .20, rear(5.06, .74), "even"), (one - .05, burst(), "fall"), (one + .07, burst(3.66, 2.94, 0., 48.), "stop"), (one + .16, burst(3.74, 2.86), "soft"),
+            (one + .38, rear(4.72, 1.16, .3), "soft"), (two - .05, burst(3.74, 2.94, .10), "fall"), (two + .08, burst(3.44, 3.02, .10, 48.), "stop"), (two + .20, burst(3.52, 2.94, .10), "soft"), (two + .58, hangs, "soft"), (two + .72, hangs, "even"), (two + 1.06, TOOK, "soft"), (two + 1.061, TAKES, "even"), (3.5, HOME, "soft")]
+    a = through(t, keys, dict(neck=.0, R=0., gut=0., lead=.07))
     a.gulps = [gulp(t, (.80, .06, 0), (.92, .14, 1.2), (one - .05, .93, 1.6), (one + .03, 1.02, 0)), gulp(t, (one - .02, .06, 0), (one + .08, .14, 1.2), (two - .05, .93, 1.6), (two + .03, 1.02, 0))]
     return glances(a, t, 22)
 
@@ -437,7 +461,7 @@ def swung(angle, far=2.75, high=1.05, twist_=0., lag=0., jaw=10., roll=0.):
     x, z = np.sin(np.radians(angle)), np.cos(np.radians(angle))
     a = leaning(copy.copy(OUT), 16, 18, 2, -12, -9 * x, twist_, (.05, -.20, .28))
     a.upper = V(*a.upper) + V(0, .3 * angle, 0)      # il colletto si volta dalla sua parte
-    look = toward((.05 + far * x, high, .55 + far * z), head(-4, angle, roll), 3.30, (-np.sin(np.radians(lag)), -.62, .78))
+    look = toward((.05 + far * x, high, .55 + far * z), head(-4, angle, roll), None, (-np.sin(np.radians(lag)), -.50, .84), 1.16)
     return freed(change(a, neck=look, L=floor(1.50, .95, 20), open=.8, jaw=jaw), HID())
 
 
@@ -453,7 +477,7 @@ def out_rummage(t):
     at = BLOWS["out_rummage"][0]
     keys = [(0, HOME, "")] + fetched(.32, 0)[:2] + [(.72, swung(-50, 2.5, 2.3, -18, 0, 6, 10), "soft"), (1.0, swung(-66, 2.95, 1.45, -28, 0, 8, 16), "stop"), (at - .30, swung(-72, 2.95, 1.35, -31, 0, 10, 18), "soft"), (at, swung(4, 2.95, 1.02, 2, 25, 34, -10), "fall"),
             (at + .24, swung(62, 2.95, 1.25, 28, 20, 26, -18), "stop"), (at + .50, swung(70, 2.90, 1.45, 32, 0, 12, -10), "soft"), (at + .95, swung(34, 2.5, 2.5, 12, 0, 6, 0), "soft"), (at + 1.35, TOOK, "soft"), (at + 1.351, TAKES, "even"), (3.6, HOME, "soft")]
-    return glances(through(t, keys, dict(L=0., R=0., neck=.0)), t, 16)
+    return glances(through(t, keys, dict(L=0., R=0., neck=.0, lead=.08)), t, 16)
 
 
 # --- Dentro: dalla pancia alla bocca
@@ -474,10 +498,10 @@ def out_swallow(t):
     near, tilt = stare(TARGET, (-.20, 1.20, -.72), -6), stare(TARGET, (-.12, 1.14, -.66), -34)
     aim = lambda: Hand((x + .75, .95, z - .55), (-.35, -.25, 1), (.4, .9, .1), (1, .1, -.3), (-10, 14), 1.75, (.95, -.3, .3))
     looks = seeing(4, 7, 2, 0, (.02, -.14, .40), near, L=aim(), open=1., prey=there)
-    took = seeing(11, 15, 8, 3, (.08, -.16, .70), stare(TARGET, (-.80, 1.95, -.30), -24), L=clutch((x + .30, .62, z - .42), (-.35, -.10, 1), (.55, .85, .2)), open=1., prey=there)
+    took = seeing(11, 15, 8, 3, (.08, -.16, .70), stare(TARGET, (-.66, 1.78, .22), -24), L=clutch((x + .30, .62, z - .42), (-.35, -.10, 1), (.55, .85, .2)), open=1., prey=there)
     hold = V(.35, 2.05, 1.60)
     lifted = seeing(-2, -2, -8, -6, (.02, -.10, .25), stare(hold - V(0, .45, 0), (-.15, 1.70, .10), -12), L=clutch((.66, 1.95, 1.35), (-.55, .25, .80), (.65, .55, .5), (1, -.25, -.1)), open=1.15, prey=IN_HAND)
-    down = lambda far: toward((-.02, 2.95, far), head(58, 178, -30))       # si guarda dentro
+    down = lambda far: toward((-.02, 2.95, far + .25), head(58, 178, -30))       # si guarda dentro
     front = seeing(-3, -6, -8, -4, (.0, -.10, .12), down(1.62), L=clutch((.42, 1.86, .78), (-.35, .0, -.94), (.35, .93, -.1), (1, .15, .4)).tied(1.), open=1.25, prey=IN_HAND)
     inside = change(front, L=clutch((.22, 1.86, .22), (-.15, .0, -1), (.20, .97, -.1), (1, .1, .6)).tied(1.), prey=Prey("waist", (-.0, 1.80, -.66)))
     kept = inside.prey
@@ -489,9 +513,9 @@ def out_swallow(t):
     chokes = change(TAKES, L=cover(), open=-.12, prey=gone)
     pulls_ = change(chokes, hers=KEPT, prey=throat)
     rear = freed(seeing(-4, -8, -15, -7, (.0, -.10, -.20), craned(-60, 5.55, .35), L=cover()), open=-.1, jaw=16., prey=throat)
-    spits = freed(seeing(5, 8, 5, 3, (.02, -.20, .18), toward((.20, 4.40, 2.15), head(50, 5, -4), 3.20, HOSE), L=cover()), open=-.05, jaw=48., prey=Prey("head", (0, 0, 0), size=.8))
+    spits = freed(seeing(5, 8, 5, 3, (.02, -.20, .18), toward((.20, 4.40, 2.15), head(50, 5, -4), None, HOSE), L=cover()), open=-.05, jaw=48., prey=Prey("head", (0, 0, 0), size=.8))
     keys = [(0, change(HOME, prey=there), ""), (.60, looks, "soft"), (.85, change(looks, neck=tilt), "stop"), (1.15, change(looks, neck=tilt), "even"), (1.32, took, "fall"), (1.46, took, "even"), (1.88, lifted, "stop"), (2.25, front, "soft"), (2.50, inside, "fall"), (2.75, left, "stop"),
-            (2.95, shut, "fall"), (3.45, shut, "even"), (3.66, change(shut, neck=toward((-.05, 3.35, 1.72), head(34, -92, -20), 3.25)), "soft"), (3.92, chokes, "soft"), (3.921, pulls_, "even"), (4.20, rear, "soft"), (spit - .16, rear, "even"), (spit, spits, "fall"), (spit + .12, change(spits, prey=Prey("world", TARGET * .6 + V(.10, 2.6, 1.10), size=1.)), "even"), (land, change(spits, prey=there, neck=toward((.20, 4.20, 2.15), head(54, 5, -4), 3.20, HOSE), jaw=26.), "fall"),
+            (2.95, shut, "fall"), (3.45, shut, "even"), (3.66, change(shut, neck=toward((-.30, 3.45, 2.05), head(22, -92, -8), None, (0, -.95, .25), 1.6)), "soft"), (3.92, chokes, "soft"), (3.921, pulls_, "even"), (4.20, rear, "soft"), (spit - .16, rear, "even"), (spit, spits, "fall"), (spit + .12, change(spits, prey=Prey("world", TARGET * .6 + V(.10, 2.6, 1.10), size=1.)), "even"), (land, change(spits, prey=there, neck=toward((.20, 4.20, 2.15), head(54, 5, -4), None, HOSE), jaw=26.), "fall"),
             (land + .55, change(TOOK, prey=there), "soft"), (land + .551, change(TAKES, prey=there), "even"), (6.3, change(HOME, prey=there), "soft")]
     a = through(t, keys, dict(L=0., R=0., gut=.03, neck=0.))
     a.gulps = [gulp(t, (3.45, .05, 0), (3.60, .14, 1.4), (4.05, .36, 1.75), (spit - .08, .95, 1.65), (spit + .02, 1.03, 0))]
@@ -506,13 +530,13 @@ def out_swallow(t):
 
 
 # --- Sei tu?: dalla bocca alla pancia
-def looms(high=3.35, jaw=34., roll=0., yaw=0., pitch=72., far=2.28):
+def looms(high=3.80, jaw=34., roll=0., yaw=0., pitch=48., far=2.62):
     """La testa sopra di lui, con la bocca che si apre."""
-    return freed(seeing(8, 12, 6, 2, (.02, -.14, .36), toward((.0, high, far), head(pitch, yaw, roll), 3.30, BITE), L=floor(1.65, 1.45, 12)), jaw=jaw, open=.6, prey=Prey("world", UNDER))
+    return freed(seeing(8, 12, 6, 2, (.02, -.14, .36), toward((.0, high, far), head(pitch, yaw, roll), None, (0, -.7, .7), 1.35), L=floor(1.65, 1.45, 12)), jaw=jaw, open=.6, prey=Prey("world", UNDER))
 
 
 def ready_out_clasp(t):
-    a = looms(3.20 + .05 * wave(t), 26 + 7 * wave(t, .1), 10 * wave(t, .25))
+    a = looms(3.66 + .05 * wave(t), 19 + 5 * wave(t, .1), 10 * wave(t, .25))
     return glances(a, t, 20)
 
 
@@ -522,16 +546,16 @@ def out_clasp(t):
     land = BLOWS["out_clasp"][0]
     under, throat = Prey("world", UNDER), Prey("head", (0, 0, 0), size=0.)
     belly = lambda size=.75: Prey("waist", (0, 1.80, -.50), size=size)
-    face = freed(seeing(7, 11, 5, 2, (.02, -.14, .34), toward((.0, 1.05, 1.52), head(14, 0, -14), 3.30), L=floor(1.65, 1.45, 12)), jaw=3., open=.9, prey=under)
-    bites = freed(seeing(9, 14, 8, 2, (.02, -.18, .48), toward((.0, .78, 2.06), head(80, 0, 0), 3.30, BITE), L=floor(1.60, 1.60, 12)), jaw=42., open=.5, prey=under)
+    face = freed(seeing(7, 11, 5, 2, (.02, -.14, .34), toward((.0, 1.05, 1.52), head(14, 0, -14), None), L=floor(1.65, 1.45, 12)), jaw=3., open=.9, prey=under)
+    bites = freed(seeing(9, 14, 8, 2, (.02, -.18, .48), toward((.0, .78, 2.12), head(70, 0, 0), None, (0, -.7, .7), 1.2), L=floor(1.60, 1.60, 12)), jaw=42., open=.5, prey=under)
     shuts = change(bites, jaw=2., prey=throat)
     high = lambda pitch, y, z, **more: freed(seeing(-3, -5, -11, -5, (.02, -.12, -.10), craned(pitch, y, z, roll=0), L=FLUNG), prey=throat, **more)
     tips = high(-62, 5.60, .35, jaw=12., open=-.1)
     down = change(high(-30, 5.0, .75, jaw=2., open=-.12), swell=.1)
     lands = freed(seeing(1, 3, -2, 0, (.02, -.18, .0), toward((-.02, 2.95, 1.70), head(52, 178, -24)), L=PROP()), prey=belly(), open=-.1, swell=1.1, jaw=2.)
     grips = change(lands, swell=.3, prey=belly())
-    opens = freed(seeing(8, 15, 8, 2, (.02, -.24, .20), craned(24, 3.35, 1.65), L=PROP()), open=1.35, swell=-.2, prey=Prey("world", (UNDER + V(0, 1.45, .1)) * .5 + V(0, .75, .20)))
-    keys = [(0, change(HOME, prey=under), ""), (.34, change(TAKES, prey=under), "soft"), (.341, change(TOOK, prey=under), "even"), (.80, face, "soft"), (1.15, face, "even"), (1.55, looms(), "soft"), (1.80, looms(3.60, 44), "soft"), (2.0, bites, "fall"), (2.08, shuts, "fall"), (2.20, shuts, "even"), (2.42, change(shuts, neck=toward((.0, 3.5, 2.25), head(20, 0, 0), 3.30), **{k: getattr(looms(), k) for k in ("hips", "waist", "chest", "upper", "move")}), "even"), (2.74, tips, "soft"), (3.00, tips, "even"), (3.36, down, "soft"), (3.54, change(lands, neck=toward((-.03, 3.9, 1.45), head(20, -92, -12), 3.25), prey=belly(0.)), "even"), (3.74, lands, "soft"), (4.20, grips, "even"), (4.38, change(grips, neck=toward((-.02, 3.25, 1.75), head(34, -92, -16), 3.25)), "soft"),
+    opens = freed(seeing(8, 15, 8, 2, (.02, -.24, .20), craned(24, 3.62, 2.15), L=PROP()), open=1.35, swell=-.2, prey=Prey("world", (UNDER + V(0, 1.45, .1)) * .5 + V(0, .75, .20)))
+    keys = [(0, change(HOME, prey=under), ""), (.34, change(TAKES, prey=under), "soft"), (.341, change(TOOK, prey=under), "even"), (.80, face, "soft"), (1.15, face, "even"), (1.55, looms(), "soft"), (1.80, looms(4.05, 44), "soft"), (2.0, bites, "fall"), (2.08, shuts, "fall"), (2.20, shuts, "even"), (2.42, change(shuts, neck=toward((.0, 3.2, 2.75), head(44, 0, 0), None, (0, -.7, .7), 1.25), **{k: getattr(looms(), k) for k in ("hips", "waist", "chest", "upper", "move")}), "even"), (2.74, tips, "soft"), (3.00, tips, "even"), (3.36, down, "soft"), (3.54, change(lands, neck=toward((-.03, 3.9, 1.45), head(20, -92, -12), None), prey=belly(0.)), "even"), (3.74, lands, "soft"), (4.20, grips, "even"), (4.38, change(grips, neck=toward((-.02, 3.25, 1.75), head(34, -92, -16), None)), "soft"),
             (land - .16, opens, "fall"), (land, change(opens, prey=under, open=1.1), "fall"), (land + .60, change(TOOK, prey=under), "soft"), (land + .601, change(TAKES, prey=under), "even"), (5.9, change(HOME, prey=under), "soft")]
     a = through(t, keys, dict(neck=.0, R=0., L=0., gut=.0))
     a.gulps = [gulp(t, (2.05, 1.0, 0), (2.25, .92, 1.5), (2.66, .86, 1.8), (3.42, .16, 1.75), (3.56, .03, 0))]
@@ -583,13 +607,13 @@ def die(t):
     opens = change(raised_, L=Hand((.66, 3.00, 1.34), (-.66, .30, -.55), (.55, .15, .80), (1, -.5, .1), **fingers), R=Hand((-.68, 2.98, 1.30), (.66, .30, -.55), (-.55, .15, .80), (-1, -.5, .1), **fingers), hers=around(62, .30))
     wears = change(raised_, L=Hand((.66, 3.12, 1.00), (-.55, .30, -.72), (.75, .10, .60), (1, -.5, .2), **fingers), R=Hand((-.70, 3.10, .98), (.55, .30, -.72), (-.75, .10, .60), (-1, -.5, .2), **fingers), hers=around(62, .02))
     shut = change(wears, hers=around(0., 0.))
-    sees = toward((.86, 3.34, 1.02), head(26, -112, 4))      # di profilo: si vede che guarda la medaglietta
+    sees = toward((.92, 3.42, 1.38), head(26, -112, 4))      # di profilo: si vede che guarda la medaglietta
     ribs = lambda open_, lean: change(sat(lean), neck=sees, hers=around(), open=open_, L=Hand((.95 - .42 * (1 - open_), 1.90, .20), (-.85, -.05, -.45), (.45, .25, .85), (1, -.2, .2), (10, 26), 1.2, (.80, -.35, .45)).tied(1.), R=Hand((-.95 + .42 * (1 - open_), 1.74, .20), (.85, .05, -.45), (-.45, .15, .85), (-1, -.3, .2), (10, 26), 1.2, (.80, -.35, .45)).tied(1.))
     closed = ribs(-.05, .45)
-    rest_ = change(ribs(-.05, .85), neck=toward((.84, 2.86, 1.30), head(34, -110, 10)))
+    rest_ = change(ribs(-.05, .85), neck=toward((.88, 2.92, 1.60), head(34, -110, 10)))
     keys = [(0, HOME, ""), (1.10, first, "soft"), (1.55, reach_, "soft"), (1.72, takes, "soft"), (2.35, gaze, "soft"), (3.00, gaze, "even"), (3.35, tilt, "soft"), (3.95, tilt, "even"), (4.60, opens, "soft"), (4.95, wears, "soft"), (5.15, shut, "fall"), (5.35, shut, "even"),
             (5.70, change(ribs(1., .15), neck=shut.neck, L=Hand((1.02, 2.45, 1.05), (-.5, -.3, -.3), (.6, .2, .75), (1, -.1, .1), (6, 22), 1.3), R=Hand((-1.02, 2.40, 1.05), (.5, -.3, -.3), (-.6, .2, .75), (-1, -.1, .1), (6, 22), 1.3)), "soft"), (6.15, ribs(1., .2), "soft"), (6.90, ribs(.02, .35), "soft"), (7.10, closed, "stop"), (9.70, closed, "even"), (10.5, rest_, "soft"), (DIE_SECONDS, rest_, "even")]
-    a = through(t, keys, dict(neck=.0, L=0., R=0., trunk=0., gut=0.))
+    a = through(t, keys, dict(neck=.0, L=0., R=0., trunk=0., gut=0., lead=.14))
     for q, s, t0, t1 in (("L", 1, .30, .90), ("R", -1, .45, 1.05)):       # si inginocchia piano, una gamba alla volta
         k = key(t, t0, 0, t1, 1)
         a.feet[q] = Foot(FEET[q] * (1 - k) + KNEEL[q].at * k + V(s * .75, 0, 0) * np.sin(np.pi * k), 0, KNEEL[q].pitch * k, 0, sm.REST_KNEE[q] * (1 - k) + V(*KNEEL[q].knee) * k + V(s * 1.6, 3.2, 0) * np.sin(np.pi * k) if k > 0 else None)

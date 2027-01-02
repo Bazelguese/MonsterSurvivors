@@ -7864,3 +7864,10 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Scelte mie: "Dentro" e "Sei tu?" per ora si vedono come Tastoni; attacchi e regola hanno i numeri dello Squalo. Dettagli nella spec, "R3, com'è venuto".
 - Resta: in tre momenti corti ("Cambia", "Tutti insieme" e uno scoppio in ritardo, con 4 mostri) qualcuno passa per un terzo di secondo davanti agli occhi nella pancia, che sono bassi.
 - Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R4, col suo sì: chi è preso finisce davvero nella pancia, la regola si vede addosso a lui, equilibrio.
+
+## 2027-01-02 — Il Cercatore, R3: il collo rifatto (da giudicare)
+
+- Davide ha bocciato il primo video: la testa usciva quando veniva colpito, prima di metà vita, e il collo si muoveva male. Aveva ragione su tutte e due.
+- La testa fuori prima era un errore di programma (i movimenti di dopo restavano in prestito a quelli di prima). Corretto, e c'è una prova che misura dov'è la testa a ogni fotogramma: quella di prima si fidava di un "sì o no".
+- Collo rifatto nel forno: rientra nel bavero quando non serve, parte dalla base, la testa pesa. Rifatti colpito, caduta, si rialza, testata, Acqua nera, spazzata e l'attesa. Nuovo `NeckFlow` per il passaggio da un movimento all'altro; nuova prova `test_seeker_neck` (90).
+- Aperto: il suo giudizio; poi R4.

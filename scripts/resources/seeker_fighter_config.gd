@@ -14,6 +14,13 @@ extends Resource
 ## Una testata dopo l'altra: se la prossima arriva entro tanto, la testa risale solo fin dov'era tanti secondi prima di toccare.
 @export var again_within: float = 0.6
 @export var again_seconds: float = 0.2
+## Colpito di nuovo mentre barcolla: a che secondo di quel movimento torna, e in quanto.
+@export var hit_again_at: float = 0.2
+@export var hit_again_seconds: float = 0.16
+## Con la testa fuori, il collo passa da un movimento all'altro in tanti secondi (da x a y), e la testa arriva dopo la base
+## (in parte di quel tempo).
+@export var neck_seconds: Vector2 = Vector2(0.26, 0.45)
+@export var neck_lag: float = 0.3
 ## Va addosso al bersaglio a passi: in quanto al massimo, quanto prima del colpo è già piantato, e fin dove (unità).
 @export var leap_seconds: float = 1.0
 @export var plant_seconds: float = 0.12

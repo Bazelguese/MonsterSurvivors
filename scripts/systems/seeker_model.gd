@@ -71,6 +71,8 @@ var _inside: bool = true
 var _watched: Vector3 = Vector3.INF
 var _watched_inside: Vector3 = Vector3.INF
 var _watching: float = 0.0
+## Quanto si è già voltata la testa: riparte da zero quando un movimento nuovo la prende da com'è (look_afresh).
+var _faced: float = 1.0
 ## Quante volte la loro luce di sempre brillano gli occhi: lo dice il duello.
 var eye_light: float = 1.0
 
@@ -142,6 +144,8 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 ## Avanti di tanti secondi: lo chiama lui a ogni fotogramma, o una prova che lo muove a passi.
 func advance(seconds: float) -> void:
+	if _water.visible:
+		_water.source = _water.to_local(mouth())
 	_water.advance(seconds)
 	var left: float = seconds
 	while left > 0.0:
@@ -165,11 +169,19 @@ func advance(seconds: float) -> void:
 func follow(movement: StringName, at: float, seconds: float) -> void:
 	_movement = movement
 	_since = at
+	if _water.visible:
+		_water.source = _water.to_local(mouth())
 	_water.advance(seconds)
 	_watching = move_toward(_watching, 1.0 if _can_watch() else 0.0, seconds / config.watch_seconds)
+	_faced = move_toward(_faced, 1.0, seconds / config.watch_seconds)
 	_look_around()
 	_light_up()
 	_follow_gut()
+
+
+## Il collo riparte da com'è, voltata compresa: girarla anche qui la volterebbe due volte.
+func look_afresh() -> void:
+	_faced = 0.0
 
 
 ## La testa sta dentro o fuori, per chi lo muove da fuori.
@@ -391,18 +403,29 @@ func _look_around() -> void:
 		_turn_to(_bones.find_bone("beast%d" % k), Vector3.BACK, inside, config.watch_beasts, share)
 	if _inside:
 		return
-	var tied: Transform3D = _bones.get_bone_global_pose(_bones.find_bone("hers"))
-	var before: Array[Transform3D] = []
-	for k: int in LEASH:
-		before.append(_bones.get_bone_global_pose(_bones.find_bone("leash%d" % (k + 1))))
+	var hers: int = _bones.find_bone("hers")
+	var place: Transform3D = _bones.get_bone_global_pose(hers)
+	var tied: Vector3 = place.affine_inverse() * _bones.get_bone_global_pose(_bones.find_bone("leash%d" % LEASH)).origin
+	var bitten: bool = place.origin.distance_to(_bones.get_bone_global_pose(_bones.find_bone("head")).origin) < NeckFlow.BITTEN
+	share *= smoothstep(0.0, 1.0, _faced)
 	for bone: String in TURNING:
 		_turn_to(_bones.find_bone(bone), FACE, _watched, config.watch_head, share * TURNING[bone], _bones.find_bone("head"))
-	# il guinzaglio è legato al collare: gli va dietro, sempre meno verso la mano
-	var gone: Vector3 = _bones.get_bone_global_pose(_bones.find_bone("hers")) * (tied.affine_inverse() * before[LEASH - 1].origin) - before[LEASH - 1].origin
+	if bitten:
+		tie_leash(_bones.get_bone_global_pose(hers) * tied)
+	else:
+		# Ce l'ha in mano: la testa che si volta non se lo porta via.
+		_bones.set_bone_global_pose(hers, place)
+
+
+## Il guinzaglio è legato al collare: la sua fine va lì, e il resto le va dietro sempre meno verso la mano.
+func tie_leash(end: Vector3) -> void:
+	var links: Array[Transform3D] = []
 	for k: int in LEASH:
-		var at: Transform3D = before[k]
-		at.origin += gone * smoothstep(0.0, 1.0, float(k) / (LEASH - 1))
-		_bones.set_bone_global_pose(_bones.find_bone("leash%d" % (k + 1)), at)
+		links.append(_bones.get_bone_global_pose(_bones.find_bone("leash%d" % (k + 1))))
+	var gone: Vector3 = end - links[LEASH - 1].origin
+	for k: int in LEASH:
+		links[k].origin += gone * smoothstep(0.0, 1.0, float(k) / (LEASH - 1))
+		_bones.set_bone_global_pose(_bones.find_bone("leash%d" % (k + 1)), links[k])
 
 
 # Gira un osso perché quello che conta (facing, suo o di un altro osso) guardi un punto del mondo, al più di most gradi.

@@ -15,12 +15,16 @@ const INSIDE: int = 0
 const OUTSIDE: int = 1
 const GUT: String = "gut"
 const THROAT: String = "neck8"
+## Fin dove dall'osso della pancia la testa ci sta dentro (unità del modello).
+const IN_GUT: float = 0.75
 ## I nomi di BossModel e i suoi movimenti, con la testa dentro; fuori sono gli stessi con "out_" (o OUT per fermo).
 const SAME: Dictionary[StringName, StringName] = {IDLE: &"calm", TWITCH: &"calm", LOOM: &"calm", POINT: &"calm", POINT_LEFT: &"calm", STUCK: &"calm", STUCK_LEFT: &"calm",
 		RUN: &"walk", WALK: &"walk", HIT: &"hit", FALL: &"fall", DOWNED: &"downed", RISE: &"rise"}
 const SIDES: PackedStringArray = ["L", "R", BOTH]
 
 var _seeker: SeekerModel
+var _own: AnimationLibrary
+var _names: AnimationLibrary
 var _form: int = INSIDE
 ## Per ogni nome di BossModel il movimento vero, con la testa dove sta adesso.
 var _real: Dictionary[StringName, StringName] = {}
@@ -34,6 +38,8 @@ var _turn: float = 0.0
 var _turn_from: float = 0.0
 var _steps: BossSteps = BossSteps.new()
 var _step: float = 0.0
+## Con la testa fuori, il collo fra un movimento e l'altro.
+var _neck: NeckFlow = NeckFlow.new()
 ## Da quanto è partito il movimento, fra quanto arrivava allora il colpo (secondi veri), e se sta tornando al suo posto.
 var _since: float = 0.0
 var _lands_in: float = 0.0
@@ -70,11 +76,18 @@ func _ready() -> void:
 	_seeker.set_process(false)
 	_seeker.scale = Vector3.ONE
 	_player = _seeker.player()
+	# I movimenti come li ha fatti il forno, e una raccolta sua dove i nomi di BossModel li prendono in prestito:
+	# quella del modello è di tutti, e non si tocca.
+	_own = _player.get_animation_library(&"")
+	_names = _own.duplicate() as AnimationLibrary
+	_player.remove_animation_library(&"")
+	_player.add_animation_library(&"", _names)
 	_mesh = _seeker.mesh_view()
 	_skeleton = _seeker.bones()
 	_paint = _mesh.material_override as ShaderMaterial
 	for k: int in _skeleton.get_bone_count():
 		_bones[_skeleton.get_bone_name(k)] = k
+	_neck.setup(_skeleton)
 	_steps.setup(_seeker, _skeleton, fighter.steps, config.size)
 	# L'acqua già in volo non va con lui.
 	_seeker.water().top_level = true
@@ -112,11 +125,10 @@ func _wear(form: int) -> void:
 func _call(id: StringName, movement: StringName, form: int) -> void:
 	if form == OUTSIDE:
 		movement = &"out" if movement == SeekerModel.CALM else StringName(READY + SeekerModel.AFTER + movement.trim_prefix(READY)) if movement.begins_with(READY) else StringName(SeekerModel.AFTER + movement)
-	var library: AnimationLibrary = _player.get_animation_library(&"")
-	if library.has_animation(id) and id != movement:
-		library.remove_animation(id)
-	if id != movement:
-		library.add_animation(id, library.get_animation(movement))
+	# Anche quando il nome è lo stesso: l'altra forma può averlo preso in prestito ("fall" era rimasto "out_fall").
+	if _names.has_animation(id):
+		_names.remove_animation(id)
+	_names.add_animation(id, _own.get_animation(movement))
 	_real[id] = movement
 
 
@@ -203,6 +215,14 @@ func stop_here() -> void:
 
 
 func _start(id: StringName, blend: float = -1.0) -> void:
+	if id == HIT and current_movement() == HIT and _player.is_playing() and blend < 0.0:
+		# Colpito di nuovo: non ricomincia di scatto, torna indietro fin dove il colpo lo piega, e riparte da lì.
+		if _at > fighter.hit_again_at + fighter.hit_again_seconds and _back_time >= _back_for:
+			_back_from = _at
+			_back_to = fighter.hit_again_at
+			_back_for = fighter.hit_again_seconds
+			_back_time = 0.0
+		return
 	_leap_from = _leap
 	_turn_from = _turn
 	_since = 0.0
@@ -211,6 +231,12 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 	_spits = 0
 	_back_for = 0.0
 	_back_time = 0.0
+	if _form == OUTSIDE and blend != 0.0 and _player.is_playing():
+		var body: float = blend if blend > 0.0 else config.blends.get(id, config.blend_seconds)
+		_neck.leave(clampf(body, fighter.neck_seconds.x, fighter.neck_seconds.y), body)
+		_seeker.look_afresh()
+	else:
+		_neck.forget()
 	super(id, blend)
 
 
@@ -218,6 +244,8 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 
 func _finish_pose() -> void:
 	var id: StringName = current_movement()
+	if not _neck.is_over():
+		_seeker.tie_leash(_neck.step(_step, _player.get_animation(id), _player.current_animation_position, fighter.neck_lag))
 	if _has_target and not _homing and is_striking():
 		_leap_at(id)
 	else:
@@ -594,8 +622,10 @@ func is_face_open() -> bool:
 	return _form == OUTSIDE
 
 
+## Quanto la testa è fuori dalla pancia, misurata: prima di metà vita zero, in qualunque movimento.
 func face_gap() -> float:
-	return 1.0 if is_face_open() else 0.0
+	var head: Vector3 = _skeleton.get_bone_global_pose(_bones["head"]).origin
+	return maxf(head.distance_to(_skeleton.get_bone_global_pose(_bones[GUT]).origin) - IN_GUT, 0.0)
 
 
 ## Dentro non ha niente che si disfi: a finire sono gli occhi, che si spengono uno a uno.

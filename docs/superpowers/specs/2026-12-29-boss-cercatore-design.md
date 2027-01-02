@@ -146,3 +146,12 @@ Dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore (dopo Il Coro). Scel
 - **Metà vita e la fine hanno una telecamera loro**, che gira attorno a lui e segue la testa: dalla pancia al volto, e alla fine fino al collare. La fine dura circa 10 secondi; se si vince con la testa ancora dentro, prima la tira fuori.
 - **Prima di metà vita ti guardano gli occhi nella pancia**; dopo, lui.
 - **La regola è quella dello Squalo**, col nome "Torna a cercare": si vedrà addosso a lui in R4.
+
+### Il collo, rifatto
+Davide, 2027-01-02, visto il video: "Il collo si muove in modo strano", "che senso ha che quando è danneggiato la tira fuori prima", "l'animazione del collo poi fa cagare".
+
+- **La testa fuori prima di metà vita era un errore**, non una scelta: colpito, a terra e mentre si rialzava usava per sbaglio i movimenti di dopo. Ora sta nella pancia in ogni movimento, e una prova la misura a ogni fotogramma.
+- **Il collo non è più lungo sempre uguale.** Vicino alle spalle la lunghezza in più diventava un cappio sopra la testa. Adesso quello che non serve rientra nel bavero.
+- **Non si muove più tutto insieme come un tubo.** Parte dalle spalle e la testa, che pesa, arriva dopo: da colpito il collo si apre, la testa ricade e dondola; rialzandosi resta indietro.
+- **I colpi sono quelli di un airone**: raccolto a S, fermo un istante, poi si srotola fino a terra. Nell'Acqua nera rientra nelle spalle, si tende dietro al boccone e lo butta fuori; alla fine la testa resta appesa.
+- **Fra un movimento e l'altro la testa non vola più**, e il collare resta in mano o fra i denti.

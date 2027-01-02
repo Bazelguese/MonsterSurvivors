@@ -23,6 +23,9 @@ var _folder: String = ""
 var _checks: int = 0
 var _failures: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
+## Quanto si è aperta la faccia al più prima di metà vita, e in che movimento.
+var _opened: float = 0.0
+var _opened_in: StringName = &""
 
 
 func _ready() -> void:
@@ -52,6 +55,8 @@ func _ready() -> void:
 	await _check_stance()
 	await _check_hits()
 	await _check_down()
+	# Colpito, steso, mentre si rialza: quello che mostra solo dopo metà vita prima non si deve mai vedere.
+	_check("prima di metà vita la faccia non si apre mai", _opened < 0.1, "%.2f in %s" % [_opened, _opened_in])
 	await _check_rage()
 	await _check_end(false)
 	await _check_end(true)
@@ -341,6 +346,14 @@ func _tour_end() -> void:
 
 
 # --- Attrezzi ---
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_boss) or not _boss.is_inside_tree() or _boss.model() == null or _boss.model().is_face_open() or _moves() == BossModel.SPLIT:
+		return
+	if _boss.model().face_gap() > _opened:
+		_opened = _boss.model().face_gap()
+		_opened_in = _moves()
+
 
 func _moves() -> StringName:
 	return _boss.model().current_movement()

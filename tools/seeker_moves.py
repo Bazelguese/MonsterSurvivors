@@ -7,7 +7,7 @@ import numpy as np
 
 import seeker_body as body
 from padrone_rig import key, turn
-from seeker_rig import FPS, Act, Cord, Foot, Hand, Neck, Prey, blend
+from seeker_rig import FPS, Act, Cord, Foot, Hand, Neck, Prey, Wave, blend
 from sculpt_core import V
 
 BREATH = 3.2        # quanto dura un respiro
@@ -35,15 +35,18 @@ EASES = dict(soft=lambda x: x * x * (3 - 2 * x),        # parte e arriva piano
              even=lambda x: x)
 # Chi arriva dopo: il collo segue il busto, la pancia segue il collo.
 LATE = dict(trunk=0., neck=.05, L=.02, R=.03, gut=.04, rest=.04)
+NODES = (0., .25, .5, .75, 1.)      # i punti del collo che partono uno dopo l'altro
 
 
 def through(t, keys, late=None):
-    """keys: [(istante, posa, come ci arriva)]. late: di quanto ritarda una parte."""
+    """keys: [(istante, posa, come ci arriva)]. late: di quanto ritarda una parte; lead: di quanto la base del collo parte prima della
+    testa, che arriva quando è scritto."""
     late = {**LATE, **(late or {})}
+    lead = late.pop("lead", 0.)
     out = Act()
 
-    def at(part):
-        x = t - late[part]
+    def at(part, before=0.):
+        x = t - late[part] + before
         i = 1
         while i < len(keys) - 1 and x > keys[i][0]:
             i += 1
@@ -56,6 +59,8 @@ def through(t, keys, late=None):
         setattr(out, name, lerp(getattr(a, name), getattr(b, name), k))
     a, b, k = at("neck")
     out.neck, out.roll, out.jaw, out.hers = blend(a.neck, b.neck, k), lerp(a.roll, b.roll, k), lerp(a.jaw, b.jaw, k), blend(a.hers, b.hers, k)
+    if lead:
+        out.neck = Wave([(s, blend(*(lambda a, b, k: (a.neck, b.neck, k))(*at("neck", lead * (1 - s))))) for s in NODES])
     for q in SIDES:
         a, b, k = at(q)
         out.hands[q] = blend(a.hands[q], b.hands[q], k)

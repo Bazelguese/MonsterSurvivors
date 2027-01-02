@@ -23,6 +23,9 @@ FAST, SWIFT = 1.6, .90
 STRIKES = ("grope", "spew", "rummage", "swallow", "clasp", "hit", "fall")
 SKID = .05           # di quanto può strisciare chi poggia, per tutto il tempo che poggia
 SLIDES = {"rummage": ("handL",), "fall": ("footL", "footR"), "out_fall": ("handL", "handR", "footL", "footR"), "die": ("footL", "footR")}     # chi striscia apposta: cedendo le ginocchia i piedi si trascinano indietro
+BEND = 62.           # quanto può piegarsi il collo da un osso all'altro: di più è uno spigolo
+GULPS = ("out_swallow",)        # inghiottendo la testa si gira di colpo, e la nuca le sta dietro a fatica
+COLLAR = .78         # fin dove, dalla base, il collo sta nel bavero
 EVERY = 6            # ogni quanti fotogrammi si cercano incastri e pelle tirata
 GRAZE = .03          # un incastro meno profondo di così non si vede
 HOLDS = ("hand", "first", "middle", "ring", "little", "thumb", "firstTip", "middleTip", "ringTip", "littleTip", "thumbTip", "fore")
@@ -89,6 +92,7 @@ def check_clip(m, name, poses, missed, when, stretched):
     holding = np.isin(m.joints[:, 0], [m.index(n + "L") for n in HOLDS])
     low, pulled, hits, step, before, flat = (9., ""), (0, ""), {}, (0., 0., ""), None, {}
     places = soles(m)
+    chain = [m.index("neck%d" % k) for k in range(1, body.JOINTS + 1)] + [m.index("head")]
     for i, pose in enumerate(poses):
         p = m.posed(pose)
         shown = ~dark(m, p, pose)
@@ -115,6 +119,8 @@ def check_clip(m, name, poses, missed, when, stretched):
             x, y = m.tris[ok & (fam == a)], m.tris[ok & (fam == b)]
             if a == "neck" and b == "limb":     # la sinistra il collo lo stringe apposta
                 y = y[~holding[y].any(1)]
+            if a == "neck" and b in ("cloth", "trunk"):     # il collo che non serve rientra nel bavero apposta
+                x = x[np.linalg.norm(p[x].mean(1) - m.globals_of(pose)[1][chain[0]], axis=1) > COLLAR]
             n = 0
             if len(x) and len(y):       # solo dove i due possono incontrarsi
                 bottom, top = np.maximum(p[x].min((0, 1)), p[y].min((0, 1))), np.minimum(p[x].max((0, 1)), p[y].max((0, 1)))
@@ -124,6 +130,15 @@ def check_clip(m, name, poses, missed, when, stretched):
                     n += (crossings(p, edges_of(one), other)[3] > GRAZE).sum()
             if n > hits.get((a, b), (0, 0))[0]:
                 hits[a, b] = n, i / FPS
+    bent = (0., "")
+    for i, pose in enumerate(poses):
+        at = m.globals_of(pose)[1][chain]
+        way = np.diff(at, axis=0)
+        way /= np.maximum(np.linalg.norm(way, axis=1), 1e-6)[:, None]
+        turn_ = np.degrees(np.arccos(np.clip((way[1:] * way[:-1]).sum(1), -1, 1)))
+        if turn_.max() > bent[0]:
+            bent = turn_.max(), "secondo %.2f, osso %d" % (i / FPS, turn_.argmax() + 2)
+    tell(bent[0] < (BEND if name not in GULPS else BEND + 30), "il collo non fa spigoli (al più %.0f gradi, %s)" % bent)
     tell(low[0] > -.11, "il punto più basso è a %.3f dal terreno (%s)" % low)
     tell(pulled[0] <= 4, "%d spigoli tirati troppo %s" % pulled)
     most = FAST if plain in STRIKES else SWIFT

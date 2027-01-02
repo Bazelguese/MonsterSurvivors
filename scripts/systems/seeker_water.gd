@@ -22,8 +22,14 @@ class Bit:
 	var turn: float = 0.0
 	var spin: float = 0.0
 	var size: float = 0.0
+	## Chi deve ancora uscire: dove cadrà, in quanto, e di quanto sta fuori dal mezzo della bocca.
+	var goal: Vector3
+	var flight: float = 1.0
+	var aside: Vector3
 
 var config: SeekerModelConfig
+## Da dove esce adesso: la bocca si muove mentre rigetta, e ogni goccia parte da dov'è lei in quel momento.
+var source: Vector3 = Vector3.ZERO
 
 var _drops: Array[Bit] = []
 var _rings: Array[Bit] = []
@@ -81,6 +87,7 @@ func _make(mesh: Mesh, count: int) -> Array[Bit]:
 
 ## Un getto da from a goal (a terra): le prime gocce ci arrivano fra tanti secondi.
 func burst(from: Vector3, goal: Vector3, seconds: float) -> void:
+	source = from
 	_throw(_drops, config.water_drops, from, goal, seconds, Vector2(0.09, 0.26), 0.34)
 	_throw(_rings, config.water_rings, from, goal, seconds, Vector2(0.55, 0.8), 0.22)
 	visible = true
@@ -96,14 +103,21 @@ func _throw(bits: Array[Bit], count: int, from: Vector3, goal: Vector3, seconds:
 		one.wait = _dice.randf() * span
 		var spread: Vector3 = Vector3(_dice.randfn(0.0, 0.20), 0.0, _dice.randfn(0.0, 0.26))
 		var flight: float = seconds * _dice.randf_range(0.92, 1.12)
-		one.at = from + Vector3(_dice.randfn(0.0, 0.10), _dice.randfn(0.0, 0.12), 0.0)
-		one.way = (goal + spread - one.at) / flight + Vector3.UP * GRAVITY * flight * 0.5
+		one.aside = Vector3(_dice.randfn(0.0, 0.10), _dice.randfn(0.0, 0.12), 0.0)
+		one.goal = goal + spread
+		one.flight = flight
+		_leave(one, from)
 		one.life = flight + one.wait + 0.05
 		one.left = one.life
 		one.axis = Vector3(_dice.randf_range(-1.0, 1.0), _dice.randf_range(-1.0, 1.0), _dice.randf_range(-1.0, 1.0)).normalized()
 		one.turn = _dice.randf() * TAU
 		one.spin = _dice.randf_range(-9.0, 9.0)
 		one.size = _dice.randf_range(sizes.x, sizes.y)
+
+
+func _leave(one: Bit, from: Vector3) -> void:
+	one.at = from + one.aside
+	one.way = (one.goal - one.at) / one.flight + Vector3.UP * GRAVITY * one.flight * 0.5
 
 
 func advance(seconds: float) -> void:
@@ -124,6 +138,7 @@ func _fly(bits: Array[Bit], seconds: float, splashes: bool) -> void:
 		if one.wait > 0.0:
 			one.wait -= seconds
 			one.left -= seconds
+			_leave(one, source)
 			continue
 		if splashes or one.at.y > 0.05:
 			one.left -= seconds if splashes else 0.0
