@@ -71,14 +71,7 @@ func _open() -> void:
 	_tamer = _main.get_node(^"Tamer") as Tamer
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: Key in KEYS:
-		for down: bool in [true, false] as Array[bool]:
-			var event: InputEventKey = InputEventKey.new()
-			event.keycode = code
-			event.physical_keycode = code
-			event.pressed = down
-			Input.parse_input_event(event)
-			await get_tree().process_frame
+	await SquadKeys.play(self, KEYS)
 	await _frames(20)
 	var others: PackedStringArray = _options.get("--squad", "").split(",", false)
 	for monster: int in others.size():

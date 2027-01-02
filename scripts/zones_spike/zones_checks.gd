@@ -164,8 +164,9 @@ func _run() -> void:
 	if _only == "shots" and (_part >= 61 or (_part >= 24 and _part <= 30)):
 		RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: Key in _look_keys() + _squad_keys():
+	for code: Key in _look_keys():
 		await _key(code)
+	await SquadKeys.play(self, _squad_keys())
 	await _frames(5)
 	_config = _war.config
 	# --hour=0|1|2: la luce di quell'ora, per qualunque foto.
@@ -4191,8 +4192,8 @@ func _events_moon_checks() -> void:
 	_tamer.hp = 10
 	left = _events.current().left
 	await _until_fallen(100)
-	await _frames(2)
-	_check("a cento tutti sani, e la luna dura di più", _tamer.hp == _tamer.data.max_hp and _events.current().left > left + 18.0 and _events.current().step == 1, "%d, %.1f" % [_tamer.hp, _events.current().left - left])
+	await _frames(2)  # in mezzo alla folla, appena guarito può già aver preso un colpo
+	_check("a cento tutti sani, e la luna dura di più", _tamer.hp > _tamer.data.max_hp * 0.8 and _events.current().left > left + 18.0 and _events.current().step == 1, "%d, %.1f" % [_tamer.hp, _events.current().left - left])
 	await _until_fallen(199)
 	_check("conta chi cade dappertutto", _events.current().count >= 199, str(_events.current().count))
 	await _until_fallen(200)
@@ -7279,7 +7280,7 @@ func _passage_draw_checks() -> void:
 		able.append(who)
 	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == roster.monsters.size() + 2 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
 	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == roster.monsters.size() + 2 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
-	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3", "pipi2", "pipi3", "axol2", "axol3", "cava2", "cava3", "scoi2", "scoi3", "elef3", "pesc1", "pesc2", "pesc3", "upup3", "cucu2", "cucu3", "mart2", "mart3", "lucc2", "lucc3", "rana3", "gipe2", "gipe3", "bruc3", "gril3"]), str(able[2]))
+	_check("sporgenza: chi vola, chi galleggia e chi ha le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3", "scar3", "barr1", "barr2", "barr3", "sfin2", "sfin3", "squa1", "squa2", "squa3", "pipi2", "pipi3", "axol2", "axol3", "cava2", "cava3", "scoi2", "scoi3", "elef3", "pesc1", "pesc2", "pesc3", "upup3", "cucu2", "cucu3", "mart2", "mart3", "lucc2", "lucc3", "rana3", "gipe2", "gipe3", "bruc3", "gril3", "cala2", "cala3", "vesp1", "vesp2", "vesp3", "freg1", "freg2", "freg3", "mega1", "mega2", "mega3", "serp3"]), str(able[2]))
 
 
 # Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.

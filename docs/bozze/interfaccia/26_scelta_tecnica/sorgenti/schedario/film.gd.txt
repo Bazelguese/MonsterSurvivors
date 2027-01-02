@@ -1,0 +1,254 @@
+extends Node
+# Bozza usa e getta di "Con chi parti?": lo schedario. Dati veri, niente è collegato al gioco.
+const D := "/tmp/claude-0/s/199750628405/scratchpad/sch/"
+const BONE := Color(0.98, 0.95, 0.88)
+const DIM := Color(0.70, 0.68, 0.66)
+const GOLD := Color(1.0, 0.82, 0.0)
+const INK := Color(0.030, 0.026, 0.036)
+const CHART = preload("res://data/types/chart.tres")
+const WORDS := ["Colpo", "Disturbo", "Potenzia", "Cura", "Difesa", "Scatto", "Campo"]
+var roster; var rows: Array = []; var room
+var t := 0.0
+# cosa si vede adesso
+var who: MonsterData; var was: MonsterData; var since := 9.0
+var ui := 0.0; var ui_to := 0.0; var page := 0
+var picked := [0, 1]; var watched := 0; var passive := 0; var heat := -1; var heat_in := 0.0
+var job := 1; var job_since := 9.0; var views := {}; var grown := {}; var run_in := 0.0; var black := 0.0; var chosen := 0.0
+var plan: Array = []
+
+class Inkwell extends Control:
+	var todo: Array[Callable] = []
+	func _init(): mouse_filter = MOUSE_FILTER_IGNORE; set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	func _draw():
+		for c in todo: c.call(self)
+var layer: CanvasLayer; var box: Control; var s: EnamelSheet; var w: Inkwell
+func fresh():
+	if box: box.free()
+	s = null; box = Control.new(); box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); layer.add_child(box)
+var push := Vector2.ZERO
+func hold_on() -> Control:
+	var c := Control.new(); c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.position = push; box.add_child(c); return c
+func level():
+	if s: s.commit()
+	var h = hold_on(); s = EnamelSheet.new(); h.add_child(s); s.begin(); w = Inkwell.new(); h.add_child(w)
+func say(at: Vector2, x: String, size := 26, c := BONE, align := 0.0): w.todo.append(func(k): Enamel.write(k, at, x, size, c, align, 0.0))
+func para(at: Vector2, x: String, size: int, c: Color, wide: float, step := 1.18) -> float:
+	for r in Enamel.wrapped(x, size, wide): say(at, r, size, c); at.y += size * step
+	return at.y
+func line(at: Vector2, bits: Array, size := 26):
+	for b in bits: say(at, b[0], size, b[1]); at.x += Enamel.wide(b[0], size) + size * 0.3
+func tone(m): return Enamel.element(m.elements(0)[0])
+func rhomb(m, c: Vector2, r: float, on: bool, off := false, number := ""):
+	var q = tone(m); if off: q = Enamel.dimmed(q)
+	s.flat(Enamel.diamond(c + Vector2(4, 6), r + 3), INK)
+	if on: s.flat(Enamel.diamond(c, r + 7), BONE)
+	s.rays(Enamel.diamond(c, r), q, c, 0.3, r * 1.1, 0.0)
+	var both = m.elements(0)
+	if both.size() > 1:
+		var o = Enamel.element(both[1]); if off: o = Enamel.dimmed(o)
+		s.flat(PackedVector2Array([c + Vector2(0, r), c + Vector2(r, 0), c + Vector2(r * 0.62, 0), c + Vector2(0, r * 0.62)]), o.tones[2])
+	var pic = m.sprite_at(0); var fr = m.face_of(pic); var wd = HudStrip.face_wide(pic, fr, r * 1.34)
+	w.todo.append(func(k): HudStrip.portrait(k, pic, fr, c, r, wd, r * 0.62, 2.0, 3.0, Color(0.42, 0.42, 0.46) if off else Color.WHITE))
+	if number != "": w.todo.append(func(k): Enamel.write(k, c + Vector2(0, r * 0.62 + 6), number, 30 if not off else 24, GOLD if not off else DIM, 0.5, 0.0))
+func view(m):
+	if not views.has(m):
+		var v := BonesView.new(); add_child(v); v.setup(m.rig_at(0), 1.7); v.advance(0.01); views[m] = v
+	return views[m]
+func bones(m, feet: Vector2, tall: float, shade := 0.0, tint := Color.WHITE):
+	var v = view(m); v.fit(tall); v.hold(true)
+	var side = tall * BonesView.ROOM; var h = hold_on()
+	if shade > 0.0:
+		var k := Inkwell.new(); h.add_child(k)
+		k.todo.append(func(c): c.draw_set_transform(feet + Vector2(0, -4), 0, Vector2(1, 0.17)); c.draw_circle(Vector2.ZERO, tall * 0.42, Color(0, 0, 0, shade)); c.draw_set_transform(Vector2.ZERO))
+	var x := TextureRect.new(); x.texture = v.get_texture(); x.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; x.modulate = tint
+	x.size = Vector2(side, side); x.position = feet - Vector2(side * 0.5, side - BonesView.UNDER * tall); h.add_child(x)
+func val(m, k): return m.values.value(k)
+func strong(m, beats: bool) -> Array:
+	var out = []
+	for o in CHART.elements():
+		if (CHART.beats(m.elements(0), o) if beats else CHART.hits_weakness(o, m.elements(0))): out.append(o)
+	return out
+func gems(at: Vector2, label: String, list: Array, size := 26) -> float:
+	say(at, label, size, DIM); var x = at.x + 92
+	if list.is_empty(): say(Vector2(x - 8, at.y), "nessuno", size)
+	for o in list:
+		if x + 20 + Enamel.wide(o.display_name, size) > 1906: x = 1608; at.y += 34
+		s.gem(Vector2(x, at.y - 9), 10, Enamel.element(o), 1.0, 4); say(Vector2(x + 20, at.y), o.display_name, size); x += 20 + Enamel.wide(o.display_name, size) + 34
+	return at.y + 40
+func keys(at: Vector2, list: Array, size := 26):
+	for p in list: say(at, p[0], size, GOLD); at.x += Enamel.wide(p[0], size) + 12; say(at, p[1], size, DIM); at.x += Enamel.wide(p[1], size) + 42
+func kinds(x) -> String:
+	var a = []; for k in 7: if x.skeletons & (1 << k): a.append(WORDS[k])
+	return " e ".join(a)
+func hurt(x) -> Array:
+	var a = "–"; var r = "–"
+	for row in MoveChoice.numbers(x):
+		if row[0] == "RICARICA": r = row[1]
+		elif row[0] == "DANNO": a = row[1]
+		else: a = row[1] + " al s"
+	return [a, r]
+func out(x: float) -> float: return 1.0 - pow(1.0 - clampf(x, 0, 1), 3)
+
+func places() -> Dictionary:
+	var got := {}; var r = 50.0
+	for y in rows.size():
+		for x in rows[y].size(): got[rows[y][x]] = Vector2(118 + x * 108.0 + (54.0 if y % 2 else 0.0), 218 + y * 57.0)
+	return got
+
+func page_monsters():
+	var m = who; var q = tone(m); var u = out(ui); var f = out(since / 0.28); var mix = func(k): return lerpf(val(was, k), val(m, k), f)
+	push = Vector2(lerpf(-900, 0, u), 0); level()
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(846, 0), Vector2(744, 700), Vector2(776, 712), Vector2(714, 1080), Vector2(0, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(832, 0), Vector2(730, 704), Vector2(761, 717), Vector2(700, 1080), Vector2(0, 1080)]), INK)
+	push = Vector2(0, lerpf(420, 0, u)); level()
+	s.flat(PackedVector2Array([Vector2(700, 742), Vector2(1920, 712), Vector2(1920, 1080), Vector2(655, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(640, 755), Vector2(1920, 724), Vector2(1920, 1080), Vector2(600, 1080)]), INK)
+	push = Vector2(lerpf(-900, 0, u), 0); level(); say(Vector2(64, 112), "Con chi parti?", 82)
+	var spots = places(); var best: Array = spots.keys()
+	if heat >= 0: best.sort_custom(func(a, b): return val(a, heat) > val(b, heat)); best = best.filter(func(x): return val(x, heat) >= val(best[7], heat))
+	for x in spots: if x != m: rhomb(x, spots[x], 50.0, false, heat >= 0 and not x in best, str(int(val(x, heat))) if heat >= 0 else "")
+	level(); var grow = lerpf(50, 74, f); rhomb(m, spots[m], grow, true, false, str(int(val(m, heat))) if heat >= 0 else ""); s.gem(spots[m] + Vector2(0, -grow - 2), 10, Enamel.element(CHART.elements()[5]), 1.0, 5)
+	level()
+	if heat < 0: keys(Vector2(64, 732), [["Tab", "chi ha più vita, danno, portata…"]], 27)
+	else: line(Vector2(64, 732), [["Tab", GOLD], ["Chi ha più", DIM], [MonsterData.STAT_NAMES[heat], GOLD]], 27); say(Vector2(64 + 560, 732), "%d ne hanno di più" % best.size() if false else "", 24, DIM)
+	say(Vector2(64, 800), "La sua passiva", 32, GOLD); var y = 844.0
+	for k in 2:
+		var p = m.passives[k]; var on = k == passive
+		if on: s.plate(Enamel.blade(Vector2(50, y - 32), Vector2(590, 44), -0.012, 20), q, 5, Vector2(50, y - 10), Vector2(640, y - 10), 44)
+		say(Vector2(72, y), str(k + 1), 27, BONE if on else GOLD); say(Vector2(104, y), p.display_name, 31, BONE if on else DIM); y += 40
+		if on: y = para(Vector2(104, y), p.description, 25, BONE, 560) + 12
+	keys(Vector2(64, 1052), [["W A S D", "guarda"], ["Invio", "prendi"], ["Esc", "titolo"]])
+	# il grafico
+	push = Vector2(0, lerpf(-760, 0, out(ui * 1.0))); level()
+	var c := Vector2(1130, 372); var R := 212.0; var order = MonsterData.STAT_ORDER
+	var ring = func(g: float) -> PackedVector2Array:
+		var a := PackedVector2Array(); for i in 10: a.append(c + Vector2.UP.rotated(TAU * i / 10.0) * R * g)
+		return a
+	var mine := PackedVector2Array(); for i in 10: mine.append(c + Vector2.UP.rotated(TAU * i / 10.0) * R * mix.call(order[i]) / 100.0)
+	var big: Array = Array(order); big.sort_custom(func(a, b): return val(m, a) > val(m, b)); var top = big.slice(0, 3)
+	s.flat(ring.call(1.06), BONE); s.flat(ring.call(1.03), INK)
+	w.todo.append(func(k):
+		for g in [0.25, 0.5, 0.75]:
+			var z = ring.call(g); z.append(z[0]); k.draw_polyline(z, Color(1, 1, 1, 0.5 if g == 0.5 else 0.2), 2.0)
+		for i in 10: k.draw_line(c, c + Vector2.UP.rotated(TAU * i / 10.0) * R, Color(1, 1, 1, 0.12), 2.0))
+	level()
+	w.todo.append(func(k):
+		for i in 10: k.draw_colored_polygon(PackedVector2Array([c, mine[i], mine[(i + 1) % 10]]), q.tones[1])
+		var z = mine.duplicate(); z.append(z[0]); k.draw_polyline(z, q.tones[2], 16.0); k.draw_polyline(z, BONE, 5.0))
+	bones(m, c + Vector2(0, 90 - 26 * sin(PI * clampf(since / 0.3, 0, 1))), 176.0); level()
+	w.todo.append(func(k): for i in 10: Enamel.pip(k, mine[i], 10 if order[i] in top else 6, q))
+	for i in 10:
+		var dir = Vector2.UP.rotated(TAU * i / 10.0); var p = c + dir * (R + (30 if absf(dir.y) < 0.5 or absf(dir.x) < 0.1 else 52)); var al = 0.5 if absf(dir.x) < 0.1 else (0.0 if dir.x > 0 else 1.0)
+		if absf(dir.x) < 0.1: p.y += -6.0 if dir.y < 0 else 26.0
+		else: p.y += 4 if absf(dir.y) < 0.5 or dir.y > 0 else -4
+		var hot = order[i] in top; var lit = heat == order[i]; var name = MonsterData.STAT_SHORT[order[i]]; var v = str(roundi(mix.call(order[i])))
+		var wd = maxf(Enamel.wide(name, 26), 50.0) + 28; var lx = p.x - 14 if al == 0.0 else p.x - wd + 14
+		if al != 0.5: s.flat(PackedVector2Array([Vector2(lx + 6, p.y - 28), Vector2(lx + wd + 6, p.y - 28), Vector2(lx + wd - 4, p.y + 44), Vector2(lx - 4, p.y + 44)]), INK)
+		else: s.flat(PackedVector2Array([Vector2(p.x - 84, p.y - 30), Vector2(p.x + 90, p.y - 30), Vector2(p.x + 84, p.y + 10), Vector2(p.x - 90, p.y + 10)]), INK)
+		if al == 0.5: line(p - Vector2(Enamel.wide(name + "  " + v, 28) * 0.5, 0), [[name, GOLD if lit else BONE if hot else DIM], [v, GOLD if hot or lit else BONE]], 28)
+		else: say(p, name, 26, GOLD if lit else BONE if hot else DIM, al); say(p + Vector2(0, 34), v, 38 if hot else 32, GOLD if hot or lit else BONE, al)
+	# chi è
+	push = Vector2(lerpf(620, 0, u) + 60 * (1 - f), 0); level()
+	s.plate(Enamel.blade(Vector2(1478, 44), Vector2(600, 92), -0.02, 0, 26), q, 8, Vector2(1478, 90), Vector2(1960, 90), 92); say(Vector2(1516, 112), m.name_at(0), 70)
+	var rows_in = Enamel.wrapped(m.role + ".", 27, 385).size() + Enamel.wrapped(m.pitch, 27, 385).size(); var low = 222 + rows_in * 32 + 22 + 86 + 34 * int(strong(m, true).size() > 2) + 34 * int(strong(m, false).size() > 2) + 66
+	level()
+	s.flat(PackedVector2Array([Vector2(1500, 150), Vector2(1990, 150), Vector2(1990, low), Vector2(1464, low)]), INK)
+	say(Vector2(1516, 188), m.element_words(0) + ".", 27, q.tones[3]); y = para(Vector2(1516, 222), m.role + ".", 27, BONE, 385) + 8
+	y = para(Vector2(1516, y), m.pitch.left(1).to_upper() + m.pitch.substr(1), 27, BONE, 385) + 14
+	y = gems(Vector2(1516, y), "Batte", strong(m, true)); y = gems(Vector2(1516, y), "Teme", strong(m, false)) + 6
+	line(Vector2(1516, y), [["Indole", DIM], [MonsterData.STAT_NAMES[m.values.nature], BONE]], 27)
+	line(Vector2(1516, y + 38), [["Sta", DIM], [["attorno a te", "in mezzo ai nemici", "sul perimetro"][m.zone], BONE]], 27)
+	# le mosse
+	push = Vector2(0, lerpf(420, 0, u)); level(); var mv = m.start_move_choices(); var x0 = 776.0; y = 782.0
+	line(Vector2(x0, y), [["Le sue mosse", GOLD], ["%d di 2" % picked.size(), BONE if picked.size() == 2 else GOLD]], 32)
+	for h in [[1190, "tipo"], [1400, "danno"], [1530, "ricarica"], [1660, "allena"]]: say(Vector2(h[0], y), h[1], 25, DIM)
+	y += 40
+	for k in mv.size():
+		var x = mv[k]; var on = k in picked; var n = hurt(x); var see = k == watched
+		if see and not on: s.flat(PackedVector2Array([Vector2(x0 - 14, y - 29), Vector2(1920, y - 29), Vector2(1920, y + 40), Vector2(x0 - 14, y + 40)]), Color(0.13, 0.12, 0.14))
+		if on: s.plate(Enamel.blade(Vector2(x0 - 14, y - 29), Vector2(1200, 38), 0.0, 0, 10), q, 5, Vector2(x0, y - 8), Vector2(1930, y - 8), 38, 1.5, 0, null, null, false)
+		var col = BONE if on or see else DIM
+		say(Vector2(x0, y), MoveChoice.start_key_name(k), 27, BONE if on else GOLD); say(Vector2(x0 + 38, y), x.display_name, 30, col)
+		say(Vector2(1190, y), kinds(x), 27, col); say(Vector2(1400, y), n[0], 29, col); say(Vector2(1530, y), n[1], 29, col); say(Vector2(1660, y), MonsterData.STAT_SHORT[x.trains], 27, col); y += 39
+		if see:
+			var d = ChoiceFacts.without_numbers(TechniqueInfo.describe(x, x.element_in(m, 0))).replace(" · ", ", ").trim_suffix("."); say(Vector2(x0 + 38, y - 6), (d if d != "" else "Solo danno") + ".", 26, BONE); y += 32
+	s.commit(); s = null
+
+func page_class():
+	var u = out(ui); var cls = roster.classes; var order = [2, 0, 1]; var now = cls[order[job]]; var f = out(job_since / 0.28); var tones = Enamel.cloth_of(now.tamer_scarf)
+	var q = tone(who)
+	# il mostro accanto a lui, davvero ai suoi piedi
+	push = Vector2.ZERO; var at = room.seen(Vector3(-0.62, 0.0, 0.75)); var unit = (room.seen(Vector3(-0.62, 0, 0.75)) - room.seen(Vector3(-0.62, 1, 0.75))).length()
+	if run_in > 0.0: bones(who, at + Vector2(lerpf(1100, 0, out(run_in)), -absf(sin(run_in * 16)) * 20 * (1 - run_in)), unit * who.stages[0].sprite_size * 0.9, 0.5, Color(0.92, 0.80, 0.70))
+	push = Vector2(lerpf(-1000, 0, u), 0); level()
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(986, 0), Vector2(850, 1080), Vector2(0, 1080)]), BONE)
+	s.flat(PackedVector2Array([Vector2(0, 0), Vector2(972, 0), Vector2(836, 1080), Vector2(0, 1080)]), INK)
+	level(); say(Vector2(64, 112), "Come combatti?", 82); var y = 166.0
+	for k in 3:
+		var c = cls[order[k]]; var on = k == job; var tc = Enamel.cloth_of(c.tamer_scarf); var tall = 92.0 if on else 72.0
+		if on: s.plate(Enamel.blade(Vector2(-10, y), Vector2(lerpf(700, 930, f), tall), -0.008, 24), tc, 7, Vector2(0, y + 40), Vector2(930, y + 40), tall)
+		else: s.flat(Enamel.blade(Vector2(-10, y), Vector2(700, tall), -0.008, 20), Color(0.11, 0.10, 0.12))
+		say(Vector2(64, y + tall * 0.68), "ZXC"[k], 32, BONE if on else GOLD); say(Vector2(112, y + tall * 0.68), c.display_name, 58 if on else 40, BONE if on else DIM)
+		for i in 4: s.gem(Vector2(560 + i * 40, y + tall * 0.5), 14, q if i == 0 and on else (Enamel.element(CHART.elements()[5]) if on else Enamel.dimmed(Enamel.element(CHART.elements()[5]))) if i < c.field_monsters else Enamel.CONFIG.off, 1.0 if i < c.field_monsters else 0.0, 5)
+		y += tall + 12
+		if on:
+			y += 22; say(Vector2(112, y), "In campo ne porti %d, e %d in riserva." % [c.field_monsters, c.reserve_monsters], 29, BONE); y += 46
+			for tx in [c.bonus_text, c.duel_text, c.charge_text, c.all_out_text]:
+				var a = tx.split(": ", true, 1); say(Vector2(112, y), a[0], 27, GOLD); var body = a[1].left(1).to_upper() + a[1].substr(1); y = para(Vector2(300, y), body + ".", 27, BONE, 560) + 13
+			y += 8
+	keys(Vector2(64, 1040), [["W S", "guarda"], ["G", "vestiti"], ["Esc", "altro mostro"], ["Invio", "parti"]])
+	push = Vector2(0, lerpf(-300, 0, u)); level()
+	s.plate(Enamel.blade(Vector2(1440, 44), Vector2(600, 84), -0.02, 0, 26), q, 8, Vector2(1440, 86), Vector2(1960, 86), 84); say(Vector2(1480, 106), "Con %s" % who.name_at(0), 58)
+	s.commit(); s = null
+
+func look(m): was = who if who else m; who = m; since = 0.0; watched = 0; picked = [0, 1]; passive = 0
+func named(x): for r in rows: for m in r: if m.name_at(0) == x: return m
+func _ready():
+	roster = load("res://data/config/roster.tres")
+	for e in CHART.elements(): rows.append(Array(roster.monsters).filter(func(m): return m.elements(0)[0] == e))
+	room = load(D + "room.gd").new(); add_child(room); await get_tree().process_frame; room.open(); layer = CanvasLayer.new(); add_child(layer)
+	var R = load(D + "room.gd")
+	room.wear(roster.classes[0]); who = named("Scintillo"); was = who
+	var shop = R.shot(Vector3(-7.6, 1.35, 0.9), Vector3(-6.0, 1.6, -2.2), Vector3(-7.45, 1.36, 0.78), Vector3(-5.95, 1.62, -2.2), 48.0, 24.0, 3.2)
+	room._path.cut_to(R.shot(Vector3(-4.4, 1.7, 1.2), Vector3(-9.0, 1.6, 0.2), Vector3(-4.4, 1.7, 1.2), Vector3(-9.0, 1.6, 0.2), 46.0, 2.0, 1.0)); room._path.go(shop)
+	var man = R.shot(Vector3(-12.45, 1.25, 2.85), Vector3(-15.3, 0.93, 1.50), Vector3(-12.6, 1.27, 2.72), Vector3(-15.33, 0.93, 1.46), 43.0, 10.0, 3.0)
+	var go = func(x): return func(): look(named(x))
+	plan = [[2.5, func(): ui_to = 1.0], [4.3, go.call("Bracolo")], [4.7, go.call("Batuffoco")], [5.0, go.call("Upupilla")], [6.6, go.call("Bollicino")], [7.0, go.call("Raspino")], [7.3, go.call("Mollica")], [8.8, go.call("Gemmaleo")],
+		[10.4, go.call("Collarino")], [10.8, go.call("Lumicino")], [11.2, go.call("Scossetto")], [11.5, go.call("Lombrillo")], [11.8, go.call("Voltino")],
+		[13.4, func(): passive = 1], [14.9, func(): watched = 1], [16.3, func(): watched = 2], [17.3, func(): picked = [0]], [17.9, func(): watched = 3; picked = [0, 3]],
+		[19.6, func(): heat = MonsterData.Stat.LIFE], [21.6, func(): heat = MonsterData.STAT_ORDER[5]], [23.0, go.call("Arruffino")], [24.4, func(): heat = -1; look(named("Impastino"))],
+		[26.4, func(): view(who).gesture("joy"); chosen = 0.01], [27.3, func(): ui_to = 0.0], [27.5, func(): room._path.go(man)], [29.0, func(): page = 1; ui = 0.0; run_in = 0.01], [30.3, func(): ui_to = 1.0],
+		[32.6, func(): job = 0; job_since = 0.0; room.wear(roster.classes[2])], [35.2, func(): job = 2; job_since = 0.0; room.wear(roster.classes[1])], [38.0, func(): ui_to = 0.0; view(who).gesture("joy")], [39.2, func(): chosen = -1.0]]
+	var start = 0.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--from="): start = a.substr(7).to_float()
+		if a.begins_with("--to="): stop = a.substr(5).to_float()
+		if a.begins_with("--shots="): shots = Array(a.substr(8).split(",")).map(func(z): return z.to_float())
+	if shots.size(): start = shots[0]; RenderingServer.render_loop_enabled = false
+	while t < start: step(1 / 30.0)
+	ready_now = true
+var ready_now := false; var stop := 40.0; var shots: Array = []
+func step(d):
+	t += d
+	while plan.size() and plan[0][0] <= t: plan.pop_front()[1].call()
+	since += d; job_since += d; ui = move_toward(ui, ui_to, d / (0.55 if ui_to > ui else 0.35)); if run_in > 0.0: run_in = minf(run_in + d / 1.1, 1.0)
+	if chosen < 0.0: black = minf(black + d / 0.5, 1.0)
+	room.dark = clampf(1.0 - t / 0.8, 0, 1) + black + 0.0
+	room._picture.set_shader_parameter(&"shade", 0.62 * ui * (1.0 if page == 0 else 0.0)); room.live(d)
+	for m in views: views[m].hold(false)
+	if views.has(who): views[who].advance(d)
+func _process(_d):
+	if not ready_now: return
+	if shots.size():
+		ready_now = false
+		for z in shots:
+			while t < z: step(1 / 30.0)
+			draw(); for i in 3: await get_tree().process_frame
+			RenderingServer.render_loop_enabled = true; for i in 2: await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(D + "o/%05.1f.png" % z); RenderingServer.render_loop_enabled = false; print("fatto ", z)
+		get_tree().quit(); return
+	step(1 / 30.0); draw()
+	if t >= stop: get_tree().quit()
+func draw():
+	fresh(); if page == 0 and ui > 0.0: page_monsters()
+	elif page == 1: page_class()

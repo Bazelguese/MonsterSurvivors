@@ -7701,6 +7701,62 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
 - Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
 
+## 2026-12-30 — Il nono gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Cactus (Pungotto, Baliospino, Spinarca), calamaro volante (Ventosino, Planamaro, Falcalamaro), rana pescatrice (Boccaluce, Doppiesca, Tagliolampo) e chitone (Grattino, Raspalingua, Rullospina). **I mostri sono 44, le mosse 193.** Pagina nella wiki, "Il nono gruppo".
+- Pezzi nuovi: i figli che si attaccano e tornano a casa trascinando i nemici, le scie di vento che incrociandosi fanno vortici, i fili elettrici fra i mostri della squadra, le scaglie grattate via che lasciano nudi. Ognuno col suo segno a schermo (`KinView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: Battering Ram al chitone al posto di Stampede (non ha zampe); nel duello figli, scie e scaglie restano sul boss anche se il mostro esce; Messa a terra vale solo per il primo attacco del turno, se va su un mostro solo; Hook, Line and Sinker fa una scossa a testa.
+- Equilibrio misurato, in `docs/DESIGN.md`: vincono quanto gli altri, in circa due giri più dell'ottavo gruppo.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2026-12-30 — Il decimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Vespa (Ronzago, Stoccalama, Lancialata), planaria (Lobina, Duepareri, Occhidra), fregata (Gonfiobecco, Corsarala, Goladifuoco) e ragno palombaro (Tuffolino, Pescafondo, Velabisso). **I mostri sono 48, le mosse 201.** Pagina nella wiki, "Il decimo gruppo". Il ragno piccolo doveva chiamarsi Bollicino, ma quel nome ce l'ha già il pesce palla.
+- Pezzi nuovi: il foro da cui esce il colpo di un compagno, i pezzi della planaria che si dividono la vita, gli stati rubati e tenuti in gola, la campana d'acqua piena di nemici. Ognuno col suo segno a schermo (`BellView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- **Un difetto vecchio corretto:** l'attacco base di istrice, canocchia e diavolo spinoso diventava molto più forte con la riserva piena (la canocchia fino a 41 volte). Ora no: quei tre picchiano meno di prima.
+- Scelte di Claude: nel duello il foro si chiude se la vespa esce, salvo Ago lasciato; Innesto vale una volta per duello; la planaria non paga mai l'ultimo punto di vita.
+- Da guardare: la campana di In over Your Head copre molto campo; nel mezzo di Cough It Up il fuoco copre per un attimo chi viene colpito.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — L'undicesimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Megattera (Ricciolona, Ondanza, Maremadre), granchio scultore (Sassotto, Carapietra, Falcimonte), ratto canguro (Scattino, Mollacoscia, Saltaduna) e serpente delle correnti (Perlino, Mantobra, Ciclodrago). **I mostri sono 52, le mosse 209.** Pagina nella wiki, "L'undicesimo gruppo".
+- Pezzi nuovi: la marea che sale e scende da sola, il castello di sabbia che fa da muro, i rimbalzi di testa in testa, la perla che passa a chi usa una mossa.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: la perla caduta la riprende il domatore; nel duello marea e castello non toccano l'attacco speciale; un salto del ratto dura mezzo secondo scarso; non va a cercare teste oltre 18 passi dal domatore.
+- Equilibrio misurato, in `docs/DESIGN.md`.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Il dodicesimo gruppo, l'ultimo: geco e stella canestro (da giudicare giocando)
+
+- Geco elettrostatico (Manina, Palmotuono, Crestavolt) e stella canestro (Sorrisella, Trericcioli, Boccanestro). **I mostri sono 54, tutti quelli disegnati; le mosse 213.** Pagina nella wiki, "Il dodicesimo gruppo".
+- Pezzi nuovi: i nemici segnati più e meno che si scontrano fra loro, le bocche che mangiano, lasciano regali e per fame mordono la squadra.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva fino alla squadra col geco e la stella.
+- Scelte di Claude: nel duello i regali vanno sempre in ordine, vita, Focus, scudo; il colpo preso dalla coda non conta come ferita; il morso della quarta bocca indebolisce solo l'attacco speciale.
+- Equilibrio misurato, in `docs/DESIGN.md`. Opposites Attract nel duello rende meno della firma della stella: da guardare.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Nono e decimo gruppo: giro completo delle prove
+
+- Fatte le 605 prove. Corretti: quanti nemici dice la mira per le mosse del nono gruppo che ne prendono uno dopo l'altro; un viaggio troppo svelto della telecamera del duello; nomi e frasi troppo lunghi in raffica e bivacco; gli scatti lunghissimi nella mossa provata sul campo.
+- **Raffica:** la mossa dopo aspetta finché inseguimento (ghepardo) e rotolata (chitone) stanno ancora colpendo. Prima la telecamera se ne andava. Il difetto dell'inseguimento c'era già.
+- Sbagliate già da prima, da sistemare a parte: il secondo colpo di Skybolt resta inquadrato troppo poco, due controlli del duello col Padrone, `test_zones_checks --only=rise`.
+
+## 2027-01-01 — "Con chi parti?": scelto lo schedario, bozza filmata
+Davide ha scelto il bozzetto **A**. Rifatto sui 40 mostri di adesso (erano 20): una fila per elemento; Tab accende chi ha più di una statistica invece di rimescolare la fila; la mossa guardata dice cosa fa; la classe ("Come combatti?") è in fondo alla stessa via, nella sartoria, così da lì si apre il guardaroba senza stacchi. Progetto in `docs/superpowers/specs/2027-01-01-con-chi-parti-schedario-design.md`, foto `A2_*` e sorgenti in `docs/bozze/interfaccia/26_scelta_tecnica/`.
+Nel gioco non è cambiato niente. Aperto: il suo ok per costruirla; B (confronto) e C (strada) restano fuori finché non li chiede; il patto con lo strappo aspetta ancora il suo sì.
+
+## 2026-12-29 — Tre bozzetti per "Con chi parti?", più tecnici (da scegliere)
+Davide, vista la prima schermata com'è oggi: "servirebbe un menù diverso rispetto alla scelta nell'habitat, qualcosa di più tecnico". Tre modi, coi dati veri del gioco e dietro i posti dell'hub, in `docs/bozze/interfaccia/26_scelta_tecnica/`: **A, lo schedario** (bottega con la zampa: i venti mostri insieme, il mostro in mezzo al grafico delle sue dieci statistiche, mosse in tabella); **B, fianco a fianco** (i bagni: due mostri e chi vince in ogni statistica); **C, la strada** (i tre stadi in scala col domatore, e a che livello impara cosa). Consiglio di Claude: A come schermata, B e C aperti da lì.
+Nel gioco non è cambiato niente. Aperto: quale sceglie; dove va la classe; il patto con lo strappo aspetta ancora il suo sì.
+
+## 2027-01-01 — "Con chi parti?": lo schedario è nel gioco
+"Sì, costruiscila" (Davide). La prima schermata è lo schedario, in brughiera, Bosco, arena, canyon e prova da soli: tutto di un mostro in una pagina sola, poi la classe nella sartoria, e il guardaroba continua la stessa ripresa. Due Invio invece di tre. Scelte di Claude: 1 e 2 sono la passiva e i numeri non scelgono più i mostri; Tab "chi ha più…"; Spazio legge le mosse. Le prove che scelgono la squadra passano da `SquadKeys`.
+Verificato: schermata 85 controlli più 9 sulla telecamera; rilanciate le prove che passano da qui (circa settanta lanci) e cinque partite automatiche corte. Trovato e **non** corretto, c'era già prima: `test_zones_checks -- --only=giant --class=2` sbaglia "feriti anche i mostri nell'area" (con la classe di sempre passa).
+Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera si muove nella via.
+
 ## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
 
 - Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
@@ -7714,6 +7770,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
 - Da fare: il giudizio di Davide, poi V2.
 
+## 2027-01-02 — "Con chi parti?": i puntini dietro ai mostri
+
+- Giudizio di Davide sullo schedario: "Mi piace, i puntini devono stare dietro i mostri e non avanti". Fatto: i puntini agli angoli del disegno delle statistiche stanno col disegno, sotto al mostro (`first_figure.gd`).
+- Aperto: gli fps dello schedario sul suo PC.
+
 ## 2027-01-01 — Eventi della brughiera, passo V2: cinque ritocchi e le scene corte (da giudicare giocando)
 
 - Davide: "Unisci la PR 259 e fai il V2". Fatti: il raduno dorme (a piedi lo sorprendi, in sella lo svegli); il viandante può dire un segreto sulla tana invece di scambiare, e riporta un cimelio rubato; un ladro ha il cimelio in bocca e si vede; i primi venti dell'assalto hanno lo scudo; la creatura rara lascia le impronte.
@@ -7724,6 +7785,13 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
+## 2027-01-02 — Undicesimo e dodicesimo gruppo uniti allo schedario di "Con chi parti?"
+
+- Unita la PR 257 (nono e decimo gruppo). Gli ultimi sei mostri sono stati riprovati con la prima schermata nuova: coi 54 mostri le file si stringono da sole e niente si copre.
+- Corretto: la coda di Scattino e il filo di Boccaluce uscivano dal riquadro dell'immagine quando esultano (`ROOM` di `BonesView`).
+- Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
+- Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.
 
 ## 2027-01-02 — Eventi della brughiera, passo V3: il boss si fa vivo (da giudicare giocando)
 

@@ -55,12 +55,14 @@ def clips(r):
        **layers(near([wave(3.0, 0.1, 4), "0:0 1.7:0 2.5:-24 3.5:-20 4.3:5 5.2:0"]), {"wing3": wave(5.0, 0.35, 4)}, far([wave(3.0, 0.2, 4), "0:0 1.7:0 2.5:14 3.5:12 4.3:-4 5.2:0"]), crest([wave(2.0, 0.0, 4), "0:0 2.0:0 2.3:14 3.4:10 4.2:0 5.2:0"]), arms(wave(7.0, 0.2, 4))), lid="0:.12 1.2:.12 1.3:1 1.42:.12 3.9:.3 4.5:.12 5.2:.12")
     # Cammina: scivola. Nessun colpo d'ala: un'onda lenta gli corre lungo le ali, e si inclina appena, prima da una parte e poi dall'altra.
     do("cammina", 1.8, loop=True, y=wave(3.0, 0.3, 1), x=wave(3.0, 0.0, 1), roll=wave(5.0, 0.25, 1, 3.0), head=wave(3.0, 0.75, 1), **layers(near(wave(15.0, 0.1, 1, -6.0), 0.16), far(wave(13.0, 0.6, 1, -4.0), 0.16), crest(wave(5.0, 0.4, 1, -4.0)), arms(wave(8.0, 0.5, 1, 14.0))), lid=0.14)
+    # Incede: da grande: la stessa onda, ma larga e potente, col muso basso e i tentacoli tirati indietro; avanza senza mai fermarsi.
+    do("incede", 1.3, loop=True, y=wave(5.0, 0.35, 1), x=wave(4.0, 0.1, 1), roll=wave(6.0, 0.3, 1, 6.0), head=wave(3.0, 0.8, 1, -3.0), **layers(near(wave(26.0, 0.1, 1, -8.0), 0.14), far(wave(22.0, 0.6, 1, -4.0), 0.14), crest(wave(6.0, 0.4, 1, -8.0)), arms(wave(9.0, 0.5, 1, 20.0))), lid=0.16)
     # Corre: ali tirate indietro, muso basso, l'onda si fa piu' svelta.
     do("corre", 0.8, loop=True, y=wave(4.5, 0.55, 1, -2.0), x=wave(4.0, 0.2, 1, 3.0), roll=wave(4.0, 0.3, 1, 13.0), head=wave(3.0, 0.7, 1, -6.0), stretch=0.02, **layers(near(wave(24.0, 0.05, 1, -10.0), 0.07), far(wave(20.0, 0.05, 1, 8.0), 0.07), crest(wave(5.0, 0.4, 1, -16.0)), arms(wave(8.0, 0.4, 1, 26.0))), lid=0.18)
     # Galoppa: carica le ali alte e giunte, le affonda, e da quella spinta sola plana lunghissimo, teso come una lama.
     do("galoppa", 1.04, loop=True, y="0:6 .14:0 .34:16 .6:11 .86:7 1.04:6", x="0:-8 .16:-12 .36:16 .7:8 1.04:-8", roll="0:10 .14:-2 .34:28 .6:24 .86:17 1.04:10", head="0:-4 .14:4 .34:-12 .6:-10 1.04:-4", stretch="0:0 .14:-.05 .34:.07 .7:.03 1.04:0",
        **layers(near("0:30 .14:56 .34:-58 .5:-46 .74:-24 .92:6 1.04:30", 0.035), far("0:18 .14:36 .34:-52 .5:-46 .74:-30 .92:-6 1.04:18", 0.035), crest("0:4 .14:12 .34:-26 .7:-20 1.04:4"), arms("0:22 .16:12 .36:34 .7:30 1.04:22")), lid="0:.15 .3:.4 .6:.2 1.04:.15")
-    stride(made, cammina=260.0, corre=430.0, galoppa=1060.0)
+    stride(made, cammina=140.0, incede=190.0, corre=430.0, galoppa=1060.0)
     # Colpisce: arretra con l'ala alta come una falce; picchia radente al suolo, e l'ala gli passa sotto da dietro ad avanti: un taglio solo, lungo, e l'aria resta tagliata.
     do("morde", x=".1:-4 .28:-28 .34:-30 .46:44 .6:52 .8:22 1.0:4 1.12:0", y=".1:4 .28:24 .34:26 .41:-12 .48:26 .6:44 .8:16 1.05:0", roll=".1:-2 .28:16 .34:20 .41:12 .48:-56 .58:-72 .74:-26 .92:5 1.08:0", stretch=".34:-.05 .41:.08 .5:-.05 .64:0",
        **layers(near(".1:8 .28:62 .34:66 .41:-20 .48:-92 .58:-112 .74:-46 .92:14 1.08:0", 0.008), far(".1:4 .28:20 .34:22 .44:-60 .56:-48 .74:-10 .92:8 1.08:0", 0.012), crest(".28:16 .4:-34 .6:-20 .85:12 1.05:0"), arms(".28:-10 .4:30 .5:-28 .7:-16 .95:8 1.1:0")), lid="0:.1 .3:.5 .44:.5 .56:0 1.1:0", gape=".38:0 .46:.8 .6:.5 .74:0")
@@ -109,6 +111,6 @@ def clips(r):
         for arm in ("arm0", "arm1", "arm2", "arm3", "arm4"):
             clip["tracks"][f"{arm}.lungo"], clip["tracks"][f"{arm}.largo"] = flat, -0.25 * flat
     for clip in made.values():
-        clip["tracks"]["lid_gape.lungo"] = np.clip(np.zeros(len(clip["tracks"]["body.y"])) + clip.get("gape", 0.0), 0, 1.2)
-        clip["tracks"]["lid_gape.largo"] = np.zeros(len(clip["tracks"]["body.y"]))
+        # La bocca aperta c'e' o non c'e': non e' una palpebra, si vede anche a chi gli occhi non li chiude.
+        clip["tracks"]["show_gape.lungo"] = np.where(np.zeros(len(clip["tracks"]["body.y"])) + clip.get("gape", 0.0) > 0.25, 60.0, 0.0)
     return rig_squid.lids(made, {"near": (11.0, 9.0, 12.4, 10.4), "far": (5.6, 7.0, 10.6, 5.2)})

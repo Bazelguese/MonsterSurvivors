@@ -5,7 +5,7 @@ import numpy as np
 
 import rig_cactus
 from rig_devil import Bloom, Rows
-from rig_float import EVEN
+from rig_float import EVEN, quicken
 from rig_four import TAU, act, book, curve, gait, later, layers, rise, scaled
 from rig_moves import wave
 from rig_quills import snapped
@@ -96,12 +96,13 @@ def clips(r, recipe):
                            **layers(b.closed(0.9), whisk(-16.0), q.shaken(wave(6.0, 0.2, 1, -14.0), 0.03), each("{}_y", lambda t: 5.0 + 6.0 * np.sin(TAU * (t + 0.2))), each("{}", wave(12.0, 0.8, 1, -10.0)), shut(1.0, who=("k3", "k4"))))
     neck["galoppa"] = (wave(8.0, 0.5, 1, 14.0), wave(12.0, 0.58, 1, 26.0), wave(14.0, 0.66, 1, 30.0), wave(16.0, 0.76, 1, 4.0), wave(16.0, 0.9, 1, -22.0))
     tail["galoppa"] = (wave(9.0, 0.2, 1, 0.0), wave(13.0, 0.3, 1, -8.0), wave(17.0, 0.42, 1, -26.0), wave(20.0, 0.54, 1, -50.0), wave(22.0, 0.66, 1, -56.0))
-    # Colpisce: tira indietro tutto il collo, il fiore si chiude a pugno... e lo cala davanti come una mazza chiodata. La terra trema, i figli saltano sulla coda; poi lo ritira su, senza fretta.
-    do("morde", 1.25, x=".14:-6 .34:-16 .47:26 .62:24 1.05:0", y=".34:-4 .47:-12 .6:-10 .9:0", rear=".14:4 .34:11 .46:0", kneel=".4:0 .48:7 .62:6 .85:0", fn_y=".18:0 .3:16 .4:14 .455:0", fn_x=".18:0 .36:-6 .46:20 .8:20 .95:0", ff_x=".3:0 .46:12 .84:12 1.0:0",
-       **mine(".4:0 .44:1 .58:1 .64:0"), **layers(b.closed(".14:.3 .32:1.0 .44:1.0 .5:-.08 .62:0 1.0:0"), {"flower_lungo": ".4:0 .47:.3 .6:.12 .8:0", "flower_largo": wide(".4:0 .47:.3 .6:.12 .8:0")}, whisk(".2:10 .34:20 .47:-24 .6:-6 .9:0"), q.raised(".2:0 .36:.8 .47:1.0 .9:0", 0.006), maw(".3:0 .305:60 .56:60 .565:0"),
-                shut(".46:0 .48:1 .6:1 .64:0", 0.3), each("{}_y", ".47:0 .55:16 .64:0 .69:5 .74:0", 0.4), sing(".47:0 .475:60 .66:60 .665:0", 0.4)))
-    neck["morde"] = (".14:-8 .34:-20 .39:-20 .47:42 .62:38 .84:12 1.1:0", ".14:-10 .35:-34 .4:-34 .48:78 .62:70 .86:14 1.12:0", ".14:-8 .36:-44 .41:-42 .49:104 .62:92 .88:12 1.14:0", ".14:-6 .37:-52 .42:-44 .5:62 .62:52 .9:-6 1.16:0", ".14:6 .38:-20 .43:-40 .5:-4 .56:-16 .64:-10 .92:-14 1.06:6 1.18:0")
-    tail["morde"] = (".34:-16 .47:22 .6:14 .95:0", ".34:-22 .48:34 .62:18 1.0:0", ".35:-26 .5:40 .64:10 1.04:0", ".36:-30 .52:36 .66:-6 1.08:0", ".37:-30 .54:30 .68:-14 1.1:0")
+    # Colpisce: va' da papa'. Abbassa il collo per farsi da parte, porta tutta la coda a terra dietro, e la cala sopra la schiena come una fionda: parte solo il figlio in punta, gli altri tre strillano e restano su. Al suo posto ne rispunta uno.
+    do("morde", 1.25, x=".12:-8 .34:-18 .39:-18 .46:22 .6:16 .95:0", y=".34:-10 .39:-11 .46:-2 .6:-4 .9:0", rear=".14:-4 .34:-8 .46:5 .6:2 .8:0", hips_giro=".34:-9 .39:-10 .46:11 .6:6 .85:0", hn_y=".38:0 .42:12 .5:0", hf_y=".4:0 .44:8 .52:0", ff_x=".3:0 .46:10 .84:10 1.0:0",
+       **mine(".36:0 .4:1 .54:1 .6:0"), **layers(b.closed(".14:.3 .32:.7 .42:.8 .5:.1 .7:0 1.0:0"), whisk(".2:8 .34:14 .46:-18 .6:-4 .9:0"), q.lowered(".2:0 .34:.8 .5:.3 .8:0", 0.004), {f"tail{k}_lungo": ".14:0 .34:-.08 .45:.26 .56:.04 .7:0" for k in range(1, 6)},
+                shut(".3:0 .33:1 .42:1 .43:0"), sing(".43:0 .435:60 .74:60 .745:0"), each("{}_y", ".5:0 .56:12 .64:0 .69:4 .74:0", 0.4, ("k2", "k3", "k4")),
+                {"k1_lungo": ".6:0 .66:-.985 .92:-.985 1.0:-.4 1.1:.14 1.17:-.05 1.23:0", "k1_largo": wide(".6:0 .66:-.985 .92:-.985 1.0:-.4 1.1:.14 1.17:-.05 1.23:0")}))
+    neck["morde"] = (".14:4 .34:20 .4:22 .47:14 .62:6 .9:0", ".14:6 .34:30 .4:33 .48:24 .64:10 .92:0", ".14:6 .35:34 .41:38 .49:30 .66:12 .94:0", ".14:4 .36:14 .42:18 .5:10 .68:4 .96:0", ".14:-4 .37:-22 .43:-28 .51:-10 .7:-4 .98:0")
+    tail["morde"] = (".14:-14 .34:-40 .4:-42 .46:66 .56:60 .78:10 1.05:0", ".14:-20 .34:-62 .4:-64 .465:82 .57:72 .82:8 1.07:0", ".14:-26 .34:-76 .41:-82 .47:70 .58:56 .86:4 1.1:0", ".14:-20 .34:-58 .42:-84 .475:48 .6:24 .88:-6 1.12:0", ".14:-10 .34:-40 .43:-90 .48:22 .62:0 .9:-8 1.14:0")
     # Piomba: si siede sulla coda come su una molla, sale a collo ritto e fiore spalancato, e viene giu' a quattro zampe come una torre. I figli continuano a salire un pezzo, strillando, e gli tornano in groppa uno per volta.
     do("piomba", 1.35, y=".16:-8 .3:-14 .4:44 .52:84 .62:62 .7:0 .77:-14 .86:-10 1.05:0", x=".3:-16 .5:0 .7:14 .95:8 1.25:0", rear=".16:6 .3:14 .4:10 .55:-4 .7:0", front=".28:0 .34:1 .64:1 .7:0", back=".34:0 .39:1 .64:1 .7:0", squash=".16:.05 .3:.12 .38:-.06 .62:0 .73:.16 .84:.08 1.05:0",
        fn_x=".34:0 .5:-10 .7:16 1.0:16 1.15:0", ff_x=".34:0 .5:-6 .7:22 1.05:22 1.2:0", hn_x=".34:0 .5:12 .7:-10 1.1:-10 1.24:0", hf_x=".34:0 .5:12 .7:-10 1.14:-10 1.28:0", fn_g=".34:0 .5:24 .68:0", hn_g=".34:0 .5:24 .68:0", ff_g=".34:0 .5:20 .68:0", hf_g=".34:0 .5:20 .68:0",
@@ -199,11 +200,13 @@ def clips(r, recipe):
             t[f"{bone}.x"], t[f"{bone}.y"] = deep * np.sin(way), deep * np.cos(way)
     rig_cactus.grounded(made, recipe, recipe.EDGES, 0.0, {"cade": "0:0 .5:0 .9:1 2.0:1", "si_rialza": "0:1 .5:1 .8:0 1.9:0"}, 1.0)
     thrown(made, recipe)
+    quicken(made, "cade", 1.0)      # chi lo guarda da nemico lo vede a terra poco piu' di un secondo: deve arrivarci
     return snapped(made, half=False)
 
 
 def thrown(made, recipe):
-    """I quattro figli che partono insieme: un mucchio solo, con uno davanti, uno sopra, uno sotto e uno dietro."""
+    """Il figlio in punta che parte da solo; e i quattro che partono insieme: un mucchio solo, con uno davanti, uno sopra, uno sotto e uno dietro."""
+    rig_cactus.flown(made, recipe, "morde", "k1", ".435:0 .46:1 .66:1 .68:0", ".43:50 .46:86 .52:112 .6:134 .66:150", ".43:196 .46:176 .52:142 .6:98 .66:70", ".43:0 .66:-250")
     clip = made["soffia"]
     s = clip["seconds"]
     x, y = curve(s, ".4:20 .43:70 .5:150 .6:200 .68:232"), curve(s, ".4:190 .43:186 .5:158 .6:122 .68:96")

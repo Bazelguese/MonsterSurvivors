@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/with_open_arms3d_body.tres" id="body"]
+[ext_resource type="Resource" path="res://data/vfx/with_open_arms3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+flier = ExtResource("flier")
+radius = 6.5
+body_behind = true
+body_spots = PackedVector3Array(0, 0, 0.5)
+body_delays = PackedFloat32Array(0)
+body_phases = PackedFloat32Array(0)
+flier_starts = PackedVector3Array(0.3307, 0.8128, -0.3751, 0.4557, 0.8361, -0.2058, 0.5, 0.7255, 0, 0.4557, 0.7312, 0.2058, 0.3307, 0.7261, 0.3751)
+flier_velocities = PackedVector3Array(20.21, 0.124, -22.92, 28.86, -0.1035, -13.03, 30.34, 0.5222, 0, 27.63, -0.0942, 12.48, 20.28, -0.2214, 23)
+flier_lives = PackedFloat32Array(0.34, 0.34, 0.34, 0.34, 0.34)
+flier_delays = PackedFloat32Array(0, 0, 0, 0, 0)
+flier_sizes = PackedFloat32Array(0.2605, 0.3104, 0.3032, 0.3098, 0.2806)
+flier_phases = PackedFloat32Array(0.1928, 0.00115, 0.1553, 0.1052, 0.1245)
+flier_spans = false
+flier_drag = 4.2
+flier_shadow = 7.0
+kinds = PackedInt32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+starts = PackedVector3Array(4.889, 0.3083, -3.108, 2.052, 0.466, 1.589, 3.272, 0.8347, -0.4538, 4.081, 0.2567, -0.05983, 5.289, 0.5774, -1.827, 4.685, 0.5934, -2.608, 2.944, 0.717, 0.04376, 3.835, 0.5183, 0.9669, 3.961, 0.575, -0.4596, 3.002, 0.6657, -2.124, 3.75, 0.6569, 4.118, 4.496, 0.4056, -4.338, 2.824, 0.3392, -1.312, 2.509, 0.8481, -2.507, 4.298, 0.6896, -1.759, 4.838, 0.8037, 3.909)
+velocities = PackedVector3Array(2.637, 2.142, -1.676, 2.47, 0.9073, 1.914, 3.095, 1.309, -0.4294, 3.125, 1.532, -0.04581, 2.954, 1.477, -1.02, 2.731, 1.79, -1.52, 3.125, 2.02, 0.04645, 3.03, 2.229, 0.7639, 3.104, 0.8151, -0.3602, 2.551, 1.299, -1.805, 2.104, 1.798, 2.311, 2.249, 1.666, -2.17, 2.834, 0.6416, -1.316, 2.211, 2.175, -2.209, 2.892, 1.511, -1.183, 2.431, 1.887, 1.964)
+lives = PackedFloat32Array(0.4927, 0.3842, 0.3136, 0.3731, 0.3688, 0.3365, 0.3283, 0.4808, 0.4615, 0.3224, 0.4298, 0.3439, 0.429, 0.4107, 0.3831, 0.4411)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(4, 5, 6, 6, 5, 4, 4, 5, 5, 4, 5, 4, 4, 4, 6, 5)
+delays = PackedFloat32Array(0.2139, 0.09583, 0.122, 0.1507, 0.2066, 0.198, 0.1087, 0.146, 0.1472, 0.1358, 0.2056, 0.2307, 0.115, 0.131, 0.1715, 0.2297)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

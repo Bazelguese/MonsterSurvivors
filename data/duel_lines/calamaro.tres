@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fly_by_night.tres" id="move_1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "scie"
+one_name = "scia"
+gain_acting = 1
+starts_bare = true
+leave_round = 1
+gain_two_elements = 1
+moves = Array[ExtResource("2")]([ExtResource("move_1")])
+move_gains = PackedInt32Array(1)

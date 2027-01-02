@@ -8,7 +8,7 @@
 
 Una piccola fiammata dove punti, anche da lontano. Se chi la prende brucia già, ti torna un po’ di Focus.
 
-In italiano: Fiammata. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano tutti. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Fiammata. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano tutti. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non fa bruciare nessuno e non sposta.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -109,6 +109,12 @@ Sì, dall’inizio nuovo
 
 Le fiamme sulle ginocchia ci sono dal primo stadio: una scintilla parte da lì.
 
+#### Fregata
+
+Sì, dall’inizio nuovo
+
+Le scappa un colpo di tosse, ed è una fiammata.
+
 ### Effetto
 
 Nell’orda. Una fiammata dove punti. Per esempio il Furetto ha fatto bruciare un gruppo: la Falena ci lancia sopra Flare, li ferisce, e tu recuperi Focus per la mossa dopo.
@@ -161,7 +167,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 Un getto di fuoco lungo e stretto che trapassa la fila. Più nemici attraversa, più fa male a quelli in fondo.
 
-In italiano: Lancia di fuoco. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Lancia di fuoco. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 4. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -205,7 +211,7 @@ Cosa non fa: non resta a terra e non fa bruciare nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -261,6 +267,12 @@ No nuovo
 
 Combatte da vicino, uno alla volta: non tira da lontano.
 
+#### Fregata
+
+Sì, dallo stadio 3 nuovo
+
+Col becco stretto il soffio diventa una lama.
+
 ### Effetto
 
 Nell’orda. Parte dal mostro e attraversa tutti. Per esempio ci sono due nemici piccoli davanti a un élite: il getto si scalda passando, e all’élite arriva al massimo.
@@ -309,7 +321,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 Un soffio corto e largo: ferisce un po’ tutti quelli davanti e li fa bruciare.
 
-In italiano: Fiato rovente. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Fiato rovente. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -354,7 +366,7 @@ Cosa non fa: non arriva lontano e non spinge via chi hai davanti.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -409,6 +421,12 @@ Il fuoco è sulla criniera, non in bocca: lì allo stadio 3 gli crescono zanne d
 No nuovo
 
 Il fuoco ce l’ha sulle zampe, non in bocca.
+
+#### Fregata
+
+Sì, dall’inizio nuovo
+
+La sacca è già piena di aria calda: basta aprire il becco.
 
 ### Effetto
 
@@ -466,7 +484,7 @@ Ferisce anche subito, oltre a far bruciare. Quindi è una mossa mista.
 
 Il mostro corre e lascia dietro di sé una striscia di fuoco. Chi ci sta sopra si scotta. Si usa anche in difesa.
 
-In italiano: Scia ardente. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Scia ardente. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 6. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -512,7 +530,7 @@ Cosa non fa: non spinge nessuno e non chiude la strada: i nemici ci passano, sco
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -567,6 +585,12 @@ No solo dal disegno
 No nuovo
 
 Si muove a salti: a terra non lascia una scia.
+
+#### Fregata
+
+Sì, dallo stadio 2 nuovo
+
+Passa radente, e sotto la gola l’erba prende fuoco.
 
 ### Effetto
 
@@ -625,7 +649,7 @@ Terra viva (prepara), Il falò (prepara).
 
 Una colata che scorre piano in avanti e resta a terra. Finché un nemico ci sta sopra, la sua bruciatura non si spegne.
 
-In italiano: Colata lavica. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Colata lavica. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -671,7 +695,7 @@ Cosa non fa: non fa bruciare chi non brucia già, e non ferma nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -727,6 +751,12 @@ No nuovo
 
 È leggero e veloce. La lava è di chi pesa.
 
+#### Fregata
+
+No nuovo
+
+Lei sputa fuoco, non roccia fusa.
+
 ### Effetto
 
 Nell’orda. Parte dal mostro e scorre in avanti. Per esempio lo Scarabeo ha fatto bruciare la prima fila: la Falena ci fa colare sotto la lava, e quelli non smettono più di bruciare finché non ne escono.
@@ -780,7 +810,7 @@ Terra viva (prepara), Il falò (fa crescere).
 
 Una ventata sul fuoco: chi brucia già brucia molto di più. Su chi non brucia non fa niente.
 
-In italiano: Soffiare sul fuoco. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano tutti. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Soffiare sul fuoco. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano tutti. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -824,7 +854,7 @@ Cosa non fa: non accende nessuno e non ferisce.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -879,6 +909,12 @@ Passa così veloce che l’aria si muove da sola, e il fuoco si alza.
 Sì, dallo stadio 3 nuovo
 
 Le ali nuove soffiano sul fuoco. E Face the Music ne lascia tanto.
+
+#### Fregata
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Due colpi di quelle ali, e un fuocherello diventa un incendio.
 
 ### Effetto
 
@@ -937,7 +973,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 Un’esplosione enorme, ma in ritardo: va messa dove i nemici saranno, non dove sono.
 
-In italiano: Polveriera. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Polveriera. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -983,7 +1019,7 @@ Cosa non fa: non fa bruciare nessuno e non segue i nemici che si spostano.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -1039,6 +1075,12 @@ Sì, livello 8, dallo stadio 2 nuovo
 
 Lascia lì il fuoco e salta via. È l’unico che arriva sempre lontano in tempo.
 
+#### Fregata
+
+No nuovo
+
+Quello che ha in gola non lo fa scoppiare: lo sputa.
+
 ### Effetto
 
 Nell’orda. Metti la carica in un punto: un attimo dopo scoppia. Chi sta bruciando prende subito anche il fuoco che gli restava, una volta e mezza, e si spegne. Per esempio la Lumaca ferma un gruppo con Tangle, e il Pesce palla ci mette in mezzo la carica: nessuno fa in tempo ad andarsene.
@@ -1092,7 +1134,7 @@ Un colpo solo (incassa), Il falò (incassa).
 
 Un cerchio di fuoco che resta a terra. Ogni nemico che cade lì dentro lo fa diventare più grande.
 
-In italiano: Rogo. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 8. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Rogo. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 8. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -1138,7 +1180,7 @@ Cosa non fa: non ferma i nemici: se vogliono, escono.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -1193,6 +1235,12 @@ Ha tante fiammelle separate, una per aculeo: non fanno un incendio.
 Sì, dall’inizio nuovo
 
 Salta in giro con le ginocchia accese: qualcosa prende fuoco per forza.
+
+#### Fregata
+
+No nuovo
+
+Gli stati li raccoglie, non li semina a uno a uno.
 
 ### Effetto
 

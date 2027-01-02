@@ -58,9 +58,7 @@ func _run() -> void:
 			offers.append(offer)
 	_pact.config.offers = offers
 	await _wait(0.6)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
-		await _wait(0.3)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER])
 	await _key(KEY_ENTER)
 	_say("Specialista: 3 mostri in campo, riserva vuota")
 	await _wait(1.0)

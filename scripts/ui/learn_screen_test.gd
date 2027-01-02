@@ -217,7 +217,7 @@ func _move_paths() -> PackedStringArray:
 # Quello che non va nella pagina aperta: scritte piccole, fuori posto, una sopra l'altra, o che mancano.
 func _wrong() -> PackedStringArray:
 	var bad: PackedStringArray = SlabChecks.board_wrong(_screen.board(), _screen.new_move_facts() if _screen.shown_page() == "proposta" else _screen._slot_facts(_screen.look()))
-	if _screen.shown_page() == "proposta" and _screen.board().name_size() < 70:
+	if _screen.shown_page() == "proposta" and _screen.board().name_size() < (70 if _screen.new_move_facts().title.length() < 26 else 50):
 		bad.append("il nome della mossa è piccolo (%d)" % _screen.board().name_size())
 	return bad
 

@@ -101,8 +101,7 @@ func _open() -> void:
 	await _frames(5)
 	var classes: Array[Key] = [KEY_X, KEY_Z, KEY_C]
 	# X = Stratega, quattro mostri.
-	for code: Key in [classes[int(_option("class", "0"))], KEY_1, KEY_4, KEY_6, KEY_8, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [classes[int(_option("class", "0"))], KEY_1, KEY_4, KEY_6, KEY_8, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(20)
 	if _options.has("squad"):
 		var names: PackedStringArray = _options["squad"].split(",")
@@ -212,6 +211,12 @@ func _view_checks() -> void:
 			var cast: CardCast = _scene.shown_cast()
 			var named: String = "\"%s\"" % hand[k].log_name()
 			_check("%s: la telecamera ci va senza stacchi" % named, fastest < FASTEST and turning < FASTEST_TURN, "%.0f al secondo, %.0f gradi" % [fastest, turning])
+			# Se il giro era lungo sta ancora finendo di fermarsi.
+			for n: int in 40:
+				await get_tree().process_frame
+				if _camera.global_position.distance_to(before.origin) < 0.002:
+					break
+				before = _camera.global_transform
 			_check("%s: si guarda chi la riceve" % named, _is_right(hand[k], cast), "%d %s" % [cast.kind, cast.who])
 			_look_over(named, cast)
 		await _take()

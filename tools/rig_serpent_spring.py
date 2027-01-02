@@ -151,4 +151,6 @@ def clips(tube, bones, rope, slim):
            waves=[(".2:0 .34:8 .72:8 .86:0", 0.8, 2.6, 0.0, (0, 11))], far1=".24:-34 .5:-10 .74:-34 .95:10 1.05:0", near1=".24:30 .5:8 .74:30 .95:-8 1.05:0")
     k.clip("sussulta", 0.6, [(0, R), (0.09, back.longer(0, 7, 0.16)), (0.28, back), (0.6, R)], lag=0.05, squash=".07:-.13 .2:.10 .32:.03 .45:0", slant=".08:-12 .28:-7 .55:0", head=".08:-20 .26:-8 .5:0", jaw=".08:22 .3:8 .45:0",
            lid=".1:0 .22:0 .28:1 .34:0", waves=[tail(".08:30 .4:12 .56:0", 0.8, 3)], fin=".08:-30 .3:-14 .52:0", far1=".08:-44 .3:-20 .52:0", near1=".08:34 .3:16 .52:0")
+    for title in ("teme", "pronto"):          # si avvolge e si srotola tutto: ci arriva piano, criniera e baffi compresi
+        k.made[title]["slow"] = (0.5, [row[0] for row in bones])
     return k.made

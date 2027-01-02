@@ -540,6 +540,9 @@ func _show_signature_page() -> void:
 		_count += 1
 	_back_button.setup("Esc", "Indietro")
 	_back_button.position = Vector2(RIGHT - _back_button.size.x, KEEP_AT.y)
+	if KEEP_AT.x + _keep_button.size.x > _back_button.position.x - 20.0:
+		# Un nome molto lungo arriverebbe sul pulsante accanto.
+		_keep_button.setup(str(_slot_moves.size() + 1), "Tieni queste: la nuova non entra")
 	_back_button.visible = true
 	var numbers: String = MoveChoice.numbers_line(signature).to_lower()
 	var notes: Array[Array] = [["Entra %s%s · una firma resta sempre" % [signature.display_name, " · " + numbers if numbers != "" else ""], _tones().tones[4]]]

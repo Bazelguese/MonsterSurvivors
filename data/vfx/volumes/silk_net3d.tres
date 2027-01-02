@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/silk_net3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.6
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0)
+velocities = PackedVector3Array(-0.2142, 1.189, -4.247, -1.026, 3.716, 2.652, -2.845, 1.899, -0.2309, -1.068, 1.208, -0.163, -1.777, 1.606, -2.072, -1.352, 0.1394, -3.083, -1.716, 0.8966, 0.3775, -1.327, 0.01064, 1.086)
+lives = PackedFloat32Array(0.3505, 0.333, 0.3035, 0.3581, 0.2493, 0.3792, 0.3945, 0.314)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)

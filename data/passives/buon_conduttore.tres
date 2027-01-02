@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Buon conduttore"
+description = "Uno stato messo su chi è nella campana passa a tutti gli altri che ci sono dentro."
+duel_text = "se il boss ha il segno d'Acqua, lo stato lasciato da un compagno dura un giro in più."
+effect = 143

@@ -548,8 +548,7 @@ func _start(scene: PackedScene, offered: bool) -> Node:
 		(game.get_node("SquadSelect") as ZonesSquadSelect).offers = false
 	add_child(game)
 	await _frames(8)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(12)
 	return game
 

@@ -146,8 +146,10 @@ func _put(m: int, amount: float) -> void:
 func _tell(m: int) -> void:
 	_told[m] = value(m)
 	_squad.gauge_changed.emit(m, value(m), maximum(m))
-	if of(m).seeds != null:
-		_squad.seeds_told.emit(m, floori(value(m) + 0.001), of(m).seeds, _squad._stat_multiplier(m, MonsterData.Stat.POWER), _squad._stat_multiplier(m, MonsterData.Stat.AFFINITY))
+	# Il posto può essere passato a un mostro senza riserva.
+	var gauge: GaugeData = of(m)
+	if gauge != null and gauge.seeds != null:
+		_squad.seeds_told.emit(m, floori(value(m) + 0.001), gauge.seeds, _squad._stat_multiplier(m, MonsterData.Stat.POWER), _squad._stat_multiplier(m, MonsterData.Stat.AFFINITY))
 
 
 # --- Come si riempiono --------------------------------------------------------
@@ -308,6 +310,15 @@ func worth(m: int, move: TechniqueData, held: float, over: bool) -> float:
 		times *= lerpf(move.tired_least, move.tired_most, _lacks(m, held))
 	if move.gauge_spend == 0 and _spends(gauge, move):
 		times *= 1.0 + gauge.spending_damage * price(m, move, held, over)
+	if move.wire_bonus > 0.0:
+		# Bigger Fish to Fry: il morso è più forte per ogni filo arrivato.
+		times *= 1.0 + move.wire_bonus * floorf(held + 0.001)
+	if move.seeks_bell and held < 1.0:
+		times *= move.bell_missing
+	if move.throws_castle and held < 1.0:
+		times *= move.sand_missing
+	if move.life_paid > 0.0:
+		times *= _squad._pieces.worth(m, move)
 	var whole: float = floorf(held + 0.001)
 	if move.gauge_spend == 0 and gauge.fill == GaugeData.Fill.SCRAPS:
 		times *= 1.0 + gauge.weight_damage * whole
@@ -457,6 +468,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	into.swings = times != 1.0
 	into.returns = move.prey_focus * roundf(now)
 	into.bounces = SquadSprint.bites(move, now, usual(m)) if move.effect == TechniqueData.Effect.CHASE else into.bounces
+	into.bounces = SquadPlates.bounces(now) if move.effect == TechniqueData.Effect.ROLL else into.bounces
 	if paid > 0.0:
 		held[[m]] = false
 	if move.gauge_over_seconds > 0.0:

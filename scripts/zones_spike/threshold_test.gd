@@ -80,8 +80,7 @@ func _start() -> void:
 	_time = _game.get_node("TimeSystem")
 	(_game.get_node("ZonesEntrance") as ZonesEntrance).plays = _options.has("tour")
 	await _frames(5)
-	for code: Key in KEYS[int(_options.get("class", "2"))] + [KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, KEYS[int(_options.get("class", "2"))] + [KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(5)
 	_config = _lair.config
 	var hour: int = int(_options.get("hour", "0"))

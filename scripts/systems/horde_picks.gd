@@ -14,12 +14,21 @@ var bite: float = 0.0
 var _bites: Dictionary[int, int] = {}
 ## Hoist: prende uno solo, il più grosso.
 var hurls: bool = false
+## Joined at the Hip: quanti ne lega (0 = non è lei). Off with Her Head: ogni testa morde anche chi sta attorno a chi
+## prende, e heads è dove cadono.
+var ties: int = 0
+var wide: bool = false
+var heads: PackedVector2Array = PackedVector2Array()
 ## Hot Air: chi incontra rimbalzando. toward = verso dove parte.
 var balloon: TechniqueData
 var toward: Vector2 = Vector2.ZERO
 ## AROUND_ASH: i mucchietti di questo colpo, e quale ha preso ognuno.
 var piles: Array[HordeAsh.Pile] = []
 var burned: Dictionary[int, HordeAsh.Pile] = {}
+## Come Full Circle: il giro della perla, e quanto è largo. given = proprio questi nemici (i loro numeri).
+var ring: PackedVector2Array = PackedVector2Array()
+var ring_width: float = 0.0
+var given: Dictionary[int, bool] = {}
 ## AROUND_PRINTS: dove colpiscono i getti.
 var prints: Array[PrintMark] = []
 ## Chi sta in due getti prende questa parte in più per ognuno dopo il primo.
@@ -32,11 +41,13 @@ var _fullest: int = -1
 
 
 static func of(move: TechniqueData) -> HordePicks:
-	if move == null or move.effect != TechniqueData.Effect.SCATTER and move.effect != TechniqueData.Effect.BALLOON and move.hurl_range <= 0.0:
+	if move == null or move.effect != TechniqueData.Effect.SCATTER and move.effect != TechniqueData.Effect.BALLOON and move.effect != TechniqueData.Effect.CIRCUIT and move.hurl_range <= 0.0 and move.ties == 0:
 		return null
 	var picks: HordePicks = HordePicks.new()
 	picks.kind = move.picks
 	picks.hurls = move.hurl_range > 0.0
+	picks.ties = move.ties
+	picks.wide = move.births_pieces
 	picks.count = move.pick_count
 	picks.reach = move.radius
 	picks.bite = move.hit_radius
@@ -44,6 +55,9 @@ static func of(move: TechniqueData) -> HordePicks:
 	picks.quill_bonus = move.quill_bonus
 	picks.quill_first = move.quill_first
 	picks.balloon = move if move.effect == TechniqueData.Effect.BALLOON else null
+	if move.effect == TechniqueData.Effect.CIRCUIT:
+		picks.ring = move.circuit
+		picks.ring_width = move.width
 	return picks
 
 
@@ -69,6 +83,17 @@ func widths() -> PackedFloat32Array:
 ## Chi prende adesso, col domatore in center.
 func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 	var out: Dictionary[int, bool] = {}
+	if not ring.is_empty():
+		return horde._pearls.caught(ring, ring_width)
+	if not given.is_empty():
+		for i: int in horde._count:
+			if horde._hp[i] > 0.0 and given.has(horde._uid[i]):
+				out[i] = true
+		return out
+	if ties > 0:
+		for i: int in horde._ties.chosen(center, reach, ties):
+			out[i] = true
+		return out
 	if hurls:
 		var one: int = horde._crowd.biggest(center, reach)
 		if one >= 0:
@@ -127,6 +152,15 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 		for i: int in horde._bubbles.covered():
 			out[i] = true
 		return out
+	if kind == TechniqueData.Picks.POLED:
+		for i: int in horde._poles.marked():
+			out[i] = true
+		return out
+	if kind == TechniqueData.Picks.BEARING:
+		for spot: Vector2 in horde._kids.spots_of(-1, center):
+			for i: int in horde._mixed.around(spot, bite):
+				out[i] = true
+		return out
 	var found: Array[Vector2] = []
 	for i: int in horde._count:
 		var far: float = horde._pos[i].distance_to(center)
@@ -140,13 +174,34 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 	found.sort()
 	if kind == TechniqueData.Picks.FAR_FROM_TAMER:
 		found.reverse()
+	if wide:
+		return _bitten(horde, found)
 	for k: int in mini(found.size(), count):
 		out[int(found[k].y)] = true
 	return out
 
 
+# Off with Her Head: ogni testa su uno dei più vicini, meglio se non è già in bocca a un'altra.
+func _bitten(horde: Horde, found: Array[Vector2]) -> Dictionary[int, bool]:
+	var out: Dictionary[int, bool] = {}
+	heads = PackedVector2Array()
+	for again: bool in [false, true]:
+		for spot: Vector2 in found:
+			if heads.size() >= count:
+				break
+			var at: Vector2 = horde._pos[int(spot.y)]
+			if heads.has(at) or not again and out.has(int(spot.y)):
+				continue
+			heads.append(at)
+			for i: int in horde._mixed.around(at, bite):
+				out[i] = true
+	return out
+
+
 ## Dove si vedono i colpi.
 func spots(horde: Horde, picked: Dictionary[int, bool]) -> PackedVector2Array:
+	if wide:
+		return heads
 	if bites():
 		return horde._sowing.spots()
 	if kind == TechniqueData.Picks.AROUND_ASH:

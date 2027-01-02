@@ -126,6 +126,7 @@ def clips(r, bones):
     shiver = lambda much, late=0.0: (lambda p: much * np.sin(TAU * (18 * p + late)))
     do("teme", 1.6, loop=True, x=[shiver(0.9), "0:-13 .6:-11 .74:-27 1.05:-20 1.6:-13"], y="0:-4 .6:-6 .74:8 1.05:0 1.6:-4", rear="0:30 .6:28 .74:52 1.05:38 1.6:30", head=["0:42 .6:40 .74:26 1.05:44 1.6:42", shiver(1.0, 0.2)], reach="0:-5 .74:-9 1.6:-5", **blade(["0:-14 .6:-8 .74:-58 1.05:-28 1.6:-14", shiver(3.0)], 0.0),
        **legs(shiver(2.0), 0.95), **horns(["0:-56 .6:-52 .74:-86 1.05:-66 1.6:-56", shiver(2.0)]), **wings(1.6, "0:1.2 1.6:1.2", "0:16 .6:12 .74:46 1.05:26 1.6:16", loop=True), lid="0:0 .7:0 .76:.8 .9:.8 1.0:0 1.6:0")
+    made["teme"]["slow"] = (0.42, ["ab1", "ab2", "ab3", "ab4", "ab5", "ab6", "ab7", "needle"])     # l'addome e' lungo: si raccoglie, non scatta
     # Pronta: in guardia. Molleggia sulla misura, avanti e indietro, la punta non si sposta dal bersaglio.
     do("pronto", 1.2, loop=True, x="0:4 .3:9 .6:1 .9:9 1.2:4", y=wave(2.6, 0.1, 2, -2.0), rear=wave(2.6, 0.2, 2, 20.0), head=wave(2.4, 0.2, 2, 13.0), **blade(wave(6.0, 0.25, 2, -10.0)), **legs(wave(5.0, 0.3, 2, -8.0), 0.5), **horns(wave(4.0, 0.1, 2, 24.0)), **wings(1.2, "0:1.3 1.2:1.3", 8.0, loop=True), lid=0.3)
     # Contenta: tocco! Una stoccata verso l'alto, secca, e giu'.

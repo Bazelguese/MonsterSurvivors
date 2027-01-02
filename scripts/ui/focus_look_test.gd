@@ -184,12 +184,14 @@ func _check_list() -> void:
 	_check(list.foot_rect().position.x > squad.face_rect(3).end.x - 20.0, "la descrizione non copre la squadra di quattro", [list.foot_rect(), squad.face_rect(3)])
 	await _photo("1_lista_sei")
 	# Chi non può: il perché, anche sulla lama grande.
+	# Senza gemme: una di quelle del giro di prima può rendere la mossa gratis.
+	_wheel.on_technique_gems_changed([] as Array[MoveGemData])
 	_wheel._cursor = 0
 	_wheel._tell()
 	_check(list.texts(0).size() == 2 and list.texts(0)[1][0] == "12.4 s", "la mossa in ricarica lo dice anche da scelta", list.texts(0))
 	_wheel._cursor = 1
 	_wheel._tell()
-	_check(list.texts(0)[1][0] == "12.4 s" and list.texts(1).size() == 1 and list._rows[1].cost > 0, "quella pronta ha solo nome e costo", list.texts(1))
+	_check(list.texts(0)[1][0] == "12.4 s" and list.texts(1).size() == 1 and list._rows[1].cost > 0, "quella pronta ha solo nome e costo", [list.texts(0), list.texts(1), list._rows[1].cost])
 	# Cliccando in mezzo a una riga si sceglie quella, anche se scegliendola le altre si spostano.
 	var missed: PackedInt32Array = PackedInt32Array()
 	for start: int in 6:
@@ -362,13 +364,20 @@ func _check_burst() -> void:
 	_check(said.name == _techniques[1].display_name and said.who == _owners[1].name_at(0) and said.shot == 2 and said.total == 3 and said.visible, "raffica: chi, con cosa, e a che colpo siamo", said)
 	var small: PackedStringArray = PackedStringArray()
 	for move: TechniqueData in _moves:
-		if Enamel.fit(move.display_name, BurstName.NAME_SIZE, BurstName.NAME_ROOM) < 60:
+		if Enamel.fit(move.display_name, BurstName.NAME_SIZE, BurstName.room_of(move.display_name)) < 60:
 			small.append(move.display_name)
 	_check(small.is_empty(), "raffica: i nomi delle mosse restano grandi", small)
 	var board: BurstBoard = _cinema.board()
 	board.show_shot(6, 6, 4, PackedStringArray(["Vampata"]), PackedStringArray(["caduta a catena"]), 1.2)
 	_check(board.shown() == "6 colpiti | tutti deboli | 4 a terra | Vampata | incastro: caduta a catena", "raffica: quanti colpiti e cosa gli è successo", board.shown())
 	await _photo("5_raffica")
+	# Il nome più lungo del gioco allunga la sua lama.
+	var longest: TechniqueData = _moves[0]
+	for move: TechniqueData in _moves:
+		if move.display_name.length() > longest.display_name.length():
+			longest = move
+	_stars._target = {"technique": longest, "slot": 1, "at": Vector2.ZERO, "tones": Enamel.element(longest.type), "age": 1.0}
+	await _photo("5_raffica_lunga")
 	board.show_shot(0, 0, 0, PackedStringArray(), PackedStringArray(), 1.2)
 	_check(board.shown() == "", "un colpo che non prende nessuno non scrive niente")
 	_stars._strike_age = 5.0

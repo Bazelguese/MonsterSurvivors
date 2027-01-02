@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ago lasciato"
+description = "Uscendo lascia l'ago: chi stava pungendo resta forato, e il foro non si chiude finché lei è via."
+duel_text = "quando esce il foro resta com'è, e la prossima mossa che ci entra non lo consuma."
+effect = 134

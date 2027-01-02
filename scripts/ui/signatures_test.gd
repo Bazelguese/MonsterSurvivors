@@ -50,8 +50,7 @@ func _run() -> void:
 	_squad.technique_launched.connect(func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: _launched.append([slot, technique, origin, a, b]))
 	_combat.area_damage_requested.connect(func(_shape: TechniqueData.Shape, a: Vector2, b: Vector2, _size: float, attack: AttackInfo) -> void: _strikes.append([attack, a, b]))
 	await _frames(5)
-	for code: Key in TEAMS[_half]:
-		await _key(code)
+	await SquadKeys.play(self, TEAMS[_half])
 	await _frames(10)
 	_game.get_node("RunSystem").process_mode = Node.PROCESS_MODE_DISABLED
 	for name: String in ["MonsterLevels", "MovesSystem", "ProgressionSystem"]:

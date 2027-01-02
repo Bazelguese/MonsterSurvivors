@@ -122,7 +122,15 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## chase_last alla fine. Se cade, passa al più grosso entro chase_reach e riparte piano (Hot Pursuit).
 ## BONES: ogni trofeo di chi la usa diventa un osso che ferma un colpo intero, per duration secondi al
 ## massimo: bones_tamer al domatore, poi uno a testa ai mostri più feriti (Bare Bones).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES }
+## BELL: la campana di chi la usa si sposta nel cerchio mirato con chi ha dentro, e chiude sotto di sé chi ci sta;
+## il tempo ricomincia, e un élite lì sotto resta rallentato (In over Your Head).
+## TIDE: gira la marea di chi la usa, larga quanto lei (Turn the Tide). SAND_LINE: una riga a terra che resta
+## duration secondi (A Line in the Sand). CIRCUIT: la perla fa il giro dei mostri (Come Full Circle). PEARL_TOSS: la
+## perla cade nel cerchio e tiene per aria chi c'è (Pearls Before Swine).
+## HIGH_FIVE: la prossima mossa del compagno scelto segna chi colpisce, metà più e metà meno (High Five). EMBRACE: un
+## cono che resta aperto e tiene chi ci entra (With Open Arms). MOUTHFUL: tutte le bocche su un nemico solo (Bite Off
+## More Than You Can Chew).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER, BALLOON, RALLY, CHASE, BONES, STONES, CALL_HOME, STORM, ROLL, BELL, TIDE, SAND_LINE, CIRCUIT, PEARL_TOSS, HIGH_FIVE, EMBRACE, MOUTHFUL }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
 ## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
@@ -135,7 +143,9 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## DAZZLED: prima gli abbagliati, anche lontani, poi i più vicini a chi la usa entro radius (Lights Out).
 ## COCOONED: chi è chiuso in un bozzolo, ovunque sia (Cutting Edge).
 ## BUBBLED: chi ha addosso almeno una bolla, ovunque sia (Burst Your Bubble).
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED, COCOONED, BUBBLED }
+## BEARING: chi ha addosso un figlio del cactus, ovunque sia (Chip off the Old Block).
+## POLED: chi ha il segno più o meno, ovunque sia; poi gli opposti si volano addosso (Opposites Attract).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS, NEAR_CASTER, AROUND_ASH, AROUND_PRINTS, QUILLED, DAZZLED, COCOONED, BUBBLED, BEARING, POLED }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -177,8 +187,8 @@ enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STR
 ## che non sono del corpo.
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
 ## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici. HORNS: corna e zanne.
-## VOICE: becco o voce.
-enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE, BEAK }
+## VOICE: becco o voce. STING: il pungiglione.
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES, HORNS, VOICE, BEAK, STING }
 ## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
@@ -1393,6 +1403,89 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var thorn_reach: float = 0.0
 ## Heads or Tails: mentre brucia la miccia, i nemici entro tanto da chi la usa corrono da lui.
 @export var lure_radius: float = 0.0
+## Fly-by-Night: la scia che lascia è nera, larga tante volte e dura tanti secondi; chi c'è dentro non vede.
+@export var dark_wake_seconds: float = 0.0
+@export var dark_wake_width: float = 1.0
+## Hook, Line and Sinker: per tanti secondi un filo va anche al nemico preso, che guarda solo l'esca; quando cade
+## il filo salta al più grosso entro wire_reach.
+@export var wire_seconds: float = 0.0
+@export var wire_reach: float = 0.0
+## Bigger Fish to Fry: i fili frustano verso il bersaglio e gli portano vicino chi trovano; per ognuno il morso fa
+## tanto di più, e se il bersaglio cade ne morde uno più grosso, entro tanto, una volta sola.
+@export var wire_bonus: float = 0.0
+@export var next_bite_reach: float = 0.0
+## Scratch the Surface: quante scaglie gratta via a chi prende.
+@export var scrapes: int = 0
+## Get the Ball Rolling: ogni rimbalzo va al nemico nudo più vicino, entro tanto.
+@export var roll_reach: float = 0.0
+## Lead by the Nose, Straight to the Point: chi è preso resta subito forato.
+@export var opens_holes: bool = false
+## Lead by the Nose: per tanti secondi cammina verso il secondo punto mirato, al più a tanto da lì; gli altri entro
+## lead_room si scostano. Un élite non cammina: resta fermo lead_elite secondi.
+@export var lead_seconds: float = 0.0
+@export var lead_range: float = 0.0
+@export var lead_room: float = 0.0
+@export var lead_elite: float = 0.0
+## Straight to the Point: tante volte il danno a chi era già forato, che va a terra; se era un élite, rifà la strada
+## all'indietro, una volta.
+@export var holed_damage: float = 1.0
+@export var holed_returns: bool = false
+## Joined at the Hip: quanti ne lega, per quanto, e che parte del danno di uno arriva agli altri.
+@export var ties: int = 0
+@export var tie_seconds: float = 0.0
+@export var tie_share: float = 0.0
+## Quanta vita costa: in parte di quella massima, o di quella che ha adesso; e quanto è più forte pagando una vita
+## intera.
+@export var life_price: float = 0.0
+@export var life_paid: float = 0.0
+@export var life_bonus: float = 0.0
+## Off with Her Head: dove cade ogni colpo nasce un pezzo, anche oltre il massimo.
+@export var births_pieces: bool = false
+## Daylight Robbery: copia in gola gli stati di chi tocca; ruba l'attacco a un élite che carica, al più ogni tanti
+## secondi; e porta al domatore gli oggetti che trova sulla strada.
+@export var steals_states: bool = false
+@export var robs_every: float = 0.0
+@export var carries_loot: bool = false
+## Cough It Up: chi è preso prende anche tutti gli stati che ha in gola.
+@export var spits_states: bool = false
+## Take the Plunge: va da sola sulla campana di chi la usa, che poi si rompe: chi è entro bell_wave è spinto via di
+## bell_push. Senza campana vale bell_missing.
+@export var seeks_bell: bool = false
+@export var bell_wave: float = 0.0
+@export var bell_push: float = 0.0
+@export var bell_missing: float = 1.0
+## Swallow Whole: quanto è più largo l'anello con la marea che scende, e quanta vita ridà a domatore e mostri con
+## quella che sale. Il morso cresce con chi raccoglie (crowd_growth); l'anello ci mette swallow_seconds a chiudersi.
+@export var tide_wide: float = 1.0
+@export var tide_heal: float = 0.0
+@export var swallow_seconds: float = 0.0
+## Castles in the Air: lancia il castello: dove cade ne resta in piedi il primo piano. Senza vale sand_missing.
+@export var throws_castle: bool = false
+@export var sand_missing: float = 1.0
+## Bite the Dust: per aria non fa atterrare chi la usa, e la fila può andare avanti di tante teste. Un élite resta
+## abbagliato dazzle_elite_seconds al più ogni dazzle_elite_every.
+@export var keeps_row: bool = false
+@export var row_more: int = 0
+@export var dazzle_elite_every: float = 0.0
+## By Leaps and Bounds: da dove cade la fila riparte, coi rimbalzi che aveva.
+@export var restarts_row: bool = false
+## Pearls Before Swine: quanti ne tiene per aria, e ogni quanti presi la perla si carica di uno.
+@export var hangs: int = 0
+@export var hangs_each: int = 0
+## Come Full Circle: quanto resta per aria chi è dentro la figura, e quante volte vale il suo danno la caduta.
+@export var slam_seconds: float = 0.0
+@export var slam_share: float = 1.0
+## High Five: quante mosse del compagno portano più e meno.
+@export var five_uses: int = 0
+## Opposites Attract: quante volte il colpo di lancio vale lo scontro di due opposti.
+@export var clash_share: float = 0.0
+## With Open Arms: quanti ne tiene la rete.
+@export var net_holds: int = 0
+## Bite Off More Than You Can Chew: quanto cresce ogni morso dopo il primo, quante volte valgono i regali se chi è
+## morso cade, e per quanto le bocche restano piene se no.
+@export var bite_growth: float = 0.0
+@export var gift_times: float = 1.0
+@export var full_seconds: float = 0.0
 ## Il nome del conto (Feat o Goal) in cui finisce ogni nemico a cui lascia uno stato che non aveva.
 @export var tally: StringName = &""
 
@@ -1410,8 +1503,17 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 var ally: int = ALLY_NONE
 ## Dove guarda adesso il secondo occhio (INF = non c'è): lo tiene aggiornato la Squadra.
 var eye_at: Vector2 = Vector2.INF
+## Lead by the Nose: dove va chi è menato per il naso in questo lancio (INF = resta dov'è).
+var lead_to: Vector2 = Vector2.INF
+## Cough It Up: gli stati che la fregata ha in gola in questo lancio.
+var spat: Array[TypeData] = []
 ## Se la luce di chi la usa è accesa adesso (lucciola): la mette la Squadra al lancio.
 var is_lit: bool = false
+## Se la marea di chi la usa sta salendo (megattera): la mette la Squadra al lancio.
+var tide_rises: bool = false
+## Come Full Circle: i punti del giro della perla, da chi la lancia (li tiene aggiornati la Squadra), e quanti giri fa.
+var circuit: PackedVector2Array = PackedVector2Array()
+var laps: int = 1
 ## Le impronte di chi la usa, dalla più vecchia: le tiene aggiornate la Squadra.
 var prints: Array[PrintMark] = []
 ## Due manate: il secondo stato che lascia Clay Cast in questo lancio (null = nessuno).
@@ -1445,7 +1547,7 @@ var forecast: LaunchForecast
 
 ## Se va da sola nel punto eye_at, che tiene aggiornato la Squadra: la preda, o il banco.
 func goes_to_eye() -> bool:
-	return seeks_prey or seeks_shoal
+	return seeks_prey or seeks_shoal or seeks_bell and eye_at.is_finite()
 
 
 ## Se cambia quello che fanno i nemici: li inganna o li abbaglia (HordeWiles).
@@ -1621,6 +1723,13 @@ func barrier_at(origin: Vector2, a: Vector2, radius: float) -> BarrierInfo:
 	return info
 
 
+## I due capi della riga di A Line in the Sand, mirata in a da origin: di traverso a chi la traccia.
+func line_at(origin: Vector2, a: Vector2, half: float) -> PackedVector2Array:
+	var aim: Vector2 = a - origin
+	var along: Vector2 = aim.normalized().orthogonal() if aim.length_squared() > 0.0001 else Vector2.RIGHT
+	return PackedVector2Array([a - along * half, a + along * half])
+
+
 func element_state() -> TypeData.ElementState:
 	if not leaves_element_state or type == null:
 		return TypeData.ElementState.NONE
@@ -1697,7 +1806,7 @@ func strikes_at_launch() -> bool:
 	# Hot Spring: se non scotta, cura e basta.
 	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0 and duration > 0.0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND, Effect.RALLY, Effect.BONES, Effect.SAND_LINE, Effect.HIGH_FIVE]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda
@@ -1716,7 +1825,7 @@ const STONES_SECONDS: float = 0.4  # quanto ci mettono i sassi di No Stone Untur
 func landing_seconds(origin: Vector2, target: Vector2) -> float:
 	match effect:
 		Effect.LEAP_AND_BURN, Effect.BURROW, Effect.CHASE:
-			return origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0
+			return maxf(origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0, swallow_seconds)
 		Effect.DAMAGE:
 			if shape == Shape.CIRCLE or shape == Shape.NO_AIM:
 				return maxf(fuse_seconds, 0.0)

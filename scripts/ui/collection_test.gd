@@ -4,7 +4,6 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_collection.tscn -- --quit-at-end
 
 const SOLO: String = "res://scenes/moor_solo.tscn"
-const KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8]
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
 const QUESTIONS: QuestionsConfig = preload("res://data/config/questions.tres")
 const FERRET: MonsterData = preload("res://data/monsters/furetto_mascherato.tres")
@@ -129,8 +128,7 @@ func _screen_checks() -> void:
 	await _answer(FERRET, ochre)
 	_check(_select.step_now() == FirstState.Step.CLASS and _select.current_monster() == ferret and _look_scarf() == ochre, "poi la classe, col mostro e la sciarpa scelti")
 	await _key(KEY_ESCAPE)
-	await _key(KEY_ESCAPE)
-	_check(_select.step_now() == FirstState.Step.WHO and _says("1 di %d è con te" % RosterLines.files().size()), "tornando indietro si vede che si ha solo lui", _told_now())
+	_check(_select.step_now() == FirstState.Step.WHO and _says("1 di %d" % RosterLines.files().size()), "tornando indietro si vede che si ha solo lui", _told_now())
 
 	await _play(true)
 	_check(not _asks() and _select._open and _select.step_now() == FirstState.Step.WHO, "la seconda volta niente domande: si sceglie")
@@ -142,9 +140,9 @@ func _screen_checks() -> void:
 
 	# Chi manca si guarda e basta, con qualunque tasto.
 	_refused = 0
-	await _key(KEYS[snail])
-	_check(_select.current_monster() == snail and _says("???") and not _says(SNAIL.name_at(0)) and _says("non è ancora con te"), "col suo tasto chi manca si guarda", _told_now())
-	_check(_refused == 1 and not _select.can_start(), "ma non si prende")
+	_select.look_at(snail)
+	_check(_select.current_monster() == snail and _says("???") and not _says(SNAIL.name_at(0)) and _says("non è ancora con te"), "chi manca si guarda", _told_now())
+	_check(not _select.can_start(), "ma non si prende")
 	for code: Key in [KEY_ENTER, KEY_Q, KEY_Z, KEY_X, KEY_C, KEY_G]:
 		var before: int = _refused
 		await _key(code)
@@ -153,15 +151,14 @@ func _screen_checks() -> void:
 	await _wait_click()
 	await _click(at)
 	_check(_select._open and _select.step_now() == FirstState.Step.WHO, "e anche il clic")
-	await _key(KEYS[ferret])
+	_select.look_at(ferret)
 	await _key(KEY_ENTER)
-	await _key(KEYS[snail])
-	_check(_select.step_now() == FirstState.Step.WHO and _select.current_monster() == snail, "dalle mosse, il tasto di chi manca torna alla fila")
+	_check(_select.step_now() == FirstState.Step.CLASS, "chi c'è invece si prende")
+	await _key(KEY_ESCAPE)
 
 	# Un patto vero nella partita: da lì il mostro c'è.
-	await _key(KEYS[ferret])
-	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	_select.look_at(ferret)
+	await SquadKeys.play(self, [KEY_ENTER])
 	await _frames(10)
 	_check(not _select._open and (_game.get_node("Squad") as Squad).monsters == [FERRET], "si parte con lui")
 	(_game.get_node("PactSystem") as PactSystem).pact_accepted.emit(3, SNAIL_ELITE, null, 9)
@@ -184,17 +181,15 @@ func _screen_checks() -> void:
 	_write(_file, saved_now)
 	SquadSelect._ask_again = true
 	await _play(true)
-	_check(_select.current_monster() == snail and _says("nuovo") and _says("2 di %d sono con te" % RosterLines.files().size()), "C: in luce c'è quello nuovo", _told_now())
+	_check(_select.current_monster() == snail and _says("nuovo") and _says("2 di %d" % RosterLines.files().size()), "C: in luce c'è quello nuovo", _told_now())
 	# Se si preferisce un altro, la volta dopo in luce c'è l'altro.
-	await _key(KEYS[ferret])
-	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	_select.look_at(ferret)
+	await SquadKeys.play(self, [KEY_ENTER])
 	SquadSelect._ask_again = true
 	await _play(true)
 	_check(_select.current_monster() == ferret and _says("nuovo"), "visto una volta, quello nuovo non torna in luce da solo ma resta segnato", _told_now())
-	await _key(KEYS[snail])
-	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	_select.look_at(snail)
+	await SquadKeys.play(self, [KEY_ENTER])
 	await _frames(10)
 	_check((_game.get_node("Squad") as Squad).monsters == [SNAIL], "e si parte con lui")
 	SquadSelect._ask_again = true
@@ -208,9 +203,8 @@ func _screen_checks() -> void:
 	await _key(KEY_P)
 	await _key(KEY_U)
 	_check(not _says("???") and not _says("di 8"), "U: si vedono tutti")
-	await _key(KEY_8)
-	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	_select.look_at(7)
+	await SquadKeys.play(self, [KEY_ENTER])
 	await _frames(10)
 	_check((_game.get_node("Squad") as Squad).monsters == [order[7]], "e si parte con uno che non si ha")
 	_check(FileAccess.get_file_as_string(_file) == saved, "la collezione salvata non cambia")
@@ -220,19 +214,19 @@ func _screen_checks() -> void:
 	await _key(KEY_ENTER)
 	await _key(KEY_U)
 	_check(_select.step_now() == FirstState.Step.WHO and _says("???"), "di nuovo U: tornano le sagome, e si torna alla fila")
-	await _key(KEYS[ferret])
+	_select.look_at(ferret)
 	await _key(KEY_K)
-	_check(_says("INVIO sì") and _says("ESC no"), "K chiede conferma")
+	_check(_says("Invio sì") and _says("Esc no"), "K chiede conferma")
 	await _key(KEY_D)
-	_check(_select.current_monster() == ferret and _says("INVIO sì"), "e intanto gli altri tasti non fanno niente")
+	_check(_select.current_monster() == ferret and _says("Invio sì"), "e intanto gli altri tasti non fanno niente")
 	await _key(KEY_ESCAPE)
-	_check(not _says("INVIO sì") and FileAccess.get_file_as_string(_file) == saved, "Esc: non cambia niente")
+	_check(not _says("Invio sì") and FileAccess.get_file_as_string(_file) == saved, "Esc: non cambia niente")
 	await _key(KEY_K)
 	await _click(_select.page().spot_of(&"yes").get_center())
 	_check(not _asks(), "un clic appena aperta non conferma")
 	await _wait_click()
 	await _click(_select.page().spot_of(&"no").get_center())
-	_check(not _says("INVIO sì") and not _asks(), "il clic su no")
+	_check(not _says("Invio sì") and not _asks(), "il clic su no")
 	await _key(KEY_K)
 	await _key(KEY_ENTER)
 	await _frames(5)

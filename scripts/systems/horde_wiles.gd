@@ -7,8 +7,9 @@ extends RefCounted
 
 const Effect := PassiveData.Effect
 ## Cosa gli succede: niente, imbocca il cuculo, è abbagliato, va a un richiamo, guarda un incontro del grillo
-## (Ringside), barcolla (Punch-Drunk).
-enum Way { NONE, FOOLED, DAZZLED, BAITED, WATCHING, REELING }
+## (Ringside), barcolla (Punch-Drunk), ha abboccato all'esca (Hook, Line and Sinker), è menato per il naso (Lead by
+## the Nose).
+enum Way { NONE, FOOLED, DAZZLED, BAITED, WATCHING, REELING, HOOKED, LED }
 ## I richiami, nell'ordine in cui li disegna WileView. PLANT: la testa finta, il fiore e i cactus del diavolo
 ## spinoso, che si disegnano altrove.
 enum Bait { EGG, LIGHT, FEATHER, PLANT }
@@ -17,6 +18,8 @@ const DAZZLED_PACE: float = 0.35
 ## E chi barcolla; chi va a prendersi il posto per guardare invece si sbriga.
 const REELING_PACE: float = 0.7
 const WATCHING_PACE: float = 1.6
+const HOOKED_PACE: float = 0.3
+const LED_PACE: float = 1.4
 const MIRROR_PACE: float = 0.4
 ## Quanto si stringono al secondo verso il centro degli specchi, e quanto vicino si fermano.
 const MIRROR_PULL: float = 1.1
@@ -106,7 +109,7 @@ func copied(i: int, last: int) -> void:
 
 ## Fermo per un inganno o abbagliato: un élite così non lancia i suoi colpi.
 func stops(i: int) -> bool:
-	return ways[i] == Way.FOOLED or ways[i] == Way.DAZZLED
+	return ways[i] == Way.FOOLED or ways[i] == Way.DAZZLED or ways[i] == Way.HOOKED
 
 
 # --- Da fuori -----------------------------------------------------------------
@@ -175,6 +178,30 @@ func reel(i: int, m: int, seconds: float) -> void:
 	_any = true
 
 
+## Il nemico i ha abboccato: per seconds resta dov'è e guarda l'esca di m.
+func bite(i: int, m: int, seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	ways[i] = Way.HOOKED
+	_owner[i] = m
+	_left[i] = seconds
+	goals[i] = _horde._pos[i]
+	paces[i] = HOOKED_PACE
+	_any = true
+
+
+## Il nemico i è menato per il naso da m: per seconds va in to, e non attacca.
+func lead(i: int, m: int, seconds: float, to: Vector2) -> void:
+	if seconds <= 0.0:
+		return
+	ways[i] = Way.LED
+	_owner[i] = m
+	_left[i] = seconds
+	goals[i] = to
+	paces[i] = LED_PACE
+	_any = true
+
+
 # Il posto nel cerchio di chi guarda: dalla parte in cui si trova.
 func _seat(i: int, fallback: Vector2) -> Vector2:
 	var star: int = _horde._uid.find(_star[i])
@@ -222,7 +249,7 @@ func struck(i: int, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
 	if move.fool_seconds > 0.0:
 		_fool(i, attack.source, (move.fool_elite_seconds if _horde._elite_id[i] >= 0 else move.fool_seconds) * move.affinity_time, true)
-	if move.dazzle_seconds > 0.0:
+	if move.dazzle_seconds > 0.0 and (move.dazzle_elite_every <= 0.0 or _horde._elite_id[i] < 0 or _horde._hopper.blinds(i, move)):
 		_dazzle(i, attack.source, (move.dazzle_elite_seconds if _horde._elite_id[i] >= 0 else move.dazzle_seconds) * move.affinity_time, move.is_lit)
 
 
@@ -356,12 +383,12 @@ func advance(sim_delta: float) -> void:
 		if _horde._hp[i] <= 0.0:
 			ways[i] = Way.NONE
 			continue
-		if ways[i] == Way.WATCHING or ways[i] == Way.REELING:
+		if ways[i] == Way.WATCHING or ways[i] == Way.REELING or ways[i] == Way.HOOKED or ways[i] == Way.LED:
 			_left[i] -= sim_delta
 			if _left[i] <= 0.0:
 				ways[i] = Way.NONE
 				paces[i] = 1.0
-			else:
+			elif ways[i] != Way.HOOKED and ways[i] != Way.LED:
 				goals[i] = _wander(i) if ways[i] == Way.REELING else _seat(i, _horde._pos[i])
 		elif ways[i] == Way.FOOLED or ways[i] == Way.DAZZLED:
 			_left[i] -= sim_delta
@@ -393,7 +420,7 @@ func advance(sim_delta: float) -> void:
 		elif ways[i] == Way.REELING:
 			_any = true
 			marks.append([_horde._pos[i], _horde._kind_draw_half[_horde._type[i]] * 2.0, Way.DAZZLED])
-		elif ways[i] == Way.WATCHING:
+		elif ways[i] == Way.WATCHING or ways[i] == Way.HOOKED or ways[i] == Way.LED:
 			_any = true
 	_tell_woken()
 	for m: int in nests:
