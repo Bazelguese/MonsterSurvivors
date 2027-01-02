@@ -7880,3 +7880,4 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 | Specialista, 20:00 | Il Padrone | Filone, boss (sapeva chi era), La notte scorsa, Grande carica: tutti riusciti | vinta in 12 giri |
 | Cacciatore, tana a 13:55 | Il Coro | Filone e Ladri, riusciti | vinta in 9 giri |
 | Stratega, 20:00 | L'ultimo domatore | Stella (14 sotto: mancata), Caccia, boss, Grande carica: riusciti | vinta in 10 giri |
+| Specialista, 20:00 | L'ultimo domatore col set del Lombrico | Raduno, Colosso, Grande carica: riusciti; boss: mancato | vinta in 7 giri |
