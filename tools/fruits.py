@@ -173,8 +173,25 @@ SHOTS = {
         "beam_length": 4, "beam_width": 0.5, "beam_spin": 360},
     "axolotl": {"radius": 0.55, "drawn_radius": 0.7, "speed": 8, "reach": 6.5, "orbit_radius": 2.0, "copy_gap": 1.1, "at_target": True,
         "one_only": True, "beam_length": 4, "beam_width": 1.1, "beam_spin": 160},
+    # --- Gli altri trentaquattro, giro A
+    "cavalluccio": {"radius": 0.35, "drawn_radius": 0.5, "speed": 12, "reach": 10, "orbit_radius": 2.0, "copy_gap": 0.9, "at_target": True,
+        "one_only": True, "power": 2, "beam_length": 6.5, "beam_width": 0.6, "beam_spin": 180},
+    "cervo": {"radius": 0.3, "drawn_radius": 0.45, "speed": 13, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.2, "copy_gap": 0.8,
+        "beam_length": 6, "beam_width": 0.6, "beam_spin": 120},
+    "scoiattolo": {"radius": 0.35, "drawn_radius": 0.5, "speed": 13, "reach": 7, "pierces": False, "orbit_radius": 1.6, "copy_gap": 0.8, "at_target": True,
+        "one_only": True, "jumps_full": True, "beam_length": 4.5, "beam_width": 0.5, "beam_spin": 360, "beam_chains": True},
+    "clamidosauro": {"radius": 0.7, "drawn_radius": 0.8, "speed": 8, "reach": 7, "orbit_radius": 2.2, "copy_gap": 1.3,
+        "beam_length": 4.5, "beam_width": 0.9, "beam_spin": 150},
+    "elefante": {"radius": 0.9, "drawn_radius": 0.9, "speed": 7, "reach": 10.5, "orbit_radius": 2.8, "copy_gap": 2.0, "at_target": True,
+        "beam_length": 6, "beam_width": 1.1, "beam_spin": 90},
+    "pescepalla": {"radius": 0.7, "drawn_radius": 0.8, "speed": 6, "reach": 6, "orbit_radius": 2.2, "copy_gap": 1.4,
+        "beam_length": 3.5, "beam_width": 0.9, "beam_spin": 180},
+    "upupa": {"radius": 0.5, "drawn_radius": 0.6, "speed": 11, "reach": 8, "orbit_radius": 2.0, "copy_gap": 1.1, "at_target": True,
+        "beam_length": 5, "beam_width": 0.8, "beam_spin": 240},
+    "formica": {"radius": 0.5, "drawn_radius": 0.6, "speed": 9, "reach": 6, "orbit_radius": 1.8, "copy_gap": 1.0, "at_target": True,
+        "one_only": True, "beam_length": 3.5, "beam_width": 0.8, "beam_spin": 220},
 }
-# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py, vfx_fruits_eight.py e vfx_fruits_four.py)
+# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py, vfx_fruits_eight.py, vfx_fruits_four.py e vfx_fruits_giro_*.py)
 SHEETS = {
     "furetto_mascherato": ("fruit_blade", "fruit_ray"),
     "medusa_ciclope": ("fruit_ring", "fruit_ray"),
@@ -190,6 +207,10 @@ SHEETS = {
     "coniglio": ("fruit_thorn", "fruit_ray_thorns"), "leone": ("fruit_curl", "fruit_ray_wind"),
     "agnello": ("fruit_brow", "fruit_ray_curls"), "scorpione": ("fruit_stinger", "fruit_ray_tail"),
     "pipistrello": ("fruit_scythes", "fruit_ray_claws"), "axolotl": ("fruit_maw", "fruit_ray_gulp"),
+    "cavalluccio": ("fruit_squirt", "fruit_ray_squirts"), "cervo": ("fruit_moss", "fruit_ray_moss"),
+    "scoiattolo": ("fruit_fuzz", "fruit_ray_fuzz"), "clamidosauro": ("fruit_frill", "fruit_ray_frills"),
+    "elefante": ("fruit_mud", "fruit_ray_mud"), "pescepalla": ("fruit_urchin", "fruit_ray_urchins"),
+    "upupa": ("fruit_hoopoe", "fruit_ray_plumes"), "formica": ("fruit_pincers", "fruit_ray_pincers"),
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.

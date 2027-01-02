@@ -33,6 +33,8 @@ extends Resource
 ## Quanti altri nemici raggiunge saltando dopo il primo (lemure), e da quanto lontano.
 @export var jumps: int = 0
 @export var jump_range: float = 0.0
+## Salta solo quando la sua riserva è piena (il pelo dello scoiattolo): se no colpisce e basta.
+@export var jumps_full: bool = false
 ## L'attacco di sempre resta (la scia della lumaca): i colpi che volano sono in più.
 @export var keeps_trail: bool = false
 ## Secondi fra un colpo e l'altro; 0 = quelli dell'attacco di sempre.

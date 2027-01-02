@@ -84,6 +84,8 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 			var waiting: AttackInfo = beam.volley.attack
 			volley.attack.omen = waiting.omen if volley.attack.omen == null else volley.attack.omen
 			volley.attack.counts_struck = volley.attack.counts_struck or waiting.counts_struck
+			volley.attack.raises = waiting.raises if volley.attack.raises == null else volley.attack.raises
+			volley.attack.can_react = volley.attack.can_react or waiting.can_react
 	beam.struck = false
 	beam.volley = volley
 	beam.shapes.clear()

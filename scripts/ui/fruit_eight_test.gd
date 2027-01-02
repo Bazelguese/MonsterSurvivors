@@ -58,7 +58,7 @@ func _test_schede() -> void:
 		var seen: float = 9.0 if data.base_attack_kind in [MonsterData.BaseAttack.PROJECTILE, MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.BOUNCING] else data.base_attack_range
 		_check(shot.reach >= seen, "%s: il colpo che vola arriva dove vede oggi (%.1f)" % [name, seen], shot.reach)
 		var guards: bool = data.base_attack_kind == MonsterData.BaseAttack.SENTRY
-		_check(shot.from_tamer == guards and shot.one_only == (guards or data.base_attack_kind in [MonsterData.BaseAttack.GLANCE, MonsterData.BaseAttack.GULP]), "%s: %s" % [name, "parte dal domatore" if guards else "parte da sé"], [shot.from_tamer, shot.one_only])
+		_check(shot.from_tamer == guards and shot.one_only == (guards or data.base_attack_kind in [MonsterData.BaseAttack.GLANCE, MonsterData.BaseAttack.GULP, MonsterData.BaseAttack.TWIN, MonsterData.BaseAttack.SPARK]), "%s: %s" % [name, "parte dal domatore" if guards else "parte da sé"], [shot.from_tamer, shot.one_only])
 	# Chiudendo subito, i disegni ancora in lettura darebbero un errore.
 	await _steps(240)
 

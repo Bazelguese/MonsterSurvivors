@@ -19,6 +19,9 @@ class Ball:
 	var time: float = 0.0
 	var total: float = 0.1
 	var size: float = 1.0
+	## Coi frutti: cosa succede quando cade. Una copia è solo da vedere (is_extra): colpiscono insieme.
+	var land: Callable
+	var is_extra: bool = false
 
 var _squad: Squad
 var balls: Array[Ball] = []
@@ -40,21 +43,32 @@ func drop(m: int) -> void:
 func throw(m: int, data: MonsterData, origin: Vector2, reach: float, area: float) -> Vector2:
 	var drops: bool = data.base_attack_kind == MonsterData.BaseAttack.BONE
 	var target: Vector2 = _squad._trophies.target(m, data, origin, reach) if drops else _squad._fruits.aim(m, data, origin, reach)
-	if not target.is_finite():
-		return target
+	if target.is_finite() and not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, target, data.base_attack_radius * area, 1.0, 1.0, _carry.bind(m, data)):
+		_ball(m, data, origin, target, data.base_attack_radius * area)
+	return target
+
+
+func _ball(m: int, data: MonsterData, from: Vector2, to: Vector2, size: float) -> Ball:
 	var ball: Ball = Ball.new()
 	ball.owner = m
-	ball.bone = drops
+	ball.bone = data.base_attack_kind == MonsterData.BaseAttack.BONE
 	ball.ember = data.base_attack_kind == MonsterData.BaseAttack.EMBER
-	ball.from = origin
-	ball.to = target
-	var tall: float = _squad._sprite_size(m)
-	ball.up = tall * (0.85 if ball.ember else 0.6)
+	ball.from = from
+	ball.to = to
+	ball.up = _squad._sprite_size(m) * (0.85 if ball.ember else 0.6)
 	ball.height = data.base_attack_height
 	ball.total = maxf(data.base_attack_flight, 0.02)
-	ball.size = data.base_attack_radius * area
+	ball.size = size
 	balls.append(ball)
-	return target
+	return ball
+
+
+# Coi frutti: una palla per colpo, e quando cade la prima colpiscono tutte.
+func _carry(from: Vector2, spots: PackedVector2Array, size: float, land: Callable, m: int, data: MonsterData) -> void:
+	for k: int in spots.size():
+		var ball: Ball = _ball(m, data, from, spots[k], size)
+		ball.land = land
+		ball.is_extra = k > 0
 
 
 ## Il mostro m tira una pallina da from fino a to, forte worth volte il suo attacco base.
@@ -81,7 +95,10 @@ func advance(sim_delta: float) -> void:
 		if ball.time < ball.total:
 			continue
 		balls.remove_at(k)
-		if ball.owner < _squad.monsters.size():
+		if ball.land.is_valid():
+			if not ball.is_extra:
+				ball.land.call()
+		elif ball.owner < _squad.monsters.size():
 			var blow: AttackInfo = _squad._base_attack(ball.owner, _squad.monsters[ball.owner])
 			blow.damage *= ball.worth
 			_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, ball.to, ball.to, ball.size, blow)

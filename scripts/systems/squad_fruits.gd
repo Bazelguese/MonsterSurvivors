@@ -62,6 +62,10 @@ var _paces: Array[Pace] = []
 ## Per mostro, i frutti usciti a caso per il prossimo attacco.
 var _drawn: Array[Array] = []
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
+## Le schede di chi salta solo a riserva piena, per quando non lo è.
+var _calm_shots: Dictionary[BaseShotData, BaseShotData] = {}
+## Sta partendo il secondo colpo di uno stesso attacco (l'altro occhio del cavalluccio).
+var _second: bool = false
 
 
 func _init(squad: Squad) -> void:
@@ -251,6 +255,10 @@ func _own_attack(i: int) -> AttackInfo:
 		# Il risucchio. Con un frutto che spinge via li sputa invece.
 		attack.knockback = data.base_attack_pull
 		attack.tugs_to = _squad._world_positions[i]
+	elif data.base_attack_kind == MonsterData.BaseAttack.TWIN:
+		_squad._eyes.raise(i, attack)
+	elif data.base_attack_kind == MonsterData.BaseAttack.SPARK:
+		_squad._crowd.charge(i, attack, recipe(i).in_flight() or recipe(i).beam)
 	return attack
 
 
@@ -311,12 +319,14 @@ func touched(attack: AttackInfo, count: int) -> void:
 
 ## L'attacco che colpisce sul posto: falso = niente frutti, lo fa la Squadra come sempre. a = da dove
 ## parte, b = fin dove arriva (il nemico, per chi colpisce lì). boost e wider: quanto è più forte e
-## più largo solo il colpo vero (la carica della talpa).
-func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0) -> bool:
+## più largo solo il colpo vero (la carica della talpa). carry: chi porta il colpo fin lì (il fango che
+## vola in alto), se non si stacca già per un frutto: riceve da dove parte, dove cadono i colpi, quanto
+## sono larghi e cosa fare quando arrivano.
+func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0, carry: Callable = Callable()) -> bool:
 	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
-	if _wear_face(i, made, a, boost, wider):
+	if not _second and _wear_face(i, made, a, boost, wider):
 		return true
 	# La Squadra ha contato il calore senza la carica e i bocconi di questo attacco.
 	size *= heat(i, made) / heat(i)
@@ -326,8 +336,11 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 	var volley: FruitShots.Volley = _volley(i, made, attack, a, target)
 	volley.boost = boost
 	volley.wider = wider
-	_squad.fruit_attack_fired.emit(attack)
-	_guests.call_mates(i, made, a, _between(i, _squad.monsters[i], made) * 0.8)
+	if made.sky and _squad.monsters[i].base_attack_kind == MonsterData.BaseAttack.TWIN:
+		volley.drop_at = b  # due occhi, due posti
+	if not _second:
+		_squad.fruit_attack_fired.emit(attack)
+		_guests.call_mates(i, made, a, _between(i, _squad.monsters[i], made) * 0.8)
 	if made.in_flight():
 		_launch(i, volley)
 		return true
@@ -335,10 +348,40 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 	attack.damage *= boost
 	if made.ghosts > 0:
 		var ghost: FruitShots.Volley = _guests.ghostly(volley)
-		_guests.echo(i, made, func(_n: int) -> void: _strike_spot(i, ghost, shape, a, b, size, 1.0, true))
-	_strike_spot(i, volley, shape, a, b, size, wider, false)
-	attack.trace.volley = null  # l'attacco e il suo colpo si terrebbero a vicenda, in memoria
+		_guests.echo(i, made, func(_n: int) -> void: _deliver(i, ghost, shape, a, b, size, 1.0, true, carry))
+	_deliver(i, volley, shape, a, b, size, wider, false, carry)
 	return true
+
+
+## Il secondo colpo dello stesso attacco: con la carica e i bocconi del primo, e non conta da solo.
+func fire_second(i: int, a: Vector2, b: Vector2, size: float) -> void:
+	var left: int = _squad._hits_left[i]
+	_squad._hits_left[i] = maxi(left, 1)
+	_second = true
+	fire_area(i, TechniqueData.Shape.CIRCLE, a, b, size)
+	_second = false
+	_squad._hits_left[i] = left
+
+
+## Il mostro i adesso colpisce con la forma dell'attacco di un compagno, e solo con quella.
+func is_masked(i: int) -> bool:
+	var made: FruitRecipe = recipe(i)
+	return made != null and made.mimics and not made.own_too and _guests.face_of(i) >= 0
+
+
+# I colpi sul posto: subito, o quando arrivano se qualcuno li porta fin lì.
+func _deliver(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, wider: float, ghost: bool, carry: Callable) -> void:
+	var land: Callable = func() -> void:
+		_strike_spot(i, volley, shape, a, b, size, wider, ghost)
+		if volley.attack.trace != null:
+			volley.attack.trace.volley = null  # l'attacco e il suo colpo si terrebbero a vicenda, in memoria
+	if not carry.is_valid():
+		land.call()
+		return
+	var spots: PackedVector2Array = PackedVector2Array()
+	for copy: FruitRecipe.Copy in volley.copies:
+		spots.append(a + (b - a).rotated(copy.turn) + FruitShots.sideways(volley, copy))
+	carry.call(a, spots, size * maxf(volley.recipe.size, volley.shot.least_size), land)
 
 
 ## Un attacco in più, che risponde a qualcosa (Braccio destro): coi frutti com'è, ma non conta per
@@ -592,6 +635,9 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	else:
 		attack.counts_struck = false
 		attack.omen = null
+		attack.raises = null
+		attack.can_react = false
+		attack.chain_reacts = false
 	# Chi risucchia lo fa piano, a ogni scatto: in tutto quanto un boccone.
 	if attack.tugs_to.is_finite():
 		attack.knockback *= minf(_squad.fruit_config.beam_tick / every, 1.0)
@@ -647,7 +693,7 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	made.dress(attack, _squad.stats_config.time_factor(attack.affinity) if _squad._is_wide() else 1.0)
 	var volley: FruitShots.Volley = FruitShots.Volley.new()
 	volley.recipe = made
-	volley.shot = made.shot
+	volley.shot = _shot_now(i, made.shot)
 	volley.attack = attack
 	volley.from = from
 	volley.heading = (to - from).angle() if to.is_finite() else 0.0
@@ -660,6 +706,18 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.heat = heat(i, made)
 	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA) * volley.heat
 	return volley
+
+
+# La scheda con cui parte adesso: chi salta solo a riserva piena, se no colpisce e basta.
+func _shot_now(i: int, shot: BaseShotData) -> BaseShotData:
+	if not shot.jumps_full or (shot == _squad.monsters[i].base_shot and _squad._gauges.is_full(i)):
+		return shot
+	if not _calm_shots.has(shot):
+		var calm: BaseShotData = shot.duplicate()
+		calm.jumps = 0
+		calm.beam_chains = false
+		_calm_shots[shot] = calm
+	return _calm_shots[shot]
 
 
 func _wave(i: int, order: float, shape: TechniqueData.Shape, start: Vector2, far: Vector2, size: float, attack: AttackInfo) -> Late:

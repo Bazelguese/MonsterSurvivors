@@ -1057,6 +1057,7 @@ func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(
 	_sounded = 0
 	_squad._hits_left[monster] = 0
 	_squad._attack_timer[monster] = 0.0
+	_squad._lobs.clear()
 	_squad._charges.reset(monster)
 	_squad._fruits._held.clear()
 	_squad._ardor[FERRET] = 0.0
@@ -1085,6 +1086,7 @@ func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
 	var seen: Vector2 = _squad._charges.shown(monster, place, delta)
 	_squad._world_positions[monster] = seen
 	_squad._update_base_attack(monster, _squad.monsters[monster], seen, delta)
+	_squad._lobs.advance(delta)
 	return seen
 
 

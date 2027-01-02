@@ -120,8 +120,14 @@ func launched(m: int, move: TechniqueData, origin: Vector2, a: Vector2) -> void:
 ## Due schizzi: uno al nemico più vicino a lui, uno a quello che guarda l'altro occhio. Risponde dove
 ## va il primo (INF = non c'era nessuno).
 func squirt(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
-	var first: Vector2 = _squad.horde.nearest_enemy_position(origin, reach)
+	var fruity: FruitRecipe = _squad._fruits.recipe(m)
+	reach = _squad._fruits.sight(m, reach)
+	var first: Vector2 = _squad.horde.nearest_enemy_position(origin, reach) if fruity == null else _squad._fruits.aim(m, data, origin, data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH))
 	if not first.is_finite():
+		return first
+	if fruity != null and _squad._fruits.is_masked(m):
+		# Con la forma dell'attacco di un compagno è un colpo solo.
+		_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, first, data.base_attack_radius)
 		return first
 	var second: Vector2 = _guard(m, origin, reach)
 	if not second.is_finite():
@@ -129,21 +135,38 @@ func squirt(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2
 	if second.is_finite() and second.distance_to(first) <= SAME:
 		# Lo guardano tutti e due: il primo se ne cerca un altro.
 		var other: Vector2 = _squad.horde.nearest_enemy_position(origin, reach, first.distance_to(origin) + SAME)
+		if fruity != null and fruity.sky:
+			# Dal cielo il primo va sul gruppo più fitto, che può non essere il più vicino.
+			var near: Vector2 = _squad.horde.nearest_enemy_position(origin, reach)
+			other = near if near.distance_to(first) > SAME else other
 		first = other if other.is_finite() else first
 	elif not second.is_finite() or second.distance_to(origin) > reach:
 		second = _squad.horde.nearest_enemy_position(origin, reach, first.distance_to(origin) + SAME)
 		second = second if second.is_finite() else first
+	if fruity != null:
+		_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, first, data.base_attack_radius)
+		_squad._fruits.fire_second(m, origin, second, data.base_attack_radius)
+		if first.distance_to(second) > SAME:
+			_squad.deed_done.emit(&"TWIN_HITS", 1, m)
+		return first
 	for spot: Vector2 in [first, second] as Array[Vector2]:
 		var attack: AttackInfo = _squad._base_attack(m, data)
 		attack.single_target = true
-		if _squad._inborn.with(m, Effect.RAISE_STAKES) != null:
-			attack.raises = AttackInfo.new(0.0, data.primary_type, false)
-			attack.raises.source = m
-			attack.raises.lend_state(data.primary_type, attack.affinity)
+		raise(m, attack)
 		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, spot, spot, data.base_attack_radius, attack)
 	if first.distance_to(second) > SAME:
 		_squad.deed_done.emit(&"TWIN_HITS", 1, m)
 	return first
+
+
+## Rincaro: il colpo alza gli stati di chi ne ha già.
+func raise(m: int, attack: AttackInfo) -> void:
+	if _squad._inborn.with(m, Effect.RAISE_STAKES) == null:
+		return
+	var element: TypeData = _squad.monsters[m].primary_type
+	attack.raises = AttackInfo.new(0.0, element, false)
+	attack.raises.source = m
+	attack.raises.lend_state(element, attack.affinity)
 
 
 # Un occhio di guardia: l'élite più vicino che sta per colpire e non è ancora stato disturbato prende
