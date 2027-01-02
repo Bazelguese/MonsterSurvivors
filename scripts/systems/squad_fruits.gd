@@ -363,7 +363,15 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
-	if not _second and _wear_face(i, made, a, boost, wider):
+	if not _second and made.mimics and carry.is_valid() and _squad.monsters[i].base_attack_kind == MonsterData.BaseAttack.CROSSING:
+		# Chi attraversa parte dal bordo: la forma di un altro la lancia passando in mezzo. Se neanche da
+		# lì arriva a qualcuno, è il suo attacco.
+		carry.call(a, PackedVector2Array(), 0.0, func() -> void:
+			if not _wear_face(i, made, _squad._world_positions[i], boost, wider) and not made.own_too:
+				fire_area(i, shape, a, b, size, boost, wider))
+		if not made.own_too:
+			return true
+	elif not _second and _wear_face(i, made, a, boost, wider):
 		return true
 	# La Squadra ha contato il calore senza la carica e i bocconi di questo attacco.
 	size *= heat(i, made) / heat(i)
