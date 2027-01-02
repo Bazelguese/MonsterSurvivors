@@ -1207,13 +1207,14 @@ func look(shot: DuelShot, seconds: float, star: int = EVERYONE, partner: int = E
 	_emit_anchors()
 
 
-## Un movimento solo che passa da queste inquadrature (DuelCamera.travel).
-func travel(shots: Array[DuelShot], times: PackedFloat32Array, star: int = EVERYONE, partner: int = EVERYONE) -> void:
+## Un movimento solo che passa da queste inquadrature (DuelCamera.travel). as_is = sono già pensate per l'altezza del boss.
+func travel(shots: Array[DuelShot], times: PackedFloat32Array, star: int = EVERYONE, partner: int = EVERYONE, as_is: bool = false) -> void:
 	_view_of = []
-	var with_room: Array[DuelShot] = []
-	for shot: DuelShot in shots:
-		with_room.append(roomy(shot))
-	shots = with_room
+	if not as_is:
+		var with_room: Array[DuelShot] = []
+		for shot: DuelShot in shots:
+			with_room.append(roomy(shot))
+		shots = with_room
 	var aside: Array[int] = []
 	for shot: DuelShot in shots:
 		for who: int in _in_the_way(shot, star, partner):
@@ -1388,11 +1389,12 @@ func with_face(shot: DuelShot, bands: bool = false) -> DuelShot:
 		return shot
 	var out: DuelShot = shot
 	var top: float = _numbers.flow.face_top + (_numbers.flow.face_bands if bands else 0.0)
-	for lower: int in ceili(_numbers.flow.face_tilt) + 1:
+	var most: float = _numbers.flow.face_tilt + _boss.body().face_tilt_more
+	for lower: int in ceili(most) + 1:
 		if lower > 0:
 			out = shot.duplicate() as DuelShot
 			out.source = shot.origin()
-			out.tilt -= minf(lower, _numbers.flow.face_tilt)
+			out.tilt -= minf(lower, most)
 		if eyes_seen(out, boss_place(), 0.0).position.y >= top:
 			break
 	return out
@@ -1749,7 +1751,7 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 			_boss.charge(true)
 		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
 			_planted = event == DuelBossRule.Event.STUCK
-			_boss.plant(_planted)
+			_settle_boss(_boss.plant(_planted))
 			if _planted:
 				kick_ground(_boss.home)
 		DuelBossRule.Event.FAILED:
@@ -1761,6 +1763,19 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 				_boss.bear(element)
 				_boss.ask()
 			_sparks.flash(DuelSparks.Kind.RING, _boss.sign_point(), color, _boss.side * 0.9, 0.45)
+
+
+# Il boss ci mette tanto a mettersi come vuole la sua regola: lo si guarda, e il duello aspetta.
+func _settle_boss(seconds: float) -> void:
+	occupy(seconds)
+	var road: Array[DuelShot] = _boss.body().pin_road
+	if seconds <= 0.0 or road.is_empty() or _numbers.flow == null:
+		return
+	var times: PackedFloat32Array = PackedFloat32Array()
+	var arrives: float = _numbers.flow.seconds_for(_camera.place(), road[0])
+	for k: int in road.size():
+		times.append(maxf(seconds * (k + 1) / road.size(), arrives + k * 0.5))
+	travel(road, times, EVERYONE, EVERYONE, _boss.body().roads_as_they_are)
 
 
 ## Da collegare al segnale gaze_told del duello: prima che si spenga la luna guarda ognuno di loro, e su
@@ -1948,7 +1963,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
 	if _leash.is_on():
 		_leash.pulls(impacts, _yank_share())
-	elif attack != null and attack.gesture != BossAttackData.Gesture.GRAB and not _captive.is_on():
+	elif attack != null and not _boss.will_seize(attack, _sweeping or takes_everyone()) and not _captive.is_on():
 		var passes: Vector2i = _sweep_ends()
 		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos(), _boss.will_call(attack, _sweeping or takes_everyone()))
 		_emit_anchors()
@@ -2039,6 +2054,20 @@ func _drawn_whos() -> PackedInt32Array:
 ## Dov'è la mano che colpisce.
 func hand_point() -> Vector3:
 	return _boss.throws_from(0) if _boss.hits_by_hand() else hit_point()
+
+
+## Un'inquadratura contata dal posto di who, col boss davanti (look_at: di lato, in alto, verso il boss; turn: 0 = di
+## fianco, -90 = da dietro who).
+func framed(shot: DuelShot, who: int) -> DuelShot:
+	var at: Vector3 = own_place(who)
+	var way: Vector3 = (boss_place() - at) * Vector3(1.0, 0.0, 1.0)
+	way = way.normalized()
+	var across: Vector3 = way.cross(Vector3.UP)
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot
+	out.look_at = at + across * shot.look_at.x + Vector3.UP * shot.look_at.y + way * shot.look_at.z
+	out.turn = shot.turn + rad_to_deg(atan2(across.x, across.z))
+	return out
 
 
 ## Un'altra inquadratura anche se la camera è ferma per i colpi in arrivo, e poi di nuovo ferma: solo
@@ -2298,6 +2327,7 @@ func blow_on(aimed: int) -> DuelShot:
 		var room: Vector2 = Vector2(_boss.body().blow_room, _boss.body().blow_up)
 		if _boss.model().worn_body() > 0 and _boss.body().blow_torn != Vector2.ZERO:
 			room = _boss.body().blow_torn
+			shot.fov += _boss.body().blow_torn_lens
 		elif _is_special(_coming) and _boss.body().blow_special != Vector2.ZERO:
 			room = _boss.body().blow_special
 		shot.distance *= room.x
@@ -2996,7 +3026,11 @@ func _emit_anchors() -> void:
 		return
 	var up: Vector3 = _camera.aim().view().y
 	# Dopo un colpo buono, per chi ha il volto più in basso nello schermo.
-	var aside: float = _boss.body().words_aside if _numbers != _plain and _camera.aim().origin() == _numbers.impact_shot.origin() else 0.0
+	var aside: float = 0.0
+	if _boss.model().worn_body() > 0:
+		aside = _boss.body().words_aside_torn if _camera.aim().origin() in [_numbers.impact_shot.origin(), _numbers.strike_shot.origin()] else 0.0
+	elif _numbers != _plain and _camera.aim().origin() == _numbers.impact_shot.origin():
+		aside = _boss.body().words_aside
 	anchors_changed.emit(_camera.project_at_arrival(_alarm.place() + up * _boss.side) - Vector2(aside, 0.0), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
 	_emit_target_anchor()
 

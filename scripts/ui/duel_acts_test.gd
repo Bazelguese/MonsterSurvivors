@@ -1268,7 +1268,10 @@ func _check_popups() -> void:
 		_stage.look(shot, 0.0)
 		await _pause(1.2)
 		eyes = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
-		_check("CONTRATTACCO! non arriva al muso", _popup_ends_before(hud, func() -> void: hud.on_counter_resolved(0, null, 97, 0), eyes.x - view.x * 0.05), "%.0f, occhi %.0f" % [hud.popup_rects()[-1].end.x, eyes.x])
+		var before_eyes: bool = _popup_ends_before(hud, func() -> void: hud.on_counter_resolved(0, null, 97, 0), eyes.x - view.x * 0.05)
+		# Chi ha la testa molto più in alto del solito: la scritta può passarle sotto, mai sopra.
+		var seen: Array = Array((boss as DuelBoss).model().eyes()).map(func(eye: Vector3) -> Vector2: return _camera.unproject_position(eye))
+		_check("CONTRATTACCO! non arriva al muso", before_eyes or seen.all(func(eye: Vector2) -> bool: return eye.y < hud.popup_rects()[-1].position.y - view.y * 0.05), "%.0f, occhi %.0f (%s, scritta %s)" % [hud.popup_rects()[-1].end.x, eyes.x, seen, hud.popup_rects()[-1]])
 	# Parata, contrattacco e boss a terra insieme: tre scritte, tutte leggibili.
 	for who: int in [0, 1, 2]:
 		await _pause(1.2)

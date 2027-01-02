@@ -58,8 +58,8 @@ func notes() -> PackedStringArray:
 			return ["Carica %d su %d" % [charge, data.count], "piena, colpisce tutti", "a terra si scarica"]
 		Kind.STUCK:
 			if stuck_round >= duel._round and stuck_round > 0:
-				return ["PIANTATO: %s" % _fewer()]
-			return ["dopo lo speciale resta piantato", "il giro dopo, %s" % _fewer()]
+				return ["%s: %s" % [data.staying, _fewer()]]
+			return ["dopo lo speciale %s" % data.stays, "il giro dopo, %s" % _fewer()]
 		Kind.RIDDLE:
 			if riddle != null:
 				return ["ENIGMA: %s" % riddle.display_name, "come prima mossa:", "Squilibrio +%d" % data.count]
@@ -231,7 +231,7 @@ func attack_over(special: bool) -> void:
 		emit()
 	elif special and _is(Kind.STUCK) and not duel._down:
 		stuck_round = duel._round + 1
-		_tell(Event.STUCK, "RESTA PIANTATO!")
+		_tell(Event.STUCK, data.notice)
 
 
 func boss_turn_over() -> void:

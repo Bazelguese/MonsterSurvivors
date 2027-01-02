@@ -81,6 +81,8 @@ const BOTH: String = "B"
 const READY: String = "ready_"
 ## La presa: afferra, si porta al volto chi ha preso, lo guarda, lo schianta (L o R).
 const GRAB: String = "grab"
+## Gli si chiude addosso, per chi lo sa fare.
+const ENGULF: String = "engulf"
 ## Gli ossi che dicono dove sono gli occhi, e le due metà del volto.
 const EYE_BONES: PackedStringArray = ["eyeL", "eyeR"]
 const FACE_BONES: PackedStringArray = ["maskL", "maskR"]
@@ -401,6 +403,26 @@ func fit_grip(width: float) -> float:
 	return tight
 
 
+## Vero se sa chiudersi addosso a qualcuno con tutto il corpo.
+func engulfs() -> bool:
+	return false
+
+
+## Chi sta per afferrare: quanto è alto il punto da cui lo tiene, e quanto è grande (unità).
+func fit_prey(_up: float, _side: float) -> void:
+	pass
+
+
+## Quanto si stringe chi tiene (larghezza, altezza), se lo decide lui; zero = come dicono i dati del corpo.
+func grip_shape() -> Vector2:
+	return Vector2.ZERO
+
+
+## Fra quanti secondi, da adesso, il movimento in corso sarà a quel suo secondo.
+func seconds_until(moment: float) -> float:
+	return maxf(minf(moment, _loaded_at) - _at, 0.0) / maxf(_rate, 0.01) + maxf(moment - maxf(_loaded_at, _at), 0.0) if _rate != 1.0 else maxf(moment - _at, 0.0)
+
+
 ## Dove tiene chi ha in mano (nel mondo) e quanto lo ha girato: dritto davanti a chi guarda, o steso
 ## sotto il palmo.
 func grip() -> Transform3D:
@@ -492,6 +514,11 @@ func pin(on: bool) -> void:
 
 func is_pinned() -> bool:
 	return _pinned
+
+
+## Quanto gli ci vuole, da adesso, per mettersi come vuole la sua regola: la scena lo aspetta.
+func pin_seconds() -> float:
+	return 0.0
 
 
 ## Una mossa gli ha preso la mano rimasta a terra: chi sa farlo se ne accorge.
@@ -703,6 +730,11 @@ func resting() -> StringName:
 
 func current_movement() -> StringName:
 	return _player.current_animation if _player.is_playing() else _player.assigned_animation
+
+
+## Il movimento vero, per chi sotto lo stesso nome ne ha di diversi.
+func real_movement() -> StringName:
+	return current_movement()
 
 
 ## A che secondo è del movimento.

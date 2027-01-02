@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SeekerFighterConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/seeker_fighter_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/steps_config.gd" id="2"]
+
+[sub_resource type="Resource" id="steps"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+moves = Dictionary[String, StringName]({
+"cast": &"spew",
+"engulf": &"clasp",
+"grab": &"swallow",
+"pound": &"grope",
+"slam": &"grope",
+"snap": &"grope",
+"sweep": &"rummage"
+})
+loaded_at = Dictionary[StringName, float]({
+&"clasp": 0.4,
+&"grope": 1.8,
+&"out_clasp": 1.2,
+&"out_grope": 0.72,
+&"out_rummage": 0.72,
+&"out_spew": 1.1,
+&"out_swallow": 0.35,
+&"rummage": 0.45,
+&"spew": 0.9,
+&"swallow": 0.1
+})
+steps = SubResource("steps")

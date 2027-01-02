@@ -38,7 +38,14 @@ func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last:
 	elif all:
 		# Chi passa con la mano da una parte all'altra; se il colpo arriva da lontano su tutti gira soltanto.
 		var ends: float = impacts[-1] + flow.sweep_seconds.y
-		if first != last:
+		if stage.boss_figure().hits_by_hand() and stage.boss_figure().model().worn_body() > 0 and not stage.boss_figure().body().sweep_torn.is_empty():
+			# Da dietro la squadra, bassa: quello che spazza le passa davanti.
+			var body: BossBodyData = stage.boss_figure().body()
+			for k: int in body.sweep_torn.size():
+				shots.append(stage.framed(body.sweep_torn[k], DuelStage.TAMER))
+				times.append(impacts[-1] + body.sweep_torn_times[k])
+			unhurried(shots, times)
+		elif first != last:
 			shots.append(_leaning([first], flow.sweep_lean, flow.sweep_near))
 			times.append(maxf(impacts[-1] - flow.sweep_seconds.x, 0.2))
 			shots.append(_leaning([last], flow.sweep_lean, flow.sweep_near))
@@ -75,6 +82,18 @@ func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last:
 		shots.append(_around(stage.camera().aim(), PackedInt32Array([aimed])))
 		times.append(ends)
 	stage.camera().travel(shots, times, 0.0, not drawn.is_empty())
+
+
+## Un viaggio scritto a tempo, che parte da dove la camera è adesso: se alla prima inquadratura non fa in tempo ad
+## arrivare senza correre la salta, e dove serve arriva più tardi.
+func unhurried(shots: Array[DuelShot], times: PackedFloat32Array) -> void:
+	var flow: DuelFlow = stage.numbers().flow
+	var place: DuelShot = stage.camera().place()
+	while shots.size() > 1 and flow.seconds_for(place, shots[0]) > times[0] and flow.seconds_for(place, shots[1]) <= times[1]:
+		shots.remove_at(0)
+		times.remove_at(0)
+	for k: int in shots.size():
+		times[k] = maxf(times[k], flow.seconds_for(place, shots[k]) if k == 0 else times[k - 1] + 0.3)
 
 
 ## Il boss si carica per l'attacco speciale: la camera gli si avvicina piano, girandogli attorno.

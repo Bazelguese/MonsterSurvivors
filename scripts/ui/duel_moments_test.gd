@@ -739,8 +739,9 @@ func _play_whole(count: int, hurried: bool) -> void:
 	_check("%s: nessuna scena bloccata" % title, stuck == 0, "%d fotogrammi oltre il massimo" % stuck)
 	_check("%s: nessuna attesa oltre 4 secondi e mezzo" % title, longest <= 4.5, "%.2f" % longest)
 	# Il corpo che cambia, e quello che c'è attorno: la mossa che lo ha portato lì, la caduta a terra insieme.
-	var most: float = maxf(4.5, split_long + 4.0)
-	_check("%s: la scena di metà vita non dura oltre il corpo che cambia più 4 secondi" % title, change <= most, "%.2f su %.2f" % [change, most])
+	# Chi si rialza piano ci mette quel che ci mette.
+	var most: float = maxf(4.5, split_long + maxf(4.0, _stage.get("_boss").model().length_of(BossModel.RISE) + 2.5))
+	_check("%s: la scena di metà vita non dura oltre il corpo che cambia e si rialza" % title, change <= most, "%.2f su %.2f" % [change, most])
 	await _pause(1.0)
 	_check("%s: alla fine tutti al loro posto" % title, _settled(), _who_is_out())
 

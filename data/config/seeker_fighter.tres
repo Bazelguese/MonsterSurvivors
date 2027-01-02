@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BossModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_model_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = 1.8
+blend_seconds = 0.22
+blends = Dictionary[StringName, float]({
+&"downed": 0.1,
+&"fall": 0.1,
+&"hit": 0.06,
+&"idle": 0.35
+})
+strike_at = Dictionary[StringName, float]({
+&"die": 7.1,
+&"split": 5.75
+})
+load_rate_most = 2.2
+strike_tail = 0.3
+bounce = Vector2(0.35, 0.18)
+bounce_seconds = 0.4
+poise_seconds = 0.4
+twitch_every = Vector2(9999, 9999)
+die_from_down = 1.15
+die_blend_seconds = 0.5

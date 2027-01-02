@@ -1,0 +1,483 @@
+[gd_resource type="Resource" script_class="BossBodyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_body_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/duel_seeker_body.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://art/seeker/seeker_portrait.png" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_reaction.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/resources/duel_shot.gd" id="shot"]
+[ext_resource type="Script" path="res://scripts/resources/duel_grab_view.gd" id="view"]
+
+[sub_resource type="Resource" id="crushed"]
+script = ExtResource("4")
+crush = Vector2(1.45, 0.3)
+shake = 0.0
+hit_seconds = 0.04
+back_seconds = 0.4
+
+[sub_resource type="Resource" id="swept"]
+script = ExtResource("4")
+step = 1.7
+bend = 14.0
+crush = Vector2(1.12, 0.86)
+shake = 0.1
+hit_seconds = 0.09
+back_seconds = 0.6
+
+[sub_resource type="Resource" id="seized"]
+script = ExtResource("4")
+step = 0.55
+bend = -12.0
+crush = Vector2(0.72, 1.12)
+shake = 0.35
+hit_seconds = 0.06
+back_seconds = 0.45
+
+[sub_resource type="Resource" id="slammed"]
+script = ExtResource("4")
+crush = Vector2(1.18, 1.1)
+shake = 0.0
+hit_seconds = 0.04
+back_seconds = 0.3
+
+[sub_resource type="Resource" id="blasted"]
+script = ExtResource("4")
+step = 1.35
+bend = 20.0
+crush = Vector2(1.14, 0.8)
+shake = 0.3
+hit_seconds = 0.07
+back_seconds = 0.5
+
+[sub_resource type="Resource" id="bitten"]
+script = ExtResource("4")
+step = 0.25
+crush = Vector2(1.16, 0.72)
+shake = 0.3
+hit_seconds = 0.05
+back_seconds = 0.5
+
+[sub_resource type="Resource" id="eyes"]
+script = ExtResource("shot")
+distance = 4.8
+tilt = -12
+turn = -72
+fov = 40
+roll = -2
+
+[sub_resource type="Resource" id="rage_0"]
+script = ExtResource("shot")
+look_at = Vector3(5.3, 3.3, -2.2)
+distance = 9.6
+tilt = -2
+turn = -42
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="rage_1"]
+script = ExtResource("shot")
+look_at = Vector3(4.7, 2.9, -1.9)
+distance = 5.6
+tilt = -3
+turn = -52
+fov = 44
+roll = 0
+
+[sub_resource type="Resource" id="rage_2"]
+script = ExtResource("shot")
+look_at = Vector3(4.6, 5.0, -1.9)
+distance = 8.2
+tilt = -9
+turn = -50
+fov = 48
+roll = 0
+
+[sub_resource type="Resource" id="rage_3"]
+script = ExtResource("shot")
+look_at = Vector3(3.9, 5.9, -1.7)
+distance = 5.6
+tilt = -5
+turn = -58
+fov = 44
+roll = 0
+
+[sub_resource type="Resource" id="rage_4"]
+script = ExtResource("shot")
+look_at = Vector3(5.0, 4.5, -2.0)
+distance = 10.6
+tilt = -5
+turn = -47
+fov = 52
+roll = 3
+
+[sub_resource type="Resource" id="end_0"]
+script = ExtResource("shot")
+look_at = Vector3(4.6, 4.2, -1.9)
+distance = 9.0
+tilt = 0
+turn = -46
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="end_1"]
+script = ExtResource("shot")
+look_at = Vector3(3.9, 4.9, -1.7)
+distance = 5.4
+tilt = 1
+turn = -54
+fov = 42
+roll = 0
+
+[sub_resource type="Resource" id="end_2"]
+script = ExtResource("shot")
+look_at = Vector3(3.9, 5.5, -1.7)
+distance = 5.7
+tilt = 1
+turn = -58
+fov = 43
+roll = 0
+
+[sub_resource type="Resource" id="end_3"]
+script = ExtResource("shot")
+look_at = Vector3(4.8, 4.3, -2.0)
+distance = 8.4
+tilt = 1
+turn = -48
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="end_4"]
+script = ExtResource("shot")
+look_at = Vector3(4.4, 4.9, -1.9)
+distance = 6.4
+tilt = 2
+turn = -44
+fov = 42
+roll = 0
+
+[sub_resource type="Resource" id="grab_swallow_0"]
+script = ExtResource("shot")
+look_at = Vector3(0, 1, 1.3)
+distance = 6.2
+tilt = -4
+turn = -20
+fov = 42
+roll = 0
+
+[sub_resource type="Resource" id="grab_swallow_1"]
+script = ExtResource("shot")
+look_at = Vector3(0.3, 3, 2.6)
+distance = 7.4
+tilt = -7
+turn = -38
+fov = 42
+roll = 2
+
+[sub_resource type="Resource" id="grab_swallow_2"]
+script = ExtResource("shot")
+look_at = Vector3(0.1, 3.7, 4)
+distance = 5.4
+tilt = -4
+turn = -78
+fov = 40
+roll = 0
+
+[sub_resource type="Resource" id="grab_swallow_3"]
+script = ExtResource("shot")
+look_at = Vector3(-0.1, 3.5, 4.3)
+distance = 3.9
+tilt = -3
+turn = -102
+fov = 38
+roll = -3
+
+[sub_resource type="Resource" id="grab_swallow_4"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.4, 2.4)
+distance = 9
+tilt = -5
+turn = -34
+fov = 44
+roll = 0
+
+[sub_resource type="Resource" id="grab_swallow_5"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.2, 2.2)
+distance = 8.6
+tilt = -5
+turn = -30
+fov = 44
+roll = 0
+
+[sub_resource type="Resource" id="grab_swallow"]
+script = ExtResource("view")
+movement = &"swallow"
+shots = Array[ExtResource("shot")]([SubResource("grab_swallow_0"), SubResource("grab_swallow_1"), SubResource("grab_swallow_2"), SubResource("grab_swallow_3"), SubResource("grab_swallow_4"), SubResource("grab_swallow_5")])
+moments = PackedFloat32Array(0.9, 1.6, 2.25, 3.45, 4.15, 4.8)
+
+[sub_resource type="Resource" id="grab_out_swallow_0"]
+script = ExtResource("shot")
+look_at = Vector3(0, 1.5, 1.3)
+distance = 6
+tilt = -4
+turn = -20
+fov = 42
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_swallow_1"]
+script = ExtResource("shot")
+look_at = Vector3(0.3, 3.4, 2.6)
+distance = 7.4
+tilt = -7
+turn = -38
+fov = 44
+roll = 2
+
+[sub_resource type="Resource" id="grab_out_swallow_2"]
+script = ExtResource("shot")
+look_at = Vector3(0.1, 3.7, 4)
+distance = 5
+tilt = -4
+turn = -56
+fov = 40
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_swallow_3"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3.9, 4.2)
+distance = 4
+tilt = -4
+turn = -64
+fov = 40
+roll = -3
+
+[sub_resource type="Resource" id="grab_out_swallow_4"]
+script = ExtResource("shot")
+look_at = Vector3(0, 6.2, 4.2)
+distance = 8.4
+tilt = -9
+turn = -50
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_swallow_5"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3.8, 2.6)
+distance = 11
+tilt = -7
+turn = -34
+fov = 48
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_swallow_6"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3.6, 2.4)
+distance = 10.6
+tilt = -6
+turn = -30
+fov = 48
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_swallow"]
+script = ExtResource("view")
+movement = &"out_swallow"
+shots = Array[ExtResource("shot")]([SubResource("grab_out_swallow_0"), SubResource("grab_out_swallow_1"), SubResource("grab_out_swallow_2"), SubResource("grab_out_swallow_3"), SubResource("grab_out_swallow_4"), SubResource("grab_out_swallow_5"), SubResource("grab_out_swallow_6")])
+moments = PackedFloat32Array(1, 1.9, 2.65, 3.45, 4.15, 5.2, 5.9)
+
+[sub_resource type="Resource" id="grab_clasp_0"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3, 3)
+distance = 8.6
+tilt = -8
+turn = -40
+fov = 44
+roll = 0
+
+[sub_resource type="Resource" id="grab_clasp_1"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.4, 1.4)
+distance = 6.6
+tilt = -10
+turn = -22
+fov = 46
+roll = 3
+
+[sub_resource type="Resource" id="grab_clasp_2"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3.2, 3.4)
+distance = 6.2
+tilt = -5
+turn = -70
+fov = 42
+roll = 0
+
+[sub_resource type="Resource" id="grab_clasp_3"]
+script = ExtResource("shot")
+look_at = Vector3(-0.1, 3.6, 4.2)
+distance = 3.9
+tilt = -3
+turn = -94
+fov = 38
+roll = -3
+
+[sub_resource type="Resource" id="grab_clasp_4"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.4, 2.5)
+distance = 7.6
+tilt = -5
+turn = -54
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="grab_clasp_5"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.2, 2.2)
+distance = 8
+tilt = -5
+turn = -46
+fov = 44
+roll = 0
+
+[sub_resource type="Resource" id="grab_clasp"]
+script = ExtResource("view")
+movement = &"clasp"
+shots = Array[ExtResource("shot")]([SubResource("grab_clasp_0"), SubResource("grab_clasp_1"), SubResource("grab_clasp_2"), SubResource("grab_clasp_3"), SubResource("grab_clasp_4"), SubResource("grab_clasp_5")])
+moments = PackedFloat32Array(0.9, 1.75, 2.7, 3.4, 4.2, 4.8)
+
+[sub_resource type="Resource" id="grab_out_clasp_0"]
+script = ExtResource("shot")
+look_at = Vector3(0, 4.3, 2.6)
+distance = 11.4
+tilt = -9
+turn = -30
+fov = 48
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_clasp_1"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3.1, 1.3)
+distance = 7.6
+tilt = -10
+turn = -20
+fov = 46
+roll = 3
+
+[sub_resource type="Resource" id="grab_out_clasp_2"]
+script = ExtResource("shot")
+look_at = Vector3(0, 5.6, 3.6)
+distance = 8.6
+tilt = -9
+turn = -42
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_clasp_3"]
+script = ExtResource("shot")
+look_at = Vector3(0, 4.2, 4)
+distance = 5.2
+tilt = -4
+turn = -58
+fov = 40
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_clasp_4"]
+script = ExtResource("shot")
+look_at = Vector3(0, 3.7, 4.2)
+distance = 3.9
+tilt = -2
+turn = -64
+fov = 38
+roll = -3
+
+[sub_resource type="Resource" id="grab_out_clasp_5"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.6, 2.7)
+distance = 7.6
+tilt = -5
+turn = -46
+fov = 48
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_clasp_6"]
+script = ExtResource("shot")
+look_at = Vector3(0, 2.8, 2.4)
+distance = 8.6
+tilt = -5
+turn = -40
+fov = 46
+roll = 0
+
+[sub_resource type="Resource" id="grab_out_clasp"]
+script = ExtResource("view")
+movement = &"out_clasp"
+shots = Array[ExtResource("shot")]([SubResource("grab_out_clasp_0"), SubResource("grab_out_clasp_1"), SubResource("grab_out_clasp_2"), SubResource("grab_out_clasp_3"), SubResource("grab_out_clasp_4"), SubResource("grab_out_clasp_5"), SubResource("grab_out_clasp_6")])
+moments = PackedFloat32Array(1.5, 2.05, 2.9, 3.65, 4.15, 4.85, 5.4)
+
+[sub_resource type="Resource" id="sweep_0"]
+script = ExtResource("shot")
+look_at = Vector3(-1.9, 2.8, 4.2)
+distance = 9
+tilt = -8
+turn = -90
+fov = 58
+roll = -2
+
+[sub_resource type="Resource" id="sweep_1"]
+script = ExtResource("shot")
+look_at = Vector3(-1.6, 2.1, 5.2)
+distance = 4.9
+tilt = -7
+turn = -90
+fov = 64
+roll = 2
+
+[sub_resource type="Resource" id="sweep_2"]
+script = ExtResource("shot")
+look_at = Vector3(-1.4, 2.3, 5.2)
+distance = 5.6
+tilt = -6
+turn = -86
+fov = 60
+roll = 0
+
+[resource]
+script = ExtResource("1")
+display_name = "Il Cercatore"
+name_inside = "il Cercatore"
+duel_scene = ExtResource("2")
+height = 6.4
+portrait = ExtResource("3")
+portrait_head = Rect2(0.36, 0.36, 0.28, 0.22)
+give = 0.35
+sweep_shares = PackedFloat32Array(0.5, 0.45, 0.33, 0.26)
+hit_rest_seconds = 0.4
+sweep_torn = Array[ExtResource("shot")]([SubResource("sweep_0"), SubResource("sweep_1"), SubResource("sweep_2")])
+sweep_torn_times = PackedFloat32Array(-0.6, 0.2, 1)
+victims = Array[ExtResource("4")]([SubResource("crushed"), SubResource("swept"), SubResource("seized"), SubResource("blasted"), SubResource("slammed"), SubResource("crushed"), null, null, SubResource("slammed")])
+grab_views = Array[ExtResource("view")]([SubResource("grab_swallow"), SubResource("grab_out_swallow"), SubResource("grab_clasp"), SubResource("grab_out_clasp")])
+blow_heights = PackedFloat32Array(0.3, 1.2, 1.5, 1.8, 0.1, 0.35, 0.3, 0.3, 0.1)
+blow_hold = 0.06
+blow_room = 1.1
+blow_up = 0.6
+blow_torn = Vector2(1.38, 2.1)
+blow_torn_lens = 11.0
+blow_torn_ample = Vector2(1.7, 2.4)
+crowns = PackedVector2Array(6.4, 1.6, 8.5, 2.6)
+crown_striking = 0.6
+alarm_room_more = 1.6
+cast_share = 0.7
+face_tilt_more = 6.0
+words_aside_torn = 0.15
+recover_seconds = 0.3
+back_seconds = 1.3
+charged_glow = 0.7
+end_seconds = 10.2
+end_more = 1.3
+end_beats = PackedFloat32Array(0.9, 1.05)
+pips_bone = "chest"
+eyes_shot = SubResource("eyes")
+roads_as_they_are = true
+rage_road = Array[ExtResource("shot")]([SubResource("rage_0"), SubResource("rage_1"), SubResource("rage_2"), SubResource("rage_3"), SubResource("rage_4")])
+rage_times = PackedFloat32Array(0.9, 2.3, 4.3, 5.45, 6.25)
+pin_road = Array[ExtResource("shot")]([SubResource("rage_2"), SubResource("rage_1")])
+end_road = Array[ExtResource("shot")]([SubResource("end_0"), SubResource("end_1"), SubResource("end_2"), SubResource("end_3"), SubResource("end_4")])
+end_times = PackedFloat32Array(1.3, 2.7, 4.9, 6.7, 9.6)

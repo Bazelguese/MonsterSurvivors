@@ -576,7 +576,9 @@ func _check_time() -> void:
 			await get_tree().process_frame
 		frames.append(count)
 	_config.alarm = true
-	_check("il duello non dura di più", frames[0] == frames[1], str(frames))
+	# Chi è andato addosso a passi deve tornare a passi: al più quello, per ogni attacco.
+	var walks: float = _stage.get("_boss").body().back_seconds
+	_check("il duello non dura di più (se non per tornare indietro a piedi)", frames[0] == frames[1] or frames[0] - frames[1] <= 6.0 * walks * 60.0 + 24.0, "%s, %.1f" % [frames, walks])
 
 
 # --- La fine ---

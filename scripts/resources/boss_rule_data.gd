@@ -21,6 +21,11 @@ enum Kind {
 @export var display_name: String = ""
 ## Cosa fa, in una frase: si legge sulla mappa della brughiera.
 @export_multiline var text: String = ""
+## Resta piantato: la scritta quando comincia.
+@export var notice: String = "RESTA PIANTATO!"
+## Resta piantato, nei foglietti del boss: cosa farà dopo lo speciale, e cosa sta facendo.
+@export var stays: String = "resta piantato"
+@export var staying: String = "PIANTATO"
 @export var count: int = 0
 @export var amount: float = 0.0
 

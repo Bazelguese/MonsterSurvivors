@@ -7744,6 +7744,46 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Raffica:** la mossa dopo aspetta finché inseguimento (ghepardo) e rotolata (chitone) stanno ancora colpendo. Prima la telecamera se ne andava. Il difetto dell'inseguimento c'era già.
 - Sbagliate già da prima, da sistemare a parte: il secondo colpo di Skybolt resta inquadrato troppo poco, due controlli del duello col Padrone, `test_zones_checks --only=rise`.
 
+## 2026-12-29 — Il Cercatore: tre bozze del corpo
+
+- Davide: "Sì unisci e poi direi di passare al prossimo boss che dici?" (la PR 192 del Coro è unita) e "Ok sì e migliora il modello" alla proposta di Claude: Il Cercatore, tre bozze ferme prima del modello, pensandolo al posto dello Squalo.
+- Fatto: tre corpi scolpiti con gli attrezzi del Padrone, 6800 triangoli l'uno, fotografati nella radura del duello (`docs/bozze/cercatore/tre_corpi.jpg`): le mani nella pancia, il volto sotto la pelle, il cappio. Via il bordo di carne, gli spuntoni e la pancia piena di occhi della tavola di dicembre, che somigliava alla gabbia de L'ultimo domatore.
+- Nel gioco non è cambiato niente. Aperto: quale corpo sceglie Davide; poi progetto scritto, modello vero e la testa che esce a metà vita.
+
+## 2026-12-29 — Il Cercatore: il corpo della prima tavola, riscolpito
+
+- Davide, viste le tre bozze: "Mi piaceva 1 con tanti occhi dentro, il modello che avevi fatto la prima volta andava bene volevo solo migliorarlo". Quindi si tiene quella forma: costole che si chiudono come dita, speroni d'osso a gomiti e ginocchia, torace lungo, dieci paia d'occhi nel buio, la testa che esce col collare tra i denti.
+- Fatto: riscolpito prima e dopo metà vita, 7300 e 7600 triangoli, fotografato nella radura (`docs/bozze/cercatore/corpo.jpg`). Nel gioco non è cambiato niente.
+- Davide: "La testa finisce nel pube non nella pancia nel tuo modello". Corretto in tutte e due le forme: busto più lungo, apertura al posto dello stomaco (sotto si vedono basso ventre, anche, cintura e calzoni), il collo entra a metà altezza e sparisce nel buio. **Da tenere nel modello vero.**
+- Davide: "Mi sembra un po' scarno, cioè bella come base ma lo sento un po' senz'anima". Stessa base, con addosso chi era e cosa vuole (proposte di Claude): il cappotto da domatore strappato; al collo i collari delle creature in cui ha già cercato; il guinzaglio al polso, che entra nella pancia; una mano tiene aperto e l'altra si spinge il collo dentro; la pancia ricucita e riaperta; dietro gli occhi si intravedono musi. Dopo metà vita ha in bocca il collare della sua creatura e tiene in mano il guinzaglio.
+- **Un pezzo di storia nuovo, da confermare:** gli occhi nella pancia sono le creature che ha mangiato cercandola.
+- Aperto: il suo giudizio sul corpo; poi il progetto scritto e il modello con le ossa, da alleggerire (la bozza è a circa 10.000 triangoli, gli altri boss a 6000).
+
+## 2026-12-29 — Il Cercatore: corpo approvato, progetto scritto
+
+- Davide, sul corpo con cappotto, collari e guinzaglio: "Molto meglio, mi piace!".
+- Scritto il progetto (`docs/superpowers/specs/2026-12-29-boss-cercatore-design.md`): momenti, cinque colpi al posto di quelli dello Squalo, metà vita, fine, tana, suoni, passi R1-R6. Numeri e regola restano quelli dello Squalo.
+- Aperto: il suo sì al progetto. R1 (il modello vero con le ossa) non parte prima.
+
+## 2027-01-01 — Il Cercatore, R1: il corpo con le ossa
+
+- Davide, sul progetto: "Sì procedi".
+- Fatto: il modello vero (7.994 triangoli, un corpo solo per prima e dopo metà vita, la testa davvero nella pancia), il suo forno, la vetrina `scenes/tests/test_seeker_model.tscn`. Nel gioco non è cambiato niente.
+- Provato: la vetrina con lo schermo finto (15 controlli) e senza (12), tutti giusti; due sfornate danno lo stesso file.
+- Trovato: l'importatore di Godot sfoltisce i movimenti e faceva scivolare di 3 centesimi la mano poggiata a terra. Per questo modello è spento (`optimizer/enabled` in `seeker.glb.import`).
+- Resta: dove il collo piega di più, il lato interno di qualche collare affonda un po' nella pelle (al più 0,045, non si vede). Gli fps nel duello si misurano in R3.
+- Aperto: il giudizio di Davide sul corpo vero. R2 (i movimenti) non parte prima.
+
+## 2027-01-01 — Il Cercatore, R2: i movimenti
+
+- Davide, sul corpo: "Corpo ok, fai R2".
+- Fatto: 36 movimenti nella vetrina (aspetta, guarda, cammina, colpito, a terra, i cinque colpi con il loro agguato, prima e dopo metà vita; metà vita; torna a cercare; la fine), l'acqua nera, gli occhi che si spengono uno a uno, e il giro filmato. Il gioco non cambia.
+- Provato: i 309 controlli del forno su ogni movimento (incastri, piedi che scivolano, scatti, pelle tirata) e i 116 della vetrina, tutti giusti.
+- Trovato e corretto: il collo, passando da una posa all'altra, poteva piegarsi a spigolo o finire girato di un giro intero; rialzandosi le gambe attraversavano il petto; il cappotto passava dentro le cosce.
+- Resta: gli fps, e da dove si guardano i colpi nel duello (R3).
+- Aperto: il giudizio di Davide sui movimenti. R3 (il duello di prova) non parte prima.
+
+
 ## 2027-01-01 — "Con chi parti?": scelto lo schedario, bozza filmata
 Davide ha scelto il bozzetto **A**. Rifatto sui 40 mostri di adesso (erano 20): una fila per elemento; Tab accende chi ha più di una statistica invece di rimescolare la fila; la mossa guardata dice cosa fa; la classe ("Come combatti?") è in fondo alla stessa via, nella sartoria, così da lì si apre il guardaroba senza stacchi. Progetto in `docs/superpowers/specs/2027-01-01-con-chi-parti-schedario-design.md`, foto `A2_*` e sorgenti in `docs/bozze/interfaccia/26_scelta_tecnica/`.
 Nel gioco non è cambiato niente. Aperto: il suo ok per costruirla; B (confronto) e C (strada) restano fuori finché non li chiede; il patto con lo strappo aspetta ancora il suo sì.
@@ -7769,6 +7809,12 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
 - I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
 - Da fare: il giudizio di Davide, poi V2.
+
+## 2027-01-02 — Il Cercatore, R2: dopo metà vita colpisce con la testa (da giudicare)
+- Chiesto da Davide guardando i movimenti: con la testa fuori, i colpi devono passare dalla testa. Rifatti tutti e cinque, coi loro agguati: testata, acqua nera dalla bocca, spazzata di testa vicinissima alla telecamera, "Dentro" dalla pancia alla bocca, "Sei tu?" dalla bocca alla pancia. Il collo si gonfia dove passa il boccone.
+- Il collare di lei se lo toglie dai denti con la mano prima di usare la bocca, e se lo rimette subito dopo.
+- Trovato e corretto: a 60 fps la testa saltava per mezzo fotogramma quando il collo si toglieva un giro di troppo.
+- Forno 309 controlli, vetrina 126 con lo schermo finto e 123 senza. Il gioco non cambia. Aperto: il giudizio di Davide; poi R3, il duello di prova, dove la telecamera deve fare posto al collo teso.
 
 ## 2027-01-02 — "Con chi parti?": i puntini dietro ai mostri
 
@@ -7843,3 +7889,29 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Il suo posto si sceglie lontano dai nemici vicini (`MoveTrial.toward`), così dopo i colpi non gli passano addosso.
 - Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
 - Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.
+
+## 2027-01-02 — Il Cercatore, R3: nel duello di prova (da giudicare)
+
+- Davide: "Colpi ok, fai R3". Il Cercatore si affronta nel duello di prova: dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore.
+- Fatto: attesa, agguati, colpito, a terra, metà vita, fine, ritratto; cammina fino al bersaglio senza far scivolare i piedi; Tastoni, Rovista e Acqua nera coi loro movimenti, prima e dopo metà vita. La telecamera gli fa posto, e a metà vita e alla fine fa un viaggio suo.
+- Rifatte tre pose d'agguato: la mano o la testa che minaccia restava dietro al mostro o al menu.
+- Scelte mie: "Dentro" e "Sei tu?" per ora si vedono come Tastoni; attacchi e regola hanno i numeri dello Squalo. Dettagli nella spec, "R3, com'è venuto".
+- Resta: in tre momenti corti ("Cambia", "Tutti insieme" e uno scoppio in ritardo, con 4 mostri) qualcuno passa per un terzo di secondo davanti agli occhi nella pancia, che sono bassi.
+- Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R4, col suo sì: chi è preso finisce davvero nella pancia, la regola si vede addosso a lui, equilibrio.
+
+## 2027-01-02 — Il Cercatore, R3: il collo rifatto (da giudicare)
+
+- Davide ha bocciato il primo video: la testa usciva quando veniva colpito, prima di metà vita, e il collo si muoveva male. Aveva ragione su tutte e due.
+- La testa fuori prima era un errore di programma (i movimenti di dopo restavano in prestito a quelli di prima). Corretto, e c'è una prova che misura dov'è la testa a ogni fotogramma: quella di prima si fidava di un "sì o no".
+- Collo rifatto nel forno: rientra nel bavero quando non serve, parte dalla base, la testa pesa. Rifatti colpito, caduta, si rialza, testata, Acqua nera, spazzata e l'attesa. Nuovo `NeckFlow` per il passaggio da un movimento all'altro; nuova prova `test_seeker_neck` (90).
+- Giudizio di Davide, 2027-01-02, visto il video nuovo: "Meglio meglio". R4 aspetta ancora un suo sì chiaro.
+- Unito il ramo principale. Trovata una dimenticanza del Coro: i suoi shader non si preparavano prima della partita (possibile scatto quando compare nella brughiera). Ora sono nell'elenco; quelli del Cercatore ci andranno con R6.
+
+## 2027-01-02 — Il Cercatore, R4: attacchi e regola (da giudicare)
+
+- Giudizio di Davide sul collo: "Collo ok, fai R4".
+- Fatto: "Dentro" e "Sei tu?" mettono davvero chi è preso nella pancia, prima e dopo metà vita, con una telecamera loro; la spazzata di testa ripresa da sopra la spalla del domatore; "Torna a cercare" che si vede (la testa rientra per un giro); l'acqua nera che segue chi la devia o la ferma.
+- Trovato e corretto per strada: nel sollevarlo, chi era in mano spariva per mezzo secondo (nel forno la mano sinistra è specchiata).
+- Equilibrio rimisurato contro lo Squalo: difficile uguale, numeri non toccati (tabella nel progetto).
+- Nuova prova `test_seeker_attacks`.
+- Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R5, la tana, solo col suo sì.

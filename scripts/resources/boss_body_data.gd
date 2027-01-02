@@ -28,6 +28,12 @@ extends Resource
 ## In quanto la sua mano passa dal primo all'ultimo, e quanta strada (unità) la fa già il gesto.
 @export var sweep_seconds: float = 0.17
 @export var sweep_carry: float = 3.0
+## Da dove si guarda mentre si mette come vuole la sua regola ("Torna a cercare"), una dopo l'altra (vuoto = da dove si era).
+@export var pin_road: Array[DuelShot] = []
+## Dopo metà vita: le inquadrature da cui si guarda la spazzata, contate dal domatore col boss davanti (DuelStage.framed),
+## e a che secondo è su ognuna rispetto a quando tocca il primo (vuoto = come le altre).
+@export var sweep_torn: Array[DuelShot] = []
+@export var sweep_torn_times: PackedFloat32Array = PackedFloat32Array()
 ## Come incassa chi viene colpito, per ogni gesto (vuoto = come sempre).
 @export var victims: Array[DuelReaction] = []
 ## Le schegge che saltano da terra: quante per un colpo, di che colore.
@@ -35,6 +41,8 @@ extends Resource
 @export var rubble_color: Color = Color(0.3, 0.22, 0.45)
 ## La presa: quanto si stringe chi è in mano.
 @export var squeeze: Vector2 = Vector2(0.8, 1.08)
+## Come si guarda chi viene preso, per ogni movimento che ha un viaggio suo (vuoto = grab_times di duel_stage.tres).
+@export var grab_views: Array[DuelGrabView] = []
 ## A che altezza arriva la mano, per ogni gesto (BossAttackData.Gesture).
 @export var blow_heights: PackedFloat32Array = PackedFloat32Array()
 ## Quanto resta giù una mano prima che parta l'altra, in una raffica.
@@ -45,6 +53,8 @@ extends Resource
 @export var blow_up: float = 0.0
 ## Lo stesso dopo metà vita, per chi cambia corpo (larga, alta; zero = come prima).
 @export var blow_torn: Vector2 = Vector2.ZERO
+## E con un obiettivo più largo di tanti gradi: fa posto senza che la camera debba correre più lontano.
+@export var blow_torn_lens: float = 0.0
 ## Prima di metà vita: larga e alta così, se la camera fa in tempo ad arrivarci senza correre (zero = no).
 @export var blow_ample: Vector2 = Vector2.ZERO
 ## Lo stesso dopo metà vita.
@@ -66,11 +76,17 @@ extends Resource
 ## Nell'allarme, di quanti gradi in più la camera può guardare in su per lui (alarm_tilt_most di duel_stage.tres): così
 ## chi ha la testa alta si fa sotto lo stesso.
 @export var alarm_tilt_more: float = 0.0
+## E quando si guarda da vicino chi si carica, con lui dietro (face_tilt di DuelFlow).
+@export var face_tilt_more: float = 0.0
+## Da dove gli si guardano gli occhi quando comincia il duello (il punto guardato sono i suoi occhi; vuoto = come tutti).
+@export var eyes_shot: DuelShot
 ## L'inquadratura di metà vita (vuoto = quella del ruggito).
 @export var rage_shot: DuelShot
 ## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
 @export var rage_road: Array[DuelShot] = []
 @export var rage_times: PackedFloat32Array = PackedFloat32Array()
+## Questo viaggio e quello della sua fine (end_road) sono già pensati per la sua altezza: la camera non gli fa altro posto.
+@export var roads_as_they_are: bool = false
 ## A quale osso gli restano attaccati gli acini di Uvalanga, e quanto più in alto.
 @export var pips_bone: String = "cage"
 @export var pips_up: float = 0.0
@@ -84,6 +100,8 @@ extends Resource
 @export var impact_up: float = 0.0
 ## In quella vista le scritte su di lui stanno più a sinistra, di tanta parte dello schermo: se no gli coprono il volto.
 @export var words_aside: float = 0.0
+## Lo stesso dopo metà vita, e lì anche nella vista del colpo.
+@export var words_aside_torn: float = 0.0
 ## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
 @export var alarm_tilt: float = 0.0
 ## E di quanti gradi guarda più in su mentre si sceglie una mossa, addosso a un mostro.
@@ -194,8 +212,13 @@ extends Resource
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
 @export var end_seconds: float = 5.9
+## E quanto può durare in più, per chi prima deve finire di cambiare corpo.
+@export var end_more: float = 0.0
 ## Quando ogni braccio cede e batte a terra.
 @export var end_beats: PackedFloat32Array = PackedFloat32Array()
+## Il viaggio della camera mentre finisce: le inquadrature, e a che secondo della sua fine è su ognuna (vuoto = come per tutti).
+@export var end_road: Array[DuelShot] = []
+@export var end_times: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Arriva col buio, non dalla terra.

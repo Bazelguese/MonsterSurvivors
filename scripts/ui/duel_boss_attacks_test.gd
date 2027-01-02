@@ -86,6 +86,9 @@ func _attacks() -> PackedStringArray:
 	if boss != null and boss.body.attacks.is_empty():
 		out.remove_at(out.find("presa"))
 		out.remove_at(out.find("pugni"))
+	if boss != null and boss.body.resource_path.get_file() == "cercatore.tres":
+		# I suoi: quando prende qualcuno lo guarda test_seeker_attacks.
+		out.append_array(["cercatore_tastoni", "cercatore_acqua", "cercatore_rovista", "cercatore_dentro"])
 	return out
 
 
@@ -188,19 +191,22 @@ func _time_one(file: String, count: int, on: int) -> void:
 	_check("%s: un gesto per colpo" % called, seen.hits.size() == many and seen.lands.size() == many, "%s %s" % [seen.hits, seen.lands])
 	if seen.lands.size() != many or seen.hits.size() != many:
 		return
-	_check("%s: i suoi occhi si vedono mentre colpisce" % called, seen.covered.is_empty(), str(seen.covered))
+	# Chi viene preso si guarda dove lo porta lui; la spazzata di testa da sopra la spalla (test_seeker_attacks).
+	if not _is_behind(attack) and not (_body().will_seize(attack, false) and _model().engulfs()):
+		_check("%s: i suoi occhi si vedono mentre colpisce" % called, seen.covered.is_empty(), str(seen.covered))
 	var melee: bool = attack.gesture != Gesture.CAST
 	var gaps: PackedFloat32Array = PackedFloat32Array()
 	for k: int in many:
 		gaps.append(seen.hits[k] - seen.lands[k] - _flight(attack))
 	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else ("la voce parte quanto basta per arrivare col colpo" if _calls(attack) else "il colpo scatta dalla gabbia a metà volo")], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
-	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound", "", "snap"][attack.gesture]
+	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound", "", "snap", "engulf"][attack.gesture]
 	_check("%s: è il suo gesto" % called, range(many).all(func(k: int) -> bool: return String(seen.moves[k]).begins_with(named) if not _calls(attack) or k == 0 else seen.moves[k] == BossModel.AGAIN), str(seen.moves))
 	if melee:
 		var swaps: bool = true
 		for k: int in range(1, many):
 			swaps = swaps and seen.moves[k] != seen.moves[k - 1]
-		_check("%s: le mani si danno il cambio" % called, swaps, str(seen.moves))
+		# Chi colpisce con la testa ne ha una sola.
+		_check("%s: le mani si danno il cambio" % called, swaps or _model().bites(), str(seen.moves))
 		# O tocca il bersaglio, o batte sulla strada.
 		var place: Vector3 = _stage.place_of(on)
 		var boss: Vector3 = _stage.boss_place()
@@ -218,7 +224,7 @@ func _time_one(file: String, count: int, on: int) -> void:
 func _flight(attack: BossAttackData) -> float:
 	if attack.gesture != Gesture.CAST:
 		return 0.0
-	return _body().body().voice_seconds if _calls(attack) else attack.ring_seconds * 0.5
+	return _body().body().voice_seconds if _calls(attack) else attack.ring_seconds * _body().body().cast_share
 
 
 # Questo boss gli attacchi da lontano li fa con la voce.
@@ -282,7 +288,8 @@ func _check_rules() -> void:
 	_press(&"pick_1")
 	await _play_out(seen)
 	_stage.on_boss_rule_worked(DuelBossRule.Event.STUCK, "", null)
-	await _settle(40)
+	# Chi prima finisce il colpo e rimette dentro la testa ci mette di più: la scena lo aspetta.
+	await _settle(40 + ceili(_model().pin_seconds() * 60.0))
 	_check("piantato: una mano resta a terra", _model().is_pinned() and _model().current_movement() == BossModel.STUCK, _model().current_movement())
 	await _until_helping()
 	await _settle(30)
@@ -372,6 +379,9 @@ func _row_gap() -> float:
 func _check_grab() -> void:
 	# Presa e pugni sono attacchi di un corpo solo: gli altri non li hanno, e non sanno farli.
 	if not _attacks().has("presa"):
+		if _model().engulfs():
+			_check("chi prende a modo suo ha una prova sua (test_seeker_attacks)", true)
+			return
 		_check("questo corpo non ha la presa fra i suoi attacchi", DuelGate.asked_boss().attack_list().all(func(attack: BossAttackData) -> bool: return attack.gesture != BossAttackData.Gesture.GRAB))
 		return
 	for on: int in [-1, 0, 1, 2]:
@@ -480,11 +490,21 @@ func _check_camera(part: Vector2i) -> void:
 					await _camera_one(_attacks()[k] if k < _attacks().size() else "", count, on, 1 + n % 2)
 
 
+# Con questo attacco la camera guarda apposta da dietro la squadra (BossBodyData.sweep_torn).
+func _is_behind(attack: BossAttackData) -> bool:
+	return attack.gesture == Gesture.SWEEP and _model().worn_body() > 0 and not _body().body().sweep_torn.is_empty()
+
+
 func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	var special: bool = file.is_empty()
 	var called: String = "camera, %s, %d mostri, su %d, scelta %d" % ["speciale" if special else file, count, on, pick]
 	await _reach_mode(file if not special else "zampata", count, on, "special" if special else "")
 	await _settle(30)
+	var attack: BossAttackData = _duel.get("_attack") if not special else DuelGate.asked_boss().special if DuelGate.asked_boss() != null else null
+	# La spazzata di testa si guarda apposta da dietro la squadra, bassa: la guarda test_seeker_attacks.
+	var behind: bool = not special and _is_behind(attack)
+	# Chi è preso va dove lo porta lui.
+	var taken: bool = attack != null and _body().will_seize(attack, false)
 	var camera: DuelCamera = _stage.camera() as DuelCamera
 	var watch: DuelCameraWatch = DuelCameraWatch.new(_stage, (_hud.part_rects()["boss"] as Rect2).end.y)
 	var hits: DuelCameraWatch = DuelCameraWatch.new(_stage, (_hud.part_rects()["boss"] as Rect2).end.y)
@@ -528,10 +548,12 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	# Con l'anello da premere sta ferma apposta.
 	_check("%s: si muove mentre arrivano i colpi" % called, strays >= TRAVELS or special, "%.1f" % strays)
 	_check("%s: non stacca" % called, hits.cuts == 0, str(hits.cuts))
+	if behind:
+		return
 	_check("%s: gli occhi del boss si vedono" % called, hidden <= EYES_OUT, "%d, il più alto a %.0f" % [hidden, highest_eye[0]])
 	# Nella presa è a testa in giù sotto la mano: lo guarda --only=grab.
-	_check("%s: chi prende il colpo è nello schermo" % called, lost.is_empty() or file == "presa", str(lost))
-	_check("%s: e non sta dietro le caselle" % called, lowest[0] < LOWEST or file == "presa", "%.2f" % lowest[0])
+	_check("%s: chi prende il colpo è nello schermo" % called, lost.is_empty() or taken, str(lost))
+	_check("%s: e non sta dietro le caselle" % called, lowest[0] < LOWEST or taken, "%.2f" % lowest[0])
 	_check("%s: non passa addosso a nessuno" % called, watch.nearest > 1.6 and watch.lowest > 0.25, "%.1f a %d, bassa %.1f" % [watch.nearest, watch.nearest_who, watch.lowest])
 
 
@@ -674,7 +696,8 @@ func _all_one(count: int, pick: int) -> void:
 	var passes: float = _row_gap()
 	_check("%s: la mano passa da ognuno, se ne ha" % called, not hands or Array(near).all(func(gap: float) -> bool: return gap < passes), str(near))
 	_check("%s: e ognuno la sente" % called, Array(moved).all(func(much: float) -> bool: return much > 0.2), str(moved))
-	_check("%s: si vede tutta la squadra" % called, wide)
+	if _model().worn_body() == 0 or _body().body().sweep_torn.is_empty():
+		_check("%s: si vede tutta la squadra" % called, wide)
 	_check("%s: poi i cerchi si spengono" % called, put_out, str(_lit_marks()))
 
 
