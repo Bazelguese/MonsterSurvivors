@@ -7826,4 +7826,4 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - A cambiare sono la telecamera e la direzione del colpo, scelte perché lui non copra il mostro né la strada del colpo (pesi `*_man_weight` di `move_trial_config.gd`). E la telecamera non passa più ogni volta dal lato opposto: gira solo se serve.
 - Il suo posto si sceglie lontano dai nemici vicini (`MoveTrial.toward`), così dopo i colpi non gli passano addosso.
 - Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
-- Resta aperto: il giudizio di Davide; gli fps.
+- Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.
