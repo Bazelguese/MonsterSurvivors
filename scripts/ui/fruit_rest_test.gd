@@ -7,7 +7,8 @@ extends FruitEightTest
 ## --who=<mostro>,<mostro> (senza: tutti) o --part=k/n. Va lanciata con --headless --fixed-fps 60.
 
 const REST: PackedStringArray = ["ognuno", "cavalluccio", "scoiattolo", "clamidosauro", "elefante", "upupa", "formica",
-	"lucciola", "ghepardo", "gipeto", "bruco"]
+	"lucciola", "ghepardo", "gipeto", "bruco",
+	"canocchia", "casuario", "diavolo", "cactus", "calamaro", "rana_pescatrice", "chitone", "vespa"]
 const FIRST_TWENTY: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure",
 	"tartaruga_cyborg", "tasso_occhi", "falena", "scarabeo", "barracuda", "sfinge", "coniglio", "leone", "squalo", "lombrico",
 	"agnello", "scorpione", "pipistrello", "axolotl"]
@@ -15,6 +16,26 @@ const FIRST_TWENTY: PackedStringArray = ["furetto_mascherato", "medusa_ciclope",
 
 func _all_groups() -> PackedStringArray:
 	return REST
+
+
+func _bring(name: String, stage: int = 1) -> MonsterData:
+	var data: MonsterData = super(name, stage)
+	_squad._arriving[WHO] = 0  # è già al suo posto
+	return data
+
+
+# La Squadra è ferma: qui va avanti il pezzo di ognuno (figli, scie, sassi, buchi…), e chi vola o salta
+# si vede dove lo porta il suo.
+func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
+	for piece: Object in [_squad._streak, _squad._bubbles, _squad._stones, _squad._decoy, _squad._kids, _squad._wakes, _squad._wires, _squad._holes,
+			_squad._pouch, _squad._bell, _squad._castle, _squad._hopper, _squad._poles, _squad._mouths]:
+		piece.advance(delta)
+	if _squad.monsters[monster].base_attack_kind == MonsterData.BaseAttack.CROSSING:
+		place = _squad._tamer_pos + _squad._wakes.fly(monster, _squad.monsters[monster], delta)
+		_squad._offsets[monster] = place - _squad._tamer_pos
+	elif _squad._hopper.is_up(monster):
+		place = _squad._hopper.place_of(monster)
+	return super(monster, place, delta)
 
 
 # --- Tutti i frutti su tutti ------------------------------------------------------
@@ -38,6 +59,8 @@ func _every_fruit(name: String) -> void:
 	_put_tamer(Vector2(-1.0, 0.0))
 	var shot: BaseShotData = data.base_shot
 	var near: float = minf(maxf(data.base_attack_range, 1.5) * 0.7, 4.0)
+	if data.base_attack_kind == MonsterData.BaseAttack.KICK:
+		near = 1.6  # senza un sasso al piede calcia solo chi gli sta addosso
 	await _clear_all()
 	var foes: Array[int] = []
 	for spot: Vector2 in [Vector2(near, 0.0), Vector2(near + 0.9, 0.3), Vector2(near * 0.6, -0.4), Vector2(shot.orbit_radius, 0.0), Vector2(0.0, shot.orbit_radius), Vector2(-shot.orbit_radius, 0.6)]:
@@ -282,3 +305,101 @@ func _test_bruco() -> void:
 	_check(_volleys.size() == 1 and _volleys[0].attack.silk != null and _lost(0) > 0.0 and _lost(1) > 0.0, "srotolandosi ne lega due", [_lost(0), _lost(1)])
 	await _strike_at(["susinferno"], [there], 0.5, false)
 	_check(_lost(0) > 0.0, "il raggio di seta ferisce", _lost(0))
+
+
+# --- Terzo giro ----------------------------------------------------------------------------
+
+func _test_canocchia() -> void:
+	_bring("canocchia", 1)
+	await _strike_at(["doppianana"], [Vector2(1.5, 0.0), Vector2(1.5, 0.4)])
+	_check(_areas.size() == 2 and _areas.map(func(one: Dictionary) -> int: return one.attack.bubbles) == [1, 0], "due pugni, e la bolla la lascia solo quello vero", _areas.map(func(one: Dictionary) -> int: return one.attack.bubbles))
+	_check(_horde._bubbles.total == 1, "una bolla sola in campo", _horde._bubbles.total)
+	await _strike_at(["boomerancia"], [Vector2(1.5, 0.0), Vector2(3.5, 0.0)], 0.1)
+	_check(_volleys.size() == 1 and _lost(0) > 0.0 and _lost(1) > 0.0, "il guantone vola e torna", [_lost(0), _lost(1)])
+
+
+func _test_casuario() -> void:
+	_bring("casuario", 1)
+	var far: Vector2 = Vector2(6.0, 0.0)
+	_squad._densest_group = Vector2.INF
+	_squad.stone_kicked.connect(func(_m: int, _a: Vector2, _b: float, _c: Vector2, _d: float, _e: AttackInfo) -> void: _placed = 1)
+	await _strike_at(["pomodorosso"], [far], 0.2, false)
+	_check(_volleys.is_empty() and _areas.is_empty(), "senza un sasso al piede non arriva lontano", [_volleys.size(), _areas.size()])
+	# Col sasso al piede: nell'orda non si tocca, è il colpo dei frutti che vola.
+	for fruit: String in ["pomodorosso", "boomerancia"]:
+		_squad._stones._resting[WHO] = PackedVector2Array([Vector2(0.4, 0.0)])
+		await _strike_at([fruit], [far], 0.1)
+		_check(_volleys.size() == 1 and _lost(0) > 0.0 and _placed == 0, "col sasso al piede, %s: vola fin là" % fruit, [_volleys.size(), _lost(0), _placed])
+	_squad._stones._resting.erase(WHO)
+	await _strike_at(["doppianana"], [Vector2(1.6, 0.0)])
+	_check(_areas.size() == 2 and _volleys.is_empty(), "da vicino: due calci", _areas.size())
+
+
+func _test_diavolo() -> void:
+	_bring("diavolo", 1)
+	_put_tamer(Vector2(1.0, 0.0))
+	var three: Array = [Vector2(4.0, 0.0), Vector2(1.0, 4.0), Vector2(-4.0, 0.0)]
+	await _strike_at([], three)
+	_dealt = _lost(0)
+	_check(_dealt > 0.0 and [0, 1, 2].all(func(i: int) -> bool: return _lost(i) > 0.0), "senza frutti: tre spine, tre nemici", [_lost(0), _lost(1), _lost(2)])
+	for fruit: String in ["pomodorosso", "boomerancia"]:
+		await _strike_at([fruit], three)
+		_check([0, 1, 2].all(func(i: int) -> bool: return _lost(i) > 0.0) and _sounded == 1, "%s: tre nemici, un attacco solo" % fruit, [_lost(0), _lost(1), _lost(2), _sounded])
+	_check(_volleys.size() == 3 and _volleys.all(func(one: FruitShots.Volley) -> bool: return one.from.distance_to(Vector2(1.0, 0.0)) < 0.01), "volano dalla guardia, attorno al domatore", _volleys.size())
+	await _strike_at(["doppianana"], three)
+	_check(_areas.size() == 6, "Doppianana: sei", _areas.size())
+
+
+func _test_cactus() -> void:
+	_bring("cactus", 1)
+	await _keep(WHO, 0.1)
+	await _strike_at(["pomodorosso"], [Vector2(3.0, 0.0)], 0.1, false)
+	_check(_areas.size() >= 1 and _horde._status[0] & Horde.STATUS_BURN != 0, "il colpo è quello dei frutti", _areas.size())
+	_check(_horde._kids.kids.any(func(kid: HordeKids.Kid) -> bool: return kid.owner == WHO and kid.blow.damage == 0.0), "e un figlio parte lo stesso, e si attacca senza ferire due volte", _horde._kids.kids.size())
+
+
+func _test_calamaro() -> void:
+	var data: MonsterData = _bring("calamaro", 1)
+	_squad._wakes.reset(WHO)
+	await _strike_at(["pomodorosso"], [Vector2(1.2, 0.0)], 0.02, false)
+	_check(_squad._wakes._flights.has(WHO) and _areas.is_empty(), "parte, e non ha ancora tagliato", _areas.size())
+	await _keep(WHO, 1.0)
+	_check(_areas.size() == 1 and _areas[0].shape == TechniqueData.Shape.LINE and _lost(0) > 0.0, "a metà strada taglia, coi frutti", [_areas.size(), _lost(0)])
+	await _strike_at(["boomerancia"], [Vector2(3.0, 0.0)], 0.1)
+	_check(_volleys.size() == 1 and _lost(0) > 0.0, "la sua sagoma parte verso il nemico", [_volleys.size(), _lost(0)])
+	_squad._wakes._perch[WHO] = Vector2(-data.base_attack_range, 0.0)
+	_squad._offsets[WHO] = _squad._wakes._perch[WHO] - _squad._tamer_pos
+	await _strike_at(["susinferno"], [Vector2(3.0, 0.0)], 2.5, false)
+	_check((_squad._offsets[WHO] as Vector2).length() < SquadWakes.BEAM_SIDE + 0.1 and _lost(0) > 0.0, "col raggio sta accanto al domatore", [_squad._offsets[WHO], _lost(0)])
+
+
+func _test_rana_pescatrice() -> void:
+	_bring("rana_pescatrice", 1)
+	await _strike_at(["doppianana"], [Vector2(3.0, 0.0), Vector2(3.0, 1.0)])
+	_check(_areas.size() == 2 and _lost(0) > 0.0, "due scosse", _areas.size())
+	await _strike_at(["susinferno"], [Vector2(3.0, 0.0), Vector2(4.5, 0.0)], 1.0, false)
+	_check(_lost(0) > 0.0 and _lost(1) > 0.0, "il raggio li prende tutti e due", [_lost(0), _lost(1)])
+
+
+func _test_chitone() -> void:
+	var data: MonsterData = _bring("chitone", 1)
+	var row: Array = [Vector2(1.0, 0.0), Vector2(1.6, 0.1), Vector2(2.2, 0.0), Vector2(2.8, 0.1), Vector2(3.4, 0.0)]
+	var struck: Callable = func() -> int: return range(5).filter(func(i: int) -> bool: return _lost(i) > 0.0).size()
+	await _strike_at([], row)
+	_check(struck.call() == data.base_attack_hits, "senza frutti: lecca i %d più vicini" % data.base_attack_hits, struck.call())
+	await _strike_at(["pomodorosso"], row)
+	_check(struck.call() == data.base_attack_hits and _areas[0].attack.scrapes == 1, "coi frutti lo stesso, e raschia", struck.call())
+	await _strike_at(["doppianana"], row)
+	_check(_areas.map(func(one: Dictionary) -> int: return one.attack.scrapes) == [1, 0], "la copia non raschia", _areas.map(func(one: Dictionary) -> int: return one.attack.scrapes))
+
+
+func _test_vespa() -> void:
+	var data: MonsterData = _bring("vespa", 1)
+	var out: float = SquadCharges.OUT_SECONDS
+	await _keep(WHO, 0.1)
+	await _strike_at(["doppianana"], [Vector2(4.0, 0.0), Vector2(4.0, 0.4)], out * 0.5, false)
+	_check(_squad._charges.is_butting(WHO) and _areas.is_empty(), "si tuffa, e non ha ancora punto", _areas.size())
+	await _keep(WHO, out)
+	_check(_areas.size() == 2 and _areas.map(func(one: Dictionary) -> int: return one.attack.pricks) == [1, 0], "punge quando arriva: due volte, ma il foro lo apre quella vera", _areas.map(func(one: Dictionary) -> int: return one.attack.pricks))
+	await _strike_at(["boomerancia"], [Vector2(6.0, 0.0)], out + 0.1)
+	_check(_volleys.size() == 1 and _volleys[0].from.length() <= data.base_attack_range + 0.1 and _volleys[0].from.length() > 2.0 and _lost(0) > 0.0, "il pungiglione si stacca da dove arriva lei", _volleys.map(func(one: FruitShots.Volley) -> Vector2: return one.from))

@@ -4,6 +4,8 @@ extends RefCounted
 ## scia. Con lui Fly-by-Night, Vento in poppa, Sparisce nel nero e In stormo. Le scie le tiene l'orda
 ## (HordeWakes). È un pezzo della Squadra: i segnali sono i suoi.
 
+## Col raggio di Susinferno: quanto lontano sta dal domatore.
+const BEAM_SIDE: float = 1.2
 const Effect := PassiveData.Effect
 ## Quanto oltre la sua portata può restare lontano dal domatore prima di seguirlo, e quanto in fretta lo segue.
 const LEASH: float = 1.25
@@ -19,6 +21,8 @@ class Flight:
 	var at: Vector2
 	var blow: AttackInfo
 	var fresh: bool = true
+	## Coi frutti il taglio è il loro: arriva tutto insieme, quando passa a metà strada.
+	var lands: Array[Callable] = []
 
 var _squad: Squad
 var _flights: Dictionary[int, Flight] = {}
@@ -73,7 +77,12 @@ func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
 	if flight != null:
 		var before: Vector2 = flight.at
 		flight.at = before.move_toward(flight.to, _squad._move_speed(m) * sim_delta)
-		_squad.crossing_moved.emit(m, before, flight.at, _width(m), flight.blow, flight.fresh)
+		if flight.blow != null:
+			_squad.crossing_moved.emit(m, before, flight.at, _width(m), flight.blow, flight.fresh)
+		elif flight.at.distance_to(flight.to) <= flight.from.distance_to(flight.to) * 0.5:
+			for land: Callable in flight.lands:
+				land.call()
+			flight.lands.clear()
 		flight.fresh = false
 		if flight.at.distance_to(flight.to) < 0.05:
 			_flights.erase(m)
@@ -82,7 +91,9 @@ func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
 	var perch: Vector2 = _perch.get(m, at)
 	if perch.distance_to(at) > 1.5:
 		perch = at
-	var tied: Vector2 = tamer + (perch - tamer).limit_length(_reach(m) * LEASH)
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	# Col raggio non attraversa più: torna accanto al domatore, se no dal suo trespolo non prenderebbe nessuno.
+	var tied: Vector2 = tamer + (perch - tamer).limit_length(BEAM_SIDE if made != null and made.beam else _reach(m) * LEASH)
 	perch = perch.move_toward(tied, DRIFT * sim_delta) if perch.distance_to(tied) < 6.0 else tied
 	_perch[m] = perch
 	return perch - tamer
@@ -90,6 +101,14 @@ func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
 
 func _width(m: int) -> float:
 	return _squad.monsters[m].base_attack_width * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
+
+
+# Il colpo dei frutti aspetta che il mostro passi; un fantasma, che ripete dopo, colpisce subito.
+func _carry(_from: Vector2, _spots: PackedVector2Array, _size: float, land: Callable, m: int, flight: Flight) -> void:
+	if _flights.get(m) == flight and flight.at == flight.from:
+		flight.lands.append(land)
+	else:
+		land.call()
 
 
 ## Traversata: parte verso l'altro lato, sopra al domatore. Dove arriva (INF = non è il momento).
@@ -102,7 +121,8 @@ func cross(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	if m == _squad._ridden:
 		# In sella non attraversa: taglia davanti a sé.
 		var end: Vector2 = origin + _squad._direction_to(origin, foe) * reach
-		_squad.crossing_moved.emit(m, origin, end, _width(m), _squad._base_attack(m, data), true)
+		if not _squad._fruits.fire_area(m, TechniqueData.Shape.LINE, origin, end, _width(m)):
+			_squad.crossing_moved.emit(m, origin, end, _width(m), _squad._base_attack(m, data), true)
 		_leave_wake(m, origin, end, 26.0)
 		return end
 	var way: Vector2 = _squad._tamer_pos - origin
@@ -120,8 +140,11 @@ func cross(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	flight.from = origin
 	flight.at = origin
 	flight.to = to
-	flight.blow = _squad._base_attack(m, data)
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	flight.blow = _squad._base_attack(m, data) if made == null else null
 	_flights[m] = flight
+	if made != null:
+		_squad._fruits.fire_area(m, TechniqueData.Shape.LINE, origin, foe if _squad._fruits.flies(m, made) else to, _width(m), 1.0, 1.0, _carry.bind(m, flight))
 	_leave_wake(m, origin, to, _squad._move_speed(m))
 	_squad.deed_done.emit(&"CROSSINGS", 1, m)
 	return to

@@ -43,6 +43,9 @@ extends Resource
 @export var every: float = 0.0
 ## Quanto fa un colpo rispetto all'attacco di sempre.
 @export var power: float = 1.0
+## Quanti colpi partono insieme in un attacco, ognuno sul suo bersaglio (i due occhi del cavalluccio, le
+## tre spine del diavolo): il raggio, che è uno solo, li vale tutti.
+@export var together: int = 1
 @export_group("Disegno")
 ## Non è un disegno che si sposta: a ogni passo ne nasce uno, in piedi a terra, e questi sono quelli
 ## che si vedono ancora dietro, sempre più giù (la fila di spuntoni). 0 = un disegno che vola.

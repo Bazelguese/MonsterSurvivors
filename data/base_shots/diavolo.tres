@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_devil_spine.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray_spines.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/base_spines_hit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/base_spine_row_hit.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.35
+drawn_radius = 0.5
+speed = 13.0
+reach = 8.0
+pierces = false
+from_tamer = true
+orbit_radius = 2.2
+copy_gap = 0.8
+at_target = true
+one_only = true
+together = 3
+beam_length = 5.5
+beam_width = 0.6
+beam_spin = 140.0
+duel_sheet = ExtResource("4")
+duel_beam = ExtResource("5")
+duel_reaction = 3
+duel_beats = PackedFloat32Array(0.06, 0.12)
+duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)

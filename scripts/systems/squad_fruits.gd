@@ -255,11 +255,47 @@ func _own_attack(i: int) -> AttackInfo:
 		# Il risucchio. Con un frutto che spinge via li sputa invece.
 		attack.knockback = data.base_attack_pull
 		attack.tugs_to = _squad._world_positions[i]
-	elif data.base_attack_kind == MonsterData.BaseAttack.TWIN:
-		_squad._eyes.raise(i, attack)
-	elif data.base_attack_kind == MonsterData.BaseAttack.SPARK:
-		_squad._crowd.charge(i, attack, recipe(i).in_flight() or recipe(i).beam)
+	_add_own(i, data, attack)
 	return attack
+
+
+# Quello che ognuno mette di suo nell'attacco: lo porta solo il colpo vero (AttackInfo.drop_own).
+func _add_own(i: int, data: MonsterData, attack: AttackInfo) -> void:
+	match data.base_attack_kind:
+		MonsterData.BaseAttack.TWIN:
+			_squad._eyes.raise(i, attack)
+		MonsterData.BaseAttack.SPARK:
+			_squad._crowd.charge(i, attack, recipe(i).in_flight() or recipe(i).beam)
+		MonsterData.BaseAttack.JAB:
+			attack.bubbles = 1
+		MonsterData.BaseAttack.LICK:
+			attack.scrapes = 1
+			attack.most_struck = data.base_attack_hits
+		MonsterData.BaseAttack.STOOP:
+			attack.most_struck = data.base_attack_hits
+		MonsterData.BaseAttack.STAB:
+			attack.pricks = 1
+		MonsterData.BaseAttack.SLAP:
+			attack.pole = _squad._poles.hand(i)
+
+
+## Un colpo che non fa niente, per chi con l'attacco fa anche altro (il figlio che si attacca, il retino
+## che pesca, le braccia che tengono): coi frutti il danno lo fa il loro colpo.
+func quiet(i: int) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(0.0, _squad.monsters[i].primary_type, false)
+	attack.source = i
+	attack.leaves_mark = false
+	return attack
+
+
+# In quante volte è diviso un attacco: per il chitone e la fregata base_attack_hits è quanti ne prende.
+func _times(data: MonsterData) -> int:
+	return 1 if data.base_attack_kind in [MonsterData.BaseAttack.LICK, MonsterData.BaseAttack.STOOP] else maxi(data.base_attack_hits, 1)
+
+
+# Quanti colpi partono insieme: le braccia libere per la stella canestro, per gli altri lo dice la scheda.
+func _together(i: int) -> int:
+	return _squad._mouths.arms(i) if _squad.monsters[i].base_attack_kind == MonsterData.BaseAttack.HUG else _squad.monsters[i].base_shot.together
 
 
 ## Quanto dura di più l'attesa fra un attacco e l'altro.
@@ -280,7 +316,7 @@ func _slowed(i: int, made: FruitRecipe) -> float:
 	if made.beam:
 		return 1.0
 	var data: MonsterData = _squad.monsters[i]
-	var least: float = minf(made.count() * maxi(data.base_attack_hits, 1) / (_squad.fruit_config.strikes_most * _usual(i, data, made)), 1.0)
+	var least: float = minf(made.count() * maxi(_times(data), _together(i)) / (_squad.fruit_config.strikes_most * _usual(i, data, made)), 1.0)
 	return maxf(least / _asked_wait(i, made), 1.0)
 
 
@@ -321,8 +357,8 @@ func touched(attack: AttackInfo, count: int) -> void:
 ## parte, b = fin dove arriva (il nemico, per chi colpisce lì). boost e wider: quanto è più forte e
 ## più largo solo il colpo vero (la carica della talpa). carry: chi porta il colpo fin lì (il fango che
 ## vola in alto), se non si stacca già per un frutto: riceve da dove parte, dove cadono i colpi, quanto
-## sono larghi e cosa fare quando arrivano.
-func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0, carry: Callable = Callable()) -> bool:
+## sono larghi e cosa fare quando arrivano. flung: si stacca comunque (il sasso calciato dal casuario).
+func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0, carry: Callable = Callable(), flung: bool = false) -> bool:
 	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
@@ -341,7 +377,7 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 	if not _second:
 		_squad.fruit_attack_fired.emit(attack)
 		_guests.call_mates(i, made, a, _between(i, _squad.monsters[i], made) * 0.8)
-	if made.in_flight():
+	if made.in_flight() or flung:
 		_launch(i, volley)
 		return true
 	volley.whole = attack.damage
@@ -412,7 +448,9 @@ func _wear_face(i: int, made: FruitRecipe, from: Vector2, boost: float = 1.0, wi
 	var target: Vector2 = _squad._densest_group if form.sky else _squad.horde.nearest_enemy_position(start, _sight(i, form, 0.0))
 	if not target.is_finite():
 		return false
-	var volley: FruitShots.Volley = _volley(i, form, _faced(i, face), start, target)
+	var attack: AttackInfo = _faced(i, face)
+	attack.damage *= _together(i)
+	var volley: FruitShots.Volley = _volley(i, form, attack, start, target)
 	_guests.turn_face(i)
 	if made.own_too:
 		# Quello vero resta il suo.
@@ -608,13 +646,14 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	if held.count_left <= 0.0 or held.made == null:
 		held.made = _attack_now(i)
 	made = held.made
-	var every: float = _between(i, data, made) / maxi(data.base_attack_hits, 1)
+	var every: float = _between(i, data, made) / _times(data)
 	var attack: AttackInfo = _own_attack(i)
 	attack.damage *= made.shot.power
 	var face: int = _face_of_beam(i, held, made)
 	if face >= 0 and not made.own_too:
 		attack = _faced(i, face)
 	var worn: FruitRecipe = made if face < 0 or made.own_too else made.as_form(_squad.monsters[face].base_shot)
+	attack.damage *= float(_together(i)) / _times(data)
 	var volley: FruitShots.Volley = _volley(i, worn, attack, start_of(i, worn.shot, origin), target)
 	volley.whole = attack.damage
 	volley.per_second = attack.damage * made.beam_share / every * _squad._haste
@@ -634,11 +673,7 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 		_squad._charges.counted(i)
 	else:
 		attack.counts_struck = false
-		attack.omen = null
-		attack.raises = null
-		attack.silk = null
-		attack.can_react = false
-		attack.chain_reacts = false
+		attack.drop_own()
 	# Chi risucchia lo fa piano, a ogni scatto: in tutto quanto un boccone.
 	if attack.tugs_to.is_finite():
 		attack.knockback *= minf(_squad.fruit_config.beam_tick / every, 1.0)

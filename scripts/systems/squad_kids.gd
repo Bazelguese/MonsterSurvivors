@@ -95,9 +95,14 @@ func throw(m: int, data: MonsterData, origin: Vector2, reach: float, area: float
 	var foe: Vector2 = _squad._fruits.aim(m, data, origin, reach)
 	if not foe.is_finite():
 		return foe
+	if _squad._fruits.recipe(m) != null:
+		# Il colpo è quello dei frutti; con lui parte un figlio, che si attacca e basta.
+		var empty: bool = on_tail(m) == 0
+		_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, foe, data.base_attack_radius * area, EMPTY_TAIL if empty else 1.0)
+		if not empty:
+			_squad.kid_wanted.emit(m, origin, reach, _squad._fruits.quiet(m))
+		return foe
 	if on_tail(m) > 0:
-		if _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, foe, data.base_attack_radius * area):
-			return foe
 		_aimed = Vector2.INF
 		_squad.kid_wanted.emit(m, origin, reach, _squad._base_attack(m, data))
 		if _aimed.is_finite():

@@ -175,7 +175,7 @@ SHOTS = {
         "one_only": True, "beam_length": 4, "beam_width": 1.1, "beam_spin": 160},
     # --- Gli altri trentaquattro, giro A
     "cavalluccio": {"radius": 0.35, "drawn_radius": 0.5, "speed": 12, "reach": 10, "orbit_radius": 2.0, "copy_gap": 0.9, "at_target": True,
-        "one_only": True, "power": 2, "beam_length": 6.5, "beam_width": 0.6, "beam_spin": 180},
+        "one_only": True, "together": 2, "beam_length": 6.5, "beam_width": 0.6, "beam_spin": 180},
     "cervo": {"radius": 0.3, "drawn_radius": 0.45, "speed": 13, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.2, "copy_gap": 0.8,
         "beam_length": 6, "beam_width": 0.6, "beam_spin": 120},
     "scoiattolo": {"radius": 0.35, "drawn_radius": 0.5, "speed": 13, "reach": 7, "pierces": False, "orbit_radius": 1.6, "copy_gap": 0.8, "at_target": True,
@@ -207,6 +207,25 @@ SHOTS = {
         "beam_length": 6, "beam_width": 0.9, "beam_spin": 120},
     "bruco": {"radius": 0.35, "drawn_radius": 0.5, "speed": 10, "reach": 8, "orbit_radius": 1.8, "copy_gap": 0.9, "at_target": True,
         "one_only": True, "beam_length": 6.5, "beam_width": 0.4, "beam_spin": 180},
+    # --- Giro C
+    "grillo": {"radius": 0.6, "drawn_radius": 0.7, "speed": 11, "reach": 6, "orbit_radius": 1.9, "copy_gap": 1.1, "at_target": True,
+        "beam_length": 4, "beam_width": 0.8, "beam_spin": 220},
+    "canocchia": {"radius": 0.5, "drawn_radius": 0.65, "speed": 14, "reach": 6, "orbit_radius": 1.6, "copy_gap": 0.9, "at_target": True,
+        "one_only": True, "beam_length": 3, "beam_width": 0.8, "beam_spin": 400},
+    "casuario": {"radius": 0.7, "drawn_radius": 0.75, "speed": 12, "reach": 9, "orbit_radius": 2.4, "copy_gap": 1.4, "at_target": True,
+        "beam_length": 5, "beam_width": 0.9, "beam_spin": 110},
+    "diavolo": {"radius": 0.35, "drawn_radius": 0.5, "speed": 13, "reach": 8, "pierces": False, "from_tamer": True, "orbit_radius": 2.2, "copy_gap": 0.8,
+        "at_target": True, "one_only": True, "together": 3, "beam_length": 5.5, "beam_width": 0.6, "beam_spin": 140},
+    "cactus": {"radius": 0.6, "drawn_radius": 0.7, "speed": 9, "reach": 11, "pierces": False, "orbit_radius": 2.2, "copy_gap": 1.2, "at_target": True,
+        "beam_length": 6, "beam_width": 0.8, "beam_spin": 140},
+    "calamaro": {"radius": 0.8, "drawn_radius": 0.9, "speed": 14, "reach": 8, "orbit_radius": 2.6, "copy_gap": 1.5,
+        "beam_length": 5, "beam_width": 1.0, "beam_spin": 120},
+    "rana_pescatrice": {"radius": 0.6, "drawn_radius": 0.7, "speed": 9, "reach": 8, "orbit_radius": 2.0, "copy_gap": 1.1, "at_target": True,
+        "beam_length": 5, "beam_width": 0.7, "beam_spin": 170},
+    "chitone": {"radius": 0.6, "drawn_radius": 0.7, "speed": 9, "reach": 6, "orbit_radius": 1.8, "copy_gap": 1.0,
+        "beam_length": 4.2, "beam_width": 0.9, "beam_spin": 200},
+    "vespa": {"radius": 0.4, "drawn_radius": 0.55, "speed": 16, "reach": 8, "orbit_radius": 1.9, "copy_gap": 0.9, "at_target": True,
+        "one_only": True, "beam_length": 5, "beam_width": 0.6, "beam_spin": 220},
 }
 # mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py, vfx_fruits_eight.py, vfx_fruits_four.py e vfx_fruits_giro_*.py)
 SHEETS = {
@@ -232,6 +251,11 @@ SHEETS = {
     "istrice": ("fruit_quills", "fruit_ray_quills"), "lucciola": ("fruit_lamp", "fruit_ray_lamps"),
     "ghepardo": ("fruit_paw", "fruit_ray_paws"), "rana": ("fruit_lily", "fruit_ray_ripples"),
     "gipeto": ("fruit_bone", "fruit_ray_bones"), "bruco": ("fruit_spool", "fruit_ray_silk"),
+    "grillo": ("fruit_header", "fruit_ray_headers"), "canocchia": ("fruit_fist", "fruit_ray_fists"),
+    "casuario": ("fruit_kicked", "fruit_ray_stones"), "diavolo": ("fruit_devil_spine", "fruit_ray_spines"),
+    "cactus": ("fruit_kid", "fruit_ray_kids"), "calamaro": ("fruit_manta", "fruit_ray_wings"),
+    "rana_pescatrice": ("fruit_spark", "fruit_ray_sparks"), "chitone": ("fruit_tongue", "fruit_ray_tongue"),
+    "vespa": ("fruit_sting", "fruit_ray_stings"),
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.
@@ -258,7 +282,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "bolts", "seeds", "spills", "mouths", "draws"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "together", "bolts", "seeds", "spills", "mouths", "draws"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 

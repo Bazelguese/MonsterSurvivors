@@ -313,6 +313,24 @@
 [ext_resource type="Resource" path="res://data/vfx/base_bones_hit.tres" id="base_bones_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_silk_hit.tres" id="base_silk_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_braid_silk_hit.tres" id="base_braid_silk_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_header_hit.tres" id="base_header_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_headers_hit.tres" id="base_headers_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_punch_hit.tres" id="base_punch_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_fists_hit.tres" id="base_fists_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_kick_hit.tres" id="base_kick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_landslide_hit.tres" id="base_landslide_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_spines_hit.tres" id="base_spines_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_spine_row_hit.tres" id="base_spine_row_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_kid_hit.tres" id="base_kid_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_procession_hit.tres" id="base_procession_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_wing_hit.tres" id="base_wing_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_flock_hit.tres" id="base_flock_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_wire_hit.tres" id="base_wire_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_high_line_hit.tres" id="base_high_line_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_lick_hit.tres" id="base_lick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_saw_tongue_hit.tres" id="base_saw_tongue_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_prick_hit.tres" id="base_prick_hit"]
+[ext_resource type="Resource" path="res://data/vfx/base_swarm_hit.tres" id="base_swarm_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -890,6 +908,24 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("base_swarm_hit"): 0.11,
+ExtResource("base_prick_hit"): 0.09,
+ExtResource("base_saw_tongue_hit"): 0.11,
+ExtResource("base_lick_hit"): 0.13,
+ExtResource("base_high_line_hit"): 0.11,
+ExtResource("base_wire_hit"): 0.16,
+ExtResource("base_flock_hit"): 0.11,
+ExtResource("base_wing_hit"): 0.1,
+ExtResource("base_procession_hit"): 0.11,
+ExtResource("base_kid_hit"): 0.12,
+ExtResource("base_spine_row_hit"): 0.11,
+ExtResource("base_spines_hit"): 0.09,
+ExtResource("base_landslide_hit"): 0.11,
+ExtResource("base_kick_hit"): 0.1,
+ExtResource("base_fists_hit"): 0.11,
+ExtResource("base_punch_hit"): 0.08,
+ExtResource("base_headers_hit"): 0.11,
+ExtResource("base_header_hit"): 0.11,
 ExtResource("base_braid_silk_hit"): 0.11,
 ExtResource("base_silk_hit"): 0.19,
 ExtResource("base_bones_hit"): 0.11,

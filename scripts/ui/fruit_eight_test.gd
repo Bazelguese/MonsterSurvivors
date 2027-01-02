@@ -57,8 +57,8 @@ func _test_schede() -> void:
 			continue
 		var seen: float = 9.0 if data.base_attack_kind in [MonsterData.BaseAttack.PROJECTILE, MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.BOUNCING] else data.base_attack_range
 		_check(shot.reach >= seen, "%s: il colpo che vola arriva dove vede oggi (%.1f)" % [name, seen], shot.reach)
-		var guards: bool = data.base_attack_kind == MonsterData.BaseAttack.SENTRY
-		_check(shot.from_tamer == guards and shot.one_only == (guards or data.base_attack_kind in [MonsterData.BaseAttack.GLANCE, MonsterData.BaseAttack.GULP, MonsterData.BaseAttack.TWIN, MonsterData.BaseAttack.SPARK, MonsterData.BaseAttack.FLASH, MonsterData.BaseAttack.PASSING, MonsterData.BaseAttack.THREAD]), "%s: %s" % [name, "parte dal domatore" if guards else "parte da sé"], [shot.from_tamer, shot.one_only])
+		var guards: bool = data.base_attack_kind in [MonsterData.BaseAttack.SENTRY, MonsterData.BaseAttack.SPINES]
+		_check(shot.from_tamer == guards and shot.one_only == (guards or data.base_attack_kind in [MonsterData.BaseAttack.GLANCE, MonsterData.BaseAttack.GULP, MonsterData.BaseAttack.TWIN, MonsterData.BaseAttack.SPARK, MonsterData.BaseAttack.FLASH, MonsterData.BaseAttack.PASSING, MonsterData.BaseAttack.THREAD, MonsterData.BaseAttack.JAB, MonsterData.BaseAttack.STAB, MonsterData.BaseAttack.SLAP, MonsterData.BaseAttack.HOP, MonsterData.BaseAttack.HUG, MonsterData.BaseAttack.NET]), "%s: %s" % [name, "parte dal domatore" if guards else "parte da sé"], [shot.from_tamer, shot.one_only])
 	# Chiudendo subito, i disegni ancora in lettura darebbero un errore.
 	await _steps(240)
 

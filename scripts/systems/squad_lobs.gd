@@ -43,7 +43,7 @@ func drop(m: int) -> void:
 func throw(m: int, data: MonsterData, origin: Vector2, reach: float, area: float) -> Vector2:
 	var drops: bool = data.base_attack_kind == MonsterData.BaseAttack.BONE
 	var target: Vector2 = _squad._trophies.target(m, data, origin, reach) if drops else _squad._fruits.aim(m, data, origin, reach)
-	if target.is_finite() and not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, target, data.base_attack_radius * area, 1.0, 1.0, _carry.bind(m, data)):
+	if target.is_finite() and not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, target, data.base_attack_radius * area, 1.0, 1.0, carry.bind(m, data)):
 		_ball(m, data, origin, target, data.base_attack_radius * area)
 	return target
 
@@ -53,9 +53,10 @@ func _ball(m: int, data: MonsterData, from: Vector2, to: Vector2, size: float) -
 	ball.owner = m
 	ball.bone = data.base_attack_kind == MonsterData.BaseAttack.BONE
 	ball.ember = data.base_attack_kind == MonsterData.BaseAttack.EMBER
+	ball.sand = data.base_attack_kind == MonsterData.BaseAttack.PELLET
 	ball.from = from
 	ball.to = to
-	ball.up = _squad._sprite_size(m) * (0.85 if ball.ember else 0.6)
+	ball.up = 0.6 if ball.sand else _squad._sprite_size(m) * (0.85 if ball.ember else 0.6)
 	ball.height = data.base_attack_height
 	ball.total = maxf(data.base_attack_flight, 0.02)
 	ball.size = size
@@ -63,8 +64,8 @@ func _ball(m: int, data: MonsterData, from: Vector2, to: Vector2, size: float) -
 	return ball
 
 
-# Coi frutti: una palla per colpo, e quando cade la prima colpiscono tutte.
-func _carry(from: Vector2, spots: PackedVector2Array, size: float, land: Callable, m: int, data: MonsterData) -> void:
+## Coi frutti: una palla per colpo, e quando cade la prima colpiscono tutte.
+func carry(from: Vector2, spots: PackedVector2Array, size: float, land: Callable, m: int, data: MonsterData) -> void:
 	for k: int in spots.size():
 		var ball: Ball = _ball(m, data, from, spots[k], size)
 		ball.land = land

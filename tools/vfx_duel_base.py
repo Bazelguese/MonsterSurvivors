@@ -17,6 +17,7 @@ from vfx_duel_base_eight import EIGHT_HITS
 from vfx_duel_base_four import FOUR_HITS
 from vfx_duel_base_giro_a import GIRO_A_HITS
 from vfx_duel_base_giro_b import GIRO_B_HITS
+from vfx_duel_base_giro_c import GIRO_C_HITS
 from vfx_duel_base_parts import Base, BaseBeam
 from vfx_duel_far import HOT, local, mix, stream
 from vfx_lines import arc, capsule, crag, star
@@ -400,6 +401,7 @@ BASE_HITS = {
     **FOUR_HITS,
     **GIRO_A_HITS,
     **GIRO_B_HITS,
+    **GIRO_C_HITS,
 }
 
 

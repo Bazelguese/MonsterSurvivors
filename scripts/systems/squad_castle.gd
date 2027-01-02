@@ -274,7 +274,7 @@ func launched(m: int, move: TechniqueData, a: Vector2) -> void:
 func pellet(m: int, data: MonsterData, origin: Vector2, reach: float, area: float) -> Vector2:
 	var centre: Vector2 = castles[m].at if castles.has(m) else _squad._tamer_pos
 	var prey: Vector2 = _squad._fruits.aim(m, data, centre, reach)
-	if prey.is_finite():
+	if prey.is_finite() and not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, prey, data.base_attack_radius * area, 1.0, 1.0, _squad._lobs.carry.bind(m, data)):
 		_squad._lobs.toss(m, origin, prey, data, area, 1.0)
 	return prey
 

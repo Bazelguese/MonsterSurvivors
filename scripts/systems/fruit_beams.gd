@@ -80,13 +80,10 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		# rinnova prima di aver colpito.
 		volley.burst += beam.volley.burst
 		if not beam.struck:
-			# E così il presagio e quello che accende un attacco.
+			# E così quello che il mostro ci mette di suo, e quello che accende un attacco.
 			var waiting: AttackInfo = beam.volley.attack
-			volley.attack.omen = waiting.omen if volley.attack.omen == null else volley.attack.omen
+			volley.attack.take_own(waiting)
 			volley.attack.counts_struck = volley.attack.counts_struck or waiting.counts_struck
-			volley.attack.raises = waiting.raises if volley.attack.raises == null else volley.attack.raises
-			volley.attack.silk = waiting.silk if volley.attack.silk == null else volley.attack.silk
-			volley.attack.can_react = volley.attack.can_react or waiting.can_react
 	beam.struck = false
 	beam.volley = volley
 	beam.shapes.clear()

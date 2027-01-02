@@ -4633,7 +4633,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if bumped.is_finite():
 				fired = true
 				aim = bumped - origin
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, bumped, bumped, data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, data))
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, bumped, data.base_attack_radius * area):
+					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, bumped, bumped, data.base_attack_radius * area, _base_attack(i, data))
 		MonsterData.BaseAttack.STOOP:
 			var pecked: Vector2 = _pouch.dive(i, data, origin, attack_range)
 			if pecked.is_finite():
