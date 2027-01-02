@@ -261,6 +261,7 @@ func _alone() -> void:
 
 # Sono tante coppie: --part=k/n ne fa una parte.
 func _faces_everywhere() -> void:
+	_nothing_stops()  # una mossa da imparare fermerebbe tutto a metà
 	var part: PackedStringArray = ["1", "1"]
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--part="):
