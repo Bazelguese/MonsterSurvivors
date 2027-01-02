@@ -516,7 +516,7 @@ pack_changed Summons ZonesEvents on_pack_changed
 host_beaten Horde ZonesEvents on_host_beaten
 captive_born Horde ZonesEvents on_captive_born
 pact_accepted PactSystem ZonesEvents on_pact_accepted
-told ZonesEvents ZonesHud on_told
+told ZonesEvents ZonesHud on_event_told
 event_shown ZonesEvents ZonesHud on_event_shown
 event_shown ZonesEvents ZonesEventHud on_event_shown
 event_shown ZonesEvents ZonesWarSigns on_event_shown

@@ -923,6 +923,9 @@ func _element_text(line: MonsterData, stage: int = 0) -> String:
 
 func _build() -> void:
 	_screen = Control.new()
+	# I clic li prende la scelta, e solo finché è aperta: girato sul campo questo foglio resta acceso anche dopo, e
+	# nel Focus coprirebbe la mira (le mosse non si confermerebbero più).
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_screen)
 	_board = PactBoard.new()

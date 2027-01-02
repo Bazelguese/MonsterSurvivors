@@ -1191,7 +1191,7 @@ chart = ExtResource("chart")
 [connection signal="host_beaten" from="Horde" to="ZonesEvents" method="on_host_beaten"]
 [connection signal="captive_born" from="Horde" to="ZonesEvents" method="on_captive_born"]
 [connection signal="pact_accepted" from="PactSystem" to="ZonesEvents" method="on_pact_accepted"]
-[connection signal="told" from="ZonesEvents" to="ZonesHud" method="on_told"]
+[connection signal="told" from="ZonesEvents" to="ZonesHud" method="on_event_told"]
 [connection signal="event_shown" from="ZonesEvents" to="ZonesHud" method="on_event_shown"]
 [connection signal="event_shown" from="ZonesEvents" to="ZonesEventHud" method="on_event_shown"]
 [connection signal="event_shown" from="ZonesEvents" to="ZonesWarSigns" method="on_event_shown"]

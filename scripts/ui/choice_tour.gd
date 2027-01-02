@@ -51,32 +51,46 @@ func _run() -> void:
 	await _wait(0.6)
 	if _only == "offers":
 		await _see_offers()
-		_finish()
+		await _finish()
 		return
 	await SquadKeys.play(self, START_KEYS)
 	await _wait(2.5)
 	if _only in ["", "cards"]:
 		await _see_cards()
+		await _clear_way("dopo le carte")
 	if _only in ["", "moves"]:
 		await _see_moves()
+		await _clear_way("dopo le mosse")
 	if _only in ["", "evolution"]:
 		await _see_evolution()
+		await _clear_way("dopo l'evoluzione")
 	if _only in ["", "pact"]:
 		await _see_pact()
+		await _clear_way("dopo i patti")
 	if _only in ["", "prize"]:
 		await _see_prizes()
+		await _clear_way("dopo i premi")
 	if _only in ["", "relic"]:
 		await _see_relic()
+		await _clear_way("dopo i cimeli")
 	if _only in ["", "lair"]:
 		await _see_lair()
 	_finish()
 
 
 func _finish() -> void:
+	await _clear_way("alla fine")
 	OS.remove_logger(_errors)
 	_check("nessun errore di script", _errors.count == 0, _errors.told_all())
 	print("Le scelte nella partita vera: %s (%d controlli, %d sbagliati)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+# Chiusa una schermata niente deve restare a coprire i clic: nel Focus non si confermerebbe più una mira.
+func _clear_way(when: String) -> void:
+	await _wait(1.2)
+	var cover: PackedStringArray = ClickCover.over($Main, Vector2(960.0, 540.0))
+	_check("%s i clic arrivano al gioco" % when, cover.is_empty(), ", ".join(cover))
 
 
 func _see_cards() -> void:
