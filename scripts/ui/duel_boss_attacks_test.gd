@@ -191,7 +191,9 @@ func _time_one(file: String, count: int, on: int) -> void:
 	_check("%s: un gesto per colpo" % called, seen.hits.size() == many and seen.lands.size() == many, "%s %s" % [seen.hits, seen.lands])
 	if seen.lands.size() != many or seen.hits.size() != many:
 		return
-	_check("%s: i suoi occhi si vedono mentre colpisce" % called, seen.covered.is_empty(), str(seen.covered))
+	# Chi viene preso si guarda dove lo porta lui; la spazzata di testa da sopra la spalla (test_seeker_attacks).
+	if not _is_behind(attack) and not (_body().will_seize(attack, false) and _model().engulfs()):
+		_check("%s: i suoi occhi si vedono mentre colpisce" % called, seen.covered.is_empty(), str(seen.covered))
 	var melee: bool = attack.gesture != Gesture.CAST
 	var gaps: PackedFloat32Array = PackedFloat32Array()
 	for k: int in many:
@@ -286,7 +288,8 @@ func _check_rules() -> void:
 	_press(&"pick_1")
 	await _play_out(seen)
 	_stage.on_boss_rule_worked(DuelBossRule.Event.STUCK, "", null)
-	await _settle(40)
+	# Chi prima finisce il colpo e rimette dentro la testa ci mette di più: la scena lo aspetta.
+	await _settle(40 + ceili(_model().pin_seconds() * 60.0))
 	_check("piantato: una mano resta a terra", _model().is_pinned() and _model().current_movement() == BossModel.STUCK, _model().current_movement())
 	await _until_helping()
 	await _settle(30)
@@ -487,6 +490,11 @@ func _check_camera(part: Vector2i) -> void:
 					await _camera_one(_attacks()[k] if k < _attacks().size() else "", count, on, 1 + n % 2)
 
 
+# Con questo attacco la camera guarda apposta da dietro la squadra (BossBodyData.sweep_torn).
+func _is_behind(attack: BossAttackData) -> bool:
+	return attack.gesture == Gesture.SWEEP and _model().worn_body() > 0 and not _body().body().sweep_torn.is_empty()
+
+
 func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	var special: bool = file.is_empty()
 	var called: String = "camera, %s, %d mostri, su %d, scelta %d" % ["speciale" if special else file, count, on, pick]
@@ -494,7 +502,7 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	await _settle(30)
 	var attack: BossAttackData = _duel.get("_attack") if not special else DuelGate.asked_boss().special if DuelGate.asked_boss() != null else null
 	# La spazzata di testa si guarda apposta da dietro la squadra, bassa: la guarda test_seeker_attacks.
-	var behind: bool = not special and attack.gesture == Gesture.SWEEP and _model().worn_body() > 0 and not _body().body().sweep_torn.is_empty()
+	var behind: bool = not special and _is_behind(attack)
 	# Chi è preso va dove lo porta lui.
 	var taken: bool = attack != null and _body().will_seize(attack, false)
 	var camera: DuelCamera = _stage.camera() as DuelCamera
@@ -688,7 +696,8 @@ func _all_one(count: int, pick: int) -> void:
 	var passes: float = _row_gap()
 	_check("%s: la mano passa da ognuno, se ne ha" % called, not hands or Array(near).all(func(gap: float) -> bool: return gap < passes), str(near))
 	_check("%s: e ognuno la sente" % called, Array(moved).all(func(much: float) -> bool: return much > 0.2), str(moved))
-	_check("%s: si vede tutta la squadra" % called, wide)
+	if _model().worn_body() == 0 or _body().body().sweep_torn.is_empty():
+		_check("%s: si vede tutta la squadra" % called, wide)
 	_check("%s: poi i cerchi si spengono" % called, put_out, str(_lit_marks()))
 
 
