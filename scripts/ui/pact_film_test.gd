@@ -23,7 +23,7 @@ func _run() -> void:
 	elif _has("--tour"):
 		await _film_pact()
 	else:
-		for group: Array in [["prezzo", _price_checks], ["intero", _whole_checks], ["indietro", _back_checks], ["fretta", _hurry_deal_checks], ["passiva", _passive_checks], ["casi", _case_checks],
+		for group: Array in [["prezzo", _price_checks], ["intero", _whole_checks], ["indietro", _back_checks], ["fretta", _hurry_deal_checks], ["riserva", _reserve_checks], ["passiva", _passive_checks], ["casi", _case_checks],
 				["sella", _deal_saddle_checks], ["posti", _deal_spot_checks], ["scatti", _dash_checks], ["linee", _line_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
@@ -352,7 +352,7 @@ func _whole_checks() -> void:
 
 
 func _back_as_before(before: Array) -> void:
-	_check("il domatore è dov'era, e la squadra si vede", (_state()[3] as Vector2).distance_to(before[3]) < 0.2 and _tamer._model.position.length() < 0.05 and range(_squad.monsters.size()).all(func(i: int) -> bool: return _squad._is_out(i) or _squad._views[i].visible or _squad._underground[i] == 1), str(_tamer._model.position))
+	_check("il domatore è dov'era, e la squadra si vede", (_state()[3] as Vector2).distance_to(before[3]) < 0.2 and (_tamer._model.position.length() < 0.05 or _tamer._model.is_seated()) and range(_squad.monsters.size()).all(func(i: int) -> bool: return _squad._is_out(i) or i == _squad._in_steed or _squad._views[i].visible or _squad._underground[i] == 1), str(_tamer._model.position))
 	_check("orda, strappo e bande com'erano", float(_horde._material.get_shader_parameter(&"torn_tip")) == 0.0 and not (_main.get_node(^"PactTear") as PactTear).is_torn() and float(_horde._material.get_shader_parameter(&"icons_off")) == 0.0)
 	_check("l'interfaccia è tornata", (_main.get_node(^"Hud") as CanvasLayer).visible and (_main.get_node(^"EliteBars") as Node3D).visible)
 
@@ -444,6 +444,45 @@ func _hurry_deal_checks() -> void:
 	_calm("chi ha fretta", await _follow(60))
 	_check("si gioca", _time.sim_speed > 0.0)
 	await _gone()
+
+
+# Con un posto in riserva il patto si stringe senza lasciare nessuno: a piedi, in sella, e salendo proprio allora.
+func _reserve_checks() -> void:
+	for way: String in ["a piedi", "in sella", "salendo", "scendendo"]:
+		if way != "a piedi" and not _has_places():
+			continue
+		if way == "in sella":
+			await _mount()
+		if way == "salendo" or way == "scendendo":
+			(_main.get_node(^"ZonesRide") as ZonesRide).dismount()
+			if not await _beat("lightning"):
+				continue
+			_set_room(true)
+			(_main.get_node(^"ZonesRide") as ZonesRide)._choose(1)
+			await _frames(6)
+			if way == "scendendo":
+				# In terra nemica all'ultimo la salita si annulla: l'armatura l'aveva già raccolto, e lo sta posando.
+				var ride: ZonesRide = _main.get_node(^"ZonesRide") as ZonesRide
+				while ride._wanted >= 0:
+					ride._hostile = true
+					await get_tree().process_frame
+				await _frames(int(_option("falling", "8")))
+			(_main.get_node(^"MovesSystem") as MovesSystem)._pending.clear()
+			await _key(KEY_E)
+			_check("%s: il patto si apre" % way, _pact.is_open())
+		elif not await _begin_deal("lightning", true):
+			return
+		var before: Array = [null, null, null, _here()]
+		await _until_ready()
+		await _key(KEY_1)
+		await _until_ready()
+		await _frames(90)
+		await _key(KEY_ENTER)
+		await _until_plays()
+		_check("%s: con un posto in riserva il patto è stretto" % way, not _pact.is_open() and not _scene.is_filming())
+		await _frames(90)
+		_back_as_before(before)
+		await _gone()
 
 
 # La creatura rara: si sceglie anche la passiva.
