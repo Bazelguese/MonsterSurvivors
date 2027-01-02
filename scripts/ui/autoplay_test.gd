@@ -297,6 +297,8 @@ var _wander_angle: float = 0.0
 # Il resoconto finale.
 var _focus_count: int = 0
 var _queued_count: int = 0
+## Quante mire non sono arrivate al gioco perché qualcosa copriva lo schermo (deve restare 0).
+var _covered_clicks: int = 0
 var _all_out_count: int = 0
 var _cards_count: int = 0
 var _heals: int = 0
@@ -1141,13 +1143,26 @@ func _focus_round() -> void:
 		await _wait(STEP_SECONDS)
 		await _click(aim)
 		await _wait(STEP_SECONDS)
+		var preview: AimPreview = $Main/AimPreview
+		if _queue.size() == before and preview.is_on_second():
+			# Una mossa che vuole due punti (Hoist, chi è menato per il naso, il secondo occhio): il secondo poco più in là.
+			aim += Vector2(150.0, 0.0) * (1.0 if aim.x < get_viewport().get_visible_rect().size.x * 0.5 else -1.0)
+			await _move_mouse(aim)
+			await _wait(STEP_SECONDS)
+			await _click(aim)
+			await _wait(STEP_SECONDS)
 		if _queue.size() > before:
 			_queued_count += 1
 			_last_queued[_move_key(monster, technique)] = _elapsed
 			queued.append("%s: %s%s" % [_name_of(monster), technique.display_name, " (%s)" % _aim_note if _aim_note != "" else ""])
 		elif _wheel.shown()["level"] == "aiming":
 			# Il clic non è arrivato alla mira: si torna indietro.
-			queued.append("%s: mira non confermata in %s" % [_name_of(monster), aim])
+			queued.append("%s: %s, mira non confermata in %s%s" % [_name_of(monster), technique.display_name, aim, " (rifiutata: niente da prendere, o manca la riserva)" if preview._aims_at_nobody() else ""])
+			var cover: PackedStringArray = ClickCover.over($Main, aim)
+			if not cover.is_empty():
+				_covered_clicks += 1
+				if _covered_clicks == 1:
+					_log("[NO] IL CLIC DELLA MIRA NON ARRIVA: lo copre %s" % ", ".join(cover))
 			await _click(aim, MOUSE_BUTTON_RIGHT)
 	if _focus_active:
 		await _key(KEY_SPACE)
@@ -1694,6 +1709,7 @@ func _report() -> void:
 		levels.append("%s liv. %d" % [_name_of(monster), _monster_level.get(monster, 1)])
 	_log("FINE dopo %.1f s (run %.1f s): Focus %d, tecniche in coda %d, All-Out %d, carte %d, cure del domatore %d, F2 %d" % [
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
+	_log("MIRA  clic coperti da una schermata: %d sbagliati" % _covered_clicks)
 	if _menus != null:
 		_log(_menus.report())
 	_log(_elite_watch.told())

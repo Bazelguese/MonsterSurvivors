@@ -398,6 +398,11 @@ func on_told(what: String, more: String, color: Color) -> void:
 	_tell(what, more, color)
 
 
+## Un evento ha i secondi contati (la stella cade in venti): il suo annuncio passa davanti agli altri in fila.
+func on_event_told(what: String, more: String, color: Color) -> void:
+	_tell(what, more, color, false, true)
+
+
 func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
 	_storm_at = center
 	_storm_radius = radius

@@ -356,6 +356,8 @@ func _back_as_before(before: Array) -> void:
 	_check("il domatore è dov'era, e la squadra si vede", (_state()[3] as Vector2).distance_to(before[3]) < 0.2 and (_tamer._model.position.length() < 0.05 or _tamer._model.is_seated()) and range(_squad.monsters.size()).all(func(i: int) -> bool: return _squad._is_out(i) or i == _squad._in_steed or _squad._views[i].visible or _squad._underground[i] == 1), str(_tamer._model.position))
 	_check("orda, strappo e bande com'erano", float(_horde._material.get_shader_parameter(&"torn_tip")) == 0.0 and not (_main.get_node(^"PactTear") as PactTear).is_torn() and float(_horde._material.get_shader_parameter(&"icons_off")) == 0.0)
 	_check("l'interfaccia è tornata", (_main.get_node(^"Hud") as CanvasLayer).visible and (_main.get_node(^"EliteBars") as Node3D).visible)
+	# Se un foglio invisibile resta acceso, nel Focus le mosse da mirare non si confermano più.
+	_check("i clic arrivano di nuovo al gioco", ClickCover.over(_main, Vector2(960.0, 540.0)).is_empty(), str(ClickCover.over(_main, Vector2(960.0, 540.0))))
 
 
 # La fila: ognuno al suo posto, quello guardato in luce e intero, nessuno sopra un altro.
