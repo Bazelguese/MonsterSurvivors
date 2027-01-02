@@ -1092,16 +1092,28 @@ func _run_ambush(sim_delta: float) -> void:
 	if amount <= 0:
 		return
 	_ambush_left = config.fog_ambush_every
+	_send_ambush(_tamer, amount, config.fog_ambush_from, config.fog_ambush_wide)
+	told.emit("Imboscata!", "Escono dalla nebbia in %d" % amount, FOG_COLOR)
+
+
+# Tanti insieme da una parte a caso, già all'attacco: da quanto lontano, larghi quanti gradi.
+func _send_ambush(at: Vector2, amount: int, from: float, wide: float) -> void:
 	var side: float = _rng.randf() * TAU
 	var posts: PackedVector2Array = PackedVector2Array()
 	for n: int in amount:
-		posts.append(Vector2.from_angle(side + deg_to_rad(config.fog_ambush_wide) * _rng.randf_range(-0.5, 0.5)) * (config.fog_ambush_from + _rng.randf() * 4.0))
-	var march: March = _new_march(Kind.AMBUSH, -1, _tamer)
+		posts.append(Vector2.from_angle(side + deg_to_rad(wide) * _rng.randf_range(-0.5, 0.5)) * (from + _rng.randf() * 4.0))
+	var march: March = _new_march(Kind.AMBUSH, -1, at)
 	march.size = amount
 	march.attacks = true
 	band_ordered.emit(march.band, true)
 	band_wanted.emit(march.band, march.center, posts, null, 0.0, _stage_two())
-	told.emit("Imboscata!", "Escono dalla nebbia in %d" % amount, FOG_COLOR)
+
+
+## Da ZonesVisit: una maschera ha urlato, e arrivano in tanti.
+func on_scream_heard(at: Vector2, amount: int, from: float) -> void:
+	amount = mini(amount, config.max_alive - _alive())
+	if amount > 0:
+		_send_ambush(at, amount, from, config.fog_ambush_wide)
 
 
 # La grande carica: un'ondata alla volta; il resto della brughiera aspetta.

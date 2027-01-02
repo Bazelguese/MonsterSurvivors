@@ -431,6 +431,8 @@ signal debt_opened(life_per_focus: float)
 signal taunted(monster: int, seconds: float)
 ## Dormiglione: chi dorme adesso.
 signal asleep_changed(monsters: PackedInt32Array)
+## Il boss che si fa vivo nella brughiera: chi tiene fermo adesso.
+signal seized_changed(monsters: PackedInt32Array)
 ## Fuori tiro: un mostro in riserva recupera questa quota della sua vita.
 signal reserve_healed(monster: int, share: float)
 ## Idea fissa: il mostro monster adesso può usare solo la mossa move (il file d'origine;
@@ -521,6 +523,8 @@ signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float,
 ## nemico prima che la presa si perda.
 const LATCH_GAP: float = 0.35
 const LATCH_REACH: float = 0.8
+## Quanto è svelto chi il boss si tira in mano (unità al secondo).
+const SEIZED_SPEED: float = 16.0
 ## Fin dove dal domatore lo scarabeo va a cercare chi brucia, camminando.
 const FIRE_REACH: float = 16.0
 ## Bodyguard: quanto vicino al domatore sta il mostro, e quanto in fretta ci arriva.
@@ -1526,6 +1530,9 @@ func _process(delta: float) -> void:
 			_offsets[i] = _down_at[i] - _tamer_pos
 			_place_view(i, _down_at[i])
 			_lay_down(i, sim_delta, delta)
+			continue
+		if _seized.has(i):
+			_keep_seized(i, sim_delta)
 			continue
 		if _inborn.carry(i):
 			continue
@@ -2762,7 +2769,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
-	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or (_cooldown_left[slot] > 0.0 and not _inborn.works_late(monster)) or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster) or _inborn.shuts(monster, _techniques[slot]):
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or (_cooldown_left[slot] > 0.0 and not _inborn.works_late(monster)) or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster) or _seized.has(monster) or _inborn.shuts(monster, _techniques[slot]):
 		return
 	if _techniques[slot].helps_ally():
 		var ally: int = _ally_near(slot, a)
@@ -3024,6 +3031,7 @@ func _queued_count(monster: int) -> int:
 func on_monster_knocked_out(monster: int) -> void:
 	if not _is_set_up or monster < 0 or monster >= monsters.size():
 		return
+	on_monster_seized(monster, Vector2.INF, 0.0)
 	_grow_down(monster + 1)
 	_fear.reset(monster)
 	_sprint.reset(monster)
@@ -3089,6 +3097,60 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 		_bones[monster].rise()
 	_inborn.refresh()
 	_emit_rescue()
+
+
+# Chi è tenuto fermo dal boss (ZonesVisit): dove, e quanto alto da terra.
+var _seized: Dictionary[int, Vector3] = {}
+
+
+## Da collegare al segnale monster_seized di ZonesVisit: il mostro resta qui, alto tanto da terra, e non fa
+## niente (at infinito = di nuovo libero, e torna al suo posto da solo). Le sue mosse in coda tornano col loro Focus.
+func on_monster_seized(monster: int, at: Vector2, lift: float) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	if at.is_finite():
+		if _is_out(monster) or _is_down(monster):
+			return
+		_withdraw_techniques(monster)
+		_charges.reset(monster)
+		_end_spring(monster)
+		_fear.reset(monster)
+		_sprint.reset(monster)
+		_inborn.settle(monster)
+		_dashing[monster] = 0
+		_burrow_dash[monster] = 0
+		_formation[monster] = 0
+		_surface_left[monster] = 0.0
+		_emerge_left[monster] = 0.0
+		_leap_height[monster] = 0.0
+		_hits_left[monster] = 0
+		_held[monster] = 0
+		_cancel_sit_leap(monster)
+		_cancel_obstacle_leap(monster)
+		_set_underground(monster, false, at)
+		if _lure_left[monster] > 0.0:
+			_end_lure(monster)
+		_seized[monster] = Vector3(at.x, lift, at.y)
+		if _bones_of(monster) != null:
+			_bones[monster].hurt()
+	elif _seized.has(monster):
+		_seized.erase(monster)
+		_leap_lift[monster] = 0.0
+		_offsets[monster] = _world_positions[monster] - _tamer_pos
+	else:
+		return
+	seized_changed.emit(PackedInt32Array(_seized.keys()))
+
+
+# Nella mano, o sotto: ci arriva in un attimo e lì resta.
+func _keep_seized(i: int, sim_delta: float) -> void:
+	var held: Vector3 = _seized[i]
+	var at: Vector2 = _world_positions[i].move_toward(Vector2(held.x, held.z), SEIZED_SPEED * sim_delta)
+	_leap_lift[i] = move_toward(_leap_lift[i], held.y, SEIZED_SPEED * sim_delta)
+	_offsets[i] = at - _tamer_pos
+	_place_view(i, at)
+	_animate(i, monsters[i], Vector2.ZERO, sim_delta)
+	_world_positions[i] = at
 
 
 ## Vero se il mostro i è a terra (KO).
@@ -3587,6 +3649,7 @@ func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> voi
 # finali), le sue tecniche in coda tornano indietro col loro Focus, i
 # potenziamenti a tempo si spengono. Restituisce dov'era.
 func _leave_field(monster: int) -> Vector2:
+	on_monster_seized(monster, Vector2.INF, 0.0)
 	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
 	_withdraw_techniques(monster)
 	_charges.reset(monster)
@@ -3696,6 +3759,7 @@ func _withdraw_techniques(monster: int) -> void:
 func replace_monster(monster: int, data: MonsterData, level: int, passive: PassiveData, start_moves: Array[TechniqueData] = []) -> void:
 	if not _is_set_up or data == null or monster < 0 or monster >= monsters.size():
 		return
+	on_monster_seized(monster, Vector2.INF, 0.0)
 	# L'elenco è nostro: chi l'ha passato (la scelta della squadra) non cambia.
 	monsters = monsters.duplicate()
 	var old: MonsterData = monsters[monster]

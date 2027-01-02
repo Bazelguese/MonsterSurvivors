@@ -128,6 +128,8 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 		is_place = false  # le nuvole sono sul domatore
 	if is_place and running and ((show.event.kind == ZonesEventData.Kind.RARE and show.passed) or (show.event.kind == ZonesEventData.Kind.THIEVES and not show.robbed)):
 		is_place = false  # ci sono le impronte; i ladri arrivano da soli
+	if show != null and show.event.kind == ZonesEventData.Kind.VISIT:
+		is_place = false  # è lui che si vede
 	var charging: bool = is_place and show.event.kind == ZonesEventData.Kind.CHARGE
 	var holding: bool = running and show.event.kind == ZonesEventData.Kind.ASSAULT
 	var stealing: bool = is_place and show.event.kind == ZonesEventData.Kind.THIEVES

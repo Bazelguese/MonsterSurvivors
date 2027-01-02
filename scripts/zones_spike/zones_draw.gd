@@ -27,6 +27,8 @@ signal boss_drawn(boss: BossData)
 @export var with_errands: bool = true
 @export var with_relics: bool = true
 @export var with_events: bool = true
+## Spento: il boss non si fa vivo prima della tana.
+@export var with_visit: bool = true
 @export var with_obstacles: bool = true
 @export var with_storm: bool = true
 @export var with_quarter: bool = true
@@ -370,7 +372,21 @@ func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[Mo
 			var event: ZonesEventData = kind.duplicate()
 			event.line = lines[rng.randi() % lines.size()]
 			found.append(event)
+	var visit: ZonesEventData = _visit(drawn)
+	if visit != null:
+		found.push_front(visit)
 	return found
+
+
+# Il boss si fa vivo a modo suo: l'evento prende nome e frasi da lui (null = quel boss non lo fa).
+func _visit(drawn: ZonesConfig) -> ZonesEventData:
+	var body: BossBodyData = drawn.boss.body if drawn.boss != null else null
+	if body == null or body.visit == null or not with_visit:
+		return null
+	for kind: ZonesEventData in config.event_kinds:
+		if kind.kind == ZonesEventData.Kind.VISIT:
+			return kind.dressed(body.visit)
+	return null
 
 
 # La strada del temporale, da un lato all'altro della mappa: la prima a caso che un

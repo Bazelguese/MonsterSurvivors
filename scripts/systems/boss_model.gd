@@ -753,6 +753,16 @@ func body() -> MeshInstance3D:
 	return _mesh
 
 
+## Le ossa (per BossHand, che ne usa un braccio solo).
+func skeleton() -> Skeleton3D:
+	return _skeleton
+
+
+## Come stanno le dita di quella mano quando tiene qualcosa largo wide (0-1): osso → rotazione.
+func fist(arm: String, wide: float) -> Dictionary[String, Quaternion]:
+	return (_fists[arm][roundi(wide * (FIST_LOOKS - 1))] as Fist).fingers
+
+
 ## Dove sono gli occhi, nel mondo.
 func eyes() -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()

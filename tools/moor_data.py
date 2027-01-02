@@ -347,6 +347,8 @@ EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà
     ("muster", 12, 2, "L'ultimo schieramento", "0.96, 0.5, 0.5", "Entra in una roccaforte vuota", "Il guardiano è da solo, senza esercito", "Dopo due minuti tornano dentro", 20, 120, 0, 0, 0.0, 0.0, 1),
     ("war", 13, 2, "Guerra fra corrotti", "1, 0.52, 0.72", "Aiuta una parte, o aspetta e colpisci chi resta", "Un esercito a pezzi, o due a metà", "Chi vince prende i superstiti dell'altro", 25, 60, 0, 0, 0.0, 0.0, 80),
     ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
+    # In più rispetto ai tre; nome, frasi e durata li prende dal boss uscito (tools/boss_visits.py).
+    ("visit", 14, 3, "Il boss si fa vivo", "0.93, 0.9, 0.82", "", "Sai chi c'è nella tana, e il duello comincia con lui già scosso", "", 6, 60, 0, 0, 0.0, 0.0, 3),
 ]
 for name, kind, act, label, color, hint, reward, cost, call, seconds, size, field, spread, two, goal in EVENTS:
     open(f"data/zones_spike/event_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesEventData" format=3]
