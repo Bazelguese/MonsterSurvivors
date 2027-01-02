@@ -7843,3 +7843,12 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Il suo posto si sceglie lontano dai nemici vicini (`MoveTrial.toward`), così dopo i colpi non gli passano addosso.
 - Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
 - Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.
+
+## 2027-01-02 — Dopo il primo patto il mouse non mirava più: corretto
+
+- Trovato misurando i frutti per il bilanciamento: nelle partite automatiche, dal primo patto in poi, nessuna mira andava a segno. Stretto il patto restava aperto e invisibile il pannello dietro alle scelte (`_screen` di `PactScreen`), che copriva tutto lo schermo e si prendeva i clic. C'era da quando il patto si gira sul campo (stesso giorno). Ora lascia passare il mouse, come quello della mossa da imparare.
+- `test_pact_film` adesso, a patto finito, fa un clic vero e controlla che arrivi al gioco.
+
+## 2027-01-02 — Il piano per bilanciare i frutti (F6), da approvare
+
+- Chiesto da Davide. Otto partite nella brughiera con e senza frutti: coi frutti che moltiplicano o fanno attraversare il colpo le mosse scendono dal 17-42% dei battuti al 3-6%, già con due frutti acerbi; con quelli che lasciano stati no. Piano in `docs/superpowers/plans/2027-01-02-frutti-f6-bilanciamento.md`, passi B1-B5. Nessun numero è cambiato.
