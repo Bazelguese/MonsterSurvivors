@@ -33,20 +33,6 @@ func _bring(name: String, stage: int = 1) -> MonsterData:
 	return data
 
 
-# La Squadra è ferma: qui va avanti il pezzo di ognuno (figli, scie, sassi, buchi…), e chi vola o salta
-# si vede dove lo porta il suo.
-func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
-	for piece: Object in [_squad._streak, _squad._bubbles, _squad._stones, _squad._decoy, _squad._kids, _squad._wakes, _squad._wires, _squad._holes,
-			_squad._pouch, _squad._bell, _squad._castle, _squad._hopper, _squad._poles, _squad._mouths]:
-		piece.advance(delta)
-	if _squad.monsters[monster].base_attack_kind == MonsterData.BaseAttack.CROSSING:
-		place = _squad._tamer_pos + _squad._wakes.fly(monster, _squad.monsters[monster], delta)
-		_squad._offsets[monster] = place - _squad._tamer_pos
-	elif _squad._hopper.is_up(monster):
-		place = _squad._hopper.place_of(monster)
-	return super(monster, place, delta)
-
-
 # --- Tutti i frutti su tutti ------------------------------------------------------
 
 func _test_ognuno() -> void:

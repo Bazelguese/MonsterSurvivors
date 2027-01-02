@@ -7,7 +7,7 @@ extends CommonMovesTest
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
 ##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole;
 ##                   "classifica" (quanto rende ogni frutto da solo, con --part=1/12 ... 12/12) anche
-##   --crew=2 … 8    "tutte" e "peso" con altri tre mostri (vedi CREWS)
+##   --crew=2 … 20   "tutte" e "peso" con altri tre mostri (vedi CREWS)
 ##   --squad=a,b,c   gli stessi, con tre mostri qualunque
 ##   --ranked=a,b,c  "classifica" su altri tre mostri
 ## Va lanciata con --headless --fixed-fps 60.
@@ -22,7 +22,10 @@ const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "t
 ## Chi si prova in "tutte" e "peso": tre per volta. La talpa due volte: metà storia è sotto terra.
 const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode",
 	"falena,scarabeo,barracuda", "sfinge,squalo,lombrico", "coniglio,leone,falena",
-	"agnello,scorpione,pipistrello", "axolotl,agnello,pipistrello"]
+	"agnello,scorpione,pipistrello", "axolotl,agnello,pipistrello",
+	"cavalluccio,cervo,scoiattolo", "clamidosauro,elefante,pescepalla", "upupa,formica,cuculo", "martin,istrice,lucciola", "ghepardo,rana,gipeto",
+	"bruco,grillo,canocchia", "casuario,diavolo,cactus", "calamaro,rana_pescatrice,chitone", "vespa,planaria,fregata", "ragno,megattera,granchio",
+	"ratto_canguro,serpente,geco", "stella_canestro,calamaro,ratto_canguro"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -868,6 +871,7 @@ func _grown(stage: int) -> void:
 				_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % crew[monster]), 1, null)
 			_listen()
 	for monster: int in 3:
+		_squad._arriving[monster] = 0
 		_squad.set_stage(monster, stage)
 		_squad._world_positions[monster] = Vector2.ZERO
 
@@ -1079,9 +1083,28 @@ func _keep(monster: int, seconds: float) -> void:
 		await get_tree().process_frame
 
 
+# La Squadra è ferma: qui va avanti il pezzo di chi ne ha uno (figli, scie, sassi, buchi…), e chi
+# attraversa o salta si vede dove lo porta il suo.
+func _piece_turn(monster: int, place: Vector2, delta: float) -> Vector2:
+	const Base := MonsterData.BaseAttack
+	var kind: MonsterData.BaseAttack = _squad.monsters[monster].base_attack_kind
+	var pieces: Dictionary[int, Object] = {Base.HEADER: _squad._streak, Base.JAB: _squad._bubbles, Base.KICK: _squad._stones, Base.SPINES: _squad._decoy,
+		Base.CHILD: _squad._kids, Base.CROSSING: _squad._wakes, Base.WIRE: _squad._wires, Base.STAB: _squad._holes, Base.STOOP: _squad._pouch, Base.NET: _squad._bell,
+		Base.PELLET: _squad._castle, Base.HOP: _squad._hopper, Base.SLAP: _squad._poles, Base.HUG: _squad._mouths}
+	if pieces.has(kind):
+		pieces[kind].advance(delta)
+	if kind == Base.CROSSING:
+		place = _squad._tamer_pos + _squad._wakes.fly(monster, _squad.monsters[monster], delta)
+		_squad._offsets[monster] = place - _squad._tamer_pos
+	elif _squad._hopper.is_up(monster):
+		place = _squad._hopper.place_of(monster)
+	return place
+
+
 # Un fotogramma del mostro monster, il cui posto è place: risponde dove si vede. Chi corre addosso ai
 # nemici (montone, pipistrello) va e torna da lì.
 func _turn(monster: int, place: Vector2, delta: float = 1.0 / 60.0) -> Vector2:
+	place = _piece_turn(monster, place, delta)
 	_squad._charges.rest(monster)
 	var seen: Vector2 = _squad._charges.shown(monster, place, delta)
 	_squad._world_positions[monster] = seen
