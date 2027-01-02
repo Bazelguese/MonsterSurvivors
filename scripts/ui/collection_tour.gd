@@ -54,13 +54,13 @@ func _run() -> void:
 	get_tree().change_scene_to_file(SOLO)
 	await _until(func() -> bool: return _now() and _select()._open)
 	await _beat(70)
-	_check("si parte da chi si ha", _says("1 di %d è con te" % RosterLines.files().size()) and _says("parti con Scintillo"))
+	_check("si parte da chi si ha", _says("1 di %d" % RosterLines.files().size()) and _says("prendi Scintillo"))
 	await _shot("1_uno")
 	await _press(KEY_D, 60)
 	await _shot("2_sagoma")
 	await _press(KEY_ENTER, 30)
 	await _press(KEY_A, 40)
-	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
+	for code: Key in [KEY_ENTER, KEY_ENTER]:
 		await _press(code, 26)
 	await _beat(60)
 	_check("in partita da soli", _part("Squad").monsters == [FERRET])
@@ -113,9 +113,9 @@ func _run() -> void:
 	await _press(KEY_C, 5)
 	await _until(func() -> bool: return _now() and _part("SquadSelect") != null and _select()._open and _select()._screen.visible)
 	await _beat(100)
-	_check("si torna alla fila, e in luce c'è quello nuovo", _says("2 di %d sono con te" % RosterLines.files().size()) and _says("nuovo") and _says("parti con %s" % made.name_at(0)), _select().page().told().left(80))
+	_check("si torna alla fila, e in luce c'è quello nuovo", _says("2 di %d" % RosterLines.files().size()) and _says("nuovo") and _says("prendi %s" % made.name_at(0)), _select().page().told().left(80))
 	await _shot("5_nuovo")
-	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
+	for code: Key in [KEY_ENTER, KEY_ENTER]:
 		await _press(code, 40)
 	await _beat(90)
 	_check("e si riparte con lui", _part("Squad").monsters == [made])
@@ -133,7 +133,7 @@ func _run() -> void:
 	await _until(func() -> bool: return _is_in("title.tscn"))
 	await _press(KEY_O, 5)
 	await _until(func() -> bool: return _now() and _select()._open)
-	_check("riaperto il gioco ci sono tutti e due, con la sciarpa", _says("2 di %d sono con te" % RosterLines.files().size()) and not _says("nuovo") and SquadSelect._look.own_scarf == QUESTIONS.scarves[0].cloth)
+	_check("riaperto il gioco ci sono tutti e due, con la sciarpa", _says("2 di %d" % RosterLines.files().size()) and not _says("nuovo") and SquadSelect._look.own_scarf == QUESTIONS.scarves[0].cloth)
 	for k: int in 4:
 		if not LoadingScreen.is_traveling():
 			await _press(KEY_ESCAPE, 5)

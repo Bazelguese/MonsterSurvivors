@@ -41,8 +41,7 @@ func _process(_delta: float) -> void:
 
 func _run() -> void:
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(10)
 	var hill: Vector4 = _terrain.hills[0]
 	for other: Vector4 in _terrain.hills:

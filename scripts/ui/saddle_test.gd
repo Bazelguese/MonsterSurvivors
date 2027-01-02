@@ -55,15 +55,9 @@ func _run() -> void:
 	var select: SquadSelect = $Main/SquadSelect as SquadSelect
 	var count: int = select.roster.monsters.size()
 	await _key(KEY_X)
-	while select.step_now() != FirstState.Step.WHO:
-		await _key(KEY_ESCAPE)
 	for k: int in 4:
-		var index: int = (_half * 4 + k) % count
-		while select.current_monster() != index:
-			await _key(KEY_D)
-		await _key(KEY_ENTER)
-	for n: int in 3:
-		await _key(KEY_ENTER)
+		select.take((_half * 4 + k) % count)
+	await SquadKeys.play(self, [KEY_ENTER])
 	await _frames(20)
 	# Nessuno combatte: un livello aprirebbe la scelta delle carte, che ferma il gioco.
 	for fired: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired] as Array[Signal]:

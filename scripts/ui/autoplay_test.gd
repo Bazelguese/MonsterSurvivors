@@ -649,10 +649,8 @@ func _choose_squad() -> void:
 			picked.append(k)
 		k += 1
 	for index: int in picked:
-		await _take(index)
+		_select.take(index)
 		await _wait(0.35)
-	await _wait(0.4)
-	await _key(KEY_ENTER)
 	await _wait(0.4)
 	for m: int in picked.size():
 		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "smart"
@@ -695,26 +693,10 @@ func _refuse(why: String) -> void:
 
 
 # Le mosse d'inizio del mostro index del roster, coi tasti della schermata:
-# A / D fino al mostro, poi Q E R F T Y per lasciare quelle che non servono e
+# lo si guarda, poi Q E R F T Y per lasciare quelle che non servono e
 # prendere quelle chieste. spec: "-" o vuoto = le prime (non tocca niente),
 # "random" = a caso, "smart" = sensate (_smart_start_moves), altrimenti nomi
 # uniti da "+".
-# Un mostro in squadra: i primi otto hanno il loro tasto, gli altri si raggiungono scorrendo.
-func _take(index: int) -> void:
-	if index < FirstPage.KEYED:
-		await _key(KEY_1 + index)
-		return
-	# Dopo il tasto della classe si è al suo passo: si torna ai mostri.
-	for n: int in 2:
-		if _select.step_now() != FirstState.Step.WHO:
-			await _key(KEY_ESCAPE)
-	for n: int in _select.roster.monsters.size():
-		if _select.current_monster() == index:
-			break
-		await _key(KEY_D)
-	await _key(KEY_ENTER)
-
-
 func _choose_start_moves(index: int, spec: String) -> void:
 	if spec == "" or spec == "-":
 		return
@@ -742,10 +724,8 @@ func _choose_start_moves(index: int, spec: String) -> void:
 			push_warning("Autoplay: per %s servono %d mosse, restano le prime" % [_select.roster.monsters[index].name_at(0), count])
 			return
 	var keys: Array[Key] = MOVE_KEYS
-	for step: int in 3:
-		if _select.current_monster() == index:
-			break
-		await _key(KEY_D)
+	_select.look_at(index)
+	await _wait(0.15)
 	var now: Array[TechniqueData] = _select.moves_for(index)
 	for c: int in mini(choices.size(), keys.size()):
 		if now.has(choices[c]) and not wanted.has(c):

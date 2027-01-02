@@ -1,0 +1,21 @@
+extends HubFilm
+# Bozza usa e getta: la via delle botteghe, dall'insegna della zampa fino alla sartoria.
+var yard: HubYard
+var dark := 0.0
+var here := Vector3(-15.0, 0.0, 0.2)
+func _place() -> Vector3: return here
+func open():
+	_world.size = Vector2i(1920, 1080)
+	var c: HubConfig = HUB.duplicate(); c.lantern = WardrobeStage.CONFIG.lantern
+	yard = HubYard.new(); _world.add_child(yard); yard.build(c, _mirror.get_texture(), HubYard.STREET)
+	_light_tamer(WardrobeStage.CONFIG.tones, WardrobeStage.CONFIG.tones.rim, WardrobeStage.CONFIG.light_from)
+	_picture.set_shader_parameter(&"shade", 0.0)
+	_tamer.act(&"idle", 0.0); _tamer.face_now(HubFilm._way(24.0)); _set_running(true); set_process(false)
+func live(d: float):
+	_path.advance(d); _camera.fov = _path.fov(); _camera.basis = _path.basis(); _camera.position = _place() + _path.eye()
+	yard.live(d, _tamer.position); _mirror.follow(_camera, Vector2(_world.size), HUB.mirror_share)
+	_tamer.look_to(_camera.global_position); _picture.set_shader_parameter(&"lamp", 1.0 - dark)
+static func shot(e0: Vector3, l0: Vector3, e1: Vector3, l1: Vector3, f: float, secs: float, travel: float, rel := true) -> LakeShot:
+	var s := LakeShot.new(); var o = Vector3(-15.0, 0.0, 0.2) if rel else Vector3.ZERO
+	s.eye_from = e0 - o; s.look_from = l0 - o; s.eye_to = e1 - o; s.look_to = l1 - o; s.fov_from = f; s.fov_to = f; s.seconds = secs; s.travel = travel; return s
+func wear(c: ClassData): _tamer.wear_look(TamerLook.new(), c); _tamer.act(&"", 0.0); _tamer.act(&"idle", 0.0); _light_tamer(WardrobeStage.CONFIG.tones, WardrobeStage.CONFIG.tones.rim, WardrobeStage.CONFIG.light_from)

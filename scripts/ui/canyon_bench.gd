@@ -130,8 +130,7 @@ func _run() -> void:
 		_unplug(system, [&"enemies_defeated", &"enemies_defeated_by"])
 	_unplug(_horde, [&"spawn_requested", &"elite_requested"])
 	await _wait(0.1)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	if _ford > 0:
 		_find_ford()
 	elif _lean:

@@ -109,8 +109,7 @@ func _prepare(keys: Array[Key]) -> void:
 		if active:
 			_windups.append({clock = _clock, order = _next()}))
 	await _frames(5)
-	for code: Key in keys:
-		await _key(code)
+	await SquadKeys.play(self, keys)
 	await _frames(20)
 
 

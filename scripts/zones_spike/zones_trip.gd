@@ -31,8 +31,7 @@ func _go() -> void:
 	get_tree().change_scene_to_file(MOOR)
 	await _until(func() -> bool: return _now(MOOR))
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key({"0": KEY_X, "2": KEY_C}.get(_option("--class=", ""), code) if code == KEY_Z else code)
+	await SquadKeys.play(self, START_KEYS.map(func(code: Key) -> Key: return {"0": KEY_X, "2": KEY_C}.get(_option("--class=", ""), code) if code == KEY_Z else code))
 	await _take_offers()
 	var game: Node = get_tree().current_scene
 	var config: ZonesConfig = (game.get_node("ZonesWar") as ZonesWar).config

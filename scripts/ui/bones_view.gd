@@ -1,13 +1,13 @@
 class_name BonesView
 extends SubViewport
 ## Un mostro con le ossa in un piccolo mondo suo, di cui si usa l'immagine: per le schermate disegnate in
-## piano, come la prima (SunsetStage). Sta fermo respirando, e se glielo si chiede fa un gesto. Disegna solo
+## piano, come la prima (FirstFigure). Sta fermo respirando, e se glielo si chiede fa un gesto. Disegna solo
 ## mentre serve (hold). Il disegno intero occupa il mezzo dell'immagine: attorno c'è posto perché code e
 ## ali non finiscano tagliate.
 
 const SKIN: Shader = preload("res://shaders/rig_field.gdshader")
 ## Quante volte il disegno è grande l'immagine, e quanto posto c'è sotto i piedi (in parti del disegno).
-const ROOM: float = 1.52
+const ROOM: float = 1.56
 const UNDER: float = 0.1
 ## Si disegna al doppio e poi si rimpicciolisce, così i bordi sono puliti.
 const FINE: float = 2.0

@@ -63,8 +63,7 @@ func _run() -> void:
 	# L'arena fino in fondo: squadra, F7, duello, e di nuovo l'arena.
 	await _key(KEY_V)
 	await _arrive(ARENA)
-	for code: Key in ARENA_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, ARENA_KEYS)
 	await _frames(20)
 	_check("nell'arena si gioca con tre mostri", not _select()._open and (get_tree().current_scene.get_node("Squad") as Squad).monsters.size() == 3)
 	await _key(KEY_F7)
@@ -89,8 +88,7 @@ func _check_solo() -> void:
 			break
 		await _key(KEY_ENTER)
 	_check("in fondo alle domande si sceglie la classe", _select()._open and not _asks())
-	for code: Key in [KEY_Z, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_ENTER])
 	await _frames(20)
 	var squad: Squad = get_tree().current_scene.get_node("Squad") as Squad
 	_check("da soli: un mostro, e si gioca subito", not _select()._open and squad.monsters.size() == 1 and not (get_tree().current_scene.get_node("ZonesOfferScreen") as ZonesOfferScreen).page())
@@ -153,8 +151,7 @@ func _back_to_title() -> bool:
 # In partita: Esc, Esci, "Torna al titolo", sì.
 func _leave_from_pause() -> bool:
 	if _select()._open:
-		for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-			await _key(code)
+		await SquadKeys.play(self, [KEY_ENTER])
 		await _frames(30)
 	var pause: PauseMenu = get_tree().current_scene.get_node("PauseMenu") as PauseMenu
 	await _key(KEY_ESCAPE)

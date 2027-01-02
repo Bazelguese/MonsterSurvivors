@@ -187,9 +187,8 @@ func _choose_team() -> void:
 	for file: String in TEAM_FILES:
 		for k: int in roster.monsters.size():
 			if roster.monsters[k].resource_path.get_file() == file:
-				await _key(KEYS_MONSTER[k])
-	await _key(KEY_Z)
-	await _key(KEY_ENTER)
+				_select.take(k)
+	await SquadKeys.play(self, [KEY_Z, KEY_ENTER])
 	await _until(func() -> bool: return _squad.monsters.size() == 3 and not _select._open)
 	await _frames(3)
 	for i: int in _squad.monsters.size():

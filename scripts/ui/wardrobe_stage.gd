@@ -39,8 +39,9 @@ func prepare() -> void:
 		ResourceLoader.load_threaded_request(file)
 
 
-## Si apre su questa lama. La prima volta la telecamera arriva dal fondo della via.
-func open(row: int) -> void:
+## Si apre su questa lama. Se si era già qui la telecamera parte da dov'era (from); se no la prima volta arriva dal
+## fondo della via.
+func open(row: int, from: LakeShot = null) -> void:
 	prepare()
 	_world.size = _sharp_size()
 	_row = row
@@ -48,6 +49,13 @@ func open(row: int) -> void:
 	_still = 0.0
 	_light = 0.0
 	_blink = 1.0
+	if from != null:
+		_was_seen = true
+		_path.cut_to(from)
+		_path.go(_framed(row))
+		_pose(true)
+		_set_running(true)
+		return
 	_path.cut_to(_framed(row) if _was_seen else CONFIG.arrival)
 	if not _was_seen:
 		var long: WardrobeShot = _framed(row)

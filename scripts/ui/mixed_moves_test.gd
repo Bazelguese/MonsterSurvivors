@@ -46,8 +46,7 @@ func _run() -> void:
 	_reserve = _game.get_node("Reserve")
 	_squad.technique_launched.connect(func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: _launched.append([slot, technique, origin, a, b]))
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(10)
 	_game.get_node("RunSystem").process_mode = Node.PROCESS_MODE_DISABLED
 	for name: String in ["MonsterLevels", "MovesSystem", "ProgressionSystem"]:
