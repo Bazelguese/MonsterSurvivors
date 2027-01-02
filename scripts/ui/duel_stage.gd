@@ -1389,11 +1389,12 @@ func with_face(shot: DuelShot, bands: bool = false) -> DuelShot:
 		return shot
 	var out: DuelShot = shot
 	var top: float = _numbers.flow.face_top + (_numbers.flow.face_bands if bands else 0.0)
-	for lower: int in ceili(_numbers.flow.face_tilt) + 1:
+	var most: float = _numbers.flow.face_tilt + _boss.body().face_tilt_more
+	for lower: int in ceili(most) + 1:
 		if lower > 0:
 			out = shot.duplicate() as DuelShot
 			out.source = shot.origin()
-			out.tilt -= minf(lower, _numbers.flow.face_tilt)
+			out.tilt -= minf(lower, most)
 		if eyes_seen(out, boss_place(), 0.0).position.y >= top:
 			break
 	return out
@@ -2292,6 +2293,7 @@ func blow_on(aimed: int) -> DuelShot:
 		var room: Vector2 = Vector2(_boss.body().blow_room, _boss.body().blow_up)
 		if _boss.model().worn_body() > 0 and _boss.body().blow_torn != Vector2.ZERO:
 			room = _boss.body().blow_torn
+			shot.fov += _boss.body().blow_torn_lens
 		elif _is_special(_coming) and _boss.body().blow_special != Vector2.ZERO:
 			room = _boss.body().blow_special
 		shot.distance *= room.x
@@ -2990,7 +2992,11 @@ func _emit_anchors() -> void:
 		return
 	var up: Vector3 = _camera.aim().view().y
 	# Dopo un colpo buono, per chi ha il volto più in basso nello schermo.
-	var aside: float = _boss.body().words_aside if _numbers != _plain and _camera.aim().origin() == _numbers.impact_shot.origin() else 0.0
+	var aside: float = 0.0
+	if _boss.model().worn_body() > 0:
+		aside = _boss.body().words_aside_torn if _camera.aim().origin() in [_numbers.impact_shot.origin(), _numbers.strike_shot.origin()] else 0.0
+	elif _numbers != _plain and _camera.aim().origin() == _numbers.impact_shot.origin():
+		aside = _boss.body().words_aside
 	anchors_changed.emit(_camera.project_at_arrival(_alarm.place() + up * _boss.side) - Vector2(aside, 0.0), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
 	_emit_target_anchor()
 

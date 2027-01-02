@@ -7794,4 +7794,5 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Fatto: attesa, agguati, colpito, a terra, metà vita, fine, ritratto; cammina fino al bersaglio senza far scivolare i piedi; Tastoni, Rovista e Acqua nera coi loro movimenti, prima e dopo metà vita. La telecamera gli fa posto, e a metà vita e alla fine fa un viaggio suo.
 - Rifatte tre pose d'agguato: la mano o la testa che minaccia restava dietro al mostro o al menu.
 - Scelte mie: "Dentro" e "Sei tu?" per ora si vedono come Tastoni; attacchi e regola hanno i numeri dello Squalo. Dettagli nella spec, "R3, com'è venuto".
+- Resta: in tre momenti corti ("Cambia", "Tutti insieme" e uno scoppio in ritardo, con 4 mostri) qualcuno passa per un terzo di secondo davanti agli occhi nella pancia, che sono bassi.
 - Aperto: il giudizio di Davide, gli fps sul suo PC. Poi R4, col suo sì: chi è preso finisce davvero nella pancia, la regola si vede addosso a lui, equilibrio.

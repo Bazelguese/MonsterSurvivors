@@ -45,6 +45,8 @@ extends Resource
 @export var blow_up: float = 0.0
 ## Lo stesso dopo metà vita, per chi cambia corpo (larga, alta; zero = come prima).
 @export var blow_torn: Vector2 = Vector2.ZERO
+## E con un obiettivo più largo di tanti gradi: fa posto senza che la camera debba correre più lontano.
+@export var blow_torn_lens: float = 0.0
 ## Prima di metà vita: larga e alta così, se la camera fa in tempo ad arrivarci senza correre (zero = no).
 @export var blow_ample: Vector2 = Vector2.ZERO
 ## Lo stesso dopo metà vita.
@@ -66,6 +68,8 @@ extends Resource
 ## Nell'allarme, di quanti gradi in più la camera può guardare in su per lui (alarm_tilt_most di duel_stage.tres): così
 ## chi ha la testa alta si fa sotto lo stesso.
 @export var alarm_tilt_more: float = 0.0
+## E quando si guarda da vicino chi si carica, con lui dietro (face_tilt di DuelFlow).
+@export var face_tilt_more: float = 0.0
 ## L'inquadratura di metà vita (vuoto = quella del ruggito).
 @export var rage_shot: DuelShot
 ## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
@@ -86,6 +90,8 @@ extends Resource
 @export var impact_up: float = 0.0
 ## In quella vista le scritte su di lui stanno più a sinistra, di tanta parte dello schermo: se no gli coprono il volto.
 @export var words_aside: float = 0.0
+## Lo stesso dopo metà vita, e lì anche nella vista del colpo.
+@export var words_aside_torn: float = 0.0
 ## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
 @export var alarm_tilt: float = 0.0
 ## E di quanti gradi guarda più in su mentre si sceglie una mossa, addosso a un mostro.

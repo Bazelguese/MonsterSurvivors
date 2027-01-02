@@ -18,6 +18,8 @@ const Style = DuelIntervention.Style
 const TAMER: int = -1
 ## Da quando si conferma a quando si va avanti, oltre ai secondi dei colpi.
 const LONGEST: float = 3.4
+## E chi dopo il colpo torna al suo posto a piedi (back_seconds di BossBodyData) ci mette tanto di più.
+const WALKS_BACK: float = 1.7
 ## Coi colpi in arrivo la camera sempre in movimento va al più così svelta (unità al
 ## secondo), e sposta il bersaglio di così poco (1 = mezza altezza dello schermo).
 const GLIDE: float = 6.0
@@ -228,7 +230,7 @@ func _play(move: TechniqueData, count: int, who: int, on: int, waits: int = 0) -
 	_check("%s: nessun anello" % called, not ring)
 	_check("%s: i numeri arrivano col colpo, non prima" % called, seen.struck_late)
 	_check("%s: colpisce il boss solo se lo dice" % called, (_duel.get("_boss_hp") < life) == foretold, str(life - _duel.get("_boss_hp")))
-	_check("%s: dura il giusto" % called, long < LONGEST, "%.2f" % long)
+	_check("%s: dura il giusto" % called, long < LONGEST + (WALKS_BACK if (_stage.get("_boss") as DuelBoss).back_seconds() > 0.0 else 0.0), "%.2f" % long)
 	await _settle(30)
 	for i: int in range(-1, count):
 		var figure: DuelFigure = _stage.figure_of(i)
