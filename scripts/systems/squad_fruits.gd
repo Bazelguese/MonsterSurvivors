@@ -288,9 +288,10 @@ func quiet(i: int) -> AttackInfo:
 	return attack
 
 
-# In quante volte è diviso un attacco: per il chitone e la fregata base_attack_hits è quanti ne prende.
+# In quante volte è diviso un attacco, una dopo l'altra: per il chitone e la fregata base_attack_hits è
+# quanti ne prende, per il diavolo quante spine partono insieme (together).
 func _times(data: MonsterData) -> int:
-	return 1 if data.base_attack_kind in [MonsterData.BaseAttack.LICK, MonsterData.BaseAttack.STOOP] else maxi(data.base_attack_hits, 1)
+	return 1 if data.base_attack_kind in [MonsterData.BaseAttack.LICK, MonsterData.BaseAttack.STOOP, MonsterData.BaseAttack.SPINES] else maxi(data.base_attack_hits, 1)
 
 
 # Quanti colpi partono insieme: le braccia libere per la stella canestro, per gli altri lo dice la scheda.
@@ -653,7 +654,7 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	if face >= 0 and not made.own_too:
 		attack = _faced(i, face)
 	var worn: FruitRecipe = made if face < 0 or made.own_too else made.as_form(_squad.monsters[face].base_shot)
-	attack.damage *= float(_together(i)) / _times(data)
+	attack.damage *= _together(i)
 	var volley: FruitShots.Volley = _volley(i, worn, attack, start_of(i, worn.shot, origin), target)
 	volley.whole = attack.damage
 	volley.per_second = attack.damage * made.beam_share / every * _squad._haste

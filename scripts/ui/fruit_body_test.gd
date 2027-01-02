@@ -96,12 +96,15 @@ func _falls() -> void:
 func _everyone_falls() -> void:
 	for name: String in ALL:
 		_squad.replace_monster(FERRET, load("res://data/monsters/%s.tres" % name), 1, null)
+		_squad._arriving[FERRET] = 0
 		_listen()
 		for ripe: String in ["", "*"]:
 			var far: Array[int] = await _set_out(FERRET, ["melontano" + ripe])
 			var after: float = await _until_hit(FERRET, far)
 			await _landed()
-			_check(after < 0.7 and far.filter(func(i: int) -> bool: return _lost(i) > 0.0).size() >= 3, "%s: cade sul gruppo%s" % [_squad.monsters[FERRET].display_name, " (maturo)" if ripe != "" else ""], [after, far.map(_lost)])
+			# Il ratto canguro prima deve saltare in testa a qualcuno.
+			var least: float = 1.0 if _squad.monsters[FERRET].base_attack_kind == MonsterData.BaseAttack.HOP else 0.7
+			_check(after < least and far.filter(func(i: int) -> bool: return _lost(i) > 0.0).size() >= 3, "%s: cade sul gruppo%s" % [_squad.monsters[FERRET].display_name, " (maturo)" if ripe != "" else ""], [after, far.map(_lost)])
 	_squad.replace_monster(FERRET, load("res://data/monsters/furetto_mascherato.tres"), 1, null)
 	_listen()
 

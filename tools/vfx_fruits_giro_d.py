@@ -78,8 +78,8 @@ class FruitWorm(Effect):
 class FruitFrigate(Effect):
     """Fregata: un uccellino di brace, ali tese e becco a uncino, che plana e batte una volta sola. Si ripete."""
 
-    SIZE = (76, 52)
-    ORIGIN = (42, 28)
+    SIZE = (60, 42)
+    ORIGIN = (34, 23)
     SECONDS = 0.5
     LOOP = 0.5
     FPS = 20
@@ -90,8 +90,8 @@ class FruitFrigate(Effect):
         phase = self.t / self.SECONDS
         for k in range(5):
             back = (phase + k / 5) % 1.0
-            frame.disc(-18 - 18 * back, (-5, 4, 0, -8, 8)[k] * (1.0 + back * 0.4), 2.4 * (1.0 - back) + 0.3, 6 if back < 0.35 else 4)
-        frigate(frame, 4, 0, 26.0, 0.55 * math.sin(phase * math.tau))
+            frame.disc(-14 - 14 * back, (-4, 3, 0, -6, 6)[k] * (1.0 + back * 0.4), 1.9 * (1.0 - back) + 0.3, 6 if back < 0.35 else 4)
+        frigate(frame, 3, 0, 20.0, 0.55 * math.sin(phase * math.tau))
 
 
 class FruitNet(Effect):
@@ -115,8 +115,8 @@ class FruitNet(Effect):
 class FruitWave(Effect):
     """Megattera: un'onda vista dall'alto: il fronte curvo che avanza, la cresta di schiuma a ricci e la scia che si sfrangia. Si ripete."""
 
-    SIZE = (56, 76)
-    ORIGIN = (36, 38)
+    SIZE = (40, 50)
+    ORIGIN = (26, 25)
     SECONDS = 0.4
     LOOP = 0.4
     FPS = 20
@@ -125,31 +125,30 @@ class FruitWave(Effect):
 
     def draw(self, frame):
         phase = self.t / self.SECONDS
-        v = np.abs(frame.py) / 33.0
-        front = 15.0 - 0.0155 * frame.py ** 2
-        back = front - frame.px
+        bow = lambda y: 10.0 - 0.024 * y * y
+        v = np.abs(frame.py) / 21.0
+        back = bow(frame.py) - frame.px
         body = np.clip(1.0 - v ** 2.4, 0.0, 1.0)
         # La scia: lingue d'acqua lunghe e corte, che scorrono indietro.
-        comb = 0.62 + 0.38 * np.sin(frame.py * 0.72 + 1.3) * np.sin(frame.py * 0.31 - phase * math.tau)
-        for long, step in ((34.0, 1), (29.0, 2), (21.0, 3), (13.0, 4)):
+        comb = 0.62 + 0.38 * np.sin(frame.py * 1.1 + 1.3) * np.sin(frame.py * 0.46 - phase * math.tau)
+        for long, step in ((23.0, 1), (20.0, 2), (14.5, 3), (9.0, 4)):
             frame.fill((v < 1.0) & (back >= 0.0) & (back <= long * body * comb), step)
         # Le righe di corrente, che restano indietro.
-        for k in range(5):
-            y = -20.0 + 10.0 * k
+        for k in range(4):
+            y = -12.0 + 8.0 * k
             run = (phase + k * 0.37) % 1.0
-            x = 15.0 - 0.0155 * y * y - 8.0 - 15.0 * run
-            capsule(frame, x, y, x - 6.0 * (1.0 - run), y, 1.2 * (1.0 - run) + 0.3, 6)
+            x = bow(y) - 6.0 - 10.0 * run
+            capsule(frame, x, y, x - 4.0 * (1.0 - run), y, 0.9 * (1.0 - run) + 0.3, 6)
         # La cresta: schiuma a ricci.
-        frame.fill((v < 1.0) & (back >= -1.6) & (back <= 6.4 * body + 1.0), 1)
-        frame.fill((v < 1.0) & (back >= 0.0) & (back <= 5.2 * body), 5)
-        for k in range(-5, 6):
-            y = k * 5.7 + 2.6 * math.sin(phase * math.tau + k)
-            if abs(y) > 30:
+        frame.fill((v < 1.0) & (back >= -1.3) & (back <= 4.4 * body + 1.0), 1)
+        frame.fill((v < 1.0) & (back >= 0.0) & (back <= 3.6 * body), 5)
+        for k in range(-4, 5):
+            y = k * 4.5 + 1.6 * math.sin(phase * math.tau + k)
+            size = (3.0 + 0.6 * math.sin(phase * math.tau * 2 + k * 2.1)) * (1.0 - (abs(y) / 24.0) ** 2)
+            if size < 0.6:
                 continue
-            size = (4.0 + 0.9 * math.sin(phase * math.tau * 2 + k * 2.1)) * (1.0 - (abs(y) / 36.0) ** 2)
-            x = 15.0 - 0.0155 * y * y - 1.2
-            frame.disc(x, y, size + 0.9, 5)
-            frame.disc(x + 0.6, y, size * 0.74, 7)
+            frame.disc(bow(y) - 0.8, y, size + 0.8, 5)
+            frame.disc(bow(y) - 0.3, y, size * 0.74, 7)
 
 
 class FruitPellet(Effect):
