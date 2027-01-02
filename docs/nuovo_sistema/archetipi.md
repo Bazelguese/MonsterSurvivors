@@ -40,6 +40,8 @@ In più serve sempre qualcuno che tenga in piedi la squadra: quello vale per tut
 
 ### Chi sta dove
 
+La tabella guarda i primi otto mostri, quelli con cui ho trovato i dieci piani. Quelli arrivati dopo non ci sono ancora.
+
 | Archetipo | Furetto | Medusa | Talpa | Lumaca | Colibrì | Lemure | Tartaruga | Tasso |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Un colpo solo | ○ | ○ | ○ |  | ● |  | ○ | ○ |
@@ -55,16 +57,16 @@ In più serve sempre qualcuno che tenga in piedi la squadra: quello vale per tut
 
 ● casa sua: con lui il piano viene naturale. ○ ci entra: ha almeno una mossa che serve davvero.
 
-Ogni mostro ha almeno una casa. È utile: scegli il primo mostro, e hai già un’idea di dove andare.
+Ognuno ha almeno una casa. È utile: scegli il primo mostro, e hai già un’idea di dove andare.
 
 ### Le quattro cose che ho capito
 
 - Nel duello i colpi piccoli non pagavano. Mille colpi lì rendeva meno che giocare a caso. Adesso le scariche crescono nello stesso giro, e il piano funziona.
 - Difendersi e basta non fa vincere. Per questo il Muro che morde ha Backlash, che trasforma i colpi parati in danno.
-- Tutti sanno preparare, pochi sanno incassare. Nel duello 56 mosse preparano e 20 chiudono, e chi incassa è spesso un mostro solo.
-- Alcuni pezzi esistono già, ma nessuno li porta. Otto mosse non le impara nessuno degli otto mostri di oggi: arrivano con gli altri 28.
+- Tutti sanno preparare, pochi sanno incassare. Nel duello 113 mosse preparano e 64 chiudono. E di quelle che chiudono più di metà sono firme: le ha un mostro solo.
+- C’erano pezzi che nessuno portava. Coi primi otto mostri, otto mosse non le imparava nessuno. Adesso i mostri sono 54, e ogni mossa ce l’ha qualcuno.
 
-Cosa è stato aggiunto sta in i quattro pezzi aggiunti.
+Cosa è stato aggiunto è in questa pagina.
 
 ### Come li ho provati
 

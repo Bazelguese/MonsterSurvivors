@@ -19,7 +19,7 @@ BLOCK = 2.0
 INK = (0, 0, 0)
 FLOATS = True
 CRUMBS = 6
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 BLUE, NAVY, PLUM = (76, 116, 192), (50, 58, 94), (104, 88, 118)
 CREAM, SHADE = (244, 232, 214), (200, 170, 164)
 

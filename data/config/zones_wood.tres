@@ -68,6 +68,12 @@
 [ext_resource type="Resource" path="res://data/enemies/planaria_elite.tres" id="g45"]
 [ext_resource type="Resource" path="res://data/enemies/fregata_elite.tres" id="g46"]
 [ext_resource type="Resource" path="res://data/enemies/ragno_elite.tres" id="g47"]
+[ext_resource type="Resource" path="res://data/enemies/megattera_elite.tres" id="g48"]
+[ext_resource type="Resource" path="res://data/enemies/granchio_elite.tres" id="g49"]
+[ext_resource type="Resource" path="res://data/enemies/ratto_canguro_elite.tres" id="g50"]
+[ext_resource type="Resource" path="res://data/enemies/serpente_elite.tres" id="g51"]
+[ext_resource type="Resource" path="res://data/enemies/geco_elite.tres" id="g52"]
+[ext_resource type="Resource" path="res://data/enemies/stella_canestro_elite.tres" id="g53"]
 [ext_resource type="Resource" path="res://data/zones_spike/prize_cure.tres" id="r0"]
 [ext_resource type="Resource" path="res://data/zones_spike/prize_evolution.tres" id="r1"]
 [ext_resource type="Resource" path="res://data/zones_spike/prize_moves.tres" id="r2"]
@@ -146,7 +152,7 @@ paths = Array[Vector4]([Vector4(-400.0, -120.0, -300.0, -38.0), Vector4(-400.0, 
 lair_radius = 22.0
 map_book = ExtResource("map_book")
 bosses = Array[ExtResource("13")]([ExtResource("boss_padrone"), ExtResource("boss_lombrico"), ExtResource("boss_squalo"), ExtResource("boss_coro")])
-guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10"), ExtResource("g11"), ExtResource("g12"), ExtResource("g13"), ExtResource("g14"), ExtResource("g15"), ExtResource("g16"), ExtResource("g17"), ExtResource("g18"), ExtResource("g19"), ExtResource("g20"), ExtResource("g21"), ExtResource("g22"), ExtResource("g23"), ExtResource("g24"), ExtResource("g25"), ExtResource("g26"), ExtResource("g27"), ExtResource("g28"), ExtResource("g29"), ExtResource("g30"), ExtResource("g31"), ExtResource("g32"), ExtResource("g33"), ExtResource("g34"), ExtResource("g35"), ExtResource("g36"), ExtResource("g37"), ExtResource("g38"), ExtResource("g39"), ExtResource("g40"), ExtResource("g41"), ExtResource("g42"), ExtResource("g43"), ExtResource("g44"), ExtResource("g45"), ExtResource("g46"), ExtResource("g47")])
+guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10"), ExtResource("g11"), ExtResource("g12"), ExtResource("g13"), ExtResource("g14"), ExtResource("g15"), ExtResource("g16"), ExtResource("g17"), ExtResource("g18"), ExtResource("g19"), ExtResource("g20"), ExtResource("g21"), ExtResource("g22"), ExtResource("g23"), ExtResource("g24"), ExtResource("g25"), ExtResource("g26"), ExtResource("g27"), ExtResource("g28"), ExtResource("g29"), ExtResource("g30"), ExtResource("g31"), ExtResource("g32"), ExtResource("g33"), ExtResource("g34"), ExtResource("g35"), ExtResource("g36"), ExtResource("g37"), ExtResource("g38"), ExtResource("g39"), ExtResource("g40"), ExtResource("g41"), ExtResource("g42"), ExtResource("g43"), ExtResource("g44"), ExtResource("g45"), ExtResource("g46"), ExtResource("g47"), ExtResource("g48"), ExtResource("g49"), ExtResource("g50"), ExtResource("g51"), ExtResource("g52"), ExtResource("g53")])
 prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
 relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13"), ExtResource("c14")])
 errand_kinds = Array[ExtResource("5")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4")])

@@ -459,7 +459,7 @@ func _check_every_move() -> void:
 				told[lock.state] = told.get(lock.state, 0) + 1
 				if lock.state not in [S.UNBALANCED, S.CHARGED, S.CONFUSED] and _fired(lock.state) != 1:
 					wrong.append("%s:%s" % [name, lock.display_name])
-	_same(done, 201, "le mosse vere partono tutte")
+	_same(done, 213, "le mosse vere partono tutte")
 	_same(wrong, PackedStringArray(), "e ogni incastro promesso scatta")
 	_check(range(1, 9).all(func(state: int) -> bool: return told.has(state)), "ogni stato ne ha qualcuna (%s)" % told)
 

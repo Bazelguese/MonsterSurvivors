@@ -50,6 +50,10 @@ signal mate_hopped(carrier: int, mate: int, to: Vector2)
 signal head_struck(monster: int, elite: int)
 ## Aria buona: la campana di monster si è presa il colpo, e si rompe.
 signal bell_struck(monster: int)
+## Il colpo di un élite ha preso il castello del granchio monster.
+signal castle_struck(monster: int)
+## Mai dove pensi: il colpo dell'élite elite è andato a vuoto contro monster, che era per aria.
+signal blow_dodged(monster: int, elite: int)
 ## Il colpo di un élite ha preso il pezzo id di monster (planaria).
 signal piece_struck(monster: int, id: int, damage: float, attack_type: TypeData, physical: bool)
 
@@ -364,6 +368,28 @@ func on_shelters_told(shelters: Array[Array]) -> void:
 var _shelters: Array[Array] = []
 
 
+## Da collegare al segnale castles_told della Squadra: i castelli del granchio: [di chi, dove, quanto larghi].
+func on_castles_told(castles: Array[Array]) -> void:
+	_castles = castles
+
+
+var _castles: Array[Array] = []
+
+
+## Da collegare al segnale dodgers_told della Squadra: chi, adesso, fa andare a vuoto i colpi.
+func on_dodgers_told(monsters: PackedInt32Array) -> void:
+	_dodgers = monsters
+
+
+## Da collegare al segnale elite_blinded dell'orda: sbaglia il prossimo attacco.
+func on_elite_blinded(elite: int) -> void:
+	_blinded[elite] = true
+
+
+var _dodgers: PackedInt32Array = PackedInt32Array()
+var _blinded: Dictionary[int, bool] = {}
+
+
 # Se una campana si prende il colpo che arriva a chi sta in at. broken ricorda quali, per questo colpo.
 func _bell_takes(at: Vector2, broken: Dictionary[int, bool]) -> bool:
 	for bell: Array in _shelters:
@@ -606,7 +632,8 @@ func _land(id: int, state: Dictionary) -> void:
 	var kind: EnemyData = state["kind"]
 	var saves: Dictionary[int, bool] = {}
 	var broken: Dictionary[int, bool] = {}
-	var hit: bool = inside(state["shape"], state["a"], state["b"], state["size"], _tamer_pos) and not _head_takes(_tamer_pos, -1, saves) and not _bell_takes(_tamer_pos, broken)
+	var blind: bool = _blinded.erase(id)
+	var hit: bool = not blind and inside(state["shape"], state["a"], state["b"], state["size"], _tamer_pos) and not _head_takes(_tamer_pos, -1, saves) and not _bell_takes(_tamer_pos, broken)
 	var attack: int = state["attack"]
 	state["attack"] = -1
 	state["cooldown"] = kind.elite_attack_interval
@@ -614,6 +641,8 @@ func _land(id: int, state: Dictionary) -> void:
 	var color: Color = config.strike_element.color if config.strike_element != null else Color.WHITE
 	attack_landed.emit(attack, id, state["technique"], state["shape"], state["a"], state["b"], state["size"], color, hit)
 	var damage: float = kind.elite_attack_damage * (state["dealt"] as float)
+	if blind:
+		return
 	if hit:
 		tamer_hit.emit(damage)
 	# Vita dei mostri: anche i mostri dentro l'area prendono il colpo.
@@ -623,11 +652,17 @@ func _land(id: int, state: Dictionary) -> void:
 			continue
 		if _underground.has(m):
 			continue
+		if _dodgers.has(m) and inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]):
+			blow_dodged.emit(m, id)
+			continue
 		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]) and not _head_takes(_monster_pos[m], m, saves) and not _bell_takes(_monster_pos[m], broken):
 			monster_struck.emit(m, damage, technique.type, technique.is_physical())
 	for piece: Array in _pieces.duplicate():
 		if inside(state["shape"], state["a"], state["b"], state["size"], piece[2]) and not _head_takes(piece[2], piece[0], saves) and not _bell_takes(piece[2], broken):
 			piece_struck.emit(piece[0], piece[1], damage, technique.type, technique.is_physical())
+	for castle: Array in _castles.duplicate():
+		if _touches(state, castle[1], castle[2]):
+			castle_struck.emit(castle[0])
 	for monster: int in saves:
 		head_struck.emit(monster, id)
 	for monster: int in broken:
@@ -642,6 +677,13 @@ func _cancel(id: int, state: Dictionary) -> void:
 	state["attack"] = -1
 	_end_target(state, attack)
 	attack_cancelled.emit(attack, id)
+
+
+# Se il colpo prende una cosa tonda in at, larga radius: il suo centro, o un punto del bordo.
+func _touches(state: Dictionary, at: Vector2, radius: float) -> bool:
+	if inside(state["shape"], state["a"], state["b"], state["size"], at):
+		return true
+	return range(8).any(func(k: int) -> bool: return inside(state["shape"], state["a"], state["b"], state["size"], at + Vector2.from_angle(TAU * k / 8.0) * radius))
 
 
 # L'attacco è partito o si è perso: il mostro mirato non lo è più.

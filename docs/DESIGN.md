@@ -722,6 +722,26 @@ Vincono quanto gli altri, e chi non interviene mai perde. Ci mettono circa due g
 
 Con tre mostri all'inizio si fermavano all'80% circa, perché vespa e fregata cadono presto: hanno avuto firme un po' più forti nel duello, e difese migliori.
 
+*Misurato (2027-01-01, undicesimo gruppo, 40 duelli per casella; fra parentesi il decimo gruppo nello stesso momento):*
+
+| Mostri dell'undicesimo gruppo | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 45% (0) | 100% (98) | 100% (100) | 7,1 (9,8) |
+| 3 (Specialista) | 13% (0) | 100% (95) | 100% (98) | 8,3 (7,4) |
+| 4 (Stratega) | 0% (0) | 100% (98) | 100% (100) | 7,2 (8,1) |
+
+Il 45% con due mostri è alto, ma non viene da loro: tartaruga e furetto, nelle stesse condizioni, vincono il 67% delle volte. È il duello a due a essere più tenero per chi ha una buona riserva.
+
+*Misurato (2027-01-01, dodicesimo gruppo, 60 duelli per casella; geco e stella, poi furetto e lemure per arrivare a tre e a quattro):*
+
+| Squadra col geco e la stella | Senza intervenire mai | Intervenendo a caso | Scegliendo bene | Giri |
+|---|---|---|---|---|
+| 2 (Cacciatore) | 2% | 100% | 100% | 10,6 |
+| 3 (Specialista) | 0% | 97% | 100% | 6,3 |
+| 4 (Stratega) | 0% | 62% | 100% | 6,9 |
+
+Col lemure al posto del furetto, in tre, si vince solo il 68-83% delle volte anche scegliendo bene: nessuno dei tre regge i colpi. Lasciato com'è. Opposites Attract rende molto meno di Bite Off More Than You Can Chew (colpo più grosso 352 contro 915): è il primo numero da guardare se giocando delude.
+
 *La calma della rana (partita automatica, che si fa colpire più di un giocatore): con la medusa che protegge sta a zero per metà del tempo e al massimo per un quarto; senza chi protegge non arriva quasi mai al massimo; con 300 nemici addosso non sale. Numeri lasciati com'erano approvati (un punto ogni 8 secondi): se giocando è sempre a terra, il primo da toccare è quello.*
 
 **L'elefante d'argilla (Impastino, Mastargilla, Elefonte; Terra, e allo stadio 3 anche Acqua; nel gioco dal 2026-12-29).** Si ricorda cosa hanno fatto i compagni e lo rifà a modo suo.
@@ -956,6 +976,68 @@ Il decimo gruppo è vespa, planaria, fregata e ragno palombaro, anche loro con *
 - **Evoluzione:** 60 nemici nella campana, o livello 6; poi 10 campane riempite, o livello 12.
 
 Nel duello il ragno spiazza il boss per la vespa, la vespa e la fregata lo distraggono per la planaria e per il ragno, la planaria lo logora per la fregata.
+
+L'undicesimo gruppo è megattera, granchio scultore, ratto canguro e serpente delle correnti, anche loro con **un elemento solo** (Acqua, Terra, Terra, Aria). Con loro i mostri sono 52.
+
+**La megattera (Ricciolona, Ondanza, Maremadre; Acqua; nel gioco dal 2027-01-01).** Porta la marea: quando sale allontana i nemici, quando scende li ammucchia.
+
+- **Pinnata**, l'attacco base: larga, davanti a sé. Se la marea sale spinge, se scende tira.
+- **Marea**: 8 secondi salendo, 8 scendendo, da sola, entro 6, 8 e 10 passi da lei secondo lo stadio. Salendo spinge piano e lascia il segno d'Acqua; scendendo tira verso di lei. Gli élite si bagnano ma non si spostano. Nel duello non ha tacche ma due stati, uno per giro: con l'alta il primo attacco del boss fa un quarto in meno, con la bassa la prima mossa pesante che lo colpisce toglie una tacca di Squilibrio in più.
+- **Turn the Tide** (firma, dallo stadio 1): gira subito la marea con un'onda forte: se scendeva spinge via tutti, se saliva li ammucchia; gli élite rallentano. Nel duello prepara (spiazzato) e gira la marea.
+- **Swallow Whole** (firma, stadio 3): un anello di bolle raccoglie chi c'è dentro, poi lei morde da sotto, più forte quanti più ne ha presi. Con la marea che scende l'anello è 1,7 volte più largo, con quella che sale cura il 6%. Nel duello due colpi; con la bassa tre, con l'alta cura tutti del 10%.
+- **Passive:** Relitti (la marea sposta anche le cose lasciate a terra dalla squadra), Spiaggiati (finito di scendere, chi le è accanto va a terra), La canzone nuova (nascosta: uscendo, la marea continua attorno a chi è entrato).
+- **Evoluzione:** la marea gira 25 volte con almeno 5 nemici, o livello 6; poi 250 nemici ammucchiati, o livello 12.
+
+**Il granchio scultore (Sassotto, Carapietra, Falcimonte; Terra; nel gioco dal 2027-01-01).** Costruisce un castello di sabbia dove ci si ferma. Se ci si allontana, crolla.
+
+- **Pallina**, l'attacco base: di sabbia, sul nemico più vicino al castello, o al domatore se non c'è.
+- **Castello**: 1, 2 e 3 piani secondo lo stadio, uno ogni 6 secondi. È un muro: i nemici ci girano attorno. Ogni piano tira una pallina ogni 2 secondi; ogni 12 nemici che ci sbattono ne cade uno, e il colpo di un élite ne butta giù uno subito. Oltre 8 passi si sbriciola. Nel duello 5 tacche, i piani: uno a ogni azione, uno se in quel giro è rimasto fermo; ogni attacco sul domatore fa un quinto in meno e butta giù un piano.
+- **A Line in the Sand** (firma, dallo stadio 1): una riga a terra per 8 secondi: chi la passa resta sbilanciato, chi ci viene spinto oltre va a terra; un élite rallenta. Nel duello prepara (logorato), e al primo attacco del turno dopo il boss si ferisce e perde una tacca di Squilibrio.
+- **Castles in the Air** (firma, stadio 3): lancia il castello: più piani ha, più è largo e forte; resta in piedi il primo piano. Nel duello, preparata, un colpo per piano.
+- **Passive:** Buon materiale (una mossa d'Acqua vicino: ogni piano regge il doppio; una di Fuoco: diventa vetro, e chi ci sbatte si ferisce), Materiale di recupero (un piano ogni 8 nemici caduti lì vicino), Il ritratto (nascosta: in cima al castello finito la statua dell'élite, che si ferma 3 secondi a guardarsi; nel duello con 5 piani il boss perde un attacco, una volta).
+- **Evoluzione:** 15 piani, o livello 6; poi 10 castelli finiti, o livello 12.
+
+**Il ratto canguro (Scattino, Mollacoscia, Saltaduna; Terra; nel gioco dal 2027-01-01).** Salta di testa in testa: finché ne trova una vicina non tocca terra, e picchia sempre più forte.
+
+- **Testa per testa**, l'attacco base: il salto sulla testa più vicina.
+- **Rimbalzi**: al massimo 6, 9 e 12 di fila secondo lo stadio, su teste entro 4 passi; ognuno fa il 10% in più. Atterrando, una sventagliata di sabbia larga quanto la fila è stata lunga; poi 2 secondi di fiato. Sugli élite può tornare, mai due volte di seguito. Nel duello 5 tacche: una a ogni azione, una se agisce subito dopo un compagno; se il boss lo ferisce le perde tutte.
+- **Bite the Dust** (firma, dallo stadio 1): sabbia negli occhi: chi la prende non vede e non attacca per 3 secondi; un élite per 1, una volta ogni 15. In aria la fila continua, con 3 teste in più. Nel duello prepara (distratto), e il primo attacco del turno dopo fa il 20% in meno.
+- **By Leaps and Bounds** (firma, stadio 3): un salto altissimo dove si vuole, fino a tre volte più forte a fila piena; i rimbalzi non si perdono. Nel duello, preparata, un colpo solo, +25% per tacca.
+- **Passive:** Tamburo (quando un élite prepara un attacco i mostri nell'area saltano fuori, ogni 10 secondi), Anche sulle vostre (rimbalza anche sui compagni, che attaccano più in fretta per 4 secondi), Mai dove pensi (nascosta: in aria il colpo di un élite lo manca).
+- **Evoluzione:** 150 teste, o livello 6; poi 12 file piene, o livello 12.
+
+**Il serpente delle correnti (Perlino, Mantobra, Ciclodrago; Aria; nel gioco dal 2027-01-01).** La sua perla vola a chi usa una mossa, e la mossa dopo di quel mostro solleva in aria chi colpisce.
+
+- **Spira**, l'attacco base: un giro stretto attorno al domatore.
+- **Perla**: ogni passaggio a un mostro diverso la carica di uno, al massimo 3, 4 e 5 secondo lo stadio; più è carica, più nemici solleva (3 per carica, per un secondo). Gli élite restano un attimo fermi. Se un élite colpisce chi ce l'ha cade a terra e perde metà della carica: la raccoglie il domatore. Nel duello 5 tacche: una ogni volta che agisce un mostro diverso da quello prima; una in meno se il boss colpisce l'ultimo che ha agito.
+- **Pearls Before Swine** (firma, dallo stadio 1): la perla tiene sospesi fino a 10 nemici per 3 secondi e si carica di uno ogni 5. Nel duello prepara (distratto), una tacca per ogni mostro che ha già agito.
+- **Come Full Circle** (firma, stadio 3): la perla fa il giro di tutti i mostri, uno più uno per carica, ferendo chi trova; alla fine chi sta dentro la figura che disegnano viene sollevato e sbattuto giù. Nel duello, preparata, un colpo per carica.
+- **Passive:** Sa di te (la mossa di chi ha la perla lascia anche il segno di chi l'aveva prima), Al volo (se chi ce l'ha esce o cade, va a chi entra, con tutta la carica), Pioggia (nascosta: a carica piena piove per 6 secondi, segno d'Acqua a tutti; poi riparte da zero).
+- **Evoluzione:** 60 passaggi, o livello 6; poi 15 volte a carica piena, o livello 12.
+
+Nel duello la megattera spiazza il boss per il granchio e per il serpente, il ratto e il serpente lo distraggono per la megattera, il granchio lo logora per il ratto.
+
+Il dodicesimo gruppo, l'ultimo, è geco elettrostatico e stella canestro, con **un elemento solo** (Fulmine e Corruzione). Con loro i mostri sono 54: tutti quelli disegnati.
+
+**Il geco elettrostatico (Manina, Palmotuono, Crestavolt; Fulmine; nel gioco dal 2027-01-01).** Una mano è più, l'altra è meno, e le usa una volta ciascuna. Chi ha il segno opposto si attira e si scontra.
+
+- **Schiaffo**, l'attacco base: una manata al nemico più vicino, svelta, una mano per volta.
+- **Più e meno**: chi prende uno schiaffo resta segnato per 8 secondi, al massimo 30 nemici alla volta. Due opposti entro 5 passi volano l'uno sull'altro e lo scontro ferisce loro e chi è accanto; due uguali vicini si respingono. Un élite non si sposta: sono gli altri che gli volano addosso. Nel duello 5 tacche, la carica: una a ogni azione, una quando un compagno colpisce il boss carico.
+- **High Five** (firma, dallo stadio 1): batte il cinque a un compagno: la sua prossima mossa, entro 12 secondi, segna chi colpisce, metà più e metà meno, e si scontrano a due a due. Nel duello prepara (distratto), e il prossimo compagno che colpisce il boss lo lascia carico; in difesa il 35% di danno in meno, e il boss resta carico.
+- **Opposites Attract** (firma, stadio 3): ogni nemico segnato, ovunque, vola sul più vicino di segno opposto, e lo scontro è più forte; chi resta solo è respinto. Con un élite segnato, tutti gli opposti vanno su di lui. Nel duello, preparata, un colpo per tacca.
+- **Passive:** Appiccicoso (chi si scontra resta attaccato 3 secondi, e uno prende metà del danno dell'altro), Lascia la coda (il colpo di un élite che lo butterebbe a terra si prende la coda, e i nemici la inseguono; ogni 90 secondi, una volta per duello), Stesso segno (nascosta: il domatore ha il segno della sua ultima mano, e i nemici col suo stesso segno non riescono ad avvicinarsi).
+- **Evoluzione:** 50 coppie, o livello 6; poi 10 volte 5 coppie insieme, o livello 12.
+
+**La stella canestro (Sorrisella, Trericcioli, Boccanestro; Corruzione; nel gioco dal 2027-01-01).** Le sue bocche mangiano ognuna per conto suo e lasciano regali. Se non trovano nessuno, mordono la squadra.
+
+- **Abbraccio**, l'attacco base: un braccio verso il nemico più vicino al bordo; danno basso ma continuo.
+- **Bocche**: 1, 2 e 3 secondo lo stadio. Chi è preso sta fermo, corrotto, finché cade o per 6 secondi. Se cade nella presa, la prima bocca cura chi ha meno vita (4%), la seconda ridà 4 Focus, la terza toglie un secondo alla ricarica di un compagno. Dopo 8 secondi a digiuno una bocca morde il mostro più vicino, anche lei stessa: il 3% della vita, mai fino a terra. Gli élite li morde soltanto, e ogni 5 morsi dà il regalo. Nel duello 5 tacche, i bocconi: uno a ogni azione, uno quando il boss ferisce un mostro; a fine giro ne spende uno e lascia vita, poi Focus, poi uno scudo; senza bocconi morde un compagno (4%).
+- **With Open Arms** (firma, dallo stadio 1): per 5 secondi una rete larga: chi ci entra resta preso, fino a 8; quando si chiude, un morso da ogni bocca. Nel duello prepara (logorato), boss corrotto e un boccone in più; in difesa quasi metà del danno in meno.
+- **Bite Off More Than You Can Chew** (firma, stadio 3): tutte le bocche su un nemico solo, ogni morso più forte del 50%. Se cade, tutti i regali doppi; se no per 6 secondi restano piene e la fame corre. Nel duello tre morsi, +20% per boccone.
+- **Passive:** Buongustaia (regalo doppio se chi cade nella presa aveva uno stato), Solo un morsetto (il compagno morso fa più danno per 6 secondi), La quarta bocca (nascosta: un élite che le arriva addosso prende un morso enorme e chi è attorno scappa, una volta al minuto; nel duello morde prima dell'attacco speciale, che è più debole).
+- **Evoluzione:** 50 nemici mangiati, o livello 6; poi 80 regali, o livello 12.
+
+Nel duello si aprono a vicenda: il geco distrae il boss per la stella, la stella lo logora per il geco.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

@@ -55,6 +55,11 @@ signal tamer_heal_requested(fraction: float)
 signal monster_heal_requested(monster: int, share: float)
 ## Lecca ferite su un mostro: lo cura di share della sua vita massima, o lo rialza.
 signal monster_mend_requested(monster: int, share: float)
+## La stella canestro monster apre la rete da at verso way (attack: il morso di quando si chiude), o si butta su uno in at; e
+## il suo regalo che cura è andato a who (TechniqueData.ALLY_TAMER = il domatore).
+signal embrace_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, way: Vector2)
+signal mouthful_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, radius: float)
+signal gift_landed(monster: int, at: Vector2, who: int, times: float)
 ## Riparo su un mostro: uno scudo che assorbe share della sua vita massima.
 signal monster_shield_requested(monster: int, share: float, seconds: float, part: float, hits: int)
 ## Imboscata: i punti da cui può spuntare (trappole, aree, muri e pozze della squadra).
@@ -165,6 +170,13 @@ signal storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
 ## Straight to the Point: il mostro rifà la strada fino a to (SquadHoles).
 ## In over Your Head: la campana di monster si posa in at, larga radius (HordeBell).
 signal bell_wanted(monster: int, at: Vector2, radius: float)
+## Turn the Tide di monster: l'onda larga radius attorno ad at (HordeTide).
+## Pearls Before Swine e Come Full Circle: la perla di monster cade in at, o fa il giro.
+signal pearl_tossed(monster: int, at: Vector2, radius: float, attack: AttackInfo)
+signal circuit_wanted(monster: int, technique: TechniqueData, attack: AttackInfo)
+signal tide_wanted(monster: int, at: Vector2, radius: float, attack: AttackInfo)
+## Le righe di A Line in the Sand in campo adesso.
+signal sand_lines_changed(lines: Array[SandLine])
 signal retrace_wanted(monster: int, to: Vector2, speed: float)
 signal roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float)
 signal balloon_wanted(technique: TechniqueData, attack: AttackInfo, source: int, from: Vector2, to: Vector2)
@@ -461,6 +473,7 @@ func _process(delta: float) -> void:
 	_update_living(sim_delta)
 	_update_rings(sim_delta)
 	_update_barriers(sim_delta)
+	_update_sand_lines(sim_delta)
 	_update_rains(sim_delta)
 	_update_water(sim_delta)
 	_update_nature(sim_delta)
@@ -549,7 +562,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	if technique.second_cast != null:
 		# Due manate: anche lo stato della penultima impronta.
 		attack.lend_state(technique.second_cast, technique.affinity)
-	if technique.grows_with_gauge():
+	# Il castello lanciato si vede quando cade, non quando parte.
+	if technique.grows_with_gauge() and not technique.throws_castle:
 		hit_area_shown.emit(shape, a, b, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 	_mixed.prepare(slot, technique, attack, origin)
 	_mixed.teach_pools(technique, shape, a, b, size)
@@ -715,7 +729,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Il mostro va sotto terra fino al cerchio: il colpo quando riemerge,
 			# dopo il tempo che gli serve per arrivarci (come il balzo). Nessuna
 			# area a terra.
-			var dig: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+			var dig: float = technique.landing_seconds(origin, a)
+			attack.squad_heal = technique.tide_heal if technique.tide_rises else 0.0
 			_leaps.append([dig, a, size, attack, [], technique.type.color, _landing_vfx(technique)])
 			if dig <= 0.0:
 				_update_leaps(0.0)
@@ -846,6 +861,22 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.BELL:
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
 			bell_wanted.emit(monster, a, size)
+		TechniqueData.Effect.TIDE:
+			tide_wanted.emit(monster, a, size, attack)
+		TechniqueData.Effect.PEARL_TOSS:
+			pearl_tossed.emit(monster, a, size, attack)
+		TechniqueData.Effect.CIRCUIT:
+			circuit_wanted.emit(monster, technique, attack)
+		TechniqueData.Effect.SAND_LINE:
+			_draw_line(technique, origin, a, size, attack)
+		TechniqueData.Effect.EMBRACE:
+			# Al lancio prende chi c'è; il danno è il morso di quando si chiude.
+			var bite: AttackInfo = attack.with_damage(attack.damage)
+			attack.damage = 0.0
+			area_damage_requested.emit(shape, a, b, size, attack)
+			embrace_wanted.emit(monster, technique, bite, a, b - a)
+		TechniqueData.Effect.MOUTHFUL:
+			mouthful_wanted.emit(monster, technique, attack, a, size)
 		TechniqueData.Effect.BONES:
 			pass  # le ossa le dà la squadra, e si vedono con bones_shown
 		TechniqueData.Effect.RALLY:
@@ -1636,6 +1667,8 @@ func _update_leaps(sim_delta: float) -> void:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], _move_sheet(leap[3]))
 		var landed: AttackInfo = leap[3]
+		if landed.squad_heal > 0.0:
+			_mixed.heal_all(landed.source, landed.squad_heal)
 		if landed.technique != null and landed.technique.reopens_cracks:
 			_reopen_cracks(landed.source)
 		if not (leap[4] as Array).is_empty():
@@ -1922,7 +1955,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _inborn.carried_count()
+	return _traps.size() + _sand_lines.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures + int(not _meadow.is_empty()) + int(_scraps > 0) + int(_ashes > 0) + _wile_things + _still_stones + _planted + _rooted_kids + int(not _blooms.blooms.is_empty()) + _belled + _tails + _nets + _inborn.carried_count()
 
 
 ## Da collegare al segnale scraps_told della squadra: i pezzi di zavorra a terra. Come il prato,
@@ -1940,6 +1973,47 @@ func on_bells_told(marks: Array[Array]) -> void:
 
 
 var _belled: int = 0
+
+
+## Da collegare al segnale poles_told dell'orda: ogni coda a terra è una cosa sul campo. L'onda di Flotsam non la porta:
+## si muove da sola, e dura poco.
+func on_poles_told(_rows: Array[Array], _pairs: Array[Array], tails: Array[Array]) -> void:
+	_tails = tails.size()
+
+
+var _tails: int = 0
+
+
+## Da collegare al segnale mouths_told dell'orda: la rete aperta della stella canestro è una cosa sul campo. L'onda di
+## Flotsam non la porta: sono le sue braccia.
+func on_mouths_told(_rows: Array[Array], nets: Array[Array]) -> void:
+	_nets = nets.size()
+
+
+var _nets: int = 0
+
+
+## Da collegare al segnale gift_heal_wanted della squadra: il regalo della stella canestro cura chi ha meno vita, domatore
+## compreso.
+func on_gift_heal_wanted(monster: int, share: float, at: Vector2, times: float) -> void:
+	var who: int = TechniqueData.ALLY_TAMER
+	var lowest: float = _tamer_life
+	for m: int in _monster_positions.size():
+		var life: float = _life_shares.get(m, 1.0)
+		if life > 0.0 and life < lowest and not ReserveSystem.is_out(_field, m):
+			lowest = life
+			who = m
+	_inborn.healed(monster, who, share)
+	if who >= 0:
+		monster_mend_requested.emit(who, share)
+	else:
+		tamer_heal_requested.emit(share)
+	gift_landed.emit(monster, at, who, times)
+
+
+## Da collegare al segnale things_washed della squadra (Relitti).
+func on_things_washed(at: Vector2, radius: float, distance: float, outward: bool) -> void:
+	_mixed.wash(at, radius, distance, outward)
 
 
 func _tell_things() -> void:
@@ -3753,7 +3827,7 @@ func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> v
 	for k: int in mini(ids.size(), damages.size()):
 		for j: int in _barriers.size():
 			var barrier: Barrier = _barriers[j]
-			if barrier.info.id != ids[k] or barrier.info.in_person:
+			if barrier.info.id != ids[k] or barrier.info.in_person or barrier.info.castle:
 				continue
 			barrier.life -= damages[k]
 			if barrier.life <= 0.0:
@@ -3763,6 +3837,66 @@ func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> v
 			break
 	if changed:
 		_emit_barriers()
+
+
+## Da collegare al segnale castle_raised della squadra: il castello del granchio monster è un muro tondo, che toglie solo
+## lui (castle_razed).
+func on_castle_raised(monster: int, at: Vector2, radius: float) -> void:
+	var info: BarrierInfo = BarrierInfo.new()
+	info.id = _next_barrier
+	_next_barrier += 1
+	info.ring = true
+	info.castle = true
+	info.center = at
+	info.radius = radius * 0.5
+	info.thickness = radius
+	info.source = monster
+	info.life = INF
+	info.seconds = INF
+	var barrier: Barrier = Barrier.new()
+	barrier.info = info
+	barrier.life = INF
+	barrier.seconds_left = INF
+	_barriers.append(barrier)
+	_emit_barriers()
+
+
+func on_castle_razed(monster: int) -> void:
+	for k: int in range(_barriers.size() - 1, -1, -1):
+		if _barriers[k].info.castle and _barriers[k].info.source == monster:
+			var id: int = _barriers[k].info.id
+			_barriers.remove_at(k)
+			barrier_fallen.emit(id, false)
+	_emit_barriers()
+
+
+var _sand_lines: Array[SandLine] = []
+
+
+# A Line in the Sand: una riga di traverso a chi la traccia, lunga due volte half, centrata in a.
+func _draw_line(technique: TechniqueData, origin: Vector2, a: Vector2, half: float, attack: AttackInfo) -> void:
+	var line: SandLine = SandLine.new()
+	var ends: PackedVector2Array = technique.line_at(origin, a, half)
+	line.a = ends[0]
+	line.b = ends[1]
+	line.left = technique.duration
+	line.total = technique.duration
+	line.blow = attack
+	_sand_lines.append(line)
+	sand_lines_changed.emit(_sand_lines.duplicate())
+
+
+func _update_sand_lines(sim_delta: float) -> void:
+	var before: int = _sand_lines.size()
+	for k: int in range(before - 1, -1, -1):
+		var line: SandLine = _sand_lines[k]
+		line.left -= sim_delta
+		if line.left <= 0.0 and _inborn.keeps(line, line.a.lerp(line.b, 0.5), line.total):
+			line.left += line.total
+		if line.left <= 0.0:
+			_sand_lines.remove_at(k)
+	if _sand_lines.size() != before:
+		sand_lines_changed.emit(_sand_lines.duplicate())
 
 
 ## Da collegare al segnale wall_left della squadra: chi faceva da muro è altrove.

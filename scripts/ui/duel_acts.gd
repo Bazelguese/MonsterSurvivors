@@ -162,9 +162,10 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 		_show_base(hit, color, maxf(_numbers.impact() - lead, 0.0))
 	elif hit != null and not DuelMoveData.strikes_later(move):
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
-	elif move != null and DuelMoveData.strikes_later(move) and _lay_of(move) != null:
+	elif move != null and _lay_of(move) != null:
+		# Quello che posa adesso: scoppierà, o scatterà, più avanti.
 		lead = config.lead_of_sheet(_lay_of(move))
-		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(_lay_of(move), color))
+		stage.later(maxf(_numbers.impact() - lead, 0.0), (stage.show_hit if DuelMoveData.strikes_later(move) else stage.show_laid).bind(_lay_of(move), color))
 	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())
@@ -376,7 +377,7 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	if _hit != null:
 		# Il disegno è già partito: alla conferma, o in begin_burst.
 		pass
-	elif not laid and (not acting or not _drawn_early(stage.move_of(fighter, choice))):
+	elif not laid and _lay_of(stage.move_of(fighter, choice)) == null and (not acting or not _drawn_early(stage.move_of(fighter, choice))):
 		stage.show_move(fighter, choice)
 	if _hit != null:
 		stage.react_boss(_hit, config.hit_good_strength if matchup > 0 else 1.0)
@@ -392,7 +393,7 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	elif _hit != null:
 		# Un colpo che non fa danno ma ha il suo disegno: niente sopra.
 		pass
-	elif laid and _lay_of(stage.move_of(fighter, choice)) != null:
+	elif _lay_of(stage.move_of(fighter, choice)) != null:
 		pass
 	elif _act == Act.PLACE:
 		var spot: Vector3 = stage.spot_of(fighter, choice)

@@ -29,6 +29,8 @@ var knockback_sideways: bool = false
 ## di Whiplash che tira verso il mostro, passo M20).
 ## Chi è preso viene tirato verso questo punto, fin quasi lì (Risucchio; INF = no).
 var tugs_to: Vector2 = Vector2.INF
+## Swallow Whole: quanta vita ridà a domatore e mostri quando arriva (parte del massimo).
+var squad_heal: float = 0.0
 var knockback_inward: bool = false
 ## Chi prende lo stato da questo colpo, se cade mentre ce l'ha, lo passa al
 ## nemico più vicino entro tante unità (Stuzzica; 0 = no).
@@ -225,6 +227,8 @@ var bubbles: int = 0
 var stone_radius: float = 0.0
 ## Le scaglie che gratta via a chi prende (chitone), e quanti ne prende al più, i più vicini (0 = tutti).
 var scrapes: int = 0
+## Il segno che lascia la manata del geco: 1 più, -1 meno (0 = niente).
+var pole: int = 0
 var most_struck: int = 0
 ## La puntura della vespa: quante ne lascia. Quello che esce da un foro (null = non viene da un foro), e il nemico che
 ## non prende, perché ci è passato in mezzo (il suo numero, 0 = nessuno).
@@ -604,6 +608,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
 	copy.scrapes = scrapes
+	copy.pole = pole
 	copy.most_struck = most_struck
 	copy.pricks = pricks
 	copy.through = through

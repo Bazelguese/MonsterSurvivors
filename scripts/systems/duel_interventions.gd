@@ -74,7 +74,7 @@ class Outcome:
 	var heals: Dictionary[int, int] = {}
 	## Chi cade (0 = il domatore).
 	var falls: PackedInt32Array = PackedInt32Array()
-	## Chi resterebbe in piedi perdendo la corazza (Duro a cadere) o i pezzi pronti (la planaria).
+	## Chi resterebbe in piedi perdendo la corazza (Duro a cadere), i pezzi pronti (la planaria) o la coda (il geco).
 	var shed: Array[int] = []
 	var boss_damage: int = 0
 	## La medusa che si salva, o salva il domatore, tornando piccola (-1 = no).
@@ -89,6 +89,8 @@ class Outcome:
 	var regrows: int = -1
 	## Vita tolta ai mostri dai colpi del boss (Joined at the Hip gliene rende una parte).
 	var wounds: float = 0.0
+	## Almeno un colpo arriva sul domatore, scudi a parte: butta giù un piano del castello.
+	var reaches_tamer: bool = false
 	## Il colpo arriva sul boss, quindi lascia il segno o fa reazione.
 	var touches: bool = false
 	## Quanti colpi arrivano davvero.
@@ -777,6 +779,7 @@ func predict(made: Plan) -> Outcome:
 			if who > 0 and left.get(who, _life_of(who)) <= 0.0 and victims.size() == 1 and duel._blows.spread != DuelBlows.Spread.ONE:
 				continue
 			var damage: float = duel.hit_size(who, share_of(made, who))
+			out.reaches_tamer = out.reaches_tamer or (who == 0 and damage > 0.0)
 			if who == 0 and cushion < 1.0 and not covered[who]:
 				damage = roundf(damage * cushion)
 				cushion = 1.0
@@ -864,6 +867,8 @@ func predict(made: Plan) -> Outcome:
 				break
 	out.regrows = duel._troupe.would_graft(out.falls)
 	out.boss_damage += duel._troupe.tied_back(out.wounds)
+	if out.reaches_tamer:
+		out.boss_damage += duel._shore.glass()
 	out.topples = (lifts or _pushes(made, back)) and not pushed and not duel._down and duel._stagger_max > 0 and duel._stagger + duel._stagger_part + 1.001 >= duel._stagger_max
 	if out.topples:
 		out.boss_damage += duel._reactions.crack()
@@ -902,6 +907,9 @@ func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, 
 	elif after <= 0.0 and who > 0 and duel._troupe.stands_up(who - 1) and not out.shed.has(who):
 		out.shed.append(who)
 		after = duel._troupe.piece_life(who - 1)
+	elif after <= 0.0 and who > 0 and duel._duet.drops_tail(who - 1) and not out.shed.has(who):
+		out.shed.append(who)
+		after = before
 	left[who] = after
 	out.losses[who] = (out.losses.get(who, 0) as int) + roundi(before - after)
 	if who > 0:

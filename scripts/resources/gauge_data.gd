@@ -80,7 +80,24 @@ extends Resource
 ## BELL: i nemici nella campana, larga radii da piena. Si strappa hold_seconds dopo il primo che entra, e chi esce è
 ## rallentato di weight_slow per slow_seconds, come un élite che la tocca. Se il domatore è oltre reach la rifà.
 ## Piena, il filo ferisce crowd_damage in più (ragno palombaro).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS, HOLES, PIECES, POUCH, BELL }
+## TIDE: la marea, che sale (1) o scende (0) e cambia da sola ogni seconds_each. Attorno a lei, larga radii, salendo
+## allontana i nemici dal domatore a push_speed e li bagna; scendendo li tira verso di lei a pull_speed. Chi alla fine
+## della discesa le sta entro reach è ammucchiato (megattera).
+## CASTLE: i piani del castello di sabbia. Ne viene su uno ogni seconds_each finché il domatore resta entro reach; è
+## un muro largo radius. Ogni bumps_each nemici che ci sbattono, o il colpo di un élite, ne crolla uno; da ogni
+## piano parte una pallina ogni shot_seconds, con weight_damage dell'attacco base (granchio).
+## HOPS: i rimbalzi della fila di adesso. Salta su un'altra testa finché ne trova una entro reach, e ognuno fa
+## weight_damage in più del primo; quando atterra la sabbia prende chi gli sta entro radius, più radius_each a
+## rimbalzo, e riprende fiato per hold_seconds (ratto canguro).
+## PEARL: la carica della perla. Uno ogni volta che passa a un mostro diverso; la mossa di chi ce l'ha solleva
+## lift_each nemici per carica, per hold_seconds. Il domatore la raccoglie entro radius (serpente delle correnti).
+## POLES: i nemici col segno più o meno (geco). Ne tiene al più maximums, per hold_seconds; due opposti entro reach si
+## tirano a pull_speed e si scontrano: weight_damage dell'attacco base a tutti e due e a chi è entro radius; due uguali
+## entro radius si respingono a push_speed. big_crowd coppie entro together secondi contano come uno scontro grosso.
+## MOUTHS: chi è nella presa delle bocche, una per maximums (stella canestro). Chi è preso sta fermo per hold_seconds;
+## dopo seconds_each senza mangiare una bocca morde il mostro più vicino; un élite si morde e basta, e ogni bumps_each
+## morsi dà il regalo.
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY, CHILDREN, WAKES, WIRES, FILINGS, HOLES, PIECES, POUCH, BELL, TIDE, CASTLE, HOPS, PEARL, POLES, MOUTHS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -156,6 +173,31 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 @export var haste_each: float = 0.0
 ## BELL: per quanto resta rallentato chi ne esce.
 @export var slow_seconds: float = 0.0
+
+## TIDE: quanto spinge salendo, in unità al secondo, e quanti nemici dentro servono perché il giro conti; con
+## tanti dentro Turn the Tide conta per l'obiettivo.
+@export var push_speed: float = 0.0
+@export var pull_speed: float = 0.0
+@export var turn_crowd: int = 0
+@export var big_crowd: int = 0
+## CASTLE: ogni quanto parte la pallina di un piano, e per quanto un castello tirato lontano aspetta il domatore.
+@export var shot_seconds: float = 0.0
+@export var wait_seconds: float = 0.0
+## HOPS: quanto si allarga la sventagliata per ogni rimbalzo, e quanto è lunga una fila che conta per l'obiettivo.
+@export var radius_each: float = 0.0
+@export var long_row: int = 0
+## HOPS: più lontano di così dal domatore non sceglie teste, se non per tornare verso di lui (0 = dovunque).
+@export var strays_most: float = 0.0
+## PEARL: quanti nemici solleva per ogni carica.
+@export var lift_each: int = 0
+## POLES: entro quanti secondi le coppie valgono come insieme (big_crowd).
+@export var together: float = 0.0
+## MOUTHS: i regali delle tre bocche (parte della vita massima, Focus, secondi di ricarica), quanta vita costa un
+## morso a un compagno, e quanto corre il corpo del compagno morso.
+@export var gift_heal: float = 0.0
+@export var gift_focus: float = 0.0
+@export var gift_ready: float = 0.0
+@export var hunger_bite: float = 0.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

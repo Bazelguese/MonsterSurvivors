@@ -4,6 +4,7 @@ extends "res://scripts/ui/duel_interventions_test.gd"
 ## interventi.
 ##   --quit-at-end   si chiude dopo i controlli (codice 1 se qualcosa non va)
 ##   --only=Pugni    solo i gruppi che cominciano così
+##   --part=1/3      con --only=Promesse, solo una parte delle mosse
 
 const Spread = DuelBlows.Spread
 const Gesture = BossAttackData.Gesture
@@ -162,7 +163,7 @@ func _check_promises() -> void:
 		_gesture = kind[0]
 		_scattered = kind[1]
 		var wrong: PackedStringArray = []
-		var moves: Array[TechniqueData] = _helping_moves()
+		var moves: Array[TechniqueData] = _part_of(_helping_moves())
 		for move: TechniqueData in moves:
 			for low: bool in [false, true]:
 				_start(move.resource_path.trim_prefix("res://data/moves/").trim_suffix(".tres"), kind[2], kind[3])

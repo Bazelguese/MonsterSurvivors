@@ -126,6 +126,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var refills: bool = false
 ## La sua azione dà una tacca per ogni stato del boss, senza il limite della linea (Daylight Robbery).
 @export var robs_states: bool = false
+## La sua azione dà una tacca in più per ogni altro mostro che ha già agito nel giro (Pearls Before Swine).
+@export var gain_acted: bool = false
 
 @export_group("La vita di chi la usa")
 ## Quanta ne paga quando parte: in parte di quella massima (Joined at the Hip), o di quella che ha adesso (Off with

@@ -478,6 +478,7 @@ func _check_every_move() -> void:
 		_plant_kin(move, tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
+		var whole: PackedFloat32Array = _horde._hp.duplicate()
 		await _fire(1)
 		if move.effect == TechniqueData.Effect.CALL_HOME:
 			# Chi arriva al mucchio a fili già spenti è preso lo stesso.
@@ -489,6 +490,12 @@ func _check_every_move() -> void:
 			await _game_seconds(1.0)
 			for uid: int in _roll.struck:
 				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
+		if move.effect == TechniqueData.Effect.CIRCUIT:
+			# E chi la figura solleva e sbatte giù.
+			await _game_seconds(move.slam_seconds + 2.0)
+			for i: int in _horde._count:
+				if _horde._hp[i] < whole[i]:
+					_struck.get_or_add(move, {})[i] = true
 		if move.effect in [TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM] or move.picks == TechniqueData.Picks.BEARING:
 			if said.reach[0] < 3:
 				few.append("%s %d" % [move.display_name, said.reach[0]])
@@ -505,7 +512,7 @@ func _check_every_move() -> void:
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
 	_check(few.is_empty(), "coi figli o le scie in campo le loro mosse ne prendono più di due", few)
-	_check((tried == 188 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check((tried == 200 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.

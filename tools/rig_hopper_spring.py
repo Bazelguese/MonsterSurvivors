@@ -152,6 +152,7 @@ def clips(h, bones, edge, sizes):
     made = h.finish(edge, 3.0)
     still(made, bones)
     effects(made, bones, sizes)
+    made["teme"]["slow"] = (0.6, [row[0] for row in bones])     # si rannicchia tutto: ci arriva piano, code comprese
     return made
 
 

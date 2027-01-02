@@ -8,7 +8,7 @@
 
 Un battito d’ali che spinge via un gruppo di nemici. Nessun danno.
 
-In italiano: Colpo d’ali. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Movimento: sposta qualcuno.
+In italiano: Colpo d’ali. È una mossa di corpo: serve la parte giusta, e ora la imparano 11 mostri. È un Movimento: sposta qualcuno.
 
 ### Quando usarla
 
@@ -131,6 +131,24 @@ Il collare non è un’ala: si apre, non batte. E quando è aperto il suo attacc
 Sì, dallo stadio 3 nuovo
 
 Le ali gli crescono lì, grandi e tese. Le batte per cantare, e l’aria spinge via chi ha davanti.
+
+#### Calamaro volante
+
+Sì, dallo stadio 2 nuovo
+
+Le ali gli crescono lì, larghe e a punta. Dà schiaffi al vento da mattina a sera.
+
+#### Vespa
+
+Sì, dall’inizio nuovo
+
+Le ali battono centinaia di volte al secondo: a stare davanti si vola via.
+
+#### Fregata
+
+Sì, dall’inizio nuovo
+
+Ha le ali più lunghe di tutti, per quanto è leggera. Un colpo solo, e si apre la folla.
 
 ### Effetto
 
@@ -281,6 +299,24 @@ No nuovo
 
 Ha le ali ma non le piume: non ha niente da lanciare.
 
+#### Calamaro volante
+
+No nuovo
+
+Ha le ali, ma sono di pelle: non c’è una piuma da lanciare.
+
+#### Vespa
+
+No nuovo
+
+Le sue ali sono sottili come vetro: di penne non ne ha.
+
+#### Fregata
+
+No nuovo
+
+Le penne le servono tutte: lei non tocca mai terra.
+
 ### Effetto
 
 Nell’orda. La piuma vola dritta e trapassa tutti. Dopo qualche secondo torna per la stessa strada e colpisce ancora.
@@ -333,7 +369,7 @@ Fermi tutti (incassa).
 
 Una frustata dritta davanti a sé. Con la punta fa molto più male.
 
-In italiano: Colpo di frusta. È una mossa di corpo: serve la parte giusta, e ora la imparano 9 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Colpo di frusta. È una mossa di corpo: serve la parte giusta, e ora la imparano 14 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -469,6 +505,48 @@ No nuovo
 
 La sua coda è dritta e pesante: spazza, non frusta.
 
+#### Cactus
+
+Sì, dallo stadio 2 nuovo
+
+La coda si allunga, e in punta c’è un figlio. È una frusta col peso in fondo.
+
+#### Rana pescatrice
+
+No nuovo
+
+La sua coda è una pinna: serve a girarsi, non a colpire.
+
+#### Fregata
+
+Sì, dallo stadio 3 nuovo
+
+Lì le crescono due code lunghe, con la fiamma in punta.
+
+#### Ratto canguro
+
+Sì, dallo stadio 2 nuovo
+
+Una coda lunga col ciuffo in punta: schiocca già da sola.
+
+#### Serpente delle correnti
+
+Sì, dallo stadio 2 nuovo
+
+È tutto coda. Basta un colpo di reni, e schiocca.
+
+#### Stella canestro
+
+Sì, dallo stadio 2 nuovo
+
+Le spirali si srotolano di colpo, come una molla.
+
+#### Megattera
+
+No nuovo
+
+La coda è troppo larga per schioccare. Impara Tail Sweep.
+
 ### Effetto
 
 Nell’orda. La coda schiocca in linea. Chi è vicino prende un colpo normale, chi è in fondo prende la punta.
@@ -517,7 +595,7 @@ Come può cambiare: La punta tira il nemico verso il mostro.
 
 La coda gira tutto attorno e torna indietro: colpisce due volte chi è vicino.
 
-In italiano: Spazzata di coda. È una mossa di corpo: serve la parte giusta, e ora la imparano 10 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Spazzata di coda. È una mossa di corpo: serve la parte giusta, e ora la imparano 14 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -658,6 +736,48 @@ Sì, dallo stadio 3 nuovo
 
 Da grande la coda è coperta di spine dall’inizio alla fine: è fatta per girare.
 
+#### Cactus
+
+Sì, dallo stadio 2 nuovo
+
+È quello che fa già quando i figli sono tutti fuori: mena con la coda.
+
+#### Rana pescatrice
+
+No nuovo
+
+Lo stesso motivo: con quella pinna spinge l’acqua, non i nemici.
+
+#### Fregata
+
+No nuovo
+
+Le code sono lunghe e leggere: frustano, non spazzano.
+
+#### Megattera
+
+Sì, dallo stadio 2 nuovo
+
+Lì la coda è larga quanto lei. Una spazzata, e si libera mezzo campo.
+
+#### Ratto canguro
+
+Sì, dallo stadio 2 nuovo
+
+Le code sono due, e gli servono per l’equilibrio. Ogni tanto servono anche a spazzare.
+
+#### Geco elettrostatico
+
+Sì, dallo stadio 2 nuovo
+
+La coda è grossa e piena di scariche. La usa quando ha le mani occupate.
+
+#### Serpente delle correnti
+
+No nuovo
+
+È sottile dalla testa alla coda: frusta, non spazza.
+
 ### Effetto
 
 Nell’orda. Colpisce tutti attorno, andata e ritorno.
@@ -702,7 +822,7 @@ Come può cambiare: Il secondo colpo è molto più largo del primo.
 
 Un morso solo, forte. Se il nemico ha già addosso lo stato dello stesso elemento, fa molto più male.
 
-In italiano: Morso. È una mossa di corpo: serve la parte giusta, e ora la imparano 11 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Morso. È una mossa di corpo: serve la parte giusta, e ora la imparano 16 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -845,6 +965,42 @@ Sì, dallo stadio 2 nuovo
 
 Le mandibole gli crescono allo stadio 2, curve e accese.
 
+#### Rana pescatrice
+
+Sì, dallo stadio 3 nuovo
+
+I denti le crescono lì, lunghi e storti. E chi ha abboccato è già carico: il morso fa molto più male.
+
+#### Chitone
+
+Sì, dallo stadio 2 nuovo
+
+Due zanne nere, dello stesso ferro della lingua.
+
+#### Serpente delle correnti
+
+Sì, dall’inizio nuovo
+
+Sembra un laccio, ma ha i denti. Morde e poi si arrotola di nuovo.
+
+#### Geco elettrostatico
+
+Sì, dallo stadio 3 nuovo
+
+Da grande la bocca è larga quanto la testa.
+
+#### Stella canestro
+
+Sì, dallo stadio 3 nuovo
+
+Lì ogni spirale ha una bocca, coi denti.
+
+#### Megattera
+
+No nuovo
+
+Denti non ne ha. Inghiotte: per quello c’è Swallow Whole.
+
 ### Effetto
 
 Nell’orda. Morde il nemico più vicino davanti a sé. Se per esempio un morso di Fuoco prende uno che brucia, fa molto più male. E glielo mangia: il nemico torna pulito, e per 6 secondi quello stato lo lasciano gli attacchi base di chi ha morso.
@@ -899,7 +1055,7 @@ Fonti sugli animali veri: il morso del barracuda.
 
 Il mostro azzanna un nemico e non lo molla: restano fermi tutti e due. Nessun danno.
 
-In italiano: Non mollare la presa. È una mossa di corpo: serve la parte giusta, e la imparano 3 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Non mollare la presa. È una mossa di corpo: serve la parte giusta, e la imparano 6 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -1001,6 +1157,36 @@ Sì, dallo stadio 2 nuovo
 
 Un lottatore che fa presa. E se tiene il suo rivale, quello non scappa.
 
+#### Rana pescatrice
+
+Sì, dallo stadio 3 nuovo
+
+Quella vera, quando chiude la bocca, non la riapre.
+
+#### Chitone
+
+Sì, dallo stadio 2 nuovo
+
+Un chitone attaccato alla roccia non lo stacchi nemmeno con le mani. Qui la roccia è il nemico.
+
+#### Serpente delle correnti
+
+Sì, dallo stadio 2 nuovo
+
+Morde, si avvolge e non molla più.
+
+#### Stella canestro
+
+No nuovo
+
+Le sue bocche tengono già qualcuno tutto il tempo.
+
+#### Geco elettrostatico
+
+No nuovo
+
+Lui tocca e lascia. A tenerli insieme ci pensa la scossa.
+
 ### Effetto
 
 Nell’orda. Il nemico non si muove e non attacca. Intanto non attacca nemmeno il tuo mostro: ne togli uno a loro e uno a te. Per questo conviene su uno grosso.
@@ -1059,7 +1245,7 @@ Fonti sugli animali veri: le mandibole delle formiche soldato.
 
 Tanti graffi piccoli e velocissimi sullo stesso nemico.
 
-In italiano: Raffica di graffi. È una mossa di corpo: serve la parte giusta, e ora la imparano 5 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Raffica di graffi. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -1177,6 +1363,30 @@ No nuovo
 
 Colpiscono poche volte e forte: uno di testa, l’altro coi calci.
 
+#### Granchio scultore
+
+Sì, dall’inizio nuovo
+
+Due tenaglie che non stanno mai ferme: le tiene in allenamento impastando.
+
+#### Ratto canguro
+
+Sì, dall’inizio nuovo
+
+Scalcia a raffica, con tutti e due i piedi.
+
+#### Geco elettrostatico
+
+Sì, dall’inizio nuovo
+
+Schiaffi svelti, una mano e poi l’altra. È il suo modo di parlare.
+
+#### Megattera
+
+No nuovo
+
+Le pinne sono larghe e lente: una sola basta.
+
 ### Effetto
 
 Nell’orda. Graffia il nemico più vicino davanti a sé, più volte in meno di un secondo.
@@ -1231,7 +1441,7 @@ Fonti sugli animali veri: le unghie del ghepardo.
 
 Una zampata larga che riapre le ferite: chi sta già perdendo vita ne perde subito altra.
 
-In italiano: Squarcio. È una mossa di corpo: serve la parte giusta, e ora la imparano 9 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Squarcio. È una mossa di corpo: serve la parte giusta, e ora la imparano 12 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -1374,6 +1584,24 @@ No nuovo
 
 Le zampe del grillo servono a saltare, e quelle della canocchia finiscono in due guantoni.
 
+#### Granchio scultore
+
+Sì, dallo stadio 2 nuovo
+
+Lì le tenaglie diventano da muratore: quello che prendono, lo aprono.
+
+#### Ratto canguro
+
+Sì, dallo stadio 3 nuovo
+
+Da grande ha le unghie lunghe, e ci cade sopra con tutto il peso.
+
+#### Geco elettrostatico
+
+Sì, dallo stadio 3 nuovo
+
+Da grande sta a quattro zampe, e le mani sono diventate artigli.
+
 ### Effetto
 
 Nell’orda. Colpisce chi è davanti. Chi ha Bruciatura, o è dentro una mossa che resta a terra e fa danno, prende subito una dose in più di quel danno. La ferita non si accorcia.
@@ -1422,7 +1650,7 @@ Terra viva (incassa), Il falò (incassa).
 
 Fissa un nemico solo, anche da lontano: gli lascia il suo stato, e tutti gli stati che ha durano il doppio. Nessun danno.
 
-In italiano: Malocchio. È una mossa di corpo: serve la parte giusta, e ora la imparano 9 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Malocchio. È una mossa di corpo: serve la parte giusta, e ora la imparano 10 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -1546,6 +1774,18 @@ Sì, livello 4 nuovo
 
 Occhi sui peduncoli, che guardano ognuno per conto suo. Vede colori che noi non vediamo.
 
+#### Rana pescatrice
+
+No nuovo
+
+Gli occhi li ha, ma i nemici guardano l’esca, non lei.
+
+#### Planaria
+
+Sì, dallo stadio 2 nuovo
+
+L’occhio sul fianco si apre lì. E da quel momento è lui che decide chi guardare.
+
 ### Effetto
 
 Nell’orda. Scegli un nemico. Per esempio brucia già grazie al furetto: la Falena lo fissa, diventa anche Corrotto, e tutti e due gli stati durano il doppio.
@@ -1598,7 +1838,7 @@ Il miscuglio (fa crescere), Fermi tutti (fa crescere), Il falò (fa crescere).
 
 Un raggio sottile e lungo che trapassa tutto: anche chi resiste al tuo elemento prende il danno pieno.
 
-In italiano: Raggio dagli occhi. È una mossa di corpo: serve la parte giusta, e ora la imparano 4 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Raggio dagli occhi. È una mossa di corpo: serve la parte giusta, e ora la imparano 5 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -1699,6 +1939,18 @@ No nuovo
 
 I suoi occhi guardano, non lanciano luce.
 
+#### Rana pescatrice
+
+No nuovo
+
+La luce esce dalle esche, non dagli occhi.
+
+#### Planaria
+
+Sì, dallo stadio 3 nuovo
+
+Da grande comanda l’occhio. Ed è abbastanza grosso da bruciare quello che guarda.
+
 ### Effetto
 
 Nell’orda. Parte dal mostro e attraversa tutta la fila. Chi resiste, che di solito prende metà danno, lo prende intero. Il raggio porta gli stati del primo nemico all’ultimo della fila.
@@ -1747,7 +1999,7 @@ Come può cambiare: Non trapassa più, ma fa molto più danno al primo nemico. O
 
 Il mostro carica dritto: ferisce chi incontra e lo sposta di lato, aprendo una strada in mezzo all’orda.
 
-In italiano: Ariete. È una mossa di corpo: serve la parte giusta, e ora la imparano 6 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Ariete. È una mossa di corpo: serve la parte giusta, e ora la imparano 8 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -1873,6 +2125,36 @@ No nuovo
 
 La canocchia si muove poco e di lato. Il diavolo spinoso è lento, e aspetta che vengano loro.
 
+#### Chitone
+
+Sì, dallo stadio 3 nuovo
+
+Basso, pesante e coperto di punte: quando va dritto si spostano loro.
+
+#### Cactus
+
+No nuovo
+
+Resta lontano, e manda avanti i figli.
+
+#### Ragno palombaro
+
+No nuovo
+
+Ha le zampe sottili. Chi corre addosso agli altri deve pesare.
+
+#### Granchio scultore
+
+Sì, dallo stadio 3 nuovo
+
+Da grande è una montagna. Quando parte, di lato, non lo ferma nessuno.
+
+#### Megattera
+
+No nuovo
+
+Non corre addosso a nessuno: manda l’acqua.
+
 ### Effetto
 
 Nell’orda. Carica lungo una linea. Chi incontra prende il colpo e finisce a destra o a sinistra: per un attimo il passaggio resta libero. Chi è rallentato non fa in tempo a scansarsi: lo porta con sé fino in fondo alla corsa.
@@ -1929,7 +2211,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Il mostro corre dal domatore e gli fa da scudo col corpo. Si usa anche in difesa.
 
-In italiano: Guardia del corpo. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Guardia del corpo. È una mossa di corpo: serve la parte giusta, e la imparano 6 mostri. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -2048,6 +2330,36 @@ No nuovo
 
 La canocchia, quando rischia, bluffa. Il casuario sta sempre dietro a un sasso da calciare.
 
+#### Cactus
+
+No nuovo
+
+Sta lontano da te: arriverebbe tardi.
+
+#### Chitone
+
+No nuovo
+
+Regge i colpi, ma se va a terra perde tutta la limatura. Meglio non metterlo davanti a tutto.
+
+#### Ragno palombaro
+
+No nuovo
+
+Sta lontano da te, accanto alla campana: arriverebbe tardi.
+
+#### Granchio scultore
+
+Sì, dallo stadio 2 nuovo
+
+Sta sempre accanto a te, ed è quello che regge meglio i colpi.
+
+#### Megattera
+
+No nuovo
+
+Arriverebbe tardi: è una delle più lente.
+
 ### Effetto
 
 Nell’orda. Il mostro resta attaccato al domatore e lo segue. Finché dura, il domatore prende metà danno e il mostro non attacca. I nemici comuni non feriscono i mostri, quindi il rischio c’è solo con un élite.
@@ -2100,7 +2412,7 @@ Come può cambiare: Mentre protegge, chi colpisce il domatore viene spinto via.
 
 Rami, fronde o fasce si allungano in avanti e tengono fermi tutti quelli che prendono. Si usa anche in difesa. Nessun danno.
 
-In italiano: Groviglio. È una mossa di corpo: serve la parte giusta, e ora la imparano 3 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Groviglio. È una mossa di corpo: serve la parte giusta, e ora la imparano 6 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -2188,6 +2500,36 @@ No nuovo controllo
 
 Le antenne sentono, non afferrano.
 
+#### Calamaro volante
+
+Sì, dall’inizio nuovo
+
+È fatto di tentacoli. Da piccolo sono corti, ma tengono.
+
+#### Rana pescatrice
+
+No nuovo
+
+Le esche sono sottili e pendono: si accendono, non stringono.
+
+#### Ragno palombaro
+
+Sì, dallo stadio 2 nuovo
+
+Lì gli crescono due braccia lunghissime. Abbracciano un gruppo intero.
+
+#### Planaria
+
+No nuovo
+
+I colli si allungano, ma in fondo hanno una bocca: mordono, non stringono.
+
+#### Stella canestro
+
+Sì, dall’inizio nuovo
+
+Le braccia sono ramificate e piene di uncini. Chi passa ci resta.
+
 ### Effetto
 
 Nell’orda. Chi è davanti resta stordito: fermo, senza attaccare. Per esempio la Lumaca li ferma proprio sopra i suoi rovi.
@@ -2244,7 +2586,7 @@ Fermi tutti (prepara).
 
 Afferra un nemico lontano e lo trascina vicino al mostro. Nessun danno.
 
-In italiano: Presa. È una mossa di corpo: serve la parte giusta, e ora la imparano 4 mostri. È un Movimento: sposta qualcuno.
+In italiano: Presa. È una mossa di corpo: serve la parte giusta, e ora la imparano 6 mostri. È un Movimento: sposta qualcuno.
 
 ### Quando usarla
 
@@ -2334,6 +2676,30 @@ No nuovo controllo
 
 L’esca che le pende dalla bocca attira già i nemici: è la sua Meccanica.
 
+#### Calamaro volante
+
+No nuovo
+
+Va lui dai nemici, volando: non ha bisogno di tirarli.
+
+#### Rana pescatrice
+
+No nuovo
+
+Chi abbocca lo lascia lontano: così il filo è più lungo, e prende più nemici.
+
+#### Ragno palombaro
+
+Sì, dallo stadio 2 nuovo
+
+Pesca da quando è nato. Con le braccia lunghe ne tira a sé anche uno grosso.
+
+#### Stella canestro
+
+Sì, dall’inizio nuovo
+
+Un braccio si srotola, prende e torna. Lo fa di notte, da sempre.
+
 ### Effetto
 
 Nell’orda. Prendi un nemico e lo porti accanto al mostro. Per esempio lo scorpione toglie un élite di dosso al domatore e se lo tira vicino.
@@ -2389,7 +2755,7 @@ Fonti sugli animali veri: come afferra la proboscide, le chele dello scorpione.
 
 Una beccata precisa su un nemico solo. Le resistenze non contano.
 
-In italiano: Punto scoperto. È una mossa di corpo: serve la parte giusta, e la imparano 3 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Punto scoperto. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -2466,6 +2832,18 @@ No
 
 Ha un becco a uncino, ma morde. Resta nel gruppo del morso.
 
+#### Vespa
+
+Sì, dallo stadio 3 nuovo
+
+La mossa parla di becco, e lei ha l’ago. Ma il gesto è lo stesso: un punto solo, e preciso.
+
+#### Fregata
+
+Sì, livello 5 nuovo
+
+Il becco è lungo e a uncino. Scende dritta su uno, e non sbaglia.
+
 ### Effetto
 
 Nell’orda. Colpisce il nemico scelto, anche se è dietro ad altri. Se resiste, prende danno normale invece di metà.
@@ -2512,7 +2890,7 @@ Fonti sugli animali veri: scheda dell’upupa.
 
 Un grido acuto: per un attimo tutti quelli vicini si fermano. Nessun danno.
 
-In italiano: Strillo. È una mossa di corpo: serve la parte giusta, e la imparano 4 mostri. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Strillo. È una mossa di corpo: serve la parte giusta, e la imparano 6 mostri. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -2596,6 +2974,18 @@ Sì, dallo stadio 3 nuovo
 
 È un grillo: allo stadio 3 ha le ali, e canta.
 
+#### Fregata
+
+Sì, dallo stadio 3 nuovo
+
+Da grande la gola è una cassa che suona. Quando urla si fermano tutti. Da piccola, con la sacca gonfia, le esce solo un fischio.
+
+#### Megattera
+
+Sì, dallo stadio 3 nuovo
+
+Da grande canta. E quando canta si fermano tutti ad ascoltare.
+
 ### Effetto
 
 Nell’orda. Chi è vicino resta stordito: fermo, senza attaccare, per poco.
@@ -2646,7 +3036,7 @@ Fonti sugli animali veri: studio sul verso del cuculo, fischio del martin pescat
 
 Il mostro corre contro un nemico e gli dà una testata. Se quello sta per attaccare, fa molto più male.
 
-In italiano: Testa contro testa. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Testa contro testa. È una mossa di corpo: serve la parte giusta, e la imparano 7 mostri. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -2729,6 +3119,24 @@ Sì, dallo stadio 3 nuovo
 
 Con quell’elmo sarebbe strano il contrario.
 
+#### Chitone
+
+Sì, dallo stadio 3 nuovo
+
+Le piastre davanti diventano punte: prima arrivano quelle, poi lui.
+
+#### Cactus
+
+No nuovo
+
+Le spine sul muso sono lunghe e sottili: si spezzerebbero.
+
+#### Serpente delle correnti
+
+Sì, dallo stadio 3 nuovo
+
+Lì gli crescono le corna da drago. Scende dalle nuvole a testa bassa.
+
 ### Effetto
 
 Nell’orda. Colpisce il nemico scelto. Se è un élite che sta caricando un attacco, prende molto più danno.
@@ -2787,7 +3195,7 @@ Fonti sugli animali veri: lotta fra cervi, duelli fra elefanti.
 
 Infila le corna sotto il nemico più grosso e lo lancia via. Nessun danno.
 
-In italiano: Sollevamento. È una mossa di corpo: serve la parte giusta, e la imparano 3 mostri. È un Movimento: sposta qualcuno.
+In italiano: Sollevamento. È una mossa di corpo: serve la parte giusta, e la imparano 4 mostri. È un Movimento: sposta qualcuno.
 
 ### Quando usarla
 
@@ -2865,6 +3273,24 @@ No nuovo
 
 Per sollevare serve qualcosa che infila da sotto. La testa del grillo è tonda, e l’elmo del casuario punta all’indietro.
 
+#### Cactus
+
+No nuovo
+
+Le sue spine sono troppo sottili per sollevare qualcuno.
+
+#### Chitone
+
+No nuovo
+
+Le sue punte guardano in su: infilzano, non alzano.
+
+#### Serpente delle correnti
+
+Sì, dallo stadio 3 nuovo
+
+Li prende da sotto con le corna e li porta in alto: è quello che fa sempre.
+
 ### Effetto
 
 Nell’orda. Solleva il nemico più forte e lo lancia dove vuoi. Un élite fa anche due passi verso la caduta.
@@ -2919,7 +3345,7 @@ Fonti sugli animali veri: come lottano gli scarabei col corno, lotta fra cervi.
 
 Uno scudo che si ricorda ogni colpo. Quando si rompe o finisce, restituisce tutto in una volta. Si usa anche in difesa.
 
-In italiano: Contraccolpo. È una mossa di corpo: serve la parte giusta, e la imparano 7 mostri. È una Difesa e un Colpo insieme, quindi è mista: ferma un colpo prima che faccia male e toglie vita ai nemici.
+In italiano: Contraccolpo. È una mossa di corpo: serve la parte giusta, e la imparano 9 mostri. È una Difesa e un Colpo insieme, quindi è mista: ferma un colpo prima che faccia male e toglie vita ai nemici.
 
 ### Quando usarla
 
@@ -3021,6 +3447,36 @@ No nuovo
 
 Di duro ha solo l’elmo: il corpo è di piume.
 
+#### Chitone
+
+Sì, dall’inizio nuovo
+
+Otto piastre una sull’altra: ogni colpo ci rimbalza sopra.
+
+#### Cactus
+
+No nuovo
+
+Le spine le manda lontano coi figli, non le tiene per chi lo colpisce.
+
+#### Ragno palombaro
+
+No nuovo
+
+La bolla che ha sulla schiena è piena d’aria: al primo colpo si buca.
+
+#### Granchio scultore
+
+Sì, dall’inizio nuovo
+
+Da piccolo è un sasso. Chi picchia un sasso si fa male da solo.
+
+#### Megattera
+
+No nuovo
+
+È grande, ma morbida: i colpi li assorbe, non li rimanda.
+
 ### Effetto
 
 Nell’orda. Scegli chi coprire. Lo scudo tiene il 20% della sua vita, per 7 secondi: è più piccolo di quello di Riparo. Quando si rompe o scade, scoppia e ferisce tutti quelli attorno: più ha fermato, più fa male. Per esempio copri il domatore in mezzo alla folla: i colpi che non ha preso tornano addosso a chi glieli ha dati.
@@ -3075,7 +3531,7 @@ Come può cambiare: Lo scudo è la metà, ma restituisce il doppio.
 
 Morde tutti quelli davanti. Chi trova a terra lo morde molto più forte, e recupera vita: per sé o per il domatore, chi dei due sta peggio.
 
-In italiano: Banchetto. È una mossa di corpo: serve la parte giusta, e la imparano 8 mostri. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
+In italiano: Banchetto. È una mossa di corpo: serve la parte giusta, e la imparano 9 mostri. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
 
 ### Quando usarla
 
@@ -3182,6 +3638,30 @@ Afferra i nemici e li porta in alto: se mangia a terra, non vola. Per lui c’è
 No nuovo
 
 Le mandibole gli servono a combattere, non a mangiare.
+
+#### Rana pescatrice
+
+No nuovo
+
+Morde un pesce alla volta: aspetta quello giusto.
+
+#### Chitone
+
+No nuovo
+
+Lui gratta: non strappa la carne.
+
+#### Stella canestro
+
+Sì, dallo stadio 3 nuovo
+
+Tre bocche, e mai abbastanza.
+
+#### Serpente delle correnti
+
+No nuovo
+
+Mangia poco, e una volta ogni tanto.
 
 ### Effetto
 

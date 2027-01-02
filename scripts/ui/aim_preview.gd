@@ -107,6 +107,8 @@ const RING_GEMS: int = 6
 ## La strada dal mostro al punto: un rombo ogni tanti pixel.
 const PATH_STEP: float = 34.0
 const FARTHEST_PATH: float = 3000.0
+## Quanto è largo il segno di una riga tracciata nella sabbia.
+const SAND_LINE_WIDTH: float = 0.5
 ## I colori delle righe: quello che conta, le reazioni, quello che non funziona.
 const NOTE_WEAK: Color = Color(1.0, 0.8824, 0.3529)
 const NOTE_REACT: Color = Color(1.0, 0.62, 0.88)
@@ -310,15 +312,17 @@ func _process(delta: float) -> void:
 	_fly = _fly.lerp(goal, 1.0 - exp(-FLY_SPEED * delta))
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
-			_draw_area(technique, a, b, fill, border, 1.0)
+			_draw_area(technique, a, b, fill, border, 1.0, _aimed_from(_chosen))
 			_set_area(true, technique.shape, a, b, technique.radius)
 		TechniqueData.Shape.LINE:
-			_draw_area(technique, a, b, fill, border, 1.0)
+			_draw_area(technique, a, b, fill, border, 1.0, _aimed_from(_chosen))
 			_set_area(true, technique.shape, a, b, technique.width)
 		TechniqueData.Shape.CONE:
-			_draw_area(technique, a, b, fill, border, 1.0)
+			_draw_area(technique, a, b, fill, border, 1.0, _aimed_from(_chosen))
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
 		_ when technique.goes_to_eye() and a.distance_squared_to(_aimed_from(_chosen)) > 0.0001:
+			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
+		_ when technique.effect == TechniqueData.Effect.CIRCUIT:
 			_set_area(true, TechniqueData.Shape.CIRCLE, a, a, technique.radius)
 		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
@@ -774,7 +778,7 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
 	aim_owner_changed.emit(_owner_slots[_chosen] if _chosen != -1 else -1)
-	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON] or _techniques[_chosen].hurl_range > 0.0 or _techniques[_chosen].ties > 0) else null
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and (_techniques[_chosen].effect in [TechniqueData.Effect.SCATTER, TechniqueData.Effect.BALLOON, TechniqueData.Effect.CIRCUIT] or _techniques[_chosen].hurl_range > 0.0 or _techniques[_chosen].ties > 0) else null
 	if scattered != _scattered:
 		_scattered = scattered
 		aim_picks_changed.emit(scattered)
@@ -918,13 +922,19 @@ func _draw_queued() -> void:
 	var areas: Dictionary = _queued_now(true)
 	for slot: int in areas:
 		var drawn: PackedVector2Array = _drawn_points(slot, areas[slot][0], areas[slot][1])
-		_draw_area(drawn_move(slot), drawn[0], drawn[1], FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
+		_draw_area(drawn_move(slot), drawn[0], drawn[1], FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE, _aimed_from(slot))
 
 
-func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, border: float, strength: float) -> void:
+func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, border: float, strength: float, from: Vector2) -> void:
 	var color: Color = technique.type.color
 	var outline: Color = Color(color.lerp(Color.WHITE, 0.35), OUTLINE_ALPHA * strength)
 	var edge: PackedVector2Array
+	if technique.effect == TechniqueData.Effect.SAND_LINE:
+		var ends: PackedVector2Array = technique.line_at(from, a, technique.radius)
+		GroundShapes.strip(_mesh, ends[0], ends[1], SAND_LINE_WIDTH, color, fill, 0.0, terrain)
+		if strength < 1.0:
+			GroundShapes.band(_mesh, GroundShapes.strip_points(ends[0], ends[1], SAND_LINE_WIDTH), true, border, outline, terrain)
+		return
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			GroundShapes.circle(_mesh, a, technique.radius, color, fill, 0.0, terrain)
@@ -1048,6 +1058,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.BEARING:
 			for spot: Vector2 in _kids + PackedVector2Array([monster]):
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.effect == TechniqueData.Effect.CIRCUIT:
+			# La figura che la perla disegna.
+			for k: int in technique.circuit.size():
+				_draw_path(_ground_point(camera, technique.circuit[k]), _ground_point(camera, technique.circuit[(k + 1) % technique.circuit.size()]), tones)
 		elif technique.effect == TechniqueData.Effect.STORM:
 			for wind: PackedVector2Array in _winds:
 				_draw_path(_ground_point(camera, wind[0]), _ground_point(camera, wind[1]), tones)
@@ -1095,6 +1109,17 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		_draw_ring(camera, _fly, ALLY_RING, tones, grow)
 		return
 	match technique.shape:
+		TechniqueData.Shape.CIRCLE when technique.effect == TechniqueData.Effect.SAND_LINE:
+			# Una riga di traverso, lunga quanto sarà, che si apre dal mezzo.
+			_draw_path(from, target, tones)
+			var ends: PackedVector2Array = technique.line_at(monster, _fly, technique.radius)
+			var half: PackedVector2Array = PackedVector2Array([_fly.lerp(ends[0], grow), _fly.lerp(ends[1], grow)])
+			var row: PackedVector2Array = _project(camera, GroundShapes.denser(GroundShapes.strip_points(half[0], half[1], SAND_LINE_WIDTH), terrain))
+			if row.size() > 1:
+				row.append(row[0])
+				Enamel.trail(_overlay, row, tones, OUTLINE_WIDTH)
+			for end_at: Vector2 in half:
+				Enamel.pip(_overlay, _ground_point(camera, end_at), 11.0, tones)
 		TechniqueData.Shape.CIRCLE:
 			_draw_path(from, target, tones)
 			_draw_ring(camera, _fly, technique.radius, tones, grow)

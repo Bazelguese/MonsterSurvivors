@@ -15,6 +15,8 @@ const LINES: Dictionary[String, String] = {
 	"grillo": "grillo", "canocchia": "canocchia", "casuario": "casuario", "diavolo": "diavolo",
 	"cactus": "cactus", "calamaro": "calamaro", "rana_pescatrice": "rana_pescatrice", "chitone": "chitone",
 	"vespa": "vespa", "planaria": "planaria", "fregata": "fregata", "ragno": "ragno",
+	"megattera": "megattera", "granchio": "granchio", "ratto_canguro": "ratto_canguro", "serpente": "serpente",
+	"geco": "geco", "stella_canestro": "stella_canestro",
 }
 ## Chi non ha piedi che posano a terra: striscia, vola, galleggia, rimbalza sulla coda.
 const NO_FEET: Array[String] = ["colibri", "lumaca"]

@@ -7720,6 +7720,24 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Da guardare: la campana di In over Your Head copre molto campo; nel mezzo di Cough It Up il fuoco copre per un attimo chi viene colpito.
 - Da fare: la scheda dei frutti; il giudizio di Davide giocando.
 
+## 2027-01-01 — L'undicesimo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Megattera (Ricciolona, Ondanza, Maremadre), granchio scultore (Sassotto, Carapietra, Falcimonte), ratto canguro (Scattino, Mollacoscia, Saltaduna) e serpente delle correnti (Perlino, Mantobra, Ciclodrago). **I mostri sono 52, le mosse 209.** Pagina nella wiki, "L'undicesimo gruppo".
+- Pezzi nuovi: la marea che sale e scende da sola, il castello di sabbia che fa da muro, i rimbalzi di testa in testa, la perla che passa a chi usa una mossa.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude: la perla caduta la riprende il domatore; nel duello marea e castello non toccano l'attacco speciale; un salto del ratto dura mezzo secondo scarso; non va a cercare teste oltre 18 passi dal domatore.
+- Equilibrio misurato, in `docs/DESIGN.md`.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
+## 2027-01-01 — Il dodicesimo gruppo, l'ultimo: geco e stella canestro (da giudicare giocando)
+
+- Geco elettrostatico (Manina, Palmotuono, Crestavolt) e stella canestro (Sorrisella, Trericcioli, Boccanestro). **I mostri sono 54, tutti quelli disegnati; le mosse 213.** Pagina nella wiki, "Il dodicesimo gruppo".
+- Pezzi nuovi: i nemici segnati più e meno che si scontrano fra loro, le bocche che mangiano, lasciano regali e per fame mordono la squadra.
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva fino alla squadra col geco e la stella.
+- Scelte di Claude: nel duello i regali vanno sempre in ordine, vita, Focus, scudo; il colpo preso dalla coda non conta come ferita; il morso della quarta bocca indebolisce solo l'attacco speciale.
+- Equilibrio misurato, in `docs/DESIGN.md`. Opposites Attract nel duello rende meno della firma della stella: da guardare.
+- Da fare: la scheda dei frutti; il giudizio di Davide giocando.
+
 ## 2027-01-01 — Nono e decimo gruppo: giro completo delle prove
 
 - Fatte le 605 prove. Corretti: quanti nemici dice la mira per le mosse del nono gruppo che ne prendono uno dopo l'altro; un viaggio troppo svelto della telecamera del duello; nomi e frasi troppo lunghi in raffica e bivacco; gli scatti lunghissimi nella mossa provata sul campo.
@@ -7767,3 +7785,10 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
+## 2027-01-02 — Undicesimo e dodicesimo gruppo uniti allo schedario di "Con chi parti?"
+
+- Unita la PR 257 (nono e decimo gruppo). Gli ultimi sei mostri sono stati riprovati con la prima schermata nuova: coi 54 mostri le file si stringono da sole e niente si copre.
+- Corretto: la coda di Scattino e il filo di Boccaluce uscivano dal riquadro dell'immagine quando esultano (`ROOM` di `BonesView`).
+- Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
+- Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.

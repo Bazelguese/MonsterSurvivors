@@ -17,11 +17,21 @@ class Rider:
 	## La vespa: da dove parte (INF = non serve), e quanti fori apre quello che esce.
 	var from: Vector2 = Vector2.INF
 	var openings: AttackInfo.Openings
+	## La perla: di chi è, quanti ne solleva ancora, per quanto, e il segno di chi l'aveva prima.
+	var lifter: int = -1
+	var lifts: int = 0
+	var lift_seconds: float = 0.0
+	var tastes_of: TypeData
+	## High Five: il geco che ha battuto il cinque (-1 = nessuno), e che segno prende il prossimo.
+	var fiver: int = -1
+	var five_sign: int = 1
+	## Chi ha già preso quel segno.
+	var tasted: Dictionary[int, bool] = {}
 	## Chi l'ha già preso, in questo lancio.
 	var seen: Dictionary[int, bool] = {}
 
 	func is_empty() -> bool:
-		return scraper < 0 and charger < 0 and wind == Vector2.ZERO and not from.is_finite()
+		return scraper < 0 and charger < 0 and wind == Vector2.ZERO and not from.is_finite() and lifter < 0 and tastes_of == null and fiver < 0
 
 var _horde: Horde
 var _riders: Dictionary[TechniqueData, Rider] = {}
@@ -60,11 +70,24 @@ func openings(move: TechniqueData, most: int) -> AttackInfo.Openings:
 	return fresh
 
 
+## Prima del colpo di attack sul nemico i.
+func before(i: int, attack: AttackInfo) -> void:
+	var rider: Rider = _riders.get(attack.technique)
+	if rider == null or rider.tastes_of == null or rider.tasted.has(_horde._uid[i]):
+		return
+	rider.tasted[_horde._uid[i]] = true
+	_horde._pearls.marks(i, attack, rider.tastes_of)
+
+
 func struck(i: int, attack: AttackInfo) -> void:
 	var rider: Rider = _riders.get(attack.technique)
 	if rider == null or rider.seen.has(_horde._uid[i]):
 		return
 	rider.seen[_horde._uid[i]] = true
+	if rider.lifter >= 0 and rider.lifts > 0 and _horde._pearls.lift(i, rider.lifter, rider.lift_seconds):
+		rider.lifts -= 1
+	if rider.fiver >= 0:
+		_horde._poles.five(i, rider)
 	if rider.scraper >= 0:
 		_horde._scrapes.scrape(i, rider.scraper, rider.scrapes)
 	if rider.charger >= 0:

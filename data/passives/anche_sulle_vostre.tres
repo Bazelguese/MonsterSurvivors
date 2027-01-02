@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Anche sulle vostre"
+description = "Rimbalza anche sui compagni, senza ferirli: per 4 secondi attaccano un po' più in fretta."
+duel_text = "quando agisce dopo un compagno, la prossima mossa di quello costa meno Focus."
+effect = 152
+bonus = 0.25
+seconds = 4.0
+duel_amount = 5.0

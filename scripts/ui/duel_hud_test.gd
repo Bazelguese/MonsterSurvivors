@@ -5,8 +5,8 @@ extends Node3D
 ## pezzi della schermata annotano ogni scritta che disegnano e dove. Poi che
 ## niente esca dallo schermo o copra gli occhi del boss, con 1, 2, 3 e 4 mostri.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_hud.tscn -- --quit-at-end
-## --only=bars|roster|fan|moves|targets|orders|bouts|kin|troupe|relics|moments|alone: solo quel gruppo.
-## --only=troupe si divide con --part=1/3 … 3/3.
+## --only=bars|roster|fan|moves|targets|orders|bouts|kin|troupe|shore|duet|relics|moments|alone: solo quel gruppo.
+## --only=troupe, shore e duet si dividono con --part=1/3 … 3/3 (shore e duet meglio in 4).
 ## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
 ## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
 ## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
@@ -54,7 +54,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "riddles": _check_riddles, "bouts": _check_bouts, "kin": _check_kin, "troupe": _check_troupe, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "fruits": _check_fruits, "mixed": _check_mixed, "interlocks": _check_interlocks, "riddles": _check_riddles, "bouts": _check_bouts, "kin": _check_kin, "troupe": _check_troupe, "shore": _check_shore, "duet": _check_duet, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or title in only.split(","):
 			await groups[title].call()
@@ -702,7 +702,7 @@ func _check_troupe() -> void:
 			_duel._set_mark(load("res://data/types/water.tres"))
 			_duel._emit_states()
 			troupe.lead()
-			troupe.tie(0.33, _duel._setup.fighters[0], load("res://data/moves/signatures/joined_at_the_hip.tres"))
+			troupe.tie(0.33, _duel._setup.fighters[0], _duel._setup.fighters[0].moves[0])
 			# Chi parla agisce subito dopo una mossa che ha lasciato uno stato, e un ragno conduce.
 			if count > 1:
 				troupe._handed_by = _duel._setup.fighters[1]
@@ -732,6 +732,184 @@ func _check_troupe() -> void:
 				for box: Rect2 in _hud.popup_rects():
 					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
 			for text: String in ["resta senz'aria: perde un attacco", "%s: i pezzi la tengono in piedi" % _duel.fighter_title(0), "%s entra nel foro" % _duel.fighter_title(0)]:
+				_duel.trap_told.emit(text)
+				await _settle(8)
+				for box: Rect2 in _hud.popup_rects():
+					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
+	_orders_on(false)
+
+
+# Una squadra dell'undicesimo gruppo, first per primo; le passive sono quelle che si leggono.
+func _with_shore(count: int, first: int) -> DuelSetup:
+	return _with_lines(count, first, [["megattera", "relitti", ["signatures/turn_the_tide", "signatures/swallow_whole", "body/shriek", "water/bubble_guard"]],
+			["granchio", "il_ritratto", ["signatures/a_line_in_the_sand", "signatures/castles_in_the_air", "body/battering_ram", "body/bodyguard"]],
+			["ratto_canguro", "tamburo", ["signatures/bite_the_dust", "signatures/by_leaps_and_bounds", "body/whiplash", "earth/crystal_shower"]],
+			["serpente", "sa_di_te", ["signatures/pearls_before_swine", "signatures/come_full_circle", "body/hoist", "air/headwind"]]])
+
+
+# L'undicesimo gruppo: marea, castello, ritratto, riga e tamburo accanto al boss, la carta di ogni mossa con
+# l'alta e con la bassa, le tacche vuote e piene, i cartellini, le scritte.
+func _check_shore() -> void:
+	_orders_on(true)
+	var part: PackedInt32Array = PackedInt32Array([1, 1])
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = PackedInt32Array(Array(arg.trim_prefix("--part=").split("/")).map(func(text: String) -> int: return int(text)))
+	for count: int in [1, 2, 3, 4]:
+		for first: int in 4:
+			if (count + first) % part[1] != part[0] - 1:
+				continue
+			var who: String = "undicesimo gruppo, primo %d, %d mostri" % [first + 1, count]
+			await _open(_with_shore(count, first))
+			await _go_near()
+			await _check_rows(who)
+			# I posti della megattera, del granchio, del ratto e del serpente (oltre count = non c'è).
+			var places: Array = range(4).map(func(k: int) -> int: return (k + 4 - first) % 4)
+			if places[0] < count:
+				_reads("%s: l'alta" % who, "alta marea: primo attacco −25%", "chips")
+				_reads("%s: la marea sulla casella" % who, "marea alta", "squad")
+				_duel._lines.take(places[0], 1)
+			for i: int in count:
+				if i != places[0]:
+					_duel._lines.gain(i, 9)
+				_duel._lines.changed.emit(i)
+			_duel._states.apply(TypeData.ElementState.CONFUSED, 1)
+			_duel._states.apply(TypeData.ElementState.SLOW, 1)
+			_duel._set_mark(load("res://data/types/water.tres"))
+			_duel._emit_states()
+			if count > 1:
+				# Chi parla agisce subito dopo un compagno.
+				_duel._kin.action_done(1, 1)
+				_duel._shore._last = _duel._setup.fighters[1]
+				_duel._passives.tell_tags()
+				if places[0] < count and places[3] < count:
+					# Con l'alta, sulla stessa carta: resta di più, e il segno del compagno.
+					_duel._lines.gain(places[0], 1)
+					_duel._offer()
+					await _settle()
+					await _check_rows("%s, due passive insieme" % who)
+					_duel._lines.take(places[0], 1)
+			if places[1] < count:
+				_duel._moves._apply(_duel._setup.fighters[places[1]].moves[0].duel.effects[0], places[1], 1, -1)
+			_duel._moves.emit_waiting()
+			_duel._offer()
+			await _settle()
+			if places[0] < count:
+				_reads("%s: la bassa" % who, "bassa marea: prima mossa pesante, +1 Squilibrio", "chips")
+				_reads("%s: la marea sulla casella" % who, "marea bassa", "squad")
+			if places[1] < count:
+				_reads("%s: il castello" % who, "castello di 5 piani: attacchi al domatore −20%", "chips")
+				_reads("%s: il ritratto" % who, "il ritratto è pronto: perde un attacco", "chips")
+				_reads("%s: la riga" % who, "A Line in the Sand: armata", "chips")
+			if places[2] < count:
+				_reads("%s: il tamburo" % who, "tamburo: primo attacco a chi è fermo −25%", "chips")
+			if places[3] < count and count > 1:
+				_reads("%s: di chi è la perla" % who, "ha la perla", "squad")
+			await _check_rows("%s, tacche piene" % who)
+			_all_inside(who)
+			_check_places(who)
+			_apart("chips", who)
+			for tag: String in ["mossa −5 Focus", "schiva il primo"]:
+				_duel.passive_tags_changed.emit({1: tag} as Dictionary[int, String])
+				await _settle()
+				_reads("%s: il cartellino" % who, tag, "squad")
+				_apart("squad", who)
+			for text: String in ["la marea lo tiene a galla", "il boss è sbilanciato", "sabbia bagnata: un piano", "recupera i pezzi", "si guarda: perde un attacco", "vetro tagliente", "batte il piede: attenti", "rimbalza su Colosso", "non è più lì", "si ricorda di Colosso", "la prende al volo", "piove: il boss è bagnato"]:
+				_duel._passives._tell(0, text)
+				await _settle(8)
+				for box: Rect2 in _hud.popup_rects():
+					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
+			for text: String in ["alta marea: attacco −25%", "bassa marea: perde l'appoggio", "A Line in the Sand: la passa, e vacilla", "crolla un piano", "%s torna a terra" % _duel.fighter_title(0), "la perla cade: 1 carica in meno"]:
+				_duel.trap_told.emit(text)
+				await _settle(8)
+				for box: Rect2 in _hud.popup_rects():
+					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
+	_orders_on(false)
+
+
+# Il geco e la stella canestro, con due mostri del gruppo prima; first per primo.
+func _with_duet(count: int, first: int) -> DuelSetup:
+	return _with_lines(count, first, [["geco", "stesso_segno", ["signatures/high_five", "signatures/opposites_attract", "body/whiplash", "lightning/live_wire"]],
+			["stella_canestro", "la_quarta_bocca", ["signatures/with_open_arms", "signatures/bite_off_more_than_you_can_chew", "corruption/miasma", "corruption/wither"]],
+			["serpente", "sa_di_te", ["signatures/pearls_before_swine", "signatures/come_full_circle", "body/hoist", "air/headwind"]],
+			["megattera", "relitti", ["signatures/turn_the_tide", "signatures/swallow_whole", "body/shriek", "water/bubble_guard"]]])
+
+
+# Il dodicesimo gruppo: la fame e i regali, il cinque che aspetta, lo stesso segno e il morso allo speciale accanto al
+# boss, la carta di ogni mossa con le tacche vuote e piene, il cartellino della coda, le scritte.
+func _check_duet() -> void:
+	_orders_on(true)
+	var part: PackedInt32Array = PackedInt32Array([1, 1])
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = PackedInt32Array(Array(arg.trim_prefix("--part=").split("/")).map(func(text: String) -> int: return int(text)))
+	for count: int in [1, 2, 3, 4]:
+		for first: int in 4:
+			if (count + first) % part[1] != part[0] - 1:
+				continue
+			var who: String = "dodicesimo gruppo, primo %d, %d mostri" % [first + 1, count]
+			await _open(_with_duet(count, first))
+			await _go_near()
+			await _check_rows(who)
+			# I posti del geco e della stella (oltre count = non c'è).
+			var gecko: int = (4 - first) % 4
+			var star: int = (5 - first) % 4
+			if star < count:
+				_reads("%s: la fame" % who, "ha fame: a fine giro morde %s" % ("sé stessa" if count == 1 else ""), "chips")
+			for i: int in count:
+				_duel._lines.gain(i, 9)
+				_duel._lines.changed.emit(i)
+			_duel._states.apply(TypeData.ElementState.CHARGED, 2)
+			_duel._states.apply(TypeData.ElementState.CORRUPTED, 1)
+			_duel._set_mark(load("res://data/types/water.tres"))
+			_duel._emit_states()
+			if gecko < count and count > 1:
+				_duel._moves._apply(_duel._setup.fighters[gecko].moves[0].duel.effects[0], gecko, 1, -1)
+			_duel._special_round = _duel._round + 1
+			_duel._moves.emit_waiting()
+			_duel._offer()
+			await _settle()
+			if star < count:
+				for gift: int in 3:
+					_duel._duet._given[_duel._setup.fighters[star]] = gift
+					_duel._moves.emit_waiting()
+					await _settle()
+					_reads("%s: il regalo" % who, "a fine giro un regalo: %s" % ["cura 8%", "+8 Focus", "scudo 8%"][gift], "chips")
+				_reads("%s: la quarta bocca" % who, "quarta bocca: morderà prima dello speciale", "chips")
+			if gecko < count:
+				_reads("%s: lo stesso segno" % who, "stesso segno: primo attacco al domatore −30%", "chips")
+				if count > 1:
+					_reads("%s: il cinque" % who, "High Five: il prossimo compagno lascia carico", "chips")
+			await _check_rows("%s, tacche piene" % who)
+			_all_inside(who)
+			_check_places(who)
+			_apart("chips", who)
+			if star < count:
+				_duel._special_warned = true
+				_duel._duet._bitten[_duel._setup.fighters[star]] = true
+				_duel._duet._muzzle = 0.3
+				_duel._moves.emit_waiting()
+				await _settle()
+				_reads("%s: lo speciale morso" % who, "morso: attacco speciale −30%", "chips")
+				_apart("chips", who)
+			if gecko < count and count > 1:
+				# Le altre due del geco: la coda sulla casella, e la riga sulla carta di un compagno.
+				_duel._setup.fighters[gecko].passive = load("res://data/passives/lascia_la_coda.tres")
+				_duel._passives.tell_tags()
+				await _settle()
+				_reads("%s: la coda" % who, "ha ancora la coda", "squad")
+				_apart("squad", who)
+				_duel._setup.fighters[gecko].passive = load("res://data/passives/appiccicoso.tres")
+				_duel._passives.tell_tags()
+				_duel._offer()
+				await _settle()
+				await _check_rows("%s, appiccicoso" % who)
+			for text: String in ["lascia la coda", "sbilanciato: resta attaccato", "stesso segno: lo respinge", "Colosso si arrabbia", "morde prima lei"]:
+				_duel._passives._tell(0, text)
+				await _settle(8)
+				for box: Rect2 in _hud.popup_rects():
+					_check("%s: \"%s\" sta nello schermo" % [who, text], SCREEN.encloses(box), str(box))
+			for text: String in ["regalo scelto: scudo 12%", "regalo: cura 8%", "regalo: +8 Focus", "ha fame: morde %s" % _duel.fighter_title(count - 1)]:
 				_duel.trap_told.emit(text)
 				await _settle(8)
 				for box: Rect2 in _hud.popup_rects():
@@ -1616,7 +1794,7 @@ func _check_mixed() -> void:
 		_press(&"pick_4")
 		_wait_offer()
 		await _settle()
-		_reads("%s: la fiamma aspetta un compagno" % who, "la prossima mossa di un compagno", "chips")
+		_reads("%s: la fiamma aspetta un compagno" % who, "il prossimo compagno lascia", "chips")
 		_check_places("%s, fiamma" % who)
 		_apart("chips", "%s, fiamma" % who)
 	await _check_mixed_two()

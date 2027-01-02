@@ -280,7 +280,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Hot Pursuit si vede a ogni morso, Bare Bones su chi riceve l'osso: li mostra il combattimento (slot -1 =
 	# la prova sul campo, che un combattimento non ce l'ha).
-	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES, TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM] and not ghost and slot >= 0:
+	if technique.effect in [TechniqueData.Effect.CHASE, TechniqueData.Effect.BONES, TechniqueData.Effect.CALL_HOME, TechniqueData.Effect.STORM, TechniqueData.Effect.CIRCUIT] and not ghost and slot >= 0:
 		return
 	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
 	# accendono i nemici scelti.
@@ -351,6 +351,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
 	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
+	if technique.throws_castle and not ghost:
+		return  # in volo c'è il castello; dove cade lo mostra il combattimento
 	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
 		for point: Vector2 in technique.strike_points(origin, a, size):
 			if ghost:

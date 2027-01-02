@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stesso segno"
+description = "Hai il segno della sua ultima mano: i nemici col tuo stesso segno non riescono ad avvicinarsi."
+duel_text = "se il boss è carico, il suo primo attacco del turno sul domatore è più debole."
+effect = 159
+radius = 3.0
+duel_amount = 0.3

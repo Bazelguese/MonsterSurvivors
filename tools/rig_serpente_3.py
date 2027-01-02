@@ -197,7 +197,7 @@ def weigh(part, w):
         w.chain(part.bones, 4.0)
 
 
-ROLES = {**rig_moves.ROLES}
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 
 
 def clips():

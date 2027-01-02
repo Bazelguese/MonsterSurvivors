@@ -107,7 +107,8 @@ func _watch(delta: float) -> void:
 		_look("è dentro, ma la bestia è vuota", _squad._in_steed == mounted and not bard.has_spirit, step)
 		_look("ha il segno di un altro", _squad._in_steed == mounted and bard.sign.element != _squad.monsters[mounted].primary_type, step)
 		_look("la bestia non è dove sta lui", Vector2(bard.global_position.x - _tamer.global_position.x, bard.global_position.z - _tamer.global_position.z).length() > 0.3, step, 0.1)
-	_look("dei pezzi non se ne vanno", _place.piles_in(BardPieces.State.FALL) > 0, step, PIECES * 3.0)
+	# Ogni mucchio per conto suo: chi sale e scende di continuo ne fa cadere sempre di nuovi.
+	_look("dei pezzi non se ne vanno", _place._piles.any(func(pile: BardPieces) -> bool: return pile.state == BardPieces.State.FALL and pile.age() > PIECES), step, 0.1)
 	_look("l'armatura resta a metà", _place.piles_in(BardPieces.State.BUILD) > 0, step, PIECES)
 	_look("un tuffo non finisce", _squad._diving >= 0, step)
 	_look("un balzo non finisce", not _squad._springing.is_empty(), step)

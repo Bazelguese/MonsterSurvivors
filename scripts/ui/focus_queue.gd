@@ -65,8 +65,10 @@ func texts(place: int) -> Array[Array]:
 	var reach_wide: float = Enamel.wide(reach, REACH_SIZE)
 	var left: float = box.position.x + NAME_AT
 	var line: float = box.position.y + TALL * 0.5
-	var name_size: int = Enamel.fit(shown.name, NAME_SIZE, RIGHT - left - (reach_wide + 16.0 if reach != "" else 0.0))
-	out.append([shown.name, name_size, left, line + name_size * 0.3, &"name"])
+	var room: float = RIGHT - left - (reach_wide + 16.0 if reach != "" else 0.0)
+	var called: String = Enamel.shortened(shown.name, room)
+	var name_size: int = Enamel.fit(called, NAME_SIZE, room)
+	out.append([called, name_size, left, line + name_size * 0.3, &"name"])
 	if reach != "":
 		out.append([reach, REACH_SIZE, RIGHT - reach_wide, line + REACH_SIZE * 0.3, &"broken" if shown.is_broken else &"reach"])
 	# Sotto: da destra la classe (e con Tab il costo), poi i caratteri nello spazio che resta.
