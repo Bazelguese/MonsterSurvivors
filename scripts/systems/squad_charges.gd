@@ -87,6 +87,8 @@ func shown(m: int, place: Vector2, sim_delta: float) -> Vector2:
 	if butt.time >= OUT_SECONDS and not butt.landed:
 		butt.landed = true
 		if butt.strikes.is_valid():
+			if _squad._fruits.recipe(m) != null:
+				_squad._world_positions[m] = tip  # i colpi dei frutti partono da dove arriva
 			butt.strikes.call()
 		elif butt.grabs:
 			_squad._hunt.pounced(m, butt.target)
@@ -129,6 +131,12 @@ func lunge(m: int, at: Vector2, strikes: Callable, short_of: float = SHORT_OF) -
 	fresh.target = at
 	fresh.strikes = strikes
 	fresh.short_of = short_of
+	if _squad._fruits.recipe(m) != null:
+		# Il corpo non va più in là di oggi: il resto lo fa il colpo.
+		var data: MonsterData = _squad.monsters[m]
+		var from: Vector2 = _squad._tamer_pos if data.base_attack_kind == MonsterData.BaseAttack.STOOP else _squad._world_positions[m]
+		fresh.target = from + (at - from).limit_length(data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH))
+		fresh.hurry = maxf((OUT_SECONDS + BACK_SECONDS) / (_squad._fruits.between(m) * HURRY_ROOM), 1.0)
 	_butts[m] = fresh
 	return true
 
@@ -151,7 +159,7 @@ func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 	var target: Vector2 = _squad._streak.target(m, data, origin, reach) if duels else _squad._fruits.aim(m, data, from, reach)
 	if not target.is_finite():
 		return Vector2.INF
-	if made != null and _stays(made):
+	if made != null and stays_home(made):
 		_strike(m, target, origin)
 		return target
 	if made != null and _squad._hunt.is_waiting(m):
@@ -171,7 +179,7 @@ func butt(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 
 # Coi colpi che cadono dal cielo, o che gli girano attorno, o che partono da un altro posto, correre
 # non serve.
-func _stays(made: FruitRecipe) -> bool:
+func stays_home(made: FruitRecipe) -> bool:
 	return made.sky or made.roads.any(func(step: ShotRoad.Step) -> bool: return step.kind in STAYING)
 
 

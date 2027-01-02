@@ -29,6 +29,8 @@ class Jumper:
 	var paused: bool = false
 	## È in sella, o non si sposta: rimbalza il colpo e basta.
 	var seated: bool = false
+	## Ha mangiato dei frutti: sulla testa il colpo lo dà la Squadra (row_hopped), qui solo la sabbia alla fine.
+	var fruity: bool = false
 	## Anche sulle vostre: le teste dei compagni: chi → [dove, quanto è alta].
 	var mates: Dictionary[int, Array] = {}
 
@@ -238,6 +240,8 @@ func _land_on(m: int, row: Row, jumper: Jumper) -> void:
 	var mate: int = -1
 	if key <= MATE_KEY:
 		mate = MATE_KEY - key
+	elif jumper.fruity:
+		_horde._notes.count(&"HEADS_HOPPED", m)
 	else:
 		_horde._notes.count(&"HEADS_HOPPED", m)
 		var at: Vector2 = _place_of(m, key)[0]

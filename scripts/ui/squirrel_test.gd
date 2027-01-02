@@ -172,6 +172,7 @@ func _test_strofina() -> void:
 		var spot: Vector2 = _at(FERRET_HERE) + Vector2(2.0, 0.0)
 		await _launch(FERRET_HERE, PIT, spot, spot)
 		await _frames(30)
+		_combat._inborn._rubbed.clear()  # nell'attesa può esserci già passato sopra
 		_hold(0.0)
 		_squad._held[SELF] = 1
 		_squad._hold_position[SELF] = _combat._traps[0][0]

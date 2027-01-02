@@ -69,8 +69,14 @@ func told(m: int, types: Array[TypeData]) -> void:
 func dive(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	var stays: bool = _squad._charges.stays_put(m)
 	_aimed = Vector2.INF
-	_squad.stoop_wanted.emit(m, origin if stays else _squad._tamer_pos, SquadCharges.CLOSE_REACH if stays else reach)
+	_squad.stoop_wanted.emit(m, origin if stays else _squad._tamer_pos, _squad._fruits.sight(m, SquadCharges.CLOSE_REACH if stays else reach))
 	var at: Vector2 = _aimed
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made != null and _squad._charges.stays_home(made):
+		at = at if at.is_finite() else _squad._fruits.aim(m, data, origin, reach)
+		if at.is_finite():
+			_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, at, data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA))
+		return at
 	if not at.is_finite() or not _squad._charges.lunge(m, at, _peck.bind(m, data, at), SquadCharges.SWOOP_SHORT):
 		return Vector2.INF
 	return at
@@ -84,7 +90,12 @@ func aimed(_m: int, at: Vector2) -> void:
 func _peck(m: int, data: MonsterData, at: Vector2) -> void:
 	var radius: float = data.base_attack_radius * _squad._stat_multiplier(m, MonsterData.Stat.AREA)
 	var near: Vector2 = _squad.horde.nearest_enemy_position(at, radius + SquadCharges.SHORT_OF)
-	if not near.is_finite():
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made != null and made.beam:
+		return  # l'ha mangiato mentre scendeva: adesso c'è il raggio
+	if not near.is_finite() and made != null and _squad._fruits.flies(m, made):
+		near = at  # un colpo che vola parte lo stesso
+	if not near.is_finite() or _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, _squad._world_positions[m], near, radius):
 		return
 	var blow: AttackInfo = _squad._base_attack(m, data)
 	blow.most_struck = data.base_attack_hits

@@ -196,7 +196,7 @@ func _check_pool() -> void:
 
 # Gli altri mostri: i frutti valgono anche per loro, e la carta dice il vero.
 func _check_five() -> void:
-	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO, "falena", "scarabeo", "barracuda", "sfinge", "squalo", "lombrico", "coniglio", "leone", "agnello", "scorpione", "pipistrello", "axolotl"]:
+	for title: String in Array(RosterLines.eaters()).filter(func(name: String) -> bool: return not name in [FURETTO, "medusa_ciclope", "colibri_vortice"]):
 		_check((load("res://data/monsters/%s.tres" % title) as MonsterData).base_shot != null, "%s può mangiare" % title)
 		var usual: int = 0
 		var strong: float = 1.0

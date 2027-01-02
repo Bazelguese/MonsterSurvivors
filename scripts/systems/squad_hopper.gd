@@ -9,6 +9,10 @@ const Effect := PassiveData.Effect
 const FLEE_SPEED: float = 16.0
 const FLEE_HEIGHT: float = 1.4
 const FLEE_ROOM: float = 0.7
+## Coi frutti che lo fanno attaccare più in fretta salta al più così, rispetto a oggi: il resto va nel danno.
+const HOP_LEAST: float = 0.5
+## Chi sta più vicino di così è quello su cui è atterrato.
+const HEAD_ROOM: float = 0.4
 
 var _squad: Squad
 var _tended: Dictionary[int, bool] = {}
@@ -103,6 +107,9 @@ func _jumper(m: int, gauge: GaugeData) -> HordeHopper.Jumper:
 	jumper.reach = gauge.reach * _squad._stat_multiplier(m, MonsterData.Stat.REACH)
 	jumper.hop_seconds = data.base_attack_interval / maxf(_squad._stat_multiplier(m, MonsterData.Stat.ATTACK_SPEED) * _squad._haste, 0.1)
 	jumper.growth = gauge.weight_damage
+	if _squad._fruits.recipe(m) != null:
+		jumper.fruity = true
+		jumper.hop_seconds *= maxf(_squad._fruits.wait(m), HOP_LEAST)
 	jumper.blow = _squad._base_attack(m, data)
 	var area: float = _squad._stat_multiplier(m, MonsterData.Stat.AREA)
 	jumper.spray = gauge.radius * area
@@ -148,9 +155,27 @@ func hopped(m: int, hops: int, at: Vector2, lift: float, mate: int) -> void:
 	_squad._gauges._put(m, minf(hops, _squad._gauges.usual(m)))
 	_squad.sights.rows[m] = hops
 	SquadSights.note(_squad.sights.hops, [m, at, lift])
+	if mate < 0 and _squad._fruits.recipe(m) != null:
+		_stomp(m, hops, at)
 	var shared: PassiveData = _squad._inborn.with(m, Effect.ON_YOURS_TOO)
 	if mate >= 0 and shared != null and not _squad._is_out(mate):
 		_squad._add_boost(mate, -1, MonsterData.Stat.ATTACK_SPEED, 1.0 + shared.bonus, shared.seconds, 1.0, m)
+
+
+# È saltato in testa a qualcuno in at, e ha i frutti: il colpo è il loro, più forte a ogni rimbalzo. Se si
+# stacca parte da lì, verso il prossimo.
+func _stomp(m: int, hops: int, at: Vector2) -> void:
+	var data: MonsterData = _squad.monsters[m]
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made.beam:
+		return  # l'ha mangiato mentre saltava: adesso c'è il raggio
+	var before: float = minf(hops - 1, _squad._gauges.usual(m))
+	var boost: float = (1.0 + gauge_of(m).weight_damage * before) * maxf(HOP_LEAST / maxf(_squad._fruits.wait(m), 0.01), 1.0)
+	var next: Vector2 = _squad.horde.nearest_enemy_position(at, _squad._fruits.sight(m, data.base_attack_range), HEAD_ROOM)
+	var way: Vector2 = (next - at).normalized() if next.is_finite() else Vector2.RIGHT
+	var flies: bool = _squad._fruits.flies(m, made)
+	_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, at if flies else at - way * HEAD_ROOM, next if flies and next.is_finite() else at, data.base_attack_radius, boost)
+
 
 
 ## Atterrato in at, con la sabbia larga radius: due secondi di fiato.

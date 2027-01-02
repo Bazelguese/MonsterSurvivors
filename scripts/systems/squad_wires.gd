@@ -143,6 +143,9 @@ func shock(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	if not near.is_finite():
 		return near
 	if _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, near, data.base_attack_radius):
+		# I frutti cambiano la scossa che parte da lei: i fili danno la loro.
+		if not pieces.is_empty():
+			_squad.wires_zapped.emit(m, pieces, _width(m), origin, 0.0, _squad._base_attack(m, data))
 		return near
 	var blow: AttackInfo = _squad._base_attack(m, data)
 	_squad.wires_zapped.emit(m, pieces, _width(m), origin, reach, blow)

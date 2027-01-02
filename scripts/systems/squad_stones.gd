@@ -120,6 +120,9 @@ func kick(m: int, data: MonsterData, origin: Vector2, reach: float, area: float)
 		var crowd: Vector2 = _squad._densest_group
 		if not crowd.is_finite() or crowd.distance_to(origin) > reach:
 			crowd = _squad.horde.nearest_enemy_position(origin, reach)
+		if crowd.is_finite() and _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, crowd, data.base_attack_radius * area, 1.0, 1.0, Callable(), true):
+			# Coi frutti il sasso è il colpo che vola, anche senza una strada: quello a terra resta per le mosse.
+			return crowd
 		if crowd.is_finite():
 			_squad.stone_kicked.emit(m, origin, FOOT, crowd, road_of(m), _kick(m, gauge_of(m)))
 			return crowd

@@ -98,7 +98,8 @@ func shoot(m: int, data: MonsterData, reach: float) -> Vector2:
 	var first: Vector2 = _squad._fruits.aim(m, data, _squad._tamer_pos, reach)
 	if not first.is_finite():
 		return first
-	if _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, _squad._tamer_pos, first, data.base_attack_radius):
+	if _squad._fruits.recipe(m) != null:
+		_shoot_fruits(m, data, first)
 		return first
 	var spot: Vector2 = first
 	for k: int in data.base_attack_hits:
@@ -109,6 +110,20 @@ func shoot(m: int, data: MonsterData, reach: float) -> Vector2:
 		if not spot.is_finite():
 			break
 	return first
+
+
+# Coi frutti: tre spine lo stesso, su tre nemici diversi.
+func _shoot_fruits(m: int, data: MonsterData, first: Vector2) -> void:
+	var tamer: Vector2 = _squad._tamer_pos
+	var masked: bool = _squad._fruits.is_masked(m)
+	_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, tamer, first, data.base_attack_radius)
+	var spot: Vector2 = first
+	for k: int in range(1, 1 if masked else data.base_attack_hits):
+		var next: Vector2 = _squad.horde.nearest_enemy_position(tamer, _squad._fruits.sight(m, data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH)), spot.distance_to(tamer) + NEXT_FROM)
+		if not next.is_finite():
+			return
+		spot = next
+		_squad._fruits.fire_second(m, tamer, spot, data.base_attack_radius)
 
 
 ## Il mostro m esce dal punto at: con la passiva la testa resta lì.
