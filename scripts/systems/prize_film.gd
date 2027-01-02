@@ -110,6 +110,8 @@ func give() -> void:
 	_shake = 1.0
 	_scene.sound_wanted.emit(_config.give_sound)
 	_scene.go_to(_view(_turn), _config.near_speed)
+	# Provando una mossa la folla era tornata.
+	_open_view()
 
 
 ## Non si aspetta.
@@ -183,6 +185,11 @@ func _call() -> void:
 	_shown = 0.0
 	_called_for = 0.0
 	_scene.go_to(_view(_turn), _config.speed if _beat == Beat.ARRIVE else _config.near_speed)
+	_open_view()
+
+
+# La folla e le piante davanti alla luce non si vedono.
+func _open_view() -> void:
 	_frame(PackedVector2Array([_spot(Vector2(-2.2, 0.0), _turn), _spot(Vector2(2.4, -2.0), _turn)]), 2.2, _config.clear, _config.front_gap, _config.part_radius)
 
 

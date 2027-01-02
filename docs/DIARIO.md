@@ -7839,4 +7839,5 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Davide: "Sì, costruiscili". Evoluzione, Mosse scordate e Un posto in più si girano accanto alla colonna di luce, in brughiera e Bosco (`PrizeFilm`, `SquadCircle`, `PrizeLight`; prova `test_prize_film`). Il premio cambia solo quando la luce arriva al mostro; l'evoluzione comincia da lì senza stacchi.
 - Tolta la schermata a figurine (`ZonesPrizeBoard`): le scritte sono quelle del patto. Cura, Due livelli e Focus +40 restano immediati.
 - Corretti guardando le foto, anche per il patto: l'ombra della cavalcatura restava a terra quando lei spariva, e perle, fili e segni di certi mostri restavano a mezz'aria. Un nome lungo con sei mostri usciva dal bordo.
+- Corretto nella prova delle mosse (anche patto e mossa da imparare): accanto alla Quercia il tronco riempiva lo schermo, perché si controllava solo che non coprisse il mostro e la strada del colpo. Ora conta anche quanto schermo riempie.
 - Resta aperto: il giudizio di Davide, gli fps sul suo PC.

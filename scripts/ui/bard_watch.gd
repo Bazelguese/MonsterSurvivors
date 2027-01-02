@@ -53,8 +53,9 @@ func setup(main: Node) -> void:
 	_place.steed_changed.connect(func(here: bool) -> void: _note("bestia %s" % here))
 	_squad.steed_entered.connect(func(monster: int, blocked: bool) -> void: _note("dentro %d %s" % [monster, blocked]))
 	(main.get_node(^"CardScene") as CardScene).trial_changed.connect(_on_trial_changed)
-	# Anche la scena del patto: la squadra è via apposta, e la bestia si muove a gioco fermo.
+	# Anche la scena del patto e quella di un premio: la squadra è via apposta, e la bestia si muove a gioco fermo.
 	(main.get_node(^"CardScene") as CardScene).pact_filmed_changed.connect(_on_pact_filmed)
+	(main.get_node(^"CardScene") as CardScene).prize_filmed_changed.connect(_on_prize_filmed)
 	_place.alighted.connect(func() -> void: _note("a terra"))
 	for signaler: Node in [main.get_node(^"ZonesEntrance"), main.get_node(^"EvolutionScene")]:
 		signaler.connect(&"staged_changed", func(active: bool) -> void: _note("scena %s" % active))
@@ -125,6 +126,12 @@ func _hidden() -> Array[int]:
 		if not _squad._inborn._mates.values().has(i) and not _squad._views[i].visible and not _squad._is_out(i) and not _squad._is_down(i) and _squad._underground[i] == 0 and _squad._arriving[i] == 0 and i != _squad._actor:
 			out.append(i)
 	return out
+
+
+func _on_prize_filmed(active: bool) -> void:
+	if active != _dealing:
+		_note("premio %s" % active)
+	_dealing = active
 
 
 func _on_pact_filmed(active: bool) -> void:

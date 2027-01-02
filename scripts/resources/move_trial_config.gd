@@ -49,6 +49,9 @@ extends Resource
 ## Chi si sposta con la mossa e finirebbe fuori dall'inquadratura.
 @export var away_weight: float = 4.0
 @export var boxed_weight: float = 4.0
+## Quanto schermo può riempire una cosa solida davanti al mostro (0-1), e quanto pesa oltre.
+@export var filled_free: float = 0.12
+@export var filled_weight: float = 10.0
 @export var lane_weight: float = 2.0
 @export var crowd_weight: float = 0.35
 ## Il domatore coperto, quando la mossa è per lui.
