@@ -197,6 +197,9 @@ terrain = ExtResource("wood_terrain")
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
 
+[node name="PrizeLight" parent="."]
+terrain = ExtResource("wood_terrain")
+
 [node name="ZonesAltarView" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")

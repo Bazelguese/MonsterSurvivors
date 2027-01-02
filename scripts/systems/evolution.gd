@@ -387,6 +387,8 @@ func on_stage_gifted(monster: int) -> void:
 	if not _run_over and _next_stage(monster) != null:
 		_pending.append([monster, "premio della roccaforte"])
 		_emit_progress(monster)
+		# Subito: la scena del premio passa direttamente a quella dell'evoluzione.
+		_try_start(monster)
 
 
 ## Il patto di un raduno o col Colosso (mappa delle zone): il mostro nuovo arriva già allo stadio
@@ -523,12 +525,15 @@ func progress_text(monster: int) -> String:
 
 
 # Fa partire la prima evoluzione in attesa, se niente lo impedisce.
-func _try_start() -> void:
-	if _current >= 0 or _traveling or _pending.is_empty() or _focus_active or _queue_busy or _scene or _level_up_active or _run_over:
+# gifted = chi ha appena avuto il premio (-1 = nessuno): lui non aspetta che finisca quello che si sta guardando.
+func _try_start(gifted: int = -1) -> void:
+	if _current >= 0 or _traveling or _pending.is_empty() or _focus_active or _queue_busy or (_scene and gifted < 0) or _level_up_active or _run_over:
 		return
 	# Il primo che è in campo: chi è in riserva aspetta di tornare.
 	var first: int = -1
 	for k: int in _pending.size():
+		if gifted >= 0 and _pending[k][0] != gifted:
+			continue
 		if (_pending[k] as Array).size() > 2 or not ReserveSystem.is_out(_field, _pending[k][0]):
 			first = k
 			break

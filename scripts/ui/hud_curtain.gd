@@ -17,6 +17,7 @@ var _focus: bool = false
 var _camera_busy: bool = false
 var _menu: bool = false
 var _pact: bool = false
+var _prize: bool = false
 var _tints: Dictionary[CanvasLayer, CanvasModulate] = {}
 
 
@@ -73,9 +74,15 @@ func on_pact_changed(active: bool) -> void:
 	_start()
 
 
+## Da collegare al segnale prize_filmed_changed di CardScene: si guarda un premio.
+func on_prize_filmed_changed(active: bool) -> void:
+	_prize = active
+	_start()
+
+
 ## Adesso questo pezzo deve stare via?
 func is_hidden(layer: CanvasLayer) -> bool:
-	if _menu or _pact:
+	if _menu or _pact or _prize:
 		return true
 	if _focus:
 		return layer.is_in_group(IN_FOCUS)

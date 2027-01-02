@@ -4,7 +4,8 @@ extends Node
 ## è già fermo e la telecamera scende in mezzo all'orda, accanto a chi riceve la carta guardata; se se ne guarda
 ## un'altra va da quell'altro. Le carte ci sono da subito: non si aspetta mai la telecamera. Presa una carta, chi
 ## la riceve esulta e si torna a giocare. Solo segnali e conti, tempo vero.
-## Gira anche la mossa da imparare, che il mostro prova lì dov'è (MoveTrial): dentro le carte, o da sola.
+## Gira anche la mossa da imparare, che il mostro prova lì dov'è (MoveTrial): dentro le carte, o da sola; il patto
+## (PactFilm) e i premi delle roccaforti (PrizeFilm).
 ## plays spento, o senza config: le due schermate restano quelle coi raggi.
 
 ## La scena c'è, dalla prima carta fino a quando si torna (schermata delle carte, interfaccia).
@@ -89,6 +90,29 @@ signal sound_wanted(sound: SoundData)
 ## All'orda: quanto sta largo chi è davanti a chi si guarda, e da quanto dietro conta come davanti.
 signal front_cleared(clear: float, front_gap: float)
 
+# --- I premi delle roccaforti (PrizeFilm) ---
+## Alla schermata: la scena si gira (o no); le scritte si possono leggere; la luce è arrivata, il premio si può dare.
+signal prize_filmed_changed(active: bool)
+signal prize_ready_changed(active: bool)
+signal prize_given
+## La luce, a ogni fotogramma (null = spenta).
+signal prize_lit(glow: PrizeGlow)
+## Alla Squadra: tutti attorno alla luce (risponde con circle_told); i posti di chi aspetta; chi viene avanti (-1 =
+## nessuno) e se si può scegliere; chi prova le mosse, da solo (-1 = ha finito); esulta; si riparte da lì.
+signal circle_wanted(config: PrizeFilmConfig)
+signal circle_placed(seats: PackedVector2Array, home: Vector2, turn: float)
+signal circle_called(monster: int, front: Vector2, can: bool)
+signal circle_tried(monster: int)
+signal circle_cheered(monster: int)
+## Il mostro che è davanti è coperto dal suo corpo di luce: il suo non si vede.
+signal circle_veiled(active: bool)
+signal circle_settled
+signal monster_put(monster: int, at: Vector2)
+## Al domatore: finita la scena è davvero lì, dove lo si è visto.
+signal tamer_put(at: Vector2)
+## Alla scena dell'evoluzione, che comincia da questa: da che parte guardava chi gioca.
+signal based(turn: float)
+
 const LONGEST_STEP: float = 0.05
 ## Quante luci riceve l'orda (VolumeEffects.LIGHTS).
 const LIGHTS: int = 8
@@ -110,6 +134,8 @@ class View:
 @export var trial_config: MoveTrialConfig
 ## Il patto; vuoto = la schermata coi raggi.
 @export var pact_config: PactFilmConfig
+## I premi (solo dove ci sono le roccaforti); vuoto = la schermata coi raggi.
+@export var prize_config: PrizeFilmConfig
 @export var terrain: TerrainData
 ## La mappa con le rocce (canyon, bosco); vuoto = solo il terreno.
 @export var map_shape: MapShape
@@ -153,6 +179,7 @@ var _index: int = 0
 var _others: int = 0
 var _trial: MoveTrial
 var _film: PactFilm
+var _gift: PrizeFilm
 # Il patto aspetta che finisca la mossa da imparare che gli si è aperta sopra.
 var _pact_waits: PactLook
 var _tamer_height: float = 0.0
@@ -163,6 +190,8 @@ func _ready() -> void:
 		_trial = MoveTrial.new(self, trial_config)
 	if pact_config != null and _trial != null:
 		_film = PactFilm.new(self, pact_config)
+	if prize_config != null and _trial != null:
+		_gift = PrizeFilm.new(self, prize_config)
 	# Dopo telecamera, squadra ed effetti: l'ultima parola è la sua.
 	process_priority = 100
 
@@ -181,7 +210,7 @@ func on_level_up_changed(active: bool) -> void:
 		if _roll():
 			filming_changed.emit(true)
 			_tell_framing()
-	elif _filming and _cheer_left < 0.0 and not _is_trying() and not _is_dealing():
+	elif _filming and _cheer_left < 0.0 and not _is_trying() and _field_film() == null:
 		# Chiusa senza prendere niente.
 		_finish()
 		_let_go()
@@ -258,6 +287,10 @@ func on_cast_told(cast: CardCast) -> void:
 func on_learning_changed(active: bool) -> void:
 	_learning = active
 	_tell_framing()
+	if active and _is_gifting():
+		# La mossa del premio non ha posto: si chiede quale lascia, senza tornare su.
+		_gift.stop()
+		prize_filmed_changed.emit(false)
 	if active or (not _filming and _pact_waits == null):
 		return
 	var tried: bool = _is_trying()
@@ -385,6 +418,84 @@ func hold_cast(cast: CardCast) -> void:
 	_cast = cast
 
 
+# --- I premi ---
+
+## Da collegare al segnale watched della schermata dei premi: si guarda questo.
+func on_prize_watched(look: PrizeLook) -> void:
+	if _is_gifting():
+		_gift.watch(look)
+		return
+	var can: bool = _gift != null and look.at.is_finite()
+	if can:
+		var was_filming: bool = _filming
+		can = _roll()
+		if can:
+			_cheer_left = -1.0
+			_stage(true)
+			steed_paced.emit(1.0)
+			can = _gift.start(look)
+			if not can and not was_filming:
+				steed_paced.emit(0.0)
+				_finish()
+				_let_go()
+	prize_filmed_changed.emit(can)
+
+
+func on_prize_hurried() -> void:
+	if _is_gifting():
+		_gift.hurry()
+
+
+## Da collegare al segnale accepted: scelto, la luce va da lui. Quando c'è arrivata prize_given.
+func on_prize_accepted() -> void:
+	if _is_gifting():
+		_gift.give()
+
+
+## Da collegare al segnale left: più tardi.
+func on_prize_left() -> void:
+	_close_gift()
+
+
+## La luce è arrivata: il premio è suo. Se comincia un'evoluzione, o una mossa chiede un posto, si va di là da qui.
+func hand_prize() -> void:
+	var look: PrizeLook = _gift.shown_look()
+	var front: Vector2 = _gift.front_of(look.monster)
+	# Chi entra in campo entra a scena finita.
+	if look.page == PrizeLook.Page.PLACE:
+		_close_gift()
+	else:
+		_gift.settle()
+	prize_given.emit()
+	if look.page == PrizeLook.Page.PLACE and look.in_field and look.monster >= 0:
+		monster_put.emit(look.monster, front)
+	_close_gift()
+
+
+func _is_gifting() -> bool:
+	return _gift != null and _gift.is_on()
+
+
+func _close_gift() -> void:
+	if not _is_gifting():
+		return
+	_gift.stop()
+	steed_paced.emit(0.0)
+	_finish()
+	prize_filmed_changed.emit(false)
+	_back_left = config.back_seconds
+
+
+## Per le prove.
+func gift() -> PrizeFilm:
+	return _gift
+
+
+# Il patto o un premio, se se ne sta girando uno.
+func _field_film() -> FieldFilm:
+	return _film if _is_dealing() else (_gift if _is_gifting() else null)
+
+
 func _is_trying() -> bool:
 	return _trial != null and _trial.is_on()
 
@@ -405,6 +516,19 @@ func end_trial_look() -> void:
 ## Da collegare al segnale evolution_changed.
 func on_other_changed(active: bool) -> void:
 	_others = maxi(_others + (1 if active else -1), 0)
+	if active and _is_gifting():
+		# Evolve: la sua scena comincia adesso, da qui.
+		_gift.stop()
+		steed_paced.emit(0.0)
+		based.emit(_base)
+		_finish()
+		prize_filmed_changed.emit(false)
+		_let_go()
+
+
+func on_circle_told(can: bool, sizes: PackedVector2Array, down: PackedByteArray, floats: PackedByteArray, out: PackedByteArray, full: PackedByteArray, rides: bool) -> void:
+	if _gift != null:
+		_gift.on_circle_told(can, sizes, down, floats, out, full, rides)
 
 
 ## Da collegare al segnale crowd_told dell'orda.
@@ -644,11 +768,14 @@ func advance(delta: float) -> void:
 	var tries: bool = _is_trying()
 	if tries:
 		_trial.advance(delta)
-	if _is_dealing():
-		_film.advance(delta)
+	if _field_film() != null:
+		_field_film().advance(delta)
+		if not _filming:
+			return  # è finito proprio adesso
 	_move(delta)
-	_dark = move_toward(_dark, _film.darkness() if _is_dealing() else trial_config.darkness if tries else config.darkness, delta / config.dark_seconds)
-	darkened.emit(_dark, _film.dawn() if _is_dealing() else 0.0)
+	var film: FieldFilm = _field_film()
+	_dark = move_toward(_dark, film.darkness() if film != null else trial_config.darkness if tries else config.darkness, delta / config.dark_seconds)
+	darkened.emit(_dark, film.dawn() if film != null else 0.0)
 	if _is_dealing():
 		_film.tear()
 	if _parted < 1.0:
@@ -671,9 +798,9 @@ func _move(delta: float) -> void:
 	_pace.lens = _last_pace
 	var sway: Vector2 = trial_config.sway if _is_trying() else config.sway
 	var jolt: Vector3 = _trial.jolt(_clock) if _is_trying() else Vector3.ZERO
-	if _is_dealing():
-		sway = pact_config.sway
-		jolt += _film.jolt(_clock)
+	if _field_film() != null:
+		sway = _field_film().sway()
+		jolt += _field_film().jolt(_clock)
 	framed.emit(_now.look + jolt, _now.tilt + sin(_clock * 0.7) * sway.y, _now.turn + sin(_clock * 0.55) * sway.x, _now.distance, _now.lens)
 
 
@@ -695,8 +822,8 @@ func _shine() -> void:
 	glows.resize(LIGHTS)
 	if _is_trying():
 		_trial.shine(spots, glows)
-	elif _is_dealing():
-		_film.shine(spots, glows)
+	elif _field_film() != null:
+		_field_film().shine(spots, glows)
 	elif _tones != null:
 		var color: Color = _tones.tones[2]
 		spots[0] = Vector3(_cast.at.x, _cast.at.y, config.glow_reach)

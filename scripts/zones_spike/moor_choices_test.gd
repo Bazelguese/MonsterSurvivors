@@ -12,7 +12,7 @@ const PRIZES: PackedStringArray = ["evolution", "moves", "place"]
 const BOSSES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge", "padrone", "coro"]
 const VEINS: Array = [[], ["occhi", "cuore"], ["guscio", "collera"], ["sonno", "guscio (Natura)"]]
 const VIEW: Vector2 = Vector2(1920.0, 1080.0)
-## Sotto a sinistra c'è la squadra, rimpicciolita: qui niente la copre (la squadra offerta non ce l'ha ancora, sulla soglia della tana non si vede).
+## Sotto a sinistra c'è la squadra, rimpicciolita: qui niente la copre (la squadra offerta non ce l'ha ancora, sulla soglia della tana e coi premi non si vede).
 const SQUAD_TOP: float = 962.0
 const SQUAD_END: float = 620.0
 
@@ -154,15 +154,15 @@ func _check_prizes() -> void:
 			wrong.append_array(_wrong(_prizes, _prizes.board().texts))
 			for k: int in count:
 				_prizes.look_at_choice(k)
-				var told: Array = [squad[k].name_at(stages[k]), evolution.sentence, evolution.display_name]
+				var told: Array = [squad[k].name_at(stages[k]), "stadio %d" % (stages[k] + 1)]
 				if blocked[k] == "":
-					told.append_array([squad[k].name_at(stages[k] + 1), "stadio %d › %d" % [stages[k] + 1, stages[k] + 2], _prizes.stats_config.evolution_text(1)])
+					told.append_array(["Diventa %s." % squad[k].name_at(stages[k] + 1), "stadio", "%d %d" % [stages[k] + 2, stages[k] + 1], _prizes.stats_config.evolution_text(1)])
 				else:
 					told.append(blocked[k])
 				wrong.append_array(_missing(_prizes.board(), told))
 			_prizes.on_stages_offered(evolution, squad, PackedInt32Array(range(count).map(func(_k: int) -> int: return 2)), PackedStringArray(range(count).map(func(k: int) -> String: return "In riserva" if k >= 4 else "")), 2)
 			wrong.append_array(_wrong(_prizes, _prizes.board().texts))
-			wrong.append_array(_missing(_prizes.board(), ["livelli +2", "stadio 3"]))
+			wrong.append_array(_missing(_prizes.board(), ["livelli", "+2", "stadio 3"]))
 		_check(wrong.is_empty(), "chi evolve, o sale di livello, con %d mostri" % count, wrong)
 	# Le mosse scordate: ogni mossa del gioco, quattro alla volta.
 	var wrong: PackedStringArray = PackedStringArray()
@@ -173,11 +173,14 @@ func _check_prizes() -> void:
 		_prizes.on_moves_offered(moves, squad, PackedInt32Array([k / 4 % 3, 1, 2]), PackedStringArray(["", "", "Niente da imparare"]), [four.slice(0, 1), [], []], [four.slice(1), four, []])
 		if k < 32:
 			wrong.append_array(_wrong(_prizes, _prizes.board().texts))
-			wrong.append_array(_missing(_prizes.board(), ["scordate 1", "da imparare %d" % (four.size() - 1)]))
+			wrong.append_array(_missing(_prizes.board(), ["1 scordate", "%d da imparare" % (four.size() - 1)]))
 		_prizes._show_moves(0)
 		wrong.append_array(_wrong(_prizes, _prizes.board().texts))
 		_prizes._show_moves(1)
 		wrong.append_array(_wrong(_prizes, _prizes.board().texts))
+		for j: int in four.size():
+			_prizes.look_at_choice(j)
+			wrong.append_array(_missing(_prizes.board(), [four[j].display_name, TechniqueInfo.duel_line(four[j]), TechniqueInfo.character_line(four[j])]))
 	_check(wrong.is_empty(), "le mosse scordate: %d mosse, quattro alla volta" % known.size(), wrong)
 	wrong = PackedStringArray()
 	for file: String in LINES:
@@ -187,7 +190,7 @@ func _check_prizes() -> void:
 				_prizes.on_places_offered(place, line if stage > 0 else null, stage, 3, 2, full != 1, full != 2)
 				wrong.append_array(_wrong(_prizes, _prizes.board().texts))
 				if full == 0:
-					wrong.append_array(_missing(_prizes.board(), ["posti 3 › 4", "Entra subito %s." % line.name_at(stage) if stage > 0 else "Resta vuoto fino al prossimo patto."]))
+					wrong.append_array(_missing(_prizes.board(), ["4 3 posti", "Entra subito %s." % line.name_at(stage) if stage > 0 else "Resta vuoto fino al prossimo patto."]))
 	_check(wrong.is_empty(), "un posto in più, in campo o in riserva", wrong)
 	await _photo("premio_posto")
 	# Tasti e clic.
@@ -212,14 +215,14 @@ func _check_prizes() -> void:
 	await _key(KEY_1)
 	await _photo("premio_mosse_quale")
 	await _settle()
-	_check(_prizes.page() == ZonesPrizeScreen.Page.MOVE and _prizes.slabs().size() == 4, "preso il mostro, quattro mosse")
+	_check(_prizes.page() == ZonesPrizeScreen.Page.MOVE and _prizes.choice_count() == 4, "preso il mostro, quattro mosse")
 	await _key(KEY_ESCAPE)
 	await _settle()
-	_check(_prizes.page() == ZonesPrizeScreen.Page.WHO and _prizes.board().entries().size() == 4, "Esc torna ai mostri")
+	_check(_prizes.page() == ZonesPrizeScreen.Page.WHO and _prizes.choice_count() == 4, "Esc torna ai mostri")
 	await _key(KEY_1)
 	await _settle()
 	await _key(KEY_S)
-	await _click(_prizes.slab_place(1) + Vector2(400.0, 40.0))
+	await _click(_prizes.board().rect_of(1, true).get_center())
 	_check(_got == [["mossa", 0, known[1]]], "S e clic sulla seconda: presa quella", [str(_got)])
 	_got.clear()
 	_prizes.on_stages_offered(evolution, squad, PackedInt32Array([0, 0, 1, 0]), PackedStringArray(["", "", "", ""]), 0)
@@ -638,6 +641,9 @@ func _wrong(screen: CanvasLayer, texts: Callable) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for k: int in screen.choice_count():
 		screen.look_at_choice(k)
+		# La lama finisce di allargarsi.
+		if screen == _prizes:
+			_prizes.board().settle()
 		out.append_array(_page_wrong(screen, texts.call()))
 	screen.look_at_choice(0)
 	return out
@@ -645,7 +651,7 @@ func _wrong(screen: CanvasLayer, texts: Callable) -> PackedStringArray:
 
 func _page_wrong(screen: CanvasLayer, texts: Array[Array]) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
-	var low_left: float = VIEW.y - 14.0 if screen in [_offers, _lair] else SQUAD_TOP
+	var low_left: float = VIEW.y - 14.0 if screen in [_offers, _lair, _prizes] else SQUAD_TOP
 	for k: int in texts.size():
 		var rect: Rect2 = EnamelBoard.text_rect(texts[k])
 		if texts[k][1] < Enamel.CONFIG.smallest:
@@ -672,12 +678,12 @@ func _page_wrong(screen: CanvasLayer, texts: Array[Array]) -> PackedStringArray:
 		var area: Rect2 = key.get_global_rect()
 		if area.end.x > VIEW.x or area.end.y > VIEW.y - 8.0 or area.position.x < SQUAD_END:
 			out.append("il comando \"%s\" esce (%s)" % [key.shown(), area])
-	if screen == _prizes and _prizes.page() != ZonesPrizeScreen.Page.MOVE:
-		var board: ZonesPrizeBoard = _prizes.board()
-		for k: int in board.entries().size():
+	if screen == _prizes:
+		var board: PactBoard = _prizes.board()
+		for k: int in _prizes.choice_count():
 			var rect: Rect2 = board.rect_of(k, true)
 			if rect.position.x < 14.0 or rect.end.x > VIEW.x - 14.0:
-				out.append("la figurina %d esce (%s)" % [k + 1, rect])
+				out.append("la lama %d esce (%s)" % [k + 1, rect])
 	return out
 
 

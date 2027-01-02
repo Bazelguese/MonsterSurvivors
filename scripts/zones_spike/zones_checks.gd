@@ -102,6 +102,8 @@ var _errors: ScriptErrors = ScriptErrors.new()
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	# I premi girati accanto alla loro luce hanno la loro prova (test_prize_film.tscn).
+	($Main/CardScene as CardScene).prize_config = null
 	# La scena dell'evoluzione ha la sua prova (test_evolution_scene.tscn).
 	($Main/EvolutionScene as EvolutionScene).plays = false
 	# E nella tana c'è sempre Rampasso, o quello di --boss= (lo legge ZonesDraw).

@@ -137,6 +137,8 @@ func fade(amount: float, at_once: bool = false) -> void:
 
 func _set_faded(amount: float) -> void:
 	_faded = amount
+	# L'ombra va via con lei.
+	_shadow.set_shader_parameter(&"gone", amount)
 	_model.visible = amount < 1.0
 	for paint: ShaderMaterial in _paints():
 		paint.set_shader_parameter(&"faded", _faded)

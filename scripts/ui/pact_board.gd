@@ -21,6 +21,7 @@ const NAME: int = 54
 const KEY: int = 40
 ## Sotto questa non si scrive.
 const LEAST: int = 24
+const LAST_END: float = 1886.0
 const LINES_AT: Vector2 = Vector2(64.0, 868.0)
 const LINES_ROOM: float = 1130.0
 const LINES_END: float = 1064.0
@@ -155,6 +156,8 @@ func texts() -> Array[Array]:
 		var at: Vector2 = rect.position + Vector2(34.0, 65.0)
 		var key_wide: float = Enamel.wide(_items[k].key, KEY)
 		var room: float = rect_of(k, true).size.x - 34.0 - key_wide - 14.0 - 34.0
+		# L'ultima lama arriva al bordo: il nome no.
+		room = minf(room, LAST_END - at.x - key_wide - 14.0)
 		out.append([_items[k].key, KEY, at, Enamel.CONFIG.bright if is_lit else ChoiceSlab.DIM, SLOT_TURN, true])
 		out.append([_items[k].name, maxi(Enamel.fit(_items[k].name, NAME, room), LEAST), at + Vector2(key_wide + 14.0, 0.0), paper if is_lit else Color(0.78, 0.76, 0.74), SLOT_TURN, true])
 	if _cursor < 0 or _cursor >= _items.size():

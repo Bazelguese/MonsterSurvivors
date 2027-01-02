@@ -25,6 +25,9 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prizes.gd" id="s_prizes"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_view.gd" id="s_prize_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_screen.gd" id="s_prize_screen"]
+[ext_resource type="Resource" path="res://data/config/prize_film.tres" id="prize_film"]
+[ext_resource type="Script" path="res://scripts/ui/prize_light.gd" id="s_prize_light"]
+[ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair.gd" id="s_lair"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_view.gd" id="s_lair_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_screen.gd" id="s_lair_screen"]
@@ -243,6 +246,7 @@ terrain = ExtResource("moor")
 
 [node name="CardScene" parent="."]
 terrain = ExtResource("moor")
+prize_config = ExtResource("prize_film")
 
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("moor")
@@ -303,6 +307,12 @@ script = ExtResource("s_prize_view")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 material = ExtResource("prize")
+
+[node name="PrizeLight" type="Node3D" parent="."]
+script = ExtResource("s_prize_light")
+terrain = ExtResource("moor")
+bones_config = ExtResource("field_bones")
+film = ExtResource("prize_film")
 
 [node name="ZonesAltarView" type="Node3D" parent="."]
 script = ExtResource("s_altar_view")
@@ -1233,6 +1243,31 @@ chart = ExtResource("chart")
 [connection signal="places_changed" from="Reserve" to="ReserveStrip" method="on_places_changed"]
 [connection signal="places_changed" from="Reserve" to="PactScreen" method="on_places_changed"]
 [connection signal="places_offered" from="ZonesPrizes" to="ZonesPrizeScreen" method="on_places_offered"]
+[connection signal="spot_told" from="ZonesPrizes" to="ZonesPrizeScreen" method="on_spot_told"]
+[connection signal="field_changed" from="Reserve" to="ZonesPrizeScreen" method="on_field_changed"]
+[connection signal="watched" from="ZonesPrizeScreen" to="CardScene" method="on_prize_watched"]
+[connection signal="hurried" from="ZonesPrizeScreen" to="CardScene" method="on_prize_hurried"]
+[connection signal="accepted" from="ZonesPrizeScreen" to="CardScene" method="on_prize_accepted"]
+[connection signal="left" from="ZonesPrizeScreen" to="CardScene" method="on_prize_left"]
+[connection signal="prize_filmed_changed" from="CardScene" to="ZonesPrizeScreen" method="on_filmed_changed"]
+[connection signal="prize_filmed_changed" from="CardScene" to="HudCurtain" method="on_prize_filmed_changed"]
+[connection signal="prize_ready_changed" from="CardScene" to="ZonesPrizeScreen" method="on_ready_changed"]
+[connection signal="prize_given" from="CardScene" to="ZonesPrizeScreen" method="on_given"]
+[connection signal="prize_lit" from="CardScene" to="PrizeLight" method="on_prize_lit"]
+[connection signal="tilt_changed" from="CameraRig" to="PrizeLight" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="PrizeLight" method="on_turn_changed"]
+[connection signal="circle_wanted" from="CardScene" to="Squad" method="on_circle_wanted"]
+[connection signal="circle_told" from="Squad" to="CardScene" method="on_circle_told"]
+[connection signal="circle_placed" from="CardScene" to="Squad" method="on_circle_placed"]
+[connection signal="circle_called" from="CardScene" to="Squad" method="on_circle_called"]
+[connection signal="circle_tried" from="CardScene" to="Squad" method="on_circle_tried"]
+[connection signal="circle_veiled" from="CardScene" to="Squad" method="on_circle_veiled"]
+[connection signal="circle_cheered" from="CardScene" to="Squad" method="on_circle_cheered"]
+[connection signal="circle_settled" from="CardScene" to="Squad" method="on_circle_settled"]
+[connection signal="monster_put" from="CardScene" to="Squad" method="on_monster_put"]
+[connection signal="tamer_put" from="CardScene" to="Tamer" method="on_start_drawn"]
+[connection signal="staged_changed" from="EvolutionScene" to="ZonesPrizeView" method="on_staged_changed"]
+[connection signal="based" from="CardScene" to="EvolutionScene" method="on_based"]
 [connection signal="place_picked" from="ZonesPrizeScreen" to="ZonesPrizes" method="on_place_picked"]
 [connection signal="place_gifted" from="ZonesPrizes" to="Reserve" method="on_place_gifted"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesObstacleView" method="on_run_drawn"]

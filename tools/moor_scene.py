@@ -13,6 +13,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
     ("Script", "res://scripts/zones_spike/zones_prize_view.gd", "s_prize_view"), ("Script", "res://scripts/zones_spike/zones_prize_screen.gd", "s_prize_screen"),
+    ("Resource", "res://data/config/prize_film.tres", "prize_film"), ("Script", "res://scripts/ui/prize_light.gd", "s_prize_light"), ("Resource", "res://data/config/field_bones.tres", "field_bones"),
     ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"), ("Resource", "res://data/marks/boss.tres", "mark_boss"), ("Resource", "res://data/marks/place.tres", "mark_place"),
@@ -46,6 +47,7 @@ EXT = [
 MORE = {  # che altro cambia nei nodi della partita
     "Arena": 'config = ExtResource("arena")\nmesh = SubResource("ground_mesh")\n',
     "Tamer": 'arena = ExtResource("arena")\n', "Minimap": 'arena = ExtResource("arena")\n',
+    "CardScene": 'prize_config = ExtResource("prize_film")\n',
     "Summons": 'script = ExtResource("s_pack")\nzones = ExtResource("zones")\n',
     "Horde": 'script = ExtResource("s_horde")\narena = ExtResource("arena")\nzones = ExtResource("zones")\n',
 }
@@ -632,6 +634,31 @@ places_changed Reserve ZonesRelics on_places_changed
 places_changed Reserve ReserveStrip on_places_changed
 places_changed Reserve PactScreen on_places_changed
 places_offered ZonesPrizes ZonesPrizeScreen on_places_offered
+spot_told ZonesPrizes ZonesPrizeScreen on_spot_told
+field_changed Reserve ZonesPrizeScreen on_field_changed
+watched ZonesPrizeScreen CardScene on_prize_watched
+hurried ZonesPrizeScreen CardScene on_prize_hurried
+accepted ZonesPrizeScreen CardScene on_prize_accepted
+left ZonesPrizeScreen CardScene on_prize_left
+prize_filmed_changed CardScene ZonesPrizeScreen on_filmed_changed
+prize_filmed_changed CardScene HudCurtain on_prize_filmed_changed
+prize_ready_changed CardScene ZonesPrizeScreen on_ready_changed
+prize_given CardScene ZonesPrizeScreen on_given
+prize_lit CardScene PrizeLight on_prize_lit
+tilt_changed CameraRig PrizeLight on_tilt_changed
+turn_changed CameraRig PrizeLight on_turn_changed
+circle_wanted CardScene Squad on_circle_wanted
+circle_told Squad CardScene on_circle_told
+circle_placed CardScene Squad on_circle_placed
+circle_called CardScene Squad on_circle_called
+circle_tried CardScene Squad on_circle_tried
+circle_veiled CardScene Squad on_circle_veiled
+circle_cheered CardScene Squad on_circle_cheered
+circle_settled CardScene Squad on_circle_settled
+monster_put CardScene Squad on_monster_put
+tamer_put CardScene Tamer on_start_drawn
+staged_changed EvolutionScene ZonesPrizeView on_staged_changed
+based CardScene EvolutionScene on_based
 place_picked ZonesPrizeScreen ZonesPrizes on_place_picked
 place_gifted ZonesPrizes Reserve on_place_gifted
 run_drawn ZonesDraw ZonesObstacleView on_run_drawn
@@ -1235,6 +1262,7 @@ out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\nboss
 out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
 out.append('[node name="EvolutionSystem" parent="."]\nlevels_config = ExtResource("levels")\n')
 out.append('[node name="ZonesPrizeView" type="Node3D" parent="."]\nscript = ExtResource("s_prize_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
+out.append('[node name="PrizeLight" type="Node3D" parent="."]\nscript = ExtResource("s_prize_light")\nterrain = ExtResource("moor")\nbones_config = ExtResource("field_bones")\nfilm = ExtResource("prize_film")\n')
 out.append('[node name="ZonesAltarView" type="Node3D" parent="."]\nscript = ExtResource("s_altar_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmodel = ExtResource("altar")\ncloth = ExtResource("altar_cloth")\n'
            'light_material = ExtResource("prize")\nglow_shader = ExtResource("glow_shader")\n')
 out.append('[node name="ZonesAltars" type="Node" parent="."]\nscript = ExtResource("s_altars")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\nrise_sound = ExtResource("altar_rise")\nplace_sound = ExtResource("relic_shown")\n')

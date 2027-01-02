@@ -87,6 +87,8 @@ var _field: PackedInt32Array = PackedInt32Array()
 # Da dove parte la telecamera [punto guardato, inclinazione, giro, distanza, lente] e il verso scelto.
 var _from: Array = []
 var _turn: float = 0.0
+# Dove guardava chi gioca, se si comincia dalla scena di un premio (INF = dove guarda la telecamera adesso).
+var _base: float = INF
 # L'erba aperta davanti: quanto, dove, verso dove e quanto è larga la strada.
 var _parted: float = 0.0
 var _parted_at: Vector2 = Vector2.ZERO
@@ -195,6 +197,11 @@ func on_actor_told(_monster: int, at: Vector2, looks_right: bool, rides: bool) -
 
 func on_solids_built(solids: PackedVector3Array) -> void:
 	_solids = solids
+
+
+## Da collegare al segnale based di CardScene: si comincia da lì, e alla fine si torna a questo verso.
+func on_based(turn: float) -> void:
+	_base = turn
 
 
 func on_tamer_position_changed(at: Vector3) -> void:
@@ -314,7 +321,8 @@ func _hand_over() -> void:
 
 func _stop_watching() -> void:
 	_playing = false
-	released.emit(_from[2], false)
+	released.emit(_from[2] if _base == INF else _base, false)
+	_base = INF
 	shot_framed.emit(PackedVector2Array(), 0.0)
 	darkened.emit(0.0, 0.0)
 	music_hushed.emit(false, config.music_back)

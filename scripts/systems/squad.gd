@@ -1447,6 +1447,7 @@ func _process(delta: float) -> void:
 	if _actor >= 0:
 		_watch_actor(delta)
 		return
+	_hide_small(_cards.is_on() and (_cards.row() != null or _cards.circle() != null))
 	if _cards.is_on():
 		_cards.advance(delta)
 		return
@@ -2551,6 +2552,66 @@ func on_row_lit(index: int) -> void:
 func on_row_left(index: int) -> void:
 	if _cards.row() != null:
 		_cards.row().send_off(index)
+
+
+## Un premio (PrizeFilm): tutti attorno alla sua luce. Falso in circle_told = non si può, come per la fila; poi quanto è
+## grande ognuno, chi è a terra, chi passa sull'acqua, chi è in riserva, chi ha i posti delle mosse pieni; e
+## se il domatore era in sella.
+signal circle_told(can: bool, sizes: PackedVector2Array, down: PackedByteArray, floats: PackedByteArray, out: PackedByteArray, full: PackedByteArray, rides: bool)
+
+
+func on_circle_wanted(film: PrizeFilmConfig) -> void:
+	var can: bool = _is_set_up and _actor < 0 and _scene_spots.is_empty() and (_ridden < 0 or _steed)
+	var sizes: PackedVector2Array = PackedVector2Array()
+	var down: PackedByteArray = PackedByteArray()
+	var floats: PackedByteArray = PackedByteArray()
+	var out: PackedByteArray = PackedByteArray()
+	var full: PackedByteArray = PackedByteArray()
+	if can:
+		_cards.gather(film)
+		for i: int in monsters.size():
+			sizes.append(_cards._size(i))
+			down.append(int(_is_down(i)))
+			floats.append(int(_floats(i)))
+			out.append(int(_is_out(i)))
+			full.append(int(config != null and config.move_slots > 0 and _technique_owner.count(i) >= config.move_slots))
+	circle_told.emit(can, sizes, down, floats, out, full, _ridden >= 0)
+
+
+func on_circle_placed(seats: PackedVector2Array, home: Vector2, turn: float) -> void:
+	if _cards.circle() != null:
+		_cards.circle().place(seats, home, turn)
+
+
+func on_circle_called(monster: int, front: Vector2, can: bool) -> void:
+	if _cards.circle() != null:
+		_cards.circle().call_up(monster, front, can)
+
+
+func on_circle_tried(monster: int) -> void:
+	if _cards.circle() != null:
+		_cards.try_by_light(monster)
+
+
+func on_circle_veiled(active: bool) -> void:
+	if _cards.circle() != null:
+		_cards.circle().veil(active)
+
+
+func on_circle_cheered(monster: int) -> void:
+	if _cards.circle() != null:
+		_cards.circle().cheer(monster)
+
+
+func on_circle_settled() -> void:
+	if _cards.circle() != null:
+		_cards.circle().settle()
+
+
+## Chi è appena entrato in campo col posto in più: lo si era visto lì.
+func on_monster_put(monster: int, at: Vector2) -> void:
+	if monster >= 0 and monster < monsters.size() and not _is_out(monster) and not _is_down(monster) and _arriving[monster] == 0:
+		_cards.put(monster, _free_place(at, _floats(monster)))
 
 
 func on_lane_told(from: Vector2, to: Vector2) -> void:
@@ -8857,6 +8918,20 @@ func _draw_yarns(sim_delta: float) -> void:
 		if _stands(m) and m != _ridden:
 			bearers[m] = [_world_positions[m], _sprite_size(m)]
 	_yarns_shown().advance(sim_delta, not _scene_spots.is_empty(), trophies, pants, bearers, _lobs.balls, _current_tilt(), _camera_turn)
+
+
+var _small_hidden: bool = false
+
+
+# Nel patto e accanto a un premio i mostri non sono dove sono davvero: perle, fili, zampe e segni, che stanno fermi
+# attorno al loro posto vero, resterebbero appesi a mezz'aria.
+func _hide_small(active: bool) -> void:
+	if active == _small_hidden:
+		return
+	_small_hidden = active
+	for view: Node3D in [_signs, _wile_view, _yarn_view, _bout_view, _kin_view, _bell_view, _sight_view, _glimpse_view] as Array[Node3D]:
+		if view != null:
+			view.visible = not active
 
 
 # Il cerchietto del secondo occhio, le corna a terra, le punte accese e le scosse sul pelo.
