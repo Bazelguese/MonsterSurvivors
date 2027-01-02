@@ -116,7 +116,7 @@ func advance(sim_delta: float) -> void:
 		var shot: BaseShotData = beam.volley.shot
 		var turn: float = deg_to_rad(shot.beam_spin) * sim_delta
 		beam.age += sim_delta
-		if shot.beam_chases:
+		if _chases(beam.volley):
 			beam.angle = rotate_toward(beam.angle, beam.volley.heading, turn)
 		else:
 			beam.angle = wrapf(beam.angle + turn, -PI, PI)
@@ -138,7 +138,13 @@ func advance(sim_delta: float) -> void:
 # Un raggio che gira in tondo con un tratto dritto non sta mai fermo su nessuno: lo prende una
 # volta a giro, col danno di tutto il giro.
 func _sweeps(volley: FruitShots.Volley) -> bool:
-	return not volley.shot.beam_chases and not _hops(volley) and not _is_column(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+	return not _chases(volley) and not _hops(volley) and not _is_column(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+
+
+# Se punta il bersaglio invece di girare in tondo. A spirale gira sempre: puntata, passerebbe di fianco a
+# chi sta vicino e non lo prenderebbe mai.
+func _chases(volley: FruitShots.Volley) -> bool:
+	return volley.shot.beam_chases and volley.recipe.road_of(FruitData.Road.SPIRAL) == null
 
 
 # Dal cielo, senza una strada: è solo la colonna.

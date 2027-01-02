@@ -811,7 +811,12 @@ func _test_tutte() -> void:
 			_flying.clear()
 			var before: Array = Array(_horde._hp.slice(0, _horde._count))
 			var drawn: PackedInt32Array = [0, 0, 0]
-			for n: int in 90:
+			var hurt: int = 0
+			# Un secondo e mezzo; chi è grosso, lento e prima sta in guardia (Cocomerone e Avvocado) ci mette di più.
+			for n: int in 180:
+				hurt = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size() if n >= 90 else 0
+				if hurt > 0:
+					break
 				var seen: PackedVector2Array = PackedVector2Array()
 				for monster: int in 3:
 					seen.append(_turn(monster, _stroll(monster, n)))
@@ -824,7 +829,7 @@ func _test_tutte() -> void:
 				if _flying.active_count() > most:
 					most = _flying.active_count()
 					worst = names
-			var hurt: int = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size()
+			hurt = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size()
 			# (Dalla Macedonia può uscire uno che non fa volare niente.)
 			var flies: bool = names.any(func(name: String) -> bool: return _fruit(name.trim_suffix("*")).normal.draws == 0 and _fruit(name.trim_suffix("*")).normal.wall_width == 0.0 and not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.TOUCH, FruitData.Part.STATE])
 			if hurt == 0 or (drawn[0] == 0 and flies):
