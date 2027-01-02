@@ -7752,3 +7752,9 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
 - I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
 - Da fare: il giudizio di Davide, poi V2.
+
+## 2027-01-02 — Il Cercatore, R2: dopo metà vita colpisce con la testa (da giudicare)
+- Chiesto da Davide guardando i movimenti: con la testa fuori, i colpi devono passare dalla testa. Rifatti tutti e cinque, coi loro agguati: testata, acqua nera dalla bocca, spazzata di testa vicinissima alla telecamera, "Dentro" dalla pancia alla bocca, "Sei tu?" dalla bocca alla pancia. Il collo si gonfia dove passa il boccone.
+- Il collare di lei se lo toglie dai denti con la mano prima di usare la bocca, e se lo rimette subito dopo.
+- Trovato e corretto: a 60 fps la testa saltava per mezzo fotogramma quando il collo si toglieva un giro di troppo.
+- Forno 309 controlli, vetrina 126 con lo schermo finto e 123 senza. Il gioco non cambia. Aperto: il giudizio di Davide; poi R3, il duello di prova, dove la telecamera deve fare posto al collo teso.

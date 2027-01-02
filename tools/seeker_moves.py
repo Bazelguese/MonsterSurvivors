@@ -7,7 +7,7 @@ import numpy as np
 
 import seeker_body as body
 from padrone_rig import key, turn
-from seeker_rig import FPS, Act, Cord, Foot, Hand, Mix, Neck, Prey, Ring, blend
+from seeker_rig import FPS, Act, Cord, Foot, Hand, Neck, Prey, blend
 from sculpt_core import V
 
 BREATH = 3.2        # quanto dura un respiro
@@ -30,6 +30,7 @@ def pulse(t, at, wide):
 
 EASES = dict(soft=lambda x: x * x * (3 - 2 * x),        # parte e arriva piano
              fall=lambda x: x ** 2.4,                   # parte piano e arriva di botto: un colpo, un peso che cade
+             whip=lambda x: x ** 1.8,                   # come fall, per chi ha tanta strada: la testa in cima al collo
              stop=lambda x: 1 - (1 - x) ** 2.6,         # parte di scatto e si smorza
              even=lambda x: x)
 # Chi arriva dopo: il collo segue il busto, la pancia segue il collo.

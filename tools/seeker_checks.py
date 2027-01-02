@@ -22,7 +22,7 @@ JOINS = dict(hit=("calm", "calm"), fall=("calm", "downed"), rise=("downed", "cal
 FAST, SWIFT = 1.6, .90
 STRIKES = ("grope", "spew", "rummage", "swallow", "clasp", "hit", "fall")
 SKID = .05           # di quanto può strisciare chi poggia, per tutto il tempo che poggia
-SLIDES = {"rummage": ("handL",), "out_rummage": ("handL",), "fall": ("footL", "footR"), "out_fall": ("handL", "handR", "footL", "footR"), "die": ("footL", "footR")}     # chi striscia apposta: cedendo le ginocchia i piedi si trascinano indietro
+SLIDES = {"rummage": ("handL",), "fall": ("footL", "footR"), "out_fall": ("handL", "handR", "footL", "footR"), "die": ("footL", "footR")}     # chi striscia apposta: cedendo le ginocchia i piedi si trascinano indietro
 EVERY = 6            # ogni quanti fotogrammi si cercano incastri e pelle tirata
 GRAZE = .03          # un incastro meno profondo di così non si vede
 HOLDS = ("hand", "first", "middle", "ring", "little", "thumb", "firstTip", "middleTip", "ringTip", "littleTip", "thumbTip", "fore")
@@ -49,7 +49,7 @@ def families(m):
     limb = ("fore", "hand", "first", "middle", "ring", "little", "thumb", "thigh", "shin", "foot", "toes", "toeTips", "toeThumb", "firstTip", "middleTip", "ringTip", "littleTip", "thumbTip")
     of = {}
     for n in m.names:
-        of[n] = "" if n in ("neck1", "neck2", "neck3") else "neck" if n[:4] == "neck" else "head" if n in ("head", "jaw") else "limb" if n[:-1] in limb else "trunk" if n in ("hips", "waist", "chest", "upper") or n[:4] == "clav" else ""
+        of[n] = "" if n in ("fat1", "fat2", "fat3") else "neck" if n[:3] == "fat" else "head" if n in ("head", "jaw") else "limb" if n[:-1] in limb else "trunk" if n in ("hips", "waist", "chest", "upper") or n[:4] == "clav" else ""
     top = np.array([of[m.names[j]] for j in m.joints[:, 0]], dtype=object)
     out = top[m.tris[:, 0]]
     sleeve = np.array([m.names[j][:-1] in ("arm", "clav") for j in m.joints[:, 0]])[m.tris].any(1)
@@ -83,6 +83,8 @@ def check_clip(m, name, poses, missed, when, stretched):
     tell(missed < .045, "mani e piedi arrivano dove devono (manca %.3f al secondo %.2f), avambracci al più x%.2f" % (missed, when, stretched))
     edge = np.concatenate([m.tris[:, [0, 1]], m.tris[:, [1, 2]], m.tris[:, [2, 0]]])
     was = np.linalg.norm(m.pos[edge[:, 0]] - m.pos[edge[:, 1]], axis=1)
+    sides = np.isin(m.joints[edge][:, :, 0], [m.index("jaw")]).sum(1)
+    cheeks = (sides == 1) & np.isin(m.joints[edge][:, :, 0], [m.index("jaw"), m.index("head")]).all(1)      # spalancando la bocca la pelle agli angoli si tira apposta
     fam = families(m)
     holding = np.isin(m.joints[:, 0], [m.index(n + "L") for n in HOLDS])
     low, pulled, hits, step, before, flat = (9., ""), (0, ""), {}, (0., 0., ""), None, {}
@@ -105,7 +107,7 @@ def check_clip(m, name, poses, missed, when, stretched):
         if i % EVERY and i != len(poses) - 1:
             continue
         now = np.linalg.norm(p[edge[:, 0]] - p[edge[:, 1]], axis=1)
-        far = (now > was * 3.2) & (now - was > .17) & shown[edge].all(1)
+        far = (now > was * 3.2) & (now - was > .17) & shown[edge].all(1) & ~cheeks
         if far.sum() > pulled[0]:
             pulled = far.sum(), "%s, secondo %.2f" % (m.names[m.joints[edge[far][np.argmax((now - was)[far]), 0], 0]], i / FPS)
         ok = shown[m.tris].all(1)

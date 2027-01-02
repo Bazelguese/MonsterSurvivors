@@ -52,6 +52,8 @@ extends Resource
 @export_group("Luci")
 ## La parte che sta per colpire si accende: da quando a quando, in ogni colpo; quanto, e quanto è larga.
 @export var menace: Dictionary[StringName, Vector2] = {}
+## Sopra quale osso si accende, per chi non colpisce con la mano sinistra.
+@export var menace_on: Dictionary[StringName, String] = {}
 @export var menace_most: float = 1.0
 @export var menace_reach: float = 2.0
 ## A metà vita: quando ti vede, e quanto divampano gli occhi.

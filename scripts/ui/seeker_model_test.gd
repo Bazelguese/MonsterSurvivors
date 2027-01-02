@@ -252,7 +252,7 @@ func _on_started(movement: StringName) -> void:
 
 
 func _on_landed(_movement: StringName, _which: int) -> void:
-	if _victim != null and BLOWS[_blow] != &"swallow":
+	if _victim != null and not _takes():
 		_victim.recoil((_victim.home + _victim.rush - _boss.global_position).normalized() * 0.5)
 
 
@@ -264,17 +264,25 @@ func _watch(who: int) -> void:
 	_boss.watch(figure.middle(), _stage.figure_of((who + 1) % _stage.fighter_count()).middle())
 
 
-# Mentre fa Dentro, chi ha preso va dove va la mano, e nella pancia sparisce nel buio.
+# In Dentro, e in Sei tu? dopo metà vita, chi ha preso va dove dice lui: nella pancia sparisce nel buio, nel collo
+# non si vede, e dalla bocca passa strizzato.
 func _carry() -> void:
-	if _victim == null or BLOWS[_blow] != &"swallow":
+	if _victim == null or not _takes():
 		return
 	var at: Transform3D = _boss.prey()
+	var size: float = clampf(at.basis.get_scale().x / _boss.global_basis.get_scale().x, 0.0, 1.0)
 	var high: float = (at.origin.y - _boss.global_position.y) / _boss.config.size
 	var gone: float = _boss.swallowed(at.origin)
 	_victim.held_share = clampf(high / 0.25, 0.0, 1.0)
 	_victim.held = Transform3D(Basis(Vector3.BACK, sin(high * 2.0) * 0.5), at.origin + Vector3.UP * 0.9 * (1.0 - clampf(high / 0.5, 0.0, 1.0)))
-	_victim.squeezed = Vector2.ONE.lerp(Vector2(0.72, 0.72), clampf(high, 0.0, 1.0)) * (1.0 - 0.35 * gone)
-	_victim.shown = 1.0 - gone
+	_victim.squeezed = Vector2.ONE.lerp(Vector2(0.72, 0.72), clampf(high, 0.0, 1.0)) * (1.0 - 0.35 * gone) * Vector2(lerpf(0.4, 1.0, size), lerpf(0.7, 1.0, size))
+	# il domatore inghiottito si deve intravedere, fra gli occhi che lo guardano
+	_victim.shown = (1.0 - gone * (0.25 if BLOWS[_blow] == &"clasp" else 1.0)) * smoothstep(0.1, 0.5, size)
+
+
+# Se il colpo di adesso prende qualcuno.
+func _takes() -> bool:
+	return BLOWS[_blow] == &"swallow" or BLOWS[_blow] == &"clasp" and not _boss.is_inside()
 
 
 func _triangles() -> int:
@@ -439,15 +447,39 @@ func _tour_found() -> void:
 	_say("CAMMINA", "")
 	_boss.walk(_boss.walk_speed())
 	await _fly(Vector4(23.0, 3.0, -48.0, 5.6), 3.8)
-	await _blow_shown(0, "Niente più tentativi: dritto su di te.", SIDE_FOUND)
-	await _blow_shown(1, "Tiene su la testa, e si svuota.", Vector4(30.0, 5.0, -36.0, 6.4))
+	_say("TESTATA", "Il collo si ritrae. Resta fermo un istante. Poi cala.")
+	_attack(0)
+	await _fly(Vector4(25.0, 4.0, -44.0, 6.6), 0.9)
+	await _until_still(Vector4(22.0, 5.0, -40.0, 4.2))
+	_say("ACQUA NERA", "Sale dalla pancia, un collare dopo l'altro.")
+	_attack(1)
+	await _fly(Vector4(23.0, 2.0, -50.0, 9.0), 1.2)
+	await _until_still(Vector4(29.0, 4.0, -44.0, 6.6))
 
 
 func _tour_found_blows() -> void:
+	_begin(SeekerModel.Form.FOUND, Vector4(25.0, 4.0, -12.0, 5.0))
+	_say("ROVISTA", "Prende tutti: gira il collo intero, e la testa vi passa in faccia.")
+	_attack(2)
+	await _fly(Vector4(18.0, 1.0, -2.0, 3.6), 1.1)
+	await _until_still(Vector4(17.6, 1.0, 3.0, 3.5))
 	_begin(SeekerModel.Form.FOUND, SIDE_FOUND)
-	await _blow_shown(2, "La testa va dietro alla mano.", Vector4(27.0, 9.0, -14.0, 4.4))
-	await _blow_shown(3, "Prima scende a guardarti da vicino.", SIDE_FOUND)
-	await _blow_shown(4, "Ti guarda. Poi si chiude.", Vector4(28.0, 7.0, -58.0, 4.8))
+	_say("DENTRO", "Ti guarda da vicino. Ti mette nella pancia.")
+	_attack(3)
+	await _fly(Vector4(24.0, 4.0, -46.0, 4.6), 2.2)
+	await _fly(Vector4(17.0, 1.0, -44.0, 6.0), 1.2)
+	_say("DENTRO", "Non sei lei. E risali su per il collo.")
+	await _fly(Vector4(20.0, -2.0, -52.0, 11.0), 1.0)
+	await _until_still(Vector4(29.0, 4.0, -48.0, 7.0))
+	_begin(SeekerModel.Form.FOUND, Vector4(26.0, 6.0, -58.0, 4.8))
+	_say("SEI TU?", "L'attacco speciale: ti inghiotte intero.")
+	_attack(4)
+	await _fly(Vector4(20.0, 3.0, -56.0, 4.6), 1.9)
+	await _fly(Vector4(21.0, -2.0, -54.0, 11.0), 0.9)
+	_say("SEI TU?", "Giù per il collo, fino alla pancia. Dentro, ti guardano tutti.")
+	await _fly(Vector4(11.0, 0.0, -14.0, 5.6), 0.9)
+	await _fly(Vector4(10.0, 0.0, -8.0, 5.4), 0.6)
+	await _until_still(Vector4(24.0, 4.0, -26.0, 5.0))
 
 
 func _tour_falls() -> void:
@@ -544,6 +576,7 @@ func _check_all() -> void:
 	_check_falls()
 	_check_watch()
 	_check_end()
+	_check_slim()
 	if DisplayServer.get_name() != "headless":
 		await _check_eyes()
 	OS.remove_logger(_errors)
@@ -613,7 +646,7 @@ func _check_movements() -> void:
 			var target: Vector3 = _boss.to_global(TARGETS[k])
 			var note: Callable = func(_movement: StringName, _which: int) -> void:
 				seen.append(clock[0])
-				for bone: String in ["handL", "middleL", "gut", "prey"]:
+				for bone: String in ["handL", "middleL", "gut", "prey", "head"]:
 					near[0] = minf(near[0], (_boss.bone_place(bone) * Vector3(1.0, 0.0, 1.0)).distance_to(target * Vector3(1.0, 0.0, 1.0)) / _boss.config.size)
 			_boss.landed.connect(note)
 			_attack(k)
@@ -623,6 +656,8 @@ func _check_movements() -> void:
 			var lit: float = 0.0
 			var water: int = 0
 			var inside: float = 0.0
+			var fat: float = 0.0
+			var least: float = 1.0
 			var last: Array[Vector3] = _places()
 			while _boss.current_movement() == movement:
 				clock[0] += 1.0 / 60.0
@@ -637,6 +672,9 @@ func _check_movements() -> void:
 				lit = maxf(lit, (_boss._paint.get_shader_parameter(&"menace_a") as Vector4).w)
 				water = maxi(water, _boss._water.flying())
 				inside = maxf(inside, _boss.swallowed(_boss.prey().origin))
+				least = minf(least, _boss.prey().basis.get_scale().x / _boss.config.size)
+				for b: int in range(4, 14):
+					fat = maxf(fat, _boss.bones().get_bone_pose_scale(_boss.bones().find_bone("fat%d" % b)).x)
 			_boss.landed.disconnect(note)
 			var due: PackedFloat32Array = _boss.config.strike_at[movement]
 			var on_time: bool = seen.size() == due.size()
@@ -650,6 +688,12 @@ func _check_movements() -> void:
 			_expect(_boss.current_movement() == _boss.idle(), "%s: finito, torna fermo" % who)
 			if BLOWS[k] == &"spew":
 				_expect(water > 40, "%s: esce l'acqua (%d gocce)" % [who, water])
+			if form == SeekerModel.Form.FOUND and BLOWS[k] in [&"swallow", &"clasp", &"spew"]:
+				_expect(fat > 2.0, "%s: passando gonfia il collo (x%.2f)" % [who, fat])
+			if form == SeekerModel.Form.FOUND and BLOWS[k] in [&"swallow", &"clasp"]:
+				_expect(least < 0.05, "%s: nel collo non si vede (%.2f)" % [who, least])
+			if form == SeekerModel.Form.FOUND and BLOWS[k] == &"clasp":
+				_expect(inside > 0.6, "%s: arriva nella pancia (%.2f)" % [who, inside])
 			if BLOWS[k] == &"swallow":
 				_expect(inside > 0.9, "%s: chi ha preso sparisce nella pancia (%.2f)" % [who, inside])
 			_boss.poise(BLOWS[k])
@@ -718,6 +762,21 @@ func _check_halves() -> void:
 	_boss.advance(_boss.length_of(&"emerge") + 0.1)
 	_expect(not _boss.is_inside() and told == [true, false, true], "e poi riesce")
 	_boss.turned_out.disconnect(note)
+
+
+# Interrompere un colpo col collo gonfio non lo lascia gonfio, e chi era dentro torna della sua misura.
+func _check_slim() -> void:
+	_boss.set_form(SeekerModel.Form.FOUND)
+	_boss.strike(&"swallow")
+	_boss.advance(4.3)
+	_boss.hit()
+	for k: int in 30:
+		_boss.advance(1.0 / 60.0)
+	var fat: float = 0.0
+	for b: int in range(1, 15):
+		fat = maxf(fat, _boss.bones().get_bone_pose_scale(_boss.bones().find_bone("fat%d" % b)).x)
+	_expect(fat < 1.01 and _boss.prey().basis.get_scale().x / _boss.config.size > 0.99, "colpito a metà boccone, il collo torna della sua misura (x%.2f)" % fat)
+	_boss.set_form(SeekerModel.Form.FOUND)
 
 
 func _check_falls() -> void:

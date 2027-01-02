@@ -16,6 +16,9 @@ SIDES = bones.SIDES
 SHARED = .5         # quanto del giro della mano lo fa già il gomito
 CAPE_BACK = (14, 14, 0, 14, 14)     # i teli di lato stanno un po' indietro, se no le cosce li bucano
 STRETCH = 1.15      # quanto può allungarsi un avambraccio, se serve
+TWISTED = 235.      # di quanti gradi può avvitarsi il collo da un capo all'altro
+LOOSE = .10         # di quanto scende la mandibola quando si sgancia
+GULP = .085         # quanto collo ingrossa un boccone, in parte della sua lunghezza
 TIGHT = .36         # il raggio della curva più stretta che il collo sa fare
 OUTSIDE, SHOULDERS = .95, .56       # da quanto lontano dalla pancia la testa è fuori; quanto sono grosse le spalle col cappotto
 JOINT_TURN, CLOTH_TURN = 11., 13.        # di quanti gradi al più gira in un fotogramma un ginocchio, o un telo
@@ -140,11 +143,11 @@ class Ring:
 
 
 class Prey:
-    """Chi ha preso: un osso senza pelle, a cui il gioco attacca il mostro. on: "world", "L" o "waist"; size: quanto è grande (sparisce
-    nel buio della pancia)."""
+    """Chi ha preso: un osso senza pelle, a cui il gioco attacca il mostro. on: "world", "L", "waist" o "head" (nella bocca); size: quanto è grande (si
+    strizza per passare dalla bocca, e nel collo non si vede)."""
 
-    def __init__(self, on="world", at=(0, 0, 0), turned=None):
-        self.on, self.at, self.turned = on, V(*at), np.eye(3) if turned is None else turned
+    def __init__(self, on="world", at=(0, 0, 0), turned=None, size=1.):
+        self.on, self.at, self.turned, self.size = on, V(*at), np.eye(3) if turned is None else turned, size
 
 
 class Act:
@@ -153,6 +156,7 @@ class Act:
         self.neck = None            # un Neck
         self.roll = 0.              # di quanto si avvita, da metà in su
         self.jaw = 0.
+        self.gulps = []             # i bocconi nel collo: [(a che punto, 0 le spalle e 1 la bocca; quanto lo ingrossano)]
         self.hers = Ring()
         self.prey = Prey()
         self.hands, self.feet = {}, {"L": Foot(), "R": Foot()}
@@ -175,6 +179,7 @@ class Rig:
         self.dad = {n: m.names[p] for n, p in zip(m.names, m.parents) if p >= 0}
         self.missed, self.stretched = 0., 1.
         self.refs = {}
+        self.unwound = False    # vero se in questa posa il collo si è rimesso dritto di un giro: lo dice al gioco l'osso unwind
         self.flow = None        # come si stanno muovendo le cose che pendono; None = ferme dove devono stare
 
     def trunk(self, act):
@@ -255,7 +260,8 @@ class Rig:
             usual = places[dad] + turns[dad] @ (r[name] - r[dad])
             at = usual if at is None else at
             turns[name], places[name] = world, at
-            out[name] = (turns[dad].T @ world, turns[dad].T @ (at - usual))
+            back = np.linalg.inv(turns[dad]) if dad[:3] == "fat" else turns[dad].T
+            out[name] = (back @ world, back @ (at - usual))
 
         t, p = self.trunk(act)
         for name in TRUNK:
@@ -268,6 +274,7 @@ class Rig:
             self.arm(self.gripped(act.hands[q], s, turns, places), q, s, put, turns, places)
         self.collar(act.hers, put, turns, places)
         self.held(act.prey, put, turns, places)
+        out["unwind"] = np.eye(3), V(float(self.unwound and self.flow is not None), 0, 0)
         self.drape(put, turns, places)
         self.cord(act, put, turns, places)
         self.turns, self.places = turns, places
@@ -298,7 +305,12 @@ class Rig:
         roll = act.roll + twist(end.T @ face @ M.T, t0)     # la testa girata si porta dietro il collo, un po' per osso
         if self.flow is not None:       # mezzo giro da una parte o dall'altra è lo stesso per la testa, ma non per il collo: resta da dov'era
             roll += 360 * np.round((self.flow.get("roll", roll) - roll) / 360)
-            self.flow["roll"] = roll
+            # attorcigliato più di così si rimette dritto in un fotogramma, mentre la testa corre: lì non si vede
+            runs = np.linalg.norm(at[n] - self.flow.get("head", at[n]))
+            self.unwound = abs(roll) > TWISTED and runs > .07 or abs(roll) > TWISTED + 90
+            if self.unwound:
+                roll -= 360 * np.sign(roll)
+            self.flow["roll"], self.flow["head"] = roll, at[n]
         up, before = turns["upper"] @ up0, turns["upper"] @ t0
         for k in range(n):
             t = unit(at[k + 1] - at[k])
@@ -306,8 +318,17 @@ class Rig:
             up, before = unit(up - t * (up @ t)), t
             u = spin_about(t, roll * np.clip((k + 1 - n * .25) / (n * .75), 0, 1)) @ up
             put("neck%d" % (k + 1), np.stack([t, u, np.cross(t, u)], 1) @ R0.T, at[k])
+            put("fat%d" % (k + 1), turns["neck%d" % (k + 1)] * self.fatter(act, k))
         put("head", face @ M.T, at[n])
-        put("jaw", turns["head"] @ spin_about(M[:, 0], act.jaw))
+        # spalancandosi la mandibola si sgancia, e scende
+        usual = at[n] + turns["head"] @ (self.rest["jaw"] - self.rest["head"])
+        put("jaw", turns["head"] @ spin_about(M[:, 0], act.jaw), usual - turns["head"] @ M @ V(0, 1, -.35) * LOOSE * np.clip((act.jaw - 14) / 30, 0, 1))
+
+    def fatter(self, act, k):
+        """Di quante volte è più grosso il collo in quel pezzo, per i bocconi che ci passano."""
+        here = (k + .5) / body.JOINTS
+        room = np.clip((here - .03) / .16, 0, 1)        # sotto il bavero non c'è posto
+        return 1 + max([size * np.exp(-((here - at) / GULP) ** 2) for at, size in act.gulps] + [0.]) * room
 
     def collar(self, ring, put, turns, places):
         """Il collare di lei, dovunque sia."""
@@ -361,19 +382,22 @@ class Rig:
         return places["hand" + ring.on] + T @ at, T @ R, ring.open
 
     def held(self, prey, put, turns, places):
-        at, T = self.where(prey, turns, places)
-        put("prey", T, at)
+        at, T, size = self.where(prey, turns, places)
+        put("prey", T * max(size, .02), at)
 
     def where(self, prey, turns, places):
         if isinstance(prey, Mix):
             a, b = self.where(prey.a, turns, places), self.where(prey.b, turns, places)
-            return a[0] * (1 - prey.k) + b[0] * prey.k, mix(a[1], b[1], prey.k)
+            return a[0] * (1 - prey.k) + b[0] * prey.k, mix(a[1], b[1], prey.k), a[2] * (1 - prey.k) + b[2] * prey.k
         if prey.on == "world":
-            return prey.at, prey.turned
+            return prey.at, prey.turned, prey.size
         if prey.on in ("L", "R"):
             T = self.palm(prey.on, turns)
-            return places["hand" + prey.on] + T @ prey.at, T @ prey.turned
-        return places[prey.on] + turns[prey.on] @ (prey.at - self.rest[prey.on]), turns[prey.on] @ prey.turned
+            return places["hand" + prey.on] + T @ prey.at, T @ prey.turned, prey.size
+        if prey.on == "head":       # contato dalla bocca
+            at, M, size = self.c.head
+            return places["head"] + turns["head"] @ (at + M @ (V(0, -.15, .16) * size + prey.at) + self.rest["neck1"] - body.NECK_FROM - self.rest["head"]), np.eye(3), prey.size
+        return places[prey.on] + turns[prey.on] @ (prey.at - self.rest[prey.on]), turns[prey.on] @ prey.turned, prey.size
 
     def palm(self, q, turns):
         """Le misure di una mano: verso il pollice, il dorso, le dita."""
@@ -456,6 +480,8 @@ class Rig:
             lift = self.rest["neck1"] - body.NECK_FROM      # di quanto il modello è spostato dalla scultura
             at = sum(w * (places[k] + turns[k] @ (mid + lift - self.rest[k])) for k, w in hold)
             T = turns[max(hold, key=lambda h: h[1])[0]]
+            big = np.cbrt(np.linalg.det(T))
+            T = T / big
             t, under = T @ t0, T @ d0
             d = down - t * (down @ t)
             d = unit(d + .15 * under)       # dove il collo sale dritto, un lato più basso non c'è: resta il suo
@@ -470,7 +496,7 @@ class Rig:
             x = unit(np.cross(t, d))
             fall = unit(fall - x * (fall @ x))
             world = np.stack([x, fall, np.cross(x, fall)], 1) @ np.stack([x0, d0, np.cross(x0, d0)], 1).T
-            put(name, world, at + d * (out + .010))
+            put(name, world, at + d * (out * big + .010))
 
     def gut(self, act, put, turns, places):
         """Aprendosi le costole girano in fuori e si portano dietro il bordo."""

@@ -7,8 +7,10 @@ Vuole: pip install numba scikit-image fast-simplification xatlas scipy pillow"""
 import argparse
 import hashlib
 import io
+import json
 import os
 import pickle
+import struct
 import sys
 import tempfile
 
@@ -138,7 +140,7 @@ def build(quick=False):
         form = dict(v=v, f=f)
         if k == 0:
             s = bones.skin(form, c, at, names)
-            part.append((s.w[:, [names.index(n) for n in names if n[:4] == "neck" or n in ("head", "jaw")]].sum(1) > .5).astype(int))
+            part.append((s.w[:, [names.index(n) for n in names if n[:3] == "fat" or n in ("head", "jaw")]].sum(1) > .5).astype(int))
         else:
             form["low"] = (kinds_at(v) == "rag") & (v[:, 1] < .95)
             s = bones.cloth(form, c, at, names)
@@ -263,6 +265,30 @@ def main():
         write(m, sheet, made)
 
 
+def grow(path, m, sizes):
+    """Aggiunge ai movimenti quanto è grande ogni osso che cambia misura: il collo che si gonfia, chi ci passa. Chi cambia in un
+    movimento ha la sua misura scritta in tutti, se no passando da uno all'altro resterebbe gonfio."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    long = struct.unpack("<I", raw[12:16])[0]
+    doc, blob = json.loads(raw[20:20 + long]), bytearray(raw[28 + long:])
+    who = [b for b in m.names if any(abs(p.get(b, 1.) - 1) > 1e-4 for poses in sizes.values() for p in poses)]
+    for clip in doc["animations"]:
+        for b in who:
+            data = np.repeat(np.array([[p.get(b, 1.)] for p in sizes[clip["name"]]]), 3, 1).astype("<f4").tobytes()
+            doc["bufferViews"].append(dict(buffer=0, byteOffset=len(blob), byteLength=len(data)))
+            doc["accessors"].append(dict(bufferView=len(doc["bufferViews"]) - 1, componentType=5126, count=len(data) // 12, type="VEC3"))
+            blob.extend(data)
+            clip["channels"].append(dict(sampler=len(clip["samplers"]), target=dict(node=m.names.index(b), path="scale")))
+            clip["samplers"].append(dict(input=clip["samplers"][0]["input"], output=len(doc["accessors"]) - 1, interpolation="LINEAR"))
+    doc["buffers"][0]["byteLength"] = len(blob)
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 20 + len(text) + 8 + len(blob)))
+        f.write(struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
+
+
 def write(m, sheet, made):
     os.makedirs(OUT, exist_ok=True)
     data = io.BytesIO()
@@ -270,7 +296,10 @@ def write(m, sheet, made):
     with open(os.path.join(OUT, "seeker.png"), "wb") as f:
         f.write(data.getvalue())
     path = os.path.join(OUT, "seeker.glb")
-    mc.write_glb(path, m, data.getvalue(), {n: (poses, checks.CLIPS[n][2]) for n, poses in made.items()}, FPS, name="Seeker", every=True)
+    sizes = {n: [{b: np.cbrt(np.linalg.det(r)) for b, (r, _at) in p.items()} for p in poses] for n, poses in made.items()}
+    plain = {n: ([{b: (r / s[b], at) for b, (r, at) in p.items()} for p, s in zip(poses, sizes[n])], checks.CLIPS[n][2]) for n, poses in made.items()}
+    mc.write_glb(path, m, data.getvalue(), plain, FPS, name="Seeker", every=True)
+    grow(path, m, sizes)
     print("scritto %s, impronta %s" % (os.path.relpath(path), hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
 
 

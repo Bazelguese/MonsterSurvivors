@@ -30,13 +30,16 @@ def skeleton(c):
     bone("upper", "chest", (-.08, 2.82, -.56))
     for k in range(body.JOINTS):
         bone("neck%d" % (k + 1), "neck%d" % k if k else "upper", body.NECK_FROM + body.NECK_WAY * body.NECK_LONG * k / body.JOINTS)
+        # pelle e collari stanno su questo, che si ingrossa quando passa un boccone senza ingrossare il resto del collo
+        bone("fat%d" % (k + 1), "neck%d" % (k + 1), body.NECK_FROM + body.NECK_WAY * body.NECK_LONG * (k + .5) / body.JOINTS)
     for name, (_n, mid, _belt, low) in parts.tags(c).items():
-        bone(name, "neck%d" % (1 + min(int((mid - body.NECK_FROM) @ body.NECK_WAY / body.NECK_LONG * body.JOINTS), body.JOINTS - 1)), low)
+        bone(name, "fat%d" % (1 + min(int((mid - body.NECK_FROM) @ body.NECK_WAY / body.NECK_LONG * body.JOINTS), body.JOINTS - 1)), low)
     bone("head", "neck%d" % body.JOINTS, body.NECK_FROM + body.NECK_WAY * body.NECK_LONG)
     bone("jaw", "head", c.jaw[0])
     bone("hers", "head", c.hers[0])
     for side in "LR":                       # le due metà del collare, che si aprono
         bone("hers" + side, "hers", c.hinge)
+    bone("unwind", "root", (0, 0, 0))       # senza pelle: dice quando il collo si rimette dritto di un giro
     bone("prey", "root", (0, 0, 0))         # senza pelle: dove sta chi ha preso
     for p, _r, _M, side in [(*c.sight[0], "L"), (*c.sight[1], "R")]:
         bone("eye" + side, "head", p)       # non muove pelle: dice dove sono i suoi occhi
@@ -142,6 +145,9 @@ def skin(form, c, at, bones):
     line = -.050 - .78 * np.clip(u[:, 2] + .02, 0, 1) * np.tan(np.radians(36))
     low = near * step(-(u[:, 1] - line), .0, .045) * step(u[:, 2], -.06, .03)
     s.toward("jaw", low)
+    for k in range(1, body.JOINTS + 1):
+        a, b = bones.index("neck%d" % k), bones.index("fat%d" % k)
+        s.w[:, b], s.w[:, a] = s.w[:, a].copy(), 0.
     return s
 
 

@@ -1,6 +1,6 @@
 # Il Cercatore, boss in 3D: progetto
 
-**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), e R2, i movimenti (2027-01-01), che aspettano il suo giudizio; R3 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
+**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), e R2, i movimenti (2027-01-01); i colpi di dopo metà vita sono stati rifatti il 2027-01-02, su sua richiesta, perché passino tutti dalla testa. Aspettano il suo giudizio; R3 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
 
 ![](../../bozze/cercatore/corpo.jpg)
 
@@ -50,7 +50,7 @@ Elementi, danni e ritmo sono quelli dello Squalo.
 | **Sei tu?** (speciale, metà della vita del domatore) | Picchiata d'acciaio | il domatore | Le costole si aprono tutte, il corpo gli si piega sopra e si chiude: nero, solo occhi attorno. Poi lo lascia cadere. |
 
 - **"Dentro" è il suo colpo**, quello da ricordare. Vale per i mostri e per il domatore. Se qualcuno lo ferma, le costole si chiudono a vuoto.
-- Dopo metà vita i colpi sono gli stessi, ma ci vede: i Tastoni vanno dritti, e prima di "Dentro" e di "Sei tu?" la testa scende a guardare la preda da vicino.
+- Dopo metà vita i colpi sono gli stessi nei numeri, ma li fa **con la testa e col collo** (deciso da Davide il 2027-01-02): sezione "Dopo metà vita colpisce con la testa".
 - **"Sei tu?" non è "A cuccia" del Padrone:** nessun giro passato sotto, nessuna regola in più. È un colpo solo.
 
 **La sua regola è quella di oggi, "Resta piantato":** dopo lo speciale, il giro dopo fa un attacco in meno. Qui il perché si vede: non ha trovato niente, e **torna dentro a cercare**. Dopo metà vita rimette la testa nella pancia per un giro. Proposta per il nome: "Torna a cercare".
@@ -116,3 +116,20 @@ Scelte di Claude, che nel progetto non c'erano:
 - **Il collo non si allunga e non si piega a spigolo**: per arrivare vicino fa una curva più larga.
 
 Da decidere più avanti, nel duello: quanto dura ogni colpo (qui vanno da 2,8 a 5,8 secondi; "Dentro" e "Sei tu?" sono i più lunghi) e da dove si guardano.
+
+## Dopo metà vita colpisce con la testa
+![](../../bozze/cercatore/colpi_di_testa.jpg)
+
+Davide, 2027-01-02, visti i movimenti: "nella seconda fase, quando lui ha la testa di fuori, le cose devono avvenire attraverso la testa". Sua l'idea del mostro messo nella pancia e sputato dalla bocca, col collo che si gonfia, "o magari viceversa"; e per il colpo che prende tutti "una bella spazzata di testa", che arriva vicinissima alla telecamera. Il resto l'ha approvato da una tabella ("Sì"). Prima di metà vita non cambia niente.
+
+| Colpo | Dopo metà vita |
+|---|---|
+| **Tastoni** | Il collo si ritrae ad arco, resta fermo un istante, la testa cala a martello. Il collare resta fra i denti. |
+| **Acqua nera** | La pancia si stringe, due gonfiori salgono lungo il collo, due getti escono dalla bocca. |
+| **Rovista** | Gira il collo intero: la testa, a bocca aperta, passa davanti a tutta la squadra, in faccia a chi guarda. |
+| **Dentro** | **Dalla pancia alla bocca.** Ti ficca nella pancia, le costole si chiudono, silenzio. Poi risali lungo il collo teso e ti sputa. |
+| **Sei tu?** | **Dalla bocca alla pancia.** La mascella si sgancia e ti inghiotte; alza la testa, il gonfiore scende, arrivi fra gli occhi, che ti guardano tutti. Poi le costole si aprono e ti lasciano cadere. |
+
+- **Il collare di lei** se lo toglie dai denti con la destra prima di usare la bocca, e se lo rimette appena finito. Nella spazzata lo tiene dietro, al riparo.
+- **Il danno di "Sei tu?"** arriva quando cadi dalla pancia, non quando ti inghiotte.
+- **Per il duello (R3-R4):** col collo teso arriva a circa 5,6 (fermo è a 4,6): la telecamera deve fargli posto, come col Coro. La spazzata va ripresa bassa, da dietro la squadra: è da lì che la testa passa vicino.

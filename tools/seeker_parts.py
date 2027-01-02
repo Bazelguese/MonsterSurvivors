@@ -99,7 +99,7 @@ def along_neck(v):
     """Le ossa del collo che tengono questi punti, e quanto: come la pelle lì sotto (seeker_bones.py), se no quando si piega
     affonderebbero."""
     here = np.clip((v - body.NECK_FROM) @ body.NECK_WAY / body.NECK_LONG * body.JOINTS - .5, 0, body.JOINTS - 1)
-    return [("neck%d" % (k + 1), np.clip(1 - np.abs(here - k), 0, 1)) for k in range(body.JOINTS)]
+    return [("fat%d" % (k + 1), np.clip(1 - np.abs(here - k), 0, 1)) for k in range(body.JOINTS)]
 
 
 def tags(c):

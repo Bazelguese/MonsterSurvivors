@@ -42,6 +42,7 @@ const LIT: Array[StringName] = [&"light_from", &"tone_dark", &"tone_middle", &"t
 ## Ossa senza pelle: dov'è la pancia, e dove sta chi ha preso.
 const GUT: String = "gut"
 const PREY: String = "prey"
+const UNWIND: String = "unwind"
 const BEASTS: int = 10
 ## Il davanti della faccia, misurato sull'osso della testa (tools/seeker_body.py).
 const FACE: Vector3 = Vector3(0.0, 0.777, 0.629)
@@ -80,6 +81,7 @@ func _ready() -> void:
 	for movement: StringName in _player.get_animation_list():
 		if loops(movement):
 			_player.get_animation(movement).loop_mode = Animation.LOOP_LINEAR
+		_hold_neck(_player.get_animation(movement))
 	_bones = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_gut = _bones.find_bone(GUT)
 	_shadow = ShaderMaterial.new()
@@ -103,6 +105,29 @@ func _ready() -> void:
 	_water.config = config
 	add_child(_water)
 	set_form(form)
+
+
+# Attorcigliato troppo, il collo si rimette dritto di un giro in un fotogramma (lo dice l'osso unwind): le due pose
+# sono la stessa cosa, ma a metà fra l'una e l'altra la testa finirebbe altrove. Lì si passa di colpo.
+static func _hold_neck(animation: Animation) -> void:
+	if animation.has_meta(&"held"):
+		return
+	animation.set_meta(&"held", true)
+	var times: PackedFloat32Array = []
+	for track: int in animation.get_track_count():
+		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D or animation.track_get_path(track).get_concatenated_subnames() != UNWIND:
+			continue
+		for key: int in animation.track_get_key_count(track):
+			if (animation.track_get_key_value(track, key) as Vector3).x > 0.5:
+				times.append(animation.track_get_key_time(track, key))
+	for track: int in animation.get_track_count():
+		var bone: String = animation.track_get_path(track).get_concatenated_subnames()
+		if not (bone.begins_with("neck") or bone.begins_with("tag")):
+			continue
+		for time: float in times:
+			var key: int = animation.track_find_key(track, time, Animation.FIND_MODE_APPROX)
+			if key > 0:
+				animation.track_insert_key(track, time - 0.001, animation.track_get_key_value(track, key - 1))
 
 
 func _process(delta: float) -> void:
@@ -377,11 +402,12 @@ func _turn_to(bone: int, facing: Vector3, place: Vector3, most: float, share: fl
 # --- Luci, pancia, acqua ------------------------------------------------------------------------
 # La mano che sta per colpire si accende; quando ti vede gli occhi divampano; nella fine si spengono uno a uno.
 func _light_up() -> void:
-	var load_up: Vector2 = config.menace.get(StringName(_movement.trim_prefix(READY)), Vector2.ZERO)
+	var blow: StringName = StringName(_movement.trim_prefix(READY))
+	var load_up: Vector2 = config.menace.get(blow, Vector2.ZERO)
 	var lit: float = 0.0
 	if load_up.y > 0.0:
 		lit = 1.0 if _movement.begins_with(READY) else smoothstep(load_up.x, load_up.x + 0.25, _since) * (1.0 - smoothstep(load_up.y, load_up.y + 0.3, _since))
-	var spot: Vector3 = bone_place("middleL" if not _movement.ends_with("spew") and not _movement.ends_with("clasp") else GUT)
+	var spot: Vector3 = bone_place(config.menace_on.get(blow, "middleL"))
 	_paint.set_shader_parameter(&"menace_a", Vector4(spot.x, spot.y, spot.z, lit * config.menace_most))
 	_paint.set_shader_parameter(&"menace_reach", config.menace_reach)
 	var seen: float = exp(-maxf(_since - config.sees_at, 0.0) * 1.6) * float(_since >= config.sees_at) if _movement == SPLIT else 0.0
@@ -407,15 +433,19 @@ func _gut_frame() -> Transform3D:
 	return place
 
 
-# Un getto d'acqua nera, dalla pancia verso chi guarda o dritto avanti.
+# Un getto d'acqua nera, dalla pancia (o dalla bocca, se la testa è fuori) verso chi guarda o dritto avanti.
 func _spit() -> void:
 	var from: Transform3D = _gut_frame()
 	var mouth: Vector3 = from.origin + from.basis.z.normalized() * 0.1
+	if not _inside:
+		var jaw: Transform3D = _bones.get_bone_global_pose(_bones.find_bone("jaw"))
+		mouth = jaw.origin + (_bones.get_bone_global_pose(_bones.find_bone("head")).basis * FACE) * 0.3
 	var goal: Vector3 = to_local(_watched) if _watched != Vector3.INF else Vector3(0.0, 0.0, config.water_far)
 	_water.burst(mouth, goal * Vector3(1.0, 0.0, 1.0))
 
 
-## Dove sta chi ha preso, mentre fa Dentro: la posa dell'osso nel mondo.
+## Dove sta chi ha preso, in Dentro e in Sei tu?: la posa dell'osso nel mondo. È piccolo quanto lui si vede: nel collo
+## non si vede, e per passare dalla bocca si strizza.
 func prey() -> Transform3D:
 	return _bones.global_transform * _bones.get_bone_global_pose(_bones.find_bone(PREY))
 
