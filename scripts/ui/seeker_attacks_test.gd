@@ -3,7 +3,7 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## la spazzata di testa vista da dietro la squadra, e "Torna a cercare" (la testa che rientra dopo lo speciale).
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_seeker_attacks.tscn -- --boss=cercatore --quit-at-end
 ## --only=inside|special|helped|sweep|search|water: solo quel gruppo. --part=1/4: un pezzo di inside o helped. --tell: le misure.
-## --film=<cartella>, --tour=: come in test_duel_boss_attacks.
+## --reel=0..5: un pezzo da filmare con --write-movie (scrive i fotogrammi da tenere, TAGLIO).
 
 const INSIDE_NEAR: float = 0.75
 ## Quanto può correre la camera in questi viaggi (unità al secondo) e girare (gradi al secondo).
@@ -25,6 +25,10 @@ func _ready() -> void:
 		if arg.begins_with("--part="):
 			part = Vector2i(arg.trim_prefix("--part=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
 		_tells = _tells or arg == "--tell"
+		if arg.begins_with("--reel="):
+			await _reel(arg.trim_prefix("--reel=").to_int())
+			get_tree().quit()
+			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
 	var groups: Dictionary[String, Callable] = {"inside": _check_inside.bind(part), "special": _check_special, "helped": _check_helped.bind(part), "sweep": _check_sweep, "search": _check_search, "water": _check_water}
@@ -338,3 +342,34 @@ func _check_water() -> void:
 				_check("%s: le gocce vanno dove va il colpo" % called, Vector2(last.x - goal.x, last.z - goal.z).length() < 3.2, "%.1f" % Vector2(last.x - goal.x, last.z - goal.z).length())
 			await _settle(40)
 	print("   interventi provati: ", styles.keys())
+
+
+# --- Da filmare ---
+
+# Attacco (vuoto = quello speciale), mostri, su chi, cosa si sceglie, metà vita passata, su tutti.
+const REEL: Array[Array] = [
+	["cercatore_dentro", 3, 1, 1, false, ""], ["", 3, 0, 1, false, ""], ["cercatore_rovista", 4, 0, 1, true, "all"],
+	["cercatore_dentro", 3, 0, 3, true, ""], ["", 3, 0, 1, true, ""], ["cercatore_acqua", 3, 1, 3, true, ""],
+]
+
+
+func _reel(k: int) -> void:
+	var act: Array = REEL[k]
+	RenderingServer.render_loop_enabled = false
+	if act[0] == "":
+		DuelGate.practice_boss = DuelGate.asked_boss()
+		await _open(_squad(act[1]))
+		await _force_special()
+	else:
+		await _reach_mode(act[0], act[1], act[2], act[5])
+	_wear(act[4])
+	await _settle(30)
+	RenderingServer.render_loop_enabled = true
+	var from: int = Engine.get_process_frames()
+	await _settle(40)
+	var seen: Seen = _watch()
+	_press(StringName("pick_%d" % act[3]))
+	await _play_out(seen)
+	# Dopo lo speciale si guarda la testa che rientra.
+	await _settle(130 if act[0] == "" and act[4] else 30)
+	print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
