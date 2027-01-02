@@ -744,6 +744,7 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.attack = attack
 	volley.from = from
 	volley.heading = (to - from).angle() if to.is_finite() else 0.0
+	volley.distance = from.distance_to(to) if to.is_finite() else 0.0
 	volley.owner = i
 	if made.sky:
 		volley.drop_at = _squad._densest_group if _squad._densest_group.is_finite() else to

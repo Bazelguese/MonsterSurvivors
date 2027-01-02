@@ -8,6 +8,8 @@ extends RefCounted
 class Beam:
 	var volley: FruitShots.Volley
 	## Verso dove punta adesso.
+	## A spirale: quanto sta girata perché passi sul bersaglio (_lead).
+	var lead: float = 0.0
 	var angle: float = 0.0
 	var tick_left: float = 0.0
 	var split_left: float = 0.0
@@ -66,10 +68,12 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		var foe: Vector2 = _shots.next_foe(_shots.tamer(), volley.heading, volley.shot.beam_length * volley.reach * volley.recipe.long * volley.recipe.beam_reach, 0)
 		if foe.is_finite():
 			volley.heading = (foe - _shots.tamer()).angle()
+			volley.distance = foe.distance_to(_shots.tamer())
 			if volley.recipe.sky:
 				volley.drop_at = foe
 	var beam: Beam = _beams.get(monster)
-	if beam == null:
+	var fresh: bool = beam == null
+	if fresh:
 		beam = Beam.new()
 		beam.angle = volley.heading
 		beam.split_left = _shots.config.beam_split_seconds
@@ -104,6 +108,10 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 	if _hops(volley):
 		_find_chains(monster, beam)
 	_trace(monster, beam)
+	beam.lead = _lead(beam)
+	if fresh and beam.lead != 0.0:
+		beam.angle -= beam.lead
+		_trace(monster, beam)
 
 
 func douse(monster: int) -> void:
@@ -116,8 +124,8 @@ func advance(sim_delta: float) -> void:
 		var shot: BaseShotData = beam.volley.shot
 		var turn: float = deg_to_rad(shot.beam_spin) * sim_delta
 		beam.age += sim_delta
-		if _chases(beam.volley):
-			beam.angle = rotate_toward(beam.angle, beam.volley.heading, turn)
+		if shot.beam_chases:
+			beam.angle = rotate_toward(beam.angle, beam.volley.heading - beam.lead, turn)
 		else:
 			beam.angle = wrapf(beam.angle + turn, -PI, PI)
 		for k: int in beam.spots.size():
@@ -138,13 +146,19 @@ func advance(sim_delta: float) -> void:
 # Un raggio che gira in tondo con un tratto dritto non sta mai fermo su nessuno: lo prende una
 # volta a giro, col danno di tutto il giro.
 func _sweeps(volley: FruitShots.Volley) -> bool:
-	return not _chases(volley) and not _hops(volley) and not _is_column(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+	return not volley.shot.beam_chases and not _hops(volley) and not _is_column(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
 
 
-# Se punta il bersaglio invece di girare in tondo. A spirale gira sempre: puntata, passerebbe di fianco a
-# chi sta vicino e non lo prenderebbe mai.
-func _chases(volley: FruitShots.Volley) -> bool:
-	return volley.shot.beam_chases and volley.recipe.road_of(FruitData.Road.SPIRAL) == null
+# Chi punta il bersaglio con un raggio a spirale: di quanto girarlo perché gli passi sopra. Puntata dritta
+# gli passerebbe di fianco, e chi è vicino non lo prenderebbe mai.
+func _lead(beam: Beam) -> float:
+	if not beam.volley.shot.beam_chases or beam.volley.recipe.road_of(FruitData.Road.SPIRAL) == null or beam.shapes.is_empty():
+		return 0.0
+	var best: Vector2 = Vector2.RIGHT
+	for point: Vector2 in beam.shapes[0]:
+		if absf(point.length() - beam.volley.distance) < absf(best.length() - beam.volley.distance):
+			best = point
+	return best.angle()
 
 
 # Dal cielo, senza una strada: è solo la colonna.

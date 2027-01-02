@@ -52,6 +52,8 @@ class Volley:
 	var from: Vector2 = Vector2.ZERO
 	## Radianti sul terreno.
 	var heading: float = 0.0
+	## Quanto è lontano chi si è mirato.
+	var distance: float = 0.0
 	## Il numero del mostro.
 	var owner: int = -1
 	## Le sue statistiche: Portata e Area.
