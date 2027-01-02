@@ -1,6 +1,6 @@
 # Gli eventi della brughiera: sei nuovi, undici ritoccati
 
-2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passi V1-V5 fatti (i primi quattro uniti, V5 aspetta il suo giudizio).** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
+2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passi V1-V6 fatti; resta il suo giudizio giocando.** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
 
 **[D]** = detto da Davide. **[P]** = proposta di Claude, da correggere o confermare approvando. Tutti i numeri sono segnaposto.
 
