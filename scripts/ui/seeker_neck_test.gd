@@ -3,7 +3,7 @@ extends Node3D
 ## fretta, e a ogni fotogramma si guarda dove sta la testa. Prima di metà vita non esce mai dalla pancia; il collo non
 ## vola, non fa pieghe a spigolo e non si avvita fra un osso e l'altro.
 ## Opzioni dopo "--": --quit-at-end; --tell scrive le misure; --shots=<cartella> --only=hit,... fotografa a fotogrammi
-## (con xvfb-run).
+## (con xvfb-run); --tour lo stesso, da filmare con --write-movie.
 
 const BODY: PackedScene = preload("res://scenes/duel_seeker_body.tscn")
 ## Fin dove può stare la testa dalla pancia, prima di metà vita (unità del modello).
@@ -27,6 +27,7 @@ var _tell: bool = false
 var _shots: String = ""
 var _only: PackedStringArray = []
 var _only_form: int = -1
+var _tour: bool = false
 
 
 func _ready() -> void:
@@ -45,7 +46,8 @@ func _ready() -> void:
 	_body.wear_body(1)
 	_body.wear_body(0)
 	_bones = _body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	if not _shots.is_empty():
+	_tour = OS.get_cmdline_user_args().has("--tour")
+	if _tour or not _shots.is_empty():
 		_light()
 	for torn: bool in [false, true]:
 		await _all(torn)
@@ -115,13 +117,14 @@ func _all(torn: bool) -> void:
 		_body.reset()
 		if torn:
 			_body.wear_body(1)
-		if not _shots.is_empty() and _only_form >= 0 and _only_form != int(torn):
+		if (_tour or not _shots.is_empty()) and _only_form >= 0 and _only_form != int(torn):
 			continue
 		_body.watch(near)
 		_start("%s%s" % [title, ", testa fuori" if torn else ""])
 		await _run(0.5)
 		await _run(await acts[title].call())
-		_report(torn)
+		if not _tour:       # filmando i fotogrammi sono la metà: le misure non valgono
+			_report(torn)
 
 
 # --- Le misure ---
@@ -154,7 +157,7 @@ func _start(title: String) -> void:
 
 
 func _run(seconds: float) -> void:
-	for k: int in roundi(seconds * 60.0):
+	for k: int in roundi(seconds * (30.0 if _tour else 60.0)):
 		await get_tree().process_frame
 		_measure()
 		if not _shots.is_empty() and _frame % 5 == 0:
@@ -225,9 +228,9 @@ func _light() -> void:
 	var camera: Camera3D = Camera3D.new()
 	add_child(camera)
 	camera.fov = 42.0
-	camera.look_at_from_position(Vector3(-9.0, 2.6, 10.0), Vector3(0.0, 4.4, 1.6))
+	camera.look_at_from_position(Vector3(-10.0, 2.8, 11.2), Vector3(0.2, 4.9, 1.8))
 	var world: WorldEnvironment = WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.background_mode = Environment.BG_COLOR
-	world.environment.background_color = Color(0.32, 0.34, 0.42)
+	world.environment.background_color = Color(0.16, 0.12, 0.26) if _tour else Color(0.32, 0.34, 0.42)
 	add_child(world)
