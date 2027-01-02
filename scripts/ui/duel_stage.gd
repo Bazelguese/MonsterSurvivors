@@ -732,14 +732,6 @@ func only(who: int, seconds: float) -> void:
 	_show_only(who, seconds)
 
 
-## Il domatore non si vede per tanti secondi: la camera gli passa attraverso.
-func hide_tamer(seconds: float) -> void:
-	_show_only(EVERYONE, _numbers.hide_seconds, [TAMER] as Array[int])
-	later(seconds, func() -> void:
-		if _alone == EVERYONE and _aside == ([TAMER] as Array[int]):
-			_show_only(EVERYONE, _numbers.show_seconds))
-
-
 ## Vero se il mostro (-1 = il domatore) adesso si vede.
 func is_seen(who: int) -> bool:
 	if who == TAMER and _captive.is_on():

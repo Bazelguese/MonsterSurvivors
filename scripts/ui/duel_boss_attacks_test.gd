@@ -492,6 +492,11 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	var called: String = "camera, %s, %d mostri, su %d, scelta %d" % ["speciale" if special else file, count, on, pick]
 	await _reach_mode(file if not special else "zampata", count, on, "special" if special else "")
 	await _settle(30)
+	var attack: BossAttackData = _duel.get("_attack") if not special else DuelGate.asked_boss().special if DuelGate.asked_boss() != null else null
+	# La spazzata di testa si guarda apposta da dietro la squadra, bassa: la guarda test_seeker_attacks.
+	var behind: bool = not special and attack.gesture == Gesture.SWEEP and _model().worn_body() > 0 and not _body().body().sweep_torn.is_empty()
+	# Chi è preso va dove lo porta lui.
+	var taken: bool = attack != null and _body().will_seize(attack, false)
 	var camera: DuelCamera = _stage.camera() as DuelCamera
 	var watch: DuelCameraWatch = DuelCameraWatch.new(_stage, (_hud.part_rects()["boss"] as Rect2).end.y)
 	var hits: DuelCameraWatch = DuelCameraWatch.new(_stage, (_hud.part_rects()["boss"] as Rect2).end.y)
@@ -535,10 +540,12 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	# Con l'anello da premere sta ferma apposta.
 	_check("%s: si muove mentre arrivano i colpi" % called, strays >= TRAVELS or special, "%.1f" % strays)
 	_check("%s: non stacca" % called, hits.cuts == 0, str(hits.cuts))
+	if behind:
+		return
 	_check("%s: gli occhi del boss si vedono" % called, hidden <= EYES_OUT, "%d, il più alto a %.0f" % [hidden, highest_eye[0]])
 	# Nella presa è a testa in giù sotto la mano: lo guarda --only=grab.
-	_check("%s: chi prende il colpo è nello schermo" % called, lost.is_empty() or file == "presa", str(lost))
-	_check("%s: e non sta dietro le caselle" % called, lowest[0] < LOWEST or file == "presa", "%.2f" % lowest[0])
+	_check("%s: chi prende il colpo è nello schermo" % called, lost.is_empty() or taken, str(lost))
+	_check("%s: e non sta dietro le caselle" % called, lowest[0] < LOWEST or taken, "%.2f" % lowest[0])
 	_check("%s: non passa addosso a nessuno" % called, watch.nearest > 1.6 and watch.lowest > 0.25, "%.1f a %d, bassa %.1f" % [watch.nearest, watch.nearest_who, watch.lowest])
 
 

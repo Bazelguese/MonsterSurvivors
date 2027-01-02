@@ -126,6 +126,8 @@ func _follow(from: int) -> void:
 			break
 		shots.append(stage.framed(_view.shots[k], _who))
 		times.append(0.0 if _view.cuts.has(k) else wait)
+	if from == 0:
+		stage.blow_scenes().unhurried(shots, times)
 	stage.travel(shots, times, _who, DuelStage.EVERYONE, true)
 
 

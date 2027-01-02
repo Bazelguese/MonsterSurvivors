@@ -345,19 +345,19 @@ moments = PackedFloat32Array(0.9, 1.75, 2.7, 3.4, 4.2, 4.8)
 
 [sub_resource type="Resource" id="grab_out_clasp_0"]
 script = ExtResource("shot")
-look_at = Vector3(0, 3.6, 2.4)
-distance = 9.6
+look_at = Vector3(0, 4.3, 2.6)
+distance = 11.4
 tilt = -9
-turn = -28
-fov = 46
+turn = -30
+fov = 48
 roll = 0
 
 [sub_resource type="Resource" id="grab_out_clasp_1"]
 script = ExtResource("shot")
-look_at = Vector3(0, 2.4, 1.2)
-distance = 6.2
+look_at = Vector3(0, 3.1, 1.3)
+distance = 7.6
 tilt = -10
-turn = -18
+turn = -20
 fov = 46
 roll = 3
 
@@ -414,29 +414,29 @@ moments = PackedFloat32Array(1.5, 2.05, 2.9, 3.65, 4.15, 4.85, 5.4)
 
 [sub_resource type="Resource" id="sweep_0"]
 script = ExtResource("shot")
-look_at = Vector3(0, 2.3, 5.2)
-distance = 4.6
+look_at = Vector3(-1.9, 2.8, 4.2)
+distance = 9
 tilt = -8
-turn = -96
-fov = 62
+turn = -90
+fov = 58
 roll = -2
 
 [sub_resource type="Resource" id="sweep_1"]
 script = ExtResource("shot")
-look_at = Vector3(0, 2, 5.2)
-distance = 4.5
+look_at = Vector3(-1.6, 2.1, 5.2)
+distance = 4.9
 tilt = -7
 turn = -90
-fov = 62
+fov = 64
 roll = 2
 
 [sub_resource type="Resource" id="sweep_2"]
 script = ExtResource("shot")
-look_at = Vector3(0, 2.4, 5.2)
-distance = 5.4
+look_at = Vector3(-1.4, 2.3, 5.2)
+distance = 5.6
 tilt = -6
-turn = -84
-fov = 58
+turn = -86
+fov = 60
 roll = 0
 
 [resource]
@@ -451,7 +451,7 @@ give = 0.35
 sweep_shares = PackedFloat32Array(0.5, 0.45, 0.33, 0.26)
 hit_rest_seconds = 0.4
 sweep_torn = Array[ExtResource("shot")]([SubResource("sweep_0"), SubResource("sweep_1"), SubResource("sweep_2")])
-sweep_torn_times = PackedFloat32Array(-0.3, 0.2, 1)
+sweep_torn_times = PackedFloat32Array(-0.6, 0.2, 1)
 victims = Array[ExtResource("4")]([SubResource("crushed"), SubResource("swept"), SubResource("seized"), SubResource("blasted"), SubResource("slammed"), SubResource("crushed"), null, null, SubResource("slammed")])
 grab_views = Array[ExtResource("view")]([SubResource("grab_swallow"), SubResource("grab_out_swallow"), SubResource("grab_clasp"), SubResource("grab_out_clasp")])
 blow_heights = PackedFloat32Array(0.3, 1.2, 1.5, 1.8, 0.1, 0.35, 0.3, 0.3, 0.1)
