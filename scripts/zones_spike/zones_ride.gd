@@ -33,6 +33,8 @@ signal focus_doubled(amount: float)
 signal mask_changed(active: bool)
 ## Il tasto non ha funzionato, e perché.
 signal refused(reason: String)
+## Se qualcuno in campo può portarlo (per chi propone una corsa).
+signal steeds_changed(any: bool)
 
 @export var config: ZonesConfig
 ## Da qui la velocità a piedi.
@@ -63,6 +65,7 @@ var _count: int = 0
 var _team: PackedInt32Array = PackedInt32Array()
 var _down: Dictionary[int, bool] = {}
 var _seized: Dictionary[int, bool] = {}
+var _barred: bool = false
 var _mounted: int = -1
 var _wanted: int = -1
 var _wait: float = 0.0
@@ -126,6 +129,7 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
 	_team = field
+	_tell_steeds()
 	if _mounted >= 0 and not field.has(_mounted):
 		dismount()
 
@@ -138,6 +142,15 @@ func on_monster_knocked_out(monster: int) -> void:
 
 func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 	_down.erase(monster)
+
+
+## Da ZonesChallenge: dentro il cerchio della sfida si sta a piedi.
+func on_barred_changed(active: bool) -> void:
+	_barred = active
+	if active:
+		_forget_climb()
+		if _mounted >= 0:
+			dismount()
 
 
 ## Da ZonesVisit: il boss lo tiene fermo (at finito), o l'ha lasciato.
@@ -224,6 +237,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 
 func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_stages = stages
+	_tell_steeds()
 	# Diventato bozzolo mentre lo cavalcava.
 	if _mounted >= 0 and not _charging and not _is_mount(_mounted):
 		dismount()
@@ -282,6 +296,8 @@ func _choose(place: int) -> void:
 			dismount()
 	elif monster == _wanted:
 		_forget_climb()  # ripremuto a metà: ci ha ripensato
+	elif _barred:
+		refused.emit("Nel cerchio si sta a piedi")
 	elif _hostile:
 		refused.emit("In terra nemica si combatte a piedi")
 	elif not _is_mount(monster):
@@ -301,7 +317,11 @@ func _forget_climb() -> void:
 
 
 func _can_carry(monster: int) -> bool:
-	return _playing and not _down.has(monster) and not _seized.has(monster) and (_is_mount(monster) or _charging)
+	return _playing and not _barred and not _down.has(monster) and not _seized.has(monster) and (_is_mount(monster) or _charging)
+
+
+func _tell_steeds() -> void:
+	steeds_changed.emit(Array(_team).any(func(monster: int) -> bool: return monster >= 0 and _is_mount(monster)))
 
 
 # Se a questo stadio si può cavalcare (nella grande carica, se non c'è altro, chiunque).

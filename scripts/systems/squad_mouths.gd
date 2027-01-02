@@ -4,6 +4,8 @@ extends RefCounted
 ## regali che lasciano. Con lei le tre passive. Chi è nella presa lo sa l'orda (HordeMouths). È un pezzo della Squadra: i
 ## segnali sono i suoi.
 
+## Coi frutti: quanto più in là cerca il prossimo, per il braccio dopo.
+const NEXT_FROM: float = 0.3
 const Effect := PassiveData.Effect
 const Move := TechniqueData.Effect
 ## I regali, uno per bocca.
@@ -139,8 +141,31 @@ func hug(m: int, data: MonsterData, origin: Vector2) -> Vector2:
 	for mouth: Mouth in of(m):
 		open.append(1 if mouth.full <= 0.0 else 0)
 	_aimed = Vector2.INF
+	if _squad._fruits.recipe(m) != null:
+		return _hug_fruits(m, data, origin, open)
 	_squad.hug_wanted.emit(m, origin, _squad._base_attack(m, data), open)
 	return _aimed
+
+
+## Quante braccia libere ha il mostro m: coi frutti ognuna dà il suo colpo.
+func arms(m: int) -> int:
+	return maxi(of(m).filter(func(mouth: Mouth) -> bool: return mouth.full <= 0.0).size(), 1)
+
+
+# Coi frutti: un colpo per braccio, su nemici diversi finché ce n'è; le braccia prendono e tengono e basta.
+func _hug_fruits(m: int, data: MonsterData, origin: Vector2, open: PackedByteArray) -> Vector2:
+	var usual: float = data.base_attack_range * _squad._stat_multiplier(m, MonsterData.Stat.REACH)
+	var first: Vector2 = _squad._fruits.aim(m, data, origin, usual)
+	if not first.is_finite():
+		return first
+	_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, first, data.base_attack_radius)
+	var spot: Vector2 = first
+	for k: int in range(1, 1 if _squad._fruits.is_masked(m) else arms(m)):
+		var next: Vector2 = _squad.horde.nearest_enemy_position(origin, _squad._fruits.sight(m, usual), spot.distance_to(origin) + NEXT_FROM)
+		spot = next if next.is_finite() else first
+		_squad._fruits.fire_second(m, origin, spot, data.base_attack_radius)
+	_squad.hug_wanted.emit(m, origin, _squad._fruits.quiet(m), open)
+	return first
 
 
 func bit(m: int, k: int, at: Vector2, big: bool) -> void:

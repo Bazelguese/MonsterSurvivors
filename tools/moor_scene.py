@@ -30,6 +30,9 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
     ("Script", "res://scripts/zones_spike/zones_visit.gd", "s_visit"), ("Script", "res://scripts/zones_spike/zones_visit_view.gd", "s_visit_view"),
+    ("Script", "res://scripts/zones_spike/zones_wisps.gd", "s_wisps"), ("Script", "res://scripts/zones_spike/zones_wisps_view.gd", "s_wisps_view"), ("Script", "res://scripts/zones_spike/zones_wisps_hud.gd", "s_wisps_hud"), ("Script", "res://scripts/zones_spike/zones_star.gd", "s_star"), ("Script", "res://scripts/zones_spike/zones_star_view.gd", "s_star_view"), ("Script", "res://scripts/zones_spike/zones_challenge.gd", "s_challenge"),
+    ("Shader", "res://shaders/moor_wisp.gdshader", "wisp_shader"), ("Shader", "res://shaders/moor_wisp_halo.gdshader", "halo_shader"), ("Shader", "res://shaders/moor_star.gdshader", "star_shader"), ("Shader", "res://shaders/moor_crater.gdshader", "crater_shader"), ("Resource", "res://data/marks/shadow.tres", "mark_shadow"), ("Resource", "res://data/config/sprite_shade.tres", "sprite_shade"),
+    ("Resource", "res://data/sounds/wisp_light.tres", "wisp_light"), ("Resource", "res://data/sounds/wisp_eyes.tres", "wisp_eyes"), ("Resource", "res://data/sounds/star_fall.tres", "star_fall"), ("Resource", "res://data/sounds/star_land.tres", "star_land"),
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
@@ -1242,6 +1245,109 @@ scene_changed TimeSystem ZonesEventScene on_scene_changed
 choosing_changed TimeSystem ZonesEventScene on_choosing_changed
 event_scenes_changed Settings ZonesEventScene on_scenes_allowed
 sim_speed_changed TimeSystem ZonesEventScene on_sim_speed_changed
+run_drawn ZonesDraw ZonesWisps on_run_drawn
+sim_speed_changed TimeSystem ZonesWisps on_sim_speed_changed
+position_changed Tamer ZonesWisps on_tamer_position_changed
+run_drawn ZonesDraw ZonesWispsView on_run_drawn
+sim_speed_changed TimeSystem ZonesWispsView on_sim_speed_changed
+position_changed Tamer ZonesWispsView on_tamer_position_changed
+run_drawn ZonesDraw ZonesStar on_run_drawn
+sim_speed_changed TimeSystem ZonesStar on_sim_speed_changed
+position_changed Tamer ZonesStar on_tamer_position_changed
+run_drawn ZonesDraw ZonesStarView on_run_drawn
+sim_speed_changed TimeSystem ZonesStarView on_sim_speed_changed
+run_drawn ZonesDraw ZonesChallenge on_run_drawn
+sim_speed_changed TimeSystem ZonesChallenge on_sim_speed_changed
+position_changed Tamer ZonesChallenge on_tamer_position_changed
+position_changed Tamer ZonesWispsHud on_tamer_position_changed
+choosing_changed TimeSystem ZonesWispsHud on_choosing_changed
+choosing_changed TimeSystem ZonesWisps on_choosing_changed
+scene_changed TimeSystem ZonesWisps on_scene_changed
+prompt_changed PactSystem ZonesWisps on_pact_prompt_changed
+armies_changed ZonesWar ZonesWisps on_armies_changed
+techniques_ready Squad ZonesWisps on_techniques_ready
+techniques_changed Squad ZonesWisps on_techniques_ready
+level_changed MonsterLevels ZonesWisps on_monster_level_changed
+field_changed Reserve ZonesWisps on_field_changed
+pact_accepted PactSystem ZonesWisps on_pact_accepted
+tilt_changed CameraRig ZonesWispsView on_tilt_changed
+turn_changed CameraRig ZonesWispsView on_turn_changed
+room_changed Reserve ZonesEvents on_room_changed
+steeds_changed ZonesRide ZonesEvents on_steeds_changed
+wisps_called ZonesEvents ZonesWisps on_wisps_called
+wisps_over ZonesEvents ZonesWisps on_wisps_over
+trail_entered ZonesWisps ZonesEvents on_trail_entered
+progressed ZonesWisps ZonesEvents on_wisps_progressed
+trail_ended ZonesWisps ZonesEvents on_trail_ended
+trail_told ZonesWisps ZonesWispsView on_trail_told
+guests_told ZonesWisps ZonesWispsView on_guests_told
+guests_told ZonesWisps ZonesWispsHud on_guests_told
+guests_told ZonesWisps ZonesAltars on_guests_told
+prompt_changed ZonesWisps ZonesWispsHud on_prompt_changed
+message_told ZonesWispsHud Hud on_message_told
+crowd_called ZonesWisps ZonesWar on_scream_heard
+gift_offered ZonesWisps PactSystem on_gift_offered
+companion_came ZonesWisps Squad on_elite_purified
+told ZonesWisps ZonesHud on_told
+sound_wanted ZonesWisps Sounds play
+star_called ZonesEvents ZonesStar on_star_called
+star_over ZonesEvents ZonesStar on_star_over
+star_told ZonesStar ZonesStarView on_star_told
+turn_changed CameraRig ZonesStarView on_turn_changed
+star_fell ZonesStar ZonesStarView on_star_fell
+light_changed ZonesDay ZonesStarView on_light_changed
+marks_changed ZonesStar ZonesTricks on_giant_marks_changed
+star_aimed ZonesStar Horde on_star_aimed
+star_struck ZonesStar Horde on_star_struck
+star_filled Horde ZonesStar on_star_filled
+progressed ZonesStar ZonesEvents on_star_progressed
+star_landed ZonesStar ZonesEvents on_star_landed
+tamer_struck ZonesStar Tamer on_life_taken
+tamer_shoved ZonesStar Tamer on_shoved
+gain_scaled ZonesStar ZonesStorm on_gain_scaled
+focus_granted ZonesStar TimeSystem on_focus_granted
+shaken ZonesStar CameraRig on_shaken
+camera_widened ZonesStar CameraRig on_widened_changed
+sound_wanted ZonesStar Sounds play
+challenge_called ZonesEvents ZonesChallenge on_challenge_called
+challenge_began ZonesEvents ZonesChallenge on_challenge_began
+challenge_over ZonesEvents ZonesChallenge on_challenge_over
+challenge_time_over ZonesEvents ZonesChallenge on_time_over
+ring_broken ZonesEvents ZonesWar on_ring_broken
+band_ringed ZonesWar Horde on_band_ringed
+champion_wanted ZonesChallenge Horde on_champion_wanted
+champion_led ZonesChallenge Horde on_champion_led
+champion_measured ZonesChallenge Horde on_champion_measured
+champion_dismissed ZonesChallenge Horde on_champion_dismissed
+champion_moved Horde ZonesChallenge on_champion_moved
+champion_left Horde ZonesChallenge on_champion_left
+champion_fell Horde ZonesChallenge on_champion_fell
+elite_quieted Horde EliteAttacks on_elite_quieted
+monster_benched ZonesChallenge Squad on_monster_benched
+watchers_changed ZonesChallenge EliteAttacks on_watchers_changed
+taunted ZonesChallenge EliteAttacks on_taunted
+barred_changed ZonesChallenge ZonesRide on_barred_changed
+barred_changed ZonesChallenge AllOutSystem on_barred_changed
+barred_changed ZonesChallenge TechniqueWheel on_barred_changed
+barred_changed ZonesChallenge Hud on_barred_changed
+fence_changed ZonesChallenge Tamer on_fence_changed
+levels_gifted ZonesChallenge MonsterLevels add_levels
+progressed ZonesChallenge ZonesEvents on_challenge_progressed
+challenge_ended ZonesChallenge ZonesEvents on_challenge_ended
+monster_positions_changed Squad ZonesChallenge on_monster_positions_changed
+level_changed MonsterLevels ZonesChallenge on_monster_level_changed
+monster_names_changed Squad ZonesChallenge on_monster_names_changed
+techniques_ready Squad ZonesChallenge on_techniques_ready
+techniques_changed Squad ZonesChallenge on_techniques_ready
+field_changed Reserve ZonesChallenge on_field_changed
+monster_knocked_out MonsterHealth ZonesChallenge on_monster_knocked_out
+monster_revived MonsterHealth ZonesChallenge on_monster_revived
+staged_changed ZonesEntrance ZonesWispsView on_staged_changed
+staged_changed ZonesEntrance ZonesStarView on_staged_changed
+staged_changed ZonesThreshold ZonesWispsView on_staged_changed
+staged_changed ZonesThreshold ZonesStarView on_staged_changed
+staged_changed ZonesEventScene ZonesWispsView on_staged_changed
+staged_changed ZonesEventScene ZonesStarView on_staged_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -1281,6 +1387,12 @@ out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = Ext
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
 out.append('[node name="ZonesVisitView" type="Node3D" parent="."]\nscript = ExtResource("s_visit_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesVisit" type="Node" parent="."]\nscript = ExtResource("s_visit")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesWispsView" type="Node3D" parent="."]\nscript = ExtResource("s_wisps_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nshade_config = ExtResource("sprite_shade")\nflame_shader = ExtResource("wisp_shader")\nhalo_shader = ExtResource("halo_shader")\n')
+out.append('[node name="ZonesWisps" type="Node" parent="."]\nscript = ExtResource("s_wisps")\nconfig = ExtResource("zones")\nstart_sound = ExtResource("wisp_light")\nspark_sound = ExtResource("wisp_light")\nfalse_sound = ExtResource("wisp_eyes")\nfound_sound = ExtResource("relic_shown")\n')
+out.append('[node name="ZonesWispsHud" type="CanvasLayer" parent="."]\nscript = ExtResource("s_wisps_hud")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesStarView" type="Node3D" parent="."]\nscript = ExtResource("s_star_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\ncrater_shader = ExtResource("crater_shader")\nstar_shader = ExtResource("star_shader")\nrock_shape = ExtResource("rock12")\n')
+out.append('[node name="ZonesStar" type="Node" parent="."]\nscript = ExtResource("s_star")\nconfig = ExtResource("zones")\nlook = ExtResource("mark_shadow")\nfall_sound = ExtResource("star_fall")\nland_sound = ExtResource("star_land")\n')
+out.append('[node name="ZonesChallenge" type="Node" parent="."]\nscript = ExtResource("s_challenge")\nconfig = ExtResource("zones")\nchart = ExtResource("chart")\n')
 out.append('[node name="ZonesLootView" type="Node3D" parent="."]\nscript = ExtResource("s_loot_view")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesShieldView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_shield_view")\nterrain = ExtResource("moor")\nshield_shader = ExtResource("shield_shader")\nbreak_sound = ExtResource("break")\n')
 out.append('[node name="ZonesTrailView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_trail_view")\nconfig = ExtResource("zones")\nprints = ExtResource("print_numbers")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prints")\n')

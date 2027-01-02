@@ -3222,7 +3222,7 @@ func on_monster_seized(monster: int, at: Vector2, lift: float) -> void:
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster)
 		_seized[monster] = Vector3(at.x, lift, at.y)
-		if _bones_of(monster) != null:
+		if _bones_of(monster) != null and not _calm_seat:
 			_bones[monster].hurt()
 	elif _seized.has(monster):
 		_seized.erase(monster)
@@ -3231,6 +3231,17 @@ func on_monster_seized(monster: int, at: Vector2, lift: float) -> void:
 	else:
 		return
 	seized_changed.emit(PackedInt32Array(_seized.keys()))
+
+
+## Da collegare al segnale monster_benched della sfida (brughiera): resta qui a guardare chi combatte, e non fa
+## niente (INF = di nuovo libero).
+func on_monster_benched(monster: int, at: Vector2) -> void:
+	_calm_seat = true
+	on_monster_seized(monster, at, 0.0)
+	_calm_seat = false
+
+
+var _calm_seat: bool = false
 
 
 # Nella mano, o sotto: ci arriva in un attimo e lì resta.
@@ -4638,7 +4649,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Il filo di seta: sul più vicino che non è già in un bozzolo.
 			var silk_target: Vector2 = _cocoons.target(i, data, origin, attack_range)
 			if silk_target.is_finite():
-				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, silk_target, silk_target, data.base_attack_radius * area)
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, silk_target, data.base_attack_radius * area):
+					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, silk_target, silk_target, data.base_attack_radius * area, _base_attack(i, data))
 				silk_spun.emit(origin, silk_target)
 				_yarns_shown().spin(origin, silk_target, _sprite_size(i) * 0.4)
 				fired = true
@@ -4699,7 +4711,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# La scintilla della lucciola: a luce accesa prende anche chi sta attaccato.
 			var spark: Vector2 = _fruits.aim(i, data, origin, attack_range)
 			if spark.is_finite():
-				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, spark, data.base_attack_radius):
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, spark, data.base_attack_radius * (area if _light.is_lit(i) else 1.0)):
 					var flash: AttackInfo = _base_attack(i, data)
 					flash.single_target = not _light.is_lit(i)
 					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, spark, spark, data.base_attack_radius * (area if _light.is_lit(i) else 1.0), flash)
@@ -4787,7 +4799,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if bumped.is_finite():
 				fired = true
 				aim = bumped - origin
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, bumped, bumped, data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, data))
+				if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, bumped, data.base_attack_radius * area):
+					base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, bumped, bumped, data.base_attack_radius * area, _base_attack(i, data))
 		MonsterData.BaseAttack.STOOP:
 			var pecked: Vector2 = _pouch.dive(i, data, origin, attack_range)
 			if pecked.is_finite():

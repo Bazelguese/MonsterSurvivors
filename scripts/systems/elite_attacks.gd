@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 	for id: int in _elites.keys():
 		var state: Dictionary = _elites[id]
 		var kind: EnemyData = state["kind"]
-		if state["downed"] or state["held"]:
+		if state["downed"] or state["held"] or _quiet.has(id):
 			continue
 		if state["attack"] >= 0:
 			state["left"] -= sim_delta
@@ -381,6 +381,25 @@ func on_dodgers_told(monsters: PackedInt32Array) -> void:
 	_dodgers = monsters
 
 
+## Da collegare al segnale watchers_changed della sfida (brughiera): chi guarda non si mira e non si colpisce.
+func on_watchers_changed(monsters: PackedInt32Array) -> void:
+	_watchers = monsters
+
+
+## Da collegare al segnale elite_quieted dell'orda della brughiera: lo sfidante che aspetta, o scappa, non attacca.
+func on_elite_quieted(elite: int, active: bool) -> void:
+	if not active:
+		_quiet.erase(elite)
+		return
+	_quiet[elite] = true
+	if _elites.has(elite):
+		_cancel(elite, _elites[elite])
+
+
+var _watchers: PackedInt32Array = PackedInt32Array()
+var _quiet: Dictionary[int, bool] = {}
+
+
 ## Da collegare al segnale elite_blinded dell'orda: sbaglia il prossimo attacco.
 func on_elite_blinded(elite: int) -> void:
 	_blinded[elite] = true
@@ -500,7 +519,7 @@ func _way_out(state: Dictionary, from: Vector2) -> Vector2:
 
 # Un mostro si può mirare se è in campo, in piedi e non sotto terra.
 func _can_target(monster: int) -> bool:
-	if _bluffs.has(monster):
+	if _bluffs.has(monster) or _watchers.has(monster):
 		return false
 	return monster < _monster_pos.size() and not _knocked_out.has(monster) and not _underground.has(monster) and not ReserveSystem.is_out(_field, monster)
 
@@ -650,7 +669,7 @@ func _land(id: int, state: Dictionary) -> void:
 	for m: int in _monster_pos.size():
 		if ReserveSystem.is_out(_field, m):
 			continue
-		if _underground.has(m):
+		if _underground.has(m) or _watchers.has(m):
 			continue
 		if _dodgers.has(m) and inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]):
 			blow_dodged.emit(m, id)

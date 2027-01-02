@@ -198,7 +198,7 @@ func bite(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	if _pant.has(m) or _chase.has(m):
 		return Vector2.INF
 	var foe: Vector2 = _squad._fruits.aim(m, data, origin, reach)
-	if foe.is_finite():
+	if foe.is_finite() and not _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, foe, data.base_attack_radius):
 		var attack: AttackInfo = _squad._base_attack(m, data)
 		attack.single_target = true
 		_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, foe, foe, data.base_attack_radius, attack)

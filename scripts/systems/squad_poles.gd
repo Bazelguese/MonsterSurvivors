@@ -127,7 +127,7 @@ func slap(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	attack.single_target = true
 	attack.pole = hand(m)
 	_landed = false
-	_squad.slap_wanted.emit(m, origin, reach, attack)
+	_squad.slap_wanted.emit(m, origin, _squad._fruits.sight(m, reach), attack)
 	if not _landed:
 		landed(m, target, attack)
 	last[m] = hand(m)
@@ -138,6 +138,8 @@ func slap(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 ## L'orda ha scelto su chi: la manata arriva in at.
 func landed(m: int, at: Vector2, attack: AttackInfo) -> void:
 	_landed = true
+	if _squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, _squad._world_positions[m], at, _squad.monsters[m].base_attack_radius):
+		return
 	_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, at, at, _squad.monsters[m].base_attack_radius, attack)
 
 

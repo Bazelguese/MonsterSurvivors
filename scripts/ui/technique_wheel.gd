@@ -639,6 +639,12 @@ var _guardian: int = -1
 var _guarded: int = -1
 var _asleep: PackedInt32Array = PackedInt32Array()
 var _seized: PackedInt32Array = PackedInt32Array()
+var _seized_word: String = "preso"
+
+
+## Da collegare al segnale barred_changed della sfida: chi sta fermo non è preso, guarda.
+func on_barred_changed(active: bool) -> void:
+	_seized_word = "guarda" if active else "preso"
 var _passives: Array[PassiveData] = []
 var _only: Dictionary[int, TechniqueData] = {}  # mostro -> l'unica mossa che può usare
 var _spare_places: int = 0
@@ -1061,7 +1067,7 @@ func _technique_status(slot: int) -> String:
 	if place != -1:
 		return "in coda (%d)" % (place + 1)
 	if _seized.has(_owner_slots[slot]):
-		return "preso"
+		return _seized_word
 	if _asleep.has(_owner_slots[slot]):
 		return "dorme"
 	if _is_shut(slot):
@@ -1087,7 +1093,7 @@ func _monster_status(monster: int) -> Array:
 	if _knocked_out.has(monster):
 		return ["a terra", false]
 	if _seized.has(monster):
-		return ["preso", false]
+		return [_seized_word, false]
 	if _asleep.has(monster) and not _monster_is_queued(monster):
 		return ["dorme", false]
 	var slots: PackedInt32Array = _monster_techniques[monster]

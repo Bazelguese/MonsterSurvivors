@@ -336,6 +336,19 @@ func on_shoved(way: Vector2) -> void:
 	_shove = way
 
 
+## Da collegare al segnale tamer_struck della stella che cade (brughiera): perde questa parte della vita
+## intera, scudi o no, ma non ne muore.
+func on_life_taken(share: float) -> void:
+	var whole: int = mini(roundi(data.max_hp * share), hp - 1)
+	if whole <= 0 or _staged:
+		return
+	_remember_loss(whole)
+	hp -= whole
+	hp_changed.emit(hp, data.max_hp)
+	damaged.emit(whole)
+	_flinch()
+
+
 ## Da collegare al segnale fence_changed del gigante (prova della brughiera): non esce
 ## da questo cerchio (INF = libero).
 func on_fence_changed(center: Vector2, radius: float) -> void:

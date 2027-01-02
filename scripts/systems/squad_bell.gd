@@ -94,6 +94,13 @@ func wider(m: int, move: TechniqueData) -> float:
 
 ## Retino: pesca il più vicino al domatore. Verso chi (INF = nessuno).
 func throw(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
+	if _squad._fruits.recipe(m) != null:
+		var foe: Vector2 = _squad._fruits.aim(m, data, origin, reach)
+		if foe.is_finite():
+			# Il colpo è quello dei frutti, più forte a campana piena; il retino pesca e basta.
+			_squad._fruits.fire_area(m, TechniqueData.Shape.CIRCLE, origin, foe, data.base_attack_radius, 1.0 + (gauge_of(m).crowd_damage if gauge_of(m) != null and _squad._gauges.is_full(m) else 0.0))
+			_squad.net_wanted.emit(m, origin, reach, _squad._fruits.quiet(m), 0.0)
+		return foe
 	_aimed = Vector2.INF
 	_squad.net_wanted.emit(m, origin, reach, _squad._base_attack(m, data), gauge_of(m).crowd_damage if gauge_of(m) != null else 0.0)
 	return _aimed

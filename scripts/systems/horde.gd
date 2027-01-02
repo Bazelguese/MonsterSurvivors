@@ -1963,6 +1963,8 @@ func _land_shot(best: int, center: Vector2, attack: AttackInfo) -> void:
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
 	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
 	if reaction != -1:
+		attack.reacted = true
+		attack.can_react = attack.trace == null and attack.can_react  # coi frutti una volta sola per attacco
 		_spend_mark(best)
 		if _hp[best] > 0.0:
 			_write_look(best)

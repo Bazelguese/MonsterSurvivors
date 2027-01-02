@@ -40,6 +40,8 @@ enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEE
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
+## Quanto si allarga in più un ventaglio di 180 gradi rispetto a uno di 90 (_spread).
+const WIDEST_SPREAD: float = 0.6
 ## La punta di luce che esce da un foro della vespa.
 const HOLE_EXIT: VfxSheet = preload("res://data/vfx/through_and_out.tres")
 
@@ -1010,7 +1012,7 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 	var data: VfxSheet = _sheets[sheet]
 	var long: float = reach.length() / data.radius
 	# Più largo o più stretto a seconda dell'apertura chiesta.
-	var wide: float = long * tan(deg_to_rad(angle_degrees) * 0.5) / tan(deg_to_rad(data.angle_degrees) * 0.5)
+	var wide: float = long * _spread(angle_degrees) / _spread(data.angle_degrees)
 	var volume: VfxVolume = _volumes[sheet] if sheet < _volumes.size() else null
 	if volume != null and (not ghost or _ghost_volumes) and reach.length_squared() > 0.0001:
 		_ghost_running = ghost
@@ -1018,6 +1020,12 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 		volume_requested.emit(volume, a, reach.length(), color, seconds, false, delay, reach.normalized(), wide)
 		return
 	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, seconds, false, -delay)
+
+
+# Quanto è largo un ventaglio lungo 1: fino a un angolo retto la sua corda, oltre cresce piano (la
+# tangente andrebbe all'infinito, e una pinnata larga diventava un muro d'acqua).
+static func _spread(angle_degrees: float) -> float:
+	return tan(deg_to_rad(angle_degrees) * 0.5) if angle_degrees <= 90.0 else 1.0 + WIDEST_SPREAD * (minf(angle_degrees, 180.0) - 90.0) / 90.0
 
 
 # Un effetto steso a terra lungo una linea larga "width".

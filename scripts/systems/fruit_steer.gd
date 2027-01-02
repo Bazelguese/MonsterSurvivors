@@ -183,7 +183,7 @@ func _appear(one: FruitShots.Shot) -> void:
 		if foe.distance_to(one.home) > 0.5:
 			heading = (foe - one.home).angle()
 	# Un'onda si apre da lì, gli altri gli passano attraverso.
-	var start: Vector2 = middle if one.volley.shot.spreads else middle - Vector2.from_angle(heading) * next.length * 0.5
+	var start: Vector2 = middle if one.volley.shot.spreads else middle - Vector2.from_angle(heading) * minf(next.length, ShotRoad.APPEARS_FOR) * 0.5
 	one.road.next_from(start, heading)
 	one.at = start
 	one.direction = Vector2.from_angle(heading)

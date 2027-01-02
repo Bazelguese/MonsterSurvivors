@@ -8,6 +8,8 @@ extends RefCounted
 class Beam:
 	var volley: FruitShots.Volley
 	## Verso dove punta adesso.
+	## A spirale: quanto sta girata perché passi sul bersaglio (_lead).
+	var lead: float = 0.0
 	var angle: float = 0.0
 	var tick_left: float = 0.0
 	var split_left: float = 0.0
@@ -66,10 +68,12 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		var foe: Vector2 = _shots.next_foe(_shots.tamer(), volley.heading, volley.shot.beam_length * volley.reach * volley.recipe.long * volley.recipe.beam_reach, 0)
 		if foe.is_finite():
 			volley.heading = (foe - _shots.tamer()).angle()
+			volley.distance = foe.distance_to(_shots.tamer())
 			if volley.recipe.sky:
 				volley.drop_at = foe
 	var beam: Beam = _beams.get(monster)
-	if beam == null:
+	var fresh: bool = beam == null
+	if fresh:
 		beam = Beam.new()
 		beam.angle = volley.heading
 		beam.split_left = _shots.config.beam_split_seconds
@@ -80,9 +84,9 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		# rinnova prima di aver colpito.
 		volley.burst += beam.volley.burst
 		if not beam.struck:
-			# E così il presagio e quello che accende un attacco.
+			# E così quello che il mostro ci mette di suo, e quello che accende un attacco.
 			var waiting: AttackInfo = beam.volley.attack
-			volley.attack.omen = waiting.omen if volley.attack.omen == null else volley.attack.omen
+			volley.attack.take_own(waiting)
 			volley.attack.counts_struck = volley.attack.counts_struck or waiting.counts_struck
 	beam.struck = false
 	beam.volley = volley
@@ -104,6 +108,10 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 	if _hops(volley):
 		_find_chains(monster, beam)
 	_trace(monster, beam)
+	beam.lead = _lead(beam)
+	if fresh and beam.lead != 0.0:
+		beam.angle -= beam.lead
+		_trace(monster, beam)
 
 
 func douse(monster: int) -> void:
@@ -117,7 +125,7 @@ func advance(sim_delta: float) -> void:
 		var turn: float = deg_to_rad(shot.beam_spin) * sim_delta
 		beam.age += sim_delta
 		if shot.beam_chases:
-			beam.angle = rotate_toward(beam.angle, beam.volley.heading, turn)
+			beam.angle = rotate_toward(beam.angle, beam.volley.heading - beam.lead, turn)
 		else:
 			beam.angle = wrapf(beam.angle + turn, -PI, PI)
 		for k: int in beam.spots.size():
@@ -139,6 +147,18 @@ func advance(sim_delta: float) -> void:
 # volta a giro, col danno di tutto il giro.
 func _sweeps(volley: FruitShots.Volley) -> bool:
 	return not volley.shot.beam_chases and not _hops(volley) and not _is_column(volley) and not (volley.recipe.roads.size() == 1 and volley.recipe.roads[0].kind == FruitData.Road.ORBIT)
+
+
+# Chi punta il bersaglio con un raggio a spirale: di quanto girarlo perché gli passi sopra. Puntata dritta
+# gli passerebbe di fianco, e chi è vicino non lo prenderebbe mai.
+func _lead(beam: Beam) -> float:
+	if not beam.volley.shot.beam_chases or beam.volley.recipe.road_of(FruitData.Road.SPIRAL) == null or beam.shapes.is_empty():
+		return 0.0
+	var best: Vector2 = Vector2.RIGHT
+	for point: Vector2 in beam.shapes[0]:
+		if absf(point.length() - beam.volley.distance) < absf(best.length() - beam.volley.distance):
+			best = point
+	return best.angle()
 
 
 # Dal cielo, senza una strada: è solo la colonna.
@@ -271,8 +291,10 @@ func _trace(monster: int, beam: Beam) -> void:
 	if chained:
 		# Rimbalza a spigoli; chi insegue curva.
 		var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
+		# Tanti insieme: un punto ogni tanto basta (come in _shape).
+		var step: float = maxf(_width(volley), _shots.config.smallest_step) * (_shots.config.crowd_step if volley.copies.size() > 3 else 1.0)
 		for k: int in volley.copies.size():
-			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, maxf(_width(volley), _shots.config.smallest_step), bends), recipe))
+			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, step, bends), recipe))
 		return
 	# La forma si conta una volta a ogni scatto; in mezzo si sposta e si gira tutta insieme.
 	if beam.shapes.is_empty():

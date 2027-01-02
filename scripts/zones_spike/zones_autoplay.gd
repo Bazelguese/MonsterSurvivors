@@ -32,6 +32,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
 @onready var _visit: ZonesVisit = $Main/ZonesVisit
+@onready var _wisps: ZonesWisps = $Main/ZonesWisps
 @onready var _relics: ZonesRelics = $Main/ZonesRelics
 @onready var _altars: ZonesAltars = $Main/ZonesAltars
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
@@ -65,6 +66,8 @@ const FOG_WAIT: float = 44.0
 const WAR_WAIT: float = 27.0
 ## La guerra: quanto dietro alla prima schiera si mette.
 const WAR_BEHIND: float = 15.0
+## La stella: quanti secondi prima esce dall'ombra.
+const STAR_LEAVES: float = 2.4
 const MOUNT_EVERY: float = 1.0
 ## Con --riders, dopo tanti secondi in sella passa a un altro.
 const RIDER_SECONDS: float = 6.0
@@ -298,6 +301,7 @@ func _ready() -> void:
 			_log("evento: %d a terra, restano %.0f s" % [show.count, show.left])
 		if show != null:
 			_event_count = show.count)
+	_watch_trials()
 	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
 	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
 		if event.kind == ZonesEventData.Kind.RARE:
@@ -638,6 +642,16 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	match show.event.kind:
 		ZonesEventData.Kind.VISIT:
 			return _visit_goal()
+		ZonesEventData.Kind.WISPS:
+			return _wisps_goal(delta)
+		ZonesEventData.Kind.STAR:
+			if show.phase == ZonesEvents.Phase.RUNNING:
+				# Ci gira dentro perché gli corrano dietro, poi esce.
+				var round_it: float = (_tamer_pos - show.at).angle()
+				return show.at + Vector2.from_angle(round_it) * 30.0 if show.left < STAR_LEAVES else show.at + Vector2.from_angle(round_it + CIRCLE_STEP) * 6.0
+		ZonesEventData.Kind.CHALLENGE:
+			if show.phase == ZonesEvents.Phase.RUNNING:
+				return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * 2.5
 		ZonesEventData.Kind.MOON:
 			return usual
 		ZonesEventData.Kind.FOG:
@@ -695,6 +709,55 @@ func _visit_goal() -> Vector2:
 	if target == null or target.at.distance_to(_tamer_pos) < VISIT_NEAR:
 		return _tamer_pos + Vector2.from_angle(_run_clock * 1.5) * 4.0
 	return target.at
+
+
+# I fuochi fatui: in sella, di luce in luce; in fondo prende quella che ha davanti.
+func _wisps_goal(delta: float) -> Vector2:
+	_mount_wait -= delta
+	var arrived: bool = _wisps.state() == ZonesWisps.State.ARRIVED
+	if _ride.mounted() < 0 and not arrived and _mount_wait <= 0.0:
+		_mount_wait = MOUNT_EVERY
+		_tap(_rider_key())
+	_deal_wait -= delta
+	if arrived and _wisps._near != null and _deal_wait <= 0.0:
+		_deal_wait = 1.0
+		_tap(KEY_E)
+	return _wisps.next_step() if _wisps.state() != ZonesWisps.State.NONE else _tamer_pos
+
+
+# Chi viene senza prezzo: solo le sue mosse.
+func _take_gift(_id: int, kind: EnemyData, offer: PactOfferData) -> void:
+	_busy = true
+	await _wait(PACT_SHOW_SECONDS)
+	if _pact_screen.shown_page() == "mostri":
+		await _key(KEY_1)
+		await _wait(STEP_SECONDS)
+	if _pact_screen.shown_page() == "mosse":
+		var moves: String = await _choose_recruit_moves(_monster_count())
+		_log("FUOCHI  viene %s, livello %d (%s)" % [kind.monster.name_at(0), roundi(offer.amount), moves])
+	_busy = false
+
+
+# Che squadra si è trovata la sfida, e quanto ci si mette: per misurarla.
+func _watch_trials() -> void:
+	var dare: ZonesChallenge = $Main/ZonesChallenge
+	var began: Array[float] = [0.0]
+	dare.champion_measured.connect(func(life: float) -> void:
+		began[0] = _run_clock
+		_log("SFIDA   %s, livello %d, contro %.0f di vita" % [dare.name_of_fighter(), $Main/MonsterLevels.level_of(dare._fighter), life]))
+	dare.challenge_ended.connect(func(won: bool, why: String) -> void: _log("SFIDA   %s in %.1f s, allo sfidante resta %d%% (%s)" % ["vinta" if won else "persa", _run_clock - began[0], roundi(dare._share * 100.0), why]))
+	($Main/ZonesStar as ZonesStar).star_landed.connect(func(count: int) -> void: _log("STELLA  %d sotto" % count))
+	var told: Array[int] = [0]
+	($Main/ZonesStar as ZonesStar).progressed.connect(func(count: int, left: float) -> void:
+		if roundi(left / 3.0) != told[0]:
+			told[0] = roundi(left / 3.0)
+			_log("STELLA  fra %.0f s: %d sotto, %d nel gruppo, il domatore a %.0f" % [left, count, _moor_horde.band_alive(_war._host.band) if _war._host != null else 0, _tamer_pos.distance_to(_events.current().at)]))
+	_wisps.trail_ended.connect(func(won: bool) -> void: _log("FUOCHI  %s, %d luci su %d, in sella %s" % ["presa" if won else "persi", _wisps._reached, roundi(_events.config.wisp_length / _events.config.wisp_step), _ride.mounted() >= 0]))
+	_wisps.gift_offered.connect(_take_gift)
+	_wisps.trail_entered.connect(func() -> void: _log("FUOCHI  comincia"))
+	_wisps.sound_wanted.connect(func(sound: SoundData) -> void:
+		if sound == _wisps.found_sound:
+			_log("FUOCHI  in fondo"))
 
 
 # La prima delle due che si fanno la guerra.

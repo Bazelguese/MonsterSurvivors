@@ -107,7 +107,8 @@ static func make(steps: Array[Step], from: Vector2, heading: float, shot: BaseSh
 			FruitData.Road.HIDE:
 				for k: int in step.rounds:
 					road._add(Leg.HIDE, shot.speed * HIDDEN_SECONDS, toward)
-					road._add(Leg.OUT, maxf(APPEARS_FOR, far * 0.5 if shot.spreads else shot.radius), toward)
+					# Chi è largo fa un po' di strada: prende anche chi sta dietro a quello su cui compare.
+					road._add(Leg.OUT, maxf(APPEARS_FOR, far * 0.5 if shot.spreads else shot.radius * 3.0), toward)
 					road._pieces[-1].appears = true
 			FruitData.Road.GUARD:
 				for k: int in step.rounds:

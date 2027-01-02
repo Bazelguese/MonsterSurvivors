@@ -487,6 +487,65 @@ extends Resource
 @export var war_run: float = 5.0
 @export var war_beat: float = 0.4
 
+@export_group("Fuochi, stella e sfida")
+## I fuochi fatui: a quanto dal domatore comincia la scia, quanto è lunga, ogni quanto c'è una fiammella,
+## fin dove se ne vedono davanti a chi le segue, e da quanto vicino alla prima si parte.
+@export var wisp_from: float = 11.0
+@export var wisp_length: float = 400.0
+@export var wisp_step: float = 5.0
+@export var wisp_ahead: float = 42.0
+@export var wisp_starts: float = 5.0
+## Quanti secondi passano prima che cominci a spegnersi da dietro (il resto della durata serve a
+## spegnerla tutta).
+@export var wisp_head: float = 6.0
+## I bivi: a che parte della scia, di quanti gradi gira la strada giusta e di quanti quella falsa, quanto
+## è lunga la falsa, e da quanto vicino si vede che sono occhi (da, a).
+@export var wisp_forks: PackedFloat32Array = PackedFloat32Array([0.27, 0.52, 0.77])
+@export var wisp_turn: Vector2 = Vector2(20.0, 34.0)
+@export var wisp_false: float = 38.0
+@export var wisp_betray: Vector2 = Vector2(10.0, 20.0)
+## L'imboscata in fondo alla falsa: quanti, e da quanto lontano arrivano.
+@export var wisp_ambush: int = 20
+@export var wisp_ambush_from: float = 9.0
+## In fondo: quante creature dormono, quanto distanti fra loro, quanti secondi per scegliere, da quanto
+## vicino, e quanto corre chi non si sceglie.
+@export var wisp_guests: int = 3
+@export var wisp_guests_apart: float = 3.6
+@export var wisp_choose_seconds: float = 40.0
+@export var wisp_reach: float = 2.6
+@export var wisp_flee: float = 9.0
+## La stella: a che distanza dal domatore cade, quanto è largo l'impatto, in quanti secondi viene giù,
+## quanto restano fuori dall'ombra i corrotti che aspettano (da, a).
+@export var star_near: Vector2 = Vector2(40.0, 80.0)
+@export var star_radius: float = 12.0
+@export var star_falls: float = 1.7
+@export var star_crowd: Vector2 = Vector2(14.0, 25.0)
+## E da quanto lontano arrivano quelli che prendono il posto dei caduti.
+@export var star_more: Vector2 = Vector2(24.0, 31.0)
+## Che parte della vita perdono un élite e il domatore (che non ne muore), e quante volte vale
+## l'esperienza di chi c'è sotto.
+@export_range(0.0, 1.0) var star_elite: float = 0.5
+@export_range(0.0, 1.0) var star_tamer: float = 0.33
+@export var star_gain: float = 2.0
+## La sfida: quanto è largo il cerchio, da quanto dentro si accetta, dove stanno i compagni che guardano.
+@export var dare_radius: float = 10.0
+@export var dare_enter: float = 7.5
+@export var dare_bench: float = 8.4
+## La vita dello sfidante: tanti secondi di colpi di chi combatte. Un suo secondo vale dare_moves per le mosse
+## più questa parte del suo attacco base, e dare_life_grows volte tanto per ogni livello oltre il primo.
+@export var dare_life_seconds: float = 26.0
+@export var dare_moves: float = 3.5
+@export_range(0.0, 1.0) var dare_base: float = 0.6
+@export var dare_life_grows: float = 1.06
+## Quanto fanno i suoi colpi rispetto a un élite.
+@export_range(0.0, 2.0) var dare_harm: float = 0.6
+## Ogni quanto attacca, da quanto vicino sta allo sfidato, e quanti livelli prende chi vince.
+@export var dare_every: float = 2.6
+## Quanto corre.
+@export var dare_speed: float = 3.4
+@export var dare_close: float = 1.2
+@export var dare_levels: int = 3
+
 @export_group("Temporale")
 ## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.
 @export var storm_path: Vector4 = Vector4.ZERO
